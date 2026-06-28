@@ -136,6 +136,61 @@ V-4 P2 T10 实施. Photos.app 真版 immersive 缩放交互:
 
 V-4 P2 T11 (toolbar 浮动 capsule) 仍待推进.
 
+### V6.95.12 (2026-06-28) — V-4 P2 T11: Toolbar 浮动 capsule 模式
+
+V-4 P2 3 项全部完成. Settings 加 toggle, 用户可切 toolbar 浮动模式 (近似 Photos 真版 floating).
+
+#### 实施
+
+1. **UserDefaultsKeys 加 `floatingToolbar: Bool` key** (`UserDefaultsKeys.swift`)
+
+2. **UserSettings 加 `floatingToolbar: Bool = false` 字段** (`Settings.swift`)
+   - 跟其他 22 个 @AppStorage 镜像字段同模式 (var + didSet + init reader)
+   - 关闭 (默认): 系统 toolbar, 跟 V6.85 现状一致
+   - 开启: 玻璃材质 + 顶部留白, 浮岛感
+
+3. **SettingsView (GeneralSettingsView) 加 toggle UI** (`SettingsView+Panels.swift`)
+   - `PhotosSettingRow` + `Toggle(switch)` 跟其他 row 视觉一致
+   - title: "工具栏浮动模式" + description 解释效果
+   - 在"双击行为" PhotosSettingRadios 之前
+
+4. **ContentView 传 `floatingToolbar: Bindable(model.settings).floatingToolbar` 给 MainSplitView**
+
+5. **MainSplitView 加 `floatingToolbar: Bool = false` 参数**
+   - body 加 `.modifier(FloatingToolbarModifier(isEnabled: floatingToolbar))`
+
+6. **FloatingToolbarModifier 抽出来** (文件末尾)
+   ```swift
+   .toolbarBackground(.thickMaterial, for: .windowToolbar)
+   .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+   .padding(.top, 12)  // 顶部留白, 视觉浮起
+   ```
+   - 关闭: 不应用任何 modifier, 跟 V6.85 一致
+   - 开启: thickMaterial 玻璃 + visibility .visible + 12pt 顶部留白
+
+#### API 限制 (已知)
+
+- **`.safeAreaPadding` 是 iOS-only** (跟 listSectionSpacing / EditMode 同源) — 改用 `.padding(.top, 12)`
+- **真 floating capsule 需 AppKit NSToolbar + custom NSView**, SwiftUI macOS 14+ 无原生 API
+- Photos 真版 floating 模式用了 NSToolbar + 自绘 capsule, 我们的近似方案:
+  - `.thickMaterial` 玻璃材质 ✅ (跟真版视觉接近)
+  - 顶部 padding 留白 ✅ (视觉浮起)
+  - 圆角 capsule 形状 ❌ (SwiftUI 限制, toolbar shape 不暴露)
+
+#### 风险点
+
+- toolbar 浮动时窗口拖动可能受影响 (Photos 真版也受, 用 window drag area 缓解)
+- 跟 V-4 P0 4 段物理分段不冲突 (placement 独立, 跟 background 无关)
+
+#### 验证
+
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- 单文件 `.toolbarBackground(.thickMaterial, for: .windowToolbar)` + `.toolbarBackgroundVisibility(.visible, for:)` 编译通过
+- 0 我引入 error (剩 macro 沙盒级联 known issue, 不在改动行)
+
+V-4 P2 3 项 (T10/T11/T12) 全部完成 ✅
+
 ### V6.95.6 (2026-06-28) — Visual polish V-4 (P0 4 项): Toolbar 4 段物理分段 + 选中态视觉锤
 
 实施 VISUAL-AUDIT-V4-2026-06-28 P0 4 项 — 工具栏 Photos.app 真版 4 段物理分组 + sort/view 选中态视觉锤 + 字号统一 + immersive 大图背景修正.

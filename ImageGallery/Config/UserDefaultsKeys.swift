@@ -60,6 +60,11 @@ enum UserDefaultsKeys {
     //   defaultImportLocation 字段保留 deprecated, 由 init() 一次性 read-then-erase 升级
     static let importLocationBookmark = "importLocationBookmark"
     static let doubleClickAction     = "doubleClickAction"
+    // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — 用户 toggle
+    //   开启: toolbar 用 .thickMaterial 玻璃 + 顶部 padding 留白 (浮岛感)
+    //   关闭: 系统默认 toolbar (跟 V6.85 现状一致)
+    //   Photos 真版: Settings 切换 "Floating window" 风格
+    static let floatingToolbar       = "floatingToolbar"
 
     // MARK: - Recent photos (V4.36.x: File > Open Recent 菜单)
     static let recentPhotosPaths = "recentPhotos.paths"

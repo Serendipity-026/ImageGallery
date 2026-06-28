@@ -174,6 +174,8 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     let onSearchSubmit: (String) -> Void
     let allFolders: [Folder]
     let allTags: [Tag]
+    // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
+    let floatingToolbar: Bool
     @State private var showingFilter = false
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
     @Environment(\.colorScheme) private var colorScheme
@@ -203,6 +205,8 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         onSearchSubmit: @escaping (String) -> Void = { _ in },
         allFolders: [Folder] = [],
         allTags: [Tag] = [],
+        // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
+        floatingToolbar: Bool = false,
         @ViewBuilder sidebar: () -> Sidebar,
         @ViewBuilder center: () -> Center
     ) {
@@ -219,6 +223,8 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         self.onSearchSubmit = onSearchSubmit
         self.allFolders = allFolders
         self.allTags = allTags
+        // V6.95.12: 存 floatingToolbar
+        self.floatingToolbar = floatingToolbar
         self._isDropTargeted = isDropTargeted
         self._isBoxSelecting = isBoxSelecting
         self.onDrop = onDrop
@@ -450,7 +456,14 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         //   toolbarContent 是私有 @ToolbarContentBuilder 包含 9 个 ToolbarItem (导出/删除/预览/筛选/排序/视图/slider/导入/回退 export 兜底)
         //   删重复后 .toolbar { toolbarContent } 单一来源, 跟 segmented Picker(.segmented) 单一来源模式一致
         .toolbar { toolbarContent
-            }.searchable(text: $searchText, placement: .toolbar, prompt: Copy.searchPlaceholder) {
+            }
+        // V6.95.12 (V-4 P2 T11): toolbar 浮动模式 — conditional modifier
+        //   false: 系统默认 (跟 V6.85 现状一致)
+        //   true: .thickMaterial 玻璃 + 顶部 padding 留白 (Photos 真版"floating" 近似)
+        //   SwiftUI 限制: 真 floating capsule 需 AppKit NSToolbar + custom NSView, 此处用
+        //   .thickMaterial + padding 模拟"浮岛感" — 视觉接近 Photos 真版浮动模式
+        .modifier(FloatingToolbarModifier(isEnabled: floatingToolbar))
+        .searchable(text: $searchText, placement: .toolbar, prompt: Copy.searchPlaceholder) {
             // V6.74.4: 搜索自动建议 — 显示最近 20 个搜索词 (Photos / Finder 范式)
             //   点 suggestion → searchCompletion 自动填入 searchText → 走 binding setter
             ForEach(recentSearches, id: \.self) { recent in
@@ -524,5 +537,35 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+// V6.95.12 (V-4 P2 T11): FloatingToolbarModifier — toolbar 浮动 capsule 模式
+//   Photos 真版: 浮动 toolbar 圆角 capsule + 玻璃材质 + 顶部居中
+//   SwiftUI 限制: macOS 14+ 无原生 floating toolbar API, 用 .toolbarBackground(.thickMaterial) + 顶部 padding 近似
+//   视觉对比:
+//     - 系统模式 (isEnabled=false): macOS 标准 toolbar — 跟 V6.85 现状一致
+//     - 浮动模式 (isEnabled=true): thickMaterial 玻璃 + toolbar 上方 12pt 留白 — 浮岛感
+//   风险 (已知):
+//     - toolbar 浮动时窗口拖动可能受影响 (Photos 真版也受, 用 window drag area 缓解)
+//     - 跟 V-4 P0 4 段物理分段不冲突 (placement placement 独立, 跟 background 无关)
+struct FloatingToolbarModifier: ViewModifier {
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content
+                // 玻璃材质 — 跟 macOS 真版浮动 toolbar 视觉一致
+                .toolbarBackground(.thickMaterial, for: .windowToolbar)
+                // 强制 visibility .visible (默认 macOS 是 .automatic, 浮动模式要 always visible)
+                .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+                // 顶部 padding 留白 — 视觉上 toolbar 浮起, 跟窗口顶有间距
+                //   12pt 是 Photos 真版浮动 toolbar 跟窗口顶的间距
+                //   注: .safeAreaPadding 是 iOS-only API (跟 listSectionSpacing / EditMode 同源)
+                //   改用 .padding(.top, 12) — macOS 等价
+                .padding(.top, 12)
+        } else {
+            content
+        }
     }
 }

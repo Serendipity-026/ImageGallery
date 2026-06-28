@@ -66,6 +66,22 @@ struct GeneralSettingsView: View {
         //   ThumbnailSizePreview 也删 (slider 已无, preview 跟着无意义)
         //   Copy.settingsThumbnailSizeTitle/Subtitle 等文案保留 (reset 提示仍引用)
 
+        // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 toggle
+        //   关闭 (默认): 系统 toolbar, 跟 V6.85 现状一致
+        //   开启: .thickMaterial 玻璃 + 顶部 padding 12pt 留白, 浮岛感 (Photos 真版 floating 近似)
+        //   SwiftUI 限制: macOS 无原生 floating capsule API, 用 thickMaterial + padding 模拟
+        //   Photos 真版: 浮动 toolbar 圆角 + 玻璃 + 顶部居中 (需 AppKit NSToolbar)
+        PhotosSettingRow(
+            title: "工具栏浮动模式",
+            description: "开启后工具栏使用玻璃材质 + 顶部留白, 视觉上浮在窗口顶部 (类似 Photos.app 浮动模式)"
+        ) {
+            Toggle("", isOn: $settings.floatingToolbar)
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .fixedSize()
+                .accessibilityLabel("工具栏浮动模式")
+        }
+
         // V6.43: 双击行为 — PhotosSettingRadios 替代 Picker (2 选项, vertical stack 更 Photos)
         PhotosSettingRadios(
             title: Copy.settingsDoubleClickTitle,

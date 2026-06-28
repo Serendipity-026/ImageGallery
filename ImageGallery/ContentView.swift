@@ -362,6 +362,9 @@ struct ContentView: View {
             isDropTargeted: $isDropTargeted,
             isBoxSelecting: $isBoxSelecting,
             onDrop: { providers in model.importVM.handleDrop(providers: providers) },
+            // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 toggle 从 UserSettings 读
+            //   用户在 Settings 切换, ContentView 读取后传给 MainSplitView
+            floatingToolbar: Bindable(model.settings).floatingToolbar,
             toolbarActions: ToolbarActions(
                 onImport: { model.importVM.startImport() },
                 onExport: { model.grid.batchExport() },

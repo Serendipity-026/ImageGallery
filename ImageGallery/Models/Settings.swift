@@ -245,6 +245,14 @@ final class UserSettings {
         get { DoubleClickAction(rawValue: doubleClickAction) ?? .defaultValue }
         set { doubleClickAction = newValue.rawValue }
     }
+    // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 toggle
+    //   关闭 (默认 false): 系统 toolbar, 跟 V6.85 现状一致
+    //   开启 (true): .thickMaterial 玻璃 + 顶部 padding 留白, 视觉"浮岛"感
+    //   Photos 真版: 浮动模式 toolbar 圆角 capsule + 玻璃 + 顶部居中
+    //   SwiftUI 限制: 真 floating capsule 需 AppKit NSToolbar, SwiftUI 用 .thickMaterial + padding 近似
+    var floatingToolbar: Bool = false {
+        didSet { defaults.set(floatingToolbar, forKey: UserDefaultsKeys.floatingToolbar) }
+    }
 
     // MARK: - V5.58-1: init() 从 UserDefaults 读 13 字段
     //
@@ -325,6 +333,10 @@ final class UserSettings {
         }
         if let stored = defaults.string(forKey: UserDefaultsKeys.doubleClickAction) {
             self.doubleClickAction = stored
+        }
+        // V6.95.12: floatingToolbar 从 UserDefaults 读 (Bool)
+        if defaults.object(forKey: UserDefaultsKeys.floatingToolbar) != nil {
+            self.floatingToolbar = defaults.bool(forKey: UserDefaultsKeys.floatingToolbar)
         }
         // V6.95.2 (audit C24): bookmark 字段 init reader
         //   优先读新 key; 缺失时尝试从 deprecated 旧 string 升级:
