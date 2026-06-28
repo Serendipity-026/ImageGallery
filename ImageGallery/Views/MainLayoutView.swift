@@ -45,6 +45,11 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
     // V6.95.1: 详情列回调 (immersive 视图内删除 / 错误信息) — caller 提供
     let onImmersiveDelete: (Photo) -> Void
     let onImmersiveError: (String) -> Void
+    // V6.95.38 (comprehensive audit K.1.2): 存储错误 banner 三件套
+    //   ContentViewModel.storageErrorMessage 写入但 0 view 消费 — 加 banner 让用户能感知 data loss 风险
+    let storageError: String?
+    let onRetryStorage: () -> Void
+    let onDismissStorageError: () -> Void
 
     init(
         @ViewBuilder pathBar: () -> PathBar,
@@ -62,7 +67,11 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
         onToastDismiss: @escaping () -> Void,
         // V6.95.1: 详情列回调 (immersive 视图内删除 / 错误信息) — caller 必须传
         onImmersiveDelete: @escaping (Photo) -> Void,
-        onImmersiveError: @escaping (String) -> Void
+        onImmersiveError: @escaping (String) -> Void,
+        // V6.95.38: 存储错误 banner 三件套 — caller 必须传
+        storageError: String?,
+        onRetryStorage: @escaping () -> Void,
+        onDismissStorageError: @escaping () -> Void
     ) {
         self.pathBar = pathBar()
         self.split = split()
@@ -76,6 +85,10 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
         self.onToastDismiss = onToastDismiss
         self.onImmersiveDelete = onImmersiveDelete
         self.onImmersiveError = onImmersiveError
+        // V6.95.38: 存储错误 banner 内部赋值
+        self.storageError = storageError
+        self.onRetryStorage = onRetryStorage
+        self.onDismissStorageError = onDismissStorageError
     }
 
     var body: some View {
@@ -85,6 +98,21 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
         }
         // V3.5 Phase 2：把 undoManager 注入环境，让 DetailView 的撤销逻辑（添加/移除标签、重命名）能用
         .environment(\.undoManager, undoManager)
+        // V6.95.38 (comprehensive audit K.1.2): 存储错误 banner — 顶部紧贴 status bar
+        //   跟 toast 共享 .overlay(alignment: .top), SwiftUI 同位置多个 overlay 垂直堆叠
+        //   优先级: banner 在 toast 下方 (banner 是不致命持久状态, toast 是临时通知)
+        //   行为: storageError 非 nil 时显示, 红色 destructive 样式, 含 retry + dismiss
+        .overlay(alignment: .top) {
+            if let storageError {
+                StorageErrorBanner(
+                    message: storageError,
+                    onRetry: onRetryStorage,
+                    onDismiss: onDismissStorageError
+                )
+                .padding(.top, 56)  // 在 status bar + toolbar 下方 (跟 toast 不重叠)
+            }
+        }
+        .animation(Animations.springGentle, value: storageError)
         // Toast 浮层（顶部紧贴 status bar 上方）—— V5.13: 读 toastQueue.first（队首显示中）
         // V6.21.1 (Phase 1.2): padding 80pt → 8pt (紧贴顶部, Photos 范式)
         //   onToastDismiss 闭包: 用户点 X 主动 dismiss, 不等 duration auto-dismiss

@@ -321,7 +321,13 @@ struct ContentView: View {
             onToastDismiss: { model.scheduleDismissToast() },
             // V6.95.1: 详情列回调 (immersive 内删除 / 错误信息) — 见下 immersiveDelete / immersiveError
             onImmersiveDelete: { photo in model.immersiveDelete(photo: photo) },
-            onImmersiveError: { msg in model.showToast(msg, type: .error) }
+            onImmersiveError: { msg in model.showToast(msg, type: .error) },
+            // V6.95.38 (comprehensive audit K.1.2): 存储错误 banner 三件套
+            //   onAppear 已调 model.checkStorage() 写入 storageErrorMessage
+            //   retry 重新检测, dismiss 主动清空 (用户确认后不再提示)
+            storageError: model.storageErrorMessage,
+            onRetryStorage: { model.checkStorage() },
+            onDismissStorageError: { model.storageErrorMessage = nil }
         )
         // V6.74.6: 删 .onChange(of: isBoxSelecting) marquee hint dismiss 逻辑 — hint 整撤掉
     }

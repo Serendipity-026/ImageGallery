@@ -86,6 +86,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 1 文件 +11/-3 + 1 新测试文件
 - **风险**: 低 (Photos 范式对齐, 用户感知正面)
 
+### V6.95.38 — 存储错误 UI 显示修复 (comprehensive audit K.1.2)
+- **Bug**: `ContentViewModel.storageErrorMessage` 在 onAppear 写入 (checkStorage), 但 grep 全 project 0 view 消费 — 用户完全看不到存储错误. 历史: V4.11.0 设计过 DetailPane storage error 分支, V6.95.1 删 DetailPane 整个组件, 接口 (`storageError: String?` + `onRetryStorage: () -> Void`) 遗留但 UI 消失.
+- **修复**: 新建 `StorageErrorBanner.swift` (类似 ToastView 但**不自动消失**, 致命错误必须用户确认), 接 MainLayoutView init 3 参数 (storageError/onRetryStorage/onDismissStorageError), body 顶部加红色 banner overlay. ContentView 调 MainLayoutView 处传 3 参数.
+- **文件**:
+  - 新建: ImageGallery/Views/StorageErrorBanner.swift (74 行)
+  - 改: ImageGallery/Views/MainLayoutView.swift (+30/-1)
+  - 改: ImageGallery/ContentView.swift (+8/-1)
+- **设计决策**:
+  - 不恢复 DetailPane (V6.95.1 减列设计意图保留)
+  - 不在 ContentView 加 (会跟 ToastView/Immersive 等 4 overlay 重复声明)
+  - 放 MainLayoutView 顶层 (所有 layout 共享, 持久状态)
+- **验证**: swiftc -parse 3 文件全部 0 错误, 10 个 token/Copy 符号全部存在
+- **未跑 xcodebuild**: sandbox 限制 (沿用 V-6 / Polish / Immersive / Toast V6.95.37 报告标注)
+- **审计依据**: docs/design/COMPREHENSIVE-AUDIT-2026-06-28.md K.1.2
+- **影响范围**: 3 文件 +110 行
+- **风险**: 低 (新组件, 不改现有逻辑, banner 仅在 storageError 非 nil 时显示)
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)
