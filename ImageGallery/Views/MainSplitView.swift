@@ -163,22 +163,36 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         ToolbarItem {
             Button { toolbarActions.onExport() } label: {
                 Label("导出", systemImage: "square.and.arrow.up")
-            }.toolbarSymbolButton().help("导出").accessibilityLabel("导出")
+            }
+            .toolbarSymbolButton()
+            .help("导出")
+            .accessibilityLabel("导出")
         }
         ToolbarItem {
             Button { toolbarActions.onDelete() } label: {
                 Label("删除", systemImage: "trash")
-            }.disabled(selectionEmpty).toolbarSymbolButton().help("删除").accessibilityLabel("删除")
+            }
+            .toolbarSymbolButton()
+            .disabled(selectionEmpty)
+            .help("删除")
+            .accessibilityLabel("删除")
         }
         ToolbarItem {
             Button { toolbarActions.onQuickLook() } label: {
                 Label("预览", systemImage: "eye")
-            }.disabled(selectionEmpty || !selectionSingle).toolbarSymbolButton().help("快速查看 (空格)").accessibilityLabel("预览")
+            }
+            .toolbarSymbolButton()
+            .disabled(selectionEmpty || !selectionSingle)
+            .help("快速查看 (空格)")
+            .accessibilityLabel("预览")
         }
         ToolbarItem {
             Button { showingFilter.toggle() } label: {
                 Label("筛选", systemImage: "line.3.horizontal.decrease.circle")
-            }.toolbarSymbolButton().help("筛选").accessibilityLabel("筛选")
+            }
+            .toolbarSymbolButton()
+            .help("筛选")
+            .accessibilityLabel("筛选")
             .overlay(alignment: .topTrailing) {
                 if filterState.isActive {
                     Text("\(filterState.activeCount)")
@@ -194,7 +208,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         ToolbarItem {
             Button { showingSortPopover.toggle() } label: {
                 Label("排序", systemImage: sortOption.toolbarIcon)
-            }.toolbarSymbolButton().help("排序").accessibilityLabel("排序")
+            }
+            .toolbarSymbolButton()
+            .help("排序")
+            .accessibilityLabel("排序")
             .popover(isPresented: $showingSortPopover) {
                 VStack(alignment: .leading, spacing: 0) {
                     sortFieldRow(icon: "calendar", name: "导入时间",
@@ -233,7 +250,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         ToolbarItem {
             Button { showingViewPopover.toggle() } label: {
                 Label("视图", systemImage: viewMode.icon)
-            }.toolbarSymbolButton().help("视图模式").accessibilityLabel("视图")
+            }
+            .toolbarSymbolButton()
+            .help("视图模式")
+            .accessibilityLabel("视图")
             .popover(isPresented: $showingViewPopover) {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(ViewMode.allCases) { mode in

@@ -16,7 +16,7 @@
 
 import SwiftUI
 
-struct GlassChromeHighlight<S: Shape>: ViewModifier {
+struct GlassChromeHighlight<S: InsettableShape>: ViewModifier {
     let shape: S
     let lineWidth: CGFloat
 
@@ -42,7 +42,7 @@ struct GlassChromeHighlight<S: Shape>: ViewModifier {
 extension View {
     /// V6.95.5: chrome 浮层高光描边 — 顶部 0.18 / 底部 0.04 LinearGradient
     ///   跟 V6.95.1 part 6 follow-up-11 一致, 4 处 chrome 共享
-    func glassChromeHighlight<S: Shape>(_ shape: S, lineWidth: CGFloat = 0.5) -> some View {
+    func glassChromeHighlight<S: InsettableShape>(_ shape: S, lineWidth: CGFloat = 0.5) -> some View {
         modifier(GlassChromeHighlight(shape: shape, lineWidth: lineWidth))
     }
 }
