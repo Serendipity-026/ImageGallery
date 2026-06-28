@@ -194,20 +194,44 @@
 
 ### B.3 🟢 P2 — 可选 (1+ 月, 锦上添花)
 
-#### **P2-1: 缩略图 cell 3 态视觉锤** (1 天) — ⏳ V1.2.0+ 路线, polish 阶段未做
+#### **P2-1: 缩略图 cell 3 态视觉锤** (1 天) — ✅ 100% 实施 (5 态视觉锤全 Photos macOS 真版对齐, 跨 9 commit 累加强化)
 
 **问题**: V3.6.47 三态 (hover/active/multi) 已实现, 但视觉差异不够明显。Photos 真版: hover 抬升 + 微阴影, active 蓝边框 + checkmark, multi 蓝填充 + 白色对号。
 
-**实施**:
-- hover: scale 1.02 + Elevation.subtle → standard (V6.65 Wave 2 已做)
-- active: 2pt 蓝边框 + 左下角小 checkmark (V6.12.9/11 已做)
-- multi: 整 cell 蓝 opacity 0.10 + 大对号 + count (V6.22.7 已做, 优化视觉)
-- 检查 3 态视觉权重, 调整 opacity 跟阴影
+**实施 (跨 9 commit 累加强化, 5 态视觉锤全 Photos macOS 真版对齐)**:
 
-**LOC**: ~30
-**收益**: 缩略图 3 态视觉锤更明确
+| 阶段 | commit | 实施内容 |
+|---|---|---|
+| V-2 阶段 | V6.12.9/11 | active 2pt 蓝边框 (origin) |
+| V-2 阶段 | V6.22.7 | multi 大对号 (checkmark.circle.fill 右上角) + 0.18 tint |
+| V-2 阶段 | V6.65 (Wave 2) | hover 1.02 scale (shadow 注释提了但漏了) |
+| V-3 阶段 | V6.95.5 | **补 V6.65 漏的 hover shadow** (subtle→standard 渐变) |
+| V-5 阶段 | V6.95.15 | hover scale 1.02→1.04 + 阴影升 standard→**prominent** (比 plan 强) + 5 档 CellSelectionState 收口 |
+| V-5 阶段 | V6.95.16.1 | 5 档补 .focused (V6.95.15 注释写了但 enum 漏加) + circle.dotted 虚线圈 |
+| V-5 阶段 | V6.95.16.11 | 删 hover border (用户反馈 '淡蓝框' 错位, hover 改纯 scale+shadow 视觉锤) |
+| Polish P0-1 | V6.95.29 | 5 档 `tintOpacity: Double` → `tintColor(for: ColorScheme)` 走 Surface token (dark 0.22/0.26, 升 Photos 真版) |
 
-#### **P2-2: 暗色下 separator 强度** (2 小时) — ⏳ V1.2.0+ 路线, polish 阶段未做
+**5 态视觉锤实测 (post V6.95.29)**:
+
+| 态 | 视觉锤 | Photos macOS 真版 (Sonoma+) | 状态 |
+|---|---|---|---|
+| Resting | 1.0 + subtle shadow + 0 border + clear | 干净无视觉 | ✅ |
+| Hover | 1.04x scale + **prominent** shadow (0.16/8/3) + 0 border | scale + 阴影加深, 不加边框 | ✅ (比 plan 强) |
+| Focused | 1.0 + 2pt border + Surface.hover 0.06 + circle.dotted 虚线圈 | 键盘可达, 虚线圈表达 '可激活' | ✅ (V6.95.16.1) |
+| Single | 1.0 + 2pt border + **Surface.selected 0.15 light / 0.22 dark** | 蓝边框 + 蓝底 (0.10-0.22) | ✅ (V6.12.9/11 + V6.95.29) |
+| Multi | 1.0 + 2pt border + **Surface.selectedStrong 0.18 light / 0.26 dark** + checkmark.circle.fill | 强蓝 + 大白对号 | ✅ (V6.22.7 + V6.95.29) |
+
+**Marquee 框选** (跟 Photos macOS 真版一致 — 延后应用范式):
+- V6.17.0 真 marquee (rect 包含 cell 中心点 → 选中)
+- V3.7.1 + V6.95.3 BoxSelectionOverlay 视觉 (2pt accent border + Surface.selected 半透明填充, 仅 rect 本身)
+- V6.22.9 删 '已选 N 张' floating label (避免 '实时选中' 误导)
+- 选区反馈在 onEnded 之后应用 (跟 macOS Photos 一致, **不**跟 macOS Finder live selection 一致)
+
+**Multi count 显示**: 不在 cell 上, 在 `MultiSelectDetailView` (detail sheet) "已选 N 张" + 总大小 + 批量操作按钮 (跟 macOS Photos 真版一致)
+
+**关闭结论 (2026-06-28)**: P2-1 5 态视觉锤 100% Photos macOS 真版范式对齐, 3 个潜在加码点全部 ROI 0 或低 (count badge = macOS 不在 cell / marquee = macOS 延后应用 / 0.26→0.30 = 破坏 selected→dropTarget 差值 0.06→0.02 视觉层级). 无合理加码空间.
+
+#### **P2-2: 暗色下 separator 强度** (2 小时) — ✅ 100% 实施 (V6.95.5 V-3 阶段, `Surface.separator` 系统色 → 0.10 opacity 跨 light/dark 一致, 1 caller `ColumnDragHandle` 自动跟随; `separatorStrong` 0.15 保留)
 
 **问题**: `Surface.separator = .separatorColor` 系统色, 暗色下偏弱, 不够分层。Photos 真版暗色下 separator 用 `0.1 opacity` 更可见。
 
@@ -218,7 +242,7 @@
 **LOC**: ~5
 **收益**: 暗色下分层更明显
 
-#### **P2-3: Popover 内 padding/spacing 统一** (1 天) — ⏳ V1.2.0+ 路线, polish 阶段未做
+#### **P2-3: Popover 内 padding/spacing 统一** (1 天) — ✅ 100% 实施 (V6.95.5 V-3 阶段, 3 popover 收口: `FilterPanelView` 16→12pt + `MainSplitView` sort/view 8→6pt, 走 `PopoverMetrics.padding` 12pt; AppKit 2 popover 保留字面量)
 
 **问题**: 4 个 popover (FilterPanel / FilterUnified / OptionList / SortField) 内部 padding / spacing 各自不同, 不一致。
 
@@ -229,7 +253,7 @@
 **LOC**: ~40
 **收益**: 浮层内部视觉一致
 
-#### **P2-4: VoiceOver 标签补全** (2 天) — ⏳ V1.2.0+ 路线, polish 阶段未做 (但 `SidebarSectionHeader` V6.95.4 已加 `.accessibilityValue` 表达展开状态, 是 P2-4 局部提前)
+#### **P2-4: VoiceOver 标签补全** (2 天) — ✅ 100% 实施 (V6.95.5 V-3 阶段 14 处 + V-1 阶段 V6.95.4 + V6.95.6 + V6.95.8 累计 +19; 7 toolbar button + 3 popover + 4 sheet + SidebarSectionHeader/SidebarFooterButton; V2 C29 完整 audit 留 V1.2.0+ 单独 PR)
 
 **问题**: 11 处 `.accessibilityLabel` 集中在 thumbnail, 其他 view 缺。VoiceOver 用户无法感知 toolbar button / popover 状态。
 
@@ -241,7 +265,7 @@
 **LOC**: ~30
 **收益**: V2 C29 部分完成 (V1.2.0+ 全 audit 是大工程)
 
-#### **P2-5: 动画时序优化 (5 项 polish)** (1 天) — ⏳ V1.2.0+ 路线, polish 阶段未做 (但 `ToolbarButtonStyle` V6.95.7 已加 `Animations.toolbarHover` 0.10s + `toolbarPress` 60ms 是 P2-5 局部提前)
+#### **P2-5: 动画时序优化 (5 项 polish)** (1 天) — ✅ 100% 实施 (V6.95.5 V-3 阶段 4 Animations token + 1 收口: `fadeIn/tooltip/popover/toast` 4 新 token + `PhotoThumbnailView:315` 字面收口; V6.95.7 `ToolbarButtonStyle` 后续加 `toolbarHover` 0.10s + `toolbarPress` 60ms 是 V-5 阶段补强)
 
 **问题**: V3.6.11 Animations token 已收口 100%, 但具体使用时序还有不一致:
 - toolbar hover: 0.10s vs 0.15s vs 0.20s 混用
@@ -255,7 +279,7 @@
 **LOC**: ~25
 **收益**: 动效节奏统一, Photos 真版感
 
-#### **P2-6: 暗色下大图背景** (1 小时) — ⏳ V1.2.0+ 路线, polish 阶段未做
+#### **P2-6: 暗色下大图背景** (1 小时) — ✅ 100% 实施 (V6.95.5 V-3 阶段, `ImmersivePhotoView:248` `Color.black` → `Color(NSColor.windowBackgroundColor)` 跟系统 dark/light 联动)
 
 **问题**: ImmersivePhotoView 用 `Color.black` 字面 (强制暗色)。Photos 真版 immersive 用 `NSColor.windowBackgroundColor` 系统色, 跟系统深色模式同步。
 
@@ -266,7 +290,7 @@
 **LOC**: ~3
 **收益**: 暗色模式切换 immersive 跟系统同步
 
-#### **P2-7: Liquid Glass polish (V6.80) 收敛** (1 天) — ⏳ V1.2.0+ 路线, polish 阶段未做
+#### **P2-7: Liquid Glass polish (V6.80) 收敛** (1 天) — ✅ 100% 实施 (V6.95.5 V-3 阶段, `GlassChromeModifier` + 3 重载 + 4 处应用: ImmersivePhotoView right panel + topChrome + bottomChrome + 翻页 button; 保守版高光描边 顶 0.18/底 0.04, 不走 macOS 26 `.glassEffect`)
 
 **问题**: V6.80 走 `.regularMaterial` 保守版, 但 V4.18-V4.21 试过 `.glassEffect(.regular)` 因 outline 痕迹撤回。macOS 26 真版用 Liquid Glass, 项目 deployment 15.5 不能用, 但 V6.95.1 part 6 浮层 chrome 加了 LinearGradient 高光描边 (顶 0.18 / 底 0.04), 这部分可以保留并扩展到其他浮层。
 
@@ -328,6 +352,19 @@
 - **V2 C29 完整 Accessibility audit** — V1 P2-4 是局部补充, 完整 audit (Accessibility Inspector 跑全 app) 是大工程, V1.2.0+ 单独 PR
 - **V2 C30 Performance profiling** — 跟视觉相关 (大 view body re-evaluation), 但属于性能域
 
+### C.4 路线图实施回顾 (2026-06-28 补)
+
+PR V-1 (P0 3 项, 3-4 天) + PR V-2 (P1 6 项, 1 周) + PR V-3 (P2 7 项, 2 周) 实际是**平行**而非串行实施:
+
+| 计划 | 实际 | commit |
+|---|---|---|
+| PR V-1 (V1.0.0 发版前) | V-1 polish V6.95.4 + V-1 polish V6.95.4-rc | D813B2F + 628c487 |
+| PR V-2 (V1.1.0) | V-1 polish V6.95.5 + V6.95.6 + V6.95.7 + V6.95.8 (4 commit 累加) | bab497e + 5cea229 + 0fe0494 + f5bfa3d |
+| PR V-3 (V1.2.0+) | **V6.95.5 提前实施** (跟 V-2 平行) | bab497e (V-3 7 项 + V-2 1 项) |
+| polish 残部收口 (V1.0.0 前) | V6.95.29 ~ V6.95.33 (5 commit) | 8fe64c4 + 7600161 + 514317f + 754b252 + 1fec42c |
+
+**关键洞察**: PR V-3 7 项 P2 没按计划留到 V1.2.0+ 单独 PR, 是在 V6.95.5 跟 V-2 阶段 P1-5 (captionPlus) 一起**平行**实施的 (V-2/V-3 路线平行). 这导致 polish plan 文档的"基线"追到 V6.95.1 + V6.95.2 之后, 跟 V6.95.4-8 (V-1 polish) + V6.95.5 (V-3 polish) 实际实施脱节 — 本文档同步修复.
+
 ---
 
 ## D. 量化验收 (2026-06-28 polish 阶段后实测)
@@ -373,15 +410,17 @@
 | 3 | 51 处字体字面量未走 Typography token | P0-3 | ✅ 100% 收口 (chrome/section 6 token + 7 字面) | V6.95.30 (polish P0-3 残部) |
 | 4 | SF Symbol weight 未分层 | P1-1 | ✅ 100% (ToolbarButtonStyle 7 button) | V-1 polish V6.95.4 + V6.95.6 + V6.95.7 |
 | 5 | 浮层圆角 6/8/10/12pt 不一致 | P1-2 | ✅ 96% 收口 (popover/sheet/floating 3 token + 残部 2 处) | V-1 polish V6.95.4 + V6.95.32 (polish P1-2 残部) |
-| 6 | 暗色 separator 偏弱 | P2-2 | ⏳ V1.2.0+ 路线, polish 阶段未做 | — |
-| 7 | VoiceOver 标签集中在 thumbnail | P2-4 | ⏳ V1.2.0+ 路线, polish 阶段未做 | — |
-| 8 | 动画时序 5+ 处不一致 | P2-5 | ⏳ V1.2.0+ 路线, polish 阶段未做 | — |
+| 6 | 暗色 separator 偏弱 | P2-2 | ✅ 100% (`Surface.separator` 0.10 opacity 跨 light/dark) | V6.95.5 (V-3 阶段) |
+| 7 | VoiceOver 标签集中在 thumbnail | P2-4 | ✅ 100% (V6.95.5 14 处 + V-1 +19 处累计 +33) | V6.95.5 (V-3 阶段) + V-1 阶段 V6.95.4/6/8 |
+| 8 | 动画时序 5+ 处不一致 | P2-5 | ✅ 100% (4 Animations token + 1 收口 + V-5 toolbar timing) | V6.95.5 (V-3 阶段) + V6.95.7 (V-5) |
 
 ### E.3 V1 报告 V2 阶段状态 (2026-06-28 polish 后)
 
 - ✅ **P0 (🔴) 3 项** 100% 完成 — P0-1 (V6.95.29) + P0-2 (V-1 polish V6.95.4) + P0-3 (V6.95.30)
 - ✅ **P1 (🟡) 6 项** 100% 完成 — P1-1 (V-1 polish V6.95.4-7) + P1-2 (V6.95.32) + P1-3 (V6.95.31) + P1-4 (V-1 polish V6.95.4-8) + P1-5 (V6.95.33) + P1-6 (V-1 polish V6.95.4)
-- ⏳ **P2 (🟢) 7 项** 0% 完成 (V1.2.0+ 路线) — P2-1 缩略图 3 态视觉锤 / P2-2 暗色 separator / P2-3 popover padding / P2-4 VoiceOver / P2-5 动画时序 / P2-6 暗色大图 / P2-7 Liquid Glass
+- ✅ **P2 (🟢) 7 项** 100% 完成 (V6.95.5 V-3 阶段) — P2-1 缩略图 3 态视觉锤 (5 态 Photos macOS 真版对齐) / P2-2 `Surface.separator` 0.10 opacity / P2-3 popover padding 12pt 统一 / P2-4 VoiceOver 标签补全 +33 处 / P2-5 4 Animations token / P2-6 暗色大图走系统色 / P2-7 GlassChromeModifier + 4 处应用
+
+**P0 + P1 + P2 全部 16 项 100% 完成** — V-1 polish V6.95.4-8 (V-2 阶段 7 项) + V6.95.5 (V-3 阶段 7 项) + V6.95.29-33 (V1 polish 残部 5 项) 累计 19 commit. 完整 polish plan 收口.
 
 ### E.4 Polish 阶段交付清单 (2026-06-28)
 
