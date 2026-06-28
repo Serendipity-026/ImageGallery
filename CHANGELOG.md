@@ -14,6 +14,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.32 (2026-06-28) — polish P1-2 残部: 浮层圆角统一 (MainSplitView 2 处 .cornerRadius(4) → Radius.xs)
+
+polish plan P1-2 残部实施. 收口 MainSplitView 2 处 popover item 选中态背景层 .cornerRadius(4)
+字面量 → Radius.xs token. plan 范围 6 view (ToastView/ImmersivePhotoView/ThumbnailEffects/
+MainSplitView/SmartFolderCreateSheet/DateSectionHeader) V-1 polish 阶段 V6.95.4 visual V-2.0
+已 token 化大半, 残部仅 2 处.
+
+#### 现状 (P1-2 残部)
+
+polish plan VISUAL-POLISH-PLAN-2026-06-28.md P1-2 原文 (line 133-144) 估 "8+ 处字面量" + 估时 4h / LOC ~20.
+V-1 polish V6.95.4 (visual V-2.0) 已加 `Radius.popover: 8` / `Radius.sheet: 10` / `Radius.floating: 12` 3 个
+token, 并替换 ToastView/ImmersivePhotoView/SmartFolderCreateSheet 3 view 字面量 (V6.95.4 visual V-2.0
+实施记录). 残部盘点 plan 范围 6 view 后仅剩 2 处:
+
+- `MainSplitView.swift:390` viewMode popover item 选中态背景层 (4pt)
+- `MainSplitView.swift:537` sortFieldRow 选中态背景层 (4pt)
+
+两处都是 **popover item 选中态背景层** (4pt), 跟 `OptionListPopoverController.swift:99` /
+`PopoverItemFactory.swift:201` 的 AppKit CALayer 4pt item cornerRadius 同语义 — macOS NSMenuItem
+内置范式 (host 8-10pt / item 4pt).
+
+#### 改造
+
+2 处字面量替换:
+- `MainSplitView.swift:390` viewMode popover item → `Radius.xs` (4pt)
+- `MainSplitView.swift:537` sortFieldRow 选中态 → `Radius.xs` (4pt)
+
+无新增 token — `Radius.xs` 在 V6.63 (P5.2) 已加 (4pt, 跟 macOS Photos/Finder 缩略图圆角下限对齐),
+当前用于 KeyboardShortcutsSheet 4pt chip. popover item 4pt 跟 keyboard shortcut chip 4pt 同族
+(都是 item-level 紧凑背景, 不是 container-level), 复用 token 是正确选择.
+
+#### 设计决策
+
+为什么不选 `Radius.popover` (8pt) 或 `Radius.sm` (6pt):
+- `Radius.popover` 是 popover host 圆角 (8pt), 不是 item 圆角 — 4pt → 8pt 是视觉锤错位
+- `Radius.sm` 是 input/button 圆角 (6pt), 跟 item 4pt 差 2pt, 视觉重量不匹配
+- `Radius.xs` 4pt 是 NSMenuItem 选中态原生圆角, 跟 macOS 真版范式一致
+
+#### 残部规模说明
+
+plan P1-2 估时 4h / LOC ~20 是基于 plan 阶段盘点 (当时 8+ 处字面量). V-1 polish V6.95.4 + V6.95.21
+(V6.95.21 PopoverStyle 加 hostCornerRadius/itemCornerRadius 进一步收口) 已替换大部分. 残部 2 处是
+plan 范围 6 view 的最后尾巴, 不需要新增 token, 不需要新增文件, 不需要 4h — 实际 1 次 commit 完成.
+
+#### 验证
+
+- `python3 bug-scan.py --check` → **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- `ruby scripts/release-gate.rb` → **7/7 PASS** (sandbox / hardened-runtime / entitlements /
+  privacy-manifest / notarization-ci / release.yml / pbxproj 全部 OK)
+- plan 范围 6 view 全 repo `grep cornerRadius:[0-9]/cornerRadius([0-9]` → **0 残留**
+  (ToastView/ImmersivePhotoView/ThumbnailEffects/MainSplitView/SmartFolderCreateSheet/DateSectionHeader
+  6 view 全部字面量清零)
+
 ### V6.95.31 (2026-06-28) — polish P1-3 残部: Elevation 字面量收口 (1 ambient + 1 toast, +toast 3 token)
 
 polish plan P1-3 残部实施. 收口 2 处 Elevation 字面量 (ImmersivePhotoView ambient shadow +
