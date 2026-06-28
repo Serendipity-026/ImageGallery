@@ -14,6 +14,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.27 (2026-06-28) — V-6 P2 (T14): MarkupSheet 粗细 slider + redo
+
+V-6 P2 第 3 项实施. 标注工具栏向 macOS Photos 真版 Markup 范式靠拢.
+
+#### T14: 粗细档 (1/3/6pt 3 档) + redo 双 stack
+
+粗细档 (Photos 真版 3 档范式):
+- 新增 `MarkupStrokeWidth` enum: thin(1) / medium(3) / thick(6), 1/3/6pt 三档
+- pen 1:1 用档位, marker 倍率 2x (1→2, 3→6, 6→12), eraser 固定 18pt (T14 报告明确)
+- 原硬编码 `path.tool == .marker ? 12 : (path.tool == .eraser ? 18 : 5)` 替换为档位驱动
+- toolbar 加 Picker(.segmented) '细/中/粗' 三档
+- 档位变化 → onChange 同步到 `canvas.currentStrokeWidth`
+
+redo 双 stack:
+- `MarkupCanvasView` 加 `private var redoStack: [MarkupPath]`
+- `undoLastStroke`: paths.removeLast() → 推到 redoStack (标准 undo/redo 协议)
+- 新增 `redoLastStroke`: redoStack.removeLast() → 推回 paths
+- 新增 `canRedo()` 判定 redoStack 是否非空
+- 新增 redo button 在 undo 旁边 (arrow.uturn.forward icon)
+- `startStroke` 时清空 redoStack (新操作打破 redo 链)
+- `clearAll` / `loadFromData` 也清 redoStack (跟 undo 协议一致)
+- redoStack 是 in-sheet ephemeral, 不进序列化 (`serializeToData` 只读 paths)
+
+SwiftUI 集成细节:
+- `canvasVersion: Int` @State 追踪 canvas 状态变化
+- undo/redo button 显式 `canvasVersion += 1` 触发 toolbar 重绘
+- `markupToolbar` body 内 `let _ = canvasVersion` 显式依赖
+- `strokeWidth` @State + `onChange(of:)` 同步 canvas.currentStrokeWidth
+
+#### 跟全局 ⌘Z 关系 (T14 报告明确)
+
+- in-sheet 操作**不进** SwiftData undo (V6.94.1 决策保留)
+- 仅 in-sheet local undo/redo, 不影响 ImageGalleryUndoManager
+- 全局 ⌘Z 仍走 SwiftData undo (applyMarkup 时 register)
+
+#### 影响面
+
+- `MarkupSheet.swift` 单文件, 98+/4-
+- `MarkupCanvasView`: 加 redoStack/currentStrokeWidth 字段 + redoLastStroke/canRedo 方法 + 改 draw/startStroke/undoLastStroke/clearAll/loadFromData
+- `MarkupStrokeWidth` 新 enum (跟 MarkupCanvasTool 同位置)
+- `MarkupSheet` View: 加 strokeWidth/canvasVersion @State + redo button + slider Picker + onAppear 同步
+- `MarkupService.applyMarkup` 序列化范围不变 (只存 paths, redoStack 不持久化)
+
 ### V6.95.26 (2026-06-28) — V-6 P2 (T13): PhotoGridEmptyState useNativeStyle 决策重审
 
 V-6 P2 第 2 项实施. 9 空状态场景分 2 类 useNativeStyle 决策, 解决 T13 报告'决策冗余'.
