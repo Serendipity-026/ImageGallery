@@ -345,13 +345,7 @@ enum Typography {
     ///   跟 captionMono 区别: captionMono 是 11pt 等宽数字, bodyMono 是 13pt 等宽文字
     static let bodyMono = Font.system(.body, design: .monospaced)
 
-    /// V6.78: Settings row 副标题 (description 行) — semantic font
-    ///   V6.63 (P5.1) 之前 .system(size: 16) 硬编码不响应 Dynamic Type
-    ///   改 .callout — macOS callout (16pt) 默认 regular, 自动响应 Dynamic Type
-    ///   视觉层级保持: 介于 body (13pt) 和 title2 (22pt) 之间
-    static let subheadline = Font.callout
-
-    /// V6.78: 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
+/// V6.78: 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
     ///   V6.40 之前 .system(size: 13, weight: .semibold) 硬编码不响应 Dynamic Type
     ///   V6.95: 改 .caption2.weight(.semibold) (11pt + semibold) + 调用处 .textCase(.uppercase).tracking(0.8)
     ///   Photos 真版 sidebar section header 风格 — 11pt semibold uppercase + 字间距 0.8pt

@@ -152,14 +152,7 @@ struct SidebarView: View {
                 sidebarRow(icon: "clock.arrow.circlepath", label: Copy.sidebarRecent7Days, count: libraryStats.recent7DaysCount, target: .recent7Days, iconColor: SidebarStyle.iconColorRecent)
                 sidebarRow(icon: "externaldrive", label: Copy.sidebarLargeFiles, count: libraryStats.largeFilesCount, target: .largeFiles, iconColor: SidebarStyle.iconColorLarge)
             } label: {
-                Text(Copy.sidebarSectionLibrary).font(Typography.sidebarSectionHeader)
-                    // V6.95 A: uppercase + tracking 0.8 — Photos 真版 sidebar section header 风格
-                    .textCase(.uppercase).tracking(0.8)
-                    // V6.96 P4: section header 上下间距 — section 视觉分组更明显
-                    //   顶部 6pt 让 section header 跟上一个 section 的最后 row 分层
-                    //   底部 2pt 让 section header 跟本 section 第一个 row 紧凑
-                    .padding(.top, 6)
-                    .padding(.bottom, 2)
+                SidebarSectionHeader(Copy.sidebarSectionLibrary, isExpanded: $isLibraryExpanded)
             }
 
             // ─── 智能文件夹（DisclosureGroup + 底部新建入口）───
@@ -174,12 +167,7 @@ struct SidebarView: View {
                     .buttonStyle(.plain)
                     .font(Typography.sidebarCount)
                 } label: {
-                    Text(Copy.sidebarSectionSmartFolders).font(Typography.sidebarSectionHeader)
-                    // V6.95 A: uppercase + tracking 0.8
-                    .textCase(.uppercase).tracking(0.8)
-                    // V6.96 P4: section header 上下间距
-                    .padding(.top, 6)
-                    .padding(.bottom, 2)
+                    SidebarSectionHeader(Copy.sidebarSectionSmartFolders, isExpanded: $isSmartFoldersExpanded)
                 }
             }
 
@@ -197,12 +185,7 @@ struct SidebarView: View {
                 .buttonStyle(.plain)
                 .font(Typography.sidebarCount)
             } label: {
-                Text(Copy.sidebarSectionFolders).font(Typography.sidebarSectionHeader)
-                    // V6.95 A: uppercase + tracking 0.8
-                    .textCase(.uppercase).tracking(0.8)
-                    // V6.96 P4: section header 上下间距
-                    .padding(.top, 6)
-                    .padding(.bottom, 2)
+                SidebarSectionHeader(Copy.sidebarSectionFolders, isExpanded: $isFoldersExpanded)
             }
 
             // ─── 标签 ───
@@ -233,12 +216,7 @@ struct SidebarView: View {
                 .buttonStyle(.plain)
                 .font(Typography.sidebarCount)
             } label: {
-                Text(Copy.sidebarSectionTags).font(Typography.sidebarSectionHeader)
-                    // V6.95 A: uppercase + tracking 0.8
-                    .textCase(.uppercase).tracking(0.8)
-                    // V6.96 P4: section header 上下间距
-                    .padding(.top, 6)
-                    .padding(.bottom, 2)
+                SidebarSectionHeader(Copy.sidebarSectionTags, isExpanded: $isTagsExpanded)
             }
 
             // ─── Section 4: 最近删除（单独 section，底部入口）───
@@ -616,6 +594,55 @@ struct SidebarView: View {
     private func onCreateSmartFolder() {
         model.grid.pendingSmartFolderFilter = model.filterState
         model.grid.showingNewSmartFolderSheet = true
+    }
+}
+
+// MARK: - V6.95.4 (visual V-2.4): SidebarSectionHeader — 4 个 DisclosureGroup label 共享
+//   之前 4 处 hardcode:
+//     - .padding(.top, 6) / .padding(.bottom, 2) — 跟 SidebarStyle.headerPaddingTop/Bottom 不一致
+//     - 无 hover 反馈 (Photos 真版 sidebar section header 整行 hover 0.04 灰底)
+//   1 个 view 处理 4 处:
+//     - padding 走 SidebarStyle token (top: 10, bottom: 8, horizontal: 12)
+//     - hover bg 0.04 opacity + RoundedRectangle(Radius.sm) — Photos 真版风格
+//     - 点击 toggle DisclosureGroup isExpanded (Photos 真版 sidebar header 可点)
+//     - VoiceOver 加 isExpanded trait + hint — accessibility 收口 (P2-4 提前)
+struct SidebarSectionHeader: View {
+    let title: String
+    @Binding var isExpanded: Bool
+    @State private var isHovered = false
+
+    init(_ title: String, isExpanded: Binding<Bool>) {
+        self.title = title
+        self._isExpanded = isExpanded
+    }
+
+    var body: some View {
+        Text(title)
+            .font(SidebarStyle.headerFont)
+            .foregroundStyle(SidebarStyle.headerColor)
+            .textCase(.uppercase)
+            .tracking(0.8)
+            .padding(.horizontal, SidebarStyle.headerPaddingHorizontal)
+            .padding(.top, SidebarStyle.headerPaddingTop)
+            .padding(.bottom, SidebarStyle.headerPaddingBottom)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: Radius.sm)
+                    .fill(Color.primary.opacity(isHovered ? 0.04 : 0.0))
+                    .padding(.horizontal, 4)
+            )
+            .animation(Animations.standard, value: isHovered)
+            .onHover { hovering in
+                isHovered = hovering
+            }
+            .onTapGesture {
+                isExpanded.toggle()
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isExpanded ? .isExpanded : [])
+            .accessibilityLabel(title)
+            .accessibilityHint(isExpanded ? "点击折叠" : "点击展开")
     }
 }
 

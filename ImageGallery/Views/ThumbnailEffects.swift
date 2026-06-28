@@ -130,7 +130,7 @@ extension View {
     HStack(spacing: Spacing.xl) {
         // Checker (with sample transparent PNG)
         VStack {
-            Text("Checker")Typography.caption
+            Text("Checker").font(Typography.caption)
             ZStack {
                 CheckerboardBackground()
                 Image(systemName: "photo.fill")
@@ -143,7 +143,7 @@ extension View {
 
         // Shimmer
         VStack {
-            Text("Shimmer")Typography.caption
+            Text("Shimmer").font(Typography.caption)
             RoundedRectangle(cornerRadius: Radius.md)
                 .fill(.quaternary)
                 .frame(width: 150, height: 150)

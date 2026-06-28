@@ -496,7 +496,7 @@ struct AccentSwatch: View {
                 ZStack {
                     Circle()
                         .fill(accent.color)
-                        .frame(width: 32, height: 32)
+                        .frame(width: LayoutMetrics.buttonMd, height: LayoutMetrics.buttonMd)
                     if isSelected {
                         Image(systemName: "checkmark")
                             .font(Typography.headline)

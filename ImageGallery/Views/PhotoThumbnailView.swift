@@ -214,7 +214,7 @@ private struct PhotoCellContent: View {
             ZStack {
                 RoundedRectangle(cornerRadius: Radius.thumb)
                     .fill(Palette.cellBackground)
-                    .frame(width: 96, height: 96)
+                    .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
                     // V6.66 (Wave 2 调用点迁移): 失败占位阴影 → Elevation.prominent
                     //   0.30/8pt/4 — 比 Elevation.prominent (0.16/8pt/3) 强, 表达"破坏"语义
                     //   保持破坏性视觉锤同时 token 化 radius/y
@@ -227,7 +227,7 @@ private struct PhotoCellContent: View {
                     Image(nsImage: nsImage)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
-                        .frame(width: 96, height: 96)
+                        .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.thumb))
                 } else {
                     Image(systemName: "photo")

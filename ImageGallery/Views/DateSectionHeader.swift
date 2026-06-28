@@ -61,18 +61,18 @@ struct DateSectionHeader: View {
                         Image(nsImage: img)
                             .resizable()
                             .aspectRatio(contentMode: .fill)
-                            .frame(width: 32, height: 32)
+                            .frame(width: LayoutMetrics.buttonMd, height: LayoutMetrics.buttonMd)
                             .clipShape(RoundedRectangle(cornerRadius: Radius.md))
                     } else if loadFailed {
                         // 加载失败: 灰底占位
                         RoundedRectangle(cornerRadius: Radius.md)
                             .fill(.quaternary)
-                            .frame(width: 32, height: 32)
+                            .frame(width: LayoutMetrics.buttonMd, height: LayoutMetrics.buttonMd)
                     } else {
                         // 加载中: 简单灰底占位 (V5.56)
                         RoundedRectangle(cornerRadius: Radius.md)
                             .fill(.quaternary)
-                            .frame(width: 32, height: 32)
+                            .frame(width: LayoutMetrics.buttonMd, height: LayoutMetrics.buttonMd)
                     }
                 }
                 .task(id: photo.id) {

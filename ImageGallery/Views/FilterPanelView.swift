@@ -31,7 +31,7 @@ struct FilterPanelView: View {
 
     private var titleBar: some View {
         HStack {
-            Text("筛选")Typography.headline
+            Text("筛选").font(Typography.headline)
             Spacer()
             if filterState.isActive {
                 Button("清除") { filterState.removeAll() }
@@ -104,7 +104,7 @@ struct FilterPanelView: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title)Typography.subheadline.weight(.semibold).foregroundStyle(.secondary)
+        Text(title).font(Typography.subheadline.weight(.semibold)).foregroundStyle(.secondary)
     }
 
     private func photoShapeName(_ shape: PhotoShape) -> String {
@@ -122,7 +122,7 @@ struct FilterPanelView: View {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: isSelected ? "checkmark.square.fill" : "square")
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                Text(title)Typography.body
+                Text(title).font(Typography.body)
                 Spacer()
             }
             .contentShape(Rectangle())

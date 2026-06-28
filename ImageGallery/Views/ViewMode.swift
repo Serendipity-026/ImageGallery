@@ -100,7 +100,7 @@ struct PhotoListRow: View {
                         }
                 }
             }
-            .frame(width: 44, height: 44)
+            .frame(width: LayoutMetrics.buttonLg, height: LayoutMetrics.buttonLg)
             .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.sm)

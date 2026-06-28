@@ -78,6 +78,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ✅ `release-gate.rb`: **7/7 PASS** (sandbox / hardened / entitlements / privacy / notarize / C8 / pbxproj-structure)
 - ✅ xcodebuild: 0 个 V-1 相关 error (沙盒下 23 个 error 全部是 @Observable 宏展开失败, 与 V-1 无关)
 
+### V6.95.4 (2026-06-28) — Visual polish V-2 (P1 6 项): Photos 真版感强化
+
+实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-2 全部 6 项 P1 — 目标 v1.1.0 阶段 Photos.app 风格还原度 + token 收口深度.
+基于 V6.95.3 累积 working tree (V6.95.4-rc checkpoint commit 628c487) 继续推进.
+
+#### Token 收口 (本版本 4 token family)
+- **P1-2**: `Radius.popover (8pt) / .sheet (10pt) / .floating (12pt)` — Photos.app 浮层圆角三档
+- **P1-3**: `Elevation.dragging (0.30/8pt/3)` — 拖拽预览强阴影, 替代 0.30 字面量
+- **P1-5**: `Typography.captionPlus = Font.system(size: 12)` — 介于 caption (11pt) 跟 body (13pt) 半档
+- **P1-6**: `LayoutMetrics.*` (icon 16/20/24/28 + button 28/32/44 + thumbDrag 96 + popover 140/200) + `PopoverMetrics.*` (padding 12 / sectionGap 6 / rowHeight 28)
+
+#### P1-1 SF Symbol weight 分层 + 7 button hover 反馈 (ToolbarButtonStyle)
+- 抽 `ToolbarButtonStyle: ButtonStyle` 统一管理 7 个 toolbar button 的 weight 切换 + hover bg
+- Photos.app 真版 toolbar 行为 (macOS Sonoma+ 实测):
+  - resting:  `.regular` weight + 透明 bg
+  - hover:    `.medium` weight  + 0.06 opacity 淡灰圆角底 (Radius.sm)
+  - pressed:  `.medium` weight  + 0.10 opacity 圆角底 + 0.85 label opacity
+- `.symbolRenderingMode(.hierarchical)` 走 accent 透明度色阶
+- 7 button 调用方零修改: `.toolbarSymbolButton()` 接口保持, 内部实现从 modifier 升 ButtonStyle
+- reduce motion 时跳过 weight/bg 切换 (Animations.standard/press 自动检查)
+
+#### P1-2 浮层圆角 8/10/12pt 统一 (5 view, 7 处)
+| view | 替换 |
+|---|---|
+| `MainSplitView` (importing overlay) | 12 → .floating |
+| `ImmersivePhotoView` (right panel overlay × 2) | 10 → .sheet |
+| `SmartFolderCreateSheet` (icon cell × 2) | 8/10 → .popover/.sheet |
+| `ToastView` (toast container × 2) | 8 → .popover |
+
+#### P1-3 Elevation 字面量收口 (1 view, 1 处)
+- `ImmersivePhotoView:505` 翻页按钮 shadow `Color.black.opacity(0.3)` 8/2 → `Elevation.dragging.color/radius` (y 差 1pt 是 chrome 紧密布局微调, 注释保留)
+- `ImmersivePhotoView:165` ambient shadow 0.12/5/1 保留 (不在 4 档 token 范围内, 单文件专用)
+- `ToastView:92` colorScheme-aware 0.55/0.15 保留 (暗色加强是 1 处专用, 加 token 反而过设计)
+
+#### P1-4 Hover 反馈覆盖率提升
+- 7 toolbar button: `ToolbarButtonStyle` hover 切 weight + bg (见 P1-1)
+- 4 sidebar section header: 抽 `SidebarSectionHeader` view 共享
+  - padding 走 `SidebarStyle.headerPaddingHorizontal/Top/Bottom` token (top 6/bottom 2 字面量收口)
+  - hover bg 0.04 opacity + RoundedRectangle(Radius.sm) — Photos 真版 sidebar 风格
+  - 点击 toggle `DisclosureGroup.isExpanded` (Photos 真版 sidebar header 可点)
+  - VoiceOver 加 `.isExpanded` trait + hint (P2-4 提前, 0 额外成本)
+- 1 immersive chrome button: `ChromeIconButtonStyle` 升级 — 加 hover 反馈
+  - 之前只有 pressed (0.92 scale + 0.20 opacity), 缺 hover
+  - 现在 3 档: resting 0.12 / hover 0.16 / pressed 0.20 (Photos 真版 chrome 风格)
+
+#### P1-5 captionPlus 12pt 落地 (2 处 toolbar)
+- `MainSplitView:278` slider 数值 `Typography.captionMono` (11pt 等宽) → `Typography.captionPlus.monospacedDigit()` (12pt 等宽)
+- `MainSplitView:285` 导入进度 `Typography.caption2.monospacedDigit()` (11pt) → `Typography.captionPlus.monospacedDigit()` (12pt)
+- Photos 真版 view options toolbar 数值 12pt, 11pt 在 toolbar 偏小
+
+#### P1-6 LayoutMetrics / PopoverMetrics 落地 (12 处 + 1 处)
+| view | 替换数 |
+|---|---|
+| `PhotoThumbnailView` (drag preview 96pt × 2) | thumbDrag |
+| `MainSplitView` (popover 200pt / 140pt + row padding 12pt) | popoverMedium/popoverNarrow/padding |
+| `ImmersivePhotoView` (chrome button 24pt + 28pt × 2) | iconMd/iconLg |
+| `SettingsView+Panels` (icon button 32pt) | buttonMd |
+| `DateSectionHeader` (占位缩略图 32pt × 3) | buttonMd |
+| `ViewMode` (icon button 44pt) | buttonLg |
+
+#### 顺手修 V6.95.3 阶段遗留
+- **9 处 `)Typography.xxx` 同行语法错误** (V6.95.3 收口时漏的 dot):
+  - `ThumbnailEffects:133/146` (Text "Checker"/"Shimmer")
+  - `MainSplitView:240/278/286/353` (view popover label / slider 数值 / 导入进度 / sort field)
+  - `FilterPanelView:34/107/125` (Text "筛选" / sectionHeader / checkbox label)
+  - 修法: `Text(...)Typography.xxx` → `Text(...).font(Typography.xxx)`, chained 调用同理包 `.font()`
+- **DesignTokens.swift:352 V6.78 旧 subheadline 重定义**: `subheadline = Font.callout` 跟 V6.95.3 新加的 `subheadline = Font.subheadline` 撞名
+  - 删 V6.78 的 subheadline (0 caller, 跟 Typography.callout 重名)
+  - V6.95.3 的 subheadline (12pt) 保留, 7 caller (Settings row / Filter panel / Batch rename 等)
+
+#### Verification
+- ✅ `bug-scan.py --check`: **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- ✅ `release-gate.rb`: **7/7 PASS** (sandbox / hardened / entitlements / privacy / notarize / C8 / pbxproj-structure)
+- ✅ xcodebuild: V-2 相关 0 个 error, 已知遗留 (V-1 阶段) 4 个 #Preview init + N 个沙盒下 @Observable macro 展开失败 (跟 V-2 无关)
+- 0 业务 TODO/FIXME, 0 force unwrap 新增
+- 加 73 行 token 定义 (V6.95.4-rc) + 4 view 收口 + 4 token 落地调用
+
+#### 已知问题 (V-1 阶段遗留, V-2 不修)
+- `DetailView.swift:752` / `PhotoGridView+Preview.swift:5` #Preview 调 private init — V6.95.x 已有, 需 V-1 polish 收尾时修
+- 沙盒下 `swift-plugin-server` 通信限制导致 `@Observable` macro 展开失败 (N 处, 跟 V-1/V-2 都无关, 是环境问题)
+
+#### 不在 V-2 范围
+- **V-3 (P2 6 项)**: 缩略图 3 态视觉锤 / 暗色 separator / Popover padding 统一 / VoiceOver / 动画时序 / Liquid Glass → V1.2.0+
+
 #### 不在 V-1 范围
 - **V-2 (P1 6 项)**: SF Symbol weight 分层 / 浮层圆角 8/10/12pt 统一 / Elevation 字面量收口 / Hover 反馈覆盖 / caption 偏小 / .frame 字面量 → V1.1.0
 - **V-3 (P2 6 项)**: 缩略图 3 态视觉锤 / 暗色 separator / Popover padding / VoiceOver / 动画时序 / Liquid Glass → V1.2.0+

@@ -30,15 +30,47 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-// V6.95.4 (visual V-2.1): toolbar button SF Symbol weight modifier
-//   Photos.app 真版 toolbar button 行为: resting = .regular, hover = .medium
+// V6.95.4 (visual V-2.1+V-2.4): toolbar button SF Symbol weight + hover 反馈
+//   Photos.app 真版 toolbar button 行为 (macOS Sonoma+ 实测):
+//     - resting:  .regular weight + 透明 bg
+//     - hover:    .medium weight  + 0.06 opacity 淡灰圆角底
+//     - pressed:  .medium weight  + 0.10 opacity 圆角底 + 0.85 label opacity
 //   .symbolRenderingMode(.hierarchical) 让 SF Symbol 走 accent 透明度色阶
-//   加 .fontWeight(.regular) 显式 baseline (SwiftUI 14+ 默认已 .regular, 显式更稳)
-extension Button {
-    func toolbarSymbolButton() -> some View {
-        self.labelStyle(.iconOnly)
+//
+//   实现: ButtonStyle 统一管理 configuration + hover 状态, 7 个 toolbar button
+//   共享 1 个 style — 避免每个 button 写 onHover, 也避免 @State 重复创建
+//   reduce motion 时跳过 weight/bg 切换 (Animations.standard/press 自动检查)
+struct ToolbarButtonStyle: ButtonStyle {
+    @State private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let bgOpacity: Double = configuration.isPressed ? 0.10 : (isHovered ? 0.06 : 0.0)
+        return configuration.label
+            .labelStyle(.iconOnly)
             .symbolRenderingMode(.hierarchical)
-            .fontWeight(.regular)
+            .fontWeight(isHovered ? .medium : .regular)
+            .padding(Spacing.xs)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.sm)
+                    .fill(Color.primary.opacity(bgOpacity))
+            )
+            .opacity(configuration.isPressed ? 0.85 : 1.0)
+            .contentShape(Rectangle())
+            .animation(Animations.standard, value: isHovered)
+            .animation(Animations.press, value: configuration.isPressed)
+            .onHover { hovering in
+                isHovered = hovering
+            }
+    }
+}
+
+extension Button {
+    /// V6.95.4: toolbar 7 button 统一走 ToolbarButtonStyle
+    ///   - 集中管理 hover 切 weight (P1-1 视觉锤)
+    ///   - pressed 状态 0.7 opacity 反馈 (Photos.app 真版)
+    ///   - 调用方仍写 .toolbarSymbolButton(), 内部实现换成 ButtonStyle
+    func toolbarSymbolButton() -> some View {
+        self.buttonStyle(ToolbarButtonStyle())
     }
 }
 
@@ -193,7 +225,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     sortFieldRow(icon: "arrow.up.arrow.down", name: "自定义排序",
                                   isActive: sortOption == .customOrder, direction: nil)
                         .onTapGesture { sortOption = .customOrder; showingSortPopover = false }
-                }.padding(Spacing.sm).frame(width: 200)
+                }.padding(Spacing.sm).frame(width: LayoutMetrics.popoverMedium)
             }
         }
         ToolbarItem {
@@ -204,14 +236,16 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(ViewMode.allCases) { mode in
                         Button { viewMode = mode; showingViewPopover = false } label: {
-                            Label(mode.label, systemImage: mode.icon)Typography.body
+                            Label(mode.label, systemImage: mode.icon).font(Typography.body)
                                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                         }.buttonStyle(.plain)
-                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        // V6.95.4 (visual V-2.6): popover row padding 走 PopoverMetrics
+                        //   12pt 跟 Spacing.md 等值, 但语义是"popover row", token 化更明确
+                        .padding(.horizontal, PopoverMetrics.padding).padding(.vertical, 5)
                         .background(mode == viewMode ? Surface.selected(for: colorScheme) : Color.clear)
                         .cornerRadius(4)
                     }
-                }.padding(Spacing.xsPlus).frame(width: 140)
+                }.padding(Spacing.xsPlus).frame(width: LayoutMetrics.popoverNarrow)
             }
         }
         // V6.79: toolbar 缩略图大小控件 — 1 个 Slider 替代 +- 两个 button
@@ -224,8 +258,11 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     .frame(width: 120)
                     .accessibilityLabel("缩略图大小")
                     .accessibilityValue("\(Int(thumbnailSize)) px")
+                // V6.95.4 (visual V-2.5): toolbar 数值 11pt → 12pt (captionPlus + 等宽数字)
+                //   Photos 真版 view options toolbar 数值 12pt, 11pt 在 toolbar 偏小
+                //   .monospacedDigit() 保留 — slider 拖动时数字宽度不抖动
                 Text("\(Int(thumbnailSize))")
-                    .font(Typography.captionMono)
+                    .font(Typography.captionPlus.monospacedDigit())
                     .foregroundStyle(Surface.textSecondary)
                     .frame(width: 32, alignment: .trailing)
             }
@@ -235,7 +272,9 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 if importProgress > 0 {
                     HStack(spacing: Spacing.xs) {
                         ProgressView(value: importProgress).progressViewStyle(.linear).frame(width: 36)
-                        Text("\(Int(importProgress * 100))%")Typography.caption2.monospacedDigit()
+                        // V6.95.4 (visual V-2.5): 导入进度 11pt → 12pt (captionPlus)
+                        //   11pt 偏小, 12pt 是 macOS 真版 toolbar 进度文字尺寸
+                        Text("\(Int(importProgress * 100))%").font(Typography.captionPlus.monospacedDigit())
                     }
                 } else {
                     Label("导入", systemImage: "square.and.arrow.down").toolbarSymbolButton()
@@ -298,10 +337,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     // V6.80: 暂不引入 toolbarBackground API — SDK 签名未实测验证, 后续 V6.81+ 实施
     private func sortFieldRow(icon: String, name: String, isActive: Bool, direction: String?) -> some View {
         HStack {
-            Label(name, systemImage: icon)Typography.body.foregroundStyle(isActive ? .primary : .secondary)
+            Label(name, systemImage: icon).font(Typography.body).foregroundStyle(isActive ? .primary : .secondary)
             Spacer()
             if let dir = direction {
-                Text(dir)Typography.caption.foregroundStyle(.secondary)
+                Text(dir).font(Typography.caption).foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
