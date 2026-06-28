@@ -14,6 +14,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.10 (2026-06-28) — V-4 P2 T12: Sidebar folder/tag 拖拽排序
+
+V-4 P2 中 ROI 最高的 T12 实施. 用户能在 sidebar 直接拖拽 folder/tag 调整顺序, 顺序持久化到 SwiftData.
+
+#### 实施
+
+1. **Folder/Tag @Model 加 `order: Int = 0` 字段** (`Folder.swift` / `Tag.swift`)
+   - 跟 SmartFolder.order 命名一致, sidebar 显示顺序主键
+   - 越小越前, 相同 order 时按 createdAt 兜底
+   - SwiftData lightweight migration (Int 有 default, V3 → V4 自动加列)
+
+2. **SidebarView @Query 改双键排序**:
+   ```swift
+   @Query(sort: [SortDescriptor(\Folder.order), SortDescriptor(\Folder.createdAt)])
+   private var folders: [Folder]
+   ```
+   - 之前 `[sort: \Folder.createdAt, order: .forward]` — 只按创建时间
+   - 现在 order 主键, createdAt 兜底 (首次回填前 order 全 0, 走 createdAt 顺序)
+
+3. **SidebarView 加 `.onMove(perform:)`** (folder ForEach + tag ForEach)
+   - `moveFolders(from:to:)` 跟 `moveTags(from:to:)` 私有函数
+   - SwiftData `Array.move(fromOffsets:toOffset:)` 重排 + 重新分配 order 字段
+   - `modelContext.saveWithLog()` 持久化
+
+4. **一次性回填 guard** (`backfillSortOrderIfNeeded()`)
+   - 旧数据 order 全 0 跟 createdAt 顺序不一致时, 按 createdAt 顺序赋 0, 1, 2...
+   - `@State didBackfillSortOrder` 避免重复触发
+   - **V6.68/V6.75 教训: 不用 custom migration stage** (闭包在 SQLite store 跑 abort 风险)
+   - 改用 runtime 回填, 一次性, SwiftData 自动持久化
+
+5. **macOS List .onMove 直接挂载** — 无需 EditMode
+   - 注: `EditMode` 跟 `EditButton` 在 macOS 不可用 (iOS-only API, 跟 listSectionSpacing 同源)
+   - 改用 macOS 14+ List .onMove + trackpad 拖动原生支持 (Finder 真版行为)
+   - 用户按住 row 直接拖, 无需切模式
+
+#### 风险点
+
+- SwiftData lightweight migration 自动加 order 列, 但 default=0 会让旧数据全 0
+- 已有 first-launch 回填逻辑 (按 createdAt 顺序赋值)
+- 删 row 时 order 数值会有 gap, 但不影响排序 (list 走 SortDescriptor 数组, 缺号自动接)
+
+#### 验证
+
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- 单文件 `@Query` 双 SortDescriptor 数组语法验证合法
+- build: 0 我引入 error (剩 4 个 macro 沙盒级联 known issue, Folder/Tag/SidebarView 改动行无 error)
+
+V-4 P2 T10 (immersive 缩放手势) / T11 (toolbar 浮动 capsule) 仍待推进.
+
 ### V6.95.6 (2026-06-28) — Visual polish V-4 (P0 4 项): Toolbar 4 段物理分段 + 选中态视觉锤
 
 实施 VISUAL-AUDIT-V4-2026-06-28 P0 4 项 — 工具栏 Photos.app 真版 4 段物理分组 + sort/view 选中态视觉锤 + 字号统一 + immersive 大图背景修正.
