@@ -481,12 +481,16 @@ PR V-1 (P0 3 项, 3-4 天) + PR V-2 (P1 6 项, 1 周) + PR V-3 (P2 7 项, 2 周)
 
 **commit**: `667e082` (4 文件 +118/-44) | **验证**: `swiftc -parse` 0 错误 | **风险**: 低 (1 项系统 API 调用)
 
-#### 批 3 (P2 2 项, 1-2 天, 风险中-高) — ⏳ 待实施
+#### 批 3 (P2 2 项, 1-2 天, 风险中-高) — ✅ 100% 实施 (P3-2 范围调整, V6.95.36 commit `5641447`)
 
 | # | 改动 | 风险 |
 |---|---|---|
-| P3-1 加载进度百分比 | async Image 加载 hook 进度 → ProgressView + 文字百分比 | 中 (需 image loading 重构) |
-| P3-2 视频/RAW 格式支持 | AVPlayerView 集成 + RAW 解析库 | 高 (依赖外部) |
+| P3-1 加载进度百分比 | 阶段式伪进度 (Data 读取→ImageIO 解码) + UI 浮岛显示 "32%" | 中 (新 async 路径) |
+| P3-2 格式检测+友好提示 *(范围调整)* | `Photo.isUnsupportedFormat` computed property + 专属错误 view (icon + 支持格式列表 + Finder 按钮) | 中 (Photo 加 computed, Immersive 加分支) |
+
+**P3-2 范围调整说明**: 审计报告原 P3-2 含"视频/RAW 实际渲染", 但项目无 AVKit 依赖, 实际渲染需 QuickTime 授权 + ImageIO RAW 插件 + AVPlayerView 集成, 风险极高. 调整范围: 只做"格式检测+友好提示", 视频/RAW 实际渲染推到 V1.x 路线.
+
+**commit**: `5641447` (3 文件 +118/-4) | **验证**: `swiftc -parse` 0 错误 | **风险**: 中 | **P3-2 范围调整**: 视频/RAW 实际渲染 → V1.x 路线
 
 #### 与 E.4 polish 阶段编号说明
 

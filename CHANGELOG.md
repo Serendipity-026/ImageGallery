@@ -57,6 +57,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **风险**: 中 (P3-1 新增 async 加载路径; P3-2 Photo 加 computed property 0 副作用)
 - **P3 范围调整**: 视频/RAW 实际渲染推到 V1.x 路线, 不在本批范围
 
+### V6.95.36.1 — CHANGELOG: V6.95.36 实施记录
+- **commit**: 5641447 (3 代码文件 + CHANGELOG, +132/-4)
+- **P3-2 范围调整原因**: 审计报告原 P3-2 含"视频/RAW 实际渲染", 但项目无 AVKit 依赖. 实际渲染需要: QuickTime 授权 + ImageIO RAW 插件配置 + AVPlayerView 集成. 风险评估: 高 (1-2 天 + 系统授权验证), 跟用户原话"大图页面视图显示效果不好"不直接相关. 调整为"格式检测+友好提示" — 解决用户能感知的问题 (加载失败的根因不明确), 不做越界的视频渲染.
+- **实施方式**: 一次性 Python heredoc patch, 7 处子改动原子提交
+- **验证**: `swiftc -parse` 5 文件全部 0 错误 (ImmersivePhotoView/Photo/Copy/DesignTokens/GlassChromeModifier)
+- **新增 computed property**: `Photo.isUnsupportedFormat` (O(1) Set.contains 检查)
+- **新增 helper**: `loadImageWithProgress(at:maxPixelSize:onProgress:)` 私有 async 函数, 阶段式进度回调
+- **新增文案**: `Copy.immersiveUnsupportedFormatTitle` + `Copy.immersiveSupportedFormats`
+- **未做 build**: xcodebuild 在 sandbox 内需提升 + CoreSimulator 不可用, 用 `swiftc -parse` 单文件语法检查代替
+- **回滚成本**: 1 commit revert
+- **后续**: V1.x 路线考虑视频/RAW 实际渲染 (AVKit 集成 + RAW 插件), 不在 V6 polish 阶段
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)
