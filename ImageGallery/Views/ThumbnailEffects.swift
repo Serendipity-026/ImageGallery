@@ -5,6 +5,9 @@
 //  V4.4.0 NEW: 缩略图视觉效果组件集
 //    - CheckerboardBackground: 透明 PNG 的棋盘背景（Mac Preview / Pixelmator 同款）
 //    - Shimmer: 加载中骨架动效（Reduced Motion 自动禁用）
+//  V6.95.15 (V-5 T3): Shimmer 紧凑光带升级 — Photos 真版视觉锤
+//    - stops 间距收到 0.40/0.50/0.60, 中段 opacity 0.25 → 0.35
+//    - frame 1.5×width → 1.2×width, phase 范围 -0.5 → 1.5 完整跨过 cell 不卡边
 //
 //  抽到独立文件原因：
 //    - PhotoGridView 已 1300+ 行，加新功能继续膨胀不利于阅读
@@ -81,7 +84,10 @@ struct CheckerboardBackground: View {
 //       .modifier(Shimmer())
 struct Shimmer: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: CGFloat = -0.6
+    // V6.95.15 (V-5 T3): phase 范围 -0.5 → 1.5 — 光带完整移出右边缘
+    //   之前 phase 0.6 × 1.6 = 0.96, 但 frame width × 1.5, 光带最右停在 cell 中段 → 视觉"卡"
+    //   现在 phase 1.5 × 1.5 = 2.25, frame 1.2×width, offset (1.5-0.5)×1.5=1.5 光带完整跨过 cell
+    @State private var phase: CGFloat = -0.5
 
     /// 单次扫光周期（秒）；1.5s 是常见值
     var duration: Double = 1.5
@@ -91,17 +97,22 @@ struct Shimmer: ViewModifier {
             .overlay(
                 GeometryReader { geo in
                     if !reduceMotion {
+                        // V6.95.15 (V-5 T3): Photos 真版 shimmer 紧凑光带
+                        //   stops 0.40/0.50/0.60 (之前 0.30/0.50/0.70, 间距大光带散) — 更"聚"
+                        //   中段 opacity 0.25 → 0.35 — 更"亮", 暗示"正在加载"
+                        //   frame 1.5×width → 1.2×width — 紧凑, 不溢出
+                        //   offset x: (phase - 0.5) × 1.5×width — phase 1.5 时 x=1.5, 光带完整移出右
                         LinearGradient(
                             stops: [
-                                .init(color: .white.opacity(0),    location: 0.30),
-                                .init(color: .white.opacity(0.25), location: 0.50),
-                                .init(color: .white.opacity(0),    location: 0.70),
+                                .init(color: .white.opacity(0),    location: 0.40),
+                                .init(color: .white.opacity(0.35), location: 0.50),
+                                .init(color: .white.opacity(0),    location: 0.60),
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
-                        .frame(width: geo.size.width * 1.5)
-                        .offset(x: phase * geo.size.width * 1.6)
+                        .frame(width: geo.size.width * 1.2)
+                        .offset(x: (phase - 0.5) * geo.size.width * 1.5)
                         .blendMode(.plusLighter)
                         .allowsHitTesting(false)
                     }
@@ -111,7 +122,7 @@ struct Shimmer: ViewModifier {
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(.linear(duration: duration).repeatForever(autoreverses: false)) {
-                    phase = 0.6
+                    phase = 1.5
                 }
             }
     }

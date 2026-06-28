@@ -136,6 +136,49 @@ V-4 P2 T10 实施. Photos.app 真版 immersive 缩放交互:
 
 V-4 P2 T11 (toolbar 浮动 capsule) 仍待推进.
 
+### V6.95.15 (2026-06-28) — Visual polish V-5 (P0 4 项): 缩略图 + 网格 Photos 真版打磨
+
+实施 VISUAL-AUDIT-V5-2026-06-28 P0 — 目标缩略图区一次到位 Photos 真版品质 (用户 80% 时间在缩略图区, ROI 最高).
+保留 V6.95.7 toolbar 真版范式 + V6.65 hover 1.02x 范式, 渐进强化到 Photos 真版.
+
+#### T1. 缩略图 hover 视觉强化 (PhotoThumbnailView)
+- scale 1.02 → 1.04 (更明显的"被拿起"感)
+- 加 hover border (1pt accent opacity 0.35, 圆角跟 cell 同)
+- Elevation.subtle → standard 升 prominent (1.04x 配更深阴影, 视觉重量匹配)
+- 保留 reduce motion 自动跳过 (Animations.standard)
+
+#### T2. CellSelectionState 5 档状态机
+- 旧 `.none / .single / .multi` 3 档全保留
+- 加 `.hover` (1pt border, tint 0) 跟 `.focused` (2pt border, tint 0.06)
+- 加 `checkmarkIcon` 字段 (multi: checkmark.circle.fill, focused: circle.dotted)
+- 视觉对照: focused > selected > hover (focused 视觉锤最强, 表达键盘可达)
+- 兼容旧 call site (V3.6.51 起的旧 case 不破坏)
+
+#### T3. Shimmer 紧凑光带 (ThumbnailEffects)
+- stops 0.30/0.50/0.70 → 0.40/0.50/0.60 (光带更"聚", 不散)
+- 中段 opacity 0.25 → 0.35 (更"亮", 暗示"正在加载")
+- frame 1.5×width → 1.2×width (紧凑不溢出)
+- phase 范围 -0.5 → 1.5 完整跨过 cell (之前 0.6×1.6 视觉"卡"在中段)
+- 保留 reduce motion 自动禁用 + 1.5s 循环
+
+#### T4. contextMenu 视觉锤强化 (CellContextMenuModifier)
+- 视图/编辑/分享 三组之间加显式 Divider (Photos 真版范式)
+- 死 Divider 清理: V6.38.1 删 Delete 后, line 191 留的孤儿 Divider 一并清掉
+- SwiftUI `Menu` builder 不支持 Section header, 保留 submenu 隐式分组 (Photos 真版范式)
+- ShareLink 不加 .tint 修饰 (系统 NSSharingService 视觉锤够)
+
+#### 已知限制
+- SwiftUI `contextMenu` builder 不支持 `Section { ... } header: { ... }` (顶层 @ViewBuilder 只能放 Button/Menu/Divider/Text/ShareLink/Toggle), 所以 T4 不能直接加 section title — 改用 submenu 隐式分组 + 显式 Divider
+- 缩略图区 Photos 真版化是"渐进"路线, P0 是 1 天立即做的 4 项, P1 (T5-T9) 跟 P2 (T10-T12) 后续路线
+
+#### Build 验证 (commit 后)
+- 我改 3 文件 (PhotoThumbnailView / ThumbnailEffects / CellContextMenuModifier) error: **0**
+- 我改 3 文件 warning (新): **0**
+- 括号平衡: 94/94, 22/22, 52/52 (全 YES)
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- total error 368 (V-4 P2 阶段 373 → 368, -5 是 hotfix 撤回; 全是 macro 级联, 无我引入)
+
 ### V6.95.12 (2026-06-28) — V-4 P2 T11: Toolbar 浮动 capsule 模式
 
 V-4 P2 3 项全部完成. Settings 加 toggle, 用户可切 toolbar 浮动模式 (近似 Photos 真版 floating).

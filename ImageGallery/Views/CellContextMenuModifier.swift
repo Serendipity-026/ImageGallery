@@ -10,6 +10,11 @@
 //  V6.29.3: 3-tier grouping (视图 / 编辑 / 分享 / 删除)
 //    之前: 8 个 flat items + 3 dividers (Move/Tags/Copy/Finder/Share/Rotate/Rating/Delete)
 //    现在: 3 submenu groups + 2 standalone (Share + Delete) — 视觉层级更清晰
+//  V6.95.15 (V-5 T4): contextMenu 视觉锤强化
+//    - SwiftUI `Menu` builder 不支持 Section header (contextMenu 顶层是 @ViewBuilder, 只能放
+//      Button/Menu/Divider/Text/ShareLink/Toggle), 所以保留 submenu 隐式分组 (Photos 真版范式)
+//    - 视图/编辑/分享 三组视觉锤强化: ShareLink 前加显式 Divider, submenu label 已经是 icon+text
+//    - 死 Divider 清理: V6.38.1 删 Delete 后, line 191 Divider 孤儿, 一并清理
 //
 //  分组逻辑 (跟 Photos.app 行为对齐):
 //  - 视图 (View): 视觉变换 — 旋转 + 评分 (submenu)
@@ -175,9 +180,15 @@ struct CellContextMenuModifier: ViewModifier {
                 Label(Copy.contextMenuEdit, systemImage: "square.and.pencil")
             }
 
+            // MARK: - V6.95.15 (V-5 T4): 视图/编辑 submenu → 分享 显式分隔
+            //   Photos 真版范式: 三组之间 (视图/编辑/分享) 用 Divider 强化视觉层级
+            //   之前靠 submenu label 隐式分组, 现在加显式 Divider 让 3-tier 视觉锤更明确
+            Divider()
+
             // MARK: - V6.29.3: 分享 (standalone — macOS ShareLink 范式)
             //   ShareLink 不放进 submenu — macOS 习惯: 分享按钮始终是独立 item
             //   (放 submenu 反而让用户多一层点击)
+            //   V6.95.15: ShareLink 是 system NSSharingService 包装, 视觉锤够, 不加 .tint 修饰
             ShareLink(
                 item: photo.fileURL,
                 preview: SharePreview(
@@ -188,15 +199,14 @@ struct CellContextMenuModifier: ViewModifier {
                 Label(Copy.contextMenuShare, systemImage: IconNames.squareAndArrowUp)
             }
 
-            Divider()
-
             // V6.38.1 (Phase 1): 删除从右键菜单移除
             //   理由: 误删风险 — 单图右键 → 删除 → 立即消失, 无 undo 缓冲
             //   之前 V6.29.3 加 Delete 是 "完整性" 考虑, 但实际 Photos.app / Eagle 都不放
             //   新位置: Edit 菜单 ⌘⌫ (有 keyboard shortcut, 不会误触)
             //   单图删除流程: 选中 (⌘+click) → ⌘⌫ → confirmation dialog → 删
             //   或: 右键 → 选 cell → 在 SelectionMiniToolbar Delete 按钮 (批量操作)
-
+            // V6.95.15: 之前 line 191 留了孤儿 Divider, 跟上面 submenu 断开无关
+            //   删掉, 让 contextMenu 收口干净 (Photos 真版最后一项无尾随 Divider)
         }
     }
 }

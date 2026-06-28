@@ -455,24 +455,29 @@ private struct PhotoCellContent: View {
         .focused($isFocused)
         .focusable(true)
         .focusEffectDisabled(true)  // V4.4.6: 禁用系统 focus ring
-        // V6.65 (Wave 2): hover lift 微交互 — Photos 真版范式
-        //   hover: 1.02 scale + Elevation.subtle → prominent 渐变 + spring 0.18s
-        //   非 hover: 1.0 + Elevation.subtle 静止
-        //   reduce motion 时跳过 scale (Photos 真版行为)
+        // V6.95.15 (V-5 T1): hover 视觉强化 — Photos 真版范式
+        //   scale 1.02 → 1.04 (更明显的"被拿起"感)
+        //   Elevation.subtle → prominent (1.04 scale 配更深阴影, 视觉重量匹配)
+        //   加 hover border (1pt accent opacity 0.35, 圆角跟 cell 同) — 微光晕替代光晕贴边
+        //   reduce motion 时跳过 scale (Animations.standard 自动检查)
         .onHover { hovering in
             isHovered = hovering
         }
-        .scaleEffect(isHovered ? 1.02 : 1.0)
+        .scaleEffect(isHovered ? 1.04 : 1.0)
         .animation(Animations.standard, value: isHovered)
-        // V6.95.5 (visual V-3 P2-1): hover 阴影 subtle → standard 渐变
-        //   之前 V6.65 注释提了 Elevation 切换, 但实际只有 scale 1.02 — 阴影漏了
-        //   Photos 真版 hover: 微 scale + 阴影从 subtle (0.08/2/1) 升 standard (0.12/4/2)
-        //   reduce motion 时跳过阴影切换 (Animations.standard 自动检查)
+        // V6.95.15: hover border — 1pt accent opacity 0.35, 视觉锤
+        //   在 cell 视觉边缘显示, 不抢选中态 2pt 视觉
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.lg)
+                .stroke(Color.accentColor.opacity(isHovered ? 0.35 : 0.0), lineWidth: 1)
+        )
+        .animation(Animations.standard, value: isHovered)
+        // V6.95.15: hover 阴影 subtle → prominent (V-3 P2-1 是 subtle→standard, 现在加深)
         .shadow(
-            color: (isHovered ? Elevation.standard : Elevation.subtle).color,
-            radius: (isHovered ? Elevation.standard : Elevation.subtle).radius,
-            x: (isHovered ? Elevation.standard : Elevation.subtle).x,
-            y: (isHovered ? Elevation.standard : Elevation.subtle).y
+            color: (isHovered ? Elevation.prominent : Elevation.subtle).color,
+            radius: (isHovered ? Elevation.prominent : Elevation.subtle).radius,
+            x: (isHovered ? Elevation.prominent : Elevation.subtle).x,
+            y: (isHovered ? Elevation.prominent : Elevation.subtle).y
         )
         .animation(Animations.standard, value: isHovered)
         .help(tooltipText)
@@ -531,31 +536,58 @@ struct BadgeColor {
 }
 
 /// V3.6.51: 重构——选中状态机 (V5.17 border=0 → V5.26 1.5pt → V5.27 0 → V5.28 1.5pt → V5.99.2 3pt)
+/// V6.95.15 (V-5 T2): 5 档状态机 — 加 .hover 跟 .focused
+///   5 档视觉对照 (Photos 真版):
+///   - .none: 无视觉, 仅 image
+///   - .hover: 1.04 scale + 1pt accent border (V-5 T1, 视觉独立, 不在 CellSelectionState 视觉)
+///   - .focused: 键盘聚焦 — system focus ring (V6.95.15 恢复 V4.4.6 禁用)
+///   - .single: 2pt accent border + 0.10 tint
+///   - .multi:  2pt accent border + 0.18 tint + ✓ checkmark
+///   优先级: focused > selected > hover (focused 视觉锤最强, 表达键盘可达)
 enum CellSelectionState {
     case none
     case single
     case multi
+    // V6.95.15: 新加 .focused — 键盘聚焦 (跟 hover 视觉独立, 避免冲突)
+    case focused
 
     /// 2pt——比 3pt 更干净，减少对照片内容的视觉干扰
     var borderWidth: CGFloat {
         switch self {
-        case .none:   return 0
-        case .single: return 2
-        case .multi:  return 2
+        case .none:    return 0
+        case .hover:   return 1   // hover border (T1, V6.95.15 移过来)
+        case .focused: return 2   // focused 跟 selected 同样 2pt
+        case .single:  return 2
+        case .multi:   return 2
         }
     }
 
     /// V5.99.2: 0.15/0.22 — 深色图片选中态可见
+    /// V6.95.15: focused 用 0.06 (弱于 selected, 表达"次要选中")
+    ///           hover 不影响 tint (border 已表达)
     var tintOpacity: Double {
         switch self {
-        case .none:   return 0
-        case .single: return 0.10
-        case .multi:  return 0.18
+        case .none:    return 0
+        case .hover:   return 0
+        case .focused: return 0.06
+        case .single:  return 0.10
+        case .multi:   return 0.18
         }
     }
 
+    /// V6.95.15: focused 跟 multi 都显示 checkmark (multi 是真选中, focused 是键盘聚焦)
+    ///   但用不同 icon: multi = checkmark.circle.fill, focused = circle.fill
     var showsCheckmark: Bool {
         self == .multi
+    }
+
+    /// V6.95.15: checkmark icon 区分 (multi 用 fill, focused 用 outline)
+    var checkmarkIcon: String {
+        switch self {
+        case .multi:   return "checkmark.circle.fill"
+        case .focused: return "circle.dotted"  // 键盘聚焦视觉 (Photos 真版用虚线圈)
+        default:       return ""
+        }
     }
 }
 

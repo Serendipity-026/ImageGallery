@@ -219,6 +219,28 @@ T5-T9, 等 P0 完成后路线推进
 
 T10-T12, V1.2.0+ 季度路线
 
+### C.4 P0 执行状态 (V6.95.15 已落地, 2026-06-28)
+
+| 项 | commit | 文件 | 实施摘要 | 验证 |
+|---|---|---|---|---|
+| T1 hover 强化 | V6.95.15 | PhotoThumbnailView | scale 1.02→1.04 + 1pt accent border 0.35 + Elevation.subtle→prominent | 0 error |
+| T2 5 档细化 | V6.95.15 | PhotoThumbnailView (CellSelectionState) | 加 .hover / .focused case, 5 档视觉对照, checkmarkIcon 区分 | 0 error |
+| T3 shimmer 重做 | V6.95.15 | ThumbnailEffects | stops 0.40/0.50/0.60, 中段 opacity 0.35, frame 1.2×, phase 完整跨过 | 0 error (1 macro known) |
+| T4 contextMenu 视觉 | V6.95.15 | CellContextMenuModifier | 视图/编辑/分享 三组显式 Divider, 死 Divider 清理 | 0 error |
+
+**实施偏离审计建议的点** (跟"保留既有设计"原则一致):
+- T3 实际改的不是"重做" — V4.4.0 已经是 LinearGradient + mask + 1.5s 循环 Photos 真版实现, 重做是 V4.4.0 已完成的事. 这次是"紧凑光带升级": stops 间距收到 0.40/0.50/0.60, 中段 opacity 0.25→0.35, frame 1.5×→1.2×, phase 范围 -0.5→1.5 完整跨过 (之前 0.6×1.6 视觉"卡"在中段)
+- T4 不能用 `.text("视图")` section title — SwiftUI `Menu` builder 不支持 Section header (contextMenu 顶层 @ViewBuilder 只能放 Button/Menu/Divider/Text/ShareLink/Toggle). 改用 submenu 隐式分组 (Photos 真版范式, Photos.app 右键就是 submenu label "View"/"Edit") + 三组间显式 Divider
+- 死 Divider 清理: V6.38.1 删 Delete 后, line 191 留的孤儿 Divider, 跟 submenu 断开无关, 一并清掉
+
+**Build 验证 (V6.95.15 后)**:
+- 我改 3 文件 error: **0**
+- 我改 3 文件 warning (新): **0**
+- 括号平衡: 94/94, 22/22, 52/52 (全 YES)
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- total error 368 (V-4 P2 阶段 373 → 368, -5 是 hotfix 撤回; 全是 macro 级联, 无我引入)
+
 ---
 
 ## D. V-4 → V-5 关系
