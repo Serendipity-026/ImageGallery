@@ -14,6 +14,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.33 (2026-06-28) — polish P1-5 残部: 11pt → 12pt captionPlus (3 处 toolbar badge / 缩略图 hint)
+
+polish plan P1-5 残部实施. 收口 3 处 11pt caption 字面量 → 12pt captionPlus. plan P1-5 主体
+(加 `Typography.captionPlus = Font.system(size: 12)` token) 在 V6.95.4 visual V-2.5 已完成,
+residual 范围明确"toolbar badge / 缩略图 hint"——本次仅动这 2 个场景, 不全局替换 caption (41 处).
+
+#### 现状 (P1-5 残部)
+
+polish plan VISUAL-POLISH-PLAN-2026-06-28.md P1-5 原文 (line 167-179) 估 "5+ 处" + 估时 2h / LOC ~15.
+`Typography.captionPlus` 在 V6.95.4 (visual V-2.5) 已加 (line 304, 12pt, 注释明确"toolbar 进度百分比 /
+缩略图 hint / Settings row 描述"是设计目标场景). residual 范围盘点:
+
+- `Typography.caption` 全代码库 41 处使用, 但 plan 不允许全替换——只在 toolbar badge / 缩略图 hint
+  场景生效. 其他 38 处 (DetailView/SettingsView/ViewMode/ActiveFiltersBar 等内部描述) 保留
+  11pt, 符合 macOS 系统级 panel 标准.
+
+3 处明确残部:
+- `MainSplitView.swift:316` toolbar filter badge (`Typography.badge` = `Font.caption2` = 11pt) — plan
+  明确场景"toolbar badge"
+- `PhotoThumbnailView.swift:388` 缩略图重试占位 hint (`Typography.caption` = 11pt) — plan 明确
+  场景"缩略图 hint"
+- `PhotoThumbnailView.swift:537-540` 缩略图 trash 剩余天数 (icon + 数字) — plan 明确场景
+  "缩略图 hint"
+
+#### 改造
+
+3 处字面量替换:
+- `MainSplitView.swift:316` filter badge: `Typography.badge` (11pt) → `Typography.captionPlus` (12pt)
+- `PhotoThumbnailView.swift:388` retry hint: `Typography.caption` (11pt) → `Typography.captionPlus` (12pt)
+- `PhotoThumbnailView.swift:537` clock icon: `Typography.caption` (11pt) → `Typography.captionPlus` (12pt)
+- `PhotoThumbnailView.swift:540` days text: `Typography.captionMono` (11pt + mono) →
+  `Typography.captionPlus.monospacedDigit()` (12pt + mono, 跟 MainSplitView:419/464 toolbar 数值同模式)
+
+#### 设计决策
+
+为什么不全替换 41 处 `Typography.caption`:
+- plan P1-5 原文明确"在 sidebar / settings 11pt 可读, 但 toolbar badge / 缩略图信息用 11pt 偏小"
+  — 仅 2 个场景需改, 其他 38 处符合 macOS 系统级 panel 11pt 标准
+- SettingsView 描述文字 11pt 是 System Settings.app 实际尺寸, 改 12pt 反 macOS native 感
+- DetailView 内部说明文字 11pt 跟 macOS Inspector 风格一致, 改 12pt 反而突兀
+
+数字字段 (trash days) 用 `.captionPlus.monospacedDigit()` 而非新增 `captionPlusMono` token:
+- `captionPlus` 是 raw `Font.system(size: 12)`, 无 mono 版本, 跟 `caption/captionMono` 不对称
+- toolbar 已有 2 处 (MainSplitView:419/464) 走 `.captionPlus.monospacedDigit()` 模式
+- 保持 token 表最小化, 不为单一使用场景加 token
+
+#### 验证
+
+- `python3 bug-scan.py --check` → **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- `ruby scripts/release-gate.rb` → **7/7 PASS** (sandbox / hardened-runtime / entitlements /
+  privacy-manifest / notarization-ci / release.yml / pbxproj 全部 OK)
+- `Typography.caption` 残部 = 38 处 (其他 38 处是 sidebar/settings/detail 内部描述, 不在 plan 范围)
+
 ### V6.95.32 (2026-06-28) — polish P1-2 残部: 浮层圆角统一 (MainSplitView 2 处 .cornerRadius(4) → Radius.xs)
 
 polish plan P1-2 残部实施. 收口 MainSplitView 2 处 popover item 选中态背景层 .cornerRadius(4)
