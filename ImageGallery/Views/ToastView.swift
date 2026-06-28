@@ -88,10 +88,15 @@ struct ToastView: View {
             RoundedRectangle(cornerRadius: Radius.popover)
                 .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5)
         )
+        // V6.95.25 (V-6 P2 T12): dark mode shadow 调 sutil
+        //   opacity 0.55 → 0.40 (Photos 真版 dark mode toast 0.30-0.40)
+        //   radius 14 → 12 (跟 opacity 减少同步, shadow 范围收紧)
+        //   y 4 → 3 (shadow 偏移更紧, 视觉'贴面' 感更强)
+        //   light mode 完全不动 (0.15/8/3 已 OK)
         .shadow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.55 : 0.15),
-            radius: colorScheme == .dark ? 14 : 8,
-            y: colorScheme == .dark ? 4 : 3
+            color: Color.black.opacity(colorScheme == .dark ? 0.40 : 0.15),
+            radius: colorScheme == .dark ? 12 : 8,
+            y: colorScheme == .dark ? 3 : 3
         )
         .fixedSize()
         .accessibilityElement(children: .contain)
