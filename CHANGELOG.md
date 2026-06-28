@@ -14,6 +14,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.23 (2026-06-28) — V-6 P1 (T9): kbd 样式改芯片描边
+
+V-6 P1 第 5 项实施. keyboard shortcuts sheet 的 kbd 标签向 macOS Sonoma+ System Settings 风格靠拢.
+
+#### T9: KeyboardShortcutsSheet kbd 描边 + 浅填
+
+- 之前 `.quaternary.opacity(0.5)` 纯填充——视觉上像'按钮'不像'键盘 hint'
+- 改 `RoundedRectangle.fill(.quaternary.opacity(0.2))` + `.overlay(.stroke(.secondary.opacity(0.3), 1pt))`
+- 描边 + 浅填组合 = System Settings 真版 keyboard hint 范式 (Photos.app 同样)
+- 保留 monospace + Radius.xs 圆角 + padding (horizontal Spacing.sm + vertical 2) — 仅改 background 范式
+- 颜色 token `.secondary` / `.quaternary` 复用, 不引新硬编码
+
+#### 范围澄清
+
+- T9 仅改 kbd 描边
+- T9 文本提'6 section 间 Divider 删, 改 Spacing.lg (T11 同步)' 但实际代码 (V5.60-7 起)
+  6 section 间已用 VStack(spacing: Spacing.lg) 自然分组, 无 Divider — T11 范围已覆盖
+- T11 后续若要触发, 应是其他 sheet 类似的 Divider 移除, 不是 KeyboardShortcutsSheet
+
 ### V6.95.22 (2026-06-28) — V-6 P1 (T8): Popover section 展开 0.18→0.2s 对齐全局 spring 节奏
 
 V-6 P1 第 4 项实施. popover 动效跟全局 SwiftUI Animations 节奏对齐.
