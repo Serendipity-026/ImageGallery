@@ -328,6 +328,8 @@ enum Copy {
     // V6.95.1 part 6 follow-up-5: Immersive 视图 polish 文案
     /// 大图加载失败时的重试按钮
     static let immersiveRetry = String(localized: "immersiveRetry", defaultValue: "重试")
+    /// V6.95.35 (批 2 P1-6): 大图加载失败时 "在 Finder 中显示" 按钮
+    static let immersiveRevealInFinder = String(localized: "immersiveRevealInFinder", defaultValue: "在 Finder 中显示")
     /// 大图加载失败时的副标题 (文件名)
     static let immersiveLoadFailedSubtitle = String(localized: "immersiveLoadFailedSubtitle", defaultValue: "加载失败")
     /// 上一张按钮 tooltip

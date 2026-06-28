@@ -239,6 +239,11 @@ enum Elevation {
     ///   radius 跟 y 跟 prominent 同步, 只需 color opacity 不同
     static let dragging = ElevationStyle(color: Color(nsColor: .shadowColor).opacity(0.30), radius: 8, x: 0, y: 3)
 
+    /// V6.95.35 (批 2 P1-2): 浮层极轻阴影 — 0.04/2pt/0
+    ///   Photos 真版 immersive inspector 浮层阴影: 极轻 ambient, 几乎不可察
+    ///   比 subtle (0.08) 弱 2x, 表达 "系统组件" 而非 "贴图" 的视觉语言
+    ///   适用: ImmersivePhotoView 右侧 inspector 浮层, 跟 system material 联动
+    static let floating = ElevationStyle(color: Color(nsColor: .shadowColor).opacity(0.04), radius: 2,  x: 0, y: 0)
     /// V6.95.31 (polish P1-3 残部): toast 浮层阴影 (light) — 0.15/8pt/3
     ///   0.15 比 subtle (0.08) 强 1.87x, 表达 toast "浮出" 视觉锤
     ///   radius 跟 standard 同步, 只需 color opacity + y 偏移不同

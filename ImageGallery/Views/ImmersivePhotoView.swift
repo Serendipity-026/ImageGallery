@@ -49,6 +49,9 @@ struct ImmersivePhotoView: View {
     let onError: (String) -> Void
 
     @State private var isChromeVisible = true
+    // V6.95.35 (批 2 P1-4): i 键 toggle 详情浮层 — Photos 真版 inspector toggle 行为
+    //   computeOverlayWidth 在 isInspectorHidden=true 时返回 nil, 浮层消失
+    @State private var isInspectorHidden = false
     // V6.95.1 follow-up-5/6: chrome 自动隐藏定时器 — 鼠标静止 0.5s 后淡出 (follow-up-6 加快)
     @State private var chromeHideTask: Task<Void, Never>?
     // V6.95.1 follow-up-5: 首次进入动画 — initialAppear true 时大图透明, onAppear 触发淡入
@@ -99,32 +102,28 @@ struct ImmersivePhotoView: View {
                         withAnimation(Animations.quick) { isChromeVisible.toggle() }
                         scheduleChromeAutoHide()
                     }
-                    // V6.95.1 follow-up-12 P2-1: 大图左/右边缘 hover 翻页按钮 (QuickLook 风格)
-                    //   把 imageArea 拆 3 段 — 左 1/4 hover 区 + 中 1/2 透明 + 右 1/4 hover 区
-                    //   hover 时大图半透明覆盖一层, 显示大圆形 chevron 按钮 (跟 macOS QuickLook 真版一致)
-                    .overlay(alignment: .leading) {
-                        // 左边缘 hover 区
-                        Color.clear
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .contentShape(Rectangle())
-                            .onContinuousHover { phase in
-                                switch phase {
-                                case .active: isHoveringLeft = true
-                                case .ended:  isHoveringLeft = false
+                    // V6.95.35 (批 2 P1-1): 边缘 hover 按钮简化
+                    //   之前 V6.95.1 follow-up-12 P2-1: 1/4 边缘分屏 + Color.clear hit testing
+                    //   评审计指出: Photos Sonoma+ 真版是 "整图 hover 时透明 overlay + chevron"
+                    //   而不是 1/4 边缘 hover 区 (那是 QuickLook 行为, 不是 Photos)
+                    //   现在: 整图 hover 触发统一状态, < 800pt 直接不显示 (避免小窗口拥挤)
+                    .overlay {
+                        if windowWidth >= WindowModeMetrics.immersiveOverlayCompactBreakpoint {
+                            // 整图透明 hover 区 (不是 1/4 边缘)
+                            Color.clear
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                                .onContinuousHover { phase in
+                                    switch phase {
+                                    case .active:
+                                        isHoveringLeft = true
+                                        isHoveringRight = true
+                                    case .ended:
+                                        isHoveringLeft = false
+                                        isHoveringRight = false
+                                    }
                                 }
-                            }
-                    }
-                    .overlay(alignment: .trailing) {
-                        // 右边缘 hover 区
-                        Color.clear
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .contentShape(Rectangle())
-                            .onContinuousHover { phase in
-                                switch phase {
-                                case .active: isHoveringRight = true
-                                case .ended:  isHoveringRight = false
-                                }
-                            }
+                        }
                     }
                     .overlay {
                         // 大图左/右边缘 QuickLook 风格大圆形翻页按钮
@@ -168,11 +167,13 @@ struct ImmersivePhotoView: View {
                             .glassChromeHighlight(cornerRadius: Radius.sheet)
                     )
                     .shadow(
-                        color: Elevation.subtle.color,
-                        radius: Elevation.subtle.radius,
-                        x: Elevation.subtle.x,
-                        y: Elevation.subtle.y
-                    )  // 极轻 ambient shadow (V6.95.31 polish P1-3: 走 Elevation.subtle, 0.08/2/1 视觉差 0.04 不可察)
+                        color: Elevation.floating.color,
+                        radius: Elevation.floating.radius,
+                        x: Elevation.floating.x,
+                        y: Elevation.floating.y
+                    )  // V6.95.35 (批 2 P1-2): 浮层阴影降级 → Elevation.floating (0.04/2/0)
+                    //   评审计指出: Photos 真版浮层阴影 0.04/2/0, 极轻 ambient
+                    //   之前 Elevation.subtle 0.08/2/1 偏强, 浮层像 "贴图" 浮在大图上
                     .padding(.trailing, WindowModeMetrics.immersiveOverlayEdgePadding)
                     .padding(.top, WindowModeMetrics.immersiveOverlayEdgePadding + WindowModeMetrics.immersiveTopOuterTop + 44)  // 顶部让出 chrome 高度
                     .padding(.bottom, WindowModeMetrics.immersiveOverlayEdgePadding + 80)  // 底部让出 bottom chrome 高度
@@ -245,11 +246,24 @@ struct ImmersivePhotoView: View {
         .onKeyPress(.rightArrow) { goNext(); return .handled }
         .onKeyPress(.escape) { onDismiss(); return .handled }
         .onKeyPress(.space) { goNext(); return .handled }
+        // V6.95.35 (批 2 P1-3): 缩放快捷键 — Photos 真版行为
+        //   + / = → zoom in (1.25x step, 上限 8x);  -  → zoom out (0.8x step, 下限 1x)
+        //   0       → reset (zoom = 1, pan = 0, lastZoom = 1) — Photos 真版 0 键 fit
+        .onKeyPress("+") { zoomIn(); return .handled }
+        .onKeyPress("=") { zoomIn(); return .handled }  // 美式键盘 =/+ 同键
+        .onKeyPress("-") { zoomOut(); return .handled }
+        .onKeyPress("0") { resetZoom(); return .handled }
+        // V6.95.35 (批 2 P1-4): i 键 toggle 详情浮层 — Photos 真版 inspector toggle
+        //   之前: 浮层由 computeOverlayWidth 控制 (< 1000 隐藏), 用户无法主动 toggle
+        //   现在: i 键 toggle isInspectorHidden — Photos 风格 "inspector 显示/隐藏"
+        .onKeyPress("i") { isInspectorHidden.toggle(); return .handled }
         .preferredColorScheme(.dark)
     }
 
     // V6.95.1 follow-up-5: 浮层宽度响应式计算 — 窗口 ≥1400 ideal 360pt, 1000~1400 compact 280pt, <1000 隐藏
+    // V6.95.35 (批 2 P1-4): isInspectorHidden=true 时返回 nil (i 键 toggle 关闭)
     private func computeOverlayWidth(windowWidth: CGFloat) -> CGFloat? {
+        if isInspectorHidden { return nil }
         if windowWidth < WindowModeMetrics.immersiveOverlayCompactBreakpoint { return nil }
         if windowWidth >= WindowModeMetrics.immersiveOverlayWideBreakpoint {
             return WindowModeMetrics.immersiveOverlayIdealWidth
@@ -360,19 +374,37 @@ struct ImmersivePhotoView: View {
                             .font(Typography.caption)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        Button {
-                            // retry: loadFailed=false → 下个 render 触发 .task(id: currentPhoto?.id) 重跑
-                            loadFailed = false
-                        } label: {
-                            Label(Copy.immersiveRetry, systemImage: "arrow.clockwise")
-                                .font(Typography.body.weight(.medium))
-                                .padding(.horizontal, Spacing.md)
-                                .frame(height: WindowModeMetrics.retryButtonHeight)
+                        HStack(spacing: Spacing.md) {
+                            // retry 按钮 — 触发 .task(id: currentPhoto?.id) 重跑
+                            Button {
+                                loadFailed = false
+                            } label: {
+                                Label(Copy.immersiveRetry, systemImage: "arrow.clockwise")
+                                    .font(Typography.body.weight(.medium))
+                                    .padding(.horizontal, Spacing.md)
+                                    .frame(height: WindowModeMetrics.retryButtonHeight)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.white.opacity(0.15))
+                            .foregroundStyle(.white)
+
+                            // V6.95.35 (批 2 P1-6): "在 Finder 中显示" 按钮
+                            //   评审计指出: 加载失败时缺 fallback — 用户想看文件是否还存在
+                            //   NSWorkspace.activateFileViewerSelecting 触发 Finder 选中文件
+                            //   不打开文件本身, 不冲突 retry 流程
+                            Button {
+                                NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                            } label: {
+                                Label(Copy.immersiveRevealInFinder, systemImage: "folder")
+                                    .font(Typography.body.weight(.medium))
+                                    .padding(.horizontal, Spacing.md)
+                                    .frame(height: WindowModeMetrics.retryButtonHeight)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.white.opacity(0.15))
+                            .foregroundStyle(.white)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.white.opacity(0.15))
-                        .foregroundStyle(.white)
-                    }
+                    }  // 关闭外层 VStack (V6.95.35 批 2 P1-6 加 Finder 按钮后 VStack 关括号)
                     .padding(WindowModeMetrics.viewerImagePadding)
                 } else {
                     // V6.95.1 follow-up-12 P2-3: 加载中 → Photos 风格 (centered spinner + 文件名, 替代全图 shimmer)
@@ -444,6 +476,16 @@ struct ImmersivePhotoView: View {
                         .truncationMode(.middle)
                 }
                 .font(Typography.body)
+            }
+            // V6.95.35 (批 2 P1-5): 缩放百分比浮岛 — Photos 真版显示 "100%" / "150%" / "200%"
+            //   zoomScale = 1.0 时隐藏 (与 fit 状态视觉一致, 不喧宾夺主)
+            //   zoomScale > 1.0 时显示百分比, 让用户知道当前缩放级别
+            if isZoomed {
+                Text("\(Int(zoomScale * 100))%")
+                    .font(Typography.chromeIndex)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .monospacedDigit()
+                    .padding(.horizontal, Spacing.sm)
             }
             Spacer()
             // 关闭按钮 — V6.95.1 follow-up-11: 12pt xmark (无 circle.fill) + 24pt hover 背景
@@ -634,3 +676,27 @@ extension ImmersivePhotoView {
         scheduleChromeAutoHide()
     }
 }
+    // V6.95.35 (批 2 P1-3): 缩放快捷键辅助方法 — Photos 真版 +/=/-/0
+    //   + / =  → 1.25x step 上限 8x;  -  → 0.8x step 下限 1x;  0  → reset
+    private func zoomIn() {
+        withAnimation(Animations.standard) {
+            zoomScale = min(zoomScale * 1.25, 8.0)
+            lastZoomScale = zoomScale
+        }
+    }
+    private func zoomOut() {
+        withAnimation(Animations.standard) {
+            zoomScale = max(zoomScale * 0.8, 1.0)
+            lastZoomScale = zoomScale
+            if zoomScale <= 1.01 {
+                panOffset = .zero
+            }
+        }
+    }
+    private func resetZoom() {
+        withAnimation(Animations.standard) {
+            zoomScale = 1.0
+            panOffset = .zero
+            lastZoomScale = 1.0
+        }
+    }

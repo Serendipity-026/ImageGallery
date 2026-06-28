@@ -3,7 +3,7 @@
 //  ImageGallery
 //
 //  V6.95.5 (visual V-3 P2-7): 浮层 chrome 高光描边 modifier
-//   抽 4 处 chrome 高光描边 (顶 0.18 / 底 0.04 LinearGradient) 共享 1 个 modifier
+//   抽 4 处 chrome 高光描边 (顶 0.10 / 底 0.02 LinearGradient, V6.95.35 降级) 共享 1 个 modifier
 //   应用: ImmersivePhotoView right panel / topChrome / bottomChrome / 翻页 button
 //   Photos 真版 chrome 风格: 半透明背景 + 顶部高光描边营造"玻璃感"
 //
@@ -29,7 +29,8 @@ struct GlassChromeHighlight<S: InsettableShape>: ViewModifier {
         content.overlay(
             shape.strokeBorder(
                 LinearGradient(
-                    colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+                    // V6.95.35 (批 2 P1-2): 高光降级 — 顶 0.10 / 底 0.02, Photos 真版更柔
+                    colors: [Color.white.opacity(0.10), Color.white.opacity(0.02)],
                     startPoint: .top,
                     endPoint: .bottom
                 ),

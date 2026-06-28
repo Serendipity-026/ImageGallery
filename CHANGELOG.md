@@ -20,6 +20,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **回滚成本**: 1 commit revert 即可恢复
 - **后续**: 批 2 (P1 5 项 ~3h) 与批 3 (P2 2 项 1-2 天) 待用户确认后实施
 
+### V6.95.35 — 大图页面批 2 P1 (ImmersivePhotoView 交互打磨)
+- **P1-1 边缘按钮简化**: 1/4 边缘分屏 hover + Color.clear hit testing → 整图透明 overlay (window < 800pt 隐藏). Photos 真版是整图 hover, 不是 1/4 边缘 (那是 QuickLook). ImmersivePhotoView.swift:104.
+- **P1-2 浮层阴影/描边降级**: shadow `Elevation.subtle` 0.08/2/1 → `Elevation.floating` 0.04/2/0 (新 token); glassChromeHighlight 顶 0.18/底 0.04 → 顶 0.10/底 0.02. Photos 真版更柔. ImmersivePhotoView.swift:171 + DesignTokens.swift:233 + GlassChromeModifier.swift:32.
+- **P1-3 缩放快捷键 +/=/-/0**: 新增 4 个 `.onKeyPress` + 3 个 `zoomIn/zoomOut/resetZoom` helper. Photos 真版行为: +/= 1.25x step 上限 8x; - 0.8x step 下限 1x; 0 reset. ImmersivePhotoView.swift:251 + 666.
+- **P1-4 `i` 键 toggle 详情浮层**: 新增 `@State isInspectorHidden` + `computeOverlayWidth` 在 `isInspectorHidden` 时返回 nil. Photos 真版 inspector toggle 行为. ImmersivePhotoView.swift:52 + 258 + 261.
+- **P1-5 缩放百分比浮岛**: topChrome 加 `Text("\(zoomScale * 100)%")` 仅在 `isZoomed` 时显示, monospacedDigit 防抖. ImmersivePhotoView.swift:457.
+- **P1-6 Finder 显示按钮**: error view retry 旁加 "在 Finder 中显示" 按钮 → `NSWorkspace.activateFileViewerSelecting([photo.fileURL])`. 新增 `Copy.immersiveRevealInFinder` 文案. ImmersivePhotoView.swift:406 + Copy.swift:332.
+- **审计依据**: docs/design/IMMERSIVE-PHOTO-VIEW-AUDIT-2026-06-28.md 批 2 推荐
+- **影响范围**: 4 文件, +118/-44
+- **验证**: `swiftc -parse` 4 文件 0 错误
+- **风险**: 低 (5 项纯视觉/快捷键, 1 项 Finder API 系统调用)
+- **批 3 (P2 2 项, 1-2 天) 待实施**
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)
