@@ -420,30 +420,39 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             //   P0-1 修法: 套 .quaternary 35% Capsule 容器, 内 padding 4×8 — Photos 真版 view options 滑块范式
             //   P1-4 加分: slider 左右各 9pt caption2 "S" "L" 端点 hint (Photos 真版 view options 也用 min/max 文字)
             //   视觉:  [S  ●─────────  L  200]  — 胶囊 + 端点 + 数值, 一眼明白"这个 slider 控大小"
-            HStack(spacing: Spacing.xs) {
+            // V6.95.41.1 (toolbar polish 4 项):
+            //   P0-1 胶囊饱满: padding(8,3) → padding(8,5) — 胶囊高 22pt → 26pt, slider thumb 居中
+            //   P0-2 比例修正: HStack spacing Spacing.xs(4pt) → Spacing.sm(8pt) — 端点/slider/数字三组呼吸均匀
+            //   P1-3 数字分隔: slider 后加 1pt Divider (14pt 高, tertiary 40% opacity) — 数字像独立"读数器"
+            //   P1-4 slider 宽度: 120pt → 140pt — toolbar 内跟手更顺
+            HStack(spacing: Spacing.sm) {
                 Text("S")
                     .font(.system(size: 9, weight: .medium, design: .rounded))
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
                 Slider(value: $thumbnailSize, in: 100...250, step: 10)
-                    .frame(width: 120)
+                    .frame(width: 140)
                     .accessibilityLabel("缩略图大小")
                     .accessibilityValue("\(Int(thumbnailSize)) px")
                 Text("L")
                     .font(.system(size: 9, weight: .medium, design: .rounded))
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
+                // V6.95.41.1: 1pt 分隔线 — slider 视觉跟数字切分
+                //   Photos 真版 view options: 滑块跟读数器之间用细线分隔
+                //   14pt 高 = chrome 内可视高度 (~22pt - 8pt 上下 padding)
+                Divider()
+                    .frame(height: 14)
+                    .overlay(.tertiary.opacity(0.4))
                 // V6.95.4 (visual V-2.5): toolbar 数值 11pt → 12pt (captionPlus + 等宽数字)
-                //   Photos 真版 view options toolbar 数值 12pt, 11pt 在 toolbar 偏小
-                //   .monospacedDigit() 保留 — slider 拖动时数字宽度不抖动
-                //   V6.95.41: 32pt → 36pt — 给"200/250"三位数多一点呼吸, 跟 S/L 端点视觉对齐
+                //   V6.95.41.1: 36pt → 32pt — 前面有 Divider 视觉锚点, 数字不需那么宽
                 Text("\(Int(thumbnailSize))")
                     .font(Typography.captionPlus.monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .frame(width: 36, alignment: .trailing)
+                    .frame(width: 32, alignment: .trailing)
             }
             .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, 3)
+            .padding(.vertical, 5)
             .background(
                 Capsule().fill(.quaternary.opacity(0.35))
             )

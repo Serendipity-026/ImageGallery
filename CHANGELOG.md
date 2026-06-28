@@ -244,6 +244,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **验证**: swiftc -parse 0 错误
 
 #
+
+### V6.95.41.1 — Toolbar slider 4 项 polish (基于截图反馈)
+- **P0-1 胶囊饱满**: slider 胶囊 padding(8,3) → padding(8,5)
+  - 之前: 胶囊高 22pt, slider thumb (14pt) 几乎贴胶囊边缘, 比例失调
+  - 修后: 胶囊高 26pt, thumb 居中 6pt 边距, 跟 7 button (29pt) 视觉高度接近
+- **P0-2 比例修正**: HStack spacing Spacing.xs (4pt) → Spacing.sm (8pt)
+  - 之前: S 离 capsule 左 padding 8pt, 跟 slider 4pt — 端点"被推"到边沿
+  - 修后: 端点 = capsule 内 padding (8pt), slider = 8pt, 数字 = 8pt, 三组呼吸均匀
+- **P1-3 数字分隔**: slider 后加 1pt Divider (14pt 高, tertiary 40%)
+  - 之前: 数字紧跟 slider, 视觉"分离", 像两个独立控件
+  - 修后: 1pt 分隔线视觉切分, 数字像独立"读数器" — Photos 真版 view options 范式
+  - 数字列宽 36 → 32: 前面有 Divider 视觉锚点, 数字不需那么宽
+- **P1-4 slider 宽度**: 120pt → 140pt
+  - 之前: 1200pt 宽屏里 slider 只占 10%, 拖动手感偏短
+  - 修后: 140pt 跟 Photos 真版 view options 滑块宽度一致, 拖动更顺
+- **文件**: 1 改 ImageGallery/Views/MainSplitView.swift +12/-4
+- **影响**: slider 视觉从"扁瘦+边距混乱" → "饱满+比例正确+视觉切分清晰", toolbar 整体协调度 +1
+- **风险**: 0 (纯数值微调 + 1 个 Divider, SwiftUI 原生)
+- **验证**: swiftc -parse 0 自身错误
+
 ### V6.95.41 — Toolbar 一次性 3 项 polish (P0-1 + P1-3 + P1-4)
 - **P0-1 slider capsule 容器**: 缩略图大小 slider 套 .quaternary 35% Capsule + padding 4×8
   - 之前: slider 直接放 toolbar, 跟 7 button 平铺, 缺"控件容器感"
