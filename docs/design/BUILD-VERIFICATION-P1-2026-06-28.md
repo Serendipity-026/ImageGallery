@@ -99,13 +99,16 @@ V-6 报告 (VISUAL-AUDIT-V6-2026-06-28.md) P0 (4 项) + P1 (6 项) 共 10 项 10
 
 ## 9. 审计发现 (out of T10 scope, follow-up)
 
-T10 重构时发现的真 bug — **保留字段 + 文档化**:
+T10 重构时发现的真 bug — **✅ 100% 修 (V6.95.28)**:
 - `onFocusSearch` (⌘F 聚焦搜索框): 函数内部 Button 仍引用, 但调用点没传
   - V4.15.0 删了 `.focusSearchField` 通知 (NSSearchField 接管, 0 调用方)
-  - 现在 ⌘F 键按下什么也不发生——真 broken
-  - T10 struct 字段保留, 默认空实现, 未来修时只改 ContentView 传值
-  - 修属于另一个 PR (NSSearchField 焦点响应重接)
-  - 已在 V6.95.24.1 CHANGELOG 标记
+  - 之前 ⌘F 键按下什么也不发生——真 broken
+  - **V6.95.28 修法**: 删 ContentKeyboardShortcuts.swift 内 ⌘F hidden button (3 行) +
+    注释根因, SwiftUI .searchable (MainSplitView:500) 系统级接管 ⌘F 响应
+    (Edit > Find > Find…), focus toolbar 的 NSSearchField. 跟 V6.58 改键位避开冲突范式一致
+  - KeyboardShortcutsConfig.onFocusSearch 字段保留 (T10 设计不变, struct API 不破坏)
+  - ContentView+Lifecycle 调用点不传 onFocusSearch (保持现状) + 注释更新反映新状态
+  - 已在 V6.95.28 + V6.95.28.1 CHANGELOG 标记 + 用户实测 ⌘F 视觉上 focus toolbar NSSearchField
 
 ## 10. 后续
 

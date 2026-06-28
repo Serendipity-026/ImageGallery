@@ -147,5 +147,5 @@ Polish 阶段 5 item 100% 落地. 累计 4 份 build 验证报告形成完整证
 - **V1.0.0 发版准备** (release build / archive / notarization)
 - **P2-1 缩略图 cell 3 态视觉锤** (B.3 P2 唯一项, 1 天, Photos 真版 hover lift / active 蓝边框 / multi 蓝填充)
 - **Polished plan 文档同步** (line 35 "🟡 70% 当前未分层" 跟代码现状脱节, 应更新到 "✅ 100%")
-- **T10 审计 follow-up** — 修 ⌘F 真 broken (V6.95.28 已加 SwiftUI .searchable 系统级, T10 struct 字段保留, 0 调用方传值, 修属于另一个 PR)
+- ~~T10 审计 follow-up — 修 ⌘F 真 broken~~ (✅ V6.95.28 已修, 删 ContentKeyboardShortcuts ⌘F hidden button, SwiftUI .searchable 系统接管)
 - **`git push` 推送 91 commits** (Polish 阶段终点, 包含 V-6 + polish 全部累计)

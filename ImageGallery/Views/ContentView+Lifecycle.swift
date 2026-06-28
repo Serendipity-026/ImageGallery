@@ -146,7 +146,8 @@ extension View {
                 // V6.95.24 (V-6 P1 T10): 11 闭包 → 1 config struct
                 //   7 个真用闭包传值, 1 个 onSetRating 传值, 其余默认空实现
                 //   删 3 个死参数 (onUndo/onRedo/onToggleFavorite) — 调用点从未传
-                //   onFocusSearch 也不传 (V4.15.0 起 NSSearchField 接管, 无下游响应) — 修属于另一个 PR
+                //   onFocusSearch 也不传 (V4.15.0 起 NSSearchField 接管, 无下游响应)
+                //   → V6.95.28 (T10 follow-up) 已修: 删 ⌘F hidden button, SwiftUI .searchable 系统接管
                 config: KeyboardShortcutsConfig(
                     onImport: onImport,
                     onNewFolder: onNewFolder,
@@ -155,6 +156,10 @@ extension View {
                     onToggleSortDirection: onToggleSortDirection,
                     onToggleSidebar: onToggleSidebar,
                     onSetRating: onSetRating
+                    // V6.95.28 (T10 follow-up): onFocusSearch 字段保留但**不传** — ⌘F 改走 SwiftUI
+                    //   .searchable 系统级响应 (MainSplitView:500), 不再需要 onFocusSearch 闭包
+                    //   之前 V3.6.23 装的 hidden button 抢了 ⌘F, V6.95.28 删 button 让系统接管
+                    //   字段保留 (T10 设计不变, struct API 不破坏)
                 )
             )
             .batchActionDialogs(

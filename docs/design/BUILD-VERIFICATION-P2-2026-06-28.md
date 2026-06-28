@@ -116,15 +116,16 @@ T11 (KeyboardShortcutsSheet Divider 删) 已确认 V5.60-7 起无 Divider, 范�
 
 V-6 报告 (VISUAL-AUDIT-V6-2026-06-28.md) P0 (4 项) + P1 (6 项) + P2 (3 项) 共 13 项 100% 实施.
 
-## 10. 审计发现 (V-6 P1 已记录 follow-up)
+## 10. 审计发现 (V-6 P1 follow-up — ✅ 100% 修)
 
-V6.95.24 T10 重构时发现的真 bug:
+V6.95.24 T10 重构时发现的真 bug — **✅ 100% 修 (V6.95.28)**:
 - `onFocusSearch` (⌘F 聚焦搜索框) 真 broken: 函数内部 Button 仍引用, 但调用点没传
   - V4.15.0 删了 `.focusSearchField` 通知 (NSSearchField 接管, 0 调用方)
-  - 现在 ⌘F 键按下什么也不发生
-  - T10 struct 字段保留, 默认空实现, 未来修时只改 ContentView 传值
-  - 修属于另一个 PR (NSSearchField 焦点响应重接)
-  - 已在 V6.95.24.1 CHANGELOG + V-6 P1 build 验证报告标记
+  - 之前 ⌘F 键按下什么也不发生
+  - **V6.95.28 修法**: 删 ContentKeyboardShortcuts.swift 内 ⌘F hidden button (3 行) +
+    注释根因, SwiftUI .searchable (MainSplitView:500) 系统级接管 ⌘F 响应
+  - 已在 V6.95.28 + V6.95.28.1 CHANGELOG 标记 + BUILD-VERIFICATION-P1 § 9 已更新
+  - ContentView+Lifecycle.swift line 148 过期注释 ("修属于另一个 PR") 同步更新到新状态
 
 ## 11. 后续
 
@@ -135,6 +136,5 @@ V-6 整条路线 13 项 100% 落地. 累计 3 份 build 验证报告形成完整
 
 可选方向:
 - **V1.0.0 发版准备** (release build / archive / notarization)
-- **V-1 polish plan 后续项** (P0-1 残部 / P0-3 typography / P1 整批)
-- **T10 审计 follow-up** — 修 ⌘F 真 broken
+- **V-1 polish plan 后续项** (P0-1 残部 / P0-3 typography / P1 整批 / P2 提前实施)
 - **`git push` 推送 80 commits** (V-6 P2 终点)
