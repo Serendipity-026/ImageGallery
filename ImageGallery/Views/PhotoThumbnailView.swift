@@ -226,6 +226,14 @@ private struct PhotoCellContent: View {
     }
 
     private var selectionState: CellSelectionState {
+        // V6.95.16.1 (V-5 P0 hotfix): selectionState 加 .focused 分支
+        //   V6.95.15 加 CellSelectionState 5 档 (none/single/multi/focused/hover)
+        //   但 selectionState 计算属性只返 3 档 → 漏 .focused
+        //   优先级: focused > selected > hover (跟 V6.95.15 注释一致)
+        //   .hover 永远不返: V-5 T1 hover 视觉走独立 .overlay(RoundedRectangle.stroke),
+        //     不走 cellSelectionOverlay, 避免两个 overlay 互相覆盖
+        //   CellSelectionState.hover case 保留 (enum 完整性 + 未来整合用), 但 selectionState 不返
+        if isFocused { return .focused }
         if isActive { return .single }
         if isInMultiSelect { return .multi }
         return .none
@@ -676,6 +684,13 @@ enum CellSelectionState {
     case multi
     // V6.95.15: 新加 .focused — 键盘聚焦 (跟 hover 视觉独立, 避免冲突)
     case focused
+    // V6.95.16.1 (V-5 P0 hotfix): 加 .hover — 之前 T1 注释写了 .hover case 但 enum 漏加
+    //   build error: Type 'CellSelectionState' has no member 'hover' (borderWidth/tintOpacity switch)
+    //   注意: 实际 V-5 T1 hover 视觉是通过独立 .overlay(RoundedRectangle.stroke) 实现的 (PhotoThumbnailView line 477)
+    //   hover border 1pt 在 overlay 走, 不走 CellSelectionState.borderWidth
+    //   但 borderWidth switch 返 1 给 .hover 是死代码 (CellSelectionState.hover 永远不被返回)
+    //   保留是为了 enum 完整性 + 未来如果想整合 hover 视觉进 CellSelectionState 时不用再改
+    case hover
 
     /// 2pt——比 3pt 更干净，减少对照片内容的视觉干扰
     var borderWidth: CGFloat {
