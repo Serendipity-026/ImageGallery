@@ -170,6 +170,33 @@ V-4 P1 中 ROI 剩余 4 项 (T4 在 V6.95.7 已部分实施, 这次是 T6/T7/T8/
 - 4 改动文件 (MainSplitView/SidebarView/ImmersivePhotoView/DesignTokens) 语法平衡
 - build: 无新 error (Simulator runtime warning 不计)
 
+### V6.95.8.1 (2026-06-28) — V-5 T9 listSectionSpacing API 修正
+
+V6.95.8 commit 后 build 发现 1 个 error, hotfix 修:
+
+#### 问题
+- `SidebarView` `.listSectionSpacing(.md)` 编译报 "Reference to member 'md' cannot be resolved"
+- 错把自家 `Spacing.md` token 用在 SwiftUI `ListSectionSpacing` enum 上
+- `ListSectionSpacing` 是 SwiftUI 自身 enum, macOS 14+ API, 实际 cases:
+  - `.default` (0pt)
+  - `.compact` (小)
+  - `.standard` (标准, 12pt) ← 实际是 .standard 不是 .md
+- Spacing token (Spacing.md) 是 `CGFloat` 类型, 不能直接传给 enum
+
+#### 修法
+- 改 `.listSectionSpacing(.standard)` — SwiftUI 实际 API
+- 视觉效果不变 (12pt 间距, 跟 Spacing.md 等值)
+- 加注释提醒: ListSectionSpacing 是 SwiftUI enum, 跟 Spacing token 不同
+
+#### 教训
+- SwiftUI 自带 enum (如 ListSectionSpacing, ToolbarItemPlacement) 不能直接套用自家 token 命名
+- enum case 命名是 Apple API 规范, 用之前要核对 (本文用错了)
+
+#### 验证
+- `SidebarView.swift` 无新 error
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+
 ### V6.95.3 (2026-06-28) — Visual polish V-1 (P0 收口): token 化 100 处字面量
 
 实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-1 三项 P0 — 目标 v1.0.0 发版前阻塞性视觉一致性.

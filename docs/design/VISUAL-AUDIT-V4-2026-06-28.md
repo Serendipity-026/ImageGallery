@@ -320,8 +320,9 @@ T4 在 V6.95.7 已部分实施 (toolbarHover/toolbarPress). 这次 4 项:
 - 3 个 footer 改用 (新建智能/文件夹/标签)
 
 **T9 Sidebar 4 段 DisclosureGroup 间距**:
-- List 加 `.listSectionSpacing(.md)` (macOS 14+)
+- List 加 `.listSectionSpacing(.standard)` (macOS 14+ API)
 - section 间 12pt + 1pt separator
+- V6.95.8.1 hotfix: 之前错写 `.listSectionSpacing(.md)` (Spacing token 误用), 改 `.standard`
 
 ### C.7 已知遗留
 
