@@ -426,12 +426,13 @@ struct ContentView: View {
             onSearchSubmit: { model.grid.recordRecentSearch($0) },
             allFolders: folders,
             allTags: allTags,
-            sidebar: { sidebarPane },
-            // V6.95.16.4: floatingToolbar 移到 MainSplitView 调用最后 (在 @ViewBuilder center 之前)
-            //   MainSplitView.init 顺序: toolbarActions → searchText → ... → floatingToolbar → @ViewBuilder sidebar/center
-            //   之前 V6.95.16.3 错放在 searchText 前 → Argument 'searchText' must precede argument 'floatingToolbar'
-            //   修: 放到 center: 之前, 跟 init signature 一致
+            // V6.95.16.5: floatingToolbar 放在 allTags 之后, sidebar: 之前
+            //   MainSplitView.init 真实顺序 (line 195-211): isDropTargeted, isBoxSelecting, onDrop, toolbarActions,
+            //     searchText, sortOption, ..., allFolders, allTags, floatingToolbar, @ViewBuilder sidebar, @ViewBuilder center
+            //   V6.95.16.4 错放在 sidebar: 之后 → Extra argument 'floatingToolbar' in call (swift 把 sidebar 当 floatingToolbar 的下一个)
+            //   修: 放 allTags 之后, sidebar: 之前
             floatingToolbar: model.settings.floatingToolbar,
+            sidebar: { sidebarPane },
             center: { gridPane }
         )
         // V6.17.0.2: overlay 搬进 photoGrid — rect 跟 overlay 同 space (photoGrid),
