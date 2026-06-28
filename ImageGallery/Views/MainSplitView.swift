@@ -30,33 +30,73 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-// V6.95.4 (visual V-2.1+V-2.4): toolbar button SF Symbol weight + hover 反馈
+// V6.95.4 (visual V-2.1+V-2.4) + V6.95.6 (V-4 T2): toolbar button SF Symbol weight + hover + 选中态反馈
 //   Photos.app 真版 toolbar button 行为 (macOS Sonoma+ 实测):
 //     - resting:  .regular weight + 透明 bg
 //     - hover:    .medium weight  + 0.06 opacity 淡灰圆角底
 //     - pressed:  .medium weight  + 0.10 opacity 圆角底 + 0.85 label opacity
+//     - toggled:  .medium weight  + Surface.selected (colorScheme-aware) 圆角底 + accent tint
 //   .symbolRenderingMode(.hierarchical) 让 SF Symbol 走 accent 透明度色阶
 //
 //   实现: ButtonStyle 统一管理 configuration + hover 状态, 7 个 toolbar button
 //   共享 1 个 style — 避免每个 button 写 onHover, 也避免 @State 重复创建
 //   reduce motion 时跳过 weight/bg 切换 (Animations.standard/press 自动检查)
+//
+//   V-4 T2: 加 isToggled 状态 (sort / view button 当前激活) — Photos 真版 sort/view 选中态视觉锤
+//   isToggled 通过 .environment(\.toolbarToggled, true) 注入, SwiftUI ButtonStyle 协议无 init 参数限制
+//   5 个 state 优先级: disabled > toggled > pressed > hovered > resting
+
+// V-4 T2: EnvironmentKey 传 isToggled 进 ButtonStyle
+private struct ToolbarToggledKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+extension EnvironmentValues {
+    /// V6.95.6 (V-4 T2): toolbar button 选中态标志
+    ///   sort / view button 当前激活时设 true, ToolbarButtonStyle 加 accent tint bg
+    var toolbarToggled: Bool {
+        get { self[ToolbarToggledKey.self] }
+        set { self[ToolbarToggledKey.self] = newValue }
+    }
+}
+
 struct ToolbarButtonStyle: ButtonStyle {
     @State private var isHovered = false
+    @Environment(\.toolbarToggled) private var isToggled
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let bgOpacity: Double = configuration.isPressed ? 0.10 : (isHovered ? 0.06 : 0.0)
+        // 5 档优先级: pressed > toggled > hovered > resting > disabled
+        // - pressed 跟 toggled 都是激活态, pressed 优先 (用户按压中视觉锤最强)
+        // - toggled 是持续选中 (popover 打开), 用 Surface.selected colorScheme-aware
+        // - disabled 时强制 resting 视觉
+        let bgOpacity: Double = {
+            guard isEnabled else { return 0.0 }
+            if configuration.isPressed { return 0.10 }
+            if isToggled { return 0.18 }  // selectedStrong 暗色, 比 hover (0.06) 强 3x
+            if isHovered { return 0.06 }
+            return 0.0
+        }()
+        // V6.95.6 (V-4 T2 修正): 之前写成 `let bgColor: Color = ... AnyShapeStyle(...)` 是错的
+        //   AnyShapeStyle 没法赋给 Color, 编译失败. 直接用 Color ternary —
+        //   .fill() 接受 Color, 没必要走 AnyShapeStyle. SwiftUI 内部会自动推断.
+        let bgColor: Color = isToggled
+            ? Surface.selected(for: colorScheme)
+            : Color.primary
         return configuration.label
             .labelStyle(.iconOnly)
             .symbolRenderingMode(.hierarchical)
-            .fontWeight(isHovered ? .medium : .regular)
+            .fontWeight((isHovered || isToggled) ? .medium : .regular)
             .padding(Spacing.xs)
             .background(
                 RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(Color.primary.opacity(bgOpacity))
+                    .fill(bgColor.opacity(bgOpacity))
             )
             .opacity(configuration.isPressed ? 0.85 : 1.0)
             .contentShape(Rectangle())
             .animation(Animations.standard, value: isHovered)
+            .animation(Animations.standard, value: isToggled)
             .animation(Animations.press, value: configuration.isPressed)
             .onHover { hovering in
                 isHovered = hovering
@@ -65,9 +105,10 @@ struct ToolbarButtonStyle: ButtonStyle {
 }
 
 extension Button {
-    /// V6.95.4: toolbar 7 button 统一走 ToolbarButtonStyle
+    /// V6.95.4 + V6.95.6: toolbar button 统一走 ToolbarButtonStyle
     ///   - 集中管理 hover 切 weight (P1-1 视觉锤)
-    ///   - pressed 状态 0.7 opacity 反馈 (Photos.app 真版)
+    ///   - pressed 状态 0.7 opacity 反馈 (Photos 真版)
+    ///   - toggled 选中态 (V-4 T2) 通过 .environment(\.toolbarToggled, true) 启用
     ///   - 调用方仍写 .toolbarSymbolButton(), 内部实现换成 ButtonStyle
     func toolbarSymbolButton() -> some View {
         self.buttonStyle(ToolbarButtonStyle())
@@ -155,40 +196,74 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         self.center = center()
     }
 
-    // V6.84: toolbar items 抽成 @ToolbarContentBuilder computed — 减少 body 链 type-check 压力
-    //   .toolbarBackground(.bar) + .toolbarRole(.editor) 触发 SwiftUI 推断递归, 拆开避免 60s 超时
-    //   (memory V6.28 ContentView type-check timeout 同源教训 — 拆 modifier 链)
+    // V6.95.6 (V-4 T1): toolbar 4 段物理分段 — Photos.app 真版 macOS toolbar 结构
+    //   段 1 (selection)   .automatic        — 导出/删除/预览 (对选中照片的操作)
+    //   段 2 (filter)     .principal        — 筛选/排序/视图 (视图控制, 中间)
+    //   段 3 (layout)     .secondaryAction  — 缩略图大小 slider (单独段, 视觉上隔开)
+    //   段 4 (import)     .primaryAction    — 导入 (主操作, 最右)
+    //   SwiftUI macOS 按 placement 自动加 segment separator, 不用手写 Divider
+    //
+    //   V-4 T1 实施: 拆 4 个 private computed, 每段独立 type-check
+    //   (V6.84 教训: 单大 @ToolbarContentBuilder 触发 60s SwiftUI 推断递归超时)
+    //   段间 for 拼接避免 8 个 ToolbarItem 单 computed 链
+    //
+    //   顺序与 Photos 真版对应:
+    //   - 选中操作组左对齐 (跟 sidebar 视觉延续)
+    //   - 视图控制组居中 (焦点区域)
+    //   - 布局控制组次右 (细颗粒度控制)
+    //   - 主操作组最右 (Photos 真版: 导入 = 跟分享/编辑同一主操作区)
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem {
+        selectionSection
+        filterSection
+        layoutSection
+        importSection
+    }
+
+    // V-4 T1 段 1: 选择操作 (.automatic) — 导出/删除/预览
+    @ToolbarContentBuilder
+    private var selectionSection: some ToolbarContent {
+        ToolbarItemGroup(placement: .automatic) {
             Button { toolbarActions.onExport() } label: {
                 Label("导出", systemImage: "square.and.arrow.up")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
             }
             .toolbarSymbolButton()
             .help("导出")
             .accessibilityLabel("导出")
         }
-        ToolbarItem {
+        ToolbarItemGroup(placement: .automatic) {
             Button { toolbarActions.onDelete() } label: {
                 Label("删除", systemImage: "trash")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
             }
             .toolbarSymbolButton()
             .disabled(selectionEmpty)
             .help("删除")
             .accessibilityLabel("删除")
         }
-        ToolbarItem {
+        ToolbarItemGroup(placement: .automatic) {
             Button { toolbarActions.onQuickLook() } label: {
                 Label("预览", systemImage: "eye")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
             }
             .toolbarSymbolButton()
             .disabled(selectionEmpty || !selectionSingle)
             .help("快速查看 (空格)")
             .accessibilityLabel("预览")
         }
-        ToolbarItem {
+    }
+
+    // V-4 T1 段 2: 视图控制 (.principal) — 筛选/排序/视图
+    //   .principal 放中央焦点区, Photos 真版中间放"显示选项"类按钮
+    //   sort / view 用 .environment(\.toolbarToggled, ...) 走 T2 选中态视觉锤
+    @ToolbarContentBuilder
+    private var filterSection: some ToolbarContent {
+        ToolbarItemGroup(placement: .principal) {
             Button { showingFilter.toggle() } label: {
                 Label("筛选", systemImage: "line.3.horizontal.decrease.circle")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
             }
             .toolbarSymbolButton()
             .help("筛选")
@@ -205,10 +280,14 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 FilterPanelView(filterState: $filterState, folders: allFolders, tags: allTags, onClose: { showingFilter = false })
             }
         }
-        ToolbarItem {
+        ToolbarItemGroup(placement: .principal) {
+            // V6.95.6 (V-4 T2): sort popover 打开时高亮 — Photos 真版 sort 选中态视觉锤
+            //   .environment 必须在 .toolbarSymbolButton() 之前, 状态才能进 ButtonStyle
             Button { showingSortPopover.toggle() } label: {
                 Label("排序", systemImage: sortOption.toolbarIcon)
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
             }
+            .environment(\.toolbarToggled, showingSortPopover)
             .toolbarSymbolButton()
             .help("排序")
             .accessibilityLabel("排序")
@@ -222,15 +301,17 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                             else { sortOption = .importedAtDesc }
                             showingSortPopover = false
                         }
-                    sortFieldRow(icon: "doc", name: "文件名",
-                                  isActive: sortOption == .filenameDesc || sortOption == .filenameAsc,
-                                  direction: sortOption == .filenameDesc ? "↓ Z→A" : sortOption == .filenameAsc ? "↑ A→Z" : nil)
+                    Divider().padding(.vertical, 2)
+                    sortFieldRow(icon: "clock", name: "拍摄时间",
+                                  isActive: sortOption == .capturedAtDesc || sortOption == .capturedAtAsc,
+                                  direction: sortOption == .capturedAtDesc ? "↓ 最新" : sortOption == .capturedAtAsc ? "↑ 最早" : nil)
                         .onTapGesture {
-                            if sortOption == .filenameDesc { sortOption = .filenameAsc }
-                            else { sortOption = .filenameDesc }
+                            if sortOption == .capturedAtDesc { sortOption = .capturedAtAsc }
+                            else { sortOption = .capturedAtDesc }
                             showingSortPopover = false
                         }
-                    sortFieldRow(icon: "externaldrive.fill", name: "文件大小",
+                    Divider().padding(.vertical, 2)
+                    sortFieldRow(icon: "ruler", name: "文件大小",
                                   isActive: sortOption == .fileSizeDesc || sortOption == .fileSizeAsc,
                                   direction: sortOption == .fileSizeDesc ? "↓ 最大" : sortOption == .fileSizeAsc ? "↑ 最小" : nil)
                         .onTapGesture {
@@ -247,10 +328,13 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .accessibilityLabel("排序选项")
             }
         }
-        ToolbarItem {
+        ToolbarItemGroup(placement: .principal) {
+            // V6.95.6 (V-4 T2): view popover 打开时高亮 — Photos 真版 view 选中态视觉锤
             Button { showingViewPopover.toggle() } label: {
                 Label("视图", systemImage: viewMode.icon)
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
             }
+            .environment(\.toolbarToggled, showingViewPopover)
             .toolbarSymbolButton()
             .help("视图模式")
             .accessibilityLabel("视图")
@@ -272,11 +356,16 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .accessibilityLabel("视图模式")
             }
         }
-        // V6.79: toolbar 缩略图大小控件 — 1 个 Slider 替代 +- 两个 button
-        //   绑 settings.thumbnailSize (持久化), 100...250 step 10 (跟 Settings 一致)
-        //   SettingsView slider 已删 (V6.79.2), toolbar 唯一入口
-        //   Photos 真版 view options 模式: toolbar 内嵌 slider (SwiftUI Slider 在 macOS 是 NSSlider)
-        ToolbarItem {
+    }
+
+    // V-4 T1 段 3: 布局控制 (.secondaryAction) — 缩略图大小 slider 单独段
+    //   V6.79: toolbar 缩略图大小控件 — 1 个 Slider 替代 +- 两个 button
+    //   绑 settings.thumbnailSize (持久化), 100...250 step 10 (跟 Settings 一致)
+    //   SettingsView slider 已删 (V6.79.2), toolbar 唯一入口
+    //   Photos 真版 view options 模式: toolbar 内嵌 slider (SwiftUI Slider 在 macOS 是 NSSlider)
+    @ToolbarContentBuilder
+    private var layoutSection: some ToolbarContent {
+        ToolbarItemGroup(placement: .secondaryAction) {
             HStack(spacing: Spacing.xsPlus) {
                 Slider(value: $thumbnailSize, in: 100...250, step: 10)
                     .frame(width: 120)
@@ -291,7 +380,14 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     .frame(width: 32, alignment: .trailing)
             }
         }
-        ToolbarItem {
+    }
+
+    // V-4 T1 段 4: 主操作 (.primaryAction) — 导入
+    //   Photos 真版: 主操作 (分享/编辑/导入) 在最右 primaryAction 区
+    //   导入 progress 模式: 进度条 + 百分比文字 替代 icon
+    @ToolbarContentBuilder
+    private var importSection: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
             Button { toolbarActions.onImport() } label: {
                 if importProgress > 0 {
                     HStack(spacing: Spacing.xs) {
@@ -302,6 +398,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     }
                 } else {
                     Label("导入", systemImage: "square.and.arrow.down")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
                 }
             }
             .toolbarSymbolButton()

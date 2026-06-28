@@ -460,6 +460,13 @@ enum LayoutMetrics {
     static let popoverNarrow: CGFloat = 140
     /// 200pt — sort popover 完整宽度
     static let popoverMedium: CGFloat = 200
+
+    // MARK: - V6.95.6 (visual V-4 T3): Toolbar 专用尺寸
+    /// 17pt — toolbar SF Symbol 标准 icon 尺寸
+    ///   Photos.app Sonoma+ 系统 toolbar 严格 17pt, SwiftUI Label 默认 14pt 偏小
+    ///   7 个 toolbar button 显式用 .font(.system(size: LayoutMetrics.toolbarIcon)) 覆盖
+    ///   17pt 跟 macOS 系统 toolbar 视觉对齐 — 跟 iconXs(16) 略大, 表达"主操作"视觉锤
+    static let toolbarIcon: CGFloat = 17
 }
 
 // MARK: - V6.63 (P5.4): Sheet metrics — sheet / window 尺寸字面量收口

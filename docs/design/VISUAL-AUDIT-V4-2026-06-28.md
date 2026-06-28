@@ -216,6 +216,64 @@
 
 ---
 
+
+---
+
+## C. V-4 P0 执行状态 (V6.95.6) ✅
+
+**执行时间**: 2026-06-28
+**commit**: V6.95.6 (待 commit, 本次 polish 阶段)
+**改动范围**: `MainSplitView.swift` / `DesignTokens.swift` / `ImmersivePhotoView.swift` (3 file, 65+ 行)
+
+### C.1 完成清单
+
+| 任务 | 状态 | 关键改动 | 验证 |
+|---|---|---|---|
+| **T5** NSColor 撤销 | ✅ | `ImmersivePhotoView.swift:244-256` 改回 `Color.black` | grep 验证 + 注释追溯 |
+| **T3** 字号统一 | ✅ | `LayoutMetrics.toolbarIcon: CGFloat = 17` + 7 button `.font(.system(size: ...))` | grep 验证 (7 处) |
+| **T2** 选中态 | ✅ | `ToolbarButtonStyle` 加 `isToggled` (5 档优先级) + sort/view button `.environment(\.toolbarToggled, ...)` 注入 | bug-scan 0 + release-gate 7/7 |
+| **T1** 物理分段 | ✅ | toolbar 拆 4 段: `selectionSection` (.automatic) / `filterSection` (.principal) / `layoutSection` (.secondaryAction) / `importSection` (.primaryAction) | 语法检查 91{} / 309() / 16[] 平衡, build 无新 error/warning |
+
+### C.2 关键设计决策
+
+1. **T2 用 `EnvironmentKey` 传 `isToggled` 进 ButtonStyle**
+   - SwiftUI `ButtonStyle` 协议无 init 参数, 必须走 Environment
+   - 5 档优先级: `disabled > pressed > toggled > hovered > resting`
+   - toggled 视觉: `Surface.selected(for: colorScheme)` (colorScheme-aware) + medium weight
+
+2. **T1 拆 4 个独立 `@ToolbarContentBuilder` computed**
+   - V6.84 教训: 单大 computed 触发 SwiftUI 60s 推断递归超时
+   - toolbarContent 用 `selectionSection` / `filterSection` / `layoutSection` / `importSection` 拼接
+   - 段间用 SwiftUI 内置 placement separator (`.automatic`/`.principal`/`.secondaryAction`/`.primaryAction`)
+
+3. **T2 修复 AnyShapeStyle 误用**
+   - handoff 提示: `let bgColor: Color = ... AnyShapeStyle(...)` 编译失败
+   - 改为 `Color` ternary — `.fill()` 接受 Color, 不需要 `AnyShapeStyle`
+   - build 验证无 error
+
+4. **筛选 button 不走 isToggled (T2 范围外)**
+   - 筛选 button 已有红 badge (`filterState.activeCount` 数字徽章)
+   - badge 已是"激活 N 个筛选条件"视觉锤, 重复 toggled bg 反而冗余
+   - 保持现状 — 跟 V-3 P2-4 设计一致
+
+### C.3 4 段 Photos 真版映射
+
+```
+[ selection | .automatic ]   导出 / 删除 / 预览              ← 左对齐, 跟 sidebar 视觉延续
+[ filter    | .principal ]   筛选 / 排序 / 视图              ← 居中, 焦点区
+[ layout    | .secondaryAction ] 缩略图大小 slider 32+120   ← 次右, 细颗粒度
+[ import    | .primaryAction ] 导入 ⌘O                       ← 最右, 主操作区
+```
+
+### C.4 已知遗留
+
+- **Immersive chrome 间距不对称** (T6) — P1, 下次 polish
+- **toolbar hover spring 0.18s 偏慢** (T4) — P1, 下次 polish
+- **Sidebar footer button 视觉锤弱** (T8) — P1, 下次 polish
+- **Sidebar 4 段 DisclosureGroup 间距** (T9) — P1, 下次 polish
+- **Immersive 进度条 100 张限制** (T7) — P1, 下次 polish
+- **Immersive 缩放/平移手势** — P2, V1.2.0+ 季度规划
+
 ## C. 推进建议 (V-4 → V-5)
 
 ### C.1 第一步 V-4 (1.5 天, 强烈建议立即做)

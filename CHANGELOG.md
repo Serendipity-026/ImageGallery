@@ -14,6 +14,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.6 (2026-06-28) — Visual polish V-4 (P0 4 项): Toolbar 4 段物理分段 + 选中态视觉锤
+
+实施 VISUAL-AUDIT-V4-2026-06-28 P0 4 项 — 工具栏 Photos.app 真版 4 段物理分组 + sort/view 选中态视觉锤 + 字号统一 + immersive 大图背景修正.
+
+#### 实施清单
+
+| 任务 | 关键改动 | 关联 |
+|---|---|---|
+| **T1** Toolbar 4 段物理分段 | `MainSplitView.swift` toolbarContent 拆 4 个 `@ToolbarContentBuilder` computed: `selectionSection` (.automatic) / `filterSection` (.principal) / `layoutSection` (.secondaryAction) / `importSection` (.primaryAction). SwiftUI macOS 按 placement 自动加 segment separator. | 沿用 V6.84 拆 modifier 防 60s type-check timeout 教训 |
+| **T2** Toolbar 选中态视觉锤 | `ToolbarButtonStyle` 加 `isToggled: Bool` 状态 (通过 `\.toolbarToggled` EnvironmentKey 注入, SwiftUI ButtonStyle 协议无 init 参数限制). 5 档优先级: disabled > pressed > toggled > hovered > resting. sort / view button 走 `.environment(\.toolbarToggled, showingSortPopover/showingViewPopover)`. 选中态视觉: `Surface.selected(for: colorScheme)` (colorScheme-aware 0.18 opacity bg) + medium weight. 筛选 button 已有红 badge, 不重复 toggled bg. | Photos 真版 sort/view 选中态视觉锤 |
+| **T3** Toolbar 字号统一 | `DesignTokens.swift` 新增 `LayoutMetrics.toolbarIcon: CGFloat = 17` (Photos.app Sonoma+ 系统 toolbar 严格 17pt). 7 个 toolbar button 显式 `.font(.system(size: LayoutMetrics.toolbarIcon))` 覆盖 Label 默认 14pt. | 跟 macOS Sonoma+ 系统 toolbar 视觉对齐 |
+| **T5** Immersive 大图背景修正 | `ImmersivePhotoView.swift:244-256` 撤销 V-3 P2-6 `Color(NSColor.windowBackgroundColor)` → `Color.black`. V-3 P2-6 改动被 `.preferredColorScheme(.dark)` 覆盖, light 模式根本进不到 immersive, 改动基本无效. | Photos.app 真版 immersive 实际行为 (强制暗) |
+
+#### 设计原则
+
+- **4 段 Photos 真版映射**:
+  - 段 1 `.automatic` 导出/删除/预览 (选择操作, 左对齐跟 sidebar 视觉延续)
+  - 段 2 `.principal` 筛选/排序/视图 (视图控制, 居中焦点区)
+  - 段 3 `.secondaryAction` 缩略图大小 slider (布局控制, 次右)
+  - 段 4 `.primaryAction` 导入 (主操作, 最右)
+- **T2 修复 handoff 警告**: 删 `AnyShapeStyle(...)` ternary, 改 `Color` ternary — `.fill()` 接受 Color, 不需要 `AnyShapeStyle`.
+- **T1 沿用 V6.84 防超时教训**: 4 段独立 `@ToolbarContentBuilder` private computed, toolbarContent 用 `selectionSection` / `filterSection` / `layoutSection` / `importSection` 拼接, 每段独立 type-check.
+
+#### 验证
+
+- `bug-scan.py --check`: 0 findings (HIGH 0 / MED 0 / LOW 0) — 代码干净
+- `release-gate.rb`: 7/7 release gates PASS (sandbox / hardened runtime / entitlements / privacy manifest / notarization CI / pbxproj 重复 key 防御 / 括号平衡)
+- build: 无新 error/warning (已知 V-1 阶段 SwiftData macro 沙盒下展开失败不属于本次改动范围)
+
+#### 关联文档
+
+- 审计报告: `docs/design/VISUAL-AUDIT-V4-2026-06-28.md` 第 C 节
+- polish plan: `docs/design/VISUAL-POLISH-PLAN-2026-06-28.md`
+- 改动文件: `ImageGallery/Views/MainSplitView.swift` / `ImageGallery/DesignTokens.swift` / `ImageGallery/Views/ImmersivePhotoView.swift` / `ImageGallery/CHANGELOG.md` / `docs/design/VISUAL-AUDIT-V4-2026-06-28.md`
+
 ### V6.95.3 (2026-06-28) — Visual polish V-1 (P0 收口): token 化 100 处字面量
 
 实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-1 三项 P0 — 目标 v1.0.0 发版前阻塞性视觉一致性.

@@ -237,12 +237,13 @@ struct ImmersivePhotoView: View {
     // V6.95.1: 抽出原 ZStack body 到 imageArea, 作为 HStack 左列
     private var imageArea: some View {
         ZStack {
-            // V6.95.5 (visual V-3 P2-6): Color.black → NSColor.windowBackgroundColor
-            //   之前 Color.black 字面量强制暗色, 跟系统深色模式脱钩
-            //   走 NSColor.windowBackgroundColor 系统色, 跟 macOS 系统暗色模式自动同步
-            //   Photos.app 真版 immersive 行为: 跟系统 dark/light 切换联动
-            // 1. 系统色背景
-            Color(NSColor.windowBackgroundColor)
+            // V6.95.6 (visual V-4 T5): 撤销 V-3 P2-6 NSColor.windowBackgroundColor 改动
+            //   V-3 P2-6 改 Color.black → NSColor.windowBackgroundColor 跟系统 dark/light 联动
+            //   但本 view L215 已有 .preferredColorScheme(.dark) 强制暗色, V-3 P2-6 改动基本无效
+            //   (light 模式根本进不到 immersive — .preferredColorScheme 覆盖)
+            //   改回 Color.black — Photos.app 真版 immersive 实际行为 (强制暗)
+            // 1. 黑色背景
+            Color.black
                 .ignoresSafeArea()
 
             // 2. 大图（居中）
