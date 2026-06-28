@@ -187,17 +187,30 @@ struct ImmersivePhotoView: View {
                 // V6.95.8 (V-5 T6): VStack spacing Spacing.lg (16pt) → Spacing.md (12pt)
                 //   上下 chrome 浮岛间距收紧 — Photos 真版 immersive chrome 间距 12pt
                 //   16pt 偏松, 两个 pill 之间留白过大
-                VStack(spacing: Spacing.md) {
-                    Spacer()  // 上半空白
-                    topChrome
-                        .opacity(isChromeVisible ? 1 : 0)
-                        .animation(Animations.standard, value: isChromeVisible)
-                    if !photos.isEmpty {
-                        bottomChrome
+                // V6.95.34 (批 1 P0-3): chrome 顶贴 + 底贴布局
+                //   之前 V6.95.1 改居中: topChrome/bottomChrome 移到屏幕垂直中央 — 评审计指出
+                //   Photos Sonoma+ 真版 immersive chrome 是 "上贴 + 下贴" — 上 chrome 紧贴顶部
+                //   安全区下沿 (距顶 ~32pt), 下 chrome 紧贴底部, 水平居中浮岛
+                //   居中布局让 chrome "拦截" 大图视线, 大图被压扁
+                //   改后: chrome 不再压画面, 大图占满主区
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    VStack(spacing: 0) {
+                        topChrome
                             .opacity(isChromeVisible ? 1 : 0)
                             .animation(Animations.standard, value: isChromeVisible)
+                        Spacer(minLength: 0)
                     }
-                    Spacer()  // 下半空白
+                    Spacer(minLength: 0)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        if !photos.isEmpty {
+                            bottomChrome
+                                .opacity(isChromeVisible ? 1 : 0)
+                                .animation(Animations.standard, value: isChromeVisible)
+                        }
+                    }
+                    Spacer(minLength: 0)
                 }
             }
             // V6.95.1 follow-up-5: 鼠标移动触发 chrome 显示 + 重置自动隐藏 timer
@@ -257,13 +270,14 @@ struct ImmersivePhotoView: View {
     // V6.95.1: 抽出原 ZStack body 到 imageArea, 作为 HStack 左列
     private var imageArea: some View {
         ZStack {
-            // V6.95.6 (visual V-4 T5): 撤销 V-3 P2-6 NSColor.windowBackgroundColor 改动
-            //   V-3 P2-6 改 Color.black → NSColor.windowBackgroundColor 跟系统 dark/light 联动
-            //   但本 view L215 已有 .preferredColorScheme(.dark) 强制暗色, V-3 P2-6 改动基本无效
-            //   (light 模式根本进不到 immersive — .preferredColorScheme 覆盖)
-            //   改回 Color.black — Photos.app 真版 immersive 实际行为 (强制暗)
-            // 1. 黑色背景
-            Color.black
+            // V6.95.34 (批 1 P0-1): 改回 Color(NSColor.windowBackgroundColor) 跟系统 dark/light 联动
+            //   V6.95.6 改回 Color.black — 当时基于 ".preferredColorScheme(.dark) 强制暗" 判断
+            //   实际 Photos.app Sonoma+ 真版 immersive: 即使强制暗色, 背景也用 system vibrancy material
+            //   (NSColor.windowBackgroundColor) 而非纯黑, 跟 system 控制/侧栏保持材料语言一致
+            //   Color.black 让大图与浮层割裂, 浮层像"贴图"而非"系统组件"
+            //   保留 .preferredColorScheme(.dark) — 防止 light 模式下浮层/大图过亮
+            // 1. 背景: system window background (深色 scheme 下接近黑, 跟 system 联动)
+            Color(NSColor.windowBackgroundColor)
                 .ignoresSafeArea()
 
             // 2. 大图（居中）

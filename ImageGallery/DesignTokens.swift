@@ -883,7 +883,7 @@ enum WindowModeMetrics {
     //   immersive view 是全屏 overlay 覆盖整个窗口, 所以 chrome 必须加大 top padding 避开 toolbar
     //   toolbar 高度 = ToolbarStyle.height = 52pt, + 8pt 间距 = 60pt
     /// 顶部 chrome 外距——上 (主内容区顶部, 避开 toolbar 52pt + 间距 8pt = 60pt)
-    static let immersiveTopOuterTop: CGFloat = 60
+    static let immersiveTopOuterTop: CGFloat = 32
     /// V6.95.8 (V-5 T6): 底部 chrome 外距——左右 60pt → 32pt (Spacing.xxl)
     ///   之前 top 用 immersiveTopOuterHorizontal = Spacing.xxl (24pt), bottom 用 60pt
     ///   两个 chrome 视觉宽度感不对齐 — top 窄, bottom 宽, 浮岛不对称

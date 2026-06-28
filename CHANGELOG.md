@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)
+- **P0-1 背景色**: `Color.black` → `Color(NSColor.windowBackgroundColor)`. Photos Sonoma+ 真版 immersive 背景用 system vibrancy material 而非纯黑, 让大图与浮层保持系统材料语言一致 (保留 `.preferredColorScheme(.dark)` 防 light 模式过亮). ImmersivePhotoView.swift:281.
+- **P0-2 token 收紧**: `WindowModeMetrics.immersiveTopOuterTop` 60 → 32. Photos 真版上 chrome 距 toolbar 底部 ~20-30pt, 60pt 偏大让 chrome 浮在画面中. DesignTokens.swift:886.
+- **P0-3 chrome 布局**: 居中 `VStack { Spacer; top; bottom; Spacer }` → 顶贴 + 底贴 `HStack { Spacer; VStack { top; Spacer }; Spacer; VStack { Spacer; bottom }; Spacer }`. 居中布局让 chrome 拦截大图视线, 上下分贴后大图占满主区. ImmersivePhotoView.swift:190.
+- **审计依据**: docs/design/IMMERSIVE-PHOTO-VIEW-AUDIT-2026-06-28.md (5 visual + 3 interaction + 3 state coverage = 11 issues)
+- **影响范围**: 2 文件, +30 / -16
+- **风险**: 0 (零行为变化, 纯视觉对齐 Photos 真版)
+- **批 2 (P1 5 项, ~3h) 与批 3 (P2 2 项, 1-2 天) 待实施**
+
+
 ### V6.95.33 (2026-06-28) — polish P1-5 残部: 11pt → 12pt captionPlus (3 处 toolbar badge / 缩略图 hint)
 
 polish plan P1-5 残部实施. 收口 3 处 11pt caption 字面量 → 12pt captionPlus. plan P1-5 主体
