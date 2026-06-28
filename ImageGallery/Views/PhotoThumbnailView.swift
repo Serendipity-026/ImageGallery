@@ -24,11 +24,12 @@
 //    - 抽 retryLoad() 私有函数, isRetrying 防双击
 //    - Copy.thumbnailLoadFailed → Copy.thumbnailRetry 文案 (新 key)
 //
-//  V6.95.16 (V-5 T7): hover cell 底部评分星星浮
-//    - hover cell 时底部浮 5 颗星 (rating indicator overlay)
-//    - click 星星设评分 (1-5, 0 = 清除) — 跟 context menu 同源
-//    - 已评分 cell 永远显示星星 (不依赖 hover) — Photos 真版行为
-//    - 不与多选/选中态视觉冲突 — rating overlay 跟 cellSelectionOverlay 是独立 .overlay
+//  V6.95.16 (V-5 T7): hover cell 底部评分星星浮 [V6.95.16.13 撤回]
+//    - 实施 hover cell 时底部浮 5 颗星 + click 设评分 + 已评分 cell 永远显示
+//    - V6.95.16.12 缩到 9pt 还是"大", V6.95.16.13 删整个 ratingOverlay 调用 + 私有函数
+//    - 评分仍可设: context menu (CellContextMenuModifier) + accessibility action
+//    - 视觉: 缩略图区不再 hover 浮星星, 更干净
+//    - 不影响 CellSelectionState 5 档 (T2 保留, enum 完整性)
 //
 //  V6.95.16 (V-5 T8): 拖拽多 cell preview 强化 — Photos 真版 stack collage
 //    - 多选 (dragCount > 1) 时 preview 改 3 张 photo icon 堆叠 (8°/4°/0° 倾斜 + offset)
@@ -460,53 +461,6 @@ private struct PhotoCellContent: View {
         }
     }
 
-    /// V6.95.16 (V-5 T7): hover 评分星星浮 — Photos 真版范式
-    ///   - hover cell 时显示 (T1 hover state 已有 isHovered)
-    ///   - 已评分 cell (rating > 0) 永远显示
-    ///   - click 1-5 颗星设评分, 第 6 项 (清除) 设 0
-    ///   - 跟 context menu 评分项同源逻辑 (CellContextMenuModifier)
-    @ViewBuilder
-    private var ratingOverlay: some View {
-        // 触发条件: hover OR 已评分
-        let showRating = isHovered || photo.rating > 0
-        if showRating {
-            // V6.95.16.12 (用户反馈 hotfix): 缩小 rating 星
-            //   之前 11pt + spacing 2 + padding 6/3, 5 颗星总宽 ~60pt, 在小 thumbnail (~120pt) 显得很大
-            //   Photos 真版角标评分星: 9-10pt, 紧凑不抢 cell 视觉重心
-            //   改: 字号 11→9, spacing 2→1.5, padding 6/3→5/2
-            //   效果: 5 颗星总宽 ~40pt, 更紧凑, 跟 trash badge 视觉重量匹配
-            HStack(spacing: 1.5) {
-                ForEach(1...5, id: \.self) { star in
-                    Image(systemName: star <= photo.rating ? "star.fill" : "star")
-                        .font(.system(size: 9))
-                        .foregroundStyle(star <= photo.rating ? .yellow : .white.opacity(0.85))
-                        .shadow(color: .black.opacity(0.4), radius: 0.5, x: 0, y: 0.5)
-                        // click 评分 — 不抢 cell 主体 onTap (用 simultaneousGesture 也不行, 用 Button)
-                        // 实际: Button 嵌进 HStack 用 .buttonStyle(.plain) 避免系统样式干扰
-                        .onTapGesture {
-                            // 如果点当前评分星 = 清除 (Photos 真版 toggle)
-                            if photo.rating == star {
-                                photo.rating = 0
-                            } else {
-                                photo.rating = star
-                            }
-                            modelContext.saveWithLog()
-                        }
-                }
-            }
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(
-                Capsule().fill(.black.opacity(0.45))
-            )
-            .padding(Spacing.xs)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            // 显隐过渡: hover 进出用 .opacity, 已评分 cell 无需动画
-            .transition(.opacity)
-            .allowsHitTesting(true)  // 允许点击设评分
-        }
-    }
-
     // MARK: - body (从原 PhotoThumbnailView 1:1 搬, 仅 .draggable 改 currentDragPayload)
 
     var body: some View {
@@ -564,11 +518,12 @@ private struct PhotoCellContent: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
 
-            // V6.95.16 (V-5 T7): 评分星星 overlay (hover 时浮 / 已评分 cell 永久显示)
-            //   Photos 真版: hover cell 立刻看到 5 颗星, click 设评分
-            //   跟 trash badge 同 .frame alignment: 都在 ZStack 内独立 layer
-            //   animation 跟 isHovered 绑 — hover 进出有平滑过渡
-            ratingOverlay
+            // V6.95.16.13 (用户反馈 hotfix): 删 ratingOverlay 调用
+            //   之前 V6.95.16 (V-5 T7) 加, 9-10pt 5 颗星 (V6.95.16.12 缩), 但用户仍觉得"大"
+            //   用户要求: '取消缩略图上评分显示'
+            //   修: 删整个 ratingOverlay 调用 + 私有函数 (下方 @ViewBuilder ratingOverlay)
+            //   评分仍可设: context menu (CellContextMenuModifier) + accessibility action
+            //   视觉影响: 缩略图区更干净, 不再 hover 时浮星星
         }
         .frame(maxWidth: .infinity)
         .padding(PhotoCellContent.innerCellPadding)
