@@ -61,15 +61,15 @@ struct BatchRenameSheet: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
             // 标题
             Text(Copy.batchRenameSheetTitle(photos.count))
-                .font(.headline)
+                Typography.headline
 
             // 模板输入
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.batchRenameTemplateTitle)
-                    .font(.subheadline)
+                    Typography.subheadline
                     .foregroundStyle(.secondary)
                 TextField(Copy.batchRenameTemplatePlaceholder, text: $template)
                     .textFieldStyle(.roundedBorder)
@@ -77,25 +77,25 @@ struct BatchRenameSheet: View {
                         applyIfValid()
                     }
                 Text(Copy.batchRenameTokenHint)
-                    .font(.caption)
+                    Typography.caption
                     .foregroundStyle(.secondary)
             }
 
             // Preview 区
             if !previews.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    HStack(spacing: Spacing.xs) {
                         Text(Copy.batchRenamePreviewTitle)
-                            .font(.subheadline)
+                            Typography.subheadline
                             .foregroundStyle(.secondary)
                         if photos.count > 3 {
                             Text(Copy.batchRenamePreviewSuffix(photos.count))
-                                .font(.caption)
+                                Typography.caption
                                 .foregroundStyle(.secondary)
                         }
                     }
                     ForEach(previews, id: \.index) { item in
-                        HStack(spacing: 6) {
+                        HStack(spacing: Spacing.xsPlus) {
                             Text("\(item.index).")
                                 .font(Typography.bodyMono)
                                 .foregroundStyle(.secondary)
@@ -115,7 +115,7 @@ struct BatchRenameSheet: View {
                     Copy.batchRenameCollisionWarning(withinBatchCollisionCount),
                     systemImage: "exclamationmark.triangle.fill"
                 )
-                .font(.caption)
+                Typography.caption
                 .foregroundStyle(.orange)
             }
 

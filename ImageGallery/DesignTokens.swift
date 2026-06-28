@@ -36,6 +36,11 @@ enum Spacing {
     static let rowNormal: CGFloat = lg
     static let rowLoose: CGFloat = xxl
 
+    // V6.95.3 (visual V-1.0): 6pt 半档 — 介于 xs (4) 和 sm (8) 之间
+    //   Photos.app chip 间距 / FlowLayout item 间距 / Settings 短 label 间距都用 6pt
+    //   之前 5 处用字面量 spacing: 6 (ActiveFiltersBar HStack / DetailView FlowLayout 等)
+    static let xsPlus: CGFloat = 6
+
     // V6.57 (Polish): 3 个新场景化 token 收口 — 跟 rowTight/Normal/Loose 同思路,
     //   数值上跟现有 6 个对应, 纯命名升级, 让"间距意图"代替"数值":
     //   - cardPadding (12pt)  = md — Card 类视图内边距 (PhotosSettingRow / detailCard /
@@ -125,6 +130,14 @@ enum Surface {
     /// 多选/强选中态 — V6.32.1 加 colorScheme 参数
     static func selectedStrong(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? selectedStrongDark : selectedStrongLight
+    }
+    /// V6.95.3 (visual V-1.1): drop target 强 accent 背景 — Photos.app drag 高亮风格
+    ///   介于 selectedStrong (0.18/0.22) 跟 accentEmphasis (0.6) 之间, 表达"即将落入"
+    ///   0.28 light / 0.32 dark — 跟 V3.6.36 旧值 0.28 平滑过渡, 暗色下略增强
+    static let dropTargetLight = Color.accentColor.opacity(0.28)
+    static let dropTargetDark = Color.accentColor.opacity(0.32)
+    static func dropTarget(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? dropTargetDark : dropTargetLight
     }
     /// V6.12: 半饱和 accent——空状态 icon / 拖拽预览描边 (Q12)
     ///   - 0.6 opacity 让 accent 在装饰性场景"说话"但不抢戏
@@ -237,6 +250,20 @@ enum Typography {
     static let caption = Font.caption
     /// 数字/计数（等宽）— semantic font + monospacedDigit
     static let captionMono = Font.caption.monospacedDigit()
+
+    // V6.95.3 (visual V-1.0): 补 5 个 semantic font token — 收口 51 处字面量
+    //   之前 .font(.subheadline) / .callout / .title3 / .caption2 / .largeTitle 全走字面量
+    //   现在统一到 Typography.* 收口, 改一处全 app 同步
+    /// macOS subheadline 默认 12pt regular — FilterPanelView / BatchRenameSheet 等用
+    static let subheadline = Font.subheadline
+    /// macOS callout 默认 12pt regular — SettingsView 描述 / ToastView 文本用
+    static let callout = Font.callout
+    /// macOS title3 默认 20pt regular — Settings 顶部 title 备用
+    static let title3 = Font.title3
+    /// macOS caption2 默认 11pt regular — 进度百分比 / 小 badge 用
+    static let caption2 = Font.caption2
+    /// macOS largeTitle 默认 26pt regular — 大标题备用
+    static let largeTitle = Font.largeTitle
     /// 空状态大图标（详情面板 Empty/MultiSelect 的大号 SF Symbol）
     ///   60pt 是装饰性 icon size, 不响应 Dynamic Type (图标不缩放)
     static let emptyStateIcon = Font.system(size: 60, weight: .light)
@@ -308,14 +335,18 @@ enum Typography {
 
     /// V6.78: 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
     ///   V6.40 之前 .system(size: 13, weight: .semibold) 硬编码不响应 Dynamic Type
-    ///   改 .footnote.weight(.semibold) — macOS footnote (13pt) + semibold, 自动响应 Dynamic Type
-    ///   跟 Photos 真版 sidebar section header 风格对齐
-    static let sidebarSectionHeader = Font.footnote.weight(.semibold)
+    ///   V6.95: 改 .caption2.weight(.semibold) (11pt + semibold) + 调用处 .textCase(.uppercase).tracking(0.8)
+    ///   Photos 真版 sidebar section header 风格 — 11pt semibold uppercase + 字间距 0.8pt
+    ///   字号更小 + 全大写 + tracking 让 section 跟 row 视觉层级清晰拉开
+    ///   保留 .weight(.semibold) — uppercase + tracking 在 view 层修饰 (font 类型限制)
+    static let sidebarSectionHeader = Font.caption2.weight(.semibold)
 
     /// V6.78: 侧边栏 count 数字 (SidebarView "5 张" / "12 个" 等分类计数)
+    ///   V6.95: 改 .caption (12pt regular) — 跟新 section header 11pt 形成 1pt 字号差
     ///   V6.40 之前 .system(size: 13) 硬编码不响应 Dynamic Type
-    ///   改 .footnote — macOS footnote (13pt) 默认 regular, 自动响应 Dynamic Type
-    static let sidebarCount = Font.footnote
+    ///   改 .footnote → .caption (V6.95) — macOS caption (12pt) 默认 regular, 自动响应 Dynamic Type
+    ///   调用处 .formatted(.number) 千分位 (V6.95 D)
+    static let sidebarCount = Font.caption
 
     /// V6.78: Toolbar badge 数字 (V6.73 ⓘ 红点 / filter active badge 等)
     ///   V6.73 之前 .system(size: 10) 硬编码不响应 Dynamic Type
@@ -546,22 +577,27 @@ enum SidebarStyle {
     static let iconFrameWidth: CGFloat = 18
 
     // ─── 文字 (label + count) ───
-    /// label 字号 13pt——macOS Photos / Finder 侧栏标准
-    /// V4.6.0: 之前用 .callout (16pt) 太大，sidebar 显得拥挤
-    static let labelFont: Font = .system(size: 13, weight: .regular)
-    /// label 选中态字重——加粗视觉锤（V4.1.0B 引入，V4.6.0 token 化）
-    static let labelSelectedFont: Font = .system(size: 13, weight: .semibold)
-    /// count 字号 11pt + 等宽数字（防止数字宽度抖动）
-    static let countFont: Font = .system(size: 11).monospacedDigit()
+    /// V6.96: 改 .body semantic — 13pt + 自动响应 Dynamic Type (跟 macOS 真版 sidebar 一致)
+    /// V4.6.0 之前 .callout (16pt) 太大, V6.95 改 13pt 硬编码不响应 Dynamic Type
+    /// 现在 .body macOS 默认 13pt, 大字号设置下自动放大
+    static let labelFont: Font = .body
+    /// label 选中态字重——加粗视觉锤 (macOS 真版 sidebar 选中 = semibold + tint color)
+    static let labelSelectedFont: Font = .body.weight(.semibold)
+    /// V6.96: count 改 .caption semantic — 12pt + 自动响应 Dynamic Type
+    /// V6.95 改 12pt 硬编码不响应 Dynamic Type, 现在 .caption 12pt 默认
+    /// .monospacedDigit() 保留 — count 数字宽度不抖动 (e.g. "9" vs "1234" 等宽)
+    static let countFont: Font = .caption.monospacedDigit()
 
     // ─── 状态色 ───
     /// hover 背景色——Surface.hover 0.04
     static let hoverBackground: Color = Surface.hover
-    /// 选中背景色——NSColor.alternateSelectedControlBackgroundColor（macOS 标准 sidebar 选中实色）
-    ///   系统色自动适配暗/浅色模式，不依赖 colorScheme 参数
-    /// 选中背景色——NSColor.selectedContentBackgroundColor（macOS 标准 list/outline 选中实色）
-    static let activeBackground: Color = Color(nsColor: .selectedContentBackgroundColor)
-    /// colorScheme 感知选中背景色（保留签名兼容旧调用方，实际不再需要）
+    /// V6.96: 选中背景色改 Color.accentColor.opacity(0.15) — 跟 macOS Sonoma+ Photos 真版 sidebar 一致
+    ///   之前 NSColor.selectedContentBackgroundColor 是系统灰色, 跟 accentColor 脱钩
+    ///   Photos 真版选中态用 accent color tint (半透明), 视觉跟当前 accent 主题一致
+    ///   .opacity(0.15) 跟 macOS Sonoma+ List 选中态 tint alpha 一致
+    static let activeBackground: Color = Color.accentColor.opacity(0.15)
+    /// 兼容老调用方 — 实际不再使用 (V6.96 改 activeBackground 替代)
+    static let activeBackgroundLegacy: Color = Color(nsColor: .selectedContentBackgroundColor)
     static func activeBackground(for colorScheme: ColorScheme) -> Color {
         activeBackground
     }
@@ -570,12 +606,14 @@ enum SidebarStyle {
     static let labelDefault: Color = .primary
     /// hover label 颜色
     static let labelHover: Color = Color.primary
-    /// 选中 label 颜色——macOS 标准选中行用白字
-    static let labelActive: Color = .white
+    /// V6.96: 选中 label 颜色 — 改 .accentColor (跟 macOS Sonoma+ 真版一致)
+    ///   之前 .white 适配旧 NSColor.selectedContentBackgroundColor (灰色)
+    ///   现在 activeBackground 改 accentColor.opacity(0.15) (彩色 tint), label 跟 icon 用 .accentColor 视觉统一
+    static let labelActive: Color = .accentColor
     /// 默认 icon 颜色
     static let iconDefault: Color = Color.secondary
-    /// hover/选中 icon 颜色——与 label 一致用白字
-    static let iconActive: Color = .white
+    /// V6.96: hover/选中 icon 颜色 — 改 .accentColor (跟 labelActive 一致)
+    static let iconActive: Color = .accentColor
 
     // ─── section header ───
     /// V6.23 (文本 token 统一): section header 字号 12pt → 11pt
@@ -681,12 +719,49 @@ enum WindowModeMetrics {
     static let immersiveBottomHorizontalPadding: CGFloat = 32
     /// 顶部 chrome 外距——左右 (屏幕边缘到 pill 的距离)
     static let immersiveTopOuterHorizontal: CGFloat = Spacing.xxl
-    /// 顶部 chrome 外距——上 (贴近状态栏, 不被遮)
-    static let immersiveTopOuterTop: CGFloat = Spacing.lg
+    // V6.95.1 part 6 follow-up-9: chrome 落在主内容区 (toolbar 下方) — 不再贴窗口顶
+    //   之前 follow-up-7 回归 V4.57.0 时 chrome 贴窗口顶, 但用户希望落在 toolbar 下方的主内容区
+    //   immersive view 是全屏 overlay 覆盖整个窗口, 所以 chrome 必须加大 top padding 避开 toolbar
+    //   toolbar 高度 = ToolbarStyle.height = 52pt, + 8pt 间距 = 60pt
+    /// 顶部 chrome 外距——上 (主内容区顶部, 避开 toolbar 52pt + 间距 8pt = 60pt)
+    static let immersiveTopOuterTop: CGFloat = 60
     /// 底部 chrome 外距——左右
     static let immersiveBottomOuterHorizontal: CGFloat = 60
-    /// 底部 chrome 外距——下
-    static let immersiveBottomOuterBottom: CGFloat = Spacing.xxl
+    // V6.95.1 part 6 follow-up-9: 底部 chrome 落在主内容区底部 (避开 status bar 28pt + 间距 8pt = 36pt)
+    //   之前 Spacing.xxl = 32pt, 贴窗口底. 现在 36pt, 跟主内容区底部对齐
+    /// 底部 chrome 外距——下 (主内容区底部, 避开 status bar + 间距)
+    static let immersiveBottomOuterBottom: CGFloat = 36
+
+    // V6.95.1 part 6 follow-up-5: 详情浮层 (overlay) 视觉 token
+    //   Photos 风格 inspector 浮层 — 浮在大图右侧, 不挤压大图
+    //   3 档响应式宽度: 窗口 ≥ 1400 用 ideal 360pt, 1000~1400 用 compact 280pt, < 1000 隐藏
+
+    /// 浮层理想宽度（窗口 ≥ 1400）
+    static let immersiveOverlayIdealWidth: CGFloat = 360
+    /// 浮层紧凑宽度（窗口 1000~1400）
+    static let immersiveOverlayCompactWidth: CGFloat = 280
+    /// 浮层响应式断点（≥ 此值用 idealWidth）
+    static let immersiveOverlayWideBreakpoint: CGFloat = 1400
+    /// 浮层响应式断点（< 此值隐藏浮层, 1000~wide 用 compact）
+    static let immersiveOverlayCompactBreakpoint: CGFloat = 1000
+    /// 浮层圆角
+    static let immersiveOverlayCornerRadius: CGFloat = 12
+    /// 浮层跟屏幕边缘的距离 (right / top / bottom)
+    static let immersiveOverlayEdgePadding: CGFloat = 16
+    /// 浮层阴影半径
+    static let immersiveOverlayShadowRadius: CGFloat = 16
+    /// 浮层阴影 Y 偏移
+    static let immersiveOverlayShadowY: CGFloat = 4
+
+    // V6.95.1 part 6 follow-up-6: chrome 自动隐藏时间（鼠标静止 N 秒）
+    ///   0.5s 极快响应 — Photos 真版 hover 浮出速度
+    ///   之前 follow-up-5 写 2.5s 太慢, 用户每次都等几秒才看到 chrome
+    /// chrome 自动隐藏延迟（秒）
+    static let chromeAutoHideDelay: TimeInterval = 0.5
+
+    // V6.95.1 part 6 follow-up-5: 大图加载 retry 按钮尺寸
+    /// retry 按钮高度
+    static let retryButtonHeight: CGFloat = 32
 }
 
 // MARK: - V4.41.0 NEW: Popover 视觉 token

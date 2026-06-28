@@ -28,7 +28,8 @@ struct ContentView: View {
     //   - viewMode (Core, V3.6.13)
     //   - newFolderName (Grid, V6.28)
     //   - immersivePhoto / immersiveIndex (Grid, V6.28)
-    //   - showSidebar / showDetail (Settings, V5.59-2)
+    //   - showSidebar (Settings, V5.59-2)
+    //   - showDetail (Settings, V5.59-2, V6.95.1 Part 6 移除接线但 settings 字段保留)
     //   inline setter 路径 (10+ 处):
     //     `selection = .empty` → `model.grid.selection = .empty`
     //     `searchText = X` → `model.grid.searchText = X`
@@ -202,7 +203,8 @@ struct ContentView: View {
                 selection: model.grid.selection,
                 sidebarSelection: model.sidebarSelection,
                 showSidebar: model.settings.showSidebar,
-                showDetail: model.settings.showDetail,
+                // V6.95.1 (Part 6): 删 showDetail 接线 — Detail 列从 MainSplitView 整体移除
+                //   showDetail 参数从 contentBodyModifiers signature 删除
                 filterState: model.filterState,
                 visiblePhotos: model.grid.visiblePhotos,
                 batchDeleteTitle: model.grid.batchDeleteTitle,
@@ -243,8 +245,8 @@ struct ContentView: View {
                 onRestoreSelection: { model.restoreSelection(model.settings.sidebarSelection) },
                 onSerializeSidebarSelection: { model.serializeSelection($0) },
                 onClearSelectionOnFilterChange: { model.grid.clearSelectionOnFilterChange() },
-                // V6.74.2: 删 onSyncTitlebarAccessory / onToggleShowDetail — ⓘ 按钮走 SwiftUI .toolbar .primaryAction
-                //   showDetail 现在只受 MainSplitView .primaryAction 按钮 / ⌘I / ⌘⌃D toggle (ImageGalleryApp Toggle menu)
+                // V6.95.1 (Part 6): 删 onSyncTitlebarAccessory / onToggleShowDetail 注释 — showDetail 参数整体移除
+                //   ⌘I / ⌘⌃D 菜单 Toggle 在 ImageGalleryApp 同步删 (主窗口无详情面板)
                 onPurgeExpiredTrashOnStartup: { model.purgeExpiredTrashOnStartup() },
                 onCheckStorage: { model.checkStorage() },
                 onMigrateFavoriteToRating: { Photo.migrateFavoriteToRating(in: allPhotos, context: modelContext) }
@@ -285,7 +287,8 @@ struct ContentView: View {
     //   现如要加 share, 直接走 macOS 系统菜单 (Finder > Share) 或 toolbar 按钮
     // V6.19.0 (P0 #1): 走 NSSharingServicePicker (多图) + ShareLink (单图 cell 菜单)
 
-    // V5.59-2: 拆出 helper 函数, 避免 .onChange(of: showDetail) body 复杂导致 type-check 超时
+    // V5.59-2: 拆出 helper 函数, 避免 .onChange body 复杂导致 type-check 超时
+    // V6.95.1 (Part 6): showDetail onChange 路径整体删除, 此注释保留作为历史
     // V6.19.3 (P0 #13): titlebarAccessoryTooltip 1-line forwarder 删了, 这里直接走 model.X
     // V6.74.2: 删 syncTitlebarAccessory helper — TitlebarAccessoryController 整文件删, 无需 AppKit 桥接
 
@@ -301,7 +304,7 @@ struct ContentView: View {
 
     // 主布局（V3.5.17：拆到 Views/MainLayoutView.swift；V4.0.0 toolbar 迁出到 native .toolbar；V4.8.0 改为 NSToolbar）
     // V4.10.0: 把 3 个区块抽到 private var pane（sidebarPane/gridPane/detailPane）
-    //   避免 mainLayout body 内 100+ 行的 PhotoGridPane / DetailPane 闭包列表触发 type-check 超时
+    //   避免 mainLayout body 内 100+ 行的 PhotoGridPane 闭包列表触发 type-check 超时
     private var mainLayout: some View {
         MainLayoutView(
             pathBar: { pathBarPane },
@@ -315,7 +318,10 @@ struct ContentView: View {
             onImmersiveDismiss: { model.grid.immersivePhoto = nil },
             // V6.21.1 (Phase 1.2): toast close button → 用户主动 dismiss
             //   调 model.scheduleDismissToast() 移除队首 + 触发 next toast 显示
-            onToastDismiss: { model.scheduleDismissToast() }
+            onToastDismiss: { model.scheduleDismissToast() },
+            // V6.95.1: 详情列回调 (immersive 内删除 / 错误信息) — 见下 immersiveDelete / immersiveError
+            onImmersiveDelete: { photo in model.immersiveDelete(photo: photo) },
+            onImmersiveError: { msg in model.showToast(msg, type: .error) }
         )
         // V6.74.6: 删 .onChange(of: isBoxSelecting) marquee hint dismiss 逻辑 — hint 整撤掉
     }
@@ -351,16 +357,30 @@ struct ContentView: View {
     //   mainSplitPane 不再挂 gesture, 也不挂 overlay (overlay 还在用 mainSplitPane 旧坐标,
     //   跟 photoGrid 内部 rect 略差; V1 接受, 后续 V2 polish 把 overlay 也搬进去)
     private var mainSplitPane: some View {
+        // V6.95.1 (Part 6): 删 showDetail 接线 — MainSplitView 已无 Detail 列
         MainSplitView(
-            showDetail: Bindable(model.settings).showDetail,
             isDropTargeted: $isDropTargeted,
             isBoxSelecting: $isBoxSelecting,
             onDrop: { providers in model.importVM.handleDrop(providers: providers) },
             toolbarActions: ToolbarActions(
                 onImport: { model.importVM.startImport() },
                 onExport: { model.grid.batchExport() },
-                onDelete: { model.grid.handleDelete() },
-                onQuickLook: { model.grid.enterImmersiveFromSelection() },
+                // V6.95.1 part 6 follow-up-10: 删除按钮 immersive-aware
+                //   沉浸式期间: 调 model.immersiveDelete(photo: model.grid.immersivePhoto!) — 用 currentPhoto
+                //   平时: 调 model.grid.handleDelete() — 走 batch / single delete 逻辑
+                onDelete: {
+                    if let photo = model.grid.immersivePhoto {
+                        model.immersiveDelete(photo: photo)
+                    } else {
+                        model.grid.handleDelete()
+                    }
+                },
+                onQuickLook: {
+                    // V6.95.1 part 6 follow-up-10: 快速查看 immersive-aware — 沉浸式期间已经是 immersive, 重复进入没意义
+                    if model.grid.immersivePhoto == nil {
+                        model.grid.enterImmersiveFromSelection()
+                    }
+                },
                 onToggleFilter: { model.grid.resetFilters() },
                 onToggleSortDirection: { model.toggleSortDirection() }
                 // V6.74.5: 删 onToggleDetail 注入 — ⓘ 按钮从 toolbar 撤掉, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
@@ -376,8 +396,18 @@ struct ContentView: View {
                 set: { settings.thumbnailSize = $0 }
             ),
             filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
-            selectionEmpty: Binding(get: { model.grid.selection.selectedIDs.isEmpty }, set: { _ in }),
-            selectionSingle: Binding(get: { model.grid.selection.selectedIDs.count == 1 }, set: { _ in }),
+            // V6.95.1 part 6 follow-up-10: 沉浸式期间 toolbar 删除按钮改为可用
+            //   之前 follow-up-8 强制 selectionEmpty=true 让按钮变灰 — 用户希望 immersive 期间删除按钮可用
+            //   修复: selectionEmpty / selectionSingle 改回原行为 (只读 grid.selection, 不在 immersive 期间强制禁用)
+            //   删除按钮在 immersive 期间可用, 触发 onDelete 走 immersiveDelete(currentPhoto) — 详见 toolbarActions.onDelete
+            selectionEmpty: Binding(
+                get: { model.grid.selection.selectedIDs.isEmpty },
+                set: { _ in }
+            ),
+            selectionSingle: Binding(
+                get: { model.grid.selection.selectedIDs.count == 1 },
+                set: { _ in }
+            ),
             importProgress: Binding(get: {
                 guard let p = model.importVM.importProgress else { return 0.0 }
                 return Double(p.current) / Double(max(p.total, 1))
@@ -388,8 +418,7 @@ struct ContentView: View {
             allFolders: folders,
             allTags: allTags,
             sidebar: { sidebarPane },
-            center: { gridPane },
-            detail: { detailPane }
+            center: { gridPane }
         )
         // V6.17.0.2: overlay 搬进 photoGrid — rect 跟 overlay 同 space (photoGrid),
         //   视觉精准跟手 (用户报告 V6.17.0.1 矩形不跟手就是这里)
@@ -473,6 +502,12 @@ struct ContentView: View {
                     model.grid.selection = model.grid.selection.selectingSingle(photo.id)
                     model.grid.rotateSelected(clockwise: clockwise)
                 },
+                // V6.94.1 (P0 #3): 标注回调 — 走 NotificationCenter.markupRequested (跟 Edit menu ⌘M 同源)
+                //   ContentView 在 .onReceive 监听 → model.grid.showingMarkupSheet = true
+                //   MarkupSheet 弹 → 选中 1 张图时启用 (resolvedSingle), 0/多张图走 toast 提示
+                onMarkup: {
+                    NotificationCenter.default.post(name: .markupRequested, object: nil)
+                },
                 onDoubleTap: { handlePhotoDoubleTap($0) },
                 onClearFilters: { model.grid.resetFilters() },
                 onExportComplete: { count in
@@ -547,55 +582,6 @@ struct ContentView: View {
         .animation(Animations.standard, value: model.viewMode)
     }
 
-    private var detailPane: some View {
-        DetailPane(
-            // V6.28: grid 业务走 model.grid
-            singleSelectedPhoto: model.grid.singleSelectedPhoto,
-            isMultiSelect: model.grid.isMultiSelect,
-            // V3.6.52: 用 model.grid.selection.selectedIDs.count 替直接字段
-            count: model.grid.filterInTrash ? model.grid.trashedCount : (model.grid.filterInDuplicates ? model.grid.duplicatePurgeableCount : model.grid.selection.selectedIDs.count),
-            totalSize: model.grid.filterInTrash ? model.grid.trashedTotalSize : (model.grid.filterInDuplicates ? model.grid.duplicatePurgeableSize : model.grid.selectedTotalSize),
-            // V6.12: 重复图模式传 duplicateGroupCount 跟 count (purgeable) 区分
-            //   duplicateGroupCount 跟 .duplicatePurgeableCount 是不同语义
-            //   (groups vs 可清理照片), 之前 DetailPane:107 同一 count 传 2 次是 bug
-            duplicateGroupCount: model.grid.filterInDuplicates ? model.grid.duplicateGroupCount : nil,
-            folders: folders,
-            allTags: allTags,
-            onDelete: { model.grid.deleteSinglePhoto() },
-            onPrev: { model.grid.goPrev() },
-            onNext: { model.grid.goNext() },
-            canPrev: model.grid.canPrev,
-            canNext: model.grid.canNext,
-            currentIndex: model.grid.currentIndex,
-            totalCount: model.grid.visiblePhotos.count,
-            // V3.5.19：多选 batch 动作从原 PhotoGridView.multiSelectTopBar 搬过来
-            onBatchMove: { model.grid.batchMove(to: $0) },
-            onBatchAddTag: { model.grid.batchAddTag($0) },
-            // V5.7: 砍 onBatchToggleFavorite——多选面板的"收藏"按钮移除
-            // V5.12: 加 onBatchSetRating——多选批量评分
-            onBatchSetRating: { model.grid.batchSetRating($0) },
-            onBatchExport: { model.grid.batchExport() },
-            onBatchDelete: { model.grid.showingBatchDeleteConfirm = true },
-            // V3.6.52: 单字段 assignment 替 2 字段 pair
-            onClearSelection: { model.grid.selection = .empty },
-            // V3.6 NEW: 回收站模式
-            sidebarSelection: model.sidebarSelection,
-            retentionDays: model.settings.trashRetentionDays,
-            onTrashRestore: { model.grid.restoreSelectedFromTrash() },
-            onTrashPermanentDelete: { model.grid.permanentDeleteSelected() },
-            // V3.6.6: 改弹二次确认（不再直接调 emptyTrash）
-            onEmptyTrash: { model.grid.showingEmptyTrashConfirm = true },
-            // V4.9.0: 回收站空时切回"全部"视图
-            onExitTrash: { model.sidebarSelection = .all },
-            // V3.6.15: 重复图清理（一键保留每组最新）
-            onKeepNewestPerDuplicateGroup: { model.grid.keepNewestPerDuplicateGroup() },
-            // V4.11.0: 存储不可写错误（nil = OK）
-            storageError: model.storageErrorMessage,
-            onRetryStorage: { model.checkStorage() },
-            // V6.08: 详情面板错误回调 (rename 失败等) — show toast
-            onError: { model.showToast($0, type: .error) }
-        )
-    }
 
 
     // V6.39.1: 双击行为 — 读 settings.appDoubleClickAction 决定走 immersive 或 NSWorkspace.open (QuickLook via Preview.app)

@@ -8,13 +8,15 @@
 //  V4.36.4: 加"未选中 → EmptyDetailPlaceholder"分支——V4.36.2 撤回 hasContent 隐藏后
 //    detail panel 永远显示, 未选中时显示简单占位（不显示 LibraryOverview 重复内容）
 //
-//  五种状态（5 个 detail view，含 empty 占位）：
+//  四种状态（4 个 detail view，含 empty 占位）：
+//  V6.95.1: 删 4. 选中单张图 → DetailView (A+B 改造)
+//    单图详情现在统一在 ImmersivePhotoView 右侧 (双击进入, i 键 toggle)
+//    主窗口 detailPane 不再显示单图详情 — 节省空间 + 跟 Photos 真版一致
 //  1. 存储错误 → EmptyStateView（错误样式）
 //  2. 回收站模式 → TrashDetailView
 //  3. 重复图模式 → DuplicatesDetailView
-//  4. 选中单张图 → DetailView
-//  5. 多选模式 → MultiSelectDetailView
-//  6. 无选中（普通浏览）→ EmptyDetailPlaceholder（图标 + 提示）
+//  4. 多选模式 → MultiSelectDetailView
+//  5. 单图/无选中（普通浏览）→ EmptyDetailPlaceholder (引导用户双击进 immersive)
 //
 
 import SwiftUI
@@ -143,9 +145,11 @@ struct DetailPane: View {
             if storageError != nil { return "storage-error" }
             if sidebarSelection == .recentlyDeleted { return "trash" }
             if sidebarSelection == .duplicates { return "duplicates" }
-            if let photo = singleSelectedPhoto { return "photo-\(photo.id)" }
+            // V6.95.1: 删 singleSelectedPhoto → "photo-{id}" 分支 (B 改造)
+            //   之前选中单图时返回 "photo-{id}" 触发 DetailView transition
+            //   现在选中单图走 EmptyDetailPlaceholder → 返回 "empty"
             if isMultiSelect { return "multi" }
-            return "empty"  // V4.36.2: unreachable——MainSplitView 已在 hasContent=false 隐藏整个面板
+            return "empty"  // V6.95.1: 单图也走 empty, detail 在 ImmersivePhotoView 右列
         }()
 
         return Group {
@@ -184,18 +188,10 @@ struct DetailPane: View {
                     retentionDays: retentionDays,
                     onKeepNewestPerGroup: onKeepNewestPerDuplicateGroup
                 )
-            } else if let photo = singleSelectedPhoto {
-                DetailView(
-                    photo: photo,
-                    onDelete: onDelete,
-                    onPrev: onPrev,
-                    onNext: onNext,
-                    canPrev: canPrev,
-                    canNext: canNext,
-                    currentIndex: currentIndex,
-                    totalCount: totalCount,
-                    onError: onError
-                )
+            // V6.95.1: 删 singleSelectedPhoto → DetailView 分支 (B 改造)
+            //   之前: 主窗口右侧 detailPane 直接显示单图详情
+            //   现在: 单图详情已迁入 ImmersivePhotoView 右列 (i 键 toggle), 主窗口保持 batch/duplicate/trash 视图
+            //   选中单图时跟未选中一样显示 EmptyDetailPlaceholder — 引导用户双击进 immersive
             } else if isMultiSelect {
                 MultiSelectDetailView(
                     count: count,
@@ -237,14 +233,14 @@ struct DetailPane: View {
 //   设计：图标 + 主提示 + 次提示（操作快捷键）— 简洁，不与 sidebar/main grid 重复内容
 struct EmptyDetailPlaceholder: View {
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.md) {
             Image(systemName: "photo")
                 .font(Typography.emptyStateIcon)
                 .foregroundStyle(.tertiary)
             Text(Copy.selectAPhoto)
                 .foregroundStyle(.secondary)
             Text(Copy.selectAPhotoHint)
-                .font(.caption)
+                Typography.caption
                 .foregroundStyle(.tertiary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -82,6 +82,10 @@ final class GridViewModel {
     var showingBatchDeleteConfirm = false
     /// P4.2: 批量重命名 sheet — mini toolbar "重命名" 按钮 / File 菜单 ⌘⇧R 触发
     var showingBatchRenameSheet = false
+    /// V6.94.1: Markup (PencilKit 标注) sheet — Edit menu ⌘M / context menu "标注..." 触发
+    ///   弹 MarkupSheet (PKCanvasView + 工具栏), 保存时 → MarkupService.applyMarkup
+    ///   P0 #3 Markup feature
+    var showingMarkupSheet = false
     /// V6.19.0 (P0 #1): 分享 picker — File 菜单 ⌘⇧S / NSSharingServicePicker host
     ///   nil = picker hidden, 非空 = sheet 显示并弹 NSSharingServicePicker (AirDrop/Messages/Mail)
     var sharingURLs: [URL]?

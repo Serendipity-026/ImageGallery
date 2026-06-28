@@ -54,8 +54,10 @@ struct SidebarRow: View {
 
                 // 计数——V4.6.0 用 SidebarStyle.countFont token
                 // V6.32.1: 暗色下 opacity 从 0.7 → 0.85 (.secondary 在暗色下更暗, 0.7 太弱看不清)
-                if let count = count {
-                    Text(Copy.sidebarCount(count))
+                // V6.95 B: count == 0 时不显示 (避免视觉噪音, 跟 Photos 真版一致)
+                // V6.95 D: count.formatted(.number) 千分位 (1234 → "1,234", 大库易读)
+                if let count = count, count > 0 {
+                    Text(count.formatted(.number))
                         .font(SidebarStyle.countFont)
                         .foregroundStyle(currentCountColor)
                 }
@@ -104,9 +106,11 @@ struct SidebarRow: View {
         return .clear
     }
 
-    /// 计数 text 颜色：选中 → white (跟 macOS 标准选中白字一致), 默认 → secondary.opacity
+    /// 计数 text 颜色：选中 → accent (跟 macOS Sonoma+ 真版一致), 默认 → secondary.opacity
+    /// V6.96: 选中色改 .accentColor — 之前 .white 适配旧灰色 activeBackground
+    ///   现在 activeBackground 改 accentColor.opacity(0.15), label/icon 都用 .accentColor, count 同步
     private var currentCountColor: Color {
-        if isSelected { return .white }
+        if isSelected { return SidebarStyle.labelActive }
         return colorScheme == .dark ? Color.secondary.opacity(0.85) : Color.secondary.opacity(0.7)
     }
 

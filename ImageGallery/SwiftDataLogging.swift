@@ -18,44 +18,9 @@ import Foundation
 import SwiftData
 import os
 
-// MARK: - Subsystem 标识
-
-extension Logger {
-    /// V4.9.4: SwiftData 持久化错误日志
-    ///   在 Console.app 过滤 subsystem "com.iridescent.ImageGallery" 可看到所有 SwiftData 操作
-    ///   category: swiftData
-    static let swiftData = Logger(
-        subsystem: "com.iridescent.ImageGallery",
-        category: "swiftData"
-    )
-
-    /// V4.9.4: 图片加载错误日志
-    ///   V4.9.5 async loadImageAsync 失败时用这个 log
-    static let imageIO = Logger(
-        subsystem: "com.iridescent.ImageGallery",
-        category: "imageIO"
-    )
-
-    /// V4.9.4: 回收站操作错误日志
-    ///   RecycleBinService.recycle / restore / permanentDelete 失败时用
-    static let recycleBin = Logger(
-        subsystem: "com.iridescent.ImageGallery",
-        category: "recycleBin"
-    )
-
-    /// V5.13.1: 临时 popover 定位诊断日志（修完 bug 删）
-    static let popoverDebug = Logger(
-        subsystem: "com.iridescent.ImageGallery",
-        category: "popoverDebug"
-    )
-
-    /// V6.22.5: 图片导入流程诊断 (替 ImageImporter.swift 8 个 print)
-    ///   Console.app 过滤 subsystem "com.iridescent.ImageGallery" + category "importer" 可看
-    static let importer = Logger(
-        subsystem: "com.iridescent.ImageGallery",
-        category: "importer"
-    )
-}
+// MARK: - Logger 集中化 (V6.95.1, audit C23)
+//   移至 ImageGallery/Log.swift 统一管理 (7 个 category: app / swiftData / imageIO / recycleBin / popoverDebug / importer / color)
+//   Log.subsystem 统一为 "com.iridescent.ImageGallery" (取代了之前的 3 个不一致字符串)
 
 // MARK: - SwiftData ModelContext 统一错误处理
 

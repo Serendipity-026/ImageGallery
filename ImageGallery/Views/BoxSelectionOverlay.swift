@@ -24,6 +24,8 @@ import SwiftUI
 
 struct BoxSelectionOverlay: View {
     let rect: CGRect
+    // V6.95.3 (visual V-1.1): colorScheme 注入 — 暗色下选区走 Surface.selectedDark (0.22)
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -31,7 +33,7 @@ struct BoxSelectionOverlay: View {
                 .strokeBorder(Color.accentColor, lineWidth: 2)
                 .background(
                     Rectangle()
-                        .fill(Color.accentColor.opacity(0.12))
+                        .fill(Surface.selected(for: colorScheme))
                 )
                 .frame(width: rect.width, height: rect.height)
                 .offset(x: rect.minX, y: rect.minY)

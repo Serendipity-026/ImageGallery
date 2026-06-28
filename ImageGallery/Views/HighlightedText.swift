@@ -40,7 +40,7 @@ struct HighlightedText: View {
 }
 
 #Preview("HighlightedText") {
-    VStack(spacing: 20) {
+    VStack(spacing: Spacing.xl) {
         HighlightedText(text: "我的猫照片.jpg", query: "猫")
         HighlightedText(text: "无匹配文字.png", query: "猫")
         HighlightedText(text: "Cat photo.jpg", query: "cat")

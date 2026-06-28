@@ -121,7 +121,7 @@ struct PhotoListRow: View {
 
             // 文件名
             // V5.7: 砍收藏星标——收藏 = 评分 ≥ 5，列表行只显示文件名
-            HStack(spacing: 4) {
+            HStack(spacing: Spacing.xs) {
                 HighlightedText(text: photo.filename, query: searchText)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -330,7 +330,7 @@ struct TimelineMonthSection: View {
                     .font(Typography.headline.weight(.semibold))
                 Spacer()
                 Text(Copy.totalCount(photos.count))
-                    .font(.caption)
+                    Typography.caption
                     .foregroundStyle(.secondary)
             }
 

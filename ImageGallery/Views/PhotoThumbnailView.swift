@@ -59,6 +59,9 @@ private struct PhotoCellContent: View {
     // V6.22.1 (P2 #2): 旋转闭包 — ContentView 传 { model.rotateSelected(clockwise:) }
     let onRotateLeft: () -> Void
     let onRotateRight: () -> Void
+    // V6.94.1 (P0 #3): 标注闭包 — ContentView 传 { NotificationCenter.default.post(name: .markupRequested) }
+    //   context menu "标注..." 项触发, ContentView 在 .onReceive 监听
+    let onMarkup: () -> Void
 
     // 内部 state (跟原 PhotoThumbnailView 同)
     // V3.6.26: 异步缩略图加载
@@ -207,7 +210,7 @@ private struct PhotoCellContent: View {
     //   抽出来给 ConditionalDraggableModifier 用 (避免 .draggable 闭包 body 太长 type-check 超时)
     @ViewBuilder
     private var dragPreview: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: Spacing.xs) {
             ZStack {
                 RoundedRectangle(cornerRadius: Radius.thumb)
                     .fill(Palette.cellBackground)
@@ -234,7 +237,7 @@ private struct PhotoCellContent: View {
             }
             if dragCount > 1 {
                 Text(Copy.thumbnailDragCount(dragCount))
-                    .font(.caption2.bold())
+                    Typography.caption2.bold()
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(.regularMaterial, in: Capsule())
@@ -265,7 +268,7 @@ private struct PhotoCellContent: View {
                         .fill(.quaternary)
                         .aspectRatio(aspectRatio, contentMode: .fill)
                         .overlay {
-                            VStack(spacing: 4) {
+                            VStack(spacing: Spacing.xs) {
                                 Image(systemName: "exclamationmark.triangle")
                                     .font(Typography.headline)
                                 Text(Copy.thumbnailLoadFailed)
@@ -408,7 +411,7 @@ private struct PhotoCellContent: View {
             // V3.6.6: 回收站剩余天数 badge
             if let days = daysLeft, photo.isInTrash {
                 let badgeColor = daysLeftBadgeColor(days: days)
-                HStack(spacing: 2) {
+                HStack(spacing: Spacing.xxs) {
                     Image(systemName: "clock")
                         .font(Typography.caption)
                     Text(Copy.daysRemaining(days))
@@ -491,7 +494,10 @@ private struct PhotoCellContent: View {
             //   Cell 自身不持有 model, 走 context 调用 PhotoCellContent → ContentView → model
             //   ContentView 在 cell 上挂 onRotateLeft/Right
             onRotateLeft: onRotateLeft,
-            onRotateRight: onRotateRight
+            onRotateRight: onRotateRight,
+            // V6.94.1 (P0 #3): 标注闭包 — 转发到 CellContextMenuModifier
+            //   context menu "标注..." 项触发, 走 NotificationCenter.markupRequested
+            onMarkup: onMarkup
         ))
         // V6.38.1 (Phase 1): 删 .confirmationDialog — 删除从右键菜单搬走, 走 ⌘⌫ → model.grid.handleDelete()
         //   不再有 per-cell confirm dialog (Photos.app 范式)
@@ -562,6 +568,9 @@ struct PhotoThumbnailView: View {
     // V6.22.1 (P2 #2): 旋转闭包 — ContentView 传 { model.rotateSelected(clockwise:) }
     let onRotateLeft: () -> Void
     let onRotateRight: () -> Void
+    // V6.94.1 (P0 #3): 标注闭包 — ContentView 传 { NotificationCenter.default.post(name: .markupRequested) }
+    //   context menu "标注..." 项触发, 走 NotificationCenter
+    let onMarkup: () -> Void
     // V6.38.1 (Phase 1): onDelete 移除 — 删除从 cell 入口搬走, 走 ⌘⌫ → handleDelete()
 
     @Environment(\.modelContext) private var modelContext
@@ -587,7 +596,9 @@ struct PhotoThumbnailView: View {
             onDoubleTap: onDoubleTap,
             // V6.22.1 (P2 #2): 旋转闭包 (cell 自己没 model, 转发到 caller)
             onRotateLeft: onRotateLeft,
-            onRotateRight: onRotateRight
+            onRotateRight: onRotateRight,
+            // V6.94.1 (P0 #3): 标注闭包 (context menu "标注..." 项)
+            onMarkup: onMarkup
         )
     }
 }

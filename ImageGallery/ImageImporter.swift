@@ -42,6 +42,8 @@ struct ImportProgress: Equatable {
     }
 }
 
+/// V6.95.0: 标 @MainActor — importURLs 改 async 后, modelContext 操作必须仍在主 actor
+@MainActor
 struct ImageImporter {
     let modelContext: ModelContext
     /// 导入时自动归入的目标文件夹（nil = 不归类）
@@ -124,7 +126,10 @@ struct ImageImporter {
 
     /// 同步算 SHA256（V3.6.24 简单版，不做 actor 隔离）
     /// 复用现有 computeFileHash 逻辑但不需要 Photo context
-    private static func computeFileHashSync(at url: URL) -> String? {
+    /// V6.95.1: 标 nonisolated — ImageImporter 整体 @MainActor, 但此函数只读文件 + SHA256,
+    ///   无 actor 状态, 可安全从 withTaskGroup.addTask (脱离主 actor) 调用.
+    ///   否则 line ~103 addTask 报 "Main actor-isolated ... cannot be called from outside of the actor"
+    private nonisolated static func computeFileHashSync(at url: URL) -> String? {
         var hasher = SHA256()
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
@@ -150,8 +155,11 @@ struct ImageImporter {
 
     /// 导入一组 URL，自动处理文件和文件夹
     /// V5.13: 返回 ImportResult——inserted 数 + failures [(URL, Error)]，调用方接 toast
+    /// V6.95.0: 改 async — 之前同步, SHA256 大文件 (RAW 50MB+) 卡主线程 100ms-1s
+    ///   整个 importURLs 走 MainActor (modelContext 限制), 但 SHA256 计算卸到 background
+    ///   SwiftData save 仍在主线程, hash 计算不阻塞 UI.
     @discardableResult
-    func importURLs(_ urls: [URL]) -> ImportResult {
+    func importURLs(_ urls: [URL]) async -> ImportResult {
         // V6.22.5: 替 print → Logger.importer (8 个 print 全替换)
         //   .debug 级 (默认不显示, 只有 Console.app 启用 Info 才出)
         Logger.importer.debug("importURLs 收到 \(urls.count, privacy: .public) 个 URL")
@@ -166,18 +174,16 @@ struct ImageImporter {
         }
 
         Logger.importer.debug("展开后共 \(allFiles.count, privacy: .public) 个文件")
-        for (i, file) in allFiles.enumerated() {
-            Logger.importer.debug("  [\(i+1)/\(allFiles.count)] \(file.lastPathComponent, privacy: .public)")
-        }
 
         let total = allFiles.count
         onProgress?(0, total, 0, 0)
 
         // 2. 逐个导入——V5.13: 收集 failures 给调用方
+        //   V6.95.0: importSingleImage 改 async, 内部 await hash 计算 (background)
         var inserted = 0
         var failures: [(url: URL, error: Error)] = []
         for (index, url) in allFiles.enumerated() {
-            if let error = importSingleImage(at: url) {
+            if let error = await importSingleImage(at: url) {
                 failures.append((url, error))
             } else {
                 inserted += 1
@@ -229,7 +235,8 @@ struct ImageImporter {
     }
 
     /// V5.13: 返回 Optional<Error>——nil = 成功（或不支持格式跳过），非 nil = 失败
-    private func importSingleImage(at url: URL) -> Error? {
+    /// V6.95.0: 改 async — SHA256 计算卸到 background task, 不阻塞主线程
+    private func importSingleImage(at url: URL) async -> Error? {
         guard supportedExtensions.contains(url.pathExtension.lowercased()) else {
             Logger.importer.debug("跳过不支持的格式: \(url.lastPathComponent, privacy: .public)")
             return nil  // 不支持格式 = 跳过而非失败
@@ -254,7 +261,8 @@ struct ImageImporter {
             height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
         }
 
-        let fileHash = computeFileHash(at: destURL)
+        // V6.95.0: SHA256 hash 走 background task (之前在主线程 — 50MB RAW 卡 100ms-1s)
+        let fileHash = await Self.computeFileHashAsync(at: destURL)
 
         let photo = Photo(
             filename: url.lastPathComponent,
@@ -276,6 +284,7 @@ struct ImageImporter {
         }
     }
 
+    /// V6.95.0: 保留同步版本给 checkDuplicatesAsync (已在 background actor 用) 共用
     private func computeFileHash(at url: URL) -> String? {
         var hasher = SHA256()
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
@@ -295,6 +304,31 @@ struct ImageImporter {
 
         let digest = hasher.finalize()
         return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// V6.95.0: async 后台 hash — importURLs 走 MainActor (modelContext 限制) 但
+    ///   SHA256 大文件读盘计算卸到 Task.detached, 不阻塞主线程
+    private static func computeFileHashAsync(at url: URL) async -> String? {
+        await Task.detached(priority: .userInitiated) {
+            var hasher = SHA256()
+            guard let handle = try? FileHandle(forReadingFrom: url) else { return nil as String? }
+            defer { try? handle.close() }
+
+            let chunkSize = 1024 * 1024
+            while true {
+                let chunk: Data?
+                if #available(macOS 10.15.4, *) {
+                    chunk = try? handle.read(upToCount: chunkSize)
+                } else {
+                    chunk = handle.readData(ofLength: chunkSize)
+                }
+                guard let data = chunk, !data.isEmpty else { break }
+                hasher.update(data: data)
+            }
+
+            let digest = hasher.finalize()
+            return digest.map { String(format: "%02x", $0) }.joined() as String?
+        }.value
     }
 }
 

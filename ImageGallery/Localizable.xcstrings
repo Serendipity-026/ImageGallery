@@ -7,16 +7,6 @@
     "#%@" : {
 
     },
-    "%@ — %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ — %2$@"
-          }
-        }
-      }
-    },
     "%lld" : {
 
     },
@@ -3227,6 +3217,61 @@
         }
       }
     },
+    "immersiveCloseHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "关闭 (Esc)"
+          }
+        }
+      }
+    },
+    "immersiveLoadFailedSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "加载失败"
+          }
+        }
+      }
+    },
+    "immersiveNextHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "下一张 (→)"
+          }
+        }
+      }
+    },
+    "immersivePrevHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "上一张 (←)"
+          }
+        }
+      }
+    },
+    "immersiveRetry" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重试"
+          }
+        }
+      }
+    },
     "importAction" : {
       "comment" : "V6.12.17: V Copy.importAction → 导入图片",
       "extractionState" : "manual",
@@ -3749,6 +3794,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理標籤"
+          }
+        }
+      }
+    },
+    "markupMenu" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "标注..."
+          }
+        }
+      }
+    },
+    "markupSheetCancel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "markupSheetDone" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "完成"
+          }
+        }
+      }
+    },
+    "markupToolEraser" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "橡皮擦"
+          }
+        }
+      }
+    },
+    "markupToolLasso" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "套索"
+          }
+        }
+      }
+    },
+    "markupToolMarker" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "记号笔"
+          }
+        }
+      }
+    },
+    "markupToolPen" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "钢笔"
+          }
+        }
+      }
+    },
+    "markupTooltip" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "标注当前照片 (⌘M)"
           }
         }
       }
@@ -4779,6 +4912,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重命名"
+          }
+        }
+      }
+    },
+    "renameTargetExists" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重命名失败：%@ 已存在"
           }
         }
       }
@@ -7430,54 +7574,6 @@
         }
       }
     },
-    "showDetailPanel" : {
-      "comment" : "V6.12.17: V Copy.showDetailPanel → 显示详情面板",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Detail Panel"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示详情面板"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示详情麵板"
-          }
-        }
-      }
-    },
-    "showInfoPanel" : {
-      "comment" : "V6.12.17: V Copy.showInfoPanel → 显示信息面板",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Info Panel"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示信息面板"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示資訊麵板"
-          }
-        }
-      }
-    },
     "showSidebar" : {
       "comment" : "V6.12.17: V Copy.showSidebar → 显示侧边栏",
       "extractionState" : "manual",
@@ -9494,6 +9590,17 @@
         }
       }
     },
+    "toastTrashFetchFailed" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "删除照片失败：%@"
+          }
+        }
+      }
+    },
     "toastUndoHelp" : {
       "comment" : "V6.37.5: Copy.toastUndoHelp → 撤销 (⌘Z)",
       "extractionState" : "manual",
@@ -9778,6 +9885,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除 1 張照片"
+          }
+        }
+      }
+    },
+    "undoMarkup" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "标注 %lld 张照片"
           }
         }
       }
@@ -10166,10 +10284,7 @@
     "排序" : {
 
     },
-    "放大" : {
-
-    },
-    "放大缩略图" : {
+    "撤销最后一笔" : {
 
     },
     "清除" : {
@@ -10184,10 +10299,7 @@
     "筛选" : {
 
     },
-    "缩小" : {
-
-    },
-    "缩小缩略图" : {
+    "缩略图大小" : {
 
     },
     "预览" : {

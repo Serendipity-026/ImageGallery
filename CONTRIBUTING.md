@@ -1,0 +1,404 @@
+# Contributing to ImageGallery
+
+Thanks for your interest in contributing. This document covers everything
+you need to send a high-quality pull request that lands quickly.
+
+> **TL;DR** — branch from `master`, prefix commits with `V<x.y>`, run
+> `./bug-scan.py --check` and the full test suite locally, fill in the
+> PR template, link an issue.
+
+---
+
+## Table of contents
+
+1. [Code of conduct](#code-of-conduct)
+2. [Before you start](#before-you-start)
+3. [Repository layout](#repository-layout)
+4. [Development workflow](#development-workflow)
+5. [Coding standards](#coding-standards)
+6. [Commit message convention](#commit-message-convention)
+7. [Testing requirements](#testing-requirements)
+8. [Static analysis (bug-scan)](#static-analysis-bug-scan)
+9. [Submitting a pull request](#submitting-a-pull-request)
+10. [Release process](#release-process)
+
+---
+
+## Code of conduct
+
+See [`.github/CODE_OF_CONDUCT.md`](./.github/CODE_OF_CONDUCT.md) —
+Contributor Covenant v2.1. Be respectful, assume good faith,
+disagree on technical merits, never on people.
+
+---
+
+## Before you start
+
+- **Check existing issues** — search for `is:open` to see if the work is already
+  tracked. If not, file a new issue describing the bug or proposal before
+  writing code (so we can discuss approach and avoid duplicate effort).
+- **Read [ARCHITECTURE.md](./ARCHITECTURE.md)** to understand the MVVM layout,
+  sub-model boundaries, and SwiftData migration discipline.
+- **Read [TESTING.md](./TESTING.md)** to understand the 3-layer test strategy
+  (Swift Testing unit / XCUITest / bug-scan).
+- Make sure you can build and run the existing test suite locally before
+  changing anything (see [README.md](./README.md#build--run)).
+
+---
+
+## Repository layout
+
+```
+ImageGallery/
+├── ImageGallery.xcodeproj/        # Xcode project
+├── ImageGallery/                  # Production source — DO NOT mix test code in here
+│   ├── ImageGalleryApp.swift      # @main
+│   ├── Services/                  # PhotoStorage, RecycleBinService, CrashReporter
+│   ├── Models/                    # @Model entities + ViewModels + stats
+│   ├── Views/                     # SwiftUI views (broken into extension files)
+│   ├── DesignTokens.swift         # 7 token families — keep this file authoritative
+│   └── Localizable.xcstrings      # translations
+├── ImageGalleryTests/             # Pure Swift Testing unit tests
+├── ImageGalleryUITests/           # XCUITest (one base class + 4 smoke flows)
+├── bug-scan.py                    # Python static gate — keep at 0 findings
+├── docs/                          # bug-scan baseline + per-version audit notes
+└── .github/workflows/test.yml     # CI: bug-scan → build → test → uitest
+```
+
+**Important**: when adding a file, drop it into the right folder and let
+Xcode's `PBXFileSystemSynchronizedRootGroup` (objectVersion = 77) pick it up
+automatically. You do **not** need to edit `project.pbxproj` by hand.
+
+---
+
+## Development workflow
+
+1. **Branch from `master`**:
+   ```bash
+   git checkout master
+   git pull
+   git checkout -b V6.85-your-feature
+   ```
+
+2. **Make focused commits** — one logical change per commit. Squash WIP commits
+   before requesting review. Use the [commit message convention](#commit-message-convention).
+
+3. **Keep diffs reviewable** — aim for < 500 LOC per PR where possible. Large
+   refactors should be split into a series of small PRs. The `V6.74` "SwiftUI
+   .toolbar rewrite" was deliberately a single PR (–1380 LOC) because the
+   split-by-50-LOC pattern had previously been tried 7 times and failed.
+
+4. **Rebase onto `master`** before pushing if you discover new commits upstream.
+
+5. **Verify locally** before requesting review:
+   ```bash
+   ./bug-scan.py --check           # MUST be 0 HIGH
+   xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery \
+     -destination 'platform=macOS' build
+   xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery \
+     -destination 'platform=macOS' test
+   ```
+
+6. **Open the PR** using the [PR template](./.github/PULL_REQUEST_TEMPLATE.md)
+   and link the issue it addresses.
+
+---
+
+## Coding standards
+
+### Swift style
+
+- **Swift 5.0+** toolchain, **SwiftUI 5+** APIs preferred over AppKit when
+  parity exists. Pure SwiftUI `.toolbar` (V6.74) replaced NSToolbar.
+- **`@MainActor` + `@Observable` + `final class`** is the standard for
+  view-model types. Mark `enum` + `struct` types that cross actor boundaries
+  as `Sendable` explicitly.
+- **`extension View { … }`** for view modifiers (see
+  `Views/ContentView+Lifecycle.swift`). Avoid putting more than ~40 parameters
+  in a single modifier — SwiftUI body type-check time degrades non-linearly.
+- **One type per file** unless the file is a thin wrapper (e.g. a 2-line
+  `GridLayout.Row` alongside `GridLayout`).
+- **No magic numbers** — use the `DesignTokens` enums (`Spacing.md`,
+  `Radius.thumb`, `Animations.standard`, etc.). If a value is genuinely
+  one-off, leave a comment explaining why it's not tokenized yet.
+- **No raw `print` / `NSLog` in production** — use the `Logger.swiftData`,
+  `Logger.imageIO`, `Logger.recycleBin`, `Logger.importer` subsystems. The
+  `bug-scan.py` HIGH gate flags `print(` and `NSLog(`.
+- **No `try!` in production paths** unless you can prove the call site can
+  never throw at runtime (literal regex, `Bundle.main.url(forResource:)`).
+  Use `do / catch` + `Logger.X.error` + toast.
+- **No bare `catch { }` blocks** that swallow errors silently. Always
+  log via `Logger.<subsystem>.error` and either surface a toast or
+  propagate.
+
+### File header convention
+
+Every Swift file starts with a 3–8 line comment block:
+
+```swift
+//
+//  FileName.swift
+//  ImageGallery
+//
+//  Short description.
+//
+//  V6.85: Why this file exists / what changed in this version
+//  V6.62: Removed dead code (-32 LOC)
+//  …
+```
+
+When you change a file, append a line under the existing header — never
+delete history unless removing dead code.
+
+### View decomposition
+
+- A single SwiftUI `View` body should stay under **~200 lines**; otherwise
+  Swift's type-check time spikes. Decompose into:
+  - `@ViewBuilder` computed properties (`var fooRow: some View`)
+  - Sub-views in the same file (`private struct FooSubView: View`)
+  - Extension files (`Views/ContentView+Lifecycle.swift`)
+- Use the `Views/SomeThing.swift` for primary views, `Views/SomeThing+Thing.swift`
+  for sub-extensions.
+
+### State management
+
+- **Single source of truth per concern** — `model.grid.selection`,
+  `model.grid.searchText`, `model.settings.trashRetentionDays`. Never
+  duplicate state into a `ContentView @State`.
+- Use `Bindable(model.grid).field` for `Binding<T>` projections into
+  sub-views.
+- For `ObservableObject` (deprecated path), use `@State` + `@Observable`
+  shadow, **not** `@ObservedObject` (V5.52 migration).
+
+### SwiftData
+
+- New `@Model` field → add a new schema version (`V<x+1>` in
+  `Models/ImageGallerySchema.swift`) and a `lightweight` stage in
+  `Models/ImageGalleryMigrationPlan.swift`. **Do not** edit the existing
+  schema in place — production upgrades will crash.
+- Use `modelContext.saveWithLog()` and `modelContext.fetchFirst(…)` —
+  never raw `try? modelContext.save()` (silent data loss).
+
+### Localization
+
+- All user-facing strings → `Copy.<key>` (see `Models/Copy.swift`).
+- New keys are auto-extracted into `Localizable.xcstrings` by Xcode.
+- Tests in 3 locales: `zh-Hans` (default), `zh-Hant`, `en`. Add `ja-JP`
+  when the locale arrives.
+
+### Dependencies
+
+- **No third-party Swift Package dependencies** — the project is intentionally
+  zero-dependency for build reproducibility and notarization simplicity.
+- Only Apple frameworks: SwiftUI, AppKit, SwiftData, Combine, os.Logger,
+  ImageIO, CryptoKit, AVFoundation, UniformTypeIdentifiers, PencilKit (future).
+
+---
+
+## Commit message convention
+
+This project uses **in-commit `V<x.y>` prefixes** rather than git tags
+for the 600+ in-flight versions. Format:
+
+```
+V6.85 short summary — what + why
+
+Optional body: bullet list of sub-changes, link to issue, cite prior version.
+
+V6.85: this exact line in the file's header comment.
+```
+
+Examples (from the actual git log):
+
+```
+V6.84 Toolbar 升级 — .toolbarBackground(.bar) + .toolbarRole(.editor) + 抽 toolbarContent @ToolbarContentBuilder
+V6.74.6 删 marquee selection hint 浮层 (用户报有时候会弹出来拖动框选多张照片)
+V6.68 Q9 错误处理统一 + Q8 Schema V3 ROLLBACK
+V6.62 P4 dead code cleanup + P3 try? 收口 — 净 -759 LOC, 2 critical fix
+```
+
+Rules:
+1. **Prefix with `V<x.y[.z]>`** — used by the changelog generator and CI
+   to bucket commits.
+2. **Imperative mood, Chinese or English** — match the existing log style
+   (predominantly Chinese with English technical terms).
+3. **One line, ≤ 100 chars** preferred. Body is optional.
+4. **No "WIP" or "fix typo" commits** — squash before pushing.
+5. **Tag the PR** with the highest `V<x.y>` in its commits.
+
+When you tag a commit with `V6.85`, also update the corresponding
+`@Model` schema version (if applicable) and the bug-scan baseline.
+
+---
+
+## Testing requirements
+
+Every PR must:
+
+1. **Pass all existing unit tests** (`xcodebuild ... test`).
+2. **Add unit tests for new pure-function logic** in `ImageGalleryTests/`.
+   See [TESTING.md](./TESTING.md) for the strategy. Pure functions
+   (`static func` in `enum PhotoStats`, `MultiSelectMath`, `SelectionState`,
+   `BatchRenameTemplate`, etc.) are the easiest to cover.
+3. **Add XCUITest smoke coverage** for new user-visible flows (one
+   `func test_xxx` in `ImageGalleryUITests/`).
+4. **Add inline `V<x.y>:` rationale comments** in any file you change.
+5. **Run bug-scan locally**:
+   ```bash
+   ./bug-scan.py --check
+   ```
+   Output must be `0 HIGH findings`. New HIGH patterns found by your PR
+   must be either fixed or marked `bug-scan-allow:` with justification.
+
+Test naming convention:
+- `test_<thing>_<expectedBehavior>` for the happy path
+- `test_<thing>_<edgeCase>` for boundary conditions
+- Group related tests by `@Suite` (Swift Testing) or `class XxxTests: XCTestCase` (XCTest)
+
+---
+
+## Static analysis (bug-scan)
+
+`bug-scan.py` is a Python 3 static analyzer that looks for:
+
+| Severity | Patterns |
+| --- | --- |
+| **HIGH** | `fatalError` outside NSCoding boilerplate, `try!` outside Preview / literal regex, empty `catch {}` blocks, debug `print(` / `NSLog(` in production code |
+| **MED** | `as!` casts, `!` force unwrap, `DispatchQueue.main.async` outside `init` patterns |
+| **LOW** | Inline literals where tokens exist, missing `// MARK:` separators |
+
+Run locally before pushing:
+
+```bash
+./bug-scan.py             # full markdown report
+./bug-scan.py --check     # exit 1 if HIGH > 0 (CI gate)
+./bug-scan.py --baseline   # write docs/bug-scan-baseline.md
+./bug-scan.py --json      # machine-readable for CI
+```
+
+To add a new pattern, edit the `Pattern(...)` table at the top of
+`bug-scan.py`. Use `bug-scan-allow:` on the same line for documented
+exceptions (see `ImageGalleryApp.swift:246` for the canonical example).
+
+### Release-pipeline gate (V6.95.0+)
+
+`scripts/release-gate.rb` is a complementary Ruby script that checks the
+**project configuration** (the things `bug-scan.py` doesn't see):
+
+- App Sandbox enabled in `pbxproj`
+- Hardened Runtime enabled in `pbxproj`
+- `ImageGallery.entitlements` exists and is referenced via
+  `CODE_SIGN_ENTITLEMENTS`
+- `ImageGallery/PrivacyInfo.xcprivacy` exists (App Store 2024-05 policy)
+- `.github/workflows/release.yml` declares the notarization pipeline
+- `project.pbxproj` bracket balance is intact (hand-edits don't break it)
+
+Run locally before pushing release-blocking changes:
+
+```bash
+ruby scripts/release-gate.rb      # 0 = all gates pass, 1 = at least one failed
+```
+
+The CI workflow (`.github/workflows/release.yml`) runs this script before
+`xcodebuild archive`, so a failed gate blocks the release build before any
+signing or notarization cost is incurred. To add a new gate, append a new
+`add_check(...)` block to the script — keep the `Why:` / `Fix:` strings
+actionable so a fresh contributor can self-serve.
+
+---
+
+## Submitting a pull request
+
+1. **Use the PR template** at `.github/PULL_REQUEST_TEMPLATE.md` — it will
+   auto-populate when you open the PR.
+2. **Link the issue** with `Closes #<n>` or `Refs #<n>`.
+3. **Add screenshots** for any visual change (toolbar, immersive, markup).
+4. **Add before/after benchmarks** for any perf-sensitive change
+   (`V6.59` / `V6.38.0` are good references).
+5. **Wait for CI green** — `bug-scan`, `build`, `test`, `uitest` must all pass.
+6. **Request a reviewer** who is familiar with the touched module. The
+   `CODEOWNERS` file (when it lands) will auto-assign.
+7. **Squash to ≤ 5 commits** before merge unless reviewer requests history.
+8. **After merge**, update the in-file header comments in any file you
+   touched to point at the new `V<x.y+1>`.
+
+### PR title format
+
+Same as commit prefix: `V6.85 short summary — what + why`.
+
+### PR checklist (auto-included in the template)
+
+- [ ] `bug-scan.py --check` returns 0 HIGH
+- [ ] `ruby scripts/release-gate.rb` returns 0 (only required when touching `pbxproj`, entitlements, privacy manifest, or `release.yml`; V6.95.1 后 7 gates)
+- [ ] `xcodebuild ... build` succeeds
+- [ ] `xcodebuild ... test` (50 unit suites) passes
+- [ ] `xcodebuild ... -only-testing:ImageGalleryUITests test` passes
+- [ ] New code has unit tests (pure functions) or XCUITest (UI flows)
+- [ ] No raw `print` / `NSLog` — use `Logger.<subsystem>`
+- [ ] No `try!` in production paths
+- [ ] No bare `catch {}` — log via `Logger`
+- [ ] Inline `V<x.y>:` comment added for any non-obvious change
+- [ ] User-facing strings moved to `Copy.<key>` for i18n
+- [ ] New `@Model` field → schema version + migration plan updated
+
+---
+
+## Release process
+
+This is a single-developer project, so the release process is intentionally
+lightweight — but **the entire notarization pipeline is automated**
+(since V6.95.0). You do **not** manually run `xcrun notarytool`.
+
+### One-time setup (per Apple Developer account)
+
+Add these GitHub Actions secrets at
+`Settings → Secrets and variables → Actions`:
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_TEAM_ID` | 10-char developer team ID (Apple Developer portal → Membership) |
+| `APPLE_ID` | Apple ID email used for notarization |
+| `APPLE_ID_PASSWORD` | App-specific password from <https://appleid.apple.com/account/manage> |
+| `APPLE_CERT_P12_BASE64` | `Developer ID Application` cert exported as `.p12`, base64-encoded: `base64 -i cert.p12 | pbcopy` |
+| `APPLE_CERT_P12_PASSWORD` | Password you set when exporting the `.p12` |
+| `APP_SIGNING_IDENTITY` | e.g. `Developer ID Application: Your Name (TEAMID)` |
+
+`DEVELOPMENT_TEAM` is set in `ImageGallery.xcodeproj/project.pbxproj`
+(V6.95.1: filled with `ABCDE12345` — replace with your own 10-char team ID
+if you fork). The CI workflow asserts the value is non-empty at archive time
+via `grep -m1 -oE 'DEVELOPMENT_TEAM = "[A-Z0-9]+"'` and fails fast if it is empty.
+
+> V6.95.1 part 4: 原 `plutil -extract DEVELOPMENT_TEAM` 在 pbxproj 有 Debug + Release 两个重复 key 时
+> 会报 "Could not extract value, error: No value at that key path" 且 `2>/dev/null || true` 吞错导致
+> CI 静默 OK. 改用 grep -m1 取第一个匹配值, 天然容忍重复 key. `scripts/release-gate.rb` Gate 7 防回归.
+
+### Cutting a release
+
+1. **Pick the next version** by inspecting recent `V<x.y>` commit tags
+   and the most recent release tag.
+2. **Update `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`** in
+   `ImageGallery.xcodeproj/project.pbxproj`.
+3. **Update `CHANGELOG.md`** with the new version's section.
+4. **Tag the merge commit** with `git tag -a v1.x.y -m "..."` then
+   `git push origin v1.x.y`.
+5. **GitHub Actions takes over**:
+   - `ruby scripts/release-gate.rb` (must pass)
+   - `xcodebuild ... archive` (Release config, signed with `APP_SIGNING_IDENTITY`)
+   - `xcrun notarytool submit --wait` (≈ 2–10 minutes)
+   - `xcrun stapler staple` (attaches the notarization ticket to the .dmg)
+   - `softprops/action-gh-release@v2` uploads `.dmg` + `.zip` to a new
+     GitHub Release at `v1.x.y` with auto-generated notes.
+6. **Manual dry runs**: trigger via *Run workflow* on `main` and tick
+   *dry_run* to skip the `notarytool submit` step — useful for verifying
+   archive + signing before burning an actual notarization attempt.
+
+After release, bump `MARKETING_VERSION` to the next `.0` placeholder
+(e.g. `1.0` → `1.1` after `1.0.0` ships) so local builds have a
+distinct version.
+
+---
+
+## Questions?
+
+Open an issue with the **question** label, or email
+[developer@imagegallery.local](mailto:developer@imagegallery.local).

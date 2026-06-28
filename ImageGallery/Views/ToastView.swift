@@ -60,12 +60,12 @@ struct ToastView: View {
     //   之前 V6.21.1 ProgressView(value: 1) hardcode static, bar 永远 100% 不动
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.sm) {
             Image(systemName: type.icon)
-                .font(.callout)
+                Typography.callout
                 .foregroundStyle(type.tint)
             Text(message)
-                .font(.callout)
+                Typography.callout
                 .foregroundStyle(.primary)
                 .lineLimit(2)
             if let undoAction {
@@ -74,7 +74,7 @@ struct ToastView: View {
                     onDismiss()
                 } label: {
                     Text(Copy.undo)
-                        .font(.callout.weight(.semibold))
+                        Typography.callout.weight(.semibold)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.accentColor)
@@ -107,15 +107,15 @@ struct ToastView: View {
                 ]
             )
         }
-        .task(id: duration) {
-            guard duration > 0 else { return }
-            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
-        }
+        // V6.95.0: 删 .task 死代码 — sleep 后没调 onDismiss
+        //   实际 dismiss 由 ContentViewModel.scheduleDismiss(通过 toastTask) 统一驱动
+        //   这里 sleep 不做事 — 伙众以为 toast 自身会 dismiss, 实际不是
+        //   削除后读者不再回头来看这圖幕分析 dismiss 机制
     }  // closes var body
 
 }
 #Preview {
-    VStack(spacing: 12) {
+    VStack(spacing: Spacing.md) {
         ToastView(message: "已导入 12 张图片", type: .success, duration: 2.5, onDismiss: {}, undoAction: nil)
         // V6.29.1 preview: undo toast
         ToastView(message: "已移到回收站 5 张", type: .info, duration: 5, onDismiss: {}, undoAction: { print("undo") })

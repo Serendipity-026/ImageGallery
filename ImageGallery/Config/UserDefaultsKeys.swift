@@ -1,0 +1,74 @@
+//
+//  UserDefaultsKeys.swift
+//  ImageGallery
+//
+//  V6.95.1: UserDefaults keys 集中化 (audit item C22)
+//
+//  之前: 22+ 个 key 散落在 Models/Settings.swift didSet 块 + ImageGalleryApp.swift AppDelegate
+//         + RecentPhotosStore.swift 私有 static let; 改 key 字符串需多文件同步, 易 typo 漂移
+//  现在: 单一真相源, 改 key 字符串只改一处
+//
+//  约束 (与项目 0-dep + @MainActor + @Observable 一致):
+//   - enum (无 case) + static let 不可变 String —— 编译期类型安全
+//   - 不引入新依赖
+//   - 不破坏现有 @AppStorage 调用方 (ContentView 等仍用字符串, 这是 SwiftUI 限制,
+//     改 @AppStorage 需要 view 端 binding 重构, 不在 C22 范围)
+//
+//  分组:
+//   - Window frame  (4 keys, 从 AppDelegate 迁来)
+//   - Settings      (22 keys, 从 Settings.swift 迁来)
+//   - Recent photos (1 key, 从 RecentPhotosStore 迁来)
+//
+//  已废弃 (保留作为注释, 防误用):
+//   - "hasSeenOnboarding" — V6.22.3 后不再读写, 老 key 变 orphan
+//
+
+import Foundation
+
+/// V6.95.1: UserDefaults key 集中化 (audit C22)
+enum UserDefaultsKeys {
+    // MARK: - Window frame (V3.7.1: NSWindowDelegate 持久化)
+    static let windowSizeWidth  = "imageGalleryWindowSizeW"
+    static let windowSizeHeight = "imageGalleryWindowSizeH"
+    static let windowPosX       = "imageGalleryWindowPosX"
+    static let windowPosY       = "imageGalleryWindowPosY"
+
+    // MARK: - Settings (V5.52-2: @AppStorage 镜像到 UserSettings @Observable)
+    static let viewModeRaw           = "viewModeRaw"
+    static let showSidebar           = "showSidebar"
+    static let showDetail            = "showDetail"
+    static let accentColorID         = "accentColorID"
+    static let trashRetentionDays    = "trashRetentionDays"
+    static let appearanceMode        = "appearanceMode"
+    static let thumbnailSize         = "thumbnailSize"
+    static let sidebarSelection      = "sidebarSelection"
+    static let sortOption            = "sortOption"
+    static let thumbnailLayoutMode   = "thumbnailLayoutMode"
+    static let sidebarColumnWidth    = "sidebarColumnWidth"
+    static let autoDeduplicate       = "autoDeduplicate"
+    static let autoGenerateThumbnails = "autoGenerateThumbnails"
+    static let defaultExportFormat   = "defaultExportFormat"
+    static let defaultExportQuality  = "defaultExportQuality"
+    static let detailColumnWidth     = "detailColumnWidth"
+    static let scrollAnchorPhotoID   = "scrollAnchorPhotoID"
+    static let language              = "language"
+    static let fontScale             = "fontScale"
+    static let lastSettingsCategory  = "lastSettingsCategory"
+    static let defaultImportLocation = "defaultImportLocation"
+    // V6.95.2 (audit C24): 沙盒下绝对路径跨 launch 失效, 改存 security-scoped bookmark
+    //   Settings.importLocationBookmark 用 .withSecurityScope 创建 + 启动时 resolve
+    //   defaultImportLocation 字段保留 deprecated, 由 init() 一次性 read-then-erase 升级
+    static let importLocationBookmark = "importLocationBookmark"
+    static let doubleClickAction     = "doubleClickAction"
+
+    // MARK: - Recent photos (V4.36.x: File > Open Recent 菜单)
+    static let recentPhotosPaths = "recentPhotos.paths"
+
+    // MARK: - 已知废弃 key (V6.95.1 注释, 防误用)
+    /// V6.22.3: 取消 OnboardingView 后不再读写; 老 plist 里残留无害
+    static let deprecatedHasSeenOnboarding = "hasSeenOnboarding"
+    /// V6.95.2 (audit C24): V6.39.1 起的默认导入位置存的是 file:// 绝对路径
+    ///   沙盒下 V6.95.0 后跨 launch 失效; 一次性读出来升级成 bookmark 后清掉
+    ///   不要恢复成 active 字段; 老 key 走 migration 逻辑后即变 orphan
+    static let deprecatedDefaultImportLocationString = "defaultImportLocation"
+}

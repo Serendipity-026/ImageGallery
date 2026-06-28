@@ -67,6 +67,14 @@ final class FakeUserDefaults: UserDefaults {
         return (storage[defaultName] as? Int) ?? 0
     }
 
+    // V6.95.2 (audit C24): Settings.importLocationBookmark 是 Data?, 需要这个 override
+    //   不加的话 settings.init() 读 defaultImportLocation 走 storage cast as? Data 时返回 nil,
+    //   migration 分支全跳过, 看似 "成功" 实际是测试没真正覆盖到
+    override func data(forKey defaultName: String) -> Data? {
+        lock.lock(); defer { lock.unlock() }
+        return storage[defaultName] as? Data
+    }
+
     override func removeObject(forKey defaultName: String) {
         lock.lock(); defer { lock.unlock() }
         storage.removeValue(forKey: defaultName)

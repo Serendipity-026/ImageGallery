@@ -1,0 +1,214 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+#
+# scripts/release-gate.rb
+# V6.95.0: Release pipeline 静态门禁 (audit item C6)
+#
+# 这是 bug-scan.py 的姊妹脚本。作用域完全不同:
+#   - bug-scan.py: 扫 ImageGallery/**/*.swift 的源码 bug pattern (try!/as! 等)
+#   - release-gate.rb: 扫工程配置 (pbxproj / entitlements / privacy manifest) 的 release 必选项
+#
+# 使用:
+#   ruby scripts/release-gate.rb
+#
+# 退出码:
+#   0 = PASS (所有 gate 通过)
+#   1 = FAIL (列出失败项)
+#
+# 设计原则 (V6.95.0):
+#   - 全部基于 grep / ruby 内置, 无外部依赖 (跟项目 zero-dep 约束一致)
+#   - 每条 check 独立, 一行说明原因 + 修复指引
+#   - 可在 CI (macos-latest) 和本地预检共用
+
+require "pathname"
+
+REPO_ROOT = Pathname.new(__dir__).join("..").expand_path
+PBXPROJ = REPO_ROOT.join("ImageGallery.xcodeproj", "project.pbxproj")
+ENTITLEMENTS = REPO_ROOT.join("ImageGallery", "ImageGallery.entitlements")
+PRIVACY_MANIFEST = REPO_ROOT.join("ImageGallery", "PrivacyInfo.xcprivacy")
+GITHUB_WORKFLOW = REPO_ROOT.join(".github", "workflows", "release.yml")
+
+Check = Struct.new(:id, :title, :why, :fix, :block, keyword_init: true)
+
+checks = []
+findings = []
+
+def add_check(checks, **kwargs, &block)
+  checks << Check.new(**kwargs, block: block)
+end
+
+# ---- Gate 1: App Sandbox 启用 ----
+add_check(checks,
+  id: "C1-sandbox-enabled",
+  title: "App Sandbox 启用 (pbxproj ENABLE_APP_SANDBOX = YES)",
+  why: "App Sandbox 关闭 = 裸跑, Mac App Store 上架必拒, 公证后 Gatekeeper 仍可能误判",
+  fix: "pbxproj 把 ENABLE_APP_SANDBOX = NO 改成 YES, 并加 ImageGallery.entitlements"
+) do
+  if !PBXPROJ.exist?
+    findings << "  缺失文件: #{PBXPROJ.relative_path_from(REPO_ROOT)}"
+    next
+  end
+  content = PBXPROJ.read
+  # scan 返回 [['NO'], ['NO']]; flatten 后是 ['NO', 'NO']
+  app_targets = content.scan(/ENABLE_APP_SANDBOX\s*=\s*(YES|NO);/).flatten
+  if app_targets.empty?
+    findings << "  pbxproj 中无 ENABLE_APP_SANDBOX 字段"
+  elsif app_targets.any? { |v| v == "NO" }
+    findings << "  pbxproj 仍有 ENABLE_APP_SANDBOX = NO 的配置 (target count=#{app_targets.size})"
+  end
+end
+
+# ---- Gate 2: Hardened Runtime 启用 ----
+add_check(checks,
+  id: "C2-hardened-runtime-enabled",
+  title: "Hardened Runtime 启用 (pbxproj ENABLE_HARDENED_RUNTIME = YES)",
+  why: "Hardened Runtime 是公证前提条件 - xcrun notarytool submit 在 NO 时拒收",
+  fix: "pbxproj 加 ENABLE_HARDENED_RUNTIME = YES (ImageGallery target, Debug + Release)"
+) do
+  if !PBXPROJ.exist?
+    findings << "  缺失文件: #{PBXPROJ.relative_path_from(REPO_ROOT)}"
+    next
+  end
+  content = PBXPROJ.read
+  # 跟 C1 同样的 flatten 处理
+  hr_targets = content.scan(/ENABLE_HARDENED_RUNTIME\s*=\s*(YES|NO);/).flatten
+  if hr_targets.empty?
+    findings << "  pbxproj 中无 ENABLE_HARDENED_RUNTIME 字段 (默认 NO, 公证必拒)"
+  elsif hr_targets.any? { |v| v == "NO" }
+    findings << "  pbxproj 仍有 ENABLE_HARDENED_RUNTIME = NO (target count=#{hr_targets.size})"
+  end
+end
+
+# ---- Gate 3: Entitlements 文件存在 + pbxproj 引用 ----
+add_check(checks,
+  id: "C1-entitlements-file",
+  title: "ImageGallery.entitlements 存在 + pbxproj CODE_SIGN_ENTITLEMENTS 引用",
+  why: "App Sandbox 启用后必须配 entitlements 文件 - 缺了 = 第一次文件访问就 crash",
+  fix: "创建 ImageGallery/ImageGallery.entitlements, pbxproj 加 CODE_SIGN_ENTITLEMENTS = ImageGallery/ImageGallery.entitlements"
+) do
+  if !ENTITLEMENTS.exist?
+    findings << "  缺失文件: #{ENTITLEMENTS.relative_path_from(REPO_ROOT)}"
+  end
+  if PBXPROJ.exist? && !PBXPROJ.read.include?("CODE_SIGN_ENTITLEMENTS = ImageGallery/ImageGallery.entitlements")
+    findings << "  pbxproj 缺少 CODE_SIGN_ENTITLEMENTS = ImageGallery/ImageGallery.entitlements"
+  end
+end
+
+# ---- Gate 4: Privacy Manifest 存在 ----
+add_check(checks,
+  id: "C5-privacy-manifest",
+  title: "PrivacyInfo.xcprivacy 存在",
+  why: "App Store 2024-05 后上架强制 - 缺 privacy manifest 直接拒审",
+  fix: "创建 ImageGallery/PrivacyInfo.xcprivacy (Xcode 16 file-system-synced 自动打包)"
+) do
+  if !PRIVACY_MANIFEST.exist?
+    findings << "  缺失文件: #{PRIVACY_MANIFEST.relative_path_from(REPO_ROOT)}"
+  end
+end
+
+# ---- Gate 5: Notarization CI workflow 存在 ----
+add_check(checks,
+  id: "C4-notarization-ci",
+  title: "Notarization CI workflow 存在",
+  why: "无 CI = 每次手动跑 xcrun notarytool, 容易漏 + 公证 ticket 散落",
+  fix: "创建 .github/workflows/release.yml (tag v* 触发, xcodebuild archive + notarytool submit + staple)"
+) do
+  if !GITHUB_WORKFLOW.exist?
+    findings << "  缺失文件: #{GITHUB_WORKFLOW.relative_path_from(REPO_ROOT)}"
+    next
+  end
+  content = GITHUB_WORKFLOW.read
+  required = {
+    "macos runner"    => /runs-on:\s*macos-(?:latest|\d+)/,
+    "tag 触发 v*"     => /tags:\s*\n\s*-\s*['"]v\*['"]/m,
+    "archive 步骤"     => /xcodebuild[\s\S]*?\barchive\b/,
+    "notarytool 提交"  => /xcrun notarytool submit/,
+    "stapler 装订"     => /xcrun stapler staple/,
+  }
+  required.each do |label, regex|
+    findings << "  release.yml 缺: #{label}" unless content =~ regex
+  end
+end
+
+# ---- Gate 6: release.yml check_team 不能用 plutil -extract (pbxproj 有重复 key 会失败) ----
+add_check(checks,
+  id: "C8-releaseyml-check_team",
+  title: "release.yml 的 check_team 步骤用 grep 而非 plutil (pbxproj 重复 key 防御)",
+  why: "pbxproj 里有 Debug + Release 两个 XCBuildConfiguration 都含 DEVELOPMENT_TEAM, plutil -extract 会因重复 key 失败且 2>/dev/null 吞错,导致 CI 静默 OK",
+  fix: %q[把 release.yml check_team 步骤的 plutil -extract 换成 grep -m1 -oE 'DEVELOPMENT_TEAM = \"[A-Z0-9]+\"']
+) do
+  if !GITHUB_WORKFLOW.exist?
+    next
+  end
+  content = GITHUB_WORKFLOW.read
+  if content =~ /plutil\s+-extract\s+DEVELOPMENT_TEAM/
+    findings << "  release.yml 仍在用 plutil -extract DEVELOPMENT_TEAM (pbxproj 重复 key 会失败)"
+  end
+  # 防御回归: 必须有 grep -m1 -oE + DEVELOPMENT_TEAM 字面模式 (允许顺序任意)
+  has_grep = content.include?("grep -m1 -oE") && content.include?("DEVELOPMENT_TEAM = \"[A-Z0-9]+\"")
+  unless has_grep
+    findings << "  release.yml 缺少 grep -m1 -oE 提取 DEVELOPMENT_TEAM 的代码 (V6.95.1 修复)"
+  end
+end
+
+# ---- Gate 6: pbxproj 结构完整 (括号平衡) ----
+add_check(checks,
+  id: "pbxproj-structure",
+  title: "pbxproj 括号平衡 (手编不会破坏结构)",
+  why: "pbxproj 是 NextStep plist 格式 - 括号不平衡 = Xcode 打开崩溃",
+  fix: "用 PlistBuddy 验证, 或 git diff 检视最近的结构改动"
+) do
+  if !PBXPROJ.exist?
+    next
+  end
+  content = PBXPROJ.read
+  pairs = {"{" => "}", "(" => ")", "[" => "]"}
+  stack = []
+  in_string = false
+  i = 0
+  while i < content.length
+    c = content[i]
+    if c == '"' && content[i - 1] != "\\"
+      in_string = !in_string
+    elsif !in_string
+      if pairs.key?(c)
+        stack << [c, i]
+      elsif pairs.value?(c)
+        if stack.empty? || stack.last[0] != pairs.key(c)
+          findings << "  pbxproj 括号不平衡 @ offset #{i}: 收到 #{c.inspect}"
+          break
+        end
+        stack.pop
+      end
+    end
+    i += 1
+  end
+  unless stack.empty?
+    findings << "  pbxproj 括号未闭合: 剩余栈底=#{stack.first.inspect}"
+  end
+end
+
+# ---- Run all checks ----
+checks.each do |chk|
+  before = findings.size
+  chk.block.call
+  passed = findings.size == before
+  marker = passed ? "[OK]" : "[X]"
+  puts "#{marker} #{chk.id} - #{chk.title}"
+  unless passed
+    puts "      Why: #{chk.why}"
+    puts "      Fix: #{chk.fix}"
+  end
+end
+
+puts
+if findings.empty?
+  puts "All #{checks.size} release gates PASS"
+  exit 0
+else
+  puts "#{findings.size} release gate failures:"
+  findings.each { |f| puts f }
+  puts
+  puts "Re-run after fix: ruby scripts/release-gate.rb"
+  exit 1
+end

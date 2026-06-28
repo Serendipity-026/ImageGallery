@@ -127,10 +127,10 @@ extension View {
 // MARK: - Preview
 
 #Preview("Checker + Shimmer") {
-    HStack(spacing: 20) {
+    HStack(spacing: Spacing.xl) {
         // Checker (with sample transparent PNG)
         VStack {
-            Text("Checker").font(.caption)
+            Text("Checker")Typography.caption
             ZStack {
                 CheckerboardBackground()
                 Image(systemName: "photo.fill")
@@ -143,7 +143,7 @@ extension View {
 
         // Shimmer
         VStack {
-            Text("Shimmer").font(.caption)
+            Text("Shimmer")Typography.caption
             RoundedRectangle(cornerRadius: 6)
                 .fill(.quaternary)
                 .frame(width: 150, height: 150)

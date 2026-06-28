@@ -42,7 +42,7 @@ extension Color {
         let r, g, b, a: Double
         if !scanned {
             // V6.10: 解析失败显式 fallback + os.Logger 警告 (之前静默)
-            os.Logger(subsystem: "ImageGallery", category: "Color")
+            Logger.color
                 .warning("Color(hex:) 解析失败: \(trimmed, privacy: .public)")
             r = 0.4; g = 0.4; b = 0.9; a = 1  // 兜底蓝色
         } else {
@@ -59,7 +59,7 @@ extension Color {
                 a = Double(rgb & 0x000000FF) / 255
             default:
                 // scanned=true 但长度非 6/8 (如 "12345" hex 合法但 5 字符): 也走兜底
-                os.Logger(subsystem: "ImageGallery", category: "Color")
+                Logger.color
                     .warning("Color(hex:) 长度异常: \(trimmed.count) 字符")
                 r = 0.4; g = 0.4; b = 0.9; a = 1
             }

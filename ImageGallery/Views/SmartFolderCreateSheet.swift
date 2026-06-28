@@ -28,7 +28,7 @@ struct SmartFolderCreateSheet: View {
     @State private var selectedIcon: SmartFolderIcon = .star
 
     private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 12),
+        repeating: GridItem(.flexible(), spacing: Spacing.md),
         count: 5
     )
 
@@ -57,16 +57,16 @@ struct SmartFolderCreateSheet: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
             // Header: icon 预览 + Name
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.md) {
                 Image(systemName: selectedIcon.rawValue)
                     .font(Typography.sectionIcon)
                     .foregroundStyle(Color.accentColor)
                     .frame(width: 48, height: 48)
                     .background(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Color.accentColor.opacity(0.12))
+                            .fill(Surface.selected(for: colorScheme))
                     )
                 TextField(Copy.smartFolderNamePlaceholder, text: $name)
                     .textFieldStyle(.roundedBorder)
@@ -74,11 +74,11 @@ struct SmartFolderCreateSheet: View {
             }
 
             // 图标选择
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.xsPlus) {
                 Text(Copy.smartFolderIconSection)
-                    .font(.subheadline)
+                    Typography.subheadline
                     .foregroundStyle(.secondary)
-                LazyVGrid(columns: columns, spacing: 10) {
+                LazyVGrid(columns: columns, spacing: Spacing.md) {
                     ForEach(SmartFolderIcon.allCases) { icon in
                         IconCell(icon: icon, isSelected: icon == selectedIcon)
                             .contentShape(Rectangle())
@@ -92,16 +92,16 @@ struct SmartFolderCreateSheet: View {
             Divider()
 
             // 筛选条件 preview
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.smartFolderFilterSection)
-                    .font(.subheadline)
+                    Typography.subheadline
                     .foregroundStyle(.secondary)
                 if initialFilter.isActive {
                     Text(filterSummaryParts.joined(separator: " · "))
-                        .font(.callout)
+                        Typography.callout
                 } else {
                     Text(Copy.smartFolderEmptyFilterHint)
-                        .font(.caption)
+                        Typography.caption
                         .foregroundStyle(.secondary)
                 }
             }
@@ -141,7 +141,7 @@ private struct IconCell: View {
             .frame(width: 40, height: 36)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isSelected ? Color.accentColor.opacity(0.25) : Color.clear)
+                    .fill(isSelected ? Surface.selectedStrong(for: colorScheme) : Color.clear)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)

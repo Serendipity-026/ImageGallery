@@ -200,8 +200,8 @@ enum Copy {
     static let openRecent = String(localized: "openRecent", defaultValue: "最近打开")
     /// View 菜单 Toggle
     static let showSidebar = String(localized: "showSidebar", defaultValue: "显示侧边栏")
-    static let showDetailPanel = String(localized: "showDetailPanel", defaultValue: "显示详情面板")
-    static let showInfoPanel = String(localized: "showInfoPanel", defaultValue: "显示信息面板")
+    // V6.95.1 (Part 6): 删 showDetailPanel / showInfoPanel 静态字符串 — 主窗口详情列移除
+    //   之前 ⌘I/⌘⌃D 菜单 Toggle 引用这两个 key, ImageGalleryApp.swift 已删
     /// Edit 菜单 Undo/Redo (无 action 描述时)
     static let undo = String(localized: "undo", defaultValue: "撤销")
     static let redo = String(localized: "redo", defaultValue: "重做")
@@ -260,6 +260,8 @@ enum Copy {
     // MARK: - V6.08: 详情面板错误 toast
     /// 文件重命名失败 (DetailView.renamePhoto 磁盘 moveItem 失败)
     static func renameFailed(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "renameFailed", defaultValue: "重命名失败：%@"), filename) }
+    /// V6.95.0: 重命名遇到同名文件 (DetailView.renamePhoto 目标已存在)
+    static func renameTargetExists(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "renameTargetExists", defaultValue: "重命名失败：%@ 已存在"), filename) }
 
     // MARK: - P4.2: 批量重命名
     /// File 菜单项 + mini toolbar 按钮共用
@@ -313,6 +315,17 @@ enum Copy {
     // V6.12: DetailPane 存储错误 (Q9)
     static let storageUnavailableTitle = String(localized: "storageUnavailableTitle", defaultValue: "存储不可用")
     static let storageRetry = String(localized: "storageRetry", defaultValue: "重试")
+    // V6.95.1 part 6 follow-up-5: Immersive 视图 polish 文案
+    /// 大图加载失败时的重试按钮
+    static let immersiveRetry = String(localized: "immersiveRetry", defaultValue: "重试")
+    /// 大图加载失败时的副标题 (文件名)
+    static let immersiveLoadFailedSubtitle = String(localized: "immersiveLoadFailedSubtitle", defaultValue: "加载失败")
+    /// 上一张按钮 tooltip
+    static let immersivePrevHelp = String(localized: "immersivePrevHelp", defaultValue: "上一张 (←)")
+    /// 下一张按钮 tooltip
+    static let immersiveNextHelp = String(localized: "immersiveNextHelp", defaultValue: "下一张 (→)")
+    /// 关闭按钮 tooltip
+    static let immersiveCloseHelp = String(localized: "immersiveCloseHelp", defaultValue: "关闭 (Esc)")
     // V6.12: TrashDetailView help tooltip (Q10)
     static let emptyRecycleBinHelp = String(localized: "emptyRecycleBinHelp", defaultValue: "永久删除回收站里所有照片（无法恢复）")
     /// 空状态标题——按 empty 场景分类
@@ -721,6 +734,35 @@ enum Copy {
     static func undoRotate(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoRotate", defaultValue: "旋转 %lld 张照片"), count)
     }
+
+    // V6.94.1: Markup (PencilKit 标注) i18n keys — P0 #3
+    //   跟 undoRotate 同 pattern — %lld 张照片 (虽然 markup 实际只 1 张, 但统一 pattern)
+    static func undoMarkup(_ count: Int) -> String {
+        String.localizedStringWithFormat(String(localized: "undoMarkup", defaultValue: "标注 %lld 张照片"), count)
+    }
+    static var markupMenu: String {
+        String(localized: "markupMenu", defaultValue: "标注...")
+    }
+    static var markupTooltip: String {
+        String(localized: "markupTooltip", defaultValue: "标注当前照片 (⌘M)")
+    }
+    static var markupSheetDone: String {
+        String(localized: "markupSheetDone", defaultValue: "完成")
+    }
+    static var markupSheetCancel: String {
+        String(localized: "markupSheetCancel", defaultValue: "取消")
+    }
+    // V6.94.1: MarkupTool.localized label — 4 个工具 (pen/marker/eraser/lasso)
+    static func markupTool(_ rawValue: String) -> String {
+        switch rawValue {
+        case "pen":    return String(localized: "markupToolPen", defaultValue: "钢笔")
+        case "marker": return String(localized: "markupToolMarker", defaultValue: "记号笔")
+        case "eraser": return String(localized: "markupToolEraser", defaultValue: "橡皮擦")
+        case "lasso":  return String(localized: "markupToolLasso", defaultValue: "套索")
+        default:       return rawValue
+        }
+    }
+
     // speak 反馈 (含 filename %@)
     static func speakOnePhoto(_ filename: String) -> String {
         String.localizedStringWithFormat(String(localized: "speakOnePhoto", defaultValue: "已选 1 张照片，文件名 %@"), filename)
@@ -763,6 +805,10 @@ enum Copy {
     // V6.62 (P3.1 + P3.2): drag-drop fetch 失败 toast — 之前 try? 静默 fail-open
     static func toastBatchMoveFetchFailed(_ reason: String) -> String {
         String.localizedStringWithFormat(String(localized: "toastBatchMoveFetchFailed", defaultValue: "移动照片失败：%@"), reason)
+    }
+    // V6.95.0: trash drag-drop fetch 失败 — 区别于 move (P3.1 一直错用 move 文案)
+    static func toastTrashFetchFailed(_ reason: String) -> String {
+        String.localizedStringWithFormat(String(localized: "toastTrashFetchFailed", defaultValue: "删除照片失败：%@"), reason)
     }
     static func toastBatchRenameUndoPartialFail(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "toastBatchRenameUndoPartialFail", defaultValue: "部分撤销失败:%lld 张"), count)
@@ -861,4 +907,6 @@ enum Copy {
     // defaultImportLocation 用过 / 未设置 时 NSOpenPanel 的 fallback title (跟原 importPanelTitle 一致)
     static let importLocationMissingTitle = String(localized: "importLocationMissingTitle", defaultValue: "默认导入位置不存在")
     static let importLocationMissingMessage = String(localized: "importLocationMissingMessage", defaultValue: "之前选择的文件夹已被移动或删除, 请重新选择。")
+    // V6.95.2 (audit C24): bookmark 解析时 TCC 拒绝授权 — 跟 missing 区分 (后者是物理失效)
+    static let importLocationPermissionDeniedMessage = String(localized: "importLocationPermissionDeniedMessage", defaultValue: "无法访问默认导入位置, 请在系统设置中允许 ImageGallery 访问该文件夹。")
 }

@@ -21,7 +21,9 @@
 
 import Foundation
 import SwiftUI
+import os  // V6.95.2 (audit C24): importLocationBookmark resolve 走 Logger.app
 
+/// V6.95.1 (audit C22): 22 个 UserDefaults key 改走 Config/UserDefaultsKeys.swift 集中常量
 /// V5.52: 13 个 UserDefaults 键的 @Observable 镜像 (V5.58-1 加 init() 从 UserDefaults 读)
 /// - View 持有 @AppStorage (source of truth) → 推到 model.settings via Binding
 /// - Settings 字段被改时 didSet 写回 UserDefaults (双写保持外部兼容)
@@ -34,12 +36,54 @@ final class UserSettings {
     //   didSet 通过 self.defaults 写回, 不再硬编码 UserDefaults.standard
     private let defaults: UserDefaults
 
+    // MARK: - V6.95.2 (audit C24): security-scoped bookmark — 默认导入位置
+    //   之前 V6.39.1 defaultImportLocation 存的是 file:// 绝对路径
+    //   V6.95.0 sandbox 化后跨 launch 失效 (沙盒 container 路径每次启动会变)
+    //   改存 bookmarkData (URL.bookmarkData(options: .withSecurityScope, ...))
+    //   启动时 resolve + startAccessingSecurityScopedResource() 才能稳定访问
+    //
+    //   字段关系:
+    //     - importLocationBookmark: Data?  ← 真值源, 持久化 (UserDefaults)
+    //     - importLocationResolvedPath: String?  ← 运行时缓存, @ObservationIgnored (不持久化)
+    //                                            启动时 resolve 一次, 后续展示用
+    //   旧 defaultImportLocation: String? 字段保留:
+    //     - 8 处现存 call site (ImportViewModel.startImport 等) 不破坏
+    //     - 启动 init() 一次性 read-then-erase 升级 (V6.95.2 migration)
+    //     - SettingsView 显示优先用 resolved path, fallback 到 old string
+    var importLocationBookmark: Data? = nil {
+        didSet { defaults.set(importLocationBookmark, forKey: UserDefaultsKeys.importLocationBookmark) }
+    }
+
+    /// V6.95.2 (audit C24): 运行时 resolve 后的友好显示路径
+    ///   启动时由 importLocationBookmark 解析得到; 不持久化, 每次 launch 重新 resolve
+    ///   @ObservationIgnored: 这是缓存不是 source of truth, view 不需要 observe
+    @ObservationIgnored var importLocationResolvedPath: String? = nil
+
+    /// V6.95.2 (audit C24): 启动时 resolve bookmark 一次
+    ///   必须在 ImageGalleryApp.init() 之后调 (UserSettings 已就位)
+    ///   失败不抛 (startImport 时还有兜底); 仅写 importLocationResolvedPath 缓存
+    ///   - stale: 缓存路径保留 (用户能看到原位置) + 下次 startImport 会清掉
+    ///   - 其他错误: 缓存 nil, UI 显示 "未设置"
+    func resolveImportLocationBookmarkIfNeeded() {
+        guard let bookmarkData = importLocationBookmark else { return }
+        do {
+            let resolved = try SecurityScopedBookmark.resolve(data: bookmarkData)
+            importLocationResolvedPath = resolved.url.path
+            if resolved.isStale {
+                Logger.app.warning("V6.95.2: importLocationBookmark resolve isStale=true, 启动后再由 startImport 清掉")
+            }
+        } catch {
+            Logger.app.warning("V6.95.2: importLocationBookmark 启动 resolve 失败: \(String(describing: error), privacy: .public), 缓存为 nil")
+            importLocationResolvedPath = nil
+        }
+    }
+
     // MARK: - 12 个 @AppStorage 镜像 (key 跟 ContentView 对齐, 防止脱节)
 
     /// V3.6.13: viewMode 改用 @AppStorage 持久化 (SettingsView 可设默认)
     /// ContentView @AppStorage("viewModeRaw") = ViewMode.grid.rawValue
     var viewModeRaw: String = ViewMode.grid.rawValue {
-        didSet { defaults.set(viewModeRaw, forKey: "viewModeRaw") }
+        didSet { defaults.set(viewModeRaw, forKey: UserDefaultsKeys.viewModeRaw) }
     }
     /// V6.39.0: typed wrapper — SettingsView Picker 直接绑 ViewMode enum 而非 String
     var appViewMode: ViewMode {
@@ -49,7 +93,7 @@ final class UserSettings {
 
     /// V3.6.13: 侧栏可见性 (ImageGalleryApp 菜单 ⌃⌘S 写)
     var showSidebar: Bool = true {
-        didSet { defaults.set(showSidebar, forKey: "showSidebar") }
+        didSet { defaults.set(showSidebar, forKey: UserDefaultsKeys.showSidebar) }
     }
 
     /// V3.6.13: 详情面板可见性 (ImageGalleryApp 菜单 ⌃⌘D / ⌘I 写)
@@ -57,17 +101,17 @@ final class UserSettings {
     ///   老用户 @AppStorage 已有 stored showDetail=false 不动 (仅新装/重置生效)
     ///   手动 ⌘I / ⌘⌃D / titlebar 按钮仍可 toggle——不锁死
     var showDetail: Bool = true {
-        didSet { defaults.set(showDetail, forKey: "showDetail") }
+        didSet { defaults.set(showDetail, forKey: UserDefaultsKeys.showDetail) }
     }
 
     /// V3.6.13: 强调色 (SettingsView AccentSettingsView 写)
     var accentColorID: String = AccentColor.system.rawValue {
-        didSet { defaults.set(accentColorID, forKey: "accentColorID") }
+        didSet { defaults.set(accentColorID, forKey: UserDefaultsKeys.accentColorID) }
     }
 
     /// V3.6.13: 回收站保留天数 (SettingsView LibrarySettingsView 写)
     var trashRetentionDays: Int = TrashRetentionDays.defaultValue.rawValue {
-        didSet { defaults.set(trashRetentionDays, forKey: "trashRetentionDays") }
+        didSet { defaults.set(trashRetentionDays, forKey: UserDefaultsKeys.trashRetentionDays) }
     }
     /// V6.43: typed wrapper — SettingsView PhotosSettingRadios 直接绑 TrashRetentionDays enum
     var appTrashRetentionDays: TrashRetentionDays {
@@ -77,49 +121,49 @@ final class UserSettings {
 
     /// V3.6.22: 外观模式 (SettingsView AppearanceSettingsView 写)
     var appearanceMode: Int = AppearanceMode.defaultValue.rawValue {
-        didSet { defaults.set(appearanceMode, forKey: "appearanceMode") }
+        didSet { defaults.set(appearanceMode, forKey: UserDefaultsKeys.appearanceMode) }
     }
 
     /// V5.30: 240 → 200 默认 (Photos 真版密度); SettingsView slider 写
     var thumbnailSize: Double = 200 {
-        didSet { defaults.set(thumbnailSize, forKey: "thumbnailSize") }
+        didSet { defaults.set(thumbnailSize, forKey: UserDefaultsKeys.thumbnailSize) }
     }
 
     /// V3.6.13: 侧栏选中项 (跟 sidebarSelection @AppStorage 同步)
     var sidebarSelection: String = "all" {
-        didSet { defaults.set(sidebarSelection, forKey: "sidebarSelection") }
+        didSet { defaults.set(sidebarSelection, forKey: UserDefaultsKeys.sidebarSelection) }
     }
 
     /// V5.31: importedAtDesc → filenameAsc 默认
     var sortOption: String = SortOption.filenameAsc.rawValue {
-        didSet { defaults.set(sortOption, forKey: "sortOption") }
+        didSet { defaults.set(sortOption, forKey: UserDefaultsKeys.sortOption) }
     }
 
     /// V5.17: 缩略图布局模式 (方格/按比例)
     var thumbnailLayoutMode: Int = ThumbnailLayoutMode.defaultValue.rawValue {
-        didSet { defaults.set(thumbnailLayoutMode, forKey: "thumbnailLayoutMode") }
+        didSet { defaults.set(thumbnailLayoutMode, forKey: UserDefaultsKeys.thumbnailLayoutMode) }
     }
 
     /// 侧栏列宽持久化
     var sidebarColumnWidth: Double = 220 {
-        didSet { defaults.set(sidebarColumnWidth, forKey: "sidebarColumnWidth") }
+        didSet { defaults.set(sidebarColumnWidth, forKey: UserDefaultsKeys.sidebarColumnWidth) }
     }
 
     // MARK: - V5.90: 导入/导出偏好 (平衡 LibrarySettingsView IA)
 
     /// V5.90: 导入时自动去重 (跳过已存在的图片, 跟导入流程 import 钩子用)
     var autoDeduplicate: Bool = true {
-        didSet { defaults.set(autoDeduplicate, forKey: "autoDeduplicate") }
+        didSet { defaults.set(autoDeduplicate, forKey: UserDefaultsKeys.autoDeduplicate) }
     }
 
     /// V5.90: 导入时生成缩略图
     var autoGenerateThumbnails: Bool = true {
-        didSet { defaults.set(autoGenerateThumbnails, forKey: "autoGenerateThumbnails") }
+        didSet { defaults.set(autoGenerateThumbnails, forKey: UserDefaultsKeys.autoGenerateThumbnails) }
     }
 
     /// V5.90: 默认导出格式 (jpg/png/heic)
     var defaultExportFormat: String = ExportFormat.defaultValue.rawValue {
-        didSet { defaults.set(defaultExportFormat, forKey: "defaultExportFormat") }
+        didSet { defaults.set(defaultExportFormat, forKey: UserDefaultsKeys.defaultExportFormat) }
     }
     /// V6.43: typed wrapper — SettingsView PhotosSettingRadios 直接绑 ExportFormat enum
     var appExportFormat: ExportFormat {
@@ -129,7 +173,7 @@ final class UserSettings {
 
     /// V5.90: 默认导出质量 (0.5..1.0)
     var defaultExportQuality: Double = 0.9 {
-        didSet { defaults.set(defaultExportQuality, forKey: "defaultExportQuality") }
+        didSet { defaults.set(defaultExportQuality, forKey: UserDefaultsKeys.defaultExportQuality) }
     }
 
     // MARK: - V6.21.0 (Phase 1.1 UX polish): 用户偏好 — 是否显示过 marquee hint
@@ -140,14 +184,14 @@ final class UserSettings {
 
     /// 详情列宽持久化
     var detailColumnWidth: Double = 360 {
-        didSet { defaults.set(detailColumnWidth, forKey: "detailColumnWidth") }
+        didSet { defaults.set(detailColumnWidth, forKey: UserDefaultsKeys.detailColumnWidth) }
     }
 
     // MARK: - V5.55-2: P0 滚动位置保留
     // 存当前 ScrollView 顶部可见 photo 的 UUID——下次启动恢复
     // macOS Photos.app 标准行为:重新打开图库后保留滚动位置
     var scrollAnchorPhotoID: String? = nil {
-        didSet { defaults.set(scrollAnchorPhotoID, forKey: "scrollAnchorPhotoID") }
+        didSet { defaults.set(scrollAnchorPhotoID, forKey: UserDefaultsKeys.scrollAnchorPhotoID) }
     }
 
     // MARK: - V6.12.16: App 语言选项 (简体中文 / 繁體中文 / English)
@@ -155,7 +199,7 @@ final class UserSettings {
     //   所有 SwiftUI Text + Formatter + String(localized:) 自动跟随
     //   V6.12.17 迁移 Copy dict 到 NSLocalizedString 后, 所有 UI 文案会按 language 切换
     var language: String = Language.zhHans.rawValue {
-        didSet { defaults.set(language, forKey: "language") }
+        didSet { defaults.set(language, forKey: UserDefaultsKeys.language) }
     }
 
     // V6.12.16: computed language enum——typed access 比 rawValue 字符串好用
@@ -170,7 +214,7 @@ final class UserSettings {
     //   现有 Typography token 多用 Font.system(size: X) — 不响应 dynamicTypeSize
     //   后续 V6.34 慢慢把 Typography 迁 semantic font, 这次先建基础设施
     var fontScale: String = FontScale.defaultValue.rawValue {
-        didSet { defaults.set(fontScale, forKey: "fontScale") }
+        didSet { defaults.set(fontScale, forKey: UserDefaultsKeys.fontScale) }
     }
     var appFontScale: FontScale {
         get { FontScale(rawValue: fontScale) ?? .defaultValue }
@@ -181,21 +225,21 @@ final class UserSettings {
     //   之前 @SceneStorage 只在 Settings scene 生命周期内保留, 关 app 后丢失
     //   现在持久化到 UserDefaults, 重启 app 后 Settings 默认打开上次的 category
     var lastSettingsCategory: String = SettingsCategory.general.rawValue {
-        didSet { defaults.set(lastSettingsCategory, forKey: "lastSettingsCategory") }
+        didSet { defaults.set(lastSettingsCategory, forKey: UserDefaultsKeys.lastSettingsCategory) }
     }
 
     // MARK: - V6.39.0 (Settings Refactor): 默认导入位置 (LibrarySettingsView 选择)
     //   nil = 不记忆, 每次 ⌘O 弹 NSOpenPanel; 有值 = ⌘O 自动开这个文件夹
     //   用 file:// URL 持久化 (UserDefaults 接受 String)
     var defaultImportLocation: String? = nil {
-        didSet { defaults.set(defaultImportLocation, forKey: "defaultImportLocation") }
+        didSet { defaults.set(defaultImportLocation, forKey: UserDefaultsKeys.defaultImportLocation) }
     }
 
     // MARK: - V6.39.0 (Settings Refactor): 双击照片行为 (GeneralSettingsView 选择)
     //   .immersive: 现有行为, 双击进 ImmersivePhotoView 全屏
     //   .quickLook: macOS Photos 真版行为, 双击进系统 Quick Look panel
     var doubleClickAction: String = DoubleClickAction.defaultValue.rawValue {
-        didSet { defaults.set(doubleClickAction, forKey: "doubleClickAction") }
+        didSet { defaults.set(doubleClickAction, forKey: UserDefaultsKeys.doubleClickAction) }
     }
     var appDoubleClickAction: DoubleClickAction {
         get { DoubleClickAction(rawValue: doubleClickAction) ?? .defaultValue }
@@ -216,79 +260,107 @@ final class UserSettings {
         self.defaults = defaults
 
         // 12 个键值——用 object(forKey:) + 类型转换, 缺字段或类型不匹配 fallback 到 field 默认
-        if let stored = defaults.string(forKey: "viewModeRaw") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.viewModeRaw) {
             self.viewModeRaw = stored
         }
-        if defaults.object(forKey: "showSidebar") != nil {
-            self.showSidebar = defaults.bool(forKey: "showSidebar")
+        if defaults.object(forKey: UserDefaultsKeys.showSidebar) != nil {
+            self.showSidebar = defaults.bool(forKey: UserDefaultsKeys.showSidebar)
         }
-        if defaults.object(forKey: "showDetail") != nil {
-            self.showDetail = defaults.bool(forKey: "showDetail")
+        if defaults.object(forKey: UserDefaultsKeys.showDetail) != nil {
+            self.showDetail = defaults.bool(forKey: UserDefaultsKeys.showDetail)
         }
-        if let stored = defaults.string(forKey: "accentColorID") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.accentColorID) {
             self.accentColorID = stored
         }
-        if defaults.object(forKey: "trashRetentionDays") != nil {
-            self.trashRetentionDays = defaults.integer(forKey: "trashRetentionDays")
+        if defaults.object(forKey: UserDefaultsKeys.trashRetentionDays) != nil {
+            self.trashRetentionDays = defaults.integer(forKey: UserDefaultsKeys.trashRetentionDays)
         }
-        if defaults.object(forKey: "appearanceMode") != nil {
-            self.appearanceMode = defaults.integer(forKey: "appearanceMode")
+        if defaults.object(forKey: UserDefaultsKeys.appearanceMode) != nil {
+            self.appearanceMode = defaults.integer(forKey: UserDefaultsKeys.appearanceMode)
         }
-        if defaults.object(forKey: "thumbnailSize") != nil {
-            self.thumbnailSize = defaults.double(forKey: "thumbnailSize")
+        if defaults.object(forKey: UserDefaultsKeys.thumbnailSize) != nil {
+            self.thumbnailSize = defaults.double(forKey: UserDefaultsKeys.thumbnailSize)
         }
-        if let stored = defaults.string(forKey: "sidebarSelection") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.sidebarSelection) {
             self.sidebarSelection = stored
         }
-        if let stored = defaults.string(forKey: "sortOption") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.sortOption) {
             self.sortOption = stored
         }
-        if defaults.object(forKey: "thumbnailLayoutMode") != nil {
-            self.thumbnailLayoutMode = defaults.integer(forKey: "thumbnailLayoutMode")
+        if defaults.object(forKey: UserDefaultsKeys.thumbnailLayoutMode) != nil {
+            self.thumbnailLayoutMode = defaults.integer(forKey: UserDefaultsKeys.thumbnailLayoutMode)
         }
-        if defaults.object(forKey: "sidebarColumnWidth") != nil {
-            self.sidebarColumnWidth = defaults.double(forKey: "sidebarColumnWidth")
+        if defaults.object(forKey: UserDefaultsKeys.sidebarColumnWidth) != nil {
+            self.sidebarColumnWidth = defaults.double(forKey: UserDefaultsKeys.sidebarColumnWidth)
         }
-        if defaults.object(forKey: "detailColumnWidth") != nil {
-            self.detailColumnWidth = defaults.double(forKey: "detailColumnWidth")
+        if defaults.object(forKey: UserDefaultsKeys.detailColumnWidth) != nil {
+            self.detailColumnWidth = defaults.double(forKey: UserDefaultsKeys.detailColumnWidth)
         }
         // V5.90: 4 个导入/导出偏好
-        if defaults.object(forKey: "autoDeduplicate") != nil {
-            self.autoDeduplicate = defaults.bool(forKey: "autoDeduplicate")
+        if defaults.object(forKey: UserDefaultsKeys.autoDeduplicate) != nil {
+            self.autoDeduplicate = defaults.bool(forKey: UserDefaultsKeys.autoDeduplicate)
         }
-        if defaults.object(forKey: "autoGenerateThumbnails") != nil {
-            self.autoGenerateThumbnails = defaults.bool(forKey: "autoGenerateThumbnails")
+        if defaults.object(forKey: UserDefaultsKeys.autoGenerateThumbnails) != nil {
+            self.autoGenerateThumbnails = defaults.bool(forKey: UserDefaultsKeys.autoGenerateThumbnails)
         }
-        if let stored = defaults.string(forKey: "defaultExportFormat") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultExportFormat) {
             self.defaultExportFormat = stored
         }
-        if defaults.object(forKey: "defaultExportQuality") != nil {
-            self.defaultExportQuality = defaults.double(forKey: "defaultExportQuality")
+        if defaults.object(forKey: UserDefaultsKeys.defaultExportQuality) != nil {
+            self.defaultExportQuality = defaults.double(forKey: UserDefaultsKeys.defaultExportQuality)
         }
 
         // V5.55-2 scrollAnchorPhotoID: 空字符串当 nil 处理
-        if let stored = defaults.string(forKey: "scrollAnchorPhotoID"), !stored.isEmpty {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.scrollAnchorPhotoID), !stored.isEmpty {
             self.scrollAnchorPhotoID = stored
         }
 
         // V6.12.16: language 从 UserDefaults 读——缺字段 fallback .zhHans
-        if let stored = defaults.string(forKey: "language") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.language) {
             self.language = stored
         }
         // V6.39.0: 新增 2 字段
-        if let stored = defaults.string(forKey: "defaultImportLocation") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultImportLocation) {
             self.defaultImportLocation = stored
         }
-        if let stored = defaults.string(forKey: "doubleClickAction") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.doubleClickAction) {
             self.doubleClickAction = stored
         }
+        // V6.95.2 (audit C24): bookmark 字段 init reader
+        //   优先读新 key; 缺失时尝试从 deprecated 旧 string 升级:
+        //   1) 旧 string 还原 URL → 2) 在沙盒下尝试用 .withSecurityScope 重新建 bookmark
+        //   3) 成功就写新 key + 清旧 key; 失败就保留旧 string (没权限的旧值, 触发 toast)
+        if let stored = defaults.data(forKey: UserDefaultsKeys.importLocationBookmark) {
+            self.importLocationBookmark = stored
+        } else if let legacyString = defaults.string(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString),
+                  !legacyString.isEmpty,
+                  let legacyURL = URL(string: legacyString) {
+            // V6.95.2: legacy 升级 — 旧 V6.39.1 存的 file:// 绝对路径
+            //   沙盒下该路径大概率已失效 (container path 漂移), 但仍尝试一次:
+            //   - 能 bookmark: 写新 key + 删旧 key
+            //   - 不能 bookmark: 保留旧 string, ImportViewModel 会清掉并 toast
+            do {
+                let bookmark = try legacyURL.bookmarkData(
+                    options: [.withSecurityScope],
+                    includingResourceValuesForKeys: nil,
+                    relativeTo: nil
+                )
+                self.importLocationBookmark = bookmark
+                defaults.removeObject(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString)
+                Logger.app.info("V6.95.2 migration: defaultImportLocation \(legacyString, privacy: .public) → bookmark (legacy 升级成功)")
+            } catch {
+                // 沙盒下旧路径通常已失效; 保留旧 string, 让 ImportViewModel 在下次 startImport 时
+                // 通过 fileExists 检测清掉 + toast (走原 V6.39.1 兜底路径)
+                Logger.app.warning("V6.95.2 migration: legacy defaultImportLocation \(legacyString, privacy: .public) 无法升级为 bookmark: \(String(describing: error), privacy: .public)")
+            }
+        }
         // V6.45: 持久化最后选中 category (跨 app restart 记忆)
-        if let stored = defaults.string(forKey: "lastSettingsCategory") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.lastSettingsCategory) {
             self.lastSettingsCategory = stored
         }
         // V6.58 (audit P1.1): fontScale init reader — V6.33.1 加的字段漏了 init,
         //   didSet 写得起作用但重启读不回来, 用户改字号重启后丢失
-        if let stored = defaults.string(forKey: "fontScale") {
+        if let stored = defaults.string(forKey: UserDefaultsKeys.fontScale) {
             self.fontScale = stored
         }
     }
@@ -325,6 +397,9 @@ final class UserSettings {
         // V6.22.3 (P2 #10): hasSeenOnboarding 也 reset — V6.70 删字段, 这行删
         // V6.39.0: 新增 2 字段也 reset
         defaultImportLocation = nil
+        // V6.95.2 (audit C24): bookmark 字段也 reset — 重置时一并清掉
+        importLocationBookmark = nil
+        importLocationResolvedPath = nil
         doubleClickAction = DoubleClickAction.defaultValue.rawValue
         fontScale = FontScale.defaultValue.rawValue
         // scrollAnchorPhotoID 不在 reset 范围——是 per-window 状态

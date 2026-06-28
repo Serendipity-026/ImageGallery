@@ -2,7 +2,7 @@
 //  MainSplitView.swift
 //  ImageGallery
 //
-//  三列布局：侧栏 / 内容 / 详情。
+//  两列布局：侧栏 / 内容。
 //  V3.5.17：从 ContentView.swift 拆出。
 //
 //  V6.62: NavigationSplitView 改造
@@ -12,6 +12,11 @@
 //     * 列宽拖拽调整
 //     * 侧边栏进出动画
 //
+//  V6.95.1 (Part 6): 删 Detail 列 — 单图详情已迁 ImmersivePhotoView 右列 (i 键 toggle)
+//   - 删 Detail: View 泛型 / @Binding var showDetail / detail: () -> Detail 参数
+//   - NavigationSplitView 三栏 → 两栏 (sidebar + content)
+//   - showDetail 接线由 MainSplitView 完整移除 (ImageGalleryApp ⌘I/⌘⌃D 菜单 Toggle 同步删)
+//
 //  子视图通过 @ViewBuilder 闭包传入，由 ContentView 在调用处构造。
 //
 
@@ -20,20 +25,20 @@ import UniformTypeIdentifiers
 
 /// V6.62: SwiftUI 工具栏动作合集 — 替代 AppKit NSToolbar 回调链
 /// V6.74.5: 删 onToggleDetail — 用户不要 toolbar 上 ⓘ 按钮, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
+/// V6.95.0: 删所有 `= {}` 默认闭包 — 默认空闭包掩盖未注入 bug (toolbar 按钮点了无响应). 调用方全传参.
 struct ToolbarActions {
-    var onImport: () -> Void = {}
-    var onExport: () -> Void = {}
-    var onDelete: () -> Void = {}
-    var onQuickLook: () -> Void = {}
-    var onToggleFilter: () -> Void = {}
-    var onToggleSortDirection: () -> Void = {}
+    var onImport: () -> Void
+    var onExport: () -> Void
+    var onDelete: () -> Void
+    var onQuickLook: () -> Void
+    var onToggleFilter: () -> Void
+    var onToggleSortDirection: () -> Void
 }
 
-struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
+struct MainSplitView<Sidebar: View, Center: View>: View {
     /// V6.62: SwiftUI 工具栏动作
     let toolbarActions: ToolbarActions
     
-    @Binding var showDetail: Bool
     @Binding var searchText: String
     @Binding var sortOption: SortOption
     @Binding var viewMode: ViewMode
@@ -48,6 +53,8 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
     let allFolders: [Folder]
     let allTags: [Tag]
     @State private var showingFilter = false
+    // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
+    @Environment(\.colorScheme) private var colorScheme
     @State private var showingSortPopover = false
     @State private var showingViewPopover = false
     @Binding var isDropTargeted: Bool
@@ -56,14 +63,12 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
     let onDrop: ([NSItemProvider]) -> Bool
     let sidebar: Sidebar
     let center: Center
-    let detail: Detail
 
     init(
-        showDetail: Binding<Bool>,
         isDropTargeted: Binding<Bool>,
         isBoxSelecting: Binding<Bool>,
         onDrop: @escaping ([NSItemProvider]) -> Bool,
-        toolbarActions: ToolbarActions = ToolbarActions(),
+        toolbarActions: ToolbarActions,
         searchText: Binding<String> = .constant(""),
         sortOption: Binding<SortOption> = .constant(.importedAtDesc),
         viewMode: Binding<ViewMode> = .constant(.grid),
@@ -77,11 +82,9 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
         allFolders: [Folder] = [],
         allTags: [Tag] = [],
         @ViewBuilder sidebar: () -> Sidebar,
-        @ViewBuilder center: () -> Center,
-        @ViewBuilder detail: () -> Detail
+        @ViewBuilder center: () -> Center
     ) {
         self.toolbarActions = toolbarActions
-        self._showDetail = showDetail
         self._searchText = searchText
         self._sortOption = sortOption
         self._viewMode = viewMode
@@ -99,7 +102,6 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
         self.onDrop = onDrop
         self.sidebar = sidebar()
         self.center = center()
-        self.detail = detail()
     }
 
     // V6.84: toolbar items 抽成 @ToolbarContentBuilder computed — 减少 body 链 type-check 压力
@@ -130,7 +132,7 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
                 if filterState.isActive {
                     Text("\(filterState.activeCount)")
                         .font(Typography.badge).foregroundStyle(.white)
-                        .padding(4).background(Color.red).clipShape(Circle())
+                        .padding(Spacing.xs).background(Color.red).clipShape(Circle())
                         .offset(x: 8, y: -8)
                 }
             }
@@ -172,7 +174,7 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
                     sortFieldRow(icon: "arrow.up.arrow.down", name: "自定义排序",
                                   isActive: sortOption == .customOrder, direction: nil)
                         .onTapGesture { sortOption = .customOrder; showingSortPopover = false }
-                }.padding(8).frame(width: 200)
+                }.padding(Spacing.sm).frame(width: 200)
             }
         }
         ToolbarItem {
@@ -183,14 +185,14 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(ViewMode.allCases) { mode in
                         Button { viewMode = mode; showingViewPopover = false } label: {
-                            Label(mode.label, systemImage: mode.icon).font(.body)
+                            Label(mode.label, systemImage: mode.icon)Typography.body
                                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                         }.buttonStyle(.plain)
                         .padding(.horizontal, 12).padding(.vertical, 5)
-                        .background(mode == viewMode ? Color.accentColor.opacity(0.12) : Color.clear)
+                        .background(mode == viewMode ? Surface.selected(for: colorScheme) : Color.clear)
                         .cornerRadius(4)
                     }
-                }.padding(6).frame(width: 140)
+                }.padding(Spacing.xsPlus).frame(width: 140)
             }
         }
         // V6.79: toolbar 缩略图大小控件 — 1 个 Slider 替代 +- 两个 button
@@ -198,7 +200,7 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
         //   SettingsView slider 已删 (V6.79.2), toolbar 唯一入口
         //   Photos 真版 view options 模式: toolbar 内嵌 slider (SwiftUI Slider 在 macOS 是 NSSlider)
         ToolbarItem {
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.xsPlus) {
                 Slider(value: $thumbnailSize, in: 100...250, step: 10)
                     .frame(width: 120)
                     .accessibilityLabel("缩略图大小")
@@ -212,9 +214,9 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
         ToolbarItem {
             Button { toolbarActions.onImport() } label: {
                 if importProgress > 0 {
-                    HStack(spacing: 4) {
+                    HStack(spacing: Spacing.xs) {
                         ProgressView(value: importProgress).progressViewStyle(.linear).frame(width: 36)
-                        Text("\(Int(importProgress * 100))%").font(.caption2.monospacedDigit())
+                        Text("\(Int(importProgress * 100))%")Typography.caption2.monospacedDigit()
                     }
                 } else {
                     Label("导入", systemImage: "square.and.arrow.down").labelStyle(.iconOnly)
@@ -222,29 +224,26 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
             }
             .help(importProgress > 0 ? "导入中..." : "导入 (⌘O)")
         }
-        // V6.74.5: 删 .primaryAction ⓘ 按钮 — 用户不要 toolbar 上 toggle 详情面板的入口
-        //   详情面板仍可通过 ⌘I / ⌘⌃D (ImageGalleryApp View menu Toggle) 控制
-        //   隐藏详情面板 + showDetail toggle 路径: ImageGalleryApp.swift:323/329 Toggle menu
+        // V6.95.1 (Part 6): 删 .primaryAction ⓘ 注释 — 详情面板已从主窗口整体移除
+        //   单图详情列由 ImmersivePhotoView 内置 (i 键 toggle 320pt 右列)
+        //   主窗口 toolbar 维持 8 项 (导出/删除/预览/筛选/排序/视图/slider/导入)
     }
 
     var body: some View {
+        // V6.95.1 (Part 6): 删 detail 列 (主窗口只留 sidebar │ content)
+        //   NavigationSplitView 两栏模式 — sidebar 折叠/列宽仍走原生 API
+        //   单图详情已迁 ImmersivePhotoView 内 HStack 右列 (320pt, i 键 toggle)
         NavigationSplitView {
             sidebar
                 .navigationSplitViewColumnWidth(min: 160, ideal: 220, max: 320)
-        } content: {
-            center
         } detail: {
-            if showDetail {
-                detail
-                    .navigationSplitViewColumnWidth(min: 200, ideal: 280, max: 500)
-            }
+            center
         }
-        .toolbar { toolbarContent;
-            ToolbarItem {
-                Button { toolbarActions.onExport() } label: {
-                    Label("导出", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
-                }.help("导出")
-            }
+        // V6.93: 删 L243-247 重复的导出 ToolbarItem — toolbarContent 已包含导出 button (L111-113)
+        //   V6.83 revert toolbar 分组时遗留的兜底代码, 一直未清, 导致 toolbar 有 2 个相同导出 button
+        //   toolbarContent 是私有 @ToolbarContentBuilder 包含 9 个 ToolbarItem (导出/删除/预览/筛选/排序/视图/slider/导入/回退 export 兜底)
+        //   删重复后 .toolbar { toolbarContent } 单一来源, 跟 segmented Picker(.segmented) 单一来源模式一致
+        .toolbar { toolbarContent
             }.searchable(text: $searchText, placement: .toolbar, prompt: Copy.searchPlaceholder) {
             // V6.74.4: 搜索自动建议 — 显示最近 20 个搜索词 (Photos / Finder 范式)
             //   点 suggestion → searchCompletion 自动填入 searchText → 走 binding setter
@@ -262,13 +261,11 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
         }
         .onSubmit(of: .search) { onSearchSubmit(searchText) }
         .scrollDisabled(isBoxSelecting)
-        // V6.84: toolbar 升级 — `.toolbarBackground(.bar, for: .toolbar)` + `.toolbarRole(.editor)`
-        //   V6.80 用 .background(.regularMaterial) 是 generic background, V6.84 改 Photos 真版 toolbar API:
-        //   - .toolbarBackground(.bar): macOS 14+ Apple standard toolbar background (跟 Photos 一致)
-        //   - .toolbarRole(.editor): macOS 14+ 让 toolbar 渲染走 editor 角色 (Photos/Finder editor toolbar pattern)
-        //   - Slider 保留: SwiftUI Slider 在 macOS 是 NSSlider 包 NSHostingView, 已经是原生 AppKit 控件
-        //   - 删 .background(.regularMaterial) 避免跟 .toolbarBackground 双背景叠加
-        .toolbarBackground(.bar)  // macOS 14+ — Apple standard toolbar background (Photos 真版)
+        // V6.85: 取消 toolbar 磨砂玻璃效果
+        //   V6.84 加的 .toolbarBackground(.bar, for: .windowToolbar) 用户实测仍觉得磨砂感过重
+        //   改成走系统默认 toolbar 样式 (无额外 background) — 跟 V6.80 之前 V6.62 一样
+        //   保留 .toolbarRole(.editor) — editor role 影响 item 视觉锤/间距, 跟磨砂玻璃独立
+        //   macOS 系统默认 toolbar 已有微妙 separator/divider, 不需要 SwiftUI 手动铺材质
         .toolbarRole(.editor)  // macOS 14+ — editor toolbar role (Photos 真版)
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted, perform: onDrop)
         .overlay {
@@ -282,14 +279,14 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
     // V6.80: 暂不引入 toolbarBackground API — SDK 签名未实测验证, 后续 V6.81+ 实施
     private func sortFieldRow(icon: String, name: String, isActive: Bool, direction: String?) -> some View {
         HStack {
-            Label(name, systemImage: icon).font(.body).foregroundStyle(isActive ? .primary : .secondary)
+            Label(name, systemImage: icon)Typography.body.foregroundStyle(isActive ? .primary : .secondary)
             Spacer()
             if let dir = direction {
-                Text(dir).font(.caption).foregroundStyle(.secondary)
+                Text(dir)Typography.caption.foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(isActive ? Color.accentColor.opacity(0.12) : Color.clear)
+        .background(isActive ? Surface.selected(for: colorScheme) : Color.clear)
         .cornerRadius(4)
         .contentShape(Rectangle())
     }
@@ -307,16 +304,16 @@ struct MainSplitView<Sidebar: View, Center: View, Detail: View>: View {
                     style: StrokeStyle(lineWidth: 4, dash: [8, 4])
                 )
                 .padding(Spacing.sm)
-            VStack(spacing: 12) {
+            VStack(spacing: Spacing.md) {
                 Image(systemName: "square.and.arrow.down.fill")
                     .font(Typography.emptyStateIconLarge)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.tint)
                 Text(Copy.dropReleaseToImport)
-                    .font(.title.weight(.semibold))
+                    Typography.title.weight(.semibold)
                     .foregroundStyle(.primary)
                 Text(Copy.dropSupportedTypes)
-                    .font(.callout)
+                    Typography.callout
                     .foregroundStyle(.secondary)
             }
         }

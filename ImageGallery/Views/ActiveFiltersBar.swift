@@ -26,13 +26,15 @@ struct ActiveFiltersBar: View {
     @Binding var filterState: FilterState
     let allFolders: [Folder]
     let allTags: [Tag]
+    // V6.95.3 (visual V-1.1): colorScheme 注入 — 暗色下 chip 走 Surface.selectedDark
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if !filterState.isActive {
             EmptyView()
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
+                HStack(spacing: Spacing.xsPlus) {
                     // V5.61-2: folder 同类合并——5 个 → 1 个 "folder · 5" chip + Menu 展开
                     if !filterState.folders.isEmpty {
                         groupedFilterMenu(
@@ -92,7 +94,7 @@ struct ActiveFiltersBar: View {
                         filterState = .empty
                     } label: {
                         Text(Copy.clearAllFilters)
-                            .font(.caption)
+                            Typography.caption
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
@@ -124,14 +126,14 @@ struct ActiveFiltersBar: View {
         Menu {
             content()
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: Spacing.xs) {
                 Image(systemName: icon)
-                    .font(.caption2)
+                    Typography.caption2
                 Text(Copy.activeFilterChip(label: label, count: count))
-                    .font(.caption)
+                    Typography.caption
                 // V5.61-2: chevron 暗示"可展开"——macOS 标准 Menu 视觉
                 Image(systemName: "chevron.down")
-                    .font(.caption2)
+                    Typography.caption2
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 8)
@@ -150,14 +152,14 @@ struct ActiveFiltersBar: View {
 
     @ViewBuilder
     private func chip(icon: String, label: String, onRemove: @escaping () -> Void) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Spacing.xs) {
             Image(systemName: icon)
-                .font(.caption2)
+                Typography.caption2
             Text(label)
-                .font(.caption)
+                Typography.caption
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.caption2)
+                    Typography.caption2
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
@@ -169,7 +171,7 @@ struct ActiveFiltersBar: View {
         //   跟 grouped menu 的 .quaternary 容器色形成对比:
         //   - 单 chip = "已激活" (accent 实色暗示激活状态)
         //   - grouped menu = "容器 (可展开)" (.quaternary 暗示中性容器)
-        .background(Color.accentColor.opacity(0.15))
+        .background(Surface.selected(for: colorScheme))
         .clipShape(Capsule())
         // V4.56.0: chip 渐出过渡——filterState 变化时（chip 从 ForEach 移除）触发
         //   仿 V3.6.38 多选 ✓ 圆点 .transition(.scale.combined(with: .opacity))

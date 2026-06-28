@@ -109,6 +109,8 @@ struct SidebarView: View {
     //   现在模型层缓存, count 不变复用 cache; count 变触发失效重算
     // V6.28: libraryStats 在 model.grid
     private var libraryStats: PhotoStatsSnapshot { model.grid.libraryStats }
+    // V6.95.3 (visual V-1.1): colorScheme 注入 — folder drop target 走 Surface.dropTarget(for:)
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         // V4.1.0f: 侧栏完全"无 UI"——hide 按钮搬回主工具栏
@@ -128,6 +130,8 @@ struct SidebarView: View {
 
     /// V3.5.15: 纯导航侧栏，搜索在工具栏（V3.5.14 的侧栏顶部搜索框已移除）
     /// V4.0.0.5: 把原 body 内的 List 抽到独立 var，让 sidebarTopBar + sidebarContent 组装
+    /// V6.96: 顶部 + 底部加 padding — 跟 macOS 真版 sidebar 一致 (breathing room)
+    ///   之前 List 顶/底贴 sidebar 边缘, 视觉上挤
     @ViewBuilder
     private var sidebarContent: some View {
         List(selection: $selection) {
@@ -149,6 +153,13 @@ struct SidebarView: View {
                 sidebarRow(icon: "externaldrive", label: Copy.sidebarLargeFiles, count: libraryStats.largeFilesCount, target: .largeFiles, iconColor: SidebarStyle.iconColorLarge)
             } label: {
                 Text(Copy.sidebarSectionLibrary).font(Typography.sidebarSectionHeader)
+                    // V6.95 A: uppercase + tracking 0.8 — Photos 真版 sidebar section header 风格
+                    .textCase(.uppercase).tracking(0.8)
+                    // V6.96 P4: section header 上下间距 — section 视觉分组更明显
+                    //   顶部 6pt 让 section header 跟上一个 section 的最后 row 分层
+                    //   底部 2pt 让 section header 跟本 section 第一个 row 紧凑
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
             }
 
             // ─── 智能文件夹（DisclosureGroup + 底部新建入口）───
@@ -164,6 +175,11 @@ struct SidebarView: View {
                     .font(Typography.sidebarCount)
                 } label: {
                     Text(Copy.sidebarSectionSmartFolders).font(Typography.sidebarSectionHeader)
+                    // V6.95 A: uppercase + tracking 0.8
+                    .textCase(.uppercase).tracking(0.8)
+                    // V6.96 P4: section header 上下间距
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
                 }
             }
 
@@ -182,6 +198,11 @@ struct SidebarView: View {
                 .font(Typography.sidebarCount)
             } label: {
                 Text(Copy.sidebarSectionFolders).font(Typography.sidebarSectionHeader)
+                    // V6.95 A: uppercase + tracking 0.8
+                    .textCase(.uppercase).tracking(0.8)
+                    // V6.96 P4: section header 上下间距
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
             }
 
             // ─── 标签 ───
@@ -213,6 +234,11 @@ struct SidebarView: View {
                 .font(Typography.sidebarCount)
             } label: {
                 Text(Copy.sidebarSectionTags).font(Typography.sidebarSectionHeader)
+                    // V6.95 A: uppercase + tracking 0.8
+                    .textCase(.uppercase).tracking(0.8)
+                    // V6.96 P4: section header 上下间距
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
             }
 
             // ─── Section 4: 最近删除（单独 section，底部入口）───
@@ -245,6 +271,11 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
         .listRowSeparator(.hidden)
+        // V6.96: 顶部 + 底部 padding — 跟 macOS 真版 sidebar 一致 (breathing room)
+        //   之前 List 顶/底贴 sidebar 边缘, 视觉上挤
+        //   12pt 上下 — macOS Sonoma+ System Settings sidebar 顶/底 padding 标准
+        .padding(.top, 12)
+        .padding(.bottom, 12)
         // V5.51: "图馆" → "图库" typo 修复 + 走 Term.library 字典
         .navigationTitle(Term.library)
 
@@ -464,9 +495,9 @@ struct SidebarView: View {
         do {
             allPhotos = try context.fetch(FetchDescriptor<Photo>(predicate: #Predicate { idsToTrash.contains($0.id) }))
         } catch {
-            // V6.62: fetch 失败 toast 提示
+            // V6.95.0: 之前错用 toastBatchMoveFetchFailed (拖到废纸篓的 fetch 失败用移动文案, 用户看不懂)
             model.enqueueToast(
-                Copy.toastBatchMoveFetchFailed(error.localizedDescription),
+                Copy.toastTrashFetchFailed(error.localizedDescription),
                 type: .error
             )
             return 0
@@ -488,7 +519,7 @@ struct SidebarView: View {
         ZStack {
             RoundedRectangle(cornerRadius: Radius.sm)
                 .fill(dropTargetFolderID == folder.id
-                      ? Color.accentColor.opacity(0.28)
+                      ? Surface.dropTarget(for: colorScheme)
                       : Color.clear)
                 .padding(-4)
             RoundedRectangle(cornerRadius: Radius.sm)

@@ -97,6 +97,8 @@ struct PhotoGridView: View {
     let onReorder: () -> Void
     // V6.22.1 (P2 #2): 旋转回调 — caller (ContentView) 传 model.rotateSelected closure
     let onRotate: (Photo, Bool) -> Void
+    // V6.94.1 (P0 #3): 标注回调 — caller (ContentView) 传 NotificationCenter.post(.markupRequested) closure
+    let onMarkup: () -> Void
 
     // ─── 综合筛选 ───
     // V3.6.5: 从 computed property 改为 @State 缓存 + filterSignature 失效
@@ -735,7 +737,9 @@ struct PhotoGridView: View {
             onTap: handleTap,
             onDoubleTap: onDoubleTap,
             // V6.22.1 (P2 #2): 旋转回调 — 透传 ContentView 传的 { model.rotateSelected(clockwise:) }
-            onRotate: onRotate
+            onRotate: onRotate,
+            // V6.94.1 (P0 #3): 标注回调 — 透传 ContentView 传的 { NotificationCenter.post(.markupRequested) }
+            onMarkup: onMarkup
         )
     }
 

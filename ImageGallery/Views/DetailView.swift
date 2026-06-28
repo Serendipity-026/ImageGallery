@@ -34,6 +34,10 @@ struct DetailView: View {
    var onError: (String) -> Void = { _ in }
     // V6.XX: 搜索结果高亮——接收搜索文本，文件名匹配时用 accent 色标记
     var searchText: String = ""
+    // V6.95.1: 沉浸式场景下大图在 ImmersivePhotoView 外部左侧列, DetailView 只渲染右侧 info 卡片
+    //   true = 隐藏 bigImageCard (ImmersivePhotoView 嵌入用法)
+    //   false (默认) = 渲染 bigImageCard + info 卡片 (主窗口老用法, B 之后不再用但保留 API)
+    var hideBigImage: Bool = false
 
     // 弹窗控制
     @State private var showingAddTagAlert = false
@@ -82,8 +86,11 @@ struct DetailView: View {
         //   现在: 大图 (60%) + spacing.lg + [info+tags+operations] 1 个 VStack 内部 spacing.md
         VStack(alignment: .leading, spacing: 0) {
             // 1️⃣ 大图区（layoutPriority 让图片占满可用空间，元数据区自然高度）
-            bigImageCard
-                .layoutPriority(1)
+            //   V6.95.1: 沉浸式场景 hideBigImage=true 跳过 (大图在 ImmersivePhotoView 左列)
+            if !hideBigImage {
+                bigImageCard
+                    .layoutPriority(1)
+            }
 
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 // 2️⃣ 信息区（文件名 + 元数据）
@@ -208,7 +215,7 @@ struct DetailView: View {
                         NSWorkspace.shared.open(photo.fileURL.deletingLastPathComponent())
                     } label: {
                         Label(Copy.detailShowInFinder, systemImage: IconNames.folder)
-                            .font(.caption)
+                            Typography.caption
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -416,7 +423,7 @@ struct DetailView: View {
                     }
                     .padding(.vertical, Spacing.xs)
                 } else {
-                    FlowLayout(spacing: 6) {
+                    FlowLayout(spacing: Spacing.xsPlus) {
                         ForEach(photo.tags) { tag in
                             TagChip(tag: tag) {
                                 removeTag(tag)
@@ -445,7 +452,7 @@ struct DetailView: View {
                 Button(role: .destructive) {
                     showingDeleteConfirm = true
                 } label: {
-                    HStack(spacing: 4) {
+                    HStack(spacing: Spacing.xs) {
                         Image(systemName: "trash")
                         Text(Copy.delete)
                             .lineLimit(1)
@@ -514,8 +521,9 @@ struct DetailView: View {
         let oldURL = target.fileURL
         let newURL = oldURL.deletingLastPathComponent().appendingPathComponent(trimmed)
 
-        // 避免重名：若新 URL 已存在，放弃
+        // V6.95.0: 避免重名时给用户提示 (之前静默 return 让用户困惑)
         if FileManager.default.fileExists(atPath: newURL.path) && newURL != oldURL {
+            onError(Copy.renameTargetExists(trimmed))
             return
         }
 
@@ -634,7 +642,7 @@ private struct RatingStarsView: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.sm) {
             ForEach(1...5, id: \.self) { n in
                 Button {
                     // 同星再点归 0（清除）——V5.8 行为不变
@@ -668,7 +676,7 @@ struct TagChip: View {
     private var tagColor: Color { Color(hex: tag.colorHex) }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Spacing.xs) {
             Circle()
                 .fill(tagColor)
                 .frame(width: 10, height: 10)
@@ -679,7 +687,7 @@ struct TagChip: View {
                 onRemove()
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.caption2)
+                    Typography.caption2
                     .foregroundStyle(isHovered ? tagColor : .secondary)
             }
             .buttonStyle(.plain)

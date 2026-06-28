@@ -98,7 +98,7 @@ struct KeyboardShortcutsSheet: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(title)
                 .font(Typography.headline)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 ForEach(items) { item in
                     ShortcutRow(item: item)
                 }

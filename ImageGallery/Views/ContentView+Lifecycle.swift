@@ -60,7 +60,8 @@ extension View {
         selection: SelectionState,
         sidebarSelection: SidebarSelection?,
         showSidebar: Bool,
-        showDetail: Bool,
+        // V6.95.1 (Part 6): 删 showDetail: Bool 参数 — MainSplitView Detail 列移除
+        //   单图详情已迁 ImmersivePhotoView 内右列, 主窗口不再需 detail 接线
         filterState: FilterState,
         visiblePhotos: [Photo],
         batchDeleteTitle: String,
@@ -96,8 +97,8 @@ extension View {
         onRestoreSelection: @escaping () -> SidebarSelection?,
         onSerializeSidebarSelection: @escaping (SidebarSelection?) -> String,
         onClearSelectionOnFilterChange: @escaping () -> Void,
-        // V6.74.2: 删 onSyncTitlebarAccessory / onToggleShowDetail — ⓘ 按钮走 SwiftUI .toolbar .primaryAction (V6.74.1)
-        //   showDetail 现在只受 MainSplitView .primaryAction 按钮 / ⌘I / ⌘⌃D toggle (ImageGalleryApp Toggle menu)
+        // V6.95.1 (Part 6): 删 onToggleShowDetail / onSyncTitlebarAccessory 注释 — MainSplitView 详情列移除
+        //   ⌘I / ⌘⌃D 菜单 Toggle 同步从 ImageGalleryApp 删 (用户视觉入口已统一到 ImmersivePhotoView i 键)
         onPurgeExpiredTrashOnStartup: @escaping () -> Void,
         onCheckStorage: @escaping () -> Void,
         onMigrateFavoriteToRating: @escaping () -> Void
@@ -210,6 +211,10 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: .emptyTrashRequested)) { _ in
                 model.grid.emptyTrash()
             }
+            // V6.94.1: Markup sheet — 弹 MarkupSheet (NSBezierPath 自绘) — P0 #3 Markup feature
+            //   接收 model.grid.showingMarkupSheet, 选中 1 张图时启用, 0/多张图时弹 toast 提示
+            // V6.95.0: 传 Binding<Bool> 而非 Bool — markupSheet(model:showingSheet:) 已升级签名
+            .markupSheet(model: model, showingSheet: bindableGrid.showingMarkupSheet)
             // V6.74.0: View 菜单 ⌘Y / ⌘[ / ⌘] 桥接 — 取代 ToolbarController.shared.onXxx nil closure 死路径
             //   V6.62 注释说 "SwiftUI toolbar 替代 AppKit NSToolbar", 但 menu button 仍调 ToolbarController.shared.onQuickLook?()
             //   onQuickLook 永远 nil (configureToolbar 早返没赋值). 修法跟 .newFolderRequested 同 pattern — NotificationCenter.
@@ -222,6 +227,11 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: .navigateNextRequested)) { _ in
                 model.grid.goNext()
             }
+            // V6.94.1: Markup (PencilKit 标注) — Edit menu ⌘M 触发 → 弹 MarkupSheet
+            //   P0 #3 Markup feature — 跟 .quickLookRequested 同 pattern (NotificationCenter)
+            .onReceive(NotificationCenter.default.publisher(for: .markupRequested)) { _ in
+                model.grid.showingMarkupSheet = true
+            }
             // V6.74.2: 删 .onChange(of: filterState.activeCount) → ToolbarController.shared.filterActiveCount = count
             //   ToolbarController 整文件删, SwiftUI .toolbar 红圈 badge 直接读 filterState.activeCount (MainSplitView.swift:133)
             // V5.62-2: 外部 filterState 变化推送 (如 chip × 删除, ActiveFiltersBar 弹 Menu 删)
@@ -233,15 +243,8 @@ extension View {
                     onSelectionEscape()
                 }
             }
-            // V6.74.2: 删 .onChange(of: showDetail) → onSyncTitlebarAccessory(newValue)
-            //   ⓘ 按钮走 SwiftUI .toolbar .primaryAction (V6.74.1), showDetail 变化由 SwiftUI 自动 re-render ⓘ icon
-            //   不需要 ContentView 桥接 syncTitlebarAccessory (TitlebarAccessoryController 整文件删)
-            // V5.60-8: 删 V5.23 的 .onChange(of: selection.hasSelection) { showDetail = hasSelection }
-            //   原因: 用户要求"详情面板常驻" (V5.60-1), V5.23 的"选即显/取消即隐" 冲突
-            //   Bug 表现: 点缩略图进入 immersive → ESC 退出 → 详情面板消失 (因 hasSelection 在 re-render
-            //     瞬间被认为 false, 触发 V5.23 把 showDetail 设为 false)
-            //   修法: 删 onChange——showDetail 现在只受 V5.60-1 默认 (true) + 手动 toggle (⌘I/⌘⌃D/titlebar) 控制
-            //   selection 仍保留 onChange (如有别处用), 但不再影响 showDetail
+            // V6.95.1 (Part 6): 删 onChange(of: showDetail) + onChange(of: selection.hasSelection) 注释
+            //   详情面板 toggle 路径在主窗口整体移除, showDetail 参数已无, onChange 监听目标也消失
             .task {
                 model.modelContext = modelContext
                 // V6.28: @Query cache 推 model.grid
@@ -269,8 +272,11 @@ extension View {
                 guard !urls.isEmpty else { return }
                 // V6.22.11: 直接调 importPhotos 跳过 duplicate check dialog (测试不要 dialog)
                 //   runImportWithDuplicateCheck 走 async checkDuplicatesAsync 会弹 dialog 阻塞测试
+                // V6.95.0: importPhotos 改 async, Task 包一层
                 model.importVM.importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-                model.importVM.importPhotos(urls: urls)
+                Task { @MainActor in
+                    await model.importVM.importPhotos(urls: urls)
+                }
             }
             // V6.28: .onChange 推 model.grid
             .onChange(of: allPhotos) { _, new in model.grid.allPhotos = new }
@@ -349,6 +355,26 @@ extension View {
                 guard !urls.isEmpty else { return }
                 model.grid.sharingURLs = urls
             }
+    }
+
+    // V6.94.1: MarkupSheet — P0 #3 Markup feature
+    //   弹 MarkupSheet (NSBezierPath 自绘 + 工具栏), Edit menu ⌘M 触发
+    //   选中 1 张图时启用 (P0 #3 标注单图模式), 0/多张图弹 toast 提示
+    //   跟 shareSheet 同模式 (extension View, .sheet + bindable)
+    @MainActor
+    func markupSheet(model: ContentViewModel, showingSheet: Binding<Bool>) -> some View {
+        // V6.95.0: 第 2 参从 Bool 改 Binding<Bool> — 之前接 Bool 时在 .sheet(isPresented:) 内部
+        //   用 bindable() 重新包, 等于闭包 setter 不能反向通知 model. 改成传 Binding 让 SwiftUI
+        //   sheet 状态完全跟 Bindable(model.grid).showingMarkupSheet 双向同步, 避免 dismiss 边角案例
+        self.sheet(isPresented: showingSheet) {
+            if let resolved = model.grid.resolvedSingle {
+                MarkupSheet(photo: resolved.photo)
+            } else {
+                // 0 张或多张图选 — 弹空视图, dismiss 后回到 grid
+                // (理论上 .onReceive 已 check 选中, 这里兜底)
+                EmptyView()
+            }
+        }
     }
 
     private func bindable(_ isPresent: Bool, onDismiss: @escaping () -> Void = {}) -> Binding<Bool> {

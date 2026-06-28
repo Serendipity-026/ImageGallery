@@ -69,12 +69,13 @@ struct SidebarStyleTests {
 
     // MARK: - 状态色
 
-    @Test func activeBackgroundUsesSystemSelectedContent() {
-        // V6.61: 选中态改用 NSColor.selectedContentBackgroundColor 系统实色
-        //   替代 V6.32.1 的 Surface.selectedLight (0.12 opacity accent)
-        //   理由: macOS Photos / Finder 选中态都用系统实色, light/dark 自动适配
-        let systemColor = Color(nsColor: .selectedContentBackgroundColor)
-        #expect(SidebarStyle.activeBackground == systemColor)
+    @Test func activeBackgroundUsesAccentTint() {
+        // V6.96: 选中态改 Color.accentColor.opacity(0.15) — 跟 macOS Sonoma+ Photos 真版一致
+        //   之前 V6.61 NSColor.selectedContentBackgroundColor 系统灰色 (跟 accent 脱钩)
+        //   现在 accent tint (0.15 opacity) — 选中态跟 accent color 主题联动
+        //   Photos 真版选中态用 accent color tint (半透明), 跟 macOS 真版一致
+        let expected = Color.accentColor.opacity(0.15)
+        #expect(SidebarStyle.activeBackground == expected)
     }
 
     @Test func hoverBackgroundMatchesSurfaceHover() {
@@ -82,11 +83,11 @@ struct SidebarStyleTests {
         #expect(SidebarStyle.hoverBackground == Surface.hover)
     }
 
-    @Test func labelActiveIsWhiteAndDifferFromDefault() {
-        // V6.61: labelActive 改 .white (跟 macOS 系统选中行白字一致)
-        //   labelDefault + labelHover 都是 .primary (hover 不变色, 只 active 变白)
-        //   只 active 一档跟 default/hover 不同, 通过背景 activeBackground 反衬
-        #expect(SidebarStyle.labelActive == Color.white)
+    @Test func labelActiveIsAccentAndDifferFromDefault() {
+        // V6.96: labelActive 改 .accentColor (跟 macOS Sonoma+ 真版一致)
+        //   之前 V6.61 .white 适配旧灰色 activeBackground, 现在 activeBackground 改 accent tint
+        //   labelDefault + labelHover 都是 .primary (hover 不变色, 只 active 变 accent)
+        #expect(SidebarStyle.labelActive == Color.accentColor)
         #expect(SidebarStyle.labelDefault == Color.primary)
         #expect(SidebarStyle.labelActive != SidebarStyle.labelDefault)
     }
@@ -96,11 +97,10 @@ struct SidebarStyleTests {
         #expect(SidebarStyle.iconDefault == Color.secondary)
     }
 
-    @Test func iconActiveIsWhite() {
-        // V6.61: 选中态 icon 改 .white (跟 macOS 系统选中白字一致)
-        //   替代 V4.6.0 的 Color.accentColor
-        //   hover 态仍走 iconActive (跟 labelActive 同步)
-        #expect(SidebarStyle.iconActive == Color.white)
+    @Test func iconActiveIsAccent() {
+        // V6.96: 选中态 icon 改 .accentColor — 跟 labelActive 同步
+        //   之前 V6.61 .white 适配旧灰色 activeBackground
+        #expect(SidebarStyle.iconActive == Color.accentColor)
     }
 
     // MARK: - section header

@@ -8,7 +8,6 @@
 import SwiftUI
 import AppKit
 import SwiftData
-import Combine  // V4.36.x: 保留——HistoryStore/ImageGalleryUndoManager 等用 @Published
 import os  // V6.08: ModelContainer 启动失败 log
 
 // MARK: - P4.2: 通知名 (File 菜单 ⌘⇧R → ContentView batchRenameSheet 监听)
@@ -25,6 +24,9 @@ extension Notification.Name {
     static let quickLookRequested = Notification.Name("com.iridescent.ImageGallery.quickLookRequested")
     static let navigatePrevRequested = Notification.Name("com.iridescent.ImageGallery.navigatePrevRequested")
     static let navigateNextRequested = Notification.Name("com.iridescent.ImageGallery.navigateNextRequested")
+    // V6.94.1: Markup (PencilKit 标注) P0 #3 — Edit menu ⌘M 触发
+    //   ContentView .onReceive 监听 → showingMarkup = true → 弹 MarkupSheet
+    static let markupRequested = Notification.Name("com.iridescent.ImageGallery.markupRequested")
 }
 
 // AppDelegate：处理应用层 macOS 事件
@@ -37,10 +39,32 @@ extension Notification.Name {
 //   - Photos.app / Finder / Safari 标准行为: 关在哪开回来还在哪
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // V3.7.1: frame 持久化 4 个 key
-    private static let sizeWKey = "imageGalleryWindowSizeW"
-    private static let sizeHKey = "imageGalleryWindowSizeH"
-    private static let posXKey = "imageGalleryWindowPosX"
-    private static let posYKey = "imageGalleryWindowPosY"
+    // V6.95.1 (audit C22): 改走 UserDefaultsKeys 集中常量, 改 key 字符串只改一处
+    private static let sizeWKey = UserDefaultsKeys.windowSizeWidth
+    private static let sizeHKey = UserDefaultsKeys.windowSizeHeight
+    private static let posXKey = UserDefaultsKeys.windowPosX
+    private static let posYKey = UserDefaultsKeys.windowPosY
+    // V6.95.0: observer token — DistributedNotificationCenter.addObserver 需配对 removeObserver
+    //   retained as ivar so applicationWillTerminate 能 unregister
+    private var accessibilityObserverToken: NSObjectProtocol?
+
+    // V6.94.0: -uitest-reset-store 在 applicationWillFinishLaunching 处理 (早于 init)
+    //   必须在 ImageGalleryApp.init() 之前删 SwiftData store + WAL files,
+    //   否则 ModelContainer 第一次 try 命中旧文件句柄, 删文件会被拒
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // V6.94.0: 不调 super.perform — NSObject 没有默认 applicationWillFinishLaunching 实现
+        //   (NSApplicationDelegate 是 protocol, 协议方法默认实现就是空)
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-uitest-reset-store") {
+            // V6.94.0: 用 ModelConfiguration 默认 url (跟 ImageGalleryApp.init 同一路径) — 单一真相源
+            let config = ModelConfiguration()
+            try? FileManager.default.removeItem(at: config.url)
+            // V6.94.0: 删 WAL files (.store-shm + .store-wal) — SQLite lock 残留
+            try? FileManager.default.removeItem(at: config.url.appendingPathExtension("shm"))
+            try? FileManager.default.removeItem(at: config.url.appendingPathExtension("wal"))
+            NSLog("V6.94.0: reset SwiftData store at \(config.url) for XCUITest")
+        }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // V6.22.10 (XCUITest): UI test launch arg 解析 — 在 setUp/tearDown 之前清 UserDefaults
@@ -64,7 +88,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // V6.XX: 减少动态效果——读取系统 accessibility 设置
         //   Animations 枚举检查 reduceMotionOverride 标志，开启时所有 token 返回 nil
         reduceMotionOverride = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        DistributedNotificationCenter.default().addObserver(
+        // V6.95.0: 保存 observer token, applicationWillTerminate removeObserver 释放
+        //   之前裸 addObserver 永不释放, 进程退出时由 OS 兜底, 但 hot-reload/开发
+        //   反复启停会累积闭包持有 (memory: distributed-notification-leak)
+        accessibilityObserverToken = DistributedNotificationCenter.default().addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
             object: nil,
             queue: .main
@@ -137,6 +164,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        // V6.95.0: 释放 DistributedNotificationCenter observer (匹配 addObserver)
+        if let token = accessibilityObserverToken {
+            DistributedNotificationCenter.default().removeObserver(token)
+            accessibilityObserverToken = nil
+        }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return true
     }
@@ -181,7 +216,9 @@ struct ImageGalleryApp: App {
         // V3.6.7: 显式 VersionedSchema + MigrationPlan
         // 之前用 [Photo.self, Folder.self, Tag.self] 隐式 schema，依赖 SwiftData 轻量级自动迁移
         // 显式后：schema 版本可追溯 + 未来加字段有安全迁移路径
-        let schema = Schema(versionedSchema: ImageGallerySchemaV1.self)
+        // V6.94.1: 改用 ImageGallerySchemaV3 (最新) — target schema 必须是最高版本
+        //   migrationPlan 自动检测 V1/V2 store → lightweight V1→V2→V3 顺序应用
+        let schema = Schema(versionedSchema: ImageGallerySchemaV3.self)
         // ModelConfiguration() 默认值：sqlite store 在 Application Support/ 目录
         let config = ModelConfiguration()
         // V6.08: try! → do/catch + 自动重置 store——SwiftData 损坏 / schema 不兼容自愈
@@ -225,7 +262,7 @@ struct ImageGalleryApp: App {
         }
     }
 
-    private static let logger = Logger(subsystem: "com.imagegallery.app", category: "App")
+    private static let logger = Logger.app  // V6.95.1 (audit C23): 走 Log.swift 集中常量, 取代 ad-hoc subsystem
 
     // V5.59-3: 删 3 个 userDefaults-based bindings (showSidebarBinding/showDetailBinding/viewModeBinding)
     //   menu items 现在改用 $sharedSettings.X (V5.59-3 下面命令)——
@@ -245,6 +282,11 @@ struct ImageGalleryApp: App {
                 //   所有 SwiftUI Text / Formatter / String(localized:) 自动跟随
                 //   V6.12.17 Copy 迁 NSLocalizedString 后, 整个 UI 文案会按选的语言显示
                 .environment(\.locale, Locale(identifier: sharedSettings.appLanguage.localeId))
+                // V6.95.2 (audit C24): 启动时 resolve 一次 bookmark, 缓存 path 给 SettingsView 显示
+                //   .task 在 view 第一次出现时跑一次; @MainActor 默认
+                .task {
+                    sharedSettings.resolveImportLocationBookmarkIfNeeded()
+                }
         }
         // V4.1.0 m: 默认 1280×800；contentMinSize 由 layout 决定
         //   侧栏 160pt + 工具栏 200pt + grid 400pt + 详情 320pt = 1080pt 横向最小
@@ -314,6 +356,12 @@ struct ImageGalleryApp: App {
                 Button(Copy.menuStartSpeaking) {
                     NotificationCenter.default.post(name: .speakRequested, object: nil)
                 }
+                // V6.94.1: Markup (PencilKit 标注) — P0 #3
+                //   Photos 真版 ⌘M 走 Edit menu, ContentView .onReceive 监听
+                Button(Copy.markupMenu) {
+                    NotificationCenter.default.post(name: .markupRequested, object: nil)
+                }
+                .keyboardShortcut("m", modifiers: [.command])
             }
             // V6.19.5 (P0 #16): Services 默认 submenu — macOS 自动接管 (系统 services, .systemServices placement)
             //   EmptyView — 留给系统 services 自动填充 (NSServices 注册的 providers)
@@ -326,13 +374,9 @@ struct ImageGalleryApp: App {
                 Toggle(Copy.showSidebar, isOn: $sharedSettings.showSidebar)
                     // V6.58 (audit P1.7): ⌃⌘S → ⌘\ 避开 ⌘⇧S (sort) 撞 's' 字面冲突
                     .keyboardShortcut("\\", modifiers: [.command])
-                Toggle(Copy.showDetailPanel, isOn: $sharedSettings.showDetail)
-                    .keyboardShortcut("d", modifiers: [.command, .control])
-                // V4.37.0: macOS Photos 标准 ⌘I = Show Info Panel
-                //   与 ⌘Ctrl+D 同一动作（toggle 详情面板）——Photos.app ⌘I 行为
-                //   ⌘Ctrl+D 保留为项目传统快捷键不破坏现有用户习惯
-                Toggle(Copy.showInfoPanel, isOn: $sharedSettings.showDetail)
-                    .keyboardShortcut("i", modifiers: .command)
+                // V6.95.1 (Part 6): 删 Toggle(Copy.showDetailPanel) + Toggle(Copy.showInfoPanel)
+                //   主窗口详情列整体移除, ⌘I/⌘⌃D toggle 失去目标
+                //   单图详情列由 ImmersivePhotoView 内置 (i 键 toggle 320pt 右列)
                 // V4.37.1: ⌘Y 快速查看——macOS Finder/Photos 标准 Quick Look 入口
                 //   与 toolbar .quickLook 按钮 + 空格键共用 ContentView.showQuickLook()
                 //   disable 状态由 NSToolbar.validateToolbarItem 单选时启用控制

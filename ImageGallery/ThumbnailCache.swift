@@ -91,9 +91,12 @@ final class ThumbnailCache {
     }
 
     /// V6.35.2: 调试日志 — 打印当前 cache 状态 (dev only)
+    /// V6.95.0: print -> Logger.imageIO.debug + #if DEBUG 门 (Release 包无成本)
     func logStats() {
+        #if DEBUG
         let s = stats
-        print("[ThumbnailCache] hits=\(s.hits) misses=\(s.misses) evicts=\(s.evicts) hitRate=\(String(format: "%.1f%%", s.hitRate * 100))")
+        Logger.imageIO.debug("ThumbnailCache stats: hits=\(s.hits) misses=\(s.misses) evicts=\(s.evicts) hitRate=\(String(format: "%.1f%%", s.hitRate * 100))")
+        #endif
     }
 
     // MARK: - 私有

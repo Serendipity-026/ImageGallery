@@ -81,19 +81,33 @@ final class ImportViewModel {
             return
         }
 
-        // V6.39.1: 优先用 settings.defaultImportLocation
-        if let urlString = settings?.defaultImportLocation,
-           let url = URL(string: urlString),
-           FileManager.default.fileExists(atPath: url.path) {
-            let urls = collectImageURLs(in: url.path)
-            if !urls.isEmpty {
-                importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-                runImportWithDuplicateCheck(urls: urls)
-                return
+        // V6.95.2 (audit C24): 优先用 settings.importLocationBookmark — security-scoped
+        //   旧 V6.39.1 defaultImportLocation: String? 字段保留 (8 处 call site 兼容),
+        //   但这里只信任 bookmark (沙盒下绝对路径已不稳); 旧 string 仅作 fallback 提示
+        if let bookmarkData = settings?.importLocationBookmark {
+            do {
+                let urls = try SecurityScopedBookmark.withAccess(bookmarkData) { url in
+                    collectImageURLs(in: url.path)
+                }
+                if !urls.isEmpty {
+                    // V6.95.2: 顺手把 resolved path 缓存, SettingsView 显示用
+                    if let resolved = try? SecurityScopedBookmark.resolve(data: bookmarkData) {
+                        settings?.importLocationResolvedPath = resolved.url.path
+                    }
+                    importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
+                    runImportWithDuplicateCheck(urls: urls)
+                    return
+                }
+                // 目录存在但无图片 — 走 NSOpenPanel 让用户选别的
+            } catch let error as SecurityScopedBookmarkError {
+                handleBookmarkError(error)
+            } catch {
+                Logger.app.error("V6.95.2 importLocationBookmark withAccess 抛未预期错误: \(String(describing: error), privacy: .public)")
             }
-            // 目录存在但无图片 — 也走 NSOpenPanel 让用户选别的
         } else if settings?.defaultImportLocation != nil {
-            // V6.39.1: 默认位置存在过但现在不存在 — 清掉 stale + toast 提示 + 走 NSOpenPanel
+            // V6.95.2: 旧 string 还有值但 bookmark 没有 — 走 V6.39.1 兜底
+            //   通常意味着 init() migration 失败 (沙盒下旧路径已失效)
+            //   清掉旧 string + toast 提示 + 走 NSOpenPanel
             settings?.defaultImportLocation = nil
             enqueueToastHandler(
                 Copy.importLocationMissingMessage,
@@ -114,6 +128,54 @@ final class ImportViewModel {
 
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
         runImportWithDuplicateCheck(urls: panel.urls)
+    }
+
+    // V6.95.2 (audit C24): bookmark 4 种错误分类处理
+    //   区分 .noPermission / .stale / .invalidData / .unknown 走不同路径:
+    //   - .stale: 清掉 bookmark + 显示 importLocationMissingMessage (跟旧 string 路径一致)
+    //   - .noPermission: 保留 bookmark (用户可能下次重启就授权) + 显示权限被拒 toast
+    //   - .invalidData: 清掉 bookmark (data 损坏, 留着无意义) + 显示损坏 toast
+    //   - .unknown: 保留 bookmark + 通用错误 toast
+    private func handleBookmarkError(_ error: SecurityScopedBookmarkError) {
+        switch error {
+        case .stale:
+            // V6.95.2: stale 时 bookmark 还能 resolve, 但 URL 已变 — 清掉让用户重选
+            //   跟旧 V6.39.1 "目录不存在" 走同一条 toast 文案 (语义一致: 位置失效)
+            settings?.importLocationBookmark = nil
+            settings?.importLocationResolvedPath = nil
+            enqueueToastHandler(
+                Copy.importLocationMissingMessage,
+                .warning,
+                .normal,
+                nil
+            )
+        case .noPermission:
+            // V6.95.2: 权限被拒 (TCC 拒绝) — 保留 bookmark, 用户重启或系统设置改权限后还能用
+            enqueueToastHandler(
+                Copy.importLocationPermissionDeniedMessage,
+                .warning,
+                .normal,
+                nil
+            )
+        case .invalidData:
+            // V6.95.2: bookmark data 损坏 (罕见, 升级系统或迁移出错) — 清掉
+            settings?.importLocationBookmark = nil
+            settings?.importLocationResolvedPath = nil
+            enqueueToastHandler(
+                Copy.importLocationMissingMessage,
+                .warning,
+                .normal,
+                nil
+            )
+        case .unknown:
+            // V6.95.2: 未知错误 — 保留 bookmark (下次可能成功), 但给通用错误提示
+            enqueueToastHandler(
+                Copy.importLocationMissingMessage,
+                .warning,
+                .normal,
+                nil
+            )
+        }
     }
 
     // V6.22.10 (XCUITest): launch arg 解析 helper
@@ -159,7 +221,7 @@ final class ImportViewModel {
                 pendingImportURLs = urls
                 importDuplicateCheck = check
             } else {
-                importPhotos(urls: urls)
+                await importPhotos(urls: urls)
             }
         }
     }
@@ -169,14 +231,18 @@ final class ImportViewModel {
         let newURLs = pendingImportURLs.filter { !existing.contains($0) }
         importDuplicateCheck = nil
         pendingImportURLs = []
-        if !newURLs.isEmpty { importPhotos(urls: newURLs) }
+        if !newURLs.isEmpty {
+            // V6.95.1: importPhotos 改 async 后调用方仍保持 sync — 用 Task 启动避免污染闭包签名
+            Task { await importPhotos(urls: newURLs) }
+        }
     }
 
     func confirmImportAllDuplicates() {
         let allURLs = pendingImportURLs
         importDuplicateCheck = nil
         pendingImportURLs = []
-        importPhotos(urls: allURLs)
+        // V6.95.1: 同上 — 闭包签名 () -> Void 不变, Task 包装 async 调用
+        Task { await importPhotos(urls: allURLs) }
     }
 
     func cancelDuplicateImport() {
@@ -188,7 +254,8 @@ final class ImportViewModel {
     /// V5.15: 接 4 参数 onProgress + 合并 summary toast
     /// V6.10: [self] → [weak self]
     /// V6.28.1: currentFolder 走 core?.grid.currentFolder (Core 不再持该字段)
-    func importPhotos(urls: [URL]) {
+    /// V6.95.0: 改 async — importURLs 改 async (hash 计算卸 background task), 调用链全部 await
+    func importPhotos(urls: [URL]) async {
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
         guard let modelContext = core?.modelContext else { return }
         let importer = ImageImporter(
@@ -210,7 +277,8 @@ final class ImportViewModel {
                 }
             }
         }
-        let result = importer.importURLs(urls)
+        // V6.95.0: importURLs 改 async (hash 计算卸 background), await 不阻塞 main actor
+        let result = await importer.importURLs(urls)
         if result.inserted > 0 && result.hasFailures {
             enqueueToastHandler(Copy.importedPartial(inserted: result.inserted, failed: result.failureCount), .info, .normal, nil)
         } else if result.inserted > 0 {

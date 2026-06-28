@@ -27,7 +27,7 @@ final class RecentPhotosStore {
     static let shared = RecentPhotosStore()
 
     /// UserDefaults key
-    private static let storageKey = "recentPhotos.paths"
+    private static let storageKey = UserDefaultsKeys.recentPhotosPaths
 
     /// 最多保留 20 个
     private let maxCount = 20

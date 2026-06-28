@@ -1,0 +1,147 @@
+name: Release
+
+# V6.95.0: Notarization CI (audit item C4)
+# Trigger: push of any tag starting with "v" (e.g. v6.95.0)
+# Result:  .dmg in GitHub Release
+#
+# Required GitHub Secrets (settings in CONTRIBUTING.md):
+#   APPLE_TEAM_ID          - 10-char developer team ID
+#   APPLE_ID               - Apple ID email
+#   APPLE_ID_PASSWORD      - app-specific password from appleid.apple.com
+#   APP_SIGNING_IDENTITY   - "Developer ID Application: <Name> (<TEAM>)"
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Skip upload to Apple (test signing/notarization only)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write   # needed to create GitHub Release
+
+jobs:
+  release:
+    name: Build, Sign, Notarize
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Show macOS version
+        run: sw_vers
+
+      - name: Verify release gate
+        # V6.95.0: 跑 scripts/release-gate.rb — 6 项工程配置必须 PASS 才能 archive
+        run: ruby scripts/release-gate.rb
+
+      - name: Verify DEVELOPMENT_TEAM is set
+        # release.yml 模板用空 DEVELOPMENT_TEAM 占位; CI 失败如果还是空,
+        # 引导维护者去 Config/Team.xcconfig 填值
+        id: check_team
+        run: |
+          # V6.95.1: 用 grep 取代 plutil -extract
+          # 原因: pbxproj 里有 Debug + Release 两个 XCBuildConfiguration 都包含 DEVELOPMENT_TEAM key,
+          #       plutil -extract 在重复 key 时报 "Could not extract value, error: No value at that key path";
+          #       再叠加 2>/dev/null || true 会吞掉错误,导致 CI 静默通过.
+          #       grep + head -1 天然容忍重复 key,直接取第一个 (Debug) 的值.
+          TEAM=$(grep -m1 -oE 'DEVELOPMENT_TEAM = "[A-Z0-9]+"' ImageGallery.xcodeproj/project.pbxproj | sed -E 's/.*"([A-Z0-9]+)"//')
+          if [ -z "$TEAM" ] || [ "$TEAM" = '""' ]; then
+            echo "::error::DEVELOPMENT_TEAM is empty in pbxproj. Fill it in Config/Team.xcconfig or pbxproj."
+            exit 1
+          fi
+          echo "team=$TEAM" >> "$GITHUB_OUTPUT"
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app || true
+        # macos-latest 默认带最新 Xcode, 显式选
+
+      - name: Import signing certificate
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_P12_PASSWORD: ${{ secrets.APPLE_CERT_P12_PASSWORD }}
+        run: |
+          if [ -n "$APPLE_CERT_P12_BASE64" ]; then
+            KEYCHAIN_PATH=$RUNNER_TEMP/release.keychain-db
+            security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 3600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+            echo "$APPLE_CERT_P12_BASE64" | base64 --decode > $RUNNER_TEMP/cert.p12
+            security import $RUNNER_TEMP/cert.p12 -P "$APPLE_CERT_P12_PASSWORD" \
+              -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+            security list-keychain -d user -s "$KEYCHAIN_PATH"
+            security set-keychain-partition-list -S apple-tool:,apple: -s "$KEYCHAIN_PATH"
+          fi
+
+      - name: Archive
+        env:
+          APP_SIGNING_IDENTITY: ${{ secrets.APP_SIGNING_IDENTITY }}
+        run: |
+          xcodebuild \
+            -project ImageGallery.xcodeproj \
+            -scheme ImageGallery \
+            -configuration Release \
+            -archivePath build/ImageGallery.xcarchive \
+            CODE_SIGN_IDENTITY="$APP_SIGNING_IDENTITY" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="${{ steps.check_team.outputs.team }}" \
+            clean archive
+
+      - name: Export .app
+        # 把 .app 从 .xcarchive 复制出来, 后面 zip + notarize
+        run: |
+          mkdir -p dist
+          cp -R build/ImageGallery.xcarchive/Products/Applications/ImageGallery.app dist/
+          # 打 dmg
+          create-dmg \
+            --volname "ImageGallery" \
+            --window-pos 200 120 \
+            --window-size 600 400 \
+            --icon-size 100 \
+            --icon "ImageGallery.app" 175 190 \
+            --app-drop-link 425 190 \
+            --no-internet-enable \
+            "dist/ImageGallery-${{ github.ref_name }}.dmg" \
+            "dist/ImageGallery.app" \
+          || hdiutil create -volname "ImageGallery" -srcfolder dist/ImageGallery.app \
+            -ov -format UDZO "dist/ImageGallery-${{ github.ref_name }}.dmg"
+          # 备一份 zip (有些用户偏好 zip)
+          cd dist && zip -r "ImageGallery-${{ github.ref_name }}.zip" ImageGallery.app
+
+      - name: Notarize .dmg
+        id: notarize
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            echo "Dry run — skipping notarytool submit"
+            exit 0
+          fi
+          xcrun notarytool submit "dist/ImageGallery-${{ github.ref_name }}.dmg" \
+            --apple-id "$APPLE_ID" \
+            --password "$APPLE_ID_PASSWORD" \
+            --team-id "$APPLE_TEAM_ID" \
+            --wait
+          xcrun stapler staple "dist/ImageGallery-${{ github.ref_name }}.dmg"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/ImageGallery-${{ github.ref_name }}.dmg
+            dist/ImageGallery-${{ github.ref_name }}.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

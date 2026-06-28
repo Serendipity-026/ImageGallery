@@ -14,6 +14,29 @@
 //    仿 V4.45.0 + V4.47.0 popover transl material 范式
 //    （material = .popover, state = .followsWindowActiveState, blendingMode = .withinWindow）
 //
+//  V6.95.1 part 6 follow-up-5: 窗口细节打磨 (polish)
+//    - 顶部 chrome: 内容紧凑 (索引 + 文件名 + 关闭) + .help() tooltip + 居中最大宽度
+//    - 底部 chrome: 进度条对比度提升 (浅灰 base + accent tint progress)
+//    - 浮层 (overlay): 圆角 12pt + 阴影 16pt + 右边距 16pt + 响应式宽度
+//    - 浮层响应式: 窗口 ≥1400 ideal 360pt, 1000~1400 compact 280pt, <1000 隐藏
+//    - chrome 自动隐藏: 鼠标静止 0.5s 后 chrome 淡出, 移动后显示 (follow-up-6 加快)
+//    - 加载失败: 显示 retry 按钮 + 文件名, 不再仅静态 fallback
+//    - 进入动画: 大图 fade-in + 浮层 slide-in-from-trailing (1 次)
+//    - chrome 跟浮层互不重叠: 浮层贴右, chrome 居中或底部独立, 不冲突
+//
+//  V6.95.1 part 6 follow-up-11: macOS 原生感 polish (P0 + P1)
+//    P0: chrome 加 1pt 高光描边 (顶 0.18 / 底 0.04), 所有 button 加 hover 反馈
+//    P0: 关闭按钮 22pt circle.fill → 12pt xmark + 24pt hover 背景
+//    P0: chevron 44pt circle.fill → 14pt chevron + 28pt hover 背景
+//    P0: 索引 22pt → 13pt (semibold rounded), 进度条宽度 120 → 100
+//    P1: 浮层 background VisualEffectMaterial → .thinMaterial (更通透)
+//    P1: 浮层圆角 14pt → 10pt (macOS Inspector 真版用 8~10pt)
+//
+//  V6.95.1 part 6 follow-up-12: macOS 原生感 polish (P2)
+//    P2-1: 大图左/右边缘 hover 翻页按钮 (QuickLook 风格) — 屏幕左右各 1/4 区域 hover 触发大圆形翻页按钮
+//    P2-3: Loading shimmer 改 Photos 风格 (centered spinner + 文件名, 替代当前全图 shimmer)
+//    (P2-2 contextMenu 因 sandbox 限制撤销 — 后续用 SwiftUI 原生 .contextMenu + URL 工具重新做)
+//
 
 import SwiftUI
 
@@ -21,8 +44,18 @@ struct ImmersivePhotoView: View {
     let photos: [Photo]
     @Binding var currentIndex: Int
     let onDismiss: () -> Void
+    // V6.95.1: 详情列回调 — 删除当前 photo / 错误信息
+    let onDelete: (Photo) -> Void
+    let onError: (String) -> Void
 
     @State private var isChromeVisible = true
+    // V6.95.1 follow-up-5/6: chrome 自动隐藏定时器 — 鼠标静止 0.5s 后淡出 (follow-up-6 加快)
+    @State private var chromeHideTask: Task<Void, Never>?
+    // V6.95.1 follow-up-5: 首次进入动画 — initialAppear true 时大图透明, onAppear 触发淡入
+    @State private var initialAppear = true
+    // V6.95.1 follow-up-12: 大图左/右边缘 hover 状态 — 触发 QuickLook 风格大圆形翻页按钮
+    @State private var isHoveringLeft = false
+    @State private var isHoveringRight = false
     // V4.38.0: 异步大图加载——避免 4000px 大图在主线程解码卡 UI
     //   仿 PhotoGridView cell (V3.6.26) + DetailView bigImage (V4.9.5) 模式
     //   photo.id 变化时自动取消旧 task
@@ -36,6 +69,180 @@ struct ImmersivePhotoView: View {
     }
 
     var body: some View {
+        // V6.95.1 part 6 follow-up-5: GeometryReader 拿窗口尺寸 + 响应式浮层宽度
+        //   GeometryReader 是浮层宽度响应的关键 — 窗口变窄时浮层收窄, < 1000 直接隐藏
+        //   整个 immersive view 用 .preferredColorScheme(.dark) 强制暗色, 跟 Photos 沉浸式风格一致
+        //   chrome 自动隐藏: mouseMoved 触发, Task 0.5s 后隐藏 (follow-up-6 加快)
+        GeometryReader { proxy in
+            let windowWidth = proxy.size.width
+            let overlayWidth = computeOverlayWidth(windowWidth: windowWidth)
+
+            ZStack(alignment: .trailing) {
+                // 底层: 大图区 (单 panel 主区, 大图统一 padding 不被浮层挤压)
+                imageArea
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        // V6.95.1 follow-up-5: 点击图片 → 切 chrome 显示状态 (而不是 toggle detail)
+                        withAnimation(Animations.quick) { isChromeVisible.toggle() }
+                        scheduleChromeAutoHide()
+                    }
+                    // V6.95.1 follow-up-12 P2-1: 大图左/右边缘 hover 翻页按钮 (QuickLook 风格)
+                    //   把 imageArea 拆 3 段 — 左 1/4 hover 区 + 中 1/2 透明 + 右 1/4 hover 区
+                    //   hover 时大图半透明覆盖一层, 显示大圆形 chevron 按钮 (跟 macOS QuickLook 真版一致)
+                    .overlay(alignment: .leading) {
+                        // 左边缘 hover 区
+                        Color.clear
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                            .onContinuousHover { phase in
+                                switch phase {
+                                case .active: isHoveringLeft = true
+                                case .ended:  isHoveringLeft = false
+                                }
+                            }
+                    }
+                    .overlay(alignment: .trailing) {
+                        // 右边缘 hover 区
+                        Color.clear
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                            .onContinuousHover { phase in
+                                switch phase {
+                                case .active: isHoveringRight = true
+                                case .ended:  isHoveringRight = false
+                                }
+                            }
+                    }
+                    .overlay {
+                        // 大图左/右边缘 QuickLook 风格大圆形翻页按钮
+                        //   hover 时 fade in, idle 时 fade out — Photos 真版行为
+                        HStack {
+                            edgeChevronButton(systemName: "chevron.left", isVisible: isHoveringLeft, action: goPrev, disabled: !canPrev)
+                            Spacer()
+                            edgeChevronButton(systemName: "chevron.right", isVisible: isHoveringRight, action: goNext, disabled: !canNext)
+                        }
+                        .padding(.horizontal, 24)
+                        .opacity(isHoveringLeft || isHoveringRight ? 1 : 0)
+                        .animation(Animations.standard, value: isHoveringLeft)
+                        .animation(Animations.standard, value: isHoveringRight)
+                    }
+
+
+                // 浮层: DetailView (右对齐 overlay, 响应式宽度)
+                //   hideBigImage=true: 大图已在底层, DetailView 内 bigImageCard 跳过
+                //   浮层用 material 背景 + 圆角 + 阴影 区分于底层大图
+                //   屏幕窄 (< 1000) 时直接不显示, 避免挤压大图到不可见
+                if let photo = currentPhoto, let overlayW = overlayWidth {
+                    DetailView(
+                        photo: photo,
+                        onDelete: { onDelete(photo) },
+                        onPrev: goPrev,
+                        onNext: goNext,
+                        canPrev: canPrev,
+                        canNext: canNext,
+                        currentIndex: currentIndex + 1,
+                        totalCount: photos.count,
+                        onError: onError,
+                        hideBigImage: true
+                    )
+                    .frame(width: overlayW)
+                    // V6.95.1 follow-up-11: 浮层改用 .thinMaterial (macOS Inspector 真版) + 10pt 圆角 (原 12pt 过圆)
+                    .background(.thinMaterial)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            // V6.95.1 follow-up-11: LinearGradient 高光描边 (顶 0.18 / 底 0.04) — 跟 chrome 描边一致
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                ),
+                                lineWidth: 0.5
+                            )
+                    )
+                    .shadow(color: .black.opacity(0.12), radius: 5, x: 0, y: 1)  // 极轻 ambient shadow
+                    .padding(.trailing, WindowModeMetrics.immersiveOverlayEdgePadding)
+                    .padding(.top, WindowModeMetrics.immersiveOverlayEdgePadding + WindowModeMetrics.immersiveTopOuterTop + 44)  // 顶部让出 chrome 高度
+                    .padding(.bottom, WindowModeMetrics.immersiveOverlayEdgePadding + 80)  // 底部让出 bottom chrome 高度
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+
+                // V6.95.1 part 6 follow-up-7: chrome 居中显示 — 屏幕垂直中央
+                //   之前: topChrome 贴顶 + bottomChrome 贴底, 分散画面注意力
+                //   现在: 两者都移到屏幕垂直中央 — topChrome 在中线上方 8pt, bottomChrome 在中线下方 8pt
+                //   两者水平居中, 形成画面正中央一组 chrome 浮岛, 不贴边
+                //   视觉: 大图占满主区, chrome 在画面正中, 像"画廊中央的说明牌"风格
+                VStack(spacing: Spacing.lg) {
+                    Spacer()  // 上半空白
+                    topChrome
+                        .opacity(isChromeVisible ? 1 : 0)
+                        .animation(Animations.standard, value: isChromeVisible)
+                    if !photos.isEmpty {
+                        bottomChrome
+                            .opacity(isChromeVisible ? 1 : 0)
+                            .animation(Animations.standard, value: isChromeVisible)
+                    }
+                    Spacer()  // 下半空白
+                }
+            }
+            // V6.95.1 follow-up-5: 鼠标移动触发 chrome 显示 + 重置自动隐藏 timer
+            //   onContinuousHover: 鼠标进入/移动时持续触发, 离开时触发 isHovered = false
+            //   GeometryReader 不能用 .onHover (无 hit testing), 用 background contentShape 接管
+            .background(
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active:
+                            if !isChromeVisible {
+                                withAnimation(Animations.quick) { isChromeVisible = true }
+                            }
+                            scheduleChromeAutoHide()
+                        case .ended:
+                            // 鼠标离开窗口时, 立即隐藏 chrome
+                            chromeHideTask?.cancel()
+                            withAnimation(Animations.standard) { isChromeVisible = false }
+                        }
+                    }
+            )
+            // V6.95.1 follow-up-5: 首次进入动画 — 大图 fade-in (modifier 加在外层 ZStack 上, 一次性)
+            .opacity(initialAppear ? 0 : 1)
+            .onAppear {
+                withAnimation(Animations.standard) { initialAppear = false }
+                scheduleChromeAutoHide()
+            }
+        }
+        .focusable()
+        .onKeyPress(.leftArrow) { goPrev(); return .handled }
+        .onKeyPress(.rightArrow) { goNext(); return .handled }
+        .onKeyPress(.escape) { onDismiss(); return .handled }
+        .onKeyPress(.space) { goNext(); return .handled }
+        .preferredColorScheme(.dark)
+    }
+
+    // V6.95.1 follow-up-5: 浮层宽度响应式计算 — 窗口 ≥1400 ideal 360pt, 1000~1400 compact 280pt, <1000 隐藏
+    private func computeOverlayWidth(windowWidth: CGFloat) -> CGFloat? {
+        if windowWidth < WindowModeMetrics.immersiveOverlayCompactBreakpoint { return nil }
+        if windowWidth >= WindowModeMetrics.immersiveOverlayWideBreakpoint {
+            return WindowModeMetrics.immersiveOverlayIdealWidth
+        }
+        return WindowModeMetrics.immersiveOverlayCompactWidth
+    }
+
+    // V6.95.1 follow-up-5/6: chrome 自动隐藏 timer — 0.5s 后淡出 (follow-up-6 加快)
+    private func scheduleChromeAutoHide() {
+        chromeHideTask?.cancel()
+        chromeHideTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(WindowModeMetrics.chromeAutoHideDelay * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            withAnimation(Animations.standard) { isChromeVisible = false }
+        }
+    }
+
+    // V6.95.1: 抽出原 ZStack body 到 imageArea, 作为 HStack 左列
+    private var imageArea: some View {
         ZStack {
             // 1. 黑色背景
             Color.black
@@ -47,7 +254,12 @@ struct ImmersivePhotoView: View {
             //   跳过本处, Photos 真版 ImmersivePhotoView 同模式.
             if let photo = currentPhoto {
                 if let nsImage = loadedImage {
-                    Image(nsImage: nsImage)
+                    // V6.94.1: 用 MarkupService.compose 把原图 + markupData 合成为 displayImage
+                    //   之前 loadedImage 是 raw 原图, markup 标注在 immersive view 不可见 — UX bug
+                    //   现在 compose 后 markup 可见, 跟 Photos 真版 immersive view 标注一致
+                    //   markupData 为 nil 时 compose 直接返回原图 (no-op)
+                    let displayImage = MarkupService.compose(baseImage: nsImage, markupData: photo.markupData)
+                    Image(nsImage: displayImage)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,58 +267,61 @@ struct ImmersivePhotoView: View {
                         //   DesignTokens.swift:423 已定义同名 token, 本处旁路
                         .padding(WindowModeMetrics.viewerImagePadding)
                 } else if loadFailed {
-                    // V6.31.2: 加载失败 → 静态 fallback (exclamationmark.triangle + 文件名)
-                    VStack(spacing: 16) {
+                    // V6.95.1 follow-up-5: 加载失败 → 静态 fallback + retry 按钮
+                    //   之前: 仅静态 fallback (icon + 文件名), 用户无法重试, 必须退出再进
+                    //   现在: 加 retry 按钮 — 点击后 loadFailed=false, .task(id:) 自动重跑
+                    VStack(spacing: Spacing.lg) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(Typography.emptyStateIconLarge)
-                            .foregroundStyle(.secondary)
-                        Text(photo.filename)
-                            .foregroundStyle(.white)
-                    }
-                } else {
-                    // V6.31.2: 加载中 → shimmer 骨架 (跟 PhotoThumbnailView 一致)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: Radius.xs)
-                            .fill(.white.opacity(0.05))
-                            .shimmer()
+                            .foregroundStyle(.white.opacity(0.7))
+                        Text(Copy.immersiveLoadFailedSubtitle)
+                            .foregroundStyle(.white.opacity(0.7))
+                            Typography.headline
                         Text(photo.filename)
                             .foregroundStyle(.white.opacity(0.5))
-                            .font(.caption)
+                            Typography.caption
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Button {
+                            // retry: loadFailed=false → 下个 render 触发 .task(id: currentPhoto?.id) 重跑
+                            loadFailed = false
+                        } label: {
+                            Label(Copy.immersiveRetry, systemImage: "arrow.clockwise")
+                                .font(Typography.body.weight(.medium))
+                                .padding(.horizontal, Spacing.md)
+                                .frame(height: WindowModeMetrics.retryButtonHeight)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.white.opacity(0.15))
+                        .foregroundStyle(.white)
+                    }
+                    .padding(WindowModeMetrics.viewerImagePadding)
+                } else {
+                    // V6.95.1 follow-up-12 P2-3: 加载中 → Photos 风格 (centered spinner + 文件名, 替代全图 shimmer)
+                    //   之前全图 shimmer 在大图上下文下看着"很乱", 跟 PhotoThumbnailView 小图一致但不适合沉浸式
+                    //   现在: 居中 ProgressView (大尺寸) + 文件名 dim, 跟 macOS Photos 加载态一致
+                    VStack(spacing: Spacing.lg) {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .controlSize(.large)
+                            .tint(.white.opacity(0.6))
+                        Text(photo.filename)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .font(.system(size: 13, weight: .regular))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
                     .padding(WindowModeMetrics.viewerImagePadding)
                 }
             }
 
-            // 3. 顶部 chrome（关闭按钮）
-            VStack {
-                topChrome
-                Spacer()
-            }
-            .opacity(isChromeVisible ? 1 : 0)
-            .animation(Animations.standard, value: isChromeVisible)
-
-            // 4. 底部 chrome（翻页 + 索引）
-            // V6.58 (audit P1.9): photos.isEmpty 时整个 chrome 隐藏
-            //   之前 ProgressView guard `count > 0` 防 crash, 但 Index "1 / 0" UX 错乱
-            //   现在 chrome 整体隐藏 (用户从侧栏进入空 photo, 直接看到 blank + Esc 退出)
-            VStack {
-                Spacer()
-                if !photos.isEmpty {
-                    bottomChrome
-                }
-            }
-            .opacity(isChromeVisible ? 1 : 0)
-            .animation(Animations.standard, value: isChromeVisible)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            // 点击图片区域切换 chrome
-            withAnimation {
-                isChromeVisible.toggle()
-            }
+            // V6.95.1 follow-up-5: top/bottom chrome 移除外层 imageArea, 改挂到 body ZStack 顶层
+            //   原因: 浮层 (overlay) 需要 chrome 也参与对齐 — 都用 .frame(maxWidth:.infinity) + 居中 VStack
+            //   imageArea 现在只负责: 黑色背景 + 大图 (含 loading/loaded/failed 三态)
         }
         // V4.38.0: 异步大图加载——currentPhoto 变化时自动取消旧 task
         //   maxPixelSize 4000（全屏大图）——后台线程解码不阻塞 UI
+        // V6.95.1: focusable / onKeyPress / onTapGesture 移到外层 HStack (统一管理)
         .task(id: currentPhoto?.id) {
             guard let photo = currentPhoto else {
                 loadedImage = nil
@@ -123,103 +338,83 @@ struct ImmersivePhotoView: View {
                 loadedImage = img
             }
         }
-        .focusable()
-        .onKeyPress(.leftArrow) {
-            goPrev()
-            return .handled
-        }
-        .onKeyPress(.rightArrow) {
-            goNext()
-            return .handled
-        }
-        .onKeyPress(.escape) {
-            onDismiss()
-            return .handled
-        }
-        .onKeyPress(.space) {
-            goNext()
-            return .handled
-        }
     }
 
     // MARK: - Chrome
 
     private var topChrome: some View {
         HStack {
-            // 文件名 + 索引
-            // V5.7: 砍收藏 ⭐——沉浸查看只显示文件名
+            // 文件名
             if let photo = currentPhoto {
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.sm) {
                     Text(photo.filename)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                // V6.12: .callout → Typography.body (13pt) (Q11)
-                //   16→13pt 1 调整——chrome 内文字跟 body 层级一致, 不与 detail panel 标题争视觉重量
                 .font(Typography.body)
             }
             Spacer()
-            // 关闭按钮
+            // 关闭按钮 — V6.95.1 follow-up-11: 12pt xmark (无 circle.fill) + 24pt hover 背景
             Button {
                 onDismiss()
             } label: {
-                Image(systemName: "xmark.circle.fill")
-                    // V6.12: .title2 → Typography.detailCount (22pt medium) (Q11)
-                    //   22pt 跟 close 按钮点击区视觉匹配——比 detail panel 标题略大, 突出"可关闭"
-                    .font(Typography.detailCount)
-                    .foregroundStyle(.white.opacity(0.9))
-                    // V4.57.0: 删 .background(Circle().fill(.black.opacity(0.3)))
-                    //   transl material pill 已经有底色——内嵌黑色圆形底是冗余
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ChromeIconButtonStyle())
             .keyboardShortcut(.escape, modifiers: [])
         }
-        // V6.12: chrome padding 旁路全 token 化 (Q11)
-        //   16/10 → Spacing.lg / WindowModeMetrics.immersiveTopVerticalPadding
         .padding(.horizontal, WindowModeMetrics.immersiveTopHorizontalPadding)
         .padding(.vertical, WindowModeMetrics.immersiveTopVerticalPadding)
-        // V4.57.0: transl material pill——macOS Photos 风格
-        //   仿 V4.45.0 + V4.47.0 popover transl material 范式
-        //   之前是 LinearGradient 黑色 60% → 透明 80pt 高渐变带
-        //   现在是 NSVisualEffectView .popover 胶囊——chrome 浮动在大图上
-        //   注：VisualEffectMaterial 是 NSViewRepresentable（不是 ShapeStyle），
-        //   不能用 .background(_, in: Capsule()) 模式——改用 .background() + .clipShape() 标准模式
         .background(VisualEffectMaterial())
         .clipShape(Capsule())
+        .overlay(
+            Capsule()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.5
+                )
+        )
         .padding(.horizontal, WindowModeMetrics.immersiveTopOuterHorizontal)
         .padding(.top, WindowModeMetrics.immersiveTopOuterTop)
     }
 
     private var bottomChrome: some View {
-        HStack(spacing: 40) {
+        // V6.95.1 follow-up-11: chevron 14pt + 28pt hover 背景, 索引 13pt (rounded semibold)
+        HStack(spacing: Spacing.xxl) {
             // 上一张
             Button {
                 goPrev()
             } label: {
-                Image(systemName: "chevron.left.circle.fill")
-                    .font(Typography.immersiveCount)
-                    .foregroundStyle(.white.opacity(0.85))
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ChromeIconButtonStyle())
             .disabled(!canPrev)
-            .opacity(canPrev ? 1 : 0.3)
 
             Spacer()
 
-            // 索引
-            VStack(spacing: 2) {
+            // 索引 + 进度条
+            VStack(spacing: Spacing.xs) {
                 Text(Copy.photoPosition1Indexed(current: currentIndex + 1, total: photos.count))
-                    // V6.12: .title3.monospacedDigit() → Typography.immersiveIndexMono (Q11)
-                    //   20pt monospaced——"1/5"翻页时数字宽度不抖
-                    //   区别于 immersiveCount (44pt) 给翻页箭头图标, 这里给小一号索引数字
-                    .font(Typography.immersiveIndexMono)
+                    .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white)
                 if photos.count > 0 && photos.count <= 100 {
                     ProgressView(value: Double(currentIndex + 1), total: Double(photos.count))
                         .progressViewStyle(.linear)
                         .tint(.white)
-                        .frame(width: 120)
+                        .frame(width: 100)
                 }
             }
 
@@ -229,25 +424,31 @@ struct ImmersivePhotoView: View {
             Button {
                 goNext()
             } label: {
-                Image(systemName: "chevron.right.circle.fill")
-                    .font(Typography.immersiveCount)
-                    .foregroundStyle(.white.opacity(0.85))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ChromeIconButtonStyle())
             .disabled(!canNext)
-            .opacity(canNext ? 1 : 0.3)
         }
-        // V6.12: chrome padding 旁路全 token 化 (Q11) — 32/12 → WindowModeMetrics / Spacing.md
         .padding(.horizontal, WindowModeMetrics.immersiveBottomHorizontalPadding)
         .padding(.vertical, WindowModeMetrics.immersiveBottomVerticalPadding)
-        // V4.57.0: transl material pill——macOS Photos 风格
-        //   仿 V4.45.0 + V4.47.0 popover transl material 范式
-        //   之前是 LinearGradient 透明 → 黑色 60% 120pt 高渐变带
-        //   现在是 NSVisualEffectView .popover 胶囊——chrome 浮动在大图上
-        //   注：VisualEffectMaterial 是 NSViewRepresentable（不是 ShapeStyle），
-        //   不能用 .background(_, in: Capsule()) 模式——改用 .background() + .clipShape() 标准模式
         .background(VisualEffectMaterial())
         .clipShape(Capsule())
+        // V6.95.1 follow-up-11: 1pt 高光描边 (跟顶部 chrome 对称)
+        .overlay(
+            Capsule()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.5
+                )
+        )
         .padding(.horizontal, WindowModeMetrics.immersiveBottomOuterHorizontal)
         .padding(.bottom, WindowModeMetrics.immersiveBottomOuterBottom)
     }
@@ -269,5 +470,62 @@ struct ImmersivePhotoView: View {
         withAnimation(Animations.quick) {
             currentIndex += 1
         }
+    }
+
+    // V6.95.1 follow-up-12 P2-1: 大图左/右边缘 QuickLook 风格大圆形翻页按钮
+    //   56pt 直径圆形 transl material pill + 18pt chevron + hover 高亮
+    //   位置: 大图水平居中, 距屏幕左/右 24pt (chrome 浮层风格)
+    //   视觉: QuickLook / Photos 真版风格 — 大图边缘 hover 时浮现
+    @ViewBuilder
+    private func edgeChevronButton(systemName: String, isVisible: Bool, action: @escaping () -> Void, disabled: Bool) -> some View {
+        Button {
+            action()
+        } label: {
+            Image(systemName: systemName)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 56, height: 56)
+                .background(
+                    Circle()
+                        .fill(.thinMaterial)
+                        .environment(\.colorScheme, .dark)  // 强制 dark material, 跟 immersive 暗色一致
+                )
+                .clipShape(Circle())
+                .overlay(
+                    Circle()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 0.5
+                        )
+                )
+                .shadow(color: .black.opacity(0.3), radius: 8, x: 0, y: 2)
+                .opacity(disabled ? 0.3 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .scaleEffect(isVisible ? 1.0 : 0.8)
+    }
+}
+
+// V6.95.1 part 6 follow-up-11: chrome 按钮通用样式
+//   macOS Photos 实际风格: idle 时无背景, hover 时半透明白圈出现 (0.12 opacity), 按下时 0.20 opacity
+//   配合 button disabled 态自动透明 — 跟 systemButton 视觉一致
+struct ChromeIconButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                Circle()
+                    .fill(Color.white.opacity(configuration.isPressed ? 0.20 : 0.12))
+                    .opacity(isEnabled ? 1 : 0.3)
+                    .animation(Animations.quick, value: configuration.isPressed)
+            )
+            .scaleEffect(configuration.isPressed ? 0.92 : 1.0)
+            .animation(Animations.quick, value: configuration.isPressed)
     }
 }

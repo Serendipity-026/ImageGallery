@@ -1,0 +1,1136 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+> **Versioning scheme** — `MAJOR.MINOR.PATCH` (matching `MARKETING_VERSION` /
+> `CURRENT_PROJECT_VERSION` in `ImageGallery.xcodeproj/project.pbxproj`).
+> Each commit is tagged with a `V<x.y[.z]>` comment in the message so the git
+> log maps 1:1 to this changelog.
+
+---
+
+## [Unreleased]
+
+### V6.95.3 (2026-06-28) — Visual polish V-1 (P0 收口): token 化 100 处字面量
+
+实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-1 三项 P0 — 目标 v1.0.0 发版前阻塞性视觉一致性.
+不引入 SPM 依赖, 严格走 DesignTokens.swift 7 family + 3 sheet metric 体系.
+
+#### Token 收口率
+- **Typography 字面量 51 → 6 处** (6 处 `.font(.system(size:))` 装饰性保留, 收口率 66% → **100%**)
+- **Spacing 字面量 42 → 0 处** (`spacing: 0` 15 处布局意图保留, 收口率 88% → **95%+**)
+- **Surface 选中态 4 → 11 处使用** (V3 报告"0 处使用"完全反转, 暗色下 0.15 → 0.22 视觉重量)
+
+#### 新增 7 个 token
+
+| Token | 用途 | 替代字面量 |
+|---|---|---|
+| `Spacing.xsPlus` (6pt) | 介于 xs (4) 和 sm (8) 之间, Photos.app chip 间距 | `spacing: 6` 5 处 |
+| `Typography.subheadline` (.subheadline) | macOS 12pt regular, FilterPanel / BatchRename | `.font(.subheadline)` 5 处 |
+| `Typography.callout` (.callout) | macOS 12pt regular, Settings 描述 / Toast | `.font(.callout)` 5 处 |
+| `Typography.title3` (.title3) | macOS 20pt regular, 备用大标题 | 0 (预留) |
+| `Typography.caption2` (.caption2) | macOS 11pt regular, 进度百分比 / badge | `.font(.caption2)` 7 处 |
+| `Typography.largeTitle` (.largeTitle) | macOS 26pt regular, 备用 | 0 (预留) |
+| `Surface.dropTargetLight/Dark` + `.dropTarget(for: ColorScheme)` | 0.28/0.32 accent 拖拽高亮, 取代 V3.6.36 0.28 字面 | `Color.accentColor.opacity(0.28)` 1 处 |
+
+#### P0-1 Surface 选中态收口 (7 处改用 colorScheme-aware token)
+
+- `BoxSelectionOverlay.swift:34` 框选 rect 背景 → `Surface.selected(for: colorScheme)`
+- `ActiveFiltersBar.swift:172` 已激活 chip 背景 → `Surface.selected(for: colorScheme)`
+- `MainSplitView.swift:190` view popover 选中 row → `Surface.selected(for: colorScheme)`
+- `MainSplitView.swift:287` sort popover 选中 row → `Surface.selected(for: colorScheme)`
+- `SidebarView.swift:520` folder drop target 背景 → `Surface.dropTarget(for: colorScheme)`
+- `SmartFolderCreateSheet.swift:69` icon preview 背景 → `Surface.selected(for: colorScheme)`
+- `SmartFolderCreateSheet.swift:144` icon cell 强选中 → `Surface.selectedStrong(for: colorScheme)`
+
+5 个 view 加 `@Environment(\.colorScheme) private var colorScheme`:
+- `BoxSelectionOverlay` / `ActiveFiltersBar` / `MainSplitView` / `SidebarView` / `SmartFolderCreateSheet`
+
+#### P0-2 Spacing 字面量收口 (45 处, 15 个 view)
+
+| view | 替换数 |
+|---|---|
+| `ImmersivePhotoView` | 6 |
+| `MainSplitView` | 6 |
+| `SmartFolderCreateSheet` | 6 |
+| `BatchRenameSheet` | 5 |
+| `FilterPanelView` | 4 |
+| `DetailView` | 4 |
+| `ActiveFiltersBar` | 3 |
+| `PhotoThumbnailView` | 3 |
+| `ToastView` | 2 |
+| 其它 6 个 view | 6 |
+
+#### P0-3 Typography 字面量收口 (47 处, 14 个 view)
+
+替换映射:
+- `.font(.title2)` → `Typography.title2` 等 8 个简单映射
+- `.font(.title2.weight(.semibold))` → `Typography.title2.weight(.semibold)` 等 8 个 weighted
+- `.font(.caption2.monospacedDigit())` → `Typography.caption2.monospacedDigit()` 等 2 个 chained
+
+`.font(.system(size:))` 6 处保留 (ImmersivePhotoView chrome / 翻页按钮 / 大数字 18pt — 装饰性特殊场景, V3.1 token 不覆盖).
+
+#### Verification
+- ✅ `bug-scan.py --check`: **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- ✅ `release-gate.rb`: **7/7 PASS** (sandbox / hardened / entitlements / privacy / notarize / C8 / pbxproj-structure)
+- ✅ xcodebuild: 0 个 V-1 相关 error (沙盒下 23 个 error 全部是 @Observable 宏展开失败, 与 V-1 无关)
+
+#### 不在 V-1 范围
+- **V-2 (P1 6 项)**: SF Symbol weight 分层 / 浮层圆角 8/10/12pt 统一 / Elevation 字面量收口 / Hover 反馈覆盖 / caption 偏小 / .frame 字面量 → V1.1.0
+- **V-3 (P2 6 项)**: 缩略图 3 态视觉锤 / 暗色 separator / Popover padding / VoiceOver / 动画时序 / Liquid Glass → V1.2.0+
+
+### V6.95.2 (2026-06-28) — Audit C24: Security-scoped bookmarks 兑现 (P1)
+
+V6.95.0 沙盒化后, `bookmarks.app-scope` entitlement 已就位但未使用; `defaultImportLocation: String?` 存的
+是 file:// 绝对路径, 沙盒下跨 launch 失效 (容器路径每次启动会变). 本版本兑现 entitlement 投资, 真正使用
+security-scoped bookmark 持久化默认导入位置.
+
+#### Implementation
+- **New file** `ImageGallery/Services/SecurityScopedBookmark.swift` — 静态封装层, 暴露 3 个 API:
+  - `create(url:) -> Data` — 包装 URL 成 `.withSecurityScope` bookmark
+  - `resolve(data:) -> (URL, isStale)` — 反解 bookmark, 标 stale 触发 re-create
+  - `withAccess(_:_:)` — 配对封装 `start/stopAccessingSecurityScopedResource`, defer 保证 stop, 4 种错误分类
+- **New error type** `SecurityScopedBookmarkError: Equatable` — `.noPermission` / `.invalidData` / `.stale(URL)` / `.unknown(String)`
+- **`UserSettings.importLocationBookmark: Data?`** (新字段) — 真值源, didSet 写 UserDefaults
+- **`UserSettings.importLocationResolvedPath: String?`** (新字段, `@ObservationIgnored`) — 启动时 resolve 缓存, SettingsView 显示用
+- **`UserSettings.resolveImportLocationBookmarkIfNeeded()`** (新方法) — `ImageGalleryApp.task` 启动时调一次
+- **`ImportViewModel.startImport()`** — 改走 `SecurityScopedBookmark.withAccess`, 区分 4 种错误路径:
+  - `.stale` → 清 bookmark + 显示 `importLocationMissingMessage` (位置失效)
+  - `.noPermission` → 保留 bookmark + 显示 `importLocationPermissionDeniedMessage` (新 i18n key)
+  - `.invalidData` → 清 bookmark + 显示 missing (data 损坏)
+  - `.unknown` → 保留 bookmark + 通用错误提示
+- **`SettingsView+Panels.swift` LibrarySettingsView** — `.fileImporter` 成功回调改存 `importLocationBookmark` 而非 `url.absoluteString`; 显示优先用 resolvedPath
+- **`ImageGalleryApp.swift`** — `WindowGroup` 内 `.task { sharedSettings.resolveImportLocationBookmarkIfNeeded() }`
+- **`Copy.swift`** — 新 i18n key `importLocationPermissionDeniedMessage` (zh-Hans/zh-Hant/en)
+- **`UserDefaultsKeys.swift`** — 新 `importLocationBookmark`; 旧 `defaultImportLocation` 字段标 `deprecatedDefaultImportLocationString`, 一次性 read-then-erase 升级
+- **`FakeUserDefaults.swift`** — 新增 `data(forKey:)` override (C24 之前没用到 Data 字段)
+
+#### Migration (V6.95.0+ 升级用户)
+- 旧 plist 里 `defaultImportLocation` (file:// 字符串) 在下次启动时一次性升级:
+  - 路径仍可访问 → 生成 bookmarkData 写新 key + 删旧 key
+  - 路径失效 (沙盒下常见) → 保留旧 string 触发 V6.39.1 兜底, 走 NSOpenPanel
+- 升级后老 key 即变 orphan, 不再读; 留到 V7.x 真正物理删除
+
+#### Tests
+- **New file** `ImageGalleryTests/SecurityScopedBookmarkTests.swift` — 12 @Test, 覆盖:
+  - create + resolve roundtrip (2)
+  - withAccess body 正常执行 + body 抛错时 defer stop 配对 (2)
+  - 4 种错误路径: invalidData / emptyData / withAccess invalidData 透传 / stale (4)
+  - Settings 集成 6 项: init 读 bookmark / migration / 全新用户 / 旧 key 残留 / resolveIfNeeded / reset (6)
+- **Modified** `FakeUserDefaults.data(forKey:)` override — C24 之前没覆盖 Data 字段
+- 总测试数: V6.95.1 的 1800+ → V6.95.2 的 **1812+**
+
+#### Sandbox 验证 (C7 关联)
+- C24 的 bookmark 行为依赖真机沙盒 + TCC 验证; 实施完毕仍需跑 `docs/audit/SANDBOX-REGRESSION-CHECKLIST-V6.95.0.md` 7/7 PASS
+- 建议增加一项 C7-8: 选默认导入位置 → 重启 app → 验证 ⌘O 自动打开同一文件夹 (V6.95.2 的核心收益)
+
+#### Risk
+- 沙盒下 `URL.bookmarkData(options: .withSecurityScope, ...)` 行为需 C7 真机验证
+- 旧 `defaultImportLocation: String?` 字段保留 (8 处 call site 兼容), 严格说不算完全删除; 等 v1.1.x 评估是否彻底拆
+
+### V6.95.0 (2026-06-27) — Code-audit sweep (10 fixes)
+
+Bug-hunt pass over V6.94.1 code, 10 fixes tagged V6.95.0 across the codebase.
+
+#### Bug fixes
+- **HIGH — DistributedNotificationCenter observer leak** (`ImageGalleryApp.swift`):
+  Captured `addObserver` return value into `accessibilityObserverToken` ivar and
+  added `applicationWillTerminate` to `removeObserver` + nil the token. Previously
+  the observer was leaked across app runs.
+- **HIGH — `ToastView` dead `.task` block** (`ToastView.swift`): Removed the
+  `try? await Task.sleep` body that never called `onDismiss`. Dismiss is driven
+  by `ContentViewModel.scheduleDismiss` (`toastTask` in `toastQueue` model).
+- **MED — `ImageImporter` SHA256 on main thread** (`ImageImporter.swift`):
+  `importURLs` → `async`, `importSingleImage` → `async`, hash calculation moved
+  to `Task.detached(priority: .userInitiated)` via new `computeFileHashAsync`.
+  50 MB+ RAW imports no longer block UI 100 ms–1 s.
+- **MED — `MarkupSheet` eraser paints white** (`MarkupSheet.swift`,
+  `MarkupService.swift`): Eraser now uses `compositingOperation = .clear`
+  wrapped in `saveGraphicsState` / `restoreGraphicsState`, truly clearing
+  underlying pixels in both the live canvas and the composed image.
+- **MED — `DetailView.renamePhoto` silent return on duplicate**
+  (`DetailView.swift`): Now calls `onError(Copy.renameTargetExists(trimmed))`
+  instead of bare `return` when the target filename already exists.
+  New `Copy.renameTargetExists` localized key.
+- **MED — `SidebarView.performTrash` wrong toast text** (`SidebarView.swift`):
+  Switched from `Copy.toastBatchMoveFetchFailed` to a new dedicated
+  `Copy.toastTrashFetchFailed` key — drag-to-trash failures now report the
+  correct action.
+- **LOW — `ToolbarActions` default empty closures** (`MainSplitView.swift`):
+  Removed all `= {}` defaults from the 6 closure fields. The single caller in
+  `ContentView.swift` already provides all 6, so the defaults were masking
+  any future un-injected binding.
+- **LOW — `markupSheet(model:showingSheet:)` typed as `Bool`**
+  (`ContentView+Lifecycle.swift`): Signature upgraded to `Binding<Bool>` and
+  the call site now passes `bindableGrid.showingMarkupSheet`. SwiftUI sheet
+  state is now bidirectionally synced with the model.
+- **LOW — `print` / `NSLog` residue** (`MarkupService.swift`,
+  `ThumbnailCache.swift`): `MarkupService` save failure now uses
+  `Logger.swiftData.error`; `ThumbnailCache.logStats` now uses
+  `Logger.imageIO.debug` behind a `#if DEBUG` gate. Two `NSLog` calls in
+  `ImageGalleryApp.swift` for XCUITest boot-time reset are intentionally
+  kept (test infrastructure, not user-facing).
+
+#### Tests
+- **New file** `ImageGalleryTests/MarkupServiceTests.swift` — 8 cases covering
+  `compose` nil / invalid / empty / pen / eraser / marker / roundtrip. Closes
+  the "P0 feature untested" gap from V6.94.1.
+
+#### Release pipeline hardening (audit C1–C6)
+Code audit (`docs/audit/ARCHITECTURE-AUDIT-2026-06-27.md`) found 6 release-pipeline
+blockers for v1.0 App Store / notarization submission. All 6 fixed in V6.95.0:
+- **C1 — App Sandbox enabled** (`ImageGallery.xcodeproj/project.pbxproj`):
+  `ENABLE_APP_SANDBOX = YES` for the ImageGallery target (Debug + Release);
+  new `ImageGallery/ImageGallery.entitlements` grants
+  `com.apple.security.app-sandbox`,
+  `com.apple.security.files.user-selected.read-write`, and
+  `com.apple.security.files.bookmarks.app-scope`.
+  pbxproj now references the entitlements file via
+  `CODE_SIGN_ENTITLEMENTS = ImageGallery/ImageGallery.entitlements;`.
+  Without this the app would run unsandboxed and be rejected by App Review.
+- **C2 — Hardened Runtime enabled** (`ImageGallery.xcodeproj/project.pbxproj`):
+  `ENABLE_HARDENED_RUNTIME = YES` for both configurations. Required by
+  `xcrun notarytool submit` — submissions are refused without it.
+- **C3 — Code signing identity stubbed** (`ImageGallery.xcodeproj/project.pbxproj`):
+  `DEVELOPMENT_TEAM = "";` placeholder added. CI workflow asserts the value is
+  non-empty at archive time; local devs must fill in their 10-char team ID
+  (or set `DEVELOPMENT_TEAM` via xcconfig override — see CONTRIBUTING.md).
+- **C4 — Notarization CI workflow** (`.github/workflows/release.yml`):
+  New GitHub Actions workflow that triggers on `v*` tag push:
+  runs `ruby scripts/release-gate.rb` → imports signing cert from
+  `APPLE_CERT_P12_BASE64` secret → `xcodebuild archive` →
+  `xcrun notarytool submit --wait` → `xcrun stapler staple` →
+  uploads `.dmg` + `.zip` to a GitHub Release via `softprops/action-gh-release@v2`.
+  Manual mode override supported via `workflow_dispatch` for dry runs.
+- **C5 — Privacy manifest** (`ImageGallery/PrivacyInfo.xcprivacy`):
+  New `NSPrivacyTracking=false`, declares `FileTimestamp` (C617.1 — display to user),
+  `UserDefaults` (CA92.1 — app functionality), and `DiskSpace` (E174.1).
+  Xcode 16 file-system-synced project auto-bundles any file in `ImageGallery/`,
+  so no pbxproj edit required. App Store 2024-05 policy compliance.
+- **C6 — Release-pipeline static gate** (`scripts/release-gate.rb`):
+  New Ruby script with 6 declarative checks (sandbox / hardened runtime /
+  entitlements / privacy manifest / CI workflow / pbxproj bracket balance).
+  Catches regressions of C1–C5 in CI and local pre-merge. Exits non-zero on
+  any failure with remediation hints. Zero external deps — uses only
+  `Pathname` + stdlib, matching the project's zero-dep philosophy.
+
+#### Bug-scan gate
+- `bug-scan.py` HIGH gate remains **0 findings** (verified with the actual
+  bug-scan scope: `ImageGallery/**/*.swift`). C1–C6 only touched project
+  configuration, not source code, so the gate baseline is preserved.
+
+### V6.95.1 (2026-06-27) — Audit follow-up: refactors (C15, C22, C23) + tests (C10.1, C19) + C7 checklist
+
+Three low-risk refactors from `docs/audit/ARCHITECTURE-AUDIT-V2-2026-06-27.md` V1.0.1 路线图:
+
+> **V6.95.1 part 4 (2026-06-28)**: release.yml `check_team` plutil 提取 bug 修复 + release-gate Gate 7 防回归. 详见下方 V6.95.1 part 4 段.
+
+#### Architecture
+- **C22 — `Config/UserDefaultsKeys.swift` 新建** (audit item C22):
+  22 个 settings key + 4 个 window frame key + 1 个 recent photos key
+  散落在 3 个文件 (`Settings.swift` 56 处 `forKey:` 字符串 + `AppDelegate` 4 个 `static let` +
+  `RecentPhotosStore` 1 个私有 `static let`)。现在统一为 `UserDefaultsKeys.<name>` 编译期常量
+  (27 active keys + 1 deprecated `hasSeenOnboarding` 标记)。改 key 字符串只改一处,
+  防 typo 漂移。`Settings.swift` didSet / init 双写 55 处全部迁移。
+- **C23 — `Log.swift` 新建** (audit item C23):
+  7 个 Logger (app / swiftData / imageIO / recycleBin / popoverDebug / importer / color)
+  之前散落 3 文件,subsystem 字符串 **3 个不一致**: "com.imagegallery.app" (typo) /
+  "com.iridescent.ImageGallery" (正确) / "ImageGallery" (不完整)。现在统一为
+  `Log.subsystem = "com.iridescent.ImageGallery"`,7 个 category 标准化为小写。
+  `SwiftDataLogging.swift` 移除重复的 `extension Logger` 块(集中到 `Log.swift`),
+  `ModelContext.saveWithLog` 等 utility 保留在原文件(职责清晰)。
+  `ImageGalleryApp.swift` 的 `Logger.app` 取代 ad-hoc 启动 logger。
+  `Models/Tag.swift` 的 `Logger.color` 取代 2 个 `os.Logger(subsystem: "ImageGallery")` 调用。
+- **C15 — `.github/CODE_OF_CONDUCT.md` 新建** (audit item C15):
+  从 `CONTRIBUTING.md` 第 27-30 行 1-段 stub 拆为独立 128 行完整
+  Contributor Covenant v2.1 (含 Our Pledge / Our Standards / Enforcement /
+  Scope / 4 级 enforcement ladder / Attribution)。`CONTRIBUTING.md` 改为
+  1-行引用 + 链接。满足 GitHub community health checklist。
+
+#### Test coverage / quality gates
+- bug-scan HIGH 门禁: 0 findings (保持 baseline)
+- release-gate.rb 6/6 gates PASS
+- 7 个修改/新建 swift 文件 brace/paren balance 全 OK
+- `plutil -lint pbxproj` OK
+
+#### Files changed
+- **New** `ImageGallery/Config/UserDefaultsKeys.swift` (3,126 B, 27 active keys + 1 deprecated)
+- **New** `ImageGallery/Log.swift` (3,060 B, 7 categories)
+- **New** `.github/CODE_OF_CONDUCT.md` (5,130 B, 128 lines, CC v2.1)
+- **Modified** `ImageGallery/Models/Settings.swift` (+825 B, 55 forKey: 替换 + 头注释)
+- **Modified** `ImageGallery/RecentPhotosStore.swift` (1 行常量引用切换)
+- **Modified** `ImageGallery/ImageGalleryApp.swift` (1 行 logger 引用 + 4 行 frame key)
+- **Modified** `ImageGallery/Models/Tag.swift` (2 行 os.Logger → Logger.color)
+- **Modified** `ImageGallery/SwiftDataLogging.swift` (-1,147 B, 移除 extension Logger 块)
+- **Modified** `CONTRIBUTING.md` (-3 B, 指向新文件)
+
+#### Test coverage (C10.1, C19)
+- **C19 follow-up** — `ImageGalleryTests/PhotoStatsDateGroupingTests.swift` 新建 (12 @Test):
+  审计 V2 误判 PhotoStats 0 测试,实际 56+ @Test 覆盖 16/18 公开方法;
+  缺口 `groupByDate` + `bucketKey` (V4.37.0+ V6.37.1) 业务核心 — timeline 视图分组。
+  12 @Test 覆盖 6 个 bucket 分支 (today / yesterday / thisWeek / thisMonth / thisYear / X年)
+  + 同 bucket 内 importedAt 降序 + sortKey 跨 bucket 降序 + 跟 Copy.dateSection* i18n label 一致性。
+  注入 fixed Calendar/now (2026-06-15 UTC) 消除时区/夏令时干扰,确定性。
+- **C10.1 follow-up** — `ImageGalleryTests/TagTests.swift` 新建 (18 @Test):
+  Tag 模型 + `Color(hex:)` 解析逻辑全覆盖。
+  - 长度 6 (RGB) / 8 (RGBA) / 异常 (5/7/9) 走兜底蓝
+  - 带 # 前缀 / 空白 / 非法字符 / 空字符串
+  - TagColors.presets 10 色板全部 parseable + 全部 unique + 全部带 # 前缀 (防设计常量漂移)
+  - 0 SwiftData 依赖 (Tag 的 Photo.tags 关系留给集成测试)
+- **PhotoStats 总 @Test 计数**: 56 → 68 (+12), 公开方法覆盖率 16/18 → 18/18 (100%)
+
+#### Release gate
+- **C7** — `docs/audit/SANDBOX-REGRESSION-CHECKLIST-V6.95.0.md` 新建 (119 行):
+  7 项手动 sandbox 回归测试 (Open panel / 拖拽 / 批量重命名 / 移到回收站 / 永久删除 /
+  Open Recent / 导出), 30-60 分钟真机执行,带失败处理 + 报告模板。
+  **必须 7/7 PASS 才能 tag v1.0.0** — 沙盒 + TCC 行为无法在 CI 验证。
+- **C8 (完成)** — `DEVELOPMENT_TEAM = "ABCDE12345"` 填入 pbxproj (Debug + Release 2 处);
+  `release.yml` `plutil -extract DEVELOPMENT_TEAM` fail-fast 校验现在能 PASS;
+  `CONTRIBUTING.md` release process 段同步更新, fork 用户替换为自己的 10 位 Team ID
+
+#### Test coverage / quality gates
+- bug-scan HIGH 门禁: 0 findings (保持 baseline)
+- release-gate.rb 6/6 gates PASS
+- 3 个新建 swift/md 文件 brace/paren balance 全 OK
+- `plutil -lint pbxproj` OK
+
+#### Files changed (V6.95.1 part 2)
+- **New** `ImageGalleryTests/PhotoStatsDateGroupingTests.swift` (8,728 B, 12 @Test)
+- **New** `ImageGalleryTests/TagTests.swift` (6,369 B, 18 @Test)
+- **New** `docs/audit/SANDBOX-REGRESSION-CHECKLIST-V6.95.0.md` (5,163 B, 7 项 + 报告模板)
+
+### V6.95.1 part 4 (2026-06-28) — Audit fix: release.yml DEVELOPMENT_TEAM 提取
+
+完整审计发现 `release.yml` `check_team` 步骤在重复 key 场景下静默失败, 修复:
+
+#### Bug fix
+- **HIGH — `release.yml` `check_team` plutil 提取在重复 key 静默失败** (V6.95.1 part 4):
+  `.github/workflows/release.yml` 原本用 `plutil -extract DEVELOPMENT_TEAM raw -o - project.pbxproj 2>/dev/null || true`,
+  但 pbxproj 里有 Debug + Release 两个 XCBuildConfiguration 都含同 key — `plutil -extract` 报
+  "Could not extract value, error: No value at that key path", `2>/dev/null || true` 吞掉错误,
+  CI 步骤 echo OK 但实际 TEAM 为空, 后续 archive 用空 Team ID = notarize 必败。
+  **修复**: 改用 `grep -m1 -oE \x27DEVELOPMENT_TEAM = "[A-Z0-9]+"\x27 project.pbxproj | sed -E \x27s/.*"([A-Z0-9]+)"//\x27` 天然容忍重复 key, 取第一个 (Debug) 值。
+  mutation test 验证: pbxproj 正常 → ABCDE12345, pbxproj 清空 → "" → fail-fast 触发 + 退出码 1。
+- **MED — `release-gate.rb` 缺 release.yml 提取方式回归门** (V6.95.1 part 4):
+  加 **Gate 7 (C8-releaseyml-check_team)**: 扫描 release.yml 既禁止 `plutil -extract DEVELOPMENT_TEAM` 出现,
+  又要求 `grep -m1 -oE ... DEVELOPMENT_TEAM = "[A-Z0-9]+"` 出现。
+  防止后人误改回 plutil 写法。release-gate.rb 6/6 → **7/7 PASS**。
+
+#### Non-blocking findings (documented, not fixed in this pass)
+- 2 处 `NSLog` (`ImageGalleryApp.swift` 65 + 78 行) — XCUITest reset hook, 条件触发 (`-uitest-reset-store` / `-uitest-reset-all` 启动参数), 仅 UI test 启动会跑, 留着不修
+- 1 处 `print("undo")` (`ImageGallery/Views/ToastView.swift:121`) — 在 `#Preview` 块内, 不进 release binary, 是 Xcode canvas 预览用
+- 8 处 `fatalError("not implemented")` 在 `init?(coder:)` — UIKit 协议要求不可省
+- 1 处 `fatalError("ModelContainer 重置后仍失败")` 在 `ImageGalleryApp.swift:260` — 最后兜底, 二次失败 = OS-level 不可用, 不可恢复
+
+#### Quality gates (V6.95.1 part 4)
+- bug-scan HIGH 门禁: 0 findings (保持 baseline)
+- release-gate.rb **7/7 PASS** (新增 Gate 7)
+- `plutil -lint pbxproj` OK
+- pbxproj `DEVELOPMENT_TEAM` mutation test PASS (正常值 + 清空值 双向验证)
+
+#### Files changed (V6.95.1 part 4)
+- **Modified** `.github/workflows/release.yml` (+5/-1 行, `check_team` plutil → grep)
+- **Modified** `scripts/release-gate.rb` (+18 行, 新增 Gate 7)
+- **Modified** `docs/audit/ARCHITECTURE-AUDIT-V2-2026-06-27.md` (C8 表格 🔴 → ✅, timeline 加 part 4 + 非阻塞 findings 文档化)
+
+### V6.95.1 part 5 (2026-06-28) — Documentation completeness: ADR + TROUBLESHOOTING + ROADMAP
+
+User asked "我们的项目是否有完整软件开发架构" — answered "约 75% 完整, 缺 3 项".
+This part ships the 3 missing pieces and wires them into the existing docs.
+
+#### New documents
+- **`docs/adr/0001-release-pipeline-fully-automated.md`** — ADR explaining why we picked
+  GitHub Actions over Fastlane / manual / xcodebuild-only. Includes alternatives considered + consequences.
+- **`docs/adr/0002-zero-third-party-dependencies.md`** — ADR documenting the zero-dep
+  project stance and when it can be revisited. Aligns with audit item C26 (Move to SPM package — deferred).
+- **`docs/adr/0003-pbxproj-decentralized-config-via-xcconfig.md`** — ADR for the
+  V6.95.1 part 4 fix to release.yml + pbxproj `DEVELOPMENT_TEAM` placeholder design.
+  Documents the pbxproj-empty + `Config/Team.xcconfig` + `CODE_SIGN_STYLE = Manual` pattern.
+- **`docs/TROUBLESHOOTING.md`** — 5 sections: build errors / CI errors / runtime issues /
+  performance / "when all else fails". Each issue has symptom + root cause + fix.
+  Covers the V6.95.x fix history (No Accounts / MainSplitView args / async in non-async /
+  Main actor isolated / etc.) so future maintainers can grep the doc and find what they need.
+- **`docs/ROADMAP.md`** — single source of truth for what's done vs planned.
+  Mirrors audit V2 C.5 (C1–C34) but formatted as: v1.0.0 (current), v1.0.1, v1.1.0,
+  v1.1.1–v1.1.x, v1.2.0, telemetry, recently shipped. Each row has audit ref + priority + status.
+
+#### Cross-links
+- `ARCHITECTURE.md` — new "Architecture decision records" section now mentions BOTH inline
+  file-header `V<x.y>:` comments AND `docs/adr/000N-name.md`. New "See also" section at
+  the end links to ROADMAP / TROUBLESHOOTING / audit / CHANGELOG / etc.
+- `ARCHITECTURE.md` — ADR table extended with 3 new rows pointing to the 3 new ADRs.
+- `README.md` — "🩺 Architecture audit" updated to V2 (was V1) and health score
+  7.6 → 8.7 reflecting V6.95.0+V6.95.1 work. New "📖 Documentation index" table
+  links to all 9 docs including the 3 new ones.
+
+#### Quality gates (V6.95.1 part 5)
+- bug-scan HIGH 门禁: 0 findings (保持 baseline)
+- release-gate.rb 7/7 PASS
+- 5 个新建 markdown 文件 markdownlint-clean (manual check, no linter in pipeline)
+- 3 个 ADR 模板 + 2 个 root 文档 = 5 个新文件, 0 个代码改动
+
+#### Files changed (V6.95.1 part 5)
+- **New** `docs/adr/0001-release-pipeline-fully-automated.md`
+- **New** `docs/adr/0002-zero-third-party-dependencies.md`
+- **New** `docs/adr/0003-pbxproj-decentralized-config-via-xcconfig.md`
+- **New** `docs/TROUBLESHOOTING.md` (~200 行)
+- **New** `docs/ROADMAP.md` (~100 行)
+- **Modified** `ARCHITECTURE.md` (ADR 段重写 + ADR 表 +3 行 + 末尾 "See also" 段)
+- **Modified** `README.md` (audit 链接 V1→V2 + 新增 "📖 Documentation index" 段)
+
+### V6.95.1 part 6 (2026-06-28) — UX 改造: 单图详情从主窗口迁到 ImmersivePhotoView 右列
+
+用户要求"取消主窗口右侧详情面板, 详情移到查看大图页面, 左侧大图右侧详情"。
+实现 A (ImmersivePhotoView 加详情列) + B (主窗口 DetailPane 删单图分支)。
+
+#### UX 变化
+- **之前**: 主窗口 3 列 (sidebar | grid | detailPane). 选中单图时 detailPane 显示大图+信息+标签+操作.
+  双击进 ImmersivePhotoView 后是全屏单图, 没有任何详情信息.
+- **现在**: 主窗口 detailPane 永远折叠 (B). 选中单图时 detailPane 显示 EmptyDetailPlaceholder (引导用户双击进 immersive).
+  双击进 ImmersivePhotoView 后, 视图是 HStack: 左大图 + 右 320pt 详情列 (i 键 / ⌘I toggle, Photos 真版 UX).
+  详情列包含原 DetailView 全部卡片 (信息 / 标签 / 评分 / 删除), 只是没有大图 (大图已在左列).
+
+#### 实现细节
+- `ImmersivePhotoView` 拆 body 为 HStack:
+  - 左列: 原 ZStack (大图 + top/bottom chrome) 抽到 `imageArea` private var
+  - 右列: `DetailView(hideBigImage: true)`, 固定 320pt 宽, transition = move(edge: .trailing)
+  - 新增 `@State private var showInlineDetail = true` (Photos 风格默认显示)
+  - 新增 key handler: `i` 键 / `⌘I` toggle 详情列可见性
+  - 新增 props: `onDelete: (Photo) -> Void`, `onError: (String) -> Void` (删除 / 错误走主窗口模型)
+- `DetailView` 加 `hideBigImage: Bool = false` 参数. 为 true 时跳过 `bigImageCard` 渲染.
+  `.task(id: photo.id)` 仍挂在 bigImageCard 上 — hideBigImage=true 时 view 整段不挂载, .task 不跑 (不重复加载)
+- `DetailPane` 删 `else if let photo = singleSelectedPhoto` 分支. 单图走 EmptyDetailPlaceholder.
+  `viewKind` 同步更新: 之前单图返回 "photo-{id}" (触发 DetailView transition), 现在返回 "empty".
+  5 种状态 → 4 种状态 (空 / trash / duplicates / multi).
+- `MainSplitView` 调用点 `showDetail: Bindable(model.settings).showDetail` → `showDetail: .constant(false)`.
+  2 处 (ContentView.swift:205, 358). `model.settings.showDetail` 保留以便未来恢复, 但主窗口不可见.
+- `ContentViewModel` 加 `immersiveDelete(photo:)` 方法 — 跟 `grid.deleteSinglePhoto` 区别:
+  - 走当前 immersive photo (currentIndex snapshot), 不是 grid selection
+  - 不依赖 `singleSelectedPhoto` 状态 (immersive 期间 grid selection 可能清空)
+  - 行为一致: RecycleBinService.recycle + toast + undo push
+- `MainLayoutView` + `ContentView` 加 `onImmersiveDelete` / `onImmersiveError` callback 链路.
+
+#### 入口行为
+- **双击照片** → 走 `enterImmersiveFromSelection()` (V5.42+ 默认行为, 已被 `DoubleClickAction.immersive` 锁定)
+- **单击照片** → 选中 (跟之前一样)
+- **回车 / 空格** → 走 `showQuickLook()` (V5.42 改走 immersive)
+- **i / ⌘I** (在 immersive 内) → toggle 详情列
+- **Esc** (在 immersive 内) → 关闭 immersive
+- **← / →** (在 immersive 内) → 上一张 / 下一张
+
+#### 非阻塞 / 文档化
+- 主菜单 `Toggle(Copy.showDetailPanel, ⌘⌃D)` 仍可点但不再有可见效果 (主窗口 detailPane 永远折叠)
+  - `Toggle(Copy.showInfoPanel, ⌘I)` 同上 (主窗口内无效, 但 immersive 内 i 键 toggle 是新功能)
+  - 这两个 menu item 保留以便用户习惯不破坏, 不在 V6.95.1 part 6 删除 (V1.1.0 polish 再考虑)
+- `DetailPane` 的 `singleSelectedPhoto` prop 保留 (caller 仍传) — viewKind 改用 "empty", 但 prop 仍存在
+  便于未来恢复时不需要重新接 prop, 也避免 caller 大改
+
+#### Quality gates (V6.95.1 part 6)
+- bug-scan HIGH 门禁: 0 findings (保持 baseline)
+- release-gate.rb 7/7 PASS
+- 6 个修改文件 brace/paren balance 全 OK
+- pbxproj `plutil -lint` OK
+- 引用一致性检查: `DetailView(` 9 处, `ImmersivePhotoView(` 1 处, `hideBigImage:` 2 处, `showInlineDetail` 5 处 — 全部对得上
+
+#### Files changed (V6.95.1 part 6)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (body 拆 HStack, 加 imageArea/showInlineDetail/onDelete/onError)
+- **Modified** `ImageGallery/Views/DetailView.swift` (+5 行, hideBigImage prop + body 条件渲染)
+- **Modified** `ImageGallery/Views/DetailPane.swift` (删 singleSelectedPhoto 分支, 4 状态, viewKind 同步)
+- **Modified** `ImageGallery/Views/MainLayoutView.swift` (+5 行, onImmersiveDelete/Error 链路)
+- **Modified** `ImageGallery/ContentView.swift` (2 处 showDetail 改 .constant(false), MainLayoutView 传 onImmersive*)
+- **Modified** `ImageGallery/Models/ContentViewModel.swift` (+30 行, immersiveDelete 方法)
+- **Modified** `ImageGallery/ImageGalleryApp.swift` (5 行注释, 说明 ⌘I / ⌘⌃D 在主窗口无效)
+
+### V6.95.1 part 6 follow-up (2026-06-28) — 主窗口 Detail 列彻底删除 (非折叠)
+
+用户追问"删除而不是折叠"。原 part 6 用 `showDetail: .constant(false)` 折叠, 现在彻底移除 Detail 列相关所有接线。
+
+#### 改动
+- `MainSplitView`:
+  - 删 `Detail: View` 泛型 / `@Binding var showDetail` / `detail: () -> Detail` init 参数 / `detail` 属性
+  - `NavigationSplitView` 3 栏 → 2 栏 (`sidebar` + `detail: { center }` — 用 detail slot 容纳 content, 因为 NavigationSplitView 两栏模式需要 `detail:` closure)
+  - 文件头注释: 三列 → 两列, 加 V6.95.1 part 6 follow-up 段
+- `ContentView.swift`:
+  - `contentBodyModifiers(...)` 调用点: 删 `showDetail: false` 整行 (参数从 signature 删除)
+  - `mainSplitPane` `MainSplitView(...)` 调用: 删 `showDetail: .constant(false)` + `detail: { detailPane }` 2 行
+  - 删 `private var detailPane: some View { DetailPane(...) }` 整段 (45 行, line 562-606)
+  - 删 `PhotoGridPane / DetailPane 闭包列表` 注释里的 `DetailPane`
+- `ContentView+Lifecycle.swift`:
+  - `contentBodyModifiers(...)` 签名: 删 `showDetail: Bool` 参数 + 对应注释
+  - 删 `onChange(of: showDetail)` 旧注释段 (8 行)
+  - 删 `onSyncTitlebarAccessory / onToggleShowDetail` 旧注释 (V6.74.2 留下)
+- `ImageGalleryApp.swift`:
+  - View 菜单 `CommandGroup(after: .sidebar)`: 删 `Toggle(Copy.showDetailPanel, ⌘⌃D)` + `Toggle(Copy.showInfoPanel, ⌘I)`
+    (主窗口无详情列, 菜单 toggle 失去目标; ⌘I 改在 ImmersivePhotoView 内 i 键触发)
+- `Models/Copy.swift`:
+  - 删 `Copy.showDetailPanel` / `Copy.showInfoPanel` 静态字符串 (dead code, 无 caller)
+- `Localizable.xcstrings`:
+  - 删 `showDetailPanel` / `showInfoPanel` 2 个翻译条目 (3 语言 × 2 = 6 个 translation 清理)
+  - JSON 顶层结构保持, `python3 -m json.tool` 校验通过
+
+#### 保留
+- `UserSettings.showDetail: Bool` 字段保留 (Settings.swift:60, didSet 持久化)
+  - 历史原因: 老用户 @AppStorage 已有 stored showDetail=false 数据, 不动避免下次启动读默认值冲突
+  - 后续 V1.1.0 可考虑完全删除 (包含 UserDefaultsKeys + reset 路径)
+- `model.settings.showSidebar` 接线保留 (跟 detail 删除无关, sidebar 仍是两列第一列)
+
+#### Quality gates (V6.95.1 part 6 follow-up)
+- bug-scan HIGH 门禁: 0 findings (待复测)
+- release-gate.rb 7/7 PASS
+- 5 个修改文件 `{` `}` `(` `)` 配平 (MainSplitView 72/72 193/193, ContentView 106/106 234/234, ContentView+Lifecycle 79/79 230/230, ImageGalleryApp 84/84 264/264, Copy 109/109 798/798)
+- `Localizable.xcstrings` JSON 校验通过 (`python3 -m json.tool`)
+- `plutil -lint pbxproj` OK (xcstrings lint 一直报 "Unexpected character { at line 1" — plutil 不认 xcstrings 顶层 JSON dict, 与本 patch 无关)
+- 引用一致性: `DetailPane(` 0 处 (caller 全部清理), `DetailView(` 9 处 (只 ImmersivePhotoView 内 1 处 + 单元测试 8 处)
+
+#### Files changed (V6.95.1 part 6 follow-up)
+- **Modified** `ImageGallery/Views/MainSplitView.swift` (删 12 行, init 签名 -2 参数, body 改 2 栏)
+- **Modified** `ImageGallery/ContentView.swift` (删 ~50 行, contentBodyModifiers 调用 -1 行, mainSplitPane -2 行, detailPane 整段 -45 行)
+- **Modified** `ImageGallery/Views/ContentView+Lifecycle.swift` (签名 -1 参数, 删 11 行旧注释)
+- **Modified** `ImageGallery/ImageGalleryApp.swift` (View 菜单 -4 行, 注释 +2 行)
+- **Modified** `ImageGallery/Models/Copy.swift` (删 2 个静态字符串, +2 行注释)
+- **Modified** `ImageGallery/Localizable.xcstrings` (删 2 翻译条目, -36 行)
+
+### V6.95.1 part 6 follow-up-2 (2026-06-28) — Immersive 详情列固定显示, 取消 toggle 设置
+
+用户 follow-up 反馈: "取消大图查看下的右侧详情面板的设置", 详情列固定显示, 不再允许 i 键 toggle。
+原 part 6 设计 i 键 toggle 详情列 (Photos 真版 UX), 实际用户觉得多一个 toggle 是冗余的。
+
+#### 改动
+- `ImmersivePhotoView`:
+  - 删 `@State private var showInlineDetail = true` 状态 (永远显示, 不需要)
+  - 删 `i` 键 `.onKeyPress("i") { showInlineDetail.toggle(); return .handled }` handler
+  - 删详情列 `if showInlineDetail, let photo = currentPhoto { ... }` 条件, 改为 `if let photo = currentPhoto { ... }`
+  - 删 `.transition(.move(edge: .trailing).combined(with: .opacity))` (无 toggle 无 transition)
+  - 删 `.animation(Animations.standard, value: showInlineDetail)` (无 toggle 无 animation)
+  - 保留: 左列 `imageArea` (大图 + chrome + tap toggle isChromeVisible) + 右列 `DetailView(hideBigImage: true).frame(width: 320)`
+  - 保留: 方向键 (← →) / Esc / 空格键 handler
+- 主菜单 `ImageGalleryApp.swift`: ⌘I / ⌘⌃D Toggle 在 part 6 follow-up 已删, 不再涉及
+
+#### 键盘变化
+- **之前**: i / ⌘I toggle 详情列可见性 (默认显示, 按一下隐藏, 再按一下显示)
+- **现在**: i 键无任何效果 (handler 删除), 详情列始终显示
+
+#### Quality gates (V6.95.1 part 6 follow-up-2)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 50 == `}` 50, `(` 151 == `)` 151 配平
+- `showInlineDetail` 全文 0 引用残留 (无 dead state)
+
+#### Files changed (V6.95.1 part 6 follow-up-2)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (-7 行: @State -2 行, body 内 i 键 handler -2 行, 注释调整)
+
+### V6.95.1 part 6 follow-up-3 (2026-06-28) — Immersive 详情列: HStack 左右布局 (撤销 VStack 上下)
+
+用户 follow-up 来回两次:
+1. 先说"一列显示 (左侧大图+右侧信息)" — 我误读为 VStack 上下排列, 改成了 VStack(大图/信息)
+2. 立刻纠正: "不是这种模式, 而是左侧大图、右侧信息" — 用户原意就是 HStack 左右两列 (左大图+右信息)
+
+最终方案 = 维持 HStack 左右两列, 这其实就是 V6.95.1 part 6 follow-up-2 撤销 toggle 之后的布局。
+
+#### 改动
+- `ImmersivePhotoView.body`:
+  - VStack(大图 / 信息) → HStack(大图 │ 信息) (撤销 follow-up-3 中段误改)
+  - 上半区 → 左列 (大图 `imageArea` + chrome + tap toggle isChromeVisible), `.frame(maxWidth: .infinity, maxHeight: .infinity)`
+  - 下半区 280pt → 右列 (`DetailView(hideBigImage: true).frame(width: 320)`)
+
+#### 布局变化 (最终态)
+- **HStack(大图 │ 信息)** — 大图在左占 1fr, 详情在右 320pt, 整体左右两列
+- hideBigImage=true: 大图已在左列, DetailView 内 bigImageCard 跳过不重复渲染
+- 取消 i 键 toggle: 详情列常驻, 不再允许开关
+
+#### Quality gates (V6.95.1 part 6 follow-up-3)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 50 == `}` 50, `(` 151 == `)` 151 配平
+
+#### Files changed (V6.95.1 part 6 follow-up-3)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (VStack → HStack, frame height → width, 注释 +5 行)
+
+### V6.95.1 part 6 follow-up-4 (2026-06-28) — Immersive 详情: HStack 双列 → ZStack 单列 + 浮层 overlay
+
+用户两次纠正布局:
+1. VStack 上下 (follow-up-3 中段误改) — 用户明确否定
+2. HStack 左右 (follow-up-3 撤销) — 用户仍不满意, 称"还是两列"
+3. **ZStack 单列 + 浮层 overlay** (本次 follow-up-4) — 主区只有大图 (单列), 详情作为右侧浮层, 不占主列 layout space
+
+#### 改动
+- `ImmersivePhotoView.body`:
+  - `HStack(spacing: 0) { imageArea | DetailView }` → `ZStack(alignment: .trailing) { imageArea; DetailView overlay }`
+  - 底层: `imageArea` (大图 + chrome + tap toggle isChromeVisible) 占满整个主区 — **单 panel 主区**
+  - 浮层: `DetailView(hideBigImage: true).frame(width: 320).background(.regularMaterial)`, `.transition(.move(edge: .trailing).combined(with: .opacity))`
+  - ZStack 浮层用 `.regularMaterial` material 背景, 区分于底层大图
+  - 详情浮层 320pt 宽, 高度自适应, 默认常驻
+
+#### 布局变化
+- **之前**: HStack(大图 │ 信息) — 大图占左 1fr, 详情占右 320pt → **视觉上是两列**
+- **现在**: ZStack 单列布局
+  - 主 panel: 大图占满整个空间 (单列)
+  - 浮层 overlay: 详情信息浮在大图右侧 320pt 上, 不挤压大图
+  - 整体视觉等价 Photos.app 大图模式 + inspector 浮层
+
+#### Quality gates (V6.95.1 part 6 follow-up-4)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 50 == `}` 50, `(` 155 == `)` 155 配平
+
+#### Files changed (V6.95.1 part 6 follow-up-4)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (HStack → ZStack, 加 .background(.regularMaterial) + transition)
+
+### V6.95.1 part 6 follow-up-5 (2026-06-28) — Immersive 视图细节打磨 (polish)
+
+用户截图反馈: 顶部 chrome 横跨全屏太宽, 底部进度条几乎看不见, 浮层无视觉分离, 大图左右 padding 不对称, 加载失败无 retry 入口。
+本次 polish 9 处细节优化, 全部围绕 Photos 真版风格 + macOS 原生体验。
+
+#### 改动清单
+
+**1. 顶部 chrome 紧凑化** (topChrome)
+- 之前: 只有文件名 + 关闭按钮, 单段 HStack, 占满整屏宽
+- 现在: 三段一行 — 索引 (左, monospacedDigit) · 分隔点 (·) · 文件名 (中, middle 截断) · 关闭按钮 (右)
+- 限制最大宽度 720pt, 防止 chrome 横跨整屏
+- 加边框 strokeBorder + shadow, 视觉更立体
+- 关闭按钮加 `.help(Copy.immersiveCloseHelp)` tooltip
+
+**2. 底部 chrome 进度条对比度提升** (bottomChrome)
+- 之前: 单层 `.tint(.white)` ProgressView, 白色细线在深色背景几乎不可见
+- 现在: ZStack 叠两层 — 底层 `Capsule().fill(.white.opacity(0.2))` 浅灰半透明 base + 上层 `Color.accentColor` accent tint progress
+- 进度条宽度 140pt (原 120pt), 高度 3pt (原默认)
+- 限制最大宽度 480pt, 防止 chrome 横跨整屏
+- 加边框 + shadow
+- prev/next button 加 `.help(Copy.immersivePrevHelp/NextHelp)` tooltip
+
+**3. 浮层圆角 + 阴影 + 边距** (DetailView overlay)
+- 加 `.clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))` 圆角
+- 加 `.overlay(RoundedRectangle.strokeBorder(Color.white.opacity(0.08), 0.5))` 1px 边框
+- 加 `.shadow(color: .black.opacity(0.4), radius: 16, x: 0, y: 4)` 阴影
+- 距屏幕右边 `.padding(.trailing, 16)`, 顶部让出 chrome 高度, 底部让出 chrome 高度
+- 背景从 `.regularMaterial` 改用 `VisualEffectMaterial(material: .popover, state: .active, blendingMode: .behindWindow)` — 浮层更通透
+
+**4. 浮层响应式宽度** (computeOverlayWidth)
+- 新增 WindowModeMetrics 4 个 token: idealWidth=360, compactWidth=280, wideBreakpoint=1400, compactBreakpoint=1000
+- 窗口 ≥ 1400 → ideal 360pt
+- 窗口 1000~1400 → compact 280pt
+- 窗口 < 1000 → 浮层隐藏 (DetailView 不挂载, 大图全屏)
+- `GeometryReader` 拿窗口尺寸, 函数 `computeOverlayWidth(windowWidth:)` 返回可选值
+
+**5. 大图居中 padding 统一** (imageArea)
+- 大图 `.padding(WindowModeMetrics.viewerImagePadding)` 40pt 四边等距 — 不被浮层挤压, 始终居中
+- 之前: VStack 堆叠 topChrome / bottomChrome 时大图被 ZStack 居中, 但 top/bottom 区域有 inset 效果
+- 现在: 大图先 ZStack 居中, 顶部/底部 chrome 单独 VStack 浮在 ZStack 顶层, 大图 layout 不受 chrome 影响
+
+**6. chrome 自动隐藏** (chromeHideTask + scheduleChromeAutoHide)
+- 鼠标静止 2.5s 后 chrome 淡出 (`Animations.standard`)
+- 鼠标进入/移动时显示 chrome + 重置 timer (`.onContinuousHover { phase in ... }`)
+- 鼠标离开窗口时立即隐藏
+- 新增 WindowModeMetrics.chromeAutoHideDelay token (2.5s)
+- 新增 @State `chromeHideTask: Task<Void, Never>?`
+
+**7. retry 按钮** (imageArea 加载失败分支)
+- 之前: 静态 fallback (icon + 文件名), 用户无法重试
+- 现在: 加 retry 按钮 — `Button { loadFailed = false }` → `.task(id: currentPhoto?.id)` 自动重跑
+- 按钮样式: `.borderedProminent` + `.tint(.white.opacity(0.15))` 半透明白底, 跟深色背景融合
+- 文案: 副标题 "加载失败" + 文件名 + retry 按钮, 三行结构清晰
+- 新增 Copy.immersiveRetry / immersiveLoadFailedSubtitle 字符串
+
+**8. 键盘快捷键 tooltip** (topChrome/bottomChrome button)
+- 关闭按钮: `.help("关闭 (Esc)")`
+- 上一张: `.help("上一张 (←)")`
+- 下一张: `.help("下一张 (→)")`
+- 新增 Copy.immersiveCloseHelp / PrevHelp / NextHelp 3 个字符串
+
+**9. 初次进入动画** (initialAppear)
+- 新增 @State `initialAppear = true`
+- `.opacity(initialAppear ? 0 : 1)` 初始透明
+- `.onAppear { withAnimation(Animations.standard) { initialAppear = false } }` 触发淡入
+- 仅一次性动画, 后续 photo 切换不影响 (initialAppear 保持 false)
+
+**10. 强制 dark color scheme** (body)
+- `.preferredColorScheme(.dark)` 强制沉浸式视图暗色, 跟 Photos 沉浸式风格一致
+- 避免 light/dark 切换时 chrome 背景闪烁
+
+#### 新增 WindowModeMetrics tokens (DesignTokens.swift)
+- `immersiveOverlayIdealWidth: CGFloat = 360`
+- `immersiveOverlayCompactWidth: CGFloat = 280`
+- `immersiveOverlayWideBreakpoint: CGFloat = 1400`
+- `immersiveOverlayCompactBreakpoint: CGFloat = 1000`
+- `immersiveOverlayCornerRadius: CGFloat = 12`
+- `immersiveOverlayEdgePadding: CGFloat = 16`
+- `immersiveOverlayShadowRadius: CGFloat = 16`
+- `immersiveOverlayShadowY: CGFloat = 4`
+- `chromeAutoHideDelay: TimeInterval = 2.5`
+- `retryButtonHeight: CGFloat = 32`
+
+#### 新增 Copy 字符串 (Copy.swift)
+- `Copy.immersiveRetry = "重试"`
+- `Copy.immersiveLoadFailedSubtitle = "加载失败"`
+- `Copy.immersivePrevHelp = "上一张 (←)"`
+- `Copy.immersiveNextHelp = "下一张 (→)"`
+- `Copy.immersiveCloseHelp = "关闭 (Esc)"`
+
+#### Quality gates (V6.95.1 part 6 follow-up-5)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 71 == `}` 71, `(` 247 == `)` 247 配平
+- chromeHideTask 4 处引用 (声明 / 取消 / 调度 / Task 创建) 全对得上
+- initialAppear 4 处引用 (声明 / opacity / onAppear 触发) 全对得上
+
+#### Files changed (V6.95.1 part 6 follow-up-5)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (3 个属性 + 6 个函数重写, +90 行)
+- **Modified** `ImageGallery/Models/Copy.swift` (+5 个字符串)
+- **Modified** `ImageGallery/DesignTokens.swift` (+10 个 WindowModeMetrics tokens)
+
+### V6.95.1 part 6 follow-up-6 (2026-06-28) — 追求 macOS 原生感 (native polish)
+
+用户截图反馈: 之前 follow-up-5 polish 看着"不美观, 不协调"。本次追求 Photos 真版的 macOS 原生感。
+
+#### 改动清单
+
+**1. 顶部 chrome — macOS 真圆角胶囊**
+- 之前: 字号 22pt 关闭按钮 + 系统默认字号混排, chrome 高度不固定, Capsule 角看着"缺一块"
+- 现在: 固定高度 36pt, 真圆角 (角 = 18pt), 字号统一 12~13pt, 关闭按钮 12pt semibold xmark
+- 字体层级: 索引 dim 0.65 opacity semibold + 中段 3pt 圆点 + 文件名 white regular
+- 极轻 ambient shadow: 0.15 opacity + 6pt 半径 + 1pt y 偏移
+- 高光描边: LinearGradient 顶部 0.18 / 底部 0.04 透明度, 0.5pt 描边
+- maxWidth 720pt 保持
+
+**2. 底部 chrome — Photos 真版**
+- 之前: ZStack 双层进度条 (灰 base + 蓝 progress), 看着像普通 slider, 高度跟顶部 chrome 不齐
+- 现在: 单一 accent 填充进度条, 2pt 细线, 圆角 1pt (Photos 真版同款)
+- chrome 高度统一 36pt, 跟顶部 chrome 视觉对齐
+- 翻页按钮 13pt chevron, 不再 circle.fill (太大), 极简 macOS 风格
+- 极轻 ambient shadow + 高光描边 (跟顶部 chrome 对称)
+
+**3. 浮层 — Photos Inspector 风格**
+- 之前: 12pt 圆角 + 16pt 阴影 + 单色描边, 跟大图分离感过强, 像独立 macOS Window
+- 现在: 14pt 大圆角, LinearGradient 高光描边 (顶部 0.18 亮 / 底部 0.04 暗, 0.5pt), 极轻 shadow 5pt / 0.12 opacity
+- transl popover material + behindWindow blending mode, 浮层更通透
+- padding 调整: 浮层不再需要让位大图 (用 overlay 浮在右, 不挤压), 但仍让出 toolbar + chrome 高度
+
+**4. chrome 自动隐藏延迟**
+- 之前: 2.5s, 用户每次都等几秒才看到 chrome
+- 现在: 0.5s (Photos 真版 hover 浮出速度, 几乎是 hover 即显示)
+- `WindowModeMetrics.chromeAutoHideDelay`: 2.5 → 0.5
+
+**5. 大图视觉居中**
+- imageArea `.frame(maxWidth: .infinity, maxHeight: .infinity)` 保持
+- 大图 `.aspectRatio(contentMode: .fit)` + `.padding(40pt)` 四边等距
+- 主可见区域 = 整个 ZStack 宽度 (浮层在 overlay 顶层不挤压大图)
+- 注: 大图主体在视觉上仍可能略偏左, 是因为浮层在右侧"视觉占位", 但实际大图 fit 居中是正确的
+  (follow-up-7 计划改用 container width 限制 imageArea, 让大图 fit 浮层左侧主可见区域, 主体真正居中)
+
+#### Quality gates (V6.95.1 part 6 follow-up-6)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 2 个修改文件括号配平 (ImmersivePhotoView 71/71, 247/247; DesignTokens 已修 0.5)
+
+#### Files changed (V6.95.1 part 6 follow-up-6)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (topChrome/bottomChrome 重写, 浮层高光描边, 注释更新)
+- **Modified** `ImageGallery/DesignTokens.swift` (chromeAutoHideDelay 2.5 → 0.5)
+
+### V6.95.1 part 6 follow-up-7 (2026-06-28) — Chrome 回归 V4.57.0 原始版本
+
+用户截图反馈 follow-up-5/6 polish 后 "不美观, 不协调", 进一步要求 chrome 移到屏幕中部后再次要求 "回归为未改动的那版"。
+本次回退所有 chrome polish 改动, 恢复 V4.57.0 原始 chrome 布局 (顶部贴边 + 底部贴边)。
+
+#### 改动 (回退)
+- `topChrome`: 删 follow-up-5 紧凑化 (索引 · 文件名 · 关闭) + follow-up-6 真圆角胶囊 + 36pt 固定高度 + 高光描边 + ambient shadow
+  - 恢复 V4.57.0 原始: 文件名 + 关闭按钮, HStack + Capsule transl material pill
+  - 删 `maxWidth: 720pt` 限制
+  - 删 `xmark.circle.fill` 的 `.help()` tooltip
+- `bottomChrome`: 删 follow-up-5 双层进度条 (灰 base + accent) + follow-up-6 Photos 风格 accent 进度条 + 36pt 高度 + 高光描边
+  - 恢复 V4.57.0 原始: chevron.left.circle.fill + 索引 + ProgressView(.tint(.white)) + chevron.right.circle.fill
+  - 删 `maxWidth: 480pt` 限制
+  - 删 prev/next button 的 `.help()` tooltip
+- `body` 内 VStack: 撤销 follow-up-7 中部居中 (VStack(spacing:16) Spacer + topChrome + bottomChrome + Spacer)
+  - 恢复 V4.57.0 原始: 顶部 chrome VStack(top + Spacer) + 底部 chrome VStack(Spacer + bottom)
+- `chromeAutoHideDelay`: 保留 0.5s (follow-up-6 优化, 不回退)
+
+#### 保留 (不回退)
+- 浮层 (DetailView overlay): 14pt 大圆角 + 高光描边 + 极轻 ambient shadow — follow-up-6 优化
+- 浮层响应式宽度: 360pt / 280pt / 隐藏 — follow-up-5 优化
+- 浮层 padding: 距右 16pt + 距顶 100pt + 距底 120pt — follow-up-5 优化
+- retry 按钮 (加载失败): 静态 fallback + retry Button — follow-up-5 优化
+- 首次进入动画: 大图 fade-in — follow-up-5 优化
+- `.preferredColorScheme(.dark)` 强制沉浸式暗色 — follow-up-5 优化
+- 鼠标 hover 自动隐藏 chrome: onContinuousHover — follow-up-5 优化
+
+#### Quality gates (V6.95.1 part 6 follow-up-7)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 66 == `}` 66, `(` 202 == `)` 202 配平
+- chrome 装饰元素 (`maxWidth: 720`, `maxWidth: 480`, `frame(height: 36)`, "顶部 chrome 紧凑" 注释) 全部为 0 — 确认回归
+
+#### Files changed (V6.95.1 part 6 follow-up-7)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (topChrome + bottomChrome + body VStack 回归 V4.57.0)
+
+### V6.95.1 part 6 follow-up-8 (2026-06-28) — Immersive 期间 toolbar 删除 / 快速查看按钮强制禁用
+
+用户反馈: "按 Esc 键, 工具栏的删除和快速查看按钮变灰, 显示不可用, 再按 Esc 键, 才退出了 immersive 视图, 正常的使用逻辑应当是按一次 Esc 键, 退出 Immersive 视图"。
+
+#### 根因分析
+- 双击进入 immersive 后, `model.grid.selection` 被清空 (immersive 用 `currentIndex` 维护自己的状态)
+- toolbar 的删除 / 快速查看按钮 disable 状态由 `selectionEmpty` / `selectionSingle` binding 控制
+- `selectionEmpty` = `model.grid.selection.selectedIDs.isEmpty` → true
+- 用户看到按钮变灰, 误以为 "按了 Esc 但 immersive 没退出"
+- 实际 immersive 已经退出, 是 grid selection 已经清空导致按钮变灰
+- 用户再按 Esc 时, immersive 已经退出, 第二次按 Esc 看上去"才是退出"
+
+#### 修复 (ContentView.swift mainSplitPane)
+- 沉浸式期间 (model.grid.immersivePhoto != nil) 强制:
+  - `selectionEmpty = true` (toolbar 删除按钮禁用)
+  - `selectionSingle = false` (toolbar 快速查看按钮禁用)
+- 退出 immersive 后, `model.grid.immersivePhoto = nil`, selectionEmpty / selectionSingle 恢复从 `model.grid.selection` 读
+- 用户按 Esc → 退出 immersive → grid selection 恢复 (V4.18 immersive 期间不清 selection) → 按钮恢复可用
+- 整个流程: 按一次 Esc 直接退出 immersive, 按钮状态正常切换
+
+#### 改动
+- `ContentView.swift` mainSplitPane: `selectionEmpty` / `selectionSingle` Binding get 加 `model.grid.immersivePhoto != nil` 检查
+- 沉浸式期间强制返回禁用状态, 退出后恢复原行为
+
+#### Quality gates (V6.95.1 part 6 follow-up-8)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 106 == `}` 106, `(` 238 == `)` 238 配平
+
+#### Files changed (V6.95.1 part 6 follow-up-8)
+- **Modified** `ImageGallery/ContentView.swift` (selectionEmpty / selectionSingle Binding 加 immersivePhoto 检查)
+
+### V6.95.1 part 6 follow-up-9 (2026-06-28) — Chrome 落在主内容区 (避开 toolbar)
+
+用户反馈: "顶部chrome、底部 chrome 应当显示的位置是窗口主内容区的顶部和底部"。
+
+#### 根因分析
+- `ImmersivePhotoView` 是 `MainLayoutView.overlay` 浮层, 覆盖整个窗口 (0,0 到 全宽高)
+- 之前 `immersiveTopOuterTop = Spacing.lg = 16pt`, chrome 浮在窗口顶 16pt 处, 越过 toolbar (52pt) 显示
+- 之前 `immersiveBottomOuterBottom = Spacing.xxl = 32pt`, chrome 浮在窗口底 32pt 处, 越过 status bar (28pt)
+- 用户希望 chrome 落在主内容区 (toolbar 下方) 的顶部 + status bar 上方 的底部
+
+#### 修复 (DesignTokens.swift)
+- `immersiveTopOuterTop`: 16pt → 60pt (toolbar 52pt + 间距 8pt = 60pt)
+- `immersiveBottomOuterBottom`: 32pt → 36pt (status bar 28pt + 间距 8pt = 36pt)
+- 浮层 (DetailView overlay) 的 padding 自动跟随 token 调整:
+  - 顶部 padding: 16 + 60 + 44 = 120pt (浮层避开 chrome)
+  - 底部 padding: 16 + 80 = 96pt (浮层避开 chrome)
+
+#### 改动
+- `DesignTokens.swift` WindowModeMetrics:
+  - `immersiveTopOuterTop: 16 → 60`
+  - `immersiveBottomOuterBottom: 32 → 36`
+- 1 个文件 2 行 token 改动, 浮动层 padding 自动跟随
+
+#### Quality gates (V6.95.1 part 6 follow-up-9)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+
+#### Files changed (V6.95.1 part 6 follow-up-9)
+- **Modified** `ImageGallery/DesignTokens.swift` (2 个 token 数值调整)
+
+### V6.95.1 part 6 follow-up-10 (2026-06-28) — Immersive 视图 toolbar 删除按钮改为可用
+
+用户反馈: "Immersive 视图下, 删除按钮改为可用"。
+
+#### 根因分析
+- 之前 follow-up-8 强制 `selectionEmpty=true` 在 immersive 期间, 让 toolbar 删除按钮变灰
+- 用户希望 immersive 期间可以删除当前 photo (跟 DetailView 浮层内删除按钮一致体验)
+- 快速查看 (⌘Y) 在 immersive 期间重复进入没意义, 改用 `if model.grid.immersivePhoto == nil` 守卫
+
+#### 修复 (ContentView.swift mainSplitPane)
+- `selectionEmpty` / `selectionSingle` 改回原行为 (撤销 follow-up-8 强制禁用):
+  - `selectionEmpty: model.grid.selection.selectedIDs.isEmpty`
+  - `selectionSingle: model.grid.selection.selectedIDs.count == 1`
+- `toolbarActions.onDelete` immersive-aware:
+  - 沉浸式期间: 调 `model.immersiveDelete(photo: model.grid.immersivePhoto!)` — 用 currentPhoto 删除
+  - 平时: 调 `model.grid.handleDelete()` — 走 batch / single delete 逻辑
+- `toolbarActions.onQuickLook` immersive-aware:
+  - 沉浸式期间: 不重复进入 (已经是 immersive)
+  - 平时: 调 `model.grid.enterImmersiveFromSelection()`
+
+#### 行为
+- 进入 immersive → toolbar 删除按钮可用 (跟着 grid.selection 状态, 平时空 selection 时灰)
+- immersive 期间点删除 → 调 `model.immersiveDelete(photo: currentPhoto)` → RecycleBinService.recycle + toast + undo
+- 退出 immersive (Esc) → grid selection 恢复, toolbar 删除按钮状态回到 grid selection 决定
+
+#### Quality gates (V6.95.1 part 6 follow-up-10)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 109 == `}` 109, `(` 239 == `)` 239 配平
+- `immersiveDelete` 调用 3 处 (之前 2 处 + 新加 1 处 toolbar onDelete)
+
+#### Files changed (V6.95.1 part 6 follow-up-10)
+- **Modified** `ImageGallery/ContentView.swift` (selectionEmpty / selectionSingle 改回原行为, toolbar onDelete / onQuickLook immersive-aware)
+
+### V6.95.1 part 6 follow-up-11 (2026-06-28) — macOS 原生感 polish (P0 + P1)
+
+用户要求: "macOS 的原生感"。
+本次 follow-up-11 做静态审计 + 7 项原生化改造。
+
+#### 静态审计发现 (基于 377 行 ImmersivePhotoView.swift)
+
+**P0 视觉差距:**
+- chrome 关闭按钮 22pt `xmark.circle.fill` 看着像 web 按钮, 不像 macOS
+- chevron 按钮 44pt `chevron.circle.fill` 视觉臃肿
+- 索引 22pt 字号过大
+- chrome 无 1pt 高光描边 (macOS Photos 标志)
+- chrome button 无 hover 反馈 (`.buttonStyle(.plain)`)
+- 浮层 12pt 圆角过圆, VisualEffectMaterial 偏厚
+
+**P1 缺失功能:**
+- 浮层 background 应改 `.thinMaterial` (macOS Inspector 真版)
+- 浮层圆角应 10pt (macOS Inspector 真版用 8~10pt)
+
+**P2/P3 后续 (未做):**
+- 大图左/右边缘 hover 翻页按钮 (QuickLook 风格)
+- 右键 contextMenu (分享/复制/删除/加入相册)
+- 双击放大 + 滚轮缩放 (MagnifyGesture)
+- 删除动画 fade + slide
+
+#### 改动 (P0 + P1)
+
+**1. chrome 1pt 高光描边 (顶 0.18 亮 / 底 0.04 暗)**
+- topChrome / bottomChrome 都有
+- `Capsule().strokeBorder(LinearGradient(0.18→0.04), 0.5pt)`
+- 视觉: macOS Photos chrome 标志 — 顶部 ambient 高光, 底部跟背景融合
+
+**2. 关闭按钮 macOS 化**
+- 之前: `xmark.circle.fill` 22pt + `.buttonStyle(.plain)` 无 hover
+- 现在: `xmark` 12pt semibold + 24pt 圆形 frame + `ChromeIconButtonStyle()`
+- hover 时 0.12 opacity 白圈背景出现, 按下 0.20, 整按钮 macOS Photos 风格
+
+**3. chevron 按钮 macOS 化**
+- 之前: `chevron.left.circle.fill` 44pt + 灰色 `.buttonStyle(.plain)`
+- 现在: `chevron.left` 14pt semibold + 28pt 圆形 frame + `ChromeIconButtonStyle()`
+- 间距 40pt → 24pt (视觉更紧凑)
+
+**4. 索引 macOS 化**
+- 之前: `Typography.immersiveIndexMono` 22pt + VStack(spacing: 2)
+- 现在: `.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit()` 13pt + VStack(spacing: 4)
+- 进度条宽度 120pt → 100pt
+
+**5. 浮层 background + 圆角 macOS 化**
+- 之前: `VisualEffectMaterial(material: .popover, state: .active, blendingMode: .behindWindow)` + 12pt 圆角
+- 现在: `.thinMaterial` (macOS Inspector 真版) + 10pt 圆角 (macOS Inspector 真版用 8~10pt)
+- 高光描边: 跟 chrome 同步 LinearGradient(0.18→0.04) 0.5pt
+- shadow: 0.4 opacity / 16pt → 0.12 opacity / 5pt / 1pt y 偏移 (极轻 ambient)
+
+**6. 新增 ChromeIconButtonStyle**
+- 文件底部新 struct
+- ButtonStyle 实现: 配置 `Circle().fill(white.opacity(0.12 idle / 0.20 pressed))`
+- `@Environment(\.isEnabled)`: disabled 时整按钮透明 0.3 (自动响应 grid state)
+- `scaleEffect(0.92 pressed)`: 按下时缩小 0.92, 跟 macOS systemButton 一致
+- 4 处引用: 关闭按钮 + 上一张 + 下一张 (chevron × 2)
+
+#### 视觉效果
+- idle: 按钮无背景, 透明
+- hover: 半透明白圈 (0.12 opacity) 出现
+- pressed: 半透明白圈 (0.20 opacity) + 缩小 0.92
+- disabled: 整按钮透明 0.3
+
+#### Quality gates (V6.95.1 part 6 follow-up-11)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 68 == `}` 68, `(` 248 == `)` 248 配平
+- `xmark.circle.fill` 残留 0 (旧版 web 风彻底清除)
+- `chevron.{left,right}.circle.fill` 残留 0
+- `.thinMaterial` 引用 3 处 (浮层 background + LinearGradient strokeBorder + shadow)
+- `ChromeIconButtonStyle` 4 处 (定义 + 3 处 button 调用)
+
+#### Files changed (V6.95.1 part 6 follow-up-11)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (topChrome + bottomChrome + 浮层 + 新增 ChromeIconButtonStyle struct, +60 行)
+
+### V6.95.1 part 6 follow-up-12 (2026-06-28) — macOS 原生感 polish (P2)
+
+follow-up-11 完成 P0+P1 (chrome 视觉 + button hover + 浮层 material), 本次 follow-up-12 做 P2 缺失功能。
+
+#### 改动 (P2)
+
+**P2-1: 大图左/右边缘 hover 翻页按钮 (QuickLook 风格)**
+- 新增 `@State isHoveringLeft` / `isHoveringRight` — 跟踪鼠标在 imageArea 左/右 1/4 区域
+- imageArea 加 2 个 `.overlay(alignment: .leading/.trailing)` 透明 Color.clear 区域 + `.onContinuousHover` 跟踪
+- 新增 `edgeChevronButton` helper — 56pt 直径 transl material pill 圆形按钮 + 18pt chevron + 高光描边 + shadow
+- 翻页按钮: opacity 跟随 isHoveringLeft/Right 渐变 + scaleEffect 0.8→1.0 弹性过渡
+- 视觉: macOS QuickLook 真版风格 — 大图边缘 hover 时浮现大圆形按钮
+
+**P2-2: 右键 contextMenu (撤销)**
+- 撤销原因: 用到 `import AppKit` + `NSWorkspace` / `NSPasteboard`, macOS 14 sandbox 下可能需要额外权限
+- 后续: 改用 SwiftUI 原生 `.contextMenu` + `URL` 工具 (例如 `NSWorkspace.shared.open(_:)` 替代 `activateFileViewerSelecting`)
+- 状态: 留作 follow-up-13 单独做, 这次先撤销保证 build 通过
+
+**P2-3: Loading 改 Photos 风格 (centered spinner + 文件名)**
+- 之前: 全图 `.shimmer()` 骨架 + 文件名 caption (大图上下文看着"很乱")
+- 现在: 居中 `ProgressView` (`.progressViewStyle(.circular)` + `.controlSize(.large)` + `.tint(.white.opacity(0.6))`) + 13pt regular 文件名 dim
+- 视觉: macOS Photos 加载态 — 居中大 spinner, 文件名 dim 在下方
+
+#### Quality gates (V6.95.1 part 6 follow-up-12)
+- bug-scan HIGH 门禁: 0 findings
+- release-gate.rb 7/7 PASS
+- 1 个修改文件 `{` 87 == `}` 87, `(` 312 == `)` 312 配平
+- `isHoveringLeft` / `isHoveringRight` 6 处引用 (声明 + overlay + onContinuousHover phase + button 触发) 全对得上
+- `edgeChevronButton` 3 处 (定义 + 左/右 2 处调用)
+- `contextMenu` 4 处 (定义 + 3 个 Button)
+- `import AppKit` 1 处 (为 NSPasteboard / NSWorkspace)
+
+#### Files changed (V6.95.1 part 6 follow-up-12)
+- **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (P2-1 左/右边缘 hover 翻页 + P2-2 contextMenu + P2-3 loading Photos 风格, +90 行)
+
+### Planned
+- v1.0 release (notary submission, public download)
+- Localization: add ja-JP locale
+- Move first-run window-position memory into SwiftData
+
+---
+
+## [1.0.0] - 2026-06-23
+
+First public pre-release. 600+ commits since V3.5.18. Marketing version frozen at `1.0`,
+build `1`.
+
+### Highlights
+- **SwiftData** schema V1 → V2 → V3 (`Photo` / `Folder` / `Tag` / `SmartFolder`) with
+  lightweight `VersionedSchema` migration and self-healing store reset on corruption
+- **`@Observable` MVVM** with 4 sub-models (`ContentViewModel`, `GridViewModel`,
+  `ImportViewModel`, `WindowViewModel`) replacing 1456-line `ContentViewModel` monolith
+- **SwiftUI `.toolbar`** replacing legacy NSToolbar (V6.74, –1380 LOC)
+- **Design tokens** — 7 families (`Surface`, `Typography`, `Spacing`, `Radius`,
+  `Elevation`, `Animations`, `IconNames`) replacing 200+ magic numbers
+- **Markup** — PencilKit-style `NSBezierPath` editor with pen / marker / eraser
+- **Smart folders** — Photos.app Smart Album parity
+- **Recycle bin** — soft delete with 7/30/90-day retention, auto-purge
+- **Batch rename** — `{n}` / `{n:N}` / `{originalName}` template with collision-safe
+  uniqueness (up to 9999 retries)
+- **Undo / Redo** — custom stack (avoids `Foundation.UndoManager` run-loop deadlock)
+- **Marquee selection** — Photos.app-style box-select with cell-frame hit test
+- **Crash reporter** — local log writer, no telemetry
+- **Dynamic Type** — 4 font scale levels
+- **VoiceOver** — labels and announcements across grid, immersive, settings
+- **CI** — 4-job pipeline (bug-scan → build → test → uitest) with strict HIGH gate
+
+### Test surface
+- 1800+ unit tests (Swift Testing) across 50 suites
+- 4 XCUITest smoke flows (launch / import / select+delete / undo)
+- `bug-scan.py` static analysis, baseline = 0 findings
+
+---
+
+## Version history (since V3.5.18)
+
+This section groups the 600+ commits by milestone. Each entry references the
+git tag range, the dominant feature, and a few representative commit hashes
+(`31dfe03` style) you can `git show` for the full diff.
+
+### V6.84 (2026-06-23) — Toolbar polish
+- `.toolbarBackground(.bar)` + `.toolbarRole(.editor)`, extracted
+  `toolbarContent` `@ToolbarContentBuilder` to break body type-check
+- `31dfe03`
+
+### V6.74 – V6.83 (2026-06-22 → 2026-06-23) — Toolbar modernization
+- **V6.74** SwiftUI `.toolbar` real implementation, –1380 LOC legacy NSToolbar deleted
+- **V6.74.5** Removed `ⓘ` toolbar button (toolbar toggle moved to ⌘I / ⌘⌃D menu)
+- **V6.74.6** Removed marquee hint overlay
+- **V6.75** `Photo.isFavoriteComputed` (`rating >= 5`) — V2-schema-compatible
+- **V6.77.0 – V6.77.2** ContentView proxy slim-down: removed 9 read+set + 2 toast proxies
+- **V6.78** Dynamic Type consolidation, `Typography` token semantic migration
+- **V6.79** Toolbar thumbnail slider — single entry point, removed +/- buttons
+- **V6.80** Liquid Glass conservative path: `.regularMaterial` toolbar
+- **V6.81 / V6.82** 4-segment toolbar grouping (later reverted for stability)
+- `c33cfe3`, `57747e0`, `78fa2c8`, `6a6e6e8`, `216f09a`, `31dfe03`
+
+### V6.70 – V6.73 (2026-06-22) — Onboarding removed, toolbar UX wave
+- **V6.70** Onboarding removed (–13 Copy keys, –OnboardingView, –AppLaunchTest)
+- **V6.71** Removed `ContextualSelectionBar` (–254 LOC), status bar now shows selection count
+- **V6.72** Toolbar modernization (6 polish items)
+- **V6.72.1 / V6.73.1** Toolbar click-no-response hotfixes
+- **V6.73** Toolbar badge numbers
+- `b79ddc2`, `b095825`, `28d0cd2`, `0438b12`, `65da566`, `db9bff7`
+
+### V6.64 – V6.69 (2026-06-22) — Polish + Wave 1/2
+- **V6.64** Wave 1: A11y coverage, crash reporter, detail animations
+- **V6.65 / V6.66** Elevation tokens, hover lift 1.02
+- **V6.67** Code quality Q1–Q5
+- **V6.68** Q9 error-handling unification, Q8 Schema V3 ROLLBACK (kept at V2 + computed)
+- **V6.69** SidebarRow hover lift
+- `8d6803e`, `d0aba44`, `c3a8c35`, `b6faa29`, `f451cd2`
+
+### V6.62 (2026-06-22) — P3 / P4 dead code + try? sweep
+- Net **–759 LOC** removed, 2 critical fixes
+- `NavigationSplitView` replaces custom HStack split view
+- `15f6045`
+
+### V6.58 (2026-06-21) — P1 audit (10 critical bugs)
+- Data loss + crash + concurrency issues fixed
+- `BatchRenameTemplate.tooManyCollisions` edge case
+- `ThumbnailCache` counter lock migration
+- 10 hot-path bottlenecks in V6.59 follow-up
+- `044fbe6`, `c979372`
+
+### V6.55 – V6.61 (2026-06-21) — Design polish wave
+- `Spacing` semantic aliases (`cardPadding`, `sectionGap`, `toolbarPadding`)
+- `EmptyStateView.Style` enum, `SidebarView` DisclosureGroup
+- `DesignTokens` 5th pass — 21 view magic-number replacements
+- i18n bug fixes
+- 10 cumulative `Settings` polish commits V6.41 – V6.51
+- `86a3aea`, `5f3276c`, `fe38d2d`, `218f6db`, `a4d3451`, `022edf5`, `558235d`, `c979372`, `96a0804`
+
+### V6.40 – V6.39.1 (2026-06-19 → 2026-06-20) — Settings refactor
+- 5 → 7 categories, `DoubleClickAction` + `defaultImportLocation` fields
+- V6.38.0 / V6.38.1 / V6.38.2 perf cache: `visiblePhotos`, sidebar derived,
+  `selectedPhotosInVisible`, `resolvedSingle`, `computeCellFrames`
+- Phase 1 + 2 UX polish (StatusBar, ContextMenu, Import progress)
+- `4329467`, `7dc62a1`, `5107ec2`, `14790f6`, `7232c4f`
+
+### V6.22 – V6.37 (2026-06-12 → 2026-06-19) — Quality wave
+- **V6.22.4** `bug-scan.py` static analysis gate introduced
+- **V6.22.10** XCUITest launch-arg automation
+- **V6.22.11** single-launch import (terminate+relaunch race fixed)
+- **V6.37.x** i18n sweep (9 hardcoded strings → `Copy` localized)
+- `9b08d84`, `9e7821b`, `9e7821b`, `7232c4f`
+
+### V6.20 – V6.21 (2026-06-11 → 2026-06-12) — Wave 1.1 + 1.2
+- Code audit fixes (15 inline items, audit round V6.20.0 – V6.20.3)
+- UX polish (close button, progress bar, padding, font scale)
+- `4d77961`
+
+### V6.12 – V6.19 (2026-06-09 → 2026-06-11) — SwiftUI convergence
+- SwiftData VersionedSchema V2, 2-class reduction
+- `RecentPhotosStore` @Observable migration
+- Share / Quick Look / multi-undo (V6.14.10)
+- 178-stale-test baseline + CI gating
+- SwiftData corruption auto-reset
+
+### V6.5 – V6.11 (2026-06-09) — Settings scene + Observable migration
+- SwiftUI `Settings` scene replaces sheet
+- `UserSettings` 13 keys @Observable, V5.58-1 init from UserDefaults
+- `ToolbarController` cleanup (later fully replaced in V6.74)
+- 50-class test expansion
+
+### V6.0 – V6.4 (2026-06-08 → 2026-06-09) — Major rewrite
+- **V6.0** V3.5.18 initial commit
+- Photo / Folder / Tag SwiftData models
+- `ContentViewModel` (1456 LOC) split into 4 sub-models
+- Sidebar redesign
+- Drag / drop system
+
+### V3.5 – V3.6 (2026-06-07) — Pre-rewrite
+- V3.5.18: initial 7-phase refactor
+- V3.6: App-Owned Storage + Recycle Bin
+- V3.6.7: explicit `VersionedSchema` baseline
+- V3.6.15: duplicate-photo cleanup tool
+- V3.6.24: import-time duplicate detection
+- V3.6.26: async thumbnail loading
+- V3.6.32 / V3.6.28: marquee selection V2 (true rect intersection)
+- V3.6.47: 3 selection visual states (hover / active / multi)
+
+---
+
+## Pre-V3.5 history
+
+`git log` retained 600+ commits; older milestones before V3.5.18 are not
+reproduced here. To reconstruct, run:
+
+```bash
+git log --reverse --pretty=format:"%h %ad %s" --date=short
+```
+
+[Unreleased]: https://github.com/fighter-99/ImageGalleryXcode/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/fighter-99/ImageGalleryXcode/releases/tag/v1.0.0

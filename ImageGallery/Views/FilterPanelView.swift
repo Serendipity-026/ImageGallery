@@ -12,11 +12,11 @@ struct FilterPanelView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
             titleBar
             Divider()
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
                     foldersSection
                     tagsSection
                     shapesSection
@@ -31,7 +31,7 @@ struct FilterPanelView: View {
 
     private var titleBar: some View {
         HStack {
-            Text("筛选").font(.headline)
+            Text("筛选")Typography.headline
             Spacer()
             if filterState.isActive {
                 Button("清除") { filterState.removeAll() }
@@ -89,7 +89,7 @@ struct FilterPanelView: View {
     private var ratingSection: some View {
         Group {
             sectionHeader("最低评分")
-            HStack(spacing: 4) {
+            HStack(spacing: Spacing.xs) {
                 ForEach(0..<6, id: \.self) { rating in
                     Button {
                         filterState.minRating = filterState.minRating == rating ? 0 : rating
@@ -104,7 +104,7 @@ struct FilterPanelView: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        Text(title)Typography.subheadline.weight(.semibold).foregroundStyle(.secondary)
     }
 
     private func photoShapeName(_ shape: PhotoShape) -> String {
@@ -119,10 +119,10 @@ struct FilterPanelView: View {
         Button {
             onToggle(!isSelected)
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.sm) {
                 Image(systemName: isSelected ? "checkmark.square.fill" : "square")
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                Text(title).font(.body)
+                Text(title)Typography.body
                 Spacer()
             }
             .contentShape(Rectangle())
