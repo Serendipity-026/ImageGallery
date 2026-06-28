@@ -362,9 +362,6 @@ struct ContentView: View {
             isDropTargeted: $isDropTargeted,
             isBoxSelecting: $isBoxSelecting,
             onDrop: { providers in model.importVM.handleDrop(providers: providers) },
-            // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 toggle 从 UserSettings 读
-            //   用户在 Settings 切换, ContentView 读取后传给 MainSplitView
-            floatingToolbar: Bindable(model.settings).floatingToolbar,
             toolbarActions: ToolbarActions(
                 onImport: { model.importVM.startImport() },
                 onExport: { model.grid.batchExport() },
@@ -388,8 +385,15 @@ struct ContentView: View {
                 onToggleSortDirection: { model.toggleSortDirection() }
                 // V6.74.5: 删 onToggleDetail 注入 — ⓘ 按钮从 toolbar 撤掉, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
             ),
-            // V6.95.16.2: floatingToolbar 移到这里 (在 toolbarActions 之后, 跟 MainSplitView init 顺序一致)
-            floatingToolbar: Bindable(model.settings).floatingToolbar,
+            // V6.95.16.3: 修 MainSplitView.floatingToolbar 类型错
+            //   MainSplitView.floatingToolbar 是 let Bool (line 209), 不是 @Binding<Bool>
+            //   V6.95.12 加参数时 ContentView 错传 Bindable(model.settings).floatingToolbar
+            //     → Binding<Bool>, build error: Cannot convert value of type 'Binding<Bool>' to 'Bool'
+            //   V6.95.16.2 调换顺序没改类型, 仍传 Binding → 同样 error
+            //   修: 传 model.settings.floatingToolbar (Bool), MainSplitView 内部读
+            //   注意: MainSplitView 内部是 self.floatingToolbar = floatingToolbar, 不需 Binding
+            //   跟 V6.95.7 hotfix 同源问题 (init 参数顺序跟类型双重错)
+            floatingToolbar: model.settings.floatingToolbar,
             searchText: Bindable(model.grid).searchText,
             sortOption: bindableGrid.sortOption,
             viewMode: Bindable(model).viewMode,
