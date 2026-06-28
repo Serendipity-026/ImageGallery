@@ -14,6 +14,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.18 (2026-06-28) — V-5 P2 (T10/T11/T12): hover 预热大图 + 拖拽 source 视觉隐藏 + 段间 separator
+
+V-5 P2 收尾三项实施. 提升 immersive 体验流畅度 (T10 hover 预热), 拖拽 source "被拿起" 视觉反馈 (T11), Date section 段间分隔线 (T12).
+
+#### T10: PhotoThumbnailView scheduleHoverWarmup — hover 0.3s 预热 2000px
+
+- cell hover 0.3s 后调 `ImageLoader.loadImageAsync(maxPixelSize: 2000)`, 比 thumbnail 600 大 3.3x, 介于 thumbnail 跟 immersive 4000 之间
+- 进 immersive (4000px) 时缓存命中, 0 等待
+- 拖出 preview / 滚动快时也享受预热
+- `Task.sleep(300_000_000)` debounce — 鼠标划过不算, 真 hover 才预热
+- 预热用 ThumbnailCache 缓存 (跟 thumbnail 共享 NSCache, 走 LRU)
+- `photo.id` 变化 / cell 消失, `.task(id:)` 自动 cancel 旧 task, 不泄漏
+
+#### T11: PhotoThumbnailView isPressing — 拖拽 source 按下时半透明
+
+- Photos.app 真版: 拖出时源 cell 半透明 "被拿起" 感
+- SwiftUI 限制: `.draggable` 不暴露 drag session 起始/结束回调
+- 近似方案: `DragGesture(minimumDistance: 0)` + `simultaneousGesture` (不抢 .draggable 事件)
+  - `.onChanged { if selection.selectedIDs.contains(photo.id) && !isPressing { isPressing = true } }`
+  - `.onEnded { if isPressing { isPressing = false } }`
+- `.opacity(isPressing && selection.selectedIDs.contains(photo.id) ? 0.5 : 1.0)`
+- 只在 `selection.selectedIDs.contains(photo.id)` 启用 — 未选 cell 拖 = marquee 选区 (V6.22.8 conditional .draggable 设计延续)
+
+#### T12: DateSectionHeader 段间 1pt hairline separator
+
+- 段头底部加 `Rectangle().fill(.tertiary).frame(height: 1)` — 跨段宽 separator
+- Photos.app Sonoma+ Days 视图真版段间分隔线 (类似 Finder list view)
+- 段头底 padding `Spacing.xs` → `Spacing.sm` (4pt → 8pt), 让 separator 跟段头有微隙
+- `.tertiary` 是 macOS 系统级三级色, light/dark mode 都 sutil 不抢 label 视觉
+- LazyVStack spacing `Spacing.xl` 保留, 段间距不变
+
+#### 关联
+
+- 审计: `docs/design/VISUAL-AUDIT-V5-2026-06-28.md` line 184-196 (T10/T11/T12)
+- 配套 V-3 / V-4 / V-5 累计决策 (T9 折叠 V6.95.16, T1 hover lift V6.95.15 等)
+
 ### V6.95.10 (2026-06-28) — V-4 P2 T12: Sidebar folder/tag 拖拽排序
 
 V-4 P2 中 ROI 最高的 T12 实施. 用户能在 sidebar 直接拖拽 folder/tag 调整顺序, 顺序持久化到 SwiftData.
