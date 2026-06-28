@@ -388,6 +388,8 @@ struct ContentView: View {
                 onToggleSortDirection: { model.toggleSortDirection() }
                 // V6.74.5: 删 onToggleDetail 注入 — ⓘ 按钮从 toolbar 撤掉, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
             ),
+            // V6.95.16.2: floatingToolbar 移到这里 (在 toolbarActions 之后, 跟 MainSplitView init 顺序一致)
+            floatingToolbar: Bindable(model.settings).floatingToolbar,
             searchText: Bindable(model.grid).searchText,
             sortOption: bindableGrid.sortOption,
             viewMode: Bindable(model).viewMode,
