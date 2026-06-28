@@ -14,6 +14,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.25 (2026-06-28) — V-6 P2 (T12): ToastView dark mode shadow 0.55→0.40 收紧
+
+V-6 P2 第 1 项实施. dark mode toast 阴影向 macOS Photos 真版范围靠拢.
+
+#### T12: ToastView shadow dark mode 三值同步收紧
+
+- 之前 dark mode shadow opacity 0.55 视觉过重, 0.15 light mode OK 保留
+- 改 dark mode 三值:
+  - opacity 0.55 → 0.40 (Photos 真版 dark mode toast 0.30-0.40 范围)
+  - radius 14 → 12 (跟 opacity 减少同步, shadow 扩散范围收紧)
+  - y 4 → 3 (shadow 偏移更紧, 视觉'贴面' 感更强, 跟 light mode 一致)
+- light mode 完全不动 (0.15/8/3 已合规)
+- `@Environment(\.colorScheme)` 注入已存在, 不需新增
+
+#### 影响面
+
+- `ToastView.swift` L91-94: shadow 三值
+- light mode: 视觉无变化
+- dark mode: toast 阴影更克制, 接近 Photos 真版
+- 全代码库其他 .shadow 调用 (ImmersivePhotoView 等) 不动, 各自职责不同
+
 ### V6.95.24 (2026-06-28) — V-6 P1 (T10): ContentKeyboardShortcuts 11 闭包抽 config struct
 
 V-6 P1 第 6 项实施. 长函数签名重构, 顺便清 3 个死参数.
