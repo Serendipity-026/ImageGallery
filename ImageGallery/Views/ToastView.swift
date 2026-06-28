@@ -93,10 +93,13 @@ struct ToastView: View {
         //   radius 14 → 12 (跟 opacity 减少同步, shadow 范围收紧)
         //   y 4 → 3 (shadow 偏移更紧, 视觉'贴面' 感更强)
         //   light mode 完全不动 (0.15/8/3 已 OK)
+        // V6.95.31 (polish P1-3 残部): 走 Elevation.toast(for: colorScheme) token
+        //   跟 Surface.selected(for: ColorScheme) / ratingUnfilled(for:) 同款双值族模式
+        //   0.15/8/3 light + 0.40/12/3 dark, y 一致 (3) — 原 y: 3 : 3 冗余清理
         .shadow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.40 : 0.15),
-            radius: colorScheme == .dark ? 12 : 8,
-            y: colorScheme == .dark ? 3 : 3
+            color: Elevation.toast(for: colorScheme).color,
+            radius: Elevation.toast(for: colorScheme).radius,
+            y: Elevation.toast(for: colorScheme).y
         )
         .fixedSize()
         .accessibilityElement(children: .contain)

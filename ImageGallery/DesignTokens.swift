@@ -238,6 +238,21 @@ enum Elevation {
     ///   0.30 比 prominent (0.16) 强 1.87x, 表达"被拿起"破坏性视觉锤
     ///   radius 跟 y 跟 prominent 同步, 只需 color opacity 不同
     static let dragging = ElevationStyle(color: Color(nsColor: .shadowColor).opacity(0.30), radius: 8, x: 0, y: 3)
+
+    /// V6.95.31 (polish P1-3 残部): toast 浮层阴影 (light) — 0.15/8pt/3
+    ///   0.15 比 subtle (0.08) 强 1.87x, 表达 toast "浮出" 视觉锤
+    ///   radius 跟 standard 同步, 只需 color opacity + y 偏移不同
+    static let toastLight = ElevationStyle(color: Color(nsColor: .shadowColor).opacity(0.15), radius: 8, x: 0, y: 3)
+    /// V6.95.31 (polish P1-3 残部): toast 浮层阴影 (dark) — 0.40/12pt/3
+    ///   dark mode 阴影需更深 (跟 ToastView V6.95.25 dark mode 调 sutil 同源)
+    ///   0.40 是全代码库最深阴影 (比 elevated 0.20 强 2x), 表达 dark mode toast 视觉锤
+    static let toastDark = ElevationStyle(color: Color(nsColor: .shadowColor).opacity(0.40), radius: 12, x: 0, y: 3)
+    /// V6.95.31 (polish P1-3 残部): toast 浮层阴影 — colorScheme-aware
+    ///   跟 Surface.selected(for: ColorScheme) / ratingUnfilled(for:) 同款双值族模式
+    ///   调用方传 environment(\.colorScheme) 拿到的 ColorScheme
+    static func toast(for colorScheme: ColorScheme) -> ElevationStyle {
+        colorScheme == .dark ? toastDark : toastLight
+    }
 }
 
 // MARK: - 字体（V3.1 NEW：语义化字体层级）

@@ -167,7 +167,12 @@ struct ImmersivePhotoView: View {
                             // V6.95.1 follow-up-11: LinearGradient 高光描边 (顶 0.18 / 底 0.04) — 跟 chrome 描边一致
                             .glassChromeHighlight(cornerRadius: Radius.sheet)
                     )
-                    .shadow(color: .black.opacity(0.12), radius: 5, x: 0, y: 1)  // 极轻 ambient shadow
+                    .shadow(
+                        color: Elevation.subtle.color,
+                        radius: Elevation.subtle.radius,
+                        x: Elevation.subtle.x,
+                        y: Elevation.subtle.y
+                    )  // 极轻 ambient shadow (V6.95.31 polish P1-3: 走 Elevation.subtle, 0.08/2/1 视觉差 0.04 不可察)
                     .padding(.trailing, WindowModeMetrics.immersiveOverlayEdgePadding)
                     .padding(.top, WindowModeMetrics.immersiveOverlayEdgePadding + WindowModeMetrics.immersiveTopOuterTop + 44)  // 顶部让出 chrome 高度
                     .padding(.bottom, WindowModeMetrics.immersiveOverlayEdgePadding + 80)  // 底部让出 bottom chrome 高度
