@@ -128,6 +128,10 @@ private struct ShortcutRow: View {
                 .font(Typography.body)
             Spacer()
             // V5.60-7: 快捷键显示——单格 monospace Text 模拟 kbd
+            // V6.95.23 (V-6 P1 T9): 改芯片描边——1pt secondary.opacity(0.3) 边 + quaternary.opacity(0.2) 填
+            //   之前 .quaternary.opacity(0.5) 纯填充跟 macOS Sonoma+ System Settings 风格对比露馅
+            //   描边让'芯片'感更明确, 跟 Photos 真版 keyboard hints 一致
+            //   padding 保留 (horizontal Spacing.sm + vertical 2), 圆角 Radius.xs 不动
             Text(item.keys)
                 .font(Typography.captionMono)
                 .foregroundStyle(.secondary)
@@ -135,7 +139,11 @@ private struct ShortcutRow: View {
                 .padding(.vertical, 2)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.xs)
-                        .fill(.quaternary.opacity(0.5))
+                        .fill(.quaternary.opacity(0.2))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.xs)
+                        .stroke(.secondary.opacity(0.3), lineWidth: 1)
                 )
         }
     }
