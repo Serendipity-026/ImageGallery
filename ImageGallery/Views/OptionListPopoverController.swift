@@ -7,7 +7,7 @@
 //    3 个 ~140 行 popover 重复 99% → 1 个 generic + 3 个 conformance (V5.77 protocol 文件)
 //
 //  约束: T: OptionListItem (displayName + iconName) + CaseIterable (遍历) + Equatable (识别 current)
-//  Visual: 3 层 sandwich (container → NSVisualEffectView.popoverHost → VStack) + ✓ + 24pt item
+//  Visual: 3 层 sandwich (container → NSVisualEffectView.popoverHost → VStack) + ✓ + 28pt item (V6.95.20 24→28)
 //  Layout: chevron/badges 永远占位 (V5.76) 防止选中/取消视觉位移
 //
 
@@ -83,6 +83,9 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {
     /// V5.77: 单个选项 (icon + label + ✓) 24pt 高——V5.76 count badge always-occupy
     ///   锁 layout 永远不变, 选中/取消无视觉位移
     /// V5.80: 选中项加 6% accent bg 视觉高亮——之前只切 icon/label accent color, 加 bg 一眼看出选中
+    /// V6.95.20 (V-6 P1 T6): 24pt → 28pt — 更大点击 target + 跟 RatingRowView 26pt 视觉对齐
+    ///   Apple HIG 44pt 触屏建议, macOS popover row 28-30pt 是 Photos 真版范式
+    ///   24pt 鼠标精确定位困难, 28pt 改善 + 不影响视觉重量
     private func makeOptionItem(for item: T) -> NSView {
         let rowView = OptionItemView(item: item)
         rowView.translatesAutoresizingMaskIntoConstraints = false
@@ -145,7 +148,7 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {
             checkmark.centerYAnchor.constraint(equalTo: rowView.centerYAnchor),
             checkmark.widthAnchor.constraint(equalToConstant: 16),
 
-            rowView.heightAnchor.constraint(equalToConstant: 24),
+            rowView.heightAnchor.constraint(equalToConstant: 28),
             rowView.widthAnchor.constraint(greaterThanOrEqualToConstant: minWidth)
         ])
 

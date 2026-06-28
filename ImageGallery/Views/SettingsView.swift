@@ -219,9 +219,12 @@ struct SettingsView: View {
                 // V6.90.5: .padding(.top, Spacing.xxl) (24pt) → Spacing.lg (16pt) — chrome 整合
                 //   segmented 60pt + Divider tint 0.3 1pt → 内容顶部 16pt 视觉呼吸
                 //   让 chrome 跟 detail 视觉上是一体, 跟 macOS Sonoma+ System Preferences 真版一致
+                // V6.95.20 (V-6 P1 T5): 详情底部 52pt → 44pt (Spacing.xl + Spacing.xxl)
+                //   System Settings 实际 24-32pt (V6.86.6 估的 32 略松)
+                //   改 20+24=44pt — 视觉呼吸保留, 小窗口利用率更高
                 .padding(.horizontal, Spacing.xl)
                 .padding(.top, Spacing.lg)
-                .padding(.bottom, Spacing.xl + 32)
+                .padding(.bottom, Spacing.xl + Spacing.xxl)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
