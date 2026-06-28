@@ -139,6 +139,9 @@ struct SmartFolderCreateSheet: View {
 private struct IconCell: View {
     let icon: SmartFolderIcon
     let isSelected: Bool
+    // V6.95.5.4: IconCell 嵌套 view 也需要 @Environment(\.colorScheme) 注入
+    //   之前只给 SmartFolderCreateSheet 加了, IconCell 用 Surface.selectedStrong(for: colorScheme) 编译失败
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Image(systemName: icon.rawValue)
