@@ -265,7 +265,19 @@
 [ import    | .primaryAction ] 导入 ⌘O                       ← 最右, 主操作区
 ```
 
-### C.4 已知遗留
+### C.4 V6.95.6.1 hotfix (commit 后发现)
+
+**build error 6 个**:
+1. **T2 调用顺序错** (5 个): `.environment(\.toolbarToggled, ...)` 必须放在 `.toolbarSymbolButton()` 之后
+2. **sort 字段误增** (5 个): T1 重构时自加"拍摄时间" + `SortOption.capturedAtDesc/Asc` 不存在 case
+
+**修法**: 见 `CHANGELOG.md` V6.95.6.1 段
+
+**教训**:
+- SwiftUI environment 是 tree propagation, 不是类型层面"必须在 Button 上"
+- 重构严格搬结构, 不应自加功能 (避免引入未定义 case)
+
+### C.5 已知遗留
 
 - **Immersive chrome 间距不对称** (T6) — P1, 下次 polish
 - **toolbar hover spring 0.18s 偏慢** (T4) — P1, 下次 polish

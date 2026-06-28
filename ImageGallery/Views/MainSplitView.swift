@@ -283,12 +283,16 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         ToolbarItemGroup(placement: .principal) {
             // V6.95.6 (V-4 T2): sort popover 打开时高亮 — Photos 真版 sort 选中态视觉锤
             //   .environment 必须在 .toolbarSymbolButton() 之前, 状态才能进 ButtonStyle
+            // V6.95.6 (V-4 T2 修正): .environment 必须在 .toolbarSymbolButton() 之后
+            //   .toolbarSymbolButton() 是 `extension Button` 上的方法, .environment 返回 some View
+            //   SwiftUI modifier 链在 View tree 上组合, ButtonStyle 的 @Environment 仍能读
+            //   跟 handoff 注释"必须在 Button 主体上注入"语义不同 — environment 是 tree propagation, 不是类型层面
             Button { showingSortPopover.toggle() } label: {
                 Label("排序", systemImage: sortOption.toolbarIcon)
                     .font(.system(size: LayoutMetrics.toolbarIcon))
             }
-            .environment(\.toolbarToggled, showingSortPopover)
             .toolbarSymbolButton()
+            .environment(\.toolbarToggled, showingSortPopover)
             .help("排序")
             .accessibilityLabel("排序")
             .popover(isPresented: $showingSortPopover) {
@@ -299,15 +303,6 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                         .onTapGesture {
                             if sortOption == .importedAtDesc { sortOption = .importedAtAsc }
                             else { sortOption = .importedAtDesc }
-                            showingSortPopover = false
-                        }
-                    Divider().padding(.vertical, 2)
-                    sortFieldRow(icon: "clock", name: "拍摄时间",
-                                  isActive: sortOption == .capturedAtDesc || sortOption == .capturedAtAsc,
-                                  direction: sortOption == .capturedAtDesc ? "↓ 最新" : sortOption == .capturedAtAsc ? "↑ 最早" : nil)
-                        .onTapGesture {
-                            if sortOption == .capturedAtDesc { sortOption = .capturedAtAsc }
-                            else { sortOption = .capturedAtDesc }
                             showingSortPopover = false
                         }
                     Divider().padding(.vertical, 2)
@@ -330,12 +325,13 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         }
         ToolbarItemGroup(placement: .principal) {
             // V6.95.6 (V-4 T2): view popover 打开时高亮 — Photos 真版 view 选中态视觉锤
+            // V6.95.6 (V-4 T2 修正): 跟 sort 同一理由, .environment 放在 .toolbarSymbolButton() 之后
             Button { showingViewPopover.toggle() } label: {
                 Label("视图", systemImage: viewMode.icon)
                     .font(.system(size: LayoutMetrics.toolbarIcon))
             }
-            .environment(\.toolbarToggled, showingViewPopover)
             .toolbarSymbolButton()
+            .environment(\.toolbarToggled, showingViewPopover)
             .help("视图模式")
             .accessibilityLabel("视图")
             .popover(isPresented: $showingViewPopover) {

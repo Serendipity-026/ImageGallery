@@ -48,6 +48,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 审计报告: `docs/design/VISUAL-AUDIT-V4-2026-06-28.md` 第 C 节
 - polish plan: `docs/design/VISUAL-POLISH-PLAN-2026-06-28.md`
 - 改动文件: `ImageGallery/Views/MainSplitView.swift` / `ImageGallery/DesignTokens.swift` / `ImageGallery/Views/ImmersivePhotoView.swift` / `ImageGallery/CHANGELOG.md` / `docs/design/VISUAL-AUDIT-V4-2026-06-28.md`
+- 语法平衡: 91{} / 309() / 16[]
+
+### V6.95.6.1 (2026-06-28) — V-4 T2 调用顺序修正 + sort 字段撤回
+
+V6.95.6 commit 后 build 发现 6 个 error, hotfix 修:
+
+#### 1. T2 `.environment` 调用顺序错误 (5 个 error)
+- 问题: `.environment(\.toolbarToggled, ...)` 放在 `.toolbarSymbolButton()` 之前, 编译报 "Value of type 'some View' has no member 'toolbarSymbolButton'"
+- 原因: `.toolbarSymbolButton()` 是 `extension Button` 上的方法, `.environment(...)` 返回 `ModifiedContent<Button, _>` = `some View`, 不再是 `Button` 类型
+- handoff 注释"必须在 Button 主体上注入"语义理解错了 — SwiftUI environment 是 tree propagation, ButtonStyle 的 `@Environment` 在 render 时通过 environmentValues 读, 跟类型层面"必须是 Button"无关
+- 修法: `.toolbarSymbolButton()` 先调 (转 some View), `.environment(\.toolbarToggled, ...)` 后调 — 选中态值仍能进 ButtonStyle
+
+#### 2. sort 字段误增"拍摄时间" (5 个 error)
+- 问题: T1 重构时复制原 sort 字段, 自加 "拍摄时间" 行 + 不存在的 `SortOption.capturedAtDesc/Asc` 引用
+- 修法: 撤回"拍摄时间"行, 恢复 V6.84 原 4 字段: 导入时间 / 文件名 / 文件大小 / 自定义排序
+- 教训: 重构时严格搬结构, 不应自加功能 (避免引入未定义 case)
+
+#### 验证 (hotfix 后)
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- build: MainSplitView.swift 无新 error/warning
+- 语法平衡: 88{} / 311() / 16[]
 
 ### V6.95.3 (2026-06-28) — Visual polish V-1 (P0 收口): token 化 100 处字面量
 
