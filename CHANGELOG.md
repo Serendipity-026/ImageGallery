@@ -14,6 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.21 (2026-06-28) — V-6 P1 (T7): Popover chrome 圆角 12→10pt
+
+V-6 P1 第 3 项实施. popover host 圆角向 macOS Sonoma+ 系统真版靠拢.
+
+#### T7: PopoverStyle.hostCornerRadius 12pt → 10pt
+
+- 之前 12pt 偏大, 视觉上像'卡片'不像'popover'
+- macOS Sonoma+ NSPopover 系统默认 10pt — Photos / Finder 真版范式
+- 改 10pt — 视觉更克制, 跟 system popover 一致
+- 单点 token 改动, 全代码库 grep 无其他 12pt popover chrome hardcode 残留
+- RatingRowView / CategoryRowView itemCornerRadius 4pt 不动 (那是 popover 内部 item 角, 不是 host 角)
+- hostBorderWidth 不动 (前置 commit 已改 0, macOS Sonoma+ 系统接管)
+- 文件头 + 内联注释同步更新
+
 ### V6.95.20 (2026-06-28) — V-6 P1 (T5/T6): Settings 详情底 44pt + Popover row 28pt
 
 V-6 P1 路线头 2 项实施. 设置面板底部呼吸收紧 + popover 选项行点击区改善.
