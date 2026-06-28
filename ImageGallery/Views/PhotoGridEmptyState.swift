@@ -61,8 +61,30 @@ struct PhotoGridEmptyState: View {
                     onTap: $0.onTap
                 )
             },
-            useNativeStyle: true
+            // V6.95.26 (V-6 P2 T13): 9 场景分 2 类 — 2 用 native, 7 用 custom
+            //   T13 决策冗余: useNativeStyle=true 时 EmptyStateView 内部 style 派生 (圆形 backdrop + tint) 全没用到
+            //   之前 6 场景统一 true, 跟 V6.61 custom 视觉锤脱节
+            //   现在: 2 系统感场景 (首次启动 / 无搜索结果) 走 ContentUnavailableView
+            //         7 app-特有场景 (filter/folder/tag/unfiled/duplicates/trash/recent/large) 走 V6.61 custom
+            useNativeStyle: shouldUseNativeStyle
         )
+    }
+
+    /// V6.95.26 (V-6 P2 T13): useNativeStyle 决策属性
+    ///   - true: 系统 ContentUnavailableView 风格 (macOS 15+ 真版)
+    ///     适用: 无图片 (首次启动) / 无搜索结果 — 2 场景
+    ///     理由: 'app 还没内容' / '搜索无结果' 是系统感, 走 ContentUnavailableView
+    ///   - false: V6.61 custom 圆形 backdrop 视觉锤
+    ///     适用: filter 无匹配 / 空 folder / 空 tag / 空 unfiled / 空 duplicates / 空 trash / 空 recent7Days / 空 largeFiles — 7 场景
+    ///     理由: app 特有功能, custom 视觉锤 + V6.61 圆形 backdrop 视觉重量更强
+    private var shouldUseNativeStyle: Bool {
+        // 1. 无搜索结果 — 走 native (系统感 '搜索无结果')
+        if !searchText.trimmingCharacters(in: .whitespaces).isEmpty { return true }
+        // 2. 无图片 (首次启动, 全 default) — 走 native ('app 还没内容')
+        //   showImport 已经判定这个场景, 复用同一逻辑避免重复
+        if showImport { return true }
+        // 3. 其他 7 场景 — 走 V6.61 custom 圆形 backdrop
+        return false
     }
 
     // MARK: - CTA 决策
