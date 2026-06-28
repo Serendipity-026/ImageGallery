@@ -470,10 +470,15 @@ private struct PhotoCellContent: View {
         // 触发条件: hover OR 已评分
         let showRating = isHovered || photo.rating > 0
         if showRating {
-            HStack(spacing: 2) {
+            // V6.95.16.12 (用户反馈 hotfix): 缩小 rating 星
+            //   之前 11pt + spacing 2 + padding 6/3, 5 颗星总宽 ~60pt, 在小 thumbnail (~120pt) 显得很大
+            //   Photos 真版角标评分星: 9-10pt, 紧凑不抢 cell 视觉重心
+            //   改: 字号 11→9, spacing 2→1.5, padding 6/3→5/2
+            //   效果: 5 颗星总宽 ~40pt, 更紧凑, 跟 trash badge 视觉重量匹配
+            HStack(spacing: 1.5) {
                 ForEach(1...5, id: \.self) { star in
                     Image(systemName: star <= photo.rating ? "star.fill" : "star")
-                        .font(.system(size: 11))
+                        .font(.system(size: 9))
                         .foregroundStyle(star <= photo.rating ? .yellow : .white.opacity(0.85))
                         .shadow(color: .black.opacity(0.4), radius: 0.5, x: 0, y: 0.5)
                         // click 评分 — 不抢 cell 主体 onTap (用 simultaneousGesture 也不行, 用 Button)
@@ -489,8 +494,8 @@ private struct PhotoCellContent: View {
                         }
                 }
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
             .background(
                 Capsule().fill(.black.opacity(0.45))
             )
