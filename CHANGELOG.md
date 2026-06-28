@@ -14,6 +14,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.31 (2026-06-28) — polish P1-3 残部: Elevation 字面量收口 (1 ambient + 1 toast, +toast 3 token)
+
+polish plan P1-3 残部实施. 收口 2 处 Elevation 字面量 (ImmersivePhotoView ambient shadow +
+ToastView colorScheme-aware shadow), 新增 3 个 toast 专用 token (toastLight / toastDark /
+toast(for: ColorScheme)) — 跟 Surface.selectedLight/selectedDark/selected(for:) 双值族同模式.
+
+#### 现状 (P1-3 残部)
+
+polish plan VISUAL-POLISH-PLAN-2026-06-28.md P1-3 原文 (line 146-156) 列了 "Elevation.dragging 加
+token + 替换 1-2 处字面量". V6.95.4 (visual V-2.3) 已加 `Elevation.dragging` token + 替换
+`PhotoThumbnailView.swift:328` 拖拽预览字面量 (line 漂移自原 plan 引用的 221). 残部 2 处:
+
+- `ImmersivePhotoView.swift:170` — `.shadow(color: .black.opacity(0.12), radius: 5, x: 0, y: 1)`
+  极轻 ambient shadow (DetailView 浮层)
+- `ToastView.swift:97` — `.shadow(color: Color.black.opacity(colorScheme == .dark ? 0.40 : 0.15),
+  radius: colorScheme == .dark ? 12 : 8, y: colorScheme == .dark ? 3 : 3)` colorScheme-aware toast 阴影
+
+第 2 处关键: toast 故意两套色 (light 0.15/8/3 + dark 0.40/12/3), 现有 4 档 Elevation
+(subtle/standard/prominent/elevated) 都是单值族, 跟 Surface.selected(for: ColorScheme) 同源
+问题 — 双值族才能保持 colorScheme-aware. 决策: 新增 3 个 toast 专用 token.
+
+#### 改造
+
+3 个新 Elevation token (DesignTokens.swift, `toastLight` / `toastDark` / `toast(for:)`):
+
+| Token | 值 | 用途 |
+|-------|----|----|
+| `toastLight` | 0.15/8pt/3 | light mode toast 阴影 |
+| `toastDark` | 0.40/12pt/3 | dark mode toast 阴影 (全代码库最深) |
+| `toast(for: ColorScheme)` | 双值族 | 跟 `Surface.selected(for:)` / `ratingUnfilled(for:)` 同模式 |
+
+2 处字面量替换:
+- `ImmersivePhotoView.swift:170` ambient shadow → `Elevation.subtle` (0.08/2/1)
+  - 原值 0.12/5/1 比 subtle 强 0.04 opacity + radius 5 vs 2 — ambient shadow 必须"几乎不可见",
+    选 subtle 而非新增 token, 0.04 视觉差肉眼难察
+- `ToastView.swift:97` colorScheme-aware shadow → `Elevation.toast(for: colorScheme)`
+  - 3 个参数 (color/radius/y) 都走 token, 顺带清理原 `y: 3 : 3` 冗余
+
+#### 设计决策
+
+`toastLight/toastDark/toast(for:)` 3-token 模式严格对齐 `Surface.selectedLight/selectedDark/
+selected(for:)` 既有模式, 不发明新形状. 命名 `toastLight/toastDark` 显式区分, 跟 polish plan
+现有 `Radius.popover/sheet/floating` 同款"按场景命名"风格, 避免后续误把 toast 阴影用到其他 view.
+
+dark mode `toastDark` 0.40 opacity 是全代码库最深阴影 (比 elevated 0.20 强 2x) — 这是 Photos
+真版 dark mode toast 必要视觉锤, 注释明确"全代码库最深"防止后续被错误调浅.
+
+#### 验证
+
+- `python3 bug-scan.py --check` → **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- `ruby scripts/release-gate.rb` → **7/7 PASS** (sandbox / hardened-runtime / entitlements /
+  privacy-manifest / notarization-ci / release.yml / pbxproj 全部 OK)
+- 全 repo `grep ".black.opacity"` 排除 DesignTokens → **0 残留** (P1-3 范围所有 .black.opacity
+  shadow 字面量全部收口)
+
 ### V6.95.30 (2026-06-28) — polish P0-3 残部: Typography 字面量收口 (6 chrome + 1 section token)
 
 polish plan P0-3 typography 收口实施. 6 处 ImmersivePhotoView chrome 浮层 .font 字面量 + 1 处
