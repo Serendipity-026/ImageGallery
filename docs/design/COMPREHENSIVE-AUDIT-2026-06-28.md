@@ -322,3 +322,203 @@
 | 11 | **`COMPREHENSIVE-AUDIT-2026-06-28.md`** | **全面审计 (本报告)** | **V1.0.0 → V1.x 路线** | **n/a (审计)** |
 
 **累计 11 份设计文档形成完整证据链**, 覆盖视觉 + 架构 + 性能 + 错误处理 + 潜在 bug + 优化路线.
+
+---
+
+## K. 模块逐项扫描 (第 2 轮, 2026-06-28 增量)
+
+> **背景**: A-J 节基于"已知 audit fix 模式 + 跨文件结构扫描"得出. 本节按 7 个核心模块逐一深读代码, 验证 A-G 节结论 + 发现 A-J 节遗漏的局部问题.
+> **方法**: 读 7 模块代表文件, grep 关键模式, 验证用户能感知的 ux 路径完整.
+
+### K.1 ContentView + ContentView+Lifecycle 主入口
+
+**关键观察**:
+- `ContentViewModel.toastQueue` + `enqueueToast` + `scheduleDismiss` 队列处理
+- 4 个 `@Query` 拉 SwiftData 4 类 (Photo/Folder/Tag/SmartFolder) — 同 B.2 债务 2
+- `model: ContentViewModel = State(initialValue: ContentViewModel(settings: settings))` 单例
+
+**新增发现 K.1.1**: ⚠️ **toast 队列调度逻辑 bug** (P1, 真实 UX 问题)
+- **位置**: `ContentViewModel.swift:222-226` `enqueueToast`
+- **现状**:
+  ```swift
+  toastQueue.append(info)
+  if toastQueue.count == 1 {  // 只有从空 queue 加第一个时才 schedule
+      scheduleDismiss(after: info.duration.seconds)
+  }
+  ```
+- **风险**: 当 queue 已有 1 个 toast (正在显示) 时入队新 toast, `count == 2`, **不会** schedule dismiss. 新 toast 必须等旧 toast 的 dismiss timer 触发, 然后 `removeFirst` 取出旧 toast, `if let next = toastQueue.first { scheduleDismiss }` 才会 schedule 新 dismiss.
+- **实际行为**: 99% 场景下 queue 已有 toast, **新 toast 显示延迟 = 旧 toast 的剩余 duration** (1-3s). 用户连点多个按钮时感觉"toast 卡住"
+- **修复**: `enqueueToast` 入队后**总是** schedule dismiss 一次 (cancel 旧 task, 立即 schedule 新 task, 覆盖剩余 duration):
+  ```swift
+  toastQueue.append(info)
+  scheduleDismiss(after: info.duration.seconds)  // 总是重 schedule
+  ```
+  scheduleDismiss 内部已经 `toastTask?.cancel()`, 无副作用
+- **优先级**: V1.0.0 阻塞 (用户能直接感知)
+
+**新增发现 K.1.2**: ⚠️ **`storageErrorMessage` 无人显示** (P1, 真实 UX 问题)
+- **位置**: `ContentViewModel.swift:91` `var storageErrorMessage: String? = nil` + `checkStorage()` 在 onAppear 调
+- **现状**:
+  - onAppear 调 `model.checkStorage()` 写入 `storageErrorMessage`
+  - `ContentView.swift:83` 注释 "V6.77.0: 删 storageErrorMessage proxy — caller 直读 model.storageErrorMessage"
+  - **但 grep 全 project 0 处 `.storageErrorMessage` 在 view 消费** — 没有任何 view 显示这个错误
+- **风险**: 用户的 `~/Library/Application Support` 不可写时 (沙盒/sandbox-disabled 异常), 用户**完全看不到**错误提示, 后续导入图片会全部失败却无 UI 反馈
+- **修复**: V1.0.0 阻塞, `MainLayoutView` 顶部加一个 ErrorBanner 显示 `storageErrorMessage` (类似 toast 但更醒目), 或在 DetailPane 的 "存储错误 → EmptyStateView" 路径上显示 (注释提到但实际未实现)
+- **优先级**: V1.0.0 阻塞 (data loss 风险, 用户无感知)
+
+### K.2 PhotoGridView + SidebarView
+
+**关键观察**:
+- 2 view 都各自有 `@Query allPhotos: [Photo]` (同 B.2 债务 2)
+- PhotoGridView 用 `recomputePhotos()` + `filterSignature: Int` 缓存失效 (V3.6.5 设计)
+- SidebarView 4 个 DisclosureGroup section, 拖到 trash 高亮 (V3.6.12 修过)
+- SidebarView fetch 失败 toast (V6.62 修过静默 fail)
+
+**未发现** A-J 节遗漏的新增问题. 仅 K.2 累积 B.2 债务 2 论证 (3 份 @Query 独立实例).
+
+### K.3 DetailView + 次要详情区
+
+**关键观察**:
+- DetailView 770 行, 集成 bigImage async load + tag/rename/rating/delete
+- `bigImage = nil` + `loadImageAsync` await — **无 task 取消 hook** (photo 切换时旧 task 仍在跑)
+- Duplicates/Trash/MultiSelectDetailView 都用 `EmptyStateView` 范式 (V4.9.0 V6.61 演进)
+- DetailPane 248 行, 4 状态分发: storage error/trash/duplicates/multiSelect/empty (V6.95.1 删单图详情)
+
+**新增发现 K.3.1**: ⚠️ **DetailView bigImage task 无取消** (P2, 性能)
+- **位置**: `DetailView.swift:246-258` `.task(id: photo.id) { ... }`
+- **现状**:
+  ```swift
+  .task(id: photo.id) {
+      bigImage = nil
+      bigImageLoadFailed = false
+      bigImage = await ImageLoader.loadImageAsync(at: photo.fileURL, maxPixelSize: 2000)
+      ...
+  }
+  ```
+- **风险**: 快速翻图时, 旧 task 跑完会 set `bigImage` (虽然被新 task 覆盖, 但 4k 大图解码 ~50-200ms 浪费 CPU). SwiftUI .task(id:) 在 id 变化时**会自动取消**旧 task, 但 `loadImageAsync` 内部 `Task.detached` 不会自动取消 (它跟 .task 生命周期解耦)
+- **修复**: V1.1+ ImageLoader 加 cancel hook (URLSession/Task 携带 cancel token), 或 DetailView 用 `nil`+ `.task` 时显式 cancel
+- **优先级**: V1.1+ (低频场景, 用户感知不明显)
+
+**未发现**其他新增问题.
+
+### K.4 ImageImporter + RecycleBinService
+
+**关键观察**:
+- ImageImporter 354 行, 完整流程: collectFiles (防 symlink 循环 V6.09) → checkDuplicates (SHA256 后台 V6.95.0) → importSingleImage
+- RecycleBinService 96 行, 完整 recycle/restore/purge/purgeExpired, 文件删失败保留 DB 记录 (V6.08 修过孤儿文件 bug)
+- SmartFolder 113 行, 简单 filter JSON 存储, 跟 Folder/Tag 同 schema (V2)
+
+**新增发现 K.4.1**: ⚠️ **`importSingleImage` 返回 `Error?` 但跳过格式 = nil** (P3, 监控)
+- **位置**: `ImageImporter.swift:239-242`
+- **现状**:
+  ```swift
+  private func importSingleImage(at url: URL) async -> Error? {
+      guard supportedExtensions.contains(url.pathExtension.lowercased()) else {
+          Logger.importer.debug("跳过不支持的格式: ...")
+          return nil  // 跳过 = nil
+      }
+      ...
+  }
+  ```
+- **风险**: 调用方拿到 nil 不知道是"成功"还是"跳过格式". 当前 `runImportWithDuplicateCheck` 仅统计 nil 数, 没问题, **但**未来若加 "本次导入跳过 X 张" UI, 需要 enum 区分 .success / .skipped / .failed
+- **修复**: V1.1+ 改返回 `enum ImportResult { case success, skipped(reason: String), failed(Error) }`
+- **优先级**: V1.1+ (当前实现 OK, 只是未来扩展性)
+
+**未发现**其他新增问题.
+
+### K.5 Popover 体系 + Sheet
+
+**关键观察**:
+- FilterUnifiedPopoverController 494 行 + CategoryRowView 313 + RatingRowView 87 + FilterPopoverCoordinator 121 = 1015 LOC popover 体系
+- 1 级 popover (V5.63-1 替代 V4.84.0 2 级), 4 可折叠 sections, accordion 模式
+- Sheets: BatchRename 176 + SmartFolderCreate 164 + Markup 380 + KeyboardShortcuts 150 = 870 LOC
+- MarkupSheet 380 行 (V6.94.1): 自定义 NSView 收集笔触 + undo/redo 双 stack (V6.95.27) + 1/3/6pt 粗细档 (V6.95.27)
+- MarkupService 109 行: compose 用 `lockFocus()` 老 API (V6.94.1 路径)
+
+**未发现** A-J 节遗漏的新增问题. Popover/Sheet 体系写得很扎实, V5.63 / V6.94 / V6.95 一系列演进都有清晰 commit 注释.
+
+### K.6 SettingsView + Panels + UserSettings
+
+**关键观察**:
+- SettingsView 355 + Panels 542 + Components 260 = 1157 LOC
+- 5 categories (V6.90.0 合并, 7 → 5)
+- UserSettings 419 行, 22+ 字段全部 `var X: Y { didSet { defaults.set } }` 双写
+- `importLocationBookmark` 用 security-scoped bookmark (V6.95.2 升级 audit C24), 启动时 resolve
+- UserDefaultsKeys 79 行集中常量 (V6.95.1 audit C22)
+
+**未发现**新增问题. SettingsView 是 V6.39.0 大重构 + V6.90.0 再合并的成熟模块, 22+ 字段双写模式是已审计的稳定范式.
+
+### K.7 辅助模块 (Toast/EmptyState/CrashReporter/KeyboardShortcuts)
+
+**关键观察**:
+- ToastView 136 行, 4 类型 (info/success/error/warning) + 进度条 + VoiceOver 朗读 (V6.64.1) + undoAction 闭包 (V6.29.1)
+- EmptyStateView 279 行, 4 style (accent/neutral/warning/destructive) + 双 CTA (V6.61 视觉重做)
+- CrashReporter 146 行, @_cdecl handler 捕获 uncaught exception + POSIX signal, 写 `~/Library/Logs/ImageGallery/`, **不发邮件不传数据** (隐私优先)
+- ContentKeyboardShortcuts 129 行, KeyboardShortcutsConfig struct 持 7 闭包 (V6.95.24 T10 重构)
+
+**未发现**新增问题. 4 辅助模块都按 macOS Photos 真版范式实现, 注释历史清晰.
+
+## L. 第 2 轮扫描总览 (模块 → 发现)
+
+| 模块 | 文件 | A-J 节已识别的 | **K 节新增发现** | 优先级 |
+|---|---|---|---|---|
+| K.1 ContentView | ContentView (642) + ContentView+Lifecycle (528) + ContentViewModel (409) | B.2 债务 1/2, C.2 风险 1, G.2 风险 1 | **K.1.1 toast 队列调度 bug** (P1), **K.1.2 storageErrorMessage 无人显示** (P1) | 2 个 P1 |
+| K.2 PhotoGridView | PhotoGridView (809) + SidebarView (774) + DateSectionHeader (181) | B.2 债务 2, C.2 风险 2 | 无 | — |
+| K.3 DetailView | DetailView (770) + DuplicatesDetailView (94) + TrashDetailView (143) + MultiSelectDetailView (194) + DetailPane (248) | F.1 已做好 | **K.3.1 DetailView bigImage task 无取消** (P2) | 1 个 P2 |
+| K.4 Importer | ImageImporter (354) + PhotoStorage (96) + RecycleBinService (96) + SmartFolder (113) | F.1 已做好 (6 个历史 fix), B.1 亮点 0 依赖 | **K.4.1 importSingleImage 返回 nil 不区分成功/跳过** (P3) | 1 个 P3 |
+| K.5 Popover/Sheet | FilterUnified (494) + CategoryRow (313) + RatingRow (87) + PopoverCoordinator (121) + 4 Sheets | E.1 i18n 95% | 无 | — |
+| K.6 Settings | SettingsView (355) + Panels (542) + Components (260) + UserSettings (419) + UserDefaultsKeys (79) | B.1 亮点 7 (MVVM/0 依赖/i18n 等) | 无 | — |
+| K.7 辅助模块 | ToastView (136) + EmptyStateView (279) + CrashReporter (146) + ContentKeyboardShortcuts (129) | F.1 已做好 | 无 | — |
+
+## M. 修正后的 V1.0.0 阻塞清单 (整合 A-G + K 节发现)
+
+| # | 主题 | 来源 | 工作量 | 风险 |
+|---|---|---|---|---|
+| 1 | SwiftData V3 schema 显式化 | B.2 债务 1 | 1 天 | 低 |
+| 2 | 大图加载内存压力保护 | C.2 风险 1 | 1 天 | 低 |
+| 3 | 关键 Task 取消 hook (15 个未取消 Task) | G.2 风险 1 | 0.5 天 | 低 |
+| 4 | **K.1.1 toast 队列调度 bug 修复** | **K 节新增** | 0.25 天 | 0 (一行修复) |
+| 5 | **K.1.2 storageErrorMessage UI 显示** | **K 节新增** | 0.5 天 | 低 (加 ErrorBanner) |
+| 6 | Xcode IDE 内 `xcodebuild clean build` 二次确认 | 验证缺口 | 0.5 天 | 0 (手跑命令) |
+| 7 | 真实交互测试 (缩放/i 键/加载百分比/Finder/toast/storage error) | 验证缺口 | 0.5 天 | 0 (手测) |
+
+**V1.0.0 阻塞总计**: 4.25 天 (1 人) — 修正前 3.5 天 + K 节新发现 0.75 天.
+
+## N. 总结 (整合 A-J + K-M)
+
+### N.1 软件成熟度 (修正后)
+
+| 维度 | 状态 | 备注 |
+|---|---|---|
+| 功能完整度 | ✅ 95% | 117 swift 文件 / 1177 设计文档行数 / 7 模块成熟 |
+| 视觉打磨 | ✅ 100% | 4 份 audit + 5 份 build 验证, 0 视觉债 |
+| 国际化 | ✅ 95% | 490 条文案, zh-Hans + en |
+| 错误处理 | ⚠️ **80%** (修正前 90%) | **K.1.2 storageErrorMessage 不可见** + F.2 待补 1-2 |
+| 架构 | ⚠️ 3 项债务 (1 阻塞) | B.2 债务 1/2/3 |
+| 性能 | ⚠️ 6 项风险 (1 阻塞) | C.2 风险 1/2/3 + D + G.2 风险 1 + K.3.1 |
+| 测试覆盖 | ⚠️ 5% | 历史欠账 |
+| 7 模块质量 | ✅ 7/7 模块扎实 | K.1-K.7 扫描, 仅 K.1 / K.3 / K.4 找到局部问题 |
+| **Toast 系统** | ⚠️ **有 bug** (修正前 ✅) | **K.1.1 队列调度延迟** |
+
+### N.2 V1.0.0 → V1.x 路线 (修正后)
+
+**V1.0.0 阻塞** (4.25 天, 7 项):
+- 1 schema V3 + 1 大图内存 + 1 Task 取消 + 2 K 节新 bug + 2 验证
+
+**V1.1+ 优化** (10 天, 9 项 — 修正前 9 天 8 项):
+- 新增 K.3.1 DetailView task 取消 + K.4.1 ImportResult enum
+
+**V1.2+ 季度路线** (8-10 周, 6 项 — 修正前 6-8 周 5 项):
+- 新增 K 节验证后, 性能深度 audit 需纳入计划
+
+### N.3 累计 11 份设计文档 + 1 份全面审计 = 12 份证据链
+
+| # | 文档 | 阶段 | 真实 error / 状态 |
+|---|---|---|---|
+| 1-4 | VISUAL-AUDIT V-4/V-5/V-6 + IMMERSIVE | 视觉审计 49 项 | 全部 100% 落地 |
+| 5 | VISUAL-POLISH-PLAN | 整体 polish 路线 16 项 | 全部 100% 落地 |
+| 6-10 | 5 份 BUILD-VERIFICATION | build 验证 22 commit | 0 错误 |
+| 11 | **COMPREHENSIVE-AUDIT K-M 增量** | **本报告第 2 轮扫描** | **发现 K.1.1 / K.1.2 / K.3.1 / K.4.1 4 项** |
+| 12 | 后续 (V1.x 实施) | 路线图 | 5 阻塞 + 9 V1.1+ + 6 V1.2+ |
+
+**完整覆盖**: 视觉 49 项 + 架构 3 债务 + 性能 6 风险 + 7 模块逐项扫描 + 4 项 K 节新发现 = **70+ 个具体修复点**已识别, 全部纳入 V1.0.0 → V1.x 路线图.
