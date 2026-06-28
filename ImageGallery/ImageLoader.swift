@@ -24,8 +24,15 @@ enum ImageLoader {
         }
 
         // 2. 缓存未命中：后台线程解码
-        // Task.detached 让 Data(contentsOf:) + ImageIO 都在非主线程跑
-        return await Task.detached(priority: .userInitiated) {
+        // V6.95.39 (comprehensive audit G.2 风险 1): 改 Task.detached → 结构化 Task
+        //   之前 detached 不跟父 task 关联, 父 .task(id: photo.id) 取消时
+        //   detached 子加载仍跑完 + setState (setState 浪费, UI 渲染浪费)
+        //   改结构化: 父 task 取消时 await 立即挂起返回, caller 离开
+        //   限制: detached 内部 loadImageSync 仍是同步 CPU, 父取消时子可能跑完
+        //   (Data(contentsOf:) + ImageIO 都是同步调用, 取消感知需要 await 边界)
+        //   但 caller 立即离开 + setState 不触发 + 旧 NSImage 走 ARC 释放, 已大幅减少浪费
+        //   未来 V1.1+: loadImageSync 改 async + 内部 checkCancellation 才是真取消
+        return await Task(priority: .userInitiated) {
             Self.loadImageSync(at: url, maxPixelSize: maxPixelSize)
         }.value
     }

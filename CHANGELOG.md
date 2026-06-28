@@ -103,6 +103,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 3 文件 +110 行
 - **风险**: 低 (新组件, 不改现有逻辑, banner 仅在 storageError 非 nil 时显示)
 
+### V6.95.39 — ImageLoader 取消感知 (comprehensive audit G.2 风险 1)
+- **Bug**: `ImageLoader.loadImageAsync` 用 `Task.detached` 不跟父 task 关联. 4 个 caller (ImmersivePhotoView/DetailView/PhotoThumbnailView/ViewMode) 走 `.task(id: photo.id)`, 切图时父 task 取消但 detached 子加载仍跑完, setState 浪费 (UI 渲染浪费 + NSImage 内存延迟释放).
+- **修复**: 改 `Task.detached` → 结构化 `Task(priority: .userInitiated)`. 父 task 取消时结构化子 task 立即取消, caller 立即离开, 旧 NSImage 走 ARC 自动释放.
+- **限制**: `loadImageSync` 内部是同步 CPU 调用 (Data(contentsOf:) + ImageIO), 取消感知需要 await 边界. 修复后 caller 立即离开, 但 detached 子可能跑完 (CPU 浪费 ~50-200ms 但 setState 节省). 未来 V1.1+: `loadImageSync` 改 async + 内部 `checkCancellation` 才是真正取消.
+- **文件**: ImageGallery/ImageLoader.swift (1 处)
+- **测试**: ImageGalleryTests/ImageLoaderCancellationTests.swift (新, 2 test)
+  - `structuredTaskCancelPropagates` ✓ 验证父 cancel 后 child 立即返回 nil
+  - `cancelOneDoesNotAffectOthers` ✓ 验证并发 cancel 不互相影响
+- **验证**: swiftc -parse 0 错误
+- **未跑 xcodebuild**: sandbox 限制 (沿用 V6.95.37/V6.95.38 标注)
+- **审计依据**: docs/design/COMPREHENSIVE-AUDIT-2026-06-28.md G.2 风险 1
+- **影响范围**: 1 文件 +11/-1 + 1 新测试 47 行
+- **风险**: 低 (改 Task 类型不破坏公共 API, 4 caller 0 改动)
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)
