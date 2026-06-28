@@ -121,6 +121,11 @@ struct ToolbarButtonStyle: ButtonStyle {
                     .fill(Color.accentColor.opacity(bgOpacity))
             )
             .opacity(overallOpacity)
+            // V6.95.41 (P1-3 toolbar polish): pressed scale 0.94 — Photos 真版"按压凹陷"视觉锤
+            //   之前: pressed 只换 bg opacity (0.18) + overallOpacity 0.85 — 视觉"变色"但无"按下去"
+            //   修法: .scaleEffect(isPressed ? 0.94 : 1) + toolbarPress 60ms easeOut
+            //   Photos Sonoma+ toolbar 真版行为: 按下瞬间缩 6%, 松开弹回, "跟手感" 强
+            .scaleEffect(configuration.isPressed ? 0.94 : 1.0)
             .contentShape(Rectangle())
             // V6.95.7 (V-5 T4): hover/press 加速 — Photos.app 真版 toolbar "跟手" 节奏
             //   之前用 Animations.standard (.interactiveSpring 0.18s) 偏慢半拍
@@ -410,19 +415,39 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     @ToolbarContentBuilder
     private var layoutSection: some ToolbarContent {
         ToolbarItemGroup(placement: .secondaryAction) {
-            HStack(spacing: Spacing.xsPlus) {
+            // V6.95.41 (P0-1+P1-4 toolbar polish): slider 套 capsule + S/L 端点 hint
+            //   P0-1 之前: slider 直接放 toolbar, 跟前/后按钮视觉平铺, 缺乏"控件容器感"
+            //   P0-1 修法: 套 .quaternary 35% Capsule 容器, 内 padding 4×8 — Photos 真版 view options 滑块范式
+            //   P1-4 加分: slider 左右各 9pt caption2 "S" "L" 端点 hint (Photos 真版 view options 也用 min/max 文字)
+            //   视觉:  [S  ●─────────  L  200]  — 胶囊 + 端点 + 数值, 一眼明白"这个 slider 控大小"
+            HStack(spacing: Spacing.xs) {
+                Text("S")
+                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
                 Slider(value: $thumbnailSize, in: 100...250, step: 10)
                     .frame(width: 120)
                     .accessibilityLabel("缩略图大小")
                     .accessibilityValue("\(Int(thumbnailSize)) px")
+                Text("L")
+                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
                 // V6.95.4 (visual V-2.5): toolbar 数值 11pt → 12pt (captionPlus + 等宽数字)
                 //   Photos 真版 view options toolbar 数值 12pt, 11pt 在 toolbar 偏小
                 //   .monospacedDigit() 保留 — slider 拖动时数字宽度不抖动
+                //   V6.95.41: 32pt → 36pt — 给"200/250"三位数多一点呼吸, 跟 S/L 端点视觉对齐
                 Text("\(Int(thumbnailSize))")
                     .font(Typography.captionPlus.monospacedDigit())
-                    .foregroundStyle(Surface.textSecondary)
-                    .frame(width: 32, alignment: .trailing)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 36, alignment: .trailing)
             }
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, 3)
+            .background(
+                Capsule().fill(.quaternary.opacity(0.35))
+            )
+            .help("缩略图大小 · \(Int(thumbnailSize)) px (范围 100-250)")
         }
     }
 

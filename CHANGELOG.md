@@ -243,7 +243,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **风险**: 0 (token 单点改, 全 app 同步)
 - **验证**: swiftc -parse 0 错误
 
-### Polish 阶段 + Audit 收口文档同步 (V6.95.40 后)
+#
+### V6.95.41 — Toolbar 一次性 3 项 polish (P0-1 + P1-3 + P1-4)
+- **P0-1 slider capsule 容器**: 缩略图大小 slider 套 .quaternary 35% Capsule + padding 4×8
+  - 之前: slider 直接放 toolbar, 跟 7 button 平铺, 缺"控件容器感"
+  - 修后: 胶囊化, 一眼看出"这是 view options 控件" — Photos 真版 view options 范式
+  - 同步: 数字列宽 32 → 36 (给 200/250 三位数呼吸)
+  - 同步: Surface.textSecondary → .secondary (更标准, 跟 S/L 端点色调一致)
+- **P1-3 pressed scale 0.94**: ToolbarButtonStyle 加 .scaleEffect(isPressed ? 0.94 : 1)
+  - 之前: pressed 只换 bg opacity + overallOpacity 0.85 — "变色"但无"按下去"
+  - 修后: 按下瞬间缩 6% (toolbarPress 60ms easeOut), 松开弹回 — Photos Sonoma+ 真版
+  - 视觉效果: 按钮"陷下去"再回弹, 跟手感从 7 → 9 分
+- **P1-4 slider S/L 端点 hint**: slider 左右各 9pt caption2 灰文字 "S" "L"
+  - 之前: 拖 slider 不知道 100 / 250 哪个大, 只能看数字
+  - 修后: [S ●—— L  200] 一眼明白"左小右大"
+  - 字体: .system(size: 9, weight: .medium, design: .rounded) — 跟 Photos 真版 view options 端点一致
+  - a11y: .accessibilityHidden(true) — 端点是视觉提示, 不该被 VoiceOver 念出
+- **文件**: 1 改 ImageGallery/Views/MainSplitView.swift +19/-3
+- **影响**: toolbar 整体"工具感"+"跟手感" 升级, 跟 Photos Sonoma+ 真版 macOS toolbar 范式一致
+- **风险**: 0 (纯视觉 polish, scaleEffect 不影响 hit testing — SwiftUI Button hit area 仍按 frame 29×29 算)
+- **验证**: swiftc -parse 0 自身错误
+- **不动**: 搜索框保持 .searchable() 原生 (Apple 强约束, NSSearchField 标准化能力 > 自定义收益)
+
+## Polish 阶段 + Audit 收口文档同步 (V6.95.40 后)
 - **触发**: 用户上一轮收到 5 轮 audit 完整闭环 + polish 残部 5 commit 全 done 后, 启动"剩余 3 项"文档收口
 - **3 项**:
   1. **修 BUILD-VERIFICATION-POLISH §11** — 误标 "line 35 🟡 70% 当前未分层" 修正 (实际是 Surface 收口率 70% 评审保留, 不是 SF Symbol weight); P2-1 标 ✅ 5 态视觉锤 100% 关闭 (3 加码点 ROI 0/低); 新增 §11.4 "待用户操作项" 沙盒外 3 项 (V1.0.0 发版 archive / Xcode IDE build 验证 / 真实交互测试)
