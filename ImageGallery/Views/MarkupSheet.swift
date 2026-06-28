@@ -21,8 +21,19 @@ import SwiftData
 // V6.94.1: 自定义 NSView 收集鼠标路径 — macOS PencilKit 无 PKCanvasView
 class MarkupCanvasView: NSView {
     var paths: [MarkupPath] = []
+    // V6.95.27 (V-6 P2 T14): redo 双 stack — in-sheet 局部 ephemeral, 不进序列化
+    //   T14 报告: '当前 undoLastStroke 改为 undo/redo 双 stack'
+    //   协议: addPath 时清空 redoStack (标准 undo/redo 范式)
+    //   undo: paths.removeLast() → push 到 redoStack
+    //   redo: redoStack.removeLast() → push 到 paths
+    //   clearAll / loadFromData: 清两 stack
+    private var redoStack: [MarkupPath] = []
     var currentTool: MarkupCanvasTool = .pen
     var currentColor: NSColor = .black
+    // V6.95.27 (V-6 P2 T14): 粗细档 — 1/3/6pt 三档, pen+marker 共用
+    //   draw 时 marker 跟 pen lineWidth 走倍率 2x (原 5:12 ≈ 1:2.4, 取 1:2)
+    //   eraser 固定 18pt (不参与档位)
+    var currentStrokeWidth: MarkupStrokeWidth = .medium
     var onChange: (() -> Void)?
 
     override var acceptsFirstResponder: Bool { true }
@@ -32,6 +43,9 @@ class MarkupCanvasView: NSView {
 
     private func startStroke(at windowPoint: NSPoint) {
         let p = convert(windowPoint, from: nil)
+        // V6.95.27 (V-6 P2 T14): 新操作开始 → 清空 redoStack
+        //   标准 undo/redo 范式: 一旦用户画了新笔, redo 链失效
+        redoStack.removeAll()
         paths.append(MarkupPath(tool: currentTool, color: currentColor, points: [p]))
         needsDisplay = true
     }
@@ -52,7 +66,14 @@ class MarkupCanvasView: NSView {
         super.draw(dirtyRect)
         for path in paths {
             let bezier = NSBezierPath()
-            bezier.lineWidth = path.tool == .marker ? 12 : (path.tool == .eraser ? 18 : 5)
+            // V6.95.27 (V-6 P2 T14): 粗细走档位 — marker 跟 pen 比例 2x (原 5:12 ≈ 1:2.4 取 1:2)
+            //   eraser 固定 18pt
+            if path.tool == .eraser {
+                bezier.lineWidth = 18
+            } else {
+                let baseWidth = path.tool == .marker ? currentStrokeWidth.rawValue * 2 : currentStrokeWidth.rawValue
+                bezier.lineWidth = baseWidth
+            }
             bezier.lineCapStyle = .round
             for (i, pt) in path.points.enumerated() {
                 if i == 0 { bezier.move(to: pt) } else { bezier.line(to: pt) }
@@ -73,19 +94,35 @@ class MarkupCanvasView: NSView {
         }
     }
 
-    // V6.94.1: 撤销最后一笔 (in-sheet 局部 undo, 跟 SwiftData undo 分开)
+    // V6.95.27 (V-6 P2 T14): undo 走双 stack — pop paths 推到 redoStack
+    //   V6.94.1 之前是单 stack, 撤销后无法 redo
     func undoLastStroke() {
         if !paths.isEmpty {
-            paths.removeLast()
+            let popped = paths.removeLast()
+            redoStack.append(popped)
             needsDisplay = true
             onChange?()
         }
     }
 
+    /// V6.95.27 (V-6 P2 T14): redo — pop redoStack 推回 paths
+    func redoLastStroke() {
+        if !redoStack.isEmpty {
+            let popped = redoStack.removeLast()
+            paths.append(popped)
+            needsDisplay = true
+            onChange?()
+        }
+    }
+
+    /// V6.95.27 (V-6 P2 T14): redo 可用判定 — toolbar redo button disabled 状态
+    func canRedo() -> Bool { !redoStack.isEmpty }
+
     func strokeCount() -> Int { paths.count }
 
     func clearAll() {
         paths.removeAll()
+        redoStack.removeAll()  // V6.95.27: clear 也清 redo 链
         needsDisplay = true
         onChange?()
     }
@@ -116,6 +153,7 @@ class MarkupCanvasView: NSView {
             }
             return MarkupPath(tool: tool, color: color, points: points)
         }
+        redoStack.removeAll()  // V6.95.27: load 跟 clear 协议一致
         needsDisplay = true
     }
 }
@@ -128,6 +166,25 @@ struct MarkupPath {
 
 enum MarkupCanvasTool: String {
     case pen, marker, eraser
+}
+
+/// V6.95.27 (V-6 P2 T14): 粗细档 — 1/3/6pt 三档, pen+marker 共用
+///   draw 时 marker 倍率 2x: 1→2, 3→6, 6→12
+///   eraser 固定 18pt 不参与档位
+///   Photos 真版 Markup 3-4 档粗细, 取 3 档平衡简洁 vs 表达力
+enum MarkupStrokeWidth: CGFloat, CaseIterable, Identifiable {
+    case thin = 1
+    case medium = 3
+    case thick = 6
+    var id: CGFloat { rawValue }
+    /// 用户可见 label (mm/pt 映射 — 1pt ≈ 0.35mm, 简化为 '细/中/粗')
+    var displayName: String {
+        switch self {
+        case .thin: return "细"
+        case .medium: return "中"
+        case .thick: return "粗"
+        }
+    }
 }
 
 extension NSColor {
@@ -210,6 +267,12 @@ struct MarkupSheet: View {
     @State private var canvas = MarkupCanvasView(frame: .zero)
     @State private var selectedTool: MarkupCanvasTool = .pen
     @State private var selectedColor: NSColor = .black
+    // V6.95.27 (V-6 P2 T14): 粗细档 @State — toolbar 改它, canvas 同步
+    @State private var strokeWidth: MarkupStrokeWidth = .medium
+    // V6.95.27 (V-6 P2 T14): canvas 状态变化追踪 — NSView 内部状态不会触发 SwiftUI 重绘
+    //   toolbar 显式调用 refreshCanvas() 递增此 counter, 触发 body 重计算
+    //   undo / redo / clear / load 都会调它, 跟 V6.94.1 一样由 caller 负责
+    @State private var canvasVersion: Int = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
@@ -226,12 +289,19 @@ struct MarkupSheet: View {
             if let data = photo.markupData {
                 canvas.loadFromData(data)
             }
-            canvas.onChange = { /* trigger SwiftUI redraw if needed */ }
+            canvas.currentStrokeWidth = strokeWidth  // V6.95.27: 同步初始档位
+            canvas.onChange = { /* V6.94.1 留空 — V6.95.27 toolbar 显式刷 */ }
+        }
+        .onChange(of: strokeWidth) { _, new in
+            canvas.currentStrokeWidth = new  // V6.95.27: 档位变 → 同步 canvas
         }
     }
 
     private var markupToolbar: some View {
         HStack(spacing: Spacing.md) {
+            // V6.95.27 (V-6 P2 T14): 显式依赖 canvasVersion — 撤销/重做/clear 后
+            //   canvasVersion 递增, SwiftUI 重算 markupToolbar, canRedo/strokeCount 实时刷新
+            let _ = canvasVersion
             // 工具选择
             Button { canvas.currentTool = .pen } label: {
                 Image(systemName: "pencil.tip").foregroundColor(selectedTool == .pen ? .accentColor : .primary)
@@ -244,8 +314,11 @@ struct MarkupSheet: View {
             }.buttonStyle(.plain).help(Copy.markupTool("eraser"))
             Divider().frame(height: 20)
             // V6.94.1: in-sheet 局部 undo button — 撤销最后一笔 (不动 SwiftData undo)
+            // V6.95.27 (V-6 P2 T14): undo 后插 redo button — 双 stack 协议
+            //   每次点 undo/redo/clear 都 canvasVersion += 1, 触发 toolbar 重绘
             Button {
                 canvas.undoLastStroke()
+                canvasVersion += 1  // V6.95.27: 触发 toolbar 重绘
             } label: {
                 Image(systemName: "arrow.uturn.backward")
                     .foregroundColor(canvas.strokeCount() > 0 ? .primary : .secondary)
@@ -253,6 +326,27 @@ struct MarkupSheet: View {
             .buttonStyle(.plain)
             .disabled(canvas.strokeCount() == 0)
             .help("撤销最后一笔")
+            Button {
+                canvas.redoLastStroke()
+                canvasVersion += 1  // V6.95.27: 触发 toolbar 重绘
+            } label: {
+                Image(systemName: "arrow.uturn.forward")
+                    .foregroundColor(canvas.canRedo() ? .primary : .secondary)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canvas.canRedo())
+            .help("重做")
+            // V6.95.27 (V-6 P2 T14): 粗细档 slider — Photos 真版 Markup 3 档范式
+            //   1/3/6pt 档, pen 1:1 用, marker 倍率 2x (1→2, 3→6, 6→12)
+            //   eraser 固定 18pt 不参与档位 (T14 报告明确)
+            Picker("粗细", selection: $strokeWidth) {
+                ForEach(MarkupStrokeWidth.allCases) { w in
+                    Text(w.displayName).tag(w)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 100)
+            .help("笔触粗细")
             // 颜色选择
             ForEach([NSColor.black, .red, .orange, .yellow, .green, .blue, .purple], id: \.self) { c in
                 Button {
