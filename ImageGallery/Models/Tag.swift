@@ -16,16 +16,21 @@ final class Tag {
     var name: String               // 标签名
     var colorHex: String           // 颜色（hex 格式，如 #FF6B6B）
     var createdAt: Date
+    // V6.95.10 (V-4 P2 T12): sidebar 拖拽排序 — 越小越前
+    //   跟 SmartFolder.order 命名一致, lightweight migration (Int 有 default 0)
+    //   首次启动时 SidebarView 检测全 order==0 触发一次性回填 (按 createdAt 顺序赋值)
+    var order: Int = 0             // sidebar 显示顺序 (排序主键, createdAt 兜底)
 
     // 与 Photo 的反向关系：删除标签时，图片中的 tags 数组会自动移除该标签
     @Relationship(inverse: \Photo.tags)
     var photos: [Photo] = []
 
-    init(name: String, colorHex: String = "#5B8FF9") {
+    init(name: String, colorHex: String = "#5B8FF9", order: Int = 0) {
         self.id = UUID()
         self.name = name
         self.colorHex = colorHex
         self.createdAt = Date()
+        self.order = order
     }
 }
 

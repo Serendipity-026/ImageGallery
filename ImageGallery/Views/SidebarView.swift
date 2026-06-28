@@ -26,9 +26,14 @@ import SwiftData
 import os  // Logger.app / .imageIO / .importer 集中化 (V6.95.1 C23)
 
 struct SidebarView: View {
-    // SwiftData 查询
-    @Query(sort: \Folder.createdAt, order: .forward) private var folders: [Folder]
-    @Query(sort: \Tag.createdAt, order: .forward) private var tags: [Tag]
+    // V6.95.10 (V-4 P2 T12): sidebar 拖拽排序 — 排序主键改 order, createdAt 兜底
+    //   之前 [order: .forward] createdAt — 新 order 字段加后, 旧数据全 0 时会按 createdAt 升序
+    //   改成 [SortDescriptor(\Folder.order), SortDescriptor(\Folder.createdAt)] 双键
+    //   跟 SmartFolder.querySortDescriptors 命名一致
+    @Query(sort: [SortDescriptor(\Folder.order), SortDescriptor(\Folder.createdAt)])
+    private var folders: [Folder]
+    @Query(sort: [SortDescriptor(\Tag.order), SortDescriptor(\Tag.createdAt)])
+    private var tags: [Tag]
     // P4.1: 用户自定义智能文件夹 — order 升序
     //   @Query 不支持 SortDescriptor 数组, 用单一 sort key, 同 order 时 SwiftData 自然 order
     @Query(sort: \SmartFolder.order, order: .forward) private var smartFolders: [SmartFolder]
@@ -105,6 +110,13 @@ struct SidebarView: View {
     // ─── 计算重复图数量 + 各 section 计数 (V6.19.2 P0 #11: 单遍 O(n)) ───
     // 之前 libraryCounts tuple computed 5 遍 O(n) + duplicateCount 2-3 遍 = 7-8 遍
     // 现在 PhotoStatsSnapshot 2 遍 O(n) (1 遍累加 + 1 遍算 duplicate)
+    // V6.95.10 (V-4 P2 T12): 一次性回填 guard — 旧数据 order 全 0
+    //   SwiftData lightweight migration 加 order: Int = 0 字段, 旧数据全 0
+    //   首次启动回填一次 (按 createdAt 顺序赋值 0, 1, 2...), 后续不再触发
+    //   注: macOS EditMode 不可用 (iOS-only API, 跟 listSectionSpacing 同源)
+    //   改用 List .onMove 直接挂载, macOS 14+ List 自动响应 trackpad 拖动
+    @State private var didBackfillSortOrder = false
+
     // V6.20.0 (code audit fix #6): 走 ContentViewModel.libraryStats 缓存 (count invalidation)
     //   之前每次 body 重渲重算 — @Query 任何 write 触发整库 2 遍 O(n) 扫描
     //   现在模型层缓存, count 不变复用 cache; count 变触发失效重算
@@ -172,9 +184,13 @@ struct SidebarView: View {
 
             // ─── 我的文件夹 ───
             DisclosureGroup(isExpanded: $isFoldersExpanded) {
+                // V6.95.10 (V-4 P2 T12): folder 拖拽排序
+                //   .onMove 接 source/destination IndexSet/Int, moveFolders 更新 order
+                //   拖动期间 EditMode 必须 .active (用 EditButton 切换)
                 ForEach(folders) { folder in
                     folderSidebarRow(folder)
                 }
+                .onMove(perform: moveFolders)
                 SidebarFooterButton {
                     newFolderName = ""
                     showingNewFolderAlert = true
@@ -187,6 +203,7 @@ struct SidebarView: View {
 
             // ─── 标签 ───
             DisclosureGroup(isExpanded: $isTagsExpanded) {
+                // V6.95.10: tag 拖拽排序
                 ForEach(tags) { tag in
                     sidebarRow(
                         icon: "tag",
@@ -203,6 +220,7 @@ struct SidebarView: View {
                         }
                     }
                 }
+                .onMove(perform: moveTags)
 
                 SidebarFooterButton {
                     newTagName = ""
@@ -244,6 +262,9 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
         .listRowSeparator(.hidden)
+        // V6.95.10 (V-4 P2 T12): 一次性回填 — 旧数据 order 全 0 时按 createdAt 顺序赋值
+        //   V6.68/V6.75 教训: 不用 custom migration stage, 改 runtime 回填 (SwiftData 自动持久化)
+        .onAppear { backfillSortOrderIfNeeded() }
         // V6.95.8.3 (V-5 T9): macOS 删 .listSectionSpacing — iOS-only API
         //   SwiftUI 源码 @available(macOS, unavailable) — macOS 完全不可用
         //   之前 3 次 hotfix (.md / .standard / .default) 都错 — API 本身 macOS 不存在
@@ -257,6 +278,9 @@ struct SidebarView: View {
         .padding(.top, 12)
         .padding(.bottom, 12)
         // V5.51: "图馆" → "图库" typo 修复 + 走 Term.library 字典
+        // V6.95.10 (V-4 P2 T12): 删 EditButton (macOS 不可用 EditMode)
+        //   改用 List .onMove + macOS 14+ List trackpad 拖动支持 (按住 row 直接拖)
+        //   用户无需切模式, 直觉拖拽 (Finder 真版行为)
         .navigationTitle(Term.library)
 
         .alert(Copy.newFolder, isPresented: $showingNewFolderAlert) {
@@ -338,6 +362,60 @@ struct SidebarView: View {
         if case .tag(let id) = selection, id == tag.id {
             selection = .all
         }
+    }
+
+    // V6.95.10 (V-4 P2 T12): folder 拖拽 — 更新 order 字段
+    //   SwiftData @Query 自动按 [order, createdAt] 重排, modelContext.saveWithLog() 持久化
+    //   macOS 14+ List .onMove 跟 trackpad 拖动集成, 用户按住 row 拖即可
+    //   顺序: 重新分配 order 让 list 保持单调递增 (0, 1, 2...) 避免 order 数值漂移
+    private func moveFolders(from source: IndexSet, to destination: Int) {
+        var reordered = folders
+        reordered.move(fromOffsets: source, toOffset: destination)
+        for (index, folder) in reordered.enumerated() {
+            folder.order = index
+        }
+        modelContext.saveWithLog()
+    }
+
+    // V6.95.10: tag 拖拽 — 跟 moveFolders 同模式
+    private func moveTags(from source: IndexSet, to destination: Int) {
+        var reordered = tags
+        reordered.move(fromOffsets: source, toOffset: destination)
+        for (index, tag) in reordered.enumerated() {
+            tag.order = index
+        }
+        modelContext.saveWithLog()
+    }
+
+    // V6.95.10: 一次性回填 — 旧数据 order 全 0, 按 createdAt 顺序赋 0, 1, 2...
+    //   guard @State didBackfillSortOrder 避免重复触发
+    //   SwiftData lightweight migration 加 order: Int = 0 字段, V3 → V4 自动加列 (default 0)
+    //   但默认 0 会让 list 顺序跟 createdAt 顺序不一致, 需要运行时回填
+    //   V6.68/V6.75 教训: 不用 custom migration stage (闭包在 SQLite store 跑有 abort 风险)
+    //   改用 runtime 回填, 一次性, 安全
+    private func backfillSortOrderIfNeeded() {
+        guard !didBackfillSortOrder else { return }
+        didBackfillSortOrder = true
+        // Folder: 检测是否需要回填
+        let foldersNeedBackfill = folders.contains(where: { $0.order == 0 })
+            && folders.contains(where: { $0.order != 0 })
+        if !foldersNeedBackfill {
+            // 全 0 或全非 0: 第一次回填 (按 createdAt 顺序赋值)
+            let sortedFolders = folders.sorted { $0.createdAt < $1.createdAt }
+            for (index, folder) in sortedFolders.enumerated() {
+                folder.order = index
+            }
+        }
+        // Tag: 同模式
+        let tagsNeedBackfill = tags.contains(where: { $0.order == 0 })
+            && tags.contains(where: { $0.order != 0 })
+        if !tagsNeedBackfill {
+            let sortedTags = tags.sorted { $0.createdAt < $1.createdAt }
+            for (index, tag) in sortedTags.enumerated() {
+                tag.order = index
+            }
+        }
+        modelContext.saveWithLog()
     }
 
     private func handlePhotoDrop(urls: [URL], to folder: Folder) -> Bool {
