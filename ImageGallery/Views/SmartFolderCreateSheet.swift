@@ -65,7 +65,7 @@ struct SmartFolderCreateSheet: View {
                     .foregroundStyle(Color.accentColor)
                     .frame(width: 48, height: 48)
                     .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
                             .fill(Surface.selected(for: colorScheme))
                     )
                 TextField(Copy.smartFolderNamePlaceholder, text: $name)
@@ -140,11 +140,11 @@ private struct IconCell: View {
             .font(Typography.formTitle)
             .frame(width: 40, height: 36)
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
                     .fill(isSelected ? Surface.selectedStrong(for: colorScheme) : Color.clear)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
                     .stroke(
                         isSelected ? Color.accentColor : Color.secondary.opacity(0.3),
                         lineWidth: isSelected ? 1.5 : 1

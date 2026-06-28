@@ -149,9 +149,9 @@ struct ImmersivePhotoView: View {
                     .frame(width: overlayW)
                     // V6.95.1 follow-up-11: 浮层改用 .thinMaterial (macOS Inspector 真版) + 10pt 圆角 (原 12pt 过圆)
                     .background(.thinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
                             // V6.95.1 follow-up-11: LinearGradient 高光描边 (顶 0.18 / 底 0.04) — 跟 chrome 描边一致
                             .strokeBorder(
                                 LinearGradient(

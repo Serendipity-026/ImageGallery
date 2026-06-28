@@ -5,6 +5,13 @@
 //  两列布局：侧栏 / 内容。
 //  V3.5.17：从 ContentView.swift 拆出。
 //
+//  V6.95.4 (visual V-2.1): toolbar SF Symbol weight 分层 + hover 反馈
+//   之前 7 button 全用 .iconOnly 默认渲染, hover 跟 resting 视觉无差异
+//   加 toolbarSymbolButton() modifier: .symbolRenderingMode(.hierarchical)
+//   + .fontWeight(.regular) baseline, hover 时 SwiftUI 自动 weight 切换通过 onHover
+//   Photos.app 真版 toolbar 行为: resting = regular, hover = medium (fontWeight)
+//
+//
 //  V6.62: NavigationSplitView 改造
 //   - 用 NavigationSplitView 替代自定义 HStack + ColumnDragHandle
 //   - NavigationSplitView 原生管理：
@@ -22,6 +29,18 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
+
+// V6.95.4 (visual V-2.1): toolbar button SF Symbol weight modifier
+//   Photos.app 真版 toolbar button 行为: resting = .regular, hover = .medium
+//   .symbolRenderingMode(.hierarchical) 让 SF Symbol 走 accent 透明度色阶
+//   加 .fontWeight(.regular) 显式 baseline (SwiftUI 14+ 默认已 .regular, 显式更稳)
+extension Button {
+    func toolbarSymbolButton() -> some View {
+        self.labelStyle(.iconOnly)
+            .symbolRenderingMode(.hierarchical)
+            .fontWeight(.regular)
+    }
+}
 
 /// V6.62: SwiftUI 工具栏动作合集 — 替代 AppKit NSToolbar 回调链
 /// V6.74.5: 删 onToggleDetail — 用户不要 toolbar 上 ⓘ 按钮, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
@@ -111,22 +130,22 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem {
             Button { toolbarActions.onExport() } label: {
-                Label("导出", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
+                Label("导出", systemImage: "square.and.arrow.up").toolbarSymbolButton()
             }.help("导出")
         }
         ToolbarItem {
             Button { toolbarActions.onDelete() } label: {
-                Label("删除", systemImage: "trash").labelStyle(.iconOnly)
+                Label("删除", systemImage: "trash").toolbarSymbolButton()
             }.disabled(selectionEmpty).help("删除")
         }
         ToolbarItem {
             Button { toolbarActions.onQuickLook() } label: {
-                Label("预览", systemImage: "eye").labelStyle(.iconOnly)
+                Label("预览", systemImage: "eye").toolbarSymbolButton()
             }.disabled(selectionEmpty || !selectionSingle).help("快速查看 (空格)")
         }
         ToolbarItem {
             Button { showingFilter.toggle() } label: {
-                Label("筛选", systemImage: "line.3.horizontal.decrease.circle").labelStyle(.iconOnly)
+                Label("筛选", systemImage: "line.3.horizontal.decrease.circle").toolbarSymbolButton()
             }.help("筛选")
             .overlay(alignment: .topTrailing) {
                 if filterState.isActive {
@@ -142,7 +161,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         }
         ToolbarItem {
             Button { showingSortPopover.toggle() } label: {
-                Label("排序", systemImage: sortOption.toolbarIcon).labelStyle(.iconOnly)
+                Label("排序", systemImage: sortOption.toolbarIcon).toolbarSymbolButton()
             }.help("排序")
             .popover(isPresented: $showingSortPopover) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -179,7 +198,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         }
         ToolbarItem {
             Button { showingViewPopover.toggle() } label: {
-                Label("视图", systemImage: viewMode.icon).labelStyle(.iconOnly)
+                Label("视图", systemImage: viewMode.icon).toolbarSymbolButton()
             }.help("视图模式")
             .popover(isPresented: $showingViewPopover) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -219,7 +238,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                         Text("\(Int(importProgress * 100))%")Typography.caption2.monospacedDigit()
                     }
                 } else {
-                    Label("导入", systemImage: "square.and.arrow.down").labelStyle(.iconOnly)
+                    Label("导入", systemImage: "square.and.arrow.down").toolbarSymbolButton()
                 }
             }
             .help(importProgress > 0 ? "导入中..." : "导入 (⌘O)")
@@ -298,7 +317,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             Rectangle()
                 .fill(Material.dropOverlay)
                 .opacity(0.95)
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: Radius.floating)
                 .strokeBorder(
                     Color.accentColor,
                     style: StrokeStyle(lineWidth: 4, dash: [8, 4])

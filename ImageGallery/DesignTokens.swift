@@ -89,6 +89,15 @@ enum Radius {
     ///   4pt 是 macOS Photos / Finder 缩略图圆角下限 (3-4pt), 视觉上"接近直角但有柔和过渡"
     ///   替换 KeyboardShortcutsSheet / ImmersivePhotoView / OnboardingView 3 处字面量 cornerRadius: 4
     static let xs: CGFloat = 4
+
+    // V6.95.4 (visual V-2.0): 浮层圆角三档 — Photos.app 浮层体系
+    //   - popover (8pt): macOS 标准 popover 圆角 (跟 NSPopover 系统一致)
+    //   - sheet (10pt): SwiftUI sheet 圆角 (Photos 真版 Settings 用 8-10pt)
+    //   - floating (12pt): 浮在主内容上的 chrome (toast / immersive overlay)
+    //   之前 cornerRadius: 8/10/12 字面量 12+ 处散落, 改 token 统一
+    static let popover: CGFloat = 8
+    static let sheet: CGFloat = 10
+    static let floating: CGFloat = 12
 }
 
 // MARK: - 表面色（V3.1 NEW：Photos.app 风格语义化）
@@ -219,6 +228,11 @@ enum Elevation {
     /// V6.65 (Wave 2): 兼容——保留 strong alias 指向 elevated 防 regression
     ///   之前 V3.6.14 strong = 0.20/12pt → 现在 elevated 同值. 老调用点不破坏
     static let strong = elevated
+
+    /// V6.95.4 (visual V-2.3): 拖拽预览强阴影 — 0.30/8pt/3
+    ///   0.30 比 prominent (0.16) 强 1.87x, 表达"被拿起"破坏性视觉锤
+    ///   radius 跟 y 跟 prominent 同步, 只需 color opacity 不同
+    static let dragging = ElevationStyle(color: Color(nsColor: .shadowColor).opacity(0.30), radius: 8, x: 0, y: 3)
 }
 
 // MARK: - 字体（V3.1 NEW：语义化字体层级）
@@ -264,6 +278,10 @@ enum Typography {
     static let caption2 = Font.caption2
     /// macOS largeTitle 默认 26pt regular — 大标题备用
     static let largeTitle = Font.largeTitle
+    /// V6.95.4 (visual V-2.5): 12pt 半档 — 介于 caption (11pt) 跟 body (13pt) 之间
+    ///   toolbar 进度百分比 / 缩略图 hint / Settings row 描述
+    ///   11pt 在 toolbar 偏小, 13pt 偏大, 12pt 是 macOS 真版 Photos 进度文字尺寸
+    static let captionPlus = Font.system(size: 12)
     /// 空状态大图标（详情面板 Empty/MultiSelect 的大号 SF Symbol）
     ///   60pt 是装饰性 icon size, 不响应 Dynamic Type (图标不缩放)
     static let emptyStateIcon = Font.system(size: 60, weight: .light)
@@ -406,6 +424,45 @@ enum IconNames {
     static let exclamationmarkTriangle = "exclamationmark.triangle"
 }
 
+// MARK: - V6.95.4 (visual V-2.6): LayoutMetrics — 视图局部尺寸字面量收口
+//
+// 用途: 收口 view 内部 .frame(width: N, height: N) 字面量
+// 范围: 4 类 (icon 尺寸 / button 尺寸 / 缩略图拖拽预览尺寸 / 视图列宽)
+//
+// 设计原则 (跟 SheetMetrics / Spacing 一致):
+//   - 高频字面量 (跨 3+ 文件) 才收 token, 单文件用 1 次保留字面量
+//   - 跟 Photos.app 真版尺寸对齐 (16/20/24/28 + 28/32/36/44 button + 96 thumb drag)
+
+enum LayoutMetrics {
+    // MARK: - SF Symbol / Icon 尺寸 (4 档)
+    /// 16pt — tag chip 内 / 列表行 icon (小)
+    static let iconXs: CGFloat = 16
+    /// 20pt — toolbar / row 副 icon (中)
+    static let iconSm: CGFloat = 20
+    /// 24pt — toolbar 主 icon / Settings row 标题 icon (大)
+    static let iconMd: CGFloat = 24
+    /// 28pt — immersive chrome button / 浮层大 icon (特大)
+    static let iconLg: CGFloat = 28
+
+    // MARK: - Button 尺寸 (3 档)
+    /// 28pt — toolbar button (Photos 真版 toolbar 高度)
+    static let buttonSm: CGFloat = 28
+    /// 32pt — standard button (Photos 真版 button 默认)
+    static let buttonMd: CGFloat = 32
+    /// 44pt — 大 button (Photos 真版 toolbar slider track / immersive chrome 翻页按钮)
+    static let buttonLg: CGFloat = 44
+
+    // MARK: - 缩略图拖拽预览 (V3.7.2 起)
+    /// 96pt — drag preview 缩略图尺寸 (PhotoThumbnailView dragPreview)
+    static let thumbDrag: CGFloat = 96
+
+    // MARK: - 视图列宽 (跟 SheetMetrics 互补)
+    /// 140pt — view popover / sort popover 宽度
+    static let popoverNarrow: CGFloat = 140
+    /// 200pt — sort popover 完整宽度
+    static let popoverMedium: CGFloat = 200
+}
+
 // MARK: - V6.63 (P5.4): Sheet metrics — sheet / window 尺寸字面量收口
 //
 // 设计原则：
@@ -439,6 +496,22 @@ enum SheetMetrics {
     ///   - SidebarView preview (1 处)
     static let sidebarPreviewWidth: CGFloat = 220
     static let sidebarPreviewHeight: CGFloat = 600
+}
+
+// MARK: - V6.95.4 (visual V-2.6): PopoverMetrics — popover 内部 padding/spacing 收口
+//
+// 用途: 4 个 popover (FilterPanel / FilterUnified / OptionList / SortField) 内部布局统一
+// 范围: 3 类 (padding / sectionGap / rowHeight)
+//
+// V-2 阶段: 仅加 token, 4 个 popover 改写在 P2-3 (V-3 阶段)
+
+enum PopoverMetrics {
+    /// 12pt — popover 内容区外 padding (跟 Spacing.md 一致)
+    static let padding: CGFloat = 12
+    /// 6pt — popover 内 section 间 gap (跟 Spacing.xsPlus 一致)
+    static let sectionGap: CGFloat = 6
+    /// 28pt — popover row 高度 (跟 macOS 真版 NSPopover row 一致)
+    static let rowHeight: CGFloat = 28
 }
 
 // MARK: - 旧 Palette 兼容层（V3.1 保留，Phase 2+ 逐步替换）
