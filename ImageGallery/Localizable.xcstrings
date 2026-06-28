@@ -3414,6 +3414,17 @@
         }
       }
     },
+    "importLocationPermissionDeniedMessage" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "无法访问默认导入位置, 请在系统设置中允许 ImageGallery 访问该文件夹。"
+          }
+        }
+      }
+    },
     "importPanelTitle" : {
       "comment" : "V6.37.9: Copy.importPanelTitle → 选择图片或文件夹",
       "extractionState" : "manual",
@@ -10260,6 +10271,9 @@
         }
       }
     },
+    "创建智能文件夹" : {
+
+    },
     "删除" : {
 
     },
@@ -10278,16 +10292,37 @@
     "导出" : {
 
     },
+    "已展开" : {
+
+    },
+    "已折叠" : {
+
+    },
     "快速查看 (空格)" : {
+
+    },
+    "批量重命名面板" : {
 
     },
     "排序" : {
 
     },
+    "排序选项" : {
+
+    },
     "撤销最后一笔" : {
 
     },
+    "标注编辑" : {
+
+    },
     "清除" : {
+
+    },
+    "点击展开" : {
+
+    },
+    "点击折叠" : {
 
     },
     "视图" : {
@@ -10299,7 +10334,13 @@
     "筛选" : {
 
     },
+    "筛选面板" : {
+
+    },
     "缩略图大小" : {
+
+    },
+    "键盘快捷键" : {
 
     },
     "预览" : {
