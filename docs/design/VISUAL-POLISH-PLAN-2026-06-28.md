@@ -448,3 +448,45 @@ PR V-1 (P0 3 项, 3-4 天) + PR V-2 (P1 6 项, 1 周) + PR V-3 (P2 7 项, 2 周)
 - 暗色选中态视觉重量: 0.15 → **0.22 dark / 0.18 light** ✅
 - SF Symbol weight: 70% → **100%** ✅
 - 综合视觉收口率: 80% → **88%** (12 family 中 4 family 100% / 4 family 90%+)
+
+
+### E.5 V6.95.34+ 大图页面 (ImmersivePhotoView) 专项 polish
+
+**触发**: 2026-06-28 用户反馈"大图页面的视图显示效果不好", 启动专项审计. 审计报告: `docs/design/IMMERSIVE-PHOTO-VIEW-AUDIT-2026-06-28.md` (11 issues = 5 visual + 3 interaction + 3 state coverage)
+
+**对照基准**: macOS Photos Sonoma+ 真版 immersive view
+
+#### 批 1 (P0 3 项, 0.7h, 风险 0) — ✅ 100% 实施 (V6.95.34, commit `8957e1d`)
+
+| # | 改动 | 文件 | 修复 | 依据 |
+|---|---|---|---|---|
+| P0-1 背景 | `Color.black` → `Color(NSColor.windowBackgroundColor)` | ImmersivePhotoView.swift:281 | system vibrancy 联动 | 真版用 material 而非纯黑 |
+| P0-2 token | `immersiveTopOuterTop` 60 → 32 | DesignTokens.swift:886 | 上 chrome 贴顶部 | 真版 ~20-30pt |
+| P0-3 布局 | 居中 VStack → 顶贴 + 底贴 HStack | ImmersivePhotoView.swift:190 | chrome 不拦截大图 | 真版上贴下贴 |
+
+**验证**: 剥注释后括号平衡通过 (ImmersivePhotoView 622→637, DesignTokens 1072→1073)
+**风险**: 0 (零行为变化, 纯视觉对齐)
+**commit**: `8957e1d` (3 files, +40/-16) + `e22c328` (CHANGELOG 实施记录)
+
+#### 批 2 (P1 5 项, ~3h, 风险低) — ⏳ 待实施
+
+| # | 改动 | 风险 |
+|---|---|---|
+| P1-1 边缘翻页按钮简化 | 1/4 区域分屏 hover → Photos 真版"< 800pt 隐藏, > 800pt 显示 hover 透明 overlay + chevron" | 低 (改 hit testing) |
+| P1-2 浮层阴影/描边降级 | `Elevation.subtle` 0.08/2/1 → 自定义浮层 token 0.04/2/0; 顶 0.18/底 0.04 → 顶 0.10/底 0.02 | 低 (改 2 行) |
+| P1-3 缩放快捷键 +/-/0 | ImageArea 加 `.keyboardShortcut` 3 个 + zoom state 持久化 | 低 (新加 modifier) |
+| P1-4 `i` 键 toggle 详情浮层 | keyboardShortcut 1 个 + toggle binding | 低 |
+| P1-5 缩放百分比浮岛 | topChrome 加 zoom percentage text (e.g. "100%") | 低 |
+| P1-6 加载失败 "在 Finder 中显示" 按钮 | error view 加 NSWorkspace.activateFileViewerSelecting | 低 |
+
+#### 批 3 (P2 2 项, 1-2 天, 风险中-高) — ⏳ 待实施
+
+| # | 改动 | 风险 |
+|---|---|---|
+| P3-1 加载进度百分比 | async Image 加载 hook 进度 → ProgressView + 文字百分比 | 中 (需 image loading 重构) |
+| P3-2 视频/RAW 格式支持 | AVPlayerView 集成 + RAW 解析库 | 高 (依赖外部) |
+
+#### 与 E.4 polish 阶段编号说明
+
+E.5 的 P0-1/2/3 是 **ImmersivePhotoView 视觉专项** 编号, 与 E.4 的 P0-1/2/3 (token 收口) **不冲突**——前者针对大图页面, 后者针对全项目 token 体系. 后续如再有专项, 沿用 E.x 段名独立编号.
+
