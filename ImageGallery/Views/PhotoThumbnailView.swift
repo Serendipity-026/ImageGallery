@@ -471,9 +471,11 @@ private struct PhotoCellContent: View {
         let inset = state.borderWidth / 2
         let overlayRadius = max(0, Radius.lg - inset)
         ZStack {
+            // V6.95.29: tintColor 走 Surface token (colorScheme-aware)
+            //   0.9 描边保留字面 — 接近 1.0 全饱和, 无对应 token (跟 accentEmphasis 0.6 差太远)
             RoundedRectangle(cornerRadius: overlayRadius)
                 .inset(by: inset)
-                .fill(Color.accentColor.opacity(state.tintOpacity))
+                .fill(state.tintColor(for: colorScheme))
             RoundedRectangle(cornerRadius: overlayRadius)
                 .inset(by: inset)
                 .stroke(Color.accentColor.opacity(0.9), lineWidth: state.borderWidth)
@@ -734,16 +736,22 @@ enum CellSelectionState {
         }
     }
 
-    /// V5.99.2: 0.15/0.22 — 深色图片选中态可见
-    /// V6.95.15: focused 用 0.06 (弱于 selected, 表达"次要选中")
-    ///           hover 不影响 tint (border 已表达)
-    var tintOpacity: Double {
+    /// V6.95.29 (polish P0-1 残部): tintOpacity: Double → tintColor: Color 走 Surface token
+    ///   之前 5 档 hardcode Double (0/0/0.06/0.10/0.18) 拼 Color.accentColor.opacity(...)
+    ///   改 5 档走 Surface token:
+    ///     .none / .hover: Color.clear (0 opacity, 不变)
+    ///     .focused: Surface.hover (0.06) — 弱于 selected, 表达"次要选中"
+    ///     .single:  Surface.selectedLight (0.15 light / 0.22 dark, 略强于原 0.10)
+    ///     .multi:   Surface.selectedStrongLight (0.18 light / 0.26 dark, 略强于原 0.18)
+    ///   dark mode 视觉重量自动增强 (0.10→0.22, 0.18→0.26) — 暗色下选中态可见性提升
+    ///   是 polish plan P0-1 重点: 'Surface.selected(for:) 已加但 0 处使用, 修起来很容易'
+    func tintColor(for colorScheme: ColorScheme) -> Color {
         switch self {
-        case .none:    return 0
-        case .hover:   return 0
-        case .focused: return 0.06
-        case .single:  return 0.10
-        case .multi:   return 0.18
+        case .none:    return Color.clear
+        case .hover:   return Color.clear
+        case .focused: return Surface.hover  // 0.06 跨 light/dark 一致 (跟 hover 复用)
+        case .single:  return Surface.selected(for: colorScheme)  // 0.15/0.22
+        case .multi:   return Surface.selectedStrong(for: colorScheme)  // 0.18/0.26
         }
     }
 
