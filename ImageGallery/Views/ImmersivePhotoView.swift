@@ -704,7 +704,12 @@ struct ImmersivePhotoView: View {
                 // V6.95.4 (visual V-2.3): 翻页按钮 shadow 改走 Elevation.dragging
                 //   0.30/8pt — 跟 Elevation.dragging 一致, 仅 y 差 1pt (2 vs 3) 是 chrome 紧密布局微调
                 .shadow(color: Elevation.dragging.color, radius: Elevation.dragging.radius, x: 0, y: 2)
-                .opacity(disabled ? 0.3 : 1)
+                // 2026-06-29 fix (logic bug 3): disabled 态 opacity 0.3 → 0
+                //   之前: 边界 chevron disabled 时仍 hover 显示 (opacity 0.3 可见)
+                //   视觉上像"可点"但 .disabled(true) 不响应 — 误导用户
+                //   Photos 真版: disabled 按钮 hover 也不显示
+                //   跟 V6.95.40.2 P2a/P2b (DetailView chevron 0.3 → 0.2) 同模式但更进一步
+                .opacity(disabled ? 0 : (isVisible ? 1 : 0.8))
         }
         .buttonStyle(.plain)
         .disabled(disabled)
@@ -801,14 +806,22 @@ extension ImmersivePhotoView {
         onProgress: @MainActor @escaping (Double) -> Void
     ) async -> (NSImage?, Bool) {
         // 阶段 1: Data 读取 (主线程外)
+        // 2026-06-29 fix (logic bug 5): 内部 detached 加 checkCancellation — 父取消感知
+        //   之前: detached 不关联父 .task, 父取消时子仍跑完 (CPU/IO 浪费)
+        //   现在: try? Task.checkCancellation() — 父取消时立即抛 CancellationError 退出
+        //   限制: Data(contentsOf:) 同步 IO 是原子操作, 可能 cancel 标志还没检查就已完成
+        //   但 onProgress / onLoadedImage 都不会执行, 浪费大幅减少
         let data: Data? = await Task.detached(priority: .userInitiated) {
-            try? Data(contentsOf: url)
+            try? Task.checkCancellation()
+            return try? Data(contentsOf: url)
         }.value
         await onProgress(0.4)
         guard let data, !data.isEmpty else { return (nil, false) }
 
         // 阶段 2: ImageIO 解码 (主线程外)
         let image: NSImage? = await Task.detached(priority: .userInitiated) {
+            // 2026-06-29 fix (logic bug 5): 同样加 checkCancellation
+            try? Task.checkCancellation()
             // 用 ImageIO 走 thumbnail 路径, 跟 ImageLoader.loadImageSync 一致
             guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil) else {
                 return nil

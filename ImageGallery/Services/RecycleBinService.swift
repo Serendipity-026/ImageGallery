@@ -34,9 +34,18 @@ final class RecycleBinService {
     /// - 设置 trashedAt = Date()（文件保留在 Photos/ 目录原位，避免额外 IO）
     /// - 立即持久化到 SwiftData
     /// V5.13: 失败通过 onError 上抛（默认 no-op = 向后兼容 8 处旧 call site）
+    /// 2026-06-29 fix (logic bug 6): save 失败回滚 trashedAt = nil
+    ///   之前: save 失败时只调 onError, photo.trashedAt 仍 = Date()
+    ///   SwiftData 状态跟磁盘不一致 (内存设了但没保存, 下次 query 仍 visible)
+    ///   修法: save 失败时显式回滚 trashedAt = nil, 状态保持一致
+    ///   saveWithLog 返回 Bool 表示成功 — 用 @discardableResult 但这里需要
     func recycle(_ photo: Photo) {
         photo.trashedAt = Date()
-        modelContext.saveWithLog(onError: onError)
+        let saved = modelContext.saveWithLog(onError: onError)
+        if !saved {
+            // 2026-06-29 fix: 回滚, 保持状态一致
+            photo.trashedAt = nil
+        }
     }
 
     /// 从回收站恢复

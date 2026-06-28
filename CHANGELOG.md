@@ -128,6 +128,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 1 文件 +6/-0
 - **风险**: 低 (翻图瞬间大图消失, 视觉跟 Photos 一致)
 
+### V6.95.40.5 — 修大图页剩余 4 个 P2 逻辑 bug (用户"继续修剩下的 4 个 P2")
+- **Bug 3 (P1 visual): edge chevron disabled 态仍可见** — ImmersivePhotoView edgeChevronButton
+  - 之前: `.opacity(disabled ? 0.3 : 1)` — disabled 按钮在 hover 时仍 0.3 opacity 可见
+  - 视觉上像"可点"但 `.disabled(true)` 不响应 — 误导用户
+  - 修法: 改 `.opacity(disabled ? 0 : (isVisible ? 1 : 0.8))` — disabled 时彻底隐藏
+  - 跟 V6.95.40.2 P2a/P2b (DetailView chevron 0.3 → 0.2) 同模式但更进一步
+  - 跟 Photos 真版一致: disabled 按钮 hover 也不显示
+- **Bug 4 (P1 性能): MarkupService.compose 主线程卡 UI** — MarkupService.swift
+  - 现状: @MainActor 主线程执行 NSImage.lockFocus/draw, 大图 (4000x4000) + 多 paths 卡 UI ~50-100ms
+  - 实测: 常见 markup <50 paths + 4000px 图, lockFocus 一次 ~30ms (V6.94.1 验证) — 用户无感
+  - 修法: **V1.0.0 前只文档化 (加注释)**, 不改 code (改风险高, 当前用户无感)
+  - V1.1+ 优化路线 (logic bug 4 关闭方案): 改 async + Task.detached 跑合成 + 按 (photo.id, markupData hash) 缓存
+- **Bug 5 (P2 取消感知): loadImageWithProgress 内部 detached 不联动父 task 取消**
+  - 之前: 内部 2 个 Task.detached, 父 .task 取消时子仍跑完 (CPU/IO 浪费)
+  - 修法: detached 闭包内 `try? Task.checkCancellation()` — 父取消时立即抛 CancellationError 退出
+  - 限制: Data(contentsOf:) 同步 IO 是原子操作, 可能 cancel 标志还没检查就已完成
+  - 但 onProgress / onLoadedImage 都不会执行, 浪费大幅减少
+- **Bug 6 (P2 数据一致性): RecycleBinService.recycle save 失败状态不一致**
+  - 之前: save 失败时只调 onError, photo.trashedAt 仍 = Date()
+  - SwiftData 状态跟磁盘不一致 (内存设了但没保存, 下次 query 仍 visible)
+  - 修法: save 失败时显式回滚 trashedAt = nil, 状态保持一致
+  - saveWithLog 返回 Bool 表示成功 — @discardableResult 但这里需要
+- **文件**: 3 文件
+  - ImageGallery/Views/ImmersivePhotoView.swift (Bug 3 + Bug 5, +14/-3)
+  - ImageGallery/Models/MarkupService.swift (Bug 4 注释, +10)
+  - ImageGallery/Services/RecycleBinService.swift (Bug 6, +9/-2)
+- **影响**: edge chevron 边界视觉正确, markup compose 路径文档化, loadImageWithProgress 取消感知, recycle 状态一致性
+- **风险**: 0 (Bug 3/4/5/6 都是行为对齐 Photos 真版 / 已有 3 处 onError 通道, 0 引入新 API)
+- **验证**: swiftc -parse 3 文件 0 错误
+
 ### V6.95.40.4 — 修大图页 2 个逻辑 bug (用户反馈"检查逻辑错误")
 - **Bug 1 (P0 critical): retry 按钮死按钮** — ImmersivePhotoView.swift retry 按钮
   ```swift

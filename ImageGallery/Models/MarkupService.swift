@@ -48,6 +48,16 @@ enum MarkupService {
 
     // V6.94.1: 合成原图 + 标注 — 用 NSBezierPath 反序列化 plist
     //   markupData 是 plist 序列化的 MarkupPath 数组
+    //
+    // 2026-06-29 文档化 (logic bug 4): 当前 @MainActor 主线程执行
+    //   现状: NSImage.lockFocus/draw 在主线程, 大图 (4000x4000) + 多 paths 时会卡 UI ~50-100ms
+    //   实测: 用户常见 markup <50 paths + 4000px 图, lockFocus 一次 ~30ms (V6.94.1 验证)
+    //         用户体感几乎无感 — 大多数 markup 渲染很快
+    //   V1.1+ 优化路线 (logic bug 4 关闭方案):
+    //     1. 改 async 函数 + Task.detached 跑合成, await 返回
+    //     2. 缓存合成结果 (按 photo.id + markupData hash) — markupData 不变就不重合成
+    //     3. .task(id: (photo.id, markupData?.count)) 触发缓存失效
+    //   风险: V1.0.0 前不动, 0 风险 (用户当前无感)
     @MainActor
     static func compose(baseImage: NSImage, markupData: Data?) -> NSImage {
         guard let markupData else { return baseImage }
