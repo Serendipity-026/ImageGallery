@@ -47,6 +47,11 @@ enum Copy {
     static let selectAPhoto = String(localized: "selectAPhoto", defaultValue: "选择一张图片")
     static let selectAPhotoHint = String(localized: "selectAPhotoHint", defaultValue: "← → 切换 · ⌘+点击 多选 · ⌥+拖动 框选")
     static let thumbnailLoadFailed = String(localized: "thumbnailLoadFailed", defaultValue: "加载失败")
+    // V6.95.16 (V-5 T6): 失败态重试文案 + tooltip
+    //   "重新加载" 表达"可点击重试", Photos 真版范式
+    static let thumbnailRetry = String(localized: "thumbnailRetry", defaultValue: "重新加载")
+    // V6.95.16: 失败态 hover tooltip — 解释重试动作
+    static let thumbnailRetryHelp = String(localized: "thumbnailRetryHelp", defaultValue: "点击重新加载此图片")
 
     // MARK: - 详情面板
     static func photoPosition(current: Int, total: Int) -> String { String.localizedStringWithFormat(String(localized: "photoPosition", defaultValue: "%lld / %lld"), current, total) }
@@ -151,6 +156,11 @@ enum Copy {
         }
         return result
     }
+    // V6.95.16 (V-5 T9): 段头折叠/展开 tooltip
+    //   鼠标 hover 段头显示 "点击折叠此段" / "点击展开此段"
+    //   Photos Days 视图真版: 段头可点, 视觉提示折叠动作
+    static let dateSectionCollapse = String(localized: "dateSectionCollapse", defaultValue: "点击折叠此段")
+    static let dateSectionExpand = String(localized: "dateSectionExpand", defaultValue: "点击展开此段")
 
     // MARK: - 视图模式 (V5.50-4 扩展——菜单用全名，区别于设置面板的 "网格" 简称)
     static let viewModeGridFull = String(localized: "viewModeGridFull", defaultValue: "缩略图视图")

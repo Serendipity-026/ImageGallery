@@ -10,6 +10,11 @@
 //  - 多选: 单击/⌘+点击/⇧+点击/⌘+A
 //
 //  V3.6.52: 重构选中状态——3 Binding 合并为 1 Binding<SelectionState>
+//  V6.95.16 (V-5 T9): Date section 段头点击折叠 — Photos Days 视图范式
+//    - DateSectionHeader 加 isCollapsed + chevron + onTapGesture (整行可点)
+//    - PhotoGridView 持有 collapsedGroups Set, 折叠段跳过 masonryRowsView
+//    - 折叠/展开用 .transition(.opacity.combined(with: .scale(scale: 0.98)))
+//    - session 状态, 不持久化 (跟 Photos Days 视图行为一致)
 //  V5.29: 拆出 4 个 view (PhotoGridEmptyState/LoadingState/RowView/LayoutView)
 //    - 838 行 → ~250 行 (仅保留调度 + 状态管理)
 //    - layout 算法用 GridLayout.computeRows (model 层, 纯函数)
@@ -115,6 +120,10 @@ struct PhotoGridView: View {
     //   改: recomputePhotos() 同步算好, masonryDateGroupedLayout 直接读 cachedDateGroups
     //   仅 sort 是 .importedAt* 时 (masonryDateGroupedLayout 路径) 实际用——非 date sort 不读
     @State private var cachedDateGroups: [DateGroup] = []
+    // V6.95.16 (V-5 T9): Date section 折叠状态 — Set<DateGroup.id>
+    //   折叠的段 ID 集合, parent ForEach 跳过 masonryRowsView (整段隐藏)
+    //   session 状态, 不持久化 (Photos Days 视图也只在 session 内保留)
+    @State private var collapsedGroups: Set<String> = []
     // V6.38.2 (P0 perf): computeCellFrames cache — GeometryReader 内 O(n) 重算避免
     //   之前每次 GeometryReader 求值 (window resize / zoom / sidebar 显隐 / view mode 切换)
     //   都跑 1000+ photos + GridLayout.computeRows + CGRect alloc = ~3000 ops
@@ -522,20 +531,27 @@ struct PhotoGridView: View {
             LazyVStack(alignment: .leading, spacing: Spacing.xl, pinnedViews: [.sectionHeaders]) {
                 ForEach(groups) { group in
                     Section {
-                        masonryRowsView(
-                            photos: group.photos,
-                            availableWidth: availableWidth,
-                            rowHeight: rowHeight,
-                            rowSpacing: rowSpacing,
-                            cellSpacing: cellSpacing,
-                            // V6.12.12: 砍 .square 后只剩 .squareFit
-                            //   现在 always true (所有 mode 都显示 caption)
-                            //   保留判断形式方便未来加 mode 时直接改这里
-                            showDateCaption: false,  // V6.22.7: 永远不显示日期 caption (用户要求)
-                            // V5.39.7: 透传排序 + 重排回调 (拖拽重排依赖)
-                            sortOption: sortOption,
-                            onReorder: onReorder
-                        )
+                        // V6.95.16 (V-5 T9): 折叠的段跳过 masonryRowsView (整段 photos 隐藏)
+                        //   Photos Days 视图真版: 折叠段完全不渲染, 段头保留 (用户能再点开)
+                        //   Section header 仍渲染 (让用户能 toggle 展开)
+                        if !collapsedGroups.contains(group.id) {
+                            masonryRowsView(
+                                photos: group.photos,
+                                availableWidth: availableWidth,
+                                rowHeight: rowHeight,
+                                rowSpacing: rowSpacing,
+                                cellSpacing: cellSpacing,
+                                // V6.12.12: 砍 .square 后只剩 .squareFit
+                                //   现在 always true (所有 mode 都显示 caption)
+                                //   保留判断形式方便未来加 mode 时直接改这里
+                                showDateCaption: false,  // V6.22.7: 永远不显示日期 caption (用户要求)
+                                // V5.39.7: 透传排序 + 重排回调 (拖拽重排依赖)
+                                sortOption: sortOption,
+                                onReorder: onReorder
+                            )
+                            // V6.95.16 (V-5 T9): 折叠/展开过渡 — 整段用 .transition(.opacity)
+                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                        }
                     } header: {
                         // V5.56: Key Photo 段头代表图——每组 1 张 32×32 缩略图
                         // 镜像 Photos.app 真版: 段头左侧 1 张小图, 标识该日期组
@@ -546,7 +562,24 @@ struct PhotoGridView: View {
                         //   之前 ?? group.photos.first fallback 返 trashed photo 显示灰缩略图
                         //   nil 让 DateSectionHeader 走 text-only 分支 (line 39 init)
                         let representative = group.photos.first(where: { !$0.isInTrash })
-                        DateSectionHeader(label: group.label, count: group.photos.count, representative: representative)
+                        // V6.95.16 (V-5 T9): 段头加 isCollapsed + onToggle — 整行可点击折叠
+                        //   onToggle closure 改 collapsedGroups Set
+                        //   段头不被 Section 折叠影响 (Photos 真版: 段头永远在, 内容可隐藏)
+                        DateSectionHeader(
+                            label: group.label,
+                            count: group.photos.count,
+                            representative: representative,
+                            isCollapsed: collapsedGroups.contains(group.id),
+                            onToggle: {
+                                withAnimation(Animations.standard) {
+                                    if collapsedGroups.contains(group.id) {
+                                        collapsedGroups.remove(group.id)
+                                    } else {
+                                        collapsedGroups.insert(group.id)
+                                    }
+                                }
+                            }
+                        )
                             // V5.60-6: 给 header 加 id — .scrollPosition(id:) 锚定 DateGroup.id
                             .id(group.id)
                     }

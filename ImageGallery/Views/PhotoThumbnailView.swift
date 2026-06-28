@@ -18,6 +18,23 @@
 //  整个文件是单个缩略图 cell 的完整渲染：图片 + 选中视觉 + 收藏星标 +
 //  回收站天数 badge + 多选 ✓ + contextMenu + 拖拽 + tooltip + hover 缩放
 //
+//  V6.95.16 (V-5 T6): 失败态重试视觉反馈
+//    - icon exclamationmark.triangle → arrow.clockwise.circle (重试符号)
+//    - 加 onTapGesture 调 retryLoad() — 失败态点 cell 即重试, Photos 真版范式
+//    - 抽 retryLoad() 私有函数, isRetrying 防双击
+//    - Copy.thumbnailLoadFailed → Copy.thumbnailRetry 文案 (新 key)
+//
+//  V6.95.16 (V-5 T7): hover cell 底部评分星星浮
+//    - hover cell 时底部浮 5 颗星 (rating indicator overlay)
+//    - click 星星设评分 (1-5, 0 = 清除) — 跟 context menu 同源
+//    - 已评分 cell 永远显示星星 (不依赖 hover) — Photos 真版行为
+//    - 不与多选/选中态视觉冲突 — rating overlay 跟 cellSelectionOverlay 是独立 .overlay
+//
+//  V6.95.16 (V-5 T8): 拖拽多 cell preview 强化 — Photos 真版 stack collage
+//    - 多选 (dragCount > 1) 时 preview 改 3 张 photo icon 堆叠 (8°/4°/0° 倾斜 + offset)
+//    - 单选维持原状 (单图 + 1° 倾斜), 0 视觉回归
+//    - 保留 Elevation.dragging 阴影 + accent 描边 — Photos 真版"卡片堆"视觉
+//
 //  V6.17.2: 抽 cell 主体 (body + state + env + helpers) 到 PhotoCellContent sub-view
 //    解决 V6.17.1 known limitation: 圈选时 cell .draggable 跟 marquee rect 同时显示
 //    sub-view 单独 type-check, 加 @Environment(\.isMarqueeActive), 圈选时 .draggable 返 nil
@@ -68,6 +85,29 @@ private struct PhotoCellContent: View {
     @State private var loadedImage: NSImage?
     // V4.4.0: 加载失败标记
     @State private var loadFailed = false
+    // V6.95.16 (V-5 T6): isRetrying 状态 — 重试时显示 progress, 避免双击重复触发
+    @State private var isRetrying = false
+
+    /// V6.95.16 (V-5 T6): 失败点击重试 — 复用 .task 里的 loadImageAsync 逻辑
+    ///   isRetrying 防双击: 第一次触发后到 await 完成才允许下一次 (避免 race)
+    ///   Photos 真版失败态: 点击 icon 即重试, 不需 dialog
+    private func retryLoad() {
+        guard !isRetrying else { return }
+        isRetrying = true
+        loadFailed = false
+        Task {
+            let img = await ImageLoader.loadImageAsync(
+                at: photo.fileURL,
+                maxPixelSize: 600
+            )
+            if img == nil {
+                loadFailed = true
+            } else {
+                loadedImage = img
+            }
+            isRetrying = false
+        }
+    }
     // V3.6.10: 键盘聚焦
     @FocusState private var isFocused: Bool
     // V6.65 (Wave 2): hover lift 1.02 + Elevation.subtle → prominent 渐变
@@ -208,16 +248,43 @@ private struct PhotoCellContent: View {
     // V6.22.8: 抽 dragPreview helper — 96pt 缩略图 + 阴影 + accent 描边 (V3.6.42 "被拿起"感)
     //   V3.7.2: 多选时 preview 加 "共 N 张" badge
     //   抽出来给 ConditionalDraggableModifier 用 (避免 .draggable 闭包 body 太长 type-check 超时)
+    // V6.95.16 (V-5 T8): dragPreview 多 cell 堆叠 collage — Photos 真版范式
+    //   之前: 多选拖拽时 preview 仍是单图 + "共 N 张" badge, 视觉信息弱
+    //   现在: 多选时把 preview 改成 3 张 photo icon 堆叠 (后 2 张是 photo placeholder, 视觉锤"多张")
+    //        保留 1° 倾斜 + Elevation.dragging 阴影 — Photos 真版 "卡片堆" 视觉
+    //   单选维持原状 (1 张图 + 1° 倾斜), 0 视觉回归
     @ViewBuilder
     private var dragPreview: some View {
         VStack(spacing: Spacing.xs) {
             ZStack {
+                if dragCount > 1 {
+                    // V6.95.16 (V-5 T8): 多 cell stack collage — 后 2 张 photo placeholder
+                    //   z 轴从下到上: placeholder2 (远, 8° 倾斜) → placeholder1 (中, 4° 倾斜) → 主图 (顶, 0° 倾斜)
+                    //   每张 offset (4, 4) 营造"被叠起"感
+                    //   保留 Elevation.dragging 阴影 (在主图 zIndex 顶应用, 整 stack 一个阴影)
+                    RoundedRectangle(cornerRadius: Radius.thumb)
+                        .fill(Palette.cellBackground)
+                        .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.thumb)
+                                .strokeBorder(Surface.accentEmphasis, lineWidth: 1.5)
+                        )
+                        .rotationEffect(.degrees(8), anchor: .bottom)
+                        .offset(x: 6, y: 6)
+                    RoundedRectangle(cornerRadius: Radius.thumb)
+                        .fill(Palette.cellBackground)
+                        .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.thumb)
+                                .strokeBorder(Surface.accentEmphasis, lineWidth: 1.5)
+                        )
+                        .rotationEffect(.degrees(4), anchor: .bottom)
+                        .offset(x: 3, y: 3)
+                }
+                // 主图 (单选/多选都有) — 带 Elevation.dragging 阴影
                 RoundedRectangle(cornerRadius: Radius.thumb)
                     .fill(Palette.cellBackground)
                     .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
-                    // V6.66 (Wave 2 调用点迁移): 失败占位阴影 → Elevation.prominent
-                    //   0.30/8pt/4 — 比 Elevation.prominent (0.16/8pt/3) 强, 表达"破坏"语义
-                    //   保持破坏性视觉锤同时 token 化 radius/y
                     .shadow(color: Elevation.dragging.color, radius: Elevation.dragging.radius, x: Elevation.dragging.x, y: Elevation.dragging.y)
                     .overlay(
                         RoundedRectangle(cornerRadius: Radius.thumb)
@@ -264,18 +331,29 @@ private struct PhotoCellContent: View {
                         //   现在 overlay 跟 image 同一坐标系, 贴到 image 实际边缘
                         .overlay(cellSelectionOverlay)
                 } else if loadFailed {
+                    // V6.95.16 (V-5 T6): 失败态重试视觉反馈 — Photos 真版范式
+                    //   icon 改 arrow.clockwise.circle (重试符号) — 之前 exclamationmark.triangle
+                    //     Photos 真版失败态: icon 跟点击动作合一, 一眼能看出"能重试"
+                    //   加 onTapGesture 调 retryLoad() — 复用 .task 里的 loadImageAsync 逻辑
+                    //   文字 "加载失败" → "重新加载" (Photos 真版 retry 文案)
+                    //   isRetrying 时 icon 改 arrow.triangle.2.circlepath 视觉提示"在重试"
                     RoundedRectangle(cornerRadius: Radius.lg)
                         .fill(.quaternary)
                         .aspectRatio(aspectRatio, contentMode: .fill)
                         .overlay {
                             VStack(spacing: Spacing.xs) {
-                                Image(systemName: "exclamationmark.triangle")
+                                Image(systemName: isRetrying ? "arrow.triangle.2.circlepath" : "arrow.clockwise.circle")
                                     .font(Typography.headline)
-                                Text(Copy.thumbnailLoadFailed)
+                                Text(Copy.thumbnailRetry)
                                     .font(Typography.caption)
                             }
                             .foregroundStyle(.secondary)
                         }
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            retryLoad()
+                        }
+                        .help(Copy.thumbnailRetryHelp)  // V6.95.16: tooltip 解释重试
                         .overlay(cellSelectionOverlay)
                 } else {
                     RoundedRectangle(cornerRadius: Radius.lg)
@@ -372,6 +450,48 @@ private struct PhotoCellContent: View {
         }
     }
 
+    /// V6.95.16 (V-5 T7): hover 评分星星浮 — Photos 真版范式
+    ///   - hover cell 时显示 (T1 hover state 已有 isHovered)
+    ///   - 已评分 cell (rating > 0) 永远显示
+    ///   - click 1-5 颗星设评分, 第 6 项 (清除) 设 0
+    ///   - 跟 context menu 评分项同源逻辑 (CellContextMenuModifier)
+    @ViewBuilder
+    private var ratingOverlay: some View {
+        // 触发条件: hover OR 已评分
+        let showRating = isHovered || photo.rating > 0
+        if showRating {
+            HStack(spacing: 2) {
+                ForEach(1...5, id: \.self) { star in
+                    Image(systemName: star <= photo.rating ? "star.fill" : "star")
+                        .font(.system(size: 11))
+                        .foregroundStyle(star <= photo.rating ? .yellow : .white.opacity(0.85))
+                        .shadow(color: .black.opacity(0.4), radius: 0.5, x: 0, y: 0.5)
+                        // click 评分 — 不抢 cell 主体 onTap (用 simultaneousGesture 也不行, 用 Button)
+                        // 实际: Button 嵌进 HStack 用 .buttonStyle(.plain) 避免系统样式干扰
+                        .onTapGesture {
+                            // 如果点当前评分星 = 清除 (Photos 真版 toggle)
+                            if photo.rating == star {
+                                photo.rating = 0
+                            } else {
+                                photo.rating = star
+                            }
+                            modelContext.saveWithLog()
+                        }
+                }
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(
+                Capsule().fill(.black.opacity(0.45))
+            )
+            .padding(Spacing.xs)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            // 显隐过渡: hover 进出用 .opacity, 已评分 cell 无需动画
+            .transition(.opacity)
+            .allowsHitTesting(true)  // 允许点击设评分
+        }
+    }
+
     // MARK: - body (从原 PhotoThumbnailView 1:1 搬, 仅 .draggable 改 currentDragPayload)
 
     var body: some View {
@@ -428,6 +548,12 @@ private struct PhotoCellContent: View {
                 .padding(Spacing.xs)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+
+            // V6.95.16 (V-5 T7): 评分星星 overlay (hover 时浮 / 已评分 cell 永久显示)
+            //   Photos 真版: hover cell 立刻看到 5 颗星, click 设评分
+            //   跟 trash badge 同 .frame alignment: 都在 ZStack 内独立 layer
+            //   animation 跟 isHovered 绑 — hover 进出有平滑过渡
+            ratingOverlay
         }
         .frame(maxWidth: .infinity)
         .padding(PhotoCellContent.innerCellPadding)

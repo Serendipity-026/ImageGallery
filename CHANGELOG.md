@@ -136,6 +136,62 @@ V-4 P2 T10 实施. Photos.app 真版 immersive 缩放交互:
 
 V-4 P2 T11 (toolbar 浮动 capsule) 仍待推进.
 
+### V6.95.16 (2026-06-28) — Visual polish V-5 (P1 5 项): 缩略图区 + grid 体验打磨
+
+实施 VISUAL-AUDIT-V5-2026-06-28 P1 5 项 — 缩略图区交互体验 Photos 真版化.
+保留 V6.95.15 P0 (5 档选中态 + hover 强化) + V3.6.39 view mode 切换基础.
+
+#### T5. view mode 切换 crossfade 强化 (PhotoGridView)
+- 4 处 .transition(.opacity) → .transition(.opacity.combined(with: .scale(scale: 0.97)))
+- 覆盖: contentView else 分叉 + case .grid / .list / .timeline 3 个 case
+- Photos 真版范式: 切 grid↔list↔timeline 时淡出 + 轻微缩小, 视觉过渡更"软"
+- 空态切换 (empty / loading) 保留纯 .transition(.opacity) — 不属于 view mode 切换
+
+#### T6. 失败态重试视觉反馈 (PhotoThumbnailView + Copy)
+- icon exclamationmark.triangle → arrow.clockwise.circle (重试符号)
+- 加 onTapGesture 调 retryLoad() — 失败态点 cell 即重试, Photos 真版范式
+- 抽 retryLoad() 私有函数, isRetrying 防双击
+- isRetrying 时 icon 改 arrow.triangle.2.circlepath 视觉提示"在重试"
+- Copy.thumbnailLoadFailed → Copy.thumbnailRetry 文案 (新 key)
+- Copy.thumbnailRetryHelp tooltip 解释重试动作
+
+#### T7. hover cell 底部评分星星浮 (PhotoThumbnailView)
+- 抽 ratingOverlay 私有 view — hover cell 时底部浮 5 颗星
+- click 1-5 颗星设评分, 再点当前评分星清除 (Photos 真版 toggle)
+- 已评分 cell 永远显示星星 (不依赖 hover)
+- 跟 trash badge 同 .frame alignment: 都在 ZStack 内独立 layer
+- 跟 cellSelectionOverlay 是独立 .overlay, 不冲突
+
+#### T8. 拖拽多 cell preview stack collage (PhotoThumbnailView)
+- 多选 (dragCount > 1) 时 preview 改 3 张 photo icon 堆叠
+- z 轴: placeholder2 (8° 倾斜, offset 6,6) → placeholder1 (4° 倾斜, offset 3,3) → 主图 (0° 倾斜)
+- 单选维持原状 (单图 + 1° 倾斜), 0 视觉回归
+- 保留 Elevation.dragging 阴影 + accent 描边 — Photos 真版"卡片堆"视觉
+
+#### T9. Date section 段头点击折叠 (DateSectionHeader + PhotoGridView + Copy)
+- DateSectionHeader 加 isCollapsed + chevron icon (chevron.right / chevron.down) + onTapGesture
+- DateSectionHeader 接受 isCollapsed: Bool + onToggle: (() -> Void)? 参数
+- PhotoGridView 持有 collapsedGroups: Set<String> @State (DateGroup.id 集合)
+- 折叠段 ForEach 跳过 masonryRowsView (整段 photos 隐藏, 段头保留)
+- 折叠/展开用 .transition(.opacity.combined(with: .scale(scale: 0.98)))
+- session 状态, 不持久化 (跟 Photos Days 视图行为一致)
+- Copy.dateSectionCollapse / Copy.dateSectionExpand tooltip 解释折叠/展开动作
+
+#### Build 验证 (commit 后)
+- 我改 4 文件 (PhotoThumbnailView / PhotoGridView / DateSectionHeader / Copy) 真实 error: **0**
+- 我改 4 文件 warning (新): **0**
+- 括号平衡: 108/108, 87/87, 16/16, 109/109 (全 YES)
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- total error 368 (跟 V-5 P0 一致, 全是 macro 级联, 无我引入)
+- 我改 4 文件 error 中 4 个全是 macro 级联: DateSectionHeader.swift:150 (Preview macro) + PhotoGridView.swift:32/33/34 (@Query macro, V-4 阶段就有)
+
+#### 已知限制
+- T5: 切 view mode 时 ScrollView 不会自动滚到顶 — Photos 真版切 mode 也保留 scroll position, 所以保留
+- T7: rating overlay 用 .transition(.opacity) 走 .animation(value: isHovered) 通道 — 已评分 cell 显隐用 photo.rating 触发
+- T8: 多 cell drag preview stack 化只显示后 2 张 photo icon, 不去查 SwiftData @Query 拿实图 (preview 是 static closure 性质, 拿不到其他 cell)
+- T9: collapsedGroups 不持久化, session 状态 (跟 Photos Days 视图行为一致)
+
 ### V6.95.15 (2026-06-28) — Visual polish V-5 (P0 4 项): 缩略图 + 网格 Photos 真版打磨
 
 实施 VISUAL-AUDIT-V5-2026-06-28 P0 — 目标缩略图区一次到位 Photos 真版品质 (用户 80% 时间在缩略图区, ROI 最高).

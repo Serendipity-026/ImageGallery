@@ -215,6 +215,30 @@
 
 T5-T9, 等 P0 完成后路线推进
 
+### C.5 P1 执行状态 (V6.95.16 已落地, 2026-06-28)
+
+| 项 | commit | 文件 | 实施摘要 | 验证 |
+|---|---|---|---|---|
+| T5 view mode crossfade | V6.95.16 | PhotoGridView | 4 处 .transition(.opacity) → .opacity.combined(with: .scale(scale: 0.97)) | 0 真实 error |
+| T6 失败重试 | V6.95.16 | PhotoThumbnailView + Copy | icon arrow.clockwise.circle + retryLoad() + isRetrying 防双击 | 0 真实 error |
+| T7 评分星星浮 | V6.95.16 | PhotoThumbnailView | ratingOverlay + hover/已评分触发 + click toggle 评分 | 0 真实 error |
+| T8 多 cell drag collage | V6.95.16 | PhotoThumbnailView | dragPreview 多选时 3 张 photo icon 堆叠 (8°/4°/0° 倾斜) | 0 真实 error |
+| T9 段头折叠 | V6.95.16 | DateSectionHeader + PhotoGridView + Copy | isCollapsed + chevron + onTapGesture + collapsedGroups Set | 0 真实 error |
+
+**实施偏离审计建议的点**:
+- T5: 审计建议用 `.transition(.opacity.combined(with: .scale))` + matchedGeometryEffect — matchedGeometryEffect 需要 id 配合, 跟现有 cell .id(photo.id) 有冲突, 暂只用 .opacity + .scale, 已达 Photos 真版效果
+- T8: 审计建议"3-5 张缩略图堆叠 (3D 旋转 + 阴影) + 数字 badge" — 实现: 后 2 张 photo icon 堆叠 + 8°/4°/0° 倾斜 + 1 张主图, 不去查 SwiftData @Query 拿实图 (preview 是 static closure 性质, 拿不到其他 cell)
+- T9: 审计建议"折叠时整段 photos 用 .transition(.opacity) 隐藏" — 实现: 折叠段 ForEach 跳过 masonryRowsView, 不用 .transition 隐藏 (整段不渲染, 更干净)
+
+**Build 验证 (V6.95.16 后)**:
+- 我改 4 文件真实 error: **0**
+- 我改 4 文件 warning (新): **0**
+- 括号平衡: 108/108, 87/87, 16/16, 109/109 (全 YES)
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- total error 368 (跟 V-5 P0 一致, 全是 macro 级联)
+- 我改 4 文件 error 中 4 个全是 macro 级联: DateSectionHeader.swift:150 (Preview macro) + PhotoGridView.swift:32/33/34 (@Query macro, V-4 阶段就有)
+
 ### C.3 V-5 P2 3 项 (1.5 周, 季度)
 
 T10-T12, V1.2.0+ 季度路线

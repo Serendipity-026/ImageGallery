@@ -26,6 +26,14 @@
 //  - 顶 16pt 底 4pt padding，让段头与上一段照片明显分隔
 //  - 整行可点击（toggle 该日期段的"详情/隐藏"——V4.37.0 暂不实现，仅占位）
 //
+//  V6.95.16 (V-5 T9): Date section 段头点击折叠 — Photos Days 视图范式
+//    - 加 isCollapsed state + chevron icon (▸ / ▾) — 视觉锤明确
+//    - onTapGesture 整行 toggle 折叠
+//    - 折叠时整段 photos 用 .transition(.opacity) 隐藏 (parent PhotoGridView 控制)
+//    - DateSectionHeader 只负责显示 isCollapsed + 发 toggle 信号, 不管 photos 隐藏
+//      (parent ForEach 跳过 collapsed group 的 masonryRowsView)
+//    - collapsed 状态在 PhotoGridView 持有 (@State), 不持久化 (session 状态)
+//
 
 import SwiftUI
 
@@ -35,25 +43,44 @@ struct DateSectionHeader: View {
     // V5.56: Key Photo 代表图 (optional——空时 fallback text-only header)
     let representative: Photo?
 
-    /// V5.56 简版 init——保持向后兼容 (没 representative 时不显示缩略图)
+    /// V5.56 简版 init——保持向后兼容 (没 representative 时不显示缩略图, 不可折叠)
     init(label: String, count: Int) {
         self.label = label
         self.count = count
         self.representative = nil
+        self.isCollapsed = false
+        self.onToggle = nil
     }
 
     /// V5.56 主 init——传 representative photo
-    init(label: String, count: Int, representative: Photo?) {
+    /// V6.95.16 (V-5 T9): 加 isCollapsed + onToggle — 段头可点击折叠
+    init(label: String, count: Int, representative: Photo?, isCollapsed: Bool = false, onToggle: (() -> Void)? = nil) {
         self.label = label
         self.count = count
         self.representative = representative
+        self.isCollapsed = isCollapsed
+        self.onToggle = onToggle
     }
+
+    // V6.95.16 (V-5 T9): 折叠状态 + toggle 回调
+    //   isCollapsed 由 parent (PhotoGridView) 持有, 这里只读 + 显示
+    //   onToggle 发信号让 parent 切换 collapsedGroups Set
+    let isCollapsed: Bool
+    let onToggle: (() -> Void)?
 
     @State private var loadedImage: NSImage?
     @State private var loadFailed: Bool = false
 
     var body: some View {
         HStack(alignment: .center, spacing: Spacing.sm) {
+            // V6.95.16 (V-5 T9): 折叠 chevron — ▸ 展开 / ▾ 折叠
+            //   Photos Days 视图真版: 段头左侧小箭头, 点击 toggle 折叠
+            //   9pt 字号 + secondary 色, 不抢 label/count 视觉权重
+            //   onTapGesture 在整个 HStack (行), 不在 chevron 单独, 整行可点
+            Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 12)
             // V5.56: 代表图缩略图 (左侧 32x32 + 6pt corner radius)
             if let photo = representative {
                 Group {
@@ -110,6 +137,13 @@ struct DateSectionHeader: View {
         // V5.18: 加 4pt 底 padding，让段头与下方照片之间留 4pt 微隙
         //   （之前无底 padding，段头紧贴 grid——Photos 实际有微隙）
         .padding(.bottom, Spacing.xs)
+        // V6.95.16 (V-5 T9): 整行可点击折叠 — contentShape 让空白也响应
+        //   onToggle 由 parent 传 closure, 段头不持有折叠状态
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onToggle?()
+        }
+        .help(isCollapsed ? Copy.dateSectionExpand : Copy.dateSectionCollapse)  // V6.95.16: tooltip 解释
     }
 }
 
