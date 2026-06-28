@@ -89,10 +89,16 @@ extension View {
                 Button("") { config.onResetFilters() }
                     .keyboardShortcut("r", modifiers: .command)
                     .hidden()
-                // V3.6.23: ⌘F 改为聚焦搜索框（V3.5 Phase 1 之前 ⌘F 是收藏/取消收藏，现在让位给更常用的搜索）
-                Button("") { config.onFocusSearch() }
-                    .keyboardShortcut("f", modifiers: .command)
-                    .hidden()
+                // V6.95.28 (T10 follow-up): 删 ⌘F hidden button — SwiftUI .searchable 系统接管
+                //   V3.6.23 加此 button 调 onFocusSearch() 聚焦搜索框
+                //   V4.15.0 删了 .focusSearchField 通知, onFocusSearch 变空
+                //   V4.8.1 起 MainSplitView 用 .searchable(text:) — SwiftUI macOS 14+ 系统级
+                //     自动响应 ⌘F (Edit > Find > Find…), focus NSSearchField
+                //   自定 button 抢了 ⌘F (V6.58 教训: hidden button modifier-disambiguation
+                //     last-registered wins), callback 空 → ⌘F 按下什么也不发生
+                //   修法: 删 button, SwiftUI .searchable 系统级接管
+                //   跟 V6.58 改键位避开冲突范式一致 (T10 audit 提到的 .searchable 已接管)
+                //   KeyboardShortcutsConfig.onFocusSearch 字段保留 (T10 设计不变)
                 Button("") { config.onCopy() }
                     .keyboardShortcut("c", modifiers: .command)
                     .hidden()
