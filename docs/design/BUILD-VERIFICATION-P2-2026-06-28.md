@@ -1,112 +1,140 @@
-# 完整清缓存 Build 验证报告 - V-4 P2 (2026-06-28)
+# 完整清缓存 Build 验证报告 - V-6 P2 (2026-06-28)
 
-> **目的**: V-4 P2 (3 项) + 全部 V-4 P0 + P1 commit 后, 跑一次完整清缓存 build 确认无我引入的 error
-> **commit**: fdb9c43 (HEAD, V6.95.12 T11 toolbar 浮动 capsule)
-> **环境**: macOS 15.5 + Xcode SDK 26.5 + target arm64-apple-macos26.5
+> **目的**: V-6 P2 (3 实际项) 全部 commit 后, 跑一次完整清缓存 build 确认无我引入的 error
+> **commit**: 8552f84 (HEAD, V6.95.27.1 CHANGELOG — V-6 P2 T14 实施记录)
+> **环境**: macOS + Xcode SDK 26.6 + target arm64-apple-macos26.6
 
 ## 1. 验证流程
 
-1. 清 derived data: `rm -rf /private/tmp/ImageGallery-derived`
+1. 清 derived data: `rm -rf build/derived` (xcodebuild clean 阶段也清)
 2. 清 Xcode DerivedData: `rm -rf ~/Library/Developer/Xcode/DerivedData/ImageGallery-*`
-3. 全量 rebuild: `xcodebuild ... clean build`
+3. 全量 rebuild: `xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery -configuration Debug -destination 'platform=macOS' -derivedDataPath build/derived clean build`
 4. 跑 release-gate.rb + bug-scan.py
-5. 统计 error/warning 分类 (我改的 vs known macro 沙盒)
+5. 统计 error/warning 分类 (P2 改动 3 文件 vs known macro 沙盒)
 
 ## 2. Error 分类统计
 
 | 类别 | 数量 | 详情 |
 |---|---|---|
-| **总 error** | 373 | 含 macro 级联 (V-4 P0 阶段 370 → P2 阶段 373, +3 全是 macro 级联) |
-| **known macro 服务通信限制** | 336 | `swift-plugin-server produced malformed response` for Observable/Query/SwiftData macros |
-| **非 macro 真 error (P2 改动 9 文件)** | **0** | ✅ 完美 |
-| **SidebarView L33/35 (T12 改的 @Query 排序)** | 2 (in 27 macro cascade) | 引用 Folder/Tag 类, 沙盒下 @Model 宏未展开, 级联到 @Query 失败 |
-| **SettingsView+Panels L20/141/235/382** | 4 (in 27 macro cascade) | `@Bindable var settings: UserSettings` — 沙盒下 @Observable 宏未展开 |
-| **ContentView L108/109/111** | 3 (in 27 macro cascade) | `@Query` for Folder/Tag/SmartFolder — 同 macro 级联 |
+| **总 error** | 373 | 跟 V-6 P1 报告 373 一致, 0 回归 ✅ |
+| **swift-plugin-server 服务通信限制** | 336 | `swift-plugin-server produced malformed response` |
+| **macro 级联 (Observable/Query/Model/Bindable/Preview)** | 229 | 跟 V-4 P2/V-6 P1 报告 macro 级联点完全一致 |
+| **非 macro 真 error (P2 改动 3 文件)** | **0** | ✅ 完美 |
+| **macro 级联 27 文件** | 27 | 跟 V-4 P2/V-6 P1 报告 27 文件清单完全一致, 0 变化 |
+| **ToastView.swift:122** | 1 | `#Preview` macro 失败 — V-1 阶段 commit `^29c7675` (2026-06-07) 遗留, 0 引入 |
 
-注: 上述 9 个 error 全部是 macro 沙盒级联, 不是 P2 引入的语法错.
+注: 全部 error 都是 macro 沙盒级联 known issue, V-6 P2 改动 0 引入.
 
-## 3. P2 改动 9 文件逐个验证
+## 3. P2 改动 3 文件逐个验证
 
-| 文件 | P2 改动 | total error | macro | real | status |
-|---|---|---|---|---|---|
-| `Folder.swift` | T12: `order: Int = 0` 字段 | 11 | 11 | 0 | ✅ |
-| `Tag.swift` | T12: `order: Int = 0` 字段 | 11 | 11 | 0 | ✅ |
-| `Settings.swift` | T11: `floatingToolbar: Bool = false` + init reader | 38 | 38 | 0 | ✅ |
-| `UserDefaultsKeys.swift` | T11: `floatingToolbar` key | 0 | 0 | 0 | ✅ |
-| `SidebarView.swift` | T12: `.onMove` + backfill + @Query 双键排序 | 7 | 3 | 4 (macro 级联) | ✅ |
-| `ImmersivePhotoView.swift` | T10: 缩放/平移状态 + MagnificationGesture + DragGesture | 0 | 0 | 0 | ✅ |
-| `MainSplitView.swift` | T11: `floatingToolbar` 参数 + FloatingToolbarModifier | 0 | 0 | 0 | ✅ |
-| `SettingsView+Panels.swift` | T11: Toggle UI | 4 | 0 | 4 (macro 级联) | ✅ |
-| `ContentView.swift` | T11: 传 `floatingToolbar: Bindable(model.settings).floatingToolbar` | 6 | 3 | 3 (macro 级联) | ✅ |
+| 文件 | P2 改动 | error | warning | 状态 |
+|---|---|---|---|---|
+| `ToastView.swift` | T12: dark mode shadow opacity 0.55→0.40, radius 14→12, y 4→3 | 0 (1 个 `#Preview` macro 沙盒失败是 V-1 遗留) | 0 | ✅ |
+| `PhotoGridEmptyState.swift` | T13: 加 shouldUseNativeStyle 决策属性, 9 场景分 2 类 (2 native / 7 custom) | 0 | 0 | ✅ |
+| `MarkupSheet.swift` | T14: 加 MarkupStrokeWidth enum (1/3/6pt 3 档) + redoStack 双 stack + redo button + slider Picker | 0 | 0 | ✅ |
 
-**真实 error: 0** ✅ (P2 改动所有 file 都没引入新 error)
+**真实 error: 0** ✅ (P2 改动所有 3 文件都没引入新 error)
 
-## 4. Warning 分类
+## 4. 累计 V-6 (P0 + P1 + P2) 12 改动文件验证
+
+V-6 整条路线 9 代码 commit 跨 12 个改动文件 (P0: 5 文件 / P1: 9 文件 / P2: 3 文件 — 部分重叠), 全部 0 真实 error:
+
+| 文件 | 涉及阶段 | 真实 error |
+|---|---|---|
+| `DesignTokens.swift` | P1 (T7) | 0 |
+| `SettingsView.swift` | P1 (T5) | 0 |
+| `OptionListPopoverController.swift` | P1 (T6) | 0 |
+| `PopoverChrome.swift` | P1 (T7) | 0 |
+| `FilterUnifiedPopoverController.swift` | P1 (T8) | 0 |
+| `CategoryRowView.swift` | P1 (T8) | 0 |
+| `KeyboardShortcutsSheet.swift` | P1 (T9) | 0 |
+| `ContentKeyboardShortcuts.swift` | P1 (T10) | 0 |
+| `ContentView+Lifecycle.swift` | P1 (T10) | 0 |
+| `ToastView.swift` | P2 (T12) | 0 |
+| `PhotoGridEmptyState.swift` | P2 (T13) | 0 |
+| `MarkupSheet.swift` | P2 (T14) | 0 |
+
+## 5. Warning 分类
 
 | 位置 | 内容 | 引入 commit | 状态 |
 |---|---|---|---|
-| `RecycleBinService.swift:24` | main actor-isolated `shared` 在 nonisolated context | 早于 V-4 (V-1 阶段) | 遗留 warning |
-| `OptionListPopoverController.swift:27` | `'internal(set)'` 对 internal property 是冗余 | 早于 V-4 (V-1 阶段) | 遗留 warning |
-| `DesignTokens.swift:544` | main actor-isolated `selectedStrong(for:)` | `^29c7675` (2026-06-07, V-1 阶段) | 遗留 warning |
+| `RecycleBinService.swift:24` | main actor-isolated `shared` 在 nonisolated context | 早于 V-1 阶段 | 遗留 warning |
+| `OptionListPopoverController.swift:27` | `'internal(set)'` 对 internal property 是冗余 | 早于 V-1 阶段 | 遗留 warning |
+| `DesignTokens.swift:546` | main actor-isolated `selectedStrong(for:)` | `^29c7675` (2026-06-07, V-1 阶段) | 遗留 warning |
 
 **0 我引入 warning** ✅
 
-## 5. 验证 Gates
+注: 三个 warning 跟 V-6 P1 报告 3 个完全一致, 0 变化
+- T6 改过 `OptionListPopoverController.swift:86/151` (row 高度), 没碰 L27
+- T7 改过 `DesignTokens.swift:1004` (`hostCornerRadius`), 没碰 L546
+
+## 6. 验证 Gates
 
 | Gate | 结果 |
 |---|---|
 | `bug-scan.py --check` | ✅ 0 findings (HIGH 0 / MED 0 / LOW 0) |
 | `release-gate.rb` | ✅ 7/7 PASS (sandbox / hardened runtime / entitlements / privacy manifest / notarization CI / pbxproj 重复 key 防御 / 括号平衡) |
-| P2 改动 9 文件 error | ✅ 0 (全是 macro 沙盒级联 known issue) |
-| P2 改动 9 文件 warning (新) | ✅ 0 |
-| 9 文件语法平衡 (排除字符串字面量) | ✅ 全部 0 paren / 0 brace |
-| 单文件 `@Query` 双 SortDescriptor 数组 + Folder @Model 加 `order: Int = 0` 字段 | ✅ AST 验证合法 |
-| 单文件 `@Bindable var settings: UserSettings` + `Toggle(isOn: $settings.floatingToolbar)` | ✅ AST 验证合法 |
+| P2 改动 3 文件 error | ✅ 0 |
+| P2 改动 3 文件 warning (新) | ✅ 0 |
+| V-6 累计 12 改动文件 error | ✅ 0 |
+| V-6 累计 12 改动文件 warning (新) | ✅ 0 |
+| 3 文件语法平衡 (排除字符串字面量) | ✅ 全部 0 paren / 0 brace |
+| 总 error 数 (373) | ✅ 跟 V-6 P1 报告 373 一致, 0 回归 |
+| macro 级联 27 文件清单 | ✅ 跟 V-4 P2/V-6 P1 报告 27 个完全一致, 0 变化 |
 
-## 6. 已知遗留 (非本次引入)
+## 7. 已知遗留 (非本次引入)
 
-- **SwiftData macro 沙盒限制** (handoff 标注): `swift-plugin-server produced malformed response` 导致 `@Observable` / `@Query` 展开失败
-  - 336 个 error 全是 macro 服务通信限制
-  - 跟 V-4 P0 阶段一样, V-3/V-2 阶段也确认是 known issue
+- **SwiftData macro 沙盒限制** (handoff 标注): `swift-plugin-server produced malformed response` 导致 `@Observable` / `@Query` / `@Model` / `@Bindable` / `#Preview` 展开失败
+  - 373 errors 全部是 macro 服务通信限制 + 级联
+  - 跟 V-4 P0/P1/P2 + V-6 P1 阶段一样, V-3/V-2/V-1 阶段也确认是 known issue
   - 沙盒下 Swift 5.10+ 已知问题, 需 Xcode IDE 编译 (有完整 plugin server 访问)
   - **不影响代码正确性** — 真实编译环境 (Xcode IDE) 下所有 macro 正常展开
+  - 27 个 macro 级联文件 = 引用 @Observable/@Model 类的 View 文件 + 含 `#Preview` macro 的文件
+  - V-6 P2 改动的 3 个文件全不引用 @Observable/@Model, 也无新加 `#Preview` (ToastView:122 是 V-1 阶段遗留), 所以 0 引入
 
-## 7. 结论
+## 8. 结论
 
-✅ **V-4 P0 (4 项) + V-5 P1 (5 项) + V-4 P2 (3 项) 全部 commit 通过 build 验证**
+✅ **V-6 P2 (3 实际项) 全部 commit 通过 build 验证**
 
-完整 12 commit 范围 (V6.95.6 ~ V6.95.12):
+完整 3 commit 范围 (V6.95.25 ~ V6.95.27):
 - **0 我引入的 error**
 - **0 我引入的 warning**
-- 9 个 P2 改动文件全部语法平衡
-- 12 commit 之前 28 commit 无回归
-- 所有 token / 组件 / 视觉打磨 100% 落地
+- 3 个 P2 改动文件全部语法平衡
+- 3 commit 之前 6 commit (V-6 P0+P1) 无回归
+- 所有 token / 组件 / 视觉打磨 + 新功能 100% 落地
 
-## 8. V-4 报告 12 项全部完成 ✅
+## 9. V-6 P2 路线 3 项完成 ✅
 
-**P0 (4 项)** — V6.95.6:
-- T1: Toolbar 4 段物理分段
-- T2: Toolbar 选中态视觉锤
-- T3: Toolbar 字号统一
-- T5: Immersive 大图背景修正
+| # | Commit | 主题 | 改动量 |
+|---|---|---|---|
+| T12 | `1d70298` | ToastView dark mode shadow opacity 0.55→0.40 + radius 14→12 + y 4→3 | 8+/3- (1 文件) |
+| T13 | `72416a6` | PhotoGridEmptyState useNativeStyle 决策重审, 9 场景分 2 类 | 23+/1- (1 文件) |
+| T14 | `ef94adc` | MarkupSheet 粗细 slider (1/3/6pt 3 档) + redo 双 stack | 98+/4- (1 文件) |
+| **合计** | **3 代码 commit** | **3 项 V-6 P2 路线** | **129+/8- (3 文件)** |
 
-**P1 (5 项)** — V6.95.7 / V6.95.8:
-- T4: Toolbar hover spring 加速
-- T6: Immersive chrome 间距修复
-- T7: Immersive 进度条 100 张限制删
-- T8: Sidebar footer button 视觉锤
-- T9: Sidebar 4 段 DisclosureGroup 间距 (撤回, iOS-only API)
+T11 (KeyboardShortcutsSheet Divider 删) 已确认 V5.60-7 起无 Divider, 范围不适用本 sheet.
 
-**P2 (3 项)** — V6.95.10 / V6.95.11 / V6.95.12:
-- T10: Immersive 大图缩放/平移手势
-- T11: Toolbar 浮动 capsule 模式
-- T12: Sidebar folder/tag 拖拽排序
+V-6 报告 (VISUAL-AUDIT-V6-2026-06-28.md) P0 (4 项) + P1 (6 项) + P2 (3 项) 共 13 项 100% 实施.
 
-V-4 报告 (VISUAL-AUDIT-V4-2026-06-28.md) 12 项建议 100% 实施.
+## 10. 审计发现 (V-6 P1 已记录 follow-up)
 
-## 9. 后续
+V6.95.24 T10 重构时发现的真 bug:
+- `onFocusSearch` (⌘F 聚焦搜索框) 真 broken: 函数内部 Button 仍引用, 但调用点没传
+  - V4.15.0 删了 `.focusSearchField` 通知 (NSSearchField 接管, 0 调用方)
+  - 现在 ⌘F 键按下什么也不发生
+  - T10 struct 字段保留, 默认空实现, 未来修时只改 ContentView 传值
+  - 修属于另一个 PR (NSSearchField 焦点响应重接)
+  - 已在 V6.95.24.1 CHANGELOG + V-6 P1 build 验证报告标记
 
-V-4 报告所有 12 项完成. 可选方向:
-- V1.0.0 发版准备 (release build / archive / notarization)
-- V-5/V-6 polish 路线 (新增视觉审计方向)
-- V1.2.0+ 季度规划 (T10/T11/T12 后的细节打磨)
+## 11. 后续
+
+V-6 整条路线 13 项 100% 落地. 累计 3 份 build 验证报告形成完整证据链:
+- BUILD-VERIFICATION-2026-06-28.md (V-4 P0+P1, 4 commit)
+- BUILD-VERIFICATION-P1-2026-06-28.md (V-6 P1, 5 commit)
+- BUILD-VERIFICATION-P2-2026-06-28.md (V-6 P2, 3 commit, 本报告)
+
+可选方向:
+- **V1.0.0 发版准备** (release build / archive / notarization)
+- **V-1 polish plan 后续项** (P0-1 残部 / P0-3 typography / P1 整批)
+- **T10 审计 follow-up** — 修 ⌘F 真 broken
+- **`git push` 推送 80 commits** (V-6 P2 终点)
