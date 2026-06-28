@@ -427,6 +427,11 @@ struct ContentView: View {
             allFolders: folders,
             allTags: allTags,
             sidebar: { sidebarPane },
+            // V6.95.16.4: floatingToolbar 移到 MainSplitView 调用最后 (在 @ViewBuilder center 之前)
+            //   MainSplitView.init 顺序: toolbarActions → searchText → ... → floatingToolbar → @ViewBuilder sidebar/center
+            //   之前 V6.95.16.3 错放在 searchText 前 → Argument 'searchText' must precede argument 'floatingToolbar'
+            //   修: 放到 center: 之前, 跟 init signature 一致
+            floatingToolbar: model.settings.floatingToolbar,
             center: { gridPane }
         )
         // V6.17.0.2: overlay 搬进 photoGrid — rect 跟 overlay 同 space (photoGrid),
