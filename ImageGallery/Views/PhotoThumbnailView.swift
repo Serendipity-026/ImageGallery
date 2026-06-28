@@ -230,8 +230,10 @@ private struct PhotoCellContent: View {
         //   V6.95.15 加 CellSelectionState 5 档 (none/single/multi/focused/hover)
         //   但 selectionState 计算属性只返 3 档 → 漏 .focused
         //   优先级: focused > selected > hover (跟 V6.95.15 注释一致)
-        //   .hover 永远不返: V-5 T1 hover 视觉走独立 .overlay(RoundedRectangle.stroke),
+        //   .hover 永远不返: V-5 T1 hover 视觉原走独立 .overlay(RoundedRectangle.stroke),
         //     不走 cellSelectionOverlay, 避免两个 overlay 互相覆盖
+        //     V6.95.16.11: hover border .overlay 撤回 (用户反馈框选卡片边缘), 但 .hover case 保留
+        //       (enum 完整性 + 未来可能用 CellSelectionState 表达 hover 视觉)
         //   CellSelectionState.hover case 保留 (enum 完整性 + 未来整合用), 但 selectionState 不返
         if isFocused { return .focused }
         if isActive { return .single }
@@ -594,17 +596,22 @@ private struct PhotoCellContent: View {
         //   Elevation.subtle → prominent (1.04 scale 配更深阴影, 视觉重量匹配)
         //   加 hover border (1pt accent opacity 0.35, 圆角跟 cell 同) — 微光晕替代光晕贴边
         //   reduce motion 时跳过 scale (Animations.standard 自动检查)
+        // V6.95.16.11 (用户反馈 hotfix): hover border 撤回
+        //   用户反馈框选卡片边缘不是图片边缘, 删 hover border 块 (见下面)
+        //   hover 视觉现在只保留 scale + Elevation 阴影
         .onHover { hovering in
             isHovered = hovering
         }
         .scaleEffect(isHovered ? 1.04 : 1.0)
         .animation(Animations.standard, value: isHovered)
-        // V6.95.15: hover border — 1pt accent opacity 0.35, 视觉锤
-        //   在 cell 视觉边缘显示, 不抢选中态 2pt 视觉
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.lg)
-                .stroke(Color.accentColor.opacity(isHovered ? 0.35 : 0.0), lineWidth: 1)
-        )
+        // V6.95.16.11 (用户反馈 hotfix): 删 hover border (V6.95.15 V-5 T1 加的)
+        //   用户反馈: '出现一个淡蓝色的框, 框选卡片的边缘, 而不是图片的边缘'
+        //   根因: hover border 应用在 cell 容器外层 (.frame(cellWidth, rowHeight)),
+        //     跟图片边缘 (innerCellPadding 4pt 内) 差 4pt — 视觉上像"卡片框"不是"图片框"
+        //   修: 删整个 .overlay(RoundedRectangle.stroke) 块, hover 视觉只保留:
+        //     - scale 1.02 → 1.04 (V6.95.15 T1, 保留)
+        //     - Elevation.subtle → prominent (V6.95.15 T1, 保留)
+        //   Photos 真版 hover 主要靠 scale + shadow 视觉锤, border 删了更干净
         .animation(Animations.standard, value: isHovered)
         // V6.95.15: hover 阴影 subtle → prominent (V-3 P2-1 是 subtle→standard, 现在加深)
         .shadow(
@@ -673,7 +680,8 @@ struct BadgeColor {
 /// V6.95.15 (V-5 T2): 5 档状态机 — 加 .hover 跟 .focused
 ///   5 档视觉对照 (Photos 真版):
 ///   - .none: 无视觉, 仅 image
-///   - .hover: 1.04 scale + 1pt accent border (V-5 T1, 视觉独立, 不在 CellSelectionState 视觉)
+///   - .hover: 1.04 scale (V-5 T1)
+///     V6.95.16.11 撤回: 之前描述 "1.04 scale + 1pt accent border" — hover border 已删 (用户反馈框选卡片边缘)
 ///   - .focused: 键盘聚焦 — system focus ring (V6.95.15 恢复 V4.4.6 禁用)
 ///   - .single: 2pt accent border + 0.10 tint
 ///   - .multi:  2pt accent border + 0.18 tint + ✓ checkmark
