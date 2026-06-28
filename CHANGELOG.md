@@ -128,6 +128,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 1 文件 +6/-0
 - **风险**: 低 (翻图瞬间大图消失, 视觉跟 Photos 一致)
 
+### V6.95.40.3 — 修大图页 focus ring 淡蓝色边框 (用户反馈)
+- **触发**: 用户反馈"同时显示图片的窗口内容区会显示一圈淡蓝色边框" + appshot 截图
+- **Bug**: ImmersivePhotoView 用 `.focusable()` 但没 `.focusEffectDisabled()`
+  - macOS 焦点系统对 focusable 元素自动画 NSColor.keyboardFocusIndicatorColor 淡蓝色 focus ring
+  - 进入大图页时 focus ring 围绕整个 immersive view 内容区, 破坏沉浸感
+  - 跟 PhotoThumbnailView V4.4.6 同样的 bug 模式, 后者当时已加 `.focusEffectDisabled(true)` 修过
+- **修法**: `.focusable()` 后加 `.focusEffectDisabled()` (macOS 14+)
+  - 禁用系统 focus ring, immersive view 全屏沉浸感恢复
+  - 键盘快捷键 (← → Esc Space +/-/0/i) 仍正常工作 (.focusable() 保留)
+  - 跟 Photos macOS 真版 immersive view 行为一致 — 无 focus ring
+- **文件**: ImageGallery/Views/ImmersivePhotoView.swift (1 文件, +7/-0)
+- **依据**: 用户 appshot 截图 (大图页面 + 内容区淡蓝框) + PhotoThumbnailView V4.4.6 同模式修法
+- **影响**: 1 文件 1 行 + 注释, 0 行为破坏
+- **风险**: 0 (macOS 14+ API, project deployment target 15.5)
+- **验证**: swiftc -parse ImmersivePhotoView.swift 0 错误
+- **V1.1+ 后续**: ContentView+GridInput.swift:41 也有同样 `.focusable()` 没 disable, 主窗口缩略图导航时可能也有 focus ring, 后续 polish plan 处理
+
 ### V6.95.40.2 — DetailView.bigImageCard 一次性 patch 6 项 (V1.0.0 前 polish)
 - **触发**: 用户反馈"大图页面显示效果不好" + BIG-IMAGE-PAGE-AUDIT-2026-06-29.md (10 项)
 - **6 项一次性 patch** (BIG-IMAGE-PAGE-AUDIT 问题 1-6):

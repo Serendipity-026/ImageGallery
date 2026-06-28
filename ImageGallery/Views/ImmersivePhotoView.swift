@@ -246,7 +246,14 @@ struct ImmersivePhotoView: View {
                 scheduleChromeAutoHide()
             }
         }
+        // 2026-06-29 fix: 加 .focusEffectDisabled(true) — 禁用系统 focus ring
+        //   之前: .focusable() 单独用, 进入大图页时 macOS 自动画淡蓝色 NSColor.keyboardFocusIndicatorColor
+        //   focus ring 围绕整个 immersive view 内容区, 破坏沉浸感
+        //   用户反馈: '同时显示图片的窗口内容区会显示一圈淡蓝色边框'
+        //   跟 PhotoThumbnailView V4.4.6 同样的修法 (focusable + focusEffectDisabled)
+        //   immersive view 是全屏沉浸, focus ring 无视觉价值 (跟 Photos 真版一致)
         .focusable()
+        .focusEffectDisabled()
         .onKeyPress(.leftArrow) { goPrev(); return .handled }
         .onKeyPress(.rightArrow) { goNext(); return .handled }
         .onKeyPress(.escape) { onDismiss(); return .handled }
