@@ -1362,6 +1362,17 @@
         }
       }
     },
+    "dateSectionCollapse" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "点击折叠此段"
+          }
+        }
+      }
+    },
     "dateSectionCount" : {
       "comment" : "V6.12.17: V Copy.dateSectionCount → \\(count) 张",
       "extractionState" : "manual",
@@ -1382,6 +1393,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 張"
+          }
+        }
+      }
+    },
+    "dateSectionExpand" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "点击展开此段"
           }
         }
       }
@@ -9123,6 +9145,28 @@
         }
       }
     },
+    "thumbnailRetry" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重新加载"
+          }
+        }
+      }
+    },
+    "thumbnailRetryHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "点击重新加载此图片"
+          }
+        }
+      }
+    },
     "thumbnailSize" : {
       "comment" : "V6.12.17: V Copy.thumbnailSize → 缩略图大小",
       "extractionState" : "manual",
@@ -10290,6 +10334,9 @@
 
     },
     "导出" : {
+
+    },
+    "工具栏浮动模式" : {
 
     },
     "已展开" : {

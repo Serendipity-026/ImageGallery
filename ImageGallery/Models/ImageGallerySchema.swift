@@ -16,6 +16,16 @@
 //      ≠ V2 schema 字段集 (多余列忽略, 缺字段自动迁移). 老 V2 store 多余 isFavorite 列
 //      永久保留 (无副作用, 只占存储), runtime 不写不读
 //
+//  V6.95.16.10 (V-5 P0 hotfix): 删 V3 schema (V6.94.1 加的, 设计不完整)
+//    根因: V6.94.1 (V-4 P0 #3 Markup PencilKit) 加 V3 schema 描述 markupData 字段
+//      但 schema.static var models 引用顶层 Photo (非 nested V3.Photo),
+//      SwiftData macro 生成 3 个 schema 的 versionChecksum 完全一样
+//    运行时错误: Thread 1: "Duplicate version checksums detected."
+//    修法: 删 V3 schema + V2→V3 migration stage, ImageGalleryApp 改用 V2
+//      保留 Photo.markupData: Data? 字段 (V6.94.1 加的, runtime 用 MarkupService.compose 调)
+//      SwiftData 容忍 runtime Photo 字段集 ≠ V2 schema 字段集 (多余列忽略, 跟 V6.75 同源决策)
+//
+//
 //
 
 import Foundation
@@ -35,18 +45,6 @@ enum ImageGallerySchemaV1: VersionedSchema {
 /// - lightweight 自动迁移: SwiftData 检测新表, 自动建表
 enum ImageGallerySchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
-
-    static var models: [any PersistentModel.Type] {
-        [Photo.self, Folder.self, Tag.self, SmartFolder.self]
-    }
-}
-
-// V6.94.1: V3 schema 加 markupData (P0 #3 Markup PencilKit)
-//   跟 V2 区别: Photo 新增 @Attribute(.externalStorage) markupData: Data?
-//   lightweight 自动迁移: 只加 Optional 字段, SwiftData 自动迁移 (V6.68/V6.75 教训)
-//   @Attribute(.externalStorage) 让 PKDrawing data 单独文件存储 (不污染主 .sqlite bloat)
-enum ImageGallerySchemaV3: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [Photo.self, Folder.self, Tag.self, SmartFolder.self]

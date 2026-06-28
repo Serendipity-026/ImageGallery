@@ -216,9 +216,14 @@ struct ImageGalleryApp: App {
         // V3.6.7: 显式 VersionedSchema + MigrationPlan
         // 之前用 [Photo.self, Folder.self, Tag.self] 隐式 schema，依赖 SwiftData 轻量级自动迁移
         // 显式后：schema 版本可追溯 + 未来加字段有安全迁移路径
-        // V6.94.1: 改用 ImageGallerySchemaV3 (最新) — target schema 必须是最高版本
-        //   migrationPlan 自动检测 V1/V2 store → lightweight V1→V2→V3 顺序应用
-        let schema = Schema(versionedSchema: ImageGallerySchemaV3.self)
+        // V6.95.16.10: 改用 ImageGallerySchemaV2 (V3 schema 删了)
+        //   V6.94.1 加 V3 schema 描述 markupData 字段, 但 schema.models 引用顶层 Photo class
+        //     SwiftData macro 生成 3 个 schema 的 versionChecksum 完全一样
+        //     运行时: "Duplicate version checksums detected" Thread 1 fatal
+        //   修法: 删 V3 schema, ImageGalleryApp 用 V2 (ImageGalleryMigrationPlan 已同步)
+        //   Photo.markupData 字段 (V6.94.1 加的) 保留, runtime 用 MarkupService.compose 调
+        //   SwiftData 容忍 runtime Photo 字段集 ≠ V2 schema 字段集 (V6.75 决策)
+        let schema = Schema(versionedSchema: ImageGallerySchemaV2.self)
         // ModelConfiguration() 默认值：sqlite store 在 Application Support/ 目录
         let config = ModelConfiguration()
         // V6.08: try! → do/catch + 自动重置 store——SwiftData 损坏 / schema 不兼容自愈
