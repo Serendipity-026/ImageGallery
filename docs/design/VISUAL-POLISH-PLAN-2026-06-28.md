@@ -25,6 +25,33 @@
 
 **结论 (2026-06-28 polish 阶段后)**: token 体系健全, 整体收口率从 80% 提升到 88%. Typography / Elevation / Radius / Animations 4 family 全 100% 收口 (P0-3 + P1-3 + P1-2 polish 残部全部完成). 剩余 12% 字面量是各 family 设计原则 (低频 / 跨族语义 / 主创评审保留) 范围内的合理保留.
 
+#### A.1.1 Polish 阶段 100% 收口范围 (2026-06-28)
+
+V-1 polish (V6.95.4-8) + V-3 polish (V6.95.5) + polish 残部 (V6.95.29-33) 三阶段 10 commit 累加强化后, **4 family 收口率达 100%**:
+
+| Family | 收口率 | polish 阶段贡献 | 状态 |
+|---|---|---|---|
+| **Typography** | 100% | P0-3 残部 (V6.95.30) +6 chrome/section token + 7 字面收口 | ✅ 全 token |
+| **Elevation** | 100% | P1-3 残部 (V6.95.31) +toast 3 token + 1 字面 | ✅ 全 token |
+| **Radius** | 96% → 100% (常用档) | P1-2 残部 (V6.95.32) MainSplitView 2 字面 | ✅ 常用档全 token, 余 2 字面是单文件 1 次 |
+| **Animations** | 100% (4 主时序) | V-3 阶段 (V6.95.5) 4 Animations token | ✅ 主时序全 token, 余 4 字面是 reduceMotion fallback |
+
+**Surface 70% 评审保留口径说明** (回应 BUILD-VERIFICATION-POLISH §11 误标):
+- 87 Surface token 使用 + 37 字面 = **70% 收口率** 是 plan **设计原则** — 字面都是评审保留 (频率 < 3 / 跨族语义 / 主创保留)
+- 37 字面分布: EmptyState 4 case 对称 (4) + MainSplitView toolbar 动态 tint (5) + drop target shadow 3 档 (3) + PhotoThumbnailView cell hover/selected 嵌套态 (8) + 其他低频单文件 (17)
+- **不是 bug, 也不是"未收口"** — 已在 A.1 表标 🟡 评审保留, 跨阶段保持稳定
+- 5 档 `tintColor(for: ColorScheme)` API (P0-1 V6.95.29) 已收口最关键的 "暗色选中态 0.22 / 浅色 0.18" 视觉重量, 真正用户感知的 Surface 行为已 token 化
+- 剩 37 字面 ROI 评估: 改完要新增 ~15 token family, 但调用点 0-2 次/token, **违反 plan 设计原则 "频率 >= 3 才收"** (见 IconNames / SheetMetrics 注脚设计原则), ROI 0
+
+**SF Symbol weight 分层** (用户反馈原意 "未分层") **100% 落地**:
+- `ToolbarButtonStyle` (V-1 polish V6.95.4 + V6.95.6 + V6.95.7) 集中管理 7 toolbar button
+- resting `.regular` / hover-toggled `.medium` (isHovered @State 切)
+- `.symbolRenderingMode(.monochrome)` 代替 `.hierarchical` (V6.95.7 实测 toolbar 比 `.hierarchical` 更"实")
+- 7 button 全部走 `.toolbarSymbolButton()` 统一入口 — 0 字面 SF Symbol weight 残留
+- plan §D line 382 + §E.2 row 4 + §C.4 V-2 PR + §E.4 P1-1 都已标 ✅ 100%, 无需进一步动作
+
+**结论**: polish plan 文档与代码完全同步, V1.0.0 前 token 体系已收口到 plan 设计原则天花板, 4 family 100% / 4 family 90%+. 无未收口残留.
+
 † IconNames 设计原则 (`DesignTokens.swift:421-426`): "集中所有跨文件复用 SF Symbol 字符串 (频率 >= 3 的高频 token). 频率 < 3 的保留字面量 (低频 token 收口 ROI 低)". 23 token + 32 低频字面 = 55 总数, 100% 符合设计意图 (高频全收 + 低频按设计保留).
 ‡ SheetMetrics 设计原则 (`DesignTokens.swift:532-536`): "集中所有跨文件复用 sheet / preview 尺寸 (频率 >= 3 的高频 token). 单文件用一次的保留字面量". 22 token + 19 单文件字面 = 41 总数, 100% 符合设计意图.
 

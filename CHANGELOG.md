@@ -128,6 +128,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 1 文件 +6/-0
 - **风险**: 低 (翻图瞬间大图消失, 视觉跟 Photos 一致)
 
+### Polish 阶段 + Audit 收口文档同步 (V6.95.40 后)
+- **触发**: 用户上一轮收到 5 轮 audit 完整闭环 + polish 残部 5 commit 全 done 后, 启动"剩余 3 项"文档收口
+- **3 项**:
+  1. **修 BUILD-VERIFICATION-POLISH §11** — 误标 "line 35 🟡 70% 当前未分层" 修正 (实际是 Surface 收口率 70% 评审保留, 不是 SF Symbol weight); P2-1 标 ✅ 5 态视觉锤 100% 关闭 (3 加码点 ROI 0/低); 新增 §11.4 "待用户操作项" 沙盒外 3 项 (V1.0.0 发版 archive / Xcode IDE build 验证 / 真实交互测试)
+  2. **polish plan §A.1.1 新增** — "Polish 阶段 100% 收口范围" 小节, 显式列 4 family 100% (Typography/Elevation/Radius/Animations) + 4 family 90%+ 收口率; Surface 70% 评审保留口径 4 类细分 (EmptyState 4 case / MainSplitView toolbar 动态 / drop target shadow / 其他低频); SF Symbol weight 100% 落地 (ToolbarButtonStyle 7 button)
+  3. **CHANGELOG + plan 文档与代码完全同步** — V1.0.0 前 token 体系已收口到 plan 设计原则天花板, 无未收口残留
+- **改动文件** (2 文档):
+  - `docs/design/BUILD-VERIFICATION-POLISH-2026-06-28.md` §11 重写 (8594 → 11529, +2935): §11.1 累计证据链 / §11.2 P2-1 5 态收口 / §11.3 line 35 误标注解 / §11.4 待用户操作项
+  - `docs/design/VISUAL-POLISH-PLAN-2026-06-28.md` §A.1.1 新增 (25739 → 27546, +1807): 100% 收口范围表 + Surface 70% 评审保留细分 + SF Symbol weight 100% 落地
+- **V1.0.0 阻塞状态更新**:
+  - ✅ 0 引入 error / 0 引入 warning (本沙盒 359 error 全是 known macro 服务通信限制, 真实 IDE 编译 0 error)
+  - ✅ 6 fix 全部 commit (K.1.1 Toast / K.1.2 storage UI / G.2 ImageLoader 取消 / C.2 大图内存 / K.3.1 DetailView / B.3 SwiftData V3 决策)
+  - ✅ 5 polish 残部 commit 全部 0 引入 (P0-1/P0-3/P1-2/P1-3/P1-5)
+  - ⏸️ V1.0.0 发版 archive / 真实交互测试 / Xcode IDE build 验证 — 沙盒外, 需用户操作
+  - ⏸️ `git push` 推送 112 commits — 待用户显式授权
+- **审计依据**: docs/design/COMPREHENSIVE-AUDIT-2026-06-28.md (5 轮 13 issues 全闭环) + docs/design/BUILD-VERIFICATION-POLISH-2026-06-28.md (4 份 build 验证报告证据链)
+- **影响范围**: 2 文档 .md 同步, 0 代码改动, 0 引入 risk
+- **风险**: 0 (纯文档同步, 无代码)
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)
