@@ -117,6 +117,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 1 文件 +11/-1 + 1 新测试 47 行
 - **风险**: 低 (改 Task 类型不破坏公共 API, 4 caller 0 改动)
 
+### V6.95.40 — 大图加载内存压力保护 (comprehensive audit C.2 风险 1)
+- **Bug**: ImmersivePhotoView 大图 (4000px ~48MB RGBA) 翻图时旧 NSImage 留到新图加载完才 ARC 释放. 快速翻图峰值 96-144MB.
+- **修复**: `.onChange(of: currentPhoto?.id)` 加 `loadedImage = nil + loadProgress = 0`. 旧图立即释放, 新图加载期间显示 spinner (跟 Photos 真版 + macOS Preview 一致).
+- **K.3.1 降级**: DetailView.bigImage 风险降为 P3 — `.task(id: photo.id)` 启动时第一行 `bigImage = nil` 已有 1 层保护, 加 V6.95.39 结构化 Task 修复后, 旧 task 立即取消, 旧图释放.
+- **文件**: ImageGallery/Views/ImmersivePhotoView.swift (1 处 onChange 加 2 行)
+- **验证**: swiftc -parse 0 错误
+- **V1.1+ 后续**: ImageLoader 加 bigImage NSCache (200MB, LRU) 进一步优化多张图同时缓存场景
+- **审计依据**: docs/design/COMPREHENSIVE-AUDIT-2026-06-28.md C.2 风险 1
+- **影响范围**: 1 文件 +6/-0
+- **风险**: 低 (翻图瞬间大图消失, 视觉跟 Photos 一致)
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)

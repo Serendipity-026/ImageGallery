@@ -494,6 +494,14 @@ struct ImmersivePhotoView: View {
                 panOffset = .zero
                 lastZoomScale = 1.0
             }
+            // V6.95.40 (comprehensive audit C.2 风险 1): 翻图时显式清空 loadedImage
+            //   之前: 旧 NSImage (4000px ~48MB) 留到新图加载完才被 ARC 释放
+            //   快速翻图时 2-3 张大图同时在 memory → 峰值 96-144MB
+            //   修复: currentPhoto 切换时立即 loadedImage = nil, 旧图立即释放
+            //   新图加载期间显示 loading spinner (跟 Photos 真版 + macOS Preview 一致)
+            //   loadProgress 也重置为 0, 避免旧进度数字短暂显示
+            loadedImage = nil
+            loadProgress = 0
         }
 
         // V6.95.36 (批 3 P3-1): 阶段式加载 + 进度更新
