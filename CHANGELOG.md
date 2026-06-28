@@ -128,6 +128,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 1 文件 +6/-0
 - **风险**: 低 (翻图瞬间大图消失, 视觉跟 Photos 一致)
 
+### V6.95.40.2 — DetailView.bigImageCard 一次性 patch 6 项 (V1.0.0 前 polish)
+- **触发**: 用户反馈"大图页面显示效果不好" + BIG-IMAGE-PAGE-AUDIT-2026-06-29.md (10 项)
+- **6 项一次性 patch** (BIG-IMAGE-PAGE-AUDIT 问题 1-6):
+  1. **大图切换 transition 去 scale + bouncy** — `.transition(.opacity.combined(with: .scale(scale: 0.95)))` + `Animations.bouncy` 0.4s spring → 纯 `.transition(.opacity)` + `Animations.quick` 0.15s easeInOut, 跟 Photos 真版 detail panel 淡入淡出一致
+  2. **disabled 态 opacity 0.3 → 0.2** — 左右 chevron 同步改, 跟 Photos 真版 ~0.15-0.20 弱化
+  3. **chevron 改 .overlay alignment** — 之前 HStack 居中两端 (跟大图视觉不连接), 改用 `.overlay(.leading)` / `.overlay(.trailing)` 贴大图左右边缘, 索引保留 `.overlay(.bottom)` 居中, 跟 Photos 真版一致
+  4. **大图加左右 padding 8pt 呼吸感** — 之前 0 padding 紧贴 detail panel 左边缘, 视觉"挤"; 加 `.padding(.horizontal, Spacing.sm)` (8pt) 跟 Photos 真版 material 边缘呼吸一致
+  5. **Shimmer duration 1.2s → 0.9s** — 跟 Photos 真版图片 placeholder 节奏 0.8-1.0s 中位
+  6. **Shimmer 加载中显示 width × height** — 之前加载中无尺寸信息, 现在 ZStack { Shimmer + Text("1080 × 1920") } 从 model 拿 (不需要等 image 加载完), 跟最终 infoCard 提前对齐
+- **文件**: ImageGallery/Views/DetailView.swift (1 文件, +57/-39)
+- **依据**: docs/design/BIG-IMAGE-PAGE-AUDIT-2026-06-29.md (问题 1-6)
+- **V1.1+ 后续** (BIG-IMAGE-PAGE-AUDIT 问题 7-8, 中风险, 沙盒外): 大图加 MagnificationGesture 缩放 + 双击 fit/2x / contextMenu 加 "在 Finder 中显示"
+- **影响范围**: 1 文件 7 patch (含 2a/2b disabled 拆分), 0 行为破坏, 0 引入 risk
+- **风险**: 0 (纯视觉/transition 调整, 0 API 改动, 0 公共依赖)
+- **验证**: swiftc -parse 3 文件 (DetailView + ThumbnailEffects + DesignTokens) 0 错误
+
 ### V6.95.40.1 — 大图页顶/底 chrome 位置调整 (Photos 真版范式)
 - **触发**: 用户反馈"顶部 chrome、底部 chrome 位置也需要调整, 目前位置显示的很不合理"
 - **修复**:

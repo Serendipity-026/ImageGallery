@@ -229,11 +229,22 @@ struct DetailView: View {
                 )
             } else {
                 // V4.9.5: 加载中——Shimmer 占位（V4.4.0 Shimmer 复用）
-                RoundedRectangle(cornerRadius: Radius.md)
-                    .fill(Palette.cellFilled)
-                    // V4.25.0: 删 maxHeight 360——Shimmer 占位也按 detail panel 宽度自适应
-                    .frame(maxWidth: .infinity)
-                    .modifier(Shimmer(duration: 1.2))
+                // 2026-06-29 polish (BIG-IMAGE-PAGE-AUDIT 问题 6): Shimmer 加载时显示 width × height
+                //   之前: Shimmer 加载中无尺寸信息, 用户不知道这张图多大
+                //   加载完才显示 1080x1920 (infoCard 里)
+                //   现在: Shimmer 同时显示 width × height caption, 跟最终 infoCard 提前对齐
+                //   width × height 从 model 拿 (不需要等 image 加载完)
+                ZStack {
+                    RoundedRectangle(cornerRadius: Radius.md)
+                        .fill(Palette.cellFilled)
+                        .frame(maxWidth: .infinity)
+                        .modifier(Shimmer(duration: 0.9))
+                    if photo.width > 0 && photo.height > 0 {
+                        Text("\(photo.width) × \(photo.height)")
+                            .font(Typography.captionMono)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
         }
         // V4.25.0: 删 maxHeight 360——大图按 aspectRatio 完整显示
@@ -242,6 +253,10 @@ struct DetailView: View {
         //   macOS Photos 实际: 大图按 aspectRatio 完整显示 + 整个 detail panel 滚动
         //   删 maxHeight 限制——大图按 fit 缩放到 detail panel 宽度 + 高度由 aspectRatio 决定
         .frame(maxWidth: .infinity)
+        // 2026-06-29 polish (BIG-IMAGE-PAGE-AUDIT 问题 4): 大图左右 8pt 呼吸感
+        //   之前: 大图 0 padding 紧贴 detail panel 左边缘, 视觉"挤"
+        //   macOS Photos 真版: detail panel 大图左右 8-12pt padding, 留 material 边缘呼吸
+        .padding(.horizontal, Spacing.sm)
         // V4.9.5: async 加载——photo.id 变化时自动取消旧任务
         .task(id: photo.id) {
             bigImage = nil
@@ -256,44 +271,47 @@ struct DetailView: View {
             }
         }
         // V4.17.0: photo 切换时 opacity + scale spring 过渡
-        //   .id(photo.id) 强制 child 替换触发 transition
-        //   视觉：旧图淡出 + 缩小 + 新图淡入 + 放大
-        //   旧实现：photo 切换瞬间图替换（无 transition 感觉"跳"）
+        //   旧实现: opacity + scale(0.95) + Animations.bouncy 0.4s spring
+        //   抖动感 (用户切换图片感觉"抖"一下) — Photos 真版不缩放
+        // 2026-06-29 polish (BIG-IMAGE-PAGE-AUDIT 问题 1):
+        //   改纯 .transition(.opacity) + Animations.quick (0.15s easeInOut)
+        //   跟 macOS Photos 真版 detail panel 切换一致 — 平滑淡入淡出, 不抖
         .id(photo.id)
-        .transition(.opacity.combined(with: .scale(scale: 0.95)))
-        .animation(Animations.bouncy, value: photo.id)
+        .transition(.opacity)
+        .animation(Animations.quick, value: photo.id)
         // macOS Quick Look 风格：大图无边框、无卡片背景
-        // 导航覆盖层：← / 索引 / →
-        .overlay(alignment: .bottom) {
-            HStack(spacing: 0) {
-                detailNavButton(systemName: "chevron.left", help: Copy.detailPrevHelp) {
-                    onPrev()
-                }
-                .disabled(!canPrev)
-                .opacity(canPrev ? 0.9 : 0.3)
-
-                Spacer(minLength: 0)
-
-                if totalCount > 0 {
-                    Text(Copy.photoPosition(current: currentIndex, total: totalCount))
-                        .font(Typography.captionMono)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, Spacing.sm)
-                        .padding(.vertical, Spacing.xs)
-                        // V4.21.0: 撤回 .glassEffect——macOS 26 单 view 视觉副作用
-                        .background(.ultraThinMaterial, in: Capsule())
-                }
-
-                Spacer(minLength: 0)
-
-                detailNavButton(systemName: "chevron.right", help: Copy.detailNextHelp) {
-                    onNext()
-                }
-                .disabled(!canNext)
-                .opacity(canNext ? 0.9 : 0.3)
+        // 2026-06-29 polish (BIG-IMAGE-PAGE-AUDIT 问题 3): chevron 改 .overlay alignment
+        //   之前: HStack { 左chevron + Spacer + 索引 + Spacer + 右chevron } 居中底部
+        //   chevron 在大图底部居中两端, 跟大图视觉"不连接" — 用户看不出是翻页
+        //   macOS Photos 真版: chevron 贴大图左右边缘, 索引居中底部
+        //   现在: 索引保留 .overlay(.bottom) 居中, chevron 改用 .overlay(.leading/.trailing) 贴边
+        .overlay(alignment: .leading) {
+            detailNavButton(systemName: "chevron.left", help: Copy.detailPrevHelp) {
+                onPrev()
             }
-            .frame(maxWidth: .infinity)  // 关键: 让 Spacer 撑开,索引居中,左/右按钮贴边
-            .padding(Spacing.sm)
+            .disabled(!canPrev)
+            .opacity(canPrev ? 0.9 : 0.2)
+            .padding(.leading, Spacing.sm)
+        }
+        .overlay(alignment: .trailing) {
+            detailNavButton(systemName: "chevron.right", help: Copy.detailNextHelp) {
+                onNext()
+            }
+            .disabled(!canNext)
+            .opacity(canNext ? 0.9 : 0.2)
+            .padding(.trailing, Spacing.sm)
+        }
+        .overlay(alignment: .bottom) {
+            if totalCount > 0 {
+                Text(Copy.photoPosition(current: currentIndex, total: totalCount))
+                    .font(Typography.captionMono)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, Spacing.xs)
+                    // V4.21.0: 撤回 .glassEffect——macOS 26 单 view 视觉副作用
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.bottom, Spacing.sm)
+            }
         }
     }
 
