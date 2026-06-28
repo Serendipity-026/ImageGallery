@@ -23,6 +23,7 @@
 
 import SwiftUI
 import SwiftData
+import os  // Logger.app / .imageIO / .importer 集中化 (V6.95.1 C23)
 
 struct SidebarView: View {
     // SwiftData 查询

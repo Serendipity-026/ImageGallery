@@ -34,6 +34,7 @@ import SwiftUI
 import SwiftData
 import ImageIO  // importPhotos 用 CGImageSource
 import UniformTypeIdentifiers  // handleDrop fileURL promise
+import os  // V6.95.2 C24: Logger.app.error for withAccess 抛未预期错误
 
 /// V6.28.1: Import 业务模型 — 启动 / 拖入 / 重复检测 / 批量导入 / 进度
 @MainActor
