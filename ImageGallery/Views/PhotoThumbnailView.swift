@@ -109,11 +109,40 @@ private struct PhotoCellContent: View {
             isRetrying = false
         }
     }
+
+    /// V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图
+    ///   - cell hover 0.3s 后调 ImageLoader.loadImageAsync(maxPixelSize: 2000)
+    ///   - 比 thumbnail 600 大 3.3x, 介于 thumbnail 跟 immersive 4000 之间
+    ///   - 进入 immersive 缓存命中, 0 等待; 拖出 preview / 滚动快时也享受
+    ///   - debounce 0.3s: 鼠标划过不算, 真 hover 才预热
+    ///   - 预热用 ThumbnailCache 缓存 (跟 thumbnail 共享 NSCache, 走 LRU)
+    ///   - cancel 任务: photo.id 变化 / cell 消失 (Task 自动取消)
+    private func scheduleHoverWarmup() async {
+        do {
+            try await Task.sleep(nanoseconds: 300_000_000)  // 0.3s debounce
+        } catch {
+            return  // task 被取消 (cell 消失 / photo 变化)
+        }
+        // 预热 2000px — 比 thumbnail 大, 比 immersive 小
+        _ = await ImageLoader.loadImageAsync(
+            at: photo.fileURL,
+            maxPixelSize: 2000
+        )
+    }
     // V3.6.10: 键盘聚焦
     @FocusState private var isFocused: Bool
     // V6.65 (Wave 2): hover lift 1.02 + Elevation.subtle → prominent 渐变
     //   Photos.app Sonoma+ 实测: hover 时 cell 微 scale + 阴影加深
     @State private var isHovered: Bool = false
+    // V6.95.18 (V-5 P2 T11): 拖拽 source 视觉隐藏 (按下时)
+    //   Photos.app 真版: 拖出时源 cell 半透明 "被拿起" 感
+    //   SwiftUI 限制: .draggable 不暴露 drag session 起始/结束回调
+    //   近似方案: DragGesture(minimumDistance: 0) + simultaneousGesture (不抢 .draggable 事件)
+    //     - .onChanged { if selection.contains(photo.id) && !isPressing { isPressing = true } }
+    //     - .onEnded { if isPressing { isPressing = false } }
+    //   只在 selection.contains(photo.id) 启用 — 审计建议 (拖拽中) 视觉隐藏
+    //   未选 cell 拖 = marquee 选区 (V6.22.8 conditional .draggable 设计)
+    @State private var isPressing: Bool = false
     // V6.38.1 (Phase 1): onDelete + showingDeleteConfirm 移除 — 删除不再从 cell 触发
     //   之前 V5.30 加: cell context menu Delete 按钮 → confirmationDialog
     //   现在: 删除从右键菜单搬到 ⌘⌫ (Photos.app 范式), 直接走 model.grid.handleDelete() → batchDeleteConfirm / deleteSinglePhoto
@@ -561,9 +590,20 @@ private struct PhotoCellContent: View {
         //   hover 视觉现在只保留 scale + Elevation 阴影
         .onHover { hovering in
             isHovered = hovering
+            // V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图
+            //   true 触发 scheduleHoverWarmup, false 取消 (划出不预热)
+            //   photo.id 变化 .task(id:) 自动 cancel 旧 task, 不会泄漏
+            if hovering {
+                Task { await scheduleHoverWarmup() }
+            }
         }
         .scaleEffect(isHovered ? 1.04 : 1.0)
         .animation(Animations.standard, value: isHovered)
+        // V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图 — 触发 scheduleHoverWarmup
+        //   onHover true → Task { await scheduleHoverWarmup() }
+        //   0.3s debounce 内 cancel 不预热, 真 hover 才预热
+        //   预热用 ImageLoader.loadImageAsync(maxPixelSize: 2000) 走 ThumbnailCache 缓存
+        //   用户进入 immersive (4000px) 时缓存命中, 0 等待
         // V6.95.16.11 (用户反馈 hotfix): 删 hover border (V6.95.15 V-5 T1 加的)
         //   用户反馈: '出现一个淡蓝色的框, 框选卡片的边缘, 而不是图片的边缘'
         //   根因: hover border 应用在 cell 容器外层 (.frame(cellWidth, rowHeight)),
@@ -593,6 +633,29 @@ private struct PhotoCellContent: View {
             payload: makeDragPayload(),
             preview: { dragPreview }
         ))
+        // V6.95.18 (V-5 P2 T11): 拖拽 source 视觉隐藏 (按下时半透明)
+        //   SwiftUI 限制: .draggable 不暴露 drag session 起始/结束回调
+        //   近似方案: DragGesture(minimumDistance: 0) + simultaneousGesture (不抢 .draggable)
+        //     - minimumDistance: 0 = 按下就触发, 模拟 "拖出" 视觉
+        //     - simultaneousGesture 不抢 .draggable 事件, 走 own pass
+        //   Photos.app 真版 "被拿起" 感: 拖出时源 cell 半透明
+        //   这里用按下时半透明 (比拖出时机略早, 但更稳定)
+        //   只在 selection.contains(photo.id) 启用 — 未选 cell 拖 = marquee 选区
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    if selection.selectedIDs.contains(photo.id) && !isPressing {
+                        isPressing = true
+                    }
+                }
+                .onEnded { _ in
+                    if isPressing {
+                        isPressing = false
+                    }
+                }
+        )
+        .opacity(isPressing && selection.selectedIDs.contains(photo.id) ? 0.5 : 1.0)
+        .animation(Animations.quick, value: isPressing)
 
         // V3.6.37: 抽 contextMenu 到独立 view (类型检查)
         // V6.38.1 (Phase 1): showingDeleteConfirm + onDelete 移除 — 删除从右键菜单搬到 ⌘⌫

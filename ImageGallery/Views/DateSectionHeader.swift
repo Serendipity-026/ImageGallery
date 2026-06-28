@@ -136,7 +136,20 @@ struct DateSectionHeader: View {
         .padding(.top, Spacing.lg)
         // V5.18: 加 4pt 底 padding，让段头与下方照片之间留 4pt 微隙
         //   （之前无底 padding，段头紧贴 grid——Photos 实际有微隙）
-        .padding(.bottom, Spacing.xs)
+        // V6.95.18 (V-5 P2 T12): 段间 separator — 段头底部加 1pt hairline
+        //   Photos.app Sonoma+ Days 视图真版: 段间有非常细的分隔线 (类似 Finder list view)
+        //   1pt line + .tertiary 色 — sutil 不抢 label 视觉
+        //   段头底部 padding 调到 8pt, 让 separator 跟段头有微隙
+        .padding(.bottom, Spacing.sm)
+        .overlay(alignment: .bottom) {
+            // V6.95.18: 1pt hairline separator — 段间分隔
+            //   .tertiary 是 macOS 系统级三级色, 在 light/dark mode 都 sutil
+            //   跨段宽 (maxWidth: .infinity) — 跟 grid 边界对齐
+            Rectangle()
+                .fill(.tertiary)
+                .frame(height: 1)
+                .frame(maxWidth: .infinity)
+        }
         // V6.95.16 (V-5 T9): 整行可点击折叠 — contentShape 让空白也响应
         //   onToggle 由 parent 传 closure, 段头不持有折叠状态
         .contentShape(Rectangle())
