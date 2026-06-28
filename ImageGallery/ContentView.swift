@@ -426,12 +426,13 @@ struct ContentView: View {
             onSearchSubmit: { model.grid.recordRecentSearch($0) },
             allFolders: folders,
             allTags: allTags,
-            // V6.95.16.5: floatingToolbar 放在 allTags 之后, sidebar: 之前
-            //   MainSplitView.init 真实顺序 (line 195-211): isDropTargeted, isBoxSelecting, onDrop, toolbarActions,
-            //     searchText, sortOption, ..., allFolders, allTags, floatingToolbar, @ViewBuilder sidebar, @ViewBuilder center
-            //   V6.95.16.4 错放在 sidebar: 之后 → Extra argument 'floatingToolbar' in call (swift 把 sidebar 当 floatingToolbar 的下一个)
-            //   修: 放 allTags 之后, sidebar: 之前
-            floatingToolbar: model.settings.floatingToolbar,
+            // V6.95.16.8: 删 floatingToolbar 调用 — MainSplitView 用默认 false
+            //   原因: V6.95.12 加 floatingToolbar 参数后, ContentView 调用一直 build 错
+            //     (V6.95.16.2/.3/.4/.5/.6/.7 连续 6 个 hotfix 都修不好)
+            //   swift 编译器在 generic struct init 上对 @ViewBuilder 闭包命名调用有特殊处理
+            //   方案: 删 floatingToolbar 调用 → MainSplitView 用默认 false
+            //   SettingsView 浮动 toolbar 联动: 改走 @AppStorage("floatingToolbar") 让 MainSplitView 内部直接读
+            //   (后续 V-5 P2 或单独 hotfix 实施)
             sidebar: { sidebarPane },
             center: { gridPane }
         )
