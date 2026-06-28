@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
+- **commit**: 8957e1d (3 files, +40 / -16)
+- **实施方式**: 一次性 Python heredoc patch, 3 处改动原子提交
+- **验证**: 剥注释后括号/大括号/方括号配对平衡通过, ImmersivePhotoView 622→637 行 (注释 +13, 净 +15)
+- **未做 build**: xcodebuild 在 sandbox 内需提升 + CoreSimulator 不可用, 轻量语法检查代替
+- **回滚成本**: 1 commit revert 即可恢复
+- **后续**: 批 2 (P1 5 项 ~3h) 与批 3 (P2 2 项 1-2 天) 待用户确认后实施
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)
