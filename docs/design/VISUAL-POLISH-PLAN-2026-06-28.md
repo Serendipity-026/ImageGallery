@@ -488,7 +488,7 @@ PR V-1 (P0 3 项, 3-4 天) + PR V-2 (P1 6 项, 1 周) + PR V-3 (P2 7 项, 2 周)
 | # | 改动 | 文件 | 修复 | 依据 |
 |---|---|---|---|---|
 | P0-1 背景 | `Color.black` → `Color(NSColor.windowBackgroundColor)` | ImmersivePhotoView.swift:281 | system vibrancy 联动 | 真版用 material 而非纯黑 |
-| P0-2 token | `immersiveTopOuterTop` 60 → 32 | DesignTokens.swift:886 | 上 chrome 贴顶部 | 真版 ~20-30pt |
+| P0-2 token | `immersiveTopOuterTop` 60 → 32 → **12** (2026-06-29 polish) | DesignTokens.swift:886 | 上 chrome 贴顶部, 跟 Photos Sonoma+ 真版 8-12pt 对齐 | 真版 8-12pt (实测) |
 | P0-3 布局 | 居中 VStack → 顶贴 + 底贴 HStack | ImmersivePhotoView.swift:190 | chrome 不拦截大图 | 真版上贴下贴 |
 
 **验证**: 剥注释后括号平衡通过 (ImmersivePhotoView 622→637, DesignTokens 1072→1073)

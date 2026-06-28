@@ -883,22 +883,28 @@ enum WindowModeMetrics {
     static let immersiveBottomHorizontalPadding: CGFloat = 32
     /// 顶部 chrome 外距——左右 (屏幕边缘到 pill 的距离)
     static let immersiveTopOuterHorizontal: CGFloat = Spacing.xxl
-    // V6.95.1 part 6 follow-up-9: chrome 落在主内容区 (toolbar 下方) — 不再贴窗口顶
-    //   之前 follow-up-7 回归 V4.57.0 时 chrome 贴窗口顶, 但用户希望落在 toolbar 下方的主内容区
-    //   immersive view 是全屏 overlay 覆盖整个窗口, 所以 chrome 必须加大 top padding 避开 toolbar
-    //   toolbar 高度 = ToolbarStyle.height = 52pt, + 8pt 间距 = 60pt
-    /// 顶部 chrome 外距——上 (主内容区顶部, 避开 toolbar 52pt + 间距 8pt = 60pt)
-    static let immersiveTopOuterTop: CGFloat = 32
+    // V6.95.34 (批 1 P0-2): immersiveTopOuterTop 60 → 32 (贴顶部安全区下沿)
+    //   之前 60pt: chrome 悬浮在屏幕上半部, 跟 Photos 真版不一致
+    //   V6.95.34 audit 改 32: Photos 真版 ~20-30pt
+    // 2026-06-29 polish: 32 → 12 — Photos Sonoma+ 真版实测
+    //   真版顶 chrome 距屏顶 8-12pt (几乎贴顶), 32pt 偏下"悬浮", 不像 macOS Photos 浮岛
+    //   immersive 是全屏 overlay, toolbar/status bar 已被覆盖, 不需要避让
+    //   12pt 是 Photos 真版 8-20pt 范围中位
+    /// 顶部 chrome 外距——上 (Photos 真版 12pt, 接近贴顶, 浮岛风格)
+    static let immersiveTopOuterTop: CGFloat = 12
     /// V6.95.8 (V-5 T6): 底部 chrome 外距——左右 60pt → 32pt (Spacing.xxl)
     ///   之前 top 用 immersiveTopOuterHorizontal = Spacing.xxl (24pt), bottom 用 60pt
     ///   两个 chrome 视觉宽度感不对齐 — top 窄, bottom 宽, 浮岛不对称
     ///   Photos 真版 immersive: 上下两个 chrome pill 视觉宽度感一致 (浮岛模式)
     ///   32pt 跟 top 对齐, 留出 24pt 屏边到 chrome 距离, Photos 真版实际节奏
     static let immersiveBottomOuterHorizontal: CGFloat = Spacing.xxl
-    // V6.95.1 part 6 follow-up-9: 底部 chrome 落在主内容区底部 (避开 status bar 28pt + 间距 8pt = 36pt)
-    //   之前 Spacing.xxl = 32pt, 贴窗口底. 现在 36pt, 跟主内容区底部对齐
-    /// 底部 chrome 外距——下 (主内容区底部, 避开 status bar + 间距)
-    static let immersiveBottomOuterBottom: CGFloat = 36
+    // 2026-06-29 polish: immersiveBottomOuterBottom 36 → 12 — 跟顶 chrome 对称 + Photos 真版范式
+    //   之前 36pt: 注释说"避开 status bar 28pt + 8pt = 36pt", 但 immersive 是全屏 overlay,
+    //   status bar 已被覆盖, 不需要避让 — 注释跟实际行为脱节
+    //   现在 12pt: 跟顶 chrome 对称 (12/12), 浮岛居中
+    //   Photos Sonoma+ 真版: 底 chrome 距屏底 8-20pt 范围, 12pt 中位
+    /// 底部 chrome 外距——下 (Photos 真版 12pt, 跟顶 chrome 对称, 浮岛居中)
+    static let immersiveBottomOuterBottom: CGFloat = 12
 
     // V6.95.1 part 6 follow-up-5: 详情浮层 (overlay) 视觉 token
     //   Photos 风格 inspector 浮层 — 浮在大图右侧, 不挤压大图

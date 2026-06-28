@@ -128,6 +128,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 1 文件 +6/-0
 - **风险**: 低 (翻图瞬间大图消失, 视觉跟 Photos 一致)
 
+### V6.95.40.1 — 大图页顶/底 chrome 位置调整 (Photos 真版范式)
+- **触发**: 用户反馈"顶部 chrome、底部 chrome 位置也需要调整, 目前位置显示的很不合理"
+- **修复**:
+  - `immersiveTopOuterTop: 32 → 12` (顶 chrome 距屏顶 12pt, Photos 真版 8-12pt 几乎贴顶)
+  - `immersiveBottomOuterBottom: 36 → 12` (底 chrome 距屏底 12pt, 跟顶对称)
+  - 12/12 对称: 浮岛居中感, 跟 Photos Sonoma+ 真版浮岛范式一致
+- **修正注释**:
+  - 旧注释"避开 toolbar 52pt + 间距 8pt = 60pt" — 实际 immersive 全屏 overlay 覆盖 toolbar, 不需要避让
+  - 旧注释"避开 status bar 28pt + 间距 8pt = 36pt" — 同样 immersive 已覆盖 status bar
+  - 新注释明确"12pt 是 Photos 真版 8-20pt 范围中位, immersive 全屏覆盖不需要避让"
+- **文件**: ImageGallery/DesignTokens.swift (2 token 改值 + 注释修正, +11/-10)
+- **依据**: docs/design/IMMERSIVE-PHOTO-VIEW-POST-AUDIT-2026-06-29.md (post-audit 大图页打磨建议)
+- **V6.95.34 回顾**: V6.95.34 (批 1 P0-2) 把 60 改到 32, audit 说"真版 ~20-30pt"在范围内; 2026-06-29 polish 进一步 32→12 更贴 Photos 真版
+- **影响范围**: 1 文件 2 token 改值, 0 行为变化, 0 引入 risk (纯视觉)
+- **风险**: 0 (token 单点改, 全 app 同步)
+- **验证**: swiftc -parse 0 错误
+
 ### Polish 阶段 + Audit 收口文档同步 (V6.95.40 后)
 - **触发**: 用户上一轮收到 5 轮 audit 完整闭环 + polish 残部 5 commit 全 done 后, 启动"剩余 3 项"文档收口
 - **3 项**:
