@@ -222,10 +222,18 @@ final class ContentViewModel {
         undoAction: (() -> Void)? = nil
     ) {
         let info = ToastInfo(message: message, type: type, duration: duration, undoAction: undoAction)
-        toastQueue.append(info)
-        if toastQueue.count == 1 {
-            scheduleDismiss(after: info.duration.seconds)
+        // V6.95.37 (comprehensive audit K.1.1): 总是替换队首 + 重新 schedule
+        //   之前: if count == 1 schedule (count==2 不 schedule, 新 toast 排队等旧 dismiss)
+        //   用户感知: 第 2/N 个 toast 入队后不立即显示, 旧 toast 剩余 duration 才轮到
+        //   修复: 总是 removeFirst 替换队首 + append 新 toast + scheduleDismiss
+        //   - 新 toast 立即显示 (queue.first 立即是 info)
+        //   - 旧 toast 被替换 (Photos 真版行为, 跟系统 Notification 一致)
+        //   - scheduleDismiss 内部 toastTask?.cancel() 覆盖旧 task
+        if !toastQueue.isEmpty {
+            toastQueue.removeFirst()
         }
+        toastQueue.append(info)
+        scheduleDismiss(after: info.duration.seconds)
     }
 
     /// V5.13: dismiss task 单点维护

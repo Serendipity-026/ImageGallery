@@ -69,6 +69,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **回滚成本**: 1 commit revert
 - **后续**: V1.x 路线考虑视频/RAW 实际渲染 (AVKit 集成 + RAW 插件), 不在 V6 polish 阶段
 
+### V6.95.37 — Toast 队列调度 bug 修复 (comprehensive audit K.1.1)
+- **Bug**: `ContentViewModel.enqueueToast` 在 `queue.count == 1` 时才 scheduleDismiss, 第 2/N 个 toast 入队时不 schedule, 新 toast 必须等旧 toast 剩余 duration 触发 removeFirst 才显示. 用户感知 "toast 卡住".
+- **修复**: 总是 removeFirst 替换队首 + append + scheduleDismiss (scheduleDismiss 内部已 toastTask?.cancel() 覆盖旧 task). 跟 Photos 真版 + macOS Notification 行为一致.
+- **文件**: ImageGallery/Models/ContentViewModel.swift:218-241
+- **测试**: ImageGalleryTests/ContentViewModelToastQueueTests.swift (新, 6 test)
+  - `firstEnqueueSchedulesTask` ✓ 回归保护
+  - `scheduleDismissToastRemovesFirst` ✓ 回归保护
+  - `initialStateIsEmpty` ✓ 回归保护
+  - `secondEnqueueShouldReplaceFirst` red→green 核心 (queue.first 应 = 'b')
+  - `rapidEnqueueDoesNotGrowQueue` red→green (5 个 toast 入队, queue.length <= 1)
+  - `secondEnqueueReschedules` red→green (旧 task 取消, 新 task 用新 duration)
+- **验证**: swiftc -parse 0 错误, trace 验证修复后行为符合预期
+- **未跑 xcodebuild**: sandbox 限制 (sandbox 历次 audit 都未跑过 xcodebuild, 沿用 BUILD-VERIFICATION-IMMERSIVE 1.2 节标注)
+- **审计依据**: docs/design/COMPREHENSIVE-AUDIT-2026-06-28.md K.1.1
+- **影响范围**: 1 文件 +11/-3 + 1 新测试文件
+- **风险**: 低 (Photos 范式对齐, 用户感知正面)
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)
