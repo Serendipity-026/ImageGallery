@@ -10,7 +10,7 @@
 //    - material = .popover       // macOS popover 专用材质
 //    - state = .followsWindowActiveState  // 跟窗口 active 状态走
 //    - blendingMode = .withinWindow       // 暗色下不"闷"
-//    - 12pt 圆角（V4.67.0 范式）
+//    - 10pt 圆角（V4.67.0 范式 / V6.95.21 12→10 — macOS Sonoma+ 真版）
 //    - 0.5pt NSColor.separatorColor hairline（V4.67.0 dark mode 强化）
 //
 //  Why 抽 helper：
@@ -37,7 +37,7 @@ extension NSVisualEffectView {
         v.state = .followsWindowActiveState
         v.blendingMode = .withinWindow
         v.wantsLayer = true
-        v.layer?.cornerRadius = PopoverStyle.hostCornerRadius  // 12pt
+        v.layer?.cornerRadius = PopoverStyle.hostCornerRadius  // 10pt (V6.95.21: 12→10 — macOS Sonoma+ 真版范式)
         v.layer?.borderWidth = PopoverStyle.hostBorderWidth  // 0.5pt
         v.layer?.borderColor = NSColor.separatorColor.cgColor
         return v

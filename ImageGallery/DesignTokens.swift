@@ -1001,7 +1001,7 @@ enum PopoverStyle {
     ///   item cornerRadius (4pt) 之外另设——host 比 item 大
     ///   V4.45.0 FilterPopoverViewController 写死 12——抽 token
     ///   V4.77.0 ViewOptionsPopoverHostController 写死 12——同上
-    static let hostCornerRadius: CGFloat = 12
+    static let hostCornerRadius: CGFloat = 10
     /// popover host 边框宽度——0.5pt
     ///   V4.67.0 引入——dark mode + transl material 边界强化
     /// macOS Sonoma+ NSPopover 默认无边框——0.5pt 边框是旧版遗留，移除让系统接管
