@@ -174,8 +174,13 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     let onSearchSubmit: (String) -> Void
     let allFolders: [Folder]
     let allTags: [Tag]
+    // V6.95.17 (V-5 hotfix 收尾): 删 floatingToolbar init 参数
+    //   之前 V6.95.12 加 init 参数 + V6.95.16.2~9 连续 8 个 hotfix 都修不好
+    //   改: MainSplitView 内部用 @AppStorage 直接读 UserDefaults (跟其他 .floating toolbar 联动方式一致)
+    //   ContentView 不传参数, 完全解耦, 避免 init 调用链再翻车
+    //   SettingsView 切 toggle → UserDefaults 写入 → @AppStorage 响应 → MainSplitView.floatingToolbar 自动更新
     // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
-    let floatingToolbar: Bool
+    @AppStorage(UserDefaultsKeys.floatingToolbar) private var floatingToolbar: Bool = false
     @State private var showingFilter = false
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
     @Environment(\.colorScheme) private var colorScheme
@@ -205,8 +210,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         onSearchSubmit: @escaping (String) -> Void = { _ in },
         allFolders: [Folder] = [],
         allTags: [Tag] = [],
-        // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
-        floatingToolbar: Bool = false,
+        // V6.95.17: 删 floatingToolbar init 参数 (改 @AppStorage 内部读)
         @ViewBuilder sidebar: () -> Sidebar,
         @ViewBuilder center: () -> Center
     ) {
@@ -223,8 +227,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         self.onSearchSubmit = onSearchSubmit
         self.allFolders = allFolders
         self.allTags = allTags
-        // V6.95.12: 存 floatingToolbar
-        self.floatingToolbar = floatingToolbar
+        // V6.95.17: 删 self.floatingToolbar = floatingToolbar (改 @AppStorage 内部读)
         self._isDropTargeted = isDropTargeted
         self._isBoxSelecting = isBoxSelecting
         self.onDrop = onDrop
