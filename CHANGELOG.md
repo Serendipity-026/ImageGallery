@@ -14,6 +14,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.24 (2026-06-28) — V-6 P1 (T10): ContentKeyboardShortcuts 11 闭包抽 config struct
+
+V-6 P1 第 6 项实施. 长函数签名重构, 顺便清 3 个死参数.
+
+#### T10: KeyboardShortcutsConfig struct 抽 8 闭包 + 删 3 死参数
+
+- 之前 `contentKeyboardShortcuts` 11 闭包, 50+ 行长签名难读
+- 抽 `KeyboardShortcutsConfig` struct 持 8 个真用闭包 (7 个 () -> Void + 1 个 (Int) -> Void)
+- 函数签名 `contentKeyboardShortcuts(config: KeyboardShortcutsConfig)`
+- 调用点 ContentView+Lifecycle 改传 config (创建一次, 复用)
+- 字段全部默认空实现 `{}`, 调用点不传不破坏——避免扩散影响
+
+#### 顺手清 3 个死参数
+
+- `onUndo` / `onRedo`: 注释说'V4.7.0 不再使用——保留参数避免破坏调用点'
+  实际调用点从未传, 真死, 完全删
+- `onToggleFavorite`: 注释说'V5.7 工具栏 ❤ 已移除, 保留默认空实现, 调用点不破坏'
+  实际调用点从未传, 真死, 完全删
+- 删后: T10 文档说'11 闭包' 实际是 11 个声明, 8 真用 + 3 死——这 3 死是 V4.7.0/V5.7 累积的'保守不破坏'
+
+#### 未修但发现的问题 (out of T10 scope)
+
+- `onFocusSearch` (⌘F 聚焦搜索框) 函数内部 Button 仍引用, 但调用点没传
+  V4.15.0 删了 `.focusSearchField` 通知 (NSSearchField 接管, 0 调用方)
+  现在 ⌘F 键按下什么也不发生——真 broken
+  修属于另一个 PR (NSSearchField 焦点响应重接), 不在 T10 范围
+  struct 字段保留, 默认空实现, 未来修时只改 ContentView 传值
+
+#### 影响面
+
+- `ContentKeyboardShortcuts.swift`: 加 struct + 改函数签名 + 函数体 8 处 `onXxx()` → `config.onXxx()`
+- `ContentView+Lifecycle.swift` L145: 调用点改传 config
+- 测试 0 引用, 无测试需要更新
+- V5.13 RatingShortcuts.routes 路由表保留 (T10 报告明确说'内部用')
+
 ### V6.95.23 (2026-06-28) — V-6 P1 (T9): kbd 样式改芯片描边
 
 V-6 P1 第 5 项实施. keyboard shortcuts sheet 的 kbd 标签向 macOS Sonoma+ System Settings 风格靠拢.
