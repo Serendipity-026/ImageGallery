@@ -14,6 +14,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.19 (2026-06-28) — V-6 P0 (T1-T4): 详情空态范式 + Duplicates destructive + 过时注释清理 + EmptyState 紧凑化
+
+V-6 P0 4 项实施. 详情区视觉重量平衡 + Duplicates 操作不可逆暗示 + 注释跟实现同步 + EmptyState 紧凑化.
+
+#### T1: DetailPane EmptyDetailPlaceholder 走 EmptyStateView 范式
+
+- 之前裸 icon + 2 行文字 3 行布局, 紧贴 detail panel 边缘时显单薄
+- 改用 `EmptyStateView(.neutral, icon: 'photo', useNativeStyle: false)`
+- 跟 DetailPane 其他 4 态 (trash/duplicates/multi/storage-error) 视觉重量平衡
+- 圆形 backdrop 100pt + 48pt hierarchical icon (跟 T4 同步)
+- 跟 TrashDetailView V4.9.0 走 EmptyStateView 范式保持一致
+
+#### T2: DuplicatesDetailView '保留每组最新' 按钮 destructive 视觉锤
+
+- 操作实质删除 N-1 张不可逆 (虽然走 undo 但 Photos 真版用红色暗示)
+- 之前 `.borderedProminent` + 蓝色 tint 跟'永久删除'视觉重量一样, 误导
+- 改 `.bordered` + `Palette.destructive` tint — 跟 TrashDetailView 永久删除同款
+- `pressable` 保留 (V-2 P1-1 范式)
+- `controlSize(.large)` 保留 (跟 MultiSelectDetailView 5 action 统一)
+
+#### T3: DetailView 清过时注释 (favorite 实际 V5.7 已删)
+
+- V-6 报告 T3 推测 DetailView operationsCard 有 dead favorite 按钮
+- 实际查: V5.7 已砍 favorite + Finder 按钮, V5.8 加评分条 — operationsCard 已是 '评分条 + 删除' 2 项, 无 dead code
+- line 60 注释还提 'operationsCard 已有 3 高频按钮 (收藏/Finder/删除)' — 过时
+- 清注释, 跟 V5.7 实施同步
+
+#### T4: EmptyStateView 圆形 backdrop 120pt → 100pt + icon 56pt → 48pt
+
+- `Typography.heroBackdropIcon` 56→48 (token 化统一改)
+- `EmptyStateView.backdropIcon` frame 120→100
+- 之前偏大, 紧贴 panel/sheet 边缘时显'撑满', 视觉重量过重
+- Photos 真版 100-110pt 圆形 + 48pt icon 更 sutil
+- 影响 EmptyStateView 所有调用点 (DetailPane storage-error / TrashDetailView 空 / PhotoGridEmptyState useNativeStyle=false / 等)
+
+#### 关联
+
+- 审计: `docs/design/VISUAL-AUDIT-V6-2026-06-28.md` P0 段 (T1-T4)
+- 配套 V-1 ~ V-5 累计决策 (V6.61 圆形 backdrop 范式 / V6.95.5 token 化)
+
 ### V6.95.18 (2026-06-28) — V-5 P2 (T10/T11/T12): hover 预热大图 + 拖拽 source 视觉隐藏 + 段间 separator
 
 V-5 P2 收尾三项实施. 提升 immersive 体验流畅度 (T10 hover 预热), 拖拽 source "被拿起" 视觉反馈 (T11), Date section 段间分隔线 (T12).
