@@ -385,7 +385,9 @@ private struct PhotoCellContent: View {
                                 Image(systemName: isRetrying ? "arrow.triangle.2.circlepath" : "arrow.clockwise.circle")
                                     .font(Typography.headline)
                                 Text(Copy.thumbnailRetry)
-                                    .font(Typography.caption)
+                                    // V6.95.33 (polish P1-5 残部): 11pt → 12pt captionPlus
+                                    //   plan: "缩略图 hint 11pt 偏小" — 重试占位 hint 提示用户点击, 11pt 难辨
+                                    .font(Typography.captionPlus)
                             }
                             .foregroundStyle(.secondary)
                         }
@@ -535,9 +537,14 @@ private struct PhotoCellContent: View {
                 let badgeColor = daysLeftBadgeColor(days: days)
                 HStack(spacing: Spacing.xxs) {
                     Image(systemName: "clock")
-                        .font(Typography.caption)
+                        // V6.95.33 (polish P1-5 残部): 11pt → 12pt captionPlus
+                        //   plan: "缩略图 hint 11pt 偏小" — trash 缩略图剩余天数 11pt 难读
+                        .font(Typography.captionPlus)
                     Text(Copy.daysRemaining(days))
-                        .font(Typography.captionMono)
+                        // V6.95.33 (polish P1-5 残部): 11pt → 12pt captionPlus + monospacedDigit
+                        //   跟 MainSplitView:419/464 toolbar 数值同模式 (captionPlus + monospacedDigit)
+                        //   数字宽度稳定不抖 — 多张照片同框时"5天"/"12天" 视觉对齐
+                        .font(Typography.captionPlus.monospacedDigit())
                 }
                 .foregroundStyle(badgeColor.foreground)
                 .padding(.horizontal, 6)

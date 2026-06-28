@@ -313,7 +313,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             .overlay(alignment: .topTrailing) {
                 if filterState.isActive {
                     Text("\(filterState.activeCount)")
-                        .font(Typography.badge).foregroundStyle(.white)
+                        // V6.95.33 (polish P1-5 残部): 11pt badge → 12pt captionPlus
+                        //   plan: "toolbar badge 11pt 偏小" — filter 激活计数快速浏览时 11pt 难读
+                        //   Typography.badge = Font.caption2 (11pt), 改 Typography.captionPlus (12pt)
+                        .font(Typography.captionPlus).foregroundStyle(.white)
                         .padding(Spacing.xs).background(Color.red).clipShape(Circle())
                         .offset(x: 8, y: -8)
                 }
