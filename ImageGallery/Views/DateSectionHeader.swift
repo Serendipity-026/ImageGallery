@@ -78,7 +78,7 @@ struct DateSectionHeader: View {
             //   9pt 字号 + secondary 色, 不抢 label/count 视觉权重
             //   onTapGesture 在整个 HStack (行), 不在 chevron 单独, 整行可点
             Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
-                .font(.system(size: 9, weight: .semibold))
+                .font(Typography.sectionChevron)
                 .foregroundStyle(.secondary)
                 .frame(width: 12)
             // V5.56: 代表图缩略图 (左侧 32x32 + 6pt corner radius)

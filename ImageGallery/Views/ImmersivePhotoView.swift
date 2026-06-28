@@ -369,7 +369,7 @@ struct ImmersivePhotoView: View {
                             .tint(.white.opacity(0.6))
                         Text(photo.filename)
                             .foregroundStyle(.white.opacity(0.5))
-                            .font(.system(size: 13, weight: .regular))
+                            .font(Typography.chromeFileName)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
@@ -432,7 +432,7 @@ struct ImmersivePhotoView: View {
                 onDismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(Typography.chromeCloseIcon)
                     .foregroundStyle(.white)
                     .frame(width: LayoutMetrics.iconMd, height: LayoutMetrics.iconMd)
                     .contentShape(Circle())
@@ -457,7 +457,7 @@ struct ImmersivePhotoView: View {
                 goPrev()
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(Typography.chromeChevron)
                     .foregroundStyle(.white)
                     .frame(width: LayoutMetrics.iconLg, height: LayoutMetrics.iconLg)
                     .contentShape(Circle())
@@ -476,7 +476,7 @@ struct ImmersivePhotoView: View {
             //   实际 Photos 真版: progress bar 始终显示, 宽度跟 library 大小反比
             VStack(spacing: Spacing.xs) {
                 Text(Copy.photoPosition1Indexed(current: currentIndex + 1, total: photos.count))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(Typography.chromeIndex)
                     .foregroundStyle(.white)
                 if photos.count > 0 {
                     let progressWidth: CGFloat = photos.count <= 50 ? 140 : (photos.count <= 200 ? 100 : 80)
@@ -494,7 +494,7 @@ struct ImmersivePhotoView: View {
                 goNext()
             } label: {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(Typography.chromeChevron)
                     .foregroundStyle(.white)
                     .frame(width: LayoutMetrics.iconLg, height: LayoutMetrics.iconLg)
                     .contentShape(Circle())
@@ -541,7 +541,7 @@ struct ImmersivePhotoView: View {
             action()
         } label: {
             Image(systemName: systemName)
-                .font(.system(size: 18, weight: .semibold))
+                .font(Typography.chromeIslandIcon)
                 .foregroundStyle(.white)
                 .frame(width: 56, height: 56)
                 .background(
