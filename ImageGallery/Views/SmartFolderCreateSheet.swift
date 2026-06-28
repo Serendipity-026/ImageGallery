@@ -76,7 +76,7 @@ struct SmartFolderCreateSheet: View {
             // 图标选择
             VStack(alignment: .leading, spacing: Spacing.xsPlus) {
                 Text(Copy.smartFolderIconSection)
-                    Typography.subheadline
+                    .font(Typography.subheadline)
                     .foregroundStyle(.secondary)
                 LazyVGrid(columns: columns, spacing: Spacing.md) {
                     ForEach(SmartFolderIcon.allCases) { icon in
@@ -94,14 +94,14 @@ struct SmartFolderCreateSheet: View {
             // 筛选条件 preview
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.smartFolderFilterSection)
-                    Typography.subheadline
+                    .font(Typography.subheadline)
                     .foregroundStyle(.secondary)
                 if initialFilter.isActive {
                     Text(filterSummaryParts.joined(separator: " · "))
-                        Typography.callout
+                        .font(Typography.callout)
                 } else {
                     Text(Copy.smartFolderEmptyFilterHint)
-                        Typography.caption
+                        .font(Typography.caption)
                         .foregroundStyle(.secondary)
                 }
             }

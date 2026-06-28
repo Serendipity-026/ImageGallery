@@ -237,7 +237,7 @@ private struct PhotoCellContent: View {
             }
             if dragCount > 1 {
                 Text(Copy.thumbnailDragCount(dragCount))
-                    Typography.caption2.bold()
+                    .font(Typography.caption2.bold())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(.regularMaterial, in: Capsule())

@@ -160,7 +160,7 @@ struct SettingsView: View {
                         //   改 .title2 (22pt regular) 视觉克制, 跟 segmented 24pt 高度比例协调
                         //   不加 Typography token (跟 V6.86.3 决策一致 — 22pt 是装饰性特殊)
                         Text(selectedCategory.wrappedValue.title)
-                            Typography.title2
+                            .font(Typography.title2)
                             .foregroundStyle(.primary)
                         // V6.91.4: subtitle 字号 caption (11pt) → body (13pt)
                         //   原 11pt 在 22pt title 下面视觉对比过强, 像 "title + tiny subtitle"

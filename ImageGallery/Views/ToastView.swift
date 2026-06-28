@@ -62,10 +62,10 @@ struct ToastView: View {
     var body: some View {
         HStack(spacing: Spacing.sm) {
             Image(systemName: type.icon)
-                Typography.callout
+                .font(Typography.callout)
                 .foregroundStyle(type.tint)
             Text(message)
-                Typography.callout
+                .font(Typography.callout)
                 .foregroundStyle(.primary)
                 .lineLimit(2)
             if let undoAction {
@@ -74,7 +74,7 @@ struct ToastView: View {
                     onDismiss()
                 } label: {
                     Text(Copy.undo)
-                        Typography.callout.weight(.semibold)
+                        .font(Typography.callout.weight(.semibold))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.accentColor)

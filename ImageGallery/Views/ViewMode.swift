@@ -330,7 +330,7 @@ struct TimelineMonthSection: View {
                     .font(Typography.headline.weight(.semibold))
                 Spacer()
                 Text(Copy.totalCount(photos.count))
-                    Typography.caption
+                    .font(Typography.caption)
                     .foregroundStyle(.secondary)
             }
 

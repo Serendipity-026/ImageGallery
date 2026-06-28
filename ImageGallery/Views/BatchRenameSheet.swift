@@ -64,12 +64,12 @@ struct BatchRenameSheet: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             // 标题
             Text(Copy.batchRenameSheetTitle(photos.count))
-                Typography.headline
+                .font(Typography.headline)
 
             // 模板输入
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.batchRenameTemplateTitle)
-                    Typography.subheadline
+                    .font(Typography.subheadline)
                     .foregroundStyle(.secondary)
                 TextField(Copy.batchRenameTemplatePlaceholder, text: $template)
                     .textFieldStyle(.roundedBorder)
@@ -77,7 +77,7 @@ struct BatchRenameSheet: View {
                         applyIfValid()
                     }
                 Text(Copy.batchRenameTokenHint)
-                    Typography.caption
+                    .font(Typography.caption)
                     .foregroundStyle(.secondary)
             }
 
@@ -86,11 +86,11 @@ struct BatchRenameSheet: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     HStack(spacing: Spacing.xs) {
                         Text(Copy.batchRenamePreviewTitle)
-                            Typography.subheadline
+                            .font(Typography.subheadline)
                             .foregroundStyle(.secondary)
                         if photos.count > 3 {
                             Text(Copy.batchRenamePreviewSuffix(photos.count))
-                                Typography.caption
+                                .font(Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -115,7 +115,7 @@ struct BatchRenameSheet: View {
                     Copy.batchRenameCollisionWarning(withinBatchCollisionCount),
                     systemImage: "exclamationmark.triangle.fill"
                 )
-                Typography.caption
+                .font(Typography.caption)
                 .foregroundStyle(.orange)
             }
 

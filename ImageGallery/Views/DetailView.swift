@@ -215,7 +215,7 @@ struct DetailView: View {
                         NSWorkspace.shared.open(photo.fileURL.deletingLastPathComponent())
                     } label: {
                         Label(Copy.detailShowInFinder, systemImage: IconNames.folder)
-                            Typography.caption
+                            .font(Typography.caption)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -687,7 +687,7 @@ struct TagChip: View {
                 onRemove()
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    Typography.caption2
+                    .font(Typography.caption2)
                     .foregroundStyle(isHovered ? tagColor : .secondary)
             }
             .buttonStyle(.plain)

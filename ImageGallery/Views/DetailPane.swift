@@ -240,7 +240,7 @@ struct EmptyDetailPlaceholder: View {
             Text(Copy.selectAPhoto)
                 .foregroundStyle(.secondary)
             Text(Copy.selectAPhotoHint)
-                Typography.caption
+                .font(Typography.caption)
                 .foregroundStyle(.tertiary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

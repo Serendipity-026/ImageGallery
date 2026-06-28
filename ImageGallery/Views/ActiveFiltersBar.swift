@@ -94,7 +94,7 @@ struct ActiveFiltersBar: View {
                         filterState = .empty
                     } label: {
                         Text(Copy.clearAllFilters)
-                            Typography.caption
+                            .font(Typography.caption)
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
@@ -128,12 +128,12 @@ struct ActiveFiltersBar: View {
         } label: {
             HStack(spacing: Spacing.xs) {
                 Image(systemName: icon)
-                    Typography.caption2
+                    .font(Typography.caption2)
                 Text(Copy.activeFilterChip(label: label, count: count))
-                    Typography.caption
+                    .font(Typography.caption)
                 // V5.61-2: chevron 暗示"可展开"——macOS 标准 Menu 视觉
                 Image(systemName: "chevron.down")
-                    Typography.caption2
+                    .font(Typography.caption2)
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 8)
@@ -154,12 +154,12 @@ struct ActiveFiltersBar: View {
     private func chip(icon: String, label: String, onRemove: @escaping () -> Void) -> some View {
         HStack(spacing: Spacing.xs) {
             Image(systemName: icon)
-                Typography.caption2
+                .font(Typography.caption2)
             Text(label)
-                Typography.caption
+                .font(Typography.caption)
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
-                    Typography.caption2
+                    .font(Typography.caption2)
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)

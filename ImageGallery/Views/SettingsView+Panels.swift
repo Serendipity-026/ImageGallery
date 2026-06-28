@@ -423,7 +423,7 @@ struct AboutSettingsView: View {
                                 .foregroundStyle(.primary)
                             Spacer()
                             Image(systemName: "arrow.up.right.square")
-                                Typography.caption
+                                .font(Typography.caption)
                                 .foregroundStyle(.tertiary)
                         }
                     }
@@ -436,7 +436,7 @@ struct AboutSettingsView: View {
                                 .foregroundStyle(.primary)
                             Spacer()
                             Image(systemName: "arrow.up.right.square")
-                                Typography.caption
+                                .font(Typography.caption)
                                 .foregroundStyle(.tertiary)
                         }
                     }
@@ -450,7 +450,7 @@ struct AboutSettingsView: View {
                                 .foregroundStyle(.primary)
                             Spacer()
                             Image(systemName: "arrow.up.right.square")
-                                Typography.caption
+                                .font(Typography.caption)
                                 .foregroundStyle(.tertiary)
                         }
                     }

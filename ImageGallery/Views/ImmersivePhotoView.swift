@@ -273,10 +273,10 @@ struct ImmersivePhotoView: View {
                             .foregroundStyle(.white.opacity(0.7))
                         Text(Copy.immersiveLoadFailedSubtitle)
                             .foregroundStyle(.white.opacity(0.7))
-                            Typography.headline
+                            .font(Typography.headline)
                         Text(photo.filename)
                             .foregroundStyle(.white.opacity(0.5))
-                            Typography.caption
+                            .font(Typography.caption)
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Button {

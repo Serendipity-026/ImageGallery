@@ -84,7 +84,7 @@ struct EmptyStateView: View {
         } description: {
             if let subtitle {
                 Text(subtitle)
-                    Typography.body
+                    .font(Typography.body)
                     .foregroundStyle(Surface.textSecondary)
             }
         } actions: {
@@ -99,12 +99,12 @@ struct EmptyStateView: View {
 
             VStack(spacing: Spacing.xs) {
                 Text(title)
-                    Typography.title2.weight(.semibold)
+                    .font(Typography.title2.weight(.semibold))
                     .foregroundStyle(Surface.textPrimary)
                     .multilineTextAlignment(.center)
                 if let subtitle {
                     Text(subtitle)
-                        Typography.body
+                        .font(Typography.body)
                         .foregroundStyle(Surface.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
