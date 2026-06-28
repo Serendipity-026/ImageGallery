@@ -90,6 +90,7 @@ struct KeyboardShortcutsSheet: View {
             }
         }
         .frame(width: 540, height: 480)
+        .accessibilityLabel("键盘快捷键")
     }
 
     /// V5.60-7: 单个 section——title + 列表

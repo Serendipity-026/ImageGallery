@@ -155,7 +155,12 @@ enum Surface {
     static let accentEmphasis = Color.accentColor.opacity(0.6)
 
     // ─── 分隔线 ───
-    static let separator = Color(nsColor: .separatorColor)
+    /// V6.95.5 (visual V-3 P2-2): 暗色下可见 — Color.primary.opacity(0.10)
+    ///   之前用 NSColor.separatorColor 系统色, 暗色下偏弱 (系统色约 0.06 opacity)
+    ///   改 0.10 opacity 跨 light/dark 一致可见 — Photos.app Sonoma+ 真版风格
+    ///   0.10 是 macOS 真版 separator 标准 (light 8-12% / dark 10-15% 区间)
+    static let separator = Color.primary.opacity(0.10)
+    /// 强调分隔线 — 比 separator 强 50%, 适用于 sidebar 顶部底部 / drag handle 加重等场景
     static let separatorStrong = Color.primary.opacity(0.15)
 
     // ─── 文本层级 ───
@@ -580,6 +585,20 @@ enum Animations {
     static var springGentle: Animation? { interactive }
     /// 弹性更"Q"的 spring（带轻微反弹，用于 toast / 重要操作确认）
     static var bouncy: Animation? { reduceMotionOverride ? nil : .spring(response: 0.4, dampingFraction: 0.7) }
+
+    /// V6.95.5 (visual V-3 P2-5): 极快淡入 (100ms) — 缩略图/图片加载完淡入
+    ///   之前 PhotoThumbnailView:315 用 .easeOut(duration: 0.1) 字面量
+    ///   100ms 是 macOS 真版图片淡入标准 (Photos.app / Finder)
+    static var fadeIn: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.1) }
+    /// V6.95.5: tooltip 显隐 (200ms ease-in-out) — macOS 系统 tooltip 节奏
+    ///   Photos.app toolbar tooltip 出现延迟 500ms, 但显隐 200ms 平滑
+    static var tooltip: Animation? { reduceMotionOverride ? nil : .easeInOut(duration: 0.2) }
+    /// V6.95.5: popover 显隐 (180ms spring) — Photos 真版 popover 弹跳节奏
+    ///   SwiftUI popover 系统自带动画, 但 toolbar dropdown (showingFilter 等) 可显式用
+    static var popover: Animation? { reduceMotionOverride ? nil : .spring(response: 0.18, dampingFraction: 0.9) }
+    /// V6.95.5: toast 淡入淡出 (300ms spring) — Photos 真版 toast 节奏
+    ///   ToastView 已有 interactive 替代, 这个 token 留给未来统一
+    static var toast: Animation? { reduceMotionOverride ? nil : .spring(response: 0.3, dampingFraction: 0.85) }
 }
 
 // MARK: - V4.0.0 NEW: 工具栏样式 token

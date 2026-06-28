@@ -163,22 +163,22 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         ToolbarItem {
             Button { toolbarActions.onExport() } label: {
                 Label("导出", systemImage: "square.and.arrow.up").toolbarSymbolButton()
-            }.help("导出")
+            }.help("导出").accessibilityLabel("导出")
         }
         ToolbarItem {
             Button { toolbarActions.onDelete() } label: {
                 Label("删除", systemImage: "trash").toolbarSymbolButton()
-            }.disabled(selectionEmpty).help("删除")
+            }.disabled(selectionEmpty).help("删除").accessibilityLabel("删除")
         }
         ToolbarItem {
             Button { toolbarActions.onQuickLook() } label: {
                 Label("预览", systemImage: "eye").toolbarSymbolButton()
-            }.disabled(selectionEmpty || !selectionSingle).help("快速查看 (空格)")
+            }.disabled(selectionEmpty || !selectionSingle).help("快速查看 (空格)").accessibilityLabel("预览")
         }
         ToolbarItem {
             Button { showingFilter.toggle() } label: {
                 Label("筛选", systemImage: "line.3.horizontal.decrease.circle").toolbarSymbolButton()
-            }.help("筛选")
+            }.help("筛选").accessibilityLabel("筛选")
             .overlay(alignment: .topTrailing) {
                 if filterState.isActive {
                     Text("\(filterState.activeCount)")
@@ -194,7 +194,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         ToolbarItem {
             Button { showingSortPopover.toggle() } label: {
                 Label("排序", systemImage: sortOption.toolbarIcon).toolbarSymbolButton()
-            }.help("排序")
+            }.help("排序").accessibilityLabel("排序")
             .popover(isPresented: $showingSortPopover) {
                 VStack(alignment: .leading, spacing: 0) {
                     sortFieldRow(icon: "calendar", name: "导入时间",
@@ -225,13 +225,15 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     sortFieldRow(icon: "arrow.up.arrow.down", name: "自定义排序",
                                   isActive: sortOption == .customOrder, direction: nil)
                         .onTapGesture { sortOption = .customOrder; showingSortPopover = false }
-                }.padding(Spacing.sm).frame(width: LayoutMetrics.popoverMedium)
+                }
+                .padding(Spacing.xsPlus).frame(width: LayoutMetrics.popoverMedium)
+                .accessibilityLabel("排序选项")
             }
         }
         ToolbarItem {
             Button { showingViewPopover.toggle() } label: {
                 Label("视图", systemImage: viewMode.icon).toolbarSymbolButton()
-            }.help("视图模式")
+            }.help("视图模式").accessibilityLabel("视图")
             .popover(isPresented: $showingViewPopover) {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(ViewMode.allCases) { mode in
@@ -245,7 +247,9 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                         .background(mode == viewMode ? Surface.selected(for: colorScheme) : Color.clear)
                         .cornerRadius(4)
                     }
-                }.padding(Spacing.xsPlus).frame(width: LayoutMetrics.popoverNarrow)
+                }
+                .padding(Spacing.xsPlus).frame(width: LayoutMetrics.popoverNarrow)
+                .accessibilityLabel("视图模式")
             }
         }
         // V6.79: toolbar 缩略图大小控件 — 1 个 Slider 替代 +- 两个 button
@@ -280,7 +284,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     Label("导入", systemImage: "square.and.arrow.down").toolbarSymbolButton()
                 }
             }
-            .help(importProgress > 0 ? "导入中..." : "导入 (⌘O)")
+            .help(importProgress > 0 ? "导入中..." : "导入 (⌘O)").accessibilityLabel("导入")
         }
         // V6.95.1 (Part 6): 删 .primaryAction ⓘ 注释 — 详情面板已从主窗口整体移除
         //   单图详情列由 ImmersivePhotoView 内置 (i 键 toggle 320pt 右列)

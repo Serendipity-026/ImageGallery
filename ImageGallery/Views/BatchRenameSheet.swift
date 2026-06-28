@@ -139,6 +139,7 @@ struct BatchRenameSheet: View {
         }
         .padding(Spacing.xl)
         .frame(width: 440, height: 360)
+        .accessibilityLabel("批量重命名面板")
     }
 
     private func applyIfValid() {

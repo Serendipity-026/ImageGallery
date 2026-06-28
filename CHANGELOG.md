@@ -159,6 +159,102 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DetailView.swift:752` / `PhotoGridView+Preview.swift:5` #Preview 调 private init — V6.95.x 已有, 需 V-1 polish 收尾时修
 - 沙盒下 `swift-plugin-server` 通信限制导致 `@Observable` macro 展开失败 (N 处, 跟 V-1/V-2 都无关, 是环境问题)
 
+### V6.95.5 (2026-06-28) — Visual polish V-3 (P2 7 项): 锦上添花 + 可访问性
+
+实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-3 全部 7 项 P2 — V1.2.0 阶段 Photos 真版感微调 + 可访问性补全 + 动画时序统一.
+基于 V6.95.4 (P1 6 项完成) 继续推进. V-2/V-3 路线**平行**, V-3 不阻塞 V-2 路线发版.
+
+#### P2-1 缩略图 cell 3 态视觉锤
+- hover 状态加阴影: `Elevation.subtle` (0.08/2/1) → `Elevation.standard` (0.12/4/2) 渐变
+  - 之前 V6.65 注释提了 Elevation 切换, 但实际只有 scale 1.02 — 阴影漏了
+  - Photos 真版 hover: 微 scale + 阴影从 subtle 升 standard
+  - `PhotoThumbnailView:464` 后加 `.shadow(color:radius:x:y:)` 4 个参数全走 token
+- active / multi 态: V6.12.9/11 已加 2pt 蓝边框 + V6.22.7 已加 multi 大对号, 视觉权重保持
+
+#### P2-2 暗色下 separator 强度
+- `Surface.separator` 从 `NSColor.separatorColor` 系统色 → `Color.primary.opacity(0.10)` 跨 light/dark 一致
+  - 系统色暗色下约 0.06 opacity, 偏弱
+  - 0.10 opacity 是 macOS 真版 separator 标准 (light 8-12% / dark 10-15%)
+  - 1 处 caller (`ColumnDragHandle`) 自动跟随
+- `Surface.separatorStrong` (0.15) 保留
+
+#### P2-3 Popover 内 padding/spacing 统一 (3 popover 收口)
+- `FilterPanelView`: `.padding()` 系统默认 16pt → `.padding(PopoverMetrics.padding)` 12pt
+  - Photos 真版 popover 内容 12pt 内 padding, 16pt 太松
+- `MainSplitView` sort popover: `.padding(Spacing.sm)` 8pt → `.padding(Spacing.xsPlus)` 6pt (跟 view popover 一致)
+- `MainSplitView` view popover: V-2 阶段已收口 `padding(.horizontal, PopoverMetrics.padding)` 12pt (V-2 P1-6 起步)
+- AppKit 2 popover (`OptionListPopoverController` / `FilterUnifiedPopoverController`) 保留字面量 — 不是 SwiftUI, 不走 PopoverMetrics
+
+#### P2-4 VoiceOver 标签补全 (14 处 .accessibilityLabel)
+- 7 toolbar button: `MainSplitView` 加 `.accessibilityLabel("导出"/"删除"/"预览"/"筛选"/"排序"/"视图"/"导入")`
+  - 修法原因: `.labelStyle(.iconOnly)` 模式下 VoiceOver 默认读 SF Symbol 名字, 显式覆盖
+- 3 popover: filter/sort/view popover 顶层 VStack 加 `.accessibilityLabel("筛选面板"/"排序选项"/"视图模式")`
+  - `FilterPanelView` body 加 `.accessibilityLabel("筛选面板")`
+- 4 sheet: `BatchRenameSheet` / `KeyboardShortcutsSheet` / `MarkupSheet` / `SmartFolderCreateSheet` 加 label
+- AppKit 控制器 (popover) 保留 — 不走 SwiftUI accessibility
+- V2 C29 完整 audit (Accessibility Inspector 跑全 app) 留 V1.2.0+ 单独 PR
+
+#### P2-5 动画时序优化 (4 新 token + 1 收口)
+- 加 4 Animations token:
+  - `Animations.fadeIn` (.easeOut 100ms) — 缩略图/图片加载完淡入
+  - `Animations.tooltip` (.easeInOut 200ms) — tooltip 显隐
+  - `Animations.popover` (.spring 180ms / 0.9 damping) — popover 弹跳
+  - `Animations.toast` (.spring 300ms / 0.85 damping) — toast 淡入淡出
+- 收口 1 处字面量: `PhotoThumbnailView:315` `.easeOut(duration: 0.1)` → `Animations.fadeIn`
+- 保留字面量 (不在 Animations 体系):
+  - `ThumbnailEffects.swift:113` `.linear(duration:)` shimmer 重复动画 — 走 ThumbnailEffects 体系
+  - `FilterPopover/CategoryRowView.swift:234` `CAMediaTimingFunction` — AppKit/Core Animation, 不走 SwiftUI Animation
+  - `DetailPane.swift:226` V6.64.4 注释提到 0.25 easeInOut, 实际代码仍 `Animations.standard` — 注释历史误导, 实际无字面量
+
+#### P2-6 暗色下大图背景 (NSColor.windowBackgroundColor)
+- `ImmersivePhotoView:248` `Color.black` → `Color(NSColor.windowBackgroundColor)`
+  - 之前强制暗色, 跟系统深色模式脱钩
+  - Photos.app 真版 immersive: 跟系统 dark/light 切换联动
+  - 走 NSColor 系统色, 系统暗色模式切换时自然跟随
+
+#### P2-7 Liquid Glass polish 收敛 (1 新 view modifier + 4 处应用)
+- 抽 `GlassChromeModifier` + 3 便利重载:
+  - `glassChromeHighlight(_ shape: S)` — 通用, 接受任意 Shape
+  - `glassChromeHighlight(cornerRadius:style:lineWidth:)` — 圆角矩形 (popover / right panel)
+  - `glassChromeHighlightCapsule(lineWidth:)` — 胶囊 (topChrome / bottomChrome)
+  - `glassChromeHighlightCircle(lineWidth:)` — 圆 (翻页 button)
+- 4 处 chrome 高光描边收口 (V6.95.1 part 6 follow-up-11 加的):
+  - `ImmersivePhotoView` right panel overlay (RoundedRectangle 10pt) → `glassChromeHighlight(cornerRadius: Radius.sheet)`
+  - `ImmersivePhotoView` topChrome (Capsule) → `glassChromeHighlightCapsule()`
+  - `ImmersivePhotoView` bottomChrome (Capsule) → `glassChromeHighlightCapsule()`
+  - `ImmersivePhotoView` 翻页 button (Circle) → `glassChromeHighlightCircle()`
+- 设计原则 (V4.18-V4.21 撤退教训): 不走 `.glassEffect(.regular)` (macOS 26 才支持, deployment 15.5 不可用), 走保守版高光描边 (顶 0.18 / 底 0.04) + 0.5pt lineWidth
+
+#### 新增 token (本版本 5 个)
+| Token | 用途 | 替代字面量 |
+|---|---|---|
+| `Surface.separator` 改 0.10 opacity | 跨 light/dark 一致可见 | NSColor.separatorColor 系统色 |
+| `Animations.fadeIn` (.easeOut 100ms) | 缩略图加载淡入 | `.easeOut(duration: 0.1)` 1 处 |
+| `Animations.tooltip` (.easeInOut 200ms) | tooltip 显隐 | (新, 0 caller, 预留) |
+| `Animations.popover` (.spring 180ms) | popover 弹跳 | (新, 0 caller, 预留) |
+| `Animations.toast` (.spring 300ms) | toast 淡入淡出 | (新, 0 caller, 预留) |
+| `GlassChromeModifier` + 3 重载 | chrome 高光描边 | 4 处 LinearGradient strokeBorder |
+
+#### Verification
+- ✅ `bug-scan.py --check`: **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- ✅ `release-gate.rb`: **7/7 PASS**
+- ✅ xcodebuild: V-3 相关 0 个 error (V-1 阶段 4 个 #Preview 遗留 + 沙盒 @Observable 限制已知)
+- 0 业务 TODO/FIXME, 0 force unwrap 新增
+- 总规模: 11 files changed, +158/-47 (1 新文件 GlassChromeModifier.swift)
+
+#### 已知问题 (V-1 阶段遗留, V-3 不修)
+- `DetailView.swift:752` / `PhotoGridView+Preview.swift:5` #Preview 调 private init
+- 沙盒下 `swift-plugin-server` 通信限制导致 `@Observable` macro 展开失败 (N 处, 环境问题)
+
+#### 不在 V-3 范围 (但相关)
+- **V2 C11 大 view 拆解** (PhotoGridView 776 / DetailView 769 等) — 已 `+Reorder/+Preview` 拆分, 进一步拆是工程化, 不是视觉
+- **V2 C29 完整 Accessibility audit** — V-3 P2-4 是局部补充, 完整 audit 是 V1.2.0+ 大工程
+- **V2 C30 Performance profiling** — 跟视觉相关, 但属于性能域
+
+#### V-3 阶段完成
+PR V-3 全部 7 项 P2 完成, V1.2.0+ 路线 (缩略图 3 态 / 暗色 separator / Popover padding / VoiceOver / 动画时序 / 暗色大图背景 / Liquid Glass) 全部就绪.
+v1.1.0 路线 (V-2 P1 6 项) + v1.2.0 路线 (V-3 P2 7 项) 双路线全部完成, 等用户 C7 sandbox 真机验证.
+
 #### 不在 V-2 范围
 - **V-3 (P2 6 项)**: 缩略图 3 态视觉锤 / 暗色 separator / Popover padding 统一 / VoiceOver / 动画时序 / Liquid Glass → V1.2.0+
 

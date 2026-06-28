@@ -312,7 +312,9 @@ private struct PhotoCellContent: View {
             .opacity(photo.isInTrash ? (colorScheme == .dark ? 0.65 : 0.55) : 1)
             // V5.30: image 加载完淡入
             .transition(.opacity)
-            .animation(.easeOut(duration: 0.1), value: loadedImage != nil)
+            // V6.95.5 (visual V-3 P2-5): 0.1s 字面量 → Animations.fadeIn token
+            //   收口 4 个 Animations 字面量之一 (其他 3 处是 ThumbnailEffects shimmer / DetailPane 注释 / NSView CAMediaTimingFunction — 跟 Animations 体系无关)
+            .animation(Animations.fadeIn, value: loadedImage != nil)
     }
 
     // V6.22.7: 抽 handleReorderDropDecision helper — guard chain 触发 type-check timeout
@@ -461,6 +463,17 @@ private struct PhotoCellContent: View {
             isHovered = hovering
         }
         .scaleEffect(isHovered ? 1.02 : 1.0)
+        .animation(Animations.standard, value: isHovered)
+        // V6.95.5 (visual V-3 P2-1): hover 阴影 subtle → standard 渐变
+        //   之前 V6.65 注释提了 Elevation 切换, 但实际只有 scale 1.02 — 阴影漏了
+        //   Photos 真版 hover: 微 scale + 阴影从 subtle (0.08/2/1) 升 standard (0.12/4/2)
+        //   reduce motion 时跳过阴影切换 (Animations.standard 自动检查)
+        .shadow(
+            color: (isHovered ? Elevation.standard : Elevation.subtle).color,
+            radius: (isHovered ? Elevation.standard : Elevation.subtle).radius,
+            x: (isHovered ? Elevation.standard : Elevation.subtle).x,
+            y: (isHovered ? Elevation.standard : Elevation.subtle).y
+        )
         .animation(Animations.standard, value: isHovered)
         .help(tooltipText)
         // 拖拽：V6.22.8 (Bug fix): 条件化 .draggable — 只在 cell 已选中时启用

@@ -221,6 +221,7 @@ struct MarkupSheet: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 800, minHeight: 600)
+        .accessibilityLabel("标注编辑")
         .onAppear {
             if let data = photo.markupData {
                 canvas.loadFromData(data)

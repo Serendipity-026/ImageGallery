@@ -153,14 +153,7 @@ struct ImmersivePhotoView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
                             // V6.95.1 follow-up-11: LinearGradient 高光描边 (顶 0.18 / 底 0.04) — 跟 chrome 描边一致
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                ),
-                                lineWidth: 0.5
-                            )
+                            .glassChromeHighlight(cornerRadius: Radius.sheet)
                     )
                     .shadow(color: .black.opacity(0.12), radius: 5, x: 0, y: 1)  // 极轻 ambient shadow
                     .padding(.trailing, WindowModeMetrics.immersiveOverlayEdgePadding)
@@ -244,8 +237,12 @@ struct ImmersivePhotoView: View {
     // V6.95.1: 抽出原 ZStack body 到 imageArea, 作为 HStack 左列
     private var imageArea: some View {
         ZStack {
-            // 1. 黑色背景
-            Color.black
+            // V6.95.5 (visual V-3 P2-6): Color.black → NSColor.windowBackgroundColor
+            //   之前 Color.black 字面量强制暗色, 跟系统深色模式脱钩
+            //   走 NSColor.windowBackgroundColor 系统色, 跟 macOS 系统暗色模式自动同步
+            //   Photos.app 真版 immersive 行为: 跟系统 dark/light 切换联动
+            // 1. 系统色背景
+            Color(NSColor.windowBackgroundColor)
                 .ignoresSafeArea()
 
             // 2. 大图（居中）
@@ -372,17 +369,7 @@ struct ImmersivePhotoView: View {
         .padding(.vertical, WindowModeMetrics.immersiveTopVerticalPadding)
         .background(VisualEffectMaterial())
         .clipShape(Capsule())
-        .overlay(
-            Capsule()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 0.5
-                )
-        )
+        .glassChromeHighlightCapsule()
         .padding(.horizontal, WindowModeMetrics.immersiveTopOuterHorizontal)
         .padding(.top, WindowModeMetrics.immersiveTopOuterTop)
     }
@@ -437,18 +424,8 @@ struct ImmersivePhotoView: View {
         .padding(.vertical, WindowModeMetrics.immersiveBottomVerticalPadding)
         .background(VisualEffectMaterial())
         .clipShape(Capsule())
-        // V6.95.1 follow-up-11: 1pt 高光描边 (跟顶部 chrome 对称)
-        .overlay(
-            Capsule()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 0.5
-                )
-        )
+        // V6.95.5 (visual V-3 P2-7): chrome 高光描边 → glassChromeHighlightCapsule
+        .glassChromeHighlightCapsule()
         .padding(.horizontal, WindowModeMetrics.immersiveBottomOuterHorizontal)
         .padding(.bottom, WindowModeMetrics.immersiveBottomOuterBottom)
     }
@@ -491,17 +468,8 @@ struct ImmersivePhotoView: View {
                         .environment(\.colorScheme, .dark)  // 强制 dark material, 跟 immersive 暗色一致
                 )
                 .clipShape(Circle())
-                .overlay(
-                    Circle()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: 0.5
-                        )
-                )
+                // V6.95.5 (visual V-3 P2-7): chrome 高光描边 → glassChromeHighlightCircle
+                .glassChromeHighlightCircle()
                 // V6.95.4 (visual V-2.3): 翻页按钮 shadow 改走 Elevation.dragging
                 //   0.30/8pt — 跟 Elevation.dragging 一致, 仅 y 差 1pt (2 vs 3) 是 chrome 紧密布局微调
                 .shadow(color: Elevation.dragging.color, radius: Elevation.dragging.radius, x: 0, y: 2)

@@ -25,8 +25,12 @@ struct FilterPanelView: View {
             }
             .frame(width: 260, height: panelHeight)
         }
-        .padding()
+        // V6.95.5 (visual V-3 P2-3): popover padding 16pt (系统默认) → 12pt
+        //   Photos 真版 popover 内容 12pt 内 padding, 16pt 太松
+        //   走 PopoverMetrics.padding 统一 4 popover
+        .padding(PopoverMetrics.padding)
         .frame(width: 290)
+        .accessibilityLabel("筛选面板")
     }
 
     private var titleBar: some View {
