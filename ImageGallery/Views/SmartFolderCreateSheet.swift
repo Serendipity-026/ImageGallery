@@ -24,6 +24,10 @@ struct SmartFolderCreateSheet: View {
     let onSave: (String, String, FilterState) -> Void  // name, iconName (raw SF Symbol), filterState
 
     @Environment(\.dismiss) private var dismiss
+    // V6.95.3 (visual V-1.1): colorScheme 注入 — icon preview/cell 走 Surface.selected(for:)/selectedStrong(for:)
+    //   V6.95.3 commit message 提了 5 个 view 加 @Environment(\.colorScheme) 包括 SmartFolderCreateSheet, 但实际漏了
+    //   V6.95.5.4 hotfix 补
+    @Environment(\.colorScheme) private var colorScheme
     @State private var name: String = ""
     @State private var selectedIcon: SmartFolderIcon = .star
 

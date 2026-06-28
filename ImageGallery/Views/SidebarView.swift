@@ -641,7 +641,9 @@ struct SidebarSectionHeader: View {
                 isExpanded.toggle()
             }
             .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(isExpanded ? .isExpanded : [])
+            // V6.95.5.4: 删 .isExpanded trait (不是 AccessibilityTraits 成员)
+            //   改用 .accessibilityValue 表达展开状态 — VoiceOver 读"已展开"或"已折叠"
+            .accessibilityValue(isExpanded ? "已展开" : "已折叠")
             .accessibilityLabel(title)
             .accessibilityHint(isExpanded ? "点击折叠" : "点击展开")
     }
