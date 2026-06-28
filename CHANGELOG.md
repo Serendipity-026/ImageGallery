@@ -14,6 +14,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.26 (2026-06-28) — V-6 P2 (T13): PhotoGridEmptyState useNativeStyle 决策重审
+
+V-6 P2 第 2 项实施. 9 空状态场景分 2 类 useNativeStyle 决策, 解决 T13 报告'决策冗余'.
+
+#### T13: useNativeStyle 决策属性 shouldUseNativeStyle
+
+- 之前 6 场景统一 `useNativeStyle: true` (ContentUnavailableView)
+  走 native 时 EmptyStateView 内部 style enum 派生 (圆形 backdrop + tint) 全没用到
+  决策冗余: 6 场景都是 native, 跟 V6.61 custom 视觉锤脱节
+- 改 9 场景分 2 类:
+  - `useNativeStyle = true` (2 场景, 系统 ContentUnavailableView 风格):
+    - 无搜索结果 (searchText 非空)
+    - 无图片 (首次启动, 复用 showImport 判定)
+    理由: 'app 还没内容' / '搜索无结果' 是系统感, 走系统风格更原生
+  - `useNativeStyle = false` (7 场景, V6.61 custom 圆形 backdrop 视觉锤):
+    - filter 无匹配 / 空 folder / 空 tag / 空 unfiled / 空 duplicates / 空 trash / 空 recent7Days / 空 largeFiles
+    理由: app 特有功能, custom 视觉锤 + V6.61 圆形 backdrop 视觉重量更强
+- 复用 `showImport` 私有属性判定首次启动场景, 避免逻辑重复
+
+#### 验证
+
+- 2 场景切 native 视觉 (ContentUnavailableView 系统感)
+- 7 场景保持 V6.61 custom 视觉 (圆形 backdrop + tint)
+- 切换时无 layout jumping (useNativeStyle 是 body 内的 if-else, 不会触发外部 layout 变化)
+- 切换时无 modifier 冲突 (style enum 在 native body 不用, 在 custom body 用, 二选一)
+
+#### 影响面
+
+- `PhotoGridEmptyState.swift`: 加 shouldUseNativeStyle 决策属性 + body 内 useNativeStyle 改用它
+- 单文件改动, 无调用点更新
+- EmptyStateView 本身不动 (T13 决策在 caller 层, 不动 helper)
+
 ### V6.95.25 (2026-06-28) — V-6 P2 (T12): ToastView dark mode shadow 0.55→0.40 收紧
 
 V-6 P2 第 1 项实施. dark mode toast 阴影向 macOS Photos 真版范围靠拢.
