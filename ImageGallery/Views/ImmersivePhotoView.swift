@@ -742,7 +742,7 @@ extension ImmersivePhotoView {
         // 双击也触发 chrome 重置 (跟单击行为一致)
         scheduleChromeAutoHide()
     }
-}
+
     // V6.95.35 (批 2 P1-3): 缩放快捷键辅助方法 — Photos 真版 +/=/-/0
     //   + / =  → 1.25x step 上限 8x;  -  → 0.8x step 下限 1x;  0  → reset
     private func zoomIn() {
@@ -807,3 +807,4 @@ extension ImmersivePhotoView {
         guard let image else { return (nil, false) }
         return (image, true)
     }
+}
