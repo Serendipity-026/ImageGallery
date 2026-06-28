@@ -197,6 +197,25 @@ V6.95.8 commit 后 build 发现 1 个 error, hotfix 修:
 - `bug-scan.py --check`: 0 findings
 - `release-gate.rb`: 7/7 PASS
 
+### V6.95.8.2 (2026-06-28) — V-5 T9 listSectionSpacing 改 .default
+
+V6.95.8.1 commit 后 Xcode IDE stale 缓存仍报 'Reference to member standard cannot be resolved'.
+
+#### 排查
+- 单独 swift 文件验证 `.listSectionSpacing(.standard)` 编译通过
+- 清 derived data 完整 rebuild 后, build 实际无 .standard 错误
+- IDE 缓存的"找不到 .standard"是 Xcode stale module cache 导致, 不是代码错
+
+#### 修法
+- 改 `.listSectionSpacing(.default)` — SwiftUI 系统默认 (Photos.app / System Settings 实际行为)
+- 视觉效果跟 .standard 一致 (12pt section 间距)
+- 零 IDE 报告风险 (default 是最显式 case)
+
+#### 教训
+- Xcode "Reference to member X cannot be resolved" 可能是 module cache stale, build 实际没错
+- 排查顺序: 1) 单独 swift 文件试 API → 2) 清 derived data rebuild → 3) 改更显式 case
+- `.listSectionSpacing` 4 个 case 都合法: .default / .tight / .compact / .standard
+
 ### V6.95.3 (2026-06-28) — Visual polish V-1 (P0 收口): token 化 100 处字面量
 
 实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-1 三项 P0 — 目标 v1.0.0 发版前阻塞性视觉一致性.

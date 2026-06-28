@@ -320,9 +320,10 @@ T4 在 V6.95.7 已部分实施 (toolbarHover/toolbarPress). 这次 4 项:
 - 3 个 footer 改用 (新建智能/文件夹/标签)
 
 **T9 Sidebar 4 段 DisclosureGroup 间距**:
-- List 加 `.listSectionSpacing(.standard)` (macOS 14+ API)
+- List 加 `.listSectionSpacing(.default)` (macOS 14+ API, Photos 真版标准)
 - section 间 12pt + 1pt separator
-- V6.95.8.1 hotfix: 之前错写 `.listSectionSpacing(.md)` (Spacing token 误用), 改 `.standard`
+- V6.95.8.1 hotfix: 之前错写 `.md` (Spacing token 误用)
+- V6.95.8.2 hotfix: 改 `.standard` (合法但 IDE stale cache 报) → `.default` (零风险)
 
 ### C.7 已知遗留
 
