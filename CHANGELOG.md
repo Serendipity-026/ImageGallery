@@ -64,6 +64,78 @@ V-4 P2 中 ROI 最高的 T12 实施. 用户能在 sidebar 直接拖拽 folder/ta
 
 V-4 P2 T10 (immersive 缩放手势) / T11 (toolbar 浮动 capsule) 仍待推进.
 
+### V6.95.11 (2026-06-28) — V-4 P2 T10: Immersive 大图缩放/平移手势
+
+V-4 P2 T10 实施. Photos.app 真版 immersive 缩放交互:
+- 双击大图: fit ↔ 2x 切换 (居中, 清 pan)
+- 双指捏合: 0.5x-8x 缩放 (MagnificationGesture)
+- 缩放状态 pan 拖动 (DragGesture, 仅 zoomScale > 1 时启用)
+- 翻图自动重置缩放状态 (.onChange 监听 currentPhoto.id)
+- 缩放动画 Animations.standard 跟 toolbar 一致
+
+#### 实施
+
+1. **@State 缩放/平移状态** (`ImmersivePhotoView.swift`)
+   ```swift
+   @State private var zoomScale: CGFloat = 1.0       // 1.0 = fit, > 1 = 实际像素
+   @State private var panOffset: CGSize = .zero      // 缩放状态 pan 偏移
+   @State private var lastZoomScale: CGFloat = 1.0   // MagnificationGesture start state
+   private var isZoomed: Bool { zoomScale > 1.01 }   // computed, 跟 zoomScale 同步
+   ```
+
+2. **Image 渲染链加 `.scaleEffect + .offset + .gesture`**
+   ```swift
+   Image(nsImage: displayImage)
+       .resizable()
+       .aspectRatio(contentMode: .fit)
+       .frame(maxWidth: .infinity, maxHeight: .infinity)
+       .padding(WindowModeMetrics.viewerImagePadding)
+       .scaleEffect(zoomScale, anchor: .center)
+       .offset(panOffset)
+       .animation(Animations.standard, value: zoomScale)
+       .animation(Animations.standard, value: panOffset)
+       .onTapGesture(count: 2) { handleDoubleTap() }
+       .gesture(MagnificationGesture() ... )
+       .simultaneousGesture(DragGesture() ... )
+   ```
+
+3. **handleDoubleTap** — fit ↔ 2x 切换
+   - `withAnimation(Animations.standard)` 平滑过渡
+   - 双击 zoomed 状态 → 回到 fit (清 pan)
+   - 双击 fit 状态 → 放大到 2x (居中)
+   - 双击也触发 `scheduleChromeAutoHide()` 跟单击一致
+
+4. **MagnificationGesture onChanged**
+   - 累积倍率 (`value`) 乘 `lastZoomScale` 得新 scale
+   - `min(max(newScale, 0.5), 8.0)` 限制 0.5x-8x 范围
+   - onEnded: `lastZoomScale = zoomScale` (记录当前为下次 start)
+   - 缩回 1.0 时清 pan 居中
+
+5. **DragGesture (simultaneousGesture)**
+   - 仅 `isZoomed` (zoomScale > 1.01) 时启用
+   - 平移用 `value.translation` (相对手势起点的偏移)
+   - 边界限位留给 SwiftUI clip (简化实现)
+
+6. **翻图自动重置** (.onChange)
+   - 监听 `currentPhoto?.id` 变化
+   - 翻图后 zoomScale=1.0 / panOffset=.zero / lastZoomScale=1.0
+   - 避免上张图缩放状态遗留
+
+#### 风险点 (已知)
+
+- 手势冲突: 单击 (切 chrome) vs 双击 (切 2x) — SwiftUI `count: 1/2` 用优先级配对
+- 双指缩放时若同时 pan, simultaneousGesture 并行处理 (业界标准)
+- 缩放状态 pan 无边界限位, 极端情况可能 pan 出图外 (后续可加 clamp)
+
+#### 验证
+
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- 单文件 MagnificationGesture + DragGesture 编译通过
+- `ImmersivePhotoView.swift` 0 我引入 error (剩 macro 沙盒级联 known issue, 不在改动行)
+
+V-4 P2 T11 (toolbar 浮动 capsule) 仍待推进.
+
 ### V6.95.6 (2026-06-28) — Visual polish V-4 (P0 4 项): Toolbar 4 段物理分段 + 选中态视觉锤
 
 实施 VISUAL-AUDIT-V4-2026-06-28 P0 4 项 — 工具栏 Photos.app 真版 4 段物理分组 + sort/view 选中态视觉锤 + 字号统一 + immersive 大图背景修正.

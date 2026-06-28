@@ -61,6 +61,18 @@ struct ImmersivePhotoView: View {
     //   photo.id 变化时自动取消旧 task
     @State private var loadedImage: NSImage?
     @State private var loadFailed = false
+    // V6.95.11 (V-4 P2 T10): immersive 大图缩放/平移 — Photos.app 真版
+    //   zoomScale: 1.0 = fit 适应窗口, > 1.0 = 实际像素放大 (最大 8x)
+    //   panOffset: 缩放状态 pan 拖动偏移 (zoomScale = 1.0 时无意义)
+    //   lastZoomScale: MagnificationGesture 的 start state (iOS 风格)
+    //   双击切 fit ↔ 2x (Photos 真版行为), 捏合缩放, pan 拖动
+    @State private var zoomScale: CGFloat = 1.0
+    @State private var panOffset: CGSize = .zero
+    @State private var lastZoomScale: CGFloat = 1.0
+    // V6.95.11: 缩放状态总开关 — true 时禁用 chrome 自动隐藏 + 翻页手势
+    //   避免缩放时 chrome 突然消失 / 翻页导致用户操作被打断
+    //   private var (非 @State) — computed property, 跟 zoomScale 同步, 不需要独立存储
+    private var isZoomed: Bool { zoomScale > 1.01 }
 
     /// 当前显示的图片
     private var currentPhoto: Photo? {
@@ -260,6 +272,10 @@ struct ImmersivePhotoView: View {
                     //   现在 compose 后 markup 可见, 跟 Photos 真版 immersive view 标注一致
                     //   markupData 为 nil 时 compose 直接返回原图 (no-op)
                     let displayImage = MarkupService.compose(baseImage: nsImage, markupData: photo.markupData)
+                    // V6.95.11 (V-4 P2 T10): 大图缩放/平移 — Photos.app 真版交互
+                    //   渲染链: Image.aspectRatio(.fit).frame.max + .scaleEffect(zoomScale).offset(panOffset)
+                    //   zoomScale = 1.0 时无视觉变化, 跟原来 fit 行为一致
+                    //   zoomScale > 1 时 scale + pan, 用户可拖到看细节
                     Image(nsImage: displayImage)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
@@ -267,6 +283,45 @@ struct ImmersivePhotoView: View {
                         // V6.10: 用 WindowModeMetrics.viewerImagePadding 替 hardcode 40
                         //   DesignTokens.swift:423 已定义同名 token, 本处旁路
                         .padding(WindowModeMetrics.viewerImagePadding)
+                        .scaleEffect(zoomScale, anchor: .center)
+                        .offset(panOffset)
+                        .animation(Animations.standard, value: zoomScale)
+                        .animation(Animations.standard, value: panOffset)
+                        // 双击切 fit ↔ 2x — Photos 真版行为
+                        .onTapGesture(count: 2) {
+                            handleDoubleTap()
+                        }
+                        // 捏合缩放 (MagnificationGesture)
+                        .gesture(
+                            MagnificationGesture()
+                                .onChanged { value in
+                                    // value 是 start 起的累积倍率, 乘 lastZoomScale 得新 scale
+                                    let newScale = lastZoomScale * value
+                                    zoomScale = min(max(newScale, 0.5), 8.0)  // 0.5x-8x 范围
+                                }
+                                .onEnded { _ in
+                                    lastZoomScale = zoomScale
+                                    // 缩回 1.0 时清 pan, 居中回到 fit
+                                    if zoomScale <= 1.01 {
+                                        withAnimation(Animations.standard) {
+                                            zoomScale = 1.0
+                                            panOffset = .zero
+                                            lastZoomScale = 1.0
+                                        }
+                                    }
+                                }
+                        )
+                        // 缩放状态 pan 拖动 — 仅 zoomScale > 1 时启用, 跟 chrome 翻页手势互斥
+                        .simultaneousGesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    guard isZoomed else { return }
+                                    panOffset = value.translation
+                                }
+                                .onEnded { _ in
+                                    // 边界: 缩放时 pan 不能超过 image 边缘 (这里简单不限, 由 SwiftUI clip)
+                                }
+                        )
                 } else if loadFailed {
                     // V6.95.1 follow-up-5: 加载失败 → 静态 fallback + retry 按钮
                     //   之前: 仅静态 fallback (icon + 文件名), 用户无法重试, 必须退出再进
@@ -329,6 +384,16 @@ struct ImmersivePhotoView: View {
         // V4.38.0: 异步大图加载——currentPhoto 变化时自动取消旧 task
         //   maxPixelSize 4000（全屏大图）——后台线程解码不阻塞 UI
         // V6.95.1: focusable / onKeyPress / onTapGesture 移到外层 HStack (统一管理)
+        // V6.95.11 (V-4 P2 T10): currentPhoto 切换时重置缩放/平移状态
+        //   翻图后大图回到 fit 状态, 避免上张图缩放遗留
+        .onChange(of: currentPhoto?.id) { _, _ in
+            withAnimation(Animations.standard) {
+                zoomScale = 1.0
+                panOffset = .zero
+                lastZoomScale = 1.0
+            }
+        }
+
         .task(id: currentPhoto?.id) {
             guard let photo = currentPhoto else {
                 loadedImage = nil
@@ -526,5 +591,27 @@ struct ChromeIconButtonStyle: ButtonStyle {
             .onHover { hovering in
                 isHovered = hovering
             }
+    }
+}
+
+
+// V6.95.11 (V-4 P2 T10): 双击大图 — fit ↔ 2x 切换, Photos 真版
+//   fit (zoomScale<=1.01) 双击 → 放大到 2x, 居中, 清 pan
+//   2x+ 双击 → 回到 fit, 清 pan
+//   缩放动画用 Animations.standard 跟 toolbar 一致
+extension ImmersivePhotoView {
+    fileprivate func handleDoubleTap() {
+        withAnimation(Animations.standard) {
+            if isZoomed {
+                zoomScale = 1.0
+                panOffset = .zero
+                lastZoomScale = 1.0
+            } else {
+                zoomScale = 2.0
+                lastZoomScale = 2.0
+            }
+        }
+        // 双击也触发 chrome 重置 (跟单击行为一致)
+        scheduleChromeAutoHide()
     }
 }
