@@ -14,6 +14,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.20 (2026-06-28) — V-6 P1 (T5/T6): Settings 详情底 44pt + Popover row 28pt
+
+V-6 P1 路线头 2 项实施. 设置面板底部呼吸收紧 + popover 选项行点击区改善.
+
+#### T5: SettingsView 详情底部 32pt → 44pt (Spacing.xl + Spacing.xxl)
+
+- 之前 `.padding(.bottom, Spacing.xl + 32)` = 52pt 偏松, System Settings 实际 24-32pt
+- 改 `.padding(.bottom, Spacing.xl + Spacing.xxl)` = 20+24 = 44pt — 视觉呼吸保留, 小窗口利用率更高
+- 顶部 16pt / 左右 20pt 不动 (V6.90.5 chrome 整合范式)
+- 5 categories 总占用空间收紧, 滚动减少
+
+#### T6: OptionListPopoverController row 24pt → 28pt
+
+- 24pt 鼠标精确定位困难, 28pt 是 Photos 真版 popover row 范式
+- Apple HIG 触屏 44pt 建议, 鼠标 popover 28-30pt 是 macOS 折中
+- 跟 RatingRowView 26pt 接近, 视觉对齐
+- popover 总高度自动 +N pt (scrollView 容纳, 不需改)
+- 选中 6% accent bg (V5.80) 跟新行高比例更协调
+
 ### V6.95.19 (2026-06-28) — V-6 P0 (T1-T4): 详情空态范式 + Duplicates destructive + 过时注释清理 + EmptyState 紧凑化
 
 V-6 P0 4 项实施. 详情区视觉重量平衡 + Duplicates 操作不可逆暗示 + 注释跟实现同步 + EmptyState 紧凑化.
