@@ -14,6 +14,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.30 (2026-06-28) — polish P0-3 残部: Typography 字面量收口 (6 chrome + 1 section token)
+
+polish plan P0-3 typography 收口实施. 6 处 ImmersivePhotoView chrome 浮层 .font 字面量 + 1 处
+DateSectionHeader 折叠 chevron 走 Typography token, 新增 6 个 chrome/section 专用 font token.
+
+#### 现状 (P0-3 残部)
+
+polish plan VISUAL-POLISH-PLAN-2026-06-28.md P0-3 是 V-1 stage typography 字面量收口 (原列 51 处),
+V-1 polish 阶段已 P0-3 主体完成, 主 UI 11-28pt 字号体系 (caption / sectionHeader / toolbarTitle / listTitle /
+listSubtitle / immersiveCount / immersiveIndexMono / heroBackdropIcon 等) 全部 token 化. 残部是
+ImmersivePhotoView chrome 浮层 6 处字面 (filename / xmark / 2×chevron / index / island icon) + 段头折叠
+chevron 1 处 — polish plan 没明列, 但本质同类型字面.
+
+#### 改造
+
+6 个新 Typography token (DesignTokens.swift):
+
+| Token | 字号 / weight / design | 用途 |
+|-------|------------------------|------|
+| `chromeFileName` | 13pt regular | ImmersivePhotoView 顶部 filename preview |
+| `chromeCloseIcon` | 12pt semibold | ImmersivePhotoView 顶部 xmark close |
+| `chromeChevron` | 14pt semibold | ImmersivePhotoView 底部 prev/next chevron |
+| `chromeIndex` | 13pt semibold rounded + monospacedDigit | ImmersivePhotoView '1/5' 计数 |
+| `chromeIslandIcon` | 18pt semibold | ImmersivePhotoView 56x56 浮岛 button icon |
+| `sectionChevron` | 9pt semibold | DateSectionHeader 12x12 折叠 chevron |
+
+7 处字面量替换:
+- `ImmersivePhotoView.swift`: chromeFileName × 1, chromeCloseIcon × 1, chromeChevron × 2,
+  chromeIndex × 1, chromeIslandIcon × 1
+- `DateSectionHeader.swift`: sectionChevron × 1
+
+#### 设计决策
+
+chrome 5 token 集中放在 `heroBackdropIcon` 之后独立注释段, 跟 main UI 字号体系 (11-28pt) 显式
+分族 (chrome 9-18pt). 注释明确标注 'chrome 浮层专用, 跟 main UI 字号体系区分, 跟 immersiveCount
+(44pt) / immersiveIndexMono (22pt) 同族' — 避免后续误把 chrome 字号用到主 UI 或反之.
+
+#### 验证
+
+- `python3 bug-scan.py --check` → **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- `ruby scripts/release-gate.rb` → **7/7 PASS** (sandbox / hardened-runtime / entitlements /
+  privacy-manifest / notarization-ci / release.yml / pbxproj 全部 OK)
+
 ### V6.95.29 (2026-06-28) — polish P0-1 残部: PhotoThumbnailView tintOpacity 走 Surface token
 
 polish plan P0-1 残部实施. 缩略图 5 档选中态 tint 从 hardcode Double 改为 colorScheme-aware token.
