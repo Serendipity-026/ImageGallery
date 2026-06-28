@@ -14,6 +14,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.29 (2026-06-28) — polish P0-1 残部: PhotoThumbnailView tintOpacity 走 Surface token
+
+polish plan P0-1 残部实施. 缩略图 5 档选中态 tint 从 hardcode Double 改为 colorScheme-aware token.
+
+#### 现状 (P0-1 残部)
+
+polish plan VISUAL-POLISH-PLAN-2026-06-28.md P0-1 列了 4 处字面 (BoxSelectionOverlay/ActiveFiltersBar/
+PhotoThumbnailView/SidebarView) — V6.95.3 visual V-1.1 阶段已 P0-1 大部分完成, 4 处 view 全部改用
+`Surface.selected(for: colorScheme)`. 残部是 V6.95.15 (V-5 T2) 加 CellSelectionState 5 档时引入的
+PhotoThumbnailView tintOpacity 5 档 hardcode Double — polish plan 没明列, 但本质同类型字面.
+
+#### 改造
+
+`CellSelectionState.tintOpacity: Double` → `tintColor(for: ColorScheme) -> Color`:
+- .none / .hover: `Color.clear` (0 opacity, 不变)
+- .focused: `Surface.hover` (0.06) — 弱于 selected, 表达"次要选中"
+- .single:  `Surface.selected(for: colorScheme)` (0.15 light / 0.22 dark) — 略强于原 0.10
+- .multi:   `Surface.selectedStrong(for: colorScheme)` (0.18 light / 0.26 dark) — 略强于原 0.18
+
+dark mode 视觉重量自动增强 (0.10→0.22, 0.18→0.26) — 暗色下选中态可见性提升
+这是 polish plan 重点: 'Surface.selected(for:) 已加但 0 处使用, 修起来很容易'
+
+`PhotoCellContent.cellSelectionOverlay` 调用点:
+- `Color.accentColor.opacity(state.tintOpacity)` → `state.tintColor(for: colorScheme)`
+- 0.9 描边保留字面 — 接近 1.0 全饱和, 无对应 token (跟 accentEmphasis 0.6 差太远)
+- `colorScheme` 是 sub-view `PhotoCellContent` 自己的 `@Environment` (line 153), 不用新加
+
+#### 未动 (设计意图, 不在 P0-1 残部范围)
+
+- `EmptyStateView.accent 0.12` — 4 case 对称 (accent/neutral/warning/destructive 全 0.12),
+  是 empty state 内部设计 token 跟 selected 系列语义不同, 不属 P0-1 范围
+- `PhotoThumbnailView 0.9 描边` — 全饱和描边, 无对应 token
+- `MainSplitView.bgOpacity` 0.12/0.18/0.22 — toolbar 动态状态 (pressed/toggled/hover),
+  原注释明确'不用 Surface.selected (那是 sidebar 的)', 保持设计意图
+- `SidebarView 0.4 drop target shadow` / `0.08/0.0 hover` — 无对应 token
+
+#### 影响面
+
+- `PhotoThumbnailView.swift` 单文件, CellSelectionState.tintOpacity 改 tintColor(for:)
+- 无调用点更新 (cellSelectionOverlay 内部使用, 5 档 enum API 兼容)
+- 0.9 描边字面保留 + 加注释解释
+
 ### V6.95.28 (2026-06-28) — T10 audit follow-up: 修 ⌘F 聚焦搜索框真 broken
 
 V6.95.24 T10 重构时发现 `onFocusSearch` (⌘F 聚焦搜索框) 真 broken. 本 commit 修.
