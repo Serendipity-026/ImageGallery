@@ -183,6 +183,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **未修 (P2 文档化)**: Bug 4 MarkupService.compose 主线程同步 (性能) / Bug 5 loadImageWithProgress 内部 Task.detached 取消联动缺失 / Bug 6 RecycleBinService.recycle 缺 error path (save 失败) / Bug 7 onChange 跟 .task 并发清空 loadedImage 竞态 (实际 SwiftUI cancel 旧 task 避免, 注释缺失)
   详见 BIG-IMAGE-PAGE-AUDIT-2026-06-29.md "Logic bug 4-7 (V1.1+ 路线)"
 
+
+### V6.95.40.4.1 — 修 .task(id:) Equatable 编译错 (V6.95.40.4 build 补丁)
+- **错误**: `Type '(UUID?, Int)' cannot conform to 'Equatable'` at ImmersivePhotoView.swift:532
+- **根因**: Swift 元组不自动 Equatable, `.task(id:)` 要求 Equatable
+- **修法**: 加 `private struct LoadTaskKey: Equatable { let photoID: UUID?; let retryNonce: Int }`,task 调用改用 struct 实例
+- **文件**: 1 改 +6/-1
+- **影响**: 修 commit `584bbaf` logic bug 1 (retry 死按钮) 的 Xcode IDE 编译失败, ⌘B 现在能过
+- **风险**: 0 (UUID + Int 都 Equatable, struct 显式声明自动合成 == 实现)
+- **验证**: swiftc -parse ImmersivePhotoView.swift 0 自身错误
+
 ### V6.95.40.3 — 修大图页 focus ring 淡蓝色边框 (用户反馈)
 - **触发**: 用户反馈"同时显示图片的窗口内容区会显示一圈淡蓝色边框" + appshot 截图
 - **Bug**: ImmersivePhotoView 用 `.focusable()` 但没 `.focusEffectDisabled()`

@@ -74,6 +74,12 @@ struct ImmersivePhotoView: View {
     //   SwiftUI 不会重跑 task → retry 按钮无效, 旧 loadFailed 状态被吞
     //   现在: retry 同时自增 retryNonce, .task(id: ...retryNonce) 监听, task 取消重跑
     @State private var retryNonce: Int = 0
+    // 2026-06-29 fix: LoadTaskKey — 包装 (UUID?, Int) 让 .task(id:) 满足 Equatable
+    //   Swift 元组不自动 Equatable, 用 struct 显式实现
+    private struct LoadTaskKey: Equatable {
+        let photoID: UUID?
+        let retryNonce: Int
+    }
     // V6.95.11 (V-4 P2 T10): immersive 大图缩放/平移 — Photos.app 真版
     //   zoomScale: 1.0 = fit 适应窗口, > 1.0 = 实际像素放大 (最大 8x)
     //   panOffset: 缩放状态 pan 拖动偏移 (zoomScale = 1.0 时无意义)
@@ -529,7 +535,7 @@ struct ImmersivePhotoView: View {
         //   现在: 拆 3 阶段更新 loadProgress (0.1 → 0.4 → 0.8 → 1.0), UI 浮岛显示 "32%"
         //   仍用 ImageLoader (不动公共 API), 改用 loadImageWithProgress 私有分步版本
         // 2026-06-29 fix (logic bug 1): .task 监听 retryNonce — retry 触发重跑
-        .task(id: (currentPhoto?.id, retryNonce)) {
+        .task(id: LoadTaskKey(photoID: currentPhoto?.id, retryNonce: retryNonce)) {
             guard let photo = currentPhoto else {
                 loadedImage = nil
                 loadProgress = 0
