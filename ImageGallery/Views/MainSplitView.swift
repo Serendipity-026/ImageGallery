@@ -387,7 +387,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                         //   12pt 跟 Spacing.md 等值, 但语义是"popover row", token 化更明确
                         .padding(.horizontal, PopoverMetrics.padding).padding(.vertical, 5)
                         .background(mode == viewMode ? Surface.selected(for: colorScheme) : Color.clear)
-                        .cornerRadius(4)
+                        // V6.95.32 (polish P1-2 残部): 4pt → Radius.xs (V6.63 P5.2 已加 token)
+                        //   popover item 选中态背景层圆角, 跟 KeyboardShortcutsSheet 4pt chip 同族
+                        //   macOS popover item 选中态 4pt 是 NSMenuItem 内置范式
+                        .cornerRadius(Radius.xs)
                     }
                 }
                 .padding(Spacing.xsPlus).frame(width: LayoutMetrics.popoverNarrow)
@@ -534,7 +537,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(isActive ? Surface.selected(for: colorScheme) : Color.clear)
-        .cornerRadius(4)
+        // V6.95.32 (polish P1-2 残部): 4pt → Radius.xs (V6.63 P5.2 已加 token)
+        //   sortFieldRow 选中态背景层圆角, 跟 viewMode popover item 同族
+        //   macOS sort menu 选中态 4pt 是 NSMenuItem 内置范式
+        .cornerRadius(Radius.xs)
         .contentShape(Rectangle())
     }
 
