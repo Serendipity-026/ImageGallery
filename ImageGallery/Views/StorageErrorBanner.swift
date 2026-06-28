@@ -59,7 +59,7 @@ struct StorageErrorBanner: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(Copy.close)
+            .help(Copy.toastCloseHelp)  // V6.37.5 已有 "关闭" key, 跟 ImmersivePhotoView close 语义一致
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
