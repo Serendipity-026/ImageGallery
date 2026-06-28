@@ -602,6 +602,11 @@ struct ImmersivePhotoView: View {
         .glassChromeHighlightCapsule()
         .padding(.horizontal, WindowModeMetrics.immersiveTopOuterHorizontal)
         .padding(.top, WindowModeMetrics.immersiveTopOuterTop)
+        // 2026-06-29 P0-A1: 加 .frame(maxWidth: 720) — chrome 变"居中宽 pill"
+        //   之前: chrome 宽度 = 内容宽 (~280-400pt), 大窗口下 chrome 看起来"小"
+        //   修后: 720pt 居中宽 pill, 1400pt 屏占 51%, 视觉"浮岛居中"
+        //   Photos 真版 immersive chrome 严格 600-720pt 宽, 跟随窗口自适应
+        .frame(maxWidth: 720)
     }
 
     private var bottomChrome: some View {
@@ -665,6 +670,8 @@ struct ImmersivePhotoView: View {
         .glassChromeHighlightCapsule()
         .padding(.horizontal, WindowModeMetrics.immersiveBottomOuterHorizontal)
         .padding(.bottom, WindowModeMetrics.immersiveBottomOuterBottom)
+        // 2026-06-29 P0-A1: 加 .frame(maxWidth: 720) — 跟 topChrome 对称
+        .frame(maxWidth: 720)
     }
 
     // MARK: - 翻页

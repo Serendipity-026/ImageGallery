@@ -518,16 +518,17 @@ enum LayoutMetrics {
     static let popoverMedium: CGFloat = 200
 
     // MARK: - V6.95.6 (visual V-4 T3): Toolbar 专用尺寸
-    /// 17pt — toolbar SF Symbol 标准 icon 尺寸
-    ///   Photos.app Sonoma+ 系统 toolbar 严格 17pt, SwiftUI Label 默认 14pt 偏小
-    ///   7 个 toolbar button 显式用 .font(.system(size: LayoutMetrics.toolbarIcon)) 覆盖
-    ///   17pt 跟 macOS 系统 toolbar 视觉对齐 — 跟 iconXs(16) 略大, 表达"主操作"视觉锤
-    static let toolbarIcon: CGFloat = 17
-    /// V6.95.7 (V-5 打磨): toolbar button 视觉框 29×29
-    ///   17pt icon + 6pt 上下 padding = 29pt 视觉高度 (Photos 真版 toolbar button 严格 28-30pt)
-    ///   固定 frame 让 hover bg 圆角矩形 视觉尺寸一致, 不用 SwiftUI intrinsic content size 推断
-    ///   Photos 真版: 所有 toolbar button 视觉尺寸一致, 包括 sort popover 展开期间也不变
-    static let toolbarFrame: CGFloat = 29
+    /// 2026-06-29 P0 toolbar polish: 17pt → 15pt
+    ///   Photos.app Sonoma+ 系统 toolbar 严格 15pt SF Symbol (NSToolbar standardSize)
+    ///   17pt 偏大, 跟系统 NSToolbar 视觉不对齐
+    ///   7 个 toolbar button 仍显式用 .font(.system(size: LayoutMetrics.toolbarIcon))
+    static let toolbarIcon: CGFloat = 15
+    /// 2026-06-29 P0 toolbar polish: 29pt → 28pt
+    ///   macOS NSToolbar standardItemHeight 严格 28pt (Photos 真版)
+    ///   15pt icon + (28-15)/2 = 6.5pt 上下 padding (SwiftUI 取整 ≈ 6pt)
+    ///   固定 frame 让 hover bg 圆角矩形 视觉尺寸严格 28pt, 跟系统 toolbar 对齐
+    ///   之前 29pt 偏大 1pt, 7 个 button 视觉"略胖"
+    static let toolbarFrame: CGFloat = 28
 }
 
 // MARK: - V6.63 (P5.4): Sheet metrics — sheet / window 尺寸字面量收口
@@ -874,11 +875,17 @@ enum WindowModeMetrics {
     //   因为 bottom chrome 含翻页箭头 + 索引 + 进度条, 需要更宽水平空间避免拥挤
 
     /// 顶部 chrome 内距——上下 (文件名 + 关闭按钮)
-    static let immersiveTopVerticalPadding: CGFloat = 10
+    /// 2026-06-29 P0 immersive polish: 10pt → 8pt
+    ///   Photos 真版 immersive chrome vertical padding 6-8pt, chrome 高度更紧凑 (~32pt vs 40pt)
+    ///   10pt 偏松, 浮岛感弱
+    static let immersiveTopVerticalPadding: CGFloat = 8
     /// 顶部 chrome 内距——左右
     static let immersiveTopHorizontalPadding: CGFloat = Spacing.lg
     /// 底部 chrome 内距——上下 (翻页箭头 + 索引 + 进度条)
-    static let immersiveBottomVerticalPadding: CGFloat = Spacing.md
+    /// 2026-06-29 P0 immersive polish: Spacing.md(12pt) → 10pt
+    ///   Photos 真版 immersive chrome 8-10pt, 底部因有 chevron + 索引 + 进度条 3 行稍大于顶
+    ///   Spacing.md 12pt 偏松, 浮岛高度偏大
+    static let immersiveBottomVerticalPadding: CGFloat = 10
     /// 底部 chrome 内距——左右 (宽于顶部, 因为有 3 段内容)
     static let immersiveBottomHorizontalPadding: CGFloat = 32
     /// 顶部 chrome 外距——左右 (屏幕边缘到 pill 的距离)

@@ -245,6 +245,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #
 
+
+### V6.95.42 — 大图页 + Toolbar P0 5 项 polish (Photos / Finder 真版对齐)
+- **P0-A1 chrome 居中宽 720pt**: topChrome/bottomChrome 加 .frame(maxWidth: 720)
+  - 之前: chrome 宽 = 内容宽 (~280-400pt), 大窗口下 chrome 视觉"小"
+  - 修后: 720pt 居中宽 pill, 1400pt 屏占 51% — Photos 真版 immersive chrome 范式
+- **P0-A2 chrome vertical padding 紧凑**: topVertical 10→8, bottomVertical 12→10
+  - 之前: chrome 高度 40-44pt, 偏松
+  - 修后: 32-36pt, 跟 Photos 真版一致, 浮岛感强
+- **P0-B1 toolbar 28pt 严格高度**: toolbarIcon 17→15, toolbarFrame 29→28
+  - 之前: 17pt icon + 29pt frame, 偏大 1pt
+  - 修后: 15pt icon + 28pt frame, 严格 NSToolbar standardItemHeight
+- **P0-B2 toolbar button 间距 4pt**: selectionSection 3 button 合并单 ToolbarItem, 内 HStack spacing 4pt
+  - 之前: 3 个独立 ToolbarItemGroup, SwiftUI 自动加 segment gap (~8pt), 视觉"散"
+  - 修后: 单 group + HStack 4pt 间距, 7 button 视觉紧凑 — Photos 真版 toolbar
+- **P0-B3 slider 改 .automatic**: layoutSection placement .secondaryAction → .automatic
+  - 之前: slider 在 secondaryAction 段, 跟前后 button 视觉断层
+  - 修后: slider 跟前后 button 同一段, 视觉连续 — Photos 真版 slider 范式
+- **文件**: 3 改 DesignTokens.swift + MainSplitView.swift + ImmersivePhotoView.swift
+- **影响**: 大图页 chrome 变"居中宽 pill" + toolbar 跟 Photos 真版 NSToolbar 视觉对齐
+- **风险**: 0 (纯视觉 polish, placement/tokens 调整, 不影响 hit testing)
+- **验证**: swiftc -parse 0 自身错误
+
 ### V6.95.41.1 — Toolbar slider 4 项 polish (基于截图反馈)
 - **P0-1 胶囊饱满**: slider 胶囊 padding(8,3) → padding(8,5)
   - 之前: 胶囊高 22pt, slider thumb (14pt) 几乎贴胶囊边缘, 比例失调

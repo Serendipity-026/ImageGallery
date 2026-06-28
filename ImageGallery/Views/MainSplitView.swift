@@ -271,34 +271,35 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     // V-4 T1 段 1: 选择操作 (.automatic) — 导出/删除/预览
     @ToolbarContentBuilder
     private var selectionSection: some ToolbarContent {
-        ToolbarItemGroup(placement: .automatic) {
-            Button { toolbarActions.onExport() } label: {
-                Label("导出", systemImage: "square.and.arrow.up")
-                    .font(.system(size: LayoutMetrics.toolbarIcon))
+        // 2026-06-29 P0-B2: 3 button 合并单 ToolbarItemGroup, 内 HStack spacing 4pt
+        //   之前: 3 个独立 ToolbarItemGroup(.automatic), SwiftUI 自动加 segment gap (~8pt), 视觉"散"
+        //   修后: 单 group + HStack 4pt 间距, 7 button 视觉紧凑 — Photos 真版 toolbar 范式
+        ToolbarItem(placement: .automatic) {
+            HStack(spacing: 4) {
+                Button { toolbarActions.onExport() } label: {
+                    Label("导出", systemImage: "square.and.arrow.up")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
+                }
+                .toolbarSymbolButton()
+                .help("导出")
+                .accessibilityLabel("导出")
+                Button { toolbarActions.onDelete() } label: {
+                    Label("删除", systemImage: "trash")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
+                }
+                .toolbarSymbolButton()
+                .disabled(selectionEmpty)
+                .help("删除")
+                .accessibilityLabel("删除")
+                Button { toolbarActions.onQuickLook() } label: {
+                    Label("预览", systemImage: "eye")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
+                }
+                .toolbarSymbolButton()
+                .disabled(selectionEmpty || !selectionSingle)
+                .help("快速查看 (空格)")
+                .accessibilityLabel("预览")
             }
-            .toolbarSymbolButton()
-            .help("导出")
-            .accessibilityLabel("导出")
-        }
-        ToolbarItemGroup(placement: .automatic) {
-            Button { toolbarActions.onDelete() } label: {
-                Label("删除", systemImage: "trash")
-                    .font(.system(size: LayoutMetrics.toolbarIcon))
-            }
-            .toolbarSymbolButton()
-            .disabled(selectionEmpty)
-            .help("删除")
-            .accessibilityLabel("删除")
-        }
-        ToolbarItemGroup(placement: .automatic) {
-            Button { toolbarActions.onQuickLook() } label: {
-                Label("预览", systemImage: "eye")
-                    .font(.system(size: LayoutMetrics.toolbarIcon))
-            }
-            .toolbarSymbolButton()
-            .disabled(selectionEmpty || !selectionSingle)
-            .help("快速查看 (空格)")
-            .accessibilityLabel("预览")
         }
     }
 
@@ -414,7 +415,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   Photos 真版 view options 模式: toolbar 内嵌 slider (SwiftUI Slider 在 macOS 是 NSSlider)
     @ToolbarContentBuilder
     private var layoutSection: some ToolbarContent {
-        ToolbarItemGroup(placement: .secondaryAction) {
+        // 2026-06-29 P0-B3: slider 改 .secondaryAction → .automatic
+        //   之前: slider 在 .secondaryAction 段, 跟前后 button 视觉断层 (有 segment gap)
+        //   修后: .automatic, 跟 filter/import 同一段, 视觉连续 — Photos 真版 slider 范式
+        ToolbarItem(placement: .automatic) {
             // V6.95.41 (P0-1+P1-4 toolbar polish): slider 套 capsule + S/L 端点 hint
             //   P0-1 之前: slider 直接放 toolbar, 跟前/后按钮视觉平铺, 缺乏"控件容器感"
             //   P0-1 修法: 套 .quaternary 35% Capsule 容器, 内 padding 4×8 — Photos 真版 view options 滑块范式
