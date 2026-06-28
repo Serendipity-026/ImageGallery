@@ -162,11 +162,9 @@ struct SidebarView: View {
                     ForEach(smartFolders) { sf in
                         smartFolderRow(sf)
                     }
-                    Button(action: onCreateSmartFolder) {
+                    SidebarFooterButton(action: onCreateSmartFolder) {
                         Label(Copy.sidebarNewSmartFolder, systemImage: "sparkles")
                     }
-                    .buttonStyle(.plain)
-                    .font(Typography.sidebarCount)
                 } label: {
                     SidebarSectionHeader(Copy.sidebarSectionSmartFolders, isExpanded: $isSmartFoldersExpanded)
                 }
@@ -177,14 +175,12 @@ struct SidebarView: View {
                 ForEach(folders) { folder in
                     folderSidebarRow(folder)
                 }
-                Button {
+                SidebarFooterButton {
                     newFolderName = ""
                     showingNewFolderAlert = true
                 } label: {
                     Label(Copy.newFolder, systemImage: "plus.circle")
                 }
-                .buttonStyle(.plain)
-                .font(Typography.sidebarCount)
             } label: {
                 SidebarSectionHeader(Copy.sidebarSectionFolders, isExpanded: $isFoldersExpanded)
             }
@@ -208,14 +204,12 @@ struct SidebarView: View {
                     }
                 }
 
-                Button {
+                SidebarFooterButton {
                     newTagName = ""
                     showingNewTagAlert = true
                 } label: {
                     Label(Copy.newTag, systemImage: "plus.circle")
                 }
-                .buttonStyle(.plain)
-                .font(Typography.sidebarCount)
             } label: {
                 SidebarSectionHeader(Copy.sidebarSectionTags, isExpanded: $isTagsExpanded)
             }
@@ -250,6 +244,11 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
         .listRowSeparator(.hidden)
+        // V6.95.8 (V-5 T9): 4 段 DisclosureGroup section 间距 — macOS 14+ listSectionSpacing
+        //   之前 4 段紧贴, section 间无 breathing room
+        //   .listSectionSpacing(.md) 让 section 间 12pt 间距 + 1pt 系统 separator
+        //   Photos 真版 sidebar: section 间 8-12pt + 1pt subtle separator
+        .listSectionSpacing(.md)
         // V6.96: 顶部 + 底部 padding — 跟 macOS 真版 sidebar 一致 (breathing room)
         //   之前 List 顶/底贴 sidebar 边缘, 视觉上挤
         //   12pt 上下 — macOS Sonoma+ System Settings sidebar 顶/底 padding 标准
@@ -646,6 +645,37 @@ struct SidebarSectionHeader: View {
             .accessibilityValue(isExpanded ? "已展开" : "已折叠")
             .accessibilityLabel(title)
             .accessibilityHint(isExpanded ? "点击折叠" : "点击展开")
+    }
+}
+
+// V6.95.8 (V-5 T8): Sidebar footer button — 3 个新建入口 (智能/文件夹/标签) 统一视觉锤
+//   之前 3 个 footer 用 ButtonStyle(.plain) + Typography.sidebarCount, 跟普通 row 视觉无差
+//   用户找不到"新建"入口
+//   Photos 真版: footer button 用 secondary text color + 8pt opacity, 微妙但可识别
+//   hover 升 1.0 opacity (标准 hover 反馈) + accent tint
+//   抽 SidebarFooterButton 组件: 集中 8pt horizontal padding + 0.85 opacity + hover 视觉锤
+struct SidebarFooterButton<Label: View>: View {
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            label()
+                .font(Typography.sidebarCount)
+                .foregroundStyle(isHovered ? Color.accentColor : .secondary)
+                .opacity(isHovered ? 1.0 : 0.85)
+                .padding(.horizontal, Spacing.sm)
+                .padding(.vertical, Spacing.xs)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.sm)
+                        .fill(Color.accentColor.opacity(isHovered ? 0.08 : 0.0))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(Animations.toolbarHover, value: isHovered)
     }
 }
 

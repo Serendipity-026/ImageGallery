@@ -833,8 +833,12 @@ enum WindowModeMetrics {
     //   toolbar 高度 = ToolbarStyle.height = 52pt, + 8pt 间距 = 60pt
     /// 顶部 chrome 外距——上 (主内容区顶部, 避开 toolbar 52pt + 间距 8pt = 60pt)
     static let immersiveTopOuterTop: CGFloat = 60
-    /// 底部 chrome 外距——左右
-    static let immersiveBottomOuterHorizontal: CGFloat = 60
+    /// V6.95.8 (V-5 T6): 底部 chrome 外距——左右 60pt → 32pt (Spacing.xxl)
+    ///   之前 top 用 immersiveTopOuterHorizontal = Spacing.xxl (24pt), bottom 用 60pt
+    ///   两个 chrome 视觉宽度感不对齐 — top 窄, bottom 宽, 浮岛不对称
+    ///   Photos 真版 immersive: 上下两个 chrome pill 视觉宽度感一致 (浮岛模式)
+    ///   32pt 跟 top 对齐, 留出 24pt 屏边到 chrome 距离, Photos 真版实际节奏
+    static let immersiveBottomOuterHorizontal: CGFloat = Spacing.xxl
     // V6.95.1 part 6 follow-up-9: 底部 chrome 落在主内容区底部 (避开 status bar 28pt + 间距 8pt = 36pt)
     //   之前 Spacing.xxl = 32pt, 贴窗口底. 现在 36pt, 跟主内容区底部对齐
     /// 底部 chrome 外距——下 (主内容区底部, 避开 status bar + 间距)

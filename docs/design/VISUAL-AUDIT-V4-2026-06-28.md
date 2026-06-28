@@ -301,7 +301,29 @@ V-4 P0 (V6.95.6) 已落地 4 段物理分段 + 选中态 + 字号统一. 进一�
 
 **新增 token**: `LayoutMetrics.toolbarFrame: CGFloat = 29`
 
-### C.6 已知遗留
+### C.6 V6.95.8 — V-5 P1 其余 4 项
+
+T4 在 V6.95.7 已部分实施 (toolbarHover/toolbarPress). 这次 4 项:
+
+**T6 Immersive chrome 间距修复**:
+- `immersiveBottomOuterHorizontal` 60pt → 32pt (`Spacing.xxl`) 跟 top 对齐
+- `VStack(spacing:)` 16pt → 12pt (`Spacing.md`) 浮岛间距收紧
+- 保留 top 60pt (避 toolbar) + bottom 36pt (避 status bar) 设计意图
+
+**T7 Immersive 进度条 100 张限制删**:
+- 删 `if photos.count <= 100` 限制
+- progress bar 宽度自适应: 50/200 为界分 140/100/80pt 三档
+
+**T8 Sidebar footer button 视觉锤**:
+- 抽 `SidebarFooterButton<Label: View>` 组件
+- 视觉规则: resting secondary+0.85 opacity, hover accent+1.0+0.08 bg
+- 3 个 footer 改用 (新建智能/文件夹/标签)
+
+**T9 Sidebar 4 段 DisclosureGroup 间距**:
+- List 加 `.listSectionSpacing(.md)` (macOS 14+)
+- section 间 12pt + 1pt separator
+
+### C.7 已知遗留
 
 - **Immersive chrome 间距不对称** (T6) — P1, 下次 polish
 - **toolbar hover spring 0.18s 偏慢** (T4) — P1, 下次 polish

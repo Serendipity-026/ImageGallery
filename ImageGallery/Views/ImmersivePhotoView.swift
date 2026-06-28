@@ -167,7 +167,10 @@ struct ImmersivePhotoView: View {
                 //   现在: 两者都移到屏幕垂直中央 — topChrome 在中线上方 8pt, bottomChrome 在中线下方 8pt
                 //   两者水平居中, 形成画面正中央一组 chrome 浮岛, 不贴边
                 //   视觉: 大图占满主区, chrome 在画面正中, 像"画廊中央的说明牌"风格
-                VStack(spacing: Spacing.lg) {
+                // V6.95.8 (V-5 T6): VStack spacing Spacing.lg (16pt) → Spacing.md (12pt)
+                //   上下 chrome 浮岛间距收紧 — Photos 真版 immersive chrome 间距 12pt
+                //   16pt 偏松, 两个 pill 之间留白过大
+                VStack(spacing: Spacing.md) {
                     Spacer()  // 上半空白
                     topChrome
                         .opacity(isChromeVisible ? 1 : 0)
@@ -268,7 +271,10 @@ struct ImmersivePhotoView: View {
                     // V6.95.1 follow-up-5: 加载失败 → 静态 fallback + retry 按钮
                     //   之前: 仅静态 fallback (icon + 文件名), 用户无法重试, 必须退出再进
                     //   现在: 加 retry 按钮 — 点击后 loadFailed=false, .task(id:) 自动重跑
-                    VStack(spacing: Spacing.lg) {
+                    // V6.95.8 (V-5 T6): VStack spacing Spacing.lg (16pt) → Spacing.md (12pt)
+                //   上下 chrome 浮岛间距收紧 — Photos 真版 immersive chrome 间距 12pt
+                //   16pt 偏松, 两个 pill 之间留白过大
+                VStack(spacing: Spacing.md) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(Typography.emptyStateIconLarge)
                             .foregroundStyle(.white.opacity(0.7))
@@ -298,7 +304,10 @@ struct ImmersivePhotoView: View {
                     // V6.95.1 follow-up-12 P2-3: 加载中 → Photos 风格 (centered spinner + 文件名, 替代全图 shimmer)
                     //   之前全图 shimmer 在大图上下文下看着"很乱", 跟 PhotoThumbnailView 小图一致但不适合沉浸式
                     //   现在: 居中 ProgressView (大尺寸) + 文件名 dim, 跟 macOS Photos 加载态一致
-                    VStack(spacing: Spacing.lg) {
+                    // V6.95.8 (V-5 T6): VStack spacing Spacing.lg (16pt) → Spacing.md (12pt)
+                //   上下 chrome 浮岛间距收紧 — Photos 真版 immersive chrome 间距 12pt
+                //   16pt 偏松, 两个 pill 之间留白过大
+                VStack(spacing: Spacing.md) {
                         ProgressView()
                             .progressViewStyle(.circular)
                             .controlSize(.large)
@@ -393,16 +402,23 @@ struct ImmersivePhotoView: View {
 
             Spacer()
 
-            // 索引 + 进度条
+            // V6.95.8 (V-5 T7): 索引 + 进度条 — 100 张限制删除
+            //   之前: library > 100 时底部 chrome 无进度指示, 用户在大 library 翻图无位置反馈
+            //   现在: 全部 library 显示 ProgressView 进度条, 宽度自适应 (80pt...140pt)
+            //   - photos.count <= 50: 140pt 宽, 视觉充足
+            //   - 50 < count <= 200: 100pt 宽, 默认
+            //   - count > 200: 80pt 窄条, 不喧宾夺主
+            //   实际 Photos 真版: progress bar 始终显示, 宽度跟 library 大小反比
             VStack(spacing: Spacing.xs) {
                 Text(Copy.photoPosition1Indexed(current: currentIndex + 1, total: photos.count))
                     .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white)
-                if photos.count > 0 && photos.count <= 100 {
+                if photos.count > 0 {
+                    let progressWidth: CGFloat = photos.count <= 50 ? 140 : (photos.count <= 200 ? 100 : 80)
                     ProgressView(value: Double(currentIndex + 1), total: Double(photos.count))
                         .progressViewStyle(.linear)
                         .tint(.white)
-                        .frame(width: 100)
+                        .frame(width: progressWidth)
                 }
             }
 

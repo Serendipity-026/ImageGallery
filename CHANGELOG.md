@@ -125,6 +125,51 @@ V-4 P0 (V6.95.6) 已落地 4 段物理分段 + 选中态视觉锤 + 字号统一
 - build: MainSplitView.swift 无新 error/warning
 - 语法平衡: 91{} / 330() / 16[]
 
+### V6.95.8 (2026-06-28) — V-5 P1 其余 4 项: immersive chrome / sidebar footer / 4 段间距
+
+V-4 P1 中 ROI 剩余 4 项 (T4 在 V6.95.7 已部分实施, 这次是 T6/T7/T8/T9).
+
+#### T6. Immersive chrome 间距修复
+
+- `WindowModeMetrics.immersiveBottomOuterHorizontal`: 60pt → `Spacing.xxl` (32pt) 跟 topChrome 对齐
+  - 之前 bottom outer H 60pt 跟 top outer H 24pt 不对称, 浮岛视觉宽度不一致
+  - Photos 真版 immersive: 上下 chrome pill 视觉宽度感一致 (32pt 屏边到 chrome 距离)
+- `ImmersivePhotoView` VStack(spacing:) 16pt → 12pt (`Spacing.md`)
+  - 上下 chrome 浮岛间距收紧, Photos 真版 immersive chrome 间距 12pt
+- 保留 top outer 60pt (避开 toolbar 52pt+8pt) + bottom outer 36pt (避 status bar) — 这两个是设计意图, 不动
+
+#### T7. Immersive 进度条 100 张限制删除
+
+- `ImmersivePhotoView` 删 `if photos.count <= 100` 限制
+- progress bar 宽度自适应 (3 档):
+  - count <= 50: 140pt 宽 (视觉充足)
+  - 50 < count <= 200: 100pt 宽 (默认)
+  - count > 200: 80pt 窄条 (不喧宾夺主)
+- 大 library 翻图始终有位置反馈
+
+#### T8. Sidebar footer button 视觉锤
+
+- 抽 `SidebarFooterButton<Label: View>` 组件 (SidebarView 末尾)
+- 视觉规则 (Photos 真版):
+  - resting: secondary tint + 0.85 opacity + 8pt 圆角 (透明 bg)
+  - hover: accent tint + 1.0 opacity + 0.08 accent bg
+  - `Animations.toolbarHover` (0.10s) 跟手节奏
+- 3 个 footer 改用: 新建智能文件夹 / 新建文件夹 / 新建标签
+
+#### T9. Sidebar 4 段 DisclosureGroup 间距
+
+- `sidebarContent` List 加 `.listSectionSpacing(.md)` (macOS 14+ API)
+- 4 段 DisclosureGroup 之间 12pt 间距 + 1pt 系统 separator
+- 跟 V6.96 已加的 12pt 顶/底 padding 配合
+- Photos 真版 sidebar: section 间 8-12pt + 1pt subtle separator
+
+#### 验证
+
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- 4 改动文件 (MainSplitView/SidebarView/ImmersivePhotoView/DesignTokens) 语法平衡
+- build: 无新 error (Simulator runtime warning 不计)
+
 ### V6.95.3 (2026-06-28) — Visual polish V-1 (P0 收口): token 化 100 处字面量
 
 实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-1 三项 P0 — 目标 v1.0.0 发版前阻塞性视觉一致性.
