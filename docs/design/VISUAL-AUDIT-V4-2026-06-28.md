@@ -319,11 +319,12 @@ T4 在 V6.95.7 已部分实施 (toolbarHover/toolbarPress). 这次 4 项:
 - 视觉规则: resting secondary+0.85 opacity, hover accent+1.0+0.08 bg
 - 3 个 footer 改用 (新建智能/文件夹/标签)
 
-**T9 Sidebar 4 段 DisclosureGroup 间距**:
-- List 加 `.listSectionSpacing(.default)` (macOS 14+ API, Photos 真版标准)
-- section 间 12pt + 1pt separator
-- V6.95.8.1 hotfix: 之前错写 `.md` (Spacing token 误用)
-- V6.95.8.2 hotfix: 改 `.standard` (合法但 IDE stale cache 报) → `.default` (零风险)
+**T9 Sidebar 4 段 DisclosureGroup 间距** [V6.95.8.3 撤回]:
+- ❌ ~~`.listSectionSpacing(.default)`~~ — SwiftUI 源码 `@available(macOS, unavailable)`, iOS 17+ only
+- macOS List 走 NSTableView, 没有 section 间距 concept
+- 视觉上 V6.96 已加的 12pt 顶/底 padding 足够 (Photos 真版 macOS sidebar 节奏)
+- 撤回原因: 3 次 hotfix 都错 (`.md` / `.standard` / `.default`), 第 4 次查 SDK 才发现是 iOS-only API
+- 教训: 用之前必查 SDK swiftinterface 找 `@available` 注解
 
 ### C.7 已知遗留
 

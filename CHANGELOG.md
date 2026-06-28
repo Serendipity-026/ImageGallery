@@ -216,6 +216,39 @@ V6.95.8.1 commit 后 Xcode IDE stale 缓存仍报 'Reference to member standard 
 - 排查顺序: 1) 单独 swift 文件试 API → 2) 清 derived data rebuild → 3) 改更显式 case
 - `.listSectionSpacing` 4 个 case 都合法: .default / .tight / .compact / .standard
 
+### V6.95.8.3 (2026-06-28) — V-5 T9 撤回: .listSectionSpacing 是 iOS-only API
+
+V6.95.8.2 commit 后 build 真错: "listSectionSpacing is unavailable in macOS"
+
+#### 根本原因
+查 SwiftUI SDK x86_64-apple-macos.swiftinterface:
+```swift
+@available(iOS 17.0, watchOS 10.0, *)
+@available(macOS, unavailable)  ← macOS 完全不可用
+@available(tvOS, unavailable)
+extension SwiftUICore.View {
+  public func listSectionSpacing(_ spacing: ListSectionSpacing) -> some View
+}
+```
+
+SwiftUI `.listSectionSpacing` 是 iOS 17+ / watchOS 10+ API, **macOS 不可用** (不是版本不够, 是整个平台 unavailable)。
+
+#### 之前 3 次 hotfix 错在哪
+- V6.95.8.1: `.listSectionSpacing(.md)` 错把 Spacing token 套 enum, 改 `.standard`
+- V6.95.8.2: 怀疑 Xcode stale cache, 改 `.default` (都是合法 iOS API)
+- V6.95.8.3 (本): 查 SDK 源码确认 macOS unavailable — **API 本身不存在 macOS**
+
+#### 修法: 删 .listSectionSpacing 整段
+- macOS List 走 NSTableView, 没有 section 间距 concept
+- Photos 真版 macOS sidebar: section 间 0pt 间距, 视觉断行靠 SidebarSectionHeader 顶/底 padding (V6.96 已加 12pt 上下)
+- T9 撤回 — V6.96 的 12pt 顶/底 padding 视觉足够
+
+#### 教训
+- **用之前必查 SDK**: `grep @available\(macOS` 在对应 .swiftinterface 找 API 可用性
+- iOS-only SwiftUI API 经常引入到跨平台代码不知情 (iOS Support SDK path)
+- 跨平台 macOS+iOS 项目, List 相关 API 要在 macOS 上独立验证
+- 3 次 hotfix 同一问题 = 应该早点查 SDK 源码, 不是反复猜 enum case
+
 ### V6.95.3 (2026-06-28) — Visual polish V-1 (P0 收口): token 化 100 处字面量
 
 实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-1 三项 P0 — 目标 v1.0.0 发版前阻塞性视觉一致性.

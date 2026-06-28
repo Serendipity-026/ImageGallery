@@ -244,12 +244,13 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
         .listRowSeparator(.hidden)
-        // V6.95.8 (V-5 T9): 4 段 DisclosureGroup section 间距 — macOS 14+ listSectionSpacing
-        //   之前 4 段紧贴, section 间无 breathing room
-        //   SwiftUI ListSectionSpacing enum (.default/.tight/.compact/.standard) 控制 section 间距
-        //   选 .default 是 SwiftUI 系统默认 (Photos.app / System Settings 实际行为)
-        //   V6.95.8.1/2 hotfix: 之前错写 .md (Spacing token) → .standard (也合法但 IDE stale 缓存报错) → .default
-        .listSectionSpacing(.default)
+        // V6.95.8.3 (V-5 T9): macOS 删 .listSectionSpacing — iOS-only API
+        //   SwiftUI 源码 @available(macOS, unavailable) — macOS 完全不可用
+        //   之前 3 次 hotfix (.md / .standard / .default) 都错 — API 本身 macOS 不存在
+        //   macOS List 走 NSTableView, section 间距靠 SwiftUI 自身 layout (0pt)
+        //   Photos 真版 macOS sidebar: section 间 0pt 间距, section 边界靠 SidebarSectionHeader
+        //     顶/底 padding 视觉断行 (已有, V6.96 加 12pt 上下)
+        //   删 .listSectionSpacing 整段, T9 撤回 — 视觉上 V6.96 已加的 12pt 顶/底 padding 足够
         // V6.96: 顶部 + 底部 padding — 跟 macOS 真版 sidebar 一致 (breathing room)
         //   之前 List 顶/底贴 sidebar 边缘, 视觉上挤
         //   12pt 上下 — macOS Sonoma+ System Settings sidebar 顶/底 padding 标准
