@@ -69,6 +69,11 @@ struct ImmersivePhotoView: View {
     //   不做真实字节级进度 (Data(contentsOf:options:progressHandler:) 在 async + URLSession 上下文有限制)
     //   Photos 真版: 阶段式 spinner → 缩略图 → 完整图, 不是字节级
     @State private var loadProgress: Double = 0
+    // 2026-06-29 fix (logic bug 1): retryNonce — retry 按钮触发 task 重跑
+    //   之前: retry 只 set loadFailed=false, 但 .task(id: currentPhoto?.id) 的 id 没变
+    //   SwiftUI 不会重跑 task → retry 按钮无效, 旧 loadFailed 状态被吞
+    //   现在: retry 同时自增 retryNonce, .task(id: ...retryNonce) 监听, task 取消重跑
+    @State private var retryNonce: Int = 0
     // V6.95.11 (V-4 P2 T10): immersive 大图缩放/平移 — Photos.app 真版
     //   zoomScale: 1.0 = fit 适应窗口, > 1.0 = 实际像素放大 (最大 8x)
     //   panOffset: 缩放状态 pan 拖动偏移 (zoomScale = 1.0 时无意义)
@@ -378,8 +383,11 @@ struct ImmersivePhotoView: View {
                             MagnificationGesture()
                                 .onChanged { value in
                                     // value 是 start 起的累积倍率, 乘 lastZoomScale 得新 scale
+                                    // 2026-06-29 fix (logic bug 3): 下限 0.5 → 1.0
+                                    //   0.5x 比 fit 还小, 图缩到比窗口小, 视觉怪
+                                    //   Photos 真版: 1x 是 fit 下限 (无 0.5x)
                                     let newScale = lastZoomScale * value
-                                    zoomScale = min(max(newScale, 0.5), 8.0)  // 0.5x-8x 范围
+                                    zoomScale = min(max(newScale, 1.0), 8.0)  // 1x-8x (Photos 真版)
                                 }
                                 .onEnded { _ in
                                     lastZoomScale = zoomScale
@@ -424,9 +432,14 @@ struct ImmersivePhotoView: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         HStack(spacing: Spacing.md) {
-                            // retry 按钮 — 触发 .task(id: currentPhoto?.id) 重跑
+                            // 2026-06-29 fix (logic bug 1): retry 同时自增 retryNonce
+                            //   task(id: photo.id, retryNonce) 组合监听 → task 取消重跑
+                            //   修前: loadFailed = false 单独, .task 不重跑, retry 死按钮
                             Button {
                                 loadFailed = false
+                                loadedImage = nil  // 立即清空旧图, 跟 onChange 行为一致
+                                loadProgress = 0
+                                retryNonce &+= 1
                             } label: {
                                 Label(Copy.immersiveRetry, systemImage: "arrow.clockwise")
                                     .font(Typography.body.weight(.medium))
@@ -515,7 +528,8 @@ struct ImmersivePhotoView: View {
         //   之前: 一行 await ImageLoader.loadImageAsync, 用户看不到进度, 4k 大图卡 1-2s 时空 spinner
         //   现在: 拆 3 阶段更新 loadProgress (0.1 → 0.4 → 0.8 → 1.0), UI 浮岛显示 "32%"
         //   仍用 ImageLoader (不动公共 API), 改用 loadImageWithProgress 私有分步版本
-        .task(id: currentPhoto?.id) {
+        // 2026-06-29 fix (logic bug 1): .task 监听 retryNonce — retry 触发重跑
+        .task(id: (currentPhoto?.id, retryNonce)) {
             guard let photo = currentPhoto else {
                 loadedImage = nil
                 loadProgress = 0

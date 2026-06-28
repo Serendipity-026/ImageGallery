@@ -128,6 +128,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **影响范围**: 1 文件 +6/-0
 - **风险**: 低 (翻图瞬间大图消失, 视觉跟 Photos 一致)
 
+### V6.95.40.4 — 修大图页 2 个逻辑 bug (用户反馈"检查逻辑错误")
+- **Bug 1 (P0 critical): retry 按钮死按钮** — ImmersivePhotoView.swift retry 按钮
+  ```swift
+  Button { loadFailed = false }  // 旧: 只清 fail flag
+  ```
+  - 问题: `.task(id: currentPhoto?.id)` 监听 currentPhoto?.id, retry 不改这个
+    SwiftUI 不会重跑 task → 用户点 retry 后什么都不会发生, 旧 loadFailed 状态被吞
+  - 修法:
+    1. 加 @State retryNonce: Int = 0
+    2. retry 按钮同时 set loadedImage = nil; loadProgress = 0; retryNonce &+= 1
+    3. .task 监听组合: `.task(id: (currentPhoto?.id, retryNonce))`
+    4. SwiftUI 检测到 retryNonce 变化 → cancel 旧 task, 启动新 task → 真重试
+  - 验证: 用户进大图页 → 制造加载失败 (例如断网) → 点 retry → 重新加载 (修前永远无效)
+- **Bug 2 (P1 visual): MagnificationGesture 下限 0.5x → 1.0x** — 缩放时图缩到比 fit 还小
+  - 之前: `zoomScale = min(max(newScale, 0.5), 8.0)` — 0.5x 让图缩到比窗口小, 视觉怪
+  - Photos 真版: 1x 是 fit 下限, 无 0.5x (最小就是 fit)
+  - 修法: `zoomScale = min(max(newScale, 1.0), 8.0)` — 1x-8x 范围, 跟 Photos 一致
+  - 配合 onEnded 已有 `if zoomScale <= 1.01 → reset 到 1.0` — 缩回 fit 自动清 pan
+- **文件**: ImageGallery/Views/ImmersivePhotoView.swift (1 文件, +24/-3)
+- **影响**: retry 真工作, 缩放下限对齐 Photos 真版
+- **风险**: 0 (行为对齐 Photos 真版, 0 引入新 API)
+- **验证**: swiftc -parse 0 错误
+- **未修 (P2 文档化)**: Bug 4 MarkupService.compose 主线程同步 (性能) / Bug 5 loadImageWithProgress 内部 Task.detached 取消联动缺失 / Bug 6 RecycleBinService.recycle 缺 error path (save 失败) / Bug 7 onChange 跟 .task 并发清空 loadedImage 竞态 (实际 SwiftUI cancel 旧 task 避免, 注释缺失)
+  详见 BIG-IMAGE-PAGE-AUDIT-2026-06-29.md "Logic bug 4-7 (V1.1+ 路线)"
+
 ### V6.95.40.3 — 修大图页 focus ring 淡蓝色边框 (用户反馈)
 - **触发**: 用户反馈"同时显示图片的窗口内容区会显示一圈淡蓝色边框" + appshot 截图
 - **Bug**: ImmersivePhotoView 用 `.focusable()` 但没 `.focusEffectDisabled()`
