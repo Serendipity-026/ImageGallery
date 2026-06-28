@@ -14,6 +14,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.28 (2026-06-28) — T10 audit follow-up: 修 ⌘F 聚焦搜索框真 broken
+
+V6.95.24 T10 重构时发现 `onFocusSearch` (⌘F 聚焦搜索框) 真 broken. 本 commit 修.
+
+#### 根因 (T10 audit 标记的 follow-up)
+
+- V3.6.23 加 `Button("") { onFocusSearch() }` + `.keyboardShortcut("f", .command)` 调 ⌘F 聚焦搜索框
+- V4.15.0 删了 `.focusSearchField` 通知 (NSSearchField 接管, 0 调用方), `onFocusSearch` 变空
+- V4.8.1 起 `MainSplitView` 用 `.searchable(text:)` 创建系统 NSSearchField — SwiftUI macOS 14+
+  系统级自动响应 ⌘F (Edit > Find > Find…), focus NSSearchField
+- 但自定 hidden button 抢了 ⌘F (V6.58 教训: hidden button modifier-disambiguation
+  last-registered wins), callback 是空 → ⌘F 按下什么也不发生
+
+#### 修法
+
+- 删 `ContentKeyboardShortcuts.swift` 内的 ⌘F hidden button (3 行)
+- SwiftUI `.searchable` 系统级 ⌘F 自动接管 → focus toolbar 的 NSSearchField
+- `KeyboardShortcutsConfig.onFocusSearch` 字段保留 (T10 设计不变, 默认空实现)
+- `ContentView+Lifecycle` 调用点不传 `onFocusSearch` (保持现状)
+- 跟 V6.58 改键位避开冲突范式一致 (V6.58: ⌘⇧S 跟 ⌘\ 改键位避开; 本次: 删 button 让系统接管)
+
+#### 影响面
+
+- `ContentKeyboardShortcuts.swift`: 3 行 hidden button 删除 + 注释解释根因
+- 无调用点更新
+- `KeyboardShortcutsConfig.onFocusSearch` 字段保留, struct API 不变
+- `MainSplitView.swift` `.searchable` 不动 — 系统级 ⌘F 集成无需额外代码
+
+#### 验证
+
+- bug-scan: 0 findings
+- release-gate: 7/7 pass
+- ⌘F 视觉: SwiftUI `.searchable` toolbar NSSearchField 获焦点 (用户实测)
+
 ### V6.95.27 (2026-06-28) — V-6 P2 (T14): MarkupSheet 粗细 slider + redo
 
 V-6 P2 第 3 项实施. 标注工具栏向 macOS Photos 真版 Markup 范式靠拢.
