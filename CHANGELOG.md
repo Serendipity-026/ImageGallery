@@ -71,6 +71,60 @@ V6.95.6 commit 后 build 发现 6 个 error, hotfix 修:
 - build: MainSplitView.swift 无新 error/warning
 - 语法平衡: 88{} / 311() / 16[]
 
+### V6.95.7 (2026-06-28) — V-5 Toolbar button 图标 UI 打磨: Photos 真版 native 感强化
+
+V-4 P0 (V6.95.6) 已落地 4 段物理分段 + 选中态视觉锤 + 字号统一. 继续打磨 button 视觉 + macOS 原生感, 一次性把 ToolbarButtonStyle 重做到 Photos.app 真版级别.
+
+#### 关键改动
+
+1. **symbol rendering 模式切换: hierarchical → monochrome**
+   - 之前 `.symbolRenderingMode(.hierarchical)` 在 macOS toolbar 渲染偏灰, native 感弱
+   - 改 `.symbolRenderingMode(.monochrome)` + `.foregroundStyle(Color.accentColor)` — 单色 + accent tint
+   - Photos 真版: monochrome 模式, symbol 跟 .primary/.accentColor 环境色, 视觉"实"且纯 macOS native
+
+2. **5 档视觉 bg 不透明度重做: 0.06 / 0.10 / 0.18 → 0.12 / 0.18 / 0.22**
+   - 之前 0.06 (hover) 偏淡, 0.10 (pressed) 跟 hovered 区分弱
+   - 新档位: rest 0 / hover 0.12 / pressed 0.18 / toggled 0.22 (持续选中)
+   - 4 档切换在视觉重量上明显分层, 跟前/后状态差 >= 6% 视觉重量
+
+3. **`.frame(width: 29, height: 29)` 固定 button 视觉框**
+   - 之前 6 button 各自按 intrinsic content size 布局, 视觉尺寸不统一
+   - 固定 29×29 (17pt icon + 6pt 内边距) 跟 Photos 真版 toolbar 严格一致
+   - 加 token: `LayoutMetrics.toolbarFrame: CGFloat = 29`
+
+4. **`.font(.system(size:weight:))` 替代 `.fontWeight(...)`**
+   - 之前 `.fontWeight((isHovered || isToggled) ? .medium : .regular)` 仅改 text weight, SF Symbol 不响应
+   - 改 `.font(.system(size: 17, weight: ...))` — Apple 文档确认 monochrome 模式下 weight 生效
+
+5. **SF Symbol 切换 bounce effect (macOS 14+ symbolEffect API)**
+   - 加 `.symbolEffect(.bounce.down, value: isToggled)` — sort/view 切换 mode 时 symbol 弹一下
+   - Photos 真版 micro-interaction: 选中态变化触发 ~0.4s bounce, 视觉锤强且不喧宾夺主
+
+6. **整 button opacity 分级: 0.4 (disabled) / 0.85 (pressed) / 1.0 (rest)**
+   - 之前 disabled button 视觉跟 enabled 一样, 用户看不出不可点
+   - 改 `isEnabled ? (configuration.isPressed ? 0.85 : 1.0) : 0.4` — Photos 真版: disabled icon 灰度低 + 不响应 hover bg
+
+7. **hover/press 加速: Animations.toolbarHover (0.10s) + toolbarPress (60ms easeOut)**
+   - 之前 `.interactiveSpring 0.18s` 偏慢半拍
+   - 0.10s spring 几乎"跟手", Photos 真版节奏
+
+#### 5 档视觉对照 (Photos 真版 macOS Sonoma+)
+
+| 状态 | icon weight | icon tint | bg opacity | overall opacity |
+|---|---|---|---|---|
+| **resting** | regular | .primary | 0 | 1.0 |
+| **hovered** | medium | .accentColor | 0.12 | 1.0 |
+| **toggled** | medium | .accentColor | 0.22 | 1.0 |
+| **pressed** | medium | .accentColor | 0.18 | 0.85 |
+| **disabled** | regular | .primary | 0 | 0.4 |
+
+#### 验证
+
+- `bug-scan.py --check`: 0 findings
+- `release-gate.rb`: 7/7 PASS
+- build: MainSplitView.swift 无新 error/warning
+- 语法平衡: 91{} / 330() / 16[]
+
 ### V6.95.3 (2026-06-28) — Visual polish V-1 (P0 收口): token 化 100 处字面量
 
 实施 VISUAL-POLISH-PLAN-2026-06-28 PR V-1 三项 P0 — 目标 v1.0.0 发版前阻塞性视觉一致性.

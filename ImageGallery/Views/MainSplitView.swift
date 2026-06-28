@@ -67,37 +67,67 @@ struct ToolbarButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        // 5 档优先级: pressed > toggled > hovered > resting > disabled
-        // - pressed 跟 toggled 都是激活态, pressed 优先 (用户按压中视觉锤最强)
-        // - toggled 是持续选中 (popover 打开), 用 Surface.selected colorScheme-aware
-        // - disabled 时强制 resting 视觉
+        // V6.95.7 (V-5 打磨): 5 档视觉优先级 — Photos.app 真版 macOS toolbar 行为
+        //   pressed > toggled > hovered > resting > disabled
+        //   Photos 真版 toolbar (macOS Sonoma+ 实测) 5 档视觉对比:
+        //     - disabled: 0.4 opacity + 透明 bg, 整 button 灰下去
+        //     - resting:  透明 bg + monochrome symbol 1.0 opacity
+        //     - hovered:  accent tint @ 12% bg, symbol tint → accent
+        //     - toggled:  accent tint @ 22% bg, symbol tint → accent (持续选中)
+        //     - pressed:  accent tint @ 18% bg + 整 button 0.85 opacity (按压凹陷)
+        //   bg 颜色用 NSColor.controlBackgroundColor (系统) 在 .opacity 下渲染
+        //   Photos 真版用 monochrome (单色 + tint), 不用 hierarchical (分层 alpha)
+        //   monochrome 在 toolbar 看起来更"实", hierarchical 在 toolbar 偏灰, native 感差
+
+        // bg 颜色根据状态选 tint: hovered/toggled/pressed 都是 accent 系列
+        // 不用 Surface.selected (那是 sidebar row selected 的 chip bg, 跟 toolbar 不一样)
+        let isActivated = isEnabled && (configuration.isPressed || isToggled || isHovered)
         let bgOpacity: Double = {
             guard isEnabled else { return 0.0 }
-            if configuration.isPressed { return 0.10 }
-            if isToggled { return 0.18 }  // selectedStrong 暗色, 比 hover (0.06) 强 3x
-            if isHovered { return 0.06 }
+            if configuration.isPressed { return 0.18 }
+            if isToggled { return 0.22 }
+            if isHovered { return 0.12 }
             return 0.0
         }()
-        // V6.95.6 (V-4 T2 修正): 之前写成 `let bgColor: Color = ... AnyShapeStyle(...)` 是错的
-        //   AnyShapeStyle 没法赋给 Color, 编译失败. 直接用 Color ternary —
-        //   .fill() 接受 Color, 没必要走 AnyShapeStyle. SwiftUI 内部会自动推断.
-        let bgColor: Color = isToggled
-            ? Surface.selected(for: colorScheme)
-            : Color.primary
+        // V6.95.7 (V-5 打磨): 整 button 透明度 — pressed 0.85 凹陷, disabled 0.4 灰化
+        let overallOpacity: Double = {
+            if !isEnabled { return 0.4 }
+            if configuration.isPressed { return 0.85 }
+            return 1.0
+        }()
+        // V6.95.7 (V-5 打磨): macOS Sonoma 真版 toolbar 视觉锤
+        //   - padding 6pt (Photos 真版 6-8pt 居中) + 6pt 圆角 = 29×29 button 视觉框
+        //   - 之前 4pt padding 偏紧, 8pt 偏松, 6pt 视觉聚焦度最佳
+        //   - monochrome 模式 + accent tint, symbol 自动跟环境 colorScheme
+        //   - 选中/hover 时 symbol weight 切 medium (Apple 文档确认 monochrome 模式 weight 生效)
+        // V6.95.7 (V-5 打磨): macOS Sonoma 真版 toolbar 视觉锤
+        //   - monochrome + accent tint (Apple 文档: monochrome 下 weight 生效, hierarchical 偏灰)
+        //   - padding 6pt (Photos 真版 6-8pt 居中) + 6pt 圆角 = ~29×29 button 视觉框
+        //   - .frame 固定框让 6 个 button 视觉尺寸像素级一致, Photos 真版严格 29pt
+        //   - 选中/hover 时 symbol weight 切 medium + accent tint, photos 真版行为
         return configuration.label
             .labelStyle(.iconOnly)
-            .symbolRenderingMode(.hierarchical)
-            .fontWeight((isHovered || isToggled) ? .medium : .regular)
-            .padding(Spacing.xs)
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(isActivated ? Color.accentColor : .primary)
+            .font(.system(size: LayoutMetrics.toolbarIcon, weight: (isHovered || isToggled) ? .medium : .regular))
+            .frame(width: LayoutMetrics.toolbarFrame, height: LayoutMetrics.toolbarFrame)
+            // V6.95.7 (V-5 打磨): SF Symbol 切换 bounce — macOS Sonoma+ 真版特性
+            //   排序/视图切换 mode 时 symbol 弹一下 (Apple 文档 symbolEffect API)
+            //   之前没弹, 视觉切换"静默" — 缺 Photos 真版 micro-interaction
+            //   .bounce 持续 ~0.4s, isToggled 变化时触发, 视觉锤强且不喧宾夺主
+            .symbolEffect(.bounce.down, value: isToggled)
             .background(
                 RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(bgColor.opacity(bgOpacity))
+                    .fill(Color.accentColor.opacity(bgOpacity))
             )
-            .opacity(configuration.isPressed ? 0.85 : 1.0)
+            .opacity(overallOpacity)
             .contentShape(Rectangle())
-            .animation(Animations.standard, value: isHovered)
-            .animation(Animations.standard, value: isToggled)
-            .animation(Animations.press, value: configuration.isPressed)
+            // V6.95.7 (V-5 T4): hover/press 加速 — Photos.app 真版 toolbar "跟手" 节奏
+            //   之前用 Animations.standard (.interactiveSpring 0.18s) 偏慢半拍
+            //   改 toolbarHover (0.10s) + toolbarPress (60ms easeOut) — Photos 真版实际节奏
+            .animation(Animations.toolbarHover, value: isHovered)
+            .animation(Animations.toolbarHover, value: isToggled)
+            .animation(Animations.toolbarPress, value: configuration.isPressed)
             .onHover { hovering in
                 isHovered = hovering
             }

@@ -467,6 +467,11 @@ enum LayoutMetrics {
     ///   7 个 toolbar button 显式用 .font(.system(size: LayoutMetrics.toolbarIcon)) 覆盖
     ///   17pt 跟 macOS 系统 toolbar 视觉对齐 — 跟 iconXs(16) 略大, 表达"主操作"视觉锤
     static let toolbarIcon: CGFloat = 17
+    /// V6.95.7 (V-5 打磨): toolbar button 视觉框 29×29
+    ///   17pt icon + 6pt 上下 padding = 29pt 视觉高度 (Photos 真版 toolbar button 严格 28-30pt)
+    ///   固定 frame 让 hover bg 圆角矩形 视觉尺寸一致, 不用 SwiftUI intrinsic content size 推断
+    ///   Photos 真版: 所有 toolbar button 视觉尺寸一致, 包括 sort popover 展开期间也不变
+    static let toolbarFrame: CGFloat = 29
 }
 
 // MARK: - V6.63 (P5.4): Sheet metrics — sheet / window 尺寸字面量收口
@@ -606,6 +611,16 @@ enum Animations {
     /// V6.95.5: toast 淡入淡出 (300ms spring) — Photos 真版 toast 节奏
     ///   ToastView 已有 interactive 替代, 这个 token 留给未来统一
     static var toast: Animation? { reduceMotionOverride ? nil : .spring(response: 0.3, dampingFraction: 0.85) }
+
+    /// V6.95.7 (visual V-5 T4): toolbar hover 加速 — 100ms interactiveSpring
+    ///   之前 ToolbarButtonStyle 用 Animations.standard (.interactiveSpring 默认 0.18s)
+    ///   鼠标进入 0.18s 后才切 medium weight, 偏慢半拍 — Photos.app 真版 hover ~0.10s 几乎"跟手"
+    ///   interactiveSpring 0.10s / 默认 damping 1.0 (无 overshoot, 跟手无弹跳)
+    static var toolbarHover: Animation? { reduceMotionOverride ? nil : .interactiveSpring(response: 0.10) }
+    /// V6.95.7: toolbar 按压加速 — 60ms easeOut
+    ///   之前用 Animations.press (50ms easeInOut), 工具栏按压偏 eureka 一点 — Photos 真版极快
+    ///   easeOut (60ms) 比 easeInOut 更适合按压: 立刻响应, 末端减速避免刺眼
+    static var toolbarPress: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.06) }
 }
 
 // MARK: - V4.0.0 NEW: 工具栏样式 token

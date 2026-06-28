@@ -277,7 +277,31 @@
 - SwiftUI environment 是 tree propagation, 不是类型层面"必须在 Button 上"
 - 重构严格搬结构, 不应自加功能 (避免引入未定义 case)
 
-### C.5 已知遗留
+### C.5 V6.95.7 — Toolbar button 图标 UI 打磨
+
+V-4 P0 (V6.95.6) 已落地 4 段物理分段 + 选中态 + 字号统一. 进一步打磨 button 视觉达 Photos 真版:
+
+**核心改动** (7 项):
+1. `symbolRenderingMode` `.hierarchical` → `.monochrome` (visual 偏灰 → 实)
+2. 5 档 bg opacity 重做: `0/0.12/0.18/0.22` (hover 0.06 → 0.12, pressed 0.10 → 0.18)
+3. `.frame(29×29)` 固定 button 视觉框 — 6 button 像素级一致
+4. `.font(.system(size:weight:))` 替 `.fontWeight` — weight 在 monochrome 模式生效
+5. `.symbolEffect(.bounce.down, value: isToggled)` — sort/view 切换 micro-interaction
+6. 整 button opacity 分级: disabled 0.4 / pressed 0.85 / rest 1.0
+7. `Animations.toolbarHover` 0.10s + `toolbarPress` 60ms easeOut
+
+**5 档视觉对照**:
+| 状态 | weight | tint | bg | opacity |
+|---|---|---|---|---|
+| rest | regular | .primary | 0 | 1.0 |
+| hover | medium | .accent | 0.12 | 1.0 |
+| toggled | medium | .accent | 0.22 | 1.0 |
+| pressed | medium | .accent | 0.18 | 0.85 |
+| disabled | regular | .primary | 0 | 0.4 |
+
+**新增 token**: `LayoutMetrics.toolbarFrame: CGFloat = 29`
+
+### C.6 已知遗留
 
 - **Immersive chrome 间距不对称** (T6) — P1, 下次 polish
 - **toolbar hover spring 0.18s 偏慢** (T4) — P1, 下次 polish
