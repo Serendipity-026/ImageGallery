@@ -33,6 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **风险**: 低 (5 项纯视觉/快捷键, 1 项 Finder API 系统调用)
 - **批 3 (P2 2 项, 1-2 天) 待实施**
 
+### V6.95.35.1 — CHANGELOG: V6.95.35 实施记录
+- **commit**: 667e082 (4 代码文件 + CHANGELOG, +131/-44)
+- **实施方式**: 一次性 Python heredoc patch, 8 处子改动原子提交 (1 次重做: 首次 P1-3 zoom helpers 用正则贪婪匹配 `[^}]*` 误中 handleDoubleTap 函数体内 `withAnimation{}`, 第二次改用更稳的 4 行 needle 修复)
+- **验证**: `swiftc -parse` 4 文件全部 0 错误 (ImmersivePhotoView/GlassChromeModifier/DesignTokens/Copy)
+- **新增 token**: `Elevation.floating` 0.04/2/0
+- **新增文案**: `Copy.immersiveRevealInFinder` "在 Finder 中显示"
+- **未做 build**: xcodebuild 在 sandbox 内需提升 + CoreSimulator 不可用, 用 `swiftc -parse` 单文件语法检查代替
+- **回滚成本**: 1 commit revert
+- **后续**: 批 3 (P2 2 项 1-2 天) — 加载进度百分比 / 视频+RAW 格式支持 — 待用户确认
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)

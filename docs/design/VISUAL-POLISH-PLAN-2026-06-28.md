@@ -468,7 +468,7 @@ PR V-1 (P0 3 项, 3-4 天) + PR V-2 (P1 6 项, 1 周) + PR V-3 (P2 7 项, 2 周)
 **风险**: 0 (零行为变化, 纯视觉对齐)
 **commit**: `8957e1d` (3 files, +40/-16) + `e22c328` (CHANGELOG 实施记录)
 
-#### 批 2 (P1 5 项, ~3h, 风险低) — ⏳ 待实施
+#### 批 2 (P1 5 项, ~3h, 风险低) — ✅ 100% 实施 (V6.95.35, commit `667e082`)
 
 | # | 改动 | 风险 |
 |---|---|---|
@@ -478,6 +478,8 @@ PR V-1 (P0 3 项, 3-4 天) + PR V-2 (P1 6 项, 1 周) + PR V-3 (P2 7 项, 2 周)
 | P1-4 `i` 键 toggle 详情浮层 | keyboardShortcut 1 个 + toggle binding | 低 |
 | P1-5 缩放百分比浮岛 | topChrome 加 zoom percentage text (e.g. "100%") | 低 |
 | P1-6 加载失败 "在 Finder 中显示" 按钮 | error view 加 NSWorkspace.activateFileViewerSelecting | 低 |
+
+**commit**: `667e082` (4 文件 +118/-44) | **验证**: `swiftc -parse` 0 错误 | **风险**: 低 (1 项系统 API 调用)
 
 #### 批 3 (P2 2 项, 1-2 天, 风险中-高) — ⏳ 待实施
 
