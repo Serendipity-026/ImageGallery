@@ -11,6 +11,36 @@
 
 import SwiftUI
 
+/// V6.95.24 (V-6 P1 T10): 抽 KeyboardShortcutsConfig struct 持 8 个闭包
+///   之前 contentKeyboardShortcuts 函数 11 闭包, 长签名难读
+///   调用点 ContentView 实际只传 7 个 (onFocusSearch 也用但调用点未传, fallback)
+///   3 个死参数 (onUndo/onRedo/onToggleFavorite) 注释说'调用点不破坏'但调用点从未传
+///   T10 一并清掉, 函数签名 11 闭包 → 1 struct 参数
+///
+/// 字段说明:
+///   - 7 个 `() -> Void`: 真正绑 Button 触发
+///   - 1 个 `(Int) -> Void`: onSetRating, 评分快捷键 (⌘0-⌘5) 通过 RatingShortcuts.routes 路由
+///   - 全部字段默认空实现 `{}`, 调用点不传也不会破坏——避免扩散影响
+struct KeyboardShortcutsConfig {
+    /// ⌘O 导入
+    var onImport: () -> Void = {}
+    /// ⌘N 新建文件夹
+    var onNewFolder: () -> Void = {}
+    /// ⌘R 重置筛选
+    var onResetFilters: () -> Void = {}
+    /// ⌘C 复制到剪贴板
+    var onCopy: () -> Void = {}
+    /// ⌘⇧S 切换排序方向
+    var onToggleSortDirection: () -> Void = {}
+    /// ⌘\\ 切换侧栏显隐 (V6.58 audit P1.7 改键位, 避开 ⌘⇧S 冲突)
+    var onToggleSidebar: () -> Void = {}
+    /// ⌘F 聚焦搜索框 (V4.15.0 起 NSSearchField 接管, 调用点未传——fallback 空实现, ⌘F 失效)
+    ///   保留字段 (Button 仍引用), 修复属于另一个 PR 范围, 不在 T10 范围
+    var onFocusSearch: () -> Void = {}
+    /// ⌘0-⌘5 评分快捷键 (通过 RatingShortcuts.routes 路由)
+    var onSetRating: (Int) -> Void = { _ in }
+}
+
 extension View {
     /// ContentView 的全局快捷键：
     /// - ⌘O: 导入
@@ -26,26 +56,18 @@ extension View {
     ///        仿 macOS Photos 把 ⌘1-5 让给 rating（侧栏 mouse 交互 + ⌘⌃S 切显隐足够）
     ///        砍 onToggleFavorite 参数——工具栏 ❤ 已移除
     /// - V5.52-8: 删 sidebarSelection 参数——之前是 dead arg (// _ = sidebarSelection)
-    func contentKeyboardShortcuts(
-        onImport: @escaping () -> Void,
-        onNewFolder: @escaping () -> Void,
-        onResetFilters: @escaping () -> Void,
-        onCopy: @escaping () -> Void,
-        onToggleSortDirection: @escaping () -> Void,
-        onToggleSidebar: @escaping () -> Void,
-        onSetRating: @escaping (Int) -> Void = { _ in },  // V5.12: 评分快捷键——⌘0-⌘5
-        onUndo: @escaping () -> Void = {},  // V4.7.0: 不再使用——保留参数避免破坏调用点
-        onRedo: @escaping () -> Void = {},  // V4.7.0: 不再使用——保留参数避免破坏调用点
-        onFocusSearch: @escaping () -> Void = {},  // V3.6.23: ⌘F 聚焦搜索框（V3.5 ⌘F 之前给收藏，移除避免冲突 — 收藏快捷键改 ⌘D）
-        // V5.7: 砍 onToggleFavorite 参数——工具栏 ❤ 收藏按钮已移除
-        onToggleFavorite: @escaping () -> Void = {}  // V5.7: 保留默认空实现，调用点不破坏
-    ) -> some View {
+    /// V6.95.24 (V-6 P1 T10): 11 闭包 → 1 config struct
+    ///   之前 11 闭包 (含 3 个死参数) 长签名难读
+    ///   改 1 KeyboardShortcutsConfig 参数, 字段默认空实现, 调用点不传不破坏
+    ///   3 个死参数 (onUndo/onRedo/onToggleFavorite) 完全删——调用点从未传它们
+    ///   V5.13 RatingShortcuts.routes 路由表保留 (内部用, T10 报告明确说'保留')
+    func contentKeyboardShortcuts(config: KeyboardShortcutsConfig) -> some View {
         // V5.13：抽到 RatingShortcuts.routes 路由表，便于测试
         //   用 local @ViewBuilder function 避免 Group 内混合 Button + ForEach 触发类型推断失败
         @ViewBuilder
         func makeRatingButtons() -> some View {
             ForEach(RatingShortcuts.routes, id: \.rating) { route in
-                Button("") { onSetRating(route.rating) }
+                Button("") { config.onSetRating(route.rating) }
                     .keyboardShortcut(route.key, modifiers: route.modifiers)
                     .hidden()
             }
@@ -53,7 +75,7 @@ extension View {
 
         return background {
             Group {
-                Button("") { onImport() }
+                Button("") { config.onImport() }
                     .keyboardShortcut("o", modifiers: .command)
                     .hidden()
                 // V5.15：删 ⌘1-6 sidebar smart folder 快捷键——⌘1-5 与 rating 评分快捷键冲突
@@ -61,27 +83,27 @@ extension View {
                 //   sidebar 仍可 ⌘⌃S 切显隐 + 鼠标点击
                 // V5.52-8: 删 sidebarSelection dead arg (原 // _ = sidebarSelection 防破坏)
 
-                Button("") { onNewFolder() }
+                Button("") { config.onNewFolder() }
                     .keyboardShortcut("n", modifiers: .command)
                     .hidden()
-                Button("") { onResetFilters() }
+                Button("") { config.onResetFilters() }
                     .keyboardShortcut("r", modifiers: .command)
                     .hidden()
                 // V3.6.23: ⌘F 改为聚焦搜索框（V3.5 Phase 1 之前 ⌘F 是收藏/取消收藏，现在让位给更常用的搜索）
-                Button("") { onFocusSearch() }
+                Button("") { config.onFocusSearch() }
                     .keyboardShortcut("f", modifiers: .command)
                     .hidden()
-                Button("") { onCopy() }
+                Button("") { config.onCopy() }
                     .keyboardShortcut("c", modifiers: .command)
                     .hidden()
-                Button("") { onToggleSortDirection() }
+                Button("") { config.onToggleSortDirection() }
                     .keyboardShortcut("s", modifiers: [.command, .shift])
                     .hidden()
                 // V3.5.12：⌘⌃+S 切换侧栏显隐（macOS 标准）
                 // V6.58 (audit P1.7): 改用 ⌘\ 避开 ⌘⇧S (sort) 的 s 字面冲突
                 //   之前两个 hidden Button 都绑 `s` (不同 modifier) — SwiftUI 在某些 macOS 版本
                 //   modifier-disambiguation 不稳, last-registered wins, 1 个 shortcut 静默失效
-                Button("") { onToggleSidebar() }
+                Button("") { config.onToggleSidebar() }
                     .keyboardShortcut("\\", modifiers: [.command])
                     .hidden()
 

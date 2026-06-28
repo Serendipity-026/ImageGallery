@@ -143,13 +143,19 @@ extension View {
                 onReturn: onReturn
             )
             .contentKeyboardShortcuts(
-                onImport: onImport,
-                onNewFolder: onNewFolder,
-                onResetFilters: onResetFilters,
-                onCopy: onCopy,
-                onToggleSortDirection: onToggleSortDirection,
-                onToggleSidebar: onToggleSidebar,
-                onSetRating: onSetRating
+                // V6.95.24 (V-6 P1 T10): 11 闭包 → 1 config struct
+                //   7 个真用闭包传值, 1 个 onSetRating 传值, 其余默认空实现
+                //   删 3 个死参数 (onUndo/onRedo/onToggleFavorite) — 调用点从未传
+                //   onFocusSearch 也不传 (V4.15.0 起 NSSearchField 接管, 无下游响应) — 修属于另一个 PR
+                config: KeyboardShortcutsConfig(
+                    onImport: onImport,
+                    onNewFolder: onNewFolder,
+                    onResetFilters: onResetFilters,
+                    onCopy: onCopy,
+                    onToggleSortDirection: onToggleSortDirection,
+                    onToggleSidebar: onToggleSidebar,
+                    onSetRating: onSetRating
+                )
             )
             .batchActionDialogs(
                 // V6.28: batch delete / new folder / empty trash 都在 model.grid
