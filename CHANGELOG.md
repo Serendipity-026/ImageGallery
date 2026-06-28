@@ -14,6 +14,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### V6.95.22 (2026-06-28) — V-6 P1 (T8): Popover section 展开 0.18→0.2s 对齐全局 spring 节奏
+
+V-6 P1 第 4 项实施. popover 动效跟全局 SwiftUI Animations 节奏对齐.
+
+#### T8: NSAnimationContext 0.18s easeInOut → 0.20s easeInOut
+
+- 之前 0.18s easeInOut 跟全局 SwiftUI Animations.popover (response 0.18 ≈ 200ms) 节奏不齐
+  popover 动效跟其他地方 0.2s spring 错拍 20ms
+- 改 0.20s — AppKit NSAnimationContext 不原生支持 spring, 沿用 easeInOut + 数值对齐
+- 不引 CAAnimation 重写, 风险可控 (T8 报告原文'风险中')
+- chevron fade-out 同步 0.18→0.20 (CategoryRowView.animateChevronRotation)
+  避免 section 结束 + chevron 结束错开 20ms 的微小错拍
+- chevron fade-in 0.12 不动 (2 段 alpha swap 总时长略长, 跟原 0.30s 一致)
+
+#### 影响面
+
+- `FilterUnifiedPopoverController.expandAnimationDuration`: 0.18 → 0.20
+- `CategoryRowView.animateChevronRotation`: ctx.duration 0.18 → 0.20 (fade-out 段)
+- 全代码库其他 NSAnimationContext 调用 (DetailView 等) 不动, 各自职责不同
+
 ### V6.95.21 (2026-06-28) — V-6 P1 (T7): Popover chrome 圆角 12→10pt
 
 V-6 P1 第 3 项实施. popover host 圆角向 macOS Sonoma+ 系统真版靠拢.
