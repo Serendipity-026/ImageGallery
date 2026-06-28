@@ -194,5 +194,16 @@ P2-1 "缩略图 cell 3 态视觉锤" 实际是 **5 态视觉锤** 全部对齐 m
 - ✅ 5 polish commit 全部 0 引入 error
 - ✅ P2-1 5 态视觉锤 100% 关闭
 - ✅ polish plan 文档与代码完全同步
-- ⏸️  V1.0.0 发版 archive 流程待用户 IDE 操作
-- ⏸️  `git push` 推送 112 commits — **待用户显式授权** (auto_review backend + MiniMax upstream 偶发异常, 需用户确认)
+- ✅ **V1.0.0 发版操作卡** — `docs/design/V1.0.0-RELEASE-CHECKLIST-2026-06-29.md` (209 行, 6 步骤 0.5-0.75 天)
+- ⏸️  V1.0.0 发版 archive 流程待用户 IDE 操作 (按操作卡 步骤 1-5)
+- ⏸️  `git push` 推送 113 commits — **待用户显式授权** (auto_review backend + MiniMax upstream 偶发异常, 需用户确认)
+
+## 12. 相关文档
+
+- `docs/design/V1.0.0-RELEASE-CHECKLIST-2026-06-29.md` — V1.0.0 发版操作卡 (6 步骤 0.5-0.75 天)
+- `docs/design/COMPREHENSIVE-AUDIT-2026-06-28.md` — 5 轮 audit 13 issues 全闭环 (13 → 6 fix / 2 verified / 5 V1.1+)
+- `docs/design/VISUAL-POLISH-PLAN-2026-06-28.md` — 16 项 polish 100% 落地 (§B + §A.1.1)
+- `docs/design/IMMERSIVE-PHOTO-VIEW-AUDIT-2026-06-28.md` — 大图页面 11 issues 3 batch polish (批 1-3 100% 落地)
+- `docs/design/SWIFTDATA-V3-SCHEMA-PLAN-2026-06-29.md` — SwiftData V3 schema 推迟 V1.1+ 决策 + 169 行迁移计划
+- `CHANGELOG.md` — V6.95.1 ~ V6.95.40 + Polish 残部 + Audit fix 完整 changelog
+- `ImageGallery.xcodeproj/project.pbxproj` — `MARKETING_VERSION = 1.0` / `CURRENT_PROJECT_VERSION` (V1.0.0 tag 基线)
