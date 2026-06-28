@@ -57,8 +57,9 @@ struct DetailView: View {
     var body: some View {
         // V3.5.21：详情面板卡片化 — ScrollView + VStack of cards
         // V4.16.0: 加 .contextMenu——右击 detail panel 任意位置可复制
-        //   operationsCard 已有 3 个高频按钮（收藏/Finder/删除）
         //   contextMenu 提供"复制"1 个补充 action（不重复 operationsCard）
+        //   V6.95.19 (V-6 P0 T3): 清过时注释 — operationsCard 实际只剩"评分条 + 删除"
+        //     V5.7 砍收藏 + Finder 按钮, V5.8 加评分条 — 注释说的"3 高频按钮"已不存在
         //
         // V4.24.0: 完整 Photos 风格——去 4 card 容器视觉分隔
         //   ↑ V4.5.0 注释 "分隔靠外层 VStack(spacing: Spacing.md) 自然间距"——这本身造成

@@ -47,15 +47,22 @@ struct DuplicatesDetailView: View {
 
             // ─── 操作区 ───
             VStack(spacing: Spacing.sm) {
+                // V6.95.19 (V-6 P0 T2): "保留每组最新" 按钮加 destructive 视觉锤
+                //   操作实质删除 N-1 张不可逆 (虽然走 undo 但 Photos 真版用红色暗示)
+                //   之前 .borderedProminent + 蓝色 tint 跟 "永久删除" 视觉重量一样, 误导
+                //   改 .bordered + Palette.destructive tint — 跟 TrashDetailView 永久删除同款
+                //   pressable 保留 (V2 P1-1 范式, 跟 MultiSelectDetailView 评分按钮一致)
+                //   .controlSize(.large) 保留 (跟 MultiSelectDetailView 5 action 统一)
                 Button {
                     onKeepNewestPerGroup()
                 } label: {
                     Label(Copy.keepNewestPerGroup, systemImage: "checkmark.circle")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.bordered)
                 .controlSize(.large)
                 .buttonStyle(.pressable)
+                .tint(Palette.destructive)
                 .disabled(purgeableCount == 0)
 
                 Text(Copy.duplicatesExplanation(retentionDays: retentionDays))

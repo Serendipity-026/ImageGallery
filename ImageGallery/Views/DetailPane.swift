@@ -231,18 +231,18 @@ struct DetailPane: View {
 // V4.36.4: 未选中时的 detail panel 占位——引导用户选照片
 //   V3.5.x 时代是 EmptyDetailView，V4.36.2 撤回时删了，V4.36.4 重建
 //   设计：图标 + 主提示 + 次提示（操作快捷键）— 简洁，不与 sidebar/main grid 重复内容
+//   V6.95.19 (V-6 P0 T1): 走 EmptyStateView V6.61 范式——圆形 backdrop + hierarchical icon + 标题/副标题
+//     跟 DetailPane 其他 4 态 (trash/duplicates/multi/storage-error) 视觉重量平衡
+//     之前裸 icon + 2 行文字视觉单薄, 紧贴 detail panel 边缘时显局促
+//     .neutral 风格 (预期空, 浅灰圆形 + 灰 icon) — 跟 trash-empty EmptyStateView 走同款
 struct EmptyDetailPlaceholder: View {
     var body: some View {
-        VStack(spacing: Spacing.md) {
-            Image(systemName: "photo")
-                .font(Typography.emptyStateIcon)
-                .foregroundStyle(.tertiary)
-            Text(Copy.selectAPhoto)
-                .foregroundStyle(.secondary)
-            Text(Copy.selectAPhotoHint)
-                .font(Typography.caption)
-                .foregroundStyle(.tertiary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        EmptyStateView(
+            icon: "photo",
+            title: Copy.selectAPhoto,
+            subtitle: Copy.selectAPhotoHint,
+            style: .neutral,
+            useNativeStyle: false  // V6.61 圆形 backdrop 范式, 跟 V6.95.19 T4 同步
+        )
     }
 }

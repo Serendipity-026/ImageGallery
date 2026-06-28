@@ -142,13 +142,16 @@ struct EmptyStateView: View {
     // MARK: - 视觉子组件
 
     /// V6.61 NEW: 圆形软色背景 + 居中 icon——Photos.app 风格空状态视觉锤
-    ///   120pt 圆形 + 56pt hierarchical icon — 取代之前"裸 icon 浮在中间"
+    ///   V6.95.19 (V-6 P0 T4): 圆形 120→100 + icon 56→48
+    ///     之前偏大, 紧贴 panel/sheet 边缘时显"撑满", 视觉重量过重
+    ///     Photos 真版 100-110pt 圆形 + 48pt icon 更 sutil
+    ///     跟 Typography.heroBackdropIcon 同步缩 (token 化统一改)
     ///   圆形 fill 由 style 派生 (accent 12% / neutral 6% / warning 12% / destructive 12%)
     private var backdropIcon: some View {
         ZStack {
             Circle()
                 .fill(backdropFill)
-                .frame(width: 120, height: 120)
+                .frame(width: 100, height: 100)
             Image(systemName: icon)
                 .font(Typography.heroBackdropIcon)
                 .symbolRenderingMode(.hierarchical)

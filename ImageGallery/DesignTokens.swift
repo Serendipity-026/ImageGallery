@@ -376,10 +376,12 @@ enum Typography {
     ///   改 .body — macOS body (13pt) 默认 regular, 自动响应 Dynamic Type
     static let sidebarIcon = Font.body
 
-    /// V6.63 (P5.1): EmptyStateView 圆形 backdrop 内 icon (V6.61 polish 加)
-    ///   56pt + light weight — 在 120pt 圆形内居中, Photos.app Sonoma+ 风格空状态视觉锤
+    /// V6.63 (P5.1) + V6.95.19 (V-6 P0 T4): EmptyStateView 圆形 backdrop 内 icon (V6.61 polish 加)
+    ///   48pt + light weight — 在 100pt 圆形内居中, Photos.app Sonoma+ 风格空状态视觉锤
+    ///   V6.95.19: 56→48 (跟圆形 120→100 同步缩)
+    ///   之前 56/120 偏大, 紧贴 panel 边缘时显"撑满"; 现在 48/100 更 sutil
     ///   跟 heroIcon (64) 同族但更紧凑 (跟圆形 backdrop 大小匹配)
-    static let heroBackdropIcon = Font.system(size: 56, weight: .light)
+    static let heroBackdropIcon = Font.system(size: 48, weight: .light)
 }
 
 // MARK: - V6.63 (P5.2): Icon names — 高频 SF Symbol 字面量收口
