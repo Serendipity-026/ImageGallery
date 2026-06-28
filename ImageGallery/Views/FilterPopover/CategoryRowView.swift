@@ -229,8 +229,10 @@ final class CategoryRowView: NSView {
     ///   0.18s 动画期用 NSImageView animator 走 alpha 渐变 (image swap 一帧完成无中间态)
     private func animateChevronRotation() {
         let targetSymbol = isExpanded ? "chevron.down" : "chevron.right"
+        // V6.95.22 (V-6 P1 T8): 0.18 → 0.20 — 跟 section expand/collapse 时长对齐
+        //   避免 section 0.20s + chevron fade 0.18s 结束点错开 20ms 的微小错拍
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.18
+            ctx.duration = 0.20
             ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             // V5.68: alpha 渐变—先 fade out, swap image, fade in
             chevronView.animator().alphaValue = 0
