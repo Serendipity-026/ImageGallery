@@ -64,6 +64,11 @@ struct ImmersivePhotoView: View {
     //   photo.id 变化时自动取消旧 task
     @State private var loadedImage: NSImage?
     @State private var loadFailed = false
+    // V6.95.36 (批 3 P3-1): 加载进度 0-1 — 阶段式伪进度
+    //   阶段标记: 0 启动 → 0.1 → 0.4 Data 读取完成 → 0.8 ImageIO 解码完成 → 1.0 set loadedImage
+    //   不做真实字节级进度 (Data(contentsOf:options:progressHandler:) 在 async + URLSession 上下文有限制)
+    //   Photos 真版: 阶段式 spinner → 缩略图 → 完整图, 不是字节级
+    @State private var loadProgress: Double = 0
     // V6.95.11 (V-4 P2 T10): immersive 大图缩放/平移 — Photos.app 真版
     //   zoomScale: 1.0 = fit 适应窗口, > 1.0 = 实际像素放大 (最大 8x)
     //   panOffset: 缩放状态 pan 拖动偏移 (zoomScale = 1.0 时无意义)
@@ -298,8 +303,45 @@ struct ImmersivePhotoView: View {
             // V4.38.0: async 加载——loadedImage 优先；加载中/失败时显示 fallback
             // V6.67 (Q4): SwiftUI ViewBuilder 不支持 guard let early return — 嵌套 if let 是 idiomatic.
             //   跳过本处, Photos 真版 ImmersivePhotoView 同模式.
+            // V6.95.36 (批 3 P3-2): 不支持格式检测 — 视频 / RAW 等不在 supportedImageExtensions 中
+            //   之前: 统一走 ImageLoader, 失败后显示 "加载失败 + retry" — 用户不知道为啥失败
+            //   现在: 检测到不支持格式时直接显示专属错误 (列支持格式), 跟通用加载失败区分
+            //   实现: photo 拿到后内层 if-else 分支, isUnsupportedFormat 时显示专属 view
             if let photo = currentPhoto {
-                if let nsImage = loadedImage {
+                if photo.isUnsupportedFormat {
+                    // 不支持格式专属 view — 列支持格式, 不带 retry (重试也没用)
+                    //   icon: doc.badge.ellipsis (比 exclamationmark.triangle 更准确表达"格式问题")
+                    VStack(spacing: Spacing.md) {
+                        Image(systemName: "doc.badge.ellipsis")
+                            .font(Typography.emptyStateIconLarge)
+                            .foregroundStyle(.white.opacity(0.7))
+                        Text(Copy.immersiveUnsupportedFormatTitle)
+                            .foregroundStyle(.white.opacity(0.7))
+                            .font(Typography.headline)
+                        Text(photo.filename)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .font(Typography.caption)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text(Copy.immersiveSupportedFormats)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .font(Typography.caption)
+                            .multilineTextAlignment(.center)
+                        // 在 Finder 中显示 — 让用户能找到文件, 自行转格式
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                        } label: {
+                            Label(Copy.immersiveRevealInFinder, systemImage: "folder")
+                                .font(Typography.body.weight(.medium))
+                                .padding(.horizontal, Spacing.md)
+                                .frame(height: WindowModeMetrics.retryButtonHeight)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.white.opacity(0.15))
+                        .foregroundStyle(.white)
+                    }
+                    .padding(WindowModeMetrics.viewerImagePadding)
+                } else if let nsImage = loadedImage {
                     // V6.94.1: 用 MarkupService.compose 把原图 + markupData 合成为 displayImage
                     //   之前 loadedImage 是 raw 原图, markup 标注在 immersive view 不可见 — UX bug
                     //   现在 compose 后 markup 可见, 跟 Photos 真版 immersive view 标注一致
@@ -413,6 +455,9 @@ struct ImmersivePhotoView: View {
                     // V6.95.8 (V-5 T6): VStack spacing Spacing.lg (16pt) → Spacing.md (12pt)
                 //   上下 chrome 浮岛间距收紧 — Photos 真版 immersive chrome 间距 12pt
                 //   16pt 偏松, 两个 pill 之间留白过大
+                // V6.95.36 (批 3 P3-1): 加 loadProgress 文字浮岛 "32%"
+                //   loadProgress = 0 时不显示 (启动瞬间避免 0% 闪烁)
+                //   loadProgress > 0 且 < 1.0 时显示百分比, 让用户知道加载在推进
                 VStack(spacing: Spacing.md) {
                         ProgressView()
                             .progressViewStyle(.circular)
@@ -423,6 +468,12 @@ struct ImmersivePhotoView: View {
                             .font(Typography.chromeFileName)
                             .lineLimit(1)
                             .truncationMode(.middle)
+                        if loadProgress > 0 && loadProgress < 1.0 {
+                            Text("\(Int(loadProgress * 100))%")
+                                .font(Typography.chromeIndex)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .monospacedDigit()
+                        }
                     }
                     .padding(WindowModeMetrics.viewerImagePadding)
                 }
@@ -445,20 +496,28 @@ struct ImmersivePhotoView: View {
             }
         }
 
+        // V6.95.36 (批 3 P3-1): 阶段式加载 + 进度更新
+        //   之前: 一行 await ImageLoader.loadImageAsync, 用户看不到进度, 4k 大图卡 1-2s 时空 spinner
+        //   现在: 拆 3 阶段更新 loadProgress (0.1 → 0.4 → 0.8 → 1.0), UI 浮岛显示 "32%"
+        //   仍用 ImageLoader (不动公共 API), 改用 loadImageWithProgress 私有分步版本
         .task(id: currentPhoto?.id) {
             guard let photo = currentPhoto else {
                 loadedImage = nil
+                loadProgress = 0
                 return
             }
             loadFailed = false
-            let img = await ImageLoader.loadImageAsync(
+            loadProgress = 0.1  // 启动
+            let (img, succeeded) = await loadImageWithProgress(
                 at: photo.fileURL,
-                maxPixelSize: 4000
+                maxPixelSize: 4000,
+                onProgress: { p in loadProgress = p }
             )
-            if img == nil {
+            if !succeeded {
                 loadFailed = true
             } else {
                 loadedImage = img
+                loadProgress = 1.0
             }
         }
     }
@@ -699,4 +758,44 @@ extension ImmersivePhotoView {
             panOffset = .zero
             lastZoomScale = 1.0
         }
+    }
+
+    // V6.95.36 (批 3 P3-1): 分阶段加载 + 进度回调
+    //   不用真字节级进度 (Data(contentsOf:options:progressHandler:) 在 async 上下文不可靠,
+    //   progressHandler 在非 URLSession 上下文可能不触发)
+    //   阶段式伪进度: 0.4 Data 读取完成 → 0.8 ImageIO 解码完成 → 返回 1.0
+    //   调用方 (imageArea .task) 用 onProgress 更新 loadProgress state
+    //   返回 (NSImage?, Bool) — succeeded=false 时 img 为 nil
+    private func loadImageWithProgress(
+        at url: URL,
+        maxPixelSize: CGFloat,
+        onProgress: @MainActor @escaping (Double) -> Void
+    ) async -> (NSImage?, Bool) {
+        // 阶段 1: Data 读取 (主线程外)
+        let data: Data? = await Task.detached(priority: .userInitiated) {
+            try? Data(contentsOf: url)
+        }.value
+        await onProgress(0.4)
+        guard let data, !data.isEmpty else { return (nil, false) }
+
+        // 阶段 2: ImageIO 解码 (主线程外)
+        let image: NSImage? = await Task.detached(priority: .userInitiated) {
+            // 用 ImageIO 走 thumbnail 路径, 跟 ImageLoader.loadImageSync 一致
+            guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil) else {
+                return nil
+            }
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+            ]
+            guard let cgImage = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) else {
+                return nil
+            }
+            let size = NSSize(width: CGFloat(cgImage.width), height: CGFloat(cgImage.height))
+            return NSImage(cgImage: cgImage, size: size)
+        }.value
+        await onProgress(0.8)
+        guard let image else { return (nil, false) }
+        return (image, true)
     }

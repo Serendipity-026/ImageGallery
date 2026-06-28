@@ -330,6 +330,12 @@ enum Copy {
     static let immersiveRetry = String(localized: "immersiveRetry", defaultValue: "重试")
     /// V6.95.35 (批 2 P1-6): 大图加载失败时 "在 Finder 中显示" 按钮
     static let immersiveRevealInFinder = String(localized: "immersiveRevealInFinder", defaultValue: "在 Finder 中显示")
+    /// V6.95.36 (批 3 P3-2): 大图加载失败时 (格式不支持) 标题
+    ///   Photos 真版: 不支持格式时显示明确文案, 而非通用 "加载失败"
+    ///   列出支持的格式让用户知道应该用什么格式
+    static let immersiveUnsupportedFormatTitle = String(localized: "immersiveUnsupportedFormatTitle", defaultValue: "不支持此格式")
+    /// V6.95.36 (批 3 P3-2): 列出支持的图片格式
+    static let immersiveSupportedFormats = String(localized: "immersiveSupportedFormats", defaultValue: "支持格式: JPG, PNG, HEIC, TIFF, BMP, GIF, WebP")
     /// 大图加载失败时的副标题 (文件名)
     static let immersiveLoadFailedSubtitle = String(localized: "immersiveLoadFailedSubtitle", defaultValue: "加载失败")
     /// 上一张按钮 tooltip

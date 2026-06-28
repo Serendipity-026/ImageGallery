@@ -43,6 +43,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **回滚成本**: 1 commit revert
 - **后续**: 批 3 (P2 2 项 1-2 天) — 加载进度百分比 / 视频+RAW 格式支持 — 待用户确认
 
+### V6.95.36 — 大图页面批 3 P2 (ImmersivePhotoView 加载 + 格式打磨)
+**P3-2 范围调整**: 审计报告原 P3-2 含"视频/RAW 实际渲染", 但项目无 AVKit 依赖, 视频/RAW 实际渲染需要 QuickTime 授权 + ImageIO RAW 插件 + AVPlayerView 集成, 风险极高且用户未明确要求. 调整范围: 只做"格式检测 + 友好提示", 视频/RAW 实际渲染推到 V1.x 路线.
+
+- **P3-1 加载进度百分比**: 新增 `@State loadProgress: Double` + `loadImageWithProgress` 私有 helper. 阶段式伪进度 0.1→0.4→0.8→1.0 (Data 读取→ImageIO 解码→返回). UI 加载中显示百分比文字 "32%" + monospacedDigit. 不用真字节级进度 (Data(contentsOf:options:progressHandler:) 在 async 上下文不可靠). ImmersivePhotoView.swift:67 + 487 + 766.
+- **P3-2 格式检测 + 友好提示**:
+  - `Photo.isUnsupportedFormat: Bool` computed property (从 fileURL extension 推断, 不存 DB). Photo.swift:113.
+  - `Copy.immersiveUnsupportedFormatTitle` / `Copy.immersiveSupportedFormats` 文案. Copy.swift:333.
+  - ImmersivePhotoView 内层 if-else: 不支持格式时显示专属 view (doc.badge.ellipsis icon + "不支持此格式" + 文件名 + 支持格式列表 + 在 Finder 中显示按钮), 不走 retry 流程 (重试也没用). ImmersivePhotoView.swift:303.
+- **审计依据**: docs/design/IMMERSIVE-PHOTO-VIEW-AUDIT-2026-06-28.md 批 3 推荐 (P3-2 范围调整)
+- **影响范围**: 3 文件, +118/-4
+- **验证**: `swiftc -parse` 5 文件全部 0 错误
+- **风险**: 中 (P3-1 新增 async 加载路径; P3-2 Photo 加 computed property 0 副作用)
+- **P3 范围调整**: 视频/RAW 实际渲染推到 V1.x 路线, 不在本批范围
+
 ## [Unreleased]
 
 ### V6.95.34 — 大图页面批 1 P0 (ImmersivePhotoView 视觉打磨)

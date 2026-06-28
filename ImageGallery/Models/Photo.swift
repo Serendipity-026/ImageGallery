@@ -108,6 +108,15 @@ final class Photo {
         self.rating = 0
     }
 
+    // MARK: - V6.95.36 (批 3 P3-2): 格式检测
+    /// V6.95.36 (批 3 P3-2): 不支持的格式检测 — 扩展名不在 ImportViewModel.supportedImageExtensions 时返回 true
+    ///   视频 (.mov/.mp4) + RAW (.arw/.cr2/.nef/.dng) 都视为不支持 — 当前项目无视频/RAW 渲染能力
+    ///   computed property 不存 DB, 永远从 fileURL 实时推断 — fileURL 变了自动反映
+    ///   用 Set.contains() O(1) 查表, 10 扩展名 性能开销可忽略
+    var isUnsupportedFormat: Bool {
+        !ImportViewModel.supportedImageExtensions.contains(fileURL.pathExtension.lowercased())
+    }
+
     // MARK: - V5.8 + V6.75: 一次性数据迁移 (现为空操作, rating 是单一真相源)
 
     /// V6.75: migrateFavoriteToRating 保留方法签名 (ContentView.onMigrateFavoriteToRating 还在调)
