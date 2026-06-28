@@ -254,6 +254,9 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         selectionSection
         filterSection
         layoutSection
+        // V6.95.16.14: progressSection 放在 layoutSection 跟 importSection 之间
+        //   视觉顺序: 选择 (左) → 视图 (中) → slider + progress (中右) → 导入 (右 primaryAction)
+        progressSection
         importSection
     }
 
@@ -420,25 +423,47 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     @ToolbarContentBuilder
     private var importSection: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            // V6.95.16.14 (用户反馈 hotfix): 取消导入按钮变进度条
+            //   之前: importProgress > 0 时按钮 label 改 ProgressView + 百分比文字 (V6.95.4 V-2.5)
+            //   问题: 按钮 label 切换让导入按钮位置/宽度变化, 视觉跳变, 工具栏不整齐
+            //   修: 按钮永远显示 Label icon (跟其他 toolbar 按钮一致), 进度条独立到 progressSection
             Button { toolbarActions.onImport() } label: {
-                if importProgress > 0 {
-                    HStack(spacing: Spacing.xs) {
-                        ProgressView(value: importProgress).progressViewStyle(.linear).frame(width: 36)
-                        // V6.95.4 (visual V-2.5): 导入进度 11pt → 12pt (captionPlus)
-                        //   11pt 偏小, 12pt 是 macOS 真版 toolbar 进度文字尺寸
-                        Text("\(Int(importProgress * 100))%").font(Typography.captionPlus.monospacedDigit())
-                    }
-                } else {
-                    Label("导入", systemImage: "square.and.arrow.down")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
-                }
+                Label("导入", systemImage: "square.and.arrow.down")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
             }
             .toolbarSymbolButton()
-            .help(importProgress > 0 ? "导入中..." : "导入 (⌘O)").accessibilityLabel("导入")
+            .help("导入 (⌘O)").accessibilityLabel("导入")
         }
         // V6.95.1 (Part 6): 删 .primaryAction ⓘ 注释 — 详情面板已从主窗口整体移除
         //   单图详情列由 ImmersivePhotoView 内置 (i 键 toggle 320pt 右列)
-        //   主窗口 toolbar 维持 8 项 (导出/删除/预览/筛选/排序/视图/slider/导入)
+        //   V6.95.16.14: 主窗口 toolbar 维持 8 项, 进度条单独段 (progressSection, 见下)
+    }
+
+    // V6.95.16.14 (用户反馈 hotfix): 进度条独立段 (.secondaryAction)
+    //   之前进度条在导入按钮内, 让按钮位置/宽度变化 (label 切换)
+    //   修: 进度条独立段, 跟 layoutSection (slider) 同 .secondaryAction 区
+    //   Photos 真版: 进度条常驻工具栏右部, 导入按钮始终是 icon — 视觉一致
+    //   只在 importProgress > 0 时渲染, 不抢空间
+    @ToolbarContentBuilder
+    private var progressSection: some ToolbarContent {
+        if importProgress > 0 {
+            ToolbarItemGroup(placement: .secondaryAction) {
+                HStack(spacing: Spacing.xs) {
+                    ProgressView(value: importProgress)
+                        .progressViewStyle(.linear)
+                        .frame(width: 80)
+                    // V6.95.4: 进度文字 12pt captionPlus + 等宽数字
+                    //   11pt 偏小, 12pt 是 macOS 真版 toolbar 进度文字尺寸
+                    Text("\(Int(importProgress * 100))%")
+                        .font(Typography.captionPlus.monospacedDigit())
+                        .foregroundStyle(Surface.textSecondary)
+                }
+                .help("导入进度 \(Int(importProgress * 100))%")
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("导入进度")
+                .accessibilityValue("\(Int(importProgress * 100))%")
+            }
+        }
     }
 
     var body: some View {
