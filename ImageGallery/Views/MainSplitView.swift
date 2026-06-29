@@ -227,6 +227,11 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   改: 每次 onBack/onForward 触发时 navTick += 1, symbolEffect value 用 navTick
     //     navigate 动作 → bounce 视觉锤
     @State private var navTick: Int = 0
+    // V6.96.31 (P2-15 polish): favTick — 跟踪 favorite toggle 次数
+    //   favorite button 有 toggle 语义 (心形 outline ↔ fill), 但 V6.96.10 toolbar 极简不画 fill
+    //   改: 用 favTick 累加作为 symbolEffect trigger, 跟 navTick 同模式
+    //   分享 button 1-shot action, 走 .nonRepeating 首次 bounce (V6.96.26 同模式)
+    @State private var favTick: Int = 0
     @State private var showingFilter = false
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
     @Environment(\.colorScheme) private var colorScheme
@@ -815,8 +820,13 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             //   Photos 真版: share 在右 cluster 跟 import 同段
             //   这里用 square.and.arrow.up (跟 selection 段导出视觉对齐,统一导出/分享 icon)
             Button { toolbarActions.onShare() } label: {
+                // V6.96.31 (P2-15 polish): 分享 button 加 .symbolEffect(.bounce) 视觉锤
+                //   1-shot action, 无 toggle 状态 — 走 V6.96.26 more menu 同模式
+                //   .nonRepeating 首次 bounce — 视觉锤强化"分享操作已触发"
+                //   share sheet 弹起有 system 动画, button bounce 跟 sheet 同步
                 Label("分享", systemImage: "square.and.arrow.up")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
+                    .symbolEffect(.bounce.down, options: .nonRepeating)
             }
             .toolbarSymbolButton()
             .disabled(selectionEmpty)
@@ -831,9 +841,18 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             // V6.96.10 (P0-2 polish): 收藏 button 用 outline heart (跟 Photos 真版 toolbar love icon 一致)
             //   选中态 (rating 5) 视觉锤走 sidebar 段 / 菜单 / 角标 — toolbar 极简不画 fill 切换
             //   ContentView onFavorite 内部判 allFavorited toggle 行为
-            Button { toolbarActions.onFavorite() } label: {
+            Button {
+                toolbarActions.onFavorite()
+                // V6.96.31: favorite toggle 触发 favTick +1 — 视觉锤 feedback
+                favTick &+= 1
+            } label: {
+                // V6.96.31: 收藏 button 加 .symbolEffect(.bounce) 视觉锤
+                //   favorite 有 toggle 语义, 走 V6.96.28 navTick 同模式 (累加 trigger)
+                //   value: favTick — 每次 toggle 触发 bounce
+                //   Photos 真版: heart icon bounce on toggle (Sonoma+ 实测)
                 Label("收藏", systemImage: "heart")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
+                    .symbolEffect(.bounce.down, value: favTick)
             }
             .toolbarSymbolButton()
             .disabled(selectionEmpty)
