@@ -180,16 +180,17 @@ struct PhotoStatsSnapshotTests {
         )
 
         let snapshot = PhotoStatsSnapshot.compute(photos)
-        // inLibrary = 4 (non-trashed)
-        #expect(snapshot.inLibraryCount == PhotoStats.inLibrary(photos).count)
-        // trashed = 2
+        // P3-8: 改 4 行 PhotoStats.X oracle → 字面量期望值 (PhotoStats.inLibrary/unfiled/recent7DaysCount/largeFilesCount 已删)
+        //   - inLibrary = 4 (non-trashed)
+        #expect(snapshot.inLibraryCount == 4)
+        //   - trashed = 2 (PhotoStats.trashed 仍 active, 保留 oracle)
         #expect(snapshot.trashedCount == PhotoStats.trashed(photos).count)
-        // unfiled = 4 (non-trashed + folder nil — helper 无法设 folder, 全 nil)
-        #expect(snapshot.unfiledCount == PhotoStats.unfiled(photos).count)
-        // recent7Days = 3 (data: index 0/3/5 在 7 天内, index 4 trashed 不算)
-        #expect(snapshot.recent7DaysCount == PhotoStats.recent7DaysCount(photos))
-        // largeFiles = 1 (非 trash + > 5MB: index 3 = 10MB)
-        #expect(snapshot.largeFilesCount == PhotoStats.largeFilesCount(photos))
+        //   - unfiled = 4 (non-trashed + folder nil — helper 无法设 folder, 全 nil)
+        #expect(snapshot.unfiledCount == 4)
+        //   - recent7Days = 3 (data: index 0/3/5 在 7 天内, index 4 trashed 不算)
+        #expect(snapshot.recent7DaysCount == 3)
+        //   - largeFiles = 1 (非 trash + > 5MB: index 3 = 10MB)
+        #expect(snapshot.largeFilesCount == 1)
         // duplicate: snapshot 跟旧 sidebar duplicateCount 一致 — hash group 仅非 trash
         //   H: index 0 (非 trash), index 1 (trashed — 不算进 group) → group count 1, 不算重复
         //   K: index 3 (非 trash), index 4 (trashed) → group count 1, 不算重复

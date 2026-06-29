@@ -38,7 +38,7 @@ struct PhotoStatsSnapshot: Equatable {
     /// - 之前: libraryCounts 5 遍 + duplicateCount 2-3 遍 = 7-8 遍
     /// - Parameters:
     ///   - photos: 输入 photos 数组
-    ///   - largeFileThreshold: 大图阈值（默认 5 MB，跟 PhotoStats.largeFilesCount 一致）
+    ///   - largeFileThreshold: 大图阈值（默认 5 MB，P3-8 前跟 PhotoStats.largeFilesCount 一致）
     ///   - now: 当前时间（默认 Date()，测试可注入）
     ///   - calendar: 日历（默认 .current，测试可注入）
     static func compute(
@@ -49,6 +49,7 @@ struct PhotoStatsSnapshot: Equatable {
     ) -> PhotoStatsSnapshot {
         var snapshot = PhotoStatsSnapshot()
         // 7 天 cutoff — 跟 PhotoStats.filtered filterRecent7Days 保持一致 (Calendar.date(byAdding:))
+        //   P3-8: PhotoStats.recent7DaysCount 纯函数 (V6.13.4) 已删, 此处 inline filter 跟原函数一致
         let cutoff = calendar.date(byAdding: .day, value: -7, to: now) ?? now
         // hash group 计数（仅非 trash）— 第 1 遍累加, 第 2 遍算 duplicate photo count
         var hashCounts: [String: Int] = [:]

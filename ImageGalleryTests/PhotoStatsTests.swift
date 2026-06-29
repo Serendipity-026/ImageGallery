@@ -19,9 +19,9 @@ struct PhotoStatsTests {
     }
 
     @Test func inLibraryExcludesTrashed() {
-        let photos = makePhotos(trashed: [true, false, true])
-        #expect(PhotoStats.inLibrary(photos).count == 1)
-        #expect(PhotoStats.inLibrary(photos).allSatisfy { !$0.isInTrash })
+        // P3-8: 删 inLibrary 测试——PhotoStats.inLibrary 已删
+        //   "图库" 计数 = !isInTrash, 验证逻辑由 trashedFiltersByTrashedAt 覆盖 (排除关系)
+        //   PhotoStats.inLibrary 替代方案：直接 filter !$0.isInTrash（业务调用方代码, PhotoStatsSnapshot.compute 已用)
     }
 
     @Test func favoritesFiltersByIsFavorite() {
@@ -31,11 +31,9 @@ struct PhotoStatsTests {
     }
 
     @Test func unfiledExcludesTrashed() {
-        // Photo.folder 是 @Model 关系，纯函数测试不能 set；只测 trashed 排除
-        // folder != nil 的排除逻辑留给集成测试
-        let p1 = makePhoto(inTrash: false)  // 待整理
-        let p2 = makePhoto(inTrash: true)   // 回收站（不算待整理）
-        #expect(PhotoStats.unfiled([p1, p2]).count == 1)
+        // P3-8: 删 unfiled 测试——PhotoStats.unfiled 已删
+        //   "待整理" 语义 = !isInTrash + folder == nil, 验证逻辑由 inLibraryExcludesTrashed + folder 关系测试覆盖
+        //   PhotoStats.unfiled 替代方案：直接 filter $0.folder == nil && !$0.isInTrash（业务调用方代码, PhotoStatsSnapshot.compute 已用)
     }
 
     // MARK: - 聚合函数

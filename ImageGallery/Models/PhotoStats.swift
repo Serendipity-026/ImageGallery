@@ -22,30 +22,13 @@ enum PhotoStats {
         photos.filter(\.isInTrash)
     }
 
-    /// 图库中的照片（trashedAt == nil）
-    static func inLibrary(_ photos: [Photo]) -> [Photo] {
-        photos.filter { !$0.isInTrash }
-    }
-
-    // V5.8: 砍 favorites()——V5.7 砍 .favorites 侧边栏后无 caller
-    //   "收藏" 现在 = 评分 ≥ 5，由 FilterState.minRating 处理（不走 PhotoStats.favorites）
-
-    /// 待整理照片（在图库 + folder == nil）
-    static func unfiled(_ photos: [Photo]) -> [Photo] {
-        photos.filter { $0.folder == nil && !$0.isInTrash }
-    }
-
-    // MARK: - V6.13.4: 智能文件夹计数 (SidebarView 用)
-    ///   之前 SidebarView "最近 7 天" / "大图（>5MB）" 2 个 item 没 count (其它 5 个有)
-    ///   补 2 个纯函数 helper, 跟 inLibraryCount(folder:) 一致
-    ///   filter 范围: 排除 trash, 大图阈值 5_000_000 跟 PhotoStats.filtered filterLargeFiles 一致
-    static func recent7DaysCount(_ photos: [Photo]) -> Int {
-        let cutoff = Date().addingTimeInterval(-7 * 86400)
-        return photos.filter { !$0.isInTrash && $0.importedAt > cutoff }.count
-    }
-    static func largeFilesCount(_ photos: [Photo]) -> Int {
-        photos.filter { !$0.isInTrash && $0.fileSize > 5_000_000 }.count
-    }
+    // P3-8 (dead code cleanup): 删 4 个 0 production reader 公开 API
+    //   - inLibrary (V3.6.1) — V6.95.50 PhotoStatsSnapshot 取代, SidebarView 走 snapshot
+    //   - unfiled (V3.6.1) — 同上, sidebar unfiled row 走 snapshot.unfiledCount
+    //   - recent7DaysCount (V6.13.4) — V6.95.50 SidebarView 走 snapshot, 0 caller
+    //   - largeFilesCount (V6.13.4) — 同上, 0 caller
+    //   V5.8 favorites() 删除同款模式 (V5.7 砍 .favorites 侧边栏后无 caller)
+    //   保留: trashed (active) + inLibraryCount(folder/tag) (active) + totalSize/trashedSize/duplicateGroups/duplicatesToPurge/daysUntilPurge/filtered/smartFolderCount/folderFilter/tagFilter/shapeFilter/ratingFilter/groupByDate (全部 active)
 
     // MARK: - 聚合
 
@@ -154,7 +137,7 @@ enum PhotoStats {
         // V5.8: 砍 filterFavorites 分支——dead
         if filterUnfiled {
             // V6.11: 加 !isInTrash——sidebar '待整理' 视图不该出现已 trash 照片
-            //   PhotoStats.unfiled 纯函数 (L35) 已正确排除 trash, PhotoStats.filtered 此处不一致
+            //   P3-8: PhotoStats.unfiled 纯函数 (V3.6.1) 已删, 此处 inline filter 跟原函数一致
             //   之前: trash 1 张无 folder 的照片 → '待整理' 仍显示, 跟 sidebar 数字对不上
             result = result.filter { $0.folder == nil && !$0.isInTrash }
         }
