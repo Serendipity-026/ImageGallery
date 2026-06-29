@@ -763,6 +763,15 @@ enum SidebarStyle {
     static let labelActive: Color = .accentColor
     /// 默认 icon 颜色
     static let iconDefault: Color = Color.secondary
+    /// V6.96.22 (P2-6 polish): hover icon 颜色 — 改 .primary (跟 labelDefault 同色)
+    ///   之前: hover/selected 都用 iconActive = .accentColor
+    ///     选中态切 accent 视觉锤强, 但 hover 也切 accent 视觉过激
+    ///     鼠标在 row 上时 icon 闪一下变彩色 — 跟 Photos 真版 sidebar 范式不符
+    ///   Photos 真版 (macOS Sonoma+): sidebar row hover icon 从 .secondary → .primary
+    ///     跟 label 同色, 视觉权重平衡, 选中时才切 accent
+    ///   改: 新增 iconHover = .primary, 选中态仍用 iconActive = .accentColor
+    ///     视觉: idle(灰) → hover(黑) → selected(accent 彩色) — 3 态视觉锤清晰
+    static let iconHover: Color = .primary
     /// V6.96: hover/选中 icon 颜色 — 改 .accentColor (跟 labelActive 一致)
     static let iconActive: Color = .accentColor
 

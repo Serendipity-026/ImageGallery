@@ -121,11 +121,17 @@ struct SidebarRow: View {
         return SidebarStyle.labelDefault
     }
 
-    /// icon 颜色：显式 iconColor（tag/智能 folder） > 选中/hover 用 white > secondary
+    /// icon 颜色：显式 iconColor (tag/智能 folder) > 选中 accent > hover primary > 默认 secondary
+    /// V6.96.22 (P2-6 polish): 3 态视觉锤 — idle(灰) / hover(黑) / selected(accent 彩)
+    ///   之前: hover/selected 都用 iconActive = .accentColor — 视觉过激, hover 闪彩色
+    ///   Photos 真版 (macOS Sonoma+) sidebar: idle → hover → selected 3 态递进
+    ///   改: 拆 iconHover = .primary (跟 labelDefault 同色, 视觉权重平衡)
+    ///     selected 仍用 iconActive = .accentColor (视觉锤保留)
+    ///   显式 iconColor 优先级最高 (tag/智能 folder) — 保持原色不变
     private var currentIconColor: Color {
         if let iconColor { return iconColor }
         if isSelected { return SidebarStyle.iconActive }
-        if isHovered { return SidebarStyle.iconActive }
+        if isHovered { return SidebarStyle.iconHover }
         return SidebarStyle.iconDefault
     }
 
