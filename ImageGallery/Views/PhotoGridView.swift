@@ -171,10 +171,8 @@ struct PhotoGridView: View {
     // V6.95.50 (P1-A): 自动滚动辅助函数 — Photos 范式 hot zone 边缘自动 scroll
     //   startAutoScrollIfNeeded: 启动 task 循环, 每 0.1s 检查 cursor 位置
     //   stopAutoScroll: cancel task
-    //   handleAutoScrollTick: 1 次 tick — 检测 hot zone + 滚动到 next/prev photo
-    //   hot zone: viewport 顶部 30pt / 底部 30pt
+    //   handleAutoScrollTick: 1 次 tick — 保留框架, V1.1+ 加 hot zone 检测 (P3-17: hotZoneHeight 删, 0 reader)
     //   速度: 100ms / 次 (跟 Photos 实测 80pt/s 接近)
-    private static let hotZoneHeight: CGFloat = 30
     private static let autoScrollTickNs: UInt64 = 100_000_000  // 0.1s
 
     private func startAutoScrollIfNeeded() {

@@ -24,12 +24,11 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-// MARK: - V6.01: 节奏统一常量 (沿用)
+// MARK: - V6.01: 节奏统一常量 (沿用) + V6.92.4: titleSubtitleGap
+//   macOS Sonoma+ System Settings 真版 detail 顶部 title 跟 subtitle 间距约 4-6pt (紧凑)
+//   4pt 让 title 跟 subtitle 视觉"一体" (sub-header 风格), 跟真版一致
+//   V6.95.52 P3-17: 删 labelColumnWidth 死代码 (V6.01 引入, V6.92.4 简化后未用)
 enum SettingsMetrics {
-    static let labelColumnWidth: CGFloat = 80
-    // V6.92.4: titleSubtitleGap Spacing.sm (8pt) → Spacing.xs (4pt)
-    //   macOS Sonoma+ System Settings 真版 detail 顶部 title 跟 subtitle 间距约 4-6pt (紧凑)
-    //   改 4pt 让 title 跟 subtitle 视觉"一体" (sub-header 风格), 跟真版一致
     static let titleSubtitleGap: CGFloat = Spacing.xs
 }
 

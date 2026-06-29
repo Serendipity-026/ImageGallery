@@ -177,72 +177,6 @@ private struct PhotoCellContent: View {
         }
     }
 
-    // MARK: - V5.39.7: 拖拽重排 helpers
-
-    private func handleReorderDrop(draggedID: UUID) {
-        // V6.59 (audit P2.4): 之前 2-3 次 FetchDescriptor<Photo>(sortBy) 全表 fetch
-        //   5000-photo library = 3× 5000 row SQLite scan per drag-drop
-        //   改 1 次 fetch + 在内存算 prev/target + 不再二次 fetch 拿 refreshed
-        let descriptor = FetchDescriptor<Photo>(sortBy: [SortDescriptor(\Photo.sortOrder, order: .forward)])
-        guard let allPhotos = try? modelContext.fetch(descriptor) else { return }
-
-        guard let draggedIndex = allPhotos.firstIndex(where: { $0.id == draggedID }),
-              let targetIndex = allPhotos.firstIndex(where: { $0.id == photo.id }) else { return }
-
-        var listWithoutDragged = allPhotos
-        listWithoutDragged.remove(at: draggedIndex)
-
-        // draggedIndex < targetIndex 之前直接 return, 实际语义: dragged 在 target 后面,
-        //   拖到 target 等于无效 (no-op). 之前 dead branch — V6.59 文档化
-        if draggedIndex < targetIndex {
-            return
-        }
-
-        if needsRenumbering(photos: listWithoutDragged) {
-            renumberSortOrders(photos: listWithoutDragged)
-        }
-
-        // V6.59: 不再二次 fetch, 用 listWithoutDragged 算 (内存 O(n), 0 SQLite)
-        //   target 位置 = targetIndex - 1 (因为 draggedIndex > targetIndex)
-        let newTargetIndex = targetIndex
-        let newDragged = allPhotos[draggedIndex]
-
-        if newTargetIndex == 0 {
-            if listWithoutDragged[0].sortOrder > 1000 {
-                newDragged.sortOrder = listWithoutDragged[0].sortOrder - 1000
-            } else {
-                renumberSortOrders(photos: listWithoutDragged)
-                // V6.59: 二次 renumber 后 listWithoutDragged[0].sortOrder 必然 = 1000, 不再二次 fetch
-                guard listWithoutDragged[0].sortOrder > 1000 else { return }
-                newDragged.sortOrder = listWithoutDragged[0].sortOrder - 1000
-            }
-        } else {
-            let prev = listWithoutDragged[newTargetIndex - 1]
-            let target = listWithoutDragged[newTargetIndex]
-            // V6.11: Double + round 避免 sortOrder 整数截断
-            let newOrder = Double(prev.sortOrder + target.sortOrder) / 2.0
-            newDragged.sortOrder = Int(newOrder.rounded())
-        }
-
-        modelContext.saveWithLog()
-        onReorder()
-    }
-
-    private func needsRenumbering(photos: [Photo]) -> Bool {
-        for i in 1..<photos.count {
-            if photos[i].sortOrder - photos[i - 1].sortOrder <= 1 {
-                return true
-            }
-        }
-        return false
-    }
-
-    private func renumberSortOrders(photos: [Photo]) {
-        for (i, p) in photos.enumerated() {
-            p.sortOrder = (i + 1) * 1000
-        }
-    }
-
     /// V3.6.10: hover tooltip
     private var tooltipText: String {
         var parts: [String] = [photo.filename]
@@ -276,13 +210,6 @@ private struct PhotoCellContent: View {
             return CGFloat(photo.width) / CGFloat(photo.height)
         }
         return 1.0
-    }
-
-    // V3.7.2 (P3.1.2): multi-drag helper
-    /// V6.17.2: 圈选时返 nil 禁 .draggable, 否则正常 makeDragPayload
-    ///   之前 V6.17.1 stub, 现在 sub-view 拿到 @Environment 实际用
-    private func currentDragPayload() -> PhotoDragItem? {
-        isMarqueeActive ? nil : makeDragPayload()
     }
 
     // V6.22.8: 抽 dragPreview helper — 96pt 缩略图 + 阴影 + accent 描边 (V3.6.42 "被拿起"感)
@@ -437,15 +364,6 @@ private struct PhotoCellContent: View {
             .animation(Animations.fadeIn, value: loadedImage != nil)
     }
 
-    // V6.22.7: 抽 handleReorderDropDecision helper — guard chain 触发 type-check timeout
-    private func handleReorderDropDecision(items: [PhotoDragItem]) -> Bool {
-        guard sortOption == .customOrder else { return false }
-        guard let draggedItem = items.first else { return false }
-        guard draggedItem.photoID != photo.id else { return false }
-        handleReorderDrop(draggedID: draggedItem.photoID)
-        return true
-    }
-
     private func makeDragPayload() -> PhotoDragItem {
         // V6.95.51: 删多选分支的 count + fileURLs 字段 (P3 dead field, 0 reader)
         //   之前 V3.7.2 历史 bug: 多选时 fileURLs 传的是 [photo.fileURL] (单 cell URL), 不是 selectedURLs
@@ -491,7 +409,7 @@ private struct PhotoCellContent: View {
         }
     }
 
-    // MARK: - body (从原 PhotoThumbnailView 1:1 搬, 仅 .draggable 改 currentDragPayload)
+    // MARK: - body
 
     var body: some View {
         // V3.6.34: capture @Model 属性到 local（避免 payload 闭包在 background thread 访问）
