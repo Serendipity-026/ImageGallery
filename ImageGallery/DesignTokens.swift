@@ -176,8 +176,6 @@ enum Surface {
 
     // ─── 工具栏专用（V3.1 Phase 1.5） ───
     /// 工具栏内分组背景（segments、菜单、搜索）
-    /// 比 .hover 略深（0.04 → 0.06），让分组在工具栏上更可见
-    static let toolbarControl = Color.primary.opacity(0.06)
 }
 
 // MARK: - 阴影（V3.1 NEW：微妙阴影系统）
@@ -297,8 +295,6 @@ enum Typography {
 
     /// V5.45 NEW: 沉浸式大数字 (ImmersivePhotoView "1 / 5" 计数)
     ///   - 等宽数字——翻页时不抖
-    ///   - 44pt 是 Photos.app QuickLook 风格的大数字
-    static let immersiveCount = Font.system(size: 44).monospacedDigit()
 
     /// V6.78: 年份大标题 — semantic font
     ///   Photos.app "Years" 视图风格 — 年份是最大视觉锤
@@ -325,18 +321,12 @@ enum Typography {
     /// V6.12: 沉浸式视图索引计数 (ImmersivePhotoView "1 / 5") (Q11)
     ///   - 20pt (title3) + monospacedDigit()——翻页时数字宽度不抖
     ///   - 区别于 immersiveCount (44pt) 的"翻页箭头"图标——这里专用于小一号索引数字
-    /// V6.33.3: semantic font — .title2.monospacedDigit() (22pt, 略大但响应 Dynamic Type)
-    static let immersiveIndexMono = Font.title2.monospacedDigit()
 
     /// V6.12: SettingsView 缩略图大小 slider 实时预览图标 (Q13)
     ///   - 100pt SF Symbol "photo" + scaleEffect 0.3..1.0 模拟缩略图大小
-    ///   - 跟 emptyStateIconLarge (80) / emptyStateIcon (60) 同族但更大, 专用于"预览整张图"的场景
-    static let thumbnailPreview = Font.system(size: 100)
 
     // V6.40 (Polish): 装饰性 icon + form title — 之前 4 处 .system(size: ...) 字面量
     /// Onboarding 3-card 主图标 — 比 emptyStateIcon (60) 略大
-    ///   64pt 是 macOS Sonoma+ ContentUnavailableView 默认 hero icon size
-    static let heroIcon = Font.system(size: 64, weight: .light)
     /// Section 顶部装饰 icon (MarqueeHintView / SmartFolderCreateSheet 等)
     ///   32pt 介于 icon (13-15) 和 hero (64) 之间, 视觉层级清晰
     static let sectionIcon = Font.system(size: 32, weight: .light)
@@ -352,8 +342,6 @@ enum Typography {
     ///   V6.95: 改 .caption2.weight(.semibold) (11pt + semibold) + 调用处 .textCase(.uppercase).tracking(0.8)
     ///   Photos 真版 sidebar section header 风格 — 11pt semibold uppercase + 字间距 0.8pt
     ///   字号更小 + 全大写 + tracking 让 section 跟 row 视觉层级清晰拉开
-    ///   保留 .weight(.semibold) — uppercase + tracking 在 view 层修饰 (font 类型限制)
-    static let sidebarSectionHeader = Font.caption2.weight(.semibold)
 
     /// V6.78: 侧边栏 count 数字 (SidebarView "5 张" / "12 个" 等分类计数)
     ///   V6.95: 改 .caption (12pt regular) — 跟新 section header 11pt 形成 1pt 字号差
@@ -440,20 +428,8 @@ enum IconNames {
     static let squareAndArrowUp = "square.and.arrow.up"
     /// SF Symbol "checkmark" — 3+ 处 (ToastView/OnboardingView 等)
     static let checkmark = "checkmark"
-    /// SF Symbol "arrow.clockwise" — 3+ 处 (DetailPane 重试/Retry 等)
-    static let arrowClockwise = "arrow.clockwise"
-    /// SF Symbol "plus.circle" — 3+ 处 (SidebarView 新建按钮)
-    static let plusCircle = "plus.circle"
-    /// SF Symbol "sparkles" — 2+ 处 (SidebarView 智能文件夹)
-    static let sparkles = "sparkles"
     /// SF Symbol "photo" — 6+ 处 (EmptyStateView/ToastView)
     static let photo = "photo"
-    /// SF Symbol "xmark.circle.fill" — 4+ 处 (ToastView error)
-    static let xmarkCircleFill = "xmark.circle.fill"
-    /// SF Symbol "checkmark.circle.fill" — 5+ 处 (ToastView success)
-    static let checkmarkCircleFill = "checkmark.circle.fill"
-    /// SF Symbol "exclamationmark.triangle" — 3+ 处 (EmptyStateView warning)
-    static let exclamationmarkTriangle = "exclamationmark.triangle"
 }
 
 // MARK: - V6.95.4 (visual V-2.6): LayoutMetrics — 视图局部尺寸字面量收口
@@ -467,18 +443,12 @@ enum IconNames {
 
 enum LayoutMetrics {
     // MARK: - SF Symbol / Icon 尺寸 (4 档)
-    /// 16pt — tag chip 内 / 列表行 icon (小)
-    static let iconXs: CGFloat = 16
-    /// 20pt — toolbar / row 副 icon (中)
-    static let iconSm: CGFloat = 20
     /// 24pt — toolbar 主 icon / Settings row 标题 icon (大)
     static let iconMd: CGFloat = 24
     /// 28pt — immersive chrome button / 浮层大 icon (特大)
     static let iconLg: CGFloat = 28
 
     // MARK: - Button 尺寸 (3 档)
-    /// 28pt — toolbar button (Photos 真版 toolbar 高度)
-    static let buttonSm: CGFloat = 28
     /// 32pt — standard button (Photos 真版 button 默认)
     static let buttonMd: CGFloat = 32
     /// 44pt — 大 button (Photos 真版 toolbar slider track / immersive chrome 翻页按钮)
@@ -489,8 +459,6 @@ enum LayoutMetrics {
     static let thumbDrag: CGFloat = 96
 
     // MARK: - 视图列宽 (跟 SheetMetrics 互补)
-    /// 140pt — view popover / sort popover 宽度
-    static let popoverNarrow: CGFloat = 140
     /// 200pt — sort popover 完整宽度
     static let popoverMedium: CGFloat = 200
 
@@ -553,8 +521,6 @@ enum SheetMetrics {
 enum PopoverMetrics {
     /// 12pt — popover 内容区外 padding (跟 Spacing.md 一致)
     static let padding: CGFloat = 12
-    /// 6pt — popover 内 section 间 gap (跟 Spacing.xsPlus 一致)
-    static let sectionGap: CGFloat = 6
     /// 28pt — popover row 高度 (跟 macOS 真版 NSPopover row 一致)
     static let rowHeight: CGFloat = 28
 }
@@ -644,10 +610,6 @@ enum Animations {
 // MARK: - V4.0.0 NEW: 窗口 chrome token
 
 enum WindowChrome {
-    /// hiddenTitleBar 后，内容区起始 Y 偏移
-    static let topInset: CGFloat = 0
-    /// 侧栏"折叠/展开"按钮的额外 padding
-    static let navButtonPadding: CGFloat = 12
 }
 
 // MARK: - V4.6.0 NEW: 侧栏视觉 token
@@ -679,8 +641,6 @@ enum SidebarStyle {
     // ─── 图标 (icon) ───
     /// icon 字号——与 label 字号 13pt 一致
     static let iconSize: CGFloat = 13
-    /// icon 字重
-    static let iconWeight: Font.Weight = .medium
     /// icon 框架宽度（让所有 icon 对齐）
     static let iconFrameWidth: CGFloat = 18
 
@@ -791,8 +751,6 @@ enum Material {
 // MARK: - V4.0.2 NEW: 窗口模式指标
 
 enum WindowModeMetrics {
-    /// viewerOnly 模式下的工具栏高度（紧凑）
-    static let viewerToolbarHeight: CGFloat = 32
     /// viewerOnly 模式下的图片 padding
     static let viewerImagePadding: CGFloat = 40
 
@@ -852,14 +810,8 @@ enum WindowModeMetrics {
     static let immersiveOverlayWideBreakpoint: CGFloat = 1400
     /// 浮层响应式断点（< 此值隐藏浮层, 1000~wide 用 compact）
     static let immersiveOverlayCompactBreakpoint: CGFloat = 1000
-    /// 浮层圆角
-    static let immersiveOverlayCornerRadius: CGFloat = 12
     /// 浮层跟屏幕边缘的距离 (right / top / bottom)
     static let immersiveOverlayEdgePadding: CGFloat = 16
-    /// 浮层阴影半径
-    static let immersiveOverlayShadowRadius: CGFloat = 16
-    /// 浮层阴影 Y 偏移
-    static let immersiveOverlayShadowY: CGFloat = 4
 
     // V6.95.1 part 6 follow-up-6: chrome 自动隐藏时间（鼠标静止 N 秒）
     ///   0.5s 极快响应 — Photos 真版 hover 浮出速度
@@ -904,19 +856,11 @@ enum PopoverStyle {
     ///   12pt = macOS 系统 popover item 文字标准（Photos 实际 ~13pt）
     ///   item 24pt 配 12pt 字号 + 15pt icon = Photos 实际比例
     static let itemFontSize: CGFloat = 12
-    /// 段头文字 uppercase（macOS Photos 风格）
-    static let headerUppercased: Bool = true
     /// V4.43.1 NEW: 段头底边分隔线颜色——SwiftUI
     ///   段间视觉分组更明确（macOS Photos 风格）
     /// V4.53.0: 6% → 10% opacity——transl material 上保持可见
-    ///   V4.47.0 transl 亮色后 6% 几乎不可见——段间"看起来糊"
-    static let headerSeparatorColor: Color = Color.primary.opacity(0.10)
     /// V4.43.1 NEW: 段头底边分隔线颜色——AppKit 版
-    /// V4.53.0: 0.06 → 0.10 opacity
-    static let headerSeparatorColorAppKit: NSColor = NSColor(white: 0, alpha: 0.10)
     /// V4.43.1 NEW: 段头底边分隔线高度
-    /// V4.53.0: 0.5 → 1pt——V4.47.0 transl 亮色后 0.5pt 太细
-    static let headerSeparatorHeight: CGFloat = 1
 
     // ─── item（segment / list row） ───
     /// item 高度
@@ -926,8 +870,6 @@ enum PopoverStyle {
     ///     仍能装下 16pt icon (item 减 4pt 不挡 icon) = Photos 平衡点
     ///   V4.64.0: 28 → 26 (向 macOS Photos 实际紧凑感靠拢)
     ///   V4.71.0: 26 → 24 (更接近 Photos 实际 22-24pt 范围)
-    ///     装 15pt icon (item 减 9pt) + 1 列 row 间距 2pt = 更紧凑
-    static let itemHeight: CGFloat = 24
     /// item 圆角——V4.42.0: 6 → 8 (略增, 更现代圆润)
     ///   V4.64.0: 8 → 4 (向 macOS Photos 实际风格靠拢)
     ///     Photos 排序 popover item 圆角很小（接近 0）
@@ -935,14 +877,8 @@ enum PopoverStyle {
     static let itemCornerRadius: CGFloat = 4
     /// segment 之间的间距——V4.42.0: 4 → 6 (相邻 segment 不再贴紧)
     static let segmentGap: CGFloat = 6
-    /// 2 列布局的 VStack 行间距——V4.42.0: 2 → 4 (checkbox 行间更舒展)
-    static let columnRowGap: CGFloat = 4
     /// item 内垂直 padding——V4.42.0 新增: 4pt (让 icon 不贴边)
-    /// V4.52.0: 4 → 6pt (item 内 padding 增加——视觉"不挤")
-    static let itemVerticalPadding: CGFloat = 6
     /// item 内水平 padding——V4.52.0 新增: 8pt (与垂直对称)
-    ///   之前只有 .padding(.horizontal, 8) 散在代码——token 化 + 略增
-    static let itemHorizontalPadding: CGFloat = 8
     /// icon 字号——V4.42.0 新增: 16pt (从 14pt 增, 与 itemHeight 32 比例协调)
     /// V4.47.0: 仍 16pt (item 28pt 装 16pt icon 上下 6pt 留白——更紧凑但图标清楚)
     /// V4.64.0: 16 → 15pt (向 macOS Photos 实际紧凑感靠拢)
@@ -952,15 +888,9 @@ enum PopoverStyle {
     // ─── 状态色（SwiftUI 版本） ───
     /// active 背景
     static let activeBackground: Color = .accentColor
-    /// active 文字
-    static let activeText: Color = .white
     /// inactive 背景
     ///   V4.42.0: primary.opacity(0.06) → 0.10 (更多可见度)
     ///   V4.46.0: 0.10 → 0.14 — transl material 上 10% 实际视觉仅 ~5%
-    ///   14% 抵消 transl 透明度损失，保持 active vs inactive 区分度
-    static let inactiveBackground: Color = Color.primary.opacity(0.14)
-    /// inactive 文字
-    static let inactiveText: Color = .primary
     /// V4.43.0 NEW: hover 背景——inactive items 在鼠标悬停时显示
     ///   14% → 18% (略加深，给"可点击"反馈)
     ///   active items 不变 (accent 实色，hover 加深没意义)
@@ -969,8 +899,6 @@ enum PopoverStyle {
     /// V4.43.0 NEW: sort item 文字字号——12pt (原 13pt .callout)
     ///   缩小让 sort item 视觉密度与 segment item (icon 16pt + label 11pt) 更协调
     ///   V4.64.0: 12 → 13pt (向 macOS Photos 实际紧凑感靠拢)
-    ///     13pt 是 macOS 系统 popover 文字标准——itemHeight 26pt 配 13pt
-    static let sortItemFontSize: CGFloat = 13
 
     // ─── 状态色（AppKit 版本） ───
     /// active 背景：NSColor.controlAccentColor（与 SwiftUI .accentColor 同源）
@@ -980,8 +908,6 @@ enum PopoverStyle {
     /// inactive 背景
     ///   V4.42.0: 6% black → 10% black (更多可见度)
     ///   V4.46.0: 0.10 → 0.14 — transl material 上 10% 实际视觉仅 ~5%
-    ///   14% 抵消 transl 透明度损失，保持 active vs inactive 区分度
-    static let inactiveBackgroundAppKit: NSColor = NSColor(white: 0, alpha: 0.14)
     /// inactive 文字
     static let inactiveTextAppKit: NSColor = .labelColor
     /// V4.43.1 NEW: 状态变化过渡动画时长
