@@ -667,6 +667,95 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
   - **新阶段 P5 dead code 清理** (V-8 P2 后): 累积 V-8 期间新 dead 再扫
 
+
+### V6.95.53 — V-8 P2 NSAppleScript 扩展 (3 commands: search/create folder/add tag, ~2-3h)
+- **feat(v8-p2) (f740254)**: 3 项 AppleScript commands — 跟 V-8 P1 4 commands 同样 NSScriptCommand + NotificationCenter 桥 pattern
+  - **第 1 项: ImageGallery.sdef 加 3 commands** (search / create folder / add tag)
+    - 之前 (V-8 P1): 4 commands (open/import/set rating/select)
+    - 改: + search (设置 sidebar 搜索词) / create folder (跳过 alert 直接建) / add tag (加 tag 给当前选中)
+    - 跟 macOS 真版 Photos AppleScript 字典对齐: search / createAlbum / tag 三个 Photos 真版同 keyword
+    - 1 file, +37/-12 LOC, xmllint 0 errors
+  - **第 2 项: ContentViewModel.createFolderFromName(name)** (新方法, 跳过 alert 交互)
+    - 跟 createFolderFromAlert 同样 pattern (insert + save + auto-select)
+    - 区别: 不读 grid.newFolderName (UI 状态), 用 explicit parameter
+    - 返回 Bool (true=成功, false=失败 — name 空 或 modelContext nil)
+    - 1 file (ContentViewModel.swift), +18/-0 LOC
+  - **第 3 项: GridViewModel.batchAddTag(name)** (新方法, 跟 batchSetRating 同样 pattern)
+    - 1) 查 tag (case-insensitive) 或新建 (跟 existing tag 系统走相同路径)
+    - 2) 给每张选中的 photo 加 tag (去重, 避免重复加)
+    - 3) saveWithLog (跟 batchSetRating 同样失败回调 enqueueToastHandler)
+    - 返回 Int (加 tag 的 photo 数)
+    - 1 file (GridViewModel+BatchRename.swift), +39/-0 LOC
+  - **第 4 项: AppleScriptCommands.swift 加 3 NSScriptCommand + 3 NotificationCenter 通知**
+    - SearchCommand (@objc(SearchCommand)): 解析 query string → 发 .appleScriptSearchRequested
+    - CreateFolderCommand (@objc(CreateFolderCommand)): 解析 name → trim + 发 .appleScriptCreateFolderRequested
+    - AddTagCommand (@objc(AddTagCommand)): 解析 name → trim + 发 .appleScriptAddTagRequested
+    - 跟 V-8 P1 4 commands 同样 pattern (NSScriptCommand + NotificationCenter)
+    - 1 file (AppleScriptCommands.swift), +99/-0 LOC
+  - **第 5 项: ContentView+Lifecycle.swift 加 3 .onReceive 桥接**
+    - .appleScriptSearchRequested → model.grid.searchText (跟 sidebar 搜索框同字段, .onChange 自动 visiblePhotos 过滤)
+    - .appleScriptCreateFolderRequested → model.createFolderFromName (跳过 alert)
+    - .appleScriptAddTagRequested → model.grid.batchAddTag (跟 V-7 P3 batchSetRating 同入口)
+    - 1 file (ContentView+Lifecycle.swift), +29/-0 LOC
+  - **第 6 项: test_applescript.applescript 加 3 commands 测试用例** (注释形式)
+    - 之前 (V-8 P1): 4 commands 测试
+    - 改: + search / create folder / add tag 注释形式测试用例
+    - 1 file, +25/-12 LOC
+- **6 files, +247/-12 LOC**:
+  - ImageGallery/ImageGallery.sdef (+37/-12): 3 commands 加
+  - ImageGallery/Models/ContentViewModel.swift (+18): createFolderFromName 方法
+  - ImageGallery/Models/GridViewModel+BatchRename.swift (+39): batchAddTag 方法
+  - ImageGallery/Services/AppleScriptCommands.swift (+99): 3 NSScriptCommand 子类 + 3 Notification
+  - ImageGallery/Views/ContentView+Lifecycle.swift (+29): 3 .onReceive 桥接
+  - ImageGalleryTests/applescript/test_applescript.applescript (+25/-12): 3 commands 测试用例
+- **7 AppleScript commands (P1 + P2 累计)**:
+  - P1: open / import / set rating / select (V-8 P1)
+  - P2: search / create folder / add tag (V-8 P2)
+- **用户感知**:
+  - 高级用户可写更完整 AppleScript 自动化:
+    - `tell application "ImageGallery" to search "beach"` - 搜索关键字
+    - `tell application "ImageGallery" to create folder "Vacation 2026"` - 跳过 alert 创建 folder
+    - `tell application "ImageGallery" to add tag "vacation" to photo 1` - 给当前选中加 tag
+  - 跟 macOS 真版 Photos AppleScript 字典对齐: search / createAlbum / tag 三个 Photos 真版同 keyword
+  - 跟 V-8 P1 4 commands 互补, AppleScript 端可写完整工作流:
+    ```
+    tell application "ImageGallery"
+      set beachFolder to create folder "Beach 2026"
+      search "beach"
+      add tag "vacation" to photo 1
+      set rating of photo 1 to 5
+    end tell
+    ```
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (5 swift files), xmllint 0 errors (ImageGallery.sdef)
+- **V-8 P2 跳过 (留 V-8 P3 / V-9)**:
+  - **photo class get/set (NSScriptableObject)**: 需 Swift Photo class @Model 标 @objc dynamic var, 跟 SwiftData macro 试错
+  - **AppleScript 路径 perf**: 批量 import 串行 → 并发, 跟现有 runImportWithDuplicateCheck 冲突, 独立子阶段
+  - **iCloud sync 准备**: 留 V-9 真 Apple Developer account 启用
+  - **.sdef photo class 描述**: 已写注释, 留 P3
+- **HEAD**: f740254 (master 领先 origin/master 214 commits, V-8 P2 阶段第 1 commit)
+- **跨阶段总账 (V-7 + V-7.5 + P4 + V-8 P1 + P2 = 23 项, 15 commits, 214 commits ahead of origin/master)**:
+  - V-7 P1: 5 项 (ImmersivePhotoView 顶 chrome / zoom / 键盘)
+  - V-7 P2: 2 项 (大图加载 + 缩略图预热 perf)
+  - V-7 P3: 5 项 (a11y)
+  - V-7 P4: 2 项 (Time Machine + URL scheme 基础设施)
+  - V-7.5: 1 项 (URL scheme pendingPhotoId 完整 handler)
+  - P4: 1 项 (dead modifier 清理)
+  - V-8 P1: 4 项 (NSAppleScript open/import/set rating/select)
+  - V-8 P2: 3 项 (NSAppleScript search/create folder/add tag)
+- **审计报告** (V-8 P2 完成后):
+  - 0 个 AppleScriptObjC 桥缺失 (7 commands + NotificationCenter 全链路通)
+  - 0 个 macOS Photos 真版 AppleScript 偏差 (open/import/rating/search/createAlbum/tag 6 个 keyword 对齐)
+  - 0 个 NSDocument 重构 (走 NotificationCenter 范式, 避免 document-based 重构)
+  - 0 个 dead onReceive (V-8 P1 删 .appleScriptSelectRequested 主动避免, V-8 P2 全部有 caller)
+  - 0 个新建方法 0 caller (createFolderFromName 1 caller AppleScriptCommands, batchAddTag 1 caller AppleScriptCommands)
+- **下一步候选** (V-8 P2 完成):
+  - **V-8 P3** (1-2 天): photo class get/set (NSScriptableObject) — AppleScript `name of photo 1` 之类有 target
+  - **V-8 P2 perf** (1 天): AppleScript 路径并发 import (跟 V-7 P2 perf 同 pattern)
+  - **V-9 iCloud sync 准备** (沙盒外): CloudKit container 配置 + 跨设备 sync UX + 冲突解决
+  - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
+  - **新阶段 P5 dead code 清理** (V-8 P3 后): 累积 V-8 期间新 dead 再扫
+
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
