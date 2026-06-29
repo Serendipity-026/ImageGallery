@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (11 commits, P3-1 ~ P3-11)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (12 commits, P3-1 ~ P3-12)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -62,7 +62,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - V6.95.51 删 WindowAccessor.swift 整文件 (V6.74.2 后 0 caller)
   - 删整文件 60 LOC + ContentViewModel 1 字段 + 3 init line + 3 注释
   - 2 files, +11/-74 (1 deleted)
-- **审计报告** (P3-1 ~ P3-11 累计):
+- **P3-12 (6ae122c)**: 删 MarkupSheet.clearAll 死函数 (V-6 P2 T14 漏接 UI)
+  - MarkupCanvasView.clearAll() 0 caller (markupToolbar 工具栏 L300-360 无 clearAll button)
+  - V6.95.27 undo/redo 双 stack 协议注释提到 clearAll, UI 实施漏接
+  - 协议不变量由 loadFromData() (L134) + addPath (L46-48) 维护, 不需要 clearAll
+  - 删 7 行 dead func + 1 行 dead 注释
+  - 1 file, +0/-8
+- **审计报告** (P3-1 ~ P3-12 累计):
   - 0 个 0 reader stored 字段 (除 Photo.isFavorite 设计保留)
   - 0 个 0 reader static func (除 Photo.migrateFavoriteToRating P3-4 已删)
   - 0 个 0 reader private func (P3-5 扫描 9 个全部 active)
@@ -73,11 +79,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 0 个 0 reader modifier func 参数 (P3-10 扫描 gridInputHandling 15 + batchActionDialogs 14 参数全部 active)
   - 0 个 0 reader 子模型字段 (P3-11 删 WindowViewModel 整文件, core weak + settings 全部 0 reader)
   - 0 个 0 reader 子模型方法 (P3-11 删 WindowViewModel 整文件, 0 业务方法 since V6.74.2)
-- **HEAD**: 76119ea (master 领先 origin/master 174 commits)
+  - 0 个 0 reader view NSView 公开方法 (P3-12 删 MarkupCanvasView.clearAll, 工具栏 L300-360 无 clearAll 入口)
+- **HEAD**: 6ae122c (master 领先 origin/master 175 commits)
 - **下一步 P3 候选**:
-  - P3-12: Views 目录剩余 view 死代码扫描 (DetailView/PhotoListOrTimelinePane/EmptyState 等)
   - P3-13: Services 目录 (ImageImporter/ImageLoader/ThumbnailCache/MarkupService 等) 死代码扫描
   - P3-14: App 顶层 (ImageGalleryApp + ImageGalleryUndoManager + ToastView 等) 死代码扫描
+  - P3-15: 其他根目录文件 (RecentPhotosStore/Log/SwiftDataLogging/DesignTokens) 死代码扫描
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
