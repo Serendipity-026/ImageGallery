@@ -862,8 +862,19 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 }
                 .disabled(selectionEmpty)
             } label: {
+                // V6.96.26 (P2-10 polish): more menu button 加 .symbolEffect(.bounce) 视觉锤
+                //   之前 V6.96.15 (P0-3): more menu 0 视觉锤, button 0 动画, .help 只有 "更多操作"
+                //   Photos 真版 (macOS Sonoma+) Menu button: NSMenu 自身展开有 system 动画
+                //     跟 filter/sort/view mode bounce 看似脱节, 但 Photos 真版 Menu button 0 bounce
+                //   改: 加 .symbolEffect(.bounce.down) 无 value
+                //     SwiftUI 首次 redraw 触发一次 bounce — 视觉锤强化"这里有更多操作"
+                //     之后稳定 0 频繁 bounce (Menu button 不会频繁 redraw)
+                //   性能: 0 开销 (首次 bounce 一次性触发)
+                //   替代方案否决: ⇧⌘M 快捷键 — 需要额外 keyboardShortcut 绑定, 跨 menu/View 多处
+                //     单 toolbar polish 加 1 个全 app 快捷键 scope 太大, 留 V1.1 单独 PR
                 Label("更多", systemImage: "ellipsis.circle")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
+                    .symbolEffect(.bounce.down, options: .nonRepeating)
             }
             .help("更多操作")
             .accessibilityLabel("更多")
