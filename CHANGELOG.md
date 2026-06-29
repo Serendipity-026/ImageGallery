@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (22 commits, P3-1 ~ P3-19, P3-19 二次扫描补完)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (23 commits, P3-1 ~ P3-20, P3-20 根目录 12 文件集中扫)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -205,6 +205,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: 1f5f94f (master 领先 origin/master 193 commits)
 - **下一步 P3 候选** (P3-19 总结后):
   - P3-20: 根目录 ImageImporter / ImageLoader / Log / ToastView 等 helper 扫
+  - P3-21: Models/ContentViewModel.swift 扫 (wireToastHandler / toastTask / nextOrder / uuidStr / um 等 9 个 NEEDS_REVIEW 候选)
+  - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫 (fontScale / doubleClickAction / filterData 等)
+  - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
+
+- **P3-20 (a2f3bca)**: 删 37 个 DesignTokens 死 token (P3-15 漏删补完)
+  - P3 模式 v3c 扫描: 根目录 12 swift 文件 (ContentView/DesignTokens/ImageGalleryApp/
+    ImageGalleryUndoManager/ImageImporter/ImageLoader/Log/RecentPhotosStore/SortOption/
+    SwiftDataLogging/ThumbnailCache/ThumbnailDensity) + 6 种 access pattern
+  - 8 种 access pattern: .X / .X( / X. / X( / X: / \$X / \.X / BARE 标识符引用
+  - 跨全部 ImageGallery/*.swift 扫 reader (排除 ImageGalleryTests/UITests)
+  - 初始 55 候选, 验证 37 真 dead (全部 DesignTokens), 18 误报:
+    - ContentView 7 view computed var 误报 (var mainLayout/pathBarPane/mainSplitPane/
+      sidebarPane/gridPane/isMarqueeActiveBinding 等), 实际在 body 闭包 / parameter label 用
+    - ImageGalleryApp 2 误报 (undoLabel/redoLabel 在 Button(label) 闭包)
+    - DesignTokens 11 dark/light 双变体 误报 (selectedLight 等实际被 selectedDark 配对调)
+    - ImageGalleryUndoManager.maxLevels 4 reader / coalesceWindow 2 reader / RecentPhotosStore.maxCount 2 reader (file-local)
+  - 37 dead token 分布:
+    - Surface 1: toolbarControl (V3.1 注释说 '工具栏专用' 但 0 reader)
+    - Typography 5: immersiveCount / immersiveIndexMono / thumbnailPreview / heroIcon / sidebarSectionHeader
+      (V4 起的 font token, 注释描述与实际脱节)
+    - SF Symbol 6: arrowClockwise / plusCircle / sparkles / xmarkCircleFill /
+      checkmarkCircleFill / exclamationmarkTriangle (字符串字面量已替代 token)
+    - Size 3: iconXs / iconSm / buttonSm (字面量 16/20/28 散在代码)
+    - 布局 6: popoverNarrow / sectionGap / topInset / navButtonPadding / iconWeight / viewerToolbarHeight
+    - Immersive 3: immersiveOverlayCornerRadius / immersiveOverlayShadowRadius / immersiveOverlayShadowY
+    - Header 4: headerUppercased / headerSeparatorColor / headerSeparatorColorAppKit / headerSeparatorHeight
+      (V4.47/V4.53 重写后 0 reader)
+    - Popover 4: itemHeight / columnRowGap / itemVerticalPadding / itemHorizontalPadding
+      (V4.42 起的 popover 布局 token, 0 reader)
+    - Popover style 5: activeText / inactiveBackground / inactiveText / sortItemFontSize / inactiveBackgroundAppKit
+      (V4 起的 popover style token, 0 reader)
+  - 1 file, -74 LOC (37 块 = 37 注释行 + 37 声明行)
+  - 验证: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors
+  - v3c 重扫确认 0 剩余 dead (P3-20 commit 后 298 个类型级声明 全部 active)
+- **审计报告补完** (P3-20):
+  - 0 个 0 reader DesignTokens dead token (P3-20 删 37, P3-15 删 22, 累计 59 dead token 清理)
+  - DesignTokens public surface: 244 → 207 token (-37)
+  - 0 个 0 reader 根目录 helper (ImageImporter/ImageLoader/Log/ToastView 4 文件 33 声明 全部 active)
+  - 0 个 0 reader ContentView view computed var (7 个 pane/binding 误报, 实际 body 闭包用)
+  - 0 个 0 reader ImageGalleryApp Button label 闭包 (undoLabel/redoLabel 误报)
+  - 0 个 0 reader ImageGalleryUndoManager 字段 (maxLevels 4 reader / coalesceWindow 2 reader)
+  - 0 个 0 reader RecentPhotosStore 字段 (maxCount 2 reader)
+  - 0 个 0 reader Log Logger category (7 个 全部 active: app/swiftData/imageIO/recycleBin/importer/color + Log.subsystem)
+  - 0 个 0 reader ImageLoader 静态 func (loadImageAsync/loadImageSync/warmupThumbnails 全部 active)
+  - 0 个 0 reader ImageImporter 类型成员 (supportedExtensions 2 reader / collectFiles 重载 2 reader /
+    importSingleImage 1 reader / computeFileHashAsync 1 reader / checkDuplicatesAsync 1 reader)
+  - 0 个 0 reader ToastView 字段 (message/type/duration/onDismiss/undoAction 5 个 init 参数 全部 active)
+- **HEAD**: a2f3bca (master 领先 origin/master 194 commits)
+- **下一步 P3 候选** (P3-20 总结后):
   - P3-21: Models/ContentViewModel.swift 扫 (wireToastHandler / toastTask / nextOrder / uuidStr / um 等 9 个 NEEDS_REVIEW 候选)
   - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫 (fontScale / doubleClickAction / filterData 等)
   - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
