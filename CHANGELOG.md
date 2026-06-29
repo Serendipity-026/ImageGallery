@@ -246,7 +246,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #
 
 
-### V6.95.42 — 大图页 + Toolbar P0 5 项 polish (Photos / Finder 真版对齐)
+### V6.95.51 — 全项目 P 级 dead code + 业务逻辑漏洞审计清理 (8 commits, 24 files, +453/-458)
+- **V6.95.50 (2f5e957)**: 整轮 box select + sidebar 改造 + P1 通知修复 + P2/P3 dead code 清理
+  - 11 files, +396/-119
+  - **P1 修复**: Edit menu ⌘A/⌘D 通知接收方缺失 (ImageGalleryApp.swift + ContentView+Lifecycle.swift)
+  - **P2**: 删 V1 boxSelectionGesture 简化版 (@available deprecated) + sidebarSectionLibrary dead field
+  - **box select**: Photos / Finder 真版对齐 — marquee 矩形相交 + cell 实时高亮 + cursor 跟 badge + "已选 N 张" 文案
+  - **sidebar 改造**: 5 段 → 3 段扁平化 (图馆 + 智能文件夹 + 相簿), 跟 Photos 真版对齐
+- **V6.95.51 P3 (7c44ddb)**: 删 PhotoDragItem 死字段 (count + fileURLs + 多参数 init)
+  - 2 files, +12/-28
+- **V6.95.51 P3-1 (12e7dcc)**: 修 ImportProgress.fraction 真源漏洞
+  - 之前 ContentView 外部重复算 Double(p.current) / Double(max(p.total, 1))
+  - 改用 .fraction 真源, 业务逻辑封装回 ImportProgress
+  - 删 displayText + percentText 2 dead helper + 4 个 i18n key
+  - 3 files, +15/-25
+- **V6.95.51 P3-2 (8a148c8)**: 删 ColumnLayoutState + ColumnDragHandle 整文件 (V6.62 NavigationSplitView 改造后死代码)
+  - 4 files (2 deleted), +2/-106
+- **V6.95.51 P3-3 (86d7ac3)**: 删 5 个 dead single-field computed property
+  - ExportFormat.fileExtension / PhotoOrientation.horizontalFlip+verticalFlip / SortOption.directionIcon / CellSelectionState.checkmarkIcon
+  - 4 files, +16/-55
+- **V6.95.51 P3-4 (2d687ab)**: 删 ToastView #Preview print 调试 + xcstrings 8 个 dead key
+  - 2 files (含 xcstrings 重组, 净 -8 i18n key)
+- **V6.95.51 P3-5 (5b39ce0)**: 删 DesignTokens 3 个 dead enum (9 token)
+  - ToolbarStyle / StatusBarMetrics / SearchFieldMetrics 全 0 reader
+  - 1 file, +11/-37
+- **V6.95.51 P3-6 (bd0957a)**: 删 WindowAccessor.swift 整文件 (V6.74.2 NSToolbar 改造后 0 caller)
+  - 2 files (1 deleted), +1/-88
+- **审计报告**:
+  - 0 个 TODO / FIXME / HACK 标记
+  - 0 个 as! 强转 / 裸 `!` 强制解包 (V6.67 已清)
+  - 0 个 1-arg `.onChange` (macOS 14 deprecated)
+  - 0 个 NavigationView / @StateObject / ObservableObject (V6.11 已升级到 @Observable)
+  - 0 个 Combine import (现代 SwiftUI binding 架构)
+  - 0 个 print 调试 (除 2 个 XCUITest 必需 NSLog)
+  - 0 个真死 public type
+  - 0 个真死 enum case (在 UI 暴露的 case 全活)
+  - 73 个 test files 覆盖核心 model
+  - 43 个 Logger 集中 7 个 subsystem
+  - 性能架构现代 (ImageLoader + ThumbnailCache + warmup 预热)
+- **HEAD**: bd0957a (master 领先 origin/master 137 commits)
+
+### V6.95.42 — 大图页 + Toolbar P0 5 项 polish (Photos / Finder 真版对齐) (Photos / Finder 真版对齐)
 - **P0-A1 chrome 居中宽 720pt**: topChrome/bottomChrome 加 .frame(maxWidth: 720)
   - 之前: chrome 宽 = 内容宽 (~280-400pt), 大窗口下 chrome 视觉"小"
   - 修后: 720pt 居中宽 pill, 1400pt 屏占 51% — Photos 真版 immersive chrome 范式
