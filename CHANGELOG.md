@@ -396,6 +396,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: e40eb51 (master 领先 origin/master 198 commits, P3-23 0 行代码 commit, 仅 docs)
 - **V6.95.52 阶段完成**: 37 commits 累计, 122+ dead code 删除, 0 残留, V6.95.52 关闭
 
+### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
+- **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
+  - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
+    - 之前: ImmersivePhotoView 用 loadImageWithProgress 私有版本 (V6.95.36 批 3 P3-1),
+      完全绕过 ThumbnailCache
+    - 后果: 用户翻图 → 翻回来 → 又重解码 4000px 大图 (1-2s)
+    - 修: 开头查 ThumbnailCache (跟 ImageLoader.loadImageAsync 一致), 命中立即返回
+    - 加载完也存进 ThumbnailCache (cost 用 actual cgImage 尺寸)
+    - 翻图 → 翻回来 → 立即命中
+    - ThumbnailCache 400MB 容纳 ~6 张 4000px 大图 (够最近翻图), LRU 自动淘汰
+    - ThumbnailCache.invalidate: sizes 列表加 4000 (旋转/编辑时大图也失效)
+  - **第 2 项: ContentView.onVisiblePhotosChange 调 warmupThumbnails (缩略图预热扩大)**
+    - 之前: 4 处 hook (onAppear / filterChange / reorderChange / gridModelDidChange) 都是 noop
+      (V4.36.6 注释说 "visiblePhotos 改 computed property, 此 callback 不再需要")
+    - 修: 加增量预热, 取 visible 前 50 张走 ThumbnailCache (跟启动 warmup 一致)
+    - 重复调 0 浪费: warmup 内部查 ThumbnailCache, 命中立即返回
+    - .background priority 不抢主线程
+    - 用户切 sidebar / filter 变化 / reorder / grid data change 时立即预热
+- **用户感知**:
+  - 大图: 翻图 → 翻回来 → 立即显示 (省 1-2s 解码)
+  - 缩略图: 切 sidebar / filter 时预热当前可见 + 邻接 (滚动流畅度提升)
+- **3 files, +37/-7 LOC**:
+  - ImageGallery/Views/ImmersivePhotoView.swift (+22/-5): loadImageWithProgress 走 ThumbnailCache
+  - ImageGallery/ThumbnailCache.swift (+3/-1): invalidate sizes 列表加 4000
+  - ImageGallery/ContentView.swift (+12/-1): onVisiblePhotosChange 加 warmup
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors
+- **HEAD**: 5aaa958 (master 领先 origin/master 201 commits, V-7 P2 阶段第 1 commit)
+- **下一步 V-7 阶段候选** (P2 完成, 接下来 P3 a11y / P4 高级):
+  - V-7 P3 a11y (~3-5 天, 3-5 项): VoiceOver 标签 / 键盘导航 / Dynamic Type 全覆盖 / Reduce Motion / 颜色对比度
+  - V-7 P4 高级 (~1 周, 2-3 项): iCloud 同步 / Time Machine 集成 / AppleScript 自动化
+
 ### V6.95.53 — V-7 P1 polish (ImmersivePhotoView 5 项, ~1.5h)
 - **polish(v7-p1) (089285d)**: 5 项 P1 polish — 来自 docs/design/IMMERSIVE-PHOTO-VIEW-POST-AUDIT 报告 V1.0.0 前候选
   - **P2-1 ⓘ button on/off 视觉 (图标维度)**:
