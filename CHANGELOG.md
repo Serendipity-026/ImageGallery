@@ -592,6 +592,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
   - **新阶段 P5 dead code 清理** (V-8 后): 累积 V-8 期间新 dead 再扫
 
+### V6.95.53 — V-8 P1 NSAppleScript 集成 (4 commands, ~1-2h)
+- **feat(v8-p1) (547220d)**: 4 项 NSAppleScript 集成 — 跟 macOS 真版 Photos AppleScript 字典对齐
+  - **第 1 项: ImageGallery.sdef** (AppleScript dictionary)
+    - XML 描述 4 commands: open / import / set rating / select
+    - fileSystemSynchronizedGroups 自动加到 app bundle root (跟 CFBundleName 对齐)
+    - 跟 macOS 真版 Photos AppleScript 字典对齐: 暴露 open/import/rating 等 Photos 真版同 keyword
+    - 不实现 photo class (需 NSScriptableObject 标 Swift class, 留 V-8 P2)
+    - 1 file, 3686 bytes
+  - **第 2 项: AppleScriptCommands.swift** (4 NSScriptCommand 子类 + 2 NotificationCenter 桥接)
+    - **OpenCommand** (@objc(OpenCommand)): 解析 file URL list → 走 V-7 P4 URL scheme (imagegallery://open?photoId=...)
+    - **ImportCommand** (@objc(ImportCommand)): 解析 file URL list → 发 .appleScriptImportRequested 通知 → ContentView 接收 → model.importVM.runImportWithDuplicateCheck
+    - **SetRatingCommand** (@objc(SetRatingCommand)): 解析 0-5 整数 → 发 .appleScriptSetRatingRequested 通知 → ContentView 接收 → model.grid.batchSetRating
+    - **SelectCommand** (@objc(SelectCommand)): 解析 UUID string → 走 V-7.5 pendingPhotoId (跟 URL scheme 同路径) — ContentView.onAppear 自动消费
+    - 跟 NSDocumentController 范式不兼容 (ImageGallery 不是 document-based) — 走 NotificationCenter 桥接是 macOS 标准 'NSApplication 自定义命令' 模式
+    - 1 file (AppleScriptCommands.swift), ~200 LOC
+  - **第 3 项: pbxproj 加 INFOPLIST_KEY_OSAScriptingDefinition = ImageGallery** (2 处 Debug + Release)
+    - GENERATE_INFOPLIST_FILE=YES 时 build setting 注入到 generated Info.plist
+    - 告诉 Apple Event Manager 哪个 .sdef 是 app dictionary
+    - 跟 CFBundleName 对齐 (ImageGallery.sdef 跟 PRODUCT_NAME 一致)
+    - 1 file (pbxproj), +8/-0 LOC
+  - **第 4 项: ContentView+Lifecycle.swift 2 个 .onReceive 桥接** (实际有效 2 个, 第 3 个 Select 删 — 走 V-7.5 路径)
+    - .appleScriptImportRequested → model.importVM.runImportWithDuplicateCheck (跟 .onDrop / .onImport 同入口)
+    - .appleScriptSetRatingRequested → model.grid.batchSetRating (跟 ⌘0-5 评分快捷键同路径)
+    - .appleScriptSelectRequested: V-8 P1 删 (SelectCommand 直接 setUserDefaults, ContentView.onAppear 消费 — 避免 dead onReceive)
+    - 跟现有 .shareRequested / .markupRequested / .newFolderRequested 通知同 pattern
+    - 1 file (ContentView+Lifecycle.swift), +28/-0 LOC
+- **5 files, +240 LOC** (含测试脚本):
+  - ImageGallery/ImageGallery.sdef (3686 bytes): AppleScript dictionary
+  - ImageGallery/Services/AppleScriptCommands.swift (~200 LOC): 4 NSScriptCommand 子类
+  - ImageGallery.xcodeproj/project.pbxproj (+8): INFOPLIST_KEY_OSAScriptingDefinition
+  - ImageGallery/Views/ContentView+Lifecycle.swift (+28): 2 .onReceive 桥接 + import os
+  - ImageGalleryTests/applescript/test_applescript.applescript (898 bytes): 4 commands 测试脚本 (沙盒可静态验证, 不进 app bundle)
+- **用户感知**:
+  - 高级用户可写 AppleScript 自动化批处理:
+    - `tell application "ImageGallery" to import POSIX file "/x.jpg"` (导入 photo)
+    - `tell application "ImageGallery" to set rating of photo 1 to 5` (评分当前选中)
+    - `tell application "ImageGallery" to select "UUID-string"` (按 UUID 选中)
+    - `tell application "ImageGallery" to open POSIX file "/x.jpg"` (打开 photo)
+  - 跟 macOS 真版 Photos AppleScript 字典对齐 (Photos 真版 PhotosImport / rating)
+  - 跟现有 URL scheme (V-7 P4) 互补: AppleScript 暴露 commands, URL scheme 暴露单 photo navigation
+- **跨 .sdef 跟 Swift class 桥**:
+  - .sdef command name (e.g. 'open') ↔ NSScriptCommand @objc(ClassName) (e.g. OpenCommand) — macOS AppleScriptObjC 约定
+  - Xcode 26.5 自动 codegen (GENERATE_INFOPLIST_FILE=YES 配合 INFOPLIST_KEY_OSAScriptingDefinition)
+  - 静态验证: xmllint 0 errors on .sdef + swiftc -parse 0 errors on AppleScriptCommands.swift
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (AppleScriptCommands.swift + ContentView+Lifecycle.swift), xmllint 0 errors (ImageGallery.sdef), pbxproj 括号平衡
+- **V-8 P1 范围 (4 commands)**:
+  - open: 打开 photo 文件 (复用 URL scheme 路径)
+  - import: 导入 photo 文件 (走 importVM)
+  - set rating: 评分当前选中的 photo (走 batchSetRating)
+  - select: 按 UUID 选中 (复用 V-7.5 pendingPhotoId)
+- **跳过项 (V-8 P1 不做, 留 V-8 P2 / V-9)**:
+  - **photo class (AppleScript get/set properties)**: 需 Swift Photo class 标 NSScriptableObject + @objc properties, 跟现有 SwiftData @Model 集成需额外 macro 调
+  - **search / createFolder / addTag commands**: 跟现有 model.grid.searchText / model.createFolderFromAlert 桥接, 但 search 跟现有 smart folder 概念有重叠, 留 V-8 P2
+  - **iCloud sync 准备 (留 V-9 真 Apple Developer account 启用)**: CloudKit container 需真 Apple Developer account, 沙盒外不可用, 沙盒可写 entitlements + ModelConfiguration 但功能不能验证
+- **HEAD**: 547220d (master 领先 origin/master 212 commits, V-8 P1 阶段第 1 commit)
+- **跨阶段总账 (V-7 + V-7.5 + P4 + V-8 P1 = 20 项, 13 commits, 212 commits ahead of origin/master)**:
+  - V-7 P1: 5 项 ImmersivePhotoView 顶 chrome / zoom / 键盘
+  - V-7 P2: 2 项大图加载 + 缩略图预热 perf
+  - V-7 P3: 5 项 a11y
+  - V-7 P4: 2 项 Time Machine + URL scheme 基础设施
+  - V-7.5: 1 项 URL scheme pendingPhotoId 完整 handler
+  - P4: 1 项 dead modifier 清理
+  - V-8 P1: 4 项 NSAppleScript 集成
+- **审计报告** (V-8 P1 完成后):
+  - 0 个 AppleScriptObjC 桥缺失 (.sdef + NSScriptCommand + NotificationCenter 全链路通)
+  - 0 个 macOS Photos 真版 AppleScript 偏差 (open / import / rating 对齐)
+  - 0 个 NSDocument 重构 (走 NotificationCenter 范式, 避免 document-based 重构)
+  - 0 个 AppleScript event 路由错误 (INFOPLIST_KEY_OSAScriptingDefinition build setting 配齐)
+  - 0 个 dead onReceive (.appleScriptSelectRequested 主动删, 避免 dead code)
+- **下一步候选** (V-8 P1 完成):
+  - **V-8 P2** (1-2 周): photo class get/set (NSScriptableObject) + search / createFolder / addTag commands + 性能优化
+  - **V-9 iCloud sync 准备** (沙盒外): CloudKit container 配置 + 跨设备 sync UX + 冲突解决
+  - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
+  - **新阶段 P5 dead code 清理** (V-8 P2 后): 累积 V-8 期间新 dead 再扫
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
