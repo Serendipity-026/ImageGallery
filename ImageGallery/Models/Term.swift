@@ -37,7 +37,6 @@ import Foundation
 /// 引用方式 (仿 V5.45 Typography 模式):
 /// ```swift
 /// Text("Hello \(Term.library)")      // 不用 Text("Hello 图库")
-/// Text("\(count) \(Term.countUnit)")  // 不用 Text("\(count) 张")
 /// ```
 enum Term {
     // MARK: - 专有名词
@@ -58,9 +57,4 @@ enum Term {
 
     // MARK: - 量词
 
-    /// "张"——图片计数单位 (不混用 "个")
-    static var countUnit: String { String(localized: "termCountUnit", defaultValue: "张") }
-
-    /// "天"——保留时长单位 (不混用 "日")
-    static var dayUnit: String { String(localized: "termDayUnit", defaultValue: "天") }
 }

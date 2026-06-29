@@ -70,10 +70,10 @@ enum UserDefaultsKeys {
     static let recentPhotosPaths = "recentPhotos.paths"
 
     // MARK: - 已知废弃 key (V6.95.1 注释, 防误用)
-    /// V6.22.3: 取消 OnboardingView 后不再读写; 老 plist 里残留无害
-    static let deprecatedHasSeenOnboarding = "hasSeenOnboarding"
     /// V6.95.2 (audit C24): V6.39.1 起的默认导入位置存的是 file:// 绝对路径
     ///   沙盒下 V6.95.0 后跨 launch 失效; 一次性读出来升级成 bookmark 后清掉
     ///   不要恢复成 active 字段; 老 key 走 migration 逻辑后即变 orphan
     static let deprecatedDefaultImportLocationString = "defaultImportLocation"
+    // P3-16: 删 deprecatedHasSeenOnboarding — V6.22.3 后 0 读写, 老 key 变 orphan 无害
+    //   注释里写"防误用"但 codebase 已稳定 8+ 个 commit, 复用风险 0
 }
