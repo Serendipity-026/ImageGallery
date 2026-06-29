@@ -122,6 +122,15 @@ extension View {
                 onSidebarSelectionChange: { new in
                     _ = onSerializeSidebarSelection(new)
                     onClearSelectionOnFilterChange()
+                    // V6.96.17 (P0-2): 主动切 sidebar 推 history — back/forward button 数据源
+                    //   goBack/goForward 内部设 isNavigating=true, onChange 见 true 不推 (避免双向累加)
+                    //   用户主动切: isNavigating=false → pushSidebarHistory
+                    //     - new 非 nil 推 backStack, 清 forwardStack (新方向历史)
+                    //     - new nil: 切到根 (SidebarSelection nil), 也推 history
+                    //   行为 0 冲突: pushSidebarHistory 不动 sidebarSelection, 只动 2 个栈
+                    if !model.isNavigating {
+                        model.pushSidebarHistory(new)
+                    }
                 }
             )
             .gridInputHandling(

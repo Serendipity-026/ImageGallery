@@ -433,7 +433,13 @@ struct ContentView: View {
                     if !urls.isEmpty {
                         NSWorkspace.shared.activateFileViewerSelecting(urls)
                     }
-                }
+                },
+                // V6.96.17 (P0-2): back/forward navigation callbacks
+                //   onBack: 调 model.goBack() — 弹 backStack, 推当前到 forwardStack
+                //   onForward: 调 model.goForward() — 弹 forwardStack, 推当前到 backStack
+                //   goBack/goForward 内部不动 sidebarSelection 之外的 state
+                onBack: { model.goBack() },
+                onForward: { model.goForward() }
                 // V6.74.5: 删 onToggleDetail 注入 — ⓘ 按钮从 toolbar 撤掉, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
             ),
             // V6.95.16.8-9: 删 floatingToolbar 调用 (init 参数 + ContentView 调用)

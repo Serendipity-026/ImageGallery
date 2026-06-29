@@ -83,6 +83,23 @@ final class ContentViewModel {
 
     /// V5.59-2: init 时从 settings.sidebarSelection 反序列化
     var sidebarSelection: SidebarSelection? = nil
+    // V6.96.17 (P0-2): sidebar 导航历史栈 — Photos 真版 back/forward button 范式
+    //   backStack: 用户访问过的 selection, back 按钮 pop 它
+    //   forwardStack: back 之后用户又访问的新 selection, forward 按钮 pop 它
+    //   每次 sidebarSelection 变, push 旧值到 backStack, 清 forwardStack
+    //   Photos 真版: 切 sidebar section (库/相册/标签) 时 back/forward 按钮 enabled/disabled
+    //   我们: backStack 空时 back disabled, forwardStack 空时 forward disabled
+    //   数据 0 改 — sidebarSelection 行为不变, 只是多 2 个栈记录历史
+    @ObservationIgnored var backStack: [SidebarSelection] = []
+    @ObservationIgnored var forwardStack: [SidebarSelection] = []
+    // V6.96.17 (P0-2): goBack/goForward 进行中 flag — 抑制 onChange 推 history
+    //   onSidebarSelectionChange 会 fire (sidebarSelection 是 @Observable)
+    //   goBack/goForward 内部 sidebarSelection = xxx 也会 fire onChange
+    //   不加 flag: 主动切 sidebar 推, back/forward 也推 — backStack 双向累加错乱
+    //   加 flag: goBack/goForward 设 true, 内部改 sidebarSelection, onChange 见 true 不推
+    //   行为: 主动切 sidebar 推 backStack + 清 forwardStack (V6.96.17 设计)
+    //         back/forward 不推 (避免双向), goBack/goForward 内部手动维护 2 个栈
+    @ObservationIgnored var isNavigating: Bool = false
     var filterState = FilterState()
     /// V6.28.1: importProgress 迁 ImportViewModel.importProgress
     /// V6.28.2: titlebarAccessory 迁 WindowViewModel.titlebarAccessory
@@ -205,6 +222,44 @@ final class ContentViewModel {
         modelContext.saveWithLog()
         // P4.1.1: auto-select 刚创建的 smart folder
         sidebarSelection = .smartFolder(sf.id)
+    }
+
+    /// V6.96.17 (P0-2): sidebar 导航 back — Photos 真版 toolbar back button 范式
+    ///   backStack pop 一个 → sidebarSelection = 它
+    ///   之前 sidebarSelection 推入 forwardStack (用户可以 forward 回到刚 back 的)
+    ///   行为 0 改 — 只动 2 个栈, sidebarSelection 走同 setter
+    func goBack() {
+        guard let prev = backStack.popLast() else { return }
+        if let current = sidebarSelection {
+            forwardStack.append(current)
+        }
+        isNavigating = true
+        sidebarSelection = prev
+        isNavigating = false
+    }
+
+    /// V6.96.17 (P0-2): sidebar 导航 forward — Photos 真版 toolbar forward button 范式
+    ///   forwardStack pop 一个 → sidebarSelection = 它
+    ///   之前 sidebarSelection 推入 backStack
+    func goForward() {
+        guard let next = forwardStack.popLast() else { return }
+        if let current = sidebarSelection {
+            backStack.append(current)
+        }
+        isNavigating = true
+        sidebarSelection = next
+        isNavigating = false
+    }
+
+    /// V6.96.17 (P0-2): 记录 sidebar 访问历史 — ContentView 调
+    ///   每次用户主动切 sidebar section, push 旧值到 backStack, 清 forwardStack
+    ///   主动切: back/forward button 不算 (它们直接 pop 不 push)
+    ///   Photos 真版: 切 sidebar section push 到 history, back 按钮能回退
+    func pushSidebarHistory(_ oldSelection: SidebarSelection?) {
+        // backStack 不爆栈 — 最多 50 个 (够日常用, 防止 memory)
+        if backStack.count >= 50 { backStack.removeFirst() }
+        backStack.append(oldSelection)
+        forwardStack.removeAll()
     }
 
     /// 切换当前排序方向

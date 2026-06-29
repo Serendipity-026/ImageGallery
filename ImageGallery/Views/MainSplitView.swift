@@ -174,6 +174,11 @@ struct ToolbarActions {
     var onRotateLeft: () -> Void
     var onRotateRight: () -> Void
     var onRevealInFinder: () -> Void
+    // V6.96.17 (P0-2): back/forward navigation — Photos 真版 toolbar ⫷/⫸ 按钮
+    //   onBack: 调 model.goBack() — 弹 backStack 顶端, 当前 push forwardStack
+    //   onForward: 调 model.goForward() — 弹 forwardStack 顶端, 当前 push backStack
+    var onBack: () -> Void
+    var onForward: () -> Void
 }
 
 struct MainSplitView<Sidebar: View, Center: View>: View {
@@ -187,6 +192,12 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     @Binding var filterState: FilterState
     @Binding var selectionEmpty: Bool
     @Binding var selectionSingle: Bool
+    // V6.96.17 (P0-2): navigation history canGoBack/canGoForward
+    //   toolbar back/forward button 的 disabled 状态
+    //   ContentView 注入 model.backStack.isEmpty / model.forwardStack.isEmpty
+    //   bool binding 跟其他 selectionEmpty/selectionSingle 同模式
+    @Binding var canGoBack: Bool
+    @Binding var canGoForward: Bool
     @Binding var importProgress: Double
     @Binding var recentSearches: [String]
     // V6.74.4: onSearchSubmit 闭包 — 用户回车时调, ContentView 注入 { model.grid.recordRecentSearch($0) }
@@ -235,6 +246,9 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         filterState: Binding<FilterState> = .constant(.empty),
         selectionEmpty: Binding<Bool> = .constant(true),
         selectionSingle: Binding<Bool> = .constant(false),
+        // V6.96.17 (P0-2): navigation history 默认 false (Preview 场景)
+        canGoBack: Binding<Bool> = .constant(false),
+        canGoForward: Binding<Bool> = .constant(false),
         importProgress: Binding<Double> = .constant(0),
         recentSearches: Binding<[String]> = .constant([]),
         onSearchSubmit: @escaping (String) -> Void = { _ in },
@@ -252,6 +266,8 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         self._filterState = filterState
         self._selectionEmpty = selectionEmpty
         self._selectionSingle = selectionSingle
+        self._canGoBack = canGoBack
+        self._canGoForward = canGoForward
         self._importProgress = importProgress
         self._recentSearches = recentSearches
         self.onSearchSubmit = onSearchSubmit
@@ -312,6 +328,38 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             .toolbarSymbolButton()
             .help(showSidebar ? "隐藏边栏 (⌘\\)" : "显示边栏 (⌘\\)")
             .accessibilityLabel("边栏")
+        }
+        // V6.96.17 (P0-2): back/forward buttons — Photos 真版 toolbar 左起第 1-2 个
+        //   Photos 真版: sidebar toggle 右是 ⫷/⫸ 双按钮, 走 sidebar section 浏览历史
+        //   之前: 完全没实现, 用户切 sidebar section 后无法回退
+        //   修: 加 back/forward 2 button, 走 ContentViewModel.backStack/forwardStack
+        //   backStack 空时 back disabled, forwardStack 空时 forward disabled
+        //   icon: chevron.backward / chevron.forward (跟 Photos 真版 macOS 14+ 一致)
+        //   快捷键: ⌘[ / ⌘] 跟 Safari/Finder 标准 back/forward 一致
+        //   behavior: 通过闭包注入到 MainSplitView, MainSplitView 调 toolbarActions.onBack/onForward
+        ToolbarItem(placement: .navigation) {
+            Button {
+                toolbarActions.onBack()
+            } label: {
+                Label("后退", systemImage: "chevron.backward")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
+            }
+            .toolbarSymbolButton()
+            .disabled(!canGoBack)
+            .help("后退 (⌘[)")
+            .accessibilityLabel("后退")
+        }
+        ToolbarItem(placement: .navigation) {
+            Button {
+                toolbarActions.onForward()
+            } label: {
+                Label("前进", systemImage: "chevron.forward")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
+            }
+            .toolbarSymbolButton()
+            .disabled(!canGoForward)
+            .help("前进 (⌘])")
+            .accessibilityLabel("前进")
         }
         selectionSection
         // V6.96.7: 在 selection 跟 zoom 中间插 visible 1pt × 18pt Divider (系统级 segment separator)
