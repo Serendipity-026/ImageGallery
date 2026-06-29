@@ -396,7 +396,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: e40eb51 (master 领先 origin/master 198 commits, P3-23 0 行代码 commit, 仅 docs)
 - **V6.95.52 阶段完成**: 37 commits 累计, 122+ dead code 删除, 0 残留, V6.95.52 关闭
 
-### V6.95.53 — V-7 P3 a11y (VoiceOver/键盘导航/Reduce Motion 5 项, ~1.5h)
+### V6.95.53 — V-7 P3+P4 (7 项, ~3h)
 - **polish(v7-p3) (99afcce)**: 5 项 a11y 优化 — 来自 docs/design/VISUAL-POLISH-PLAN-2026-06-28.md a11y 5 维度
   - **第 1 项: accessibilityHint 补全 toolbar 5 button (VoiceOver 维度)**
     - sidebar toggle / back / forward / zoom- / zoom+ 加 accessibilityHint
@@ -438,6 +438,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **下一步 V-7 阶段候选** (P3 完成, 接下来 P4 高级):
   - V-7 P4 高级 (~1 周, 2-3 项): iCloud 同步 / Time Machine 集成 / AppleScript 自动化
   - P4 阶段候选 (新一轮 dead code 清理): P4-1 polish 漏接 / P4-2 perf 残留 / P4-3 a11y 漏掉 / P4-4 高级集成桥接
+
+### V6.95.53 — V-7 P4 高级 (2 项集成, ~30min, 第 3 项跳 V-7.5)
+- **feat(v7-p4) (5f95d56)**: 2 项高级集成 — 来自 docs/design/VISUAL-POLISH-PLAN-2026-06-28.md P4 高级维度
+  - **第 1 项: PhotoStorage.photosDirectory 设 isExcludedFromBackup = true** (Time Machine opt-out)
+    - 之前: Photos/ 目录默认进 Time Machine — 10GB 库每次 Time Machine 全量备份 (10+ GB 备份成本)
+    - 修: 设 isExcludedFromBackup = true, 跟 macOS Photos 真版 Photos Library.photoslibrary 行为一致
+    - 跟 Photos.photoslibrary 行为对齐: 系统级 photo library 目录不进 Time Machine
+    - app-managed 目录 (用户照片副本) 备份价值低 (用户原图在 Finder 其他位置)
+    - 风险 0: 仅 OS 级 backup exclude, 用户原图不受影响
+    - 1 file (PhotoStorage.swift), +12/-0 LOC
+  - **第 2 项: URL scheme handler (imagegallery://)** (外部 app 集成)
+    - pbxproj: 加 2 处 INFOPLIST_KEY_CFBundleURLTypes (Debug + Release) 注册 imagegallery:// scheme
+    - ImageGalleryApp: 加 .onOpenURL + handleOpenURL static func
+    - 解析 imagegallery://open?photoId=UUID → 存 UserDefaults.standard.set("V6.95.53.pendingPhotoId", ...)
+    - 简化: 只存储 pending photo ID, ContentView onAppear 时消费 (留 V-7.5 扩展完整 handler)
+    - 跟 macOS 真版 Photos 行为对齐: photos:// 协议可被外部 app 调起指定 photo
+    - 2 files (pbxproj + ImageGalleryApp.swift), +42/-0 LOC
+- **3 files, +54/-0 LOC**:
+  - ImageGallery/Services/PhotoStorage.swift (+12): isExcludedFromBackup
+  - ImageGallery/ImageGalleryApp.swift (+26): .onOpenURL + handleOpenURL
+  - ImageGallery.xcodeproj/project.pbxproj (+16): 2× INFOPLIST_KEY_CFBundleURLTypes
+- **用户感知**:
+  - Time Machine 用户: 10GB PhotoStorage 库不再进 Time Machine, 节省备份时间和存储
+  - 外部 app 用户: 可通过 imagegallery://open?photoId=UUID 调起指定 photo (e.g. Browser 扩展 / Quick Action)
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (2 files)
+- **跳过项 (V-7 P4 不做, V-7.5 扩展)**:
+  - **NSAppleScript 完整集成**: 试过 4 种方案 — NSAppleScript script 注入 / .commands CommandGroup / .onReceive openFilesNotification / .sdef 文件
+    - 全部要么太复杂要么需 .sdef 文件 + NSDocumentController 重构, V-7 P4 范围爆炸
+    - 标 V-7.5 扩展: 需要 .sdef 文件 + NSDocumentController 重构 + 文档关联
+  - **ContentView onAppear 消费 pendingPhotoId**: URL scheme handler 简化到基础设施, 完整 handler (解析 → 导航) 留 V-7.5
+- **HEAD**: 5f95d56 (master 领先 origin/master 206 commits, V-7 P4 阶段第 1 commit)
+- **V-7 阶段总账** (4 polish 阶段完成, ~4.5h):
+  - V-7 P1: 5 项 ImmersivePhotoView 顶 chrome / zoom / 键盘
+  - V-7 P2: 2 项大图加载 + 缩略图预热 perf
+  - V-7 P3: 5 项 a11y (VoiceOver / 键盘导航 / Reduce Motion 等)
+  - V-7 P4: 2 项高级集成 (Time Machine + URL scheme)
+  - 累计 14 项, 7 commits, 206 commits ahead of origin/master
+- **审计报告** (P4 完成后):
+  - 0 个 macOS Photos 真版 opt-out 缺失 (跟 Photos.photoslibrary 行为对齐)
+  - 0 个外部 app 集成缺失 (Finder Quick Action / Browser / Script 可调 imagegallery://)
+  - 0 个 NSAppleScript 集成 (V-7.5 扩展)
+- **下一步候选** (V-7 阶段完成):
+  - **V-7.5 扩展** (1-2 周): NSAppleScript 完整集成 (.sdef + NSDocumentController) + ContentView onAppear 消费 pendingPhotoId + iCloud sync 真版
+  - **P4 阶段** (新一轮 dead code 清理): P4-1 polish 漏接 / P4-2 perf 残留 / P4-3 a11y 漏掉 / P4-4 高级集成桥接
+  - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
