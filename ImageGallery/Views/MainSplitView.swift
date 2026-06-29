@@ -999,6 +999,17 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         .onChange(of: showSidebar) { _, newValue in
             sidebarColumnVisibility = newValue ? .all : .detailOnly
         }
+        // V6.96.32 (P2-16 polish): importProgress 0/非0 边界触发 importTick 累加
+        //   监听 importProgress 从 0 → >0 (导入开始) 和 >0 → 0 (导入完成) 两个边界
+        //   importTick += 1 → 双 Button (.nonRepeating) bounce 视觉锤
+        .onChange(of: importProgress) { oldValue, newValue in
+            // 边界检测: 0 → 非0 OR 非0 → 0 触发 tick
+            let wasImporting = oldValue > 0
+            let isImporting = newValue > 0
+            if wasImporting != isImporting {
+                importTick &+= 1
+            }
+        }
         .onChange(of: sidebarColumnVisibility) { _, newValue in
             let computed = (newValue != .detailOnly)
             if showSidebar != computed {
