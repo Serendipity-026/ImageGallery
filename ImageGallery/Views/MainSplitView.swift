@@ -350,6 +350,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             .toolbarSymbolButton()
             .help(showSidebar ? "隐藏边栏 (⌘\\)" : "显示边栏 (⌘\\)")
             .accessibilityLabel("边栏")
+            // V6.95.53 (V-7 P3 a11y 1+2): 加 hint + focusable
+            .accessibilityHint(showSidebar ? "隐藏 sidebar" : "显示 sidebar")
+            .focusable()
+            .focusEffectDisabled(false)
         }
         // V6.96.17 (P0-2): back/forward buttons — Photos 真版 toolbar 左起第 1-2 个
         //   Photos 真版: sidebar toggle 右是 ⫷/⫸ 双按钮, 走 sidebar section 浏览历史
@@ -377,6 +381,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             .disabled(!canGoBack)
             .help("后退 (⌘[)")
             .accessibilityLabel("后退")
+            // V6.95.53 (V-7 P3 a11y 1+2): 加 hint + focusable
+            .accessibilityHint("返回上一个 sidebar section")
+            .focusable()
+            .focusEffectDisabled(false)
         }
         ToolbarItem(placement: .navigation) {
             Button {
@@ -394,6 +402,12 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             }
             .toolbarSymbolButton()
             .disabled(!canGoForward)
+            .help("前进 (⌘])")
+            .accessibilityLabel("前进")
+            // V6.95.53 (V-7 P3 a11y 1+2): 加 hint + focusable
+            .accessibilityHint("前进到下一个 sidebar section")
+            .focusable()
+            .focusEffectDisabled(false)
             .help("前进 (⌘])")
             .accessibilityLabel("前进")
         }
@@ -760,6 +774,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
                     .help("缩小缩略图 (⌘-) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
                     .accessibilityLabel("缩小缩略图")
+                    // V6.95.53 (V-7 P3 a11y 1+2): 加 hint + focusable
+                    .accessibilityHint("减小缩略图尺寸")
+                    .focusable()
+                    .focusEffectDisabled(false)
 
                     // 段内分隔线 — 切分 [ - ] 跟 [ + ]
                     Divider()
@@ -785,6 +803,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
                     .help("放大缩略图 (⌘+) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
                     .accessibilityLabel("放大缩略图")
+                    // V6.95.53 (V-7 P3 a11y 1+2): 加 hint + focusable
+                    .accessibilityHint("增大缩略图尺寸")
+                    .focusable()
+                    .focusEffectDisabled(false)
                 }
                 .padding(.horizontal, 2)
                 .padding(.vertical, 2)

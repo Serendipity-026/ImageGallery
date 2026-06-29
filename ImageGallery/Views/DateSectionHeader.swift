@@ -157,6 +157,14 @@ struct DateSectionHeader: View {
             onToggle?()
         }
         .help(isCollapsed ? Copy.dateSectionExpand : Copy.dateSectionCollapse)  // V6.95.16: tooltip 解释
+        // V6.95.53 (V-7 P3 a11y 3): DateSectionHeader a11y 收口
+        //   VoiceOver 导航: 段头是 .isHeader trait, 跳读时独立单位 (跟 SidebarSectionHeader 一致)
+        //   折叠 hint: 告诉用户点 = 折叠/展开
+        //   .combine: 避免 chevron + label + count 分开念
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\\(label), \(count) 张")
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityHint(isCollapsed ? Copy.dateSectionExpand : Copy.dateSectionCollapse)
     }
 }
 

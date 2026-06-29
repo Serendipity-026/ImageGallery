@@ -189,6 +189,19 @@ private struct PhotoCellContent: View {
         return parts.joined(separator: " · ")
     }
 
+    // V6.95.53 (V-7 P3 a11y 5): cell a11y label — 综合 filename + rating + state
+    //   VoiceOver 一次念完整个 cell (避免逐个 Image/Text/Badge 分开念)
+    //   包含: 文件名 + 评分 (1-5 或 0=无) + 选中态 + 回收站态
+    private var photoA11yLabel: String {
+        var parts: [String] = [photo.filename]
+        if photo.rating > 0 {
+            parts.append("评分 \(photo.rating) 星")
+        }
+        if isActive { parts.append("已选中") }
+        if photo.isInTrash { parts.append("在回收站") }
+        return parts.joined(separator: ", ")
+    }
+
     private var selectionState: CellSelectionState {
         // V6.95.16.1 (V-5 P0 hotfix): selectionState 加 .focused 分支
         //   V6.95.15 加 CellSelectionState 5 档 (none/single/multi/focused/hover)
@@ -525,6 +538,14 @@ private struct PhotoCellContent: View {
         .focused($isFocused)
         .focusable(true)
         .focusEffectDisabled(true)  // V4.4.6: 禁用系统 focus ring
+        // V6.95.53 (V-7 P3 a11y 5): PhotoCellContent cell a11y 收口
+        //   cell 含 Image + rating + trash badge + selection ring — VoiceOver 默认每个子 view 单独念
+        //   改: .combine — VoiceOver 一次念完整个 cell (filename + rating + state)
+        //   .accessibilityLabel: 文件名 + 评分 + 选中态 + 回收站态
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(photoA11yLabel)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .accessibilityHint("双击进入大图, ⌘+点击多选")
         // V6.95.15 (V-5 T1): hover 视觉强化 — Photos 真版范式
         //   scale 1.02 → 1.04 (更明显的"被拿起"感)
         //   Elevation.subtle → prominent (1.04 scale 配更深阴影, 视觉重量匹配)

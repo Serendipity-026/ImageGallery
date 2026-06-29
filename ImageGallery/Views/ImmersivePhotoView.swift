@@ -132,7 +132,12 @@ struct ImmersivePhotoView: View {
                     .contentShape(Rectangle())
                     .onTapGesture {
                         // V6.95.1 follow-up-5: 点击图片 → 切 chrome 显示状态 (而不是 toggle detail)
-                        withAnimation(Animations.quick) { isChromeVisible.toggle() }
+                        // V6.95.53 (V-7 P3 a11y 4): Reduce Motion 降级 — 不用 withAnimation, 直接赋值
+                        if reduceMotion {
+                            isChromeVisible.toggle()
+                        } else {
+                            withAnimation(Animations.quick) { isChromeVisible.toggle() }
+                        }
                         scheduleChromeAutoHide()
                     }
                     // V6.95.35 (批 2 P1-1): 边缘 hover 按钮简化
