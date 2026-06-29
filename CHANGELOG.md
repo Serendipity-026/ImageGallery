@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (23 commits, P3-1 ~ P3-20, P3-20 根目录 12 文件集中扫)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (24 commits, P3-1 ~ P3-21, P3-21 ContentViewModel 0 dead 审计)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -255,6 +255,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: a2f3bca (master 领先 origin/master 194 commits)
 - **下一步 P3 候选** (P3-20 总结后):
   - P3-21: Models/ContentViewModel.swift 扫 (wireToastHandler / toastTask / nextOrder / uuidStr / um 等 9 个 NEEDS_REVIEW 候选)
+  - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫 (fontScale / doubleClickAction / filterData 等)
+  - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
+
+- **P3-21**: 扫 ContentViewModel.swift 无 dead code (P3-18 总结列 9 个候选全部 false positive)
+  - P3 模式 v3d 扫描: 35 个类型级成员 (8 let + 9 var + 18 func) 全部 active
+  - 8 种 access pattern (.X / .X( / X. / X( / X: / \$X / \.X / BARE) 跨全部 ImageGallery/*.swift
+  - P3-18 总结列的 9 个 NEEDS_REVIEW 候选逐一验证:
+    - `wireToastHandler` (L433): 1 caller in init L464 (self.wireToastHandler { ... })
+    - `toastTask` (L106): 6 reader (L296 cancel / L297 assign / L309 cancel / L310 nil / L297 Task init / 注释提及)
+    - `nextOrder` (L214): 局部变量 in createSmartFolder, 2 处用 (声明 + SmartFolder.order: 参数)
+    - `uuidStr` (L407/414/421): 局部变量 in restoreSelection, 6 处用 (3 个 case × 2 处: dropFirst + UUID(uuidString:))
+    - `um` (L449): init 局部变量, 2 处用 (self.undoManager = um + GridViewModel(... um))
+  - 9 个候选全部 false positive, 实际全部 active
+  - 0 行 commit, 留作审计记录 (P3-5/7/10/14 模式)
+- **审计报告补完** (P3-21):
+  - 0 个 0 reader ContentViewModel 类型级 let (8 个全部 active: settings/grid/importVM + 5 func 内 let)
+  - 0 个 0 reader ContentViewModel 类型级 var (9 个全部 active: modelContext/sidebarSelection/backStack/
+    forwardStack/isNavigating/filterState/toastQueue/toastTask/storageErrorMessage/undoManager/
+    sidebarColumnWidth/viewMode/appearanceMode/accentColor/layoutMode)
+  - 0 个 0 reader ContentViewModel 类型级 func (18 个全部 active: checkStorage/createFolderFromAlert/
+    createSmartFolder/goBack/goForward/pushSidebarHistory/toggleSortDirection/enqueueToast/
+    scheduleDismiss/scheduleDismissToast/showToast/immersiveDelete/purgeExpiredTrashOnStartup/
+    serializeSelection/restoreSelection/wireToastHandler + init/deinit)
+  - 0 个 0 caller init 参数 (settings: UserSettings? = nil, 1 caller ImageGalleryApp)
+  - 0 个 0 reader func 局部变量/参数 (nextOrder/uuidStr/um/info/trimmed/folder/sf/days/service/
+    capturedPhoto/undo/s 全部 1-6 处 file-local 用)
+- **HEAD**: 423d23b (master 领先 origin/master 196 commits, P3-21 0 行 commit)
+- **下一步 P3 候选** (P3-21 总结后):
   - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫 (fontScale / doubleClickAction / filterData 等)
   - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
 
