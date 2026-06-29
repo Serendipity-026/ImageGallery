@@ -13,7 +13,7 @@
 //
 //
 //  V6.62: NavigationSplitView 改造
-//   - 用 NavigationSplitView 替代自定义 HStack + ColumnDragHandle
+//   - 用 NavigationSplitView 替代自定义 HStack + 自绘 drag handle (V6.62 改造前用 ColumnDragHandle)
 //   - NavigationSplitView 原生管理：
 //     * 侧边栏显隐（工具栏 sidebar.leading 按钮 + ⌘⌥S）
 //     * 列宽拖拽调整

@@ -156,7 +156,7 @@ final class ContentViewModel {
         set { settings.thumbnailLayoutMode = newValue.rawValue }
     }
 
-    // MARK: - 列宽 (columnLayout 内部用——MainSplitView 接收 ColumnLayoutState)
+    // MARK: - 列宽约束 (NavigationSplitView 内部用, ContentView 也有同名 private 字段作 init default)
 
     /// V3.5.12: 列宽约束常量
     let sidebarMinWidth: CGFloat = 160
