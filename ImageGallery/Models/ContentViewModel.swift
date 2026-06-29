@@ -242,6 +242,24 @@ final class ContentViewModel {
         sidebarSelection = .folder(folder.id)
     }
 
+    /// V6.95.53 (V-8 P2): AppleScript "create folder" — 跳过 alert, 直接用传入 name
+    ///   跟 createFolderFromAlert 同样 pattern (insert + save + auto-select)
+    ///   区别: 不读 grid.newFolderName (UI 状态), 用 explicit parameter
+    ///   失败: 空 name / modelContext nil → return false (AppleScript 端会判定)
+    ///   返回: true (成功) / false (失败)
+    @discardableResult
+    func createFolderFromName(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, let modelContext else { return false }
+        let folder = Folder(name: trimmed)
+        modelContext.insert(folder)
+        modelContext.saveWithLog()
+        // 跟 createFolderFromAlert 一样, auto-select 新 folder
+        sidebarSelection = .folder(folder.id)
+        Logger.app.info("V6.95.53: createFolderFromName \(trimmed, privacy: .public) — success")
+        return true
+    }
+
     /// P4.1.1: 创建智能文件夹 — V1 简化: 不走 undo (跟 Folder create 一致)
     ///   auto-select 跟 Photos.app Smart Album 范式一致
     func createSmartFolder(name: String, iconName: String, filterState: FilterState) {

@@ -180,6 +180,45 @@ extension GridViewModel {
         undoManager.registerUndoOnly(description: Copy.undoRate(rating), undo: undo, coalesceId: "rate")
     }
 
+    /// V6.95.53 (V-8 P2): AppleScript "add tag" — 给当前选中的 photo 加一个 tag
+    ///   跟 batchSetRating 同样 pattern: selectedPhotosInVisible + core.modelContext + saveWithLog
+    ///   tag 不存在 → 先创建 (跟 Finder/Photos 真版范式一致)
+    ///   失败: 无选中 / modelContext nil → return 0
+    ///   返回: 加了 tag 的 photo 数
+    @discardableResult
+    func batchAddTag(_ name: String) -> Int {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return 0 }
+        let photos = selectedPhotosInVisible
+        guard !photos.isEmpty, let modelContext = core?.modelContext else { return 0 }
+
+        // 1) 查或建 tag (跟 existing tag 系统走 case-insensitive 匹配)
+        let tag: Tag
+        if let existing = allTags.first(where: { $0.name.lowercased() == trimmed.lowercased() }) {
+            tag = existing
+        } else {
+            tag = Tag(name: trimmed)
+            modelContext.insert(tag)
+            // 同步 allTags 缓存 (后续 .first(where:) 调用能查到)
+            allTags.append(tag)
+        }
+
+        // 2) 给每张选中的 photo 加 tag (去重, 避免重复加)
+        var addedCount = 0
+        for photo in photos where !photo.tags.contains(where: { $0.id == tag.id }) {
+            photo.tags.append(tag)
+            addedCount += 1
+        }
+
+        if addedCount > 0 {
+            modelContext.saveWithLog { [weak self] _ in
+                self?.enqueueToastHandler("批量加 tag 失败", .error, .long, nil)
+            }
+            Logger.app.info("V6.95.53: batchAddTag \(trimmed, privacy: .public) -> \(addedCount) 张")
+        }
+        return addedCount
+    }
+
     /// 批量导出
     /// V6.67 (Q2 god method 拆分): 拆成 runExportPanel + executeExportCopy,
     ///   batchExport 主体从 33 行 → 11 行 (只有 wiring), 2 helper 各 10-15 行

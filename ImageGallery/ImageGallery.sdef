@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
 <!--
-  V6.95.53 (V-8 P1): ImageGallery AppleScript Dictionary
-  暴露 4 commands 供 AppleScript 自动化:
-    1. open        — 打开 1 个或多个 photo 文件 (按文件路径)
-    2. import      — 导入 1 个或多个文件到 library (复制到 PhotoStorage)
-    3. set rating  — 评分当前选中的 photo (0-5 星, 需要 focused photo)
-    4. select      — 按 photo ID 选中 (1 个 UUID)
-  暴露 1 class: photo (id/filename/rating 3 properties)
+  V6.95.53 (V-8 P1 + P2): ImageGallery AppleScript Dictionary
+  暴露 7 commands 供 AppleScript 自动化:
+    1. open          — 打开 1 个或多个 photo 文件 (按文件路径) (P1)
+    2. import        — 导入 1 个或多个文件到 library (P1)
+    3. set rating    — 评分当前选中的 photo (0-5 星) (P1)
+    4. select        — 按 photo ID 选中 (1 个 UUID) (P1)
+    5. search        — 设置 sidebar 搜索词 (P2)
+    6. create folder — 在 sidebar 创建一个新 folder (P2)
+    7. add tag       — 给当前选中的 photo 加一个 tag (P2)
+  photo class (id/filename/rating 3 properties) 留 V-8 P3 (需 NSScriptableObject 标 Swift class)
 
   跟 macOS 真版 Photos AppleScript 字典对齐:
     - "import" 替代 Photos 真版 "import" (Photos 真版用 alias, 我们用 file path)
     - "rate" / "set rating" 跟 Photos 真版同 keyword
   设计原则:
     - 静态 commands (open/import) 用 AppKit NSApplication 路由
-    - 动态 commands (rate/select) 走 SwiftUI @FocusedValue 暴露当前 photo
+    - 动态 commands (rate/select/search/createFolder/addTag) 走 SwiftUI NotificationCenter
     - 失败抛 AppleScript error (e.g. file not found / photo not in library)
 -->
 <dictionary title="ImageGallery Dictionary">
@@ -59,6 +62,36 @@
       </direct-parameter>
       <result type="boolean"
               description="True if the photo was found and selected"/>
+    </command>
+
+    <!-- Command: search — 设置 sidebar 搜索词 -->
+    <command name="search" code="ImageSearch"
+             description="Set the search text in the sidebar/library view">
+      <direct-parameter description="The search query string (empty to clear)">
+        <type type="text"/>
+      </direct-parameter>
+      <result type="text"
+              description="The new search text"/>
+    </command>
+
+    <!-- Command: create folder — 在 sidebar 创建一个新 folder -->
+    <command name="create folder" code="ImageCreateFolder"
+             description="Create a new folder in the sidebar (non-interactive, bypasses alert)">
+      <direct-parameter description="The folder name (will be trimmed, empty returns error)">
+        <type type="text"/>
+      </direct-parameter>
+      <result type="text"
+              description="The new folder name (after trim)"/>
+    </command>
+
+    <!-- Command: add tag — 给当前选中的 photo 加一个 tag (tag 不存在则先创建) -->
+    <command name="add tag" code="ImageAddTag"
+             description="Add a tag to the currently selected photo(s); creates the tag if it does not exist">
+      <direct-parameter description="The tag name (will be trimmed)">
+        <type type="text"/>
+      </direct-parameter>
+      <result type="integer"
+              description="Number of photos the tag was added to"/>
     </command>
   </suite>
 

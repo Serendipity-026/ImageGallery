@@ -52,6 +52,15 @@ extension Notification.Name {
     /// AppleScript set rating 通知 — userInfo["rating"]: Int (0-5 星)
     static let appleScriptSetRatingRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptSetRatingRequested")
 
+    /// AppleScript search 通知 — userInfo["query"]: String
+    static let appleScriptSearchRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptSearchRequested")
+
+    /// AppleScript create folder 通知 — userInfo["name"]: String
+    static let appleScriptCreateFolderRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptCreateFolderRequested")
+
+    /// AppleScript add tag 通知 — userInfo["name"]: String
+    static let appleScriptAddTagRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptAddTagRequested")
+
 }
 
 // MARK: - Command 1: OpenCommand (.sdef `open` command)
@@ -190,5 +199,95 @@ final class SelectCommand: NSScriptCommand {
         // 复用 V-7.5 pendingPhotoId key — ContentView.onAppear 自动消费
         UserDefaults.standard.set(photoId, forKey: "V6.95.53.pendingPhotoId")
         return true
+    }
+}
+
+// MARK: - Command 5: SearchCommand (.sdef `search` command)
+//   AppleScript: tell application "ImageGallery" to search "beach"
+//   行为: 设置 sidebar 搜索词 (model.grid.searchText)
+//   桥接: 发 .appleScriptSearchRequested 通知, ContentView 接收
+@objc(SearchCommand)
+final class SearchCommand: NSScriptCommand {
+    override func performDefaultImplementation() -> Any? {
+        let query: String
+        if let str = directParameter as? String {
+            query = str
+        } else if let descriptor = directParameter as? NSAppleEventDescriptor {
+            query = descriptor.stringValue ?? ""
+        } else {
+            query = ""
+        }
+
+        Logger.app.info("V6.95.53: SearchCommand query=\(query, privacy: .public)")
+        NotificationCenter.default.post(
+            name: .appleScriptSearchRequested,
+            object: nil,
+            userInfo: ["query": query]
+        )
+        return query
+    }
+}
+
+// MARK: - Command 6: CreateFolderCommand (.sdef `create folder` command)
+//   AppleScript: tell application "ImageGallery" to create folder "Vacation 2026"
+//   行为: 跳过 alert 交互, 直接用传入 name 建 folder
+//   桥接: 发 .appleScriptCreateFolderRequested 通知, ContentView 接收 → model.createFolderFromName
+@objc(CreateFolderCommand)
+final class CreateFolderCommand: NSScriptCommand {
+    override func performDefaultImplementation() -> Any? {
+        let name: String
+        if let str = directParameter as? String {
+            name = str
+        } else if let descriptor = directParameter as? NSAppleEventDescriptor {
+            name = descriptor.stringValue ?? ""
+        } else {
+            name = ""
+        }
+
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else {
+            Logger.app.error("V6.95.53: CreateFolderCommand name 为空")
+            return ""
+        }
+
+        Logger.app.info("V6.95.53: CreateFolderCommand name=\(trimmed, privacy: .public)")
+        NotificationCenter.default.post(
+            name: .appleScriptCreateFolderRequested,
+            object: nil,
+            userInfo: ["name": trimmed]
+        )
+        return trimmed
+    }
+}
+
+// MARK: - Command 7: AddTagCommand (.sdef `add tag` command)
+//   AppleScript: tell application "ImageGallery" to add tag "vacation" to photo 1
+//   行为: 给当前选中的 photo 加 tag (tag 不存在则先建)
+//   桥接: 发 .appleScriptAddTagRequested 通知, ContentView 接收 → model.grid.batchAddTag
+@objc(AddTagCommand)
+final class AddTagCommand: NSScriptCommand {
+    override func performDefaultImplementation() -> Any? {
+        let name: String
+        if let str = directParameter as? String {
+            name = str
+        } else if let descriptor = directParameter as? NSAppleEventDescriptor {
+            name = descriptor.stringValue ?? ""
+        } else {
+            name = ""
+        }
+
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else {
+            Logger.app.error("V6.95.53: AddTagCommand name 为空")
+            return 0
+        }
+
+        Logger.app.info("V6.95.53: AddTagCommand name=\(trimmed, privacy: .public)")
+        NotificationCenter.default.post(
+            name: .appleScriptAddTagRequested,
+            object: nil,
+            userInfo: ["name": trimmed]
+        )
+        return 0  // ContentView 端不返回 photo 数 (NotificationCenter 是单向), AppleScript 端拿 0
     }
 }

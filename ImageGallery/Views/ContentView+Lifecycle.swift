@@ -277,6 +277,35 @@ extension View {
                     model.importVM.runImportWithDuplicateCheck(urls: urls)
                 }
             }
+            // V6.95.53 (V-8 P2): AppleScript search 通知 — 桥接 SearchCommand
+            //   AppleScript "search \"beach\""
+            //   直接设 model.grid.searchText (跟 sidebar 搜索框输入同字段, 触发 .onChange 自动 visiblePhotos 过滤)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
+                if let query = notification.userInfo?["query"] as? String {
+                    model.grid.searchText = query
+                    Logger.app.info("V6.95.53: searchText -> \(query, privacy: .public)")
+                }
+            }
+            // V6.95.53 (V-8 P2): AppleScript create folder 通知 — 桥接 CreateFolderCommand
+            //   AppleScript "create folder \"Vacation 2026\""
+            //   走 model.createFolderFromName (跳过 alert 交互, AppleScript 已有 explicit name)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
+                if let name = notification.userInfo?["name"] as? String {
+                    let success = model.createFolderFromName(name)
+                    if !success {
+                        Logger.app.error("V6.95.53: createFolderFromName 失败 \(name, privacy: .public)")
+                    }
+                }
+            }
+            // V6.95.53 (V-8 P2): AppleScript add tag 通知 — 桥接 AddTagCommand
+            //   AppleScript "add tag \"vacation\" to photo 1"
+            //   走 model.grid.batchAddTag (跟 V-7 P3 batchSetRating 同 pattern)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
+                if let name = notification.userInfo?["name"] as? String {
+                    let count = model.grid.batchAddTag(name)
+                    Logger.app.info("V6.95.53: batchAddTag \(name, privacy: .public) -> \(count) 张")
+                }
+            }
             // V6.95.53 (V-8 P1): AppleScript set rating 通知 — 桥接 SetRatingCommand
             //   AppleScript "set rating of photo 1 to 5"
             //   限制: 需要 1 张单选 photo (跟 V-7.5 consumePendingPhotoId 同 selection 真相源)
