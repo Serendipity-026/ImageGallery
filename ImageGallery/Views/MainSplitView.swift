@@ -499,8 +499,26 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     private var filterSection: some ToolbarContent {
         ToolbarItemGroup(placement: .automatic) {
             Button { showingFilter.toggle() } label: {
-                Label("筛选", systemImage: "line.3.horizontal.decrease.circle")
+                // V6.96.23 (P2-7 polish): filter icon 激活态切换 circle → circle.fill
+                //   之前: filterState.isActive 用 .environment(.toolbarToggled) 高亮 background tint
+                //     但 SF Symbol 本身一直是 .circle (空心) — 视觉锤不完整
+                //     tint 高亮 + 空心 icon 视觉冲突, 跟 Photos 真版 filter 范式不符
+                //   Photos 真版 (macOS Sonoma+): filter active 时 SF Symbol 切 .fill
+                //     - line.3.horizontal.decrease.circle (idle) — 空心
+                //     - line.3.horizontal.decrease.circle.fill (active) — 实心
+                //     + 仍保留 badge 计数 (filterState.activeCount)
+                //   改: 动态 SF Symbol 切换, .environment(.toolbarToggled) 跟 SF Symbol 同步
+                //     idle + popover 关闭: 空心 circle
+                //     active / popover 打开: 实心 circle.fill + 已有 badge
+                //   性能: SF Symbol 切换是 0 开销 (SwiftUI Image system name 重渲染)
+                Label("筛选", systemImage: filterState.isActive || showingFilter
+                    ? "line.3.horizontal.decrease.circle.fill"
+                    : "line.3.horizontal.decrease.circle")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
+                    // V6.96.23: SF Symbol 切换加 .symbolEffect(.bounce) — 视觉锤强化
+                    //   filterState.isActive 变化触发 bounce, 用户感知"filter 已生效"
+                    //   Photos 真版 (Sonoma+) filter 切换有 subtle bounce 反馈
+                    .symbolEffect(.bounce.down, value: filterState.isActive)
             }
             .toolbarSymbolButton()
             // V6.96.9 (P0-5): filter button 在 filterState.isActive 时持续高亮 — Photos 真版 filter 视觉锤
