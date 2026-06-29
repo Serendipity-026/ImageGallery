@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (20 commits, P3-1 ~ P3-18, P3-18 阶段总结)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (22 commits, P3-1 ~ P3-19, P3-19 二次扫描补完)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -162,6 +162,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: 5e8dc08 (master 领先 origin/master 189 commits)
 - **下一步 P3 候选** (P3-18 总结后):
   - P3-19: Services/CrashReporter + RecycleBinService 扫 (writeCrashLogFile / logDirectory / purge 3 个 NEEDS_REVIEW 候选人工 verify)
+  - P3-20: 根目录 ImageImporter / ImageLoader / Log / ToastView 等 helper 扫
+  - P3-21: Models/ContentViewModel.swift 扫 (wireToastHandler / toastTask / nextOrder / uuidStr / um 等 9 个 NEEDS_REVIEW 候选)
+  - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫 (fontScale / doubleClickAction / filterData 等)
+  - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
+
+- **P3-19.1 (442d10e)**: 删 7 个 GridViewModel 漏删 dead var (补 P3-18.2 实施缺失)
+  - 7 dead var: filterInDuplicates / trimmedSearch / totalSizeFormatted / selectedTotalSize /
+    trashedTotalSize / duplicatePurgeableCount / duplicatePurgeableSize
+  - 根因: P3-18.2 commit 摘要说 "删 9 个 GridViewModel dead var", 实际只删 2 个
+    (currentViewSubtitle + searchFieldLeadingOffset), 漏 7 个
+  - Python heredoc 早期 assertionError 失败但未看 stderr 全部, 后续 7 个 sed 替换未跑
+  - 教训: 每次 P3 commit 后必须 v3 重扫确认实际行数, 不能只信任 commit message 摘要
+  - 1 file, +0/-7
+- **P3-19.2 (1f5f94f)**: 删 2 个 PhotoStats dead func (P3-19.1 联动 dead)
+  - trashedSize (PhotoStats L41) — 0 reader
+  - duplicatesToPurge (PhotoStats L61) — 0 reader
+  - 同步更新 P3-8 PhotoStats 注释 (这两个 func 之前列在注释历史里)
+  - 1 file, +0/-8
+- **P3-19 v3 重扫确认**:
+  - 扫描器: /tmp/p3_19_v3.py (P3 模式 v7: 5 种 access pattern .name/.name(/$name/\.name/name: + file-local use 检测)
+  - 扫 57 个非 View 生产 swift 文件
+  - 6 个 P3 模式初筛候选, 全部 KEEP_LEGACY (误报):
+    - `Photo.isFavorite`: SwiftData @Model V2 schema 兼容字段, 0 reader 但迁移需要保留
+    - `PhotoDragItem.transferRepresentation`: Transferable 协议必需
+    - `ImageGalleryMigrationPlan.schemas/stages`: SwiftData migration 框架内部 API
+    - `performOnSelectedTrash/speechSynthesizer/selectedPhotosInVisible/purge`: file-local helper
+    - `writeCrashLogFile`: C function pointer (CrashReporter @_cdecl)
+  - Services/ 4 文件 (CrashReporter / RecycleBinService / PhotoStorage / SecurityScopedBookmark) 全部 active
+    - writeCrashLogFile / logDirectory: @_cdecl C function pointer 内部调 (L73/L86)
+    - purge: file-internal helper (L77 purgeAll + L98 purgeExpired 调)
+    - PhotoStorage: 全部 active (RecycleBinService + ImageImporter 调)
+    - SecurityScopedBookmark: V6.95.2 audit C24 必需 (settings.importLocationBookmark)
+- **审计报告补完** (P3-19):
+  - 0 个 0 reader Models/PhotoStats 公开 API 拓展 (P3-19.2 删 2 func, P3-8 已删 4, PhotoStats 公开 API 已彻底 polish)
+  - 0 个 0 reader GridViewModel var (P3-19.1 补 7 var + P3-18.2 删 9, GridViewModel var 全部清理)
+  - 0 个 0 reader Services/ 4 文件 全部 active (P3-19 v3 重扫确认, 无漏删)
+  - 0 个 0 reader CrashReporter C interface helper (writeCrashLogFile/logDirectory 内部 @_cdecl 调, 非 Swift dead)
+  - 0 个 0 reader RecycleBinService file-internal helper (purge 调 purgeAll+purgeExpired, 非 Swift dead)
+  - 0 个 0 reader SecurityScopedBookmark static API (V6.95.2 audit C24 必需, active)
+  - 0 个 0 reader PhotoStorage public API (RecycleBinService + ImageImporter 调, active)
+- **HEAD**: 1f5f94f (master 领先 origin/master 193 commits)
+- **下一步 P3 候选** (P3-19 总结后):
   - P3-20: 根目录 ImageImporter / ImageLoader / Log / ToastView 等 helper 扫
   - P3-21: Models/ContentViewModel.swift 扫 (wireToastHandler / toastTask / nextOrder / uuidStr / um 等 9 个 NEEDS_REVIEW 候选)
   - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫 (fontScale / doubleClickAction / filterData 等)
