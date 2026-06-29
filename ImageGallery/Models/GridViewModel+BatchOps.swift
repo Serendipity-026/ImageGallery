@@ -98,16 +98,4 @@ extension GridViewModel {
         )
     }
 
-    /// 批量加标签
-    func batchAddTag(_ tag: Tag) {
-        let photosToTag = selectedPhotosInVisible
-        guard let modelContext = core?.modelContext else { return }
-        for photo in photosToTag {
-            if !photo.tags.contains(where: { $0.id == tag.id }) {
-                photo.tags.append(tag)
-            }
-        }
-        modelContext.saveWithLog()
-    }
-
 }

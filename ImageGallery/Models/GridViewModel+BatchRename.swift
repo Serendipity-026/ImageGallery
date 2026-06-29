@@ -168,7 +168,6 @@ extension GridViewModel {
         // V6.35.3: register undo (coalesceId="rate" — 1s 窗合并连续评分)
         let capturedPhotos = photosToRate
         let capturedOriginals = originalRatings
-        let capturedRating = rating
         let undo: () -> Void = { [weak self] in
             guard let self else { return }
             for (index, photo) in capturedPhotos.enumerated() where index < capturedOriginals.count {
@@ -275,26 +274,6 @@ extension GridViewModel {
         return count
     }
 
-    /// 恢复选中的照片 (从回收站)
-    /// V6.29.1: 不走 undo toast (V1 简化: 恢复操作少, ⌘Z 不需要做撤销恢复的反向)
-    ///   走普通 success toast
-    func restoreSelectedFromTrash() {
-        let count = performOnSelectedTrash({ svc, photos in photos.forEach { svc.restore($0) } })
-        if count > 0 {
-            enqueueToastHandler("已恢复 \(count) 张图片", .success, .normal, nil)
-        }
-    }
-
-    /// 永久删除选中的照片
-    /// V6.29.1: 不走 undo toast (永久删除无法恢复, 文件已从磁盘删除)
-    ///   走普通 toast
-    func permanentDeleteSelected() {
-        let count = performOnSelectedTrash({ svc, photos in svc.purgeAll(photos) })
-        if count > 0 {
-            enqueueToastHandler("已永久删除 \(count) 张图片", .info, .normal, nil)
-        }
-    }
-
     /// 清空回收站
     func emptyTrash() {
         let trashed = allPhotos.filter { $0.isInTrash }
@@ -309,21 +288,5 @@ extension GridViewModel {
         let count = trashed.count
         selection = .empty
         enqueueToastHandler("已清空回收站（\(count) 张）", .info, .normal, nil)
-    }
-
-    /// V3.6.15: 重复图清理
-    func keepNewestPerDuplicateGroup() {
-        let visible = visiblePhotos.filter { !$0.isInTrash }
-        let purgeable = PhotoStats.duplicatesToPurge(in: visible)
-        guard !purgeable.isEmpty, let modelContext = core?.modelContext else { return }
-        let service = RecycleBinService(
-            storage: .shared,
-            modelContext: modelContext,
-            onError: { [weak self] error in
-                self?.enqueueToastHandler("批量移到回收站失败：\(error.localizedDescription)", .error, .long, nil)
-            }
-        )
-        for photo in purgeable { service.recycle(photo) }
-        enqueueToastHandler("已移到回收站 \(purgeable.count) 张重复图", .info, .normal, nil)
     }
 }

@@ -455,29 +455,6 @@ final class GridViewModel {
         }
     }
 
-    /// V4.2.0 P0❸: subtitle——"N 张 · X MB"
-    ///   V4.36.x: 工具栏筛选激活时追加 "· 已筛选 (N)"
-    ///   V6.38.0 (P0 perf): 单次 evaluate visiblePhotos (之前 .count + .reduce = 2 次 cache miss,
-    ///     即使 cache 后也是 2 次 hashtable lookup). 提取到 let 单次访问.
-    var currentViewSubtitle: String {
-        let photos = visiblePhotos
-        let count = photos.count
-        let bytes = photos.reduce(Int64(0)) { $0 + $1.fileSize }
-        let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-        var s = Copy.statusCountAndSize(count, size: size)
-        if let activeCount = core?.filterState.activeCount, core?.filterState.isActive == true {
-            s += Copy.statusFilteredSuffix(activeCount)
-        }
-        return s
-    }
-
-    /// V4.4.8: toolbar 搜索框左 padding——跟 grid 左缘对齐
-    var searchFieldLeadingOffset: CGFloat {
-        guard settings.showSidebar else { return 12 }
-        let togglePlusSpacing: CGFloat = 64
-        return max(12, core?.sidebarColumnWidth ?? 220 - togglePlusSpacing)
-    }
-
     // MARK: - 派生 string
 
     /// V4.0.0: dialog 标题——批量删除 (复用 showingDuplicateCheck binding 模式)

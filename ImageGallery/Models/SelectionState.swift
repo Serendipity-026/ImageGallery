@@ -95,16 +95,6 @@ extension SelectionState {
         photos.filter { selectedIDs.contains($0.id) }
     }
 
-    /// V3.6.52 优化：在 photos 中解析单选 photo（不返回 selectedIDs 里的多选）
-    /// - Returns: 单选 photo（与 singleSelectedID 对应）；若 selectedIDs > 1 或
-    ///   photo 不在 photos 里，返回 nil
-    /// - Note: 替代 ContentView 里 `selectedPhoto: Photo?` 的手写 lookup
-    ///   O(n) 一次扫描（之前 selectedPhoto + singleSelectedPhoto + currentIndex
-    ///   共 2-3 次扫描）
-    func singlePhoto(in photos: [Photo]) -> Photo? {
-        guard let id = singleSelectedID else { return nil }
-        return photos.first(where: { $0.id == id })
-    }
 }
 
 // MARK: - 状态变更（值语义，返回新 struct）
@@ -112,9 +102,6 @@ extension SelectionState {
 extension SelectionState {
     /// 空状态常量（用于 `selection = .empty`）
     static let empty = SelectionState()
-
-    /// 清空（返回新值，调用方：`selection = selection.cleared`）
-    var cleared: SelectionState { .empty }
 
     /// 单选：清空多选 + 设 selectedPhotoID + 更新 lastSelectedID
     /// - 用途：plain click、方向键切换、DetailView 上一张/下一张
@@ -124,30 +111,6 @@ extension SelectionState {
             lastSelectedID: id,
             selectedPhotoID: id
         )
-    }
-
-    /// toggle 多选（不变 selectedPhotoID——调用方负责）
-    /// - 用途：⌘+点击（MultiSelectMath.handleTap seam 已封装；本方法供其他场景）
-    /// - 关键：lastSelectedID 始终更新为本次操作的 ID
-    func toggling(_ id: UUID) -> SelectionState {
-        var s = self
-        if s.selectedIDs.contains(id) {
-            s.selectedIDs.remove(id)
-        } else {
-            s.selectedIDs.insert(id)
-        }
-        s.lastSelectedID = id
-        return s
-    }
-
-    /// 移除一个 ID（用于 deletePhoto 后从选中集合中剔除）
-    /// - 若 id 是 lastSelectedID / selectedPhotoID，对应字段也清空
-    func removing(_ id: UUID) -> SelectionState {
-        var s = self
-        s.selectedIDs.remove(id)
-        if s.lastSelectedID == id  { s.lastSelectedID = nil }
-        if s.selectedPhotoID == id { s.selectedPhotoID = nil }
-        return s
     }
 
     /// 全选当前可见（⌘A / ⌥+框选）

@@ -204,12 +204,6 @@ final class ImportViewModel {
         return contents.filter { imageExts.contains($0.pathExtension.lowercased()) }
     }
 
-    /// Finder 拖入导入
-    func handleDropImport(_ urls: [URL]) {
-        guard !urls.isEmpty else { return }
-        runImportWithDuplicateCheck(urls: urls)
-    }
-
     /// V3.6.24: 扫现有 photo + 算新 url fileHash
     /// V3.6.27: 改用 async 版本
     /// V6.11: [weak self] + guard let self——V6.10 C4 修了 importPhotos, runImportWithDuplicateCheck 同 pattern 漏

@@ -66,10 +66,6 @@ final class SmartFolder: Identifiable {
         return state
     }
 
-    /// 更新 filter (写回 JSON)
-    func updateFilter(_ newFilter: FilterState) {
-        self.filterData = (try? JSONEncoder().encode(newFilter)) ?? Data()
-    }
 }
 
 // MARK: - V1 SF Symbol 限定 (P4.1 起步)
