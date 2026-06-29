@@ -494,8 +494,19 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .help(selectionEmpty ? "请先选中照片" : "导出选中照片")
                 .accessibilityLabel("导出")
                 Button { toolbarActions.onDelete() } label: {
+                    // V6.96.29 (P2-13 polish): delete button 加 .foregroundStyle(.red) 视觉锤
+                    //   之前: 删除 button 跟其他 button 同色 (跟 .toolbarSymbolButton 一致)
+                    //     destructive 操作视觉上跟普通 action 一样, 用户点错风险高
+                    //   Photos 真版 (macOS Sonoma+): trash button 在 idle 态是 secondary 色
+                    //     hover 时切 .red 视觉锤 (destructive 红色提示)
+                    //   我们的实现: idle 态直接 .red — 跟 V6.96.10 import cancel button 同款
+                    //     import cancel 是"进行中取消"destructive, 这里 delete 是"删除"destructive
+                    //     两类 destructive 操作统一红色, 视觉锤强
+                    //   性能: 0 开销 (静态 foregroundStyle)
+                    //   注: 不用 .symbolRenderingMode(.multicolor) — Photos 真版 trash icon 是 mono 红
                     Label("删除", systemImage: "trash")
                         .font(.system(size: LayoutMetrics.toolbarIcon))
+                        .foregroundStyle(.red)
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty)
