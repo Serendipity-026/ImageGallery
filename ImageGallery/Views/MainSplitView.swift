@@ -408,9 +408,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             .accessibilityHint("前进到下一个 sidebar section")
             .focusable()
             .focusEffectDisabled(false)
-            .help("前进 (⌘])")
-            .accessibilityLabel("前进")
         }
+        // V6.95.53 (P4 dead code 清理): 删 V-7 P3 重复 modifier (L412-413 之前)
+        //   重复 .help("前进 (⌘])") + .accessibilityLabel("前进") — 后者覆盖前者, 前面 2 行变 dead
+        //   保留 L407-408 (改前) + L410-411 (V-7 新增 hint + focusable)
         // V6.96.20 (P2-4 polish): navigation (back/forward) → selection 段间 visible separator
         //   之前 V6.96.7: 只在 selection↔zoom / zoom↔filter 插了 1pt×18pt Divider
         //     navigation 段 (sidebar toggle / back / forward) 跟 selection 段视觉连续
