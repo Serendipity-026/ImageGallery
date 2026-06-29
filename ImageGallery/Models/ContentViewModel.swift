@@ -102,7 +102,6 @@ final class ContentViewModel {
     @ObservationIgnored var isNavigating: Bool = false
     var filterState = FilterState()
     /// V6.28.1: importProgress 迁 ImportViewModel.importProgress
-    /// V6.28.2: titlebarAccessory 迁 WindowViewModel.titlebarAccessory
     var toastQueue: [ToastInfo] = []
     var toastTask: Task<Void, Never>? = nil
     var storageErrorMessage: String? = nil
@@ -134,11 +133,15 @@ final class ContentViewModel {
     ///   caller 走 model.importVM.startImport() / model.importVM.importProgress 等
     let importVM: ImportViewModel
 
-    // MARK: - V6.28.2: Window 子模型
-
-    /// V6.28.2: Window 业务 — NSToolbar 配置 + Titlebar accessory + windowDidBecomeKey
-    ///   caller 走 model.windowVM.configureToolbar(window:) / model.windowVM.titlebarAccessory
-    let windowVM: WindowViewModel
+    // P3-11 (dead code cleanup): 删 Window 子模型 windowVM
+    //   V6.28.2 加 WindowViewModel (持 core weak + settings), 准备给 NSToolbar/Titlebar accessory 业务用
+    //   V6.74.2 删 NSToolbar/TitlebarAccessoryController 整文件后, windowVM 0 业务 caller
+    //     - core 字段 0 reader (仅 init 设过 self.windowVM.core = self)
+    //     - settings 字段 0 reader (WindowViewModel 自己也不用)
+    //     - 整个 class 0 业务方法 (V6.74.2 全删)
+    //   删: var windowVM: WindowViewModel + init 创建代码 + MARK 注释
+    //   删: Models/WindowViewModel.swift 整文件 (P3-11 同步删)
+    //   保留: 测试 ContentViewModelSmokeTests.swift L58 注释 (V6.74.2 历史)
 
     // MARK: - Settings 镜像 wrapper
 
@@ -179,8 +182,6 @@ final class ContentViewModel {
     //   0 reader 跨全项目; V6.62 NavigationSplitView 改造后 MainSplitView 用 hardcoded 数字
     //   ContentView 5 个 const 同步删 (同 P3-9 commit)
     //   保留: MARK 注释 — V3.5.12 / V6.62 / V6.95.51 业务历史可见
-
-    // MARK: - V6.28.2: configureToolbar + titlebarAccessory 迁 WindowViewModel
 
     // MARK: - V5.53: Core + Import funcs
 
@@ -440,7 +441,7 @@ final class ContentViewModel {
     ///   ImageGalleryApp 传 sharedSettings 引用进来, 实现 ContentView/menu/SettingsView 共享
     /// V6.28: 创建 GridViewModel (共享 settings/undoManager) + 设 weak core back-ref
     /// V6.28.1: 创建 ImportViewModel + 设 weak core back-ref + wire toast callback
-    /// V6.28.2: 创建 WindowViewModel (共享 settings) + 设 weak core back-ref
+    /// P3-11: 删 WindowViewModel 创建 (整文件 dead, 0 业务 caller since V6.74.2)
     /// V6.29.1: wireToastHandler 拆出 — 避免 Swift type-checker 在 init 内 inline 闭包 timeout
     init(settings: UserSettings? = nil) {
         let s = settings ?? UserSettings()
@@ -452,14 +453,11 @@ final class ContentViewModel {
         self.grid = GridViewModel(settings: s, undoManager: um)
         // V6.28.1: ImportViewModel — 单独 init, 后 wire (同 GridViewModel pattern)
         self.importVM = ImportViewModel()
-        // V6.28.2: WindowViewModel — 共享 settings, 后 wire
-        self.windowVM = WindowViewModel(settings: s)
-        // weak back-ref (避免 retain cycle — ContentViewModel 持 grid/importVM/windowVM strong, 它们持 core weak)
+        // weak back-ref (避免 retain cycle — ContentViewModel 持 grid/importVM strong, 它们持 core weak)
         self.grid.core = self
         self.importVM.core = self
         // V6.39.1: importVM.settings 注入 — startImport 读 defaultImportLocation
         self.importVM.settings = s
-        self.windowVM.core = self
         // wire toast callback (子模型的 toast 走 Core 的 enqueueToast)
         // V6.29.1: 加 undoAction 参数; 拆出 wireToastHandler 方法避免 init 内 inline 闭包 type-check timeout
         self.wireToastHandler { [weak self] message, type, duration, undoAction in
