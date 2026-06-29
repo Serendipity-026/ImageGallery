@@ -363,6 +363,20 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             .help("前进 (⌘])")
             .accessibilityLabel("前进")
         }
+        // V6.96.20 (P2-4 polish): navigation (back/forward) → selection 段间 visible separator
+        //   之前 V6.96.7: 只在 selection↔zoom / zoom↔filter 插了 1pt×18pt Divider
+        //     navigation 段 (sidebar toggle / back / forward) 跟 selection 段视觉连续
+        //     用户难分辨 "我看到的是 navigation 还是 selection"
+        //   改: 在 forward button 后面, selection 段前面插 visible 1pt×18pt Divider
+        //     跟 V6.96.7 既有 separator 同款 (.tertiary 0.35 opacity)
+        //     视觉: [sidebar] [back] [forward] | [selection 3 btn] | [zoom] | [filter 4 btn] [more] | [import]
+        //     5 段视觉边界 (前 2 段) — 跟 Photos 真版 5 段 toolbar 范式完全对齐
+        //   性能: 1 frame 0 开销 (仅插入 1 个 ToolbarItem)
+        ToolbarItem(placement: .automatic) {
+            Divider()
+                .frame(width: 1, height: 18)
+                .overlay(.tertiary.opacity(0.35))
+        }
         selectionSection
         // V6.96.7: 在 selection 跟 zoom 中间插 visible 1pt × 18pt Divider (系统级 segment separator)
         //   之前 V6.96.5 用 16pt Color.clear spacer 强制切段,但所有 .automatic 段视觉上还是"1 大组"
@@ -393,6 +407,20 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         //   视觉: Menu button 用 systemImage: "ellipsis.circle",点击展开 menu
         //   行为: 走 ToolbarActions.onRevealInFinder / onRotateLeft / onRotateRight
         //         + onMarkup 复用 (跟 V6.94.1 P0 #3 同源)
+        // V6.96.20 (P2-4 polish): filter → more menu 段间 visible separator
+        //   之前 V6.96.7: filter 段 (筛选/排序/视图) 跟 moreMenu 段 (旋转/显示/标注) 视觉连续
+        //     filter 是 "view options" — 改视图本身
+        //     more menu 是 "selection actions" — 改选中照片
+        //     语义上 2 类操作, 视觉上 1 大组, 跟 Photos 真版 toolbar "5 段视觉边界" 范式不符
+        //   改: 在 filter 段后面, moreMenu 段前面插 visible 1pt×18pt Divider
+        //     跟 V6.96.7 既有 separator 同款 (.tertiary 0.35 opacity)
+        //     视觉: [filter 4 btn] | [more menu] — view options 段 / selection actions 段 边界清晰
+        //   性能: 1 frame 0 开销
+        ToolbarItem(placement: .automatic) {
+            Divider()
+                .frame(width: 1, height: 18)
+                .overlay(.tertiary.opacity(0.35))
+        }
         //   selectionEmpty 时 disabled — 跟其他 selection 段 button 一致
         moreMenuSection
         // V6.95.16.14: progressSection 放在 filterSection 跟 importSection 之间
