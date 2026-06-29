@@ -396,6 +396,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: e40eb51 (master 领先 origin/master 198 commits, P3-23 0 行代码 commit, 仅 docs)
 - **V6.95.52 阶段完成**: 37 commits 累计, 122+ dead code 删除, 0 残留, V6.95.52 关闭
 
+### V6.95.53 — V-7 P3 a11y (VoiceOver/键盘导航/Reduce Motion 5 项, ~1.5h)
+- **polish(v7-p3) (99afcce)**: 5 项 a11y 优化 — 来自 docs/design/VISUAL-POLISH-PLAN-2026-06-28.md a11y 5 维度
+  - **第 1 项: accessibilityHint 补全 toolbar 5 button (VoiceOver 维度)**
+    - sidebar toggle / back / forward / zoom- / zoom+ 加 accessibilityHint
+    - 之前: 5 button 只有 accessibilityLabel + help, 缺 hint
+    - 修: 加 hint 告诉用户操作结果 (隐藏 sidebar / 返回上一个 / 减小缩略图 等)
+  - **第 2 项: focusable + focusEffect 补全 toolbar 5 button (键盘导航维度)**
+    - 5 button 加 .focusable() + .focusEffectDisabled(false) (跟 macOS Photos 行为一致)
+    - 之前: .focusable 只在 4 处, 大量 toolbar button 缺 keyboard focus
+    - 修: 5 button 键盘可达, Tab 键可导航 + 显示系统 focus ring
+  - **第 3 项: accessibilityAddTraits(.isHeader) 补全 DateSectionHeader (VoiceOver 维度)**
+    - 段头加 .accessibilityElement(.combine) + .accessibilityLabel("日期, N 张") + .isHeader
+    - 之前: DateSectionHeader 0 a11y 标签, VoiceOver 把 chevron + label + count 分开念
+    - 修: 跟 SidebarSectionHeader 一致 (.combine + .isHeader), VoiceOver 跳读时独立单位
+  - **第 4 项: Reduce Motion 集成 ImmersivePhotoView chrome (Reduce Motion 维度)**
+    - 加 @Environment(\.accessibilityReduceMotion) 注入
+    - scheduleChromeAutoHide: reduceMotion 时短路 (chrome 永远可见, 不调淡出)
+    - click toggle: reduceMotion 时不用 withAnimation, 直接赋值
+    - macOS Photos 真版: reduceMotion 用户 chrome 永远可见 (无淡入淡出)
+    - 原因: 前庭障碍用户对 spring 动画敏感 (淡出引发头晕/恶心)
+  - **第 5 项: accessibilityElement(.combine) 补全 PhotoCellContent cell (VoiceOver 维度)**
+    - cell 加 .accessibilityElement(.combine) + .accessibilityLabel 综合 (filename + rating + state)
+    - 加新 computed property photoA11yLabel 综合 filename + 评分 + 选中态 + 回收站态
+    - 之前: cell 含 Image + rating + trash badge + selection ring, VoiceOver 默认每个子 view 单独念
+    - 修: .combine 一次念完整个 cell (e.g. "test.jpg, 评分 3 星, 已选中, 在回收站")
+- **4 files, +57/-1 LOC**:
+  - ImageGallery/Views/MainSplitView.swift (+22): 5 button hint + focusable
+  - ImageGallery/Views/DateSectionHeader.swift (+8): .combine + .isHeader
+  - ImageGallery/Views/PhotoThumbnailView.swift (+21): .combine + photoA11yLabel
+  - ImageGallery/Views/ImmersivePhotoView.swift (+7/-1): reduceMotion 集成
+- **用户感知**:
+  - VoiceOver 用户: 段头独立单位, cell 信息一次听完, button 操作说明
+  - 键盘用户: toolbar 5 button Tab 可达 + focus ring 显示
+  - Reduce Motion 用户: chrome 永远可见, 无淡入淡出动画
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (4 files)
+- **跳过项 (V-7 P3 不做)**:
+  - Dynamic Type 真正集成: ContentView L185 已接 .dynamicTypeSize, 但 view 仍用 Font.system(size:), 改需要 V6.34 慢慢迁 semantic font (跨阶段大改动)
+  - 颜色对比度审计: 17 字面量 (Color.gray/secondary/white/black) 大部分是 chrome/glass 效果非文字, 无 WCAG AA 要求; .secondary 35 处是 SwiftUI 自适应色自动满足
+- **HEAD**: 99afcce (master 领先 origin/master 203 commits, V-7 P3 阶段第 1 commit)
+- **下一步 V-7 阶段候选** (P3 完成, 接下来 P4 高级):
+  - V-7 P4 高级 (~1 周, 2-3 项): iCloud 同步 / Time Machine 集成 / AppleScript 自动化
+  - P4 阶段候选 (新一轮 dead code 清理): P4-1 polish 漏接 / P4-2 perf 残留 / P4-3 a11y 漏掉 / P4-4 高级集成桥接
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
