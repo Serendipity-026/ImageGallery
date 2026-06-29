@@ -70,7 +70,9 @@ final class ThumbnailCache {
     ///   旋转 / 编辑后 thumbnail 方向变了, 必须清除
     func invalidate(url: URL) {
         // NSCache 没有按 prefix 删 — 循环所有 maxPixelSize 删除
-        let sizes: [CGFloat] = [170, 200, 400, 1000, 2000]
+        // V6.95.53 (V-7 P2 perf 1): 加 4000 — ImmersivePhotoView 大图 (V6.95.36 P3-1) 走 ThumbnailCache
+        //   旋转 / 编辑后 thumbnail + 大图同时失效, 避免脏 cache
+        let sizes: [CGFloat] = [170, 200, 400, 1000, 2000, 4000]
         for size in sizes {
             cache.removeObject(forKey: makeKey(url: url, maxPixelSize: size))
         }

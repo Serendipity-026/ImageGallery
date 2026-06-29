@@ -569,7 +569,18 @@ struct ContentView: View {
                 scrollAnchorPhotoID: model.grid.scrollAnchorPhotoID,
                 // V4.36.6: visiblePhotos 改 computed property, 此 callback 不再需要
                 //   保留参数避免破坏 PhotoGridPane 签名——传 noop
-                onVisiblePhotosChange: { _ in },
+                // V6.95.53 (V-7 P2 perf 2): 不再 noop — 加增量预热
+                //   4 处 hook (onAppear / filterChange / reorderChange / gridModelDidChange) 都触发
+                //   重复调 0 浪费: warmup 内部查 ThumbnailCache, 命中立即返回
+                //   取 visible 前 50 张 (跟启动 warmup 一致, 大库不爆内存)
+                //   .background priority 不抢主线程
+                onVisiblePhotosChange: { photos in
+                    Task(priority: .background) {
+                        let urls = Array(photos.prefix(50)).map { $0.fileURL }
+                        guard !urls.isEmpty else { return }
+                        await ImageLoader.warmupThumbnails(urls: urls, maxPixelSize: 600)
+                    }
+                },
                 onImport: { model.importVM.startImport() },
                 onBatchDelete: { model.grid.showingBatchDeleteConfirm = true },
                 onClearMultiSelect: { model.grid.selection = .empty },
