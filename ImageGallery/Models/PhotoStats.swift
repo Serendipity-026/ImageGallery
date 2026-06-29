@@ -28,18 +28,14 @@ enum PhotoStats {
     //   - recent7DaysCount (V6.13.4) — V6.95.50 SidebarView 走 snapshot, 0 caller
     //   - largeFilesCount (V6.13.4) — 同上, 0 caller
     //   V5.8 favorites() 删除同款模式 (V5.7 砍 .favorites 侧边栏后无 caller)
-    //   保留: trashed (active) + inLibraryCount(folder/tag) (active) + totalSize/trashedSize/duplicateGroups/duplicatesToPurge/daysUntilPurge/filtered/smartFolderCount/folderFilter/tagFilter/shapeFilter/ratingFilter/groupByDate (全部 active)
+    //   P3-19 删 trashedSize / duplicatesToPurge (P3-19.1 删 GridViewModel 唯一 caller 后 0 reader)
+    //   保留: trashed (active) + inLibraryCount(folder/tag) (active) + totalSize/duplicateGroups/daysUntilPurge/filtered/smartFolderCount/folderFilter/tagFilter/shapeFilter/ratingFilter/groupByDate (全部 active)
 
     // MARK: - 聚合
 
     /// 所有照片总占用字节数
     static func totalSize(_ photos: [Photo]) -> Int64 {
         photos.reduce(0) { $0 + $1.fileSize }
-    }
-
-    /// 回收站照片总占用字节数
-    static func trashedSize(_ photos: [Photo]) -> Int64 {
-        trashed(photos).reduce(0) { $0 + $1.fileSize }
     }
 
     // MARK: - 重复图分组（V3.6.15 清理工具用）
@@ -55,12 +51,6 @@ enum PhotoStats {
                 return photos.sorted { $0.importedAt > $1.importedAt }
             }
             .sorted { $0.count > $1.count }  // 重复多的组排前面
-    }
-
-    /// 每组保留 importedAt 最新的，其他返回（待清理候选）
-    static func duplicatesToPurge(in photos: [Photo]) -> [Photo] {
-        duplicateGroups(in: photos)
-            .flatMap { $0.dropFirst() }  // 每组跳过最新的（[0]）
     }
 
     // MARK: - 关系对象上的 count
