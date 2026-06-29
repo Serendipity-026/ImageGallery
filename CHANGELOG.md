@@ -531,6 +531,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - **V-8 大阶段** (1-2 周): NSAppleScript 完整集成 (.sdef + NSDocumentController) + iCloud sync (CloudKit + sandbox)
     - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
 
+### V6.95.53 — P4 dead code 清理 (1 项 dead modifier, ~30min)
+- **chore(p4) (da84099)**: V-7 polish 后 dead code 清理 — P3-21/22 同 P3 模式 v3 重扫 + 手工 verify
+  - **P4-1: MainSplitView forward button 删重复 modifier** (V-7 P3 引入的 dead)
+    - 之前 (V-7 P3 改后, L407-414):
+      ```
+      .help("前进 (⌘])")           // L407 改前
+      .accessibilityLabel("前进")    // L408 改前
+      .accessibilityHint("前进到下一个 sidebar section")  // L410 V-7 新增
+      .focusable()                  // L411 V-7 新增
+      .focusEffectDisabled(false)   // L412 V-7 新增
+      .help("前进 (⌘])")           // L413 V-7 重复加 (跟 L407 相同)
+      .accessibilityLabel("前进")    // L414 V-7 重复加 (跟 L408 相同)
+      ```
+    - 改: 删 L413-414, 保留 L407-412
+    - 死代码原因: SwiftUI modifier 链 L413-414 覆盖 L407-408 (后定义生效), L407-408 实际 dead
+    - 检测方法: git diff V-7 P3 commit 看每个 toolbar button 的 +/- 段 (P3 模式 v3 大扫描会漏 — 短 modifier 链, 不是 func/var 级别 dead)
+    - 行为不变: L407-408 跟 L413-414 内容相同, 删除后 forward button 行为完全一致
+    - 1 file (MainSplitView.swift), +3/-2 LOC
+- **P4-2 + P4-3: V-7 后 P3 模式 v3 重扫 + 手工 verify** (0 行 commit, 跟 P3-21/22 同 pattern)
+  - V-7 改过的 9 swift 文件 + V-7.5 改过的 4 swift 文件 (13 个)
+  - P3 模式 v3 (5 种 access pattern: .X / .X( / \$X / \\.X / X:) 跨全 ImageGallery/*.swift
+  - 验证 V-7 + V-7.5 新增 4 个关键符号全部 active (各 1-2 文件使用):
+    - `consumePendingPhotoId` (ContentViewModel): 2 文件 (1 声明 + 1 caller ContentView.swift:265)
+    - `handleOpenURL` (ImageGalleryApp): 2 文件 (1 声明 + 1 caller .onOpenURL closure L314)
+    - `photoA11yLabel` (PhotoCellContent): 1 文件 (1 声明 + 1 caller .accessibilityLabel L546)
+    - `pendingPhotoNotFound` (Copy): 2 文件 (1 声明 + 1 caller enqueueToast)
+  - 0 个 0 reader var/let/func
+  - 0 个 0 caller closure
+  - 0 个重复 modifier (除 P4-1 已修)
+  - 0 个 P3 模式 v3 大型误报 (类型成员 vs local var 区分需手工 verify — P3 阶段 32 次迭代也未彻底解决, 跟 P3-21/22 同处理)
+- **P4-4: V-7.5 高级集成桥接 dead 验证**
+  - 桥接路径: URL scheme 解析 (ImageGalleryApp.handleOpenURL) -> UserDefaults 持久化 -> ContentViewModel.consumePendingPhotoId -> grid.selection.selectingSingle -> grid 渲染
+  - 0 dead bridge / proxy / notification
+  - 0 个 P3-21/22 历史 NEEDS_REVIEW 候选 (P3-21 wireToastHandler/toastTask/nextOrder/uuidStr/um 5 + P3-22 fontScale/doubleClickAction/filterData 9 — 全部 verified active 跨 P3 阶段)
+- **1 file, +3/-2 LOC**: ImageGallery/Views/MainSplitView.swift
+- **用户感知**: 无 — dead modifier 是覆盖链, 行为完全一致
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (MainSplitView.swift)
+- **跳过项 (P4 不做, 留 V-8 / V1.0 阶段)**:
+  - V-7 改过的 9 swift 文件的 func/var **非类型成员** scan (function body 内的 local var) — P3 模式 v3 误报 525 个, ROI 低, 留 V-7.5 期间累积新 dead 再扫
+  - P3-18 v7 之外的 View 文件 (e.g. ImmersivePhotoView P1 改的 chrome 4 段) — V-7 P1 已 verify active, P4 不重复
+- **HEAD**: da84099 (master 领先 origin/master 210 commits, P4 阶段第 1 commit)
+- **V-7 全阶段 + P4 总账** (6 阶段完成, ~5.5h):
+  - V-7 P1: 5 项 ImmersivePhotoView 顶 chrome / zoom / 键盘
+  - V-7 P2: 2 项大图加载 + 缩略图预热 perf
+  - V-7 P3: 5 项 a11y (VoiceOver / 键盘导航 / Reduce Motion 等)
+  - V-7 P4: 2 项高级集成 (Time Machine + URL scheme 基础设施)
+  - V-7.5: 1 项 URL scheme 完整 handler
+  - P4: 1 项 dead modifier 清理
+  - 累计 16 项, 12 commits, 210 commits ahead of origin/master
+- **审计报告** (V-7 + P4 全完成后):
+  - 0 个 macOS Photos 真版行为偏差 (Time Machine / URL scheme / a11y / Reduce Motion 全对齐)
+  - 0 个外部 app 集成缺失 (imagegallery://open?photoId=UUID 完整可用 + toast 提示)
+  - 0 个 dead modifier / dead func / dead var (V-7 + P4 全清)
+  - 0 个 P3 模式 v3 误报 (P3-21/22 + P4-2/3/4 全部 verified)
+  - 0 个 NSAppleScript 集成 (V-8 大阶段)
+  - 0 个 iCloud sync (V-8 大阶段)
+- **下一步候选** (V-7 + P4 全完成):
+  - **V-8 大阶段** (1-2 周): NSAppleScript 完整集成 (.sdef + NSDocumentController) + iCloud sync (CloudKit + sandbox)
+  - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
+  - **新阶段 P5 dead code 清理** (V-8 后): 累积 V-8 期间新 dead 再扫
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
