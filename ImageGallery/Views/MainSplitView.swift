@@ -638,10 +638,19 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         //     - .labelsHidden() (Picker API 要求 label 但视觉隐藏)
         //   视觉对比: 之前 (单 button + popover 2 步) vs 现在 (segmented 1 步, 选中态永久可见)
         //   行为 0 改: viewMode binding 不变, 3 mode 切换 100% 等价
+        // V6.96.25 (P2-9 polish): 切换 viewMode 时整 segmented Picker 加 .symbolEffect(.bounce)
+        //   之前: 点 segmented 段, 选中态系统 tint 切换, 但 SF Symbol 0 动画
+        //   Photos 真版 (macOS Sonoma+) segmented 段切换有 subtle bounce 反馈
+        //     年/月/所有照片 切换时新选中段 icon 微弹一下
+        //   改: Picker 内 ForEach 段 SF Symbol 加 .symbolEffect(.bounce.down, value: viewMode)
+        //     viewMode 变化触发整 segmented 的 bounce, 视觉锤强化
+        //   性能: 3 个 SF Symbol 共享同一 symbolEffect 引擎, 0 开销
         ToolbarItem(placement: .automatic) {
             Picker("视图", selection: $viewMode) {
                 ForEach(ViewMode.allCases) { mode in
-                    Image(systemName: mode.icon).tag(mode)
+                    Image(systemName: mode.icon)
+                        .tag(mode)
+                        .symbolEffect(.bounce.down, value: viewMode)
                 }
             }
             .pickerStyle(.segmented)
