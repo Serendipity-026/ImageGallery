@@ -186,10 +186,11 @@ final class UserSettings {
     ///   V6.70: 删 — 新手引导取消, 字段不再使用
     ///   老 UserDefaults key "hasSeenOnboarding" 变 orphan (无害, 不读不写)
 
-    /// 详情列宽持久化
-    var detailColumnWidth: Double = 360 {
-        didSet { defaults.set(detailColumnWidth, forKey: UserDefaultsKeys.detailColumnWidth) }
-    }
+    // P3-2 (dead field cleanup): 删 detailColumnWidth 字段
+    //   V6.95.1 (Part 6) 删主窗口 Detail 列, 字段变死代码
+    //   ContentView.swift:138 注释 V6.76 删接线
+    //   配合 P3-2 同步删: ContentViewModel.detailColumnWidth proxy + detailDragStartWidth
+    //                    + UserDefaultsKeys.detailColumnWidth + init 读 + reset 重置
 
     // MARK: - V5.55-2: P0 滚动位置保留
     // 存当前 ScrollView 顶部可见 photo 的 UUID——下次启动恢复
@@ -303,9 +304,7 @@ final class UserSettings {
         if defaults.object(forKey: UserDefaultsKeys.sidebarColumnWidth) != nil {
             self.sidebarColumnWidth = defaults.double(forKey: UserDefaultsKeys.sidebarColumnWidth)
         }
-        if defaults.object(forKey: UserDefaultsKeys.detailColumnWidth) != nil {
-            self.detailColumnWidth = defaults.double(forKey: UserDefaultsKeys.detailColumnWidth)
-        }
+        // P3-2: 删 detailColumnWidth UserDefaults 读 — 字段已删
         // V5.90: 4 个导入/导出偏好
         if defaults.object(forKey: UserDefaultsKeys.autoDeduplicate) != nil {
             self.autoDeduplicate = defaults.bool(forKey: UserDefaultsKeys.autoDeduplicate)
@@ -402,7 +401,7 @@ final class UserSettings {
         sortOption = SortOption.filenameAsc.rawValue  // V5.31 default
         thumbnailLayoutMode = ThumbnailLayoutMode.defaultValue.rawValue
         sidebarColumnWidth = 220.0
-        detailColumnWidth = 360.0
+        // P3-2: 删 detailColumnWidth = 360.0 reset — 字段已删
         // V6.12.16: language 也 reset 到默认 (.zhHans)
         language = Language.zhHans.rawValue
         defaultExportQuality = 0.9

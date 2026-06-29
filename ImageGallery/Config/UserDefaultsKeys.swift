@@ -49,7 +49,7 @@ enum UserDefaultsKeys {
     static let autoGenerateThumbnails = "autoGenerateThumbnails"
     static let defaultExportFormat   = "defaultExportFormat"
     static let defaultExportQuality  = "defaultExportQuality"
-    static let detailColumnWidth     = "detailColumnWidth"
+    // P3-2: 删 detailColumnWidth key — UserSettings.detailColumnWidth 字段已删
     static let scrollAnchorPhotoID   = "scrollAnchorPhotoID"
     static let language              = "language"
     static let fontScale             = "fontScale"

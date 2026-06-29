@@ -116,18 +116,14 @@ final class ContentViewModel {
 
     var undoManager = ImageGalleryUndoManager()
 
-    /// V5.59-2: sidebarColumnWidth/detailColumnWidth 改为 computed 绑 settings
-    ///   dragStartWidth 是临时态, 保留 stored
+    /// V5.59-2: sidebarColumnWidth 改为 computed 绑 settings
+    ///   P3-2: 删 detailColumnWidth proxy + detailDragStartWidth — 死字段, V6.95.1 删主窗口 Detail 列
+    ///   dragStartWidth 是临时态, sidebarDragStartWidth 保留 (主窗口仍用)
     var sidebarColumnWidth: CGFloat {
         get { CGFloat(settings.sidebarColumnWidth) }
         set { settings.sidebarColumnWidth = Double(newValue) }
     }
-    var detailColumnWidth: CGFloat {
-        get { CGFloat(settings.detailColumnWidth) }
-        set { settings.detailColumnWidth = Double(newValue) }
-    }
     var sidebarDragStartWidth: CGFloat = 220
-    var detailDragStartWidth: CGFloat = 360
 
     // MARK: - V6.28.1: Import 子模型
 
