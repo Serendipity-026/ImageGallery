@@ -107,12 +107,15 @@ final class ContentViewModel {
     var toastTask: Task<Void, Never>? = nil
     var storageErrorMessage: String? = nil
 
-    /// V5.55-2: P0 滚动位置保留
-    /// 绑 SwiftUI .scrollPosition(id:)——滚动时自动更新
-    /// .onChange 同步到 settings.scrollAnchorPhotoID (持久化)
-    /// 启动时 .task 读 settings.scrollAnchorPhotoID 恢复
-    /// 字符串 (UUID) 而非 UUID?——SwiftUI Binding<String?> 兼容
-    var scrollAnchorPhotoID: String? = nil
+    // P3-3 (dead field cleanup): 删 ContentViewModel.scrollAnchorPhotoID 字段
+    //   V5.55-2 注释说 "绑 SwiftUI .scrollPosition(id:) 滚动时自动更新"
+    //     ".onChange 同步到 settings.scrollAnchorPhotoID (持久化)" — 设计意图
+    //   实际: 真实 writer/reader 走 model.grid.scrollAnchorPhotoID (GridViewModel)
+    //     ContentView.swift:602: onScrollAnchorChange: { newID in model.grid.scrollAnchorPhotoID = newID }
+    //   字段 0 writer, 0 reader — 注释设计意图未实现, GridViewModel 才是 active source
+    //   删: var scrollAnchorPhotoID: String? = nil (ContentViewModel scope)
+    //   保留: Settings.scrollAnchorPhotoID (Settings 直接被 GridViewModel 路径写入? 待 P3-4 确认)
+    //   保留: GridViewModel.scrollAnchorPhotoID (active source, 写入 Settings)
 
     var undoManager = ImageGalleryUndoManager()
 
