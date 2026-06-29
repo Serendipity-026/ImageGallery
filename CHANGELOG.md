@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (8 commits, P3-1 ~ P3-8)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (9 commits, P3-1 ~ P3-9)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -43,18 +43,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 改写 PhotoStatsTests (2 个测试 → 空注释, V5.8 favoritesFiltersByIsFavorite 同款模式)
   - 改写 PhotoStatsSnapshotTests oracle (4 行 PhotoStats.X → 字面量期望值)
   - 4 files, +26/-43
-- **审计报告** (P3-1 ~ P3-8 累计):
+- **P3-9 (3aea91a)**: 删 12 个 dead code (5+5 width const + 2 appLifecycleHooks 参数)
+  - ContentView.swift 5 个 width const (V3.5.12 加, V6.62 + V6.95.51 + V6.95.1 Part 6 后 0 reader)
+  - ContentViewModel.swift 5 个 width const (ContentView 同款, 0 reader)
+  - appLifecycleHooks 2 个未用参数 (thumbnailSize/sortOption, V4.10.0 引入, V3.6.13 + V5.59-2 后 0 reader)
+  - 3 files, +18/-21
+- **审计报告** (P3-1 ~ P3-9 累计):
   - 0 个 0 reader stored 字段 (除 Photo.isFavorite 设计保留)
   - 0 个 0 reader static func (除 Photo.migrateFavoriteToRating P3-4 已删)
   - 0 个 0 reader private func (P3-5 扫描 9 个全部 active)
   - 0 个 0 reader 公开 API helper (P3-8 删 4 个 PhotoStats 公开 API)
   - 0 个 0 reader view @State (P3-7 扫描 SidebarView/MainLayoutView 全部 active)
-- **HEAD**: 5276667 (master 领先 origin/master 168 commits)
+  - 0 个 0 reader let 字段 (P3-9 删 10 个 width const, 5 ContentView + 5 ContentViewModel)
+  - 0 个 0 reader func 参数 (P3-9 删 2 个 appLifecycleHooks 参数)
+- **HEAD**: 3aea91a (master 领先 origin/master 169 commits)
 - **下一步 P3 候选**:
-  - P3-9: ContentView / ContentView+Lifecycle 字段死代码扫描
-  - P3-10: Models 目录剩余文件 (GridViewModel+Operations/BatchOps/BatchRename 等) 死代码扫描
-  - P3-11: Views 目录剩余 view 死代码扫描 (DetailView/PhotoListOrTimelinePane/EmptyState 等)
-  - P3-12: Services 目录 (ImageImporter/ImageLoader/ThumbnailCache/MarkupService 等) 死代码扫描
+  - P3-10: ContentView+GridInput / ContentView+BatchDialogs 字段死代码扫描
+  - P3-11: Models 目录剩余文件 (GridViewModel+Operations/BatchOps/BatchRename 等) 死代码扫描
+  - P3-12: Views 目录剩余 view 死代码扫描 (DetailView/PhotoListOrTimelinePane/EmptyState 等)
+  - P3-13: Services 目录 (ImageImporter/ImageLoader/ThumbnailCache/MarkupService 等) 死代码扫描
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
