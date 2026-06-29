@@ -262,6 +262,9 @@ struct ContentView: View {
                 //   ⌘I / ⌘⌃D 菜单 Toggle 在 ImageGalleryApp 同步删 (主窗口无详情面板)
                 onPurgeExpiredTrashOnStartup: { model.purgeExpiredTrashOnStartup() },
                 onCheckStorage: { model.checkStorage() },
+                // V6.95.53 (V-7.5 扩展): consume pendingPhotoId — URL scheme handler 完整化
+                //   跟 model.checkStorage() 同 pattern, onAppear 跑 (此时 modelContext + visiblePhotos 就绪)
+                onConsumePendingPhotoId: { model.consumePendingPhotoId() },
                 // P3-4: 删 onMigrateFavoriteToRating 闭包 — Photo.migrateFavoriteToRating 静态方法已删
             )
         }

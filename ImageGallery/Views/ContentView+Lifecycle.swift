@@ -104,7 +104,11 @@ extension View {
         // V6.95.1 (Part 6): 删 onToggleShowDetail / onSyncTitlebarAccessory 注释 — MainSplitView 详情列移除
         //   ⌘I / ⌘⌃D 菜单 Toggle 同步从 ImageGalleryApp 删 (用户视觉入口已统一到 ImmersivePhotoView i 键)
         onPurgeExpiredTrashOnStartup: @escaping () -> Void,
-        onCheckStorage: @escaping () -> Void
+        onCheckStorage: @escaping () -> Void,
+        // V6.95.53 (V-7.5 扩展): consume pendingPhotoId — URL scheme handler 完整化
+        //   imagegallery://open?photoId=UUID 触发后, ImageGalleryApp 存 UserDefaults,
+        //   ContentView onAppear 时消费 (切 selection + 删 key)
+        onConsumePendingPhotoId: @escaping () -> Void
         // P3-4: 删 onMigrateFavoriteToRating 参数 — Photo.migrateFavoriteToRating 静态方法已删
     ) -> some View {
         self
@@ -119,6 +123,10 @@ extension View {
                         onPurgeExpiredTrashOnStartup()
                     }
                     onCheckStorage()
+                    // V6.95.53 (V-7.5 扩展): 消费 URL scheme pending photo ID
+                    //   在 onCheckStorage 之后跑 (此时 modelContext + grid.visiblePhotos 已就绪)
+                    //   one-shot: model 内删 UserDefaults key, 避免下次启动重复消费
+                    onConsumePendingPhotoId()
                     // P3-4: 删 onMigrateFavoriteToRating() 调用 — 启动幂等 no-op
                 },
                 onSidebarSelectionChange: { new in
