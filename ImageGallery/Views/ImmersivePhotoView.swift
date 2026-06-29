@@ -99,6 +99,17 @@ struct ImmersivePhotoView: View {
     //   private var (非 @State) — computed property, 跟 zoomScale 同步, 不需要独立存储
     private var isZoomed: Bool { zoomScale > 1.01 }
 
+    // V6.95.53 (V-7 P1 P1-1): zoom 百分比文字 — 智能 step
+    //   round 整数 100/200/300/400 → 整数百分比
+    //   1.0 → "Fit" (跟 Photos 真版行为一致)
+    //   其他 (1.25 / 1.5 / 1.875 步长) → 普通百分比
+    private var zoomPercentText: String {
+        let percent = Int(zoomScale * 100)
+        if percent == 100 { return "Fit" }
+        if percent % 100 == 0 { return "\(percent)%" }
+        return "\(percent)%"
+    }
+
     /// 当前显示的图片
     private var currentPhoto: Photo? {
         guard photos.indices.contains(currentIndex) else { return nil }
@@ -617,7 +628,12 @@ struct ImmersivePhotoView: View {
             //   zoomScale = 1.0 时隐藏 (与 fit 状态视觉一致, 不喧宾夺主)
             //   zoomScale > 1.0 时显示百分比, 让用户知道当前缩放级别
             if isZoomed {
-                Text("\(Int(zoomScale * 100))%")
+                // V6.95.53 (V-7 P1 P1-1): zoom 智能 step 文字
+                //   zoomScale = 1.0 → "Fit" (适应窗口)
+                //   zoomScale = 2.0/3.0/4.0 (round 整数) → 整数百分比 "200%" / "300%"
+                //   其他 → Int(zoomScale * 100) (1.25x 步长下不圆整数)
+                //   Photos 真版: 100% / 150% / 200% / 300% / 400% 是 round 整数; fit 状态显示 "Fit"
+                Text(zoomPercentText)
                     .font(Typography.chromeIndex)
                     .foregroundStyle(.white.opacity(0.7))
                     .monospacedDigit()
@@ -635,16 +651,25 @@ struct ImmersivePhotoView: View {
             Button {
                 isInspectorHidden.toggle()
             } label: {
-                Image(systemName: "info.circle")
+                // V6.95.53 (V-7 P1 P2-1): ⓘ button on/off 视觉 — 跟 i 键联动
+                //   浮层开: info.circle.fill (实心) + 0.7 opacity (高亮)
+                //   浮层关: info.circle (outline) + 0.5 opacity (淡化)
+                //   Photos 真版: 浮层开按钮高亮表达 "on", 关按钮淡化
+                Image(systemName: isInspectorHidden ? "info.circle" : "info.circle.fill")
                     .font(Typography.chromeCloseIcon)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.white.opacity(isInspectorHidden ? 0.5 : 0.7))
                     .frame(width: LayoutMetrics.iconMd, height: LayoutMetrics.iconMd)
                     .contentShape(Circle())
             }
             .buttonStyle(ChromeIconButtonStyle())
             .help(isInspectorHidden ? "显示详情 (I)" : "隐藏详情 (I)")
-            .accessibilityLabel("详情")
+            .accessibilityLabel(isInspectorHidden ? "显示详情" : "隐藏详情")
             // 关闭按钮 — V6.95.1 follow-up-11: 12pt xmark (无 circle.fill) + 24pt hover 背景
+            // V6.95.53 (V-7 P1 P2-4): 加 ⌘W 快捷键
+            //   之前: 只有 ⌘. (escape) 关, ⌘W (macOS 标准关窗快捷键) 没绑
+            //   修: 加 ⌘W — 跟 macOS Photos / Preview 关窗行为一致
+            //   风险 0: ⌘W 在 macOS 默认是关 window, 跟大图页 onDismiss 行为一致
+            //   已绑 .escape 不冲突 — escape 优先级更高 (key event 先到)
             Button {
                 onDismiss()
             } label: {
@@ -655,7 +680,9 @@ struct ImmersivePhotoView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(ChromeIconButtonStyle())
+            .help("关闭 (⌘W)")
             .keyboardShortcut(.escape, modifiers: [])
+            .keyboardShortcut("w", modifiers: .command)
         }
         .padding(.horizontal, WindowModeMetrics.immersiveTopHorizontalPadding)
         .padding(.vertical, WindowModeMetrics.immersiveTopVerticalPadding)
@@ -746,6 +773,12 @@ struct ImmersivePhotoView: View {
         withAnimation(Animations.quick) {
             currentIndex -= 1
         }
+        // V6.95.53 (V-7 P1 P0-2): 键盘翻图 chrome 重置
+        //   Photos 真版: 键盘翻页时 chrome 重新淡入 0.5s (跟鼠标 hover 一致)
+        //   之前: 键盘翻页不动 chrome, 用户按了键翻图但看不到 "刚才我按了"
+        //   修: 调 scheduleChromeAutoHide() — chrome 立即显示, idle 0.5s 后淡出
+        //   鼠标 hover (isHoveringLeft/Right) 仍走自己 scheduleChromeAutoHide
+        scheduleChromeAutoHide()
     }
 
     private func goNext() {
@@ -753,6 +786,8 @@ struct ImmersivePhotoView: View {
         withAnimation(Animations.quick) {
             currentIndex += 1
         }
+        // V6.95.53 (V-7 P1 P0-2): 键盘翻图 chrome 重置 — 同 goPrev
+        scheduleChromeAutoHide()
     }
 
     // V6.95.1 follow-up-12 P2-1: 大图左/右边缘 QuickLook 风格大圆形翻页按钮
