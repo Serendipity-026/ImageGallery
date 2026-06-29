@@ -60,6 +60,12 @@ final class ImportViewModel {
     var importDuplicateCheck: ImageImporter.DuplicateCheckResult? = nil
     var pendingImportURLs: [URL] = []
 
+    // V6.96.10 (P0-3): 当前 import Task 引用 — cancelImport 用来中断跑了一半的导入
+    //   之前 V6.28.1: Task 是 fire-and-forget,UI 无 cancel 入口
+    //   改造: startImport/runImportWithDuplicateCheck 启动时存 Task,importPhotos 完成后清
+    //   取消时 task.cancel() → importPhotos 内部 checkCancellation → 退出
+    @ObservationIgnored private var currentImportTask: Task<Void, Never>?
+
     // MARK: - Init
 
     /// V6.28.1: ImportViewModel init — Core (ContentViewModel) 反向注入 weak ref
@@ -208,7 +214,8 @@ final class ImportViewModel {
     /// V3.6.27: 改用 async 版本
     /// V6.11: [weak self] + guard let self——V6.10 C4 修了 importPhotos, runImportWithDuplicateCheck 同 pattern 漏
     func runImportWithDuplicateCheck(urls: [URL]) {
-        Task { @MainActor [weak self] in
+        // V6.96.10 (P0-3): store Task 引用让 cancelImport 可中断
+        currentImportTask = Task { @MainActor [weak self] in
             guard let self else { return }
             guard let modelContext = core?.modelContext else { return }
             let check = await ImageImporter.checkDuplicatesAsync(
@@ -217,6 +224,9 @@ final class ImportViewModel {
             ) { [weak self] current, total in
                 self?.importProgress = ImportProgress(current: current, total: total, isImporting: true)
             }
+            // V6.96.10: importProgress=nil 在 user cancel 之前 — 让进度条 fade-out 可见
+            // 之前: 立即 nil,UI 看起来"突然消失"
+            if Task.isCancelled { return }
             importProgress = nil
             if check.hasDuplicates {
                 pendingImportURLs = urls
@@ -224,7 +234,17 @@ final class ImportViewModel {
             } else {
                 await importPhotos(urls: urls)
             }
+            currentImportTask = nil
         }
+    }
+
+    // V6.96.10 (P0-3): cancelImport — 取消当前 import task,UI toolbar 入口
+    //   Photos 真版: import 进度条旁有 X 取消 button
+    //   实现: task.cancel() → importPhotos 内部 checkCancellation → 退出
+    //   importProgress 保留(显示"已取消"状态),由 importPhotos 自身或下一次 startImport 清空
+    func cancelImport() {
+        currentImportTask?.cancel()
+        currentImportTask = nil
     }
 
     func confirmSkipDuplicates() {
@@ -234,7 +254,11 @@ final class ImportViewModel {
         pendingImportURLs = []
         if !newURLs.isEmpty {
             // V6.95.1: importPhotos 改 async 后调用方仍保持 sync — 用 Task 启动避免污染闭包签名
-            Task { await importPhotos(urls: newURLs) }
+            // V6.96.10: store Task 引用让 cancelImport 可中断 (跟 runImportWithDuplicateCheck 同 pattern)
+            currentImportTask = Task { @MainActor in
+                await self.importPhotos(urls: newURLs)
+                self.currentImportTask = nil
+            }
         }
     }
 
@@ -243,7 +267,11 @@ final class ImportViewModel {
         importDuplicateCheck = nil
         pendingImportURLs = []
         // V6.95.1: 同上 — 闭包签名 () -> Void 不变, Task 包装 async 调用
-        Task { await importPhotos(urls: allURLs) }
+        // V6.96.10: 同 confirmSkipDuplicates,store Task 引用
+        currentImportTask = Task { @MainActor in
+            await self.importPhotos(urls: allURLs)
+            self.currentImportTask = nil
+        }
     }
 
     func cancelDuplicateImport() {

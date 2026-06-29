@@ -31,6 +31,10 @@ extension Notification.Name {
     //   ContentView .onReceive 监听 → 全选 / 取消全选
     static let selectAllRequested = Notification.Name("com.iridescent.ImageGallery.selectAllRequested")
     static let deselectAllRequested = Notification.Name("com.iridescent.ImageGallery.deselectAllRequested")
+    // V6.96.11: sort direction toggle 快捷键 (View menu ⇧⌘S)
+    //   ContentView .onReceive 监听 → model.toggleSortDirection() (asc ↔ desc)
+    //   跟 .shareRequested / .markupRequested 同 pattern (menu button → notification → ContentView)
+    static let sortToggleRequested = Notification.Name("com.iridescent.ImageGallery.sortToggleRequested")
 }
 
 // AppDelegate：处理应用层 macOS 事件
@@ -429,6 +433,19 @@ struct ImageGalleryApp: App {
                     Text(Copy.viewModeTimelineFull)
                 }
                 .keyboardShortcut("3", modifiers: .option)
+                // V6.96.11 (P1-3 polish): View 菜单加 "切换排序方向" 项 — ⇧⌘S 快捷键
+                //   Photos / Finder 真版: View 菜单有 sort by section (含 direction toggle 项)
+                //   我们之前 V3.5.D 引入 sort 概念但菜单缺 sort 项 — 只 toolbar popover 可改
+                //   修: 加菜单项走 .sortToggleRequested notification, ContentView 监听
+                //   shortcut: ⇧⌘S (V6.58 audit P1.7 注释已预留 — 'S' 留作 sort, ⌃⌘S → ⌘\ 让位)
+                //   label: "切换排序方向" — 中文明确语义 (跟 toolbar .popover "排序" 项区分)
+                Divider()
+                Button {
+                    NotificationCenter.default.post(name: .sortToggleRequested, object: nil)
+                } label: {
+                    Text("切换排序方向")
+                }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
             }
             // V6.22.6 (Bug 4): 删 SettingsLink CommandGroup
             //   macOS 14+ Settings scene (L221) 自动在 app menu 加 "设置…" + 绑 ⌘, — 不需要显式 SettingsLink

@@ -6,6 +6,8 @@ import AppKit
         selection: .constant(SelectionState()),
         isMarqueeActive: .constant(false),
         marqueeRect: .constant(nil),
+        // V6.95.50 (P0-B): box select cursor point — Preview no-op
+        marqueeCursorPoint: .constant(nil),
         folder: nil,
         tag: nil,
         searchText: "",

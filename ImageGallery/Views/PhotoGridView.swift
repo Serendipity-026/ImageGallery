@@ -571,24 +571,7 @@ struct PhotoGridView: View {
         //   SwiftUI 自动把顶部可见 item id 写到 $scrollAnchorID
         //   onChange 回调 onScrollAnchorChange 写回 model (UserDefaults 持久化)
         //   onAppear 首次设 scrollAnchorID = scrollAnchorPhotoID 触发恢复
-        // V6.95.50 (P1-A): ScrollView 上加 .onContinuousHover 拿 cursor y
-        //   hot zone (上 30pt / 下 30pt) 触发自动滚动, 扩选区到新可见 cell
-        ScrollView
-            .onContinuousHover(coordinateSpace: .local) { phase in
-                switch phase {
-                case .active(let pos):
-                    if isMarqueeActive {
-                        viewportCursorY = pos.y
-                        startAutoScrollIfNeeded()
-                    } else {
-                        viewportCursorY = nil
-                        stopAutoScroll()
-                    }
-                case .ended:
-                    viewportCursorY = nil
-                    stopAutoScroll()
-                }
-            } {
+        ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.xl, pinnedViews: [.sectionHeaders]) {
                 ForEach(groups) { group in
                     Section {
@@ -688,6 +671,28 @@ struct PhotoGridView: View {
         //         自动 scrollPosition 滚动, 扩选区到新可见 cell — 大库 (666+ 张) 必备
         //   视觉 lag: rect 跟 content 空间 1:1 移动, 视觉一致 (跟 Photos 真版一致)
         // V5.61-1: .scrollPosition(id: $scrollAnchorID) 自动追踪顶部可见 item
+        // V6.95.50 (P1-A): ScrollView 边缘 hot zone 自动滚动
+        //   onContinuousHover 必须作为 ScrollView 外部 modifier 挂载 (跟 .scrollPosition 同级)
+        //   SwiftUI 限制: 不能在 ScrollView builder 内 attach,会跟 content closure 冲突
+        //   之前: ScrollView.onContinuousHover { phase in } { LazyVStack } — 编译歧义
+        //         (ScrollView 1 个 trailing closure 给 content,onContinuousHover 强制
+        //         instance method 走 View extension,SwiftUI 类型推断失败)
+        //   现在: ScrollView { LazyVStack }.onContinuousHover { phase in } — modifier 链
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            switch phase {
+            case .active(let pos):
+                if isMarqueeActive {
+                    viewportCursorY = pos.y
+                    startAutoScrollIfNeeded()
+                } else {
+                    viewportCursorY = nil
+                    stopAutoScroll()
+                }
+            case .ended:
+                viewportCursorY = nil
+                stopAutoScroll()
+            }
+        }
         .scrollPosition(id: $scrollAnchorID)
         // V5.61-1: onChange 写回 model (auto-save)——SwiftUI 每次滚动变化都触发
         //   hasRestoredInitialScroll 防止 onAppear 初始化时覆盖 model (loop guard)
@@ -718,24 +723,7 @@ struct PhotoGridView: View {
     ) -> some View {
         // V5.61-1: 改用 .scrollPosition(id:)——同 date grouped 模式
         //   masonryRowsView 内部用 ForEach 渲染 Photo, swiftUI 自动找 .id 锚点
-        // V6.95.50 (P1-A): ScrollView 上加 .onContinuousHover 拿 cursor y
-        //   hot zone (上 30pt / 下 30pt) 触发自动滚动, 扩选区到新可见 cell
-        ScrollView
-            .onContinuousHover(coordinateSpace: .local) { phase in
-                switch phase {
-                case .active(let pos):
-                    if isMarqueeActive {
-                        viewportCursorY = pos.y
-                        startAutoScrollIfNeeded()
-                    } else {
-                        viewportCursorY = nil
-                        stopAutoScroll()
-                    }
-                case .ended:
-                    viewportCursorY = nil
-                    stopAutoScroll()
-                }
-            } {
+        ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 masonryRowsView(
                     photos: photos,
@@ -792,6 +780,28 @@ struct PhotoGridView: View {
         //         自动 scrollPosition 滚动, 扩选区到新可见 cell — 大库 (666+ 张) 必备
         //   视觉 lag: rect 跟 content 空间 1:1 移动, 视觉一致 (跟 Photos 真版一致)
         // V5.61-1: masonryRowsView 内部 Photo 渲染用 .id(photo.id) 锚定
+        // V6.95.50 (P1-A): ScrollView 边缘 hot zone 自动滚动
+        //   onContinuousHover 必须作为 ScrollView 外部 modifier 挂载 (跟 .scrollPosition 同级)
+        //   SwiftUI 限制: 不能在 ScrollView builder 内 attach,会跟 content closure 冲突
+        //   之前: ScrollView.onContinuousHover { phase in } { LazyVStack } — 编译歧义
+        //         (ScrollView 1 个 trailing closure 给 content,onContinuousHover 强制
+        //         instance method 走 View extension,SwiftUI 类型推断失败)
+        //   现在: ScrollView { LazyVStack }.onContinuousHover { phase in } — modifier 链
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            switch phase {
+            case .active(let pos):
+                if isMarqueeActive {
+                    viewportCursorY = pos.y
+                    startAutoScrollIfNeeded()
+                } else {
+                    viewportCursorY = nil
+                    stopAutoScroll()
+                }
+            case .ended:
+                viewportCursorY = nil
+                stopAutoScroll()
+            }
+        }
         .scrollPosition(id: $scrollAnchorID)
         .onChange(of: scrollAnchorID) { _, new in
             guard hasRestoredInitialScroll else { return }

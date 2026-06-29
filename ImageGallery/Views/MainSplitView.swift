@@ -160,6 +160,13 @@ struct ToolbarActions {
     var onQuickLook: () -> Void
     var onToggleFilter: () -> Void
     var onToggleSortDirection: () -> Void
+    // V6.96.10 (P0-2 + P0-3): import 段副操作 — 分享 / 收藏 / 取消 import
+    //   onShare: 弹 NSSharingServicePicker — ContentView +Lifecycle .onReceive(.shareRequested) 监听
+    //   onFavorite: 把选中照片评分设为 5 (Photo.isFavoriteComputed: rating >= 5 = 收藏), toggle 行为
+    //   onImportCancel: 取消当前 import task (Photos 真版进度条 X 取消按钮)
+    var onShare: () -> Void
+    var onFavorite: () -> Void
+    var onImportCancel: () -> Void
 }
 
 struct MainSplitView<Sidebar: View, Center: View>: View {
@@ -240,30 +247,56 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         self.center = center()
     }
 
-    // V6.95.6 (V-4 T1): toolbar 4 段物理分段 — Photos.app 真版 macOS toolbar 结构
-    //   段 1 (selection)   .automatic        — 导出/删除/预览 (对选中照片的操作)
-    //   段 2 (filter)     .principal        — 筛选/排序/视图 (视图控制, 中间)
-    //   段 3 (layout)     .secondaryAction  — 缩略图大小 slider (单独段, 视觉上隔开)
-    //   段 4 (import)     .primaryAction    — 导入 (主操作, 最右)
-    //   SwiftUI macOS 按 placement 自动加 segment separator, 不用手写 Divider
+    // V6.95.6 (V-4 T1): toolbar 物理分段 — Photos.app 真版 macOS toolbar 结构
+    //   V6.96.7 最终态: 段间用 visible 1pt × 18pt Divider 切分 (3 段视觉边界)
+    //     段 1 (selection)   .automatic        — 导出/删除/预览 (左 cluster)
+    //     段 1.5 (separator) .automatic        — 1pt × 18pt Divider (segment separator)
+    //     段 2 (zoom)       .automatic        — [-] [+] 缩略图 stepper (中左 cluster)
+    //     段 2.5 (separator) .automatic        — 1pt × 18pt Divider (segment separator)
+    //     段 3 (filter)     .automatic        — 筛选/排序/视图 (中 cluster,3 button 紧贴)
+    //     段 4 (progress)   .secondaryAction  — 导入进度条 (cond)
+    //     段 5 (import)     .primaryAction    — 导入 (最右 cluster)
     //
-    //   V-4 T1 实施: 拆 4 个 private computed, 每段独立 type-check
-    //   (V6.84 教训: 单大 @ToolbarContentBuilder 触发 60s SwiftUI 推断递归超时)
-    //   段间 for 拼接避免 8 个 ToolbarItem 单 computed 链
+    //   视觉顺序: [selection] | [zoom] | [filter] [progress] [import]
+    //                            segment sep  segment sep
+    //   selection/zoom/filter 都在 .automatic cluster,但用 visible Divider 强制段间边界
+    //   段内 8pt SwiftUI native gap,段间 8pt + 1pt Divider + 8pt = 17pt
+    //   跟 macOS 真版 Photos toolbar segment separator 视觉一致
+    //   Photos 真版: [share] [edit] | [view options] | [import] — 也是用 visible separator
     //
-    //   顺序与 Photos 真版对应:
-    //   - 选中操作组左对齐 (跟 sidebar 视觉延续)
-    //   - 视图控制组居中 (焦点区域)
-    //   - 布局控制组次右 (细颗粒度控制)
-    //   - 主操作组最右 (Photos 真版: 导入 = 跟分享/编辑同一主操作区)
+    //   V6.96.7 调整: 段间从不可见 Spacer → visible 1pt × 18pt Divider
+    //     之前 V6.96.6: filter 跟 zoom 都 .automatic,中间 8pt native gap,视觉"挤成一团"
+    //     改: 段间插 visible Divider (1pt × 18pt,tertiary 35%) — Photos 真版 segment separator
+    //     segment sep 让 selection / zoom / filter 3 段视觉清晰分组
+    //     快捷键 0 改,数据 binding 0 改
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         selectionSection
-        filterSection
+        // V6.96.7: 在 selection 跟 zoom 中间插 visible 1pt × 18pt Divider (系统级 segment separator)
+        //   之前 V6.96.5 用 16pt Color.clear spacer 强制切段,但所有 .automatic 段视觉上还是"1 大组"
+        //   SwiftUI macOS 限制: 同 placement 的 ToolbarItem 视觉上连续,8pt native gap 不够"段感"
+        //   改: visible Divider 1pt × 18pt (跟 macOS 真版 toolbar segment separator 视觉一致)
+        //   段间 8pt + Divider 1pt + 8pt = 17pt 视觉距离 (segment separator 标准)
+        ToolbarItem(placement: .automatic) {
+            Divider()
+                .frame(width: 1, height: 18)
+                .overlay(.tertiary.opacity(0.35))
+        }
+        // V6.96.4: zoom 段移到 filter 段前面 — 视觉顺序: 选择 (左) → 缩放 (中左) → 视图 (中) → 导入 (右)
+        // V6.96.7: 在 zoom 跟 filter 中间也插 visible 1pt × 18pt Divider (跟 selection ↔ zoom 一致)
+        //   视觉: [selection]  |  [zoom]  |  [filter]  [import]
+        //              ^^^        ^^^         ^^^
+        //         segment sep  segment sep  cluster (3 btn native 8pt gap)
         layoutSection
-        // V6.95.16.14: progressSection 放在 layoutSection 跟 importSection 之间
-        //   视觉顺序: 选择 (左) → 视图 (中) → slider + progress (中右) → 导入 (右 primaryAction)
+        // V6.96.7: zoom 跟 filter 中间 visible Divider
+        ToolbarItem(placement: .automatic) {
+            Divider()
+                .frame(width: 1, height: 18)
+                .overlay(.tertiary.opacity(0.35))
+        }
+        filterSection
+        // V6.95.16.14: progressSection 放在 filterSection 跟 importSection 之间
         progressSection
         importSection
     }
@@ -271,50 +304,73 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     // V-4 T1 段 1: 选择操作 (.automatic) — 导出/删除/预览
     @ToolbarContentBuilder
     private var selectionSection: some ToolbarContent {
-        // 2026-06-29 P0-B2: 3 button 合并单 ToolbarItemGroup, 内 HStack spacing 4pt
-        //   之前: 3 个独立 ToolbarItemGroup(.automatic), SwiftUI 自动加 segment gap (~8pt), 视觉"散"
-        //   修后: 单 group + HStack 4pt 间距, 7 button 视觉紧凑 — Photos 真版 toolbar 范式
-        ToolbarItem(placement: .automatic) {
-            HStack(spacing: 4) {
-                Button { toolbarActions.onExport() } label: {
-                    Label("导出", systemImage: "square.and.arrow.up")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
+        // V6.96.9 (P0-1): selection 段整段在 selectionEmpty 时消失 — macOS Sonoma+ Photos 真版范式
+        //   之前 V6.95: 导出/删除/预览 3 button 永远显示,selectionEmpty 时全部 disabled 灰化
+        //     视觉"死按钮区"占 toolbar 大量空间 — 启动 app 时 toolbar 显得"拥挤"
+        //   Photos 真版: share / edit / trash 整段在 selectionEmpty 时消失,toolbar 极简
+        //     用户选中照片后整段 fade-in 出现 — 视觉锤"操作可用"
+        //   SwiftUI ToolbarContentBuilder 支持 if statement,渲染时空段不占空间
+        //   快捷键 ⌘E/⌫/Space 仍走 onExport/onDelete/onQuickLook,不受 toolbar 可见性影响
+        if !selectionEmpty {
+            ToolbarItem(placement: .automatic) {
+                // 2026-06-29 P0-B2: 3 button 合并单 ToolbarItemGroup, 内 HStack spacing 4pt
+                //   之前: 3 个独立 ToolbarItemGroup(.automatic), SwiftUI 自动加 segment gap (~8pt), 视觉"散"
+                //   修后: 单 group + HStack 4pt 间距, 7 button 视觉紧凑 — Photos 真版 toolbar 范式
+                // V6.96.11 (P1-2 polish): 4pt → 6pt (呼吸感)
+                //   4pt 在 28pt button frame 下太贴,密集感强 — 3 button 一组视觉上"挤"
+                //   Photos 真版: 28pt button 之间 6-8pt 是 "cluster 内" 标准间距
+                //   6pt = 28 * 0.21, 跟 Apple HIG "icon button 间距建议 0.2x 高度" 一致
+                HStack(spacing: 6) {
+                    Button { toolbarActions.onExport() } label: {
+                        Label("导出", systemImage: "square.and.arrow.up")
+                            .font(.system(size: LayoutMetrics.toolbarIcon))
+                    }
+                    .toolbarSymbolButton()
+                    .help("导出")
+                    .accessibilityLabel("导出")
+                    Button { toolbarActions.onDelete() } label: {
+                        Label("删除", systemImage: "trash")
+                            .font(.system(size: LayoutMetrics.toolbarIcon))
+                    }
+                    .toolbarSymbolButton()
+                    .help("删除")
+                    .accessibilityLabel("删除")
+                    // V6.96.8 (P0-1): 预览 icon "eye" → "eye.fill"
+                    //   macOS QuickLook 真版用 eye.fill (fill = "已查看" 状态)
+                    //   outline 是 "未查看" — 用在 QuickLook 上下文语义错位
+                    Button { toolbarActions.onQuickLook() } label: {
+                        Label("预览", systemImage: "eye.fill")
+                            .font(.system(size: LayoutMetrics.toolbarIcon))
+                    }
+                    .toolbarSymbolButton()
+                    .disabled(!selectionSingle)
+                    .help("快速查看 (空格)")
+                    .accessibilityLabel("预览")
                 }
-                .toolbarSymbolButton()
-                .help("导出")
-                .accessibilityLabel("导出")
-                Button { toolbarActions.onDelete() } label: {
-                    Label("删除", systemImage: "trash")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
-                }
-                .toolbarSymbolButton()
-                .disabled(selectionEmpty)
-                .help("删除")
-                .accessibilityLabel("删除")
-                Button { toolbarActions.onQuickLook() } label: {
-                    Label("预览", systemImage: "eye")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
-                }
-                .toolbarSymbolButton()
-                .disabled(selectionEmpty || !selectionSingle)
-                .help("快速查看 (空格)")
-                .accessibilityLabel("预览")
             }
         }
     }
 
-    // V-4 T1 段 2: 视图控制 (.principal) — 筛选/排序/视图
-    //   .principal 放中央焦点区, Photos 真版中间放"显示选项"类按钮
+    // V-4 T1 段 2: 视图控制 (.automatic) — 筛选/排序/视图
+    //   V6.96.6: .principal → .automatic,让 zoom 跟 filter 视觉连续
+    //     之前 .principal 强制中央居中,zoom 跟 filter 中间有大段空白
+    //   视觉顺序: zoom → filter,中间靠 SwiftUI native 8pt gap 切分
     //   sort / view 用 .environment(\.toolbarToggled, ...) 走 T2 选中态视觉锤
     @ToolbarContentBuilder
     private var filterSection: some ToolbarContent {
-        ToolbarItemGroup(placement: .principal) {
+        ToolbarItemGroup(placement: .automatic) {
             Button { showingFilter.toggle() } label: {
                 Label("筛选", systemImage: "line.3.horizontal.decrease.circle")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
             }
             .toolbarSymbolButton()
-            .help("筛选")
+            // V6.96.9 (P0-5): filter button 在 filterState.isActive 时持续高亮 — Photos 真版 filter 视觉锤
+            //   之前: 只在 popover 打开时高亮 (没显式 .environment 注入,所以默认不高亮)
+            //   Photos 真版: filter 激活时 button 持续 tint (跟 .toggled 视觉一致)
+            //   改: filterState.isActive 时 button tint,关闭 popover 后仍有视觉反馈
+            //   badge (filterState.activeCount) 保持 V6.95.33 行为 — 红点 + 数字
+            .environment(\.toolbarToggled, filterState.isActive || showingFilter)
+            .help(filterState.isActive ? "筛选 · \(filterState.activeCount) 项已激活" : "筛选")
             .accessibilityLabel("筛选")
             .overlay(alignment: .topTrailing) {
                 if filterState.isActive {
@@ -331,7 +387,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 FilterPanelView(filterState: $filterState, folders: allFolders, tags: allTags, onClose: { showingFilter = false })
             }
         }
-        ToolbarItemGroup(placement: .principal) {
+        ToolbarItemGroup(placement: .automatic) {
             // V6.95.6 (V-4 T2): sort popover 打开时高亮 — Photos 真版 sort 选中态视觉锤
             //   .environment 必须在 .toolbarSymbolButton() 之前, 状态才能进 ButtonStyle
             // V6.95.6 (V-4 T2 修正): .environment 必须在 .toolbarSymbolButton() 之后
@@ -344,7 +400,12 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             }
             .toolbarSymbolButton()
             .environment(\.toolbarToggled, showingSortPopover)
-            .help("排序")
+            // V6.96.11 (P1-3 polish): sort button .help 加 ⇧⌘S 快捷键提示
+            //   之前 V3.5.D: 只显示 "排序" — 用户不知道有 toggle direction 快捷键
+            //   Photos 真版 toolbar button: hover 显示 "Sort (⇧⌘S)" — 快捷键 hint
+            //   改: "排序 (⇧⌘S 切换方向)" — toolbar 点开 popover,⇧⌘S 切 asc↔desc
+            //   自定义排序时 sortToggleRequested 是 no-op,help 仍然显示,无副作用
+            .help("排序 (⇧⌘S 切换方向)")
             .accessibilityLabel("排序")
             .popover(isPresented: $showingSortPopover) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -374,7 +435,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .accessibilityLabel("排序选项")
             }
         }
-        ToolbarItemGroup(placement: .principal) {
+        ToolbarItemGroup(placement: .automatic) {
             // V6.95.6 (V-4 T2): view popover 打开时高亮 — Photos 真版 view 选中态视觉锤
             // V6.95.6 (V-4 T2 修正): 跟 sort 同一理由, .environment 放在 .toolbarSymbolButton() 之后
             Button { showingViewPopover.toggle() } label: {
@@ -382,8 +443,13 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                     .font(.system(size: LayoutMetrics.toolbarIcon))
             }
             .toolbarSymbolButton()
-            .environment(\.toolbarToggled, showingViewPopover)
-            .help("视图模式")
+            // V6.96.9 (P0-4): 视图 button 在非默认 mode 时持续高亮 — Photos 真版 view 选中态视觉锤
+            //   之前 V6.95.6: 只在 popover 打开时高亮 (showingViewPopover) — 关闭 popover 后无视觉反馈
+            //   Photos 真版: segmented Picker 选中态持续高亮 (年/月/所有照片 当前选中段 tint)
+            //   改: viewMode != .grid 时 button 持续 tint (默认 grid 不高亮,选了 list/timeline 时高亮)
+            //   保留 showingViewPopover || — popover 打开时仍高亮 (跟之前一致)
+            .environment(\.toolbarToggled, viewMode != .grid || showingViewPopover)
+            .help(viewMode != .grid ? "视图模式 · \(viewMode.label)" : "视图模式")
             .accessibilityLabel("视图")
             .popover(isPresented: $showingViewPopover) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -408,82 +474,169 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         }
     }
 
-    // V-4 T1 段 3: 布局控制 (.secondaryAction) — 缩略图大小 slider 单独段
-    //   V6.79: toolbar 缩略图大小控件 — 1 个 Slider 替代 +- 两个 button
-    //   绑 settings.thumbnailSize (持久化), 100...250 step 10 (跟 Settings 一致)
-    //   SettingsView slider 已删 (V6.79.2), toolbar 唯一入口
-    //   Photos 真版 view options 模式: toolbar 内嵌 slider (SwiftUI Slider 在 macOS 是 NSSlider)
+    // V-4 T1 段 3: 布局控制 (.automatic) — 缩略图大小 stepper
+    //   V6.96.1 (P0-1 polish): 改 Photos 真版 [ - ] [ + ] 纯 2 段 visual group
+    //   V6.96.2 (P0-1.1 polish): 从 selection 组抽离,变成独立 visual group
+    //     之前 V6.96.1: zoom 跟 selection (导出/删除/快速查看) 同一 .automatic 段,视觉上挨着
+    //     Photos 真版 view options: 缩放控件在右侧,跟 share/edit 视觉隔开 (中间有 separator)
+    //     SwiftUI macOS toolbar 限制: 同 placement 的 ToolbarItem 视觉上连续,无法直接"插 separator"
+    //     改: zoom ToolbarItem 前面加 Spacer().frame(width: 8) (制造视觉空隙) + 强化 capsule
+    //         (.quaternary 35% → 50% — 视觉上"独立浮岛"vs selection 段 button 散点)
+    //     视觉对比:
+    //       - 前: [导出] [删除] [预览]  [-]  [+]  [导入]  (zoom 跟 selection 视觉连续)
+    //       - 后: [导出] [删除] [预览]   |   [-]  [+]   [导入]  (zoom 独立,中间空隙)
+    //     数据 binding 0 改,layoutSection 内部 layout 0 改
     @ToolbarContentBuilder
     private var layoutSection: some ToolbarContent {
-        // 2026-06-29 P0-B3: slider 改 .secondaryAction → .automatic
-        //   之前: slider 在 .secondaryAction 段, 跟前后 button 视觉断层 (有 segment gap)
-        //   修后: .automatic, 跟 filter/import 同一段, 视觉连续 — Photos 真版 slider 范式
         ToolbarItem(placement: .automatic) {
-            // V6.95.41 (P0-1+P1-4 toolbar polish): slider 套 capsule + S/L 端点 hint
-            //   P0-1 之前: slider 直接放 toolbar, 跟前/后按钮视觉平铺, 缺乏"控件容器感"
-            //   P0-1 修法: 套 .quaternary 35% Capsule 容器, 内 padding 4×8 — Photos 真版 view options 滑块范式
-            //   P1-4 加分: slider 左右各 9pt caption2 "S" "L" 端点 hint (Photos 真版 view options 也用 min/max 文字)
-            //   视觉:  [S  ●─────────  L  200]  — 胶囊 + 端点 + 数值, 一眼明白"这个 slider 控大小"
-            // V6.95.41.1 (toolbar polish 4 项):
-            //   P0-1 胶囊饱满: padding(8,3) → padding(8,5) — 胶囊高 22pt → 26pt, slider thumb 居中
-            //   P0-2 比例修正: HStack spacing Spacing.xs(4pt) → Spacing.sm(8pt) — 端点/slider/数字三组呼吸均匀
-            //   P1-3 数字分隔: slider 后加 1pt Divider (14pt 高, tertiary 40% opacity) — 数字像独立"读数器"
-            //   P1-4 slider 宽度: 120pt → 140pt — toolbar 内跟手更顺
-            HStack(spacing: Spacing.sm) {
-                Text("S")
-                    .font(.system(size: 9, weight: .medium, design: .rounded))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-                Slider(value: $thumbnailSize, in: 100...250, step: 10)
-                    .frame(width: 140)
-                    .accessibilityLabel("缩略图大小")
-                    .accessibilityValue("\(Int(thumbnailSize)) px")
-                Text("L")
-                    .font(.system(size: 9, weight: .medium, design: .rounded))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-                // V6.95.41.1: 1pt 分隔线 — slider 视觉跟数字切分
-                //   Photos 真版 view options: 滑块跟读数器之间用细线分隔
-                //   14pt 高 = chrome 内可视高度 (~22pt - 8pt 上下 padding)
-                Divider()
-                    .frame(height: 14)
-                    .overlay(.tertiary.opacity(0.4))
-                // V6.95.4 (visual V-2.5): toolbar 数值 11pt → 12pt (captionPlus + 等宽数字)
-                //   V6.95.41.1: 36pt → 32pt — 前面有 Divider 视觉锚点, 数字不需那么宽
-                Text("\(Int(thumbnailSize))")
-                    .font(Typography.captionPlus.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 32, alignment: .trailing)
+            // V6.96.3 (P0-1.2 polish): zoom 段独立 visual group — 加 visible vertical separator
+            //   V6.96.2 用 8pt Spacer 用户实测"看不到",8pt 空隙太窄
+            //   V6.96.1 用 50% capsule fill 也不够明显
+            //   Photos 真版 view options 跟 selection 段: 中间有 1pt vertical Divider
+            //     18pt 高 (跟 toolbar 内部可视高度一致),tertiary 30% opacity
+            //   改: 替换 8pt Spacer → visible Divider 1pt × 18pt
+            //     + spacer 加大到 6pt (separator 跟 zoom 浮岛呼吸)
+            //     + capsule fill 50% → 60% (进一步视觉权重)
+            //   视觉对比:
+            //     - 前: [selection 3 btn]   [ - ] │ [ + ]   [import]   (8pt 不可见)
+            //     - 后: [selection 3 btn]  │  [ - ] │ [ + ]  [import]  (显式 separator)
+            //   Photos 真版段间 separator: Divider().frame(width: 1, height: 18).overlay(.tertiary.opacity(0.3))
+            // V6.96.3 fix: let density 提到外层 HStack scope,供 .help() / .accessibilityValue() 访问
+            let density = ThumbnailDensity.nearest(to: thumbnailSize)
+            // V6.96.5: 段前 0pt padding — 视觉空隙由独立 spacer ToolbarItem 负责 (在 toolbarContent 里)
+            //   V6.96.3 用了 leading visible Divider 跟 selection 段视觉冲突
+            //   V6.96.4 改用 .padding(.leading, 12) 但 SwiftUI 经常 strip 掉
+            //   V6.96.5 改用独立 16pt Color.clear ToolbarItem (在 toolbarContent 里,见上)
+            HStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    // 左 button — smaller (Photos 真版: chevron.left 11pt)
+                    Button {
+                        if let prev = ThumbnailDensity.smaller(than: thumbnailSize) {
+                            thumbnailSize = prev.size
+                        }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 11, weight: .semibold))
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
+                    .help("缩小缩略图 (⌘-) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
+                    .accessibilityLabel("缩小缩略图")
+
+                    // 段内分隔线 — 切分 [ - ] 跟 [ + ]
+                    Divider()
+                        .frame(width: 1, height: 14)
+                        .overlay(.tertiary.opacity(0.4))
+
+                    // 右 button — larger (Photos 真版: chevron.right 11pt)
+                    Button {
+                        if let next = ThumbnailDensity.larger(than: thumbnailSize) {
+                            thumbnailSize = next.size
+                        }
+                    } label: {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .semibold))
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
+                    .help("放大缩略图 (⌘+) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
+                    .accessibilityLabel("放大缩略图")
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 2)
+                .background(
+                    // V6.96.3: 50% → 60% opacity — zoom 段视觉权重进一步提升
+                    Capsule().fill(.quaternary.opacity(0.6))
+                )
             }
-            .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, 5)
-            .background(
-                Capsule().fill(.quaternary.opacity(0.35))
-            )
-            .help("缩略图大小 · \(Int(thumbnailSize)) px (范围 100-250)")
+            // V6.96.5: 段前 0pt padding (改用独立 spacer ToolbarItem 加大视觉空隙)
+            //   .padding(.leading, 12) 在 ToolbarItem 内可能被 SwiftUI 忽略 / 不生效
+            //   改: 在 toolbarContent 里 selection 跟 zoom 中间插一个 Color.clear spacer (16pt)
+            //   SwiftUI 会把它当成独立 ToolbarItem, 自动分配空间
+            .help("缩略图大小 · \(density.label) · \(Int(thumbnailSize)) pt")
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("缩略图大小")
+            .accessibilityValue("\(density.label), \(Int(thumbnailSize)) pt")
         }
     }
 
-    // V-4 T1 段 4: 主操作 (.primaryAction) — 导入
+    // V-4 T1 段 4: 主操作 (.primaryAction) — 分享 / 收藏 / 导入
     //   Photos 真版: 主操作 (分享/编辑/导入) 在最右 primaryAction 区
-    //   导入 progress 模式: 进度条 + 百分比文字 替代 icon
+    //   V6.96.10 (P0-2 + P0-3): 段内 3 button (share/favorite/import) 跟 Photos 真版 share/edit/import 对应
+    //     之前 V6.95.16.14: 单 import button,工具栏最右显得"空"
+    //     现在: 3 button 段,import 进度跑时 button 变 xmark (取消)
+    //   视觉顺序: [分享] [收藏] [导入] — Photos 真版 right cluster 范式
+    //   share/favorite 跟 selection 联动: selectionEmpty 时 disabled (跟 selection 段 button 一致)
+    //   import button 始终 enabled,进度跑时变 cancel icon + 调 onImportCancel
     @ToolbarContentBuilder
     private var importSection: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            // V6.96.10 (P0-2): 分享 button — 弹 NSSharingServicePicker
+            //   icon: square.and.arrow.up (跟 selection 段导出同 icon 但语义不同 — 导出是 save to disk,分享是 system share sheet)
+            //   Photos 真版: share 在右 cluster 跟 import 同段
+            //   这里用 square.and.arrow.up (跟 selection 段导出视觉对齐,统一导出/分享 icon)
+            Button { toolbarActions.onShare() } label: {
+                Label("分享", systemImage: "square.and.arrow.up")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
+            }
+            .toolbarSymbolButton()
+            .disabled(selectionEmpty)
+            .help("分享选中照片 (⌘⇧E)")
+            .accessibilityLabel("分享")
+
+            // V6.96.10 (P0-2): 收藏 button — 把选中照片评分设为 5 (Photo.isFavoriteComputed 语义)
+            //   icon: heart / heart.fill 跟 selected 状态联动 (Photos 真版 heart toggle)
+            //   selected 状态: isToggleFavorite = selection 全是 favorite (>=5 stars)
+            //   Photos 真版: 收藏 button 在 sidebar 段 + 工具栏,跟 isFavorite 双向联动
+            //   toggle: 当前全是 favorite → 全部设为 0;否则全部设为 5
+            // V6.96.10 (P0-2 polish): 收藏 button 用 outline heart (跟 Photos 真版 toolbar love icon 一致)
+            //   选中态 (rating 5) 视觉锤走 sidebar 段 / 菜单 / 角标 — toolbar 极简不画 fill 切换
+            //   ContentView onFavorite 内部判 allFavorited toggle 行为
+            Button { toolbarActions.onFavorite() } label: {
+                Label("收藏", systemImage: "heart")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
+            }
+            .toolbarSymbolButton()
+            .disabled(selectionEmpty)
+            .help("收藏选中照片 (评分 5)")
+            .accessibilityLabel("收藏")
+
             // V6.95.16.14 (用户反馈 hotfix): 取消导入按钮变进度条
             //   之前: importProgress > 0 时按钮 label 改 ProgressView + 百分比文字 (V6.95.4 V-2.5)
             //   问题: 按钮 label 切换让导入按钮位置/宽度变化, 视觉跳变, 工具栏不整齐
             //   修: 按钮永远显示 Label icon (跟其他 toolbar 按钮一致), 进度条独立到 progressSection
-            Button { toolbarActions.onImport() } label: {
-                Label("导入", systemImage: "square.and.arrow.down")
-                    .font(.system(size: LayoutMetrics.toolbarIcon))
+            // V6.96.10 (P0-3): import button 进度跑时变 xmark.circle (Photos 真版取消 button)
+            //   icon: square.and.arrow.down (idle) ↔ xmark.circle.fill (importing)
+            //   action: idle → onImport, importing → onImportCancel
+            //   视觉锤: 用户看到 button 变 xmark 就知道"现在能取消"
+            if importProgress > 0 {
+                Button { toolbarActions.onImportCancel() } label: {
+                    Label("取消导入", systemImage: "xmark.circle.fill")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
+                        .symbolRenderingMode(.hierarchical)  // 取消 icon fill 跟 outline 视觉对比强烈
+                        .foregroundStyle(.red)  // destructive 视觉锤 (Photos 真版取消 button 红色)
+                }
+                .toolbarSymbolButton()
+                .help("取消导入 (⌘.)")
+                .accessibilityLabel("取消导入")
+            } else {
+                Button { toolbarActions.onImport() } label: {
+                    Label("导入", systemImage: "square.and.arrow.down")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
+                }
+                .toolbarSymbolButton()
+                .help("导入 (⌘O)")
+                .accessibilityLabel("导入")
             }
-            .toolbarSymbolButton()
-            .help("导入 (⌘O)").accessibilityLabel("导入")
         }
         // V6.95.1 (Part 6): 删 .primaryAction ⓘ 注释 — 详情面板已从主窗口整体移除
         //   单图详情列由 ImmersivePhotoView 内置 (i 键 toggle 320pt 右列)
         //   V6.95.16.14: 主窗口 toolbar 维持 8 项, 进度条单独段 (progressSection, 见下)
+        //   V6.96.10: primaryAction 段从 1 button 升到 3 button (share/favorite/import)
     }
 
     // V6.95.16.14 (用户反馈 hotfix): 进度条独立段 (.secondaryAction)

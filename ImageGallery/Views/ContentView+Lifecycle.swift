@@ -259,6 +259,13 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: .deselectAllRequested)) { _ in
                 onSelectionEscape()
             }
+            // V6.96.11 (P1-3 polish): View 菜单 ⇧⌘S "切换排序方向" 桥接 — 跟 .selectAllRequested 同 pattern
+            //   ImageGalleryApp.swift L434-440 加 menu Button post .sortToggleRequested
+            //   这里 .onReceive 监听 → onToggleSortDirection (ContentView.swift L228 注入的 model.toggleSortDirection())
+            //   自定义排序 (.customOrder) toggle 自身 = no-op (toggledDirection == self)
+            .onReceive(NotificationCenter.default.publisher(for: .sortToggleRequested)) { _ in
+                onToggleSortDirection()
+            }
             // V6.74.2: 删 .onChange(of: filterState.activeCount) → ToolbarController.shared.filterActiveCount = count
             //   ToolbarController 整文件删, SwiftUI .toolbar 红圈 badge 直接读 filterState.activeCount (MainSplitView.swift:133)
             // V5.62-2: 外部 filterState 变化推送 (如 chip × 删除, ActiveFiltersBar 弹 Menu 删)

@@ -395,7 +395,22 @@ struct ContentView: View {
                     }
                 },
                 onToggleFilter: { model.grid.resetFilters() },
-                onToggleSortDirection: { model.toggleSortDirection() }
+                onToggleSortDirection: { model.toggleSortDirection() },
+                // V6.96.10 (P0-2 + P0-3): import 段副操作 — 分享 / 收藏 / 取消 import
+                //   onShare: 弹 NSSharingServicePicker — 走 NotificationCenter.post(.shareRequested)
+                //     ContentView +Lifecycle 已经在 .onReceive(NotificationCenter .shareRequested) 监听,直接 post 即可
+                //   onFavorite: 把选中照片评分设为 5 (Photo.isFavoriteComputed 语义: rating >= 5 = 收藏)
+                //     跟 sidebar "喜欢" 段一致 — 评分 5 星自动归入"喜欢"
+                //     再次点击 = 把评分回 0 (toggle 行为跟 menu 一致)
+                //   onImportCancel: 取消当前 import task (P0-3, Photos 真版进度条 X 取消)
+                onShare: { NotificationCenter.default.post(name: .shareRequested, object: nil) },
+                onFavorite: {
+                    // Toggle: 当前选中如果有未收藏的 → 全部设为 5;否则全部设为 0
+                    let photos = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos)
+                    let allFavorited = !photos.isEmpty && photos.allSatisfy { $0.isFavoriteComputed }
+                    model.grid.batchSetRating(allFavorited ? 0 : 5)
+                },
+                onImportCancel: { model.importVM.cancelImport() }
                 // V6.74.5: 删 onToggleDetail 注入 — ⓘ 按钮从 toolbar 撤掉, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
             ),
             // V6.95.16.8-9: 删 floatingToolbar 调用 (init 参数 + ContentView 调用)

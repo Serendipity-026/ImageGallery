@@ -53,24 +53,29 @@ enum SortOption: String, CaseIterable, Identifiable {
     //   V5.78 起改用 OptionListItem.iconName (跟 sortCategoryIcon 合并), directionIcon 无人用
     //   之前是方向箭头 (up/down) 单独 helper, 现在 iconName 已含方向
 
-    /// V5.39.3: 工具栏按钮 SF Symbol——按字段类型 + 方向合成
-    ///   排序菜单按钮的 image 跟着当前 sortOption 走 (ContentView 推)
-    ///   - importedAt*: clock 暗示时间
-    ///   - filename*: textformat
-    ///   - fileSize*: externaldrive
-    ///   - custom: arrow.up.arrow.down (V5.87: line.3.horizontal 视觉重量不足, 改 arrow.up.arrow.down)
-    ///   V5.60-2: filenameAsc/Desc 之前共用 textformat (无方向暗示)——改 size.larger/.smaller 区分
-    ///   desc = 大先 (Z→A) → textformat.size.larger; asc = 小先 (A→Z) → textformat.size.smaller
-    ///   其他 desc 加 .fill, asc 不加 (跟 Photos 工具栏 sort 按钮一致)
+    /// V6.96.8 (P0-2): toolbarIcon 改"字段 + 方向"双信号 (macOS Photos / Finder 真版)
+    ///   之前 V5.39.3:
+    ///     - filenameAsc/Desc 都用 "doc" — 完全没方向暗示,且 "doc" 跟 Finder 文档 icon 重叠
+    ///     - fileSizeDesc/Asc 用 "externaldrive" — 跟"文件大小"语义错位 (externaldrive 是外接磁盘)
+    ///   Photos 真版: 字段 icon + 方向 fill (textformat.size.larger/smaller)
+    ///   Finder 真版: 方向独立 icon (arrow.up.circle / arrow.down.circle)
+    ///   改:
+    ///     - filenameDesc: "doc" → "textformat.size.larger" (Z→A 大先,字段+方向)
+    ///     - filenameAsc:  "doc" → "textformat.size.smaller" (A→Z 小先)
+    ///     - fileSizeDesc: "externaldrive.fill" → "arrow.down.circle.fill" (大先,纯方向)
+    ///     - fileSizeAsc:  "externaldrive" → "arrow.up.circle" (小先,纯方向)
+    ///   保持:
+    ///     - importedAtDesc/Asc: clock.fill/clock (V5.39.3 正确,时间字段 + 方向 fill 表达好)
+    ///     - customOrder: arrow.up.arrow.down (V5.87 视觉重量合适)
     var toolbarIcon: String {
         switch self {
         case .importedAtDesc:  return "clock.fill"
         case .importedAtAsc:   return "clock"
-        case .filenameDesc:    return "doc"  // 字母排序
-        case .filenameAsc:     return "doc"  // 字母排序
-        case .fileSizeDesc:    return "externaldrive.fill"
-        case .fileSizeAsc:     return "externaldrive"
-        case .customOrder:     return "arrow.up.arrow.down"  // V5.87: 视觉重量跟其他 icon 一致
+        case .filenameDesc:    return "textformat.size.larger"   // V6.96.8 P0-2: 字段+方向
+        case .filenameAsc:     return "textformat.size.smaller"  // V6.96.8 P0-2: 字段+方向
+        case .fileSizeDesc:    return "arrow.down.circle.fill"   // V6.96.8 P0-2: 方向 icon
+        case .fileSizeAsc:     return "arrow.up.circle"          // V6.96.8 P0-2: 方向 icon
+        case .customOrder:     return "arrow.up.arrow.down"      // V5.87: 视觉重量跟其他 icon 一致
         }
     }
 
