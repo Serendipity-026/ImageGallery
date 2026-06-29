@@ -39,10 +39,20 @@ struct SidebarRow: View {
         Button(action: action) {
             HStack(spacing: SidebarStyle.rowIconTextSpacing) {
                 // 图标——V4.6.0 用 token 化字号/字重/框架宽度
+                // V6.96.33 (P2-18 polish): 选中态切换 icon bounce 视觉锤
+                //   之前: isSelected 变化切 iconColor (.secondary → .accent), spring 动画已有
+                //     但 SF Symbol 本身 0 动画 — 视觉锤仅靠颜色 + spring
+                //   Photos 真版 (macOS Sonoma+) sidebar row selected 切换: SF Symbol 微弹
+                //     icon 从 outline (.secondary) 切到 fill (.accent) 时 bounce 反馈
+                //   改: Image 加 .symbolEffect(.bounce.down, value: isSelected)
+                //     选中态变化触发 bounce — 视觉锤强化"已选中"
+                //   性能: 0 开销 (Spring 动画已有, symbolEffect 0 成本)
+                //   注: SidebarRow 是 sidebar 内部组件, bounce 仅在 select/deselect 时触发
                 Image(systemName: icon)
                     .font(Typography.sidebarIcon)
                     .foregroundStyle(currentIconColor)
                     .frame(width: SidebarStyle.iconFrameWidth)
+                    .symbolEffect(.bounce.down, value: isSelected)
 
                 // 文字——V4.6.0 label 字号 16pt callout → 13pt system
                 Text(label)
