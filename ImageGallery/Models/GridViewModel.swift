@@ -216,11 +216,6 @@ final class GridViewModel {
         return false
     }
 
-    var filterInDuplicates: Bool {
-        if case .duplicates = core?.sidebarSelection { return true }
-        return false
-    }
-
     // MARK: - 选中派生
 
     /// V3.6.52: 3 个 O(n) lookup 合并——photo + index 一次扫描
@@ -265,8 +260,6 @@ final class GridViewModel {
     var canPrev: Bool { currentIndex > 1 }
     var canNext: Bool { currentIndex > 0 && currentIndex < visiblePhotos.count }
     var isMultiSelect: Bool { selection.isMultiSelect }
-    var trimmedSearch: String { searchText.trimmingCharacters(in: .whitespaces) }
-
     // MARK: - 可见照片 (核心: 筛选 + 排序后)
 
     /// V4.36.6: 共享 helper——3 视图 (grid/list/timeline) 共用
@@ -339,19 +332,6 @@ final class GridViewModel {
 
     // MARK: - 状态栏 / 详情面板数据
 
-    /// V3.5.6 Finder 化: 总占用空间格式化
-    var totalSizeFormatted: String {
-        let bytes = PhotoStats.totalSize(allPhotos)
-        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-    }
-
-    /// V3.5.19: 当前选中图片总大小
-    /// V6.38.1: 走 selectedPhotosInVisible cache (单次 evaluate, O(1) cache hit)
-    var selectedTotalSize: Int64 {
-        selectedPhotosInVisible
-            .reduce(0) { $0 + $1.fileSize }
-    }
-
     /// V6.38.1 (P0 perf): `selectedPhotosInVisible` cache
     ///   12 处 caller (selectedTotalSize computed + 11 user actions), 之前每次都 O(n) filter
     ///     - copyToPasteboard / shareSelectedURLs / rotateSelected / speakSelection
@@ -387,7 +367,6 @@ final class GridViewModel {
 
     /// V3.6: 回收站视图 count + size
     var trashedCount: Int { PhotoStats.trashed(allPhotos).count }
-    var trashedTotalSize: Int64 { PhotoStats.trashedSize(allPhotos) }
 
     // V6.20.0 (code audit fix #6): libraryStats 缓存 — PhotoStatsSnapshot.compute 每次 body 重渲都重算
     //   @Query allPhotos 任何 SwiftData write (import/delete/tag/rating/drag-drop) 都触发 SidebarView body 重渲染
@@ -416,10 +395,7 @@ final class GridViewModel {
     ///   跟 detail panel 数字 保持一致 (trashedCount 用 allPhotos 同 precedent)
     ///   之前 visiblePhotos 在 folder/search 激活时算, 跟 sidebar 对不上
     var duplicateGroupCount: Int { PhotoStats.duplicateGroups(in: allPhotos).count }
-    var duplicatePurgeableCount: Int { PhotoStats.duplicatesToPurge(in: allPhotos).count }
-    var duplicatePurgeableSize: Int64 {
-        PhotoStats.duplicatesToPurge(in: allPhotos).reduce(0) { $0 + $1.fileSize }
-    }
+
 
     // MARK: - V5.56 Key Photo——每日期组代表图
 
