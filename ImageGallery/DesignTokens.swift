@@ -680,23 +680,9 @@ enum Animations {
     static var toolbarPress: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.06) }
 }
 
-// MARK: - V4.0.0 NEW: 工具栏样式 token
-
-enum ToolbarStyle {
-    /// macOS 原生 toolbar 高度（unified 模式系统决定，留常量给测试）
-    static let height: CGFloat = 52       // unified 默认
-    static let heightCompact: CGFloat = 28 // V4.0.2 用户选"紧凑"
-    static let spacing: CGFloat = 8        // ToolbarItem 之间
-
-    // V4.3.0 删除：自绘按钮相关 token（已不再用）
-    //   - highlightRadius (RoundedRect 圆角)
-    //   - buttonRestingTint / HoverTint / ActiveTint (Color.primary.opacity 等级)
-    //
-    //   V4.2.x 5 轮在自绘 buttonStyle 上反复调，最终回归原生 Button + Label，
-    //   所有按钮 hover / focus / pressed 由 macOS 系统接管，无需 token
-    //
-    //   V4.8.1: 删 ToolbarSearchField 自绘——用 NSSearchField (AppKit 原生) 替代
-}
+// MARK: - V6.95.51 (P3 清理): 删 ToolbarStyle — 0 reader
+//   V4.3.0 已删大部分 token (highlightRadius / buttonTint*), 剩 3 个 static 也 0 reader
+//   现在: 工具栏所有 token 走 LayoutMetrics (LayoutMetrics.toolbarIcon/Frame 等) 集中常量
 
 // MARK: - V4.0.0 NEW: 窗口 chrome token
 
@@ -839,27 +825,15 @@ enum Material {
     static let dialog: AnyShapeStyle = AnyShapeStyle(.regularMaterial)
 }
 
-// MARK: - V4.0.1 NEW: 状态栏升级指标
+// MARK: - V6.95.51 (P3 清理): 删 StatusBarMetrics — 0 reader
+//   V4.0.1 加, 状态栏走 SwiftUI 自动化布局, 不需要手工 height
+//   3 个 static (height/progressBarHeight/popoverWidth) 全 0 reader
+//   真需要时 (自定义 status bar 控件) 再加
 
-enum StatusBarMetrics {
-    static let height: CGFloat = 24
-    static let progressBarHeight: CGFloat = 3
-    static let popoverWidth: CGFloat = 360
-}
-
-// MARK: - V4.0.1 NEW: 搜索框指标
-
-enum SearchFieldMetrics {
-    // V4.0.0.4: 240 → 200pt——视觉上不再抢戏（toolbar 整体更平衡）
-    // V4.2.3: 200 → 170pt——给两侧按钮组让出呼吸空间
-    // V4.2.4: 170 → 180pt——170 装不下原 placeholder "搜索文件名、标签、备注"
-    //   配合 placeholder 缩短为 "搜索照片、标签..." 两手抓
-    // V5.81: 180 → 150pt——placeholder 现在 "搜索照片、标签..." 短, 180pt 偏宽
-    //   缩 30pt 给 toolbar 两侧按钮组 (4×28pt=112pt + 30pt 富余) 让出更多呼吸空间
-    static let width: CGFloat = 150
-    static let widthExpanded: CGFloat = 360  // 展开历史时（V4.0.1 智能搜索）
-    static let height: CGFloat = 30          // V4.0.0.4 与其他 item 对齐
-}
+// MARK: - V6.95.51 (P3 清理): 删 SearchFieldMetrics — 0 reader
+//   V4.0.1 加, 走 NSSearchField 自动布局 (V4.8.1) 后 token 0 reader
+//   3 个 static (width/widthExpanded/height) 全 0 reader
+//   .searchable 系统接管 (V4.15.0) 后 0 调用
 
 // MARK: - V4.0.2 NEW: 窗口模式指标
 
