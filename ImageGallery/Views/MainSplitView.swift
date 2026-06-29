@@ -408,28 +408,55 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             .help("排序 (⇧⌘S 切换方向)")
             .accessibilityLabel("排序")
             .popover(isPresented: $showingSortPopover) {
+                // V6.96.13 (bug fix): popover row icon 跟 toolbar button icon 不一致
+                //   之前: popover 3 row 用硬编码 icon (calendar / ruler / arrow.up.arrow.down)
+                //     - 导入时间: popover "calendar" vs toolbar clock.fill/clock ❌
+                //     - 文件大小: popover "ruler" vs toolbar arrow.down.circle.fill/arrow.up.circle ❌
+                //     - 自定义: popover "arrow.up.arrow.down" vs toolbar arrow.up.arrow.down ✅
+                //   bug: 用户在 popover 选"文件大小 ↓ 最大", toolbar 显示 arrow.down.circle.fill
+                //     popover 仍然显示 ruler — 视觉"换页"感, 跟 Photos 真版 icon 一致性范式不符
+                //   修: 改用 sortOption.toolbarIcon (V6.96.8 已字段+方向双信号) — 跟 toolbar 100% 对齐
+                //     - 导入时间行: 当前 sortOption 若是 importedAtDesc → clock.fill, importedAtAsc → clock
+                //       若未选 (例如 fileSizeDesc 时), 用导入时间默认 desc 方向 clock.fill
+                //     - 文件大小行: 当前 sortOption 若是 fileSizeDesc → arrow.down.circle.fill
+                //       若未选, 用 fileSize 默认 desc 方向 arrow.down.circle.fill
+                //     - 自定义排序行: 仍 arrow.up.arrow.down (无方向)
                 VStack(alignment: .leading, spacing: 0) {
-                    sortFieldRow(icon: "calendar", name: "导入时间",
-                                  isActive: sortOption == .importedAtDesc || sortOption == .importedAtAsc,
-                                  direction: sortOption == .importedAtDesc ? "↓ 最新" : sortOption == .importedAtAsc ? "↑ 最早" : nil)
-                        .onTapGesture {
-                            if sortOption == .importedAtDesc { sortOption = .importedAtAsc }
-                            else { sortOption = .importedAtDesc }
-                            showingSortPopover = false
-                        }
+                    sortFieldRow(
+                        icon: (sortOption == .importedAtDesc || sortOption == .importedAtAsc)
+                            ? sortOption.toolbarIcon
+                            : SortOption.importedAtDesc.toolbarIcon,  // 默认 desc 方向
+                        name: "导入时间",
+                        isActive: sortOption == .importedAtDesc || sortOption == .importedAtAsc,
+                        direction: sortOption == .importedAtDesc ? "↓ 最新" : sortOption == .importedAtAsc ? "↑ 最早" : nil
+                    )
+                    .onTapGesture {
+                        if sortOption == .importedAtDesc { sortOption = .importedAtAsc }
+                        else { sortOption = .importedAtDesc }
+                        showingSortPopover = false
+                    }
                     Divider().padding(.vertical, 2)
-                    sortFieldRow(icon: "ruler", name: "文件大小",
-                                  isActive: sortOption == .fileSizeDesc || sortOption == .fileSizeAsc,
-                                  direction: sortOption == .fileSizeDesc ? "↓ 最大" : sortOption == .fileSizeAsc ? "↑ 最小" : nil)
-                        .onTapGesture {
-                            if sortOption == .fileSizeDesc { sortOption = .fileSizeAsc }
-                            else { sortOption = .fileSizeDesc }
-                            showingSortPopover = false
-                        }
+                    sortFieldRow(
+                        icon: (sortOption == .fileSizeDesc || sortOption == .fileSizeAsc)
+                            ? sortOption.toolbarIcon
+                            : SortOption.fileSizeDesc.toolbarIcon,  // 默认 desc 方向
+                        name: "文件大小",
+                        isActive: sortOption == .fileSizeDesc || sortOption == .fileSizeAsc,
+                        direction: sortOption == .fileSizeDesc ? "↓ 最大" : sortOption == .fileSizeAsc ? "↑ 最小" : nil
+                    )
+                    .onTapGesture {
+                        if sortOption == .fileSizeDesc { sortOption = .fileSizeAsc }
+                        else { sortOption = .fileSizeDesc }
+                        showingSortPopover = false
+                    }
                     Divider().padding(.vertical, 2)
-                    sortFieldRow(icon: "arrow.up.arrow.down", name: "自定义排序",
-                                  isActive: sortOption == .customOrder, direction: nil)
-                        .onTapGesture { sortOption = .customOrder; showingSortPopover = false }
+                    sortFieldRow(
+                        icon: SortOption.customOrder.toolbarIcon,
+                        name: "自定义排序",
+                        isActive: sortOption == .customOrder,
+                        direction: nil
+                    )
+                    .onTapGesture { sortOption = .customOrder; showingSortPopover = false }
                 }
                 .padding(Spacing.xsPlus).frame(width: LayoutMetrics.popoverMedium)
                 .accessibilityLabel("排序选项")
