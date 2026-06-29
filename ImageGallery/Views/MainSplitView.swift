@@ -741,10 +741,15 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                             thumbnailSize = prev.size
                         }
                     } label: {
+                        // V6.96.30 (P2-14 polish): 缩小 button 加 .symbolEffect(.bounce.left)
+                        //   chevron.left (缩小) 视觉方向 ←, bounce 跟方向反向 .bounce.left
+                        //   value: thumbnailSize — 缩放动作触发 bounce
+                        //   跟 V6.96.28 back/forward bounce 行为同模式
                         Image(systemName: "chevron.left")
                             .font(.system(size: 11, weight: .semibold))
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
+                            .symbolEffect(.bounce.left, value: thumbnailSize)
                     }
                     .buttonStyle(.plain)
                     .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
@@ -762,10 +767,14 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                             thumbnailSize = next.size
                         }
                     } label: {
+                        // V6.96.30: 放大 button 加 .symbolEffect(.bounce.right)
+                        //   chevron.right (放大) 视觉方向 →, bounce 跟方向同向 .bounce.right
+                        //   跟 V6.96.28 back (← bounce.right) 视觉方向一致: 前进 = 放大 = 右
                         Image(systemName: "chevron.right")
                             .font(.system(size: 11, weight: .semibold))
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
+                            .symbolEffect(.bounce.right, value: thumbnailSize)
                     }
                     .buttonStyle(.plain)
                     .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
