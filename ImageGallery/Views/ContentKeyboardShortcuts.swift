@@ -34,9 +34,13 @@ struct KeyboardShortcutsConfig {
     var onToggleSortDirection: () -> Void = {}
     /// ⌘\\ 切换侧栏显隐 (V6.58 audit P1.7 改键位, 避开 ⌘⇧S 冲突)
     var onToggleSidebar: () -> Void = {}
-    /// ⌘F 聚焦搜索框 (V4.15.0 起 NSSearchField 接管, 调用点未传——fallback 空实现, ⌘F 失效)
-    ///   保留字段 (Button 仍引用), 修复属于另一个 PR 范围, 不在 T10 范围
-    var onFocusSearch: () -> Void = {}
+    // P3-6 (dead field cleanup): 删 onFocusSearch 字段
+    //   V4.15.0 删 .focusSearchField 通知, onFocusSearch 变空
+    //   V6.95.28 (T10 follow-up) 删 ⌘F hidden button, SwiftUI .searchable 系统接管
+    //   字段保留是 T10 设计保留 (struct API 不破坏), P3-6 实施清理
+    //   删: var onFocusSearch: () -> Void = {}
+    //   验证: 0 reader (字段本身 + 注释, 无代码引用)
+    //         0 writer (ContentView.swift:158/168/169 注释确认"不传")
     /// ⌘0-⌘5 评分快捷键 (通过 RatingShortcuts.routes 路由)
     var onSetRating: (Int) -> Void = { _ in }
 }
