@@ -396,6 +396,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: e40eb51 (master 领先 origin/master 198 commits, P3-23 0 行代码 commit, 仅 docs)
 - **V6.95.52 阶段完成**: 37 commits 累计, 122+ dead code 删除, 0 残留, V6.95.52 关闭
 
+### V6.95.53 — V-7 P1 polish (ImmersivePhotoView 5 项, ~1.5h)
+- **polish(v7-p1) (089285d)**: 5 项 P1 polish — 来自 docs/design/IMMERSIVE-PHOTO-VIEW-POST-AUDIT 报告 V1.0.0 前候选
+  - **P2-1 ⓘ button on/off 视觉 (图标维度)**:
+    - 浮层开: info.circle.fill + 0.7 opacity (高亮表达 "on")
+    - 浮层关: info.circle + 0.5 opacity (淡化表达 "off")
+    - Photos 真版 Sonoma+: 浮层开按钮高亮, 关按钮淡化
+    - accessibilityLabel 也动态切: "显示详情" / "隐藏详情"
+  - **P1-1 zoom Fit/整数 智能 step (字体维度)**:
+    - 加 1 个 computed property zoomPercentText
+    - zoomScale = 1.0 → "Fit" (适应窗口, 跟 Photos 真版行为一致)
+    - zoomScale = 2.0/3.0/4.0 (round 整数) → 整数百分比 "200%" / "300%"
+    - 其他 (1.25x 步长下不圆整数) → 普通百分比
+  - **P0-2 键盘翻图 chrome 重置 (交互维度)**:
+    - goPrev/goNext 调 scheduleChromeAutoHide
+    - Photos 真版: 键盘翻页时 chrome 重新淡入 0.5s (跟鼠标 hover 一致)
+    - 之前: 键盘翻页不动 chrome, 用户按了键翻图但看不到 "刚才我按了"
+    - 修后: 键盘翻图立即显示 chrome, idle 0.5s 后淡出
+  - **P2-4 关闭按钮加 ⌘W 快捷键 (键盘维度)**:
+    - 之前: 只有 ⌘. (escape) 关, ⌘W (macOS 标准关窗快捷键) 没绑
+    - 修: 加 ⌘W 跟 macOS Photos / Preview 关窗行为一致
+    - 风险 0: ⌘W 在 macOS 默认是关 window, 跟大图页 onDismiss 行为一致
+  - **V-7 P1 第 5 项: 关闭按钮 tooltip 显示 ⌘W**:
+    - .help("关闭 (⌘W)") 让鼠标用户看到快捷键
+  - 1 file (ImmersivePhotoView.swift), +39/-4 LOC
+  - 验证: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors
+- **跳过项 (V-7 P1 不重复做)**:
+  - P0-3 disabled 0.3 opacity: ChromeIconButtonStyle L815 已做 (V6.95.1 part 6 follow-up-11)
+  - P0-1 ⓘ button: V6.96.15 P1-4 已加
+  - P2-7 retry 清空 loadedImage: V6.95.40 已加
+- **审计基础**:
+  - 4 个 P0/P1/P2 polish 候选清单来自 docs/design/IMMERSIVE-PHOTO-VIEW-POST-AUDIT-2026-06-29.md
+  - V1.0.0 前 5 项低风险高 ROI polish 全部完成
+  - 1 commit / 1 改 (符合 V-6 P0/P1 阶段 1 commit / 1 改 模式)
+- **V-7 P1 总账**:
+  - 1 polish commit, 1 file, +39/-4 LOC, ~1.5h 工作量
+  - 跳过 3 项 (V-6 P0/P1 阶段已做)
+  - 5 项全部走 ImmersivePhotoView 顶 chrome / zoom / 键盘, 跟 V-6 P0-1/3 P1-1/3/4 同区域
+- **HEAD**: 089285d (master 领先 origin/master 199 commits, V-7 P1 阶段第 1 commit)
+- **下一步 V-7 阶段候选** (P1 完成, 接下来 P2 perf / P3 a11y / P4 高级):
+  - V-7 P2 perf (~1-2 天, 2 项): 大图页面加载性能 + 缩略图缓存命中优化
+  - V-7 P3 a11y (~3-5 天, 3-5 项): VoiceOver 标签 / 键盘导航 / Dynamic Type 全覆盖 / Reduce Motion / 颜色对比度
+  - V-7 P4 高级 (~1 周, 2-3 项): iCloud 同步 / Time Machine 集成 / AppleScript 自动化
+
 ### V6.95.53 — 第三轮 V-7 polish / perf / a11y 阶段 (P3 收尾, 新阶段开始)
 **新阶段范围** (V-7 polish + perf + a11y 任务):
 - **V-7 P1 polish** (~3h, 5 项): UI 微调 (浮层 / 字体 / 间距 / 颜色 / 图标)
