@@ -12,6 +12,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+### V6.95.52 — 第二轮 P 级 dead code 清理 (8 commits, P3-1 ~ P3-8)
+- **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
+  - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
+  - 3 files, +10/-10
+- **P3-2 (eb4cffc)**: 删 detailColumnWidth + detailDragStartWidth 死代码
+  - V6.95.1 Part 6 删主窗口 Detail 列后 0 reader, ContentViewModel proxy 0 caller
+  - 4 fields/proxy/key 全部清理
+  - 2 files, +4/-12
+- **P3-3 (722a5bb)**: 删 ContentViewModel.scrollAnchorPhotoID 死字段
+  - V5.55-2 设计意图未实现, 真实 writer/reader 走 model.grid.scrollAnchorPhotoID
+  - ContentViewModel 字段 0 writer 0 reader
+  - 1 file, +6/-9
+- **P3-4 (45fa4cc)**: 删 Photo.migrateFavoriteToRating 死流程 (启动 no-op)
+  - V6.75 改 no-op (rating 是 single source of truth), 删静态方法 + ContentView 闭包 + Lifecycle 参数
+  - 3 files, +10/-8
+- **P3-5 (10bcb6b)**: 扫描 GridViewModel + ContentViewModel + 9 private static func 无 dead code
+  - 80+ 字段 + 25 func/computed 全部 active
+  - 注释历史漏删已全部清理 (V6.95.1 Part 6 + V6.76 + V6.75)
+  - 0 行 commit, 留作审计记录
+- **P3-6 (ba87093)**: 删 KeyboardShortcutsConfig.onFocusSearch 死字段
+  - V6.95.28 T10 删 ⌘F hidden button, V4.15.0 删 .focusSearchField 通知, 字段 0 reader
+  - 1 file, +7/-3
+- **P3-7 (411576a)**: 扫描 SidebarView + MainLayoutView 无 dead code
+  - 16 private func + 7 @State + 5 let + 1 MainLayoutView @State 全部 active
+  - SidebarView/MainLayoutView 是 1.0 前 polish 重灾区, 0 死代码意味着 polish 完整
+  - 0 行 commit, 留作审计记录
+- **P3-8 (5276667)**: 删 4 个 dead PhotoStats 公开 API (inLibrary / unfiled / recent7DaysCount / largeFilesCount)
+  - V3.6.1 + V6.13.4 加, V6.95.50 PhotoStatsSnapshot 取代, SidebarView 走 snapshot
+  - 改写 PhotoStatsTests (2 个测试 → 空注释, V5.8 favoritesFiltersByIsFavorite 同款模式)
+  - 改写 PhotoStatsSnapshotTests oracle (4 行 PhotoStats.X → 字面量期望值)
+  - 4 files, +26/-43
+- **审计报告** (P3-1 ~ P3-8 累计):
+  - 0 个 0 reader stored 字段 (除 Photo.isFavorite 设计保留)
+  - 0 个 0 reader static func (除 Photo.migrateFavoriteToRating P3-4 已删)
+  - 0 个 0 reader private func (P3-5 扫描 9 个全部 active)
+  - 0 个 0 reader 公开 API helper (P3-8 删 4 个 PhotoStats 公开 API)
+  - 0 个 0 reader view @State (P3-7 扫描 SidebarView/MainLayoutView 全部 active)
+- **HEAD**: 5276667 (master 领先 origin/master 168 commits)
+- **下一步 P3 候选**:
+  - P3-9: ContentView / ContentView+Lifecycle 字段死代码扫描
+  - P3-10: Models 目录剩余文件 (GridViewModel+Operations/BatchOps/BatchRename 等) 死代码扫描
+  - P3-11: Views 目录剩余 view 死代码扫描 (DetailView/PhotoListOrTimelinePane/EmptyState 等)
+  - P3-12: Services 目录 (ImageImporter/ImageLoader/ThumbnailCache/MarkupService 等) 死代码扫描
+
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
 - **实施方式**: 一次性 Python heredoc patch, 3 处改动原子提交
