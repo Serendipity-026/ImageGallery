@@ -187,11 +187,22 @@ struct ContentView: View {
             // V6.33.1: Dynamic Type 注入 — 用户选的 fontScale 走 .dynamicTypeSize 环境
             //   只影响用 semantic font 的 view (V6.34 慢慢把 Typography 迁 semantic)
             .environment(\.dynamicTypeSize, model.settings.appFontScale.dynamicTypeSize)
-            // V6.74.2: 删 windowChromeAndToolbar modifier 链 — NSToolbar dead code 全清
-            //   ContentView 直接挂 .navigationTitle/.navigationSubtitle/.preferredColorScheme 3 个 modifier
-            //   原 helper (ContentView+WindowChrome.swift) 整个文件删
+            // V6.96.21 (P2-5 polish): 窗口 title bar 显隐逻辑跟 Photos 真版对齐
+            //   之前: .navigationTitle + .navigationSubtitle 走 macOS 默认 .visible 模式
+            //     窗口顶部: traffic lights + title text (大字 "全部") + subtitle text ("666 张 · 215.9 MB") + toolbar
+            //     title 跟 subtitle 占据 2 行独立空间, toolbar 在第 3 行 — 视觉"3 层堆叠"
+            //     subtitle 跟 status bar 底部 "全部 666 张 · 215.9 MB" 完全重复
+            //   Photos 真版: traffic lights + toolbar (inline) — title 视觉隐藏, 仍 .navigationTitle 给 Mission Control/Dock
+            //   改:
+            //     - .toolbarTitleDisplayMode(.inline) — title 跟 toolbar 同栏显示, 删独立 title 行
+            //     - 删 .navigationSubtitle — 跟 status bar 重复, inline mode 下不显示
+            //     - 保留 .navigationTitle — Mission Control/Dock/⌘⇥ 仍能看 section 名 (跟 Photos 真版一致)
+            //   视觉对比:
+            //     - 前: [traffic lights] [全部] [666 张 · 215.9 MB] [toolbar 5 段] — 2 行 title 区
+            //     - 后: [traffic lights] [toolbar 5 段]                              — 1 行 unified 范式
+            //   性能: 1 frame 0 开销 (.toolbarTitleDisplayMode 是 SwiftUI 内置)
             .navigationTitle(model.grid.currentViewTitle)
-            .navigationSubtitle(model.grid.currentViewSubtitle)
+            .toolbarTitleDisplayMode(.inline)
             .preferredColorScheme(model.appearanceMode.colorScheme)
             // V5.59-2: 抽离 4 dialog + 4 onChange + 1 task 到 contentBodyModifiers 解决 type-check 超时
             // V6.28: grid 业务 closure 走 model.grid.X() — Core (startImport/restoreSelection/etc) 仍 model
