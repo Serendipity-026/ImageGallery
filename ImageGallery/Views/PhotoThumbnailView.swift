@@ -553,12 +553,33 @@ private struct PhotoCellContent: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
 
-            // V6.95.16.13 (用户反馈 hotfix): 删 ratingOverlay 调用
-            //   之前 V6.95.16 (V-5 T7) 加, 9-10pt 5 颗星 (V6.95.16.12 缩), 但用户仍觉得"大"
-            //   用户要求: '取消缩略图上评分显示'
-            //   修: 删整个 ratingOverlay 调用 + 私有函数 (下方 @ViewBuilder ratingOverlay)
-            //   评分仍可设: context menu (CellContextMenuModifier) + accessibility action
-            //   视觉影响: 缩略图区更干净, 不再 hover 时浮星星
+            // V6.96.15 (P1-1 polish): 永久 rating 星标 — Photos 真版范式
+            //   之前 V6.95.16.13: 删 ratingOverlay (用户反馈"hover 星星浮太大")
+            //   跟 Photos 真版对比: Photos 真版是 cell 左下角**永久**显示 1-5 颗小星
+            //     hover 时不浮, 选中/未选中时都显示 — 用户看缩略图就知道哪些被评分
+            //   修: 加 .bottomLeading 永久 rating overlay, 9pt 1-5 颗星
+            //     只在 photo.rating > 0 时显示 (0 颗星不显示, 视觉锤 "有评分就有图标")
+            //     star.fill 9pt 黄色 (跟 Photos 真版一致) — 不是 rating 0 时的 outline
+            //   位置: cell 左下角, 跟 trash badge (topLeading) 视觉对称, 不冲突
+            //   视觉对比: 之前 (0 评分视觉锤) vs 现在 (有评分一眼看见)
+            if photo.rating > 0 {
+                HStack(spacing: 1) {
+                    ForEach(0..<photo.rating, id: \.self) { _ in
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.yellow)
+                    }
+                }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 2)
+                .background(
+                    Capsule()
+                        .fill(.black.opacity(0.55))
+                )
+                .padding(Spacing.xs)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .accessibilityHidden(true)  // cell 的 accessibilityLabel 已含 rating
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(PhotoCellContent.innerCellPadding)

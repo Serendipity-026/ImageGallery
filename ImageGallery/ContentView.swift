@@ -329,6 +329,17 @@ struct ContentView: View {
             // V6.95.1: 详情列回调 (immersive 内删除 / 错误信息) — 见下 immersiveDelete / immersiveError
             onImmersiveDelete: { photo in model.immersiveDelete(photo: photo) },
             onImmersiveError: { msg in model.showToast(msg, type: .error) },
+            // V6.96.15 (P1-3): 沉浸式 f/1-5/d/0 快捷键回调
+            //   onImmersiveFavorite: toggle 当前 photo 收藏 (rating 0 ↔ 5)
+            //   onImmersiveRating: 直接设 rating (0-5, 0 = 清除)
+            //   走 model.grid.batchSetRating 跟 V6.22.1 cell 右键 rating 同一 source
+            onImmersiveFavorite: { photo in
+                let target: Int = photo.isFavoriteComputed ? 0 : 5
+                model.grid.batchSetRating(target)
+            },
+            onImmersiveRating: { photo, rating in
+                model.grid.batchSetRating(rating)
+            },
             // V6.95.38 (comprehensive audit K.1.2): 存储错误 banner 三件套
             //   onAppear 已调 model.checkStorage() 写入 storageErrorMessage
             //   retry 重新检测, dismiss 主动清空 (用户确认后不再提示)
@@ -410,7 +421,19 @@ struct ContentView: View {
                     let allFavorited = !photos.isEmpty && photos.allSatisfy { $0.isFavoriteComputed }
                     model.grid.batchSetRating(allFavorited ? 0 : 5)
                 },
-                onImportCancel: { model.importVM.cancelImport() }
+                onImportCancel: { model.importVM.cancelImport() },
+                // V6.96.15 (P0-3): moreMenuSection 3 callback — 走 model.grid.rotateSelected
+                //   rotateSelected 已存在 (V6.22.1 P2 #2), 复用
+                //   toolbar ... 菜单: 已有 selection,直接 rotate 整 selection
+                //   reveal in finder: NSWorkspace.activateFileViewerSelecting — 跟 V6.95.35 沉浸式 Finder button 同源
+                onRotateLeft: { model.grid.rotateSelected(clockwise: false) },
+                onRotateRight: { model.grid.rotateSelected(clockwise: true) },
+                onRevealInFinder: {
+                    let urls = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos).map { $0.fileURL }
+                    if !urls.isEmpty {
+                        NSWorkspace.shared.activateFileViewerSelecting(urls)
+                    }
+                }
                 // V6.74.5: 删 onToggleDetail 注入 — ⓘ 按钮从 toolbar 撤掉, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
             ),
             // V6.95.16.8-9: 删 floatingToolbar 调用 (init 参数 + ContentView 调用)

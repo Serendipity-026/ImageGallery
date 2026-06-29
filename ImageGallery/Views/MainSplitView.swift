@@ -167,6 +167,13 @@ struct ToolbarActions {
     var onShare: () -> Void
     var onFavorite: () -> Void
     var onImportCancel: () -> Void
+    // V6.96.15 (P0-3): moreMenuSection 用的 3 个 callback
+    //   onRotateLeft/Right: 旋转当前选中照片 (Photos 真版 ... 菜单第 1 段)
+    //   onRevealInFinder: 在 Finder 中显示文件 (第 2 段)
+    //   onMarkup 复用: 标注 (第 3 段, 跟 V6.94.1 Edit menu ⌘M 同源)
+    var onRotateLeft: () -> Void
+    var onRotateRight: () -> Void
+    var onRevealInFinder: () -> Void
 }
 
 struct MainSplitView<Sidebar: View, Center: View>: View {
@@ -193,6 +200,17 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   SettingsView 切 toggle → UserDefaults 写入 → @AppStorage 响应 → MainSplitView.floatingToolbar 自动更新
     // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
     @AppStorage(UserDefaultsKeys.floatingToolbar) private var floatingToolbar: Bool = false
+    // V6.96.15 (P0-1): sidebar 显隐 — @AppStorage 直接读 UserDefaults
+    //   跟 @AppStorage(UserDefaultsKeys.floatingToolbar) 同 pattern
+    //   跟 ContentView 的 Bindable(model.settings).showSidebar 共享同一 UserDefaults key
+    //   ContentView 改 settings.showSidebar → UserDefaults 写入 → 这里响应 → toolbar button 状态同步
+    @AppStorage(UserDefaultsKeys.showSidebar) private var showSidebar: Bool = true
+    // V6.96.15 (P0-1): NavigationSplitView 双向 column visibility
+    //   @AppStorage 不能直接作 NavigationSplitView(columnVisibility:) 参数 (需要 Binding<NavigationSplitViewVisibility>)
+    //   @State 走 .onChange 跟 @AppStorage 双向同步
+    //   改 showSidebar (toolbar button) → @State 改 → NavigationSplitView 自动收起
+    //   NavigationSplitView 内部改 (用户拖动关闭) → @State 改 → @AppStorage 同步写回
+    @State private var sidebarColumnVisibility: NavigationSplitViewVisibility = .all
     @State private var showingFilter = false
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
     @Environment(\.colorScheme) private var colorScheme
@@ -272,6 +290,29 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
+        // V6.96.15 (P0-1): sidebar toggle button — Photos 真版 toolbar 最左
+        //   Photos 真版: toolbar 第 1 个 button 是 sidebar.leading 图标,点 toggle 侧栏显隐
+        //   我们之前: 只有 ⌘\ 快捷键 + View 菜单 Toggle,toolbar 上看不到 sidebar button
+        //   修: 加 placement: .navigation 的 sidebar toggle button — 视觉一眼能找到
+        //   SwiftUI 限制: macOS toolbar .navigation 位置在 .automatic 之前,系统自动跟 NSToolbar 联动
+        //   系统级 toggle (跟 NavigationSplitView 自己管理的列宽一致) — 不用我们管 binding
+        //   icon: sidebar.leading (跟 macOS 真版 Sonoma+ 完全一致)
+        //   shortcut hint: "显示/隐藏边栏 (⌘\\)" 跟 menu 同步
+        // V6.96.15 (P0-1): 用 SwiftUI @AppStorage 直接读 UserDefaults 跟 View 菜单 Toggle 同步
+        //   MainSplitView 没接 settings binding,直接 @AppStorage("showSidebar") 是最简单方案
+        //   ContentView 把 SharedSettings 注入 environment,这里读 UserDefaults 跟 menu 同步
+        //   未来如果引入全局 @Environment UserSettings,可改成更优雅的注入方式
+        ToolbarItem(placement: .navigation) {
+            Button {
+                showSidebar.toggle()
+            } label: {
+                Label("边栏", systemImage: "sidebar.leading")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
+            }
+            .toolbarSymbolButton()
+            .help(showSidebar ? "隐藏边栏 (⌘\\)" : "显示边栏 (⌘\\)")
+            .accessibilityLabel("边栏")
+        }
         selectionSection
         // V6.96.7: 在 selection 跟 zoom 中间插 visible 1pt × 18pt Divider (系统级 segment separator)
         //   之前 V6.96.5 用 16pt Color.clear spacer 强制切段,但所有 .automatic 段视觉上还是"1 大组"
@@ -296,6 +337,14 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .overlay(.tertiary.opacity(0.35))
         }
         filterSection
+        // V6.96.15 (P0-3): moreMenuSection — Photos 真版 toolbar 最右 ... 菜单
+        //   Photos 真版: toolbar 末尾有 ellipsis.circle Menu button,装未暴露的操作
+        //   我们这里: 4 个操作 — 旋转/在 Finder 中显示/标注/添加标签
+        //   视觉: Menu button 用 systemImage: "ellipsis.circle",点击展开 menu
+        //   行为: 走 ToolbarActions.onRevealInFinder / onRotateLeft / onRotateRight
+        //         + onMarkup 复用 (跟 V6.94.1 P0 #3 同源)
+        //   selectionEmpty 时 disabled — 跟其他 selection 段 button 一致
+        moreMenuSection
         // V6.95.16.14: progressSection 放在 filterSection 跟 importSection 之间
         progressSection
         importSection
@@ -678,6 +727,51 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         //   V6.96.10: primaryAction 段从 1 button 升到 3 button (share/favorite/import)
     }
 
+    // V6.96.15 (P0-3): moreMenuSection — toolbar ... 菜单 Photos 真版范式
+    //   装 4 个操作: 旋转 (左/右) / 在 Finder 中显示 / 标注
+    //   V6.94.1 已有 onMarkup callback — 这里复用
+    //   onRevealInFinder / onRotateLeft / onRotateRight 走 ToolbarActions 新 callback
+    //   placement: .automatic — 跟其他 toolbar 段同段,视觉连续
+    //   位置: filterSection 之后, progressSection 之前 — Photos 真版 ... 按钮在右 cluster
+    @ToolbarContentBuilder
+    private var moreMenuSection: some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
+            Menu {
+                Button {
+                    toolbarActions.onRotateLeft()
+                } label: {
+                    Label("向左旋转", systemImage: "rotate.left")
+                }
+                .disabled(selectionEmpty)
+                Button {
+                    toolbarActions.onRotateRight()
+                } label: {
+                    Label("向右旋转", systemImage: "rotate.right")
+                }
+                .disabled(selectionEmpty)
+                Divider()
+                Button {
+                    toolbarActions.onRevealInFinder()
+                } label: {
+                    Label(Copy.revealInFinder, systemImage: "folder")
+                }
+                .disabled(selectionEmpty)
+                Divider()
+                Button {
+                    toolbarActions.onMarkup()
+                } label: {
+                    Label("标注…", systemImage: "pencil.tip.crop.circle")
+                }
+                .disabled(selectionEmpty)
+            } label: {
+                Label("更多", systemImage: "ellipsis.circle")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
+            }
+            .help("更多操作")
+            .accessibilityLabel("更多")
+        }
+    }
+
     // V6.95.16.14 (用户反馈 hotfix): 进度条独立段 (.secondaryAction)
     //   之前进度条在导入按钮内, 让按钮位置/宽度变化 (label 切换)
     //   修: 进度条独立段, 跟 layoutSection (slider) 同 .secondaryAction 区
@@ -709,11 +803,30 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         // V6.95.1 (Part 6): 删 detail 列 (主窗口只留 sidebar │ content)
         //   NavigationSplitView 两栏模式 — sidebar 折叠/列宽仍走原生 API
         //   单图详情已迁 ImmersivePhotoView 内 HStack 右列 (320pt, i 键 toggle)
-        NavigationSplitView {
+        // V6.96.15 (P0-1): NavigationSplitView 加 columnVisibility 绑定
+        //   之前: NavigationSplitView 自动管理 sidebar, @AppStorage 改了不会自动收起
+        //   现在: .navigationSplitViewColumnWidth + .columnVisibility (showSidebar derived)
+        //   toolbar button toggle showSidebar → @AppStorage 响应 → @State columnVisibility 同步
+        //   NavigationSplitView 听 columnVisibility 自动收起/展开 sidebar
+        //   bidirectional: 用户拖 sidebar 关闭 → columnVisibility = .detailOnly → @AppStorage 也写回
+        NavigationSplitView(columnVisibility: $sidebarColumnVisibility) {
             sidebar
                 .navigationSplitViewColumnWidth(min: 160, ideal: 220, max: 320)
         } detail: {
             center
+        }
+        // V6.96.15 (P0-1): showSidebar ↔ sidebarColumnVisibility 双向同步
+        //   showSidebar (toolbar button 改) → sidebarColumnVisibility = showSidebar ? .all : .detailOnly
+        //   sidebarColumnVisibility (用户拖动 sidebar 关闭) → showSidebar = (visibility == .all)
+        //   两路都同步, 视觉一致 (toolbar button 状态跟实际 sidebar 状态匹配)
+        .onChange(of: showSidebar) { _, newValue in
+            sidebarColumnVisibility = newValue ? .all : .detailOnly
+        }
+        .onChange(of: sidebarColumnVisibility) { _, newValue in
+            let computed = (newValue != .detailOnly)
+            if showSidebar != computed {
+                showSidebar = computed
+            }
         }
         // V6.93: 删 L243-247 重复的导出 ToolbarItem — toolbarContent 已包含导出 button (L111-113)
         //   V6.83 revert toolbar 分组时遗留的兜底代码, 一直未清, 导致 toolbar 有 2 个相同导出 button

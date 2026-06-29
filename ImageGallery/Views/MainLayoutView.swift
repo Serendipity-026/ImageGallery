@@ -45,6 +45,11 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
     // V6.95.1: 详情列回调 (immersive 视图内删除 / 错误信息) — caller 提供
     let onImmersiveDelete: (Photo) -> Void
     let onImmersiveError: (String) -> Void
+    // V6.96.15 (P1-3): 沉浸式快捷键回调 — favorite / rating
+    //   onImmersiveFavorite: 透传到 ImmersivePhotoView f 键
+    //   onImmersiveRating: 透传到 ImmersivePhotoView 0-5 键
+    let onImmersiveFavorite: (Photo) -> Void
+    let onImmersiveRating: (Photo, Int) -> Void
     // V6.95.38 (comprehensive audit K.1.2): 存储错误 banner 三件套
     //   ContentViewModel.storageErrorMessage 写入但 0 view 消费 — 加 banner 让用户能感知 data loss 风险
     let storageError: String?
@@ -140,7 +145,10 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
                     onDismiss: onImmersiveDismiss,
                     // V6.95.1: 详情列回调 (主窗口模型驱动)
                     onDelete: onImmersiveDelete,
-                    onError: onImmersiveError
+                    onError: onImmersiveError,
+                    // V6.96.15 (P1-3): 沉浸式 f/1-5/d/0 快捷键回调
+                    onFavorite: onImmersiveFavorite,
+                    onRating: onImmersiveRating
                 )
                 .transition(.opacity)
                 .zIndex(1000)

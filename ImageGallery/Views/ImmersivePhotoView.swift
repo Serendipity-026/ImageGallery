@@ -47,6 +47,12 @@ struct ImmersivePhotoView: View {
     // V6.95.1: 详情列回调 — 删除当前 photo / 错误信息
     let onDelete: (Photo) -> Void
     let onError: (String) -> Void
+    // V6.96.15 (P1-3): 收藏/评分 callback — Photos 真版快捷键 f/1-5/d
+    //   onFavorite: toggle 当前 photo 收藏 (Photo.isFavoriteComputed: rating >= 5)
+    //   onRating: 设置当前 photo 评分 (0-5, 0 = 清除)
+    //   当前 photo 解析走 currentPhoto computed (跟 onDelete 同步)
+    let onFavorite: (Photo) -> Void
+    let onRating: (Photo, Int) -> Void
 
     @State private var isChromeVisible = true
     // V6.95.35 (批 2 P1-4): i 键 toggle 详情浮层 — Photos 真版 inspector toggle 行为
@@ -280,6 +286,27 @@ struct ImmersivePhotoView: View {
         //   之前: 浮层由 computeOverlayWidth 控制 (< 1000 隐藏), 用户无法主动 toggle
         //   现在: i 键 toggle isInspectorHidden — Photos 风格 "inspector 显示/隐藏"
         .onKeyPress("i") { isInspectorHidden.toggle(); return .handled }
+        // V6.96.15 (P1-3 polish): 沉浸式快捷键 — Photos 真版范式
+        //   f: toggle favorite (Photos 真版 f = favorite)
+        //   1-5: set rating 1-5 (Photos 真版 数字键 = 评分)
+        //   0: clear rating (Photos 真版 0 = no rating)
+        //   d: delete current photo (Photos 真版 delete 键,SwiftUI KeyPress .delete 触发)
+        //   行为: 直接调 onFavorite / onRating 闭包,ContentView 注入 model.grid.batchSetRating
+        //   currentPhoto 是 computed 解析当前 photo, 跟 onDelete 共享
+        .onKeyPress("f") {
+            if let p = currentPhoto { onFavorite(p) }
+            return .handled
+        }
+        .onKeyPress("d") {
+            if let p = currentPhoto { onDelete(p) }
+            return .handled
+        }
+        .onKeyPress("1") { if let p = currentPhoto { onRating(p, 1) }; return .handled }
+        .onKeyPress("2") { if let p = currentPhoto { onRating(p, 2) }; return .handled }
+        .onKeyPress("3") { if let p = currentPhoto { onRating(p, 3) }; return .handled }
+        .onKeyPress("4") { if let p = currentPhoto { onRating(p, 4) }; return .handled }
+        .onKeyPress("5") { if let p = currentPhoto { onRating(p, 5) }; return .handled }
+        .onKeyPress("0") { if let p = currentPhoto { onRating(p, 0) }; return .handled }
         .preferredColorScheme(.dark)
     }
 
@@ -582,6 +609,26 @@ struct ImmersivePhotoView: View {
                     .padding(.horizontal, Spacing.sm)
             }
             Spacer()
+            // V6.96.15 (P1-4 polish): 顶部 chrome 加 ⓘ button — 跟 i 键 toggle inspector 联动
+            //   Photos 真版: 沉浸式大图右上角有 ⓘ button,点 toggle inspector (详情列)
+            //   之前: 只有 i 键 toggle,顶部 chrome 看不到 ⓘ — 用户发现性差
+            //   修: 加 ⓘ button 直接 toggle isInspectorHidden (跟 i 键同源)
+            //   icon: info.circle (Photos 真版),outline + .white 跟 chrome 整体风格一致
+            //   位置: 关闭按钮 (X) 之前 — Photos 真版 ⓘ 在 X 左
+            //   不绑 keyboardShortcut: 避免跟现有 .onKeyPress("i") 双触发
+            //   behavior: 跟 i 键绑同一 isInspectorHidden — 用户点 button 或 i 都能 toggle
+            Button {
+                isInspectorHidden.toggle()
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(Typography.chromeCloseIcon)
+                    .foregroundStyle(.white)
+                    .frame(width: LayoutMetrics.iconMd, height: LayoutMetrics.iconMd)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(ChromeIconButtonStyle())
+            .help(isInspectorHidden ? "显示详情 (I)" : "隐藏详情 (I)")
+            .accessibilityLabel("详情")
             // 关闭按钮 — V6.95.1 follow-up-11: 12pt xmark (无 circle.fill) + 24pt hover 背景
             Button {
                 onDismiss()
