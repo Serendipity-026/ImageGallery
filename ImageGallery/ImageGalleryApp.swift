@@ -282,12 +282,38 @@ struct ImageGalleryApp: App {
     //   @Observable sharedSettings 自动广播, menu 改 → ContentView/SettingsView 即时同步
     //   删下面 extension Binding<Bool>(userDefaults:) helper (L185-191)——不再用
 
+    // V6.95.53 (V-7 P4 高级 2): URL scheme handler — 解析 imagegallery://open?photoId=UUID
+    //   存储 pending photo ID 到 UserDefaults (跨重启)
+    //   ContentView onAppear 时读 UserDefaults → 切 sidebar + 滚动 + 选中
+    //   简化: 不用 NotificationCenter (避免多 scene 同步问题)
+    @MainActor
+    private static func handleOpenURL(_ url: URL) {
+        guard url.scheme == "imagegallery" else { return }
+        // 解析 host + query
+        // imagegallery://open?photoId=UUID
+        if url.host == "open",
+           let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+           let photoId = components.queryItems?.first(where: { $0.name == "photoId" })?.value {
+            // V6.95.53: 持久化到 UserDefaults — ContentView onAppear 读
+            UserDefaults.standard.set(photoId, forKey: "V6.95.53.pendingPhotoId")
+            Logger.app.info("V6.95.53: imagegallery://open?photoId=\(photoId, privacy: .public) — pending")
+        }
+    }
+
     var body: some Scene {
         // V3.5.D：WindowGroup 加 id 让 macOS 能稳定追踪窗口(用于 frame autosave)
         // 同时加 defaultSize 给首次启动一个合理尺寸
         WindowGroup(Term.library, id: "main") {
             ContentView(settings: sharedSettings)
                 // V5.60-7: cheat sheet 挂在 WindowGroup root view——Scene 级不支持 .sheet
+                // V6.95.53 (V-7 P4 高级 2): URL scheme handler
+                //   注册 imagegallery:// URL scheme (pbxproj INFOPLIST_KEY_CFBundleURLTypes)
+                //   外部 app (Finder Quick Action / Browser / Script) 可调 imagegallery://open?photoId=UUID
+                //   行为: 解析 URL → 存 UserDefaults → ContentView onAppear 消费
+                //   简化 V1: 只存储 pending photo ID, ContentView onAppear 时消费
+                .onOpenURL { url in
+                    Self.handleOpenURL(url)
+                }
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
                 }

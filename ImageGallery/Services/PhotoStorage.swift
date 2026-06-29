@@ -39,6 +39,18 @@ final class PhotoStorage {
         try? FileManager.default.createDirectory(
             at: photosDirectory, withIntermediateDirectories: true
         )
+        // V6.95.53 (V-7 P4 高级 1): Time Machine opt-out
+        //   之前: Photos/ 目录默认进 Time Machine — 10GB 库每次 Time Machine 全量备份
+        //   浪费备份空间 + 备份时间
+        //   修: 设 isExcludedFromBackup = true, 告诉 Time Machine 跳过此目录
+        //   跟 macOS Photos 真版 Photos Library.photoslibrary 行为一致
+        //   注意: 这是 app-managed 目录 (用户照片副本), Time Machine 备份价值低
+        //   (用户原图在 Finder 其他位置, 由 Finder 备份; 副本是冗余)
+        //   风险 0: 仅是 OS 级 backup exclude, 不影响文件本身
+        var photosDir = photosDirectory
+        var resourceValues = URLResourceValues()
+        resourceValues.isExcludedFromBackup = true
+        try? photosDir.setResourceValues(resourceValues)
     }
 
     /// 把外部文件复制到应用 Photos 目录，返回新的 URL
