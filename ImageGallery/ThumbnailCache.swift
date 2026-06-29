@@ -78,27 +78,6 @@ final class ThumbnailCache {
         statsLock.withLock { $0.evicts += sizes.count }
     }
 
-    // MARK: - V6.35.2 缓存统计 (监控命中率 + 大小)
-
-    /// 当前缓存 entry 数 (估算 — NSCache 不暴露 count API)
-    /// 用 NSString key 计数: cost / 平均 cost-per-image 估算
-    /// 实际: NSCache 私有 count API, 这里用 hit/miss 推算
-    var stats: (hits: Int, misses: Int, evicts: Int, hitRate: Double) {
-        let snapshot = statsLock.withLock { $0 }
-        let total = snapshot.hits + snapshot.misses
-        let rate = total > 0 ? Double(snapshot.hits) / Double(total) : 0
-        return (snapshot.hits, snapshot.misses, snapshot.evicts, rate)
-    }
-
-    /// V6.35.2: 调试日志 — 打印当前 cache 状态 (dev only)
-    /// V6.95.0: print -> Logger.imageIO.debug + #if DEBUG 门 (Release 包无成本)
-    func logStats() {
-        #if DEBUG
-        let s = stats
-        Logger.imageIO.debug("ThumbnailCache stats: hits=\(s.hits) misses=\(s.misses) evicts=\(s.evicts) hitRate=\(String(format: "%.1f%%", s.hitRate * 100))")
-        #endif
-    }
-
     // MARK: - 私有
 
     private func makeKey(url: URL, maxPixelSize: CGFloat) -> NSString {

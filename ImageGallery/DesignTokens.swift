@@ -32,26 +32,10 @@ enum Spacing {
     //   - rowNormal (16pt) = settings section 间 / detail panel section 间
     //   - rowLoose (24pt) = view mode 切换间 / 主区域分隔
     //   数值上跟 sm / lg / xxl 一一对应, 纯命名升级 — 后续 review 改起来方便
-    static let rowTight: CGFloat = sm
-    static let rowNormal: CGFloat = lg
-    static let rowLoose: CGFloat = xxl
-
     // V6.95.3 (visual V-1.0): 6pt 半档 — 介于 xs (4) 和 sm (8) 之间
     //   Photos.app chip 间距 / FlowLayout item 间距 / Settings 短 label 间距都用 6pt
     //   之前 5 处用字面量 spacing: 6 (ActiveFiltersBar HStack / DetailView FlowLayout 等)
     static let xsPlus: CGFloat = 6
-
-    // V6.57 (Polish): 3 个新场景化 token 收口 — 跟 rowTight/Normal/Loose 同思路,
-    //   数值上跟现有 6 个对应, 纯命名升级, 让"间距意图"代替"数值":
-    //   - cardPadding (12pt)  = md — Card 类视图内边距 (PhotosSettingRow / detailCard /
-    //     operationsCard / ToastView / popover 容器内 padding)
-    //   - sectionGap (16pt)   = lg — section 之间间距 (SettingsView VStack spacing /
-    //     DetailView V6.52 spacing.lg / Sidebar section header 间距)
-    //   - toolbarPadding (8pt) = sm — toolbar item 之间 padding (ContextualSelectionBar /
-    //     ActiveFiltersBar chip 间距 / keyboard shortcut group 间距)
-    static let cardPadding: CGFloat = md
-    static let sectionGap: CGFloat = lg
-    static let toolbarPadding: CGFloat = sm
 }
 
 // MARK: - 圆角系统
@@ -157,12 +141,6 @@ enum Surface {
     // ─── 分隔线 ───
     /// V6.95.5 (visual V-3 P2-2): 暗色下可见 — Color.primary.opacity(0.10)
     ///   之前用 NSColor.separatorColor 系统色, 暗色下偏弱 (系统色约 0.06 opacity)
-    ///   改 0.10 opacity 跨 light/dark 一致可见 — Photos.app Sonoma+ 真版风格
-    ///   0.10 是 macOS 真版 separator 标准 (light 8-12% / dark 10-15% 区间)
-    static let separator = Color.primary.opacity(0.10)
-    /// 强调分隔线 — 比 separator 强 50%, 适用于 sidebar 顶部底部 / drag handle 加重等场景
-    static let separatorStrong = Color.primary.opacity(0.15)
-
     // ─── 文本层级 ───
     static let textPrimary = Color.primary
     static let textSecondary = Color.secondary
@@ -172,7 +150,6 @@ enum Surface {
     // ─── 状态色 ───
     static let favorite = Color.yellow
     static let destructive = Color.red
-    static let success = Color.green
     // V6.40 (Polish): 警告色 — 回收站 badge / drop target 高亮
     //   之前散落 Color.orange (PhotoThumbnailView trash badge / SidebarView drop target)
     //   token 化确保暗色下色彩统一 (Photos.app 暗色用稍深橙)
@@ -593,14 +570,6 @@ enum Palette {
     static let cellEmpty = Color(nsColor: .quaternaryLabelColor)
     static let cellFilled = Color(nsColor: .quaternaryLabelColor).opacity(0.7)
 
-    // 分隔线 / 边框
-    // V3.6.14: 暗色下用 NSColor.controlBackgroundColor 系统色
-    static let chipBackground = Color(nsColor: .controlBackgroundColor)
-
-    // 强调色
-    static let selectionOverlayMulti = Surface.selectedStrong
-    static let selectionBorder = Color.accentColor
-
     // 状态色
     static let destructive = Surface.destructive
 }
@@ -652,22 +621,10 @@ enum Animations {
     static var interactive: Animation? { reduceMotionOverride ? nil : .spring(response: 0.35, dampingFraction: 0.85) }
     /// V4.0.0 兼容别名——旧代码用 springGentle 的地方仍能编译
     static var springGentle: Animation? { interactive }
-    /// 弹性更"Q"的 spring（带轻微反弹，用于 toast / 重要操作确认）
-    static var bouncy: Animation? { reduceMotionOverride ? nil : .spring(response: 0.4, dampingFraction: 0.7) }
-
     /// V6.95.5 (visual V-3 P2-5): 极快淡入 (100ms) — 缩略图/图片加载完淡入
     ///   之前 PhotoThumbnailView:315 用 .easeOut(duration: 0.1) 字面量
     ///   100ms 是 macOS 真版图片淡入标准 (Photos.app / Finder)
     static var fadeIn: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.1) }
-    /// V6.95.5: tooltip 显隐 (200ms ease-in-out) — macOS 系统 tooltip 节奏
-    ///   Photos.app toolbar tooltip 出现延迟 500ms, 但显隐 200ms 平滑
-    static var tooltip: Animation? { reduceMotionOverride ? nil : .easeInOut(duration: 0.2) }
-    /// V6.95.5: popover 显隐 (180ms spring) — Photos 真版 popover 弹跳节奏
-    ///   SwiftUI popover 系统自带动画, 但 toolbar dropdown (showingFilter 等) 可显式用
-    static var popover: Animation? { reduceMotionOverride ? nil : .spring(response: 0.18, dampingFraction: 0.9) }
-    /// V6.95.5: toast 淡入淡出 (300ms spring) — Photos 真版 toast 节奏
-    ///   ToastView 已有 interactive 替代, 这个 token 留给未来统一
-    static var toast: Animation? { reduceMotionOverride ? nil : .spring(response: 0.3, dampingFraction: 0.85) }
 
     /// V6.95.7 (visual V-5 T4): toolbar hover 加速 — 100ms interactiveSpring
     ///   之前 ToolbarButtonStyle 用 Animations.standard (.interactiveSpring 默认 0.18s)
@@ -747,8 +704,6 @@ enum SidebarStyle {
     ///   Photos 真版选中态用 accent color tint (半透明), 视觉跟当前 accent 主题一致
     ///   .opacity(0.15) 跟 macOS Sonoma+ List 选中态 tint alpha 一致
     static let activeBackground: Color = Color.accentColor.opacity(0.15)
-    /// 兼容老调用方 — 实际不再使用 (V6.96 改 activeBackground 替代)
-    static let activeBackgroundLegacy: Color = Color(nsColor: .selectedContentBackgroundColor)
     static func activeBackground(for colorScheme: ColorScheme) -> Color {
         activeBackground
     }
@@ -793,8 +748,6 @@ enum SidebarStyle {
     //   Photos 真版 section header 上下各有 8-12pt 留白, 让 '我的图馆 / 智能文件夹 / 我的文件夹 / 标签'
     //   之间有清晰分组感
     static let headerPaddingBottom: CGFloat = 8
-    /// section header icon↔title 间距
-    static let headerIconSpacing: CGFloat = 5
     // V6.23: 删 headerFontSize + headerIconSize 死代码 (0 引用, 跟 SidebarSectionHeader 的 .font(headerFont) 重复定义)
     //   之前注释混乱: V4.48.0 改 11pt → 12pt, 跟 PopoverStyle 同名 token 撞名 — 全部清掉
     // V6.62 (P4.1): SidebarSectionHeader.swift 已删 — header* token 改用 DisclosureGroup 系统风格, 保留作未来扩展用
@@ -823,15 +776,6 @@ enum Material {
     /// drop overlay 背景（半透明 + blur）
     ///   .regularMaterial: 全屏 overlay 需要视觉重量抢眼, 不调 .bar
     static let dropOverlay: AnyShapeStyle = AnyShapeStyle(.regularMaterial)
-    /// status bar 背景（半透明 + blur，自动适配暗色）
-    /// V6.12.4: .regularMaterial → .bar——跟 sidebar / titlebar 统一 chrome 强度
-    ///   之前用 .regularMaterial 比 sidebar 的 .bar 重一档, 视觉 4 种强度混用不统一
-    static let statusBar: AnyShapeStyle = AnyShapeStyle(.bar)
-    /// toolbar segmented 容器（替代旧 Surface.toolbarControl 的实心色）
-    static let toolbarControl: AnyShapeStyle = AnyShapeStyle(.quaternary)
-    /// confirmation dialog 卡片
-    ///   .regularMaterial: 对话框需要视觉重量让用户聚焦, 不调 .bar
-    static let dialog: AnyShapeStyle = AnyShapeStyle(.regularMaterial)
 }
 
 // MARK: - V6.95.51 (P3 清理): 删 StatusBarMetrics — 0 reader

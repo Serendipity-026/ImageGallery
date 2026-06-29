@@ -273,28 +273,6 @@ struct ImageImporter {
         }
     }
 
-    /// V6.95.0: 保留同步版本给 checkDuplicatesAsync (已在 background actor 用) 共用
-    private func computeFileHash(at url: URL) -> String? {
-        var hasher = SHA256()
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
-
-        let chunkSize = 1024 * 1024
-        while true {
-            let chunk: Data?
-            if #available(macOS 10.15.4, *) {
-                chunk = try? handle.read(upToCount: chunkSize)
-            } else {
-                chunk = handle.readData(ofLength: chunkSize)
-            }
-            guard let data = chunk, !data.isEmpty else { break }
-            hasher.update(data: data)
-        }
-
-        let digest = hasher.finalize()
-        return digest.map { String(format: "%02x", $0) }.joined()
-    }
-
     /// V6.95.0: async 后台 hash — importURLs 走 MainActor (modelContext 限制) 但
     ///   SHA256 大文件读盘计算卸到 Task.detached, 不阻塞主线程
     private static func computeFileHashAsync(at url: URL) async -> String? {

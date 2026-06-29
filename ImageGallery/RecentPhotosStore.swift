@@ -7,7 +7,7 @@
 //  macOS 标准：File > Open Recent 菜单项，点击 → 在 Finder 中显示
 //
 //  工作流：
-//  - 用户导入照片 → ImageImporter 调 recordImport(_:) 添加
+//  - 用户导入照片 → ImageImporter 调 recordImports(_:) 添加
 //  - File > Open Recent 菜单展示最近导入
 //  - 点击 recent → NSWorkspace.activateFileViewerSelecting 揭示文件
 //
@@ -38,19 +38,6 @@ final class RecentPhotosStore {
 
     private init() {
         load()
-    }
-
-    /// 记录导入的 URL（去重 + 最新在前 + 截断到 20）
-    func recordImport(_ url: URL) {
-        // 去重：移除已存在的同路径
-        urls.removeAll { $0.path == url.path }
-        // 最新在前
-        urls.insert(url, at: 0)
-        // 截断
-        if urls.count > maxCount {
-        urls = Array(urls.prefix(maxCount))
-        }
-        save()
     }
 
     /// 记录多个 URL

@@ -19,7 +19,7 @@ import SwiftData
 import os
 
 // MARK: - Logger 集中化 (V6.95.1, audit C23)
-//   移至 ImageGallery/Log.swift 统一管理 (7 个 category: app / swiftData / imageIO / recycleBin / popoverDebug / importer / color)
+//   移至 ImageGallery/Log.swift 统一管理 (6 个 category: app / swiftData / imageIO / recycleBin / importer / color)
 //   Log.subsystem 统一为 "com.iridescent.ImageGallery" (取代了之前的 3 个不一致字符串)
 
 // MARK: - SwiftData ModelContext 统一错误处理

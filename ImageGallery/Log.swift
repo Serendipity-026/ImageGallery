@@ -14,7 +14,6 @@
 //    - swiftData      SwiftData 持久化 (save / fetch 错误)
 //    - imageIO        图片加载 (ImageLoader / ThumbnailCache)
 //    - recycleBin     回收站操作 (RecycleBinService)
-//    - popoverDebug   临时 popover 定位诊断 (V5.13.1+, 修完可删)
 //    - importer       图片导入流程 (V6.22.5)
 //    - app            App 启动 / ModelContainer / 通知 (V6.95.1 新集中)
 //    - color          Tag 颜色调色板计算 (V6.95.1 新集中)
@@ -50,9 +49,6 @@ extension Logger {
     /// V4.9.4: 回收站操作错误日志
     ///   RecycleBinService.recycle / restore / permanentDelete 失败时用
     static let recycleBin = Logger(subsystem: Log.subsystem, category: "recycleBin")
-
-    /// V5.13.1: 临时 popover 定位诊断日志（修完 bug 删）
-    static let popoverDebug = Logger(subsystem: Log.subsystem, category: "popoverDebug")
 
     /// V6.22.5: 图片导入流程诊断 (替 ImageImporter.swift 8 个 print)
     ///   Console.app 过滤 subsystem + category "importer" 可看
