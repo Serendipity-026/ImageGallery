@@ -36,7 +36,7 @@ enum UserDefaultsKeys {
     // MARK: - Settings (V5.52-2: @AppStorage 镜像到 UserSettings @Observable)
     static let viewModeRaw           = "viewModeRaw"
     static let showSidebar           = "showSidebar"
-    static let showDetail            = "showDetail"
+// P3-1: 删 showDetail key — UserSettings.showDetail 字段已删
     static let accentColorID         = "accentColorID"
     static let trashRetentionDays    = "trashRetentionDays"
     static let appearanceMode        = "appearanceMode"

@@ -96,13 +96,17 @@ final class UserSettings {
         didSet { defaults.set(showSidebar, forKey: UserDefaultsKeys.showSidebar) }
     }
 
-    /// V3.6.13: 详情面板可见性 (ImageGalleryApp 菜单 ⌃⌘D / ⌘I 写)
-    /// V5.60-1: 默认 true (V5.22 改 false, V5.60-1 改回 true——用户要求"详情面板常驻")
-    ///   老用户 @AppStorage 已有 stored showDetail=false 不动 (仅新装/重置生效)
-    ///   手动 ⌘I / ⌘⌃D / titlebar 按钮仍可 toggle——不锁死
-    var showDetail: Bool = true {
-        didSet { defaults.set(showDetail, forKey: UserDefaultsKeys.showDetail) }
-    }
+    /// P3-1 (dead field cleanup): 删 showDetail 字段
+    ///   V6.95.1 (Part 6) 删了主窗口 Detail 列 + MainSplitView / ContentView 接线 + ImageGalleryApp ⌘I/⌘⌃D 菜单
+    ///   ContentView.swift:32 注释: "showDetail (Settings, V5.59-2, V6.95.1 Part 6 移除接线但 settings 字段保留)"
+    ///   字段保留是 V6.95.1 删接线时漏删 — 0 reader (除自身 didSet + init 读 UserDefaults)
+    ///   删: var showDetail: Bool = true {...}
+    ///   删: UserDefaultsKeys.showDetail (配套)
+    ///   删: init 读 UserDefaults showDetail 块
+    ///   删: reset() 重置 showDetail = true
+    ///   保留: 老用户 @AppStorage 已有 stored showDetail=false — 删字段后这条数据变孤儿
+    ///     UserDefaults 里有这 key 但 Swift 0 读, 无副作用 (app 启动忽略)
+    ///     留不留老 stored 数据由用户决定, 删字段安全 (无 crash)
 
     /// V3.6.13: 强调色 (SettingsView AccentSettingsView 写)
     var accentColorID: String = AccentColor.system.rawValue {
@@ -274,9 +278,7 @@ final class UserSettings {
         if defaults.object(forKey: UserDefaultsKeys.showSidebar) != nil {
             self.showSidebar = defaults.bool(forKey: UserDefaultsKeys.showSidebar)
         }
-        if defaults.object(forKey: UserDefaultsKeys.showDetail) != nil {
-            self.showDetail = defaults.bool(forKey: UserDefaultsKeys.showDetail)
-        }
+        // P3-1: 删 showDetail UserDefaults 读 — 字段已删, init 0 reader
         if let stored = defaults.string(forKey: UserDefaultsKeys.accentColorID) {
             self.accentColorID = stored
         }
@@ -391,8 +393,7 @@ final class UserSettings {
     func reset() {
         viewModeRaw = ViewMode.grid.rawValue
         showSidebar = true
-        // V5.60-1: showDetail 默认改为 true, reset 也回到 true
-        showDetail = true
+        // P3-1: 删 showDetail = true reset — 字段已删
         accentColorID = AccentColor.system.rawValue
         trashRetentionDays = TrashRetentionDays.defaultValue.rawValue
         appearanceMode = AppearanceMode.defaultValue.rawValue
