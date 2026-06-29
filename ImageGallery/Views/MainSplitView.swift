@@ -552,8 +552,16 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             //   SwiftUI modifier 链在 View tree 上组合, ButtonStyle 的 @Environment 仍能读
             //   跟 handoff 注释"必须在 Button 主体上注入"语义不同 — environment 是 tree propagation, 不是类型层面
             Button { showingSortPopover.toggle() } label: {
+                // V6.96.24 (P2-8 polish): sort icon 加 .symbolEffect(.bounce) 反馈
+                //   之前: sort button 走 .environment(.toolbarToggled, showingSortPopover) 高亮
+                //     popover 打开/关闭时 button tint 切换, 但 SF Symbol 0 动画
+                //   Photos 真版 (Sonoma+) sort 切换有 subtle bounce — 视觉锤强化
+                //   跟 V6.96.23 filter icon bounce 保持同模式 (V-4 T2 一致性)
+                //   value: showingSortPopover — popover 打开/关闭触发 bounce
+                //   性能: symbolEffect 0 成本 (跟 filter 共享同一引擎)
                 Label("排序", systemImage: sortOption.toolbarIcon)
                     .font(.system(size: LayoutMetrics.toolbarIcon))
+                    .symbolEffect(.bounce.down, value: showingSortPopover)
             }
             .toolbarSymbolButton()
             .environment(\.toolbarToggled, showingSortPopover)
