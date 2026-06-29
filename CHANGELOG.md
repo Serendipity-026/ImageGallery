@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (12 commits, P3-1 ~ P3-12)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (14 commits, P3-1 ~ P3-13)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -68,7 +68,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 协议不变量由 loadFromData() (L134) + addPath (L46-48) 维护, 不需要 clearAll
   - 删 7 行 dead func + 1 行 dead 注释
   - 1 file, +0/-8
-- **审计报告** (P3-1 ~ P3-12 累计):
+- **P3-13 (e0547f8)**: 删 PhotoStorageError.sourceFileUnreadable 死 enum case (V3.6 占位)
+  - 0 caller (0 throw / 0 test 期望 / 0 catch)
+  - V3.6 NEW App-Owned Storage 重构加 3 case, 但 importFile 走 FileManager.copyItem 报 CocoaError 从未 throw sourceFileUnreadable
+  - copyFailed catch CocoaError 257 (NSFileReadNoPermissionError) 已覆盖 unreadable 场景
+  - 1 file, +0/-1
+- **审计报告** (P3-1 ~ P3-13 累计):
   - 0 个 0 reader stored 字段 (除 Photo.isFavorite 设计保留)
   - 0 个 0 reader static func (除 Photo.migrateFavoriteToRating P3-4 已删)
   - 0 个 0 reader private func (P3-5 扫描 9 个全部 active)
@@ -80,11 +85,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 0 个 0 reader 子模型字段 (P3-11 删 WindowViewModel 整文件, core weak + settings 全部 0 reader)
   - 0 个 0 reader 子模型方法 (P3-11 删 WindowViewModel 整文件, 0 业务方法 since V6.74.2)
   - 0 个 0 reader view NSView 公开方法 (P3-12 删 MarkupCanvasView.clearAll, 工具栏 L300-360 无 clearAll 入口)
-- **HEAD**: 6ae122c (master 领先 origin/master 175 commits)
+  - 0 个 0 reader error enum case (P3-13 删 PhotoStorageError.sourceFileUnreadable, 0 throw/catch/test)
+- **HEAD**: e0547f8 (master 领先 origin/master 176 commits)
 - **下一步 P3 候选**:
-  - P3-13: Services 目录 (ImageImporter/ImageLoader/ThumbnailCache/MarkupService 等) 死代码扫描
   - P3-14: App 顶层 (ImageGalleryApp + ImageGalleryUndoManager + ToastView 等) 死代码扫描
-  - P3-15: 其他根目录文件 (RecentPhotosStore/Log/SwiftDataLogging/DesignTokens) 死代码扫描
+  - P3-15: 其他根目录文件 (ImageImporter/ImageLoader/ThumbnailCache/MarkupService/RecentPhotosStore/Log/SwiftDataLogging/DesignTokens) 死代码扫描
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
