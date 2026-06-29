@@ -26,7 +26,6 @@ class MarkupCanvasView: NSView {
     //   协议: addPath 时清空 redoStack (标准 undo/redo 范式)
     //   undo: paths.removeLast() → push 到 redoStack
     //   redo: redoStack.removeLast() → push 到 paths
-    //   clearAll / loadFromData: 清两 stack
     private var redoStack: [MarkupPath] = []
     var currentTool: MarkupCanvasTool = .pen
     var currentColor: NSColor = .black
@@ -119,13 +118,6 @@ class MarkupCanvasView: NSView {
     func canRedo() -> Bool { !redoStack.isEmpty }
 
     func strokeCount() -> Int { paths.count }
-
-    func clearAll() {
-        paths.removeAll()
-        redoStack.removeAll()  // V6.95.27: clear 也清 redo 链
-        needsDisplay = true
-        onChange?()
-    }
 
     func serializeToData() -> Data? {
         // V6.94.1: 序列化为 plist — [{tool, color, points: [[x,y]...]}]
