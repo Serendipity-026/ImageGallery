@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (17 commits, P3-1 ~ P3-16)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (18 commits, P3-1 ~ P3-17)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -96,7 +96,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - UserDefaultsKeys.deprecatedHasSeenOnboarding 0 caller (V6.22.3 取消 Onboarding 后 0 读写, 注释自述 '老 plist 残留无害')
   - 保留: Term.library/photo/recycleBin 3 个 (WindowGroup title + sidebar + DetailView text 走) + deprecatedDefaultImportLocationString (V6.95.2 audit C24 一次性 read-then-erase 升级逻辑 active)
   - 3 files, +6/-11
-- **审计报告** (P3-1 ~ P3-16 累计):
+- **P3-17 (104ac3b)**: 删 7 个 dead code (labelColumnWidth + hotZoneHeight + 5 PhotoThumbnailView helpers)
+  - SettingsMetrics.labelColumnWidth 0 reader (V6.01 引入, V6.92.4 加 titleSubtitleGap 简化后未用; enum 保留)
+  - PhotoGridView.hotZoneHeight 0 reader (V6.95.50 P1-A 引入, V6.95.50.1 简化后 handleAutoScrollTick 空实现, hotZoneHeight 无 caller)
+  - PhotoThumbnailView.currentDragPayload() 0 caller (V6.17.2 引入, .draggable 实际走 makeDragPayload + ConditionalDraggableModifier.isDraggable, 未调 currentDragPayload)
+  - PhotoThumbnailView.handleReorderDrop + handleReorderDropDecision + needsRenumbering + renumberSortOrders 0 caller
+    (V5.39.7/V6.22.7 拖拽重排 helpers, 设计配 .dropDestination 但实际未接线, 整链路 0 caller)
+  - 保留: FilterPopoverCoordinator (摘要误报 0 caller, 实查 ToolbarController.swift 3 处真 reader, 仍 active)
+  - 保留: 36 个 0-ext-ref 候选 (file-scope private 或 file-local use, Python 初筛误报, 全 active)
+  - 3 files, +6/-91 (P3 任务最大单文件批量)
+- **审计报告** (P3-1 ~ P3-17 累计):
   - 0 个 0 reader stored 字段 (除 Photo.isFavorite 设计保留)
   - 0 个 0 reader static func (除 Photo.migrateFavoriteToRating P3-4 已删)
   - 0 个 0 reader private func (P3-5 扫描 9 个全部 active)
@@ -113,10 +122,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 0 个 0 reader DesignTokens 业务 token (P3-15 删 22 个 dead token, Spacing/Surface/Animations/Material/Palette/SidebarStyle 88 active 留下)
   - 0 个 0 reader 根目录 service func/var/let (P3-15 删 5 个: recordImport/computeFileHash/stats/logStats/popoverDebug)
   - 0 个 0 reader Models/Config 字段 (P3-16 删 4 个: countUnit/dayUnit/sidebarDragStartWidth/deprecatedHasSeenOnboarding, Models/Config 已彻底 polish)
-- **HEAD**: 0d53f51 (master 领先 origin/master 179 commits)
+  - 0 个 0 reader SettingsMetrics 静态常量 (P3-17 删 labelColumnWidth, 1 个 static let 0 reader)
+  - 0 个 0 reader 视图私有 static 字段 (P3-17 删 hotZoneHeight, PhotoGridView auto-scroll 简化后未实现)
+  - 0 个 0 caller 拖拽重排 helpers (P3-17 删 4 funcs: handleReorderDrop/Decision/needsRenumbering/renumberSortOrders, .dropDestination 未接)
+  - 0 个 0 caller 视图层 drag 辅助函数 (P3-17 删 currentDragPayload, .draggable 走 makeDragPayload 简化路径)
+- **HEAD**: 104ac3b (master 领先 origin/master 186 commits)
 - **下一步 P3 候选**:
-  - P3-17: Views/ 目录剩余 view 死代码扫描 (P3-12 已扫主类, P3-17 扫 FilterPopover/DetailView/MultiSelectDetailView/TrashDetailView/SmartFolderCreateSheet 等 sub-view + helper 扩展)
-  - P3-18: 全局 dead code 复审 + P3 阶段总结 (检视所有 commit 是否有遗漏 + 写 P3 summary 报告)
+  - P3-18: 全局 dead code 复审 + P3 阶段总结 (检视所有 P3-1 ~ P3-17 commit 是否有遗漏 + 写 P3 summary 报告)
+  - 后续: P3-19+ (待 P3-18 总结后定; Models/Services/Models.Config 等子目录剩余 deep scan)
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
