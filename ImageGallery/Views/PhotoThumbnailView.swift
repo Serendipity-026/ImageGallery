@@ -765,14 +765,11 @@ enum CellSelectionState {
         self == .multi
     }
 
-    /// V6.95.15: checkmark icon 区分 (multi 用 fill, focused 用 outline)
-    var checkmarkIcon: String {
-        switch self {
-        case .multi:   return "checkmark.circle.fill"
-        case .focused: return "circle.dotted"  // 键盘聚焦视觉 (Photos 真版用虚线圈)
-        default:       return ""
-        }
-    }
+    // V6.95.51 (P3 清理): 删 checkmarkIcon — 0 reader
+    //   V6.95.15 加, 准备按 multi/focused 区分 icon 渲染
+    //   实际 V6.95.16 改造走统一 Image(systemName:).symbolRenderingMode(.fill) 直接在 body 写,
+    //     没调 .checkmarkIcon (helper)
+    //   删除 9 行 + 注释, 字段语义直接 inline 到 PhotoCell 渲染
 }
 
 // MARK: - PhotoThumbnailView 公开 API (退化为 17 行纯转发)

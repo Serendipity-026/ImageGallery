@@ -28,12 +28,7 @@ enum ExportFormat: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    /// V5.90: 文件扩展名 (无 dot)
-    var fileExtension: String {
-        switch self {
-        case .jpg:  return "jpg"
-        case .png:  return "png"
-        case .heic: return "heic"
-        }
-    }
+    // V6.95.51 (P3 清理): 删 fileExtension — 0 reader
+    //   之前 V5.90 加, 跟 displayName 一起供 export 文件名拼接
+    //   实际 V6.95.x 改用 URL 文件扩展 (.pathExtension) 直接读, 不再调 .fileExtension
 }

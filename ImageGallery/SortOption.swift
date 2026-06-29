@@ -49,16 +49,9 @@ enum SortOption: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 方向箭头（用于工具栏按钮上的小图标）
-    var directionIcon: String {
-        switch self {
-        case .importedAtDesc, .fileSizeDesc, .filenameDesc: return "arrow.down"
-        case .importedAtAsc, .fileSizeAsc, .filenameAsc:    return "arrow.up"
-        // V5.87: line.3.horizontal (3 条细线) 视觉重量不足, 跟 clock/externaldrive 实心 icon 不一致
-        //   改 arrow.up.arrow.down (有'上下排'语义, 跟 asc/desc 主题一致, 视觉重量跟其他 icon 相当)
-        case .customOrder:                                  return "arrow.up.arrow.down"
-        }
-    }
+    // V6.95.51 (P3 清理): 删 directionIcon — 0 reader
+    //   V5.78 起改用 OptionListItem.iconName (跟 sortCategoryIcon 合并), directionIcon 无人用
+    //   之前是方向箭头 (up/down) 单独 helper, 现在 iconName 已含方向
 
     /// V5.39.3: 工具栏按钮 SF Symbol——按字段类型 + 方向合成
     ///   排序菜单按钮的 image 跟着当前 sortOption 走 (ContentView 推)

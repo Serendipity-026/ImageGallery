@@ -54,35 +54,11 @@ enum PhotoOrientation: UInt32, CaseIterable {
     }
 
     /// 水平 flip (左右镜像)
-    // V6.58 (audit P1.2): 之前 `.left → .rightMirrored` 错误 — 水平 flip 是 parity 改变
-    //   (mirrored ↔ non-mirrored), 不应改旋转方向. 之前实现让用户得到旋转+翻转
-    //   (180° 偏离意图). 现在保持旋转方向, 只切 mirrored.
-    var horizontalFlip: PhotoOrientation {
-        switch self {
-        case .up: return .upMirrored
-        case .down: return .downMirrored
-        case .left: return .leftMirrored
-        case .right: return .rightMirrored
-        case .upMirrored: return .up
-        case .downMirrored: return .down
-        case .leftMirrored: return .left
-        case .rightMirrored: return .right
-        }
-    }
-
-    /// 垂直 flip (上下镜像)
-    var verticalFlip: PhotoOrientation {
-        switch self {
-        case .up: return .downMirrored
-        case .down: return .upMirrored
-        case .left: return .leftMirrored
-        case .right: return .rightMirrored
-        case .upMirrored: return .down
-        case .downMirrored: return .up
-        case .leftMirrored: return .left
-        case .rightMirrored: return .right
-        }
-    }
+    // V6.95.51 (P3 清理): 删 horizontalFlip + verticalFlip — 0 reader
+    //   V6.58 (audit P1.2) 加这 2 个 helper 修左右/上下 flip 语义错
+    //   实际未接入 UI (V6.22.1 EXIF 写入走 ImageIO metadata, 不调 .horizontalFlip/.verticalFlip)
+    //   UI 也没暴露 flip 操作 (Photos 真版也没有单独 flip 按钮, 只 rotate)
+    //   真需要 flip 时 (例如未来 PDF/UI 接入), 重新加 helper
 }
 
 /// V6.22.1: EXIF orientation 写入文件 + ThumbnailCache invalidate
