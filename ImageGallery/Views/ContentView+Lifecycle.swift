@@ -243,6 +243,22 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: .markupRequested)) { _ in
                 model.grid.showingMarkupSheet = true
             }
+            // V6.95.50: Edit menu ⌘A/⌘D 桥接 — 跟 .markupRequested / .speakRequested 同 pattern
+            //   Edit menu button post .selectAllRequested / .deselectAllRequested (ImageGalleryApp.swift:371-377)
+            //   通知发出方已有, 这里补接收方 — 否则 Edit menu ⌘A 抢了快捷键后无人响应 (P1 bug)
+            //   复用 ContentView 已有的 onSelectAll / onSelectionEscape closure
+            //     - onSelectAll: model.grid.selection = ...settingAll(in: visiblePhotos) (ContentView.swift:237)
+            //     - onSelectionEscape: model.grid.selection = .empty (ContentView.swift:250)
+            //   跟 ContentView+GridInput.swift:67 的 .onKeyPress("a") 是双入口:
+            //     - Edit menu 路径: ⌘A 走系统 menu 拦截 → 通知 → 这里
+            //     - 主窗口焦点路径: ⌘A 走 .onKeyPress → onSelectAll() 直接调
+            //   两条路径都收敛到 onSelectAll / onSelectionEscape, 行为一致
+            .onReceive(NotificationCenter.default.publisher(for: .selectAllRequested)) { _ in
+                onSelectAll()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .deselectAllRequested)) { _ in
+                onSelectionEscape()
+            }
             // V6.74.2: 删 .onChange(of: filterState.activeCount) → ToolbarController.shared.filterActiveCount = count
             //   ToolbarController 整文件删, SwiftUI .toolbar 红圈 badge 直接读 filterState.activeCount (MainSplitView.swift:133)
             // V5.62-2: 外部 filterState 变化推送 (如 chip × 删除, ActiveFiltersBar 弹 Menu 删)

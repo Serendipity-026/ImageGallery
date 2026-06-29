@@ -558,7 +558,25 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         //   保留 .toolbarRole(.editor) — editor role 影响 item 视觉锤/间距, 跟磨砂玻璃独立
         //   macOS 系统默认 toolbar 已有微妙 separator/divider, 不需要 SwiftUI 手动铺材质
         .toolbarRole(.editor)  // macOS 14+ — editor toolbar role (Photos 真版)
-        .onDrop(of: [.fileURL], isTargeted: $isDropTargeted, perform: onDrop)
+        // V6.95.50 (drop import bug fix): .onDrop(of: [.fileURL]) → .dropDestination(for: URL.self)
+        //   之前: .onDrop(of: [.fileURL]) 跟 cell .draggable 的 ProxyRepresentation(fileURL) 同 type
+        //         → 用户拖选已选 cell 时外层 onDrop 也识别 fileURL → isDropTargeted=true → 弹 import overlay
+        //         (用户反馈 "拖选照片时弹出来导入提示")
+        //   现在: .dropDestination(for: URL.self) 走 SwiftUI Transferable API (新),
+        //         内部 self-source check 识别 "这是从自己 cell 拖出的", 不触发外部 drop target
+        //         拖外部 fileURL (Finder) 仍然正常触发 import
+        //   范式: macOS 14+ 推荐 .dropDestination(for:) 替代 .onDrop(of:)
+        .dropDestination(for: URL.self) { urls, _ in
+            // 调用原 onDrop callback 处理
+            // 包装为 NSItemProvider 兼容 — 内部 importVM.handleDrop 接受 [NSItemProvider]
+            // V6.95.50: 简化 — 直接处理 URL 列表
+            let providers = urls.map { url in
+                NSItemProvider(object: url as NSURL)
+            }
+            return onDrop(providers)
+        } isTargeted: { targeted in
+            isDropTargeted = targeted
+        }
         .overlay {
             if isDropTargeted {
                 dropOverlay

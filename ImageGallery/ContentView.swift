@@ -43,6 +43,8 @@ struct ContentView: View {
     // V3.7.1: 框选进行中的 rect (caller 持有, BoxSelectionGesture 写)
     //   用于 overlay 显示 2pt accent border + "已选 N 张" floating label
     @State private var boxSelectionRect: CGRect? = nil
+    // V6.95.50 (P0-B): cursor point — badge 跟随
+    @State private var marqueeCursorPoint: CGPoint? = nil
     // V6.17.0: 改名 isBoxSelecting → isMarqueeActive (真矩形圈选, 不是简化 "全选可见")
     //   state 留在 ContentView (overlay + selection binding 都要), 但 gesture 移到 PhotoGridView
     //   通过 binding 透传 — cell frames 在 photoGrid-local 算, gesture 也挂那, hit test 对得上
@@ -51,6 +53,10 @@ struct ContentView: View {
     }
     private var marqueeRectBinding: Binding<CGRect?> {
         Binding(get: { boxSelectionRect }, set: { boxSelectionRect = $0 })
+    }
+    // V6.95.50 (P0-B): cursor point binding 透传
+    private var marqueeCursorPointBinding: Binding<CGPoint?> {
+        Binding(get: { marqueeCursorPoint }, set: { marqueeCursorPoint = $0 })
     }
 
     // 拖拽状态
@@ -252,9 +258,10 @@ struct ContentView: View {
                 onMigrateFavoriteToRating: { Photo.migrateFavoriteToRating(in: allPhotos, context: modelContext) }
             )
         }
-    .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
-        model.importVM.handleDrop(providers: providers)
-    }
+        // V6.95.50 (drop import bug fix): 删外层 .onDrop — 跟 MainSplitView (L561) 重复
+        //   之前双 .onDrop 导致: 用户拖选 cell → cell .draggable 暴露 fileURL →
+        //   外层 + 内层两个 .onDrop 都识别 → isDropTargeted=true → 弹 import overlay
+        //   现在: 只 MainSplitView 挂, 单 .onDrop 正常
     }
 
     // V5.52-3: @Bindable shadow @State model——macOS 14+ 推荐模式
@@ -391,9 +398,8 @@ struct ContentView: View {
                 onToggleSortDirection: { model.toggleSortDirection() }
                 // V6.74.5: 删 onToggleDetail 注入 — ⓘ 按钮从 toolbar 撤掉, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
             ),
-            // V6.95.16.9: V6.95.16.3 加的 floatingToolbar 调用 (在 searchText 前) 已删
-            //   V6.95.16.8 commit 时只删了 allTags 后的 floatingToolbar 调用, 漏了这里
-            //   MainSplitView.floatingToolbar 用默认 false
+            // V6.95.16.8-9: 删 floatingToolbar 调用 (init 参数 + ContentView 调用)
+            //   MainSplitView.floatingToolbar 用默认 false (改 @AppStorage 内部读)
             searchText: Bindable(model.grid).searchText,
             sortOption: bindableGrid.sortOption,
             viewMode: Bindable(model).viewMode,
@@ -539,7 +545,8 @@ struct ContentView: View {
                 //   PhotoGridView 内部 photoGrid 的 GeometryReader 算 cell frames,
                 //   gesture 挂 photoGrid, 跟 cell frames 同坐标系
                 isMarqueeActive: isMarqueeActiveBinding,
-                marqueeRect: marqueeRectBinding
+                marqueeRect: marqueeRectBinding,
+                marqueeCursorPoint: marqueeCursorPointBinding
             )
         case .list:
             // V5.60-3: 合并 PhotoListPane + PhotoTimelinePane → PhotoListOrTimelinePane

@@ -62,6 +62,8 @@ struct PhotoGridPane: View {
     // V6.17.0: 矩形圈选 state 透传 (跟 selection 同路径, gesture 挂在 PhotoGridView 内部)
     let isMarqueeActive: Binding<Bool>
     let marqueeRect: Binding<CGRect?>
+    // V6.95.50 (P0-B): cursor point 透传 — badge 跟 cursor
+    let marqueeCursorPoint: Binding<CGPoint?>
 
     var body: some View {
         PhotoGridView(
@@ -69,6 +71,7 @@ struct PhotoGridPane: View {
             // V6.17.0: 矩形圈选 state 紧跟 selection (init 参数顺序)
             isMarqueeActive: isMarqueeActive,
             marqueeRect: marqueeRect,
+            marqueeCursorPoint: marqueeCursorPoint,
             folder: folder,
             tag: tag,
             searchText: searchText,

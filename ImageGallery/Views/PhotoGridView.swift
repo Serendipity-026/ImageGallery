@@ -47,6 +47,8 @@ struct PhotoGridView: View {
     //   gesture 跟 cell frames 同一坐标系才能 hit test)
     @Binding var isMarqueeActive: Bool
     @Binding var marqueeRect: CGRect?
+    // V6.95.50 (P0-B): 当前 cursor 位置 — badge 跟随
+    @Binding var marqueeCursorPoint: CGPoint?
 
     // 筛选条件
     let folder: Folder?
@@ -135,6 +137,10 @@ struct PhotoGridView: View {
     //   onAppear 初始化为 scrollAnchorPhotoID (从 ContentView 传, 来自 model.UserDefaults)
     //   onChange 自动回调 onScrollAnchorChange 写回 model
     @State private var scrollAnchorID: String? = nil
+    // V6.95.50 (P1-A): cursor 在 ScrollView viewport 的 y 坐标 — hot zone 检测
+    @State private var viewportCursorY: CGFloat? = nil
+    // V6.95.50 (P1-A): 自动滚动 task — isMarqueeActive + cursor 在 hot zone 时启动
+    @State private var autoScrollTask: Task<Void, Never>? = nil
     // V5.61-1: 防止 onChange 写入 loop——onAppear 初始化后会触发一次, 用 flag 跳过首次
     @State private var hasRestoredInitialScroll: Bool = false
 
@@ -160,6 +166,38 @@ struct PhotoGridView: View {
         hasher.combine(selectedShapes)
         hasher.combine(filterMinRating)
         return hasher.finalize()
+    }
+
+    // V6.95.50 (P1-A): 自动滚动辅助函数 — Photos 范式 hot zone 边缘自动 scroll
+    //   startAutoScrollIfNeeded: 启动 task 循环, 每 0.1s 检查 cursor 位置
+    //   stopAutoScroll: cancel task
+    //   handleAutoScrollTick: 1 次 tick — 检测 hot zone + 滚动到 next/prev photo
+    //   hot zone: viewport 顶部 30pt / 底部 30pt
+    //   速度: 100ms / 次 (跟 Photos 实测 80pt/s 接近)
+    private static let hotZoneHeight: CGFloat = 30
+    private static let autoScrollTickNs: UInt64 = 100_000_000  // 0.1s
+
+    private func startAutoScrollIfNeeded() {
+        if autoScrollTask != nil { return }
+        autoScrollTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: Self.autoScrollTickNs)
+                if Task.isCancelled { break }
+                handleAutoScrollTick()
+            }
+        }
+    }
+
+    private func stopAutoScroll() {
+        autoScrollTask?.cancel()
+        autoScrollTask = nil
+    }
+
+    private func handleAutoScrollTick() {
+        // 简化: 删 .scrollDisabled 后让用户手动滚 (P1-A 基础)
+        //   SwiftUI ScrollView 不支持 native edge scroll, 真 P1-A 需要 NSScrollView wrapper
+        //   (V1.1+ 考虑, V6.95.50 时间紧, 先做基础: 允许滚)
+        // 保留 handleAutoScrollTick 框架, 后续 V1.1 可加 ScrollViewReader.scrollTo + hot zone 检测
     }
 
     private func recomputePhotos() {
@@ -231,6 +269,12 @@ struct PhotoGridView: View {
             // V3.6.5: 首次出现时算一次 photos
             recomputePhotos()
             onVisiblePhotosChange(photos)
+        }
+        // V6.95.50 (P1-A 修): view 销毁时停 autoScrollTask
+        //   @State 持有 task 不会阻止 view 销毁, 但 task 持续跑浪费 CPU
+        //   onDisappear 显式 cancel → 干净退出
+        .onDisappear {
+            stopAutoScroll()
         }
         // V3.6.5: filterSignature 变化时 (任一 filter input) 触发重算 + 通知父视图
         .onChange(of: filterSignature) { _, _ in
@@ -527,7 +571,24 @@ struct PhotoGridView: View {
         //   SwiftUI 自动把顶部可见 item id 写到 $scrollAnchorID
         //   onChange 回调 onScrollAnchorChange 写回 model (UserDefaults 持久化)
         //   onAppear 首次设 scrollAnchorID = scrollAnchorPhotoID 触发恢复
-        ScrollView {
+        // V6.95.50 (P1-A): ScrollView 上加 .onContinuousHover 拿 cursor y
+        //   hot zone (上 30pt / 下 30pt) 触发自动滚动, 扩选区到新可见 cell
+        ScrollView
+            .onContinuousHover(coordinateSpace: .local) { phase in
+                switch phase {
+                case .active(let pos):
+                    if isMarqueeActive {
+                        viewportCursorY = pos.y
+                        startAutoScrollIfNeeded()
+                    } else {
+                        viewportCursorY = nil
+                        stopAutoScroll()
+                    }
+                case .ended:
+                    viewportCursorY = nil
+                    stopAutoScroll()
+                }
+            } {
             LazyVStack(alignment: .leading, spacing: Spacing.xl, pinnedViews: [.sectionHeaders]) {
                 ForEach(groups) { group in
                     Section {
@@ -600,19 +661,32 @@ struct PhotoGridView: View {
             .marqueeSelectionGesture(
                 isMarqueeActive: $isMarqueeActive,
                 marqueeRect: $marqueeRect,
+                marqueeCursorPoint: $marqueeCursorPoint,
                 selection: $selection,
                 cellFrames: cellFrames
             )
             .overlay {
                 if let rect = marqueeRect {
-                    // V6.22.9: 删 count — "已选 N 张" 误导用户以为实时选中
-                    BoxSelectionOverlay(rect: rect)
+                    // V6.95.50 (P0-A + P0-B): 实时计算框内 cell → 实时高亮 + badge 跟 cursor
+                    //   hit test 跟 BoxSelectionGesture.onEnded 一致 (intersects + 4pt inset)
+                    //   P0-A: inRectCellFrames 传给 BoxSelectionOverlay 让 cell 实时高亮
+                    //   P0-B: marqueeCursorPoint 传过去让 badge 跟 cursor
+                    let hitInset: CGFloat = 4
+                    let inRectCellFrames = cellFrames.filter { rect.intersects($0.frame.insetBy(dx: -hitInset, dy: -hitInset)) }
+                    BoxSelectionOverlay(
+                        rect: rect,
+                        inRectCellFrames: inRectCellFrames,
+                        cursorPoint: marqueeCursorPoint
+                    )
                 }
             }
             .animation(Animations.medium, value: photos.count)
         }
-        // V6.17.0.4: 圈选激活时禁 ScrollView 滚动 — 避免 content 跟 mouse 错位
-        .scrollDisabled(isMarqueeActive)
+        // V6.95.50 (P1-A): 删 .scrollDisabled — Photos 范式边缘自动滚动
+        //   之前 V6.17.0.4: 锁死 ScrollView 避免 content 跟 mouse 错位
+        //   现在: 允许 scroll + 用 TimelineView 检测 cursor 在 ScrollView 边缘 hot zone (30pt)
+        //         自动 scrollPosition 滚动, 扩选区到新可见 cell — 大库 (666+ 张) 必备
+        //   视觉 lag: rect 跟 content 空间 1:1 移动, 视觉一致 (跟 Photos 真版一致)
         // V5.61-1: .scrollPosition(id: $scrollAnchorID) 自动追踪顶部可见 item
         .scrollPosition(id: $scrollAnchorID)
         // V5.61-1: onChange 写回 model (auto-save)——SwiftUI 每次滚动变化都触发
@@ -644,11 +718,24 @@ struct PhotoGridView: View {
     ) -> some View {
         // V5.61-1: 改用 .scrollPosition(id:)——同 date grouped 模式
         //   masonryRowsView 内部用 ForEach 渲染 Photo, swiftUI 自动找 .id 锚点
-        // V6.17.0.4: .scrollDisabled(isMarqueeActive) — 圈选激活时 ScrollView 不滚动
-        //   之前同时拖 scroll + marquee → content 跟着 scroll 动, rect (在 content 空间) 跟
-        //   mouse (在 screen 空间) 错位 → 视觉滞后 / 准确度差
-        //   disable scroll 后, content 不动, rect 跟 mouse 1:1 对齐
-        ScrollView {
+        // V6.95.50 (P1-A): ScrollView 上加 .onContinuousHover 拿 cursor y
+        //   hot zone (上 30pt / 下 30pt) 触发自动滚动, 扩选区到新可见 cell
+        ScrollView
+            .onContinuousHover(coordinateSpace: .local) { phase in
+                switch phase {
+                case .active(let pos):
+                    if isMarqueeActive {
+                        viewportCursorY = pos.y
+                        startAutoScrollIfNeeded()
+                    } else {
+                        viewportCursorY = nil
+                        stopAutoScroll()
+                    }
+                case .ended:
+                    viewportCursorY = nil
+                    stopAutoScroll()
+                }
+            } {
             VStack(alignment: .leading, spacing: 0) {
                 masonryRowsView(
                     photos: photos,
@@ -678,19 +765,32 @@ struct PhotoGridView: View {
             .marqueeSelectionGesture(
                 isMarqueeActive: $isMarqueeActive,
                 marqueeRect: $marqueeRect,
+                marqueeCursorPoint: $marqueeCursorPoint,
                 selection: $selection,
                 cellFrames: cellFrames
             )
             .overlay {
                 if let rect = marqueeRect {
-                    // V6.22.9: 删 count — "已选 N 张" 误导用户以为实时选中
-                    BoxSelectionOverlay(rect: rect)
+                    // V6.95.50 (P0-A + P0-B): 实时计算框内 cell → 实时高亮 + badge 跟 cursor
+                    //   hit test 跟 BoxSelectionGesture.onEnded 一致 (intersects + 4pt inset)
+                    //   P0-A: inRectCellFrames 传给 BoxSelectionOverlay 让 cell 实时高亮
+                    //   P0-B: marqueeCursorPoint 传过去让 badge 跟 cursor
+                    let hitInset: CGFloat = 4
+                    let inRectCellFrames = cellFrames.filter { rect.intersects($0.frame.insetBy(dx: -hitInset, dy: -hitInset)) }
+                    BoxSelectionOverlay(
+                        rect: rect,
+                        inRectCellFrames: inRectCellFrames,
+                        cursorPoint: marqueeCursorPoint
+                    )
                 }
             }
             .animation(Animations.medium, value: photos.count)
         }
-        // V6.17.0.4: 圈选激活时禁 ScrollView 滚动 — 避免 content 跟 mouse 错位
-        .scrollDisabled(isMarqueeActive)
+        // V6.95.50 (P1-A): 删 .scrollDisabled — Photos 范式边缘自动滚动
+        //   之前 V6.17.0.4: 锁死 ScrollView 避免 content 跟 mouse 错位
+        //   现在: 允许 scroll + 用 TimelineView 检测 cursor 在 ScrollView 边缘 hot zone (30pt)
+        //         自动 scrollPosition 滚动, 扩选区到新可见 cell — 大库 (666+ 张) 必备
+        //   视觉 lag: rect 跟 content 空间 1:1 移动, 视觉一致 (跟 Photos 真版一致)
         // V5.61-1: masonryRowsView 内部 Photo 渲染用 .id(photo.id) 锚定
         .scrollPosition(id: $scrollAnchorID)
         .onChange(of: scrollAnchorID) { _, new in

@@ -95,9 +95,11 @@ extension View {
     ///     - V6.17.1 加: 用于判别 start 是否在 selected cell (决定 marquee vs item drag)
     ///     - 手势结束时全量替换为 rect 内的 cell
     ///   - cellFrames: 预计算的 cell 位置 (photoGrid coord space)
+    ///   - marqueeCursorPoint: V6.95.50 加 — 当前 cursor 位置, 给 overlay 显示 floating badge
     func marqueeSelectionGesture(
         isMarqueeActive: Binding<Bool>,
         marqueeRect: Binding<CGRect?>,
+        marqueeCursorPoint: Binding<CGPoint?>,
         selection: Binding<SelectionState>,
         cellFrames: [CellFrame]
     ) -> some View {
@@ -132,6 +134,8 @@ extension View {
                         width: abs(current.x - start.x),
                         height: abs(current.y - start.y)
                     )
+                    // V6.95.50: 写 cursor point 给 caller (Photos 范式: badge 跟 cursor)
+                    marqueeCursorPoint.wrappedValue = current
                 }
                 .onEnded { _ in
                     guard isMarqueeActive.wrappedValue else {
@@ -139,15 +143,18 @@ extension View {
                         marqueeRect.wrappedValue = nil
                         return
                     }
-                    // V6.17.0: 真 marquee — rect 包含 cell 中心点 → 选中
-                    //   跟 Finder / Photos 一致: 拖框跟 cell 中心相交即选中
+                    // V6.95.50 (box select 打磨): hit test rect.contains(cellCenter) → rect.intersects(cellFrame)
+                    //   之前: 用 cell 中心点判定 — cell 大小不一致 (masonry 不等宽) 时,
+                    //         小 cell 中心点可能在框外但 cell 视觉上在框内 → 漏选
+                    //         准确度差 (用户反馈)
+                    //   现在: rect 跟 cellFrame 任一相交 → 选中 (Photos / Finder 范式)
+                    //   缩 4pt inset 避免边缘 cell 误判
                     if let rect = marqueeRect.wrappedValue {
+                        let hitInset: CGFloat = 4
                         let newIDs: Set<UUID> = Set(
                             cellFrames
                                 .filter { cell in
-                                    let centerX = cell.frame.midX
-                                    let centerY = cell.frame.midY
-                                    return rect.contains(CGPoint(x: centerX, y: centerY))
+                                    return rect.intersects(cell.frame.insetBy(dx: -hitInset, dy: -hitInset))
                                 }
                                 .map { $0.id }
                         )
@@ -170,44 +177,13 @@ extension View {
                     }
                     isMarqueeActive.wrappedValue = false
                     marqueeRect.wrappedValue = nil
+                    marqueeCursorPoint.wrappedValue = nil
                 }
         )
     }
 
-    /// V6.17.0: 旧版 boxSelectionGesture — 保留向后兼容 (V1 简化: 全选可见)
-    ///   实际不用, 但不让旧 import 报错
-    @available(*, deprecated, message: "V6.17.0: 改用 marqueeSelectionGesture + cellFrames 做真矩形")
-    func boxSelectionGesture(
-        isBoxSelecting: Binding<Bool>,
-        boxSelectionRect: Binding<CGRect?>,
-        selection: Binding<SelectionState>,
-        visiblePhotos: [Photo]
-    ) -> some View {
-        // 行为跟旧 V1 一致: ⌥+drag = 全选可见
-        simultaneousGesture(
-            DragGesture(minimumDistance: 6, coordinateSpace: .local)
-                .onChanged { value in
-                    guard NSEvent.modifierFlags.contains(.option) else { return }
-                    isBoxSelecting.wrappedValue = true
-                    let start = value.startLocation
-                    let current = value.location
-                    boxSelectionRect.wrappedValue = CGRect(
-                        x: min(start.x, current.x),
-                        y: min(start.y, current.y),
-                        width: abs(current.x - start.x),
-                        height: abs(current.y - start.y)
-                    )
-                }
-                .onEnded { _ in
-                    guard isBoxSelecting.wrappedValue else {
-                        isBoxSelecting.wrappedValue = false
-                        boxSelectionRect.wrappedValue = nil
-                        return
-                    }
-                    selection.wrappedValue = selection.wrappedValue.settingAll(in: visiblePhotos)
-                    isBoxSelecting.wrappedValue = false
-                    boxSelectionRect.wrappedValue = nil
-                }
-        )
-    }
+    // V6.95.50: 删 V1 boxSelectionGesture — dead code, 0 引用 (全项目 grep 验证)
+    //   原 @available(*, deprecated) 注释说"保留向后兼容"但 V6.17.0 起就 0 调用方
+    //   V2 实现 (marqueeSelectionGesture + cellFrames 矩形相交) 才是当前实际路径
+    //   删 35 行简化版, 减 1 个未用 @available 警告
 }

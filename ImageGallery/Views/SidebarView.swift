@@ -88,8 +88,12 @@ struct SidebarView: View {
     //   旧版 SidebarSectionHeader (V6.61 删) 用 storageKey 自管 UserDefaults, 但 Section content 永远显示
     //   新版 @AppStorage 在 SidebarView 持有, 共享给 header (chevron) + content (if 包裹)
     //   关键: 同一个 binding 让点击 header 真正控制 content 可见性
-    @AppStorage("sidebar.section.library") private var isLibraryExpanded: Bool = true
-    // V6.23 (Bug fix): smart folders 独立 section 持久化 — 跟 library/folders/tags 平级
+    // 2026-06-29 (B1-B6 改造 V6.95.50): 5 段 → 3 段扁平化
+    //   删 isLibraryExpanded (我的图馆 段消失)
+    //   加 isMoreExpanded (更多项目 段: 待整理/重复图/最近7天/大图/最近删除)
+    //   加 isAlbumsExpanded (相簿 段: 智能文件夹 + 我的文件夹)
+    @AppStorage("sidebar.section.more") private var isMoreExpanded: Bool = true
+    @AppStorage("sidebar.section.albums") private var isAlbumsExpanded: Bool = true
     @AppStorage("sidebar.section.smartFolders") private var isSmartFoldersExpanded: Bool = true
     @AppStorage("sidebar.section.folders") private var isFoldersExpanded: Bool = true
     @AppStorage("sidebar.section.tags") private var isTagsExpanded: Bool = true
@@ -155,21 +159,47 @@ struct SidebarView: View {
             //   4. 最近删除（单独 section，底部独立入口）
             //   5. 存储信息（在 List 外，固定在侧栏底部）
 
-            // ─── 我的图馆 ───
-            DisclosureGroup(isExpanded: $isLibraryExpanded) {
-                sidebarRow(icon: "photo.on.rectangle.angled", label: Copy.sidebarAll, count: libraryStats.inLibraryCount, target: .all)
+            // 2026-06-29 (B1-B6 改造 V6.95.50): 我的图馆 5 行 → 3 段扁平化
+            //   取消"图库" DisclosureGroup, "全部" 不再单独显示 (用户从 selection 默认 .all 进入图库视图)
+            //   5 行 (待整理/重复图/最近7天/大图) + 最近删除 → "更多项目" section
+            //   智能文件夹 + 我的文件夹 → "相簿" section (Photos 真版命名)
+            //   命名: "我的图馆" → "图库", "我的文件夹" → "相簿" (跟 Photos 真版一致)
+            //   Photos 真版: 顶部无 "图库" 段, "全部" 默认 selection, 视觉更紧凑
+
+            // ─── 更多项目 (待整理/重复图/最近7天/大图/最近删除) ───
+            DisclosureGroup(isExpanded: $isMoreExpanded) {
                 sidebarRow(icon: "tray", label: Copy.sidebarUnfiled, count: libraryStats.unfiledCount, target: .unfiled)
                 if libraryStats.duplicatePhotoCount > 0 {
                     sidebarRow(icon: "doc.on.doc", label: Copy.sidebarDuplicates, count: libraryStats.duplicatePhotoCount, target: .duplicates, iconColor: SidebarStyle.iconColorDuplicate)
                 }
                 sidebarRow(icon: "clock.arrow.circlepath", label: Copy.sidebarRecent7Days, count: libraryStats.recent7DaysCount, target: .recent7Days, iconColor: SidebarStyle.iconColorRecent)
                 sidebarRow(icon: "externaldrive", label: Copy.sidebarLargeFiles, count: libraryStats.largeFilesCount, target: .largeFiles, iconColor: SidebarStyle.iconColorLarge)
+                // V6.95.50: 最近删除 内嵌在 '更多项目' 段底部, 跟 DisclosureGroup 展开同步
+                sidebarRow(
+                    icon: "trash",
+                    label: Copy.sidebarRecentlyDeleted,
+                    count: libraryStats.trashedCount,
+                    target: .recentlyDeleted,
+                    iconColor: libraryStats.trashedCount > 0 ? SidebarStyle.iconColorTrash : nil
+                )
+                .dropDestination(for: URL.self) { urls, _ in
+                    handleTrashDrop(urls: urls)
+                } isTargeted: { isTargeted in
+                    isTrashDropTargeted = isTargeted
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.sm)
+                        .fill(isTrashDropTargeted ? Surface.warningOrange.opacity(0.28) : Color.clear)
+                        .padding(-4)
+                )
+                .animation(Animations.interactive, value: isTrashDropTargeted)
             } label: {
-                SidebarSectionHeader(Copy.sidebarSectionLibrary, isExpanded: $isLibraryExpanded)
+                SidebarSectionHeader(Copy.sidebarMoreItems, isExpanded: $isMoreExpanded)
             }
 
-            // ─── 智能文件夹（DisclosureGroup + 底部新建入口）───
-            Section {
+            // ─── 相簿 (智能文件夹 + 我的文件夹, Photos 真版命名) ───
+            DisclosureGroup(isExpanded: $isAlbumsExpanded) {
+                // 智能文件夹 (内嵌 DisclosureGroup 保持子段折叠独立)
                 DisclosureGroup(isExpanded: $isSmartFoldersExpanded) {
                     ForEach(smartFolders) { sf in
                         smartFolderRow(sf)
@@ -180,25 +210,27 @@ struct SidebarView: View {
                 } label: {
                     SidebarSectionHeader(Copy.sidebarSectionSmartFolders, isExpanded: $isSmartFoldersExpanded)
                 }
-            }
 
-            // ─── 我的文件夹 ───
-            DisclosureGroup(isExpanded: $isFoldersExpanded) {
+                // 我的文件夹
                 // V6.95.10 (V-4 P2 T12): folder 拖拽排序
                 //   .onMove 接 source/destination IndexSet/Int, moveFolders 更新 order
                 //   拖动期间 EditMode 必须 .active (用 EditButton 切换)
-                ForEach(folders) { folder in
-                    folderSidebarRow(folder)
-                }
-                .onMove(perform: moveFolders)
-                SidebarFooterButton {
-                    newFolderName = ""
-                    showingNewFolderAlert = true
+                DisclosureGroup(isExpanded: $isFoldersExpanded) {
+                    ForEach(folders) { folder in
+                        folderSidebarRow(folder)
+                    }
+                    .onMove(perform: moveFolders)
+                    SidebarFooterButton {
+                        newFolderName = ""
+                        showingNewFolderAlert = true
+                    } label: {
+                        Label(Copy.newFolder, systemImage: "plus.circle")
+                    }
                 } label: {
-                    Label(Copy.newFolder, systemImage: "plus.circle")
+                    SidebarSectionHeader(Copy.sidebarSectionFolders, isExpanded: $isFoldersExpanded)
                 }
             } label: {
-                SidebarSectionHeader(Copy.sidebarSectionFolders, isExpanded: $isFoldersExpanded)
+                SidebarSectionHeader(Copy.sidebarSectionAlbums, isExpanded: $isAlbumsExpanded)
             }
 
             // ─── 标签 ───
@@ -232,33 +264,8 @@ struct SidebarView: View {
                 SidebarSectionHeader(Copy.sidebarSectionTags, isExpanded: $isTagsExpanded)
             }
 
-            // ─── Section 4: 最近删除（单独 section，底部入口）───
-            Section {
-                sidebarRow(
-                    icon: "trash",
-                    label: Copy.sidebarRecentlyDeleted,
-                    count: libraryStats.trashedCount,
-                    target: .recentlyDeleted,
-                    // V4.6.0: 改用 SidebarStyle.iconColorTrash token
-                    iconColor: libraryStats.trashedCount > 0 ? SidebarStyle.iconColorTrash : nil
-                )
-                // V3.6.12: 拖拽缩略图到 trash 行直接 recycle
-                .dropDestination(for: URL.self) { urls, _ in
-                    handleTrashDrop(urls: urls)
-                } isTargeted: { isTargeted in
-                    isTrashDropTargeted = isTargeted
-                }
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.sm)
-                        .fill(isTrashDropTargeted ? Surface.warningOrange.opacity(0.28) : Color.clear)
-                        .padding(-4)
-                )
-                .animation(Animations.interactive, value: isTrashDropTargeted)
-            }
-            // V6.22.6 (Bug 3): 删 section header — user 决定 row 自己说话, 不要重复 section 标题
-            //   原 chevron 也消失 (issue 3 的 "下拉菜单" 取消)
-            //   保留 row 视觉, 加 trash icon + label + count, 清晰可点
-        }
+        }  // 2026-06-29: 最近删除 已内嵌到 "更多项目" DisclosureGroup 内部, 此处不重复
+
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
         .listRowSeparator(.hidden)

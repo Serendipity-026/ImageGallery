@@ -100,11 +100,21 @@ enum Copy {
     static let sidebarLargeFiles = String(localized: "sidebarLargeFiles", defaultValue: "大图（>5MB）")
     static let sidebarRecentlyDeleted = String(localized: "sidebarRecentlyDeleted", defaultValue: "回收站")
     // section header
-    static let sidebarSectionLibrary = String(localized: "sidebarSectionLibrary", defaultValue: "我的图馆")
+    // 2026-06-29 (B1-B6 改造 V6.95.50): sidebar 段重命名
+    //   "我的图馆" → "图库" (跟 Photos 真版一致)
+    //   "我的文件夹" → "相簿" (跟 Photos 真版一致)
+    //   新增 "更多项目" 段 (收纳: 待整理/重复图/最近7天/大图/最近删除)
+    // V6.95.50: 删 sidebarSectionLibrary "图库" — B1-B6 改造后 0 引用
+    //   SidebarView 5 段 → 3 段扁平化 (图馆 + 智能文件夹 + 我的文件夹 + 标签 → 图馆 + 智能文件夹 + 相簿)
+    //   "图库" 段名跟我的图馆 (我的图馆/我的图片) 视觉撞名, 整段已删
+    // V6.95.50: 新增 "更多项目" 段 (Photos 真版范式)
+    static let sidebarMoreItems = String(localized: "sidebarMoreItems", defaultValue: "更多项目")
+    // V6.95.50: 新增 "相簿" 段 (智能文件夹 + 我的文件夹 合并段名)
+    static let sidebarSectionAlbums = String(localized: "sidebarSectionAlbums", defaultValue: "相簿")
     // V6.23 (Bug fix): 智能文件夹独立 section — 之前跟"我的图馆"合并, "+" 在 Library header 语义错位
     //   Photos.app 范式: Smart Albums 独立 section, 跟 Library 平级; Folders/Tags 也是独立 section
     static let sidebarSectionSmartFolders = String(localized: "sidebarSectionSmartFolders", defaultValue: "智能文件夹")
-    static let sidebarSectionFolders = String(localized: "sidebarSectionFolders", defaultValue: "我的文件夹")
+    static let sidebarSectionFolders = String(localized: "sidebarSectionFolders", defaultValue: "我的文件夹")  // V6.95.50: 段名独立保留, 跟 sidebarSectionAlbums (相簿 段) 区分
     static let sidebarSectionTags = String(localized: "sidebarSectionTags", defaultValue: "标签")
     static let sidebarSectionRecycleBin = String(localized: "sidebarSectionRecycleBin", defaultValue: "最近删除")
     // 标签 section 空态
@@ -581,6 +591,10 @@ enum Copy {
     //   名字仍叫 onboardingMarqueeTitle 是历史原因 (V6.21.0 MarqueeHintView 加时复用)
     //   改名 marqueeHintTitle 是 future cleanup — 当前跳过避免 xcstrings 14 entry 迁移
     static let onboardingMarqueeTitle = String(localized: "onboardingMarqueeTitle", defaultValue: "拖动鼠标框选多张照片")
+    // V6.95.50: 框选 drag 期间 floating label 文案
+    //   跟 V6.22.9 砍掉的"已选 N 张"区别: drag 实时框内 cell 数量,不是已选状态
+    // V6.95.50 (P0-B): 文案从 "范围内" 改 "已选" — 配合 P0-A cell 实时变色, 视觉跟语义一致
+    static let marqueeCountLabel = String(localized: "marqueeCountLabel", defaultValue: "已选")
 
     // KeyboardShortcutsSheet — ⌘? 速查 6 section 28 entry
     static let shortcutsSectionFile = String(localized: "shortcutsSectionFile", defaultValue: "文件")
@@ -843,6 +857,9 @@ enum Copy {
     // ImageGalleryApp 菜单项 (新文件夹复用 Copy.newFolder)
     static let menuShare = String(localized: "menuShare", defaultValue: "分享…")
     static let menuStartSpeaking = String(localized: "menuStartSpeaking", defaultValue: "开始朗读")
+    // V6.95.50: box select 快捷键菜单文案 (Photos / Finder 范式)
+    static let menuSelectAll = String(localized: "menuSelectAll", defaultValue: "全选")
+    static let menuDeselectAll = String(localized: "menuDeselectAll", defaultValue: "取消全选")
     // ImageImporter — 进度 text (4 段, 1 个无参 + 3 个插值)
     static let importProgressIdle = String(localized: "importProgressIdle", defaultValue: "导入中...")
     static func importProgressActive(_ inserted: Int, total: Int) -> String {

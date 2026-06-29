@@ -27,6 +27,10 @@ extension Notification.Name {
     // V6.94.1: Markup (PencilKit 标注) P0 #3 — Edit menu ⌘M 触发
     //   ContentView .onReceive 监听 → showingMarkup = true → 弹 MarkupSheet
     static let markupRequested = Notification.Name("com.iridescent.ImageGallery.markupRequested")
+    // V6.95.50: box select 快捷键 (Edit menu ⌘A / ⌘D)
+    //   ContentView .onReceive 监听 → 全选 / 取消全选
+    static let selectAllRequested = Notification.Name("com.iridescent.ImageGallery.selectAllRequested")
+    static let deselectAllRequested = Notification.Name("com.iridescent.ImageGallery.deselectAllRequested")
 }
 
 // AppDelegate：处理应用层 macOS 事件
@@ -357,6 +361,20 @@ struct ImageGalleryApp: App {
             //   选 N 张 → 朗读 "已选 N 张照片, 第一张 <filename>" (zh-CN)
             //   AVSpeechSynthesizer 在 model.speakSelection() 实现
             CommandGroup(after: .pasteboard) {
+                Divider()
+                // 2026-06-29 (V6.95.50 box select 打磨): 全选 / 取消全选
+                //   Photos / Finder 范式: ⌘A = 全选当前可见, ⌘D = 取消全选 (注: macOS 标准用 ⌘D 而非 ⌘⌫A)
+                //   走 NotificationCenter 模式 (跟 .speakRequested 同), ContentView+Lifecycle 接
+                //   V6.95.42 之前: 只有手动拖选, 没快捷键, 用户反馈"没拖选功能"
+                //   修法: 补 ⌘A 全选 + ⌘D 取消选择, 让 box select (marquee) 跟快捷键双入口
+                Button(Copy.menuSelectAll) {
+                    NotificationCenter.default.post(name: .selectAllRequested, object: nil)
+                }
+                .keyboardShortcut("a", modifiers: [.command])
+                Button(Copy.menuDeselectAll) {
+                    NotificationCenter.default.post(name: .deselectAllRequested, object: nil)
+                }
+                .keyboardShortcut("d", modifiers: [.command])
                 Divider()
                 Button(Copy.menuStartSpeaking) {
                     NotificationCenter.default.post(name: .speakRequested, object: nil)

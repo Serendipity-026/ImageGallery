@@ -3682,6 +3682,9 @@
         }
       }
     },
+    "L" : {
+
+    },
     "languageEn" : {
       "comment" : "V6.37.1: Copy.languageEn → English",
       "extractionState" : "manual",
@@ -4010,6 +4013,17 @@
         }
       }
     },
+    "menuDeselectAll" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "取消全选"
+          }
+        }
+      }
+    },
     "menuEmptyTrash" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -4028,6 +4042,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "永久删除回收站中的所有照片"
+          }
+        }
+      }
+    },
+    "menuSelectAll" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "全选"
           }
         }
       }
@@ -5050,6 +5075,9 @@
           }
         }
       }
+    },
+    "S" : {
+
     },
     "search" : {
       "comment" : "V6.12.17: V Copy.search → 搜索",
@@ -7803,6 +7831,17 @@
         }
       }
     },
+    "sidebarMoreItems" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "更多项目"
+          }
+        }
+      }
+    },
     "sidebarNewSmartFolder" : {
       "comment" : "V6.37.4: Copy.sidebarNewSmartFolder → 新建智能文件夹",
       "extractionState" : "manual",
@@ -7873,6 +7912,17 @@
         }
       }
     },
+    "sidebarSectionAlbums" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "相簿"
+          }
+        }
+      }
+    },
     "sidebarSectionFolders" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -7890,7 +7940,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "我的图馆"
+            "value" : "图库"
           }
         }
       }
@@ -10437,6 +10487,9 @@
 
     },
     "缩略图大小" : {
+
+    },
+    "缩略图大小 · %lld px (范围 100-250)" : {
 
     },
     "重做" : {
