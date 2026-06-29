@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (24 commits, P3-1 ~ P3-21, P3-21 ContentViewModel 0 dead 审计)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (25 commits, P3-1 ~ P3-22, P3-22 Settings 6 文件 0 dead 审计)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -284,6 +284,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: 423d23b (master 领先 origin/master 196 commits, P3-21 0 行 commit)
 - **下一步 P3 候选** (P3-21 总结后):
   - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫 (fontScale / doubleClickAction / filterData 等)
+  - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
+
+- **P3-22**: 扫 Settings.swift + SmartFolder + FontScale + DoubleClickAction + FilterState + RatingShortcuts 无 dead code
+  - P3 模式 v3e 扫描: 6 文件 66 个类型级成员 (32 Settings + 11 SmartFolder + 5 FontScale + 5 DoubleClickAction + 9 FilterState + 2 RatingShortcuts) 全部 active
+  - 8 种 access pattern (.X / .X( / X. / X( / X: / \$X / \.X / BARE) 跨全部 ImageGallery/*.swift
+  - P3-18 总结列的 NEEDS_REVIEW 候选 (fontScale / doubleClickAction / filterData 等) 全部 active:
+    - `fontScale` (Settings L221): 7 reader (init L379 读 + reset L425 写 + ContentView L410 environment 读 + 3 SettingsView 写)
+    - `appFontScale` (Settings L224): 2 reader (typed wrapper, SettingsView L200 / L220 bind)
+    - `doubleClickAction` (Settings L246): 7 reader (init L340 读 + reset L423 写 + PhotoThumbnailView L730 读 + 3 SettingsView 写 + 1 ext 迁移)
+    - `appDoubleClickAction` (Settings L249): 2 reader (typed wrapper, SettingsView L295 bind)
+    - `SmartFolder.filterData` (L35): 3 reader (init L48 写 + decodedFilter L62 读 + SmartFolder 持久化)
+    - `SmartFolder.decodedFilter` (L61): 2 reader (SmartFolderCreateSheet L87 预览 + ContentView L447 sidebar activate)
+    - `FilterState` 全部字段 (folders/tags/shapes/minRating): active (FilterPanelView L78-110 写 + ActiveFiltersBar L32-50 删 + PhotoSearch.swift filter 读)
+    - `FontScale.dynamicTypeSize` (L51): 1 reader (ContentView L410 .environment(\.dynamicTypeSize))
+    - `DoubleClickAction` enum 2 case (immersive/quickLook) 全部 active (PhotoThumbnailView L730 + SettingsView 写)
+    - `RatingShortcuts.routes` (L18): 1 reader (ContentKeyboardShortcuts L120 生成 6 个隐藏 Button)
+  - P3-1 已删 showDetail / P3-2 已删 detailColumnWidth / P3-16 已删 sidebarDragStartWidth / P3-16 已删 deprecatedHasSeenOnboarding — 都已清
+  - 0 行 commit, 留作审计记录 (P3-5/7/10/14/21 模式)
+- **审计报告补完** (P3-22):
+  - 0 个 0 reader UserSettings 字段 (32 个全部 active: importLocationBookmark 17ref / importLocationResolvedPath 10ref /
+    viewModeRaw 18ref / appViewMode 1ref / showSidebar 21ref / accentColorID 10ref / trashRetentionDays 14ref /
+    appTrashRetentionDays 1ref / appearanceMode 9ref / thumbnailSize 49ref / sidebarSelection 29ref / sortOption 62ref /
+    thumbnailLayoutMode 8ref / sidebarColumnWidth 8ref / autoDeduplicate 5ref / autoGenerateThumbnails 5ref /
+    defaultExportFormat 6ref / appExportFormat 1ref / defaultExportQuality 8ref / scrollAnchorPhotoID 13ref /
+    language 14ref / appLanguage 2ref / fontScale 7ref / appFontScale 2ref / lastSettingsCategory 6ref /
+    defaultImportLocation 14ref / doubleClickAction 7ref / appDoubleClickAction 2ref / floatingToolbar 7ref)
+  - 0 个 0 reader SmartFolder @Model 字段 (id/name/iconName/filterData/order/createdAt 全部 active, decodedFilter 2 reader)
+  - 0 个 0 reader FontScale enum 4 case (compact/default/relaxed/large) + dynamicTypeSize 1 reader
+  - 0 个 0 reader DoubleClickAction enum 2 case (immersive/quickLook) + icon/displayName 全部 active
+  - 0 个 0 reader FilterState 字段 (folders/tags/shapes/minRating) + computed (isActive/activeCount) + enum Dimension
+  - 0 个 0 reader RatingShortcuts.routes (ContentKeyboardShortcuts 1 reader)
+  - 0 个 0 caller resolveImportLocationBookmarkIfNeeded (ImageGalleryApp.init 1 caller)
+  - 0 个 0 caller UserSettings.reset (SettingsView toolbar 5 caller)
+  - UserSettings 32 字段 + SmartFolder 6 字段 + 3 enum type + 1 routes = 42 个 Settings 相关声明 全部 active
+- **HEAD**: 452425e (master 领先 origin/master 197 commits, P3-22 0 行 commit)
+- **下一步 P3 候选** (P3-22 总结后):
   - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
