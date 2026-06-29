@@ -226,7 +226,9 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
     @Environment(\.colorScheme) private var colorScheme
     @State private var showingSortPopover = false
-    @State private var showingViewPopover = false
+    // V6.96.18 (P1-5): 删 showingViewPopover @State — view 改 segmented Picker 后 0 引用
+    //   之前 view button 走 popover,需要 @State 控制 popover 显隐
+    //   现在 Picker 直接绑 $viewMode binding,不需要中间 state
     @Binding var isDropTargeted: Bool
     @Binding var isBoxSelecting: Bool
 
@@ -571,42 +573,27 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .accessibilityLabel("排序选项")
             }
         }
-        ToolbarItemGroup(placement: .automatic) {
-            // V6.95.6 (V-4 T2): view popover 打开时高亮 — Photos 真版 view 选中态视觉锤
-            // V6.95.6 (V-4 T2 修正): 跟 sort 同一理由, .environment 放在 .toolbarSymbolButton() 之后
-            Button { showingViewPopover.toggle() } label: {
-                Label("视图", systemImage: viewMode.icon)
-                    .font(.system(size: LayoutMetrics.toolbarIcon))
-            }
-            .toolbarSymbolButton()
-            // V6.96.9 (P0-4): 视图 button 在非默认 mode 时持续高亮 — Photos 真版 view 选中态视觉锤
-            //   之前 V6.95.6: 只在 popover 打开时高亮 (showingViewPopover) — 关闭 popover 后无视觉反馈
-            //   Photos 真版: segmented Picker 选中态持续高亮 (年/月/所有照片 当前选中段 tint)
-            //   改: viewMode != .grid 时 button 持续 tint (默认 grid 不高亮,选了 list/timeline 时高亮)
-            //   保留 showingViewPopover || — popover 打开时仍高亮 (跟之前一致)
-            .environment(\.toolbarToggled, viewMode != .grid || showingViewPopover)
-            .help(viewMode != .grid ? "视图模式 · \(viewMode.label)" : "视图模式")
-            .accessibilityLabel("视图")
-            .popover(isPresented: $showingViewPopover) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(ViewMode.allCases) { mode in
-                        Button { viewMode = mode; showingViewPopover = false } label: {
-                            Label(mode.label, systemImage: mode.icon).font(Typography.body)
-                                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                        // V6.95.4 (visual V-2.6): popover row padding 走 PopoverMetrics
-                        //   12pt 跟 Spacing.md 等值, 但语义是"popover row", token 化更明确
-                        .padding(.horizontal, PopoverMetrics.padding).padding(.vertical, 5)
-                        .background(mode == viewMode ? Surface.selected(for: colorScheme) : Color.clear)
-                        // V6.95.32 (polish P1-2 残部): 4pt → Radius.xs (V6.63 P5.2 已加 token)
-                        //   popover item 选中态背景层圆角, 跟 KeyboardShortcutsSheet 4pt chip 同族
-                        //   macOS popover item 选中态 4pt 是 NSMenuItem 内置范式
-                        .cornerRadius(Radius.xs)
-                    }
+        // V6.96.18 (P1-5 polish): view mode 改 Photos 真版 segmented Picker
+        //   之前: button + popover (3 段 viewMode, 跟 sort 同样设计)
+        //   Photos 真版: toolbar 中间是 segmented "年/月/所有照片" — 3 段直接显示在 toolbar
+        //     用户一眼看到当前 viewMode, 点 segmented 段直接切
+        //     不用 popover 嵌套 — 跟 SettingsView V6.89 CategoryTabBar (.segmented) 同款
+        //   改: Picker("视图", selection: $viewMode).pickerStyle(.segmented)
+        //     - 3 段 button (网格/列表/时间线) 横向并排 — 选中态系统 tint
+        //     - icon only 模式 (跟 toolbar 整体 icon 风格统一)
+        //     - .labelsHidden() (Picker API 要求 label 但视觉隐藏)
+        //   视觉对比: 之前 (单 button + popover 2 步) vs 现在 (segmented 1 步, 选中态永久可见)
+        //   行为 0 改: viewMode binding 不变, 3 mode 切换 100% 等价
+        ToolbarItem(placement: .automatic) {
+            Picker("视图", selection: $viewMode) {
+                ForEach(ViewMode.allCases) { mode in
+                    Image(systemName: mode.icon).tag(mode)
                 }
-                .padding(Spacing.xsPlus).frame(width: LayoutMetrics.popoverNarrow)
-                .accessibilityLabel("视图模式")
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .help("视图模式")
+            .accessibilityLabel("视图")
         }
     }
 
