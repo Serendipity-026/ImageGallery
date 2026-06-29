@@ -22,33 +22,20 @@ import CoreTransferable
 import UniformTypeIdentifiers
 
 /// V5.39.7: 拖拽 payload——同时支持 Finder 导出 (URL) + in-app 重排 (photoID)
-/// V3.7.2 (P3.1.2): 扩 multi-drag——多选时拖整组
-///   - 加 count + fileURLs 字段, 单选时 fileURLs = [fileURL], count = 1
-///   - 多选时 fileURLs = selectedURLs, count = selectedIDs.count
-///   - preview 用 count 显示 "N 张" 标签
-///   - **NSDockTile badge 跳过** (SwiftUI 13+ 缺 onDragStart/End hook, V6.16 polish 跟进)
-///   - 多选拖到 Finder 仍走单 fileURL (ProxyRepresentation 只暴露 fileURL)
-///     — 完整 multi-file drag 走 NSItemProvider, V6.16 polish
+/// V6.95.51 (P3 清理): 删 V3.7.2 加的 count + fileURLs 字段 + 多参数 init
+///   - 历史背景: V3.7.2 扩 multi-drag, 准备 NSItemProvider multi-file 用
+///   - 实际 0 reader (全项目 grep 验证) — NSDockTile badge 跳过, NSItemProvider 也没接
+///   - 留 2 个字段 + 1 个 init 误导未来维护者以为"有用"
+///   - 现在: 单 init(photoID:fileURL:), 行为不变 (ProxyRepresentation 仍暴露 fileURL 给 Finder)
+///   - 多选拖到 Finder 仍走单 fileURL (符合 SwiftUI Transferable 当前能力)
+///   - 真 multi-file 需求出现时再扩, NSItemProvider 路径 (V3.7.2 polish 计划)
 struct PhotoDragItem: Transferable {
     let photoID: UUID           // in-app reorder 用, 拿 ID 查 modelContext
     let fileURL: URL            // ProxyRepresentation 暴露给 Finder
-    let count: Int              // V3.7.2: 多选时为整组大小, preview 显示 "N 张"
-    let fileURLs: [URL]         // V3.7.2: 多选时为整组 URL, 备未来 NSItemProvider multi-file
 
-    /// 单图构造 (V5.39.7 兼容)
     init(photoID: UUID, fileURL: URL) {
         self.photoID = photoID
         self.fileURL = fileURL
-        self.count = 1
-        self.fileURLs = [fileURL]
-    }
-
-    /// V3.7.2: 多图构造 (多选时拖整组)
-    init(photoID: UUID, fileURL: URL, count: Int, fileURLs: [URL]) {
-        self.photoID = photoID
-        self.fileURL = fileURL
-        self.count = count
-        self.fileURLs = fileURLs
     }
 
     /// ProxyRepresentation(exporting: \.fileURL):

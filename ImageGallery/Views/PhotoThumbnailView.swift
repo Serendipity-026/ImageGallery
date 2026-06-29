@@ -447,14 +447,11 @@ private struct PhotoCellContent: View {
     }
 
     private func makeDragPayload() -> PhotoDragItem {
-        if selection.selectedIDs.contains(photo.id) && selection.selectedIDs.count > 1 {
-            return PhotoDragItem(
-                photoID: photo.id,
-                fileURL: photo.fileURL,
-                count: selection.selectedIDs.count,
-                fileURLs: [photo.fileURL]
-            )
-        }
+        // V6.95.51: 删多选分支的 count + fileURLs 字段 (P3 dead field, 0 reader)
+        //   之前 V3.7.2 历史 bug: 多选时 fileURLs 传的是 [photo.fileURL] (单 cell URL), 不是 selectedURLs
+        //     — 但字段本身 0 reader, bug 无影响, 现已删
+        //   行为不变: 多选拖到 Finder 仍走 photo.fileURL (ProxyRepresentation 暴露单 fileURL)
+        //   真 multi-file 需求 (整组 URL) 出现时, 走 NSItemProvider 扩 (V3.7.2 polish 计划)
         return PhotoDragItem(photoID: photo.id, fileURL: photo.fileURL)
     }
 
