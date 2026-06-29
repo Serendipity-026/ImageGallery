@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (15 commits, P3-1 ~ P3-14)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (16 commits, P3-1 ~ P3-15)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -80,7 +80,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - ViewMode: 3 case + 3 sub-view + 4 file-internal helper struct 全部 active
   - App 顶层 + undo/toast/view-mode 子系统零死代码, 验证 P1-P2 polish 阶段无漏接
   - 0 行 commit, 留作审计记录 (P3-5/7/10 模式)
-- **审计报告** (P3-1 ~ P3-14 累计):
+- **P3-15 (a67f834)**: 删 27 个 dead code (22 DesignTokens token + 5 其他)
+  - DesignTokens (22 dead token): Spacing 6 (rowTight/Normal/Loose/cardPadding/sectionGap/toolbarPadding) +
+    Surface 3 (separator/separatorStrong/success) + Animations 4 (bouncy/tooltip/toast/popover) +
+    Material 4 (statusBar/toolbarControl/dialog/chipBackground, 留 dropOverlay) +
+    Palette 3 (chipBackground/selectionOverlayMulti/selectionBorder) + SidebarStyle 2 (activeBackgroundLegacy/headerIconSpacing)
+  - 其他 5 dead: RecentPhotosStore.recordImport 0 caller (V4.36.x 加, ImageImporter V6.22.5 改批量) +
+    ImageImporter.computeFileHash (instance) 0 caller (V6.95.0 copy-paste 死代码) +
+    ThumbnailCache.stats/logStats 0 caller (V6.35.2 debug-only) + Logger.popoverDebug 0 caller (V5.13.1 临时)
+  - DesignTokens public surface 从 110+ token 收窄到 88 token
+  - 6 files, +2/-118 (P3 任务最大批量)
+- **审计报告** (P3-1 ~ P3-15 累计):
   - 0 个 0 reader stored 字段 (除 Photo.isFavorite 设计保留)
   - 0 个 0 reader static func (除 Photo.migrateFavoriteToRating P3-4 已删)
   - 0 个 0 reader private func (P3-5 扫描 9 个全部 active)
@@ -94,10 +104,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 0 个 0 reader view NSView 公开方法 (P3-12 删 MarkupCanvasView.clearAll, 工具栏 L300-360 无 clearAll 入口)
   - 0 个 0 reader error enum case (P3-13 删 PhotoStorageError.sourceFileUnreadable, 0 throw/catch/test)
   - 0 个 0 reader App 顶层 + 子系统 (P3-14 扫 4 文件 1425 LOC, 含 @main/undo/toast/view-mode 全 active)
-- **HEAD**: 8640c08 (master 领先 origin/master 177 commits)
+  - 0 个 0 reader DesignTokens 业务 token (P3-15 删 22 个 dead token, Spacing/Surface/Animations/Material/Palette/SidebarStyle 88 active 留下)
+  - 0 个 0 reader 根目录 service func/var/let (P3-15 删 5 个: recordImport/computeFileHash/stats/logStats/popoverDebug)
+- **HEAD**: a67f834 (master 领先 origin/master 178 commits)
 - **下一步 P3 候选**:
-  - P3-15: 其他根目录文件 (ImageImporter/ImageLoader/ThumbnailCache/MarkupService/RecentPhotosStore/Log/SwiftDataLogging/DesignTokens) 死代码扫描
-  - P3-16: Models/Config 目录剩余文件死代码扫描 (PhotoDragItem/TrashRetentionDays/Language/PhotoSearch 等)
+  - P3-16: Models/Config 目录剩余文件死代码扫描 (PhotoDragItem/TrashRetentionDays/Language/PhotoSearch/ImageGallerySchema/GridViewModel+Operations/ImportViewModel/RatingShortcuts 等)
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
