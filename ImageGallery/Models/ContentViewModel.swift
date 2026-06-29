@@ -172,14 +172,13 @@ final class ContentViewModel {
         set { settings.thumbnailLayoutMode = newValue.rawValue }
     }
 
-    // MARK: - 列宽约束 (NavigationSplitView 内部用, ContentView 也有同名 private 字段作 init default)
+    // MARK: - 列宽约束
 
-    /// V3.5.12: 列宽约束常量
-    let sidebarMinWidth: CGFloat = 160
-    let sidebarMaxWidth: CGFloat = 320
-    let detailMinWidth: CGFloat = 340
-    let detailMaxWidth: CGFloat = 480
-    let contentMinWidth: CGFloat = 400
+    // P3-9 (dead code cleanup): 删 5 个 width const (sidebarMinWidth/sidebarMaxWidth/
+    //   detailMinWidth/detailMaxWidth/contentMinWidth)
+    //   0 reader 跨全项目; V6.62 NavigationSplitView 改造后 MainSplitView 用 hardcoded 数字
+    //   ContentView 5 个 const 同步删 (同 P3-9 commit)
+    //   保留: MARK 注释 — V3.5.12 / V6.62 / V6.95.51 业务历史可见
 
     // MARK: - V6.28.2: configureToolbar + titlebarAccessory 迁 WindowViewModel
 

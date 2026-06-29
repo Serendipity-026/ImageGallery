@@ -146,14 +146,10 @@ struct ContentView: View {
     // V5.59-2: 删 @AppStorage storedLayoutModeRaw, layoutMode computed 走 model.layoutMode
     // V6.76: 删 layoutMode / sidebarColumnWidth / detailColumnWidth / sidebarDragStartWidth /
     //   detailDragStartWidth 5 个 read-only proxy — caller 全部直读 model.X (read-only, 0 setter 风险)
-
-    private let sidebarMinWidth: CGFloat = 160
-    private let sidebarMaxWidth: CGFloat = 320
-    // V4.35.x 修复: 3 个按钮等分 (收藏/在 Finder 中显示/删除) 至少需要 ~360pt
-    //   旧 240pt → 3 按钮 80pt/个 → "在 Finder 中显示" 7 字 + icon 完全装不下 → 右侧被切
-    private let detailMinWidth: CGFloat = 340
-    private let detailMaxWidth: CGFloat = 480
-    private let contentMinWidth: CGFloat = 400
+    // P3-9: 删 5 个 width const (sidebarMinWidth/sidebarMaxWidth/detailMinWidth/detailMaxWidth/contentMinWidth)
+    //   V6.62 NavigationSplitView 改造 + V6.95.51 删 ColumnLayoutState + V6.95.1 (Part 6) 删主窗口 detail 列
+    //   0 reader 跨全项目; MainSplitView L991 用 hardcoded 数字 (160/220/320)
+    //   保留: 注释 history (V4.35.x 修复 / V6.76 注释) — 业务背景未来 reader 可见
 
     // 当前的筛选条件
 

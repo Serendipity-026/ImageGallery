@@ -18,10 +18,14 @@ import SwiftData
 //   onStoredSortChange/onThumbnailChange/onSortOptionChange)——model.thumbnailSize/model.sortOption
 //   已是 computed proxy 绑 settings, 无需手动 AppStorage 镜像
 extension View {
+    // P3-9 (dead parameter cleanup): 删 thumbnailSize + sortOption 2 个未用参数
+    //   V3.6.13 viewModeRaw 改 computed property 后, thumbnailSize/sortOption 不再需要
+    //     .onChange 手动同步 (computed property 自动响应 AppStorage)
+    //   V5.59-2 改 settings 集成 + V5.52-4 搬到 model.grid, 这 2 个参数彻底无 reader
+    //   删: 2 个参数 + caller 端对应传参 (ContentView+Lifecycle.swift:109/111)
+    //   保留: 注释 (V3.6.13 / V5.59-2 业务背景) + 实际使用的 sidebarSelection/viewModeRaw/onAppear/onSidebarSelectionChange
     func appLifecycleHooks(
-        thumbnailSize: CGFloat,
         sidebarSelection: SidebarSelection?,
-        sortOption: SortOption,
         viewModeRaw: String,
         onAppear: @escaping () -> Void,
         onSidebarSelectionChange: @escaping (SidebarSelection?) -> Void
@@ -105,10 +109,8 @@ extension View {
     ) -> some View {
         self
             .appLifecycleHooks(
-                // V6.28: thumbnailSize/sortOption 在 model.grid
-                thumbnailSize: model.grid.thumbnailSize,
+                // P3-9: 删 thumbnailSize + sortOption 传参 — appLifecycleHooks 不再用
                 sidebarSelection: sidebarSelection,
-                sortOption: model.grid.sortOption,
                 viewModeRaw: settings.viewModeRaw,
                 onAppear: {
                     onRestoreSelection()
