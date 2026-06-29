@@ -281,7 +281,7 @@ struct ImmersivePhotoView: View {
         .onKeyPress("+") { zoomIn(); return .handled }
         .onKeyPress("=") { zoomIn(); return .handled }  // 美式键盘 =/+ 同键
         .onKeyPress("-") { zoomOut(); return .handled }
-        .onKeyPress("0") { resetZoom(); return .handled }
+        // V6.95.35 的 0 键 resetZoom 移到下面 V6.96.16 统一处理 (跟清评分分流)
         // V6.95.35 (批 2 P1-4): i 键 toggle 详情浮层 — Photos 真版 inspector toggle
         //   之前: 浮层由 computeOverlayWidth 控制 (< 1000 隐藏), 用户无法主动 toggle
         //   现在: i 键 toggle isInspectorHidden — Photos 风格 "inspector 显示/隐藏"
@@ -306,7 +306,22 @@ struct ImmersivePhotoView: View {
         .onKeyPress("3") { if let p = currentPhoto { onRating(p, 3) }; return .handled }
         .onKeyPress("4") { if let p = currentPhoto { onRating(p, 4) }; return .handled }
         .onKeyPress("5") { if let p = currentPhoto { onRating(p, 5) }; return .handled }
-        .onKeyPress("0") { if let p = currentPhoto { onRating(p, 0) }; return .handled }
+        // V6.96.16 (fix 0 键双语义): 优先 reset zoom (zoom in state), 否则清评分
+        //   V6.95.35: 0 键 = reset zoom
+        //   V6.96.15: 0 键 = clear rating (新增)
+        //   双 .onKeyPress('0') 后注册 fire 优先 — V6.96.15 清评分总跑, zoom reset 失效
+        //   修: 合并 0 键 handler, 根据 isZoomed 分流
+        //     - isZoomed = true: 0 键 reset zoom (Photos 真版 0 = fit, 用户主要场景)
+        //     - isZoomed = false: 0 键清评分 (跟 1-5 数字键同源, 凑齐 0-5 评分语义)
+        //   SwiftUI KeyPress handler 必须 return .handled — 两种 case 都 handled
+        .onKeyPress("0") {
+            if isZoomed {
+                resetZoom()
+            } else if let p = currentPhoto {
+                onRating(p, 0)
+            }
+            return .handled
+        }
         .preferredColorScheme(.dark)
     }
 
