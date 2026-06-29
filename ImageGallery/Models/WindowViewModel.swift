@@ -13,7 +13,7 @@
 //    ToolbarController / TitlebarAccessoryController 整文件删除
 //    ⓘ 按钮 (Photos 范式) 改走 SwiftUI .toolbar .primaryAction (V6.74.1)
 //    主 toolbar 9 个 SwiftUI ToolbarItem + searchable 接管所有 toolbar 业务
-//    WindowAccessor callback 改 no-op, 保留 fallback minSize + setFrameAutosaveName
+//    WindowAccessor (NSViewRepresentable 桥接) V6.95.51 整文件删 (V6.74.2 后 0 caller)
 //
 //  拆分依据 (memory V6.28 follow-up):
 //    ContentViewModel V6.28.1 后 456 行 → 拆 WindowViewModel (~140 行 → V6.74.2 35 行)
