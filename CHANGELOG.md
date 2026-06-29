@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (16 commits, P3-1 ~ P3-15)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (17 commits, P3-1 ~ P3-16)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -90,7 +90,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     ThumbnailCache.stats/logStats 0 caller (V6.35.2 debug-only) + Logger.popoverDebug 0 caller (V5.13.1 临时)
   - DesignTokens public surface 从 110+ token 收窄到 88 token
   - 6 files, +2/-118 (P3 任务最大批量)
-- **审计报告** (P3-1 ~ P3-15 累计):
+- **P3-16 (0d53f51)**: 删 4 个 dead code (Term + ContentViewModel + UserDefaultsKeys)
+  - Term.countUnit/dayUnit 0 caller (V6.14.3 i18n 化设计占位, Copy.trashRetentionDays 走 printf '%lld 天' 模式不走 Term 字符串插值)
+  - ContentViewModel.sidebarDragStartWidth 0 caller (P3-2 删 detailDragStartWidth 时漏删, 注释 L123 自述 '主窗口仍用' 但实际 0 reader)
+  - UserDefaultsKeys.deprecatedHasSeenOnboarding 0 caller (V6.22.3 取消 Onboarding 后 0 读写, 注释自述 '老 plist 残留无害')
+  - 保留: Term.library/photo/recycleBin 3 个 (WindowGroup title + sidebar + DetailView text 走) + deprecatedDefaultImportLocationString (V6.95.2 audit C24 一次性 read-then-erase 升级逻辑 active)
+  - 3 files, +6/-11
+- **审计报告** (P3-1 ~ P3-16 累计):
   - 0 个 0 reader stored 字段 (除 Photo.isFavorite 设计保留)
   - 0 个 0 reader static func (除 Photo.migrateFavoriteToRating P3-4 已删)
   - 0 个 0 reader private func (P3-5 扫描 9 个全部 active)
@@ -106,9 +112,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 0 个 0 reader App 顶层 + 子系统 (P3-14 扫 4 文件 1425 LOC, 含 @main/undo/toast/view-mode 全 active)
   - 0 个 0 reader DesignTokens 业务 token (P3-15 删 22 个 dead token, Spacing/Surface/Animations/Material/Palette/SidebarStyle 88 active 留下)
   - 0 个 0 reader 根目录 service func/var/let (P3-15 删 5 个: recordImport/computeFileHash/stats/logStats/popoverDebug)
-- **HEAD**: a67f834 (master 领先 origin/master 178 commits)
+  - 0 个 0 reader Models/Config 字段 (P3-16 删 4 个: countUnit/dayUnit/sidebarDragStartWidth/deprecatedHasSeenOnboarding, Models/Config 已彻底 polish)
+- **HEAD**: 0d53f51 (master 领先 origin/master 179 commits)
 - **下一步 P3 候选**:
-  - P3-16: Models/Config 目录剩余文件死代码扫描 (PhotoDragItem/TrashRetentionDays/Language/PhotoSearch/ImageGallerySchema/GridViewModel+Operations/ImportViewModel/RatingShortcuts 等)
+  - P3-17: Views/ 目录剩余 view 死代码扫描 (P3-12 已扫主类, P3-17 扫 FilterPopover/DetailView/MultiSelectDetailView/TrashDetailView/SmartFolderCreateSheet 等 sub-view + helper 扩展)
+  - P3-18: 全局 dead code 复审 + P3 阶段总结 (检视所有 commit 是否有遗漏 + 写 P3 summary 报告)
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
