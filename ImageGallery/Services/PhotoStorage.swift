@@ -75,7 +75,6 @@ final class PhotoStorage {
 }
 
 enum PhotoStorageError: Error {
-    case sourceFileUnreadable(URL)
     case copyFailed(URL, Error)
     case deleteFailed(URL, Error)
 }
