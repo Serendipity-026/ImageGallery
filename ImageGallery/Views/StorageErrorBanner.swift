@@ -23,9 +23,14 @@ struct StorageErrorBanner: View {
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
+            // V6.96.12 (P1-C polish): 错误 icon 字号 Typography.body (13pt) → Typography.title3 (20pt)
+            //   之前: 13pt icon + 28pt button — icon 视觉锤偏弱, 跟 retry button 字号差仅 1pt
+            //   Photos 真版 destructive banner: 20-22pt icon 主导, 文字/button 次要
+            //   改: 20pt regular (Font.title3) — icon 视觉锤"压住"整个 banner
+            //   保持 .white + .fill 渲染 (icon 已经是 fill 模式, 不加 hierarchical)
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.white)
-                .font(Typography.body)
+                .font(Typography.title3)
             VStack(alignment: .leading, spacing: 2) {
                 Text(Copy.storageUnavailableTitle)
                     .font(Typography.body.weight(.semibold))
@@ -36,18 +41,33 @@ struct StorageErrorBanner: View {
                     .lineLimit(2)
             }
             Spacer(minLength: Spacing.sm)
-            // 重试按钮
+            // V6.96.12 (P0-2 polish): retry button 样式 .borderedProminent + tint + foregroundStyle
+            //   → 改 .bordered + 自定义 RoundedRectangle background
+            //   之前: .borderedProminent + .tint(.white.opacity(0.25)) + .foregroundStyle(.white)
+            //     3 个属性叠加在 macOS 上渲染不一致 — tint 是 fill 主导, foregroundStyle 是 label 文字色
+            //     borderedProminent 内部用 tint 作 fill, white 文字有时被覆盖
+            //   Photos 真版 retry: 透明背景 + 白字 + 1px white border (subtle destructive UI)
+            //   改: .bordered + 0.18 opacity white background + RoundedRectangle 4pt
+            //   视觉锤: 红色 banner 上"重试"按钮 — 透明胶囊 + 白色文字 + 微妙背景
             Button {
                 onRetry()
             } label: {
                 Label(Copy.storageRetry, systemImage: "arrow.clockwise")
                     .font(Typography.caption.weight(.medium))
+                    .foregroundStyle(.white)
                     .padding(.horizontal, Spacing.sm)
                     .frame(height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.xs)
+                            .fill(.white.opacity(0.18))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.xs)
+                            .stroke(.white.opacity(0.25), lineWidth: 0.5)
+                    )
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.white.opacity(0.25))
-            .foregroundStyle(.white)
+            .buttonStyle(.plain)
+            .help(Copy.storageRetry)
             // 关闭按钮
             Button {
                 onDismiss()

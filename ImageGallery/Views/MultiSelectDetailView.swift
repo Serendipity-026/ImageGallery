@@ -34,13 +34,19 @@ struct MultiSelectDetailView: View {
     var body: some View {
         VStack(spacing: Spacing.lg) {
             // ─── 状态区 ───
+            // V6.96.12 (P1-B polish): count 字号 Typography.title2 (22pt) → Typography.title (22pt semibold)
+            //   之前: 顶部 checkmark Typography.title (28pt) + 下面 count Typography.title2 (22pt medium)
+            //     视觉分组偏弱 — icon 比 count 大 6pt, 但 count 是"主信息"
+            //   Photos 真版 detail 顶部: icon + count 同字号 (22-28pt) — 视觉锤同步
+            //   改: count 改 Typography.title (22pt semibold) — 跟 checkmark 视觉锤统一
+            //   Typography.title = Font.title2 + semibold, 视觉重量比 medium 更强, 适合"主信息"计数
             VStack(spacing: Spacing.xs) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(Typography.title)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.tint)
                 Text(Copy.selectedCount(count))
-                    .font(Typography.title2)
+                    .font(Typography.title)
                     .foregroundStyle(Surface.textPrimary)
                 Text(ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file))
                     .font(Typography.caption)

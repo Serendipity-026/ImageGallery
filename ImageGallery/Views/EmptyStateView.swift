@@ -98,8 +98,17 @@ struct EmptyStateView: View {
             backdropIcon
 
             VStack(spacing: Spacing.xs) {
+                // V6.96.12 (P0-3 polish): title 字号 22pt medium → 28pt medium
+                //   之前: Typography.title = Font.title2 + semibold = 22pt semibold
+                //     在 100pt backdrop icon 下面视觉重量不够 — 标题"被压住"
+                //   Photos 真版空状态 (Finder/Photos/System Settings): 28pt medium
+                //     跟 100pt 圆形 icon 视觉比例协调 (~28% icon 高度)
+                //   改: Font.title (28pt medium) 取代 Typography.title (22pt semibold)
+                //   不走 token 化 (Typography.title 是 panel title, 22pt 是 panel 上下文)
+                //   空状态 28pt 是装饰性特殊, 直接 Font.title 字面量即可
+                //   保持 multilineTextAlignment center — 多行标题居中
                 Text(title)
-                    .font(Typography.title2.weight(.semibold))
+                    .font(Font.title)
                     .foregroundStyle(Surface.textPrimary)
                     .multilineTextAlignment(.center)
                 if let subtitle {
@@ -110,7 +119,12 @@ struct EmptyStateView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: 360)
+            // V6.96.12 (P1-A polish): 副标题容器 maxWidth 360pt → 400pt
+            //   之前 V6.61: 360pt 是 13pt body 文本 + 1.5-2 行的舒适宽度
+            //   改 28pt title 之后 (P0-3), 标题 28pt 占空间多, 副标题 maxWidth 360 偏紧
+            //   Photos 真版空状态: subtitle 宽度 ~30% 比 title 宽
+            //   28pt title + 13pt subtitle 比例自然 → 400pt 视觉舒展, 不撑爆布局
+            .frame(maxWidth: 400)
 
             if primaryAction != nil || secondaryAction != nil {
                 // V6.61: CTA 横向——次左 / 主右,符合 macOS 按钮次序惯例

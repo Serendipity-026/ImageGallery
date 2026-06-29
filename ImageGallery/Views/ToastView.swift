@@ -61,8 +61,15 @@ struct ToastView: View {
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
+            // V6.96.12 (P0-1 polish): icon 加 .symbolRenderingMode(.hierarchical)
+            //   之前: 纯 .foregroundStyle(type.tint) flat fill — 失去 SF Symbol 多层视觉锤
+            //   Photos 真版 + EmptyStateView.backdropIcon 都用 hierarchical 渲染
+            //   统一: hierarchical 自动派生 tint 的 100% / 50% / 25% 三层, 给 toast 视觉锤
+            //   type.tint (accent / green / red / orange) 走 primary layer, secondary 派生自动
+            //   视觉对比: flat fill (单调) → hierarchical (SF Symbol 标准多层, 视觉更精致)
             Image(systemName: type.icon)
                 .font(Typography.callout)
+                .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(type.tint)
             Text(message)
                 .font(Typography.callout)
