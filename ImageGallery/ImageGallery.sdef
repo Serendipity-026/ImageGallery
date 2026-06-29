@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
+<!--
+  V6.95.53 (V-8 P1): ImageGallery AppleScript Dictionary
+  暴露 4 commands 供 AppleScript 自动化:
+    1. open        — 打开 1 个或多个 photo 文件 (按文件路径)
+    2. import      — 导入 1 个或多个文件到 library (复制到 PhotoStorage)
+    3. set rating  — 评分当前选中的 photo (0-5 星, 需要 focused photo)
+    4. select      — 按 photo ID 选中 (1 个 UUID)
+  暴露 1 class: photo (id/filename/rating 3 properties)
+
+  跟 macOS 真版 Photos AppleScript 字典对齐:
+    - "import" 替代 Photos 真版 "import" (Photos 真版用 alias, 我们用 file path)
+    - "rate" / "set rating" 跟 Photos 真版同 keyword
+  设计原则:
+    - 静态 commands (open/import) 用 AppKit NSApplication 路由
+    - 动态 commands (rate/select) 走 SwiftUI @FocusedValue 暴露当前 photo
+    - 失败抛 AppleScript error (e.g. file not found / photo not in library)
+-->
+<dictionary title="ImageGallery Dictionary">
+  <!-- Suite: ImageGallery Standard Suite -->
+  <suite name="ImageGallery Suite" code="????"
+         description="Commands for controlling ImageGallery application">
+    <!-- Command: open — 打开文件 (跟 URL scheme imagegallery://open 互补) -->
+    <command name="open" code="aevtodop"
+             description="Open one or more photo files in ImageGallery">
+      <direct-parameter description="The file(s) to open">
+        <type type="file" list="yes"/>
+      </direct-parameter>
+      <result type="file" list="yes"
+              description="The opened file(s)"/>
+    </command>
+
+    <!-- Command: import — 导入到 library (复制到 PhotoStorage.photosDirectory) -->
+    <command name="import" code="ImageImport"
+             description="Import one or more photo files into the ImageGallery library">
+      <direct-parameter description="The file(s) to import">
+        <type type="file" list="yes"/>
+      </direct-parameter>
+      <result type="integer"
+              description="Number of files successfully imported"/>
+    </command>
+
+    <!-- Command: set rating — 评分当前选中的 photo (需要 1 张选中的 photo) -->
+    <command name="set rating" code="ImageSetRating"
+             description="Set rating (0-5 stars) for the currently selected photo">
+      <direct-parameter description="Rating value (0-5)">
+        <type type="integer"/>
+      </direct-parameter>
+      <result type="integer"
+              description="The new rating (0-5)"/>
+    </command>
+
+    <!-- Command: select — 按 photo ID 选中 (1 个 UUID) -->
+    <command name="select" code="ImageSelect"
+             description="Select a photo by its unique ID (UUID)">
+      <direct-parameter description="The photo ID (UUID string)">
+        <type type="text"/>
+      </direct-parameter>
+      <result type="boolean"
+              description="True if the photo was found and selected"/>
+    </command>
+  </suite>
+
+  <!--
+    Class: photo — V-8 P1 简化不实现 (需 Swift class 标 NSScriptableObject + @objc properties)
+    留 V-8 P2 / V-9 实施: 给 Photo Swift class 加 @objc + 标 photo.id/photo.name/photo.rating 为
+    NSScriptableObject properties, AppleScript 端 `name of photo 1` 之类 get 才有 target
+    V-8 P1 范围: 4 commands (open/import/set rating/select), 不含 class get/set
+  -->
+</dictionary>

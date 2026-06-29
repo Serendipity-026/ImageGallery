@@ -9,6 +9,7 @@
 
 import SwiftUI
 import SwiftData
+import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
 
 // MARK: - V4.10.0: app lifecycle hooks extension
 //
@@ -262,6 +263,33 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: .markupRequested)) { _ in
                 model.grid.showingMarkupSheet = true
             }
+            // V6.95.53 (V-8 P1): AppleScript import 通知 — 桥接 ImportCommand
+            //   AppleScript "tell application \"ImageGallery\" to import POSIX file \"/x.jpg\""
+            //   跟 .markupRequested / .shareRequested 同 pattern
+            //   ImportCommand (AppleScriptCommands.swift) 发通知, 这里接收
+            //   调 model.startImport(urls:) 走现有 import 逻辑 (拖拽 / 文件菜单同路径)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
+                if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
+                    // V6.28.1: 导入业务迁 ImportViewModel — AppleScript import 走 runImportWithDuplicateCheck
+                    //   startImport() 是 0 URL 参数版本, 走 importLocationBookmark / NSOpenPanel
+                    //   AppleScript 已有 explicit URL list, 跳过 NSOpenPanel 直接调 runImportWithDuplicateCheck
+                    //   跟 .onDrop / .onImport (File 菜单 ⌘O) 同样入口
+                    model.importVM.runImportWithDuplicateCheck(urls: urls)
+                }
+            }
+            // V6.95.53 (V-8 P1): AppleScript set rating 通知 — 桥接 SetRatingCommand
+            //   AppleScript "set rating of photo 1 to 5"
+            //   限制: 需要 1 张单选 photo (跟 V-7.5 consumePendingPhotoId 同 selection 真相源)
+            //   调 model.grid.batchSetRating() (跟 ⌘0-5 评分快捷键同路径)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
+                if let rating = notification.userInfo?["rating"] as? Int {
+                    model.grid.batchSetRating(rating)
+                }
+            }
+            // V6.95.53 (V-8 P1): AppleScript select — 不在 onReceive 桥接, 走 V-7.5 pendingPhotoId key
+            //   SelectCommand (AppleScriptCommands.swift) 直接 setUserDefaults(V6.95.53.pendingPhotoId)
+            //   ContentView.onAppear 调 consumePendingPhotoId() 自动消费 (V-7.5 已建路径)
+            //   跟 V-7.5 URL scheme imagegallery://open?photoId=UUID 行为完全一致
             // V6.95.50: Edit menu ⌘A/⌘D 桥接 — 跟 .markupRequested / .speakRequested 同 pattern
             //   Edit menu button post .selectAllRequested / .deselectAllRequested (ImageGalleryApp.swift:371-377)
             //   通知发出方已有, 这里补接收方 — 否则 Edit menu ⌘A 抢了快捷键后无人响应 (P1 bug)

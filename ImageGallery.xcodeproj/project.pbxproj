@@ -407,6 +407,10 @@
 					},
 				)";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				// V6.95.53 (V-8 P1): AppleScript dictionary — ImageGallery.sdef (NSScriptCommand 4 commands)
+				//   GENERATE_INFOPLIST_FILE=YES 时, build setting 注入到 generated Info.plist
+				//   值: .sdef basename (跟 CFBundleName 对齐)
+				INFOPLIST_KEY_OSAScriptingDefinition = ImageGallery;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -448,6 +452,10 @@
 					},
 				)";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				// V6.95.53 (V-8 P1): AppleScript dictionary — ImageGallery.sdef (NSScriptCommand 4 commands)
+				//   GENERATE_INFOPLIST_FILE=YES 时, build setting 注入到 generated Info.plist
+				//   值: .sdef basename (跟 CFBundleName 对齐)
+				INFOPLIST_KEY_OSAScriptingDefinition = ImageGallery;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
