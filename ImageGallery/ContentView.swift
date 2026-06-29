@@ -423,9 +423,13 @@ struct ContentView: View {
                 get: { model.grid.selection.selectedIDs.count == 1 },
                 set: { _ in }
             ),
+            // V6.95.51 (P3 修): 用 ImportProgress.fraction 真源, 替 ContentView 外重复算
+            //   之前: Double(p.current) / Double(max(p.total, 1)) — 跟 fraction 行为等价 (total=0 都返 0)
+            //   但: 业务逻辑应在 ImportProgress 内部封装, ContentView 不该知道 current/total 字段
+            //   修: fraction 是 ImportProgress 真源, 调用方读 .fraction 即可
+            //   删 1 行重复代码, 改 1 行 .fraction 调用
             importProgress: Binding(get: {
-                guard let p = model.importVM.importProgress else { return 0.0 }
-                return Double(p.current) / Double(max(p.total, 1))
+                model.importVM.importProgress?.fraction ?? 0.0
             }, set: { _ in }),
             recentSearches: Binding(get: { model.grid.recentSearches }, set: { model.grid.recentSearches = $0 }),
             // V6.74.4: 搜索提交时记录最近搜索 — Photos 范式 (回车 / 失焦)

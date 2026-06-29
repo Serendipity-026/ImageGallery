@@ -22,23 +22,12 @@ struct ImportProgress: Equatable {
     var failureCount: Int = 0
     var isImporting: Bool = false
 
+    /// V6.95.51 (P3 修): fraction 是真源, ContentView 改用 .fraction 读 (不再外部重算)
+    /// V6.95.51 (P3 清理): 删 displayText + percentText 0 reader (V6.37.10 状态条改 inline 渲染, 不再调 .displayText)
+    ///   displayText 之前是 V6.37.10 加的 helper — 之后被 status bar 改 inline, 字段成 dead code
+    ///   percentText 注释说"保留向后兼容"但 V5.15 后 0 reader, 真不需要保留
     var fraction: Double {
         total > 0 ? Double(current) / Double(total) : 0
-    }
-
-    /// V6.37.10: 状态条显示用——"导入中 8/15 · 1 失败"
-    var displayText: String {
-        guard total > 0 else { return Copy.importProgressIdle }
-        var s = Copy.importProgressActive(inserted, total: total)
-        if failureCount > 0 { s += Copy.importProgressFailures(failureCount) }
-        return s
-    }
-
-    /// V5.15 之前用的 percentText——保留向后兼容
-    var percentText: String {
-        guard total > 0 else { return Copy.importPreparing }
-        let percent = Int(fraction * 100)
-        return "\(current)/\(total) · \(percent)%"
     }
 }
 

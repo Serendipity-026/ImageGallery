@@ -861,14 +861,11 @@ enum Copy {
     static let menuSelectAll = String(localized: "menuSelectAll", defaultValue: "全选")
     static let menuDeselectAll = String(localized: "menuDeselectAll", defaultValue: "取消全选")
     // ImageImporter — 进度 text (4 段, 1 个无参 + 3 个插值)
-    static let importProgressIdle = String(localized: "importProgressIdle", defaultValue: "导入中...")
-    static func importProgressActive(_ inserted: Int, total: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "importProgressActive", defaultValue: "导入中 %lld/%lld"), inserted, total)
-    }
-    static func importProgressFailures(_ failureCount: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "importProgressFailures", defaultValue: " · %lld 失败"), failureCount)
-    }
-    static let importPreparing = String(localized: "importPreparing", defaultValue: "准备中...")
+    // V6.95.51 (P3 清理): 删 4 个 importProgress 翻译 key
+    //   - importProgressIdle/Active/Failures: 原本给 ImportProgress.displayText 用
+    //   - importPreparing: 原本给 ImportProgress.percentText 用
+    //   - 2 个 display helper 删了 (0 reader), 4 个 key 跟着删
+    //   - 状态条现在 inline 渲染 ProgressView + "XX%" (MainSplitView:504), 不用这几个 key
 
     // MARK: - V6.39.0: Settings Refactor — 7 categories + 新字段
     // 通用 page — 双击行为 + 高级 actions
