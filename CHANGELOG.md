@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (18 commits, P3-1 ~ P3-17)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (20 commits, P3-1 ~ P3-18, P3-18 阶段总结)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -105,7 +105,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 保留: FilterPopoverCoordinator (摘要误报 0 caller, 实查 ToolbarController.swift 3 处真 reader, 仍 active)
   - 保留: 36 个 0-ext-ref 候选 (file-scope private 或 file-local use, Python 初筛误报, 全 active)
   - 3 files, +6/-91 (P3 任务最大单文件批量)
-- **审计报告** (P3-1 ~ P3-17 累计):
+- **审计报告** (P3-1 ~ P3-18 累计):
   - 0 个 0 reader stored 字段 (除 Photo.isFavorite 设计保留)
   - 0 个 0 reader static func (除 Photo.migrateFavoriteToRating P3-4 已删)
   - 0 个 0 reader private func (P3-5 扫描 9 个全部 active)
@@ -126,10 +126,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 0 个 0 reader 视图私有 static 字段 (P3-17 删 hotZoneHeight, PhotoGridView auto-scroll 简化后未实现)
   - 0 个 0 caller 拖拽重排 helpers (P3-17 删 4 funcs: handleReorderDrop/Decision/needsRenumbering/renumberSortOrders, .dropDestination 未接)
   - 0 个 0 caller 视图层 drag 辅助函数 (P3-17 删 currentDragPayload, .draggable 走 makeDragPayload 简化路径)
-- **HEAD**: 104ac3b (master 领先 origin/master 186 commits)
-- **下一步 P3 候选**:
-  - P3-18: 全局 dead code 复审 + P3 阶段总结 (检视所有 P3-1 ~ P3-17 commit 是否有遗漏 + 写 P3 summary 报告)
-  - 后续: P3-19+ (待 P3-18 总结后定; Models/Services/Models.Config 等子目录剩余 deep scan)
+  - 0 个 0 实例化 整文件 view (P3-18.1 删 DetailPane.swift 248 LOC, 0 caller, V6.95.1 Part 6 漏删)
+  - 0 个 0 reader GridViewModel var (P3-18.2 删 9 个 var, 状态栏改用 PhotoStatsSnapshot 后 0 caller)
+  - 0 个 0 reader GridViewModel batch func (P3-18.2 删 batchAddTag + 3 restore/keep/captured)
+  - 0 个 0 reader SelectionState 派生/状态变更 (P3-18.2 删 singlePhoto/cleared/toggling/removing)
+  - 0 个 0 reader SmartFolder 业务 func (P3-18.2 删 updateFilter)
+- **P3-18.1 (498d4a9)**: 删 DetailPane.swift 整文件 (V6.95.1 Part 6 起的 dead Detail 列子模型)
+  - V6.95.1 Part 6 删主窗口 Detail 列, ContentView.mainLayout 改走 MainSplitView (无 DetailPane)
+  - 4 个 detail 子 view (TrashDetailView / DuplicatesDetailView / MultiSelectDetailView / EmptyDetailPlaceholder)
+    0 真实 UI 引用 (仅 #Preview + DetailPane 内自引用)
+  - MultiSelect 改走 .batchOperation toolbar (V6.95.16 优化)
+  - Trash / Duplicates 改走 .confirmationDialog (SettingsView 永久删除等替代)
+  - 1 file deleted, -248 LOC
+- **P3-18.2 (5e8dc08)**: 删 16 个 dead code (P3-5 摘要错误, 严格 P3 模式重新扫描发现)
+  - P3-5 说 "GridViewModel + ContentViewModel + 9 private static func 全部 active", 但 P3-18 强 P3 模式 (5 种 access
+    pattern + file-local use 检测) 重新扫描发现 16 个 dead, 全部清理
+  - GridViewModel 9 dead var: filterInDuplicates / trimmedSearch / totalSizeFormatted / selectedTotalSize /
+    trashedTotalSize / duplicatePurgeableCount / duplicatePurgeableSize / currentViewSubtitle / searchFieldLeadingOffset
+  - GridViewModel+BatchOps 1 dead func: batchAddTag
+  - GridViewModel+BatchRename 3 dead func + 1 dead let: restoreSelectedFromTrash / permanentDeleteSelected /
+    keepNewestPerDuplicateGroup / capturedRating
+  - ImportViewModel 1 dead func: handleDropImport (V6.19.3 删 22 forwarder 时漏删)
+  - SelectionState 4 dead: singlePhoto / cleared / toggling / removing
+  - SmartFolder 1 dead func: updateFilter
+  - 6 files, +0/-115
+- **P3-18 阶段总结**:
+  - 复审: P3-1 ~ P3-17 全部 commit 是否有遗漏 — P3-18.1 整文件 dead + P3-18.2 字段级 dead
+    补完 P3-5 摘要错误 (P3-5 用"grep 数字级"漏判)
+  - 后续 P3 候选 (Models/Service 剩余):
+    - P3-19: Services/CrashReporter.swift + Services/RecycleBinService.swift 扫 (NEEDS_REVIEW 候选人工 verify)
+    - P3-20: 根目录 ImageImporter/ImageLoader/Log 等 file-level helper 扫
+    - P3-21: Models/ContentViewModel.swift 扫 (9 个 NEEDS_REVIEW 候选)
+    - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫
+    - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段
+- **HEAD**: 5e8dc08 (master 领先 origin/master 189 commits)
+- **下一步 P3 候选** (P3-18 总结后):
+  - P3-19: Services/CrashReporter + RecycleBinService 扫 (writeCrashLogFile / logDirectory / purge 3 个 NEEDS_REVIEW 候选人工 verify)
+  - P3-20: 根目录 ImageImporter / ImageLoader / Log / ToastView 等 helper 扫
+  - P3-21: Models/ContentViewModel.swift 扫 (wireToastHandler / toastTask / nextOrder / uuidStr / um 等 9 个 NEEDS_REVIEW 候选)
+  - P3-22: Models/Settings.swift + SmartFolder 等 UserSettings 字段 扫 (fontScale / doubleClickAction / filterData 等)
+  - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
