@@ -304,49 +304,61 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     // V-4 T1 段 1: 选择操作 (.automatic) — 导出/删除/预览
     @ToolbarContentBuilder
     private var selectionSection: some ToolbarContent {
-        // V6.96.9 (P0-1): selection 段整段在 selectionEmpty 时消失 — macOS Sonoma+ Photos 真版范式
-        //   之前 V6.95: 导出/删除/预览 3 button 永远显示,selectionEmpty 时全部 disabled 灰化
-        //     视觉"死按钮区"占 toolbar 大量空间 — 启动 app 时 toolbar 显得"拥挤"
-        //   Photos 真版: share / edit / trash 整段在 selectionEmpty 时消失,toolbar 极简
-        //     用户选中照片后整段 fade-in 出现 — 视觉锤"操作可用"
-        //   SwiftUI ToolbarContentBuilder 支持 if statement,渲染时空段不占空间
-        //   快捷键 ⌘E/⌫/Space 仍走 onExport/onDelete/onQuickLook,不受 toolbar 可见性影响
-        if !selectionEmpty {
-            ToolbarItem(placement: .automatic) {
-                // 2026-06-29 P0-B2: 3 button 合并单 ToolbarItemGroup, 内 HStack spacing 4pt
-                //   之前: 3 个独立 ToolbarItemGroup(.automatic), SwiftUI 自动加 segment gap (~8pt), 视觉"散"
-                //   修后: 单 group + HStack 4pt 间距, 7 button 视觉紧凑 — Photos 真版 toolbar 范式
-                // V6.96.11 (P1-2 polish): 4pt → 6pt (呼吸感)
-                //   4pt 在 28pt button frame 下太贴,密集感强 — 3 button 一组视觉上"挤"
-                //   Photos 真版: 28pt button 之间 6-8pt 是 "cluster 内" 标准间距
-                //   6pt = 28 * 0.21, 跟 Apple HIG "icon button 间距建议 0.2x 高度" 一致
-                HStack(spacing: 6) {
-                    Button { toolbarActions.onExport() } label: {
-                        Label("导出", systemImage: "square.and.arrow.up")
-                            .font(.system(size: LayoutMetrics.toolbarIcon))
-                    }
-                    .toolbarSymbolButton()
-                    .help("导出")
-                    .accessibilityLabel("导出")
-                    Button { toolbarActions.onDelete() } label: {
-                        Label("删除", systemImage: "trash")
-                            .font(.system(size: LayoutMetrics.toolbarIcon))
-                    }
-                    .toolbarSymbolButton()
-                    .help("删除")
-                    .accessibilityLabel("删除")
-                    // V6.96.8 (P0-1): 预览 icon "eye" → "eye.fill"
-                    //   macOS QuickLook 真版用 eye.fill (fill = "已查看" 状态)
-                    //   outline 是 "未查看" — 用在 QuickLook 上下文语义错位
-                    Button { toolbarActions.onQuickLook() } label: {
-                        Label("预览", systemImage: "eye.fill")
-                            .font(.system(size: LayoutMetrics.toolbarIcon))
-                    }
-                    .toolbarSymbolButton()
-                    .disabled(!selectionSingle)
-                    .help("快速查看 (空格)")
-                    .accessibilityLabel("预览")
+        // V6.96.14 (bug fix): 撤销 V6.96.9 (P0-1) "selectionEmpty 时整段消失" 改造
+        //   之前 V6.96.9: 整段 if !selectionEmpty { ... } 包裹, 未选时 toolbar 看不到快速查看/删除
+        //   bug: 用户启动 app 看到 toolbar 极简, 找不到"快速查看"和"删除"功能
+        //     selectionEmpty 是默认状态 — 用户没意识到要选中照片才能看到 button
+        //     macOS Photos 选中的语义隐式, 用户首次用"以为按钮没了"反馈强烈
+        //   Photos 真版是"整段消失", 但 Photos 用户习惯先选中后操作, 流失影响小
+        //   我们 app 用户多 workflow = 选中 → 立刻操作, 但 button 消失是 UX 断层
+        //   修: 改回 V6.95 范式 — 3 button 始终可见, selectionEmpty 时 disabled 灰化
+        //     - ToolbarButtonStyle (L66-141) 已支持 disabled 视觉 (0.4 opacity + 0 bg)
+        //     - 启动 toolbar 看到完整 7 button, 选中后变可点 — 视觉一致, "功能永远在那"
+        //     - 跟 Finder 真版 toolbar 范式一致 (Finder trash button 永远可见, 无选时灰)
+        //     - 视觉对比: 之前 (启动极简/选中出现) vs 现在 (启动全显/灰化)
+        //   行为保留:
+        //     - 快捷键 ⌘E/⌫/Space 仍走 onExport/onDelete/onQuickLook, 0 冲突
+        //     - 预览 button 仍 .disabled(!selectionSingle) — 多选时不能 QuickLook
+        //     - 导出/删除 button .disabled(selectionEmpty) — 必须有选中
+        ToolbarItem(placement: .automatic) {
+            // 2026-06-29 P0-B2: 3 button 合并单 ToolbarItemGroup, 内 HStack spacing 4pt
+            //   之前: 3 个独立 ToolbarItemGroup(.automatic), SwiftUI 自动加 segment gap (~8pt), 视觉"散"
+            //   修后: 单 group + HStack 4pt 间距, 7 button 视觉紧凑 — Photos 真版 toolbar 范式
+            // V6.96.11 (P1-2 polish): 4pt → 6pt (呼吸感)
+            //   4pt 在 28pt button frame 下太贴,密集感强 — 3 button 一组视觉上"挤"
+            //   Photos 真版: 28pt button 之间 6-8pt 是 "cluster 内" 标准间距
+            //   6pt = 28 * 0.21, 跟 Apple HIG "icon button 间距建议 0.2x 高度" 一致
+            HStack(spacing: 6) {
+                Button { toolbarActions.onExport() } label: {
+                    Label("导出", systemImage: "square.and.arrow.up")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
                 }
+                .toolbarSymbolButton()
+                .disabled(selectionEmpty)
+                .help(selectionEmpty ? "请先选中照片" : "导出选中照片")
+                .accessibilityLabel("导出")
+                Button { toolbarActions.onDelete() } label: {
+                    Label("删除", systemImage: "trash")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
+                }
+                .toolbarSymbolButton()
+                .disabled(selectionEmpty)
+                .help(selectionEmpty ? "请先选中照片" : "删除选中照片")
+                .accessibilityLabel("删除")
+                // V6.96.8 (P0-1): 预览 icon "eye" → "eye.fill"
+                //   macOS QuickLook 真版用 eye.fill (fill = "已查看" 状态)
+                //   outline 是 "未查看" — 用在 QuickLook 上下文语义错位
+                // V6.96.14: 预览 button 改 selectionEmpty 时也 disabled (跟导出/删除同步)
+                //   之前只 .disabled(!selectionSingle) — 0 选时 selectionSingle 是 false, 实际已经 disabled
+                //   显式 .disabled(selectionEmpty || !selectionSingle) 让 disabled 条件一目了然
+                Button { toolbarActions.onQuickLook() } label: {
+                    Label("预览", systemImage: "eye.fill")
+                        .font(.system(size: LayoutMetrics.toolbarIcon))
+                }
+                .toolbarSymbolButton()
+                .disabled(selectionEmpty || !selectionSingle)
+                .help(selectionEmpty ? "请先选中照片" : !selectionSingle ? "只能预览单张照片" : "快速查看 (空格)")
+                .accessibilityLabel("预览")
             }
         }
     }
