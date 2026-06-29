@@ -324,8 +324,18 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             Button {
                 showSidebar.toggle()
             } label: {
+                // V6.96.27 (P2-11 polish): sidebar toggle button 加 .symbolEffect(.bounce) 反馈
+                //   之前 V6.96.15 (P0-1): sidebar toggle button 点击 toggle showSidebar, 0 视觉锤
+                //     NavigationSplitView 自身有 slide 动画 (0.3s), 但 toolbar button 0 反馈
+                //   Photos 真版 (macOS Sonoma+) sidebar toggle: 按钮 icon 不 bounce
+                //     但 Photos 真版侧栏 slide 时 toolbar 区域有微妙 column 变化提示
+                //   改: 加 .symbolEffect(.bounce.down, value: showSidebar)
+                //     showSidebar 变化触发 bounce — 视觉锤强化"侧栏已切换"
+                //     跟 V6.96.23 filter / V6.96.24 sort / V6.96.25 view mode 同模式 (P2 polish 4 段统一)
+                //   性能: 0 开销 (showSidebar binding 变化时触发, 单次 bounce)
                 Label("边栏", systemImage: "sidebar.leading")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
+                    .symbolEffect(.bounce.down, value: showSidebar)
             }
             .toolbarSymbolButton()
             .help(showSidebar ? "隐藏边栏 (⌘\\)" : "显示边栏 (⌘\\)")
