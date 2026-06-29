@@ -65,6 +65,15 @@ struct EmptyStateView: View {
     var secondaryAction: Action? = nil
     /// 是否使用原生 ContentUnavailableView 风格（macOS 15+）
     var useNativeStyle: Bool = false
+    /// V6.96.19 (P2-3 polish): 首启动 "无图片" 场景 backdrop 用 app icon — 强化产品识别度
+    ///   之前: nativeBody 走 Label(title, systemImage: icon) — 通用 SF Symbol (photo.on.rectangle.angled 等)
+    ///     首启动用户打开 app, 看到通用 icon 不知道是哪个 app — 缺失产品识别锤
+    ///   改: showAppIcon=true 时, Label 内部 icon 改用 NSApp.applicationIconImage — 真实 app icon
+    ///     首启动场景下 ContentUnavailableView 顶部展示 app icon 圆形 → 立刻知道是哪个 app
+    ///   仅 useNativeStyle=true 时生效 (useNativeStyle=false 走 customBody 圆形 backdrop + SF Symbol)
+    ///   跟 Photos 真版 Preferences "首启动" 范式一致 (System Settings 启动页也展示 app icon)
+    ///   NSApp.applicationIconImage nil 时 fallback SF Symbol (不会 crash)
+    var showAppIcon: Bool = false
 
     @ViewBuilder
     var body: some View {
@@ -79,8 +88,24 @@ struct EmptyStateView: View {
     
     private var nativeBody: some View {
         ContentUnavailableView {
-            Label(title, systemImage: icon)
+            // V6.96.19 (P2-3 polish): showAppIcon=true → Label 用 NSApp.applicationIconImage
+            //   替代通用 SF Symbol, 首启动场景强化产品识别度
+            //   icon source 切换: Image(nsImage:) 跟 Image(systemName:) Label 行为一致
+            //   优先 NSApp.applicationIconImage (主线程读安全), nil → fallback SF Symbol
+            if showAppIcon, let appIcon = NSApp.applicationIconImage {
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(nsImage: appIcon)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 64, height: 64)
+                }
                 .foregroundStyle(Surface.textPrimary)
+            } else {
+                Label(title, systemImage: icon)
+                    .foregroundStyle(Surface.textPrimary)
+            }
         } description: {
             if let subtitle {
                 Text(subtitle)

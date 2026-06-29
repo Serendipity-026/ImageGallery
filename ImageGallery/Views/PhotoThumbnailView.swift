@@ -625,6 +625,13 @@ private struct PhotoCellContent: View {
             }
         }
         .scaleEffect(isHovered ? 1.04 : 1.0)
+        // V6.96.19 (P2-1 polish): hover cell zIndex 上浮 — Photos 真版 hover 视觉锤
+        //   之前: hover scale 1.04 + shadow 加深 — 视觉锤强, 但 cell 仍在原 z 轴
+        //   改: hover 时 .zIndex(1) 让 cell 浮到所有 cell 之上 — Photos 真版"被拿起"感
+        //   SwiftUI ZStack 顺序: 缩放时 zIndex 高的 view 绘制在上, 视觉上像 hover cell "跳出来"
+        //   0 hover 时 .zIndex(0) 跟其他 cell 同级, 0 视觉差异
+        //   性能: zIndex 0→1 是 SwiftUI 内部 layout pass, 单 cell 0 开销
+        .zIndex(isHovered ? 1 : 0)
         .animation(Animations.standard, value: isHovered)
         // V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图 — 触发 scheduleHoverWarmup
         //   onHover true → Task { await scheduleHoverWarmup() }

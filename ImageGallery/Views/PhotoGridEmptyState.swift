@@ -66,7 +66,11 @@ struct PhotoGridEmptyState: View {
             //   之前 6 场景统一 true, 跟 V6.61 custom 视觉锤脱节
             //   现在: 2 系统感场景 (首次启动 / 无搜索结果) 走 ContentUnavailableView
             //         7 app-特有场景 (filter/folder/tag/unfiled/duplicates/trash/recent/large) 走 V6.61 custom
-            useNativeStyle: shouldUseNativeStyle
+            useNativeStyle: shouldUseNativeStyle,
+            // V6.96.19 (P2-3 polish): 首启动 (showImport=true) 场景 backdrop 用 app icon
+            //   强化产品识别度 — 用户第一次打开 app, 立刻知道是 ImageGallery
+            //   无搜索结果场景用 SF Symbol (搜索是通用动作, 没必要 app icon)
+            showAppIcon: showImport
         )
     }
 
