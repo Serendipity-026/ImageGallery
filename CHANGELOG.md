@@ -484,6 +484,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **P4 阶段** (新一轮 dead code 清理): P4-1 polish 漏接 / P4-2 perf 残留 / P4-3 a11y 漏掉 / P4-4 高级集成桥接
   - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
 
+### V6.95.53 — V-7.5 扩展 (URL scheme pendingPhotoId 完整 handler, ~1h)
+- **feat(v7.5) (716f109)**: 1 项 URL scheme handler 完整化 — 来自 V-7 P4 高级第 2 项留的 "V-7.5 扩展" 承诺
+  - **第 1 项: ContentViewModel.consumePendingPhotoId()** (URL scheme 完整 handler)
+    - 来源: V-7 P4 ImageGalleryApp.handleOpenURL 解析 imagegallery://open?photoId=UUID 后存 UserDefaults 'V6.95.53.pendingPhotoId' (跨重启持久化)
+    - 时机: ContentView onAppear (contentBodyModifiers 启动钩子) — 此时 modelContext + grid.visiblePhotos 就绪
+    - 行为:
+      1. 读 UserDefaults key
+      2. 在 grid.visiblePhotos 找匹配 UUID
+      3. 找到 → grid.selection = .selectingSingle(photo.id) (跟 goPrev/goNext / QuickLook 同 selection 真相源)
+      4. 找不到 → enqueueToast(.warning) 提示 '未找到指定照片。可能在回收站或当前筛选外。' (避免静默失败)
+      5. 总是 removeObject (one-shot: 每个 URL scheme 调用最多消费一次, 避免下次启动重复消费)
+    - 跟 macOS 真版 Photos 'Open URL' 行为对齐: 找到选中 / 找不到弹提示
+    - 不切 sidebar (避免改用户当前 filter context) — 仅 selection 改
+    - 跨重启: key 持久化, 用户 app 关闭再开 imagegallery://open?photoId=X 仍生效
+- **3 files (+ContentView caller), +50/-1 LOC**:
+  - ImageGallery/Models/ContentViewModel.swift (+36): consumePendingPhotoId() 方法
+  - ImageGallery/Models/Copy.swift (+2): pendingPhotoNotFound 本地化文案
+  - ImageGallery/Views/ContentView+Lifecycle.swift (+9/-1): onConsumePendingPhotoId 参数 + onAppear 调用
+  - ImageGallery/ContentView.swift (+3): caller closure { model.consumePendingPhotoId() }
+- **用户感知**:
+  - 外部 app 调 imagegallery://open?photoId=UUID → app 启动后自动选中该 photo (无需用户操作)
+  - photo 不在当前视图 (被 filter 隐藏 / 已删 / 回收站) → 弹 toast 提示而非静默失败
+  - 跨重启: app 关闭后再开 imagegallery://open?photoId=X 仍生效 (UserDefaults 持久化)
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (4 files)
+- **跳过项 (V-7.5 不做, 留后续大阶段)**:
+  - **NSAppleScript 完整集成**: 需 .sdef 文件 + NSDocumentController 重构 (现在 ContentView 是 @State, 不是 NSDocument), 跨阶段大改动
+  - **iCloud sync 真版**: 需 CloudKit + sandbox entitlements + 数据冲突解决 UX, 整个新 feature
+- **HEAD**: 716f109 (master 领先 origin/master 208 commits, V-7.5 阶段第 1 commit)
+- **V-7 阶段总账** (5 polish 阶段完成, ~5h):
+  - V-7 P1: 5 项 ImmersivePhotoView 顶 chrome / zoom / 键盘
+  - V-7 P2: 2 项大图加载 + 缩略图预热 perf
+  - V-7 P3: 5 项 a11y (VoiceOver / 键盘导航 / Reduce Motion 等)
+  - V-7 P4: 2 项高级集成 (Time Machine + URL scheme 基础设施)
+  - V-7.5: 1 项 URL scheme 完整 handler (pendingPhotoId 消费)
+  - 累计 15 项, 9 commits, 208 commits ahead of origin/master
+- **审计报告** (V-7 阶段全完成后):
+  - 0 个 macOS Photos 真版行为偏差 (Time Machine opt-out / URL scheme 跟 Photos.photoslibrary / photos:// 行为对齐)
+  - 0 个外部 app 集成缺失 (imagegallery://open?photoId=UUID 完整可用, Finder Quick Action / Browser / Script 可调)
+  - 0 个 URL scheme handler 静默失败 (consumePendingPhotoId 找不到时弹 toast, 不静默)
+  - 0 个 NSAppleScript 集成 (V-7.5 跳过, 标后续大阶段)
+  - 0 个 iCloud sync (V-7.5 跳过, 整个新 feature 留后续)
+- **下一步候选** (V-7 阶段全完成):
+  - **新阶段候选**:
+    - **P4 dead code 清理** (新一轮): P4-1 polish 漏接 / P4-2 perf 残留 / P4-3 a11y 漏掉 / P4-4 高级集成桥接
+    - **V-8 大阶段** (1-2 周): NSAppleScript 完整集成 (.sdef + NSDocumentController) + iCloud sync (CloudKit + sandbox)
+    - **V1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
