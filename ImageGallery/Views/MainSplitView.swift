@@ -222,6 +222,11 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   改 showSidebar (toolbar button) → @State 改 → NavigationSplitView 自动收起
     //   NavigationSplitView 内部改 (用户拖动关闭) → @State 改 → @AppStorage 同步写回
     @State private var sidebarColumnVisibility: NavigationSplitViewVisibility = .all
+    // V6.96.28 (P2-12 polish): navTick — 跟踪 back/forward navigate 次数
+    //   back/forward 无稳定 trigger source (canGoBack 切 false→true→false 反复)
+    //   改: 每次 onBack/onForward 触发时 navTick += 1, symbolEffect value 用 navTick
+    //     navigate 动作 → bounce 视觉锤
+    @State private var navTick: Int = 0
     @State private var showingFilter = false
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
     @Environment(\.colorScheme) private var colorScheme
@@ -352,9 +357,16 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         ToolbarItem(placement: .navigation) {
             Button {
                 toolbarActions.onBack()
+                // V6.96.28: back 触发 navTick +1 — 视觉锤 feedback
+                navTick &+= 1
             } label: {
+                // V6.96.28 (P2-12 polish): back button 加 .symbolEffect(.bounce.right) 反馈
+                //   chevron.backward (后退) 视觉方向 ←, bounce 跟方向同向 .bounce.right
+                //   value: navTick — navigate 动作触发 bounce
+                //   跟 V6.96.23/24/25/26/27 同模式 (P2 polish 5 段统一)
                 Label("后退", systemImage: "chevron.backward")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
+                    .symbolEffect(.bounce.right, value: navTick)
             }
             .toolbarSymbolButton()
             .disabled(!canGoBack)
@@ -364,9 +376,16 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         ToolbarItem(placement: .navigation) {
             Button {
                 toolbarActions.onForward()
+                // V6.96.28: forward 触发 navTick +1 — 视觉锤 feedback
+                navTick &+= 1
             } label: {
+                // V6.96.28: forward button 加 .symbolEffect(.bounce.left) 反馈
+                //   chevron.forward (前进) 视觉方向 →, bounce 跟方向反向 .bounce.left
+                //   (前进 bounce 往左, 因为按钮 bounce 方向=弹回原位)
+                //   value: navTick — 跟 back 共享 trigger
                 Label("前进", systemImage: "chevron.forward")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
+                    .symbolEffect(.bounce.left, value: navTick)
             }
             .toolbarSymbolButton()
             .disabled(!canGoForward)
