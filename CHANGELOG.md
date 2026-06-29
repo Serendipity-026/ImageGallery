@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-### V6.95.52 — 第二轮 P 级 dead code 清理 (25 commits, P3-1 ~ P3-22, P3-22 Settings 6 文件 0 dead 审计)
+### V6.95.52 — 第二轮 P 级 dead code 清理 (37 commits, P3-1 ~ P3-23, P3-23 阶段总结 + V6.95.52 关闭)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化
   - 3 files, +10/-10
@@ -321,6 +321,94 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HEAD**: 452425e (master 领先 origin/master 197 commits, P3-22 0 行 commit)
 - **下一步 P3 候选** (P3-22 总结后):
   - P3-23: P3 阶段最终总结 (V6.95.52 关闭) + 准备 V6.95.53 新阶段 (V-7 polish / perf / a11y 任务开始)
+
+- **P3-23**: P3 阶段最终总结 + V6.95.52 关闭 + 准备 V6.95.53 新阶段
+  - **P3 阶段总账 (22 code commits + 15 docs commits = 37 累计)**:
+    - 12 个 cleanup commit (删 dead code) + 4 个 0 行 audit commit (P3-5/7/10/14 模式) + 1 个 V6.95.52 docs 总账 (P3-1~P3-8) + 14 个 per-task docs
+    - 总删除 dead code 数: 122+ 个 (含 P3-1 ~ P3-20 累计, P3-21/22 0 行 audit)
+    - 详细分布 (按 P3 子任务):
+      - P3-1: 1 字段 (UserSettings.showDetail)
+      - P3-2: 2 字段 (detailColumnWidth + detailDragStartWidth)
+      - P3-3: 1 字段 (ContentViewModel.scrollAnchorPhotoID)
+      - P3-4: 1 流程 (Photo.migrateFavoriteToRating + ContentView 闭包 + Lifecycle 参数)
+      - P3-5: 0 (audit, 80+ 字段 + 25 func 全部 active)
+      - P3-6: 1 字段 (KeyboardShortcutsConfig.onFocusSearch)
+      - P3-7: 0 (audit, 16 func + 7 @State + 5 let 全部 active)
+      - P3-8: 4 API (PhotoStats 公开 API)
+      - P3-9: 12 (5 ContentView width + 5 ContentViewModel width + 2 appLifecycleHooks 参数)
+      - P3-10: 0 (audit, gridInputHandling 15 + batchActionDialogs 14 参数 全部 active)
+      - P3-11: 1 文件 (WindowViewModel.swift 整文件)
+      - P3-12: 1 函数 (MarkupCanvasView.clearAll)
+      - P3-13: 1 enum case (PhotoStorageError.sourceFileUnreadable)
+      - P3-14: 0 (audit, App 顶层 4 文件 1425 LOC 全部 active)
+      - P3-15: 27 (22 DesignTokens + 5 其他: recordImport/computeFileHash/stats/logStats/popoverDebug)
+      - P3-16: 4 (Term.countUnit/dayUnit + sidebarDragStartWidth + deprecatedHasSeenOnboarding)
+      - P3-17: 7 (labelColumnWidth + hotZoneHeight + 5 PhotoThumbnailView helpers)
+      - P3-18.1: 1 文件 (DetailPane.swift 整文件, 248 LOC)
+      - P3-18.2: 16 (GridViewModel 11 var + 4 func + 1 ImportViewModel + 1 SelectionState × 4 + 1 SmartFolder)
+      - P3-19.1: 7 var (GridViewModel P3-18.2 漏删补完)
+      - P3-19.2: 2 func (PhotoStats 联动 dead)
+      - P3-20: 37 token (DesignTokens P3-15 漏删补完)
+      - P3-21: 0 (audit, ContentViewModel 35 个类型级成员 全部 active)
+      - P3-22: 0 (audit, Settings 6 文件 66 个类型级成员 全部 active)
+  - **P3 模式方法论总结**:
+    - 8 种 access pattern: .X / .X( / X. / X( / X: / \$X / \.X / BARE 标识符引用
+    - 跨全部 ImageGallery/*.swift 扫 reader (排除 ImageGalleryTests/UITests)
+    - type-level declaration 提取 (含 @ObservationIgnored / @Attribute 等属性前缀)
+    - file-local use 检测 (同文件内调不漏)
+    - P3 模式误报清单 (永久保留): SwiftData @Model V2 schema 兼容字段, Transferable 协议必需,
+      SwiftData migration 框架内部, file-local helper, C function pointer (@_cdecl)
+    - v3 重扫流程: 每次 P3 commit 后必须 v3 重扫确认实际行数, 不能只信任 commit message 摘要
+  - **P3 阶段验证总账**:
+    - bug-scan.py: 0 findings (全阶段保持)
+    - release-gate.rb: 7/7 PASS (全阶段保持)
+    - swiftc -parse: 0 errors (全阶段保持)
+    - v3 全项目重扫: 298 个类型级声明 全部 active, 0 dead 残留
+  - **P3-18.2 教训 (永久)**:
+    - Python heredoc assertionError 失败时必须看 stderr 全部, 不能只信 commit message 摘要
+    - 每次 P3 commit 后必须 v3 重扫, P3-19.1 补 7 var + P3-20 补 37 token 来自这种教训
+  - **P3 阶段总删除行数估算**:
+    - 122+ dead code 删除累计, 总 ~ -1200 LOC (含 2 整文件: WindowViewModel.swift 60 LOC + DetailPane.swift 248 LOC)
+    - 加上 P1/P2 阶段 (P1 27 dead + P2 16 dead, ~ -400 LOC), V6.95.52 总 dead code 清理 ~ -1600 LOC
+  - **V6.95.52 关闭**: P3 阶段完成, 无后续 P3 子任务
+- **审计最终报告** (P3 阶段全阶段, 0 残留):
+  - 0 个 0 reader UserSettings 字段 (32 个全部 active, 5/14/17/49/62 ref 数)
+  - 0 个 0 reader ContentViewModel 字段/func (35 个全部 active)
+  - 0 个 0 reader GridViewModel 字段/func (P3-18.2 + P3-19.1 补完, 全部 active)
+  - 0 个 0 reader PhotoStats API (P3-8 删 4 + P3-19.2 删 2, 全部 active)
+  - 0 个 0 reader DesignTokens dead token (P3-15 删 22 + P3-20 删 37 = 59 个累计)
+  - 0 个 0 reader Models/Config 字段 (P3-16 删 4)
+  - 0 个 0 reader SettingsMetrics dead 字段 (P3-17 删 1)
+  - 0 个 0 reader PhotoThumbnailView helpers (P3-17 删 5)
+  - 0 个 0 caller DetailPane (P3-18.1 整文件)
+  - 0 个 0 caller WindowViewModel (P3-11 整文件)
+  - 0 个 0 reader SelectionState 派生 (P3-18.2 删 4)
+  - 0 个 0 reader SmartFolder 业务 func (P3-18.2 删 1)
+  - 0 个 0 reader ImportViewModel 业务 func (P3-18.2 删 1)
+  - 0 个 0 reader Services/ 4 文件 (P3-19 v3 验证, 全 active)
+  - 0 个 0 reader 根目录 helper 4 文件 (P3-20 v3c 验证, 33 声明全 active)
+  - 0 个 0 reader ToastView 字段 (5 init 参数 + 1 enum 4 case 全部 active)
+  - 0 个 0 reader ImageLoader 静态 func (3 个全 active)
+  - 0 个 0 reader Log Logger category (7 个全 active)
+  - 0 个 0 reader ImageImporter 类型成员 (6 个全 active)
+  - 0 个 0 reader SmartFolder @Model 字段 (6 字段 + decodedFilter 全 active)
+  - 0 个 0 reader FontScale/DoubleClickAction/FilterState/RatingShortcuts (P3-22 验证, 全 active)
+- **HEAD**: e40eb51 (master 领先 origin/master 198 commits, P3-23 0 行代码 commit, 仅 docs)
+- **V6.95.52 阶段完成**: 37 commits 累计, 122+ dead code 删除, 0 残留, V6.95.52 关闭
+
+### V6.95.53 — 第三轮 V-7 polish / perf / a11y 阶段 (P3 收尾, 新阶段开始)
+**新阶段范围** (V-7 polish + perf + a11y 任务):
+- **V-7 P1 polish** (~3h, 5 项): UI 微调 (浮层 / 字体 / 间距 / 颜色 / 图标)
+- **V-7 P2 perf** (~1-2 天, 2 项): 大图页面加载性能 + 缩略图缓存命中优化
+- **V-7 P3 a11y** (~3-5 天, 3-5 项): VoiceOver 标签 / 键盘导航 / Dynamic Type 全覆盖 / Reduce Motion / 颜色对比度
+- **V-7 P4 高级** (~1 周, 2-3 项): iCloud 同步 / Time Machine 集成 / AppleScript 自动化
+- **P4 阶段候选 (新一轮 P 级 dead code 清理)**:
+  - P4-1: 视图层 polish 后新出现的 dead modifier / wrapper / 闭包
+  - P4-2: perf 优化后新出现的 dead helper / 缓存 / lazy field
+  - P4-3: a11y 增强后新出现的 dead label / hint / 键盘快捷键
+  - P4-4: 高级功能集成后新出现的 dead bridge / proxy / notification
+- **P3 经验教训应用**: 每 commit 后 v3 重扫 + Python heredoc stderr 全部检视 + 0 行 audit commit 留作审计记录
+- **下一步**: 用户确认 V-7 P1 polish 5 项后开始 (预计 2026-07-01)
 
 ### V6.95.34.1 — CHANGELOG: V6.95.34 实施记录
 - **commit**: 8957e1d (3 files, +40 / -16)
