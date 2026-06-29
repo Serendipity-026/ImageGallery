@@ -123,8 +123,12 @@ final class Photo {
     ///   但循环条件 `isFavorite && rating < 5` 永远 false — Photo.isFavoriteComputed = (rating >= 5)
     ///   跟 rating < 5 互斥, migrated 计数永远 0
     ///   V6.76 可清理此方法 + ContentView caller + Settings.reset() 行
-    static func migrateFavoriteToRating(in photos: [Photo], context: ModelContext) {
-        // V6.75: 等幂等空跑 — rating 是 single source of truth, 不需要再迁 isFavorite → rating
-        //   保留方法签名防止 ContentView 编译失败; 后续 V6.76+ 可整体删
-    }
+    // P3-4 (dead field cleanup): 删 migrateFavoriteToRating 静态方法
+    //   V6.75 改 no-op (rating 是 single source of truth, 不需要再迁 isFavorite → rating)
+    //   V6.75 注释"保留方法签名防止 ContentView 编译失败" — V6.76+ 可整体删, P3-4 实施
+    //   删: Photo.migrateFavoriteToRating 静态方法
+    //   删: ContentView.swift:269 onMigrateFavoriteToRating 闭包
+    //   删: ContentView+Lifecycle.swift:104/120 onMigrateFavoriteToRating 参数 + 调用
+    //   保留: Photo.isFavorite stored 字段 (V2 schema 兼容, V6.75 设计保留)
+    //         Photo.isFavoriteComputed (业务代码读取入口)
 }

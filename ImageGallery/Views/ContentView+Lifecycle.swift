@@ -100,8 +100,8 @@ extension View {
         // V6.95.1 (Part 6): 删 onToggleShowDetail / onSyncTitlebarAccessory 注释 — MainSplitView 详情列移除
         //   ⌘I / ⌘⌃D 菜单 Toggle 同步从 ImageGalleryApp 删 (用户视觉入口已统一到 ImmersivePhotoView i 键)
         onPurgeExpiredTrashOnStartup: @escaping () -> Void,
-        onCheckStorage: @escaping () -> Void,
-        onMigrateFavoriteToRating: @escaping () -> Void
+        onCheckStorage: @escaping () -> Void
+        // P3-4: 删 onMigrateFavoriteToRating 参数 — Photo.migrateFavoriteToRating 静态方法已删
     ) -> some View {
         self
             .appLifecycleHooks(
@@ -117,7 +117,7 @@ extension View {
                         onPurgeExpiredTrashOnStartup()
                     }
                     onCheckStorage()
-                    onMigrateFavoriteToRating()
+                    // P3-4: 删 onMigrateFavoriteToRating() 调用 — 启动幂等 no-op
                 },
                 onSidebarSelectionChange: { new in
                     _ = onSerializeSidebarSelection(new)

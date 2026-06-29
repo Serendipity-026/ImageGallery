@@ -266,7 +266,7 @@ struct ContentView: View {
                 //   ⌘I / ⌘⌃D 菜单 Toggle 在 ImageGalleryApp 同步删 (主窗口无详情面板)
                 onPurgeExpiredTrashOnStartup: { model.purgeExpiredTrashOnStartup() },
                 onCheckStorage: { model.checkStorage() },
-                onMigrateFavoriteToRating: { Photo.migrateFavoriteToRating(in: allPhotos, context: modelContext) }
+                // P3-4: 删 onMigrateFavoriteToRating 闭包 — Photo.migrateFavoriteToRating 静态方法已删
             )
         }
         // V6.95.50 (drop import bug fix): 删外层 .onDrop — 跟 MainSplitView (L561) 重复
