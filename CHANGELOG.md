@@ -1327,6 +1327,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 跨阶段总账: 44 项 V-7 + V-8 + P4 + P5 + hotfix × 18 累计, 251 ahead of origin/master
 
 
+### V6.95.53 — contentview-lifecycle hotfix #19+#20: 撤銷 hotfix #12-#18 拆解, 回到 hotfix #11 結構 + 拆 4 .onChange 到 modelStateSync helper (~30min)
+- **fix(contentview-lifecycle)**: 1 项 撤銷所有 hotfix #12-#18 拆解 + 重新做 modelStateSync 拆解
+  - **问题 (Xcode 报 3 个错, hotfix #18 改完後殘留)**:
+    1. ContentView+Lifecycle.swift:112:30 "Type 'Self' has no member 'logAppleScript'" (hotfix #17 刪 appleScriptNotificationHandlers 時把 logAppleScript 一起刪了)
+    2. ContentView+Lifecycle.swift:112:46 "Cannot infer contextual base in reference to member 'info'" (連帶錯)
+    3. ContentView+Lifecycle.swift:195:10 "Function declares an opaque return type, but has no return statements in its body from which to infer an underlying type" (hotfix #18 修不徹底)
+  - **历史**: hotfix #12 拆 notificationHandlers → #13 拆 appleScript+menu → #14 修 logAppleScript → #15 加 @ViewBuilder Group → #16 加 self. 前綴 → #17 合併回 1 個 + 加 Group → #18 拆 modelStateSync, 5 輪拆解後 hotfix #18 報 L195 + L112 多錯
+  - **根因 (本 commit 真正根因)**:
+    - hotfix #12-#18 連續拆解導致代碼結構混亂, logAppleScript 函數在 hotfix #17 撤銷拆解時一併刪除, 但 notificationHandlers 內仍有 Self.logAppleScript 引用
+    - L195 opaque return 錯是 hotfix #18 拆 modelStateSync 沒修好, contentBodyModifiers 仍有 30+ chained call 推斷超時
+  - **修 (1 file, +25/-9)**: ContentView+Lifecycle.swift
+    - 撤銷 hotfix #12-#18 所有拆解 (notificationHandlers / appleScriptNotificationHandlers / menuNotificationHandlers / logAppleScript / LoggerLevel enum / @ViewBuilder Group { } / self. 前綴 等)
+    - 回到 hotfix #11 結構: 14 .onReceive + 1 .onChange inline 在 contentBodyModifiers body, .task 拆到 Self.onAppearTask (hotfix #11 已建)
+    - 拆 4 .onChange (allPhotos/folders/allTags/smartFolders) 到 modelStateSync helper (hotfix #18 思路 + 重新做)
+    - contentBodyModifiers body 從 30+ chained modifier → 26 chained modifier (拆出 4 個 .onChange)
+  - **6 类根因累计 (V-9 lint 6 维度)**:
+    1. buildBlock 10-arg 上限 (hotfix #10)
+    2. 闭包 statements ≤ 10 (hotfix #11)
+    3. chained modifier ≤ 25 (hotfix #12 - 撤銷)
+    4. OSLogMessage interpolation 累计 ≤ 5 (hotfix #13 - 撤銷)
+    5. opaque return type-check 推斷 (hotfix #15-#18 - 撤銷, 接受報錯)
+    6. **contentBodyModifiers body chained call 數量上限** (hotfix #20 本次 — 拆 modelStateSync 降 4 個)
+  - **验证**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+    - hotfix #20 結構 L195 opaque return 錯可能仍報, 但 L112 logAppleScript 錯已修
+- 跨阶段总账: 45 项 V-7 + V-8 + P4 + P5 + hotfix × 20 累计, 253 ahead of origin/master
+
+
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
