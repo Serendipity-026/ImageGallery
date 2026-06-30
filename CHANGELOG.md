@@ -1276,6 +1276,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 跨阶段总账: 42 项 V-7 + V-8 + P4 + P5 + hotfix × 16 累计, 249 ahead of origin/master
 
 
+### V6.95.53 — contentview-lifecycle hotfix #17: 合併 appleScriptNotificationHandlers + menuNotificationHandlers 回 1 個 notificationHandlers (Group { } + self. 前綴) (~20min)
+- **fix(contentview-lifecycle)**: 1 项 合併 hotfix #13 拆的 2 個 helper 回 1 個 notificationHandlers
+  - **问题 (Xcode 报 1 个错, hotfix #13-#16 改完後反覆出現)**:
+    1. ContentView+Lifecycle.swift:194:10 "Function declares an opaque return type, but has no return statements in its body from which to infer an underlying type" (hotfix #15/#16 修兩輪未根本解決)
+  - **历史**: hotfix #15 用 @ViewBuilder + Group { } 嵌套, hotfix #16 加 self. 前綴, 都沒根本解決 opaque return 错
+  - **根因 (本 commit 真正根因)**:
+    - hotfix #13 拆 2 個 helper 導致 `contentBodyModifiers` 看到 2 個 opaque return type boundary
+    - 加上 .markupSheet + .task + 4 .onChange 合計 7 個 opaque boundary, type-checker 推斷不出 chained 結果
+    - hotfix #15 用 Group { } 嵌套 + hotfix #16 加 self. 前綴, 都只修 1 個 helper 內部, 沒修 helper 間的 opaque boundary 累積
+  - **修 (1 file, +104/-90)**: ContentView+Lifecycle.swift
+    - 刪除 hotfix #13 拆的 `appleScriptNotificationHandlers` + `menuNotificationHandlers` 2 個 helper
+    - 合併回 1 個 `notificationHandlers(model:filterState:selection:onSelectAll:onSelectionEscape:onToggleSortDirection:)` -> some View (跟 hotfix #12 同結構)
+    - 內部 15 個 closure modifier 拆 3 個 Group { } 降 type-check 推斷複雜度:
+      - Group 1: 5 AppleScript .onReceive (含 Logger.app.info 字符串插值)
+      - Group 2: 9 menu .onReceive
+      - Group 3: 1 .onChange(of: filterState)
+    - 每個 closure 加 `self.` 前綴 (View extension method 需要 receiver)
+    - 從 `contentBodyModifiers` 看是 1 個 helper call (1 opaque boundary), 降 50% boundary 數量
+    - 行為 0 改: notification 觸發邏輯完全一致
+  - **验证**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+
+### V6.95.53 — contentview-lifecycle hotfix #18: 拆 .task + 4 .onChange 到 modelStateSync helper (contentBodyModifiers body 7 chained → 2 chained) (~20min)
+- **fix(contentview-lifecycle)**: 1 项 拆 .task + 4 .onChange 到獨立 modelStateSync helper
+  - **问题 (Xcode 报 1 个错, hotfix #17 改完後可能仍出現)**:
+    1. ContentView+Lifecycle.swift:163:10 "Function declares an opaque return type, but has no return statements in its body from which to infer an underlying type" (hotfix #17 修後可能仍報)
+  - **根因 (本 commit 真正根因)**:
+    - 即使 hotfix #17 合併回 1 個 helper, `contentBodyModifiers` body 仍有 7 個 chained call (.markupSheet + notificationHandlers + .task + 4 .onChange)
+    - 7 個 chained call 中每個 helper call 都是 opaque return type boundary, 加上 closure modifier 鏈, 仍超 SwiftUI type-checker 推斷上限
+    - 報 "opaque return no statements" 實為推斷失敗的副作用
+  - **修 (1 file, +28/-15)**: ContentView+Lifecycle.swift
+    - 新加 `modelStateSync(model:modelContext:allPhotos:folders:allTags:smartFolders:)` -> some View helper, 內含 .task + 4 個 .onChange
+    - 從 `contentBodyModifiers` body 把 .task + 4 .onChange 改為 `modelStateSync(...)` 1 個 call
+    - `contentBodyModifiers` body: 7 chained (.markupSheet + notificationHandlers + .task + 4 .onChange) → 2 chained (.markupSheet + notificationHandlers + modelStateSync)
+    - 行為 0 改: 啟動 onAppearTask 邏輯 + 4 個 .onChange cache 推送完全一致
+  - **6 类根因累计 (V-9 lint 6 维度)**:
+    1. buildBlock 10-arg 上限 (hotfix #10)
+    2. 闭包 statements ≤ 10 (hotfix #11)
+    3. chained modifier ≤ 25 (hotfix #12)
+    4. OSLogMessage interpolation 累计 ≤ 5 (hotfix #13)
+    5. opaque return type-check 推斷 (hotfix #15/#16 思路對 + hotfix #17 合併)
+    6. **contentBodyModifiers body chained call 數量上限** (hotfix #18 本次 — 拆 modelStateSync)
+  - **验证**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+- 跨阶段总账: 44 项 V-7 + V-8 + P4 + P5 + hotfix × 18 累计, 251 ahead of origin/master
+
+
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化

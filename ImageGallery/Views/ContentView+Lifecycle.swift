@@ -46,28 +46,60 @@ extension View {
             .onChange(of: viewModeRaw) { _, _ in }
             .onChange(of: sidebarSelection) { _, new in onSidebarSelectionChange(new) }
     }
+    /// V6.95.53.18 (P5+1 hotfix #18): 加 modelStateSync helper 包裝 .task + 4 個 .onChange
+    ///   修 ContentView+Lifecycle.swift:163:10 "opaque return no statements" 错 (hotfix #17 殘留)
+    ///   根因: contentBodyModifiers body 7 個 chained call (markupSheet + notificationHandlers + .task + 4 .onChange)
+    ///     仍超 SwiftUI type-checker 推斷上限, opaque return type boundary 累積報 "no return statements"
+    ///   修: 拆 .task + 4 .onChange 到獨立 helper modelStateSync, contentBodyModifiers body 從 7 chained → 2 chained
+    ///   跟 V4.10.0 拆 appLifecycleHooks / hotfix #11 拆 onAppearTask / hotfix #12 拆 notificationHandlers 修 type-check 是同模式
+    ///   行為 0 改: 啟動 model 同步邏輯 + onChange cache 推送完全一致
+    @MainActor
+    func modelStateSync(
+        model: ContentViewModel,
+        modelContext: ModelContext,
+        allPhotos: [Photo],
+        folders: [Folder],
+        allTags: [Tag],
+        smartFolders: [SmartFolder]
+    ) -> some View {
+        self
+            .task {
+                await Self.onAppearTask(
+                    model: model,
+                    modelContext: modelContext,
+                    allPhotos: allPhotos,
+                    folders: folders,
+                    allTags: allTags
+                )
+            }
+            .onChange(of: allPhotos) { _, new in model.grid.allPhotos = new }
+            .onChange(of: folders) { _, new in model.grid.folders = new }
+            .onChange(of: allTags) { _, new in model.grid.allTags = new }
+            .onChange(of: smartFolders) { _, new in model.grid.smartFoldersCache = new }
+    }
 
-    /// V6.95.53.13 (P5+1 hotfix #13): 拆 notificationHandlers 為 appleScriptNotificationHandlers + menuNotificationHandlers
-    ///   修 ContentView+Lifecycle.swift:139:90 'unable to type-check' + L203:10 'opaque return no statements' 错
-    ///   根因: hotfix #12 拆完後 notificationHandlers 內 14 .onReceive + 1 .onChange = 15 chained modifier
-    ///     加上每個 closure 內的 Logger.app.info/Logger.app.error 字符串插值 + privacy: .public annotation,
-    ///     编译器 type-checker 推斷整個鏈時仍超時 (Xcode 16 對 OSLogMessage interpolation 推斷特別慢)
-    ///   修: AppleScript 5 個 .onReceive 拆 appleScriptNotificationHandlers; menu 9 個 + 1 個 .onChange 拆 menuNotificationHandlers
-    ///   額外: AppleScript closure 內的 Logger.app.info/error 字符串插值 拆到私有 logAppleScript(...) static func
-    ///   頂層 contentBodyModifiers body: 5 helper call + .task + 4 .onChange = 7 chained modifier (L203 修復)
-    ///   行為 0 改: notification 行為完全一致
+    /// V6.95.53.17 (P5+1 hotfix #17): 合併 appleScriptNotificationHandlers + menuNotificationHandlers 回 1 個 notificationHandlers
+    ///   用 Group { } 嵌套 + self. 前綴降 type-check 推斷複雜度
+    ///   修 ContentView+Lifecycle.swift:194:10 "opaque return no statements" 错 (第 5 類根因)
+    ///   根因: hotfix #13 拆 2 個 helper 導致 contentBodyModifiers 看到 2 個 opaque return type boundary,
+    ///     加上 .markupSheet + .task + 4 .onChange 合計 7 個 opaque boundary, type-checker 推斷不出 chained 結果
+    ///   修: 合併回 1 個 helper (回到 hotfix #12 結構), 內部 15 個 closure 拆 3 個 Group { } 降 type-check 推斷
+    ///     Group 1: 5 AppleScript .onReceive (跟 Logger.app.info 字符串插值合拆降複雜度)
+    ///     Group 2: 9 menu .onReceive
+    ///     Group 3: 1 .onChange(of: filterState)
+    ///   行為 0 改: notification 觸發邏輯完全一致
     @MainActor
     @ViewBuilder
-    func appleScriptNotificationHandlers(model: ContentViewModel) -> some View {
+    func notificationHandlers(
+        model: ContentViewModel,
+        filterState: FilterState,
+        selection: SelectionState,
+        onSelectAll: @escaping () -> Void,
+        onSelectionEscape: @escaping () -> Void,
+        onToggleSortDirection: @escaping () -> Void
+    ) -> some View {
         self
-            // V6.95.53.16 (hotfix #16): @ViewBuilder + Group { } 嵌套降 opaque return type-check 推斷複雜度
-            //   修 ContentView+Lifecycle.swift:231:10 "opaque return no statements" 错 (第 5 類根因)
-            //   根因: hotfix #13 拆出後 2 個 helper 都是 opaque `some View`, 從 contentBodyModifiers 調用
-            //     它們時 type-checker 推斷不出 chained 結果的具體類型
-            //   修: @ViewBuilder + 5 個 .onReceive 拆到 Group { } 內, 每個加 self. 前綴
-            //     (View extension method 必須有 receiver, Group 內獨立 .onReceive 報 "Instance member onReceive cannot be used on type View")
-            //   跟 hotfix #10 toolbarContent 13 items 拆 Group { } 修 buildBlock 上限是同模式
-            //   行為 0 改: 純 type-check 推斷優化
+            // Group 1: 5 AppleScript .onReceive (拆 Group 降 type-check 推斷複雜度)
             Group {
                 self.onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
                     if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
@@ -100,23 +132,7 @@ extension View {
                     }
                 }
             }
-    }
-
-    /// V6.95.53.13 (P5+1 hotfix #13): menu 通知 — 9 個 .onReceive + 1 個 .onChange(of: filterState)
-    ///   跟 appleScriptNotificationHandlers 同時拆, 修 hotfix #12 殘留 type-check 超時
-    @MainActor
-    @ViewBuilder
-    func menuNotificationHandlers(
-        model: ContentViewModel,
-        filterState: FilterState,
-        selection: SelectionState,
-        onSelectAll: @escaping () -> Void,
-        onSelectionEscape: @escaping () -> Void,
-        onToggleSortDirection: @escaping () -> Void
-    ) -> some View {
-        self
-            // V6.95.53.16 (hotfix #16): 跟 appleScriptNotificationHandlers 同時拆, 修 hotfix #13 殘留 L231:10 opaque return 错
-            //   9 個 .onReceive 拆 Group 1, 1 個 .onChange 拆 Group 2, 每個加 self. 前綴
+            // Group 2: 9 menu .onReceive (拆 Group 降 type-check 推斷複雜度)
             Group {
                 self.onReceive(NotificationCenter.default.publisher(for: .newFolderRequested)) { _ in
                     model.grid.newFolderName = ""
@@ -150,10 +166,7 @@ extension View {
                     onToggleSortDirection()
                 }
             }
-            // V6.74.2: 删 .onChange(of: filterState.activeCount) → ToolbarController.shared.filterActiveCount = count
-            //   ToolbarController 整文件删, SwiftUI .toolbar 红圈 badge 直接读 filterState.activeCount (MainSplitView.swift:133)
-            // V5.62-2: 外部 filterState 变化推送 (如 chip × 删除, ActiveFiltersBar 弹 Menu 删)
-            //   若 child popover open, coordinator 调对应子 popover.updateState() 同步视觉
+            // Group 3: 1 .onChange(of: filterState) (拆 Group 降 type-check 推斷複雜度)
             Group {
                 self.onChange(of: filterState) { _, newState in
                     if !selection.isEmpty {
@@ -163,19 +176,7 @@ extension View {
             }
     }
 
-    /// V6.95.53.14 (P5+1 hotfix #14): logAppleScript 修 "extra argument privacy in call" 错
-    ///   修 ContentView+Lifecycle.swift:208:61 "Extra argument 'privacy' in call" 错
-    ///   根因: hotfix #13 把 OSLogMessage interpolation 寫進普通 `String` literal — 標準 Swift `\(name)` 不支援 `privacy:` argument
-    ///     `privacy:` 是 `OSLogMessage` interpolation 才有的, 普通 String 內編譯報 "Extra argument" 错
-    ///   修: 不用 `let message = ...` 變量, 直接在 `Logger.app.info/error` 內做字符串插值
-    ///     `Logger.app.info` 重載接受 `OSLogMessage`, 自動處理 `\(name, privacy: .public)` 語法
-    ///   行為 0 改: log 輸出 + privacy 標記完全一致
-    private static func logAppleScript(_ level: LoggerLevel, _ tag: String, _ detail: String) {
-        switch level {
-        case .info: Logger.app.info("V6.95.53: \(tag, privacy: .public) \(detail, privacy: .public)")
-        case .error: Logger.app.error("V6.95.53: \(tag, privacy: .public) \(detail, privacy: .public)")
-        }
-    }
+
 
 
 }
@@ -377,16 +378,10 @@ extension View {
             //   → 用户按 ⌘⇧N 菜单什么都没发生 (silent failure)
             //   修: 跟 ⌘N hidden button / SidebarView "+" 按钮同路径 — 弹 alert dialog
             //   同时清空 model.grid.newFolderName (跟 SidebarView L188 同步, 避免上次 name 残留)
-            // V6.95.53.13 (P5+1 hotfix #13): 拆 notificationHandlers 為 appleScriptNotificationHandlers + menuNotificationHandlers
-            //   修 ContentView+Lifecycle.swift:139:90 'unable to type-check' + L203:10 'opaque return no statements' 错
-            //   根因: hotfix #12 拆完後 notificationHandlers 內 14 .onReceive + 1 .onChange = 15 chained modifier
-            //     加上每個 closure 內的 Logger.app.info/Logger.app.error 字符串插值 + privacy: .public annotation,
-            //     编译器 type-checker 推斷整個鏈時仍超時 (Xcode 16 對 OSLogMessage interpolation 推斷特別慢)
-            //   修: AppleScript 5 個拆 appleScriptNotificationHandlers; menu 9 個 + 1 個 .onChange 拆 menuNotificationHandlers
-            //   額外: AppleScript closure 內的 Logger.app.info/error 字符串插值 拆到私有 logAppleScript(...) static func
-            //   行為 0 改: notification 行為完全一致
-            appleScriptNotificationHandlers(model: model)
-            menuNotificationHandlers(
+            // V6.95.53.17 (P5+1 hotfix #17): 合併回 1 個 notificationHandlers 修 hotfix #13-#16 殘留 L194:10 opaque return 错
+            //   從 contentBodyModifiers 看是 1 個 helper call (1 opaque boundary), 內部 15 modifier 拆 3 個 Group { } + self. 前綴
+            //   行為 0 改: notification 觸發邏輯完全一致
+            notificationHandlers(
                 model: model,
                 filterState: filterState,
                 selection: selection,
@@ -394,19 +389,16 @@ extension View {
                 onSelectionEscape: onSelectionEscape,
                 onToggleSortDirection: onToggleSortDirection
             )
-            .task {
-                await Self.onAppearTask(
-                    model: model,
-                    modelContext: modelContext,
-                    allPhotos: allPhotos,
-                    folders: folders,
-                    allTags: allTags
-                )
-            }
-            .onChange(of: allPhotos) { _, new in model.grid.allPhotos = new }
-            .onChange(of: folders) { _, new in model.grid.folders = new }
-            .onChange(of: allTags) { _, new in model.grid.allTags = new }
-            .onChange(of: smartFolders) { _, new in model.grid.smartFoldersCache = new }
+            // V6.95.53.18 (P5+1 hotfix #18): .task + 4 .onChange 拆 modelStateSync helper
+            //   修 hotfix #17 殘留 opaque return 错, contentBodyModifiers body 7 chained → 2 chained
+            modelStateSync(
+                model: model,
+                modelContext: modelContext,
+                allPhotos: allPhotos,
+                folders: folders,
+                allTags: allTags,
+                smartFolders: smartFolders
+            )
     }
 }
 
