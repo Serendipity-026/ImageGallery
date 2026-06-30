@@ -90,8 +90,8 @@ final class ContentViewModel {
     //   Photos 真版: 切 sidebar section (库/相册/标签) 时 back/forward 按钮 enabled/disabled
     //   我们: backStack 空时 back disabled, forwardStack 空时 forward disabled
     //   数据 0 改 — sidebarSelection 行为不变, 只是多 2 个栈记录历史
-    @ObservationIgnored var backStack: [SidebarSelection] = []
-    @ObservationIgnored var forwardStack: [SidebarSelection] = []
+    @ObservationIgnored var backStack: [SidebarSelection?] = []
+    @ObservationIgnored var forwardStack: [SidebarSelection?] = []
     // V6.96.17 (P0-2): goBack/goForward 进行中 flag — 抑制 onChange 推 history
     //   onSidebarSelectionChange 会 fire (sidebarSelection 是 @Observable)
     //   goBack/goForward 内部 sidebarSelection = xxx 也会 fire onChange
