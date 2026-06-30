@@ -11,6 +11,15 @@ import SwiftUI
 import SwiftData
 import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
 
+// V6.95.53.13 (P5+1 hotfix #13): Logger level enum for logAppleScript(...) helper
+//   拆出 closure body 內的字符串插值, 修 ContentView+Lifecycle.swift:139:90 'unable to type-check'
+//   根因: OSLogMessage interpolation + privacy: .public annotation 在 chained .onReceive closure 內
+//     编译器 type-checker 推斷超時, 用 enum dispatch 降到 file-level static func
+private enum LoggerLevel {
+    case info
+    case error
+}
+
 // MARK: - V4.10.0: app lifecycle hooks extension
 //
 // 把 .onAppear + 6 个 .onChange 打包成 1 个语义化 modifier，让 body 链显著缩短。
@@ -38,17 +47,76 @@ extension View {
             .onChange(of: sidebarSelection) { _, new in onSidebarSelectionChange(new) }
     }
 
-    /// V6.95.53.12 (P5+1 hotfix #12): 拆 15 个 closure modifier (14 .onReceive + 1 .onChange) 到 helper
-    ///   修 ContentView+Lifecycle.swift:286:63 'unable to type-check' 错 (L286 = .onReceive(.appleScriptSearchRequested)
-    ///     闭包内 Logger.app.info(...), 编译器在推断整个 contentBodyModifiers body 时锚定最深的简单 sub-expression)
-    ///   根因: contentBodyModifiers body 31 个 chained modifier, V-8 P1/P2 加 AppleScript + V-7.5 加 menu 通知
-    ///     累计, 编译器 type-check 推断超时
-    ///   之前 hotfix #11 拆 .task 闭包 (15 statements) 到 onAppearTask helper, 修了 .task 那段
-    ///   这次拆 15 个 .onReceive/.onChange 闭包 modifier 到 notificationHandlers, 顶层链只 5 个 modifier
-    ///   行为 0 改: notification 行为完全一致
-    ///   跟 V4.10.0 拆 appLifecycleHooks / V5.59-2 拆 contentBodyModifiers 修 type-check 是同模式
+    /// V6.95.53.13 (P5+1 hotfix #13): 拆 notificationHandlers 為 appleScriptNotificationHandlers + menuNotificationHandlers
+    ///   修 ContentView+Lifecycle.swift:139:90 'unable to type-check' + L203:10 'opaque return no statements' 错
+    ///   根因: hotfix #12 拆完後 notificationHandlers 內 14 .onReceive + 1 .onChange = 15 chained modifier
+    ///     加上每個 closure 內的 Logger.app.info/Logger.app.error 字符串插值 + privacy: .public annotation,
+    ///     编译器 type-checker 推斷整個鏈時仍超時 (Xcode 16 對 OSLogMessage interpolation 推斷特別慢)
+    ///   修: AppleScript 5 個 .onReceive 拆 appleScriptNotificationHandlers; menu 9 個 + 1 個 .onChange 拆 menuNotificationHandlers
+    ///   額外: AppleScript closure 內的 Logger.app.info/error 字符串插值 拆到私有 logAppleScript(...) static func
+    ///   頂層 contentBodyModifiers body: 5 helper call + .task + 4 .onChange = 7 chained modifier (L203 修復)
+    ///   行為 0 改: notification 行為完全一致
     @MainActor
-    func notificationHandlers(
+    func appleScriptNotificationHandlers(model: ContentViewModel) -> some View {
+        self
+            // V6.95.53 (V-8 P1): AppleScript import 通知 — 桥接 ImportCommand
+            //   AppleScript "tell application \"ImageGallery\" to import POSIX file \"/x.jpg\""
+            //   跟 .markupRequested / .shareRequested 同 pattern
+            //   ImportCommand (AppleScriptCommands.swift) 发通知, 这里接收
+            //   调 model.startImport(urls:) 走现有 import 逻辑 (拖拽 / 文件菜单同路径)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
+                if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
+                    // V6.28.1: 导入业务迁 ImportViewModel — AppleScript import 走 runImportWithDuplicateCheck
+                    //   startImport() 是 0 URL 参数版本, 走 importLocationBookmark / NSOpenPanel
+                    //   AppleScript 已有 explicit URL list, 跳过 NSOpenPanel 直接调 runImportWithDuplicateCheck
+                    //   跟 .onDrop / .onImport (File 菜单 ⌘O) 同样入口
+                    model.importVM.runImportWithDuplicateCheck(urls: urls)
+                }
+            }
+            // V6.95.53 (V-8 P2): AppleScript search 通知 — 桥接 SearchCommand
+            //   AppleScript "search \"beach\""
+            //   直接设 model.grid.searchText (跟 sidebar 搜索框输入同字段, 触发 .onChange 自动 visiblePhotos 过滤)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
+                if let query = notification.userInfo?["query"] as? String {
+                    model.grid.searchText = query
+                    Self.logAppleScript(.info, "searchText", query)
+                }
+            }
+            // V6.95.53 (V-8 P2): AppleScript create folder 通知 — 桥接 CreateFolderCommand
+            //   AppleScript "create folder \"Vacation 2026\""
+            //   走 model.createFolderFromName (跳过 alert 交互, AppleScript 已有 explicit name)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
+                if let name = notification.userInfo?["name"] as? String {
+                    let success = model.createFolderFromName(name)
+                    if !success {
+                        Self.logAppleScript(.error, "createFolderFromName 失败", name)
+                    }
+                }
+            }
+            // V6.95.53 (V-8 P2): AppleScript add tag 通知 — 桥接 AddTagCommand
+            //   AppleScript "add tag \"vacation\" to photo 1"
+            //   走 model.grid.batchAddTag (跟 V-7 P3 batchSetRating 同 pattern)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
+                if let name = notification.userInfo?["name"] as? String {
+                    let count = model.grid.batchAddTag(name)
+                    Self.logAppleScript(.info, "batchAddTag", "\(name) -> \(count) 张")
+                }
+            }
+            // V6.95.53 (V-8 P1): AppleScript set rating 通知 — 桥接 SetRatingCommand
+            //   AppleScript "set rating of photo 1 to 5"
+            //   限制: 需要 1 张单选 photo (跟 V-7.5 consumePendingPhotoId 同 selection 真相源)
+            //   调 model.grid.batchSetRating() (跟 ⌘0-5 评分快捷键同路径)
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
+                if let rating = notification.userInfo?["rating"] as? Int {
+                    model.grid.batchSetRating(rating)
+                }
+            }
+    }
+
+    /// V6.95.53.13 (P5+1 hotfix #13): menu 通知 — 9 個 .onReceive + 1 個 .onChange(of: filterState)
+    ///   跟 appleScriptNotificationHandlers 同時拆, 修 hotfix #12 殘留 type-check 超時
+    @MainActor
+    func menuNotificationHandlers(
         model: ContentViewModel,
         filterState: FilterState,
         selection: SelectionState,
@@ -96,62 +164,6 @@ extension View {
             .onReceive(NotificationCenter.default.publisher(for: .markupRequested)) { _ in
                 model.grid.showingMarkupSheet = true
             }
-            // V6.95.53 (V-8 P1): AppleScript import 通知 — 桥接 ImportCommand
-            //   AppleScript "tell application \"ImageGallery\" to import POSIX file \"/x.jpg\""
-            //   跟 .markupRequested / .shareRequested 同 pattern
-            //   ImportCommand (AppleScriptCommands.swift) 发通知, 这里接收
-            //   调 model.startImport(urls:) 走现有 import 逻辑 (拖拽 / 文件菜单同路径)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
-                if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
-                    // V6.28.1: 导入业务迁 ImportViewModel — AppleScript import 走 runImportWithDuplicateCheck
-                    //   startImport() 是 0 URL 参数版本, 走 importLocationBookmark / NSOpenPanel
-                    //   AppleScript 已有 explicit URL list, 跳过 NSOpenPanel 直接调 runImportWithDuplicateCheck
-                    //   跟 .onDrop / .onImport (File 菜单 ⌘O) 同样入口
-                    model.importVM.runImportWithDuplicateCheck(urls: urls)
-                }
-            }
-            // V6.95.53 (V-8 P2): AppleScript search 通知 — 桥接 SearchCommand
-            //   AppleScript "search \"beach\""
-            //   直接设 model.grid.searchText (跟 sidebar 搜索框输入同字段, 触发 .onChange 自动 visiblePhotos 过滤)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
-                if let query = notification.userInfo?["query"] as? String {
-                    model.grid.searchText = query
-                    Logger.app.info("V6.95.53: searchText -> \(query, privacy: .public)")
-                }
-            }
-            // V6.95.53 (V-8 P2): AppleScript create folder 通知 — 桥接 CreateFolderCommand
-            //   AppleScript "create folder \"Vacation 2026\""
-            //   走 model.createFolderFromName (跳过 alert 交互, AppleScript 已有 explicit name)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
-                if let name = notification.userInfo?["name"] as? String {
-                    let success = model.createFolderFromName(name)
-                    if !success {
-                        Logger.app.error("V6.95.53: createFolderFromName 失败 \(name, privacy: .public)")
-                    }
-                }
-            }
-            // V6.95.53 (V-8 P2): AppleScript add tag 通知 — 桥接 AddTagCommand
-            //   AppleScript "add tag \"vacation\" to photo 1"
-            //   走 model.grid.batchAddTag (跟 V-7 P3 batchSetRating 同 pattern)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
-                if let name = notification.userInfo?["name"] as? String {
-                    let count = model.grid.batchAddTag(name)
-                    Logger.app.info("V6.95.53: batchAddTag \(name, privacy: .public) -> \(count) 张")
-                }
-            }
-            // V6.95.53 (V-8 P1): AppleScript set rating 通知 — 桥接 SetRatingCommand
-            //   AppleScript "set rating of photo 1 to 5"
-            //   限制: 需要 1 张单选 photo (跟 V-7.5 consumePendingPhotoId 同 selection 真相源)
-            //   调 model.grid.batchSetRating() (跟 ⌘0-5 评分快捷键同路径)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
-                if let rating = notification.userInfo?["rating"] as? Int {
-                    model.grid.batchSetRating(rating)
-                }
-            }
-            // V6.95.53 (V-8 P1): AppleScript select — 不在 onReceive 桥接, 走 V-7.5 pendingPhotoId key
-            //   SelectCommand (AppleScriptCommands.swift) 直接 setUserDefaults(V6.95.53.pendingPhotoId)
-            //   ContentView.onAppear 调 consumePendingPhotoId() 自动消费 (V-7.5 已建路径)
-            //   跟 V-7.5 URL scheme imagegallery://open?photoId=UUID 行为完全一致
             // V6.95.50: Edit menu ⌘A/⌘D 桥接 — 跟 .markupRequested / .speakRequested 同 pattern
             //   Edit menu button post .selectAllRequested / .deselectAllRequested (ImageGalleryApp.swift:371-377)
             //   通知发出方已有, 这里补接收方 — 否则 Edit menu ⌘A 抢了快捷键后无人响应 (P1 bug)
@@ -187,6 +199,20 @@ extension View {
                 }
             }
     }
+
+    /// V6.95.53.13 (P5+1 hotfix #13): 把 AppleScript 字符串插值 + privacy: .public 拆出 closure body
+    ///   修 ContentView+Lifecycle.swift:139:90 'unable to type-check' 错 (OSLogMessage interpolation type-check 超时)
+    ///   修: 用 OSLogMessage 變量 + .info/.error 兩段, 不在 closure body 內做字符串插值
+    ///   進一步降 type-check 複雜度 (OSLogMessage interpolation 不再嵌在 .onReceive closure body 內)
+    private static func logAppleScript(_ level: LoggerLevel, _ tag: String, _ detail: String) {
+        let message = "V6.95.53: \(tag) \(detail, privacy: .public)"
+        switch level {
+        case .info: Logger.app.info("\(message, privacy: .public)")
+        case .error: Logger.app.error("\(message, privacy: .public)")
+        }
+    }
+
+
 }
 
 // MARK: - V5.59-2: contentBodyModifiers 打包剩余 body modifiers 解决 type-check 超时
@@ -386,14 +412,16 @@ extension View {
             //   → 用户按 ⌘⇧N 菜单什么都没发生 (silent failure)
             //   修: 跟 ⌘N hidden button / SidebarView "+" 按钮同路径 — 弹 alert dialog
             //   同时清空 model.grid.newFolderName (跟 SidebarView L188 同步, 避免上次 name 残留)
-            // V6.95.53.12 (P5+1 hotfix #12): 拆 15 个 closure modifier 到 notificationHandlers helper
-            //   修 ContentView+Lifecycle.swift:286:63 'unable to type-check' 错
-            //   根因: contentBodyModifiers body 31 个 chained modifier, V-8 P1/P2 加 AppleScript + V-7.5 加 menu
-            //   通知 + V-7 P4 加 XCUITest .task 累计, 编译器 type-check 推断超时
-            //   之前 hotfix #11 拆 .task 到 helper, 但 15 个 .onReceive/.onChange 闭包 modifier 链仍超时
-            //   修: 拆 notificationHandlers (15 个 modifier) 跟 onAppearTask / task 跟 4 个 onChange
-            //   顶层 contentBodyModifiers body 31 modifier → 6 (5 helper call + .task)
-            notificationHandlers(
+            // V6.95.53.13 (P5+1 hotfix #13): 拆 notificationHandlers 為 appleScriptNotificationHandlers + menuNotificationHandlers
+            //   修 ContentView+Lifecycle.swift:139:90 'unable to type-check' + L203:10 'opaque return no statements' 错
+            //   根因: hotfix #12 拆完後 notificationHandlers 內 14 .onReceive + 1 .onChange = 15 chained modifier
+            //     加上每個 closure 內的 Logger.app.info/Logger.app.error 字符串插值 + privacy: .public annotation,
+            //     编译器 type-checker 推斷整個鏈時仍超時 (Xcode 16 對 OSLogMessage interpolation 推斷特別慢)
+            //   修: AppleScript 5 個拆 appleScriptNotificationHandlers; menu 9 個 + 1 個 .onChange 拆 menuNotificationHandlers
+            //   額外: AppleScript closure 內的 Logger.app.info/error 字符串插值 拆到私有 logAppleScript(...) static func
+            //   行為 0 改: notification 行為完全一致
+            appleScriptNotificationHandlers(model: model)
+            menuNotificationHandlers(
                 model: model,
                 filterState: filterState,
                 selection: selection,
