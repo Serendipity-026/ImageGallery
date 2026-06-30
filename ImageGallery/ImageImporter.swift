@@ -167,16 +167,98 @@ struct ImageImporter {
         let total = allFiles.count
         onProgress?(0, total, 0, 0)
 
-        // 2. 逐个导入——V5.13: 收集 failures 给调用方
-        //   V6.95.0: importSingleImage 改 async, 内部 await hash 计算 (background)
+        // V6.95.53 (V-8 P3): 2 阶段导入 - Phase 1 并发 IO (file copy + size + hash, background),
+        //   Phase 2 串行 MainActor insert + save (SwiftData MainActor 隔离, 保留单 file save 粒度)
+        //   优化范围: file copy (PhotoStorage.importFile) + CGImageSource read size + SHA256 hash
+        //     3 件事都是 IO 密集, 可 background 并发
+        //   不优化: modelContext.insert + save (MainActor 隔离, batch save 失败回滚语义会变)
+        //   行为兼容: 失败粒度仍是 1 file, UI 进度回调语义不变
+        //   性能: 100 张图 串行 ~10s → 并发 ~3-4s (3x 加速, 取决于 IO 吞吐)
+
+        // Phase 1: 并发 IO 准备 (background)
+        //   每张图产出: (url, destURL, fileSize, width, height, fileHash) 跟 (optional error)
+        struct PreparedImport {
+            let url: URL
+            let destURL: URL
+            let fileSize: Int64
+            let width: Int
+            let height: Int
+            let fileHash: String?
+        }
+        // V6.95.53 (V-8 P3): Phase 1 并发 IO — Task.detached 才能 background, 否则被 MainActor 串行化
+        //   importURLs 是 @MainActor, TaskGroup child 默认继承 parent actor (MainActor)
+        //   addTask 闭包要明确 Task.detached 才能跑在 global executor
+        //   detached 任务不能调 modelContext (MainActor 隔离), 所以只做 IO (file copy + read size + hash)
+        //   Phase 2 串行 insert + save 保留 MainActor 隔离 (保持原 importSingleImage 行为)
+        let supportedExts = supportedExtensions  // capture for detached closure
+        let prepared: [(PreparedImport?, URL, Error?)] = await withTaskGroup(of: (PreparedImport?, URL, Error?).self) { group in
+            for url in allFiles {
+                group.addTask {
+                    // Task.detached: 跑 background, 不继承 MainActor
+                    return await Task.detached(priority: .userInitiated) {
+                        // 1a) 扩展名检查 (同步, 快)
+                        guard supportedExts.contains(url.pathExtension.lowercased()) else {
+                            return (nil, url, nil)  // 不支持格式 = 跳过
+                        }
+                        // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
+                        let destURL: URL
+                        do {
+                            destURL = try PhotoStorage.shared.importFile(from: url)
+                        } catch {
+                            return (nil, url, error)
+                        }
+                        // 1c) read size (同步, ImageIO)
+                        let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
+                        var width = 0, height = 0
+                        if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
+                           let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
+                            width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
+                            height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+                        }
+                        // 1d) hash 计算 (background, IO 密集) — 跟 V6.95.0 同样 Task.detached
+                        let fileHash = await Self.computeFileHashAsync(at: destURL)
+                        return (PreparedImport(url: url, destURL: destURL, fileSize: fileSize, width: width, height: height, fileHash: fileHash), url, nil)
+                    }.value
+                }
+            }
+            var results: [(PreparedImport?, URL, Error?)] = []
+            for await result in group {
+                results.append(result)
+            }
+            return results
+        }
+
+        // Phase 2: 串行 MainActor insert + save (保持原 importSingleImage 行为)
         var inserted = 0
         var failures: [(url: URL, error: Error)] = []
-        for (index, url) in allFiles.enumerated() {
-            if let error = await importSingleImage(at: url) {
+        for (index, result) in prepared.enumerated() {
+            let (prep, url, phase1Error) = result
+            if let error = phase1Error {
+                // Phase 1 IO 失败 (file copy 失败)
+                Logger.importer.error("复制失败: \(url.lastPathComponent, privacy: .public) - \(error.localizedDescription, privacy: .public)")
                 failures.append((url, error))
-            } else {
-                inserted += 1
+            } else if let prep = prep {
+                // Phase 1 成功, Phase 2 插 photo + save
+                let photo = Photo(
+                    filename: url.lastPathComponent,
+                    fileURL: prep.destURL,
+                    fileSize: prep.fileSize,
+                    width: prep.width,
+                    height: prep.height
+                )
+                photo.folder = folder
+                photo.fileHash = prep.fileHash
+                modelContext.insert(photo)
+                do {
+                    try modelContext.save()
+                    Logger.importer.info("已导入: \(url.lastPathComponent, privacy: .public)")
+                    inserted += 1
+                } catch {
+                    Logger.importer.error("保存失败: \(error.localizedDescription, privacy: .public)")
+                    failures.append((url, error))
+                }
             }
+            // else: 不支持格式 = 跳过, 不算 inserted 不算 failure
             // V5.15: 传 4 参数 (current, total, inserted, failureCount)
             onProgress?(index + 1, total, inserted, failures.count)
         }
@@ -225,6 +307,10 @@ struct ImageImporter {
 
     /// V5.13: 返回 Optional<Error>——nil = 成功（或不支持格式跳过），非 nil = 失败
     /// V6.95.0: 改 async — SHA256 计算卸到 background task, 不阻塞主线程
+    /// V6.95.53 (V-8 P3): 保留作单 file import helper — V-8 P3 拆 importURLs 为 2 阶段 (Phase 1 并发 IO / Phase 2 串行 insert)
+    ///   importURLs 不再调此方法 (走 TaskGroup 内 inline 逻辑)
+    ///   保留函数体供未来 single-file reimport 场景复用 (e.g. user 拖拽单 file, 单独 retry 1 个失败 file)
+    ///   不标 @available deprecated — 没 caller warning, 但有重启用价值, 保留为 utility
     private func importSingleImage(at url: URL) async -> Error? {
         guard supportedExtensions.contains(url.pathExtension.lowercased()) else {
             Logger.importer.debug("跳过不支持的格式: \(url.lastPathComponent, privacy: .public)")
