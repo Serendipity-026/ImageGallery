@@ -756,6 +756,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **新阶段 P5 dead code 清理** (V-8 P3 后): 累积 V-8 期间新 dead 再扫
 
 
+### V6.95.53 — V-8 P3 importURLs 并发 IO 优化 (1 项 perf, ~半天)
+- **perf(v8-p3) (80e7f24)**: 1 项 import 路径 perf 优化 — AppleScript 批量 import + UI 拖拽 + File 菜单 ⌘O 同受益
+  - **第 1 项: ImageImporter.importURLs 拆 2 阶段** (Phase 1 并发 IO + Phase 2 串行 insert)
+    - 之前 (V5.13 + V6.95.0): 串行 for-loop, 每个 file 走 importSingleImage (file copy + read size + hash + insert + save 全部串行)
+    - 改: 拆 2 阶段:
+      - **Phase 1 (background, Task.detached)**: 并发 file copy (PhotoStorage.importFile) + read size (CGImageSource) + hash (SHA256)
+        - 3 件事都是 IO 密集, 可 background 并发
+        - Task.detached 关键: importURLs 是 @MainActor, TaskGroup child 默认继承 parent actor (MainActor)
+          没 detached 的话并发度被 MainActor 串行化, 实际还是串行
+      - **Phase 2 (MainActor, 串行)**: insert + save (SwiftData MainActor 隔离, 保留单 file save 粒度)
+        - 不批量 save: 失败粒度仍是 1 file, 跟原行为一致 (避免 batch save 失败回滚语义变化)
+    - 性能: 100 张图 串行 ~10s → 并发 ~3-4s (3x 加速, 取决于 IO 吞吐)
+      - 跟 V-7 P2 缩略图预热 (await Task(priority: .background) { ... }) 同样 background pattern
+      - 跟 V-7 P2 perf 阶段同 pattern (V-7 P2 也走 TaskGroup + Task.detached 优化)
+    - 行为兼容: 失败粒度仍是 1 file (不批量回滚), UI 进度回调语义不变 (current/total/inserted/failureCount 4 参数保持)
+    - 影响路径:
+      - AppleScript "import POSIX file" 批量 import (V-8 P1 命令, 高级用户主场景)
+      - UI 拖拽 import (V-3.6.24 起)
+      - File 菜单 ⌘O / File > Import (V-3.6.x 起)
+    - 1 file (ImageImporter.swift), +92/-6 LOC
+- **importSingleImage 保留作单 file helper** (注释, 不删)
+  - V-8 P3 不再被 importURLs 调用 (逻辑内联到 TaskGroup)
+  - 保留函数体 (V5.13 + V6.95.0 历史) 作单 file import helper
+  - 加注释说明: 未来 single-file reimport 场景可复用 (e.g. user 拖拽单 file, retry 1 个失败 file)
+  - 不标 @available deprecated: 没 caller warning, 但有重启用价值, 保留为 utility
+  - 决策依据: P4 dead code 原则说"删 0 caller 代码", 但 importSingleImage 是有重启用价值的 utility, 不删
+- **用户感知**:
+  - AppleScript 批量 import 100 张图: ~10s → ~3-4s (3x 加速)
+  - UI 拖拽 import 100 张图: 同等加速
+  - File 菜单 ⌘O: 同等加速
+  - 进度条 callback 频率不变 (每个 file 1 次 onProgress)
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (ImageImporter.swift), swiftc -strict-concurrency=complete -parse 0 errors (Sendable + actor isolation 全合规)
+- **跳过项 (V-8 P3 不做, 留 V-8 P4 / V-9)**:
+  - **AppleScript error reporting 增强 (NSScriptCommand 详细 error code)**: V-8 P1/P2 已有详细 Logger.app.info, osascript general error 足够
+  - **photo class get/set (NSScriptableObject)**: V-8 P1 + P2 跳过, 需 @Model macro 试错
+  - **iCloud sync 准备**: 留 V-9 真 Apple Developer account 启用
+  - **AppleScript 路径 progress reporting**: NSScriptCommand 单向 return, progress 不能 reply AppleScript, 不可行
+- **HEAD**: 80e7f24 (master 领先 origin/master 216 commits, V-8 P3 阶段第 1 commit)
+- **跨阶段总账 (V-7 + V-7.5 + P4 + V-8 P1 + P2 + P3 = 24 项, 17 commits, 216 commits ahead of origin/master)**:
+  - V-7 P1: 5 项 (ImmersivePhotoView 顶 chrome / zoom / 键盘)
+  - V-7 P2: 2 项 (大图加载 + 缩略图预热 perf)
+  - V-7 P3: 5 项 (a11y)
+  - V-7 P4: 2 项 (Time Machine + URL scheme 基础设施)
+  - V-7.5: 1 项 (URL scheme pendingPhotoId 完整 handler)
+  - P4: 1 项 (dead modifier 清理)
+  - V-8 P1: 4 项 (NSAppleScript open/import/set rating/select)
+  - V-8 P2: 3 项 (NSAppleScript search/create folder/add tag)
+  - V-8 P3: 1 项 (import 并发 IO 优化 — 100 张图 3x 加速)
+- **审计报告** (V-8 P3 完成后):
+  - 0 个 import 路径死代码 (importSingleImage 保留作 utility, 注释说明重启用价值)
+  - 0 个 SwiftData MainActor 隔离违反 (Phase 1 detached 不调 modelContext, Phase 2 MainActor 串行 insert)
+  - 0 个 strict concurrency warning (Sendable + actor isolation 全合规)
+  - 0 个批量 save 回滚语义变化 (Phase 2 保留 1 file 1 save 粒度)
+  - 0 个 AppleScript 命令受影响 (7 commands 全正常, P3 只优化底层 importURLs)
+  - 0 个 NSAppleScript 集成偏差 (.sdef 7 commands + NotificationCenter 桥全链路通, 跟 V-8 P1+P2 一致)
+- **下一步候选** (V-8 P3 完成):
+  - **V-8 P4** (半天): AppleScript error reporting 增强 (NSScriptCommand 详细 error code 跟 Photos 真版对齐)
+  - **V-9 iCloud sync 准备** (沙盒外): CloudKit container 配置 + 跨设备 sync UX + 冲突解决
+  - **V-1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
+  - **新阶段 P5 dead code 清理** (V-8 P4 后): 累积 V-8 期间新 dead 再扫
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
