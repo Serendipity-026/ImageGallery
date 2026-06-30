@@ -73,6 +73,12 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
         // V6.95.1: 详情列回调 (immersive 视图内删除 / 错误信息) — caller 必须传
         onImmersiveDelete: @escaping (Photo) -> Void,
         onImmersiveError: @escaping (String) -> Void,
+        // V6.96.15 (P1-3): 沉浸式快捷键回调 — favorite / rating
+        //   onImmersiveFavorite: toggle 当前 photo 收藏 (rating 0 ↔ 5)
+        //   onImmersiveRating: 直接设 rating (0-5, 0 = 清除)
+        //   走 model.grid.batchSetRating 跟 V6.22.1 cell 右键 rating 同一 source
+        onImmersiveFavorite: @escaping (Photo) -> Void,
+        onImmersiveRating: @escaping (Photo, Int) -> Void,
         // V6.95.38: 存储错误 banner 三件套 — caller 必须传
         storageError: String?,
         onRetryStorage: @escaping () -> Void,
@@ -90,6 +96,9 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
         self.onToastDismiss = onToastDismiss
         self.onImmersiveDelete = onImmersiveDelete
         self.onImmersiveError = onImmersiveError
+        // V6.96.15: 沉浸式快捷键回调内部赋值
+        self.onImmersiveFavorite = onImmersiveFavorite
+        self.onImmersiveRating = onImmersiveRating
         // V6.95.38: 存储错误 banner 内部赋值
         self.storageError = storageError
         self.onRetryStorage = onRetryStorage
