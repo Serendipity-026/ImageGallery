@@ -80,8 +80,10 @@ extension NSScriptCommand {
     ///   AppleScript 端 try/catch 拿到 errNum + errMsg
     ///   跟 macOS Photos 真版 AppleScript 行为对齐
     func setScriptError(_ code: AppleScriptErrorCode, message: String) {
-        setScriptErrorNumber(code.rawValue)
-        setScriptErrorString(message)
+        // ObjC NSScriptCommand scriptErrorNumber / scriptErrorString 是 @property,
+        //   Swift 桥接为 var — 走 property assignment (不是 setScriptErrorNumber: method)
+        self.scriptErrorNumber = code.rawValue
+        self.scriptErrorString = message
     }
 }
 
@@ -228,7 +230,7 @@ final class SetRatingCommand: NSScriptCommand {
         } else if let str = directParameter as? String, let int = Int(str) {
             rating = int
         } else if let descriptor = directParameter as? NSAppleEventDescriptor {
-            rating = descriptor.int32Value
+            rating = Int(descriptor.int32Value)
         } else {
             // V6.95.53 (V-8 P4): 无法解析 (非 int / string / descriptor) → -1708 general error
             Logger.app.error("V6.95.53: SetRatingCommand 无法解析 directParameter \(type(of: directParameter))")
