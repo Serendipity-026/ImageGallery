@@ -1031,6 +1031,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **V-1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
   - **P6 dead code 清理** (累积 V-9 / V-1.0 期间新 dead 再扫)
   - **V-8.5 新维度** (可选): photo class (NSScriptableObject) 真实施 + noSelection (A 路径) — 仅当 V-9 期间有 user feedback
+
+### V6.95.53 — pbxproj hotfix: INFOPLIST_KEY_CFBundleURLTypes 内嵌字符串转义 (~5min)
+- **fix(pbxproj) (0393ee0)**: 1 项 pbxproj string-in-string 转义修复 (修 Xcode 16 解析失败)
+  - **问题**: `xcodebuild -list` + Xcode 16 GUI 报 "The project 'ImageGallery' is damaged and cannot be opened due to a parse error"
+  - **根因**: V-7 P4 commit 5f95d56 加 INFOPLIST_KEY_CFBundleURLTypes 时, 内部嵌套 `CFBundleURLName = "com.iridescent.ImageGallery"` 的双引号未 `\"` 转义, 破坏 OpenStep plist 结构
+  - **修**: 2 处 (Debug + Release) CFBundleURLName 字符串 `\"...\"` 转义
+  - **不改 Info.plist 文件方式**: 跟 V-8 P1 同样用 GENERATE_INFOPLIST_FILE=YES 范式, 避免 pbxproj 双 source of truth
+  - **验证**:
+    - xcodebuild -list: 3 targets + 2 configurations + 1 scheme (ImageGallery) ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 7/7 PASS ✅
+  - **经验**: release-gate.rb 的 pbxproj 括号平衡 + swiftc -parse 不查 string 转义, 这种隐 bug 只能 xcodebuild 触发; 后续 V-9 / V-1.0 加 pbxproj 改动后必须 `xcodebuild -list` smoke test
+- 跨阶段总账: 27 项 V-7 + V-8 + P4 + P5 + hotfix 累计, 23 commits V-7 + P4 + V-8 + P5 + hotfix 阶段累计, 223 ahead of origin/master
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
