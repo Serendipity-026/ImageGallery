@@ -356,37 +356,13 @@ extension View {
             // V6.95.1 (Part 6): 删 onChange(of: showDetail) + onChange(of: selection.hasSelection) 注释
             //   详情面板 toggle 路径在主窗口整体移除, showDetail 参数已无, onChange 监听目标也消失
             .task {
-                model.modelContext = modelContext
-                // V6.28: @Query cache 推 model.grid
-                model.grid.allPhotos = allPhotos
-                model.grid.folders = folders
-                model.grid.allTags = allTags
-                // V6.22.0 (P2 #12): Thumbnail warmup — 启动后批量预热最近 50 张
-                //   用户进入 grid 时立即看到缩略图 (而不是等懒加载)
-                //   .background priority 不抢主线程 + 滚动性能
-                //   ModelContainer.fetch 拉最近 50 张 (按 importedAt 降序)
-                //   失败 URL (data 损坏 / 文件删) ImageLoader.warmupThumbnails 内部跳过
-                await Self.warmupRecentThumbnails(context: modelContext, count: 50)
-                // V6.22.11 (XCUITest): launch arg auto-trigger — single launch 测试 fix
-                //   之前 V6.22.10: -uitest-import-dir 只在 startImport() 入口检查, 测试需 tap import 按钮
-                //   现在: ContentView .task 自动 trigger (onAppear 后 1 次), 测试 launch 后自动 import
-                //   prod 完全 noop (无 launch arg 时直接 return)
-                let args = ProcessInfo.processInfo.arguments
-                guard let idx = args.firstIndex(of: "-uitest-import-dir"),
-                      idx + 1 < args.count else { return }
-                let dir = args[idx + 1]
-                let dirURL = URL(fileURLWithPath: dir)
-                let imageExts: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "bmp", "gif", "webp"]
-                guard let contents = try? FileManager.default.contentsOfDirectory(at: dirURL, includingPropertiesForKeys: nil) else { return }
-                let urls = contents.filter { imageExts.contains($0.pathExtension.lowercased()) }
-                guard !urls.isEmpty else { return }
-                // V6.22.11: 直接调 importPhotos 跳过 duplicate check dialog (测试不要 dialog)
-                //   runImportWithDuplicateCheck 走 async checkDuplicatesAsync 会弹 dialog 阻塞测试
-                // V6.95.0: importPhotos 改 async, Task 包一层
-                model.importVM.importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-                Task { @MainActor in
-                    await model.importVM.importPhotos(urls: urls)
-                }
+                await Self.onAppearTask(
+                    model: model,
+                    modelContext: modelContext,
+                    allPhotos: allPhotos,
+                    folders: folders,
+                    allTags: allTags
+                )
             }
             // V6.28: .onChange 推 model.grid
             .onChange(of: allPhotos) { _, new in model.grid.allPhotos = new }
@@ -496,6 +472,61 @@ extension View {
         )
     }
 
+    /// V6.95.53.11 (P5+1 hotfix #11): 启动 .task 拆 helper 修 SwiftUI type-check timeout
+    ///   之前 contentBodyModifiers body 30 个 chained modifier + .task 闭包 25+ statements
+    ///   Swift 编译器推断超时, 拆 5 步到独立 helper: modelContext / grid cache / warmup / XCUITest
+    ///   行为 0 改: 跟之前 inline 版本完全一致
+    ///   跟 V4.10.0 拆 `appLifecycleHooks` 修 body type-check 是同模式
+    @MainActor
+    private static func onAppearTask(
+        model: ContentViewModel,
+        modelContext: ModelContext,
+        allPhotos: [Photo],
+        folders: [Folder],
+        allTags: [Tag]
+    ) async {
+        // V6.28: modelContext 推 model (SwiftData ModelContainer 入口)
+        model.modelContext = modelContext
+        // V6.28: @Query cache 推 model.grid
+        model.grid.allPhotos = allPhotos
+        model.grid.folders = folders
+        model.grid.allTags = allTags
+        // V6.22.0 (P2 #12): Thumbnail warmup — 启动后批量预热最近 50 张
+        //   用户进入 grid 时立即看到缩略图 (而不是等懒加载)
+        //   .background priority 不抢主线程 + 滚动性能
+        //   ModelContainer.fetch 拉最近 50 张 (按 importedAt 降序)
+        //   失败 URL (data 损坏 / 文件删) ImageLoader.warmupThumbnails 内部跳过
+        await warmupRecentThumbnails(context: modelContext, count: 50)
+        // V6.22.11 (XCUITest): launch arg auto-trigger — single launch 测试 fix
+        //   之前 V6.22.10: -uitest-import-dir 只在 startImport() 入口检查, 测试需 tap import 按钮
+        //   现在: ContentView .task 自动 trigger (onAppear 后 1 次), 测试 launch 后自动 import
+        //   prod 完全 noop (无 launch arg 时直接 return)
+        await uitestAutoImportIfNeeded(model: model)
+    }
+
+    /// V6.95.53.11 (P5+1 hotfix #11): XCUITest auto-import 拆 helper 修 type-check timeout
+    ///   之前 inline 在 .task 闭包, 跟 warmupRecentThumbnails 一起让 .task 闭包 25+ statements
+    ///   拆 1 步独立: launch arg 解析 + 目录扫描 + importPhotos
+    @MainActor
+    private static func uitestAutoImportIfNeeded(model: ContentViewModel) async {
+        let args = ProcessInfo.processInfo.arguments
+        guard let idx = args.firstIndex(of: "-uitest-import-dir"),
+              idx + 1 < args.count else { return }
+        let dir = args[idx + 1]
+        let dirURL = URL(fileURLWithPath: dir)
+        let imageExts: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "bmp", "gif", "webp"]
+        guard let contents = try? FileManager.default.contentsOfDirectory(at: dirURL, includingPropertiesForKeys: nil) else { return }
+        let urls = contents.filter { imageExts.contains($0.pathExtension.lowercased()) }
+        guard !urls.isEmpty else { return }
+        // V6.22.11: 直接调 importPhotos 跳过 duplicate check dialog (测试不要 dialog)
+        //   runImportWithDuplicateCheck 走 async checkDuplicatesAsync 会弹 dialog 阻塞测试
+        // V6.95.0: importPhotos 改 async, Task 包一层
+        model.importVM.importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
+        Task { @MainActor in
+            await model.importVM.importPhotos(urls: urls)
+        }
+    }
+
     /// V6.22.0 (P2 #12): 拉最近 N 张 photo URLs, 触发 ImageLoader.warmupThumbnails 预热
     ///   - .background priority 不抢主线程 (用户感知启动快)
     ///   - ModelContext.fetch @MainActor (SwiftData @Query 类比)
@@ -519,9 +550,8 @@ extension View {
         }.value
     }
 
-    /// V6.62 (P4.8): 删 uitestAutoImportIfNeeded (-25 LOC dead code) —
-    ///   0 caller since V6.22.11 inline version adopted at .task L245-262
-    ///   之前的 standalone func 已被 inline 取代, 保留无意义
+    /// V6.95.53.11 (P5+1 hotfix #11): 复原 uitestAutoImportIfNeeded — hotfix #11 拆 helper 修 type-check timeout
+    ///   V6.62 (P4.8) 删过 1 次, V6.95.53.11 重新加回 (新位置, 新签名)
 }
 
 // V6.19.0 (P0 #1): NSSharingServicePicker SwiftUI wrapper
