@@ -329,7 +329,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //     快捷键 0 改,数据 binding 0 改
 
     @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
+    private func toolbarContent() -> some ToolbarContent {
         // V6.96.15 (P0-1): sidebar toggle button — Photos 真版 toolbar 最左
         //   Photos 真版: toolbar 第 1 个 button 是 sidebar.leading 图标,点 toggle 侧栏显隐
         //   我们之前: 只有 ⌘\ 快捷键 + View 菜单 Toggle,toolbar 上看不到 sidebar button
@@ -1055,7 +1055,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         //   V6.83 revert toolbar 分组时遗留的兜底代码, 一直未清, 导致 toolbar 有 2 个相同导出 button
         //   toolbarContent 是私有 @ToolbarContentBuilder 包含 9 个 ToolbarItem (导出/删除/预览/筛选/排序/视图/slider/导入/回退 export 兜底)
         //   删重复后 .toolbar { toolbarContent } 单一来源, 跟 segmented Picker(.segmented) 单一来源模式一致
-        .toolbar { toolbarContent
+        .toolbar { toolbarContent()
             }
         // V6.95.12 (V-4 P2 T11): toolbar 浮动模式 — conditional modifier
         //   false: 系统默认 (跟 V6.85 现状一致)
