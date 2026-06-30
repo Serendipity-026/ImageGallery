@@ -482,6 +482,18 @@ struct ContentView: View {
                 get: { model.grid.selection.selectedIDs.count == 1 },
                 set: { _ in }
             ),
+            // V6.96.17 (P0-2): navigation history canGoBack/canGoForward — toolbar back/forward button 的 disabled 状态
+            //   之前 V6.96.17 (P0-2) 加 init params + struct 字段, 但 ContentView 调用方漏注入
+            //   Xcode 16 编译报 "Extra arguments at positions #11, #12, #13 in call" (MainSplitView.swift:345)
+            //   修: 加 canGoBack / canGoForward binding — 读 model.backStack.isEmpty / forwardStack.isEmpty
+            canGoBack: Binding(
+                get: { !model.backStack.isEmpty },
+                set: { _ in }
+            ),
+            canGoForward: Binding(
+                get: { !model.forwardStack.isEmpty },
+                set: { _ in }
+            ),
             // V6.95.51 (P3 修): 用 ImportProgress.fraction 真源, 替 ContentView 外重复算
             //   之前: Double(p.current) / Double(max(p.total, 1)) — 跟 fraction 行为等价 (total=0 都返 0)
             //   但: 业务逻辑应在 ImportProgress 内部封装, ContentView 不该知道 current/total 字段
