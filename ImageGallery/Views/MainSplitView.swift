@@ -438,7 +438,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .frame(width: 1, height: 18)
                 .overlay(.tertiary.opacity(0.35))
         }
-        selectionSection
+        selectionSection()
         // V6.96.7: 在 selection 跟 zoom 中间插 visible 1pt × 18pt Divider (系统级 segment separator)
         //   之前 V6.96.5 用 16pt Color.clear spacer 强制切段,但所有 .automatic 段视觉上还是"1 大组"
         //   SwiftUI macOS 限制: 同 placement 的 ToolbarItem 视觉上连续,8pt native gap 不够"段感"
@@ -454,14 +454,14 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         //   视觉: [selection]  |  [zoom]  |  [filter]  [import]
         //              ^^^        ^^^         ^^^
         //         segment sep  segment sep  cluster (3 btn native 8pt gap)
-        layoutSection
+        layoutSection()
         // V6.96.7: zoom 跟 filter 中间 visible Divider
         ToolbarItem(placement: .automatic) {
             Divider()
                 .frame(width: 1, height: 18)
                 .overlay(.tertiary.opacity(0.35))
         }
-        filterSection
+        filterSection()
         // V6.96.15 (P0-3): moreMenuSection — Photos 真版 toolbar 最右 ... 菜单
         //   Photos 真版: toolbar 末尾有 ellipsis.circle Menu button,装未暴露的操作
         //   我们这里: 4 个操作 — 旋转/在 Finder 中显示/标注/添加标签
@@ -483,15 +483,15 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .overlay(.tertiary.opacity(0.35))
         }
         //   selectionEmpty 时 disabled — 跟其他 selection 段 button 一致
-        moreMenuSection
+        moreMenuSection()
         // V6.95.16.14: progressSection 放在 filterSection 跟 importSection 之间
-        progressSection
-        importSection
+        progressSection()
+        importSection()
     }
 
     // V-4 T1 段 1: 选择操作 (.automatic) — 导出/删除/预览
     @ToolbarContentBuilder
-    private var selectionSection: some ToolbarContent {
+    private func selectionSection() -> some ToolbarContent {
         // V6.96.14 (bug fix): 撤销 V6.96.9 (P0-1) "selectionEmpty 时整段消失" 改造
         //   之前 V6.96.9: 整段 if !selectionEmpty { ... } 包裹, 未选时 toolbar 看不到快速查看/删除
         //   bug: 用户启动 app 看到 toolbar 极简, 找不到"快速查看"和"删除"功能
@@ -568,7 +568,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   视觉顺序: zoom → filter,中间靠 SwiftUI native 8pt gap 切分
     //   sort / view 用 .environment(\.toolbarToggled, ...) 走 T2 选中态视觉锤
     @ToolbarContentBuilder
-    private var filterSection: some ToolbarContent {
+    private func filterSection() -> some ToolbarContent {
         ToolbarItemGroup(placement: .automatic) {
             Button { showingFilter.toggle() } label: {
                 // V6.96.23 (P2-7 polish): filter icon 激活态切换 circle → circle.fill
@@ -745,7 +745,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //       - 后: [导出] [删除] [预览]   |   [-]  [+]   [导入]  (zoom 独立,中间空隙)
     //     数据 binding 0 改,layoutSection 内部 layout 0 改
     @ToolbarContentBuilder
-    private var layoutSection: some ToolbarContent {
+    private func layoutSection() -> some ToolbarContent {
         ToolbarItem(placement: .automatic) {
             // V6.96.3 (P0-1.2 polish): zoom 段独立 visual group — 加 visible vertical separator
             //   V6.96.2 用 8pt Spacer 用户实测"看不到",8pt 空隙太窄
@@ -848,7 +848,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   share/favorite 跟 selection 联动: selectionEmpty 时 disabled (跟 selection 段 button 一致)
     //   import button 始终 enabled,进度跑时变 cancel icon + 调 onImportCancel
     @ToolbarContentBuilder
-    private var importSection: some ToolbarContent {
+    private func importSection() -> some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             // V6.96.10 (P0-2): 分享 button — 弹 NSSharingServicePicker
             //   icon: square.and.arrow.up (跟 selection 段导出同 icon 但语义不同 — 导出是 save to disk,分享是 system share sheet)
@@ -935,7 +935,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   placement: .automatic — 跟其他 toolbar 段同段,视觉连续
     //   位置: filterSection 之后, progressSection 之前 — Photos 真版 ... 按钮在右 cluster
     @ToolbarContentBuilder
-    private var moreMenuSection: some ToolbarContent {
+    private func moreMenuSection() -> some ToolbarContent {
         ToolbarItem(placement: .automatic) {
             Menu {
                 Button {
@@ -990,7 +990,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   Photos 真版: 进度条常驻工具栏右部, 导入按钮始终是 icon — 视觉一致
     //   只在 importProgress > 0 时渲染, 不抢空间
     @ToolbarContentBuilder
-    private var progressSection: some ToolbarContent {
+    private func progressSection() -> some ToolbarContent {
         if importProgress > 0 {
             ToolbarItemGroup(placement: .secondaryAction) {
                 HStack(spacing: Spacing.xs) {
