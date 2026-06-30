@@ -817,6 +817,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **V-1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
   - **新阶段 P5 dead code 清理** (V-8 P4 后): 累积 V-8 期间新 dead 再扫
 
+
+### V6.95.53 — P5 dead code 清理 (1 项: V-8 P3 importSingleImage, ~10min)
+- **chore(p5) (9a4f919)**: 1 项 dead code 清理 — V-8 P1+P2+P3 后 P3 模式 v3 重扫 + 手工 verify
+  - **P5-1: 删 ImageImporter.importSingleImage** (V-8 P3 0 caller 函数, ~50 LOC)
+    - 之前: V-8 P3 重构 importURLs 为 2 阶段 (Phase 1 并发 IO + Phase 2 串行 insert) 后,
+      importSingleImage 不再被 importURLs 调用 (逻辑内联到 TaskGroup)
+      V-8 P3 commit 时保留作 "future single-file reimport 重用" — 注释说明 utility
+    - 改: 删整个 importSingleImage 函数体, 改写 3 处注释引用避免误导
+    - 决策依据: 严格 P4 dead code 原则 (0 caller 即删, 未来需要再写)
+      跟 V-8 P1 删 .appleScriptSelectRequested 通知同样决策 (V-8 P1 commit 已删)
+    - 未来 single-file reimport 场景真发生时: 基于已删 importSingleImage 的内联逻辑 (90% 一样)
+      改 / 重写比保留 dead 函数更省事 — 跟 P4 严格原则一致
+    - 1 file (ImageImporter.swift), +3/-57 LOC (净减 54 行)
+  - **P5-2: V-8 P1+P2 新增符号全 verify active** (0 行 commit, audit-only)
+    - 7 NSScriptCommand 子类 (OpenCommand/ImportCommand/SetRatingCommand/SelectCommand/
+      SearchCommand/CreateFolderCommand/AddTagCommand) 全部 1+ caller
+    - 7 Notification.Name (appleScriptImportRequested/SetRating/Search/CreateFolder/AddTag +
+      shareRequested/markupRequested) 全部 1+ caller
+    - 2 model 方法 (createFolderFromName/batchAddTag) 全部 1+ caller
+    - 7 ContentView .onReceive 桥接 全部 1+ caller
+    - 0 个 dead func / dead var / dead notification
+    - 0 个重复 modifier / closure
+    - 0 个未用 import
+  - **P5-3: V-8 P1 .sdef + pbxproj verify active** (0 行 commit, audit-only)
+    - 7 commands 跟 7 NSScriptCommand 子类一一对应
+    - INFOPLIST_KEY_OSAScriptingDefinition = ImageGallery (2 处 Debug+Release) 正确
+    - fileSystemSynchronizedGroups 自动 scan ImageGallery.sdef 进 bundle root
+    - 0 个 .sdef 死 command / 死 class
+- **1 file, +3/-57 LOC (净减 54 行)**:
+  - ImageGallery/ImageImporter.swift: 删 importSingleImage (~50 LOC) + 3 处注释改写
+- **用户感知**: 无 — dead code 删除不影响行为
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (ImageImporter.swift)
+- **跳过项 (P5 不做)**:
+  - **全 codebase P3 模式 v3 大扫描**: V-8 阶段每行都手工 verify 过, 预期 0 dead
+    跟 P3-21/P3-22 历史模式: 大概率 0 行 commit audit
+  - **未来 single-file reimport 场景**: 真发生时基于已删逻辑重写, 跟 P4 严格原则一致
+- **HEAD**: 9a4f919 (master 领先 origin/master 218 commits, P5 阶段第 1 commit)
+- **跨阶段总账 (V-7 + V-7.5 + P4 + V-8 P1 + P2 + P3 + P5 = 25 项, 19 commits, 218 commits ahead of origin/master)**:
+  - V-7 P1: 5 项 (ImmersivePhotoView 顶 chrome / zoom / 键盘)
+  - V-7 P2: 2 项 (大图加载 + 缩略图预热 perf)
+  - V-7 P3: 5 项 (a11y)
+  - V-7 P4: 2 项 (Time Machine + URL scheme 基础设施)
+  - V-7.5: 1 项 (URL scheme pendingPhotoId 完整 handler)
+  - P4: 1 项 (dead modifier 清理 — V-7 P3 forward button 重复)
+  - V-8 P1: 4 项 (NSAppleScript open/import/set rating/select)
+  - V-8 P2: 3 项 (NSAppleScript search/create folder/add tag)
+  - V-8 P3: 1 项 (import 并发 IO 优化 — 100 张图 3x 加速)
+  - P5: 1 项 (dead code 清理 — V-8 P3 importSingleImage 0 caller, 净减 54 行)
+- **审计报告** (P5 完成后):
+  - 0 个 dead func / dead var (V-8 P1+P2 全 verify, V-8 P3 importSingleImage 删)
+  - 0 个 dead notification (V-8 P1 .appleScriptSelectRequested 已删, V-8 P2 3 通知全 active)
+  - 0 个 0 reader model 方法 (V-8 P2 createFolderFromName/batchAddTag 全 active)
+  - 0 个 dead onReceive (V-8 P1+P2 7 onReceive 全 active)
+  - 0 个重复 modifier / closure
+  - 0 个未用 import
+  - 0 个 .sdef 死 command / 死 class
+  - 0 个历史 NEEDS_REVIEW 候选 (P3-21 wireToastHandler/toastTask/nextOrder/uuidStr/um 5 + P3-22 fontScale/doubleClickAction/filterData 9 全部 verified active 跨 P3 阶段)
+- **下一步候选** (P5 完成):
+  - **V-8 P4** (半天): AppleScript error reporting 增强 (NSScriptCommand 详细 error code 跟 Photos 真版对齐)
+  - **V-9 iCloud sync 准备** (沙盒外): CloudKit container 配置 + 跨设备 sync UX + 冲突解决
+  - **V-1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
+  - **P6 dead code 清理** (累积 V-8 P4 / V-9 期间新 dead 再扫)
+
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
