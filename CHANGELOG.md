@@ -1420,6 +1420,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 跨阶段总账: 47 项 V-7 + V-8 + P4 + P5 + hotfix × 22 累计, 255 ahead of origin/master
 
 
+### V6.95.53 — toolbar share icon hotfix #23: 改用 arrowshape.turn.up.forward.fill 修「工具欄重複 share 按鈕」bug (~5min)
+- **fix(main-split-toolbar)**: 1 项 改 share button SF Symbol icon
+  - **问题 (用户报)**: 工具栏从左到右有 share 按鈕在 selection 段 (export) 跟 primaryAction 段 (share) 同 icon
+    - selection 段 (L530): `Label("导出", systemImage: "square.and.arrow.up")` — save to disk
+    - primaryAction 段 (L871): `Label("分享", systemImage: "square.and.arrow.up")` — system share sheet
+    - 兩個 button icon 一模一樣, 用戶看起來是「2 個 share 按鈕」, 視覺混淆
+    - 來源: V6.96.10 P0-2 故意設計「統一 export/share icon」, 結果造成用戶體驗問題
+  - **根因**:
+    - Photos 真版 macOS Sonoma+ 也用同一個 `square.and.arrow.up` 給 share/export — 跟 Apple HIG 統一
+    - 但 Photos 真版 share 在 main window 右下 popover menu, export 在 toolbar — 物理隔開
+    - 這裡 share 跟 export **都在 toolbar**, 中間還有 zoom 段隔開, 但視覺距離不夠 — 看起來「重複」
+  - **修 (1 file, +12/-1)**: ImageGallery/Views/MainSplitView.swift
+    - 改 share button (L871) icon: `square.and.arrow.up` → `arrowshape.turn.up.forward.fill` (跟 iOS ShareLink 同款)
+    - export button (L530) 保留 `square.and.arrow.up` (save to disk 語義)
+    - 視覺差異: arrowshape (筆直向上箭頭 + 轉折) vs square.and.arrow.up (方框 + 向上箭頭) — 完全不同 SF Symbol
+    - 行為 0 改: 點擊仍調 toolbarActions.onShare() 彈 NSSharingServicePicker
+  - **驗證**:
+    - swiftc -parse: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+- 跨阶段总账: 48 项 V-7 + V-8 + P4 + P5 + hotfix × 23 累计, 256 ahead of origin/master
+
+
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化

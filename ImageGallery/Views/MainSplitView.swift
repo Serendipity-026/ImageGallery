@@ -868,7 +868,14 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 //   1-shot action, 无 toggle 状态 — 走 V6.96.26 more menu 同模式
                 //   .nonRepeating 首次 bounce — 视觉锤强化"分享操作已触发"
                 //   share sheet 弹起有 system 动画, button bounce 跟 sheet 同步
-                Label("分享", systemImage: "square.and.arrow.up")
+                // V6.95.53.23 (P5+1 hotfix #23): 分享 icon 改 arrowshape.turn.up.forward.fill
+                //   修工具欄"重複 share 按鈕"bug (跟 selection 段 export 同 square.and.arrow.up icon)
+                //   之前: share 用 square.and.arrow.up,跟 export (L530) 同 icon — 用戶視覺"2 個 share 按鈕"
+                //   修: share 改 arrowshape.turn.up.forward.fill (跟 iOS ShareLink 同款)
+                //     export 保留 square.and.arrow.up (save to disk 語義)
+                //     視覺差異: arrowshape (筆直向上箭頭) vs square.and.arrow.up (方框+箭頭) — 完全不同
+                //   行為 0 改: 點擊仍調 toolbarActions.onShare() 彈 NSSharingServicePicker
+                Label("分享", systemImage: "arrowshape.turn.up.forward.fill")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
                     .symbolEffect(.bounce.down, options: .nonRepeating)
             }
