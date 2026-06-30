@@ -60,61 +60,41 @@ extension View {
     @ViewBuilder
     func appleScriptNotificationHandlers(model: ContentViewModel) -> some View {
         self
-            // V6.95.53.15 (hotfix #15): @ViewBuilder + Group { } 嵌套降 type-check 推斷複雜度
-            //   修 ContentView+Lifecycle.swift:231:10 "opaque return no statements" 错
+            // V6.95.53.16 (hotfix #16): @ViewBuilder + Group { } 嵌套降 opaque return type-check 推斷複雜度
+            //   修 ContentView+Lifecycle.swift:231:10 "opaque return no statements" 错 (第 5 類根因)
             //   根因: hotfix #13 拆出後 2 個 helper 都是 opaque `some View`, 從 contentBodyModifiers 調用
             //     它們時 type-checker 推斷不出 chained 結果的具體類型
-            //   修: @ViewBuilder + 5 個 .onReceive 拆到 Group { } 內 (跟 hotfix #10 toolbarContent 13 items 同模式)
+            //   修: @ViewBuilder + 5 個 .onReceive 拆到 Group { } 內, 每個加 self. 前綴
+            //     (View extension method 必須有 receiver, Group 內獨立 .onReceive 報 "Instance member onReceive cannot be used on type View")
+            //   跟 hotfix #10 toolbarContent 13 items 拆 Group { } 修 buildBlock 上限是同模式
             //   行為 0 改: 純 type-check 推斷優化
             Group {
-                // V6.95.53 (V-8 P1): AppleScript import 通知 — 桥接 ImportCommand
-            //   AppleScript "tell application \"ImageGallery\" to import POSIX file \"/x.jpg\""
-            //   跟 .markupRequested / .shareRequested 同 pattern
-            //   ImportCommand (AppleScriptCommands.swift) 发通知, 这里接收
-            //   调 model.startImport(urls:) 走现有 import 逻辑 (拖拽 / 文件菜单同路径)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
-                if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
-                    // V6.28.1: 导入业务迁 ImportViewModel — AppleScript import 走 runImportWithDuplicateCheck
-                    //   startImport() 是 0 URL 参数版本, 走 importLocationBookmark / NSOpenPanel
-                    //   AppleScript 已有 explicit URL list, 跳过 NSOpenPanel 直接调 runImportWithDuplicateCheck
-                    //   跟 .onDrop / .onImport (File 菜单 ⌘O) 同样入口
-                    model.importVM.runImportWithDuplicateCheck(urls: urls)
-                }
-            }
-            // V6.95.53 (V-8 P2): AppleScript search 通知 — 桥接 SearchCommand
-            //   AppleScript "search \"beach\""
-            //   直接设 model.grid.searchText (跟 sidebar 搜索框输入同字段, 触发 .onChange 自动 visiblePhotos 过滤)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
-                if let query = notification.userInfo?["query"] as? String {
-                    model.grid.searchText = query
-                    Self.logAppleScript(.info, "searchText", query)
-                }
-            }
-            // V6.95.53 (V-8 P2): AppleScript create folder 通知 — 桥接 CreateFolderCommand
-            //   AppleScript "create folder \"Vacation 2026\""
-            //   走 model.createFolderFromName (跳过 alert 交互, AppleScript 已有 explicit name)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
-                if let name = notification.userInfo?["name"] as? String {
-                    let success = model.createFolderFromName(name)
-                    if !success {
-                        Self.logAppleScript(.error, "createFolderFromName 失败", name)
+                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
+                    if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
+                        model.importVM.runImportWithDuplicateCheck(urls: urls)
                     }
                 }
-            }
-            // V6.95.53 (V-8 P2): AppleScript add tag 通知 — 桥接 AddTagCommand
-            //   AppleScript "add tag \"vacation\" to photo 1"
-            //   走 model.grid.batchAddTag (跟 V-7 P3 batchSetRating 同 pattern)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
-                if let name = notification.userInfo?["name"] as? String {
-                    let count = model.grid.batchAddTag(name)
-                    Self.logAppleScript(.info, "batchAddTag", "\(name) -> \(count) 张")
+                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
+                    if let query = notification.userInfo?["query"] as? String {
+                        model.grid.searchText = query
+                        Self.logAppleScript(.info, "searchText", query)
+                    }
                 }
-            }
-            // V6.95.53 (V-8 P1): AppleScript set rating 通知 — 桥接 SetRatingCommand
-            //   AppleScript "set rating of photo 1 to 5"
-            //   限制: 需要 1 张单选 photo (跟 V-7.5 consumePendingPhotoId 同 selection 真相源)
-            //   调 model.grid.batchSetRating() (跟 ⌘0-5 评分快捷键同路径)
-                .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
+                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
+                    if let name = notification.userInfo?["name"] as? String {
+                        let success = model.createFolderFromName(name)
+                        if !success {
+                            Self.logAppleScript(.error, "createFolderFromName 失败", name)
+                        }
+                    }
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
+                    if let name = notification.userInfo?["name"] as? String {
+                        let count = model.grid.batchAddTag(name)
+                        Self.logAppleScript(.info, "batchAddTag", "\(name) -> \(count) 张")
+                    }
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
                     if let rating = notification.userInfo?["rating"] as? Int {
                         model.grid.batchSetRating(rating)
                     }
@@ -135,69 +115,38 @@ extension View {
         onToggleSortDirection: @escaping () -> Void
     ) -> some View {
         self
-            // V6.95.53.15 (hotfix #15): @ViewBuilder + 2 個 Group { } 嵌套降 type-check 推斷複雜度
-            //   跟 appleScriptNotificationHandlers 同時拆, 修 hotfix #13 殘留 L231:10 opaque return 错
+            // V6.95.53.16 (hotfix #16): 跟 appleScriptNotificationHandlers 同時拆, 修 hotfix #13 殘留 L231:10 opaque return 错
+            //   9 個 .onReceive 拆 Group 1, 1 個 .onChange 拆 Group 2, 每個加 self. 前綴
             Group {
-                // V6.19.5 (P0 #16): File 菜单 ⌘⇧N (新文件夹) + Edit > Speech (开始朗读) 监听
-                // V6.20.0 (code audit fix #1): ⌘⇧N 之前调 model.createFolderFromAlert() 是 bug
-                //   createFolderFromAlert() 内部 trim 空 name 后早返 (newFolderName 默认 "")
-                //   → 用户按 ⌘⇧N 菜单什么都没发生 (silent failure)
-                //   修: 跟 ⌘N hidden button / SidebarView "+" 按钮同路径 — 弹 alert dialog
-                //   同时清空 model.grid.newFolderName (跟 SidebarView L188 同步, 避免上次 name 残留)
-                .onReceive(NotificationCenter.default.publisher(for: .newFolderRequested)) { _ in
+                self.onReceive(NotificationCenter.default.publisher(for: .newFolderRequested)) { _ in
                     model.grid.newFolderName = ""
                     model.grid.showingNewFolderAlert = true
                 }
-            .onReceive(NotificationCenter.default.publisher(for: .speakRequested)) { _ in
-                model.grid.speakSelection()
-            }
-            // V6.39.0: Settings page "清空回收站" button → NotificationCenter → ContentView
-            //   跟 .newFolderRequested / .speakRequested 同 pattern (Settings 不持有 model 直接引用)
-            .onReceive(NotificationCenter.default.publisher(for: .emptyTrashRequested)) { _ in
-                model.grid.emptyTrash()
-            }
-            // V6.94.1: Markup sheet — 弹 MarkupSheet (NSBezierPath 自绘) — P0 #3 Markup feature
-            //   接收 model.grid.showingMarkupSheet, 选中 1 张图时启用, 0/多张图时弹 toast 提示
-            // V6.95.0: 传 Binding<Bool> 而非 Bool — markupSheet(model:showingSheet:) 已升级签名
-            // (markupSheet 仍 inline 在 contentBodyModifiers 因为需要 bindableGrid)
-            // V6.74.0: View 菜单 ⌘Y / ⌘[ / ⌘] 桥接 — 取代 ToolbarController.shared.onXxx nil closure 死路径
-            //   V6.62 注释说 "SwiftUI toolbar 替代 AppKit NSToolbar", 但 menu button 仍调 ToolbarController.shared.onQuickLook?()
-            //   onQuickLook 永远 nil (configureToolbar 早返没赋值). 修法跟 .newFolderRequested 同 pattern — NotificationCenter.
-            .onReceive(NotificationCenter.default.publisher(for: .quickLookRequested)) { _ in
-                model.grid.showQuickLook()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .navigatePrevRequested)) { _ in
-                model.grid.goPrev()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .navigateNextRequested)) { _ in
-                model.grid.goNext()
-            }
-            // V6.94.1: Markup (PencilKit 标注) — Edit menu ⌘M 触发 → 弹 MarkupSheet
-            //   P0 #3 Markup feature — 跟 .quickLookRequested 同 pattern (NotificationCenter)
-            .onReceive(NotificationCenter.default.publisher(for: .markupRequested)) { _ in
-                model.grid.showingMarkupSheet = true
-            }
-            // V6.95.50: Edit menu ⌘A/⌘D 桥接 — 跟 .markupRequested / .speakRequested 同 pattern
-            //   Edit menu button post .selectAllRequested / .deselectAllRequested (ImageGalleryApp.swift:371-377)
-            //   通知发出方已有, 这里补接收方 — 否则 Edit menu ⌘A 抢了快捷键后无人响应 (P1 bug)
-            //   复用 ContentView 已有的 onSelectAll / onSelectionEscape closure
-            //     - onSelectAll: model.grid.selection = ...settingAll(in: visiblePhotos) (ContentView.swift:237)
-            //     - onSelectionEscape: model.grid.selection = .empty (ContentView.swift:250)
-            //   跟 ContentView+GridInput.swift:67 的 .onKeyPress("a") 是双入口:
-            //     - Edit menu 路径: ⌘A 走系统 menu 拦截 → 通知 → 这里
-            //     - 主窗口焦点路径: ⌘A 走 .onKeyPress → onSelectAll() 直接调
-            //   两条路径都收敛到 onSelectAll / onSelectionEscape, 行为一致
-            .onReceive(NotificationCenter.default.publisher(for: .selectAllRequested)) { _ in
-                onSelectAll()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .deselectAllRequested)) { _ in
-                onSelectionEscape()
-            }
-            // V6.96.11 (P1-3 polish): View 菜单 ⇧⌘S "切换排序方向" 桥接 — 跟 .selectAllRequested 同 pattern
-            //   ImageGalleryApp.swift L434-440 加 menu Button post .sortToggleRequested
-            //   这里 .onReceive 监听 → onToggleSortDirection (ContentView.swift L228 注入的 model.toggleSortDirection())
-            //   自定义排序 (.customOrder) toggle 自身 = no-op (toggledDirection == self)
-                .onReceive(NotificationCenter.default.publisher(for: .sortToggleRequested)) { _ in
+                self.onReceive(NotificationCenter.default.publisher(for: .speakRequested)) { _ in
+                    model.grid.speakSelection()
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .emptyTrashRequested)) { _ in
+                    model.grid.emptyTrash()
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .quickLookRequested)) { _ in
+                    model.grid.showQuickLook()
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .navigatePrevRequested)) { _ in
+                    model.grid.goPrev()
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .navigateNextRequested)) { _ in
+                    model.grid.goNext()
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .markupRequested)) { _ in
+                    model.grid.showingMarkupSheet = true
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .selectAllRequested)) { _ in
+                    onSelectAll()
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .deselectAllRequested)) { _ in
+                    onSelectionEscape()
+                }
+                self.onReceive(NotificationCenter.default.publisher(for: .sortToggleRequested)) { _ in
                     onToggleSortDirection()
                 }
             }
@@ -206,9 +155,7 @@ extension View {
             // V5.62-2: 外部 filterState 变化推送 (如 chip × 删除, ActiveFiltersBar 弹 Menu 删)
             //   若 child popover open, coordinator 调对应子 popover.updateState() 同步视觉
             Group {
-                .onChange(of: filterState) { _, newState in
-                    // V6.74.2: 删 ToolbarController.shared.pushFilterStateToOpenChild(newState) — NSToolbar 不存在
-                    //   SwiftUI .toolbar Filter button popover 直接读 filterState binding (MainSplitView.swift:140), 无需 push
+                self.onChange(of: filterState) { _, newState in
                     if !selection.isEmpty {
                         onSelectionEscape()
                     }

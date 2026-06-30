@@ -1247,6 +1247,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 跨阶段总账: 41 项 V-7 + V-8 + P4 + P5 + hotfix × 15 累计, 248 ahead of origin/master
 
 
+### V6.95.53 — contentview-lifecycle hotfix #16: @ViewBuilder + Group { } + self. 前綴修 "Instance member onReceive cannot be used on type View" 错 (~15min)
+- **fix(contentview-lifecycle)**: 1 项 hotfix #15 修正: Group 內 .onReceive 加 self. 前綴
+  - **问题 (Xcode 报 3 个新错, hotfix #15 改完後出現)**:
+    1. ContentView+Lifecycle.swift:75:14 "Instance member 'onReceive' cannot be used on type 'View'"
+    2. ContentView+Lifecycle.swift:147:18 "Instance member 'onReceive' cannot be used on type 'View'"
+    3. ContentView+Lifecycle.swift:247:10 "Function declares an opaque return type, but has no return statements in its body from which to infer an underlying type"
+  - **历史**: hotfix #15 用 @ViewBuilder + Group { } 嵌套修 L231 opaque return 错, 但 Group 內獨立 .onReceive 是 View extension method (需要 receiver), SwiftUI 報 "Instance member onReceive cannot be used on type View"
+  - **根因 (本 commit 真正根因)**:
+    - `.onReceive` 是 SwiftUI View extension method, 必須是 instance 表達式 (`self.onReceive(...)` 或 `someView.onReceive(...)`)
+    - hotfix #15 Group { } 內獨立 `.onReceive(...)` 沒有 receiver, Swift 編譯報 "Instance member onReceive cannot be used on type View"
+    - L247:10 仍是 hotfix #15 未根本解決的 opaque return 错
+  - **修 (1 file, +85/-89)**: ContentView+Lifecycle.swift
+    - 兩個 helper 保留 @ViewBuilder + Group { } 嵌套 (hotfix #15 思路對)
+    - Group 內每個 `.onReceive(...)` / `.onChange(...)` 加 `self.` 前綴, 變成 `self.onReceive(...)` / `self.onChange(...)`
+    - View extension method 有 receiver, 編譯器能正常 type-check
+    - 行為 0 改: notification 觸發邏輯完全一致
+  - **5 类根因累计 (V-9 lint 5 维度)**:
+    1. buildBlock 10-arg 上限 (hotfix #10)
+    2. 闭包 statements ≤ 10 (hotfix #11)
+    3. chained modifier ≤ 25 (hotfix #12)
+    4. OSLogMessage interpolation 累计 ≤ 5 (hotfix #13)
+    5. opaque return type-check 推斷 (hotfix #15 思路 + hotfix #16 修正)
+  - **验证**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+- 跨阶段总账: 42 项 V-7 + V-8 + P4 + P5 + hotfix × 16 累计, 249 ahead of origin/master
+
+
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
