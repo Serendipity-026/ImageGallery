@@ -438,6 +438,14 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 .frame(width: 1, height: 18)
                 .overlay(.tertiary.opacity(0.35))
         }
+        // V6.95.53.10 (P5+1 hotfix #10): wrap 9 剩余 items 在 Group { } — SwiftUI ToolbarContentBuilder.buildBlock 限制
+        //   toolbarContent body 之前 13 顶层 items (3 nav + 1 div + 4 div + 5 section) 超 buildBlock overload 上限 (C0...C9 = 10 args)
+        //   Swift 6.3 编译器报告误导错 "Extra arguments at positions #11, #12, #13 in call" 指第 1 个 ToolbarItem (line 345)
+        //   实际 buildBlock 没 11/12/13 args overload, 不能合并; 真根因是 body items 超 10
+        //   修: 用 Group { } 嵌套剩余 9 items, 顶层 buildBlock 只看到 5 items (3 nav + 1 div + 1 Group)
+        //   Group<some ToolbarContent> 仍 conform ToolbarContent, buildBlock 1 arg overload 接收
+        //   行为 0 改: Group 对 SwiftUI toolbar 是透明的, 渲染顺序、segment separator、bounce effect 全保留
+        Group {
         selectionSection()
         // V6.96.7: 在 selection 跟 zoom 中间插 visible 1pt × 18pt Divider (系统级 segment separator)
         //   之前 V6.96.5 用 16pt Color.clear spacer 强制切段,但所有 .automatic 段视觉上还是"1 大组"
@@ -487,6 +495,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         // V6.95.16.14: progressSection 放在 filterSection 跟 importSection 之间
         progressSection()
         importSection()
+        } // Group { } — 9 剩余 items 嵌套
     }
 
     // V-4 T1 段 1: 选择操作 (.automatic) — 导出/删除/预览
