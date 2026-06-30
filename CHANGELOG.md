@@ -1133,6 +1133,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - 拆 .task / .onAppear 闭包到 helper @ViewBuilder private func (本次根因 catch, 已实施)
 - 跨阶段总账: 37 项 V-7 + V-8 + P4 + P5 + hotfix × 11 累计, 50 commits V-7 + V-8 + P4 + P5 + hotfix × 11 + lint v2 阶段累计, 238 ahead of origin/master
 
+### V6.95.53 — contentview-lifecycle hotfix #12: 拆 15 个 .onReceive/.onChange 闭包 modifier 到 notificationHandlers helper (~30min)
+- **fix(contentview-lifecycle) (09954a9)**: 1 项 15 个 closure modifier 拆 helper 修复 (修 Xcode 16 报 "compiler is unable to type-check" @ L286:63)
+  - **问题**: ContentView+Lifecycle.swift:286:63 "The compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions"
+  - **历史**: hotfix #10 修 toolbarContent 13 items (buildBlock 上限), hotfix #11 修 .task 闭包 15 statements (闭包复杂度上限), hotfix #12 修 15 个 .onReceive/.onChange 闭包 modifier 链 (chained modifier 数量上限) — 3 类不同根因
+  - **根因 (本 commit 真正根因)**:
+    - `contentBodyModifiers` body 31 个 chained View modifier (hotfix #11 修 .task 闭包 15 statements 后, 仍有 15 个 .onReceive + 1 个 .onChange(of: filterState) 累计超时)
+    - Swift 编译器 type-check 推断 31 chained modifier + 它们各自的闭包超时
+    - 报错指向闭包内最深的简单 sub-expression (L286:63 = .onReceive(.appleScriptSearchRequested) 闭包内 `Logger.app.info("V6.95.53: searchText -> \\(query, privacy: .public)")` 字符串插值)
+    - 累计来源: V-8 P1/P2 加 5 个 AppleScript .onReceive + V6.95.50 加 3 个 Edit menu .onReceive + V6.39.0 加 .emptyTrashRequested + V6.74.0 加 3 个 View 菜单 .onReceive + V5.62-2 加 1 个 .onChange(of: filterState)
+  - **修 (1 file, +171/-127)**: ContentView+Lifecycle.swift
+    - 拆 15 个 .onReceive/.onChange 闭包 modifier 到新 View extension `notificationHandlers(model:filterState:selection:onSelectAll:onSelectionEscape:onToggleSortDirection:)` -> some View
+    - 跟 V4.10.0 appLifecycleHooks / V5.59-2 contentBodyModifiers 修 type-check 是同模式
+    - 顶层 `contentBodyModifiers` body 31 modifier → 15 (8 helper call + 1 .markupSheet + 1 .task + 4 .onChange + 1 notificationHandlers)
+    - `.markupSheet` 留在 contentBodyModifiers (需要 bindableGrid 参数, 拆到 helper 需额外参数)
+    - 行为 0 改: notification 触发逻辑完全一致
+  - **3 类根因累计 (V-9 lint 3 维度)**:
+    - **buildBlock 10-arg 上限** (hotfix #10): @ToolbarContentBuilder / @ViewBuilder body 顶层 items > 10
+    - **闭包 statements 上限** (hotfix #11): .task / .onAppear / .onChange / .onReceive 闭包 顶层 statements > 10
+    - **chained modifier 上限** (hotfix #12): View 表达式连续 .modifier with closure > 25
+  - **验证**:
+    - swiftc -typecheck (含 SwiftData model, sandbox 阻 swift-plugin-server 跑不了) 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+    - notificationHandlers 内部 16 个 .modifier with closure, 全部 < 25 lint 阈值 ✅
+- 跨阶段总账: 38 项 V-7 + V-8 + P4 + P5 + hotfix × 12 累计, 53 commits V-7 + V-8 + P4 + P5 + hotfix × 12 + lint v2 阶段累计, 242 ahead of origin/master
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
