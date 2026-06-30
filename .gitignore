@@ -49,3 +49,9 @@ Pods/
 # Carthage (unused here, but standard)
 Carthage/Build/
 default.profraw
+
+# Local build scripts (don't commit)
+script/
+
+# Codex desktop app metadata (don't commit)
+.codex/
