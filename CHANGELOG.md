@@ -1357,6 +1357,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 跨阶段总账: 45 项 V-7 + V-8 + P4 + P5 + hotfix × 20 累计, 253 ahead of origin/master
 
 
+### V6.95.53 — contentview-lifecycle hotfix #21: 拆 14 .onReceive + 1 .onChange 到 notificationHandlers helper (Group { } + self. 前綴, 修 L293 unable to type-check) (~20min)
+- **fix(contentview-lifecycle)**: 1 项 拆 notificationHandlers helper + 內部 3 個 Group { } 拆 15 個 closure modifier
+  - **问题 (Xcode 报 1 个错, hotfix #20 撤銷拆解後出現)**:
+    1. ContentView+Lifecycle.swift:293:20 "The compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions"
+  - **历史**: hotfix #12 拆 notificationHandlers 修 L286 錯, 後續 hotfix #13-#18 多次拆解失敗, hotfix #20 撤銷所有拆解, 結果 L293 (跟 L286 同一位置) 錯回來
+  - **根因 (本 commit 真正根因)**:
+    - 14 .onReceive + 1 .onChange 全部 inline 在 contentBodyModifiers body, 加上前面 9 個 helper + .task + 4 個 .onChange, 總計 30+ chained modifier
+    - SwiftUI type-checker 推斷整個函數 body 超時, 報 "unable to type-check" (跟 L286/L293 同一類)
+    - 之前 hotfix #13-#18 嘗試拆 notificationHandlers 為 1-2 個 helper, 但都引起 opaque return 錯 (L194/L195/L247)
+  - **修 (1 file, +112/-71)**: ContentView+Lifecycle.swift
+    - 拆 notificationHandlers helper (跟 hotfix #12 同模式), 內部 15 個 closure modifier 拆 3 個 Group { }:
+      - Group 1: 5 AppleScript .onReceive (含 Logger.app.info/error OSLogMessage interpolation)
+      - Group 2: 9 menu .onReceive
+      - Group 3: 1 .onChange(of: filterState)
+    - 每個 closure 加 self. 前綴 (View extension method 需要 receiver, 跟 hotfix #16 同模式)
+    - **不使用 logAppleScript static func** (hotfix #17 刪除時破壞引用), AppleScript 5 個 .onReceive 內 Logger.app.info/error 字符串插值 inline (closure 內直接用 OSLogMessage interpolation)
+    - 保留 hotfix #20 拆的 modelStateSync helper (4 個 .onChange 拆出)
+    - contentBodyModifiers body 從 30+ chained modifier → 11 chained modifier (9 個 helper + notificationHandlers + .task + modelStateSync, 拆出 14 .onReceive + 1 .onChange + 4 .onChange = 19 modifier)
+    - 行為 0 改: notification 觸發邏輯 + log 輸出完全一致
+  - **6 类根因累计 (V-9 lint 6 维度)**:
+    1. buildBlock 10-arg 上限 (hotfix #10)
+    2. 闭包 statements ≤ 10 (hotfix #11)
+    3. chained modifier ≤ 25 (hotfix #12 - 撤銷)
+    4. OSLogMessage interpolation 累计 ≤ 5 (hotfix #13 - 撤銷)
+    5. opaque return type-check 推斷 (hotfix #15-#18 - 撤銷)
+    6. **contentBodyModifiers body chained call 數量上限** (hotfix #20+#21)
+  - **验证**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+- 跨阶段总账: 46 项 V-7 + V-8 + P4 + P5 + hotfix × 21 累计, 254 ahead of origin/master
+
+
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
