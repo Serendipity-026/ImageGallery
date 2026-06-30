@@ -1195,6 +1195,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - release-gate gate #9: chained View modifier > 25 报警 (hotfix #12 已实施, 本次无新规则)
     - release-gate gate #10: View extension 内 OSLogMessage interpolation 用法 + chained modifier 复合 lint (新增候选, 跨 5 个 closure 累積)
 - 跨阶段总账: 39 项 V-7 + V-8 + P4 + P5 + hotfix × 13 累计, 53 commits V-7 + V-8 + P4 + P5 + hotfix × 13 + lint v2 阶段累计, 243 ahead of origin/master
+### V6.95.53 — contentview-lifecycle hotfix #14: logAppleScript 修 OSLogMessage interpolation 寫進普通 String literal 错 (~5min)
+- **fix(contentview-lifecycle)**: 1 项 修 `\(...)` 字符串插值內 `privacy:` argument 在普通 `String` literal 內不合法 错
+  - **问题 (Xcode 报 2 个新错, hotfix #13 改完後出現)**:
+    1. ContentView+Lifecycle.swift:208:61 "Extra argument 'privacy' in call"
+    2. ContentView+Lifecycle.swift:229:10 "Function declares an opaque return type, but has no return statements in its body from which to infer an underlying type" (L208 type-check 失败的副作用)
+  - **根因 (本 commit 真正根因)**:
+    - hotfix #13 把 `Logger.app.info(...\(xxx, privacy: .public)...)` 拆到 `private static func logAppleScript(...)` 內, 用 `let message = "V6.95.53: \(tag) \(detail, privacy: .public)"`
+    - 错! 標準 Swift `String` literal 的 `\(name)` interpolation **不支援** `privacy:` argument
+    - `privacy: .public` 是 `OSLogMessage` interpolation 才有的 argument (Swift `os.Logger` API)
+    - 普通 `String` literal 內寫 `\(name, privacy: .public)` 編譯報 "Extra argument 'privacy' in call"
+    - L229:10 報 "opaque return no statements" 是 L208 type-check 失败的副作用 (整個 extension View 推斷失败)
+  - **修 (1 file, +9/-7)**: ContentView+Lifecycle.swift
+    - logAppleScript 不用 `let message = ...` 變量, 直接在 `Logger.app.info/error` 調用內做字符串插值
+    - `Logger.app.info(_:OSLogMessage)` 重載接受 `\(name, privacy: .public)` 語法 (Logger 自動處理 OSLogMessage)
+    - 2 個 `case` 改為 `Logger.app.info("V6.95.53: \(tag, privacy: .public) \(detail, privacy: .public)")`
+    - 行為 0 改: log 輸出 + privacy 標記完全一致
+  - **驗證**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors
+    - bug-scan.py: 0 findings
+    - release-gate.rb: 8/8 PASS
+- 跨阶段总账: 40 项 V-7 + V-8 + P4 + P5 + hotfix × 14 累计
+
 
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)

@@ -200,15 +200,17 @@ extension View {
             }
     }
 
-    /// V6.95.53.13 (P5+1 hotfix #13): 把 AppleScript 字符串插值 + privacy: .public 拆出 closure body
-    ///   修 ContentView+Lifecycle.swift:139:90 'unable to type-check' 错 (OSLogMessage interpolation type-check 超时)
-    ///   修: 用 OSLogMessage 變量 + .info/.error 兩段, 不在 closure body 內做字符串插值
-    ///   進一步降 type-check 複雜度 (OSLogMessage interpolation 不再嵌在 .onReceive closure body 內)
+    /// V6.95.53.14 (P5+1 hotfix #14): logAppleScript 修 "extra argument privacy in call" 错
+    ///   修 ContentView+Lifecycle.swift:208:61 "Extra argument 'privacy' in call" 错
+    ///   根因: hotfix #13 把 OSLogMessage interpolation 寫進普通 `String` literal — 標準 Swift `\(name)` 不支援 `privacy:` argument
+    ///     `privacy:` 是 `OSLogMessage` interpolation 才有的, 普通 String 內編譯報 "Extra argument" 错
+    ///   修: 不用 `let message = ...` 變量, 直接在 `Logger.app.info/error` 內做字符串插值
+    ///     `Logger.app.info` 重載接受 `OSLogMessage`, 自動處理 `\(name, privacy: .public)` 語法
+    ///   行為 0 改: log 輸出 + privacy 標記完全一致
     private static func logAppleScript(_ level: LoggerLevel, _ tag: String, _ detail: String) {
-        let message = "V6.95.53: \(tag) \(detail, privacy: .public)"
         switch level {
-        case .info: Logger.app.info("\(message, privacy: .public)")
-        case .error: Logger.app.error("\(message, privacy: .public)")
+        case .info: Logger.app.info("V6.95.53: \(tag, privacy: .public) \(detail, privacy: .public)")
+        case .error: Logger.app.error("V6.95.53: \(tag, privacy: .public) \(detail, privacy: .public)")
         }
     }
 
