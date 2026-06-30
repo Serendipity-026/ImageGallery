@@ -188,6 +188,28 @@ add_check(checks,
   end
 end
 
+# ---- Gate 8: SwiftUI builder body items 计数 ≤ 10 (C6 候选 — V-9 实施) ----
+add_check(checks,
+  id: "C6-swiftui-builder-item-limit",
+  title: "SwiftUI @ToolbarContentBuilder / @ViewBuilder body 顶层 items 计数 ≤ 10 (Swift buildBlock 10-arg 上限)",
+  why: "SwiftUI buildBlock overload 只支持 C0...C9 (10 args). body 超 10 顶层 items, Swift 编译器报误导错 'Extra arguments at positions #11, #12, #13' anchored 第 1 个 item. 错信息不指向真正溢出位置. V-9 hotfix #10 修法: Group { } 嵌套 / 拆 helper func / 拆多个 buildBlock.",
+  fix: "超 10 items 时拆 Group { } / 拆 helper func (@ToolbarContentBuilder private func X() -> some ToolbarContent / @ViewBuilder private func X() -> some View). 例: 11+ items 用 Group { 9 剩余 } / 拆 helper 各 ≤ 9 items."
+) do
+  lint_script = REPO_ROOT.join("scripts", "swiftui-builder-lint.py")
+  if !lint_script.exist?
+    findings << "  缺失文件: scripts/swiftui-builder-lint.py"
+    next
+  end
+  lint_output = `python3 #{lint_script.to_s} 2>&1`
+  lint_status = $?.exitstatus
+  if lint_status != 0
+    lint_output.each_line do |line|
+      line = line.chomp
+      findings << "  #{line}" unless line.empty?
+    end
+  end
+end
+
 # ---- Run all checks ----
 checks.each do |chk|
   before = findings.size
