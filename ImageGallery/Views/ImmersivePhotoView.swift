@@ -54,6 +54,14 @@ struct ImmersivePhotoView: View {
     let onFavorite: (Photo) -> Void
     let onRating: (Photo, Int) -> Void
 
+    // V6.95.53 (V-7 P3 a11y 4): Reduce Motion 降级 — 监听用户系统级 "减少动态效果"
+    //   用户开 Reduce Motion (系统设置 → 辅助功能 → 显示器) → 不用 withAnimation, 直接赋值
+    //   Photos 真版 (macOS Sonoma+) 行为: 减少动效下 chrome 切换无淡入淡出, 立即显隐
+    //   之前 line 136 用 if reduceMotion 但缺 @Environment 注入, Xcode 16 编译报
+    //     "Cannot find reduceMotion in scope" (ImmersivePhotoView.swift:136)
+    //   修: 加 @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
+
     @State private var isChromeVisible = true
     // V6.95.35 (批 2 P1-4): i 键 toggle 详情浮层 — Photos 真版 inspector toggle 行为
     //   computeOverlayWidth 在 isInspectorHidden=true 时返回 nil, 浮层消失
