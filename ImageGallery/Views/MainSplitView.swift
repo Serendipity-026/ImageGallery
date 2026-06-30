@@ -174,6 +174,13 @@ struct ToolbarActions {
     var onRotateLeft: () -> Void
     var onRotateRight: () -> Void
     var onRevealInFinder: () -> Void
+    // V6.96.15 (P0-3): moreMenuSection 标注 callback — 跟 V6.94.1 Edit menu ⌘M 同源
+    //   onMarkup: post .markupRequested notification → ContentView +Lifecycle .onReceive 监听
+    //     → model.grid.showingMarkupSheet = true → MarkupSheet 弹
+    //   V6.96.15 注释说"onMarkup 复用"但漏加 struct 字段, Xcode 16 编译报
+    //     "Value of type ToolbarActions has no member onMarkup" (MainSplitView.swift:950)
+    //   修: 加 onMarkup: () -> Void 字段
+    var onMarkup: () -> Void
     // V6.96.17 (P0-2): back/forward navigation — Photos 真版 toolbar ⫷/⫸ 按钮
     //   onBack: 调 model.goBack() — 弹 backStack 顶端, 当前 push forwardStack
     //   onForward: 调 model.goForward() — 弹 forwardStack 顶端, 当前 push backStack
@@ -232,6 +239,11 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   改: 用 favTick 累加作为 symbolEffect trigger, 跟 navTick 同模式
     //   分享 button 1-shot action, 走 .nonRepeating 首次 bounce (V6.96.26 同模式)
     @State private var favTick: Int = 0
+    // V6.96.32 (P2-16 polish): importTick — 跟踪 importProgress 0/非0 边界次数
+    //   importProgress 0→>0 (导入开始) / >0→0 (导入完成) 触发 tick += 1
+    //   双 Button (.nonRepeating) bounce 视觉锤 — 开始/完成都给用户即时反馈
+    //   跟 navTick / favTick 同模式
+    @State private var importTick: Int = 0
     @State private var showingFilter = false
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
     @Environment(\.colorScheme) private var colorScheme
@@ -375,7 +387,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 //   跟 V6.96.23/24/25/26/27 同模式 (P2 polish 5 段统一)
                 Label("后退", systemImage: "chevron.backward")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
-                    .symbolEffect(.bounce.right, value: navTick)
+                    .symbolEffect(.bounce.down, value: navTick)
             }
             .toolbarSymbolButton()
             .disabled(!canGoBack)
@@ -398,7 +410,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 //   value: navTick — 跟 back 共享 trigger
                 Label("前进", systemImage: "chevron.forward")
                     .font(.system(size: LayoutMetrics.toolbarIcon))
-                    .symbolEffect(.bounce.left, value: navTick)
+                    .symbolEffect(.bounce.down, value: navTick)
             }
             .toolbarSymbolButton()
             .disabled(!canGoForward)
@@ -769,7 +781,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                             .font(.system(size: 11, weight: .semibold))
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
-                            .symbolEffect(.bounce.left, value: thumbnailSize)
+                            .symbolEffect(.bounce.down, value: thumbnailSize)
                     }
                     .buttonStyle(.plain)
                     .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
@@ -798,7 +810,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                             .font(.system(size: 11, weight: .semibold))
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
-                            .symbolEffect(.bounce.right, value: thumbnailSize)
+                            .symbolEffect(.bounce.down, value: thumbnailSize)
                     }
                     .buttonStyle(.plain)
                     .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
