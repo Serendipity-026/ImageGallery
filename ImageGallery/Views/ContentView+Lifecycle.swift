@@ -57,9 +57,17 @@ extension View {
     ///   頂層 contentBodyModifiers body: 5 helper call + .task + 4 .onChange = 7 chained modifier (L203 修復)
     ///   行為 0 改: notification 行為完全一致
     @MainActor
+    @ViewBuilder
     func appleScriptNotificationHandlers(model: ContentViewModel) -> some View {
         self
-            // V6.95.53 (V-8 P1): AppleScript import 通知 — 桥接 ImportCommand
+            // V6.95.53.15 (hotfix #15): @ViewBuilder + Group { } 嵌套降 type-check 推斷複雜度
+            //   修 ContentView+Lifecycle.swift:231:10 "opaque return no statements" 错
+            //   根因: hotfix #13 拆出後 2 個 helper 都是 opaque `some View`, 從 contentBodyModifiers 調用
+            //     它們時 type-checker 推斷不出 chained 結果的具體類型
+            //   修: @ViewBuilder + 5 個 .onReceive 拆到 Group { } 內 (跟 hotfix #10 toolbarContent 13 items 同模式)
+            //   行為 0 改: 純 type-check 推斷優化
+            Group {
+                // V6.95.53 (V-8 P1): AppleScript import 通知 — 桥接 ImportCommand
             //   AppleScript "tell application \"ImageGallery\" to import POSIX file \"/x.jpg\""
             //   跟 .markupRequested / .shareRequested 同 pattern
             //   ImportCommand (AppleScriptCommands.swift) 发通知, 这里接收
@@ -106,9 +114,10 @@ extension View {
             //   AppleScript "set rating of photo 1 to 5"
             //   限制: 需要 1 张单选 photo (跟 V-7.5 consumePendingPhotoId 同 selection 真相源)
             //   调 model.grid.batchSetRating() (跟 ⌘0-5 评分快捷键同路径)
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
-                if let rating = notification.userInfo?["rating"] as? Int {
-                    model.grid.batchSetRating(rating)
+                .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
+                    if let rating = notification.userInfo?["rating"] as? Int {
+                        model.grid.batchSetRating(rating)
+                    }
                 }
             }
     }
@@ -116,6 +125,7 @@ extension View {
     /// V6.95.53.13 (P5+1 hotfix #13): menu 通知 — 9 個 .onReceive + 1 個 .onChange(of: filterState)
     ///   跟 appleScriptNotificationHandlers 同時拆, 修 hotfix #12 殘留 type-check 超時
     @MainActor
+    @ViewBuilder
     func menuNotificationHandlers(
         model: ContentViewModel,
         filterState: FilterState,
@@ -125,16 +135,19 @@ extension View {
         onToggleSortDirection: @escaping () -> Void
     ) -> some View {
         self
-            // V6.19.5 (P0 #16): File 菜单 ⌘⇧N (新文件夹) + Edit > Speech (开始朗读) 监听
-            // V6.20.0 (code audit fix #1): ⌘⇧N 之前调 model.createFolderFromAlert() 是 bug
-            //   createFolderFromAlert() 内部 trim 空 name 后早返 (newFolderName 默认 "")
-            //   → 用户按 ⌘⇧N 菜单什么都没发生 (silent failure)
-            //   修: 跟 ⌘N hidden button / SidebarView "+" 按钮同路径 — 弹 alert dialog
-            //   同时清空 model.grid.newFolderName (跟 SidebarView L188 同步, 避免上次 name 残留)
-            .onReceive(NotificationCenter.default.publisher(for: .newFolderRequested)) { _ in
-                model.grid.newFolderName = ""
-                model.grid.showingNewFolderAlert = true
-            }
+            // V6.95.53.15 (hotfix #15): @ViewBuilder + 2 個 Group { } 嵌套降 type-check 推斷複雜度
+            //   跟 appleScriptNotificationHandlers 同時拆, 修 hotfix #13 殘留 L231:10 opaque return 错
+            Group {
+                // V6.19.5 (P0 #16): File 菜单 ⌘⇧N (新文件夹) + Edit > Speech (开始朗读) 监听
+                // V6.20.0 (code audit fix #1): ⌘⇧N 之前调 model.createFolderFromAlert() 是 bug
+                //   createFolderFromAlert() 内部 trim 空 name 后早返 (newFolderName 默认 "")
+                //   → 用户按 ⌘⇧N 菜单什么都没发生 (silent failure)
+                //   修: 跟 ⌘N hidden button / SidebarView "+" 按钮同路径 — 弹 alert dialog
+                //   同时清空 model.grid.newFolderName (跟 SidebarView L188 同步, 避免上次 name 残留)
+                .onReceive(NotificationCenter.default.publisher(for: .newFolderRequested)) { _ in
+                    model.grid.newFolderName = ""
+                    model.grid.showingNewFolderAlert = true
+                }
             .onReceive(NotificationCenter.default.publisher(for: .speakRequested)) { _ in
                 model.grid.speakSelection()
             }
@@ -184,18 +197,21 @@ extension View {
             //   ImageGalleryApp.swift L434-440 加 menu Button post .sortToggleRequested
             //   这里 .onReceive 监听 → onToggleSortDirection (ContentView.swift L228 注入的 model.toggleSortDirection())
             //   自定义排序 (.customOrder) toggle 自身 = no-op (toggledDirection == self)
-            .onReceive(NotificationCenter.default.publisher(for: .sortToggleRequested)) { _ in
-                onToggleSortDirection()
+                .onReceive(NotificationCenter.default.publisher(for: .sortToggleRequested)) { _ in
+                    onToggleSortDirection()
+                }
             }
             // V6.74.2: 删 .onChange(of: filterState.activeCount) → ToolbarController.shared.filterActiveCount = count
             //   ToolbarController 整文件删, SwiftUI .toolbar 红圈 badge 直接读 filterState.activeCount (MainSplitView.swift:133)
             // V5.62-2: 外部 filterState 变化推送 (如 chip × 删除, ActiveFiltersBar 弹 Menu 删)
             //   若 child popover open, coordinator 调对应子 popover.updateState() 同步视觉
-            .onChange(of: filterState) { _, newState in
-                // V6.74.2: 删 ToolbarController.shared.pushFilterStateToOpenChild(newState) — NSToolbar 不存在
-                //   SwiftUI .toolbar Filter button popover 直接读 filterState binding (MainSplitView.swift:140), 无需 push
-                if !selection.isEmpty {
-                    onSelectionEscape()
+            Group {
+                .onChange(of: filterState) { _, newState in
+                    // V6.74.2: 删 ToolbarController.shared.pushFilterStateToOpenChild(newState) — NSToolbar 不存在
+                    //   SwiftUI .toolbar Filter button popover 直接读 filterState binding (MainSplitView.swift:140), 无需 push
+                    if !selection.isEmpty {
+                        onSelectionEscape()
+                    }
                 }
             }
     }

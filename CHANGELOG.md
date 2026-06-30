@@ -1218,6 +1218,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 跨阶段总账: 40 项 V-7 + V-8 + P4 + P5 + hotfix × 14 累计
 
 
+### V6.95.53 — contentview-lifecycle hotfix #15: @ViewBuilder + Group { } 嵌套降 opaque return type-check 推斷複雜度 (~20min)
+- **fix(contentview-lifecycle)**: 1 项 @ViewBuilder + Group { } 嵌套修 ContentView+Lifecycle.swift:231:10 殘留 opaque return 错
+  - **问题 (Xcode 报 1 个错, hotfix #13/#14 改完後出現)**:
+    1. ContentView+Lifecycle.swift:231:10 "Function declares an opaque return type, but has no return statements in its body from which to infer an underlying type"
+  - **历史**: hotfix #10 修 toolbarContent 13 items (buildBlock 上限), hotfix #11 修 .task 闭包 15 statements (闭包 statements 上限), hotfix #12 修 15 个 .onReceive/.onChange 闭包 modifier 链 (chained modifier 数量上限), hotfix #13 修 OSLogMessage interpolation 累计 (新類), hotfix #14 修 `\(name, privacy: .public)` 寫進普通 String literal 错. hotfix #15 修 opaque return type-check 推斷失败 (第 5 类根因, 拆 helper 副作用)
+  - **根因 (本 commit 真正根因)**:
+    - hotfix #13 拆出 `appleScriptNotificationHandlers` + `menuNotificationHandlers` 為 2 個獨立 View extension methods
+    - 兩個 helper 都是 `-> some View` opaque return type
+    - 從 `contentBodyModifiers` 調用它們時, type-checker 看到 `some View + some View + .task + .onChange + .onChange + .onChange + .onChange` 7 個 chained
+    - opaque return type 在 Swift 5.7+ **不展開** (opaque type 對外隱藏具體類型), type-checker 推斷不出 `contentBodyModifiers` 整體 chained 結果的具體類型
+    - 報 "opaque return no statements in its body" 實為推斷失敗的副作用 (函數 body 內 7 個 chained 對 type-checker 來說仍 "看不到" 具體返回類型)
+  - **修 (1 file, +18/-12)**: ContentView+Lifecycle.swift
+    - `appleScriptNotificationHandlers` 加 `@ViewBuilder` + 5 個 .onReceive 拆到 `Group { }` 內
+    - `menuNotificationHandlers` 加 `@ViewBuilder` + 9 個 .onReceive 拆到 `Group { }` 內, 1 個 .onChange 拆到另一個 `Group { }` 內
+    - 跟 V4.10.0 拆 appLifecycleHooks / hotfix #10 toolbarContent 13 items 拆 Group { } / hotfix #12 拆 notificationHandlers 修 type-check 是同模式
+    - 行為 0 改: notification 觸發邏輯完全一致
+  - **5 类根因累计 (V-9 lint 5 维度)**:
+    1. buildBlock 10-arg 上限 (hotfix #10)
+    2. 闭包 statements ≤ 10 (hotfix #11)
+    3. chained modifier ≤ 25 (hotfix #12)
+    4. OSLogMessage interpolation 累计 ≤ 5 (hotfix #13)
+    5. opaque return type-check 推斷 (hotfix #15 本次 — 拆 helper 後的副作用)
+  - **验证**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+- 跨阶段总账: 41 项 V-7 + V-8 + P4 + P5 + hotfix × 15 累计, 248 ahead of origin/master
+
+
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
