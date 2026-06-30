@@ -400,7 +400,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleURLTypes = "(
 					{
-						CFBundleURLName = "com.iridescent.ImageGallery";
+						CFBundleURLName = \"com.iridescent.ImageGallery\";
 						CFBundleURLSchemes = (
 							imagegallery,
 						);
@@ -445,7 +445,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleURLTypes = "(
 					{
-						CFBundleURLName = "com.iridescent.ImageGallery";
+						CFBundleURLName = \"com.iridescent.ImageGallery\";
 						CFBundleURLSchemes = (
 							imagegallery,
 						);
