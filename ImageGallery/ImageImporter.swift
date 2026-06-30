@@ -14,7 +14,7 @@ import os  // V6.22.5: 替 8 个 print, 用 Logger.importer
 // 导入进度信息
 // V5.15: 加 inserted + failureCount 字段——UI 显示"X/Y · N 失败"更准确
 //   inserted: 成功导入数（不含 unsupported format skip）
-//   failureCount: 失败数（importSingleImage 返回 Error 的）
+//   failureCount: 失败数（Phase 2 save 返回 Error 的 — V-8 P3 拆 2 阶段后从 importSingleImage 移到 Phase 2 save 步骤）
 struct ImportProgress: Equatable {
     var current: Int = 0
     var total: Int = 0
@@ -189,7 +189,7 @@ struct ImageImporter {
         //   importURLs 是 @MainActor, TaskGroup child 默认继承 parent actor (MainActor)
         //   addTask 闭包要明确 Task.detached 才能跑在 global executor
         //   detached 任务不能调 modelContext (MainActor 隔离), 所以只做 IO (file copy + read size + hash)
-        //   Phase 2 串行 insert + save 保留 MainActor 隔离 (保持原 importSingleImage 行为)
+        //   Phase 2 串行 insert + save 保留 MainActor 隔离 (保持原 importSingleImage 行为语义 — 已 P5 dead code 清理删)
         let supportedExts = supportedExtensions  // capture for detached closure
         let prepared: [(PreparedImport?, URL, Error?)] = await withTaskGroup(of: (PreparedImport?, URL, Error?).self) { group in
             for url in allFiles {
@@ -228,7 +228,7 @@ struct ImageImporter {
             return results
         }
 
-        // Phase 2: 串行 MainActor insert + save (保持原 importSingleImage 行为)
+        // Phase 2: 串行 MainActor insert + save (保持原 importSingleImage 行为语义, 已 P5 dead code 清理删)
         var inserted = 0
         var failures: [(url: URL, error: Error)] = []
         for (index, result) in prepared.enumerated() {
@@ -302,60 +302,6 @@ struct ImageImporter {
             }
         } else if supportedExtensions.contains(url.pathExtension.lowercased()) {
             collection.append(url)
-        }
-    }
-
-    /// V5.13: 返回 Optional<Error>——nil = 成功（或不支持格式跳过），非 nil = 失败
-    /// V6.95.0: 改 async — SHA256 计算卸到 background task, 不阻塞主线程
-    /// V6.95.53 (V-8 P3): 保留作单 file import helper — V-8 P3 拆 importURLs 为 2 阶段 (Phase 1 并发 IO / Phase 2 串行 insert)
-    ///   importURLs 不再调此方法 (走 TaskGroup 内 inline 逻辑)
-    ///   保留函数体供未来 single-file reimport 场景复用 (e.g. user 拖拽单 file, 单独 retry 1 个失败 file)
-    ///   不标 @available deprecated — 没 caller warning, 但有重启用价值, 保留为 utility
-    private func importSingleImage(at url: URL) async -> Error? {
-        guard supportedExtensions.contains(url.pathExtension.lowercased()) else {
-            Logger.importer.debug("跳过不支持的格式: \(url.lastPathComponent, privacy: .public)")
-            return nil  // 不支持格式 = 跳过而非失败
-        }
-
-        // V3.6: 用 PhotoStorage 服务复制文件（替代原硬编码路径）
-        // V5.13: 用注入的 storage（默认 .shared）便于测试
-        let destURL: URL
-        do {
-            destURL = try storage.importFile(from: url)
-        } catch {
-            Logger.importer.error("复制失败: \(url.lastPathComponent, privacy: .public) - \(error.localizedDescription, privacy: .public)")
-            return error
-        }
-
-        let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
-        var width = 0, height = 0
-
-        if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
-           let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
-            width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
-            height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
-        }
-
-        // V6.95.0: SHA256 hash 走 background task (之前在主线程 — 50MB RAW 卡 100ms-1s)
-        let fileHash = await Self.computeFileHashAsync(at: destURL)
-
-        let photo = Photo(
-            filename: url.lastPathComponent,
-            fileURL: destURL,
-            fileSize: fileSize,
-            width: width,
-            height: height
-        )
-        photo.folder = folder
-        photo.fileHash = fileHash
-        modelContext.insert(photo)
-        do {
-            try modelContext.save()
-            Logger.importer.info("已导入: \(url.lastPathComponent, privacy: .public)")
-            return nil
-        } catch {
-            Logger.importer.error("保存失败: \(error.localizedDescription, privacy: .public)")
-            return error
         }
     }
 
