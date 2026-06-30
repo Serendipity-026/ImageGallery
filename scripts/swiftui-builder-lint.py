@@ -2,13 +2,15 @@
 """
 SwiftUI View 复杂度检查.
 
-3 个 lint:
+4 个 lint:
   1. @ToolbarContentBuilder / @ViewBuilder body 顶层 items 计数 ≤ 10
      SwiftUI buildBlock overload 只支持 C0...C9 (10 args)
   2. View 表达式连续 .modifier with closure 数量 ≤ 30
      Swift type-check 推断时间, 30+ chained 容易超时
-  3. .task / .onAppear / .onChange / .onReceive 闭包 顶层 statements ≤ 15
+  3. .task / .onAppear / .onChange / .onReceive 闭包 顶层 statements ≤ 10
      closure body 复杂也让 type-check 超时 (V-9 hotfix #11 root cause)
+  4. Logger.app.info/error(...\(xxx, privacy: .public)...) 字符串插值 出现次数 ≤ 5
+     OSLogMessage interpolation 累積让 chained modifier 链 type-check 超时 (V-9 hotfix #13 root cause)
 
 退出码:
   0 = 无 violation
@@ -300,6 +302,62 @@ def count_view_complexity_in_file(filepath):
         i = body_end + 1
     return issues
 
+# ---------------------------------------------------------------------------
+# Lint 4: OSLogMessage interpolation 累計 (V-9 hotfix #13 root cause)
+#   SwiftUI closure body 内 `Logger.app.info/error(...\(xxx, privacy: .public)...)` 字符串插值
+#   Xcode 16 type-checker 推斷 OSLogMessage 慢, 5+ 个 closure 累積让整个 chained modifier 链超时
+#   修: 拆出 closure body 到 private static func (本次 hotfix #13 模式: logAppleScript)
+#   範圍: 只在 `extension View {` 內統計 (AppleScriptCommands.swift / 其他 service 文件 OSLogMessage 用途不同)
+# ---------------------------------------------------------------------------
+def count_oslog_interpolation_in_file(filepath):
+    """Count `Logger.app.info/error` with `\(name, privacy: .public)` interpolation inside `extension View {` blocks.
+    Warn if > 5 (5 是 hotfix #13 場景閾值: appleScriptNotificationHandlers 5 個 AppleScript closure)."""
+    issues = []
+    try:
+        with open(filepath, "r") as f:
+            lines = f.read().split("\n")
+    except:
+        return issues
+    # 找所有 `extension View {` 範圍 (多個)
+    view_ext_ranges = []  # list of (start_line, end_line)
+    i = 0
+    while i < len(lines):
+        if re.match(r'^extension\s+View\s*\{', lines[i]):
+            # find matching closing brace
+            depth = 0
+            j = i
+            started = False
+            while j < len(lines):
+                for c in lines[j]:
+                    if c == '{':
+                        depth += 1
+                        started = True
+                    elif c == '}':
+                        depth -= 1
+                        if started and depth == 0:
+                            view_ext_ranges.append((i, j))
+                            break
+                if started and depth == 0:
+                    break
+                j += 1
+            i = j + 1
+        else:
+            i += 1
+    # 統計 extension View { 範圍內的 OSLogMessage interpolation 用法
+    count = 0
+    first_line_no = None
+    pattern = re.compile(r'Logger\.app\.(?:info|error)\([^)]*\\\([^)]*privacy:\s*\.public')
+    for start, end in view_ext_ranges:
+        for k in range(start, end + 1):
+            line = lines[k]
+            if pattern.search(line):
+                count += 1
+                if first_line_no is None:
+                    first_line_no = k + 1
+    if count > 5:
+        issues.append(f"  {filepath}:{first_line_no} extension View {{ 內 Logger.app.info/error(...\(name, privacy: .public)...) 字符串插值 出現 {count} 次 (限 ≤ 5, 防止 OSLogMessage type-check 累计超时, 拆到 private static func)")
+    return issues
+
 def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     swift_files = []
@@ -313,6 +371,7 @@ def main():
     for f in swift_files:
         all_issues.extend(count_builder_items_in_file(f))
         all_issues.extend(count_view_complexity_in_file(f))
+        all_issues.extend(count_oslog_interpolation_in_file(f))
     if all_issues:
         for issue in all_issues:
             print(issue)
