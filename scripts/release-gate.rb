@@ -190,10 +190,10 @@ end
 
 # ---- Gate 8: SwiftUI builder body items 计数 ≤ 10 (C6 候选 — V-9 实施) ----
 add_check(checks,
-  id: "C6-swiftui-builder-item-limit",
-  title: "SwiftUI @ToolbarContentBuilder / @ViewBuilder body 顶层 items 计数 ≤ 10 (Swift buildBlock 10-arg 上限)",
-  why: "SwiftUI buildBlock overload 只支持 C0...C9 (10 args). body 超 10 顶层 items, Swift 编译器报误导错 'Extra arguments at positions #11, #12, #13' anchored 第 1 个 item. 错信息不指向真正溢出位置. V-9 hotfix #10 修法: Group { } 嵌套 / 拆 helper func / 拆多个 buildBlock.",
-  fix: "超 10 items 时拆 Group { } / 拆 helper func (@ToolbarContentBuilder private func X() -> some ToolbarContent / @ViewBuilder private func X() -> some View). 例: 11+ items 用 Group { 9 剩余 } / 拆 helper 各 ≤ 9 items."
+  id: "C6-swiftui-view-complexity",
+  title: "SwiftUI View 复杂度检查 (@ToolbarContentBuilder / @ViewBuilder body items ≤ 10 + View 表达式 chained modifier ≤ 25)",
+  why: "SwiftUI buildBlock overload 只支持 C0...C9 (10 args), body 超 10 顶层 items Swift 编译器报误导错 'Extra arguments at positions #11, #12, #13'. 25+ chained View modifier 让 type-check 推断超时, 报 'The compiler is unable to type-check this expression in reasonable time'. V-9 hotfix #10 修 toolbarContent 13 items, hotfix #11 修 contentBodyModifiers 30 chained modifier + .task 闭包 25 statements.",
+  fix: "超 10 items 时拆 Group { } / 拆 helper func. 25+ chained modifier 时拆 view extension method. 复杂 .task / .onAppear 闭包拆 private static helper."
 ) do
   lint_script = REPO_ROOT.join("scripts", "swiftui-builder-lint.py")
   if !lint_script.exist?
