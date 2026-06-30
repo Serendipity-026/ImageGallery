@@ -1045,6 +1045,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **经验**: release-gate.rb 的 pbxproj 括号平衡 + swiftc -parse 不查 string 转义, 这种隐 bug 只能 xcodebuild 触发; 后续 V-9 / V-1.0 加 pbxproj 改动后必须 `xcodebuild -list` smoke test
 - 跨阶段总账: 27 项 V-7 + V-8 + P4 + P5 + hotfix 累计, 23 commits V-7 + P4 + V-8 + P5 + hotfix 阶段累计, 223 ahead of origin/master
 
+
+### V6.95.53 — V-8 P4 hotfix: AppleScriptCommands.swift 3 处编译错 (~5min)
+- **fix(v8-p4-applescript) (e567777)**: 1 项 AppleScriptCommands.swift 编译错修复 (3 处, V-8 P4 commit 42c545a 引入)
+  - **问题 1+2 (line 83,84)**: `setScriptErrorNumber` / `setScriptErrorString` not in scope
+    - 根因: NSScriptCommand 的 `scriptErrorNumber` / `scriptErrorString` 是 ObjC `@property` (NSInteger / NSString), Swift bridging 暴露为 `var` (read-write property), 不是 ObjC `setScriptErrorNumber:` / `setScriptErrorString:` method
+    - 修: `self.scriptErrorNumber = code.rawValue` / `self.scriptErrorString = message` (property assignment)
+  - **问题 3 (line 231)**: Cannot assign value of type 'Int32' to type 'Int'
+    - 根因: `NSAppleEventDescriptor.int32Value` 是 `Int32`, 赋给 `let rating: Int` 缺转换
+    - 修: `Int(descriptor.int32Value)` (显式 Int 转换)
+  - **为什么 release-gate 没查出来**:
+    - bug-scan.py: grep 模式, 不查 type
+    - release-gate.rb: pbxproj 括号 + swiftc -parse (只查语法不查 type)
+    - swiftc -typecheck 跨文件需 module cache, sandbox 写不了 /var/folders/.../clang/ModuleCache
+    - xcodebuild build type-check 需写 DerivedData, sandbox 也写不了
+    - 之前 V-8 P4 commit 42c545a 没在能 type-check 的环境跑过完整 build
+  - **验证**:
+    - swiftc -parse AppleScriptCommands.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 7/7 PASS ✅
+  - **留 V-9 候选**:
+    - release-gate gate #8: `swiftc -typecheck` 跑全项目 (跨文件 typecheck-only, 不写 module cache)
+    - AppleScriptCommands.swift 单元测试覆盖 7 commands + 6 error codes (跟 ImageGalleryTests/applescript/test_applescript.applescript 配合)
+- 跨阶段总账: 28 项 V-7 + V-8 + P4 + P5 + hotfix + v8p4-fix 累计, 25 commits V-7 + P4 + V-8 + P5 + hotfix + v8p4-fix 阶段累计, 225 ahead of origin/master
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
