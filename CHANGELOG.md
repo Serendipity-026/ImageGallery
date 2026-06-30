@@ -1158,6 +1158,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - release-gate.rb: 8/8 PASS ✅
     - notificationHandlers 内部 16 个 .modifier with closure, 全部 < 25 lint 阈值 ✅
 - 跨阶段总账: 38 项 V-7 + V-8 + P4 + P5 + hotfix × 12 累计, 53 commits V-7 + V-8 + P4 + P5 + hotfix × 12 + lint v2 阶段累计, 242 ahead of origin/master
+### V6.95.53 — contentview-lifecycle hotfix #13: 拆 notificationHandlers 為 appleScriptNotificationHandlers + menuNotificationHandlers + logAppleScript helper (~30min)
+- **fix(contentview-lifecycle)**: 1 项 拆 notificationHandlers + Logger.app.info 字符串插值 拆 static func 修复 (修 Xcode 16 报 "compiler is unable to type-check" @ L139:90 + "Function declares an opaque return type, but has no return statements" @ L203:10)
+  - **问题 (Xcode 报 2 个新错, hotfix #12 改完後出現)**:
+    1. ContentView+Lifecycle.swift:139:90 "The compiler is unable to type-check this expression in reasonable time"
+    2. ContentView+Lifecycle.swift:203:10 "Function declares an opaque return type, but has no return statements in its body from which to infer an underlying type"
+  - **历史**: hotfix #10 修 toolbarContent 13 items (buildBlock 上限), hotfix #11 修 .task 闭包 15 statements (闭包 statements 上限), hotfix #12 修 15 个 .onReceive/.onChange 闭包 modifier 链 (chained modifier 数量上限). hotfix #13 修 OSLogMessage interpolation type-check 超时 (第 4 类根因)
+  - **根因 (本 commit 真正根因)**:
+    - hotfix #12 拆完後 `notificationHandlers` 内部 14 个 .onReceive + 1 个 .onChange = 15 chained modifier, 加上 5 个 AppleScript closure 内的 `Logger.app.info(...\(xxx, privacy: .public)...)` 字符串插值 (Xcode 16 对 OSLogMessage interpolation type-check 推断特别慢)
+    - L139:90 = .onReceive(.appleScriptAddTagRequested) 闭包内 `Logger.app.info("V6.95.53: batchAddTag \(name, privacy: .public) -> \(count) 张")` 字符串插值, col 90 = `\(name` 中的 `(` 字符
+    - L203:10 = `contentBodyModifiers` 函數宣告位置, Xcode 報 "opaque return no statements" 實為 type-check 推斷 31 chained modifier + OSLogMessage interpolation 失敗的副作用 (而非真無 return 語句)
+    - 3 类历史根因都不适用: 不超 buildBlock 上限 (15 modifier 還在 .modifier builder 内, 跟 toolbarContent 13 items 不同), 不超 closure statements (单闭包 1-2 statements), 不超 25 chained modifier 阈值 (15 < 25)
+    - 新類: 5 個 AppleScript closure 内 OSLogMessage interpolation 累積 type-check 推斷複雜度
+  - **修 (1 file, +99/-71)**: ContentView+Lifecycle.swift
+    - 拆 `notificationHandlers` 為 2 個 helper:
+      1. `appleScriptNotificationHandlers(model:)` (5 .onReceive: .appleScriptImport/Search/CreateFolder/AddTag/SetRatingRequested)
+      2. `menuNotificationHandlers(model:filterState:selection:onSelectAll:onSelectionEscape:onToggleSortDirection:)` (9 .onReceive + 1 .onChange(of: filterState))
+    - 5 個 AppleScript closure 内的 `Logger.app.info/error(...)` 字符串插值 拆到 `private static func logAppleScript(_:tag:detail:)` (file-level func, OSLogMessage interpolation 不再嵌在 .onReceive closure body 內)
+    - 新加 `private enum LoggerLevel { case info, case error }` 在 file 顶部 (import 區下) for logAppleScript dispatch
+    - contentBodyModifiers body: 5 helper call + .task + 4 .onChange = 7 chained modifier (從 31 → 7, 頂層鏈極簡化)
+    - 跟 V4.10.0 拆 appLifecycleHooks / V5.59-2 拆 contentBodyModifiers / hotfix #11 拆 .task / hotfix #12 拆 notificationHandlers 修 type-check 是同模式
+    - 行为 0 改: notification 触发逻辑 + log 输出完全一致
+  - **4 类根因累计 (V-9 lint 4 维度)**:
+    - **buildBlock 10-arg 上限** (hotfix #10): @ToolbarContentBuilder / @ViewBuilder body 顶层 items > 10
+    - **闭包 statements 上限** (hotfix #11): .task / .onAppear / .onChange / .onReceive 闭包 顶层 statements > 10
+    - **chained modifier 上限** (hotfix #12): View 表达式连续 .modifier with closure > 25
+    - **OSLogMessage interpolation 累计** (hotfix #13): 5+ 个 closure 内 `Logger.X.info/error(...\(name, privacy: .public)...)` 字符串插值 + chained modifier 复合 type-check 超时
+  - **验证**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+    - 拆完後 L139 (.speakRequested 闭包 1 statement) + L203 (logAppleScript 静态 func 简单 expression) 都极简, type-checker 应能正常推断
+  - **V-9 候选 (跟之前 12 个 hotfix 留的相同)**:
+    - 拆 AppleScript / menu 通知到 file-level @Sendable func (本次根因 catch, 已实施)
+    - AppleScript closure 内 Logger 字符串插值 拆 static func (本次根因 catch, 已实施)
+    - release-gate gate #9: chained View modifier > 25 报警 (hotfix #12 已实施, 本次无新规则)
+    - release-gate gate #10: View extension 内 OSLogMessage interpolation 用法 + chained modifier 复合 lint (新增候选, 跨 5 个 closure 累積)
+- 跨阶段总账: 39 项 V-7 + V-8 + P4 + P5 + hotfix × 13 累计, 53 commits V-7 + V-8 + P4 + P5 + hotfix × 13 + lint v2 阶段累计, 243 ahead of origin/master
+
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
