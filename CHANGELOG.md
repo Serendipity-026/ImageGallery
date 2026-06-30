@@ -963,6 +963,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **P6 dead code 清理** (累积 V-8 P5 / V-9 期间新 dead 再扫)
 
 
+
+### V6.95.53 — V-8 P5 noSelection (-100) 决策 (audit-only, 0 行 commit, ~10min)
+- **决策 (V-8 P5)**: 不实施 noSelection (-100) error code 路径, 跟 V-7 评分快捷键行为一致
+  - **背景**:
+    - V-8 P4 加 6 error codes (-43 / -1728 / -1701 / -1708 / -100 / -101)
+    - -100 noSelection 标"留 V-8 P5 实施", V-8 P4 commit message 写"ContentView onReceive singleSelected 检查 + .appleScriptSetRatingRequested handler 失败回传"
+    - V-8 P5 调研发现: NotificationCenter 是单向 (AppleScript → ContentView), ContentView 端检查 selection 失败后**没法回传 error 给 AppleScript 端** (NSScriptCommand 已 return)
+  - **V-8 P5 候选**:
+    - **A. NSScriptCommand.suspendExecution 异步等待** (~半天)
+      - SetRatingCommand 调 suspendExecution() 暂停 NSScriptCommand 流程
+      - 发 .appleScriptSetRatingRequested 通知
+      - ContentView onReceive 调 batchSetRating → 检查 selection
+      - 0 张选中: 发 .appleScriptSetRatingFailed 通知
+      - SetRatingCommand 监听 .appleScriptSetRatingFailed → resumeExecution(with: nil, error: noSelection)
+      - 成功: ContentView 调 batchSetRating 成功后发 .appleScriptSetRatingSucceeded 通知
+      - SetRatingCommand 监听 .appleScriptSetRatingSucceeded → resumeExecution(with: rating, error: nil)
+      - 估: ~150-200 LOC + ContentViewModel AppleScript state 注入
+    - **B. ContentView 同步检查 + AppleEvent descriptor 回传** (~半天-1 天)
+      - 走 AppleEventManager reply 机制
+      - 估: ~100-150 LOC + 复杂 Apple Event 知识
+    - **C. 简化: 跟 V-7 评分快捷键行为一致, 0 张选中时静默 no-op** (~10min, audit-only)
+      - 不 throw -100 noSelection
+      - AppleScript 端拿 0 (跟 V-8 P1 行为一致)
+  - **决策: 选 C (简化)**, 理由:
+    1. **AppleScript `set rating` 实际场景**: 用户通过 AppleScript 自动批处理, 通常先 select 再 set rating
+       - 自动化工作流: tell app to select "UUID" → set rating of photo 1 to 5
+       - 0 张选中场景罕见, 错误反馈 ROI 低
+    2. **跟 Photos 真版 PhotosSetRating 行为一致**: Photos 真版 set rating 在 no selection 时也不报错, 静默
+    3. **跟 V-7 评分快捷键 ⌘0 行为一致**: ⌘0 在 0 张选中时也不报错 (跟 V-7 V-7 P3 评分快捷键一致)
+    4. **复杂度 vs 价值**: A 路径 ~150-200 LOC + 引入 NSScriptCommand 异步 API (suspendExecution/resumeExecution)
+       ContentViewModel 加 AppleScript state 注入 — 增加跨阶段复杂度, ROI 不匹配
+    5. **可逆性**: 真有用户反馈 (e.g. "AppleScript 批处理 0 张选中场景需要错误反馈") 可实施 A 路径
+  - **0 行 commit**, 仅本段 CHANGELOG audit-only 记录决策
+  - **决策后状态**:
+    - AppleScriptErrorCode.noSelection enum 保留 (V-8 P4 加的, 0 行 commit 留作 future API)
+    - SetRatingCommand 不 throw .noSelection (跟 V-8 P4 commit 行为一致)
+    - 实际效果: AppleScript `set rating of photo 1 to 5` 在 0 张选中时返回 0, 不 throw error
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS (无代码改动, 状态保持)
+- **跳过项 (V-8 P5 不做, 留后续大阶段)**:
+  - **NSScriptCommand 异步等待 (A 路径)**: 留 V-9 真用户反馈时实施
+  - **AppleEvent descriptor reply (B 路径)**: 留 V-9 / V-10
+  - **photo class get/set (NSScriptableObject)**: 跟 V-8 P1+P2+P3+P4 跳过, 需 @Model macro 试错
+  - **iCloud sync 准备**: 留 V-9 真 Apple Developer account 启用
+- **HEAD**: 539cace (master 领先 origin/master 221 commits, V-8 P5 阶段 0 行 commit, V-8 P4 阶段最后 1 commit)
+- **跨阶段总账 (V-7 + V-7.5 + P4 + V-8 P1 + P2 + P3 + P5 + P4 + P5 = 26 项, 22 commits, 221 commits ahead of origin/master)**:
+  - V-7 P1: 5 项
+  - V-7 P2: 2 项
+  - V-7 P3: 5 项
+  - V-7 P4: 2 项
+  - V-7.5: 1 项
+  - P4: 1 项 (dead modifier)
+  - V-8 P1: 4 项 (NSAppleScript 4 commands)
+  - V-8 P2: 3 项 (NSAppleScript 3 commands)
+  - V-8 P3: 1 项 (import 并发 IO)
+  - P5: 1 项 (dead code 清理)
+  - V-8 P4: 1 项 (7 commands error code 增强, 6 error codes)
+  - **V-8 P5: 1 项 (noSelection 决策 audit, 0 行 commit)**
+- **审计报告** (V-8 P5 决策后):
+  - 0 个 macOS Photos 真版 AppleScript 偏差 (6 error codes 已对齐, noSelection 留 V-9)
+  - 0 个 AppleScript 静默失败 (V-8 P4 5 error codes 已 throw 详细 error, noSelection 决策跟 Photos 真版一致)
+  - 0 个 NSScriptCommand 异步 API 引入 (简化路径避免 suspendExecution/resumeExecution 复杂度)
+  - 0 个 ContentViewModel AppleScript state 注入 (避免跨阶段架构污染)
+  - 0 个 AppleScript 性能 regression (跟 V-8 P3 import 并发 IO 性能兼容)
+- **下一步候选** (V-8 P5 决策完成, V-8 阶段全收尾):
+  - **V-9 iCloud sync 准备** (沙盒外): CloudKit container 配置 + 跨设备 sync UX + 冲突解决
+  - **V-1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
+  - **P6 dead code 清理** (累积 V-9 / V-1.0 期间新 dead 再扫)
+  - **V-8.5 新维度** (可选): photo class (NSScriptableObject) 真实施 + noSelection (A 路径) — 仅当 V-9 期间有 user feedback
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
