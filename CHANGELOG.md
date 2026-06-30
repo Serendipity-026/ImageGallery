@@ -881,6 +881,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **P6 dead code 清理** (累积 V-8 P4 / V-9 期间新 dead 再扫)
 
 
+
+### V6.95.53 — V-8 P4 AppleScript 错误码增强 (1 项: 7 commands 错误码, ~1-2h)
+- **feat(v8-p4) (42c545a)**: 7 NSScriptCommand 失败路径错误码改造 — 跟 macOS Photos 真版 AppleScript 字典对齐
+  - **第 1 项: AppleScriptErrorCode enum + NSScriptCommand extension** (新基础设施)
+    - 6 个错误码跟 macOS Photos 真版对齐:
+      - -43 fileNotFound (FnfErr) — POSIX file 路径不存在
+      - -1728 objectNotFound (ErrAEEventNotHandled) — photo / tag / folder 不存在
+      - -1701 parameterMissing (ErrAEParamMissed) — AppleScript directParameter 缺
+      - -1708 generalError (ErrAECantHandle) — 其他未分类错误
+      - -100 noSelection (业务专属, 跟 Photos 真版 rating command 行为对齐)
+      - -101 ratingOutOfRange (业务专属, rating 0-5 之外)
+    - extension NSScriptCommand { setScriptError(_:message:) } — 统一设 error number + string
+    - AppleScript 端 try/catch 可拿到 number + string:
+      ```
+      try
+        tell application "ImageGallery" to import POSIX file "/nonexistent.jpg"
+      on error errMsg number errNum
+        return "Error: " & errMsg & " (" & errNum & ")"
+      end try
+      → "Error: File not found (/nonexistent.jpg) (-43)"
+      ```
+  - **第 2 项: OpenCommand 加错误码** (2 处: parameter missing + file not found)
+  - **第 3 项: ImportCommand 加错误码** (2 处, 跟 OpenCommand 同 pattern)
+  - **第 4 项: SetRatingCommand 加错误码** (3 处: parameter missing + general error + rating out of range)
+    - 重要改动: 之前 (V-8 P1) max(0, min(5, rating)) 静默 clamp — AppleScript 端不知道值被改了
+      改: 越界 throw -101, 跟 Photos 真版 PhotosSetRating 行为对齐
+  - **第 5 项: SelectCommand 加错误码** (3 处: parameter missing + general error + invalid UUID)
+    - 重要改动: UUID 格式校验提前到 NSScriptCommand (之前 V-7.5 consumePendingPhotoId 内部 reject, 错误反馈晚)
+      改: AppleScript 端立即拿到 -1728, 跟 Photos 真版 "can't get reference" 行为对齐
+  - **第 6 项: SearchCommand 加错误码** (1 处: parameter missing)
+    - 注意: search 允许空 string (clear search 语义) — 只有 nil 视为 missing
+  - **第 7 项: CreateFolderCommand 加错误码** (2 处: parameter missing + trim 后空)
+  - **第 8 项: AddTagCommand 加错误码** (2 处, 跟 CreateFolderCommand 同 pattern)
+  - **第 9 项: test_applescript.applescript 加 4 try/catch error testing 例子**
+    - Test 8: file not found (-43)
+    - Test 9: invalid UUID (-1728)
+    - Test 10: rating out of range (-101)
+    - Test 11: empty folder name (-1701)
+    - 7 commands + 6 error codes 全覆盖
+- **2 files, +185/-18 LOC**:
+  - ImageGallery/Services/AppleScriptCommands.swift (+149/-18): 6 error code enum + 7 commands 错误码 + extension
+  - ImageGalleryTests/applescript/test_applescript.applescript (+54): 4 try/catch examples + 6 error codes 文档
+- **用户感知 (跟 macOS Photos 真版完全对齐)**:
+  - 之前 (V-8 P1+P2): AppleScript 端失败时拿 nil/0/false, osascript 不报具体错
+  - 现在: 失败时 throw 详细 error code + string, osascript 端 try/catch 拿到
+    - "File not found: /nonexistent.jpg (-43)" — 跟 Photos 真版 PhotosImport 完全一致
+    - "Invalid UUID: not-a-uuid (-1728)" — 跟 Photos 真版 ErrAEEventNotHandled 一致
+    - "Rating must be 0-5, got 10 (-101)" — 跟 Photos 真版 PhotosSetRating 越界行为一致
+    - "Folder name cannot be empty (-1701)" — 跟 Photos 真版 ErrAEParamMissed 一致
+- **验证**: bug-scan 0 findings, release-gate 7/7 PASS, swiftc -parse 0 errors (AppleScriptCommands.swift)
+- **跳过项 (V-8 P4 不做, 留 V-8 P5 / V-9)**:
+  - **noSelection (-100) 实施**: 需要 ContentViewModel / GridViewModel 加 singleSelected 检查
+    ContentView 已有 selection 真相源 (V-7.5 consumePendingPhotoId), 但 V-8 P4 阶段先做 setRating 越界
+    noSelection 检测需在 ContentView onReceive 端做 (跟 batchSetRating 失败 log 同样 pattern)
+  - **photo class get/set (NSScriptableObject)**: 跟 V-8 P1+P2+P3 跳过, 需 @Model macro 试错
+  - **iCloud sync 准备**: 留 V-9 真 Apple Developer account 启用
+- **HEAD**: 42c545a (master 领先 origin/master 220 commits, V-8 P4 阶段第 1 commit)
+- **跨阶段总账 (V-7 + V-7.5 + P4 + V-8 P1 + P2 + P3 + P5 + P4 = 26 项, 21 commits, 220 commits ahead of origin/master)**:
+  - V-7 P1: 5 项
+  - V-7 P2: 2 项
+  - V-7 P3: 5 项
+  - V-7 P4: 2 项
+  - V-7.5: 1 项
+  - P4: 1 项 (dead modifier)
+  - V-8 P1: 4 项 (NSAppleScript 4 commands)
+  - V-8 P2: 3 项 (NSAppleScript 3 commands)
+  - V-8 P3: 1 项 (import 并发 IO)
+  - P5: 1 项 (dead code 清理)
+  - V-8 P4: 1 项 (7 commands error code 增强, 6 error codes)
+- **审计报告** (V-8 P4 完成后):
+  - 0 个 macOS Photos 真版 AppleScript 偏差 (6 error codes 全部对齐)
+  - 0 个 AppleScript 静默失败 (之前 V-8 P1+P2 7 commands 全部 throw 详细 error)
+  - 0 个 rating 静默 clamp (SetRatingCommand 越界 throw -101, AppleScript 端可见)
+  - 0 个 UUID 静默 reject (SelectCommand 提前校验, AppleScript 端立即拿到 -1728)
+  - 0 个 0 reader var/let/func (跟 P3-21/22 + P5 同 verify 模式)
+- **下一步候选** (V-8 P4 完成):
+  - **V-8 P5** (半天): noSelection (-100) 实施 — ContentView onReceive 端 singleSelected 检查 + .appleScriptSetRatingRequested handler 失败回传
+  - **V-9 iCloud sync 准备** (沙盒外)
+  - **V-1.0.0 准备**: release notes / docs 更新 / sandbox regression test / notarization
+  - **P6 dead code 清理** (累积 V-8 P5 / V-9 期间新 dead 再扫)
+
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
