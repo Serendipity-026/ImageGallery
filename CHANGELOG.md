@@ -1069,6 +1069,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - AppleScriptCommands.swift 单元测试覆盖 7 commands + 6 error codes (跟 ImageGalleryTests/applescript/test_applescript.applescript 配合)
 - 跨阶段总账: 28 项 V-7 + V-8 + P4 + P5 + hotfix + v8p4-fix 累计, 25 commits V-7 + P4 + V-8 + P5 + hotfix + v8p4-fix 阶段累计, 225 ahead of origin/master
 
+### V6.95.53 — main-split hotfix #10: toolbarContent body 13 items 超 SwiftUI buildBlock 上限 (~30min)
+- **fix(main-split) (9ce25f9)**: 1 项 toolbarContent 13 items 拆 Group { } 嵌套修复 (修 Xcode 16 GUI 报 "Extra arguments at positions #11, #12, #13 in call" 真实根因)
+  - **问题**: MainSplitView.swift:345 "Extra arguments at positions #11, #12, #13 in call" + 'buildBlock declared here'
+  - **历史**: 前 9 个 hotfix (pbxproj / v8p4-applescript / sidebar-history / mainlayoutview / main-split / immersive-photo / contentview / toolbar-content / toolbar-content-var) 全是 caller/callee 协议不一致 (init params / field assignment / framework API 误用)
+  - **根因 (本 commit 真正根因)**: SwiftUI `@ToolbarContentBuilder` 的 `buildBlock` overload 只支持 C0...C9 (10 args), 超过 10 args 编译器会报 "Extra arguments at positions #11, #12, #13" 误导错, 错点 anchored 第 1 个 item (line 345)
+    - `toolbarContent()` body 13 顶层 items (3 nav + 4 divider + 6 section func call) → buildBlock 没 11/12/13 args overload, 失败
+    - Swift 6.3 编译器从 line 5 / line 345 (第 1 个 item) 开始报, 不指向真正溢出位置
+    - 修: 验证 `/tmp/repro13.swift` 复现错 (13 items), `/tmp/repro_group_real.swift` Group { } 修复 0 errors
+  - **修 (1 file, +9/-0)**: MainSplitView.swift
+    - 在 toolbarContent body 第 1 个 divider 后面包 `Group { }` 嵌套剩余 9 items
+    - 顶层 buildBlock 只看到 5 items (3 nav + 1 div + 1 Group), 在 10-arg 上限内
+    - `Group<some ToolbarContent>` 仍 conform `ToolbarContent`, buildBlock 1 arg overload 接收
+    - SwiftUI 行为 0 改: Group 对 toolbar 透明, 渲染顺序、segment separator、bounce effect 全保留
+  - **重启电脑后还报错的真相**:
+    - 之前 9 个 hotfix 之后我 (LLM) 误判为 "DerivedData stale cache", 让用户清 cache + 重启电脑
+    - 实际: disk 代码就是有 bug (13 items 超 10 上限), 编译器每次 type-check 都会报, 跟 cache 无关
+    - 本次复现 /tmp/repro13.swift 100% 确认根因, 不是 cache 问题
+  - **验证**:
+    - `swiftc -typecheck MainSplitView.swift`: 0 errors ✅
+    - `swiftc -typecheck` 全项目: 0 errors (除 SwiftData sandbox 阻 swift-plugin-server 跑不了) ✅
+    - `python3 bug-scan.py`: 0 findings ✅
+    - `ruby scripts/release-gate.rb`: 7/7 PASS ✅
+  - **V-9 候选 (跟之前 9 个 hotfix 留的相同)**:
+    - release-gate gate #8: `swiftc -typecheck` 跑全项目 (typecheck-only 模式, 跨文件)
+    - xcodebuild build smoke test (需清 sandbox 写 DerivedData 限制, 用 `require_escalated`)
+    - CI 加 lint 规则: `@ToolbarContentBuilder` / `@ViewBuilder` body 顶层 items > 10 报警 (本次根因 catch)
+    - CI 加 caller/callee 协议一致性检查 (init params 漏 caller 注入, struct 字段漏 init 赋值)
+    - CI 加 framework API 误用检查 (BounceSymbolEffect 这类 API 误用能在 commit 前 catch)
+    - CI 加 a11y commit 前的环境变量检查 (accessibilityReduceMotion 等 environment value 用法要伴随 @Environment 注入)
+- 跨阶段总账: 36 项 V-7 + V-8 + P4 + P5 + hotfix × 10 累计, 47 commits V-7 + V-8 + P4 + P5 + hotfix × 10 阶段累计, 234 ahead of origin/master
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
