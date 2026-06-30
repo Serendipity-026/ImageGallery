@@ -424,6 +424,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				OTHER_SWIFT_FLAGS = "-Xfrontend -solver-expression-time-threshold=180";
 				SWIFT_VERSION = 5.9;
 			};
 			name = Debug;
@@ -469,6 +470,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				OTHER_SWIFT_FLAGS = "-Xfrontend -solver-expression-time-threshold=180";
 				SWIFT_VERSION = 5.9;
 			};
 			name = Release;

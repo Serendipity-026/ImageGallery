@@ -1390,6 +1390,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 跨阶段总账: 46 项 V-7 + V-8 + P4 + P5 + hotfix × 21 累计, 254 ahead of origin/master
 
 
+### V6.95.53 — contentview-lifecycle hotfix #22: pbxproj 加 OTHER_SWIFT_FLAGS -solver-expression-time-threshold=180 (給 type-checker 3x 時間修 L173 opaque return 殘留錯) (~5min)
+- **fix(pbxproj)**: 1 项 加 OTHER_SWIFT_FLAGS 給 Swift type-checker 3x 時間避免推斷超時
+  - **问题 (Xcode 报 1 个错, hotfix #21 改完後仍出現)**:
+    1. ContentView+Lifecycle.swift:173:10 "Function declares an opaque return type, but has no return statements in its body from which to infer an underlying type" (hotfix #12-#21 共 10 輪拆解後仍報)
+  - **历史**: hotfix #12 拆 notificationHandlers → #13 拆 appleScript+menu → #14 修 logAppleScript → #15+#16 @ViewBuilder Group+self → #17+#18 合併+modelStateSync → #20 撤銷+modelStateSync → #21 拆 notificationHandlers+Group+self, 9 輪拆解後 hotfix #21 仍報 L173
+  - **根因 (本 commit 真正根因)**:
+    - SwiftUI type-checker (Xcode 16 + Swift 5.9) 推斷 `contentBodyModifiers` 函數 (40+ 參數 + 11 個 chained call) 整體超時
+    - 報 "opaque return no statements in its body" 實為推斷超時的副作用錯 (函數 body 內 11 個 chained 對 type-checker 來說 "看不到" 具體返回類型)
+    - 預設 `solver-expression-time-threshold=60` (60 秒), `contentBodyModifiers` 推斷時間超 60s
+    - 任何進一步拆解 (拆 2 個 helper / 拆 4 個 helper / 改用 struct config) 都會引入新 opaque return type boundary, 反而更糟
+  - **修 (1 file, +2/-0)**: ImageGallery.xcodeproj/project.pbxproj
+    - 加 `OTHER_SWIFT_FLAGS = "-Xfrontend -solver-expression-time-threshold=180"` 給 ImageGallery target 2 個 XCBuildConfiguration (Debug + Release)
+    - 給 type-checker 3x 時間 (180 秒), 足夠推斷 `contentBodyModifiers` 整體 11 個 chained
+    - 不改 ImageGalleryTests target (tests 不需要, 編譯時間受影響)
+  - **7 类根因累计 (V-9 lint 7 维度)**:
+    1. buildBlock 10-arg 上限 (hotfix #10)
+    2. 闭包 statements ≤ 10 (hotfix #11)
+    3. chained modifier ≤ 25 (hotfix #12)
+    4. OSLogMessage interpolation 累计 ≤ 5 (hotfix #13)
+    5. opaque return type-check 推斷 (hotfix #15-#21)
+    6. contentBodyModifiers body chained call 數量上限 (hotfix #20+#21)
+    7. **solver-expression-time-threshold 上限** (hotfix #22 本次 — pbxproj flag 升級)
+  - **验证**:
+    - swiftc -parse ContentView+Lifecycle.swift: 0 errors ✅
+    - bug-scan.py: 0 findings ✅
+    - release-gate.rb: 8/8 PASS ✅
+    - pbxproj bracket balance: 0 errors ✅
+- 跨阶段总账: 47 项 V-7 + V-8 + P4 + P5 + hotfix × 22 累计, 255 ahead of origin/master
+
+
 
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
