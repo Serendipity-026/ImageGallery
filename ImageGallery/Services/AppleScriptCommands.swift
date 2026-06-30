@@ -40,7 +40,50 @@
 
 import Foundation
 import AppKit
-import os
+import os  // V6.22.5 (P-2 batch): Logger.importer / Logger.app
+
+// MARK: - V6.95.53 (V-8 P4): AppleScript 错误码 (跟 macOS Photos 真版对齐)
+//
+// macOS 标准 Apple Event 错误码 (-43 / -1728 / -1701 / -1708 等) + 业务专属错误 (-100 / -101)
+// AppleScript 端 try/catch 可拿到 number + string:
+//   try
+//     tell application "ImageGallery" to import POSIX file "/nonexistent.jpg"
+//   on error errMsg number errNum
+//     return "Error: " & errMsg & " (" & errNum & ")"
+//   end try
+//   → "Error: File not found (/nonexistent.jpg) (-43)"
+//
+// 跟 macOS Photos 真版 AppleScript 字典对齐:
+//   Photos 真版 import file not found → -43 (FnfErr)
+//   Photos 真版 photo/album not found → -1728 (ErrAEEventNotHandled)
+//   Photos 真版 parameter missing → -1701 (ErrAEParamMissed)
+enum AppleScriptErrorCode: Int {
+    /// -43 file not found (FnfErr) — POSIX file 路径不存在
+    case fileNotFound = -43
+    /// -1728 can't get reference (ErrAEEventNotHandled) — photo / tag / folder 不存在
+    case objectNotFound = -1728
+    /// -1701 parameter missing (ErrAEParamMissed) — AppleScript directParameter 缺
+    case parameterMissing = -1701
+    /// -1708 general AE error (ErrAECantHandle) — 其他未分类错误
+    case generalError = -1708
+    /// -100 业务专属: 当前无 single selection (跟 Photos 真版 rating command 行为对齐)
+    ///   Photos 真版 `set rating of photo 1 to 5` 当 photo 1 不存在 → -1728
+    ///   我们的 `set rating` 不指定 photo, 直接对当前 single-selected 评分
+    ///   失败场景: 0 张选中 / 多张选中 → -100
+    case noSelection = -100
+    /// -101 业务专属: rating 值越界 (0-5 之外)
+    case ratingOutOfRange = -101
+}
+
+extension NSScriptCommand {
+    /// V6.95.53 (V-8 P4): 统一设错误码 + 错误消息, 然后 return nil
+    ///   AppleScript 端 try/catch 拿到 errNum + errMsg
+    ///   跟 macOS Photos 真版 AppleScript 行为对齐
+    func setScriptError(_ code: AppleScriptErrorCode, message: String) {
+        setScriptErrorNumber(code.rawValue)
+        setScriptErrorString(message)
+    }
+}
 
 // MARK: - Notification.Name 扩展 (V-8 P1)
 //   跟 ImageGalleryApp.swift 已有 extension Notification.Name 同样 pattern
@@ -70,9 +113,11 @@ extension Notification.Name {
 @objc(OpenCommand)
 final class OpenCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
-        // direct-parameter 解析: NSAppleEventManager 传 NSScriptCommand 直接参数
+        // V6.95.53 (V-8 P4): 缺 directParameter → 抛 -1701 parameter missing
+        //   跟 macOS Photos 真版 AppleScript 行为对齐
         guard let directParameter = directParameter else {
             Logger.app.error("V6.95.53: OpenCommand 缺 directParameter")
+            setScriptError(.parameterMissing, message: "open command requires a file path or list of files")
             return nil
         }
         // 解析 file URL (可能是单 file 或 list of files)
@@ -91,6 +136,14 @@ final class OpenCommand: NSScriptCommand {
             }
             return []
         }()
+
+        // V6.95.53 (V-8 P4): 检查每个 URL 是否存在, 不存在 → -43 file not found
+        //   Photos 真版 PhotosImport 同样行为: 文件不存在抛 -43
+        for url in urls where !FileManager.default.fileExists(atPath: url.path) {
+            Logger.app.error("V6.95.53: OpenCommand file not found: \(url.path, privacy: .public)")
+            setScriptError(.fileNotFound, message: "File not found: \(url.path)")
+            return nil
+        }
 
         Logger.app.info("V6.95.53: OpenCommand urls=\(urls.count) 个")
 
@@ -112,7 +165,10 @@ final class OpenCommand: NSScriptCommand {
 @objc(ImportCommand)
 final class ImportCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
+        // V6.95.53 (V-8 P4): 缺 directParameter → -1701 parameter missing
         guard let directParameter = directParameter else {
+            Logger.app.error("V6.95.53: ImportCommand 缺 directParameter")
+            setScriptError(.parameterMissing, message: "import command requires a file path or list of files")
             return 0
         }
         // 解析 file URL list (跟 OpenCommand 同样 pattern)
@@ -130,6 +186,14 @@ final class ImportCommand: NSScriptCommand {
             }
             return []
         }()
+
+        // V6.95.53 (V-8 P4): 检查每个 URL 是否存在, 不存在 → -43 file not found
+        //   跟 OpenCommand 同 pattern
+        for url in urls where !FileManager.default.fileExists(atPath: url.path) {
+            Logger.app.error("V6.95.53: ImportCommand file not found: \(url.path, privacy: .public)")
+            setScriptError(.fileNotFound, message: "File not found: \(url.path)")
+            return 0
+        }
 
         Logger.app.info("V6.95.53: ImportCommand urls=\(urls.count) 个")
 
@@ -151,8 +215,10 @@ final class ImportCommand: NSScriptCommand {
 @objc(SetRatingCommand)
 final class SetRatingCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
+        // V6.95.53 (V-8 P4): 缺 directParameter → -1701 parameter missing
         guard let directParameter = directParameter else {
             Logger.app.error("V6.95.53: SetRatingCommand 缺 directParameter")
+            setScriptError(.parameterMissing, message: "set rating command requires a rating value (0-5)")
             return nil
         }
         // 解析 rating 整数 (0-5)
@@ -164,21 +230,30 @@ final class SetRatingCommand: NSScriptCommand {
         } else if let descriptor = directParameter as? NSAppleEventDescriptor {
             rating = descriptor.int32Value
         } else {
+            // V6.95.53 (V-8 P4): 无法解析 (非 int / string / descriptor) → -1708 general error
             Logger.app.error("V6.95.53: SetRatingCommand 无法解析 directParameter \(type(of: directParameter))")
+            setScriptError(.generalError, message: "set rating requires an integer value, got \(type(of: directParameter))")
             return nil
         }
 
-        // 边界: 0-5 星
-        let clampedRating = max(0, min(5, rating))
-        Logger.app.info("V6.95.53: SetRatingCommand rating=\(clampedRating)")
+        // V6.95.53 (V-8 P4): rating 越界 → -101 rating out of range
+        //   .sdef 暴露 0-5, 越界应抛 error (跟 Photos 真版 PhotosSetRating 行为对齐)
+        //   之前 (V-8 P1): max(0, min(5, rating)) 静默 clamp — AppleScript 端不知道值被改了
+        guard rating >= 0 && rating <= 5 else {
+            Logger.app.error("V6.95.53: SetRatingCommand rating \(rating) 越界 (0-5)")
+            setScriptError(.ratingOutOfRange, message: "Rating must be 0-5, got \(rating)")
+            return nil
+        }
+
+        Logger.app.info("V6.95.53: SetRatingCommand rating=\(rating)")
 
         // 发通知给 ContentViewModel
         NotificationCenter.default.post(
             name: .appleScriptSetRatingRequested,
             object: nil,
-            userInfo: ["rating": clampedRating]
+            userInfo: ["rating": rating]
         )
-        return clampedRating
+        return rating
     }
 }
 
@@ -189,9 +264,24 @@ final class SetRatingCommand: NSScriptCommand {
 @objc(SelectCommand)
 final class SelectCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
-        guard let directParameter = directParameter,
-              let photoId = directParameter as? String else {
-            Logger.app.error("V6.95.53: SelectCommand 缺 directParameter 或不是 String")
+        // V6.95.53 (V-8 P4): 缺 directParameter → -1701 parameter missing
+        guard let directParameter = directParameter else {
+            Logger.app.error("V6.95.53: SelectCommand 缺 directParameter")
+            setScriptError(.parameterMissing, message: "select command requires a photo ID (UUID)")
+            return false
+        }
+        // V6.95.53 (V-8 P4): directParameter 不是 String → -1708 general error
+        guard let photoId = directParameter as? String else {
+            Logger.app.error("V6.95.53: SelectCommand directParameter 不是 String")
+            setScriptError(.generalError, message: "select requires a string UUID, got \(type(of: directParameter))")
+            return false
+        }
+        // V6.95.53 (V-8 P4): UUID 格式非法 → -1728 object not found
+        //   注意: ContentView.onAppear consumePendingPhotoId 也会 reject 非法 UUID (V-7.5)
+        //   这里提前 reject 给 AppleScript 端早反馈
+        guard UUID(uuidString: photoId) != nil else {
+            Logger.app.error("V6.95.53: SelectCommand photoId 不是合法 UUID: \(photoId, privacy: .public)")
+            setScriptError(.objectNotFound, message: "Invalid UUID: \(photoId)")
             return false
         }
 
@@ -209,13 +299,24 @@ final class SelectCommand: NSScriptCommand {
 @objc(SearchCommand)
 final class SearchCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
+        // V6.95.53 (V-8 P4): search 接受空 string (clear search) 但不能 nil
+        //   directParameter = nil 在 osascript 端对应 'search' 无参数 — 抛 -1701
+        //   跟 set rating 不同: search 允许空 string 当 "clear" 语义
+        guard let directParameter = directParameter else {
+            Logger.app.error("V6.95.53: SearchCommand 缺 directParameter")
+            setScriptError(.parameterMissing, message: "search command requires a query string (empty to clear)")
+            return ""
+        }
         let query: String
         if let str = directParameter as? String {
             query = str
         } else if let descriptor = directParameter as? NSAppleEventDescriptor {
             query = descriptor.stringValue ?? ""
         } else {
-            query = ""
+            // V6.95.53 (V-8 P4): 类型不对 → -1708 general error
+            Logger.app.error("V6.95.53: SearchCommand directParameter 无法解析 \(type(of: directParameter))")
+            setScriptError(.generalError, message: "search requires a text string, got \(type(of: directParameter))")
+            return ""
         }
 
         Logger.app.info("V6.95.53: SearchCommand query=\(query, privacy: .public)")
@@ -235,18 +336,29 @@ final class SearchCommand: NSScriptCommand {
 @objc(CreateFolderCommand)
 final class CreateFolderCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
+        // V6.95.53 (V-8 P4): directParameter = nil → -1701
+        guard let directParameter = directParameter else {
+            Logger.app.error("V6.95.53: CreateFolderCommand 缺 directParameter")
+            setScriptError(.parameterMissing, message: "create folder command requires a folder name")
+            return ""
+        }
         let name: String
         if let str = directParameter as? String {
             name = str
         } else if let descriptor = directParameter as? NSAppleEventDescriptor {
             name = descriptor.stringValue ?? ""
         } else {
-            name = ""
+            // V6.95.53 (V-8 P4): 类型不对 → -1708
+            Logger.app.error("V6.95.53: CreateFolderCommand directParameter 无法解析 \(type(of: directParameter))")
+            setScriptError(.generalError, message: "create folder requires a text string, got \(type(of: directParameter))")
+            return ""
         }
 
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
+            // V6.95.53 (V-8 P4): trim 后空 → -1701 (跟 nil 同样视为缺有效值)
             Logger.app.error("V6.95.53: CreateFolderCommand name 为空")
+            setScriptError(.parameterMissing, message: "Folder name cannot be empty or whitespace")
             return ""
         }
 
@@ -267,18 +379,29 @@ final class CreateFolderCommand: NSScriptCommand {
 @objc(AddTagCommand)
 final class AddTagCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
+        // V6.95.53 (V-8 P4): nil → -1701
+        guard let directParameter = directParameter else {
+            Logger.app.error("V6.95.53: AddTagCommand 缺 directParameter")
+            setScriptError(.parameterMissing, message: "add tag command requires a tag name")
+            return 0
+        }
         let name: String
         if let str = directParameter as? String {
             name = str
         } else if let descriptor = directParameter as? NSAppleEventDescriptor {
             name = descriptor.stringValue ?? ""
         } else {
-            name = ""
+            // V6.95.53 (V-8 P4): 类型不对 → -1708
+            Logger.app.error("V6.95.53: AddTagCommand directParameter 无法解析 \(type(of: directParameter))")
+            setScriptError(.generalError, message: "add tag requires a text string, got \(type(of: directParameter))")
+            return 0
         }
 
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
+            // V6.95.53 (V-8 P4): trim 后空 → -1701
             Logger.app.error("V6.95.53: AddTagCommand name 为空")
+            setScriptError(.parameterMissing, message: "Tag name cannot be empty or whitespace")
             return 0
         }
 
