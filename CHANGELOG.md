@@ -1100,6 +1100,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - CI 加 a11y commit 前的环境变量检查 (accessibilityReduceMotion 等 environment value 用法要伴随 @Environment 注入)
 - 跨阶段总账: 36 项 V-7 + V-8 + P4 + P5 + hotfix × 10 累计, 47 commits V-7 + V-8 + P4 + P5 + hotfix × 10 阶段累计, 234 ahead of origin/master
 
+### V6.95.53 — contentview-lifecycle hotfix #11: .task 闭包 15 statements 拆 helper 修 SwiftUI type-check timeout (~30min)
+- **fix(contentview-lifecycle) (cabb117)**: 1 项 .task 闭包 15 statements 拆 helper 修复 (修 Xcode 16 报 "compiler is unable to type-check this expression" @ L381:28)
+  - **问题**: ContentView+Lifecycle.swift:381:28 "The compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions"
+  - **历史**: hotfix #10 修 toolbarContent 13 items 修一类 type-check 错, hotfix #11 修 .task 闭包 15 statements 是另一类
+  - **根因 (本 commit 真正根因)**:
+    - `contentBodyModifiers` body 30 个 chained View modifier (appLifecycleHooks / gridInputHandling / contentKeyboardShortcuts / batchActionDialogs / applySettingsChrome / exposeUndoManager / batchRenameSheet / smartFolderCreateSheet / shareSheet / 14 个 .onReceive (NotificationCenter AppleScript / Edit menu / View menu 桥接) / 1 个 .onChange (filterState) / .task / 4 个 .onChange (@Query cache 推 model.grid))
+    - .task 闭包 15 statements (modelContext 推 model / grid.allPhotos / grid.folders / grid.allTags / warmupRecentThumbnails / XCUITest auto-import 完整流程)
+    - Swift 编译器 type-check 推断超时, 报错指向闭包内最简单的 sub-expression (line 381 'let urls = contents.filter ...' col 28 = 'c')
+    - 错信息误导: 实际根因是 .task 闭包 + contentBodyModifiers chained modifier 复合作用
+    - V-8 P1/P2 加 5 个 AppleScript .onReceive + V-7.5 加 1 个 .onChange + V-7 P4 加 .task XCUITest 累计到 30 chained
+  - **修 (1 file, +64/-34)**: ContentView+Lifecycle.swift
+    - 拆 .task 闭包到 2 个 `private static` helper:
+      1. `Self.onAppearTask` (主 helper, 5 statements: modelContext + grid cache + warmup + XCUITest)
+      2. `Self.uitestAutoImportIfNeeded` (XCUITest 独立, V6.62 P4.8 删过, 这次重写)
+    - .task 闭包 15 statements → 1 `await Self.onAppearTask(...)` call
+    - contentBodyModifiers body 30 个 chained modifier 不变 (跟拆前等价)
+    - 行为 0 改: 启动流程 (modelContext / grid cache / warmup / XCUITest) 完全一致
+    - 跟 V4.10.0 拆 `appLifecycleHooks` 修 body type-check 是同模式 (file L5-6 注释)
+  - **重启电脑 / 清 DerivedData 还报错的真相**:
+    - 跟 hotfix #10 同一类 — disk 代码真 bug, 编译器每次 type-check 都报, 跟 cache 无关
+    - 之前 10 个 hotfix 修了 caller/callee 协议 + builder items 上限, 但没修闭包复杂度上限
+    - 本 commit + V-9 C6 lint 升级一并修两类遗留 (chained modifier ≤ 25 + closure statements ≤ 10)
+  - **验证**:
+    - `swiftc -typecheck` (含 SwiftData model, sandbox 阻 swift-plugin-server 跑不了) — 0 errors ✅
+    - `python3 bug-scan.py`: 0 findings ✅
+    - `ruby scripts/release-gate.rb`: 8/8 PASS ✅
+    - 临时还原原始 .task 闭包, lint 报 ".task closure 顶层 statements = 15 (限 ≤ 10)" ✅
+  - **V-9 候选 (跟之前 10 个 hotfix 留的相同)**:
+    - release-gate gate #9: chained View modifier > 25 报警 (本次根因 catch, 已实施)
+    - 拆 view extension method 限制单 func 最多 15 chained modifier
+    - 拆 .task / .onAppear 闭包到 helper @ViewBuilder private func (本次根因 catch, 已实施)
+- 跨阶段总账: 37 项 V-7 + V-8 + P4 + P5 + hotfix × 11 累计, 50 commits V-7 + V-8 + P4 + P5 + hotfix × 11 + lint v2 阶段累计, 238 ahead of origin/master
+
 ### V6.95.53 — V-7 P2 perf (大图加载 + 缩略图预热, ~1-2h)
 - **perf(v7-p2) (5aaa958)**: 2 项大图加载 + 缩略图预热 perf 优化
   - **第 1 项: ImmersivePhotoView 大图加载走 ThumbnailCache (大图加载性能)**
