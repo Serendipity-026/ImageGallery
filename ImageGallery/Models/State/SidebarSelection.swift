@@ -4,8 +4,10 @@
 //
 //  V5.51-1: 从 ContentView.swift 抽出——侧边栏选中项 enum
 //  原位置 ContentView.swift:24-40
-//  引用方：Views/SidebarView.swift / Views/DetailPane.swift /
+//  引用方：Views/Sidebar/SidebarView.swift / Views/Layout/MainSplitView.swift /
 //          Views/ContentKeyboardShortcuts.swift / SidebarSelectionTests
+//  (V6.105: Views/ 子目录化 — SidebarView → Views/Sidebar/, MainSplitView → Views/Layout/)
+//  (V6.97.0 之前注释提及 Views/DetailPane.swift 不存在, 实际是 MainSplitView 路由 detail pane)
 //
 //  V6.08: .folder(Folder) / .tag(Tag) 改 .folder(UUID) / .tag(UUID)
 //    之前直接存 SwiftData @Model 引用, folder/tag 删除后 sidebarSelection

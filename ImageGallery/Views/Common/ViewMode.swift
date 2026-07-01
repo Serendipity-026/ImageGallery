@@ -143,7 +143,7 @@ struct PhotoListRow: View {
             }
 
             // 文件大小
-            Text(formatFileSize(photo.fileSize))
+            Text(FileSizeFormatter.format(photo.fileSize))
                 .font(Typography.captionMono)
                 .foregroundStyle(textColor.opacity(0.7))
                 .frame(width: 70, alignment: .trailing)
@@ -201,13 +201,6 @@ struct PhotoListRow: View {
     /// 行文字颜色（选中时变白，否则 primary）
     private var textColor: Color {
         isActive ? .white : .primary
-    }
-
-    private func formatFileSize(_ size: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useMB, .useKB]
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: size)
     }
 
     private func formatDate(_ date: Date) -> String {

@@ -14,6 +14,13 @@
 //  收成 1 行 `selection.selectedPhotos(in: model.visiblePhotos)`；3 个 O(n) lookup
 //  (selectedPhoto/model.singleSelectedPhoto/model.currentIndex) 合并为 1 个 `model.resolvedSingle`。
 //
+//  V6.124 (R-13 a11y P0-c): 加 1 a11y modifier (整体 app-level landmark)
+//    .accessibilityLabel(Copy.a11yAppLabel) + 配合 L210 .navigationTitle(model.grid.currentViewTitle)
+//    VoiceOver 进 app 朗读 "图库, 全部, 标题" 1 次, 然后能 focus 到 toolbar / grid / detail
+//    跟 V6.122 PhotoGridView V6.123 DetailView 整体 landmark 同 pattern
+//    V6.121 P0-c 写的 ".navigationTitle 同步" 已经存在 (L210) — 不需要重复
+//    0 业务逻辑改动
+//
 
 import SwiftUI
 import SwiftData
@@ -39,12 +46,12 @@ struct ContentView: View {
     // V3.6.52 注释保留 — 图片选中唯一真相源仍是 model.grid.selection
     // V5.52-3 注释保留 — 22 @State 搬到 ContentViewModel (V6.77 删完最后一个 get/set proxy)
 
-    @State private var isBoxSelecting = false
+    @State var isBoxSelecting = false
     // V3.7.1: 框选进行中的 rect (caller 持有, BoxSelectionGesture 写)
     //   用于 overlay 显示 2pt accent border + "已选 N 张" floating label
-    @State private var boxSelectionRect: CGRect? = nil
+    @State var boxSelectionRect: CGRect? = nil
     // V6.95.50 (P0-B): cursor point — badge 跟随
-    @State private var marqueeCursorPoint: CGPoint? = nil
+    @State var marqueeCursorPoint: CGPoint? = nil
     // V6.17.0: 改名 isBoxSelecting → isMarqueeActive (真矩形圈选, 不是简化 "全选可见")
     //   state 留在 ContentView (overlay + selection binding 都要), 但 gesture 移到 PhotoGridView
     //   通过 binding 透传 — cell frames 在 photoGrid-local 算, gesture 也挂那, hit test 对得上
@@ -60,7 +67,7 @@ struct ContentView: View {
     }
 
     // 拖拽状态
-    @State private var isDropTargeted = false
+    @State var isDropTargeted = false
 
     // 批量移动
     // （showingBatchMoveSheet 已移除：批量移动流程当前在 PhotoGridView 内联实现，
@@ -111,8 +118,8 @@ struct ContentView: View {
 
     // SwiftData：获取所有图片（用于状态栏显示总数）
     @Query private var allPhotos: [Photo]
-    @Query(sort: \Folder.createdAt, order: .forward) private var folders: [Folder]
-    @Query(sort: \Tag.createdAt, order: .forward) private var allTags: [Tag]
+    @Query(sort: \Folder.createdAt, order: .forward) var folders: [Folder]
+    @Query(sort: \Tag.createdAt, order: .forward) var allTags: [Tag]
     // P4.1.1: smartFolders @Query — 跟 allPhotos/folders/allTags 同模式, 推 model.smartFoldersCache
     @Query(sort: \SmartFolder.order, order: .forward) private var smartFolders: [SmartFolder]
 
@@ -126,7 +133,7 @@ struct ContentView: View {
     // V5.52-1: ContentViewModel 业务模型——@Observable class
     //   V5.52-3 之后非 Optional——.task 里注入 modelContext
     //   V5.59-1: init 接受 settings (与 let settings 共享同一引用)
-    @State private var model: ContentViewModel
+    @State var model: ContentViewModel
 
     /// V5.59-2: init 从 ImageGalleryApp 传 settings 引用
     ///   model 与 menu/SettingsView 共享同一 UserSettings 实例
@@ -176,10 +183,19 @@ struct ContentView: View {
     // V3.5.17: 把 6 个宽度 state vars + 4 个约束 + 2 个 AppStorage 钩子打包
     // V5.52-4: state vars 都走 model, 这里用 constants from model
     // V5.60-5: 尝试抽到 ContentView+ColumnLayout.swift extension 失败——`private var model` 跨文件不可见
+    // V6.158: V6.100.0 抽 mainSplitPane 跨 file 同样踩这个坑, 9 member 改 private → internal (no modifier)
+    //   修 L49 isBoxSelecting, L52 boxSelectionRect, L54 marqueeCursorPoint, L70 isDropTargeted,
+    //   L121 folders, L122 allTags, L136 model, L295 bindableModel, L296 bindableGrid,
+    //   L544 sidebarPane, L567 gridPane — ContentView+MainSplit.swift 跨 file 用得到
+    //   跟 V6.154 MainSplitView 改 showingFilter/sortFieldRow internal 同 pattern
     //   撤回, 保留在 ContentView 内——20 行不值得做跨文件重构
     var body: some View {
         ZStack {
             mainLayout
+            // V6.124 (a11y P0-c): app-level landmark
+            //   跟 .navigationTitle 配合, VoiceOver 进 app 朗读 "图库, 全部, 标题" 1 次
+            //   0 屏蔽 child focus (MainLayoutView / MainSplitView / PhotoGridView 内部 a11y 不受影响)
+            .accessibilityLabel(Copy.a11yAppLabel)
             // V6.33.1: Dynamic Type 注入 — 用户选的 fontScale 走 .dynamicTypeSize 环境
             //   只影响用 semantic font 的 view (V6.34 慢慢把 Typography 迁 semantic)
             .environment(\.dynamicTypeSize, model.settings.appFontScale.dynamicTypeSize)
@@ -211,13 +227,10 @@ struct ContentView: View {
                 allPhotos: allPhotos,
                 folders: folders,
                 allTags: allTags,
-                // P4.1.1: smartFolders 推 model.grid.smartFoldersCache
                 smartFolders: smartFolders,
                 selection: model.grid.selection,
                 sidebarSelection: model.sidebarSelection,
                 showSidebar: model.settings.showSidebar,
-                // V6.95.1 (Part 6): 删 showDetail 接线 — Detail 列从 MainSplitView 整体移除
-                //   showDetail 参数从 contentBodyModifiers signature 删除
                 filterState: model.filterState,
                 visiblePhotos: model.grid.visiblePhotos,
                 batchDeleteTitle: model.grid.batchDeleteTitle,
@@ -225,47 +238,53 @@ struct ContentView: View {
                 undoManager: model.undoManager,
                 accentColor: model.accentColor,
                 hasPurgedExpiredTrash: $hasPurgedExpiredTrash,
-                showingNewFolderAlert: Bindable(model.grid).showingNewFolderAlert,
-                onImport: { model.importVM.startImport() },
-                // V6.20.0 (code audit fix #1 + #9): 3 个入口 (⌘N hidden button / ⌘⇧N 菜单 / SidebarView "+") 都清空 newFolderName
-                //   避免上次 name 残留; 之前 ContentView 路径不清, SidebarView 清, 两路不一致
-                onNewFolder: { model.grid.newFolderName = ""; model.grid.showingNewFolderAlert = true },
-                onResetFilters: { model.grid.resetFilters() },
-                onCopy: { model.grid.copyToPasteboard() },
-                onToggleSortDirection: { model.toggleSortDirection() },
-                // V6.13.3: 工具栏 sidebar toggle 触发 withAnimation 包裹
-                //   配合 MainSplitView 的 .transition(.move + .opacity) 实现 0.3s 滑动
-                //   之前硬切——MainSplitView line 75 transition 仍触发但 toggle 本身没 anim 驱动
-                onToggleSidebar: { withAnimation(Animations.medium) { model.settings.showSidebar.toggle() } },
-                onSetRating: { model.grid.batchSetRating($0) },
-                onDelete: { model.grid.handleDelete() },
-                onPrev: { model.grid.goPrev() },
-                onNext: { model.grid.goNext() },
-                onSelectAll: { model.grid.selection = model.grid.selection.settingAll(in: model.grid.visiblePhotos) },
-                onZoomIn: { model.grid.zoomIn() },
-                onZoomOut: { model.grid.zoomOut() },
-                onResetZoom: { model.grid.resetThumbnailSize() },
-                onExport: { model.grid.batchExport() },
-                onReturn: { model.grid.enterImmersiveFromSelection() },
-                onSpace: { model.grid.showQuickLook() },
-                onBatchDelete: { model.grid.batchDelete() },
-                onCreateFolder: { model.createFolderFromAlert() },
-                onEmptyTrash: { model.grid.emptyTrash() },
-                onConfirmSkipDuplicates: { model.importVM.confirmSkipDuplicates() },
-                onConfirmImportAllDuplicates: { model.importVM.confirmImportAllDuplicates() },
-                onCancelDuplicateImport: { model.importVM.cancelDuplicateImport() },
-                onSelectionEscape: { model.grid.selection = .empty },
-                onRestoreSelection: { model.restoreSelection(model.settings.sidebarSelection) },
-                onSerializeSidebarSelection: { model.serializeSelection($0) },
-                onClearSelectionOnFilterChange: { model.grid.clearSelectionOnFilterChange() },
-                // V6.95.1 (Part 6): 删 onSyncTitlebarAccessory / onToggleShowDetail 注释 — showDetail 参数整体移除
-                //   ⌘I / ⌘⌃D 菜单 Toggle 在 ImageGalleryApp 同步删 (主窗口无详情面板)
-                onPurgeExpiredTrashOnStartup: { model.purgeExpiredTrashOnStartup() },
-                onCheckStorage: { model.checkStorage() },
-                // V6.95.53 (V-7.5 扩展): consume pendingPhotoId — URL scheme handler 完整化
-                //   跟 model.checkStorage() 同 pattern, onAppear 跑 (此时 modelContext + visiblePhotos 就绪)
-                onConsumePendingPhotoId: { model.consumePendingPhotoId() },
-                // P3-4: 删 onMigrateFavoriteToRating 闭包 — Photo.migrateFavoriteToRating 静态方法已删
+                // V6.130: 30 onX 闭包参数 → 1 个 BodyActions struct
+                //   跟 V6.62 ToolbarActions 范式一致
+                actions: BodyActions(
+                    // Import / folder
+                    onImport: { model.importVM.startImport() },
+                    // V6.20.0: 3 个入口 (⌘N / ⌘⇧N / SidebarView '+') 都清空 newFolderName
+                    onNewFolder: { model.grid.newFolderName = ""; model.grid.showingNewFolderAlert = true },
+                    onCreateFolder: { model.createFolderFromAlert() },
+                    onConfirmSkipDuplicates: { model.importVM.confirmSkipDuplicates() },
+                    onConfirmImportAllDuplicates: { model.importVM.confirmImportAllDuplicates() },
+                    onCancelDuplicateImport: { model.importVM.cancelDuplicateImport() },
+                    // View
+                    onResetFilters: { model.grid.resetFilters() },
+                    onCopy: { model.grid.copyToPasteboard() },
+                    onToggleSortDirection: { model.toggleSortDirection() },
+                    // V6.13.3: sidebar toggle withAnimation 包裹
+                    onToggleSidebar: { withAnimation(Animations.medium) { model.settings.showSidebar.toggle() } },
+                    // Photo action
+                    onSetRating: { model.grid.batchSetRating($0) },
+                    onDelete: { model.grid.handleDelete() },
+                    onPrev: { model.grid.goPrev() },
+                    onNext: { model.grid.goNext() },
+                    onSelectAll: { model.grid.selection = model.grid.selection.settingAll(in: model.grid.visiblePhotos) },
+                    // Zoom
+                    onZoomIn: { model.grid.zoomIn() },
+                    onZoomOut: { model.grid.zoomOut() },
+                    onResetZoom: { model.grid.resetThumbnailSize() },
+                    // Export / return / space
+                    onExport: { model.grid.batchExport() },
+                    onReturn: { model.grid.enterImmersiveFromSelection() },
+                    onSpace: { model.grid.showQuickLook() },
+                    // Batch / trash
+                    onBatchDelete: { model.grid.batchDelete() },
+                    onEmptyTrash: { model.grid.emptyTrash() },
+                    // Selection sidebar
+                    onSelectionEscape: { model.grid.selection = .empty },
+                    onRestoreSelection: { model.restoreSelection(model.settings.sidebarSelection) },
+                    onSerializeSidebarSelection: { model.serializeSelection($0) },
+                    onClearSelectionOnFilterChange: { model.grid.clearSelectionOnFilterChange() },
+                    // Lifecycle
+                    onPurgeExpiredTrashOnStartup: { model.purgeExpiredTrashOnStartup() },
+                    onCheckStorage: { model.checkStorage() },
+                    // V6.95.53: URL scheme handler consume
+                    onConsumePendingPhotoId: { model.consumePendingPhotoId() },
+                    // V6.139: 旧 defaultImportLocation → bookmark 迁移失败检测 (启动时弹 toast)
+                    onCheckLegacyMigrationFailed: { model.checkLegacyMigrationFailed() }
+                )
             )
         }
         // V6.95.50 (drop import bug fix): 删外层 .onDrop — 跟 MainSplitView (L561) 重复
@@ -278,8 +297,8 @@ struct ContentView: View {
     //   让 body 内的 $model.X 走 Bindable dynamicMember subscript → Binding<T>
     //   pane builders 也 shadow 一份, 各自 body 范围独立
     // V6.28: Grid 业务 binding 走 bindableGrid (Bindable<GridViewModel>)——Core 仍 bindableModel
-    private var bindableModel: Bindable<ContentViewModel> { Bindable(model) }
-    private var bindableGrid: Bindable<GridViewModel> { Bindable(model.grid) }
+    var bindableModel: Bindable<ContentViewModel> { Bindable(model) }
+    var bindableGrid: Bindable<GridViewModel> { Bindable(model.grid) }
 
     // V4.0.0: 抽出 importDuplicateCheck 状态到 binding（让 type-check 过得去）
     // V5.52-4: importDuplicateCheck 走 model, 这里直接构造 binding
@@ -319,7 +338,7 @@ struct ContentView: View {
     //   新 toolbar 配置在 configureNSToolbar(window:) 方法里
     //   （V4.7.1-V4.7.7 7 个 commit 探索 SwiftUI toolbar 限制都失败）
 
-    // 主布局（V3.5.17：拆到 Views/MainLayoutView.swift；V4.0.0 toolbar 迁出到 native .toolbar；V4.8.0 改为 NSToolbar）
+    // 主布局（V3.5.17：拆到 Views/Layout/MainLayoutView.swift；V4.0.0 toolbar 迁出到 native .toolbar；V4.8.0 改为 NSToolbar；V6.105: Views/ 子目录化）
     // V4.10.0: 把 3 个区块抽到 private var pane（sidebarPane/gridPane/detailPane）
     //   避免 mainLayout body 内 100+ 行的 PhotoGridPane 闭包列表触发 type-check 超时
     private var mainLayout: some View {
@@ -527,7 +546,7 @@ struct ContentView: View {
         //   .animation value 三处 (allPhotos.isEmpty / isMultiSelect / selection.isEmpty) hint 用过, 删
     }
 
-    private var sidebarPane: some View {
+    var sidebarPane: some View {
         SidebarView(
             selection: bindableModel.sidebarSelection,
             photoSelection: bindableGrid.selection,
@@ -550,7 +569,7 @@ struct ContentView: View {
     // V6.31.1: 加 transition modifier — view mode 切换 crossfade + scale 0.95→1 (Photos.app 范式)
     //   配合 .animation(value: viewMode) 让 transition 真触发
     @ViewBuilder
-    private var gridPane: some View {
+    var gridPane: some View {
         // V6.31.1: 包 Group → switch 多 view 转 single view, 上面 .transition / .animation 修饰才能作用
         // V6.71 (取消 ContextualSelectionBar): 删 gridPane 顶部 VStack + 44pt contextual bar
         //   之前: 选中时 grid 顶部滑出 44pt contextual bar (Tag/Move/Rename/Export/Delete)
@@ -736,6 +755,6 @@ struct ContentView: View {
         .frame(width: 1000, height: 700)
 }
 
-// MARK: - V4.8.1: NSToolbar 桥接 extension (V5.51-6: 已抽到 Views/ContentView+ToolbarSync.swift)
+// MARK: - V4.8.1: NSToolbar 桥接 extension (V5.51-6: 已抽到 Views/ContentView+ToolbarSync.swift; V6.105: 路径注释未变)
 
-// MARK: - V4.10.0: window chrome + NSToolbar 桥接 extension (V5.51-7: 已抽到 Views/ContentView+WindowChrome.swift)
+// MARK: - V4.10.0: window chrome + NSToolbar 桥接 extension (V5.51-7: 已抽到 Views/ContentView+WindowChrome.swift; V6.105: 路径注释未变)

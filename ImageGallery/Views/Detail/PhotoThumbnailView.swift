@@ -545,7 +545,7 @@ private struct PhotoCellContent: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(photoA11yLabel)
         .accessibilityAddTraits(isActive ? .isSelected : [])
-        .accessibilityHint("双击进入大图, ⌘+点击多选")
+        .accessibilityHint(Copy.a11yThumbnailCellHint)
         // V6.95.15 (V-5 T1): hover 视觉强化 — Photos 真版范式
         //   scale 1.02 → 1.04 (更明显的"被拿起"感)
         //   Elevation.subtle → prominent (1.04 scale 配更深阴影, 视觉重量匹配)

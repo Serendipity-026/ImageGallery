@@ -4,6 +4,11 @@ import SwiftData
 import os
 
 extension GridViewModel {
+    // V6.164 (C21 follow-up): executeExportCopy 失败 toast → core?.present(GalleryError.exportFailed(filename:)) 收口
+    // V6.165 (C21 收尾): batchRename 2 catch 块 (action + undo) 采集 firstError, 最后 present(GalleryError.batchRenameFailed) 1 次
+    //   GalleryError.batchRenameFailed case 存在 0 caller 状态修复 (V6.161 创建后 0 caller)
+    //   行为: errors > 0 时 1 个 partial-fail count toast + 1 个 GalleryError toast, partial 可定位具体原因
+    //   1 个站点: L265 (V6.67 硬编码 string "导出失败：...") 切到 i18n 真源 + present(_:) 入口
     // MARK: - P4.2: 批量重命名
     /// 模板: {n} {n:N} {originalName} (见 BatchRenameTemplate)
     /// - 规划阶段: prepareRenamePlans 渲染 + 去重 (within-batch + on-disk 双层)
@@ -93,6 +98,8 @@ extension GridViewModel {
             description: Copy.undoBatchRename(count),
             action: { [weak self] in
                 var errors = 0
+                // V6.165: 采集第一个 catch error, 最后 present 1 次 (避免 per-photo toast 爆斗)
+                var firstError: Error?
                 for p in plans {
                     let newURL = p.oldURL.deletingLastPathComponent()
                         .appendingPathComponent("\(p.newBase).\(p.newExt)")
@@ -101,7 +108,10 @@ extension GridViewModel {
                         p.photo.filename = "\(p.newBase).\(p.newExt)"
                         p.photo.fileURL = newURL
                     } catch {
+                        // V6.165 (C21 收尾): 采集 firstError, 本地文件到 copy 报错后, errors += 1
+                        //   最后 present(GalleryError.batchRenameFailed(underlying: firstError)) 1 次, 又保留 partial-fail count toast
                         Logger.imageIO.error("batchRename 失败: \(p.oldURL.lastPathComponent, privacy: .public) → \(newURL.lastPathComponent, privacy: .public) — \(error.localizedDescription, privacy: .public)")
+                        if firstError == nil { firstError = error }
                         errors += 1
                     }
                 }
@@ -112,7 +122,11 @@ extension GridViewModel {
                     self?.enqueueToastHandler(Copy.toastBatchRenameCollisions(collisionCount), .warning, .long, nil)
                 }
                 if errors > 0 {
+                    // V6.165: 汇总 toast (走 Copy.toastBatchRenamePartialFail) + 首个 error present 1 次
                     self?.enqueueToastHandler(Copy.toastBatchRenamePartialFail(errors), .error, .long, nil)
+                    if let firstError {
+                        self?.core?.present(GalleryError.batchRenameFailed(underlying: firstError))
+                    }
                 } else if collisionCount == 0 {
                     self?.enqueueToastHandler(Copy.toastBatchRenameSuccess(count), .success, .long, nil)
                 }
@@ -120,6 +134,8 @@ extension GridViewModel {
             },
             undo: { [weak self] in
                 var undoErrors = 0
+                // V6.165: undo 采集第一个 catch error, 最后 present 1 次
+                var firstUndoError: Error?
                 for p in plans.reversed() {
                     let newURL = p.oldURL.deletingLastPathComponent()
                         .appendingPathComponent("\(p.newBase).\(p.newExt)")
@@ -128,13 +144,19 @@ extension GridViewModel {
                         p.photo.filename = p.oldFilename
                         p.photo.fileURL = p.oldURL
                     } catch {
+                        // V6.165: 采集 firstUndoError, 最后 present 1 次
                         Logger.imageIO.error("batchRename undo 失败: \(newURL.lastPathComponent, privacy: .public) → \(p.oldURL.lastPathComponent, privacy: .public) — \(error.localizedDescription, privacy: .public)")
+                        if firstUndoError == nil { firstUndoError = error }
                         undoErrors += 1
                     }
                 }
                 modelContext.saveWithLog()
                 if undoErrors > 0 {
+                    // V6.165: 汇总 toast (走 Copy.toastBatchRenameUndoPartialFail) + 首个 error present 1 次
                     self?.enqueueToastHandler(Copy.toastBatchRenameUndoPartialFail(undoErrors), .error, .long, nil)
+                    if let firstUndoError {
+                        self?.core?.present(GalleryError.batchRenameFailed(underlying: firstUndoError))
+                    }
                 }
                 _ = self
             },
@@ -262,7 +284,11 @@ extension GridViewModel {
                 }
                 successCount += 1
             } catch {
-                enqueueToastHandler("导出失败：\(photo.filename)", .error, .long, nil)
+                // V6.164 (C21 follow-up): 导出失败 toast 改 core?.present(GalleryError.exportFailed(filename:)) 收口
+                //   行为等价: .transient → enqueueToast(Copy.exportFailed(filename), .error, .long, nil)
+                //   V6.161 加了 Copy.exportFailed(_:) 但本 file V6.67 仍用硬编码 string — V6.164 顺手切到 i18n 真源
+                //   0 视觉变化 (中文文案一致), 0 业务代码改动
+                core?.present(GalleryError.exportFailed(filename: photo.filename))
             }
         }
         if successCount > 0 {
@@ -296,15 +322,15 @@ extension GridViewModel {
     ) -> Int {
         let photos = selectedPhotosInVisible
         guard !photos.isEmpty, let modelContext = core?.modelContext else { return 0 }
+        // V6.161 (C21 错误处理统一): 改走 present(GalleryError.recycleBinFailed) 替代 enqueueToastHandler
+        //   旧 V6.95.0: 走 Copy.recycleBinOperationFailed(error.localizedDescription) 拼文案
+        //   新: present(_:) 收口 1 行, .transient severity → enqueueToast, 走 GalleryError.userMessage
+        //   operation 字符串 (e.g. "recycle" / "restore") 走 technicalDetail, 便于 log 定位
         let service = RecycleBinService(
             storage: .shared,
             modelContext: modelContext,
             onError: { [weak self] error in
-                self?.enqueueToastHandler(
-                    Copy.recycleBinOperationFailed(error.localizedDescription),
-                    .error,
-                    .long
-                , nil)
+                self?.core?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
             }
         )
         operation(service, photos)
@@ -317,11 +343,15 @@ extension GridViewModel {
     func emptyTrash() {
         let trashed = allPhotos.filter { $0.isInTrash }
         guard !trashed.isEmpty, let modelContext = core?.modelContext else { return }
+        // V6.161 (C21 错误处理统一): 改走 present(GalleryError.recycleBinFailed) 替代 inline 文案
+        //   旧 V6.95.0: inline "清空回收站失败：\(error.localizedDescription)" 拼文案 (丢 i18n)
+        //   新: present(_:) 走 GalleryError.recycleBinFailed → Copy.recycleBinOperationFailed (i18n)
+        //   operation: "purgeAll" 让 technicalDetail 包含具体操作, 便于 log 定位
         RecycleBinService(
             storage: .shared,
             modelContext: modelContext,
             onError: { [weak self] error in
-                self?.enqueueToastHandler("清空回收站失败：\(error.localizedDescription)", .error, .long, nil)
+                self?.core?.present(GalleryError.recycleBinFailed(operation: "purgeAll", underlying: error))
             }
         ).purgeAll(trashed)
         let count = trashed.count

@@ -256,6 +256,9 @@ struct CanvasViewRepresentable: NSViewControllerRepresentable {
 
 struct MarkupSheet: View {
     let photo: Photo
+    // V6.138: 标注保存失败时弹 toast — MarkupSheet 接 ContentViewModel 走 enqueueToast
+    //   默认 nil = 0 调用方感知 (保持 V6.95.0 行为, 只 Logger)
+    var model: ContentViewModel? = nil
     @State private var canvas = MarkupCanvasView(frame: .zero)
     @State private var selectedTool: MarkupCanvasTool = .pen
     @State private var selectedColor: NSColor = .black
@@ -367,7 +370,14 @@ struct MarkupSheet: View {
     private func save() {
         guard let data = canvas.serializeToData() else { dismiss(); return }
         // V6.94.1: 用 @Environment modelContext 写 markupData (跟 rotate 等其他 operation 一致)
-        MarkupService.applyMarkup(data, to: photo, in: modelContext)
+        // V6.138: 传 onError callback — save 失败时弹 toast 告知用户
+        // V6.161 (C21 错误处理统一): 改走 present(GalleryError.markupSaveFailed) 替代 enqueueToast
+        //   MarkupService.onError 签名同步改 (String) -> Void → (Error) -> Void (跟 RecycleBinService 对齐)
+        //   旧: errorDesc String 丢 Error type, 走 Copy.markupSaveFailed 字面量
+        //   新: present(_:) 走 .transient severity → enqueueToast, userMessage 走 GalleryError.userMessage
+        MarkupService.applyMarkup(data, to: photo, in: modelContext) { [weak model] err in
+            model?.present(GalleryError.markupSaveFailed(underlying: err))
+        }
         dismiss()
     }
 }

@@ -22,11 +22,18 @@ import os  // V6.95.0: 替 NSLog (V6.94.1) — Logger.swiftData 走 Console.app 
 
 enum MarkupService {
     @MainActor
+    /// V6.138: 加 onError callback (跟 RecycleBinService.onError 同 pattern)
+    ///   - 默认 nil = 0 调用方感知 (保持 V6.95.0 行为, 只 Logger)
+    ///   - 传 callback = markupSheet 路径, save 失败时弹 toast 告知用户
     static func applyMarkup(
         _ data: Data,
         to photo: Photo,
         in context: ModelContext,
-        undoManager: ImageGalleryUndoManager? = nil
+        undoManager: ImageGalleryUndoManager? = nil,
+        // V6.161 (C21 错误处理统一): 改 (String) -> Void → (Error) -> Void
+        //   跟 RecycleBinService.onError: (Error) -> Void 对齐, 0 类型丢失
+        //   caller MarkupSheet.swift:378 走 present(GalleryError.markupSaveFailed) 收口
+        onError: ((Error) -> Void)? = nil
     ) {
         let oldData = photo.markupData
         photo.markupData = data
@@ -43,6 +50,10 @@ enum MarkupService {
         } catch {
             // V6.95.0: NSLog -> Logger.swiftData.error (Console.app subsystem 过滤)
             Logger.swiftData.error("V6.95.0: failed to save markupData: \(error.localizedDescription, privacy: .public)")
+            // V6.161 (C21 错误处理统一): 传 Error 给 caller, 0 转 String
+            //   旧 V6.138: onError?(error.localizedDescription) 丢 Error type
+            //   新: onError?(error) 走 MarkupSheet → present(GalleryError.markupSaveFailed)
+            onError?(error)
         }
     }
 

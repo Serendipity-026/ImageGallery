@@ -27,6 +27,7 @@
 //    - V6.28.1-1: skeleton + Import 业务抽取 ✓
 //    - V6.28.1-2: caller files file-by-file 迁移 model.X → model.importVM.X
 //    - V6.28.1-3: tests 迁移 + 验证 0 regression
+//    - V6.163 (C21 follow-up): 5 个 import 散点 (L120 + handleBookmarkError 4 case + importPhotos 全失败) 改 present(_:)
 //
 
 import Foundation
@@ -115,13 +116,10 @@ final class ImportViewModel {
             // V6.95.2: 旧 string 还有值但 bookmark 没有 — 走 V6.39.1 兜底
             //   通常意味着 init() migration 失败 (沙盒下旧路径已失效)
             //   清掉旧 string + toast 提示 + 走 NSOpenPanel
+            // V6.163 (C21 follow-up): 改 present(GalleryError.importLocationUnavailable(reason:)) 收口
+            //   行为等价: .transient → enqueueToast(Copy.importLocationMissingMessage, .warning, .normal, nil)
             settings?.defaultImportLocation = nil
-            enqueueToastHandler(
-                Copy.importLocationMissingMessage,
-                .warning,
-                .normal,
-                nil
-            )
+            core?.present(GalleryError.importLocationUnavailable(reason: .missing))
         }
 
         let panel = NSOpenPanel()
@@ -143,6 +141,14 @@ final class ImportViewModel {
     //   - .noPermission: 保留 bookmark (用户可能下次重启就授权) + 显示权限被拒 toast
     //   - .invalidData: 清掉 bookmark (data 损坏, 留着无意义) + 显示损坏 toast
     //   - .unknown: 保留 bookmark + 通用错误 toast
+    /// V6.95.2 (audit C24): bookmark 4 种错误分类处理
+    ///   区分 .noPermission / .stale / .invalidData / .unknown 走不同路径:
+    ///   - .stale: 清掉 bookmark + 显示 importLocationMissingMessage (跟旧 string 路径一致)
+    ///   - .noPermission: 保留 bookmark (用户可能下次重启就授权) + 显示权限被拒 toast
+    ///   - .invalidData: 清掉 bookmark (data 损坏, 留着无意义) + 显示损坏 toast
+    ///   - .unknown: 保留 bookmark + 通用错误 toast
+    /// V6.163 (C21 follow-up): 4 case 改 core?.present(GalleryError.importLocationUnavailable(reason:)) 收口
+    ///   行为等价: .transient → enqueueToast(X, .warning, .normal, nil) — 4 case 走 4 个 reason
     private func handleBookmarkError(_ error: SecurityScopedBookmarkError) {
         switch error {
         case .stale:
@@ -150,38 +156,18 @@ final class ImportViewModel {
             //   跟旧 V6.39.1 "目录不存在" 走同一条 toast 文案 (语义一致: 位置失效)
             settings?.importLocationBookmark = nil
             settings?.importLocationResolvedPath = nil
-            enqueueToastHandler(
-                Copy.importLocationMissingMessage,
-                .warning,
-                .normal,
-                nil
-            )
+            core?.present(GalleryError.importLocationUnavailable(reason: .stale))
         case .noPermission:
             // V6.95.2: 权限被拒 (TCC 拒绝) — 保留 bookmark, 用户重启或系统设置改权限后还能用
-            enqueueToastHandler(
-                Copy.importLocationPermissionDeniedMessage,
-                .warning,
-                .normal,
-                nil
-            )
+            core?.present(GalleryError.importLocationUnavailable(reason: .permissionDenied))
         case .invalidData:
             // V6.95.2: bookmark data 损坏 (罕见, 升级系统或迁移出错) — 清掉
             settings?.importLocationBookmark = nil
             settings?.importLocationResolvedPath = nil
-            enqueueToastHandler(
-                Copy.importLocationMissingMessage,
-                .warning,
-                .normal,
-                nil
-            )
+            core?.present(GalleryError.importLocationUnavailable(reason: .invalidData))
         case .unknown:
             // V6.95.2: 未知错误 — 保留 bookmark (下次可能成功), 但给通用错误提示
-            enqueueToastHandler(
-                Copy.importLocationMissingMessage,
-                .warning,
-                .normal,
-                nil
-            )
+            core?.present(GalleryError.importLocationUnavailable(reason: .unknown))
         }
     }
 
@@ -307,8 +293,12 @@ final class ImportViewModel {
         } else if result.inserted > 0 {
             enqueueToastHandler(Copy.imported(result.inserted), .success, .normal, nil)
         }
+        // V6.163 (C21 follow-up): 全失败 toast 改 core?.present(GalleryError.importFailed(filename:)) 收口
+        //   行为等价: .transient → enqueueToast(Copy.importFailed, .error, .long, nil)
+        //   复用 Copy.importFailed(filename) i18n 文案, 0 视觉/行为变化
+        //   partial (L307) 仍是 info success (Copy.importedPartial), 全成功 (L309) 是 success — 非 error 不走 present
         for (url, _) in result.failures where result.inserted == 0 {
-            enqueueToastHandler(Copy.importFailed(url.lastPathComponent), .error, .long, nil)
+            core?.present(GalleryError.importFailed(filename: url.lastPathComponent))
         }
     }
 
