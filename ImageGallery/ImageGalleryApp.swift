@@ -10,32 +10,6 @@ import AppKit
 import SwiftData
 import os  // V6.08: ModelContainer 启动失败 log
 
-// MARK: - P4.2: 通知名 (File 菜单 ⌘⇧R → ContentView batchRenameSheet 监听)
-// V6.19.0 (P0 #1): 加 .shareRequested 通知 (File 菜单 ⌘⇧E → ContentView 弹 NSSharingServicePicker)
-// V6.19.5 (P0 #16): 加 .newFolderRequested + .speakRequested (新文件夹菜单 + Speech 朗读)
-extension Notification.Name {
-    static let showBatchRenameSheet = Notification.Name("com.iridescent.ImageGallery.showBatchRenameSheet")
-    static let shareRequested = Notification.Name("com.iridescent.ImageGallery.shareRequested")
-    static let newFolderRequested = Notification.Name("com.iridescent.ImageGallery.newFolderRequested")
-    static let speakRequested = Notification.Name("com.iridescent.ImageGallery.speakRequested")
-    // V6.74.0: View 菜单 ⌘Y / ⌘[ / ⌘] 走 NotificationCenter (跟 .newFolderRequested 同 pattern)
-    //   原 ToolbarController.shared.onQuickLook?() 等 closure 永远 nil (configureToolbar 早返没赋值)
-    //   menu button 发通知, ContentView .onReceive 转给 model.grid.showQuickLook() / goPrev() / goNext()
-    static let quickLookRequested = Notification.Name("com.iridescent.ImageGallery.quickLookRequested")
-    static let navigatePrevRequested = Notification.Name("com.iridescent.ImageGallery.navigatePrevRequested")
-    static let navigateNextRequested = Notification.Name("com.iridescent.ImageGallery.navigateNextRequested")
-    // V6.94.1: Markup (PencilKit 标注) P0 #3 — Edit menu ⌘M 触发
-    //   ContentView .onReceive 监听 → showingMarkup = true → 弹 MarkupSheet
-    static let markupRequested = Notification.Name("com.iridescent.ImageGallery.markupRequested")
-    // V6.95.50: box select 快捷键 (Edit menu ⌘A / ⌘D)
-    //   ContentView .onReceive 监听 → 全选 / 取消全选
-    static let selectAllRequested = Notification.Name("com.iridescent.ImageGallery.selectAllRequested")
-    static let deselectAllRequested = Notification.Name("com.iridescent.ImageGallery.deselectAllRequested")
-    // V6.96.11: sort direction toggle 快捷键 (View menu ⇧⌘S)
-    //   ContentView .onReceive 监听 → model.toggleSortDirection() (asc ↔ desc)
-    //   跟 .shareRequested / .markupRequested 同 pattern (menu button → notification → ContentView)
-    static let sortToggleRequested = Notification.Name("com.iridescent.ImageGallery.sortToggleRequested")
-}
 
 // AppDelegate：处理应用层 macOS 事件
 // V3.7.1 重写: 自实现窗口 frame 持久化 (替换 V6.12.6 的 setFrameAutosaveName, 不 work)
