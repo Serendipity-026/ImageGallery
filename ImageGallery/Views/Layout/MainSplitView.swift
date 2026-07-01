@@ -413,25 +413,6 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         }
     }
 
-    // V6.80: 暂不引入 toolbarBackground API — SDK 签名未实测验证, 后续 V6.81+ 实施
-    // V6.154: private → internal — FilterToolbar extension 跨 file 调 (V6.143 抽 file 漏)
-    func sortFieldRow(icon: String, name: String, isActive: Bool, direction: String?) -> some View {
-        HStack {
-            Label(name, systemImage: icon).font(Typography.body).foregroundStyle(isActive ? .primary : .secondary)
-            Spacer()
-            if let dir = direction {
-                Text(dir).font(Typography.caption).foregroundStyle(.secondary)
-            }
-        }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(isActive ? Surface.selected(for: colorScheme) : Color.clear)
-        // V6.95.32 (polish P1-2 残部): 4pt → Radius.xs (V6.63 P5.2 已加 token)
-        //   sortFieldRow 选中态背景层圆角, 跟 viewMode popover item 同族
-        //   macOS sort menu 选中态 4pt 是 NSMenuItem 内置范式
-        .cornerRadius(Radius.xs)
-        .contentShape(Rectangle())
-    }
-
 }
 
 // V6.96.35.1.1 (阶段 3 视图与窗口重构 P0-2 续作, sidebar 列宽 v2 写回): SidebarWidthKey PreferenceKey
