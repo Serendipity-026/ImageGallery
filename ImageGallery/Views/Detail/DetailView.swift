@@ -156,24 +156,6 @@ struct DetailView: View {
         )
     }
 
-    /// V5.11 升级: 5 颗 ⭐ 点选条 macOS Photos 风格——hover 预览 + 视觉分层
-    ///   - 实心 N 颗 (systemYellow) + 空心 (5-N) 颗 (Color.secondary.opacity(0.5))
-    ///   - hover 预览: 鼠标悬停 N 颗 → 这 N 颗也显示填充（预览将要设置的评分）
-    ///   - 整体高度增加 6pt: padding(.vertical, 4) → padding(.vertical, 8)——更舒展
-    ///   - star 字号 22pt medium weight——比 .title2 略重，与按钮视觉一致
-    ///   - label 字号 .callout → .caption2——更 subtle
-    ///   仿 Photos.app 评分 popover 视觉锤
-    private var ratingPickerRow: some View {
-        // V6.129: 抽到 DetailOperationsCard.swift 独立 struct (跟 operationsCard 配对)
-        DetailRatingPickerRow(
-            rating: photo.rating,
-            onSet: { newRating in
-                photo.rating = newRating
-                modelContext.saveWithLog()
-            }
-        )
-    }
-
     // V6.152 (UI refactor follow-up): 修 V6.129 抽 5 subview 时漏改 formatDate access
     //   V6.129 CHANGELOG 写 "formatFileSize / formatDate 改 internal static (供 subview 跨 file 调用)"
     //   实际 V6.129 改 access control 时漏改 (commit 里只改 computed view 抽 subview, 没改这行 private func)
