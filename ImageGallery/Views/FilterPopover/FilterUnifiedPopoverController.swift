@@ -465,30 +465,4 @@ final class FilterUnifiedPopoverController: NSViewController {
         updateSectionHeaderCounts()
     }
 
-    /// V5.63-1: 更新 4 section header 的 count badge——updateState 时同步
-    ///   用 CategoryRowView.update(count:summary:) 增量更新
-    private func updateSectionHeaderCounts() {
-        for category in FilterCategory.allCases {
-            guard let row = categoryRows[category] else { continue }
-            let count = count(for: category)
-            let summary = summary(for: category)
-            row.update(count: count, summary: summary)
-        }
-    }
-
-    private func count(for category: FilterCategory) -> Int {
-        switch category {
-        case .folder: return filterState.folders.count
-        case .tag: return filterState.tags.count
-        case .shape: return filterState.shapes.count
-        case .rating: return filterState.minRating > 0 ? 1 : 0
-        }
-    }
-
-    private func summary(for category: FilterCategory) -> String? {
-        if category == .rating, filterState.minRating > 0 {
-            return "≥ \(filterState.minRating) ★"
-        }
-        return nil
-    }
 }
