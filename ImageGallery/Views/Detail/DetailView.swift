@@ -84,79 +84,7 @@ struct DetailView: View {
 
     var body: some View { bodyContent }
 
-    // MARK: - 卡片组件（V3.5.21 / V4.5.0 重写）
 
-    /// 1️⃣ 大图卡
-    private var bigImageCard: some View {
-        // V6.129: 抽到 DetailBigImageCard.swift 独立 struct
-        DetailBigImageCard(
-            photo: photo,
-            bigImage: $bigImage,
-            bigImageLoadFailed: $bigImageLoadFailed,
-            onPrev: onPrev,
-            onNext: onNext,
-            canPrev: canPrev,
-            canNext: canNext,
-            currentIndex: currentIndex,
-            totalCount: totalCount
-        )
-    }
-
-    /// 2️⃣ 信息卡（文件名 + 元数据）
-    private var infoCard: some View {
-        // V6.129: 抽到 DetailInfoCard.swift 独立 struct
-        DetailInfoCard(
-            photo: photo,
-            searchText: searchText,
-            onRenameTap: {
-                // V6.58 (audit P1.3): capture renameTarget = photo at alert-open
-                //   之前 `newFileName = photo.filename` 在 photo 切换时失同步:
-                //   按 ← → photo 变 B 但 newFileName 仍是 A 的名字 → 改错照片
-                renameTarget = photo
-                newFileName = photo.filename
-                showingRenameAlert = true
-            }
-        )
-    }
-
-    /// 4️⃣ 标签卡
-    private var tagsCard: some View {
-        // V6.129: 抽到 DetailTagsCard.swift 独立 struct
-        DetailTagsCard(
-            photo: photo,
-            onAddTagTap: {
-                newTagName = ""
-                showingAddTagAlert = true
-            },
-            onRemoveTag: { tag in removeTag(tag) }
-        )
-    }
-
-    /// 5️⃣ 操作卡
-    /// V5.8: 加 5 颗 ⭐ 点选条——单张照片视图直接评分
-    ///   - 取代 V5.7 砍掉的"收藏"按钮——收藏 = 评分 ≥ 5
-    ///   - 点击第 N 颗 → photo.rating = N；再点同一颗 → photo.rating = 0
-    ///   - 视觉：实心 N 颗（systemYellow）+ 空心 (5-N) 颗（secondaryLabelColor）
-    ///   - 比右键菜单 → 评分 → 1 星 快捷 3 步
-    /// V5.7: 砍"收藏"和"在 Finder 中显示"两个按钮
-    ///   只保留"删除"——最关键的危险操作必须显眼
-    private var operationsCard: some View {
-        // V6.129: 抽到 DetailOperationsCard.swift 独立 struct
-        DetailOperationsCard(
-            onDelete: { showingDeleteConfirm = true },
-            ratingRow: {
-                DetailRatingPickerRow(
-                    rating: photo.rating,
-                    onSet: { newRating in
-                        photo.rating = newRating
-                        modelContext.saveWithLog()
-                    }
-                )
-            }
-        )
-    }
-
-    // V6.152 (UI refactor follow-up): 修 V6.129 抽 5 subview 时漏改 formatDate access
     //   V6.129 CHANGELOG 写 "formatFileSize / formatDate 改 internal static (供 subview 跨 file 调用)"
     //   实际 V6.129 改 access control 时漏改 (commit 里只改 computed view 抽 subview, 没改这行 private func)
     //   DetailInfoCard.swift:67 `DetailView.formatDate(photo.importedAt)` 编译报
