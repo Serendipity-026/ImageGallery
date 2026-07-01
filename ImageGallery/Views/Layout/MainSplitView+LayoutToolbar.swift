@@ -1,0 +1,132 @@
+//
+//  MainSplitView+LayoutToolbar.swift
+//  ImageGallery
+//
+//  V6.143 (UI refactor 6/?): MainSplitView toolbar 拆 4 file 之三
+//  原位置 MainSplitView.swift L579-672 (94 行)
+//  1 @ToolbarContentBuilder func: layoutSection
+//  V6.95.16.14: 缩略图大小 slider
+//  跟 V6.128 / V6.141 / V6.142 范式一致 (抽 extension 到独立 file, 全 file 迁移 0 业务代码改动)
+//
+//  V6.96.33.1 (P5+1 hotfix #24.1): 改 zoom 段 icon chevron.left/right -> minus.magnifyingglass/plus.magnifyingglass
+//   bug: toolbar nav 段 (back/forward) 用 chevron.backward/forward, zoom 段 (缩小/放大) 用 chevron.left/right
+//        2 对 chevron 在 24x24 pt 渲染下视觉几乎一样 (chevron.backward vs chevron.left 弧度差 <= 1px, 眼睛分辨不出)
+//        用户实测「2 对同款 chevron」, 视觉撞车
+//   修: zoom 段 icon 改 Photos 真版范式 minus.magnifyingglass / plus.magnifyingglass
+//     - 跟 nav 段 chevron 视觉完全不撞 (无方向歧义: chevron 偏 navigation, +/-, 偏 zoom)
+//     - Photos.app / Preview / QuickTime zoom control 全部用 +/- (Photos 真版 Sonoma+ 实测)
+//     - Photos 真版 toolbar 范式
+//   同步改:
+//     - font .system(size: 11, weight: .semibold) -> .system(size: 12, weight: .regular)
+//       Photos 真版 zoom icon 是 12pt regular, 跟其他 toolbar icon (size: LayoutMetrics.toolbarIcon) 字重统一
+//     - bounce 注释更新: 之前 "chevron.left bounce.left 反向 / chevron.right bounce.right 同向" 改成 minus/plus 语义
+//   0 业务代码改动 (button action 0 改, shortcut .symbolEffect trigger value: thumbnailSize 0 改)
+//   toolbar 视觉: [...selection 3 btn...] | [minus] [+] | [...filter 4 btn...] | [import 3 btn]
+//   视觉验证: 4 个 chevron (nav back/forward) + 2 个 +/- (zoom) = 6 个独立 icon, 0 撞车
+//
+
+import SwiftUI
+
+extension MainSplitView {
+    @ToolbarContentBuilder
+    func layoutSection() -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
+            // V6.96.3 (P0-1.2 polish): zoom 段独立 visual group — 加 visible vertical separator
+            //   V6.96.2 用 8pt Spacer 用户实测"看不到",8pt 空隙太窄
+            //   V6.96.1 用 50% capsule fill 也不够明显
+            //   Photos 真版 view options 跟 selection 段: 中间有 1pt vertical Divider
+            //     18pt 高 (跟 toolbar 内部可视高度一致),tertiary 30% opacity
+            //   改: 替换 8pt Spacer → visible Divider 1pt × 18pt
+            //     + spacer 加大到 6pt (separator 跟 zoom 浮岛呼吸)
+            //     + capsule fill 50% → 60% (进一步视觉权重)
+            //   视觉对比:
+            //     - 前: [selection 3 btn]   [ - ] │ [ + ]   [import]   (8pt 不可见)
+            //     - 后: [selection 3 btn]  │  [ - ] │ [ + ]  [import]  (显式 separator)
+            //   Photos 真版段间 separator: Divider().frame(width: 1, height: 18).overlay(.tertiary.opacity(0.3))
+            // V6.96.3 fix: let density 提到外层 HStack scope,供 .help() / .accessibilityValue() 访问
+            let density = ThumbnailDensity.nearest(to: thumbnailSize)
+            // V6.96.5: 段前 0pt padding — 视觉空隙由独立 spacer ToolbarItem 负责 (在 toolbarContent 里)
+            //   V6.96.3 用了 leading visible Divider 跟 selection 段视觉冲突
+            //   V6.96.4 改用 .padding(.leading, 12) 但 SwiftUI 经常 strip 掉
+            //   V6.96.5 改用独立 16pt Color.clear ToolbarItem (在 toolbarContent 里,见上)
+            HStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    // 左 button — smaller (Photos 真版: minus.magnifyingglass, 12pt regular)
+                    // V6.96.33.1 (P5+1 hotfix #24.1): icon chevron.left -> minus.magnifyingglass
+                    //   修「nav 段 chevron 跟 zoom 段 chevron 视觉撞车」— +/- 跟 chevron 视觉不撞
+                    Button {
+                        if let prev = ThumbnailDensity.smaller(than: thumbnailSize) {
+                            thumbnailSize = prev.size
+                        }
+                    } label: {
+                        // V6.96.30 (P2-14 polish): 缩小 button 加 .symbolEffect(.bounce.down)
+                        //   缩小 = thumbnailSize 减小, bounce 视觉锤跟 nav back 段 (V6.96.28) 同模式
+                        //   0 方向语义: 之前 chevron.left 注释说 "bounce.left 反向" 是 chevron 时代误解
+                        //     实际 SwiftUI symbolEffect(.bounce.down) 不接方向参数, 视觉只有 down 弹一下
+                        //   value: thumbnailSize — 缩放动作触发 bounce
+                        Image(systemName: "minus.magnifyingglass")
+                            .font(.system(size: 12, weight: .regular))
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                            .symbolEffect(.bounce.down, value: thumbnailSize)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
+                    .help("缩小缩略图 (⌘-) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
+                    .accessibilityLabel(Copy.a11yToolbarZoomOut)
+                    // V6.95.53 (V-7 P3 a11y 1+2): 加 hint + focusable
+                    .accessibilityHint(Copy.a11yToolbarZoomOutHint)
+                    .focusable()
+                    .focusEffectDisabled(false)
+
+                    // 段内分隔线 — 切分 [ - ] 跟 [ + ]
+                    Divider()
+                        .frame(width: 1, height: 14)
+                        .overlay(.tertiary.opacity(0.4))
+
+                    // 右 button — larger (Photos 真版: plus.magnifyingglass, 12pt regular)
+                    // V6.96.33.1 (P5+1 hotfix #24.1): icon chevron.right -> plus.magnifyingglass
+                    //   修「nav 段 chevron 跟 zoom 段 chevron 视觉撞车」— +/- 跟 chevron 视觉不撞
+                    Button {
+                        if let next = ThumbnailDensity.larger(than: thumbnailSize) {
+                            thumbnailSize = next.size
+                        }
+                    } label: {
+                        // V6.96.30: 放大 button 加 .symbolEffect(.bounce.down)
+                        //   放大 = thumbnailSize 增大, bounce 视觉锤跟缩小对称
+                        //   0 方向语义: 之前 chevron.right 注释说 "bounce.right 同向" 跟缩小按钮注释错位
+                        //     实际 SwiftUI symbolEffect(.bounce.down) 不接方向参数
+                        //   value: thumbnailSize — 缩放动作触发 bounce
+                        Image(systemName: "plus.magnifyingglass")
+                            .font(.system(size: 12, weight: .regular))
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                            .symbolEffect(.bounce.down, value: thumbnailSize)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
+                    .help("放大缩略图 (⌘+) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
+                    .accessibilityLabel(Copy.a11yToolbarZoomIn)
+                    // V6.95.53 (V-7 P3 a11y 1+2): 加 hint + focusable
+                    .accessibilityHint(Copy.a11yToolbarZoomInHint)
+                    .focusable()
+                    .focusEffectDisabled(false)
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 2)
+                .background(
+                    // V6.96.3: 50% → 60% opacity — zoom 段视觉权重进一步提升
+                    Capsule().fill(.quaternary.opacity(0.6))
+                )
+            }
+            // V6.96.5: 段前 0pt padding (改用独立 spacer ToolbarItem 加大视觉空隙)
+            //   .padding(.leading, 12) 在 ToolbarItem 内可能被 SwiftUI 忽略 / 不生效
+            //   改: 在 toolbarContent 里 selection 跟 zoom 中间插一个 Color.clear spacer (16pt)
+            //   SwiftUI 会把它当成独立 ToolbarItem, 自动分配空间
+            .help("缩略图大小 · \(density.label) · \(Int(thumbnailSize)) pt")
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Copy.a11yToolbarThumbnailSize)
+            .accessibilityValue("\(density.label), \(Int(thumbnailSize)) pt")
+        }
+    }
+}
