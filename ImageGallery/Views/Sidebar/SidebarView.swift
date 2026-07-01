@@ -355,69 +355,7 @@ struct SidebarView: View {
         .tag(target)
     }
 
-    // MARK: - 原有方法（保留）
-
-    private func createFolder() {
-        let trimmed = newFolderName.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        let folder = Folder(name: trimmed)
-        modelContext.insert(folder)
-        modelContext.saveWithLog()
-        // V6.08: 存 UUID 而非 @Model 引用
-        selection = .folder(folder.id)
-    }
-
-    private func deleteFolder(_ folder: Folder) {
-        modelContext.delete(folder)
-        modelContext.saveWithLog()
-        // V6.08: UUID 比较, 不再 .folder(Folder) .id 比较
-        if case .folder(let id) = selection, id == folder.id {
-            selection = .all
-        }
-    }
-
-    private func createTag() {
-        let trimmed = newTagName.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        let randomColor = TagColors.presets.randomElement() ?? "#5B8FF9"
-        let tag = Tag(name: trimmed, colorHex: randomColor)
-        modelContext.insert(tag)
-        modelContext.saveWithLog()
-        // V6.08: 存 UUID 而非 @Model 引用
-        selection = .tag(tag.id)
-    }
-
-    private func deleteTag(_ tag: Tag) {
-        modelContext.delete(tag)
-        modelContext.saveWithLog()
-        // V6.08: UUID 比较
-        if case .tag(let id) = selection, id == tag.id {
-            selection = .all
-        }
-    }
-
-    // V6.95.10 (V-4 P2 T12): folder 拖拽 — 更新 order 字段
-    //   SwiftData @Query 自动按 [order, createdAt] 重排, modelContext.saveWithLog() 持久化
-    //   macOS 14+ List .onMove 跟 trackpad 拖动集成, 用户按住 row 拖即可
-    //   顺序: 重新分配 order 让 list 保持单调递增 (0, 1, 2...) 避免 order 数值漂移
-    private func moveFolders(from source: IndexSet, to destination: Int) {
-        var reordered = folders
-        reordered.move(fromOffsets: source, toOffset: destination)
-        for (index, folder) in reordered.enumerated() {
-            folder.order = index
-        }
-        modelContext.saveWithLog()
-    }
-
-    // V6.95.10: tag 拖拽 — 跟 moveFolders 同模式
-    private func moveTags(from source: IndexSet, to destination: Int) {
-        var reordered = tags
-        reordered.move(fromOffsets: source, toOffset: destination)
-        for (index, tag) in reordered.enumerated() {
-            tag.order = index
-        }
-        modelContext.saveWithLog()
-    }
+    // MARK: - Backfill
 
     // V6.95.10: 一次性回填 — 旧数据 order 全 0, 按 createdAt 顺序赋 0, 1, 2...
     //   guard @State didBackfillSortOrder 避免重复触发
