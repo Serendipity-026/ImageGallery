@@ -478,32 +478,6 @@ struct PhotoGridView: View {
         )
     }
 
-    // ─── 处理点击 (V3.6.30: 抽成 MultiSelectMath.handleTap 纯函数 thin wrapper) ───
-    private func handleTap(_ photo: Photo) {
-        let modifiers = NSEvent.modifierFlags
-        let modifier: ClickModifier = {
-            if modifiers.contains(.command) { return .command }
-            if modifiers.contains(.shift) { return .shift }
-            return .plain
-        }()
-        // V3.6.52: 直接传当前 selection, 不再手工 destructure 3 个字段
-        let photoIDs = photos.map { $0.id }
-        let outcome = MultiSelectMath.handleTap(
-            state: selection,
-            photoID: photo.id,
-            modifier: modifier,
-            photoIDs: photoIDs
-        )
-        applyTapOutcome(outcome)
-    }
-
-    // ─── 应用 TapOutcome 到 @State (V3.6.52: 从 7 行收成 4 行) ───
-    private func applyTapOutcome(_ outcome: TapOutcome) {
-        switch outcome {
-        case .singleSelect(let s), .toggleMultiSelect(let s), .rangeSelect(let s):
-            selection = s
-        }
-    }
     // V6.38.1 (Phase 1): 删 deletePhoto(_:) — 之前 cell context menu Delete → onDelete 闭包
     //   现在删除走 ⌘⌫ → ContentView.onDelete → model.grid.handleDelete() → batchDeleteConfirm / deleteSinglePhoto
     //   cell 不再需要 per-photo delete 入口
