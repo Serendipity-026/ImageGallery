@@ -13,6 +13,18 @@
 //   改: 删冗余, 走 ToolbarButtonStyle 内部统一常量
 //   0 业务逻辑改动
 //
+//  V6.96.34.4 (P0-4 polish): filter button bounce trigger 跟 toolbarToggled 同步
+//   bug: filter button 3 个属性用了 2 套 trigger 路径 (错位)
+//     - SF Symbol 切换 (line 32): isActive || showingFilter  (2 档: 激活/开 popover 都切 fill)
+//     - .environment(\\.toolbarToggled, ...) (line 50): isActive || showingFilter  (同上)
+//     - .symbolEffect(.bounce.down, value: ...) (line 36): filterState.isActive  (1 档: 只激活 bounce)
+//   现象: 用户只开 popover (不点 filter 选项) -> SF Symbol 切 fill + tint 切 highlighted + 0 bounce
+//     视觉锤不完整, bounce 缺一档
+//   修: bounce trigger 改 isActive || showingFilter, 跟 SF Symbol + toolbarToggled 完全同步
+//     3 个属性同 trigger, 3 档 (idle / popover-only / active) 视觉行为统一
+//   跟 V6.96.24.1 sort 持续高亮 + V6.96.34.5 (P2-1 follow-up) sort bounce 同步同 pattern
+//   0 业务逻辑改动, 0 行为变化 (只是 bounce 触发时机更频繁 — 视觉锤补完)
+//
 
 import SwiftUI
 
@@ -40,7 +52,11 @@ extension MainSplitView {
                     // V6.96.23: SF Symbol 切换加 .symbolEffect(.bounce) — 视觉锤强化
                     //   filterState.isActive 变化触发 bounce, 用户感知"filter 已生效"
                     //   Photos 真版 (Sonoma+) filter 切换有 subtle bounce 反馈
-                    .symbolEffect(.bounce.down, value: filterState.isActive)
+                    // V6.96.34.4: bounce trigger 改 isActive || showingFilter, 跟 SF Symbol + toolbarToggled 同步
+                    //   之前用 filterState.isActive — 跟 SF Symbol (line.3.horizontal.decrease.circle.fill) 切 fill 时机错位
+                    //   用户只开 popover (不点 filter) -> SF Symbol 切 fill + tint 切 highlighted + 0 bounce (缺一档)
+                    //   修: 同 SF Symbol 的 OR 双信号 trigger, 3 档视觉行为统一 (idle / popover / active)
+                    .symbolEffect(.bounce.down, value: filterState.isActive || showingFilter)
             }
             .toolbarSymbolButton()
             // V6.96.9 (P0-5): filter button 在 filterState.isActive 时持续高亮 — Photos 真版 filter 视觉锤
