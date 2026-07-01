@@ -379,39 +379,6 @@ struct ImmersivePhotoView: View {
 
 
 }
-
-// V6.95.1 part 6 follow-up-11: chrome 按钮通用样式
-//   macOS Photos 实际风格: idle 时无背景, hover 时半透明白圈出现 (0.12 opacity), 按下时 0.20 opacity
-//   配合 button disabled 态自动透明 — 跟 systemButton 视觉一致
-// V6.95.4 (visual V-2.4): immersive chrome button 升级 — 加 hover 反馈
-//   之前 ChromeIconButtonStyle 只有 pressed (0.92 scale + 0.20 opacity) 反馈
-//   缺 hover: 鼠标进入 chrome button 视觉无变化
-//   Photos 真版行为: hover 时 background 0.12 → 0.16 (微亮), pressed 时 → 0.20
-//   3 档: resting 0.12 / hover 0.16 / pressed 0.20
-//   scale 跟 pressed 同步 (0.92) — hover 不缩, 保持 chrome 视觉稳定
-struct ChromeIconButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovered = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        let bgOpacity: Double = configuration.isPressed ? 0.20 : (isHovered ? 0.16 : 0.12)
-        return configuration.label
-            .background(
-                Circle()
-                    .fill(Color.white.opacity(bgOpacity))
-                    .opacity(isEnabled ? 1 : 0.3)
-                    .animation(Animations.quick, value: configuration.isPressed)
-                    .animation(Animations.standard, value: isHovered)
-            )
-            .scaleEffect(configuration.isPressed ? 0.92 : 1.0)
-            .animation(Animations.quick, value: configuration.isPressed)
-            .onHover { hovering in
-                isHovered = hovering
-            }
-    }
-}
-
-
 // V6.95.11 (V-4 P2 T10): 双击大图 — fit ↔ 2x 切换, Photos 真版
 //   fit (zoomScale<=1.01) 双击 → 放大到 2x, 居中, 清 pan
 //   2x+ 双击 → 回到 fit, 清 pan
