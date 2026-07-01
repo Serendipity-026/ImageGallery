@@ -2,10 +2,18 @@
 //  ImportViewModel.swift
 //  ImageGallery
 //
-//  V6.28.1 NEW: 从 ContentViewModel 拆出的 Import 业务模型
+//  V6.28.1: Import 业务模型 (从 ContentViewModel 拆出)
 //    Import 业务 — 启动导入 / 拖入导入 / 重复检测 / 批量导入 / 进度跟踪
 //    持 Core back-ref (weak) 用于 modelContext + Grid.currentFolder
 //    + enqueueToastHandler closure 注入 — Core toast queue 不重复实现
+//
+//  V6.121 阶段 (audit C11 续作 — ViewModel 收口 3 大块):
+//    - V6.121.1: 抽业务 property (importProgress/importDuplicateCheck/pendingImportURLs/currentImportTask)
+//      + 拖入业务 (supportedImageExtensions/handleDrop/expandFolders) → +Properties/+Drop.swift
+//    - V6.121.2: 抽 3 段核心 import 业务 (启动导入 / 重复检测 / 实际导入) → +Core.swift
+//    - V6.121.3: 主 file 收口 — 留顶部 back-ref + 5 个 MARK 占位 + init
+//    主 file 369 -> 49 (-87%)
+//    跨 4 file 分散职责 (+Properties / +Drop / +Core), 0 业务逻辑改动, 0 access control 调整
 //
 //  拆分依据 (memory V6.28 follow-up):
 //    ContentViewModel V6.28 后 642 行 → 拆 ImportViewModel (~200 行)
@@ -14,28 +22,25 @@
 //
 //  关键约束:
 //    - @MainActor + @Observable + final class (同 ContentViewModel / GridViewModel)
-//    - weak var core (避免 retain cycle — ContentViewModel 持 importVM strong, importVM 持 core weak)
+//    - weak var core / weak var settings (避免 retain cycle)
 //    - Grid.currentFolder 经 core?.grid.currentFolder 访问 (避免持 grid 引用导致 chain)
 //    - enqueueToastHandler closure 注入 — Core 的 toast 系统不重复实现
 //
-//  不在 ImportViewModel (仍 ContentViewModel):
+//  不在 ImportViewModel (仍 ContentViewModel / GridViewModel):
 //    - sidebarSelection / filterState / viewMode / window (Core)
 //    - selection / visiblePhotos / batch ops / smartFolder (GridViewModel)
 //    - toastQueue / undoManager / enqueueToast (Core services)
 //
-//  阶段:
+//  阶段历史:
 //    - V6.28.1-1: skeleton + Import 业务抽取 ✓
 //    - V6.28.1-2: caller files file-by-file 迁移 model.X → model.importVM.X
 //    - V6.28.1-3: tests 迁移 + 验证 0 regression
-//    - V6.163 (C21 follow-up): 5 个 import 散点 (L120 + handleBookmarkError 4 case + importPhotos 全失败) 改 present(_:)
+//    - V6.163 (C21 follow-up): 5 个 import 散点改 present(_:)
 //
 
 import Foundation
 import SwiftUI
 import SwiftData
-import ImageIO  // importPhotos 用 CGImageSource
-import UniformTypeIdentifiers  // handleDrop fileURL promise
-import os  // V6.95.2 C24: Logger.app.error for withAccess 抛未预期错误
 
 /// V6.28.1: Import 业务模型 — 启动 / 拖入 / 重复检测 / 批量导入 / 进度
 @MainActor
@@ -54,17 +59,11 @@ final class ImportViewModel {
     /// V6.29.1: 加 undoAction 参数 (破坏性操作 Photos.app 撤销范式, 跟 GridViewModel 一致)
     @ObservationIgnored var enqueueToastHandler: (String, ToastView.ToastType, ToastInfo.Duration, _ undoAction: (() -> Void)?) -> Void = { _, _, _, _ in }
 
-    // MARK: - Import 状态字段
-
-
+    // MARK: - Import 状态字段 (在 +Properties.swift)
     // MARK: - Init
-
-    /// V6.28.1: ImportViewModel init — Core (ContentViewModel) 反向注入 weak ref
     init() {}
-
-    // MARK: - 启动导入
-
-
-
-
+    // MARK: - 启动导入 (在 +Core.swift)
+    // MARK: - 重复检测 (在 +Core.swift)
+    // MARK: - 实际导入 (在 +Core.swift)
+    // MARK: - 拖入导入 (在 +Drop.swift)
 }
