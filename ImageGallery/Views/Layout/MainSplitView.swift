@@ -432,34 +432,6 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         .contentShape(Rectangle())
     }
 
-    // MARK: - Drop Overlay
-
-    private var dropOverlay: some View {
-        ZStack {
-            Rectangle()
-                .fill(Material.dropOverlay)
-                .opacity(0.95)
-            RoundedRectangle(cornerRadius: Radius.floating)
-                .strokeBorder(
-                    Color.accentColor,
-                    style: StrokeStyle(lineWidth: 4, dash: [8, 4])
-                )
-                .padding(Spacing.sm)
-            VStack(spacing: Spacing.md) {
-                Image(systemName: "square.and.arrow.down.fill")
-                    .font(Typography.emptyStateIconLarge)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.tint)
-                Text(Copy.dropReleaseToImport)
-                    .font(Typography.title.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text(Copy.dropSupportedTypes)
-                    .font(Typography.callout)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .allowsHitTesting(false)
-    }
 }
 
 // V6.96.35.1.1 (阶段 3 视图与窗口重构 P0-2 续作, sidebar 列宽 v2 写回): SidebarWidthKey PreferenceKey
