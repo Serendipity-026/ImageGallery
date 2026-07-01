@@ -398,24 +398,18 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleURLTypes = "(
-					{
-						CFBundleURLName = \"com.iridescent.ImageGallery\";
-						CFBundleURLSchemes = (
-							imagegallery,
-						);
-					},
-				)";
+				INFOPLIST_KEY_CFBundleURLTypes = "(\n\t\t\t\t\t{\n\t\t\t\t\t\tCFBundleURLName = \"com.iridescent.ImageGallery\";\n\t\t\t\t\t\tCFBundleURLSchemes = (\n\t\t\t\t\t\t\timagegallery,\n\t\t\t\t\t\t);\n\t\t\t\t\t},\n\t\t\t\t)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "ImageGallery uses AppleScript to allow automation of photo import, rating, search, and folder management.";
+				INFOPLIST_KEY_NSAppleScriptEnabled = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				// V6.95.53 (V-8 P1): AppleScript dictionary — ImageGallery.sdef (NSScriptCommand 4 commands)
-				//   GENERATE_INFOPLIST_FILE=YES 时, build setting 注入到 generated Info.plist
-				//   值: .sdef basename (跟 CFBundleName 对齐)
 				INFOPLIST_KEY_OSAScriptingDefinition = ImageGallery;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "-Xfrontend -solver-expression-time-threshold=180";
 				PRODUCT_BUNDLE_IDENTIFIER = com.iridescent.ImageGallery;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -424,7 +418,6 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				OTHER_SWIFT_FLAGS = "-Xfrontend -solver-expression-time-threshold=180";
 				SWIFT_VERSION = 5.9;
 			};
 			name = Debug;
@@ -444,24 +437,18 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleURLTypes = "(
-					{
-						CFBundleURLName = \"com.iridescent.ImageGallery\";
-						CFBundleURLSchemes = (
-							imagegallery,
-						);
-					},
-				)";
+				INFOPLIST_KEY_CFBundleURLTypes = "(\n\t\t\t\t\t{\n\t\t\t\t\t\tCFBundleURLName = \"com.iridescent.ImageGallery\";\n\t\t\t\t\t\tCFBundleURLSchemes = (\n\t\t\t\t\t\t\timagegallery,\n\t\t\t\t\t\t);\n\t\t\t\t\t},\n\t\t\t\t)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "ImageGallery uses AppleScript to allow automation of photo import, rating, search, and folder management.";
+				INFOPLIST_KEY_NSAppleScriptEnabled = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				// V6.95.53 (V-8 P1): AppleScript dictionary — ImageGallery.sdef (NSScriptCommand 4 commands)
-				//   GENERATE_INFOPLIST_FILE=YES 时, build setting 注入到 generated Info.plist
-				//   值: .sdef basename (跟 CFBundleName 对齐)
 				INFOPLIST_KEY_OSAScriptingDefinition = ImageGallery;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "-Xfrontend -solver-expression-time-threshold=180";
 				PRODUCT_BUNDLE_IDENTIFIER = com.iridescent.ImageGallery;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -470,7 +457,6 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				OTHER_SWIFT_FLAGS = "-Xfrontend -solver-expression-time-threshold=180";
 				SWIFT_VERSION = 5.9;
 			};
 			name = Release;
