@@ -145,6 +145,22 @@ struct ImageGalleryApp: App {
     // V6.142: URL scheme handler (handleOpenURL) → AppDelegate+URLScheme.swift
 
 
+    // V6.96.35.2 (阶段 3 视图与窗口重构 P0-3, Settings scene 固定 size + resizability): 加 .defaultSize + .windowResizability
+    //   之前 V4.13.0: Settings scene 0 modifier, 第一次打开 Settings 是 macOS default size (~ 480×300)
+    //   bug: 用户 ⌘, 打开 Settings → 看到 default 大小窗口, 不是 macOS 真版 Settings 范式
+    //     - macOS Sonoma+ 真版 Settings (System Settings): 固定 size, 不能 resize
+    //     - 第三方 app (Photos / Music / Mail) 的 Settings 偏好: 固定 size, 不能 resize
+    //     - 当前 V6.96.x: Settings window 大小由 SwiftUI defaultSize 推断, 用户可拖边界 resize
+    //   改: 加 .defaultSize(width: 720, height: 480) + .windowResizability(.contentSize)
+    //     - .contentSize: window 固定 size, 跟 SettingsView 内部 SwiftUI layout 计算匹配
+    //     - 720×480: macOS 13+ 标准 Settings 窗口 size (跟 System Settings 视觉接近)
+    //     - 跟 WindowGroup .defaultSize 1280×800 主窗口区分 (主窗口是 contentMinSize, Settings 是 contentSize 固定)
+    //   视觉: 第一次 ⌘, 打开 Settings → 720×480 标准大小 → 用户不能 resize → 跟 macOS 真版一致
+    //   0 业务代码改动 (SettingsView 0 改, scene 0 改, .commands 0 改)
+    //   0 风险 (Settings scene 是独立 window, 不影响主窗口; SettingsView 用 SwiftUI layout 自适应, 改 size 无影响)
+    //   验证: build 时 SwiftUI macOS 13+ API .windowResizability(.contentSize) 可用 (deployment target 15.5)
+    //   替代: 不加 .windowResizability (.contentSize) — Settings 跟主窗口一样可 resize — 跟 macOS 真版不一致, 不做
+
     // V6.96.35 (阶段 3 视图与窗口重构 P0-1, WindowGroup / scene 化统一): 恢复 .windowToolbarStyle(.unified)
     //   之前 V4.8.0: 删 .windowToolbarStyle(.unified) — 当时 NSToolbar (AppKit) 在 ContentView.configureNSToolbar
     //     直接设 window.toolbarStyle = .unified, SwiftUI 跟 AppKit 双重设置冲突, 撤回 SwiftUI 这边
@@ -223,6 +239,16 @@ struct ImageGalleryApp: App {
         Settings {
             SettingsView(settings: sharedSettings)
         }
+        // V6.96.35.2 (阶段 3 P0-3, Settings scene 化): 加 .defaultSize + .windowResizability
+        //   之前: Settings scene 0 modifier, 第一次打开是 macOS default size (~ 480×300), 可 resize
+        //   改: .defaultSize(width: 720, height: 480) + .windowResizability(.contentSize)
+        //     - 720×480: macOS 13+ 标准 Settings 窗口 size (跟 System Settings 视觉接近)
+        //     - .contentSize: window 固定 size, 跟 SettingsView SwiftUI layout 计算匹配
+        //     - 不可 resize: 跟 macOS Sonoma+ System Settings / Photos / Music / Mail 真版一致
+        //   0 业务代码改动 (SettingsView 0 改, scene 0 改)
+        //   0 风险: Settings scene 独立 window, 不影响主窗口
+        .defaultSize(width: 720, height: 480)
+        .windowResizability(.contentSize)
         .commands {
             // V4.36.x: File 菜单——Open Recent（macOS 标准子菜单）
             //   显示最近 20 个导入的照片 URL
