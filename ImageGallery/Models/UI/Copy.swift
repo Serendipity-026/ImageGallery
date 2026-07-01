@@ -38,7 +38,6 @@ enum Copy {
     static func exportFailed(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "exportFailed", defaultValue: "导出失败：%@"), filename) }
     static func moveToRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "moveToRecycleBinFailed", defaultValue: "移到回收站失败：%@"), error) }
     static func emptyRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "emptyRecycleBinFailed", defaultValue: "清空回收站失败：%@"), error) }
-    static func batchMoveToRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "batchMoveToRecycleBinFailed", defaultValue: "批量移到回收站失败：%@"), error) }
     static let batchRatingFailed = String(localized: "batchRatingFailed", defaultValue: "批量评分失败")
     static func recycleBinOperationFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "recycleBinOperationFailed", defaultValue: "回收站操作失败：%@"), error) }
 
@@ -168,6 +167,94 @@ enum Copy {
         }
         return result
     }
+    // V6.122 (a11y P0-a): PhotoGridView 整体 + Loading 状态 a11y
+    //   VoiceOver 用户进入 grid 时能听到 "图片网格, 显示 N 张照片" / "加载中"
+    //   跟 V6.22.2 (P2 #8) a11y 段同 pattern, 走 i18n
+    static let a11yGridLabel = String(localized: "a11yGridLabel", defaultValue: "图片网格")
+    static func a11yGridPhotoCount(_ count: Int) -> String {
+        String.localizedStringWithFormat(String(localized: "a11yGridPhotoCount", defaultValue: "显示 %lld 张照片"), count)
+    }
+    static let a11yGridLoading = String(localized: "a11yGridLoading", defaultValue: "加载中, 请稍候")
+    // V6.123 (R-13 a11y P0-b): DetailView 整体 + TagChip + 重命名/删除 button a11y
+    //   跟 V6.122 P0-a 同 pattern, 走 i18n
+    static let a11yDetailLabel = String(localized: "a11yDetailLabel", defaultValue: "图片详情")
+    static func a11yTagChip(_ name: String) -> String {
+        String.localizedStringWithFormat(String(localized: "a11yTagChip", defaultValue: "标签 %@, 点击删除"), name)
+    }
+    static let a11yRenamePhoto = String(localized: "a11yRenamePhoto", defaultValue: "重命名当前照片")
+    static let a11yDeletePhoto = String(localized: "a11yDeletePhoto", defaultValue: "删除当前照片, 可撤销")
+    // V6.123 (R-13 a11y P0-b): TagChip remove button 提示
+    static let a11yTagChipRemoveHint = String(localized: "a11yTagChipRemoveHint", defaultValue: "从当前照片移除此标签")
+    // V6.124 (R-13 a11y P0-c): ContentView 整体 a11y
+    //   跟 V6.122 P0-a / V6.123 P0-b 同 pattern
+    //   .accessibilityLabel("图库") 提供 app-level landmark, 跟 .navigationTitle(model.grid.currentViewTitle) 配合
+    //   VoiceOver 进 app 朗读 "图库, 全部, 标题" 1 次
+    static let a11yAppLabel = String(localized: "a11yAppLabel", defaultValue: "图库")
+    // V6.125 (R-13 a11y P1): SidebarView / ImmersivePhotoView / MainLayoutView 整体 a11y
+    //   跟 P0 段同 pattern, 走 i18n
+    //   SidebarView 5 section 中 N 个展开, 动态算
+    static let a11ySidebarLabel = String(localized: "a11ySidebarLabel", defaultValue: "侧栏")
+    static func a11ySidebarSectionCount(_ expanded: Int, total: Int) -> String {
+        String.localizedStringWithFormat(String(localized: "a11ySidebarSectionCount", defaultValue: "%lld / %lld 段展开"), expanded, total)
+    }
+    static let a11yImmersiveLabel = String(localized: "a11yImmersiveLabel", defaultValue: "图片沉浸视图")
+    static let a11yImmersivePrevHint = String(localized: "a11yImmersivePrevHint", defaultValue: "显示上一张")
+    static let a11yImmersiveNextHint = String(localized: "a11yImmersiveNextHint", defaultValue: "显示下一张")
+    static let a11yLayoutLabel = String(localized: "a11yLayoutLabel", defaultValue: "三列布局: 侧栏 + 主网格 + 详情")
+    // V6.126 (R-13 a11y P2 i18n 收口): MainSplitView 25 个 toolbar a11y 字面量 → Copy
+    //   MainSplitView 早于 V6.22.2 (i18n 规范) 写了 30 个 a11y 字面量
+    //   P2-8 — 30 字面量统一走 Copy, 跟 V6.22.2 之后模式一致
+    //   跟 V6.122 P0-a / V6.123 P0-b / V6.124 P0-c / V6.125 P1 i18n 收口同 pattern
+    static let a11yToolbarSidebar = String(localized: "a11yToolbarSidebar", defaultValue: "边栏")
+    static let a11yToolbarBack = String(localized: "a11yToolbarBack", defaultValue: "后退")
+    static let a11yToolbarBackHint = String(localized: "a11yToolbarBackHint", defaultValue: "返回上一个 sidebar section")
+    static let a11yToolbarForward = String(localized: "a11yToolbarForward", defaultValue: "前进")
+    static let a11yToolbarForwardHint = String(localized: "a11yToolbarForwardHint", defaultValue: "前进到下一个 sidebar section")
+    static let a11yToolbarExport = String(localized: "a11yToolbarExport", defaultValue: "导出")
+    static let a11yToolbarDelete = String(localized: "a11yToolbarDelete", defaultValue: "删除")
+    static let a11yToolbarPreview = String(localized: "a11yToolbarPreview", defaultValue: "预览")
+    static let a11yToolbarFilter = String(localized: "a11yToolbarFilter", defaultValue: "筛选")
+    static let a11yToolbarSort = String(localized: "a11yToolbarSort", defaultValue: "排序")
+    static let a11yToolbarSortOptions = String(localized: "a11yToolbarSortOptions", defaultValue: "排序选项")
+    static let a11yToolbarView = String(localized: "a11yToolbarView", defaultValue: "视图")
+    static let a11yToolbarZoomOut = String(localized: "a11yToolbarZoomOut", defaultValue: "缩小缩略图")
+    static let a11yToolbarZoomOutHint = String(localized: "a11yToolbarZoomOutHint", defaultValue: "减小缩略图尺寸")
+    static let a11yToolbarZoomIn = String(localized: "a11yToolbarZoomIn", defaultValue: "放大缩略图")
+    static let a11yToolbarZoomInHint = String(localized: "a11yToolbarZoomInHint", defaultValue: "增大缩略图尺寸")
+    static let a11yToolbarThumbnailSize = String(localized: "a11yToolbarThumbnailSize", defaultValue: "缩略图大小")
+    static let a11yToolbarShare = String(localized: "a11yToolbarShare", defaultValue: "分享")
+    static let a11yToolbarFavorite = String(localized: "a11yToolbarFavorite", defaultValue: "收藏")
+    static let a11yToolbarCancelImport = String(localized: "a11yToolbarCancelImport", defaultValue: "取消导入")
+    static let a11yToolbarImport = String(localized: "a11yToolbarImport", defaultValue: "导入")
+    static let a11yToolbarMore = String(localized: "a11yToolbarMore", defaultValue: "更多")
+    static let a11yToolbarImportProgress = String(localized: "a11yToolbarImportProgress", defaultValue: "导入进度")
+    static let a11yToolbarHideSidebar = String(localized: "a11yToolbarHideSidebar", defaultValue: "隐藏 sidebar")
+    static let a11yToolbarShowSidebar = String(localized: "a11yToolbarShowSidebar", defaultValue: "显示 sidebar")
+    // V6.126 (R-13 a11y P2): PhotoThumbnailView 1 cell hint 字面量 → Copy
+    //   之前: "双击进入大图, ⌘+点击多选" hardcoded — V6.95.53 P3 a11y 5 改用 .combine 后
+    //   实际是 cell 整组 label/hint, hint 仍字面量
+    static let a11yThumbnailCellHint = String(localized: "a11yThumbnailCellHint", defaultValue: "双击进入大图, ⌘+点击多选")
+    // V6.126 (R-13 a11y P2): SidebarSectionHeader 4 字面量 → Copy
+    //   跟 DateSectionHeader 段头 a11y value 增强同 pattern — Photos 真版范式
+    //   Label = name, Value = state (展开/折叠), Hint = tap action
+    //   之前: 4 字面量 hardcoded (V6.95.5.4 P3-1 加)
+    static let a11ySectionExpanded = String(localized: "a11ySectionExpanded", defaultValue: "已展开")
+    static let a11ySectionCollapsed = String(localized: "a11ySectionCollapsed", defaultValue: "已折叠")
+    static let a11ySectionExpandHint = String(localized: "a11ySectionExpandHint", defaultValue: "点击折叠")
+    static let a11ySectionCollapseHint = String(localized: "a11ySectionCollapseHint", defaultValue: "点击展开")
+    // V6.126 (R-13 a11y P2): DateSectionHeader 折叠/展开 value 增强 (P2-11)
+    //   之前: hint 已经有 isCollapsed 状态 (Copy.dateSectionCollapse / Expand)
+    //   现在: 加 .accessibilityValue 朗读当前状态 (复用 SidebarSectionHeader Copy)
+    //   Photos 真版 a11y 范式: label = 名字, value = 状态, hint = tap 动作 — 3 维度分开
+    //   跟 SidebarSectionHeader 走相同 a11y 字符串 (a11ySectionExpanded / Collapsed)
+    //   不加新 key — 复用 P2-10 加的 2 个 Copy
+    // V6.126 (R-13 a11y P2): ToastView undo button label/hint 增强 (P2-12)
+    //   之前: Text(Copy.undo) = "撤销", button 自身 0 a11y (走 .contain 内部朗读)
+    //   现在: undo button 加 .accessibilityLabel + .accessibilityHint — 跟 V6.123 P0-b DetailView 模式一致
+    //   P2-12 V6.121 原计划"听到撤销 删除", 但 toast message 来自 caller 各种场景, 没法静态拼"撤销 删除"
+    //   改为: undo button label = "撤销操作", hint = "点按触发撤销, 之后 toast 自动消失"
+    static let a11yToastUndoButton = String(localized: "a11yToastUndoButton", defaultValue: "撤销操作")
+    static let a11yToastUndoButtonHint = String(localized: "a11yToastUndoButtonHint", defaultValue: "点按触发撤销, 之后 toast 自动消失")
     // V6.95.16 (V-5 T9): 段头折叠/展开 tooltip
     //   鼠标 hover 段头显示 "点击折叠此段" / "点击展开此段"
     //   Photos Days 视图真版: 段头可点, 视觉提示折叠动作
@@ -337,6 +424,15 @@ enum Copy {
     // V6.12: DetailPane 存储错误 (Q9)
     static let storageUnavailableTitle = String(localized: "storageUnavailableTitle", defaultValue: "存储不可用")
     static let storageRetry = String(localized: "storageRetry", defaultValue: "重试")
+    // V6.162 (C21 follow-up): fatal error alert 文案 — ContentView 顶层 .alert 标题
+    //   Photos 真版 destructive alert 标题范式: "无法继续" / "操作失败" / "严重错误" 等
+    //   简短明确, 提示用户这是不可恢复的严重错误
+    static let fatalErrorTitle = String(localized: "fatalErrorTitle", defaultValue: "严重错误")
+    // V6.162: "好" button 文案 — fatal alert 唯一 dismiss 入口 (跟 .dismiss / nil recovery 配对)
+    static let ok = String(localized: "ok", defaultValue: "好")
+    // V6.162: contactSupport recovery 提示 — alert message 追加行
+    //   含 support 邮箱 + 附 crash log 引导 (跟 V6.64.2 Help 菜单 "Reveal Crash Logs" 范式一致)
+    static let fatalContactSupportHint = String(localized: "fatalContactSupportHint", defaultValue: "请在「帮助 → 显示崩溃日志」中附 log 反馈给开发者。")
     // V6.95.1 part 6 follow-up-5: Immersive 视图 polish 文案
     /// 大图加载失败时的重试按钮
     static let immersiveRetry = String(localized: "immersiveRetry", defaultValue: "重试")
@@ -774,11 +870,19 @@ enum Copy {
     static func undoMarkup(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoMarkup", defaultValue: "标注 %lld 张照片"), count)
     }
+    /// V6.138: 标注保存失败 toast (context.save 抛错, 数据没写进 SwiftData)
+    ///   callback 由 MarkupService.applyMarkup 触发, MarkupSheet 接 ContentViewModel 后转 toast
+    static var markupSaveFailed: String {
+        String(localized: "markupSaveFailed", defaultValue: "标注保存失败")
+    }
+    /// V6.139: 旧默认导入位置 (V6.39.1 存 file:// 绝对路径) → security-scoped bookmark 迁移失败
+    ///   启动时检测, Settings.init() 写 legacyMigrationFailed=true, ContentViewModel.checkLegacyMigrationFailed 弹 toast
+    ///   "默认导入位置无法迁移, 请在偏好设置中重新选择"
+    static var legacyImportLocationMigrationFailed: String {
+        String(localized: "legacyImportLocationMigrationFailed", defaultValue: "旧版默认导入位置无法迁移, 请在偏好设置中重新选择")
+    }
     static var markupMenu: String {
         String(localized: "markupMenu", defaultValue: "标注...")
-    }
-    static var markupTooltip: String {
-        String(localized: "markupTooltip", defaultValue: "标注当前照片 (⌘M)")
     }
     static var markupSheetDone: String {
         String(localized: "markupSheetDone", defaultValue: "完成")
@@ -943,4 +1047,28 @@ enum Copy {
     static let importLocationMissingMessage = String(localized: "importLocationMissingMessage", defaultValue: "之前选择的文件夹已被移动或删除, 请重新选择。")
     // V6.95.2 (audit C24): bookmark 解析时 TCC 拒绝授权 — 跟 missing 区分 (后者是物理失效)
     static let importLocationPermissionDeniedMessage = String(localized: "importLocationPermissionDeniedMessage", defaultValue: "无法访问默认导入位置, 请在系统设置中允许 ImageGallery 访问该文件夹。")
+
+    // V6.163 (C21 follow-up): import location 失效原因 — 收 4 个散点 (ImportViewModel L120/154/172/180)
+    //   + handleBookmarkError 4 case. 复用现有 importLocationMissingMessage / importLocationPermissionDeniedMessage
+    //   .missing / .permissionDenied 直接走 existing 2 string, 不破坏 i18n key 兼容
+    //   .stale (跟 .missing 等价) / .invalidData (罕见, 复用 .missing) / .unknown (复用 .missing) 走同一文案
+    static func importLocationUnavailable(_ reason: ImportLocationIssue) -> String {
+        switch reason {
+        case .missing, .stale, .invalidData, .unknown:
+            return importLocationMissingMessage
+        case .permissionDenied:
+            return importLocationPermissionDeniedMessage
+        }
+    }
+}
+
+// V6.163 (C21 follow-up): import location 失效原因 — GalleryError.importLocationUnavailable(reason:) 参数
+//   跟 SecurityScopedBookmarkError 4 case 一一对应, 加上 settings 字段不存在的情况 (.missing)
+//   caller 1 行 `present(GalleryError.importLocationUnavailable(reason: .stale))` 自动 persistent banner
+enum ImportLocationIssue: String, Equatable {
+    case missing       // settings.importLocationBookmark == nil + settings.defaultImportLocation == nil
+    case stale         // SecurityScopedBookmarkError.stale — bookmark 还能 resolve 但 URL 已变
+    case permissionDenied  // SecurityScopedBookmarkError.noPermission — TCC 拒绝
+    case invalidData   // SecurityScopedBookmarkError.invalidData — bookmark data 损坏
+    case unknown       // SecurityScopedBookmarkError.unknown — 兜底
 }
