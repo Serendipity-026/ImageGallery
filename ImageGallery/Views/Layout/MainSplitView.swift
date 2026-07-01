@@ -78,7 +78,11 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   back/forward 无稳定 trigger source (canGoBack 切 false→true→false 反复)
     //   改: 每次 onBack/onForward 触发时 navTick += 1, symbolEffect value 用 navTick
     //     navigate 动作 → bounce 视觉锤
-    @State private var navTick: Int = 0
+    // V6.96.33.2 (P5+1 hotfix #24.2): private -> internal — Navigation extension 跨 file 调 (V6.154 修 favTick 时漏)
+    //   MainSplitView+Navigation.swift L62/70/84/92 4 处调 navTick (back/forward button bounce trigger)
+    //   之前 private: SwiftUI 跨 file extension 访问报 'inaccessible due to private protection level' 编译错
+    //   修: 跟 V6.154 修 favTick 范式一致 (line 87 注释 V6.154: private -> internal)
+    @State var navTick: Int = 0
     // V6.96.31 (P2-15 polish): favTick — 跟踪 favorite toggle 次数
     //   favorite button 有 toggle 语义 (心形 outline ↔ fill), 但 V6.96.10 toolbar 极简不画 fill
     //   改: 用 favTick 累加作为 symbolEffect trigger, 跟 navTick 同模式
@@ -89,7 +93,10 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   importProgress 0→>0 (导入开始) / >0→0 (导入完成) 触发 tick += 1
     //   双 Button (.nonRepeating) bounce 视觉锤 — 开始/完成都给用户即时反馈
     //   跟 navTick / favTick 同模式
-    @State private var importTick: Int = 0
+    // V6.96.33.2 (P5+1 hotfix #24.2 follow-up): private -> internal — 预防未来跨 file extension 调 (跟 navTick 同 pattern)
+    //   当前 ImportToolbar/其他 extension 还未调 importTick, 但 V6.96.32 设计文档写明是 symbolEffect trigger
+    //   提前改 internal 避免未来抽 file 翻车 (V6.143 / V6.154 修 access 的 2 次教训)
+    @State var importTick: Int = 0
     // V6.154: private → internal — FilterToolbar extension 跨 file 调 (V6.143 抽 file 漏)
     @State var showingFilter = false
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
