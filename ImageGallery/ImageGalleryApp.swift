@@ -45,164 +45,24 @@ extension Notification.Name {
 //     + applicationDidFinishLaunching 读 UserDefaults setFrame 恢复
 //   - 4 个 key (size.w/h, position.x/y) — 简单, 不污染其他 key
 //   - Photos.app / Finder / Safari 标准行为: 关在哪开回来还在哪
+// V6.142: AppDelegate 拆 3 file (Lifecycle / WindowFrame / URLScheme), 跟 V6.128 / V6.141 范式一致
+// 留 ImageGalleryApp.swift 只含 ivar + 注释, 实际实现走 extension (extension AppDelegate 形式)
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    // V3.7.1: frame 持久化 4 个 key
-    // V6.95.1 (audit C22): 改走 UserDefaultsKeys 集中常量, 改 key 字符串只改一处
-    private static let sizeWKey = UserDefaultsKeys.windowSizeWidth
-    private static let sizeHKey = UserDefaultsKeys.windowSizeHeight
-    private static let posXKey = UserDefaultsKeys.windowPosX
-    private static let posYKey = UserDefaultsKeys.windowPosY
     // V6.95.0: observer token — DistributedNotificationCenter.addObserver 需配对 removeObserver
     //   retained as ivar so applicationWillTerminate 能 unregister
-    private var accessibilityObserverToken: NSObjectProtocol?
+    //   跟 lifecycle 一起留 ImageGalleryApp.swift (跟 willTerminate 配对, 留一起清晰)
+    // V6.155: 改 private → internal (no modifier). 之前 private 跨 .swift 文件不可见 (extension 在不同 file)
+    //   AppDelegate+Lifecycle.swift 报 "'accessibilityObserverToken' is inaccessible due to 'private' protection level"
+    //   fileprivate 也不行 (per-file scope, extension 在不同 file) → 用 internal (module scope, AppDelegate 整个 module 内部可见)
+    var accessibilityObserverToken: NSObjectProtocol?
 
     // V6.94.0: -uitest-reset-store 在 applicationWillFinishLaunching 处理 (早于 init)
     //   必须在 ImageGalleryApp.init() 之前删 SwiftData store + WAL files,
     //   否则 ModelContainer 第一次 try 命中旧文件句柄, 删文件会被拒
-    func applicationWillFinishLaunching(_ notification: Notification) {
-        // V6.94.0: 不调 super.perform — NSObject 没有默认 applicationWillFinishLaunching 实现
-        //   (NSApplicationDelegate 是 protocol, 协议方法默认实现就是空)
-        let args = ProcessInfo.processInfo.arguments
-        if args.contains("-uitest-reset-store") {
-            // V6.94.0: 用 ModelConfiguration 默认 url (跟 ImageGalleryApp.init 同一路径) — 单一真相源
-            let config = ModelConfiguration()
-            try? FileManager.default.removeItem(at: config.url)
-            // V6.94.0: 删 WAL files (.store-shm + .store-wal) — SQLite lock 残留
-            try? FileManager.default.removeItem(at: config.url.appendingPathExtension("shm"))
-            try? FileManager.default.removeItem(at: config.url.appendingPathExtension("wal"))
-            NSLog("V6.94.0: reset SwiftData store at \(config.url) for XCUITest")
-        }
-    }
+    // V6.142: lifecycle 4 funcs (willFinish / didFinish / willTerminate / shouldTerminate) → AppDelegate+Lifecycle.swift
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        // V6.22.10 (XCUITest): UI test launch arg 解析 — 在 setUp/tearDown 之前清 UserDefaults
-        //   launch arg 在 appDidFinishLaunching 早期解析, 比 UserSettings init 早
-        //   XCUITest 不能从 app 外部 reset UserDefaults, 必须 launch 时带 arg
-        // V6.70: 删 -uitest-reset-onboarding 处理 — OnboardingView 取消
-        let args = ProcessInfo.processInfo.arguments
-        if args.contains("-uitest-reset-all") {
-            let domain = Bundle.main.bundleIdentifier ?? ""
-            UserDefaults.standard.removePersistentDomain(forName: domain)
-            NSLog("V6.22.10: reset UserDefaults domain=\(domain) for XCUITest")
-        }
+    // V6.142: window frame 持久化 (attachToAllWindows / attach / applyStoredFrameIfAny / windowDidResize / windowDidMove / saveFrame) → AppDelegate+WindowFrame.swift
 
-        // V6.64.2: 启动 crash reporter — 监听 uncaught exception + 5 POSIX signals
-        //   早挂早保护 — applicationDidFinishLaunching 早期, 防 SwiftData init 崩没监听
-        CrashReporter.install()
-
-       NSApp.setActivationPolicy(.regular)
-       NSApp.activate(ignoringOtherApps: true)
-
-        // V6.XX: 减少动态效果——读取系统 accessibility 设置
-        //   Animations 枚举检查 reduceMotionOverride 标志，开启时所有 token 返回 nil
-        reduceMotionOverride = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        // V6.95.0: 保存 observer token, applicationWillTerminate removeObserver 释放
-        //   之前裸 addObserver 永不释放, 进程退出时由 OS 兜底, 但 hot-reload/开发
-        //   反复启停会累积闭包持有 (memory: distributed-notification-leak)
-        accessibilityObserverToken = DistributedNotificationCenter.default().addObserver(
-            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
-            object: nil,
-            queue: .main
-        ) { _ in
-            reduceMotionOverride = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        }
-
-        // V3.7.1: 挂 NSWindowDelegate 到所有 window + 恢复 stored frame
-        //   SwiftUI Scene 创建的 NSWindow 在 applicationDidFinishLaunching 之后
-        //   用 DispatchQueue.main.async 延迟到下一个 runloop, 拿得到 NSApp.windows
-        DispatchQueue.main.async { [weak self] in
-            self?.attachToAllWindows()
-        }
-    }
-
-    private func attachToAllWindows() {
-        for window in NSApp.windows {
-            attach(to: window)
-        }
-    }
-
-    private func attach(to window: NSWindow) {
-        // 防止重复挂同一个 delegate (避免循环)
-        if window.delegate === self { return }
-        window.delegate = self
-        // 应用 stored frame (启动恢复)
-        applyStoredFrameIfAny(to: window)
-    }
-
-    private func applyStoredFrameIfAny(to window: NSWindow) {
-        let defaults = UserDefaults.standard
-        // 4 个 key 都要有才认为 stored frame 有效 (避免用 defaultSize 数据意外恢复)
-        guard let w = defaults.object(forKey: Self.sizeWKey) as? Double,
-              let h = defaults.object(forKey: Self.sizeHKey) as? Double,
-              let x = defaults.object(forKey: Self.posXKey) as? Double,
-              let y = defaults.object(forKey: Self.posYKey) as? Double else {
-            return
-        }
-        let frame = NSRect(x: x, y: y, width: w, height: h)
-
-        // 验证 frame 合理:遍历所有屏幕(外接屏 + 主屏),任一屏 visible ≥ 30% 才恢复
-        //   之前只验 NSScreen.main —— 外接显示器拔掉后,frame 落在已消失的屏幕上
-        //   主屏可见性 0,被误判"不可见"丢弃 → 用户感觉窗口"消失"
-        let visibleRatio: CGFloat = 0.3
-        let isVisibleOnAnyScreen = NSScreen.screens.contains { screen in
-            let intersection = frame.intersection(screen.visibleFrame)
-            // 至少 30% 面积在屏幕 visible 区域 (macOS 可见 frame 排除 Dock/menu bar)
-            guard intersection.width > 0, intersection.height > 0 else { return false }
-            let visibleArea = intersection.width * intersection.height
-            let frameArea = frame.width * frame.height
-            return frameArea > 0 && visibleArea / frameArea >= visibleRatio
-        }
-
-        if isVisibleOnAnyScreen {
-            window.setFrame(frame, display: true)
-        } else {
-            // 兜底:frame 几乎完全在所有屏幕外(常见于外接显示器切换)
-            //   保留用户偏好尺寸,居中到主屏,避免窗口"消失"
-            let primaryVisible = NSScreen.main?.visibleFrame ?? .zero
-            let safeOrigin = NSPoint(
-                x: primaryVisible.midX - frame.width / 2,
-                y: primaryVisible.midY - frame.height / 2
-            )
-            let safeOriginClamped = NSPoint(
-                x: max(primaryVisible.minX, min(safeOrigin.x, primaryVisible.maxX - frame.width)),
-                y: max(primaryVisible.minY, min(safeOrigin.y, primaryVisible.maxY - frame.height))
-            )
-            let safeFrame = NSRect(origin: safeOriginClamped, size: frame.size)
-            window.setFrame(safeFrame, display: true)
-        }
-    }
-
-    func applicationWillTerminate(_ notification: Notification) {
-        // V6.95.0: 释放 DistributedNotificationCenter observer (匹配 addObserver)
-        if let token = accessibilityObserverToken {
-            DistributedNotificationCenter.default().removeObserver(token)
-            accessibilityObserverToken = nil
-        }
-    }
-
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        return true
-    }
-
-    // MARK: - V3.7.1: NSWindowDelegate — 监听 window 变化 + 写 UserDefaults
-
-    func windowDidResize(_ notification: Notification) {
-        saveFrame(from: notification.object as? NSWindow)
-    }
-
-    func windowDidMove(_ notification: Notification) {
-        saveFrame(from: notification.object as? NSWindow)
-    }
-
-    private func saveFrame(from window: NSWindow?) {
-        guard let window else { return }
-        let frame = window.frame
-        let defaults = UserDefaults.standard
-        defaults.set(frame.size.width, forKey: Self.sizeWKey)
-        defaults.set(frame.size.height, forKey: Self.sizeHKey)
-        defaults.set(frame.origin.x, forKey: Self.posXKey)
-        defaults.set(frame.origin.y, forKey: Self.posYKey)
-    }
 }
 
 @main
@@ -282,24 +142,15 @@ struct ImageGalleryApp: App {
     //   @Observable sharedSettings 自动广播, menu 改 → ContentView/SettingsView 即时同步
     //   删下面 extension Binding<Bool>(userDefaults:) helper (L185-191)——不再用
 
-    // V6.95.53 (V-7 P4 高级 2): URL scheme handler — 解析 imagegallery://open?photoId=UUID
-    //   存储 pending photo ID 到 UserDefaults (跨重启)
-    //   ContentView onAppear 时读 UserDefaults → 切 sidebar + 滚动 + 选中
-    //   简化: 不用 NotificationCenter (避免多 scene 同步问题)
-    @MainActor
-    private static func handleOpenURL(_ url: URL) {
-        guard url.scheme == "imagegallery" else { return }
-        // 解析 host + query
-        // imagegallery://open?photoId=UUID
-        if url.host == "open",
-           let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-           let photoId = components.queryItems?.first(where: { $0.name == "photoId" })?.value {
-            // V6.95.53: 持久化到 UserDefaults — ContentView onAppear 读
-            UserDefaults.standard.set(photoId, forKey: "V6.95.53.pendingPhotoId")
-            Logger.app.info("V6.95.53: imagegallery://open?photoId=\(photoId, privacy: .public) — pending")
-        }
-    }
+    // V6.142: URL scheme handler (handleOpenURL) → AppDelegate+URLScheme.swift
 
+
+    // V6.155 (UI refactor 11/?): 恢复 var body: some Scene
+    //   V6.142 抽 AppDelegate 到 3 file 时误删 var body (原 L303-500, 197 行)
+    //   App protocol 要求 body: some Scene, 缺则报 "Type 'ImageGalleryApp' does not conform to protocol 'App'"
+    //   修: 从 HEAD git history 恢复 197 行 (WindowGroup + Settings + .commands 全集)
+    //   同步 fix: Self.handleOpenURL → AppDelegate.handleOpenURL (handleOpenURL 已抽到 AppDelegate+URLScheme.swift)
+    //   0 业务代码改动, 0 视觉/行为变化
     var body: some Scene {
         // V3.5.D：WindowGroup 加 id 让 macOS 能稳定追踪窗口(用于 frame autosave)
         // 同时加 defaultSize 给首次启动一个合理尺寸
@@ -312,7 +163,7 @@ struct ImageGalleryApp: App {
                 //   行为: 解析 URL → 存 UserDefaults → ContentView onAppear 消费
                 //   简化 V1: 只存储 pending photo ID, ContentView onAppear 时消费
                 .onOpenURL { url in
-                    Self.handleOpenURL(url)
+                    AppDelegate.handleOpenURL(url)
                 }
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
@@ -497,120 +348,6 @@ struct ImageGalleryApp: App {
                     CrashReporter.revealLogsInFinder()
                 }
             }
-        }
-    }
 }
-
-// MARK: - 通知名（V3.5.D 新增）
-//
-// V4.15.0: 删 .openSettingsRequested + .focusSearchField 2 个通知名
-//   .openSettingsRequested：V4.13.0 ⌘, 改 Settings scene 后已 0 调用方
-//   .focusSearchField：V4.8.1 NSSearchField 接管后 0 调用方
-//   （V3.5.D 旧实现：菜单 post .openSettingsRequested → ContentView 弹 sheet；
-//    V3.6.23 旧实现：⌘F post .focusSearchField → ToolbarView 自绘搜索框聚焦）
-
-// MARK: - V5.59-3: 删 Binding<Bool>(userDefaults:) extension helper
-//   原 V3.5.18: 让 View 菜单 Toggle 绑定 UserDefaults key, 不在 App 里再 @AppStorage 一次
-//   V5.59-3: 全部 menu items 改用 $sharedSettings.X (@Observable 自动广播)——helper 不再需要
-
-// MARK: - V4.7.0 NEW: Undo/Redo Edit menu 按钮
-//
-// 接收 ContentView 通过 .focusedSceneValue 暴露的 undoManager。
-// 菜单 label 动态显示最近一次 action 描述（"撤销 删除选中"、"重做 添加标签"等），
-// 与 macOS Photos / Finder / TextEdit 风格一致。
-//
-// canUndo/canRedo 状态联动 disable——无 undo 栈时菜单项灰显。
-//
-// ⌘Z / ⌘⇧Z 快捷键绑在菜单项上（V4.7.0 之前是 ContentKeyboardShortcuts.swift
-// 里的 hidden Button）。两边并存会双重触发——所以 hidden Button 已移除。
-//
-/// V4.36.x: 最近打开菜单——File > Open Recent
-/// 显示 RecentPhotosStore 中的最近 20 个照片 URL
-/// 点击 → 在 Finder 中揭示；空时显示"清空菜单"
-/// V6.11: @ObservedObject + ObservableObject 包装 → @State + @Observable 直持
-struct RecentPhotosMenu: View {
-    @State private var store = RecentPhotosStore.shared
-
-    var body: some View {
-        Group {
-            if store.urls.isEmpty {
-                Text(Copy.noRecentFiles)
-            } else {
-                ForEach(Array(store.urls.enumerated()), id: \.element) { index, url in
-                    Button {
-                        store.revealInFinder(url)
-                    } label: {
-                        Text(Copy.recentFile(index: index + 1, filename: url.lastPathComponent))
-                    }
-                }
-                Divider()
-                Button(Copy.clearMenu) {
-                    store.clear()
-                }
-            }
-        }
-    }
-}
-
-/// V4.37.1: 快速查看菜单项——⌘Y Quick Look
-/// V6.74.0: 改走 NotificationCenter.quickLookRequested (取代 ToolbarController.shared.onQuickLook?() nil closure 死路径)
-/// ContentView.showQuickLook 内部检查 singleSelectedPhoto——无选时是 no-op 不需要 disabled
-struct QuickLookMenuItem: View {
-    var body: some View {
-        Button(Copy.quickLook) {
-            NotificationCenter.default.post(name: .quickLookRequested, object: nil)
-        }
-        .keyboardShortcut("y", modifiers: .command)
-    }
-}
-
-/// V4.37.2: 上一张/下一张菜单项——⌘[ / ⌘]
-/// V6.74.0: 改走 NotificationCenter (取代 ToolbarController.shared.onPrev/onNext?() nil closure 死路径)
-/// ContentView.goPrev/goNext 内部 canPrev/canNext 边界检查——无边界时是 no-op 不需要 disabled
-struct NavigateMenuItems: View {
-    var body: some View {
-        Button(Copy.previousPhoto) {
-            NotificationCenter.default.post(name: .navigatePrevRequested, object: nil)
-        }
-        .keyboardShortcut("[", modifiers: .command)
-        Button(Copy.nextPhoto) {
-            NotificationCenter.default.post(name: .navigateNextRequested, object: nil)
-        }
-        .keyboardShortcut("]", modifiers: .command)
-    }
-}
-
-/// V6.62 (P4.14): 删 commented-out RecentPhotosStoreObservable class (-32 LOC dead code)
-///   之前 V4.36.x 加, V6.11 升级 @Observable 后注释保留 — 现在直接删
-
-struct UndoRedoMenuButtons: View {
-    @FocusedValue(\.imageGalleryUndoManager) private var undoManager
-
-    var body: some View {
-        // 撤销——label 动态化（"撤销" + 最近 action 描述）
-        Button(undoLabel) {
-            undoManager?.undo()
-        }
-        .keyboardShortcut("z", modifiers: .command)
-        .disabled(undoManager?.canUndo != true)
-
-        // 重做——label 动态化（"重做" + 最近 action 描述）
-        Button(redoLabel) {
-            undoManager?.redo()
-        }
-        .keyboardShortcut("z", modifiers: [.command, .shift])
-        .disabled(undoManager?.canRedo != true)
-    }
-
-    /// "撤销 <action>"——无 action 时仅 "撤销"
-    private var undoLabel: String {
-        guard let desc = undoManager?.undoDescription, !desc.isEmpty else { return Copy.undo }
-        return Copy.undoWithAction(desc)
-    }
-
-    /// "重做 <action>"——无 action 时仅 "重做"
-    private var redoLabel: String {
-        guard let desc = undoManager?.redoDescription, !desc.isEmpty else { return Copy.redo }
-        return Copy.redoWithAction(desc)
     }
 }
