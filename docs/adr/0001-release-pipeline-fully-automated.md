@@ -21,14 +21,14 @@ This process is **error-prone** (forget to staple, ship unsigned, certificate ex
 
 Positive:
 - Releases are reproducible — any contributor with tag push permission can ship
-- No local keychain state required for maintainer (only the 4 GitHub Secrets)
+- No local keychain state required for maintainer (only the 6 GitHub Secrets)
 - `release-gate.rb` catches project-config regressions before wasting Xcode build time
 - Audit trail in GitHub Actions UI
 
 Negative:
 - GitHub Secrets become critical (lose them = can't notarize; rotate carefully)
 - Debugging a failed CI release is harder than debugging locally
-- 1-time cost: ~30 min to export .p12 + base64 + add 4 secrets
+- 1-time cost: ~30 min to export .p12 + base64 + add 6 secrets (APPLE_TEAM_ID + APPLE_ID + APPLE_ID_PASSWORD + APPLE_CERT_P12_BASE64 + APPLE_CERT_P12_PASSWORD + APP_SIGNING_IDENTITY)
 
 **Alternatives considered**
 

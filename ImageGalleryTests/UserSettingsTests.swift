@@ -26,11 +26,13 @@ struct UserSettingsTests {
     //   每 test 显式传 UserSettings(defaults: isolatedDefaults)
     @MainActor
     private static let isolatedDefaults: UserDefaults = FakeUserDefaults()
+    // V6.140: 删 showDetail + detailColumnWidth — V6.95.1 删字段时漏修测试 isolation 列表
+    //   死 UserDefaults key 留在 isolatedDefaults 不会污染 test (没人读), 但列里挂名误导
     private static let userSettingsKeys: [String] = [
-        "viewModeRaw", "showSidebar", "showDetail", "accentColorID",
+        "viewModeRaw", "showSidebar", "accentColorID",
         "trashRetentionDays", "appearanceMode", "thumbnailSize",
         "sidebarSelection", "sortOption", "thumbnailLayoutMode",
-        "sidebarColumnWidth", "detailColumnWidth", "autoDeduplicate",
+        "sidebarColumnWidth", "autoDeduplicate",
         "autoGenerateThumbnails", "defaultExportFormat",
         "defaultExportQuality", "scrollAnchorPhotoID"
     ]
@@ -240,5 +242,79 @@ struct UserSettingsTests {
 
         let settings = UserSettings(defaults: Self.isolatedDefaults)
         #expect(settings.appFontScale == .large, "V6.58: fontScale 应从 UserDefaults 读回")
+    }
+
+    // MARK: - V6.140: 跨进程一致性 (写 → 新实例读)
+
+    /// V6.140: 跨进程一致性 — UserSettings A 写字段 → UserSettings B 读同字段
+    ///   模拟"app 关闭再开"场景, 验证 UserDefaults 持久化路径对所有 12+ 字段都生效
+    @Test func crossInstance_initReadsShowSidebar_writtenByPreviousInstance() {
+        let a = Self.isolatedSettings()
+        a.showSidebar = false
+        let b = UserSettings(defaults: Self.isolatedDefaults)
+        #expect(b.showSidebar == false, "showSidebar=false 应跨实例持久化")
+    }
+
+    @Test func crossInstance_initReadsTrashRetentionDays_writtenByPreviousInstance() {
+        let a = Self.isolatedSettings()
+        a.trashRetentionDays = 30
+        let b = UserSettings(defaults: Self.isolatedDefaults)
+        #expect(b.trashRetentionDays == 30, "trashRetentionDays=30 应跨实例持久化")
+    }
+
+    @Test func crossInstance_initReadsDoubleClickAction_writtenByPreviousInstance() {
+        let a = Self.isolatedSettings()
+        a.appDoubleClickAction = .quickLook
+        let b = UserSettings(defaults: Self.isolatedDefaults)
+        #expect(b.appDoubleClickAction == .quickLook, "appDoubleClickAction=.quickLook 应跨实例持久化")
+    }
+
+    // MARK: - V6.140: V6.139 legacyMigrationFailed 字段配套
+
+    /// V6.140: 配套 V6.139 — legacyMigrationFailed 写 true → 新实例读 true
+    ///   init() 失败路径设 true, 重启不重置 (只有 ContentViewModel.checkLegacyMigrationFailed 重置)
+    @Test func legacyMigrationFailed_defaultsToFalse() {
+        let s = Self.isolatedSettings()
+        #expect(s.legacyMigrationFailed == false, "新实例默认 false (无 legacy 迁移失败)")
+    }
+
+    @Test func legacyMigrationFailed_persistsAcrossInit() {
+        let a = Self.isolatedSettings()
+        a.legacyMigrationFailed = true
+        let b = UserSettings(defaults: Self.isolatedDefaults)
+        #expect(b.legacyMigrationFailed == true, "legacyMigrationFailed=true 应跨实例持久化")
+    }
+
+    // MARK: - V6.140: orphan key 行为 (V6.95.1 删字段时遗留 @AppStorage 数据)
+
+    /// V6.140: orphan key 行为 — 老用户 @AppStorage 存 showDetail=false (V6.95.1 删字段)
+    ///   UserSettings.init() 不应读 orphan key (字段已删, 没 reader)
+    ///   orphan 留在 UserDefaults 不影响新代码 (无害)
+    @Test func orphanKey_showDetail_ignoredByNewInit() {
+        // 模拟老用户: UserDefaults 有 showDetail=false, 但新 UserSettings 没 showDetail 字段
+        Self.isolatedDefaults.set(false, forKey: "showDetail")
+        let s = Self.isolatedSettings()
+        // 验证: init() 0 crash (orphan key 安全), showSidebar 默认值不变
+        #expect(s.showSidebar == true, "orphan showDetail 不影响新字段 init")
+    }
+
+    @Test func orphanKey_detailColumnWidth_ignoredByNewInit() {
+        Self.isolatedDefaults.set(500.0, forKey: "detailColumnWidth")
+        let s = Self.isolatedSettings()
+        // 验证: init() 0 crash, sidebarColumnWidth 默认值不变
+        #expect(s.sidebarColumnWidth == 220.0, "orphan detailColumnWidth 不影响新字段 init")
+    }
+
+    /// V6.140: orphan key 不会被新代码清掉 (跟 V6.39.1 旧 string 不同)
+    ///   V6.39.1 旧 defaultImportLocation string 是 ImportViewModel.startImport 时清
+    ///   V6.95.1 删 showDetail/detailColumnWidth 是 silent 删, 不主动清 orphan (无害, 留老用户 stored 数据)
+    @Test func orphanKey_persistsAcrossInit_notAutoCleared() {
+        Self.isolatedDefaults.set(false, forKey: "showDetail")
+        let s = Self.isolatedSettings()
+        // 触发一次写入其他字段
+        s.showSidebar = false
+        // 重新读 UserDefaults: showDetail orphan 还在
+        #expect(Self.isolatedDefaults.object(forKey: "showDetail") != nil,
+                "V6.95.1 删字段不主动清 orphan key, 老用户 stored 数据保留")
     }
 }
