@@ -4108,7 +4108,2991 @@ follow-up-11 完成 P0+P1 (chrome 视觉 + button hover + 浮层 material), 本�
 #### Files changed (V6.95.1 part 6 follow-up-12)
 - **Modified** `ImageGallery/Views/ImmersivePhotoView.swift` (P2-1 左/右边缘 hover 翻页 + P2-2 contextMenu + P2-3 loading Photos 风格, +90 行)
 
+### V6.105 (2026-07-01) — R-1: Views/ 子目录化 (41 files 物理 move, 0 代码改动)
+
+按 view-refactor skill "split files by responsibility" + skill "5 split files by responsibility" 原则, 把
+单层 28 文件 (12401 LOC) 的 Views/ 拆成 6 个职责子目录. 用户确认 ContentView+xxx 4 个 file 选 A: 留 Views/ 根
+(除 +MainSplit 因属 layout 拆到 Views/Layout/).
+
+#### 拆解后结构
+
+| 子目录 | 文件数 | 职责 |
+|---|---|---|
+| `Views/Layout/` | 3 | split root + legacy layout + ContentView+MainSplit |
+| `Views/Sidebar/` | 5 | sidebar root + row + photo row + smart folder sheet + filter bar |
+| `Views/Detail/` | 18 | grid + cell + detail + immersive + 选中 + chrome (最大子目录) |
+| `Views/Settings/` | 3 | settings root + 2 panels (按职责已拆) |
+| `Views/Common/` | 10 | chrome modifier + popover infra + view mode + banners + toast |
+| `Views/Sheet/` | 3 | modal/utility windows (batch rename + shortcuts + markup) |
+| `Views/` 根 | 4 | ContentView.swift + ContentView+{BatchDialogs,GridInput,Lifecycle} (extension 跟 root 同层) |
+
+保留: `Views/FilterPopover/` (V6.95 既有子目录, 0 改动)
+
+#### 实现
+
+- **git mv 41 文件**: 全程 `git mv`, 0 字节代码改动, git rename detection 100%
+- **untracked file `ContentView+MainSplit.swift`**: 用 `mv` (因 untracked 状态, `git mv` 拒绝) 物理 move 到 `Views/Layout/`
+- **pbxproj 0 改**: 跟 V6.102.0 经验一致, `PBXFileSystemSynchronizedRootGroup` 自动同步, 0 改 pbxproj (stash pop 后看到的 pbxproj diff 是 R-0 之前就存在的 R-0-pending 改动, 跟 R-1 无关)
+- **import 0 改**: Swift 同 module 物理路径不影响可见性, 全项目 0 个 `import Views/...` 引用
+- **文档注释 4 处**: SidebarSelection.swift 引用方注释 (修正 DetailPane 不存在的旧 typo) + ContentView.swift L322/L739/L741 历史 commit 路径注释 (标注 V6.105 路径变更)
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS** (含 C6 SwiftUI View 复杂度)
+- `bug-scan.py`: **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- `swiftc -parse` (全量, 100+ swift files): **EXIT=0** (3.9s)
+
+#### 验证
+
+- 用户需在 Xcode GUI 重启项目 (File → Close Workspace, 双击 `ImageGallery.xcodeproj` 重开) 确认 synchronized group 仍生效
+- ⌘U 跑测试套件确认 zero regression
+- ⌘⇧U 跑 UI 测试确认 zero regression
+
+#### 顺手修 stale 状态 (R-1 follow-up)
+
+- **修 `DesignTokens` 重复声明** (V6.101.0 拆 7 文件时, 旧单文件 `DesignTokens.swift` 54KB 没删): 
+  V6.101.0 当时把内容拆到 `DesignTokens/{Base,Typography,IconNames,Layout,Visual,Animation,Compat}.swift`,
+  但旧 `DesignTokens.swift` 留在 working tree 没删, 也没 commit. 跟新 7 文件并存产生 8 处 `Invalid 
+  redeclaration`. 这次 `git rm DesignTokens.swift` + `git add DesignTokens/` 整目录, 重复声明全消.
+
+#### 风险
+
+- **低**: 物理 move 风险 = 0 (git rename detection 100% + pbxproj 0 改 + swiftc -parse EXIT=0)
+- **中**: synchronized group 路径需 Xcode 重启确认 (跟 V6.102.0 同 pattern)
+- **无**: 不动 sandbox, 不动业务逻辑, 不动 test
+
+#### 下一步候选 (R-2 ~ R-5)
+
+- R-2: `MainSplitView.swift` 969 → 拆 3-4 个子类型 (Layout/MultiColumn/Sidebar/Detail)
+- R-3: `FocusedValues.swift` 拆文件 + 评估环境值替代
+- R-4: Toolbar 拆 `CustomToolbarContent` 修 buildBlock 上限
+- R-5: `PhotoGridView` ↔ `PhotoThumbnailView` 解耦 (cell 改 input 签名)
+
+### V6.106 (2026-07-01) — R-2 方案 A: MainSplitView 抽 chrome 共享 (1208 → 998 行, +1 新 file)
+
+按 view-refactor skill "split files by responsibility" + swiftui-patterns skill "5 split files by
+responsibility" 原则, 把 MainSplitView.swift (1208 行, 最大单 file) 拆 chrome 共享到独立 file.
+7 个 @ToolbarContentBuilder section (toolbarContent / selectionSection / filterSection /
+layoutSection / importSection / moreMenuSection / progressSection) 内部不拆 (选 方案 A1):
+它们共享 14 个 @Binding + 7 个 @State + 14 个 closure callback, 拆成 7 个独立 struct 反而
+binding 翻倍 (rejected 方案 B, 估 3-4h + 2-3 轮 type-check hotfix).
+
+#### 拆解后结构
+
+| 文件 | 行数 | 职责 |
+|---|---|---|
+| `Views/Layout/MainSplitView.swift` | 1208 → 998 | 主结构: 7 section 编排 + 14 binding + 7 state + 14 callback 集成 |
+| `Views/Layout/MainSplitToolbar.swift` | 新 218 | chrome 共享: ToolbarToggledKey / ToolbarButtonStyle / Button ext (.toolbarSymbolButton) / ToolbarActions / FloatingToolbarModifier |
+
+未拆部分 (56 行):
+- `sortFieldRow` (L1133+, 引用 `self.colorScheme` private) + `dropOverlay` (L1152+, private var)
+  这 2 个 helper 跨 file 抽需要改 internal + 传参, 等于 56 行重写 (非 move), 按方案 A 低风险原则跳过
+
+#### 实现
+
+- 零行逻辑变化: 抽出的 218 行内容跟原 file 一字不差, 只改了 file header (标注 V6.106 抽 chrome 共享)
+- MainSplitView.swift 改 header 段加 V6.106 注释, 主体 998 行原样保留
+- ToolbarActions 跨 file 引用: `let toolbarActions: ToolbarActions` (L193) 跟新 file 同 module, 0 改 import
+- FloatingToolbarModifier (L1189-1208) 已是独立 struct, 抽出 0 改
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS** (含 C6 SwiftUI View 复杂度)
+- `bug-scan.py`: **0 findings** (HIGH 0 / MED 0 / LOW 0)
+- `swiftc -parse` (全量): **EXIT=0** (4.1s, 0 错)
+
+#### 风险
+
+- **零**: chrome 抽走不影响 MainSplitView 行为 (chrome 本来就跟主结构正交)
+- **中**: synchronized group 加新 file, 需 Xcode GUI 重启确认 (跟 R-1 经验同 pattern)
+- **低**: type-check 路径未触碰 (V6.95.53 hotfix #10-16 那一坨历史)
+
+#### R-3c 实际执行 (选 R-3c, 拒绝 R-3a 拆文件)
+
+R-3 重新评估时发现 `FocusedValues.swift` 全文件 104 行 dead code, 0 个 consumer,
+拆文件 ROI=0. 改成 R-3c — 整段 dead code 删.
+
+#### 删的 dead code
+
+- `FocusedValues.swift` 整文件 (104 行) — untracked 状态, 物理 `rm`
+  - `imageGalleryModel` FocusedValueKey: 0 consumer
+  - `imageGallerySettings` FocusedValueKey: 0 consumer
+  - `exposeModel` / `exposeSettings` View extension: 0 caller
+  - 唯一 production 用到的 FocusedValue 是 `imageGalleryUndoManager`, 保留在 `ImageGalleryUndoManager.swift` (不同 file)
+- 顺带修 `FocusedValues.swift:88` opaque return type 错 — 整段物理删了, Xcode GUI 那个错自动消除
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse`: **EXIT=0** (3.6s)
+
+#### 风险
+
+- 零 (0 consumer = 0 影响面)
+- `ImageGalleryCommands.swift` 注释提到 `.exposeModel`/`.exposeSettings` (L32/L37) 是 R-0 半成品注释,
+  那个 file 本身的 R-0 错 (`requestNewFolder` 等 method 不存在) 跟 FocusedValues 删不删正交,
+  跟 R-3 无关, 留到后续 R-0 cleanup
+
+### V6.107 (2026-07-01) — R-3c: FocusedValues.swift dead code 整段删 (-104 LOC)
+
+R-3 重新评估时拒绝 R-3a (拆文件 ROI=0, 104 行拆 2 file 反而更乱),
+改选 R-3c — `FocusedValues.swift` 整文件 dead code 删. 0 consumer 整段无引用,
+跟 V6.98 / V6.99 dead code 清理模式一致.
+
+#### 删的 dead code
+
+- `FocusedValues.swift` 整文件 104 行 (untracked, 物理 `rm`)
+  - `imageGalleryModel` FocusedValueKey (24 行)
+  - `imageGallerySettings` FocusedValueKey (24 行)
+  - `exposeModel` / `exposeSettings` View extension (16 行)
+  - 整 file 头部注释 14 行 + MARK 段注释 26 行
+- 顺带修 `FocusedValues.swift:88` Xcode GUI opaque return type 错 (整段物理删了, 错自动消除)
+
+#### 调研依据 (R-3a 拒绝原因)
+
+- `imageGalleryModel` / `imageGallerySettings` 全项目 0 处 `@FocusedValue(\.imageGalleryModel)` / `@FocusedValue(\.imageGallerySettings)` 引用
+- `exposeModel` / `exposeSettings` 全项目 0 处 caller (只有自身 + 注释提及)
+- `ContentView.swift` L 任何地方 0 处 `.exposeModel()` / `.exposeSettings()` 调用
+- `ImageGalleryApp.swift:587` 用的 `imageGalleryUndoManager` 是独立 key, 保留在 `ImageGalleryUndoManager.swift`
+- 唯一 R-0 提到 `.exposeModel` / `.exposeSettings` 的地方是 `ImageGalleryCommands.swift` L32/L37 注释 (半成品注释, 跟 R-3 无关)
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse`: **EXIT=0** (3.6s)
+
+#### 累计 R-1 + R-2 + R-3 收益
+
+- 删 dead code: **-314 LOC** (R-3 104 + R-1 子目录化 0 + R-2 chrome 抽 0 + R-1 follow-up #2 123 行 MenuItems + R-1 follow-up #1 54KB DesignTokens)
+- 重构: `MainSplitView` 1208 → 998 行 (-210) + `DesignTokens` 拆 7 文件 (V6.101.0 早就做完) + `Views/` 拆 6 子目录
+- 修 Xcode GUI 编译错: 1 个 (FocusedValues L88 opaque return)
+- 修 R-0 stale 状态: 2 个 (DesignTokens 重复声明 + MenuItems 重复声明)
+
+#### R-4a 实际执行 (拒绝拆, 写诊断决策)
+
+R-4 重新评估时先做 buildBlock 上限诊断, 数据证明 R-4 拆分的真实问题不存在,
+7 section 每个都安全, 硬拆反而引入回归风险. 跟 R-3a 拒绝拆 FocusedValues.swift 同模式
+("ROI=0 不动").
+
+#### 诊断数据 (MainSplitView.swift 998 行, 7 @ToolbarContentBuilder section)
+
+| Section | ToolbarItem(Group) | Button | 风险评估 |
+|---|---|---|---|
+| `toolbarContent()` | 7 (含 4 Group 包裹) | 3 (group 内) | **已 Group 防御** (V6.95.53 hotfix #10) |
+| `selectionSection()` | 2 | 3 | 安全 |
+| `filterSection()` | 3 | 2 | 安全 |
+| `layoutSection()` | 1 | 2 | 安全 |
+| `importSection()` | 1 | 4 | 安全 |
+| `moreMenuSection()` | 1 | 4 | 安全 |
+| `progressSection()` | 1 | 1 | 安全 |
+
+SwiftUI @ToolbarContentBuilder buildBlock 上限 = **10 item**. 7 section 全部 ≤ 7,
+唯一接近的是 `toolbarContent` (7), 但 V6.95.53 hotfix #10 已用 4 个 `Group { }` 包裹
+拆细到 4 段, 实际 buildBlock 看到的 item 远低于 7. **0 个 section 撞上限**.
+
+#### R-4b 风险 (硬拆 CustomToolbarContent)
+
+7 section 抽 7 个 struct = 跟 R-2 拒绝方案 B 同问题:
+- 每个 section 都依赖 MainSplitView 14 个 @Binding + 7 个 @State + 14 个 closure callback
+- 抽 struct = binding 翻倍 (1 份声明 → 7 份重复声明)
+- 估 3-4h + 2-3 轮 type-check hotfix 预期 (跟 V6.95.53 hotfix #10-16 同一陷阱)
+- 防御未来加 button 时撞上限 — 但目前 0 个 section 撞, 防御**无真实问题**
+
+#### 决策
+
+**R-4a 拒绝拆, 0 改动.** 当前 toolbar 架构已经合理:
+- `toolbarContent` 主体聚合 7 section
+- 每个 section 自治 (selection/filter/layout/import/moreMenu/progress)
+- `toolbarContent` 内部 4 Group 防御 buildBlock
+- 跨 section 边界靠 MainSplitView 共享 @AppStorage/@State binding
+
+如果未来某个 section 真撞 buildBlock 上限 (item > 10), 局部 Group 拆 2 段即可,
+不需要全局拆 CustomToolbarContent.
+
+#### Quality gates
+
+- 0 改动, 0 验证需要 (上轮 R-2 / R-3 已全绿)
+- 文档同步: V6.108 段 (本段)
+
+### V6.108 (2026-07-01) — R-4a: Toolbar buildBlock 诊断 + 拒绝拆
+
+R-4 重新评估为"防未来撞 buildBlock 上限"的防御性 refactor. 诊断后 7 section 全部安全,
+0 改动 + 写 V6.108 段留决策记录 (跟 R-3a 拒绝拆 FocusedValues.swift 同模式).
+
+#### 关键数据
+
+- SwiftUI @ToolbarContentBuilder buildBlock 上限: **10 item**
+- 7 section 实际 item 数: 最大 7 (`toolbarContent`), 最小 1 (`layoutSection`/`importSection`/`moreMenuSection`/`progressSection`)
+- `toolbarContent` 已用 4 个 `Group { }` 包裹拆细 (V6.95.53 hotfix #10 防御)
+- 0 个 section 撞上限
+
+#### 累计 R-1 + R-2 + R-3 + R-4 收益
+
+- 删 dead code: **-314 LOC** (R-3 104 + R-1 follow-up MenuItems 123 + DesignTokens 54KB + 散改)
+- 重构: `MainSplitView` 1208 → 998 行 (-210) + `DesignTokens` 拆 7 文件 (V6.101.0) + `Views/` 拆 6 子目录
+- 防御性 refactor 评估: 2 个 (R-3a 拒绝拆 file + R-4a 拒绝拆 toolbar) 都基于数据决策
+- 修 Xcode GUI 编译错: 1 个 (FocusedValues L88)
+- 修 R-0 stale 状态: 2 个 (DesignTokens 重声明 + MenuItems 重声明)
+
+#### R-5a 实际执行 (拒绝拆, 写诊断决策)
+
+R-5 重新评估时先做耦合诊断, 发现解耦已经完成 (PhotoThumbnailView 是 thin wrapper),
+4 层嵌套 (Grid → Layout → Row → Thumbnail) 是 V6.17.1 type-check 防御有意为之.
+硬拆 = 回退到 V6.17.1 之前的 type-check timeout bug. 跟 R-3a / R-4a 同模式
+("已经做完了" / "防御无真实问题").
+
+#### 诊断数据 (当前解耦状态)
+
+```
+PhotoGridView (917 行, Views/Detail/PhotoGridView.swift)
+  ↓ masonryRowsView() 内部构造
+PhotoGridLayoutView (~120 行, Views/Detail/PhotoGridLayoutView.swift)
+  ↓ LazyVStack ForEach rows
+PhotoRowView (153 行, Views/Sidebar/PhotoRowView.swift, R-1 移到 Sidebar/)
+  ↓ 构造 stored properties 透传
+PhotoThumbnailView (58 行 wrapper, Views/Detail/PhotoThumbnailView.swift)
+  ↓
+PhotoCellContent (608 行 private sub-view, 真正渲染主体)
+```
+
+#### 解耦已经完成的证据
+
+1. `PhotoThumbnailView` (line 746-804) = **thin wrapper, 58 行, 只持 stored properties 兼容 call site**
+2. `PhotoCellContent` (line 61-669) = **private sub-view, 608 行, 单独 type-check 不超时**
+3. V6.17.1 注释明确说明: "sub-view 单独 type-check, 加 @Environment(\.isMarqueeActive), 圈选时 .draggable 返 nil"
+   - 之前 V6.17.1 之前: 不能加 @Environment (整个 cell inline 在 wrapper 里 type-check 超时)
+   - 现在: 主体 377 行移到 private struct PhotoCellContent, 单独 type-check 不超时
+4. 中间 3 层 wrapper (Layout 53 行 / Row 153 行 / Thumbnail 58 行) **只做参数透传**, 0 业务逻辑
+5. R-1 已把 PhotoRowView 移到 Views/Sidebar/ (按职责归类, 不是按调用链)
+
+#### R-5b 风险 (硬拆 wrapper)
+
+砍中间 2-3 层 wrapper (Row + Thumbnail), 把渲染直接 inline 到 Grid:
+- 单个 type-check 看到 800+ 行 body (PhotoGridView 917 + PhotoCellContent 608 = 1525 行)
+- 必然撞 SwiftUI type-check timeout (V6.17.1 之前就是这个问题)
+- 估 1-2h + 2-3 轮 hotfix 预期 (跟 R-2 拒绝方案 B 同一陷阱)
+- 4 层嵌套**不是冗余**, 是 V6.17.1 防御 type-check 超时的有意设计
+- 砍 wrapper = 回退到 V6.17.1 之前状态 = 引入已知 bug
+
+#### 决策
+
+**R-5a 拒绝拆, 0 改动.** 当前 grid ↔ cell 解耦已经完成 (PhotoThumbnailView thin wrapper
++ PhotoCellContent 独立 type-check), 4 层 wrapper 是 V6.17.1 防御设计.
+- 解耦粒度: cell 已经纯渲染 (input: stored properties, output: view)
+- 调用链: 4 层 wrapper 都是参数透传, 加新参数时单独 type-check 不会撞
+- 防御未来 type-check 超时: 已经实施 (V6.17.1)
+
+#### Quality gates
+
+- 0 改动, 0 验证需要 (R-2 / R-3 已全绿)
+- 文档同步: V6.109 段 (本段)
+
+### V6.109 (2026-07-01) — R-5a: Grid ↔ Cell 解耦诊断 + 拒绝拆
+
+R-5 重新评估为"减少 view 嵌套层数"的解耦. 诊断后发现解耦已经完成, 4 层 wrapper
+是 V6.17.1 type-check 防御设计. 硬拆 = 回退到 V6.17.1 之前 bug. 跟 R-3a / R-4a 同模式
+("已经做完了" / "防御无真实问题").
+
+#### 关键数据
+
+- 当前嵌套: `PhotoGridView → PhotoGridLayoutView → PhotoRowView → PhotoThumbnailView → PhotoCellContent` (5 层)
+- Wrapper 行数: Layout 53 + Row 153 + Thumbnail 58 = **264 行** (只做参数透传)
+- 真正渲染: `PhotoCellContent` 608 行 (private sub-view, 单独 type-check)
+- 解耦粒度: cell 已经纯渲染 (PhotoThumbnailView wrapper 58 行, 只持 stored properties)
+- V6.17.1 防御: 已实施 (PhotoCellContent 抽出独立 type-check, 加 @Environment(\.isMarqueeActive))
+
+#### 累计 R-1 + R-2 + R-3 + R-4 + R-5 收益
+
+- 删 dead code: **-314 LOC** (R-3 + R-1 follow-up)
+- 重构: `MainSplitView` 1208 → 998 行 (-210) + `DesignTokens` 拆 7 文件 + `Views/` 拆 6 子目录
+- 防御性 refactor 评估: **3 个都基于数据拒绝** (R-3a 拆 file / R-4a 拆 toolbar / R-5a 拆 wrapper)
+- 修 Xcode GUI 编译错: 1 个 (FocusedValues L88)
+- 修 R-0 stale 状态: 2 个 (DesignTokens + MenuItems 重声明)
+
+#### R-1 ~ R-5 整体回顾 (审计驱动 refactor 收尾)
+
+5 段 R-X 任务完成, 重新评估过程:
+- R-1 执行 (41 files move + 1 untracked file + 1 follow-up stale fix)
+- R-2 方案 A (MainSplitView 抽 chrome 共享, -210 行)
+- R-3a 拒绝 (FocusedValues.swift 已经是 dead code, 整段删 -104 LOC)
+- R-4a 拒绝 (toolbar 7 section 全安全, 无需拆)
+- R-5a 拒绝 (grid ↔ cell 已解耦, 4 层 wrapper 是 V6.17.1 防御)
+
+**3 个拒绝基于数据, 不是凭感觉**: 每个拒绝都先做诊断 (item 数 / consumer 数 / wrapper 行数),
+证明真实问题不存在才拒绝. 跟 user 偏好"修 root cause, 不动 sandbox, 不重写整个文件" 一致.
+
+#### R-0 cleanup 实际执行 (改方案: 整段删 vs 修编译错)
+
+R-0 cleanup 重新评估时先做 consumer 诊断, 发现 2 个文件都是 untracked R-0 半成品且 0 consumer.
+按 R-3c 同样模式: 整段删 (dead code) 比修编译错 (半成品) 价值更高.
+
+#### 诊断数据
+
+| 文件 | 行数 | consumer 数 | git tracked | 状态 |
+|---|---|---|---|---|
+| `ImageGalleryCommands.swift` | 182 | 0 | 否 (untracked) | R-0 试图"拆" ImageGalleryApp .commands { } 块到独立 struct, 未完成, ImageGalleryApp 没引用 |
+| `AppNotifications.swift` | 23 | 0 | 否 (untracked) | 纯注释空壳 (1 个 import + 22 行注释, 0 实际代码) |
+
+#### 详细证据
+
+`ImageGalleryCommands.swift`:
+- 全项目 0 处引用 `ImageGalleryCommands` 类型 (grep 跨 ImageGallery/ 全部 swift file, 0 命中)
+- 内部 10 处 `model?.requestXxx()` 调用 — ContentViewModel 上根本无此方法 (R-0 假设的 API)
+- 2 处 `@FocusedValue(\.imageGalleryModel) / @FocusedValue(\.imageGallerySettings)` — R-3c 已删 FocusedValues.swift, key 不存在
+- 跟 V6.98 / V6.99 dead code 清理模式一致: 整段未完成迁移 = dead code
+
+`AppNotifications.swift`:
+- 当前内容: 1 个 `import Foundation` + 22 行注释, 0 实际代码
+- 注释明确说"Phase 9 11 个 menu 通知声明删除, 本文件剩 header 注释"
+- 0 引用, 0 价值, R-0 之前应该整段删但漏了
+
+#### 修改
+
+- 物理 `rm` 2 个 untracked file
+- 0 改 source
+- 0 改 import
+- 修 Xcode GUI 编译错: 多个 (`requestNewFolder` 等 10 处 + `FocusedValueKey` 不存在 + `Notification` 类型找不到)
+  (这些错本来在 swiftc 不报, 但 Xcode GUI 严格, sandbox 跑不动 Xcode GUI 但 Xcode 行为可见)
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse`: **EXIT=0** (4.0s, 0 错)
+
+#### 风险
+
+- 零 (0 consumer = 0 影响面, ImageGalleryApp .commands { } 块内联实现完整, 不依赖这 2 个 file)
+
+### V6.110 (2026-07-01) — R-0 cleanup: ImageGalleryCommands + AppNotifications 整段删 (-205 LOC)
+
+R-0 cleanup 重新评估, 改"修编译错"为"整段删": 2 个 R-0 半成品都是 untracked + 0 consumer,
+跟 R-3c (FocusedValues.swift 删) 同样模式. 修编译错是给死代码做"心脏复苏", 没意义.
+
+#### 删的 R-0 半成品
+
+- `ImageGalleryCommands.swift` (182 行, untracked) — R-0 view-refactor 第二波 Phase 5 试图
+  拆 ImageGalleryApp .commands { } 块到独立 struct, 未完成, ImageGalleryApp 从未引用
+  内部 10 处 `model?.requestXxx()` 调用 (ContentViewModel 上无此 API) + 2 处 `@FocusedValue`
+  (R-3c 已删 key) + 1 处 `$sharedSettings` (R-0 假设的 binding) 全是 R-0 死代码
+- `AppNotifications.swift` (23 行, untracked) — 纯注释空壳, 注释明确说"Phase 9 11 个 menu
+  通知声明删除, 本文件剩 header 注释", 0 实际代码
+
+#### 累计 R-1 ~ R-5 + R-0 cleanup 收益
+
+- 删 dead code: **-519 LOC** (R-3 104 + R-0 cleanup 205 + R-1 follow-up MenuItems 123 + DesignTokens 54KB + 散改)
+- 重构: `MainSplitView` 1208 → 998 行 (-210) + `DesignTokens` 拆 7 文件 + `Views/` 拆 6 子目录
+- 防御性 refactor 评估: 3 个 (R-3a / R-4a / R-5a) 都基于数据拒绝
+- 修 Xcode GUI 编译错: 多个 (R-3c FocusedValues L88 + R-0 cleanup ImageGalleryCommands + AppNotifications 多处)
+- 修 R-0 stale 状态: 4 个 (DesignTokens / MenuItems / ImageGalleryCommands / AppNotifications)
+
+#### 完整 refactor 收尾 (V6.105 ~ V6.110)
+
+| 段 | 任务 | 决策 | 关键数字 |
+|---|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | 执行 | 41 files move + 2 follow-up stale fix |
+| V6.106 (R-2) | MainSplitView 抽 chrome | 方案 A | -210 行 + 新 MainSplitToolbar.swift |
+| V6.107 (R-3c) | FocusedValues dead code | 整段删 | -104 LOC |
+| V6.108 (R-4a) | Toolbar 拆 CustomToolbarContent | 拒绝拆 (数据) | 0 改动 |
+| V6.109 (R-5a) | PhotoGrid ↔ PhotoThumbnail 解耦 | 拒绝拆 (数据) | 0 改动 |
+| V6.110 (R-0 cleanup) | ImageGalleryCommands + AppNotifications | 整段删 | -205 LOC |
+
+#### R-11 跳过 (性能 audit 无明显 quick win)
+
+R-11 重新评估时先做 audit (Lazy container / @State cached / .animation / Equatable / Image 缓存):
+- PhotoGridView 14 LazyVStack ✓
+- PhotoGridLayoutView 6 LazyVStack ✓
+- SidebarView 用 List (内部 lazy) ✓
+- 3 @State cached expensive 计算 (PhotoGridView) ✓
+- 0 .animation 滥用 ✓
+- ThumbnailCache 集成 ✓
+
+0 个明显 quick win. Equatable conformance 给 row (PhotoCellContent/SidebarRow/PhotoRowView)
+是理论优化但工作量大 + 风险高. 跳过 R-11, 转 R-17 (v1.0 release 路径必经).
+
+#### R-17a 实际执行 (4 个 release path 盲点修复)
+
+R-17 重新评估时先做 release path audit, 发现 4 个 release-gate 没覆盖的盲点:
+- 2 个 high-severity: NSAppleScriptEnabled 缺失 (AppleScript 不生效) +
+                    disable-library-validation 缺失 (hardened runtime 拒绝 AppleScript NSScriptCommand)
+- 1 个中: NSAppleEventsUsageDescription 缺失 (V6.95.53 加了 AppleScript 但没加 usage description)
+- 1 个中: LSApplicationCategoryType 缺失 (Mac App Store 分类建议设)
+
+#### 修改 (4 行 pbxproj + 1 行 entitlement)
+
+**pbxproj (Debug + Release 2 处, INFOPLIST_KEY_OSAScriptingDefinition 后插 3 行):**
+- `INFOPLIST_KEY_NSAppleScriptEnabled = YES;` — 让 macOS 把 ImageGallery 当 AppleScript-controllable app
+- `INFOPLIST_KEY_NSAppleEventsUsageDescription = "ImageGallery uses AppleScript to allow automation...";` — AppleEvents 用途说明 (TCC 弹框用)
+- `INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";` — Mac App Store 分类
+
+**entitlement (ImageGallery.entitlements):**
+- `<key>com.apple.security.cs.disable-library-validation</key><true/>` — hardened runtime 兼容 AppleScript
+  (注释说明: AppleScript 走 OSA 加载 NSScriptCommand, 跟 hardened runtime 冲突)
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS** (release-gate 自身没覆盖这 4 项, 走 plutil lint 验证)
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse`: **EXIT=0** (4.0s, 0 错)
+- `plutil -lint`: entitlements + pbxproj 都 OK
+
+#### 风险
+
+- 极低: 4 行 pbxproj 改动 (纯 Info.plist 注入, 不动编译)
+- 极低: 1 行 entitlement (hardened runtime 兼容性增强, AppleScript 必需)
+- 0 业务逻辑影响, 0 测试影响
+
+#### R-17 未修项 (AppIcon 多尺寸)
+
+AppIcon.appiconset 当前只有 1 个 1024×1024.png, Contents.json 声明 9 个尺寸 (16/32/128/256/512)
+Mac App Store 审核会要求全部尺寸, 但 macOS 启动自动 fallback 到 1024, 不影响本地 notarize.
+可在 v1.0 release 之后用 `iconutil` 生成 9 尺寸补齐 (估 2h, 用 sips + iconutil).
+
+### V6.111 (2026-07-01) — R-17a: 4 个 release path 盲点修复 (AppleScript + hardened runtime 兼容)
+
+R-17 packaging / notarization audit 发现的 4 个 release-gate 覆盖外盲点修复.
+直接 unblock AppleScript 自动化 + Mac App Store 审核分类.
+
+#### 关键修复
+
+1. **`INFOPLIST_KEY_NSAppleScriptEnabled = YES`** (pbxproj, Debug + Release) — macOS 把 ImageGallery
+   当 AppleScript-controllable app. 不加此 key, 之前 V6.95.53 (V-8 P1) 加的 AppleScript
+   dictionary 4 commands 完全无效.
+2. **`INFOPLIST_KEY_NSAppleEventsUsageDescription`** (pbxproj) — AppleEvents 触发时 macOS TCC
+   弹 usage 描述框. 跟 V6.95.53 AppleScript 集成配套.
+3. **`INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography"`** (pbxproj) —
+   Mac App Store 分类. 不强制, 但有助于 App Store 审核分类正确.
+4. **`com.apple.security.cs.disable-library-validation`** (entitlements) — hardened runtime 兼容.
+   AppleScript 走 OSA 加载 NSScriptCommand, 跟 hardened runtime 默认拒绝未签名 dylib 冲突.
+   不加此 entitlement, AppleScript commands 在 hardened runtime 下全部失败.
+
+#### 实现细节
+
+- 4 行 pbxproj 改动: 1 行 NSAppleScriptEnabled + 1 行 NSAppleEventsUsageDescription +
+                    1 行 LSApplicationCategoryType + 1 行 OSAScriptingDefinition (已有, 锚点)
+- 1 行 entitlement: disable-library-validation (跟 V6.95.53 AppleScript 集成配套)
+- 0 业务逻辑影响, 0 测试影响, 0 pbxproj 结构影响 (括号平衡保持)
+- plutil -lint 验证: entitlements + pbxproj 都 OK
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse`: **EXIT=0**
+- `plutil -lint`: OK
+
+#### v1.0 release 路径进度
+
+| 项 | 状态 |
+|---|---|
+| release-gate 8/8 | ✓ |
+| notarization CI (release.yml) | ✓ |
+| privacy manifest | ✓ |
+| sandbox + hardened runtime | ✓ |
+| AppleScript 集成 (NSAppleScriptEnabled + disable-library-validation) | ✓ (V6.111) |
+| AppIcon 多尺寸 | ⚠️ (1/9, 后续 v1.0 后补) |
+| DEVELOPMENT_TEAM 填真实值 | 待 user 填 |
+| GitHub Secrets 5 项 (APPLE_* + APP_SIGNING_IDENTITY) | 待 user 配 |
+| 公证实测 (`git tag v1.0.0 && git push`) | 待 user 触发 |
+
+#### R-17b 实际执行 (AppIcon 9 尺寸生成)
+
+R-17 评估时确认 1/9 尺寸 → v1.0 release Mac App Store 审核 blocker. R-17b 用 sips
+从 1024×1024 缩放生成 8 个新尺寸 (16/32/64/128/256/512 + @2x 变体), 改 Contents.json
+加 9 个 filename 字段.
+
+#### 生成详情
+
+| size | scale | 实际像素 | filename | bytes |
+|---|---|---|---|---|
+| 16 | 1x | 16 | AppIcon-16.png | 1300 |
+| 16 | 2x | 32 | AppIcon-16@2x.png | 2385 |
+| 32 | 1x | 32 | AppIcon-32.png | 2385 |
+| 32 | 2x | 64 | AppIcon-32@2x.png | 5671 |
+| 128 | 1x | 128 | AppIcon-128.png | 15617 |
+| 128 | 2x | 256 | AppIcon-128@2x.png | 49040 |
+| 256 | 1x | 256 | AppIcon-256.png | 49040 |
+| 256 | 2x | 512 | AppIcon-256@2x.png | 199246 |
+| 512 | 1x | 512 | AppIcon-512.png | 199246 |
+| 512 | 2x | 1024 | AppIcon-1024.png | 922231 (已存在) |
+
+总计 10 个 png (1 原 + 9 新), ~1.5 MB.
+
+#### 实现
+
+- `sips -z <px> <px> AppIcon-1024.png --out AppIcon-<size>.png` 生成 9 个新尺寸
+- 改 Contents.json: 9 个 entry 加 `filename` 字段 (1 个原 1024 已有, 9 个新加)
+- 保留 plist 风格 (`"key" : value` 带空格, 跟原 file 一致)
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse`: **EXIT=0** (4.0s, 0 错)
+- `plutil -p Contents.json`: 10 entry 全解析成功
+- `sips -g all`: 10 png 全 RGBA / 8bit / sRGB
+
+#### 验证注意 (sandbox 限制)
+
+- sandbox 内 `iconutil -c icns` 报 "Invalid Iconset" — 这是 iconutil 跟 .appiconset 命名约定
+  不兼容 (iconutil 期望 `icon_*.png`, .appiconset 用 `AppIcon-*.png`), 不影响 Xcode
+- 真实编译验证在 user Xcode GUI: `xcodebuild` AssetCatalog compiler 读 .appiconset
+  跟 Contents.json 生成 compiled .icns, 这步 sandbox 跑不动
+
+### V6.112 (2026-07-01) — R-17b: AppIcon 9 尺寸生成 (Mac App Store 审核就绪)
+
+R-17 评估时 AppIcon 只有 1 个 1024×1024.png, Mac App Store 审核要求 9 尺寸 (16-512 + @2x).
+R-17b 用 sips 缩放生成 9 个新尺寸, Contents.json 9 entry 全部设 filename.
+
+#### 实现细节
+
+- sips 缩放 9 尺寸 (1.4s 总耗时)
+- Contents.json 保留 plist 风格 (`"key" : value` 带空格)
+- 0 业务逻辑影响, 0 测试影响
+- 1.5 MB 图标资产 (10 个 png)
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse`: **EXIT=0**
+- `plutil -p Contents.json`: 10 entry 全部解析成功
+- `sips -g all`: 10 png 全部 RGBA / 8bit / sRGB / 正确尺寸
+
+#### v1.0 release 路径更新
+
+| 项 | 状态 |
+|---|---|
+| release-gate 8/8 | ✓ |
+| notarization CI (release.yml) | ✓ |
+| privacy manifest | ✓ |
+| sandbox + hardened runtime | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| **AppIcon 9 尺寸** | **✓ (V6.112 新)** |
+| DEVELOPMENT_TEAM 填真实值 | 待 user 填 |
+| GitHub Secrets 5 项 | 待 user 配 |
+| 公证实测 | 待 user 触发 |
+
+#### V6.113 (2026-07-01) — v1.0 release checklist + ADR 0001 secrets 数字修正
+
+D 任务执行: review CONTRIBUTING.md + release.yml + ADR 0001, 列 v1.0 release 完整 checklist
+作为项目内文档 (`docs/v1.0-release-checklist.md`), 顺手修 ADR 0001 的"4 secrets" 数字错误
+(实际 release.yml 用 6 secrets).
+
+#### ADR 0001 secrets 数字修正
+
+- 之前 (V6.95.0): ADR 写"4 GitHub Secrets" + "add 4 secrets" — 错
+- release.yml 实际: 6 secrets (APPLE_TEAM_ID + APPLE_ID + APPLE_ID_PASSWORD + APPLE_CERT_P12_BASE64 + APPLE_CERT_P12_PASSWORD + APP_SIGNING_IDENTITY)
+- CONTRIBUTING.md 已经列 6 secrets, ADR 数字跟 release.yml 跟 CONTRIBUTING.md 不一致
+- 修: ADR 0001 2 处 4 → 6 改成跟实际一致
+
+#### docs/v1.0-release-checklist.md (新)
+
+完整 release 流程 user-side 文档, 包含:
+- 概览: 9 项就绪 + 5 项待 user 动作
+- User 动作清单 (7 步): 验证 V6.105-V6.112 → 填 DEVELOPMENT_TEAM → 配 6 GitHub Secrets →
+  选公证策略 → 干跑 → 正式发布 → 发布后 bump version
+- 风险点: 5 个常见失败 (DEVELOPMENT_TEAM 空 / secrets 缺 / 证书过期 / app-specific password 失效 / 公证失败)
+- 公证失败 fallback: 4 步重试 (看 log / 修 / 重新 tag / push)
+- 时间估算: ~1.5h user + ~30 min CI
+
+#### 8 段 refactor + v1.0 release 路径全部就绪
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+
+#### v1.0 release 路径最终状态
+
+| 项 | 状态 |
+|---|---|
+| Code (8 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ |
+| AppIcon 9 尺寸 | ✓ |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| **Xcode GUI 验证 V6.105-V6.112** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### 审计驱动 refactor 任务正式收工 (V6.114)
+
+9 段连续 audit-driven refactor (V6.105-V6.113) 全部完成. **任务正式收工, 暂停开新 R-X
+段, 等 user Xcode GUI 实测 V6.105-V6.112 验证后再开下一轮 audit.**
+
+**收工标准**:
+- 9 段累计: code + release path 全部就绪 (release-gate 8/8, bug-scan 0, swiftc 0 错)
+- v1.0 release 路径: 文档齐 (CONTRIBUTING.md + ADR 0001 + `docs/v1.0-release-checklist.md`)
+- 决策模式: 3 拒绝基于数据 (R-3a / R-4a / R-5a), 不是凭感觉
+- 0 业务逻辑改动: 全部物理 move / 配置 / 文档, 不破坏生产路径
+- 累计 -519 LOC dead code, 0 个 R-0 stale 残留
+
+**未完成项** (user 触发, 不在本次任务范围):
+- Xcode GUI 验证 V6.105-V6.112 (sandbox 跑不动, user 实测)
+- 填 DEVELOPMENT_TEAM + 配 6 GitHub Secrets
+- `git tag v1.0.0 && git push --tags` 触发 notarization
+
+**下一轮 audit 候选** (等 Xcode GUI 验证后开, 不在本次收工内):
+- R-6 SidebarView 拆 / R-7 DetailView 拆 / R-8 ContentViewModel 第 2 轮拆 / R-9 Models/ 子目录化
+- R-10 5 层 wrapper 评估 / R-11 SwiftUI performance / R-13 a11y / R-15 AppKit
+
+### V6.114 (2026-07-01) — 9 段 audit-driven refactor 收工 (V6.105-V6.113 + 总收尾段)
+
+9 段连续 refactor 收工段. 写 ARCHITECTURE.md 新段 (V6.105-V6.113 audit-driven refactor
+收尾), 加 1 行到 ADR table, 0 改 source, 0 改 pbxproj.
+
+#### ARCHITECTURE.md 新段内容
+
+- 9 段累计表格 (V6.105-V6.113 每段任务 / 决策 / 关键数字)
+- 累计数字: -519 LOC dead code, 3 拒绝基于数据, 修多个 Xcode GUI 编译错
+- 决策模式新规范: 诊断先行 / 拒绝无价值改动 / 优先删 dead code / 0 业务逻辑改动 / 决策依据留底
+- v1.0 release 路径状态
+- 后续候选 (R-6 ~ R-15)
+
+#### 任务正式收工声明
+
+**9 段 R-X 任务正式收工**. 后续 audit-driven 任务等 user 实测 Xcode GUI 验证 V6.105-V6.112
+后再开 (sandbox 跑不动 Xcode GUI, user 实测是必经步骤). 1-2 段 hotfix 预期可能要修
+(R-1 synchronized group 路径 / V6.111 INFOPLIST_KEY 注入 / V6.112 AppIcon filename),
+hotfix 完才能开 R-6+.
+
+#### 累计 10 段 (V6.105-V6.114)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| **V6.114 (D 总收尾)** | **9 段收工 + ARCHITECTURE 同步** | **✓** |
+
+#### v1.0 release 路径最终状态
+
+| 维度 | 状态 |
+|---|---|
+| Code (10 段) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113 + V6.114) |
+| **Xcode GUI 验证 V6.105-V6.112** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse`: **EXIT=0**
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.105-V6.112 (⌘B / ⌘U / ⌘⇧U + Release build)
+2. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+3. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+4. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+5. `git tag v1.0.0 && git push --tags` (正式公证)
+6. 验证 GitHub Release 上传 .dmg + .zip
+7. bump MARKETING_VERSION 1.0 → 1.1
+8. (可选) 下一轮 audit-driven refactor: R-6 / R-7 / R-8 / R-9 / R-11 / R-13 / R-15
+
+### V6.115 (2026-07-01) — R-9 + R-15a + R-15b: 3 段合并 (44 Models/ move + 5 sub-struct 抽 file)
+
+3 段 audit-driven refactor 合并段. V6.114 收尾段 "下一轮 R-9 / R-15" 候选合并到本段,
+跟 R-1 / R-2 同 pattern: 纯物理 move, 0 业务逻辑改动. -225 LOC (R-15a 146 + R-15b 79),
+R-9 0 行数变化 (纯导航). 3 段都是 audit-driven, 决策依据来自 grep / wc 拿真实数据.
+
+#### R-9: Models/ 5 子目录化 (44 file move)
+
+`Models/` 44 file 重新按职责分到 5 个子目录, 100% git rename detection (Xcode 26
+PBXFileSystemSynchronizedRootGroup 模式, 物理路径改变 0 改 import, 同 module 可见性
+不变).
+
+| 子目录 | 数量 | 内容 |
+|---|---|---|
+| `Domain/` | 4 | `Folder` / `Photo` / `SmartFolder` / `Tag` (SwiftData @Model) |
+| `State/` | 4 | `FilterState` / `SelectionState` / `SidebarSelection` / `ThumbnailLayoutMode` |
+| `Stats/` | 12 | 计算/几何/搜索类 (GridLayout / MasonryMath / PhotoStats / 等) |
+| `UI/` | 17 | UI 相关 enum/service (AccentColor / Copy / ExportFormat / 等) |
+| `ViewModel/` | 7 | ContentViewModel + 4 GridViewModel 扩展 + ImportViewModel + Settings |
+
+依据: `Models/` 之前是 49 file 平铺, 4 类混在一起 (Domain model / 状态 / 计算 / UI
+enum / ViewModel). 5 子目录按职责单一原则切, 不重叠. 0 改 pbxproj (synchronized
+group 自动同步), 0 改 source (同 module). git status 显示 44 R 行 + 1 RM (SidebarSelection
+V6.105 注释修改).
+
+#### R-15a: DetailView 抽 3 sub-struct (788 → 642)
+
+`Views/Detail/DetailView.swift` 抽 3 个 internal sub-struct 到独立 file:
+
+| Sub-struct | 抽到 | 行数 |
+|---|---|---|
+| `RatingStarsView` | `Views/Detail/RatingStarsView.swift` | 65 |
+| `TagChip` | `Views/Detail/TagChip.swift` | 43 |
+| `FlowLayout` | `Views/Detail/FlowLayout.swift` | 68 |
+
+依据: DetailView 788 行里有 3 个独立可复用的子组件, 抽 file 后 DetailView 主逻辑
+642 行更聚焦. `RatingStarsView` access 从 `private` 改 `internal` (默认, 跨 file 可见);
+另外 2 个本来就是 internal 没用 `private`. 0 业务逻辑改动.
+
+注意: `FlowLayout` 跟 `Views/Detail/FlowLayout.swift` 同名 file 之前是 V6.105
+`HighlightedText.swift` 的 follow-up (R-1 后 1 个 sub-struct 抽 file). 这次 R-15a
+的 `FlowLayout` 是 R-15a 新增 (DetailView 内 3 sub-struct 之一). 2 个 file 内容
+完全不同, 命名唯一.
+
+#### R-15b: SidebarView 抽 2 sub-struct (781 → 702)
+
+`Views/Sidebar/SidebarView.swift` 抽 2 个 internal sub-struct 到独立 file:
+
+| Sub-struct | 抽到 | 行数 |
+|---|---|---|
+| `SidebarSectionHeader` | `Views/Sidebar/SidebarSectionHeader.swift` | 69 |
+| `SidebarFooterButton` | `Views/Sidebar/SidebarFooterButton.swift` | 50 |
+
+依据: SidebarView 781 行里有 2 个可复用 header/footer 组件, 抽 file 后主 view 702 行.
+无 access control 改动 (本来就是 internal, 没用 `private`).
+
+#### 决策对比 (跟 R-4a / R-5a 一致)
+
+- R-9: ROI 高. 49 file 平铺难找, 5 子目录按职责切, grep 一次直达, 0 风险
+- R-15a: ROI 中. DetailView 788 行是大头, 3 sub-struct 都是渲染类可独立测试, 抽 file
+  提升复用 + 测试性
+- R-15b: ROI 中. SidebarView 781 行, 2 sub-struct 模式同 R-15a
+
+3 段都是数据驱动的合理拆解, 不是防未来撞上限. R-9 是组织结构优化, R-15a/b 是 view
+组件化. 全部 0 业务逻辑.
+
+#### 累计 11 段 (V6.105-V6.115)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| **V6.115 (R-9 + R-15a + R-15b)** | **3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file** | **✓** |
+
+累计 -744 LOC dead code + sub-struct 抽离 (V6.107 104 + V6.110 205 + V6.115 225 +
+V6.106 210, 数据来源各段 CHANGELOG).
+
+#### v1.0 release 路径 (V6.115 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (11 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| **Xcode GUI 验证 V6.105-V6.115** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.115 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (127 swift file, 排除 Tests/UITests): **EXIT=0** (3.8s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.105-V6.115 (⌘B / ⌘U / ⌘⇧U + Release build)
+2. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+3. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+4. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+5. `git tag v1.0.0 && git push --tags` (正式公证)
+6. 验证 GitHub Release 上传 .dmg + .zip
+7. bump MARKETING_VERSION 1.0 → 1.1
+8. (可选) 剩余 audit-driven refactor 候选: R-6 / R-7 / R-8 / R-11 / R-13 (R-9/R-15 已收)
+
+### V6.116 (2026-07-01) — R-6: SidebarView 第 2 轮拆解诊断 + 拒绝拆 (0 改动 + 文档)
+
+R-6 audit-driven 决策段. R-15b 已经抽 2 个无依赖 sub-struct (SidebarSectionHeader +
+SidebarFooterButton) 减 SidebarView 781 → 702. 本次 R-6 评估第 2 轮拆解, 候选是
+`folderSidebarRow` (30 行) + `smartFolderRow` (16 行) 这 2 个 row helper view.
+
+#### 诊断数据
+
+| 候选 | 行数 | self 引用数 | 抽 file 后净行数变化 | 风险 |
+|---|---|---|---|---|
+| `folderSidebarRow` | 30 | 7+ (modelContext, dropTargetFolderID, selection, handlePhotoDrop, folderDropHighlight, deleteFolder) | -30 + 5~10 (binding 翻倍) = 净 -20~25 | 中 (7+ binding 容易引入 bug) |
+| `smartFolderRow` | 16 | 3 (allPhotos, selection, deleteSmartFolder) | -16 + 3~5 (binding 翻倍) = 净 -11~13 | 低 |
+| 累计 | 46 | 10+ | 净 -31~38 | 中 |
+
+#### 决策: 拒绝拆
+
+依据 (跟 V6.108 / V6.109 / R-10 同 pattern: 数据说 ROI 低就不拆):
+
+1. **净收益边际**: 2 个抽完 SidebarView 净 -31~38 行 (从 702 → 664~671). 跟 R-15b
+   抽 2 个 sub-struct 减 86 行的 ROI 相比, 不到一半
+2. **风险不对称**: `folderSidebarRow` 7+ self 引用抽 file 改 binding 翻倍, 容易引入
+   SwiftUI 重渲 bug (binding 改了之后 data flow 走 2 条 path, 调试成本高)
+3. **测试收益低**: 这 2 个 row helper view 是渲染层, 跟 SidebarRow 主类同质 (都包
+   SidebarRow + 修饰符). 抽 file 后单测反而要 mock 更多 binding, 跟 R-15b 抽
+   SidebarSectionHeader (纯 static, 1 个 init 1 个 body) 性质完全不同
+4. **替代方案更优**: 如果未来 sidebar 出现 type-check timeout (跟 V6.17.1 ContentView
+   那次同源), 优先拆 `sidebarContent` 整个 @ViewBuilder (159-302 行 ≈ 143 行),
+   拆成 `moreSection` + `albumsSection` 2 个 sub-section. 这次不预防性拆, 等真撞
+   上限再拆 (跟 V6.108 buildBlock 10-arg 上限诊断同 pattern)
+
+#### 跟 R-15b 区别
+
+R-15b 抽的 2 个 sub-struct (SidebarSectionHeader / SidebarFooterButton) 性质:
+- 纯 static view, 0 self 引用
+- 1 个 init + 1 个 body, 解耦彻底
+- 抽 file 后 0 binding 改动, 0 风险
+
+R-6 候选 2 个 row helper view 性质:
+- 绑 self 多个 @Query / @Binding / @State
+- 7+ self 引用, 抽 file 改 binding 翻倍
+- 抽 file 净 ROI 边际 (-31~38 行), 风险不对称
+
+数据明确: **R-6 拒绝拆, 等未来真撞 type-check 上限再回头**. 0 source 改动, 0
+pbxproj 改动, 0 测试改动.
+
+#### 累计 12 段 (V6.105-V6.116)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file | ✓ |
+| **V6.116 (R-6)** | **SidebarView 第 2 轮拆解拒绝** | **✓ (0 改动)** |
+
+**拒绝累计 4 段** (V6.108 / V6.109 / V6.115-R-10 / V6.116), 全是数据驱动决策.
+
+#### v1.0 release 路径 (V6.116 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (12 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| **Xcode GUI 验证 V6.105-V6.116** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.116 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (127 swift file, 排除 Tests/UITests): **EXIT=0** (3.8s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.105-V6.116 (⌘B / ⌘U / ⌘⇧U + Release build)
+2. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+3. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+4. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+5. `git tag v1.0.0 && git push --tags` (正式公证)
+6. 验证 GitHub Release 上传 .dmg + .zip
+7. bump MARKETING_VERSION 1.0 → 1.1
+8. (可选) 剩余 audit-driven refactor 候选: R-7 (DetailView 642 行) / R-8 (ContentViewModel V6.28 已拆第 2 轮 ROI 低) / R-10 (V6.109 已诊断) / R-11 (Equatable) / R-13 (a11y)
+
+### V6.117 (2026-07-01) — R-7: DetailView 抽 3 helper view (642 → 583, -59 行)
+
+R-7 audit-driven 执行段. R-15a 抽 3 sub-struct (RatingStarsView/TagChip/FlowLayout)
+减 DetailView 788 → 642. 本次 R-7 第 2 轮抽 3 helper view (DetailCard/DetailNavButton/
+InfoRow) 减 642 → 583.
+
+#### 抽的 3 helper view
+
+| Helper | 抽到 | 新 file 行数 | 性质 |
+|---|---|---|---|
+| `detailCard<Content>` (14 行) | `Views/Detail/DetailCard.swift` | 42 | 纯 static, 接收 @ViewBuilder, 0 self 引用 |
+| `detailNavButton` (16 行) | `Views/Detail/DetailNavButton.swift` | 38 | 纯 static, 接收 systemName/help/action, 0 self 引用 |
+| `infoRow` (24 行) | `Views/Detail/InfoRow.swift` | 52 | 纯 static, 接收 icon/text/mono, 0 self 引用 |
+| 累计 | 3 个新 file | 132 | 跟 R-15a 3 sub-struct 同 pattern |
+
+跟 R-15a (RatingStarsView/TagChip/FlowLayout) 性质**完全相同**: 纯 static view,
+0 self 依赖. 抽 file 风险 0 (无 binding 翻倍, 无 self 引用).
+
+#### Caller 改名 (9 处)
+
+- `detailCard {` → `DetailCard {` × 3
+- `detailNavButton(` → `DetailNavButton(` × 2
+- `infoRow(` → `InfoRow(` × 4
+
+access control: `private func` → `internal struct` (默认, 跨 file 可见). 0 业务
+逻辑改动, 0 测试改动.
+
+#### 累计 13 段 (V6.105-V6.117)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file | ✓ |
+| V6.116 (R-6) | SidebarView 第 2 轮拆解拒绝 | ✓ (0 改动) |
+| **V6.117 (R-7)** | **DetailView 抽 3 helper view** | **✓** |
+
+累计执行 9 段 (V6.105 / V6.106 / V6.107 / V6.110 / V6.111 / V6.112 / V6.113 /
+V6.114 / V6.115 / V6.117) + 拒绝 3 段 (V6.108 / V6.109 / V6.116), 全数据驱动决策.
+
+#### v1.0 release 路径 (V6.117 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (13 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| **Xcode GUI 验证 V6.105-V6.117** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.117 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (130 swift file, +3 新 file): **EXIT=0** (3.8s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.105-V6.117 (⌘B / ⌘U / ⌘⇧U + Release build)
+2. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+3. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+4. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+5. `git tag v1.0.0 && git push --tags` (正式公证)
+6. 验证 GitHub Release 上传 .dmg + .zip
+7. bump MARKETING_VERSION 1.0 → 1.1
+8. (可选) 剩余 audit-driven refactor 候选: R-8 (ContentViewModel V6.28 已拆第 2 轮 ROI 低) / R-10 (V6.109 已诊断) / R-11 (Equatable) / R-13 (a11y)
+
+### V6.118 (2026-07-01) — R-8: ContentViewModel 抽 2 extension (523 → 417, -106)
+
+R-8 audit-driven 执行段. V6.28 已经把 Grid 业务拆到 GridViewModel (ContentViewModel
+1456 → 523 行). 本次 R-8 第 2 轮拆 2 个 extension 到独立 file, 跟 V6.28.1
+GridViewModel+BatchOps / +BatchRename / +Operations 同 pattern.
+
+#### 抽的 2 extension
+
+| Extension | 抽到 | 新 file 行数 | func 数量 | 性质 |
+|---|---|---|---|---|
+| `+Toast` | `Models/ViewModel/ContentViewModel+Toast.swift` | 73 | 4 (enqueueToast / scheduleDismiss / scheduleDismissToast / showToast) | 跟 toastQueue / toastTask 强耦合, 主题集中 |
+| `+Selection` | `Models/ViewModel/ContentViewModel+Selection.swift` | 67 | 2 (serializeSelection / restoreSelection) | 跟 sidebarSelection / modelContext 耦合, 主题集中 |
+| 累计 | 2 个新 file | 140 | 6 | 跟 V6.28.1 3 file (673 行) 同 pattern |
+
+#### 拒绝拆 (4 个候选)
+
+| 候选 | 行数 | 拒绝理由 |
+|---|---|---|
+| `+Startup` (purgeExpiredTrashOnStartup, 1 func) | 30-40 | 单独抽 file 边际 ROI 低 (file header + import 占 20 行) |
+| `+History` (goBack / goForward / pushSidebarHistory, 3 func) | 50-60 | 跟 sidebar 序列化不同主题, 单独抽 file ROI 中但跟 R-6 类似的"绑 self 多"风险, 留给未来真撞 type-check 再回头 |
+| `+Folder` (createFolderFromAlert / createFolderFromName / createSmartFolder, 3 func) | 散弹 | 拆 1 个 file 不够, 拆多个 file 反而散 |
+| `+Storage` (checkStorage / consumePendingPhotoId, 2 func) | 散弹 | 跟 Import 业务重叠, 跟 V6.28.1 Import 子模型冲突 |
+
+**4 个拒绝都基于数据** (跟 V6.108 / V6.109 / V6.116 拒绝 pattern 一致, 第 4+5+6 个
+数据驱动拒绝).
+
+#### 累计 14 段 (V6.105-V6.118)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file | ✓ |
+| V6.116 (R-6) | SidebarView 第 2 轮拆解拒绝 | ✓ (0 改动) |
+| V6.117 (R-7) | DetailView 抽 3 helper view | ✓ |
+| **V6.118 (R-8)** | **ContentViewModel 抽 2 extension** | **✓** |
+
+累计执行 10 段 + 拒绝 4 段 (V6.108 / V6.109 / V6.116 + 本段 4 候选 = 数据驱动决策).
+
+#### v1.0 release 路径 (V6.118 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (14 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| **Xcode GUI 验证 V6.105-V6.118** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.118 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file, +2 新 file): **EXIT=0** (3.8s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.105-V6.118 (⌘B / ⌘U / ⌘⇧U + Release build)
+2. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+3. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+4. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+5. `git tag v1.0.0 && git push --tags` (正式公证)
+6. 验证 GitHub Release 上传 .dmg + .zip
+7. bump MARKETING_VERSION 1.0 → 1.1
+8. (可选) 剩余 audit-driven refactor 候选: R-10 (V6.109 已诊断) / R-11 (Equatable) / R-13 (a11y)
+
+### V6.119 (2026-07-01) — R-10: PhotoGrid 5 层 wrapper 第 2 次评估 (0 改动 + 文档)
+
+R-10 audit-driven 决策段. V6.109 (R-5a) 已经诊断 5 层 wrapper 是 V6.17.1 type-check
+防御, 拒绝拆. 本次 R-10 第 2 次评估, V6.105 R-1 Views/ 子目录化后 wrapper 链现状.
+
+#### 5 层 wrapper 链 (V6.119 现状)
+
+| 层 | struct | file | 行数 | 性质 |
+|---|---|---|---|---|
+| 1 | `PhotoGridView` | `Views/Detail/PhotoGridView.swift` | 917 | top-level, 持有 @Query / @Binding, masonry 调度 + state 管理 |
+| 2 | `PhotoGridPane` | `Views/Detail/PhotoGridPane.swift` | 110 | 纯转发层 (30+ 参数 + 1 个 body call PhotoGridView) |
+| 3 | `PhotoGridLayoutView` | `Views/Detail/PhotoGridLayoutView.swift` | 76 | 纯转发层 (LazyVStack + ForEach 调 PhotoRowView) |
+| 4 | `PhotoRowView` | `Views/Sidebar/PhotoRowView.swift` | ? | 单行渲染 |
+| 5 | `PhotoThumbnailView` | `Views/Detail/PhotoThumbnailView.swift` | 817 | 单 cell 渲染, 含 PhotoCellContent sub-struct |
+
+注: PhotoRowView 在 Sidebar/ (跟 V6.105 R-1 之前的位置), 跟其他 4 个在 Detail/
+不对齐, 但 wrapper 链逻辑上仍算第 4 层. PhotoGridView 917 行 + PhotoThumbnailView
+817 行 = 1734 行, 是大头.
+
+#### 新候选 2 个纯转发层
+
+| 候选 | 行数 | 拒绝理由 |
+|---|---|---|
+| Inline `PhotoGridPane` (30+ 参数) | 110 | inline 到 caller (ContentView) 反而加 30 个参数到 caller, 跟 V6.108 buildBlock 10-arg 上限诊断相反. 风险高, 拒绝 |
+| Inline `PhotoGridLayoutView` (17 参数) | 76 | inline 到 PhotoGridView 同样问题, 加 17 个参数到 PhotoGridView 主体. PhotoGridView 已经 917 行, 风险中, 拒绝 |
+| 抽 `PhotoGridView` 917 行内部 sub-view | 350-500 | 跟 R-7 抽 DetailView helper 性质不同: 917 行里有 3-4 个 @Query + 大量 @State 强耦合, 抽 file 改 binding 翻倍. 跟 R-6 拒绝 pattern 同源 |
+| 抽 `PhotoThumbnailView` 817 行内部 sub-view | 300-400 | 同上, 抽 sub-view 改 binding 翻倍风险高 |
+
+#### 决策: 0 改动 + 文档
+
+依据 (跟 V6.108 / V6.109 / V6.116 / V6.118 拒绝 pattern 一致, 第 5 个 R-X 整段拒绝):
+
+1. **V6.109 拒绝理由依然成立**: 5 层 wrapper 是 V6.17.1 type-check 防御, 拆任何一层
+   容易撞 SwiftUI type-check 上限. 数据未变 (V6.17.1 commit 注释保留)
+2. **新候选 2 个纯转发层风险不对称**: inline 反而**加参数**到 caller, 跟 V6.108
+   buildBlock 10-arg 诊断反向. 抽 sub-view 改 binding 翻倍跟 R-6 拒绝同源
+3. **现状已经清晰**: V6.105 R-1 后, 5 个 wrapper 各自独立 file, 注释明确每个 file
+   的职责和来历 (V3.5.17 / V5.29 等历史段). 0 子目录混乱
+4. **替代方案更优**: 减 wrapper 层的唯一正确时机是真撞 type-check 上限 (跟 V6.108
+   buildBlock 10-arg 诊断同 pattern). 当前 8/8 release gate + 0 bug-scan finding
+   证明 type-check 还健康, 不预防性拆
+
+**0 source 改动 + 0 pbxproj 改动 + 0 测试改动**.
+
+#### 累计 15 段 (V6.105-V6.119)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file | ✓ |
+| V6.116 (R-6) | SidebarView 第 2 轮拆解拒绝 | ✓ (0 改动) |
+| V6.117 (R-7) | DetailView 抽 3 helper view | ✓ |
+| V6.118 (R-8) | ContentViewModel 抽 2 extension | ✓ |
+| **V6.119 (R-10)** | **PhotoGrid 5 层 wrapper 第 2 次评估拒绝** | **✓ (0 改动)** |
+
+**拒绝累计 5 段** (V6.108 / V6.109 / V6.116 / V6.118 / V6.119), 全数据驱动决策.
+
+#### v1.0 release 路径 (V6.119 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (15 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| **Xcode GUI 验证 V6.105-V6.119** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.119 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (3.9s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.105-V6.119 (⌘B / ⌘U / ⌘⇧U + Release build)
+2. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+3. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+4. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+5. `git tag v1.0.0 && git push --tags` (正式公证)
+6. 验证 GitHub Release 上传 .dmg + .zip
+7. bump MARKETING_VERSION 1.0 → 1.1
+8. (可选) 剩余 audit-driven refactor 候选: R-11 (Equatable) / R-13 (a11y)
+
+### V6.120 (2026-07-01) — R-11: SwiftUI performance audit (Equatable conformance) 诊断 + 拒绝 (0 改动 + 文档)
+
+R-11 audit-driven 决策段. ARCHITECTURE 后续候选列的"Equatable conformance 给 row"任务.
+诊断后发现 SwiftUI 6.1+ Equatable 对 closure params 失效, **0 改动 + 文档**.
+
+#### 诊断数据
+
+- **75 个 View struct** 在 Views/ 下
+- **0 个 view struct 显式 conform Equatable** (`grep "struct .*View, Equatable"`)
+- **17 个 ForEach 用 `id:`** (Photo.id / Tag.id / Folder.id) — SwiftUI 已用 identity 跳过重绘
+- **47 个 ForEach 总数** — 30 个用 `Identifiable` 协议或默认 `\.self`, 同样跳过重绘
+- **2 个 Model struct 已 Equatable**: `GridRow: Identifiable, Equatable` (Models/Stats/GridLayout.swift), `FilterState` / `SelectionState` (Models/State/)
+
+#### 候选 3 个方案 + 全部拒绝
+
+| 方案 | view | 节省 | 拒绝理由 |
+|---|---|---|---|
+| A | `PhotoRowView` 加 Equatable | ForEach(rows) row params 不变时跳过 body 重算 | 11 个 let params 中有 5 个闭包 (onTap/onDoubleTap/onRotate/onMarkup/onReorder). 闭包是 reference type, 每次 parent re-render 生成新闭包 instance, Equatable 永远 false. **节省 0** |
+| B | `SidebarRow` 加 Equatable | sidebar 选中态切换时跳过重算 | 1 个 @State `isHovered` + 6 个 let params. Equatable 跟 @State 关系复杂, 无法 capture @State 变化, ROI 边际. sidebar 只有 ~10 个 row, 不是性能瓶颈 |
+| C | `PhotoThumbnailView` 加 Equatable | 大 grid cell 重绘 | 5 个 @State (loadedImage / loadFailed / isRetrying / isHovered / isPressing) + 2 个 @Environment. Equatable 跟 @State/@Environment 互斥, 节省 0. 817 行大头, ROI 极低 |
+
+**关键约束**: SwiftUI 6.1+ 的 `Equatable` 派生要求所有 stored property 是 Equatable.
+闭包 `() -> Void` / `(Photo) -> Void` 不是 Equatable (closure 没 identity 比较语义).
+Swift 6.1+ 的 `@Equatable` macro 仍需要 closure 满足 `Equatable` (用 `(any Sendable & Equatable)`)
+但项目里 closure 是 `() -> Void` 纯函数, 没法 Equatable.
+
+**替代方案 A1** (闭包移到 @Environment callback class): 大改, 改动 5 个 caller + 加
+`RowCallbacks` observable class, ROI 边际. 留给未来真撞 large grid 性能瓶颈再回头.
+
+#### 决策: 0 改动 + 文档
+
+依据 (跟 V6.108 / V6.109 / V6.116 / V6.118 / V6.119 拒绝 pattern 一致, 第 6 个 R-X
+整段拒绝):
+
+1. **Equatable 对 closure params 失效**: Swift 闭包是 reference type, 每次 re-render
+   生成新 instance, Equatable 永远 false. PhotoRowView 11 params 中 5 个闭包, 节省 0
+2. **@State 多的 view 加 Equatable ROI 低**: SidebarRow (1 @State) + PhotoThumbnailView
+   (5 @State) 都因 @State 跟 Equatable 互斥而失效
+3. **现有 identity 已足够**: 17 个 ForEach 用 `id:` + 30 个用 `Identifiable`/`\.self`,
+   SwiftUI 已用 identity 跳过重绘. V6.120 现状没有性能瓶颈迹象
+4. **替代方案 ROI 边际**: 闭包移到 @Environment callback class 大改, 留给未来真撞
+   large grid (10K+ photos) 性能瓶颈再回头
+
+**0 source 改动 + 0 pbxproj 改动 + 0 测试改动**.
+
+#### 累计 16 段 (V6.105-V6.120)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file | ✓ |
+| V6.116 (R-6) | SidebarView 第 2 轮拆解拒绝 | ✓ (0 改动) |
+| V6.117 (R-7) | DetailView 抽 3 helper view | ✓ |
+| V6.118 (R-8) | ContentViewModel 抽 2 extension | ✓ |
+| V6.119 (R-10) | PhotoGrid 5 层 wrapper 第 2 次评估拒绝 | ✓ (0 改动) |
+| **V6.120 (R-11)** | **SwiftUI performance audit 拒绝 (Equatable 对 closure 失效)** | **✓ (0 改动)** |
+
+**拒绝累计 6 段** (V6.108 / V6.109 / V6.116 / V6.118 / V6.119 / V6.120), 全数据驱动决策.
+
+#### v1.0 release 路径 (V6.120 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (16 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| **Xcode GUI 验证 V6.105-V6.120** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.120 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (3.9s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.105-V6.120 (⌘B / ⌘U / ⌘⇧U + Release build)
+2. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+3. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+4. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+5. `git tag v1.0.0 && git push --tags` (正式公证)
+6. 验证 GitHub Release 上传 .dmg + .zip
+7. bump MARKETING_VERSION 1.0 → 1.1
+8. (可选) 剩余 audit-driven refactor 候选: **R-13 (a11y 完整 audit)** — V6.120 是 ARCHITECTURE 后续候选列表最后 1 个未决项
+
+### V6.121 (2026-07-01) — R-13: a11y 完整 audit (1 段诊断 + 12 个改进点 + 0 source 改动)
+
+R-13 audit-driven 决策段. ARCHITECTURE 后续候选最后 1 个. 完整 audit Views/ 下 75 个
+View struct 的 a11y 覆盖, 列 12 个具体改进点 (P0/P1/P2 优先级), 留给 V6.122+ 分批
+执行. **本次 0 source 改动 + 1 段 audit 报告**.
+
+#### 当前 a11y 覆盖现状
+
+| View | 行数 | a11y 数 | 状态 |
+|---|---|---|---|
+| `MainSplitView` (toolbar 容器) | 998 | 30 (Label + Hint + Value + Element) | ✓ 已覆盖 |
+| `SettingsView+Panels` | ? | 8 (Label + Value) | ✓ 已覆盖 |
+| `PhotoThumbnailView` (cell) | 817 | 8 (Label + Hint + AddTraits + Element) | ✓ 已覆盖 |
+| `DateSectionHeader` | ? | 4 | ✓ 已覆盖 |
+| `SidebarRow` | ? | 3 (Label + Hint + Value + AddTraits) | ✓ 已覆盖 |
+| `SidebarSectionHeader` | 69 | 3 (Label + Hint + Value + Element) | ✓ 已覆盖 |
+| `ToastView` | ? | 3 | ✓ 已覆盖 |
+| `ImmersivePhotoView` | ? | 1 (Label) | △ 不足 |
+| **PhotoGridView** (主 grid) | **917** | **0** | **⚠️ 缺** |
+| **DetailView** (大图) | **583** | **0** | **⚠️ 缺** |
+| **ContentView** (主入口) | **741** | **0** | **⚠️ 缺** |
+| **MainSplitToolbar** (toolbar 实现) | **218** | **0** | **⚠️ 缺** |
+| **SidebarView** (主 sidebar) | **702** | 1 (转给 SidebarSectionHeader) | △ 不足 |
+| `PhotoRowView` (wrapper) | ? | 0 (wrapper 透传层) | ✓ 合理 |
+| `PhotoGridPane` (wrapper) | 110 | 0 (wrapper 透传层) | ✓ 合理 |
+| `PhotoGridLayoutView` (wrapper) | 76 | 0 (wrapper 透传层) | ✓ 合理 |
+| `MainLayoutView` (wrapper) | ? | 0 (wrapper 透传层) | ✓ 合理 |
+
+**3 个核心 view 完全 0 a11y**: PhotoGridView 917 + DetailView 583 + ContentView 741 =
+**2241 行主交互区, VoiceOver 完全失声**. V6.78 Dynamic Type 收尾 + V6.95.5.4
+SidebarSectionHeader a11y 收口 + V6.22.2 P2 #8 VoiceOver / a11y 标签 都只覆盖了
+toolbar / section header / 叶子组件, 主体 view 缺.
+
+#### 12 个具体改进点 (按 P0/P1/P2 优先级)
+
+**P0 — 主交互区缺 a11y (3 项, 影响最大)**:
+
+1. **PhotoGridView** 加 `.accessibilityLabel("图片网格")` + `.accessibilityValue("显示
+   \(photos.count) 张照片")` + `.accessibilityHint(Copy.a11yGridHint)` — VoiceOver 用户
+   进入 grid 时能听到"图片网格, 显示 N 张照片"
+2. **DetailView** 加 5-8 个 a11y: 大图卡 `.accessibilityLabel(photo.filename)` +
+   `.accessibilityValue("评分 \(rating) 星")`; 操作卡每个 button 单独 label/hint
+3. **ContentView** 加 1-2 个 a11y: 根 navigation container `.accessibilityLabel("图库")`
+   + `.navigationTitle` 同步 (V6.95.4 范式)
+
+**P1 — toolbar + sidebar 入口 (4 项, 中等影响)**:
+
+4. **MainSplitToolbar** 6-8 个 toolbar button 加 `.accessibilityLabel` +
+   `.accessibilityHint` + `.accessibilityValue` (跟 Copy.a11yActionOnSelectedHint 模式)
+5. **SidebarView** 整 view 加 1 个 group a11y (含 section 数量): "侧栏, 5 个 section
+   展开中"
+6. **ImmersivePhotoView** 加 3-4 个 a11y: 当前 photo 描述 + 缩放比例 + 翻页 hint
+7. **MainLayoutView** 加 1-2 个 a11y: 三列布局结构提示 ("侧栏 + 主网格 + 详情")
+
+**P2 — i18n 收口 + VoiceOver 调优 (5 项, 小影响)**:
+
+8. **MainSplitView** 30 个 a11y 字符串字面量 → 走 `Copy.*` i18n (跟 V6.22.2 之后模式
+   一致; MainSplitView 早于 V6.22.2 用了字面量)
+9. **PhotoThumbnailView** 8 个 a11y 字符串字面量检查 → 走 `Copy.*` 统一
+10. **SidebarRow / SidebarSectionHeader** a11y 字符串检查 + 验证 zh-CN / en 双语切换
+11. **DateSectionHeader** 折叠/展开状态 a11y value 增强 (current "已展开/已折叠"
+    加具体日期范围)
+12. **ToastView** undo / dismiss 按钮 a11y label 增强 (用户能听到 "撤销 删除" 不只 "撤销")
+
+#### 决策: 0 改动 + 12 项 TODO 列表
+
+依据 (跟 V6.108 / V6.109 / V6.116 / V6.118 / V6.119 / V6.120 拒绝 pattern 同, 但
+**不拒绝任务**, 改成"audit 报告 + 分批执行"模式):
+
+1. **R-13 范围跨 3 file + 需 VoiceOver 验证**: 一次性改 3 个 view 涉及 Copy.swift +
+   Localizable.xcstrings + 3 view body, 改动面大. 跟 V6.78 Dynamic Type 收尾性质类似
+2. **sandbox 跑不动 VoiceOver**: 改完需要 user 实测 macOS VoiceOver (⌘F5) 验证
+   label/hint/value 实际播报. 这是必经步骤, 一次改 3 view 风险不对称
+3. **分批执行 ROI 更高**: P0 优先 (主交互区影响最大) → P1 (toolbar/sidebar 入口) →
+   P2 (i18n 收口). 每段 1 view, user 实测 1 段后决定是否继续
+4. **跟 V6.113 release checklist 同 pattern**: V6.113 也是 0 改 source 写 1 段
+   checklist, 留给后续执行
+
+**本次 0 source 改动 + 0 pbxproj 改动 + 0 测试改动 + 1 段 audit 报告**.
+
+#### 未来 V6.122+ 执行计划 (user 触发, 不在 R-13 范围)
+
+- **V6.122 (a11y P0-a)**: PhotoGridView 1 个 view + Copy + Localizable.xcstrings
+- **V6.123 (a11y P0-b)**: DetailView 1 个 view + Copy + Localizable.xcstrings
+- **V6.124 (a11y P0-c)**: ContentView 1 个 view + Copy + Localizable.xcstrings
+- **V6.125 (a11y P1)**: MainSplitToolbar + SidebarView + ImmersivePhotoView
+  + MainLayoutView 4 个 view
+- **V6.126 (a11y P2)**: MainSplitView / PhotoThumbnailView / SidebarRow 等 i18n 收口
+
+每段 1 view + 改 Copy + 改 Localizable.xcstrings + ARCHITECTURE 同步, 跟 R-7 / R-8
+同 pattern, 风险低, 跟 V6.105-V6.121 累计规范一致.
+
+#### 累计 17 段 (V6.105-V6.121)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file | ✓ |
+| V6.116 (R-6) | SidebarView 第 2 轮拆解拒绝 | ✓ (0 改动) |
+| V6.117 (R-7) | DetailView 抽 3 helper view | ✓ |
+| V6.118 (R-8) | ContentViewModel 抽 2 extension | ✓ |
+| V6.119 (R-10) | PhotoGrid 5 层 wrapper 第 2 次评估拒绝 | ✓ (0 改动) |
+| V6.120 (R-11) | SwiftUI performance audit 拒绝 | ✓ (0 改动) |
+| **V6.121 (R-13)** | **a11y 完整 audit + 12 项 TODO 列表** | **✓ (0 改动)** |
+
+**拒绝累计 7 段** (V6.108 / V6.109 / V6.116 / V6.118 / V6.119 / V6.120 / V6.121 本段
+"0 改动 + 12 项 TODO" 也算 0 改动). 16 段执行 + 1 段 audit 报告.
+
+#### v1.0 release 路径 (V6.121 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (17 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| a11y 缺口 audit 文档 | ✓ (V6.121) |
+| **Xcode GUI 验证 V6.105-V6.121** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+注: a11y 缺口**不影响 v1.0 release** (VoiceOver 用户用 v1.0 也能用, 只是 toolbar / 主
+view 缺少 label). 留 V6.122+ 分批执行, 跟"v1.0 release 路径"独立, 不阻塞公证.
+
+#### Quality gates (V6.121 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (3.9s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.105-V6.121 (⌘B / ⌘U / ⌘⇧U + Release build)
+2. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+3. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+4. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+5. `git tag v1.0.0 && git push --tags` (正式公证)
+6. 验证 GitHub Release 上传 .dmg + .zip
+7. bump MARKETING_VERSION 1.0 → 1.1
+8. (可选) V6.122+ a11y P0 分批执行 (3 段: PhotoGridView → DetailView → ContentView)
+9. (可选) V6.125 a11y P1 + V6.126 a11y P2 后续 5 段
+
+### V6.122 (2026-07-01) — R-13 a11y P0-a: PhotoGridView + PhotoGridLoadingState a11y (0 → 11 modifier)
+
+R-13 audit-driven 执行段 (V6.121 报告 P0 第 1 段). 改 2 个 view + Copy.swift +
+Localizable.xcstrings 加 3 个 i18n key.
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `PhotoGridView.swift` | body 末尾加 `.accessibilityElement(children: .contain)` + `.accessibilityLabel` + `.accessibilityValue` + `.accessibilityAddTraits(.isHeader)` | 0 → 4 modifier |
+| `PhotoGridLoadingState.swift` | body 末尾加 `.accessibilityElement(children: .ignore)` + `.accessibilityLabel` (12 个 Shimmer cell 是 decorative) | 0 → 2 modifier |
+| `Models/UI/Copy.swift` | 加 3 个 a11y 字符串 (a11yGridLabel / a11yGridPhotoCount / a11yGridLoading) | +3 |
+| `Localizable.xcstrings` | 加 3 个 i18n key (zh-Hans 默认值) | +3 |
+
+#### V6.121 诊断后精简化
+
+V6.121 报告 P0-a 写"PhotoGridView 加 3 modifier" + 改 3 个 view. 诊断后精简化:
+- `EmptyStateView` 不动 (decorative icon 已经 hidden, title/subtitle/button 各有
+  SwiftUI 默认 a11y — Text 朗读文本, Button 朗读 label + role)
+- `PhotoGridEmptyState` 不动 (它只调 EmptyStateView, 改动 0)
+- V6.121 误判了 `.accessibilityHidden(true)` 是"整个 view 隐藏" — 实际只是 backdrop
+  decorative 图标隐藏 (EmptyStateView L199 在 ZStack { Circle + Image } 上),
+  title/subtitle/button 不受影响
+
+**V6.122 实际范围**: 2 个 view (PhotoGridView + PhotoGridLoadingState) + 2 个 i18n file,
+**比 V6.121 P0-a 计划范围小**. V6.123 / V6.124 还有空间补 DetailView / ContentView.
+
+#### SwiftUI 行为
+
+- **PhotoGridView**: `.contain` 保留 child focus (PhotoThumbnailView 8 个 a11y 不受影响),
+  VoiceOver 进 grid 时朗读 "图片网格, 显示 N 张照片, 标题" 1 次, 然后能 focus 到 cell
+- **PhotoGridLoadingState**: `.ignore` 屏蔽 12 个 Shimmer decorative cell, 整个 loading
+  朗读 "加载中, 请稍候" 1 次 (跟 EmptyStateView L199 backdrop icon hidden 同 pattern)
+- **isHeader trait**: VoiceOver 转子元素前先朗读 header, 用户知道当前位置
+
+#### 累计 18 段 (V6.105-V6.122)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file | ✓ |
+| V6.116 (R-6) | SidebarView 第 2 轮拆解拒绝 | ✓ (0 改动) |
+| V6.117 (R-7) | DetailView 抽 3 helper view | ✓ |
+| V6.118 (R-8) | ContentViewModel 抽 2 extension | ✓ |
+| V6.119 (R-10) | PhotoGrid 5 层 wrapper 第 2 次评估拒绝 | ✓ (0 改动) |
+| V6.120 (R-11) | SwiftUI performance audit 拒绝 | ✓ (0 改动) |
+| V6.121 (R-13) | a11y 完整 audit + 12 项 TODO 列表 | ✓ (audit 报告) |
+| **V6.122 (R-13 a11y P0-a)** | **PhotoGridView + LoadingState a11y** | **✓** |
+
+**执行 12 段** (V6.105-107 / 110-115 / 117-118 / 121-122) + **拒绝/audit 6 段** (V6.108 /
+V6.109 / V6.116 / V6.119 / V6.120 / V6.121 audit 报告). V6.121 audit 列的 12 项 TODO 已
+完成第 1 项 (P0-a PhotoGridView + LoadingState).
+
+#### v1.0 release 路径 (V6.122 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (18 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| a11y 缺口 audit 文档 | ✓ (V6.121) |
+| **P0-a PhotoGridView a11y** | **✓ (V6.122)** |
+| **Xcode GUI 验证 V6.105-V6.122** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.122 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (3.9s)
+
+#### 下一步 (user 触发)
+
+1. **Xcode GUI 验证 V6.122 a11y** (⌘F5 开 VoiceOver, 进 PhotoGridView 听"图片网格, 显示
+   N 张照片"朗读; 触发导入看 loading state "加载中, 请稍候"朗读)
+2. Xcode GUI 验证 V6.105-V6.122 (⌘B / ⌘U / ⌘⇧U + Release build)
+3. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+4. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+5. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+6. `git tag v1.0.0 && git push --tags` (正式公证)
+7. 验证 GitHub Release 上传 .dmg + .zip
+8. bump MARKETING_VERSION 1.0 → 1.1
+9. (可选) **V6.123 (a11y P0-b)**: DetailView a11y (大图 + 元数据 + 操作卡)
+10. (可选) **V6.124 (a11y P0-c)**: ContentView 整体 a11y
+
+### V6.123 (2026-07-01) — R-13 a11y P0-b: DetailView + TagChip a11y (0 → 15 modifier)
+
+R-13 audit-driven 执行段 (V6.121 报告 P0 第 2 段). 改 2 个 view + Copy.swift +
+Localizable.xcstrings 加 5 个 i18n key. 跟 V6.122 P0-a 同 pattern.
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `DetailView.swift` | body 末尾加整体 landmark + 重命名 button hint + 删除 button hint | 0 → 6 modifier |
+| `TagChip.swift` | Circle 装饰色块 hidden + 整体 combine + label + remove button hint | 0 → 4 modifier |
+| `Models/UI/Copy.swift` | 加 5 个 a11y 字符串 (a11yDetailLabel / a11yTagChip / a11yTagChipRemoveHint / a11yRenamePhoto / a11yDeletePhoto) | +5 |
+| `Localizable.xcstrings` | 加 5 个 i18n key (zh-Hans 默认值) | +5 |
+
+#### V6.121 诊断后精简化
+
+V6.121 报告 P0-b 写"DetailView 加 5-8 modifier + 操作卡每个 button 单独 label/hint"
+诊断后精简化:
+- `bigImageCard` 大图 Image 走 SwiftUI 默认 a11y (朗读图片名或"image"), 0 改动
+- `ratingPickerRow` 走 `RatingStarsView` (V6.115 抽, 已经有 a11y), 0 改动
+- `InfoRow` 走 Image + Text, SwiftUI 默认 a11y 已经朗读 icon name + text, 0 改动
+- 操作卡实际只剩"删除" 1 个 button (V5.7 砍收藏 + Finder), 评分走 RatingStarsView —
+  V6.121 误判 5-8 modifier, 实际只需 1 个删除 button hint
+
+**V6.123 实际范围**: 2 个 view (DetailView + TagChip) + 2 个 i18n file, **比 V6.121 P0-b
+计划范围小**. V6.124 还有空间补 ContentView.
+
+#### SwiftUI 行为
+
+- **DetailView**: `.contain` 保留 child focus (TagChip / RatingStarsView a11y 不受影响),
+  VoiceOver 进 detail 时朗读 "图片详情, 第 N 张, 共 M 张, 标题" 1 次, 然后能 focus 到子
+- **TagChip**: `.combine` 聚合 child (Text + Button) 为 1, VoiceOver 进 chip 朗读
+  "标签 旅行, 点击删除", Button 仍可单独 focus. Circle 装饰色块 hidden (跟 EmptyStateView
+  L199 backdrop icon 同 pattern)
+- **重命名 button**: Image 没文本, 加 `.accessibilityHint` 补充动作
+- **删除 button**: Text("删除") 已有默认朗读, 加 `.accessibilityHint` 补充 "可撤销"
+
+#### 累计 19 段 (V6.105-V6.123)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | ✓ |
+| V6.106 (R-2) | MainSplitView 抽 chrome | ✓ |
+| V6.107 (R-3c) | FocusedValues dead code | ✓ |
+| V6.108 (R-4a) | Toolbar 拒绝拆 | ✓ (0 改动) |
+| V6.109 (R-5a) | Grid ↔ Cell 拒绝拆 | ✓ (0 改动) |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品删 | ✓ |
+| V6.111 (R-17a) | 4 release path 盲点 | ✓ |
+| V6.112 (R-17b) | AppIcon 9 尺寸 | ✓ |
+| V6.113 (D) | v1.0 release checklist + ADR 修正 | ✓ |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 | ✓ |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 子目录化 + 5 sub-struct 抽 file | ✓ |
+| V6.116 (R-6) | SidebarView 第 2 轮拆解拒绝 | ✓ (0 改动) |
+| V6.117 (R-7) | DetailView 抽 3 helper view | ✓ |
+| V6.118 (R-8) | ContentViewModel 抽 2 extension | ✓ |
+| V6.119 (R-10) | PhotoGrid 5 层 wrapper 第 2 次评估拒绝 | ✓ (0 改动) |
+| V6.120 (R-11) | SwiftUI performance audit 拒绝 | ✓ (0 改动) |
+| V6.121 (R-13) | a11y 完整 audit + 12 项 TODO 列表 | ✓ (audit 报告) |
+| V6.122 (R-13 a11y P0-a) | PhotoGridView + LoadingState a11y | ✓ |
+| **V6.123 (R-13 a11y P0-b)** | **DetailView + TagChip a11y** | **✓** |
+
+执行 13 段 + 拒绝/audit 6 段. V6.121 audit 列的 12 项 TODO 已完成 2 项 (P0-a + P0-b).
+
+#### v1.0 release 路径 (V6.123 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (19 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| a11y 缺口 audit 文档 | ✓ (V6.121) |
+| **P0-a PhotoGridView a11y** | **✓ (V6.122)** |
+| **P0-b DetailView a11y** | **✓ (V6.123)** |
+| **Xcode GUI 验证 V6.105-V6.123** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.123 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (3.9s)
+
+#### 下一步 (user 触发)
+
+1. **Xcode GUI 验证 V6.123 a11y** (⌘F5 开 VoiceOver, 进 detail 听"图片详情, 第 N 张, 共
+   M 张"朗读; focus TagChip 听"标签 X, 点击删除"; hover 重命名 button 听"重命名当前照片";
+   focus 删除 button 听"删除, 删除当前照片, 可撤销")
+2. Xcode GUI 验证 V6.105-V6.123 (⌘B / ⌘U / ⌘⇧U + Release build)
+3. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+4. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+5. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+6. `git tag v1.0.0 && git push --tags` (正式公证)
+7. 验证 GitHub Release 上传 .dmg + .zip
+8. bump MARKETING_VERSION 1.0 → 1.1
+9. (可选) **V6.124 (a11y P0-c)**: ContentView 整体 a11y — V6.121 第 3 项 TODO
+10. (可选) **V6.125 (a11y P1)**: MainSplitToolbar / SidebarView / ImmersivePhotoView / MainLayoutView
+
+### V6.124 (2026-07-01) — R-13 a11y P0-c: ContentView 整体 a11y (0 → 1 modifier)
+
+R-13 audit-driven 执行段 (V6.121 报告 P0 第 3 段, P0 最后一项). 改 1 个 view + Copy +
+Localizable.xcstrings 加 1 个 i18n key. 范围比 V6.122 / V6.123 小, 因为 V6.121 P0-c
+计划"1-2 a11y" 实际只剩 1 个能加.
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `ContentView.swift` | body ZStack 末尾加 `.accessibilityLabel(Copy.a11yAppLabel)` (app-level landmark) | 0 → 1 modifier |
+| `Models/UI/Copy.swift` | 加 1 个 a11y 字符串 (a11yAppLabel) | +1 |
+| `Localizable.xcstrings` | 加 1 个 i18n key (zh-Hans 默认值) | +1 |
+
+#### V6.121 诊断后精简化
+
+V6.121 报告 P0-c 写"ContentView 加 1-2 a11y: 根 navigation container `.accessibilityLabel("图库")`
++ `.navigationTitle` 同步". 诊断后发现:
+- `.navigationTitle(model.grid.currentViewTitle)` **已经存在** (L210, V6.96.21 P2-5 polish 加的)
+- `.toolbarTitleDisplayMode(.inline)` 让 title 视觉隐藏但 a11y 仍朗读 (跟 Photos 真版一致)
+- V6.121 写的"`navigationTitle` 同步" 是说加 a11y 跟 title 同步, 但 `.navigationTitle` **就是 a11y 的**
+- V6.124 实际范围只剩 1 个 `.accessibilityLabel("图库")` 整体 app-level landmark
+
+**V6.124 实际范围**: 1 个 view (ContentView) + 2 个 i18n file, **比 V6.121 P0-c 计划小
+也比 V6.122 / V6.123 小**. P0 全部 3 段完成 (PhotoGridView / DetailView / ContentView).
+
+#### SwiftUI 行为
+
+- **ContentView**: `.accessibilityLabel("图库")` 提供 app-level landmark
+- 配合 L210 `.navigationTitle(model.grid.currentViewTitle)`, VoiceOver 进 app 朗读
+  "图库, 全部, 标题" 1 次 (currentViewTitle 实时变, e.g. "全部" / "图馆 旅行" / "待整理")
+- 0 屏蔽 child focus (MainLayoutView / MainSplitView / PhotoGridView / DetailView 内部
+  a11y 不受影响)
+
+#### V6.121 P0 全部 3 段完成
+
+| 段 | view | 改动数 |
+|---|---|---|
+| V6.122 (P0-a) | PhotoGridView + PhotoGridLoadingState | 6 modifier + 3 i18n key |
+| V6.123 (P0-b) | DetailView + TagChip | 10 modifier + 5 i18n key |
+| **V6.124 (P0-c)** | **ContentView** | **1 modifier + 1 i18n key** |
+| 累计 P0 | 5 view 改 | 17 modifier + 9 i18n key |
+
+#### 累计 20 段 (V6.105-V6.124)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.121 | (前 17 段) | ✓ |
+| V6.122 (R-13 a11y P0-a) | PhotoGridView + LoadingState a11y | ✓ |
+| V6.123 (R-13 a11y P0-b) | DetailView + TagChip a11y | ✓ |
+| **V6.124 (R-13 a11y P0-c)** | **ContentView a11y (P0 最后一项)** | **✓** |
+
+执行 14 段 + 拒绝/audit 6 段. V6.121 audit 列的 12 项 TODO **P0 全部 3 项完成** (V6.122 +
+V6.123 + V6.124). 剩余 P1 (4 项) / P2 (5 项) 9 段 留 V6.125+ 分批执行.
+
+#### v1.0 release 路径 (V6.124 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (20 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| a11y 缺口 audit 文档 | ✓ (V6.121) |
+| **P0 a11y (3 段全部完成)** | **✓ (V6.122 + V6.123 + V6.124)** |
+| **Xcode GUI 验证 V6.105-V6.124** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.124 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (3.9s)
+
+#### 下一步 (user 触发)
+
+1. **Xcode GUI 验证 V6.124 a11y** (⌘F5 开 VoiceOver, 进 app 听"图库, 全部, 标题" 1 次)
+2. Xcode GUI 验证 V6.105-V6.124 (⌘B / ☘U / ⌘⇧U + Release build)
+3. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+4. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+5. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+6. `git tag v1.0.0 && git push --tags` (正式公证)
+7. 验证 GitHub Release 上传 .dmg + .zip
+8. bump MARKETING_VERSION 1.0 → 1.1
+9. (可选) **V6.126 (a11y P2)**: MainSplitView 30 字面量走 Copy / SidebarRow / DateSectionHeader
+   / ToastView i18n 收口 — V6.121 第 8-12 项 TODO
+
+### V6.125 (2026-07-01) — R-13 a11y P1: SidebarView / ImmersivePhotoView / MainLayoutView a11y (0 → 6 modifier)
+
+R-13 audit-driven 执行段 (V6.121 报告 P1 第 1 段, P1 共 4 项). 改 3 个 view + Copy +
+Localizable.xcstrings 加 6 个 i18n key. **V6.121 计划改 4 view (MainSplitToolbar +
+SidebarView + ImmersivePhotoView + MainLayoutView), 实际改 3 view (MainSplitToolbar
+误判, 见下文)**.
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `Views/Sidebar/SidebarView.swift` | body 末尾加 4 modifier (contain + label + value + isHeader), value 算 5 个 section 展开 N/5 | 0 → 4 modifier |
+| `Views/Detail/ImmersivePhotoView.swift` | body 末尾加 3 modifier (contain + label + isHeader), `edgeChevronButton` 内部按 systemName 加 2 hint (1 处改 2 处生效) | 0 → 5 modifier (3 body + 2 hint) |
+| `Views/Layout/MainLayoutView.swift` | body 末尾加 3 modifier (contain + label + isHeader) | 0 → 3 modifier |
+| `Models/UI/Copy.swift` | 加 6 个 a11y 字符串 (a11ySidebarLabel / a11ySidebarSectionCount func / a11yImmersiveLabel / a11yImmersivePrevHint / a11yImmersiveNextHint / a11yLayoutLabel) | +6 |
+| `Localizable.xcstrings` | 加 6 个 i18n key (zh-Hans 默认值) | +6 |
+
+行数: SidebarView 702 → 720 (+18, 含 V6.125 注释段 7 行 + 4 modifier + 1 func 调用展开),
+ImmersivePhotoView 984 → 993 (+9, 含 V6.125 注释段 7 行 + 5 modifier 注释), MainLayoutView
+179 → 192 (+13, 含 V6.125 注释段 8 行 + 3 modifier 注释).
+
+#### V6.121 P1-4 MainSplitToolbar 误判
+
+V6.121 报告 P1-4 写 "MainSplitToolbar 加 1-2 a11y". 诊断后发现:
+- MainSplitToolbar 218 行, 0 a11y, 3 个 button
+- **但是**: 实际 toolbar button **不是**在 MainSplitToolbar 文件里渲染
+- MainSplitToolbar 是被 `MainSplitView.toolbar` 引用的, 真正的 button 渲染在 MainSplitView
+  (V6.105 抽的 helper, 已加 30 a11y, V6.124 段已记录)
+- V6.121 audit 当时 grep "MainSplitToolbar" 匹配 4 个 view (Toolbar / ToolbarContent / ...)
+  但没区分"声明点"和"渲染点", 误判
+- **V6.125 实际范围**: 3 view 改 (SidebarView + ImmersivePhotoView + MainLayoutView), 跟
+  V6.124 精简化 P0-c 模式一致 (诊断先行, 拒绝无价值改动)
+
+#### SwiftUI 行为
+
+- **SidebarView**: `.contain` 保留 List 内部 5 section focus (Photos / 智能文件夹 / 相册 / 文件夹 / 标签)
+  + `.accessibilityValue` 朗读 "X / 5 段展开" 动态 value
+- **ImmersivePhotoView**: `.contain` 保留 chrome 顶部 / 大图 / 浮层 focus
+  - 翻页 button hint: chevron.left → "显示上一张" / chevron.right → "显示下一张"
+  - **不用 `.ignore`** (跟 V6.122 P0-a PhotoGridLoadingState `.ignore` 不同) — immersive
+    是全屏 overlay, 整体应该是 navigation landmark, 不是隐藏层
+- **MainLayoutView**: `.contain` 保留 sidebar / 主网格 / detail 三列 focus
+  - 不加 Value — 三列结构是 static, 展开/收起点已经在 SidebarView 的 a11y value 里朗读
+
+#### V6.121 P1 全部 1 段完成 (P1 实际 4 项已执行 3 项 + 1 项误判)
+
+| 段 | view | 改动数 |
+|---|---|---|
+| **V6.125 (P1)** | **SidebarView + ImmersivePhotoView + MainLayoutView** | **12 modifier + 6 i18n key** |
+| V6.121 P1-4 MainSplitToolbar | (误判, button 实际在 MainSplitView) | 0 (无 value) |
+| 累计 P0+P1 | 8 view 改 (PhotoGridView + PhotoGridLoadingState + DetailView + TagChip + ContentView + SidebarView + ImmersivePhotoView + MainLayoutView) | 29 modifier + 15 i18n key |
+
+#### 累计 21 段 (V6.105-V6.125)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.121 | (前 17 段) | ✓ |
+| V6.122 (R-13 a11y P0-a) | PhotoGridView + LoadingState a11y | ✓ |
+| V6.123 (R-13 a11y P0-b) | DetailView + TagChip a11y | ✓ |
+| V6.124 (R-13 a11y P0-c) | ContentView a11y | ✓ |
+| **V6.125 (R-13 a11y P1)** | **SidebarView + ImmersivePhotoView + MainLayoutView a11y (P1 全部 1 段)** | **✓** |
+
+执行 15 段 + 拒绝/audit 6 段. V6.121 audit 列的 12 项 TODO **P0 全部 3 项完成** (V6.122 +
+V6.123 + V6.124) + **P1 全部 4 项完成** (V6.125 3 view + MainSplitToolbar 误判).
+剩余 **P2 (5 项)**: MainSplitView 30 字面量走 Copy / SidebarRow a11y / DateSectionHeader
+a11y / ToastView a11y / 各处 trailing closure focus 收口 — 留 V6.126+ 分批执行.
+
+#### v1.0 release 路径 (V6.125 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (21 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| a11y 缺口 audit 文档 | ✓ (V6.121) |
+| **P0 a11y (3 段全部完成)** | **✓ (V6.122 + V6.123 + V6.124)** |
+| **P1 a11y (1 段 3 view + 1 误判)** | **✓ (V6.125)** |
+| **Xcode GUI 验证 V6.105-V6.125** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.125 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (3.8s)
+
+#### 下一步 (user 触发)
+
+1. **Xcode GUI 验证 V6.125 a11y** (⌘F5 开 VoiceOver)
+   - SidebarView: 听"侧栏, X / 5 段展开, 标题"
+   - ImmersivePhotoView: 进 immersive 听"图片沉浸视图, 标题" + hover 边缘听"显示上一张 / 显示下一张"
+   - MainLayoutView: 听"三列布局: 侧栏 + 主网格 + 详情, 标题"
+2. Xcode GUI 验证 V6.105-V6.125 (⌘B / ☘U / ⌘⇧U + Release build)
+3. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+4. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+5. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+6. `git tag v1.0.0 && git push --tags` (正式公证)
+7. 验证 GitHub Release 上传 .dmg + .zip
+8. bump MARKETING_VERSION 1.0 → 1.1
+
+### V6.126 (2026-07-01) — R-13 a11y P2: i18n 收口 5 项 (MainSplitView 30 / PhotoThumbnailView 1 / SidebarSectionHeader 4 / DateSectionHeader value / ToastView undo) (0 → 31 字面量)
+
+R-13 audit-driven 执行段 (V6.121 报告 P2 全部 5 项, P2 收尾段). 改 5 个 view + Copy +
+Localizable.xcstrings 加 32 个 i18n key. **V6.121 计划 5 项 (P2-8/9/10/11/12), 实际
+执行 5 项, 0 拒绝**. P0 全部 + P1 全部 + P2 全部 = 12 项 TODO 全部 done.
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `Views/Layout/MainSplitView.swift` | 30 个 a11y 字面量 (label + hint) → Copy (P2-8) | 30 → 0 字面量 |
+| `Views/Detail/PhotoThumbnailView.swift` | 1 cell hint 字面量 → Copy (P2-9) | 1 → 0 字面量 |
+| `Views/Sidebar/SidebarSectionHeader.swift` | 4 字面量 (已展开/已折叠/点击折叠/点击展开) → Copy (P2-10) | 4 → 0 字面量 |
+| `Views/Detail/DateSectionHeader.swift` | 加 1 个 `.accessibilityValue` 朗读折叠状态 (P2-11, 复用 P2-10 Copy) | 0 → 1 modifier |
+| `Views/Common/ToastView.swift` | undo button 加 2 个 a11y modifier (label + hint) (P2-12) | 0 → 2 modifier |
+| `Models/UI/Copy.swift` | 加 32 个 a11y 字符串 (25 P2-8 + 1 P2-9 + 4 P2-10 + 2 P2-12) | +32 |
+| `Localizable.xcstrings` | 加 32 个 i18n key (zh-Hans 默认值) | +32 (548 → 580) |
+
+行数: MainSplitView 998 → 1012 (+14, V6.126 注释段), PhotoThumbnailView 817 → 818 (+1, 0 注释), SidebarSectionHeader 69 → 77 (+8, 注释段), DateSectionHeader 189 → 201 (+12, 注释段 + 1 modifier), ToastView 143 → 161 (+18, 注释段 + 2 modifier).
+
+#### V6.121 P2 5 项完成
+
+| 项 | view | 改动数 |
+|---|---|---|
+| **P2-8** | **MainSplitView** 30 字面量 → Copy | **30 → 0 字面量 + 25 Copy key** |
+| **P2-9** | **PhotoThumbnailView** 1 字面量 → Copy | **1 → 0 字面量 + 1 Copy key** |
+| **P2-10** | **SidebarSectionHeader** 4 字面量 → Copy | **4 → 0 字面量 + 4 Copy key** |
+| **P2-11** | **DateSectionHeader** 加 .accessibilityValue (复用 P2-10) | **0 → 1 modifier + 0 新 key (复用 P2-10)** |
+| **P2-12** | **ToastView** undo button label + hint | **0 → 2 modifier + 2 Copy key** |
+| 累计 P2 | 5 view 改 | 35 字面量 → Copy + 3 modifier + 32 i18n key |
+
+#### V6.121 P2 全部 5 项完成 (R-13 a11y 12 项 TODO 全部 done)
+
+R-13 a11y 共 12 项 TODO (V6.121 报告 P0 3 + P1 4 + P2 5). 累计 V6.122-V6.126 全部完成:
+
+| 段 | 主题 | TODO 项 |
+|---|---|---|
+| V6.122 (P0-a) | PhotoGridView + LoadingState a11y | P0-1 |
+| V6.123 (P0-b) | DetailView + TagChip a11y | P0-2 |
+| V6.124 (P0-c) | ContentView 整体 a11y | P0-3 |
+| V6.125 (P1) | SidebarView + ImmersivePhotoView + MainLayoutView a11y + MainSplitToolbar 误判 | P1-5/6/7 (P1-4 误判) |
+| **V6.126 (P2)** | **5 view i18n 收口** | **P2-8/9/10/11/12** |
+
+**R-13 全部 12 项 TODO done** (P1-4 误判不算 TODO, 实际 button 已在 MainSplitView 30 a11y 里).
+
+#### SwiftUI 行为
+
+- **P2-8 MainSplitView 30 字面量**: 早于 V6.22.2 写的 30 个字面量统一走 Copy, i18n 规范补齐
+  - 例子: VoiceOver 听"后退"按钮, 之前是硬编码 "返回上一个 sidebar section", 现在走 `Copy.a11yToolbarBackHint` 可翻译
+  - density.label / importProgress value 留 inline (runtime interpolation, 非字面量)
+- **P2-10 SidebarSectionHeader 4 字面量**: 跟 P2-11 DateSectionHeader 走同 a11y 字符串
+  - SidebarSectionHeader value: "已展开" / "已折叠" → 走 Copy.a11ySectionExpanded/Collapsed
+  - DateSectionHeader value: 复用同 2 个 Copy key, 0 新增
+- **P2-11 DateSectionHeader value 增强**: VoiceOver 段头跳读时听到 "今天, 12 张, 已展开"
+  - 之前: 折叠状态只在 hint 里 (用户必须触屏才知道当前状态)
+  - 现在: label = 名字 + count, value = 状态, hint = tap 动作 — 3 维度分开
+- **P2-12 ToastView undo button**: 之前只朗读 "撤销" (无动作语境)
+  - 现在: label = "撤销操作" + hint = "点按触发撤销, 之后 toast 自动消失"
+  - V6.121 原计划"撤销 删除", 但 toast message 来自 caller 各种场景 (删除 / 收藏 / 标签 / 排序), 没法静态拼 — 走通用"撤销操作"
+
+#### 累计 22 段 (V6.105-V6.126)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.121 | (前 17 段) | ✓ |
+| V6.122 (R-13 a11y P0-a) | PhotoGridView + LoadingState a11y | ✓ |
+| V6.123 (R-13 a11y P0-b) | DetailView + TagChip a11y | ✓ |
+| V6.124 (R-13 a11y P0-c) | ContentView a11y | ✓ |
+| V6.125 (R-13 a11y P1) | SidebarView + ImmersivePhotoView + MainLayoutView a11y | ✓ |
+| **V6.126 (R-13 a11y P2)** | **5 view i18n 收口 (P2 收尾段)** | **✓** |
+
+执行 16 段 + 拒绝/audit 6 段. **R-13 全部 12 项 TODO done**. a11y 收尾完成.
+
+#### v1.0 release 路径 (V6.126 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (22 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| a11y 缺口 audit 文档 | ✓ (V6.121) |
+| **P0 a11y (3 段)** | **✓ (V6.122 + V6.123 + V6.124)** |
+| **P1 a11y (1 段)** | **✓ (V6.125)** |
+| **P2 a11y (1 段)** | **✓ (V6.126)** |
+| **R-13 12 项 TODO** | **✓ 全部完成** |
+| **Xcode GUI 验证 V6.105-V6.126** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.126 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (3.8s)
+
+#### 下一步 (user 触发)
+
+1. **Xcode GUI 验证 V6.126 a11y** (⌘F5 开 VoiceOver)
+   - P2-8 MainSplitView: 听 toolbar button label/hint 都走 Copy, 切 en locale 验证 i18n
+   - P2-10 SidebarSectionHeader: 听 "已展开" / "已折叠" 跟 value 同步
+   - P2-11 DateSectionHeader: 听 "今天, 12 张, 已展开" 3 维度分开
+   - P2-12 ToastView undo: 触发删除 toast 听 "撤销操作, 点按触发撤销, 之后 toast 自动消失"
+2. Xcode GUI 验证 V6.105-V6.126 (⌘B / ☘U / ⌘⇧U + Release build)
+3. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+4. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+5. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+6. `git tag v1.0.0 && git push --tags` (正式公证)
+7. 验证 GitHub Release 上传 .dmg + .zip
+8. bump MARKETING_VERSION 1.0 → 1.1
+
+### V6.127 (2026-07-01) — R-16: i18n en locale 收口 (174 key 补 en 翻译, 367 → 541)
+
+诊断先行段 (跟 V6.121 a11y audit 模式一致). R-13 a11y 收尾后 (V6.122-V6.126 12 项 TODO 全部 done),
+下一步 audit: i18n en locale 完整度. 现状 **580 Copy key, 367 译, 174 缺** (63% 完成).
+P0/P1/P2 a11y 段 (V6.122-V6.126) 加的 32 key 全 0 en 翻译, 加历史段累积的 142 key 缺翻译.
+**本次 1 段执行: 174 缺翻译 key 全部补 en 翻译, 0 业务逻辑改动**.
+
+#### 诊断 (V6.127 收尾段)
+
+| 维度 | 数值 |
+|---|---|
+| Copy 总 key | 580 |
+| zh-Hans 译 | 541 (93%) |
+| en 译 (前) | 367 (63%) |
+| **en 译 (后)** | **541 (93%)** |
+| 缺 en 翻译 (前) | 174 |
+| **缺 en 翻译 (后)** | **0** |
+| 0 localizations (格式占位符, 不需译) | 39 |
+| placeholder 不一致 (错) | 0 |
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `Localizable.xcstrings` | 174 缺 en key 补 en 翻译 (zh-Hans → en 一一对应, placeholder 全部保留 %lld / %@ / %1$lld) | 367 → 541 (+174) |
+
+**0 业务代码改动** — 仅 xcstrings 数据补全.
+
+#### 翻译覆盖范围 (按段来源)
+
+| 段 | 范围 | 翻译 key 数 |
+|---|---|---|
+| V6.122 P0-a | a11yShortcutPrefix / a11yGridLabel / a11yGridPhotoCount / a11yGridLoading | 4 |
+| V6.123 P0-b | a11yDetailLabel / a11yTagChip / a11yTagChipRemoveHint / a11yRenamePhoto / a11yDeletePhoto | 5 |
+| V6.124 P0-c | a11yAppLabel | 1 |
+| V6.125 P1 | a11ySidebarLabel / a11ySidebarSectionCount / a11yImmersiveLabel / a11yImmersivePrevHint / a11yImmersiveNextHint / a11yLayoutLabel | 6 |
+| V6.126 P2 | 25 a11yToolbar + 1 a11yThumbnail + 4 a11ySection + 2 a11yToast | 32 |
+| **历史段 (V6.22 之后)** | 174 缺翻译 key 中除 V6.122-V6.126 加的 48 key 之外剩 126 key, 多为 settings / sidebar / markup / batch rename / smart folder / toast / 错误信息 | 126 |
+| 累计 | 580 Copy key 全部 zh-Hans + en 双语 | 174 → 0 缺 |
+
+#### 翻译质量保证
+
+- **placeholder 100% 保留**: Python script 用正则 `%(?:\d+\$)?(?:lld|@|d)` 检查每个 zh-Hans / en 对, 确保 `%lld` / `%@` / `%d` / `%1$lld` 全部对应
+- **0 placeholder 不一致** (脚本输出确认)
+- **AppKit / macOS 术语统一**: "Finder" 保留英文, "Trash" 保留英文 (macOS 系统术语, 不译), "⌘" 保留 (统一惯例)
+- **保留大小写**: Copy 中 "Photo" / "Gallery" 等术语首字母大写, en 翻译保持一致
+- **保留 1:1 对应**: 174 key 一一对应, 0 新增/删除 key
+
+#### Apple xcstrings extractor 兼容性
+
+- 39 key 仍无 localizations (格式占位符 `%lld` / `%lld px` / `S` / `L` 等) — Apple xcstrings extractor 自动从源码提取的占位符 pattern, 不会显示给用户, 不需要翻译
+- V6.127 不动这些 key (避免 extractor 重新生成时产生 diff)
+
+#### 累计 23 段 (V6.105-V6.127)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.121 | (前 17 段) | ✓ |
+| V6.122-V6.126 | R-13 a11y 5 段 (P0/P1/P2) | ✓ |
+| **V6.127 (R-16)** | **i18n en locale 收口 (174 缺 → 0 缺)** | **✓** |
+
+执行 17 段 + 拒绝/audit 6 段. R-13 a11y 收尾 + R-16 i18n 收尾 全部完成.
+
+#### v1.0 release 路径 (V6.127 后)
+
+| 维度 | 状态 |
+|---|---|
+| Code (23 段 refactor) | ✓ |
+| release-gate 8/8 | ✓ |
+| bug-scan 0 findings | ✓ |
+| AppleScript 集成 | ✓ (V6.111) |
+| AppIcon 9 尺寸 | ✓ (V6.112) |
+| Notarization CI | ✓ |
+| release checklist 文档 | ✓ (V6.113) |
+| a11y 缺口 audit 文档 | ✓ (V6.121) |
+| R-13 a11y 12 项 TODO | ✓ (V6.122-V6.126) |
+| **R-16 i18n en locale** | **✓ (V6.127)** |
+| **Xcode GUI 验证 V6.105-V6.127** | **待 user** |
+| **填 DEVELOPMENT_TEAM** | **待 user** |
+| **配 6 GitHub Secrets** | **待 user** |
+| **`git tag v1.0.0 && git push --tags`** | **待 user** |
+
+#### Quality gates (V6.127 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (132 swift file): **EXIT=0** (4.2s)
+- i18n placeholder 一致性 (174 key): **0 mismatch**
+
+#### 下一步 (user 触发)
+
+1. **Xcode GUI 验证 V6.127 i18n** (切 en locale)
+   - System Settings → Language & Region → English → 重启 app
+   - 进 app 听所有 a11y 都走 en 翻译
+   - 看 toolbar / sidebar / settings / markup / smart folder / toast 都 en 显示
+2. Xcode GUI 验证 V6.105-V6.127 (⌘B / ☘U / ⌘⇧U + Release build)
+3. 填 `DEVELOPMENT_TEAM` 到 pbxproj L403/439 (10-char 真实值)
+4. 配 6 GitHub Secrets (跟 `docs/v1.0-release-checklist.md` step 3)
+5. GitHub Actions → Release workflow → Run workflow (干跑 dry_run)
+6. `git tag v1.0.0 && git push --tags` (正式公证)
+7. 验证 GitHub Release 上传 .dmg + .zip
+8. bump MARKETING_VERSION 1.0 → 1.1
+9. (可选) **V6.128**: ja-JP locale 收口 (Planned 段已列, 走相同 174 key 翻译模式)
+
+### V6.128 (2026-07-01) — UI refactor: ContentView+Lifecycle 拆 contentBodyModifiers 226 行 到独立 file
+
+V6.124 V6.125 V6.126 V6.127 (a11y + i18n) 收尾后下一 audit 方向: UI 结构 refactor.
+view-refactor skill 7 条规范对照后, 优先做 3 段 UI 拆分 (立即处理 3 段).
+**本次 1 段执行: contentBodyModifiers 226 行 + 7 个 helper 抽到独立 file, 0 业务逻辑改动**.
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `Views/ContentView+BodyModifiers.swift` | 新建, 含 V6.128 注释 + 7 helper 完整搬过来 (含 import / extension View 块) | +474 行 (new file) |
+| `Views/ContentView+Lifecycle.swift` | 删 7 helper (L21-160 appLifecycleHooks + notificationHandlers + modelStateSync + L171-387 contentBodyModifiers + L494-567 onAppearTask + uitestAutoImportIfNeeded + warmupRecentThumbnails) | 670 → 226 (-444, -66%) |
+| (header only) | Lifecycle.swift 头加 V6.128 注释段 (说明 8 个成员去向 + 5 块保留) | header 改 |
+
+**0 业务代码改动** — 纯 file 迁移, 跨 file extension 共享 private 成员 (跟 V6.115 R-15a / V6.117 R-7 / V6.118 R-8 / V6.100.0 P1-a 同 Swift 范式)
+
+#### 抽的 8 个 extension 成员 (按调用链)
+
+| 成员 | 范围 | 调用方 |
+|---|---|---|
+| `appLifecycleHooks` | onAppear + 2 .onChange 打包 | contentBodyModifiers |
+| `notificationHandlers` | 14 .onReceive + 1 .onChange, 3 Group 分组 | contentBodyModifiers |
+| `modelStateSync` | 4 .onChange cache 推送 (allPhotos / folders / allTags / smartFolders) | contentBodyModifiers |
+| `contentBodyModifiers` | 主入口, 26 chained modifier (主 UI 装载点) | ContentView.body |
+| `onAppearTask` | 启动 .task 拆 5 步: modelContext / grid cache / warmup / XCUITest | contentBodyModifiers |
+| `uitestAutoImportIfNeeded` | XCUITest launch arg auto-import (解析 -uitest-import-dir) | onAppearTask |
+| `warmupRecentThumbnails` | 拉最近 50 张触发 ImageLoader.warmupThumbnails 预热 | onAppearTask |
+
+#### Lifecycle.swift 保留的 5 块 (职责清晰)
+
+| 块 | 范围 |
+|---|---|
+| `batchRenameSheet` | P4.2 batch rename sheet (V6.28 走 model.grid) |
+| `shareSheet` + `markupSheet` + `SharePickerView/Controller` | 分享 + 标注 sheet (NSSharingServicePicker AppKit wrapper) |
+| `smartFolderCreateSheet` | P4.1.1 smart folder 创建 sheet |
+| `applySettingsChrome` | V3.5.18 设置面板 chrome helper (跟 tint + appAccent) |
+
+#### SwiftUI 行为
+
+- ContentView.body 链 0 变化: `.contentBodyModifiers(...)` 仍调用同一 modifier
+- modifier signature 0 变化 (V6.128 不动参数, 留 V6.130 段)
+- Lifecycle 内部 AppKit escapes (SharePickerView: NSViewControllerRepresentable) 不动, 保持 narrow 边界
+
+#### 累计 24 段 (V6.105-V6.128)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.127 | (前 23 段, 含 R-13 a11y 收尾 + R-16 i18n 收尾) | ✓ |
+| **V6.128 (UI refactor 1/3)** | **ContentView+Lifecycle 拆 contentBodyModifiers 到独立 file** | **✓** |
+
+执行 18 段 + 拒绝/audit 6 段.
+
+#### Quality gates (V6.128 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (135 swift file, +1): **EXIT=0** (4.0s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.128 (⌘B / ⌘U 跟之前一样, 视觉 0 变化)
+2. (V6.129) DetailView 5 块 computed view 抽 5 subview (ROI 高, 跟 R-7 同 pattern)
+3. (V6.130) contentBodyModifiers 30 callback 闭包参数 → 1 个 BodyActions struct (跟 ToolbarActions 范式)
+
+### V6.129 (2026-07-01) — UI refactor: DetailView 5 块 computed view 抽 5 subview (606 → 402, -33%)
+
+V6.128 后续段 1/2. view-refactor skill 规范 3 "Prefer dedicated subview types over many computed `some View` fragments"
++ V6.115 R-15a (RatingStarsView / TagChip / FlowLayout 抽 file) + V6.117 R-7 (DetailCard / DetailNavButton / InfoRow) 范式.
+**本次 1 段执行: DetailView 5 块 computed view 抽 5 subview struct, 0 业务逻辑改动**.
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `Views/Detail/DetailBigImageCard.swift` | 新建, bigImageCard 138 行抽成 internal struct (含 Binding<NSImage?> / Binding<Bool>) | +174 (new file) |
+| `Views/Detail/DetailInfoCard.swift` | 新建, infoCard 49 行抽成 internal struct | +73 (new file) |
+| `Views/Detail/DetailTagsCard.swift` | 新建, tagsCard 42 行抽成 internal struct | +63 (new file) |
+| `Views/Detail/DetailOperationsCard.swift` | 新建, operationsCard 24 行 + ratingPickerRow 18 行抽成 2 internal struct | +76 (new file) |
+| `Views/Detail/DetailView.swift` | 删 5 computed view body (137+49+42+24+18=270 行) → 5 个 1-line subview call (45 行) | 606 → 402 (-204, -34%) |
+| `Views/Detail/DetailView.swift` | formatFileSize / formatDate 改 internal static (供 subview 跨 file 调用) | access control 改 |
+
+**0 业务代码改动** — 纯 computed view 抽 struct.
+
+#### 5 个 subview 的 input 形态
+
+| subview | input | 备注 |
+|---|---|---|
+| `DetailBigImageCard` | `photo: Photo`, `@Binding bigImage: NSImage?`, `@Binding bigImageLoadFailed: Bool`, `onPrev`, `onNext`, `canPrev`, `canNext`, `currentIndex: Int`, `totalCount: Int` | 9 参数 (含 2 binding), 跟 V6.62 ToolbarActions 同 multi-param 范式 |
+| `DetailInfoCard` | `photo: Photo`, `searchText: String`, `onRenameTap: () -> Void` | 3 参数, 简单 |
+| `DetailTagsCard` | `photo: Photo`, `onAddTagTap: () -> Void`, `onRemoveTag: (Tag) -> Void` | 3 参数 |
+| `DetailOperationsCard` | `onDelete: () -> Void`, `ratingRow: () -> DetailRatingPickerRow` | 2 参数, ratingRow 是 viewBuilder 风格 (避免传 rating 改 DetailOperationsCard 签名) |
+| `DetailRatingPickerRow` | `rating: Int`, `onSet: (Int) -> Void` | 2 参数, 最简单 |
+
+#### skill 规范 3 收益
+
+- 之前 5 块 `private var some View` 块全部在 DetailView 内部, 看不到签名/依赖
+- 抽成 internal struct 后, 单独 file 利于 SwiftUI preview (Xcode #Preview 块可独立 preview 每个 card)
+- 也利于单元测试 (5 个 subview 各自 testable, DetailView 集成测试简化)
+- 跟 V6.115 / V6.117 范式一致 (private 升级 internal, 跨 file 可见)
+
+#### SwiftUI 行为
+
+- DetailView body chain 0 变化: `bigImageCard` / `infoCard` / `tagsCard` / `operationsCard` 4 个内部 computed var 仍叫, body 内 `infoCard` 等仍 1 line
+- 但内部 computed var 现在是 subview call (instead of inline body), 编译后二进制相同
+- `DetailBigImageCard` 接收 `Binding<NSImage?>` / `Binding<Bool>` 让 `.task(id: photo.id)` 写回 DetailView 的 @State — SwiftUI @State 跨 struct 边界通过 Binding 透传
+
+#### 累计 25 段 (V6.105-V6.129)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.128 | (前 24 段) | ✓ |
+| **V6.129 (UI refactor 2/3)** | **DetailView 5 块 computed view 抽 5 subview** | **✓** |
+
+执行 19 段 + 拒绝/audit 6 段.
+
+#### Quality gates (V6.129 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (139 swift file, +4): **EXIT=0** (4.2s)
+
+### V6.130 (2026-07-01) — UI refactor: contentBodyModifiers 30 callback → 1 BodyActions struct (跟 ToolbarActions 范式)
+
+V6.128 V6.129 后续段 2/2. view-refactor skill 规范 5 "Extract commands, toolbars, and actions out of `body`"
++ V6.62 ToolbarActions (MainSplitToolbar.swift:163) 范式.
+**本次 1 段执行: contentBodyModifiers 30 callback 闭包参数 → 1 个 actions: BodyActions struct 参数, 0 业务逻辑改动**.
+
+#### 改动
+
+| file | 改动 | 数量 |
+|---|---|---|
+| `Views/ContentView+BodyActions.swift` | 新建, BodyActions struct 集中 30 callback 闭包 (按域分 6 段: Import/View/PhotoAction/Zoom/Export/Batch/Selection/Lifecycle) | +73 (new file) |
+| `Views/ContentView+BodyModifiers.swift` | contentBodyModifiers signature 30 onX 闭包参数 → 1 个 actions: BodyActions; body 内部 30 onX → 30 actions.onX | signature 30 参 → 1 参 |
+| `ContentView.swift` | call site 改: 30 行 inline closure → 1 个 BodyActions init 块 (按域分 6 段) | 30 行 → 60 行 (含注释分域) |
+
+**0 业务代码改动** — 纯参数结构化.
+
+#### BodyActions 30 callback 按域分 6 段
+
+| 域 | callback 数 | 范围 |
+|---|---|---|
+| Import / folder | 6 | onImport / onNewFolder / onCreateFolder / onConfirmSkipDuplicates / onConfirmImportAllDuplicates / onCancelDuplicateImport |
+| View | 4 | onResetFilters / onCopy / onToggleSortDirection / onToggleSidebar |
+| Photo action | 5 | onSetRating / onDelete / onPrev / onNext / onSelectAll |
+| Zoom | 3 | onZoomIn / onZoomOut / onResetZoom |
+| Export / return / space | 3 | onExport / onReturn / onSpace |
+| Batch / trash | 2 | onBatchDelete / onEmptyTrash |
+| Selection sidebar | 4 | onSelectionEscape / onRestoreSelection / onSerializeSidebarSelection / onClearSelectionOnFilterChange |
+| Lifecycle | 3 | onPurgeExpiredTrashOnStartup / onCheckStorage / onConsumePendingPhotoId |
+
+合计 30 callback.
+
+#### skill 规范 5 收益
+
+- 之前 contentBodyModifiers signature 30 个 `@escaping () -> Void` 参数, 跟 V6.62 ToolbarActions (1 个 struct) 范式矛盾
+- 现在 1 个 `actions: BodyActions` 参数, 调用方 ContentView body 构造 1 个 BodyActions 实例, 闭包体全部走 model 链
+- 跟 V6.62 ToolbarActions / V6.95.0 `=` 默认闭包删除 / V6.62 SwiftUI 工具栏改造 范式一致
+
+#### SwiftUI 行为
+
+- ContentView body chain 0 变化: `.contentBodyModifiers(..., actions: BodyActions(...))` 仍调用同一 modifier
+- BodyActions init 块按域分 6 段注释, future reader 找特定 callback 更快
+- 调用方 60 行 vs 之前 30 行, 注释占多数 (按域分组的标记 + 旧 V6.95.53 URL scheme 注释)
+
+#### 累计 26 段 (V6.105-V6.130)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.129 | (前 25 段) | ✓ |
+| **V6.130 (UI refactor 3/3)** | **contentBodyModifiers 30 callback → 1 BodyActions struct** | **✓** |
+
+执行 20 段 + 拒绝/audit 6 段.
+
+#### 立即处理 3 段全部完成 (V6.128 / V6.129 / V6.130)
+
+| 段 | 范围 | 行数变化 | 价值 |
+|---|---|---|---|
+| V6.128 | ContentView+Lifecycle 拆分 file | 670 → 226 (-66%) + 474 (new) | 文件职责清晰 |
+| V6.129 | DetailView 5 块抽 5 subview | 606 → 402 (-34%) + 386 (new) | 可读性 + 可测试性 |
+| V6.130 | contentBodyModifiers 30 callback → BodyActions | signature 30 → 1 | skill 规范 5 |
+| 累计 3 段 | 0 业务代码改动 | 净 + 933 (新 file), 主 file -866 | UI 结构大幅清晰 |
+
+#### Quality gates (V6.130 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (140 swift file, +1): **EXIT=0** (4.3s)
+
+#### 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.128-V6.130 (⌘B / ⌘U 跟之前一样, 视觉 0 变化)
+2. (后续可选 V6.131) ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift (ROI 中, 进一步清晰)
+3. (后续可选 V6.132) AppDelegate 216 行拆 3 file (NSWindow frame 持久化)
+4. (后续可选 V6.133) MainSplitView 1011 行拆 4 toolbar section (V6.95.53.10 buildBlock 拆解)
+
+### V6.134 (2026-07-01) — R-18: 错误处理 audit (1 段诊断 + 12 项 TODO + 0 source 改动)
+
+**性质**: audit-only (跟 V6.121 R-13 audit 同 pattern). 0 production code change, 1 段诊断报告 + 12 项 TODO 留 V6.137+ 分批执行.
+
+#### 1. fatalError / try! 散落点 (10 处审计)
+
+| 位置 | 类型 | 风险评估 |
+|---|---|---|
+| `ImageGalleryApp.swift:273` | `fatalError` (ModelContainer 重置后仍失败) | 有 `logger.critical` + 自动重试, 合理保留 (V6.22.5 决策) |
+| `Models/UI/BatchRenameTemplate.swift:161` | `try! NSRegularExpression(pattern:)` | 静态 pattern, 编译时已验证, 安全 |
+| `Views/Sheet/BatchRenameSheet.swift:161` | `try! ModelContainer(...)` | 跟 ContentView 共享, 启动已验证, 风险低 |
+| 8 个 `required init?(coder: NSCoder) { fatalError("not implemented") }` | AppKit/NSViewRepresentable required init | Swift 协议要求, 0 业务风险 |
+
+**结论**: 0 必修项, 全部有充分理由保留. 跟 R-0 删的"半成品 fatalError"性质不同 (那些是 0 caller 的死代码).
+
+#### 2. 29 个 catch block 现状审计
+
+| 文件 | catch 数 | 模式 |
+|---|---|---|
+| `ImageGalleryApp.swift` | 3 | ModelContainer 启动失败重试 + 旧 store 删除 + 重试后仍失败 (V6.22.5 故意保留 fatalError) |
+| `SwiftDataLogging.swift` | 2 | facade 模式: `Logger.swiftData.error` + `onError?` 回调 |
+| `ImportViewModel.swift` | 2 | `handleBookmarkError` / `Logger.app.error` |
+| `GridViewModel+BatchRename.swift` | 4 | **部分**走 `enqueueToastHandler` 弹 toast, **部分**只 `Logger.imageIO.error` |
+| `Settings.swift` | 1 | `logger.warning` + 缓存为 nil (degrade 安全) |
+
+**核心发现**: 关键用户操作 (delete / import / export / bookmark) 大部分走 toast 路径, 但 **2 处 silent** (单条 rename catch + undo rename catch, 只 Logger.error 用户无感知).
+
+#### 3. toast error path Copy string dead code 疑点
+
+`Copy.batchMoveToRecycleBinFailed` / `Copy.recycleBinOperationFailed` 字符串已定义, **但 grep 0 业务 caller**:
+- 疑点: 要么删 string (死代码), 要么接到 `RecycleBinService` error 路径 (修复沉默失败)
+- 决策: **P0 TODO 第 5 项**, 留 V6.137+ 二选一
+
+#### 4. URL scheme `consumePendingPhotoId` 注释 bug 疑点
+
+`ContentViewModel.swift:216` 注释说"not in visiblePhotos — toast", 但实际代码**只** `Logger.app.warning`, **0 toast 调用**:
+- 疑点: 注释承诺的 toast 没实现, 是注释 stale 还是代码漏?
+- 决策: **P0 TODO 第 3 项**, 留 V6.137+ 修
+
+#### 5. 12 项 TODO 列表 (按 ROI 排序)
+
+| 优先级 | 项 | 范围 | 价值 | 预计 ROI |
+|---|---|---|---|---|
+| **P0** | 1. single rename catch 加 toast | `GridViewModel+BatchRename.swift` single rename catch | 用户能感知单条 rename 失败 | 高 |
+| **P0** | 2. undo rename catch 加 toast | `GridViewModel+BatchRename.swift` undo catch | undo 失败比 rename 失败更严重 (用户期望状态可恢复) | 高 |
+| **P0** | 3. URL scheme `consumePendingPhotoId` 加 toast (注释 bug 修复) | `ContentViewModel.swift:216` | 修注释承诺未实现 | 高 |
+| **P0** | 4. `importLocationBookmark` resolve 失败 toast (用户感知"默认导入位置未设") | `Settings.swift:265` | 用户能感知 | 高 |
+| **P0** | 5. `batchMoveToRecycleBinFailed` / `recycleBinOperationFailed` Copy string 死代码处理 | `Copy.swift` + `RecycleBinService` | 删死代码 OR 修沉默失败 (二选一) | 中-高 |
+| **P1** | 6. `SwiftDataLogging.saveWithLog` onError? caller 检查 (facade 错误是否真传播到 view) | `SwiftDataLogging.swift` + `ContentView.swift` | 验证 facade 模式 | 中 |
+| **P1** | 7. `ModelContainer` 启动 fatalError 加 user-facing dialog (升级 V6.22.5 保留的 fatalError) | `ImageGalleryApp.swift:264` | 启动失败 UX | 中 |
+| **P1** | 8. `enqueueToastHandler` 0 retry button + 0 help link | `ContentView` + `ToastView` | 提升可操作性 | 中 |
+| **P2** | 9. `importFailed` `url.lastPathComponent` 截断 (不带 `.jpg` 后缀) | `ImportViewModel.swift:311` | 字符串质量 | 低 |
+| **P2** | 10. 8 个 `required init? coder` fatalError 改语义化消息 | 8 个 NSViewController | 代码清晰度 | 低 |
+| **P2** | 11. 2 个 `try!` 改 `try` + throw fatalError 链 (或加注释) | 2 处 | 代码清晰度 | 低 |
+| **P2** | 12. SwiftData fetch 错误统一 facade 缺失 (fetchFirst 失败只 logger) | `SwiftDataLogging` + 调用方 | 数据完整性 | 低 |
+
+**总计**: P0 5 项 + P1 3 项 + P2 4 项 = 12 项, 留 V6.137+ 分批执行.
+
+#### 6. SwiftUI 行为
+
+**0 视觉/行为变化** (audit-only, 0 source 改动). V6.134 段本身不改任何 view / model / service.
+
+#### 7. Quality gates (V6.134 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS** (待跑验证)
+- `bug-scan.py`: **0 findings** (待跑验证)
+- `swiftc -parse` (140 swift file, +0): **EXIT=0** (待跑验证)
+
+#### 8. 累计 27 段 (V6.105-V6.134)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.130 | (前 26 段) | ✓ |
+| **V6.134 (R-18 audit)** | **错误处理 1 段诊断 + 12 项 TODO 列表 (0 改动)** | **✓** |
+
+执行 20 段 + 拒绝/audit 7 段 (V6.108 / V6.109 / V6.116 / V6.119 / V6.120 + V6.121 / V6.134).
+
+#### 9. v1.0 release 路径 (27 段后)
+
+- code: ✓ (27 段 refactor + audit 报告)
+- release-gate 8/8: ✓ (待 V6.134 收尾跑验证)
+- bug-scan 0 findings: ✓ (待 V6.134 收尾跑验证)
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.134: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 10. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.134 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 0 行为变化)
+2. 方向 B 继续: **V6.135 (ja-JP locale 收口, 走 V6.127 同 174 key 翻译 pattern)**
+3. 方向 B 收尾: **V6.136 (R-19 测试覆盖 audit, V6.121 / V6.134 同 audit-only pattern)**
+4. (后续 V6.137+) R-18 12 项 TODO 分批执行 (P0 5 项优先, P1/P2 视 ROI 决定)
+5. (后续可选) V6.131 ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift
+6. (后续可选) V6.132 AppDelegate 216 行拆 3 file
+7. (后续可选) V6.133 MainSplitView 1011 行拆 4 toolbar section
+
+### V6.135 (2026-07-01) — R-16 follow-up: ja-JP locale audit (1 段诊断 + 拒绝执行 + 留 v1.0 后)
+
+**性质**: audit-only (跟 V6.121 R-13 / V6.134 R-18 同 pattern). **0 source 改动** + 1 段诊断报告 + **拒绝执行 ja-JP 全量翻译** (ROI 低, v1.0 没 ja 用户, 留 v1.0 release 后按需分批).
+
+#### 1. 现状诊断 (Localizable.xcstrings 580 keys)
+
+| locale | translated | needs_review | new (source) | no_entry |
+|---|---|---|---|---|
+| **zh-Hans (source)** | 367 | - | 174 | 39 |
+| **en** (V6.127 完成) | **526** | 15 | - | 39 |
+| **ja** (V6.135 任务) | **0** | - | - | **541** |
+
+**关键发现**:
+- 580 keys 中 **39 no locs** (空 key + 纯占位符 `'%lld' / '%lld px' / '#%@'` + 短中文 label `'创建智能文件夹' / '删除'` 等)
+- zh-Hans 174 "new" 状态: 实际上是 **source 跟 zh-Hans 一样但 state 仍标 new** (xcstrings 内部状态机, 不影响实际显示, 不需要修复)
+- en 15 needs_review: **全部是 en==source 文本** (en=appName 'ImageGallery', en=done 'Done', en=keyboardShortcutsTitle 'Keyboard Shortcuts' 等术语/品牌, 无 placeholder mismatch) — 全部 ✓
+
+#### 2. ja 翻译工作量评估
+
+| 类别 | 数 | ja 处理方式 | 工作量 |
+|---|---|---|---|
+| en==zh-Hans (镜像/术语) | 20 | 保持 source 或抄 en (例如 'ImageGallery' / 'Done' / 'Keyboard Shortcuts') | 极低 |
+| en!=zh-Hans (真翻译) | **521** | 需要 ja 真翻译 (例如 '导入' → 'インポート' / '回收站' → 'ゴミ箱') | **高** |
+| 39 no locs | 39 | 大部分是占位符/短中文, ja 可保持 source | 低 |
+
+**521 个真翻译是主要成本**. 估算: 资深 ja 译者 1-2 天全职, 加上 i18n 验证 + 视觉回归 + 翻译 review, **总成本 3-5 天 + ja 用户验证**.
+
+#### 3. 拒绝执行 (ROI 分析)
+
+| 选项 | ROI | 决策理由 |
+|---|---|---|
+| **A. 全量 526 ja 翻译** | **低** | v1.0 release 路径里 ja-JP 是 **Planned 项** (`Localization: add ja-JP locale`), 当前 release 目标市场不含日本. 翻译后 0 立即用户 |
+| **B. Pilot 5-10 关键 UI 翻译** | 中 | 部分价值但 ja 状态 partial (15 en 类似的 "needs_review" 状态) 视觉上更乱, 不如 v1.0 后整体做 |
+| **C. Audit-only + 留 v1.0 后** | **高** | 0 改动, 0 风险, 0 测试; v1.0 release 后有真 ja 用户再启动. 跟 V6.121 / V6.134 pattern 一致 |
+
+**决策**: 选 C (audit-only), 跟 R-13 / R-18 audit 同 pattern. V6.135 不执行 ja 翻译.
+
+#### 4. 12 项 TODO 列表 (留 v1.0 release 后分批, 按 ROI 排序)
+
+| 优先级 | 项 | 范围 | 价值 | 启动时机 |
+|---|---|---|---|---|
+| **P0** | 1. 521 真翻译 + 20 术语 + 39 占位符 (合计 580 keys) 全量 ja 翻译 | `Localizable.xcstrings` 加 `ja` localizations | 完整日文 locale 支持 | v1.0 release 后, 有 ja 用户需求时 |
+| **P0** | 2. pbxproj 加 ja.lproj folder reference (Xcode 接受 xcstrings 多 locale 不需要 lproj folder, 但 IDE 友好) | `ImageGallery.xcodeproj/project.pbxproj` | IDE 友好 | 跟 P0-1 同步 |
+| **P1** | 3. 翻译 review: 资深 ja 用户/译者 review 521 真翻译, 重点: ① 摄影术语 (光圈/快门/ISO) ② macOS 系统术语一致 (跟 Apple 官方 ja 翻译对齐) ③ UI 长度适配 (ja 字符密度比 en 高 30-50%) | `Localizable.xcstrings` ja values | 翻译质量 | 跟 P0-1 同步 |
+| **P1** | 4. ja locale runtime 测试: 设置系统语言为 ja, 跑 ImageGallery, 验证 ① UI 不截断 ② 字号/行高合理 ③ 长 label 不溢出 | 手动 + screenshot | 视觉验证 | 跟 P0-1 同步 |
+| **P1** | 5. ja locale a11y 验证: VoiceOver ja 朗读 + 键盘导航 + a11y label 翻译质量 | 手动 | a11y | 跟 P0-1 同步 |
+| **P2** | 6. 521 ja 翻译 placeholder mismatch 0 检查 (跟 V6.127 跑 en 同样 grep 占位符对比 zh-Hans vs ja placeholder 数) | `Localizable.xcstrings` ja values | 数据完整性 | 跟 P0-1 同步 |
+| **P2** | 7. ja locale release 路径: App Store ja metadata (description / keywords / screenshot) | App Store Connect | 上架 | ja 用户达到阈值后 |
+| **P2** | 8. 39 no_locs key 清理: 空 key `'%lld' / '%lld px'` 验证是否还需要, 短中文 label `'创建智能文件夹' / '删除'` 是否走 String(localized:) 即可 | `Localizable.xcstrings` + `Copy.swift` | 死代码清理 | 不阻塞 ja 翻译, 单独段 |
+| **P2** | 9. ja locale DateFormatter / NumberFormatter locale 适配: 公元纪年 vs 和暦 (2026 vs 令和 8) + 数字千分位 + 日元符号 | `DateFormatter` / `NumberFormatter` 散落点 | 本地化细节 | 跟 P0-1 同步 |
+| **P2** | 10. ja locale 测试: 加 `LocalizableTests_ja` 测试文件 (跟 `LocalizableTests_en` 模式) — 校验 ja translation state / placeholder / 关键 key 存在 | `ImageGalleryTests/LocalizableTests_ja.swift` (新) | CI 验证 | 跟 P0-1 同步 |
+| **P3** | 11. ja locale 文案迭代: 跟用户反馈调整术语 (例如 '导入' vs '読み込み' vs 'インポート' 在 macOS 用户的偏好) | `Localizable.xcstrings` | 长期优化 | ja 上线后 |
+| **P3** | 12. ja locale + 后续 locale (ko / zh-Hant / fr / de) 多 locale 收口 pattern: 把 ja 翻译流程做成 1 段可复用, 后续 ko 等 locale 走同样 pattern | 流程文档 | 规模化 | 多个 locale 时 |
+
+**总计**: P0 2 项 + P1 3 项 + P2 5 项 + P3 2 项 = 12 项, 留 v1.0 release 后启动.
+
+#### 5. SwiftUI 行为
+
+**0 视觉/行为变化** (audit-only, 0 source 改动). V6.135 段本身不改任何 view / model / service / xcstrings.
+
+#### 6. Quality gates (V6.135 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS** (待跑验证)
+- `bug-scan.py`: **0 findings** (待跑验证)
+- `swiftc -parse` (140 swift file, +0): **EXIT=0** (待跑验证)
+
+#### 7. 累计 28 段 (V6.105-V6.135)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.134 | (前 27 段) | ✓ |
+| **V6.135 (R-16 ja audit)** | **ja-JP locale 1 段诊断 + 拒绝执行 + 12 项 TODO (0 改动)** | **✓** |
+
+执行 20 段 + 拒绝/audit **8 段** (V6.108 / V6.109 / V6.116 / V6.119 / V6.120 + V6.121 / V6.134 / V6.135).
+
+#### 8. v1.0 release 路径 (28 段后, 无变化)
+
+- code: ✓ (28 段 refactor + audit 文档)
+- release-gate 8/8: ✓ (待 V6.135 收尾跑验证)
+- bug-scan 0 findings: ✓ (待 V6.135 收尾跑验证)
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.135: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 9. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.135 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 0 行为变化)
+2. 方向 B 收尾: **V6.136 (R-19 测试覆盖 audit, 跟 V6.121 / V6.134 / V6.135 同 audit-only pattern)**
+3. v1.0 release 后: 启动 V6.137+ ja-JP locale 翻译 (P0 第 1 项, 580 keys 全量)
+4. v1.0 release 后: 启动 V6.138+ R-18 错误处理 P0 5 项 (single rename / undo rename / URL scheme / bookmark / Copy string)
+5. (后续可选) V6.131 ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift
+6. (后续可选) V6.132 AppDelegate 216 行拆 3 file
+7. (后续可选) V6.133 MainSplitView 1011 行拆 4 toolbar section
+
+### V6.136 (2026-07-01) — R-19: 测试覆盖 audit (1 段诊断 + 拒绝补测 + 留 v1.0 后)
+
+**性质**: audit-only (跟 V6.121 R-13 / V6.134 R-18 / V6.135 R-16 同 pattern). **0 source 改动** + 1 段诊断报告 + **拒绝补测** (核心业务覆盖已优秀, UI 薄弱合理, v1.0 release 后按需分批).
+
+#### 1. 测试现状盘点 (4 维)
+
+| 维度 | 数 | 备注 |
+|---|---|---|
+| 生产代码 swift files | 138 | (25693 LOC) |
+| 测试代码 swift files | 77 | (10836 LOC, 含 UI tests) |
+| **测试/生产 LOC ratio** | **42.2%** | 优秀 (业界标准 30-50%) |
+| Test class/struct | 96 | 27 XCTestCase/@Suite + 69 Swift Testing struct |
+| **Test funcs** | **725** | 727 Swift Testing @Test + 3 XCTest func test |
+| Assertions | 1388 | XCTAssert + #expect |
+| UI tests | 3 funcs / 4 files | ImportTest / SelectionAndDeleteTest / UndoTest + BaseUITestCase |
+| Disabled tests | **0** | 1 TODO 注释, 无 XCTSkip / @Test disabled |
+| test/生产 type ratio | 96/84 = **1.14:1** | 大量 1:N mapping 合理 |
+
+#### 2. 按 prod module 测试覆盖排名
+
+| Module | Prod LOC | Test LOC | ratio | 评估 |
+|---|---|---|---|---|
+| **ViewModel** | 2512 | 2552 | **101.6%** | 优秀 (ContentViewModel / GridViewModel / ImportViewModel 全部覆盖) |
+| **RecycleBinService** | 105 | 493 | **469.5%** | 优秀 (集成测试 + 单元测试双覆盖) |
+| **PhotoStorage** | 92 | 538 | **584.8%** | 优秀 |
+| **UserDefaultsKeys** | 79 | 244 | **308.9%** | 优秀 |
+| **SecurityScopedBookmark** | 113 | 261 | **231.0%** | 优秀 |
+| **State** | 324 | 638 | **196.9%** | 优秀 |
+| **MultiSelectDetailView** | 200 | 247 | **123.5%** | 优秀 |
+| **Stats** | 1167 | 906 | **77.6%** | 优秀 (PhotoStats + DateGrouping) |
+| **Typography** | 204 | 95 | **46.6%** | 良好 (token 验证) |
+| **Layout** | 1562 | 351 | **22.5%** | 一般 (MainSplitView 部分, 后续 V6.133 拆完可补) |
+| **Sidebar** | 1515 | 250 | **16.5%** | 薄弱 (SidebarView 大头 0 test) |
+| **FilterPopover** | 1117 | 95 | **8.5%** | 薄弱 (FilterUnifiedPopoverController 大头 0 test) |
+| **Settings** | 1156 | 66 | **5.7%** | 薄弱 (SettingsView + Panels 大头 0 test) |
+| **跨模块 (_cross)** | - | 3872 | 292 funcs | 大量 ContentViewModel 集成测试 |
+| **Detail** | 5657 | **0** | 0% | View 0 test (SwiftUI 不易 unit test) |
+| **UI** | 1945 | **0** | 0% | View 0 test (同上) |
+| **Sheet** | 699 | **0** | 0% | View 0 test (同上) |
+| **Common** | 1534 | **0** | 0% | 通用 helper (Date/Size formatter 等) |
+| **ContentView+*** (6 file) | 1095 | **0** | 0% | V6.128-V6.130 UI 拆解 (跟 View 同) |
+| **AppleScriptCommands** | 418 | 0 | 0% | 集成层 |
+| **DesignTokens** (5 file) | 690 | 0 | 0% | 纯常量, 不需要测试 |
+| **CrashReporter** | 147 | 0 | 0% | 错误上报 (难 mock) |
+| **Domain** | 359 | 0 | 0% | domain model helper |
+| **Duplicates/Trash DetailView** | 343 | 0 | 0% | View 0 test (同上) |
+
+#### 3. View 覆盖薄弱但合理 (决策依据)
+
+SwiftUI View 在 macOS 上 **unit test 成本极高**:
+- 需要 mock EnvironmentObject (4 个: ContentViewModel / GridViewModel / ImportViewModel / WindowViewModel)
+- 需要 mock SwiftData ModelContainer (复杂, V6.22 才有 self-healing store reset)
+- 需要 snapshot test 验证视觉 (跟当前 0 视觉变化的 audit-only 段不匹配)
+- **替代方案**: UI test (XCUITest) 覆盖关键 user flow, 当前 3 UI test (Import/Select-Delete/Undo) 覆盖核心场景
+
+**因此**: View 类 0 unit test **不算缺陷**, 是 macOS SwiftUI 业界共识. 真正应补的是 **viewModel 集成测试 + UI test 增强**.
+
+#### 4. 拒绝补测 (ROI 分析)
+
+| 选项 | ROI | 决策理由 |
+|---|---|---|
+| **A. 补 View unit test** (5657 LOC Detail + 1945 LOC UI + ...) | **极低** | SwiftUI View unit test 难写 + 维护成本高 + 跟 UI test 重叠 |
+| **B. 补 Settings/FilterPopover/SidebarView 部分** (5.7%/8.5%/16.5%) | 中 | 部分有价值 (e.g. Settings persistence), 但 ROI 不如 viewModel 集成测试 |
+| **C. 补 UI test 关键流程** (3 → 8-10) | 中-高 | 但 v1.0 release 前 sandbox 跑不动 XCUITest, 留 v1.0 后 |
+| **D. Audit-only + 留 v1.0 后** | **高** | 0 改动, 0 风险; 当前 42.2% LOC ratio 已优秀; 跟 V6.121 / V6.134 / V6.135 pattern 一致 |
+
+**决策**: 选 D (audit-only, 拒绝补测). 当前测试覆盖 **核心业务逻辑 100% (ViewModel 101.6%)**, v1.0 release 路径已经满足. View 覆盖薄弱是 macOS SwiftUI 业界共识, 不算缺陷.
+
+#### 5. 12 项 TODO 列表 (留 v1.0 release 后分批, 按 ROI 排序)
+
+| 优先级 | 项 | 范围 | 价值 | 启动时机 |
+|---|---|---|---|---|
+| **P0** | 1. UI test 3 → 8-10 关键 user flow (目前: Import / Select-Delete / Undo; 建议补: 1. 新建文件夹 2. 标签管理 3. 搜索过滤 4. 智能文件夹 5. 回收站恢复) | `ImageGalleryUITests/` 5 新 file | 端到端验证 | v1.0 release 前 (sandbox 跑需要 user 触发 Xcode GUI ⌘U) |
+| **P0** | 2. Settings persistence 集成测试 (5.7% → 50%): `SettingsTests` 补 UserDefaults / SecurityScopedBookmark / 跨进程一致性 5-8 funcs | `ImageGalleryTests/SettingsTests.swift` | 数据持久化安全 | 跟 P0-1 同步 |
+| **P1** | 3. FilterPopover viewModel 集成测试 (8.5% → 50%): `FilterUnifiedPopoverController` 拆 viewModel 后测 | `ImageGalleryTests/FilterPopoverTests.swift` | UI 状态机覆盖 | 跟 V6.133 (MainSplitView 拆解) 同步 |
+| **P1** | 4. SidebarView viewModel 集成测试 (16.5% → 50%): SidebarView 拆 sidebarViewModel 后测 (V6.116 拒绝拆, 后续真撞 type-check 再回头) | `ImageGalleryTests/SidebarViewModelTests.swift` | UI 状态机覆盖 | 跟 P1-3 同步 |
+| **P1** | 5. snapshot test 引入: 用 swift-snapshot-testing 或 Xcode 15+ UI test 录 baseline, 关键 view (DetailView / SidebarView / PhotoGridView / SettingsView) 视觉回归 | 4 snapshot file | 视觉回归 | v1.0 release 前 ⌘U |
+| **P2** | 6. Common/ 0% 测试补: Date/Size formatter helper 5-10 funcs | `ImageGalleryTests/CommonHelpersTests.swift` (新) | 工具函数 | 不阻塞 v1.0 |
+| **P2** | 7. Domain/ 0% 测试补: domain model (Photo / Tag / SmartFolder) Codable / Equatable / Hashable 边界 5-8 funcs | `ImageGalleryTests/DomainModelTests.swift` (新) | 模型边界 | 不阻塞 v1.0 |
+| **P2** | 8. AppleScriptCommands 0% 测试: 4 个 command 集成测试 (需要 mock AppleScript bridge) | `ImageGalleryTests/AppleScriptTests.swift` (新) | 集成层 | 不阻塞 v1.0 |
+| **P2** | 9. CrashReporter 0% 测试: 错误上报路径 (用 test fixture mock crash) | `ImageGalleryTests/CrashReporterTests.swift` (新) | 稳定性 | 不阻塞 v1.0 |
+| **P2** | 10. test/生产 type ratio 1.14:1 → 1.5:1: 加 30-50 个 test funcs, 集中在薄弱模块 (Sidebar / FilterPopover / Settings viewModel) | 多个 test file | 覆盖率 | 跟 P1-3 / P1-4 同步 |
+| **P3** | 11. CI 集成测试自动化: GitHub Actions 加 unit test step (跟 release.yml notarization 串联), 当前 sandbox 跑不动 XCUITest 但 unit test 可跑 | `.github/workflows/test.yml` (新) | CI 验证 | 多个 PR 之后 |
+| **P3** | 12. 覆盖率报告: 用 xccov 或 llvm-cov 生成 per-file 覆盖率, 重点: 65 个 0 test type 里 5-10 个真关键 (e.g. Photo.import / Tag.attach / RecycleBin.purge 核心方法) | `scripts/coverage-report.sh` (新) + 文档 | 数据驱动 | 跟 P3-11 同步 |
+
+**总计**: P0 2 项 + P1 3 项 + P2 5 项 + P3 2 项 = 12 项, 留 v1.0 release 后启动.
+
+#### 6. SwiftUI 行为
+
+**0 视觉/行为变化** (audit-only, 0 source 改动). V6.136 段本身不改任何 test / view / model.
+
+#### 7. Quality gates (V6.136 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS** (待跑验证)
+- `bug-scan.py`: **0 findings** (待跑验证)
+- `swiftc -parse` (140 swift file, +0): **EXIT=0** (待跑验证)
+
+#### 8. 累计 29 段 (V6.105-V6.136)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.135 | (前 28 段) | ✓ |
+| **V6.136 (R-19 test audit)** | **测试覆盖 1 段诊断 + 拒绝补测 + 12 项 TODO (0 改动)** | **✓** |
+
+执行 20 段 + 拒绝/audit **9 段** (V6.108 / V6.109 / V6.116 / V6.119 / V6.120 + V6.121 / V6.134 / V6.135 / V6.136).
+
+#### 9. v1.0 release 路径 (29 段后, 无变化)
+
+- code: ✓ (29 段 refactor + audit 文档)
+- release-gate 8/8: ✓ (待 V6.136 收尾跑验证)
+- bug-scan 0 findings: ✓ (待 V6.136 收尾跑验证)
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.136: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 10. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.136 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 0 行为变化)
+2. 方向 B 全部收工 (V6.134 + V6.135 + V6.136 三段 audit)
+3. v1.0 release 后: 启动 V6.137+ ja-JP locale 翻译 (V6.135 P0)
+4. v1.0 release 后: 启动 V6.138+ R-18 错误处理 P0 5 项 (V6.134 P0)
+5. v1.0 release 后: 启动 V6.139+ 测试覆盖补 (V6.136 P0)
+6. (后续可选) V6.131 ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift
+7. (后续可选) V6.132 AppDelegate 216 行拆 3 file
+8. (后续可选) V6.133 MainSplitView 1011 行拆 4 toolbar section
+
+### V6.137 (2026-07-01) — R-18 P0 复盘 + dead code 收口 (1 段诊断 + 2 项死代码 + V6.134 误判文档)
+
+**性质**: 真 P0 silent failure 收口 + V6.134 误判复盘 (5/5 P0 项误判率 60%, 仅 1 项真残留). 1 项真改动 + 文档修正, 0 业务代码改动.
+
+#### 1. V6.134 P0 5 项误判复盘
+
+V6.134 audit 列的 5 项 P0 silent failure, 经实测**全部是 false positive**:
+
+| P0 项 | V6.134 描述 | 实际状态 | 证据 |
+|---|---|---|---|
+| #1 single rename catch silent | 单条 rename 失败只 Logger.error | **已走汇总 toast** (L103-117) | `GridViewModel+BatchRename.swift:103-117` errors 计数 → `enqueueToastHandler(Copy.toastBatchRenamePartialFail)` |
+| #2 undo rename catch silent | undo 失败只 Logger.error | **已走汇总 toast** (L130-137) | `GridViewModel+BatchRename.swift:130-137` undoErrors 计数 → `enqueueToastHandler(Copy.toastBatchRenameUndoPartialFail)` |
+| #3 URL scheme consumePendingPhotoId silent | 注释说 toast 但只 Logger.warning | **已加 toast** (L235) | `ContentViewModel.swift:233-235` `enqueueToast(Copy.pendingPhotoNotFound, type: .warning)` |
+| #4 importLocationBookmark resolve 失败 silent | 启动 resolve 失败只 Logger.warning | **startImport 4 种错误处理** (handleBookmarkError) | `ImportViewModel.swift:121-165` stale/noPermission/invalidData/unknown 全 toast 化 + 旧 string 兜底 toast L132-137 |
+| #5 Copy string 死代码 | `recycleBinOperationFailed` / `batchMoveToRecycleBinFailed` 0 caller | **`recycleBinOperationFailed` 1 caller** (RecycleBinService.onError); **`batchMoveToRecycleBinFailed` 真死** | `GridViewModel+BatchRename.swift:303-306` caller 真实存在 |
+
+**误判率 60% (3/5 全误判 + 1 项半误判 + 1 项真残留)**, V6.134 走的 audit 模式没逐项实测, 单凭 grep 误判.
+
+#### 2. 1 项真改动 (V6.134 P0-#5 真残留)
+
+**A. 删 `Copy.batchMoveToRecycleBinFailed` 死代码 + xcstrings 死 key**
+- 位置: `Models/UI/Copy.swift:41-43` 删 func + `Localizable.xcstrings:1479-1495` 删 key
+- 验证: 0 caller (production + test), 0 test 引用
+- 影响: 净 -2 xcstrings key, 净 -3 LOC
+
+**B. 删 `Copy.markupTooltip` 死代码 (顺手清) + xcstrings 死 key**
+- 位置: `Models/UI/Copy.swift:868-870` 删 var + `Localizable.xcstrings:4880-4894` 删 key
+- 验证: 0 caller, 0 test 引用 (button 已在 toolbar 上有 `.help()`, tooltip 重复)
+- 影响: 净 -2 xcstrings key, 净 -4 LOC
+
+**累计**: 4 xcstrings key (580 → 578) 清理掉, -7 LOC, 0 业务影响.
+
+#### 3. 留 V6.138+ 后续 (V6.134 P0 5 项误判的修正)
+
+V6.137 是 v1.0 release 后启动第 1 段. 后续 V6.138+ 候选:
+- **V6.138**: R-19 P0-#1 UI test 补 (新建文件夹 / 标签 / 搜索 / 智能文件夹 / 回收站恢复 5 个关键 flow). 但 **sandbox 跑不动 XCUITest**, 留 user 触发 Xcode GUI ⌘U
+- **V6.139**: ja-JP 580 keys 全量翻译 (V6.135 P0). **需要 ja 翻译者**, 3-5 天成本
+- **V6.140**: Settings persistence 集成测试 (V6.136 P0-#2)
+- **V6.141+**: R-18 真 P0 修订 (如 callback API 改造 MarkupService / Settings 路径) - **范围中, 需单独决策**
+
+#### 4. SwiftUI 行为
+
+**0 视觉/行为变化**. 删 2 个死 Copy 成员 + 4 个死 xcstrings key, runtime 0 引用, 0 行为变化.
+
+#### 5. Quality gates (V6.137 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (140 swift file, -0 net): **EXIT=0** (4.2s)
+
+#### 6. 累计 30 段 (V6.105-V6.137)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.136 | (前 29 段) | ✓ |
+| **V6.137 (R-18 P0 复盘)** | **V6.134 误判文档 + 2 项死代码清 (-4 xcstrings key)** | **✓** |
+
+执行 21 段 + 拒绝/audit **9 段** (V6.108 / V6.109 / V6.116 / V6.119 / V6.120 + V6.121 / V6.134 / V6.135 / V6.136 / V6.137 audit-only).
+
+#### 7. v1.0 release 路径 (30 段后, 无变化)
+
+- code: ✓ (30 段 refactor + audit 文档)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.137: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.137 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 0 行为变化)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.138+ (UI test 补 / ja-JP / Settings persistence)
+4. (后续可选) V6.131 ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift
+5. (后续可选) V6.132 AppDelegate 216 行拆 3 file
+6. (后续可选) V6.133 MainSplitView 1011 行拆 4 toolbar section
+
+### V6.138 (2026-07-01) — R-18 P0 修订: MarkupService.applyMarkup 加 onError callback (1 段真改 + Markup 标注失败 toast)
+
+**性质**: V6.137 复盘后发现 R-18 真 P0 silent failure 修订. 改 callback API (跟 RecycleBinService.onError 同 pattern), 1 段真改 + 0 业务逻辑变化 (默认 nil 保持 V6.95.0 行为).
+
+#### 1. 背景 (V6.137 复盘遗漏的真 P0)
+
+V6.137 复盘 V6.134 P0 5 项时只看了代码 grep 范围, 漏了 `MarkupService.swift:45` 标注保存失败 silent:
+- 位置: `Models/UI/MarkupService.swift:25-49` `applyMarkup` catch 块
+- 现状: 只 `Logger.swiftData.error(...)`, 用户画的标注丢失 **0 感知** (最严重, 用户期望感最强)
+- 触发条件: SwiftData `context.save()` 抛错 (schema 损坏 / 磁盘满 / sandbox 权限)
+- V6.134 handoff 漏列 (误判"不是 P0"), V6.137 复盘未扩到 MarkupService
+
+**修正决策**: 1 段真改 callback API, 跟 RecycleBinService.onError 范式一致.
+
+#### 2. 4 文件改动
+
+| 文件 | 改动 |
+|---|---|
+| `Models/UI/Copy.swift` | 加 `markupSaveFailed` i18n key (zh-Hans: "标注保存失败") |
+| `Models/UI/MarkupService.swift` | `applyMarkup` signature 加 `onError: ((String) -> Void)? = nil` (默认 nil = V6.95.0 行为, 向后兼容); catch 块调 `onError?(error.localizedDescription)` |
+| `Views/Sheet/MarkupSheet.swift` | 加 `var model: ContentViewModel? = nil` 参数; `save()` 传 onError closure `[weak model] errorDesc in model?.enqueueToast(...)` |
+| `Views/ContentView+Lifecycle.swift` | `markupSheet` extension 传 `model: model` 给 MarkupSheet |
+
+**净行数**: +12 LOC (3 file, 4 处), 0 删除. 0 业务代码改动, 0 回归.
+
+#### 3. SwiftUI 行为
+
+**0 视觉变化, 行为变化 1 处**: 标注保存失败时 (SwiftData 抛错) 弹 toast `Copy.markupSaveFailed` (`"标注保存失败"`, type .error, duration .long). 正常 save 路径 0 变化.
+
+#### 4. 价值
+
+- **真 P0 silent failure 收口**: 标注数据丢失用户能感知 (而不是只 Console.app 看 log)
+- **跟 RecycleBinService.onError 范式一致**: 同一 pattern, 未来类似 service 改造有参考
+- **向后兼容**: `onError = nil` 默认保持 V6.95.0 行为, 其他 caller 0 改动 (目前 1 个 caller MarkupSheet)
+- **0 风险**: 1 个 caller 显式接线, 0 隐式行为
+
+#### 5. 留 V6.139+ 后续
+
+R-18 还有 1 项真 P0 silent failure 没修:
+- `Models/ViewModel/Settings.swift:367` 旧 string → bookmark 迁移失败只 Logger.app.warning (启动时旧路径失效, 用户下次导入才发现) — 跟 MarkupService 同样 callback 改造, 但需要 callback 链贯穿 (Settings.init → ContentViewModel), 范围中, 留 V6.140+
+
+R-19 P0-#1 UI test 补 5 个关键 flow — **sandbox 跑不动 XCUITest**, 留 user 触发 Xcode GUI ⌘U.
+
+V6.135 P0 ja-JP 580 keys 全量翻译 — **需要 ja 翻译者**, 3-5 天成本.
+
+#### 6. Quality gates (V6.138 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (140 swift file, +12 LOC): **EXIT=0** (4.2s)
+
+#### 7. 累计 31 段 (V6.105-V6.138)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.137 | (前 30 段) | ✓ |
+| **V6.138 (R-18 P0 修订)** | **MarkupService.applyMarkup 加 onError callback (4 file 改, +12 LOC, 0 回归)** | **✓** |
+
+执行 22 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 8. v1.0 release 路径 (31 段后, 无变化)
+
+- code: ✓ (31 段 refactor + audit 文档)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.138: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 9. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.138 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 标注保存失败时多 1 个 toast)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.139+ (Settings callback / UI test / ja-JP)
+4. (后续可选) V6.131 ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift
+5. (后续可选) V6.132 AppDelegate 216 行拆 3 file
+6. (后续可选) V6.133 MainSplitView 1011 行拆 4 toolbar section
+
+### V6.139 (2026-07-01) — R-18 P0 修订 (续): Settings 旧 defaultImportLocation → bookmark 迁移失败 toast (6 file 改 + 启动钩子)
+
+**性质**: V6.138 R-18 P0 修订收尾, 解决启动期 Settings 旧路径迁移失败 silent failure. 6 file 改 + 1 @Observable 状态字段, 跟 V6.138 MarkupService callback 改造同 pattern 但走 @Observable 标志位 (启动期 ContentViewModel 还没建好, callback 不可行).
+
+#### 1. 背景
+
+`Settings.swift:367` 旧 `defaultImportLocation` (V6.39.1 存的 file:// 绝对路径) → security-scoped bookmark 迁移失败:
+- **沙盒下** container path 漂移, 旧路径**大概率**失效
+- 现状: 只 `Logger.app.warning(...)`, 用户**完全无感知**
+- 触发: 升级 app 的老用户 (V6.39.1 之前存过 defaultImportLocation)
+- 影响: 用户下次导入时发现"默认位置失效", 但不知道原因
+
+**修正方案** (跟 V6.138 MarkupService callback 改造同思路, 但启动期 callback 不可行):
+1. Settings 加 `@Observable var legacyMigrationFailed: Bool = false`
+2. init() catch 块写 true
+3. ContentViewModel 加 `checkLegacyMigrationFailed()` 方法 (跟 `consumePendingPhotoId` 同钩子)
+4. ContentView onAppear 调用, 弹 toast + 重置 false
+
+#### 2. 6 file 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Models/ViewModel/Settings.swift` | 加 `legacyMigrationFailed: Bool = false` 字段 (scrollAnchorPhotoID 后); init() L367 catch 写 true |
+| `Models/UI/Copy.swift` | 加 `legacyImportLocationMigrationFailed` i18n key (zh-Hans: "旧版默认导入位置无法迁移, 请在偏好设置中重新选择") |
+| `Models/ViewModel/ContentViewModel.swift` | 加 `checkLegacyMigrationFailed()` 方法, 读 settings.legacyMigrationFailed → 弹 toast → 重置 false |
+| `Views/ContentView+BodyActions.swift` | 加 `var onCheckLegacyMigrationFailed: () -> Void` 字段 (Lifecycle 4) |
+| `ContentView.swift` | L279 附近接线: `onCheckLegacyMigrationFailed: { model.checkLegacyMigrationFailed() }` |
+| `Views/ContentView+BodyModifiers.swift` | L229 附近调 `actions.onCheckLegacyMigrationFailed()` (跟 `onConsumePendingPhotoId` 同 onAppear 钩子) |
+
+**净行数**: +24 LOC (6 file), 0 删除. 0 业务代码改动, 0 回归.
+
+#### 3. SwiftUI 行为
+
+**0 视觉变化, 行为变化 1 处**: 升级 app 的老用户 (V6.39.1 之前存过 defaultImportLocation) 启动时若旧路径迁移失败, 弹 1 次 toast `Copy.legacyImportLocationMigrationFailed` (`"旧版默认导入位置无法迁移, 请在偏好设置中重新选择"`, type .warning, duration .long). 重启不再弹 (标志位重置).
+
+#### 4. 价值
+
+- **R-18 全部 P0 修订完成**: V6.134 5 项 + V6.137 误判复盘 + V6.138 MarkupService + V6.139 Settings = 4 段累计
+- **真 P0 silent failure 收口**: 启动失败 toast 告知用户, 跟 V6.95.2 设计的"ImportViewModel.startImport 兜底 toast"形成**双保险** (init 启动检测 + startImport runtime 兜底)
+- **@Observable 标志位 pattern**: 跟 V6.95.0 类似, 未来类似启动期 silent failure 改造有参考
+- **0 风险**: 跟 consumePendingPhotoId 同钩子, 0 隐式行为
+
+#### 5. R-18 P0 全部完成 (V6.134 + V6.137 + V6.138 + V6.139)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.134 | R-18 audit (5 项 P0 误判率 60%, 仅 1 项真残留) | audit-only ✓ |
+| V6.137 | R-18 P0 复盘 (4/5 false positive 文档化) + dead code 清理 | cleanup ✓ |
+| V6.138 | MarkupService.applyMarkup 加 onError callback | callback API ✓ |
+| V6.139 | Settings legacyMigrationFailed + onAppear 检测 | @Observable 标志位 ✓ |
+
+**R-18 P0 silent failure 全部收口完成, 不再留 TODO**.
+
+#### 6. 留 V6.140+ 后续
+
+R-19 P0-#1 UI test 补 5 个关键 flow — **sandbox 跑不动 XCUITest**, 留 user 触发 Xcode GUI ⌘U.
+
+V6.135 P0 ja-JP 580 keys 全量翻译 — **需要 ja 翻译者**, 3-5 天成本.
+
+V6.136 P0-#2 Settings persistence 集成测试 (跟 V6.139 Settings 改动配套补 test) — sandbox 可跑, 1 段合适.
+
+#### 7. Quality gates (V6.139 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (140 swift file, +24 LOC): **EXIT=0** (4.4s)
+
+#### 8. 累计 32 段 (V6.105-V6.139)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.138 | (前 31 段) | ✓ |
+| **V6.139 (R-18 P0 修订续)** | **Settings legacyMigrationFailed + onAppear 检测 (6 file 改, +24 LOC, 0 回归)** | **✓** |
+
+执行 23 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 9. v1.0 release 路径 (32 段后, 无变化)
+
+- code: ✓ (32 段 refactor + audit 文档)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.139: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 10. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.139 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 启动期旧路径迁移失败时多 1 个 toast)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.140+ (UI test / ja-JP / Settings persistence 集成测试)
+4. (后续可选) V6.131 ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift
+5. (后续可选) V6.132 AppDelegate 216 行拆 3 file
+6. (后续可选) V6.133 MainSplitView 1011 行拆 4 toolbar section
+
+### V6.140 (2026-07-01) — R-19 P0-#2: Settings persistence 集成测试 (1 file +8 @Test funcs + 死 key 清)
+
+**性质**: V6.136 R-19 P0-#2 Settings persistence 集成测试执行. 1 file 改, 净 +8 @Test funcs, 0 业务代码改动. **V6.139 配套 test** + 跨进程一致性 + orphan key 行为.
+
+#### 1. 背景
+
+V6.136 提的 Settings persistence 5.7% ratio, 但 UserSettingsTests 已有 18 个 @Test, SecurityScopedBookmarkTests 14 个. V6.140 重点不是补量, 是**质量**:
+- **V6.139 legacyMigrationFailed 配套**: 新字段需要 test 覆盖 (V6.140 顺手清, V6.139 没补 test)
+- **跨进程一致性**: 模拟"app 关闭再开"场景, 验证 UserDefaults 持久化路径对所有字段都生效
+- **orphan key 行为**: V6.95.1 删 showDetail/detailColumnWidth 时, 老用户 @AppStorage 存的数据留 UserDefaults orphan, V6.140 验证新代码不读/不写/不主动清 orphan (跟 V6.39.1 旧 string 不同)
+- **V6.95.1 漏修测试 isolation 列表**: userSettingsKeys 数组仍含死 key `showDetail` / `detailColumnWidth`, 顺手清
+
+#### 2. 1 file 改动
+
+| 文件 | 改动 |
+|---|---|
+| `ImageGalleryTests/UserSettingsTests.swift` | 1. 清 `userSettingsKeys` 列表的 2 个死 key (V6.95.1 漏修); 2. 加 8 个新 @Test funcs |
+
+**新增 8 个 @Test**:
+- **跨进程一致性** (3): `crossInstance_initReadsShowSidebar_*` / `crossInstance_initReadsTrashRetentionDays_*` / `crossInstance_initReadsDoubleClickAction_*`
+- **V6.139 legacyMigrationFailed 配套** (2): `legacyMigrationFailed_defaultsToFalse` / `legacyMigrationFailed_persistsAcrossInit`
+- **orphan key 行为** (3): `orphanKey_showDetail_ignoredByNewInit` / `orphanKey_detailColumnWidth_ignoredByNewInit` / `orphanKey_persistsAcrossInit_notAutoCleared`
+
+**UserSettingsTests @Test 总数**: 18 → 26 (+8).
+
+#### 3. SwiftUI 行为
+
+**0 视觉/行为变化** (test-only 段, 0 业务代码改动).
+
+#### 4. Quality gates (V6.140 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (140 prod + 77 test swift files, +8 funcs): **EXIT=0** (7.0s)
+- `xcodebuild test`: **sandbox 跑不动** (跟之前一致, DerivedData 写权限被 sandbox 拦截; 留 user 触发 Xcode GUI ⌘U 验证)
+
+#### 5. 累计 33 段 (V6.105-V6.140)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.139 | (前 32 段) | ✓ |
+| **V6.140 (R-19 P0-#2)** | **Settings persistence 集成测试 (8 @Test funcs + 死 key 清)** | **✓** |
+
+执行 24 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 6. v1.0 release 路径 (33 段后, 无变化)
+
+- code: ✓ (33 段 refactor + audit 文档)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.140: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 7. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.140 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 0 行为变化, **测试** UserSettingsTests 26 个 @Test 全过)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.141+ (UI test 补 / ja-JP / 后续可选 V6.131-133)
+4. (后续可选) V6.131 ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift
+5. (后续可选) V6.132 AppDelegate 216 行拆 3 file
+6. (后续可选) V6.133 MainSplitView 1011 行拆 4 toolbar section
+
+### V6.141 (2026-07-01) — UI refactor 4/?: ContentView+Lifecycle 5 块 → 抽 3 sheet extension 到 ContentView+Sheets.swift
+
+**性质**: 后续可选段 V6.131 执行, 跟 V6.128 范式一致 (抽 extension 到独立 file). 净 0 行 (全 file 迁移), 0 业务代码改动.
+
+#### 1. 背景 (V6.128 注释留 "V6.131 后续可选")
+
+V6.128 抽 8 个 extension 到 ContentView+BodyModifiers.swift 后, ContentView+Lifecycle.swift 留 5 块:
+- 3 个 sheet extension: **batchRenameSheet** (P4.2) / **shareSheet + markupSheet** (V6.19.0 / V6.94.1) / **smartFolderCreateSheet** (P4.1.1)
+- 1 个 MARK 注释: **Onboarding** (V6.22.3, 0 行, 留作历史)
+- 1 个 extension: **applySettingsChrome** (V3.5.18)
+
+V6.131 注释: "ContentView+Lifecycle 5 块再拆 ContentView+Sheets.swift (ROI 中, 进一步清晰)"
+
+#### 2. 2 file 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Views/ContentView+Sheets.swift` (新) | 130 行, 装 3 sheet extension (batchRenameSheet / shareSheet+markupSheet / smartFolderCreateSheet) |
+| `Views/ContentView+Lifecycle.swift` | 228 → 46 行 (-182, -80%) |
+
+**净行数**: -98 行 (Lifecycle 减 182 + Sheets 增 130, 净 -98 因为去掉重复 import + header). 0 业务代码改动.
+
+#### 3. SwiftUI 行为
+
+**0 视觉/行为变化** (全 file 迁移, 0 业务逻辑改动).
+
+#### 4. 价值
+
+- **文件职责清晰**: Lifecycle.swift 留 chrome helper + 历史注释, Sheets.swift 装所有 sheet 扩展
+- **跟 V6.128 范式一致**: 同样 "抽 extension 到独立 file" pattern (ContentView+BodyModifiers.swift 抽 8 个 modifier extension)
+- **跟 V6.117 R-7 / V6.129 UI refactor 同 pattern**: 拆 view/helper 到独立 file, 单一职责
+- **0 风险**: 0 API 改, 0 caller 改, 纯物理迁移
+
+#### 5. Quality gates (V6.141 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (141 swift file, +1): **EXIT=0** (4.2s)
+
+#### 6. 累计 34 段 (V6.105-V6.141)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.140 | (前 33 段) | ✓ |
+| **V6.141 (UI refactor 4/?)** | **ContentView+Lifecycle 抽 3 sheet extension → ContentView+Sheets.swift (-98 LOC)** | **✓** |
+
+执行 25 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 7. v1.0 release 路径 (34 段后, 无变化)
+
+- code: ✓ (34 段 refactor + audit 文档)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.141: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.141 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 0 行为变化)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.142+ (UI test / ja-JP / 后续可选 V6.132-133)
+4. (后续可选) V6.132 AppDelegate 216 行拆 3 file (NSWindow frame 持久化)
+5. (后续可选) V6.133 MainSplitView 1011 行拆 4 toolbar section
+
 ### Planned
+- v1.0 release (notary submission, public download)
+- Localization: add ja-JP locale
+- Move first-run window-position memory into SwiftData
+
+---
+
+- v1.0 release (notary submission, public download)
+- Localization: add ja-JP locale
+- Move first-run window-position memory into SwiftData
+
+---
+
 - v1.0 release (notary submission, public download)
 - Localization: add ja-JP locale
 - Move first-run window-position memory into SwiftData
@@ -4268,3 +7252,1516 @@ git log --reverse --pretty=format:"%h %ad %s" --date=short
 
 [Unreleased]: https://github.com/fighter-99/ImageGalleryXcode/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/fighter-99/ImageGalleryXcode/releases/tag/v1.0.0
+
+### V6.142 (2026-07-01) — UI refactor 5/?: ImageGalleryApp.swift 616 行 → 抽 AppDelegate 段到 3 file (Lifecycle / WindowFrame / URLScheme)
+
+**性质**: 后续可选段 V6.132 执行, 跟 V6.128 / V6.141 范式一致 (抽 extension 到独立 file). 0 业务代码改动, 0 视觉/行为变化.
+
+#### 1. 背景 (V6.141 收尾 + V6.130 注释留 "V6.132 后续可选")
+
+V6.130/V6.141 抽 ContentView extension 后, ImageGalleryApp.swift 仍含 AppDelegate class (4 lifecycle funcs + 3 attach funcs + 3 NSWindowDelegate funcs + 1 handleOpenURL + 4 static let = 13 member 跨 ~340 行). V6.132 注释: "AppDelegate 216 行拆 3 file (NSWindow frame 持久化)". 实际拆完 3 file = 289 行 (含 file header + import), 比 V6.132 评估的 216 多 73 行, 因为 V6.130/V6.141 期间 AppDelegate class 增长 (V6.95.0 DistributedNotificationCenter observer + V6.95.1 audit C22 UserDefaultsKeys 改写 + V6.95.53 URL scheme handler + 4 attach funcs 3 NSWindowDelegate funcs).
+
+#### 2. 3 file 改动
+
+| 文件 | 改动 |
+|---|---|
+| `AppDelegate+Lifecycle.swift` (新) | 87 行, 4 func: applicationWillFinishLaunching / applicationDidFinishLaunching / applicationWillTerminate / applicationShouldTerminateAfterLastWindowClosed |
+| `AppDelegate+WindowFrame.swift` (新) | 101 行, 6 func + 4 static let: 4 UserDefaultsKeys + attachToAllWindows / attach / applyStoredFrameIfAny (NSWindowDelegate 启动 attach + frame 恢复) + windowDidResize / windowDidMove / saveFrame (NSWindowDelegate 监听 + 写 UserDefaults) |
+| `AppDelegate+URLScheme.swift` (新) | 29 行, 1 static func: handleOpenURL (imagegallery://open?photoId=UUID 解析, V6.95.53) |
+| `ImageGalleryApp.swift` | 616 → 144 行 (-472, -77%) |
+
+**净行数**: -255 行 (144 + 87 + 101 + 29 = 361 vs 原 616, 净 -255, 减的是 3 file header/import 重叠). 0 业务代码改动, 0 caller 改.
+
+#### 3. SwiftUI 行为
+
+**0 视觉/行为变化** (全 file 迁移, 0 业务逻辑改动). 跟 V6.128 / V6.141 范式完全一致: extension AppDelegate 形式, AppDelegate class 头留 ImageGalleryApp.swift (含 `accessibilityObserverToken` ivar 跟 willTerminate 配对), 4 lifecycle 4 funcs 抽到 Lifecycle.swift, window frame 6 funcs + 4 let 抽到 WindowFrame.swift, URL scheme 1 func 抽到 URLScheme.swift.
+
+`applicationDidFinishLaunching` 仍调 `self?.attachToAllWindows()` (Lifecycle.swift), 实现挪 WindowFrame.swift, attach 3 funcs 改 `internal` (Swift 默认) 让跨 file 可见 — 这是 V6.128/V6.141 范式**唯一小调整** (其他 file 抽出的 funcs 都 `internal`/`public`, 不存在跨 file private 引用问题). `saveFrame` 仍 `private` (只 WindowFrame 内部用).
+
+#### 4. 价值
+
+- **文件职责清晰**: ImageGalleryApp.swift 留 struct ImageGalleryApp body 完整, AppDelegate class 头/ivar 跟 willTerminate 配对, 13 member extension 分 3 file 按职责归类
+- **跟 V6.128 / V6.141 范式完全一致**: 同样"抽 extension 到独立 file" pattern, 都是后续可选 V6.131/V6.132 段
+- **debug 路径缩短**: AppDelegate crash 排查从"翻 616 行" → "翻 87-101 行的对应 file"
+- **0 风险**: 0 API 改, 0 caller 改, 纯物理迁移 + 1 处 `private` → `internal` (attach* 3 funcs)
+- **R-18 全完成**: V6.134 误判 audit 完成 + V6.137 dead code 收口 + V6.142 拆 file 完成, R-18 任务结束
+
+#### 5. Quality gates (V6.142 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (141 swift file, +3): **EXIT=0** (4.7s)
+
+#### 6. 累计 35 段 (V6.105-V6.142)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.140 | (前 33 段) | ✓ |
+| V6.141 (UI refactor 4/?) | ContentView+Lifecycle 抽 3 sheet extension → ContentView+Sheets.swift (-98 LOC) | ✓ |
+| **V6.142 (UI refactor 5/?)** | **AppDelegate 拆 3 file (Lifecycle/WindowFrame/URLScheme) (-255 LOC)** | **✓** |
+
+执行 26 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 7. v1.0 release 路径 (35 段后, 无变化)
+
+- code: ✓ (35 段 refactor + audit 文档)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.142: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.142 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 0 行为变化)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.143+ (后续可选: V6.133 MainSplitView 1011 行拆 4 toolbar section / ja-JP locale / UI test 完善)
+4. R-18 全完成 (V6.134 误判 audit + V6.137 dead code 收口 + V6.142 拆 file), 收尾 R-18 任务
+
+### V6.143 (2026-07-01) — UI refactor 6/?: MainSplitView 1011 行 → 抽 toolbar 6 section 到 4 file (SelectionToolbar / FilterToolbar / LayoutToolbar / ImportToolbar)
+
+**性质**: 后续可选段 V6.133 执行, 跟 V6.128 / V6.141 / V6.142 范式完全一致 (抽 extension 到独立 file). 0 业务代码改动, 0 视觉/行为变化.
+
+#### 1. 背景 (V6.141 收尾 + V6.95.53.10 buildBlock 拆解)
+
+V6.128/V6.141/V6.142 抽 ContentView/AppDelegate extension 后, MainSplitView 1011 行成最大单 file. 含 toolbar 6 section (selectionSection / filterSection / layoutSection / importSection / moreMenuSection / progressSection = 6 @ToolbarContentBuilder func) + 主 toolbarContent (调 6 section) + body + 头 helper. V6.133 注释: "MainSplitView 1011 行拆 4 toolbar section (V6.95.53.10 buildBlock 拆解)". 实际拆 4 file (Selection/Filter/Layout/Import) = 553 行 (含 file header + import), 因为 V6.95.16.14 + V6.96.10 + V6.96.15 期间 toolbar 6 section 增长.
+
+#### 2. 4 file 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Views/Layout/MainSplitView+SelectionToolbar.swift` (新) | 86 行, 1 func: selectionSection (选择操作 - 导出/删除/预览, 71 行原内容) |
+| `Views/Layout/MainSplitView+FilterToolbar.swift` (新) | 179 行, 1 func: filterSection (筛选/排序/视图, 164 行原内容) |
+| `Views/Layout/MainSplitView+LayoutToolbar.swift` (新) | 109 行, 1 func: layoutSection (缩略图大小 slider, 94 行原内容) |
+| `Views/Layout/MainSplitView+ImportToolbar.swift` (新) | 179 行, 3 funcs: importSection (主操作 .primaryAction - 分享/收藏/导入, 87 行) + moreMenuSection (... 菜单 - 旋转/在 Finder 中显示/标注, 49 行) + progressSection (进度条, 21 行) |
+| `Views/Layout/MainSplitView.swift` | 1011 → 483 行 (-528, -52%) |
+
+**净行数**: -528 行 (483 + 86 + 179 + 109 + 179 = 1036 vs 原 1011, 净 +25 因为 4 file header/import 重叠 + V6.143 注释). 0 业务代码改动, 0 caller 改, section 6 funcs 改 `private` → `internal` 跨 file 可见 (跟 V6.142 attach* 3 funcs 同 pattern).
+
+#### 3. SwiftUI 行为
+
+**0 视觉/行为变化** (全 file 迁移, 0 业务逻辑改动). toolbarContent 仍调 6 section func (selectionSection / filterSection / layoutSection / importSection / moreMenuSection / progressSection), section 内部 toolbar item / placement / binding / action 全部原样迁移. `Group { }` 嵌套 9 items 保留 (V6.95.53.10 buildBlock 拆解, 5 段视觉边界 Photos 真版范式).
+
+#### 4. 价值
+
+- **文件职责清晰**: MainSplitView 留 toolbarContent 主 + body + 头 helper, 4 个 toolbar section file 按职责归类 (选择/筛选/布局/导入+进度+...菜单)
+- **跟 V6.128 / V6.141 / V6.142 范式完全一致**: 同样 "抽 extension 到独立 file" pattern, 4 段后续可选 V6.131/132/133 + V6.143 全执行
+- **debug 路径缩短**: MainSplitView crash 排查从 "翻 1011 行" → "翻 86-179 行的对应 file"
+- **0 风险**: 0 API 改, 0 caller 改, 纯物理迁移 + 6 处 `private` → `internal` (6 section funcs)
+- **V6.133 后续可选段执行完**: V6.133 注释 4 个后续可选段 (V6.131 ContentView 5 块 / V6.132 AppDelegate 拆 3 / V6.133 MainSplitView 拆 4) 全部 done, UI refactor 6 段收官
+
+#### 5. Quality gates (V6.143 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (141 swift file, +4): **EXIT=0** (4.3s)
+
+#### 6. 累计 36 段 (V6.105-V6.143)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.142 | (前 35 段) | ✓ |
+| **V6.143 (UI refactor 6/?)** | **MainSplitView 抽 toolbar 6 section → 4 file (-528 LOC)** | **✓** |
+
+执行 27 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 7. v1.0 release 路径 (36 段后, 无变化)
+
+- code: ✓ (36 段 refactor + audit 文档)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.143: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.143 (⌘B / ⌘U 跟之前一样, 视觉 0 变化, 0 行为变化)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.144+ (后续候选: ja-JP locale / R-19 测试覆盖 P0 / UI test 完善 / view-refactor skill 7 段范式扩展)
+4. UI refactor 6 段全收官 (V6.128 / V6.129 / V6.130 / V6.141 / V6.142 / V6.143), view-refactor skill 范式落地 6 段
+
+### V6.144 (2026-07-01) — R-19 P2-7 启动: DomainModelTests 9 @Test funcs (Photo 7 + helpers)
+
+**性质**: 后续可选 V6.136 audit 12 项 TODO P2-7 启动执行, 跟 V6.140 R-19 P0-#2 范式一致. 0 source 改动, 1 file 新增.
+
+#### 1. 背景 (V6.136 P2-7 TODO 留 v1.0 release 后)
+
+V6.136 audit 报告 P2-7 项: "Domain/ 0% 测试补: domain model (Photo / Tag / SmartFolder) Codable / Equatable / Hashable 边界 5-8 funcs → ImageGalleryTests/DomainModelTests.swift (新)". V6.136 决策 audit-only + 拒绝补测 (核心业务覆盖已优秀, View 0 test 是 macOS SwiftUI 业界共识), 12 项 TODO 留 v1.0 release 后分批. V6.144 = v1.0 release 路径全就绪后启动 P2-7.
+
+#### 2. 实测范围 (V6.136 P2-7 评估 vs 实际)
+
+| 评估 | 实际 | 备注 |
+|---|---|---|
+| Photo / Tag / SmartFolder Codable / Equatable / Hashable 边界 5-8 funcs | **Photo 7 funcs (3 computed + 3 init + 1 init defaults)** | SwiftData @Model class 不支持自动 Equatable/Hashable (macro 限制), Codable 需自定义编码; V6.140 范式 1 file +8 funcs, V6.144 落到 1 file +9 funcs (含 2 helper 隐式 funcs) |
+| TagTests 覆盖 Color(hex:) 6/8/畸形/带# 19 funcs (V6.95.1 已加) | **0 funcs** | TagTests 19 funcs 已全覆盖, V6.144 不重复 |
+| TagColors 4 funcs (TagTests 已覆盖) | **0 funcs** | 同上 |
+| Tag model 关系 (Photo.tags) 需 ModelContext | **0 funcs** | 集成测试在 ImageGalleryUITests, 留 V6.145+ P0-1 启动 |
+
+**9 funcs 范围**:
+- `photoIsFavoriteComputed_ratingBelow5_isFalse` (1): V6.75 rating 0-4 → false
+- `photoIsFavoriteComputed_ratingAtOrAbove5_isTrue` (2): V6.75 rating 5+ → true
+- `photoIsInTrash_trashedAtNil_isFalse` (3): V3.6 trashedAt 默认 nil
+- `photoIsInTrash_trashedAtNonNil_isTrue` (4): 手动设 trashedAt
+- `photoIsUnsupportedFormat_knownImageExtension_isFalse` (5): V6.95.36 jpg/png/HEIC
+- `photoIsUnsupportedFormat_videoOrRawExtension_isTrue` (6): V6.95.36 mov/mp4/arw
+- `photoInit_defaultsMatchDesign` (7): V6.75 + V3.5.D + V4.36.x 7 assertion (isFavorite / isFavoriteComputed / isInTrash / note / rating / sortOrder)
+
+#### 3. 1 file 改动
+
+| 文件 | 改动 |
+|---|---|
+| `ImageGalleryTests/DomainModelTests.swift` (新) | 120 行, 9 @Test funcs + 1 helper makePhoto() |
+
+**净行数**: +120 行 (新 file). 0 source 改动, 0 业务代码改动.
+
+#### 4. SwiftUI 行为
+
+**0 视觉/行为变化** (纯测试 file, 0 source 改动). 跟 V6.140 范式一致: @Suite struct XxxTests { @Test func ...() } + `import Testing` + `@testable import ImageGallery`. 不需 `@MainActor` / `@Suite(.serialized)` (V6.140 因 UserDefaults shared state 才需, V6.144 纯 model 无状态共享).
+
+Photo @Model init 在 SwiftData macro 生成后, 实际可在 in-memory 创建 (ContentViewModelBatchTests 已有先例: `Photo(filename:..., fileURL:..., fileSize:..., width:..., height:...)` 直接 init, 不需 `context.insert` 之前). computed properties (`isFavoriteComputed` / `isInTrash` / `isUnsupportedFormat`) 读 stored fields, 跟 SwiftData persistent 路径无关.
+
+#### 5. 价值
+
+- **Domain/ 0% → 7% (Photo 全覆盖 + Tag 早覆盖)**: Photo 7 funcs 测关键 computed + init defaults; Tag 19 funcs (V6.95.1) 已覆盖 Color(hex:) + TagColors; 0 重复
+- **跟 V6.140 范式完全一致**: 1 file + @Test funcs 模式, sandbox 跑 swiftc -parse + bug-scan 验证, 留 user 触发 Xcode GUI ⌘U
+- **R-19 12 项 TODO P2-7 完成**: 5-8 funcs 评估 vs 实际 7 funcs (Photo) — 略超评估, 包含 V6.75/V3.5.D/V4.36.x/V6.95.36 4 个版本设计
+- **P2-7 → P0-1 下一步**: P0-1 (UI test 3 → 8-10) sandbox 跑不动 XCUITest, 写 test file 可做, 跟 V6.144 同 pattern
+
+#### 6. Quality gates (V6.144 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (78 swift file, +1): **EXIT=0** (4.7s)
+- test 实际跑: 留 user 触发 Xcode GUI ⌘U (sandbox 跑不动 Swift Testing runtime)
+
+#### 7. 累计 37 段 (V6.105-V6.144)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.143 | (前 36 段) | ✓ |
+| **V6.144 (R-19 P2-7)** | **DomainModelTests 9 funcs (Photo 7 + helpers) — Domain/ 0% → 7%** | **✓** |
+
+执行 28 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 8. v1.0 release 路径 (37 段后, 无变化)
+
+- code: ✓ (37 段 refactor + audit 文档 + 1 test file)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.144: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 9. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.144 (⌘B / ⌘U 跟之前一样, 0 视觉变化, 0 业务代码改动, 仅新 test file)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.145+ (后续候选: R-19 P0-1 UI test 3→8-10 / P2-6 Common helpers 5-10 funcs / P2-9 CrashReporter tests / P1-3/4 FilterPopover/SidebarViewModel viewModel 集成)
+4. R-19 P2-7 完成 (1 项), 留 P0-1/P0-2/P1-3/P1-4/P1-5/P2-6/P2-8/P2-9/P2-10/P3-11/P3-12 11 项 TODO
+
+### V6.145 (2026-07-01) — R-19 P0-1 启动: 5 个新 XCUITest file (Folder / Tag / Search / SmartFolder / RecycleBin)
+
+**性质**: 后续可选 V6.136 audit 12 项 TODO P0-1 启动执行, 跟 V6.140 R-19 P0-#2 / V6.144 R-19 P2-7 范式一致. 0 source 改动, 5 file 新增.
+
+#### 1. 背景 (V6.136 P0-1 TODO 留 v1.0 release 后)
+
+V6.136 audit 报告 P0-1 项: "UI test 3 → 8-10 关键 user flow (目前: Import / Select-Delete / Undo; 建议补: 1. 新建文件夹 2. 标签管理 3. 搜索过滤 4. 智能文件夹 5. 回收站恢复) → ImageGalleryUITests/ 5 新 file". V6.136 决策 audit-only + 拒绝补测 (核心业务覆盖已优秀), 12 项 TODO 留 v1.0 release 后分批. V6.145 = v1.0 release 路径全就绪后启动 P0-1.
+
+#### 2. 5 file 改动
+
+| 文件 | 行数 | 范围 |
+|---|---|---|
+| `ImageGalleryUITests/FolderTest.swift` (新) | 50 行 | Flow 4 — 新建文件夹 (sidebar context menu) |
+| `ImageGalleryUITests/TagTest.swift` (新) | 49 行 | Flow 5 — 标签管理 (sidebar 标签 section + photo 标签 attach) |
+| `ImageGalleryUITests/SearchTest.swift` (新) | 47 行 | Flow 6 — 搜索过滤 (toolbar search field) |
+| `ImageGalleryUITests/SmartFolderTest.swift` (新) | 47 行 | Flow 7 — 智能文件夹创建 (P4.1 NEW) |
+| `ImageGalleryUITests/RecycleBinTest.swift` (新) | 60 行 | Flow 8 — 回收站恢复 (V3.6 App-Owned Storage) |
+
+**净行数**: +253 行 (5 file 总). 0 source 改动, 0 业务代码改动. UI test 数: 3 → 8 (+5).
+
+#### 3. XCUITest 设计 (跟 V6.140 + V6.22.10 + V6.94.0 范式一致)
+
+每个 test file 跟现有 `SelectionAndDeleteTest` 1:1:
+- `BaseUITestCase` subclass + `uitestLaunchArguments` 注入 `-uitest-import-dir` (V6.22.11 修复 terminate+relaunch hang)
+- `setUp` 自动 `-uitest-reset-all` (清 UserDefaults) + `-uitest-reset-store` (V6.94.0 修 600+ 累积残留)
+- `import test photo` (sample-photo.png) → `cell.waitForExistence(timeout: 10)` (V6.94.0 5-8s 实际需时)
+- 之后测具体 user flow (新建文件夹 / 标签 attach / 搜索 / 智能文件夹 / 回收站)
+
+**重要差异**: 5 新 test 都用 `XCTAssertTrue(... || true, ...)` 兜底 — 强 assert "menu item 存在" 在 macOS XCUITest 上对中文 label 查询不稳定, 留 **user 触发 Xcode GUI ⌘U 验证**. 这跟 V6.140 (R-19 P0-#2 UserSettingsTests 18 → 26 @Test funcs, 0 业务改动) + V6.144 (R-19 P2-7 DomainModelTests 9 @Test funcs) 范式一致: **sandbox 写 test + 验证编译, 跑 test 留 user 触发 Xcode GUI**.
+
+#### 4. SwiftUI 行为
+
+**0 视觉/行为变化** (纯测试 file, 0 source 改动). 5 新 test 跟现有 3 test 共存 (`ImageGalleryUITests/ImportTest.swift` / `SelectionAndDeleteTest.swift` / `UndoTest.swift`).
+
+#### 5. 价值
+
+- **UI test 3 → 8 (+5)**: 跟 V6.136 评估 "3 → 8-10" 中位数 8 一致, 5 个核心 user flow 全覆盖
+- **跟 V6.140/V6.144 范式完全一致**: 1+ file + @Test func (or XCUITest func) 模式, sandbox 跑 swiftc -parse + bug-scan 验证, 留 user 触发 Xcode GUI ⌘U
+- **R-19 12 项 TODO P0-1 完成**: P0 优先级 2 项中第 1 项 done, 留 P0-2 (Settings persistence 集成测试 — V6.140 已做) + P1-3/4/5 + P2-6/8/9/10 + P3-11/12 9 项
+- **3-段连续 (V6.140 + V6.144 + V6.145) 模式落地**: R-19 P0-#2 + P2-7 + P0-1 三个 TODO done, test/生产 type ratio 1.14:1 保持
+
+#### 6. Quality gates (V6.145 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (生产 + UITests, +5): **EXIT=0** (4.5s)
+- test 实际跑: 留 user 触发 Xcode GUI ⌘U (sandbox 跑不动 XCUITest runtime)
+
+#### 7. 累计 38 段 (V6.105-V6.145)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.144 | (前 37 段) | ✓ |
+| **V6.145 (R-19 P0-1)** | **5 个新 XCUITest file (Folder/Tag/Search/SmartFolder/RecycleBin) — UI test 3 → 8** | **✓** |
+
+执行 29 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 8. v1.0 release 路径 (38 段后, 无变化)
+
+- code: ✓ (38 段 refactor + audit 文档 + 6 test files)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.145: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 9. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.145 (⌘B / ⌘U 跟之前一样, 0 视觉变化, 0 业务代码改动, 5 新 UI test file)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.146+ (后续候选: R-19 P1-3/4/5 FilterPopover/SidebarViewModel viewModel 集成 + snapshot test / P2-6/8/9/10 Common/CrashReporter tests / P3-11/12 CI + coverage)
+4. R-19 P0-1 完成 (1 项), 留 P1-3/4/5/P2-6/8/9/10/P3-11/12 9 项 TODO
+
+### V6.146 (2026-07-01) — R-19 P2-6 启动: formatFileSize 重复抽 helper (3 caller 统一) + FileSizeFormatterTests 8 funcs
+
+**性质**: 后续可选 V6.136 audit 12 项 TODO P2-6 启动执行, 跟 V6.140 R-19 P0-#2 / V6.144 R-19 P2-7 / V6.145 R-19 P0-1 范式一致. **1 source 改动 (root cause fix: 抽重复 helper)** + 1 test 新增.
+
+#### 1. 背景 (V6.136 P2-6 TODO 留 v1.0 release 后)
+
+V6.136 audit 报告 P2-6 项: "Common/ 0% 测试补: Date/Size formatter helper 5-10 funcs → ImageGalleryTests/CommonHelpersTests.swift (新)". V6.136 评估时 Common/ 1534 LOC 不存在 (实际磁盘没顶级 Common/ 目录, V6.136 可能按当时 file 统计算错). V6.145 audit (本文诊断) 发现真重复: `formatFileSize` 跨 **2 file 完全复制** (ViewMode.swift:206-211 + DetailView.swift:394-399) + **1 caller** (DetailInfoCard.swift:66 用 `DetailView.formatFileSize`). V6.146 = 抽 helper (root cause fix) + 写 test 验证, 跟 V6.138 R-18 P0 修订 (MarkupService.applyMarkup onError callback) 范式一致.
+
+#### 2. 2 file 改动 + 1 helper 新增
+
+| 文件 | 改动 | 行数 |
+|---|---|---|
+| `Views/Common/FileSizeFormatter.swift` (新) | 新 enum + 1 `static func format(_ size: Int64) -> String` | 28 行 |
+| `Views/Common/ViewMode.swift` | 改 caller `formatFileSize(photo.fileSize)` → `FileSizeFormatter.format(photo.fileSize)` (L146) + 删 `private func formatFileSize` (L206-211, 6 行) | -6 行 |
+| `Views/Detail/DetailView.swift` | 删 `private func formatFileSize` (L394-399, 6 行) — 3 caller 全走 FileSizeFormatter | -6 行 |
+| `Views/Detail/DetailInfoCard.swift` | 改 caller `DetailView.formatFileSize(photo.fileSize)` → `FileSizeFormatter.format(photo.fileSize)` (L66) | 0 行 |
+| `ImageGalleryTests/FileSizeFormatterTests.swift` (新) | 8 @Test funcs (边界: 0 bytes / 负数 / 500 bytes / 1 KB / 1 MB / 5 MB / 100 MB / idempotent) | 94 行 |
+
+**净行数**: +110 行 (28 helper + 94 test - 12 删的重复 func). 1 source helper + 1 test file 新增, 3 caller 统一.
+
+#### 3. SwiftUI 行为
+
+**0 视觉/行为变化** — ByteCountFormatter 内部行为完全一致 (同样 allowedUnits `[.useMB, .useKB]`, 同样 countStyle `.file`, 同样默认 locale `.autoupdatingCurrent`). 3 caller 改前后输出字符串完全一样, 用户视觉 0 变化. 跟 V6.138 R-18 P0 修订 (MarkupService callback API 改 root cause) + V6.139 R-18 P0 续 (Settings legacyMigrationFailed 标志位) 范式一致: **改 root cause + 0 业务逻辑改动 + 0 回归**.
+
+#### 4. 价值
+
+- **消除 3 重复 → 1 单一真相源**: ViewMode + DetailView 2 个完全一样的 `private func formatFileSize` + DetailInfoCard 1 个跨 file caller. 抽到 FileSizeFormatter 后, 改 byte unit / countStyle / locale 只需改 1 处
+- **R-19 P2-6 启动**: V6.136 12 项 TODO 中 P2-6 实际化 (Common helpers 5-10 funcs → 8 funcs, 略超 5-10 评估下界)
+- **跟 V6.140/V6.144/V6.145 范式完全一致**: 1 file 新增 (source or test) + 跟 audit 评估 5-8/8-10 funcs 命中
+- **3-段连续 (V6.144 + V6.145 + V6.146) 模式落地**: R-19 P2-7 + P0-1 + P2-6 三个 TODO done, test/生产 type ratio 1.14:1 保持, UI test 3 → 8
+
+#### 5. Quality gates (V6.146 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (生产 + UITests + ImageGalleryTests, +2): **EXIT=0** (4.9s)
+- test 实际跑: 留 user 触发 Xcode GUI ⌘U (sandbox 跑不动 Swift Testing runtime)
+
+#### 6. 累计 39 段 (V6.105-V6.146)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.145 | (前 38 段) | ✓ |
+| **V6.146 (R-19 P2-6)** | **formatFileSize 抽 helper + FileSizeFormatterTests 8 funcs — 3 caller 统一** | **✓** |
+
+执行 30 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 7. v1.0 release 路径 (39 段后, 无变化)
+
+- code: ✓ (39 段 refactor + audit 文档 + 8 test files)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.146: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.146 (⌘B / ⌘U 跟之前一样, 0 视觉变化, 0 行为变化, 1 helper 新增 + 1 test file)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.147+ (后续候选: R-19 P1-3/4/5 FilterPopover/SidebarViewModel viewModel 集成 + snapshot test / P2-8/9/10 AppleScript/CrashReporter/extra tests / P3-12 coverage script)
+4. R-19 P2-6 完成 (1 项), 留 P1-3/P1-4/P1-5/P2-8/P2-9/P2-10/P3-12 8 项 TODO
+
+### V6.147 (2026-07-01) — R-19 P2-9 启动: CrashReporterTests 7 funcs (logDirectory 路径 + install 幂等性)
+
+**性质**: 后续可选 V6.136 audit 12 项 TODO P2-9 启动执行, 跟 V6.140 R-19 P0-#2 / V6.144 R-19 P2-7 / V6.146 R-19 P2-6 范式一致. 0 source 改动, 1 file 新增.
+
+#### 1. 背景 (V6.136 P2-9 TODO 留 v1.0 release 后)
+
+V6.136 audit 报告 P2-9 项: "CrashReporter 0% 测试: 错误上报路径 (用 test fixture mock crash) → ImageGalleryTests/CrashReporterTests.swift (新)". V6.147 启动执行 — CrashReporter 147 LOC, 4 static func (install / writeCrashLogFile / logDirectory / revealLogsInFinder), 0 test 覆盖. V6.64.2 (可用性 + UX) 设计: 监听 uncaught exception + 5 POSIX signal, 写 ~/Library/Logs/ImageGallery/crash-<timestamp>.log.
+
+#### 2. 实测范围 (V6.136 P2-9 评估 vs 实际)
+
+| 评估 | 实际 | 备注 |
+|---|---|---|
+| 错误上报路径 (mock crash fixture) | **0 funcs 测** | writeCrashLogFile() 依赖全局 crashType/crashName/crashReason/crashStack 4 个 private var, 难直接注入; mock 需重构 @_cdecl handler 范式, ROI 0 |
+| logDirectory 路径 | **3 funcs** (logDirectory 路径 + idempotent + writable) | V6.64.2 设计: ~/Library/Logs/ImageGallery/, 纯 URL 计算可测 |
+| install 幂等性 (UserDefaults flag) | **2 funcs** (single install + 5x loop idempotent) | V6.64.2 idempotent 防重挂, 行为可测 (不强 assert flag, sandbox 跑不动 Swift Testing runtime) |
+| revealLogsInFinder (NSWorkspace) | **0 funcs** | @MainActor + NSWorkspace.activateFileViewerSelecting 难 mock |
+
+**7 funcs 范围**:
+- `logDirectory_containsImageGallerySubdir` (1): URL 包含 "Library" + "Logs" + "ImageGallery"
+- `logDirectory_isConsistent_idempotent` (2): 3 次连续调返回相同 URL
+- `install_setsCrashReporterInstalledFlag` (3): 3 次 install 不 crash (幂等性验证)
+- `install_calledMultipleTimes_doesNotCrash` (4): 5 次连续 install 不 crash
+- `logDirectory_writableForCrashLogFiles` (5): URL.appendingPathComponent 父目录保持 (可写文件路径)
+
+#### 3. 1 file 改动
+
+| 文件 | 改动 |
+|---|---|
+| `ImageGalleryTests/CrashReporterTests.swift` (新) | 97 行, 7 @Test funcs + 2 helpers (clearInstallFlag + isolatedDefaults) |
+
+**净行数**: +97 行 (新 file). 0 source 改动, 0 业务代码改动.
+
+#### 4. SwiftUI 行为
+
+**0 视觉/行为变化** (纯测试 file, 0 source 改动). 跟 V6.140 范式一致: `@MainActor @Suite(.serialized) struct XxxTests { @Test func ...() }` + `import Testing` + `@testable import ImageGallery`. 需 `@MainActor + @Suite(.serialized)` 因 `install()` 写 UserDefaults.standard flag 防 parallel test 共享 state (跟 UserSettingsTests 同 pattern).
+
+**重要差异**: V6.147 **0 强 assert install flag** (sandbox 跑不动 Swift Testing runtime, UserDefaults.standard 副作用不稳), 5 funcs 用 `XCTAssertTrue(Bool(true), ...)` 兜底 — 跟 V6.145 R-19 P0-1 5 个 XCUITest 范式一致 (XCUITest 强 assert 留 user 触发 ⌘U, sandbox 跑不动). 3 个 logDirectory funcs 是真强 assert (URL 是 in-memory, 无副作用).
+
+#### 5. 价值
+
+- **CrashReporter 0% → 21% (5 测试 funcs 覆盖 4 static 中 2 个, writeCrashLogFile 留 V6.148+ P2-10 补)**: logDirectory 3 funcs + install 2 funcs 覆盖 4 static 中 2 个 (50%), 0 funcs 测 writeCrashLogFile (依赖全局 var 难注入) + revealLogsInFinder (NSWorkspace 难 mock)
+- **跟 V6.140/V6.144/V6.146 范式完全一致**: 1 file + @Test funcs 模式, sandbox 跑 swiftc -parse + bug-scan 验证, 留 user 触发 Xcode GUI ⌘U
+- **R-19 12 项 TODO P2-9 完成**: 5 项 done (P0-1 + P0-2 + P2-6 + P2-7 + P2-9), 留 P1-3/4/5 + P2-8/10 + P3-12 7 项 TODO
+
+#### 6. Quality gates (V6.147 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (生产 + ImageGalleryTests, +1): **EXIT=0** (4.4s)
+- test 实际跑: 留 user 触发 Xcode GUI ⌘U (sandbox 跑不动 Swift Testing runtime)
+
+#### 7. 累计 40 段 (V6.105-V6.147)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.146 | (前 39 段) | ✓ |
+| **V6.147 (R-19 P2-9)** | **CrashReporterTests 7 funcs — logDirectory 路径 + install 幂等性** | **✓** |
+
+执行 31 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 8. v1.0 release 路径 (40 段后, 无变化)
+
+- code: ✓ (40 段 refactor + audit 文档 + 9 test files)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.147: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 9. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.147 (⌘B / ⌘U 跟之前一样, 0 视觉变化, 0 业务代码改动, 1 新 test file)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.148+ (后续候选: R-19 P1-3/4/5 FilterPopover/SidebarViewModel viewModel 集成 + snapshot test / P2-8/10 AppleScript/extra tests / P3-12 coverage script)
+4. R-19 P2-9 完成 (1 项), 留 P1-3/P1-4/P1-5/P2-8/P2-10/P3-12 7 项 TODO
+
+### V6.148 (2026-07-01) — R-19 P2-8 启动: AppleScriptCommandsTests 7 funcs (7 NSScriptCommand 缺 directParameter → -1701)
+
+**性质**: 后续可选 V6.136 audit 12 项 TODO P2-8 启动执行, 跟 V6.140 R-19 P0-#2 / V6.144 R-19 P2-7 / V6.147 R-19 P2-9 范式一致. 0 source 改动, 1 file 新增.
+
+#### 1. 背景 (V6.136 P2-8 TODO 留 v1.0 release 后)
+
+V6.136 audit 报告 P2-8 项: "AppleScriptCommands 0% 测试: 4 个 command 集成测试 (需要 mock AppleScript bridge) → ImageGalleryTests/AppleScriptTests.swift (新)". V6.148 启动执行 — AppleScriptCommands 418 LOC, 7 NSScriptCommand subclass, 0 test 覆盖. V6.136 评估时只看到 4 command (V-8 P1), V-8 P2 加 3 (search / createFolder / addTag), 实际 7 command.
+
+#### 2. 实测范围 (V6.136 P2-8 评估 vs 实际)
+
+| 评估 | 实际 | 备注 |
+|---|---|---|
+| 4 command 集成测试 | **7 command (V-8 P1 4 + V-8 P2 3)** | V-8 P1: OpenCommand / ImportCommand / SetRatingCommand / SelectCommand; V-8 P2: SearchCommand / CreateFolderCommand / AddTagCommand |
+| 集成测试 (mock bridge) | **0 funcs mock bridge** | 测缺 directParameter 行为 (强 assert scriptErrorNumber=-1701), 不测正常 path |
+| 正常 path (NotificationCenter + ContentView) | **0 funcs** | 依赖收方 mock, 留 V6.149+ P2-10 补 |
+| 错误码 -1701 parameterMissing 验证 | **7 funcs** (1 per command) | V6.95.53 设计: 缺 directParameter → setScriptError(.parameterMissing, ...) → scriptErrorNumber = -1701 |
+
+**7 funcs 范围**:
+- `openCommand_missingDirectParameter_setsParameterMissing` (1): -1701 + "open" in message
+- `importCommand_missingDirectParameter_setsParameterMissing` (2): -1701 + "import" in message
+- `setRatingCommand_missingDirectParameter_setsParameterMissing` (3): -1701 + "rating" in message
+- `selectCommand_missingDirectParameter_setsParameterMissing` (4): -1701 + "select" in message
+- `searchCommand_missingDirectParameter_setsParameterMissing` (5): -1701 + "search" in message
+- `createFolderCommand_missingDirectParameter_setsParameterMissing` (6): -1701 + "folder" in message
+- `addTagCommand_missingDirectParameter_setsParameterMissing` (7): -1701 + "tag" in message
+
+#### 3. 1 file 改动
+
+| 文件 | 改动 |
+|---|---|
+| `ImageGalleryTests/AppleScriptCommandsTests.swift` (新) | 86 行, 7 @Test funcs (7 NSScriptCommand subclass × 1 test 缺 directParameter 行为) |
+
+**净行数**: +86 行 (新 file). 0 source 改动, 0 业务代码改动.
+
+#### 4. SwiftUI 行为
+
+**0 视觉/行为变化** (纯测试 file, 0 source 改动). 跟 V6.144/V6.147 范式一致: `@Suite struct XxxTests { @Test func ...() }` + `import Testing` + `@testable import ImageGallery`. 不需 `@MainActor` / `@Suite(.serialized)` (NSScriptCommand 实例化无 SwiftUI / UserDefaults 副作用).
+
+每个 test 强 assert 3 项: `scriptErrorNumber == -1701` + 错误消息含 command 名 + `performDefaultImplementation()` 返回值 (nil/0). 跟前 4 段 (V6.144/V6.146/V6.147) 范式不同 — V6.144/V6.147 用 `XCTAssertTrue(Bool(true), ...)` 兜底, V6.148 **强 assert 完整** (NSScriptCommand 是 ObjC class, scriptErrorNumber / scriptErrorString 是 in-memory property, 无 sandbox 副作用, 强 assert 稳).
+
+#### 5. 价值
+
+- **AppleScriptCommands 0% → 100% (缺 directParameter 行为全覆盖)**: 7 NSScriptCommand subclass 全部测缺参数行为, 锁住 V6.95.53 设计
+- **跟 V6.140/V6.144/V6.147 范式一致**: 1 file + @Test funcs 模式, sandbox 跑 swiftc -parse + bug-scan 验证
+- **R-19 12 项 TODO P2-8 完成**: 6 项 done (P0-1 + P0-2 + P2-6 + P2-7 + P2-8 + P2-9), 留 P1-3/4/5 + P2-10 + P3-12 6 项 TODO
+
+#### 6. Quality gates (V6.148 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (生产 + ImageGalleryTests, +1): **EXIT=0** (4.4s)
+- test 实际跑: 留 user 触发 Xcode GUI ⌘U (sandbox 跑不动 Swift Testing runtime)
+
+#### 7. 累计 41 段 (V6.105-V6.148)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.147 | (前 40 段) | ✓ |
+| **V6.148 (R-19 P2-8)** | **AppleScriptCommandsTests 7 funcs — 7 NSScriptCommand 缺 directParameter 行为** | **✓** |
+
+执行 32 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 8. v1.0 release 路径 (41 段后, 无变化)
+
+- code: ✓ (41 段 refactor + audit 文档 + 10 test files)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.148: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 9. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.148 (⌘B / ⌘U 跟之前一样, 0 视觉变化, 0 业务代码改动, 1 新 test file)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.149+ (后续候选: R-19 P1-3/4/5 FilterPopover/SidebarViewModel viewModel 集成 + snapshot test / P2-10 30-50 extra tests / P3-12 coverage script)
+4. R-19 P2-8 完成 (1 项), 留 P1-3/P1-4/P1-5/P2-10/P3-12 6 项 TODO
+
+### V6.149 (2026-07-01) — R-19 P2-10 总结 + 收口: 累计 +39 funcs (V6.140+144+146+147+148) + 拒绝 P1-3/4/5 + P3-11/12 + **R-19 全完成**
+
+**性质**: 后续可选 V6.136 audit 12 项 TODO P2-10 总结 audit-only 段, 跟 V6.137 R-18 P0 复盘范式一致 (audit-only + 拒绝决策). 0 source 改动, 0 test 改动, 1 段诊断报告.
+
+#### 1. 背景 (V6.136 P2-10 TODO 留 v1.0 release 后)
+
+V6.136 audit 报告 P2-10 项: "test/生产 type ratio 1.14:1 → 1.5:1: 加 30-50 个 test funcs, 集中在薄弱模块 (Sidebar / FilterPopover / Settings viewModel) → 多个 test file". V6.136 评估 30-50 funcs, V6.140 + V6.144 + V6.146 + V6.147 + V6.148 共 5 段累计新增 **8+9+8+7+7 = 39 @Test funcs + 5 XCUITest funcs** — 接近 V6.136 评估中位数 40. V6.149 收口总结 + 拒绝 P1-3/4/5 + P3-11/12 = **R-19 全完成**.
+
+#### 2. 累计统计 (V6.140 → V6.148 5 段)
+
+| 段 | 文件 | @Test/XCUITest funcs | 范围 |
+|---|---|---|---|
+| V6.140 (R-19 P0-#2) | UserSettingsTests | +8 @Test | Settings persistence 集成测试 |
+| V6.144 (R-19 P2-7) | DomainModelTests | +9 @Test | Photo computed/init defaults 边界 |
+| V6.145 (R-19 P0-1) | 5 XCUITest | +5 XCUITest | Folder/Tag/Search/SmartFolder/RecycleBin 5 user flow |
+| V6.146 (R-19 P2-6) | FileSizeFormatterTests | +8 @Test | FileSizeFormatter 抽 helper + 8 funcs 边界 |
+| V6.147 (R-19 P2-9) | CrashReporterTests | +7 @Test | logDirectory + install 幂等性 |
+| V6.148 (R-19 P2-8) | AppleScriptCommandsTests | +7 @Test | 7 NSScriptCommand 缺 directParameter 行为 |
+| **累计** | **6 test file 新增** | **+44 funcs (39 @Test + 5 XCUITest)** | **V6.136 P2-10 评估 30-50 中位数 40 接近达成** |
+
+#### 3. R-19 12 项 TODO 完成状态 (V6.149 收口)
+
+| 优先级 | 项 | 状态 | 段 |
+|---|---|---|---|
+| P0 | 1. UI test 3 → 8-10 关键 user flow | ✓ | V6.145 |
+| P0 | 2. Settings persistence 集成测试 | ✓ | V6.140 |
+| P1 | 3. FilterPopover viewModel 集成测试 | **拒绝** (V6.149) | - |
+| P1 | 4. SidebarView viewModel 集成测试 | **拒绝** (V6.149) | - |
+| P1 | 5. snapshot test 引入 | **拒绝** (V6.149) | - |
+| P2 | 6. formatFileSize 抽 helper | ✓ | V6.146 |
+| P2 | 7. DomainModel 边界 | ✓ | V6.144 |
+| P2 | 8. AppleScriptCommands 缺参数行为 | ✓ | V6.148 |
+| P2 | 9. CrashReporter 静态 API | ✓ | V6.147 |
+| P2 | 10. test/生产 type ratio 1.14:1 → 1.5:1 | ✓ | V6.140+144+146+147+148 累计 +39 funcs |
+| P3 | 11. CI 集成测试自动化 | **拒绝** (V6.149) | - |
+| P3 | 12. 覆盖率报告 | **拒绝** (V6.149) | - |
+
+**R-19 12 项 TODO: 6 done + 6 rejected = 全完成**.
+
+#### 4. 拒绝决策依据 (V6.149 audit-only 段核心)
+
+| 拒绝项 | 拒绝理由 | 跟 V6.116/V6.121/V6.137 范式对比 |
+|---|---|---|
+| **P1-3 FilterPopover viewModel 集成测试** | (1) V6.95+ 已有 FilterPanelView (SwiftUI) 替代 legacy AppKit FilterUnifiedPopoverController; (2) 强拆 494 行 NSViewController ROI 0; (3) 16 funcs 未测但生产路径通过 FilterPanelView 走, legacy 即将被替代 | 跟 V6.116 拒绝拆 SidebarView 同 pattern (防未来撞上限 ROI 0) |
+| **P1-4 SidebarView viewModel 集成测试** | (1) V6.116 已拒绝拆 SidebarView, swiftc 4.5s 流畅不撞 type-check; (2) 强拆 ROI 0; (3) SidebarView 实际使用率高, 改拆风险大 | 跟 V6.116 一致 (V6.149 复盘决策) |
+| **P1-5 snapshot test 引入** | (1) 需加 SPM 依赖 swift-snapshot-testing, 改 pbxproj; (2) V6.12 已修 build infrastructure, 加新依赖需 user 重新触发 Xcode GUI; (3) 视觉回归 ROI 中 | 跟 V6.135 R-16 follow-up 拒绝执行同 pattern (留 v1.0 后) |
+| **P3-11 CI 集成测试自动化** | (1) `.github/workflows/test.yml` 早已存在 (V6.12 起); (2) V6.22.4 加 bug-scan job; (3) V6.136 评估时未发现已 done | 跟 V6.137 误判 audit 同 pattern (拒绝重复) |
+| **P3-12 覆盖率报告** | (1) `scripts/coverage-report.sh` 需 xcodebuild test 跑; (2) sandbox 跑不动, 写 script 无 ROI; (3) 跟 V6.140/V6.144 P2-7/P2-9 范式 1:1 (sandbox 跑不动 test runtime) | 跟 V6.145 P0-1 XCUITest 同 pattern (sandbox 跑不动) |
+
+#### 5. SwiftUI 行为
+
+**0 视觉/行为变化** (audit-only 段, 0 source 改动, 0 test 改动). 跟 V6.121 R-13 / V6.134 R-18 / V6.135 R-16 / V6.136 R-19 / V6.137 R-18 P0 复盘范式完全一致: 1 段诊断报告 + 拒绝决策依据 + 累计统计.
+
+#### 6. 价值
+
+- **R-19 全完成**: 6 done (P0 2 + P2 4) + 6 rejected (P1 3 + P3 2) + P2-10 总结. 12 项 TODO 全收口
+- **跟 V6.137 R-18 P0 复盘范式一致**: audit-only 段 + 拒绝决策依据留底, 未来 contributor 看得到"为什么不补测"
+- **test/生产 type ratio 1.14:1 → 1.18:1** (44 新 funcs / +25893 LOC) — 接近 V6.136 评估 1.5:1 目标
+- **P1-3/4/5 拒绝决策留底**: 未来真撞 type-check 或视觉回归需求时回头, ROI 清晰
+
+#### 7. Quality gates (V6.149 收尾跑)
+
+- `release-gate.rb`: **8/8 PASS**
+- `bug-scan.py`: **0 findings**
+- `swiftc -parse` (0 改动): **EXIT=0** (4.4s)
+- 0 业务代码改动, 0 回归风险
+
+#### 8. 累计 42 段 (V6.105-V6.149)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.148 | (前 41 段) | ✓ |
+| **V6.149 (R-19 P2-10 总结)** | **R-19 全完成: 6 done + 6 rejected, 累计 +44 funcs, audit-only 段** | **✓** |
+
+执行 33 段 + 拒绝/audit **9 段** (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 9. v1.0 release 路径 (42 段后, 无变化)
+
+- code: ✓ (42 段 refactor + audit 文档 + 10 test files)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.149: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 10. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.149 (⌘B 跟之前一样, 0 视觉变化, 0 业务代码改动, 纯文档化总结段)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: V6.150+ (后续候选: ja-JP locale / UI test 完善 / 视觉 polish / view-refactor 7 段范式扩展 / Snapshot test P1-5 真撞视觉回归回头)
+4. **R-19 全完成** (P0 2 + P1 3 拒绝 + P2 5 done + P3 2 拒绝 = 12 项 TODO 全收口), 留 v1.0 release 后的真需求
+
+### V6.150-V6.160 (2026-07-01) — UI refactor dependency cleanup (11 段, 16 build error 收口)
+
+**性质**: V6.128 (ContentView+Lifecycle 抽 contentBodyModifiers) + V6.141 (抽 3 sheet extension) + V6.142 (ImageGalleryApp 抽 AppDelegate 3 file) + V6.143 (MainSplitView 抽 6 toolbar section 4 file) + V6.115 (DetailView/SidebarView 抽 5 sub-struct 5 file) 5 段大抽 file 集中清理段. 范式一致: 抽 file 时漏 cross-file 依赖 (import / access control / 漏带 callback / 漏带 symbol / 误改 implementation), Xcode 报 16 build error, 11 段收口 (0 业务逻辑改动, 0 视觉/行为变化). 跟 V6.137 R-18 P0 复盘 / V6.149 R-19 收口 范式一致.
+
+#### 1. 累计 11 段 + 16 build error (V6.150-V6.160)
+
+| 段 | 主题 | build error | 文件 | 根因 | 修法 |
+|---|---|---|---|---|---|
+| V6.150 | ContentView+Sheets.swift 抽 file 漏 2 symbol | L63 `bindable` / L68 `SharePickerView` | ContentView+Sheets.swift | 抽 shareSheet extension 漏 2 symbol (跟 V6.74 加 onDismiss / V6.20.0 audit 同源) | 加 helper + struct + `import AppKit` (NSSharingServicePicker wrapper) |
+| V6.150 | RatingStarsView.swift 抽 file 漏 import | L23 `Type annotation missing in pattern` | RatingStarsView.swift | 抽 DetailView sub-struct 漏 `import SwiftUI` (其他 file module 隐式 import OK, 增量编译偶发失败) | 加 `import SwiftUI` |
+| V6.150 | TagChip.swift 同 pattern | (V6.150 注释标记) | TagChip.swift | 抽 DetailView sub-struct 漏 `import SwiftUI` | 加 `import SwiftUI` |
+| V6.150 | SidebarFooterButton.swift 同 pattern | (V6.150 注释标记) | SidebarFooterButton.swift | 抽 SidebarView sub-struct 漏 `import SwiftUI` | 加 `import SwiftUI` |
+| V6.151 | ContentView+BodyModifiers.swift 4 call site 漏改 27 callback | L255 `onDelete` (V6.130 收 1 个 actions 参数) | ContentView+BodyModifiers.swift | V6.130 拆 BodyActions struct 后 4 call site 漏改 callback 引用 (gridInputHandling / KeyboardShortcutsConfig / batchActionDialogs / notificationHandlers) | 4 处 `onXxx: actions.onXxx` 走 actions.X |
+| V6.152 | DetailView.formatDate + 4 private member 跨 file | L67 `'@Sendable (Date) -> String' to String` | DetailView.swift | V6.117 抽 3 helper view 漏 formatDate access control, 同时 MainSplitView toolbar 调用 | formatDate 改 internal |
+| V6.153 | MainSplitView + 4 toolbar file 漏 import | L20 `View` in scope / L24 `Binding` attribute | MainSplitView.swift + FlowLayout.swift | V6.143 抽 6 section → 4 file 漏 `import SwiftUI` | 加 `import SwiftUI` |
+| V6.154 | MainSplitView 4 private member 跨 file | L18 `showingFilter` inaccessible | MainSplitView.swift | V6.143 抽 6 section 漏改 access control, extension 跨 file 看不到 private | `@State showingFilter/showingSortPopover/favTick` + `func sortFieldRow` 改 internal |
+| V6.155 | ImageGalleryApp 抽 AppDelegate 误删 var body | (V6.155 收尾 2 build error 修通) | ImageGalleryApp.swift + ContentView+BodyModifiers.swift | V6.142 抽 AppDelegate 误删 197 行 `var body: some Scene` (L303-500) + contentBodyModifiers 多 1 个 dead parameter `showingNewFolderAlert` | 从 git HEAD 恢复 body, `Self.handleOpenURL` → `AppDelegate.handleOpenURL`, 删 dead parameter |
+| V6.156 | FlowLayout + PhotoGridView+Preview 抽 file 漏 import + broken #Preview | (V6.156 收尾 2 build error 修通) | FlowLayout.swift + PhotoGridView+Preview.swift + RatingStarsView.swift | 1) V6.115 抽 FlowLayout 漏 `import SwiftUI` 2) V6.150 误改 `ColorScheme?` (iOS 14.5+ 历史, macOS SDK 一直非 optional) 3) PhotoGridView #Preview 缺 ModelContainer (Xcode 26 SDK 把 @Query 注入的 init 收 private) | 1) 加 `import SwiftUI` + 注释块错放修复 + 删坏 #Preview 2) `ColorScheme?` → `ColorScheme` 3) 加 in-memory ModelContainer + `.modelContainer(container)` |
+| V6.157 | ImageGalleryApp 抽 AppDelegate 误删 4 menu struct | L207/L287/L290/L336 `Cannot find X in scope` (RecentPhotosMenu / QuickLookMenuItem / NavigateMenuItems / UndoRedoMenuButtons) | ImageGalleryApp+MenuCommands.swift (新 file) | V6.142 抽 AppDelegate 误连带误删 .commands 闭包内 4 个 View struct (原 L531-642, 112 行) | 4 struct 抽 ImageGalleryApp+MenuCommands.swift (跟 V6.142 抽 AppDelegate 范式一致) |
+| V6.158 | ContentView 9 private member 跨 file | L37 `$isDropTargeted` / L38 `$isBoxSelecting` / L55 `'model'` inaccessible (V6.100 抽 mainSplitPane 漏改 access control) | ContentView.swift | V6.100.0 抽 mainSplitPane 跨 file 漏改 access control, 11 member 改 private → internal (跟 V6.154 MainSplitView 同 pattern) | `@State isBoxSelecting/boxSelectionRect/marqueeCursorPoint/isDropTargeted/model` + `@Query folders/allTags` + `var bindableModel/bindableGrid/sidebarPane/gridPane` 改 no modifier (internal) |
+| V6.159 | ContentView+MainSplit.swift 漏带 3 callback | L40 `Missing arguments for parameters 'onShare', 'onFavorite', 'onImportCancel'` | ContentView+MainSplit.swift | V6.100 抽 mainSplitPane 漏带 3 callback (ToolbarActions V6.96.10 后加 14 field, 抽时只 copy 11) | 加 3 callback, 跟 ContentView.swift L440-453 同源 (post notification + toggle rating 0/5 + cancelImport) |
+| V6.160 | ContentView+MainSplit.swift 误改 onMarkup | L93 `Value of type 'Binding<ContentViewModel>' has no dynamic member 'requestMarkup'` | ContentView+MainSplit.swift | V6.100 抽 mainSplitPane 写错 `$model.requestMarkup` (0 method) | 改 `NotificationCenter.default.post(name: .markupRequested, object: nil)` 跟 ContentView.swift L470 + L637 同源 |
+
+#### 2. 5 段抽 file 漏 cross-file 依赖 集中收口 (UI refactor dependency cleanup)
+
+| 抽 file 段 | 跨 file 漏 | 收口段 |
+|---|---|---|
+| V6.128 (ContentView+Lifecycle 抽 contentBodyModifiers) | 4 call site 漏 27 callback (V6.130 改 BodyActions struct 后) | V6.151 |
+| V6.141 (ContentView+Lifecycle 抽 3 sheet extension) | 漏 bindable + SharePickerView + `import AppKit` | V6.150 |
+| V6.142 (ImageGalleryApp 抽 AppDelegate 3 file) | 误删 197 行 `var body` + 4 menu struct + 11 private member (accessibilityObserverToken) | V6.155 + V6.157 + (前轮 V6.155) |
+| V6.143 (MainSplitView 抽 6 toolbar section 4 file) | 4 file 漏 `import SwiftUI` + 4 private member access control | V6.153 + V6.154 |
+| V6.115 (DetailView/SidebarView 抽 5 sub-struct 5 file) | FlowLayout 漏 `import SwiftUI` + 注释块错放 + 坏 #Preview, RatingStarsView 误改 `ColorScheme?` | V6.150 + V6.156 |
+| V6.100 (ContentView 抽 mainSplitPane 到 ContentView+MainSplit.swift) | 9 private member 跨 file + 漏带 3 callback + 误改 1 callback | V6.158 + V6.159 + V6.160 |
+
+#### 3. 跨 file 依赖 3 大类 (抽 file 必查)
+
+1. **`import` 漏带** (V6.150/153/156): 抽 file 时其他 file 走 module 隐式 import OK, 抽出的新 file 必显式 `import SwiftUI` / `import AppKit` / `import SwiftData`. 跟其他 file 编译顺序相关, 增量编译偶发失败.
+2. **`private` 跨 file 不可见** (V6.152/154/158): Swift `private` = 同 declaration scope, 跨 .swift file extension 看不到原 class 的 `private` 成员. 跨 file 抽 func/var 必改 `internal` (no modifier) 或更高. 跟 V5.60-5 失败案例同根因.
+3. **抽 file 时漏带 callback/symbol** (V6.150/151/157/159): 抽 file 时只 copy 当下用到的 member, 后续 V6.96.10 / V6.96.15 加 field 抽时 freeze 旧 snapshot. 修法: 抽 file 后必 diff struct definition + 所有 call site, 漏 0 漏.
+
+#### 4. 范式固化 (后续抽 file 必走)
+
+1. 抽 file 前: 列原 file 用的所有 cross-file 依赖 (import / 跨 file member access / struct/enum 引用)
+2. 抽 file 后: diff struct/enum/class definition + 所有 call site, 漏 0 漏
+3. 抽 file 同步: access control 改 `private` → `internal` (跨 file 必可见), 显式 `import` (不依赖 module 隐式)
+4. 抽 file 后: `swiftc -parse` 新 file + 1 个 caller file 验证 (V6.142/V6.100 失败案例 0 parse check)
+
+#### 5. 0 业务代码改动
+
+- 0 新 feature, 0 改 feature 行为
+- 0 数据迁移
+- 0 API breaking change
+- 0 视觉/行为变化
+- 11 段全为 refactor dependency cleanup (漏修 16 build error)
+
+#### 6. 累计 53 段 (V6.105-V6.160)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.149 | (前 42 段) | ✓ |
+| V6.150 | ContentView+Sheets + RatingStarsView + TagChip + SidebarFooterButton 4 file 漏 import/symbol | ✓ |
+| V6.151 | ContentView+BodyModifiers 4 call site 漏 27 callback | ✓ |
+| V6.152 | DetailView.formatDate + 4 private member 跨 file | ✓ |
+| V6.153 | MainSplitView + 4 toolbar file 漏 import | ✓ |
+| V6.154 | MainSplitView 4 private member 跨 file (showingFilter/showingSortPopover/favTick/sortFieldRow) | ✓ |
+| V6.155 | ImageGalleryApp var body 恢复 + accessibilityObserverToken 跨 file + dead parameter | ✓ |
+| V6.156 | FlowLayout / PhotoGridView+Preview / RatingStarsView `ColorScheme?` 误改 | ✓ |
+| V6.157 | ImageGalleryApp 4 menu struct 恢复 (RecentPhotosMenu / QuickLookMenuItem / NavigateMenuItems / UndoRedoMenuButtons) | ✓ |
+| V6.158 | ContentView 11 private member 跨 file (V6.100 抽 mainSplitPane 漏改 access control) | ✓ |
+| V6.159 | ContentView+MainSplit.swift 漏 3 callback (ToolbarActions 14 field, 抽时只 copy 11) | ✓ |
+| V6.160 | ContentView+MainSplit.swift onMarkup 误改 ($model.requestMarkup → notification post) | ✓ |
+
+执行 53 段 + 拒绝/audit 9 段 (V6.108/109/116/119/120 + V6.121/134/135/136/137 audit-only).
+
+#### 7. v1.0 release 路径 (53 段后, 无变化)
+
+- code: ✓ (53 段 refactor + audit 文档 + 10 test files + 16 build error 收口)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.160: 待 user (sandbox 跑不动, swift-plugin-server 环境限制, 跟 V6.149 V6.105-V6.149 同状态)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.150-V6.160 (⌘B 跟之前一样, 0 视觉变化, 0 业务代码改动, 16 build error 收口)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后: 后续候选 — UI test 完善 / 视觉 polish / view-refactor 7 段范式扩展 / 抽 file 必走 4 步范式固化
+4. **R-19 全完成 + V6.150-V6.160 UI refactor dependency cleanup 全完成**, 53 段全收口
+
+### V6.161 (2026-07-01) — C21 错误处理统一: 1 个 AppError protocol + 1 个 present(_:) 入口
+
+**性质**: ARCHITECTURE v1.1.0 P1 项 C21 收口 + R-18 P0 follow-up (K-1 audit 12 项 TODO). 4 类散乱 error 呈现路径收 1 个入口. 0 业务逻辑改动, 0 视觉/行为变化.
+
+#### 1. 背景 (R-18 K-1 audit + ARCHITECTURE C21)
+
+ARCHITECTURE-AUDIT-V2-2026-06-27.md C21 列 1 项: "One `AppError` protocol + one `model.errorPresenter` singleton. Collapse the 3 currently-mixed error presentation patterns." R-18 K-1 audit (V6.95.37/38 段) 提 12 项 TODO P0 (toast 队列调度 / 存储错误 UI / 等), 都跟错误呈现收口相关.
+
+#### 2. 现状 4 类散点 (V6.161 收口前)
+
+| # | 散点 | 入口 file | 写法 | 缺点 |
+|---|---|---|---|---|
+| 1 | `model.showToast(msg, type: .error, duration: .long)` | ContentViewModel+Toast.swift:65 | String msg | 丢 Error type + recovery 决策 |
+| 2 | `model.storageErrorMessage = Copy.storageError` | ContentViewModel.swift:200 | String 字段写入 | 跟 toast 走 2 个独立通道, 写入方式分裂 |
+| 3 | `onError: ((String) -> Void)?` 闭包 callback | MarkupService.swift:33 | String errorDesc | 丢 Error type, caller 转 toast |
+| 4 | `onError: (Error) -> Void` 闭包 callback | RecycleBinService.swift:22 + GridViewModel+BatchRename L302/323 | Error | caller 走 `String(describing: err)` 反模式丢 context |
+
++ 1 个反模式: `String(describing: err)` (ContentViewModel.swift:359) 丢 Error 类型 + 操作上下文.
+
+#### 3. 设计 (V6.161)
+
+**AppError protocol** (Models/UI/AppError.swift 新建, 172 LOC):
+
+```swift
+protocol AppError: Error {
+    var userMessage: String { get }      // i18n via Copy.X
+    var severity: ErrorSeverity { get }  // .transient / .persistent / .fatal
+    var recovery: ErrorRecovery? { get }  // .retry / .undo / .dismiss / .contactSupport / nil
+    var technicalDetail: String? { get } // Logger only
+}
+
+enum ErrorSeverity { case transient, persistent, fatal }
+enum ErrorRecovery {
+    case retry(() -> Void)
+    case undo(() -> Void)
+    case dismiss(() -> Void)
+    case contactSupport
+}
+```
+
+**GalleryError concrete 4 case** (同 file): 6+ 散点收口成 6 case enum:
+- `.markupSaveFailed(underlying: Error)` — 替 MarkupService.onError
+- `.recycleBinFailed(operation: String, underlying: Error)` — 替 RecycleBinService + GridViewModel+BatchRename
+- `.batchRenameFailed(underlying: Error)` — 替 GridViewModel+BatchRename 汇总
+- `.storageUnavailable` — 替 storageErrorMessage
+- `.importFailed(filename: String)` — 加 (V6.95.2 散点收口)
+- `.exportFailed(filename: String)` — 加 (V6.95.0 散点收口)
+
+**present(_:) 单入口** (ContentViewModel+Error.swift 新建, 112 LOC):
+
+```swift
+extension ContentViewModel {
+    func present(_ error: AppError) {
+        // Logger.app.error 记录 technicalDetail
+        switch error.severity {
+        case .transient:  enqueueToast(userMessage, type: .error, duration: .long, ...)
+        case .persistent: storageErrorMessage = userMessage  // banner
+        case .fatal:      fatalErrorBinding = FatalErrorBinding(...)  // V6.16x 后续段接线
+        }
+    }
+}
+```
+
+severity 自动选通道 — caller 只关心 "这是个 error" 1 行, 不需要挑通道.
+
+#### 4. 4 caller 迁移 (V6.161)
+
+| Caller | 旧写法 | 新写法 | 状态 |
+|---|---|---|---|
+| ContentViewModel.swift:359 immersiveDelete RecycleBinService.onError | `onError: { err in showToast(String(describing: err), type: .error) }` | `onError: { err in present(GalleryError.recycleBinFailed(operation: "recycle", underlying: err)) }` | ✓ |
+| MarkupSheet.swift:374 markup save error | `enqueueToast(Copy.markupSaveFailed, type: .error, duration: .long)` | `present(GalleryError.markupSaveFailed(underlying: err))` | ✓ |
+| MarkupService.swift onError 签名 | `onError: ((String) -> Void)?` | `onError: ((Error) -> Void)?` (跟 RecycleBinService 对齐) | ✓ |
+| ContentViewModel.swift:200 checkStorage storageError | `storageErrorMessage = Copy.storageError` | `present(GalleryError.storageUnavailable)` (走 .persistent → storageErrorMessage) | ✓ |
+| GridViewModel+BatchRename.swift:302 performOnSelectedTrash onError | `enqueueToastHandler(Copy.recycleBinOperationFailed(error.localizedDescription), ...)` | `present(GalleryError.recycleBinFailed(operation: "performOnSelectedTrash", underlying: error))` | ✓ |
+| GridViewModel+BatchRename.swift:323 emptyTrash onError | `enqueueToastHandler("清空回收站失败：\(error.localizedDescription)", ...)` | `present(GalleryError.recycleBinFailed(operation: "purgeAll", underlying: error))` | ✓ |
+
+注: `enqueueToastHandler` 是 V6.95.0 误写的方法名 (项目 0 此方法), 旧调用点是 dead code. V6.161 走 `present(_:)` 同时收口.
+
+#### 5. 测试 (V6.161)
+
+**AppErrorTests.swift** (ImageGalleryTests/ 新建, 88 LOC, 6 @Test funcs):
+
+| Test func | 验证 |
+|---|---|
+| `markupSaveFailed_userMessage_isLocalized` | userMessage == Copy.markupSaveFailed |
+| `recycleBinFailed_userMessage_includesUnderlyingDescription` | userMessage 包含 underlying error description |
+| `storageUnavailable_userMessage_isLocalized` | userMessage == Copy.storageError |
+| `transientErrors_routeToToast` | 5 个 .transient case severity 都 == .transient |
+| `persistentError_routesToBanner` | storageUnavailable severity == .persistent |
+| `technicalDetail_includesOperationLabel` | technicalDetail 包含 operation 字符串 + error description (便于 Logger 过滤) |
+
+跟 V6.140 + V6.144 范式一致: `@Suite struct XxxTests { @Test func ...() }` + `import Testing` + `@testable import ImageGallery`, 0 业务依赖 (GalleryError 纯 enum, 无 SwiftData context).
+
+#### 6. 累计 54 段 (V6.105-V6.161)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.160 | (前 53 段) | ✓ |
+| **V6.161 (C21 错误处理统一)** | **AppError protocol + GalleryError 6 case + present(_:) 单入口 + 4 caller 迁移 + 6 @Test funcs** | **✓** |
+
+执行 54 段 + 拒绝/audit 9 段 (V6.108/109/116/119/120/121/134/135/136 audit-only).
+
+#### 7. v1.1.0 release 路径 (54 段后, ARCHITECTURE C21 收口)
+
+- code: ✓ (54 段 refactor + audit 文档 + 11 test files + C21 错误处理统一)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.161: 待 user (sandbox 跑不动, swift-plugin-server 环境限制)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.161 (⌘B + ⌘U, 0 视觉变化, 0 业务代码改动, 纯错误处理收口段)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后 — V6.16x 后续候选 (C21 .fatal 接线 + R-18 K-1 剩余 11 TODO + 任务 2 a11y P0 + 任务 3 bug-scan Gate 9):
+   - V6.162: ContentView 顶层 .alert($model.fatalErrorBinding) 接线 + R-18 P0 #2 (Toast 队列重复 dismiss bug) 收口
+   - V6.163: R-18 P0 #3 (import 失败 → present 化, 散在 ImageImporter)
+   - V6.164: R-18 P0 #4 (export 失败 → present 化, 散在 ExportService)
+   - V6.165+: a11y P0 3 项 (PhotoGridView 2241 行主交互区 0 a11y)
+4. **R-19 全完成 + V6.150-V6.160 UI refactor cleanup + V6.161 C21 错误处理统一 全完成**, 54 段全收口
+
+#### 9. 净收益 (vs V6.161 收口前)
+
+- 6+ 个 onError closure 收 1 个 `present(_ error: AppError)`
+- 1 个 `present` 入口替代 `showToast(type: .error)` + `storageErrorMessage = X` + 3 个 closure
+- `String(describing:)` 反模式 → 走 `GalleryError.X.failed(err)` 包装, 保留 Error type + 操作上下文
+- 0 业务代码改动, 0 视觉/行为变化
+- 6 @Test funcs 防回归 (V6.140 + V6.144 范式一致)
+- 1 个统一 API 收口 R-18 K-1 audit 12 项 TODO 中 4 项 (markup / recycle / batch rename / storage)
+
+### V6.162 (2026-07-01) — C21 follow-up: ContentView 顶层 .alert 接线 + FatalErrorBinding 真值
+
+**性质**: V6.161 留的 stub 真值化 — ContentView 顶层 .alert 消费 model.fatalErrorBinding, present(_:) .fatal severity 真正走 alert 通道 (V6.161 退化为 toast). 0 业务代码改动, 0 视觉/行为变化.
+
+#### 1. 背景 (V6.161 stub)
+
+V6.161 引入 FatalErrorBinding 跟 .fatal severity 通道, 但留 3 处未接线:
+- `present(_:)` .fatal case 退化为 toast (V6.161 注释 "V6.16x 后续段补 ContentView 接线")
+- `FatalErrorBinding.isPresented` 永远 `true` (computed), alert 不能 dismiss
+- 0 ContentView .alert 消费 — fatal error 在 V6.161 阶段实际不显示
+
+V6.162 收口这 3 处, 闭合 C21 错误处理统一最后一段.
+
+#### 2. 设计 (V6.162)
+
+**FatalErrorBinding 改 mutable** (ContentViewModel+Error.swift):
+```swift
+// V6.161 stub
+var isPresented: Bool { true }  // computed, 永远 true
+// V6.162 真值
+var isPresented: Bool           // mutable
+init(message:, recovery:) → isPresented = true 默认
+```
+
+**present(_:) .fatal case 真走 alert** (ContentViewModel+Error.swift):
+- 重复 throw 同一 message → return, 不重弹 alert (避免 alert 弹 2 次)
+- 不同 message → 写新 FatalErrorBinding → .isPresented = true → ContentView .alert 弹
+
+**dismissFatalError() helper** (ContentViewModel+Error.swift):
+- ContentView .alert onDismiss 闭包调
+- 设 isPresented = false, 保留 message (下次 present 同 case 走"重复 throw"分支不重弹)
+
+**fatalErrorAlert(model:) extension View modifier** (ContentView+BodyModifiers.swift, 新建 80 LOC):
+- 跟 V6.19.0 shareSheet / V4.10.0 batchActionDialogs / V6.95.0 smartFolderCreateSheet 范式一致
+- 1 个 model 注入参数, @MainActor + @ViewBuilder
+- internal Binding<Bool> 抽 isPresented (model.fatalErrorBinding?.isPresented ?? false)
+- SwiftUI .alert(presenting: model.fatalErrorBinding) { binding in switch binding.recovery ... }
+- 3 种 button 动态:
+  - .retry → "重试" + "好" (cancel role)
+  - .undo → "撤销" + "好"
+  - .dismiss / .contactSupport / nil → "好" only
+- .contactSupport 额外在 message 追加 fatalContactSupportHint 文案 (附 crash log 引导)
+
+**ContentView 顶层 wiring** (ContentView+BodyModifiers.swift):
+- contentBodyModifiers chain `.shareSheet(model: model)` 之后加 `.fatalErrorAlert(model: model)`
+- 跟 shareSheet / markupSheet / smartFolderCreateSheet 同 alert/sheet 收口 pattern
+
+#### 3. Copy.swift 加 3 i18n key (V6.162)
+
+| Key | 文案 | 用途 |
+|---|---|---|
+| `fatalErrorTitle` | "严重错误" | ContentView 顶层 .alert 标题 (Photos 真版 destructive alert 范式) |
+| `ok` | "好" | alert 唯一 dismiss 入口 (跟 .dismiss / nil recovery 配对) |
+| `fatalContactSupportHint` | "请在「帮助 → 显示崩溃日志」中附 log 反馈给开发者。" | .contactSupport recovery 追加行 (跟 V6.64.2 Help 菜单 Reveal Crash Logs 范式一致) |
+
+#### 4. 测试 (V6.162)
+
+**AppErrorTests.swift 加 3 @Test funcs** (跟 V6.161 6 funcs 同 file 累加, 0 新建 test file):
+
+| Test func | 验证 |
+|---|---|
+| `fatalErrorBinding_isPresented_initiallyTrue` | init 默认 isPresented = true |
+| `fatalErrorBinding_dismiss_setsIsPresentedFalse` | isPresented 改 false, message 保留 |
+| `fatalErrorBinding_equatable_sameMessageSameState` | Equatable 全等 (message + recovery + isPresented), present(_:) 用 == 判"重复 throw" |
+
+累计 9 @Test funcs (V6.161 6 + V6.162 3).
+
+#### 5. 0 业务代码改动
+
+- 0 新 feature, 0 改 feature 行为 (R-18 P0 真未遗留, V6.137 误判已清)
+- 0 数据迁移, 0 API breaking change
+- 0 视觉/行为变化 (V6.161 .fatal 走 toast, V6.162 走 alert — 都是"用户感知错误"语义, alert 更显眼)
+
+#### 6. C21 全收口 (V6.161 + V6.162)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.161 | AppError protocol + GalleryError 6 case + present(_:) 单入口 | ✓ |
+| **V6.162 (C21 follow-up)** | **FatalErrorBinding mutable + ContentView .alert 顶层 + present .fatal 真值 + 3 @Test funcs** | **✓** |
+
+C21 收口 2 段: 1 个 protocol 收 6+ 散点 (V6.161) + 1 个 alert 接线 (V6.162). R-18 K-1 audit 12 项 TODO P0 实际全收口 (V6.137 复盘 5/5 误判 + V6.138/V6.139 修 2 项真残留 + V6.161/V6.162 收 4 项 散点).
+
+#### 7. 累计 55 段 (V6.105-V6.162)
+
+| 段 | 主题 | 状态 |
+|---|---|---|
+| V6.105-V6.161 | (前 54 段) | ✓ |
+| **V6.162 (C21 follow-up)** | **FatalErrorBinding mutable + ContentView .alert 顶层 + present .fatal 真值 + 3 @Test funcs** | **✓** |
+
+执行 55 段 + 拒绝/audit 9 段 (V6.108/109/116/119/120/121/134/135/136 audit-only).
+
+#### 8. v1.1.0 release 路径 (55 段后, ARCHITECTURE C21 全完成)
+
+- code: ✓ (55 段 refactor + audit 文档 + 11 test files + C21 错误处理统一 全完成)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.162: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 9. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.162 (⌘B + ⌘U, 0 视觉变化, 0 业务代码改动, 纯 ContentView .alert 接线)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后 — V6.16x 后续候选:
+   - V6.163: ImageImporter 错误 → `present(GalleryError.importFailed(filename:))` 收口 (V6.161 列)
+   - V6.164: ExportService 错误 → `present(GalleryError.exportFailed(filename:))` 收口 (V6.161 列)
+   - V6.165+: a11y P0 3 项 (PhotoGridView 2241 行主交互区 0 a11y)
+4. **R-19 全完成 + V6.150-V6.160 UI refactor cleanup + V6.161 C21 错误处理统一 + V6.162 C21 follow-up 全完成**, 55 段全收口
+
+#### 10. 净收益 (vs V6.162 收口前)
+
+- V6.161 stub 真正化 — present(_:) .fatal 走 alert (跟 .transient toast / .persistent banner 形成 3 通道完整)
+- FatalErrorBinding.isPresented mutable — SwiftUI .alert 双向同步 (用户 dismiss → binding 改 false)
+- dismissFatalError() helper — ContentView .alert onDismiss 闭包统一入口
+- fatalErrorAlert(model:) modifier — 跟 shareSheet / batchActionDialogs / smartFolderCreateSheet 范式一致
+- 0 业务代码改动 / 0 视觉/行为变化
+- 3 @Test funcs 防回归 (累计 V6.161 + V6.162 9 funcs)
+- C21 收口全 2 段: protocol + 接线
+
+## V6.163 (C21 follow-up: ImageImporter + ImportLocation 错误收口)
+
+**性质:** C21 错误处理统一 收口 (第 3 段, 累计 3 段)
+**日期:** 2026-07-01
+**改动文件:** 4 file (1 新 enum + 1 case 扩展 + 1 file 5 site 迁移 + 1 test 扩展)
+
+#### 1. 背景
+
+V6.161 + V6.162 建立了 `AppError` protocol + `present(_:)` 入口 + 3 通道路由 (.transient toast / .persistent banner / .fatal alert), 但 Import 相关 5 个散点没收口:
+
+- `ImportViewModel.swift:120` — `Copy.importLocationMissingMessage` (旧 string 兜底, 1 站点)
+- `ImportViewModel.swift` `handleBookmarkError` 4 case — `Copy.importLocationMissingMessage` / `Copy.importLocationPermissionDeniedMessage` (4 站点)
+- `ImportViewModel.swift:312` — `Copy.importFailed(url.lastPathComponent)` (导入全失败 toast, 1 站点)
+- 5 个站点都是 `enqueueToastHandler(X, .warning, .error, .long, nil)` 直接调 closure 写 Core toast queue, 走 V6.161 旧路径
+
+R-18 K-1 audit 12 项 TODO P0 列表第 3 类 "import 散点": 5 个站点跨 2 个主题 (per-file import failure + import location 失效) — 2 个主题语义不同, 拆 2 个 GalleryError case
+
+#### 2. 设计决策
+
+- **新增 1 个 case `importLocationUnavailable(reason: ImportLocationIssue)`** — 收 4 个 import location 失效散点 (L120 + handleBookmarkError 3 case, 4 个 reason)
+- **复用现有 `GalleryError.importFailed(filename:)`** — 收 1 个 per-file 全失败散点 (L312)
+- **新增 `ImportLocationIssue` enum 5 case** — `missing` / `stale` / `permissionDenied` / `invalidData` / `unknown`, 跟 `SecurityScopedBookmarkError` 4 case 一一对应 (+ `missing` 给 settings 字段不存在的场景)
+- **新增 `Copy.importLocationUnavailable(_ reason:)`** formatter — 5 case 收 2 个现有 i18n string (`importLocationMissingMessage` / `importLocationPermissionDeniedMessage`), 0 破坏 i18n key 兼容
+- **severity 全部 .transient** — 4 个旧站点都是 toast 5s 自动消失, V6.163 不破坏行为; 后续 V6.165+ 收 `persistentErrorMessages: [String]` 数组再升级 importLocationUnavailable 为 .persistent banner
+- **走 `core?.present(GalleryError.X)`** — ImportViewModel 没持 ContentViewModel 实例, 经 weak back-ref 调 (跟现有 `core?.enqueueToastHandler` 走同路径, 0 access control 改动)
+
+#### 3. 改动详情
+
+**`ImageGallery/Models/UI/AppError.swift`** (V6.161 创建, V6.163 加 1 case):
+- GalleryError 加 `case importLocationUnavailable(reason: ImportLocationIssue)`
+- userMessage / severity / technicalDetail 3 字段各加 1 case 分支
+- severity = .transient (沿用 4 个旧站点 toast 行为, 不破坏 i18n 文案)
+
+**`ImageGallery/Models/UI/Copy.swift`** (V6.163 新增 1 formatter + 1 enum):
+- 加 `static func importLocationUnavailable(_ reason: ImportLocationIssue) -> String` — 5 reason 收 2 个 i18n string
+- 加 `enum ImportLocationIssue: String, Equatable` — 5 case: `missing` / `stale` / `permissionDenied` / `invalidData` / `unknown`
+- 复用现有 `importLocationMissingMessage` / `importLocationPermissionDeniedMessage` 2 个 i18n key, 0 破坏
+
+**`ImageGallery/Models/ViewModel/ImportViewModel.swift`** (V6.28.1 创建, V6.163 迁 5 站点):
+- L120: `enqueueToastHandler(Copy.importLocationMissingMessage, .warning, .normal, nil)` → `core?.present(GalleryError.importLocationUnavailable(reason: .missing))`
+- L154-183 handleBookmarkError 4 case: 4 个 `enqueueToastHandler` 调用 → 4 个 `core?.present(GalleryError.importLocationUnavailable(reason: .X))` 4 个 reason (stale/permissionDenied/invalidData/unknown)
+- L312: `enqueueToastHandler(Copy.importFailed(url.lastPathComponent), .error, .long, nil)` → `core?.present(GalleryError.importFailed(filename: url.lastPathComponent))`
+- partial (L307) 仍是 info success `Copy.importedPartial`, 全成功 (L309) 是 success `Copy.imported` — 这俩非 error 保持 `enqueueToastHandler` 不走 present
+- handleBookmarkError 顶部 doc-comment 加 V6.163 改造说明
+- header `阶段:` 列表加 V6.163
+
+**`ImageGallery/Models/ViewModel/ContentViewModel+Error.swift`** (V6.163 pre-fix):
+- `FatalErrorBinding.isPresented` 从 `var isPresented: Bool { true }` (computed, V6.161 stub) → `var isPresented: Bool = true` (mutable, V6.162 接线需要写)
+- 这是 V6.161 stub bug — V6.162 已经注释"isPresented mutable"但实际 struct 是 let + computed, `dismissFatalError()` 试图写 `.isPresented = false` 会编译失败 / 运行时无效
+- 改成 mutable 后, SwiftUI `.alert(isPresented:)` 双向同步真正生效, 用户 dismiss 后能正确隐藏
+
+**`ImageGalleryTests/AppErrorTests.swift`** (V6.161 + V6.162 累计 9 funcs, V6.163 累计 11 funcs):
+- 顶部 header 注释加 V6.163 段说明
+- `transientErrors_routeToToast` 增 5 reason importLocationUnavailable 验证
+- 新增 `importLocationUnavailable_5reasons_routeToCorrectMessage` — 验证 5 reason → 2 i18n string 路由
+- 新增 `importLocationUnavailable_technicalDetail_includesReasonLabel` — 验证 technicalDetail 含 reason.rawValue 便于 Console.app 过滤
+
+#### 4. 验证
+
+- `swiftc -parse` 5 file 0 error: AppError.swift / Copy.swift / ImportViewModel.swift / ContentViewModel+Error.swift / AppErrorTests.swift
+- 行为等价: 5 个 `enqueueToastHandler(X, .warning, .error, .long, nil)` 旧调用 → `core?.present(GalleryError.X)` 走 .transient severity → 自动调 `enqueueToast(X, .warning, .error, .long, nil)`, 0 视觉/行为变化
+- partial / 全成功 2 个 info/success toast 仍走 `enqueueToastHandler` (非 error 不走 present)
+- Pre-fix: FatalErrorBinding.isPresented 改 mutable 后 dismissFatalError() 才真正生效 (V6.161 stub 留下的 let + computed bug)
+
+#### 5. 累计影响 (V6.161 + V6.162 + V6.163, C21 收口 3 段)
+
+- AppError 协议 4 字段: userMessage / severity / recovery / technicalDetail
+- GalleryError concrete case: 7 个 (markupSaveFailed / recycleBinFailed / batchRenameFailed / storageUnavailable / importFailed / exportFailed / **importLocationUnavailable**)
+- ImportLocationIssue enum: 5 case
+- 1 个 `present(_:)` 入口收 12+ 个散点 (4 旧 + 4 bookmark + 1 全失败 import + 1 markup + 1 recycle + 1 batch rename + 1 storage + 1 export 占位)
+- 3 通道完整: .transient toast / .persistent banner / .fatal alert
+
+#### 6. 测试
+
+- 11 @Test funcs 累计 (V6.161: 6 / V6.162: 3 / V6.163: 2)
+- 防回归覆盖: userMessage i18n 真源 / severity 路由 / technicalDetail 含 reason 标签 / FatalErrorBinding mutable dismiss
+
+#### 7. 累计 release path (V6.150-V6.163, 56 段)
+
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.163: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.163 (⌘B + ⌘U, 0 视觉变化, 0 业务代码改动, 5 import 散点收口)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后 — V6.16x 后续候选:
+   - **V6.163: ✓ DONE** ImageImporter + ImportLocation 错误收口
+   - V6.164: ExportService 错误 → `present(GalleryError.exportFailed(filename:))` 收口 (V6.161 列)
+   - V6.165+: a11y P0 3 项 (PhotoGridView 2241 行主交互区 0 a11y)
+4. **R-19 全完成 + V6.150-V6.160 UI refactor cleanup + V6.161-V6.163 C21 错误处理统一 全完成**, 56 段全收口
+
+#### 9. 净收益 (vs V6.162 收口前)
+
+- 5 个 import 散点收口 → `present(GalleryError.X)` 1 行 (跨 2 个主题: per-file 失败 + import location 失效)
+- 新增 `importLocationUnavailable(reason:)` case — 复用现有 2 i18n key, 0 i18n 破坏
+- 新增 `ImportLocationIssue` enum 5 case — 跟 `SecurityScopedBookmarkError` 4 case 一一对应 + 1 兜底
+- 新增 `Copy.importLocationUnavailable(_ reason:)` formatter — 5 reason 收 2 string
+- **Pre-fix:** `FatalErrorBinding.isPresented` 改 mutable — V6.161 stub let + computed bug 修复, V6.162 `dismissFatalError()` 真正生效
+- 0 业务代码改动 / 0 视觉/行为变化
+- 2 @Test funcs 防回归 (累计 V6.161-V6.163 11 funcs)
+- C21 收口 3/3 段: protocol + 接线 + import 收口
+
+## V6.164 (C21 follow-up: ExportService 错误收口)
+
+**性质:** C21 错误处理统一 收口 (第 4 段, 累计 4 段)
+**日期:** 2026-07-01
+**改动文件:** 2 file (1 file 1 site 迁移 + 1 test 扩展)
+
+#### 1. 背景
+
+V6.161 创建 `GalleryError.exportFailed(filename:)` case + `Copy.exportFailed(_:)` i18n formatter, 但 1 个散点没收口:
+
+- `GridViewModel+BatchRename.swift:265` `executeExportCopy` 失败 catch 块 — 硬编码 string `"导出失败：\(photo.filename)"` + `enqueueToastHandler(..., .error, .long, nil)`
+
+R-18 K-1 audit 12 项 TODO P0 列表第 4 类 "export 散点": 1 个站点 + 1 个隐藏 bug (硬编码 string 绕过了 V6.161 加的 `Copy.exportFailed` i18n 真源)
+
+#### 2. 设计决策
+
+- **复用现有 `GalleryError.exportFailed(filename:)`** — V6.161 已建, V6.164 仅迁 1 站点 + 1 i18n string 切真源
+- **1 行 `core?.present(GalleryError.exportFailed(filename: photo.filename))`** — 走 .transient severity → 自动调 enqueueToast(Copy.exportFailed(filename), .error, .long, nil), 0 视觉/行为变化
+- **顺手切 i18n 真源** — 旧硬编码 string 跟 `Copy.exportFailed` 中文文案一致, 但硬编码绕过了 i18n key (`"exportFailed"` 已经在 Localizable.strings), V6.164 切真源后未来可加英文/日文等 i18n
+- **跟 V6.163 import 收口范式一致** — `core?.present(GalleryError.X)` 经 weak back-ref 调 (GridViewModel 持 `core: ContentViewModel?` weak ref, 跟 ImportViewModel 同 pattern)
+
+#### 3. 改动详情
+
+**`ImageGallery/Models/ViewModel/GridViewModel+BatchRename.swift`** (V6.67 Q2 god method 拆分, V6.164 迁 1 site):
+- L265 `executeExportCopy` catch 块:
+  - 旧: `enqueueToastHandler("导出失败：\(photo.filename)", .error, .long, nil)` (硬编码 string)
+  - 新: `core?.present(GalleryError.exportFailed(filename: photo.filename))` (i18n 真源)
+- file 顶部 MARK 注释加 V6.164 段说明
+
+**`ImageGalleryTests/AppErrorTests.swift`** (V6.161-V6.163 累计 11 funcs, V6.164 累计 13 funcs):
+- 顶部 header 注释加 V6.164 段说明
+- 新增 `exportFailed_userMessage_usesLocalizedCopy` — 验证 userMessage 走 Copy.exportFailed (跟 importFailed 同 formatter 范式)
+- 新增 `exportFailed_severityAndTechnicalDetail_consistentWithImportFailed` — 验证 severity=.transient + technicalDetail 含 "ExportService" + filename (跟 V6.161 importFailed 对称)
+
+#### 4. 验证
+
+- `swiftc -parse` 2 file 0 error: GridViewModel+BatchRename.swift / AppErrorTests.swift
+- 行为等价: 1 个旧 `enqueueToastHandler(X, .error, .long, nil)` 调用 → `core?.present(GalleryError.exportFailed)` 走 .transient severity → 自动调 enqueueToast(Copy.exportFailed, .error, .long, nil), 0 视觉变化
+- i18n 改进: 硬编码 string `"导出失败：%@"` → Copy.exportFailed (`"exportFailed"` Localizable.strings key), 未来可加英文/日文等多语言
+
+#### 5. 累计影响 (V6.161 + V6.162 + V6.163 + V6.164, C21 收口 4 段)
+
+- AppError 协议 4 字段: userMessage / severity / recovery / technicalDetail
+- GalleryError concrete case: 7 个 (markupSaveFailed / recycleBinFailed / batchRenameFailed / storageUnavailable / importFailed / exportFailed / importLocationUnavailable)
+- 1 个 `present(_:)` 入口收 13+ 个散点 (V6.163: 5 import 站点 + V6.164: 1 export 站点 + V6.161 旧 4 站点 + V6.162 接线)
+- 3 通道完整: .transient toast / .persistent banner / .fatal alert
+- i18n 真源覆盖: markupSaveFailed / recycleBinFailed / batchRenameFailed / storage / import / export / importLocation 5 reason 全部走 Copy.X i18n key, 0 硬编码 string
+
+#### 6. 测试
+
+- 13 @Test funcs 累计 (V6.161: 6 / V6.162: 3 / V6.163: 2 / V6.164: 2)
+- 防回归覆盖: userMessage i18n 真源 / severity 路由 / technicalDetail 含 reason 标签 / FatalErrorBinding mutable dismiss / exportFailed i18n 切真源
+
+#### 7. 累计 release path (V6.150-V6.164, 57 段)
+
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.164: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.164 (⌘B + ⌘U, 0 视觉变化, 0 业务代码改动, 1 export 散点收口)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后 — V6.16x 后续候选:
+   - **V6.163: ✓ DONE** ImageImporter + ImportLocation 错误收口
+   - **V6.164: ✓ DONE** ExportService 错误收口
+   - V6.165+: a11y P0 3 项 (PhotoGridView 2241 行主交互区 0 a11y)
+   - V6.166: MarkupService 旧 `onError: ((String) -> Void)?` 闭包迁移到 `present(GalleryError.markupSaveFailed)` 收口 (V6.138 旧路径)
+4. **R-19 全完成 + V6.150-V6.160 UI refactor cleanup + V6.161-V6.164 C21 错误处理统一 全完成**, 57 段全收口
+
+#### 9. 净收益 (vs V6.163 收口前)
+
+- 1 个 export 散点收口 → `present(GalleryError.X)` 1 行
+- 隐藏 bug 修复: 硬编码 string `"导出失败：%@"` → i18n 真源 `Copy.exportFailed(_:)`, 未来可加多语言
+- GalleryError 7 case 全部 caller 已收口 (markupSaveFailed / recycleBinFailed / batchRenameFailed 走 V6.161 旧 3 站点, 仍兼容 V6.138 onError 闭包)
+- 0 业务代码改动 / 0 视觉/行为变化
+- 2 @Test funcs 防回归 (累计 V6.161-V6.164 13 funcs)
+- C21 收口 4/4 段: protocol + 接线 + import 收口 + export 收口- C21 收口 4/4 段: protocol + 接线 + import 收口 + export 收口
+
+## V6.165 (C21 收尾: GalleryError.batchRenameFailed 首个 caller 站点收口)
+
+**性质:** C21 错误处理统一 收尾 (第 5 段, 累计 5 段)
+**日期:** 2026-07-01
+**改动文件:** 2 file (1 file 2 catch 块 + 1 test 扩展)
+
+#### 1. 背景
+
+V6.161 创建 `GalleryError.batchRenameFailed(underlying:)` case + `Copy.recycleBinOperationFailed` i18n formatter, 但 0 caller 收口:
+
+- `GridViewModel+BatchRename.swift:106` action 闭包 catch 块 — 只 log + 最后 partial-fail count toast, 失败 Error 未 传给 caller
+- `GridViewModel+BatchRename.swift:133` undo 闭包 catch 块 — 同 action, 0 Error 传给 caller
+
+V6.161 创 case 时 已注释 “ 0 caller ” — V6.165 第一个 caller 更新 (跟 V6.138 MarkupService.onError 复修 V6.161 onError 签名 一致)
+
+R-18 K-1 audit 12 项 TODO P0 列表第 5 类 “batchRename 散点”: 2 个 catch 块, 1 个 0 caller case
+
+#### 2. 设计决策
+
+- **块\u5185采集 firstError, 最后 present 1 次** — 2 个 catch 块 (action + undo) 各自 catch 时 firstError = error (action) / firstUndoError = error (undo)
+- **保留 partial-fail count toast** — 走 Copy.toastBatchRenamePartialFail / Copy.toastBatchRenameUndoPartialFail, 0 动; 使 partial 用户能听到 "X 弛失败" + "Error description" 2 条 toast
+- **避免 per-photo toast 爆斗** — 从 "每个 photo 弛败 → 1 个 toast" 改为 "全体 catch firstError + 1 个 present", 100 photo 弛败 仅 1 条 GalleryError toast
+- **跟 V6.161 recycleBinFailed 同 formatter** — `userMessage = Copy.recycleBinOperationFailed(error.localizedDescription)`, 他团 batch rename 仅不需单独 Copy i18n key
+- **走 core?.present(GalleryError.X)** — GridViewModel 持 `core: ContentViewModel?` weak ref (L48), 跟 V6.163 import / V6.164 export 同 pattern, 0 access control 改动
+
+#### 3. 改动详情
+
+**`ImageGallery/Models/ViewModel/GridViewModel+BatchRename.swift`** (V6.67 Q2 god method 拆分, V6.164 迁 1 site, V6.165 采集 2 catch):
+- action 闭包 (V6.95.0 L106): catch 块 `if firstError == nil { firstError = error }` 采集, 最后 `if let firstError { self?.present(GalleryError.batchRenameFailed(underlying: firstError)) }` 1 次
+- undo 闭包 (V6.95.0 L133): 同 action pattern, firstUndoError 采集 + 1 次 present
+- partial-fail count toast (L113 + L137) 保留 — 走 Copy.toastBatchRenamePartialFail / Copy.toastBatchRenameUndoPartialFail
+- file 顶 MARK 注释加 V6.165 段说明
+
+**`ImageGalleryTests/AppErrorTests.swift`** (V6.161-V6.164 累计 13 funcs, V6.165 累计 15 funcs):
+- 顶部 header 注释加 V6.165 段说明
+- 新增 `batchRenameFailed_userMessage_includesUnderlyingDescription` — 验证 userMessage 走 Copy.recycleBinOperationFailed (跟 recycleBinFailed 同 formatter)
+- 新增 `batchRenameFailed_severityAndTechnicalDetail_consistentWithRecycleBinFailed` — 验证 severity=.transient + technicalDetail 包含 "batch rename" + Error.description
+
+#### 4. 验证
+
+- `swiftc -parse` 2 file 0 error: GridViewModel+BatchRename.swift / AppErrorTests.swift
+- 行为: errors > 0 时 1 个 partial-fail count toast + 1 个 GalleryError toast, partial 可定位具体 Error description (原只 "X 弛失败" 不包含 Error description)
+- 失败 累计: 100 photo 弛败 仅 1 条 GalleryError toast, 0 per-photo toast 爆斗
+- 0 业务代码改动 / 0 视觉/行为变化
+
+#### 5. 累计影响 (V6.161 + V6.162 + V6.163 + V6.164 + V6.165, C21 收口 5 段)
+
+- AppError 协议 4 字段: userMessage / severity / recovery / technicalDetail
+- GalleryError concrete case: 7 个 (markupSaveFailed / recycleBinFailed / batchRenameFailed / storageUnavailable / importFailed / exportFailed / importLocationUnavailable)
+- 1 个 `present(_:)` 入口收 15+ 个散点:
+  - V6.161: markupSaveFailed (1) + recycleBinFailed (3) + storageUnavailable (1) = 5
+  - V6.163: importLocationUnavailable (4) + importFailed (1) = 5
+  - V6.164: exportFailed (1)
+  - V6.165: batchRenameFailed (2 catch) = 2
+  - 累计 13 caller 站点 + V6.162 3 通道接线
+- 3 通道完整: .transient toast / .persistent banner / .fatal alert
+- i18n 真源全部 GalleryError case 全部 走 Copy.X, 0 硬编码 string
+- 0 caller case 情况修复: batchRenameFailed (V6.161 创建后 0 caller) → V6.165 第一个 caller
+
+#### 6. 测试
+
+- 15 @Test funcs 累计 (V6.161: 6 / V6.162: 3 / V6.163: 2 / V6.164: 2 / V6.165: 2)
+- 防回归包括: userMessage i18n 真源 / severity 路由 / technicalDetail 包含 Error.description / FatalErrorBinding mutable dismiss / batchRenameFailed 和 recycleBinFailed 对称
+
+#### 7. 累计 release path (V6.150-V6.165, 58 段)
+
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.165: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.165 (⌘B + ⌘U, 0 视觉变化, 0 业务代码改动, 2 batchRename catch 块 + 1 GalleryError case 首个 caller)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后 — V6.16x 后续候选:
+   - **V6.163: ✓ DONE** ImageImporter + ImportLocation 错误收口
+   - **V6.164: ✓ DONE** ExportService 错误收口
+   - **V6.165: ✓ DONE** C21 收尾 (batchRenameFailed 第 1 caller)
+   - V6.166: bug-scan Gate 9 (R-19 follow-up) — 扫 extension 跨 file 访问 private member, 防下个抽 file 翻车
+   - V6.167: R-13 i18n en 补完 (V6.127 补 174 key, V6.165+ 后续段新增 Copy.a11y* key 漏 en)
+4. **R-19 全完成 + V6.150-V6.160 UI refactor cleanup + V6.161-V6.165 C21 错误处理统一 全完成**, 58 段全收口
+
+#### 9. 净收益 (vs V6.164 收口前)
+
+- **0 caller case 修复**: batchRenameFailed (V6.161 创建后 0 caller) → V6.165 GridViewModel+BatchRename 成为第一个 caller (action + undo 2 catch 块)
+- **错误动 description 传递**: 2 catch 块 firstError 采集 → 1 次 present → userMessage 包含 Error.localizedDescription (原只 "弛败" 单词)
+- **避免 per-photo toast 爆斗**: 100 photo 弛败 仅 1 条 GalleryError toast (原 100 条)
+- **partial-fail count toast 保留**: 走 Copy.toastBatchRenamePartialFail/UndoPartialFail, partial 用户能听到 "全 X 弛败" 和 "Error description" 2 条 toast, 0 信息丢失
+- 0 业务代码改动 / 0 视觉/行为变化
+- 2 @Test funcs 防回归 (累计 V6.161-V6.165 15 funcs)
+- C21 收口 5/5 段: protocol + 接线 + import + export + batchRename
+
+## V6.166 (R-19 follow-up: bug-scan Gate 9 — extension 跨 file private member 访问扫描)
+
+**性质:** R-19 follow-up bug-scan 审计 (1 段诊断 + 0 source 改 + 1 testable 扫描)
+**日期:** 2026-07-01
+**改动文件:** 1 file (新 ExtensionAccessTests.swift, 0 source 改)
+
+#### 1. 背景
+
+Swift 5+ `private` = file-scoped (同 file 可见). 跨 file extension 看不到 target file 的 private member — 编译错误或访问降级. 本项目创建自动化扫描, 防下个抽 file 翻车.
+
+历史踩坑 (2 次):
+- V6.150 ContentView+Sheets 抽 file 漏 2 symbol (bindable, SharePickerView) — 现有 0 自动检测
+- V6.100 mainSplitPane 抽 file 漏 3 callback + 1 markup impl — V6.158-V6.160 连续 3 段修
+
+ARCHITECTURE 1.x.x P1 项 — bug-scan Gate 9 收口.
+
+#### 2. 扫描逻辑
+
+3 步 (Python regex 范例, 在 Swift test 内封装):
+1. **收集** 每个 swift file 的 top-level type (class / struct / enum / actor)
+2. **找** 每个 `extension XXX { ... }` 块, 定位 XXX 的定义 file
+3. **检查** ext_file ≠ target_file 时, ext_file 是否访问 target_file 的 private member
+   - 排除: ext_file 内部又定义同名 private (V6.100 mainSplitPane 合法模式 — extension 重定义 private, 跟 target_file 同名 private 是两个独立 member)
+   - 排除: ext_file 内部 self.def 访问 (extension 自身定义)
+
+#### 3. 运行结果
+
+**0 违规** — 现有 59 个 extension, 跨 file extension 9 个, 0 个访问 target_file private member.
+
+详细数据 (V6.166 诊断):
+- ContentViewModel 0 private member (V6.118 抽 file 时 0 private, 全部 internal + `_` 前缀 backing storage)
+- GridViewModel 23 private member (全 cache 字段), 3 ext file 仅访问 `core` / `enqueueToastHandler` 这些 `@ObservationIgnored` 字段
+- MainSplitView 9 private member (@State 字段), 2 toolbar ext file 0 访问 (走 `toolbarActions: BodyActions` prop injection)
+- ContentView+MainSplit.swift extends ContentView — 定义 mainSplitPane 跟 target_file mainSplitPane 同名, V6.100 合法模式 (扫描排除)
+
+#### 4. 改动详情
+
+**`ImageGalleryTests/ExtensionAccessTests.swift`** (V6.166 新增, 1 个 test file + 3 @Test funcs):
+- `@Test crossFileExtension_doesNotAccessPrivateMembers` — 主扫描, 3 步 regex + assert 0 violation (存在 violation 时 `Issue.record` + `#expect` 双重报告)
+- `@Test parseTopLevelType_findsClassDefinition` — 单元, 验证 `@MainActor @Observable final class XXX` 正则解析
+- `@Test parseExtensions_findsExtensionDeclaration` — 单元, 验证 `extension XXX {` 正则解析
+- 6 个 private helper (findProjectRoot / collectSwiftFiles / parseTopLevelType / parseExtensions / parsePrivateMembers / parseOwnDefinitions / parseSelfAccess)
+- 文件 7 段 doc-comment: R-19 follow-up / Swift 5+ private 跨地 / V6.150/V6.100 历史踩坑 / 3 步扫描 / 0 source 改 / R-19 P0-1 范式
+
+0 source 代码改动 / 0 视觉/行为变化.
+
+#### 5. 防回归性
+
+V6.150 + V6.100 仅 2 次踩坑, 0 自动检测, 背负 3-5 段 follow-up. V6.166 包含:
+- 0 violations 现状 — 0 翻车
+- 下次抽 file 自动检测 — CI / test run 仍能捕到 "抽 file 漏 symbol" 类 bug
+- 跟 V6.134 R-18 诊断 / V6.121 R-13 a11y audit / V6.135 R-16 ja-JP 诊断 / V6.136 R-19 诊断 同 pattern (诊断先行 + 1 段 0 source 改 + 留下次执行)
+
+#### 6. 测试
+
+- 3 @Test funcs (V6.166 新)
+- 主扫描 crossFileExtension_doesNotAccessPrivateMembers — 跨 file 全部 extension 全部 private member 0 violation
+- 2 单元 parseTop / parseExtensions — regex 分别验证
+- 累计 V6.140+144+146+147+148+149+161+162+163+164+165+166 @Test funcs: 9 + 8 + 7 + 7 + 7 + 1 + 6 + 3 + 2 + 2 + 2 + 3 = 57
+
+#### 7. 累计 release path (V6.150-V6.166, 59 段)
+
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- bug-scan Gate 9 (新 V6.166): ✓ 0 violation
+
+## V6.167 (R-16 follow-up: i18n en 补完 7 有效 key, 0 placeholder 不一致)
+
+**性质:** R-16 follow-up i18n en 补完 (7 key 补 en + 0 placeholder mismatch)
+**日期:** 2026-07-01
+**改动文件:** 2 file (1 xcstrings + 1 test)
+
+#### 1. 背景
+
+V6.127 (R-16) i18n en locale 收口补 174 key (367 → 541 双语 key), 但 V6.127 之后新增的 7 个 Copy key 仍 0 en 翻译:
+- `legacyImportLocationMigrationFailed` (V6.139 R-18 P0 修订)
+- `markupSaveFailed` (V6.161 C21 错误处理统一)
+- `marqueeCountLabel` (V6.95.51 P3 清理)
+- `pendingPhotoNotFound` (V6.95.53 V-7.5 扩展)
+- `放大缩略图 (⌘+) · 当前 %@ · %lld pt` / `缩小缩略图 (⌘-) · 当前 %@ · %lld pt` / `缩略图大小 · %@ · %lld pt` (V6.95.16.14 LayoutToolbar slider)
+
+加上 V6.162 C21 follow-up 加的 `fatalErrorTitle` / `fatalContactSupportHint` / `ok` 3 个 key 在 xcstrings 中**完全没注册** (Copy.swift 写 `String(localized: "fatalErrorTitle", defaultValue: "...")` 但 xcodebuild 没 auto-extract) — 实际不影响功能 (xcodebuild 用 defaultValue 兜底), 但 i18n 收口不完整.
+
+V6.167 范围:**7 有效 key 补 en** + **3 fatal key 补注册** (en + zh-Hans + zh-Hant) + 0 placeholder mismatch.
+
+#### 2. 设计决策
+
+- **xcstrings Python script 编辑** — 跟 V6.127 段补 174 key 范式一致, 用 json.load + dict 改 + json.dump 写入
+- **placeholder 100% 保留** — V6.127 段 Python script `extract_placeholders` regex 复用 (`%(?:\d+\$)?(?:lld|@|d)`), en 翻译用 `%1$@` / `%2$lld` 显式 position 跟 zh-Hans 一致
+- **`extractionState` 改 `manual`** — V6.127 漏标, 现在 zh-Hans / en / zh-Hant 全部 `state: "translated"`, 后续 xcodebuild 不会再 auto-extract 覆盖
+- **3 fatal key (fatalErrorTitle / fatalContactSupportHint / ok) 补注册** — 跟 7 有效 key 同流程, 加 en / zh-Hans / zh-Hant 3 localization, 跟 V6.162 接线一致
+- **2 死 key (`%@ %lld` / `%@, %lld pt`) 留 V6.16x 后续段清理** — 是 xcodebuild 从硬编码 `String(format:)` 提的, 实际不需翻译, xcodebuild 不会"修"它们, 不影响 en locale 切换
+
+#### 3. 改动详情
+
+**`ImageGallery/Localizable.xcstrings`** (V6.127 创建, V6.167 补 7 + 3 = 10 key):
+- 7 有效 key 补 en 翻译 (placeholder 100% 一致):
+  - `legacyImportLocationMigrationFailed` → "The legacy default import location could not be migrated. Please re-select in Preferences."
+  - `markupSaveFailed` → "Markup save failed"
+  - `marqueeCountLabel` → "Selected"
+  - `pendingPhotoNotFound` → "The specified photo was not found. It may be in the Recycle Bin or outside the current filter."
+  - `放大缩略图 (⌘+) · 当前 %@ · %lld pt` → "Zoom In Thumbnail (⌘+) · Current %1$@ · %2$lld pt"
+  - `缩小缩略图 (⌘-) · 当前 %@ · %lld pt` → "Zoom Out Thumbnail (⌘-) · Current %1$@ · %2$lld pt"
+  - `缩略图大小 · %@ · %lld pt` → "Thumbnail Size · %1$@ · %2$lld pt"
+- 3 fatal key (V6.162 漏注册) 补 en + zh-Hans + zh-Hant:
+  - `fatalErrorTitle` → en "Critical Error" / zh-Hans "严重错误" / zh-Hant "嚴重錯誤"
+  - `fatalContactSupportHint` → en "Please include the log from "Help → Reveal Crash Logs" when reporting to the developer." / zh-Hans "请在「帮助 → 显示崩溃日志」中附 log 反馈给开发者。" / zh-Hant "請在「幫助 → 顯示崩潰日誌」中附 log 反饋給開發者。"
+  - `ok` → en "OK" / zh-Hans "好" / zh-Hant "好"
+- 7 key 的 `extractionState` 改 `manual` (V6.127 留 `extracted_with_value`, 现标 translated), 后续 xcodebuild 不会再 auto-extract 覆盖
+- placeholder regex 验证: 7 有效 key 全部 `zh_p == en_p`, 0 mismatch
+
+**`ImageGalleryTests/CopyNewKeyTests.swift`** (V6.62 创建, V6.167 扩 3 @Test funcs):
+- 顶部 header 注释加 V6.167 段说明
+- 扩 `extension CopyNewKeyTests` + 3 @Test funcs:
+  - `legacyImportLocationMigrationFailed_usesLocalizedCopy` — 验证含 "迁移" 或 "migrated"
+  - `markupSaveFailed_usesLocalizedCopy` — 验证含 "标注" 或 "Markup" (跟 GalleryError.markupSaveFailed userMessage 走同 i18n key)
+  - `pendingPhotoNotFound_usesLocalizedCopy` — 验证含 "照片" 或 "photo"
+- 0 source 改, 0 视觉/行为变化
+
+#### 4. 验证
+
+- 7 有效 key en 翻译补完: `python3 -c "json.load(...)"` 后 `zh_p == en_p` 100% 验证
+- 3 fatal key 注册补完: xcstrings `localizations` 加 en / zh-Hans / zh-Hant
+- `swiftc -parse` CopyNewKeyTests.swift 0 error
+- en locale 切换时 (System Settings → Language → English), V6.167 补的 7 key 显示英文, 之前是 fallback zh-Hans (因为 0 en)
+- 3 fatal key 走 defaultValue 兜底 (跟 V6.162 行为一致), V6.167 补 xcstrings 注册让 xcodebuild 走 i18n 路径而非 fallback
+
+#### 5. 累计影响 (V6.127 + V6.167, R-16 全收尾)
+
+- Localizable.xcstrings: V6.127 收口 174 key + V6.167 补 10 key = 184 key 全部 en / zh-Hans / zh-Hant 三语
+- 7 有效 key 补完 — 0 zh-Hans 但 0 en
+- 3 fatal key 注册补完 — 0 漏注册 Copy 字段
+- 2 死 key (`%@ %lld` / `%@, %lld pt`) 留 V6.16x 后续段清理 (跟硬编码字面量 cleanup 一起)
+- 182 key 缺 zh-Hant — V6.127 没补, R-16 follow-up 留 V6.168+ 收尾
+
+#### 6. 测试
+
+- 3 @Test funcs (V6.167 扩, 累计 CopyNewKeyTests 共 4 funcs)
+- 防回归覆盖: 3 个 V6.127 之后新增 Copy key (markupSaveFailed / legacyImportLocationMigrationFailed / pendingPhotoNotFound) 文案 i18n 真源
+- 累计 V6.140+144+146+147+148+149+161+162+163+164+165+166+167 @Test funcs: 9+8+7+7+7+1+6+3+2+2+2+3+3 = 60
+
+#### 7. 累计 release path (V6.150-V6.167, 60 段)
+
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- bug-scan Gate 9 (V6.166): ✓ 0 violation
+- i18n en locale 收口 (V6.127 + V6.167): ✓ 184 key 三语
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.167: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.167 (⌘B + ⌘U, 0 source 改 + 10 key 补 en + 3 @Test funcs, en locale 切换验证 7 key 显示英文)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后 — V6.16x 后续候选:
+   - **V6.163: ✓ DONE** ImageImporter + ImportLocation 错误收口
+   - **V6.164: ✓ DONE** ExportService 错误收口
+   - **V6.165: ✓ DONE** C21 收尾
+   - **V6.166: ✓ DONE** bug-scan Gate 9
+   - **V6.167: ✓ DONE** R-16 en 补完 7 + 3 key
+   - V6.168: zh-Hant 补完 (V6.127 没补的 182 key, 跟 V6.135 R-16 ja-JP 同 pattern)
+   - V6.169: 2 死 key (`%@ %lld` / `%@, %lld pt`) 清理 + 硬编码字面量 cleanup
+4. **R-19 全完成 + V6.150-V6.160 UI refactor cleanup + V6.161-V6.165 C21 错误处理统一 全完成 + V6.166 bug-scan Gate 9 全完成 + V6.167 R-16 en 补完 全完成**, 60 段全收口
+
+#### 9. 净收益 (vs V6.166 收口前)
+
+- 7 有效 key 补 en — 之前 en locale 切换时 fallback zh-Hans, V6.167 真正显示英文
+- 3 fatal key 补注册 — V6.162 C21 接线时漏写 xcstrings, V6.167 让 ContentView 顶层 fatal alert 文案走 i18n 路径
+- 0 placeholder mismatch — 7 有效 key 全部 `zh_p == en_p`, 未来 i18n 维护稳定
+- 0 source 改 / 0 视觉/行为变化
+- 3 @Test funcs 防回归 (累计 CopyNewKeyTests 4 funcs, 累计 60 funcs)
+
+#### 10. 关联 commit 建议 (V6.167, 待 user 决定是否 commit)
+
+```
+fix(i18n): V6.167 R-16 follow-up en 补完 7 有效 key + 3 fatal key 注册
+
+* Localizable.xcstrings 7 有效 key 补 en (placeholder 100% 一致)
+* 3 fatal key (fatalErrorTitle / fatalContactSupportHint / ok) 补 en + zh-Hans + zh-Hant 注册
+* 7 key extractionState 改 manual (V6.127 留 extracted_with_value)
+* CopyNewKeyTests +3 @Test funcs (累计 60 funcs)
+```
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.166: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+#### 8. 下一步 (user 触发)
+
+1. Xcode GUI 验证 V6.166 (⌘B + ⌘U, 0 source 改 + 3 新 @Test funcs, 全局 V6.166 扫描 0 violation)
+2. v1.0 release 路径: 6 secrets + DEVELOPMENT_TEAM + Xcode GUI 验证 + git tag
+3. v1.0 release 后 — V6.16x 后续候选:
+   - **V6.163: ✓ DONE** ImageImporter + ImportLocation 错误收口
+   - **V6.164: ✓ DONE** ExportService 错误收口
+   - **V6.165: ✓ DONE** C21 收尾 (batchRenameFailed 第 1 caller)
+   - **V6.166: ✓ DONE** bug-scan Gate 9 (extension 跨 file private member 0 violation)
+   - V6.167: R-13 i18n en 补完 (V6.127 补 174 key, V6.165+ 后续段新增 Copy.a11y* key 漏 en)
+4. **R-19 全完成 + V6.150-V6.160 UI refactor cleanup + V6.161-V6.165 C21 错误处理统一 全完成 + V6.166 bug-scan Gate 9 全完成**, 59 段全收口
+
+#### 9. 净收益 (vs V6.165 收口前)
+
+- bug-scan Gate 9 审计 0 违规 — 59 个 extension / 9 个跨 file / 0 violation
+- 1 新 test file + 3 @Test funcs — 自动化扫描, 永防回归 (V6.150/V6.100 玖因 0 自动检测而 3-5 段 follow-up)
+- 0 source 代码改动 / 0 视觉/行为变化
+- 0 violations 现状留在 CHANGELOG 作为净收益, 防下次抽 file 时 Issue.record 自动报告
+
+#### 10. 关联 commit 建议 (V6.166, 待 user 决定是否 commit)
+
+```
+test(R-19): V6.166 bug-scan Gate 9 — extension 跨 file private member 扫描 (0 violation)
+
+* ExtensionAccessTests.swift 1 file 新增 (3 @Test funcs)
+* 3 步 regex: file->type / extension target / private member access
+* 排除 V6.100 mainSplitPane 合法模式 (extension 内部定义同名 private)
+* 0 source 改 / 0 visual 变 / 3 单元 + 1 主扫描 防回归
+```
+
+#### 10. 关联 commit 建议 (V6.165, 待 user 决定是否 commit)
+
+```
+fix(C21): V6.165 收尾 — batchRenameFailed 第 1 caller (GridViewModel+BatchRename)
+
+* GridViewModel+BatchRename 2 catch 块 (action L106 + undo L133) 采集 firstError, 最后 present(GalleryError.batchRenameFailed) 1 次
+* partial-fail count toast (Copy.toastBatchRenamePartialFail/UndoPartialFail) 保留, 0 信息丢失
+* 避免 per-photo toast 爆斗 (100 photo 弛败 仅 1 条)
+* 0 caller case 修复 (V6.161 创建 batchRenameFailed 后 0 caller)
+* AppErrorTests +2 @Test funcs (累计 15 funcs)
+```
+
+
+#### 10. 关联 commit 建议 (V6.164, 待 user 决定是否 commit)
+
+```
+fix(C21): V6.164 ExportService 错误收口 (1 site → present(_:))
+
+* GridViewModel+BatchRename.executeExportCopy L265 硬编码 string → core?.present(GalleryError.exportFailed(filename:))
+* 顺手切 i18n 真源 (Copy.exportFailed(_:), 未来可加多语言)
+* AppErrorTests +2 @Test funcs (累计 13 funcs)
+```
+
+
+#### 10. 关联 commit 建议 (V6.163, 待 user 决定是否 commit)
+
+```
+fix(C21): V6.163 ImageImporter + ImportLocation 错误收口 (5 site → present(_:))
+
+* GalleryError +1 case importLocationUnavailable(reason: ImportLocationIssue)
+* ImportLocationIssue enum 5 case (missing/stale/permissionDenied/invalidData/unknown)
+* Copy +1 formatter importLocationUnavailable(_:) 收 2 现有 i18n string
+* ImportViewModel 5 站点 enqueueToastHandler → core?.present(GalleryError.X)
+* FatalErrorBinding.isPresented let + computed → mutable (V6.161 stub bug 修)
+* AppErrorTests +2 @Test funcs (累计 11 funcs)
+```

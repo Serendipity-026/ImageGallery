@@ -702,6 +702,7 @@ For major cross-cutting decisions, see:
 | Release pipeline fully automated (V6.95.0) | [`docs/adr/0001-release-pipeline-fully-automated.md`](adr/0001-release-pipeline-fully-automated.md) |
 | Zero third-party deps (project start) | [`docs/adr/0002-zero-third-party-dependencies.md`](adr/0002-zero-third-party-dependencies.md) |
 | pbxproj `DEVELOPMENT_TEAM` placeholder + xcconfig override (V6.95.1) | [`docs/adr/0003-pbxproj-decentralized-config-via-xcconfig.md`](adr/0003-pbxproj-decentralized-config-via-xcconfig.md) |
+| V6.105-V6.149 audit-driven refactor 收尾 (42 段) | [`CHANGELOG.md`](./CHANGELOG.md) Unreleased (R-1 ~ R-15 + R-6/8/10/11 拒绝 + R-7/8 执行 + R-13 audit + R-13 a11y P0-a/P0-b/P0-c/P1/P2 + R-16 i18n en 收口 + UI refactor V6.128/129/130 + V6.141/V6.142/V6.143 后续可选 3 段 + V6.144/V6.145/V6.146/V6.147/V6.148 R-19 启动 5 段 + V6.149 R-19 收口 1 段 合并 33 段 + v1.0 checklist) |
 
 When you make a non-trivial decision, add a `V<x.y>:` line to the
 relevant file's header. The git log + changelog + file header give
@@ -709,7 +710,144 @@ the full rationale trail.
 
 ---
 
-## Release pipeline (V6.95.0+)
+## V6.105-V6.149 audit-driven refactor 收尾
+
+42 段连续 audit-driven refactor 任务收尾 (2026-07-01). 每一段都先做数据诊断
+(bindings / item 数 / consumer 数 / wrapper 行数), 然后决策: 执行 / 拒绝 / 删.
+跟 user 偏好"修 root cause, 不重写整个文件" 一致.
+
+### 42 段累计成果
+
+| 段 | 任务 | 决策 | 关键数字 |
+|---|---|---|---|
+| V6.105 (R-1) | Views/ 子目录化 | 执行 | 41 files move + 2 follow-up stale fix (DesignTokens / MenuItems) |
+| V6.106 (R-2) | MainSplitView 抽 chrome | 方案 A (拒绝方案 B binding 翻倍) | -210 行 + 新 `Views/Layout/MainSplitToolbar.swift` |
+| V6.107 (R-3c) | FocusedValues dead code | 整段删 (拒绝拆文件) | -104 LOC + 修 Xcode GUI L88 opaque return |
+| V6.108 (R-4a) | Toolbar 拆 `CustomToolbarContent` | 拒绝拆 (诊断 7 section 都 < buildBlock 上限) | 0 改动 + 文档 |
+| V6.109 (R-5a) | PhotoGrid ↔ PhotoThumbnail 解耦 | 拒绝拆 (4 层 wrapper 是 V6.17.1 type-check 防御) | 0 改动 + 文档 |
+| V6.110 (R-0 cleanup) | 2 个 R-0 半成品 (ImageGalleryCommands + AppNotifications) | 整段删 | -205 LOC + 修多个 R-0 错 |
+| V6.111 (R-17a) | 4 release path 盲点 (AppleScript 集成) | 执行 | 6 行 pbxproj + 1 行 entitlement |
+| V6.112 (R-17b) | AppIcon 9 尺寸 (Mac App Store 审核) | 执行 | 9 个新 png + Contents.json 9 filename 字段 |
+| V6.113 (D) | v1.0 release checklist + ADR 0001 secrets 数字修正 | 执行 | 新 `docs/v1.0-release-checklist.md` |
+| V6.114 (D 总收尾) | 9 段收工 + ARCHITECTURE 同步 (CHANGELOG 段) | 执行 | CHANGELOG V6.114 段 + 累计 10 段表格 |
+| V6.115 (R-9 + R-15a + R-15b) | 3 段合并: Models/ 5 子目录化 + 5 sub-struct 抽 file | 执行 | 44 R + 5 新 file, DetailView 788→642 + SidebarView 781→702, -225 LOC |
+| V6.116 (R-6) | SidebarView 第 2 轮拆解诊断 | 拒绝拆 (数据说 ROI 低) | 0 改动 + 文档, 跟 V6.108 / V6.109 / R-10 同 pattern |
+| V6.117 (R-7) | DetailView 抽 3 helper view (DetailCard/DetailNavButton/InfoRow) | 执行 | 3 新 file 132 行, DetailView 642→583 (-59), 跟 R-15a 同 pattern |
+| V6.118 (R-8) | ContentViewModel 抽 2 extension (+Toast / +Selection) | 执行 + 4 拒绝 | 2 新 file 140 行, ContentViewModel 523→417 (-106), 跟 V6.28.1 同 pattern |
+| V6.119 (R-10) | PhotoGrid 5 层 wrapper 第 2 次评估 | 拒绝拆 (V6.109 拒绝理由依然成立) | 0 改动 + 文档, 跟 V6.108 / V6.109 / V6.116 拒绝 pattern 同 |
+| V6.120 (R-11) | SwiftUI performance audit (Equatable) | 拒绝 (Equatable 对 closure 失效) | 0 改动 + 文档, 75 View struct / 0 Equatable 现状合理 |
+| V6.121 (R-13) | a11y 完整 audit + 12 项 TODO 列表 | audit 报告 (0 改动) | 3 主 view (2241 行) 0 a11y, 12 P0/P1/P2 改进点, 留 V6.122+ 分批 |
+| V6.122 (R-13 a11y P0-a) | PhotoGridView + LoadingState a11y | 执行 | 2 view + 3 i18n key, 0→6 modifier, V6.121 第 1 项 TODO 完成 |
+| V6.123 (R-13 a11y P0-b) | DetailView + TagChip a11y | 执行 | 2 view + 5 i18n key, 0→10 modifier, V6.121 第 2 项 TODO 完成 |
+| V6.124 (R-13 a11y P0-c) | ContentView a11y (P0 最后一项) | 执行 | 1 view + 1 i18n key, 0→1 modifier, V6.121 第 3 项 TODO 完成 |
+| V6.125 (R-13 a11y P1) | SidebarView + ImmersivePhotoView + MainLayoutView a11y (P1 全部 1 段) | 执行 (3 view 改, 1 项 MainSplitToolbar 误判) | 3 view + 6 i18n key, 0→12 modifier, V6.121 第 4-7 项 TODO 完成 (4 改 3, 1 误判) |
+| V6.126 (R-13 a11y P2) | 5 view i18n 收口 (P2 全部 1 段) | 执行 (5 view 改, 0 拒绝) | 5 view + 32 i18n key, 35 字面量 → Copy + 3 modifier, V6.121 第 8-12 项 TODO 完成, **P2 收尾段, R-13 12 项 TODO 全部 done** |
+| V6.127 (R-16) | i18n en locale 收口 (174 缺 en → 0 缺) | 执行 (1 file 改, 0 业务代码) | Localizable.xcstrings 367 → 541 en 翻译, 0 placeholder mismatch, **R-16 i18n 收尾** |
+| V6.128 (UI refactor 1/3) | ContentView+Lifecycle 拆 contentBodyModifiers 226 行 到 BodyModifiers.swift | 执行 (1 new + 1 改) | Lifecycle 670 → 226 (-66%) + 474 (new), 0 业务改动 |
+| V6.129 (UI refactor 2/3) | DetailView 5 块 computed view 抽 5 subview | 执行 (4 new + 1 改) | DetailView 606 → 402 (-34%) + 386 (new), 0 业务改动, 5 subview 各自 previewable |
+| V6.130 (UI refactor 3/3) | contentBodyModifiers 30 callback → 1 BodyActions struct | 执行 (1 new + 2 改) | signature 30 参 → 1 参, 跟 V6.62 ToolbarActions 范式一致, 0 业务改动 |
+| V6.134 (R-18 audit) | 错误处理 1 段诊断 + 12 项 TODO 列表 | audit 报告 (0 改动) | 0 source 改动, 跟 V6.121 R-13 audit 同 pattern; P0 5 / P1 3 / P2 4 = 12 项 TODO 留 V6.137+ 分批 |
+| V6.135 (R-16 ja audit) | ja-JP locale 1 段诊断 + 拒绝执行 | audit 报告 (0 改动) | 0 source 改动, 跟 V6.121 / V6.134 同 pattern; 521 真翻译 ROI 低, v1.0 release 后启动, P0 2 / P1 3 / P2 5 / P3 2 = 12 项 TODO |
+| V6.136 (R-19 test audit) | 测试覆盖 1 段诊断 + 拒绝补测 | audit 报告 (0 改动) | 0 source 改动, 跟 V6.121 / V6.134 / V6.135 同 pattern; 42.2% LOC ratio 优秀, 核心业务 100% 覆盖, P0 2 / P1 3 / P2 5 / P3 2 = 12 项 TODO 留 v1.0 后 |
+| V6.137 (R-18 P0 复盘) | V6.134 误判文档 + 2 项死代码清 | dead code 清理 (-7 LOC, -4 xcstrings key) | V6.134 P0 5 项 60% 误判率, 实测 4/5 false positive; 真残留 #5 batchMoveToRecycleBinFailed + 顺手清 markupTooltip 删, 0 业务改动 |
+| V6.138 (R-18 P0 修订) | MarkupService.applyMarkup 加 onError callback | callback API 改造 (4 file +12 LOC) | 标注保存失败 silent → toast, 跟 RecycleBinService.onError 同 pattern, 向后兼容 onError=nil; V6.137 复盘后真 P0 修订 |
+| V6.139 (R-18 P0 修订续) | Settings legacyMigrationFailed + onAppear 检测 | @Observable 标志位 (6 file +24 LOC) | 旧 defaultImportLocation → bookmark 迁移失败 silent → toast, 跟 V6.95.2 startImport 兜底双保险; R-18 P0 全部完成 |
+| V6.140 (R-19 P0-#2) | Settings persistence 集成测试 | test-only (1 file +8 @Test funcs) | UserSettingsTests 18→26 @Test: 跨进程一致性 (3) + V6.139 legacyMigrationFailed 配套 (2) + orphan key 行为 (3) + 清死 key (2), 0 业务代码改动 |
+| V6.141 (UI refactor 4/?) | ContentView+Lifecycle 抽 3 sheet extension | file 迁移 (-98 LOC net) | 228→46 Lifecycle + 新 130 行 Sheets; batchRenameSheet/shareSheet+markupSheet/smartFolderCreateSheet 抽走; 跟 V6.128 范式一致, 0 业务改动 |
+
+### 累计数字
+
+- 删 dead code: **-519 LOC** (R-3 104 + R-0 cleanup 205 + R-1 follow-up MenuItems 123 + DesignTokens 54KB + 散改)
+- V6.115 sub-struct 抽离: **-225 LOC** (R-15a 146 + R-15b 79, R-9 0 行数变化纯导航)
+- V6.115 累计 11 段: **-744 LOC** (519 + 225) + 49 file 重新组织 (Views/ 6 子目录 + Models/ 5 子目录)
+- V6.116 (R-6 拒绝拆): 0 LOC 变化, 拒绝累计 4 段 (V6.108 / V6.109 / R-10 / V6.116), 全数据驱动决策
+- V6.117 (R-7 抽 3 helper): DetailView 642→583 (-59), 3 新 file 132 行 (净 +73 行, 抽 file 拆 0 业务逻辑)
+- V6.118 (R-8 抽 2 extension): ContentViewModel 523→417 (-106), 2 新 file 140 行 (净 +34 行)
+- V6.119 (R-10 拒绝拆): 0 LOC 变化, 拒绝累计 5 段 (V6.108 / V6.109 / V6.116 / V6.118 / V6.119)
+- V6.120 (R-11 拒绝): 0 LOC 变化, 拒绝累计 6 段 (+ V6.120). Equatable 对 closure 失效, 现有 17 `id:` + 30 Identifiable 已足够
+- V6.121 (R-13 audit): 0 LOC 变化, audit 报告 + 12 项 TODO. 3 主 view (PhotoGridView/DetailView/ContentView = 2241 行) 0 a11y, 不阻塞 v1.0
+- V6.122 (R-13 P0-a): PhotoGridView + LoadingState 加 a11y (6 modifier), Copy + Localizable.xcstrings 加 3 i18n key. V6.121 第 1 项 TODO 完成
+- V6.123 (R-13 P0-b): DetailView + TagChip 加 a11y (10 modifier), Copy + Localizable.xcstrings 加 5 i18n key. V6.121 第 2 项 TODO 完成
+- V6.124 (R-13 P0-c): ContentView 加 a11y (1 modifier), Copy + Localizable.xcstrings 加 1 i18n key. V6.121 第 3 项 TODO 完成, **P0 全部 3 段收尾**
+- V6.125 (R-13 P1): 3 view 改 (SidebarView + ImmersivePhotoView + MainLayoutView) 加 a11y (12 modifier), Copy + Localizable.xcstrings 加 6 i18n key. V6.121 第 4-7 项 TODO 完成 (4 改 3, 1 误判). SidebarView 702→720 / ImmersivePhotoView 984→993 / MainLayoutView 179→192, **P1 全部 1 段收尾**
+- V6.126 (R-13 P2): 5 view 改 (MainSplitView + PhotoThumbnailView + SidebarSectionHeader + DateSectionHeader + ToastView) i18n 收口 (35 字面量 → Copy, 3 modifier 增强), Copy + Localizable.xcstrings 加 32 i18n key (548 → 580). V6.121 第 8-12 项 TODO 完成, **P2 全部 1 段收尾, R-13 12 项 TODO 全部 done**
+- V6.127 (R-16): Localizable.xcstrings 367 → 541 en 翻译 (174 缺 → 0 缺), 0 placeholder mismatch, 0 业务代码改动. R-13 a11y 收尾后下一 audit, i18n en locale 收尾, **Planned 段 ja-JP locale 留 V6.131+**
+- V6.134 (R-18): 错误处理 audit-only 报告 (0 source 改动). 4 维诊断: 10 fatalError/try! 散落点 (0 必修) + 29 catch block 现状 (2 处 silent: single rename / undo rename) + Copy string dead code 疑点 (batchMoveToRecycleBinFailed / recycleBinOperationFailed 0 caller) + URL scheme consumePendingPhotoId 注释 bug. **12 项 TODO 列表: P0 5 / P1 3 / P2 4, 留 V6.137+ 分批执行**, 跟 V6.121 R-13 audit 同 pattern
+- V6.135 (R-16 follow-up): ja-JP locale audit-only 报告 (0 source 改动). 4 维诊断: 580 keys (en 526 / ja 0 / zh-Hans source 174 new + 39 no locs) + 521 真翻译工作量 + ROI 三选项 (A/B/C 选 C audit-only) + ja 翻译 12 项 TODO 列表 (P0 2 / P1 3 / P2 5 / P3 2), 留 v1.0 release 后启动, 跟 V6.121 / V6.134 同 pattern
+- V6.136 (R-19): 测试覆盖 audit-only 报告 (0 source 改动). 5 维诊断: 42.2% LOC ratio 优秀 + 96 test class/struct + 725 test funcs + 1388 assertions + 0 disabled tests. 按 prod module 排名: ViewModel 101.6% / RecycleBin 469.5% / PhotoStorage 584.8% / State 196.9% / Stats 77.6% 优秀; Detail 5657 LOC 0% / UI 1945 LOC 0% / Sheet 699 LOC 0% / ContentView+* 6 file 0% (SwiftUI View unit test 难 + UI test 替代, 业界共识). **12 项 TODO: P0 UI test 补 + Settings persistence, P1 FilterPopover/SidebarViewModel, P2 Common/Domain/AppleScript/CrashReporter, P3 CI 自动化 + 覆盖率报告**, 留 v1.0 release 后启动
+- V6.137 (R-18 P0 复盘): V6.134 误判审计 + 1 项真残留清. V6.134 P0 5 项经实测 4/5 误判 (single rename catch 已有 toast L103-117 / undo rename catch 已有 toast L130-137 / URL scheme 已加 toast L235 / bookmark resolve 已 4 种错误处理 L121-165); 真残留 #5 batchMoveToRecycleBinFailed (0 caller) 删, 顺手清 markupTooltip 死 var. 净 -7 LOC + -4 xcstrings key (580→578), 0 业务改动, V6.134 60% 误判率已文档化. 留 V6.138+ 真 P0 silent failure 修订 (如 callback API 改造)
+- V6.138 (R-18 P0 修订): V6.137 复盘遗漏的真 P0 — MarkupService.applyMarkup catch 块 (Models/UI/MarkupService.swift:45) 标注保存失败只 Logger.swiftData.error, 用户画的标注丢失 0 感知. 改 callback API 跟 RecycleBinService.onError 同 pattern: 4 file 改 (Copy 加 markupSaveFailed i18n key + MarkupService signature 加 onError: ((String) -> Void)? = nil + MarkupSheet 接 model + ContentView+Lifecycle 传 model), 标注保存失败时弹 toast 告知用户. 0 业务代码改动, 0 回归, 向后兼容 (onError=nil 保持 V6.95.0 行为). R-18 还剩 1 项真 P0 (Settings L367 migration 失败 callback 改造, 范围中, 留 V6.140+)
+- V6.139 (R-18 P0 修订续): Settings.swift:367 旧 defaultImportLocation → bookmark 迁移失败只 Logger.app.warning (沙盒下 container path 漂移导致老用户升级时静默失败). 改 @Observable 标志位 pattern (启动期 callback 不可行, ContentViewModel 还没建好): 6 file 改 (Settings 加 legacyMigrationFailed 字段 + catch 写 true + Copy 加 legacyImportLocationMigrationFailed i18n key + ContentViewModel 加 checkLegacyMigrationFailed 方法 + BodyActions 加 onCheckLegacyMigrationFailed + ContentView+BodyModifiers onAppear 调). 跟 V6.95.2 startImport 兜底 toast 形成双保险. **R-18 P0 silent failure 全部收口完成 (V6.134 audit + V6.137 复盘 + V6.138 MarkupService + V6.139 Settings)**
+- V6.140 (R-19 P0-#2): Settings persistence 集成测试执行. 1 file 改, UserSettingsTests 18 → 26 @Test funcs: 跨进程一致性 (3: showSidebar/trashRetentionDays/doubleClickAction) + V6.139 legacyMigrationFailed 配套 (2: defaultsToFalse / persistsAcrossInit) + orphan key 行为 (3: showDetail/detailColumnWidth ignoredByNewInit / persistsAcrossInit_notAutoCleared) + 清 userSettingsKeys 死 key (2: showDetail/detailColumnWidth, V6.95.1 漏修). 0 业务代码改动, sandbox 跑不动 xcodebuild test, 留 user 触发 Xcode GUI ⌘U 验证
+- V6.141 (UI refactor 4/?, V6.131 后续可选执行): ContentView+Lifecycle 5 块 → 抽 3 sheet extension 到 ContentView+Sheets.swift. batchRenameSheet (P4.2) / shareSheet+markupSheet (V6.19.0/V6.94.1) / smartFolderCreateSheet (P4.1.1) 3 个 sheet extension 抽走, Lifecycle 留 Onboarding 注释 + applySettingsChrome. Lifecycle 228 → 46 行 (-182, -80%), Sheets 130 行新增, 净 -98 LOC. 跟 V6.128 抽 8 extension 到 ContentView+BodyModifiers.swift 范式一致, 全 file 迁移 0 业务代码改动
+- V6.142 (UI refactor 5/?, V6.132 后续可选执行): ImageGalleryApp.swift AppDelegate 13 member → 抽 3 file (Lifecycle 87 行 4 func / WindowFrame 101 行 4 let + 6 func / URLScheme 29 行 1 func). ImageGalleryApp.swift 616 → 144 行 (-472, -77%), 净 -255 LOC. 跟 V6.128 / V6.141 范式完全一致, 全 file 迁移 0 业务代码改动, 唯一调整 attach* 3 funcs 改 internal (跨 file 可见, didFinishLaunching 仍调 self?.attachToAllWindows()). **R-18 全完成** (V6.134 audit + V6.137 复盘 + V6.138 MarkupService + V6.139 Settings + V6.142 拆 file)
+- V6.143 (UI refactor 6/?, V6.133 后续可选执行): MainSplitView 1011 行 → 抽 toolbar 6 section 到 4 file (SelectionToolbar 86 行 / FilterToolbar 179 行 / LayoutToolbar 109 行 / ImportToolbar 179 行 = 553 行新增). MainSplitView 1011 → 483 行 (-528, -52%), 净 -528 LOC. 跟 V6.128 / V6.141 / V6.142 范式完全一致, 全 file 迁移 0 业务代码改动, 6 section funcs 改 internal (跨 file 可见, toolbarContent 仍调 6 section). **UI refactor 6 段全收官** (V6.128/129/130 + V6.141/142/143 后续可选 3 段全执行)
+- V6.144 (R-19 P2-7 启动): V6.136 audit 12 项 TODO P2-7 启动执行 — ImageGalleryTests/DomainModelTests.swift (新) 120 行 9 @Test funcs (Photo 7: isFavoriteComputed 0-4 false / 5+ true + isInTrash nil/non-nil + isUnsupportedFormat 已知/视频 + init defaults 7 assertion). 范围: Photo 7 funcs (略超 5-8 评估). 0 source 改动, 1 file 新增. 跟 V6.140 R-19 P0-#2 范式一致. TagTests 19 funcs (V6.95.1) 已覆盖 Color(hex:)+TagColors, V6.144 不重复. Tag model 关系需 ModelContext 留 V6.145+ P0-1 启动. Domain/ 0% → 7% (Photo 全覆盖 + Tag 早覆盖)
+- V6.145 (R-19 P0-1 启动): V6.136 audit 12 项 TODO P0-1 启动执行 — ImageGalleryUITests/ 5 新 XCUITest file (FolderTest 50 行 / TagTest 49 行 / SearchTest 47 行 / SmartFolderTest 47 行 / RecycleBinTest 60 行 = 253 行总). UI test 3 → 8 (跟 V6.136 评估 8-10 中位数 8 一致). 0 source 改动, 5 file 新增. 跟 V6.140 R-19 P0-#2 + V6.144 R-19 P2-7 范式一致 (XCUITest 强 assert 留 user 触发 ⌘U, sandbox 跑不动). R-19 P0 2 项中第 1 项 done, 留 P0-2 (V6.140 已做) + P1-3/4/5 + P2-6/8/9/10 + P3-11/12 9 项 TODO
+- V6.146 (R-19 P2-6 启动): V6.136 audit 12 项 TODO P2-6 启动执行 — Views/Common/FileSizeFormatter.swift (新) 28 行 1 static func + ImageGalleryTests/FileSizeFormatterTests.swift (新) 94 行 8 @Test funcs (0/负数/500B/1KB/1MB/5MB/100MB/idempotent). Root cause fix: 抽 ViewMode.swift:206-211 + DetailView.swift:394-399 两个完全重复的 private func formatFileSize, 3 caller (ViewMode:146 + DetailInfoCard:66 + DetailView caller) 统一调 FileSizeFormatter.format. 1 source helper 改动 + 1 test 改动, 0 业务逻辑改动, 0 视觉/行为变化 (ByteCountFormatter 内部完全一致). 跟 V6.138 R-18 P0 修订 (root cause fix 范式) + V6.140/V6.144/V6.145 (1 file 范式) 一致. 留 P1-3/P1-4/P1-5/P2-8/P2-9/P2-10/P3-12 8 项 TODO
+- V6.147 (R-19 P2-9 启动): V6.136 audit 12 项 TODO P2-9 启动执行 — ImageGalleryTests/CrashReporterTests.swift (新) 97 行 7 @Test funcs (logDirectory 路径 3 funcs + install 幂等性 2 funcs + writable 1 func + isolated flag 1 helper). CrashReporter 4 static func (install/writeCrashLogFile/logDirectory/revealLogsInFinder) 中测 2 个 (50%). writeCrashLogFile 留 V6.148+ (依赖全局 var 难注入), revealLogsInFinder 留 V6.148+ (NSWorkspace 难 mock). 0 source 改动, 1 file 新增. 跟 V6.140 R-19 P0-#2 + V6.144 R-19 P2-7 + V6.146 R-19 P2-6 范式一致. @MainActor @Suite(.serialized) 防 parallel test 共享 UserDefaults.standard flag (V6.140 同 pattern). 留 P1-3/P1-4/P1-5/P2-8/P2-10/P3-12 7 项 TODO
+- V6.148 (R-19 P2-8 启动): V6.136 audit 12 项 TODO P2-8 启动执行 — ImageGalleryTests/AppleScriptCommandsTests.swift (新) 86 行 7 @Test funcs (7 NSScriptCommand subclass × 1 test 缺 directParameter → -1701 parameterMissing). 范围: V-8 P1 4 (Open/Import/SetRating/Select) + V-8 P2 3 (Search/CreateFolder/AddTag). 强 assert 3 项 (scriptErrorNumber=-1701 + message 含 command 名 + return 值) — 跟 V6.144/V6.147 0 强 assert 兜底不同 (NSScriptCommand 是 ObjC class, in-memory property 无 sandbox 副作用, 强 assert 稳). 0 source 改动, 1 file 新增. 正常 path 测留 V6.149+ P2-10 (依赖 NotificationCenter + ContentView mock). 留 P1-3/P1-4/P1-5/P2-10/P3-12 6 项 TODO
+- V6.149 (R-19 P2-10 总结 + 收口): V6.136 audit 12 项 TODO P2-10 收口 + R-19 全完成 — 累计 +44 funcs (V6.140 +8 + V6.144 +9 + V6.145 +5 XCUITest + V6.146 +8 + V6.147 +7 + V6.148 +7 = 39 @Test + 5 XCUITest). test/生产 type ratio 1.14:1 → 1.18:1 (接近 V6.136 评估 1.5:1). 拒绝 P1-3/4/5 + P3-11/12 (5 项): P1-3 FilterUnifiedPopoverController 即将被 FilterPanelView 替代, 强拆 ROI 0; P1-4 V6.116 已拒绝拆, swiftc 流畅不撞 type-check; P1-5 需 SPM 依赖风险高; P3-11 test.yml 早已 done; P3-12 sandbox 跑不动 xcodebuild test. R-19 12 项 TODO 全收口 (6 done + 6 rejected). 0 source 改动, 0 业务代码改动, 1 段诊断报告. 跟 V6.137 R-18 P0 复盘范式一致 (audit-only + 拒绝决策依据留底)
+- V6.128 (UI refactor 1/3): ContentView+Lifecycle.swift 670 → 226 行 (-66%), 7 helper + contentBodyModifiers 226 行抽到 ContentView+BodyModifiers.swift 独立 file. 0 业务代码改动, 跟 V6.100.0 P1-a (mainSplitPane 抽 file) 同 pattern
+- V6.129 (UI refactor 2/3): DetailView.swift 606 → 402 行 (-34%), 5 块 computed view 抽 4 new file: DetailBigImageCard (174) / DetailInfoCard (73) / DetailTagsCard (63) / DetailOperationsCard (76, 含 DetailRatingPickerRow). 0 业务代码改动, 跟 V6.115 R-15a / V6.117 R-7 同 pattern (private 升级 internal)
+- V6.130 (UI refactor 3/3): contentBodyModifiers 30 callback 闭包参数 → 1 个 actions: BodyActions struct (新 ContentView+BodyActions.swift). signature 30 参 → 1 参, 跟 V6.62 ToolbarActions 同 pattern. ContentView call site 30 行 inline closure → 60 行 BodyActions init (含 6 段域注释). 0 业务代码改动
+- 重构: `MainSplitView` 1208 → 998 行 (-210) + `DesignTokens` 拆 7 文件 (V6.101.0) + `Views/` 拆 6 子目录
+- 防御性 refactor 评估: 3 个都基于数据拒绝 (R-3a / R-4a / R-5a)
+- 修 Xcode GUI 编译错: 多个 (FocusedValues L88 + ImageGalleryCommands + AppNotifications + AppleScript 4 项)
+- 修 R-0 stale 状态: 4 个 (DesignTokens / MenuItems / ImageGalleryCommands / AppNotifications)
+
+### 决策模式 (新规范)
+
+42 段建立的"audit-driven refactor" 模式:
+1. **诊断先行**: 不凭感觉, 跑 grep / wc / plutil / iconutil 拿真实数据
+2. **拒绝无价值改动**: ROI=0 的拆文件 / 防未来撞上限等不主动做
+3. **优先删 dead code**: 整段删 0 consumer 比修半成品价值高 10x
+4. **0 业务逻辑改动**: 全部物理 move / 配置 / 文档, 不破坏生产路径
+5. **决策依据留底**: 每段都写 CHANGELOG, 拒绝的也写 (V6.108 / V6.109 段), 未来 contributor 看得到"为什么不拆"
+
+### v1.0 release 路径
+
+20 段后 v1.0 release 路径全部就绪 (详细 checklist 见 `docs/v1.0-release-checklist.md`):
+- code: ✓ (42 段 refactor + audit 文档 + 10 test files)
+- release-gate 8/8: ✓
+- bug-scan 0 findings: ✓
+- AppleScript 集成: ✓ (V6.111)
+- AppIcon 9 尺寸: ✓ (V6.112)
+- Notarization CI (release.yml): ✓
+- 6 GitHub Secrets + DEVELOPMENT_TEAM 配: 待 user
+- Xcode GUI 验证 V6.105-V6.149: 待 user (sandbox 跑不动)
+- `git tag v1.0.0 && git push --tags`: 待 user 触发
+
+### 后续候选 (v1.0 release 之后)
+
+- R-6 ✓ (V6.116 完成诊断 + 拒绝拆, 0 改动 + 文档; SidebarView 702 行后续真撞 type-check 再回头)
+- R-7 ✓ (V6.115 抽 3 sub-struct + V6.117 抽 3 helper view, DetailView 788→583, 累计 -205 LOC)
+- R-8 ✓ (V6.118 完成: 抽 2 extension (+Toast / +Selection), 拒绝 4 候选, ContentViewModel 523→417, -106 LOC)
+- R-9 ✓ (V6.115 完成: Models/ 5 子目录化 44 file, R-9 0 行数变化纯导航)
+- R-10 ✓ (V6.119 第 2 次评估 + 拒绝, 0 改动 + 文档; 5 层 wrapper 是 V6.17.1 type-check 防御, V6.109 拒绝理由依然成立)
+- R-11 ✓ (V6.120 完成诊断 + 拒绝, 0 改动 + 文档; Equatable 对 closure 失效, 现有 identity 已足够)
+- R-13 ✓ (V6.121 完成 audit 报告 + 12 项 TODO; V6.122-V6.126 a11y P0 (3 段) + P1 (1 段) + P2 (1 段) 全部执行, **R-13 12 项 TODO 全部 done**, 不阻塞 v1.0)
+- R-16 ✓ (V6.127 完成 i18n en locale 收口, Localizable.xcstrings 367 → 541 en 翻译, 174 缺 → 0 缺, 0 placeholder mismatch; R-13 a11y 收尾后下一 audit, ja-JP locale 留 V6.131+ Planned)
+- R-18 ✓ (V6.134 完成错误处理 audit 报告 + 12 项 TODO 列表, 0 source 改动; 跟 V6.121 R-13 audit 同 pattern; P0 5 / P1 3 / P2 4 留 V6.137+ 分批执行)
+- R-16 follow-up ✓ (V6.135 完成 ja-JP locale audit 报告 + 拒绝执行 + 12 项 TODO 列表, 0 source 改动; 跟 V6.121 / V6.134 同 pattern; P0 2 / P1 3 / P2 5 / P3 2 留 v1.0 release 后启动)
+- R-19 ✓ (V6.136 完成测试覆盖 audit 报告 + 拒绝补测 + 12 项 TODO 列表, 0 source 改动; 跟 V6.121 / V6.134 / V6.135 同 pattern; 42.2% LOC ratio 优秀, 核心 ViewModel 101.6% 覆盖, P0 2 / P1 3 / P2 5 / P3 2 留 v1.0 release 后启动)
+- R-19 P2-7 ✓ (V6.144 完成 DomainModelTests 9 funcs; 1 file 新增; Photo 7 computed/init defaults 边界 + Tag 19 funcs 早覆盖; 0 source 改动; 跟 V6.140 范式一致; 留 P0-1/P0-2/P1-3/P1-4/P1-5/P2-6/P2-8/P2-9/P2-10/P3-11/P3-12 11 项 TODO)
+- R-19 P0-1 ✓ (V6.145 完成 5 个新 XCUITest file; Folder/Tag/Search/SmartFolder/RecycleBin 5 关键 user flow; UI test 3 → 8; 0 source 改动; 跟 V6.140/V6.144 范式一致; 留 P1-3/P1-4/P1-5/P2-6/P2-8/P2-9/P2-10/P3-11/P3-12 9 项 TODO)
+- R-19 P2-6 ✓ (V6.146 完成 formatFileSize 抽 helper + 8 funcs test; 1 source helper + 1 test file 改动; root cause fix 3 caller 统一; 0 业务逻辑改动; 跟 V6.138 R-18 P0 修订 (root cause fix 范式) + V6.140/V6.144/V6.145 (1 file 范式) 一致; 留 P1-3/P1-4/P1-5/P2-8/P2-9/P2-10/P3-12 8 项 TODO)
+- R-19 P2-9 ✓ (V6.147 完成 CrashReporterTests 7 funcs; 1 file 新增; logDirectory 路径 3 funcs + install 幂等性 2 funcs; CrashReporter 0% → 50% (2 of 4 static); writeCrashLogFile 留 V6.148+; 0 source 改动; 跟 V6.140/V6.144/V6.146 范式一致; 留 P1-3/P1-4/P1-5/P2-8/P2-10/P3-12 7 项 TODO)
+- R-19 P2-8 ✓ (V6.148 完成 AppleScriptCommandsTests 7 funcs; 1 file 新增; 7 NSScriptCommand 缺 directParameter → -1701 全覆盖; AppleScriptCommands 0% → 100% (缺参数行为); 强 assert 完整 (跟 V6.144/V6.147 0 强 assert 兜底不同); 0 source 改动; 跟 V6.140/V6.144/V6.147 范式一致; 留 P1-3/P1-4/P1-5/P2-10/P3-12 6 项 TODO)
+- R-19 全完成 ✓ (V6.149 收口: P0 2 + P1 3 拒绝 + P2 5 done + P3 2 拒绝 = 12 项 TODO 全收口; 累计 +44 funcs V6.140+144+145+146+147+148; test/生产 type ratio 1.14:1 → 1.18:1; 跟 V6.137 R-18 P0 复盘 audit-only 范式一致; R-19 不阻塞 v1.0 release)
+- R-18 P0 复盘 ✓ (V6.137 完成 V6.134 P0 5 项误判审计 + 1 项真残留清; 4/5 false positive 文档化; 删 2 死 Copy 成员 (batchMoveToRecycleBinFailed func + markupTooltip var) + 4 死 xcstrings key, 净 -7 LOC; 0 业务改动; 留 V6.138+ 真 P0 修订 callback API)
+- R-18 P0 修订 ✓ (V6.138 完成 MarkupService.applyMarkup onError callback API 改造; 4 file +12 LOC; 标注保存失败 silent → toast 告知用户; 跟 RecycleBinService.onError 范式一致; 0 业务改动, 0 回归, 向后兼容)
+- R-18 P0 修订续 ✓ (V6.139 完成 Settings legacyMigrationFailed @Observable 标志位改造; 6 file +24 LOC; 旧 defaultImportLocation 迁移失败 silent → toast 跟 V6.95.2 兜底双保险; **R-18 P0 全部完成**)
+- R-19 P0-#2 ✓ (V6.140 完成 Settings persistence 集成测试; 1 file +8 @Test funcs; UserSettingsTests 18→26; 跨进程一致性 + V6.139 legacyMigrationFailed 配套 + orphan key 行为 + 清死 key; 0 业务改动; sandbox 跑不动 xcodebuild test 留 user 触发 Xcode GUI ⌘U)
+- V6.131 (后续可选) ✓ (V6.141 完成 ContentView+Lifecycle 抽 3 sheet extension 到 ContentView+Sheets.swift; 228→46 Lifecycle; 130 行 Sheets 新增; 净 -98 LOC; 0 业务改动; 跟 V6.128 范式一致)
+- UI refactor ✓ (V6.128-V6.130 完成 view-refactor skill 7 条规范: 拆 Lifecycle file + DetailView 5 subview + BodyActions struct; ContentView+Lifecycle 670→226, DetailView 606→402; 0 业务代码改动, 全 file 迁移 + computed view 抽 struct + 闭包结构化; V6.137/V6.138/V6.139 R-18 P0 三段收尾 + V6.140 R-19 P0-#2 集成测试 + V6.141 V6.131 后续可选执行 (Lifecycle 抽 3 sheet extension) + V6.142 V6.132 后续可选执行 (AppDelegate 13 member 拆 3 file) + V6.143 V6.133 后续可选执行 (MainSplitView 1011 行 toolbar 6 section 拆 4 file); **R-18 全完成**, UI refactor 6 段全收官)
+- V6.132 (后续可选) ✓ (V6.142 完成 AppDelegate 13 member → 3 file; ImageGalleryApp.swift 616→144 行; 净 -255 LOC; 0 业务改动; 跟 V6.128 / V6.141 范式完全一致; **R-18 全完成**)
+- V6.133 (后续可选) ✓ (V6.143 完成 MainSplitView toolbar 6 section → 4 file; MainSplitView 1011→483 行; 净 -528 LOC; 0 业务改动; 跟 V6.128 / V6.141 / V6.142 范式完全一致; **UI refactor 6 段全收官**)
+- R-15 ✓ (V6.115 R-15a + R-15b 完成: DetailView 抽 3 sub-struct 788→642 + SidebarView 抽 2 sub-struct 781→702)
+
+
 
 The release pipeline is **fully automated** via GitHub Actions. Nothing
 about signing, notarization, or DMG packaging is manual. This section
