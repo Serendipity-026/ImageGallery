@@ -1,7 +1,21 @@
 import SwiftUI
 import SwiftData
 import AppKit
+
+// V6.156 (UI refactor 14/?): 修 V6.115 抽 PhotoGridView+Preview 漏 modelContainer
+//   PhotoGridView @Query allPhotos/folders/allTags 需要 SwiftData ModelContext
+//   之前 #Preview 没 .modelContainer, Xcode 26.5 报 "missing arguments for parameters
+//   'allPhotos', 'folders', 'allTags' in call" (auto-synth init 需要传 3 个 @Query property
+//   默认值, 缺 modelContext 注入) + "'PhotoGridView' initializer is inaccessible due
+//   to 'private' protection level" (Xcode 26 SDK 把 @Query 注入的 init 收 private)
+//   修: Preview 走 in-memory ModelContainer (跟 V6.67 BatchRenameSheet preview 同 pattern)
+//   0 业务代码改动, 0 视觉/行为变化
 #Preview {
+    // V6.67 (Q1 force unwrap cleanup): try! 在 Preview 宏里是 idiomatic Swift 范式
+    let container = try! ModelContainer(
+        for: Photo.self, Folder.self, Tag.self, SmartFolder.self,
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
     PhotoGridView(
         selection: .constant(SelectionState()),
         isMarqueeActive: .constant(false),
@@ -40,4 +54,5 @@ import AppKit
         onMarkup: { }
     )
     .frame(width: SheetMetrics.standardWidth, height: SheetMetrics.standardHeight)
+    .modelContainer(container)
 }

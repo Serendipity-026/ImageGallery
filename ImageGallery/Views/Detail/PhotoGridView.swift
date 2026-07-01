@@ -9,6 +9,12 @@
 //  - 删除图片 (右键 / 选中后 Delete 键)
 //  - 多选: 单击/⌘+点击/⇧+点击/⌘+A
 //
+//  V6.122 (R-13 a11y P0-a): 整体加 a11y landmark
+//    VoiceOver 用户进入 grid 时能听到 "图片网格, 显示 N 张照片" 1 次
+//    用 .accessibilityElement(children: .contain) 保留 child focus (cell 单独朗读)
+//    + .accessibilityAddTraits(.isHeader) 标记 grid 为 page-level 标识
+//    0 业务逻辑改动
+//
 //  V3.6.52: 重构选中状态——3 Binding 合并为 1 Binding<SelectionState>
 //  V6.95.16 (V-5 T9): Date section 段头点击折叠 — Photos Days 视图范式
 //    - DateSectionHeader 加 isCollapsed + chevron + onTapGesture (整行可点)
@@ -256,6 +262,14 @@ struct PhotoGridView: View {
                     .transition(.opacity)
             }
         }
+        // V6.122 (a11y P0-a): grid 整体 a11y landmark
+        //   .contain 保留 child focus (cell 单独朗读, 跟 V6.22.2 PhotoThumbnailView a11y 兼容)
+        //   .accessibilityLabel + .accessibilityValue 进 grid 时朗读 1 次
+        //   .isHeader trait: VoiceOver 转子元素前先朗读 header, 用户知道当前位置
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.a11yGridLabel)
+        .accessibilityValue(Copy.a11yGridPhotoCount(photos.count))
+        .accessibilityAddTraits(.isHeader)
         // V3.6.39: 触发视图模式切换的 transition 动画
         .animation(Animations.medium, value: viewMode)
         // V3.6.43: 触发空状态切换的 transition 动画

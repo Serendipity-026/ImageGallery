@@ -6,6 +6,11 @@
 //    场景: 导入时 brief 闪烁 (SwiftData 还没返回 photos)
 //    复用 V4.4.0 Shimmer modifier
 //
+//  V6.122 (R-13 a11y P0-a): 整体加 a11y — VoiceOver 进 loading 状态朗读 "加载中, 请稍候"
+//    12 个 Shimmer 占位 cell 是 decorative (RoundedRectangle + Shimmer), 用 .accessibilityElement(children: .ignore)
+//    屏蔽所有 cell focus, 整个 loading state 朗读 1 个 label (跟 V6.61 decorative 图标 hidden 同 pattern)
+//    0 业务逻辑改动
+//
 
 import SwiftUI
 
@@ -27,5 +32,9 @@ struct PhotoGridLoadingState: View {
         //   之前主 grid 删了 padding (V5.28-3), loading 还在 → 导入时 loading 切换到 photos
         //   会有 12pt 跳变 (jumping)
         //   现在 loading 和 grid 同样 edge-to-edge, 切换平滑
+        // V6.122 (a11y P0-a): 12 个 Shimmer 是 decorative, 整个 loading state 朗读 1 个 label
+        //   跟 EmptyStateView L199 backdrop icon .accessibilityHidden(true) 同 pattern
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Copy.a11yGridLoading)
     }
 }

@@ -2,6 +2,11 @@
 //  DateSectionHeader.swift
 //  ImageGallery
 //
+//  V6.126 (R-13 a11y P2 P2-11): 加 .accessibilityValue 朗读折叠/展开状态
+//    复用 SidebarSectionHeader Copy key (a11ySectionExpanded / Collapsed) — 0 新增
+//    跟 V6.122 P0-a / V6.123 P0-b / V6.124 P0-c / V6.125 P1 / V6.126 P2-8/9/10/12 i18n 收口同 pattern
+//    0 业务逻辑改动
+//
 //  V4.37.0: 日期分组表头（Photos.app 风格）
 //    主 grid 按 importedAt 分段：今天 / 昨天 / 本周 / 本月 / X 月 / X 年
 //    段头不吸顶（让照片流连续），只做视觉分组标记
@@ -164,6 +169,12 @@ struct DateSectionHeader: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\\(label), \(count) 张")
         .accessibilityAddTraits(.isHeader)
+        // V6.126 (R-13 a11y P2 P2-11): 加 .accessibilityValue 朗读折叠状态
+        //   之前: 折叠/展开状态只在 hint 里 (用户必须触屏才知道当前状态)
+        //   现在: label = 名字 + count, value = 当前状态, hint = tap 动作 — 3 维度分开
+        //   跟 SidebarSectionHeader 走相同 a11y 字符串 (a11ySectionExpanded / Collapsed) — 0 新增 Copy key
+        //   Photos 真版 a11y 范式: 段头能听到 "今天, 12 张, 已展开"
+        .accessibilityValue(isCollapsed ? Copy.a11ySectionCollapsed : Copy.a11ySectionExpanded)
         .accessibilityHint(isCollapsed ? Copy.dateSectionExpand : Copy.dateSectionCollapse)
     }
 }

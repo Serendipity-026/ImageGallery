@@ -347,6 +347,14 @@ struct ImmersivePhotoView: View {
             return .handled
         }
         .preferredColorScheme(.dark)
+        // V6.125 (R-13 a11y P1): 整体 a11y landmark
+        //   .contain 保留子元素 focus, 跟 V6.122 P0-a / V6.123 P0-b / V6.124 P0-c 同 pattern
+        //   .isHeader — immersive view 视作独立内容区
+        //   不加 Value — currentIndex 已经在 chrome 顶部朗读
+        //   不用 .ignore — immersive 是全屏 overlay, 整体应该是 navigation landmark
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.a11yImmersiveLabel)
+        .accessibilityAddTraits(.isHeader)
     }
 
     // V6.95.1 follow-up-5: 浮层宽度响应式计算 — 窗口 ≥1400 ideal 360pt, 1000~1400 compact 280pt, <1000 隐藏
@@ -837,6 +845,10 @@ struct ImmersivePhotoView: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .scaleEffect(isVisible ? 1.0 : 0.8)
+        // V6.125 (R-13 a11y P1): 翻页 button hint — 区分 prev / next
+        //   edgeChevronButton 是 helper, 1 处改 2 处生效 (L178 prev / L180 next)
+        //   hint 跟 V6.123 P0-b DetailView chevron 风格保持一致
+        .accessibilityHint(systemName == "chevron.left" ? Copy.a11yImmersivePrevHint : Copy.a11yImmersiveNextHint)
     }
 }
 

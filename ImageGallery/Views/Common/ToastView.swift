@@ -2,6 +2,15 @@
 //  ToastView.swift
 //  ImageGallery
 //
+//  V6.126 (R-13 a11y P2 P2-12): undo button 加 .accessibilityLabel / Hint
+//    之前: undo button 走 .contain 内部朗读 Text(Copy.undo) = "撤销"
+//    现在: button 自身加 label = Copy.a11yToastUndoButton ("撤销操作")
+//        + hint = Copy.a11yToastUndoButtonHint ("点按触发撤销, 之后 toast 自动消失")
+//    V6.121 原计划"听到撤销 删除" — 不可行, toast message 来自 caller 各种场景
+//    走通用"撤销操作" + 详细 hint, 跟 V6.123 P0-b DetailView 模式一致
+//    2 个新 Copy key (a11yToastUndoButton / a11yToastUndoButtonHint)
+//    0 业务逻辑改动
+//
 //  轻量级提示条。底部弹出，自动消失。
 //
 //  V6.21.1 (Phase 1.2 UX polish):
@@ -86,6 +95,14 @@ struct ToastView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.accentColor)
                 .help(Copy.toastUndoHelp)
+                // V6.126 (R-13 a11y P2 P2-12): undo button 加 .accessibilityLabel / Hint
+                //   之前: undo button 走 .contain 内部朗读 Text(Copy.undo) = "撤销" (无动作语境)
+                //   现在: button 自身加 label = "撤销操作" + hint = "点按触发撤销..."
+                //   VoiceOver 跳读 button 时能听到完整动作描述, 跟 V6.123 P0-b DetailView 模式一致
+                //   V6.121 原计划"听到撤销 删除", 但 toast message 来自 caller 各种场景
+                //   (删除 / 收藏 / 标签 / 排序), 没法静态拼"撤销 删除" — 走通用"撤销操作"
+                .accessibilityLabel(Copy.a11yToastUndoButton)
+                .accessibilityHint(Copy.a11yToastUndoButtonHint)
             }
         }
         .padding(.horizontal, 16)

@@ -15,6 +15,12 @@
 //  .environment → .overlay(toast) → .animation(toast)
 //  → .overlay(immersive) → .animation(immersive)
 //
+//  V6.125 (R-13 a11y P1): 加 1 整体 a11y landmark
+//    .accessibilityElement(children: .contain) + .accessibilityLabel + .isHeader
+//    不加 Value — 三列结构是 static, 展开/收起点已经在 SidebarView 的 a11y value 里朗读
+//    跟 V6.122 P0-a / V6.123 P0-b / V6.124 P0-c / V6.125 SidebarView / ImmersivePhotoView 整体 landmark 同 pattern
+//    0 业务逻辑改动
+//
 
 import SwiftUI
 
@@ -175,5 +181,11 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
                 immersivePhotosSnapshot = []
             }
         }
+        // V6.125 (R-13 a11y P1): 整体 a11y landmark
+        //   .contain 保留子元素 focus (sidebar / 网格 / detail 仍可单独 focus)
+        //   .isHeader — 视作整体内容容器
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.a11yLayoutLabel)
+        .accessibilityAddTraits(.isHeader)
     }
 }

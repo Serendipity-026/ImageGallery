@@ -199,6 +199,12 @@ final class UserSettings {
         didSet { defaults.set(scrollAnchorPhotoID, forKey: UserDefaultsKeys.scrollAnchorPhotoID) }
     }
 
+    /// V6.139: 旧 defaultImportLocation → bookmark 迁移失败标志
+    ///   init() 启动期设 true, ContentViewModel.checkLegacyMigrationFailed 读 + 弹 toast + 重置 false
+    ///   @Observable 字段, 跟 V6.95.0 类似
+    ///   不持久化 (每次启动重新检测, 1 次性 toast)
+    var legacyMigrationFailed: Bool = false
+
     // MARK: - V6.12.16: App 语言选项 (简体中文 / 繁體中文 / English)
     //   ImageGalleryApp 读 settings.language 调 .environment(\.locale, ...)
     //   所有 SwiftUI Text + Formatter + String(localized:) 自动跟随
@@ -365,6 +371,9 @@ final class UserSettings {
                 // 沙盒下旧路径通常已失效; 保留旧 string, 让 ImportViewModel 在下次 startImport 时
                 // 通过 fileExists 检测清掉 + toast (走原 V6.39.1 兜底路径)
                 Logger.app.warning("V6.95.2 migration: legacy defaultImportLocation \(legacyString, privacy: .public) 无法升级为 bookmark: \(String(describing: error), privacy: .public)")
+                // V6.139: 设标志位, ContentViewModel.checkLegacyMigrationFailed 启动时检测弹 toast
+                //   init() 启动期 ContentViewModel 还没建好, 没法直接弹 toast, 用 @Observable 标志位
+                legacyMigrationFailed = true
             }
         }
         // V6.45: 持久化最后选中 category (跨 app restart 记忆)
