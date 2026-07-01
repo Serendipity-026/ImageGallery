@@ -97,9 +97,14 @@ extension MainSplitView {
                 //   跟 V6.96.23 filter icon bounce 保持同模式 (V-4 T2 一致性)
                 //   value: showingSortPopover — popover 打开/关闭触发 bounce
                 //   性能: symbolEffect 0 成本 (跟 filter 共享同一引擎)
+                // V6.96.34.5 (P2-1 polish): bounce trigger 改 OR 双信号, 跟 .environment(\\.toolbarToggled, ...) 同步
+                //   之前用 showingSortPopover (1 档) — 跟 V6.96.24.1 修过的 toolbarToggled 双信号路径错位
+                //   bug: 用户在 popover 改了 sortOption -> 关 popover -> sort 持续高亮 (V6.96.24.1 OR 双信号) 但 0 bounce
+                //   修: 改 sortOption != .importedAtDesc || showingSortPopover, 跟 toolbarToggled 完全同步
+                //     sort 改了 sortOption OR 开/关 popover 都会 bounce, 跟 V6.96.34.4 filter 范式对齐
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                 Label("排序", systemImage: sortOption.toolbarIcon)
-                    .symbolEffect(.bounce.down, value: showingSortPopover)
+                    .symbolEffect(.bounce.down, value: sortOption != .importedAtDesc || showingSortPopover)
             }
             .toolbarSymbolButton()
             // V6.96.24.1 (P2-8 follow-up): sort 持续高亮 when sortOption != default

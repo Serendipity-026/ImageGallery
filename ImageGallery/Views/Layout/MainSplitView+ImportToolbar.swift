@@ -20,6 +20,18 @@
 //     ToolbarButtonStyle 走 native role 路径, destructive 时 idle 走 .red
 //   0 业务逻辑改动
 //
+//  V6.96.34.5 (P2-1 polish): share / cancel-import bounce trigger 接 importTick (修 V6.96.32 dead code)
+//   bug: V6.96.32 (P2-16) 设计 importTick 跟踪 importProgress 0/非0 边界次数
+//     MainSplitView.swift L275 .onChange 累加 importTick
+//     V6.96.32 设计文档: "双 Button (.nonRepeating) bounce 视觉锤 — 开始/完成都给用户即时反馈"
+//   问题: V6.96.34 + 之前抽 file 时漏接, ImportToolbar 4 个 button 0 订阅 importTick
+//     -> importTick 累加了但无消费者, V6.96.32 设计的"开始/完成 bounce 视觉锤" 实际 0 生效
+//   修: share + cancel-import button 订阅 importTick, 边界时 bounce 1 次
+//     视觉锤: 用户点 import -> share + cancel-import 同时 bounce 一下, "导入开始" 强化
+//            用户点 cancel -> cancel-import bounce 一下, "导入完成/取消" 强化
+//   0 业务逻辑改动 (importTick 已经在 MainSplitView 累加, 0 改), 0 性能影响
+//   跟 V6.96.34.4 filter 范式一致 (trigger 同步 .environment(\\.toolbarToggled))
+//
 
 import SwiftUI
 
@@ -44,8 +56,13 @@ extension MainSplitView {
                 //     視覺差異: arrowshape (筆直向上箭頭) vs square.and.arrow.up (方框+箭頭) — 完全不同
                 //   行為 0 改: 點擊仍調 toolbarActions.onShare() 彈 NSSharingServicePicker
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
+                // V6.96.34.5: bounce trigger 改 importTick, 订阅 V6.96.32 设计的 importProgress 0/非0 边界
+                //   之前 .nonRepeating 无 value — 按钮每次 redraw (任何 state 变化) 都 bounce, 太频繁且语义脱节
+                //   修: value: importTick — 仅 importProgress 边界时 bounce 1 次
+                //     视觉锤: 用户点 import -> share + cancel-import 同时 bounce 一下, "导入开始" 强化
+                //   0 业务逻辑改动 (importTick 已经在 MainSplitView L275 累加)
                 Label("分享", systemImage: "arrowshape.turn.up.forward.fill")
-                    .symbolEffect(.bounce.down, options: .nonRepeating)
+                    .symbolEffect(.bounce.down, value: importTick)
             }
             .toolbarSymbolButton()
             .disabled(selectionEmpty)
@@ -95,8 +112,12 @@ extension MainSplitView {
                 //     ToolbarButtonStyle.makeBody 内部读 role, destructive 时 idle 走 .red
                 //   删冗余 .font / .symbolRenderingMode / .foregroundStyle (3 个 dead code, 走 ToolbarButtonStyle 内部)
                 //   视觉对比: 之前 (xmark 走 .primary, 跟 share/favorite 同色) -> 现在 (xmark idle 走 .red, 视觉锤强)
+                // V6.96.34.5: cancel-import 订阅 importTick, 边界时 bounce 1 次
+                //   修 V6.96.32 设计的"双 Button bounce 视觉锤" 实际 0 生效 dead code
+                //   视觉: share + cancel-import 在 importProgress 0->>0 (开始) 跟 >0->0 (完成/取消) 时同时 bounce
                 Button(role: .destructive) { toolbarActions.onImportCancel() } label: {
                     Label("取消导入", systemImage: "xmark.circle.fill")
+                        .symbolEffect(.bounce.down, value: importTick)
                 }
                 .toolbarSymbolButton()
                 .help("取消导入 (⌘.)")
