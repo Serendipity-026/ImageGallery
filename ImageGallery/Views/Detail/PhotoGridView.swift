@@ -148,7 +148,9 @@ struct PhotoGridView: View {
     // V6.95.50 (P1-A): cursor 在 ScrollView viewport 的 y 坐标 — hot zone 检测
     @State private var viewportCursorY: CGFloat? = nil
     // V6.95.50 (P1-A): 自动滚动 task — isMarqueeActive + cursor 在 hot zone 时启动
-    @State private var autoScrollTask: Task<Void, Never>? = nil
+    // V6.96.36.1: 改 internal — 跨 extension file (PhotoGridView+AutoScroll.swift) 访问
+    //   跟 V6.96.33.2 navTick/importTick 范式一致
+    @State var autoScrollTask: Task<Void, Never>? = nil
     // V5.61-1: 防止 onChange 写入 loop——onAppear 初始化后会触发一次, 用 flag 跳过首次
     @State private var hasRestoredInitialScroll: Bool = false
 
@@ -176,35 +178,6 @@ struct PhotoGridView: View {
         return hasher.finalize()
     }
 
-    // V6.95.50 (P1-A): 自动滚动辅助函数 — Photos 范式 hot zone 边缘自动 scroll
-    //   startAutoScrollIfNeeded: 启动 task 循环, 每 0.1s 检查 cursor 位置
-    //   stopAutoScroll: cancel task
-    //   handleAutoScrollTick: 1 次 tick — 保留框架, V1.1+ 加 hot zone 检测 (P3-17: hotZoneHeight 删, 0 reader)
-    //   速度: 100ms / 次 (跟 Photos 实测 80pt/s 接近)
-    private static let autoScrollTickNs: UInt64 = 100_000_000  // 0.1s
-
-    private func startAutoScrollIfNeeded() {
-        if autoScrollTask != nil { return }
-        autoScrollTask = Task { @MainActor in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: Self.autoScrollTickNs)
-                if Task.isCancelled { break }
-                handleAutoScrollTick()
-            }
-        }
-    }
-
-    private func stopAutoScroll() {
-        autoScrollTask?.cancel()
-        autoScrollTask = nil
-    }
-
-    private func handleAutoScrollTick() {
-        // 简化: 删 .scrollDisabled 后让用户手动滚 (P1-A 基础)
-        //   SwiftUI ScrollView 不支持 native edge scroll, 真 P1-A 需要 NSScrollView wrapper
-        //   (V1.1+ 考虑, V6.95.50 时间紧, 先做基础: 允许滚)
-        // 保留 handleAutoScrollTick 框架, 后续 V1.1 可加 ScrollViewReader.scrollTo + hot zone 检测
-    }
 
     private func recomputePhotos() {
         // V4.36.6: 抽到 PhotoStats.filtered static helper——List/Timeline 视图共用
