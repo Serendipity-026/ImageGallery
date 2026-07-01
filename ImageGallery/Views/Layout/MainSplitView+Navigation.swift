@@ -11,6 +11,21 @@
 //   0 业务代码改动, 0 视觉/行为变化
 //   0 业务代码改动, 0 视觉/行为变化
 //
+//  V6.96.33 (P5+1 hotfix #24): 删 V6.96.15 自加 sidebar toggle button
+//   bug: NavigationSplitView .navigation placement 在 macOS 12+ SwiftUI 自动注入 1 个 sidebar.leading 系统级 toggle
+//        (跟 NSToolbar 联动, 跟 View > Toggle Sidebar 菜单项同步)
+//        V6.96.15 又自加 1 个 sidebar.leading button 直接 toggle @AppStorage("showSidebar")
+//        2 个 button 视觉完全一样 (都是 sidebar.leading icon), 用户实测「2 个 sidebar 按钮」撞车
+//   修: 删自加那个, 保留 system 自动注入那个
+//     - 单一来源: NavigationSplitView columnVisibility -> @AppStorage 双向同步 (MainSplitView L256-264 已做)
+//     - 状态路径减半: 删 1 条 binding 通路, bug surface 减半
+//     - Photos 真版范式: Photos.app / Finder / Mail toolbar sidebar toggle 都是 NavigationSplitView system 注入, 0 自加
+//   保留 Copy.a11yToolbarSidebar / a11yToolbarHideSidebar / a11yToolbarShowSidebar 3 个 i18n key 不删
+//     (V6.95.53 "30 个 a11y 字面量统一走 i18n" 收口产物, 未来 system toggle a11y 自定义可复用)
+//   navigationSection 内部从 3 ToolbarItem 降到 2 ToolbarItem (back+forward HStack / nav->selection Divider)
+//   0 行为变化 (system toggle 走 columnVisibility, 跟原 @AppStorage 双向同步路径一致)
+//   0 业务代码改动 (MainSplitView 的 .onChange(of: sidebarColumnVisibility) 同步逻辑 0 改)
+//
 
 import SwiftUI
 
@@ -18,43 +33,11 @@ extension MainSplitView {
     @ToolbarContentBuilder
     // V6.154: private → internal — Navigation extension 跨 file 调 (V6.143 抽 file 漏)
     func navigationSection() -> some ToolbarContent {
-        // V6.96.15 (P0-1): sidebar toggle button — Photos 真版 toolbar 最左
-        //   Photos 真版: toolbar 第 1 个 button 是 sidebar.leading 图标,点 toggle 侧栏显隐
-        //   我们之前: 只有 ⌘\ 快捷键 + View 菜单 Toggle,toolbar 上看不到 sidebar button
-        //   修: 加 placement: .navigation 的 sidebar toggle button — 视觉一眼能找到
-        //   SwiftUI 限制: macOS toolbar .navigation 位置在 .automatic 之前,系统自动跟 NSToolbar 联动
-        //   系统级 toggle (跟 NavigationSplitView 自己管理的列宽一致) — 不用我们管 binding
-        //   icon: sidebar.leading (跟 macOS 真版 Sonoma+ 完全一致)
-        //   shortcut hint: "显示/隐藏边栏 (⌘\\)" 跟 menu 同步
-        // V6.96.15 (P0-1): 用 SwiftUI @AppStorage 直接读 UserDefaults 跟 View 菜单 Toggle 同步
-        //   MainSplitView 没接 settings binding,直接 @AppStorage("showSidebar") 是最简单方案
-        //   ContentView 把 SharedSettings 注入 environment,这里读 UserDefaults 跟 menu 同步
-        //   未来如果引入全局 @Environment UserSettings,可改成更优雅的注入方式
-        ToolbarItem(placement: .navigation) {
-            Button {
-                showSidebar.toggle()
-            } label: {
-                // V6.96.27 (P2-11 polish): sidebar toggle button 加 .symbolEffect(.bounce) 反馈
-                //   之前 V6.96.15 (P0-1): sidebar toggle button 点击 toggle showSidebar, 0 视觉锤
-                //     NavigationSplitView 自身有 slide 动画 (0.3s), 但 toolbar button 0 反馈
-                //   Photos 真版 (macOS Sonoma+) sidebar toggle: 按钮 icon 不 bounce
-                //     但 Photos 真版侧栏 slide 时 toolbar 区域有微妙 column 变化提示
-                //   改: 加 .symbolEffect(.bounce.down, value: showSidebar)
-                //     showSidebar 变化触发 bounce — 视觉锤强化"侧栏已切换"
-                //     跟 V6.96.23 filter / V6.96.24 sort / V6.96.25 view mode 同模式 (P2 polish 4 段统一)
-                //   性能: 0 开销 (showSidebar binding 变化时触发, 单次 bounce)
-                Label("边栏", systemImage: "sidebar.leading")
-                    .font(.system(size: LayoutMetrics.toolbarIcon))
-                    .symbolEffect(.bounce.down, value: showSidebar)
-            }
-            .toolbarSymbolButton()
-            .help(showSidebar ? "隐藏边栏 (⌘\\)" : "显示边栏 (⌘\\)")
-            .accessibilityLabel(Copy.a11yToolbarSidebar)
-            // V6.95.53 (V-7 P3 a11y 1+2): 加 hint + focusable
-            .accessibilityHint(showSidebar ? Copy.a11yToolbarHideSidebar : Copy.a11yToolbarShowSidebar)
-            .focusable()
-            .focusEffectDisabled(false)
-        }
+        // V6.96.33 (P5+1 hotfix #24): 删 V6.96.15 自加 sidebar toggle ToolbarItem
+        //   sidebar toggle 由 NavigationSplitView .navigation placement 系统自动注入 1 个 (跟 NSToolbar + View 菜单 Toggle Sidebar 同步)
+        //   之前 V6.96.15 (P0-1) 自加的 1 个重复 button 已删 — 修「2 个 sidebar 按钮」撞车
+        //   toolbar 视觉:  [system sidebar toggle] [back] [forward] | [selection] | ... — 1 个 sidebar 按钮唯一
+        //   状态: columnVisibility -> @AppStorage("showSidebar") 双向同步, MainSplitView.swift L256-264 已做, 0 改
         // V6.96.17 (P0-2): back/forward buttons — Photos 真版 toolbar 左起第 1-2 个
         //   Photos 真版: sidebar toggle 右是 ⫷/⫸ 双按钮, 走 sidebar section 浏览历史
         //   之前: 完全没实现, 用户切 sidebar section 后无法回退
@@ -69,8 +52,9 @@ extension MainSplitView {
             //     视觉: [sidebar] [back]    [forward]  8pt+8pt=16pt 段内松, 跟 selection 段 4pt cluster 反向
             //   Photos 真版: navigation 段 (sidebar + back + forward) 视觉是 1 cluster, 内部 4-6pt
             //   修: 1 ToolbarItem 内 HStack(spacing: 4) — 跟 selection 段 (V6.96.11.1) 同 cluster 范式
-            //   sidebar toggle 留独立 ToolbarItem — 它有 .bounce(value: showSidebar) 单独 trigger,
-            //     跟 back/forward 的 .bounce(value: navTick) 不同, 合并会冲突
+            // V6.96.33 (P5+1 hotfix #24 follow-up): navigation 段顺序 = [system sidebar toggle] [back+forward]
+            //   sidebar toggle 删了 (NavigationSplitView system 注入那个仍存在, 不在 navigationSection 里)
+            //   back+forward 留单 ToolbarItem, .bounce(value: navTick) 跟原 .bounce(value: showSidebar) 路径无冲突
             HStack(spacing: 4) {
                 Button {
                     toolbarActions.onBack()
