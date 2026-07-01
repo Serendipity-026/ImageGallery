@@ -156,36 +156,6 @@ final class ContentViewModel {
 
     // MARK: - Settings 镜像 wrapper
 
-    /// V3.6.13: viewMode 包装 (从 viewModeRaw 字符串解析)
-    var viewMode: ViewMode {
-        get { ViewMode(rawValue: settings.viewModeRaw) ?? .grid }
-        set {
-            settings.viewModeRaw = newValue.rawValue
-            // V6.22.6 (Bug 1): 反向同步 layoutMode — 修 "工具栏模式跟实际视图不同步" bug
-            switch newValue {
-            case .list:     self.layoutMode = .list
-            case .grid:     self.layoutMode = .squareFit
-            case .timeline: break  // timeline 不动 layoutMode
-            }
-        }
-    }
-
-    /// V3.6.22: 外观模式
-    var appearanceMode: AppearanceMode {
-        AppearanceMode(rawValue: settings.appearanceMode) ?? .system
-    }
-
-    /// V4.13.0: 强调色 (从 accentColorID 解析)
-    var accentColor: AccentColor {
-        AccentColor(rawValue: settings.accentColorID) ?? .system
-    }
-
-    /// V5.17: 缩略图布局模式 (从 storedLayoutModeRaw 解析)
-    var layoutMode: ThumbnailLayoutMode {
-        get { ThumbnailLayoutMode(rawValue: settings.thumbnailLayoutMode) ?? .defaultValue }
-        set { settings.thumbnailLayoutMode = newValue.rawValue }
-    }
-
     // MARK: - 列宽约束
 
     // P3-9 (dead code cleanup): 删 5 个 width const (sidebarMinWidth/sidebarMaxWidth/
@@ -196,105 +166,11 @@ final class ContentViewModel {
 
     // MARK: - V5.53: Core + Import funcs
 
-    /// ⌘N 触发的创建文件夹
-    func createFolderFromAlert() {
-        let trimmed = grid.newFolderName.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let modelContext else { return }
-        let folder = Folder(name: trimmed)
-        modelContext.insert(folder)
-        modelContext.saveWithLog()
-        // V6.08: 存 UUID 而非 @Model 引用
-        sidebarSelection = .folder(folder.id)
-    }
-
-    /// V6.95.53 (V-8 P2): AppleScript "create folder" — 跳过 alert, 直接用传入 name
-    ///   跟 createFolderFromAlert 同样 pattern (insert + save + auto-select)
-    ///   区别: 不读 grid.newFolderName (UI 状态), 用 explicit parameter
-    ///   失败: 空 name / modelContext nil → return false (AppleScript 端会判定)
-    ///   返回: true (成功) / false (失败)
-    @discardableResult
-    func createFolderFromName(_ name: String) -> Bool {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let modelContext else { return false }
-        let folder = Folder(name: trimmed)
-        modelContext.insert(folder)
-        modelContext.saveWithLog()
-        // 跟 createFolderFromAlert 一样, auto-select 新 folder
-        sidebarSelection = .folder(folder.id)
-        Logger.app.info("V6.95.53: createFolderFromName \(trimmed, privacy: .public) — success")
-        return true
-    }
-
-    /// P4.1.1: 创建智能文件夹 — V1 简化: 不走 undo (跟 Folder create 一致)
-    ///   auto-select 跟 Photos.app Smart Album 范式一致
-    func createSmartFolder(name: String, iconName: String, filterState: FilterState) {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let modelContext else { return }
-        let nextOrder = (grid.smartFoldersCache.map(\.order).max() ?? -1) + 1
-        let sf = SmartFolder(
-            name: trimmed,
-            iconName: iconName,
-            filterState: filterState,
-            order: nextOrder
-        )
-        modelContext.insert(sf)
-        modelContext.saveWithLog()
-        // P4.1.1: auto-select 刚创建的 smart folder
-        sidebarSelection = .smartFolder(sf.id)
-    }
-
     /// 切换当前排序方向
     func toggleSortDirection() {
         grid.sortOption = grid.sortOption.toggledDirection
     }
 
-    // V6.95.1: 沉浸式视图内删除当前 photo
-    //   跟 grid.deleteSinglePhoto 区别:
-    //     - 走当前 immersive photo (currentIndex snapshot), 不是 grid selection
-    //     - 不依赖 singleSelectedPhoto 状态 (immersive view 期间 grid selection 可能清空)
-    //   行为: RecycleBinService.recycle (跟主流程一致) + 显示 toast + 同步 push undo
-    //   删完不自动 dismiss (用户可能想继续翻看剩余照片), 改 currentIndex 由 ImmersivePhotoView 自己处理
-    func immersiveDelete(photo: Photo) {
-        // V6.95.1: 走 RecycleBinService.recycle — 返回 Void, saveWithLog 失败通过 service.onError 上抛
-        //   之前误以为 recycle 返回 Bool (像 performOnSelectedTrash), 实际签名是 Void
-        //   错误已通过 onError: { msg in showToast(msg, type: .error) } 走 toast 通道, 此处不需再 guard
-        guard let modelContext else { return }
-        // V6.161 (C21 错误处理统一): 走 present(GalleryError.recycleBinFailed) 替代 String(describing:) 反模式
-        //   旧 V6.95.1 走 String(describing: err) 丢 Error type + recovery 决策 + severity 路由
-        //   新 present(_:) 收口 1 行, 走 .transient severity → enqueueToast(type: .error, duration: .long)
-        //   operation: "recycle" 让 technicalDetail 包含具体操作 (recycle / restore / purge 等)
-        let service = RecycleBinService(
-            storage: .shared,
-            modelContext: modelContext,
-            onError: { [weak self] err in
-                self?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: err))
-            }
-        )
-        service.recycle(photo)
-        let capturedPhoto = photo
-        let undo: () -> Void = { [weak self] in
-            guard let self else { return }
-            guard let modelContext = self.modelContext else { return }
-            RecycleBinService(storage: .shared, modelContext: modelContext).restore(capturedPhoto)
-        }
-        undoManager.registerUndoOnly(description: Copy.undoDeleteOne, undo: undo)
-        // V6.95.1: 显式参数标签 — enqueueToast 4 个参数全部命名, 避免类型推断歧义
-        //   .info / .normal 是不同 enum case 但都在 model namespace 下, 位置参数推断有时失败
-        enqueueToast(
-            Copy.movedToRecycleBin(1, retentionDays: settings.trashRetentionDays),
-            type: .info,
-            duration: .normal,
-            undoAction: undo
-        )
-    }
-
-    /// ─── 启动时清理过期回收站项（V3.6 NEW）───
-    func purgeExpiredTrashOnStartup() {
-        let days = TrashRetentionDays(rawValue: settings.trashRetentionDays) ?? .defaultValue
-        guard let modelContext else { return }
-        let service = RecycleBinService(storage: .shared, modelContext: modelContext)
-        service.purgeExpired(retentionDays: days.rawValue)
-    }
 
     // MARK: - V6.28.1: 导入业务 (startImport/handleDropImport/importPhotos) 迁 ImportViewModel
 
