@@ -796,22 +796,3 @@ struct PhotoThumbnailView: View {
     }
 }
 
-// V6.22.8: 条件 .draggable modifier — Photos.app 范式
-//   只在 cell 已选中时启用 .draggable (item drag 到 Finder / sidebar folder)
-//   未选 cell 拖 = 让父 VStack 的 marqueeSelectionGesture 接管 (selection 替换)
-//   之前无条件 .draggable → AppKit NSItemProvider 抢父 simultaneousGesture 的 DragGesture.onEnded
-//   → marquee 选区不应用 (selection 不变)
-//   SwiftUI .draggable 不直接支持 Optional payload, 用 ViewModifier 包装实现条件应用
-struct ConditionalDraggableModifier<Preview: View>: ViewModifier {
-    let isDraggable: Bool  // cell 是否已选中
-    let payload: PhotoDragItem
-    @ViewBuilder let preview: () -> Preview
-
-    func body(content: Content) -> some View {
-        if isDraggable {
-            content.draggable(payload) { preview() }
-        } else {
-            content
-        }
-    }
-}
