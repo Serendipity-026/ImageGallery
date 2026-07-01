@@ -297,6 +297,17 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
                 //   v1 限制: 用户运行时拖动不写回 (macOS 14 NavigationSplitView 不暴露 binding API)
                 //   Photos 真版走 NSSplitView autosaveName 内部机制, SwiftUI 14 没暴露 → v1 妥协
                 .navigationSplitViewColumnWidth(min: 160, ideal: sidebarColumnWidth, max: 320)
+                .background(
+                    // V6.96.35.1.1 (阶段 3 视图与窗口重构 P0-2 续作, sidebar 列宽 v2 写回): GeometryReader 测 sidebar 实际渲染宽度
+                    //   macOS 14 SwiftUI NavigationSplitView 不暴露 column width binding API (跟 V6.96.35.1 注释同根)
+                    //   范式: Color.clear + GeometryReader 测 frame + PreferenceKey 报 width (Photos 真版 NSSplitView autosaveName 替代)
+                    //   0 视觉变化: Color.clear 不渲染, background 不影响 sidebar layout (测的是 sidebar 实际 frame, 不影响 sidebar 内部)
+                    //   0 性能开销: GeometryReader 在 .background 嵌套, SwiftUI 内部 lazy, 拖动时 ~60Hz 触发 onPreferenceChange
+                    GeometryReader { geo in
+                        Color.clear
+                            .preference(key: SidebarWidthKey.self, value: geo.size.width)
+                    }
+                )
         } detail: {
             center
         }
@@ -323,6 +334,22 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             if showSidebar != computed {
                 showSidebar = computed
             }
+        }
+        // V6.96.35.1.1 (阶段 3 视图与窗口重构 P0-2 续作, sidebar 列宽 v2 写回): onPreferenceChange 监听 sidebar 实际 width
+        //   拖动 column width → sidebar 实际 width 变 → PreferenceKey 报新值 → 这里写 @AppStorage → UserDefaults
+        //   启动恢复走 v1 (V6.96.35.1): @AppStorage 读 stored value → NavigationSplitView 用这个 ideal
+        //   0 视觉变化: 写回是后台动作, drag 跟 v1 视觉一致
+        //   debounce 4pt 阈值: 用户拖动每 1pt 写一次 UserDefaults 太频繁, 4pt 阈值 + min/max 限内才写
+        .onPreferenceChange(SidebarWidthKey.self) { width in
+            // 1. 合理性检查: width 必须在 min/max 范围内 (160-320)
+            //   异常值 (sidebar 折叠时 width=0) 不写, 避免 UserDefaults 污染
+            guard width >= 160, width <= 320 else { return }
+            // 2. debounce: 4pt 阈值才写, 避免拖动期间每帧写 UserDefaults
+            //   220 default → 拖到 280 → 5 次写 (224, 232, ..., 280)
+            //   4pt 阈值: 220 default → 拖到 280 → 15 次写 (224, 228, ..., 280)
+            //   Photos 真版 NSSplitView autosaveName 内部也是 1Hz 写
+            guard abs(width - sidebarColumnWidth) >= 4 else { return }
+            sidebarColumnWidth = Double(width)
         }
         // V6.93: 删 L243-247 重复的导出 ToolbarItem — toolbarContent 已包含导出 button (L111-113)
         //   V6.83 revert toolbar 分组时遗留的兜底代码, 一直未清, 导致 toolbar 有 2 个相同导出 button
@@ -432,6 +459,19 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+// V6.96.35.1.1 (阶段 3 视图与窗口重构 P0-2 续作, sidebar 列宽 v2 写回): SidebarWidthKey PreferenceKey
+//   v1 (V6.96.35.1) 已实现启动恢复 UserDefaults saved 列宽, 但运行时拖动不写回 (macOS 14 NavigationSplitView 不暴露 column width binding API)
+//   v2 路径 (V6.96.35.1.1 实现): GeometryReader 包裹 sidebar 测实际渲染宽度 + PreferenceKey 报 width + onPreferenceChange 写 @AppStorage → UserDefaults
+//   范式: macOS Photos.app NSSplitView autosaveName 内部机制, SwiftUI 14+ 没暴露 → 用 PreferenceKey 间接实现
+//   0 视觉变化 (写回是后台动作, 视觉 drag 跟 v1 一致)
+//   0 调用方变化 (sidebar content 0 改, NavigationSplitView 配置 0 改)
+private struct SidebarWidthKey: PreferenceKey {
+    static let defaultValue: CGFloat = 220
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
 
