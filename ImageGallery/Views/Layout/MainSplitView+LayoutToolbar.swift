@@ -32,6 +32,23 @@
 //   0 业务代码改动 (button action 0 改, .symbolEffect trigger value: thumbnailSize 0 改)
 //   视觉: zoom 段 24×24 -> 28×28 (跟其他段 default 28pt 对齐), 14 个 button + 2 个 zoom button = 16 个 button 全部 28×28
 //
+//  V6.96.34.6 (P0 toolbar style system 收口, 阶段 2.x polish): 删 zoom 段 Capsule 浮岛背景
+//   之前 V6.96.3: zoom 段外加 Capsule().fill(.quaternary.opacity(0.6)) + .padding(.h, 2) + .padding(.v, 2)
+//     当时为了让 zoom 段视觉权重提升 (50% → 60% opacity), 跟其他 5 段 (nav/selection/view/filter/import) 区分
+//   bug: 1 个段用 capsule 浮岛, 其他 5 段都靠段间 1pt × 18pt Divider (overlay tertiary 0.3) 视觉分组
+//     toolbar 6 段视觉规范不统一 — 1 段用 capsule 浮岛, 5 段用 Divider separator
+//   Photos 真版 (macOS Sonoma+): 0 个段用 capsule 浮岛, 全用 1pt × 18pt Divider 段间 separator
+//   改: 删 capsule 浮岛 + 删 .padding(.h, 2) + 删 .padding(.v, 2) + 合并双重 HStack wrapping 成 1 层 HStack
+//     - 段内 [-]/[+] 之间的 1pt × 14pt Divider (overlay tertiary 0.4) 保留 → 段内仍视觉分组
+//     - 段间 selection↔zoom 跟 zoom↔filter 的 1pt × 18pt Divider (overlay tertiary 0.3) 保留 → 段间仍视觉分组
+//     - 段前 16pt Color.clear spacer ToolbarItem (V6.96.5) 保留 → 段前空隙
+//   视觉: 6 段视觉规范完全统一, 全部走 1pt Divider 段间 separator
+//     14 button + 2 zoom button = 16 button 全部 28×28 frame + 15pt regular (ToolbarIconStyle 统一)
+//     toolbar 视觉: [nav] | [selection] | [zoom] | [view+filter] | [import+share+cancel]
+//   0 业务代码改动 (button action 0 改, .symbolEffect trigger value: thumbnailSize 0 改, .help() 0 改)
+//   风险 (中等, 已评估): user 可能视觉依赖 capsule 作为「zoom 段边界」心理暗示 — Photos 真版无 capsule, HIG 一致
+//   视觉验证: 删 capsule 后 zoom 段 button 间距跟其他段 button 间距一致, 段内 1pt Divider 自带 [-]/[+] 分组
+//
 
 import SwiftUI
 
@@ -57,8 +74,11 @@ extension MainSplitView {
             //   V6.96.3 用了 leading visible Divider 跟 selection 段视觉冲突
             //   V6.96.4 改用 .padding(.leading, 12) 但 SwiftUI 经常 strip 掉
             //   V6.96.5 改用独立 16pt Color.clear ToolbarItem (在 toolbarContent 里,见上)
+            // V6.96.34.6: 删外层 HStack wrapping + 删 .padding(.h, 2) + .padding(.v, 2) + Capsule 浮岛
+            //   合并双重 HStack -> 1 层 HStack, 直接平铺 [-]/[+] button + 段内 1pt Divider
+            //   跟其他 5 段 (selection/view/filter/import/nav) 视觉规范完全统一
+            //   1 个段走 1 层 HStack (selection 段也是 1 层 HStack), toolbar 6 段结构对齐
             HStack(spacing: 0) {
-                HStack(spacing: 0) {
                     // 左 button — smaller (Photos 真版: minus.magnifyingglass, 12pt regular)
                     // V6.96.33.1 (P5+1 hotfix #24.1): icon chevron.left -> minus.magnifyingglass
                     //   修「nav 段 chevron 跟 zoom 段 chevron 视觉撞车」— +/- 跟 chevron 视觉不撞
@@ -124,13 +144,6 @@ extension MainSplitView {
                     .accessibilityHint(Copy.a11yToolbarZoomInHint)
                     .focusable()
                     .focusEffectDisabled(false)
-                }
-                .padding(.horizontal, 2)
-                .padding(.vertical, 2)
-                .background(
-                    // V6.96.3: 50% → 60% opacity — zoom 段视觉权重进一步提升
-                    Capsule().fill(.quaternary.opacity(0.6))
-                )
             }
             // V6.96.5: 段前 0pt padding (改用独立 spacer ToolbarItem 加大视觉空隙)
             //   .padding(.leading, 12) 在 ToolbarItem 内可能被 SwiftUI 忽略 / 不生效
