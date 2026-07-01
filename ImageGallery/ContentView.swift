@@ -191,42 +191,6 @@ struct ContentView: View {
     //   撤回, 保留在 ContentView 内——20 行不值得做跨文件重构
     var body: some View { bodyContent }
 
-    // V6.39.1: 双击行为 — 读 settings.appDoubleClickAction 决定走 immersive 或 NSWorkspace.open (QuickLook via Preview.app)
-    //   默认 .immersive (跟 V6.39.0 之前完全兼容), 可选 .quickLook 让系统 Preview.app 打开
-    private func handlePhotoDoubleTap(_ photo: Photo) {
-        switch settings.appDoubleClickAction {
-        case .immersive:
-            model.grid.enterImmersive(photo)
-        case .quickLook:
-            // V6.39.1: NSWorkspace.open 在系统默认 app (Preview.app) 打开 — 简单可靠
-            //   跟 macOS Finder 空格 Quick Look 行为一致 (Finder 用 QLPreviewPanel, app 跨进程时 Preview.app)
-            //   关闭 Preview.app 自动回到 app
-            NSWorkspace.shared.open(photo.fileURL)
-        }
-    }
-
-    // V6.19.3 (P0 #13): 删 14 个 1-line forwarder (enqueueToast/scheduleDismiss/showToast/
-    //   handleDelete/handleTap/goPrev/goNext/zoomIn/zoomOut/resetThumbnailSize/
-    //   showQuickLook/titlebarAccessoryTooltip/purgeExpiredTrashOnStartup/startImport)——caller 走 model.X() 闭包
-    //   保留: 全部注释 (业务背景, 未来 reader 看 V4.x 历史)
-
-    // V5.42: 旧 QLPreviewPanel 实现删除（QuickLookPreviewController.swift + QuickLookBridge）
-    // V6.19.0 (P0 #7): ⌘Y 走 Immersive (跟 Photos.app 一致), 不恢复 QLPreviewPanel
-
-    // ─── 拖入导入 (V5.39.6 NEW) ───
-    /// Finder 拖文件 / 文件夹到 grid 任何位置直接导入
-    // V6.19.3 (P0 #13): 删 22 个 1-line forwarder (handleDropImport/runImportWithDuplicateCheck/
-    //   confirmSkipDuplicates/confirmImportAllDuplicates/cancelDuplicateImport/importPhotos/
-    //   handleDrop/clearSelectionOnFilterChange/deleteSinglePhoto/batchDelete/batchMove/batchAddTag/
-    //   batchSetRating/batchExport/uniqueDestinationForBatchExport/performOnSelectedTrash/
-    //   restoreSelectedFromTrash/permanentDeleteSelected/emptyTrash/keepNewestPerDuplicateGroup/
-    //   serializeSelection/restoreSelection)——caller 走 model.X() 闭包
-    //   保留: 全部业务注释
-    //
-    // V6.20.0 (code audit fix #2 + #10): 删 supportedImageExtensions static + expandFolders static
-    //   两者都是死代码 (0 caller, ContentViewModel 已有同 signature 实现)
-    //   expandFolders `Self.expandFolders(urls)` = 自己 → 无限递归, 任何未来 caller 直接 stack overflow
-    //   拖入逻辑用 ImportViewModel.supportedImageExtensions / ImportViewModel.expandFolders (有 symlink 防护)
 }
 
 #Preview {
@@ -234,6 +198,3 @@ struct ContentView: View {
         .frame(width: 1000, height: 700)
 }
 
-// MARK: - V4.8.1: NSToolbar 桥接 extension (V5.51-6: 已抽到 Views/ContentView+ToolbarSync.swift; V6.105: 路径注释未变)
-
-// MARK: - V4.10.0: window chrome + NSToolbar 桥接 extension (V5.51-7: 已抽到 Views/ContentView+WindowChrome.swift; V6.105: 路径注释未变)
