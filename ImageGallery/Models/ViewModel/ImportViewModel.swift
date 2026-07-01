@@ -56,16 +56,6 @@ final class ImportViewModel {
 
     // MARK: - Import 状态字段
 
-    /// V3.6 导入进度 (V5.53 搬过来——startImport/importPhotos 都需要)
-    var importProgress: ImportProgress? = nil
-    var importDuplicateCheck: ImageImporter.DuplicateCheckResult? = nil
-    var pendingImportURLs: [URL] = []
-
-    // V6.96.10 (P0-3): 当前 import Task 引用 — cancelImport 用来中断跑了一半的导入
-    //   之前 V6.28.1: Task 是 fire-and-forget,UI 无 cancel 入口
-    //   改造: startImport/runImportWithDuplicateCheck 启动时存 Task,importPhotos 完成后清
-    //   取消时 task.cancel() → importPhotos 内部 checkCancellation → 退出
-    @ObservationIgnored private var currentImportTask: Task<Void, Never>?
 
     // MARK: - Init
 
@@ -302,68 +292,4 @@ final class ImportViewModel {
         }
     }
 
-    /// V4.49.0: 拖入时支持的图像扩展名
-    static let supportedImageExtensions: Set<String> = [
-        "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp"
-    ]
-
-    /// Finder 拖拽导入
-    func handleDrop(providers: [NSItemProvider]) -> Bool {
-        let group = DispatchGroup()
-        let lock = NSLock()
-        var urls: [URL] = []
-
-        for provider in providers {
-            group.enter()
-            provider.loadDataRepresentation(forTypeIdentifier: "public.file-url") { data, _ in
-                defer { group.leave() }
-                guard let data = data,
-                      let url = URL(dataRepresentation: data, relativeTo: nil) else { return }
-                let expanded = Self.expandFolders([url])
-                lock.lock()
-                urls.append(contentsOf: expanded)
-                lock.unlock()
-            }
-        }
-
-        group.notify(queue: .main) {
-            let imageURLs = urls.filter { Self.supportedImageExtensions.contains($0.pathExtension.lowercased()) }
-            guard !imageURLs.isEmpty else { return }
-            self.runImportWithDuplicateCheck(urls: imageURLs)
-        }
-
-        return true
-    }
-
-    /// V4.49.0: 递归展开文件夹
-    static func expandFolders(_ urls: [URL]) -> [URL] {
-        // V6.09: 防 symlink 循环——contentsOfDirectory + 递归无 cycle 检测
-        var visited = Set<URL>()
-        var result: [URL] = []
-        expandFolders(urls, into: &result, visited: &visited)
-        return result
-    }
-
-    private static func expandFolders(_ urls: [URL], into result: inout [URL], visited: inout Set<URL>) {
-        let fileManager = FileManager.default
-        for url in urls {
-            let canonical = url.standardizedFileURL.resolvingSymlinksInPath()
-            if visited.contains(canonical) { continue }
-            visited.insert(canonical)
-
-            var isDir: ObjCBool = false
-            guard fileManager.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
-            if isDir.boolValue {
-                if let contents = try? fileManager.contentsOfDirectory(
-                    at: url,
-                    includingPropertiesForKeys: [.isRegularFileKey],
-                    options: [.skipsHiddenFiles]
-                ) {
-                    expandFolders(contents, into: &result, visited: &visited)
-                }
-            } else {
-                result.append(url)
-            }
-        }
-    }
 }
