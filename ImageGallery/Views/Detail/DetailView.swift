@@ -6,6 +6,34 @@
 //  顶部带"上一张/下一张"导航，方便连续翻看。
 //
 
+//
+//  DetailView.swift
+//  ImageGallery
+//
+//  V6.115 (R-15a follow-up): 抽 3 sub-struct 到独立 file
+//    - RatingStarsView (49 行) -> RatingStarsView.swift
+//    - TagChip (37 行)         -> TagChip.swift
+//    - FlowLayout (62 行)      -> FlowLayout.swift
+//  抽完后 DetailView.swift 788 → 627 行, sub-struct 单独 file 利于 preview + 测试
+//  access control: private struct RatingStarsView 改 internal (默认, 跨 file 可见)
+//
+//  (原 file 头保留, DetailView 主体结构不变)
+//
+//  V6.117 (R-7 follow-up): 抽 3 个 helper view 到独立 file
+//    - detailCard<Content> (14 行)  -> DetailCard.swift
+//    - detailNavButton (16 行)       -> DetailNavButton.swift
+//    - infoRow (24 行)              -> InfoRow.swift
+//  抽完后 DetailView.swift 642 → 588 行, helper 集中到 Views/Detail/ 利于 preview + 测试
+//  跟 R-15a 同 pattern: private func/method 升级为 internal struct, 跨 file 可见
+//  access control: private func → internal struct (默认, 跨 file 可见), 0 业务逻辑改动
+//
+//  V6.123 (R-13 a11y P0-b): 加 4-5 a11y modifier
+//    - body 末尾加整体 landmark (跟 V6.122 PhotoGridView 同 pattern: .contain + Label + Value + isHeader)
+//    - infoCard 重命名 button 加 .accessibilityHint(Copy.a11yRenamePhoto) 补充动作
+//    - operationsCard 删除 button 加 .accessibilityHint(Copy.a11yDeletePhoto) 补充动作
+//    - TagChip 已在 V6.123 段加 a11y (3 modifier: hidden decorative + combine + label)
+//    0 业务逻辑改动
+//
 import SwiftUI
 import os  // V4.9.5: Logger.imageIO for async load failure
 import SwiftData
@@ -105,6 +133,18 @@ struct DetailView: View {
             }
             .padding(.top, Spacing.lg)
         }
+        // V6.123 (a11y P0-b): detail 整体 a11y landmark
+        //   .contain 保留 child focus (TagChip / RatingStarsView a11y 不受影响)
+        //   VoiceOver 进 detail 时朗读 "图片详情, 第 N 张, 共 M 张, 标题" 1 次
+        //   跟 V6.122 PhotoGridView V6.123 a11y landmark 同 pattern
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.a11yDetailLabel)
+        .accessibilityValue(
+            totalCount > 0
+                ? Copy.photoPosition(current: currentIndex, total: totalCount)
+                : ""
+        )
+        .accessibilityAddTraits(.isHeader)
         // V4.1.0d: 改用 .regularMaterial——与侧栏、主工具栏统一
         //   整个控制区 = 半透明毛玻璃；主区 = opaque canvas（照片焦点）
         // V4.21.0: 撤回 V4.18.0 .glassEffect(.regular)——同 SidebarView
@@ -154,304 +194,50 @@ struct DetailView: View {
 
     // MARK: - 卡片组件（V3.5.21 / V4.5.0 重写）
 
-    /// 通用卡片容器
-    ///
-    /// V3.5.21 原版：cardBackground 填充 + 0.5pt cardBorder 描边
-    /// V4.5.0 重写：删双层背景 + 边框
-    ///   原因：detail panel 已用 .regularMaterial 整体 vibrancy，再加 cardBackground 是
-    ///        双层背景叠加 → 4 个 card 形成 4 个浅灰圆角 + 4 圈细灰边 = 「卡片浅框」幽灵
-    ///        （与 V4.4.5 cell 浅框同源）
-    ///   现在：仅保留 padding，分隔靠外层 VStack(spacing: Spacing.md) 自然间距
-    ///        + 各 card 内部字体层级（headline / secondary / caption）形成视觉层次
-    ///        Photos.app detail panel 同款做法
-    private func detailCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        // V4.35.x: leading 16pt / trailing 20pt——右侧多 4pt 呼吸空间
-        //   旧 .padding(.horizontal, Spacing.lg) 双向 16pt → 内容右侧贴 material 右边缘显局促
-        //   改不对称 padding → 内容视觉"靠左内缩"，与 material 右边缘留 4pt 空白
-        //   保持 detail panel material 满宽贴窗口边（Photos 风格），仅内容内缩
-        content()
-            .padding(.leading, Spacing.lg)     // 16pt
-            .padding(.trailing, Spacing.xl)    // 20pt
-            .padding(.vertical, Spacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     /// 1️⃣ 大图卡
     private var bigImageCard: some View {
-        Group {
-            if let nsImage = bigImage {
-                // V4.35.0: 加 GeometryReader 读 bigImageCard section 实际尺寸
-                //   V4.34.0 失误: image .frame(maxWidth: .infinity) 单方向 fit
-                //   image 撑满父 width (detail panel 可见 width ~500pt)
-                //   但 detail panel 实际 visible width < 500pt (被 toolbar / status bar 占)
-                //   → image 渲染 width > visible width → 右溢出被切
-                // V4.35.0 修复: image 用 GeometryReader 读 bigImageCard section 实际尺寸
-                //   .frame(maxWidth: cardGeo.size.width, maxHeight: cardGeo.size.height)
-                //   + aspectRatio(.fit) 按 min(width, height) 缩放
-                //   bigImageCard section 实际 (detail panel 可见 width, 0.60 × visible height)
-                //   1080×1503 竖向图: min(width, height) 按 bigImageCard 实际尺寸算
-                //   image 不超 detail panel 右边界 + 不拉伸
-                GeometryReader { cardGeo in
-                    Image(nsImage: nsImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: cardGeo.size.width, maxHeight: cardGeo.size.height)
-                        .id("bigImage")
-                }
-            } else if bigImageLoadFailed {
-                // V6.54 (design polish): 错误态加 caption + '在 Finder 中显示' button
-                //   之前只显示 SF Symbol triangle — 用户看不出'加载失败 vs 文件被删 vs 权限不足'
-                //   现在: icon + 1 行 caption ('无法读取文件') + 1 个 button (NSWorkspace.open photo.fileURL.dirname)
-                //   Photos 真版 detail panel 错误态: icon + reason + recovery action
-                VStack(spacing: Spacing.md) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(Typography.emptyStateIcon)
-                        .foregroundStyle(.tertiary)
-                    Text(Copy.detailLoadFailed)
-                        .font(Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button {
-                        // NSWorkspace.open fileURL.dirname — Finder 显示该目录, 用户可手动检查文件
-                        NSWorkspace.shared.open(photo.fileURL.deletingLastPathComponent())
-                    } label: {
-                        Label(Copy.detailShowInFinder, systemImage: IconNames.folder)
-                            .font(Typography.caption)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-                .padding(Spacing.md)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.md)
-                        .fill(Palette.cellFilled.opacity(0.3))
-                )
-            } else {
-                // V4.9.5: 加载中——Shimmer 占位（V4.4.0 Shimmer 复用）
-                // 2026-06-29 polish (BIG-IMAGE-PAGE-AUDIT 问题 6): Shimmer 加载时显示 width × height
-                //   之前: Shimmer 加载中无尺寸信息, 用户不知道这张图多大
-                //   加载完才显示 1080x1920 (infoCard 里)
-                //   现在: Shimmer 同时显示 width × height caption, 跟最终 infoCard 提前对齐
-                //   width × height 从 model 拿 (不需要等 image 加载完)
-                ZStack {
-                    RoundedRectangle(cornerRadius: Radius.md)
-                        .fill(Palette.cellFilled)
-                        .frame(maxWidth: .infinity)
-                        .modifier(Shimmer(duration: 0.9))
-                    if photo.width > 0 && photo.height > 0 {
-                        Text("\(photo.width) × \(photo.height)")
-                            .font(Typography.captionMono)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-        // V4.25.0: 删 maxHeight 360——大图按 aspectRatio 完整显示
-        //   V4.4.0 当时限制 360pt 是 "占 50% 高度"——但 360pt 固定值不随窗口高度变
-        //   大图竖向 1080×1621 在 detail panel 280pt 宽度下, height = 420pt——超过 360pt 被裁剪
-        //   macOS Photos 实际: 大图按 aspectRatio 完整显示 + 整个 detail panel 滚动
-        //   删 maxHeight 限制——大图按 fit 缩放到 detail panel 宽度 + 高度由 aspectRatio 决定
-        .frame(maxWidth: .infinity)
-        // 2026-06-29 polish (BIG-IMAGE-PAGE-AUDIT 问题 4): 大图左右 8pt 呼吸感
-        //   之前: 大图 0 padding 紧贴 detail panel 左边缘, 视觉"挤"
-        //   macOS Photos 真版: detail panel 大图左右 8-12pt padding, 留 material 边缘呼吸
-        .padding(.horizontal, Spacing.sm)
-        // V4.9.5: async 加载——photo.id 变化时自动取消旧任务
-        .task(id: photo.id) {
-            bigImage = nil
-            bigImageLoadFailed = false
-            bigImage = await ImageLoader.loadImageAsync(
-                at: photo.fileURL,
-                maxPixelSize: 2000
-            )
-            if bigImage == nil {
-                bigImageLoadFailed = true
-                Logger.imageIO.error("DetailView loadImageAsync failed: \(photo.fileURL.path, privacy: .public)")
-            }
-        }
-        // V4.17.0: photo 切换时 opacity + scale spring 过渡
-        //   旧实现: opacity + scale(0.95) + Animations.bouncy 0.4s spring
-        //   抖动感 (用户切换图片感觉"抖"一下) — Photos 真版不缩放
-        // 2026-06-29 polish (BIG-IMAGE-PAGE-AUDIT 问题 1):
-        //   改纯 .transition(.opacity) + Animations.quick (0.15s easeInOut)
-        //   跟 macOS Photos 真版 detail panel 切换一致 — 平滑淡入淡出, 不抖
-        .id(photo.id)
-        .transition(.opacity)
-        .animation(Animations.quick, value: photo.id)
-        // macOS Quick Look 风格：大图无边框、无卡片背景
-        // 2026-06-29 polish (BIG-IMAGE-PAGE-AUDIT 问题 3): chevron 改 .overlay alignment
-        //   之前: HStack { 左chevron + Spacer + 索引 + Spacer + 右chevron } 居中底部
-        //   chevron 在大图底部居中两端, 跟大图视觉"不连接" — 用户看不出是翻页
-        //   macOS Photos 真版: chevron 贴大图左右边缘, 索引居中底部
-        //   现在: 索引保留 .overlay(.bottom) 居中, chevron 改用 .overlay(.leading/.trailing) 贴边
-        .overlay(alignment: .leading) {
-            detailNavButton(systemName: "chevron.left", help: Copy.detailPrevHelp) {
-                onPrev()
-            }
-            .disabled(!canPrev)
-            .opacity(canPrev ? 0.9 : 0.2)
-            .padding(.leading, Spacing.sm)
-        }
-        .overlay(alignment: .trailing) {
-            detailNavButton(systemName: "chevron.right", help: Copy.detailNextHelp) {
-                onNext()
-            }
-            .disabled(!canNext)
-            .opacity(canNext ? 0.9 : 0.2)
-            .padding(.trailing, Spacing.sm)
-        }
-        .overlay(alignment: .bottom) {
-            if totalCount > 0 {
-                Text(Copy.photoPosition(current: currentIndex, total: totalCount))
-                    .font(Typography.captionMono)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, Spacing.sm)
-                    .padding(.vertical, Spacing.xs)
-                    // V4.21.0: 撤回 .glassEffect——macOS 26 单 view 视觉副作用
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.bottom, Spacing.sm)
-            }
-        }
-    }
-
-    /// 详情导航按钮（← / →）
-    private func detailNavButton(
-        systemName: String,
-        help: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(Typography.detailLabel)
-                .foregroundStyle(.white)
-                .frame(width: 26, height: 26)
-                // V4.21.0: 撤回 .glassEffect——macOS 26 单 view 视觉副作用
-                .background(.ultraThinMaterial, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .help(help)
+        // V6.129: 抽到 DetailBigImageCard.swift 独立 struct
+        DetailBigImageCard(
+            photo: photo,
+            bigImage: $bigImage,
+            bigImageLoadFailed: $bigImageLoadFailed,
+            onPrev: onPrev,
+            onNext: onNext,
+            canPrev: canPrev,
+            canNext: canNext,
+            currentIndex: currentIndex,
+            totalCount: totalCount
+        )
     }
 
     /// 2️⃣ 信息卡（文件名 + 元数据）
     private var infoCard: some View {
-        detailCard {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                // 文件名（标题级 + 重命名按钮）
-                // V4.5.0: 字号 .title3.semibold → .headline（13pt semibold，窄 panel 不换行）
-                //         重命名按钮 .plain → .borderless（hover 出系统圆角灰底，可识别为按钮）
-                HStack(spacing: Spacing.sm) {
-                    HighlightedText(text: photo.filename, query: searchText)
-                        .font(Typography.headline)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        // V6.58 (audit P1.3): capture renameTarget = photo at alert-open
-                        //   之前 `newFileName = photo.filename` 在 photo 切换时失同步:
-                        //   按 ← → photo 变 B 但 newFileName 仍是 A 的名字 → 改错照片
-                        renameTarget = photo
-                        newFileName = photo.filename
-                        showingRenameAlert = true
-                    } label: {
-                        Image(systemName: "pencil")
-                            .font(Typography.body)
-                    }
-                    .buttonStyle(.borderless)
-                    .help(Copy.renamePhotoTitle)
-                    .fixedSize()  // 不被 Spacer 挤压
-                }
-
-                // macOS 原生 info 面板不用 Divider，用 spacing 自然分隔
-
-                // 元数据 grid（2 列：图标 + 内容）
-                // V6.52 (design polish): row spacing xs(4) → sm(8) — 之前 4pt 太挤, 字段读起来"挤在一起"
-                //   + icon font caption(11pt) → caption2(9pt) — icon 二级化, 不抢字段值
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    if let folder = photo.folder {
-                        infoRow(icon: "folder", text: folder.name)
-                    }
-                    if photo.width > 0 && photo.height > 0 {
-                        let dim = "\(photo.width) × \(photo.height)"
-                        infoRow(icon: "ruler", text: dim, mono: true)
-                    }
-                    infoRow(icon: "doc", text: formatFileSize(photo.fileSize), mono: true)
-                    infoRow(icon: "calendar", text: formatDate(photo.importedAt), mono: true)
-                }
+        // V6.129: 抽到 DetailInfoCard.swift 独立 struct
+        DetailInfoCard(
+            photo: photo,
+            searchText: searchText,
+            onRenameTap: {
+                // V6.58 (audit P1.3): capture renameTarget = photo at alert-open
+                //   之前 `newFileName = photo.filename` 在 photo 切换时失同步:
+                //   按 ← → photo 变 B 但 newFileName 仍是 A 的名字 → 改错照片
+                renameTarget = photo
+                newFileName = photo.filename
+                showingRenameAlert = true
             }
-        }
-    }
-
-    /// 信息行（图标 + 文字）
-    /// V6.52 (design polish): icon font caption(11pt) → caption2 — icon 二级化不抢字段值
-    ///   字段值用 .primary (之前已对), 视觉层级 icon < value 更清晰
-    private func infoRow(icon: String, text: String, mono: Bool = false) -> some View {
-        HStack(spacing: Spacing.sm) {
-            Image(systemName: icon)
-                    .font(Typography.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14)
-            if mono {
-                Text(text)
-                    .font(Typography.captionMono)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Text(text)
-                    .font(Typography.caption)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        )
     }
 
     /// 4️⃣ 标签卡
     private var tagsCard: some View {
-        detailCard {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                HStack {
-                    Text(Copy.tagLabel)
-                        .font(Typography.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button {
-                        newTagName = ""
-                        showingAddTagAlert = true
-                    } label: {
-                        Image(systemName: "plus.circle")
-                            .font(Typography.body)
-                            .foregroundStyle(.tint)
-                    }
-                    .buttonStyle(.borderless)
-                    .help(Copy.addTag)
-                }
-
-                if photo.tags.isEmpty {
-                    HStack {
-                        Image(systemName: "tag")
-                            .font(Typography.caption)
-                            .foregroundStyle(.tertiary)
-                        Text(Copy.addTagHint)
-                            .font(Typography.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(.vertical, Spacing.xs)
-                } else {
-                    FlowLayout(spacing: Spacing.xsPlus) {
-                        ForEach(photo.tags) { tag in
-                            TagChip(tag: tag) {
-                                removeTag(tag)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        // V6.129: 抽到 DetailTagsCard.swift 独立 struct
+        DetailTagsCard(
+            photo: photo,
+            onAddTagTap: {
+                newTagName = ""
+                showingAddTagAlert = true
+            },
+            onRemoveTag: { tag in removeTag(tag) }
+        )
     }
 
     /// 5️⃣ 操作卡
@@ -463,26 +249,19 @@ struct DetailView: View {
     /// V5.7: 砍"收藏"和"在 Finder 中显示"两个按钮
     ///   只保留"删除"——最关键的危险操作必须显眼
     private var operationsCard: some View {
-        detailCard {
-            VStack(spacing: Spacing.md) {
-                // V5.8: 5 颗 ⭐ 点选条
-                ratingPickerRow
-                // V5.7: 3 按钮 → 1 按钮（删除）——单按钮 fullWidth 占满
-                Button(role: .destructive) {
-                    showingDeleteConfirm = true
-                } label: {
-                    HStack(spacing: Spacing.xs) {
-                        Image(systemName: "trash")
-                        Text(Copy.delete)
-                            .lineLimit(1)
+        // V6.129: 抽到 DetailOperationsCard.swift 独立 struct
+        DetailOperationsCard(
+            onDelete: { showingDeleteConfirm = true },
+            ratingRow: {
+                DetailRatingPickerRow(
+                    rating: photo.rating,
+                    onSet: { newRating in
+                        photo.rating = newRating
+                        modelContext.saveWithLog()
                     }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .fixedSize(horizontal: false, vertical: true)
+                )
             }
-        }
+        )
     }
 
     /// V5.11 升级: 5 颗 ⭐ 点选条 macOS Photos 风格——hover 预览 + 视觉分层
@@ -493,22 +272,14 @@ struct DetailView: View {
     ///   - label 字号 .callout → .caption2——更 subtle
     ///   仿 Photos.app 评分 popover 视觉锤
     private var ratingPickerRow: some View {
-        HStack(spacing: Spacing.sm) {
-            RatingStarsView(
-                rating: photo.rating,
-                onSet: { newRating in
-                    photo.rating = newRating
-                    modelContext.saveWithLog()
-                }
-            )
-            Spacer()
-            Text(photo.rating > 0 ? Copy.ratingStars(photo.rating) : Copy.detailNoRating)
-                .font(Typography.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 8)
+        // V6.129: 抽到 DetailOperationsCard.swift 独立 struct (跟 operationsCard 配对)
+        DetailRatingPickerRow(
+            rating: photo.rating,
+            onSet: { newRating in
+                photo.rating = newRating
+                modelContext.saveWithLog()
+            }
+        )
     }
 
 
@@ -610,7 +381,17 @@ struct DetailView: View {
         onDelete()
     }
 
-    private func formatDate(_ date: Date) -> String {
+    // V6.152 (UI refactor follow-up): 修 V6.129 抽 5 subview 时漏改 formatDate access
+    //   V6.129 CHANGELOG 写 "formatFileSize / formatDate 改 internal static (供 subview 跨 file 调用)"
+    //   实际 V6.129 改 access control 时漏改 (commit 里只改 computed view 抽 subview, 没改这行 private func)
+    //   DetailInfoCard.swift:67 `DetailView.formatDate(photo.importedAt)` 编译报
+    //   "Cannot convert value of type '@Sendable (Date) -> String' to expected argument type 'String'"
+    //   根因: 写 `DetailView.formatDate` (隐式 unbound instance method reference) 时 Swift 返回 curried 函数
+    //     reference `(DetailView) -> (Date) -> String` 在 Swift 5.10+ 推成 `@Sendable (Date) -> String`,
+    //     但 `InfoRow(text:)` 要 `String` (调用结果) 而非函数 reference
+    //   修: `private func` → `internal static func` (跟 V6.129 设计一致)
+    //   0 业务逻辑改动, 0 视觉/行为变化
+    internal static func formatDate(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
@@ -620,169 +401,5 @@ struct DetailView: View {
         return formatter.string(from: date)
     }
 
-    private func formatFileSize(_ size: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useMB, .useKB]
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: size)
-    }
 }
 
-// MARK: - V5.11: RatingStarsView 5 颗 ⭐ hover 预览组件
-
-/// V5.11: 5 颗 ⭐ 点选条私有组件——macOS Photos 风格 hover 预览
-///   - 5 颗 22pt medium weight ⭐ 横向排列
-///   - hover 预览: @State 追踪鼠标位置——hover 到的星也显示填充（预览）— macOS Photos 同款
-///   - 视觉:
-///     - 实心 N 颗 (systemYellow) = max(rating, hoverRating) 之内的星
-///     - 空心 (5-N) 颗 = Color.secondary.opacity(0.5)——比 V5.8 浅，更不抢眼
-///   - 点击: 切换 rating——同星再点归 0（清除）
-///   - 性能: @State 局部，hoverRating 变化只触发本 view 重绘
-private struct RatingStarsView: View {
-    let rating: Int
-    let onSet: (Int) -> Void
-
-    @State private var hoverRating: Int = 0
-    // V6.32.2: 暗色模式感知 — unfilled star opacity
-    @Environment(\.colorScheme) private var colorScheme
-
-    /// V6.32.2: 暗色下 unfilled star 用 0.65 (跟 filled yellow 形成对比)
-    /// 浅色 0.5 (跟 Color.secondary 拉开)
-    /// V6.54: 改走 Surface.ratingUnfilled(for: colorScheme) token — 收口, 跟 ratingFilled 对仗
-    private var unfilledStarColor: Color {
-        Surface.ratingUnfilled(for: colorScheme)
-    }
-
-    /// 显示的填充范围——max(rating, hoverRating)
-    /// hover 时 hoverRating > rating，星星被"推"过去，预览效果
-    /// V5.13：抽到 RatingStarsMath.displayedRating 便于纯函数测试
-    private var displayedRating: Int {
-        RatingStarsMath.displayedRating(current: rating, hover: hoverRating)
-    }
-
-    var body: some View {
-        HStack(spacing: Spacing.sm) {
-            ForEach(1...5, id: \.self) { n in
-                Button {
-                    // 同星再点归 0（清除）——V5.8 行为不变
-                    // V5.13：抽到 RatingStarsMath.nextRating 便于纯函数测试
-                    onSet(RatingStarsMath.nextRating(after: n, current: rating))
-                } label: {
-                    Image(systemName: n <= displayedRating ? "star.fill" : "star")
-                        .font(Typography.detailCount)
-                        .foregroundStyle(n <= displayedRating ? Surface.ratingFilled : unfilledStarColor)
-                }
-                .buttonStyle(.plain)
-                .onHover { isHovered in
-                    // 鼠标进入该星 → hoverRating = n（覆盖至 N）
-                    // 鼠标离开该星 → hoverRating = 0（恢复 actual rating）
-                    hoverRating = isHovered ? n : 0
-                }
-                .help(n <= rating ? Copy.ratingCurrent(n) : Copy.ratingSetTo(n))
-            }
-        }
-}
-
-}
-
-// ─── 标签 chip ───
-// ─── 标签 chip（Eagle 风格——彩色圆角 pill，颜色铺满背景）───
-struct TagChip: View {
-    let tag: Tag
-    let onRemove: () -> Void
-    @State private var isHovered = false
-
-    private var tagColor: Color { Color(hex: tag.colorHex) }
-
-    var body: some View {
-        HStack(spacing: Spacing.xs) {
-            Circle()
-                .fill(tagColor)
-                .frame(width: 10, height: 10)
-            Text(tag.name)
-                .font(Typography.caption)
-                .foregroundStyle(tagColor.opacity(0.85))
-            Button {
-                onRemove()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(Typography.caption2)
-                    .foregroundStyle(isHovered ? tagColor : .secondary)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(tagColor.opacity(0.12), in: Capsule())
-        .overlay(Capsule().stroke(tagColor.opacity(0.20), lineWidth: 0.5))
-        .onHover { hovering in
-            withAnimation(Animations.quick) {
-                isHovered = hovering
-            }
-        }
-    }
-}
-
-// ─── 流式布局 ───
-struct FlowLayout: Layout {
-    var spacing: CGFloat = 6
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let maxWidth = proposal.width ?? .infinity
-        var totalHeight: CGFloat = 0
-        var currentRowWidth: CGFloat = 0
-        var currentRowHeight: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if currentRowWidth + size.width > maxWidth {
-                totalHeight += currentRowHeight + spacing
-                currentRowWidth = size.width + spacing
-                currentRowHeight = size.height
-            } else {
-                currentRowWidth += size.width + spacing
-                currentRowHeight = max(currentRowHeight, size.height)
-            }
-        }
-        totalHeight += currentRowHeight
-        return CGSize(width: maxWidth, height: totalHeight)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX
-        var y = bounds.minY
-        var currentRowHeight: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if x + size.width > bounds.maxX {
-                x = bounds.minX
-                y += currentRowHeight + spacing
-                currentRowHeight = 0
-            }
-            subview.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
-            x += size.width + spacing
-            currentRowHeight = max(currentRowHeight, size.height)
-        }
-    }
-}
-
-#Preview {
-    DetailView(
-        photo: Photo(
-            filename: "示例.jpg",
-            fileURL: URL(fileURLWithPath: "/tmp/x.jpg"),
-            fileSize: 3_200_000,
-            width: 4032,
-            height: 3024
-        ),
-        onDelete: {},
-        onPrev: {},
-        onNext: {},
-        canPrev: true,
-        canNext: true,
-        currentIndex: 3,
-        totalCount: 24
-    )
-    .frame(width: 300, height: 600)
-}

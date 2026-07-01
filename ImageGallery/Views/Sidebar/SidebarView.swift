@@ -21,6 +21,19 @@
 //  `@Binding var selection: SelectionState`，与 ContentView 单一真相源对齐
 //
 
+//
+//  V6.115 (R-15b follow-up): 抽 2 sub-struct 到独立 file
+//    - SidebarSectionHeader (48 行) -> SidebarSectionHeader.swift
+//    - SidebarFooterButton (38 行) -> SidebarFooterButton.swift
+//  抽完后 SidebarView.swift 781 → 695 行, sub-struct 单独 file 利于 preview + 测试
+//  access control: 已是 internal, 0 改动
+//
+//  V6.125 (R-13 a11y P1): 加 1 整体 a11y landmark
+//    .accessibilityElement(children: .contain) + .accessibilityLabel + .accessibilityValue (展开数量) + .isHeader
+//    5 个 @AppStorage section 展开状态算 N/5 展开, 动态 value
+//    跟 V6.122 P0-a / V6.123 P0-b / V6.124 P0-c 整体 landmark 同 pattern
+//    0 业务逻辑改动
+//
 import SwiftUI
 import SwiftData
 import os  // Logger.app / .imageIO / .importer 集中化 (V6.95.1 C23)
@@ -138,6 +151,18 @@ struct SidebarView: View {
         //   - Photos.app sidebar 是 .bar 类似质感 (系统 thin material)
         // V4.21.0 撤回历史: 试过 .glassEffect(.regular) 有 outline 痕迹, 不再试
         sidebarContent
+            // V6.125 (a11y P1): sidebar 整体 a11y landmark
+            //   .contain 保留 child focus (SidebarRow / SidebarSectionHeader a11y 不受影响)
+            //   value 算 5 个 section 展开数量, 动态朗读 "3 / 5 段展开"
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Copy.a11ySidebarLabel)
+            .accessibilityValue(
+                Copy.a11ySidebarSectionCount(
+                    [isMoreExpanded, isAlbumsExpanded, isSmartFoldersExpanded, isFoldersExpanded, isTagsExpanded].filter { $0 }.count,
+                    total: 5
+                )
+            )
+            .accessibilityAddTraits(.isHeader)
             .background(.bar)
     }
 
@@ -693,89 +718,3 @@ struct SidebarView: View {
 //     - hover bg 0.04 opacity + RoundedRectangle(Radius.sm) — Photos 真版风格
 //     - 点击 toggle DisclosureGroup isExpanded (Photos 真版 sidebar header 可点)
 //     - VoiceOver 加 isExpanded trait + hint — accessibility 收口 (P2-4 提前)
-struct SidebarSectionHeader: View {
-    let title: String
-    @Binding var isExpanded: Bool
-    @State private var isHovered = false
-
-    init(_ title: String, isExpanded: Binding<Bool>) {
-        self.title = title
-        self._isExpanded = isExpanded
-    }
-
-    var body: some View {
-        Text(title)
-            .font(SidebarStyle.headerFont)
-            .foregroundStyle(SidebarStyle.headerColor)
-            .textCase(.uppercase)
-            .tracking(0.8)
-            .padding(.horizontal, SidebarStyle.headerPaddingHorizontal)
-            .padding(.top, SidebarStyle.headerPaddingTop)
-            .padding(.bottom, SidebarStyle.headerPaddingBottom)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(Color.primary.opacity(isHovered ? 0.04 : 0.0))
-                    .padding(.horizontal, 4)
-            )
-            .animation(Animations.standard, value: isHovered)
-            .onHover { hovering in
-                isHovered = hovering
-            }
-            .onTapGesture {
-                isExpanded.toggle()
-            }
-            .accessibilityElement(children: .combine)
-            // V6.95.5.4: 删 .isExpanded trait (不是 AccessibilityTraits 成员)
-            //   改用 .accessibilityValue 表达展开状态 — VoiceOver 读"已展开"或"已折叠"
-            .accessibilityValue(isExpanded ? "已展开" : "已折叠")
-            .accessibilityLabel(title)
-            .accessibilityHint(isExpanded ? "点击折叠" : "点击展开")
-    }
-}
-
-// V6.95.8 (V-5 T8): Sidebar footer button — 3 个新建入口 (智能/文件夹/标签) 统一视觉锤
-//   之前 3 个 footer 用 ButtonStyle(.plain) + Typography.sidebarCount, 跟普通 row 视觉无差
-//   用户找不到"新建"入口
-//   Photos 真版: footer button 用 secondary text color + 8pt opacity, 微妙但可识别
-//   hover 升 1.0 opacity (标准 hover 反馈) + accent tint
-//   抽 SidebarFooterButton 组件: 集中 8pt horizontal padding + 0.85 opacity + hover 视觉锤
-struct SidebarFooterButton<Label: View>: View {
-    let action: () -> Void
-    @ViewBuilder let label: () -> Label
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            label()
-                .font(Typography.sidebarCount)
-                .foregroundStyle(isHovered ? Color.accentColor : .secondary)
-                .opacity(isHovered ? 1.0 : 0.85)
-                .padding(.horizontal, Spacing.sm)
-                .padding(.vertical, Spacing.xs)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.sm)
-                        .fill(Color.accentColor.opacity(isHovered ? 0.08 : 0.0))
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .animation(Animations.toolbarHover, value: isHovered)
-    }
-}
-
-#Preview {
-    // P4.1.1: model parameter 加进 init 后, Preview 用 suite 隔离 UserDefaults
-    //   suite 独立, 不污染 standard 也不持久化
-    let previewDefaults = UserDefaults(suiteName: "com.iridescent.ImageGallery.preview") ?? .standard
-    SidebarView(
-        selection: .constant(.all),
-        photoSelection: .constant(SelectionState()),
-        thumbnailSize: .constant(170),
-        sortOption: .constant(.importedAtDesc),
-        model: ContentViewModel(settings: UserSettings(defaults: previewDefaults))
-    )
-    .frame(width: SheetMetrics.sidebarPreviewWidth, height: SheetMetrics.sidebarPreviewHeight)
-}

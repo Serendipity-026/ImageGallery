@@ -16,6 +16,12 @@
 //    - ToolbarController.shared 12 个闭包原本 [self] capture struct value copy——现在 capture [model] (class stable ref)
 //    - V6.28: Grid 业务 (selection/visiblePhotos/batch) 走 model.grid.X()——Core 业务仍 model.X()
 //
+//  V6.118 (R-8 follow-up): 抽 2 个 extension 到独立 file (跟 V6.28.1 GridViewModel+BatchOps/+BatchRename/+Operations 同 pattern)
+//    - Toast 业务 4 func (enqueueToast / scheduleDismiss / scheduleDismissToast / showToast) -> ContentViewModel+Toast.swift
+//    - SidebarSelection 序列化 2 func (serializeSelection / restoreSelection) -> ContentViewModel+Selection.swift
+//  抽完后 ContentViewModel.swift 523 → ~395 行, Core 业务 (settings / sidebar / filter / import) 留在主 file
+//  access control: 0 改 (extension 跟主 class 同 module 可见), 0 业务逻辑改动
+//
 //  拆分结构:
 //    ContentViewModel (Core + Import) ~600 行
 //      ├ settings / modelContext / sidebarSelection / filterState
@@ -105,6 +111,10 @@ final class ContentViewModel {
     var toastQueue: [ToastInfo] = []
     var toastTask: Task<Void, Never>? = nil
     var storageErrorMessage: String? = nil
+    // V6.161 (C21 错误处理统一): fatal error alert 状态 — present(_:) .fatal severity 写入
+    //   ContentView 顶层 .alert 接线留 V6.16x 后续段, 现阶段 nil 0 消费
+    //   @ObservationIgnored — 单纯 Bool 状态, 走 .alert(isPresented:) 不需要 @Observable 广播
+    var _fatalErrorBinding: FatalErrorBinding? = nil
 
     // P3-3 (dead field cleanup): 删 ContentViewModel.scrollAnchorPhotoID 字段
     //   V5.55-2 注释说 "绑 SwiftUI .scrollPosition(id:) 滚动时自动更新"
@@ -187,11 +197,16 @@ final class ContentViewModel {
     // MARK: - V5.53: Core + Import funcs
 
     /// V4.11.0: 检查 Application Support/ImageGallery/Photos/ 目录可写性
+    /// V6.161 (C21 错误处理统一): 改走 present(GalleryError.storageUnavailable) 收口
+    ///   旧 V4.11.0: storageErrorMessage = nil / Copy.storageError
+    ///   新: present(_:) 走 .persistent severity → storageErrorMessage = userMessage (banner 渲染)
+    ///       nil 走 storageErrorMessage = nil (banner 隐藏, 跟旧行为一致)
+    ///   0 视觉/行为变化, 1 行收口
     func checkStorage() {
         if PhotoStorage.shared.verifyStorage() {
             storageErrorMessage = nil
         } else {
-            storageErrorMessage = Copy.storageError
+            present(GalleryError.storageUnavailable)
         }
     }
 
@@ -229,6 +244,19 @@ final class ContentViewModel {
         }
         // one-shot: 无论成功失败都删 key — 避免下次启动重复消费
         UserDefaults.standard.removeObject(forKey: key)
+    }
+
+    /// V6.139: 检测旧 defaultImportLocation → bookmark 迁移失败
+    ///   Settings.init() 启动期设 settings.legacyMigrationFailed = true
+    ///   ContentView onAppear 调本方法 (跟 consumePendingPhotoId 同钩子)
+    ///   - 弹 toast 告知用户去偏好设置重选导入位置
+    ///   - 重置 false 避免重复 toast
+    ///   - 风险 0: 跟 consumePendingPhotoId 同 pattern
+    func checkLegacyMigrationFailed() {
+        if settings.legacyMigrationFailed {
+            settings.legacyMigrationFailed = false
+            enqueueToast(Copy.legacyImportLocationMigrationFailed, type: .warning, duration: .long, undoAction: nil)
+        }
     }
 
     /// ⌘N 触发的创建文件夹
@@ -321,65 +349,6 @@ final class ContentViewModel {
         grid.sortOption = grid.sortOption.toggledDirection
     }
 
-    /// V5.13: Toast 队列
-    /// V6.29.1: 加 undoAction 参数 — 破坏性操作可撤回 (Photos.app 范式)
-    ///   undoAction 同时 push 到 ImageGalleryUndoManager (⌘Z 也能撤销同一操作)
-    func enqueueToast(
-        _ message: String,
-        type: ToastView.ToastType = .info,
-        duration: ToastInfo.Duration = .normal,
-        undoAction: (() -> Void)? = nil
-    ) {
-        let info = ToastInfo(message: message, type: type, duration: duration, undoAction: undoAction)
-        // V6.95.37 (comprehensive audit K.1.1): 总是替换队首 + 重新 schedule
-        //   之前: if count == 1 schedule (count==2 不 schedule, 新 toast 排队等旧 dismiss)
-        //   用户感知: 第 2/N 个 toast 入队后不立即显示, 旧 toast 剩余 duration 才轮到
-        //   修复: 总是 removeFirst 替换队首 + append 新 toast + scheduleDismiss
-        //   - 新 toast 立即显示 (queue.first 立即是 info)
-        //   - 旧 toast 被替换 (Photos 真版行为, 跟系统 Notification 一致)
-        //   - scheduleDismiss 内部 toastTask?.cancel() 覆盖旧 task
-        if !toastQueue.isEmpty {
-            toastQueue.removeFirst()
-        }
-        toastQueue.append(info)
-        scheduleDismiss(after: info.duration.seconds)
-    }
-
-    /// V5.13: dismiss task 单点维护
-    func scheduleDismiss(after seconds: TimeInterval) {
-        toastTask?.cancel()
-        toastTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            guard !Task.isCancelled, !toastQueue.isEmpty else { return }
-            toastQueue.removeFirst()
-            if let next = toastQueue.first {
-                scheduleDismiss(after: next.duration.seconds)
-            }
-        }
-    }
-
-    /// V6.21.1 (Phase 1.2 UX polish): 用户主动 dismiss toast (close button)
-    func scheduleDismissToast() {
-        toastTask?.cancel()
-        toastTask = nil
-        guard !toastQueue.isEmpty else { return }
-        toastQueue.removeFirst()
-        if let next = toastQueue.first {
-            scheduleDismiss(after: next.duration.seconds)
-        }
-    }
-
-    /// 兼容旧 showToast 调用
-    /// V6.29.1: 支持 undoAction (透传给 enqueueToast)
-    func showToast(
-        _ message: String,
-        type: ToastView.ToastType = .info,
-        duration: ToastInfo.Duration = .normal,
-        undoAction: (() -> Void)? = nil
-    ) {
-        enqueueToast(message, type: type, duration: duration, undoAction: undoAction)
-    }
-
     // V6.95.1: 沉浸式视图内删除当前 photo
     //   跟 grid.deleteSinglePhoto 区别:
     //     - 走当前 immersive photo (currentIndex snapshot), 不是 grid selection
@@ -391,12 +360,16 @@ final class ContentViewModel {
         //   之前误以为 recycle 返回 Bool (像 performOnSelectedTrash), 实际签名是 Void
         //   错误已通过 onError: { msg in showToast(msg, type: .error) } 走 toast 通道, 此处不需再 guard
         guard let modelContext else { return }
-        // V6.95.1: RecycleBinService.onError 是 (Error) -> Void, 跟 showToast(_ message: String) 不匹配
-        //   走 String(describing:) 转换 — 简单粗暴但够用, 错误信息来自 SwiftData save 失败的 description
+        // V6.161 (C21 错误处理统一): 走 present(GalleryError.recycleBinFailed) 替代 String(describing:) 反模式
+        //   旧 V6.95.1 走 String(describing: err) 丢 Error type + recovery 决策 + severity 路由
+        //   新 present(_:) 收口 1 行, 走 .transient severity → enqueueToast(type: .error, duration: .long)
+        //   operation: "recycle" 让 technicalDetail 包含具体操作 (recycle / restore / purge 等)
         let service = RecycleBinService(
             storage: .shared,
             modelContext: modelContext,
-            onError: { [weak self] err in self?.showToast(String(describing: err), type: .error) }
+            onError: { [weak self] err in
+                self?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: err))
+            }
         )
         service.recycle(photo)
         let capturedPhoto = photo
@@ -427,59 +400,6 @@ final class ContentViewModel {
     // MARK: - V6.28.1: 导入业务 (startImport/handleDropImport/importPhotos) 迁 ImportViewModel
 
     // MARK: - SidebarSelection 序列化 (V3.6 启动恢复)
-
-    /// 序列化 SidebarSelection
-    func serializeSelection(_ selection: SidebarSelection?) -> String {
-        guard let selection = selection else { return "all" }
-        switch selection {
-        case .all: return "all"
-        case .unfiled: return "unfiled"
-        case .duplicates: return "duplicates"
-        case .recent7Days: return "recent7Days"
-        case .largeFiles: return "largeFiles"
-        // V6.08: UUID 字符串 (之前 .folder(Folder) 序列化为 f.id.uuidString)
-        case .folder(let id): return "folder:\(id.uuidString)"
-        case .tag(let id): return "tag:\(id.uuidString)"
-        case .recentlyDeleted: return "recentlyDeleted"
-        // P4.1: 智能文件夹 UUID 字符串 (跟 folder/tag 一样模式, "smartFolder:" 前缀)
-        case .smartFolder(let id): return "smartFolder:\(id.uuidString)"
-        }
-    }
-
-    /// 恢复 SidebarSelection
-    func restoreSelection(_ key: String) -> SidebarSelection? {
-        guard let modelContext else { return nil }
-        switch key {
-        case "all": return .all
-        case "unfiled": return .unfiled
-        case "duplicates": return .duplicates
-        case "recent7Days": return .recent7Days
-        case "largeFiles": return .largeFiles
-        case "recentlyDeleted": return .recentlyDeleted
-        default:
-            if key.hasPrefix("folder:") {
-                let uuidStr = String(key.dropFirst(7))
-                if let uuid = UUID(uuidString: uuidStr) {
-                    // V6.08: 存 UUID 而非 @Model 引用——folder 不存在时 sidebarSelection 失效
-                    return .folder(uuid)
-                }
-            }
-            if key.hasPrefix("tag:") {
-                let uuidStr = String(key.dropFirst(4))
-                if let uuid = UUID(uuidString: uuidStr) {
-                    return .tag(uuid)
-                }
-            }
-            // P4.1: 智能文件夹恢复 (跟 folder/tag 同样 UUID 模式)
-            if key.hasPrefix("smartFolder:") {
-                let uuidStr = String(key.dropFirst(12))
-                if let uuid = UUID(uuidString: uuidStr) {
-                    return .smartFolder(uuid)
-                }
-            }
-            return .all
-        }
-    }
 
     /// V6.29.1: 子模型 toast 桥接 setter — 拆出 init 中的 inline 闭包赋值, 避免
     ///   Swift type-checker 在 4-arg + Optional<() -> Void> 闭包推断 timeout
