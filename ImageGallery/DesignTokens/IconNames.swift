@@ -1,0 +1,56 @@
+//
+//  IconNames.swift
+//  DesignTokens
+//
+//  V6.101.0 (P1-b): 从 DesignTokens.swift 拆出。
+//  V6.63 (P5.2): 高频 SF Symbol 字面量收口, 避免 caller 拼写错。
+//
+
+import SwiftUI
+// MARK: - V6.63 (P5.2): Icon names — 高频 SF Symbol 字面量收口
+//
+// 设计原则：
+// - 集中所有跨文件复用 SF Symbol 字符串（频率 >= 3 的高频 token）
+// - 频率 < 3 的保留字面量 (低频 token 收口 ROI 低)
+// - 用 static let 而非 enum case (类型 String, 直接作 systemImage/systemName 参数)
+//
+// 6 个高频 SF Symbol (frequency >= 3)：
+//   folder / trash / tag / square.and.arrow.down / xmark.circle / square.and.arrow.up
+//
+enum IconNames {
+    /// SF Symbol "folder" — 8+ 处 (ActiveFiltersBar/SidebarView/DetailView 等)
+    static let folder = "folder"
+    /// SF Symbol "trash" — 5+ 处 (DetailView/ContextualSelectionBar 等)
+    static let trash = "trash"
+    /// SF Symbol "tag" — 5+ 处 (SidebarView/ActiveFiltersBar 等)
+    static let tag = "tag"
+    /// SF Symbol "square.and.arrow.down" — 5+ 处 (SettingsView/ImportButton 等)
+    static let squareAndArrowDown = "square.and.arrow.down"
+    /// SF Symbol "xmark.circle" — 4+ 处 (EmptyStateView/ToastView 等)
+    static let xmarkCircle = "xmark.circle"
+    /// SF Symbol "square.and.arrow.up" — 4+ 处 (ShareButton/Export 等)
+    static let squareAndArrowUp = "square.and.arrow.up"
+    /// SF Symbol "checkmark" — 3+ 处 (ToastView/OnboardingView 等)
+    static let checkmark = "checkmark"
+    /// SF Symbol "photo" — 6+ 处 (EmptyStateView/ToastView)
+    static let photo = "photo"
+    /// V6.95.53 P5 加: 旋转图标 (rotateSelected / batchRotate 用)
+    /// V6.97.0 test-fix: 补 static let 定义 (DesignTokensP5Tests 引用)
+    static let arrowClockwise = "arrow.clockwise"
+    /// V6.95.53 P5 加: 新建文件夹 / addItem 等
+    /// V6.97.0 test-fix: 补 static let 定义
+    static let plusCircle = "plus.circle"
+    /// V6.95.53 P5 加: "智能" / "Smart Folder" / "Auto" 标签
+    /// V6.97.0 test-fix: 补 static let 定义
+    static let sparkles = "sparkles"
+    /// V6.95.53 P5 加: 删除/destructive icon (X 填充版)
+    /// V6.97.0 test-fix: 补 static let 定义
+    static let xmarkCircleFill = "xmark.circle.fill"
+    /// V6.95.53 P5 加: 成功/success icon (对勾填充版)
+    /// V6.97.0 test-fix: 补 static let 定义
+    static let checkmarkCircleFill = "checkmark.circle.fill"
+    /// V6.95.53 P5 加: 警告/warning icon (三角形 exclamation)
+    /// V6.97.0 test-fix: 补 static let 定义
+    static let exclamationmarkTriangle = "exclamationmark.triangle"
+}
+

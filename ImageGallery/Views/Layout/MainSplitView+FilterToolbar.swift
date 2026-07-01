@@ -1,0 +1,191 @@
+//
+//  MainSplitView+FilterToolbar.swift
+//  ImageGallery
+//
+//  V6.143 (UI refactor 6/?): MainSplitView toolbar 拆 4 file 之二
+//  原位置 MainSplitView.swift L402-565 (164 行)
+//  1 @ToolbarContentBuilder func: filterSection
+//  V6.95.16.14: 筛选/排序/视图 — 4 ToolbarItemGroup
+//  跟 V6.128 / V6.141 / V6.142 范式一致 (抽 extension 到独立 file, 全 file 迁移 0 业务代码改动)
+//
+
+import SwiftUI
+
+extension MainSplitView {
+    @ToolbarContentBuilder
+    func filterSection() -> some ToolbarContent {
+        ToolbarItemGroup(placement: .automatic) {
+            Button { showingFilter.toggle() } label: {
+                // V6.96.23 (P2-7 polish): filter icon 激活态切换 circle → circle.fill
+                //   之前: filterState.isActive 用 .environment(.toolbarToggled) 高亮 background tint
+                //     但 SF Symbol 本身一直是 .circle (空心) — 视觉锤不完整
+                //     tint 高亮 + 空心 icon 视觉冲突, 跟 Photos 真版 filter 范式不符
+                //   Photos 真版 (macOS Sonoma+): filter active 时 SF Symbol 切 .fill
+                //     - line.3.horizontal.decrease.circle (idle) — 空心
+                //     - line.3.horizontal.decrease.circle.fill (active) — 实心
+                //     + 仍保留 badge 计数 (filterState.activeCount)
+                //   改: 动态 SF Symbol 切换, .environment(.toolbarToggled) 跟 SF Symbol 同步
+                //     idle + popover 关闭: 空心 circle
+                //     active / popover 打开: 实心 circle.fill + 已有 badge
+                //   性能: SF Symbol 切换是 0 开销 (SwiftUI Image system name 重渲染)
+                Label("筛选", systemImage: filterState.isActive || showingFilter
+                    ? "line.3.horizontal.decrease.circle.fill"
+                    : "line.3.horizontal.decrease.circle")
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
+                    // V6.96.23: SF Symbol 切换加 .symbolEffect(.bounce) — 视觉锤强化
+                    //   filterState.isActive 变化触发 bounce, 用户感知"filter 已生效"
+                    //   Photos 真版 (Sonoma+) filter 切换有 subtle bounce 反馈
+                    .symbolEffect(.bounce.down, value: filterState.isActive)
+            }
+            .toolbarSymbolButton()
+            // V6.96.9 (P0-5): filter button 在 filterState.isActive 时持续高亮 — Photos 真版 filter 视觉锤
+            //   之前: 只在 popover 打开时高亮 (没显式 .environment 注入,所以默认不高亮)
+            //   Photos 真版: filter 激活时 button 持续 tint (跟 .toggled 视觉一致)
+            //   改: filterState.isActive 时 button tint,关闭 popover 后仍有视觉反馈
+            //   badge (filterState.activeCount) 保持 V6.95.33 行为 — 红点 + 数字
+            .environment(\.toolbarToggled, filterState.isActive || showingFilter)
+            .help(filterState.isActive ? "筛选 · \(filterState.activeCount) 项已激活" : "筛选")
+            .accessibilityLabel(Copy.a11yToolbarFilter)
+            .overlay(alignment: .topTrailing) {
+                if filterState.isActive {
+                    Text("\(filterState.activeCount)")
+                        // V6.95.33 (polish P1-5 残部): 11pt badge → 12pt captionPlus
+                        //   plan: "toolbar badge 11pt 偏小" — filter 激活计数快速浏览时 11pt 难读
+                        //   Typography.badge = Font.caption2 (11pt), 改 Typography.captionPlus (12pt)
+                        .font(Typography.captionPlus).foregroundStyle(.white)
+                        .padding(Spacing.xs).background(Color.red).clipShape(Circle())
+                        .offset(x: 8, y: -8)
+                }
+            }
+            .popover(isPresented: $showingFilter) {
+                FilterPanelView(filterState: $filterState, folders: allFolders, tags: allTags, onClose: { showingFilter = false })
+            }
+        }
+        ToolbarItemGroup(placement: .automatic) {
+            // V6.95.6 (V-4 T2): sort popover 打开时高亮 — Photos 真版 sort 选中态视觉锤
+            //   .environment 必须在 .toolbarSymbolButton() 之前, 状态才能进 ButtonStyle
+            // V6.95.6 (V-4 T2 修正): .environment 必须在 .toolbarSymbolButton() 之后
+            //   .toolbarSymbolButton() 是 `extension Button` 上的方法, .environment 返回 some View
+            //   SwiftUI modifier 链在 View tree 上组合, ButtonStyle 的 @Environment 仍能读
+            //   跟 handoff 注释"必须在 Button 主体上注入"语义不同 — environment 是 tree propagation, 不是类型层面
+            Button { showingSortPopover.toggle() } label: {
+                // V6.96.24 (P2-8 polish): sort icon 加 .symbolEffect(.bounce) 反馈
+                //   之前: sort button 走 .environment(.toolbarToggled, showingSortPopover) 高亮
+                //     popover 打开/关闭时 button tint 切换, 但 SF Symbol 0 动画
+                //   Photos 真版 (Sonoma+) sort 切换有 subtle bounce — 视觉锤强化
+                //   跟 V6.96.23 filter icon bounce 保持同模式 (V-4 T2 一致性)
+                //   value: showingSortPopover — popover 打开/关闭触发 bounce
+                //   性能: symbolEffect 0 成本 (跟 filter 共享同一引擎)
+                Label("排序", systemImage: sortOption.toolbarIcon)
+                    .font(.system(size: LayoutMetrics.toolbarIcon))
+                    .symbolEffect(.bounce.down, value: showingSortPopover)
+            }
+            .toolbarSymbolButton()
+            // V6.96.24.1 (P2-8 follow-up): sort 持续高亮 when sortOption != default
+            //   之前 V6.96.24: 只 showingSortPopover 时高亮 (transient)
+            //   跟 filter 比: filterState.isActive || showingFilter 走"持续+瞬时"双信号
+            //   sort 只有"瞬时" 缺失"持续" — 用户切了 fileSize 后关闭 popover, button 立刻灰回去
+            //   Photos 真版 (Sonoma+): sort 改后 button 持续高亮, 表达"已定制排序"
+            //   修: sortOption != .importedAtDesc (默认) → 持续高亮, 跟 filter 范式对齐
+            .environment(\.toolbarToggled, sortOption != .importedAtDesc || showingSortPopover)
+            // V6.96.11 (P1-3 polish): sort button .help 加 ⇧⌘S 快捷键提示
+            //   之前 V3.5.D: 只显示 "排序" — 用户不知道有 toggle direction 快捷键
+            //   Photos 真版 toolbar button: hover 显示 "Sort (⇧⌘S)" — 快捷键 hint
+            //   改: "排序 (⇧⌘S 切换方向)" — toolbar 点开 popover,⇧⌘S 切 asc↔desc
+            //   自定义排序时 sortToggleRequested 是 no-op,help 仍然显示,无副作用
+            .help("排序 (⇧⌘S 切换方向)")
+            .accessibilityLabel(Copy.a11yToolbarSort)
+            .popover(isPresented: $showingSortPopover) {
+                // V6.96.13 (bug fix): popover row icon 跟 toolbar button icon 不一致
+                //   之前: popover 3 row 用硬编码 icon (calendar / ruler / arrow.up.arrow.down)
+                //     - 导入时间: popover "calendar" vs toolbar clock.fill/clock ❌
+                //     - 文件大小: popover "ruler" vs toolbar arrow.down.circle.fill/arrow.up.circle ❌
+                //     - 自定义: popover "arrow.up.arrow.down" vs toolbar arrow.up.arrow.down ✅
+                //   bug: 用户在 popover 选"文件大小 ↓ 最大", toolbar 显示 arrow.down.circle.fill
+                //     popover 仍然显示 ruler — 视觉"换页"感, 跟 Photos 真版 icon 一致性范式不符
+                //   修: 改用 sortOption.toolbarIcon (V6.96.8 已字段+方向双信号) — 跟 toolbar 100% 对齐
+                //     - 导入时间行: 当前 sortOption 若是 importedAtDesc → clock.fill, importedAtAsc → clock
+                //       若未选 (例如 fileSizeDesc 时), 用导入时间默认 desc 方向 clock.fill
+                //     - 文件大小行: 当前 sortOption 若是 fileSizeDesc → arrow.down.circle.fill
+                //       若未选, 用 fileSize 默认 desc 方向 arrow.down.circle.fill
+                //     - 自定义排序行: 仍 arrow.up.arrow.down (无方向)
+                VStack(alignment: .leading, spacing: 0) {
+                    sortFieldRow(
+                        icon: (sortOption == .importedAtDesc || sortOption == .importedAtAsc)
+                            ? sortOption.toolbarIcon
+                            : SortOption.importedAtDesc.toolbarIcon,  // 默认 desc 方向
+                        name: "导入时间",
+                        isActive: sortOption == .importedAtDesc || sortOption == .importedAtAsc,
+                        direction: sortOption == .importedAtDesc ? "↓ 最新" : sortOption == .importedAtAsc ? "↑ 最早" : nil
+                    )
+                    .onTapGesture {
+                        if sortOption == .importedAtDesc { sortOption = .importedAtAsc }
+                        else { sortOption = .importedAtDesc }
+                        showingSortPopover = false
+                    }
+                    Divider().padding(.vertical, 2)
+                    sortFieldRow(
+                        icon: (sortOption == .fileSizeDesc || sortOption == .fileSizeAsc)
+                            ? sortOption.toolbarIcon
+                            : SortOption.fileSizeDesc.toolbarIcon,  // 默认 desc 方向
+                        name: "文件大小",
+                        isActive: sortOption == .fileSizeDesc || sortOption == .fileSizeAsc,
+                        direction: sortOption == .fileSizeDesc ? "↓ 最大" : sortOption == .fileSizeAsc ? "↑ 最小" : nil
+                    )
+                    .onTapGesture {
+                        if sortOption == .fileSizeDesc { sortOption = .fileSizeAsc }
+                        else { sortOption = .fileSizeDesc }
+                        showingSortPopover = false
+                    }
+                    Divider().padding(.vertical, 2)
+                    sortFieldRow(
+                        icon: SortOption.customOrder.toolbarIcon,
+                        name: "自定义排序",
+                        isActive: sortOption == .customOrder,
+                        direction: nil
+                    )
+                    .onTapGesture { sortOption = .customOrder; showingSortPopover = false }
+                }
+                .padding(Spacing.xsPlus).frame(width: LayoutMetrics.popoverMedium)
+                .accessibilityLabel(Copy.a11yToolbarSortOptions)
+            }
+        }
+        // V6.96.18 (P1-5 polish): view mode 改 Photos 真版 segmented Picker
+        //   之前: button + popover (3 段 viewMode, 跟 sort 同样设计)
+        //   Photos 真版: toolbar 中间是 segmented "年/月/所有照片" — 3 段直接显示在 toolbar
+        //     用户一眼看到当前 viewMode, 点 segmented 段直接切
+        //     不用 popover 嵌套 — 跟 SettingsView V6.89 CategoryTabBar (.segmented) 同款
+        //   改: Picker("视图", selection: $viewMode).pickerStyle(.segmented)
+        //     - 3 段 button (网格/列表/时间线) 横向并排 — 选中态系统 tint
+        //     - icon only 模式 (跟 toolbar 整体 icon 风格统一)
+        //     - .labelsHidden() (Picker API 要求 label 但视觉隐藏)
+        //   视觉对比: 之前 (单 button + popover 2 步) vs 现在 (segmented 1 步, 选中态永久可见)
+        //   行为 0 改: viewMode binding 不变, 3 mode 切换 100% 等价
+        // V6.96.25 (P2-9 polish): 切换 viewMode 时整 segmented Picker 加 .symbolEffect(.bounce)
+        //   之前: 点 segmented 段, 选中态系统 tint 切换, 但 SF Symbol 0 动画
+        //   Photos 真版 (macOS Sonoma+) segmented 段切换有 subtle bounce 反馈
+        //     年/月/所有照片 切换时新选中段 icon 微弹一下
+        //   改: Picker 内 ForEach 段 SF Symbol 加 .symbolEffect(.bounce.down, value: viewMode)
+        //     viewMode 变化触发整 segmented 的 bounce, 视觉锤强化
+        //   性能: 3 个 SF Symbol 共享同一 symbolEffect 引擎, 0 开销
+        ToolbarItem(placement: .automatic) {
+            Picker("视图", selection: $viewMode) {
+                ForEach(ViewMode.allCases) { mode in
+                    Image(systemName: mode.icon)
+                        .tag(mode)
+                        // V6.96.18.1 (P2-9 follow-up): a11y label 补全 + bounce 只触发选中段
+                        //   之前 V6.96.25: 用 value: viewMode — 切换时 3 段同时 bounce
+                        //   Photos 真版 (macOS Sonoma+): 只 bounce 新选中段, 旧选中段 0 动画
+                        //   改: isActive: (viewMode == mode) — SwiftUI 14+ 检测 "新值==本段" 才触发
+                        //   + .accessibilityLabel 补 timeline 段中文 label (之前读 SF Symbol 名)
+                        .accessibilityLabel(mode.label)
+                        .symbolEffect(.bounce.down, isActive: viewMode == mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .help("视图模式")
+            .accessibilityLabel(Copy.a11yToolbarView)
+        }
+    }
+}
