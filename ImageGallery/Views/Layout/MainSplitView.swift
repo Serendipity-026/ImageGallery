@@ -414,20 +414,6 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     }
 
 }
-
-// V6.96.35.1.1 (阶段 3 视图与窗口重构 P0-2 续作, sidebar 列宽 v2 写回): SidebarWidthKey PreferenceKey
-//   v1 (V6.96.35.1) 已实现启动恢复 UserDefaults saved 列宽, 但运行时拖动不写回 (macOS 14 NavigationSplitView 不暴露 column width binding API)
-//   v2 路径 (V6.96.35.1.1 实现): GeometryReader 包裹 sidebar 测实际渲染宽度 + PreferenceKey 报 width + onPreferenceChange 写 @AppStorage → UserDefaults
-//   范式: macOS Photos.app NSSplitView autosaveName 内部机制, SwiftUI 14+ 没暴露 → 用 PreferenceKey 间接实现
-//   0 视觉变化 (写回是后台动作, 视觉 drag 跟 v1 一致)
-//   0 调用方变化 (sidebar content 0 改, NavigationSplitView 配置 0 改)
-private struct SidebarWidthKey: PreferenceKey {
-    static let defaultValue: CGFloat = 220
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
 // V6.95.12 (V-4 P2 T11): FloatingToolbarModifier — toolbar 浮动 capsule 模式
 //   Photos 真版: 浮动 toolbar 圆角 capsule + 玻璃材质 + 顶部居中
 //   SwiftUI 限制: macOS 14+ 无原生 floating toolbar API, 用 .toolbarBackground(.thickMaterial) + 顶部 padding 近似
