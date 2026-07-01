@@ -8,6 +8,13 @@
 //  V6.95.16.14: 选择操作 (.automatic) — 导出/删除/预览
 //  跟 V6.128 / V6.141 / V6.142 范式一致 (抽 extension 到独立 file, 全 file 迁移 0 业务代码改动)
 //
+//  V6.96.34 (P0 toolbar style system): delete button 改 Button(role: .destructive) + 删 3 冗余 .font
+//   之前: 3 个 button 写 .font(.system(size: LayoutMetrics.toolbarIcon)) 是 dead code (ToolbarButtonStyle 覆盖)
+//     V6.96.29 (P2-13) 注释 "idle 态直接 .red" 实际显示 .primary (被 ToolbarButtonStyle 内部 .foregroundStyle 覆盖)
+//   改: 删 3 个冗余 .font, delete button 改 Button(role: .destructive) 走 native role 路径
+//     ToolbarButtonStyle.makeBody 内部读 Configuration.role, destructive 时 idle 走 .red 视觉锤
+//   0 业务逻辑改动, 0 行为变化 (delete 视觉从 .primary 改 .red, 修 V6.96.29 注释 bug)
+//
 
 import SwiftUI
 
@@ -43,27 +50,22 @@ extension MainSplitView {
             //   改: 4pt — 视觉 cluster 内紧, 段间 1pt Divider 8pt 视觉清晰分组
             HStack(spacing: 4) {
                 Button { toolbarActions.onExport() } label: {
+                    // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                     Label("导出", systemImage: "square.and.arrow.up")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty)
                 .help(selectionEmpty ? "请先选中照片" : "导出选中照片")
                 .accessibilityLabel(Copy.a11yToolbarExport)
-                Button { toolbarActions.onDelete() } label: {
-                    // V6.96.29 (P2-13 polish): delete button 加 .foregroundStyle(.red) 视觉锤
-                    //   之前: 删除 button 跟其他 button 同色 (跟 .toolbarSymbolButton 一致)
-                    //     destructive 操作视觉上跟普通 action 一样, 用户点错风险高
-                    //   Photos 真版 (macOS Sonoma+): trash button 在 idle 态是 secondary 色
-                    //     hover 时切 .red 视觉锤 (destructive 红色提示)
-                    //   我们的实现: idle 态直接 .red — 跟 V6.96.10 import cancel button 同款
-                    //     import cancel 是"进行中取消"destructive, 这里 delete 是"删除"destructive
-                    //     两类 destructive 操作统一红色, 视觉锤强
-                    //   性能: 0 开销 (静态 foregroundStyle)
-                    //   注: 不用 .symbolRenderingMode(.multicolor) — Photos 真版 trash icon 是 mono 红
+                // V6.96.34: delete button 改 Button(role: .destructive) — 走 native destructive role 路径
+                //   ToolbarButtonStyle.makeBody 内部读 Configuration.role, role == .destructive 时 idle 走 .red
+                //   之前 V6.96.29 (P2-13): 写 .foregroundStyle(.red) 在 Button label 内部, 被 ToolbarButtonStyle 覆盖
+                //     注释 "idle 态直接 .red" 实际显示 .primary (覆盖后), 这是 V6.96.29 注释 bug
+                //   修: 改 Button(role: .destructive), SwiftUI Configuration.role 拿 role, ToolbarButtonStyle 内部 .red
+                //     跟 V6.96.10 import cancel button (也改 .destructive role) 范式统一
+                //   视觉对比: 之前 (trash 走 .primary, 跟 export/quicklook 同色) -> 现在 (trash idle 走 .red, 视觉锤强)
+                Button(role: .destructive) { toolbarActions.onDelete() } label: {
                     Label("删除", systemImage: "trash")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
-                        .foregroundStyle(.red)
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty)
@@ -76,8 +78,8 @@ extension MainSplitView {
                 //   之前只 .disabled(!selectionSingle) — 0 选时 selectionSingle 是 false, 实际已经 disabled
                 //   显式 .disabled(selectionEmpty || !selectionSingle) 让 disabled 条件一目了然
                 Button { toolbarActions.onQuickLook() } label: {
+                    // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                     Label("预览", systemImage: "eye.fill")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty || !selectionSingle)

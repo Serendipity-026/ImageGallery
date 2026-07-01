@@ -18,6 +18,23 @@
 //   + .fontWeight(.regular) baseline, hover 时 SwiftUI 自动 weight 切换通过 onHover
 //   Photos.app 真版 toolbar 行为: resting = regular, hover = medium (fontWeight)
 //
+//  V6.96.34 (P0 toolbar style system): 引用 ToolbarIconStyle 统一常量
+//   之前: ToolbarButtonStyle.makeBody 内部硬编码 size/weight/frame/renderingMode 字面量
+//     调用方 14 个 button 写 .font(.system(size: LayoutMetrics.toolbarIcon)) 是 dead code
+//     (ButtonStyle 整体覆盖, SwiftUI modifier 链后加的赢)
+//   改: ToolbarButtonStyle 内部用 ToolbarIconStyle.* 4 个常量 (size/weight/frame/renderingMode)
+//     调用方 14 个 button 的冗余 .font 全部删
+//   同步加 isDestructive role 路径:
+//     - 之前: delete button 写 .foregroundStyle(.red) 在 Button label 内部, 被 ToolbarButtonStyle 内部 .foregroundStyle 覆盖
+//       V6.96.29 (P2-13) 注释说 "idle 态直接 .red" 实际视觉是 .primary (覆盖后)
+//     - 改: ToolbarButtonStyle 内部 .foregroundStyle(isActivated ? .accentColor : (isDestructive ? .red : .primary))
+//       调 SwiftUI native ButtonRole: .destructive, SwiftUI Configuration.role 拿 role
+//     - delete / cancel-import button 改 Button(role: .destructive), 视觉上 idle 态走 .red 视觉锤
+//     - cancel-import button 删冗余 .symbolRenderingMode(.hierarchical) + .foregroundStyle(.red)
+//
+//  0 业务逻辑改动, 0 行为变化 (视觉上 delete / cancel-import 之前误显示 .primary 改成 .red, 修 V6.96.29 注释 bug)
+//  跟 V6.95.4 (V-2.1) / V6.95.6 (V-4 T2+T3) / V6.95.7 (V-5) / V6.95.7.1 (P2 polish) / V6.96.29 (P2-13) 范式一致
+//
 //
 //  V6.62: NavigationSplitView 改造
 //   - 用 NavigationSplitView 替代自定义 HStack + 自绘 drag handle (V6.62 改造前用 ColumnDragHandle)
@@ -112,12 +129,18 @@ struct ToolbarButtonStyle: ButtonStyle {
         //   - padding 6pt (Photos 真版 6-8pt 居中) + 6pt 圆角 = ~29×29 button 视觉框
         //   - .frame 固定框让 6 个 button 视觉尺寸像素级一致, Photos 真版严格 29pt
         //   - 选中/hover 时 symbol weight 切 medium + accent tint, photos 真版行为
+        // V6.96.34: idle 态 fg 3 档 — destructive role 走 .red, 其他走 .primary
+        //   调 SwiftUI native ButtonRole API, 走 Configuration.role 拿 role (Optional<ButtonRole>)
+        //   之前 V6.96.29 (P2-13) 注释说 "idle 态直接 .red" 实际是 .primary (被本 makeBody 覆盖)
+        //   修: role == .destructive 时 idle 走 .red, hover/pressed 仍走 .accentColor (跟 V6.95.7 V-5 5 档视觉优先级一致)
+        let isDestructive = configuration.role == .destructive
+        let idleColor: Color = isDestructive ? .red : .primary
         return configuration.label
             .labelStyle(.iconOnly)
-            .symbolRenderingMode(.monochrome)
-            .foregroundStyle(isActivated ? Color.accentColor : .primary)
-            .font(.system(size: LayoutMetrics.toolbarIcon, weight: (isHovered || isToggled) ? .medium : .regular))
-            .frame(width: LayoutMetrics.toolbarFrame, height: LayoutMetrics.toolbarFrame)
+            .symbolRenderingMode(ToolbarIconStyle.renderingMode)
+            .foregroundStyle(isActivated ? Color.accentColor : idleColor)
+            .font(.system(size: ToolbarIconStyle.size, weight: (isHovered || isToggled) ? .medium : ToolbarIconStyle.weight))
+            .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
             // V6.95.7 (V-5 打磨): SF Symbol 切换 bounce — macOS Sonoma+ 真版特性
             //   排序/视图切换 mode 时 symbol 弹一下 (Apple 文档 symbolEffect API)
             //   之前没弹, 视觉切换"静默" — 缺 Photos 真版 micro-interaction

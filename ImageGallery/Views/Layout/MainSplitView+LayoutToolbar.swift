@@ -24,6 +24,14 @@
 //   toolbar 视觉: [...selection 3 btn...] | [minus] [+] | [...filter 4 btn...] | [import 3 btn]
 //   视觉验证: 4 个 chevron (nav back/forward) + 2 个 +/- (zoom) = 6 个独立 icon, 0 撞车
 //
+//  V6.96.34 (P0 toolbar style system): zoom 段 .font/.frame 改用 ToolbarIconStyle 常量
+//   之前 V6.96.33.1 (hotfix #24.1): zoom 段硬编码 .font(.system(size: 12, weight: .regular)) + .frame(width: 24, height: 24)
+//     跟其他 14 个 button 走 .font(.system(size: 15)) + .frame(width: 28, height: 28) 不统一
+//   改: zoom 段走 ToolbarIconStyle.size (15) + ToolbarIconStyle.frame (28) 跟其他 14 个 button 对齐
+//     Photos 真版 NSToolbar standardItemHeight 28pt, 跟 14 个 button 视觉尺寸像素级一致
+//   0 业务代码改动 (button action 0 改, .symbolEffect trigger value: thumbnailSize 0 改)
+//   视觉: zoom 段 24×24 -> 28×28 (跟其他段 default 28pt 对齐), 14 个 button + 2 个 zoom button = 16 个 button 全部 28×28
+//
 
 import SwiftUI
 
@@ -64,9 +72,13 @@ extension MainSplitView {
                         //   0 方向语义: 之前 chevron.left 注释说 "bounce.left 反向" 是 chevron 时代误解
                         //     实际 SwiftUI symbolEffect(.bounce.down) 不接方向参数, 视觉只有 down 弹一下
                         //   value: thumbnailSize — 缩放动作触发 bounce
+                        // V6.96.34: 改 .font/.frame 用 ToolbarIconStyle (跟其他 14 个 button 统一)
+                        //   之前 V6.96.33.1 (hotfix #24.1) 硬编码 12pt regular + 24x24 frame
+                        //   改: ToolbarIconStyle.size (15) + ToolbarIconStyle.frame (28) 跟其他 button 对齐
+                        //   视觉: zoom button 跟其他 14 个 button 视觉尺寸像素级一致
                         Image(systemName: "minus.magnifyingglass")
-                            .font(.system(size: 12, weight: .regular))
-                            .frame(width: 24, height: 24)
+                            .font(.system(size: ToolbarIconStyle.size, weight: ToolbarIconStyle.weight))
+                            .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
                             .contentShape(Rectangle())
                             .symbolEffect(.bounce.down, value: thumbnailSize)
                     }
@@ -97,9 +109,10 @@ extension MainSplitView {
                         //   0 方向语义: 之前 chevron.right 注释说 "bounce.right 同向" 跟缩小按钮注释错位
                         //     实际 SwiftUI symbolEffect(.bounce.down) 不接方向参数
                         //   value: thumbnailSize — 缩放动作触发 bounce
+                        // V6.96.34: 改 .font/.frame 用 ToolbarIconStyle (跟其他 14 个 button 统一)
                         Image(systemName: "plus.magnifyingglass")
-                            .font(.system(size: 12, weight: .regular))
-                            .frame(width: 24, height: 24)
+                            .font(.system(size: ToolbarIconStyle.size, weight: ToolbarIconStyle.weight))
+                            .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
                             .contentShape(Rectangle())
                             .symbolEffect(.bounce.down, value: thumbnailSize)
                     }

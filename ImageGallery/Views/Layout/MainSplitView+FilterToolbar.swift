@@ -8,6 +8,11 @@
 //  V6.95.16.14: 筛选/排序/视图 — 4 ToolbarItemGroup
 //  跟 V6.128 / V6.141 / V6.142 范式一致 (抽 extension 到独立 file, 全 file 迁移 0 业务代码改动)
 //
+//  V6.96.34 (P0 toolbar style system): 删 2 冗余 .font (filter / sort button)
+//   之前: 2 个 button 写 .font(.system(size: LayoutMetrics.toolbarIcon)) 是 dead code (ToolbarButtonStyle 覆盖)
+//   改: 删冗余, 走 ToolbarButtonStyle 内部统一常量
+//   0 业务逻辑改动
+//
 
 import SwiftUI
 
@@ -28,10 +33,10 @@ extension MainSplitView {
                 //     idle + popover 关闭: 空心 circle
                 //     active / popover 打开: 实心 circle.fill + 已有 badge
                 //   性能: SF Symbol 切换是 0 开销 (SwiftUI Image system name 重渲染)
+                // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                 Label("筛选", systemImage: filterState.isActive || showingFilter
                     ? "line.3.horizontal.decrease.circle.fill"
                     : "line.3.horizontal.decrease.circle")
-                    .font(.system(size: LayoutMetrics.toolbarIcon))
                     // V6.96.23: SF Symbol 切换加 .symbolEffect(.bounce) — 视觉锤强化
                     //   filterState.isActive 变化触发 bounce, 用户感知"filter 已生效"
                     //   Photos 真版 (Sonoma+) filter 切换有 subtle bounce 反馈
@@ -76,8 +81,8 @@ extension MainSplitView {
                 //   跟 V6.96.23 filter icon bounce 保持同模式 (V-4 T2 一致性)
                 //   value: showingSortPopover — popover 打开/关闭触发 bounce
                 //   性能: symbolEffect 0 成本 (跟 filter 共享同一引擎)
+                // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                 Label("排序", systemImage: sortOption.toolbarIcon)
-                    .font(.system(size: LayoutMetrics.toolbarIcon))
                     .symbolEffect(.bounce.down, value: showingSortPopover)
             }
             .toolbarSymbolButton()

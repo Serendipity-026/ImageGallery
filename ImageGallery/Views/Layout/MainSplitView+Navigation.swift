@@ -26,6 +26,11 @@
 //   0 行为变化 (system toggle 走 columnVisibility, 跟原 @AppStorage 双向同步路径一致)
 //   0 业务代码改动 (MainSplitView 的 .onChange(of: sidebarColumnVisibility) 同步逻辑 0 改)
 //
+//  V6.96.34 (P0 toolbar style system): 删 2 冗余 .font (back / forward button)
+//   之前: 2 个 button 写 .font(.system(size: LayoutMetrics.toolbarIcon)) 是 dead code (ToolbarButtonStyle 覆盖)
+//   改: 删冗余, 走 ToolbarButtonStyle 内部 .font(.system(size: ToolbarIconStyle.size, weight: .regular))
+//   0 业务逻辑改动
+//
 
 import SwiftUI
 
@@ -65,8 +70,8 @@ extension MainSplitView {
                     //   chevron.backward (后退) 视觉方向 ←, bounce 跟方向同向 .bounce.right
                     //   value: navTick — navigate 动作触发 bounce
                     //   跟 V6.96.23/24/25/26/27 同模式 (P2 polish 5 段统一)
+                    // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                     Label("后退", systemImage: "chevron.backward")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
                         .symbolEffect(.bounce.down, value: navTick)
                 }
                 .toolbarSymbolButton()
@@ -87,8 +92,8 @@ extension MainSplitView {
                     //   chevron.forward (前进) 视觉方向 →, bounce 跟方向反向 .bounce.left
                     //   (前进 bounce 往左, 因为按钮 bounce 方向=弹回原位)
                     //   value: navTick — 跟 back 共享 trigger
+                    // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                     Label("前进", systemImage: "chevron.forward")
-                        .font(.system(size: LayoutMetrics.toolbarIcon))
                         .symbolEffect(.bounce.down, value: navTick)
                 }
                 .toolbarSymbolButton()
