@@ -31,6 +31,8 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
         case .small:   return 110
         case .medium:  return 200
         case .large:   return 240
+        // V6.178.2: @unknown default 兜底 — 中间档 (视觉中性)
+        @unknown default: return 200
         }
     }
 
@@ -41,6 +43,8 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
         case .small:   return Copy.thumbnailDensitySmall
         case .medium:  return Copy.thumbnailDensityMedium
         case .large:   return Copy.thumbnailDensityLarge
+        // V6.178.2: @unknown default 兜底
+        @unknown default: return Copy.thumbnailDensityMedium
         }
     }
 
@@ -57,6 +61,8 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
         case .small:   return "square.grid.3x3"
         case .medium:  return "square.grid.2x2"
         case .large:   return "square"
+        // V6.178.2: @unknown default 兜底
+        @unknown default: return "square.grid.2x2"
         }
     }
 
@@ -70,6 +76,8 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
         case .small:   return "square.grid.3x2.fill"   // 6 cells
         case .medium:  return "square.grid.2x2.fill"   // 4 cells
         case .large:   return "square.fill"            // 1 cell
+        // V6.178.2: @unknown default 兜底
+        @unknown default: return "square.grid.2x2.fill"
         }
     }
 
