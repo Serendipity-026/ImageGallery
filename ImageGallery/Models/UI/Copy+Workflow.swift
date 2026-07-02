@@ -99,37 +99,6 @@ extension Copy {
 
     // MARK: - V6.37.9: Models + ViewModels + Copy 自身修复收尾
     // GridViewModel — sidebar enum case + status text + 各种 toast
-    static let gridViewTitleAll = String(localized: "gridViewTitleAll", defaultValue: "全部照片")
-    // status: "X 张 · Y" (%lld + %@) + " · 已筛选 (X)" suffix
-    static func statusCountAndSize(_ count: Int, size: String) -> String {
-        String.localizedStringWithFormat(String(localized: "statusCountAndSize", defaultValue: "%lld 张 · %@"), count, size)
-    }
-    static func statusFilteredSuffix(_ activeCount: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "statusFilteredSuffix", defaultValue: " · 已筛选 (%lld)"), activeCount)
-    }
-    // delete alert: "X 张图片" (%lld)
-    static func alertDeleteNPhotos(_ n: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "alertDeleteNPhotos", defaultValue: "%lld 张图片"), n)
-    }
-    // duplicates alert: "发现 X 张已存在 / Y 张新文件" (%lld + %lld)
-    static func duplicatesFoundBreakdown(_ existing: Int, newCount: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "duplicatesFoundBreakdown", defaultValue: "发现 %lld 张已存在 / %lld 张新文件"), existing, newCount)
-    }
-    // 选空 toast (3 类)
-    static let toastSelectShareFirst = String(localized: "toastSelectShareFirst", defaultValue: "请先选择要分享的图片")
-    static let toastSelectRotateFirst = String(localized: "toastSelectRotateFirst", defaultValue: "请先选择要旋转的图片")
-    static let toastSelectSpeakFirst = String(localized: "toastSelectSpeakFirst", defaultValue: "请先选择要朗读的图片")
-    // rotate toast + undo
-    static func toastRotated(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastRotated", defaultValue: "已旋转 %lld 张图片"), count)
-    }
-    static func toastUndoRotate(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastUndoRotate", defaultValue: "已撤销旋转 %lld 张"), count)
-    }
-    static func undoRotate(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "undoRotate", defaultValue: "旋转 %lld 张照片"), count)
-    }
-
     // V6.94.1: Markup (PencilKit 标注) i18n keys — P0 #3
     //   跟 undoRotate 同 pattern — %lld 张照片 (虽然 markup 实际只 1 张, 但统一 pattern)
     static func undoMarkup(_ count: Int) -> String {
