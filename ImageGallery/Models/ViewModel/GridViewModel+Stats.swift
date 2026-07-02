@@ -24,6 +24,9 @@ import SwiftUI
 
 extension GridViewModel {
 
+    /// V6.169.8: 修 Swift "Extensions must not contain stored properties" 编译错
+    ///   之前 3 stored cache 字段 (cachedSelectedInVisible / cachedSelectedInVisibleKey /
+    ///   selectedInVisibleCacheValid) 错放在 extension, 全部搬回 GridViewModel.swift 主 file
     /// V6.38.1 (P0 perf): `selectedPhotosInVisible` cache
     ///   12 处 caller (selectedTotalSize computed + 11 user actions), 之前每次都 O(n) filter
     ///     - copyToPasteboard / shareSelectedURLs / rotateSelected / speakSelection
@@ -31,9 +34,6 @@ extension GridViewModel {
     ///     - performOnSelectedTrash
     ///   现在 cache 命中: O(1). key 复合 (selection.selectedIDs + visible cache key)
     ///     任一变化 → cache miss → 重算
-    @ObservationIgnored private var cachedSelectedInVisible: [Photo] = []
-    @ObservationIgnored private var cachedSelectedInVisibleKey: Int = 0
-    @ObservationIgnored private var selectedInVisibleCacheValid: Bool = false
     var selectedPhotosInVisible: [Photo] {
         let key = selectedInVisibleCacheKey()
         if selectedInVisibleCacheValid && key == cachedSelectedInVisibleKey {

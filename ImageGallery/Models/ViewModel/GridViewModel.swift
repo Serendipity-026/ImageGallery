@@ -112,6 +112,11 @@ final class GridViewModel {
     /// V6.62: 搜索自动建议 — 最近搜索词 (搜索框 .searchSuggestions 用)
     ///   V6.74.4: 加 recordRecentSearch() 真正接入 — 由 ContentView .onSubmit(of: .search) 触发
     var recentSearches: [String] = []
+    // V6.169.8: 3 stored cache 字段从 +Stats.swift 搬回主 file (Swift 禁止 extension stored)
+    /// V6.38.1 (P0 perf): selectedPhotosInVisible cache — 12 处 caller O(1) 命中
+    @ObservationIgnored private var cachedSelectedInVisible: [Photo] = []
+    @ObservationIgnored private var cachedSelectedInVisibleKey: Int = 0
+    @ObservationIgnored private var selectedInVisibleCacheValid: Bool = false
 
     // MARK: - 选中派生
 
