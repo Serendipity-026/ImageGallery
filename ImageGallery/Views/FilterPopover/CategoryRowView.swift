@@ -200,42 +200,6 @@ final class CategoryRowView: NSView {
 
 
 
-    // MARK: - 鼠标事件
-
-    /// V4.83.0: 整行点击触发 onTap——子 popover 打开逻辑由 coordinator 接管
-    override func mouseDown(with event: NSEvent) {
-        onTap?()
-    }
-
-    /// V4.83.0: 整行可点击——光标变 pointer
-    override func resetCursorRects() {
-        addCursorRect(bounds, cursor: .pointingHand)
-    }
-
-    // MARK: - V5.9: Hover 检测
-
-    /// V5.9: 注册 tracking area——mouseEntered/Exited 触发 isHovered 切换
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        for area in trackingAreas {
-            removeTrackingArea(area)
-        }
-        let area = NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
-            owner: self,
-            userInfo: nil
-        )
-        addTrackingArea(area)
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        isHovered = true
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        isHovered = false
-    }
 }
 
 /// V4.83.0: 4 类别枚举
