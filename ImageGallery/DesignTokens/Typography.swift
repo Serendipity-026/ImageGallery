@@ -136,30 +136,6 @@ enum Typography {
     ///   跟 captionMono 区别: captionMono 是 11pt 等宽数字, bodyMono 是 13pt 等宽文字
     static let bodyMono = Font.system(.body, design: .monospaced)
 
-/// V6.78: 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
-    ///   V6.40 之前 .system(size: 13, weight: .semibold) 硬编码不响应 Dynamic Type
-    ///   V6.95: 改 .caption2.weight(.semibold) (11pt + semibold) + 调用处 .textCase(.uppercase).tracking(0.8)
-    ///   Photos 真版 sidebar section header 风格 — 11pt semibold uppercase + 字间距 0.8pt
-    ///   字号更小 + 全大写 + tracking 让 section 跟 row 视觉层级清晰拉开
-
-    /// V6.78: 侧边栏 count 数字 (SidebarView "5 张" / "12 个" 等分类计数)
-    ///   V6.95: 改 .caption (12pt regular) — 跟新 section header 11pt 形成 1pt 字号差
-    ///   V6.40 之前 .system(size: 13) 硬编码不响应 Dynamic Type
-    ///   改 .footnote → .caption (V6.95) — macOS caption (12pt) 默认 regular, 自动响应 Dynamic Type
-    ///   调用处 .formatted(.number) 千分位 (V6.95 D)
-    static let sidebarCount = Font.caption
-
-    /// V6.78: Toolbar badge 数字 (V6.73 ⓘ 红点 / filter active badge 等)
-    ///   V6.73 之前 .system(size: 10) 硬编码不响应 Dynamic Type
-    ///   改 .caption2 — macOS caption2 (11pt) 默认 regular, 自动响应 Dynamic Type
-    ///   跟 Photos 真版 toolbar badge 风格对齐
-    static let badge = Font.caption2
-
-    /// V6.78: Sidebar row icon (SidebarRow SF Symbol icon)
-    ///   V5.45 之前 .system(size: SidebarStyle.iconSize) 硬编码不响应 Dynamic Type
-    ///   改 .body — macOS body (13pt) 默认 regular, 自动响应 Dynamic Type
-    static let sidebarIcon = Font.body
-
     /// V6.63 (P5.1) + V6.95.19 (V-6 P0 T4): EmptyStateView 圆形 backdrop 内 icon (V6.61 polish 加)
     ///   48pt + light weight — 在 100pt 圆形内居中, Photos.app Sonoma+ 风格空状态视觉锤
     ///   V6.95.19: 56→48 (跟圆形 120→100 同步缩)
