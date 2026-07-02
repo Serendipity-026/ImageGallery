@@ -2,13 +2,22 @@
 //  EmptyStateView.swift
 //  ImageGallery
 //
-//  V3.6.9 NEW: 统一空状态组件。
-//  V4.9.0: 加 secondaryAction 支持双 CTA
-//  V6.61: 视觉重做——圆形软色背景 + Photos.app 风格 icon 居中
-//    - 新增 Style 枚举 (accent / neutral / warning / destructive)
-//    - 取代 iconColor 参数 (style 自动派生 icon + backdrop 颜色)
-//    - CTA 横向排列 (主右 / 次左), 符合 macOS 按钮惯例
-//    - 标题改 .title2.semibold, 副标题限最大宽度 360pt 防止大窗口下拉伸
+//  EmptyStateView 统一空状态组件 — V6.149 拆 3 file
+//    V3.6.9 NEW: 统一空状态组件
+//    V4.9.0: 加 secondaryAction 支持双 CTA
+//    V6.61: 视觉重做——圆形软色背景 + Photos.app 风格 icon 居中
+//      - 新增 Style 枚举 (accent / neutral / warning / destructive)
+//      - 取代 iconColor 参数 (style 自动派生 icon + backdrop 颜色)
+//      - CTA 横向排列 (主右 / 次左), 符合 macOS 按钮惯例
+//      - 标题改 .title2.semibold, 副标题限最大宽度 360pt 防止大窗口下拉伸
+//    V6.96.19 (P2-3 polish): 首启动 "无图片" 场景 backdrop 用 app icon — 强化产品识别度
+//    V6.149 拆 3 file:
+//      - EmptyStateView.swift (本 file, ~78 行): 头 + 关联字段 + import + struct + Style + Action + stored property + var body wrapper + 2 计算属性 (backdropFill/iconTint)
+//      - EmptyStateView+Body.swift (V6.149.1, 174 行): sub-view 主体 — nativeBody (ContentUnavailableView) + customBody (VStack+backdropIcon+title+subtitle+actionButtons) + 3 sub-view helper (backdropIcon/actionLabel/actionButtons)
+//      - EmptyStateView+Preview.swift (V6.149.2, 89 行): 5 个 #Preview 段 (简单空状态 / 带主 CTA / 带主+次 CTA / 中性空回收站 / 错误存储不可用)
+//
+//  范式: struct View 抽 sub-view 跨 file 抽 extension (跟 V6.127 PhotoCellContent+Body 范式一致)
+//    0 业务逻辑改动, 0 调用方变化 (EmptyStateView(...) 直接 init OK)
 //
 //  用法：
 //  ```
@@ -28,6 +37,13 @@
 //      )
 //  )
 //  ```
+//
+//  关联字段:
+//    - EmptyStateView.Action (主 file struct) — CTA 动作 (label / systemImage / onTap)
+//    - EmptyStateView.Style (主 file enum) — 视觉样式 4 case
+//    - ContentUnavailableView (SwiftUI macOS 15+) — nativeBody 配对
+//    - Surface / Typography / Spacing / SheetMetrics / IconNames (Design tokens) — 配色/字号/spacing/icon 名
+//    - NSApp.applicationIconImage (AppKit) — showAppIcon=true 时用真实 app icon
 //
 
 import SwiftUI
