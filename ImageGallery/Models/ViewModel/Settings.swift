@@ -124,6 +124,14 @@ final class UserSettings {
     }
     /// V6.39.1: 默认导入位置 (路径字符串, 配 +Bookmark.swift 的 importLocationBookmark 用)
     ///   路径给 UI 显示, bookmark 给 security-scoped 访问
+    /// V6.169.10: 补 importLocationResolvedPath 字段 (之前 V6.39.1 漏加)
+    ///   bookmark 解析出来的实际路径 — 跟 defaultImportLocation 区别:
+    ///   - defaultImportLocation = 用户设置的路径 (可能 .fileURL 旧格式, 启动时 resolve)
+    ///   - importLocationResolvedPath = bookmark resolve 出的真实路径 (UI 显示 + 比较)
+    ///   ImportViewModel.startImport L60/115/123 写入
+    var importLocationResolvedPath: String? = nil {
+        didSet { defaults.set(importLocationResolvedPath, forKey: UserDefaultsKeys.importLocationResolvedPath) }
+    }
     var defaultImportLocation: String? = nil {
         didSet { defaults.set(defaultImportLocation, forKey: UserDefaultsKeys.defaultImportLocation) }
     }

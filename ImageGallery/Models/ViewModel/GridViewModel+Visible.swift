@@ -39,7 +39,7 @@ extension GridViewModel {
     ///     注意: smartFolderFilter 跟 currentSmartFolder.id 同步变, 已包含
     @ObservationIgnored private var cachedVisiblePhotos: [Photo] = []
     @ObservationIgnored private var cachedVisibleKey: Int = 0
-    @ObservationIgnored private var visibleCacheValid: Bool = false
+    @ObservationIgnored var visibleCacheValid: Bool = false  // V6.169.10: internal 跨 +Stats 访问
     var visiblePhotos: [Photo] {
         let key = visiblePhotosCacheKey()
         if visibleCacheValid && key == cachedVisibleKey {

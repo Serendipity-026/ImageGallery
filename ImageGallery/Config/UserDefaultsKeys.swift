@@ -59,6 +59,9 @@ enum UserDefaultsKeys {
     //   Settings.importLocationBookmark 用 .withSecurityScope 创建 + 启动时 resolve
     //   defaultImportLocation 字段保留 deprecated, 由 init() 一次性 read-then-erase 升级
     static let importLocationBookmark = "importLocationBookmark"
+    // V6.169.10: bookmark 解析出来的实际路径 — 跟 defaultImportLocation 区别 (audit 集中 key)
+    //   跨 launch 持久化, 启动时 init() 一次性 read 同步到 importLocationResolvedPath
+    static let importLocationResolvedPath = "importLocationResolvedPath"
     static let doubleClickAction     = "doubleClickAction"
     // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — 用户 toggle
     //   开启: toolbar 用 .thickMaterial 玻璃 + 顶部 padding 留白 (浮岛感)

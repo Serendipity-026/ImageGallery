@@ -117,6 +117,11 @@ final class GridViewModel {
     @ObservationIgnored var cachedSelectedInVisible: [Photo] = []  // V6.169.9: internal 跨 +Stats 访问
     @ObservationIgnored var cachedSelectedInVisibleKey: Int = 0  // V6.169.9: internal 跨 +Stats 访问
     @ObservationIgnored var selectedInVisibleCacheValid: Bool = false  // V6.169.9: internal 跨 +Stats 访问
+    // V6.169.10: 2 stored libraryStats cache 字段从 +Stats.swift 搬回主 file (Swift 禁止 extension stored)
+    /// V6.20.0 (code audit fix #6): libraryStats 缓存 — PhotoStatsSnapshot.compute 每次 body 重渲都重算
+    ///   @Query allPhotos 任何 SwiftData write 触发 SidebarView body 重渲染, 加 cache O(1)
+    @ObservationIgnored var cachedLibraryStats: PhotoStatsSnapshot?
+    @ObservationIgnored var libraryStatsCacheKey: Int = 0
 
     // MARK: - 选中派生
 
