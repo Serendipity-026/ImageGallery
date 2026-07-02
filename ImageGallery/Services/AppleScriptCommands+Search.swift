@@ -16,6 +16,7 @@
 //    - ContentViewModel / ContentView 端 — 接收通知设 searchText
 //
 
+import os  // V6.169: Logger.app
 import Foundation
 import AppKit
 

@@ -16,6 +16,7 @@
 //    - ContentViewModel / ContentView 端 — 接收通知加 tag
 //
 
+import os  // V6.169: Logger.app
 import Foundation
 import AppKit
 

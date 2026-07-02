@@ -14,6 +14,7 @@
 //    - ContentView.onAppear 端 — 消费 UserDefaults 选 photo
 //
 
+import os  // V6.169: Logger.app
 import Foundation
 import AppKit
 

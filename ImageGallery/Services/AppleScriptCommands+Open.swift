@@ -15,6 +15,7 @@
 //    - AppleScriptErrorCode.parameterMissing (-1701) — 缺 directParameter 抛错
 //
 
+import os  // V6.169: Logger.app
 import Foundation
 import AppKit
 

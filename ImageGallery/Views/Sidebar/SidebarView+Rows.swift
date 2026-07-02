@@ -20,6 +20,7 @@
 //  V6.28：pendingSmartFolderFilter + showingNewSmartFolderSheet 在 model.grid
 //
 
+import os  // V6.169: Logger.app
 import SwiftUI
 
 extension SidebarView {

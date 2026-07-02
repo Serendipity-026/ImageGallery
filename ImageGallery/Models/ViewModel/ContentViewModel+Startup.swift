@@ -16,6 +16,7 @@
 //    - Logger.app
 //
 
+import os  // V6.169: Logger.app
 import Foundation
 import SwiftUI
 import SwiftData

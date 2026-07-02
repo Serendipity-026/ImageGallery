@@ -25,6 +25,7 @@
 import Foundation
 
 extension Copy {
+    static var undoDeleteOne: String { String(localized: "undoDeleteOne", defaultValue: "删除 1 张照片") }
     static func undoDeleteMany(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoDeleteMany", defaultValue: "删除 %lld 张照片"), count)
     }

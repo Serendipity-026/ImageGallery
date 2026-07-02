@@ -60,8 +60,11 @@ final class GridViewModel {
     ///   Swift 限制: 函数/闭包类型不能有 argument labels, 用 `_ undoAction:` 标记 (跟函数参数一样)
     @ObservationIgnored var enqueueToastHandler: (String, ToastView.ToastType, ToastInfo.Duration, _ undoAction: (() -> Void)?) -> Void = { _, _, _, _ in }
 
-    // MARK: - Grid 业务字段
-
+    // MARK: - Grid 业务字段 (V6.169: 13 stored property 从 +Properties.swift 搬回主 file, Swift 禁止 extension stored property)
+    /// V6.28: 多选状态 — selection ids 集合, 派生 selectedPhotos / selectionCount
+    var selection = SelectionState()
+    /// V6.28: 搜索框文本 — toolbar ⌘F 写入, 跟 allPhotos 配合过滤
+    var searchText = ""
 
     // MARK: - V5.52-7: @Query 缓存 (view 通过 .onChange 推过来)
 
@@ -74,6 +77,38 @@ final class GridViewModel {
 
     // MARK: - Sidebar 派生 flag (读 core.sidebarSelection)
 
+
+    // MARK: - Sheet / Dialog 状态 (V6.169: 8 stored property 从 +Properties.swift 搬回)
+    /// P3-1 (V6.94): 批量删除确认 dialog — sidebar 0 选中时隐藏, 选中后 toolbar ⌫ 触发
+    var showingBatchDeleteConfirm = false
+    /// P4.2: 批量重命名 sheet — mini toolbar "重命名" 按钮 / File 菜单 ⌘⇧R 触发
+    var showingBatchRenameSheet = false
+    /// V6.94.1: Markup (PencilKit 标注) sheet — Edit menu ⌘M / context menu "标注..." 触发
+    ///   弹 MarkupSheet (PKCanvasView + 工具栏), 保存时 → MarkupService.applyMarkup
+    ///   P0 #3 Markup feature
+    var showingMarkupSheet = false
+    /// V6.19.0 (P0 #1): 分享 picker — File 菜单 ⌘⇧S / NSSharingServicePicker host
+    ///   nil = picker hidden, 非空 = sheet 显示并弹 NSSharingServicePicker (AirDrop/Messages/Mail)
+    var sharingURLs: [URL]?
+    // V6.20.3 (code audit fix #15): share request throttle — 0.3s 内重复 ⌘⇧S 忽略
+    @ObservationIgnored private var lastShareRequestTime: Date?
+    /// V6.20.2 (code audit fix #4): stable AVSpeechSynthesizer instance — 跨多次 speak() 复用
+    @ObservationIgnored let speechSynthesizer = AVSpeechSynthesizer()
+    /// P4.1.1: 智能文件夹创建 sheet — sidebar Library section header "+" 触发
+    var showingNewSmartFolderSheet = false
+    /// P4.1.1: sheet 打开时快照当前 filter — 避免 sheet 打开后用户改 toolbar filter 干扰预览
+    var pendingSmartFolderFilter: FilterState? = nil
+    /// V6.95.0: 清空回收站确认 dialog — sidebar Trash 右键 / Settings 清空
+    var showingEmptyTrashConfirm = false
+    /// V6.95.0: 新建文件夹 alert — toolbar "+" 按钮触发 (Sidebar 段)
+    var showingNewFolderAlert = false
+    var newFolderName = ""
+    /// V6.13: 沉浸式大图状态 — toolbar "放大" 按钮 / 双击 cell 触发
+    var immersivePhoto: Photo? = nil
+    /// V6.13: 沉浸式大图索引 (visiblePhotos 中的位置) — chrome 翻页用
+    var immersiveIndex: Int = 0
+    /// V6.16 (P0 #2): 滚动锚点 photo ID — date group / smart folder 切换时保留位置
+    var scrollAnchorPhotoID: String? = nil
 
     // MARK: - 选中派生
 

@@ -37,8 +37,48 @@ final class UserSettings {
     private let defaults: UserDefaults
 
 
-    // MARK: - 12 个 @AppStorage 镜像 (key 跟 ContentView 对齐, 防止脱节)
-
+    // MARK: - 12 个 @AppStorage 镜像 (V6.169: 从 +Appearance.swift 搬回 9 视图偏好 stored property, Swift 禁止 extension stored)
+    /// V3.6.13: viewMode 改用 @AppStorage 持久化 (SettingsView 可设默认)
+    /// ContentView @AppStorage("viewModeRaw") = ViewMode.grid.rawValue
+    var viewModeRaw: String = ViewMode.grid.rawValue {
+        didSet { defaults.set(viewModeRaw, forKey: UserDefaultsKeys.viewModeRaw) }
+    }
+    /// V3.6.13: 侧栏可见性 (ImageGalleryApp 菜单 ⌃⌘S 写)
+    var showSidebar: Bool = true {
+        didSet { defaults.set(showSidebar, forKey: UserDefaultsKeys.showSidebar) }
+    }
+    /// V3.6.13: 强调色 (SettingsView AccentSettingsView 写)
+    var accentColorID: String = AccentColor.system.rawValue {
+        didSet { defaults.set(accentColorID, forKey: UserDefaultsKeys.accentColorID) }
+    }
+    /// V3.6.13: 回收站保留天数 (SettingsView LibrarySettingsView 写)
+    var trashRetentionDays: Int = TrashRetentionDays.defaultValue.rawValue {
+        didSet { defaults.set(trashRetentionDays, forKey: UserDefaultsKeys.trashRetentionDays) }
+    }
+    /// V3.6.22: 外观模式 (SettingsView AppearanceSettingsView 写)
+    var appearanceMode: Int = AppearanceMode.defaultValue.rawValue {
+        didSet { defaults.set(appearanceMode, forKey: UserDefaultsKeys.appearanceMode) }
+    }
+    /// V5.30: 240 → 200 默认 (Photos 真版密度); SettingsView slider 写
+    var thumbnailSize: Double = 200 {
+        didSet { defaults.set(thumbnailSize, forKey: UserDefaultsKeys.thumbnailSize) }
+    }
+    /// V3.6.13: 侧栏选中项 (跟 sidebarSelection @AppStorage 同步)
+    var sidebarSelection: String = "all" {
+        didSet { defaults.set(sidebarSelection, forKey: UserDefaultsKeys.sidebarSelection) }
+    }
+    /// V5.31: importedAtDesc → filenameAsc 默认
+    var sortOption: String = SortOption.filenameAsc.rawValue {
+        didSet { defaults.set(sortOption, forKey: UserDefaultsKeys.sortOption) }
+    }
+    /// V5.17: 缩略图布局模式 (方格/按比例)
+    var thumbnailLayoutMode: Int = ThumbnailLayoutMode.defaultValue.rawValue {
+        didSet { defaults.set(thumbnailLayoutMode, forKey: UserDefaultsKeys.thumbnailLayoutMode) }
+    }
+    /// 侧栏列宽持久化
+    var sidebarColumnWidth: Double = 220 {
+        didSet { defaults.set(sidebarColumnWidth, forKey: UserDefaultsKeys.sidebarColumnWidth) }
+    }
 
     // MARK: - V5.90: 导入/导出偏好 (平衡 LibrarySettingsView IA)
 

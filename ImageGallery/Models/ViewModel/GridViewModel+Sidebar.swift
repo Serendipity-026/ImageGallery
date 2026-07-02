@@ -19,6 +19,7 @@
 //    主 file 留 MARK 占位 (Sidebar 派生 flag / 选中派生)
 //
 
+import os  // V6.169: Logger.app
 import Foundation
 import SwiftUI
 import SwiftData

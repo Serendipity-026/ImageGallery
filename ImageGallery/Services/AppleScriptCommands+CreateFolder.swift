@@ -15,6 +15,7 @@
 //    - ContentViewModel.createFolderFromName / ContentView 端 — 接收通知建 folder
 //
 
+import os  // V6.169: Logger.app
 import Foundation
 import AppKit
 

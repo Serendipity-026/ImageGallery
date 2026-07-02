@@ -17,6 +17,7 @@
 //    - P3-1/P3-2 (dead field cleanup): 删 showDetail / detailColumnWidth UserDefaults 读
 //
 
+import os  // V6.169: Logger.app
 import Foundation
 import SwiftUI
 
