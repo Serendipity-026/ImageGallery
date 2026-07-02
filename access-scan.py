@@ -1070,6 +1070,103 @@ def scan_silent_catch(all_types):
 
 
 
+
+
+def scan_sync_io_in_main(all_types):
+    """扫 @MainActor func / class 整体 @MainActor 内的 func 含同步 IO (MED).
+
+    V6.187.1 (新维度): SwiftUI @MainActor func 内同步 IO 阻塞 UI, 大数据集
+    (N 张图) 触发 N 次 metadata read = UI 卡顿.
+
+    算法:
+    1. 找 type 整体 @MainActor (class/struct 上一行 @MainActor)
+    2. 找 type 内所有 func
+    3. 在 func body 50 行内找同步 IO 模式 (Data(contentsOf / CGImageSource / FileHandle)
+    4. 排除: Task.detached 内部 / DispatchQueue.global
+    5. 标 MED: 同步 IO on main, 建议 Task.detached 化
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    base = "ImageGallery"
+    SYNC_IO_PATTERNS = [
+        r"Data\(contentsOf:",
+        r"CGImageSourceCreateWith",
+        r"CGImageSourceCopy",
+        r"FileHandle\(forReading",
+        r"attributesOfItem",
+        r"contentsOfDirectory",
+    ]
+
+    # 找所有 @MainActor type 及其 file/line
+    main_actor_types = {}  # (file, type_name) -> type_line
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+                continue
+            file_path = _os.path.join(root, f)
+            with open(file_path) as fh:
+                lines = fh.readlines()
+            for i, line in enumerate(lines):
+                stripped = line.strip()
+                if stripped != "@MainActor":
+                    continue
+                # 看下面 5 行内有没有 type def
+                for j in range(i + 1, min(i + 5, len(lines))):
+                    m = _re.search(r"^(?:public|internal|fileprivate|private|final|@Observable|class|struct|actor|enum)\s+(\w+)", lines[j].strip())
+                    if m:
+                        main_actor_types[(file_path, m.group(1))] = (i + 1, j + 1)
+                        break
+
+    # 找这些 type 内所有 func
+    for (file_path, type_name), (type_line, class_line) in main_actor_types.items():
+        with open(file_path) as fh:
+            text = fh.read()
+        lines = text.split("\n")
+        # 找 type 内 func 起始
+        # 简化: 看 class_line 起到下一个 type def 前, 找 func name
+        scan_end = len(lines)
+        # 找下一个 type def (class/struct/enum) — 简化用 file 末尾
+        for i in range(class_line, len(lines)):
+            stripped = lines[i].strip()
+            m = _re.match(r"^(?:public|internal|fileprivate|private|static|final|override|nonisolated|mutating|nonmutating|@MainActor|@discardableResult|@ViewBuilder|func|private|@MainActor\s+func)\s+(\w+)\s*\(", stripped)
+            if m and not stripped.startswith("//"):
+                # 排除 type init (func X() 跟 init() 区别是 name 不等于 type name)
+                if m.group(1) == "init":
+                    continue
+                # 排除小写 func (helper 不一定是 @MainActor)
+                # 实际上 @MainActor class 内 private func 隐式 @MainActor
+                func_name = m.group(1)
+                func_line = i + 1
+                # 扫描 func body 50 行内同步 IO
+                for ln in range(func_line, min(func_line + 50, len(lines))):
+                    if ln >= len(lines):
+                        break
+                    line = lines[ln]
+                    # 排除 Task.detached 上下文
+                    if "Task.detached" in line or "TaskGroup" in line or "DispatchQueue.global" in line:
+                        continue
+                    # 排除 func 下一行 (其他 func 起始)
+                    if ln > func_line and _re.match(r"^\s*func\s+", line):
+                        break
+                    for pat in SYNC_IO_PATTERNS:
+                        if _re.search(pat, line):
+                            issues.append(
+                                AccessIssue(
+                                    severity="MED",
+                                    category="sync_io_in_main",
+                                    file=_rel(Path(file_path)),
+                                    line=ln + 1,
+                                    symbol=f"{type_name}.{func_name}",
+                                    detail=f"@MainActor {type_name}.{func_name} (L{func_line}) 含同步 IO (L{ln + 1}: {pat.strip(chr(92))}); 大数据集会阻塞 UI, 建议 Task.detached 化",
+                                )
+                            )
+                            break
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -1128,6 +1225,7 @@ def main():
     issues.extend(scan_discardable_result_misuse(all_types))  # V6.185.3
     issues.extend(scan_force_unwrap_risk(all_types))  # V6.186.1
     issues.extend(scan_silent_catch(all_types))  # V6.186.3
+    issues.extend(scan_sync_io_in_main(all_types))  # V6.187.1
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
