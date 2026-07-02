@@ -56,16 +56,12 @@ struct ContentView: View {
     // V6.17.0: 改名 isBoxSelecting → isMarqueeActive (真矩形圈选, 不是简化 "全选可见")
     //   state 留在 ContentView (overlay + selection binding 都要), 但 gesture 移到 PhotoGridView
     //   通过 binding 透传 — cell frames 在 photoGrid-local 算, gesture 也挂那, hit test 对得上
-    var isMarqueeActiveBinding: Binding<Bool> {
-        Binding(get: { isBoxSelecting }, set: { isBoxSelecting = $0 })
-    }
-    var marqueeRectBinding: Binding<CGRect?> {
-        Binding(get: { boxSelectionRect }, set: { boxSelectionRect = $0 })
-    }
+    // V6.180.2: @State var 自动出 $X binding, 替代手写 Binding(get/set) computed
+    //   跟 V6.180.1 ContentView+MainSplitPane Bindable(settings) 范式一致
+    var isMarqueeActiveBinding: Binding<Bool> { $isBoxSelecting }
+    var marqueeRectBinding: Binding<CGRect?> { $boxSelectionRect }
     // V6.95.50 (P0-B): cursor point binding 透传
-    var marqueeCursorPointBinding: Binding<CGPoint?> {
-        Binding(get: { marqueeCursorPoint }, set: { marqueeCursorPoint = $0 })
-    }
+    var marqueeCursorPointBinding: Binding<CGPoint?> { $marqueeCursorPoint }
 
     // 拖拽状态
     @State var isDropTargeted = false
