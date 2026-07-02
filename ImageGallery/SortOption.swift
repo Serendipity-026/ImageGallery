@@ -41,6 +41,8 @@ enum SortOption: String, CaseIterable, Identifiable {
         case .fileSizeDesc:    return Copy.sortFileSizeDesc
         case .fileSizeAsc:     return Copy.sortFileSizeAsc
         case .customOrder:     return Copy.sortCustomOrder
+        // V6.178.1: @unknown default 兜底 — 未来加新 case 时编译 warning 而非 error
+        @unknown default:     return Copy.sortImportedDesc  // 默认显示"最新"语义
         }
     }
 
@@ -51,6 +53,8 @@ enum SortOption: String, CaseIterable, Identifiable {
         case .filenameAsc, .filenameDesc:     return Copy.sortCategoryFilename
         case .fileSizeDesc, .fileSizeAsc:     return Copy.sortCategoryFileSize
         case .customOrder:                    return Copy.sortCategoryCustom
+        // V6.178.1: @unknown default 兜底
+        @unknown default:                     return Copy.sortCategoryImportTime
         }
     }
 
@@ -81,6 +85,8 @@ enum SortOption: String, CaseIterable, Identifiable {
         case .fileSizeDesc:    return "arrow.down.circle.fill"   // V6.96.8 P0-2: 方向 icon
         case .fileSizeAsc:     return "arrow.up.circle"          // V6.96.8 P0-2: 方向 icon
         case .customOrder:     return "arrow.up.arrow.down"      // V5.87: 视觉重量跟其他 icon 一致
+        // V6.178.1: @unknown default 兜底
+        @unknown default:     return "clock.fill"               // 默认时间 icon
         }
     }
 
@@ -94,6 +100,8 @@ enum SortOption: String, CaseIterable, Identifiable {
         case .fileSizeDesc:   return .fileSizeAsc
         case .fileSizeAsc:    return .fileSizeDesc
         case .customOrder:    return .customOrder
+        // V6.178.1: @unknown default 兜底 — 未知 case 保持自身 (不切换)
+        @unknown default:    return self
         }
     }
 
@@ -106,6 +114,9 @@ enum SortOption: String, CaseIterable, Identifiable {
         case .importedAtDesc, .importedAtAsc:
             return true
         case .filenameAsc, .filenameDesc, .fileSizeDesc, .fileSizeAsc, .customOrder:
+            return false
+        // V6.178.1: @unknown default 兜底 — 未知 case 默认非日期 (不显示日期分组)
+        @unknown default:
             return false
         }
     }
@@ -127,6 +138,9 @@ enum SortOption: String, CaseIterable, Identifiable {
             return photos.sorted { $0.fileSize < $1.fileSize }
         case .customOrder:
             return photos.sorted { $0.sortOrder < $1.sortOrder }
+        // V6.178.1: @unknown default 兜底 — 未知 case 不排序, 保持原顺序
+        @unknown default:
+            return photos
         }
     }
 }
