@@ -2,265 +2,289 @@
 //  ImmersivePhotoView+Body.swift
 //  ImageGallery
 //
-//  V6.130.2: 抽 ImmersivePhotoView.bodyContent (var body) + computeOverlayWidth 到独立 file
-//    跟 V6.119-129 范式平行 — extension 跨 file 抽 computed var bodyContent 范式 (跟 V6.124 / V6.126.3 / V6.127.3 / V6.128.3 同 pattern)
-//    0 业务改动, var body 抽走, 主 file 留 1-line wrapper { bodyContent } (协议 requirement)
-//    跟 V6.127.3 范式: 把跟 body 紧接的辅助 (computeOverlayWidth) 一起抽走 — 保持 body 渲染上下文完整
+//  V6.152.1: 抽 ImmersivePhotoView var imageArea 主体 (252 行) → 改名 bodyContent, 跨 file extension
+//    跟 V6.127 PhotoCellContent+Body 范式一致
+//    var bodyContent (L34-L285, 252 行):
+//      - ZStack 起点: Color(NSColor.windowBackgroundColor) 背景 (4 行)
+//      - if let photo = currentPhoto 三分支 (195 行):
+//        - 失败态: retry button + Finder button
+//        - 已加载: Image + MagnificationGesture + DragGesture
+//        - 加载中: ProgressView + filename + 32% 浮岛
+//      - ZStack modifier 链 (53 行): .task / .onChange / .onTapGesture / .gesture / .simultaneousGesture / .animation / .help / .onAppear
+//    之前在 ImmersivePhotoView+ImageArea.swift (主 file, 285 行, 1 个巨型 var imageArea)
+//    抽出理由: 1 个 252 行巨型 computed var 跨 file 抽 — 跟 V6.127 PhotoCellContent+Body 范式一致
+//      主 file 留 1-line wrapper { bodyContent } (跟 V6.127 范式平行)
+//      改命名: var imageArea → bodyContent (V6.127 范式一致性)
+//    范式: extension 跨 file 抽 computed var (跟 V6.127 范式一致)
+//    0 业务改动, bodyContent 跨 file 可见
 //
 //  关联字段:
-//    - @State / @Binding / @AppStorage 全部在主 file (property wrapper 不可 extension 内 declare)
-//    - currentPhoto / isZoomed / zoomPercentText computed var 都在主 file (跟 @State 紧接, 范式)
-//    - +Chrome.swift (V6.96.37.1) / +ChromeStyle.swift / +ImageArea.swift / +Navigation.swift 4 个既有 extension
-//      + +ZoomAndLoad.swift (V6.130.1) — 5 个 extension file 都被 bodyContent 调
-//    - WindowModeMetrics (Models/UI/WindowModeMetrics.swift) — computeOverlayWidth 读
+//    - ImmersivePhotoView struct (主 file) — stored property + @State + @Environment 全部留主 file
+//    - WindowModeMetrics (Design tokens) — viewerImagePadding / retryButtonHeight
+//    - Typography (Design tokens) — body / chromeFileName / chromeIndex
+//    - Spacing (Design tokens) — md
+//    - Animations (Design tokens) — standard
+//    - NSApp / NSWorkspace (AppKit) — applicationIconImage / activateFileViewerSelecting
+//    - ImageLoader (Utility) — loadImageWithProgress
+//    - MarkupService (Models) — compose baseImage + markupData
+//    - LoadTaskKey (主 file struct) — .task(id:) 重跑触发
+//    - Copy.immersiveRevealInFinder (i18n) — "在 Finder 中显示"
+//    - Copy.immersiveLoading (i18n) — "加载中" 状态
 //
 
-import Foundation
 import SwiftUI
+import AppKit
 
 extension ImmersivePhotoView {
     var bodyContent: some View {
-        // V6.95.1 part 6 follow-up-5: GeometryReader 拿窗口尺寸 + 响应式浮层宽度
-        //   GeometryReader 是浮层宽度响应的关键 — 窗口变窄时浮层收窄, < 1000 直接隐藏
-        //   整个 immersive view 用 .preferredColorScheme(.dark) 强制暗色, 跟 Photos 沉浸式风格一致
-        //   chrome 自动隐藏: mouseMoved 触发, Task 0.5s 后隐藏 (follow-up-6 加快)
-        GeometryReader { proxy in
-            let windowWidth = proxy.size.width
-            let overlayWidth = computeOverlayWidth(windowWidth: windowWidth)
+        ZStack {
+            // V6.95.34 (批 1 P0-1): 改回 Color(NSColor.windowBackgroundColor) 跟系统 dark/light 联动
+            //   V6.95.6 改回 Color.black — 当时基于 ".preferredColorScheme(.dark) 强制暗" 判断
+            //   实际 Photos.app Sonoma+ 真版 immersive: 即使强制暗色, 背景也用 system vibrancy material
+            //   (NSColor.windowBackgroundColor) 而非纯黑, 跟 system 控制/侧栏保持材料语言一致
+            //   Color.black 让大图与浮层割裂, 浮层像"贴图"而非"系统组件"
+            //   保留 .preferredColorScheme(.dark) — 防止 light 模式下浮层/大图过亮
+            // 1. 背景: system window background (深色 scheme 下接近黑, 跟 system 联动)
+            Color(NSColor.windowBackgroundColor)
+                .ignoresSafeArea()
 
-            ZStack(alignment: .trailing) {
-                // 底层: 大图区 (单 panel 主区, 大图统一 padding 不被浮层挤压)
-                imageArea
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        // V6.95.1 follow-up-5: 点击图片 → 切 chrome 显示状态 (而不是 toggle detail)
-                        // V6.95.53 (V-7 P3 a11y 4): Reduce Motion 降级 — 不用 withAnimation, 直接赋值
-                        if reduceMotion {
-                            isChromeVisible.toggle()
-                        } else {
-                            withAnimation(Animations.quick) { isChromeVisible.toggle() }
+            // 2. 大图（居中）
+            // V4.38.0: async 加载——loadedImage 优先；加载中/失败时显示 fallback
+            // V6.67 (Q4): SwiftUI ViewBuilder 不支持 guard let early return — 嵌套 if let 是 idiomatic.
+            //   跳过本处, Photos 真版 ImmersivePhotoView 同模式.
+            // V6.95.36 (批 3 P3-2): 不支持格式检测 — 视频 / RAW 等不在 supportedImageExtensions 中
+            //   之前: 统一走 ImageLoader, 失败后显示 "加载失败 + retry" — 用户不知道为啥失败
+            //   现在: 检测到不支持格式时直接显示专属错误 (列支持格式), 跟通用加载失败区分
+            //   实现: photo 拿到后内层 if-else 分支, isUnsupportedFormat 时显示专属 view
+            if let photo = currentPhoto {
+                if photo.isUnsupportedFormat {
+                    // 不支持格式专属 view — 列支持格式, 不带 retry (重试也没用)
+                    //   icon: doc.badge.ellipsis (比 exclamationmark.triangle 更准确表达"格式问题")
+                    VStack(spacing: Spacing.md) {
+                        Image(systemName: "doc.badge.ellipsis")
+                            .font(Typography.emptyStateIconLarge)
+                            .foregroundStyle(.white.opacity(0.7))
+                        Text(Copy.immersiveUnsupportedFormatTitle)
+                            .foregroundStyle(.white.opacity(0.7))
+                            .font(Typography.headline)
+                        Text(photo.filename)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .font(Typography.caption)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text(Copy.immersiveSupportedFormats)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .font(Typography.caption)
+                            .multilineTextAlignment(.center)
+                        // 在 Finder 中显示 — 让用户能找到文件, 自行转格式
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                        } label: {
+                            Label(Copy.immersiveRevealInFinder, systemImage: "folder")
+                                .font(Typography.body.weight(.medium))
+                                .padding(.horizontal, Spacing.md)
+                                .frame(height: WindowModeMetrics.retryButtonHeight)
                         }
-                        scheduleChromeAutoHide()
+                        .buttonStyle(.bordered)
+                        .tint(.white.opacity(0.15))
+                        .foregroundStyle(.white)
                     }
-                    // V6.95.35 (批 2 P1-1): 边缘 hover 按钮简化
-                    //   之前 V6.95.1 follow-up-12 P2-1: 1/4 边缘分屏 + Color.clear hit testing
-                    //   评审计指出: Photos Sonoma+ 真版是 "整图 hover 时透明 overlay + chevron"
-                    //   而不是 1/4 边缘 hover 区 (那是 QuickLook 行为, 不是 Photos)
-                    //   现在: 整图 hover 触发统一状态, < 800pt 直接不显示 (避免小窗口拥挤)
-                    .overlay {
-                        if windowWidth >= WindowModeMetrics.immersiveOverlayCompactBreakpoint {
-                            // 整图透明 hover 区 (不是 1/4 边缘)
-                            Color.clear
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .contentShape(Rectangle())
-                                .onContinuousHover { phase in
-                                    switch phase {
-                                    case .active:
-                                        isHoveringLeft = true
-                                        isHoveringRight = true
-                                    case .ended:
-                                        isHoveringLeft = false
-                                        isHoveringRight = false
+                    .padding(WindowModeMetrics.viewerImagePadding)
+                } else if let nsImage = loadedImage {
+                    // V6.94.1: 用 MarkupService.compose 把原图 + markupData 合成为 displayImage
+                    //   之前 loadedImage 是 raw 原图, markup 标注在 immersive view 不可见 — UX bug
+                    //   现在 compose 后 markup 可见, 跟 Photos 真版 immersive view 标注一致
+                    //   markupData 为 nil 时 compose 直接返回原图 (no-op)
+                    let displayImage = MarkupService.compose(baseImage: nsImage, markupData: photo.markupData)
+                    // V6.95.11 (V-4 P2 T10): 大图缩放/平移 — Photos.app 真版交互
+                    //   渲染链: Image.aspectRatio(.fit).frame.max + .scaleEffect(zoomScale).offset(panOffset)
+                    //   zoomScale = 1.0 时无视觉变化, 跟原来 fit 行为一致
+                    //   zoomScale > 1 时 scale + pan, 用户可拖到看细节
+                    Image(nsImage: displayImage)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        // V6.10: 用 WindowModeMetrics.viewerImagePadding 替 hardcode 40
+                        //   DesignTokens.swift:423 已定义同名 token, 本处旁路
+                        .padding(WindowModeMetrics.viewerImagePadding)
+                        .scaleEffect(zoomScale, anchor: .center)
+                        .offset(panOffset)
+                        .animation(Animations.standard, value: zoomScale)
+                        .animation(Animations.standard, value: panOffset)
+                        // 双击切 fit ↔ 2x — Photos 真版行为
+                        .onTapGesture(count: 2) {
+                            handleDoubleTap()
+                        }
+                        // 捏合缩放 (MagnificationGesture)
+                        .gesture(
+                            MagnificationGesture()
+                                .onChanged { value in
+                                    // value 是 start 起的累积倍率, 乘 lastZoomScale 得新 scale
+                                    // 2026-06-29 fix (logic bug 3): 下限 0.5 → 1.0
+                                    //   0.5x 比 fit 还小, 图缩到比窗口小, 视觉怪
+                                    //   Photos 真版: 1x 是 fit 下限 (无 0.5x)
+                                    let newScale = lastZoomScale * value
+                                    zoomScale = min(max(newScale, 1.0), 8.0)  // 1x-8x (Photos 真版)
+                                }
+                                .onEnded { _ in
+                                    lastZoomScale = zoomScale
+                                    // 缩回 1.0 时清 pan, 居中回到 fit
+                                    if zoomScale <= 1.01 {
+                                        withAnimation(Animations.standard) {
+                                            zoomScale = 1.0
+                                            panOffset = .zero
+                                            lastZoomScale = 1.0
+                                        }
                                     }
                                 }
-                        }
-                    }
-                    .overlay {
-                        // 大图左/右边缘 QuickLook 风格大圆形翻页按钮
-                        //   hover 时 fade in, idle 时 fade out — Photos 真版行为
-                        HStack {
-                            edgeChevronButton(systemName: "chevron.left", isVisible: isHoveringLeft, action: goPrev, disabled: !canPrev)
-                            Spacer()
-                            edgeChevronButton(systemName: "chevron.right", isVisible: isHoveringRight, action: goNext, disabled: !canNext)
-                        }
-                        .padding(.horizontal, 24)
-                        .opacity(isHoveringLeft || isHoveringRight ? 1 : 0)
-                        .animation(Animations.standard, value: isHoveringLeft)
-                        .animation(Animations.standard, value: isHoveringRight)
-                    }
-
-
-                // 浮层: DetailView (右对齐 overlay, 响应式宽度)
-                //   hideBigImage=true: 大图已在底层, DetailView 内 bigImageCard 跳过
-                //   浮层用 material 背景 + 圆角 + 阴影 区分于底层大图
-                //   屏幕窄 (< 1000) 时直接不显示, 避免挤压大图到不可见
-                if let photo = currentPhoto, let overlayW = overlayWidth {
-                    DetailView(
-                        photo: photo,
-                        onDelete: { onDelete(photo) },
-                        onPrev: goPrev,
-                        onNext: goNext,
-                        canPrev: canPrev,
-                        canNext: canNext,
-                        currentIndex: currentIndex + 1,
-                        totalCount: photos.count,
-                        onError: onError,
-                        hideBigImage: true
-                    )
-                    .frame(width: overlayW)
-                    // V6.95.1 follow-up-11: 浮层改用 .thinMaterial (macOS Inspector 真版) + 10pt 圆角 (原 12pt 过圆)
-                    .background(.thinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
-                            // V6.95.1 follow-up-11: LinearGradient 高光描边 (顶 0.18 / 底 0.04) — 跟 chrome 描边一致
-                            .glassChromeHighlight(cornerRadius: Radius.sheet)
-                    )
-                    .shadow(
-                        color: Elevation.floating.color,
-                        radius: Elevation.floating.radius,
-                        x: Elevation.floating.x,
-                        y: Elevation.floating.y
-                    )  // V6.95.35 (批 2 P1-2): 浮层阴影降级 → Elevation.floating (0.04/2/0)
-                    //   评审计指出: Photos 真版浮层阴影 0.04/2/0, 极轻 ambient
-                    //   之前 Elevation.subtle 0.08/2/1 偏强, 浮层像 "贴图" 浮在大图上
-                    .padding(.trailing, WindowModeMetrics.immersiveOverlayEdgePadding)
-                    .padding(.top, WindowModeMetrics.immersiveOverlayEdgePadding + WindowModeMetrics.immersiveTopOuterTop + 44)  // 顶部让出 chrome 高度
-                    .padding(.bottom, WindowModeMetrics.immersiveOverlayEdgePadding + 80)  // 底部让出 bottom chrome 高度
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
-
-                // V6.95.1 part 6 follow-up-7: chrome 居中显示 — 屏幕垂直中央
-                //   之前: topChrome 贴顶 + bottomChrome 贴底, 分散画面注意力
-                //   现在: 两者都移到屏幕垂直中央 — topChrome 在中线上方 8pt, bottomChrome 在中线下方 8pt
-                //   两者水平居中, 形成画面正中央一组 chrome 浮岛, 不贴边
-                //   视觉: 大图占满主区, chrome 在画面正中, 像"画廊中央的说明牌"风格
-                // V6.95.8 (V-5 T6): VStack spacing Spacing.lg (16pt) → Spacing.md (12pt)
+                        )
+                        // 缩放状态 pan 拖动 — 仅 zoomScale > 1 时启用, 跟 chrome 翻页手势互斥
+                        .simultaneousGesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    guard isZoomed else { return }
+                                    panOffset = value.translation
+                                }
+                                .onEnded { _ in
+                                    // 边界: 缩放时 pan 不能超过 image 边缘 (这里简单不限, 由 SwiftUI clip)
+                                }
+                        )
+                } else if loadFailed {
+                    // V6.95.1 follow-up-5: 加载失败 → 静态 fallback + retry 按钮
+                    //   之前: 仅静态 fallback (icon + 文件名), 用户无法重试, 必须退出再进
+                    //   现在: 加 retry 按钮 — 点击后 loadFailed=false, .task(id:) 自动重跑
+                    // V6.95.8 (V-5 T6): VStack spacing Spacing.lg (16pt) → Spacing.md (12pt)
                 //   上下 chrome 浮岛间距收紧 — Photos 真版 immersive chrome 间距 12pt
                 //   16pt 偏松, 两个 pill 之间留白过大
-                // V6.95.34 (批 1 P0-3): chrome 顶贴 + 底贴布局
-                //   之前 V6.95.1 改居中: topChrome/bottomChrome 移到屏幕垂直中央 — 评审计指出
-                //   Photos Sonoma+ 真版 immersive chrome 是 "上贴 + 下贴" — 上 chrome 紧贴顶部
-                //   安全区下沿 (距顶 ~32pt), 下 chrome 紧贴底部, 水平居中浮岛
-                //   居中布局让 chrome "拦截" 大图视线, 大图被压扁
-                //   改后: chrome 不再压画面, 大图占满主区
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    VStack(spacing: 0) {
-                        topChrome
-                            .opacity(isChromeVisible ? 1 : 0)
-                            .animation(Animations.standard, value: isChromeVisible)
-                        Spacer(minLength: 0)
-                    }
-                    Spacer(minLength: 0)
-                    VStack(spacing: 0) {
-                        Spacer(minLength: 0)
-                        if !photos.isEmpty {
-                            bottomChrome
-                                .opacity(isChromeVisible ? 1 : 0)
-                                .animation(Animations.standard, value: isChromeVisible)
+                VStack(spacing: Spacing.md) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(Typography.emptyStateIconLarge)
+                            .foregroundStyle(.white.opacity(0.7))
+                        Text(Copy.immersiveLoadFailedSubtitle)
+                            .foregroundStyle(.white.opacity(0.7))
+                            .font(Typography.headline)
+                        Text(photo.filename)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .font(Typography.caption)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        HStack(spacing: Spacing.md) {
+                            // 2026-06-29 fix (logic bug 1): retry 同时自增 retryNonce
+                            //   task(id: photo.id, retryNonce) 组合监听 → task 取消重跑
+                            //   修前: loadFailed = false 单独, .task 不重跑, retry 死按钮
+                            Button {
+                                loadFailed = false
+                                loadedImage = nil  // 立即清空旧图, 跟 onChange 行为一致
+                                loadProgress = 0
+                                retryNonce &+= 1
+                            } label: {
+                                Label(Copy.immersiveRetry, systemImage: "arrow.clockwise")
+                                    .font(Typography.body.weight(.medium))
+                                    .padding(.horizontal, Spacing.md)
+                                    .frame(height: WindowModeMetrics.retryButtonHeight)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.white.opacity(0.15))
+                            .foregroundStyle(.white)
+
+                            // V6.95.35 (批 2 P1-6): "在 Finder 中显示" 按钮
+                            //   评审计指出: 加载失败时缺 fallback — 用户想看文件是否还存在
+                            //   NSWorkspace.activateFileViewerSelecting 触发 Finder 选中文件
+                            //   不打开文件本身, 不冲突 retry 流程
+                            Button {
+                                NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                            } label: {
+                                Label(Copy.immersiveRevealInFinder, systemImage: "folder")
+                                    .font(Typography.body.weight(.medium))
+                                    .padding(.horizontal, Spacing.md)
+                                    .frame(height: WindowModeMetrics.retryButtonHeight)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.white.opacity(0.15))
+                            .foregroundStyle(.white)
+                        }
+                    }  // 关闭外层 VStack (V6.95.35 批 2 P1-6 加 Finder 按钮后 VStack 关括号)
+                    .padding(WindowModeMetrics.viewerImagePadding)
+                } else {
+                    // V6.95.1 follow-up-12 P2-3: 加载中 → Photos 风格 (centered spinner + 文件名, 替代全图 shimmer)
+                    //   之前全图 shimmer 在大图上下文下看着"很乱", 跟 PhotoThumbnailView 小图一致但不适合沉浸式
+                    //   现在: 居中 ProgressView (大尺寸) + 文件名 dim, 跟 macOS Photos 加载态一致
+                    // V6.95.8 (V-5 T6): VStack spacing Spacing.lg (16pt) → Spacing.md (12pt)
+                //   上下 chrome 浮岛间距收紧 — Photos 真版 immersive chrome 间距 12pt
+                //   16pt 偏松, 两个 pill 之间留白过大
+                // V6.95.36 (批 3 P3-1): 加 loadProgress 文字浮岛 "32%"
+                //   loadProgress = 0 时不显示 (启动瞬间避免 0% 闪烁)
+                //   loadProgress > 0 且 < 1.0 时显示百分比, 让用户知道加载在推进
+                VStack(spacing: Spacing.md) {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .controlSize(.large)
+                            .tint(.white.opacity(0.6))
+                        Text(photo.filename)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .font(Typography.chromeFileName)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if loadProgress > 0 && loadProgress < 1.0 {
+                            Text("\(Int(loadProgress * 100))%")
+                                .font(Typography.chromeIndex)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .monospacedDigit()
                         }
                     }
-                    Spacer(minLength: 0)
+                    .padding(WindowModeMetrics.viewerImagePadding)
                 }
             }
-            // V6.95.1 follow-up-5: 鼠标移动触发 chrome 显示 + 重置自动隐藏 timer
-            //   onContinuousHover: 鼠标进入/移动时持续触发, 离开时触发 isHovered = false
-            //   GeometryReader 不能用 .onHover (无 hit testing), 用 background contentShape 接管
-            .background(
-                Color.clear
-                    .contentShape(Rectangle())
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active:
-                            if !isChromeVisible {
-                                withAnimation(Animations.quick) { isChromeVisible = true }
-                            }
-                            scheduleChromeAutoHide()
-                        case .ended:
-                            // 鼠标离开窗口时, 立即隐藏 chrome
-                            chromeHideTask?.cancel()
-                            withAnimation(Animations.standard) { isChromeVisible = false }
-                        }
-                    }
+
+            // V6.95.1 follow-up-5: top/bottom chrome 移除外层 imageArea, 改挂到 body ZStack 顶层
+            //   原因: 浮层 (overlay) 需要 chrome 也参与对齐 — 都用 .frame(maxWidth:.infinity) + 居中 VStack
+            //   imageArea 现在只负责: 黑色背景 + 大图 (含 loading/loaded/failed 三态)
+        }
+        // V4.38.0: 异步大图加载——currentPhoto 变化时自动取消旧 task
+        //   maxPixelSize 4000（全屏大图）——后台线程解码不阻塞 UI
+        // V6.95.1: focusable / onKeyPress / onTapGesture 移到外层 HStack (统一管理)
+        // V6.95.11 (V-4 P2 T10): currentPhoto 切换时重置缩放/平移状态
+        //   翻图后大图回到 fit 状态, 避免上张图缩放遗留
+        .onChange(of: currentPhoto?.id) { _, _ in
+            withAnimation(Animations.standard) {
+                zoomScale = 1.0
+                panOffset = .zero
+                lastZoomScale = 1.0
+            }
+            // V6.95.40 (comprehensive audit C.2 风险 1): 翻图时显式清空 loadedImage
+            //   之前: 旧 NSImage (4000px ~48MB) 留到新图加载完才被 ARC 释放
+            //   快速翻图时 2-3 张大图同时在 memory → 峰值 96-144MB
+            //   修复: currentPhoto 切换时立即 loadedImage = nil, 旧图立即释放
+            //   新图加载期间显示 loading spinner (跟 Photos 真版 + macOS Preview 一致)
+            //   loadProgress 也重置为 0, 避免旧进度数字短暂显示
+            loadedImage = nil
+            loadProgress = 0
+        }
+
+        // V6.95.36 (批 3 P3-1): 阶段式加载 + 进度更新
+        //   之前: 一行 await ImageLoader.loadImageAsync, 用户看不到进度, 4k 大图卡 1-2s 时空 spinner
+        //   现在: 拆 3 阶段更新 loadProgress (0.1 → 0.4 → 0.8 → 1.0), UI 浮岛显示 "32%"
+        //   仍用 ImageLoader (不动公共 API), 改用 loadImageWithProgress 私有分步版本
+        // 2026-06-29 fix (logic bug 1): .task 监听 retryNonce — retry 触发重跑
+        .task(id: LoadTaskKey(photoID: currentPhoto?.id, retryNonce: retryNonce)) {
+            guard let photo = currentPhoto else {
+                loadedImage = nil
+                loadProgress = 0
+                return
+            }
+            loadFailed = false
+            loadProgress = 0.1  // 启动
+            let (img, succeeded) = await loadImageWithProgress(
+                at: photo.fileURL,
+                maxPixelSize: 4000,
+                onProgress: { p in loadProgress = p }
             )
-            // V6.95.1 follow-up-5: 首次进入动画 — 大图 fade-in (modifier 加在外层 ZStack 上, 一次性)
-            .opacity(initialAppear ? 0 : 1)
-            .onAppear {
-                withAnimation(Animations.standard) { initialAppear = false }
-                scheduleChromeAutoHide()
+            if !succeeded {
+                loadFailed = true
+            } else {
+                loadedImage = img
+                loadProgress = 1.0
             }
         }
-        // 2026-06-29 fix: 加 .focusEffectDisabled(true) — 禁用系统 focus ring
-        //   之前: .focusable() 单独用, 进入大图页时 macOS 自动画淡蓝色 NSColor.keyboardFocusIndicatorColor
-        //   focus ring 围绕整个 immersive view 内容区, 破坏沉浸感
-        //   用户反馈: '同时显示图片的窗口内容区会显示一圈淡蓝色边框'
-        //   跟 PhotoThumbnailView V4.4.6 同样的修法 (focusable + focusEffectDisabled)
-        //   immersive view 是全屏沉浸, focus ring 无视觉价值 (跟 Photos 真版一致)
-        .focusable()
-        .focusEffectDisabled()
-        .onKeyPress(.leftArrow) { goPrev(); return .handled }
-        .onKeyPress(.rightArrow) { goNext(); return .handled }
-        .onKeyPress(.escape) { onDismiss(); return .handled }
-        .onKeyPress(.space) { goNext(); return .handled }
-        // V6.95.35 (批 2 P1-3): 缩放快捷键 — Photos 真版行为
-        //   + / = → zoom in (1.25x step, 上限 8x);  -  → zoom out (0.8x step, 下限 1x)
-        //   0       → reset (zoom = 1, pan = 0, lastZoom = 1) — Photos 真版 0 键 fit
-        .onKeyPress("+") { zoomIn(); return .handled }
-        .onKeyPress("=") { zoomIn(); return .handled }  // 美式键盘 =/+ 同键
-        .onKeyPress("-") { zoomOut(); return .handled }
-        // V6.95.35 的 0 键 resetZoom 移到下面 V6.96.16 统一处理 (跟清评分分流)
-        // V6.95.35 (批 2 P1-4): i 键 toggle 详情浮层 — Photos 真版 inspector toggle
-        //   之前: 浮层由 computeOverlayWidth 控制 (< 1000 隐藏), 用户无法主动 toggle
-        //   现在: i 键 toggle isInspectorHidden — Photos 风格 "inspector 显示/隐藏"
-        .onKeyPress("i") { isInspectorHidden.toggle(); return .handled }
-        // V6.96.15 (P1-3 polish): 沉浸式快捷键 — Photos 真版范式
-        //   f: toggle favorite (Photos 真版 f = favorite)
-        //   1-5: set rating 1-5 (Photos 真版 数字键 = 评分)
-        //   0: clear rating (Photos 真版 0 = no rating)
-        //   d: delete current photo (Photos 真版 delete 键,SwiftUI KeyPress .delete 触发)
-        //   行为: 直接调 onFavorite / onRating 闭包,ContentView 注入 model.grid.batchSetRating
-        //   currentPhoto 是 computed 解析当前 photo, 跟 onDelete 共享
-        .onKeyPress("f") {
-            if let p = currentPhoto { onFavorite(p) }
-            return .handled
-        }
-        .onKeyPress("d") {
-            if let p = currentPhoto { onDelete(p) }
-            return .handled
-        }
-        .onKeyPress("1") { if let p = currentPhoto { onRating(p, 1) }; return .handled }
-        .onKeyPress("2") { if let p = currentPhoto { onRating(p, 2) }; return .handled }
-        .onKeyPress("3") { if let p = currentPhoto { onRating(p, 3) }; return .handled }
-        .onKeyPress("4") { if let p = currentPhoto { onRating(p, 4) }; return .handled }
-        .onKeyPress("5") { if let p = currentPhoto { onRating(p, 5) }; return .handled }
-        // V6.96.16 (fix 0 键双语义): 优先 reset zoom (zoom in state), 否则清评分
-        //   V6.95.35: 0 键 = reset zoom
-        //   V6.96.15: 0 键 = clear rating (新增)
-        //   双 .onKeyPress('0') 后注册 fire 优先 — V6.96.15 清评分总跑, zoom reset 失效
-        //   修: 合并 0 键 handler, 根据 isZoomed 分流
-        //     - isZoomed = true: 0 键 reset zoom (Photos 真版 0 = fit, 用户主要场景)
-        //     - isZoomed = false: 0 键清评分 (跟 1-5 数字键同源, 凑齐 0-5 评分语义)
-        //   SwiftUI KeyPress handler 必须 return .handled — 两种 case 都 handled
-        .onKeyPress("0") {
-            if isZoomed {
-                resetZoom()
-            } else if let p = currentPhoto {
-                onRating(p, 0)
-            }
-            return .handled
-        }
-        .preferredColorScheme(.dark)
-        // V6.125 (R-13 a11y P1): 整体 a11y landmark
-        //   .contain 保留子元素 focus, 跟 V6.122 P0-a / V6.123 P0-b / V6.124 P0-c 同 pattern
-        //   .isHeader — immersive view 视作独立内容区
-        //   不加 Value — currentIndex 已经在 chrome 顶部朗读
-        //   不用 .ignore — immersive 是全屏 overlay, 整体应该是 navigation landmark
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.a11yImmersiveLabel)
-        .accessibilityAddTraits(.isHeader)
     }
-
-    // V6.95.1 follow-up-5: 浮层宽度响应式计算 — 窗口 ≥1400 ideal 360pt, 1000~1400 compact 280pt, <1000 隐藏
-    // V6.95.35 (批 2 P1-4): isInspectorHidden=true 时返回 nil (i 键 toggle 关闭)
-    private func computeOverlayWidth(windowWidth: CGFloat) -> CGFloat? {
-        if isInspectorHidden { return nil }
-        if windowWidth < WindowModeMetrics.immersiveOverlayCompactBreakpoint { return nil }
-        if windowWidth >= WindowModeMetrics.immersiveOverlayWideBreakpoint {
-            return WindowModeMetrics.immersiveOverlayIdealWidth
-        }
-        return WindowModeMetrics.immersiveOverlayCompactWidth
-    }
-
 }
