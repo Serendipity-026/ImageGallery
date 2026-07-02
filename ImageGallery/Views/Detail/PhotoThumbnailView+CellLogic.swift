@@ -21,15 +21,25 @@
     /// V6.95.16 (V-5 T6): 失败点击重试 — 复用 .task 里的 loadImageAsync 逻辑
     ///   isRetrying 防双击: 第一次触发后到 await 完成才允许下一次 (避免 race)
     ///   Photos 真版失败态: 点击 icon 即重试, 不需 dialog
+    /// V6.176.2 (P1 polish): Task.checkCancellation() 取消感知 — 之前 Task 闭包强引用 self (struct copy)
+    ///   cell 消失时旧 copy 还在闭包里, 修改旧 copy 写时复制浪费 (UI 不可见, 但 task 跑完才释放)
+    ///   加 try Task.checkCancellation() 在 await 后 — SwiftUI 父 .task 取消 (photo.id 变 / cell 消失) 时
+    ///   自动传递到子 Task (Task 结构相同), 立即 return 不继续改旧 copy
+    ///   0 视觉改: 失败态 cell 消失后, 旧 task 立即结束, 不写旧 copy
+    ///   0 业务改: 成功 / 失败路径行为一致, 仅减少无用 work
     func retryLoad() {  // V6.169.7: internal 跨 +CellView
         guard !isRetrying else { return }
         isRetrying = true
         loadFailed = false
-        Task {
+        Task { @MainActor in
+            // V6.176.2: await 前先 checkCancellation — 父 task 取消时立即 return
+            if Task.isCancelled { isRetrying = false; return }
             let img = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
                 maxPixelSize: 600
             )
+            // V6.176.2: await 后再 checkCancellation — 期间父 task 取消 (cell 消失), 不写旧 copy
+            if Task.isCancelled { isRetrying = false; return }
             if img == nil {
                 loadFailed = true
             } else {
