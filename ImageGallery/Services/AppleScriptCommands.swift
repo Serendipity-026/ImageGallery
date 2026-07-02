@@ -2,40 +2,37 @@
 //  AppleScriptCommands.swift
 //  ImageGallery
 //
-//  V6.95.53 (V-8 P1): NSAppleScript 集成 — 4 NSScriptCommand 子类
+//  V6.138 (V-8 AppleScript 集成): 7 NSScriptCommand 子类 1 file 拆 7 file
+//    V6.95.53 (V-8 P1): NSAppleScript 集成起点
+//    V6.138.1 → +Open.swift (OpenCommand, 51 行)
+//    V6.138.2 → +Import.swift (ImportCommand, 47 行)
+//    V6.138.3 → +SetRating.swift (SetRatingCommand, 49 行)
+//    V6.138.4 → +Select.swift (SelectCommand, 34 行)
+//    V6.138.5 → +Search.swift (SearchCommand, 36 行)
+//    V6.138.6 → +CreateFolder.swift (CreateFolderCommand, 42 行)
+//    V6.138.7 → +AddTag.swift (AddTagCommand, 42 行)
+//    V6.138.7 → 主 file 收口 — 头注释 + 关联字段
 //
-//  V-8 P1 范围: 4 commands (open / import / set rating / select)
+//  V-8 P1 范围: 7 commands (open / import / set rating / select / search / create folder / add tag)
 //  留 V-8 P2 / V-9:
 //    - photo class (AppleScript get/set properties) — 需 Swift class 标 NSScriptableObject
-//    - search / createFolder / addTag commands
 //    - .sdef class 描述 (V-8 P1 已写注释, 留 P2 实施)
 //
 //  桥接策略:
-//    1. .sdef (ImageGallery.sdef) 定义 AppleScript 字典: 4 commands
-//    2. NSScriptCommand 子类 (本文件): performDefaultImplementation() 解析参数
-//    3. NSScriptCommand 内部发 NotificationCenter 事件 (import / set rating)
-//       或直接 setUserDefaults (open / select 复用 V-7 + V-7.5 URL scheme 路径)
-//    4. ContentView 已有 handlers 接收通知, 调 model.grid.X() / model.importVM.X()
-//    5. 返回 AppleScript value 给调用方 (osascript 看返回值)
+//    1. .sdef (ImageGallery.sdef) 定义 AppleScript 字典: 7 commands
+//    2. NSScriptCommand 子类 (+Xxx file): performDefaultImplementation() 解析参数
+//    3. NSScriptCommand 内部发 NotificationCenter 事件 / UserDefaults 桥接
+//    4. ContentView 已有 handlers 接收, 调 model.grid.X() / model.importVM.X()
 //
-//  为什么不走 NSDocumentController:
-//    - ImageGallery 不是 document-based app (没有 File > New / File > Open 走 NSDocument 的范式)
-//    - 加 NSDocumentController 子类违反 macOS HIG
-//    - 走 NotificationCenter 桥接是 macOS 标准的 "NSApplication 自定义命令" 模式
+//  主 file 现在: 共享基础设施 — AppleScriptErrorCode enum + NSScriptCommand ext + Notification.Name ext
+//    7 Command 业务类全部抽到 +Xxx file
 //
-//  注册方式:
-//    - .sdef 编译时由 Xcode 自动 codegen Application class (AppleScriptObjC bridge)
-//    - 我们只需声明 NSScriptCommand 子类, 系统根据 .sdef 中的 command code 路由
-//    - e.g. .sdef 里 `import` command code="ImageImport" → 系统找 NSClassFromString("ImageImport") 子类
-//
-//  使用例 (osascript):
-//    tell application "ImageGallery"
-//        import POSIX file "/Users/x/Pictures/photo.jpg"
-//    end tell
-//
-//  错误处理:
-//    - 文件不存在 / 不是 image → throw NSAppleScript.errorNumber (e.g. -1728 for file not found)
-//    - 找不到 photo / 当前无选中 → return false / 抛 error
+//  关联字段:
+//    - 7 Command 业务类 (Views/Services/AppleScriptCommands+{Open,Import,SetRating,Select,Search,CreateFolder,AddTag}.swift)
+//    - AppleScriptErrorCode (主 file) — 7 Command 共享错误码
+//    - NSScriptCommand extension (主 file) — setScriptError 桥接 helper
+//    - Notification.Name extension (主 file) — 5 个 AppleScript 通知 (import / setRating / search / createFolder / addTag)
+//    - ContentView 端 — 接收通知, 调 model.grid / model.importVM
 //
 
 import Foundation
@@ -43,7 +40,7 @@ import AppKit
 import os  // V6.22.5 (P-2 batch): Logger.importer / Logger.app
 
 // MARK: - V6.95.53 (V-8 P4): AppleScript 错误码 (跟 macOS Photos 真版对齐)
-//
+//   7 Command 共享 AppleScriptErrorCode enum
 // macOS 标准 Apple Event 错误码 (-43 / -1728 / -1701 / -1708 等) + 业务专属错误 (-100 / -101)
 // AppleScript 端 try/catch 可拿到 number + string:
 //   try
@@ -114,45 +111,3 @@ extension Notification.Name {
 
 
 
-// MARK: - Command 7: AddTagCommand (.sdef `add tag` command)
-//   AppleScript: tell application "ImageGallery" to add tag "vacation" to photo 1
-//   行为: 给当前选中的 photo 加 tag (tag 不存在则先建)
-//   桥接: 发 .appleScriptAddTagRequested 通知, ContentView 接收 → model.grid.batchAddTag
-@objc(AddTagCommand)
-final class AddTagCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
-        // V6.95.53 (V-8 P4): nil → -1701
-        guard let directParameter = directParameter else {
-            Logger.app.error("V6.95.53: AddTagCommand 缺 directParameter")
-            setScriptError(.parameterMissing, message: "add tag command requires a tag name")
-            return 0
-        }
-        let name: String
-        if let str = directParameter as? String {
-            name = str
-        } else if let descriptor = directParameter as? NSAppleEventDescriptor {
-            name = descriptor.stringValue ?? ""
-        } else {
-            // V6.95.53 (V-8 P4): 类型不对 → -1708
-            Logger.app.error("V6.95.53: AddTagCommand directParameter 无法解析 \(type(of: directParameter))")
-            setScriptError(.generalError, message: "add tag requires a text string, got \(type(of: directParameter))")
-            return 0
-        }
-
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else {
-            // V6.95.53 (V-8 P4): trim 后空 → -1701
-            Logger.app.error("V6.95.53: AddTagCommand name 为空")
-            setScriptError(.parameterMissing, message: "Tag name cannot be empty or whitespace")
-            return 0
-        }
-
-        Logger.app.info("V6.95.53: AddTagCommand name=\(trimmed, privacy: .public)")
-        NotificationCenter.default.post(
-            name: .appleScriptAddTagRequested,
-            object: nil,
-            userInfo: ["name": trimmed]
-        )
-        return 0  // ContentView 端不返回 photo 数 (NotificationCenter 是单向), AppleScript 端拿 0
-    }
-}
