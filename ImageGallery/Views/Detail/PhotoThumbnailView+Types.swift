@@ -56,6 +56,8 @@ enum CellSelectionState {
         case .focused: return 2   // focused 跟 selected 同样 2pt
         case .single:  return 2
         case .multi:   return 2
+        // V6.178.4: @unknown default 兜底 — 0 (跟 .none 范式一致, 未知 case 无视觉)
+        @unknown default: return 0
         }
     }
 
@@ -75,6 +77,8 @@ enum CellSelectionState {
         case .focused: return Surface.hover  // 0.06 跨 light/dark 一致 (跟 hover 复用)
         case .single:  return Surface.selected(for: colorScheme)  // 0.15/0.22
         case .multi:   return Surface.selectedStrong(for: colorScheme)  // 0.18/0.26
+        // V6.178.4: @unknown default 兜底 — Color.clear (跟 .none 范式一致, 透明无视觉)
+        @unknown default: return Color.clear
         }
     }
 
