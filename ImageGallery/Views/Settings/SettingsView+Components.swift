@@ -15,41 +15,6 @@ import AppKit
 /// V6.42: Photos 风格 setting row — 单行设置 (title + description + trailing control)
 ///   Title 16pt semibold + 11pt secondary description (跟截图 iCloud 行的 visual hierarchy 一致)
 ///   trailing control 在 right (Picker / Toggle / Slider)
-struct PhotosSettingRow<Trailing: View>: View {
-    let title: String
-    let description: String?
-    @ViewBuilder let trailing: () -> Trailing
-
-    init(
-        title: String,
-        description: String? = nil,
-        @ViewBuilder trailing: @escaping () -> Trailing
-    ) {
-        self.title = title
-        self.description = description
-        self.trailing = trailing
-    }
-
-    var body: some View {
-        // V6.42: Photos 风格 — leading 是 title/desc stack, trailing 是 control
-        //   Spacer 让 control 推到右侧; baseline alignment 让 control 跟 title 对齐
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title)
-                    .font(Typography.body)
-                    .foregroundStyle(.primary)
-                if let description {
-                    Text(description)
-                        .font(Typography.caption)
-                        .foregroundStyle(Surface.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: Spacing.md)
-            trailing()
-        }
-    }
-}
 
 /// V6.42: Photos 风格 radio option — 单个 radio 选项
 ///   圆圈 + label (14pt regular) + description (11pt)
