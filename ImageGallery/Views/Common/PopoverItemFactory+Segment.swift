@@ -87,7 +87,8 @@ extension PopoverItemFactory {
             )
             let finalConfig: NSImage.SymbolConfiguration
             if usePalette {
-                let palette: [NSColor] = isActive ? [.white] : [iconTintOverride!]
+                // V6.176.7: 兜底色 — 防御 usePalette=true 但 override 之后被改 nil (不可能在同 sync scope 但 ?? 更稳)
+                let palette: [NSColor] = isActive ? [.white] : [iconTintOverride ?? .secondaryLabelColor]
                 let paletteConfig = NSImage.SymbolConfiguration(paletteColors: palette)
                 finalConfig = sizeConfig.applying(paletteConfig) ?? sizeConfig
             } else {
