@@ -10,33 +10,6 @@ extension GridViewModel {
     //   行为: errors > 0 时 1 个 partial-fail count toast + 1 个 GalleryError toast, partial 可定位具体原因
     //   1 个站点: L265 (V6.67 硬编码 string "导出失败：...") 切到 i18n 真源 + present(_:) 入口
 
-    /// V5.12: 批量评分
-    /// V6.35.3: 加 undo + coalesceId="rate" — 1s 内连续评分合并 (Photos.app 行为)
-    func batchSetRating(_ rating: Int) {
-        let photosToRate = selectedPhotosInVisible
-        guard !photosToRate.isEmpty, let modelContext = core?.modelContext else { return }
-        // V6.35.3: capture 原 rating — undo 还原用
-        let originalRatings = photosToRate.map { $0.rating }
-        BatchSetRatingMath.applyRating(rating, count: photosToRate.count) { index, r in
-            photosToRate[index].rating = r
-        }
-        modelContext.saveWithLog { [weak self] _ in
-            self?.enqueueToastHandler("批量评分失败", .error, .long, nil)
-        }
-        // V6.35.3: register undo (coalesceId="rate" — 1s 窗合并连续评分)
-        let capturedPhotos = photosToRate
-        let capturedOriginals = originalRatings
-        let undo: () -> Void = { [weak self] in
-            guard let self else { return }
-            for (index, photo) in capturedPhotos.enumerated() where index < capturedOriginals.count {
-                photo.rating = capturedOriginals[index]
-            }
-            if let modelContext = self.core?.modelContext {
-                modelContext.saveWithLog { _ in }
-            }
-        }
-        undoManager.registerUndoOnly(description: Copy.undoRate(rating), undo: undo, coalesceId: "rate")
-    }
 
     /// V6.95.53 (V-8 P2): AppleScript "add tag" — 给当前选中的 photo 加一个 tag
     ///   跟 batchSetRating 同样 pattern: selectedPhotosInVisible + core.modelContext + saveWithLog
