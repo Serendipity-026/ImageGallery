@@ -39,12 +39,17 @@ extension ContentViewModel {
     /// V5.13: dismiss task 单点维护
     func scheduleDismiss(after seconds: TimeInterval) {
         toastTask?.cancel()
-        toastTask = Task { @MainActor in
+        // V6.185.2 (P1 polish): 加 [weak self] 防 retain cycle — toastTask 存到 var,
+        //   强 capture self → self.toastTask 持有 task, task 闭包持有 self → cycle
+        //   跟 V6.10/V6.11 修 importPhotos 范式一致
+        toastTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            guard !Task.isCancelled, !toastQueue.isEmpty else { return }
-            toastQueue.removeFirst()
-            if let next = toastQueue.first {
-                scheduleDismiss(after: next.duration.seconds)
+            guard !Task.isCancelled else { return }
+            guard let self else { return }
+            guard !self.toastQueue.isEmpty else { return }
+            self.toastQueue.removeFirst()
+            if let next = self.toastQueue.first {
+                self.scheduleDismiss(after: next.duration.seconds)
             }
         }
     }

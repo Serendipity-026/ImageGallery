@@ -194,7 +194,9 @@ extension ImportViewModel {
         if !newURLs.isEmpty {
             // V6.95.1: importPhotos 改 async 后调用方仍保持 sync — 用 Task 启动避免污染闭包签名
             // V6.96.10: store Task 引用让 cancelImport 可中断 (跟 runImportWithDuplicateCheck 同 pattern)
-            currentImportTask = Task { @MainActor in
+            // V6.185.2 (P1 polish): 加 [weak self] 防 retain cycle — 跟 L155 runImportWithDuplicateCheck 范式一致
+            currentImportTask = Task { @MainActor [weak self] in
+                guard let self else { return }
                 await self.importPhotos(urls: newURLs)
                 self.currentImportTask = nil
             }
@@ -207,7 +209,9 @@ extension ImportViewModel {
         pendingImportURLs = []
         // V6.95.1: 同上 — 闭包签名 () -> Void 不变, Task 包装 async 调用
         // V6.96.10: 同 confirmSkipDuplicates,store Task 引用
-        currentImportTask = Task { @MainActor in
+        // V6.185.2 (P1 polish): 加 [weak self] 防 retain cycle — 跟 L155 runImportWithDuplicateCheck 范式一致
+        currentImportTask = Task { @MainActor [weak self] in
+            guard let self else { return }
             await self.importPhotos(urls: allURLs)
             self.currentImportTask = nil
         }

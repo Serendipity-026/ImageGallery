@@ -28,11 +28,14 @@ extension PhotoGridView {
     /// 启动 autoScroll 循环 task — 已在跑则跳过
     func startAutoScrollIfNeeded() {
         if autoScrollTask != nil { return }
-        autoScrollTask = Task { @MainActor in
+        // V6.185.2 (P1 polish): 加 [weak self] 防 retain cycle — autoScrollTask 存到 var,
+        //   强 capture self → self.autoScrollTask 持有 task, task 闭包持有 self → cycle
+        autoScrollTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: Self.autoScrollTickNs)
                 if Task.isCancelled { break }
-                handleAutoScrollTick()
+                guard let self else { break }
+                self.handleAutoScrollTick()
             }
         }
     }

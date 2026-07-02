@@ -29,10 +29,13 @@ extension ImmersivePhotoView {
     // V6.96.37.1: 改 internal — 跨 extension file
     func scheduleChromeAutoHide() {
         chromeHideTask?.cancel()
-        chromeHideTask = Task { @MainActor in
+        // V6.185.2 (P1 polish): 加 [weak self] 防 retain cycle — chromeHideTask 存到 var,
+        //   强 capture self → self.chromeHideTask 持有 task, task 闭包持有 self → cycle
+        chromeHideTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(WindowModeMetrics.chromeAutoHideDelay * 1_000_000_000))
             guard !Task.isCancelled else { return }
-            withAnimation(Animations.standard) { isChromeVisible = false }
+            guard let self else { return }
+            withAnimation(Animations.standard) { self.isChromeVisible = false }
         }
     }
 

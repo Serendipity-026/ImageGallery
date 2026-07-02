@@ -787,6 +787,58 @@ def scan_async_func_call_without_await(all_types):
     return issues
 
 
+
+
+def scan_task_stored_without_weak_self(all_types):
+    """扫 Task 存到 var 但没用 [weak self] in (HIGH, retain cycle 风险).
+
+    V6.185.2 (新维度): Swift Concurrency 范式 — Task 闭包存到 var (self.task = Task {...})
+    必须用 [weak self] in, 否则 task 闭包强 capture self, self.task 持有 task → cycle.
+    后果: viewModel 被 deinit 之后, task 闭包还活着, 访问 self.x 触发 crash 或 leak.
+    跟 V6.10 / V6.11 修 importPhotos 范式一致.
+
+    算法:
+    1. 找所有 `xxxTask = Task {` 模式
+    2. 检查 line 是不是有 [weak self] 或 [unowned self]
+    3. 排除: 注释 / Task { } 空闭包
+    4. 标 HIGH: retain cycle 风险
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    base = "ImageGallery"
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                text = fh.read()
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 找 `xxxTask = Task {` 模式 (含 Task / task 关键字)
+                if not _re.search(r"\b\w*[Tt]ask\b\s*=\s*Task\s*\{", stripped):
+                    continue
+                # 看 line 是不是有 [weak self] / [unowned self]
+                if "[weak self]" in line or "[unowned self]" in line:
+                    continue
+                issues.append(
+                    AccessIssue(
+                        severity="HIGH",
+                        category="task_stored_without_weak_self",
+                        file=_rel(Path(path)),
+                        line=i,
+                        symbol=stripped[:80],
+                        detail=f"Task 存到 var 但没用 [weak self] in (L{i}); retain cycle 风险",
+                    )
+                )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -841,6 +893,7 @@ def main():
     issues.extend(scan_cross_file_nonisolated_to_mainactor(all_types))  # V6.184.2
     issues.extend(scan_sendable_closure_param(all_types))  # V6.184.3
     issues.extend(scan_async_func_call_without_await(all_types))  # V6.185.1
+    issues.extend(scan_task_stored_without_weak_self(all_types))  # V6.185.2
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
