@@ -56,7 +56,7 @@ extension OptionListPopoverController {
     /// V6.95.20 (V-6 P1 T6): 24pt → 28pt — 更大点击 target + 跟 RatingRowView 26pt 视觉对齐
     ///   Apple HIG 44pt 触屏建议, macOS popover row 28-30pt 是 Photos 真版范式
     ///   24pt 鼠标精确定位困难, 28pt 改善 + 不影响视觉重量
-    private func makeOptionItem(for item: T) -> NSView {
+    func makeOptionItem(for item: T) -> NSView {  // V6.169.12: internal — 跨 file 调用? 实际 loadView 同 file 调, 但 stackView 已 internal 保持一致
         let rowView = OptionItemView(item: item)
         rowView.translatesAutoresizingMaskIntoConstraints = false
         rowView.wantsLayer = true  // V5.80: bg layer 需要 rowView 是 layer-backed
@@ -125,25 +125,9 @@ extension OptionListPopoverController {
         return rowView
     }
 
-    @objc private func handleItemClick(_ sender: NSClickGestureRecognizer) {
-        guard let rowView = sender.view as? OptionItemView<T> else { return }
-        let selectedItem = rowView.item
-        // V5.97: setter 触发 didSet → refreshSelectionVisuals()——row 视觉立刻同步
-        //   V5.96 注释承诺"body 重渲染", 但 stored property 赋值不触发 AppKit 重绘
-        //   (V5.96 实际只延后了 dismiss, 让 popover 多停留 0.15s——并不能修原 bug)
-        currentItem = selectedItem
-        onSelect?(selectedItem)
-        // V5.96: 0.15s 延迟 dismiss——让用户看到新选中状态再关闭(Photos 范式)
-        //   0.15s 视觉感知阈值: < 0.1s 用户感觉不到, 0.1-0.2s 刚好"闪过"
-        // V5.97: 视觉刷新现在是 0ms (didSet 同步触发), 0.15s 留作"确认感"——点完看一眼再收
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-            self?.view.window?.contentViewController?.dismiss(nil)
-        }
-    }
-
     /// V5.97: 共享视觉更新逻辑——makeOptionItem 初始化 + refreshSelectionVisuals 复用
     ///   锁住 4 个视觉 (bg / icon tint / label color / checkmark hidden) 跟 isSelected 一致
-    private func applySelectionVisuals(isSelected: Bool,
+    func applySelectionVisuals(isSelected: Bool,  // V6.169.12: internal
                                        bgLayer: CALayer,
                                        icon: NSImageView,
                                        label: NSTextField,
@@ -159,7 +143,7 @@ extension OptionListPopoverController {
     /// V5.97: currentItem 改变时遍历所有 row, 同步选中视觉
     ///   替代 V5.96 注释承诺但未实现的"body 重渲染"——NSView 子树没有 KVO,
     ///   必须手动遍历 stackView.arrangedSubviews 重画
-    private func refreshSelectionVisuals() {
+    func refreshSelectionVisuals() {  // V6.169.12: internal — 主 file didSet 跨 file 调用
         for row in stackView.arrangedSubviews {
             // OptionItemView<T> 私有类——同文件 cast 安全
             // 用 perform(#selector) 太绕, 直接 as? + force-unwrap 视觉引用 (makeOptionItem 必填)

@@ -56,7 +56,7 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {
     /// V5.77: popover 最小宽度 (默认 140, sort 用 160 因 7 选项 label 较长)
     private let minWidth: CGFloat
 
-    private let stackView: NSStackView
+    let stackView: NSStackView  // V6.169.12: internal — 跨 +Lifecycle / +Testing 访问
 
     init(currentItem: T, minWidth: CGFloat = 140) {
         self.currentItem = currentItem
@@ -66,5 +66,20 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {
     }
 
     required init?(coder: NSCoder) { fatalError("not implemented") }
+
+    /// V5.97: 点击 row 切换 currentItem + 0.15s 后 dismiss
+    /// V6.169.12: 从 +Lifecycle 搬回主类体内——generic class extension 不能含 @objc 成员 (Swift 限制)
+    @objc func handleItemClick(_ sender: NSClickGestureRecognizer) {
+        guard let rowView = sender.view as? OptionItemView<T> else { return }
+        let selectedItem = rowView.item
+        // V5.97: setter 触发 didSet → refreshSelectionVisuals()——row 视觉立刻同步
+        currentItem = selectedItem
+        onSelect?(selectedItem)
+        // V5.96: 0.15s 延迟 dismiss——让用户看到新选中状态再关闭 (Photos 范式)
+        // V5.97: 视觉刷新现在是 0ms (didSet 同步触发), 0.15s 留作"确认感"——点完看一眼再收
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.view.window?.contentViewController?.dismiss(nil)
+        }
+    }
 
 }
