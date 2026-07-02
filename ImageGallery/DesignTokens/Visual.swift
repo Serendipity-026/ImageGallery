@@ -12,15 +12,6 @@
 
 import SwiftUI
 import AppKit
-// MARK: - V4.0.0 NEW: 窗口 chrome token
-
-enum WindowChrome {
-    /// V6.97.0 test-fix: 补 static let (PopoverStyleTokensTests L126 引用)
-    static let topInset: CGFloat = 0
-    /// V6.97.0 test-fix: 补 static let (L127 引用)
-    static let navButtonPadding: CGFloat = 12
-}
-
 // MARK: - V4.6.0 NEW: 侧栏视觉 token
 //
 // 设计原则：
