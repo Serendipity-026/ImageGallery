@@ -41,7 +41,7 @@ import UniformTypeIdentifiers
 // MARK: - V6.17.2: 抽 cell 主体到 PhotoCellContent sub-view
 //   主 file 现在只留 stored property + @State + @Environment + 1-line body wrapper
 //   业务逻辑 (3 大 view + 11 func/var + 2 type + 1 helper) 全部抽到 +Xxx file
-private struct PhotoCellContent: View {
+struct PhotoCellContent: View {  // V6.169.4: 改 internal 跨 +CellView 等 extension 访问
     // 透传 props
     let photo: Photo
     let isInMultiSelect: Bool
