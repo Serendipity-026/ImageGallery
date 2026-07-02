@@ -102,7 +102,7 @@ struct EmptyStateView: View {
 
     // MARK: - macOS 原生风格 (ContentUnavailableView)
 
-    private var backdropFill: Color {
+     var backdropFill: Color {
         switch style {
         case .accent:       return Color.accentColor.opacity(0.12)
         case .neutral:      return Color.primary.opacity(0.06)
@@ -111,7 +111,7 @@ struct EmptyStateView: View {
         }
     }
 
-    private var iconTint: Color {
+     var iconTint: Color {
         switch style {
         case .accent:       return .accentColor
         case .neutral:      return Surface.textSecondary

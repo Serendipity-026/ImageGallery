@@ -52,7 +52,7 @@ struct ImageImporter {
     ///   inserted/failureCount 跟踪结果数——UI 显示更准
     var onProgress: ((Int, Int, Int, Int) -> Void)? = nil
 
-    private let supportedExtensions: Set<String> = [
+     let supportedExtensions: Set<String> = [
         "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp"
     ]
 

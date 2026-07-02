@@ -73,11 +73,11 @@ final class ImageGalleryUndoManager {
     //   强引用环仍存在 (caller 闭包可能捕获 self), 但 50 步上限, 不无限增长
     //   关键差异: 无 run loop 交互, 测试环境不卡
     // V6.35.3: 加 coalesceId + timestamp — 连续同 op 合并
-    private var undoStack: [Entry] = []
-    private var redoStack: [Entry] = []
-    private let maxLevels: Int = 50
+     var undoStack: [Entry] = []
+     var redoStack: [Entry] = []
+     let maxLevels: Int = 50
     // V6.35.3: coalesce 时间窗 — 1s 内同 coalesceId 合并
-    private let coalesceWindow: TimeInterval = 1.0
+     let coalesceWindow: TimeInterval = 1.0
 
     init() {
         updateState()

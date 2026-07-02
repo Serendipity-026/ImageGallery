@@ -49,22 +49,22 @@ final class FilterUnifiedPopoverController: NSViewController {
     required init?(coder: NSCoder) { fatalError("not implemented") }
 
     // MARK: - 子视图引用 (V6.169.17: 6 stored 从 +Setup 搬回)
-    private var categoryRows: [FilterCategory: CategoryRowView] = [:]
+     var categoryRows: [FilterCategory: CategoryRowView] = [:]
     // V5.62-2: button 引用——updateState 同步视觉
-    private var checkButtons: [UUID: NSButton] = [:]   // folder + tag 共用
-    private var shapeButtons: [PhotoShape: NSButton] = [:]
-    private var ratingRows: [Int: RatingRowView] = [:]
+     var checkButtons: [UUID: NSButton] = [:]   // folder + tag 共用
+     var shapeButtons: [PhotoShape: NSButton] = [:]
+     var ratingRows: [Int: RatingRowView] = [:]
     // V5.63-1: 4 个 section content 容器——visibility 通过折叠
-    private var sectionContents: [FilterCategory: NSView] = [:]
+     var sectionContents: [FilterCategory: NSView] = [:]
     // V5.63-2: 存 4 个 section separator (1pt 分隔线)
-    private var sectionSeparators: [FilterCategory: NSBox] = [:]
+     var sectionSeparators: [FilterCategory: NSBox] = [:]
 
     // MARK: - 数据源 (V6.169.17: 2 stored 从 +Sync 搬回)
-    private var availableFolders: [Folder] = []
-    private var availableTags: [Tag] = []
+     var availableFolders: [Folder] = []
+     var availableTags: [Tag] = []
 
     // MARK: - 内部状态 (V6.169.17: 2 stored 从 +Setup 搬回)
-    private var filterState: FilterState
+     var filterState: FilterState
     // V5.63-1: 展开 section 状态——accordion 模式 (单 section 展开)
     // V5.65: 默认 .folder → nil——accordion 范式应全折叠, 用户主动开; private(set) 让测试可读
     private(set) var expandedSection: FilterCategory? = nil

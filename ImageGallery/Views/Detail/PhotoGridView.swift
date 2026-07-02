@@ -41,7 +41,7 @@ struct PhotoGridView: View {
 
     // 视图模式 (启动记忆)
     @AppStorage("viewModeRaw") private var viewModeRaw: String = ViewMode.grid.rawValue
-    private var viewMode: ViewMode {
+     var viewMode: ViewMode {
         get { ViewMode(rawValue: viewModeRaw) ?? .grid }
         nonmutating set { viewModeRaw = newValue.rawValue }
     }
@@ -157,7 +157,7 @@ struct PhotoGridView: View {
     /// 全部 filter inputs 的 hash 签名
     /// 任何一个变化都触发 recomputePhotos (避免 N 个 onChange)
     /// 注意: 只用 allPhotos.count 而非 allPhotos 本身, 避免大数组 hash
-    private var filterSignature: Int {
+     var filterSignature: Int {
         var hasher = Hasher()
         hasher.combine(allPhotos.count)
         hasher.combine(allPhotos.first?.id)  // 引用变化 proxy
@@ -207,7 +207,7 @@ struct PhotoGridView: View {
     // V3.6.52: 原 isMultiSelect (count > 0) 改名为 hasSelection
     //   与 ContentView 的 isMultiSelect (count > 1) 区分——前者供空状态抑制用,
     //   后者供 DetailPane 切换布局用
-    private var hasSelection: Bool { selection.hasSelection }
+     var hasSelection: Bool { selection.hasSelection }
 
     var body: some View { bodyContent }
 

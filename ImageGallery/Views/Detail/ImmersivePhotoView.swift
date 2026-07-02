@@ -112,7 +112,7 @@ struct ImmersivePhotoView: View {
     @State var lastZoomScale: CGFloat = 1.0
 
     /// 当前显示的图片
-    private var currentPhoto: Photo? {
+     var currentPhoto: Photo? {
         guard photos.indices.contains(currentIndex) else { return nil }
         return photos[currentIndex]
     }

@@ -26,7 +26,7 @@ class MarkupCanvasView: NSView {
     //   协议: addPath 时清空 redoStack (标准 undo/redo 范式)
     //   undo: paths.removeLast() → push 到 redoStack
     //   redo: redoStack.removeLast() → push 到 paths
-    private var redoStack: [MarkupPath] = []
+     var redoStack: [MarkupPath] = []
     var currentTool: MarkupCanvasTool = .pen
     var currentColor: NSColor = .black
     // V6.95.27 (V-6 P2 T14): 粗细档 — 1/3/6pt 三档, pen+marker 共用

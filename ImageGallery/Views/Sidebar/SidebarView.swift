@@ -44,9 +44,9 @@ struct SidebarView: View {
     //   改成 [SortDescriptor(\Folder.order), SortDescriptor(\Folder.createdAt)] 双键
     //   跟 SmartFolder.querySortDescriptors 命名一致
     @Query(sort: [SortDescriptor(\Folder.order), SortDescriptor(\Folder.createdAt)])
-    private var folders: [Folder]
+     var folders: [Folder]
     @Query(sort: [SortDescriptor(\Tag.order), SortDescriptor(\Tag.createdAt)])
-    private var tags: [Tag]
+     var tags: [Tag]
     // P4.1: 用户自定义智能文件夹 — order 升序
     //   @Query 不支持 SortDescriptor 数组, 用单一 sort key, 同 order 时 SwiftData 自然 order
     @Query(sort: \SmartFolder.order, order: .forward) private var smartFolders: [SmartFolder]
@@ -138,7 +138,7 @@ struct SidebarView: View {
     //   之前每次 body 重渲重算 — @Query 任何 write 触发整库 2 遍 O(n) 扫描
     //   现在模型层缓存, count 不变复用 cache; count 变触发失效重算
     // V6.28: libraryStats 在 model.grid
-    private var libraryStats: PhotoStatsSnapshot { model.grid.libraryStats }
+     var libraryStats: PhotoStatsSnapshot { model.grid.libraryStats }
     // V6.95.3 (visual V-1.1): colorScheme 注入 — folder drop target 走 Surface.dropTarget(for:)
     @Environment(\.colorScheme) private var colorScheme
     var body: some View { bodyContent }

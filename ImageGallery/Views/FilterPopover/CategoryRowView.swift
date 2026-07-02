@@ -66,7 +66,7 @@ final class CategoryRowView: NSView {
 
     /// V5.9: 是否 hover（鼠标在 row 范围内）
     ///   didSet 触发 background/icon/text 颜色更新
-    private var isHovered: Bool = false {
+     var isHovered: Bool = false {
         didSet { updateAppearance() }
     }
 
@@ -88,14 +88,14 @@ final class CategoryRowView: NSView {
 
     // MARK: - 子视图
 
-    private let backgroundLayer: NSView  // V5.9: 三态背景载体
-    private let iconView: NSImageView
-    private let titleLabel: NSTextField
+     let backgroundLayer: NSView  // V5.9: 三态背景载体
+     let iconView: NSImageView
+     let titleLabel: NSTextField
     /// V5.14: 从 private 改 internal——测试读 countBadge.stringValue
     let countBadge: NSTextField
     /// V5.14: 从 private 改 internal——测试读 countBadgeBg.isHidden
     let countBadgeBg: NSView
-    private let chevronView: NSImageView
+     let chevronView: NSImageView
     /// V5.68: 当前 chevron symbol——测试可读 (private(set))
     ///   跟踪 isExpanded 状态, 跳过 NSAnimationContext 0.18s 异步
     private(set) var currentChevronSymbol: String = "chevron.right"
