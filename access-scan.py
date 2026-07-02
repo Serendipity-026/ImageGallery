@@ -540,6 +540,94 @@ def scan_redundant_mainactor_on_extension_func(all_types):
     return issues
 
 
+
+
+def scan_cross_file_nonisolated_to_mainactor(all_types):
+    """扫 file A 的 nonisolated func 跨 file 调 file B 的 @MainActor func.
+
+    V6.184.2 (新维度): V6.174 scan_nonisolated_calls_self_member 扫了
+    "nonisolated func 调 self.X (X 是 MainActor-isolated 同 type 成员)" (HIGH).
+    互补: 扫"nonisolated func 调跨 file 的 @MainActor func" (LOW, 因为跨 file 调
+    通常走 await, 不一定错配, 但提示检查是否真 await).
+
+    算法:
+    1. 找所有 type 整体 @MainActor, 收集其 func 名 + file
+    2. 对每个 nonisolated func (file A), 扫 body 内的 X() 引用, 看 X 是不是
+       type B (MainActor) 的成员
+    3. 如果 X 是 @MainActor type B 的成员, 标 LOW (需要 await 调, 检查是否 await)
+
+    排除: 同 file 调 (已 V6.174 覆盖); type 不是 @MainActor (调 static func OK)
+    """
+    issues = []
+    # Step 1: 收集整体 @MainActor 的 type
+    main_actor_types = {}  # type_name -> {file, line}
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeDecodeError):
+            continue
+        lines = text.splitlines()
+        if td.line > 1:
+            for i in range(max(0, td.line - 5), td.line):
+                if i < len(lines) and lines[i].strip() == "@MainActor":
+                    main_actor_types[td.name] = td
+                    break
+
+    if not main_actor_types:
+        return issues
+
+    # Step 2: 找每个 type 的所有成员 (按 type 名)
+    by_type = defaultdict(list)
+    for td in all_types:
+        for m in td.members:
+            by_type[td.name].append(m)
+
+    # Step 3: 对每个 nonisolated func, 扫 body 内的 X() 引用
+    for td in all_types:
+        nonisolated_funcs = [m for m in td.members if m.nonisolated and m.kind == "func"]
+        if not nonisolated_funcs:
+            continue
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for nf in nonisolated_funcs:
+            # 简化: 扫 nf 行起 30 行内 (不精确, 但能 catch 多数)
+            lines = text.splitlines()
+            scan_start = nf.line
+            scan_end = min(scan_start + 30, len(lines))
+            for ln in range(scan_start, scan_end):
+                if ln >= len(lines):
+                    break
+                line = lines[ln]
+                # 找 X() 引用 (X 是大写开头的 type 名)
+                for sm in re.finditer(r"\b([A-Z]\w*)\.(\w+)", line):
+                    type_name, member_name = sm.group(1), sm.group(2)
+                    if type_name not in main_actor_types:
+                        continue
+                    target_td = main_actor_types[type_name]
+                    if target_td.file == td.file:
+                        continue  # 同 file, V6.174 已覆盖
+                    # 看 target_td 是不是有 member_name
+                    target_members = {m.name for m in by_type.get(type_name, [])}
+                    if member_name not in target_members:
+                        continue
+                    issues.append(
+                        AccessIssue(
+                            severity="LOW",
+                            category="nonisolated_calls_cross_file_mainactor",
+                            file=_rel(td.file),
+                            line=ln + 1,
+                            symbol=f"{type_name}.{member_name}",
+                            detail=(
+                                f"nonisolated func {td.name}.{nf.name} (L{nf.line}) 调跨 file @MainActor {type_name}.{member_name} "
+                                f"(声明 {_rel(target_td.file)}:{target_td.line}) — 检查是否 await (LOW, 不阻塞编译)"
+                            ),
+                        )
+                    )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -591,6 +679,7 @@ def main():
     issues.extend(scan_unbounded_task_group(all_types))  # V6.177.2
     issues.extend(scan_exhaustive_switch(all_types))  # V6.177.6
     issues.extend(scan_redundant_mainactor_on_extension_func(all_types))  # V6.184.1
+    issues.extend(scan_cross_file_nonisolated_to_mainactor(all_types))  # V6.184.2
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
