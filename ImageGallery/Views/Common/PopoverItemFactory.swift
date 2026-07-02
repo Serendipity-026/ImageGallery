@@ -26,49 +26,6 @@ import AppKit
 ///   6 个方法都是 static（无状态）——enum 是 Swift 命名空间惯例
 enum PopoverItemFactory {
 
-    // MARK: - 1. checkbox + label item
-
-    /// V4.36.x #5 + V4.58.0: checkbox item
-    ///   - 统一文字颜色 labelColor（不随 state 变）
-    ///   - V4.58.0: cell.lineBreakMode = .byTruncatingMiddle 长名截断
-    static func makeCheckItem(
-        label: String,
-        isOn: Bool,
-        action: @escaping () -> Void
-    ) -> NSButton {
-        let button = ClosureButton(title: label, action: action)
-        button.setButtonType(.switch)
-        button.state = isOn ? .on : .off
-        button.isBordered = false
-        // 统一文字颜色（不随 state 变）
-        button.contentTintColor = .labelColor
-        // V4.58.0: 中间省略号截断（macOS Photos 风格——长文件夹名截中间"旅行照..."）
-        button.cell?.lineBreakMode = .byTruncatingMiddle
-        button.cell?.truncatesLastVisibleLine = true
-        return button
-    }
-
-    // MARK: - 2. 1 列 checkbox list 容器
-
-    /// V4.63.0: 1 列 checkbox 列表
-    ///   - distribution = .fill 子 view 撑满 VStack 宽度
-    ///   - spacing 2pt 1 列时 row 间距紧凑
-    static func makeOneColumnCheckList<T: AnyObject, Button: NSButton>(
-        items: [T],
-        itemBuilder: (T) -> Button
-    ) -> NSView {
-        let vStack = NSStackView()
-        vStack.orientation = .vertical
-        vStack.alignment = .leading
-        vStack.distribution = .fill  // V4.63.0: 子 view 撑满 VStack 宽度
-        vStack.spacing = 2  // V4.63.0: 1 列时 row 间距 2pt 紧凑
-        vStack.translatesAutoresizingMaskIntoConstraints = false
-        for item in items {
-            vStack.addArrangedSubview(itemBuilder(item))
-        }
-        return vStack
-    }
-
     // MARK: - 3. segment row 容器
 
     /// V4.42.0: 单行 segment——形状段 3 个 icon-only 按钮
