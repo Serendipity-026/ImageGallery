@@ -15,28 +15,6 @@
 
 import SwiftUI
 import AppKit
-// MARK: - 间距系统（4 的倍数）
-
-enum Spacing {
-    static let xxs: CGFloat = 2     // V6.40: 极紧 — icon 描边 inset / checkmark 背景
-    static let xs: CGFloat = 4      // 紧凑：chip 内边距
-    static let sm: CGFloat = 8      // 小：元素间
-    static let md: CGFloat = 12     // 中：组件内（默认）
-    static let lg: CGFloat = 16     // 大：组件间
-    static let xl: CGFloat = 20     // 特大：区域间
-    static let xxl: CGFloat = 24    // 超大：主区域分隔
-
-    // V6.40 (Polish): 行间距语义别名 — 已有 6 个数值 token, 但代码里用哪个
-    //   取决于视觉意图. rowTight / rowNormal / rowLoose 让 "行间距" 语义清晰化:
-    //   - rowTight (8pt)  = sidebar row / chip 内边距 / cell 内元素间距
-    //   - rowNormal (16pt) = settings section 间 / detail panel section 间
-    //   - rowLoose (24pt) = view mode 切换间 / 主区域分隔
-    //   数值上跟 sm / lg / xxl 一一对应, 纯命名升级 — 后续 review 改起来方便
-    // V6.95.3 (visual V-1.0): 6pt 半档 — 介于 xs (4) 和 sm (8) 之间
-    //   Photos.app chip 间距 / FlowLayout item 间距 / Settings 短 label 间距都用 6pt
-    //   之前 5 处用字面量 spacing: 6 (ActiveFiltersBar HStack / DetailView FlowLayout 等)
-    static let xsPlus: CGFloat = 6
-}
 
 // MARK: - 圆角系统
 
