@@ -20,7 +20,7 @@
 //    - Copy (i18n)
 //    - Animations.standard (Utility)
 //    - DynamicTypeSize (SwiftUI)
-//    - model.settings.appFontScale (ContentViewModel+Properties.swift)
+//    - model.settings.fontScale (Settings.swift:118) — V6.169.15: 字段名错, 实际叫 fontScale, 类型 String, 通过 FontScale(rawValue:) 转 enum
 //
 //  ContentView 主 file 留 1-line wrapper (var body: some View { bodyContent }):
 //    protocol requirement body 必须在主 type, bodyContent 跨 file extension OK (SwiftUI 5.10+)
@@ -40,7 +40,7 @@ extension ContentView {
             .accessibilityLabel(Copy.a11yAppLabel)
             // V6.33.1: Dynamic Type 注入 — 用户选的 fontScale 走 .dynamicTypeSize 环境
             //   只影响用 semantic font 的 view (V6.34 慢慢把 Typography 迁 semantic)
-            .environment(\.dynamicTypeSize, model.settings.appFontScale.dynamicTypeSize)
+            .environment(\.dynamicTypeSize, (FontScale(rawValue: model.settings.fontScale) ?? .default).dynamicTypeSize)
             // V6.96.21 (P2-5 polish): 窗口 title bar 显隐逻辑跟 Photos 真版对齐
             //   之前: .navigationTitle + .navigationSubtitle 走 macOS 默认 .visible 模式
             //     窗口顶部: traffic lights + title text (大字 "全部") + subtitle text ("666 张 · 215.9 MB") + toolbar

@@ -57,7 +57,10 @@ struct AppearanceSettingsView: View {
             title: Copy.settingsFontSizeTitle,
             description: Copy.settingsFontSizeSubtitle
         ) {
-            Picker("", selection: $settings.appFontScale) {
+            Picker("", selection: Binding(
+                get: { FontScale(rawValue: settings.fontScale) ?? .default },
+                set: { settings.fontScale = $0.rawValue }
+            )) {
                 ForEach(FontScale.allCases) { scale in
                     Text(scale.displayName).tag(scale)
                 }

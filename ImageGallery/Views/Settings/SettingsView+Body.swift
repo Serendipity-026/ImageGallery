@@ -26,7 +26,8 @@ import AppKit
 import UniformTypeIdentifiers
 
 extension SettingsView {
-    var body: some View {
+    // V6.169.15: `var body` -> `var bodyContent` — 主 file 已有 `var body: some View { bodyContent }` 协议 wrapper, +Body 是 bodyContent 业务实现
+    var bodyContent: some View {
         // V6.87: NavigationSplitView → VStack(spacing: 0) — 取消 sidebar, 顶部 tab + 单列内容
         //   跟 macOS Sonoma+ System Settings Preferences 真版顶部 tab 模式一致
         //   VStack(spacing: 0) 让 tab bar 跟内容间无缝衔接 (跟 macOS 真版 Preferences 一致)

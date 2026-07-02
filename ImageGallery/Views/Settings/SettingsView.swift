@@ -67,7 +67,8 @@ struct SettingsView: View {
     //   现在是顶部 tab bar (button 模式), 不是 sidebar selection, 不需要 @FocusState 焦点管理
     //   tab bar 用户主动 hover/click 即触发 action, 无需 keyboard focus 自动落点
 
-    private var selectedCategory: Binding<SettingsCategory> {
+    // V6.169.15: private -> internal — +Body.swift 6 处 selectedCategory 跨 file 调
+    var selectedCategory: Binding<SettingsCategory> {
         Binding(
             get: { SettingsCategory(rawValue: selectedCategoryRaw) ?? .general },
             set: {
@@ -78,8 +79,7 @@ struct SettingsView: View {
         )
     }
 
-
-}
+    // V6.169.15: var body 协议 requirement 1-line wrapper (V6.140.3 设计) — +Body.swift 提供 bodyContent computed var
+    //   +Body.swift 之前是 `var body: some View {` (重复定义 protocol requirement, 编译错), V6.169.15 改名 var bodyContent
     var body: some View { bodyContent }
-
-
+}

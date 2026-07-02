@@ -136,7 +136,8 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     // V6.154: private → internal — FilterToolbar extension 跨 file 调 (V6.143 抽 file 漏)
     @State var showingFilter = false
     // V6.95.3 (visual V-1.1): colorScheme 注入 — popover row 选中态走 Surface.selected(for:)
-    @Environment(\.colorScheme) private var colorScheme
+    // V6.169.15: private -> internal — +SortField.swift L36 Surface.selected(for: colorScheme) 跨 file 调
+    @Environment(\.colorScheme) var colorScheme
     // V6.154: private → internal — FilterToolbar extension 跨 file 调 (V6.143 抽 file 漏)
     @State var showingSortPopover = false
     // V6.96.18 (P1-5): 删 showingViewPopover @State — view 改 segmented Picker 后 0 引用
