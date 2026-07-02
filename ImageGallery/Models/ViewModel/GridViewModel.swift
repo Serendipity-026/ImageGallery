@@ -109,6 +109,9 @@ final class GridViewModel {
     var immersiveIndex: Int = 0
     /// V6.16 (P0 #2): 滚动锚点 photo ID — date group / smart folder 切换时保留位置
     var scrollAnchorPhotoID: String? = nil
+    /// V6.62: 搜索自动建议 — 最近搜索词 (搜索框 .searchSuggestions 用)
+    ///   V6.74.4: 加 recordRecentSearch() 真正接入 — 由 ContentView .onSubmit(of: .search) 触发
+    var recentSearches: [String] = []
 
     // MARK: - 选中派生
 

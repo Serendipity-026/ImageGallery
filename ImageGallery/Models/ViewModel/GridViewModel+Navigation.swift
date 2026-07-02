@@ -58,10 +58,6 @@ extension GridViewModel {
         return Copy.duplicatesFoundBreakdown(check.existing.count, newCount: check.newCount)
     }
 
-    /// V6.62: 搜索自动建议 — 最近搜索词（搜索框 .searchSuggestions 用）
-    /// V6.74.4: 加 recordRecentSearch() 真正接入 — 由 ContentView .onSubmit(of: .search) 触发
-    var recentSearches: [String] = []
-
     /// V6.74.4: 记录最近搜索 — dedup (大小写不敏感) + trim 非空 + cap 20
     ///   触发时机: ContentView .onSubmit(of: .search) (用户回车 / 提交)
     ///   行为: 重复词移到最前 (Photos / Finder 范式), 超过 20 截断

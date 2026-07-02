@@ -45,7 +45,7 @@ struct DetailView: View {
 
     // SwiftData 上下文
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager  // V3.5 Phase 2
+    @Environment(\.undoManager) var undoManager  // V3.5 Phase 2 — V6.169.1: 改 internal 跨 +Mutations extension 访问
 
     // 所有标签
     @Query(sort: \Tag.createdAt, order: .forward) private var allTags: [Tag]

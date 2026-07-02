@@ -80,10 +80,67 @@ final class UserSettings {
         didSet { defaults.set(sidebarColumnWidth, forKey: UserDefaultsKeys.sidebarColumnWidth) }
     }
 
-    // MARK: - V5.90: 导入/导出偏好 (平衡 LibrarySettingsView IA)
+    // MARK: - V5.90: 导入/导出偏好 (V6.169.1: 4 stored 从 +Layout.swift 搬回, Swift 禁止 extension stored)
+    /// V5.90: 导入时自动去重 (跳过已存在的图片, 跟导入流程 import 钩子用)
+    var autoDeduplicate: Bool = true {
+        didSet { defaults.set(autoDeduplicate, forKey: UserDefaultsKeys.autoDeduplicate) }
+    }
+    /// V5.90: 导入时生成缩略图
+    var autoGenerateThumbnails: Bool = true {
+        didSet { defaults.set(autoGenerateThumbnails, forKey: UserDefaultsKeys.autoGenerateThumbnails) }
+    }
+    /// V5.90: 默认导出格式 (jpg/png/heic)
+    var defaultExportFormat: String = ExportFormat.defaultValue.rawValue {
+        didSet { defaults.set(defaultExportFormat, forKey: UserDefaultsKeys.defaultExportFormat) }
+    }
+    /// V5.90: 默认导出质量 (0.0-1.0)
+    var defaultExportQuality: Double = 0.9 {
+        didSet { defaults.set(defaultExportQuality, forKey: UserDefaultsKeys.defaultExportQuality) }
+    }
 
 
-    // MARK: - V6.21.0 (Phase 1.1 UX polish): 用户偏好 — 是否显示过 marquee hint
+    // MARK: - V6.21.0 (Phase 1.1 UX polish): 用户偏好 (V6.169.1: 8 stored 从 +Other.swift + 1 stored 从 +Bookmark.swift 搬回)
+    /// V6.16 (P0 #2): 滚动锚点 photo ID — date group / smart folder 切换时保留位置
+    var scrollAnchorPhotoID: String? = nil {
+        didSet { defaults.set(scrollAnchorPhotoID, forKey: UserDefaultsKeys.scrollAnchorPhotoID) }
+    }
+    /// V6.139: 旧默认导入位置 (V6.39.1 存 file:// 绝对路径) → security-scoped bookmark 迁移失败
+    ///   启动时检测, Settings.init() 写 legacyMigrationFailed=true, ContentViewModel.checkLegacyMigrationFailed 弹 toast
+    ///   提示用户去 Settings 重新选择
+    var legacyMigrationFailed: Bool = false {
+        didSet { defaults.set(legacyMigrationFailed, forKey: UserDefaultsKeys.legacyMigrationFailed) }
+    }
+    /// V6.131 (P1-1): UI 语言 — SettingsView LanguagePicker 改, 走 Bundle.setLanguage() 重启生效
+    var language: String = Language.zhHans.rawValue {
+        didSet { defaults.set(language, forKey: UserDefaultsKeys.language) }
+    }
+    /// V6.33.1: 字号缩放 — 舒适/超大, 注入 Dynamic Type 全 app 字号响应
+    var fontScale: String = FontScale.defaultValue.rawValue {
+        didSet { defaults.set(fontScale, forKey: UserDefaultsKeys.fontScale) }
+    }
+    /// V6.137: SettingsView 上次打开的分类 (左侧导航) — 启动时恢复
+    var lastSettingsCategory: String = SettingsCategory.general.rawValue {
+        didSet { defaults.set(lastSettingsCategory, forKey: UserDefaultsKeys.lastSettingsCategory) }
+    }
+    /// V6.39.1: 默认导入位置 (路径字符串, 配 +Bookmark.swift 的 importLocationBookmark 用)
+    ///   路径给 UI 显示, bookmark 给 security-scoped 访问
+    var defaultImportLocation: String? = nil {
+        didSet { defaults.set(defaultImportLocation, forKey: UserDefaultsKeys.defaultImportLocation) }
+    }
+    /// V6.110 (P1-1): 双击 cell 行为 — 沉浸式大图 / 选中 / 快速 look
+    var doubleClickAction: String = DoubleClickAction.defaultValue.rawValue {
+        didSet { defaults.set(doubleClickAction, forKey: UserDefaultsKeys.doubleClickAction) }
+    }
+    /// V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
+    ///   V6.95.17 改 MainSplitView 用 @AppStorage 内部读 (跟 user default 双向同步)
+    var floatingToolbar: Bool = false {
+        didSet { defaults.set(floatingToolbar, forKey: UserDefaultsKeys.floatingToolbar) }
+    }
+    /// V6.39.1: 默认导入位置 security-scoped bookmark — startImport 解析拿权限
+    ///   跟 defaultImportLocation (路径) 配对使用
+    var importLocationBookmark: Data? = nil {
+        didSet { defaults.set(importLocationBookmark, forKey: UserDefaultsKeys.importLocationBookmark) }
+    }
 
     // MARK: - V6.22.3 (P2 #10): 是否显示过 onboarding 3-card sheet
     ///   V6.70: 删 — 新手引导取消, 字段不再使用

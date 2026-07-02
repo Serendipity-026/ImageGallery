@@ -59,7 +59,16 @@ final class ImportViewModel {
     /// V6.29.1: 加 undoAction 参数 (破坏性操作 Photos.app 撤销范式, 跟 GridViewModel 一致)
     @ObservationIgnored var enqueueToastHandler: (String, ToastView.ToastType, ToastInfo.Duration, _ undoAction: (() -> Void)?) -> Void = { _, _, _, _ in }
 
-    // MARK: - Import 状态字段 (在 +Properties.swift)
+    // MARK: - Import 状态字段 (V6.169.1: 4 stored 从 +Properties.swift 搬回, Swift 禁止 extension stored)
+    /// V3.6 导入进度 (V5.53 搬过来——startImport/importPhotos 都需要)
+    var importProgress: ImportProgress? = nil
+    var importDuplicateCheck: ImageImporter.DuplicateCheckResult? = nil
+    var pendingImportURLs: [URL] = []
+    // V6.96.10 (P0-3): 当前 import Task 引用 — cancelImport 用来中断跑了一半的导入
+    //   之前 V6.28.1: Task 是 fire-and-forget,UI 无 cancel 入口
+    //   改造: startImport/runImportWithDuplicateCheck 启动时存 Task,importPhotos 完成后清
+    //   取消时 task.cancel() → importPhotos 内部 checkCancellation → 退出
+    @ObservationIgnored private var currentImportTask: Task<Void, Never>?
     // MARK: - Init
     init() {}
     // MARK: - 启动导入 (在 +Core.swift)
