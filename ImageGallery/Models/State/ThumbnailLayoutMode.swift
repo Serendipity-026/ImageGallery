@@ -71,7 +71,7 @@ enum ThumbnailLayoutMode: Int, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .squareFit: return IconNames.squareGrid2x2
-        case .list:      return "list.bullet"
+        case .list:      return IconNames.listBullet
         // V6.178.8a: @unknown default 兜底
         @unknown default: return IconNames.squareGrid2x2
         }

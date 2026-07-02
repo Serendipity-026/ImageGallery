@@ -58,10 +58,10 @@ struct CellContextMenuModifier: ViewModifier {
                     Button {
                         onRotateRight()
                     } label: {
-                        Label(Copy.contextMenuRotateRight, systemImage: "rotate.right")
+                        Label(Copy.contextMenuRotateRight, systemImage: IconNames.rotateRight)
                     }
                 } label: {
-                    Label(Copy.contextMenuRotateSubmenu, systemImage: "rotate.right")
+                    Label(Copy.contextMenuRotateSubmenu, systemImage: IconNames.rotateRight)
                 }
 
                 // V5.7: 砍"收藏"按钮——合并到评分（5 星 = 收藏）

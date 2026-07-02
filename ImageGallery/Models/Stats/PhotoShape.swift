@@ -33,9 +33,9 @@ enum PhotoShape: String, CaseIterable, Identifiable, Hashable, Codable {
         switch self {
         case .landscape: return "rectangle.fill"
         case .portrait: return "rectangle.portrait.fill"
-        case .square: return "square.fill"
+        case .square: return IconNames.squareFill
         // V6.178.8b: @unknown default 兜底 — 走 .square (defaultValue 范式, 中性)
-        @unknown default: return "square.fill"
+        @unknown default: return IconNames.squareFill
         }
     }
 

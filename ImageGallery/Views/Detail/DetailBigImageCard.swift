@@ -142,7 +142,7 @@ internal struct DetailBigImageCard: View {
         //   macOS Photos 真版: chevron 贴大图左右边缘, 索引居中底部
         //   现在: 索引保留 .overlay(.bottom) 居中, chevron 改用 .overlay(.leading/.trailing) 贴边
         .overlay(alignment: .leading) {
-            DetailNavButton(systemName: "chevron.left", help: Copy.detailPrevHelp) {
+            DetailNavButton(systemName: IconNames.chevronLeft, help: Copy.detailPrevHelp) {
                 onPrev()
             }
             .disabled(!canPrev)

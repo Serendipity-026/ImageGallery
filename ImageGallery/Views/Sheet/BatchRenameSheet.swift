@@ -113,7 +113,7 @@ struct BatchRenameSheet: View {
             if withinBatchCollisionCount > 0 {
                 Label(
                     Copy.batchRenameCollisionWarning(withinBatchCollisionCount),
-                    systemImage: "exclamationmark.triangle.fill"
+                    systemImage: IconNames.exclamationmarkTriangleFill
                 )
                 .font(Typography.caption)
                 .foregroundStyle(.orange)

@@ -73,7 +73,7 @@ struct TrashDetailView: View {
                 Button {
                     onRestore()
                 } label: {
-                    Label(Copy.restoreSelected, systemImage: "arrow.uturn.backward")
+                    Label(Copy.restoreSelected, systemImage: IconNames.arrowUturnBackward)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)

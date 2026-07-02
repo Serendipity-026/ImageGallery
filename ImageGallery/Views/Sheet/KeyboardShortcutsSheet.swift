@@ -44,7 +44,7 @@ struct KeyboardShortcutsSheet: View {
                         title: Copy.shortcutsSectionEdit,
                         items: [
                             .init(icon: IconNames.docOnDoc, label: Copy.shortcutsCopyToPasteboard, keys: "⌘C"),
-                            .init(icon: "arrow.uturn.backward", label: Copy.shortcutsUndo, keys: "⌘Z"),
+                            .init(icon: IconNames.arrowUturnBackward, label: Copy.shortcutsUndo, keys: "⌘Z"),
                             .init(icon: "arrow.uturn.forward", label: Copy.shortcutsRedo, keys: "⌘⇧Z")
                         ]
                     )
@@ -52,7 +52,7 @@ struct KeyboardShortcutsSheet: View {
                         title: Copy.shortcutsSectionView,
                         items: [
                             .init(icon: IconNames.squareGrid2x2, label: Copy.shortcutsViewGrid, keys: "⌥1"),
-                            .init(icon: "list.bullet", label: Copy.shortcutsViewList, keys: "⌥2"),
+                            .init(icon: IconNames.listBullet, label: Copy.shortcutsViewList, keys: "⌥2"),
                             .init(icon: "calendar", label: Copy.shortcutsViewTimeline, keys: "⌥3"),
                             .init(icon: "eye", label: Copy.shortcutsQuickLook, keys: "⌘Y"),
                             .init(icon: "arrow.up.left.and.arrow.down.right", label: Copy.shortcutsImmersive, keys: "⌘↩")
@@ -63,13 +63,13 @@ struct KeyboardShortcutsSheet: View {
                         items: [
                             .init(icon: "sidebar.leading", label: Copy.shortcutsToggleSidebar, keys: "⌘\\"),
                             .init(icon: "sidebar.right", label: Copy.shortcutsToggleDetail, keys: "⌃⌘D"),
-                            .init(icon: "info.circle", label: Copy.shortcutsToggleInfo, keys: "⌘I")
+                            .init(icon: IconNames.infoCircle, label: Copy.shortcutsToggleInfo, keys: "⌘I")
                         ]
                     )
                     shortcutsSection(
                         title: Copy.shortcutsSectionSortFilter,
                         items: [
-                            .init(icon: "arrow.up.arrow.down", label: Copy.shortcutsToggleSort, keys: "⌘⇧S"),
+                            .init(icon: IconNames.arrowUpArrowDown, label: Copy.shortcutsToggleSort, keys: "⌘⇧S"),
                             .init(icon: "line.3.horizontal.decrease", label: Copy.shortcutsResetFilter, keys: "⌘R"),
                             .init(icon: "magnifyingglass", label: Copy.shortcutsFocusSearch, keys: "⌘F")
                         ]

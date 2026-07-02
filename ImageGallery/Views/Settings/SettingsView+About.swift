@@ -50,7 +50,7 @@ struct AboutSettingsView: View {
                             Text(Copy.settingsProjectHomepage)
                                 .foregroundStyle(.primary)
                             Spacer()
-                            Image(systemName: "arrow.up.right.square")
+                            Image(systemName: IconNames.arrowUpRightSquare)
                                 .font(Typography.caption)
                                 .foregroundStyle(.tertiary)
                         }
@@ -63,7 +63,7 @@ struct AboutSettingsView: View {
                             Text(Copy.settingsHelpDocs)
                                 .foregroundStyle(.primary)
                             Spacer()
-                            Image(systemName: "arrow.up.right.square")
+                            Image(systemName: IconNames.arrowUpRightSquare)
                                 .font(Typography.caption)
                                 .foregroundStyle(.tertiary)
                         }
@@ -77,7 +77,7 @@ struct AboutSettingsView: View {
                             Text(Copy.settingsIssueTracker)
                                 .foregroundStyle(.primary)
                             Spacer()
-                            Image(systemName: "arrow.up.right.square")
+                            Image(systemName: IconNames.arrowUpRightSquare)
                                 .font(Typography.caption)
                                 .foregroundStyle(.tertiary)
                         }

@@ -57,6 +57,29 @@ enum IconNames {
     static let chevronRight = "chevron.right"
     /// SF Symbol "photo.on.rectangle.angled" — 5+ 处 (PhotoGridEmptyState/TrashDetailView 等)
     static let photoOnRectangleAngled = "photo.on.rectangle.angled"
+
+    // V6.181.2: 收口 10 个中频 icon (frequency = 3)
+    //   跟 V6.181.1 范式一致
+    /// SF Symbol "square.fill" — 3+ 处 (PhotoShape 等)
+    static let squareFill = "square.fill"
+    /// SF Symbol "rotate.right" — 3+ 处 (Toolbar/CellContextMenu 等)
+    static let rotateRight = "rotate.right"
+    /// SF Symbol "list.bullet" — 3+ 处 (ViewMode.list/KeyboardShortcuts 等)
+    static let listBullet = "list.bullet"
+    /// SF Symbol "info.circle" — 3+ 处 (Settings/Immersive/KeyboardShortcuts 等)
+    static let infoCircle = "info.circle"
+    /// SF Symbol "chevron.left" — 3+ 处 (Detail nav/Immersive 等)
+    static let chevronLeft = "chevron.left"
+    /// SF Symbol "chevron.down" — 3+ 处 (ActiveFilters/CategoryRowView/DateSectionHeader 等)
+    static let chevronDown = "chevron.down"
+    /// SF Symbol "exclamationmark.triangle.fill" — 3+ 处 (StorageError/Toast/BatchRename 等)
+    static let exclamationmarkTriangleFill = "exclamationmark.triangle.fill"
+    /// SF Symbol "arrow.uturn.backward" — 3+ 处 (Trash restore/Undo 等)
+    static let arrowUturnBackward = "arrow.uturn.backward"
+    /// SF Symbol "arrow.up.right.square" — 3+ 处 (Settings About 等)
+    static let arrowUpRightSquare = "arrow.up.right.square"
+    /// SF Symbol "arrow.up.arrow.down" — 3+ 处 (SortOption.customOrder/KeyboardShortcuts 等)
+    static let arrowUpArrowDown = "arrow.up.arrow.down"
     /// V6.95.53 P5 加: 删除/destructive icon (X 填充版)
     /// V6.97.0 test-fix: 补 static let 定义
     static let xmarkCircleFill = "xmark.circle.fill"

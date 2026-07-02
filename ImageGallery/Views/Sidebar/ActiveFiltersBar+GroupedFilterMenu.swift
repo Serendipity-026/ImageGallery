@@ -31,7 +31,7 @@ extension ActiveFiltersBar {
                 Text(Copy.activeFilterChip(label: label, count: count))
                     .font(Typography.caption)
                 // V5.61-2: chevron 暗示"可展开"——macOS 标准 Menu 视觉
-                Image(systemName: "chevron.down")
+                Image(systemName: IconNames.chevronDown)
                     .font(Typography.caption2)
                     .foregroundStyle(.secondary)
             }

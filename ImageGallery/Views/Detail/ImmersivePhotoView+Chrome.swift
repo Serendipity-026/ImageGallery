@@ -81,7 +81,7 @@ extension ImmersivePhotoView {
                 //   浮层开: info.circle.fill (实心) + 0.7 opacity (高亮)
                 //   浮层关: info.circle (outline) + 0.5 opacity (淡化)
                 //   Photos 真版: 浮层开按钮高亮表达 "on", 关按钮淡化
-                Image(systemName: isInspectorHidden ? "info.circle" : "info.circle.fill")
+                Image(systemName: isInspectorHidden ? IconNames.infoCircle : "info.circle.fill")
                     .font(Typography.chromeCloseIcon)
                     .foregroundStyle(.white.opacity(isInspectorHidden ? 0.5 : 0.7))
                     .frame(width: LayoutMetrics.iconMd, height: LayoutMetrics.iconMd)
@@ -132,7 +132,7 @@ extension ImmersivePhotoView {
             Button {
                 goPrev()
             } label: {
-                Image(systemName: "chevron.left")
+                Image(systemName: IconNames.chevronLeft)
                     .font(Typography.chromeChevron)
                     .foregroundStyle(.white)
                     .frame(width: LayoutMetrics.iconLg, height: LayoutMetrics.iconLg)

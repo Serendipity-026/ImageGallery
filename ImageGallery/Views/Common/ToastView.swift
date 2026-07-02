@@ -39,7 +39,7 @@ struct ToastView: View {
             switch self {
             case .info: return "info.circle.fill"
             case .success: return "checkmark.circle.fill"
-            case .error: return "exclamationmark.triangle.fill"
+            case .error: return IconNames.exclamationmarkTriangleFill
             case .warning: return "exclamationmark.circle.fill"
             }
         }

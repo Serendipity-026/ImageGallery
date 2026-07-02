@@ -88,7 +88,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .appearance: return "paintbrush"
         case .library:    return "photo.stack"
         case .language:   return "globe"
-        case .about:      return "info.circle"
+        case .about:      return IconNames.infoCircle
         // V6.178.3: @unknown default 兜底
         @unknown default: return "gearshape"
         }

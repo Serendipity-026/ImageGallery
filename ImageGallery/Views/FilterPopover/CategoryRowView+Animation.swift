@@ -26,7 +26,7 @@ extension CategoryRowView {
     ///   0.18s 动画期用 NSImageView animator 走 alpha 渐变 (image swap 一帧完成无中间态)
     // V6.169.19: private -> internal — 主 file didSet 调 (V6.141 抽 file 漏改 access, V6.169.18 漏 func 只改 field)
     func animateChevronRotation() {
-        let targetSymbol = isExpanded ? "chevron.down" : IconNames.chevronRight
+        let targetSymbol = isExpanded ? IconNames.chevronDown : IconNames.chevronRight
         // V6.95.22 (V-6 P1 T8): 0.18 → 0.20 — 跟 section expand/collapse 时长对齐
         //   避免 section 0.20s + chevron fade 0.18s 结束点错开 20ms 的微小错拍
         NSAnimationContext.runAnimationGroup { ctx in

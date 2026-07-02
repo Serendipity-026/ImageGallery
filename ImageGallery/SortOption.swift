@@ -84,7 +84,7 @@ enum SortOption: String, CaseIterable, Identifiable {
         case .filenameAsc:     return "textformat.size.smaller"  // V6.96.8 P0-2: 字段+方向
         case .fileSizeDesc:    return "arrow.down.circle.fill"   // V6.96.8 P0-2: 方向 icon
         case .fileSizeAsc:     return "arrow.up.circle"          // V6.96.8 P0-2: 方向 icon
-        case .customOrder:     return "arrow.up.arrow.down"      // V5.87: 视觉重量跟其他 icon 一致
+        case .customOrder:     return IconNames.arrowUpArrowDown      // V5.87: 视觉重量跟其他 icon 一致
         // V6.178.1: @unknown default 兜底
         @unknown default:     return "clock.fill"               // 默认时间 icon
         }

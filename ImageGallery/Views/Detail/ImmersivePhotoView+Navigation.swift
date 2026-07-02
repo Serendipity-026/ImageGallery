@@ -89,7 +89,7 @@ extension ImmersivePhotoView {
         // V6.125 (R-13 a11y P1): 翻页 button hint — 区分 prev / next
         //   edgeChevronButton 是 helper, 1 处改 2 处生效 (L178 prev / L180 next)
         //   hint 跟 V6.123 P0-b DetailView chevron 风格保持一致
-        .accessibilityHint(systemName == "chevron.left" ? Copy.a11yImmersivePrevHint : Copy.a11yImmersiveNextHint)
+        .accessibilityHint(systemName == IconNames.chevronLeft ? Copy.a11yImmersivePrevHint : Copy.a11yImmersiveNextHint)
     }
 
 }

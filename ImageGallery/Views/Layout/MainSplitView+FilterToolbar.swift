@@ -126,7 +126,7 @@ extension MainSplitView {
                 //   之前: popover 3 row 用硬编码 icon (calendar / ruler / arrow.up.arrow.down)
                 //     - 导入时间: popover "calendar" vs toolbar clock.fill/clock ❌
                 //     - 文件大小: popover "ruler" vs toolbar arrow.down.circle.fill/arrow.up.circle ❌
-                //     - 自定义: popover "arrow.up.arrow.down" vs toolbar arrow.up.arrow.down ✅
+                //     - 自定义: popover IconNames.arrowUpArrowDown vs toolbar arrow.up.arrow.down ✅
                 //   bug: 用户在 popover 选"文件大小 ↓ 最大", toolbar 显示 arrow.down.circle.fill
                 //     popover 仍然显示 ruler — 视觉"换页"感, 跟 Photos 真版 icon 一致性范式不符
                 //   修: 改用 sortOption.toolbarIcon (V6.96.8 已字段+方向双信号) — 跟 toolbar 100% 对齐

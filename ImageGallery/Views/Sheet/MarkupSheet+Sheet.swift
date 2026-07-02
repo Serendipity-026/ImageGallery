@@ -138,7 +138,7 @@ struct MarkupSheet: View {
                 canvas.undoLastStroke()
                 canvasVersion += 1  // V6.95.27: 触发 toolbar 重绘
             } label: {
-                Image(systemName: "arrow.uturn.backward")
+                Image(systemName: IconNames.arrowUturnBackward)
                     .foregroundColor(canvas.strokeCount() > 0 ? .primary : .secondary)
             }
             .buttonStyle(.plain)

@@ -28,7 +28,7 @@ struct StorageErrorBanner: View {
             //   Photos 真版 destructive banner: 20-22pt icon 主导, 文字/button 次要
             //   改: 20pt regular (Font.title3) — icon 视觉锤"压住"整个 banner
             //   保持 .white + .fill 渲染 (icon 已经是 fill 模式, 不加 hierarchical)
-            Image(systemName: "exclamationmark.triangle.fill")
+            Image(systemName: IconNames.exclamationmarkTriangleFill)
                 .foregroundStyle(.white)
                 .font(Typography.title3)
             VStack(alignment: .leading, spacing: 2) {

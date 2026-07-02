@@ -75,7 +75,7 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
         case .compact: return "square.grid.4x3.fill"   // 12 cells visible
         case .small:   return "square.grid.3x2.fill"   // 6 cells
         case .medium:  return "square.grid.2x2.fill"   // 4 cells
-        case .large:   return "square.fill"            // 1 cell
+        case .large:   return IconNames.squareFill            // 1 cell
         // V6.178.2: @unknown default 兜底
         @unknown default: return "square.grid.2x2.fill"
         }

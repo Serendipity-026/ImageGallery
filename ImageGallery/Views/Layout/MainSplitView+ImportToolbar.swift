@@ -151,7 +151,7 @@ extension MainSplitView {
                 Button {
                     toolbarActions.onRotateRight()
                 } label: {
-                    Label("向右旋转", systemImage: "rotate.right")
+                    Label("向右旋转", systemImage: IconNames.rotateRight)
                 }
                 .disabled(selectionEmpty)
                 Divider()
