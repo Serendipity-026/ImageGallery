@@ -23,6 +23,8 @@ enum DoubleClickAction: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .immersive: return Copy.settingsDoubleClickImmersiveLabel
         case .quickLook: return Copy.settingsDoubleClickQuickLookLabel
+        // V6.178.6: @unknown default 兜底 — immersive (跟 defaultValue 一致)
+        @unknown default: return Copy.settingsDoubleClickImmersiveLabel
         }
     }
 
@@ -30,6 +32,8 @@ enum DoubleClickAction: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .immersive: return "rectangle.expand.vertical"
         case .quickLook: return "eye"
+        // V6.178.6: @unknown default 兜底
+        @unknown default: return "rectangle.expand.vertical"
         }
     }
 }

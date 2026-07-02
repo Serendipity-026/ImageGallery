@@ -39,6 +39,8 @@ enum FontScale: String, CaseIterable, Identifiable, Hashable {
         case .default: return Copy.fontScaleDefault
         case .relaxed: return Copy.fontScaleRelaxed
         case .large:   return Copy.fontScaleLarge
+        // V6.178.6: @unknown default 兜底 — default 范式 (中间档)
+        @unknown default: return Copy.fontScaleDefault
         }
     }
 
@@ -54,6 +56,8 @@ enum FontScale: String, CaseIterable, Identifiable, Hashable {
         case .default: return .medium
         case .relaxed: return .large
         case .large:   return .xLarge
+        // V6.178.6: @unknown default 兜底
+        @unknown default: return .medium
         }
     }
 }
