@@ -2,160 +2,26 @@
 //  PhotoStats.swift
 //  ImageGallery
 //
-//  V3.6.1：Photo 集合的统计纯函数。
-//  设计为 enum + static func 而非 class/init：
-//  - 无状态、无依赖 → 单元测试零成本
-//  - 调用方 `PhotoStats.trashed(allPhotos)` 比 `PhotoStats().trashed(allPhotos)` 更轻
-//  - 避免 `extension Collection where Element == Photo` 的链式 filter 多次中间数组分配
+//  PhotoStats 顶层 file (V6.156 拆 4 file, 主 file 收口, 27 行)
+//    - PhotoStats.swift (本 file, 27 行): 头 + enum PhotoStats {} + import Foundation
+//    - PhotoStats+Basic.swift (V6.156.1, 38 行): 段 1 (过滤) + 段 2 (聚合)
+//      - trashed (active, 回收站过滤) + totalSize (active, 所有照片总字节数)
+//    - PhotoStats+Relations.swift (V6.156.2, 67 行): 段 3 (重复图) + 段 4 (关系) + 段 5 (剩余天数)
+//      - duplicateGroups + inLibraryCount + daysUntilPurge
+//    - PhotoStats+Filter.swift (V6.156.3, 105 行): 段 6 (综合筛选)
+//      - filtered 综合管线 + folder/tag/shape/rating filter + groupByDate 段头
+//    - PhotoStats+Grouping.swift (V6.156.4, 151 行): 段 7+8+9 (智能文件夹+helper+日期) + struct DateGroup
+//      - smartFolderCount + 4 helper + groupByDate + struct DateGroup
 //
-
+//  V6.156 拆 4 file (4 commit 拆法):
+//    V6.156.1: 抽 段 1+2 → +Basic.swift (主 file 324 → 301, -7%)
+//    V6.156.2: 抽 段 3+4+5 → +Relations.swift (主 file 301 → 250, -17%)
+//    V6.156.3: 抽 段 6 → +Filter.swift (主 file 250 → 161, -36%)
+//    V6.156.4: 抽 段 7+8+9+DateGroup → +Grouping.swift (主 file 161 → 27, -83%)
+//
+//  范式: 纯 enum extension 段抽到独立 file, 跟 V6.144 / V6.154 / V6.155 范式一致
+//    0 业务逻辑改动, 0 调用方变化 (PhotoStats.trashed / .filtered / .groupByDate / DateGroup 直接访问不变)
+//
 import Foundation
 
-/// V3.6.1：Photo 集合的统计纯函数集合。
-/// 所有方法都是 nonisolated static func，可在任何 actor 上调（包括测试）。
-enum PhotoStats {
-
-    // MARK: - P4.1.1: 智能文件夹 sidebar count helper
-    /// 算 smart folder 命中的 photo 数 (sidebar row 显示用)
-    /// V6.59 (audit P2.1): 改 lazy.filter.count, 之前 filtered(...) 跑完整 pipeline + sort + 1000-元素数组 alloc
-    ///   之前: 20 smart folders × 5000 photos = 100,000 ops/sidebar render
-    ///   现在: lazy.count 不 alloc 中间数组, 不排序, 仅应用 smart folder 4 维 filter
-    ///   4 个维度都 short-circuit (empty 时跳过), 大部分 sidebar render 不需要 full filter
-    static func smartFolderCount(_ photos: [Photo], smartFolderFilter: FilterState) -> Int {
-        // smartFolderFilter.empty (默认) → 所有 photo 命中, count == photos.count, O(n)
-        guard smartFolderFilter.isActive else { return photos.count }
-        return photos.lazy.filter { matchesSmartFolderFilter($0, filter: smartFolderFilter) }.count
-    }
-
-    /// V6.59: 单 photo 命中 smart folder filter 判定 (smartFolderCount 用)
-    ///   跟 filtered() 的 smart folder 分支 (L196-201) 语义一致, 但抽出供 lazy 用
-    ///   不应用其他维度 (folder/tag/searchText 等) — smart folder 仅这 4 维
-    private static func matchesSmartFolderFilter(_ photo: Photo, filter: FilterState) -> Bool {
-        // V6.59: !photo.isInTrash — smart folder 永远排除已删照片 (跟 toolbar filter 一致)
-        guard !photo.isInTrash else { return false }
-        // V6.59: 4 维 AND, 各自短 (empty 不调 helper)
-        if !filter.folders.isEmpty {
-            guard let fid = photo.folder?.id else { return false }
-            guard filter.folders.contains(fid) else { return false }
-        }
-        if !filter.tags.isEmpty {
-            guard photo.tags.contains(where: { filter.tags.contains($0.id) }) else { return false }
-        }
-        if !filter.shapes.isEmpty {
-            // V6.59: Photo 没有 stored shape 字段, 派生自 width/height (跟 shapeFilter 一致)
-            guard filter.shapes.contains(PhotoShape.from(width: photo.width, height: photo.height)) else { return false }
-        }
-        if filter.minRating > 0 {
-            guard photo.rating >= filter.minRating else { return false }
-        }
-        return true
-    }
-
-    // MARK: - 4 个纯函数 helper（V4.36.x：工具栏筛选按钮的可独立单测单元）
-
-    /// 文件夹多选：photo.folder.id 在 ids 集合内即过
-    /// folder == nil 的照片不在任何 folder id 集合内 → 自动排除
-    static func folderFilter(_ photos: [Photo], ids: Set<UUID>) -> [Photo] {
-        photos.filter { photo in
-            guard let fid = photo.folder?.id else { return false }
-            return ids.contains(fid)
-        }
-    }
-
-    /// 标签多选：photo 含任一 ids 内的 tag 即过（OR 语义）
-    /// 无 tag 的照片不命中任何 tag id → 自动排除
-    static func tagFilter(_ photos: [Photo], ids: Set<UUID>) -> [Photo] {
-        photos.filter { photo in
-            photo.tags.contains { ids.contains($0.id) }
-        }
-    }
-
-    /// 形状多选：photo 形状在 shapes 集合内即过
-    /// 形状从 width/height 派生（PhotoShape.from；等号归 square）
-    static func shapeFilter(_ photos: [Photo], shapes: Set<PhotoShape>) -> [Photo] {
-        photos.filter { photo in
-            shapes.contains(PhotoShape.from(width: photo.width, height: photo.height))
-        }
-    }
-
-    /// 评分筛选：photo.rating >= minRating 即过（"≥N 星"语义）
-    /// 边界：等于 minRating 也算过
-    static func ratingFilter(_ photos: [Photo], minRating: Int) -> [Photo] {
-        photos.filter { $0.rating >= minRating }
-    }
-
-    // MARK: - 日期分组（V4.37.0：Photos.app 风格日期分段表头）
-
-    /// V4.37.0: Photos.app 风格日期分组——按 importedAt 5+1 个 bucket
-    ///   今天 / 昨天 / 本周 / 本月 / X 月 / X 年
-    ///   bucket 选择优先级（先匹配先返回）：
-    ///     1. 今天 (isDateInToday)
-    ///     2. 昨天 (isDateInYesterday)
-    ///     3. 本周 (date > now - 7days)
-    ///     4. 本月 (same month as now)
-    ///     5. X 月 (same year as now, different month)
-    ///     6. X 年 (different year)
-    ///   同 bucket 内按 importedAt 降序（最新照片在前）
-    ///   返回按 sortKey 降序（最新 group 在前）
-    static func groupByDate(_ photos: [Photo], now: Date = Date(), calendar: Calendar = .current) -> [DateGroup] {
-        var groups: [String: [Photo]] = [:]
-        var order: [String: (label: String, sortKey: Date)] = [:]
-
-        for photo in photos {
-            let date = photo.importedAt
-            let (key, label, sortKey) = bucketKey(for: date, now: now, calendar: calendar)
-            groups[key, default: []].append(photo)
-            if order[key] == nil {
-                order[key] = (label, sortKey)
-            }
-        }
-
-        return groups
-            .map { (key, photos) -> DateGroup in
-                let info = order[key]!
-                return DateGroup(
-                    id: key,
-                    label: info.label,
-                    sortKey: info.sortKey,
-                    photos: photos.sorted { $0.importedAt > $1.importedAt }
-                )
-            }
-            .sorted { $0.sortKey > $1.sortKey }
-    }
-
-    /// V4.37.0: 单张照片的 bucket 判定 — V6.37.1 label 走 Copy 让 zh-Hant/en 翻译
-    private static func bucketKey(for date: Date, now: Date, calendar: Calendar) -> (key: String, label: String, sortKey: Date) {
-        if calendar.isDateInToday(date) {
-            return ("today", Copy.dateSectionToday, now)
-        }
-        if calendar.isDateInYesterday(date) {
-            let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
-            return ("yesterday", Copy.dateSectionYesterday, yesterday)
-        }
-        // 本周（7 天内但不是今天/昨天）
-        if let weekAgo = calendar.date(byAdding: .day, value: -7, to: now), date > weekAgo {
-            return ("thisWeek", Copy.dateSectionThisWeek, date)
-        }
-        // 本月（同月但不在 7 天内）
-        if calendar.isDate(date, equalTo: now, toGranularity: .month) {
-            return ("thisMonth", Copy.dateSectionThisMonth, date)
-        }
-        // 当前年内其他月
-        let year = calendar.component(.year, from: date)
-        let currentYear = calendar.component(.year, from: now)
-        if year == currentYear {
-            let month = calendar.component(.month, from: date)
-            return ("\(year)-\(month)", Copy.dateSectionMonthLabel(month), date)
-        }
-        // 往年
-        return ("\(year)", Copy.dateSectionYearLabel(year), date)
-    }
-}
-
-/// V4.37.0: 日期分组（Photos.app 风格分段表头）
-struct DateGroup: Identifiable {
-    let id: String          // 唯一 key (e.g. "today" / "2024-05")
-    let label: String       // 显示标签 (e.g. "今天" / "5 月" / "2024 年")
-    let sortKey: Date       // 排序键（最新组在前）
-    let photos: [Photo]     // 该日期分组的照片（按 importedAt 降序）
-}
+enum PhotoStats {}
