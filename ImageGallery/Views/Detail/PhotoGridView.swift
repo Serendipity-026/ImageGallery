@@ -127,7 +127,7 @@ struct PhotoGridView: View {
     //   1000 张图 × 每次 render 滚动 = 1000+ 次重算, 浪费
     //   改: recomputePhotos() 同步算好, masonryDateGroupedLayout 直接读 cachedDateGroups
     //   仅 sort 是 .importedAt* 时 (masonryDateGroupedLayout 路径) 实际用——非 date sort 不读
-    @State private var cachedDateGroups: [DateGroup] = []
+    @State var cachedDateGroups: [DateGroup] = []  // V6.169.2: 改 internal 跨 +CellFrames 访问
     // V6.95.16 (V-5 T9): Date section 折叠状态 — Set<DateGroup.id>
     //   折叠的段 ID 集合, parent ForEach 跳过 masonryRowsView (整段隐藏)
     //   session 状态, 不持久化 (Photos Days 视图也只在 session 内保留)

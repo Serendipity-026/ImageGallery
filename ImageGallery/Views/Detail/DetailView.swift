@@ -44,11 +44,11 @@ struct DetailView: View {
     @Bindable var photo: Photo
 
     // SwiftData 上下文
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.modelContext) var modelContext  // V6.169.2: 改 internal 跨 +Mutations 访问
     @Environment(\.undoManager) var undoManager  // V3.5 Phase 2 — V6.169.1: 改 internal 跨 +Mutations extension 访问
 
     // 所有标签
-    @Query(sort: \Tag.createdAt, order: .forward) private var allTags: [Tag]
+    @Query(sort: \Tag.createdAt, order: .forward) var allTags: [Tag]  // V6.169.2: 改 internal 跨 +Mutations 访问
 
     // 通知父视图
     let onDelete: () -> Void
@@ -80,7 +80,7 @@ struct DetailView: View {
     @State private var newFileName = ""
     // V6.58 (audit P1.3): renameTarget 在 alert-open 时 capture 当前 photo,
     //   避免 ← → 切换 photo 后 newFileName 还指向旧照片导致 rename 错照片
-    @State private var renameTarget: Photo? = nil
+    @State var renameTarget: Photo? = nil  // V6.169.2: 改 internal 跨 +Mutations 访问
 
     var body: some View { bodyContent }
 
