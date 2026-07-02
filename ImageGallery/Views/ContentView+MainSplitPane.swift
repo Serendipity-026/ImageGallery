@@ -98,14 +98,12 @@ extension ContentView {
             searchText: Bindable(model.grid).searchText,
             sortOption: bindableGrid.sortOption,
             viewMode: Bindable(model).viewMode,
-            // V6.79: toolbar slider 绑 settings.thumbnailSize (持久化)
-            //   let settings: UserSettings 不是 @Bindable, 不能 $settings.thumbnailSize, 手动 Binding
-            //   SettingsView slider 已删 (V6.79.2), toolbar 唯一入口
-            thumbnailSize: Binding(
-                get: { settings.thumbnailSize },
-                set: { settings.thumbnailSize = $0 }
-            ),
-            filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
+            // V6.180.1: Bindable(settings).thumbnailSize 替代手写 Binding
+            //   UserSettings 是 @Observable class, SwiftUI iOS 17+ 自动生成 binding
+            //   跟 V6.95 段 Bindable(model).viewMode 范式一致
+            thumbnailSize: Bindable(settings).thumbnailSize,
+            // V6.180.1: Bindable(model).filterState 替代手写 Binding
+            filterState: Bindable(model).filterState,
             // V6.95.1 part 6 follow-up-10: 沉浸式期间 toolbar 删除按钮改为可用
             //   之前 follow-up-8 强制 selectionEmpty=true 让按钮变灰 — 用户希望 immersive 期间删除按钮可用
             //   修复: selectionEmpty / selectionSingle 改回原行为 (只读 grid.selection, 不在 immersive 期间强制禁用)
@@ -138,7 +136,8 @@ extension ContentView {
             importProgress: Binding(get: {
                 model.importVM.importProgress?.fraction ?? 0.0
             }, set: { _ in }),
-            recentSearches: Binding(get: { model.grid.recentSearches }, set: { model.grid.recentSearches = $0 }),
+            // V6.180.1: Bindable(model.grid).recentSearches 替代手写 Binding
+            recentSearches: Bindable(model.grid).recentSearches,
             // V6.74.4: 搜索提交时记录最近搜索 — Photos 范式 (回车 / 失焦)
             onSearchSubmit: { model.grid.recordRecentSearch($0) },
             allFolders: folders,
