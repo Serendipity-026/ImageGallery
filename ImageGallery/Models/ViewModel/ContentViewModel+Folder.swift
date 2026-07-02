@@ -35,6 +35,8 @@ extension ContentViewModel {
         modelContext.saveWithLog()
         // V6.08: 存 UUID 而非 @Model 引用
         sidebarSelection = .folder(folder.id)
+        // V6.176.8: 加 log — 跟 createFolderFromName 范式一致, 方便 audit
+        Logger.app.info("createFolderFromAlert \(trimmed, privacy: .public) — order \(nextOrder)")
     }
 
     /// V6.95.53 (V-8 P2): AppleScript "create folder" — 跳过 alert, 直接用传入 name
