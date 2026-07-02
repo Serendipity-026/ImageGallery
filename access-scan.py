@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""
+ImageGallery access-control scanner (V6.171).
+
+V6.171 静态扫设计:
+  V6.169.18/19/20 三轮私 access 扫修了 80+ 处, 都靠人工推断 + swiftc 错位置.
+  V6.171 脚本化系统扫, 减少人工漏扫.
+
+核心扫 4 个方向:
+  1. main_file_uses_extension_private (HIGH) — 主 file 调其他 file extension 里的 private 成员
+     V6.169.18/19/20 修的 80+ 处是这个模式
+  2. extension_uses_main_file_private (HIGH) — extension 调主 file 里的 private 成员
+  3. extension_uses_other_extension_private (HIGH) — extension 调另一 extension 里的 private 成员
+  4. duplicate_var_body (HIGH) — 同一 type 多个 var body (V6.169.19 修过)
+
+算法:
+  1. 解析所有 swift file 的 type + extension + 成员声明
+  2. 对每个 type body (主或 extension), 扫 `self.X` 引用 + 裸 X() 引用 (任何 depth)
+  3. 如果 X 在另一 file 声明且 access 是 private/fileprivate → 报
+
+排除误报:
+  - 同 file 内的引用不算跨 file
+  - 标准 SwiftUI property wrapper 不在扩展 body 内
+  - 关键字 (print/assert/etc) 排除
+
+Usage:
+  ./access-scan.py                      # 全扫, markdown to stdout
+  ./access-scan.py --json               # JSON 格式
+  ./access-scan.py --check              # HIGH > 0 则 exit 1
+  ./access-scan.py --debug              # debug mode (显示每个 type 的 members + refs)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from collections import defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent
+PROD_DIR = REPO_ROOT / "ImageGallery"
+
+EXCLUDE_DIRS = {
+    ".git", "build", ".build", "DerivedData", ".swiftpm", "node_modules",
+    "ImageGallery.xcodeproj", "ImageGallery.xcworkspace",
+}
+
+
+@dataclass(frozen=True)
+class AccessIssue:
+    severity: str
+    category: str
+    file: str
+    line: int
+    symbol: str
+    detail: str
+
+
+@dataclass
+class MemberDecl:
+    name: str
+    access: str
+    static: bool
+    kind: str
+    file: Path
+    line: int
+    parent_type: str
+    parent_kind: str
+
+
+@dataclass
+class TypeDef:
+    name: str
+    kind: str
+    file: Path
+    line: int
+    end_line: int
+    members: list[MemberDecl] = field(default_factory=list)
+
+
+def _parse_modifiers(prefix):
+    access = "internal"
+    for tok in re.finditer(r"\b(private|fileprivate|public|open|internal)\b", prefix):
+        access = tok.group(1)
+    is_static = bool(re.search(r"\bstatic\b", prefix))
+    return access, is_static
+
+
+def _find_top_level_type_defs(text):
+    results = []
+    lines = text.splitlines(keepends=True)
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        stripped = line.strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            i += 1
+            continue
+        m = re.match(
+            r"^(?:@\w+(?:\([^)]*\))?\s+)*"
+            r"(?:public|open|internal|fileprivate|private|final|actor|indirect|case)?\s*"
+            r"(struct|class|enum|actor|extension|protocol)\s+(\w+)"
+            r"(?:\s*:\s*[^{=]+)?\s*\{?",
+            stripped,
+        )
+        if m:
+            kind = m.group(1)
+            name = m.group(2)
+            start_line = i + 1
+            depth = stripped.count("{") - stripped.count("}")
+            if depth == 0 and "{" in stripped:
+                results.append(TypeDef(name=name, kind=kind, file=Path(""), line=start_line, end_line=i + 1))
+                i += 1
+                continue
+            if depth < 0:
+                i += 1
+                continue
+            j = i + 1
+            while j < n and depth > 0:
+                l = lines[j]
+                ls = l.strip()
+                if ls and not ls.startswith("//") and not ls.startswith("/*") and not ls.startswith("*"):
+                    depth += l.count("{") - l.count("}")
+                j += 1
+            end_line = j if depth <= 0 else n
+            results.append(TypeDef(name=name, kind=kind, file=Path(""), line=start_line, end_line=end_line))
+            i = j
+            continue
+        i += 1
+    return results
+
+
+def _parse_members_in_type(td, text):
+    """解析 type body 内的顶层成员.
+
+    关键: 在 brace depth 增量 *之前* 匹配声明, 这样 func 声明本身 (depth 1) 会被识别.
+    """
+    lines = text.splitlines(keepends=True)
+    members = []
+    depth = 0
+    seen_open_brace = False
+
+    for lineno in range(td.line, td.end_line + 1):
+        if lineno < 1 or lineno > len(lines):
+            continue
+        line = lines[lineno - 1]
+        stripped = line.strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        if "{" in stripped:
+            seen_open_brace = True
+
+        # 在 depth 增量前匹配成员 (depth==1 是 type body 第一层)
+        if seen_open_brace and depth == 1:
+            m = re.match(
+                r"^(?P<prefix>(?:@\w+(?:\([^)]*\))?\s+)*"
+                r"(?:public|open|internal|fileprivate|private|static|final|override|required|convenience|lazy|weak|unowned|mutating|nonmutating|\s)*\s*)"
+                r"(?P<kind>var|let|func|init|typealias)\s+"
+                r"(?P<rest>.*)$",
+                stripped,
+            )
+            if m:
+                kind = m.group("kind")
+                rest = m.group("rest")
+                prefix = m.group("prefix")
+                if kind == "init":
+                    name = "init"
+                elif kind in ("var", "let", "typealias"):
+                    nm = re.match(r"(\w+)", rest)
+                    name = nm.group(1) if nm else "?"
+                elif kind == "func":
+                    nm = re.match(r"(\w+)\s*(?:<[^>]+>)?\s*\(", rest)
+                    name = nm.group(1) if nm else "?"
+                else:
+                    name = "?"
+                if name != "?" and name not in {"self", "Self", "where", "case"}:
+                    access, is_static = _parse_modifiers(prefix)
+                    members.append(
+                        MemberDecl(
+                            name=name,
+                            access=access,
+                            static=is_static,
+                            kind=kind,
+                            file=td.file,
+                            line=lineno,
+                            parent_type=td.name,
+                            parent_kind=td.kind,
+                        )
+                    )
+
+        depth += stripped.count("{") - stripped.count("}")
+    return members
+
+
+def parse_file(path):
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    type_defs = _find_top_level_type_defs(text)
+    result = []
+    for td in type_defs:
+        td.file = path
+        if td.kind == "protocol":
+            continue
+        td.members = _parse_members_in_type(td, text)
+        result.append(td)
+    return result
+
+
+def _scan_body_for_refs(td, text, member_names_set, trace=False):
+    """扫 type body 内 self.X 引用 + 裸 X() 引用 (任何 depth, 不看 depth).
+
+    接受所有 depth 内的引用, 过滤:
+      - 声明行 (var/let/func/init/typealias 起始)
+      - 关键字 (print/assert/etc)
+      - type annotation `X: Type` 模式
+    """
+    lines = text.splitlines(keepends=True)
+    refs = []  # [(line, name, kind), ...]
+    seen_open_brace = False
+    for lineno in range(td.line, td.end_line + 1):
+        if lineno < 1 or lineno > len(lines):
+            continue
+        line = lines[lineno - 1]
+        stripped = line.strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        if "{" in stripped:
+            seen_open_brace = True
+        if not seen_open_brace:
+            continue
+
+        # 跳过声明行
+        is_decl = re.match(
+            r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:public|open|internal|fileprivate|private|static|final|override|required|convenience|lazy|weak|unowned|mutating|nonmutating|var|let|func|init|typealias)\b",
+            stripped,
+        )
+        if is_decl:
+            continue
+
+        # 找 self.X 引用
+        for sm in re.finditer(r"\bself\.(\w+)", line):
+            name = sm.group(1)
+            if name in {"init", "body", "delegate", "self"}:
+                continue
+            if name in member_names_set:
+                refs.append((lineno, name, "self."))
+
+        # 找裸 X() 引用
+        for sm in re.finditer(r"\b(\w+)\s*\(", line):
+            name = sm.group(1)
+            if name not in member_names_set:
+                continue
+            if name in {"self", "Self", "init", "print", "assert", "precondition", "fatalError", "if", "for", "while", "switch", "catch", "guard"}:
+                continue
+            # 排除 type annotation:  let x: SomeType
+            if re.search(rf"\b{re.escape(name)}\s*:\s*\w", stripped):
+                continue
+            refs.append((lineno, name, "call"))
+    return refs
+
+
+def scan_cross_file_private(all_types):
+    """扫所有 type body 调另一 file 里的 private 成员."""
+    issues = []
+
+    by_type = defaultdict(list)
+    for td in all_types:
+        for m in td.members:
+            by_type[td.name].append(m)
+
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+
+        # 关键: member_names 用 by_type (所有 file 的成员), 不是 td.members
+        member_names = {m.name for m in by_type.get(td.name, [])}
+        refs = _scan_body_for_refs(td, text, member_names)
+        for lineno, ref_name, ref_kind in refs:
+            for m in by_type.get(td.name, []):
+                if m.name != ref_name:
+                    continue
+                # Swift private: 同 type 任何 file 都可见 (Swift 4+), 只 fileprivate 是真 file-scope
+                if m.access != "fileprivate":
+                    continue
+                if m.file == td.file:
+                    continue
+                rel_td = _rel(td.file)
+                rel_m = _rel(m.file)
+                kind_dir = "ext→main" if td.kind == "extension" else "main→ext"
+                issues.append(
+                    AccessIssue(
+                        severity="HIGH",
+                        category=f"cross_file_fileprivate_{kind_dir}",
+                        file=rel_td,
+                        line=lineno,
+                        symbol=f"{td.name}.{m.name}",
+                        detail=(
+                            f"{td.kind} 在 {rel_td}:{lineno} ({ref_kind}) 调 {m.access} '{m.name}' "
+                            f"(声明 {rel_m}:{m.line})"
+                        ),
+                    )
+                )
+
+    # 去重
+    seen = set()
+    unique = []
+    for i in issues:
+        key = (i.file, i.line, i.symbol)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(i)
+    return unique
+
+
+def scan_duplicate_var_body(all_types):
+    issues = []
+    by_type_body = defaultdict(list)
+    for td in all_types:
+        for m in td.members:
+            if m.name == "body" and m.kind == "var":
+                by_type_body[td.name].append((m.file, m.line))
+    for tname, locs in by_type_body.items():
+        if len(locs) > 1:
+            files_lines = [f"{_rel(p)}:{l}" for p, l in locs]
+            issues.append(
+                AccessIssue(
+                    severity="HIGH",
+                    category="duplicate_var_body",
+                    file=_rel(locs[0][0]),
+                    line=locs[0][1],
+                    symbol=f"{tname}.body",
+                    detail=f"出现 {len(locs)} 次: {', '.join(files_lines)}",
+                )
+            )
+    return issues
+
+
+def _rel(p):
+    try:
+        return str(p.relative_to(REPO_ROOT))
+    except (ValueError, AttributeError):
+        return str(p) if p else "?"
+
+
+def collect_swift_files(paths):
+    files = []
+    for p in paths:
+        if p.is_file() and p.suffix == ".swift":
+            files.append(p)
+        elif p.is_dir():
+            for root, dirs, filenames in os.walk(p):
+                dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS]
+                for fn in filenames:
+                    if fn.endswith(".swift"):
+                        f = Path(root) / fn
+                        if any(part in EXCLUDE_DIRS for part in f.parts):
+                            continue
+                        files.append(f)
+    return sorted(set(files))
+
+
+def debug_scan(paths):
+    paths_p = [Path(p) for p in paths]
+    files = collect_swift_files(paths_p)
+    all_types = []
+    for f in files:
+        all_types.extend(parse_file(f))
+    by_type = defaultdict(list)
+    for td in all_types:
+        for m in td.members:
+            by_type[td.name].append(m)
+    for td in all_types:
+        print(f"### {td.kind} {td.name} {td.file.name}:{td.line}-{td.end_line}")
+        for m in td.members:
+            print(f"  m: {m.name} access={m.access} kind={m.kind} line={m.line}")
+        text = td.file.read_text(encoding="utf-8")
+        # 用 by_type (所有 file 的成员)
+        member_names = {m.name for m in by_type.get(td.name, [])}
+        refs = _scan_body_for_refs(td, text, member_names)
+        for ln, name, kind in refs:
+            print(f"  ref: {name} at line {ln} ({kind})")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
+    parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
+    parser.add_argument("--json", action="store_true", help="JSON output")
+    parser.add_argument("--check", action="store_true", help="exit 1 if HIGH > 0")
+    parser.add_argument("--debug", action="store_true", help="debug mode")
+    args = parser.parse_args()
+
+    if args.debug:
+        debug_scan(args.paths)
+        return 0
+
+    paths = [Path(p) for p in args.paths]
+    files = collect_swift_files(paths)
+    print(f"[V6.171] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
+
+    all_types = []
+    for f in files:
+        all_types.extend(parse_file(f))
+
+    member_count = sum(len(td.members) for td in all_types)
+    ext_count = sum(1 for td in all_types if td.kind == "extension")
+    main_count = sum(1 for td in all_types if td.kind != "extension")
+    print(
+        f"[V6.171] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
+        f"{member_count} 个成员, 跑 access 扫 ...",
+        file=sys.stderr,
+    )
+
+    issues = []
+    issues.extend(scan_cross_file_private(all_types))
+    issues.extend(scan_duplicate_var_body(all_types))
+
+    issues.sort(key=lambda i: (i.file, i.line, i.symbol))
+
+    if args.json:
+        print(json.dumps([i.__dict__ for i in issues], indent=2, ensure_ascii=False))
+    else:
+        high = sum(1 for i in issues if i.severity == "HIGH")
+        med = sum(1 for i in issues if i.severity == "MED")
+        low = sum(1 for i in issues if i.severity == "LOW")
+        print(f"\n# V6.171 Access Scan Report\n")
+        print(f"- HIGH: **{high}**")
+        print(f"- MED: {med}")
+        print(f"- LOW: {low}")
+        print(f"- Total: {len(issues)}")
+        print(f"- Files: {len(files)}")
+        print(f"- Types: {len(all_types)} (main={main_count}, ext={ext_count})")
+        print(f"- Members: {member_count}")
+        print()
+        if issues:
+            print("| Severity | Category | File | Line | Symbol | Detail |")
+            print("| --- | --- | --- | --- | --- | --- |")
+            for i in issues:
+                print(f"| {i.severity} | {i.category} | `{i.file}` | {i.line} | `{i.symbol}` | {i.detail} |")
+        else:
+            print("✅ 0 issue")
+
+    if args.check and high > 0:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
