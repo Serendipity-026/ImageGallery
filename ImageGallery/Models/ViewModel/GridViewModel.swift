@@ -140,6 +140,14 @@ final class GridViewModel {
     @ObservationIgnored var cachedCurrentFolder: Folder? = nil
     @ObservationIgnored var cachedFolderSelection: SidebarSelection? = nil  // sentinel: nil = 未 resolve
 
+    // V6.169.17: 4 stored 从 +Sidebar.swift 搬回主 file (Swift 禁止 extension stored property, V6.120.2 抽 +Sidebar 时漏修)
+    /// V6.08 + V6.38.0: currentTag cache — 同 currentFolder 模式
+    @ObservationIgnored var cachedCurrentTag: Tag? = nil
+    @ObservationIgnored var cachedTagSelection: SidebarSelection? = nil  // sentinel
+    /// P4.1.1 + V6.38.0: currentSmartFolder cache — 同 currentFolder 模式
+    @ObservationIgnored var cachedCurrentSmartFolder: SmartFolder? = nil
+    @ObservationIgnored var cachedSmartFolderSelection: SidebarSelection? = nil  // sentinel
+
     // MARK: - 选中派生
 
 

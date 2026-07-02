@@ -15,12 +15,10 @@
 import AppKit
 
 extension FilterUnifiedPopoverController {
-    // MARK: - init
+    // V6.169.17: init(filterState:) 从 +Lifecycle 搬主 file (Swift 禁止 extension designated init, V6.157.2 漏修)
+    //   跟 V6.169.16 Settings+Init 修法同范式
+    //   required init?(coder:) 保留 (extension convenience init 合法, NSViewController 子类惯用)
 
-    init(filterState: FilterState) {
-        self.filterState = filterState
-        super.init(nibName: nil, bundle: nil)
-    }
 
     required init?(coder: NSCoder) { fatalError("not implemented") }
 

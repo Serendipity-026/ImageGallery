@@ -2,16 +2,17 @@
 //  FilterUnifiedPopoverController.swift
 //  ImageGallery
 //
-//  V6.157 拆 3 file (主 file 收口, 49 行):
-//    - FilterUnifiedPopoverController.swift (本 file, 49 行): 头 + class FilterUnifiedPopoverController {} 占位 + import AppKit
-//    - FilterUnifiedPopoverController+Setup.swift (V6.157.1, 59 行): 段 1-4 (回调+数据+子视图+常量)
-//      - onStateChange + filterState + scrollView + 4 section header/content/separator + 4 static let
-//    - FilterUnifiedPopoverController+Lifecycle.swift (V6.157.2, 162 行): 段 5-6 (init+视图生命周期 138 行最大段)
-//      - init + loadView + 4 section 创建 + checkButtons/shapeButtons/ratingRows 构建
-//      - toggleSection/expandSection/collapseSection/selectShape/selectRating 业务
-//      - updateSectionHeaderCounts + updatePopoverSize
-//    - FilterUnifiedPopoverController+Sync.swift (V6.157.3, 61 行): 段 7-8 (数据源+状态同步)
-//      - availableFolders/Tags + setDataSource + updateState (4 section 视觉实时同步)
+//  V6.169.17 收口: 1 init + 8 stored 全搬主类体内 (Swift 禁止 extension stored property / designated init)
+//    之前 V6.157 拆 3 file 时漏修, V6.169.17 一次性补 (跟 V6.169.16 Settings+Init / GridViewModel+Sidebar 范式一致)
+//    - 8 stored 从 +Setup.swift (6) + +Sync.swift (2) 搬回
+//    - 1 init 从 +Lifecycle.swift 搬回
+//    - 主 file 49 → 70 行 (+21, 含 V5.63-1 注释 + 10 stored/init 业务)
+//
+//  V6.157 拆 3 file 起点 (V6.169.17 已部分还原):
+//    - FilterUnifiedPopoverController.swift (本 file, 49 行): 头 + class 占位
+//    - FilterUnifiedPopoverController+Setup.swift (V6.157.1, 59→53 行): 段 1-4 回调+子视图常量 (filterState / 6 stored 搬主 file)
+//    - FilterUnifiedPopoverController+Lifecycle.swift (V6.157.2, 162→159 行): 段 5 视图生命周期 (init 搬主 file, required init 保留)
+//    - FilterUnifiedPopoverController+Sync.swift (V6.157.3, 61→58 行): 段 7-8 数据源+状态同步 (2 stored 搬主 file)
 //
 //  V5.63-1: 入口重设计——单 popover 4 可折叠 sections
 //    替代 V4.84.0 2 级 popover (顶层 4 row + 子 popover 选具体)
@@ -31,19 +32,40 @@
 //    - V5.62-2 实时同步逻辑: updateState 4 个 section 视觉, 保留——但简化 (无需 4 个子 VC, 1 个 VC 管 4 section)
 //    - V5.62-1 click-outside 自动关: 沿用 .transient 行为
 //
-//  V6.157 拆 3 file (3 commit 拆法):
-//    V6.157.1: 抽 段 1-4 → +Setup.swift (主 file 265 → 223, -16%)
-//    V6.157.2: 抽 段 5-6 → +Lifecycle.swift (主 file 223 → 77, -65%)
-//    V6.157.3: 抽 段 7-8 → +Sync.swift (主 file 77 → 49, -36%)
-//
-//  范式: 纯 class extension 段抽到独立 file, 跟 V6.156 PhotoStats 范式一致
-//    0 业务逻辑改动, 0 调用方变化 (FilterUnifiedPopoverController(...) 直接 init OK)
-//
+
 import AppKit
 
 /// V5.63-1: 统一 Filter popover——单窗口 4 可折叠 sections
 ///   替代 V4.84.0 2 级 popover
 ///   仿 macOS Photos filter 侧边栏风格——1 级下拉
+/// V6.169.17: 8 stored (categoryRows / checkButtons / shapeButtons / ratingRows / sectionContents / sectionSeparators / availableFolders / availableTags) + 1 init(filterState:) 从 +Setup / +Sync / +Lifecycle 搬回主类体内 (Swift 禁止 extension stored property / designated init, V6.157.1-3 拆 file 时漏修, 跟 V6.169.16 GridViewModel+Sidebar / Settings+Init 修法同范式)
 final class FilterUnifiedPopoverController: NSViewController {
+    // V6.169.17: init 必须在主类体内 — 跟 V6.169.16 Settings+Init 范式
+    init(filterState: FilterState) {
+        self.filterState = filterState
+        super.init(nibName: nil, bundle: nil)
+    }
 
+    required init?(coder: NSCoder) { fatalError("not implemented") }
+
+    // MARK: - 子视图引用 (V6.169.17: 6 stored 从 +Setup 搬回)
+    private var categoryRows: [FilterCategory: CategoryRowView] = [:]
+    // V5.62-2: button 引用——updateState 同步视觉
+    private var checkButtons: [UUID: NSButton] = [:]   // folder + tag 共用
+    private var shapeButtons: [PhotoShape: NSButton] = [:]
+    private var ratingRows: [Int: RatingRowView] = [:]
+    // V5.63-1: 4 个 section content 容器——visibility 通过折叠
+    private var sectionContents: [FilterCategory: NSView] = [:]
+    // V5.63-2: 存 4 个 section separator (1pt 分隔线)
+    private var sectionSeparators: [FilterCategory: NSBox] = [:]
+
+    // MARK: - 数据源 (V6.169.17: 2 stored 从 +Sync 搬回)
+    private var availableFolders: [Folder] = []
+    private var availableTags: [Tag] = []
+
+    // MARK: - 内部状态 (V6.169.17: 2 stored 从 +Setup 搬回)
+    private var filterState: FilterState
+    // V5.63-1: 展开 section 状态——accordion 模式 (单 section 展开)
+    // V5.65: 默认 .folder → nil——accordion 范式应全折叠, 用户主动开; private(set) 让测试可读
+    private(set) var expandedSection: FilterCategory? = nil
 }

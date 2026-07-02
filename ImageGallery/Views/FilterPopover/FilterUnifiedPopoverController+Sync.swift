@@ -15,9 +15,8 @@ import AppKit
 
 extension FilterUnifiedPopoverController {
     // MARK: - 数据源
+    // V6.169.17: 2 stored (availableFolders / availableTags) 从 +Sync 搬主 file (Swift 禁止 extension stored property, V6.157.3 漏修)
 
-    private var availableFolders: [Folder] = []
-    private var availableTags: [Tag] = []
 
     /// V5.63-1: 由 coordinator 在 makeChildViewController (旧路径) 或 init 时注入
     ///   旧子 popover 接 onStateChange 后通过此 setter 更新内部数据

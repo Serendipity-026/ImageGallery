@@ -47,8 +47,6 @@ extension GridViewModel {
 
     /// V6.08: 当前侧栏选中的 tag——同 currentFolder 模式
     /// V6.38.0 (P0 perf): 加 cache (同 currentFolder 模式)
-    @ObservationIgnored private var cachedCurrentTag: Tag? = nil
-    @ObservationIgnored private var cachedTagSelection: SidebarSelection? = nil
     var currentTag: Tag? {
         let sel = core?.sidebarSelection
         if sel == cachedTagSelection, let cached = cachedCurrentTag { return cached }
@@ -66,8 +64,6 @@ extension GridViewModel {
 
     /// P4.1.1: 当前侧栏选中的 smartFolder——跟 currentFolder/currentTag 同 UUID fetch 模式
     /// V6.38.0 (P0 perf): 加 cache (同 currentFolder 模式)
-    @ObservationIgnored private var cachedCurrentSmartFolder: SmartFolder? = nil
-    @ObservationIgnored private var cachedSmartFolderSelection: SidebarSelection? = nil
     var currentSmartFolder: SmartFolder? {
         let sel = core?.sidebarSelection
         if sel == cachedSmartFolderSelection, let cached = cachedCurrentSmartFolder { return cached }
