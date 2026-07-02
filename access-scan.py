@@ -390,21 +390,87 @@ def debug_scan(paths):
             print(f"  ref: {name} at line {ln} ({kind})")
 
 
+
+
+def debug_brace(paths):
+    """debug mode: 打印每个 type 的 brace 净深度."""
+    paths_p = [Path(p) for p in paths]
+    files = collect_swift_files(paths_p)
+    all_types = []
+    for f in files:
+        all_types.extend(parse_file(f))
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines(keepends=True)
+        depth = 0
+        for lineno in range(td.line, td.end_line + 1):
+            if lineno < 1 or lineno > len(lines):
+                continue
+            line = lines[lineno - 1]
+            stripped = line.strip()
+            if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                continue
+            depth += stripped.count("{") - stripped.count("}")
+        marker = " <-- MISMATCH" if depth != 0 else ""
+        print(f"### {td.kind} {td.name} L{td.line}-{td.end_line} final_depth={depth}{marker}")
+
+
+def debug_brace_v2(paths):
+    """debug: 打印每个 type 的 first_balance_line + 后续声明."""
+    paths_p = [Path(p) for p in paths]
+    files = collect_swift_files(paths_p)
+    all_types = []
+    for f in files:
+        all_types.extend(parse_file(f))
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines(keepends=True)
+        depth = 0
+        first_balance_line = None
+        for lineno in range(td.line, td.end_line + 1):
+            if lineno < 1 or lineno > len(lines):
+                continue
+            line = lines[lineno - 1]
+            stripped = line.strip()
+            if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                continue
+            opens = stripped.count("{")
+            closes = stripped.count("}")
+            new_depth = depth + opens - closes
+            if depth > 0 and new_depth == 0 and first_balance_line is None:
+                first_balance_line = lineno
+            depth = new_depth
+        marker = " <-- MISMATCH" if first_balance_line and first_balance_line < td.end_line - 1 else ""
+        print(f"### {td.kind} {td.name} L{td.line}-{td.end_line} first_balance={first_balance_line}{marker}")
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
     parser.add_argument("--json", action="store_true", help="JSON output")
     parser.add_argument("--check", action="store_true", help="exit 1 if HIGH > 0")
     parser.add_argument("--debug", action="store_true", help="debug mode")
+    parser.add_argument("--debug-brace", action="store_true", help="debug brace")
+    parser.add_argument("--debug-brace2", action="store_true", help="debug brace v2")
     args = parser.parse_args()
 
     if args.debug:
         debug_scan(args.paths)
         return 0
+    if getattr(args, 'debug_brace', False):
+        debug_brace(args.paths)
+        return 0
+    if getattr(args, 'debug_brace2', False):
+        debug_brace_v2(args.paths)
+        return 0
 
     paths = [Path(p) for p in args.paths]
     files = collect_swift_files(paths)
-    print(f"[V6.172] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
+    print(f"[V6.173] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
 
     all_types = []
     for f in files:
@@ -414,7 +480,7 @@ def main():
     ext_count = sum(1 for td in all_types if td.kind == "extension")
     main_count = sum(1 for td in all_types if td.kind != "extension")
     print(
-        f"[V6.172] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
+        f"[V6.173] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
         f"{member_count} 个成员, 跑 access 扫 ...",
         file=sys.stderr,
     )
@@ -425,6 +491,9 @@ def main():
     issues.extend(scan_extension_limitations(all_types))  # V6.172
     issues.extend(scan_duplicate_member_name(all_types))  # V6.172
     issues.extend(scan_protocol_member_private(all_types))  # V6.172
+    issues.extend(scan_brace_mismatch(all_types))  # V6.173
+    issues.extend(scan_main_type_missing_field(all_types))  # V6.173
+    issues.extend(scan_nested_type_access(all_types))  # V6.173
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
@@ -434,7 +503,7 @@ def main():
         high = sum(1 for i in issues if i.severity == "HIGH")
         med = sum(1 for i in issues if i.severity == "MED")
         low = sum(1 for i in issues if i.severity == "LOW")
-        print(f"\n# V6.171+V6.172 Access Scan Report\n")
+        print(f"\n# V6.171+V6.172+V6.173 Access Scan Report\n")
         print(f"- HIGH: **{high}**")
         print(f"- MED: {med}")
         print(f"- LOW: {low}")
@@ -639,5 +708,262 @@ def scan_protocol_member_private(all_types):
     return issues
 
 
+
+
+# ---------------------------------------------------------------------------
+# V6.173 新增: 扫 brace / 缺字段 / 嵌套 access
+# ---------------------------------------------------------------------------
+
+
+def scan_brace_mismatch(all_types):
+    """扫 type body 闭合 brace 错位 (V6.169.15 修的 SettingsView 模式).
+
+    V6.169.15 范式: type body 内 `}` 多了 1+ 个, 导致 type 提前关闭, var/let/func 跑 type 外.
+    检测: type 起始后, file 末尾之前找 brace 平衡点 (depth == 0). 
+          正常: 唯一平衡点在 type 的真实关闭处 (跟 end_line 一致).
+          错位: 有多个平衡点, 或平衡点之后还有 var/let/func 声明 (在 file 范围内).
+
+    V6.169.15 SettingsView 修的: L82 `}` 提前关闭 type, L83 `var body` 跑 type 外.
+    """
+    issues = []
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines(keepends=True)
+        n_lines = len(lines)
+
+        # 扫到 file 末尾 (不用 td.end_line, 因为 end_line 可能是错位点)
+        depth = 0
+        first_balance_line = None
+        for lineno in range(td.line, n_lines + 1):
+            if lineno < 1 or lineno > n_lines:
+                continue
+            line = lines[lineno - 1]
+            stripped = line.strip()
+            if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                continue
+            opens = stripped.count("{")
+            closes = stripped.count("}")
+            new_depth = depth + opens - closes
+            if depth > 0 and new_depth == 0 and first_balance_line is None:
+                first_balance_line = lineno
+            depth = new_depth
+
+        # 错位: first_balance_line 在 td.end_line 之前 (找错位关闭), 且之后还有 var/let/func 声明
+        if first_balance_line and first_balance_line < n_lines - 1:
+            # 关键: 找 first_balance 之后到下一个 type 起始之间的声明 (排除 file 后续 type)
+            next_type_line = None
+            for lineno in range(first_balance_line + 1, n_lines + 1):
+                if lineno < 1 or lineno > n_lines:
+                    continue
+                line = lines[lineno - 1]
+                stripped = line.strip()
+                if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                    continue
+                if re.match(r"^(public|open|internal|fileprivate|private|final|actor|indirect|case)?\s*(struct|class|enum|actor|extension|protocol)\s+\w+|^(public|open|internal|fileprivate|private|static|final|override|required|convenience|lazy|weak|unowned)?\s*(func)\s+\w+\s*\(|^#Preview", stripped):
+                    next_type_line = lineno
+                    break
+            end_scan_line = next_type_line if next_type_line else n_lines
+            post_balance_decl = False
+            decl_line = None
+            for lineno in range(first_balance_line + 1, end_scan_line):  # end_scan_line 是 next type 起始, exclusive
+                if lineno < 1 or lineno > n_lines:
+                    continue
+                line = lines[lineno - 1]
+                stripped = line.strip()
+                if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                    continue
+                if stripped in {"}"}:
+                    continue
+                if re.match(r"^\s*(?:(public|open|internal|fileprivate|private|static|final|override|required|convenience|lazy|weak|unowned)\s+)?(var|let|func|init|typealias)\b", stripped):
+                    post_balance_decl = True
+                    decl_line = lineno
+                    break
+            if post_balance_decl:
+                issues.append(
+                    AccessIssue(
+                        severity="HIGH",
+                        category="brace_mismatch",
+                        file=_rel(td.file),
+                        line=first_balance_line,
+                        symbol=f"{td.name} ({td.kind})",
+                        detail=f"type body 在 L{first_balance_line} 提前闭合, L{decl_line} 仍有 var/let/func 声明在 type 外 (V6.169.15 SettingsView 模式)",
+                    )
+                )
+    return issues
+
+
+# Swift / SwiftUI / AppKit / Foundation system types — 静态扫跳过 (不查这些 type 的成员)
+# NSViewController / NSScriptCommand / etc 自带 properties — 静态扫跳过
+SYSTEM_PROPS = {
+    "view", "representedObject", "title", "identifier",
+    "nibName", "nibBundle", "preferredContentSize",
+    "scriptErrorNumber", "scriptErrorString", "scriptErrorRange",
+    "window", "delegate", "parentWindowController",
+}
+
+
+SYSTEM_TYPES = {
+    "View", "Color", "Font", "Image", "Text", "Label", "Button", "Spacer", "Divider",
+    "HStack", "VStack", "ZStack", "Group", "Section", "Form", "List", "ScrollView",
+    "NavigationStack", "NavigationView", "NavigationSplitView", "NavigationLink",
+    "Toolbar", "ToolbarItem", "Menu", "Picker", "Slider", "Toggle", "Stepper",
+    "DatePicker", "TextField", "SecureField", "TextEditor",
+    "NSView", "NSViewController", "NSWindow", "NSPanel", "NSStackView", "NSImage",
+    "NSImageView", "NSButton", "NSTextField", "NSTableView", "NSScrollView",
+    "NSColor", "NSFont", "NSAttributedString", "NSMutableAttributedString",
+    "NSEvent", "NSClickGestureRecognizer", "NSPasteboard",
+    "CALayer", "CAAnimation", "CABasicAnimation",
+    "URL", "URLRequest", "URLComponents", "URLQueryItem",
+    "Data", "Date", "UUID", "String", "Int", "Double", "Float", "Bool", "Array", "Dictionary", "Set",
+    "Notification", "NotificationCenter", "DistributedNotificationCenter", "NSWorkspace",
+    "UserDefaults", "FileManager", "Bundle", "ProcessInfo", "DispatchQueue",
+    "Logger", "OSLog", "OSLogType",
+    "NSScriptCommand", "ScriptCommand", "Scriptable",
+    "ViewBuilder", "GeometryReader", "GeometryProxy", "Path", "Shape", "InsettableShape",
+    "EnvironmentValues", "Environment", "Binding", "State", "FocusState", "AppStorage",
+    "SceneStorage", "FocusedValue", "GestureState", "Transaction",
+    "Animation", "Animations", "Animatable", "AnimatableModifier", "DynamicTypeSize",
+    "ColorScheme", "Appearance", "RoundedRectangle", "Circle", "Capsule", "Rectangle",
+    "LinearGradient", "RadialGradient", "AngularGradient",
+    "Backport", "AnyView", "EmptyView", "TupleView", "ModifiedContent",
+    "NSCoder", "NSPasteboardItem", "NSPasteboardType",
+    "CAMediaTimingFunction", "CATransition", "CAKeyframeAnimation",
+    "Sendable", "MainActor",
+    "UndoManager", "Undoable", "UndoRedoMenuButtons",
+}
+
+
+def scan_main_type_missing_field(all_types):
+    """扫 extension 调 X 但主 type 没声明 (V6.169.19 UserDefaultsKeys 模式).
+
+    算法: 对每个 extension, 找 body 内 `X` (identifier) 引用, 检查 X 是否在主 type 的所有 file 成员中.
+    """
+    issues = []
+
+    by_type = defaultdict(set)
+    type_main = {}  # type name -> 主 type file (近似取第一个出现的 file)
+    for td in all_types:
+        for m in td.members:
+            by_type[td.name].add(m.name)
+        if td.name not in type_main and td.kind != "extension":
+            type_main[td.name] = td.file
+        elif td.name not in type_main and td.kind == "extension":
+            # extension 没有主 type 在 all_types — 用同 type 的任何 file 作近似
+            for t2 in all_types:
+                if t2.name == td.name and t2.kind != "extension":
+                    type_main[td.name] = t2.file
+                    break
+
+    # 已知全局 var/let/func/type (不是 type member) — 排除
+    # 简单: 找 type 内的所有 identifier 引用, 只报"看起来像字段调用"的 (self.X 或 .X)
+    for td in all_types:
+        if td.kind != "extension":
+            continue
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines(keepends=True)
+        seen_open_brace = False
+        for lineno in range(td.line, td.end_line + 1):
+            if lineno < 1 or lineno > len(lines):
+                continue
+            line = lines[lineno - 1]
+            stripped = line.strip()
+            if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                continue
+            if "{" in stripped:
+                seen_open_brace = True
+            if not seen_open_brace:
+                continue
+
+            # 找 self.X 模式
+            for sm in re.finditer(r"\bself\.(\w+)", line):
+                ref_name = sm.group(1)
+                # 跳过 system type (SwiftUI/Foundation/...)
+                if td.name in SYSTEM_TYPES:
+                    continue
+                if ref_name in by_type.get(td.name, set()):
+                    continue
+                # 排除常见 property wrapper 字段
+                if ref_name in {"_x", "_y", "_w", "_h", "init", "body", "delegate", "self"}:
+                    continue
+                # 排除 system class 自带 properties (NSViewController.view / NSScriptCommand.scriptErrorXxx)
+                if ref_name in SYSTEM_PROPS:
+                    continue
+                # 排除 super.X
+                if "super" in stripped[: stripped.index("self")]:
+                    continue
+                issues.append(
+                    AccessIssue(
+                        severity="MED",
+                        category="main_type_missing_field",
+                        file=_rel(td.file),
+                        line=lineno,
+                        symbol=f"{td.name}.{ref_name}",
+                        detail=f"extension 调 self.{ref_name} 但 {td.name} 类型未声明此字段 (跨 file? 重命名? 主 file 漏加?)",
+                    )
+                )
+
+    # 去重
+    seen = set()
+    unique = []
+    for i in issues:
+        key = (i.file, i.line, i.symbol)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(i)
+    return unique
+
+
+def scan_nested_type_access(all_types):
+    """扫嵌套 type 标 private (跟外层 type access 不一致).
+
+    简化: 找嵌套 type (struct/enum/class 在 struct/class/enum 内), 标 private 的报 MED.
+    算法: 已知 type 在 type 内 (depth > 1), 看 type_kind prefix 有 private.
+    """
+    issues = []
+    # 已有的 _parse_members_in_type 收集了 td.members, 但没记录 nested
+    # 简化: 跳过这个扫 (静态扫难精准, 误报多)
+    # 留 V6.173+ 续扫
+    return issues
+
+
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def debug_brace_v2(paths):
+    """debug: 打印每个 type 的 first_balance_line + 后续声明."""
+    paths_p = [Path(p) for p in paths]
+    files = collect_swift_files(paths_p)
+    all_types = []
+    for f in files:
+        all_types.extend(parse_file(f))
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines(keepends=True)
+        depth = 0
+        first_balance_line = None
+        for lineno in range(td.line, td.end_line + 1):
+            if lineno < 1 or lineno > len(lines):
+                continue
+            line = lines[lineno - 1]
+            stripped = line.strip()
+            if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                continue
+            opens = stripped.count("{")
+            closes = stripped.count("}")
+            new_depth = depth + opens - closes
+            if depth > 0 and new_depth == 0 and first_balance_line is None:
+                first_balance_line = lineno
+            depth = new_depth
+        marker = " <-- MISMATCH" if first_balance_line and first_balance_line < td.end_line - 1 else ""
+        print(f"### {td.kind} {td.name} L{td.line}-{td.end_line} first_balance={first_balance_line}{marker}")
