@@ -19,6 +19,14 @@
 //  渲染位置：MainLayoutView pathBar slot（ContentView.pathBarPane L731-734）
 //  视觉层级：NSToolbar → ActiveFiltersBar → Split → StatusBar
 //
+//  V6.165 ActiveFiltersBar 拆分史 (3 file, 业务 200 → 130, -35%):
+//  1. ActiveFiltersBar.swift (本 file, 126 行): 头 + struct + body (1 ScrollView + 1 ForEach 业务) + #Preview
+//  2. +GroupedFilterMenu.swift (V6.165.1, 51 行): 同类合并 chip 容器 (folder 5+ / tag 4+ 合并 Menu)
+//  3. +ChipAndHelpers.swift (V6.165.2, 49 行): chip (单 chip 视觉) + folderName/tagName (ID 查找 helper)
+//
+//  业务 func 段分布: body (ScrollView 业务, 主 file) + groupedFilterMenu (+GroupedFilterMenu) +
+//  chip + folderName + tagName (+ChipAndHelpers) — 业务 func 全抽到独立 extension file
+//
 
 import SwiftUI
 
