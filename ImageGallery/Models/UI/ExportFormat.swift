@@ -25,6 +25,8 @@ enum ExportFormat: String, CaseIterable, Identifiable, Hashable {
         case .jpg:  return "JPG"
         case .png:  return "PNG"
         case .heic: return "HEIC"
+        // V6.178.7: @unknown default 兜底 — jpg (跟 defaultValue 一致, 兼容性最好)
+        @unknown default: return "JPG"
         }
     }
 

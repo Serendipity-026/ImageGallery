@@ -38,6 +38,8 @@ enum Language: String, CaseIterable, Identifiable {
         case .zhHans: return Copy.languageZhHans
         case .zhHant: return Copy.languageZhHant
         case .en:    return Copy.languageEn
+        // V6.178.7: @unknown default 兜底 — en (跟 defaultValue 一致, 默认英语)
+        @unknown default: return Copy.languageEn
         }
     }
 }

@@ -26,6 +26,8 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
         case .system: return Copy.appearanceModeSystem
         case .light: return Copy.appearanceModeLight
         case .dark: return Copy.appearanceModeDark
+        // V6.178.7: @unknown default 兜底
+        @unknown default: return Copy.appearanceModeSystem
         }
     }
 
@@ -34,6 +36,8 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
         case .system: return "circle.lefthalf.filled"
         case .light: return "sun.max"
         case .dark: return "moon"
+        // V6.178.7: @unknown default 兜底 — system 范式 (defaultValue = .system)
+        @unknown default: return "circle.lefthalf.filled"
         }
     }
 
@@ -43,6 +47,8 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
         case .system: return nil
         case .light: return .light
         case .dark: return .dark
+        // V6.178.7: @unknown default 兜底 — nil (跟 .system 一致, 跟随系统)
+        @unknown default: return nil
         }
     }
 

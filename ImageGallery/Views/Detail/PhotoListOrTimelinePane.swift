@@ -22,6 +22,8 @@ enum PhotoListOrTimelineKind {
         switch self {
         case .list:     return Copy.layoutModeList
         case .timeline: return Copy.viewModeTimeline
+        // V6.178.7: @unknown default 兜底
+        @unknown default: return Copy.layoutModeList
         }
     }
 }

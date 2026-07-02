@@ -40,6 +40,8 @@ enum MarkupStrokeWidth: CGFloat, CaseIterable, Identifiable {
         case .thin: return "细"
         case .medium: return "中"
         case .thick: return "粗"
+        // V6.178.7: @unknown default 兜底 — medium (中间档, 最常用)
+        @unknown default: return "中"
         }
     }
 }

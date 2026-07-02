@@ -42,6 +42,8 @@ enum AccentColor: String, CaseIterable, Identifiable {
         case .yellow:   return Copy.accentColorYellow
         case .green:    return Copy.accentColorGreen
         case .graphite: return Copy.accentColorGraphite
+        // V6.178.7: @unknown default 兜底 — system (defaultValue 范式)
+        @unknown default: return Copy.accentColorSystem
         }
     }
 
@@ -58,6 +60,8 @@ enum AccentColor: String, CaseIterable, Identifiable {
         case .yellow:   nsColor = .systemYellow
         case .green:    nsColor = .systemGreen
         case .graphite: nsColor = .systemGray
+        // V6.178.7: @unknown default 兜底 — 走 .systemBlue (跟第一个非 .system case 一致)
+        @unknown default: nsColor = .systemBlue
         }
         return Color(nsColor)
     }
