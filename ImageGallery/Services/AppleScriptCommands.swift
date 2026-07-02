@@ -112,42 +112,6 @@ extension Notification.Name {
 
 
 
-// MARK: - Command 5: SearchCommand (.sdef `search` command)
-//   AppleScript: tell application "ImageGallery" to search "beach"
-//   行为: 设置 sidebar 搜索词 (model.grid.searchText)
-//   桥接: 发 .appleScriptSearchRequested 通知, ContentView 接收
-@objc(SearchCommand)
-final class SearchCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
-        // V6.95.53 (V-8 P4): search 接受空 string (clear search) 但不能 nil
-        //   directParameter = nil 在 osascript 端对应 'search' 无参数 — 抛 -1701
-        //   跟 set rating 不同: search 允许空 string 当 "clear" 语义
-        guard let directParameter = directParameter else {
-            Logger.app.error("V6.95.53: SearchCommand 缺 directParameter")
-            setScriptError(.parameterMissing, message: "search command requires a query string (empty to clear)")
-            return ""
-        }
-        let query: String
-        if let str = directParameter as? String {
-            query = str
-        } else if let descriptor = directParameter as? NSAppleEventDescriptor {
-            query = descriptor.stringValue ?? ""
-        } else {
-            // V6.95.53 (V-8 P4): 类型不对 → -1708 general error
-            Logger.app.error("V6.95.53: SearchCommand directParameter 无法解析 \(type(of: directParameter))")
-            setScriptError(.generalError, message: "search requires a text string, got \(type(of: directParameter))")
-            return ""
-        }
-
-        Logger.app.info("V6.95.53: SearchCommand query=\(query, privacy: .public)")
-        NotificationCenter.default.post(
-            name: .appleScriptSearchRequested,
-            object: nil,
-            userInfo: ["query": query]
-        )
-        return query
-    }
-}
 
 // MARK: - Command 6: CreateFolderCommand (.sdef `create folder` command)
 //   AppleScript: tell application "ImageGallery" to create folder "Vacation 2026"
