@@ -62,6 +62,8 @@ enum ThumbnailLayoutMode: Int, CaseIterable, Identifiable {
         //   语义上跟 ViewMode.list 重复——但用户视角: layout picker 有 list 就能切到 list 视图
         //   内部实现: 选中 .list → ContentViewModel 切 viewMode = .list
         case .list:       return Copy.layoutModeList
+        // V6.178.8a: @unknown default 兜底 — 走 .squareFit (defaultValue 范式, "网格")
+        @unknown default: return Copy.layoutModeSquareFit
         }
     }
 
@@ -70,6 +72,8 @@ enum ThumbnailLayoutMode: Int, CaseIterable, Identifiable {
         switch self {
         case .squareFit: return "square.grid.2x2"
         case .list:      return "list.bullet"
+        // V6.178.8a: @unknown default 兜底
+        @unknown default: return "square.grid.2x2"
         }
     }
 
@@ -85,6 +89,8 @@ enum ThumbnailLayoutMode: Int, CaseIterable, Identifiable {
         switch self {
         case .squareFit: return rowHeight  // 1:1 方格, .fit letterbox
         case .list:      return rowHeight  // 不影响 GridLayout, 但保持 switch 完整性
+        // V6.178.8a: @unknown default 兜底
+        @unknown default: return rowHeight
         }
     }
 }

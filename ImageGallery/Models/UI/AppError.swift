@@ -130,6 +130,8 @@ enum GalleryError: AppError {
             return Copy.importLocationUnavailable(reason)
         case .exportFailed(let filename):
             return Copy.exportFailed(filename)
+        // V6.178.8a: @unknown default 兜底 — 走 .storageUnavailable 文案 (最严肃)
+        @unknown default: return Copy.storageError
         }
     }
 
@@ -139,6 +141,8 @@ enum GalleryError: AppError {
             return .transient  // 自动消失 toast — importLocationUnavailable 4 个旧站点都是 toast, V6.163 不破坏行为
         case .storageUnavailable:
             return .persistent  // banner 不自动消失 — 真正"持续不可用"问题
+        // V6.178.8a: @unknown default 兜底 — 走 .transient (跟多数 case 范式一致)
+        @unknown default: return .transient
         }
     }
 
@@ -167,6 +171,8 @@ enum GalleryError: AppError {
             return "ImportViewModel 检测到导入位置失效: \(reason.rawValue)"
         case .exportFailed(let filename):
             return "ExportService 失败: \(filename)"
+        // V6.178.8a: @unknown default 兜底 — 走 nil (未知错误不该显示具体 detail)
+        @unknown default: return nil
         }
     }
 }
