@@ -22,6 +22,8 @@ enum FilterCategory: String, CaseIterable {
         case .tag: return Copy.tagLabel
         case .shape: return Copy.filterCategoryShape
         case .rating: return Copy.filterCategoryRating
+        // V6.178.5: @unknown default 兜底 — folder 范式 (筛选首项)
+        @unknown default: return Copy.filterCategoryFolder
         }
     }
 
@@ -31,6 +33,8 @@ enum FilterCategory: String, CaseIterable {
         case .tag: return "tag"
         case .shape: return "rectangle"
         case .rating: return "star"
+        // V6.178.5: @unknown default 兜底
+        @unknown default: return "folder"
         }
     }
 }

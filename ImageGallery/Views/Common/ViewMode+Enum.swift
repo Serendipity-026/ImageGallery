@@ -42,6 +42,8 @@ enum ViewMode: String, CaseIterable, Identifiable {
         case .grid: return Copy.layoutModeSquareFit
         case .list: return Copy.layoutModeList
         case .timeline: return Copy.viewModeTimeline
+        // V6.178.5: @unknown default 兜底
+        @unknown default: return Copy.layoutModeSquareFit
         }
     }
 }
