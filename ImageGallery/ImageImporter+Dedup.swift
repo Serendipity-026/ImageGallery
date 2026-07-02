@@ -60,24 +60,40 @@ extension ImageImporter {
         let total = newURLs.count
         var existing: [URL] = []
         var newCount = 0
-
-        await withTaskGroup(of: (Int, URL?, String?).self) { group in
-            // 2a. 并发派发所有 hash 任务（actor 隔离 + 并行）
-            for (index, url) in newURLs.enumerated() {
-                group.addTask(priority: .userInitiated) {
-                    let hash = Self.computeFileHashSync(at: url)
-                    return (index, url, hash)
+        let batchSize = 8
+        // V6.177.1: 分批 addTask + 每批 drain — 复用 V6.175.1+2 stride 范式 (跟 ImageImporter+Import L97 1:1)
+        //   之前: 一次性 for 10000 URLs addTask, 1万 task 同时 stack
+        //     - fd OOM: FileHandle(forReadingFrom:) 同时开 1万 file descriptor
+        //     - 线程爆满: Swift TaskGroup 默认 executor 100 线程, 1万 task 排队
+        //   修法: stride + 分批, 8 并发 IO + 哈希, TaskGroup 自然 backpressure
+        //   进度回调保留: 每收一个 hash 调 onProgress(index+1, total)
+        //   顺序: 按 index 排序后报告进度, 跟原 1-by-1 顺序一致
+        for batchStart in stride(from: 0, to: newURLs.count, by: batchSize) {
+            let batchEnd = min(batchStart + batchSize, newURLs.count)
+            let batchResults: [(Int, URL?, String?)] = await withTaskGroup(of: (Int, URL?, String?).self) { group in
+                for index in batchStart..<batchEnd {
+                    let url = newURLs[index]
+                    group.addTask(priority: .userInitiated) {
+                        let hash = Self.computeFileHashSync(at: url)
+                        return (index, url, hash)
+                    }
                 }
+                var results: [(Int, URL?, String?)] = []
+                for await result in group {
+                    results.append(result)
+                }
+                return results
             }
-            // 2b. 串行收集结果 + 报告进度
-            for await (index, url, hash) in group {
+            // 保险: 按 index 排序 (TaskGroup 完成顺序不保证) — 跟原 1-by-1 进度报告顺序一致
+            let sorted = batchResults.sorted { $0.0 < $1.0 }
+            for (index, url, hash) in sorted {
                 guard let url = url else { continue }
                 if let hash = hash, existingByHash[hash] != nil {
                     existing.append(url)
                 } else {
                     newCount += 1
                 }
-                // 报告进度（MainActor）
+                // 报告进度（MainActor） — 跟原 onProgress(index+1, total) 语义一致
                 await onProgress(index + 1, total)
             }
         }
