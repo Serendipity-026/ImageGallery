@@ -2,116 +2,28 @@
 //  SettingsView+Appearance+About+AccentSwatch.swift
 //  ImageGallery
 //
-//  V6.125.3: 抽 AppearanceSettingsView + AboutSettingsView + AccentSwatch 合 1 file
-//    跟 V6.119-124 (ContentViewModel/GridViewModel/ImportViewModel/Settings/ContentView) 范式平行
-//    0 业务改动, 3 个独立 struct View 合 1 file 减少 file 数量 (跟 V6.125 范式)
+//  V6.155 拆 3 file (主 file 收口, 29 行):
+//    - SettingsView+Appearance+About+AccentSwatch.swift (本 file, 29 行): 头 + import Foundation + import SwiftUI
+//      (历史: V6.125.3 抽 AppearanceSettingsView + AboutSettingsView + AccentSwatch 合 1 file 减少 file 数量)
+//    - SettingsView+AccentSwatch.swift (V6.155.1, 50 行): struct AccentSwatch
+//      - Photos 风格 setting row 组件 (强调色 swatch + 文字 label, VStack 布局)
+//    - SettingsView+Appearance.swift (V6.155.2, 106 行): struct AppearanceSettingsView
+//      - 外观设置: 主题 (light/dark/auto) + 强调色 (AccentSwatch grid) + 字体大小
+//    - SettingsView+About.swift (V6.155.3, 111 行): struct AboutSettingsView
+//      - 关于设置: 3 段分组 (Header / Information / Footer) — 跟 macOS Sonoma+ System Settings About 真版一致
 //
 //  关联字段:
 //    - UserSettings (Settings.swift)
 //    - AccentColor (Models/AccentColor.swift)
 //    - Copy (i18n)
 //
-
+//  V6.155 拆 3 file (3 commit 拆法):
+//    V6.155.1: 抽 struct AccentSwatch → +AccentSwatch.swift (主 file 248 → 210, -15%)
+//    V6.155.2: 抽 struct AppearanceSettingsView → +Appearance.swift (主 file 210 → 117, -45%)
+//    V6.155.3: 抽 struct AboutSettingsView → +About.swift (主 file 117 → 29, -75%)
+//
+//  范式: 纯 struct View 整块抽到独立 file, 跟 V6.144 Copy 范式一致
+//    0 业务逻辑改动, 0 调用方变化 (AppearanceSettingsView(settings:) / AboutSettingsView() / AccentSwatch(accent:isSelected:onTap:) 直接 init OK)
+//
 import Foundation
 import SwiftUI
-
-
-// MARK: - 关于
-// V6.90.0: 重构为 3 段分组 — Header (app icon + 名称 + 版本) / Information (链接 + 系统信息) / Footer (版权)
-//   跟 macOS Sonoma+ System Settings About 真版 3 段布局一致
-struct AboutSettingsView: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xxl) {
-            // === Header section ===
-            // 标准 macOS 关于布局 — app icon + 名称 + 版本左对齐
-            HStack(spacing: Spacing.lg) {
-                if let appIcon = NSApp.applicationIconImage {
-                    Image(nsImage: appIcon)
-                        .resizable()
-                        .frame(width: 64, height: 64)
-                        .clipShape(RoundedRectangle(cornerRadius: Radius.appIcon, style: .continuous))
-                }
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(Copy.appName)
-                        .font(Typography.title)
-                    Text(AppVersion.current.displayString)
-                        .font(Typography.body)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            // === Information section ===
-            // V6.90.0: 合并链接 + 系统信息 2 个 section 为 1 个 "Information" section
-            //   视觉分组跟 macOS Sonoma+ System Settings About 真版一致 (header + information + footer)
-            // V6.88.4: 3 个 link 全部统一 row 模式 (icon + title + Spacer + arrow.up.right.square.tertiary)
-            SettingsSection(title: Copy.settingsLinksTitle, subtitle: nil) {
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    // V6.88.4: projectHomepage row — icon "house" + title + arrow
-                    safeExternalLink(SettingsLinks.projectHomepage) {
-                        HStack(spacing: Spacing.sm) {
-                            Image(systemName: "house")
-                                .foregroundStyle(.secondary)
-                            Text(Copy.settingsProjectHomepage)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Image(systemName: "arrow.up.right.square")
-                                .font(Typography.caption)
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
-                    // V6.86.5: helpDocs row — icon questionmark.circle + title + arrow (V6.88.4 跟其他统一)
-                    safeExternalLink(SettingsLinks.helpDocs) {
-                        HStack(spacing: Spacing.sm) {
-                            Image(systemName: "questionmark.circle")
-                                .foregroundStyle(.secondary)
-                            Text(Copy.settingsHelpDocs)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Image(systemName: "arrow.up.right.square")
-                                .font(Typography.caption)
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
-                    .help(Copy.settingsHelpTooltip)
-                    // V6.88.4: issueTracker row — icon exclamationmark.bubble + title + arrow
-                    safeExternalLink(SettingsLinks.issueTracker) {
-                        HStack(spacing: Spacing.sm) {
-                            Image(systemName: "exclamationmark.bubble")
-                                .foregroundStyle(.secondary)
-                            Text(Copy.settingsIssueTracker)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Image(systemName: "arrow.up.right.square")
-                                .font(Typography.caption)
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
-                    // V6.90.0: macOS 版本信息 合并到 Links section 内 — 跟 macOS 真版 "Information" section 一致
-                    Divider()
-                        .padding(.vertical, Spacing.xs)
-                    HStack {
-                        Text(Copy.settingsAboutMacOSVersionLabel)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(ProcessInfo.processInfo.operatingSystemVersionString)
-                            .font(Typography.captionMono)
-                            .foregroundStyle(Surface.textSecondary)
-                    }
-                }
-            }
-
-            // === Footer section ===
-            // 版权 section — 多行文字, 保留 SettingsSection 容器
-            SettingsSection(title: Copy.settingsCopyrightTitle, subtitle: nil) {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(Copy.settingsCopyright)
-                        .font(Typography.body)
-                    Text(Copy.builtWithStack)
-                        .font(Typography.caption)
-                        .foregroundStyle(Surface.textSecondary)
-                }
-            }
-        }
-    }
-}
-
