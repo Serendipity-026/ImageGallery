@@ -91,7 +91,7 @@ final class GridViewModel {
     ///   nil = picker hidden, 非空 = sheet 显示并弹 NSSharingServicePicker (AirDrop/Messages/Mail)
     var sharingURLs: [URL]?
     // V6.20.3 (code audit fix #15): share request throttle — 0.3s 内重复 ⌘⇧S 忽略
-    @ObservationIgnored private var lastShareRequestTime: Date?
+    @ObservationIgnored var lastShareRequestTime: Date?  // V6.169.13: internal — +Properties.swift shouldThrottleShareRequest 跨 file 访问
     /// V6.20.2 (code audit fix #4): stable AVSpeechSynthesizer instance — 跨多次 speak() 复用
     @ObservationIgnored let speechSynthesizer = AVSpeechSynthesizer()
     /// P4.1.1: 智能文件夹创建 sheet — sidebar Library section header "+" 触发

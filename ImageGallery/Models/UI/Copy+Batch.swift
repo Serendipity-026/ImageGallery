@@ -29,6 +29,10 @@ extension Copy {
     static func undoDeleteMany(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoDeleteMany", defaultValue: "删除 %lld 张照片"), count)
     }
+    // V6.37.9: NSOpenPanel 标题——Export / Import 弹窗用
+    //   V6.147.3 抽 Copy+Batch 时漏建 (注释提了, Swift 字段没建), V6.169.13 补
+    static let exportPanelTitle = String(localized: "exportPanelTitle", defaultValue: "Choose Export Location")
+    static let importPanelTitle = String(localized: "importPanelTitle", defaultValue: "Choose Photos or Folder")
     // restore / moved toast
     static func toastRestored(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "toastRestored", defaultValue: "已恢复 %lld 张图片"), count)
