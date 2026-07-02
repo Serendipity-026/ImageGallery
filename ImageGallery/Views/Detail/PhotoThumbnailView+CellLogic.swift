@@ -18,6 +18,46 @@
 //    - CellSelectionState (Views/Detail/PhotoThumbnailView+Types.swift, V6.127.2 抽) — selectionState 返回
 //    - BadgeColor (Views/Detail/PhotoThumbnailView+Types.swift, V6.127.2 抽) — daysLeftBadgeColor 返回
 //
+    /// V6.95.16 (V-5 T6): 失败点击重试 — 复用 .task 里的 loadImageAsync 逻辑
+    ///   isRetrying 防双击: 第一次触发后到 await 完成才允许下一次 (避免 race)
+    ///   Photos 真版失败态: 点击 icon 即重试, 不需 dialog
+    private func retryLoad() {
+        guard !isRetrying else { return }
+        isRetrying = true
+        loadFailed = false
+        Task {
+            let img = await ImageLoader.loadImageAsync(
+                at: photo.fileURL,
+                maxPixelSize: 600
+            )
+            if img == nil {
+                loadFailed = true
+            } else {
+                loadedImage = img
+            }
+            isRetrying = false
+        }
+    }
+
+    /// V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图
+    ///   - cell hover 0.3s 后调 ImageLoader.loadImageAsync(maxPixelSize: 2000)
+    ///   - 比 thumbnail 600 大 3.3x, 介于 thumbnail 跟 immersive 4000 之间
+    ///   - 进入 immersive 缓存命中, 0 等待; 拖出 preview / 滚动快时也享受
+    ///   - debounce 0.3s: 鼠标划过不算, 真 hover 才预热
+    ///   - 预热用 ThumbnailCache 缓存 (跟 thumbnail 共享 NSCache, 走 LRU)
+    ///   - cancel 任务: photo.id 变化 / cell 消失 (Task 自动取消)
+    private func scheduleHoverWarmup() async {
+        do {
+            try await Task.sleep(nanoseconds: 300_000_000)  // 0.3s debounce
+        } catch {
+            return  // task 被取消 (cell 消失 / photo 变化)
+        }
+        // 预热 2000px — 比 thumbnail 大, 比 immersive 小
+        _ = await ImageLoader.loadImageAsync(
+            at: photo.fileURL,
+            maxPixelSize: 2000
+        )
+    }
 //  段范围: L158-L245 (// MARK: - helpers 段, 88 行, 9 func/var)
 //    9 func/var 列表:
 //    - retryLoad (L95-111) — V6.95.16 (V-5 T6) 失败点击重试

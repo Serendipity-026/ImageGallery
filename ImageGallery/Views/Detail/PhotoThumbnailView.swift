@@ -2,44 +2,35 @@
 //  PhotoThumbnailView.swift
 //  ImageGallery
 //
-//  V4.36.0: 接受 cellSize (column width) + 内部按 photoAspectRatio 算 cellHeight
-//    旧 cellHeight 固定 170pt → 竖向照片上下留白 / 横向照片左右留白
-//    新 cellHeight = cellSize / aspectRatio → image 完全填满 cell 无留白
+//  V6.137 (cell refactor): PhotoCellContent sub-view 拆 4 file
+//    V6.127.1 → +Helpers.swift (ConditionalDraggableModifier, 35 行)
+//    V6.127.2 → +Types.swift (BadgeColor + CellSelectionState, 92 行)
+//    V6.127.3 → +Body.swift (PhotoCellContent.bodyContent, 256 行)
+//    V6.137.1 → +CellView.swift (dragPreview + imageOrPlaceholder + cellSelectionOverlay, 214 行)
+//    V6.137.2 → +CellLogic.swift (9 func/var + retryLoad + scheduleHoverWarmup, 169 行)
+//    V6.137.3 → 主 file 收口 — 头注释 + 关联字段
 //
-//  V5.16: 改 cellSize → cellWidth + rowHeight（masonry 外部算好）
-//    旧公式 cellHeight = cellSize / aspectRatio → 行底部参差（截图 23）
-//    新 row 高度统一 = rowHeight，cell 宽度 = rowHeight × photo.aspectRatio
-//    MasonryRow 算好每行 cell 宽传入——行内 cell 高齐
-//
+//  V4.36.0: 接受 cellSize + 内部按 photoAspectRatio 算 cellHeight
+//  V5.16: 改 cellSize → cellWidth + rowHeight (masonry 外部算好)
 //  V4.39.0: 从 PhotoGridView.swift 拆出独立文件
-//    PhotoGridView 1180 → 580 行（V4.10.0 ContentView 拆分模式延续）
-//    PBXFileSystemSynchronizedRootGroup 自动同步——无需改 pbxproj
-//
-//  整个文件是单个缩略图 cell 的完整渲染：图片 + 选中视觉 + 收藏星标 +
-//  回收站天数 badge + 多选 ✓ + contextMenu + 拖拽 + tooltip + hover 缩放
-//
-//  V6.95.16 (V-5 T6): 失败态重试视觉反馈
-//    - icon exclamationmark.triangle → arrow.clockwise.circle (重试符号)
-//    - 加 onTapGesture 调 retryLoad() — 失败态点 cell 即重试, Photos 真版范式
-//    - 抽 retryLoad() 私有函数, isRetrying 防双击
-//    - Copy.thumbnailLoadFailed → Copy.thumbnailRetry 文案 (新 key)
-//
-//  V6.95.16 (V-5 T7): hover cell 底部评分星星浮 [V6.95.16.13 撤回]
-//    - 实施 hover cell 时底部浮 5 颗星 + click 设评分 + 已评分 cell 永远显示
-//    - V6.95.16.12 缩到 9pt 还是"大", V6.95.16.13 删整个 ratingOverlay 调用 + 私有函数
-//    - 评分仍可设: context menu (CellContextMenuModifier) + accessibility action
-//    - 视觉: 缩略图区不再 hover 浮星星, 更干净
-//    - 不影响 CellSelectionState 5 档 (T2 保留, enum 完整性)
-//
-//  V6.95.16 (V-5 T8): 拖拽多 cell preview 强化 — Photos 真版 stack collage
-//    - 多选 (dragCount > 1) 时 preview 改 3 张 photo icon 堆叠 (8°/4°/0° 倾斜 + offset)
-//    - 单选维持原状 (单图 + 1° 倾斜), 0 视觉回归
-//    - 保留 Elevation.dragging 阴影 + accent 描边 — Photos 真版"卡片堆"视觉
-//
 //  V6.17.2: 抽 cell 主体 (body + state + env + helpers) 到 PhotoCellContent sub-view
 //    解决 V6.17.1 known limitation: 圈选时 cell .draggable 跟 marquee rect 同时显示
 //    sub-view 单独 type-check, 加 @Environment(\.isMarqueeActive), 圈选时 .draggable 返 nil
-//    视觉冲突彻底修
+//  V6.95.16 (V-5 T6/T7/T8): 失败态重试 + hover rating 撤回 + 多 cell stack collage
+//
+//  主 file 现在: PhotoCellContent stored property + @State + @Environment
+//    + static let innerCellPadding + 1-line body wrapper
+//    + PhotoThumbnailView 公开 API (17 行纯转发)
+//
+//  关联字段:
+//    - PhotoCellContent (主 file private struct) — stored property 跟跨 file extension 共享
+//    - PhotoThumbnailView (主 file struct) — 公开 API, 17 行纯转发 (调用方: PhotoGridView / PhotoListView / PhotoTimelineView)
+//    - PhotoGridView (Views/Detail/PhotoGridView.swift) — 注入 isMarqueeActive env
+//    - PhotoCellContent.bodyContent (Views/Detail/PhotoThumbnailView+Body.swift) — body wrapper
+//    - 3 大 view (Views/Detail/PhotoThumbnailView+CellView.swift) — dragPreview + imageOrPlaceholder + cellSelectionOverlay
+//    - 9+2 logic func/var (Views/Detail/PhotoThumbnailView+CellLogic.swift) — state helper + aspect + payload + dragCount + retryLoad + scheduleHoverWarmup
+//    - 2 type (Views/Detail/PhotoThumbnailView+Types.swift) — BadgeColor + CellSelectionState
+//    - 1 helper (Views/Detail/PhotoThumbnailView+Helpers.swift) — ConditionalDraggableModifier
 //
 
 import SwiftUI
@@ -48,16 +39,8 @@ import AppKit
 import UniformTypeIdentifiers
 
 // MARK: - V6.17.2: 抽 cell 主体到 PhotoCellContent sub-view
-//
-//  解 V6.17.1 known limitation (圈选时 cell .draggable 跟 marquee rect 同时显示)
-//  之前: body 377 行 + 多个 modifier chain → SwiftUI type-check timeout
-//  之前: 不能加 @Environment(\.isMarqueeActive) (V6.17.1 注释 line 64-67)
-//  现在: 主体 377 行移到独立 private struct, 单独 type-check 不超时
-//  现在: sub-view 加 @Environment(\.isMarqueeActive), 圈选时 .draggable 返 nil
-//
-//  调用方: PhotoThumbnailView 退化为 17 行纯转发
-//  Env 传播: PhotoGridView 2 个 layout 注入 .environment(\.isMarqueeActive, ...)
-//  行为变化: 圈选时 cell 不再 .draggable (visual conflict 消失)
+//   主 file 现在只留 stored property + @State + @Environment + 1-line body wrapper
+//   业务逻辑 (3 大 view + 11 func/var + 2 type + 1 helper) 全部抽到 +Xxx file
 private struct PhotoCellContent: View {
     // 透传 props
     let photo: Photo
@@ -89,46 +72,6 @@ private struct PhotoCellContent: View {
     // V6.95.16 (V-5 T6): isRetrying 状态 — 重试时显示 progress, 避免双击重复触发
     @State private var isRetrying = false
 
-    /// V6.95.16 (V-5 T6): 失败点击重试 — 复用 .task 里的 loadImageAsync 逻辑
-    ///   isRetrying 防双击: 第一次触发后到 await 完成才允许下一次 (避免 race)
-    ///   Photos 真版失败态: 点击 icon 即重试, 不需 dialog
-    private func retryLoad() {
-        guard !isRetrying else { return }
-        isRetrying = true
-        loadFailed = false
-        Task {
-            let img = await ImageLoader.loadImageAsync(
-                at: photo.fileURL,
-                maxPixelSize: 600
-            )
-            if img == nil {
-                loadFailed = true
-            } else {
-                loadedImage = img
-            }
-            isRetrying = false
-        }
-    }
-
-    /// V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图
-    ///   - cell hover 0.3s 后调 ImageLoader.loadImageAsync(maxPixelSize: 2000)
-    ///   - 比 thumbnail 600 大 3.3x, 介于 thumbnail 跟 immersive 4000 之间
-    ///   - 进入 immersive 缓存命中, 0 等待; 拖出 preview / 滚动快时也享受
-    ///   - debounce 0.3s: 鼠标划过不算, 真 hover 才预热
-    ///   - 预热用 ThumbnailCache 缓存 (跟 thumbnail 共享 NSCache, 走 LRU)
-    ///   - cancel 任务: photo.id 变化 / cell 消失 (Task 自动取消)
-    private func scheduleHoverWarmup() async {
-        do {
-            try await Task.sleep(nanoseconds: 300_000_000)  // 0.3s debounce
-        } catch {
-            return  // task 被取消 (cell 消失 / photo 变化)
-        }
-        // 预热 2000px — 比 thumbnail 大, 比 immersive 小
-        _ = await ImageLoader.loadImageAsync(
-            at: photo.fileURL,
-            maxPixelSize: 2000
-        )
-    }
     // V3.6.10: 键盘聚焦
     @FocusState private var isFocused: Bool
     // V6.65 (Wave 2): hover lift 1.02 + Elevation.subtle → prominent 渐变
@@ -154,9 +97,6 @@ private struct PhotoCellContent: View {
     // V6.17.2 NEW: 之前在 PhotoThumbnailView 加不了 (cell body 377 行 type-check timeout)
     //   现在在 sub-view 独立 type-check, 消费 env 修视觉冲突
     @Environment(\.isMarqueeActive) private var isMarqueeActive
-
-
-    //   之前 2pt → 4pt: .square 模式 image 圆角 + 选中框 visibility 改善
     static let innerCellPadding: CGFloat = 4
 }
 
