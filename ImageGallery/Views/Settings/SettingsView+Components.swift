@@ -25,52 +25,6 @@ import AppKit
 ///   选中: `checkmark.square.fill` (蓝底白勾)
 ///   未选: `square` (灰框)
 ///   替代 .toggle 的 switch 样式 — macOS Photos 用 checkbox 而非 switch
-struct PhotosCheckbox: View {
-    let title: String
-    let description: String?
-    // V6.58 (audit P1.6): 改 @Binding 取代 Bool + onToggle 分离
-    //   之前 caller 写 `$settings.X.wrappedValue` (Bool) + `onToggle: { settings.X.toggle() }`,
-    //   外部 mutation (例如 reset()) 不会更新 checkbox 视觉 (因为没监听变化)
-    //   现在 @Binding 直接绑, SwiftUI 自动追踪 source of truth
-    @Binding var isOn: Bool
-    // V6.58: @State 提到 struct 字段 (之前在 body 内是非 idiomatic)
-    @State private var isHovered = false
-
-    var body: some View {
-        // V6.48: hover 反馈 — 跟 PhotosRadioOption + CategoryTabButton 一致
-        //   未选 checkbox 悬停时 Surface.hover 浅背景 — 用户感觉"可点"
-        //   选中时不显示 hover (避免视觉冲突)
-        return Button {
-            isOn.toggle()
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Image(systemName: isOn ? "checkmark.square.fill" : "square")
-                    .font(Typography.subheadline)
-                    .foregroundStyle(isOn ? Color.accentColor : .secondary)
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(title)
-                        .font(Typography.body)
-                        .foregroundStyle(.primary)
-                    if let description {
-                        Text(description)
-                            .font(Typography.caption)
-                            .foregroundStyle(Surface.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: Spacing.md)
-            }
-            .padding(.horizontal, Spacing.xs)
-            .padding(.vertical, Spacing.xxs)
-            .background(
-                isHovered && !isOn ? Surface.hover : .clear,
-                in: RoundedRectangle(cornerRadius: Radius.sm)
-            )
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-    }
-}
 
 /// V6.43: Photos 风格 setting with radios — vertical stack of PhotosRadioOption
 ///   用于 settings 有多个选项 (替代 .menu Picker + SettingsSection 嵌套)
