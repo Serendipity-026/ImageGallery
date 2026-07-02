@@ -2,11 +2,25 @@
 //  CategoryRowView.swift
 //  ImageGallery
 //
-//  V6.141 (CategoryRowView 拆分): NSView 子类 1 file 拆 4 file
+//  V6.141 拆 4 file (CategoryRowView 拆分): NSView 子类 1 file 拆 4 file
 //    V6.141.1 → +State.swift (3 func: update + setActive + setExpanded, 59 行)
 //    V6.141.2 → +Animation.swift (2 func: animateChevronRotation + applyChevronSymbol, 50 行)
 //    V6.141.3 → +Appearance.swift (1 func: updateAppearance, 56 行)
-//    V6.141.3 → 主 file 收口 — 头注释 + 关联字段
+//    V6.141.3 → 主 file 收口 (283 → 262 行, -7%, 含头注释扩展)
+//
+//  V6.163 续拆 2 file:
+//    V6.163.1 → +MouseEvents.swift (鼠标事件 + Hover 检测, 52 行)
+//    V6.163.2 → +FilterCategory.swift (enum FilterCategory 22 行, 36 行含头)
+//
+//  V6.163 拆 2 file 后 (主 file 收口 2 commit 续 V6.141 收口):
+//    - CategoryRowView.swift (本 file): 头 + 主 class (stored property + @State + init + 子视图) + import AppKit
+//    - CategoryRowView+State.swift (V6.141.1, 59 行): 状态更新 (update + setActive + setExpanded)
+//    - CategoryRowView+Animation.swift (V6.141.2, 50 行): chevron 旋转动画 (animateChevronRotation + applyChevronSymbol)
+//    - CategoryRowView+Appearance.swift (V6.141.3, 56 行): 四态视觉更新 (updateAppearance)
+//    - CategoryRowView+MouseEvents.swift (V6.163.1, 52 行): 鼠标事件 + Hover 检测
+//      (mouseDown + resetCursorRects + updateTrackingAreas + mouseEntered/Exited)
+//    - CategoryRowView+FilterCategory.swift (V6.163.2, 36 行): enum FilterCategory
+//      (V4.83.0 4 类别枚举: folder / tag / shape / rating)
 //
 //  V4.83.0 NEW: 顶层 FilterPopover 4 类别行视图 (FilterPopover 拆 2 层 popover 重构)
 //  V5.9: 三态视觉锤 (macOS Photos 选中风格: hover / active / has-filter via count badge)
@@ -20,23 +34,24 @@
 //    - 内部结构稳定，外部只需 update(count:summary:) 增量更新
 //
 //  范式 (跟 V6.119-140 一致): NSView 跨 file extension 抽业务 func 段
-//    - stored property / @State 不能跨 file extension (NSView 范式限制)
-//    - 业务 func 可以跨 file extension 抽 (跟 SwiftUI View 范式一致)
-//
-//  主 file 现在: CategoryRowView 头 (stored property + @State + init + 子视图 + 鼠标事件 + Hover 检测)
-//    6 业务 func 抽 3 file (3+2+1 业务分组: state / animation / appearance)
+//    - stored property / @State 不能跨 file extension (NSView 范式限制, init 段必须留主 file)
+//    - 业务 func / override func 可以跨 file extension 抽 (跟 SwiftUI View 范式一致)
 //
 //  关联字段:
-//    - 3 业务 func 段 (CategoryRowView+{State,Animation,Appearance}.swift)
-//    - FilterCategory enum (主 file) — 4 类别 (folder / tag / shape / rating)
+//    - 5 业务 func 段 (CategoryRowView+{State,Animation,Appearance,MouseEvents,FilterCategory}.swift)
 //    - countBadge / countBadgeBg / backgroundLayer / iconView / titleLabel / chevronView (主 file NSView 子视图)
 //    - isActive / isExpanded / isHovered / currentChevronSymbol (主 file 状态)
 //    - PopoverStyle.categoryRowCountBadgeOpacity (DesignTokens)
 //    - Copy.filterCategoryXxx (i18n, Models/UI/Copy+Storage.swift V6.136.2 抽)
 //
-
+//  V6.163 拆 2 file (2 commit 拆法):
+//    V6.163.1: 抽 鼠标事件 + Hover 检测 → +MouseEvents.swift (主 file 262 → 226, -14%)
+//    V6.163.2: 抽 enum FilterCategory → +FilterCategory.swift (主 file 226 → 204, -10%)
+//
+//  范式: NSView 跨 file extension 抽业务 func 段 + 顶层 enum 整块抽到独立 file, 跟 V6.141 / V6.158 / V6.159 范式一致
+//    0 业务逻辑改动, 0 调用方变化 (CategoryRowView(category:onTap:) 直接 init OK)
+//
 import AppKit
-
 
 /// V4.83.0: 顶层 popover 4 类别入口行视图
 ///   V5.9: 三态视觉锤（hover / active / has-filter via count badge）
