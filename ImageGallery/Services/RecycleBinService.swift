@@ -7,7 +7,7 @@
 //
 //  设计：
 //  - recycle/restore/purge/purgeAll/purgeExpired 都标 @MainActor（SwiftData ModelContext 限制）
-//  - itemsEligibleForPurge 是 static 纯函数（非 actor-isolated），方便测试 seam
+//  - itemsEligibleForPurge V6.175.3 之前标 nonisolated (纯函数, 方便测试), 修 Swift 6 隐患后改 @MainActor (跟 service 一致)
 //
 
 import Foundation
@@ -78,8 +78,16 @@ final class RecycleBinService {
     }
 
     /// 找出所有已过期的 photo（trashedAt < cutoffDate）
-    /// 纯函数（非 actor-isolated），便于单元测试
-    nonisolated static func itemsEligibleForPurge(
+    /// V6.175.3 (P0 真 bug): 删 `nonisolated` 修饰 — 之前 V3.6 标 nonisolated 是为"纯函数, 便于测试"
+    ///   但 Photo @Model 在 default-isolation=MainActor 项目下隐式 @MainActor, photo.trashedAt 是
+    ///   MainActor-isolated stored property. nonisolated func 调它当前 Swift 5 mode 是 warning,
+    ///   Swift 6 mode 是 error (V6.174 静态扫报).
+    ///   修法: 删 `nonisolated` 修饰, 函数变 @MainActor (跟 service 其它 func 一致).
+    ///   测试影响: RecycleBinServiceTests 在 @MainActor 环境跑 (Swift Testing 默认), 同步调 OK.
+    ///   失去的"纯函数"价值: itemsEligibleForPurge 现在必须在 MainActor 调, 不能从 nonisolated context 调.
+    ///   实际 caller: ContentViewModel.purgeExpiredTrashOnStartup() (主 file) 已经是 @MainActor, 0 影响.
+    ///   0 业务逻辑改动, 0 测试改动 (测试已 @MainActor).
+    static func itemsEligibleForPurge(
         among photos: [Photo], cutoffDate: Date
     ) -> [Photo] {
         photos.filter { photo in
