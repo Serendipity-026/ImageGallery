@@ -1,0 +1,46 @@
+//
+//  Copy+Action.swift
+//  ImageGallery
+//
+//  V6.145.1: 抽 Copy 动作结果 + 错误 段 → Copy+Action.swift
+//    动作结果: imported / importedPartial / exported / movedToRecycleBin / restoredFromRecycleBin / copiedToPasteboard / batchRatingApplied (7 func)
+//    错误 (3 段式): storageError / pendingPhotoNotFound / importFailed / recycleBinOperationFailed / batchRatingFailed (5 func+let)
+//    之前在 Copy+Core.swift (跟 14 个 MARK 段同 file, V6.41 起点)
+//    抽出理由: 动作结果 + 错误都是"操作反馈层" — 跟 EmptyState (V6.145.2) + Detail/StatusBar/Settings (V6.145.3) + Sidebar (V6.145.4) + Filter/Drop/Confirm/Dup/ContextMenu/Count (V6.145.5) 主题归类
+//    范式: enum Copy extension (跟 V6.144 Copy+Accessibility/Menu/Toolbar/ContextMenu 范式一致)
+//    0 业务改动, 0 调用方变化 (Copy.imported / Copy.storageError 等直接访问 OK)
+//
+//  关联字段:
+//    - Copy enum (Models/UI/Copy.swift)
+//    - ContentViewModel (Models/ViewModel) — imported / exported / movedToRecycleBin / restoredFromRecycleBin / copiedToPasteboard 调用方
+//    - ErrorHandler / ToastManager — storageError / importFailed / batchRatingFailed 调用方
+//
+
+import Foundation
+
+extension Copy {
+    // MARK: - 动作结果
+    static func imported(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "imported", defaultValue: "已导入 %lld 张图片"), count) }
+    static func importedPartial(inserted: Int, failed: Int) -> String { String.localizedStringWithFormat(String(localized: "importedPartial", defaultValue: "已导入 %lld 张，%lld 张失败"), inserted, failed) }
+    static func exported(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "exported", defaultValue: "已导出 %lld 张图片"), count) }
+    static func movedToRecycleBin(_ count: Int, retentionDays: Int) -> String { String.localizedStringWithFormat(String(localized: "movedToRecycleBin", defaultValue: "已移到回收站（%lld 天后永久删除）"), count, retentionDays) }
+    static func movedDuplicates(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "movedDuplicates", defaultValue: "已移到回收站 %lld 张重复图"), count) }
+    static func recycledBinEmptied(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recycledBinEmptied", defaultValue: "已清空回收站（%lld 张）"), count) }
+    static func copiedToPasteboard(_ count: Int) -> String {
+        // V6.37.9 printf 修复: 原 'count == 1 ? ... : ...\\(count) ...' 是 Swift 字面拼接 — i18n 盲点
+        //   英文 "Copied 1 photo" / "Copied 2 photos" 复数变化不在 zh 体现, 但 word order 仍可调整
+        String.localizedStringWithFormat(String(localized: "copiedToPasteboard", defaultValue: "已复制 %lld 张图片"), count)
+    }
+
+    // MARK: - 错误 (3 段式)
+    static let storageError = String(localized: "storageError", defaultValue: "无法保存图片到图库。请检查磁盘空间，或在「系统设置 → 隐私与安全 → 完整磁盘访问权限」中授权 ImageGallery，然后重试。")
+    // V6.95.53 (V-7.5 扩展): URL scheme open 找不到 photo — 简短提示 (跟 macOS Photos "Open URL" 失败对齐)
+    static let pendingPhotoNotFound = String(localized: "pendingPhotoNotFound", defaultValue: "未找到指定照片。可能在回收站或当前筛选外。")
+    static func importFailed(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "importFailed", defaultValue: "导入失败：%@"), filename) }
+    static func exportFailed(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "exportFailed", defaultValue: "导出失败：%@"), filename) }
+    static func moveToRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "moveToRecycleBinFailed", defaultValue: "移到回收站失败：%@"), error) }
+    static func emptyRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "emptyRecycleBinFailed", defaultValue: "清空回收站失败：%@"), error) }
+    static let batchRatingFailed = String(localized: "batchRatingFailed", defaultValue: "批量评分失败")
+    static func recycleBinOperationFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "recycleBinOperationFailed", defaultValue: "回收站操作失败：%@"), error) }
+
+}
