@@ -628,6 +628,87 @@ def scan_cross_file_nonisolated_to_mainactor(all_types):
     return issues
 
 
+
+
+def scan_sendable_closure_param(all_types):
+    """扫 `@Sendable` 闭包参数类型, 检查是否 Sendable 类型.
+
+    V6.184.3 (新维度): Swift 6 mode @Sendable 闭包参数必须 Sendable 类型.
+    项目里常见 Sendable 类型: 基本类型 (Int/String/Bool/Date/URL/Data/UUID/TimeInterval) /
+    Array/Dictionary/Set 元素都是 Sendable / 显式标 Sendable struct / SwiftData @Model (隐式 Sendable)
+    / @Observable class (NSObject 子类, 默认不 Sendable).
+
+    简化: 只检查闭包参数 type, 排除 (Int/String/Bool/Date/URL/Data/UUID/TimeInterval/CGSize/CGRect/CGPoint)
+    / Void / () -> / 显式 Sendable struct. 标 LOW.
+
+    排除: 注释行 (// / /// / /\*)
+    """
+    issues = []
+    # 常见 Sendable type
+    KNOWN_SENDABLE = {
+        "Int", "String", "Bool", "Date", "URL", "Data", "UUID", "TimeInterval",
+        "Double", "Float", "CGFloat", "CGSize", "CGRect", "CGPoint", "Void",
+        "Optional", "Result", "Error", "Array", "Dictionary", "Set",
+    }
+    # @Model 自动 Sendable 的 SwiftData type (项目里)
+    # 简化: 实际 scan 不能精确判断, 只 catch 明显问题
+    # 场景 1: 闭包参数是 @Observable class 实例 — 应该不 Sendable
+    # 场景 2: 闭包参数是 enum/struct 但没标 Sendable — 编译器会推断
+
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines()
+        for lineno, line in enumerate(lines, 1):
+            if "@Sendable" not in line:
+                continue
+            stripped = line.strip()
+            if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("/*") or stripped.startswith("*"):
+                continue
+            # 找 @Sendable 后的闭包类型 (param 列表)
+            # 模式: @Sendable (Type1, Type2) -> ...
+            m = re.search(r"@Sendable\s*(?:@MainActor\s*)?\(?\)?\s*\(", line)
+            if m:
+                continue  # @Sendable () -> Void
+            # 找参数类型
+            m = re.search(r"@Sendable[^\(]*\(([^)]+)\)\s*->", line)
+            if not m:
+                continue
+            params = m.group(1)
+            # 检查每个参数类型
+            for param in params.split(","):
+                param = param.strip()
+                # 提取 type (e.g. "Int" or "model: ContentViewModel" → "ContentViewModel")
+                # 简化: 找最后的大写开头的 type
+                tm = re.search(r"\b([A-Z]\w+(?:<[^>]+>)?(?:\?)?)", param)
+                if not tm:
+                    continue
+                type_name = tm.group(1).rstrip("?")
+                # 排除 void / array / dictionary / optional wrapper
+                if type_name in {"Void", "Self", "Any"}:
+                    continue
+                if type_name.startswith("Array") or type_name.startswith("Dictionary") or type_name.startswith("Set"):
+                    continue
+                # 排除 known sendable
+                if type_name in KNOWN_SENDABLE:
+                    continue
+                # 排除 SwiftData @Model (项目用 Photo, Folder, Tag, SmartFolder, ImportProgress, DuplicateCheck)
+                # 简化: 标 LOW, 让用户检查
+                issues.append(
+                    AccessIssue(
+                        severity="LOW",
+                        category="sendable_closure_param",
+                        file=_rel(td.file),
+                        line=lineno,
+                        symbol=f"@Sendable ({type_name})",
+                        detail=f"@Sendable 闭包参数类型 {type_name} (L{lineno}); Swift 6 mode 要求参数 Sendable, 检查 {type_name} 是否 Sendable",
+                    )
+                )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -680,6 +761,7 @@ def main():
     issues.extend(scan_exhaustive_switch(all_types))  # V6.177.6
     issues.extend(scan_redundant_mainactor_on_extension_func(all_types))  # V6.184.1
     issues.extend(scan_cross_file_nonisolated_to_mainactor(all_types))  # V6.184.2
+    issues.extend(scan_sendable_closure_param(all_types))  # V6.184.3
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
