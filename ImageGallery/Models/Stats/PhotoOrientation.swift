@@ -36,6 +36,8 @@ enum PhotoOrientation: UInt32, CaseIterable {
         case .rightMirrored: return .downMirrored
         case .downMirrored: return .leftMirrored
         case .leftMirrored: return .upMirrored
+        // V6.178.8b: @unknown default 兜底 — 走 .up (初始方向, 旋转 0°)
+        @unknown default: return .up
         }
     }
 
@@ -50,6 +52,8 @@ enum PhotoOrientation: UInt32, CaseIterable {
         case .leftMirrored: return .downMirrored
         case .downMirrored: return .rightMirrored
         case .rightMirrored: return .upMirrored
+        // V6.178.8b: @unknown default 兜底
+        @unknown default: return .up
         }
     }
 

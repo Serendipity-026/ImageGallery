@@ -104,6 +104,8 @@ enum SmartFolderIcon: String, CaseIterable, Identifiable {
         case .sun: return Copy.smartFolderIconSun
         case .moon: return Copy.smartFolderIconMoon
         case .sparkle: return Copy.smartFolderIconSparkle
+        // V6.178.8b: @unknown default 兜底 — 走 .star (defaultValue 范式, 最常用)
+        @unknown default: return Copy.smartFolderIconStar
         }
     }
 }

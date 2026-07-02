@@ -107,6 +107,8 @@ enum MultiSelectMath {
             s.lastSelectedID = photoID
             s.selectedPhotoID = photoID
             return .singleSelect(s)
+        // V6.178.8b: @unknown default 兜底 — 走 .plain (跟默认单击范式一致)
+        @unknown default: return .singleSelect(s)
         }
     }
 
