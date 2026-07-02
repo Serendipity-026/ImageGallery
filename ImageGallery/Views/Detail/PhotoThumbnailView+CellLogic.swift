@@ -21,7 +21,7 @@
     /// V6.95.16 (V-5 T6): 失败点击重试 — 复用 .task 里的 loadImageAsync 逻辑
     ///   isRetrying 防双击: 第一次触发后到 await 完成才允许下一次 (避免 race)
     ///   Photos 真版失败态: 点击 icon 即重试, 不需 dialog
-    private func retryLoad() {
+    func retryLoad() {  // V6.169.7: internal 跨 +CellView
         guard !isRetrying else { return }
         isRetrying = true
         loadFailed = false
@@ -123,7 +123,7 @@ extension PhotoCellContent {
         return parts.joined(separator: ", ")
     }
 
-    private var selectionState: CellSelectionState {
+    var selectionState: CellSelectionState {  // V6.169.7: internal 跨 +CellView
         // V6.95.16.1 (V-5 P0 hotfix): selectionState 加 .focused 分支
         //   V6.95.15 加 CellSelectionState 5 档 (none/single/multi/focused/hover)
         //   但 selectionState 计算属性只返 3 档 → 漏 .focused
@@ -158,7 +158,7 @@ extension PhotoCellContent {
     }
 
     /// V3.7.2: 多选时 preview 显示 "共 N 张"
-    private var dragCount: Int {
+    var dragCount: Int {  // V6.169.7: internal 跨 +CellView
         if selection.selectedIDs.contains(photo.id) {
             return selection.selectedIDs.count
         }

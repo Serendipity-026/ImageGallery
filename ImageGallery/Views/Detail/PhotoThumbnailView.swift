@@ -66,11 +66,11 @@ struct PhotoCellContent: View {  // V6.169.4: 改 internal 跨 +CellView 等 ext
 
     // 内部 state (跟原 PhotoThumbnailView 同)
     // V3.6.26: 异步缩略图加载
-    @State private var loadedImage: NSImage?
+    @State var loadedImage: NSImage?  // V6.169.7: internal 跨 +CellView
     // V4.4.0: 加载失败标记
-    @State private var loadFailed = false
+    @State var loadFailed = false  // V6.169.7: internal 跨 +CellView
     // V6.95.16 (V-5 T6): isRetrying 状态 — 重试时显示 progress, 避免双击重复触发
-    @State private var isRetrying = false
+    @State var isRetrying = false  // V6.169.7: internal 跨 +CellView
 
     // V3.6.10: 键盘聚焦
     @FocusState private var isFocused: Bool
@@ -92,11 +92,11 @@ struct PhotoCellContent: View {  // V6.169.4: 改 internal 跨 +CellView 等 ext
     //   cell 不再需要 per-cell delete confirm dialog
 
     // Environment
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.modelContext) var modelContext  // V6.169.7: internal 跨 +CellView
+    @Environment(\.colorScheme) var colorScheme  // V6.169.7: internal 跨 +CellView
     // V6.17.2 NEW: 之前在 PhotoThumbnailView 加不了 (cell body 377 行 type-check timeout)
     //   现在在 sub-view 独立 type-check, 消费 env 修视觉冲突
-    @Environment(\.isMarqueeActive) private var isMarqueeActive
+    @Environment(\.isMarqueeActive) var isMarqueeActive  // V6.169.7: internal 跨 +CellView
     static let innerCellPadding: CGFloat = 4
 }
 
@@ -128,8 +128,8 @@ struct PhotoThumbnailView: View {
     let onMarkup: () -> Void
     // V6.38.1 (Phase 1): onDelete 移除 — 删除从 cell 入口搬走, 走 ⌘⌫ → handleDelete()
 
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.modelContext) var modelContext  // V6.169.7: internal 跨 +CellView
+    @Environment(\.colorScheme) var colorScheme  // V6.169.7: internal 跨 +CellView
     // V6.17.2: 之前 line 64-67 注释 "V6.17.2 留" 已实现, @Environment 加在 sub-view
     //   wrapper 不需要 isMarqueeActive (它不消费, 只是转发)
 
