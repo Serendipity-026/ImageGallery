@@ -61,7 +61,7 @@ extension ImmersivePhotoView {
                     // 不支持格式专属 view — 列支持格式, 不带 retry (重试也没用)
                     //   icon: doc.badge.ellipsis (比 exclamationmark.triangle 更准确表达"格式问题")
                     VStack(spacing: Spacing.md) {
-                        Image(systemName: "doc.badge.ellipsis")
+                        Image(systemName: IconNames.docBadgeEllipsis)
                             .font(Typography.emptyStateIconLarge)
                             .foregroundStyle(.white.opacity(0.7))
                         Text(Copy.immersiveUnsupportedFormatTitle)

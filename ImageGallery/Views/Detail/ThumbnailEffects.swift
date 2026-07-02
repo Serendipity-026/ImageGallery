@@ -144,7 +144,7 @@ extension View {
             Text("Checker").font(Typography.caption)
             ZStack {
                 CheckerboardBackground()
-                Image(systemName: "photo.fill")
+                Image(systemName: IconNames.photoFill)
                     .font(Typography.emptyStateIcon)
                     .foregroundStyle(.tint.opacity(0.5))
             }

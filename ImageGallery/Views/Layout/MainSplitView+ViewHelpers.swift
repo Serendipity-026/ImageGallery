@@ -35,7 +35,7 @@ extension MainSplitView {
                 )
                 .padding(Spacing.sm)
             VStack(spacing: Spacing.md) {
-                Image(systemName: "square.and.arrow.down.fill")
+                Image(systemName: IconNames.squareAndArrowDownFill)
                     .font(Typography.emptyStateIconLarge)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.tint)

@@ -61,7 +61,7 @@ extension MainSplitView {
                 //   修: value: importTick — 仅 importProgress 边界时 bounce 1 次
                 //     视觉锤: 用户点 import -> share + cancel-import 同时 bounce 一下, "导入开始" 强化
                 //   0 业务逻辑改动 (importTick 已经在 MainSplitView L275 累加)
-                Label("分享", systemImage: "arrowshape.turn.up.forward.fill")
+                Label("分享", systemImage: IconNames.arrowshapeTurnUpForwardFill)
                     .symbolEffect(.bounce.down, value: importTick)
             }
             .toolbarSymbolButton()

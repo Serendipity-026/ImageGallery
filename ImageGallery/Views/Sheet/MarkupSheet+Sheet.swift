@@ -122,7 +122,7 @@ struct MarkupSheet: View {
             let _ = canvasVersion
             // 工具选择
             Button { canvas.currentTool = .pen } label: {
-                Image(systemName: "pencil.tip").foregroundColor(selectedTool == .pen ? .accentColor : .primary)
+                Image(systemName: IconNames.pencilTip).foregroundColor(selectedTool == .pen ? .accentColor : .primary)
             }.buttonStyle(.plain).help(Copy.markupTool("pen"))
             Button { canvas.currentTool = .marker } label: {
                 Image(systemName: "highlighter").foregroundColor(selectedTool == .marker ? .accentColor : .primary)

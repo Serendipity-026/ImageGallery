@@ -99,6 +99,54 @@ enum IconNames {
     static let arrowUturnForward = "arrow.uturn.forward"
     /// SF Symbol "info.circle.fill" — 2 处 (ImmersivePhotoView inspector / ToastView info)
     static let infoCircleFill = "info.circle.fill"
+
+    // V6.182.2: 收口 20 个 frequency=1 业务关键 icon (单 file 集中, 拼写错风险统一收口)
+    //   跟 V6.181.1/2 + V6.182.1 范式一致 (P2 polish 扩大覆盖)
+    //   选 20 个标准: 业务关键 (share/folder/pen/edit/trash/star) + 跟已收口对齐 (chevron/arrow 配对)
+    /// SF Symbol "chevron.backward" — 1 处 (Navigation 后退, 跟 chevron.left 配对)
+    static let chevronBackward = "chevron.backward"
+    /// SF Symbol "chevron.forward" — 1 处 (Navigation 前进, 跟 chevron.right 配对)
+    static let chevronForward = "chevron.forward"
+    /// SF Symbol "arrow.left" — 1 处 (KeyboardShortcuts prev photo)
+    static let arrowLeft = "arrow.left"
+    /// SF Symbol "arrow.right" — 1 处 (KeyboardShortcuts next photo)
+    static let arrowRight = "arrow.right"
+    /// SF Symbol "arrow.up.left.and.arrow.down.right" — 1 处 (KeyboardShortcuts immersive)
+    static let arrowUpLeftArrowDownRight = "arrow.up.left.and.arrow.down.right"
+    /// SF Symbol "arrow.triangle.2.circlepath" — 1 处 (PhotoThumbnail retry 旋转)
+    static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"
+    /// SF Symbol "arrow.clockwise.circle" — 1 处 (PhotoThumbnail retry fallback)
+    static let arrowClockwiseCircle = "arrow.clockwise.circle"
+    /// SF Symbol "arrowshape.turn.up.forward.fill" — 1 处 (ImportToolbar 分享)
+    static let arrowshapeTurnUpForwardFill = "arrowshape.turn.up.forward.fill"
+    /// SF Symbol "folder.badge.plus" — 1 处 (KeyboardShortcuts new folder)
+    static let folderBadgePlus = "folder.badge.plus"
+    /// SF Symbol "square.and.pencil" — 1 处 (CellContextMenu 编辑)
+    static let squareAndPencil = "square.and.pencil"
+    /// SF Symbol "pencil.tip" — 1 处 (MarkupSheet 笔工具)
+    static let pencilTip = "pencil.tip"
+    /// SF Symbol "square.and.arrow.down.fill" — 1 处 (ViewHelpers 下载 fill)
+    static let squareAndArrowDownFill = "square.and.arrow.down.fill"
+    /// SF Symbol "doc.badge.ellipsis" — 1 处 (Immersive inspector)
+    static let docBadgeEllipsis = "doc.badge.ellipsis"
+    /// SF Symbol "circle.inset.filled" — 1 处 (Settings Radio 选中)
+    static let circleInsetFilled = "circle.inset.filled"
+    /// SF Symbol "questionmark.circle" — 1 处 (Settings About 帮助)
+    static let questionmarkCircle = "questionmark.circle"
+    /// SF Symbol "exclamationmark.bubble" — 1 处 (Settings About 反馈)
+    static let exclamationmarkBubble = "exclamationmark.bubble"
+    /// SF Symbol "sidebar.leading" — 1 处 (KeyboardShortcuts toggle sidebar)
+    static let sidebarLeading = "sidebar.leading"
+    /// SF Symbol "sidebar.right" — 1 处 (KeyboardShortcuts toggle detail)
+    static let sidebarRight = "sidebar.right"
+    /// SF Symbol "photo.fill" — 1 处 (ThumbnailEffects 缩略图)
+    static let photoFill = "photo.fill"
+    /// SF Symbol "star.slash" — 1 处 (MultiSelectDetailView 清评分)
+    static let starSlash = "star.slash"
+    /// SF Symbol "trash.fill" — 1 处 (TrashDetailView 永久删除)
+    static let trashFill = "trash.fill"
+    /// SF Symbol "trash.slash" — 1 处 (TrashDetailView 清空回收站)
+    static let trashSlash = "trash.slash"
     /// V6.95.53 P5 加: 删除/destructive icon (X 填充版)
     /// V6.97.0 test-fix: 补 static let 定义
     static let xmarkCircleFill = "xmark.circle.fill"

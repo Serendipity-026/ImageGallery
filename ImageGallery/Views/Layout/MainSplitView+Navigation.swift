@@ -71,7 +71,7 @@ extension MainSplitView {
                     //   value: navTick — navigate 动作触发 bounce
                     //   跟 V6.96.23/24/25/26/27 同模式 (P2 polish 5 段统一)
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                    Label("后退", systemImage: "chevron.backward")
+                    Label("后退", systemImage: IconNames.chevronBackward)
                         .symbolEffect(.bounce.down, value: navTick)
                 }
                 .toolbarSymbolButton()
@@ -93,7 +93,7 @@ extension MainSplitView {
                     //   (前进 bounce 往左, 因为按钮 bounce 方向=弹回原位)
                     //   value: navTick — 跟 back 共享 trigger
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                    Label("前进", systemImage: "chevron.forward")
+                    Label("前进", systemImage: IconNames.chevronForward)
                         .symbolEffect(.bounce.down, value: navTick)
                 }
                 .toolbarSymbolButton()

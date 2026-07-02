@@ -36,7 +36,7 @@ struct KeyboardShortcutsSheet: View {
                         title: Copy.shortcutsSectionFile,
                         items: [
                             .init(icon: "square.and.arrow.down", label: Copy.shortcutsImportImage, keys: "⌘O"),
-                            .init(icon: "folder.badge.plus", label: Copy.shortcutsNewFolder, keys: "⌘N"),
+                            .init(icon: IconNames.folderBadgePlus, label: Copy.shortcutsNewFolder, keys: "⌘N"),
                             .init(icon: "square.and.arrow.up", label: Copy.shortcutsExportSelected, keys: "⌘E")
                         ]
                     )
@@ -55,14 +55,14 @@ struct KeyboardShortcutsSheet: View {
                             .init(icon: IconNames.listBullet, label: Copy.shortcutsViewList, keys: "⌥2"),
                             .init(icon: "calendar", label: Copy.shortcutsViewTimeline, keys: "⌥3"),
                             .init(icon: "eye", label: Copy.shortcutsQuickLook, keys: "⌘Y"),
-                            .init(icon: "arrow.up.left.and.arrow.down.right", label: Copy.shortcutsImmersive, keys: "⌘↩")
+                            .init(icon: IconNames.arrowUpLeftArrowDownRight, label: Copy.shortcutsImmersive, keys: "⌘↩")
                         ]
                     )
                     shortcutsSection(
                         title: Copy.shortcutsSectionSidebar,
                         items: [
-                            .init(icon: "sidebar.leading", label: Copy.shortcutsToggleSidebar, keys: "⌘\\"),
-                            .init(icon: "sidebar.right", label: Copy.shortcutsToggleDetail, keys: "⌃⌘D"),
+                            .init(icon: IconNames.sidebarLeading, label: Copy.shortcutsToggleSidebar, keys: "⌘\\"),
+                            .init(icon: IconNames.sidebarRight, label: Copy.shortcutsToggleDetail, keys: "⌃⌘D"),
                             .init(icon: IconNames.infoCircle, label: Copy.shortcutsToggleInfo, keys: "⌘I")
                         ]
                     )
@@ -77,8 +77,8 @@ struct KeyboardShortcutsSheet: View {
                     shortcutsSection(
                         title: Copy.shortcutsSectionNavigation,
                         items: [
-                            .init(icon: "arrow.left", label: Copy.shortcutsPrevPhoto, keys: "⌘["),
-                            .init(icon: "arrow.right", label: Copy.shortcutsNextPhoto, keys: "⌘]"),
+                            .init(icon: IconNames.arrowLeft, label: Copy.shortcutsPrevPhoto, keys: "⌘["),
+                            .init(icon: IconNames.arrowRight, label: Copy.shortcutsNextPhoto, keys: "⌘]"),
                             .init(icon: IconNames.plusMagnifyingglass, label: Copy.shortcutsZoomIn, keys: "⌘+"),
                             .init(icon: IconNames.minusMagnifyingglass, label: Copy.shortcutsZoomOut, keys: "⌘-"),
                             .init(icon: "1.magnifyingglass", label: Copy.shortcutsResetZoom, keys: "⌘0"),

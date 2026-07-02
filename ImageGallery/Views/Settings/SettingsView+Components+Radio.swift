@@ -48,7 +48,7 @@ struct PhotosRadioOption<Trailing: View>: View {
         //   Photos 真版 feedback: hover 给用户"可点"暗示, 不像 click 按钮那么重
         return Button(action: onTap) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Image(systemName: isSelected ? "circle.inset.filled" : "circle")
+                Image(systemName: isSelected ? IconNames.circleInsetFilled : "circle")
                     .font(Typography.subheadline)
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {

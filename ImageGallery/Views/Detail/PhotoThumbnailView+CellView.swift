@@ -125,7 +125,7 @@ extension PhotoCellContent {
                         .aspectRatio(aspectRatio, contentMode: .fill)
                         .overlay {
                             VStack(spacing: Spacing.xs) {
-                                Image(systemName: isRetrying ? "arrow.triangle.2.circlepath" : "arrow.clockwise.circle")
+                                Image(systemName: isRetrying ? IconNames.arrowTriangle2Circlepath : IconNames.arrowClockwiseCircle)
                                     .font(Typography.headline)
                                 Text(Copy.thumbnailRetry)
                                     // V6.95.33 (polish P1-5 残部): 11pt → 12pt captionPlus

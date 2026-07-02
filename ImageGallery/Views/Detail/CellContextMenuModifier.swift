@@ -177,7 +177,7 @@ struct CellContextMenuModifier: ViewModifier {
                     Label(Copy.revealInFinder, systemImage: IconNames.folder)
                 }
             } label: {
-                Label(Copy.contextMenuEdit, systemImage: "square.and.pencil")
+                Label(Copy.contextMenuEdit, systemImage: IconNames.squareAndPencil)
             }
 
             // MARK: - V6.95.15 (V-5 T4): 视图/编辑 submenu → 分享 显式分隔

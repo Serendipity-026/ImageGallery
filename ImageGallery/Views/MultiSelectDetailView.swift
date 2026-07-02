@@ -123,7 +123,7 @@ struct MultiSelectDetailView: View {
                     Button {
                         onBatchSetRating(0)
                     } label: {
-                        Label(Copy.clearRating, systemImage: "star.slash")
+                        Label(Copy.clearRating, systemImage: IconNames.starSlash)
                     }
                 } label: {
                     HStack {

@@ -82,7 +82,7 @@ struct TrashDetailView: View {
                 Button(role: .destructive) {
                     onPermanentDelete()
                 } label: {
-                    Label(Copy.permanentlyDeleteSelected, systemImage: "trash.fill")
+                    Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -97,7 +97,7 @@ struct TrashDetailView: View {
                 Button(role: .destructive) {
                     onEmptyTrash()
                 } label: {
-                    Label(Copy.emptyRecycleBinAction, systemImage: "trash.slash")
+                    Label(Copy.emptyRecycleBinAction, systemImage: IconNames.trashSlash)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderless)

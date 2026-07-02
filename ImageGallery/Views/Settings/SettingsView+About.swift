@@ -58,7 +58,7 @@ struct AboutSettingsView: View {
                     // V6.86.5: helpDocs row — icon questionmark.circle + title + arrow (V6.88.4 跟其他统一)
                     safeExternalLink(SettingsLinks.helpDocs) {
                         HStack(spacing: Spacing.sm) {
-                            Image(systemName: "questionmark.circle")
+                            Image(systemName: IconNames.questionmarkCircle)
                                 .foregroundStyle(.secondary)
                             Text(Copy.settingsHelpDocs)
                                 .foregroundStyle(.primary)
@@ -72,7 +72,7 @@ struct AboutSettingsView: View {
                     // V6.88.4: issueTracker row — icon exclamationmark.bubble + title + arrow
                     safeExternalLink(SettingsLinks.issueTracker) {
                         HStack(spacing: Spacing.sm) {
-                            Image(systemName: "exclamationmark.bubble")
+                            Image(systemName: IconNames.exclamationmarkBubble)
                                 .foregroundStyle(.secondary)
                             Text(Copy.settingsIssueTracker)
                                 .foregroundStyle(.primary)
