@@ -2,40 +2,41 @@
 //  ImmersivePhotoView.swift
 //  ImageGallery
 //
-//  沉浸式全屏看图。
+//  沉浸式全屏看图 (struct View 主 file)
 //  - 黑色背景，大图居中
 //  - 翻页（左/右方向键、按钮）
 //  - 顶部关闭按钮（Esc 退出）
 //  - 缩放：双击放大（V2.6+）
 //
-//  V4.57.0: 顶/底 chrome 升级 transl material pill
-//    之前：LinearGradient 黑色 60% → 透明 渐变带
-//    现在：Capsule + VisualEffectMaterial(.popover)——macOS Photos 实际风格
-//    仿 V4.45.0 + V4.47.0 popover transl material 范式
-//    （material = .popover, state = .followsWindowActiveState, blendingMode = .withinWindow）
+//  V6.153 拆 7 file (主 file 收口, 120 行)：
+//    - ImmersivePhotoView.swift (本 file, 120 行): 头 + 关联字段 + @State stored property
+//      + currentPhoto helper + var body { bodyContent } 1-line wrapper
+//    - ImmersivePhotoView+Body.swift (V6.152.1, 290 行): var bodyContent (252 行) —
+//      黑色背景 + 大图 + 进度条 + 浮层 + chrome overlay + 进入动画 主体
+//    - ImmersivePhotoView+ImageArea.swift (V6.152.1, 41 行): 1-line wrapper
+//      `var imageArea: some View { bodyContent }` (跟 V6.127 PhotoCellContent+Body 范式一致)
+//    - ImmersivePhotoView+Chrome.swift (192 行): 顶/底 chrome 渲染 (索引 + 文件名 + 关闭 + 进度条)
+//    - ImmersivePhotoView+ChromeStyle.swift (54 行): 顶/底 chrome transl material pill 样式
+//    - ImmersivePhotoView+ZoomAndLoad.swift (131 行): 缩放手势 (双击 / 捏合 / pan) + 异步大图加载
+//    - ImmersivePhotoView+Navigation.swift (94 行): 翻页 (左/右 hover 按钮 + 键盘方向键 + Esc 关闭)
+//    - ImmersivePhotoView+ZoomState.swift (V6.153.1, 31 行): var isZoomed + var zoomPercentText
+//      2 computed var (跟 V6.144 Copy 范式一致: 纯 computed var 抽段到独立 file)
 //
-//  V6.95.1 part 6 follow-up-5: 窗口细节打磨 (polish)
-//    - 顶部 chrome: 内容紧凑 (索引 + 文件名 + 关闭) + .help() tooltip + 居中最大宽度
-//    - 底部 chrome: 进度条对比度提升 (浅灰 base + accent tint progress)
-//    - 浮层 (overlay): 圆角 12pt + 阴影 16pt + 右边距 16pt + 响应式宽度
-//    - 浮层响应式: 窗口 ≥1400 ideal 360pt, 1000~1400 compact 280pt, <1000 隐藏
-//    - chrome 自动隐藏: 鼠标静止 0.5s 后 chrome 淡出, 移动后显示 (follow-up-6 加快)
-//    - 加载失败: 显示 retry 按钮 + 文件名, 不再仅静态 fallback
-//    - 进入动画: 大图 fade-in + 浮层 slide-in-from-trailing (1 次)
-//    - chrome 跟浮层互不重叠: 浮层贴右, chrome 居中或底部独立, 不冲突
+//  历史里程碑：
+//    V4.57.0: 顶/底 chrome 升级 transl material pill
+//      之前：LinearGradient 黑色 60% → 透明 渐变带
+//      现在：Capsule + VisualEffectMaterial(.popover)——macOS Photos 实际风格
+//      仿 V4.45.0 + V4.47.0 popover transl material 范式
+//      （material = .popover, state = .followsWindowActiveState, blendingMode = .withinWindow）
+//    V6.95.1 part 6 follow-up-5: 窗口细节打磨 (polish)
+//    V6.95.1 part 6 follow-up-11/12: macOS 原生感 polish (P0 + P1 + P2)
+//    V6.96.15 (P1-3): 收藏/评分 callback — Photos 真版快捷键 f/1-5/d
+//    V6.96.37: 改 @State internal — 跨 extension file 可见 (跟 V6.96.33.2 navTick 范式一致)
+//    V6.152.1: 抽 var bodyContent → +Body.swift 跨 file (跟 V6.127 PhotoCellContent+Body 范式一致)
+//    V6.153.1: 抽 var isZoomed + var zoomPercentText → +ZoomState.swift (本 file 136 → 120 行, -12%)
 //
-//  V6.95.1 part 6 follow-up-11: macOS 原生感 polish (P0 + P1)
-//    P0: chrome 加 1pt 高光描边 (顶 0.18 / 底 0.04), 所有 button 加 hover 反馈
-//    P0: 关闭按钮 22pt circle.fill → 12pt xmark + 24pt hover 背景
-//    P0: chevron 44pt circle.fill → 14pt chevron + 28pt hover 背景
-//    P0: 索引 22pt → 13pt (semibold rounded), 进度条宽度 120 → 100
-//    P1: 浮层 background VisualEffectMaterial → .thinMaterial (更通透)
-//    P1: 浮层圆角 14pt → 10pt (macOS Inspector 真版用 8~10pt)
-//
-//  V6.95.1 part 6 follow-up-12: macOS 原生感 polish (P2)
-//    P2-1: 大图左/右边缘 hover 翻页按钮 (QuickLook 风格) — 屏幕左右各 1/4 区域 hover 触发大圆形翻页按钮
-//    P2-3: Loading shimmer 改 Photos 风格 (centered spinner + 文件名, 替代当前全图 shimmer)
-//    (P2-2 contextMenu 因 sandbox 限制撤销 — 后续用 SwiftUI 原生 .contextMenu + URL 工具重新做)
+//  范式: struct View 主 file 收口, 抽 computed var 跨 file extension (V6.127 / V6.144 / V6.152.1 范式一致)
+//    0 业务逻辑改动, 0 调用方变化 (ImmersivePhotoView(photos:currentIndex:onDismiss:...) 直接 init OK)
 //
 
 import SwiftUI
