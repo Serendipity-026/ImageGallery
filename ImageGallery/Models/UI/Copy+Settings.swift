@@ -2,47 +2,39 @@
 //  Copy+Settings.swift
 //  ImageGallery
 //
-//  Copy enum Settings 微文案 (EmptyState + Storage + Settings + SidebarFilters + States 段)
-//  V6.41.2 (UI refactor): 从 Copy.swift 抽出 — 1 抽 560 行 (1-indexed 21-580)
+//  Copy enum Settings 微文案主 file — V6.136 收口
+//    V6.41.2 (UI refactor): 从 Copy.swift 抽出 — 1 抽 560 行
+//    V6.136 (i18n refactor): 14 个 MARK group 段中已抽 3 段到独立 file
+//      - V6.136.1 → Copy+EmptyState.swift (V6.08 EmptyState 段, 74 行, 41 个 let/func)
+//      - V6.136.2 → Copy+Storage.swift (V6.08 启动失败 + V6.12.15 + V6.12.18 段, 88 行)
+//      - V6.136.3 → Copy+Models.swift (V6.37.1 模型枚举 displayName 段, 59 行, 35 个 let/func)
+//    范式: enum Copy extension (跟 V6.41 Copy+Core / V6.41.1 Copy+UI 范式一致)
+//    跟 V6.119-135 阶段跨 file extension 范式一致
+//    0 业务逻辑改动, 0 调用方变化 (Copy.xxxxxx 直接访问 OK)
 //
-//  抽走段 (14 个 MARK group):
-//   - V6.08: PhotoGridEmptyState 文案 (整个文件 hardcoded → Copy 字典, 75+ let+func)
-//   - V6.08: ModelContainer 启动失败 (SwiftData 损坏 / schema 不兼容, 2 let+func)
-//   - V6.12.15: SettingsView + KeyboardShortcutsSheet + ImageGalleryApp 硬编码英文入库 (14 let+func)
-//   - V6.12.18: SettingsView / DetailView / ActiveFiltersBar / ContentViewModel 硬编码入库 (66 let+func)
-//   - V6.37.1: 模型枚举 displayName (SmartFolderRule / ImportLocation / ThemeMode / 60+ let)
-//   - V6.37.2: 详情面板 (20 let+func)
-//   - V6.37.3: Settings + Onboarding + 快捷键速查 (90 let+func)
-//   - V6.37.4: 侧栏 + 智能文件夹 (38 let+func)
-//   - V6.37.5: 选中操作条 + Toast + 上下文菜单 (16 let+func)
-//   - V6.37.6: 筛选 popover (13 let+func)
-//   - V6.37.7: 网格/列表/时间线 + 日期分组 (17 let+func)
-//   - V6.37.8: 空态 + 圈选提示 + 批量重命名 + TrashDetail hint (15 let+func)
-//   - V6.37.9: Models + ViewModels + Copy 自身修复收尾 (126 let+func)
+//  保留段 (8 个 MARK group, V6.37.2-9):
+//   - V6.37.2: 详情面板 (DetailView 配对, 19 行)
+//   - V6.37.3: Settings + Onboarding + 快捷键速查 (SettingsView 配对, 89 行, 65 个 let/func)
+//   - V6.37.4: 侧栏 + 智能文件夹 (SidebarView 配对, 37 行)
+//   - V6.37.5: 选中操作条 + Toast + 上下文菜单 (ActiveFiltersBar / ToastManager 配对, 15 行)
+//   - V6.37.6: 筛选 popover (FilterPopover 配对, 12 行)
+//   - V6.37.7: 网格/列表/时间线 + 日期分组 (PhotoGridView 配对, 16 行)
+//   - V6.37.8: 空态 + 圈选提示 + 批量重命名 + TrashDetail hint (多个 view 配对, 14 行)
+//   - V6.37.9: Models + ViewModels + Copy 自身修复收尾 (126 行, 36 个 let/func, 收口段)
 //
-//  范式: enum Copy extension (跟 V6.41 Copy+Core / V6.41.1 Copy+UI 范式一致)
-//   - 跟 V6.96.33.2 MainSplitView+Navigation 抽 navTick 范式一致
-//   - 0 业务逻辑改动, 0 调用方变化 (Copy.settingXxx / Copy.modelXxx / Copy.smartFolderXxx 等直接访问 OK)
-//
-//  V6.08: PhotoGridEmptyState 整个文件 hardcoded → Copy 字典 (i18n 收口)
-//  V6.12.15 / V6.12.18: Settings / DetailView / ActiveFiltersBar / ContentViewModel 硬编码英文入库
-//  V6.37.1 ~ V6.37.9: V6.37 i18n 批量入库 (R-13 a11y P2 主菜)
-//   - 模型枚举 displayName (V6.37.1): 跟 SwiftData @Model 配对
-//   - 详情面板 (V6.37.2): DetailView 配对
-//   - Settings + Onboarding + 快捷键速查 (V6.37.3): SettingsView / OnboardingView 配对
-//   - 侧栏 + 智能文件夹 (V6.37.4): SidebarView 配对
-//   - 选中操作条 + Toast + 上下文菜单 (V6.37.5): ActiveFiltersBar / ToastManager 配对
-//   - 筛选 popover (V6.37.6): FilterPopover 配对
-//   - 网格/列表/时间线 + 日期分组 (V6.37.7): PhotoGridView 配对
-//   - 空态 + 圈选提示 + 批量重命名 + TrashDetail hint (V6.37.8): 多个 view 配对
-//   - Models + ViewModels + Copy 自身修复 (V6.37.9): 收尾修复
+//  关联字段:
+//    - SwiftData @Model enum — Copy+Models.swift 配对
+//    - DetailView — Copy.detailXxx
+//    - SettingsView / OnboardingView / KeyboardShortcutsSheet — Copy+Storage.swift + 主 file V6.37.3
+//    - ActiveFiltersBar / ToastManager / ContentViewModel — Copy+Storage.swift + 主 file V6.37.5
+//    - FilterPopover — 主 file V6.37.6
+//    - PhotoGridView — Copy+Models.swift (dateSection) + 主 file V6.37.7
+//    - EmptyStateView / PhotoGridEmptyState — Copy+EmptyState.swift
 //
 
 import Foundation
 
 extension Copy {
-
-
 
     // MARK: - V6.37.2: 详情面板
     // DetailView 顶部导航按钮 .help tooltip
