@@ -20,7 +20,6 @@ extension FilterUnifiedPopoverController {
     //   required init?(coder:) 保留 (extension convenience init 合法, NSViewController 子类惯用)
 
 
-    required init?(coder: NSCoder) { fatalError("not implemented") }
 
     // MARK: - 视图生命周期
 

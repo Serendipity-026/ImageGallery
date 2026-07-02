@@ -179,7 +179,11 @@ struct PhotoGridView: View {
     }
 
 
-    private func recomputePhotos() {
+    // V6.169.19: gridHorizontalPadding 16pt 横向 padding 从 +Body 搬主 file (Swift 禁止 extension stored property)
+    let gridHorizontalPadding: CGFloat = 16
+
+    // V6.169.19: private -> internal — +Body 跨 file 调 (V6.169.18 漏 func)
+    func recomputePhotos() {
         // V4.36.6: 抽到 PhotoStats.filtered static helper——List/Timeline 视图共用
         photos = PhotoStats.filtered(
             allPhotos,

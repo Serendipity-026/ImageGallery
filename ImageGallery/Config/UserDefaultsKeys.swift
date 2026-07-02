@@ -68,6 +68,9 @@ enum UserDefaultsKeys {
     //   关闭: 系统默认 toolbar (跟 V6.85 现状一致)
     //   Photos 真版: Settings 切换 "Floating window" 风格
     static let floatingToolbar       = "floatingToolbar"
+    // V6.169.20: legacyMigrationFailed — V6.139 加的标志位, init() 启动期检测旧路径升级失败设 true, ContentViewModel 启动时弹 toast
+    //   之前 V6.169.16 修 Settings+Init 时引用了这个 key 但 UserDefaultsKeys 没建字段, 编译器之前 sandbox swiftc 不验证, Xcode 26.6 报"no member"
+    static let legacyMigrationFailed = "legacyMigrationFailed"
 
     // MARK: - Recent photos (V4.36.x: File > Open Recent 菜单)
     static let recentPhotosPaths = "recentPhotos.paths"

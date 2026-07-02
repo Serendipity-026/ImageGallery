@@ -48,6 +48,11 @@ final class FilterUnifiedPopoverController: NSViewController {
 
     required init?(coder: NSCoder) { fatalError("not implemented") }
 
+    // V6.169.19: 2 stored 从 +Setup 搬回主 file (V6.169.18 漏搬, Xcode 报 stored in extension)
+    var onStateChange: ((FilterState) -> Void)?
+    // V5.63-2: scrollView 引用——viewDidLayout 用, 替代脆弱的 view.subviews.first?.subviews.first 链
+    weak var scrollView: NSScrollView?
+
     // MARK: - 子视图引用 (V6.169.17: 6 stored 从 +Setup 搬回)
      var categoryRows: [FilterCategory: CategoryRowView] = [:]
     // V5.62-2: button 引用——updateState 同步视觉

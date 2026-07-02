@@ -149,9 +149,8 @@ extension PhotoGridView {
     // V5.39.2: grid 左右侧栏间距——避免 thumbnails 贴 sidebar/status bar
     //   之前 V5.28 edge-to-edge (无 padding)——cell 直接顶到侧栏边缘
     //   用户反馈"缩略图和左右侧栏距离太近, 视觉压迫"
+    // V6.169.19: gridHorizontalPadding 搬主 file (Swift 禁止 extension stored property, V6.169.18 漏扫常量)
     //   16pt 横向 padding: cell 距侧栏 16pt 留白, 视觉舒适
-    //   同步从 availableWidth 减 2×16pt, cell 实际宽度按 padded area 算
-    private let gridHorizontalPadding: CGFloat = 16
 
     @ViewBuilder
     private var photoGrid: some View {

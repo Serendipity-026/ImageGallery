@@ -113,7 +113,8 @@ final class ImageGalleryUndoManager {
     }
 
     // 更新发布状态
-    private func updateState() {
+    // V6.169.19: private -> internal — +Actions 跨 file 调 (V6.169.18 漏 func)
+    func updateState() {
         canUndo = !undoStack.isEmpty
         canRedo = !redoStack.isEmpty
         undoDescription = undoStack.last?.description ?? ""

@@ -18,15 +18,9 @@
 import AppKit
 
 extension FilterUnifiedPopoverController {
-    // MARK: - 回调
+    // V6.169.19: 2 stored (onStateChange / scrollView) 搬主 file (Swift 禁止 extension stored property, V6.169.18 漏修)
+    //   onStateChange 闭包默认 nil; scrollView weak 引用同 stored 限制
 
-    var onStateChange: ((FilterState) -> Void)?
-
-    // V6.169.17: 2 stored (filterState / expandedSection) 从 +Setup 搬主 file (Swift 禁止 extension stored property, V6.157.1 漏修)
-    //   filterState 是 init 主入口, expandedSection 跟 V5.65 private(set) 一起搬
-    // V5.63-2: 存 scrollView 引用——viewDidLayout 直接用, 替代脆弱的 view.subviews.first?.subviews.first 链
-    //   weak var 在 extension 合法 (Swift 只禁 stored property, 不禁 weak 修饰), 保留在 +Setup
-    private weak var scrollView: NSScrollView?
 
     // MARK: - 配置常量
 

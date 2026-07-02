@@ -116,8 +116,9 @@ struct SidebarView: View {
     //   取消后再开旧值会残留, placeholder 不一致
     @State private var showingNewFolderAlert = false
     @State private var showingNewTagAlert = false
-    @State private var newFolderName = ""
-    @State private var newTagName = ""
+    // V6.169.19: private -> internal — +CRUD 跨 file 调 (V6.169.18 漏扫 @State 字段)
+    @State var newFolderName = ""
+    @State var newTagName = ""
 
     // 拖拽目标高亮
     @State private var dropTargetFolderID: UUID?

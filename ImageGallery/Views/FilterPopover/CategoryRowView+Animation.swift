@@ -24,7 +24,8 @@ extension CategoryRowView {
     ///   原因: 9pt chevron.right 旋转 90° 视觉重量从'右'挪到'下', 用户感知像'箭头左移'
     ///   改用 chevron.down 系统 symbol 直接替换, 状态视觉 = 图标本身 (Photos 风格)
     ///   0.18s 动画期用 NSImageView animator 走 alpha 渐变 (image swap 一帧完成无中间态)
-    private func animateChevronRotation() {
+    // V6.169.19: private -> internal — 主 file didSet 调 (V6.141 抽 file 漏改 access, V6.169.18 漏 func 只改 field)
+    func animateChevronRotation() {
         let targetSymbol = isExpanded ? "chevron.down" : "chevron.right"
         // V6.95.22 (V-6 P1 T8): 0.18 → 0.20 — 跟 section expand/collapse 时长对齐
         //   避免 section 0.20s + chevron fade 0.18s 结束点错开 20ms 的微小错拍

@@ -25,7 +25,8 @@ extension CategoryRowView {
     ///   V5.63-2: expanded 态新加——6% accent bg (轻量高亮) + primary chevron
     ///   active 态保持 V5.9 (85% accent, 保留以备子 popover 模式)
     ///   颜色: 背景 / icon / title / chevron
-    private func updateAppearance() {
+    // V6.169.19: private -> internal — 主 file didSet 调 (V6.141 抽 file 漏改 access, V6.169.18 漏 func 只改 field)
+    func updateAppearance() {
         if isExpanded {
             // Expanded 态 (V5.63-2): 6% accent bg + primary 前景——轻量高亮
             //   不复用 V5.9 active 态 (85% accent 太重, 与 Photos 风格不符)

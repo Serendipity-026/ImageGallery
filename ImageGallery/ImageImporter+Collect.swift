@@ -22,7 +22,8 @@ import CryptoKit
 
 extension ImageImporter {
     /// 递归收集所有图片文件
-    private func collectFiles(at url: URL, into collection: inout [URL]) {
+    // V6.169.19: private -> internal — 跨 +Import 调 (V6.142.4 抽 file 漏改 access)
+    func collectFiles(at url: URL, into collection: inout [URL]) {
         // V6.09: 防 symlink 循环——FileManager.enumerator 默认递归 + 本函数又递归,
         //   拖入含 symlink 自身环的文件夹会无限递归栈溢出。用 visited Set 跟踪已访问的
         //   规范化路径 (resolvingSymlinksInPath 解析 symlink), 命中即跳过
@@ -55,7 +56,8 @@ extension ImageImporter {
 
     /// V6.95.0: async 后台 hash — importURLs 走 MainActor (modelContext 限制) 但
     ///   SHA256 大文件读盘计算卸到 Task.detached, 不阻塞主线程
-    private static func computeFileHashAsync(at url: URL) async -> String? {
+    // V6.169.19: private static -> internal — 跨 +Import 调 (V6.142.4 抽 file 漏改 access)
+    static func computeFileHashAsync(at url: URL) async -> String? {
         await Task.detached(priority: .userInitiated) {
             var hasher = SHA256()
             guard let handle = try? FileHandle(forReadingFrom: url) else { return nil as String? }
