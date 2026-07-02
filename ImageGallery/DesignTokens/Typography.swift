@@ -5,17 +5,21 @@
 //  V6.101.0 (P1-b): 从 DesignTokens.swift 拆出。
 //  语义化字体层级 (V3.1 NEW): caption/body/title/... 全 app 统一引用。
 //
+//  V6.164 Typography 拆分史 (3 file, 业务 204 → 130, -36%):
+//  1. Typography.swift (本 file): 头 + enum namespace + 通用 18 token (semantic / 场景 / emptyState / hero / year / detail / date / sectionChevron)
+//  2. +ChromeOverlay.swift (V6.164.1, 39 行): chrome 浮层 5 token — ImmersivePhotoView 浮层专用
+//  3. +Sidebar.swift (V6.164.2, 40 行): sidebar 3 token + V6.78 section header 孤儿注释
+//
+//  设计原则：
+//  - 标题用 .rounded（SF Pro Rounded），更友好亲切
+//  - 数字用 .monospacedDigit()，宽度稳定不抖
+//  - V5.45: 按"场景"扩展 token（不按"权重"）——保证每个视觉场景都有专用 token
+//  - V6.95.3+: 补 5 个 semantic font token — 收口 51 处字面量
+//
 
 import SwiftUI
-// MARK: - 字体（V3.1 NEW：语义化字体层级）
-//
-// 设计原则：
-// - 标题用 .rounded（SF Pro Rounded），更友好亲切
-// - 数字用 .monospacedDigit()，宽度稳定不抖
-// - V5.45: 按"场景"扩展 token（不按"权重"）——保证每个视觉场景都有专用 token
-//   之前 7 个 token 太通用, 实际场景里 11+ 处写死 .system(size: ...) 散落
-//   增 6 个场景化 token 后, 13 个 token 全覆盖 codebase 所有字号
 
+// MARK: - 字体（V3.1 NEW：语义化字体层级）
 enum Typography {
     /// V6.33.2: 二级标题（多选计数等，比 title 略大）— semantic font
     ///   Font.title macOS 14+ 默认 22pt medium, 跟 V6.33.1 之前 22pt medium 一致
