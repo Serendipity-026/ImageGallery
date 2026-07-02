@@ -2,29 +2,41 @@
 //  CategoryRowView.swift
 //  ImageGallery
 //
-//  V4.83.0 NEW: 顶层 FilterPopover 4 类别行视图
-//    FilterPopover 拆 2 层 popover 重构——顶层 4 类别入口
-//    每个 row 显示：icon + 标题 + count badge + chevron
+//  V6.141 (CategoryRowView 拆分): NSView 子类 1 file 拆 4 file
+//    V6.141.1 → +State.swift (3 func: update + setActive + setExpanded, 59 行)
+//    V6.141.2 → +Animation.swift (2 func: animateChevronRotation + applyChevronSymbol, 50 行)
+//    V6.141.3 → +Appearance.swift (1 func: updateAppearance, 56 行)
+//    V6.141.3 → 主 file 收口 — 头注释 + 关联字段
 //
-//  范式：
-//    - 40pt 高（V4.79.0 categoryRowHeight, V5.63-3: 32→40——更易点击 target + 视觉 breathing）
-//    - icon 15pt（V4.79.0 categoryRowIconSize）
-//    - chevron 9pt（V4.79.0 categoryRowChevronSize）
-//    - count badge 10pt 数字 + 16pt 高（V4.79.0 countBadgeSize/Height, V5.63-3: 11→10pt 更轻）
-//    - 0 激活时 count badge 隐藏
+//  V4.83.0 NEW: 顶层 FilterPopover 4 类别行视图 (FilterPopover 拆 2 层 popover 重构)
+//  V5.9: 三态视觉锤 (macOS Photos 选中风格: hover / active / has-filter via count badge)
+//    V5.63-2: expanded 态新加——6% accent bg 轻量高亮
+//    V5.63-3: 32→40pt 高, 11→10pt count badge 数字
+//  V5.68: 改 image swap (不再用 frameCenterRotation 旋转), 改用 chevron.down 系统 symbol 替换
+//  V6.95.22 (V-6 P1 T8): 0.18 → 0.20 — 跟 section expand/collapse 时长对齐
 //
-//  Why NSView 子类（而非 NSStackView 内嵌 NSButton）：
+//  Why NSView 子类 (而非 NSStackView 内嵌 NSButton):
 //    - 子 popover 需要 row 作 anchor——NSView 能直接给 popover.show(relativeTo:of:)
 //    - 内部结构稳定，外部只需 update(count:summary:) 增量更新
 //
-//  V5.9: 三态视觉锤（macOS Photos 选中风格）
-//    1. 默认：  透明背景 + secondary icon/text
-//    2. Hover： 10% labelColor 背景 + primary icon/text
-//    3. Active：85% accent 背景 + 白 icon/text（子 popover 打开中）
-//    之前只有 cursor 变化——行点击无任何视觉反馈
+//  范式 (跟 V6.119-140 一致): NSView 跨 file extension 抽业务 func 段
+//    - stored property / @State 不能跨 file extension (NSView 范式限制)
+//    - 业务 func 可以跨 file extension 抽 (跟 SwiftUI View 范式一致)
+//
+//  主 file 现在: CategoryRowView 头 (stored property + @State + init + 子视图 + 鼠标事件 + Hover 检测)
+//    6 业务 func 抽 3 file (3+2+1 业务分组: state / animation / appearance)
+//
+//  关联字段:
+//    - 3 业务 func 段 (CategoryRowView+{State,Animation,Appearance}.swift)
+//    - FilterCategory enum (主 file) — 4 类别 (folder / tag / shape / rating)
+//    - countBadge / countBadgeBg / backgroundLayer / iconView / titleLabel / chevronView (主 file NSView 子视图)
+//    - isActive / isExpanded / isHovered / currentChevronSymbol (主 file 状态)
+//    - PopoverStyle.categoryRowCountBadgeOpacity (DesignTokens)
+//    - Copy.filterCategoryXxx (i18n, Models/UI/Copy+Storage.swift V6.136.2 抽)
 //
 
 import AppKit
+
 
 /// V4.83.0: 顶层 popover 4 类别入口行视图
 ///   V5.9: 三态视觉锤（hover / active / has-filter via count badge）
@@ -187,39 +199,6 @@ final class CategoryRowView: NSView {
 
 
 
-    /// V5.9 + V5.63-2: 四态视觉更新
-    ///   优先级: expanded > active > hover > default
-    ///   V5.63-2: expanded 态新加——6% accent bg (轻量高亮) + primary chevron
-    ///   active 态保持 V5.9 (85% accent, 保留以备子 popover 模式)
-    ///   颜色: 背景 / icon / title / chevron
-    private func updateAppearance() {
-        if isExpanded {
-            // Expanded 态 (V5.63-2): 6% accent bg + primary 前景——轻量高亮
-            //   不复用 V5.9 active 态 (85% accent 太重, 与 Photos 风格不符)
-            backgroundLayer.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.06).cgColor
-            iconView.contentTintColor = .labelColor
-            titleLabel.textColor = .labelColor
-            chevronView.contentTintColor = .labelColor  // chevron 高亮 (旋转 90° 后更明显)
-        } else if isActive {
-            // Active 态 (V5.9): 85% accent bg + 白前景 (macOS Photos 选中风格)
-            backgroundLayer.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.85).cgColor
-            iconView.contentTintColor = .white
-            titleLabel.textColor = .white
-            chevronView.contentTintColor = .white
-        } else if isHovered {
-            // Hover 态: 10% labelColor bg + primary 前景
-            backgroundLayer.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.10).cgColor
-            iconView.contentTintColor = .labelColor
-            titleLabel.textColor = .labelColor
-            chevronView.contentTintColor = .secondaryLabelColor
-        } else {
-            // 默认态: 透明 bg + secondary 前景
-            backgroundLayer.layer?.backgroundColor = .clear
-            iconView.contentTintColor = .secondaryLabelColor
-            titleLabel.textColor = .labelColor
-            chevronView.contentTintColor = .secondaryLabelColor
-        }
-    }
 
     // MARK: - 鼠标事件
 
