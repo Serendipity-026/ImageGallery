@@ -9,8 +9,13 @@
 import Foundation
 
 enum SortOption: String, CaseIterable, Identifiable {
+    // V6.176.6: 显式 defaultValue (跟 TrashRetentionDays / AppearanceMode / ThumbnailLayoutMode / ExportFormat 范式一致)
+    //   真版 default = .filenameAsc (Settings.swift L71: var sortOption: String = SortOption.filenameAsc.rawValue)
+    //   跟 enum 内部 L11 "↓ 最新优先（默认）" 注释矛盾 (历史包袱, 注释旧; 真版是 filenameAsc)
+    static let defaultValue: SortOption = .filenameAsc
+
     // 导入时间
-    case importedAtDesc   // ↓ 最新优先（默认）
+    case importedAtDesc   // ↓ 最新优先（注释旧; 真版 default 见 defaultValue = .filenameAsc）
     case importedAtAsc    // ↑ 最早优先
 
     // 文件名
