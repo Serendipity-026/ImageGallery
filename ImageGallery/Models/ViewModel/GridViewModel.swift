@@ -114,9 +114,9 @@ final class GridViewModel {
     var recentSearches: [String] = []
     // V6.169.8: 3 stored cache 字段从 +Stats.swift 搬回主 file (Swift 禁止 extension stored)
     /// V6.38.1 (P0 perf): selectedPhotosInVisible cache — 12 处 caller O(1) 命中
-    @ObservationIgnored private var cachedSelectedInVisible: [Photo] = []
-    @ObservationIgnored private var cachedSelectedInVisibleKey: Int = 0
-    @ObservationIgnored private var selectedInVisibleCacheValid: Bool = false
+    @ObservationIgnored var cachedSelectedInVisible: [Photo] = []  // V6.169.9: internal 跨 +Stats 访问
+    @ObservationIgnored var cachedSelectedInVisibleKey: Int = 0  // V6.169.9: internal 跨 +Stats 访问
+    @ObservationIgnored var selectedInVisibleCacheValid: Bool = false  // V6.169.9: internal 跨 +Stats 访问
 
     // MARK: - 选中派生
 
