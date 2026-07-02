@@ -177,22 +177,6 @@ final class ImageGalleryUndoManager {
     }
 }
 
-// MARK: - SwiftUI Environment 集成
-
-/// 让任何子 View 通过 @Environment 拿到 undoManager
-/// （V3.5 Phase 2：被 DetailView 的"添加/移除标签"、"重命名" 撤销逻辑使用）
-private struct UndoManagerEnvironmentKey: EnvironmentKey {
-    @MainActor static let defaultValue: ImageGalleryUndoManager? = nil
-}
-
-extension EnvironmentValues {
-    /// 撤销/重做管理器（可选，调用前需检查 nil）
-    var undoManager: ImageGalleryUndoManager? {
-        get { self[UndoManagerEnvironmentKey.self] }
-        set { self[UndoManagerEnvironmentKey.self] = newValue }
-    }
-}
-
 // MARK: - FocusedValue 桥接（V4.7.0 NEW：让 Edit menu commands 访问 undoManager）
 //
 // SwiftUI commands 修饰符在 Scene 层级运行，无法直接拿到 ContentView 的 @State undoManager。
