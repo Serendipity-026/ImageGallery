@@ -100,49 +100,6 @@ extension Copy {
     // MARK: - V6.37.9: Models + ViewModels + Copy 自身修复收尾
     // GridViewModel — sidebar enum case + status text + 各种 toast
     // V6.94.1: Markup (PencilKit 标注) i18n keys — P0 #3
-    //   跟 undoRotate 同 pattern — %lld 张照片 (虽然 markup 实际只 1 张, 但统一 pattern)
-    static func undoMarkup(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "undoMarkup", defaultValue: "标注 %lld 张照片"), count)
-    }
-    /// V6.138: 标注保存失败 toast (context.save 抛错, 数据没写进 SwiftData)
-    ///   callback 由 MarkupService.applyMarkup 触发, MarkupSheet 接 ContentViewModel 后转 toast
-    static var markupSaveFailed: String {
-        String(localized: "markupSaveFailed", defaultValue: "标注保存失败")
-    }
-    /// V6.139: 旧默认导入位置 (V6.39.1 存 file:// 绝对路径) → security-scoped bookmark 迁移失败
-    ///   启动时检测, Settings.init() 写 legacyMigrationFailed=true, ContentViewModel.checkLegacyMigrationFailed 弹 toast
-    ///   "默认导入位置无法迁移, 请在偏好设置中重新选择"
-    static var legacyImportLocationMigrationFailed: String {
-        String(localized: "legacyImportLocationMigrationFailed", defaultValue: "旧版默认导入位置无法迁移, 请在偏好设置中重新选择")
-    }
-    static var markupMenu: String {
-        String(localized: "markupMenu", defaultValue: "标注...")
-    }
-    static var markupSheetDone: String {
-        String(localized: "markupSheetDone", defaultValue: "完成")
-    }
-    static var markupSheetCancel: String {
-        String(localized: "markupSheetCancel", defaultValue: "取消")
-    }
-    // V6.94.1: MarkupTool.localized label — 4 个工具 (pen/marker/eraser/lasso)
-    static func markupTool(_ rawValue: String) -> String {
-        switch rawValue {
-        case "pen":    return String(localized: "markupToolPen", defaultValue: "钢笔")
-        case "marker": return String(localized: "markupToolMarker", defaultValue: "记号笔")
-        case "eraser": return String(localized: "markupToolEraser", defaultValue: "橡皮擦")
-        case "lasso":  return String(localized: "markupToolLasso", defaultValue: "套索")
-        default:       return rawValue
-        }
-    }
-
-    // speak 反馈 (含 filename %@)
-    static func speakOnePhoto(_ filename: String) -> String {
-        String.localizedStringWithFormat(String(localized: "speakOnePhoto", defaultValue: "已选 1 张照片，文件名 %@"), filename)
-    }
-    static func speakMultiplePhotos(_ count: Int, firstFilename: String) -> String {
-        String.localizedStringWithFormat(String(localized: "speakMultiplePhotos", defaultValue: "已选 %lld 张照片，第一张 %@"), count, firstFilename)
-    }
-    // undo descriptions (delete 1/多)
     static let undoDeleteOne = String(localized: "undoDeleteOne", defaultValue: "删除 1 张照片")
     static func undoDeleteMany(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoDeleteMany", defaultValue: "删除 %lld 张照片"), count)
