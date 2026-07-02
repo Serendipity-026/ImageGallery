@@ -115,7 +115,7 @@ struct PhotoGridView: View {
 
     // ─── 综合筛选 ───
     // V3.6.5: 从 computed property 改为 @State 缓存 + filterSignature 失效
-    @State private var photos: [Photo] = []
+    @State var photos: [Photo] = []  // V6.169.3: 改 internal 跨 +CellFrames 访问
     // V5.39.7: 重排刷新 trigger——拖拽重排后增 UUID, .onChange 触发 recomputePhotos
     //   @Model 对象的 sortOrder 字段已变, 但 @State photos 是引用快照
     //   需 trigger 变更触发 .onChange → recomputePhotos 重 fetch + 重排

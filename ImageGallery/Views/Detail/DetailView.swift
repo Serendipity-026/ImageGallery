@@ -77,7 +77,7 @@ struct DetailView: View {
     @State private var showingDeleteConfirm = false
     @State private var showingRenameAlert = false
     @State private var newTagName = ""
-    @State private var newFileName = ""
+    @State var newFileName = ""  // V6.169.3: 改 internal 跨 +Mutations 访问
     // V6.58 (audit P1.3): renameTarget 在 alert-open 时 capture 当前 photo,
     //   避免 ← → 切换 photo 后 newFileName 还指向旧照片导致 rename 错照片
     @State var renameTarget: Photo? = nil  // V6.169.2: 改 internal 跨 +Mutations 访问
