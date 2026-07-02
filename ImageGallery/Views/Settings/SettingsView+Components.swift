@@ -20,64 +20,6 @@ import AppKit
 ///   圆圈 + label (14pt regular) + description (11pt)
 ///   Photos 选中态: 实心圆点 (蓝) — 用 SF Symbol circle.inset.filled
 ///   未选中: 空圆圈 — SF Symbol circle
-struct PhotosRadioOption<Trailing: View>: View {
-    let title: String
-    let description: String?
-    let isSelected: Bool
-    let onTap: () -> Void
-    @ViewBuilder let trailing: (() -> Trailing)?
-    // V6.58 (audit P1.6 follow-up): @State 提到 struct 字段
-    @State private var isHovered = false
-
-    init(
-        title: String,
-        description: String? = nil,
-        isSelected: Bool,
-        onTap: @escaping () -> Void,
-        @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
-    ) {
-        self.title = title
-        self.description = description
-        self.isSelected = isSelected
-        self.onTap = onTap
-        self.trailing = trailing
-    }
-
-    var body: some View {
-        // V6.45: hover state — radio option 在鼠标悬停时背景微微变深
-        //   Photos 真版 feedback: hover 给用户"可点"暗示, 不像 click 按钮那么重
-        return Button(action: onTap) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Image(systemName: isSelected ? "circle.inset.filled" : "circle")
-                    .font(Typography.subheadline)
-                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(title)
-                        .font(Typography.body)
-                        .foregroundStyle(.primary)
-                    if let description {
-                        Text(description)
-                            .font(Typography.caption)
-                            .foregroundStyle(Surface.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: Spacing.md)
-                if let trailing {
-                    trailing()
-                }
-            }
-            .padding(.horizontal, Spacing.xs)
-            .padding(.vertical, Spacing.xxs)
-            .background(
-                isHovered && !isSelected ? Surface.hover : .clear,
-                in: RoundedRectangle(cornerRadius: Radius.sm)
-            )
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-    }
-}
 
 /// V6.43: Photos 风格 checkbox — SF Symbol 模拟 macOS Sonoma+ 蓝填充框
 ///   选中: `checkmark.square.fill` (蓝底白勾)
