@@ -26,22 +26,6 @@
 import Foundation
 
 extension Copy {
-    // MARK: - V6.37.5: 选中操作条 + Toast + 上下文菜单
-    // V6.71 (取消 ContextualSelectionBar): 删 11 个 miniToolbar* key — ContextualSelectionBar.swift 已删
-    //   复用 Copy.tagLabel / Copy.delete / Copy.selectedCount / Copy.sidebarUnfiled / Copy.create (不变)
-    //   Copy.more 保留 (跟 contextual 无关, 是通用 label)
-    // ToastView — undo/close .help (含 ⌘Z glyph)
-    //   注: 复用 Copy.undo ("撤销") 给主 Text, .help 单独走新 key 保留快捷键 glyph
-    static let toastUndoHelp = String(localized: "toastUndoHelp", defaultValue: "撤销 (⌘Z)")
-    static let toastCloseHelp = String(localized: "toastCloseHelp", defaultValue: "关闭")
-    // CellContextMenuModifier — 3 tier 分组 (视图 / 编辑 / 分享) + 旋转 submenu
-    static let contextMenuRotateLeft = String(localized: "contextMenuRotateLeft", defaultValue: "向左旋转")
-    static let contextMenuRotateRight = String(localized: "contextMenuRotateRight", defaultValue: "向右旋转")
-    static let contextMenuRotateSubmenu = String(localized: "contextMenuRotateSubmenu", defaultValue: "旋转")
-    static let contextMenuViewSubmenu = String(localized: "contextMenuViewSubmenu", defaultValue: "视图")
-    static let contextMenuEdit = String(localized: "contextMenuEdit", defaultValue: "编辑")
-    static let contextMenuShare = String(localized: "contextMenuShare", defaultValue: "分享")
-
     // MARK: - V6.37.6: 筛选 popover
     // FilterCategory — 4 个筛选维度类别 label
     //   注: 复用 Copy.tagLabel ("标签"), Copy.filter ("筛选"), Copy.sidebarAll ("全部")
