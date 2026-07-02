@@ -34,33 +34,6 @@ import Foundation
 
 extension Copy {
 
-    // MARK: - 视图模式 (V5.50-4 扩展——菜单用全名，区别于设置面板的 "网格" 简称)
-    static let viewModeGridFull = String(localized: "viewModeGridFull", defaultValue: "缩略图视图")
-    static let viewModeListFull = String(localized: "viewModeListFull", defaultValue: "列表视图")
-    static let viewModeTimelineFull = String(localized: "viewModeTimelineFull", defaultValue: "时间线视图")
-
-    // MARK: - 应用菜单 (V5.50-4 扩展)
-    static let quickLook = String(localized: "quickLook", defaultValue: "快速查看")
-    static let previousPhoto = String(localized: "previousPhoto", defaultValue: "上一张")
-    static let nextPhoto = String(localized: "nextPhoto", defaultValue: "下一张")
-    static let clearMenu = String(localized: "clearMenu", defaultValue: "清空菜单")
-    static let noRecentFiles = String(localized: "noRecentFiles", defaultValue: "无最近文件")
-    static func recentFile(index: Int, filename: String) -> String { String.localizedStringWithFormat(String(localized: "recentFile", defaultValue: "%lld. %@"), index, filename) }
-
-    // MARK: - Confirm 按钮 (V5.50-4 扩展)
-    static let empty = String(localized: "empty", defaultValue: "清空")
-    static let skipAll = String(localized: "skipAll", defaultValue: "全部跳过（保留现有）")
-    static let importAll = String(localized: "importAll", defaultValue: "全部导入（可能重复）")
-    static let deleteConfirmTitle = String(localized: "deleteConfirmTitle", defaultValue: "确定要删除这张图片吗？")
-    // V6.09: alert title 入库——之前 DetailView:126 hardcoded
-    static let renamePhotoTitle = String(localized: "renamePhotoTitle", defaultValue: "重命名")
-
-    // MARK: - 输入框 (V5.50-4 扩展)
-    static let tagNamePlaceholder = String(localized: "tagNamePlaceholder", defaultValue: "标签名称")
-    // V6.11: DetailView:127 新文件名 placeholder 入库
-    static let newFileNamePlaceholder = String(localized: "newFileNamePlaceholder", defaultValue: "新文件名")
-    // V6.11: DetailView:395 .help 文案入库
-    static let addTag = String(localized: "addTag", defaultValue: "添加标签")
 
     // MARK: - 排序 (V5.50-5 扩展)
     /// 7 个 label (含方向箭头) —— SortOption.label
