@@ -40,26 +40,6 @@ class MarkupCanvasView: NSView {
     override func mouseDragged(with event: NSEvent) { continueStroke(at: event.locationInWindow) }
     override func mouseUp(with event: NSEvent) { endStroke() }
 
-    private func startStroke(at windowPoint: NSPoint) {
-        let p = convert(windowPoint, from: nil)
-        // V6.95.27 (V-6 P2 T14): 新操作开始 → 清空 redoStack
-        //   标准 undo/redo 范式: 一旦用户画了新笔, redo 链失效
-        redoStack.removeAll()
-        paths.append(MarkupPath(tool: currentTool, color: currentColor, points: [p]))
-        needsDisplay = true
-    }
-
-    private func continueStroke(at windowPoint: NSPoint) {
-        let p = convert(windowPoint, from: nil)
-        guard !paths.isEmpty else { return }
-        paths[paths.count - 1].points.append(p)
-        needsDisplay = true
-        onChange?()
-    }
-
-    private func endStroke() {
-        onChange?()
-    }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
