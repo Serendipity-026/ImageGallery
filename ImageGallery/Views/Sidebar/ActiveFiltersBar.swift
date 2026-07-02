@@ -112,42 +112,6 @@ struct ActiveFiltersBar: View {
             .background(.bar)
         }
     }
-    @ViewBuilder
-    private func chip(icon: String, label: String, onRemove: @escaping () -> Void) -> some View {
-        HStack(spacing: Spacing.xs) {
-            Image(systemName: icon)
-                .font(Typography.caption2)
-            Text(label)
-                .font(Typography.caption)
-            Button(action: onRemove) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(Typography.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .help(Copy.activeFiltersRemoveFilterTooltip)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        // V6.52 (design polish): 单 chip 保留 accent.opacity(0.15) — "已激活" 视觉锤
-        //   跟 grouped menu 的 .quaternary 容器色形成对比:
-        //   - 单 chip = "已激活" (accent 实色暗示激活状态)
-        //   - grouped menu = "容器 (可展开)" (.quaternary 暗示中性容器)
-        .background(Surface.selected(for: colorScheme))
-        .clipShape(Capsule())
-        // V4.56.0: chip 渐出过渡——filterState 变化时（chip 从 ForEach 移除）触发
-        //   仿 V3.6.38 多选 ✓ 圆点 .transition(.scale.combined(with: .opacity))
-        .transition(.scale(scale: 0.8).combined(with: .opacity))
-    }
-
-    // MARK: - 名称查找 helper
-
-    private func folderName(for id: UUID) -> String? {
-        allFolders.first(where: { $0.id == id })?.name
-    }
-    private func tagName(for id: UUID) -> String? {
-        allTags.first(where: { $0.id == id })?.name
-    }
 }
 
 #Preview {
