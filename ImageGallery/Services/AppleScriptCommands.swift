@@ -108,57 +108,6 @@ extension Notification.Name {
 
 }
 
-// MARK: - Command 1: OpenCommand (.sdef `open` command)
-//   AppleScript: tell application "ImageGallery" to open POSIX file "/x/y.jpg"
-//   行为: 把文件 URL 通过 imagegallery:// URL scheme 重新路由
-//   (V-7 P4 + V-7.5 已建好的 URL scheme handler 复用, 不重写 navigation 逻辑)
-@objc(OpenCommand)
-final class OpenCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
-        // V6.95.53 (V-8 P4): 缺 directParameter → 抛 -1701 parameter missing
-        //   跟 macOS Photos 真版 AppleScript 行为对齐
-        guard let directParameter = directParameter else {
-            Logger.app.error("V6.95.53: OpenCommand 缺 directParameter")
-            setScriptError(.parameterMissing, message: "open command requires a file path or list of files")
-            return nil
-        }
-        // 解析 file URL (可能是单 file 或 list of files)
-        let urls: [URL] = {
-            if let url = directParameter as? URL {
-                return [url]
-            } else if let path = directParameter as? String {
-                return [URL(fileURLWithPath: path)]
-            } else if let descriptor = directParameter as? NSAppleEventDescriptor {
-                // NSAppleEventDescriptor 解析 list of files
-                return descriptor.coerce(toDescriptorType: typeAEList).flatMap { list in
-                    (0..<list.numberOfItems).compactMap { i in
-                        list.atIndex(i + 1)?.stringValue.flatMap { URL(fileURLWithPath: $0) }
-                    }
-                } ?? []
-            }
-            return []
-        }()
-
-        // V6.95.53 (V-8 P4): 检查每个 URL 是否存在, 不存在 → -43 file not found
-        //   Photos 真版 PhotosImport 同样行为: 文件不存在抛 -43
-        for url in urls where !FileManager.default.fileExists(atPath: url.path) {
-            Logger.app.error("V6.95.53: OpenCommand file not found: \(url.path, privacy: .public)")
-            setScriptError(.fileNotFound, message: "File not found: \(url.path)")
-            return nil
-        }
-
-        Logger.app.info("V6.95.53: OpenCommand urls=\(urls.count) 个")
-
-        // 走现有 imagegallery:// URL scheme (V-7 P4 handler 复用)
-        // 简化: 第 1 个 URL 走 open handler (单 photo)
-        if let firstURL = urls.first {
-            let photoId = firstURL.absoluteString  // 用 URL 字符串当 id (查找时 match)
-            UserDefaults.standard.set(photoId, forKey: "V6.95.53.pendingPhotoId")
-            Logger.app.info("V6.95.53: OpenCommand set pendingPhotoId=\(photoId, privacy: .public)")
-        }
-        return urls
-    }
-}
 
 // MARK: - Command 2: ImportCommand (.sdef `import` command)
 //   AppleScript: tell application "ImageGallery" to import POSIX file "/x/y.jpg"
