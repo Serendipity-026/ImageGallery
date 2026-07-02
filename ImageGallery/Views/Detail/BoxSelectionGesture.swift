@@ -37,27 +37,6 @@ struct CellFrame: Equatable {
     let frame: CGRect  // in photoGrid coordinate space (scroll content)
 }
 
-// MARK: - V6.17.1: Photos.app 风格圈选判别
-/// V6.17.1: 圈选 vs item drag 判别 (Mac/Photos 标准行为)
-/// - Photos.app 范式:
-///   - plain left-drag 在 selected cell 上 = item drag (拖到 Finder)
-///   - plain left-drag 在 unselected cell / 空白区 = 圈选
-/// - V6.17.0.4 之前用 ⌥+drag 避开 .draggable 冲突
-/// - V6.17.1 改 plain drag, 用这个判别逻辑
-
-/// V6.17.1: 圈选激活状态 — 通过 @Environment 透传到 cell
-///   cell 据此条件禁用 .draggable, 避免圈选时 cell drag preview 干扰
-private struct IsMarqueeActiveKey: EnvironmentKey {
-    @MainActor static let defaultValue: Bool = false
-}
-
-extension EnvironmentValues {
-    /// V6.17.1: 圈选进行中 — cell 看到这个就禁掉 .draggable
-    var isMarqueeActive: Bool {
-        get { self[IsMarqueeActiveKey.self] }
-        set { self[IsMarqueeActiveKey.self] = newValue }
-    }
-}
 
 extension CellFrame {
     /// point 是否在 cell frame 内 (用 inset 缩 1pt 边, 避免边缘 cell 误判)
