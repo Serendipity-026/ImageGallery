@@ -34,18 +34,6 @@
 import Foundation
 
 extension Copy {
-    // MARK: - 空态 (含引导)
-    static let emptyLibrary = String(localized: "emptyLibrary", defaultValue: "图库还是空的")
-    static let emptyLibraryHint = String(localized: "emptyLibraryHint", defaultValue: "把图片拖到这里，或点击 ⌘O 导入")
-    static let emptyRecycleBin = String(localized: "emptyRecycleBin", defaultValue: "回收站是空的")
-    static let selectAPhoto = String(localized: "selectAPhoto", defaultValue: "选择一张图片")
-    static let selectAPhotoHint = String(localized: "selectAPhotoHint", defaultValue: "← → 切换 · ⌘+点击 多选 · ⌥+拖动 框选")
-    static let thumbnailLoadFailed = String(localized: "thumbnailLoadFailed", defaultValue: "加载失败")
-    // V6.95.16 (V-5 T6): 失败态重试文案 + tooltip
-    //   "重新加载" 表达"可点击重试", Photos 真版范式
-    static let thumbnailRetry = String(localized: "thumbnailRetry", defaultValue: "重新加载")
-    // V6.95.16: 失败态 hover tooltip — 解释重试动作
-    static let thumbnailRetryHelp = String(localized: "thumbnailRetryHelp", defaultValue: "点击重新加载此图片")
 
     // MARK: - 详情面板
     static func photoPosition(current: Int, total: Int) -> String { String.localizedStringWithFormat(String(localized: "photoPosition", defaultValue: "%lld / %lld"), current, total) }
