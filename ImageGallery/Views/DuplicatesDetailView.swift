@@ -24,7 +24,7 @@ struct DuplicatesDetailView: View {
         VStack(spacing: Spacing.lg) {
             // ─── 状态区 ───
             VStack(spacing: Spacing.xs) {
-                Image(systemName: "doc.on.doc")
+                Image(systemName: IconNames.docOnDoc)
                     .font(Typography.title)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.orange)

@@ -73,9 +73,9 @@ struct CellContextMenuModifier: ViewModifier {
                             modelContext.saveWithLog()
                         } label: {
                             if photo.rating == n {
-                                Label(Copy.ratingStars(n), systemImage: "star.fill")
+                                Label(Copy.ratingStars(n), systemImage: IconNames.starFill)
                             } else {
-                                Label(Copy.ratingStars(n), systemImage: n == 5 ? "star.fill" : "star")
+                                Label(Copy.ratingStars(n), systemImage: n == 5 ? IconNames.starFill : "star")
                             }
                         }
                     }
@@ -91,7 +91,7 @@ struct CellContextMenuModifier: ViewModifier {
                         }
                     }
                 } label: {
-                    Label(Copy.ratingCategory, systemImage: photo.rating > 0 ? "star.fill" : "star")
+                    Label(Copy.ratingCategory, systemImage: photo.rating > 0 ? IconNames.starFill : "star")
                 }
                 // V6.94.1 (P0 #3): 标注... — 走 NotificationCenter.markupRequested (跟 Edit menu ⌘M 同源)
                 Divider()
@@ -168,7 +168,7 @@ struct CellContextMenuModifier: ViewModifier {
                     }
                     pasteboard.writeObjects([item])
                 } label: {
-                    Label(Copy.copyAction, systemImage: "doc.on.doc")
+                    Label(Copy.copyAction, systemImage: IconNames.docOnDoc)
                 }
 
                 Button {

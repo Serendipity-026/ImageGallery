@@ -59,10 +59,10 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
         switch self {
         case .compact: return "square.grid.4x3.fill"
         case .small:   return "square.grid.3x3"
-        case .medium:  return "square.grid.2x2"
+        case .medium:  return IconNames.squareGrid2x2
         case .large:   return "square"
         // V6.178.2: @unknown default 兜底
-        @unknown default: return "square.grid.2x2"
+        @unknown default: return IconNames.squareGrid2x2
         }
     }
 

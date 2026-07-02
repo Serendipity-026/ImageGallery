@@ -33,7 +33,7 @@ import SwiftUI
 
 #Preview("带主 CTA") {
     EmptyStateView(
-        icon: "photo.on.rectangle.angled",
+        icon: IconNames.photoOnRectangleAngled,
         title: "还没有图片",
         subtitle: "拖入图片，或点击下方按钮开始添加",
         primaryAction: EmptyStateView.Action(
@@ -68,7 +68,7 @@ import SwiftUI
         style: .neutral,
         primaryAction: EmptyStateView.Action(
             label: "查看全部",
-            systemImage: "photo.on.rectangle.angled"
+            systemImage: IconNames.photoOnRectangleAngled
         ) {}
     )
     .frame(width: SheetMetrics.standardWidth, height: SheetMetrics.standardHeight)

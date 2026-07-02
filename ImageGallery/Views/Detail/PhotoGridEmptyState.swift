@@ -153,11 +153,11 @@ struct PhotoGridEmptyState: View {
         if filterUnfiled { return "tray" }
         if folder != nil { return "folder" }
         if tag != nil { return "tag" }
-        if filterDuplicates { return "doc.on.doc" }
+        if filterDuplicates { return IconNames.docOnDoc }
         if filterRecent7Days { return "clock.arrow.circlepath" }
         if filterLargeFiles { return "externaldrive" }
         if filterInTrash { return "trash" }  // V3.6 NEW
-        return "photo.on.rectangle.angled"
+        return IconNames.photoOnRectangleAngled
     }
 
     private var text: String {

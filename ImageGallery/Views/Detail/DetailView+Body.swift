@@ -122,7 +122,7 @@ extension DetailView {
                 pasteboard.clearContents()
                 pasteboard.writeObjects([photo.fileURL as NSURL])
             } label: {
-                Label(Copy.copyAction, systemImage: "doc.on.doc")
+                Label(Copy.copyAction, systemImage: IconNames.docOnDoc)
             }
         }
     }

@@ -43,6 +43,20 @@ enum IconNames {
     /// V6.95.53 P5 加: "智能" / "Smart Folder" / "Auto" 标签
     /// V6.97.0 test-fix: 补 static let 定义
     static let sparkles = "sparkles"
+
+    // V6.181.1: 收口 5 个高频 icon (frequency >= 5, 字面量 ≥ 5 处)
+    //   之前 V6.63 (P5.2) 收口 6 个, V6.95.53 P5 加 7 个, 这次补 5 个
+    //   跟 V6.176 段 enum defaultValue 范式一致 (P1 polish 统一收口)
+    /// SF Symbol "star.fill" — 5+ 处 (RatingRowView/FilterPanelView/RatingStarsView 等)
+    static let starFill = "star.fill"
+    /// SF Symbol "square.grid.2x2" — 3+ 处 (非 enum 内部, KeyboardShortcutsSheet 等)
+    static let squareGrid2x2 = "square.grid.2x2"
+    /// SF Symbol "doc.on.doc" — 6+ 处 (CellContextMenu/Sidebar/Duplicates 等)
+    static let docOnDoc = "doc.on.doc"
+    /// SF Symbol "chevron.right" — 6+ 处 (Detail nav/CategoryRowView/DateSectionHeader 等)
+    static let chevronRight = "chevron.right"
+    /// SF Symbol "photo.on.rectangle.angled" — 5+ 处 (PhotoGridEmptyState/TrashDetailView 等)
+    static let photoOnRectangleAngled = "photo.on.rectangle.angled"
     /// V6.95.53 P5 加: 删除/destructive icon (X 填充版)
     /// V6.97.0 test-fix: 补 static let 定义
     static let xmarkCircleFill = "xmark.circle.fill"

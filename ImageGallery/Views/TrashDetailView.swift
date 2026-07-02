@@ -36,7 +36,7 @@ struct TrashDetailView: View {
                 style: .neutral,
                 primaryAction: EmptyStateView.Action(
                     label: Copy.viewAll,
-                    systemImage: "photo.on.rectangle.angled",
+                    systemImage: IconNames.photoOnRectangleAngled,
                     onTap: onExitTrash
                 )
             )

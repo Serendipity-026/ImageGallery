@@ -65,7 +65,7 @@ struct RatingStarsView: View {
                     // V5.13：抽到 RatingStarsMath.nextRating 便于纯函数测试
                     onSet(RatingStarsMath.nextRating(after: n, current: rating))
                 } label: {
-                    Image(systemName: n <= displayedRating ? "star.fill" : "star")
+                    Image(systemName: n <= displayedRating ? IconNames.starFill : "star")
                         .font(Typography.detailCount)
                         .foregroundStyle(n <= displayedRating ? Surface.ratingFilled : unfilledStarColor)
                 }

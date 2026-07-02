@@ -43,7 +43,7 @@ final class SmartFolder: Identifiable {
     init(
         id: UUID = UUID(),
         name: String,
-        iconName: String = "star.fill",
+        iconName: String = IconNames.starFill,
         filterState: FilterState = .empty,
         order: Int = 0,
         createdAt: Date = .now
@@ -72,7 +72,7 @@ final class SmartFolder: Identifiable {
 
 /// V1 允许用户选的 SF Symbol (避免拼错)
 enum SmartFolderIcon: String, CaseIterable, Identifiable {
-    case star = "star.fill"
+    case star = IconNames.starFill
     case heart = "heart.fill"
     case flame = "flame.fill"
     case leaf = "leaf.fill"

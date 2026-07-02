@@ -92,7 +92,7 @@ struct ActiveFiltersBar: View {
                     // rating 保留独立 chip——单值
                     if filterState.minRating > 0 {
                         chip(
-                            icon: "star.fill",
+                            icon: IconNames.starFill,
                             label: Copy.minRatingStars(filterState.minRating),
                             onRemove: { filterState.remove(.rating) }
                         )

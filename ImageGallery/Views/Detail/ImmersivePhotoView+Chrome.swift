@@ -169,7 +169,7 @@ extension ImmersivePhotoView {
             Button {
                 goNext()
             } label: {
-                Image(systemName: "chevron.right")
+                Image(systemName: IconNames.chevronRight)
                     .font(Typography.chromeChevron)
                     .foregroundStyle(.white)
                     .frame(width: LayoutMetrics.iconLg, height: LayoutMetrics.iconLg)

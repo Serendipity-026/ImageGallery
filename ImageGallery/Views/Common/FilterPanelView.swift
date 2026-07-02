@@ -98,7 +98,7 @@ struct FilterPanelView: View {
                     Button {
                         filterState.minRating = filterState.minRating == rating ? 0 : rating
                     } label: {
-                        Image(systemName: rating == 0 ? "circle" : rating <= filterState.minRating ? "star.fill" : "star")
+                        Image(systemName: rating == 0 ? "circle" : rating <= filterState.minRating ? IconNames.starFill : "star")
                             .foregroundStyle(rating <= filterState.minRating ? .yellow : .secondary)
                     }
                     .buttonStyle(.plain)

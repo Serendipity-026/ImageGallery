@@ -82,7 +82,7 @@ struct DateSectionHeader: View {
             //   Photos Days 视图真版: 段头左侧小箭头, 点击 toggle 折叠
             //   9pt 字号 + secondary 色, 不抢 label/count 视觉权重
             //   onTapGesture 在整个 HStack (行), 不在 chevron 单独, 整行可点
-            Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
+            Image(systemName: isCollapsed ? IconNames.chevronRight : "chevron.down")
                 .font(Typography.sectionChevron)
                 .foregroundStyle(.secondary)
                 .frame(width: 12)

@@ -26,7 +26,7 @@ enum ViewMode: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .grid: return "square.grid.2x2"
+        case .grid: return IconNames.squareGrid2x2
         case .list: return "list.bullet"
         // V6.96.11 (P1-1 polish): timeline icon "calendar" → "chart.bar.doc.horizontal"
         //   之前 V5.74: "calendar" 表达"按日期分组"语义 OK,但跟 sort 段的 importedAt 时钟 icon 视觉重叠

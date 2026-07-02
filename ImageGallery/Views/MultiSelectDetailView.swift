@@ -116,7 +116,7 @@ struct MultiSelectDetailView: View {
                         Button {
                             onBatchSetRating(n)
                         } label: {
-                            Label(Copy.ratingStars(n), systemImage: n == 5 ? "star.fill" : "star")
+                            Label(Copy.ratingStars(n), systemImage: n == 5 ? IconNames.starFill : "star")
                         }
                     }
                     Divider()

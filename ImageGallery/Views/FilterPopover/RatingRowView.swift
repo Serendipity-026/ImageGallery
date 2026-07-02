@@ -48,7 +48,7 @@ final class RatingRowView: NSView {
 
         // 5 颗星
         for i in 1...5 {
-            let symbolName = i <= filledCount ? "star.fill" : "star"
+            let symbolName = i <= filledCount ? IconNames.starFill : "star"
             let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)
             let imageView = NSImageView(image: image ?? NSImage())
             imageView.imageScaling = .scaleProportionallyDown

@@ -70,10 +70,10 @@ enum ThumbnailLayoutMode: Int, CaseIterable, Identifiable {
     /// V6.12.14: 2 case 后 icon 区分——square.grid.2x2 (grid) + list.bullet (list)
     var icon: String {
         switch self {
-        case .squareFit: return "square.grid.2x2"
+        case .squareFit: return IconNames.squareGrid2x2
         case .list:      return "list.bullet"
         // V6.178.8a: @unknown default 兜底
-        @unknown default: return "square.grid.2x2"
+        @unknown default: return IconNames.squareGrid2x2
         }
     }
 

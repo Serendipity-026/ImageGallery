@@ -43,7 +43,7 @@ struct KeyboardShortcutsSheet: View {
                     shortcutsSection(
                         title: Copy.shortcutsSectionEdit,
                         items: [
-                            .init(icon: "doc.on.doc", label: Copy.shortcutsCopyToPasteboard, keys: "⌘C"),
+                            .init(icon: IconNames.docOnDoc, label: Copy.shortcutsCopyToPasteboard, keys: "⌘C"),
                             .init(icon: "arrow.uturn.backward", label: Copy.shortcutsUndo, keys: "⌘Z"),
                             .init(icon: "arrow.uturn.forward", label: Copy.shortcutsRedo, keys: "⌘⇧Z")
                         ]
@@ -51,7 +51,7 @@ struct KeyboardShortcutsSheet: View {
                     shortcutsSection(
                         title: Copy.shortcutsSectionView,
                         items: [
-                            .init(icon: "square.grid.2x2", label: Copy.shortcutsViewGrid, keys: "⌥1"),
+                            .init(icon: IconNames.squareGrid2x2, label: Copy.shortcutsViewGrid, keys: "⌥1"),
                             .init(icon: "list.bullet", label: Copy.shortcutsViewList, keys: "⌥2"),
                             .init(icon: "calendar", label: Copy.shortcutsViewTimeline, keys: "⌥3"),
                             .init(icon: "eye", label: Copy.shortcutsQuickLook, keys: "⌘Y"),

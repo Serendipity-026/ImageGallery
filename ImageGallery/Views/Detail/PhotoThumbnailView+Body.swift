@@ -92,7 +92,7 @@ extension PhotoCellContent {
             if photo.rating > 0 {
                 HStack(spacing: 1) {
                     ForEach(0..<photo.rating, id: \.self) { _ in
-                        Image(systemName: "star.fill")
+                        Image(systemName: IconNames.starFill)
                             .font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(.yellow)
                     }

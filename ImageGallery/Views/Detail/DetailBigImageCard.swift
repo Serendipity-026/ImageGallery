@@ -150,7 +150,7 @@ internal struct DetailBigImageCard: View {
             .padding(.leading, Spacing.sm)
         }
         .overlay(alignment: .trailing) {
-            DetailNavButton(systemName: "chevron.right", help: Copy.detailNextHelp) {
+            DetailNavButton(systemName: IconNames.chevronRight, help: Copy.detailNextHelp) {
                 onNext()
             }
             .disabled(!canNext)
