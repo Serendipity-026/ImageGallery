@@ -54,7 +54,7 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {
     }
 
     /// V5.77: popover 最小宽度 (默认 140, sort 用 160 因 7 选项 label 较长)
-    private let minWidth: CGFloat
+    let minWidth: CGFloat  // V6.169.14: internal — +Lifecycle makeOptionItem 跨 file 访问
 
     let stackView: NSStackView  // V6.169.12: internal — 跨 +Lifecycle / +Testing 访问
 
@@ -80,6 +80,42 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             self?.view.window?.contentViewController?.dismiss(nil)
         }
+    }
+
+    /// V5.77: 3 层 sandwich (container → NSVisualEffectView.popoverHost → VStack) 仿 V5.72 + nspopover-tamc-sandwich pattern
+    /// V6.169.14: 从 +Lifecycle 搬回主类体内——generic class extension 不能含 override (Swift 限制)
+    override func loadView() {
+        let container = NSView()
+        container.translatesAutoresizingMaskIntoConstraints = false
+
+        let visualEffect = NSVisualEffectView.popoverHost()
+        visualEffect.translatesAutoresizingMaskIntoConstraints = false
+
+        stackView.orientation = .vertical
+        stackView.alignment = .leading
+        stackView.spacing = 2
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+
+        for item in T.allCases {
+            let row = makeOptionItem(for: item)
+            stackView.addArrangedSubview(row)
+        }
+
+        visualEffect.addSubview(stackView)
+        container.addSubview(visualEffect)
+
+        NSLayoutConstraint.activate([
+            visualEffect.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            visualEffect.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            visualEffect.topAnchor.constraint(equalTo: container.topAnchor),
+            visualEffect.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            stackView.leadingAnchor.constraint(equalTo: visualEffect.leadingAnchor, constant: 12),
+            stackView.trailingAnchor.constraint(equalTo: visualEffect.trailingAnchor, constant: -12),
+            stackView.topAnchor.constraint(equalTo: visualEffect.topAnchor, constant: 4),
+            stackView.bottomAnchor.constraint(equalTo: visualEffect.bottomAnchor, constant: -4)
+        ])
+
+        self.view = container
     }
 
 }

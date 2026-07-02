@@ -15,41 +15,6 @@
 import AppKit
 
 extension OptionListPopoverController {
-    override func loadView() {
-        // V5.77: 3 层 sandwich 仿 V5.72 + nspopover-tamc-sandwich pattern
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let visualEffect = NSVisualEffectView.popoverHost()
-        visualEffect.translatesAutoresizingMaskIntoConstraints = false
-
-        stackView.orientation = .vertical
-        stackView.alignment = .leading
-        stackView.spacing = 2
-        stackView.translatesAutoresizingMaskIntoConstraints = false
-
-        for item in T.allCases {
-            let row = makeOptionItem(for: item)
-            stackView.addArrangedSubview(row)
-        }
-
-        visualEffect.addSubview(stackView)
-        container.addSubview(visualEffect)
-
-        NSLayoutConstraint.activate([
-            visualEffect.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            visualEffect.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            visualEffect.topAnchor.constraint(equalTo: container.topAnchor),
-            visualEffect.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            stackView.leadingAnchor.constraint(equalTo: visualEffect.leadingAnchor, constant: 12),
-            stackView.trailingAnchor.constraint(equalTo: visualEffect.trailingAnchor, constant: -12),
-            stackView.topAnchor.constraint(equalTo: visualEffect.topAnchor, constant: 4),
-            stackView.bottomAnchor.constraint(equalTo: visualEffect.bottomAnchor, constant: -4)
-        ])
-
-        self.view = container
-    }
-
     /// V5.77: 单个选项 (icon + label + ✓) 24pt 高——V5.76 count badge always-occupy
     ///   锁 layout 永远不变, 选中/取消无视觉位移
     /// V5.80: 选中项加 6% accent bg 视觉高亮——之前只切 icon/label accent color, 加 bg 一眼看出选中
