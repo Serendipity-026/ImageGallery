@@ -29,8 +29,6 @@ extension GridViewModel {
     /// V6.38.0 (P0 perf): 加 cache — SidebarSelection 是 Hashable, 缓存命中避免 SwiftData fetch
     ///   之前每次访问 = 1 次 SQLite round-trip; 现在仅 sidebarSelection 真变时 fetch
     ///   invalidation: cachedSidebarSelection 跟当前 core.sidebarSelection 不等 → 重 fetch
-    @ObservationIgnored private var cachedCurrentFolder: Folder? = nil
-    @ObservationIgnored private var cachedFolderSelection: SidebarSelection? = nil  // sentinel: nil = 未 resolve
     var currentFolder: Folder? {
         let sel = core?.sidebarSelection
         if sel == cachedFolderSelection, let cached = cachedCurrentFolder { return cached }

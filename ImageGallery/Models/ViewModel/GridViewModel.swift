@@ -126,6 +126,19 @@ final class GridViewModel {
     /// V6.96.3: visiblePhotos cache — 11 处 caller O(1) 命中 (跟 selectedPhotosInVisible 同 pattern)
     @ObservationIgnored var cachedVisiblePhotos: [Photo] = []
     @ObservationIgnored var cachedVisibleKey: Int = 0
+    // V6.169.16: visibleCacheValid stored 从 +Visible.swift 搬回主 file (V6.169.11 漏搬 3rd stored, 并 Swift 禁止 extension stored property)
+    @ObservationIgnored var visibleCacheValid: Bool = false  // 跨 +Selection / +Stats / +Visible 访问
+
+    // V6.169.16: 3 stored resolvedSingle cache 从 +Selection.swift 搬回主 file (Swift 禁止 extension stored property)
+    /// V3.6.52 + V6.38.2: resolvedSingle cache — singleSelectedPhoto/currentIndex/canPrev/canNext O(1) 命中
+    @ObservationIgnored var cachedResolvedSingle: (photo: Photo, visibleIndex: Int)? = nil
+    @ObservationIgnored var cachedResolvedSingleKey: Int = 0
+    @ObservationIgnored var resolvedSingleCacheValid: Bool = false
+
+    // V6.169.16: 2 stored currentFolder cache 从 +Sidebar.swift 搬回主 file (Swift 禁止 extension stored property)
+    /// V6.08 + V6.38.0: currentFolder cache — 避免每次 SwiftData fetch
+    @ObservationIgnored var cachedCurrentFolder: Folder? = nil
+    @ObservationIgnored var cachedFolderSelection: SidebarSelection? = nil  // sentinel: nil = 未 resolve
 
     // MARK: - 选中派生
 
