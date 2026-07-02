@@ -332,28 +332,6 @@ struct SidebarView: View {
 
     /// 统一风格的侧栏 item row
     /// - icon: SF Symbol 名称
-    /// - label: 显示文字
-    /// - count: 右侧计数（nil = 不显示）
-    /// - target: 点击后设置的 selection
-    /// - iconColor: 图标颜色（nil = secondary 默认；标签用 tag 颜色）
-    @ViewBuilder
-    private func sidebarRow(
-        icon: String,
-        label: String,
-        count: Int? = nil,
-        target: SidebarSelection,
-        iconColor: Color? = nil
-    ) -> some View {
-        SidebarRow(
-            icon: icon,
-            iconColor: iconColor,
-            label: label,
-            count: count,
-            isSelected: selection == target,
-            action: { selection = target }
-        )
-        .tag(target)
-    }
 
 
 }
