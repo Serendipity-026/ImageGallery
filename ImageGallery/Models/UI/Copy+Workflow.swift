@@ -2,35 +2,25 @@
 //  Copy+Workflow.swift
 //  ImageGallery
 //
-//  V6.146.4: 抽 Copy V6.37.5-9 5 MARK 段 → Copy+Workflow.swift + 主 file 收口
-//    V6.37.5: 选中操作条 + Toast + 上下文菜单 (ActiveFiltersBar / ToastManager / PhotoContextMenuModifier 配对, 15 行)
-//      - selectedCount / sidebarUnfiled / create / tagLabel / delete / tagAdded / tagRemoved (7 let)
-//      - toastRotated / toastUndoRotate / undoRotate (3 func)
-//    V6.37.6: 筛选 popover (FilterPopover 配对, 12 行)
-//      - activeFiltersTitle / filterByXxx / filterWithCount (3 func+let, 跟 Copy+Toolbar.filterWithCount 区分 — 本 file 是 popover 标题)
-//    V6.37.7: 网格/列表/时间线 + 日期分组 (PhotoGridView / PhotoListView / PhotoTimelineView 配对, 16 行)
-//      - dateSectionXxx 5 let (dateSectionTitle / dateSectionCountHint / dateSectionCollapse / dateSectionExpand / dateSectionNewer)
-//      - 跟 Copy+Operation.dateSectionCount func 区分 — 本 file 是 section 文案, Copy+Operation 是 count 格式化
-//    V6.37.8: 空态 + 圈选提示 + 批量重命名 + TrashDetail hint (多个 view 配对, 14 行)
-//      - marqueeHintXxx / trashHintXxx / batchRenameXxx 4 let
-//    V6.37.9: Models + ViewModels + Copy 自身修复收尾 (126 行, 36 个 let/func)
-//      - SwiftData @Model enum displayName (Photo / Folder / Tag / SmartFolder)
-//      - ViewModel 收尾 (SidebarSelection / ContentViewModel / GridViewModel 1 let+func)
-//      - Copy 自身修复 (修复历史 / 命名规范 / 段名收口)
-//    之前在 Copy+Settings.swift (跟 8 个 MARK 段同 file, V6.146.1-3 抽走 3 段, 剩 V6.37.5-9 5 段)
-//    抽出理由: 5 段都是"工作流层微文案" (操作→反馈→筛选→展示→辅助) — 跟 Detail (V6.146.1) + SettingsPage (V6.146.2) + SidebarText (V6.146.3) 主题归类
-//    范式: enum Copy extension (跟 V6.146.1-3 范式一致)
-//    0 业务改动, 0 调用方变化 (Copy.selectedCount / Copy.activeFiltersTitle / Copy.dateSectionXxx / Copy.marqueeHintXxx / Copy.duplicatesXxx 等直接访问 OK)
-//    后续 V6.147 续拆: V6.37.9 126 行可按 Models/ViewModels/Copy 修复 3 子主题再拆 3 file
+//  Copy enum 工作流层微文案 — V6.147 拆 3 file (V6.37.9 5 子段全部抽走, V6.37.5-8 段留主 file, 后续 V6.148 续拆)
+//    V6.146.4 起点: 抽 V6.37.5-9 5 MARK 段 → Copy+Workflow.swift (225 行, 收口主 file 命名误导, 实际是 5 段杂项)
+//    V6.147 拆 V6.37.9 5 子段 3 file (本 commit 收口):
+//      - Copy+Workflow.swift (本 file, ~85 行): 头 + 关联字段 + import + extension 容器 + V6.37.5-8 段 (选中操作条+Toast/筛选 popover/网格日期分组/空态+圈选+批量重命名+TrashDetail hint)
+//      - Copy+GridAlert.swift (V6.147.1, 59 行): V6.37.9 段 1 (GridViewModel 状态 + Alert + 选空 + rotate)
+//      - Copy+Feedback.swift (V6.147.2, 69 行): V6.37.9 段 2 (Markup + Speak + Undo delete)
+//      - Copy+Batch.swift (V6.147.3, ~75 行): V6.37.9 段 3 (Restore + Batch + Export/Import panel)
+//    范式: enum Copy extension 跨 file 抽 (跟 V6.146.4 范式一致)
+//    0 业务逻辑改动, 0 调用方变化 (Copy.selectedCount / Copy.toastSelectXxx / Copy.undoMarkup / Copy.toastBatchXxx 等直接访问 OK)
+//
+//  死代码清理 (V6.147.3): 删 V6.37.9 MARK 头 + 段 A 头注释 + 段 B 头注释 (V6.147.1-2 抽走对应段内容后, 头注释变死代码)
+//
+//  主题归类: V6.37.5-8 段 (ActiveBar+Toast/筛选/网格/空态+圈选+批量重命名+TrashDetail hint) | Status+Alert+选空+rotate (GridViewModel 配对) | Markup+Speak+Undo (操作反馈) | Restore+Batch+Export (批量操作层)
+//
+//  后续 V6.148 候选: 拆 V6.37.5-8 段 85 行到 4 file (按 MARK 段 1:1 抽)
 //
 //  关联字段:
 //    - Copy enum (Models/UI/Copy.swift)
-//    - ActiveFiltersBar / ToastManager / ContentViewModel — V6.37.5 配对
-//    - FilterPopover — V6.37.6 配对
-//    - PhotoGridView / PhotoListView / PhotoTimelineView — V6.37.7 配对
-//    - MarqueeHintView / PhotoGridEmptyState / GridViewModel+BatchRename / TrashDetailView — V6.37.8 配对
-//    - SwiftData @Model enum (Models) — V6.37.9 displayName 配对
-//    - ViewModel 收尾 — V6.37.9 ViewModels 配对
+//    - 3 个 +Xxx file 的 static let / func 全部 internal, 跨 file 直接访问 OK
 //
 
 import Foundation
@@ -98,54 +88,4 @@ extension Copy {
     }
 
     // MARK: - V6.37.9: Models + ViewModels + Copy 自身修复收尾
-    // GridViewModel — sidebar enum case + status text + 各种 toast
-    // V6.94.1: Markup (PencilKit 标注) i18n keys — P0 #3
-    static let undoDeleteOne = String(localized: "undoDeleteOne", defaultValue: "删除 1 张照片")
-    static func undoDeleteMany(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "undoDeleteMany", defaultValue: "删除 %lld 张照片"), count)
-    }
-    // restore / moved toast
-    static func toastRestored(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastRestored", defaultValue: "已恢复 %lld 张图片"), count)
-    }
-    static func toastMovedToRecycleBinCount(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastMovedToRecycleBinCount", defaultValue: "已移到回收站 %lld 张"), count)
-    }
-    // folder unfiled fallback
-    static let folderNameUnfiledFallback = String(localized: "folderNameUnfiledFallback", defaultValue: "未整理")
-    // undo description for batch move (%lld + %@)
-    static func undoMoveToFolder(_ count: Int, folderName: String) -> String {
-        String.localizedStringWithFormat(String(localized: "undoMoveToFolder", defaultValue: "移动 %lld 张照片到 %@"), count, folderName)
-    }
-    // batch rename undo + 3 toast
-    static func undoBatchRename(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "undoBatchRename", defaultValue: "批量重命名 %lld 张照片"), count)
-    }
-    static func toastBatchRenamePartialFail(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastBatchRenamePartialFail", defaultValue: "部分重命名失败:%lld 张"), count)
-    }
-    static func toastBatchRenameSuccess(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastBatchRenameSuccess", defaultValue: "已重命名 %lld 张照片"), count)
-    }
-    // V6.58 (audit P1.4): BatchRenameTemplate 极端撞名 _1.._9999 耗尽 报告
-    static func toastBatchRenameCollisions(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastBatchRenameCollisions", defaultValue: "%lld 张照片重命名跳过（已有 _1.._9999 同名文件）"), count)
-    }
-    // V6.62 (P3.1 + P3.2): drag-drop fetch 失败 toast — 之前 try? 静默 fail-open
-    static func toastBatchMoveFetchFailed(_ reason: String) -> String {
-        String.localizedStringWithFormat(String(localized: "toastBatchMoveFetchFailed", defaultValue: "移动照片失败：%@"), reason)
-    }
-    // V6.95.0: trash drag-drop fetch 失败 — 区别于 move (P3.1 一直错用 move 文案)
-    static func toastTrashFetchFailed(_ reason: String) -> String {
-        String.localizedStringWithFormat(String(localized: "toastTrashFetchFailed", defaultValue: "删除照片失败：%@"), reason)
-    }
-    static func toastBatchRenameUndoPartialFail(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastBatchRenameUndoPartialFail", defaultValue: "部分撤销失败:%lld 张"), count)
-    }
-    // batch rating undo description
-    static func undoRate(_ rating: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "undoRate", defaultValue: "评分 %lld 星"), rating)
-    }
-    // Export / Import panel title
-    static let exportPanelTitle = String(localized: "exportPanelTitle", defaultValue: "选择导出位置")
 }
