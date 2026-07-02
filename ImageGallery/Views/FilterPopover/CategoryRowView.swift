@@ -202,25 +202,3 @@ final class CategoryRowView: NSView {
 
 }
 
-/// V4.83.0: 4 类别枚举
-enum FilterCategory: String, CaseIterable {
-    case folder, tag, shape, rating
-
-    var title: String {
-        switch self {
-        case .folder: return Copy.filterCategoryFolder
-        case .tag: return Copy.tagLabel
-        case .shape: return Copy.filterCategoryShape
-        case .rating: return Copy.filterCategoryRating
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .folder: return "folder"
-        case .tag: return "tag"
-        case .shape: return "rectangle"
-        case .rating: return "star"
-        }
-    }
-}
