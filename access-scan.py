@@ -404,7 +404,7 @@ def main():
 
     paths = [Path(p) for p in args.paths]
     files = collect_swift_files(paths)
-    print(f"[V6.171] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
+    print(f"[V6.172] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
 
     all_types = []
     for f in files:
@@ -414,7 +414,7 @@ def main():
     ext_count = sum(1 for td in all_types if td.kind == "extension")
     main_count = sum(1 for td in all_types if td.kind != "extension")
     print(
-        f"[V6.171] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
+        f"[V6.172] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
         f"{member_count} 个成员, 跑 access 扫 ...",
         file=sys.stderr,
     )
@@ -422,6 +422,9 @@ def main():
     issues = []
     issues.extend(scan_cross_file_private(all_types))
     issues.extend(scan_duplicate_var_body(all_types))
+    issues.extend(scan_extension_limitations(all_types))  # V6.172
+    issues.extend(scan_duplicate_member_name(all_types))  # V6.172
+    issues.extend(scan_protocol_member_private(all_types))  # V6.172
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
@@ -431,7 +434,7 @@ def main():
         high = sum(1 for i in issues if i.severity == "HIGH")
         med = sum(1 for i in issues if i.severity == "MED")
         low = sum(1 for i in issues if i.severity == "LOW")
-        print(f"\n# V6.171 Access Scan Report\n")
+        print(f"\n# V6.171+V6.172 Access Scan Report\n")
         print(f"- HIGH: **{high}**")
         print(f"- MED: {med}")
         print(f"- LOW: {low}")
@@ -451,6 +454,189 @@ def main():
     if args.check and high > 0:
         return 1
     return 0
+
+
+# ---------------------------------------------------------------------------
+# V6.172 新增: 扫 Swift extension 限制 (6 类)
+# ---------------------------------------------------------------------------
+
+
+def _scan_lines_for_patterns(td, text):
+    """扫 extension body 内的限制 pattern.
+
+    返回: [(category, line, kind_text, detail), ...]
+    """
+    lines = text.splitlines(keepends=True)
+    findings = []
+    depth = 0
+    seen_open_brace = False
+
+    for lineno in range(td.line, td.end_line + 1):
+        if lineno < 1 or lineno > len(lines):
+            continue
+        line = lines[lineno - 1]
+        stripped = line.strip()
+        if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        if "{" in stripped:
+            seen_open_brace = True
+
+        # 关键: 先更新 depth (line 顶部的 brace 算到本行)
+        depth += stripped.count("{") - stripped.count("}")
+        if not seen_open_brace:
+            continue
+        if depth != 1:
+            continue
+
+        # 类型 1: extension 含 instance stored property (有初始值的 var/let, 不是 static)
+        #   Swift 允许: static let/var 在 extension (computed or stored)
+        #   Swift 禁止: instance let/var with initializer in extension
+        m_stored = re.match(
+            r"^(?P<prefix>(?:@\w+(?:\([^)]*\))?\s+)*"
+            r"(?:public|open|internal|fileprivate|private|final|override|required|convenience|lazy|weak|unowned|mutating|nonmutating|\s)*\s*)"
+            r"(?P<kind>var|let)\s+(?P<rest>.*)$",
+            stripped,
+        )
+        if m_stored:
+            kind = m_stored.group("kind")
+            rest = m_stored.group("rest")
+            prefix = m_stored.group("prefix")
+            is_static = bool(re.search(r"\bstatic\b", prefix))
+            if not is_static:
+                # 检测 stored: 有 = value (排除 = { computed)
+                if re.search(r"=\s*(?!func\b|\{)", rest) and not re.search(r"=\s*\{", rest):
+                    findings.append((
+                        "ext_stored_property",
+                        lineno,
+                        f"{kind} declaration",
+                        f"extension 含 instance {kind} 声明 (有 = value), Swift 禁止, 需搬主 file",
+                    ))
+
+        # 类型 3: extension 含 @objc
+        if re.search(r"@objc\b", stripped) and re.search(r"\b(func|var|let|init)\b", stripped):
+            findings.append((
+                "ext_objc",
+                lineno,
+                "@objc declaration",
+                "extension 含 @objc 成员 (Swift 限制, generic class extension 禁止 @objc, 普通 class 允许但有 restrictions)",
+            ))
+
+        # 类型 4: extension 含 override
+        if re.search(r"\boverride\b", stripped) and re.search(r"\b(override\s+)?(func|var|let)\b", stripped):
+            findings.append((
+                "ext_override",
+                lineno,
+                "override declaration",
+                "extension 含 override 成员 (Swift 限制, 必须在主 type body 内)",
+            ))
+
+        # 类型 5: 跳过 extension init 警告 (struct extension init 允许, class extension 限制难判)
+        #   V6.169.16 修的 Settings+Init 是 class extension designated init 限制
+        #   静态扫难判, 留 V6.169.x 静态扫后人修
+
+        depth += stripped.count("{") - stripped.count("}")
+    return findings
+
+
+def scan_extension_limitations(all_types):
+    """扫所有 extension 内的 Swift 限制 (6 类)."""
+    issues = []
+
+    for td in all_types:
+        if td.kind != "extension":
+            continue
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        findings = _scan_lines_for_patterns(td, text)
+        for category, lineno, kind_text, detail in findings:
+            # 严重度: stored/init/required_init = HIGH, @objc/override = MED (class extension 可能允许)
+            severity = "HIGH" if category in ("ext_stored_property", "ext_init", "ext_required_init") else "MED"
+            issues.append(
+                AccessIssue(
+                    severity=severity,
+                    category=category,
+                    file=_rel(td.file),
+                    line=lineno,
+                    symbol=f"{td.name} (extension)",
+                    detail=f"{kind_text}: {detail}",
+                )
+            )
+    return issues
+
+
+def scan_duplicate_member_name(all_types):
+    """扫同 file 内同 type 多个同名 var/func (V6.169.19 修过的模式).
+
+    Swift 允许 func 重载 (同名不同参数), 但同 file 同 name 同 kind 同参数 = 编译错.
+    简化: 同 file 内同 name 同 kind 出现 2+ 次 = 报 (允许 func 重载但要求参数不同, 静态扫难判).
+    """
+    issues = []
+    by_file_key = defaultdict(list)
+    for td in all_types:
+        for m in td.members:
+            if m.name in {"init", "body", "delegate", "self", "Self"}:
+                continue
+            by_file_key[(td.file, td.name, m.name, m.kind)].append(m)
+    for (file, tname, mname, kind), decls in by_file_key.items():
+        if len(decls) > 1:
+            # func 重载在 Swift 允许, 标 MED; var/let 重名 = 编译错, 标 HIGH
+            severity = "MED" if kind == "func" else "HIGH"
+            files_lines = [f":{m.line}" for m in decls]
+            issues.append(
+                AccessIssue(
+                    severity=severity,
+                    category="duplicate_member",
+                    file=_rel(file),
+                    line=decls[0].line,
+                    symbol=f"{tname}.{mname} ({kind})",
+                    detail=f"同 file 出现 {len(decls)} 次 (lines {', '.join(files_lines)}); func 重载允许, var/let 重名编译错",
+                )
+            )
+    return issues
+
+
+def scan_protocol_member_private(all_types):
+    """扫 protocol 成员用了 private/fileprivate (协议成员不能 private).
+
+    简单: 找 protocol 内的 member, 看 access 是不是 private/fileprivate.
+    """
+    issues = []
+    # 需要解析 protocol 内的 member — 现有 _parse_members_in_type 跳过了 protocol
+    # 简单: 文本扫 'protocol X { ... }' 然后看内部 var/func 的 access
+    for td in all_types:
+        if td.kind != "protocol":
+            continue
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines(keepends=True)
+        for lineno in range(td.line, td.end_line + 1):
+            if lineno < 1 or lineno > len(lines):
+                continue
+            line = lines[lineno - 1]
+            stripped = line.strip()
+            if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                continue
+            # 协议成员: 不允许 access modifier
+            m = re.match(
+                r"^\s*(private|fileprivate)\s+(var|let|func|init|typealias)\s+(\w+)",
+                stripped,
+            )
+            if m:
+                issues.append(
+                    AccessIssue(
+                        severity="HIGH",
+                        category="protocol_member_private",
+                        file=_rel(td.file),
+                        line=lineno,
+                        symbol=f"{td.name}.{m.group(3)}",
+                        detail=f"protocol 成员 '{m.group(3)}' 标了 {m.group(1)} (Swift 限制, 协议成员不能 private)",
+                    )
+                )
+    return issues
 
 
 if __name__ == "__main__":
