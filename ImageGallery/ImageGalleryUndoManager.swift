@@ -2,6 +2,21 @@
 //  ImageGalleryUndoManager.swift
 //  ImageGallery
 //
+//  V6.159 拆 4 file (主 file 收口):
+//    - ImageGalleryUndoManager.swift (本 file, 122 行): 头 + 主 class (状态字段 + stack 字段 + init + undo/redo/clear/updateState) + import
+//    - ImageGalleryUndoManager+Entry.swift (V6.159.1, 21 行): struct Entry
+//      - 自写 stack entry 持 3 闭包: 描述 + undo + redo + V6.35.3 coalesceId + timestamp
+//    - ImageGalleryUndoManager+Environment.swift (V6.159.2, 29 行): struct UndoManagerEnvironmentKey + extension EnvironmentValues
+//      - @Environment 拿 undoManager (V3.5 Phase 2)
+//    - ImageGalleryUndoManager+FocusedValue.swift (V6.159.3, 47 行): struct ImageGalleryUndoManagerFocusedValueKey + extension FocusedValues
+//      - @FocusedValue 桥接 (V4.7.0 NEW 让 Edit menu commands 访问 undoManager)
+//    - ImageGalleryUndoManager+Actions.swift (V6.159.4a, 95 行): registerAction + registerUndoOnly
+//      - registerAction: 核心 API (执行 action + push undo entry, 含 V6.35.3 coalesce)
+//      - registerUndoOnly: V6.29.1 toast 撤销场景
+//    - ImageGalleryUndoManager+View.swift (V6.159.4b, 31 行): extension View exposeUndoManager
+//      - V4.7.0 NEW ContentView body 辅助 modifier
+//      - 抽到独立 extension 避免 ContentView body 链过长 (V3.6.17/6.23 教训, body 临界点 ~200 行)
+//
 //  V3.5 Phase 1 Step 4：撤销/重做管理器。
 //  V3.6：删除走回收站（RecycleBinService），撤销管理器只服务于其他写操作。
 //
@@ -30,7 +45,16 @@
 //  当前不支持（被回收站取代）：
 //  - 删除照片（→ 移到回收站；恢复从回收站恢复）
 //
-
+//  V6.159 拆 4 file (4 commit 拆法):
+//    V6.159.1: 抽 struct Entry → +Entry.swift (主 file 249 → 242, -3%)
+//    V6.159.2: 抽 EnvironmentKey + ext EnvironmentValues → +Environment.swift (主 file 242 → 226, -6%)
+//    V6.159.3: 抽 FocusedValueKey + ext FocusedValues → +FocusedValue.swift (主 file 226 → 195, -13%)
+//    V6.159.4a: 抽 registerAction + registerUndoOnly → +Actions.swift (主 file 195 → 115, -41%)
+//    V6.159.4b: 抽 ext View exposeUndoManager → +View.swift (主 file 115 → 122, +6% 头注释扩展)
+//
+//  范式: 顶层类型/extension 整块抽到独立 file, 跟 V6.156 / V6.157 / V6.158 范式一致
+//    0 业务逻辑改动, 0 调用方变化 (ImageGalleryUndoManager() 直接 init OK)
+//
 import Foundation
 import SwiftUI
 import Observation
@@ -94,22 +118,5 @@ final class ImageGalleryUndoManager {
         canRedo = !redoStack.isEmpty
         undoDescription = undoStack.last?.description ?? ""
         redoDescription = redoStack.last?.description ?? ""
-    }
-}
-
-// MARK: - V4.7.0 NEW: ContentView body 辅助 modifier
-//
-// 把 .focusedSceneValue 抽到独立 extension 避免 ContentView body 链过长
-// 触发 SwiftUI type-check 超时（V3.6.17/6.23 教训——body 临界点 ~200 行）
-//
-// 用法：在 ContentView body 链里加 `.exposeUndoManager(undoManager)`
-// 等价于 `.focusedSceneValue(\.imageGalleryUndoManager, undoManager)`
-//
-extension View {
-    /// V4.7.0: 暴露 undoManager 给 Edit menu commands
-    /// - Parameter manager: ContentView 持有的 ImageGalleryUndoManager 实例
-    /// - Returns: view 修饰了 .focusedSceneValue(\.imageGalleryUndoManager, manager) 的版本
-    func exposeUndoManager(_ manager: ImageGalleryUndoManager) -> some View {
-        focusedSceneValue(\.imageGalleryUndoManager, manager)
     }
 }
