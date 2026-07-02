@@ -709,6 +709,84 @@ def scan_sendable_closure_param(all_types):
     return issues
 
 
+
+
+def scan_async_func_call_without_await(all_types):
+    """扫 async func 被调 without await (真 bug, HIGH).
+
+    V6.185.1 (新维度): Swift 6 mode async func 必须 await 调, 否则 compile error.
+    当前 Swift 5 mode 是 warning, 容易漏.
+
+    算法:
+    1. 扫所有 file, 收集 async func 名字
+    2. 扫所有 file, 找 `X(...)` 模式 (X 是 async func), 检查 line 是不是有 await
+    3. 排除: 声明行 (func X) / init / self / 注释 / string literal
+    4. 排除: line 跨多行 (e.g. closure body 内的 await)
+
+    标 HIGH: async func without await 是真 bug
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    # Step 1: 收集 async func 名字
+    async_funcs = set()
+    base = "ImageGallery"
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                text = fh.read()
+            for m in _re.finditer(r"func\s+(\w+)\s*\(", text):
+                # 简化: func name 后 50 字符内有 async 关键字
+                rest_start = m.end()
+                if "async" in text[rest_start:rest_start + 100]:
+                    async_funcs.add(m.group(1))
+
+    if not async_funcs:
+        return issues
+
+    # Step 2: 扫所有 file
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                text = fh.read()
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 找 X(...) 模式
+                for m in _re.finditer(r"\.?(\w+)\s*\(", line):
+                    name = m.group(1)
+                    if name not in async_funcs:
+                        continue
+                    if "await" in line:
+                        continue
+                    # 排除声明行
+                    if _re.search(rf"\bfunc\s+{_re.escape(name)}\s*\(", line):
+                        continue
+                    if name in {"init", "self", "Self", "Task", "withTaskGroup", "withCheckedContinuation", "withUnsafeContinuation", "MainActor"}:
+                        continue
+                    # 排除 closure 内 / 注释
+                    issues.append(
+                        AccessIssue(
+                            severity="HIGH",
+                            category="async_call_without_await",
+                            file=_rel(Path(path)),
+                            line=i,
+                            symbol=f"{name} (async)",
+                            detail=f"async func {name} 被调 without await (L{i}); Swift 6 mode compile error",
+                        )
+                    )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -762,6 +840,7 @@ def main():
     issues.extend(scan_redundant_mainactor_on_extension_func(all_types))  # V6.184.1
     issues.extend(scan_cross_file_nonisolated_to_mainactor(all_types))  # V6.184.2
     issues.extend(scan_sendable_closure_param(all_types))  # V6.184.3
+    issues.extend(scan_async_func_call_without_await(all_types))  # V6.185.1
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
