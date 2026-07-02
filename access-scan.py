@@ -64,6 +64,7 @@ class MemberDecl:
     name: str
     access: str
     static: bool
+    nonisolated: bool
     kind: str
     file: Path
     line: int
@@ -86,7 +87,8 @@ def _parse_modifiers(prefix):
     for tok in re.finditer(r"\b(private|fileprivate|public|open|internal)\b", prefix):
         access = tok.group(1)
     is_static = bool(re.search(r"\bstatic\b", prefix))
-    return access, is_static
+    is_nonisolated = bool(re.search(r"\bnonisolated\b", prefix))
+    return access, is_static, is_nonisolated
 
 
 def _find_top_level_type_defs(text):
@@ -158,8 +160,8 @@ def _parse_members_in_type(td, text):
         if seen_open_brace and depth == 1:
             m = re.match(
                 r"^(?P<prefix>(?:@\w+(?:\([^)]*\))?\s+)*"
-                r"(?:public|open|internal|fileprivate|private|static|final|override|required|convenience|lazy|weak|unowned|mutating|nonmutating|\s)*\s*)"
-                r"(?P<kind>var|let|func|init|typealias)\s+"
+                r"(?:public|open|internal|fileprivate|private|static|final|override|required|convenience|lazy|weak|unowned|mutating|nonmutating|nonisolated|\s)*\s*)"
+                r"(?P<kind>var|let|func|init|typealias)\s*"
                 r"(?P<rest>.*)$",
                 stripped,
             )
@@ -178,12 +180,13 @@ def _parse_members_in_type(td, text):
                 else:
                     name = "?"
                 if name != "?" and name not in {"self", "Self", "where", "case"}:
-                    access, is_static = _parse_modifiers(prefix)
+                    access, is_static, is_nonisolated = _parse_modifiers(prefix)
                     members.append(
                         MemberDecl(
                             name=name,
                             access=access,
                             static=is_static,
+                            nonisolated=is_nonisolated,
                             kind=kind,
                             file=td.file,
                             line=lineno,
@@ -470,7 +473,7 @@ def main():
 
     paths = [Path(p) for p in args.paths]
     files = collect_swift_files(paths)
-    print(f"[V6.173] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
+    print(f"[V6.174] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
 
     all_types = []
     for f in files:
@@ -480,7 +483,7 @@ def main():
     ext_count = sum(1 for td in all_types if td.kind == "extension")
     main_count = sum(1 for td in all_types if td.kind != "extension")
     print(
-        f"[V6.173] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
+        f"[V6.174] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
         f"{member_count} 个成员, 跑 access 扫 ...",
         file=sys.stderr,
     )
@@ -494,6 +497,8 @@ def main():
     issues.extend(scan_brace_mismatch(all_types))  # V6.173
     issues.extend(scan_main_type_missing_field(all_types))  # V6.173
     issues.extend(scan_nested_type_access(all_types))  # V6.173
+    issues.extend(scan_nonisolated_calls_self_member(all_types))  # V6.174
+    issues.extend(scan_nonisolated_any_member_access(all_types))  # V6.174
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
@@ -503,7 +508,7 @@ def main():
         high = sum(1 for i in issues if i.severity == "HIGH")
         med = sum(1 for i in issues if i.severity == "MED")
         low = sum(1 for i in issues if i.severity == "LOW")
-        print(f"\n# V6.171+V6.172+V6.173 Access Scan Report\n")
+        print(f"\n# V6.171+V6.172+V6.173+V6.174 Access Scan Report\n")
         print(f"- HIGH: **{high}**")
         print(f"- MED: {med}")
         print(f"- LOW: {low}")
@@ -930,6 +935,175 @@ def scan_nested_type_access(all_types):
     # 已有的 _parse_members_in_type 收集了 td.members, 但没记录 nested
     # 简化: 跳过这个扫 (静态扫难精准, 误报多)
     # 留 V6.173+ 续扫
+    return issues
+
+
+# ---------------------------------------------------------------------------
+# V6.174 新增: 扫 nonisolated func/init body 内 self.X 引用 (无 await)
+# ---------------------------------------------------------------------------
+
+def scan_nonisolated_calls_self_member(all_types):
+    """扫 `nonisolated func/init` body 内调 `self.X` 引用 (X 是同 type 成员).
+
+    范式: 项目 default-isolation=MainActor (Swift 6 mode), 同 type 成员隐式 @MainActor.
+          nonisolated func 显式脱离 MainActor, 调 self.X 必须 await.
+          当前 Swift 5 mode 是 warning, Swift 6 mode 是 error.
+          V6.169.18 修的跨 file private 错是 access 范畴, 跟 V6.174 互补.
+    算法: 找 type 内 nonisolated 成员 (func/init), 在 member body 范围 (member.line 起到下一个
+          member 起始前) 找 `self.X` 模式 (X 排除 self/init/await/optional chain), 报 HIGH 提示加 await.
+    范围限制: 只扫 self.X, 不扫外部 receiver.Y 模式 (见 scan_nonisolated_any_member_access).
+    """
+    issues = []
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines(keepends=True)
+        n_lines = len(lines)
+
+        # 找 type 内所有 nonisolated 成员 (func/init) — 简化只处理 kind in {func, init}
+        nonisolated_members = [m for m in td.members if m.nonisolated and m.kind in ("func", "init")]
+        if not nonisolated_members:
+            continue
+
+        # 对每个 nonisolated member, 在 member.line 起到下一个 func/init 起始前 (或 type 末尾) 找 self.X
+        # 关键: 限制到该 member 的 body, 不要扫到下一个 func/init body (会误报)
+        all_func_inits_self = [m for m in td.members if m.kind in ("func", "init")]
+        for i_nm, nm in enumerate(nonisolated_members):
+            scan_start = nm.line
+            # 下一个 func/init 起始 (不限 nonisolated) 或 type 末尾
+            next_func_line = None
+            for m in all_func_inits_self:
+                if m.line > nm.line:
+                    if next_func_line is None or m.line < next_func_line:
+                        next_func_line = m.line
+            scan_end = next_func_line - 1 if next_func_line else td.end_line
+            for lineno in range(scan_start, scan_end + 1):
+                if lineno < 1 or lineno > n_lines:
+                    continue
+                line = lines[lineno - 1]
+                stripped = line.strip()
+                if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                    continue
+                # 找 self.X 模式
+                for sm in re.finditer(r"\bself\.(\w+)", line):
+                    ref_name = sm.group(1)
+                    if ref_name in {"init", "self"}:
+                        continue
+                    # 排除 await self.X
+                    before = line[:sm.start()]
+                    if "await" in before.split("\n")[-1]:
+                        continue
+                    # 排除 self?.X (optional chain — Swift 5 不报)
+                    if "self?." in line:
+                        continue
+                    issues.append(
+                        AccessIssue(
+                            severity="HIGH",
+                            category="nonisolated_calls_self",
+                            file=_rel(td.file),
+                            line=lineno,
+                            symbol=f"{td.name}.{nm.name} → self.{ref_name}",
+                            detail=f"nonisolated {nm.kind} '{nm.name}' (L{nm.line}) body 调 self.{ref_name}, 项目 default-isolation=MainActor, self 隐式 @MainActor 成员, 需 await (Swift 5 warning, Swift 6 error)",
+                        )
+                    )
+    return issues
+
+
+def scan_nonisolated_any_member_access(all_types):
+    """扫 `nonisolated func/init` body 内 `xxx.Y` 模式 (receiver 是局部 var, 不是 self).
+
+    范式: 同 scan_nonisolated_calls_self_member, 但 receiver 是函数参数或局部 var
+          (如 `photo: Photo` 参数, body 内 `photo.trashedAt`).
+          静态扫拿不到 receiver type, 所以**报 MED** (不报 HIGH), 由用户判 type 是否 @MainActor.
+    已知范式 (理想中应该报):
+        - RecycleBinService.itemsEligibleForPurge (L82) body 内 `photo.trashedAt` (Photo @Model 隐式 @MainActor)
+        - ImageImporter.computeFileHashSync (L97) body 内 `hasher.update` / `handle.read` 等 (Foundation, 非 @MainActor) — 误报
+    排除: chain method (filter/map/...) / await 上下文 / string literal 内点.
+    误报控制: 只报 receiver 形如小写开头的 identifier (局部 var/参数), 排除 type 名 (大写开头) 跟
+              SwiftUI modifier (.padding/.frame).
+    """
+    issues = []
+    CHAIN_METHODS = {
+        "filter", "map", "compactMap", "forEach", "first", "last", "count", "isEmpty",
+        "contains", "sorted", "reversed", "reduce", "flatMap", "dropFirst", "dropLast",
+        "prefix", "suffix", "split", "joined", "appending", "removing",
+    }
+    # 已知非 @MainActor Foundation/Common receiver — 排除误报
+    # 命名约定: 跨项目常见 Foundation/Common receiver 名 (大写 type 用全大写, instance 通常小写)
+    KNOWN_NON_MAINACTOR_RECEIVERS = {
+        "default",            # FileManager.default / UserDefaults.standard 等
+        "handle",             # FileHandle
+        "hasher",             # SHA256 / Insecure.MD5
+        "data",               # Data
+        "now",                # Date()
+        "url",                # URL (struct)
+        "self",               # 已排除
+        "encoder",            # JSONEncoder
+        "decoder",            # JSONDecoder
+        "resourceValues",     # URLResourceValues
+        "photosDir",          # 项目内 URL 局部 var
+        "photosDirectory",    # 项目内 URL 局部 var
+        "appSupport",         # FileManager URL
+        "inputStream",        # InputStream
+        "outputStream",       # OutputStream
+        "bundle",             # Bundle
+    }
+    for td in all_types:
+        try:
+            text2 = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines2 = text2.splitlines(keepends=True)
+        n_lines = len(lines2)
+
+        nonisolated_members = [m for m in td.members if m.nonisolated and m.kind in ("func", "init")]
+        if not nonisolated_members:
+            continue
+
+        # 找所有 func/init 成员 (不限 nonisolated) — 作为 scan range 上界
+        all_func_inits = [m for m in td.members if m.kind in ("func", "init")]
+        for i_nm, nm in enumerate(nonisolated_members):
+            scan_start = nm.line
+            # 找下一个 func/init 起始 (不限 nonisolated) — 排除 self
+            next_func_line = None
+            for m in all_func_inits:
+                if m.line > nm.line:
+                    if next_func_line is None or m.line < next_func_line:
+                        next_func_line = m.line
+            scan_end = next_func_line - 1 if next_func_line else td.end_line
+            for lineno in range(scan_start, scan_end + 1):
+                if lineno < 1 or lineno > n_lines:
+                    continue
+                line = lines2[lineno - 1]
+                stripped = line.strip()
+                if not stripped or stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                    continue
+                for sm in re.finditer(r"\b([a-z]\w*)\.(\w+)", line):
+                    receiver = sm.group(1)
+                    member = sm.group(2)
+                    if receiver == "self":
+                        continue
+                    if member in CHAIN_METHODS:
+                        continue
+                    if receiver in KNOWN_NON_MAINACTOR_RECEIVERS:
+                        continue
+                    before = line[:sm.start()]
+                    if "await" in before.split("\n")[-1]:
+                        continue
+                    if '"' in before and before.count('"') % 2 == 1:
+                        continue
+                    issues.append(
+                        AccessIssue(
+                            severity="MED",
+                            category="nonisolated_member_access",
+                            file=_rel(td.file),
+                            line=lineno,
+                            symbol=f"{td.name}.{nm.name} -> {receiver}.{member}",
+                            detail=f"nonisolated {nm.kind} '{nm.name}' (L{nm.line}) body 调 {receiver}.{member}, receiver '{receiver}' type 未确认; 若 type 隐式 @MainActor, 需 await (Swift 6 mode 隐患)",
+                        )
+                    )
     return issues
 
 
