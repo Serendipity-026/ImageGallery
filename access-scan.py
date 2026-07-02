@@ -70,6 +70,8 @@ class MemberDecl:
     line: int
     parent_type: str
     parent_kind: str
+    # V6.183.2: 解析 func 的参数签名 (e.g. "at:into:visited:"), 用来判 func 重载参数是否真一样
+    params: str = ""
 
 
 @dataclass
@@ -171,14 +173,27 @@ def _parse_members_in_type(td, text):
                 prefix = m.group("prefix")
                 if kind == "init":
                     name = "init"
+                    params = ""
                 elif kind in ("var", "let", "typealias"):
                     nm = re.match(r"(\w+)", rest)
                     name = nm.group(1) if nm else "?"
+                    params = ""
                 elif kind == "func":
-                    nm = re.match(r"(\w+)\s*(?:<[^>]+>)?\s*\(", rest)
-                    name = nm.group(1) if nm else "?"
+                    # V6.183.2: 单行 match (跨行 func 走 fallback, 不漏算)
+                    nm = re.match(r"(\w+)\s*(?:<[^>]+>)?\s*\((.*?)\)", rest, re.DOTALL)
+                    if nm:
+                        name = nm.group(1)
+                        # 解析参数 label 序列 (e.g. "(at url: URL, into: [URL])" → "at:into")
+                        params_raw = nm.group(2).strip()
+                        params = ":".join(re.findall(r"(\w+)\s*:", params_raw))
+                    else:
+                        # 跨行 func: 用 name 就行, params 留空 (跨行 func 重载罕见, 标 MED 也行)
+                        nm2 = re.match(r"(\w+)", rest)
+                        name = nm2.group(1) if nm2 else "?"
+                        params = ""
                 else:
                     name = "?"
+                    params = ""
                 if name != "?" and name not in {"self", "Self", "where", "case"}:
                     access, is_static, is_nonisolated = _parse_modifiers(prefix)
                     members.append(
@@ -192,6 +207,7 @@ def _parse_members_in_type(td, text):
                             line=lineno,
                             parent_type=td.name,
                             parent_kind=td.kind,
+                            params=params,
                         )
                     )
 
@@ -657,9 +673,26 @@ def scan_duplicate_member_name(all_types):
             by_file_key[(td.file, td.name, m.name, m.kind)].append(m)
     for (file, tname, mname, kind), decls in by_file_key.items():
         if len(decls) > 1:
-            # func 重载在 Swift 允许, 标 MED; var/let 重名 = 编译错, 标 HIGH
-            severity = "MED" if kind == "func" else "HIGH"
-            files_lines = [f":{m.line}" for m in decls]
+            # V6.183.2: func 重载时检查 params 是否真一样
+            #   - params 全一样: 编译错, 标 HIGH (真 bug)
+            #   - params 不同: 合法重载, 标 MED 警告 (实际没事)
+            #   - var/let 重名: 编译错, 标 HIGH
+            if kind == "func":
+                param_sets = set(m.params for m in decls)
+                if len(param_sets) == 1:
+                    # 参数完全一样, 编译错
+                    severity = "HIGH"
+                    same_params = next(iter(param_sets))
+                    files_lines = [f":{m.line}" for m in decls]
+                    detail = f"func {mname}({same_params}) 在 {len(decls)} 处参数完全一样 (lines {', '.join(files_lines)}); duplicate func = 编译错"
+                else:
+                    severity = "MED"
+                    files_lines = [f":{m.line}({m.params})" for m in decls]
+                    detail = f"func 重载, params 不同 (lines {', '.join(files_lines)}); 合法 Swift 重载"
+            else:
+                severity = "HIGH"
+                files_lines = [f":{m.line}" for m in decls]
+                detail = f"同 file 出现 {len(decls)} 次 (lines {', '.join(files_lines)}); var/let 重名编译错"
             issues.append(
                 AccessIssue(
                     severity=severity,
@@ -667,7 +700,7 @@ def scan_duplicate_member_name(all_types):
                     file=_rel(file),
                     line=decls[0].line,
                     symbol=f"{tname}.{mname} ({kind})",
-                    detail=f"同 file 出现 {len(decls)} 次 (lines {', '.join(files_lines)}); func 重载允许, var/let 重名编译错",
+                    detail=detail,
                 )
             )
     return issues
