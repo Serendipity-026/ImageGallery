@@ -2,21 +2,20 @@
 //  Copy+Workflow.swift
 //  ImageGallery
 //
-//  Copy enum 工作流层微文案 — V6.147 拆 3 file (V6.37.9 5 子段全部抽走, V6.37.5-8 段留主 file, 后续 V6.148 续拆)
-//    V6.146.4 起点: 抽 V6.37.5-9 5 MARK 段 → Copy+Workflow.swift (225 行, 收口主 file 命名误导, 实际是 5 段杂项)
-//    V6.147 拆 V6.37.9 5 子段 3 file (本 commit 收口):
-//      - Copy+Workflow.swift (本 file, ~85 行): 头 + 关联字段 + import + extension 容器 + V6.37.5-8 段 (选中操作条+Toast/筛选 popover/网格日期分组/空态+圈选+批量重命名+TrashDetail hint)
-//      - Copy+GridAlert.swift (V6.147.1, 59 行): V6.37.9 段 1 (GridViewModel 状态 + Alert + 选空 + rotate)
-//      - Copy+Feedback.swift (V6.147.2, 69 行): V6.37.9 段 2 (Markup + Speak + Undo delete)
-//      - Copy+Batch.swift (V6.147.3, ~75 行): V6.37.9 段 3 (Restore + Batch + Export/Import panel)
-//    范式: enum Copy extension 跨 file 抽 (跟 V6.146.4 范式一致)
-//    0 业务逻辑改动, 0 调用方变化 (Copy.selectedCount / Copy.toastSelectXxx / Copy.undoMarkup / Copy.toastBatchXxx 等直接访问 OK)
+//  Copy enum 工作流层微文案 — V6.148 拆 4 file (V6.37.5-8 4 MARK 段全部抽走, 主 file 收口到容器)
+//    V6.146.4 起点: 抽 V6.37.5-9 5 MARK 段 → Copy+Workflow.swift (225 行)
+//    V6.147 拆 V6.37.9 5 子段 3 file (V6.147.1-3): Copy+GridAlert + Copy+Feedback + Copy+Batch
+//    V6.148 拆 V6.37.5-8 4 MARK 段 3 file (本 commit 收口):
+//      - Copy+Workflow.swift (本 file, 28 行): 头 + 关联字段 + import + extension 容器
+//      - Copy+ActionBar.swift (V6.148.1, 41 行): V6.37.5 选中操作条 + Toast + 上下文菜单
+//      - Copy+Filter.swift (V6.148.2, 36 行): V6.37.6 筛选 popover
+//      - Copy+GridEmpty.swift (V6.148.3, ~55 行): V6.37.7+8 网格/列表/时间线 + 空态+圈选+批量重命名+TrashDetail hint
+//    范式: enum Copy extension 跨 file 抽 (跟 V6.146.4 起点范式一致)
+//    0 业务逻辑改动, 0 调用方变化 (Copy.contextMenuXxx / Copy.filterCategoryXxx / Copy.gridTitleXxx 等直接访问 OK)
 //
-//  死代码清理 (V6.147.3): 删 V6.37.9 MARK 头 + 段 A 头注释 + 段 B 头注释 (V6.147.1-2 抽走对应段内容后, 头注释变死代码)
+//  死代码清理 (V6.148.3): 删 V6.37.9 MARK 头 (V6.147.3 已抽走内容, MARK 头变死代码)
 //
-//  主题归类: V6.37.5-8 段 (ActiveBar+Toast/筛选/网格/空态+圈选+批量重命名+TrashDetail hint) | Status+Alert+选空+rotate (GridViewModel 配对) | Markup+Speak+Undo (操作反馈) | Restore+Batch+Export (批量操作层)
-//
-//  后续 V6.148 候选: 拆 V6.37.5-8 段 85 行到 4 file (按 MARK 段 1:1 抽)
+//  主题归类: ActionBar (ActiveBar+Toast+ContextMenu) | Filter (筛选 popover) | Grid+Empty (视图展示层) | 之前 V6.147 拆的 GridAlert+Feedback+Batch (网格/反馈/批量操作层)
 //
 //  关联字段:
 //    - Copy enum (Models/UI/Copy.swift)
@@ -26,38 +25,4 @@
 import Foundation
 
 extension Copy {
-
-    // MARK: - V6.37.7: 网格/列表/时间线 + 日期分组
-    // ViewMode enum — timeline 复用 Copy.viewModeTimeline (V6.12.17 在 '设置面板' MARK 已定义)
-    //   grid/list 复用 Copy.layoutModeSquareFit / layoutModeList (V6.37.1 已定义)
-    // PhotoThumbnailView — drag 计数 + a11y hint
-    static func thumbnailDragCount(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "thumbnailDragCount", defaultValue: "共 %lld 张"), count)
-    }
-    static let thumbnailAccessibilityHint = String(localized: "thumbnailAccessibilityHint", defaultValue: "单击切换选中, 双击进入沉浸式查看, 右键显示更多操作")
-    // PhotoGridView — 6 个 grid title (3 复用 + 3 新)
-    //   复用: Copy.sidebarUnfiled ("待整理"), Copy.sidebarDuplicates ("重复图"), Copy.sidebarAll ("全部")
-    //   ViewMode.monthLabel 复用 Copy.dateSectionMonthLabel(_:) (V6.37.1 已加)
-    static func gridTitleSearch(_ query: String) -> String {
-        String.localizedStringWithFormat(String(localized: "gridTitleSearch", defaultValue: "搜索: %@"), query)
-    }
-    static let gridTitleRecent7Days = String(localized: "gridTitleRecent7Days", defaultValue: "最近 7 天")
-    static let gridTitleLargeFiles = String(localized: "gridTitleLargeFiles", defaultValue: "大图(>5MB)")
-
-    // MARK: - V6.37.8: 空态 + 圈选提示 + 批量重命名 + TrashDetail hint
-    // V6.37.8 printf 修复: hintTrashAutoPurge 原 Swift 字符串插值 '...\(days) 天...' — i18n 盲点
-    //   之前 Copy.swift:325-327 整个函数体是字面拼接, zh-Hant 不能改 word order
-    //   现在 String.localizedStringWithFormat(%lld) 走 printf, zh-Hant 翻译可调整语序
-    static func hintTrashAutoPurge(days: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "hintTrashAutoPurge", defaultValue: "删除的图片会出现在这里，%lld 天后自动永久清除"), days)
-    }
-    // V6.74.6: 删 marqueeHintSubtitle / marqueeHintDismiss — MarqueeHintView 浮层撤掉
-    // BatchRenameSheet — 模板 / 预览 section title + 重名 warning (%lld)
-    static let batchRenameTemplateTitle = String(localized: "batchRenameTemplateTitle", defaultValue: "模板")
-    static let batchRenamePreviewTitle = String(localized: "batchRenamePreviewTitle", defaultValue: "预览")
-    static func batchRenameCollisionWarning(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "batchRenameCollisionWarning", defaultValue: "模板会产生 %lld 个重名 — Apply 时会自动加 _1 _2 后缀"), count)
-    }
-
-    // MARK: - V6.37.9: Models + ViewModels + Copy 自身修复收尾
 }
