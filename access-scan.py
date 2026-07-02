@@ -467,6 +467,79 @@ def debug_brace_v2(paths):
             depth = new_depth
         marker = " <-- MISMATCH" if first_balance_line and first_balance_line < td.end_line - 1 else ""
         print(f"### {td.kind} {td.name} L{td.line}-{td.end_line} first_balance={first_balance_line}{marker}")
+
+
+def scan_redundant_mainactor_on_extension_func(all_types):
+    """扫 type 整体 @MainActor + extension func 又标 @MainActor — 冗余 (LOW).
+
+    V6.184.1 (新维度): 项目 default-isolation=MainActor, 10 个 class 整体 @MainActor
+    (ImageGalleryUndoManager / RecentPhotosStore / ImageImporter / RecycleBinService /
+     SecurityScopedBookmark / FilterPopoverCoordinator / Settings / GridViewModel /
+     ContentViewModel / ImportViewModel). class 整体 @MainActor 后, extension 内的
+    func 隐式 @MainActor, 不需要再标.
+
+    算法:
+    1. 找 type def 上一行有 @MainActor 的 type (class/struct/enum/actor)
+    2. 找同 type 的 extension, 检查 extension 内 func 是不是显式 @MainActor
+    3. 标 LOW: 冗余但合法, 不阻塞编译
+
+    排除: extension on View / extension on other protocol (protocol 不是 @MainActor, 标必要)
+    """
+    issues = []
+    # Step 1: 找整体 @MainActor 的 type
+    main_actor_types = {}  # type_name -> {file, line, kind}
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeDecodeError):
+            continue
+        lines = text.splitlines()
+        # 检查 td.line 上面 5 行内有没有 @MainActor
+        if td.line > 1:
+            for i in range(max(0, td.line - 5), td.line):
+                if i < len(lines) and lines[i].strip() == "@MainActor":
+                    main_actor_types[(td.file, td.name)] = (td.kind, td.line)
+                    break
+
+    if not main_actor_types:
+        return issues
+
+    # Step 2: 找同 type 的 extension, 检查 extension func 是不是 @MainActor
+    for td in all_types:
+        if td.kind != "extension":
+            continue
+        # td.name 形如 "ContentViewModel" (extension 拿主 type 名)
+        # 但要排除 extension View / extension 其他 protocol
+        if td.name in {"View", "some View", "Shape", "Style"}:
+            continue
+        if (td.file, td.name) not in main_actor_types:
+            continue
+        # 检查 extension 内 func 标 @MainActor
+        for m in td.members:
+            if m.kind != "func":
+                continue
+            # 看 func 上一行是不是 @MainActor
+            try:
+                text = td.file.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.splitlines()
+            if m.line > 1 and m.line - 2 < len(lines):
+                prev_line = lines[m.line - 2].strip()
+                if prev_line == "@MainActor":
+                    issues.append(
+                        AccessIssue(
+                            severity="LOW",
+                            category="redundant_mainactor",
+                            file=_rel(td.file),
+                            line=m.line,
+                            symbol=f"{td.name}.{m.name} (func)",
+                            detail=f"type {td.name} 整体 @MainActor, extension func {m.name} 显式 @MainActor 冗余 (合法但可省)",
+                        )
+                    )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -517,6 +590,7 @@ def main():
     issues.extend(scan_nonisolated_any_member_access(all_types))  # V6.174
     issues.extend(scan_unbounded_task_group(all_types))  # V6.177.2
     issues.extend(scan_exhaustive_switch(all_types))  # V6.177.6
+    issues.extend(scan_redundant_mainactor_on_extension_func(all_types))  # V6.184.1
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
