@@ -26,7 +26,8 @@ import AppKit
 
 extension EmptyStateView {
     
-    private var nativeBody: some View {
+    // V6.169.20: private -> internal — 主 file 调 (V6.169.18 漏扫 private computed var)
+    var nativeBody: some View {
         ContentUnavailableView {
             // V6.96.19 (P2-3 polish): showAppIcon=true → Label 用 NSApp.applicationIconImage
             //   替代通用 SF Symbol, 首启动场景强化产品识别度
@@ -58,7 +59,8 @@ extension EmptyStateView {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var customBody: some View {
+    // V6.169.20: private -> internal — 主 file 调 (V6.169.18 漏扫 private computed var)
+    var customBody: some View {
         VStack(spacing: Spacing.xxl) {
             backdropIcon
 

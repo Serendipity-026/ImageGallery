@@ -24,7 +24,8 @@ import SwiftUI
 //   2x+ 双击 → 回到 fit, 清 pan
 //   缩放动画用 Animations.standard 跟 toolbar 一致
 extension ImmersivePhotoView {
-    fileprivate func handleDoubleTap() {
+    // V6.169.20: fileprivate -> internal — +Body 跨 file 调
+    func handleDoubleTap() {
         withAnimation(Animations.standard) {
             if isZoomed {
                 zoomScale = 1.0
@@ -70,7 +71,8 @@ extension ImmersivePhotoView {
     //   阶段式伪进度: 0.4 Data 读取完成 → 0.8 ImageIO 解码完成 → 返回 1.0
     //   调用方 (imageArea .task) 用 onProgress 更新 loadProgress state
     //   返回 (NSImage?, Bool) — succeeded=false 时 img 为 nil
-    private func loadImageWithProgress(
+    // V6.169.20: private -> internal — +Body 跨 file 调
+    func loadImageWithProgress(
         at url: URL,
         maxPixelSize: CGFloat,
         onProgress: @MainActor @escaping (Double) -> Void

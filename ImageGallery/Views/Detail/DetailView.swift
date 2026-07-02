@@ -68,14 +68,19 @@ struct DetailView: View {
     var hideBigImage: Bool = false
 
     // 弹窗控制
-    @State private var showingAddTagAlert = false
+    // V6.169.20: private -> internal — +Body / +CardWrappers 跨 file 调 (V6.169.18 漏扫 @State)
+    @State var showingAddTagAlert = false
 
     // V4.9.5: 大图 async 加载——避免同步 IO 阻塞主线程
     //   .task(id: photo.id) 自动取消旧任务，photo 变化时重载
-    @State private var bigImage: NSImage?
-    @State private var bigImageLoadFailed: Bool = false
-    @State private var showingDeleteConfirm = false
-    @State private var showingRenameAlert = false
+    // V6.169.20: private -> internal — +Body / +CardWrappers 跨 file 调 (V6.169.18 漏扫 @State)
+    @State var bigImage: NSImage?
+    // V6.169.20: private -> internal — +Body / +CardWrappers 跨 file 调 (V6.169.18 漏扫 @State)
+    @State var bigImageLoadFailed: Bool = false
+    // V6.169.20: private -> internal — +Body / +CardWrappers 跨 file 调 (V6.169.18 漏扫 @State)
+    @State var showingDeleteConfirm = false
+    // V6.169.20: private -> internal — +Body / +CardWrappers 跨 file 调 (V6.169.18 漏扫 @State)
+    @State var showingRenameAlert = false
     @State var newTagName = ""  // V6.169.5: 改 internal 跨 +Mutations 访问
     @State var newFileName = ""  // V6.169.3: 改 internal 跨 +Mutations 访问
     // V6.58 (audit P1.3): renameTarget 在 alert-open 时 capture 当前 photo,

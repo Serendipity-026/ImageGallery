@@ -49,7 +49,8 @@
 import SwiftUI
 
 struct EmptyStateView: View {
-    @State private var appeared = false
+    // V6.169.20: private -> internal — +Body 跨 file 调
+    @State var appeared = false
     /// V6.61 NEW: 视觉样式——派生 backdrop 圆形填充色 + icon tint
     ///   取代之前的 iconColor 单独参数,让"视觉意图"统一管控
     enum Style {
