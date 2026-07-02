@@ -185,43 +185,6 @@ final class CategoryRowView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not implemented") }
 
-    // MARK: - 更新
-
-    /// V4.83.0: 增量更新 count/summary——rebuild 时调用
-    ///   - count 0: badge 透明 (clear bg) + 空字, 仍占位 22pt——不改变 stack layout, 防止视觉位移
-    ///   - rating 类别用 summary（如 "≥4星"）优先于 count
-    /// V5.76: 改 always-occupy 模式——之前 isHidden=true 移除 stack, title 长度变化导致视觉重心左移
-    ///   现在 badge 永远在 layout 里, 只切 stringValue + bg color, layout 不变
-    func update(count: Int, summary: String? = nil) {
-        if let summary = summary {
-            countBadge.stringValue = summary
-            countBadgeBg.layer?.backgroundColor = NSColor.controlAccentColor
-                .withAlphaComponent(PopoverStyle.categoryRowCountBadgeOpacity).cgColor
-        } else if count > 0 {
-            countBadge.stringValue = "\(count)"
-            countBadgeBg.layer?.backgroundColor = NSColor.controlAccentColor
-                .withAlphaComponent(PopoverStyle.categoryRowCountBadgeOpacity).cgColor
-        } else {
-            // V5.76: count=0 时 bg 透明 + 空字, view 仍占位 22pt 不变 stack layout
-            countBadge.stringValue = ""
-            countBadgeBg.layer?.backgroundColor = NSColor.clear.cgColor
-        }
-    }
-
-    // MARK: - V5.9: 三态视觉切换
-
-    /// V5.9: 外部（coordinator）切换 active 状态——子 popover 打开时 true
-    ///   关闭 active 由 coordinator 在 popoverDidClose 回调
-    /// V5.63-2: unified popover 模式下不再使用——保留字段兼容性
-    func setActive(_ active: Bool) {
-        isActive = active
-    }
-
-    /// V5.63-2: section 展开/折叠状态切换——chevron 旋转 0°→90° 动画
-    ///   独立于 setActive——用 expand 状态做轻量视觉反馈 (6% accent bg)
-    func setExpanded(_ expanded: Bool) {
-        isExpanded = expanded
-    }
 
     /// V5.68: 改 image swap (不再用 frameCenterRotation 旋转)
     ///   原因: 9pt chevron.right 旋转 90° 视觉重量从'右'挪到'下', 用户感知像'箭头左移'
