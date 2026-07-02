@@ -109,23 +109,6 @@ struct ImmersivePhotoView: View {
     @State var zoomScale: CGFloat = 1.0
     @State var panOffset: CGSize = .zero
     @State var lastZoomScale: CGFloat = 1.0
-    // V6.95.11: 缩放状态总开关 — true 时禁用 chrome 自动隐藏 + 翻页手势
-    //   避免缩放时 chrome 突然消失 / 翻页导致用户操作被打断
-    //   private var (非 @State) — computed property, 跟 zoomScale 同步, 不需要独立存储
-    // V6.96.37: 改 internal — 跨 extension file
-    var isZoomed: Bool { zoomScale > 1.01 }
-
-    // V6.95.53 (V-7 P1 P1-1): zoom 百分比文字 — 智能 step
-    //   round 整数 100/200/300/400 → 整数百分比
-    //   1.0 → "Fit" (跟 Photos 真版行为一致)
-    //   其他 (1.25 / 1.5 / 1.875 步长) → 普通百分比
-    // V6.96.37: 改 internal — 跨 extension file
-    var zoomPercentText: String {
-        let percent = Int(zoomScale * 100)
-        if percent == 100 { return "Fit" }
-        if percent % 100 == 0 { return "\(percent)%" }
-        return "\(percent)%"
-    }
 
     /// 当前显示的图片
     private var currentPhoto: Photo? {
