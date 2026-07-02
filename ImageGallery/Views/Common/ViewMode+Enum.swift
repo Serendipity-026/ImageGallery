@@ -34,6 +34,8 @@ enum ViewMode: String, CaseIterable, Identifiable {
         //   chart.bar.doc.horizontal: 横向柱状图 + 文档 = 时间维度展示 + 文档内容
         //   macOS 14+ 提供,SF Symbols 5 catalog
         case .timeline: return "chart.bar.doc.horizontal"
+        // V6.183.1: @unknown default 兜底 (V6.178 范式, 跟 label 段对齐)
+        @unknown default: return IconNames.squareGrid2x2
         }
     }
 

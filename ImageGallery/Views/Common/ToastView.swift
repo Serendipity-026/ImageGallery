@@ -41,6 +41,8 @@ struct ToastView: View {
             case .success: return "checkmark.circle.fill"
             case .error: return IconNames.exclamationmarkTriangleFill
             case .warning: return "exclamationmark.circle.fill"
+            // V6.183.1: @unknown default 兜底 (V6.178 范式)
+            @unknown default: return IconNames.exclamationmarkTriangleFill
             }
         }
 
@@ -50,6 +52,8 @@ struct ToastView: View {
             case .success: return .green
             case .error: return .red
             case .warning: return .orange
+            // V6.183.1: @unknown default 兜底 (V6.178 范式)
+            @unknown default: return .accentColor
             }
         }
     }

@@ -24,6 +24,8 @@ struct ToastInfo: Equatable, Identifiable {
             case .short: return 2
             case .normal: return 2.5
             case .long: return 5
+            // V6.183.1: @unknown default 兜底 (V6.178 范式)
+            @unknown default: return 2.5
             }
         }
     }
