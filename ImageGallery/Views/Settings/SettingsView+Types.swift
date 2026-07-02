@@ -59,6 +59,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .library:    return Copy.settingsCategoryLibrary
         case .language:   return Copy.settingsCategoryLanguage
         case .about:      return Copy.settingsCategoryAbout
+        // V6.178.3: @unknown default 兜底 — 通用兜底 (跟 .general 范式一致)
+        @unknown default: return Copy.settingsCategoryGeneral
         }
     }
 
@@ -70,6 +72,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .library:    return Copy.settingsCategoryLibrarySubtitle
         case .language:   return Copy.settingsCategoryLanguageSubtitle
         case .about:      return Copy.settingsCategoryAboutSubtitle
+        // V6.178.3: @unknown default 兜底
+        @unknown default: return Copy.settingsCategoryGeneralSubtitle
         }
     }
 
@@ -85,6 +89,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .library:    return "photo.stack"
         case .language:   return "globe"
         case .about:      return "info.circle"
+        // V6.178.3: @unknown default 兜底
+        @unknown default: return "gearshape"
         }
     }
 }
