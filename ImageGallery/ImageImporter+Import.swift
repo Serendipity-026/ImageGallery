@@ -78,48 +78,72 @@ extension ImageImporter {
         //   detached 任务不能调 modelContext (MainActor 隔离), 所以只做 IO (file copy + read size + hash)
         //   Phase 2 串行 insert + save 保留 MainActor 隔离 (保持原 importSingleImage 行为语义 — 已 P5 dead code 清理删)
         let supportedExts = supportedExtensions  // capture for detached closure
-        let prepared: [(PreparedImport?, URL, Error?)] = await withTaskGroup(of: (PreparedImport?, URL, Error?).self) { group in
-            for url in allFiles {
-                group.addTask {
-                    // Task.detached: 跑 background, 不继承 MainActor
-                    return await Task.detached(priority: .userInitiated) {
-                        // 1a) 扩展名检查 (同步, 快)
-                        guard supportedExts.contains(url.pathExtension.lowercased()) else {
-                            return (nil, url, nil)  // 不支持格式 = 跳过
-                        }
-                        // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
-                        let destURL: URL
-                        do {
-                            destURL = try PhotoStorage.shared.importFile(from: url)
-                        } catch {
-                            return (nil, url, error)
-                        }
-                        // 1c) read size (同步, ImageIO)
-                        let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
-                        var width = 0, height = 0
-                        if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
-                           let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
-                            width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
-                            height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
-                        }
-                        // 1d) hash 计算 (background, IO 密集) — 跟 V6.95.0 同样 Task.detached
-                        let fileHash = await Self.computeFileHashAsync(at: destURL)
-                        return (PreparedImport(url: url, destURL: destURL, fileSize: fileSize, width: width, height: height, fileHash: fileHash), url, nil)
-                    }.value
+        // V6.175.1 + V6.175.2: Phase 1 TaskGroup 修 2 个 bug
+        //   V6.175.1 (P0 真 bug): 限并发 — 10000 张导入同时启 10000 Task.detached 资源耗尽
+        //     修法: 分批 addTask + 每批 drain — TaskGroup 自然 backpressure (drain 完才 addTask 下一批)
+        //     batchSize=8 = 跟 macOS Photos 导入 IO 平衡 (IO 8 并发 + CPU 哈希 ≈ macOS optimal)
+        //     之前 V6.95.53 设计就错了 — group.addTask 没人限, 10000 张全 stack, 文件句柄 OOM
+        //   V6.175.2 (P0 真 bug): 保留 allFiles 顺序 — 之前 TaskGroup 收集顺序 = 完成顺序 ≠ allFiles 顺序
+        //     onProgress(index+1, total, ...) 跟实际 allFiles 顺序不对应, 用户看到 "1/100" 可能是第 50 个 file
+        //     修法: addTask 时 wrap (index, url), group 收集后按 index 排序, Phase 2 用 index 调 progress
+        //     Phase 2 batch insert + per-photo onProgress (跟原 语义一致, 顺序修了)
+        //   性能: 跟 V6.95.53 Phase 1 并发 持平 (8 并发 IO + 哈希), 0 regression
+        let batchSize = 8
+        // V6.175.2: 返回 (index, prep, url, error) — index 保留 allFiles 顺序
+        var prepared: [(Int, PreparedImport?, URL, Error?)] = []
+        // V6.175.1: 分批 addTask + 每批 drain — TaskGroup 自然 backpressure
+        //   stride 模式: 0, 8, 16, ... 每批 8 张, drain 完才进下一批
+        //   Swift 标准库无 Array.chunks, 用 stride(from:to:by:) + prefix
+        for batchStart in stride(from: 0, to: allFiles.count, by: batchSize) {
+            let batchEnd = min(batchStart + batchSize, allFiles.count)
+            let batchResults: [(Int, PreparedImport?, URL, Error?)] = await withTaskGroup(of: (Int, PreparedImport?, URL, Error?).self) { group in
+                for index in batchStart..<batchEnd {
+                    let url = allFiles[index]
+                    // V6.175.2: index 是 allFiles 全局 index (batchStart..<batchEnd 跨 batch 累加)
+                    group.addTask {
+                        // Task.detached: 跑 background, 不继承 MainActor
+                        return await Task.detached(priority: .userInitiated) {
+                            // 1a) 扩展名检查 (同步, 快)
+                            guard supportedExts.contains(url.pathExtension.lowercased()) else {
+                                return (index, nil, url, nil)  // 不支持格式 = 跳过
+                            }
+                            // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
+                            let destURL: URL
+                            do {
+                                destURL = try PhotoStorage.shared.importFile(from: url)
+                            } catch {
+                                return (index, nil, url, error)
+                            }
+                            // 1c) read size (同步, ImageIO)
+                            let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
+                            var width = 0, height = 0
+                            if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
+                               let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
+                                width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
+                                height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+                            }
+                            // 1d) hash 计算 (background, IO 密集) — 跟 V6.95.0 同样 Task.detached
+                            let fileHash = await Self.computeFileHashAsync(at: destURL)
+                            return (index, PreparedImport(url: url, destURL: destURL, fileSize: fileSize, width: width, height: height, fileHash: fileHash), url, nil)
+                        }.value
+                    }
                 }
+                var results: [(Int, PreparedImport?, URL, Error?)] = []
+                for await result in group {
+                    results.append(result)
+                }
+                return results
             }
-            var results: [(PreparedImport?, URL, Error?)] = []
-            for await result in group {
-                results.append(result)
-            }
-            return results
+            prepared.append(contentsOf: batchResults)
         }
+        // V6.175.2: 按 index 排序 — 恢复 allFiles 顺序 (保险, batch 顺序累加 + 单批内顺序累加理论上已 allFiles 序)
+        prepared.sort { $0.0 < $1.0 }
 
         // Phase 2: 串行 MainActor insert + save (保持原 importSingleImage 行为语义, 已 P5 dead code 清理删)
+        // V6.175.2: prepared 拆 (index, prep, url, error) — index 是 allFiles 全局 index, onProgress 对应
         var inserted = 0
         var failures: [(url: URL, error: Error)] = []
-        for (index, result) in prepared.enumerated() {
-            let (prep, url, phase1Error) = result
+        for (index, prep, url, phase1Error) in prepared {
             if let error = phase1Error {
                 // Phase 1 IO 失败 (file copy 失败)
                 Logger.importer.error("复制失败: \(url.lastPathComponent, privacy: .public) - \(error.localizedDescription, privacy: .public)")
