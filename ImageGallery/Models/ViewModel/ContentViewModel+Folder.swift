@@ -27,7 +27,10 @@ extension ContentViewModel {
     func createFolderFromAlert() {
         let trimmed = grid.newFolderName.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, let modelContext else { return }
-        let folder = Folder(name: trimmed)
+        // V6.176.3: 算 nextOrder, 跟 createSmartFolder 范式一致 — 避免新 folder 撞 order 0
+        // 跟 V6.176.1 简化 backfill 配合: 旧 folder 全 0 → 回填; 新 folder 永不撞 0
+        let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
+        let folder = Folder(name: trimmed, order: nextOrder)
         modelContext.insert(folder)
         modelContext.saveWithLog()
         // V6.08: 存 UUID 而非 @Model 引用
@@ -43,7 +46,9 @@ extension ContentViewModel {
     func createFolderFromName(_ name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, let modelContext else { return false }
-        let folder = Folder(name: trimmed)
+        // V6.176.3: 算 nextOrder, 跟 createFolderFromAlert / createSmartFolder 范式一致
+        let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
+        let folder = Folder(name: trimmed, order: nextOrder)
         modelContext.insert(folder)
         modelContext.saveWithLog()
         // 跟 createFolderFromAlert 一样, auto-select 新 folder
