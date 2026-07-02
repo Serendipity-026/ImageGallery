@@ -141,31 +141,7 @@ struct SidebarView: View {
     private var libraryStats: PhotoStatsSnapshot { model.grid.libraryStats }
     // V6.95.3 (visual V-1.1): colorScheme 注入 — folder drop target 走 Surface.dropTarget(for:)
     @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        // V4.1.0f: 侧栏完全"无 UI"——hide 按钮搬回主工具栏
-        //   视觉上侧栏直接从 section header 开始（更紧凑）
-        // V5.31: .regularMaterial → .bar——更 subtle, 镜像 macOS Photos 风格
-        //   - .regularMaterial: 明显雾化, light 模式偏灰白 (V4.1.0d 加)
-        //   - .bar: macOS 标准 sidebar 材质, 微妙 vibrancy, light 模式近透明
-        //   - Photos.app sidebar 是 .bar 类似质感 (系统 thin material)
-        // V4.21.0 撤回历史: 试过 .glassEffect(.regular) 有 outline 痕迹, 不再试
-        sidebarContent
-            // V6.125 (a11y P1): sidebar 整体 a11y landmark
-            //   .contain 保留 child focus (SidebarRow / SidebarSectionHeader a11y 不受影响)
-            //   value 算 5 个 section 展开数量, 动态朗读 "3 / 5 段展开"
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Copy.a11ySidebarLabel)
-            .accessibilityValue(
-                Copy.a11ySidebarSectionCount(
-                    [isMoreExpanded, isAlbumsExpanded, isSmartFoldersExpanded, isFoldersExpanded, isTagsExpanded].filter { $0 }.count,
-                    total: 5
-                )
-            )
-            .accessibilityAddTraits(.isHeader)
-            .background(.bar)
-    }
-
+    var body: some View { bodyContent }
     /// V4.1.0f 移除：sidebarTopBar 整个组件删除（hide 按钮回到主工具栏）
     ///   之前 V4.1.0e 留的 sidebarTopBar 已经完全空（只有 Spacer + hide）——彻底删除
     ///   侧栏顶部不再有 30pt 高的"假控制面板"
