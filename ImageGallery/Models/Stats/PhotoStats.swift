@@ -15,29 +15,6 @@ import Foundation
 /// 所有方法都是 nonisolated static func，可在任何 actor 上调（包括测试）。
 enum PhotoStats {
 
-    // MARK: - 过滤
-
-    /// 回收站中的照片（trashedAt != nil）
-    static func trashed(_ photos: [Photo]) -> [Photo] {
-        photos.filter(\.isInTrash)
-    }
-
-    // P3-8 (dead code cleanup): 删 4 个 0 production reader 公开 API
-    //   - inLibrary (V3.6.1) — V6.95.50 PhotoStatsSnapshot 取代, SidebarView 走 snapshot
-    //   - unfiled (V3.6.1) — 同上, sidebar unfiled row 走 snapshot.unfiledCount
-    //   - recent7DaysCount (V6.13.4) — V6.95.50 SidebarView 走 snapshot, 0 caller
-    //   - largeFilesCount (V6.13.4) — 同上, 0 caller
-    //   V5.8 favorites() 删除同款模式 (V5.7 砍 .favorites 侧边栏后无 caller)
-    //   P3-19 删 trashedSize / duplicatesToPurge (P3-19.1 删 GridViewModel 唯一 caller 后 0 reader)
-    //   保留: trashed (active) + inLibraryCount(folder/tag) (active) + totalSize/duplicateGroups/daysUntilPurge/filtered/smartFolderCount/folderFilter/tagFilter/shapeFilter/ratingFilter/groupByDate (全部 active)
-
-    // MARK: - 聚合
-
-    /// 所有照片总占用字节数
-    static func totalSize(_ photos: [Photo]) -> Int64 {
-        photos.reduce(0) { $0 + $1.fileSize }
-    }
-
     // MARK: - 重复图分组（V3.6.15 清理工具用）
 
     /// 按 fileHash 分组，每组 ≥ 2 张为重复组
