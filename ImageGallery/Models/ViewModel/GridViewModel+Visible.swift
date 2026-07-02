@@ -35,10 +35,10 @@ extension GridViewModel {
     ///       - currentFolder.id / currentTag.id / currentSmartFolder.id (sidebar 切换)
     ///       - searchText / sortOption (text 输入 + 排序)
     ///       - 5 个 sidebar flag (unfiled/duplicates/recent7Days/largeFiles/inTrash)
+    /// V6.169.11: 2 stored (cachedVisiblePhotos / cachedVisibleKey) 全部搬回 GridViewModel.swift 主 file
+    /// V6.169.10: visibleCacheValid 跨 +Stats 访问改 internal
     ///       - filterState 4 维 (folders/tags/shapes/minRating)
     ///     注意: smartFolderFilter 跟 currentSmartFolder.id 同步变, 已包含
-    @ObservationIgnored private var cachedVisiblePhotos: [Photo] = []
-    @ObservationIgnored private var cachedVisibleKey: Int = 0
     @ObservationIgnored var visibleCacheValid: Bool = false  // V6.169.10: internal 跨 +Stats 访问
     var visiblePhotos: [Photo] {
         let key = visiblePhotosCacheKey()

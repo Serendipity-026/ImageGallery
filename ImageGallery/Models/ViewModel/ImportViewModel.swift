@@ -68,7 +68,7 @@ final class ImportViewModel {
     //   之前 V6.28.1: Task 是 fire-and-forget,UI 无 cancel 入口
     //   改造: startImport/runImportWithDuplicateCheck 启动时存 Task,importPhotos 完成后清
     //   取消时 task.cancel() → importPhotos 内部 checkCancellation → 退出
-    @ObservationIgnored private var currentImportTask: Task<Void, Never>?
+    @ObservationIgnored var currentImportTask: Task<Void, Never>?  // V6.169.11: internal 跨 +Core 访问 (cancelImport 调)
     // MARK: - Init
     init() {}
     // MARK: - 启动导入 (在 +Core.swift)

@@ -122,6 +122,10 @@ final class GridViewModel {
     ///   @Query allPhotos 任何 SwiftData write 触发 SidebarView body 重渲染, 加 cache O(1)
     @ObservationIgnored var cachedLibraryStats: PhotoStatsSnapshot?
     @ObservationIgnored var libraryStatsCacheKey: Int = 0
+    // V6.169.11: 2 stored visible cache 字段从 +Visible.swift 搬回主 file (Swift 禁止 extension stored)
+    /// V6.96.3: visiblePhotos cache — 11 处 caller O(1) 命中 (跟 selectedPhotosInVisible 同 pattern)
+    @ObservationIgnored var cachedVisiblePhotos: [Photo] = []
+    @ObservationIgnored var cachedVisibleKey: Int = 0
 
     // MARK: - 选中派生
 
