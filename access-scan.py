@@ -1017,6 +1017,59 @@ def scan_force_unwrap_risk(all_types):
     return issues
 
 
+
+
+
+
+def scan_silent_catch(all_types):
+    """扫 `} catch { }` 空 body 静默 catch (LOW).
+
+    V6.186.3 (新维度): 错误处理一致性 — 静默 catch 吞错, debug 时难定位.
+    V6.95.x 阶段已收口错误处理, 加这个扫防止后续新增.
+
+    算法:
+    1. 找 `} catch {` 模式 (catch 后直接 `{`, 没 catch variable)
+    2. 检查下一行 body 是不是真的空 (或只有 `}` 闭合)
+    3. 排除: `} catch _ { }` (Swift 5 范式 — 显式忽略变量)
+    4. 标 LOW: 静默 catch, 建议加 Logger 输出
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    base = "ImageGallery"
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                lines = fh.readlines()
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if "} catch" not in stripped:
+                    continue
+                # 找 `} catch {` 模式 (catch 后直接 `{`, 没变量)
+                if not _re.search(r"\}\s*catch\s*\{", stripped):
+                    continue
+                # 检查下一行 body 是不是空
+                if i < len(lines):
+                    next_line = lines[i].strip()
+                    if next_line == "}":
+                        issues.append(
+                            AccessIssue(
+                                severity="LOW",
+                                category="silent_catch",
+                                file=_rel(Path(path)),
+                                line=i,
+                                symbol="} catch {",
+                                detail=f"空 catch body (L{i}); 建议加 Logger 输出或 rethrow",
+                            )
+                        )
+    return issues
+
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -1074,6 +1127,7 @@ def main():
     issues.extend(scan_task_stored_without_weak_self(all_types))  # V6.185.2
     issues.extend(scan_discardable_result_misuse(all_types))  # V6.185.3
     issues.extend(scan_force_unwrap_risk(all_types))  # V6.186.1
+    issues.extend(scan_silent_catch(all_types))  # V6.186.3
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
