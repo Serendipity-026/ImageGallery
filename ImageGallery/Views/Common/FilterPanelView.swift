@@ -124,7 +124,7 @@ struct FilterPanelView: View {
             onToggle(!isSelected)
         } label: {
             HStack(spacing: Spacing.sm) {
-                Image(systemName: isSelected ? "checkmark.square.fill" : "square")
+                Image(systemName: isSelected ? IconNames.checkmarkSquareFill : "square")
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
                 Text(title).font(Typography.body)
                 Spacer()

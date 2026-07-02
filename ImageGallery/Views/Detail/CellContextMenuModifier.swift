@@ -53,7 +53,7 @@ struct CellContextMenuModifier: ViewModifier {
                     Button {
                         onRotateLeft()
                     } label: {
-                        Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left")
+                        Label(Copy.contextMenuRotateLeft, systemImage: IconNames.rotateLeft)
                     }
                     Button {
                         onRotateRight()
@@ -98,7 +98,7 @@ struct CellContextMenuModifier: ViewModifier {
                 Button {
                     onMarkup()
                 } label: {
-                    Label(Copy.markupMenu, systemImage: "pencil.tip.crop.circle")
+                    Label(Copy.markupMenu, systemImage: IconNames.pencilTipCropCircle)
                 }
             } label: {
                 Label(Copy.contextMenuViewSubmenu, systemImage: "eye")

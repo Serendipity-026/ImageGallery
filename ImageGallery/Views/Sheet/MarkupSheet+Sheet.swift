@@ -148,7 +148,7 @@ struct MarkupSheet: View {
                 canvas.redoLastStroke()
                 canvasVersion += 1  // V6.95.27: 触发 toolbar 重绘
             } label: {
-                Image(systemName: "arrow.uturn.forward")
+                Image(systemName: IconNames.arrowUturnForward)
                     .foregroundColor(canvas.canRedo() ? .primary : .secondary)
             }
             .buttonStyle(.plain)

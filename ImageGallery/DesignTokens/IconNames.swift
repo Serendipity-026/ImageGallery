@@ -80,6 +80,25 @@ enum IconNames {
     static let arrowUpRightSquare = "arrow.up.right.square"
     /// SF Symbol "arrow.up.arrow.down" — 3+ 处 (SortOption.customOrder/KeyboardShortcuts 等)
     static let arrowUpArrowDown = "arrow.up.arrow.down"
+
+    // V6.182.1: 收口 8 个 frequency=2 跨多 file 的 icon (非 enum 内部)
+    //   跟 V6.181.1/2 范式一致 (P2 polish 统一收口)
+    /// SF Symbol "rotate.left" — 2 处 (ImportToolbar/CellContextMenu 向左旋转)
+    static let rotateLeft = "rotate.left"
+    /// SF Symbol "pencil.tip.crop.circle" — 2 处 (ImportToolbar/CellContextMenu 标注)
+    static let pencilTipCropCircle = "pencil.tip.crop.circle"
+    /// SF Symbol "plus.magnifyingglass" — 2 处 (LayoutToolbar/KeyboardShortcuts 放大)
+    static let plusMagnifyingglass = "plus.magnifyingglass"
+    /// SF Symbol "minus.magnifyingglass" — 2 处 (LayoutToolbar/KeyboardShortcuts 缩小)
+    static let minusMagnifyingglass = "minus.magnifyingglass"
+    /// SF Symbol "clock.arrow.circlepath" — 2 处 (SidebarView recent 7 days / EmptyState)
+    static let clockArrowCirclepath = "clock.arrow.circlepath"
+    /// SF Symbol "checkmark.square.fill" — 2 处 (Settings Checkbox / FilterPanel 选中)
+    static let checkmarkSquareFill = "checkmark.square.fill"
+    /// SF Symbol "arrow.uturn.forward" — 2 处 (KeyboardShortcuts redo / Markup redo)
+    static let arrowUturnForward = "arrow.uturn.forward"
+    /// SF Symbol "info.circle.fill" — 2 处 (ImmersivePhotoView inspector / ToastView info)
+    static let infoCircleFill = "info.circle.fill"
     /// V6.95.53 P5 加: 删除/destructive icon (X 填充版)
     /// V6.97.0 test-fix: 补 static let 定义
     static let xmarkCircleFill = "xmark.circle.fill"

@@ -47,7 +47,7 @@ extension SidebarView {
                 if libraryStats.duplicatePhotoCount > 0 {
                     sidebarRow(icon: IconNames.docOnDoc, label: Copy.sidebarDuplicates, count: libraryStats.duplicatePhotoCount, target: .duplicates, iconColor: SidebarStyle.iconColorDuplicate)
                 }
-                sidebarRow(icon: "clock.arrow.circlepath", label: Copy.sidebarRecent7Days, count: libraryStats.recent7DaysCount, target: .recent7Days, iconColor: SidebarStyle.iconColorRecent)
+                sidebarRow(icon: IconNames.clockArrowCirclepath, label: Copy.sidebarRecent7Days, count: libraryStats.recent7DaysCount, target: .recent7Days, iconColor: SidebarStyle.iconColorRecent)
                 sidebarRow(icon: "externaldrive", label: Copy.sidebarLargeFiles, count: libraryStats.largeFilesCount, target: .largeFiles, iconColor: SidebarStyle.iconColorLarge)
                 // V6.95.50: 最近删除 内嵌在 '更多项目' 段底部, 跟 DisclosureGroup 展开同步
                 sidebarRow(

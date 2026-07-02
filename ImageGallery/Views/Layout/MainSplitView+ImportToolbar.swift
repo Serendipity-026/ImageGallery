@@ -145,7 +145,7 @@ extension MainSplitView {
                 Button {
                     toolbarActions.onRotateLeft()
                 } label: {
-                    Label("向左旋转", systemImage: "rotate.left")
+                    Label("向左旋转", systemImage: IconNames.rotateLeft)
                 }
                 .disabled(selectionEmpty)
                 Button {
@@ -165,7 +165,7 @@ extension MainSplitView {
                 Button {
                     toolbarActions.onMarkup()
                 } label: {
-                    Label("标注…", systemImage: "pencil.tip.crop.circle")
+                    Label("标注…", systemImage: IconNames.pencilTipCropCircle)
                 }
                 .disabled(selectionEmpty)
             } label: {

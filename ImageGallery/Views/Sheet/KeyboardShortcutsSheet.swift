@@ -45,7 +45,7 @@ struct KeyboardShortcutsSheet: View {
                         items: [
                             .init(icon: IconNames.docOnDoc, label: Copy.shortcutsCopyToPasteboard, keys: "⌘C"),
                             .init(icon: IconNames.arrowUturnBackward, label: Copy.shortcutsUndo, keys: "⌘Z"),
-                            .init(icon: "arrow.uturn.forward", label: Copy.shortcutsRedo, keys: "⌘⇧Z")
+                            .init(icon: IconNames.arrowUturnForward, label: Copy.shortcutsRedo, keys: "⌘⇧Z")
                         ]
                     )
                     shortcutsSection(
@@ -79,8 +79,8 @@ struct KeyboardShortcutsSheet: View {
                         items: [
                             .init(icon: "arrow.left", label: Copy.shortcutsPrevPhoto, keys: "⌘["),
                             .init(icon: "arrow.right", label: Copy.shortcutsNextPhoto, keys: "⌘]"),
-                            .init(icon: "plus.magnifyingglass", label: Copy.shortcutsZoomIn, keys: "⌘+"),
-                            .init(icon: "minus.magnifyingglass", label: Copy.shortcutsZoomOut, keys: "⌘-"),
+                            .init(icon: IconNames.plusMagnifyingglass, label: Copy.shortcutsZoomIn, keys: "⌘+"),
+                            .init(icon: IconNames.minusMagnifyingglass, label: Copy.shortcutsZoomOut, keys: "⌘-"),
                             .init(icon: "1.magnifyingglass", label: Copy.shortcutsResetZoom, keys: "⌘0"),
                             .init(icon: "gearshape", label: Copy.shortcutsOpenSettings, keys: "⌘,")
                         ]

@@ -96,7 +96,7 @@ extension MainSplitView {
                         //   之前 V6.96.33.1 (hotfix #24.1) 硬编码 12pt regular + 24x24 frame
                         //   改: ToolbarIconStyle.size (15) + ToolbarIconStyle.frame (28) 跟其他 button 对齐
                         //   视觉: zoom button 跟其他 14 个 button 视觉尺寸像素级一致
-                        Image(systemName: "minus.magnifyingglass")
+                        Image(systemName: IconNames.minusMagnifyingglass)
                             .font(.system(size: ToolbarIconStyle.size, weight: ToolbarIconStyle.weight))
                             .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
                             .contentShape(Rectangle())
@@ -130,7 +130,7 @@ extension MainSplitView {
                         //     实际 SwiftUI symbolEffect(.bounce.down) 不接方向参数
                         //   value: thumbnailSize — 缩放动作触发 bounce
                         // V6.96.34: 改 .font/.frame 用 ToolbarIconStyle (跟其他 14 个 button 统一)
-                        Image(systemName: "plus.magnifyingglass")
+                        Image(systemName: IconNames.plusMagnifyingglass)
                             .font(.system(size: ToolbarIconStyle.size, weight: ToolbarIconStyle.weight))
                             .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
                             .contentShape(Rectangle())

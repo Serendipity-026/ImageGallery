@@ -39,7 +39,7 @@ struct PhotosCheckbox: View {
             isOn.toggle()
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Image(systemName: isOn ? "checkmark.square.fill" : "square")
+                Image(systemName: isOn ? IconNames.checkmarkSquareFill : "square")
                     .font(Typography.subheadline)
                     .foregroundStyle(isOn ? Color.accentColor : .secondary)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
