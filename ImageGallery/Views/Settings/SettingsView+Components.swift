@@ -29,56 +29,6 @@ import AppKit
 /// V6.43: Photos 风格 setting with radios — vertical stack of PhotosRadioOption
 ///   用于 settings 有多个选项 (替代 .menu Picker + SettingsSection 嵌套)
 ///   跟截图 iCloud page "iCloud 照片" group label 一样: title + description + 子 radios stacked
-struct PhotosSettingRadios<T: Hashable>: View {
-    let title: String
-    let description: String?
-    let options: [T]
-    @Binding var selection: T
-    let label: (T) -> String
-    let optionDescription: (T) -> String?
-
-    init(
-        title: String,
-        description: String? = nil,
-        options: [T],
-        selection: Binding<T>,
-        label: @escaping (T) -> String,
-        optionDescription: @escaping (T) -> String? = { _ in nil }
-    ) {
-        self.title = title
-        self.description = description
-        self.options = options
-        self._selection = selection
-        self.label = label
-        self.optionDescription = optionDescription
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title)
-                    .font(Typography.body)
-                    .foregroundStyle(.primary)
-                if let description {
-                    Text(description)
-                        .font(Typography.caption)
-                        .foregroundStyle(Surface.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                ForEach(options, id: \.self) { option in
-                    PhotosRadioOption(
-                        title: label(option),
-                        description: optionDescription(option),
-                        isSelected: selection == option,
-                        onTap: { selection = option }
-                    )
-                }
-            }
-        }
-    }
-}
 
 // MARK: - V6.89: 顶部 tab 改 Picker(.segmented) — 紧凑 + 真版对齐
 //  V6.87 + V6.88 实施自定义 button tab (80×60pt + 22pt icon + subheadline label), 用户实测反馈过大
