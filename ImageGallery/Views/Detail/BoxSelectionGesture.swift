@@ -19,6 +19,14 @@
 //  Hit test: 用 cell 位置 (pre-computed by caller) + rect 包含中心点判断
 //    跟 Photos / Finder 一致: rect 包含 cell 中心点 = 选中
 //
+//  V6.166 BoxSelectionGesture 拆分史 (3 file, 业务 189 → 130, -31%):
+//  1. BoxSelectionGesture.swift (本 file, 141 行): 头 + NamedCoordinateSpace extension + CellFrame struct + marqueeSelectionGesture modifier
+//  2. +Environment.swift (V6.166.1, 32 行): IsMarqueeActiveKey (EnvironmentKey) + EnvironmentValues 扩展 (V6.17.1 Photos 风格圈选激活状态)
+//  3. +Geometry.swift (V6.166.2, 41 行): CellFrame.contains (几何判别) + isStartOnSelectedCell (start point 判别)
+//
+//  业务段分布: marqueeSelectionGesture (主 modifier, 主 file) + Environment 段 (+Environment) + Geometry 段 (+Geometry)
+//  业务 func / struct 段全部抽到独立 extension file
+//
 
 import SwiftUI
 import AppKit
