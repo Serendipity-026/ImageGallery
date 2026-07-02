@@ -473,7 +473,7 @@ def main():
 
     paths = [Path(p) for p in args.paths]
     files = collect_swift_files(paths)
-    print(f"[V6.174] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
+    print(f"[V6.177.6] 扫 {len(files)} 个 swift file, 解析 type + 成员 ...", file=sys.stderr)
 
     all_types = []
     for f in files:
@@ -483,7 +483,7 @@ def main():
     ext_count = sum(1 for td in all_types if td.kind == "extension")
     main_count = sum(1 for td in all_types if td.kind != "extension")
     print(
-        f"[V6.174] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
+        f"[V6.177.6] 解析 {len(all_types)} 个 type (main={main_count}, ext={ext_count}), "
         f"{member_count} 个成员, 跑 access 扫 ...",
         file=sys.stderr,
     )
@@ -500,6 +500,7 @@ def main():
     issues.extend(scan_nonisolated_calls_self_member(all_types))  # V6.174
     issues.extend(scan_nonisolated_any_member_access(all_types))  # V6.174
     issues.extend(scan_unbounded_task_group(all_types))  # V6.177.2
+    issues.extend(scan_exhaustive_switch(all_types))  # V6.177.6
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
@@ -509,7 +510,7 @@ def main():
         high = sum(1 for i in issues if i.severity == "HIGH")
         med = sum(1 for i in issues if i.severity == "MED")
         low = sum(1 for i in issues if i.severity == "LOW")
-        print(f"\n# V6.171+V6.172+V6.173+V6.174+V6.177.2 Access Scan Report\n")
+        print(f"\n# V6.171+V6.172+V6.173+V6.174+V6.177.2+V6.177.6 Access Scan Report\n")
         print(f"- HIGH: **{high}**")
         print(f"- MED: {med}")
         print(f"- LOW: {low}")
@@ -1087,6 +1088,101 @@ def scan_unbounded_task_group(all_types):
                     detail=f"withTaskGroup 内 for @L{for_for_in + 1} addTask @L{addtask_line + 1} 无 stride 分批 — 1万+ 元素时 10000 task stack, fd OOM + 线程爆满 (V6.175.1 / V6.177.1 同模式, 修法 = stride + batchSize=8)",
                 )
             )
+    return issues
+
+
+
+def scan_exhaustive_switch(all_types):
+    """扫 enum 上的 switch 缺 @unknown default 兜底.
+
+    范式: Swift 编译器强制 switch 穷举 (V6.177.3 验证 — 0 漏), 但加新 case 时:
+      - 穷举 switch 变编译错 (强制改) — 安全
+      - 带 default 的 switch 静默走 default — **风险** (新 case 静默, 行为改)
+    静态扫: 找 enum 上 switch 无 @unknown default 时 LOW 提示, 让作者主动加 forward-compat
+    修法: switch 末尾加 `@unknown default: return nil` (Swift 5.10+), 加新 case 编译 warning 而非 error
+    算法:
+      1. 找所有 enum 定义 + 它们的 case 集合
+      2. 找所有 `switch X { ... }` 表达式, X 可能是 receiver
+      3. 对每个 switch, 提取 case 行 + default 行
+      4. case 数 < enum.case 数 且 无 @unknown / default → 编译错, 不报
+      5. case 数 == enum.case 数 且 无 @unknown → LOW (forward-compat 提示)
+      6. case 数 < enum.case 数 且 有 default 但非 @unknown → MED (静默走 default 风险)
+    严重度: LOW (P0 已是 0, 这是 polish)
+    范围限制: 简化 — 只扫 `switch self {` 模式 (enum 方法内), 跨 func switch 暂不报
+    """
+    import re as _re
+    issues = []
+    for td in all_types:
+        if td.kind != "enum":
+            continue
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        # 1. 收集 enum case 集合
+        case_names = set()
+        for m in _re.finditer(r"^\s*case\s+(\.\w+)", text, _re.MULTILINE):
+            case_names.add(m.group(1))
+        if not case_names:
+            continue
+        # 2. 找 switch self / switch xxx { 模式 (限 td 范围内)
+        # 简化: 扫 type 范围内所有 `switch` 关键词行, 找 `switch self {` 或 `switch self.xxx {`
+        for m in _re.finditer(r"^(\s*)switch\s+(\w+(?:\.\w+)?)\s*\{", text, _re.MULTILINE):
+            indent, receiver = m.group(1), m.group(2)
+            start_line = text[:m.start()].count("\n") + 1
+            if start_line < td.line or start_line > td.end_line:
+                continue
+            # 3. 找 switch body 结束 `}` 同行或下行
+            depth = 1
+            body_end = start_line
+            for j in range(m.end(), len(text)):
+                ch = text[j]
+                if ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        body_end = text[:j].count("\n") + 1
+                        break
+            # 4. 提取 body 行, 找 case 列表 + default
+            body_text = text[m.end():text.rfind("}", m.end(), len(text))]
+            case_in_switch = set()
+            has_default = False
+            has_unknown_default = False
+            for cm in _re.finditer(r"^\s*case\s+(\.\w+)", body_text, _re.MULTILINE):
+                case_in_switch.add(cm.group(1))
+            if _re.search(r"^\s*@unknown\s+default", body_text, _re.MULTILINE):
+                has_unknown_default = True
+            elif _re.search(r"^\s*default\s*:", body_text, _re.MULTILINE):
+                has_default = True
+            # 5. 判定
+            if has_unknown_default:
+                continue  # 已有 @unknown default, 跳过
+            if case_in_switch >= case_names:
+                # 穷举但无 @unknown default — LOW
+                issues.append(
+                    AccessIssue(
+                        severity="LOW",
+                        category="exhaustive_switch_no_unknown_default",
+                        file=_rel(td.file),
+                        line=start_line,
+                        symbol=f"{td.name}.switch (L{start_line}, {len(case_in_switch)} cases)",
+                        detail=f"switch 穷举 {len(case_in_switch)} case 但无 @unknown default — 加新 case 时编译强校验 (OK), 但加 @unknown default 是 forward-compat 范式 (Swift 5.10+)",
+                    )
+                )
+            elif has_default:
+                # 非穷举 + 有 default — MED (静默走 default 风险)
+                issues.append(
+                    AccessIssue(
+                        severity="MED",
+                        category="non_exhaustive_switch_with_default",
+                        file=_rel(td.file),
+                        line=start_line,
+                        symbol=f"{td.name}.switch (L{start_line}, {len(case_in_switch)}/{len(case_names)} cases)",
+                        detail=f"switch 覆盖 {len(case_in_switch)}/{len(case_names)} case + 普通 default — 新 case 静默走 default, 改 @unknown default 防静默",
+                    )
+                )
+            # case_in_switch < case_names 且 无 default → 编译期已报错, 不报
     return issues
 
 
