@@ -28,7 +28,8 @@ extension GridViewModel {
     /// V5.13: 注入 onError
     /// V6.29.1: 不显示 toast, 由 caller 自己决定 (e.g. batchDelete 走 undo toast, permanentDeleteSelected 走普通 toast)
     ///   返回操作的照片数 (caller 用来生成 toast message / undo description)
-    @discardableResult
+    /// V6.185.3 (P2 polish): 删 @discardableResult — caller 实际用返回值 (let count = ...),
+    ///   跟 V6.185.3 静态扫报 discardable_result_let_assign 一致, 修范式冲突
     func performOnSelectedTrash(
         _ operation: (RecycleBinService, [Photo]) -> Void
     ) -> Int {

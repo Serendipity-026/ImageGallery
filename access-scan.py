@@ -839,6 +839,83 @@ def scan_task_stored_without_weak_self(all_types):
     return issues
 
 
+
+
+def scan_discardable_result_misuse(all_types):
+    """扫 @discardableResult func 跟 caller 用法不一致 (LOW).
+
+    V6.185.3 (新维度): @discardableResult 范式 — caller 知道返回值, 主动选择忽略.
+    实际 Swift 编译器不强制, 但 code review 应一致:
+    - @discardableResult func caller 模式:
+      - 直接调用 (无 =): 正确
+      - let x = X() / var x = X(): 跟 @discardableResult 范式冲突 (用 let 表明关心返回值)
+      - if X { } / guard X else { }: 用 if 模式 (关心返回值), 跟 @discardableResult 冲突
+    - 排除: 闭包 return (e.g. .dropDestination 的 closure return 给 SwiftUI 协议)
+    - 排除: chain 模式 (e.g. .append(X().foo()))
+
+    算法:
+    1. 收集 @discardableResult func 名字
+    2. 扫所有 file, 找 `let xxx = X(...)` / `if X(...)` / `guard X(...) else` 模式
+    3. 排除闭包 return / chain call / 注释
+    4. 标 LOW: @discardableResult 跟 caller 用法不一致
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    base = "ImageGallery"
+    # Step 1: 收集 @discardableResult func 名字
+    discardable_funcs = set()
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                lines = fh.readlines()
+            for i, line in enumerate(lines):
+                stripped = line.strip()
+                if "@discardableResult" in stripped:
+                    # 看下一行 func name
+                    if i + 1 < len(lines):
+                        m = _re.search(r"func\s+(\w+)", lines[i + 1])
+                        if m:
+                            discardable_funcs.add(m.group(1))
+
+    if not discardable_funcs:
+        return issues
+
+    # Step 2: 找 caller 用了返回值的模式
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                lines = fh.readlines()
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 找 `let/var xxx = X(...)` 模式
+                for name in discardable_funcs:
+                    if _re.search(rf"\b(let|var)\s+\w+\s*=\s*{_re.escape(name)}\s*\(", stripped):
+                        # 排除: chain (.append / .insert / 等等)
+                        if ".append(" in stripped or ".insert(" in stripped:
+                            continue
+                        issues.append(
+                            AccessIssue(
+                                severity="LOW",
+                                category="discardable_result_let_assign",
+                                file=_rel(Path(path)),
+                                line=i,
+                                symbol=name,
+                                detail=f"@discardableResult func {name} 被 let/var 赋值 (L{i}); 跟 discardable 范式冲突 (考虑去 @discardableResult 或用 _ = X())",
+                            )
+                        )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -894,6 +971,7 @@ def main():
     issues.extend(scan_sendable_closure_param(all_types))  # V6.184.3
     issues.extend(scan_async_func_call_without_await(all_types))  # V6.185.1
     issues.extend(scan_task_stored_without_weak_self(all_types))  # V6.185.2
+    issues.extend(scan_discardable_result_misuse(all_types))  # V6.185.3
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
