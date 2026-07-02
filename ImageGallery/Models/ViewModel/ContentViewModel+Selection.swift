@@ -31,8 +31,14 @@ extension ContentViewModel {
     }
 
     /// 恢复 SidebarSelection
+    /// V6.14.7 设计: 保留 V3.6 lazy 策略 — restoreSelection 不查 DB (hot path, 启动期调, 每次 fetch IO 浪费)
+    ///   orphan UUID (folder/tag/smartFolder 不存在) 仍返 .folder(uuid) / .tag(uuid) / .smartFolder(uuid)
+    ///   真正 fallback 在 currentFolder / currentTag / currentSmartFolder (GridViewModel+Sidebar.swift)
+    ///   fetch 失败 → nil → UI 走 .all
+    /// V6.175.4 (撤回): 之前想加 fetchFirst 验证, 跟 V6.14.7 测试"orphan UUID 应原样返回"断言矛盾
+    ///   改在 currentFolder 修 (V6.175.4.1 follow-up commit): orphan UUID 时改 sidebarSelection 兜底到 .all
     func restoreSelection(_ key: String) -> SidebarSelection? {
-        guard let modelContext else { return nil }
+        guard modelContext != nil else { return nil }
         switch key {
         case "all": return .all
         case "unfiled": return .unfiled
