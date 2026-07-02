@@ -50,9 +50,13 @@ extension ContentViewModel {
     ///   主动切: back/forward button 不算 (它们直接 pop 不 push)
     ///   Photos 真版: 切 sidebar section push 到 history, back 按钮能回退
     func pushSidebarHistory(_ oldSelection: SidebarSelection?) {
-        // backStack 不爆栈 — 最多 50 个 (够日常用, 防止 memory)
-        if backStack.count >= 50 { backStack.removeFirst() }
-        backStack.append(oldSelection)
+        // V6.176.5: 去重 — 连续 50 次切到同 section 不应堆 50 个相同 entry
+        //   之前每次 push 都无脑 append, 50 cap 会弹前面的"真"历史 (跟 V6.176.5 目的相悖)
+        if backStack.last != oldSelection {
+            // backStack 不爆栈 — 最多 50 个 (够日常用, 防止 memory)
+            if backStack.count >= 50 { backStack.removeFirst() }
+            backStack.append(oldSelection)
+        }
         forwardStack.removeAll()
     }
 }
