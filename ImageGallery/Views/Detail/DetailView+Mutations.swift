@@ -21,6 +21,7 @@
 
 import SwiftUI
 import Foundation  // V6.169.1: CharacterSet.whitespaces
+import SwiftData  // V6.169.6: modelContext.insert
 
 extension DetailView {
     // ─── 移除标签（V3.5 Phase 2：支持撤销）───
