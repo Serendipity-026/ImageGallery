@@ -499,6 +499,7 @@ def main():
     issues.extend(scan_nested_type_access(all_types))  # V6.173
     issues.extend(scan_nonisolated_calls_self_member(all_types))  # V6.174
     issues.extend(scan_nonisolated_any_member_access(all_types))  # V6.174
+    issues.extend(scan_unbounded_task_group(all_types))  # V6.177.2
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
@@ -508,7 +509,7 @@ def main():
         high = sum(1 for i in issues if i.severity == "HIGH")
         med = sum(1 for i in issues if i.severity == "MED")
         low = sum(1 for i in issues if i.severity == "LOW")
-        print(f"\n# V6.171+V6.172+V6.173+V6.174 Access Scan Report\n")
+        print(f"\n# V6.171+V6.172+V6.173+V6.174+V6.177.2 Access Scan Report\n")
         print(f"- HIGH: **{high}**")
         print(f"- MED: {med}")
         print(f"- LOW: {low}")
@@ -1010,7 +1011,86 @@ def scan_nonisolated_calls_self_member(all_types):
                     )
     return issues
 
+    return issues
 
+
+# ---------------------------------------------------------------------------
+# V6.177.2 新增: 扫 unbounded TaskGroup addTask (V6.177.1 同模式)
+# ---------------------------------------------------------------------------
+
+def scan_unbounded_task_group(all_types):
+    """扫 withTaskGroup / withThrowingTaskGroup 闭包内 for X in collection { addTask } 无 stride 模式.
+
+    范式: V6.175.1 修的 ImageImporter+Import 旧 bug + V6.177.1 修的 ImageImporter+Dedup 残留
+          都是同模式: 一次性 for 10000 URLs addTask, 1万 task 同时 stack
+            - fd OOM: FileHandle(forReadingFrom:) 同时开 1万 file descriptor
+            - 线程爆满: Swift TaskGroup 默认 executor 100 线程, 1万 task 排队
+          修法: stride + 分批, 8 并发 IO, TaskGroup 自然 backpressure
+    算法: 找 type 内 `withTaskGroup` 起点, 看 60 行闭包内有没有:
+          - addTask 调用
+          - addTask 前 10 行有没有 `for X in Y` 模式
+          - 闭包范围 (withTaskGroup 到匹配 }) 整体有没有 stride(
+          - 闭包范围有没有 batch 关键词 (注释也算)
+    严重度: MED — 修法有现成 stride 模板, 不算 P0 但系统化扫防止新引入
+    """
+    import re as _re
+    issues = []
+    for td in all_types:
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines(keepends=True)
+        n_lines = len(lines)
+        # 找 type 范围内的 withTaskGroup / withThrowingTaskGroup
+        for i, line in enumerate(lines):
+            if "withTaskGroup" not in line and "withThrowingTaskGroup" not in line:
+                continue
+            start_line = i + 1  # 1-based
+            if start_line < td.line or start_line > td.end_line:
+                continue
+            # 找匹配 } (withTaskGroup 闭包结束) — 简化: 60 行内
+            window_end = min(n_lines, i + 60)
+            window_text = "".join(lines[i:window_end])
+            has_addtask = "addTask" in window_text
+            if not has_addtask:
+                continue
+            # 找 addTask 前的 for 循环
+            addtask_line = None
+            for j in range(i, window_end):
+                if "addTask" in lines[j]:
+                    addtask_line = j
+                    break
+            if addtask_line is None:
+                continue
+            # 向前看 10 行找 for
+            for_for_in = None
+            for k in range(max(i, addtask_line - 10), addtask_line):
+                if _re.match(r"\s*for\s+.*\s+in\s+", lines[k]):
+                    for_for_in = k
+                    break
+            if for_for_in is None:
+                continue
+            # 闭包范围整体有没有 stride( / batch
+            has_stride = "stride(" in window_text
+            has_batch = "batch" in window_text.lower()
+            if has_stride or has_batch:
+                continue  # 用了 stride 范式, 跳过
+            rel_path = _rel(td.file)
+            issues.append(
+                AccessIssue(
+                    severity="MED",
+                    category="unbounded_task_group",
+                    file=rel_path,
+                    line=addtask_line + 1,
+                    symbol=f"{td.name}.TaskGroup (L{start_line})",
+                    detail=f"withTaskGroup 内 for @L{for_for_in + 1} addTask @L{addtask_line + 1} 无 stride 分批 — 1万+ 元素时 10000 task stack, fd OOM + 线程爆满 (V6.175.1 / V6.177.1 同模式, 修法 = stride + batchSize=8)",
+                )
+            )
+    return issues
+
+
+# ---------------------------------------------------------------------------
 def scan_nonisolated_any_member_access(all_types):
     """扫 `nonisolated func/init` body 内 `xxx.Y` 模式 (receiver 是局部 var, 不是 self).
 
