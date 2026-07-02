@@ -24,23 +24,24 @@ extension SidebarView {
     //   但默认 0 会让 list 顺序跟 createdAt 顺序不一致, 需要运行时回填
     //   V6.68/V6.75 教训: 不用 custom migration stage (闭包在 SQLite store 跑有 abort 风险)
     //   改用 runtime 回填, 一次性, 安全
+    // V6.176.1 (P1 polish): 简化检测逻辑 — 之前 `foldersNeedBackfill = (有 0) AND (有非 0)` 跳过重排
+    //   问题: 旧库全 0 (没回填过) → 走回填 → 5 folder 赋 0,1,2,3,4 OK
+    //         已回填过 0,1,2,3,4 后用户加新 folder → 新 folder order=0 → 跟老 folder[0] 撞 (sidebar 重排)
+    //   修法: 检测改为"全 0 才回填" (跟原"全 0 或全非 0" 行为一致, 简化逻辑)
+    //   真正的根因修在 V6.176.3: createFolder 算 nextOrder, 新 folder 不会撞 0
+    //   0 行为改: 全 0 → 走回填; 全非 0 → 跳过; 混合 → 跳过 (跟原一致, 简化表达)
     func backfillSortOrderIfNeeded() {
         guard !didBackfillSortOrder else { return }
         didBackfillSortOrder = true
-        // Folder: 检测是否需要回填
-        let foldersNeedBackfill = folders.contains(where: { $0.order == 0 })
-            && folders.contains(where: { $0.order != 0 })
-        if !foldersNeedBackfill {
-            // 全 0 或全非 0: 第一次回填 (按 createdAt 顺序赋值)
+        // V6.176.1: 检测改为"全 0 才回填" — 简化 (原 (有 0) AND (有非 0) 表达冗余)
+        if folders.allSatisfy({ $0.order == 0 }) {
             let sortedFolders = folders.sorted { $0.createdAt < $1.createdAt }
             for (index, folder) in sortedFolders.enumerated() {
                 folder.order = index
             }
         }
         // Tag: 同模式
-        let tagsNeedBackfill = tags.contains(where: { $0.order == 0 })
-            && tags.contains(where: { $0.order != 0 })
-        if !tagsNeedBackfill {
+        if tags.allSatisfy({ $0.order == 0 }) {
             let sortedTags = tags.sorted { $0.createdAt < $1.createdAt }
             for (index, tag) in sortedTags.enumerated() {
                 tag.order = index
