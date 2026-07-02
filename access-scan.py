@@ -916,6 +916,107 @@ def scan_discardable_result_misuse(all_types):
     return issues
 
 
+
+
+def scan_force_unwrap_risk(all_types):
+    """扫 X! / try! / as! 模式, 标记 force unwrap 风险 (MED).
+
+    V6.186.1 (新维度): Swift force unwrap (X! / try! / as!) crash 风险.
+    V6.67 阶段已收口 force unwrap cleanup, 加这个扫防止后续新增.
+
+    算法:
+    1. 找 try! 模式 (排除 Preview 宏, V6.67 注释 idiomatic)
+    2. 找 as! force cast 模式
+    3. 找 X! force unwrap 模式 (X 是 identifier/)]), 排除 != ==
+    4. 排除注释行 + 注释 (// / /// / *)
+    5. 排除: 行末合法 X! (e.g. guard let X = X else { return }; X! 是 force unwrap — 但合法)
+
+    标 MED: 跟 V6.67 force unwrap cleanup 范式对比, 防止新增
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    base = "ImageGallery"
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                lines = fh.readlines()
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 模式 1: try! (排除 Preview 宏 — 通常 #Preview { ... } 在上面 5 行内)
+                if "try!" in stripped and "V6.67" not in stripped:
+                    # 检查上下文: 5 行内有没有 #Preview
+                    has_preview = False
+                    for j in range(max(0, i - 6), i):
+                        if j < len(lines) and "#Preview" in lines[j]:
+                            has_preview = True
+                            break
+                    if not has_preview:
+                        # 还要看是不是 try! literal regex / try! ModelContainer (V6.67 允许)
+                        if "NSRegularExpression" in stripped or "ModelContainer" in stripped:
+                            continue
+                        issues.append(
+                            AccessIssue(
+                                severity="MED",
+                                category="force_unwrap_try",
+                                file=_rel(Path(path)),
+                                line=i,
+                                symbol="try!",
+                                detail=f"try! force try (L{i}); 考虑 do/catch 或 try?",
+                            )
+                        )
+                # 模式 2: as! force cast
+                if _re.search(r"\bas!\s*\w", stripped):
+                    issues.append(
+                        AccessIssue(
+                            severity="MED",
+                            category="force_cast",
+                            file=_rel(Path(path)),
+                            line=i,
+                            symbol="as!",
+                            detail=f"as! force cast (L{i}); 考虑 as? 或 is 模式",
+                        )
+                    )
+                # 模式 3: X! force unwrap (拆 3 个简单 regex, 字符类在 heredoc 转义问题)
+                # 找 ]! / )! / identifier! 模式
+                force_unwrap_matches = []
+                for m in _re.finditer(r"\]!", stripped):
+                    force_unwrap_matches.append(m)
+                for m in _re.finditer(r"\)!", stripped):
+                    force_unwrap_matches.append(m)
+                for m in _re.finditer(r"\b\w+!", stripped):
+                    # 排除 != == !!  (前面是 =, 后面是 =)
+                    if m.start() > 0 and stripped[m.start() - 1] == "=":
+                        continue
+                    if m.end() < len(stripped) and stripped[m.end()] == "=":
+                        continue
+                    # 排除 try! / as! (前面是 try / as)
+                    if m.start() >= 3 and stripped[m.start() - 3:m.start()] in {"try", "as "}:
+                        continue
+                    force_unwrap_matches.append(m)
+                for m in force_unwrap_matches:
+                    word = m.group().rstrip("!")
+                    if not word:
+                        continue
+                    issues.append(
+                        AccessIssue(
+                            severity="MED",
+                            category="force_unwrap",
+                            file=_rel(Path(path)),
+                            line=i,
+                            symbol=f"{word}!",
+                            detail=f"{word}! force unwrap (L{i}); 考虑 guard let / if let / ?? fallback",
+                        )
+                    )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -972,6 +1073,7 @@ def main():
     issues.extend(scan_async_func_call_without_await(all_types))  # V6.185.1
     issues.extend(scan_task_stored_without_weak_self(all_types))  # V6.185.2
     issues.extend(scan_discardable_result_misuse(all_types))  # V6.185.3
+    issues.extend(scan_force_unwrap_risk(all_types))  # V6.186.1
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
