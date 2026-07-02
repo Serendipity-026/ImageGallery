@@ -11,25 +11,6 @@ import CryptoKit
 import SwiftData
 import os  // V6.22.5: 替 8 个 print, 用 Logger.importer
 
-// 导入进度信息
-// V5.15: 加 inserted + failureCount 字段——UI 显示"X/Y · N 失败"更准确
-//   inserted: 成功导入数（不含 unsupported format skip）
-//   failureCount: 失败数（Phase 2 save 返回 Error 的 — V-8 P3 拆 2 阶段后从 importSingleImage 移到 Phase 2 save 步骤）
-struct ImportProgress: Equatable {
-    var current: Int = 0
-    var total: Int = 0
-    var inserted: Int = 0
-    var failureCount: Int = 0
-    var isImporting: Bool = false
-
-    /// V6.95.51 (P3 修): fraction 是真源, ContentView 改用 .fraction 读 (不再外部重算)
-    /// V6.95.51 (P3 清理): 删 displayText + percentText 0 reader (V6.37.10 状态条改 inline 渲染, 不再调 .displayText)
-    ///   displayText 之前是 V6.37.10 加的 helper — 之后被 status bar 改 inline, 字段成 dead code
-    ///   percentText 注释说"保留向后兼容"但 V5.15 后 0 reader, 真不需要保留
-    var fraction: Double {
-        total > 0 ? Double(current) / Double(total) : 0
-    }
-}
 
 /// V6.95.0: 标 @MainActor — importURLs 改 async 后, modelContext 操作必须仍在主 actor
 @MainActor
@@ -333,13 +314,3 @@ struct ImageImporter {
 
 // MARK: - V5.13: ImportResult
 
-/// V5.13: 导入结果——inserted 数 + 失败列表
-/// - inserted: 成功导入数（含跳过的不支持格式——不算失败）
-/// - failures: (URL, Error) 对——调用方接 toast
-struct ImportResult {
-    let inserted: Int
-    let failures: [(url: URL, error: Error)]
-
-    var hasFailures: Bool { !failures.isEmpty }
-    var failureCount: Int { failures.count }
-}
