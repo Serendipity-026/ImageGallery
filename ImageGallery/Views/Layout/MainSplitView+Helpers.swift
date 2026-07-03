@@ -30,8 +30,8 @@ struct SidebarWidthKey: PreferenceKey {
 
 // V6.249 (A.26 hotfix): 补 ToolbarToggledKey 定义 (之前 V6.150.1 抽 MainSplitToolbar+Style.swift 漏写, 只引用未定义)
 //   EnvironmentValues.toolbarToggled get/set 都用 ToolbarToggledKey.self 拿, 不存在编译错
-//   改跟 SidebarWidthKey 同 file 配对, private (只在同 file 内部使用)
-private struct ToolbarToggledKey: EnvironmentKey {
+//   改跟 SidebarWidthKey 同 file 配对, internal (MainSplitToolbar+Style.swift 跨 file 引用 .toolbarToggled)
+struct ToolbarToggledKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
 

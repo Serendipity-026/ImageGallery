@@ -161,7 +161,7 @@ struct SharePickerView: NSViewControllerRepresentable {
             let picker = NSSharingServicePicker(items: urls)
             // 0.1s 延迟让 sheet 动画完成再弹 picker (跟系统 Photos 行为一致)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-                let view = self.view
+                let view = self?.view ?? NSView()
                 picker.show(relativeTo: NSRect(x: 200, y: 150, width: 1, height: 1), of: view, preferredEdge: .minY)
             }
         }
