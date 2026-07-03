@@ -193,11 +193,28 @@ final class ContentViewModel {
     /// V6.28.1: 创建 ImportViewModel + 设 weak core back-ref + wire toast callback
     /// P3-11: 删 WindowViewModel 创建 (整文件 dead, 0 业务 caller since V6.74.2)
     /// V6.29.1: wireToastHandler 拆出 — 避免 Swift type-checker 在 init 内 inline 闭包 timeout
-    init(settings: UserSettings? = nil) {
+    /// V6.288 (P0 真根因 fix): 加 modelContext: ModelContext? = nil 参数
+    ///   之前 V5.52-2: modelContext 只能由 .task 块注入 (V5.52-3 改回 init, 但实际还是 .task 注入)
+    ///   V6.287 用户 log: .task 根本没跑, 3s 后 modelContext 仍 nil
+    ///     - 真根因: ContentView+ContentBody+Helpers.swift onAppearTask 内的 .task 修饰符
+    ///       在 view hierarchy 首次 attach 时 (NSOpenPanel.runModal() 后) 不触发
+    ///     - .task 依赖 view attach 完整, 但 modal 阻塞 main runloop 后 view 重 attach 时
+    ///       SwiftUI 可能不重新触发 .task (或者触发但 .task id 跟之前一致, 跳过)
+    ///   修法: ContentView.init 接受 modelContext 参数, ContentViewModel.init 同步接受
+    ///     - init 阶段直接注入 self.modelContext, 不依赖任何 view 渲染
+    ///     - .task 仍保留 onAppearTask 注入 (双保险 + grid.allPhotos 等 @Query cache 注入仍需)
+    ///     - 0 业务逻辑改动, 0 调用方失败 (modelContext 默认值 nil, 现有 caller 兼容)
+    ///   行为变化: 之前 ContentViewModel.modelContext = nil (等 .task)
+    ///     现在 ContentViewModel.modelContext = real ModelContext (init 阶段就有)
+    ///   兼容: .task 内的 model.modelContext = modelContext 仍是 idempotent (同一个 ModelContext)
+    init(settings: UserSettings? = nil, modelContext: ModelContext? = nil) {
         let s = settings ?? UserSettings()
         let um = ImageGalleryUndoManager()
         self.settings = s
         self.undoManager = um
+        // V6.288: modelContext init 阶段直接注入 — 不等 .task
+        //   @ObservationIgnored stored property, init 设值 OK
+        self.modelContext = modelContext
         // GridViewModel 共享 settings + undoManager (同实例)——用本地 um 而非 self.undoManager
         // 避免 init order trap (self.grid 赋值时 self 未完整初始化)
         self.grid = GridViewModel(settings: s, undoManager: um)

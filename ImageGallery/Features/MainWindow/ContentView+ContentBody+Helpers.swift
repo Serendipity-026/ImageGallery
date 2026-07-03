@@ -39,6 +39,9 @@ extension View {
         //   见到不 → .task 根本没跑 (SwiftUI view 没渲染完整)
         // V6.286 用户 log: 100ms 后 modelContext 仍 nil — 真根因可能是 .task 根本没跑
         Logger.app.error("V6.287 onAppearTask ENTER, modelContext.identity=\(String(describing: ObjectIdentifier(modelContext)), privacy: .public)")
+        // V6.288 (P0 真根因 fix): modelContext 在 ContentView.init 阶段已注入
+        //   这里 idempotent over-write — 同一个 ModelContext 对象, 行为等价
+        //   保留这行作为 V6.288 之前的兼容路径 (旧 caller 可能不传 modelContext 给 init)
         // V6.28: modelContext 推 model (SwiftData ModelContainer 入口)
         model.modelContext = modelContext
         Logger.app.error("V6.287 model.modelContext 注入完成, 现在 =\(String(describing: ObjectIdentifier(model.modelContext!)), privacy: .public)")

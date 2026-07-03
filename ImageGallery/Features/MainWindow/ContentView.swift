@@ -134,9 +134,14 @@ struct ContentView: View {
 
     /// V5.59-2: init 从 ImageGalleryApp 传 settings 引用
     ///   model 与 menu/SettingsView 共享同一 UserSettings 实例
-    init(settings: UserSettings) {
+    /// V6.288 (P0 真根因 fix): init 接受 modelContext 参数
+    ///   之前 V5.52-3: modelContext 在 ContentView 内是 @Environment, init 拿不到, 只能 .task 注入
+    ///   V6.287 用户 log: .task 在 ContentView 首次 attach (NSOpenPanel.runModal 后) 不触发
+    ///   修法: ImageGalleryApp 传 modelContainer.mainContext, ContentViewModel.init 阶段就注入
+    ///   0 业务改动, 0 调用方失败 (ImageGalleryApp+Body 是唯一 caller, 同步改)
+    init(settings: UserSettings, modelContext: ModelContext) {
         self.settings = settings
-        self._model = State(initialValue: ContentViewModel(settings: settings))
+        self._model = State(initialValue: ContentViewModel(settings: settings, modelContext: modelContext))
     }
 
     // V6.76: 删 undoManager / layoutMode / sidebarColumnWidth / detailColumnWidth /
@@ -190,8 +195,10 @@ struct ContentView: View {
 }
 
 
+// V6.288 (P0 真根因 fix): preview 阶段 modelContainer 不在, 用 default ModelContext(inMemory: true) 兜底
 #Preview {
-    ContentView(settings: UserSettings())
+    let previewContainer = try! ModelContainer(for: Schema(versionedSchema: ImageGallerySchemaV2.self), configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
+    ContentView(settings: UserSettings(), modelContext: previewContainer.mainContext)
         .frame(width: 1000, height: 700)
 }
 

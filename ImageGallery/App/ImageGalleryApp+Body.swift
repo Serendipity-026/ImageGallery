@@ -27,7 +27,11 @@ extension ImageGalleryApp {
         // V3.5.D：WindowGroup 加 id 让 macOS 能稳定追踪窗口(用于 frame autosave)
         // 同时加 defaultSize 给首次启动一个合理尺寸
         WindowGroup(Term.library, id: "main") {
-            ContentView(settings: sharedSettings)
+            // V6.288 (P0 真根因 fix): 传 modelContainer.mainContext 给 ContentView.init
+            //   之前 V5.52-3: ContentView 用 @Environment(\.modelContext), 等 .task 注入
+            //   V6.287 log: .task 在 NSOpenPanel 弹后不触发, modelContext 一直 nil, import 静默挂死
+            //   修法: init 阶段直接传 ModelContext, ContentViewModel.modelContext 立即有值
+            ContentView(settings: sharedSettings, modelContext: modelContainer.mainContext)
                 // V5.60-7: cheat sheet 挂在 WindowGroup root view——Scene 级不支持 .sheet
                 // V6.95.53 (V-7 P4 高级 2): URL scheme handler
                 //   注册 imagegallery:// URL scheme (pbxproj INFOPLIST_KEY_CFBundleURLTypes)
