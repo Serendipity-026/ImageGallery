@@ -17,7 +17,7 @@
 import Foundation
 import SwiftData
 
-@Model
+@Model  // swift6-mode-scan: ignore mainactor_inferred_unsafe SwiftData @Model macro 隐式 @MainActor (V6.197.3 plan)
 final class SmartFolder: Identifiable {
     /// V1 强制 UUID, 别用 UUID() 兜底 (存 .persistentIdentifier 也可以, 但 UUID 更显式)
     @Attribute(.unique) var id: UUID

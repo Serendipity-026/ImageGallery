@@ -10,7 +10,7 @@ import SwiftData
 import SwiftUI
 import os
 
-@Model
+@Model  // swift6-mode-scan: ignore mainactor_inferred_unsafe SwiftData @Model macro 隐式 @MainActor (V6.197.3 plan)
 final class Tag {
     @Attribute(.unique) var id: UUID
     var name: String               // 标签名

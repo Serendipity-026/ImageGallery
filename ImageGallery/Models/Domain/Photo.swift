@@ -21,7 +21,7 @@
 import Foundation
 import SwiftData
 
-@Model
+@Model  // swift6-mode-scan: ignore mainactor_inferred_unsafe SwiftData @Model macro 隐式 @MainActor (V6.197.3 plan)
 final class Photo {
     // ─── 唯一标识 ───
     @Attribute(.unique) var id: UUID

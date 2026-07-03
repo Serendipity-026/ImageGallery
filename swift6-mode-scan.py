@@ -71,6 +71,9 @@ def _rel(path: Path) -> str:
 
 def _should_ignore_swift6(file_path: Path, line: int, category: str) -> Optional[str]:
     """V6.196.2: 行级豁免机制 (// swift6-mode-scan: ignore <category> <reason>). 跟 V6.190.1 范式一致."""
+    # V6.199.4: 兼容 iss.file 是相对 BASE_DIR 路径的情况
+    if file_path and not file_path.is_absolute():
+        file_path = BASE_DIR / file_path
     if not file_path or not file_path.exists():
         return None
     try:
@@ -79,7 +82,7 @@ def _should_ignore_swift6(file_path: Path, line: int, category: str) -> Optional
         return None
     if line < 1 or line > len(lines):
         return None
-    for offset in (1, 2):
+    for offset in (1, 2, 0):  # V6.199.4: +0 同行, 允许 ignore 注释在 issue 行自身
         prev_idx = line - 1 - offset
         if 0 <= prev_idx < len(lines):
             prev = lines[prev_idx].strip()
@@ -560,6 +563,220 @@ def scan_sendable_struct_missing_annotation(base: Path) -> list:
                     )
                 )
     return issues
+def scan_actor_method_public_access(base: Path) -> list:
+    """扫 actor public 方法访问 actor-isolated state 模式 (HIGH).
+
+    范式: Swift 6 mode actor 是 reference type, 跨 actor 调 public method 走 await.
+    检测: actor class 内部, public/nonisolated func 访问 self.xxx (xxx 是 actor-isolated stored property).
+    简化: 找 `actor X { public func Y { self.Z } }` 模式.
+    """
+    issues = []
+    actor_start = re.compile(r"^\s*(public\s+|internal\s+)?(actor)\s+\w+.*\{")
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            in_actor = False
+            brace_depth = 0
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 检测 actor 起始
+                m = actor_start.match(stripped)
+                if m:
+                    in_actor = True
+                    brace_depth = 0
+                    for c in stripped:
+                        if c == "{":
+                            brace_depth += 1
+                        elif c == "}":
+                            brace_depth -= 1
+                    continue
+                if in_actor:
+                    for c in stripped:
+                        if c == "{":
+                            brace_depth += 1
+                        elif c == "}":
+                            brace_depth -= 1
+                    if brace_depth <= 0:
+                        in_actor = False
+                    # 检测 public/nonisolated func 访问 self.xxx
+                    if re.search(r"^(public\s+|internal\s+|nonisolated\s+)?(public\s+|nonisolated\s+)?(func|var|let)\s+\w+", stripped):
+                        if "self." in stripped:
+                            issues.append(
+                                Swift6Issue(
+                                    severity="HIGH",
+                                    category="actor_method_public_access",
+                                    file=_rel(path),
+                                    line=i,
+                                    symbol=stripped[:80],
+                                    detail=f"actor 内 public/nonisolated 上下文访问 self.xxx (L{i}); Swift 6 mode 跨 actor 调需 await",
+                                )
+                            )
+    return issues
+
+
+def scan_mainactor_inferred_unsafe(base: Path) -> list:
+    """扫非 View struct 缺 @MainActor 但实际是 MainActor-isolated (MED).
+
+    范式: SwiftData @Model 隐式 @MainActor, 项目 default-isolation=MainActor, @Observable class 隐式 @MainActor.
+    简化: 找 @Model / @Observable class 标注, 后续 1-3 行 struct/class def 缺 @MainActor 标注.
+    排除: 已有 @MainActor / 已在 extension / View struct.
+    """
+    issues = []
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 检测 @Model / @Observable 标注
+                if "@Model" not in stripped and "@Observable" not in stripped:
+                    continue
+                # 找后续 1-4 行 class/struct def (@MainActor 可能在 @Observable 前 1-3 行)
+                for j in range(i, min(i + 5, len(lines))):
+                    m = re.match(r"^(public\s+|internal\s+|private\s+|fileprivate\s+)?(final\s+)?(class|struct)\s+(\w+)", lines[j])
+                    if not m:
+                        continue
+                    type_name = m.group(4)
+                    # 排除: 已有 @MainActor (行 j-1 到 j-3 范围, 允许 @MainActor 在 @Observable 之前)
+                    # V6.199.4 fix: 排除 ignore 注释行 (// swift6-mode-scan: ignore ...) 后再用 word boundary
+                    def _has_mainactor_attr(ln: str) -> bool:
+                        # 去掉行内注释 (// 后) 再检测
+                        code_part = ln.split("//", 1)[0]
+                        return bool(re.search(r"@MainActor\b", code_part))
+                    if any(_has_mainactor_attr(lines[k]) for k in range(max(0, j - 3), j)):
+                        break
+                    # 排除: View struct (SwiftUI 短生命周期)
+                    if type_name.endswith("View") or type_name.endswith("Style"):
+                        break
+                    issues.append(
+                        Swift6Issue(
+                            severity="MED",
+                            category="mainactor_inferred_unsafe",
+                            file=_rel(path),
+                            line=j,
+                            symbol=f"{'@Model' if '@Model' in stripped else '@Observable'} {type_name}",
+                            detail=f"{type_name} (L{j}) 隐式 @MainActor (SwiftData @Model / @Observable); Swift 6 mode 建议 explicit @MainActor 标注",
+                        )
+                    )
+                    break
+    return issues
+
+
+def scan_async_let_non_sendable(base: Path) -> list:
+    """扫 async let 赋值非 Sendable 值 (HIGH, Swift 6 mode 错误).
+
+    范式: async let 创建的 task, 值跨 task 边界传递, 必须 Sendable.
+    简化: 找 `async let X = Y` 模式, 找 Y 是不是 Sendable 类型 (基本类型 + 已标 Sendable struct + 已知 Sendable model).
+    """
+    issues = []
+    async_let = re.compile(r"^\s*async\s+let\s+(\w+)\s*=\s*(.+)$")
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                m = async_let.match(stripped)
+                if not m:
+                    continue
+                var_name = m.group(1)
+                rhs = m.group(2)
+                # 排除: 基本类型 / 已标 Sendable 已知类型
+                if any(t in rhs for t in ("String", "Int", "Double", "Float", "Bool", "Date", "URL", "Data", "UUID")):
+                    continue
+                # 输出 HIGH
+                issues.append(
+                    Swift6Issue(
+                        severity="HIGH",
+                        category="async_let_non_sendable",
+                        file=_rel(path),
+                        line=i,
+                        symbol=stripped[:80],
+                        detail=f"async let {var_name} 赋值 (L{i}); Swift 6 mode 要求 RHS Sendable — 检查类型是否 explicit Sendable",
+                    )
+                )
+    return issues
+
+
+def scan_isolated_parameter_capture(base: Path) -> list:
+    """扫 @MainActor 函数参数 closure 捕获 (LOW, 性能 review).
+
+    范式: @MainActor 函数参数 closure 默认 @MainActor, 跨域传递有性能成本.
+    简化: 找 @MainActor func 内 closure 参数.
+    """
+    issues = []
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            in_mainactor_func = False
+            brace_depth = 0
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 检测 @MainActor func 起始
+                if "@MainActor" in stripped and re.search(r"\bfunc\s+\w+", stripped):
+                    in_mainactor_func = True
+                    brace_depth = 0
+                    for c in stripped:
+                        if c == "{":
+                            brace_depth += 1
+                        elif c == "}":
+                            brace_depth -= 1
+                    continue
+                if in_mainactor_func:
+                    for c in stripped:
+                        if c == "{":
+                            brace_depth += 1
+                        elif c == "}":
+                            brace_depth -= 1
+                    if brace_depth <= 0:
+                        in_mainactor_func = False
+                    # 找 closure 参数
+                    if re.search(r"\(\s*[\w:]+\s*->\s*\w+", stripped) or re.search(r"\bcompletion\b|\bhandler\b|\bonComplete\b", stripped, re.IGNORECASE):
+                        issues.append(
+                            Swift6Issue(
+                                severity="LOW",
+                                category="isolated_parameter_capture",
+                                file=_rel(path),
+                                line=i,
+                                symbol=stripped[:80],
+                                detail=f"@MainActor func closure 参数 (L{i}); 提示 review 是否需要 nonisolated 标注 (性能优化)",
+                            )
+                        )
+        return issues
 
 
 def main():
@@ -586,6 +803,10 @@ def main():
     issues.extend(scan_preconcurrency_misuse(base))  # V6.197.2 (新)
     issues.extend(scan_global_actor_on_protocol(base))  # V6.197.2 (新)
     issues.extend(scan_sendable_struct_missing_annotation(base))  # V6.197.2 (新)
+    issues.extend(scan_actor_method_public_access(base))  # V6.199.4 (新)
+    issues.extend(scan_mainactor_inferred_unsafe(base))  # V6.199.4 (新)
+    issues.extend(scan_async_let_non_sendable(base))  # V6.199.4 (新)
+    issues.extend(scan_isolated_parameter_capture(base))  # V6.199.4 (新)
 
     # 行级豁免过滤
     filtered = []
