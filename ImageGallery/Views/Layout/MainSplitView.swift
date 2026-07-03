@@ -24,7 +24,7 @@
 //   现象: 用户拖 sidebar 列宽到 280, 重启 app → NavigationSplitView 用 220 (写死) → 用户拖过的列宽丢失
 //     - Photos 真版 (macOS Sonoma+): NSSplitView autosave 内部持久化, 重启保留拖过的列宽
 //     - SwiftUI NavigationSplitView (macOS 14) 不暴露 column width binding API
-//   改: 加 @AppStorage(UserDefaultsKeys.sidebarColumnWidth) private var sidebarColumnWidth: Double = 220
+//   改: 加 @AppStorage(UserDefaultsKeys.sidebarColumnWidth) var sidebarColumnWidth: Double = 220
 //     - 跟 V6.95.17 floatingToolbar / V6.96.15 showSidebar 同 pattern (@AppStorage 直接读 UserDefaults, 0 ContentViewModel 依赖)
 //     - .navigationSplitViewColumnWidth(min: 160, ideal: sidebarColumnWidth, max: 320) 改 ideal: sidebarColumnWidth
 //     - 启动时 AppStorage 读 stored value (上次 saved) → NavigationSplitView 用这个 ideal
@@ -91,19 +91,19 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   ContentView 不传参数, 完全解耦, 避免 init 调用链再翻车
     //   SettingsView 切 toggle → UserDefaults 写入 → @AppStorage 响应 → MainSplitView.floatingToolbar 自动更新
     // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
-    @AppStorage(UserDefaultsKeys.floatingToolbar) private var floatingToolbar: Bool = false
+    @AppStorage(UserDefaultsKeys.floatingToolbar) var floatingToolbar: Bool = false
     // V6.96.15 (P0-1): sidebar 显隐 — @AppStorage 直接读 UserDefaults
     //   跟 @AppStorage(UserDefaultsKeys.floatingToolbar) 同 pattern
     //   跟 ContentView 的 Bindable(model.settings).showSidebar 共享同一 UserDefaults key
     //   ContentView 改 settings.showSidebar → UserDefaults 写入 → 这里响应 → toolbar button 状态同步
-    @AppStorage(UserDefaultsKeys.showSidebar) private var showSidebar: Bool = true
+    @AppStorage(UserDefaultsKeys.showSidebar) var showSidebar: Bool = true
     // V6.96.35.1 (阶段 3 视图与窗口重构 P0-2, sidebar 列宽持久化): @AppStorage 直接读 UserDefaults
     //   跟 @AppStorage(UserDefaultsKeys.floatingToolbar) + @AppStorage(UserDefaultsKeys.showSidebar) 同 pattern
     //   跟 ContentViewModel.swift L131 sidebarColumnWidth (computed 绑 settings) 共享同一 UserDefaults key
     //   Settings 改 sidebarColumnWidth (V5.59-2 引入, V6.95.1 audit C22 集中 key) → UserDefaults 写入 → 这里响应 → NavigationSplitView 用新 ideal
     //   当前 v1 限制: 拖动 column width 不写回 (macOS 14 NavigationSplitView 不暴露 binding API)
     //   v2 路径: GeometryReader 包裹 sidebar + PreferenceKey 报 width + onChange 写 AppStorage
-    @AppStorage(UserDefaultsKeys.sidebarColumnWidth) private var sidebarColumnWidth: Double = 220
+    @AppStorage(UserDefaultsKeys.sidebarColumnWidth) var sidebarColumnWidth: Double = 220
     // V6.96.15 (P0-1): NavigationSplitView 双向 column visibility
     //   @AppStorage 不能直接作 NavigationSplitView(columnVisibility:) 参数 (需要 Binding<NavigationSplitViewVisibility>)
     //   @State 走 .onChange 跟 @AppStorage 双向同步

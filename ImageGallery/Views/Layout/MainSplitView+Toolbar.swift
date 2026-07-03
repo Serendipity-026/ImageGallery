@@ -19,7 +19,7 @@ import SwiftUI
 
 extension MainSplitView {
     @ToolbarContentBuilder
-    private func toolbarContent() -> some ToolbarContent {
+    func toolbarContent() -> some ToolbarContent {
         // V6.96.x.1 (UI refactor 12/?): navigation 段抽 MainSplitView+Navigation.swift
         //   原 3 ToolbarItem (sidebar toggle + back/forward HStack + nav→selection Divider)
         //   合并成 1 个 navigationSection() 调用 — 顶层 items 从 13 降到 2

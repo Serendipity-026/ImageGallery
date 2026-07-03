@@ -21,10 +21,17 @@ import SwiftUI
 //   范式: macOS Photos.app NSSplitView autosaveName 内部机制, SwiftUI 14+ 没暴露 → 用 PreferenceKey 间接实现
 //   0 视觉变化 (写回是后台动作, 视觉 drag 跟 v1 一致)
 //   0 调用方变化 (sidebar content 0 改, NavigationSplitView 配置 0 改)
-private struct SidebarWidthKey: PreferenceKey {
+struct SidebarWidthKey: PreferenceKey {
     static let defaultValue: CGFloat = 220
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = nextValue()
     }
+}
+
+// V6.249 (A.26 hotfix): 补 ToolbarToggledKey 定义 (之前 V6.150.1 抽 MainSplitToolbar+Style.swift 漏写, 只引用未定义)
+//   EnvironmentValues.toolbarToggled get/set 都用 ToolbarToggledKey.self 拿, 不存在编译错
+//   改跟 SidebarWidthKey 同 file 配对, private (只在同 file 内部使用)
+private struct ToolbarToggledKey: EnvironmentKey {
+    static let defaultValue: Bool = false
 }
 
