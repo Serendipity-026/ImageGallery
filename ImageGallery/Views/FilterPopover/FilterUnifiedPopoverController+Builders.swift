@@ -22,7 +22,7 @@ extension FilterUnifiedPopoverController {
 
     /// V5.63-1: 给定 category 构建 section content 容器——checkbox list / 3 icon row / 6 star rows
     ///   每个 section 用统一 VStack 容器, padding 与 CategoryRowView 12pt 左对齐
-    private func makeSectionContent(for category: FilterCategory) -> NSView {
+    func makeSectionContent(for category: FilterCategory) -> NSView {  // V6.220: 改 no modifier 跟 V6.219 范式
         let container = NSView()
         container.translatesAutoresizingMaskIntoConstraints = false
         let stack = NSStackView()

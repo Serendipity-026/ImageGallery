@@ -24,19 +24,19 @@ extension FilterUnifiedPopoverController {
 
     // MARK: - 配置常量
 
-    private static let preferredWidth: CGFloat = 280
-    private static let maxHeight: CGFloat = 600
+    static let preferredWidth: CGFloat = 280
+    static let maxHeight: CGFloat = 600
     static let sectionContentPadding: CGFloat = 12  // V6.219: 改 internal (跟 V6.212 范式, cross-extension 访问)  // V5.63-4: 8→12——与 CategoryRowView 12pt mainStack leading 对齐
     // V6.23 (token 清理): outerPadding 从 PopoverStyle.padding (已删) 改 hardcode 12pt
     //   跟 sectionContentPadding 同值, 之前 2 个 token 共享 12 是过度抽象
-    private static let outerPadding: CGFloat = 12
-    private static let sectionSpacing: CGFloat = 0
+    static let outerPadding: CGFloat = 12
+    static let sectionSpacing: CGFloat = 0
     // V5.63-2: scroller 宽度——contentInsets.right 用, 防止 chevron 被遮挡
-    private static let scrollerInset: CGFloat = 15
+    static let scrollerInset: CGFloat = 15
     // V5.63-2: expand/collapse 动画时长——0.18s easeInOut
     // V6.95.22 (V-6 P1 T8): 0.18 → 0.20 — 对齐 SwiftUI Animations.popover (response 0.18 ≈ 200ms)
     //   之前 0.18s easeInOut 跟全局 SwiftUI 0.2s spring 节奏不齐, popover 动效错拍
     //   AppKit NSAnimationContext 不原生支持 spring, 沿用 easeInOut + 0.2s 数值对齐
     //   chevron fade-out 在 CategoryRowView.animateChevronRotation 同步 0.18→0.20
-    private static let expandAnimationDuration: TimeInterval = 0.20
+    static let expandAnimationDuration: TimeInterval = 0.20
 }

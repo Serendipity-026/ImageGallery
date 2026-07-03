@@ -73,13 +73,13 @@ final class CategoryRowView: NSView {  // access-scan: ignore nsobject_mainactor
     /// V5.9: 是否 active（子 popover 打开中 / 子 popover 锚点）
     ///   外部（coordinator）通过 setActive(_:) 切换
     /// V5.14: private(set) 让测试可读
-    private(set) var isActive: Bool = false {
+    internal(set) var isActive: Bool = false {  // V6.220: 改 internal(set) 跟 V6.219 范式
         didSet { updateAppearance() }
     }
 
     /// V5.63-2: 是否 expanded (section 展开状态)——独立于 isActive
     ///   didSet 触发 chevron 旋转 0°→90° 动画 + expand 视觉反馈
-    private(set) var isExpanded: Bool = false {
+    internal(set) var isExpanded: Bool = false {  // V6.220: 改 internal(set) 跟 V6.219 范式
         didSet {
             animateChevronRotation()
             updateAppearance()

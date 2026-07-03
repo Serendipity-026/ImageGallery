@@ -25,7 +25,7 @@ extension FilterUnifiedPopoverController {
     /// V5.63-2: 改 NSAnimationContext 动画 expand/collapse
     ///   之前 (V5.63-1) content.isHidden = true/false 瞬时切换, jarring
     ///   现在 0.18s 渐入渐出 + chevron 同步旋转
-    private func toggleSection(_ category: FilterCategory) {
+    func toggleSection(_ category: FilterCategory) {
         if expandedSection == category {
             collapseSection(category)
         } else {
@@ -33,7 +33,7 @@ extension FilterUnifiedPopoverController {
         }
     }
 
-    private func expandSection(_ category: FilterCategory) {
+    func expandSection(_ category: FilterCategory) {
         // accordion: 先折叠其他 (无动画, 避免视觉过载)
         if let current = expandedSection, current != category {
             collapseSectionImmediate(current)
@@ -54,7 +54,7 @@ extension FilterUnifiedPopoverController {
         updatePopoverSize()
     }
 
-    private func collapseSection(_ category: FilterCategory) {
+    func collapseSection(_ category: FilterCategory) {
         guard let content = sectionContents[category] else { return }
         expandedSection = nil
 
@@ -71,7 +71,7 @@ extension FilterUnifiedPopoverController {
     }
 
     /// V5.63-2: 立即折叠 (无动画)——accordion 切换时用, 避免两 section 动画重叠
-    private func collapseSectionImmediate(_ category: FilterCategory) {
+    func collapseSectionImmediate(_ category: FilterCategory) {
         guard let content = sectionContents[category] else { return }
         content.isHidden = true
         categoryRows[category]?.setExpanded(false)
@@ -79,7 +79,7 @@ extension FilterUnifiedPopoverController {
 
     // MARK: - Toggle handlers
 
-    private func handleFolderToggle(_ id: UUID) {
+    func handleFolderToggle(_ id: UUID) {
         if filterState.folders.contains(id) {
             filterState.folders.remove(id)
         } else {
@@ -88,7 +88,7 @@ extension FilterUnifiedPopoverController {
         onStateChange?(filterState)
     }
 
-    private func handleTagToggle(_ id: UUID) {
+    func handleTagToggle(_ id: UUID) {
         if filterState.tags.contains(id) {
             filterState.tags.remove(id)
         } else {
@@ -97,7 +97,7 @@ extension FilterUnifiedPopoverController {
         onStateChange?(filterState)
     }
 
-    private func handleShapeToggle(_ shape: PhotoShape) {
+    func handleShapeToggle(_ shape: PhotoShape) {
         if filterState.shapes.contains(shape) {
             filterState.shapes.remove(shape)
         } else {
@@ -106,12 +106,12 @@ extension FilterUnifiedPopoverController {
         onStateChange?(filterState)
     }
 
-    private func handleRatingToggle(_ rating: Int) {
+    func handleRatingToggle(_ rating: Int) {
         filterState.minRating = rating
         onStateChange?(filterState)
     }
 
-    @objc private func handleClearTapped() {
+    @objc func handleClearTapped() {
         let empty = FilterState.empty
         filterState = empty
         onStateChange?(empty)

@@ -17,7 +17,7 @@ import AppKit
 extension FilterUnifiedPopoverController {
     /// V5.63-1: 更新 4 section header 的 count badge——updateState 时同步
     ///   用 CategoryRowView.update(count:summary:) 增量更新
-    private func updateSectionHeaderCounts() {
+    func updateSectionHeaderCounts() {  // V6.220: 改 no modifier 跟 V6.219 范式
         for category in FilterCategory.allCases {
             guard let row = categoryRows[category] else { continue }
             let count = count(for: category)
