@@ -78,7 +78,7 @@ extension ImageGalleryApp {
         //   标准 ⌘, 行为不符（标准是独立 Preferences window，无交通灯，title = app name）
         //   Settings scene (macOS 13+) 自动绑定 ⌘, + SettingsLink (macOS 14+)
         //   V5.59-3: 传 sharedSettings (与 ContentView/menu 同实例)——不再 scene-level 新建
-        return Settings {
+        Settings {
             SettingsView(settings: sharedSettings)
         }
         // V6.96.35.2 (阶段 3 P0-3, Settings scene 化): 加 .defaultSize + .windowResizability
