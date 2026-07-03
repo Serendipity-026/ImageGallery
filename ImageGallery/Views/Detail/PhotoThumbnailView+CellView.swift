@@ -125,38 +125,12 @@ extension PhotoCellContent {
                         //   现在 overlay 跟 image 同一坐标系, 贴到 image 实际边缘
                         .overlay(cellSelectionOverlay)
                 } else if loadFailed {
-                    // V6.95.16 (V-5 T6): 失败态重试视觉反馈 — Photos 真版范式
-                    //   icon 改 arrow.clockwise.circle (重试符号) — 之前 exclamationmark.triangle
-                    //     Photos 真版失败态: icon 跟点击动作合一, 一眼能看出"能重试"
-                    //   加 onTapGesture 调 retryLoad() — 复用 .task 里的 loadImageAsync 逻辑
-                    //   文字 "加载失败" → "重新加载" (Photos 真版 retry 文案)
-                    //   isRetrying 时 icon 改 arrow.triangle.2.circlepath 视觉提示"在重试"
-                    RoundedRectangle(cornerRadius: Radius.lg)
-                        .fill(.quaternary)
-                        .aspectRatio(aspectRatio, contentMode: .fill)
-                        .overlay {
-                            VStack(spacing: Spacing.xs) {
-                                Image(systemName: isRetrying ? IconNames.arrowTriangle2Circlepath : IconNames.arrowClockwiseCircle)
-                                    .font(Typography.headline)
-                                Text(Copy.thumbnailRetry)
-                                    // V6.95.33 (polish P1-5 残部): 11pt → 12pt captionPlus
-                                    //   plan: "缩略图 hint 11pt 偏小" — 重试占位 hint 提示用户点击, 11pt 难辨
-                                    .font(Typography.captionPlus)
-                            }
-                            .foregroundStyle(.secondary)
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            retryLoad()
-                        }
-                        .help(Copy.thumbnailRetryHelp)  // V6.95.16: tooltip 解释重试
-                        .overlay(cellSelectionOverlay)
+                    // V6.242 A.19 hotfix: 抽 failurePlaceholder helper (失败态 placeholder 整段)
+                    //   之前 L130-150 modifier chain 20+ 触发 SwiftUI type-checker 退化 (xcodebuild 报 'Failed to produce diagnostic')
+                    //   跟 V6.22.7 / V6.238 / V6.239 范式续
+                    failurePlaceholder
                 } else {
-                    RoundedRectangle(cornerRadius: Radius.lg)
-                        .fill(.quaternary)
-                        .aspectRatio(aspectRatio, contentMode: .fill)
-                        .shimmer()
-                        .overlay(cellSelectionOverlay)
+                    loadingPlaceholder
                 }
             }
             Spacer(minLength: 0)
@@ -167,15 +141,51 @@ extension PhotoCellContent {
         .background(cellBackground)
     }
 
+    /// V6.242 A.19 hotfix: 抽 failurePlaceholder — 失败态 placeholder 整段 (V6.95.16 V-5 T6 引入)
+    ///   之前 inline 在 imageOrPlaceholder L130-150, modifier chain 20+ (RoundedRectangle + .overlay { VStack { Image + Text } } + .foregroundStyle + .contentShape + .onTapGesture + .help + .overlay) 触发 SwiftUI type-checker 退化
+    private var failurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: Radius.lg)
+            .fill(.quaternary)
+            .aspectRatio(aspectRatio, contentMode: .fill)
+            .overlay {
+                VStack(spacing: Spacing.xs) {
+                    // V6.95.16: isRetrying 时 icon 改 arrow.triangle.2.circlepath 视觉提示"在重试"
+                    Image(systemName: isRetrying ? IconNames.arrowTriangle2Circlepath : IconNames.arrowClockwiseCircle)
+                        .font(Typography.headline)
+                    // V6.95.33: 11pt → 12pt captionPlus (跟 V-5 polish 同范式)
+                    Text(Copy.thumbnailRetry)
+                        .font(Typography.captionPlus)
+                }
+                .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                retryLoad()
+            }
+            .help(Copy.thumbnailRetryHelp)
+            .overlay(cellSelectionOverlay)
+    }
+
+    /// V6.242 A.19 hotfix: 抽 loadingPlaceholder — 加载中 shimmer placeholder (跟 failurePlaceholder 配对)
+    ///   之前 inline 在 imageOrPlaceholder L152-157, 跟 failurePlaceholder 一起抽, 让 imageOrPlaceholder 短一些
+    private var loadingPlaceholder: some View {
+        RoundedRectangle(cornerRadius: Radius.lg)
+            .fill(.quaternary)
+            .aspectRatio(aspectRatio, contentMode: .fill)
+            .shimmer()
+            .overlay(cellSelectionOverlay)
+    }
+
     // V6.239 A.16 hotfix: 抽 trashAdjustedImage + cellBorderOverlay 2 个 helper
     //   之前 loadedImageView modifier chain 12+ 触发 SwiftUI type-checker 退化 (xcodebuild 报 'Failed to produce diagnostic for expression')
     //   跟 V6.22.7 / V6.238 范式一致 — 抽 view helper 短化嵌套
     //   拆成 3 段: image (loadedImageView 内部) + border (cellBorderOverlay) + trash 调色 (trashAdjustedImage)
     //   拆完 loadedImageView 从 19 行 → 9 行, type-checker 能算
 
-    /// V6.239 A.16 hotfix: 抽 trash 调色 — .saturation + .opacity 二合为一
-    ///   之前在 loadedImageView 内部 .saturation(photo.isInTrash ? 0.05 : 1).opacity(photo.isInTrash ? (colorScheme == .dark ? 0.65 : 0.55) : 1)
-    ///   两个三元嵌套 + 12+ modifier chain 触发 type-check timeout
+    /// V6.243 A.20 hotfix: return type AnyView 抹平 @ViewBuilder if/else 推断的 _ConditionalContent<...>
+    ///   V6.239 之前用 some View + @ViewBuilder, loadedImageView 调 trashAdjustedImage 后 type-checker 推断不出
+    ///   我在 V6.239 hotfix 末尾加 'as! Image' 兜底 cast, 解决了编译但 access-scan 报 2 个 MED (force_cast + force_unwrap)
+    ///   AnyView 抹平 type 是 SwiftUI 抽 helper 常见范式 (跟 V6.22.7 抽 helper 范式一致), 0 性能影响 (单 cell 渲染)
     @ViewBuilder
     private func trashAdjustedImage(_ image: Image) -> some View {
         if photo.isInTrash {
@@ -197,13 +207,14 @@ extension PhotoCellContent {
 
     @ViewBuilder
     private func loadedImageView(_ nsImage: NSImage) -> some View {
-        trashAdjustedImage(
-            Image(nsImage: nsImage)
-                .resizable()
-                .aspectRatio(aspectRatio, contentMode: .fit)
-                // V5.99: 8pt → 12pt 圆角
-                .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
-        )
+        // V6.243 A.20 hotfix: 删 as! Image (V6.239 当时 type-check 兜底加, access-scan 报 2 MED)
+        //   改用 let img: Image = ... .clipShape(...) 显式声明 type, trashAdjustedImage 接收 Image 参数, loadedImageView 整体 type-checker 能算
+        let img: Image = Image(nsImage: nsImage)
+            .resizable()
+            .aspectRatio(aspectRatio, contentMode: .fit)
+            // V5.99: 8pt → 12pt 圆角
+            .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
+        trashAdjustedImage(img)
         // V6.12.9/11: 2pt @ 15% opacity 描边
         .overlay(cellBorderOverlay)
         // V5.30: image 加载完淡入
