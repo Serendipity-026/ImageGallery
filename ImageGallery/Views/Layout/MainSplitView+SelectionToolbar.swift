@@ -63,31 +63,14 @@ extension MainSplitView {
                 .disabled(selectionEmpty)
                 .help(selectionEmpty ? "请先选中照片" : "导出选中照片")
                 .accessibilityLabel(Copy.a11yToolbarExport)
-                // V6.96.34: delete button 改 Button(role: .destructive) — 走 native destructive role 路径
-                //   ToolbarButtonStyle.makeBody 内部读 Configuration.role, role == .destructive 时 idle 走 .red
-                //   之前 V6.96.29 (P2-13): 写 .foregroundStyle(.red) 在 Button label 内部, 被 ToolbarButtonStyle 覆盖
-                //     注释 "idle 态直接 .red" 实际显示 .primary (覆盖后), 这是 V6.96.29 注释 bug
-                //   修: 改 Button(role: .destructive), SwiftUI Configuration.role 拿 role, ToolbarButtonStyle 内部 .red
-                //     跟 V6.96.10 import cancel button (也改 .destructive role) 范式统一
-                //   视觉对比: 之前 (trash 走 .primary, 跟 export/quicklook 同色) -> 现在 (trash idle 走 .red, 视觉锤强)
-                Button(role: .destructive) { toolbarActions.onDelete() } label: {
-                    // V6.262.3 (P1 #5 toolbar Photos 真版 1:1): trash 改 trash.fill 视觉锤
-                    //   Photos 真版 selection 段 delete button 用 trash.fill (实心, destructive role 加成)
-                    //   之前 IconNames.trash = "trash" (线框) — 跟 Photos 视觉 0:1
-                    //   单独写 systemName 不改 IconNames — sidebar/DetailView/TrashDetailView 等 7 处保持 trash 线框
-                    //   (跟 Photos 真版 sidebar trash row 用线框一致)
-                    Label(Copy.toolbarDeleteLabel, systemImage: "trash.fill")
-                }
-                .toolbarSymbolButton()
-                .disabled(selectionEmpty)
-                .help(selectionEmpty ? "请先选中照片" : "删除选中照片")
-                .accessibilityLabel(Copy.a11yToolbarDelete)
             }
         }
-        // V6.264: preview 抽到独立 previewSection() (toolbarContent 装配层)
-        //   0 selection 段 func 内部拆段 — 避免 V6.263/2 段 func 内部 NSToolbarBridge 渲染异常
-        //   范式: selection 段保持 1 cluster 2 button (export+delete) 4pt 紧贴 — Photos 真版 selection 段
-        //     (share+delete) 1:1, preview 独立段在 toolbarContent 装配层插 1pt×18pt Divider
-        //   满足用户 "(导出、删除) 视觉分组、(快速查看) 视觉分组" 需求
+        // V6.267: delete 抽到独立 deleteSection() (toolbarContent 装配层)
+        //   之前 V6.266: selection 段 (export+delete) 1 cluster 2 button 圆角矩形
+        //   现在: 拆 selection 段 (export) 1 button 圆角矩形 + delete 1 button 独立圆角矩形
+        //   满足用户 "导入、删除一组、- +一组" 需求 — 段间 8pt native SwiftUI gap, 段内 1 button 圆角矩形
+        //   视觉: [export grouped] [delete grouped] [preview grouped] [zoom - + grouped] [filter sort view mode grouped] [more grouped] [import grouped]
+        //   跟 Photos 真版 1:1 — Photos 真版 toolbar delete button 跟 share/import 同段 (.primaryAction) 但
+        //     独立 1 button 段 (不放 1 cluster 多 button 段)
     }
 }
