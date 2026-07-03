@@ -155,7 +155,7 @@ extension PhotoGridView {
     //   16pt 横向 padding: cell 距侧栏 16pt 留白, 视觉舒适
 
     @ViewBuilder
-    private var photoGrid: some View {
+    var photoGrid: some View {
         GeometryReader { geo in
             // V5.39.2: 减 2 × gridHorizontalPadding——cell 算的 availableWidth 是 padded area
             //   配合下面 masonryFlatLayout / masonryDateGroupedLayout 的 .padding(.horizontal, ...)

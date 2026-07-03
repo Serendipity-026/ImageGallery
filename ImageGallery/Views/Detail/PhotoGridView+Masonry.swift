@@ -25,7 +25,7 @@ extension PhotoGridView {
     //   - Photos.app Library 真版: cellSize = (availableWidth - (n-1)*spacing) / n, 严格填满
     //   - .masonry / .masonryStretch 模式: 仍用原 rowHeight (aspect-based 宽度)
     @ViewBuilder
-    private func masonryRowsView(
+    func masonryRowsView(
         photos: [Photo],
         availableWidth: CGFloat,
         rowHeight: CGFloat,

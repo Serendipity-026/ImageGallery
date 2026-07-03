@@ -133,7 +133,7 @@ struct PhotoGridView: View {
     // V6.95.16 (V-5 T9): Date section 折叠状态 — Set<DateGroup.id>
     //   折叠的段 ID 集合, parent ForEach 跳过 masonryRowsView (整段隐藏)
     //   session 状态, 不持久化 (Photos Days 视图也只在 session 内保留)
-    @State private var collapsedGroups: Set<String> = []
+    @State var collapsedGroups: Set<String> = []
     // V6.38.2 (P0 perf): computeCellFrames cache — GeometryReader 内 O(n) 重算避免
     //   之前每次 GeometryReader 求值 (window resize / zoom / sidebar 显隐 / view mode 切换)
     //   都跑 1000+ photos + GridLayout.computeRows + CGRect alloc = ~3000 ops
@@ -156,7 +156,7 @@ struct PhotoGridView: View {
     //   跟 V6.96.33.2 navTick/importTick 范式一致
     @State var autoScrollTask: Task<Void, Never>? = nil
     // V5.61-1: 防止 onChange 写入 loop——onAppear 初始化后会触发一次, 用 flag 跳过首次
-    @State private var hasRestoredInitialScroll: Bool = false
+    @State var hasRestoredInitialScroll: Bool = false
 
     /// 全部 filter inputs 的 hash 签名
     /// 任何一个变化都触发 recomputePhotos (避免 N 个 onChange)

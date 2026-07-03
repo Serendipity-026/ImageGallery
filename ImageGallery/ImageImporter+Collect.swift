@@ -32,7 +32,7 @@ extension ImageImporter {
         collectFiles(at: url, into: &collection, visited: &visited)
     }
 
-    private func collectFiles(at url: URL, into collection: inout [URL], visited: inout Set<URL>) {
+    func collectFiles(at url: URL, into collection: inout [URL], visited: inout Set<URL>) {
         let canonical = url.standardizedFileURL.resolvingSymlinksInPath()
         if visited.contains(canonical) { return }
         visited.insert(canonical)

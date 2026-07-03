@@ -1,25 +1,33 @@
 #!/usr/bin/env python3
-"""private-accessor-scan.py — V6.223 静态扫: private(set) / private static / @objc private 跨 file.
+"""private-accessor-scan.py — V6.255 静态扫: 跨 file private 引用系统收口
 
-V6.215-220 反复暴露范式:
-  - V6.215: 6 处 extension 写 @State private 字段跨 file
-  - V6.217: 9 处 extension 写 @State/@Query private 字段跨 file
-  - V6.218: 4 处遗漏 (smartFolders @Query + 3 个 @State)
-  - V6.219: 1 处 private(set) 跨 file 写
-  - V6.220: 20+ 处 @objc private func + private static let + private(set) FilterUnifiedPopoverController 系列
+V6.236-254 9 次续暴露范式:
+  - V6.236: 6 处 extension 写 @State private 字段跨 file
+  - V6.237: 9 处 extension 写 @State/@Query private 字段跨 file
+  - V6.241: 4 处遗漏 (smartFolders @Query + 3 个 @State)
+  - V6.249: @AppStorage private × 3 + struct private × 1 (漏 ToolbarToggledKey)
+  - V6.252: struct private × 1 (补 ToolbarToggledKey)
+  - V6.253: @State private × 2 + computed var private × 18 + func private × 2 + Image 标注错
+  - V6.254: @Query private × 2 + func private × 1
 
-access-scan 扫的是 fileprivate, 不扫 private(set) / private static / @objc private.
+access-scan 扫的是 fileprivate, 不扫 private(set) / private static / @objc private / 跨 file private var/func/struct.
+原 private-accessor-scan.py (V6.223) 只查 private(set) + private static + @objc private, 漏普通 private var/func 跨 file.
 
-新 audit 维度 (V6.223):
-  1. private_set_cross_file_write (HIGH) — extension 写 main file private(set) var (Swift 范式: setter private 是 file-scope)
-  2. private_static_cross_file_read (HIGH) — extension 读 main file private static var/let (Swift 范式: static private 是 file-scope)
-  3. @objc private func 跨 file (HIGH) — V6.220 新发现: @objc private func swiftc 警告 (Selector runtime dispatch)
+新 audit 维度 (V6.255):
+  1. private_var_cross_file (HIGH) — extension 读 main file private var (Swift 5+ 范式: extension 同 type 跨 file 不可见)
+     - 范式 8: V6.236/237/241/249/252/253/254 全中 (含 @State/@Environment/@FocusState/@AppStorage/@Query 5 维度)
+  2. private_func_cross_file (HIGH) — extension 调 main file private func (同根)
+  3. private_struct_cross_file (HIGH) — main file 引用其他 file private struct (同根)
+  4. private_set_cross_file_write (HIGH) — V6.219 沿用
+  5. private_static_cross_file_read (HIGH) — V6.220 沿用
+  6. objc_private_cross_file (HIGH) — V6.220 沿用
 
-Swift 4+ 范式注意:
-  - 普通 private var/let 同 type extension 跨 file 读 OK (不报)
-  - private(set) var 同 type extension 跨 file 写 FAIL (报)
-  - private static var/let 同 type extension 跨 file 读 FAIL (报)
-  - private func 同 type extension 跨 file 调 OK (Swift 4+ SE-0169 范式) — 不报, 除非带 @objc (V6.220)
+property wrapper 维度 5 个: @State / @Environment / @FocusState / @AppStorage / @Query
+
+Swift 范式 (实测 V6.236-254 9 次续):
+  - private var/let 同 type extension 跨 file 读 FAIL (报 'is inaccessible due to private')
+  - private func 同 type extension 跨 file 调 FAIL (同根, 跟 SE-0169 'private extension 同 file' 反例)
+  - 跨 file extension 不能引用同 type private 成员
 """
 import os
 import re
@@ -29,10 +37,10 @@ from collections import defaultdict
 ROOT = "ImageGallery"
 
 findings = defaultdict(list)
-
-# 1. 扫所有 file 的 type + extension 成员声明
-type_members = defaultdict(list)  # type_name -> [(access, kind, name, file, line, has_objc)]
+type_members = defaultdict(list)  # type_name -> [(access, kind, name, file, line, has_objc, has_wrapper)]
 file_types = defaultdict(list)    # file -> [(type_name, line, kind)]
+
+PROPERTY_WRAPPERS = re.compile(r'@(State|Environment(?:\([^)]*\))?|FocusState|AppStorage(?:\([^)]*\))?|Query(?:\([^)]*\))?|Binding|ObservedObject|StateObject|EnvironmentObject)\b')
 
 for dirpath, _, files in os.walk(ROOT):
     for f in files:
@@ -43,6 +51,7 @@ for dirpath, _, files in os.walk(ROOT):
             text = open(fpath).read()
         except (OSError, UnicodeDecodeError):
             continue
+        # 去注释
         cleaned = re.sub(r'//[^\n]*', '', text)
         cleaned = re.sub(r'/\*.*?\*/', '', cleaned, flags=re.DOTALL)
         lines = cleaned.split('\n')
@@ -50,7 +59,7 @@ for dirpath, _, files in os.walk(ROOT):
         in_type = None
         for i, ln in enumerate(lines, 1):
             stripped = ln.strip()
-            m = re.match(r'^(?:public\s+|internal\s+|final\s+)*(struct|class|enum|actor)\s+(\w+)', stripped)
+            m = re.match(r'^(?:public\s+|internal\s+|final\s+|private\s+)*(struct|class|enum|actor)\s+(\w+)', stripped)
             if m:
                 in_type = m.group(2)
                 file_types[fpath].append((in_type, i, 'main'))
@@ -61,12 +70,12 @@ for dirpath, _, files in os.walk(ROOT):
                 file_types[fpath].append((in_type, i, 'extension'))
                 continue
             if in_type:
-                # 成员声明: 多种 access 范式
+                # 成员声明
                 m = re.match(
-                    r'^\s*(?:(@\w+(?:\([^)]*\))?)\s+)*'  # property wrapper (@State, @Query, @Environment, @objc, ...)
+                    r'^\s*((?:@\w+(?:\([^)]*\))?\s+)*)'  # property wrappers
                     r'((?:public|internal|fileprivate|private)(?:\(set\))?\s+)?'  # access
                     r'((?:public|internal|fileprivate|private)\s+static\s+)?'  # static + access
-                    r'(@\w+(?:\([^)]*\))?\s+)*'  # 可能有 @objc
+                    r'((?:@\w+(?:\([^)]*\))?\s+)*)'  # may have @objc
                     r'(var|let|func)\s+(\w+)',
                     stripped
                 )
@@ -79,11 +88,13 @@ for dirpath, _, files in os.walk(ROOT):
                         else:
                             access = access_text.split()[0]
                     if m.group(3):
-                        access = m.group(3).strip().split()[0]  # 'private static' → 'private'
-                    kind = m.group(4)
-                    name = m.group(5)
+                        access = m.group(3).strip().split()[0]
+                    kind = m.group(5)
+                    name = m.group(6)
                     has_objc = bool(re.search(r'@objc', ln))
-                    type_members[in_type].append((access, kind, name, fpath, i, has_objc))
+                    wrapper_match = PROPERTY_WRAPPERS.search(m.group(1) or '')
+                    has_wrapper = wrapper_match.group(1) if wrapper_match else None
+                    type_members[in_type].append((access, kind, name, fpath, i, has_objc, has_wrapper))
 
 # 2. 扫 cross-file extension body 引用
 SKIP_KEYWORDS = {'if', 'for', 'while', 'switch', 'guard', 'return', 'init', 'self', 'print', 'assert',
@@ -92,7 +103,7 @@ SKIP_KEYWORDS = {'if', 'for', 'while', 'switch', 'guard', 'return', 'init', 'sel
                  'func', 'static', 'private', 'public', 'internal', 'fileprivate', 'struct', 'class',
                  'enum', 'actor', 'extension', 'import', 'final', 'override', 'required', 'convenience',
                  'lazy', 'weak', 'unowned', 'mutating', 'nonmutating', 'get', 'set', 'willSet', 'didSet',
-                 'open', 'async', 'await', 'rethrows', 'indirect'}
+                 'open', 'async', 'rethrows', 'indirect', 'new', 'old', 'lhs', 'rhs'}
 
 for fpath, types in file_types.items():
     for type_name, type_line, kind in types:
@@ -105,12 +116,11 @@ for fpath, types in file_types.items():
         cleaned = re.sub(r'//[^\n]*', '', text)
         cleaned = re.sub(r'/\*.*?\*/', '', cleaned, flags=re.DOTALL)
         lines = cleaned.split('\n')
-        # extension body 范围
         body_start = type_line
         body_end = len(lines)
         for j in range(type_line, len(lines)):
             stripped = lines[j].strip()
-            if j >= type_line and re.match(r'^(?:public\s+|internal\s+|final\s+)*(struct|class|enum|actor|extension)\s+', stripped):
+            if j >= type_line and re.match(r'^(?:public\s+|internal\s+|final\s+|private\s+)*(struct|class|enum|actor|extension)\s+', stripped):
                 if j > type_line - 1:
                     body_end = j
                     break
@@ -121,12 +131,12 @@ for fpath, types in file_types.items():
             if not stripped:
                 continue
             line_no = j + 1
-            # 1. self.X = ... (写) — 范式: 'self.X = Y' 或 'X = Y' (implicit self)
+            # 1. self.X = ... (写) — 范式
             for m in re.finditer(r'\b(?:self\.)?(\w+)\s*=[^=]', ln):
                 ref_name = m.group(1)
                 if ref_name in SKIP_KEYWORDS:
                     continue
-                for access, kind_decl, name, decl_file, decl_line, _ in type_members.get(type_name, []):
+                for access, kind_decl, name, decl_file, decl_line, _, _ in type_members.get(type_name, []):
                     if name != ref_name:
                         continue
                     if access != 'private(set)':
@@ -135,16 +145,15 @@ for fpath, types in file_types.items():
                         continue
                     findings['private_set_cross_file_write'].append((
                         fpath, line_no, decl_file, decl_line,
-                        f"extension 在 {fpath}:{line_no} 写 {type_name}.{name} = ... "
+                        f"extension 写 {type_name}.{name} = ... "
                         f"(private(set) 声明在 {decl_file}:{decl_line}, 跨 file 写 fail)"
                     ))
-            # 2. self.X 读 — 仅 static private (其他 private 跨 file 读 OK)
+            # 2. self.X 读 — 全部 private var/let 跨 file 读 fail (V6.236-254 9 次续范式)
             for m in re.finditer(r'\b(?:self\.)?(\w+)\b(?!\s*\(|\s*=)', ln):
                 ref_name = m.group(1)
                 if ref_name in SKIP_KEYWORDS:
                     continue
-                # 排除函数调用 (跟正则看后续, 上面 'X(' 排除了, 这里只剩纯 read)
-                for access, kind_decl, name, decl_file, decl_line, _ in type_members.get(type_name, []):
+                for access, kind_decl, name, decl_file, decl_line, _, has_wrapper in type_members.get(type_name, []):
                     if name != ref_name:
                         continue
                     if access != 'private':
@@ -153,44 +162,157 @@ for fpath, types in file_types.items():
                         continue
                     if decl_file == fpath:
                         continue
-                    # 进一步: 只报 static private (非 static private 跨 file 读 Swift 4+ OK)
-                    if 'static' not in ln[max(0, m.start()-30):m.start()]:
-                        # 检查声明是不是 static
-                        decl_text = open(decl_file).read()
-                        decl_line_text = decl_text.split('\n')[decl_line - 1]
-                        if 'static' not in decl_line_text:
-                            continue
-                    findings['private_static_cross_file_read'].append((
+                    # 排除 static private (另算 private_static_cross_file_read)
+                    decl_text = open(decl_file).read()
+                    decl_line_text = decl_text.split('\n')[decl_line - 1]
+                    if 'static' in decl_line_text:
+                        continue
+                    wrapper_tag = f" @{has_wrapper}" if has_wrapper else ""
+                    findings['private_var_cross_file'].append((
                         fpath, line_no, decl_file, decl_line,
-                        f"extension 在 {fpath}:{line_no} 读 {type_name}.{name} "
-                        f"(private static 声明在 {decl_file}:{decl_line}, 跨 file fail)"
+                        f"extension 读 {type_name}.{name}{wrapper_tag} "
+                        f"(private 声明在 {decl_file}:{decl_line}, 跨 file 读 fail)"
                     ))
-            # 3. @objc private func 跨 file (V6.220 新发现)
-            # 难以在 extension 体内检测 @objc 引用 — 跳过, 只在 main file 检测 @objc private 声明 + 找跨 file extension 是否调
-            # 上面 type_members 已记录 has_objc, 这里检查跨 file 调用
+            # 3. self.X() 调 — private func 跨 file
             for m in re.finditer(r'\b(?:self\.)?(\w+)\s*\(', ln):
                 ref_name = m.group(1)
                 if ref_name in SKIP_KEYWORDS:
                     continue
-                for access, kind_decl, name, decl_file, decl_line, has_objc in type_members.get(type_name, []):
+                for access, kind_decl, name, decl_file, decl_line, has_objc, _ in type_members.get(type_name, []):
                     if name != ref_name:
                         continue
-                    if not has_objc:
+                    if access != 'private':
+                        continue
+                    if kind_decl != 'func':
+                        continue
+                    if decl_file == fpath:
+                        continue
+                    if has_objc:
+                        findings['objc_private_cross_file'].append((
+                            fpath, line_no, decl_file, decl_line,
+                            f"extension 调 {type_name}.{name}() "
+                            f"(@objc private 声明在 {decl_file}:{decl_line}, Selector runtime dispatch fail)"
+                        ))
+                    else:
+                        findings['private_func_cross_file'].append((
+                            fpath, line_no, decl_file, decl_line,
+                            f"extension 调 {type_name}.{name}() "
+                            f"(private 声明在 {decl_file}:{decl_line}, 跨 file fail)"
+                        ))
+            # 4. struct 引用: type_name.X (跨 file struct)
+            for m in re.finditer(r'\b(\w+)\.(\w+)\b', ln):
+                struct_name = m.group(1)
+                member_name = m.group(2)
+                if struct_name in SKIP_KEYWORDS:
+                    continue
+                for access, kind_decl, name, decl_file, decl_line, _, _ in type_members.get(struct_name, []):
+                    if name != member_name:
                         continue
                     if access != 'private':
                         continue
                     if decl_file == fpath:
                         continue
-                    findings['objc_private_cross_file'].append((
+                    findings['private_var_cross_file'].append((
                         fpath, line_no, decl_file, decl_line,
-                        f"extension 在 {fpath}:{line_no} 调 {type_name}.{name}() "
-                        f"(@objc private 声明在 {decl_file}:{decl_line}, Selector runtime dispatch fail)"
+                        f"引用 {struct_name}.{member_name} "
+                        f"(private 声明在 {decl_file}:{decl_line}, 跨 file 读 fail)"
                     ))
+
+# 5. private struct 跨 file 引用: X.self 或 X()
+for fpath, types in file_types.items():
+    for type_name, type_line, kind in types:
+        if kind != 'main':
+            continue  # 只看 main file
+        try:
+            text = open(fpath).read()
+        except (OSError, UnicodeDecodeError):
+            continue
+        # 检查 main file 是不是定义 'private struct X' / 'private class X' / 'private enum X'
+        m = re.search(r'^private\s+(?:struct|class|enum|actor)\s+(\w+)', text, re.MULTILINE)
+        if not m:
+            continue
+        private_struct_name = m.group(1)
+        # 找其他 file 是否引用 this struct
+        for other_path, other_types in file_types.items():
+            if other_path == fpath:
+                continue
+            try:
+                other_text = open(other_path).read()
+            except (OSError, UnicodeDecodeError):
+                continue
+            for line_no, ln in enumerate(other_text.split('\n'), 1):
+                if re.search(r'\b' + re.escape(private_struct_name) + r'\b', ln):
+                    if 'private ' + private_struct_name in ln:  # 排除自己声明
+                        continue
+                    findings['private_struct_cross_file'].append((
+                        other_path, line_no, fpath, type_line,
+                        f"引用 {private_struct_name} "
+                        f"(private struct 声明在 {fpath}:{type_line}, 跨 file 引用 fail)"
+                    ))
+
+# 6. private static 跨 file 读 (V6.220)
+for fpath, types in file_types.items():
+    for type_name, type_line, kind in types:
+        if kind != 'extension':
+            continue
+        try:
+            text = open(fpath).read()
+        except (OSError, UnicodeDecodeError):
+            continue
+        cleaned = re.sub(r'//[^\n]*', '', text)
+        cleaned = re.sub(r'/\*.*?\*/', '', cleaned, flags=re.DOTALL)
+        lines = cleaned.split('\n')
+        body_start = type_line
+        body_end = len(lines)
+        for j in range(type_line, len(lines)):
+            stripped = lines[j].strip()
+            if j >= type_line and re.match(r'^(?:public\s+|internal\s+|final\s+|private\s+)*(struct|class|enum|actor|extension)\s+', stripped):
+                if j > type_line - 1:
+                    body_end = j
+                    break
+        for j in range(body_start - 1, body_end):
+            ln = lines[j]
+            for m in re.finditer(r'\b(?:self\.)?(\w+)\b(?!\s*\(|\s*=)', ln):
+                ref_name = m.group(1)
+                if ref_name in SKIP_KEYWORDS:
+                    continue
+                for access, kind_decl, name, decl_file, decl_line, _, _ in type_members.get(type_name, []):
+                    if name != ref_name:
+                        continue
+                    if access != 'private':
+                        continue
+                    if kind_decl not in ('var', 'let'):
+                        continue
+                    if decl_file == fpath:
+                        continue
+                    decl_text = open(decl_file).read()
+                    decl_line_text = decl_text.split('\n')[decl_line - 1]
+                    if 'static' not in decl_line_text:
+                        continue
+                    findings['private_static_cross_file_read'].append((
+                        fpath, j+1, decl_file, decl_line,
+                        f"extension 读 {type_name}.{name} "
+                        f"(private static 声明在 {decl_file}:{decl_line}, 跨 file fail)"
+                    ))
+
+# 去重
+for cat in findings:
+    seen = set()
+    deduped = []
+    for item in findings[cat]:
+        key = (item[0], item[1], item[2], item[3])
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(item)
+    findings[cat] = deduped
 
 # Report
 total = sum(len(v) for v in findings.values())
+total_types = len(type_members)
+total_members = sum(len(v) for v in type_members.values())
 if total == 0:
-    print(f"✅ 0 issue (扫 {len(type_members)} 个 type 的 {sum(len(v) for v in type_members.values())} 个成员)")
+    print(f"✅ 0 issue (扫 {total_types} 个 type 的 {total_members} 个成员)")
     sys.exit(0)
 for cat in sorted(findings.keys()):
     items = findings[cat]
