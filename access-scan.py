@@ -1024,6 +1024,114 @@ def scan_closure_self_capture(all_types):
     return issues
 
 
+def scan_string_format_per_call(all_types):
+    """扫 hot path (view body / computed var) 内 String format API per-call 使用 (LOW).
+
+    V6.192.1 (新维度): 跟 V6.188.2 DateFormatter / V6.189.1 ByteCountFormatter 范式一脉相承.
+    - V6.188.2: DateFormatter() per-call 性能问题
+    - V6.189.1: ByteCountFormatter() per-call 性能问题
+    - V6.192.1: String 格式化 API per-call 性能提示
+
+    检测 3 种 string format API:
+    1. String(format: "...", arg) - printf 风格, NSString format spec
+    2. String.localizedStringWithFormat(template, args) - i18n 格式化
+    3. .formatted(.number/.percent/etc) - Swift 5.5+ FormatStyle 范式
+
+    排除 (已知合法 / 不适合 cache):
+    - static let / static func / static var 初始化上下文 (i18n helper 范式 V6.12.17+)
+    - extension X { 上下文 (enum extension helper 集中)
+    - 注释行 (// / /// / *)
+
+    Hot path 判定 (新):
+    - 出现位置前 5 行内含 "var " + "{" (computed var body, 每次访问都执行)
+    - 出现位置前 5 行内含 ".body" (View body, 每次渲染执行)
+    - 其他位置不视为 hot path (一次性 init / setup / helper)
+
+    标 LOW: 提示 review hot path 是否需要 cache
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    # 三种 string format API (raw string, \" 是 raw " — regex literal ")
+    patterns = [
+        (re.compile(r"String\(format:\s*\""), "String(format:)"),
+        (re.compile(r"String\.localizedStringWithFormat\s*\("), "String.localizedStringWithFormat"),
+        (re.compile(r"\.formatted\s*\(\s*\.\w+"), ".formatted(.xxx)"),
+    ]
+
+    base = "ImageGallery"
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                text = fh.read()
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 检查 3 种 pattern
+                matched = None
+                for pat, name in patterns:
+                    m2 = pat.search(stripped)
+                    if m2:
+                        matched = (m2, name)
+                        break
+                if not matched:
+                    continue
+                # 排除: static let / static func / static var 初始化上下文
+                # 看前 1-3 行
+                is_static = False
+                for offset in (1, 2, 3):
+                    check_idx = i - 1 - offset
+                    if 0 <= check_idx < len(lines):
+                        check_line = lines[check_idx].strip()
+                        if check_line.startswith("static let") or check_line.startswith("static func") or check_line.startswith("static var"):
+                            is_static = True
+                            break
+                        # extension X { 上下文
+                        if check_line.startswith("extension"):
+                            is_static = True
+                            break
+                if is_static:
+                    continue
+                # Hot path 判定: 前 5 行内含 "var " + "{" 或 ".body" 标识
+                is_hot_path = False
+                for offset in range(1, 6):
+                    check_idx = i - 1 - offset
+                    if 0 <= check_idx < len(lines):
+                        check_line = lines[check_idx]
+                        if re.search(r"\bvar\s+\w+\s*:", check_line) and "{" in lines[check_idx + 1] if check_idx + 1 < len(lines) else False:
+                            is_hot_path = True
+                            break
+                        if ".body" in check_line:
+                            is_hot_path = True
+                            break
+                        # 简化: 前 5 行有 "var xxx: ... {" 或 "var xxx {"
+                        if re.search(r"\bvar\s+\w+.*\{", check_line):
+                            is_hot_path = True
+                            break
+                if not is_hot_path:
+                    continue
+                # 输出 LOW
+                formatter_name = matched[1]
+                issues.append(
+                    AccessIssue(
+                        severity="LOW",
+                        category="string_format_per_call",
+                        file=_rel(Path(path)),
+                        line=i,
+                        symbol=formatter_name,
+                        detail=f"{formatter_name} hot path 使用 (L{i}); 提示 review 是否需要 cache",
+                    )
+                )
+    return issues
+
+
+
 def scan_discardable_result_misuse(all_types):
     """扫 @discardableResult func 跟 caller 用法不一致 (LOW).
 
@@ -1540,6 +1648,7 @@ def main():
     issues.extend(scan_async_func_call_without_await(all_types))  # V6.185.1
     issues.extend(scan_task_stored_without_weak_self(all_types))  # V6.185.2
     issues.extend(scan_closure_self_capture(all_types))  # V6.191.1
+    issues.extend(scan_string_format_per_call(all_types))  # V6.192.1
     issues.extend(scan_discardable_result_misuse(all_types))  # V6.185.3
     issues.extend(scan_force_unwrap_risk(all_types))  # V6.186.1
     issues.extend(scan_silent_catch(all_types))  # V6.186.3
