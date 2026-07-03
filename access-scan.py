@@ -1132,6 +1132,107 @@ def scan_string_format_per_call(all_types):
 
 
 
+def scan_color_creation_per_call(all_types):
+    """扫 hot path 内 Color/NSColor 创建 (LOW, 性能 review).
+
+    V6.193.1 (新维度): 跟 V6.188.2 DateFormatter / V6.189.1 ByteCountFormatter / V6.192.1 String format 范式一脉相承.
+    - V6.188.2: DateFormatter() per-call 性能问题
+    - V6.189.1: ByteCountFormatter() per-call 性能问题
+    - V6.192.1: String format hot path 性能提示
+    - V6.193.1: Color/NSColor 创建 hot path 性能提示 (V6.193.1 同时实修 Color(hex:) 加 cache)
+
+    检测 4 种 color 创建 API:
+    1. Color(hex: ...) - hex 字符串 → Color, 每次 Scanner + parse + Color init
+    2. Color(red:green:blue:opacity:) - SwiftUI Color 创建
+    3. NSColor(red:green:blue:alpha:) - AppKit NSColor 创建
+    4. Color(white:opacity:) / NSColor(white:alpha:) - grayscale 创建
+
+    排除 (已知合法 / 不适合 cache):
+    - static let / static func / static var 初始化上下文 (DesignTokens 范式)
+    - extension X { 上下文 (helper 集中)
+    - 注释行 (// / /// / *)
+    - hot path 判定: 前 5 行内含 "var " + "{" (computed var body) / ".body" (View body)
+
+    标 LOW: 提示 review hot path 是否需要 cache
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    # 4 种 color 创建 API
+    patterns = [
+        (re.compile(r"\bColor\s*\(\s*hex\s*:"), "Color(hex:)"),
+        (re.compile(r"\bColor\s*\(\s*red\s*:[\d.]+"), "Color(red:green:blue:)"),
+        (re.compile(r"\bNSColor\s*\(\s*red\s*:[\d.]+"), "NSColor(red:green:blue:)"),
+        (re.compile(r"\bColor\s*\(\s*white\s*:|\bNSColor\s*\(\s*white\s*:"), "Color/NSColor(white:)"),
+    ]
+
+    base = "ImageGallery"
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                text = fh.read()
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 检查 4 种 pattern
+                matched = None
+                for pat, name in patterns:
+                    m2 = pat.search(stripped)
+                    if m2:
+                        matched = (m2, name)
+                        break
+                if not matched:
+                    continue
+                # 排除: static let / static func / static var / extension 上下文
+                is_static = False
+                for offset in (1, 2, 3):
+                    check_idx = i - 1 - offset
+                    if 0 <= check_idx < len(lines):
+                        check_line = lines[check_idx].strip()
+                        if check_line.startswith("static let") or check_line.startswith("static func") or check_line.startswith("static var"):
+                            is_static = True
+                            break
+                        if check_line.startswith("extension"):
+                            is_static = True
+                            break
+                if is_static:
+                    continue
+                # Hot path 判定: 前 5 行内含 computed var body / View body
+                is_hot_path = False
+                for offset in range(1, 6):
+                    check_idx = i - 1 - offset
+                    if 0 <= check_idx < len(lines):
+                        check_line = lines[check_idx]
+                        if re.search(r"\bvar\s+\w+.*\{", check_line):
+                            is_hot_path = True
+                            break
+                        if ".body" in check_line:
+                            is_hot_path = True
+                            break
+                if not is_hot_path:
+                    continue
+                # 输出 LOW
+                creator_name = matched[1]
+                issues.append(
+                    AccessIssue(
+                        severity="LOW",
+                        category="color_creation_per_call",
+                        file=_rel(Path(path)),
+                        line=i,
+                        symbol=creator_name,
+                        detail=f"{creator_name} hot path 使用 (L{i}); 提示 review 是否需要 cache (V6.193.1 Color(hex:) 范式)",
+                    )
+                )
+    return issues
+
+
+
 def scan_discardable_result_misuse(all_types):
     """扫 @discardableResult func 跟 caller 用法不一致 (LOW).
 
@@ -1649,6 +1750,7 @@ def main():
     issues.extend(scan_task_stored_without_weak_self(all_types))  # V6.185.2
     issues.extend(scan_closure_self_capture(all_types))  # V6.191.1
     issues.extend(scan_string_format_per_call(all_types))  # V6.192.1
+    issues.extend(scan_color_creation_per_call(all_types))  # V6.193.1
     issues.extend(scan_discardable_result_misuse(all_types))  # V6.185.3
     issues.extend(scan_force_unwrap_risk(all_types))  # V6.186.1
     issues.extend(scan_silent_catch(all_types))  # V6.186.3

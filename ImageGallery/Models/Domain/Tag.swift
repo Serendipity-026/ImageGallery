@@ -36,22 +36,42 @@ final class Tag {
 
 // ─── Color 扩展：从 hex 字符串创建颜色 ───
 extension Color {
+    /// V6.193.1 (audit polish): Color(hex:) 加 OSAllocatedUnfairLock cache
+    ///   - 范式: 跟 V6.58 ThumbnailCache.statsLock 一致
+    ///   - 之前: 每次 init 都 Scanner + hex parse + Color(red:green:blue:opacity:) 创建
+    ///   - 现在: 进程级 cache, 1 次 parse 永久复用
+    ///   - hot path: TagChip + SidebarView+Content 渲染 (sidebar 100+ tag row 触发)
+    ///   - 0 API 变化, 0 caller 改动 (3 caller 自动享 cache)
+    ///   - Color 是 Sendable (macOS 14+, 跟 project deployment target 15.5 一致)
+    private static let hexCache = OSAllocatedUnfairLock<[String: Color]>(initialState: [:])
+
     init(hex: String) {
-        let trimmed = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        // V6.193.1: canonical key — 去掉 # 跟空白, 跟之前 parse 路径一致
+        //   "  #FF6B6B " → "FF6B6B" (trim + replaceOccurrences), 跟后面 parse 用的 trimmed 一致
+        //   注意: 必须 trim + replaceOccurrences 一次, 避免重复处理
+        let canonical = hex.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")
+
+        // V6.193.1: cache hit 检查 — 之前 per-call 重新 Scanner + 算 rgb + Color init
+        //   现在 lock.withLock 查 dictionary, hit 直接返回 cached Color
+        if let cached = Self.hexCache.withLock({ $0[canonical] }) {
+            self = cached
+            return
+        }
+
         var rgb: UInt64 = 0
         // V6.10: check Scanner 返回值——畸形 hex (空 / 非 hex 字符 / 长度不对) rgb 留 0,
         //   之前无 check 落到 case 6/8 时按 0 解析成纯黑, 长度错时落兜底蓝, 静默
-        let scanned = Scanner(string: trimmed).scanHexInt64(&rgb)
+        let scanned = Scanner(string: canonical).scanHexInt64(&rgb)
 
         let r, g, b, a: Double
         if !scanned {
             // V6.10: 解析失败显式 fallback + os.Logger 警告 (之前静默)
             Logger.color
-                .warning("Color(hex:) 解析失败: \(trimmed, privacy: .public)")
+                .warning("Color(hex:) 解析失败: \(canonical, privacy: .public)")
             r = 0.4; g = 0.4; b = 0.9; a = 1  // 兜底蓝色
         } else {
-            switch trimmed.count {
+            switch canonical.count {
             case 6:
                 r = Double((rgb & 0xFF0000) >> 16) / 255
                 g = Double((rgb & 0x00FF00) >> 8) / 255
@@ -65,11 +85,14 @@ extension Color {
             default:
                 // scanned=true 但长度非 6/8 (如 "12345" hex 合法但 5 字符): 也走兜底
                 Logger.color
-                    .warning("Color(hex:) 长度异常: \(trimmed.count) 字符")
+                    .warning("Color(hex:) 长度异常: \(canonical.count) 字符")
                 r = 0.4; g = 0.4; b = 0.9; a = 1
             }
         }
-        self.init(red: r, green: g, blue: b, opacity: a)
+        let parsed = Color(red: r, green: g, blue: b, opacity: a)
+        // V6.193.1: 写 cache — 进程级, 永久复用. 即使 fallback 颜色 (蓝) 也 cache, 同样字符串后续免解析
+        Self.hexCache.withLock { $0[canonical] = parsed }
+        self = parsed
     }
 }
 

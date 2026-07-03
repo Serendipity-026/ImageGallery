@@ -15,6 +15,7 @@
 //
 
 import SwiftUI
+import os
 
 // MARK: - 透明 PNG checker 棋盘背景
 //
@@ -56,17 +57,37 @@ struct CheckerboardBackground: View {
         }
     }
 
-    private var lightSquareColor: Color {
-        colorScheme == .dark
-            ? Color(white: 0.15)   // 深色模式：偏暗灰
-            : Color(white: 0.98)   // 浅色模式：近白
+    // V6.193.1 (audit polish): Color(white:) cache — 进程级单例, 1 次创建永久复用
+    //   - 范式: 跟 V6.193.1 Color(hex:) + V6.58 ThumbnailCache.statsLock 一致
+    //   - key = (colorScheme, kind), value = Color
+    //   - 4 个唯一 Color: (light, dark=true)→0.15, (light, dark=false)→0.98,
+    //                    (dark, dark=true)→0.10, (dark, dark=false)→0.92
+    //   - hot path: Canvas 内 colorA/colorB 引用, 每次 grid 1000+ cell 渲染都访问
+    //   - 之前: 每次 access 都 Color(white:) 创建, 累计 1000+ cell × 4 = 4000 次创建/s
+    //   - 现在: 4 次创建后永久 cache, 累计 0 次
+    //   - Color 是 Sendable (macOS 14+, project deployment target 15.5 一致)
+    private enum SquareKind: Sendable { case light, dark }
+    private static let squareColorCache = OSAllocatedUnfairLock<[(Bool, SquareKind): Color]>(initialState: [:])
+
+    private func cachedSquareColor(_ kind: SquareKind) -> Color {
+        let key = (colorScheme == .dark, kind)
+        if let cached = Self.squareColorCache.withLock({ $0[key] }) {
+            return cached
+        }
+        let new: Color
+        switch (colorScheme, kind) {
+        case (.dark, .light): new = Color(white: 0.15)  // 深色模式：偏暗灰
+        case (.light, .light): new = Color(white: 0.98) // 浅色模式：近白
+        case (.dark, .dark): new = Color(white: 0.10)   // 深色模式：更暗灰
+        case (.light, .dark): new = Color(white: 0.92)  // 浅色模式：浅灰
+        @unknown default: new = Color(white: 0.5)      // 兜底灰色 (未来 ColorScheme 加新 case)
+        }
+        Self.squareColorCache.withLock { $0[key] = new }
+        return new
     }
 
-    private var darkSquareColor: Color {
-        colorScheme == .dark
-            ? Color(white: 0.10)   // 深色模式：更暗灰
-            : Color(white: 0.92)   // 浅色模式：浅灰
-    }
+    private var lightSquareColor: Color { cachedSquareColor(.light) }
+    private var darkSquareColor: Color { cachedSquareColor(.dark) }
 }
 
 // MARK: - Shimmer 骨架动效
