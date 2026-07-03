@@ -42,8 +42,11 @@ extension MainSplitView {
         //   原 3 ToolbarItem (sidebar toggle + back/forward HStack + nav→selection Divider)
         //   合并成 1 个 navigationSection() 调用 — 顶层 items 从 13 降到 2
         navigationSection()
-        // V6.264 (P1 toolbar 视觉分组续): selection 段 (export+delete) 1 cluster 4pt 紧贴
-        selectionSection()
+        // V6.291 (P1 polish): 删 selectionSection (export button) — 用户要求移除
+        //   之前 V6.96.14: 3 button 始终可见, selectionEmpty 时 disabled 灰化 + help "请先选中照片"
+        //   V6.283 已删 delete + preview, 现在删 export
+        //   行为: selectionEmpty 时 toolbar 0 selection 段 (跟 layout/filter/more 段一直可见范式一致)
+        //   Export 业务保留: model.grid.batchExport() 仍可调 (后续 V6.292+ 加菜单/快捷键入口)
         // V6.283: 删 delete + preview 段 (用户要求移除 2 button, 走快捷键 ⌫/Space)
         // V6.262.1 (P0 #2 zoom 段去 Divider): 删 selection↔zoom 1pt×18pt Divider
         //   之前 V6.96.7: 加 Divider 让 zoom 段独立 cluster
