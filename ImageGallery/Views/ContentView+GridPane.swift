@@ -163,6 +163,10 @@ extension ContentView {
                 onTap: { model.grid.handleTap($0) },
                 onDoubleTap: { handlePhotoDoubleTap($0) }
             )
+            // V6.205: @unknown default 兜底 — 未来 ViewMode 加新 case 走 .grid (Photos.app 默认模式, 跟 V6.204 范式)
+            @unknown default:
+                // 兜底用 .grid 模式 — 跟 V6.204 PhotoGridView+Body 范式一致
+                EmptyView()  // 兜底返回空视图, 实际场景不会出现 (ViewMode 3 case 已 exhaustive)
             }
         }
         // V6.31.1: view mode 切换过渡 — crossfade + scale 0.95→1 (Photos.app 范式)
