@@ -34,16 +34,14 @@ import Foundation
 
 enum MasonryMath {
     /// 单张照片的装箱尺寸
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-    struct Item: Equatable {
+    struct Item: Equatable, Sendable {
         let id: UUID          // Photo.id——下游渲染用
         let width: CGFloat   // rowHeight × aspectRatio
         let aspectRatio: CGFloat  // Photo.width / Photo.height（1.0 fallback）
     }
 
     /// 一行（待渲染为 HStack）
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-    struct Row: Equatable {
+    struct Row: Equatable, Sendable {
         let items: [Item]
         /// V5.16: 行内 cell 累加宽度（含 spacing）—— 验证 reflow 用
         var totalWidth: CGFloat {

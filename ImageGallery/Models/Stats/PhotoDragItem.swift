@@ -29,8 +29,7 @@ import UniformTypeIdentifiers
 ///   - 现在: 单 init(photoID:fileURL:), 行为不变 (ProxyRepresentation 仍暴露 fileURL 给 Finder)
 ///   - 多选拖到 Finder 仍走单 fileURL (符合 SwiftUI Transferable 当前能力)
 ///   - 真 multi-file 需求出现时再扩, NSItemProvider 路径 (V3.7.2 polish 计划)
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct PhotoDragItem: Transferable {
+struct PhotoDragItem: Transferable, Sendable {
     let photoID: UUID           // in-app reorder 用, 拿 ID 查 modelContext
     let fileURL: URL            // ProxyRepresentation 暴露给 Finder
 

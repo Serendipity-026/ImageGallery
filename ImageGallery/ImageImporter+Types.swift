@@ -20,8 +20,7 @@ import Foundation
 // V5.15: 加 inserted + failureCount 字段——UI 显示"X/Y · N 失败"更准确
 //   inserted: 成功导入数（不含 unsupported format skip）
 //   failureCount: 失败数（Phase 2 save 返回 Error 的 — V-8 P3 拆 2 阶段后从 importSingleImage 移到 Phase 2 save 步骤）
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct ImportProgress: Equatable {
+struct ImportProgress: Equatable, Sendable {
     var current: Int = 0
     var total: Int = 0
     var inserted: Int = 0
@@ -40,8 +39,7 @@ struct ImportProgress: Equatable {
 /// V5.13: 导入结果——inserted 数 + 失败列表
 /// - inserted: 成功导入数（含跳过的不支持格式——不算失败）
 /// - failures: (URL, Error) 对——调用方接 toast
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct ImportResult {
+struct ImportResult: Sendable {
     let inserted: Int
     let failures: [(url: URL, error: Error)]
 

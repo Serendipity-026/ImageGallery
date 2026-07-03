@@ -37,8 +37,7 @@ import Foundation
 /// - `selectedIDs.count > 1` 时 singleSelectedID 强制为 nil（详情面板对多选隐藏）
 /// - `selectedPhotoID` 独立于 selectedIDs：可以"已选 3 张 + 单选过 photo A 后又
 ///   ⌘+点了 B 触发 selectedPhotoID = nil"的中间态
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct SelectionState: Equatable {
+struct SelectionState: Equatable, Sendable {
     var selectedIDs: Set<UUID>
     var lastSelectedID: UUID?
     var selectedPhotoID: UUID?

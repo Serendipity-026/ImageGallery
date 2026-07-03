@@ -18,8 +18,7 @@
 
 import Foundation
 
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct FilterState: Equatable, Hashable, Codable {
+struct FilterState: Equatable, Hashable, Codable, Sendable {
     var folders: Set<UUID> = []
     var tags: Set<UUID> = []
     var shapes: Set<PhotoShape> = []
