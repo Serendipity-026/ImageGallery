@@ -51,7 +51,15 @@ extension MainSplitView {
             HStack(spacing: 4) {
                 Button { toolbarActions.onExport() } label: {
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                    Label(Copy.toolbarExportLabel, systemImage: IconNames.squareAndArrowUp)
+                    // V6.262.4 (P1 视觉锤续): export icon 改 tray.and.arrow.down
+                    //   之前: squareAndArrowUp (= Photos 真版 share 范式, 但业务不同 — 我们的 onExport
+                    //     走 batchExport → NSOpenPanel 选目录复制原图, 不是 system share sheet)
+                    //   现在: tray.and.arrow.down (SF Symbol "export to disk", 跟 batchExport 业务一致)
+                    //   0 撞 import button: import 是 squareAndArrowDown (arrow down 入库), export 是
+                    //     tray.and.arrow.down (tray + down, 导到磁盘) — 视觉区分清晰
+                    //   0 业务改动, 0 name/label 改动 (onExport/batchExport/Copy.toolbarExportLabel 保留)
+                    //   跟 V6.262.3 #5 trash.fill 视觉锤同范式 (改 icon 不改业务)
+                    Label(Copy.toolbarExportLabel, systemImage: "tray.and.arrow.down")
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty)
