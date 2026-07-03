@@ -40,6 +40,8 @@ extension GridViewModel {
         case .tag:                  return currentTag.map { "#\($0.name)" } ?? Copy.gridViewTitleAll
         // P4.1.1: 智能文件夹标题 — 名字来自 decoded entity, 删除时 fallback "智能文件夹"
         case .smartFolder:          return currentSmartFolder?.name ?? Copy.smartFolderFallback
+        // V6.201: @unknown default 兜底 — 未来 SidebarSelection 加新 case 走 .all 标题
+        @unknown default:            return Copy.gridViewTitleAll
         }
     }
 

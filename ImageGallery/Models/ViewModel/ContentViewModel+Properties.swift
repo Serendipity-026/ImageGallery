@@ -30,6 +30,8 @@ extension ContentViewModel {
             case .list:     self.layoutMode = .list
             case .grid:     self.layoutMode = .squareFit
             case .timeline: break  // timeline 不动 layoutMode
+            // V6.201: @unknown default 兜底 — 未来 ViewMode 加新 case 走 .grid (跟 layoutMode 同步)
+            @unknown default: break
             }
         }
     }

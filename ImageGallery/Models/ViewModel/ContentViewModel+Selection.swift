@@ -27,6 +27,8 @@ extension ContentViewModel {
         case .recentlyDeleted: return "recentlyDeleted"
         // P4.1: 智能文件夹 UUID 字符串 (跟 folder/tag 一样模式, "smartFolder:" 前缀)
         case .smartFolder(let id): return "smartFolder:\(id.uuidString)"
+        // V6.201: @unknown default 兜底 — 未来 SidebarSelection 加新 case 走 .all
+        @unknown default:           return "all"
         }
     }
 

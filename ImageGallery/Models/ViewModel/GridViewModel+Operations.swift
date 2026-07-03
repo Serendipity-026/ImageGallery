@@ -208,6 +208,8 @@ extension GridViewModel {
         switch outcome {
         case .singleSelect(let s), .toggleMultiSelect(let s), .rangeSelect(let s):
             selection = s
+        // V6.201: @unknown default 兜底 — 未来 Outcome 加新 case 不修改 selection
+        @unknown default: break
         }
     }
 
