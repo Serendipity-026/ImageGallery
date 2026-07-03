@@ -78,7 +78,14 @@ extension MainSplitView {
             //   合并双重 HStack -> 1 层 HStack, 直接平铺 [-]/[+] button + 段内 1pt Divider
             //   跟其他 5 段 (selection/view/filter/import/nav) 视觉规范完全统一
             //   1 个段走 1 层 HStack (selection 段也是 1 层 HStack), toolbar 6 段结构对齐
-            HStack(spacing: 0) {
+            // V6.263 (P1 toolbar 视觉分组): zoom 段改 HStack(spacing: 4) + 删段内 1pt×14pt Divider
+            //   之前: HStack(spacing: 0) + 段内 Divider — Photos 真版 zoom 段 2 button 之间 4pt 紧贴
+            //     1pt×14pt Divider 是历史 V6.96.7 段内分组残留, 实际 2 button 已经够 visual cluster
+            //   现在: HStack(spacing: 4) — 跟 selection 段 / import 段 (V6.96.10) 4pt 范式统一
+            //     段内 cluster 视觉: [-] [+] 4pt 紧贴
+            //     段间 separator: 1pt×18pt Divider (V6.96.7 既有) 视觉分组
+            //   0 业务代码改动, 0 视觉行为变化
+            HStack(spacing: 4) {
                     // 左 button — smaller (Photos 真版: minus.magnifyingglass, 12pt regular)
                     // V6.96.33.1 (P5+1 hotfix #24.1): icon chevron.left -> minus.magnifyingglass
                     //   修「nav 段 chevron 跟 zoom 段 chevron 视觉撞车」— +/- 跟 chevron 视觉不撞
@@ -111,11 +118,7 @@ extension MainSplitView {
                     .focusable()
                     .focusEffectDisabled(false)
 
-                    // 段内分隔线 — 切分 [ - ] 跟 [ + ]
-                    Divider()
-                        .frame(width: 1, height: 14)
-                        .overlay(.tertiary.opacity(0.4))
-
+                    // V6.263: 删段内 1pt×14pt Divider — 4pt cluster 已视觉分组
                     // 右 button — larger (Photos 真版: plus.magnifyingglass, 12pt regular)
                     // V6.96.33.1 (P5+1 hotfix #24.1): icon chevron.right -> plus.magnifyingglass
                     //   修「nav 段 chevron 跟 zoom 段 chevron 视觉撞车」— +/- 跟 chevron 视觉不撞

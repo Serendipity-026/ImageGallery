@@ -89,6 +89,10 @@ extension MainSplitView {
                 FilterPanelView(filterState: $filterState, folders: allFolders, tags: allTags, onClose: { showingFilter = false })
             }
         }
+        // V6.263 (P1 toolbar 视觉分组): sort button 段 — 之前 V6.95.16.14 是独立 ToolbarItemGroup
+        //   改: 跟 filter button 同 ToolbarItemGroup (合并 filterSection 内的 2 段为 1 段)
+        //     视觉: [filter] [sort] 4pt 紧贴 — 跟 (export+delete) 4pt cluster 范式一致
+        //     0 业务代码改动
         ToolbarItemGroup(placement: .automatic) {
             // V6.95.6 (V-4 T2): sort popover 打开时高亮 — Photos 真版 sort 选中态视觉锤
             //   .environment 必须在 .toolbarSymbolButton() 之前, 状态才能进 ButtonStyle

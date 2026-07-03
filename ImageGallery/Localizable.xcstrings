@@ -11257,6 +11257,61 @@
         }
       }
     },
+    "toolbarBackHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "后退 (⌘[)"
+          }
+        }
+      }
+    },
+    "toolbarBackLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "后退"
+          }
+        }
+      }
+    },
+    "toolbarCancelImportHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "取消导入 (⌘.)"
+          }
+        }
+      }
+    },
+    "toolbarCancelImportLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "取消导入"
+          }
+        }
+      }
+    },
+    "toolbarDeleteLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "删除"
+          }
+        }
+      }
+    },
     "toolbarExport" : {
       "comment" : "V6.12.17: V Copy.toolbarExport → 导出",
       "extractionState" : "manual",
@@ -11277,6 +11332,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯出"
+          }
+        }
+      }
+    },
+    "toolbarExportLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导出"
+          }
+        }
+      }
+    },
+    "toolbarFavoriteHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "收藏选中照片 (评分 5)"
+          }
+        }
+      }
+    },
+    "toolbarFavoriteLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "收藏"
+          }
+        }
+      }
+    },
+    "toolbarFilterLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "筛选"
+          }
+        }
+      }
+    },
+    "toolbarForwardHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "前进 (⌘])"
+          }
+        }
+      }
+    },
+    "toolbarForwardLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "前进"
           }
         }
       }
@@ -11305,6 +11426,138 @@
         }
       }
     },
+    "toolbarImportHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入 (⌘O)"
+          }
+        }
+      }
+    },
+    "toolbarImportLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入"
+          }
+        }
+      }
+    },
+    "toolbarMarkupLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "标注…"
+          }
+        }
+      }
+    },
+    "toolbarMoreHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "更多操作"
+          }
+        }
+      }
+    },
+    "toolbarMoreLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "更多"
+          }
+        }
+      }
+    },
+    "toolbarPreviewLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "预览"
+          }
+        }
+      }
+    },
+    "toolbarRotateLeftLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "向左旋转"
+          }
+        }
+      }
+    },
+    "toolbarRotateRightLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "向右旋转"
+          }
+        }
+      }
+    },
+    "toolbarShareHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "分享选中照片 (⌘⇧E)"
+          }
+        }
+      }
+    },
+    "toolbarShareLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "分享"
+          }
+        }
+      }
+    },
+    "toolbarSortHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "排序 (⇧⌘S 切换方向)"
+          }
+        }
+      }
+    },
+    "toolbarSortLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "排序"
+          }
+        }
+      }
+    },
     "toolbarToggleSidebar" : {
       "comment" : "V6.12.17: V Copy.toolbarToggleSidebar → 切换侧边栏",
       "extractionState" : "manual",
@@ -11325,6 +11578,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切換側邊欄"
+          }
+        }
+      }
+    },
+    "toolbarViewModeHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "视图模式"
           }
         }
       }
@@ -11877,64 +12141,22 @@
     "关闭 (⌘W)" : {
 
     },
-    "分享" : {
-
-    },
-    "分享选中照片 (⌘⇧E)" : {
-
-    },
     "切换排序方向" : {
 
     },
     "创建智能文件夹" : {
 
     },
-    "删除" : {
-
-    },
     "删除选中照片" : {
-
-    },
-    "前进" : {
-
-    },
-    "前进 (⌘])" : {
-
-    },
-    "取消导入" : {
-
-    },
-    "取消导入 (⌘.)" : {
 
     },
     "只能预览单张照片" : {
 
     },
-    "后退" : {
-
-    },
-    "后退 (⌘[)" : {
-
-    },
-    "向右旋转" : {
-
-    },
-    "向左旋转" : {
-
-    },
     "完成" : {
 
     },
-    "导入" : {
-
-    },
-    "导入 (⌘O)" : {
-
-    },
     "导入进度 %lld%%" : {
-
-    },
-    "导出" : {
 
     },
     "导出选中照片" : {
@@ -11949,19 +12171,7 @@
     "批量重命名面板" : {
 
     },
-    "排序" : {
-
-    },
-    "排序 (⇧⌘S 切换方向)" : {
-
-    },
     "撤销最后一笔" : {
-
-    },
-    "收藏" : {
-
-    },
-    "收藏选中照片 (评分 5)" : {
 
     },
     "放大缩略图 (⌘+) · 当前 %@ · %lld pt" : {
@@ -11986,15 +12196,6 @@
     "显示详情 (I)" : {
 
     },
-    "更多" : {
-
-    },
-    "更多操作" : {
-
-    },
-    "标注…" : {
-
-    },
     "标注编辑" : {
 
     },
@@ -12002,9 +12203,6 @@
 
     },
     "视图" : {
-
-    },
-    "视图模式" : {
 
     },
     "笔触粗细" : {
@@ -12067,9 +12265,6 @@
 
     },
     "隐藏详情 (I)" : {
-
-    },
-    "预览" : {
 
     }
   },
