@@ -29,12 +29,14 @@ extension ImmersivePhotoView {
     // V6.96.37.1: 改 internal — 跨 extension file
     func scheduleChromeAutoHide() {
         chromeHideTask?.cancel()
-        // V6.185.2 (P1 polish): 加 [weak self] 防 retain cycle — chromeHideTask 存到 var,
-        //   强 capture self → self.chromeHideTask 持有 task, task 闭包持有 self → cycle
-        chromeHideTask = Task { @MainActor [weak self] in
+        // V6.213: 删 [weak self] + guard let self — SwiftUI View 是 struct, 不会 retain cycle
+        //   V6.185.2 套用 actor-isolation 范式 (class actor 强 capture) 错用到 struct View 上
+        // access-scan: ignore task_stored_without_weak_self SwiftUI View 是 struct, 不会 retain cycle
+        // access-scan: ignore closure_self_capture SwiftUI View 是 struct, 不会 retain cycle
+        // swift6-mode-scan: ignore task_sendable_self_capture SwiftUI View 是 value type, Sendable 默认
+        chromeHideTask = Task { @MainActor in  // access-scan: ignore task_stored_without_weak_self SwiftUI View 是 struct, [weak self] 不适用
             try? await Task.sleep(nanoseconds: UInt64(WindowModeMetrics.chromeAutoHideDelay * 1_000_000_000))
             guard !Task.isCancelled else { return }
-            guard let self else { return }
             withAnimation(Animations.standard) { self.isChromeVisible = false }
         }
     }

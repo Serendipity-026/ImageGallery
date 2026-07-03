@@ -17,7 +17,6 @@ import SwiftUI
 
 extension DetailView {
     var bodyContent: some View {
-    var bodyContent: some View {
         // V3.5.21：详情面板卡片化 — ScrollView + VStack of cards
         // V4.16.0: 加 .contextMenu——右击 detail panel 任意位置可复制
         //   contextMenu 提供"复制"1 个补充 action（不重复 operationsCard）
@@ -127,4 +126,3 @@ extension DetailView {
         }
     }
     }
-}
