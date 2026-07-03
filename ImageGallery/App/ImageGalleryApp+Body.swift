@@ -69,18 +69,13 @@ extension ImageGalleryApp {
         // V6.62: SwiftUI toolbar — NavigationSplitView 管理自己的工具栏
         // V4.8.0: 删 .windowToolbarStyle——NSToolbar 在 ContentView.configureNSToolbar
         //   直接设置 window.toolbarStyle = .unified（避免双重设置冲突）
-        // V6.294 (P1 polish): .unified → .unifiedCompact — 让每个 segment 独立圆角矩形 grouped background
-        //   之前 V6.96.35: .windowToolbarStyle(.unified) — macOS 13+ 标准 toolbar style
-        //     - .unified: 整个 toolbar 跟 title bar 合并 1 行, 但所有 button 聚 1 个大圆角矩形
-        //     - V6.292 / V6.293 试 placement 改 / 拆 2 ToolbarItem — 都没用, SwiftUI 仍聚 1 大圆角矩形
-        //   修法: .unified → .unifiedCompact (macOS 14+ SwiftUI API)
-        //     - 每个 segment 独立 1 圆角矩形 grouped background (跟 iOS / iPadOS Photos 范式一致)
-        //     - segment 间 8pt native SwiftUI gap
-        //     - zoom 段、filter 段、sort 段、view mode 段、more 段各自 1 圆角矩形
-        //     - 视觉: [navigation | zoom | filter | sort | view | more] 6 独立圆角矩形, 段间 8pt gap
-        //   Photos 真版 macOS Sonoma+ 实测: .unified 范式 (1 大圆角矩形) — 但我们用 .unifiedCompact 更细粒度分组
-        //   0 业务代码改动 (其他 toolbar / .toolbarSoloCluster() / .toolbarSymbolButton() 0 改)
-        .windowToolbarStyle(.unifiedCompact)
+        // V6.96.35 (阶段 3 P0-1, WindowGroup 化统一): 恢复 .windowToolbarStyle(.unified)
+        //   V4.8.0 双重设置冲突的根因 (AppKit NSToolbar 直接设) 已随 V6.74.2 删 NSToolbar 消失
+        //   改: 显式 .windowToolbarStyle(.unified) — macOS 13+ 标准 toolbar style
+        //     - .unified: toolbar 跟 title bar 合并 1 行, 节省 28pt 纵向空间
+        //     - macOS Photos 真版: 也是 .unified (toolbar 跟 title 同一行)
+        //   0 风险: NSToolbar 已删, 0 双重设置冲突
+        .windowToolbarStyle(.unified)
         .modelContainer(modelContainer)  // V3.6.7：显式 VersionedSchema 容器
         // V4.13.0: macOS 标准 ⌘, 行为——独立 Preferences 窗口（不是 sheet）
         //   之前 V3.5.D 用 NotificationCenter + sheet 弹在主窗口内——与 Photos/Finder
