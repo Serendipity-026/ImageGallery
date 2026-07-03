@@ -65,7 +65,7 @@ extension SidebarView {
             icon: sf.iconName,
             label: sf.name,
             // P4.1.1: 实际算 count — 跟 V6.11 教训一致, 用 filtered() result 不用 photos input
-            count: PhotoStats.smartFolderCount(allPhotos, smartFolderFilter: sf.decodedFilter),
+            count: PhotoStats.smartFolderCount(model.grid.allPhotos, smartFolderFilter: sf.decodedFilter),
             target: .smartFolder(sf.id)
         )
         // P4.1.1: 右键删除入口 (跟 folder 类似)

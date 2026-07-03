@@ -50,7 +50,9 @@ struct SidebarView: View {
     // P4.1: 用户自定义智能文件夹 — order 升序
     //   @Query 不支持 SortDescriptor 数组, 用单一 sort key, 同 order 时 SwiftData 自然 order
     @Query(sort: \SmartFolder.order, order: .forward) private var smartFolders: [SmartFolder]
-    @Query private var allPhotos: [Photo]
+    // V6.210 (A.6.1): 删 @Query allPhotos — 改用 model.grid.allPhotos (V6.28 cache 范式)
+    //   ContentView .onAppear / .onChange 已推过 cache, SidebarView 启动后能立即读到
+    //   收益: 少 1 个 SwiftData @Query 触发 + 少 1 次 .onChange 推送
 
     // SwiftData 上下文
     @Environment(\.modelContext) private var modelContext

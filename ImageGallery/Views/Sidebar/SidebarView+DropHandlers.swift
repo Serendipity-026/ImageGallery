@@ -40,7 +40,7 @@ extension SidebarView {
         // 主线程上捕获所有需要的状态
         let folderID = folder.persistentModelID
         let capturedContext = modelContext
-        let capturedAllPhotos = allPhotos  // 查 photo 用的快照
+        let capturedAllPhotos = model.grid.allPhotos  // 查 photo 用的快照 (V6.28 cache 范式)
         // V3.6.52: 从 photoSelection 派生 selectedIDs 快照（drag 期间防逸出）
         let capturedSelectedIDs = photoSelection.selectedIDs
 
@@ -121,7 +121,7 @@ extension SidebarView {
     func handleTrashDrop(urls: [URL]) -> Bool {
         // 主线程上捕获状态
         let capturedContext = modelContext
-        let capturedAllPhotos = allPhotos
+        let capturedAllPhotos = model.grid.allPhotos  // V6.28 cache 范式
         // V3.6.52: 从 photoSelection 派生 selectedIDs 快照（drag 期间防逸出）
         let capturedSelectedIDs = photoSelection.selectedIDs
 
