@@ -38,7 +38,8 @@ import SwiftUI
 extension MainSplitView {
     @ToolbarContentBuilder
     func importSection() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
+        // V6.282: import 段 .primaryAction → .automatic + .toolbarSoloCluster()
+        ToolbarItem(placement: .automatic) {
             // V6.96.10 (P0-2): 分享 button — 弹 NSSharingServicePicker
             //   icon: square.and.arrow.up (跟 selection 段导出同 icon 但语义不同 — 导出是 save to disk,分享是 system share sheet)
             //   Photos 真版: share 在右 cluster 跟 import 同段
@@ -65,6 +66,7 @@ extension MainSplitView {
                     .symbolEffect(.bounce.down, value: importTick)
             }
             .toolbarSymbolButton()
+            .toolbarSoloCluster()
             .disabled(selectionEmpty)
             .help(Copy.toolbarShareHelp)
             .accessibilityLabel(Copy.a11yToolbarShare)
@@ -91,6 +93,7 @@ extension MainSplitView {
                     .symbolEffect(.bounce.down, value: favTick)
             }
             .toolbarSymbolButton()
+            .toolbarSoloCluster()
             .disabled(selectionEmpty)
             .help(Copy.toolbarFavoriteHelp)
             .accessibilityLabel(Copy.a11yToolbarFavorite)
@@ -120,6 +123,7 @@ extension MainSplitView {
                         .symbolEffect(.bounce.down, value: importTick)
                 }
                 .toolbarSymbolButton()
+                .toolbarSoloCluster()
                 .help(Copy.toolbarCancelImportHelp)
                 .accessibilityLabel(Copy.a11yToolbarCancelImport)
             } else {
@@ -128,6 +132,7 @@ extension MainSplitView {
                     Label(Copy.toolbarImportLabel, systemImage: IconNames.squareAndArrowDown)
                 }
                 .toolbarSymbolButton()
+                .toolbarSoloCluster()
                 .help(Copy.toolbarImportHelp)
                 .accessibilityLabel(Copy.a11yToolbarImport)
             }

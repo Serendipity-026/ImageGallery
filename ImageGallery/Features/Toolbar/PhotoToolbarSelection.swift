@@ -45,7 +45,10 @@ extension MainSplitView {
         //     视觉: [export] [delete] 圆角矩形 grouped background 1 cluster, 跟 share/heart/import 1:1
         //   0 业务代码改动, 0 HStack(spacing: 4) 改
         // V6.96.11.1: 4pt cluster 内紧 (跟 Photos 真版 cluster 1:1)
-        ToolbarItemGroup(placement: .primaryAction) {
+        // V6.282 (P1 toolbar 视觉分组续): selection 段 .primaryAction → .automatic + .toolbarSoloCluster()
+        //   之前 V6.266: 8 段全 .primaryAction, SwiftUI 系统聚 1 个大圆角矩形 (截图 2026-07-03 17:39)
+        //   修: 单 button 1 圆角矩形, 8 段每段独立 cluster
+        ToolbarItem(placement: .automatic) {
             HStack(spacing: 4) {
                 Button { toolbarActions.onExport() } label: {
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
@@ -60,6 +63,7 @@ extension MainSplitView {
                     Label(Copy.toolbarExportLabel, systemImage: "tray.and.arrow.down")
                 }
                 .toolbarSymbolButton()
+                .toolbarSoloCluster()
                 .disabled(selectionEmpty)
                 .help(selectionEmpty ? "请先选中照片" : "导出选中照片")
                 .accessibilityLabel(Copy.a11yToolbarExport)

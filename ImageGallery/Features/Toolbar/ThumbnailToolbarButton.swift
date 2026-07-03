@@ -57,7 +57,8 @@ extension MainSplitView {
     func layoutSection() -> some ToolbarContent {
         // V6.266: zoom 段 .primaryAction placement — SwiftUI 自动加圆角矩形 grouped background
         //   跟 selection/preview/import 段 1:1
-        ToolbarItemGroup(placement: .primaryAction) {
+        // V6.282: layout 段 .primaryAction → .automatic + .toolbarSoloCluster()
+        ToolbarItem(placement: .automatic) {
             // V6.96.3 (P0-1.2 polish): zoom 段独立 visual group — 加 visible vertical separator
             //   V6.96.2 用 8pt Spacer 用户实测"看不到",8pt 空隙太窄
             //   V6.96.1 用 50% capsule fill 也不够明显
@@ -112,6 +113,7 @@ extension MainSplitView {
                             .symbolEffect(.bounce.down, value: thumbnailSize)
                     }
                     .buttonStyle(.plain)
+                    .toolbarSoloCluster()
                     .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
                     .help("缩小缩略图 (⌘-) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
                     .accessibilityLabel(Copy.a11yToolbarZoomOut)
@@ -142,6 +144,7 @@ extension MainSplitView {
                             .symbolEffect(.bounce.down, value: thumbnailSize)
                     }
                     .buttonStyle(.plain)
+                    .toolbarSoloCluster()
                     .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
                     .help("放大缩略图 (⌘+) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
                     .accessibilityLabel(Copy.a11yToolbarZoomIn)

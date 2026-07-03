@@ -17,7 +17,8 @@ extension MainSplitView {
     func deleteSection() -> some ToolbarContent {
         // V6.267: delete 段独立 .primaryAction placement — SwiftUI 系统自动加圆角矩形 grouped background
         //   跟 selection/preview/zoom/filter/more/import 段 1:1
-        ToolbarItemGroup(placement: .primaryAction) {
+        // V6.282: delete 段 .primaryAction → .automatic + .toolbarSoloCluster()
+        ToolbarItem(placement: .automatic) {
             // V6.96.34: delete button 改 Button(role: .destructive) — 走 native destructive role 路径
             //   ToolbarButtonStyle.makeBody 内部读 Configuration.role, role == .destructive 时 idle 走 .red
             //   视觉锤: trash.fill (实心) + destructive role 双重, 跟 import cancel button (也 .destructive) 范式统一
@@ -26,6 +27,7 @@ extension MainSplitView {
                 Label(Copy.toolbarDeleteLabel, systemImage: "trash.fill")
             }
             .toolbarSymbolButton()
+            .toolbarSoloCluster()
             .disabled(selectionEmpty)
             .help(selectionEmpty ? "请先选中照片" : "删除选中照片")
             .accessibilityLabel(Copy.a11yToolbarDelete)

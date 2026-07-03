@@ -31,8 +31,10 @@ import SwiftUI
 extension MainSplitView {
     @ToolbarContentBuilder
     func filterSection() -> some ToolbarContent {
+        // V6.282: filter 段 .primaryAction → .automatic + .toolbarSoloCluster()
         // V6.266: filter 段 .primaryAction — SwiftUI 自动加圆角矩形 grouped background
-        ToolbarItemGroup(placement: .primaryAction) {
+        // V6.282: filter 段 .primaryAction → .automatic + .toolbarSoloCluster()
+        ToolbarItem(placement: .automatic) {
             Button { showingFilter.toggle() } label: {
                 // V6.96.23 (P2-7 polish): filter icon 激活态切换 circle → circle.fill
                 //   之前: filterState.isActive 用 .environment(.toolbarToggled) 高亮 background tint
@@ -60,6 +62,7 @@ extension MainSplitView {
                     .symbolEffect(.bounce.down, value: filterState.isActive || showingFilter)
             }
             .toolbarSymbolButton()
+            .toolbarSoloCluster()
             // V6.96.9 (P0-5): filter button 在 filterState.isActive 时持续高亮 — Photos 真版 filter 视觉锤
             //   之前: 只在 popover 打开时高亮 (没显式 .environment 注入,所以默认不高亮)
             //   Photos 真版: filter 激活时 button 持续 tint (跟 .toggled 视觉一致)
@@ -95,7 +98,8 @@ extension MainSplitView {
         //     视觉: [filter] [sort] 4pt 紧贴 — 跟 (export+delete) 4pt cluster 范式一致
         //     0 业务代码改动
         // V6.266: sort 段独立 .primaryAction — SwiftUI 自动加圆角矩形 grouped background
-        ToolbarItemGroup(placement: .primaryAction) {
+        // V6.282: sort 段 .primaryAction → .automatic + .toolbarSoloCluster()
+        ToolbarItem(placement: .automatic) {
             // V6.95.6 (V-4 T2): sort popover 打开时高亮 — Photos 真版 sort 选中态视觉锤
             //   .environment 必须在 .toolbarSymbolButton() 之前, 状态才能进 ButtonStyle
             // V6.95.6 (V-4 T2 修正): .environment 必须在 .toolbarSymbolButton() 之后
@@ -120,6 +124,7 @@ extension MainSplitView {
                     .symbolEffect(.bounce.down, value: sortOption != .importedAtDesc || showingSortPopover)
             }
             .toolbarSymbolButton()
+            .toolbarSoloCluster()
             // V6.96.24.1 (P2-8 follow-up): sort 持续高亮 when sortOption != default
             //   之前 V6.96.24: 只 showingSortPopover 时高亮 (transient)
             //   跟 filter 比: filterState.isActive || showingFilter 走"持续+瞬时"双信号
@@ -229,7 +234,8 @@ extension MainSplitView {
         //     现在 9 段宽度: [nav 2] [export 1] [delete 1] [preview 1] [zoom 2] [filter 1] [sort 1] [viewMode 1] [more 1] [import 3] = 14 button 宽
         //     节省 2 button 宽 ≈ 50pt toolbar 横向空间
         //   行为 0 改: viewMode binding 不变, 切换 / 快捷键 / bounce 视觉锤 100% 等价
-        ToolbarItem(placement: .primaryAction) {
+        // V6.282: view mode 段 .primaryAction → .automatic + .toolbarSoloCluster()
+        ToolbarItem(placement: .automatic) {
             Menu {
                 Picker("视图", selection: $viewMode) {
                     ForEach(Array(ViewMode.allCases.enumerated()), id: \.element.id) { index, mode in
@@ -251,6 +257,7 @@ extension MainSplitView {
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
+            .toolbarSoloCluster()
             .help(Copy.toolbarViewModeHelp)
             .accessibilityLabel(Copy.a11yToolbarView)
         }
