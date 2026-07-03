@@ -25,21 +25,17 @@ extension MainSplitView {
         //   合并成 1 个 navigationSection() 调用 — 顶层 items 从 13 降到 2
         navigationSection()
         selectionSection()
-        // V6.96.7: 在 selection 跟 zoom 中间插 visible 1pt × 18pt Divider (系统级 segment separator)
-        //   之前 V6.96.5 用 16pt Color.clear spacer 强制切段,但所有 .automatic 段视觉上还是"1 大组"
-        //   SwiftUI macOS 限制: 同 placement 的 ToolbarItem 视觉上连续,8pt native gap 不够"段感"
-        //   改: visible Divider 1pt × 18pt (跟 macOS 真版 toolbar segment separator 视觉一致)
-        //   段间 8pt + Divider 1pt + 8pt = 17pt 视觉距离 (segment separator 标准)
-        ToolbarItem(placement: .automatic) {
-            Divider()
-                .frame(width: 1, height: 18)
-                .overlay(.tertiary.opacity(0.35))
-        }
+        // V6.262.1 (P0 #2 zoom 段去 Divider): 删 selection↔zoom 1pt×18pt Divider
+        //   之前 V6.96.7: 加 Divider 让 zoom 段独立 cluster
+        //   重新对比 Photos 真版 macOS Sonoma+ (2026-07-03 截图实测):
+        //     Photos toolbar 视觉: [selection (share/delete/eye)] | 紧贴 [zoom (-/+)] | Divider | [filter/view]
+        //     zoom 段是 selection 段 cluster 的一部分, 中间没 visible Divider
+        //     段内 1pt×14pt Divider 已经在 [-]/[+] 中间 (layoutSection 内部 HStack Divider) 视觉分组
+        //   改: 删 selection↔zoom 的 1pt×18pt Divider, zoom 段紧贴 selection 段
+        //     - Photos 真版 1:1 范式
+        //     - 视觉密度更紧凑, 16 button 排列更自然
+        //   0 业务代码改动 (zoom 行为 0 改, segment separator 视觉规范 0 改)
         // V6.96.4: zoom 段移到 filter 段前面 — 视觉顺序: 选择 (左) → 缩放 (中左) → 视图 (中) → 导入 (右)
-        // V6.96.7: 在 zoom 跟 filter 中间也插 visible 1pt × 18pt Divider (跟 selection ↔ zoom 一致)
-        //   视觉: [selection]  |  [zoom]  |  [filter]  [import]
-        //              ^^^        ^^^         ^^^
-        //         segment sep  segment sep  cluster (3 btn native 8pt gap)
         layoutSection()
         // V6.96.7: zoom 跟 filter 中间 visible Divider
         ToolbarItem(placement: .automatic) {
