@@ -87,7 +87,12 @@ struct GeneralSettingsView: View {
             title: Copy.settingsDoubleClickTitle,
             description: Copy.settingsDoubleClickSubtitle,
             options: DoubleClickAction.allCases,
-            selection: $settings.appDoubleClickAction,
+            // V6.216: $settings.doubleClickAction 是 Binding<String>, PhotosSettingRadios 要 Binding<DoubleClickAction>
+            //   用 Binding(get:set:) 范式手动 cast — 双向转换 String <-> DoubleClickAction
+            selection: Binding(
+                get: { DoubleClickAction(rawValue: settings.doubleClickAction) ?? .immersive },
+                set: { settings.doubleClickAction = $0.rawValue }
+            ),
             label: { $0.displayName },
             optionDescription: { _ in nil }
         )

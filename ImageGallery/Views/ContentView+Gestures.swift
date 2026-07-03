@@ -23,7 +23,11 @@ extension ContentView {
     // V6.39.1: 双击行为 — 读 settings.doubleClickAction 决定走 immersive 或 NSWorkspace.open (QuickLook via Preview.app)
     //   默认 .immersive (跟 V6.39.0 之前完全兼容), 可选 .quickLook 让系统 Preview.app 打开
     func handlePhotoDoubleTap(_ photo: Photo) {
-        switch settings.doubleClickAction {
+        // V6.216: doubleClickAction 字段类型是 String (raw value), switch 前先 cast 成 DoubleClickAction
+        //   之前 V6.215 改 appDoubleClickAction → doubleClickAction 后, swiftc 报
+        //   'Reference to member immersive cannot be resolved without a contextual type'
+        guard let action = DoubleClickAction(rawValue: settings.doubleClickAction) else { return }
+        switch action {
         case .immersive:
             model.grid.enterImmersive(photo)
         case .quickLook:
