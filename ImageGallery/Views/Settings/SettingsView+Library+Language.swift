@@ -14,6 +14,7 @@
 import os  // V6.169: Logger.app
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers  // V6.240 A.17 hotfix: .fileImporter L63 用了 UTType.folder, 缺 import
 
 
 // MARK: - 图库 (导入/导出 + V6.90.0: 回收站)
