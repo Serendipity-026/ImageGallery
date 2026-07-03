@@ -12,6 +12,7 @@ import AppKit
 //   0 业务代码改动, 0 视觉/行为变化
 #Preview {
     // V6.67 (Q1 force unwrap cleanup): try! 在 Preview 宏里是 idiomatic Swift 范式
+    // access-scan: ignore force_unwrap V6.67 Preview 范式 — #Preview 宏内 try! ModelContainer idiomatic, 失败 Preview 不渲染 (vs app 崩), dev-only 副作用
     let container = try! ModelContainer(
         for: Photo.self, Folder.self, Tag.self, SmartFolder.self,
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)

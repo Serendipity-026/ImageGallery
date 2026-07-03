@@ -43,6 +43,7 @@ struct GlassChromeHighlight<S: InsettableShape>: ViewModifier {
 extension View {
     /// V6.95.5: chrome 浮层高光描边 — 顶部 0.18 / 底部 0.04 LinearGradient
     ///   跟 V6.95.1 part 6 follow-up-11 一致, 4 处 chrome 共享
+    // access-scan: ignore duplicate_member Swift 合法 func 重载 — generic (S: InsettableShape) + 3 个 convenience (cornerRadius: / capsule / circle), 不同 shape 类型 + lineWidth default
     func glassChromeHighlight<S: InsettableShape>(_ shape: S, lineWidth: CGFloat = 0.5) -> some View {
         modifier(GlassChromeHighlight(shape: shape, lineWidth: lineWidth))
     }

@@ -33,6 +33,7 @@ extension PhotoStats {
 
     /// 文件夹下"图库"照片数（排除 trashed 的）
     /// V3.6.4 修复：之前 folder.photos.count 包括 trashed 的，跟 grid 实际显示数不一致
+    // access-scan: ignore duplicate_member Swift 合法 func 重载 — 不同 domain 类型 (Folder vs ImageGallery.Tag), 参数类型不同
     static func inLibraryCount(_ folder: Folder) -> Int {
         folder.photos.lazy.filter { !$0.isInTrash }.count
     }

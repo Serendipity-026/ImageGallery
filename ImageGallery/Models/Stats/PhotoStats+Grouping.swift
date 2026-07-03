@@ -112,6 +112,7 @@ extension PhotoStats {
 
         return groups
             .map { (key, photos) -> DateGroup in
+    // access-scan: ignore force_unwrap Dictionary 安全索引 — 上文 L108-113 已 if order[key] == nil { order[key] = (label, sortKey) } 预填, 此处 L115 拿的 key 必然在 order 中 (groups 由同 order 字典 group 而来)
                 let info = order[key]!
                 return DateGroup(
                     id: key,

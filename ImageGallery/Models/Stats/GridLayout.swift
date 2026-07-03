@@ -41,6 +41,7 @@ struct GridLayout: Equatable {
     // MARK: - 生产入口 (从 Photo)
 
     /// 输入照片, 输出分组后的 rows
+    // access-scan: ignore duplicate_member Swift 合法 func 重载 — domain facade ([Photo] → [PhotoGridItem] → rows) + 纯函数 ([PhotoGridItem] → rows) 测试入口
     func computeRows(from photos: [Photo]) -> [GridRow] {
         let items: [PhotoGridItem] = photos.map { photo in
             PhotoGridItem(

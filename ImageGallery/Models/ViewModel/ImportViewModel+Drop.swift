@@ -54,6 +54,7 @@ extension ImportViewModel {
     }
 
     /// V4.49.0: 递归展开文件夹
+    // access-scan: ignore duplicate_member Swift 合法 func 重载 — public API (urls) + private visited 上下文 (urls:result:visited), 内部递归 + 防 symlink 循环
     static func expandFolders(_ urls: [URL]) -> [URL] {
         // V6.09: 防 symlink 循环——contentsOfDirectory + 递归无 cycle 检测
         var visited = Set<URL>()

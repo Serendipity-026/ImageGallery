@@ -158,6 +158,7 @@ struct BatchRenameSheet: View {
     // V6.67 (Q1 force unwrap cleanup): try! 在 Preview 宏里是 idiomatic Swift 范式
     //   - 失败时 Preview 不渲染 (vs app 崩), dev-only 副作用
     //   - 真 production init 路径走 ImageGalleryApp.modelContainer (do/catch + 自动重置)
+    // access-scan: ignore force_unwrap V6.67 Preview 范式 — #Preview 宏内 try! ModelContainer idiomatic, 失败 Preview 不渲染 (vs app 崩), dev-only 副作用
     let container = try! ModelContainer(
         for: Photo.self, Folder.self, Tag.self,
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)

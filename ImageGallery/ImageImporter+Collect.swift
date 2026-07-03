@@ -23,6 +23,7 @@ import CryptoKit
 extension ImageImporter {
     /// 递归收集所有图片文件
     // V6.169.19: private -> internal — 跨 +Import 调 (V6.142.4 抽 file 漏改 access)
+    // access-scan: ignore duplicate_member Swift 合法 func 重载 — public API (url:collection) + private visited 上下文 (url:collection:visited), 内部递归 + 防 symlink 循环
     func collectFiles(at url: URL, into collection: inout [URL]) {
         // V6.09: 防 symlink 循环——FileManager.enumerator 默认递归 + 本函数又递归,
         //   拖入含 symlink 自身环的文件夹会无限递归栈溢出。用 visited Set 跟踪已访问的

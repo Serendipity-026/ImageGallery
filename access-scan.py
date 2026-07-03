@@ -84,6 +84,58 @@ class TypeDef:
     members: list[MemberDecl] = field(default_factory=list)
 
 
+
+def _should_ignore(file_path, line, category):
+    """V6.190.1: 行级豁免机制 — 读前 1-2 行 `// access-scan: ignore <category> <reason>`.
+
+    范式: 跟 ESLint `// eslint-disable-next-line` 一致.
+    用法: 在 issue 行 (或前 1 行) 加 `// access-scan: ignore <category> <reason>`.
+    命中: 返 reason 字符串 (issue 被忽略, 不会再上报).
+    不命中: 返 None.
+
+    例子:
+        // access-scan: ignore force_unwrap V6.67 Preview 范式 — try! ModelContainer
+        let container = try! ModelContainer(...)
+
+    支持:
+    - category 完全匹配 (e.g. 'force_unwrap' 匹配 'force_unwrap_risk' 子类, 因为前者更具体)
+    - 前 1 行 (紧贴 issue 行) 优先
+    - 前 2 行 (某些情况 issue 行前有 brace / 空行) 兜底
+    - 行内注释 (// access-scan: ignore inline) 暂不支持 (避免和代码混淆)
+    """
+    if not file_path or not file_path.exists():
+        return None
+    try:
+        lines = file_path.read_text().split("\n")
+    except (OSError, UnicodeDecodeError):
+        return None
+    if line < 1 or line > len(lines):
+        return None
+    # 检查前 1 行
+    for offset in (1, 2):
+        prev_idx = line - 1 - offset
+        if 0 <= prev_idx < len(lines):
+            prev = lines[prev_idx].strip()
+            if "// access-scan: ignore" in prev:
+                # 解析 category 和 reason
+                # 形如: // access-scan: ignore <category> <reason>
+                marker = "// access-scan: ignore"
+                idx = prev.find(marker)
+                if idx == -1:
+                    continue
+                rest = prev[idx + len(marker):].strip()
+                parts = rest.split(None, 1)  # 第一个 token 是 category, 后面是 reason
+                if not parts:
+                    return f"line {line - offset}: 无 category"
+                ignore_cat = parts[0]
+                reason = parts[1] if len(parts) > 1 else "(无 reason)"
+                # category 匹配: 完全相等 或 ignore 是 issue category 的前缀
+                # e.g. 'force_unwrap' 匹配 'force_unwrap_risk'
+                if ignore_cat == category or category.startswith(ignore_cat + "_") or category == ignore_cat:
+                    return f"L{line - offset} `{ignore_cat}`: {reason}"
+    return None
+
+
 def _parse_modifiers(prefix):
     access = "internal"
     for tok in re.finditer(r"\b(private|fileprivate|public|open|internal)\b", prefix):
@@ -1363,6 +1415,18 @@ def main():
     issues.extend(scan_todo_fixme_hack(all_types))  # V6.188.1
     issues.extend(scan_formatter_per_call(all_types))  # V6.188.2 + V6.189.1 (扩展 ByteCountFormatter)
 
+    # V6.190.1: 行级豁免过滤 (// access-scan: ignore <category> <reason>)
+    # 在所有 issue 生成后, sort 前过滤, 8 处已知合法的 MED (func 重载 + force_unwrap) 全部消化
+    filtered = []
+    ignored_count = 0
+    for iss in issues:
+        reason = _should_ignore(Path(iss.file), iss.line, iss.category)
+        if reason is None:
+            filtered.append(iss)
+        else:
+            ignored_count += 1
+    issues = filtered
+
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
     if args.json:
@@ -1376,6 +1440,7 @@ def main():
         print(f"- MED: {med}")
         print(f"- LOW: {low}")
         print(f"- Total: {len(issues)}")
+        print(f"- Ignored: {ignored_count} (V6.190.1 行级豁免)")
         print(f"- Files: {len(files)}")
         print(f"- Types: {len(all_types)} (main={main_count}, ext={ext_count})")
         print(f"- Members: {member_count}")
