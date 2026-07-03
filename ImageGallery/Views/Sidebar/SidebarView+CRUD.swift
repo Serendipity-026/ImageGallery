@@ -23,8 +23,8 @@ import SwiftUI
 import Foundation  // V6.169.19: CharacterSet.whitespaces (Swift 6 不 re-export)
 
 extension SidebarView {
-        let trimmed = newFolderName.trimmingCharacters(in: .whitespaces)
     func createFolder() {
+        let trimmed = newFolderName.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         let folder = Folder(name: trimmed)
         modelContext.insert(folder)

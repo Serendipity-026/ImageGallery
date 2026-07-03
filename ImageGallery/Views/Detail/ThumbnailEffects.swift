@@ -66,7 +66,7 @@ struct CheckerboardBackground: View {
     //   - 之前: 每次 access 都 Color(white:) 创建, 累计 1000+ cell × 4 = 4000 次创建/s
     //   - 现在: 4 次创建后永久 cache, 累计 0 次
     //   - Color 是 Sendable (macOS 14+, project deployment target 15.5 一致)
-    private enum SquareKind: Sendable { case light, dark }
+    private enum SquareKind: Sendable, Hashable { case light, dark }
     private static let squareColorCache = OSAllocatedUnfairLock<[(Bool, SquareKind): Color]>(initialState: [:])
 
     private func cachedSquareColor(_ kind: SquareKind) -> Color {

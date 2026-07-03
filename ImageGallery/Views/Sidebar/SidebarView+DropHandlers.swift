@@ -26,6 +26,7 @@
 //
 
 import SwiftUI
+import SwiftData  // V6.214: PersistentIdentifier + ModelContext 类型需要 SwiftData import
 
 extension SidebarView {
     func handlePhotoDrop(urls: [URL], to folder: Folder) -> Bool {
