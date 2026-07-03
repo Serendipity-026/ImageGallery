@@ -100,6 +100,17 @@ extension PhotoCellContent {
     //   V6.22.6 + V6.22.7 改动 gesture chain 数量, SwiftUI type-checker 超过 timeout 阈值
     //   拆出来让 PhotoCellContent.body 短一些, type-checker 能算
 
+    // V6.238 A.15 hotfix: 抽 cellBackground helper — imageOrPlaceholder 内部 .background { RoundedRectangle.fill(Surface.elevated).opacity(0) }
+    //   触发了 SwiftUI type-checker 退化 (xcodebuild 报 'Failed to produce diagnostic for expression')
+    //   跟 V6.22.7 抽 imageOrPlaceholder 防 type-check timeout 范式一致
+    //   之前 V6.137.1 抽 imageOrPlaceholder 时没把 .background 一起抽, 现在 cell body (PhotoThumbnailView+Body.swift 257 行) +
+    //   imageOrPlaceholder (60 行) 共同触发 timeout, 拆出来让 imageOrPlaceholder 短一些
+    private var cellBackground: some View {
+        RoundedRectangle(cornerRadius: Radius.lg)
+            .fill(Surface.elevated)
+            .opacity(0)
+    }
+
     private var imageOrPlaceholder: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
@@ -152,11 +163,8 @@ extension PhotoCellContent {
         }
         .frame(maxWidth: .infinity)
         // V6.12.7: cell 背景永远透明 (opacity 0), 避免「浅框」幽灵
-        .background(
-            RoundedRectangle(cornerRadius: Radius.lg)
-                .fill(Surface.elevated)
-                .opacity(0)
-        )
+        // V6.238 A.15 hotfix: 抽 cellBackground helper (见上), 防 type-check timeout
+        .background(cellBackground)
     }
 
     @ViewBuilder
