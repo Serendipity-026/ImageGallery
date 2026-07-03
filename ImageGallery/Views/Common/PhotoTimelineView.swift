@@ -26,12 +26,9 @@ struct PhotoTimelineView: View {
     /// 按"年 → 月"二级分组
     /// 结构：[(year: String, months: [(monthKey: String, monthDate: Date, photos: [Photo])])]
     private var groupedByYear: [(year: String, months: [(key: String, keyDate: Date, photos: [Photo])])] {
-        // 第一步：按"年-月"分组
-        let monthFormatter = DateFormatter()
-        monthFormatter.dateFormat = "yyyy-MM"
-
+        // 第一步：按"年-月"分组 — V6.188.2: 改用 DateFormatters.monthKey static let cache
         let byMonth = Dictionary(grouping: photos) { photo in
-            monthFormatter.string(from: photo.importedAt)
+            DateFormatters.monthKey.string(from: photo.importedAt)
         }
         let monthGroups: [(key: String, keyDate: Date, photos: [Photo])] = byMonth.compactMap { (key, photos) -> (String, Date, [Photo])? in
             guard let firstDate = photos.first?.importedAt else { return nil }

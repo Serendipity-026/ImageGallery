@@ -182,9 +182,7 @@ struct PhotoListRow: View {
     }
 
     private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .short
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+        // V6.188.2: 改用 DateFormatters.listDateTime static let cache
+        return DateFormatters.listDateTime.string(from: date)
     }
 }

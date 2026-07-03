@@ -97,9 +97,8 @@ enum CrashReporter {
     ///   - 内容: 类型 + 名称 + reason + call stack + 系统版本 + app 版本
     static func writeCrashLogFile() {
         let timestamp = Int(Date().timeIntervalSince1970)
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        let iso = formatter.string(from: Date())
+        // V6.188.2: 抽 static let cache (跟 DateFormatters enum 范式一致, ISO8601 极低频但统一管理)
+        let iso = DateFormatters.iso8601.string(from: Date())
 
         let systemVersion = ProcessInfo.processInfo.operatingSystemVersionString
         let appVersion = AppVersion.current.shortString

@@ -1232,6 +1232,59 @@ def scan_todo_fixme_hack(all_types):
     return issues
 
 
+
+
+def scan_date_formatter_per_call(all_types):
+    """扫 func / view body 内 DateFormatter() 创建, 建议 static let cache (LOW).
+
+    V6.188.2 (新维度): DateFormatter 创建开销大 (locale init, calendar init 等).
+    高频 view body 渲染触发性能问题 (1000 行 grid = 1000 次 new).
+    范式: static let 集中 + cache (跟 V6.58 OSAllocatedUnfairLock cache 范式一致).
+
+    算法:
+    1. 找 func body 内的 `DateFormatter()` 创建
+    2. 排除: 已经是 static let 缓存的
+    3. 排除: 注释
+    4. 标 LOW: 建议抽 static let cache
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    base = "ImageGallery"
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            file_path = _os.path.join(root, f)
+            with open(file_path) as fh:
+                text = fh.read()
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 找 `DateFormatter()` 或 `ISO8601DateFormatter()` 创建
+                if not _re.search(r"(DateFormatter|ISO8601DateFormatter)\(\)", stripped):
+                    continue
+                # 看上一行是不是 static let (已 cache)
+                if i > 1 and "static let" in lines[i - 2]:
+                    continue
+                # 看上一行是不是 `let formatter =` (局部 var 但在 static func 上下文)
+                # 简化: 不严格判断上下文, 标 LOW 提示
+                issues.append(
+                    AccessIssue(
+                        severity="LOW",
+                        category="date_formatter_per_call",
+                        file=_rel(Path(file_path)),
+                        line=i,
+                        symbol="DateFormatter()",
+                        detail=f"DateFormatter() 创建 (L{i}); 高频调用建议抽 static let cache",
+                    )
+                )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -1292,6 +1345,7 @@ def main():
     issues.extend(scan_silent_catch(all_types))  # V6.186.3
     issues.extend(scan_sync_io_in_main(all_types))  # V6.187.1
     issues.extend(scan_todo_fixme_hack(all_types))  # V6.188.1
+    issues.extend(scan_date_formatter_per_call(all_types))  # V6.188.2
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 

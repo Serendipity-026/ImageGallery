@@ -136,16 +136,12 @@ struct PhotoRowView: View {
     /// V6.37.7: 改用 setLocalizedDateFormatFromTemplate——en 自动 "M/d" / "M/d/yyyy", zh 保持 "M月d日" / "yyyy年M月d日"
     ///   之前 hardcode "zh_CN" locale + 中文字面 dateFormat — i18n 盲点, en/zh-Hant 都错
     private func dateCaptionText(for photo: Photo) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale.current  // V6.37.7: 跟随系统/用户设置语言
+        // V6.188.2: 改用 DateFormatters.captionSameYear/captionCrossYear static let cache
+        //   双 format (同年/跨年) 各自 cache, 避免每次 setLocalizedDateFormatFromTemplate 重建
         let calendar = Calendar.current
         let photoYear = calendar.component(.year, from: photo.importedAt)
         let currentYear = calendar.component(.year, from: Date())
-        if photoYear == currentYear {
-            formatter.setLocalizedDateFormatFromTemplate("Md")  // en: "M/d", zh: "M月d日"
-        } else {
-            formatter.setLocalizedDateFormatFromTemplate("yyyyMd")  // en: "M/d/yyyy", zh: "yyyy年M月d日"
-        }
+        let formatter = photoYear == currentYear ? DateFormatters.captionSameYear : DateFormatters.captionCrossYear
         return formatter.string(from: photo.importedAt)
     }
 }

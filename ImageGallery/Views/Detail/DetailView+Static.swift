@@ -35,12 +35,7 @@ extension DetailView {
     //   修: `private func` → `internal static func` (跟 V6.129 设计一致)
     //   0 业务逻辑改动, 0 视觉/行为变化
     static func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        // V6.52 (i18n bug fix): 之前 hardcode "zh_Cn" 让英文用户看中文日期格式
-        //   现在用 .autoupdatingCurrent 走系统 locale — en/zh-Hans/zh-Hant 都正确
-        formatter.locale = .autoupdatingCurrent
-        return formatter.string(from: date)
+        // V6.188.2: 改用 DateFormatters.detailDateTime static let cache (保留 V6.52 i18n fix)
+        return DateFormatters.detailDateTime.string(from: date)
     }
 }
