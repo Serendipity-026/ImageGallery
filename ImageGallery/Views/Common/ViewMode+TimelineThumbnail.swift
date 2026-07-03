@@ -52,7 +52,7 @@ struct TimelineThumbnail: View {
         .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.sm)
-                .stroke(Surface.cardBorder, lineWidth: 0.5)  // V3.5.20：微妙边框
+                .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)  // V3.5.20：微妙边框
         )
         .overlay {
             if isInMultiSelect {

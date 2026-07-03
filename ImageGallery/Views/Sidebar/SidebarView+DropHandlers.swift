@@ -196,7 +196,7 @@ extension SidebarView {
                 .stroke(dropTargetFolderID == folder.id
                         ? Color.accentColor
                         : Color.clear,
-                        lineWidth: 2)
+                        lineWidth: BorderWidth.selected)
                 .padding(-4)
                 // V6.66 (Wave 2 调用点迁移): drop target 阴影改 Elevation.standard
                 //   之前: hardcode radius 6 + opacity 0.4 (accent)

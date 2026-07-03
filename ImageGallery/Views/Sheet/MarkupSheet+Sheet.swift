@@ -172,7 +172,7 @@ struct MarkupSheet: View {
                     canvas.currentColor = c
                 } label: {
                     Circle().fill(Color(c)).frame(width: 16, height: 16)
-                        .overlay(Circle().stroke(selectedColor == c ? Color.accentColor : Color.gray.opacity(0.3), lineWidth: 2))
+                        .overlay(Circle().stroke(selectedColor == c ? Color.accentColor : Color.gray.opacity(0.3), lineWidth: BorderWidth.selected))
                 }.buttonStyle(.plain)
             }
             Spacer()

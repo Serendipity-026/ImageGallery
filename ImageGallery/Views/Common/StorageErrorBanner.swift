@@ -63,7 +63,7 @@ struct StorageErrorBanner: View {
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: Radius.xs)
-                            .stroke(.white.opacity(0.25), lineWidth: 0.5)
+                            .stroke(.white.opacity(0.25), lineWidth: BorderWidth.hairline)
                     )
             }
             .buttonStyle(.plain)
@@ -86,7 +86,7 @@ struct StorageErrorBanner: View {
         .background(.red.opacity(0.95), in: RoundedRectangle(cornerRadius: Radius.popover))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.popover)
-                .strokeBorder(.white.opacity(0.15), lineWidth: 0.5)
+                .strokeBorder(.white.opacity(0.15), lineWidth: BorderWidth.hairline)
         )
         .padding(.horizontal, Spacing.lg)
         .transition(.move(edge: .top).combined(with: .opacity))

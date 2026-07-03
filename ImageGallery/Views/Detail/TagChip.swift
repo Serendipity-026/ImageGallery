@@ -50,7 +50,7 @@ struct TagChip: View {
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
         .background(tagColor.opacity(0.12), in: Capsule())
-        .overlay(Capsule().stroke(tagColor.opacity(0.20), lineWidth: 0.5))
+        .overlay(Capsule().stroke(tagColor.opacity(0.20), lineWidth: BorderWidth.hairline))
         .onHover { hovering in
             withAnimation(Animations.quick) {
                 isHovered = hovering

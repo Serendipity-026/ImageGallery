@@ -87,7 +87,7 @@ struct PhotoListRow: View {
             .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.sm)
-                    .stroke(Surface.cardBorder, lineWidth: 0.5)  // 微妙边框（V3.5.20）
+                    .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)  // 微妙边框（V3.5.20）
             )
             .overlay {
                 if isInMultiSelect {

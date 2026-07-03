@@ -115,7 +115,7 @@ struct ToastView: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.popover))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.popover)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5)
+                .strokeBorder(Color.primary.opacity(0.06), lineWidth: BorderWidth.hairline)
         )
         // V6.95.25 (V-6 P2 T12): dark mode shadow 调 sutil
         //   opacity 0.55 → 0.40 (Photos 真版 dark mode toast 0.30-0.40)

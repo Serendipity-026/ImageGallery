@@ -50,7 +50,7 @@ extension PhotoCellContent {
                         .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
                         .overlay(
                             RoundedRectangle(cornerRadius: Radius.thumb)
-                                .strokeBorder(Surface.accentEmphasis, lineWidth: 1.5)
+                                .strokeBorder(Surface.accentEmphasis, lineWidth: BorderWidth.standard)
                         )
                         .rotationEffect(.degrees(8), anchor: .bottom)
                         .offset(x: 6, y: 6)
@@ -59,7 +59,7 @@ extension PhotoCellContent {
                         .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
                         .overlay(
                             RoundedRectangle(cornerRadius: Radius.thumb)
-                                .strokeBorder(Surface.accentEmphasis, lineWidth: 1.5)
+                                .strokeBorder(Surface.accentEmphasis, lineWidth: BorderWidth.standard)
                         )
                         .rotationEffect(.degrees(4), anchor: .bottom)
                         .offset(x: 3, y: 3)
@@ -71,7 +71,7 @@ extension PhotoCellContent {
                     .shadow(color: Elevation.dragging.color, radius: Elevation.dragging.radius, x: Elevation.dragging.x, y: Elevation.dragging.y)
                     .overlay(
                         RoundedRectangle(cornerRadius: Radius.thumb)
-                            .strokeBorder(Surface.accentEmphasis, lineWidth: 1.5)
+                            .strokeBorder(Surface.accentEmphasis, lineWidth: BorderWidth.standard)
                     )
                 if let nsImage = loadedImage {
                     Image(nsImage: nsImage)
@@ -169,7 +169,7 @@ extension PhotoCellContent {
             // V6.12.9/11: 2pt @ 15% opacity 描边
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.lg)
-                    .stroke(Color.primary.opacity(0.15), lineWidth: 2)
+                    .stroke(Color.primary.opacity(0.15), lineWidth: BorderWidth.selected)
             )
             .saturation(photo.isInTrash ? 0.05 : 1)
             .opacity(photo.isInTrash ? (colorScheme == .dark ? 0.65 : 0.55) : 1)

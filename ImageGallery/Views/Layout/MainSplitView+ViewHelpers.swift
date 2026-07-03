@@ -31,7 +31,7 @@ extension MainSplitView {
             RoundedRectangle(cornerRadius: Radius.floating)
                 .strokeBorder(
                     Color.accentColor,
-                    style: StrokeStyle(lineWidth: 4, dash: [8, 4])
+                    style: StrokeStyle(lineWidth: BorderWidth.focus, dash: [8, 4])
                 )
                 .padding(Spacing.sm)
             VStack(spacing: Spacing.md) {
