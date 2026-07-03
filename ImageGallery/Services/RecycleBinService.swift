@@ -99,7 +99,7 @@ final class RecycleBinService {
     /// app 启动时调用：删除所有超过 retentionDays 天的项
     func purgeExpired(retentionDays: Int) {
         let now = Date()
-        let cutoff = now.addingTimeInterval(-Double(retentionDays) * 86400)
+        let cutoff = now.addingTimeInterval(-Double(retentionDays) * TimeConstants.secondsPerDay)
         let eligible = Self.itemsEligibleForPurge(
             among: allTrashedPhotos(), cutoffDate: cutoff
         )

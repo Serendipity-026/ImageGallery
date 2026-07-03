@@ -61,8 +61,8 @@ extension PhotoStats {
     ) -> Int? {
         guard let trashedAt = trashedAt else { return nil }
         let elapsed = now.timeIntervalSince(trashedAt)
-        let total = Double(retentionDays) * 86400
+        let total = Double(retentionDays) * TimeConstants.secondsPerDay
         let remaining = total - elapsed
-        return Int(remaining / 86400)
+        return Int(remaining / TimeConstants.secondsPerDay)
     }
 }
