@@ -124,7 +124,10 @@ extension MainSplitView {
         //   改成走系统默认 toolbar 样式 (无额外 background) — 跟 V6.80 之前 V6.62 一样
         //   保留 .toolbarRole(.editor) — editor role 影响 item 视觉锤/间距, 跟磨砂玻璃独立
         //   macOS 系统默认 toolbar 已有微妙 separator/divider, 不需要 SwiftUI 手动铺材质
-        .toolbarRole(.editor)  // macOS 14+ — editor toolbar role (Photos 真版)
+        // V6.295: 删 .toolbarRole(.editor) — editor role 在 macOS 14 上让 toolbar 聚 1 大圆角矩形
+        //   不设 toolbarRole, 让 SwiftUI 走 default (macOS 13 之前 .automatic 范式)
+        //   视觉: 每个 toolbar item 各自 1 圆角矩形 (SwiftUI 自动按 segment 分组)
+        // 0 行为变化 (toolbar 内容 0 改, 快捷键 0 改)
         // V6.95.50 (drop import bug fix): .onDrop(of: [.fileURL]) → .dropDestination(for: URL.self)
         //   之前: .onDrop(of: [.fileURL]) 跟 cell .draggable 的 ProxyRepresentation(fileURL) 同 type
         //         → 用户拖选已选 cell 时外层 onDrop 也识别 fileURL → isDropTargeted=true → 弹 import overlay

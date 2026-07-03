@@ -75,7 +75,12 @@ extension ImageGalleryApp {
         //     - .unified: toolbar 跟 title bar 合并 1 行, 节省 28pt 纵向空间
         //     - macOS Photos 真版: 也是 .unified (toolbar 跟 title 同一行)
         //   0 风险: NSToolbar 已删, 0 双重设置冲突
-        .windowToolbarStyle(.unified)
+        // V6.295: .unified → .expanded — toolbar 跟 title bar 分开 2 行, 每个 segment 独立圆角矩形
+        //   之前 V6.96.35: .unified (1 行, 1 大圆角矩形) — SwiftUI 把所有 button 聚 1 框, 用户要求移除
+        //   改: .expanded (macOS 13+) — toolbar 跟 title bar 分开 2 行, 每个 toolbar item 各自 1 圆角矩形
+        //   视觉: title bar 1 行 + toolbar 1 行, toolbar 内 [nav | zoom | filter | sort | view | more] 6 独立圆角矩形
+        //   0 业务代码改动 (其他 toolbar 0 改)
+        .windowToolbarStyle(.expanded)
         .modelContainer(modelContainer)  // V3.6.7：显式 VersionedSchema 容器
         // V4.13.0: macOS 标准 ⌘, 行为——独立 Preferences 窗口（不是 sheet）
         //   之前 V3.5.D 用 NotificationCenter + sheet 弹在主窗口内——与 Photos/Finder
