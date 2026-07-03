@@ -150,7 +150,7 @@ struct PhotoGridView: View {
     //   V6.169.15 / V6.236 / V6.237 范式续
     @State var scrollAnchorID: String? = nil
     // V6.95.50 (P1-A): cursor 在 ScrollView viewport 的 y 坐标 — hot zone 检测
-    @State private var viewportCursorY: CGFloat? = nil
+    @State var viewportCursorY: CGFloat? = nil
     // V6.95.50 (P1-A): 自动滚动 task — isMarqueeActive + cursor 在 hot zone 时启动
     // V6.96.36.1: 改 internal — 跨 extension file (PhotoGridView+AutoScroll.swift) 访问
     //   跟 V6.96.33.2 navTick/importTick 范式一致

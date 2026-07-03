@@ -148,6 +148,31 @@ for fpath, types in file_types.items():
                         f"extension 写 {type_name}.{name} = ... "
                         f"(private(set) 声明在 {decl_file}:{decl_line}, 跨 file 写 fail)"
                     ))
+            # 2.5 private var 跨 file 写 (V6.256 新增: extension 写主 type private var 跨 file fail)
+            for m in re.finditer(r'(?:self\.)?(\w+)\s*=[^=]', ln):
+                ref_name = m.group(1)
+                if ref_name in SKIP_KEYWORDS:
+                    continue
+                for access, kind_decl, name, decl_file, decl_line, _, has_wrapper in type_members.get(type_name, []):
+                    if name != ref_name:
+                        continue
+                    if access != 'private':
+                        continue
+                    if kind_decl not in ('var', 'let'):
+                        continue
+                    if decl_file == fpath:
+                        continue
+                    decl_text = open(decl_file).read()
+                    decl_line_text = decl_text.split('\n')[decl_line - 1]
+                    if 'static' in decl_line_text:
+                        continue
+                    wrapper_tag = f" @{has_wrapper}" if has_wrapper else ""
+                    findings['private_var_cross_file_write'].append((
+                        fpath, line_no, decl_file, decl_line,
+                        f"extension 写 {type_name}.{name}{wrapper_tag} = ... "
+                        f"(private 声明在 {decl_file}:{decl_line}, 跨 file 写 fail)"
+                    ))
+
             # 2. self.X 读 — 全部 private var/let 跨 file 读 fail (V6.236-254 9 次续范式)
             for m in re.finditer(r'\b(?:self\.)?(\w+)\b(?!\s*\(|\s*=)', ln):
                 ref_name = m.group(1)
