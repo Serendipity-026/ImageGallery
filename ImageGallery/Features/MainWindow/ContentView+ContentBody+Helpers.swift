@@ -34,8 +34,14 @@ extension View {
         folders: [Folder],
         allTags: [Tag]
     ) async {
+        // V6.287 (P0 调查): .task 入口 log — 让用户跑一次 console filter V6.287
+        //   看到这一行 → .task 跑了, ContentView 渲染了
+        //   见到不 → .task 根本没跑 (SwiftUI view 没渲染完整)
+        // V6.286 用户 log: 100ms 后 modelContext 仍 nil — 真根因可能是 .task 根本没跑
+        Logger.app.error("V6.287 onAppearTask ENTER, modelContext.identity=\(String(describing: ObjectIdentifier(modelContext)), privacy: .public)")
         // V6.28: modelContext 推 model (SwiftData ModelContainer 入口)
         model.modelContext = modelContext
+        Logger.app.error("V6.287 model.modelContext 注入完成, 现在 =\(String(describing: ObjectIdentifier(model.modelContext!)), privacy: .public)")
         // V6.28: @Query cache 推 model.grid
         model.grid.allPhotos = allPhotos
         model.grid.folders = folders

@@ -170,18 +170,25 @@ extension ImportViewModel {
             // 修法: 显式 error log 标位置 (V6.286.1) + 加 0.1s retry 兜底 (V6.286.2)
             //   V6.286.1 已经做 (V6.285 漏, V6.286 补), V6.286.2 retry 放到这里:
             guard let modelContext = core?.modelContext else {
-                Logger.importer.error("V6.286 runImportWithDuplicateCheck: modelContext=nil, 静默 return (候选 A: 时序问题 — ContentViewModel.modelContext 在 import 启动时还没注入)")
-                // V6.286.2 (P0 真 bug fix): modelContext 还没注入, 等 100ms 再 retry 一次
-                //   之前 V6.95.x ~ V6.175.x 全靠 .task 注入时序, 没保护
-                //   100ms 后第二次 check — 如果还 nil 就是真没注入, 走 importPhotos 那里再 guard 一次
-                try? await Task.sleep(nanoseconds: 100_000_000)
-                guard let modelContext = core?.modelContext else {
-                    Logger.importer.error("V6.286 runImportWithDuplicateCheck: 100ms 后 modelContext 仍 nil, 放弃")
-                    return
+                // V6.287 (P0 调查): 用户 V6.286 跑出 100ms 后 modelContext 仍 nil
+                //   推断: .task 没跑 (SwiftUI view 还没渲染完整) 或 跑了但 onAppearTask 注入失败
+                //   改: 50ms retry × 60 = 3s 总共, 每 200ms log 一次 retry count
+                //   跑出 console filter V6.287 看: .task ENTER 有没有? 注入完成有没有? retry 多少次才有?
+                Logger.importer.error("V6.287 runImportWithDuplicateCheck: modelContext=nil, 开始 3s retry 50ms×60")
+                for retryCount in 1...60 {
+                    try? await Task.sleep(nanoseconds: 50_000_000)  // 50ms
+                    if let modelContext = core?.modelContext {
+                        Logger.importer.error("V6.287 runImportWithDuplicateCheck: retry \(retryCount) 次后拿到 modelContext")
+                        await self.runDuplicateCheckAndImport(modelContext: modelContext, urls: urls)
+                        self.currentImportTask = nil
+                        return
+                    }
+                    if retryCount % 10 == 0 {
+                        // 每 500ms log 一次
+                        Logger.importer.error("V6.287 runImportWithDuplicateCheck: retry \(retryCount)/60, 仍 nil")
+                    }
                 }
-                // 用 retry 拿到的 modelContext 继续走下面逻辑
-                await self.runDuplicateCheckAndImport(modelContext: modelContext, urls: urls)
-                self.currentImportTask = nil
+                Logger.importer.error("V6.287 runImportWithDuplicateCheck: 3s 后 modelContext 仍 nil, 真没注入, 放弃")
                 return
             }
             await self.runDuplicateCheckAndImport(modelContext: modelContext, urls: urls)
