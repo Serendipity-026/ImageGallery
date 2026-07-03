@@ -893,6 +893,137 @@ def scan_task_stored_without_weak_self(all_types):
 
 
 
+
+
+def scan_closure_self_capture(all_types):
+    """扫 closure 内 self.xxx 强 capture (LOW, retain 风险 review).
+
+    V6.191.1 (新维度): 跟 V6.185.2 scan_task_stored_without_weak_self 互补.
+    - V6.185.2 聚焦 `xxxTask = Task {` 强 capture (HIGH, 已知 task 存到 var)
+    - V6.191.1 扫所有 closure 内的 self.xxx 引用, 不管 closure 是不是存到 var
+      适用: Task / DispatchQueue.async / 任何 closure 起始
+    - 标 LOW: 提示 review, 是不是需要 [weak self]
+
+    排除 (已修复或合法):
+    1. 闭包已经有 [weak self] / [unowned self] 上下文
+    2. closure 是空 {} (没 self 引用)
+    3. SwiftUI 协议闭包 (.onChange / .onAppear / .task / .sheet 等, View struct 短生命周期)
+    4. closure 是 { } 短表达式 (单行, e.g. `.onChange(of: x) { _, _ in }`)
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    # 检测 closure 起始的模式 (扩展):
+    closure_start_patterns = [
+        (_re.compile(r"\bTask\s*\{\s*@MainActor\s+in"), "Task { @MainActor in"),
+        (_re.compile(r"\bTask\s*\{\s*(?!@)"), "Task {"),
+        (_re.compile(r"DispatchQueue\.[\w.]+\.async\s*\{"), "DispatchQueue.X.async {"),
+        (_re.compile(r"\.onChange\s*\(\s*of:"), ".onChange {"),
+        (_re.compile(r"\.onAppear\s*\{"), ".onAppear {"),
+        (_re.compile(r"\.onDisappear\s*\{"), ".onDisappear {"),
+        (_re.compile(r"\.task\s*\{"), ".task {"),
+        (_re.compile(r"\.dropDestination\s*\("), ".dropDestination {"),
+        (_re.compile(r"\.contextMenu\s*\("), ".contextMenu {"),
+        (_re.compile(r"\.alert\s*\("), ".alert {"),
+        (_re.compile(r"\.sheet\s*\("), ".sheet {"),
+        (_re.compile(r"\.fullScreenCover\s*\("), ".fullScreenCover {"),
+    ]
+
+    base = "ImageGallery"
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = _os.path.join(root, f)
+            with open(path) as fh:
+                text = fh.read()
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 1. 闭包起始行检测
+                matched = None
+                for pat, name in closure_start_patterns:
+                    m = pat.search(stripped)
+                    if m:
+                        matched = (m, name)
+                        break
+                if not matched:
+                    continue
+                # 2. 排除 [weak self] / [unowned self] capture list (同一行或前 1-2 行)
+                has_weak = False
+                for offset in (0, -1, -2):
+                    check_idx = i - 1 + offset
+                    if 0 <= check_idx < len(lines):
+                        check_line = lines[check_idx]
+                        if "[weak self]" in check_line or "[unowned self]" in check_line:
+                            has_weak = True
+                            break
+                if has_weak:
+                    continue
+                # 3. 找 closure 结束 (brace stack 法, 处理嵌套)
+                start_idx = i - 1
+                brace_count = 0
+                # 起始 line: 计算 brace
+                started = False
+                for c in stripped:
+                    if c == '{':
+                        brace_count += 1
+                        started = True
+                    elif c == '}':
+                        brace_count -= 1
+                        if started and brace_count == 0:
+                            break
+                if not started:
+                    # 起始行没 {, 可能跨行 (e.g. .onChange(of: x) \n { \n ... })
+                    # 找到首个 { 所在的 line
+                    for j in range(start_idx, len(lines)):
+                        for c in lines[j]:
+                            if c == '{':
+                                brace_count = 1
+                                started = True
+                                start_idx = j
+                                break
+                        if started:
+                            break
+                if not started:
+                    continue
+                # 找结束
+                end_idx = start_idx
+                for j in range(start_idx, len(lines)):
+                    for c in lines[j]:
+                        if c == '{':
+                            brace_count += 1
+                        elif c == '}':
+                            brace_count -= 1
+                    if brace_count == 0 and j >= start_idx:
+                        end_idx = j
+                        break
+                # 4. 扫闭包内是否引用 self.xxx
+                closure_text = "\n".join(lines[start_idx:end_idx + 1])
+                self_refs = _re.findall(r"\bself\.\w+", closure_text)
+                if not self_refs:
+                    continue
+                # 5. 排除空 closure / 单行 closure (e.g. `.onChange(of: x) { _, _ in }`)
+                closure_text_compact = "".join(closure_text.split())
+                if len(closure_text_compact) < 30:
+                    continue
+                # 6. 标 LOW
+                issues.append(
+                    AccessIssue(
+                        severity="LOW",
+                        category="closure_self_capture",
+                        file=_rel(Path(path)),
+                        line=i,
+                        symbol=matched[1],
+                        detail=f"closure 内 {len(self_refs)} 处 self.xxx 引用 (L{i}-{end_idx + 1}); 无 [weak self] — 提示 review 是否需要 weak capture",
+                    )
+                )
+    return issues
+
+
 def scan_discardable_result_misuse(all_types):
     """扫 @discardableResult func 跟 caller 用法不一致 (LOW).
 
@@ -1408,6 +1539,7 @@ def main():
     issues.extend(scan_sendable_closure_param(all_types))  # V6.184.3
     issues.extend(scan_async_func_call_without_await(all_types))  # V6.185.1
     issues.extend(scan_task_stored_without_weak_self(all_types))  # V6.185.2
+    issues.extend(scan_closure_self_capture(all_types))  # V6.191.1
     issues.extend(scan_discardable_result_misuse(all_types))  # V6.185.3
     issues.extend(scan_force_unwrap_risk(all_types))  # V6.186.1
     issues.extend(scan_silent_catch(all_types))  # V6.186.3

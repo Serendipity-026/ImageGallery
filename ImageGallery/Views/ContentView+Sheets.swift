@@ -112,6 +112,7 @@ extension View {
         // V6.95.0: 第 2 参从 Bool 改 Binding<Bool> — 之前接 Bool 时在 .sheet(isPresented:) 内部
         //   用 bindable() 重新包, 等于闭包 setter 不能反向通知 model. 改成传 Binding 让 SwiftUI
         //   sheet 状态完全跟 Bindable(model.grid).showingMarkupSheet 双向同步, 避免 dismiss 边角案例
+        // access-scan: ignore closure_self_capture SwiftUI View struct idiomatic — sheet 协议闭包要求 some View 返回, 隐式 self.model 捕获, View struct 短生命周期无 retain cycle 风险
         self.sheet(isPresented: showingSheet) {
             if let resolved = model.grid.resolvedSingle {
                 // V6.138: 传 model 给 MarkupSheet — 标注保存失败时弹 toast

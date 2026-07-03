@@ -135,6 +135,7 @@ extension View {
             }
             // Group 3: 1 .onChange(of: filterState)
             Group {
+                // access-scan: ignore closure_self_capture SwiftUI View struct idiomatic — onChange 协议闭包要求 some View 返回, 隐式 self 捕获, View struct 短生命周期无 retain cycle 风险
                 self.onChange(of: filterState) { _, newState in
                     if !selection.isEmpty {
                         onSelectionEscape()
