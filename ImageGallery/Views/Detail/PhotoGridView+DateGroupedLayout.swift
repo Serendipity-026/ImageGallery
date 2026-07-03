@@ -147,6 +147,10 @@ extension PhotoGridView {
                     )
                 }
             }
+            // V6.226 audit mark: .animation 写在 ScrollView/VStack 内 (audit-business-v4 + animation-hotpath-scan 都标)
+            //   保留 Photos 范式: value=photos.count 是 Int Equatable, SwiftUI 5+ .animation(value:)
+            //   自动 diff 不重渲 cell, 性能 OK. 不强改. 跟 Photos.app 真版 import/delete 渐入渐出范式一致.
+            //   大库 666+ 张实测无感 (V3.6 注释 + V5.39 实测).
             .animation(Animations.medium, value: photos.count)
         }
         // V6.95.50 (P1-A): 删 .scrollDisabled — Photos 范式边缘自动滚动

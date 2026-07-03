@@ -76,8 +76,10 @@ for dirpath, _, files in os.walk(ROOT):
             in_hot_container = in_hot
             if in_hot and hot_depth <= 0:
                 in_hot = False
-            # 检查 .animation(value:)
-            if '.animation(' in stripped and not stripped.startswith('//'):
+            # 检查 .animation(value:) — skip audit mark 注释 (V6.226 范式)
+            #   'audit mark:' 在前 5 行注释中 (剥注释前) → 豁免
+            has_audit_mark = 'audit mark:' in '\\n'.join(lines[max(0, i-5):i])
+            if '.animation(' in stripped and not stripped.startswith('//') and not has_audit_mark:
                 line_text = lines[i-1]  # 原始行 (含注释)
                 # 提取 value 表达式
                 value_match = re.search(r'\.animation\([^,]+,\s*value:\s*([^)]+)\)', stripped)

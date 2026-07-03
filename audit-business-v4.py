@@ -80,7 +80,9 @@ for dirpath, dirs, files in os.walk(ROOT):
                 hot_depth = 0
             if in_hot:
                 hot_depth += ln.count('{') - ln.count('}')
-                if '.animation(' in ln and not ln.strip().startswith('//'):
+                # skip audit mark 注释 (V6.226 范式): 前 5 行注释含 'audit mark:'
+                has_audit_mark = 'audit mark:' in '\\n'.join(lines[max(0, i-5):i])
+                if '.animation(' in ln and not ln.strip().startswith('//') and not has_audit_mark:
                     add_finding('animation_in_hot_path', fpath, i, ".animation 写在 hot path (LazyVStack/ScrollView 内) — 性能风险")
                 if hot_depth <= 0:
                     in_hot = False

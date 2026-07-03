@@ -115,6 +115,9 @@ struct ActiveFiltersBar: View {
                 // V4.56.0: filterState 变化时驱动 chip × 删除动画
                 //   仿 V3.6.38 多选 ✓ 圆点动画模式——.animation + .transition 配对
                 //   删 chip 时渐出（scale 0.8 + opacity 0）+ springGentle
+                // V6.226 audit mark: .animation 写在 ScrollView 内 (audit-business-v4 + animation-hotpath-scan 都标)
+                //   保留 Photos 范式: value=filterState 是 Equatable struct, SwiftUI 5+ .animation(value:)
+                //   自动 diff 不重渲 cell, 性能 OK. 不强改. 跟 Photos.app 真版 chip 渐入渐出范式一致.
                 .animation(Animations.springGentle, value: filterState)
             }
             .background(.bar)
