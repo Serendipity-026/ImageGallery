@@ -7,23 +7,23 @@
 //
 //  抽走段:
 //   - V6.39.1 注释 (2 行, 双击行为背景)
-//   - handlePhotoDoubleTap (11 行): switch settings.appDoubleClickAction 走 immersive 或 NSWorkspace.open
+//   - handlePhotoDoubleTap (11 行): switch settings.doubleClickAction 走 immersive 或 NSWorkspace.open
 //
 //  范式: 跟 V6.96.40 / V6.96.42 抽范式一致
 //   - private func → func (跨 extension file internal, 跟 V6.96.33.2 navTick 范式一致)
 //   - 0 业务逻辑改动 (双击行为 0 改)
 //
-//  V6.39.1: 双击行为 — 读 settings.appDoubleClickAction 决定走 immersive 或 NSWorkspace.open
+//  V6.39.1: 双击行为 — 读 settings.doubleClickAction 决定走 immersive 或 NSWorkspace.open
 //   默认 .immersive (跟 V6.39.0 之前完全兼容), 可选 .quickLook 让系统 Preview.app 打开
 //
 
 import SwiftUI
 
 extension ContentView {
-    // V6.39.1: 双击行为 — 读 settings.appDoubleClickAction 决定走 immersive 或 NSWorkspace.open (QuickLook via Preview.app)
+    // V6.39.1: 双击行为 — 读 settings.doubleClickAction 决定走 immersive 或 NSWorkspace.open (QuickLook via Preview.app)
     //   默认 .immersive (跟 V6.39.0 之前完全兼容), 可选 .quickLook 让系统 Preview.app 打开
     func handlePhotoDoubleTap(_ photo: Photo) {
-        switch settings.appDoubleClickAction {
+        switch settings.doubleClickAction {
         case .immersive:
             model.grid.enterImmersive(photo)
         case .quickLook:

@@ -114,14 +114,14 @@ struct ContentView: View {
     //   后续 V6.78+ 可考虑把 toastTask 也搬到 model (UI 状态管理)
 
     // SwiftData：获取所有图片（用于状态栏显示总数）
-    @Query private var allPhotos: [Photo]
+    @Query var allPhotos: [Photo]
     @Query(sort: \Folder.createdAt, order: .forward) var folders: [Folder]
     @Query(sort: \Tag.createdAt, order: .forward) var allTags: [Tag]
     // P4.1.1: smartFolders @Query — 跟 allPhotos/folders/allTags 同模式, 推 model.smartFoldersCache
-    @Query(sort: \SmartFolder.order, order: .forward) private var smartFolders: [SmartFolder]
+    @Query(sort: \SmartFolder.order, order: .forward) var smartFolders: [SmartFolder]
 
     // SwiftData 上下文
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.modelContext) var modelContext
 
     // V5.59-2: 接收 ImageGalleryApp 注入的 sharedSettings 引用
     //   ContentView/menu/SettingsView 共享同一 UserSettings 实例

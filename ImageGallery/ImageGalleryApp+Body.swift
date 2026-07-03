@@ -43,10 +43,12 @@ extension ImageGalleryApp {
                 // V6.12.16: App 语言——SettingsView picker 改 sharedSettings.appLanguage, 这里 .environment 注入 locale
                 //   所有 SwiftUI Text / Formatter / String(localized:) 自动跟随
                 //   V6.12.17 Copy 迁 NSLocalizedString 后, 整个 UI 文案会按选的语言显示
+                // V6.215: $sharedSettings.appLanguage 是 Binding<AppLanguage>, .localeId 需 unwrap
                 .environment(\.locale, Locale(identifier: sharedSettings.appLanguage.localeId))
                 // V6.95.2 (audit C24): 启动时 resolve 一次 bookmark, 缓存 path 给 SettingsView 显示
                 //   .task 在 view 第一次出现时跑一次; @MainActor 默认
                 .task {
+                    // V6.215: resolveImportLocationBookmarkIfNeeded 是 instance func 不是 property, 不加 $
                     sharedSettings.resolveImportLocationBookmarkIfNeeded()
                 }
         }

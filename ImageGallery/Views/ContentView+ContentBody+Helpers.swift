@@ -27,7 +27,7 @@ import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
 //   保留 `extension View { }` 包, 跟抽出前访问性一致
 //   private static 在 extension View 内 = View conformance 上的 private static (Self. 调用)
 extension View {
-    private static func onAppearTask(
+    static func onAppearTask(
         model: ContentViewModel,
         modelContext: ModelContext,
         allPhotos: [Photo],
