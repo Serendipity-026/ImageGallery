@@ -37,17 +37,15 @@ extension MainSplitView {
         //     - 快捷键 ⌘E/⌫/Space 仍走 onExport/onDelete/onQuickLook, 0 冲突
         //     - 预览 button 仍 .disabled(!selectionSingle) — 多选时不能 QuickLook
         //     - 导出/删除 button .disabled(selectionEmpty) — 必须有选中
-        ToolbarItem(placement: .automatic) {
-            // 2026-06-29 P0-B2: 3 button 合并单 ToolbarItemGroup, 内 HStack 紧贴
-            //   之前: 3 个独立 ToolbarItemGroup(.automatic), SwiftUI 自动加 segment gap (~8pt), 视觉"散"
-            //   修后: 单 group + HStack 紧贴, 7 button 视觉紧凑 — Photos 真版 toolbar cluster 范式
-            // V6.96.11 (P1-2 polish): 4pt → 6pt (呼吸感)
-            //   当时认为 4pt 在 28pt button frame 下太贴
-            // V6.96.11.1 (P2-12 follow-up): 6pt → 4pt (cluster 内紧, cluster 间 8pt)
-            //   之前 6pt 跟段间 native 8pt gap 反向 — selection 段内 6pt, 段间 8pt
-            //   视觉: 段内 6pt + 段间 8pt (含 1pt Divider) = 段内比段间还贴
-            //   Photos 真版测量: cluster 内 4pt, cluster 间 12pt (含 1pt Divider) — 段间 >> 段内
-            //   改: 4pt — 视觉 cluster 内紧, 段间 1pt Divider 8pt 视觉清晰分组
+        // V6.266 (P1 toolbar 视觉分组): selection 段改 ToolbarItemGroup(.primaryAction)
+        //   之前: ToolbarItem(.automatic) — SwiftUI 0 grouped background, 段间走 native 8pt gap 视觉分组弱
+        //   Photos 真版 (macOS Sonoma+): .primaryAction placement 段 SwiftUI 系统自动加 grouped compact
+        //     background (圆角矩形框) — 跟 share/heart/import 段 1:1 视觉分组
+        //   改: ToolbarItem(.automatic) → ToolbarItemGroup(.primaryAction) — SwiftUI 自动加圆角矩形
+        //     视觉: [export] [delete] 圆角矩形 grouped background 1 cluster, 跟 share/heart/import 1:1
+        //   0 业务代码改动, 0 HStack(spacing: 4) 改
+        // V6.96.11.1: 4pt cluster 内紧 (跟 Photos 真版 cluster 1:1)
+        ToolbarItemGroup(placement: .primaryAction) {
             HStack(spacing: 4) {
                 Button { toolbarActions.onExport() } label: {
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)

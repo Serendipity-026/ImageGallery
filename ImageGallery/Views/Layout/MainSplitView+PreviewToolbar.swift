@@ -19,7 +19,9 @@ import SwiftUI
 extension MainSplitView {
     @ToolbarContentBuilder
     func previewSection() -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
+        // V6.266: preview 段 .primaryAction placement — SwiftUI 自动加圆角矩形 grouped background
+        //   跟 selectionSection / share+heart+import 段 1:1
+        ToolbarItemGroup(placement: .primaryAction) {
             // V6.96.8 (P0-1): 预览 icon "eye" → "eye.fill"
             //   macOS QuickLook 真版用 eye.fill (fill = "已查看" 状态)
             //   outline 是 "未查看" — 用在 QuickLook 上下文语义错位

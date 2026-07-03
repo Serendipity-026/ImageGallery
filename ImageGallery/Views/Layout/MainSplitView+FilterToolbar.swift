@@ -31,7 +31,8 @@ import SwiftUI
 extension MainSplitView {
     @ToolbarContentBuilder
     func filterSection() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .automatic) {
+        // V6.266: filter 段 .primaryAction — SwiftUI 自动加圆角矩形 grouped background
+        ToolbarItemGroup(placement: .primaryAction) {
             Button { showingFilter.toggle() } label: {
                 // V6.96.23 (P2-7 polish): filter icon 激活态切换 circle → circle.fill
                 //   之前: filterState.isActive 用 .environment(.toolbarToggled) 高亮 background tint
@@ -93,7 +94,8 @@ extension MainSplitView {
         //   改: 跟 filter button 同 ToolbarItemGroup (合并 filterSection 内的 2 段为 1 段)
         //     视觉: [filter] [sort] 4pt 紧贴 — 跟 (export+delete) 4pt cluster 范式一致
         //     0 业务代码改动
-        ToolbarItemGroup(placement: .automatic) {
+        // V6.266: sort 段独立 .primaryAction — SwiftUI 自动加圆角矩形 grouped background
+        ToolbarItemGroup(placement: .primaryAction) {
             // V6.95.6 (V-4 T2): sort popover 打开时高亮 — Photos 真版 sort 选中态视觉锤
             //   .environment 必须在 .toolbarSymbolButton() 之前, 状态才能进 ButtonStyle
             // V6.95.6 (V-4 T2 修正): .environment 必须在 .toolbarSymbolButton() 之后
@@ -215,7 +217,8 @@ extension MainSplitView {
         //   改: 3 段 button 加 .keyboardShortcut, 跟 menu + button 同步
         //   范式: SwiftUI Picker + ForEach 段 button + keyboardShortcut
         //   0 业务改动 (viewMode binding 不变, 切换行为 100% 等价)
-        ToolbarItem(placement: .automatic) {
+        // V6.266: view mode 段独立 .primaryAction — SwiftUI 自动加圆角矩形 grouped background
+        ToolbarItemGroup(placement: .primaryAction) {
             Picker("视图", selection: $viewMode) {
                 ForEach(Array(ViewMode.allCases.enumerated()), id: \.element.id) { index, mode in
                     // V6.259.1 (P0 视图快捷键): 段 button + keyboardShortcut
