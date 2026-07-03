@@ -53,6 +53,8 @@ struct FilterState: Equatable, Hashable, Codable, Sendable {
         case .tag(let id): tags.remove(id)
         case .shape(let s): shapes.remove(s)
         case .rating: minRating = 0
+        // V6.202: @unknown default 兜底 — 未来 Dimension 加新 case 走 no-op
+        @unknown default: break
         }
     }
 

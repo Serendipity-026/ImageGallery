@@ -116,6 +116,8 @@ struct FilterPanelView: View {
         case .landscape: return "横向"
         case .portrait: return "竖向"
         case .square: return "方形"
+        // V6.202: @unknown default 兜底 — 未来 PhotoShape 加新 case 返"其他"
+        @unknown default: return "其他"
         }
     }
 

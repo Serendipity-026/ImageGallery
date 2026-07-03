@@ -122,6 +122,8 @@ extension Copy {
             return importLocationMissingMessage
         case .permissionDenied:
             return importLocationPermissionDeniedMessage
+        // V6.202: @unknown default 兜底 — 未来 ImportLocationIssue 加新 case 走 .missing 范式
+        @unknown default: return importLocationMissingMessage
         }
     }
 }

@@ -109,6 +109,8 @@ struct EmptyStateView: View {
         case .neutral:      return Color.primary.opacity(0.06)
         case .warning:      return Color.orange.opacity(0.12)
         case .destructive:  return Color.red.opacity(0.12)
+        // V6.202: @unknown default 兜底 — 未来 EmptyStateStyle 加新 case 走 .neutral
+        @unknown default:    return Color.primary.opacity(0.06)
         }
     }
 
@@ -118,6 +120,8 @@ struct EmptyStateView: View {
         case .neutral:      return Surface.textSecondary
         case .warning:      return Color.orange
         case .destructive:  return .red
+        // V6.202: @unknown default 兜底 — 未来 EmptyStateStyle 加新 case 走 .secondary
+        @unknown default:    return .secondary
         }
     }
 }

@@ -69,6 +69,8 @@ struct GridLayout: Equatable, Sendable {
             // 防御: 不应到达——若到达, 返空数组让上层 render 空 grid
             // (实际由 ContentViewModel.onLayoutModeChange 保证切到 .list 时同步 viewMode = .list)
             return []
+        // V6.202: @unknown default 兜底 — 未来 ThumbnailLayoutMode 加新 case 返空
+        @unknown default: return []
         }
     }
 
