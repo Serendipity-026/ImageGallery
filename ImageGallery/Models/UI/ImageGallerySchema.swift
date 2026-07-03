@@ -35,8 +35,14 @@ import SwiftData
 enum ImageGallerySchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
 
+    // V6.248 A.25 hotfix: Swift 6 mode 显式 as any PersistentModel.Type
+    //   之前 [Photo.self, Folder.self, Tag.self] 在 Swift 6 mode 下报 'cannot convert value of type Photo.Type to expected element type any PersistentModel.Type'
+    //   Photo/Folder/Tag 是具体 @Model class, 没标 any protocol 转换编译器不自动推
+    //   显式 as any PersistentModel.Type 让 Swift 6 type-checker 满意
     static var models: [any PersistentModel.Type] {
-        [Photo.self, Folder.self, Tag.self]
+        [Photo.self as any PersistentModel.Type,
+         Folder.self as any PersistentModel.Type,
+         Tag.self as any PersistentModel.Type]
     }
 }
 
@@ -47,6 +53,9 @@ enum ImageGallerySchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
-        [Photo.self, Folder.self, Tag.self, SmartFolder.self]
+        [Photo.self as any PersistentModel.Type,
+         Folder.self as any PersistentModel.Type,
+         Tag.self as any PersistentModel.Type,
+         SmartFolder.self as any PersistentModel.Type]
     }
 }
