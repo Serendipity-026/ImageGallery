@@ -71,8 +71,15 @@ extension MainSplitView {
         //   行为: 走 ToolbarActions.onRevealInFinder / onRotateLeft / onRotateRight
         //         + onMarkup 复用 (跟 V6.94.1 P0 #3 同源)
         moreMenuSection()
-        // V6.95.16.14: progressSection 保留 (导入进度条, 跟 import 分离, V6.283 拆 import 后独立)
-        progressSection()
+        // V6.289 (P1 polish): 删 progressSection 段 — 工具栏 100% 无 import UI
+        //   之前 V6.283 删了 importSection (import button), 但 progressSection (导入进度条) 保留
+        //   progressSection 在 import 时才显示 (L23 if importProgress > 0), 平时不占 toolbar 槽位
+        //   用户要求: 工具栏完全无 import UI — 删 progressSection, import 进度走 toast / window title
+        //   替代入口 (用户仍可导入):
+        //     - ⌘O 快捷键 (AppleScript "open" cmd / File 菜单 Open)
+        //     - 拖入图片到 grid (drag-drop)
+        //     - File 菜单 "Import..." (NSOpenPanel)
+        //     - 空 grid 状态 "导入图片" CTA 按钮
         // V6.283: 删 importSection 调用 (用户要求移除 import button, 走 ⌘O / drag-drop)
     }
 }

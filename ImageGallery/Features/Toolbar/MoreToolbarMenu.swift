@@ -14,7 +14,7 @@
 //    - 行为依赖: ToolbarAction.onRotateLeft / onRotateRight / onRevealInFinder / onMarkup
 //      (Toolbar/PhotoToolbarView.swift → ContentView+MainSplitPane.swift:35 注入)
 //    - selectionEmpty: MainSplitView @State property (V6.143 抽 file 漏改 internal V6.154 修)
-//    - ImportToolbarButton.swift: 删 moreMenuSection 段 (import + progress 段保留)
+//    - ImportToolbarButton.swift: V6.289 整个 file 删 (工具栏 100% 无 import UI)
 //
 //  V6.96.15 (P0-3): moreMenuSection — Photos 真版 toolbar 最右 ... 菜单
 //    4 个操作: 旋转 (左/右) / 在 Finder 中显示 / 标注
