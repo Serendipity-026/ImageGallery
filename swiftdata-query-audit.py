@@ -14,6 +14,32 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+def extract_sort_key(params_text):
+    """从 @Query(...) 参数里提取 sort key, 处理嵌套括号 (sort: [SortDescriptor(\X.Y)])."""
+    idx = params_text.find('sort:')
+    if idx < 0:
+        return '<none>'
+    rest = params_text[idx+5:].lstrip()
+    depth = 0
+    in_bracket = False
+    end = len(rest)
+    for i, ch in enumerate(rest):
+        if ch in '([':
+            depth += 1
+            in_bracket = True
+        elif ch in ')]':
+            depth -= 1
+            if in_bracket and depth == 0:
+                end = i + 1
+                break
+        elif ch == ',' and depth == 0:
+            end = i
+            break
+        elif ch == '\n' and depth == 0:
+            end = i
+            break
+    return rest[:end].strip()
+
 ROOT = "ImageGallery"
 
 # 扫所有 @Query 声明 (主 file, 不算注释)
@@ -33,15 +59,18 @@ for dirpath, dirs, files in os.walk(ROOT):
         cleaned = re.sub(r'//[^\n]*', '', text)
         cleaned = re.sub(r'/\*.*?\*/', '', cleaned, flags=re.DOTALL)
         # 找 @Query ... var name: [ModelType] (跳过 @Query( 各种参数)
-        for m in re.finditer(r'@Query\b\s*(\([^)]*\))?\s+(?:public\s+|private\s+|fileprivate\s+|internal\s+)?var\s+(\w+)\s*:\s*\[(\w+)\]', cleaned):
-            params = m.group(1) or ''
-            var_name = m.group(2)
-            model_type = m.group(3)
-            # 提取 sort key
-            sort_match = re.search(r'sort:\s*([^,)]+)', params)
-            sort_key = sort_match.group(1).strip() if sort_match else '<none>'
+        # V6.222.1: 改 robust regex——支持嵌套括号 (sort: [SortDescriptor(\Folder.order)])
+        #   旧: @Query\s*(\([^)]*\))? — 只匹配 1 层括号, 漏 SidebarView 2 个 @Query
+        #   新: @Query\b 之后 lazy match 到 var X: [Type], 单独提取 sort key
+        for m in re.finditer(r'@Query\b[^;]*?var\s+(\w+)\s*:\s*\[(\w+)\]', cleaned):
+            var_name = m.group(1)
+            model_type = m.group(2)
+            # 提取 sort key (从 @Query 与 var 之间)
+            params = cleaned[m.start():m.end()]
+            sort_match = re.search(r'sort:\s*([^\n]+?)(?:,|\n\s*\)var|\n\s*var)', params)
+            sort_key = extract_sort_key(params) if sort_match else '<none>'
             # 1-based line
-            line = text[:m.start()].count('\n') + 1
+            line = cleaned[:m.start()].count('\n') + 1
             all_queries.append((model_type, var_name, sort_key, fpath, line))
             # 3. no_predicate (但 sort 也算过滤, 只报 sort + predicate 都无)
             if not sort_match and 'predicate' not in params:
