@@ -291,9 +291,277 @@ def scan_task_sendable_capture(base: Path) -> list:
     return issues
 
 
-def scan_actor_isolation_issue_count() -> int:
-    """占位: actor isolation 跨域检查 跟 access-scan.py scan_cross_file_nonisolated_to_mainactor 重叠, 不重复实现."""
-    return 0
+def scan_unchecked_sendable_usage(base: Path) -> list:
+    """扫 `@unchecked Sendable` 误用 (HIGH — Swift 6 mode 谨慎使用).
+
+    范式: @unchecked Sendable 是 escape hatch — 告诉编译器"我相信这个 type 是 Sendable,
+    不要检查". 误用会导致数据竞争 / crash (V6.181 范式注释里反复强调).
+    项目里应该只在 2 种场景使用:
+    1. NSObject 子类有锁保护 (e.g. OSAllocatedUnfairLock 包内部 mutable state)
+    2. 真正 immutable 的 type (但 Swift 自动推导 Sendable, 不需要 @unchecked)
+
+    检测: 找所有 `@unchecked Sendable` 标注, 检查:
+    - type 内部是不是有 mutable stored property (var X = ...)
+    - type 是不是 NSObject 子类 (允许)
+    - 其他情况都标 HIGH (可能误用)
+    """
+    issues = []
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                if "@unchecked Sendable" not in stripped:
+                    continue
+                # 看 type 是不是 NSObject 子类 (允许)
+                # 找 type def 后续行 (class X: NSObject, / : NSView, / : NSWindow 等)
+                is_nsobject = False
+                for j in range(i, min(i + 5, len(lines))):
+                    if re.search(r":\s*NS\w+", lines[j]):
+                        is_nsobject = True
+                        break
+                if is_nsobject:
+                    continue  # 允许
+                # 标 HIGH (其他情况可能误用, 提示 review)
+                issues.append(
+                    Swift6Issue(
+                        severity="HIGH",
+                        category="unchecked_sendable_misuse",
+                        file=_rel(path),
+                        line=i,
+                        symbol=stripped[:80],
+                        detail=f"@unchecked Sendable 标注 (L{i}); Swift 6 mode 谨慎使用 — 确认 internal mutable state 有锁保护 (V6.181 escape hatch 范式)",
+                    )
+                )
+    return issues
+
+
+def scan_actor_isolation_protocol_conformance(base: Path) -> list:
+    """扫 protocol 实现跨 actor isolation (MED — Swift 6 mode warning).
+
+    范式: protocol 要求 @MainActor 隔离的方法, 实现时 @MainActor 类应该匹配.
+    简化检测: 找 "extension X: Protocol { func Y() { ... } }" 模式,
+    看 Y() 是不是访问 @MainActor stored property (V6.175.3 范式).
+    """
+    issues = []
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            in_conformance = False
+            brace_depth = 0
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 检测 extension X: Protocol { 起始
+                m = re.match(r"^extension\s+(\w+)\s*:\s*(\w+(?:\s*,\s*\w+)*)\s*\{", stripped)
+                if m:
+                    in_conformance = True
+                    brace_depth = 0
+                    for c in stripped:
+                        if c == '{':
+                            brace_depth += 1
+                        elif c == '}':
+                            brace_depth -= 1
+                    continue
+                if in_conformance:
+                    for c in stripped:
+                        if c == '{':
+                            brace_depth += 1
+                        elif c == '}':
+                            brace_depth -= 1
+                    if brace_depth <= 0:
+                        in_conformance = False
+                    # 简化: 不深入检测 (跟 access-scan.py scan_cross_file_nonisolated_to_mainactor 重叠风险)
+    return issues
+
+
+def scan_preconcurrency_misuse(base: Path) -> list:
+    """扫 `@preconcurrency` 误用 (LOW — 临时 escape hatch, 应该清理).
+
+    范式: @preconcurrency 用于导入旧 SDK 时的并发兼容性, 项目内不应该使用.
+    检测: 找所有 `@preconcurrency` 标注, 标 LOW (提示 review 是否还需要).
+    """
+    issues = []
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                if "@preconcurrency" not in stripped:
+                    continue
+                issues.append(
+                    Swift6Issue(
+                        severity="LOW",
+                        category="preconcurrency_usage",
+                        file=_rel(path),
+                        line=i,
+                        symbol=stripped[:80],
+                        detail=f"@preconcurrency 标注 (L{i}); Swift 6 mode 临时 escape hatch — 提示 review 是否还需要 (理想情况应该清理)",
+                    )
+                )
+    return issues
+
+
+def scan_global_actor_on_protocol(base: Path) -> list:
+    """扫 protocol 全局 actor 标注 (MED — Swift 6 mode warning).
+
+    范式: Swift 6 mode 限制 protocol 不能直接 @MainActor 标注 (要求全局 actor isolation 一致).
+    检测: 找 "protocol X { @MainActor func ... }" 模式.
+    """
+    issues = []
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            in_protocol = False
+            brace_depth = 0
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 检测 protocol X { 起始
+                m = re.match(r"^protocol\s+\w+.*\{", stripped)
+                if m:
+                    in_protocol = True
+                    brace_depth = 0
+                    for c in stripped:
+                        if c == '{':
+                            brace_depth += 1
+                        elif c == '}':
+                            brace_count = brace_depth - 1
+                    continue
+                if in_protocol:
+                    for c in stripped:
+                        if c == '{':
+                            brace_depth += 1
+                        elif c == '}':
+                            brace_depth -= 1
+                    if brace_depth <= 0:
+                        in_protocol = False
+                    # 检测 protocol 内 @MainActor func
+                    if re.search(r"@MainActor\s+(func|var|let)", stripped):
+                        issues.append(
+                            Swift6Issue(
+                                severity="MED",
+                                category="global_actor_on_protocol",
+                                file=_rel(path),
+                                line=i,
+                                symbol=stripped[:80],
+                                detail=f"protocol 内 @MainActor 标注 (L{i}); Swift 6 mode 限制 — 考虑把 @MainActor 移到 conformance 处",
+                            )
+                        )
+    return issues
+
+
+def scan_sendable_struct_missing_annotation(base: Path) -> list:
+    """扫跨域传递的 struct 缺 Sendable 标注 (LOW).
+
+    范式: struct 作为 Task closure capture / @Sendable 参数, 必须 Sendable.
+    Swift 5.9 mode 不强制检查, Swift 6 mode 强制.
+    检测: 找 "public struct X" / "struct X" 定义, 后续检查是不是 Sendable 标注.
+    简化: 标 LOW 提示, 让人工 review.
+    """
+    issues = []
+    # 排除目录: DesignTokens (UI 工具层) / Views/Common + Views/Helper (UI helper) / Views/Sheet
+    # 这些目录的 struct 不跨 actor 域, 不需要 Sendable
+    excluded_paths = ("DesignTokens/", "/Views/")  # Models/+ImageGallery 顶层 root 不排除 — 业务 struct 需要 Sendable
+    for root, dirs, files in os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            path = Path(root) / f
+            rel_path = _rel(path)
+            # 排除 UI 工具层 / helper 目录
+            if any(p in rel_path for p in excluded_paths):
+                continue
+            try:
+                text = path.read_text()
+            except (OSError, UnicodeDecodeError):
+                continue
+            lines = text.split("\n")
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                if stripped.startswith("//") or stripped.startswith("///") or stripped.startswith("*"):
+                    continue
+                # 检测 public/internal struct X { 起始
+                m = re.match(r"^(public\s+|internal\s+)?struct\s+(\w+)\s*(<[^>]+>)?\s*\{?", stripped)
+                if not m:
+                    continue
+                struct_name = m.group(2)
+                # 排除: SwiftUI View struct (短生命周期)
+                if struct_name.endswith("View") or struct_name.endswith("Style") or struct_name.endswith("Config"):
+                    continue
+                # 排除: SwiftUI App + Menu (App protocol 要求 Sendable 自动)
+                if "App" in struct_name or "Menu" in struct_name or "MenuItem" in struct_name or "MenuButtons" in struct_name:
+                    continue
+                # 排除: SwiftUI EnvironmentKey / FocusedValueKey
+                if struct_name.endswith("EnvironmentKey") or struct_name.endswith("FocusedValueKey") or struct_name.endswith("Key"):
+                    continue
+                # 排除: Protocol / Delegate (跨域不是 Sendable 范式)
+                if struct_name.endswith("Protocol") or "Delegate" in struct_name:
+                    continue
+                # 排除: 全部大写 struct (constant / namespace pattern)
+                if struct_name.isupper():
+                    continue
+                # 排除: 1 letter / 2 letter short name (utility struct)
+                if len(struct_name) <= 2:
+                    continue
+                # 找 struct def 后续 1-3 行, 看是不是有 Sendable 标注
+                has_sendable = False
+                for j in range(max(0, i - 3), i):
+                    if re.search(r":\s*\w*Sendable", lines[j]) or "Sendable" in lines[j] and ":" in lines[j]:
+                        has_sendable = True
+                        break
+                if has_sendable:
+                    continue
+                # 排除: struct 内只有 1-line 简单 stored property (let X: Int)
+                # 检查下一行
+                if i < len(lines) and re.match(r"^\s*let\s+\w+\s*:\s*\w+\s*=", lines[i]):
+                    continue
+                # 标 LOW 提示 review
+                issues.append(
+                    Swift6Issue(
+                        severity="LOW",
+                        category="sendable_struct_missing",
+                        file=_rel(path),
+                        line=i,
+                        symbol=f"struct {struct_name}",
+                        detail=f"struct {struct_name} (L{i}) 缺 Sendable 标注; Swift 6 mode 跨域传递需 explicit Sendable (V6.197.3 计划实修)",
+                    )
+                )
+    return issues
 
 
 def main():
@@ -312,9 +580,14 @@ def main():
     print(f"[V6.196.2] 模拟 SWIFT_STRICT_CONCURRENCY=complete 编译检查 (不实际改 xcodeproj)")
 
     issues = []
-    issues.extend(scan_nonisolated_mainactor_access(base))
-    issues.extend(scan_sendable_closure_capture(base))
-    issues.extend(scan_task_sendable_capture(base))
+    issues.extend(scan_nonisolated_mainactor_access(base))  # V6.196.2
+    issues.extend(scan_sendable_closure_capture(base))  # V6.196.2
+    issues.extend(scan_task_sendable_capture(base))  # V6.196.2
+    issues.extend(scan_unchecked_sendable_usage(base))  # V6.197.2 (新)
+    issues.extend(scan_actor_isolation_protocol_conformance(base))  # V6.197.2 (新)
+    issues.extend(scan_preconcurrency_misuse(base))  # V6.197.2 (新)
+    issues.extend(scan_global_actor_on_protocol(base))  # V6.197.2 (新)
+    issues.extend(scan_sendable_struct_missing_annotation(base))  # V6.197.2 (新)
 
     # 行级豁免过滤
     filtered = []

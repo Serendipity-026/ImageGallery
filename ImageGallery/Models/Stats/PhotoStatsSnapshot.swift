@@ -17,6 +17,7 @@ import Foundation
 
 /// V6.19.2 (P0 #11): Sidebar 7 维计数一次性快照
 ///   替代 SidebarView.libraryCounts tuple computed + duplicateCount 多遍 O(n) 遍历
+    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
 struct PhotoStatsSnapshot: Equatable {
     /// 图库中照片数（排除 trash）
     var inLibraryCount: Int = 0

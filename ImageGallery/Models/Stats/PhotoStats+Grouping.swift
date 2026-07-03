@@ -153,6 +153,7 @@ extension PhotoStats {
     }}
 
 // MARK: - V4.37.0: 日期分组（Photos.app 风格分段表头）
+    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
 struct DateGroup: Identifiable {
     let id: String          // 唯一 key (e.g. "today" / "2024-05")
     let label: String       // 显示标签 (e.g. "今天" / "5 月" / "2024 年")

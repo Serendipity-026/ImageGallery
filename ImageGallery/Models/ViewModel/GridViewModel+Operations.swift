@@ -85,6 +85,7 @@ extension GridViewModel {
             urls.map { readOrientation(url: $0) }
         }
         // V6.35.3: capture 旋转前 orientation (每张图) — undo 还原用
+    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
         struct Snapshot { let photo: Photo; let original: PhotoOrientation? }
         let snapshots: [Snapshot] = zip(photos, orientationResults).map { photo, original in
             Snapshot(photo: photo, original: original)

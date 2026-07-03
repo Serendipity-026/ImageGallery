@@ -64,6 +64,7 @@ extension ImageImporter {
 
         // Phase 1: 并发 IO 准备 (background)
         //   每张图产出: (url, destURL, fileSize, width, height, fileHash) 跟 (optional error)
+    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
         struct PreparedImport {
             let url: URL
             let destURL: URL

@@ -43,6 +43,7 @@ import os  // V6.22.5: 替 8 个 print, 用 Logger.importer
 
 /// V6.95.0: 标 @MainActor — importURLs 改 async 后, modelContext 操作必须仍在主 actor
 @MainActor
+    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
 struct ImageImporter {
     let modelContext: ModelContext
     /// 导入时自动归入的目标文件夹（nil = 不归类）

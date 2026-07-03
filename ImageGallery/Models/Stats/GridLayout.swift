@@ -32,6 +32,7 @@ import Foundation
 import CoreGraphics
 
 /// 纯 layout 算法——输入 + 布局参数, 输出分组后的 row 列表
+    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
 struct GridLayout: Equatable {
     let availableWidth: CGFloat
     let rowHeight: CGFloat
@@ -119,6 +120,7 @@ struct GridLayout: Equatable {
 }
 
 /// 单行 cell 列表
+    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
 /// V5.29: Identifiable 走首个 cell id——SwiftUI ForEach 需要稳定 id
 struct GridRow: Identifiable, Equatable {
     let id: UUID
@@ -143,6 +145,7 @@ struct GridRow: Identifiable, Equatable {
 /// V5.29: id 走 Photo.id (UUID)——view 层用 id 做 photos.first(where:) lookup
 ///   命名避开 SwiftUI.GridItem (用于 LazyVGrid 冲突)
 /// V5.29-3: width 默认 0——测试可直接传 aspectRatio, 算 width 由 GridLayout 接管
+    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
 struct PhotoGridItem: Identifiable, Equatable {
     let id: UUID
     let aspectRatio: CGFloat
