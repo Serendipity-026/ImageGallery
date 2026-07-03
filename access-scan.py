@@ -1167,6 +1167,71 @@ def scan_sync_io_in_main(all_types):
     return issues
 
 
+
+
+def scan_todo_fixme_hack(all_types):
+    """扫 TODO / FIXME / HACK / XXX / TBD 注释 (LOW).
+
+    V6.188.1 (新维度): 代码气味检测 — 主动技术债标记.
+    V6.67 / V6.95 等阶段已清 dead code 标记, 加这个扫防止后续新增.
+
+    算法:
+    1. 找 // TODO / FIXME / HACK / XXX / TBD 注释
+    2. 找 /// TODO / FIXME / HACK 文档注释
+    3. 排除: 注释里"已修" / "已完成" / "已删" 标记
+    4. 标 LOW: 主动技术债, 静默接受 (不阻塞编译)
+    """
+    import re as _re
+    import os as _os
+    issues = []
+
+    base = "ImageGallery"
+    patterns = [
+        r"//\s*TODO\b",
+        r"//\s*FIXME\b",
+        r"//\s*HACK\b",
+        r"//\s*XXX\b",
+        r"//\s*TBD\b",
+    ]
+    completed_markers = ["已修", "已删", "已完成", "已清", "V6.95.0 标", "V6.95.50 修"]
+
+    for root, dirs, files in _os.walk(base):
+        for f in files:
+            if not f.endswith(".swift"):
+                continue
+            file_path = _os.path.join(root, f)
+            with open(file_path) as fh:
+                lines = fh.readlines()
+            for i, line in enumerate(lines, 1):
+                stripped = line.strip()
+                for pat in patterns:
+                    if _re.search(pat, stripped):
+                        # 检查上下文 (5 行内) 是不是有 completed marker
+                        has_completed = False
+                        for j in range(max(0, i - 3), min(len(lines), i + 3)):
+                            if any(m in lines[j] for m in completed_markers):
+                                has_completed = True
+                                break
+                        if has_completed:
+                            continue
+                        # 排除 "未来" + 版本号 (合理的未来工作标记)
+                        if "未来" in stripped and "V" in stripped:
+                            continue
+                        match = _re.search(pat, stripped)
+                        issues.append(
+                            AccessIssue(
+                                severity="LOW",
+                                category="code_smell_marker",
+                                file=_rel(Path(file_path)),
+                                line=i,
+                                symbol=match.group().strip("/\s"),
+                                detail=f"{match.group().strip(chr(47)+chr(92)+'s')} 标记 (L{i}); 主动技术债, 静默接受",
+                            )
+                        )
+                        break
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -1226,6 +1291,7 @@ def main():
     issues.extend(scan_force_unwrap_risk(all_types))  # V6.186.1
     issues.extend(scan_silent_catch(all_types))  # V6.186.3
     issues.extend(scan_sync_io_in_main(all_types))  # V6.187.1
+    issues.extend(scan_todo_fixme_hack(all_types))  # V6.188.1
 
     issues.sort(key=lambda i: (i.file, i.line, i.symbol))
 
