@@ -49,7 +49,7 @@ struct SidebarView: View {
      var tags: [Tag]
     // P4.1: 用户自定义智能文件夹 — order 升序
     //   @Query 不支持 SortDescriptor 数组, 用单一 sort key, 同 order 时 SwiftData 自然 order
-    @Query(sort: \SmartFolder.order, order: .forward) private var smartFolders: [SmartFolder]
+    @Query(sort: \SmartFolder.order, order: .forward) var smartFolders: [SmartFolder]
     // V6.210 (A.6.1): 删 @Query allPhotos — 改用 model.grid.allPhotos (V6.28 cache 范式)
     //   ContentView .onAppear / .onChange 已推过 cache, SidebarView 启动后能立即读到
     //   收益: 少 1 个 SwiftData @Query 触发 + 少 1 次 .onChange 推送
@@ -116,8 +116,8 @@ struct SidebarView: View {
     // 弹窗控制
     // V6.11: newName 拆 newFolderName + newTagName——之前 2 alert 共享 @State
     //   取消后再开旧值会残留, placeholder 不一致
-    @State private var showingNewFolderAlert = false
-    @State private var showingNewTagAlert = false
+    @State var showingNewFolderAlert = false
+    @State var showingNewTagAlert = false
     // V6.169.19: private -> internal — +CRUD 跨 file 调 (V6.169.18 漏扫 @State 字段)
     @State var newFolderName = ""
     @State var newTagName = ""
@@ -125,7 +125,7 @@ struct SidebarView: View {
     // 拖拽目标高亮
     @State private var dropTargetFolderID: UUID?
     // V3.6.12: 拖到 trash 行的高亮状态
-    @State private var isTrashDropTargeted: Bool = false
+    @State var isTrashDropTargeted: Bool = false
 
     // ─── 计算重复图数量 + 各 section 计数 (V6.19.2 P0 #11: 单遍 O(n)) ───
     // 之前 libraryCounts tuple computed 5 遍 O(n) + duplicateCount 2-3 遍 = 7-8 遍
