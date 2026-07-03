@@ -28,13 +28,13 @@ extension PhotoGridView {
     /// 启动 autoScroll 循环 task — 已在跑则跳过
     func startAutoScrollIfNeeded() {
         if autoScrollTask != nil { return }
-        // V6.185.2 (P1 polish): 加 [weak self] 防 retain cycle — autoScrollTask 存到 var,
+        // V6.249 (A.27 hotfix): 删 [weak self] + guard let self — SwiftUI View 是 struct, 不会 retain cycle
         //   强 capture self → self.autoScrollTask 持有 task, task 闭包持有 self → cycle
-        autoScrollTask = Task { @MainActor [weak self] in
+        autoScrollTask = Task { @MainActor in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: Self.autoScrollTickNs)
                 if Task.isCancelled { break }
-                guard let self else { break }
+                guard !Task.isCancelled else { break }
                 self.handleAutoScrollTick()
             }
         }
