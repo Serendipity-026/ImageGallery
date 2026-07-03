@@ -23,7 +23,7 @@ import SwiftData
 import AppKit
 
 extension ImageGalleryApp {
-    var bodyContent: some Scene {
+    @SceneBuilder var bodyContent: some Scene {
         // V3.5.D：WindowGroup 加 id 让 macOS 能稳定追踪窗口(用于 frame autosave)
         // 同时加 defaultSize 给首次启动一个合理尺寸
         WindowGroup(Term.library, id: "main") {
