@@ -36,6 +36,9 @@ extension ImageImporter {
     ///   SwiftData save 仍在主线程, hash 计算不阻塞 UI.
     @discardableResult
     func importURLs(_ urls: [URL]) async -> ImportResult {
+        // V6.285 (P0 真 bug 诊断): 入口 log — 让用户跑 import 后, console filter V6.285 看到 importURLs 入口
+        //   上一行: importPhotos 入口 log, 见到这一行 → Phase 1 IO 启动; 见到不 → 之前某步静默 return (modelContext=nil 等)
+        Logger.importer.error("V6.285 importURLs called, urls.count=\(urls.count, privacy: .public)")
         // V6.22.5: 替 print → Logger.importer (8 个 print 全替换)
         //   .debug 级 (默认不显示, 只有 Console.app 启用 Info 才出)
         Logger.importer.debug("importURLs 收到 \(urls.count, privacy: .public) 个 URL")

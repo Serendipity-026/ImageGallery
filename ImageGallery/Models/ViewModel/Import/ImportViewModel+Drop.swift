@@ -18,6 +18,7 @@
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
+import os  // V6.285: Logger.importer
 
 extension ImportViewModel {
     /// V4.49.0: 拖入时支持的图像扩展名
@@ -27,6 +28,10 @@ extension ImportViewModel {
 
     /// Finder 拖拽导入
     func handleDrop(providers: [NSItemProvider]) -> Bool {
+        // V6.285 (P0 真 bug 诊断): 拖入链入口 log — 用户拖入文件立刻看到这一行 = drop callback 真的跑了
+        //   看到这一行但没 runImportWithDuplicateCheck → loadDataRepresentation callback 全部没 fire
+        //   看到这一行 + 看到 runImportWithDuplicateCheck → 拖入链 OK, 走 importURLs 同链
+        Logger.importer.error("V6.285 handleDrop called, providers.count=\(providers.count, privacy: .public)")
         let group = DispatchGroup()
         let lock = NSLock()
         var urls: [URL] = []

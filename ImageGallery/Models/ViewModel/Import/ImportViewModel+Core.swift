@@ -36,6 +36,8 @@ extension ImportViewModel {
     ///   如果有值且目录仍存在 → 直接 collect + 导入 (跳过 NSOpenPanel)
     ///   如果目录已被移动/删除 → fallback NSOpenPanel + toast 提示用户重新选
     func startImport() {
+        // V6.285 (P0 真 bug 诊断): 入口 log — 用户点"导入图片"立刻看到这一行 = startImport 真的跑了
+        Logger.importer.error("V6.285 startImport called")
         // V6.22.10 (XCUITest): launch arg bypass NSOpenPanel
         if let dir = uitestImportDirectory {
             let urls = collectImageURLs(in: dir)
@@ -155,6 +157,8 @@ extension ImportViewModel {
     /// V3.6.27: 改用 async 版本
     /// V6.11: [weak self] + guard let self——V6.10 C4 修了 importPhotos, runImportWithDuplicateCheck 同 pattern 漏
     func runImportWithDuplicateCheck(urls: [URL]) {
+        // V6.285 (P0 真 bug 诊断): 入口 log — 见到这一行 = NSOpenPanel OK 后 urls 真的传进来
+        Logger.importer.error("V6.285 runImportWithDuplicateCheck called, urls.count=\(urls.count, privacy: .public)")
         // V6.96.10 (P0-3): store Task 引用让 cancelImport 可中断
         currentImportTask = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -234,8 +238,16 @@ extension ImportViewModel {
     /// V6.28.1: currentFolder 走 core?.grid.currentFolder (Core 不再持该字段)
     /// V6.95.0: 改 async — importURLs 改 async (hash 计算卸 background task), 调用链全部 await
     func importPhotos(urls: [URL]) async {
+        // V6.285 (P0 真 bug 诊断): 入口 log — 见到这一行 = checkDuplicatesAsync 跑完, 进入实际 import
+        //   见到不 → runImportWithDuplicateCheck 的 check.hasDuplicates 走了 false 也没到, 多半 modelContext=nil 静默 return
+        Logger.importer.error("V6.285 importPhotos called, urls.count=\(urls.count, privacy: .public)")
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-        guard let modelContext = core?.modelContext else { return }
+        // V6.285 (P0 真 bug 诊断): modelContext=nil 警告 — 看到这一行 = ContentViewModel.modelContext 在 import 启动时还没注入
+        //   静默 return 是 L239 候选 A 的核心证据
+        guard let modelContext = core?.modelContext else {
+            Logger.importer.error("V6.285 modelContext=nil, importPhotos 静默 return (候选 A: 时序问题)")
+            return
+        }
         let importer = ImageImporter(
             modelContext: modelContext,
             folder: core?.grid.currentFolder
