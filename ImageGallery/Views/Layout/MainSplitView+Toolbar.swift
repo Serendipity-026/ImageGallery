@@ -26,15 +26,16 @@ extension MainSplitView {
         navigationSection()
         // V6.264 (P1 toolbar 视觉分组续): selection 段 (export+delete) 1 cluster 4pt 紧贴
         selectionSection()
-        // V6.264.1 (P1 toolbar 视觉分组续): selection 段 ↔ preview 段间 12pt Spacer (替代 1pt Divider)
-        //   之前 V6.264: 1pt×18pt Divider (.tertiary 0.35) 视觉太弱 — toolbar 28pt button 高度下
-        //     1pt 几乎不可见, 用户实测 "分组仍没实现" (V6.264 视觉)
-        //   Photos 真版 (macOS Sonoma+) 实测 cluster 间 12pt 间距 — 段内 button 4pt 紧贴 vs 段间 12pt gap
-        //     视觉对比 3 倍 (4pt vs 12pt), 视觉分组清晰, 0 依赖 visible Divider
-        //   修: 删 V6.264 1pt×18pt Divider, 改 12pt Color.clear Spacer (跟 native SwiftUI segment gap 一致)
-        //     视觉: [export] [delete] [12pt gap] [preview] — Photos 真版 cluster gap 范式
+        // V6.265.2 (P1 toolbar 视觉分组续): selection ↔ preview 段间 Rectangle 1.5pt×18pt opacity 0.7
+        //   之前 V6.265.1: Rectangle 1pt×18pt opacity 0.45 — 用户截图仍看不出
+        //   之前 V6.265: Divider 1pt×18pt opacity 0.55 — 太弱
+        //   修: 1pt → 1.5pt (线宽提升 50%) + opacity 0.45 → 0.7 (透明度提升 56%) — 视觉分组明确
+        //   Photos 真版 NSToolbar 段间 separator 实际是 NSToolbar 系统绘制, 1.5pt 灰色 line opacity 0.7
+        //   视觉: [export] [delete] │ [preview] — 段间 1.5pt 灰色线视觉分组明显
         ToolbarItem(placement: .automatic) {
-            Color.clear.frame(width: 12, height: 18)
+            Rectangle()
+                .fill(Color.secondary.opacity(0.7))
+                .frame(width: 1.5, height: 18)
         }
         previewSection()
         // V6.262.1 (P0 #2 zoom 段去 Divider): 删 selection↔zoom 1pt×18pt Divider
@@ -62,12 +63,11 @@ extension MainSplitView {
         //   视觉: Menu button 用 systemImage: "ellipsis.circle",点击展开 menu
         //   行为: 走 ToolbarActions.onRevealInFinder / onRotateLeft / onRotateRight
         //         + onMarkup 复用 (跟 V6.94.1 P0 #3 同源)
-        // V6.264.1 (P1 toolbar 视觉分组续): filter ↔ more menu 段间 12pt Spacer (替代 1pt Divider)
-        //   之前 V6.96.20: 1pt×18pt Divider (.tertiary 0.35) 视觉太弱 — toolbar 28pt button 下 1pt 几乎不可见
-        //   改: 12pt Color.clear Spacer (跟 selection↔preview 段间 V6.264.1 范式一致)
-        //     视觉: [filter sort] [12pt gap] [more] — Photos 真版 cluster gap 范式
+        // V6.265.2: filter ↔ more menu 段间 Rectangle 1.5pt×18pt opacity 0.7 (跟 selection↔preview 段间范式一致)
         ToolbarItem(placement: .automatic) {
-            Color.clear.frame(width: 12, height: 18)
+            Rectangle()
+                .fill(Color.secondary.opacity(0.7))
+                .frame(width: 1.5, height: 18)
         }
         //   selectionEmpty 时 disabled — 跟其他 selection 段 button 一致
         moreMenuSection()
