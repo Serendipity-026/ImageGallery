@@ -146,7 +146,7 @@ extension PhotoCellContent {
     private var failurePlaceholder: some View {
         RoundedRectangle(cornerRadius: Radius.lg)
             .fill(.quaternary)
-            .aspectRatio(aspectRatio, contentMode: .fill)
+            .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fill)
             .overlay {
                 VStack(spacing: Spacing.xs) {
                     // V6.95.16: isRetrying 时 icon 改 arrow.triangle.2.circlepath 视觉提示"在重试"
@@ -171,7 +171,7 @@ extension PhotoCellContent {
     private var loadingPlaceholder: some View {
         RoundedRectangle(cornerRadius: Radius.lg)
             .fill(.quaternary)
-            .aspectRatio(aspectRatio, contentMode: .fill)
+            .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fill)
             .shimmer()
             .overlay(cellSelectionOverlay)
     }
@@ -209,14 +209,16 @@ extension PhotoCellContent {
 
     @ViewBuilder
     private func loadedImageView(_ nsImage: NSImage) -> some View {
-        // V6.245 A.22 hotfix: 改回 trashAdjustedImage (返 AnyView 抹平 _ConditionalContent, V6.244 拆 2 helper 思路错了)
+        // V6.246 A.23 hotfix: 删 let baseImage: Image = ... .aspectRatio(...) (aspectRatio 返 some View 不是 Image)
+        //   改: baseImage 只到 .clipShape (Image), .aspectRatio 移到 trashAdjustedImage 后 (调在 AnyView 上 work)
+        //   V6.245 当时 anchor 跟 trailing whitespace 错位, failurePlaceholder/loadingPlaceholder 2 处没改成 CGSize — 这次 regex 替换
         let baseImage: Image = Image(nsImage: nsImage)
             .resizable()
-            // V6.245 A.22 hotfix: 同 failurePlaceholder/loadingPlaceholder, Swift 6 mode 显式 CGSize
-            .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fit)
             // V5.99: 8pt → 12pt 圆角
             .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
         trashAdjustedImage(baseImage)
+            // V6.246 A.23 hotfix: .aspectRatio 移到 trashAdjustedImage 后 (Swift 6 显式 CGSize)
+            .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fit)
             // V6.12.9/11: 2pt @ 15% opacity 描边
             .overlay(cellBorderOverlay)
             // V5.30: image 加载完淡入
