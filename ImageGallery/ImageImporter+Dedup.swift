@@ -26,8 +26,7 @@ extension ImageImporter {
 
     /// 重复检测结果（V3.6.24）
     /// 导入前扫现有 photo 的 fileHash + 算新 urls 的 fileHash，返回已存在的 URL
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-    struct DuplicateCheckResult {
+    struct DuplicateCheckResult: Sendable {
         let existing: [URL]   // 已存在（fileHash 匹配）的源 URL
         let newCount: Int      // 真正新文件的数量
         let totalCount: Int    // 总数

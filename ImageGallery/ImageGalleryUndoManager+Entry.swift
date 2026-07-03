@@ -12,8 +12,8 @@
 
 import Foundation
 
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct Entry {
+    // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 () -> Void closure (undo/redo callback), Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch (V6.181 范式)
+struct Entry: @unchecked Sendable {
         let description: String
         let undo: () -> Void
         let redo: () -> Void

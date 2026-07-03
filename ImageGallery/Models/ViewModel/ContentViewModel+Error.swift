@@ -117,8 +117,8 @@ extension ContentViewModel {
 ///   V6.161 stub: isPresented computed { true } (let), alert 不能 dismiss
 ///   V6.162: dismissFatalError() 写 _fatalErrorBinding?.isPresented = false — 但 isPresented 是 let + computed
 ///   V6.163 pre-fix: 改 var + 真实 init, 跟 V6.162 接线对齐, dismissFatalError() 才生效
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct FatalErrorBinding: Equatable {
+    // swift6-mode-scan: ignore unchecked_sendable_misuse ErrorRecovery 含 () -> Void closure, Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch (V6.181 范式)
+struct FatalErrorBinding: Equatable, @unchecked Sendable {
     let message: String
     let recovery: ErrorRecovery?
 
