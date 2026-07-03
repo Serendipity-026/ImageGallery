@@ -61,12 +61,12 @@ extension MainSplitView {
                 //   修: value: importTick — 仅 importProgress 边界时 bounce 1 次
                 //     视觉锤: 用户点 import -> share + cancel-import 同时 bounce 一下, "导入开始" 强化
                 //   0 业务逻辑改动 (importTick 已经在 MainSplitView L275 累加)
-                Label("分享", systemImage: IconNames.arrowshapeTurnUpForwardFill)
+                Label(Copy.toolbarShareLabel, systemImage: IconNames.arrowshapeTurnUpForwardFill)
                     .symbolEffect(.bounce.down, value: importTick)
             }
             .toolbarSymbolButton()
             .disabled(selectionEmpty)
-            .help("分享选中照片 (⌘⇧E)")
+            .help(Copy.toolbarShareHelp)
             .accessibilityLabel(Copy.a11yToolbarShare)
 
             // V6.96.10 (P0-2): 收藏 button — 把选中照片评分设为 5 (Photo.isFavoriteComputed 语义)
@@ -87,12 +87,12 @@ extension MainSplitView {
                 //   value: favTick — 每次 toggle 触发 bounce
                 //   Photos 真版: heart icon bounce on toggle (Sonoma+ 实测)
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                Label("收藏", systemImage: IconNames.heart)
+                Label(Copy.toolbarFavoriteLabel, systemImage: IconNames.heart)
                     .symbolEffect(.bounce.down, value: favTick)
             }
             .toolbarSymbolButton()
             .disabled(selectionEmpty)
-            .help("收藏选中照片 (评分 5)")
+            .help(Copy.toolbarFavoriteHelp)
             .accessibilityLabel(Copy.a11yToolbarFavorite)
 
             // V6.95.16.14 (用户反馈 hotfix): 取消导入按钮变进度条
@@ -116,19 +116,19 @@ extension MainSplitView {
                 //   修 V6.96.32 设计的"双 Button bounce 视觉锤" 实际 0 生效 dead code
                 //   视觉: share + cancel-import 在 importProgress 0->>0 (开始) 跟 >0->0 (完成/取消) 时同时 bounce
                 Button(role: .destructive) { toolbarActions.onImportCancel() } label: {
-                    Label("取消导入", systemImage: IconNames.xmarkCircleFill)
+                    Label(Copy.toolbarCancelImportLabel, systemImage: IconNames.xmarkCircleFill)
                         .symbolEffect(.bounce.down, value: importTick)
                 }
                 .toolbarSymbolButton()
-                .help("取消导入 (⌘.)")
+                .help(Copy.toolbarCancelImportHelp)
                 .accessibilityLabel(Copy.a11yToolbarCancelImport)
             } else {
                 Button { toolbarActions.onImport() } label: {
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                    Label("导入", systemImage: IconNames.squareAndArrowDown)
+                    Label(Copy.toolbarImportLabel, systemImage: IconNames.squareAndArrowDown)
                 }
                 .toolbarSymbolButton()
-                .help("导入 (⌘O)")
+                .help(Copy.toolbarImportHelp)
                 .accessibilityLabel(Copy.a11yToolbarImport)
             }
         }
@@ -145,13 +145,13 @@ extension MainSplitView {
                 Button {
                     toolbarActions.onRotateLeft()
                 } label: {
-                    Label("向左旋转", systemImage: IconNames.rotateLeft)
+                    Label(Copy.toolbarRotateLeftLabel, systemImage: IconNames.rotateLeft)
                 }
                 .disabled(selectionEmpty)
                 Button {
                     toolbarActions.onRotateRight()
                 } label: {
-                    Label("向右旋转", systemImage: IconNames.rotateRight)
+                    Label(Copy.toolbarRotateRightLabel, systemImage: IconNames.rotateRight)
                 }
                 .disabled(selectionEmpty)
                 Divider()
@@ -165,7 +165,7 @@ extension MainSplitView {
                 Button {
                     toolbarActions.onMarkup()
                 } label: {
-                    Label("标注…", systemImage: IconNames.pencilTipCropCircle)
+                    Label(Copy.toolbarMarkupLabel, systemImage: IconNames.pencilTipCropCircle)
                 }
                 .disabled(selectionEmpty)
             } label: {
@@ -180,10 +180,10 @@ extension MainSplitView {
                 //   替代方案否决: ⇧⌘M 快捷键 — 需要额外 keyboardShortcut 绑定, 跨 menu/View 多处
                 //     单 toolbar polish 加 1 个全 app 快捷键 scope 太大, 留 V1.1 单独 PR
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                Label("更多", systemImage: IconNames.ellipsisCircle)
+                Label(Copy.toolbarMoreLabel, systemImage: IconNames.ellipsisCircle)
                     .symbolEffect(.bounce.down, options: .nonRepeating)
             }
-            .help("更多操作")
+            .help(Copy.toolbarMoreHelp)
             .accessibilityLabel(Copy.a11yToolbarMore)
         }
     }

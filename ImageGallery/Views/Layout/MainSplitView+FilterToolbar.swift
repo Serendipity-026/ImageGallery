@@ -46,7 +46,7 @@ extension MainSplitView {
                 //     active / popover 打开: 实心 circle.fill + 已有 badge
                 //   性能: SF Symbol 切换是 0 开销 (SwiftUI Image system name 重渲染)
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                Label("筛选", systemImage: filterState.isActive || showingFilter
+                Label(Copy.toolbarFilterLabel, systemImage: filterState.isActive || showingFilter
                     ? "line.3.horizontal.decrease.circle.fill"
                     : "line.3.horizontal.decrease.circle")
                     // V6.96.23: SF Symbol 切换加 .symbolEffect(.bounce) — 视觉锤强化
@@ -103,7 +103,7 @@ extension MainSplitView {
                 //   修: 改 sortOption != .importedAtDesc || showingSortPopover, 跟 toolbarToggled 完全同步
                 //     sort 改了 sortOption OR 开/关 popover 都会 bounce, 跟 V6.96.34.4 filter 范式对齐
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                Label("排序", systemImage: sortOption.toolbarIcon)
+                Label(Copy.toolbarSortLabel, systemImage: sortOption.toolbarIcon)
                     .symbolEffect(.bounce.down, value: sortOption != .importedAtDesc || showingSortPopover)
             }
             .toolbarSymbolButton()
@@ -119,7 +119,7 @@ extension MainSplitView {
             //   Photos 真版 toolbar button: hover 显示 "Sort (⇧⌘S)" — 快捷键 hint
             //   改: "排序 (⇧⌘S 切换方向)" — toolbar 点开 popover,⇧⌘S 切 asc↔desc
             //   自定义排序时 sortToggleRequested 是 no-op,help 仍然显示,无副作用
-            .help("排序 (⇧⌘S 切换方向)")
+            .help(Copy.toolbarSortHelp)
             .accessibilityLabel(Copy.a11yToolbarSort)
             .popover(isPresented: $showingSortPopover) {
                 // V6.96.13 (bug fix): popover row icon 跟 toolbar button icon 不一致
@@ -223,7 +223,7 @@ extension MainSplitView {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .help("视图模式")
+            .help(Copy.toolbarViewModeHelp)
             .accessibilityLabel(Copy.a11yToolbarView)
         }
     }

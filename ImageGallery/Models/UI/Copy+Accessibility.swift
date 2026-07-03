@@ -127,4 +127,34 @@ extension Copy {
     //   Photos Days 视图真版: 段头可点, 视觉提示折叠动作
     static let dateSectionCollapse = String(localized: "dateSectionCollapse", defaultValue: "点击折叠此段")
     static let dateSectionExpand = String(localized: "dateSectionExpand", defaultValue: "点击展开此段")
+
+    // V6.261.1 (P2 #14 toolbar i18n 收口): toolbar Label / help 文案走 Copy
+    //   之前: 24 处 inline 中文字面量 (15 Label + 9 help) 散在 5 个 file
+    //   V6.126 收过一批 a11yToolbarXxx, 但 Label 视觉文案 + help tooltip 漏
+    //   改: 加 24 个新 key, 全部走 Copy 字典
+    //   0 视觉变化 (defaultValue 跟原字面量一致), 0 业务代码改动
+    static let toolbarShareLabel = String(localized: "toolbarShareLabel", defaultValue: "分享")
+    static let toolbarShareHelp = String(localized: "toolbarShareHelp", defaultValue: "分享选中照片 (⌘⇧E)")
+    static let toolbarFavoriteLabel = String(localized: "toolbarFavoriteLabel", defaultValue: "收藏")
+    static let toolbarFavoriteHelp = String(localized: "toolbarFavoriteHelp", defaultValue: "收藏选中照片 (评分 5)")
+    static let toolbarCancelImportLabel = String(localized: "toolbarCancelImportLabel", defaultValue: "取消导入")
+    static let toolbarCancelImportHelp = String(localized: "toolbarCancelImportHelp", defaultValue: "取消导入 (⌘.)")
+    static let toolbarImportLabel = String(localized: "toolbarImportLabel", defaultValue: "导入")
+    static let toolbarImportHelp = String(localized: "toolbarImportHelp", defaultValue: "导入 (⌘O)")
+    static let toolbarRotateLeftLabel = String(localized: "toolbarRotateLeftLabel", defaultValue: "向左旋转")
+    static let toolbarRotateRightLabel = String(localized: "toolbarRotateRightLabel", defaultValue: "向右旋转")
+    static let toolbarMarkupLabel = String(localized: "toolbarMarkupLabel", defaultValue: "标注…")
+    static let toolbarMoreLabel = String(localized: "toolbarMoreLabel", defaultValue: "更多")
+    static let toolbarMoreHelp = String(localized: "toolbarMoreHelp", defaultValue: "更多操作")
+    static let toolbarExportLabel = String(localized: "toolbarExportLabel", defaultValue: "导出")
+    static let toolbarDeleteLabel = String(localized: "toolbarDeleteLabel", defaultValue: "删除")
+    static let toolbarPreviewLabel = String(localized: "toolbarPreviewLabel", defaultValue: "预览")
+    static let toolbarBackLabel = String(localized: "toolbarBackLabel", defaultValue: "后退")
+    static let toolbarBackHelp = String(localized: "toolbarBackHelp", defaultValue: "后退 (⌘[)")
+    static let toolbarForwardLabel = String(localized: "toolbarForwardLabel", defaultValue: "前进")
+    static let toolbarForwardHelp = String(localized: "toolbarForwardHelp", defaultValue: "前进 (⌘])")
+    static let toolbarFilterLabel = String(localized: "toolbarFilterLabel", defaultValue: "筛选")
+    static let toolbarSortLabel = String(localized: "toolbarSortLabel", defaultValue: "排序")
+    static let toolbarSortHelp = String(localized: "toolbarSortHelp", defaultValue: "排序 (⇧⌘S 切换方向)")
+    static let toolbarViewModeHelp = String(localized: "toolbarViewModeHelp", defaultValue: "视图模式")
 }
