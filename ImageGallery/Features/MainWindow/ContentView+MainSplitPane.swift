@@ -33,11 +33,9 @@ extension ContentView {
             isBoxSelecting: $isBoxSelecting,
             onDrop: { providers in model.importVM.handleDrop(providers: providers) },
             toolbarActions: ToolbarActions(
+                // V6.283: 3 callback 字段保留 (ToolbarAction struct 字段), toolbar 不显示 button 但 menu / context menu 仍调用
                 onImport: { model.importVM.startImport() },
                 onExport: { model.grid.batchExport() },
-                // V6.95.1 part 6 follow-up-10: 删除按钮 immersive-aware
-                //   沉浸式期间: 调 model.immersiveDelete(photo: model.grid.immersivePhoto!) — 用 currentPhoto
-                //   平时: 调 model.grid.handleDelete() — 走 batch / single delete 逻辑
                 onDelete: {
                     if let photo = model.grid.immersivePhoto {
                         model.immersiveDelete(photo: photo)
@@ -46,7 +44,6 @@ extension ContentView {
                     }
                 },
                 onQuickLook: {
-                    // V6.95.1 part 6 follow-up-10: 快速查看 immersive-aware — 沉浸式期间已经是 immersive, 重复进入没意义
                     if model.grid.immersivePhoto == nil {
                         model.grid.enterImmersiveFromSelection()
                     }

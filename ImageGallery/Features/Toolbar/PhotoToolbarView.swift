@@ -28,7 +28,7 @@
 //      navigationSection (MainSplitView+Navigation.swift, 不搬) / selectionSection (PhotoToolbarSelection.swift)
 //      / deleteSection (PhotoToolbarDelete.swift) / previewSection (PhotoToolbarPreview.swift)
 //      / layoutSection (ThumbnailToolbarButton.swift) / filterSection (PhotoToolbarFilter.swift)
-//      / moreMenuSection (MoreToolbarMenu.swift, V6.271 新拆) / progressSection + importSection (ImportToolbarButton.swift)
+//      / moreMenuSection (MoreToolbarMenu.swift, V6.271 新拆) / progressSection (ImportToolbarButton.swift, V6.283 删 importSection)
 //    - 0 visible Divider (V6.262.1 / V6.264 删了, 段间走 SwiftUI native 8pt segment gap)
 //    - 调用方: ContentView+MainSplitPane.swift 注入 MainSplitView, 走 .toolbar { toolbarContent() }
 //
@@ -44,9 +44,7 @@ extension MainSplitView {
         navigationSection()
         // V6.264 (P1 toolbar 视觉分组续): selection 段 (export+delete) 1 cluster 4pt 紧贴
         selectionSection()
-        // V6.267: delete 段独立 1 button 圆角矩形 (跟 selection 段独立)
-        deleteSection()
-        previewSection()
+        // V6.283: 删 delete + preview 段 (用户要求移除 2 button, 走快捷键 ⌫/Space)
         // V6.262.1 (P0 #2 zoom 段去 Divider): 删 selection↔zoom 1pt×18pt Divider
         //   之前 V6.96.7: 加 Divider 让 zoom 段独立 cluster
         //   重新对比 Photos 真版 macOS Sonoma+ (2026-07-03 截图实测):
@@ -73,8 +71,8 @@ extension MainSplitView {
         //   行为: 走 ToolbarActions.onRevealInFinder / onRotateLeft / onRotateRight
         //         + onMarkup 复用 (跟 V6.94.1 P0 #3 同源)
         moreMenuSection()
-        // V6.95.16.14: progressSection 放在 filterSection 跟 importSection 之间
+        // V6.95.16.14: progressSection 保留 (导入进度条, 跟 import 分离, V6.283 拆 import 后独立)
         progressSection()
-        importSection()
+        // V6.283: 删 importSection 调用 (用户要求移除 import button, 走 ⌘O / drag-drop)
     }
 }
