@@ -26,13 +26,15 @@ extension MainSplitView {
         navigationSection()
         // V6.264 (P1 toolbar 视觉分组续): selection 段 (export+delete) 1 cluster 4pt 紧贴
         selectionSection()
-        // V6.264: selection 段 ↔ preview 段间 visible Divider (.automatic 跟 V6.96.7 既有段间 Divider 范式一致)
-        //   之前 V6.262.1 删了 selection↔zoom 1pt×18pt Divider, 但 V6.264 拆出 preview 段后需要新 Divider
-        //   视觉: [export] [delete] | [preview] — 2 cluster 视觉分组
+        // V6.264.1 (P1 toolbar 视觉分组续): selection 段 ↔ preview 段间 12pt Spacer (替代 1pt Divider)
+        //   之前 V6.264: 1pt×18pt Divider (.tertiary 0.35) 视觉太弱 — toolbar 28pt button 高度下
+        //     1pt 几乎不可见, 用户实测 "分组仍没实现" (V6.264 视觉)
+        //   Photos 真版 (macOS Sonoma+) 实测 cluster 间 12pt 间距 — 段内 button 4pt 紧贴 vs 段间 12pt gap
+        //     视觉对比 3 倍 (4pt vs 12pt), 视觉分组清晰, 0 依赖 visible Divider
+        //   修: 删 V6.264 1pt×18pt Divider, 改 12pt Color.clear Spacer (跟 native SwiftUI segment gap 一致)
+        //     视觉: [export] [delete] [12pt gap] [preview] — Photos 真版 cluster gap 范式
         ToolbarItem(placement: .automatic) {
-            Divider()
-                .frame(width: 1, height: 18)
-                .overlay(.tertiary.opacity(0.35))
+            Color.clear.frame(width: 12, height: 18)
         }
         previewSection()
         // V6.262.1 (P0 #2 zoom 段去 Divider): 删 selection↔zoom 1pt×18pt Divider
@@ -60,19 +62,12 @@ extension MainSplitView {
         //   视觉: Menu button 用 systemImage: "ellipsis.circle",点击展开 menu
         //   行为: 走 ToolbarActions.onRevealInFinder / onRotateLeft / onRotateRight
         //         + onMarkup 复用 (跟 V6.94.1 P0 #3 同源)
-        // V6.96.20 (P2-4 polish): filter → more menu 段间 visible separator
-        //   之前 V6.96.7: filter 段 (筛选/排序/视图) 跟 moreMenu 段 (旋转/显示/标注) 视觉连续
-        //     filter 是 "view options" — 改视图本身
-        //     more menu 是 "selection actions" — 改选中照片
-        //     语义上 2 类操作, 视觉上 1 大组, 跟 Photos 真版 toolbar "5 段视觉边界" 范式不符
-        //   改: 在 filter 段后面, moreMenu 段前面插 visible 1pt×18pt Divider
-        //     跟 V6.96.7 既有 separator 同款 (.tertiary 0.35 opacity)
-        //     视觉: [filter 4 btn] | [more menu] — view options 段 / selection actions 段 边界清晰
-        //   性能: 1 frame 0 开销
+        // V6.264.1 (P1 toolbar 视觉分组续): filter ↔ more menu 段间 12pt Spacer (替代 1pt Divider)
+        //   之前 V6.96.20: 1pt×18pt Divider (.tertiary 0.35) 视觉太弱 — toolbar 28pt button 下 1pt 几乎不可见
+        //   改: 12pt Color.clear Spacer (跟 selection↔preview 段间 V6.264.1 范式一致)
+        //     视觉: [filter sort] [12pt gap] [more] — Photos 真版 cluster gap 范式
         ToolbarItem(placement: .automatic) {
-            Divider()
-                .frame(width: 1, height: 18)
-                .overlay(.tertiary.opacity(0.35))
+            Color.clear.frame(width: 12, height: 18)
         }
         //   selectionEmpty 时 disabled — 跟其他 selection 段 button 一致
         moreMenuSection()
