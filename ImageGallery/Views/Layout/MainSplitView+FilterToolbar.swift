@@ -67,6 +67,13 @@ extension MainSplitView {
             .environment(\.toolbarToggled, filterState.isActive || showingFilter)
             .help(filterState.isActive ? "筛选 · \(filterState.activeCount) 项已激活" : "筛选")
             .accessibilityLabel(Copy.a11yToolbarFilter)
+            // V6.261.3 (P2 #15 toolbar focus order): filter button 加 .focusable() + focusEffectDisabled(false)
+            //   之前: filter / sort button 0 focusable — Tab 键跳过, 键盘用户没法 navigate 到 filter 段
+            //   Photos 真版 (macOS Sonoma+): 所有 toolbar button 接收 Tab focus, focus ring 视觉锤
+            //   改: filter / sort button 加 .focusable() + .focusEffectDisabled(false) 跟 V6.95.53 nav/zoom 范式一致
+            //   0 业务代码改动 (filterState 行为 0 改, popover 打开 0 改)
+            .focusable()
+            .focusEffectDisabled(false)
             .overlay(alignment: .topTrailing) {
                 if filterState.isActive {
                     Text("\(filterState.activeCount)")
@@ -121,6 +128,10 @@ extension MainSplitView {
             //   自定义排序时 sortToggleRequested 是 no-op,help 仍然显示,无副作用
             .help(Copy.toolbarSortHelp)
             .accessibilityLabel(Copy.a11yToolbarSort)
+            // V6.261.3 (P2 #15 toolbar focus order): sort button 加 .focusable()
+            //   跟 filter button 同范式 — 跟 V6.95.53 nav/zoom 范式一致
+            .focusable()
+            .focusEffectDisabled(false)
             .popover(isPresented: $showingSortPopover) {
                 // V6.96.13 (bug fix): popover row icon 跟 toolbar button icon 不一致
                 //   之前: popover 3 row 用硬编码 icon (calendar / ruler / arrow.up.arrow.down)
