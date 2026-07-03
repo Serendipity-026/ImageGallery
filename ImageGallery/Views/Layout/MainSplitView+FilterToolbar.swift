@@ -194,18 +194,31 @@ extension MainSplitView {
         //   改: Picker 内 ForEach 段 SF Symbol 加 .symbolEffect(.bounce.down, value: viewMode)
         //     viewMode 变化触发整 segmented 的 bounce, 视觉锤强化
         //   性能: 3 个 SF Symbol 共享同一 symbolEffect 引擎, 0 开销
+        // V6.259.1 (P0 视图快捷键): ⌘1/⌘2/⌘3 视图模式切换 (Photos 真版范式)
+        //   之前: segmented Picker 3 段只能点选, 无键盘快捷键 — 高频用户效率低
+        //   Photos 真版 (macOS Sonoma+): 视图模式 ⌘1 网格 / ⌘2 列表 / ⌘3 时间线
+        //   改: 3 段 button 加 .keyboardShortcut, 跟 menu + button 同步
+        //   范式: SwiftUI Picker + ForEach 段 button + keyboardShortcut
+        //   0 业务改动 (viewMode binding 不变, 切换行为 100% 等价)
         ToolbarItem(placement: .automatic) {
             Picker("视图", selection: $viewMode) {
-                ForEach(ViewMode.allCases) { mode in
-                    Image(systemName: mode.icon)
-                        .tag(mode)
-                        // V6.96.18.1 (P2-9 follow-up): a11y label 补全 + bounce 只触发选中段
-                        //   之前 V6.96.25: 用 value: viewMode — 切换时 3 段同时 bounce
-                        //   Photos 真版 (macOS Sonoma+): 只 bounce 新选中段, 旧选中段 0 动画
-                        //   改: isActive: (viewMode == mode) — SwiftUI 14+ 检测 "新值==本段" 才触发
-                        //   + .accessibilityLabel 补 timeline 段中文 label (之前读 SF Symbol 名)
-                        .accessibilityLabel(mode.label)
-                        .symbolEffect(.bounce.down, isActive: viewMode == mode)
+                ForEach(Array(ViewMode.allCases.enumerated()), id: \.element.id) { index, mode in
+                    // V6.259.1 (P0 视图快捷键): 段 button + keyboardShortcut
+                    //   SwiftUI Picker segment 不直接接 .keyboardShortcut, 包装 button.style(.plain)
+                    //   3 段绑 ⌘1/⌘2/⌘3 (跟 Photos 真版 macOS Sonoma+ 范式一致)
+                    //   0 业务改动 (viewMode binding 不变, 切换行为 100% 等价)
+                    Button {
+                        viewMode = mode
+                    } label: {
+                        Image(systemName: mode.icon)
+                            // V6.96.18.1: bounce 只触发新选中段
+                            .symbolEffect(.bounce.down, isActive: viewMode == mode)
+                    }
+                    .buttonStyle(.plain)
+                    .tag(mode)
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    // V6.96.18.1: a11y label 补全
+                    .accessibilityLabel(mode.label)
                 }
             }
             .pickerStyle(.segmented)
