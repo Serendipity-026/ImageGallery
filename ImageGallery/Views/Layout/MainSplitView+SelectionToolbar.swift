@@ -65,7 +65,12 @@ extension MainSplitView {
                 //     跟 V6.96.10 import cancel button (也改 .destructive role) 范式统一
                 //   视觉对比: 之前 (trash 走 .primary, 跟 export/quicklook 同色) -> 现在 (trash idle 走 .red, 视觉锤强)
                 Button(role: .destructive) { toolbarActions.onDelete() } label: {
-                    Label(Copy.toolbarDeleteLabel, systemImage: IconNames.trash)
+                    // V6.262.3 (P1 #5 toolbar Photos 真版 1:1): trash 改 trash.fill 视觉锤
+                    //   Photos 真版 selection 段 delete button 用 trash.fill (实心, destructive role 加成)
+                    //   之前 IconNames.trash = "trash" (线框) — 跟 Photos 视觉 0:1
+                    //   单独写 systemName 不改 IconNames — sidebar/DetailView/TrashDetailView 等 7 处保持 trash 线框
+                    //   (跟 Photos 真版 sidebar trash row 用线框一致)
+                    Label(Copy.toolbarDeleteLabel, systemImage: "trash.fill")
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty)
