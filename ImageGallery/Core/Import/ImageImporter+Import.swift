@@ -101,31 +101,33 @@ extension ImageImporter {
                     let url = allFiles[index]
                     // V6.175.2: index 是 allFiles 全局 index (batchStart..<batchEnd 跨 batch 累加)
                     group.addTask {
-                        // Task.detached: 跑 background, 不继承 MainActor
-                        return await Task.detached(priority: .userInitiated) {
-                            // 1a) 扩展名检查 (同步, 快)
-                            guard supportedExts.contains(url.pathExtension.lowercased()) else {
-                                return (index, nil, url, nil)  // 不支持格式 = 跳过
-                            }
-                            // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
-                            let destURL: URL
-                            do {
-                                destURL = try PhotoStorage.shared.importFile(from: url)
-                            } catch {
-                                return (index, nil, url, error)
-                            }
-                            // 1c) read size (同步, ImageIO)
-                            let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
-                            var width = 0, height = 0
-                            if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
-                               let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
-                                width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
-                                height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
-                            }
-                            // 1d) hash 计算 (background, IO 密集) — 跟 V6.95.0 同样 Task.detached
-                            let fileHash = await Self.computeFileHashAsync(at: destURL)
-                            return (index, PreparedImport(url: url, destURL: destURL, fileSize: fileSize, width: width, height: height, fileHash: fileHash), url, nil)
-                        }.value
+                        // V6.284 (P0 真 bug fix): 删 Task.detached 嵌套
+                        //   group.addTask 闭包本身已在 TaskGroup background context
+                        //   之前 V6.95.53: return await Task.detached(...).value — 嵌套 await 是冗余
+                        //     在某些 import 路径下 hang 不返回, Phase 2 不跑, 用户看到 "无反应"
+                        //   修: 直接 await Self.computeFileHashAsync (background 上下文继承 TaskGroup)
+                        //   1a) 扩展名检查 (同步, 快)
+                        guard supportedExts.contains(url.pathExtension.lowercased()) else {
+                            return (index, nil, url, nil)  // 不支持格式 = 跳过
+                        }
+                        // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
+                        let destURL: URL
+                        do {
+                            destURL = try PhotoStorage.shared.importFile(from: url)
+                        } catch {
+                            return (index, nil, url, error)
+                        }
+                        // 1c) read size (同步, ImageIO)
+                        let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
+                        var width = 0, height = 0
+                        if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
+                           let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
+                            width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
+                            height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+                        }
+                        // 1d) hash 计算 (background, IO 密集) — 跟 V6.95.0 同样 TaskGroup 上下文
+                        let fileHash = await Self.computeFileHashAsync(at: destURL)
+                        return (index, PreparedImport(url: url, destURL: destURL, fileSize: fileSize, width: width, height: height, fileHash: fileHash), url, nil)
                     }
                 }
                 var results: [(Int, PreparedImport?, URL, Error?)] = []
