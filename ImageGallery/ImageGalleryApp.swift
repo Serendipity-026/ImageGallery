@@ -21,7 +21,7 @@ import os  // V6.08: ModelContainer 启动失败 log
 //   - Photos.app / Finder / Safari 标准行为: 关在哪开回来还在哪
 // V6.142: AppDelegate 拆 3 file (Lifecycle / WindowFrame / URLScheme), 跟 V6.128 / V6.141 范式一致
 // 留 ImageGalleryApp.swift 只含 ivar + 注释, 实际实现走 extension (extension AppDelegate 形式)
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {  // access-scan: ignore nsobject_mainactor_missing AppKit NSObject 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
     // V6.95.0: observer token — DistributedNotificationCenter.addObserver 需配对 removeObserver
     //   retained as ivar so applicationWillTerminate 能 unregister
     //   跟 lifecycle 一起留 ImageGalleryApp.swift (跟 willTerminate 配对, 留一起清晰)

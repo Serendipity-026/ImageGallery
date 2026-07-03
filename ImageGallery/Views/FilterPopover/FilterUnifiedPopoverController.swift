@@ -39,7 +39,7 @@ import AppKit
 ///   替代 V4.84.0 2 级 popover
 ///   仿 macOS Photos filter 侧边栏风格——1 级下拉
 /// V6.169.17: 8 stored (categoryRows / checkButtons / shapeButtons / ratingRows / sectionContents / sectionSeparators / availableFolders / availableTags) + 1 init(filterState:) 从 +Setup / +Sync / +Lifecycle 搬回主类体内 (Swift 禁止 extension stored property / designated init, V6.157.1-3 拆 file 时漏修, 跟 V6.169.16 GridViewModel+Sidebar / Settings+Init 修法同范式)
-final class FilterUnifiedPopoverController: NSViewController {
+final class FilterUnifiedPopoverController: NSViewController {  // access-scan: ignore nsobject_mainactor_missing AppKit NSViewController 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
     // V6.169.17: init 必须在主类体内 — 跟 V6.169.16 Settings+Init 范式
     init(filterState: FilterState) {
         self.filterState = filterState

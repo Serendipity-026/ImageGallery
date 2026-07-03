@@ -55,7 +55,7 @@ import AppKit
 
 /// V4.83.0: 顶层 popover 4 类别入口行视图
 ///   V5.9: 三态视觉锤（hover / active / has-filter via count badge）
-final class CategoryRowView: NSView {
+final class CategoryRowView: NSView {  // access-scan: ignore nsobject_mainactor_missing AppKit NSView 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
     /// 点击回调——coordinator 接管
     var onTap: (() -> Void)?
 

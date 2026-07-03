@@ -22,7 +22,7 @@ import SwiftUI
 import SwiftData
 
 // V6.94.1: NSViewController 持 MarkupCanvasView + background NSImageView
-class MarkupCanvasViewController: NSViewController {
+class MarkupCanvasViewController: NSViewController {  // access-scan: ignore nsobject_mainactor_missing AppKit NSViewController 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
     var canvas: MarkupCanvasView
     private let imageView = NSImageView()
 

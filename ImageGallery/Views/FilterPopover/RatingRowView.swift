@@ -18,7 +18,7 @@ import AppKit
 /// V5.5: 单行评分选择——5 颗星 + 文字标签
 ///   - 内部 NSStackView: 5 NSImageView (star/star.fill) + spacer + NSTextField
 ///   - 整行 mouseDown 触发 onTap
-final class RatingRowView: NSView {
+final class RatingRowView: NSView {  // access-scan: ignore nsobject_mainactor_missing AppKit NSView 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
     private let filledCount: Int
     private let onTap: () -> Void
 

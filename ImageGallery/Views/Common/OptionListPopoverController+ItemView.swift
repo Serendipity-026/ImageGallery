@@ -17,7 +17,7 @@ import AppKit
 /// V5.80: 加 selectionBackgroundLayer 引用 + layout override 更新 bg frame
 /// V5.97: 加 iconView/labelView/checkmarkView 引用——refreshSelectionVisuals() 需更新视觉
 ///   之前 makeOptionItem 里这些是 let 局部变量, handleItemClick 改 currentItem 后没人通知重绘
-final class OptionItemView<T: OptionListItem>: NSView {  // V6.169.12: internal — +Lifecycle / +Testing 跨 file 引用
+final class OptionItemView<T: OptionListItem>: NSView {  // V6.169.12: internal — +Lifecycle / +Testing 跨 file 引用  // access-scan: ignore nsobject_mainactor_missing AppKit NSView 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
     let item: T
     /// V5.80: 选中背景层 (6% accent bg) 引用——在 layout() 时更新 frame
     var selectionBackgroundLayer: CALayer?

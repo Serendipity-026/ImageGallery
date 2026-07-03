@@ -37,7 +37,7 @@ import AppKit
 
 /// V5.77: 通用 option list popover——3 行可用, 跟 layoutMode / density / sort popover 视觉一致
 ///   Photos 范式: 工具栏单按钮单 popover, 选中 accent color + ✓ 标记
-final class OptionListPopoverController<T: OptionListItem>: NSViewController {
+final class OptionListPopoverController<T: OptionListItem>: NSViewController {  // access-scan: ignore nsobject_mainactor_missing AppKit NSViewController 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
     /// V5.77: 用户选项回调——caller 写入 UserSettings + 更新 toolbar icon
     var onSelect: ((T) -> Void)?
 

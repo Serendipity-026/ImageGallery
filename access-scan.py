@@ -111,8 +111,8 @@ def _should_ignore(file_path, line, category):
         return None
     if line < 1 or line > len(lines):
         return None
-    # 检查前 1 行
-    for offset in (1, 2):
+    # 检查前 1-2 行 + issue 行自身 (V6.199.5: class def 行 + 注释行内 ignore 范式)
+    for offset in (1, 2, 0):
         prev_idx = line - 1 - offset
         if 0 <= prev_idx < len(lines):
             prev = lines[prev_idx].strip()
@@ -1797,6 +1797,66 @@ def scan_formatter_per_call(all_types):
     return issues
 
 
+
+def scan_nsobject_subclass_mainactor_missing(all_types):
+    """扫 NSObject / NSView / NSViewController / NSWindow / NSResponder 子类缺 @MainActor 标注 (MED).
+
+    V6.199.5 (新维度): AppKit 类型 (NSObject / NSView / NSViewController 等) 隐式 @MainActor
+    (UI 线程限制). 项目 SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor, 但 NSObject 子类在跨 module
+    传递时 (例如 AppKit API callback) 显式 @MainActor 标注更安全. 缺标可能在 Swift 6 mode
+    下报 actor-isolation 警告.
+
+    范式: AppKit 强制主线程, NSObject 子类等同于 @MainActor. Swift 6 mode 推荐显式标注.
+
+    算法:
+    1. 找 class def 行 (final class X: NSObject / NSView / NSViewController / NSWindow / NSResponder)
+    2. 检查 class def 前 1-3 行内是否含 @MainActor
+    3. 排除: NSObject 子类用作 transfer-only 类型 (通知 token 等) — 通过 @objc / NSObjectProtocol 检测
+
+    注: 标 MED 提示 review, 实际 Swift 6 mode 不一定报. 跟 V6.184.1 冗余检测同范式.
+    """
+    issues = []
+    # AppKit 父类匹配
+    appkit_parents = re.compile(r":\s*NS(?:Object|View|Window|Responder|ViewController|Application|Color|Cell|Menu|Image)\b")
+    for td in all_types:
+        if td.kind != "class":
+            continue
+        try:
+            text = td.file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = text.splitlines()
+        # 检查 class def 行是否含 AppKit 父类
+        if td.line < 1 or td.line > len(lines):
+            continue
+        class_line = lines[td.line - 1]
+        if not appkit_parents.search(class_line):
+            continue
+        # 检查前 1-3 行是否含 @MainActor
+        for k in range(max(0, td.line - 4), td.line - 1):
+            line = lines[k].strip()
+            if line.startswith("@MainActor"):
+                break
+        else:
+            # 没找到 @MainActor, 标 MED
+            # 排除: 含 @MainActor extension (后续 file 可能在 extension 加)
+            # 简化: 仅基于 class def 行判断, 提示 review
+            # 排除: class 名是 XxxToken 等 NSObject 容器 (transfer-only, 不需要 @MainActor)
+            if td.name.endswith("Token") or td.name.endswith("Protocol"):
+                continue
+            issues.append(
+                AccessIssue(
+                    severity="MED",
+                    category="nsobject_mainactor_missing",
+                    file=_rel(td.file),
+                    line=td.line,
+                    symbol=f"{td.kind} {td.name}",
+                    detail=f"AppKit 子类 {td.name} (L{td.line}) 缺 @MainActor 标注; Swift 6 mode AppKit 强制主线程, 建议显式 @MainActor 标注 (跟 V6.198.1.3 NSColor escape hatch 同模式)",
+                )
+            )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -1862,6 +1922,7 @@ def main():
     issues.extend(scan_sync_io_in_main(all_types))  # V6.187.1
     issues.extend(scan_todo_fixme_hack(all_types))  # V6.188.1
     issues.extend(scan_formatter_per_call(all_types))  # V6.188.2 + V6.189.1 (扩展 ByteCountFormatter)
+    issues.extend(scan_nsobject_subclass_mainactor_missing(all_types))  # V6.199.5 (新)
 
     # V6.190.1: 行级豁免过滤 (// access-scan: ignore <category> <reason>)
     # 在所有 issue 生成后, sort 前过滤, 8 处已知合法的 MED (func 重载 + force_unwrap) 全部消化

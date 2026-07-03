@@ -19,7 +19,7 @@ import AppKit
 import SwiftData
 
 // V6.94.1: 自定义 NSView 收集鼠标路径 — macOS PencilKit 无 PKCanvasView
-class MarkupCanvasView: NSView {
+class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_missing AppKit NSView 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
     var paths: [MarkupPath] = []
     // V6.95.27 (V-6 P2 T14): redo 双 stack — in-sheet 局部 ephemeral, 不进序列化
     //   T14 报告: '当前 undoLastStroke 改为 undo/redo 双 stack'
