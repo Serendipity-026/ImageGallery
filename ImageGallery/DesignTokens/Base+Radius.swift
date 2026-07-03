@@ -29,14 +29,14 @@ enum Radius {
     /// V5.28: 3pt → 0pt——严格直角 (Photos.app Library 实际无圆角)
     ///   - macOS Photos.app Library cell 是 0 圆角 (严格直角)
     ///   - V5.26 1.5pt border + V5.27 3pt 圆角都是 Photos 痕迹
-    /// V5.39.1: 0pt → 8pt——selection 框正方形 bug 修复 + 统一 square/masonry 圆角
-    ///   - 0pt 让 cell/image clip/selection 全部退化为直角正方形
-    ///   - 用户反馈"选中图片的框是正方形的, 不是选中整个缩略图"
-    ///   - 4pt 圆角在 200pt cell 上太微妙 (2%), 6pt 仍读作"接近正方形"
-    ///   - 8pt 圆角: square 模式 1:1 cell 也明显带圆角 (4%), masonry 模式 cell 形状变化时
-    ///     圆角视觉一致, 不再有"square 无圆角 / masonry 有圆角"的割裂感
-    ///   - 8pt 仍在 macOS Photos / Finder 缩略图圆角范围 (4-8pt) 内
-    static let thumb: CGFloat = 8
+    /// V6.270 (P0 缩略图打磨): 8pt → 4pt——靠拢 Photos 真版 0pt 范式
+    ///   - 手册《SwiftUI 缩略图网格范式手册》原则 6: "0 圆角 cell (保持缩略图缝隙感, 不分散)"
+    ///   - V5.39.1 改 8pt 是修 selection 框正方形 bug; 当时 4pt "在 200pt cell 上太微妙 (2%)"
+    ///   - 现 cell 默认 200pt @ cellSpacing 4pt 节奏, 4pt 圆角 = 2% 比例虽微妙但仍能读作"圆角"
+    ///     配合 4pt cell 间距, cell 之间缝隙感强, "正方形" 错觉被打破
+    ///   - 4pt 跟 Radius.xs (V6.63) 同值, 借用 P5.2 已沉淀 token, 视觉体系更一致
+    ///   - 仍在 macOS Photos / Finder 缩略图圆角范围 (3-4pt) 内, 真版下限
+    static let thumb: CGFloat = 4
     /// V6.12: SettingsView About 页 app icon 圆角 (Q13)
     ///   - 48x48 app icon 用 10pt 圆角 (21% 比例) — 比 Radius.lg (12) 略小, 视觉更"紧致"
     ///   - 与 Radius.lg/md 区别: 介于两者之间, 专用于 macOS app icon 风格 (Photos.app 偏好设置风格)
