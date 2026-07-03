@@ -173,6 +173,13 @@ extension ImageGalleryApp {
                 Toggle(Copy.showSidebar, isOn: $sharedSettings.showSidebar)
                     // V6.58 (audit P1.7): ⌃⌘S → ⌘\ 避开 ⌘⇧S (sort) 撞 's' 字面冲突
                     .keyboardShortcut("\\", modifiers: [.command])
+                    // V6.260.3 (P1 工具栏 窗口打磨 #13): 加 ⌘B 副快捷键 — 跟 macOS Finder 习惯一致
+                    //   之前: 0 ⌘B binding, 习惯 macOS Finder 的用户没肌肉记忆
+                    //   Photos.app 真版用 ⌘⌃S, 但 Finder 用 ⌘B (Hide Toolbar / Show Sidebar 之类)
+                    //   ⌘B 跟 ⌘\ 同 Toggle, 双快捷键兼容两种用户习惯
+                    //   SwiftUI 同一 Toggle 允许多个 .keyboardShortcut, 1 触发切同 binding
+                    //   0 业务代码改动 (showSidebar binding 不变, 切换行为 100% 等价)
+                    .keyboardShortcut("b", modifiers: [.command])
                 // V6.95.1 (Part 6): 删 Toggle(Copy.showDetailPanel) + Toggle(Copy.showInfoPanel)
                 //   主窗口详情列整体移除, ⌘I/⌘⌃D toggle 失去目标
                 //   单图详情列由 ImmersivePhotoView 内置 (i 键 toggle 320pt 右列)
@@ -219,7 +226,7 @@ extension ImageGalleryApp {
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
             }
-            // V6.22.6 (Bug 4): 删 SettingsLink CommandGroup
+// V6.22.6 (Bug 4): 删 SettingsLink CommandGroup
             //   macOS 14+ Settings scene (L221) 自动在 app menu 加 "设置…" + 绑 ⌘, — 不需要显式 SettingsLink
             //   之前同时存在 → 2 个 "设置…" 菜单项 (AppleScript 验证)
             //   撤回 V4.13.0 误加的 SettingsLink block
