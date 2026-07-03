@@ -136,6 +136,8 @@ extension PhotoGridView {
                 onDoubleTap: onDoubleTap
             )
             .transition(.opacity)
+        // V6.204: @unknown default 兜底 — 未来 ViewMode 加新 case 走 .grid (Photos.app 默认模式)
+        @unknown default: photoGrid
         }
     }
 

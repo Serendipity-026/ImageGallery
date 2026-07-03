@@ -32,6 +32,8 @@ extension FilterUnifiedPopoverController {
         case .tag: return filterState.tags.count
         case .shape: return filterState.shapes.count
         case .rating: return filterState.minRating > 0 ? 1 : 0
+        // V6.204: @unknown default 兜底 — 未来 FilterCategory 加新 case 返 0 (V6.178.5 范式)
+        @unknown default: return 0
         }
     }
 
