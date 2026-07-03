@@ -109,7 +109,9 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   @State 走 .onChange 跟 @AppStorage 双向同步
     //   改 showSidebar (toolbar button) → @State 改 → NavigationSplitView 自动收起
     //   NavigationSplitView 内部改 (用户拖动关闭) → @State 改 → @AppStorage 同步写回
-    @State private var sidebarColumnVisibility: NavigationSplitViewVisibility = .all
+    // V6.241 A.18 hotfix: private → internal (默认) — MainSplitView+Body.swift L29 跨 file 调
+    //   V6.169.15 / V6.236 / V6.237 范式续
+    @State var sidebarColumnVisibility: NavigationSplitViewVisibility = .all
     // V6.96.28 (P2-12 polish): navTick — 跟踪 back/forward navigate 次数
     //   back/forward 无稳定 trigger source (canGoBack 切 false→true→false 反复)
     //   改: 每次 onBack/onForward 触发时 navTick += 1, symbolEffect value 用 navTick

@@ -146,7 +146,9 @@ struct PhotoGridView: View {
     // V5.61-1: 滚动位置——.scrollPosition(id:) 绑定, SwiftUI 自动追踪顶部可见 item
     //   onAppear 初始化为 scrollAnchorPhotoID (从 ContentView 传, 来自 model.UserDefaults)
     //   onChange 自动回调 onScrollAnchorChange 写回 model
-    @State private var scrollAnchorID: String? = nil
+    // V6.241 A.18 hotfix: private → internal (默认) — PhotoGridView+FlatLayout.swift L126 + PhotoGridView+DateGroupedLayout.swift L184 跨 file 调
+    //   V6.169.15 / V6.236 / V6.237 范式续
+    @State var scrollAnchorID: String? = nil
     // V6.95.50 (P1-A): cursor 在 ScrollView viewport 的 y 坐标 — hot zone 检测
     @State private var viewportCursorY: CGFloat? = nil
     // V6.95.50 (P1-A): 自动滚动 task — isMarqueeActive + cursor 在 hot zone 时启动
