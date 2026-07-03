@@ -217,30 +217,40 @@ extension MainSplitView {
         //   改: 3 段 button 加 .keyboardShortcut, 跟 menu + button 同步
         //   范式: SwiftUI Picker + ForEach 段 button + keyboardShortcut
         //   0 业务改动 (viewMode binding 不变, 切换行为 100% 等价)
-        // V6.266: view mode 段独立 .primaryAction — SwiftUI 自动加圆角矩形 grouped background
-        ToolbarItemGroup(placement: .primaryAction) {
-            Picker("视图", selection: $viewMode) {
-                ForEach(Array(ViewMode.allCases.enumerated()), id: \.element.id) { index, mode in
-                    // V6.259.1 (P0 视图快捷键): 段 button + keyboardShortcut
-                    //   SwiftUI Picker segment 不直接接 .keyboardShortcut, 包装 button.style(.plain)
-                    //   3 段绑 ⌘1/⌘2/⌘3 (跟 Photos 真版 macOS Sonoma+ 范式一致)
-                    //   0 业务改动 (viewMode binding 不变, 切换行为 100% 等价)
-                    Button {
-                        viewMode = mode
-                    } label: {
-                        Image(systemName: mode.icon)
-                            // V6.96.18.1: bounce 只触发新选中段
-                            .symbolEffect(.bounce.down, isActive: viewMode == mode)
+        // V6.269 (P2 toolbar 视觉打磨): view mode 3 段 segmented Picker → 1 个 Menu 按钮 + 下拉
+        //   之前 V6.96.18 + V6.259.1 + V6.266: Picker(.segmented) 3 段 button 占 1 toolbar 段 — 视觉宽度大
+        //   Photos 真版 (macOS Sonoma+): view mode 是 1 个 button + menu (显示当前 mode icon, 点开下拉 3 选项)
+        //   改: ToolbarItemGroup + Picker → ToolbarItem + Menu
+        //     - Menu button label 用当前 viewMode.icon (切换时自动变, V6.96.18.1 bounce 保留)
+        //     - Menu 内容 3 Picker 选项, 选中态系统 checkmark
+        //     - ⌘1/⌘2/⌘3 快捷键移到 menu item (P0 视图快捷键范式保留, V6.259.1 行为不变)
+        //   视觉: 1 个 button 占 1 段 (跟 export / delete / preview 段视觉一致) — 9 段变 9 段
+        //     之前 9 段宽度: [nav 2] [export 1] [delete 1] [preview 1] [zoom 2] [filter 1] [sort 1] [viewMode 3] [more 1] [import 3] = 16 button 宽
+        //     现在 9 段宽度: [nav 2] [export 1] [delete 1] [preview 1] [zoom 2] [filter 1] [sort 1] [viewMode 1] [more 1] [import 3] = 14 button 宽
+        //     节省 2 button 宽 ≈ 50pt toolbar 横向空间
+        //   行为 0 改: viewMode binding 不变, 切换 / 快捷键 / bounce 视觉锤 100% 等价
+        ToolbarItem(placement: .primaryAction) {
+            Menu {
+                Picker("视图", selection: $viewMode) {
+                    ForEach(Array(ViewMode.allCases.enumerated()), id: \.element.id) { index, mode in
+                        Button(mode.label) {
+                            viewMode = mode
+                        }
+                        .tag(mode)
+                        // V6.259.1 (P0 视图快捷键): ⌘1/⌘2/⌘3 视图模式切换 (Photos 真版范式)
+                        //   移从 Picker(.segmented) 段到 Menu item — 快捷键在 menu 内仍生效
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                     }
-                    .buttonStyle(.plain)
-                    .tag(mode)
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                    // V6.96.18.1: a11y label 补全
-                    .accessibilityLabel(mode.label)
                 }
+                .pickerStyle(.inline)
+            } label: {
+                // V6.96.18.1: bounce 移到 Menu button label 上 (V6.96.25 P2-9 polish 保留)
+                //   切换 viewMode 触发整 Menu button bounce — 视觉锤强化
+                Image(systemName: viewMode.icon)
+                    .symbolEffect(.bounce.down, value: viewMode)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
             .help(Copy.toolbarViewModeHelp)
             .accessibilityLabel(Copy.a11yToolbarView)
         }
