@@ -162,24 +162,56 @@ extension ImportViewModel {
         // V6.96.10 (P0-3): store Task 引用让 cancelImport 可中断
         currentImportTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            guard let modelContext = core?.modelContext else { return }
-            let check = await ImageImporter.checkDuplicatesAsync(
-                newURLs: urls,
-                in: modelContext
-            ) { [weak self] current, total in
-                self?.importProgress = ImportProgress(current: current, total: total, isImporting: true)
+            // V6.286 (P0 真 bug fix): 显式 log modelContext=nil — V6.285 跑出
+            //   "V6.285 startImport called" + "V6.285 runImportWithDuplicateCheck called" 但没 importPhotos
+            //   → 根因就是这行 guard 静默 return (跟 importPhotos L245 同 pattern 漏)
+            //   之前 ContentViewModel.modelContext init 时 nil, 由 .task 块注入
+            //   如果 import 在 .task 注入前触发, 这里 nil 静默 return
+            // 修法: 显式 error log 标位置 (V6.286.1) + 加 0.1s retry 兜底 (V6.286.2)
+            //   V6.286.1 已经做 (V6.285 漏, V6.286 补), V6.286.2 retry 放到这里:
+            guard let modelContext = core?.modelContext else {
+                Logger.importer.error("V6.286 runImportWithDuplicateCheck: modelContext=nil, 静默 return (候选 A: 时序问题 — ContentViewModel.modelContext 在 import 启动时还没注入)")
+                // V6.286.2 (P0 真 bug fix): modelContext 还没注入, 等 100ms 再 retry 一次
+                //   之前 V6.95.x ~ V6.175.x 全靠 .task 注入时序, 没保护
+                //   100ms 后第二次 check — 如果还 nil 就是真没注入, 走 importPhotos 那里再 guard 一次
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                guard let modelContext = core?.modelContext else {
+                    Logger.importer.error("V6.286 runImportWithDuplicateCheck: 100ms 后 modelContext 仍 nil, 放弃")
+                    return
+                }
+                // 用 retry 拿到的 modelContext 继续走下面逻辑
+                await self.runDuplicateCheckAndImport(modelContext: modelContext, urls: urls)
+                self.currentImportTask = nil
+                return
             }
-            // V6.96.10: importProgress=nil 在 user cancel 之前 — 让进度条 fade-out 可见
-            // 之前: 立即 nil,UI 看起来"突然消失"
-            if Task.isCancelled { return }
-            importProgress = nil
-            if check.hasDuplicates {
-                pendingImportURLs = urls
-                importDuplicateCheck = check
-            } else {
-                await importPhotos(urls: urls)
-            }
-            currentImportTask = nil
+            await self.runDuplicateCheckAndImport(modelContext: modelContext, urls: urls)
+            self.currentImportTask = nil
+        }
+    }
+
+    /// V6.286.2 (P0 真 bug fix): 抽 runDuplicateCheckAndImport — 复用 retry 后拿到的 modelContext
+    ///   之前: Task 闭包内联 23 行, retry 后还得重写一遍, 容易漏
+    ///   现在: 抽独立 func, 2 个入口都调
+    private func runDuplicateCheckAndImport(modelContext: ModelContext, urls: [URL]) async {
+        let check = await ImageImporter.checkDuplicatesAsync(
+            newURLs: urls,
+            in: modelContext
+        ) { [weak self] current, total in
+            self?.importProgress = ImportProgress(current: current, total: total, isImporting: true)
+        }
+        // V6.286.3 (P0 真 bug fix): checkDuplicatesAsync 返回 log — 之前 V6.285 没这一行
+        //   看到这一行 → checkDuplicatesAsync 跑完了
+        //   见到不 → checkDuplicatesAsync 内部 hang (候选 B 子)
+        Logger.importer.error("V6.286 checkDuplicatesAsync done, hasDuplicates=\(check.hasDuplicates, privacy: .public)")
+        // V6.96.10: importProgress=nil 在 user cancel 之前 — 让进度条 fade-out 可见
+        // 之前: 立即 nil,UI 看起来"突然消失"
+        if Task.isCancelled { return }
+        importProgress = nil
+        if check.hasDuplicates {
+            pendingImportURLs = urls
+            importDuplicateCheck = check
+        } else {
+            await importPhotos(urls: urls)
         }
     }
 
