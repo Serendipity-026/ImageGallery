@@ -36,8 +36,8 @@ struct PhotoGridView: View {
     // SwiftData
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Photo.importedAt, order: .reverse) private var allPhotos: [Photo]
-    @Query(sort: \Folder.createdAt, order: .forward) private var folders: [Folder]
-    @Query(sort: \Tag.createdAt, order: .forward) private var allTags: [Tag]
+    @Query(sort: \Folder.createdAt, order: .forward) var folders: [Folder]
+    @Query(sort: \Tag.createdAt, order: .forward) var allTags: [Tag]
 
     // 视图模式 (启动记忆)
     @AppStorage("viewModeRaw") private var viewModeRaw: String = ViewMode.grid.rawValue

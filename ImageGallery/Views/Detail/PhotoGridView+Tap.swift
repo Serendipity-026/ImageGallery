@@ -18,7 +18,7 @@ import AppKit
 
 extension PhotoGridView {
     // ─── 处理点击 (V3.6.30: 抽成 MultiSelectMath.handleTap 纯函数 thin wrapper) ───
-    private func handleTap(_ photo: Photo) {
+    func handleTap(_ photo: Photo) {
         let modifiers = NSEvent.modifierFlags
         let modifier: ClickModifier = {
             if modifiers.contains(.command) { return .command }
