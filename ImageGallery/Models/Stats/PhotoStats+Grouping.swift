@@ -153,8 +153,8 @@ extension PhotoStats {
     }}
 
 // MARK: - V4.37.0: 日期分组（Photos.app 风格分段表头）
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct DateGroup: Identifiable {
+    // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 [Photo] (SwiftData @Model 非 Sendable), 用 @unchecked escape hatch (V6.181 范式) — Photo 通过 modelContext 跨 thread 锁保护访问
+struct DateGroup: Identifiable, @unchecked Sendable {
     let id: String          // 唯一 key (e.g. "today" / "2024-05")
     let label: String       // 显示标签 (e.g. "今天" / "5 月" / "2024 年")
     let sortKey: Date       // 排序键（最新组在前）

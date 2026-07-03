@@ -322,13 +322,11 @@ def scan_unchecked_sendable_usage(base: Path) -> list:
                     continue
                 if "@unchecked Sendable" not in stripped:
                     continue
-                # 看 type 是不是 NSObject 子类 (允许)
-                # 找 type def 后续行 (class X: NSObject, / : NSView, / : NSWindow 等)
+                # 看 type 是不是 NSObject 子类 (允许) — 严格匹配 struct/class 自身行
+                # 形如: class X: NSObject { / class X: NSView, NSResponder { / final class X: NSWindow
                 is_nsobject = False
-                for j in range(i, min(i + 5, len(lines))):
-                    if re.search(r":\s*NS\w+", lines[j]):
-                        is_nsobject = True
-                        break
+                if re.search(r"^\s*(public\s+|internal\s+|private\s+|fileprivate\s+|final\s+)?(class|struct)\s+\w+.*:\s*NS\w+", stripped):
+                    is_nsobject = True
                 if is_nsobject:
                     continue  # 允许
                 # 标 HIGH (其他情况可能误用, 提示 review)

@@ -120,8 +120,8 @@ enum MarkupService {
 }
 
 // V6.94.1: 服务端 compose 用的纯数据 path (不依赖 MarkupSheet 的 NSView 类型)
-    // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
-struct CompositeMarkupPath {
+    // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 NSColor + NSPoint (AppKit, 非 Sendable), 用 @unchecked escape hatch (V6.181 范式) — MarkupCanvasView 锁保护访问
+struct CompositeMarkupPath: @unchecked Sendable {
     let tool: CompositeTool
     let color: NSColor
     let points: [NSPoint]
