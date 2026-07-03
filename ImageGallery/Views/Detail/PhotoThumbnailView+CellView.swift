@@ -167,25 +167,50 @@ extension PhotoCellContent {
         .background(cellBackground)
     }
 
+    // V6.239 A.16 hotfix: 抽 trashAdjustedImage + cellBorderOverlay 2 个 helper
+    //   之前 loadedImageView modifier chain 12+ 触发 SwiftUI type-checker 退化 (xcodebuild 报 'Failed to produce diagnostic for expression')
+    //   跟 V6.22.7 / V6.238 范式一致 — 抽 view helper 短化嵌套
+    //   拆成 3 段: image (loadedImageView 内部) + border (cellBorderOverlay) + trash 调色 (trashAdjustedImage)
+    //   拆完 loadedImageView 从 19 行 → 9 行, type-checker 能算
+
+    /// V6.239 A.16 hotfix: 抽 trash 调色 — .saturation + .opacity 二合为一
+    ///   之前在 loadedImageView 内部 .saturation(photo.isInTrash ? 0.05 : 1).opacity(photo.isInTrash ? (colorScheme == .dark ? 0.65 : 0.55) : 1)
+    ///   两个三元嵌套 + 12+ modifier chain 触发 type-check timeout
+    @ViewBuilder
+    private func trashAdjustedImage(_ image: Image) -> some View {
+        if photo.isInTrash {
+            image
+                .saturation(0.05)
+                .opacity(colorScheme == .dark ? 0.65 : 0.55)
+        } else {
+            image
+        }
+    }
+
+    /// V6.239 A.16 hotfix: 抽 cell border overlay — 单一 RoundedRectangle.stroke
+    ///   之前在 loadedImageView 内部 .overlay { RoundedRectangle.stroke(...) }
+    ///   view builder 嵌套触发 type-check timeout
+    private var cellBorderOverlay: some View {
+        RoundedRectangle(cornerRadius: Radius.lg)
+            .stroke(Color.primary.opacity(0.15), lineWidth: BorderWidth.selected)
+    }
+
     @ViewBuilder
     private func loadedImageView(_ nsImage: NSImage) -> some View {
-        Image(nsImage: nsImage)
-            .resizable()
-            .aspectRatio(aspectRatio, contentMode: .fit)
-            // V5.99: 8pt → 12pt 圆角
-            .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
-            // V6.12.9/11: 2pt @ 15% opacity 描边
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.lg)
-                    .stroke(Color.primary.opacity(0.15), lineWidth: BorderWidth.selected)
-            )
-            .saturation(photo.isInTrash ? 0.05 : 1)
-            .opacity(photo.isInTrash ? (colorScheme == .dark ? 0.65 : 0.55) : 1)
-            // V5.30: image 加载完淡入
-            .transition(.opacity)
-            // V6.95.5 (visual V-3 P2-5): 0.1s 字面量 → Animations.fadeIn token
-            //   收口 4 个 Animations 字面量之一 (其他 3 处是 ThumbnailEffects shimmer / DetailPane 注释 / NSView CAMediaTimingFunction — 跟 Animations 体系无关)
-            .animation(Animations.fadeIn, value: loadedImage != nil)
+        trashAdjustedImage(
+            Image(nsImage: nsImage)
+                .resizable()
+                .aspectRatio(aspectRatio, contentMode: .fit)
+                // V5.99: 8pt → 12pt 圆角
+                .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
+        )
+        // V6.12.9/11: 2pt @ 15% opacity 描边
+        .overlay(cellBorderOverlay)
+        // V5.30: image 加载完淡入
+        .transition(.opacity)
+        // V6.95.5 (visual V-3 P2-5): 0.1s 字面量 → Animations.fadeIn token
+        //   收口 4 个 Animations 字面量之一 (其他 3 处是 ThumbnailEffects shimmer / DetailPane 注释 / NSView CAMediaTimingFunction — 跟 Animations 体系无关)
+        .animation(Animations.fadeIn, value: loadedImage != nil)
     }
 
     /// V3.6.51: cell 选中视觉的单一 overlay
