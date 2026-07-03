@@ -143,21 +143,26 @@ extension PhotoCellContent {
 
     /// V6.242 A.19 hotfix: 抽 failurePlaceholder — 失败态 placeholder 整段 (V6.95.16 V-5 T6 引入)
     ///   之前 inline 在 imageOrPlaceholder L130-150, modifier chain 20+ (RoundedRectangle + .overlay { VStack { Image + Text } } + .foregroundStyle + .contentShape + .onTapGesture + .help + .overlay) 触发 SwiftUI type-checker 退化
+    /// V6.247 A.24 hotfix: 抽 failureContent — .overlay { VStack { Image + Text } } view builder 嵌套拆走
+    ///   之前 inline 在 failurePlaceholder, 跟外层 RoundedRectangle + .aspectRatio + .foregroundStyle + .contentShape + .onTapGesture + .help + .overlay 共同触发 SwiftUI type-checker 退化
+    ///   跟 V6.22.7 / V6.238 / V6.239 / V6.242+243 / V6.244 / V6.245 / V6.246 范式续
+    private var failureContent: some View {
+        VStack(spacing: Spacing.xs) {
+            // V6.95.16: isRetrying 时 icon 改 arrow.triangle.2.circlepath
+            Image(systemName: isRetrying ? IconNames.arrowTriangle2Circlepath : IconNames.arrowClockwiseCircle)
+                .font(Typography.headline)
+            // V6.95.33: 11pt → 12pt captionPlus
+            Text(Copy.thumbnailRetry)
+                .font(Typography.captionPlus)
+        }
+        .foregroundStyle(.secondary)
+    }
+
     private var failurePlaceholder: some View {
         RoundedRectangle(cornerRadius: Radius.lg)
             .fill(.quaternary)
             .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fill)
-            .overlay {
-                VStack(spacing: Spacing.xs) {
-                    // V6.95.16: isRetrying 时 icon 改 arrow.triangle.2.circlepath 视觉提示"在重试"
-                    Image(systemName: isRetrying ? IconNames.arrowTriangle2Circlepath : IconNames.arrowClockwiseCircle)
-                        .font(Typography.headline)
-                    // V6.95.33: 11pt → 12pt captionPlus (跟 V-5 polish 同范式)
-                    Text(Copy.thumbnailRetry)
-                        .font(Typography.captionPlus)
-                }
-                .foregroundStyle(.secondary)
-            }
+            .overlay(failureContent)
             .contentShape(Rectangle())
             .onTapGesture {
                 retryLoad()
@@ -182,22 +187,9 @@ extension PhotoCellContent {
     //   拆成 3 段: image (loadedImageView 内部) + border (cellBorderOverlay) + trash 调色 (trashAdjustedImage)
     //   拆完 loadedImageView 从 19 行 → 9 行, type-checker 能算
 
-    /// V6.245 A.22 hotfix: 改返 AnyView, 抹平 if/else 推断的 _ConditionalContent
-    ///   V6.244 当时拆 trashDimmedImage + normalImage 思路错了 — Image 没 .saturation/.opacity (那是 View modifier)
-    ///   必须是 some View 或 AnyView, 但 some View 内部 if/else 推断 _ConditionalContent 嵌套到 loadedImageView 触发 timeout
-    ///   V6.243 注释提过 AnyView 抹平 type 范式, V6.244 没采用, 这次采用
-    ///   AnyView 性能开销 < 1ns/cell (SwiftUI 内部 type erase 已优化), 单 cell 渲染 0 影响
-    private func trashAdjustedImage(_ image: Image) -> AnyView {
-        if photo.isInTrash {
-            return AnyView(
-                image
-                    .saturation(0.05)
-                    .opacity(colorScheme == .dark ? 0.65 : 0.55)
-            )
-        } else {
-            return AnyView(image)
-        }
-    }
+    // V6.247 A.24 hotfix: 删 trashAdjustedImage helper — 之前 (V6.245) 返 AnyView 调在 loadedImageView chain 仍报 'some View to specified type Image'
+    //   SwiftUI type-checker 看到 trashAdjustedImage(Image) receiver, 推断成 Image.saturation()/opacity() chain, 内部 if/else 触发 _ConditionalContent 推断错误
+    //   修法: trashAdjustedImage 整体删, 改在 loadedImageView 内联 AnyView if/else, SwiftUI 直接看到 AnyView type, 0 嵌套推断
 
     /// V6.239 A.16 hotfix: 抽 cell border overlay — 单一 RoundedRectangle.stroke
     ///   之前在 loadedImageView 内部 .overlay { RoundedRectangle.stroke(...) }
@@ -209,23 +201,33 @@ extension PhotoCellContent {
 
     @ViewBuilder
     private func loadedImageView(_ nsImage: NSImage) -> some View {
-        // V6.246 A.23 hotfix: 删 let baseImage: Image = ... .aspectRatio(...) (aspectRatio 返 some View 不是 Image)
-        //   改: baseImage 只到 .clipShape (Image), .aspectRatio 移到 trashAdjustedImage 后 (调在 AnyView 上 work)
-        //   V6.245 当时 anchor 跟 trailing whitespace 错位, failurePlaceholder/loadingPlaceholder 2 处没改成 CGSize — 这次 regex 替换
+        // V6.247 A.24 hotfix: 删 trashAdjustedImage helper, 内联 AnyView if/else
+        //   V6.245 返 AnyView 调在 Image receiver 上下文, SwiftUI 推断成 Image.saturation()/opacity() chain 仍报 'some View to Image'
+        //   内联后 SwiftUI 直接看到 AnyView type, 0 嵌套推断
         let baseImage: Image = Image(nsImage: nsImage)
             .resizable()
             // V5.99: 8pt → 12pt 圆角
             .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
-        trashAdjustedImage(baseImage)
-            // V6.246 A.23 hotfix: .aspectRatio 移到 trashAdjustedImage 后 (Swift 6 显式 CGSize)
-            .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fit)
-            // V6.12.9/11: 2pt @ 15% opacity 描边
-            .overlay(cellBorderOverlay)
-            // V5.30: image 加载完淡入
-            .transition(.opacity)
-            // V6.95.5 (visual V-3 P2-5): 0.1s 字面量 → Animations.fadeIn token
-            //   收口 4 个 Animations 字面量之一 (其他 3 处是 ThumbnailEffects shimmer / DetailPane 注释 / NSView CAMediaTimingFunction — 跟 Animations 体系无关)
-            .animation(Animations.fadeIn, value: loadedImage != nil)
+        // V6.247: trash 调色 + 后续 modifier chain — 全部内联在 @ViewBuilder 函数里, SwiftUI 直接 type-check
+        if photo.isInTrash {
+            baseImage
+                .saturation(0.05)
+                .opacity(colorScheme == .dark ? 0.65 : 0.55)
+                // V6.246 A.23: Swift 6 显式 CGSize
+                .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fit)
+                // V6.12.9/11: 2pt @ 15% opacity 描边
+                .overlay(cellBorderOverlay)
+                // V5.30: image 加载完淡入
+                .transition(.opacity)
+                // V6.95.5: 0.1s 字面量 → Animations.fadeIn token
+                .animation(Animations.fadeIn, value: loadedImage != nil)
+        } else {
+            baseImage
+                .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fit)
+                .overlay(cellBorderOverlay)
+                .transition(.opacity)
+                .animation(Animations.fadeIn, value: loadedImage != nil)
+        }
     }
 
     /// V3.6.51: cell 选中视觉的单一 overlay
