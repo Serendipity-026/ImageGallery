@@ -1857,6 +1857,80 @@ def scan_nsobject_subclass_mainactor_missing(all_types):
     return issues
 
 
+
+def scan_unused_private_func(all_types):
+    """扫 file 内 private func 未被引用 (LOW, 死代码提示).
+
+    V6.199.6 (新维度): V6.199.5 AppKit 维度的延伸 — 守护 V6.183 跨 file private 范式,
+    避免 private func 写后未使用变成死代码. Swift private (file-scope) 不可跨 file,
+    同 file 内未使用提示 review (可能是 V5 范式残留 / 注释掉的代码 / 跨 file private
+    改 public 后的残留).
+
+    算法:
+    1. 找所有 private func (kind=func, access=private)
+    2. 同 file 内 regex \\b funcname \\b 匹配, 排除 func def 自身
+    3. 排除 #selector(funcname) 调用 (Selector 是隐式引用, regex 不会匹配 selector
+       形式但要排除 selector 表达式)
+    4. 排除 init / deinit (V6.169 修过 init 必须在主类体)
+
+    价值: 持续守护 V6.183 跨 file private 范式, 标 LOW 提示 review 死代码.
+    """
+    issues = []
+    for td in all_types:
+        for m in td.members:
+            if m.access != "private" or m.kind != "func":
+                continue
+            # 排除 init / deinit (虽然 kind=func 但 name 是 init/deinit)
+            if m.name in ("init", "deinit"):
+                continue
+            try:
+                file_text = td.file.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            # 算 func 名出现次数 (排除 func def 行)
+            name_pattern = re.compile(rf"\b{re.escape(m.name)}\b")
+            # 排除 #selector(name) 形式 — #selector 是 Objective-C 运行时引用, regex 不会 match
+            # 但要确保 func 真的未被引用
+            # 简化: 数 (name) 出现次数, 1 = 仅 def, 2+ = 被引用
+            occurrences = name_pattern.findall(file_text)
+            # 排除 func def 行 (m.line)
+            def_line_pattern = re.compile(rf"^.*\b{re.escape(m.name)}\b.*$", re.MULTILINE)
+            lines = file_text.splitlines()
+            ref_count = 0
+            for ln_idx, line_text in enumerate(lines, 1):
+                if ln_idx == m.line:
+                    continue  # 跳过 def 行
+                if name_pattern.search(line_text):
+                    ref_count += 1
+            if ref_count == 0:
+                # 检查是否是 #selector 引用 (跨 file 扫, 因为 @objc selector 在 +Actions
+                # 调, 但引用在 +Lifecycle 写)
+                selector_referenced = False
+                for other_td in all_types:
+                    if other_td.file == td.file:
+                        continue
+                    try:
+                        other_text = other_td.file.read_text(encoding="utf-8")
+                    except (OSError, UnicodeDecodeError):
+                        continue
+                    if f"#selector({m.name})" in other_text:
+                        selector_referenced = True
+                        break
+                if selector_referenced:
+                    continue
+                issues.append(
+                    AccessIssue(
+                        severity="LOW",
+                        category="unused_private_func",
+                        file=_rel(td.file),
+                        line=m.line,
+                        symbol=f"{td.name}.{m.name}",
+                        detail=f"private func {td.name}.{m.name} (L{m.line}) 在 file 内未被引用 — 死代码提示 review (V6.199.6)",
+                    )
+                )
+    return issues
+
+
 def main():
     parser = argparse.ArgumentParser(description="ImageGallery access-control scanner (V6.171)")
     parser.add_argument("paths", nargs="*", default=[PROD_DIR], help="paths to scan")
@@ -1923,6 +1997,7 @@ def main():
     issues.extend(scan_todo_fixme_hack(all_types))  # V6.188.1
     issues.extend(scan_formatter_per_call(all_types))  # V6.188.2 + V6.189.1 (扩展 ByteCountFormatter)
     issues.extend(scan_nsobject_subclass_mainactor_missing(all_types))  # V6.199.5 (新)
+    issues.extend(scan_unused_private_func(all_types))  # V6.199.6 (新)
 
     # V6.190.1: 行级豁免过滤 (// access-scan: ignore <category> <reason>)
     # 在所有 issue 生成后, sort 前过滤, 8 处已知合法的 MED (func 重载 + force_unwrap) 全部消化

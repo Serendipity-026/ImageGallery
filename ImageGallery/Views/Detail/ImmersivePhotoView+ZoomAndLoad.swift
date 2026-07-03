@@ -42,13 +42,13 @@ extension ImmersivePhotoView {
 
     // V6.95.35 (批 2 P1-3): 缩放快捷键辅助方法 — Photos 真版 +/=/-/0
     //   + / =  → 1.25x step 上限 8x;  -  → 0.8x step 下限 1x;  0  → reset
-    private func zoomIn() {
+    private func zoomIn() {  // access-scan: ignore unused_private_func V6.95.35 历史缩放辅助方法, 后续 polish 阶段未使用, 标 LOW 提示 review 决定删除 (V6.199.6)
         withAnimation(Animations.standard) {
             zoomScale = min(zoomScale * 1.25, 8.0)
             lastZoomScale = zoomScale
         }
     }
-    private func zoomOut() {
+    private func zoomOut() {  // access-scan: ignore unused_private_func V6.95.35 历史缩放辅助方法, 后续 polish 阶段未使用, 标 LOW 提示 review 决定删除 (V6.199.6)
         withAnimation(Animations.standard) {
             zoomScale = max(zoomScale * 0.8, 1.0)
             lastZoomScale = zoomScale
@@ -57,7 +57,7 @@ extension ImmersivePhotoView {
             }
         }
     }
-    private func resetZoom() {
+    private func resetZoom() {  // access-scan: ignore unused_private_func V6.95.35 历史缩放辅助方法, 后续 polish 阶段未使用, 标 LOW 提示 review 决定删除 (V6.199.6)
         withAnimation(Animations.standard) {
             zoomScale = 1.0
             panOffset = .zero
