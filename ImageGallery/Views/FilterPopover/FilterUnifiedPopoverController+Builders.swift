@@ -39,8 +39,6 @@ extension FilterUnifiedPopoverController {
         ])
 
         switch category {
-        // V6.204: @unknown default 兜底 — 未来 FilterCategory 加新 case 走 .folder (V6.178.5 范式)
-        @unknown default: return container  // 未来 FilterCategory 加新 case 走空 container (V6.178.5 范式)
         case .folder:
             buildFolderList(into: stack)
         case .tag:
@@ -49,6 +47,8 @@ extension FilterUnifiedPopoverController {
             buildShapeRow(into: stack)
         case .rating:
             buildRatingRows(into: stack)
+        // V6.206.2: @unknown default 兜底 — 未来 FilterCategory 加新 case 走空 container (V6.178.5 范式)
+        @unknown default: return container
         }
         return container
     }

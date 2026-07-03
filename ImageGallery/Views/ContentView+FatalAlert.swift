@@ -51,11 +51,6 @@ extension View {
             //   .undo → 加 "撤销" button 调 closure + dismiss
             //   .dismiss / .contactSupport / nil → 仅 "好" button
             switch binding.recovery {
-            // V6.205: @unknown default 兜底 — 未来 ErrorRecovery 加新 case 走 .dismiss 范式 (仅 OK button)
-            @unknown default:
-                Button(Copy.ok, role: .cancel) {
-                    model.dismissFatalError()
-                }
             case .retry(let action):
                 Button(Copy.storageRetry) {
                     action()
@@ -73,6 +68,11 @@ extension View {
                     model.dismissFatalError()
                 }
             case .dismiss, .contactSupport, .none:
+                Button(Copy.ok, role: .cancel) {
+                    model.dismissFatalError()
+                }
+            // V6.206.2: @unknown default 兜底 — 未来 ErrorRecovery 加新 case 走 .dismiss 范式 (仅 OK button)
+            @unknown default:
                 Button(Copy.ok, role: .cancel) {
                     model.dismissFatalError()
                 }

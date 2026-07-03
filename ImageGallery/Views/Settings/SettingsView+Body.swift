@@ -71,14 +71,6 @@ extension SettingsView {
                     .padding(.bottom, Spacing.lg)
                     Group {
                         switch selectedCategory.wrappedValue {
-                        // V6.205: @unknown default 兜底 — 未来 SettingsCategory 加新 case 走 .general (默认通用, 跟 V6.183.1 范式)
-                        @unknown default:
-                            GeneralSettingsView(
-                                settings: settings,
-                                onOpenDataFolder: openDataFolder,
-                                onResetAll: { showingResetConfirm = true },
-                                onShowShortcuts: { showingShortcutsSheet = true }
-                            )
                         case .general:
                             GeneralSettingsView(
                                 settings: settings,
@@ -100,6 +92,14 @@ extension SettingsView {
                             LanguageSettingsView(settings: settings)
                         case .about:
                             AboutSettingsView()
+                        // V6.206.2: @unknown default 兜底 — 未来 SettingsCategory 加新 case 走 .general (默认通用, 跟 V6.183.1 范式)
+                        @unknown default:
+                            GeneralSettingsView(
+                                settings: settings,
+                                onOpenDataFolder: openDataFolder,
+                                onResetAll: { showingResetConfirm = true },
+                                onShowShortcuts: { showingShortcutsSheet = true }
+                            )
                         }
                     }
                     .id(selectedCategory.wrappedValue)

@@ -72,7 +72,7 @@ final class SmartFolder: Identifiable {
 
 /// V1 允许用户选的 SF Symbol (避免拼错)
 enum SmartFolderIcon: String, CaseIterable, Identifiable {
-    case star = IconNames.starFill
+    case star = "star.fill"
     case heart = "heart.fill"
     case flame = "flame.fill"
     case leaf = "leaf.fill"

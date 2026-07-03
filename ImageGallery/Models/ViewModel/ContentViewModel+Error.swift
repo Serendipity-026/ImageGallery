@@ -55,8 +55,6 @@ extension ContentViewModel {
         }
 
         switch error.severity {
-        // V6.201: @unknown default 兜底 — 未来 ErrorSeverity 加新 case 不显示 (no-op, 跟 V6.161 toast 范式一致)
-        @unknown default: break
         case .transient:
             // V6.161: 走 enqueueToast — 跟旧 `showToast(msg, type: .error, duration: .long)` 等价
             //   type: .error 让 ToastView 渲染红色 destructive 样式
@@ -92,6 +90,8 @@ extension ContentViewModel {
                 duration: .long,
                 undoAction: nil
             )
+        // V6.206.2: @unknown default 兜底 — 未来 ErrorSeverity 加新 case 不显示 (no-op, 跟 V6.161 toast 范式一致)
+        @unknown default: break
         }
     }
 

@@ -107,11 +107,6 @@ extension ImportViewModel {
     /// V6.163 (C21 follow-up): 4 case 改 core?.present(GalleryError.importLocationUnavailable(reason:)) 收口
     ///   行为等价: .transient → enqueueToast(X, .warning, .normal, nil) — 4 case 走 4 个 reason
     private func handleBookmarkError(_ error: SecurityScopedBookmarkError) {
-        // V6.204: @unknown default 兜底 — 未来 SecurityScopedBookmarkError 加新 case 走 .unknown
-        @unknown default:
-            // 保留 bookmark (跟 .unknown 范式一致), 给通用错误提示
-            core?.present(GalleryError.importLocationUnavailable(reason: .unknown))
-            return
         switch error {
         case .stale:
             // V6.95.2: stale 时 bookmark 还能 resolve, 但 URL 已变 — 清掉让用户重选
@@ -129,6 +124,10 @@ extension ImportViewModel {
             core?.present(GalleryError.importLocationUnavailable(reason: .invalidData))
         case .unknown:
             // V6.95.2: 未知错误 — 保留 bookmark (下次可能成功), 但给通用错误提示
+            core?.present(GalleryError.importLocationUnavailable(reason: .unknown))
+        // V6.206.2: @unknown default 兜底 — 未来 SecurityScopedBookmarkError 加新 case 走 .unknown
+        @unknown default:
+            // 保留 bookmark (跟 .unknown 范式一致), 给通用错误提示
             core?.present(GalleryError.importLocationUnavailable(reason: .unknown))
         }
     }
