@@ -26,7 +26,7 @@ extension FilterUnifiedPopoverController {
 
     private static let preferredWidth: CGFloat = 280
     private static let maxHeight: CGFloat = 600
-    private static let sectionContentPadding: CGFloat = 12  // V5.63-4: 8→12——与 CategoryRowView 12pt mainStack leading 对齐
+    static let sectionContentPadding: CGFloat = 12  // V6.219: 改 internal (跟 V6.212 范式, cross-extension 访问)  // V5.63-4: 8→12——与 CategoryRowView 12pt mainStack leading 对齐
     // V6.23 (token 清理): outerPadding 从 PopoverStyle.padding (已删) 改 hardcode 12pt
     //   跟 sectionContentPadding 同值, 之前 2 个 token 共享 12 是过度抽象
     private static let outerPadding: CGFloat = 12

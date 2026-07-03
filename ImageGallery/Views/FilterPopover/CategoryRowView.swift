@@ -98,7 +98,8 @@ final class CategoryRowView: NSView {  // access-scan: ignore nsobject_mainactor
      let chevronView: NSImageView
     /// V5.68: 当前 chevron symbol——测试可读 (private(set))
     ///   跟踪 isExpanded 状态, 跳过 NSAnimationContext 0.18s 异步
-    private(set) var currentChevronSymbol: String = IconNames.chevronRight
+    // V6.219: private(set) 跨 file extension 不可写, 改 internal(set) 范式 (跟 V6.212 一致)
+    internal(set) var currentChevronSymbol: String = IconNames.chevronRight
     private let mainStack: NSStackView
 
     // MARK: - init

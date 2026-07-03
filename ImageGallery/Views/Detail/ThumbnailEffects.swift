@@ -67,10 +67,13 @@ struct CheckerboardBackground: View {
     //   - 现在: 4 次创建后永久 cache, 累计 0 次
     //   - Color 是 Sendable (macOS 14+, project deployment target 15.5 一致)
     private enum SquareKind: Sendable, Hashable { case light, dark }
-    private static let squareColorCache = OSAllocatedUnfairLock<[(Bool, SquareKind): Color]>(initialState: [:])
+    // V6.219: tuple (Bool, SquareKind) 不能做 dict key (Swift 5+ 不再自动合成 tuple Hashable)
+    //   改 wrapper struct 显式 Hashable — 跟 V6.193.1 范式一致
+    private struct SquareColorKey: Hashable { let isDark: Bool; let kind: SquareKind }
+    private static let squareColorCache = OSAllocatedUnfairLock<[SquareColorKey: Color]>(initialState: [:])
 
     private func cachedSquareColor(_ kind: SquareKind) -> Color {
-        let key = (colorScheme == .dark, kind)
+        let key = SquareColorKey(isDark: colorScheme == .dark, kind: kind)
         if let cached = Self.squareColorCache.withLock({ $0[key] }) {
             return cached
         }
