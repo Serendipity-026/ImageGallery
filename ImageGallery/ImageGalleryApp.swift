@@ -49,10 +49,10 @@ struct ImageGalleryApp: App {
     // V5.59-3: 单一 shared UserSettings 实例——@State 生命周期 = app 生命周期
     //   ContentView/ContentViewModel/SettingsView/menu commands 全部走这同一实例
     //   UserSettings.init() V5.58-1 从 UserDefaults 读 13 字段
-    @State private var sharedSettings = UserSettings()
+    @State var sharedSettings = UserSettings()
 
     // V5.60-7: ⌘? cheat sheet 状态——sheet 模式弹 KeyboardShortcutsSheet
-    @State private var showShortcutsSheet = false
+    @State var showShortcutsSheet = false
 
     init() {
         // V3.6.7: 显式 VersionedSchema + MigrationPlan
