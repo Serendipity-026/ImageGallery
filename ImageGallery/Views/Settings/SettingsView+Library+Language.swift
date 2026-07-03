@@ -173,9 +173,11 @@ struct LanguageSettingsView: View {
             title: Copy.settingsLanguageTitle,
             description: Copy.settingsLanguageSubtitle
         ) {
-            Picker("", selection: $settings.appLanguage) {
+            // V6.235 A.12 hotfix: UserSettings 真属性是 language: String (V6.131 P1-1),
+            //   Picker binding 要 $settings.language (String), tag 要 lang.rawValue 配对
+            Picker("", selection: $settings.language) {
                 ForEach(Language.allCases) { lang in
-                    Text(lang.displayName).tag(lang)
+                    Text(lang.displayName).tag(lang.rawValue)
                 }
             }
             .pickerStyle(.menu)

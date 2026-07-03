@@ -40,15 +40,19 @@ extension ImageGalleryApp {
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
                 }
-                // V6.12.16: App 语言——SettingsView picker 改 sharedSettings.appLanguage, 这里 .environment 注入 locale
+                // V6.12.16: App 语言——SettingsView picker 改 sharedSettings.language, 这里 .environment 注入 locale
                 //   所有 SwiftUI Text / Formatter / String(localized:) 自动跟随
                 //   V6.12.17 Copy 迁 NSLocalizedString 后, 整个 UI 文案会按选的语言显示
-                // V6.215: $sharedSettings.appLanguage 是 Binding<AppLanguage>, .localeId 需 unwrap
-                .environment(\.locale, Locale(identifier: sharedSettings.appLanguage.localeId))
+                // V6.215: $sharedSettings.language 是 Binding<String>, 直接用 .language 当 BCP 47 localeId
+                // V6.235 A.12 hotfix: UserSettings 真属性是 language: String (V6.131 P1-1, 跟 Language picker 配对),
+                //   已经是 BCP 47 格式 (Language.rawValue = "zh-Hans" / "en" 等), 直接做 localeId 用
+                //   原 appLanguage.appLanguage.localeId 是 V6.12.16 注释遗留, 实际 UserSettings 无此字段 (V6.131 后改名 language)
+                .environment(\.locale, Locale(identifier: sharedSettings.language))
                 // V6.95.2 (audit C24): 启动时 resolve 一次 bookmark, 缓存 path 给 SettingsView 显示
                 //   .task 在 view 第一次出现时跑一次; @MainActor 默认
                 .task {
                     // V6.215: resolveImportLocationBookmarkIfNeeded 是 instance func 不是 property, 不加 $
+                    // V6.235 A.12 hotfix: V6.169.1 搬 stored 时 method 误删, 已在 Settings+Bookmark.swift 补回; 调用要去 $ 加 ()
                     sharedSettings.resolveImportLocationBookmarkIfNeeded()
                 }
         }
