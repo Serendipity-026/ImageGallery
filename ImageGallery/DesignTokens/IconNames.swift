@@ -184,3 +184,4 @@ enum IconNames {
     static let star = "star"
     /// V6.233 A.11.2 加: 业务关键 LOW (MultiSelectDetailView — 标签, 跟 tag 配对)
     static let tagFill = "tag.fill"
+}
