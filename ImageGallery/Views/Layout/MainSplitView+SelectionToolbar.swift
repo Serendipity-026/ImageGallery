@@ -84,28 +84,12 @@ extension MainSplitView {
                 .disabled(selectionEmpty)
                 .help(selectionEmpty ? "请先选中照片" : "删除选中照片")
                 .accessibilityLabel(Copy.a11yToolbarDelete)
-                // V6.96.8 (P0-1): 预览 icon "eye" → "eye.fill"
-                //   macOS QuickLook 真版用 eye.fill (fill = "已查看" 状态)
-                //   outline 是 "未查看" — 用在 QuickLook 上下文语义错位
-                // V6.96.14: 预览 button 改 selectionEmpty 时也 disabled (跟导出/删除同步)
-                //   之前只 .disabled(!selectionSingle) — 0 选时 selectionSingle 是 false, 实际已经 disabled
-                //   显式 .disabled(selectionEmpty || !selectionSingle) 让 disabled 条件一目了然
-                // V6.263.1 hotfix: 撤回 V6.263 拆 selection 段 (export+delete+preview) 为 2 段 + Divider
-                //   原因: .automatic placement Divider 在 SwiftUI toolbar 内 0 视觉分组效果, 跟其他
-                //     .automatic segment 自动合并 — 反而让 selection 段内部 element 数从 1 变 3, 触发
-                //     MainSplitView.bodyContent closure #7 crash (.toolbar { toolbarContent() } 段)
-                //   修: 恢复 1 cluster (export+delete+preview) 3 button 4pt 紧贴 — 跟 Photos 真版
-                //     selection 段 (share+delete+eye) 1 cluster 1:1
-                //   视觉: [export] [delete] [preview] 4pt cluster 1 段
-                Button { toolbarActions.onQuickLook() } label: {
-                    // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                    Label(Copy.toolbarPreviewLabel, systemImage: IconNames.eyeFill)
-                }
-                .toolbarSymbolButton()
-                .disabled(selectionEmpty || !selectionSingle)
-                .help(selectionEmpty ? "请先选中照片" : !selectionSingle ? "只能预览单张照片" : "快速查看 (空格)")
-                .accessibilityLabel(Copy.a11yToolbarPreview)
             }
         }
+        // V6.264: preview 抽到独立 previewSection() (toolbarContent 装配层)
+        //   0 selection 段 func 内部拆段 — 避免 V6.263/2 段 func 内部 NSToolbarBridge 渲染异常
+        //   范式: selection 段保持 1 cluster 2 button (export+delete) 4pt 紧贴 — Photos 真版 selection 段
+        //     (share+delete) 1:1, preview 独立段在 toolbarContent 装配层插 1pt×18pt Divider
+        //   满足用户 "(导出、删除) 视觉分组、(快速查看) 视觉分组" 需求
     }
 }

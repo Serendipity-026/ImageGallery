@@ -24,7 +24,17 @@ extension MainSplitView {
         //   原 3 ToolbarItem (sidebar toggle + back/forward HStack + nav→selection Divider)
         //   合并成 1 个 navigationSection() 调用 — 顶层 items 从 13 降到 2
         navigationSection()
+        // V6.264 (P1 toolbar 视觉分组续): selection 段 (export+delete) 1 cluster 4pt 紧贴
         selectionSection()
+        // V6.264: selection 段 ↔ preview 段间 visible Divider (.automatic 跟 V6.96.7 既有段间 Divider 范式一致)
+        //   之前 V6.262.1 删了 selection↔zoom 1pt×18pt Divider, 但 V6.264 拆出 preview 段后需要新 Divider
+        //   视觉: [export] [delete] | [preview] — 2 cluster 视觉分组
+        ToolbarItem(placement: .automatic) {
+            Divider()
+                .frame(width: 1, height: 18)
+                .overlay(.tertiary.opacity(0.35))
+        }
+        previewSection()
         // V6.262.1 (P0 #2 zoom 段去 Divider): 删 selection↔zoom 1pt×18pt Divider
         //   之前 V6.96.7: 加 Divider 让 zoom 段独立 cluster
         //   重新对比 Photos 真版 macOS Sonoma+ (2026-07-03 截图实测):
@@ -37,12 +47,12 @@ extension MainSplitView {
         //   0 业务代码改动 (zoom 行为 0 改, segment separator 视觉规范 0 改)
         // V6.96.4: zoom 段移到 filter 段前面 — 视觉顺序: 选择 (左) → 缩放 (中左) → 视图 (中) → 导入 (右)
         layoutSection()
-        // V6.96.7: zoom 跟 filter 中间 visible Divider
-        ToolbarItem(placement: .automatic) {
-            Divider()
-                .frame(width: 1, height: 18)
-                .overlay(.tertiary.opacity(0.35))
-        }
+        // V6.264 (P1 toolbar 视觉分组续): 删 zoom↔filter 1pt×18pt Divider
+        //   之前 V6.96.7: zoom 跟 filter 中间加 visible Divider 视觉分组
+        //   跟 V6.262.1 (P0 #2) 删 selection↔zoom Divider 守则一致 — 段间 native 8pt SwiftUI segment gap
+        //   Photos 真版 (macOS Sonoma+) 实测: 段间 0 visible Divider, 全部走 native segment gap
+        //   删 Divider 让 toolbarContent 顶层 element 9 + 2 (preview Divider + previewSection) = 11 → 10
+        //     满足 @ToolbarContentBuilder buildBlock 0-10 限制
         filterSection()
         // V6.96.15 (P0-3): moreMenuSection — Photos 真版 toolbar 最右 ... 菜单
         //   Photos 真版: toolbar 末尾有 ellipsis.circle Menu button,装未暴露的操作
