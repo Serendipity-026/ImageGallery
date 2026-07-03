@@ -52,7 +52,7 @@ struct StorageErrorBanner: View {
             Button {
                 onRetry()
             } label: {
-                Label(Copy.storageRetry, systemImage: "arrow.clockwise")
+                Label(Copy.storageRetry, systemImage: IconNames.arrowClockwise)
                     .font(Typography.caption.weight(.medium))
                     .foregroundStyle(.white)
                     .padding(.horizontal, Spacing.sm)
@@ -72,7 +72,7 @@ struct StorageErrorBanner: View {
             Button {
                 onDismiss()
             } label: {
-                Image(systemName: "xmark")
+                Image(systemName: IconNames.xmark)
                     .font(Typography.chromeCloseIcon)
                     .foregroundStyle(.white)
                     .frame(width: 24, height: 24)

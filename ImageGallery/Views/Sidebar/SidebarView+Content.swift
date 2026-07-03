@@ -80,7 +80,7 @@ extension SidebarView {
                         smartFolderRow(sf)
                     }
                     SidebarFooterButton(action: onCreateSmartFolder) {
-                        Label(Copy.sidebarNewSmartFolder, systemImage: "sparkles")
+                        Label(Copy.sidebarNewSmartFolder, systemImage: IconNames.sparkles)
                     }
                 } label: {
                     SidebarSectionHeader(Copy.sidebarSectionSmartFolders, isExpanded: $isSmartFoldersExpanded)
@@ -99,7 +99,7 @@ extension SidebarView {
                         newFolderName = ""
                         showingNewFolderAlert = true
                     } label: {
-                        Label(Copy.newFolder, systemImage: "plus.circle")
+                        Label(Copy.newFolder, systemImage: IconNames.plusCircle)
                     }
                 } label: {
                     SidebarSectionHeader(Copy.sidebarSectionFolders, isExpanded: $isFoldersExpanded)
@@ -133,7 +133,7 @@ extension SidebarView {
                     newTagName = ""
                     showingNewTagAlert = true
                 } label: {
-                    Label(Copy.newTag, systemImage: "plus.circle")
+                    Label(Copy.newTag, systemImage: IconNames.plusCircle)
                 }
             } label: {
                 SidebarSectionHeader(Copy.sidebarSectionTags, isExpanded: $isTagsExpanded)

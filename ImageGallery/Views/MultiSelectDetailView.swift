@@ -41,7 +41,7 @@ struct MultiSelectDetailView: View {
             //   改: count 改 Typography.title (22pt semibold) — 跟 checkmark 视觉锤统一
             //   Typography.title = Font.title2 + semibold, 视觉重量比 medium 更强, 适合"主信息"计数
             VStack(spacing: Spacing.xs) {
-                Image(systemName: "checkmark.circle.fill")
+                Image(systemName: IconNames.checkmarkCircleFill)
                     .font(Typography.title)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.tint)
@@ -68,7 +68,7 @@ struct MultiSelectDetailView: View {
                         Button {
                             onMove(nil)
                         } label: {
-                            Label(Copy.removeFromFolder, systemImage: "tray")
+                            Label(Copy.removeFromFolder, systemImage: IconNames.tray)
                         }
                         Divider()
                         ForEach(folders) { folder in
@@ -95,7 +95,7 @@ struct MultiSelectDetailView: View {
                             Button {
                                 onAddTag(tag)
                             } label: {
-                                Label(tag.name, systemImage: "tag.fill")
+                                Label(tag.name, systemImage: IconNames.tagFill)
                             }
                         }
                     } label: {
@@ -116,7 +116,7 @@ struct MultiSelectDetailView: View {
                         Button {
                             onBatchSetRating(n)
                         } label: {
-                            Label(Copy.ratingStars(n), systemImage: n == 5 ? IconNames.starFill : "star")
+                            Label(Copy.ratingStars(n), systemImage: n == 5 ? IconNames.starFill : IconNames.star)
                         }
                     }
                     Divider()
@@ -127,7 +127,7 @@ struct MultiSelectDetailView: View {
                     }
                 } label: {
                     HStack {
-                        Label(Copy.ratingCategory, systemImage: "star")
+                        Label(Copy.ratingCategory, systemImage: IconNames.star)
                         Spacer()
                     }
                 }

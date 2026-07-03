@@ -80,7 +80,7 @@ extension ImmersivePhotoView {
                         Button {
                             NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
                         } label: {
-                            Label(Copy.immersiveRevealInFinder, systemImage: "folder")
+                            Label(Copy.immersiveRevealInFinder, systemImage: IconNames.folder)
                                 .font(Typography.body.weight(.medium))
                                 .padding(.horizontal, Spacing.md)
                                 .frame(height: WindowModeMetrics.retryButtonHeight)
@@ -157,7 +157,7 @@ extension ImmersivePhotoView {
                 //   上下 chrome 浮岛间距收紧 — Photos 真版 immersive chrome 间距 12pt
                 //   16pt 偏松, 两个 pill 之间留白过大
                 VStack(spacing: Spacing.md) {
-                        Image(systemName: "exclamationmark.triangle")
+                        Image(systemName: IconNames.exclamationmarkTriangle)
                             .font(Typography.emptyStateIconLarge)
                             .foregroundStyle(.white.opacity(0.7))
                         Text(Copy.immersiveLoadFailedSubtitle)
@@ -178,7 +178,7 @@ extension ImmersivePhotoView {
                                 loadProgress = 0
                                 retryNonce &+= 1
                             } label: {
-                                Label(Copy.immersiveRetry, systemImage: "arrow.clockwise")
+                                Label(Copy.immersiveRetry, systemImage: IconNames.arrowClockwise)
                                     .font(Typography.body.weight(.medium))
                                     .padding(.horizontal, Spacing.md)
                                     .frame(height: WindowModeMetrics.retryButtonHeight)
@@ -194,7 +194,7 @@ extension ImmersivePhotoView {
                             Button {
                                 NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
                             } label: {
-                                Label(Copy.immersiveRevealInFinder, systemImage: "folder")
+                                Label(Copy.immersiveRevealInFinder, systemImage: IconNames.folder)
                                     .font(Typography.body.weight(.medium))
                                     .padding(.horizontal, Spacing.md)
                                     .frame(height: WindowModeMetrics.retryButtonHeight)

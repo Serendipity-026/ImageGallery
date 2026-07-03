@@ -18,7 +18,7 @@ extension ActiveFiltersBar {
             Text(label)
                 .font(Typography.caption)
             Button(action: onRemove) {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: IconNames.xmarkCircleFill)
                     .font(Typography.caption2)
                     .foregroundStyle(.secondary)
             }

@@ -40,7 +40,7 @@ internal struct DetailInfoCard: View {
                     Button {
                         onRenameTap()
                     } label: {
-                        Image(systemName: "pencil")
+                        Image(systemName: IconNames.pencil)
                             .font(Typography.body)
                     }
                     .buttonStyle(.borderless)

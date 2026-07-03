@@ -29,7 +29,7 @@ internal struct DetailTagsCard: View {
                     Button {
                         onAddTagTap()
                     } label: {
-                        Image(systemName: "plus.circle")
+                        Image(systemName: IconNames.plusCircle)
                             .font(Typography.body)
                             .foregroundStyle(.tint)
                     }
@@ -39,7 +39,7 @@ internal struct DetailTagsCard: View {
 
                 if photo.tags.isEmpty {
                     HStack {
-                        Image(systemName: "tag")
+                        Image(systemName: IconNames.tag)
                             .font(Typography.caption)
                             .foregroundStyle(.tertiary)
                         Text(Copy.addTagHint)

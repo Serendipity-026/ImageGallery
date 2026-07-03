@@ -50,7 +50,7 @@ struct TrashDetailView: View {
         VStack(spacing: Spacing.lg) {
             // ─── 状态区 ───
             VStack(spacing: Spacing.xs) {
-                Image(systemName: "trash")
+                Image(systemName: IconNames.trash)
                     .font(Typography.title)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.tint)

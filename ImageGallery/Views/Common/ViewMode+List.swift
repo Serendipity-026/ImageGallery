@@ -77,7 +77,7 @@ struct PhotoListRow: View {
                     RoundedRectangle(cornerRadius: Radius.sm)
                         .fill(Palette.cellEmpty)
                         .overlay {
-                            Image(systemName: "photo")
+                            Image(systemName: IconNames.photo)
                                 .foregroundStyle(.secondary)
                                 .font(Typography.body)
                         }
@@ -91,7 +91,7 @@ struct PhotoListRow: View {
             )
             .overlay {
                 if isInMultiSelect {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(systemName: IconNames.checkmarkCircleFill)
                         .font(Typography.body)
                         .foregroundStyle(.white, Color.accentColor)
                         .background(

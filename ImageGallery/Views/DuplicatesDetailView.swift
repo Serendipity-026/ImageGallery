@@ -56,7 +56,7 @@ struct DuplicatesDetailView: View {
                 Button {
                     onKeepNewestPerGroup()
                 } label: {
-                    Label(Copy.keepNewestPerGroup, systemImage: "checkmark.circle")
+                    Label(Copy.keepNewestPerGroup, systemImage: IconNames.checkmarkCircle)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)

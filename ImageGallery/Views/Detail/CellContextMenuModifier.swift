@@ -101,7 +101,7 @@ struct CellContextMenuModifier: ViewModifier {
                     Label(Copy.markupMenu, systemImage: IconNames.pencilTipCropCircle)
                 }
             } label: {
-                Label(Copy.contextMenuViewSubmenu, systemImage: "eye")
+                Label(Copy.contextMenuViewSubmenu, systemImage: IconNames.eye)
             }
 
             // MARK: - V6.29.3: 编辑组 — 数据操作 (移动 + 标签 + 复制 + Finder)
@@ -111,7 +111,7 @@ struct CellContextMenuModifier: ViewModifier {
                         photo.folder = nil
                         modelContext.saveWithLog()
                     } label: {
-                        Label(Copy.removeFromFolder, systemImage: "tray")
+                        Label(Copy.removeFromFolder, systemImage: IconNames.tray)
                     }
                     if !folders.isEmpty {
                         Divider()
@@ -193,7 +193,7 @@ struct CellContextMenuModifier: ViewModifier {
                 item: photo.fileURL,
                 preview: SharePreview(
                     photo.filename,
-                    image: Image(systemName: "photo")
+                    image: Image(systemName: IconNames.photo)
                 )
             ) {
                 Label(Copy.contextMenuShare, systemImage: IconNames.squareAndArrowUp)

@@ -28,7 +28,7 @@ internal struct DetailOperationsCard: View {
                     onDelete()
                 } label: {
                     HStack(spacing: Spacing.xs) {
-                        Image(systemName: "trash")
+                        Image(systemName: IconNames.trash)
                         Text(Copy.delete)
                             .lineLimit(1)
                     }

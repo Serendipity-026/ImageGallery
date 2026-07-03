@@ -156,5 +156,31 @@ enum IconNames {
     /// V6.95.53 P5 加: 警告/warning icon (三角形 exclamation)
     /// V6.97.0 test-fix: 补 static let 定义
     static let exclamationmarkTriangle = "exclamationmark.triangle"
-}
-
+    /// V6.233 A.11.2 加: 跨 2 file MED (MainSplitView+ImportToolbar / MainSplitView+Toolbar)
+    static let ellipsisCircle = "ellipsis.circle"
+    /// V6.233 A.11.2 加: 跨 2 file MED (CellContextMenuModifier / MultiSelectDetailView)
+    static let tray = "tray"
+    /// V6.233 A.11.2 加: 跨 2 file MED (ImmersivePhotoView+Chrome / StorageErrorBanner)
+    static let xmark = "xmark"
+    /// V6.233 A.11.2 加: 业务关键 LOW (DuplicatesDetailView — 跟 checkmarkCircleFill 配对)
+    static let checkmarkCircle = "checkmark.circle"
+    /// V6.233 A.11.2 加: 业务关键 LOW (PhotoThumbnailView+Body — 时间相关)
+    static let clock = "clock"
+    /// V6.233 A.11.2 加: 业务关键 LOW (MarkupSheet+Sheet — 笔工具)
+    static let eraser = "eraser"
+    /// V6.233 A.11.2 加: 业务关键 LOW (CellContextMenuModifier — 预览)
+    static let eye = "eye"
+    /// V6.233 A.11.2 加: 业务关键 LOW (MainSplitView+SelectionToolbar — 显隐)
+    static let eyeFill = "eye.fill"
+    /// V6.233 A.11.2 加: 业务关键 LOW (MainSplitView+ImportToolbar — 收藏)
+    static let heart = "heart"
+    /// V6.233 A.11.2 加: 业务关键 LOW (MarkupSheet+Sheet — 高亮笔)
+    static let highlighter = "highlighter"
+    /// V6.233 A.11.2 加: 业务关键 LOW (SettingsView+About — home)
+    static let house = "house"
+    /// V6.233 A.11.2 加: 业务关键 LOW (DetailInfoCard — 编辑, 跟 pencilTip 配对)
+    static let pencil = "pencil"
+    /// V6.233 A.11.2 加: 业务关键 LOW (MultiSelectDetailView — 评分, 跟 starFill 配对)
+    static let star = "star"
+    /// V6.233 A.11.2 加: 业务关键 LOW (MultiSelectDetailView — 标签, 跟 tag 配对)
+    static let tagFill = "tag.fill"

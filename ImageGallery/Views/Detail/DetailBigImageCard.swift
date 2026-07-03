@@ -60,7 +60,7 @@ internal struct DetailBigImageCard: View {
                 //   现在: icon + 1 行 caption ('无法读取文件') + 1 个 button (NSWorkspace.open photo.fileURL.dirname)
                 //   Photos 真版 detail panel 错误态: icon + reason + recovery action
                 VStack(spacing: Spacing.md) {
-                    Image(systemName: "exclamationmark.triangle")
+                    Image(systemName: IconNames.exclamationmarkTriangle)
                         .font(Typography.emptyStateIcon)
                         .foregroundStyle(.tertiary)
                     Text(Copy.detailLoadFailed)

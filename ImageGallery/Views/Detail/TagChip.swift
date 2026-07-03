@@ -39,7 +39,7 @@ struct TagChip: View {
             Button {
                 onRemove()
             } label: {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: IconNames.xmarkCircleFill)
                     .font(Typography.caption2)
                     .foregroundStyle(isHovered ? tagColor : .secondary)
             }

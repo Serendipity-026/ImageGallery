@@ -80,7 +80,7 @@ extension PhotoCellContent {
                         .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.thumb))
                 } else {
-                    Image(systemName: "photo")
+                    Image(systemName: IconNames.photo)
                         .font(Typography.title)
                         .foregroundStyle(.secondary)
                 }
@@ -196,7 +196,7 @@ extension PhotoCellContent {
                 .inset(by: inset)
                 .stroke(Color.accentColor.opacity(0.9), lineWidth: state.borderWidth)
             if state.showsCheckmark {
-                Image(systemName: "checkmark.circle.fill")
+                Image(systemName: IconNames.checkmarkCircleFill)
                     .font(Typography.detailCount)
                     .foregroundStyle(.white, Color.accentColor)
                     .background(Circle().fill(.background).padding(Spacing.xs))

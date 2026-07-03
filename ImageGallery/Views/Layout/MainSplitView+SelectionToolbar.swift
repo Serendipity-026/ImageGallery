@@ -51,7 +51,7 @@ extension MainSplitView {
             HStack(spacing: 4) {
                 Button { toolbarActions.onExport() } label: {
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                    Label("导出", systemImage: "square.and.arrow.up")
+                    Label("导出", systemImage: IconNames.squareAndArrowUp)
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty)
@@ -65,7 +65,7 @@ extension MainSplitView {
                 //     跟 V6.96.10 import cancel button (也改 .destructive role) 范式统一
                 //   视觉对比: 之前 (trash 走 .primary, 跟 export/quicklook 同色) -> 现在 (trash idle 走 .red, 视觉锤强)
                 Button(role: .destructive) { toolbarActions.onDelete() } label: {
-                    Label("删除", systemImage: "trash")
+                    Label("删除", systemImage: IconNames.trash)
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty)
@@ -79,7 +79,7 @@ extension MainSplitView {
                 //   显式 .disabled(selectionEmpty || !selectionSingle) 让 disabled 条件一目了然
                 Button { toolbarActions.onQuickLook() } label: {
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                    Label("预览", systemImage: "eye.fill")
+                    Label("预览", systemImage: IconNames.eyeFill)
                 }
                 .toolbarSymbolButton()
                 .disabled(selectionEmpty || !selectionSingle)

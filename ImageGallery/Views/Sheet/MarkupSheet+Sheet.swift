@@ -125,10 +125,10 @@ struct MarkupSheet: View {
                 Image(systemName: IconNames.pencilTip).foregroundColor(selectedTool == .pen ? .accentColor : .primary)
             }.buttonStyle(.plain).help(Copy.markupTool("pen"))
             Button { canvas.currentTool = .marker } label: {
-                Image(systemName: "highlighter").foregroundColor(selectedTool == .marker ? .accentColor : .primary)
+                Image(systemName: IconNames.highlighter).foregroundColor(selectedTool == .marker ? .accentColor : .primary)
             }.buttonStyle(.plain).help(Copy.markupTool("marker"))
             Button { canvas.currentTool = .eraser } label: {
-                Image(systemName: "eraser").foregroundColor(selectedTool == .eraser ? .accentColor : .primary)
+                Image(systemName: IconNames.eraser).foregroundColor(selectedTool == .eraser ? .accentColor : .primary)
             }.buttonStyle(.plain).help(Copy.markupTool("eraser"))
             Divider().frame(height: 20)
             // V6.94.1: in-sheet 局部 undo button — 撤销最后一笔 (不动 SwiftData undo)

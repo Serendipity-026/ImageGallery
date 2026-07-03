@@ -45,7 +45,7 @@ struct AboutSettingsView: View {
                     // V6.88.4: projectHomepage row — icon "house" + title + arrow
                     safeExternalLink(SettingsLinks.projectHomepage) {
                         HStack(spacing: Spacing.sm) {
-                            Image(systemName: "house")
+                            Image(systemName: IconNames.house)
                                 .foregroundStyle(.secondary)
                             Text(Copy.settingsProjectHomepage)
                                 .foregroundStyle(.primary)

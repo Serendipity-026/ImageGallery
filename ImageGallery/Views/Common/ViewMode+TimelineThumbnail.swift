@@ -41,7 +41,7 @@ struct TimelineThumbnail: View {
                 RoundedRectangle(cornerRadius: Radius.sm)
                     .fill(Palette.cellEmpty)
                     .overlay {
-                        Image(systemName: "photo")
+                        Image(systemName: IconNames.photo)
                             .foregroundStyle(.secondary)
                             .font(Typography.body)
                     }
@@ -59,7 +59,7 @@ struct TimelineThumbnail: View {
                 let strong = Surface.selectedStrong(for: scheme)
                 RoundedRectangle(cornerRadius: Radius.sm)
                     .fill(strong)
-                Image(systemName: "checkmark.circle.fill")
+                Image(systemName: IconNames.checkmarkCircleFill)
                     .font(Typography.body)
                     .foregroundStyle(.white, Color.accentColor)
                     .background(

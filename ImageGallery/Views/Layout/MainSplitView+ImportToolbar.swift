@@ -87,7 +87,7 @@ extension MainSplitView {
                 //   value: favTick — 每次 toggle 触发 bounce
                 //   Photos 真版: heart icon bounce on toggle (Sonoma+ 实测)
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                Label("收藏", systemImage: "heart")
+                Label("收藏", systemImage: IconNames.heart)
                     .symbolEffect(.bounce.down, value: favTick)
             }
             .toolbarSymbolButton()
@@ -116,7 +116,7 @@ extension MainSplitView {
                 //   修 V6.96.32 设计的"双 Button bounce 视觉锤" 实际 0 生效 dead code
                 //   视觉: share + cancel-import 在 importProgress 0->>0 (开始) 跟 >0->0 (完成/取消) 时同时 bounce
                 Button(role: .destructive) { toolbarActions.onImportCancel() } label: {
-                    Label("取消导入", systemImage: "xmark.circle.fill")
+                    Label("取消导入", systemImage: IconNames.xmarkCircleFill)
                         .symbolEffect(.bounce.down, value: importTick)
                 }
                 .toolbarSymbolButton()
@@ -125,7 +125,7 @@ extension MainSplitView {
             } else {
                 Button { toolbarActions.onImport() } label: {
                     // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                    Label("导入", systemImage: "square.and.arrow.down")
+                    Label("导入", systemImage: IconNames.squareAndArrowDown)
                 }
                 .toolbarSymbolButton()
                 .help("导入 (⌘O)")
@@ -158,7 +158,7 @@ extension MainSplitView {
                 Button {
                     toolbarActions.onRevealInFinder()
                 } label: {
-                    Label(Copy.revealInFinder, systemImage: "folder")
+                    Label(Copy.revealInFinder, systemImage: IconNames.folder)
                 }
                 .disabled(selectionEmpty)
                 Divider()
@@ -180,7 +180,7 @@ extension MainSplitView {
                 //   替代方案否决: ⇧⌘M 快捷键 — 需要额外 keyboardShortcut 绑定, 跨 menu/View 多处
                 //     单 toolbar polish 加 1 个全 app 快捷键 scope 太大, 留 V1.1 单独 PR
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                Label("更多", systemImage: "ellipsis.circle")
+                Label("更多", systemImage: IconNames.ellipsisCircle)
                     .symbolEffect(.bounce.down, options: .nonRepeating)
             }
             .help("更多操作")

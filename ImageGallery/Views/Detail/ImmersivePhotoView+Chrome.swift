@@ -104,7 +104,7 @@ extension ImmersivePhotoView {
             Button {
                 onDismiss()
             } label: {
-                Image(systemName: "xmark")
+                Image(systemName: IconNames.xmark)
                     .font(Typography.chromeCloseIcon)
                     .foregroundStyle(.white)
                     .frame(width: LayoutMetrics.iconMd, height: LayoutMetrics.iconMd)

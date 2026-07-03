@@ -82,7 +82,7 @@ import SwiftUI
         style: .destructive,
         primaryAction: EmptyStateView.Action(
             label: "重试",
-            systemImage: "arrow.clockwise"
+            systemImage: IconNames.arrowClockwise
         ) {}
     )
     .frame(width: SheetMetrics.standardWidth, height: SheetMetrics.standardHeight)

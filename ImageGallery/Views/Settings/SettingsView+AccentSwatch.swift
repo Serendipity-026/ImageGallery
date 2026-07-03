@@ -26,7 +26,7 @@ struct AccentSwatch: View {
                         .fill(accent.color)
                         .frame(width: LayoutMetrics.buttonMd, height: LayoutMetrics.buttonMd)
                     if isSelected {
-                        Image(systemName: "checkmark")
+                        Image(systemName: IconNames.checkmark)
                             .font(Typography.headline)
                             .foregroundStyle(.white)
                     }
