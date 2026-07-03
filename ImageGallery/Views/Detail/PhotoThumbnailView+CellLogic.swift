@@ -68,7 +68,7 @@ extension PhotoCellContent {
     ///   - debounce 0.3s: 鼠标划过不算, 真 hover 才预热
     ///   - 预热用 ThumbnailCache 缓存 (跟 thumbnail 共享 NSCache, 走 LRU)
     ///   - cancel 任务: photo.id 变化 / cell 消失 (Task 自动取消)
-    private func scheduleHoverWarmup() async {
+    func scheduleHoverWarmup() async {
         do {
             try await Task.sleep(nanoseconds: 300_000_000)  // 0.3s debounce
         } catch {
@@ -95,13 +95,13 @@ extension PhotoCellContent {
 //
 
     /// V3.6.6: 距离永久删除的剩余天数
-    private var daysLeft: Int? {
+    var daysLeft: Int? {
         PhotoStats.daysUntilPurge(trashedAt: photo.trashedAt, retentionDays: retentionDays)
     }
 
     /// V4.1.0 NEW: 剩余天数 badge 颜色编码
     /// - ≤3 红 / 4-7 橙 / 8-14 黄 / >14 灰
-    private func daysLeftBadgeColor(days: Int) -> BadgeColor {
+    func daysLeftBadgeColor(days: Int) -> BadgeColor {
         if days <= 3 {
             return BadgeColor(foreground: .white, background: Palette.destructive)
         } else if days <= 7 {
@@ -115,7 +115,7 @@ extension PhotoCellContent {
     }
 
     /// V3.6.10: hover tooltip
-    private var tooltipText: String {
+    var tooltipText: String {
         var parts: [String] = [photo.filename]
         if photo.width > 0 && photo.height > 0 {
             parts.append("\(photo.width) × \(photo.height)")
@@ -129,7 +129,7 @@ extension PhotoCellContent {
     // V6.95.53 (V-7 P3 a11y 5): cell a11y label — 综合 filename + rating + state
     //   VoiceOver 一次念完整个 cell (避免逐个 Image/Text/Badge 分开念)
     //   包含: 文件名 + 评分 (1-5 或 0=无) + 选中态 + 回收站态
-    private var photoA11yLabel: String {
+    var photoA11yLabel: String {
         var parts: [String] = [photo.filename]
         if photo.rating > 0 {
             parts.append("评分 \(photo.rating) 星")
@@ -155,7 +155,7 @@ extension PhotoCellContent {
         return .none
     }
 
-    private var aspectRatio: CGFloat {
+    var aspectRatio: CGFloat {
         if photo.width > 0 && photo.height > 0 {
             return CGFloat(photo.width) / CGFloat(photo.height)
         }
@@ -164,7 +164,7 @@ extension PhotoCellContent {
 
     @ViewBuilder
 
-    private func makeDragPayload() -> PhotoDragItem {
+    func makeDragPayload() -> PhotoDragItem {
         // V6.95.51: 删多选分支的 count + fileURLs 字段 (P3 dead field, 0 reader)
         //   之前 V3.7.2 历史 bug: 多选时 fileURLs 传的是 [photo.fileURL] (单 cell URL), 不是 selectedURLs
         //     — 但字段本身 0 reader, bug 无影响, 现已删

@@ -78,7 +78,7 @@ struct PhotoCellContent: View {  // V6.169.4: 改 internal 跨 +CellView 等 ext
     @FocusState var isFocused: Bool
     // V6.65 (Wave 2): hover lift 1.02 + Elevation.subtle → prominent 渐变
     //   Photos.app Sonoma+ 实测: hover 时 cell 微 scale + 阴影加深
-    @State private var isHovered: Bool = false
+    @State var isHovered: Bool = false
     // V6.95.18 (V-5 P2 T11): 拖拽 source 视觉隐藏 (按下时)
     //   Photos.app 真版: 拖出时源 cell 半透明 "被拿起" 感
     //   SwiftUI 限制: .draggable 不暴露 drag session 起始/结束回调
@@ -87,7 +87,7 @@ struct PhotoCellContent: View {  // V6.169.4: 改 internal 跨 +CellView 等 ext
     //     - .onEnded { if isPressing { isPressing = false } }
     //   只在 selection.contains(photo.id) 启用 — 审计建议 (拖拽中) 视觉隐藏
     //   未选 cell 拖 = marquee 选区 (V6.22.8 conditional .draggable 设计)
-    @State private var isPressing: Bool = false
+    @State var isPressing: Bool = false
     // V6.38.1 (Phase 1): onDelete + showingDeleteConfirm 移除 — 删除不再从 cell 触发
     //   之前 V5.30 加: cell context menu Delete 按钮 → confirmationDialog
     //   现在: 删除从右键菜单搬到 ⌘⌫ (Photos.app 范式), 直接走 model.grid.handleDelete() → batchDeleteConfirm / deleteSinglePhoto

@@ -37,7 +37,7 @@ extension PhotoCellContent {
     //        保留 1° 倾斜 + Elevation.dragging 阴影 — Photos 真版 "卡片堆" 视觉
     //   单选维持原状 (1 张图 + 1° 倾斜), 0 视觉回归
     @ViewBuilder
-    private var dragPreview: some View {
+    var dragPreview: some View {
         VStack(spacing: Spacing.xs) {
             ZStack {
                 if dragCount > 1 {
@@ -105,13 +105,13 @@ extension PhotoCellContent {
     //   跟 V6.22.7 抽 imageOrPlaceholder 防 type-check timeout 范式一致
     //   之前 V6.137.1 抽 imageOrPlaceholder 时没把 .background 一起抽, 现在 cell body (PhotoThumbnailView+Body.swift 257 行) +
     //   imageOrPlaceholder (60 行) 共同触发 timeout, 拆出来让 imageOrPlaceholder 短一些
-    private var cellBackground: some View {
+    var cellBackground: some View {
         RoundedRectangle(cornerRadius: Radius.lg)
             .fill(Surface.elevated)
             .opacity(0)
     }
 
-    private var imageOrPlaceholder: some View {
+    var imageOrPlaceholder: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             Group {
@@ -146,7 +146,7 @@ extension PhotoCellContent {
     /// V6.247 A.24 hotfix: 抽 failureContent — .overlay { VStack { Image + Text } } view builder 嵌套拆走
     ///   之前 inline 在 failurePlaceholder, 跟外层 RoundedRectangle + .aspectRatio + .foregroundStyle + .contentShape + .onTapGesture + .help + .overlay 共同触发 SwiftUI type-checker 退化
     ///   跟 V6.22.7 / V6.238 / V6.239 / V6.242+243 / V6.244 / V6.245 / V6.246 范式续
-    private var failureContent: some View {
+    var failureContent: some View {
         VStack(spacing: Spacing.xs) {
             // V6.95.16: isRetrying 时 icon 改 arrow.triangle.2.circlepath
             Image(systemName: isRetrying ? IconNames.arrowTriangle2Circlepath : IconNames.arrowClockwiseCircle)
@@ -158,7 +158,7 @@ extension PhotoCellContent {
         .foregroundStyle(.secondary)
     }
 
-    private var failurePlaceholder: some View {
+    var failurePlaceholder: some View {
         RoundedRectangle(cornerRadius: Radius.lg)
             .fill(.quaternary)
             .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fill)
@@ -173,7 +173,7 @@ extension PhotoCellContent {
 
     /// V6.242 A.19 hotfix: 抽 loadingPlaceholder — 加载中 shimmer placeholder (跟 failurePlaceholder 配对)
     ///   之前 inline 在 imageOrPlaceholder L152-157, 跟 failurePlaceholder 一起抽, 让 imageOrPlaceholder 短一些
-    private var loadingPlaceholder: some View {
+    var loadingPlaceholder: some View {
         RoundedRectangle(cornerRadius: Radius.lg)
             .fill(.quaternary)
             .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fill)
@@ -194,17 +194,17 @@ extension PhotoCellContent {
     /// V6.239 A.16 hotfix: 抽 cell border overlay — 单一 RoundedRectangle.stroke
     ///   之前在 loadedImageView 内部 .overlay { RoundedRectangle.stroke(...) }
     ///   view builder 嵌套触发 type-check timeout
-    private var cellBorderOverlay: some View {
+    var cellBorderOverlay: some View {
         RoundedRectangle(cornerRadius: Radius.lg)
             .stroke(Color.primary.opacity(0.15), lineWidth: BorderWidth.selected)
     }
 
     @ViewBuilder
-    private func loadedImageView(_ nsImage: NSImage) -> some View {
+    func loadedImageView(_ nsImage: NSImage) -> some View {
         // V6.247 A.24 hotfix: 删 trashAdjustedImage helper, 内联 AnyView if/else
         //   V6.245 返 AnyView 调在 Image receiver 上下文, SwiftUI 推断成 Image.saturation()/opacity() chain 仍报 'some View to Image'
         //   内联后 SwiftUI 直接看到 AnyView type, 0 嵌套推断
-        let baseImage: Image = Image(nsImage: nsImage)
+        let baseImage = Image(nsImage: nsImage)
             .resizable()
             // V5.99: 8pt → 12pt 圆角
             .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
@@ -232,7 +232,7 @@ extension PhotoCellContent {
 
     /// V3.6.51: cell 选中视觉的单一 overlay
     @ViewBuilder
-    private var cellSelectionOverlay: some View {
+    var cellSelectionOverlay: some View {
         let state = selectionState
         let inset = state.borderWidth / 2
         let overlayRadius = max(0, Radius.lg - inset)
