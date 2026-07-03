@@ -111,6 +111,12 @@ extension View {
                 self.onReceive(NotificationCenter.default.publisher(for: .emptyTrashRequested)) { _ in
                     model.grid.emptyTrash()
                 }
+                // V6.290 (P1 polish): 顶部菜单栏 File > Import... — 调 importVM.startImport()
+                //   跟 .emptyTrashRequested 同 pattern (V6.39.0 范式)
+                //   startImport 内部走 NSOpenPanel, 跟 PhotoGridEmptyState onImport 同路径
+                self.onReceive(NotificationCenter.default.publisher(for: .importRequested)) { _ in
+                    model.importVM.startImport()
+                }
                 self.onReceive(NotificationCenter.default.publisher(for: .quickLookRequested)) { _ in
                     model.grid.showQuickLook()
                 }

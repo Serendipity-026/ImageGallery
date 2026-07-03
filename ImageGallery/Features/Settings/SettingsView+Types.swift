@@ -98,4 +98,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 // MARK: - V6.39.0: NotificationCenter 事件
 extension Notification.Name {
     static let emptyTrashRequested = Notification.Name("settings.emptyTrashRequested")
+    // V6.290 (P1 polish): 顶部菜单栏 File > Import... 项 — 通知 ContentView 触发 importVM.startImport()
+    //   跟 .emptyTrashRequested 同 pattern (V6.39.0 范式)
+    //   ⌘O 快捷键在 ImageGalleryApp+Body.swift CommandGroup 内绑 (跟 ⌘⇧N new folder 范式一致)
+    static let importRequested = Notification.Name("menu.importRequested")
 }

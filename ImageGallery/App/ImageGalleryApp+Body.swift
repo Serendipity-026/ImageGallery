@@ -101,6 +101,16 @@ extension ImageGalleryApp {
             //   点击 → NSWorkspace.activateFileViewerSelecting 在 Finder 中揭示
             // V6.62 (P4.13): 删空 CommandGroup(replacing: .newItem) { } (-3 LOC dead code) — 默认 New 已替换
             CommandGroup(after: .newItem) {
+                // V6.290 (P1 polish): File > Import... — 顶部菜单栏加导入入口
+                //   之前 V6.283 删 toolbar import button, V6.289 删 toolbar progressSection
+                //   替代入口: ⌘O 快捷键 + drag-drop + File 菜单 Open (NSWorkspace) + 空 grid CTA
+                //   现在: 加 File > Import... 菜单项 (Photos 真版范式 — File menu 都有 Import...)
+                //   ⌘O 跟 PhotoGridEmptyState V6.21.4 CTA 同 shortcut — 统一快捷键
+                //   通知 .importRequested → ContentView+LifecycleHooks 调 model.importVM.startImport()
+                Button(Copy.importAction + "…") {
+                    NotificationCenter.default.post(name: .importRequested, object: nil)
+                }
+                .keyboardShortcut("o", modifiers: [.command])
                 // 标准的 "File > Open Recent" 位置
                 Menu(Copy.openRecent) {
                     RecentPhotosMenu()
