@@ -52,15 +52,29 @@ final class SmartFolder: Identifiable {
         self.name = name
         self.iconName = iconName
         // V1: 用 JSONEncoder 编码 FilterState — Codable 自动实现 (Equatable + 各字段 Codable)
-        self.filterData = (try? JSONEncoder().encode(filterState)) ?? Data()
+        // V6.225.1: 用 nonisolated static helper 避免 main actor-isolated conformance warning
+        //   FilterState 本身 Sendable + Codable, encode 安全 cross actor
+        self.filterData = Self.encodeFilterState(filterState)
         self.order = order
         self.createdAt = createdAt
     }
 
     /// 解码 filterData → FilterState (失败返 .empty, 不 crash)
-    var decodedFilter: FilterState {
-        guard !filterData.isEmpty,
-              let state = try? JSONDecoder().decode(FilterState.self, from: filterData) else {
+    /// V6.225.1: 标 nonisolated — 跟 encodeFilterState 同 pattern, 避免 main actor-isolated warning
+    nonisolated var decodedFilter: FilterState {
+        Self.decodeFilterState(from: filterData)
+    }
+
+    // V6.225.1: 抽 2 个 nonisolated static helper 给 init + decodedFilter 用
+    //   Swift 6 mode: @Model class 隐式 @MainActor, 调 Codable.encode/decode 从
+    //   nonisolated context 必须显式 wrap, 否则 main actor-isolated conformance warning
+    nonisolated private static func encodeFilterState(_ state: FilterState) -> Data {
+        (try? JSONEncoder().encode(state)) ?? Data()
+    }
+
+    nonisolated private static func decodeFilterState(from data: Data) -> FilterState {
+        guard !data.isEmpty,
+              let state = try? JSONDecoder().decode(FilterState.self, from: data) else {
             return .empty
         }
         return state
