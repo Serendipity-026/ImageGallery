@@ -149,7 +149,7 @@ extension MainSplitView {
                         else { sortOption = .importedAtDesc }
                         showingSortPopover = false
                     }
-                    Divider().padding(.vertical, 2)
+                    Divider().padding(.vertical, Spacing.xxs)
                     sortFieldRow(
                         icon: (sortOption == .fileSizeDesc || sortOption == .fileSizeAsc)
                             ? sortOption.toolbarIcon
@@ -163,7 +163,7 @@ extension MainSplitView {
                         else { sortOption = .fileSizeDesc }
                         showingSortPopover = false
                     }
-                    Divider().padding(.vertical, 2)
+                    Divider().padding(.vertical, Spacing.xxs)
                     sortFieldRow(
                         icon: SortOption.customOrder.toolbarIcon,
                         name: "自定义排序",

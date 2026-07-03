@@ -35,7 +35,7 @@ extension ImmersivePhotoView {
         // access-scan: ignore closure_self_capture SwiftUI View 是 struct, 不会 retain cycle
         // swift6-mode-scan: ignore task_sendable_self_capture SwiftUI View 是 value type, Sendable 默认
         chromeHideTask = Task { @MainActor in  // access-scan: ignore task_stored_without_weak_self SwiftUI View 是 struct, [weak self] 不适用
-            try? await Task.sleep(nanoseconds: UInt64(WindowModeMetrics.chromeAutoHideDelay * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(WindowModeMetrics.chromeAutoHideDelay) * TimeConstants.nanosecondsPerSecond)
             guard !Task.isCancelled else { return }
             withAnimation(Animations.standard) { self.isChromeVisible = false }
         }

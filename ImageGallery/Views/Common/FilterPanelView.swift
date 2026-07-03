@@ -44,7 +44,7 @@ struct FilterPanelView: View {
             Button("完成", action: onClose)
                 .buttonStyle(.borderedProminent).controlSize(.small)
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, Spacing.xs)
     }
 
     private var foldersSection: some View {

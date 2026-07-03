@@ -25,8 +25,8 @@ extension ActiveFiltersBar {
             .buttonStyle(.plain)
             .help(Copy.activeFiltersRemoveFilterTooltip)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xs)
         // V6.52 (design polish): 单 chip 保留 accent.opacity(0.15) — "已激活" 视觉锤
         //   跟 grouped menu 的 .quaternary 容器色形成对比:
         //   - 单 chip = "已激活" (accent 实色暗示激活状态)

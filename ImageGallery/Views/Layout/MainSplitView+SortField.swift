@@ -32,7 +32,8 @@ extension MainSplitView {
                 Text(dir).font(Typography.caption).foregroundStyle(.secondary)
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
+// V6.229 audit mark: padding 10 字面量保留 — SortField 特殊 chip 尺寸, 跟 Photos 真版一致
+        .padding(.horizontal, 10).padding(.vertical, Spacing.xsPlus)
         .background(isActive ? Surface.selected(for: colorScheme) : Color.clear)
         // V6.95.32 (polish P1-2 残部): 4pt → Radius.xs (V6.63 P5.2 已加 token)
         //   sortFieldRow 选中态背景层圆角, 跟 viewMode popover item 同族

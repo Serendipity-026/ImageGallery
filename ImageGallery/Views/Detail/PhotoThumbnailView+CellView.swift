@@ -88,8 +88,8 @@ extension PhotoCellContent {
             if dragCount > 1 {
                 Text(Copy.thumbnailDragCount(dragCount))
                     .font(Typography.caption2.bold())
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, Spacing.xsPlus)
+                    .padding(.vertical, Spacing.xxs)
                     .background(.regularMaterial, in: Capsule())
             }
         }

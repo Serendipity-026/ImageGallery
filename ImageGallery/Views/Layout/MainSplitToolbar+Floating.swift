@@ -35,7 +35,7 @@ struct FloatingToolbarModifier: ViewModifier {
                 //   12pt 是 Photos 真版浮动 toolbar 跟窗口顶的间距
                 //   注: .safeAreaPadding 是 iOS-only API (跟 listSectionSpacing / EditMode 同源)
                 //   改用 .padding(.top, 12) — macOS 等价
-                .padding(.top, 12)
+                .padding(.top, Spacing.md)
         } else {
             content
         }

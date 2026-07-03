@@ -136,7 +136,7 @@ private struct ShortcutRow: View {
                 .font(Typography.captionMono)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.sm)
-                .padding(.vertical, 2)
+                .padding(.vertical, Spacing.xxs)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.xs)
                         .fill(.quaternary.opacity(0.2))

@@ -55,7 +55,7 @@ struct SidebarSectionHeader: View {
             .background(
                 RoundedRectangle(cornerRadius: Radius.sm)
                     .fill(Color.primary.opacity(isHovered ? 0.04 : 0.0))
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Spacing.xs)
             )
             .animation(Animations.standard, value: isHovered)
             .onHover { hovering in

@@ -109,7 +109,8 @@ struct ToastView: View {
                 .accessibilityHint(Copy.a11yToastUndoButtonHint)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, Spacing.lg)
+// V6.229 audit mark: padding 10 字面量保留 — Toast 10pt vertical 跟其他 padding 体系不一致, Photos 范式保留
         .padding(.vertical, 10)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.popover))
         .overlay(

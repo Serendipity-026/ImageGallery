@@ -24,4 +24,8 @@ enum TimeConstants {
     static let secondsPerHour: TimeInterval = 3_600
     /// 一天的秒数 (24h × 60min × 60s = 86_400)
     static let secondsPerDay: TimeInterval = 86_400
+    /// V6.229.1: 一秒的纳秒数 (1_000_000_000ns) — Task.sleep 等待使用
+    ///   之前 ContentViewModel+Toast:46 + ImmersivePhotoView+Chrome:38 硬编码 1_000_000_000
+    ///   跟 secondsPerDay 同范式, 改常量只改一处
+    static let nanosecondsPerSecond: UInt64 = 1_000_000_000
 }

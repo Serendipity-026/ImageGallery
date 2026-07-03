@@ -129,6 +129,7 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
                     onRetry: onRetryStorage,
                     onDismiss: onDismissStorageError
                 )
+// V6.229 audit mark: padding 56 字面量保留 — status bar + toolbar 下方偏移量, 特殊值
                 .padding(.top, 56)  // 在 status bar + toolbar 下方 (跟 toast 不重叠)
             }
         }
@@ -145,7 +146,7 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
                     onDismiss: onToastDismiss,
                     undoAction: toast.undoAction
                 )
-                .padding(.top, 12)
+                .padding(.top, Spacing.md)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }

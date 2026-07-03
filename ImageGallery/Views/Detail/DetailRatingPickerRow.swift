@@ -44,6 +44,6 @@ internal struct DetailRatingPickerRow: View {
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 8)
+        .padding(.vertical, Spacing.sm)
     }
 }

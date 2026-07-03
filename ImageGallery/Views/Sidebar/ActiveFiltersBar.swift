@@ -104,14 +104,14 @@ struct ActiveFiltersBar: View {
                         Text(Copy.clearAllFilters)
                             .font(Typography.caption)
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, Spacing.sm)
+                            .padding(.vertical, Spacing.xs)
                     }
                     .buttonStyle(.plain)
                     .help(Copy.activeFiltersClearAllTooltip)
                 }
                 .padding(.horizontal, Spacing.md)
-                .padding(.vertical, 4)
+                .padding(.vertical, Spacing.xs)
                 // V4.56.0: filterState 变化时驱动 chip × 删除动画
                 //   仿 V3.6.38 多选 ✓ 圆点动画模式——.animation + .transition 配对
                 //   删 chip 时渐出（scale 0.8 + opacity 0）+ springGentle

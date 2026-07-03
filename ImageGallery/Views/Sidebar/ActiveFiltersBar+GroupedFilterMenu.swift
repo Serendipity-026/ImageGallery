@@ -35,8 +35,8 @@ extension ActiveFiltersBar {
                     .font(Typography.caption2)
                     .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.xs)
             // V6.52 (design polish): .quaternary 容器色 — 跟单 chip 的 accent 实色区分
             //   视觉: 单 chip = "已激活", grouped menu = "容器 (可展开)"
             //   Photos 真版 .quaternary 是 popover/segmented container 标准

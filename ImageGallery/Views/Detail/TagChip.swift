@@ -47,8 +47,8 @@ struct TagChip: View {
             // V6.123: remove button 提示 — Image 没文本 label, hint 补充动作
             .accessibilityHint(Copy.a11yTagChipRemoveHint)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xs)
         .background(tagColor.opacity(0.12), in: Capsule())
         .overlay(Capsule().stroke(tagColor.opacity(0.20), lineWidth: 0.5))
         .onHover { hovering in

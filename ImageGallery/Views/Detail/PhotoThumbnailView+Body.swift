@@ -71,7 +71,8 @@ extension PhotoCellContent {
                         .font(Typography.captionPlus.monospacedDigit())
                 }
                 .foregroundStyle(badgeColor.foreground)
-                .padding(.horizontal, 6)
+                .padding(.horizontal, Spacing.xsPlus)
+// V6.229 audit mark: padding 3 字面量保留 — thumbnail body 紧凑 padding, Photos 范式
                 .padding(.vertical, 3)
                 .background(
                     Capsule().fill(badgeColor.background)
@@ -97,8 +98,8 @@ extension PhotoCellContent {
                             .foregroundStyle(.yellow)
                     }
                 }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 2)
+                .padding(.horizontal, Spacing.xs)
+                .padding(.vertical, Spacing.xxs)
                 .background(
                     Capsule()
                         .fill(.black.opacity(0.55))

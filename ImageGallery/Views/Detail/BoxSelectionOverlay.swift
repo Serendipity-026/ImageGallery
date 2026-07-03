@@ -43,11 +43,13 @@ struct BoxSelectionOverlay: View {
         //   4 角 dot handles + 0.10 accent fill + 2pt stroke 保持
         ZStack(alignment: .topLeading) {
             // fill — accent 0.10 opacity 跟 cell selectedLight 同, 视觉一致
+// V6.229 audit mark: cornerRadius 2 字面量保留 — 选中框微圆角 (跟 Spacing.xxs=2 同值), 4 角 dot handles 视觉范式保留
             RoundedRectangle(cornerRadius: 2)
                 .fill(Color.accentColor.opacity(0.10))
                 .frame(width: rect.width, height: rect.height)
                 // 描边 — 2pt accent 实线 (跟 Photos/Finder 1.5-2pt 一致)
                 .overlay {
+                    // V6.229 audit mark: cornerRadius 2 字面量保留 — 选中框微圆角 (跟 Spacing.xxs=2 同值), 4 角 dot handles 视觉范式保留
                     RoundedRectangle(cornerRadius: 2)
                         .strokeBorder(Color.accentColor, lineWidth: 2)
                 }
@@ -59,6 +61,7 @@ struct BoxSelectionOverlay: View {
             //   drag 完 release → cell 选中状态生效, fill 停留 (因为 cell 真的被选中)
             //   视觉锤: "框里的就是会被选中的" 一目了然
             ForEach(inRectCellFrames, id: \.id) { cell in
+                    // V6.229 audit mark: cornerRadius 2 字面量保留 — 选中框微圆角 (跟 Spacing.xxs=2 同值), 4 角 dot handles 视觉范式保留
                 RoundedRectangle(cornerRadius: 2)
                     .fill(Color.accentColor.opacity(0.18))
                     .frame(width: cell.frame.width, height: cell.frame.height)
@@ -86,10 +89,11 @@ struct BoxSelectionOverlay: View {
                 Text("\(Copy.marqueeCountLabel) \(inRectCellFrames.count)")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, Spacing.xsPlus)
+// V6.229 audit mark: padding 3 字面量保留 — badge 11pt semibold 内部紧凑 padding, Photos 范式
                     .padding(.vertical, 3)
                     .background(
-                        RoundedRectangle(cornerRadius: 4)
+                        RoundedRectangle(cornerRadius: Radius.xs)
                             .fill(Color.accentColor)
                     )
                     // P0-B: cursor 附近 (cursor + 12pt, -28pt) — badge 在 cursor 右下角

@@ -157,8 +157,8 @@ extension SidebarView {
         // V6.96: 顶部 + 底部 padding — 跟 macOS 真版 sidebar 一致 (breathing room)
         //   之前 List 顶/底贴 sidebar 边缘, 视觉上挤
         //   12pt 上下 — macOS Sonoma+ System Settings sidebar 顶/底 padding 标准
-        .padding(.top, 12)
-        .padding(.bottom, 12)
+        .padding(.top, Spacing.md)
+        .padding(.bottom, Spacing.md)
         // V5.51: "图馆" → "图库" typo 修复 + 走 Term.library 字典
         // V6.95.10 (V-4 P2 T12): 删 EditButton (macOS 不可用 EditMode)
         //   改用 List .onMove + macOS 14+ List trackpad 拖动支持 (按住 row 直接拖)

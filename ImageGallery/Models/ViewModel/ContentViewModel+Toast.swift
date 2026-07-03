@@ -43,7 +43,7 @@ extension ContentViewModel {
         //   强 capture self → self.toastTask 持有 task, task 闭包持有 self → cycle
         //   跟 V6.10/V6.11 修 importPhotos 范式一致
         toastTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(seconds) * TimeConstants.nanosecondsPerSecond)
             guard !Task.isCancelled else { return }
             guard let self else { return }
             guard !self.toastQueue.isEmpty else { return }
