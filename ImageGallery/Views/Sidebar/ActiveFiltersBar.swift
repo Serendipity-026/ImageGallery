@@ -35,7 +35,7 @@ struct ActiveFiltersBar: View {
     let allFolders: [Folder]
     let allTags: [Tag]
     // V6.95.3 (visual V-1.1): colorScheme 注入 — 暗色下 chip 走 Surface.selectedDark
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
         if !filterState.isActive {

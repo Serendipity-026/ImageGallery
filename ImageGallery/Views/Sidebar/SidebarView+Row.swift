@@ -21,7 +21,7 @@ extension SidebarView {
     /// - target: 点击后设置的 selection
     /// - iconColor: 图标颜色（nil = secondary 默认；标签用 tag 颜色）
     @ViewBuilder
-    private func sidebarRow(
+    func sidebarRow(
         icon: String,
         label: String,
         count: Int? = nil,

@@ -55,7 +55,7 @@ struct SidebarView: View {
     //   收益: 少 1 个 SwiftData @Query 触发 + 少 1 次 .onChange 推送
 
     // SwiftData 上下文
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.modelContext) var modelContext
 
     // V6.10: 拖到 folder 注册 undo (跟 batchMove 模式一致)
     //   nil = 不注册 (测试 seam + 早期 init 容错 + Preview 兼容)
@@ -107,11 +107,11 @@ struct SidebarView: View {
     //   删 isLibraryExpanded (我的图馆 段消失)
     //   加 isMoreExpanded (更多项目 段: 待整理/重复图/最近7天/大图/最近删除)
     //   加 isAlbumsExpanded (相簿 段: 智能文件夹 + 我的文件夹)
-    @AppStorage("sidebar.section.more") private var isMoreExpanded: Bool = true
-    @AppStorage("sidebar.section.albums") private var isAlbumsExpanded: Bool = true
-    @AppStorage("sidebar.section.smartFolders") private var isSmartFoldersExpanded: Bool = true
-    @AppStorage("sidebar.section.folders") private var isFoldersExpanded: Bool = true
-    @AppStorage("sidebar.section.tags") private var isTagsExpanded: Bool = true
+    @AppStorage("sidebar.section.more") var isMoreExpanded: Bool = true
+    @AppStorage("sidebar.section.albums") var isAlbumsExpanded: Bool = true
+    @AppStorage("sidebar.section.smartFolders") var isSmartFoldersExpanded: Bool = true
+    @AppStorage("sidebar.section.folders") var isFoldersExpanded: Bool = true
+    @AppStorage("sidebar.section.tags") var isTagsExpanded: Bool = true
 
     // 弹窗控制
     // V6.11: newName 拆 newFolderName + newTagName——之前 2 alert 共享 @State
@@ -135,7 +135,7 @@ struct SidebarView: View {
     //   首次启动回填一次 (按 createdAt 顺序赋值 0, 1, 2...), 后续不再触发
     //   注: macOS EditMode 不可用 (iOS-only API, 跟 listSectionSpacing 同源)
     //   改用 List .onMove 直接挂载, macOS 14+ List 自动响应 trackpad 拖动
-    @State private var didBackfillSortOrder = false
+    @State var didBackfillSortOrder = false
 
     // V6.20.0 (code audit fix #6): 走 ContentViewModel.libraryStats 缓存 (count invalidation)
     //   之前每次 body 重渲重算 — @Query 任何 write 触发整库 2 遍 O(n) 扫描
