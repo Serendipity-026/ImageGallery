@@ -182,19 +182,22 @@ extension PhotoCellContent {
     //   拆成 3 段: image (loadedImageView 内部) + border (cellBorderOverlay) + trash 调色 (trashAdjustedImage)
     //   拆完 loadedImageView 从 19 行 → 9 行, type-checker 能算
 
-    /// V6.243 A.20 hotfix: return type AnyView 抹平 @ViewBuilder if/else 推断的 _ConditionalContent<...>
-    ///   V6.239 之前用 some View + @ViewBuilder, loadedImageView 调 trashAdjustedImage 后 type-checker 推断不出
-    ///   我在 V6.239 hotfix 末尾加 'as! Image' 兜底 cast, 解决了编译但 access-scan 报 2 个 MED (force_cast + force_unwrap)
-    ///   AnyView 抹平 type 是 SwiftUI 抽 helper 常见范式 (跟 V6.22.7 抽 helper 范式一致), 0 性能影响 (单 cell 渲染)
-    @ViewBuilder
-    private func trashAdjustedImage(_ image: Image) -> some View {
-        if photo.isInTrash {
-            image
-                .saturation(0.05)
-                .opacity(colorScheme == .dark ? 0.65 : 0.55)
-        } else {
-            image
-        }
+    /// V6.244 A.21 hotfix: 拆 trashAdjustedImage 2 独立 helper, 避开 @ViewBuilder if/else 推断的 _ConditionalContent
+    ///   V6.239 + V6.243 范式 (return type AnyView 抹平 + let img 显式 type) 都解不了, 因为 trashAdjustedImage 内部 if/else 推断的 _ConditionalContent<ModifiedImage, Image> 嵌套到 loadedImageView 触发 timeout
+    ///   V6.244 拆 2 helper (trashDimmedImage / normalImage), loadedImageView 用三元选择, type-checker 0 嵌套
+    ///   photo.isInTrash 是 simple Bool, 性能 0 开销 (单 cell 渲染, Bool 一次比较)
+    // V6.244 A.21 hotfix: trashDimmedImage return Image (跟 normalImage type 一致, 三元可编译)
+    //   不用 @ViewBuilder / some View (那种 if/else _ConditionalContent 嵌套回 timeout)
+    private func trashDimmedImage(_ image: Image) -> Image {
+        image
+            .saturation(0.05)
+            .opacity(colorScheme == .dark ? 0.65 : 0.55)
+    }
+
+    /// V6.244 A.21 hotfix: 拆 trashAdjustedImage 2 独立 helper, 跟 trashDimmedImage 配对
+    ///   正常态直接返原 image (无 modifier), type-checker 0 复杂度
+    private func normalImage(_ image: Image) -> Image {
+        image
     }
 
     /// V6.239 A.16 hotfix: 抽 cell border overlay — 单一 RoundedRectangle.stroke
@@ -207,21 +210,23 @@ extension PhotoCellContent {
 
     @ViewBuilder
     private func loadedImageView(_ nsImage: NSImage) -> some View {
-        // V6.243 A.20 hotfix: 删 as! Image (V6.239 当时 type-check 兜底加, access-scan 报 2 MED)
-        //   改用 let img: Image = ... .clipShape(...) 显式声明 type, trashAdjustedImage 接收 Image 参数, loadedImageView 整体 type-checker 能算
-        let img: Image = Image(nsImage: nsImage)
+        // V6.244 A.21 hotfix: 三元 trashDimmedImage / normalImage (V6.239 if/else 拆 2 helper 后的范式)
+        //   之前 V6.239 trashAdjustedImage(img) 内部 @ViewBuilder if/else 推断 _ConditionalContent, 嵌套到 loadedImageView 触发 timeout
+        //   拆 2 helper 后, type-checker 直接看到 .saturation/.opacity 在 trashDimmedImage 内部, 0 嵌套
+        let baseImage: Image = Image(nsImage: nsImage)
             .resizable()
             .aspectRatio(aspectRatio, contentMode: .fit)
             // V5.99: 8pt → 12pt 圆角
             .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
-        trashAdjustedImage(img)
-        // V6.12.9/11: 2pt @ 15% opacity 描边
-        .overlay(cellBorderOverlay)
-        // V5.30: image 加载完淡入
-        .transition(.opacity)
-        // V6.95.5 (visual V-3 P2-5): 0.1s 字面量 → Animations.fadeIn token
-        //   收口 4 个 Animations 字面量之一 (其他 3 处是 ThumbnailEffects shimmer / DetailPane 注释 / NSView CAMediaTimingFunction — 跟 Animations 体系无关)
-        .animation(Animations.fadeIn, value: loadedImage != nil)
+        let styled: Image = photo.isInTrash ? trashDimmedImage(baseImage) : normalImage(baseImage)
+        styled
+            // V6.12.9/11: 2pt @ 15% opacity 描边
+            .overlay(cellBorderOverlay)
+            // V5.30: image 加载完淡入
+            .transition(.opacity)
+            // V6.95.5 (visual V-3 P2-5): 0.1s 字面量 → Animations.fadeIn token
+            //   收口 4 个 Animations 字面量之一 (其他 3 处是 ThumbnailEffects shimmer / DetailPane 注释 / NSView CAMediaTimingFunction — 跟 Animations 体系无关)
+            .animation(Animations.fadeIn, value: loadedImage != nil)
     }
 
     /// V3.6.51: cell 选中视觉的单一 overlay
