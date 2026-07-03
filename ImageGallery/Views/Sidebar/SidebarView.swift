@@ -123,7 +123,9 @@ struct SidebarView: View {
     @State var newTagName = ""
 
     // 拖拽目标高亮
-    @State private var dropTargetFolderID: UUID?
+    // V6.236 A.13 hotfix: private → internal (默认) — SidebarView+DropHandlers / +Rows 跨 file extension 访问
+    //   V6.215-220 抽 file 时漏扫 +Environment/+State 跨 file 引用, 跟 V6.169.19 / V6.215-220 同根因同修法
+    @State var dropTargetFolderID: UUID?
     // V3.6.12: 拖到 trash 行的高亮状态
     @State var isTrashDropTargeted: Bool = false
 
@@ -143,7 +145,8 @@ struct SidebarView: View {
     // V6.28: libraryStats 在 model.grid
      var libraryStats: PhotoStatsSnapshot { model.grid.libraryStats }
     // V6.95.3 (visual V-1.1): colorScheme 注入 — folder drop target 走 Surface.dropTarget(for:)
-    @Environment(\.colorScheme) private var colorScheme
+    // V6.236 A.13 hotfix: private → internal (默认) — folderDropHighlight 在 SidebarView+DropHandlers 跨 file 访问
+    @Environment(\.colorScheme) var colorScheme
     var body: some View { bodyContent }
     /// V4.1.0f 移除：sidebarTopBar 整个组件删除（hide 按钮回到主工具栏）
     ///   之前 V4.1.0e 留的 sidebarTopBar 已经完全空（只有 Spacer + hide）——彻底删除

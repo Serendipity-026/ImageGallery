@@ -21,6 +21,7 @@
 
 import SwiftUI
 import Foundation  // V6.169.19: CharacterSet.whitespaces (Swift 6 不 re-export)
+import SwiftData
 
 extension SidebarView {
     func createFolder() {

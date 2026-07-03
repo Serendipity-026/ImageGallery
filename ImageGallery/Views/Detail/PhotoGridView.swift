@@ -121,7 +121,9 @@ struct PhotoGridView: View {
     //   需 trigger 变更触发 .onChange → recomputePhotos 重 fetch + 重排
     //   此 trigger 必须是 PhotoGridView 内部 @State, 因为 caller (ContentView)
     //   无法直接调 recomputePhotos (private); @State 在同 struct 闭包内可直接改
-    @State private var reorderRefreshTrigger = UUID()
+    // V6.236 A.13 hotfix: private → internal (默认) — PhotoGridView+Masonry.swift 跨 file extension 访问
+    //   V6.215-220 抽 file 时漏扫同类型 private 跨 file 引用, 跟 V6.169.19 / V6.215-220 / V6.235 同根因同修法
+    @State var reorderRefreshTrigger = UUID()
     // V5.32: 缓存 groupByDate 结果——之前 masonryDateGroupedLayout 每次 body render 都重算
     //   O(n log n) 复杂度 (iterate + bucket + sort groups + sort photos in groups)
     //   1000 张图 × 每次 render 滚动 = 1000+ 次重算, 浪费
