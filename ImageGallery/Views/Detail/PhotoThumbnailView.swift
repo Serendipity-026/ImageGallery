@@ -73,7 +73,9 @@ struct PhotoCellContent: View {  // V6.169.4: 改 internal 跨 +CellView 等 ext
     @State var isRetrying = false  // V6.169.7: internal 跨 +CellView
 
     // V3.6.10: 键盘聚焦
-    @FocusState private var isFocused: Bool
+    // V6.237 A.14 hotfix: private → internal (默认) — PhotoCellContent 跨 file extension 访问 (CellLogic L146 用了)
+    //   V6.236 已修 2 处 @State/@Environment private 跨 file, 这条漏扫 (FocusState 也是 property wrapper, 同根因)
+    @FocusState var isFocused: Bool
     // V6.65 (Wave 2): hover lift 1.02 + Elevation.subtle → prominent 渐变
     //   Photos.app Sonoma+ 实测: hover 时 cell 微 scale + 阴影加深
     @State private var isHovered: Bool = false

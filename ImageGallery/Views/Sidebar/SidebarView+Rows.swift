@@ -22,6 +22,7 @@
 
 import os  // V6.169: Logger.app
 import SwiftUI
+import SwiftData
 
 extension SidebarView {
     // V3.5.8：把 ForEach 里的复杂修饰符链抽出（修类型检查超时）

@@ -18,6 +18,18 @@
 //    - CellSelectionState (Views/Detail/PhotoThumbnailView+Types.swift, V6.127.2 抽) — selectionState 返回
 //    - BadgeColor (Views/Detail/PhotoThumbnailView+Types.swift, V6.127.2 抽) — daysLeftBadgeColor 返回
 //
+
+import Foundation
+import SwiftUI
+
+// V6.237 A.14 hotfix: extension PhotoCellContent 包裹从原 L88 上提到 L20 之前
+//   之前 retryLoad (L26-48) + scheduleHoverWarmup (L51-70) 在 file 顶层, PhotoCellContent 实例属性
+//   (isRetrying / loadFailed / loadedImage / photo) 解析不到 → 报 'Cannot find X in scope'
+//   根因: V6.137.2 抽 file 时 func 跟 doc comment 顺序错位, 后续某次 commit 把 extension 起点下移时把 2 个 func 甩到 extension 外
+//   修法: extension 整个上提到 retryLoad doc comment 之前, L88 那个 extension 删掉
+extension PhotoCellContent {
+    // MARK: - retryLoad + scheduleHoverWarmup (V6.137.2 抽错位, V6.237 hotfix 修正)
+
     /// V6.95.16 (V-5 T6): 失败点击重试 — 复用 .task 里的 loadImageAsync 逻辑
     ///   isRetrying 防双击: 第一次触发后到 await 完成才允许下一次 (避免 race)
     ///   Photos 真版失败态: 点击 icon 即重试, 不需 dialog
@@ -81,12 +93,6 @@
 //    - makeDragPayload (L230-237) — V6.95.51 删多选 count+fileURLs dead field
 //    - dragCount (L240-245) — V3.7.2 多选 "共 N 张" badge
 //
-
-import Foundation
-import SwiftUI
-
-extension PhotoCellContent {
-    // MARK: - helpers (跟原 PhotoThumbnailView 1:1 搬)
 
     /// V3.6.6: 距离永久删除的剩余天数
     private var daysLeft: Int? {
