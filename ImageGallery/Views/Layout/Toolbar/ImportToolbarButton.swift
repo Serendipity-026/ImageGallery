@@ -1,16 +1,16 @@
 //
-//  MainSplitView+ImportToolbar.swift
+//  ImportToolbarButton.swift
 //  ImageGallery
 //
 //  V6.143 (UI refactor 6/?): MainSplitView toolbar 拆 4 file 之四
-//  原位置 MainSplitView.swift L682-851 (170 行 = 87+49+21+分隔)
-//  3 @ToolbarContentBuilder funcs:
-//    - importSection (L683-768): 主操作 (.primaryAction) — 分享/收藏/导入
-//    - moreMenuSection (L777-824): ... 菜单 — 旋转/在 Finder 中显示/标注
-//    - progressSection (L832-851): 进度条 — 只在 importProgress > 0 时渲染
+//  V6.271 (UI refactor 14/?): 拆 moreMenuSection → MoreToolbarMenu.swift
+//    现状 2 @ToolbarContentBuilder funcs (原 3 拆走 1):
+//    - importSection (L40-139): 主操作 (.primaryAction) — 分享/收藏/导入
+//    - progressSection (L141-161): 进度条 — 只在 importProgress > 0 时渲染
+//    - moreMenuSection: 拆到 MoreToolbarMenu.swift (L1-72), 跟 V6.143 拆 4 file 范式一致
 //  V6.95.16.14: progressSection 放 filterSection 跟 importSection 之间 (跟 V6.95.53.10 buildBlock 拆解范式一致)
 //  V6.96.10 (P0-2 + P0-3): primaryAction 段 1 → 3 button (share/favorite/import)
-//  V6.96.15 (P0-3): moreMenuSection — Photos 真版 toolbar 最右 ... 菜单
+//  V6.96.15 (P0-3): moreMenuSection — Photos 真版 toolbar 最右 ... 菜单 (V6.271 拆走)
 //  跟 V6.128 / V6.141 / V6.142 范式一致 (抽 extension 到独立 file, 全 file 迁移 0 业务代码改动)
 //
 //  V6.96.34 (P0 toolbar style system): cancel-import 改 Button(role: .destructive) + 删 4 冗余 .font
@@ -137,57 +137,6 @@ extension MainSplitView {
         //   V6.95.16.14: 主窗口 toolbar 维持 8 项, 进度条单独段 (progressSection, 见下)
         //   V6.96.10: primaryAction 段从 1 button 升到 3 button (share/favorite/import)
     }
-
-    @ToolbarContentBuilder
-    func moreMenuSection() -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            Menu {
-                Button {
-                    toolbarActions.onRotateLeft()
-                } label: {
-                    Label(Copy.toolbarRotateLeftLabel, systemImage: IconNames.rotateLeft)
-                }
-                .disabled(selectionEmpty)
-                Button {
-                    toolbarActions.onRotateRight()
-                } label: {
-                    Label(Copy.toolbarRotateRightLabel, systemImage: IconNames.rotateRight)
-                }
-                .disabled(selectionEmpty)
-                Divider()
-                Button {
-                    toolbarActions.onRevealInFinder()
-                } label: {
-                    Label(Copy.revealInFinder, systemImage: IconNames.folder)
-                }
-                .disabled(selectionEmpty)
-                Divider()
-                Button {
-                    toolbarActions.onMarkup()
-                } label: {
-                    Label(Copy.toolbarMarkupLabel, systemImage: IconNames.pencilTipCropCircle)
-                }
-                .disabled(selectionEmpty)
-            } label: {
-                // V6.96.26 (P2-10 polish): more menu button 加 .symbolEffect(.bounce) 视觉锤
-                //   之前 V6.96.15 (P0-3): more menu 0 视觉锤, button 0 动画, .help 只有 "更多操作"
-                //   Photos 真版 (macOS Sonoma+) Menu button: NSMenu 自身展开有 system 动画
-                //     跟 filter/sort/view mode bounce 看似脱节, 但 Photos 真版 Menu button 0 bounce
-                //   改: 加 .symbolEffect(.bounce.down) 无 value
-                //     SwiftUI 首次 redraw 触发一次 bounce — 视觉锤强化"这里有更多操作"
-                //     之后稳定 0 频繁 bounce (Menu button 不会频繁 redraw)
-                //   性能: 0 开销 (首次 bounce 一次性触发)
-                //   替代方案否决: ⇧⌘M 快捷键 — 需要额外 keyboardShortcut 绑定, 跨 menu/View 多处
-                //     单 toolbar polish 加 1 个全 app 快捷键 scope 太大, 留 V1.1 单独 PR
-                // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
-                Label(Copy.toolbarMoreLabel, systemImage: IconNames.ellipsisCircle)
-                    .symbolEffect(.bounce.down, options: .nonRepeating)
-            }
-            .help(Copy.toolbarMoreHelp)
-            .accessibilityLabel(Copy.a11yToolbarMore)
-        }
-    }
-
     @ToolbarContentBuilder
     func progressSection() -> some ToolbarContent {
         if importProgress > 0 {

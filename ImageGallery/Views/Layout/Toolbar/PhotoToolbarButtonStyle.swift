@@ -1,5 +1,5 @@
 //
-//  MainSplitToolbar+Style.swift
+//  PhotoToolbarButtonStyle.swift
 //  ImageGallery
 //
 //  V6.150.1: 抽 MainSplitToolbar Style 相关 → MainSplitToolbar+Style.swift
@@ -13,7 +13,7 @@
 //      - V6.96.34 isDestructive role 路径: SwiftUI native ButtonRole: .destructive → 视觉 .red
 //    extension Button: toolbarSymbolButton() (L182-L194, 13 行)
 //      - 调用方仍写 .toolbarSymbolButton(), 内部实现换成 ButtonStyle
-//    之前在 MainSplitToolbar.swift (主 file, 251 行, 4 type 同 file)
+//    之前在 MainSplitToolbar.swift (主 file, 251 行, 4 type 同 file; V6.271 主 file 删除, 头注释并入 PhotoToolbarView.swift)
 //    抽出理由: Style 相关 117 行独立 — 跟 Action (V6.150.2) + Floating (V6.150.3) 主题归类
 //    范式: struct 跨 file 抽 (跟 V6.149 EmptyStateView 范式一致) — struct 抽出含整个 struct { ... } 块
 //    0 业务改动, Style 跨 file 可见

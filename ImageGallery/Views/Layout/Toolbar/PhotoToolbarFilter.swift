@@ -1,5 +1,5 @@
 //
-//  MainSplitView+FilterToolbar.swift
+//  PhotoToolbarFilter.swift
 //  ImageGallery
 //
 //  V6.143 (UI refactor 6/?): MainSplitView toolbar 拆 4 file 之二

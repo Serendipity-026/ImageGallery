@@ -156,7 +156,7 @@ enum IconNames {
     /// V6.95.53 P5 加: 警告/warning icon (三角形 exclamation)
     /// V6.97.0 test-fix: 补 static let 定义
     static let exclamationmarkTriangle = "exclamationmark.triangle"
-    /// V6.233 A.11.2 加: 跨 2 file MED (MainSplitView+ImportToolbar / MainSplitView+Toolbar)
+    /// V6.233 A.11.2 加: 跨 2 file MED (Toolbar/ImportToolbarButton / Toolbar/PhotoToolbarView)
     static let ellipsisCircle = "ellipsis.circle"
     /// V6.233 A.11.2 加: 跨 2 file MED (CellContextMenuModifier / MultiSelectDetailView)
     static let tray = "tray"
@@ -170,9 +170,9 @@ enum IconNames {
     static let eraser = "eraser"
     /// V6.233 A.11.2 加: 业务关键 LOW (CellContextMenuModifier — 预览)
     static let eye = "eye"
-    /// V6.233 A.11.2 加: 业务关键 LOW (MainSplitView+SelectionToolbar — 显隐)
+    /// V6.233 A.11.2 加: 业务关键 LOW (Toolbar/PhotoToolbarSelection — 显隐)
     static let eyeFill = "eye.fill"
-    /// V6.233 A.11.2 加: 业务关键 LOW (MainSplitView+ImportToolbar — 收藏)
+    /// V6.233 A.11.2 加: 业务关键 LOW (Toolbar/ImportToolbarButton — 收藏)
     static let heart = "heart"
     /// V6.233 A.11.2 加: 业务关键 LOW (MarkupSheet+Sheet — 高亮笔)
     static let highlighter = "highlighter"

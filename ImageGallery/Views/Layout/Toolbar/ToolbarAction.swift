@@ -1,5 +1,5 @@
 //
-//  MainSplitToolbar+Actions.swift
+//  ToolbarAction.swift
 //  ImageGallery
 //
 //  V6.150.2: 抽 MainSplitToolbar ToolbarActions → MainSplitToolbar+Actions.swift
@@ -11,7 +11,7 @@
 //      - 文件操作: onImport / onExport / onDelete (3)
 //      - 视图: onQuickLook / onImmersive / onViewModeGrid / onViewModeList / onViewModeTimeline (5)
 //      - 导航: onBack / onForward / onSidebarToggle / onSearch / onFilter / onBatch (6)
-//    之前在 MainSplitToolbar.swift (主 file, V6.150.1 抽走 Style 后剩 134 行, 含 ToolbarActions + FloatingToolbarModifier)
+//    之前在 MainSplitToolbar.swift (主 file, V6.150.1 抽走 Style 后剩 134 行, 含 ToolbarActions + FloatingToolbarModifier; V6.271 主 file 删除, 头注释并入 PhotoToolbarView.swift)
 //    抽出理由: ToolbarActions 14 callback 独立 — 跟 Style (V6.150.1) + Floating (V6.150.3) 主题归类
 //    范式: struct 跨 file 抽 (跟 V6.150.1 范式一致)
 //    0 业务改动, ToolbarActions 跨 file 可见

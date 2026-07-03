@@ -1,5 +1,5 @@
 //
-//  MainSplitView+DeleteToolbar.swift
+//  PhotoToolbarDelete.swift
 //  ImageGallery
 //
 //  V6.267 (P1 toolbar 视觉分组续): delete 段独立 func — toolbarContent 装配层拆段

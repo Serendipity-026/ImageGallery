@@ -3,7 +3,7 @@
 //  ImageGallery
 //
 //  V6.130 (UI refactor): contentBodyModifiers 14 callback 闭包命名 + 移 model
-//    跟 V6.62 ToolbarActions (MainSplitToolbar.swift:163) 范式一致
+//    跟 V6.62 ToolbarActions (Toolbar/ToolbarAction.swift) 范式一致
 //    之前 contentBodyModifiers 30 个 callback 散在 signature, 跟 V6.124 V6.125 V6.126 范式矛盾:
 //      - 调用方 (ContentView body) 写 30 行 { model.grid.X() } 闭包
 //      - 接收方 (contentBodyModifiers) 30 个 onX 命名

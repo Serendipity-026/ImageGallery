@@ -1,5 +1,5 @@
 //
-//  MainSplitView+PreviewToolbar.swift
+//  PhotoToolbarPreview.swift
 //  ImageGallery
 //
 //  V6.264 (P1 toolbar 视觉分组续): preview 段独立 func — toolbarContent 装配层拆段

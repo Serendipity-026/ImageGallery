@@ -9,7 +9,7 @@
 //  关联字段:
 //    - Copy (Models/UI/Copy+Settings.swift) — 3 个 label (layoutModeSquareFit / layoutModeList / viewModeTimeline)
 //    - PhotoGridView (Views/Detail/PhotoGridView.swift) — @AppStorage("viewModeRaw") 用 ViewMode(rawValue:)
-//    - MainSplitView+LayoutToolbar.swift — 3 段 Picker 用 ViewMode
+//    - Toolbar/ThumbnailToolbarButton.swift — 3 段 Picker 用 ViewMode
 //
 
 import Foundation

@@ -25,7 +25,7 @@
 //    全部 bare onX/onConfirmX/onX 引用 → actions.X
 //    跟 V6.150 ContentView+Sheets.swift 修 2 symbol 漏带 + V6.150 RatingStarsView 修缺 import + 显式 type 同 pattern
 //    0 业务逻辑改动
-//    跟 V6.62 ToolbarActions (MainSplitToolbar.swift:163) 范式一致
+//    跟 V6.62 ToolbarActions (Toolbar/ToolbarAction.swift) 范式一致
 //    BodyActions struct 集中 30 callback, 在 ContentView+BodyActions.swift 独立 file
 //    signature 30 参 → 1 参, body 内部 30 onX → 30 actions.onX
 //  0 业务逻辑改动

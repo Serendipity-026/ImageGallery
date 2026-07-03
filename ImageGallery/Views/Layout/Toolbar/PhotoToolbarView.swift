@@ -1,5 +1,5 @@
 //
-//  MainSplitView+Toolbar.swift
+//  PhotoToolbarView.swift
 //  ImageGallery
 //
 //  V6.126.2: 抽 toolbarContent (V6.95.12 toolbar 装配 — 6 section + 3 visible Divider) 到独立 file
@@ -8,11 +8,29 @@
 //    范式: header 加 extension MainSplitView { ... }, 抽段只含 func (含 @ToolbarContentBuilder + 闭合 }),
 //          段末尾 } 同时关闭 func 和 extension (跟 V6.123.1 修法 2 一致)
 //
-//  关联字段:
-//    - 6 个 section func 都在 9 个 extension file 抽走了 (V6.143 完成的):
-//      navigationSection / selectionSection / layoutSection / filterSection /
-//      moreMenuSection / progressSection / importSection
-//    - 3 个 visible Divider inline (Photos 风格 segment separator, V6.96.7 / V6.96.20 引入)
+//  V6.271 (UI refactor 14/?): 搬 MainSplitView+Toolbar.swift → Toolbar/PhotoToolbarView.swift (新目录)
+//    + 删除 MainSplitToolbar.swift 主 file (25 行, 几乎空, V6.150 范式收口), 头注释并入本 file
+//    + 拆 moreMenuSection → MoreToolbarMenu.swift (49 行, 用户要求独立 file)
+//    + 11 个 toolbar file 重命名 + 搬目录 (跟用户要求 10 个 file 范式一致, 不强制 1:1)
+//    范式: 现有 11 file 已 V6.143 / V6.150 拆好, 这次纯搬运 0 业务改动 (cargo cult 反模式)
+//
+//  V6.271 并入 V6.150 拆 4 file 范式说明 (原 MainSplitToolbar.swift 头注释):
+//    V6.106 (R-2 方案 A) 起点: 从 MainSplitView.swift 抽 chrome 共享 — 4 type 1 file (251 行)
+//    V6.150 拆 4 file (本 file 收口):
+//      - Toolbar/PhotoToolbarView.swift (本 file, ~70 行): 头 + 关联字段 + toolbarContent() 装配
+//      - Toolbar/PhotoToolbarButtonStyle.swift (147 行): EnvironmentValues ext + ToolbarButtonStyle + Button.toolbarSymbolButton ext
+//      - Toolbar/ToolbarAction.swift (60 行): ToolbarAction (14 callback 集合)
+//      - Toolbar/PhotoToolbarFloating.swift (45 行): FloatingToolbarModifier (ViewModifier 玻璃浮动 toolbar)
+//    V6.271: MainSplitToolbar.swift 主 file 删 (25 行, 几乎空, 头并入本 file)
+//
+//  关联字段 (V6.271):
+//    - 8 个 section func 都在 10 个 extension file (Toolbar/ 目录) 抽走了:
+//      navigationSection (MainSplitView+Navigation.swift, 不搬) / selectionSection (PhotoToolbarSelection.swift)
+//      / deleteSection (PhotoToolbarDelete.swift) / previewSection (PhotoToolbarPreview.swift)
+//      / layoutSection (ThumbnailToolbarButton.swift) / filterSection (PhotoToolbarFilter.swift)
+//      / moreMenuSection (MoreToolbarMenu.swift, V6.271 新拆) / progressSection + importSection (ImportToolbarButton.swift)
+//    - 0 visible Divider (V6.262.1 / V6.264 删了, 段间走 SwiftUI native 8pt segment gap)
+//    - 调用方: ContentView+MainSplitPane.swift 注入 MainSplitView, 走 .toolbar { toolbarContent() }
 //
 import Foundation
 import SwiftUI
@@ -20,7 +38,7 @@ import SwiftUI
 extension MainSplitView {
     @ToolbarContentBuilder
     func toolbarContent() -> some ToolbarContent {
-        // V6.96.x.1 (UI refactor 12/?): navigation 段抽 MainSplitView+Navigation.swift
+        // V6.96.x.1 (UI refactor 12/?, V6.271 收口 14/?): navigation 段抽 MainSplitView+Navigation.swift
         //   原 3 ToolbarItem (sidebar toggle + back/forward HStack + nav→selection Divider)
         //   合并成 1 个 navigationSection() 调用 — 顶层 items 从 13 降到 2
         navigationSection()

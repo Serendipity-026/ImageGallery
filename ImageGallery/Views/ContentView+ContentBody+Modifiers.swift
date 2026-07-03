@@ -52,7 +52,7 @@ extension View {
         //   修: 删这个 dead 参, caller 无需传 (因为 function body 本来就走 bindableGrid)
         //   0 业务代码改动, 0 视觉/行为变化
         // V6.130: 30 onX 闭包参数 → 1 个 actions: BodyActions 参数
-        //   跟 V6.62 ToolbarActions (MainSplitToolbar.swift:163) 范式一致
+        //   跟 V6.62 ToolbarActions (Toolbar/ToolbarAction.swift) 范式一致
         //   调用方 ContentView body 构造 BodyActions 1 次, 接收方 contentBodyModifiers 拿 1 个参数
         actions: BodyActions
         // P3-4: 删 onMigrateFavoriteToRating 参数 — Photo.migrateFavoriteToRating 静态方法已删
