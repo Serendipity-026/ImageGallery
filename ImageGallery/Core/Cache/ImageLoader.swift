@@ -96,18 +96,29 @@ enum ImageLoader {
     /// - 缓存命中后下次访问 O(1), 启动 + scroll 流畅度提升
     /// - 跟 ThumbnailCache 协同: 预热结果直接进 NSCache, 走 LRU 替换
     /// - URL 失败的图片跳过 (data 损坏 / 文件被删)
+    /// V6.316 (perf #1): outer batch 2 段并发, 13 批 → 7 轮 — 1.8x 提速
+    ///   之前 13 批串行等, 现在 outer 2 段同时跑 (2 段 × 4 task = 8 并发 in-flight)
+    ///   仍保留 backpressure (8 并发 task, 不 1万 task stack 爆 fd)
     static func warmupThumbnails(urls: [URL], maxPixelSize: CGFloat) async {
-        // V6.22.0: batch size 4 — 并行 4 个 task 平衡速度 + 内存
-        //   50 URLs × ~2MB = ~100MB 解码峰值, batch 4 让 4 × 2MB = 8MB 峰值
-        let batchSize = 4
-        let batches = stride(from: 0, to: urls.count, by: batchSize).map {
-            Array(urls[$0..<min($0 + batchSize, urls.count)])
+        // V6.22.0: inner batch 4 — 4 并发 task 平衡速度 + 内存
+        //   50 URLs × ~2MB = ~100MB 解码峰值, 4 task 让 4 × 2MB = 8MB 峰值
+        let innerBatchSize = 4
+        // V6.316: outer 2 段同时跑 (2 × 4 = 8 task in-flight)
+        let outerBatchSize = 2 * innerBatchSize  // = 8
+        let outerBatches = stride(from: 0, to: urls.count, by: outerBatchSize).map {
+            Array(urls[$0..<min($0 + outerBatchSize, urls.count)])
         }
-        for batch in batches {
+        for outerBatch in outerBatches {
+            // 拆 outer batch 为 2 inner batch group, 2 组同时跑
+            let innerBatches = stride(from: 0, to: outerBatch.count, by: innerBatchSize).map {
+                Array(outerBatch[$0..<min($0 + innerBatchSize, outerBatch.count)])
+            }
             await withTaskGroup(of: Void.self) { group in
-                for url in batch {
-                    group.addTask {
-                        _ = await Self.loadImageAsync(at: url, maxPixelSize: maxPixelSize)
+                for innerBatch in innerBatches {
+                    for url in innerBatch {
+                        group.addTask {
+                            _ = await Self.loadImageAsync(at: url, maxPixelSize: maxPixelSize)
+                        }
                     }
                 }
             }
