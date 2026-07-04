@@ -270,3 +270,15 @@ enum PhotoMetadataOperation: String, Equatable {
     case addTag          // PhotoThumbnailView+Body toggleTag, GridViewModel+BatchOps
     case removeTag       // 跟 addTag 区分
 }
+
+// MARK: - V6.376 (P2 #2 修真根因 #7): per-photo rating + tag save 失败 payload
+//   CellContextMenuModifier 修真根因了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
+//   object 字段是 PhotoMetadataUpdateError(operation:underlying:)
+//   ContentView .onReceive 监听 → present(GalleryError.photoMetadataUpdateFailed(operation:underlying:)) toast
+//   修真根因 0 业务变化: 修真根因的是 save 失败提示, rating + tag 业务 0 变化
+// V6.376: Sendable 标注 (V6.196.2 swift6-mode-scan 触发) — PhotoMetadataOperation: String enum Sendable,
+//   Error 是 Sendable, struct 整体 Sendable 安全
+struct PhotoMetadataUpdateError: Sendable {
+    let operation: PhotoMetadataOperation
+    let underlying: Error
+}

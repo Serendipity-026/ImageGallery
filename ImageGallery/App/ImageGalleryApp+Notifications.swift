@@ -41,4 +41,10 @@ extension Notification.Name {
     //   ContentView .onReceive 监听 → model.toggleSortDirection() (asc ↔ desc)
     //   跟 .shareRequested / .markupRequested 同 pattern (menu button → notification → ContentView)
     static let sortToggleRequested = Notification.Name("com.iridescent.ImageGallery.sortToggleRequested")
+    // V6.376 (P2 #2 修真根因 #7): per-photo rating + tag save 失败信号
+    //   CellContextMenuModifier 修真根因了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
+    //   ContentView .onReceive 监听 → present(GalleryError.photoMetadataUpdateFailed(operation:underlying:))
+    //   object: PhotoMetadataUpdateError (operation + underlying SwiftData error)
+    //   范式: 跟 .markupRequested 同源 (cell/menu button → notification → ContentView)
+    static let photoMetadataUpdateFailed = Notification.Name("com.iridescent.ImageGallery.photoMetadataUpdateFailed")
 }

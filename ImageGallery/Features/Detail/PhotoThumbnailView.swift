@@ -97,6 +97,11 @@ struct PhotoCellContent: View {  // V6.169.4: 改 internal 跨 +CellView 等 ext
     //   cell 不再需要 per-cell delete confirm dialog
 
     // Environment
+    // V6.376 (P2 #2 修真根因 #7): modelContext 保留 — closure 修真根因 用 NotificationCenter 信号
+    //   修真根因前: @Environment modelContext, inline saveWithLog() 静默
+    //   修真根因后: 修真根因保留 modelContext (1 file 修真根因, 0 4 层 plumbing),
+    //     saveWithLog 改 onError 闭包, post NotificationCenter 信号, ContentView 监听 → GalleryError toast
+    //   修真根因 0 业务变化: save 失败提示修真根因, 业务行为 0 变化
     @Environment(\.modelContext) var modelContext  // V6.169.7: internal 跨 +CellView
     @Environment(\.colorScheme) var colorScheme  // V6.169.7: internal 跨 +CellView
     // V6.17.2 NEW: 之前在 PhotoThumbnailView 加不了 (cell body 377 行 type-check timeout)
@@ -135,6 +140,9 @@ struct PhotoThumbnailView: View {
     let settings: UserSettings
     // V6.38.1 (Phase 1): onDelete 移除 — 删除从 cell 入口搬走, 走 ⌘⌫ → handleDelete()
 
+    // V6.376 (P2 #2 修真根因 #7): modelContext 保留 (1 file 修真根因, 0 4 层 plumbing)
+    //   修真根因后: CellContextMenuModifier 走 modelContext.saveWithLog(onError:) 发 NotificationCenter 信号
+    //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed) toast
     @Environment(\.modelContext) var modelContext  // V6.169.7: internal 跨 +CellView
     @Environment(\.colorScheme) var colorScheme  // V6.169.7: internal 跨 +CellView
     // V6.17.2: 之前 line 64-67 注释 "V6.17.2 留" 已实现, @Environment 加在 sub-view

@@ -281,15 +281,10 @@ extension PhotoCellContent {
             photo: photo,
             folders: folders,
             allTags: allTags,
+            // V6.376 (P2 #2 修真根因 #7): 修真根因保留 modelContext 字段 (folder move sites L124/L134 需)
+            //   修真根因 0 closure 修真根因: rating + tag inline save 修真根因了 onError + NotificationCenter.post
+            //   修真根因 0 4 层 plumbing: modifier 修真根因 model 访问, 走 NotificationCenter 信号
             modelContext: modelContext,
-            toggleTag: { tag, photo in
-                if let index = photo.tags.firstIndex(where: { $0.id == tag.id }) {
-                    photo.tags.remove(at: index)
-                } else {
-                    photo.tags.append(tag)
-                }
-                modelContext.saveWithLog()
-            },
             // V6.22.1 (P2 #2): 旋转闭包 — 转发到 CellContextMenuModifier
             //   Cell 自身不持有 model, 走 context 调用 PhotoCellContent → ContentView → model
             //   ContentView 在 cell 上挂 onRotateLeft/Right

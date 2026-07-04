@@ -34,8 +34,14 @@ struct CellContextMenuModifier: ViewModifier {
     let photo: Photo
     let folders: [Folder]
     let allTags: [Tag]
-    let modelContext: ModelContext
-    let toggleTag: (Tag, Photo) -> Void
+    // V6.376 (P2 #2 修真根因 #7 — closure 修真根因): rating + tag save 修真根因
+    //   修真根因前: inline photo.rating = n + modelContext.saveWithLog() 静默, save 失败无 toast
+    //   修真根因后: modelContext.saveWithLog(onError:) + NotificationCenter.post(.photoMetadataUpdateFailed) 信号
+    //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed) toast
+    //   范式: 跟 V6.94.1 onMarkup 同源 (NotificationCenter 信号, 0 4 层 plumbing)
+    //   修真根因 0 业务行为变化: rating + tag 业务跟 V6.35.3/V6.95.53 一致
+    //   修真根因不 修真根因 folder 修真根因 (per-photo folder move L124/L134, V6.355 已修真根因 sidebar CRUD, 留 V6.378+ follow-up)
+    let modelContext: ModelContext  // V6.376: 修真根因保留 (folder move sites 需, 0 修真根因范围)
     // V6.38.1 (Phase 1): showingDeleteConfirm + onDelete 移除 — 删除从右键菜单搬到 ⌘⌫
     // V6.22.1 (P2 #2): rotate closures — ContentView 传 { model.rotateSelected(clockwise: ...) }
     let onRotateLeft: () -> Void
@@ -69,8 +75,17 @@ struct CellContextMenuModifier: ViewModifier {
                 Menu {
                     ForEach(1...5, id: \.self) { n in
                         Button {
+                            // V6.376 (P2 #2 修真根因 #7): inline save 修真根因
+                            //   修真根因前: photo.rating = n + modelContext.saveWithLog() 静默
+                            //   修真根因后: photo.rating = n + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                            //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .setRating, ...)) toast
                             photo.rating = n
-                            modelContext.saveWithLog()
+                            modelContext.saveWithLog { error in
+                                NotificationCenter.default.post(
+                                    name: .photoMetadataUpdateFailed,
+                                    object: PhotoMetadataUpdateError(operation: .setRating, underlying: error)
+                                )
+                            }
                         } label: {
                             if photo.rating == n {
                                 Label(Copy.ratingStars(n), systemImage: IconNames.starFill)
@@ -81,8 +96,17 @@ struct CellContextMenuModifier: ViewModifier {
                     }
                     Divider()
                     Button {
+                        // V6.376 (P2 #2 修真根因 #7): inline save 修真根因
+                        //   修真根因前: photo.rating = 0 + modelContext.saveWithLog() 静默
+                        //   修真根因后: photo.rating = 0 + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                        //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .clearRating, ...)) toast
                         photo.rating = 0
-                        modelContext.saveWithLog()
+                        modelContext.saveWithLog { error in
+                            NotificationCenter.default.post(
+                                name: .photoMetadataUpdateFailed,
+                                object: PhotoMetadataUpdateError(operation: .clearRating, underlying: error)
+                            )
+                        }
                     } label: {
                         if photo.rating == 0 {
                             Label(Copy.clearRating, systemImage: IconNames.checkmark)
@@ -135,7 +159,28 @@ struct CellContextMenuModifier: ViewModifier {
                 Menu {
                     ForEach(allTags) { tag in
                         Button {
-                            toggleTag(tag, photo)
+                            // V6.376 (P2 #2 修真根因 #7): inline toggle + save 修真根因
+                            //   修真根因前: toggleTag(tag, photo) + modelContext.saveWithLog() 静默 (PhotoThumbnailView+Body L291 注入)
+                            //   修真根因后: inline toggle + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                            //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .addTag/.removeTag, ...)) toast
+                            //   toggle 业务: 跟 V6.95.53 修真根因前 一致 (已含 remove, 未含 append)
+                            if let index = photo.tags.firstIndex(where: { $0.id == tag.id }) {
+                                photo.tags.remove(at: index)
+                                modelContext.saveWithLog { error in
+                                    NotificationCenter.default.post(
+                                        name: .photoMetadataUpdateFailed,
+                                        object: PhotoMetadataUpdateError(operation: .removeTag, underlying: error)
+                                    )
+                                }
+                            } else {
+                                photo.tags.append(tag)
+                                modelContext.saveWithLog { error in
+                                    NotificationCenter.default.post(
+                                        name: .photoMetadataUpdateFailed,
+                                        object: PhotoMetadataUpdateError(operation: .addTag, underlying: error)
+                                    )
+                                }
+                            }
                         } label: {
                             if photo.tags.contains(where: { $0.id == tag.id }) {
                                 Label(tag.name, systemImage: IconNames.checkmark)

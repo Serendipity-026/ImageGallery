@@ -138,6 +138,14 @@ extension View {
                 self.onReceive(NotificationCenter.default.publisher(for: .sortToggleRequested)) { _ in
                     onToggleSortDirection()
                 }
+                // V6.376 (P2 #2 修真根因 #7): per-photo rating + tag save 失败 → present GalleryError toast
+                //   CellContextMenuModifier 修真根因了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
+                //   object 是 PhotoMetadataUpdateError(operation:underlying:), unwrap 后 present GalleryError.photoMetadataUpdateFailed(...)
+                //   范式: 跟 .markupRequested / .shareRequested 同源 (notification → present)
+                self.onReceive(NotificationCenter.default.publisher(for: .photoMetadataUpdateFailed)) { notification in
+                    guard let payload = notification.object as? PhotoMetadataUpdateError else { return }
+                    model.core?.present(GalleryError.photoMetadataUpdateFailed(operation: payload.operation, underlying: payload.underlying))
+                }
             }
             // Group 3: 1 .onChange(of: filterState)
             Group {
