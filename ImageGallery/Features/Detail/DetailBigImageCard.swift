@@ -95,6 +95,15 @@ internal struct DetailBigImageCard: View {
                         .fill(Palette.cellFilled)
                         .frame(maxWidth: .infinity)
                         .modifier(Shimmer(duration: 0.9))
+                    // V6.333 (perf #2 — Low-quality 占位): 200px cached 缩略图占位 — 命中时显示在 Shimmer 上层
+                    if let lowQualityPlaceholder = ThumbnailCache.shared.get(url: photo.fileURL, maxPixelSize: 200) {
+                        Image(nsImage: lowQualityPlaceholder)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .blur(radius: 6)  // V6.333: 轻度模糊, 区分 bigImage 锐利
+                            .opacity(0.5)      // 暗一档, 跟 Shimmer 区分
+                            .allowsHitTesting(false)  // 加载中不响应交互
+                    }
                     if photo.width > 0 && photo.height > 0 {
                         Text("\\(photo.width) × \\(photo.height)")
                             .font(Typography.captionMono)

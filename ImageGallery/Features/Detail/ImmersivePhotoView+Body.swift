@@ -215,24 +215,39 @@ extension ImmersivePhotoView {
                 // V6.95.36 (批 3 P3-1): 加 loadProgress 文字浮岛 "32%"
                 //   loadProgress = 0 时不显示 (启动瞬间避免 0% 闪烁)
                 //   loadProgress > 0 且 < 1.0 时显示百分比, 让用户知道加载在推进
-                VStack(spacing: Spacing.md) {
-                        ProgressView()
-                            .progressViewStyle(.circular)
-                            .controlSize(.large)
-                            .tint(.white.opacity(0.6))
-                        Text(photo.filename)
-                            .foregroundStyle(.white.opacity(0.5))
-                            .font(Typography.chromeFileName)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        if loadProgress > 0 && loadProgress < 1.0 {
-                            Text("\(Int(loadProgress * 100))%")
-                                .font(Typography.chromeIndex)
-                                .foregroundStyle(.white.opacity(0.6))
-                                .monospacedDigit()
+                    // V6.333 (perf #2 — Low-quality 占位): 加载中显示 cached 200px 缩略图占位 (大图渐进式)
+                    //   之前: 加载中仅 spinner + 文件名, 大图 4k 解码 1-2s 用户看空白
+                    //   现在: 先查 ThumbnailCache.shared.get(url, 200), 命中立即显示低 quality 缩略图占位
+                    //     加载完 loadedImage 覆盖, 视觉连贯 (模糊 → 清晰)
+                    //   跟 macOS Photos 真版 immersive 渐进式加载范式一致 (Photos 同样先 blur placeholder)
+                    //   ThumbnailCache 200px key 在 V6.95.53 invalidate 列表, 命中走 LRU
+                    ZStack {
+                        if let lowQualityPlaceholder = ThumbnailCache.shared.get(url: photo.fileURL, maxPixelSize: 200) {
+                            Image(nsImage: lowQualityPlaceholder)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .blur(radius: 8)  // V6.333: 占位轻度模糊, 区分 loadedImage 锐利
+                                .opacity(0.6)      // 暗一档, 跟 loadedImage 100% 区分
                         }
+                        VStack(spacing: Spacing.md) {
+                            ProgressView()
+                                .progressViewStyle(.circular)
+                                .controlSize(.large)
+                                .tint(.white.opacity(0.6))
+                            Text(photo.filename)
+                                .foregroundStyle(.white.opacity(0.5))
+                                .font(Typography.chromeFileName)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            if loadProgress > 0 && loadProgress < 1.0 {
+                                Text("\(Int(loadProgress * 100))%")
+                                    .font(Typography.chromeIndex)
+                                    .foregroundStyle(.white.opacity(0.6))
+                                    .monospacedDigit()
+                            }
+                        }
+                        .padding(WindowModeMetrics.viewerImagePadding)
                     }
-                    .padding(WindowModeMetrics.viewerImagePadding)
                 }
             }
 
