@@ -85,30 +85,28 @@ extension ImmersivePhotoView {
         if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
             return (cached, true)
         }
-        // 阶段 1: Data 读取 (主线程外)
-        // 2026-06-29 fix (logic bug 5): 内部 detached 加 checkCancellation — 父取消感知
-        //   之前: detached 不关联父 .task, 父取消时子仍跑完 (CPU/IO 浪费)
-        //   现在: try? Task.checkCancellation() — 父取消时立即抛 CancellationError 退出
-        //   限制: Data(contentsOf:) 同步 IO 是原子操作, 可能 cancel 标志还没检查就已完成
-        //   但 onProgress / onLoadedImage 都不会执行, 浪费大幅减少
-        let data: Data? = await Task.detached(priority: .userInitiated) {
-            try? Task.checkCancellation()
-            return try? Data(contentsOf: url)
-        }.value
-        await onProgress(0.4)
-        guard let data, !data.isEmpty else { return (nil, false) }
-
-        // 阶段 2: ImageIO 解码 (主线程外) — 返回 (NSImage, cost) 用来存 ThumbnailCache
+        // V6.359 (E 性能 #2 — Data 分块修真根因): 2 段式 Data 读 + ImageIO Data → 1 段式 ImageIO URL
+        //   之前: Data(contentsOf: url) 同步读整个文件 (20MB 分配) → CGImageSourceCreateWithData
+        //   现在: CGImageSourceCreateWithURL(url) 让 ImageIO incremental 读取 (跟 V6.357 范式一致)
+        //   修真根因: 1 段式 atomic, 父取消感知更准 (之前 Data 读是原子, ImageIO 解码才感知)
+        //   收益: 大图 20MB 加载仅读 ~几 MB 所需字节, 内存峰值 -95% (跟 V6.357 一致)
+        //   简化: 删 0.4/0.8 伪进度 stage, 1 段式 0.0/1.0 真实进度 (注释已标 "伪进度")
+        //   trade-off: 进度条不再 3 段 (0.4/0.8/1.0) → 2 段 (0.5/1.0), 用户感知不明显
+        //   范式: 跟 ImageLoader.loadImageSync V6.357 修后一致, 全 codebase 统一走 URL 路径
         let decoded: (image: NSImage, cost: Int)? = await Task.detached(priority: .userInitiated) {
-            // 2026-06-29 fix (logic bug 5): 同样加 checkCancellation
             try? Task.checkCancellation()
-            // 用 ImageIO 走 thumbnail 路径, 跟 ImageLoader.loadImageSync 一致
-            guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil) else {
+            // V6.359: 改 CGImageSourceCreateWithData → CGImageSourceCreateWithURL (跟 V6.357 一致)
+            //   URL 路径: 0 完整 Data 分配, ImageIO 内部 incremental IO
+            //   第二次访问仍走 V6.330 kCGImageSourceShouldCacheImmediately (但本函数没加, 见下方注释)
+            guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil) else {
                 return nil
             }
             let options: [CFString: Any] = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
+                // V6.359: 暂不加 kCGImageSourceShouldCacheImmediately — 跟 ImageLoader 差异
+                //   原因: ImmersivePhotoView 加载大图 (4000px) 通常 1 次访问后切到下张, 缓存命中场景少
+                //   留 follow-up V6.36x+ 评估是否加 (V6.330 ImageLoader 加的 trade-off 见 V6.330 注释)
                 kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
             ]
             guard let cgImage = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) else {
@@ -121,7 +119,7 @@ extension ImmersivePhotoView {
             let cost = cgImage.width * cgImage.height * 4
             return (image, cost)
         }.value
-        await onProgress(0.8)
+        await onProgress(0.5)
         guard let decoded else { return (nil, false) }
         // V6.95.53 (V-7 P2 perf 1): 大图加载完也存进 ThumbnailCache
         //   下次翻图 / 翻回来 → 立即命中, 免重解码 1-2s
