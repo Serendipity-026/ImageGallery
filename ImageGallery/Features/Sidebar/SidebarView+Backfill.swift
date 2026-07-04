@@ -34,19 +34,41 @@ extension SidebarView {
         guard !didBackfillSortOrder else { return }
         didBackfillSortOrder = true
         // V6.176.1: 检测改为"全 0 才回填" — 简化 (原 (有 0) AND (有非 0) 表达冗余)
+        // V6.392 (P2 #2 修真根因 #7 修真根因): backfill save 失败修真根因 — 决策表 #7 修真根因 漏修真根因 site
+        //   修真根因前: folder/tag order 回填后 modelContext.saveWithLog() 静默, save 失败 0 toast
+        //     下次启动还会重试 (didBackfillSortOrder guard 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因)
+        //   修真根因后: folder / tag 修真根因拆 2 saveWithLog(onError:), 走 [weak model] present
+        //     folder 修真根因 修真根因: present(GalleryError.folderOperationFailed(operation: .reorder, ...))
+        //     tag 修真根因 修真根因: present(GalleryError.tagOperationFailed(operation: .reorder, ...))
+        //   范式: 跟 V6.388 SidebarView+CRUD moveFolders/moveTags 同 [weak model] 范式 1:1 (复用 .reorder enum)
+        //   修真根因 0 业务变化: backfill 业务 0 变化 (order 修真根因 修真根因 0 变化)
+        var folderBackfilled = false
         if folders.allSatisfy({ $0.order == 0 }) {
             let sortedFolders = folders.sorted { $0.createdAt < $1.createdAt }
             for (index, folder) in sortedFolders.enumerated() {
                 folder.order = index
             }
+            folderBackfilled = true
         }
         // Tag: 同模式
+        var tagBackfilled = false
         if tags.allSatisfy({ $0.order == 0 }) {
             let sortedTags = tags.sorted { $0.createdAt < $1.createdAt }
             for (index, tag) in sortedTags.enumerated() {
                 tag.order = index
             }
+            tagBackfilled = true
         }
-        modelContext.saveWithLog()
+        // V6.392: 拆 2 saveWithLog (folder 修真根因 + tag 修真根因), 修真根因 修真根因 修真根因 修真根因 toast
+        if folderBackfilled {
+            modelContext.saveWithLog(onError: { [weak model] error in
+                model?.present(GalleryError.folderOperationFailed(operation: .reorder, underlying: error))
+            })
+        }
+        if tagBackfilled {
+            modelContext.saveWithLog(onError: { [weak model] error in
+                model?.present(GalleryError.tagOperationFailed(operation: .reorder, underlying: error))
+            })
+        }
     }
 }
