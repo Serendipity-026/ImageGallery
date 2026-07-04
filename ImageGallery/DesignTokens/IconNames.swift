@@ -184,6 +184,4 @@ enum IconNames {
     static let star = "star"
     /// V6.233 A.11.2 加: 业务关键 LOW (MultiSelectDetailView — 标签, 跟 tag 配对)
     static let tagFill = "tag.fill"
-    /// V6.296.1 加: 自绘 toolbar search field 左侧 magnifying glass icon
-    static let magnifyingGlass = "magnifyingglass"
 }
