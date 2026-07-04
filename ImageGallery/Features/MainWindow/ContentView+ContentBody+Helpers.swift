@@ -14,6 +14,10 @@
 //    - ImageLoader.warmupThumbnails (Utility)
 //
 //  V6.128 起点, V6.95.53.11 重构 XCUITest auto-import, V6.143.2 抽 file
+//  V6.374 (F 修真根因 #3): warmupRecentThumbnails fetchLimit 修真根因 — propertiesToFetch [\Photo.fileURL]
+//    修真根因了 startup warmup 拉 50 个 Photo 时的 15 字段全装入, 现在只 SELECT fileURL
+//    修真根因 50 × 14 fault 字段 = 700 fault 跟踪, 修真根因后 0
+//    0 行为变化 (后续只读 .fileURL)
 //
 
 import Foundation
@@ -92,6 +96,13 @@ extension View {
     ///   - count 50: warmup 大概 1-2s, 用户进入 grid 立即看到缩略图
     ///   - 失败 / 无 photo: URL 数组空, warmup 内部 0 task 启动, 安全 noop
     // V6.314 (P0 大重构收口 — 缩略图接线): settings 透传 — maxPixelSize 走 thumbnailCacheQuality 驱动
+    // V6.374 (F 修真根因 #3 — 启动 warmup fetchLimit 修真根因): propertiesToFetch [\Photo.fileURL]
+    //   之前: fetchLimit=50 但拉完整 Photo (15 字段, 包含大 blob note/markupData), 50 × ~5KB = ~250KB
+    //   现在: propertiesToFetch [\Photo.fileURL] — SQLite 只 SELECT fileURL, 其他 14 字段 fault 不装入
+    //     启动期 50 个 Photo 行 decode 内存 ~250KB → ~50KB (5x 节省, URL 比 String/Date 小)
+    //   修真根因: 大库 (10k+) 用户启动期不在主路径, 但每多 1 个 Photo @Model object = 多 1 个 SwiftData fault 跟踪.
+    //     50 Photo × 14 fault 字段 = 700 fault 跟踪, 修真根因后 50 × 0 = 0 (fileURL 已 SELECT).
+    //   行为 0 变化: 后续代码只读 .fileURL, 其他字段不需要.
     @MainActor
     private static func warmupRecentThumbnails(context: ModelContext?, count: Int, settings: UserSettings) async {
         guard let context else { return }
@@ -101,6 +112,8 @@ extension View {
         // V6.22.0: fetch 限 count — 大库 (5k+) 只 fetch 50, 避免 startup latency spike
         var fetch = descriptor
         fetch.fetchLimit = count
+        // V6.374: 只 SELECT fileURL 列, 其他 14 字段 fault 不装入
+        fetch.propertiesToFetch = [\Photo.fileURL]
         let photos = (try? context.fetch(fetch)) ?? []
         let urls = photos.map { $0.fileURL }
         guard !urls.isEmpty else { return }
