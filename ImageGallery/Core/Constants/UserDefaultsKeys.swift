@@ -72,6 +72,22 @@ enum UserDefaultsKeys {
     //   之前 V6.169.16 修 Settings+Init 时引用了这个 key 但 UserDefaultsKeys 没建字段, 编译器之前 sandbox swiftc 不验证, Xcode 26.6 报"no member"
     static let legacyMigrationFailed = "legacyMigrationFailed"
 
+    // MARK: - V6.299: 缩略图 layout 6 字段 (P0 大重构)
+    //   缩略图 Picker/Slider 设置改走 @Observable UserSettings (跟 V6.5 范式一致)
+    //   改 settings.thumbnailSpacing 替代 hardcoded `let cellSpacing: CGFloat = 4`
+    static let thumbnailSpacing     = "thumbnailSpacing"
+    static let thumbnailCornerRadius = "thumbnailCornerRadius"
+    static let showFilename          = "showFilename"
+    static let showFavoriteBadge     = "showFavoriteBadge"
+    static let asyncThumbnailCache   = "asyncThumbnailCache"
+    static let thumbnailCacheQuality = "thumbnailCacheQuality"
+
+    // MARK: - V6.299: 导入 2 字段 (P0 大重构)
+    //   导入 Picker/Toggle 设置改走 @Observable UserSettings
+    //   readEXIF 控制是否读取 EXIF (决定 defaultTimeSource 是否生效)
+    static let readEXIF              = "readEXIF"
+    static let defaultTimeSource     = "defaultTimeSource"
+
     // MARK: - Recent photos (V4.36.x: File > Open Recent 菜单)
     static let recentPhotosPaths = "recentPhotos.paths"
 

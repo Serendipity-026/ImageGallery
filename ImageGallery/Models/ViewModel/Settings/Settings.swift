@@ -150,6 +150,45 @@ final class UserSettings {
         didSet { defaults.set(importLocationBookmark, forKey: UserDefaultsKeys.importLocationBookmark) }
     }
 
+    // MARK: - V6.299: 缩略图 layout 6 字段 (P0 大重构)
+    //   替 hardcoded `let cellSpacing: CGFloat = 4` in PhotoGridView+Body.swift:176
+    //   替 Radius.thumb (V6.270) — 改 settings 驱动
+    //   showFilename / showFavoriteBadge 传到 cell view (V6.305 接线)
+    /// 缩略图间距 (pt) — 范围 2-16, 默认 4
+    var thumbnailSpacing: Double = 4 {
+        didSet { defaults.set(thumbnailSpacing, forKey: UserDefaultsKeys.thumbnailSpacing) }
+    }
+    /// 缩略图圆角 (pt) — 范围 0-16, 默认 4
+    var thumbnailCornerRadius: Double = 4 {
+        didSet { defaults.set(thumbnailCornerRadius, forKey: UserDefaultsKeys.thumbnailCornerRadius) }
+    }
+    /// 是否显示文件名 (cell 底部 label)
+    var showFilename: Bool = false {
+        didSet { defaults.set(showFilename, forKey: UserDefaultsKeys.showFilename) }
+    }
+    /// 是否显示收藏角标 (cell 右上角心形 icon)
+    var showFavoriteBadge: Bool = true {
+        didSet { defaults.set(showFavoriteBadge, forKey: UserDefaultsKeys.showFavoriteBadge) }
+    }
+    /// 是否启用异步缩略图缓存 (V6.5+ 范式, 默认开启)
+    var asyncThumbnailCache: Bool = true {
+        didSet { defaults.set(asyncThumbnailCache, forKey: UserDefaultsKeys.asyncThumbnailCache) }
+    }
+    /// 缩略图缓存质量 — 3 档 low/medium/high
+    var thumbnailCacheQuality: Int = ThumbnailCacheQuality.defaultValue.rawValue {
+        didSet { defaults.set(thumbnailCacheQuality, forKey: UserDefaultsKeys.thumbnailCacheQuality) }
+    }
+
+    // MARK: - V6.299: 导入 2 字段 (P0 大重构)
+    /// 导入时是否读取 EXIF — 决定 defaultTimeSource 是否生效
+    var readEXIF: Bool = true {
+        didSet { defaults.set(readEXIF, forKey: UserDefaultsKeys.readEXIF) }
+    }
+    /// 导入时默认时间来源 — 3 选项 exif/createdAt/importedAt
+    var defaultTimeSource: String = DefaultTimeSource.defaultValue.rawValue {
+        didSet { defaults.set(defaultTimeSource, forKey: UserDefaultsKeys.defaultTimeSource) }
+    }
+
     // MARK: - V6.22.3 (P2 #10): 是否显示过 onboarding 3-card sheet
     ///   V6.70: 删 — 新手引导取消, 字段不再使用
     ///   老 UserDefaults key "hasSeenOnboarding" 变 orphan (无害, 不读不写)
@@ -285,6 +324,34 @@ final class UserSettings {
         //   didSet 写得起作用但重启读不回来, 用户改字号重启后丢失
         if let stored = defaults.string(forKey: UserDefaultsKeys.fontScale) {
             self.fontScale = stored
+        }
+
+        // V6.299: 缩略图 layout 6 字段 init reader
+        if defaults.object(forKey: UserDefaultsKeys.thumbnailSpacing) != nil {
+            self.thumbnailSpacing = defaults.double(forKey: UserDefaultsKeys.thumbnailSpacing)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.thumbnailCornerRadius) != nil {
+            self.thumbnailCornerRadius = defaults.double(forKey: UserDefaultsKeys.thumbnailCornerRadius)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.showFilename) != nil {
+            self.showFilename = defaults.bool(forKey: UserDefaultsKeys.showFilename)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.showFavoriteBadge) != nil {
+            self.showFavoriteBadge = defaults.bool(forKey: UserDefaultsKeys.showFavoriteBadge)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.asyncThumbnailCache) != nil {
+            self.asyncThumbnailCache = defaults.bool(forKey: UserDefaultsKeys.asyncThumbnailCache)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.thumbnailCacheQuality) != nil {
+            self.thumbnailCacheQuality = defaults.integer(forKey: UserDefaultsKeys.thumbnailCacheQuality)
+        }
+
+        // V6.299: 导入 2 字段 init reader
+        if defaults.object(forKey: UserDefaultsKeys.readEXIF) != nil {
+            self.readEXIF = defaults.bool(forKey: UserDefaultsKeys.readEXIF)
+        }
+        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultTimeSource) {
+            self.defaultTimeSource = stored
         }
     }
 }

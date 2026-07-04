@@ -36,6 +36,73 @@ extension Copy {
     static let settingsCategoryAbout = String(localized: "settingsCategoryAbout", defaultValue: "关于")
     // SettingsView 主视图
     static let settingsTitle = String(localized: "settingsTitle", defaultValue: "设置")
+    // V6.299: 新 3 category title/subtitle (P0 大重构 — 替代 appearance/language/about)
+    static let settingsCategoryThumbnail = String(localized: "settingsCategoryThumbnail", defaultValue: "缩略图")
+    static let settingsCategoryThumbnailSubtitle = String(localized: "settingsCategoryThumbnailSubtitle", defaultValue: "缩略图显示大小、间距、圆角、缓存等布局选项")
+    static let settingsCategoryImport = String(localized: "settingsCategoryImport", defaultValue: "导入")
+    static let settingsCategoryImportSubtitle = String(localized: "settingsCategoryImportSubtitle", defaultValue: "导入图片时的默认行为 (EXIF、去重、时间来源)")
+    static let settingsCategoryAdvanced = String(localized: "settingsCategoryAdvancedSubtitle", defaultValue: "高级")
+    static let settingsCategoryAdvancedSubtitle = String(localized: "settingsCategoryAdvancedSubtitle", defaultValue: "清理缓存、重建索引等维护操作")
+
+    // V6.299: 缩略图分类 8 设置项
+    static let settingsThumbnailModeTitle = String(localized: "settingsThumbnailModeTitle", defaultValue: "缩略图模式")
+    static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "本软件默认使用原始比例缩略图模式")
+    static let settingsThumbnailRowHeightTitle = String(localized: "settingsThumbnailRowHeightTitle", defaultValue: "默认行高")
+    static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "缩略图基础行高, 范围 100-260 px")
+    static let settingsThumbnailSpacingTitle = String(localized: "settingsThumbnailSpacingTitle", defaultValue: "图片间距")
+    static let settingsThumbnailSpacingSubtitle = String(localized: "settingsThumbnailSpacingSubtitle", defaultValue: "缩略图之间的间距, 范围 2-16 pt")
+    static let settingsThumbnailCornerRadiusTitle = String(localized: "settingsThumbnailCornerRadiusTitle", defaultValue: "缩略图圆角")
+    static let settingsThumbnailCornerRadiusSubtitle = String(localized: "settingsThumbnailCornerRadiusSubtitle", defaultValue: "缩略图圆角半径, 范围 0-16 pt")
+    static let settingsThumbnailShowFilenameTitle = String(localized: "settingsThumbnailShowFilenameTitle", defaultValue: "显示文件名")
+    static let settingsThumbnailShowFilenameSubtitle = String(localized: "settingsThumbnailShowFilenameSubtitle", defaultValue: "在缩略图底部显示图片文件名")
+    static let settingsThumbnailShowFavoriteBadgeTitle = String(localized: "settingsThumbnailShowFavoriteBadgeTitle", defaultValue: "显示收藏角标")
+    static let settingsThumbnailShowFavoriteBadgeSubtitle = String(localized: "settingsThumbnailShowFavoriteBadgeSubtitle", defaultValue: "在缩略图右上角显示收藏心形角标")
+    static let settingsThumbnailAsyncCacheTitle = String(localized: "settingsThumbnailAsyncCacheTitle", defaultValue: "异步缩略图缓存")
+    static let settingsThumbnailAsyncCacheSubtitle = String(localized: "settingsThumbnailAsyncCacheSubtitle", defaultValue: "启用后缩略图异步生成, 滚动更流畅; 关闭后立即同步生成 (旧设备可能更稳定)")
+    static let settingsThumbnailCacheQualityTitle = String(localized: "settingsThumbnailCacheQualityTitle", defaultValue: "缓存质量")
+    static let settingsThumbnailCacheQualitySubtitle = String(localized: "settingsThumbnailCacheQualitySubtitle", defaultValue: "缩略图缓存的像素精度。低: 256pt (省磁盘) / 中: 512pt (默认, 平衡) / 高: 1024pt (Retina 大屏)")
+    static let settingsThumbnailCacheQualityLow = String(localized: "settingsThumbnailCacheQualityLow", defaultValue: "低")
+    static let settingsThumbnailCacheQualityMedium = String(localized: "settingsThumbnailCacheQualityMedium", defaultValue: "中")
+    static let settingsThumbnailCacheQualityHigh = String(localized: "settingsThumbnailCacheQualityHigh", defaultValue: "高")
+
+    // V6.299: 导入分类 4 设置项
+    static let settingsImportReadEXIFTitle = String(localized: "settingsImportReadEXIFTitle", defaultValue: "读取 EXIF")
+    static let settingsImportReadEXIFSubtitle = String(localized: "settingsImportReadEXIFSubtitle", defaultValue: "导入时读取图片 EXIF 元数据 (拍摄时间、相机、镜头等)。关闭后无法使用 EXIF 时间排序")
+    static let settingsImportAutoGenerateTitle = String(localized: "settingsImportAutoGenerateTitle", defaultValue: "导入时生成缩略图")
+    static let settingsImportAutoGenerateSubtitle = String(localized: "settingsImportAutoGenerateSubtitle", defaultValue: "导入时立即为新图片生成缩略图缓存。关闭后首次打开图片时才生成")
+    static let settingsImportSkipDuplicatesTitle = String(localized: "settingsImportSkipDuplicatesTitle", defaultValue: "跳过重复图片")
+    static let settingsImportSkipDuplicatesSubtitle = String(localized: "settingsImportSkipDuplicatesSubtitle", defaultValue: "基于文件 hash 自动跳过已存在的图片, 避免重复导入")
+    static let settingsImportTimeSourceTitle = String(localized: "settingsImportTimeSourceTitle", defaultValue: "默认时间来源")
+    static let settingsImportTimeSourceSubtitle = String(localized: "settingsImportTimeSourceSubtitle", defaultValue: "图片在 app 内显示的时间来源。EXIF 拍摄时间最准确")
+    static let settingsImportTimeSourceEXIF = String(localized: "settingsImportTimeSourceEXIF", defaultValue: "EXIF 拍摄时间")
+    static let settingsImportTimeSourceCreatedAt = String(localized: "settingsImportTimeSourceCreatedAt", defaultValue: "文件创建时间")
+    static let settingsImportTimeSourceImportedAt = String(localized: "settingsImportTimeSourceImportedAt", defaultValue: "导入时间")
+
+    // V6.299: 高级分类 4 action + 通用 header
+    static let settingsAdvancedClearCache = String(localized: "settingsAdvancedClearCache", defaultValue: "清理缩略图缓存")
+    static let settingsAdvancedClearCacheSubtitle = String(localized: "settingsAdvancedClearCacheSubtitle", defaultValue: "删除所有已生成的缩略图缓存文件。下次打开图片时会重新生成")
+    static let settingsAdvancedRebuildThumbs = String(localized: "settingsAdvancedRebuildThumbs", defaultValue: "重建缩略图缓存")
+    static let settingsAdvancedRebuildThumbsSubtitle = String(localized: "settingsAdvancedRebuildThumbsSubtitle", defaultValue: "清空缓存后立即按当前质量设置重新生成所有缩略图 (耗时较长)")
+    static let settingsAdvancedRebuildIndex = String(localized: "settingsAdvancedRebuildIndex", defaultValue: "重建数据库索引")
+    static let settingsAdvancedRebuildIndexSubtitle = String(localized: "settingsAdvancedRebuildIndexSubtitle", defaultValue: "重新扫描图库目录, 同步数据库与文件系统状态 (修复缺失/孤立条目)")
+    static let settingsAdvancedOpenLogs = String(localized: "settingsAdvancedOpenLogs", defaultValue: "打开日志目录")
+    static let settingsAdvancedOpenLogsSubtitle = String(localized: "settingsAdvancedOpenLogsSubtitle", defaultValue: "在 Finder 中显示 app 日志目录, 供 bug 报告时附带")
+
+    // V6.299: 通用 (General) — 简化: 启动默认值 + 双击行为 + 恢复默认
+    static let settingsDefaultStartupViewTitle = String(localized: "settingsDefaultStartupViewTitle", defaultValue: "启动时默认视图")
+    static let settingsDefaultStartupViewSubtitle = String(localized: "settingsDefaultStartupViewSubtitle", defaultValue: "app 启动时使用的缩略图布局。仍可通过 View 菜单或 ⌥1/⌥2/⌥3 切换")
+    // settingsDoubleClickTitle/Subtitle 已有 — Copy+ImportLocation.swift L42-43, 不重复声明
+
+    // V6.299: 图库分类 4 设置项 (V6.39.0 既有 + V6.299 扩展)
+    static let settingsLibrarySaveLocationTitle = String(localized: "settingsLibrarySaveLocationTitle", defaultValue: "图库保存位置")
+    static let settingsLibrarySaveLocationSubtitle = String(localized: "settingsLibrarySaveLocationSubtitle", defaultValue: "新导入图片保存到哪个文件夹。修改后需要重启 app 让部分缓存生效")
+    static let settingsLibraryCopyOnImportTitle = String(localized: "settingsLibraryCopyOnImportTitle", defaultValue: "导入时复制原图")
+    static let settingsLibraryCopyOnImportSubtitle = String(localized: "settingsLibraryCopyOnImportSubtitle", defaultValue: "导入时复制原图到 app 图库目录 (推荐)。关闭后只在数据库中引用原路径, 删除/移动原文件会导致图片丢失")
+    static let settingsLibraryKeepOriginalPathTitle = String(localized: "settingsLibraryKeepOriginalPathTitle", defaultValue: "保留原始文件路径")
+    static let settingsLibraryKeepOriginalPathSubtitle = String(localized: "settingsLibraryKeepOriginalPathSubtitle", defaultValue: "导入后保留原文件的访问路径 (即使已复制到图库)。适用于想同时管理两个位置的用户")
+    static let settingsLibraryDetectMissingTitle = String(localized: "settingsLibraryDetectMissingTitle", defaultValue: "检测缺失文件")
+    static let settingsLibraryDetectMissingSubtitle = String(localized: "settingsLibraryDetectMissingSubtitle", defaultValue: "启动时扫描图库, 检测数据库中引用但磁盘上不存在的文件, 标记为缺失")
+
     // GeneralSettingsView — 默认排序 + 字体大小 + 默认视图
     static let settingsDefaultSortTitle = String(localized: "settingsDefaultSortTitle", defaultValue: "默认排序")
     static let settingsDefaultSortSubtitle = String(localized: "settingsDefaultSortSubtitle", defaultValue: "启动时图片按以下规则排序")
