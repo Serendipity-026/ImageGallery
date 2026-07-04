@@ -64,4 +64,14 @@ extension Copy {
         }
         return String.localizedStringWithFormat(String(localized: "tagOperationFailed", defaultValue: "标签%@失败：%@"), opStr, error)
     }
+    // V6.365 (P2 #1 follow-up): 智能文件夹 CRUD 失败文案 — 跟 folderOperationFailed/tagOperationFailed 同范式
+    //   1 caller Site: SidebarView+Rows.deleteSmartFolder (修真根因) + ContentViewModel+Folder.createSmartFolder (V6.355 兜底修真根因)
+    static func smartFolderOperationFailed(_ operation: SmartFolderOperation, _ error: String) -> String {
+        let opStr: String
+        switch operation {
+        case .create: opStr = String(localized: "smartFolderCreate", defaultValue: "创建")
+        case .delete: opStr = String(localized: "smartFolderDelete", defaultValue: "删除")
+        }
+        return String.localizedStringWithFormat(String(localized: "smartFolderOperationFailed", defaultValue: "智能文件夹%@失败：%@"), opStr, error)
+    }
 }

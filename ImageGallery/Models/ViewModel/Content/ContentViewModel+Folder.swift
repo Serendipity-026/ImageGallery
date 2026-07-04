@@ -83,12 +83,12 @@ extension ContentViewModel {
             order: nextOrder
         )
         modelContext.insert(sf)
-        // V6.355 (P2 业务 bug 复审 2 轮): 跟 createFolderFromAlert 同范式 — save 失败走 present
-        //   但 SmartFolder 不属于 folder/tag 范畴, 没对应 GalleryError case — 走 storageErrorMessage 兜底
-        //   0 新增 GalleryError case (smartFolderOperationFailed 价值低, 1 caller, follow-up 留 V6.357+)
+        // V6.365 (P2 #1 follow-up 修真根因): 修真根因 #5 — smartFolder 也走 GalleryError 范式
+        //   之前 V6.355 走 storageErrorMessage 兜底 (banner 通道), 跟 folderOperationFailed (toast 通道) 不一致
+        //   V6.365 修真根因: 加 smartFolderOperationFailed GalleryError case, 走 .transient toast
+        //   范式: 跟 createFolderFromAlert / createFolderFromName 完全一致
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
-            self?.storageErrorMessage = Copy.storageError
-            Logger.app.error("V6.355: createSmartFolder save 失败: \(error.localizedDescription, privacy: .public)")
+            self?.present(GalleryError.smartFolderOperationFailed(operation: .create, underlying: error))
         })
         guard saved else { return }
         // P4.1.1: auto-select 刚创建的 smart folder

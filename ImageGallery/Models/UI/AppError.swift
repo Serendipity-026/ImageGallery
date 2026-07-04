@@ -115,6 +115,10 @@ enum GalleryError: AppError {
     /// V6.355 (P2 业务 bug 复审 2 轮): 标签 CRUD 失败 — 收 SidebarView+CRUD createTag/deleteTag 静默 save 失败
     ///   跟 folderOperationFailed 同范式, operation 子枚举区分 create/delete
     case tagOperationFailed(operation: TagOperation, underlying: Error)
+    /// V6.365 (P2 #1 follow-up): 智能文件夹 CRUD 失败 — 收 SidebarView+Rows deleteSmartFolder 真根因
+    ///   之前 V6.355 留 1 处兜底 (createSmartFolder 走 storageErrorMessage), deleteSmartFolder 纯 log
+    ///   V6.365 修: 加 case, 跟 folderOperationFailed/tagOperationFailed 范式一致, severity = .transient
+    case smartFolderOperationFailed(operation: SmartFolderOperation, underlying: Error)
 
     // MARK: AppError 协议实现
 
@@ -144,6 +148,9 @@ enum GalleryError: AppError {
             return Copy.folderOperationFailed(operation, underlying.localizedDescription)
         case .tagOperationFailed(let operation, let underlying):
             return Copy.tagOperationFailed(operation, underlying.localizedDescription)
+        case .smartFolderOperationFailed(let operation, let underlying):
+            // V6.365: 跟 folderOperationFailed 范式一致
+            return Copy.smartFolderOperationFailed(operation, underlying.localizedDescription)
         // V6.178.8a: @unknown default 兜底 — 走 .storageUnavailable 文案 (最严肃)
         @unknown default: return Copy.storageError
         }
@@ -156,7 +163,8 @@ enum GalleryError: AppError {
         case .storageUnavailable:
             return .persistent  // banner 不自动消失 — 真正"持续不可用"问题
         // V6.355: folderOperationFailed / tagOperationFailed 跟 recycleBinFailed 同范式, severity = .transient
-        case .folderOperationFailed, .tagOperationFailed:
+        // V6.365: smartFolderOperationFailed 跟 folderOperationFailed 范式一致
+        case .folderOperationFailed, .tagOperationFailed, .smartFolderOperationFailed:
             return .transient
         // V6.178.8a: @unknown default 兜底 — 走 .transient (跟多数 case 范式一致)
         @unknown default: return .transient
@@ -193,6 +201,9 @@ enum GalleryError: AppError {
             return "SidebarView+CRUD folder \(operation.rawValue) 失败: \(underlying)"
         case .tagOperationFailed(let operation, let underlying):
             return "SidebarView+CRUD tag \(operation.rawValue) 失败: \(underlying)"
+        // V6.365: 跟 folderOperationFailed 范式一致 — operation 字符串 e.g. "create" / "delete" 走 technicalDetail
+        case .smartFolderOperationFailed(let operation, let underlying):
+            return "SidebarView+Rows smartFolder \(operation.rawValue) 失败: \(underlying)"
         // V6.178.8a: @unknown default 兜底 — 走 nil (未知错误不该显示具体 detail)
         @unknown default: return nil
         }
@@ -223,6 +234,16 @@ enum FolderOperation: String, Equatable {
 //   跟 GalleryError.tagOperationFailed(operation:underlying:) 参数配对
 //   跟 FolderOperation 同范式, rawValue 走 Copy.tagOperationFailed(_:_:) i18n
 enum TagOperation: String, Equatable {
+    case create
+    case delete
+}
+
+// MARK: - V6.365 (P2 #1 follow-up): 智能文件夹 CRUD 操作子枚举
+//   跟 GalleryError.smartFolderOperationFailed(operation:underlying:) 参数配对
+//   跟 FolderOperation / TagOperation 同范式, rawValue 走 Copy.smartFolderOperationFailed(_:_:) i18n
+//   1 caller Site: SidebarView+Rows.deleteSmartFolder (之前纯 log, V6.365 修真根因走 toast)
+//   + ContentViewModel+Folder.createSmartFolder (V6.355 走 storageErrorMessage 兜底, V6.365 修真根因走 toast)
+enum SmartFolderOperation: String, Equatable {
     case create
     case delete
 }

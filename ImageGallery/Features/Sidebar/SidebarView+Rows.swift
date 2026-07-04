@@ -82,14 +82,19 @@ extension SidebarView {
     /// P4.1: 删除 SmartFolder — 跟 deleteFolder 类似, 从 modelContext 移除
     func deleteSmartFolder(_ sf: SmartFolder) {
         modelContext.delete(sf)
+        // V6.365 (P2 #1 follow-up 修真根因 #5): save 失败走 present(GalleryError.smartFolderOperationFailed) 修真根因
+        //   之前 V6.74.3: saveWithLog 失败仅 Logger.swiftData.error, UI 静默 (SmartFolder 没删但用户以为删了)
+        //   修真根因: 跟 deleteFolder/deleteTag 同范式, .transient severity → 5s toast 提示
+        //   行为: selection = .all 移进 success guard, 失败不切 sidebar (避免误导 — SmartFolder 还在 DB)
+        let saved = modelContext.saveWithLog(onError: { [weak model] error in
+            model?.present(GalleryError.smartFolderOperationFailed(operation: .delete, underlying: error))
+        })
+        guard saved else { return }
         // 如果当前 sidebarSelection 指向这个 SmartFolder, 自动切回 .all
         //  (因为下次访问时 fetch 返 nil, 见 ContentViewModel.currentSmartFolder)
         if selection == .smartFolder(sf.id) {
             selection = .all
         }
-        // V6.74.3: saveWithLog 替代 try? modelContext.save() — 同文件 L298/305/318/325 pattern
-        //   失败时 Logger.swiftData.error 留诊断 (SidebarView 没 enqueueToastHandler, 只 log)
-        modelContext.saveWithLog()
     }
 
     /// P4.1.1: 触发智能文件夹创建 sheet — 拿当前 model.filterState 作初值快照
