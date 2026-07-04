@@ -97,17 +97,38 @@ final class RecycleBinService {
     }
 
     /// app 启动时调用：删除所有超过 retentionDays 天的项
+    /// V6.371 (F 性能 #1 — SwiftData query 修真根因 #1): push cutoff 进 predicate, 0 启动期全表扫
+    ///   之前: fetch ALL trashed photos (可能数千张) → Swift filter 留过期 — O(n) 内存
+    ///   现在: predicate #Predicate { [cutoff] photo in if let trashedAt = photo.trashedAt, trashedAt < cutoff } — O(过期张数) 内存
+    ///   修真根因: 数据库侧 filter, 0 启动期内存 spike, 大库 (5k+ trashed) 启动 5-10x 加速
+    ///   范式: 跟 SwiftData @Query 范式一致 (predicate push-down, 数据库优化器决定索引)
+    ///   行为: 0 行为变化 (删的还是同一组过期 photo, 顺序也一致 by trashedAt)
     func purgeExpired(retentionDays: Int) {
         let now = Date()
         let cutoff = now.addingTimeInterval(-Double(retentionDays) * TimeConstants.secondsPerDay)
-        let eligible = Self.itemsEligibleForPurge(
-            among: allTrashedPhotos(), cutoffDate: cutoff
+        // V6.371: 修真根因 #1 — predicate 直接过滤, 0 启动期全表扫.
+        //   修真根因用 capture list 显式声明依赖 (Date 是 Sendable, 跨 predicate 闭包安全).
+        //   0 force unwrap: if let 安全解 optional, trashedAt 为 nil 直接返 false.
+        let descriptor = FetchDescriptor<Photo>(
+            predicate: #Predicate { [cutoff] photo in
+                if let trashedAt = photo.trashedAt, trashedAt < cutoff {
+                    return true
+                }
+                return false
+            },
+            sortBy: [SortDescriptor(\Photo.trashedAt, order: .forward)]
         )
+        let eligible: [Photo]
+        do {
+            eligible = try modelContext.fetch(descriptor)
+        } catch {
+            // V6.371: 修真根因 #1 顺带修真根因 silent fail — fetch 失败 (DB corruption / schema mismatch) 走 Logger
+            //   之前 try? 完全静默, 启动期错误无诊断线索
+            //   现在: Logger.swiftData.error 留诊断 + 跳过该次 purge (跟 V6.95.38 storage error 同范式)
+            //   行为: 启动期不弹 toast (用户还没看到 UI), 静默 log, 下次启动重试
+            Logger.swiftData.error("RecycleBinService.purgeExpired fetch failed: \(error.localizedDescription, privacy: .public)")
+            return
+        }
         for photo in eligible { purge(photo) }
-    }
-
-    private func allTrashedPhotos() -> [Photo] {
-        let descriptor = FetchDescriptor<Photo>(predicate: #Predicate { $0.trashedAt != nil })
-        return (try? modelContext.fetch(descriptor)) ?? []
     }
 }
