@@ -153,6 +153,8 @@ extension Copy {
     static let toolbarBackHelp = String(localized: "toolbarBackHelp", defaultValue: "后退 (⌘[)")
     static let toolbarForwardLabel = String(localized: "toolbarForwardLabel", defaultValue: "前进")
     static let toolbarForwardHelp = String(localized: "toolbarForwardHelp", defaultValue: "前进 (⌘])")
+    /// V6.296.1 加: 自绘 toolbar filter button help (跟 PhotoToolbarFilter L75 hardcode "筛选" 对齐)
+    static let toolbarFilterHelp = String(localized: "toolbarFilterHelp", defaultValue: "筛选")
     static let toolbarFilterLabel = String(localized: "toolbarFilterLabel", defaultValue: "筛选")
     static let toolbarSortLabel = String(localized: "toolbarSortLabel", defaultValue: "排序")
     static let toolbarSortHelp = String(localized: "toolbarSortHelp", defaultValue: "排序 (⇧⌘S 切换方向)")
