@@ -91,6 +91,12 @@ extension Copy {
         //   跟 setRating / addTag 范式一致, userMessage 走 "照片重命名失败" toast
         //   修真根因 0 业务变化: rename 业务 0 变化 (Copy.photoRename opStr 单独)
         case .rename: opStr = String(localized: "photoRename", defaultValue: "重命名")
+        // V6.390 (P2 #2 修真根因 #7 修真根因): 批量重命名 SwiftData save 失败文案 — 跟 .rename 同范式
+        //   GridViewModel+Rename L134 (action) + L169 (undo) 走 saveWithLog(onError:) + .photoMetadataUpdateFailed
+        //   跟 V6.382 .rename 范式 1:1 (action 走 "批量重命名", undo 走 "撤销批量重命名")
+        //   注意: .batchRename + .batchRenameUndo 都是 SwiftData save 失败 toast, 跟 FileManager catch 失败 (V6.165) 是不同路径
+        case .batchRename: opStr = String(localized: "photoBatchRename", defaultValue: "批量重命名")
+        case .batchRenameUndo: opStr = String(localized: "photoBatchRenameUndo", defaultValue: "撤销批量重命名")
         }
         return String.localizedStringWithFormat(String(localized: "photoMetadataUpdateFailed", defaultValue: "照片%@失败：%@"), opStr, error)
     }

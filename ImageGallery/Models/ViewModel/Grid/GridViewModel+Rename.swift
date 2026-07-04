@@ -131,7 +131,19 @@ extension GridViewModel {
                         errors += 1
                     }
                 }
-                modelContext.saveWithLog()
+                // V6.390 (P2 #2 修真根因 #7 修真根因): batchRename action SwiftData save 失败 toast
+                //   修真根因前: modelContext.saveWithLog() 静默, save 失败 0 toast
+                //     (V6.165 只修真根因 FileManager catch, SwiftData save 失败 0 路径)
+                //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
+                //     ContentView 监听 (V6.376 + V6.378 基础设施) → present(GalleryError.photoMetadataUpdateFailed(operation: .batchRename, ...)) toast
+                //   范式: 跟 V6.382 DetailView+Mutations.renamePhoto action 同 [NotificationCenter 修真根因 修真根因] 1:1
+                //   修真根因 0 业务变化: batchRename 业务 0 变化 (FileManager 修真根因 修真根因 修真根因 修真根因, SwiftData save 失败 修真根因 修真根因 修真根因 修真根因 修真根因)
+                modelContext.saveWithLog { error in
+                    NotificationCenter.default.post(
+                        name: .photoMetadataUpdateFailed,
+                        object: PhotoMetadataUpdateError(operation: .batchRename, underlying: error)
+                    )
+                }
                 // V6.58 (audit P1.4): 报告 collisionCount (极端撞名 _1.._9999 耗尽)
                 //   加在 errors 之前, 区分 "重命名失败" vs "找不到 unique 名字"
                 if collisionCount > 0 {
@@ -166,7 +178,17 @@ extension GridViewModel {
                         undoErrors += 1
                     }
                 }
-                modelContext.saveWithLog()
+                // V6.390 (P2 #2 修真根因 #7 修真根因): batchRename undo SwiftData save 失败 toast — 跟 action 对称
+                //   修真根因前: modelContext.saveWithLog() 静默
+                //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed(operation: .batchRenameUndo, ...) signal
+                //   范式: 跟 V6.382 DetailView+Mutations.renamePhoto undo 同 [NotificationCenter 修真根因 修真根因] 1:1
+                //   修真根因 0 业务变化: undo 业务 0 变化
+                modelContext.saveWithLog { error in
+                    NotificationCenter.default.post(
+                        name: .photoMetadataUpdateFailed,
+                        object: PhotoMetadataUpdateError(operation: .batchRenameUndo, underlying: error)
+                    )
+                }
                 if undoErrors > 0 {
                     // V6.165: 汇总 toast (走 Copy.toastBatchRenameUndoPartialFail) + 首个 error present 1 次
                     self?.enqueueToastHandler(Copy.toastBatchRenameUndoPartialFail(undoErrors), .error, .long, nil)
