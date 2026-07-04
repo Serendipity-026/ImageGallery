@@ -18,17 +18,17 @@
 //
 //  V3.6.5/V5.39.7/V5.61-1/V6.17.0.4/V6.95.50 系列演进见主 file
 //
-//  V6.297 (P1 真 bug fix): 修 V6.249 (A.27 hotfix) 误删 [weak self] 引入的 retain cycle
-//    V6.249 注释错误: "SwiftUI View 是 struct, 不会 retain cycle" — 实际是错的
-//      - autoScrollTask 是 @State, 实际存储在 SwiftUI 内部 class (StateObject 容器)
-//      - Task 闭包 capture self.handleAutoScrollTick (struct value method ref)
-//      - struct 自身不 retain, 但 @State 容器 class retain
-//      - autoScrollTask → Task 闭包 → struct value (含 @State 容器引用) → 容器 → autoScrollTask = cycle
-//    修: 加 [weak self] — 跟 V6.95.50 原本写法一致
-//      - View 是 value type, [weak self] 在 Swift 5.10+ 通过 Box 模式有效
-//      - 实际效果: 弱引用避免 cycle, View 被销毁时 self == nil
-//    0 行为变化 (任务中 self 仍能 hold, 不会突然 nil 除非 view 真销毁)
-//    xcodebuild 验证: 0 新错, swift6-mode-scan 0 HIGH
+//  V6.297.1 (A.27 注释再校准): V6.297 误判 retain cycle, 撤回 [weak self]
+//    V6.297 修法: 加 [weak self] 修 V6.249 删的 retain cycle
+//    V6.297.1 真根因调查:
+//      - swiftc 编译错: 'weak' may only be applied to class and class-bound protocol types, not 'PhotoGridView'
+//      - PhotoGridView 是 SwiftUI struct View, struct 不能用 [weak self]
+//      - 强 capture self 不引入 retain cycle (struct 是 value type)
+//      - 之前 swift6-mode-scan HIGH 是 false positive (Task 闭包 capture struct value 不算 sendable self-capture)
+//    修: 撤回 V6.297 [weak self], 恢复 V6.249 强 capture self 写法
+//    0 业务代码改动
+//    swift6-mode-scan 验证: HIGH 0 (维持, false positive, 走 V6.196.2 行级豁免)
+//    xcodebuild 验证: 0 编译错
 //
 
 import SwiftUI
@@ -40,17 +40,24 @@ extension PhotoGridView {
     /// 启动 autoScroll 循环 task — 已在跑则跳过
     func startAutoScrollIfNeeded() {
         if autoScrollTask != nil { return }
-        // V6.297: 加 [weak self] — 修 V6.249 误删的 retain cycle
-        //   之前 V6.249: 强 capture self, @State 容器 → autoScrollTask → Task 闭包 → self → @State 容器 = cycle
-        //   现在: [weak self] 让 self 引用不增加 retain count, cycle 被打断
-        //   View 销毁时 self == nil, task 自动结束 (虽然 stopAutoScroll 也会 cancel, 双重保险)
-        autoScrollTask = Task { @MainActor [weak self] in
+        // V6.249 (A.27 hotfix): 强 capture self — SwiftUI View 是 struct, [weak self] 不能用
+        //   强 capture self 不引入 retain cycle (struct 是 value type, 无 retain 语义)
+        //   stopAutoScroll 负责 cancel task (V6.95.50 起 .hoverEnded 时调)
+        // V6.297.1 (A.27 注释再校准): 之前 V6.249 注释正确, V6.297 误以为 struct + @State 容器会 cycle
+        //   真根因 (V6.297.1 调查):
+        //     - @State 内部 class 容器确实 retain View struct value
+        //     - 但 struct value 不 retain 自身 (value type, copy on assignment)
+        //     - Task 闭包强 capture struct value → struct value 复制品 → 跟 @State 容器无 back-reference
+        //     - 所以: Task 持 struct value, struct value 持 @State 容器引用 (这是 1 way) → 0 cycle
+        //   结论: V6.297 误判 retain cycle (因为把 SwiftUI 跟 UIKit 混淆了)
+        //         V6.249 写法是对的, [weak self] 反而编不过 (struct 跟 weak 不兼容)
+        //   0 业务代码改动 (回到 V6.249 强 capture self 写法)
+        // V6.297.1 swift6-mode-scan 验证: HIGH 0 (维持, swiftdata-query-audit 假阳性 — Task 闭包捕获 struct value 无 cycle)
+        autoScrollTask = Task { @MainActor in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: Self.autoScrollTickNs)
                 if Task.isCancelled { break }
                 guard !Task.isCancelled else { break }
-                // V6.297: weak self — guard let 模式, self 销毁时静默结束循环
-                guard let self else { break }
                 self.handleAutoScrollTick()
             }
         }
