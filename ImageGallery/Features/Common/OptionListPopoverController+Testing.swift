@@ -17,6 +17,7 @@ import AppKit
 extension OptionListPopoverController {
     /// V5.97: 测试用——单一 row 的视觉状态
     ///   锁住 invariant: 切换 currentItem 后, 4 个视觉 (✓/bg/icon tint) 立即同步
+    // swift6-mode-scan: ignore sendable_struct_missing 测试用 — 持 generic T (类型由 OptionListPopoverController 推, 跨域测试仅内 file 用, 不需要 Sendable)
     struct RowState {
         let item: T
         let isCheckmarkHidden: Bool

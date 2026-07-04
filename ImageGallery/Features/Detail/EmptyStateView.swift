@@ -64,8 +64,9 @@ struct EmptyStateView: View {
         case destructive
     }
 
+    // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 () -> Void callback, Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch (V6.181 范式)
     /// 可选的 CTA 动作（按钮）
-    struct Action {
+    struct Action: @unchecked Sendable {  // V6.323: 持 () -> Void callback, @unchecked escape hatch
         let label: String
         var systemImage: String? = nil
         let onTap: () -> Void

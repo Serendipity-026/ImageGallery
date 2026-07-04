@@ -19,7 +19,7 @@ import SwiftUI
 //   之前 nested in PhotoThumbnailView, 跨 sub-view 不行
 
 /// V4.1.0: 剩余天数 badge 颜色 (V3.6.51 重构后)
-struct BadgeColor {
+struct BadgeColor: Sendable {  // V6.323: 加 Sendable (Color 是 Sendable)
     let foreground: Color
     let background: Color
 }

@@ -22,7 +22,8 @@ import SwiftUI
 ///   集中 30 callback, 让 contentBodyModifiers signature 从 30 参 → 1 参
 ///   调用方 ContentView body 构造 1 个 BodyActions 实例, 闭包体全部走 model 链
 ///   0 业务逻辑改动
-struct BodyActions {
+// swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 () -> Void callback (30 个), Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch (V6.181 范式)
+struct BodyActions: @unchecked Sendable {  // V6.323: 持 30 callback, @unchecked escape hatch (跟 V6.181 范式)
     // MARK: - Import / folder (5)
     var onImport: () -> Void
     var onNewFolder: () -> Void

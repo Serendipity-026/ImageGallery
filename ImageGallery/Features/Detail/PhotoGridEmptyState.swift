@@ -16,7 +16,8 @@ import SwiftUI
 
 // MARK: - CTA 配置
 
-struct PhotoGridEmptyCTA {
+// swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 () -> Void callback, Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch (V6.181 范式)
+struct PhotoGridEmptyCTA: @unchecked Sendable {  // V6.323: 持 () -> Void callback, @unchecked escape hatch
     let label: String
     var systemImage: String? = nil
     let onTap: () -> Void

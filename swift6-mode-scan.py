@@ -524,6 +524,24 @@ def scan_sendable_struct_missing_annotation(base: Path) -> list:
                 # 排除: SwiftUI View struct (短生命周期)
                 if struct_name.endswith("View") or struct_name.endswith("Style") or struct_name.endswith("Config"):
                     continue
+                # V6.323: 协议检测 — 不带 View/ViewModifier/ViewRepresentable 后缀但 : View 协议的 struct
+                #   之前 scanner 误报 41 个 SwiftUI View struct (BoxSelectionOverlay / DetailCard / TagChip / etc)
+                #   SwiftUI View 协议不允许 Sendable (struct 含 @State / @Environment 引用)
+                #   修: 看 struct def 自身 + 后续 4 行 (5 行范围), 检测 ': View' / ': ViewModifier' / ': ViewRepresentable' / 'some View' / ': Layout' / ': Shape' / ': Animatable'
+                #   用 re.search \bView\b 严格 word boundary (避免 'ViewModifier' 含 'View' 子串误匹配)
+                #   注: scanner 用 enumerate(lines, 1) 让 i 是 1-indexed, 但 lines[] 是 0-indexed
+                #     看 lines[i-1..i+4] (= L_i..L_(i+4)) — 包括 struct def 自身
+                _view_pattern = re.compile(r":\s*(some\s+)?(View|ViewModifier|ViewRepresentable|NSViewRepresentable|NSViewControllerRepresentable|Layout|Shape|Animatable|GeometryEffect)\b")
+                _found_view = False
+                for j in range(i - 1, min(i + 4, len(lines))):
+                    next_line = lines[j].strip()
+                    if _view_pattern.search(next_line):
+                        _found_view = True
+                        break
+                    if next_line.startswith("struct ") or next_line.startswith("public struct") or next_line.startswith("internal struct"):
+                        break
+                if _found_view:
+                    continue
                 # 排除: SwiftUI App + Menu (App protocol 要求 Sendable 自动)
                 if "App" in struct_name or "Menu" in struct_name or "MenuItem" in struct_name or "MenuButtons" in struct_name:
                     continue

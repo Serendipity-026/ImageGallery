@@ -15,7 +15,9 @@
 
 import AppKit
 
-struct MarkupPath {
+// swift6-mode-scan: ignore sendable_struct_missing 内部含 NSColor (AppKit, 非 Sendable), 用 @unchecked escape hatch (V6.181 范式) — MarkupCanvasView 锁保护访问 (跟 MarkupService.swift:123 同模式)
+// swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 NSColor + NSPoint (AppKit, 非 Sendable), 用 @unchecked escape hatch (V6.181 范式) — MarkupCanvasView 锁保护访问
+struct MarkupPath: @unchecked Sendable {
     let tool: MarkupCanvasTool
     let color: NSColor
     var points: [NSPoint]

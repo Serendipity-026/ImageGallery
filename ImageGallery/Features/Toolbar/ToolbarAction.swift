@@ -24,7 +24,8 @@
 import SwiftUI
 
 /// V6.95.0: 删所有 `= {}` 默认闭包 — 默认空闭包掩盖未注入 bug (toolbar 按钮点了无响应). 调用方全传参.
-struct ToolbarActions {
+// swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 () -> Void callback (14 个), Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch (V6.181 范式)
+struct ToolbarActions: @unchecked Sendable {  // V6.323: 持 14 callback, @unchecked escape hatch (跟 V6.181 范式)
     var onImport: () -> Void
     var onExport: () -> Void
     var onDelete: () -> Void

@@ -40,7 +40,7 @@ extension NamedCoordinateSpace {
 
 /// V6.17.0: 单 cell 的位置 (photoGrid coord space)
 ///   caller 用 GridLayout + 实际 cellSize 算出来后传入
-struct CellFrame: Equatable {
+struct CellFrame: Equatable, Sendable {  // V6.323: 加 Sendable (UUID+CGRect 都 Sendable)
     let id: UUID
     let frame: CGRect  // in photoGrid coordinate space (scroll content)
 }
