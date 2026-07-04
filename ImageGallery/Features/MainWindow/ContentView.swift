@@ -196,6 +196,9 @@ struct ContentView: View {
 
 
 // V6.288 (P0 真根因 fix): preview 阶段 modelContainer 不在, 用 default ModelContext(inMemory: true) 兜底
+// V6.297.2 (P2 polish): try! 是 SwiftUI #Preview 宏的硬约束 — preview 阶段无法 catch (compiler 限制)
+//   行为 0 改 (preview 仅 Xcode Canvas 用, 不入 production binary)
+//   swift6-mode-scan 报 MED, 但 #Preview 宏无法 do/catch, 保留 try! 是 Apple 官方范式
 #Preview {
     let previewContainer = try! ModelContainer(for: Schema(versionedSchema: ImageGallerySchemaV2.self), configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
     ContentView(settings: UserSettings(), modelContext: previewContainer.mainContext)

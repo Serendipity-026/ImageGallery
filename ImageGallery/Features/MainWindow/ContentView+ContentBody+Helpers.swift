@@ -44,7 +44,7 @@ extension View {
         //   保留这行作为 V6.288 之前的兼容路径 (旧 caller 可能不传 modelContext 给 init)
         // V6.28: modelContext 推 model (SwiftData ModelContainer 入口)
         model.modelContext = modelContext
-        Logger.app.error("V6.287 model.modelContext 注入完成, 现在 =\(String(describing: ObjectIdentifier(model.modelContext!)), privacy: .public)")
+        Logger.app.error("V6.287 model.modelContext 注入完成, 现在 =\(String(describing: ObjectIdentifier(model.modelContext ?? modelContext)), privacy: .public)")  // V6.297.1 (P2 polish): 删 force_unwrap — 用 ?? modelContext 兜底 (modelContext 是 init 注入的, 永远有值)
         // V6.28: @Query cache 推 model.grid
         model.grid.allPhotos = allPhotos
         model.grid.folders = folders
