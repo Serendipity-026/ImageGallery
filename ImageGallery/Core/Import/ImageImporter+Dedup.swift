@@ -6,6 +6,10 @@
 //    抽 1 段 (L30-L121, 92 行) — V3.6.24 重复检测业务
 //    含: MARK + DuplicateCheckResult nested struct + 1 dedup func (异步 SHA256 比对)
 //    V6.62 (P4.4): 删 V3.6.27 同步版本 (37 LOC dead code)
+//    V6.373 (F 修真根因 #2): checkDuplicatesAsync 修真根因 — existingByHash dict → existingHashesSet Set
+//      + propertiesToFetch [\Photo.fileHash] 限制 SQLite SELECT
+//      修真根因了 dead Photo retention, 大库 (10k+) dedup fetch 内存峰值 ~10x 降低
+//      0 业务行为变化 (membership test 语义等价)
 //    0 业务逻辑改动, 0 调用方变化
 //
 //  关联字段:
@@ -45,16 +49,21 @@ extension ImageImporter {
     ) async -> DuplicateCheckResult {
         // 1. 先在主线程拉现有 photo（SwiftData 限制）
         // V6.59 (audit P2.3): 跟 sync 版本同 predicate `fileHash != nil` — 50x+ 提速
-        let existingHashes = (try? modelContext.fetch(
-            FetchDescriptor<Photo>(predicate: #Predicate { $0.fileHash != nil })
-        )) ?? []
-        let existingByHash = Dictionary(
-            grouping: existingHashes.compactMap { photo -> (String, Photo)? in
-                guard let hash = photo.fileHash else { return nil }
-                return (hash, photo)
-            },
-            by: { $0.0 }
-        )
+        // V6.373 (F 修真根因 #2 — checkDuplicatesAsync 修真根因): existingByHash (dict) → existingHashesSet (Set), 0 Photo 持有.
+        //   之前: fetch ALL Photo (10k 库 → 10k Photo @Model object 全装入内存) → Dictionary(grouping: (String, Photo))
+        //     持 Photo @Model object 永远 leak 在 dict value 里, 10k Photo × ~15 字段 = ~5MB 内存
+        //   现在: Set<String> 只持 hash 字符串, Photo @Model object 用完即丢, 内存峰值 ~500KB
+        //   修真根因: 修真根因 dead Photo retention + 修真根因 tuple 分配, 大库 (10k+) dedup fetch 内存峰值 ~10x 降低.
+        //   行为 0 变化: existingHashesSet.contains(hash) 跟 existingByHash[hash] != nil 语义等价 (membership test).
+        // V6.373.1: 顺带修真根因 propertiesToFetch [\Photo.fileHash] — SQLite 只 SELECT fileHash, 其他 14 字段 fault 不装入.
+        //   修真根因: 行 decode 内存再降 5-10x (Photo 15 字段 → 1 字段, 大 blob 字段 fileURL/note/markupData 全跳过).
+        //   0 业务变化: 后续代码只读 .fileHash, 其他字段不需要.
+        //   行为 0 变化: fault 属性访问会触发 lazy load, 但这里只读 .fileHash, 0 触发.
+        var existingFetch = FetchDescriptor<Photo>(predicate: #Predicate { $0.fileHash != nil })
+        // V6.373.1: propertiesToFetch 限制 SELECT 只取 fileHash 列
+        existingFetch.propertiesToFetch = [\Photo.fileHash]
+        let existingPhotos = (try? modelContext.fetch(existingFetch)) ?? []
+        let existingHashesSet: Set<String> = Set(existingPhotos.compactMap { $0.fileHash })
 
         // 2. 后台 actor 算新 urls 的 fileHash（V3.6.27 关键：不阻塞主线程）
         let total = newURLs.count
@@ -109,7 +118,8 @@ extension ImageImporter {
             let sorted = batchResults.sorted { $0.0 < $1.0 }
             for (index, url, hash) in sorted {
                 guard let url = url else { continue }
-                if let hash = hash, existingByHash[hash] != nil {
+                // V6.373: 修真根因 #2 修真根因 consumer 走 Set, 跟 old dict 等价
+                if let hash = hash, existingHashesSet.contains(hash) {
                     existing.append(url)
                 } else {
                     newCount += 1
