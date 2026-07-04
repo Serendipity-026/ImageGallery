@@ -189,6 +189,26 @@ final class UserSettings {
         didSet { defaults.set(defaultTimeSource, forKey: UserDefaultsKeys.defaultTimeSource) }
     }
 
+    // MARK: - V6.307: 图库 3 字段 (P0 大重构收口 — 替 V6.304 临时挪用)
+    //   V6.304 Library 4 项中 2-4 项用 autoDeduplicate / autoGenerateThumbnails / legacyMigrationFailed
+    //     当 toggle 替身, 字段语义不对
+    //   V6.307 加 3 个真字段, 让 toggle 跟字段语义 1-1 对应:
+    //   - copyOnImport: 导入时复制原图到 app 图库目录 (Photos 真版默认 true)
+    //   - keepOriginalPath: 导入后保留原文件访问路径 (默认 false — 复制后不需要再访问原路径)
+    //   - detectMissingFiles: 启动时扫描图库检测缺失文件 (默认 true — 数据完整性检查)
+    /// V6.307: 导入时复制原图 — true 复制到 app 图库, false 只在数据库引用原路径
+    var copyOnImport: Bool = true {
+        didSet { defaults.set(copyOnImport, forKey: UserDefaultsKeys.copyOnImport) }
+    }
+    /// V6.307: 保留原始文件路径 — 导入后保留原文件的访问路径 (即使已复制)
+    var keepOriginalPath: Bool = false {
+        didSet { defaults.set(keepOriginalPath, forKey: UserDefaultsKeys.keepOriginalPath) }
+    }
+    /// V6.307: 检测缺失文件 — 启动时扫描图库, 标记数据库引用但磁盘不存在的文件
+    var detectMissingFiles: Bool = true {
+        didSet { defaults.set(detectMissingFiles, forKey: UserDefaultsKeys.detectMissingFiles) }
+    }
+
     // MARK: - V6.22.3 (P2 #10): 是否显示过 onboarding 3-card sheet
     ///   V6.70: 删 — 新手引导取消, 字段不再使用
     ///   老 UserDefaults key "hasSeenOnboarding" 变 orphan (无害, 不读不写)
@@ -352,6 +372,17 @@ final class UserSettings {
         }
         if let stored = defaults.string(forKey: UserDefaultsKeys.defaultTimeSource) {
             self.defaultTimeSource = stored
+        }
+
+        // V6.307: 图库 3 字段 init reader
+        if defaults.object(forKey: UserDefaultsKeys.copyOnImport) != nil {
+            self.copyOnImport = defaults.bool(forKey: UserDefaultsKeys.copyOnImport)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.keepOriginalPath) != nil {
+            self.keepOriginalPath = defaults.bool(forKey: UserDefaultsKeys.keepOriginalPath)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.detectMissingFiles) != nil {
+            self.detectMissingFiles = defaults.bool(forKey: UserDefaultsKeys.detectMissingFiles)
         }
     }
 }

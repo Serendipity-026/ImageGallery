@@ -88,6 +88,17 @@ enum UserDefaultsKeys {
     static let readEXIF              = "readEXIF"
     static let defaultTimeSource     = "defaultTimeSource"
 
+    // MARK: - V6.307: 图库 3 字段 (P0 大重构收口 — 替 V6.304 临时挪用)
+    //   V6.304 Library 4 项中 2-4 项用 autoDeduplicate / autoGenerateThumbnails / legacyMigrationFailed
+    //     当 toggle 替身, 字段语义不对 (autoDeduplicate 是"跳过重复", 不是"复制原图")
+    //   V6.307 加 3 个真字段:
+    //   - copyOnImport: 导入时复制原图到 app 图库 (跟 macOS Photos 真版一致, 默认 true)
+    //   - keepOriginalPath: 导入后保留原文件访问路径 (即使已复制, 默认 false)
+    //   - detectMissingFiles: 启动时扫描图库检测缺失文件, 标记 (默认 true)
+    static let copyOnImport          = "copyOnImport"
+    static let keepOriginalPath      = "keepOriginalPath"
+    static let detectMissingFiles    = "detectMissingFiles"
+
     // MARK: - Recent photos (V4.36.x: File > Open Recent 菜单)
     static let recentPhotosPaths = "recentPhotos.paths"
 
