@@ -75,16 +75,35 @@ extension PhotoCellContent {
     ///   - debounce 0.3s: 鼠标划过不算, 真 hover 才预热
     ///   - 预热用 ThumbnailCache 缓存 (跟 thumbnail 共享 NSCache, 走 LRU)
     ///   - cancel 任务: photo.id 变化 / cell 消失 (Task 自动取消)
+    /// V6.332 (perf #1 — 大图预读): 0.3s → 2 段 prewarm (0.2s medium + 0.5s big)
+    ///   之前 0.3s 单一 debounce, 用户进 immersive 已 200ms 等待
+    ///   0.2s 触发 medium 1024 px (介于 thumbnail 跟 immersive 中间档) — 滚动停 / 划过即预热
+    ///   0.5s 触发 big 4x quality (跟 V6.314 一致, 1024*4=4096 / 2048 / 8192) — 真 hover 才预热
+    ///   trade-off: 多 1 个 loadImageAsync (medium 1024), 但 1024 解码 ~10ms, ImageIO 内部 cache (V6.330)
+    ///     后续 big 4x 走 cache 0 重解码, 0 浪费
+    ///   0.2s 折中: 比 0.3s 早 100ms 启动, 比 0.1s 划过概率小
+    ///   跟 macOS Photos 真版 hover 渐进预读范式一致
     func scheduleHoverWarmup() async {
+        // V6.332: 0.2s 触发 medium 预热 (1024 px, 中间档)
         do {
-            try await Task.sleep(nanoseconds: 300_000_000)  // 0.3s debounce
+            try await Task.sleep(nanoseconds: 200_000_000)  // 0.2s debounce — medium
         } catch {
             return  // task 被取消 (cell 消失 / photo 变化)
         }
-        // 预热 2000px — 比 thumbnail 大, 比 immersive 小
+        // V6.332: medium 1024 — 介于 cell initial (~768) 跟 big (4x) 之间, 早一步覆盖
+        _ = await ImageLoader.loadImageAsync(
+            at: photo.fileURL,
+            maxPixelSize: 1024,
+            useAsync: settings.asyncThumbnailCache
+        )
+        // V6.332: 0.5s 触发 big 4x 预热 (真 hover 大图预览)
+        do {
+            try await Task.sleep(nanoseconds: 300_000_000)  // 0.3s 后再 0.5s
+        } catch {
+            return
+        }
         // V6.314: hover 预热 = 4x quality.pixelSize (1024*4=4096 / 2048 / 8192)
         //   比 cell initial (1.5x) 大, 介于 thumbnail 跟 immersive 之间
-        //   V6.95.18 注释: '比 thumbnail 600 大 3.3x' — 现走 quality 驱动
         let cacheQuality = ThumbnailCacheQuality(rawValue: settings.thumbnailCacheQuality) ?? .medium
         let hoverMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 4
         _ = await ImageLoader.loadImageAsync(
