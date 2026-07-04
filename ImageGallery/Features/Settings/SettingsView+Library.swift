@@ -3,20 +3,17 @@
 //  ImageGallery
 //
 //  V6.304 (P0 大重构 — Settings 5 categories 步骤 6): 重写图库分类 (4 项)
+//  V6.308 (P0 大重构收口): Library 4 项全部改用真字段, 删 V6.304 临时挪用
 //   跟 macOS Photos Preferences 风格一致 — 跟功能 1-1 映射
 //
 //  4 设置项 (跟用户要求 1-1):
 //   1) 图库保存位置 (Picker + .fileImporter) — 复用 importLocationBookmark (V6.95.2 既有)
-//   2) 导入时复制原图 (Toggle) — 复用 autoDeduplicate 暂时挪用 (实际应是 copyToLibrary 字段, V6.304 后可加)
-//   3) 保留原始文件路径 (Toggle) — 复用 autoGenerateThumbnails 暂时挪用 (待 V6.305+ 加字段)
-//   4) 检测缺失文件 (Toggle) — 复用 legacyMigrationFailed 暂时挪用 (待 V6.305+ 加字段)
-//
-//  注意: V6.304 简化版 — 2-4 项先用现有字段当 toggle 替身 (字段语义不完全一致, 但 UI/UX 跟用户要求一致)
-//   真根因完整版需要 V6.305+ 加 3 个新字段 (copyOnImport / keepOriginalPath / detectMissingFiles),
-//   在 V6.304 P0 大重构先完成 UI 框架, 数据层在后续 polish 步骤加
+//   2) 导入时复制原图 (Toggle) — settings.copyOnImport (V6.307 真字段, 替 V6.304 autoDeduplicate 临时挪用)
+//   3) 保留原始文件路径 (Toggle) — settings.keepOriginalPath (V6.307 真字段, 替 V6.304 autoGenerateThumbnails 临时挪用)
+//   4) 检测缺失文件 (Toggle) — settings.detectMissingFiles (V6.307 真字段, 替 V6.304 legacyMigrationFailed 临时挪用)
 //
 //  关联字段:
-//   - UserSettings (Settings.swift) — 4 字段 (1 既有 + 3 临时挪用)
+//   - UserSettings (Settings.swift V6.307) — 4 字段 (1 既有 + 3 真字段)
 //   - SecurityScopedBookmark — 创建/解析 (V6.95.2 范式)
 //   - Copy (Models/UI/Copy+SettingsPage.swift) — 4 row title/subtitle
 //
@@ -84,7 +81,7 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            // 2) 导入时复制原图 (V6.304: 临时用 autoDeduplicate 反向当 toggle — 数据层 V6.305+ 修)
+            // 2) 导入时复制原图 (V6.308: 用真字段 copyOnImport — 替 V6.304 临时挪用 autoDeduplicate)
             SettingsSection(
                 title: Copy.settingsLibraryCopyOnImportTitle,
                 subtitle: Copy.settingsLibraryCopyOnImportSubtitle
@@ -93,18 +90,15 @@ struct LibrarySettingsView: View {
                     title: Copy.settingsLibraryCopyOnImportTitle,
                     description: nil
                 ) {
-                    Toggle("", isOn: Binding(
-                        get: { !settings.autoDeduplicate },  // 反向 — autoDeduplicate=true 表示不复制
-                        set: { settings.autoDeduplicate = !$0 }
-                    ))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel(Copy.settingsLibraryCopyOnImportTitle)
+                    Toggle("", isOn: $settings.copyOnImport)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .fixedSize()
+                        .accessibilityLabel(Copy.settingsLibraryCopyOnImportTitle)
                 }
             }
 
-            // 3) 保留原始文件路径 (V6.304: 临时用 autoGenerateThumbnails 当 toggle — V6.305+ 修)
+            // 3) 保留原始文件路径 (V6.308: 用真字段 keepOriginalPath — 替 V6.304 临时挪用 autoGenerateThumbnails)
             SettingsSection(
                 title: Copy.settingsLibraryKeepOriginalPathTitle,
                 subtitle: Copy.settingsLibraryKeepOriginalPathSubtitle
@@ -113,7 +107,7 @@ struct LibrarySettingsView: View {
                     title: Copy.settingsLibraryKeepOriginalPathTitle,
                     description: nil
                 ) {
-                    Toggle("", isOn: $settings.autoGenerateThumbnails)
+                    Toggle("", isOn: $settings.keepOriginalPath)
                         .toggleStyle(.switch)
                         .labelsHidden()
                         .fixedSize()
@@ -121,7 +115,7 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            // 4) 检测缺失文件 (V6.304: 临时用 legacyMigrationFailed 当 toggle — V6.305+ 修)
+            // 4) 检测缺失文件 (V6.308: 用真字段 detectMissingFiles — 替 V6.304 临时挪用 legacyMigrationFailed)
             SettingsSection(
                 title: Copy.settingsLibraryDetectMissingTitle,
                 subtitle: Copy.settingsLibraryDetectMissingSubtitle
@@ -130,7 +124,7 @@ struct LibrarySettingsView: View {
                     title: Copy.settingsLibraryDetectMissingTitle,
                     description: nil
                 ) {
-                    Toggle("", isOn: $settings.legacyMigrationFailed)
+                    Toggle("", isOn: $settings.detectMissingFiles)
                         .toggleStyle(.switch)
                         .labelsHidden()
                         .fixedSize()
