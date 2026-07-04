@@ -113,4 +113,11 @@ extension Notification.Name {
     //   跟 .emptyTrashRequested 同 pattern (V6.39.0 范式)
     //   ⌘O 快捷键在 ImageGalleryApp+Body.swift CommandGroup 内绑 (跟 ⌘⇧N new folder 范式一致)
     static let importRequested = Notification.Name("menu.importRequested")
+
+    // V6.303 (P0 大重构 — Settings 高级分类 4 action): 3 个新通知
+    //   走 Notification 模式 (跟 V6.39.0 .emptyTrashRequested 同 pattern)
+    //   ContentViewModel 监听后执行对应操作 — 不需要 SettingsView 持有 view model
+    static let clearThumbnailCacheRequested = Notification.Name("settings.clearThumbnailCacheRequested")
+    static let rebuildThumbnailCacheRequested = Notification.Name("settings.rebuildThumbnailCacheRequested")
+    static let rebuildIndexRequested = Notification.Name("settings.rebuildIndexRequested")
 }
