@@ -22,20 +22,55 @@
 //  抽完后 ContentViewModel.swift 523 → ~395 行, Core 业务 (settings / sidebar / filter / import) 留在主 file
 //  access control: 0 改 (extension 跟主 class 同 module 可见), 0 业务逻辑改动
 //
-//  拆分结构:
-//    ContentViewModel (Core + Import) ~600 行
-//      ├ settings / modelContext / sidebarSelection / filterState
-//      ├ titlebarAccessory / toastQueue / toastTask / undoManager
-//      ├ importProgress / importDuplicateCheck / pendingImportURLs
-//      ├ viewMode / appearanceMode / accentColor / layoutMode (settings 镜像)
-//      ├ sidebarColumnWidth / detailColumnWidth (settings 镜像)
-//      ├ configureToolbar / checkStorage / createFolder / createSmartFolder
-//      ├ toggleSortDirection / serializeSelection / restoreSelection
-//      ├ enqueueToast / scheduleDismiss / scheduleDismissToast / showToast
-//      ├ startImport / handleDropImport / runImportWithDuplicateCheck
-//      ├ confirmSkipDuplicates / confirmImportAllDuplicates / cancelDuplicateImport / importPhotos
-//      ├ supportedImageExtensions static / handleDrop / expandFolders static
-//      └ grid: GridViewModel ← 子模型
+//  V6.343 (D #4 follow-up): 字段重排 4 段分组 — 子模型 / 共享数据 / Core UI 状态 / 错误处理
+//    跟 V6.338 (P3 死注释清理) + V6.341 (错误处理统一收口) 同 D 方向 polish 范式
+//    0 字段增删, 0 access control 改, 0 init 逻辑改 — 纯字段声明顺序重排
+//    主 file 195 → 242 行 (净 +47 行: V6.343 顶部 doc 加 35 行 + MARK 注释占位 4 段 + 字段重排 0 行变更)
+//
+//  拆分结构 (V6.343 字段 4 段分组, V6.28 子模型拆分范式延续):
+//    ContentViewModel 主 file 字段 (242 行, 含 class 自身 50 行 + 4 段分组 90 行 + 顶部 doc 80 行 + 8 个 extension 分支 22 行):
+//      ├ [1] 子模型 (V6.28 + V6.28.1)
+//      │   ├ grid: GridViewModel     ← Grid 业务 (selection/visiblePhotos/batch)
+//      │   └ importVM: ImportViewModel ← Import 业务 (startImport/drop/progress)
+//      ├ [2] 共享数据 (V5.52-2 起步)
+//      │   ├ settings: UserSettings  ← 13 keys @AppStorage 镜像 (跨子模型共享)
+//      │   ├ modelContext: ModelContext? ← @ObservationIgnored init 注入 (V6.288 P0 fix)
+//      │   └ undoManager: ImageGalleryUndoManager ← 跨子模型共享 (grid + importVM + core 都能用)
+//      ├ [3] Core UI 状态 (V5.59-2 + V6.96.17 起步)
+//      │   ├ sidebarSelection: SidebarSelection? ← sidebar 当前选中
+//      │   ├ backStack / forwardStack / isNavigating ← sidebar 导航历史栈 (V6.96.17 P0-2)
+//      │   ├ filterState: FilterState ← grid filter 状态 (grid 派生, Core 持所有权)
+//      │   └ sidebarColumnWidth: CGFloat ← computed 绑 settings (V5.59-2)
+//      └ [4] 错误处理 (V5.13 + V6.161 + V6.162)
+//          ├ toastQueue: [ToastInfo] / toastTask: Task? ← toast 队列 + dismiss task (V5.13)
+//          ├ storageErrorMessage: String? ← persistent banner (V6.95.38 接线)
+//          └ _fatalErrorBinding: FatalErrorBinding? ← fatal alert 状态 (V6.161, V6.341 修真根因)
+//
+//  settings 镜像 wrapper (viewMode / appearanceMode / accentColor / layoutMode):
+//    → ContentViewModel+Properties.swift (V6.119.3 抽, 0 在主 file)
+//  settings 镜像 computed wrapper (sidebarColumnWidth):
+//    → 主 file 第 [3] 段 (V5.59-2 起步, 1 个 var 留主 file)
+//  错误处理 func (present / dismissFatalError / fatalErrorBinding):
+//    → ContentViewModel+Error.swift (V6.118 抽, V6.341 修真根因)
+//  Toast func (enqueueToast / scheduleDismiss / showToast):
+//    → ContentViewModel+Toast.swift (V6.118 抽, 4 func)
+//  SidebarSelection 序列化 (serializeSelection / restoreSelection):
+//    → ContentViewModel+Selection.swift (V6.118 抽, 2 func)
+//  Sidebar 导航 (goBack / goForward / pushSidebarHistory):
+//    → ContentViewModel+Navigation.swift (V6.119.1 抽, 3 func)
+//  文件夹创建 (createFolder / createSmartFolder / smartFolder filter apply):
+//    → ContentViewModel+Folder.swift (V6.119.3 抽, 3 func)
+//  回收站 (immersiveDelete / purgeExpiredTrashOnStartup):
+//    → ContentViewModel+Recycle.swift (V6.119.3 抽, 2 func)
+//  启动检查 (checkStorage / consumePendingPhotoId / checkLegacyMigrationFailed):
+//    → ContentViewModel+Startup.swift (V6.119.3 抽, 3 func)
+//  Import 业务 (startImport / handleDropImport / importPhotos):
+//    → ImportViewModel (V6.28.1 整体迁, 0 在 ContentViewModel 主 file)
+//  旧已删字段 (V6.343 doc 不再列, git blame 可追溯):
+//    - titlebarAccessory (V6.95.1 删 NSToolbar/TitlebarAccessoryController 整文件)
+//    - importProgress / importDuplicateCheck / pendingImportURLs (V6.28.1 迁 ImportViewModel)
+//    - viewMode / appearanceMode / accentColor / layoutMode (V6.119.3 抽 +Properties.swift)
+//    - detailColumnWidth (P3-9 删 5 个 width const 之一)
 //
 //    GridViewModel (Grid 业务) ~900 行
 //      ├ selection / searchText / sortOption / thumbnailSize
@@ -70,6 +105,18 @@ import os  // 启动清理 / Trash retention log (V6.22.5)
 @MainActor
 @Observable
 final class ContentViewModel {
+    // MARK: - [1] 子模型 (V6.28 + V6.28.1)
+
+    /// V6.28: Grid 业务 — 选择 / 可见照片 / 单张操作 / 批量操作 / 缩放 / 排序
+    ///   caller 走 model.grid.selection / model.grid.visiblePhotos / model.grid.handleDelete() 等
+    let grid: GridViewModel
+
+    /// V6.28.1: Import 业务 — 启动 / 拖入 / 重复检测 / 批量导入 / 进度
+    ///   caller 走 model.importVM.startImport() / model.importVM.importProgress 等
+    let importVM: ImportViewModel
+
+    // MARK: - [2] 共享数据 (V5.52-2 起步, 跨子模型共享)
+
     /// V5.52-2: 13 keys UserDefaults 镜像 (V5.58-1 init 从 UserDefaults 读)
     /// V5.59-1: var → let + 接受外部注入 (默认 UserSettings() 兼容现有测试)
     ///   ImageGalleryApp.sharedSettings 传同一引用进来, ContentViewModel + GridViewModel 与 menu/SettingsView 共享
@@ -77,15 +124,14 @@ final class ContentViewModel {
 
     /// V5.52-3: modelContext 由 .task 注入
     /// V6.28: GridViewModel 经 core?.modelContext 读取 (避免双 .onChange 同步)
+    /// V6.288 (P0 真根因 fix): init 阶段直接注入 — 之前 .task 依赖 view attach, NSOpenPanel.runModal() 后不触发
     @ObservationIgnored var modelContext: ModelContext? = nil
 
-    // MARK: - V6.28: Grid 子模型
+    /// 跨子模型共享 undo manager (grid + importVM + core 都能用)
+    /// V6.185.2 (P1 polish): undoManager 字段保持 var, ImageGalleryUndoManager 内部 [weak self] 防 retain
+    var undoManager = ImageGalleryUndoManager()
 
-    /// V6.28: Grid 业务 — 选择 / 可见照片 / 单张操作 / 批量操作 / 缩放 / 排序
-    ///   caller 走 model.grid.selection / model.grid.visiblePhotos / model.grid.handleDelete() 等
-    let grid: GridViewModel
-
-    // MARK: - Core 字段
+    // MARK: - [3] Core UI 状态 (V5.59-2 + V6.96.17 起步)
 
     /// V5.59-2: init 时从 settings.sidebarSelection 反序列化
     var sidebarSelection: SidebarSelection? = nil
@@ -107,16 +153,6 @@ final class ContentViewModel {
     //         back/forward 不推 (避免双向), goBack/goForward 内部手动维护 2 个栈
     @ObservationIgnored var isNavigating: Bool = false
     var filterState = FilterState()
-    /// V6.28.1: importProgress 迁 ImportViewModel.importProgress
-    var toastQueue: [ToastInfo] = []
-    var toastTask: Task<Void, Never>? = nil
-    var storageErrorMessage: String? = nil
-    // V6.161 (C21 错误处理统一): fatal error alert 状态 — present(_:) .fatal severity 写入
-    //   ContentView 顶层 .alert 接线留 V6.16x 后续段, 现阶段 nil 0 消费
-    //   @ObservationIgnored — 单纯 Bool 状态, 走 .alert(isPresented:) 不需要 @Observable 广播
-    var _fatalErrorBinding: FatalErrorBinding? = nil
-
-    var undoManager = ImageGalleryUndoManager()
 
     /// V5.59-2: sidebarColumnWidth 改为 computed 绑 settings
     var sidebarColumnWidth: CGFloat {
@@ -124,11 +160,22 @@ final class ContentViewModel {
         set { settings.sidebarColumnWidth = Double(newValue) }
     }
 
-    // MARK: - V6.28.1: Import 子模型
+    // MARK: - [4] 错误处理 (V5.13 + V6.161 + V6.162 + V6.95.38)
 
-    /// V6.28.1: Import 业务 — 启动 / 拖入 / 重复检测 / 批量导入 / 进度
-    ///   caller 走 model.importVM.startImport() / model.importVM.importProgress 等
-    let importVM: ImportViewModel
+    /// V5.13: Toast 队列
+    /// V6.29.1: 加 undoAction 参数 — 破坏性操作可撤回 (Photos.app 范式)
+    ///   实际 func 走 ContentViewModel+Toast.swift, 主 file 仅持字段
+    /// V6.95.37: 总是替换队首 + 重新 schedule (per-photo toast 爆斗 → 1 次汇总)
+    var toastQueue: [ToastInfo] = []
+    var toastTask: Task<Void, Never>? = nil
+    /// V6.95.38: 持久化 banner — ContentView 顶层 wire 到 MainLayoutView → StorageErrorBanner
+    ///   banner 不自动消失, 含 retry + dismiss 按钮
+    var storageErrorMessage: String? = nil
+    /// V6.161 (C21 错误处理统一): fatal error alert 状态 — present(_:) .fatal severity 写入
+    ///   ContentView+FatalAlert.swift fatalErrorAlert(model:) 监听 (V6.162 接线)
+    ///   V6.341 修真根因: 之前 V6.161 stub 退化为 toast, V6.341 真正写 fatalErrorBinding
+    ///   @ObservationIgnored — 单纯 binding 状态, 走 .alert(isPresented:) 不需要 @Observable 广播
+    var _fatalErrorBinding: FatalErrorBinding? = nil
 
     // MARK: - V5.53: Core + Import funcs
 
