@@ -114,7 +114,12 @@ struct ContentView: View {
     //   后续 V6.78+ 可考虑把 toastTask 也搬到 model (UI 状态管理)
 
     // SwiftData：获取所有图片（用于状态栏显示总数）
-    @Query var allPhotos: [Photo]
+    // V6.297.4 (P2 polish — SwiftData 性能): 加 sort 跟 PhotoGridView 一致
+    //   之前: @Query var allPhotos: [Photo] — 无 sort (swiftdata-query-audit sort_divergence)
+    //   现在: @Query(sort: \Photo.importedAt, order: .reverse) — 跟 PhotoGridView 走同 sort key
+    //   收益: SwiftData 内部可走 query plan 优化, 避免每次 fetch 重新 order
+    //   行为 0 改 (只用于 .count, 顺序无关紧要 — 但 sort key 跟 PhotoGridView 一致更高效)
+    @Query(sort: \Photo.importedAt, order: .reverse) var allPhotos: [Photo]
     @Query(sort: \Folder.createdAt, order: .forward) var folders: [Folder]
     @Query(sort: \Tag.createdAt, order: .forward) var allTags: [Tag]
     // P4.1.1: smartFolders @Query — 跟 allPhotos/folders/allTags 同模式, 推 model.smartFoldersCache
