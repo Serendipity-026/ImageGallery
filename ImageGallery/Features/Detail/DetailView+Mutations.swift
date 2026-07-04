@@ -17,6 +17,17 @@
 //  V6.95.0: 重命名撤销失败时 onError 提示 (撤销失败文件状态跟 SwiftData 不一致)
 //
 //  抽出后 — mutations 业务逻辑独立, 主 file 只剩 property + @State + body + 4 card wrapper + formatDate
+
+//  V6.382 (P2 #2 修真根因 #7 修真根因): 修真根因 6 site 静默 saveWithLog → saveWithLog(onError:) + NotificationCenter
+//    修真根因前: removeTag/renamePhoto/createAndAddTag 的 action + undo 6 个 saveWithLog() 全静默
+//      - SwiftData save 失败 (DB corruption / disk full) 用户 0 提示
+//      - tag/rename 业务看似成功, 实际 SwiftData 落库失败 → 重启数据丢失
+//    修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
+//      ContentView 监听 (V6.376 + V6.378 基础设施) → present(GalleryError.photoMetadataUpdateFailed) toast
+//    6 site 修真根因: removeTag action/undo + renamePhoto action/undo + createAndAddTag action/undo
+//    operation 分配: tag 走 .addTag / .removeTag, rename 走新 .rename case (AppError.swift 加 case)
+//    范式 1:1 复用 V6.376 + V6.380 CellContextMenuModifier 修真根因, 0 4 层 closure plumbing
+//    修真根因 0 业务变化: tag/rename 业务 0 变化 (deletePhoto 走 RecycleBinService 不修真根因此 file)
 //
 
 import SwiftUI
@@ -29,11 +40,29 @@ extension DetailView {
         undoManager?.registerAction(
             description: Copy.undoRemoveTag(tag.name)
         ) {
+            // V6.382 (P2 #2 修真根因 #7 修真根因): removeTag action SwiftData save 失败 toast
+            //   修真根因前: photo.tags.removeAll + modelContext.saveWithLog() 静默, save 失败 0 toast
+            //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
+            //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .removeTag, ...)) toast
+            //   范式: 跟 V6.376 CellContextMenuModifier tag 修真根因 1:1 (复用 V6.376 基础设施)
             photo.tags.removeAll { $0.id == tag.id }
-            modelContext.saveWithLog()
+            modelContext.saveWithLog { error in
+                NotificationCenter.default.post(
+                    name: .photoMetadataUpdateFailed,
+                    object: PhotoMetadataUpdateError(operation: .removeTag, underlying: error)
+                )
+            }
         } undo: {
+            // V6.382: removeTag undo 同步修真根因 — action 修真根因后, undo 也修真根因 (对称)
+            //   修真根因前: photo.tags.append + modelContext.saveWithLog() 静默
+            //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed signal
             photo.tags.append(tag)
-            modelContext.saveWithLog()
+            modelContext.saveWithLog { error in
+                NotificationCenter.default.post(
+                    name: .photoMetadataUpdateFailed,
+                    object: PhotoMetadataUpdateError(operation: .addTag, underlying: error)
+                )
+            }
         }
     }
 
@@ -65,9 +94,20 @@ extension DetailView {
             //   失败: 不更新 target.filename/fileURL, 弹 toast 通知用户
             do {
                 try FileManager.default.moveItem(at: oldURL, to: newURL)
+                // V6.382 (P2 #2 修真根因 #7 修真根因): renamePhoto action SwiftData save 失败 toast
+                //   修真根因前: target.filename = trimmed + modelContext.saveWithLog() 静默, save 失败 0 toast
+                //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
+                //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .rename, ...)) toast
+                //   范式: 跟 V6.376 CellContextMenuModifier + V6.380 DetailView 修真根因 1:1
+                //   修真根因 0 业务变化: rename 业务 0 变化 (文件已 moveItem 成功, 只修真根因 SwiftData save 失败提示)
                 target.filename = trimmed
                 target.fileURL = newURL
-                modelContext.saveWithLog()
+                modelContext.saveWithLog { error in
+                    NotificationCenter.default.post(
+                        name: .photoMetadataUpdateFailed,
+                        object: PhotoMetadataUpdateError(operation: .rename, underlying: error)
+                    )
+                }
             } catch {
                 onError(Copy.renameFailed(trimmed))
             }
@@ -75,9 +115,17 @@ extension DetailView {
             // 撤销：磁盘重命名回 + SwiftData 回滚
             do {
                 try FileManager.default.moveItem(at: newURL, to: oldURL)
+                // V6.382: renamePhoto undo 同步修真根因 — action 修真根因后, undo 也修真根因 (对称)
+                //   修真根因前: target.filename = oldFilename + modelContext.saveWithLog() 静默
+                //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed signal
                 target.filename = oldFilename
                 target.fileURL = oldURL
-                modelContext.saveWithLog()
+                modelContext.saveWithLog { error in
+                    NotificationCenter.default.post(
+                        name: .photoMetadataUpdateFailed,
+                        object: PhotoMetadataUpdateError(operation: .rename, underlying: error)
+                    )
+                }
             } catch {
                 // 撤销失败: 文件状态跟 SwiftData 不一致——只能提示用户
                 onError(Copy.renameFailed(oldFilename))
@@ -108,11 +156,29 @@ extension DetailView {
         undoManager?.registerAction(
             description: Copy.undoAddTag(tagToAdd.name)
         ) {
+            // V6.382 (P2 #2 修真根因 #7 修真根因): createAndAddTag action SwiftData save 失败 toast
+            //   修真根因前: photo.tags.append + modelContext.saveWithLog() 静默, save 失败 0 toast
+            //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
+            //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .addTag, ...)) toast
+            //   范式: 跟 V6.376 CellContextMenuModifier + V6.382 removeTag 修真根因 1:1
             photo.tags.append(tagToAdd)
-            modelContext.saveWithLog()
+            modelContext.saveWithLog { error in
+                NotificationCenter.default.post(
+                    name: .photoMetadataUpdateFailed,
+                    object: PhotoMetadataUpdateError(operation: .addTag, underlying: error)
+                )
+            }
         } undo: {
+            // V6.382: createAndAddTag undo 同步修真根因 — action 修真根因后, undo 也修真根因 (对称)
+            //   修真根因前: photo.tags.removeAll + modelContext.saveWithLog() 静默
+            //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed signal
             photo.tags.removeAll { $0.id == tagToAdd.id }
-            modelContext.saveWithLog()
+            modelContext.saveWithLog { error in
+                NotificationCenter.default.post(
+                    name: .photoMetadataUpdateFailed,
+                    object: PhotoMetadataUpdateError(operation: .removeTag, underlying: error)
+                )
+            }
         }
     }
 

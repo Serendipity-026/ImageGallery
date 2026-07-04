@@ -83,6 +83,10 @@ extension Copy {
         case .clearRating: opStr = String(localized: "photoClearRating", defaultValue: "清除评分")
         case .addTag: opStr = String(localized: "photoAddTag", defaultValue: "添加标签")
         case .removeTag: opStr = String(localized: "photoRemoveTag", defaultValue: "移除标签")
+        // V6.382 (P2 #2 修真根因 #7 修真根因): DetailView rename save 失败文案
+        //   跟 setRating / addTag 范式一致, userMessage 走 "照片重命名失败" toast
+        //   修真根因 0 业务变化: rename 业务 0 变化 (Copy.photoRename opStr 单独)
+        case .rename: opStr = String(localized: "photoRename", defaultValue: "重命名")
         }
         return String.localizedStringWithFormat(String(localized: "photoMetadataUpdateFailed", defaultValue: "照片%@失败：%@"), opStr, error)
     }

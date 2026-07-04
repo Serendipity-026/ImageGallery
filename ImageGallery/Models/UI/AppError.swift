@@ -281,6 +281,12 @@ enum PhotoMetadataOperation: String, Equatable {
     case clearRating     // CellContextMenuModifier 清除评分
     case addTag          // PhotoThumbnailView+Body toggleTag, GridViewModel+BatchOps
     case removeTag       // 跟 addTag 区分
+    // V6.382 (P2 #2 修真根因 #7 修真根因): DetailView 重命名 save 失败 (rename 修真根因)
+    //   DetailView+Mutations.renamePhoto() action / undo 都修真根因前 静默, save 失败 0 toast
+    //   修真根因后走 saveWithLog(onError:) + .photoMetadataUpdateFailed NotificationCenter
+    //   复用 V6.376 enum + V6.380 范式, 0 新 GalleryError case
+    //   修真根因 0 业务变化: rename 业务 0 变化 (文件已 moveItem 成功, 只修真根因 SwiftData save 失败提示)
+    case rename          // DetailView+Mutations.renamePhoto action/undo (L70/L80)
 }
 
 // MARK: - V6.378 (P2 #2 修真根因 #7 follow-up): per-photo folder move 操作子枚举
