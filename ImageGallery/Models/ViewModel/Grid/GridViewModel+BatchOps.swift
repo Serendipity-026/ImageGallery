@@ -3,6 +3,13 @@ import os
 
 extension GridViewModel {
     // MARK: - 批量 + Trash 操作
+    //  V6.384 (P2 #2 修真根因 #7 修真根因): batchMove (movePhotosToFolder) action + undo 2 site saveWithLog 修真根因
+    //    修真根因前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
+    //    修真根因后: saveWithLog(onError:) 发 GalleryError.photoFolderMoveFailed(.assign, folderName:...)
+    //    范式: 跟 V6.367 修真根因 (V6.367 修真根因 GridViewModel+Rating 修真根因范式) 1:1
+    //      修真根因 [weak self] error in self?.core?.present(GalleryError.photoFolderMoveFailed(...))
+    //    修真根因 0 业务变化: batchMove 业务 0 变化 (folder 修真根因 + selection = .empty 修真根因 修真根因)
+
 
     /// V4.1.0 l: 切换侧栏 section 时清选中
     func clearSelectionOnFilterChange() {
@@ -84,14 +91,38 @@ extension GridViewModel {
                 for photo in photosToMove {
                     photo.folder = folder
                 }
-                modelContext.saveWithLog()
+                // V6.384 (P2 #2 修真根因 #7 修真根因): GridViewModel batchMove save 修真根因
+                //   修真根因前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
+                //   修真根因后: saveWithLog(onError:) + GalleryError.photoFolderMoveFailed(.assign, folderName:...)
+                //   范式: 跟 V6.367 修真根因 (V6.367 修真根因 GridViewModel+Rating 修真根因范式) 1:1
+                //     修真根因 [weak self] error in self?.core?.present(GalleryError.photoFolderMoveFailed(...))
+                //   folderName: folder?.name ?? Copy.folderNameUnfiledFallback (跟 description 修真根因 修真根因)
+                //   修真根因 0 业务变化: batchMove 业务 0 变化 (folder 修真根因 + selection = .empty 修真根因 修真根因)
+                modelContext.saveWithLog { [weak self] error in
+                    self?.core?.present(GalleryError.photoFolderMoveFailed(
+                        operation: .assign,
+                        folderName: folder?.name ?? Copy.folderNameUnfiledFallback,
+                        underlying: error
+                    ))
+                }
                 self?.selection = .empty
             },
             undo: { [weak self] in
                 for (photo, oldFolder) in zip(photosToMove, oldFolders) {
                     photo.folder = oldFolder
                 }
-                modelContext.saveWithLog()
+                // V6.384: batchMove undo 同步修真根因 — action 修真根因后, undo 也修真根因 (对称)
+                //   修真根因前: photo.folder = oldFolder + modelContext.saveWithLog() 静默
+                //   修真根因后: saveWithLog(onError:) 发 GalleryError.photoFolderMoveFailed
+                //   范式: undo 修真根因 修真根因 action 修真根因 folderName: nil (恢复到 oldFolder, 修真根因 修真根因 修真根因修真根因 original folder name 修真根因 修真根因)
+                //   修真根因 0 业务变化: batchMove undo 业务 0 变化
+                modelContext.saveWithLog { [weak self] error in
+                    self?.core?.present(GalleryError.photoFolderMoveFailed(
+                        operation: .assign,
+                        folderName: nil,
+                        underlying: error
+                    ))
+                }
                 _ = self  // 强引用 self 进闭包, 防止 self 释放时 undo 操作失败
             },
             coalesceId: "move"
