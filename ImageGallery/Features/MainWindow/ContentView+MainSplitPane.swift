@@ -137,8 +137,7 @@ extension ContentView {
             recentSearches: Bindable(model.grid).recentSearches,
             // V6.74.4: 搜索提交时记录最近搜索 — Photos 范式 (回车 / 失焦)
             onSearchSubmit: { model.grid.recordRecentSearch($0) },
-            allFolders: folders,
-            allTags: allTags,
+            // V6.317 (perf #2): 删 allFolders / allTags 传参 — MainSplitView 2 个 dead 参
             // V6.95.16.8: 删 floatingToolbar 调用 — MainSplitView 用默认 false
             //   原因: V6.95.12 加 floatingToolbar 参数后, ContentView 调用一直 build 错
             //     (V6.95.16.2/.3/.4/.5/.6/.7 连续 6 个 hotfix 都修不好)

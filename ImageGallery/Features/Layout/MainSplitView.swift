@@ -83,8 +83,11 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     @Binding var recentSearches: [String]
     // V6.74.4: onSearchSubmit 闭包 — 用户回车时调, ContentView 注入 { model.grid.recordRecentSearch($0) }
     let onSearchSubmit: (String) -> Void
-    let allFolders: [Folder]
-    let allTags: [Tag]
+    // V6.317 (perf #2): 删 allFolders / allTags 2 个 dead let field
+    //   MainSplitView init 存进 self 但 body 0 引用 (V6.317 audit 验证)
+    //   之前 ContentView 透传 ContentView @Query 进来 — 但 MainSplitView 完全不读
+    //   收益: ContentView mainSplitPane 删 2 传参 + MainSplitView init 减 2 参 + 1 内存引用
+    //   0 行为变化 (dead field)
     // V6.95.17 (V-5 hotfix 收尾): 删 floatingToolbar init 参数
     //   之前 V6.95.12 加 init 参数 + V6.95.16.2~9 连续 8 个 hotfix 都修不好
     //   改: MainSplitView 内部用 @AppStorage 直接读 UserDefaults (跟其他 .floating toolbar 联动方式一致)
@@ -170,8 +173,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         importProgress: Binding<Double> = .constant(0),
         recentSearches: Binding<[String]> = .constant([]),
         onSearchSubmit: @escaping (String) -> Void = { _ in },
-        allFolders: [Folder] = [],
-        allTags: [Tag] = [],
+        // V6.317: 删 allFolders / allTags 2 个 init 参数 (dead, 0 reader)
         // V6.95.17: 删 floatingToolbar init 参数 (改 @AppStorage 内部读)
         @ViewBuilder sidebar: () -> Sidebar,
         @ViewBuilder center: () -> Center
@@ -189,8 +191,7 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         self._importProgress = importProgress
         self._recentSearches = recentSearches
         self.onSearchSubmit = onSearchSubmit
-        self.allFolders = allFolders
-        self.allTags = allTags
+        // V6.317: 删 self.allFolders / self.allTags 赋值 (dead field 删)
         // V6.95.17: 删 self.floatingToolbar = floatingToolbar (改 @AppStorage 内部读)
         self._isDropTargeted = isDropTargeted
         self._isBoxSelecting = isBoxSelecting
