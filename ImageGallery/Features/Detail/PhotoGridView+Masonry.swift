@@ -82,7 +82,9 @@ extension PhotoGridView {
             // V6.22.1 (P2 #2): 旋转回调 — 透传 ContentView 传的 { model.rotateSelected(clockwise:) }
             onRotate: onRotate,
             // V6.94.1 (P0 #3): 标注回调 — 透传 ContentView 传的 { NotificationCenter.post(.markupRequested) }
-            onMarkup: onMarkup
+            onMarkup: onMarkup,
+            // V6.310: 透传 settings (self.settings — PhotoGridView 字段, V6.305 加的)
+            settings: self.settings
         )
     }
 }

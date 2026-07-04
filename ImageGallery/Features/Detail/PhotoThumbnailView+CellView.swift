@@ -45,32 +45,32 @@ extension PhotoCellContent {
                     //   z 轴从下到上: placeholder2 (远, 8° 倾斜) → placeholder1 (中, 4° 倾斜) → 主图 (顶, 0° 倾斜)
                     //   每张 offset (4, 4) 营造"被叠起"感
                     //   保留 Elevation.dragging 阴影 (在主图 zIndex 顶应用, 整 stack 一个阴影)
-                    RoundedRectangle(cornerRadius: Radius.thumb)
+                    RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
                         .fill(Palette.cellBackground)
                         .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
                         .overlay(
-                            RoundedRectangle(cornerRadius: Radius.thumb)
+                            RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
                                 .strokeBorder(Surface.accentEmphasis, lineWidth: BorderWidth.standard)
                         )
                         .rotationEffect(.degrees(8), anchor: .bottom)
                         .offset(x: 6, y: 6)
-                    RoundedRectangle(cornerRadius: Radius.thumb)
+                    RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
                         .fill(Palette.cellBackground)
                         .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
                         .overlay(
-                            RoundedRectangle(cornerRadius: Radius.thumb)
+                            RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
                                 .strokeBorder(Surface.accentEmphasis, lineWidth: BorderWidth.standard)
                         )
                         .rotationEffect(.degrees(4), anchor: .bottom)
                         .offset(x: 3, y: 3)
                 }
                 // 主图 (单选/多选都有) — 带 Elevation.dragging 阴影
-                RoundedRectangle(cornerRadius: Radius.thumb)
+                RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
                     .fill(Palette.cellBackground)
                     .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
                     .shadow(color: Elevation.dragging.color, radius: Elevation.dragging.radius, x: Elevation.dragging.x, y: Elevation.dragging.y)
                     .overlay(
-                        RoundedRectangle(cornerRadius: Radius.thumb)
+                        RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
                             .strokeBorder(Surface.accentEmphasis, lineWidth: BorderWidth.standard)
                     )
                 if let nsImage = loadedImage {
@@ -78,7 +78,7 @@ extension PhotoCellContent {
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                         .frame(width: LayoutMetrics.thumbDrag, height: LayoutMetrics.thumbDrag)
-                        .clipShape(RoundedRectangle(cornerRadius: Radius.thumb))
+                        .clipShape(RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius)))
                 } else {
                     Image(systemName: IconNames.photo)
                         .font(Typography.title)

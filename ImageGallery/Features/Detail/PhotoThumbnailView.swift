@@ -63,6 +63,9 @@ struct PhotoCellContent: View {  // V6.169.4: 改 internal 跨 +CellView 等 ext
     // V6.94.1 (P0 #3): 标注闭包 — ContentView 传 { NotificationCenter.default.post(name: .markupRequested) }
     //   context menu "标注..." 项触发, ContentView 在 .onReceive 监听
     let onMarkup: () -> Void
+    // V6.310 (P0 大重构收口 — 缩略图接线): UserSettings 注入
+    //   让 showFavoriteBadge / showFilename / thumbnailCornerRadius 走 settings 驱动
+    let settings: UserSettings
 
     // 内部 state (跟原 PhotoThumbnailView 同)
     // V3.6.26: 异步缩略图加载
@@ -128,6 +131,8 @@ struct PhotoThumbnailView: View {
     // V6.94.1 (P0 #3): 标注闭包 — ContentView 传 { NotificationCenter.default.post(name: .markupRequested) }
     //   context menu "标注..." 项触发, 走 NotificationCenter
     let onMarkup: () -> Void
+    // V6.310 (P0 大重构收口): UserSettings 透传
+    let settings: UserSettings
     // V6.38.1 (Phase 1): onDelete 移除 — 删除从 cell 入口搬走, 走 ⌘⌫ → handleDelete()
 
     @Environment(\.modelContext) var modelContext  // V6.169.7: internal 跨 +CellView
@@ -155,7 +160,9 @@ struct PhotoThumbnailView: View {
             onRotateLeft: onRotateLeft,
             onRotateRight: onRotateRight,
             // V6.94.1 (P0 #3): 标注闭包 (context menu "标注..." 项)
-            onMarkup: onMarkup
+            onMarkup: onMarkup,
+            // V6.310: 透传 settings
+            settings: settings
         )
     }
 }

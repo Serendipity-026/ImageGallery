@@ -108,6 +108,48 @@ extension PhotoCellContent {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .accessibilityHidden(true)  // cell 的 accessibilityLabel 已含 rating
             }
+
+            // V6.310 (P0 大重构收口 — 缩略图接线): showFavoriteBadge
+            //   settings.showFavoriteBadge=true 且 photo.isFavoriteComputed=true 时, cell 右上角显示心形 badge
+            //   跟 macOS Photos 真版一致 (Photos.app 缩略图右上角有收藏心形)
+            //   isFavoriteComputed 是 rating >= 5 单一真相源 (V6.75 范式)
+            if settings.showFavoriteBadge && photo.isFavoriteComputed {
+                HStack(spacing: 1) {
+                    Image(systemName: IconNames.heartFill)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.pink)
+                }
+                .padding(.horizontal, Spacing.xs)
+                .padding(.vertical, Spacing.xxs)
+                .background(
+                    Capsule()
+                        .fill(.black.opacity(0.55))
+                )
+                .padding(Spacing.xs)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .accessibilityHidden(true)  // cell 的 accessibilityLabel 已含 rating
+            }
+
+            // V6.310 (P0 大重构收口 — 缩略图接线): showFilename
+            //   settings.showFilename=true 时, cell 底部居中显示文件名
+            //   跟 macOS Photos 真版一致 (Photos.app 缩略图底部有文件名 caption)
+            //   .lineLimit(1) + .truncationMode(.middle) 防超长文件名挤 cell
+            if settings.showFilename {
+                Text(photo.filename)
+                    .font(Typography.caption2)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .padding(.horizontal, Spacing.xs)
+                    .padding(.vertical, 2)
+                    .background(
+                        Capsule()
+                            .fill(.black.opacity(0.55))
+                    )
+                    .foregroundStyle(.white)
+                    .padding(.bottom, Spacing.xs)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(PhotoCellContent.innerCellPadding)

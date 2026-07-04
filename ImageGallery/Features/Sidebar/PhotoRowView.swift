@@ -46,6 +46,8 @@ struct PhotoRowView: View {
     let onRotate: (Photo, Bool) -> Void
     // V6.94.1 (P0 #3): 标注回调 — ContentView 传 { NotificationCenter.default.post(name: .markupRequested) }
     let onMarkup: () -> Void
+    // V6.310 (P0 大重构收口): UserSettings 透传到 PhotoThumbnailView
+    let settings: UserSettings
     // V6.38.1 (Phase 1): onDelete 移除 — 删除从 cell 入口搬走, 走 ⌘⌫ → handleDelete()
 
     /// V5.21: caption 预留高度从 16 → 20pt (callout 14pt 字号调整必同步调预留高度)
@@ -122,7 +124,9 @@ struct PhotoRowView: View {
             onRotateLeft: { onRotate(photo, false) },
             onRotateRight: { onRotate(photo, true) },
             // V6.94.1 (P0 #3): 标注回调 — 单图模式 (MarkupSheet 只接受 1 张 photo)
-            onMarkup: onMarkup
+            onMarkup: onMarkup,
+            // V6.310: 透传 settings
+            settings: settings
         )
         .transition(.asymmetric(
             insertion: .scale(scale: 0.8).combined(with: .opacity),
