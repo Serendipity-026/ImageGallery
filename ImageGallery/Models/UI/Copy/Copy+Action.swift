@@ -43,4 +43,25 @@ extension Copy {
     static let batchRatingFailed = String(localized: "batchRatingFailed", defaultValue: "批量评分失败")
     static func recycleBinOperationFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "recycleBinOperationFailed", defaultValue: "回收站操作失败：%@"), error) }
 
+    // V6.355 (P2 业务 bug 复审 2 轮): 文件夹 CRUD 失败文案 — 收 SidebarView+CRUD 4 处静默 save 失败
+    //   跟 recycleBinOperationFailed 范式一致, 2 参 (operation + error), i18n key 走 String Catalog
+    //   operation 中文文案 (创建 / 删除) 在 Copy 这里 switch 翻译 — 跟 Copy.batchRatingFailed 同 pattern
+    //   FolderOperation / TagOperation 是 AppError.swift 的子 enum, Copy 引用 OK (同 module, 0 access control)
+    static func folderOperationFailed(_ operation: FolderOperation, _ error: String) -> String {
+        let opStr: String
+        switch operation {
+        case .create: opStr = String(localized: "folderCreate", defaultValue: "创建")
+        case .delete: opStr = String(localized: "folderDelete", defaultValue: "删除")
+        }
+        return String.localizedStringWithFormat(String(localized: "folderOperationFailed", defaultValue: "文件夹%@失败：%@"), opStr, error)
+    }
+    // V6.355: 标签 CRUD 失败文案 — 跟 folderOperationFailed 同范式
+    static func tagOperationFailed(_ operation: TagOperation, _ error: String) -> String {
+        let opStr: String
+        switch operation {
+        case .create: opStr = String(localized: "tagCreate", defaultValue: "创建")
+        case .delete: opStr = String(localized: "tagDelete", defaultValue: "删除")
+        }
+        return String.localizedStringWithFormat(String(localized: "tagOperationFailed", defaultValue: "标签%@失败：%@"), opStr, error)
+    }
 }

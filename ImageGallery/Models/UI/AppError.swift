@@ -106,6 +106,15 @@ enum GalleryError: AppError {
     case importLocationUnavailable(reason: ImportLocationIssue)
     /// V6.95.0 (散在 ExportService): 导出失败
     case exportFailed(filename: String)
+    /// V6.355 (P2 业务 bug 复审 2 轮): 文件夹 CRUD 失败 — 收 SidebarView+CRUD 4 处静默 save 失败
+    ///   之前 V6.95.1: createFolder/deleteFolder 调 saveWithLog() 失败仅 Logger.swiftData.error
+    ///   用户无感 (UI 表现: 新 folder 没出现 / 已删 folder 仍显示)
+    ///   V6.355 修: 走 present(GalleryError.folderOperationFailed(operation: .create, underlying: err))
+    ///   severity = .transient (跟 recycleBinFailed 范式一致 — "操作失败" 5s 自动消失, 不需用户持续关注)
+    case folderOperationFailed(operation: FolderOperation, underlying: Error)
+    /// V6.355 (P2 业务 bug 复审 2 轮): 标签 CRUD 失败 — 收 SidebarView+CRUD createTag/deleteTag 静默 save 失败
+    ///   跟 folderOperationFailed 同范式, operation 子枚举区分 create/delete
+    case tagOperationFailed(operation: TagOperation, underlying: Error)
 
     // MARK: AppError 协议实现
 
@@ -130,6 +139,11 @@ enum GalleryError: AppError {
             return Copy.importLocationUnavailable(reason)
         case .exportFailed(let filename):
             return Copy.exportFailed(filename)
+        case .folderOperationFailed(let operation, let underlying):
+            // V6.355: 跟 recycleBinFailed 范式一致 — operation 字符串 e.g. "create" / "delete" 走 technicalDetail
+            return Copy.folderOperationFailed(operation, underlying.localizedDescription)
+        case .tagOperationFailed(let operation, let underlying):
+            return Copy.tagOperationFailed(operation, underlying.localizedDescription)
         // V6.178.8a: @unknown default 兜底 — 走 .storageUnavailable 文案 (最严肃)
         @unknown default: return Copy.storageError
         }
@@ -141,6 +155,9 @@ enum GalleryError: AppError {
             return .transient  // 自动消失 toast — importLocationUnavailable 4 个旧站点都是 toast, V6.163 不破坏行为
         case .storageUnavailable:
             return .persistent  // banner 不自动消失 — 真正"持续不可用"问题
+        // V6.355: folderOperationFailed / tagOperationFailed 跟 recycleBinFailed 同范式, severity = .transient
+        case .folderOperationFailed, .tagOperationFailed:
+            return .transient
         // V6.178.8a: @unknown default 兜底 — 走 .transient (跟多数 case 范式一致)
         @unknown default: return .transient
         }
@@ -171,6 +188,11 @@ enum GalleryError: AppError {
             return "ImportViewModel 检测到导入位置失效: \(reason.rawValue)"
         case .exportFailed(let filename):
             return "ExportService 失败: \(filename)"
+        // V6.355: 跟 recycleBinFailed 范式一致 — operation 字符串 e.g. "create" / "delete" 走 technicalDetail
+        case .folderOperationFailed(let operation, let underlying):
+            return "SidebarView+CRUD folder \(operation.rawValue) 失败: \(underlying)"
+        case .tagOperationFailed(let operation, let underlying):
+            return "SidebarView+CRUD tag \(operation.rawValue) 失败: \(underlying)"
         // V6.178.8a: @unknown default 兜底 — 走 nil (未知错误不该显示具体 detail)
         @unknown default: return nil
         }
@@ -185,4 +207,22 @@ extension AppError {
     var severity: ErrorSeverity { .transient }
     var recovery: ErrorRecovery? { nil }
     var technicalDetail: String? { nil }
+}
+
+// MARK: - V6.355 (P2 业务 bug 复审 2 轮): 文件夹 CRUD 操作子枚举
+//   跟 GalleryError.folderOperationFailed(operation:underlying:) 参数配对
+//   caller 1 行 `present(GalleryError.folderOperationFailed(operation: .create, underlying: err))`
+//   rawValue 走 Copy.folderOperationFailed(_:_:) i18n + Logger technicalDetail 字符串
+//   0 access control 调整, 0 业务逻辑改动
+enum FolderOperation: String, Equatable {
+    case create
+    case delete
+}
+
+// MARK: - V6.355 (P2 业务 bug 复审 2 轮): 标签 CRUD 操作子枚举
+//   跟 GalleryError.tagOperationFailed(operation:underlying:) 参数配对
+//   跟 FolderOperation 同范式, rawValue 走 Copy.tagOperationFailed(_:_:) i18n
+enum TagOperation: String, Equatable {
+    case create
+    case delete
 }

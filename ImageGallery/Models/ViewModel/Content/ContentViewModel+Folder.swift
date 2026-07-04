@@ -32,7 +32,13 @@ extension ContentViewModel {
         let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
         let folder = Folder(name: trimmed, order: nextOrder)
         modelContext.insert(folder)
-        modelContext.saveWithLog()
+        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修真根因
+        //   跟 SidebarView+CRUD createFolder 同范式, 但 ContentViewModel.self 可直接 present (无 weak self)
+        //   行为: sidebarSelection = .folder(folder.id) 移进 success guard, 失败不切 sidebar
+        let saved = modelContext.saveWithLog(onError: { [weak self] error in
+            self?.present(GalleryError.folderOperationFailed(operation: .create, underlying: error))
+        })
+        guard saved else { return }
         // V6.08: 存 UUID 而非 @Model 引用
         sidebarSelection = .folder(folder.id)
         // V6.176.8: 加 log — 跟 createFolderFromName 范式一致, 方便 audit
@@ -52,7 +58,12 @@ extension ContentViewModel {
         let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
         let folder = Folder(name: trimmed, order: nextOrder)
         modelContext.insert(folder)
-        modelContext.saveWithLog()
+        // V6.355 (P2 业务 bug 复审 2 轮): 跟 createFolderFromAlert 同范式 — save 失败走 present
+        //   区别: 返回 false (AppleScript 端会判定失败, 跟 V6.95.53 范式一致)
+        let saved = modelContext.saveWithLog(onError: { [weak self] error in
+            self?.present(GalleryError.folderOperationFailed(operation: .create, underlying: error))
+        })
+        guard saved else { return false }
         // 跟 createFolderFromAlert 一样, auto-select 新 folder
         sidebarSelection = .folder(folder.id)
         Logger.app.info("V6.95.53: createFolderFromName \(trimmed, privacy: .public) — success")
@@ -72,7 +83,14 @@ extension ContentViewModel {
             order: nextOrder
         )
         modelContext.insert(sf)
-        modelContext.saveWithLog()
+        // V6.355 (P2 业务 bug 复审 2 轮): 跟 createFolderFromAlert 同范式 — save 失败走 present
+        //   但 SmartFolder 不属于 folder/tag 范畴, 没对应 GalleryError case — 走 storageErrorMessage 兜底
+        //   0 新增 GalleryError case (smartFolderOperationFailed 价值低, 1 caller, follow-up 留 V6.357+)
+        let saved = modelContext.saveWithLog(onError: { [weak self] error in
+            self?.storageErrorMessage = Copy.storageError
+            Logger.app.error("V6.355: createSmartFolder save 失败: \(error.localizedDescription, privacy: .public)")
+        })
+        guard saved else { return }
         // P4.1.1: auto-select 刚创建的 smart folder
         sidebarSelection = .smartFolder(sf.id)
     }

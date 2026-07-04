@@ -29,14 +29,26 @@ extension SidebarView {
         guard !trimmed.isEmpty else { return }
         let folder = Folder(name: trimmed)
         modelContext.insert(folder)
-        modelContext.saveWithLog()
+        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修真根因
+        //   之前 V6.95.1: saveWithLog() 失败仅 Logger.swiftData.error, UI 静默 (新 folder 没出现)
+        //   现在: 走 C21 错误处理统一, .transient severity → 5s toast 提示用户具体原因
+        //   行为: selection = .folder(folder.id) 移进 success guard, 失败不切 sidebar (避免误导)
+        let saved = modelContext.saveWithLog(onError: { [weak model] error in
+            model?.present(GalleryError.folderOperationFailed(operation: .create, underlying: error))
+        })
+        guard saved else { return }
         // V6.08: 存 UUID 而非 @Model 引用
         selection = .folder(folder.id)
     }
 
     func deleteFolder(_ folder: Folder) {
         modelContext.delete(folder)
-        modelContext.saveWithLog()
+        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修真根因
+        //   跟 createFolder 同范式, 失败不切 sidebar (避免误导 — folder 还在 DB 里 selection = .folder 仍 OK)
+        let saved = modelContext.saveWithLog(onError: { [weak model] error in
+            model?.present(GalleryError.folderOperationFailed(operation: .delete, underlying: error))
+        })
+        guard saved else { return }
         // V6.08: UUID 比较, 不再 .folder(Folder) .id 比较
         if case .folder(let id) = selection, id == folder.id {
             selection = .all
@@ -49,14 +61,22 @@ extension SidebarView {
         let randomColor = TagColors.presets.randomElement() ?? "#5B8FF9"
         let tag = Tag(name: trimmed, colorHex: randomColor)
         modelContext.insert(tag)
-        modelContext.saveWithLog()
+        // V6.355 (P2 业务 bug 复审 2 轮): 跟 createFolder 同范式 — save 失败走 present(GalleryError.tagOperationFailed)
+        let saved = modelContext.saveWithLog(onError: { [weak model] error in
+            model?.present(GalleryError.tagOperationFailed(operation: .create, underlying: error))
+        })
+        guard saved else { return }
         // V6.08: 存 UUID 而非 @Model 引用
         selection = .tag(tag.id)
     }
 
     func deleteTag(_ tag: Tag) {
         modelContext.delete(tag)
-        modelContext.saveWithLog()
+        // V6.355 (P2 业务 bug 复审 2 轮): 跟 createTag 同范式 — save 失败走 present(GalleryError.tagOperationFailed)
+        let saved = modelContext.saveWithLog(onError: { [weak model] error in
+            model?.present(GalleryError.tagOperationFailed(operation: .delete, underlying: error))
+        })
+        guard saved else { return }
         // V6.08: UUID 比较
         if case .tag(let id) = selection, id == tag.id {
             selection = .all
