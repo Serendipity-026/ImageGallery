@@ -24,7 +24,7 @@ import AppKit
 //   行为: 跳过 alert 交互, 直接用传入 name 建 folder
 //   桥接: 发 .appleScriptCreateFolderRequested 通知, ContentView 接收 → model.createFolderFromName
 @objc(CreateFolderCommand)
-final class CreateFolderCommand: NSScriptCommand {
+nonisolated final class CreateFolderCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         // V6.95.53 (V-8 P4): directParameter = nil → -1701
         guard let directParameter = directParameter else {

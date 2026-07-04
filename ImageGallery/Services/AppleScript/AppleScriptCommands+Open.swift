@@ -24,7 +24,7 @@ import AppKit
 //   行为: 把文件 URL 通过 imagegallery:// URL scheme 重新路由
 //   (V-7 P4 + V-7.5 已建好的 URL scheme handler 复用, 不重写 navigation 逻辑)
 @objc(OpenCommand)
-final class OpenCommand: NSScriptCommand {
+nonisolated final class OpenCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         // V6.95.53 (V-8 P4): 缺 directParameter → 抛 -1701 parameter missing
         //   跟 macOS Photos 真版 AppleScript 行为对齐

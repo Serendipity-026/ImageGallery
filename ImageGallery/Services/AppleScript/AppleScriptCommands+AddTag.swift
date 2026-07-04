@@ -25,7 +25,7 @@ import AppKit
 //   行为: 给当前选中的 photo 加 tag (tag 不存在则先建)
 //   桥接: 发 .appleScriptAddTagRequested 通知, ContentView 接收 → model.grid.batchAddTag
 @objc(AddTagCommand)
-final class AddTagCommand: NSScriptCommand {
+nonisolated final class AddTagCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         // V6.95.53 (V-8 P4): nil → -1701
         guard let directParameter = directParameter else {

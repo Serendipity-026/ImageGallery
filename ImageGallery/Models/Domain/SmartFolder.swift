@@ -19,6 +19,13 @@ import SwiftData
 
 @Model  // swift6-mode-scan: ignore mainactor_inferred_unsafe SwiftData @Model macro 隐式 @MainActor (V6.197.3 plan)
 final class SmartFolder: Identifiable {
+    // V6.327 (Swift 6 mode 升级): nonisolated 静态常量替代 default value —
+    //   @Model 隐式 @MainActor, init 默认值是 @MainActor isolated 静态引用 (IconNames.starFill / FilterState.empty)
+    //   Swift 6 mode 报 "main actor-isolated default value in a nonisolated context" warning
+    //   修: 提到 file-scope nonisolated static let, init default value 走它
+    nonisolated private static let _defaultIconName: String = IconNames.starFill
+    nonisolated private static let _defaultFilterState: FilterState = .empty
+
     /// V1 强制 UUID, 别用 UUID() 兜底 (存 .persistentIdentifier 也可以, 但 UUID 更显式)
     @Attribute(.unique) var id: UUID
 
@@ -43,8 +50,8 @@ final class SmartFolder: Identifiable {
     init(
         id: UUID = UUID(),
         name: String,
-        iconName: String = IconNames.starFill,
-        filterState: FilterState = .empty,
+        iconName: String = SmartFolder._defaultIconName,
+        filterState: FilterState = SmartFolder._defaultFilterState,
         order: Int = 0,
         createdAt: Date = .now
     ) {

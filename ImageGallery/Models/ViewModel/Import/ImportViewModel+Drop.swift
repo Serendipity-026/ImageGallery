@@ -22,7 +22,7 @@ import os  // V6.285: Logger.importer
 
 extension ImportViewModel {
     /// V4.49.0: 拖入时支持的图像扩展名
-    nonisolated(unsafe) static let supportedImageExtensions: Set<String> = [
+    nonisolated static let supportedImageExtensions: Set<String> = [
         "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp"
     ]
 

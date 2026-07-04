@@ -23,7 +23,7 @@ import AppKit
 //   行为: 跟 V-7.5 URL scheme open?photoId=UUID 一样 (存 UserDefaults, onAppear 消费)
 //   桥接: 复用 V-7.5 V6.95.53.pendingPhotoId key
 @objc(SelectCommand)
-final class SelectCommand: NSScriptCommand {
+nonisolated final class SelectCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         // V6.95.53 (V-8 P4): 缺 directParameter → -1701 parameter missing
         guard let directParameter = directParameter else {

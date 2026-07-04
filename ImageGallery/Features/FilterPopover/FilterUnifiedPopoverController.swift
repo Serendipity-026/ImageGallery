@@ -72,5 +72,5 @@ final class FilterUnifiedPopoverController: NSViewController {  // access-scan: 
      var filterState: FilterState
     // V5.63-1: 展开 section 状态——accordion 模式 (单 section 展开)
     // V5.65: 默认 .folder → nil——accordion 范式应全折叠, 用户主动开; private(set) 让测试可读
-    internal(set) var expandedSection: FilterCategory? = nil  // V6.220: 改 internal(set) 跟 V6.219 范式
+    var expandedSection: FilterCategory? = nil  // V6.220: 改 internal(set) 跟 V6.219 范式
 }

@@ -25,7 +25,7 @@ import AppKit
 //   桥接: 发 appleScriptSetRatingRequested 通知, ContentView 接收
 //   限制: 需要有 1 张单选 photo (跟 V-7.5 consumePendingPhotoId 同 selection 真相源)
 @objc(SetRatingCommand)
-final class SetRatingCommand: NSScriptCommand {
+nonisolated final class SetRatingCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         // V6.95.53 (V-8 P4): 缺 directParameter → -1701 parameter missing
         guard let directParameter = directParameter else {

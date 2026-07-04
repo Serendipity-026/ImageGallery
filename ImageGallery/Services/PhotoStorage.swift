@@ -15,7 +15,7 @@ import Foundation
 ///
 /// 设计：不强制 @MainActor（FileManager 调用线程安全；调用方通常是 MainActor，
 /// 但 struct ImageImporter 不是 actor-isolated，标 @MainActor 会逼着所有方法 await）。
-final class PhotoStorage {
+nonisolated final class PhotoStorage: Sendable {
     static let shared = PhotoStorage()
 
     /// Application Support/ImageGallery/Photos/ 目录

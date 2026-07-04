@@ -25,7 +25,7 @@ import AppKit
 //   行为: 设置 sidebar 搜索词 (model.grid.searchText)
 //   桥接: 发 .appleScriptSearchRequested 通知, ContentView 接收
 @objc(SearchCommand)
-final class SearchCommand: NSScriptCommand {
+nonisolated final class SearchCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         // V6.95.53 (V-8 P4): search 接受空 string (clear search) 但不能 nil
         //   directParameter = nil 在 osascript 端对应 'search' 无参数 — 抛 -1701

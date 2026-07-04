@@ -24,7 +24,7 @@ import AppKit
 //   行为: 调 ContentViewModel.startImport 实际复制文件到 PhotoStorage
 //   桥接: 发 appleScriptImportRequested 通知, ContentView 接收
 @objc(ImportCommand)
-final class ImportCommand: NSScriptCommand {
+nonisolated final class ImportCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
         // V6.95.53 (V-8 P4): 缺 directParameter → -1701 parameter missing
         guard let directParameter = directParameter else {

@@ -46,7 +46,7 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {  
     ///   V5.96 stored property 赋值不触发 AppKit 重绘, row 视觉冻结到下次 loadView()
     ///   (用户报告: 工具栏立即更新, popover 下次开才显示新选中)
     ///   internal(set) 让测试可写——锁住"setter 触发视觉刷新" invariant
-    internal(set) var currentItem: T {
+    var currentItem: T {
         didSet {
             guard oldValue != currentItem else { return }
             refreshSelectionVisuals()

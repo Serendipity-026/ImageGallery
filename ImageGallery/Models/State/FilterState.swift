@@ -18,7 +18,7 @@
 
 import Foundation
 
-struct FilterState: Equatable, Hashable, Codable, Sendable {
+nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
     var folders: Set<UUID> = []
     var tags: Set<UUID> = []
     var shapes: Set<PhotoShape> = []

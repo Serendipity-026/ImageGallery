@@ -17,7 +17,7 @@ import SwiftUI
 // 6 个高频 SF Symbol (frequency >= 3)：
 //   folder / trash / tag / square.and.arrow.down / xmark.circle / square.and.arrow.up
 //
-enum IconNames {
+nonisolated enum IconNames {
     /// SF Symbol "folder" — 8+ 处 (ActiveFiltersBar/SidebarView/DetailView 等)
     static let folder = "folder"
     /// SF Symbol "trash" — 5+ 处 (DetailView/ContextualSelectionBar 等)
