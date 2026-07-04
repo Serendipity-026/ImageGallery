@@ -33,6 +33,15 @@
 //    行为: 0 行为变化 (settings 实际永不为 nil, let 强引用替代 weak var 简化 7 处 settings?.X 调用)
 //    影响: ImportViewModel.swift + ImportViewModel+Core.swift + ContentViewModel.swift 3 file 改, 47 行调整
 //
+//  V6.349 (D 候选 1-2 修真根因 follow-up): 子模型写封装 setter (47 处 core?.X 修真根因 #1)
+//    之前 V6.28 拆分后, Grid 子模型调 core?.sidebarSelection = .all / core?.filterState = .empty 直写
+//      Core 字段 (V6.28 design 强耦合, 2 处写 + 19 处读, 跨 4 file 47 处总 core?.X)
+//    V6.349 修 #1 (写路径封装): 加 2 个 setter (setSidebarSelection / setFilterState)
+//      Grid 调 core?.setSidebarSelection(.all) 走 Core 封装
+//      0 行为变化 (setter 直接赋值, 等价直写, 但加封装层为未来字段改时不用改 caller)
+//      候选 #1-2 读路径封装 (currentSidebarSelection / currentFilterState computed bridge)
+//        留 V6.34x+ 后续 (19 处读跨 4 file 风险大, 分批改)
+//
 //  拆分结构 (V6.343 字段 4 段分组, V6.28 子模型拆分范式延续):
 //    ContentViewModel 主 file 字段 (242 行, 含 class 自身 50 行 + 4 段分组 90 行 + 顶部 doc 80 行 + 8 个 extension 分支 22 行):
 //      ├ [1] 子模型 (V6.28 + V6.28.1)
@@ -164,6 +173,27 @@ final class ContentViewModel {
     var sidebarColumnWidth: CGFloat {
         get { CGFloat(settings.sidebarColumnWidth) }
         set { settings.sidebarColumnWidth = Double(newValue) }
+    }
+
+    // MARK: - V6.349 (D 候选 1-2 修真根因 follow-up): 子模型写封装 setter
+    //   跟 V5.59-2 sidebarColumnWidth computed 范式一致 (Core 字段写走 Core setter, 不暴露字段直写)
+    //   之前 V6.28 拆分后, Grid 子模型调 core?.sidebarSelection = .all / core?.filterState = .empty 直写
+    //     Core 字段 (V6.28 design 强耦合, 2 处写 + 19 处读)
+    //   V6.349 修: 加 2 个 setter, Grid 调 core?.setSidebarSelection(.all) 走封装
+    //   0 行为变化 (setter 直接赋值, 等价直写, 但加封装层为未来 SidebarSelection/FilterState 改时
+    //     不用改所有 caller, 只需改 setter 内部)
+    //   19 处读路径封装留 V6.34x+ 后续 (computed bridge 风险大, 分批改)
+
+    /// V6.349: 子模型写封装 — Grid 调 core?.setSidebarSelection(.all) 替代 core?.sidebarSelection = .all
+    ///   行为: 直接赋值 (等价), 0 业务行为变化
+    func setSidebarSelection(_ selection: SidebarSelection?) {
+        sidebarSelection = selection
+    }
+
+    /// V6.349: 子模型写封装 — Grid 调 core?.setFilterState(.empty) 替代 core?.filterState = .empty
+    ///   行为: 直接赋值 (等价), 0 业务行为变化
+    func setFilterState(_ state: FilterState) {
+        filterState = state
     }
 
     // MARK: - [4] 错误处理 (V5.13 + V6.161 + V6.162 + V6.95.38)

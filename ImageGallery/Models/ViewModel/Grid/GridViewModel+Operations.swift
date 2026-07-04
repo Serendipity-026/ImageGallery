@@ -175,10 +175,15 @@ extension GridViewModel {
     }
 
     /// 清除所有筛选
+    /// V6.349 (D 候选 1-2 修真根因 follow-up): 改走 core?.setSidebarSelection/setFilterState setter 封装
+    ///   之前 V6.28 拆分后, 直写 core?.sidebarSelection / core?.filterState 字段 (强耦合)
+    ///   修法: Core 加 setSidebarSelection / setFilterState setter (ContentViewModel.swift [3] 段)
+    ///   行为: 0 行为变化 (setter 直接赋值, 等价直写)
+    ///   价值: 19 处读路径封装留 V6.34x+ 后续 (computed bridge 风险大, 分批改), 写路径先收口
     func resetFilters() {
         searchText = ""
-        core?.sidebarSelection = .all
-        core?.filterState = .empty
+        core?.setSidebarSelection(.all)
+        core?.setFilterState(.empty)
     }
 
     /// Delete 键处理
