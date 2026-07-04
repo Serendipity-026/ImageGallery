@@ -47,7 +47,9 @@ extension PhotoCellContent {
                     loadFailed = false
                     let img = await ImageLoader.loadImageAsync(
                         at: photo.fileURL,
-                        maxPixelSize: 600
+                        maxPixelSize: 600,
+                        // V6.312: cell initial load 走 settings 驱动
+                        useAsync: settings.asyncThumbnailCache
                     )
                     if img == nil {
                         loadFailed = true

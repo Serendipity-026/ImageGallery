@@ -17,29 +17,48 @@ enum ImageLoader {
     /// - 缓存未命中：后台 actor 解码（不阻塞主线程）
     /// - 调用方：PhotoThumbnailView（缩略图滚动懒加载，频繁触发）
     /// V6.62 (P4.5): 删 V3.6.5 同步版本 (33 LOC dead code) — 0 caller since V3.6.26
-    static func loadImageAsync(at url: URL, maxPixelSize: CGFloat) async -> NSImage? {
+    /// V6.312 (P0 大重构收口 — 缩略图接线): useAsync 参数
+    ///   useAsync=true (默认): 走 Task(priority: .userInitiated) 后台线程解码
+    ///   useAsync=false: 同步在 caller 线程解码 (主线程, 旧设备兼容)
+    ///   V6.299 UserSettings.asyncThumbnailCache 字段驱动:
+    ///   - true (默认): 大库/快设备, 后台解码, 滚动流畅
+    ///   - false: 小库/旧设备, 同步解码, 避免 Task 调度抖动
+    static func loadImageAsync(
+        at url: URL,
+        maxPixelSize: CGFloat,
+        useAsync: Bool = true
+    ) async -> NSImage? {
         // 1. 缓存命中立即返回
         if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
             return cached
         }
 
-        // 2. 缓存未命中：后台线程解码
-        // V6.95.39 (comprehensive audit G.2 风险 1): 改 Task.detached → 结构化 Task
-        //   之前 detached 不跟父 task 关联, 父 .task(id: photo.id) 取消时
-        //   detached 子加载仍跑完 + setState (setState 浪费, UI 渲染浪费)
-        //   改结构化: 父 task 取消时 await 立即挂起返回, caller 离开
-        //   限制: detached 内部 loadImageSync 仍是同步 CPU, 父取消时子可能跑完
-        //   (Data(contentsOf:) + ImageIO 都是同步调用, 取消感知需要 await 边界)
-        //   但 caller 立即离开 + setState 不触发 + 旧 NSImage 走 ARC 释放, 已大幅减少浪费
-        //   未来 V1.1+: loadImageSync 改 async + 内部 checkCancellation 才是真取消
-        return await Task(priority: .userInitiated) {
-            Self.loadImageSync(at: url, maxPixelSize: maxPixelSize)
-        }.value
+        // 2. 缓存未命中：根据 useAsync 选路径
+        if useAsync {
+            // V6.95.39 (comprehensive audit G.2 风险 1): 改 Task.detached → 结构化 Task
+            //   之前 detached 不跟父 task 关联, 父 .task(id: photo.id) 取消时
+            //   detached 子加载仍跑完 + setState (setState 浪费, UI 渲染浪费)
+            //   改结构化: 父 task 取消时 await 立即挂起返回, caller 离开
+            //   限制: detached 内部 loadImageSync 仍是同步 CPU, 父取消时子可能跑完
+            //   (Data(contentsOf:) + ImageIO 都是同步调用, 取消感知需要 await 边界)
+            //   但 caller 立即离开 + setState 不触发 + 旧 NSImage 走 ARC 释放, 已大幅减少浪费
+            //   未来 V1.1+: loadImageSync 改 async + 内部 checkCancellation 才是真取消
+            return await Task(priority: .userInitiated) {
+                Self.loadImageSyncInternal(at: url, maxPixelSize: maxPixelSize)
+            }.value
+        } else {
+            // V6.312: 同步路径 — caller 线程直接解码 (旧设备兼容)
+            //   优: 0 Task 调度, 0 异步 jitter
+            //   劣: 主线程 200ms+ 阻塞 (大图 600px 解码)
+            //   适用: 小库 (< 1000 张) / 旧 CPU (Intel Mac) / 用户主动关闭 async
+            return Self.loadImageSyncInternal(at: url, maxPixelSize: maxPixelSize)
+        }
     }
 
     /// 后台线程同步加载（不经过缓存的内部版本）
-    /// 给 loadImageAsync 调，不暴露给外部
-    private static func loadImageSync(at url: URL, maxPixelSize: CGFloat) -> NSImage? {
+    /// V6.312: 改 private loadImageSync → loadImageSyncInternal, 避免跟 public sync API 命名冲突
+    ///   旧名 loadImageSync 跟 V6.62 删除的 sync 公共 API 命名相同, 容易混淆
+    private static func loadImageSyncInternal(at url: URL, maxPixelSize: CGFloat) -> NSImage? {
         guard let data = try? Data(contentsOf: url) else { return nil }
         guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil) else {
             return nil

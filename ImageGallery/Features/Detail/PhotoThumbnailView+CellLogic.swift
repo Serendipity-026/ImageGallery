@@ -48,7 +48,9 @@ extension PhotoCellContent {
             if Task.isCancelled { isRetrying = false; return }
             let img = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
-                maxPixelSize: 600
+                maxPixelSize: 600,
+                // V6.312: 传 settings.asyncThumbnailCache — UserSettings 驱动
+                useAsync: settings.asyncThumbnailCache
             )
             // V6.176.2: await 后再 checkCancellation — 期间父 task 取消 (cell 消失), 不写旧 copy
             if Task.isCancelled { isRetrying = false; return }
@@ -77,7 +79,9 @@ extension PhotoCellContent {
         // 预热 2000px — 比 thumbnail 大, 比 immersive 小
         _ = await ImageLoader.loadImageAsync(
             at: photo.fileURL,
-            maxPixelSize: 2000
+            maxPixelSize: 2000,
+            // V6.312: hover 预热也走 settings 驱动 — 用户关 async 时 hover 预热同步
+            useAsync: settings.asyncThumbnailCache
         )
     }
 //  段范围: L158-L245 (// MARK: - helpers 段, 88 行, 9 func/var)
