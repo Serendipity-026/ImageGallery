@@ -52,6 +52,8 @@ extension Copy {
         switch operation {
         case .create: opStr = String(localized: "folderCreate", defaultValue: "创建")
         case .delete: opStr = String(localized: "folderDelete", defaultValue: "删除")
+        // V6.388 (P2 #2 修真根因 #7 修真根因): folder reorder (拖拽重排) 失败 — 跟 create/delete 同 i18n 范式
+        case .reorder: opStr = String(localized: "folderReorder", defaultValue: "排序")
         }
         return String.localizedStringWithFormat(String(localized: "folderOperationFailed", defaultValue: "文件夹%@失败：%@"), opStr, error)
     }
@@ -61,6 +63,8 @@ extension Copy {
         switch operation {
         case .create: opStr = String(localized: "tagCreate", defaultValue: "创建")
         case .delete: opStr = String(localized: "tagDelete", defaultValue: "删除")
+        // V6.388 (P2 #2 修真根因 #7 修真根因): tag reorder (拖拽重排) 失败 — 跟 create/delete 同 i18n 范式
+        case .reorder: opStr = String(localized: "tagReorder", defaultValue: "排序")
         }
         return String.localizedStringWithFormat(String(localized: "tagOperationFailed", defaultValue: "标签%@失败：%@"), opStr, error)
     }

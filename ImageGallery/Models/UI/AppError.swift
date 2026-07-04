@@ -251,6 +251,11 @@ extension AppError {
 enum FolderOperation: String, Equatable {
     case create
     case delete
+    // V6.388 (P2 #2 修真根因 #7 修真根因): folder reorder (拖拽重排) — 跟 create/delete 同范式
+    //   SidebarView+CRUD.moveFolders L96 之前走 saveWithLog() 静默, save 失败 0 toast
+    //   修真根因后走 saveWithLog(onError:) + present(GalleryError.folderOperationFailed(operation: .reorder, underlying: err))
+    //   复用 V6.355 enum + i18n 范式, 0 新 GalleryError case
+    case reorder
 }
 
 // MARK: - V6.355 (P2 业务 bug 复审 2 轮): 标签 CRUD 操作子枚举
@@ -259,6 +264,11 @@ enum FolderOperation: String, Equatable {
 enum TagOperation: String, Equatable {
     case create
     case delete
+    // V6.388 (P2 #2 修真根因 #7 修真根因): tag reorder (拖拽重排) — 跟 create/delete 同范式
+    //   SidebarView+CRUD.moveTags L106 之前走 saveWithLog() 静默, save 失败 0 toast
+    //   修真根因后走 saveWithLog(onError:) + present(GalleryError.tagOperationFailed(operation: .reorder, underlying: err))
+    //   复用 V6.355 enum + i18n 范式, 0 新 GalleryError case
+    case reorder
 }
 
 // MARK: - V6.365 (P2 #1 follow-up): 智能文件夹 CRUD 操作子枚举
