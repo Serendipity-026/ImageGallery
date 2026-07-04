@@ -90,48 +90,41 @@ extension MainSplitView {
             guard abs(width - sidebarColumnWidth) >= 4 else { return }
             sidebarColumnWidth = Double(width)
         }
-        // V6.296 (P1 polish toolbar 视觉分组真根因): .toolbar → .safeAreaInset 自绘 toolbar
-        //   之前 V6.93 / V6.96.35: .toolbar { toolbarContent() } — 走 SwiftUI 系统 .windowToolbarStyle(.unified)
-        //     .unified 强制整个 toolbar 1 个大圆角矩形 grouped background, 5 个方案都改不掉 (V6.282-295)
-        //   修法: 删 .toolbar 系统, 改 .safeAreaInset(edge: .top) 注入自绘 MainToolbarView
-        //     - 完全绕开 .unified / .unifiedCompact / .expanded 任何 windowToolbarStyle
-        //     - 每个 button 走 .toolbarSoloCluster() helper (V6.296 改 60% opacity + 0.5pt border) 自带 1 圆角矩形
-        //     - 视觉: window title bar 1 行 (traffic lights + window title) + 自绘 toolbar 1 行, 段间 8pt native gap
-        //   0 业务代码改动 (button action / shortcut / 视觉锤 100% 等价)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            MainToolbarView(
-                searchText: $searchText,
-                sortOption: $sortOption,
-                viewMode: $viewMode,
-                thumbnailSize: $thumbnailSize,
-                filterState: $filterState,
-                showingFilter: $showingFilter,
-                showingSortPopover: $showingSortPopover,
-                canGoBack: canGoBack,
-                canGoForward: canGoForward,
-                selectionEmpty: selectionEmpty,
-                recentSearches: recentSearches,
-                onSearchSubmit: onSearchSubmit,
-                toolbarActions: toolbarActions
-            )
-        }
+        // V6.93: 删 L243-247 重复的导出 ToolbarItem — toolbarContent 已包含导出 button (L111-113)
+        //   V6.83 revert toolbar 分组时遗留的兜底代码, 一直未清, 导致 toolbar 有 2 个相同导出 button
+        //   toolbarContent 是私有 @ToolbarContentBuilder 包含 9 个 ToolbarItem (导出/删除/预览/筛选/排序/视图/slider/导入/回退 export 兜底)
+        //   删重复后 .toolbar { toolbarContent } 单一来源, 跟 segmented Picker(.segmented) 单一来源模式一致
+        .toolbar { toolbarContent()
+            }
         // V6.95.12 (V-4 P2 T11): toolbar 浮动模式 — conditional modifier
         //   false: 系统默认 (跟 V6.85 现状一致)
         //   true: .thickMaterial 玻璃 + 顶部 padding 留白 (Photos 真版"floating" 近似)
         //   SwiftUI 限制: 真 floating capsule 需 AppKit NSToolbar + custom NSView, 此处用
         //   .thickMaterial + padding 模拟"浮岛感" — 视觉接近 Photos 真版浮动模式
-        // V6.296: 删 .modifier(FloatingToolbarModifier) — 自绘 toolbar 不走 SwiftUI .toolbar 系统
-        //   之前 V6.95.12: FloatingToolbarModifier 走 .toolbarBackground(.thickMaterial) — 需 .toolbar 系统
-        //   现在: 0 个 SwiftUI .toolbar, .toolbarBackground 无效, 删
-        // V6.296: 删 .searchable — 自绘 toolbar 内有 custom search field (MainToolbarView.searchField)
-        //   之前 V6.74.4: .searchable(text: $searchText, placement: .toolbar) — 走 SwiftUI 系统 .toolbar
-        //     .unified 大圆角矩形覆盖搜索框, 视觉 0 分组
-        //   修: 删 .searchable, MainToolbarView 内嵌 HStack(magnifying glass + TextField + clear)
-        //   0 业务代码改动 (searchText binding / onSearchSubmit 闭包 100% 等价)
+        .modifier(FloatingToolbarModifier(isEnabled: floatingToolbar))
+        .searchable(text: $searchText, placement: .toolbar, prompt: Copy.searchPlaceholder) {
+            // V6.74.4: 搜索自动建议 — 显示最近 20 个搜索词 (Photos / Finder 范式)
+            //   点 suggestion → searchCompletion 自动填入 searchText → 走 binding setter
+            ForEach(recentSearches, id: \.self) { recent in
+                Text(recent)
+                    .searchCompletion(recent)
+            }
+            // V6.74.4: 清空最近搜索 — suggestion 末尾 button (History 概念)
+            if !recentSearches.isEmpty {
+                Divider()
+                Button(Copy.clearRecentSearches) {
+                    recentSearches = []
+                }
+            }
+        }
+        .onSubmit(of: .search) { onSearchSubmit(searchText) }
         .scrollDisabled(isBoxSelecting)
-        // V6.296: 删 .toolbarRole(.editor) — 自绘 toolbar 不走 SwiftUI .toolbar 系统
-        //   之前 V6.85: .toolbarRole(.editor) — editor role 影响 item 视觉锤/间距
-        //   现在: 0 个 SwiftUI .toolbar item (改 .safeAreaInset 自绘), editor role 无效, 删
+        // V6.85: 取消 toolbar 磨砂玻璃效果
+        //   V6.84 加的 .toolbarBackground(.bar, for: .windowToolbar) 用户实测仍觉得磨砂感过重
+        //   改成走系统默认 toolbar 样式 (无额外 background) — 跟 V6.80 之前 V6.62 一样
+        //   保留 .toolbarRole(.editor) — editor role 影响 item 视觉锤/间距, 跟磨砂玻璃独立
+        //   macOS 系统默认 toolbar 已有微妙 separator/divider, 不需要 SwiftUI 手动铺材质
+        .toolbarRole(.editor)  // macOS 14+ — editor toolbar role (Photos 真版)
         // V6.95.50 (drop import bug fix): .onDrop(of: [.fileURL]) → .dropDestination(for: URL.self)
         //   之前: .onDrop(of: [.fileURL]) 跟 cell .draggable 的 ProxyRepresentation(fileURL) 同 type
         //         → 用户拖选已选 cell 时外层 onDrop 也识别 fileURL → isDropTargeted=true → 弹 import overlay
