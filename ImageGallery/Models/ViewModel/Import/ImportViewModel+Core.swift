@@ -51,7 +51,7 @@ extension ImportViewModel {
         // V6.95.2 (audit C24): 优先用 settings.importLocationBookmark — security-scoped
         //   旧 V6.39.1 defaultImportLocation: String? 字段保留 (8 处 call site 兼容),
         //   但这里只信任 bookmark (沙盒下绝对路径已不稳); 旧 string 仅作 fallback 提示
-        if let bookmarkData = settings?.importLocationBookmark {
+        if let bookmarkData = settings.importLocationBookmark {
             do {
                 let urls = try SecurityScopedBookmark.withAccess(bookmarkData) { url in
                     collectImageURLs(in: url.path)
@@ -59,7 +59,7 @@ extension ImportViewModel {
                 if !urls.isEmpty {
                     // V6.95.2: 顺手把 resolved path 缓存, SettingsView 显示用
                     if let resolved = try? SecurityScopedBookmark.resolve(data: bookmarkData) {
-                        settings?.importLocationResolvedPath = resolved.url.path
+                        settings.importLocationResolvedPath = resolved.url.path
                     }
                     importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
                     runImportWithDuplicateCheck(urls: urls)
@@ -71,13 +71,13 @@ extension ImportViewModel {
             } catch {
                 Logger.app.error("V6.95.2 importLocationBookmark withAccess 抛未预期错误: \(String(describing: error), privacy: .public)")
             }
-        } else if settings?.defaultImportLocation != nil {
+        } else if settings.defaultImportLocation != nil {
             // V6.95.2: 旧 string 还有值但 bookmark 没有 — 走 V6.39.1 兜底
             //   通常意味着 init() migration 失败 (沙盒下旧路径已失效)
             //   清掉旧 string + toast 提示 + 走 NSOpenPanel
             // V6.163 (C21 follow-up): 改 present(GalleryError.importLocationUnavailable(reason:)) 收口
             //   行为等价: .transient → enqueueToast(Copy.importLocationMissingMessage, .warning, .normal, nil)
-            settings?.defaultImportLocation = nil
+            settings.defaultImportLocation = nil
             core?.present(GalleryError.importLocationUnavailable(reason: .missing))
         }
 
@@ -113,16 +113,16 @@ extension ImportViewModel {
         case .stale:
             // V6.95.2: stale 时 bookmark 还能 resolve, 但 URL 已变 — 清掉让用户重选
             //   跟旧 V6.39.1 "目录不存在" 走同一条 toast 文案 (语义一致: 位置失效)
-            settings?.importLocationBookmark = nil
-            settings?.importLocationResolvedPath = nil
+            settings.importLocationBookmark = nil
+            settings.importLocationResolvedPath = nil
             core?.present(GalleryError.importLocationUnavailable(reason: .stale))
         case .noPermission:
             // V6.95.2: 权限被拒 (TCC 拒绝) — 保留 bookmark, 用户重启或系统设置改权限后还能用
             core?.present(GalleryError.importLocationUnavailable(reason: .permissionDenied))
         case .invalidData:
             // V6.95.2: bookmark data 损坏 (罕见, 升级系统或迁移出错) — 清掉
-            settings?.importLocationBookmark = nil
-            settings?.importLocationResolvedPath = nil
+            settings.importLocationBookmark = nil
+            settings.importLocationResolvedPath = nil
             core?.present(GalleryError.importLocationUnavailable(reason: .invalidData))
         case .unknown:
             // V6.95.2: 未知错误 — 保留 bookmark (下次可能成功), 但给通用错误提示

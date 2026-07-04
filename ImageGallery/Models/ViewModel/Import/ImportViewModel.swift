@@ -50,10 +50,14 @@ final class ImportViewModel {
     ///   用途: modelContext + enqueueToast + grid.currentFolder
     @ObservationIgnored weak var core: ContentViewModel?
 
-    /// V6.39.1: UserSettings back-ref — startImport 读 defaultImportLocation
-    ///   跟 core 同样 weak pattern (避免 retain cycle)
-    ///   ContentViewModel wire (跟 modelContext / undoManager 注入同一位置)
-    @ObservationIgnored weak var settings: UserSettings?
+    /// V6.39.1: UserSettings 引用 — startImport 读 defaultImportLocation
+    /// V6.347 (D #6 follow-up): weak var → let, 跟 GridViewModel.settings 范式一致
+    ///   之前 V6.28.1: weak var 假设 UserSettings 可能被释放 (防 retain cycle)
+    ///   实际: ContentViewModel.settings 是 let strong (init 注入), UserSettings 永不被释放
+    ///   weak var 导致: 7 处 caller 用 settings?.X optional chain (冗余防御)
+    ///   V6.347 修: let 强引用 + init 阶段一次注入 (跟 GridViewModel.init 注入一致)
+    ///   行为: 0 行为变化 (settings 实际永不为 nil, let 后 7 处 settings?.X 简化 settings.X)
+    @ObservationIgnored let settings: UserSettings
 
     /// V6.28.1: toast callback — Core 的 enqueueToast (避免重复 toast queue 实现)
     /// V6.29.1: 加 undoAction 参数 (破坏性操作 Photos.app 撤销范式, 跟 GridViewModel 一致)
@@ -70,7 +74,13 @@ final class ImportViewModel {
     //   取消时 task.cancel() → importPhotos 内部 checkCancellation → 退出
     @ObservationIgnored var currentImportTask: Task<Void, Never>?  // V6.169.11: internal 跨 +Core 访问 (cancelImport 调)
     // MARK: - Init
-    init() {}
+    /// V6.347 (D #6 follow-up): init 接受 settings 参数 (跟 GridViewModel.init 注入一致)
+    ///   之前 V6.28.1: init() {} 无参, settings 后置注入 (V6.39.1 加 self.importVM.settings = s)
+    ///   V6.347 修真根因: init 段两段式不一致 (grid init 一次传 settings / importVM init + 后置)
+    ///   行为: 0 行为变化 (settings 实际永不为 nil, init 阶段注入跟 .settings 字段一致)
+    init(settings: UserSettings) {
+        self.settings = settings
+    }
     // MARK: - 启动导入 (在 +Core.swift)
     // MARK: - 重复检测 (在 +Core.swift)
     // MARK: - 实际导入 (在 +Core.swift)

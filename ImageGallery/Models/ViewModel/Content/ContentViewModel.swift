@@ -27,6 +27,12 @@
 //    0 字段增删, 0 access control 改, 0 init 逻辑改 — 纯字段声明顺序重排
 //    主 file 195 → 242 行 (净 +47 行: V6.343 顶部 doc 加 35 行 + MARK 注释占位 4 段 + 字段重排 0 行变更)
 //
+//  V6.347 (D #6 follow-up): init 段 importVM 1 段式注入 — 修真根因 (V6.28.1 拆分后两段式遗留)
+//    之前 V6.28.1: ImportViewModel.init() {} 无参, settings 后置注入 (V6.39.1 加 self.importVM.settings = s)
+//    V6.347 修: ImportViewModel.init(settings:) 接受参数, 1 段式 init (跟 GridViewModel.init 范式一致)
+//    行为: 0 行为变化 (settings 实际永不为 nil, let 强引用替代 weak var 简化 7 处 settings?.X 调用)
+//    影响: ImportViewModel.swift + ImportViewModel+Core.swift + ContentViewModel.swift 3 file 改, 47 行调整
+//
 //  拆分结构 (V6.343 字段 4 段分组, V6.28 子模型拆分范式延续):
 //    ContentViewModel 主 file 字段 (242 行, 含 class 自身 50 行 + 4 段分组 90 行 + 顶部 doc 80 行 + 8 个 extension 分支 22 行):
 //      ├ [1] 子模型 (V6.28 + V6.28.1)
@@ -226,12 +232,14 @@ final class ContentViewModel {
         // 避免 init order trap (self.grid 赋值时 self 未完整初始化)
         self.grid = GridViewModel(settings: s, undoManager: um)
         // V6.28.1: ImportViewModel — 单独 init, 后 wire (同 GridViewModel pattern)
-        self.importVM = ImportViewModel()
+        // V6.347 (D #6 follow-up): init 一次传入 settings (跟 GridViewModel.init 范式一致)
+        //   之前 V6.39.1: importVM() {} 无参 + self.importVM.settings = s 后置注入 (两段式)
+        //   修法: ImportViewModel.init(settings: UserSettings) 接受 settings, 1 段式 init
+        //   0 行为变化 (settings 实际永不为 nil, init 阶段注入跟 .settings 字段一致)
+        self.importVM = ImportViewModel(settings: s)
         // weak back-ref (避免 retain cycle — ContentViewModel 持 grid/importVM strong, 它们持 core weak)
         self.grid.core = self
         self.importVM.core = self
-        // V6.39.1: importVM.settings 注入 — startImport 读 defaultImportLocation
-        self.importVM.settings = s
         // wire toast callback (子模型的 toast 走 Core 的 enqueueToast)
         // V6.29.1: 加 undoAction 参数; 拆出 wireToastHandler 方法避免 init 内 inline 闭包 type-check timeout
         self.wireToastHandler { [weak self] message, type, duration, undoAction in
