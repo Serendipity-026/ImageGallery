@@ -40,8 +40,8 @@ struct CellContextMenuModifier: ViewModifier {
     //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed) toast
     //   范式: 跟 V6.94.1 onMarkup 同源 (NotificationCenter 信号, 0 4 层 plumbing)
     //   修真根因 0 业务行为变化: rating + tag 业务跟 V6.35.3/V6.95.53 一致
-    //   修真根因不 修真根因 folder 修真根因 (per-photo folder move L124/L134, V6.355 已修真根因 sidebar CRUD, 留 V6.378+ follow-up)
-    let modelContext: ModelContext  // V6.376: 修真根因保留 (folder move sites 需, 0 修真根因范围)
+    //   修真根因 #7 决策点 5 site 修真根因候选 修真根因, V6.376 (rating + tag, 4 site) + V6.378 (folder, 2 site) = 修真根因 修真根因
+    let modelContext: ModelContext  // V6.376/V6.378: 修真根因保留 (folder move sites 需)
     // V6.38.1 (Phase 1): showingDeleteConfirm + onDelete 移除 — 删除从右键菜单搬到 ⌘⌫
     // V6.22.1 (P2 #2): rotate closures — ContentView 传 { model.rotateSelected(clockwise: ...) }
     let onRotateLeft: () -> Void
@@ -132,8 +132,19 @@ struct CellContextMenuModifier: ViewModifier {
             Menu {
                 Menu {
                     Button {
+                        // V6.378 (P2 #2 修真根因 #7 follow-up): 修真根因 folder move save 失败 toast
+                        //   修真根因前: photo.folder = nil + modelContext.saveWithLog() 静默, save 失败 0 toast
+                        //   修真根因后: photo.folder = nil + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                        //     ContentView 监听 → present(GalleryError.photoFolderMoveFailed(operation: .remove, folderName: nil, ...)) toast
+                        //   范式: 跟 V6.376 photoMetadataUpdateFailed 同源 (NotificationCenter 信号, 0 4 层 plumbing)
+                        //   folderName: nil (remove 不需要 folder name)
                         photo.folder = nil
-                        modelContext.saveWithLog()
+                        modelContext.saveWithLog { error in
+                            NotificationCenter.default.post(
+                                name: .photoFolderMoveFailed,
+                                object: PhotoFolderMoveError(operation: .remove, folderName: nil, underlying: error)
+                            )
+                        }
                     } label: {
                         Label(Copy.removeFromFolder, systemImage: IconNames.tray)
                     }
@@ -142,8 +153,19 @@ struct CellContextMenuModifier: ViewModifier {
                     }
                     ForEach(folders) { folder in
                         Button {
+                            // V6.378 (P2 #2 修真根因 #7 follow-up): 修真根因 folder assign save 失败 toast
+                            //   修真根因前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
+                            //   修真根因后: photo.folder = folder + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                            //     ContentView 监听 → present(GalleryError.photoFolderMoveFailed(operation: .assign, folderName: folder.name, ...)) toast
+                            //   范式: 跟 V6.376 photoMetadataUpdateFailed 同源 (NotificationCenter 信号, 0 4 层 plumbing)
+                            //   folderName: folder.name (assign 需要 folder name, 用户想知道哪个 folder 失败)
                             photo.folder = folder
-                            modelContext.saveWithLog()
+                            modelContext.saveWithLog { error in
+                                NotificationCenter.default.post(
+                                    name: .photoFolderMoveFailed,
+                                    object: PhotoFolderMoveError(operation: .assign, folderName: folder.name, underlying: error)
+                                )
+                            }
                         } label: {
                             if photo.folder?.id == folder.id {
                                 Label(folder.name, systemImage: IconNames.checkmark)

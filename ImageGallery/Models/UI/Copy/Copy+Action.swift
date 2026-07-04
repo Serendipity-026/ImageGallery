@@ -86,4 +86,22 @@ extension Copy {
         }
         return String.localizedStringWithFormat(String(localized: "photoMetadataUpdateFailed", defaultValue: "照片%@失败：%@"), opStr, error)
     }
+    // V6.378 (P2 #2 修真根因 #7 follow-up): photo folder move 失败文案 — 跟 photoMetadataUpdateFailed 同范式
+    //   2 hot site: CellContextMenuModifier L135 (remove) + L145 (assign) 静默 save 失败
+    //   folderName optional: assign 时有, remove 时 nil (用户移出 folder 不需要 name)
+    static func photoFolderMoveFailed(_ operation: PhotoFolderMoveOperation, _ folderName: String?, _ error: String) -> String {
+        let opStr: String
+        switch operation {
+        case .assign: opStr = String(localized: "photoFolderAssign", defaultValue: "移动到")
+        case .remove: opStr = String(localized: "photoFolderRemove", defaultValue: "移出")
+        }
+        let folderStr: String
+        if let folderName = folderName {
+            folderStr = String(localized: "photoFolderNameSuffix", defaultValue: "到 %@")
+                .replacingOccurrences(of: "%@", with: folderName)
+        } else {
+            folderStr = ""
+        }
+        return String.localizedStringWithFormat(String(localized: "photoFolderMoveFailed", defaultValue: "照片%@%@失败：%@"), opStr, folderStr, error)
+    }
 }

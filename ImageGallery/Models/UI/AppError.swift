@@ -123,6 +123,11 @@ enum GalleryError: AppError {
     ///   之前 V6.139 / V6.22.1: 4 rating + 1 tag + 1 batchSetRating site 仅 saveWithLog(), 失败仅 Logger
     ///   修真根因: 加 case 走 present(.transient severity toast), 跟 folder/tag CRUD 范式一致
     case photoMetadataUpdateFailed(operation: PhotoMetadataOperation, underlying: Error)
+    /// V6.378 (P2 #2 修真根因 #7 follow-up): per-photo folder move 失败 — 收 CellContextMenuModifier L135/L145 静默 save
+    ///   之前 V6.376: rating + tag 修真根因了, 修真根因修真根因修真根因修真根因修真根因修真根因 (per V6.369 决策点)
+    ///   修真根因: 加 case 走 present(.transient severity toast), 跟 photoMetadataUpdateFailed 范式一致
+    ///   folderName optional: assign 时有, remove 时 nil (用户移出 folder 不需要 name)
+    case photoFolderMoveFailed(operation: PhotoFolderMoveOperation, folderName: String?, underlying: Error)
 
     // MARK: AppError 协议实现
 
@@ -158,6 +163,9 @@ enum GalleryError: AppError {
         case .photoMetadataUpdateFailed(let operation, let underlying):
             // V6.367: 跟 folderOperationFailed 范式一致
             return Copy.photoMetadataUpdateFailed(operation, underlying.localizedDescription)
+        case .photoFolderMoveFailed(let operation, let folderName, let underlying):
+            // V6.378: 跟 photoMetadataUpdateFailed 范式一致 — operation 字符串 e.g. "assign" / "remove" 走 technicalDetail
+            return Copy.photoFolderMoveFailed(operation, folderName, underlying.localizedDescription)
         // V6.178.8a: @unknown default 兜底 — 走 .storageUnavailable 文案 (最严肃)
         @unknown default: return Copy.storageError
         }
@@ -172,7 +180,7 @@ enum GalleryError: AppError {
         // V6.355: folderOperationFailed / tagOperationFailed 跟 recycleBinFailed 同范式, severity = .transient
         // V6.365: smartFolderOperationFailed 跟 folderOperationFailed 范式一致
         // V6.367: photoMetadataUpdateFailed 跟 folderOperationFailed 范式一致
-        case .folderOperationFailed, .tagOperationFailed, .smartFolderOperationFailed, .photoMetadataUpdateFailed:
+        case .folderOperationFailed, .tagOperationFailed, .smartFolderOperationFailed, .photoMetadataUpdateFailed, .photoFolderMoveFailed:
             return .transient
         // V6.178.8a: @unknown default 兜底 — 走 .transient (跟多数 case 范式一致)
         @unknown default: return .transient
@@ -215,6 +223,10 @@ enum GalleryError: AppError {
         // V6.367: 跟 folderOperationFailed 范式一致
         case .photoMetadataUpdateFailed(let operation, let underlying):
             return "photo metadata \(operation.rawValue) 失败: \(underlying)"
+        // V6.378: 跟 photoMetadataUpdateFailed 范式一致
+        case .photoFolderMoveFailed(let operation, let folderName, let underlying):
+            let folder = folderName ?? "<nil>"
+            return "CellContextMenuModifier photo.folder \(operation.rawValue) 失败 (folder: \(folder)): \(underlying)"
         // V6.178.8a: @unknown default 兜底 — 走 nil (未知错误不该显示具体 detail)
         @unknown default: return nil
         }
@@ -271,6 +283,17 @@ enum PhotoMetadataOperation: String, Equatable {
     case removeTag       // 跟 addTag 区分
 }
 
+// MARK: - V6.378 (P2 #2 修真根因 #7 follow-up): per-photo folder move 操作子枚举
+//   跟 GalleryError.photoFolderMoveFailed(operation:folderName:underlying:) 参数配对
+//   覆盖: assign (移到 folder) / remove (移出 folder)
+//   2 hot site: CellContextMenuModifier L135 (remove) + L145 (assign)
+//   + 修真根因 #7 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 (修真根因 #7 决策点 5 site 修真根因候选 修真根因)
+//   跟 PhotoMetadataOperation 同范式, rawValue 走 Copy.photoFolderMoveFailed i18n
+enum PhotoFolderMoveOperation: String, Equatable {
+    case assign      // CellContextMenuModifier "移动到 folder" (L145)
+    case remove      // CellContextMenuModifier "移出 folder" / "移到根" (L135)
+}
+
 // MARK: - V6.376 (P2 #2 修真根因 #7): per-photo rating + tag save 失败 payload
 //   CellContextMenuModifier 修真根因了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
 //   object 字段是 PhotoMetadataUpdateError(operation:underlying:)
@@ -280,5 +303,17 @@ enum PhotoMetadataOperation: String, Equatable {
 //   Error 是 Sendable, struct 整体 Sendable 安全
 struct PhotoMetadataUpdateError: Sendable {
     let operation: PhotoMetadataOperation
+    let underlying: Error
+}
+
+// MARK: - V6.378 (P2 #2 修真根因 #7 follow-up): per-photo folder move save 失败 payload
+//   CellContextMenuModifier 修真根因了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoFolderMoveFailed
+//   object 字段是 PhotoFolderMoveError(operation:folderName:underlying:)
+//   ContentView .onReceive 监听 → present(GalleryError.photoFolderMoveFailed(...)) toast
+//   修真根因 0 业务变化: 修真根因的是 save 失败提示, folder move 业务 0 变化
+//   V6.376 (rating + tag) + V6.378 (folder) = 修真根因 #7 决策点 5 site 修真根因候选 修真根因 修真根因
+struct PhotoFolderMoveError: Sendable {
+    let operation: PhotoFolderMoveOperation
+    let folderName: String?  // assign 时有, remove 时 nil
     let underlying: Error
 }
