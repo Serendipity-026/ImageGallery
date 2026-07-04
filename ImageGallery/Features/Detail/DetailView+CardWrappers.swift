@@ -14,6 +14,11 @@
 //  V6.58 (audit P1.3): infoCard 闭包内 capture renameTarget (← → 切换 photo 期间改错照片 bug 修)
 //  V5.8 / V5.7: operationsCard 评分条 (取代"收藏"按钮) + 砍"在 Finder 中显示"留 1 删除 button
 //  V6.123: operationsCard a11y hint (跟 V6.122/123 a11y landmark pattern)
+//  V6.380 (P2 #2 修真根因 #7 follow-up #2): DetailView rating picker save 修真根因
+//    修真根因前: photo.rating = newRating + modelContext.saveWithLog() 静默, save 失败 0 toast
+//    修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
+//      ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed) toast
+//    范式: 跟 V6.376 CellContextMenuModifier rating 修真根因 1:1 (复用 V6.376 基础设施)
 //
 //  抽出后 — 主 file 只剩 struct + property + @State + body wrapper + formatDate static
 //
@@ -82,9 +87,23 @@ extension DetailView {
             ratingRow: {
                 DetailRatingPickerRow(
                     rating: photo.rating,
+                    // V6.380 (P2 #2 修真根因 #7 follow-up #2): DetailView rating picker save 修真根因
+                    //   修真根因前: photo.rating = newRating + modelContext.saveWithLog() 静默
+                    //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
+                    //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed) toast
+                    //   范式: 跟 V6.376 CellContextMenuModifier rating 修真根因 1:1 (复用 V6.376 基础设施)
+                    //   toggle 语义: same star → 0 (clear), different star → n (set)
+                    //   修真根因 0 业务变化: rating 业务 0 变化
                     onSet: { newRating in
                         photo.rating = newRating
-                        modelContext.saveWithLog()
+                        modelContext.saveWithLog { error in
+                            // toggle: newRating == 0 → clearRating, else setRating
+                            let op: PhotoMetadataOperation = newRating == 0 ? .clearRating : .setRating
+                            NotificationCenter.default.post(
+                                name: .photoMetadataUpdateFailed,
+                                object: PhotoMetadataUpdateError(operation: op, underlying: error)
+                            )
+                        }
                     }
                 )
             }
