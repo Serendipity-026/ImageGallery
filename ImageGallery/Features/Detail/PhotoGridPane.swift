@@ -39,6 +39,9 @@ struct PhotoGridPane: View {
     // V5.17: 缩略图布局模式（3 选项）—— 透传到 PhotoGridView.masonryRowsView
     let layoutMode: ThumbnailLayoutMode
     let sortOption: SortOption
+    // V6.305 (P0 大重构 — Settings 5 categories 步骤 7): UserSettings 透传
+    //   让 cellSpacing/rowSpacing 走 settings 驱动 (替 hardcoded 4pt)
+    let settings: UserSettings
     // V5.60-6: 滚动位置 anchor (ContentView.model.scrollAnchorPhotoID 透传)——读 only
     let scrollAnchorPhotoID: String?
     let onVisiblePhotosChange: ([Photo]) -> Void
@@ -91,6 +94,8 @@ struct PhotoGridPane: View {
             // V5.17: 透传 layoutMode → PhotoGridView.masonryRowsView dispatch
             layoutMode: layoutMode,
             sortOption: sortOption,
+            // V6.305: settings 透传
+            settings: settings,
             scrollAnchorPhotoID: scrollAnchorPhotoID,  // V5.60-6: 滚动恢复 anchor 透传
             onScrollAnchorChange: onScrollAnchorChange,  // V5.61-1: auto-save 透传
             onVisiblePhotosChange: onVisiblePhotosChange,

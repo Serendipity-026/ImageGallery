@@ -65,6 +65,9 @@ extension ContentView {
                 //   透传到 PhotoGridView.masonryRowsView 决定 uniformWidth/stretchLastRow
                 layoutMode: model.layoutMode,
                 sortOption: model.grid.sortOption,
+                // V6.305 (P0 大重构 — Settings 5 categories 步骤 7): settings 透传
+                //   cellSpacing/rowSpacing 走 settings.thumbnailSpacing 驱动
+                settings: model.settings,
                 // V5.60-6 启动恢复 + V5.61-1 auto-save——PhotoGridView 双向读写 model
                 scrollAnchorPhotoID: model.grid.scrollAnchorPhotoID,
                 // V4.36.6: visiblePhotos 改 computed property, 此 callback 不再需要

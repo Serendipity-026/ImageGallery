@@ -93,6 +93,11 @@ struct PhotoGridView: View {
     //   PhotoGridView 无 model 引用, 通过 closure 透传
     let onScrollAnchorChange: (String) -> Void
 
+    // V6.305 (P0 大重构 — Settings 5 categories 步骤 7): UserSettings 注入
+    //   让 cellSpacing/cornerRadius/showFilename/showFavoriteBadge 走 settings 驱动
+    //   ContentView 透传 (跟 V6.128 范式 — ContentViewModel 持有 settings, 透传到 grid view)
+    let settings: UserSettings
+
     // 通知父视图
     let onVisiblePhotosChange: ([Photo]) -> Void
     let onImport: () -> Void

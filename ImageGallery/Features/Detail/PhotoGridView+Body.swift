@@ -167,13 +167,12 @@ extension PhotoGridView {
             // V5.28: 8pt → 4pt——更紧凑的 Photos.app 实际 (2-3pt 太紧, 4pt 折衷)
             // V5.37: 4pt → 8pt——User 反馈'行与行之间没有间距'
             // V5.39.2: 8pt → 6pt——均匀网格间距, Photos.app / Lightroom 4-6pt 节奏
-            // V6.270 (P0 缩略图打磨): 6pt → 4pt——靠拢手册原则 8 范式
-            //   - 手册《SwiftUI 缩略图网格范式手册》原则 8: "固定 2pt cell gap (视觉紧凑, 不松散)"
-            //   - 4pt 仍在 Photos 4-6pt 区间内, 但更靠拢手册 2pt 范式
-            //   - 跟 Radius.thumb 4pt (V6.270) 节奏一致, 圆角+间距 = cell 之间"缝隙感"
-            //   - rowSpacing 跟 cellSpacing 同步 (都 4pt), 横向纵向网格节奏完全一致
-            let rowSpacing: CGFloat = 4
-            let cellSpacing: CGFloat = 4
+            // V6.305 (P0 大重构 — Settings 5 categories 步骤 7): cellSpacing/rowSpacing 改 settings 驱动
+            //   之前 hardcoded `let cellSpacing = 4` 没法让用户调, V6.299 加 thumbnailSpacing 字段后接线
+            //   rowSpacing 跟 cellSpacing 同步 — 用户调缩略图间距, 横向纵向网格节奏保持一致
+            //   设置范围 2-16pt (V6.301 ThumbnailSettingsView 约束)
+            let cellSpacing: CGFloat = CGFloat(settings.thumbnailSpacing)
+            let rowSpacing: CGFloat = cellSpacing
 
             // V6.17.0: 算 cell frames — 给矩形圈选 hit test 用
             //   用同一套 layout params (cellSize/cellSpacing/rowSpacing/padding)
