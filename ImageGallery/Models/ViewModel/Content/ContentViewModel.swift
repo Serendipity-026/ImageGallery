@@ -130,21 +130,12 @@ final class ContentViewModel {
     ///   caller 走 model.importVM.startImport() / model.importVM.importProgress 等
     let importVM: ImportViewModel
 
-    // MARK: - Settings 镜像 wrapper
-
-    // MARK: - 列宽约束
-
     // MARK: - V5.53: Core + Import funcs
 
     /// 切换当前排序方向
     func toggleSortDirection() {
         grid.sortOption = grid.sortOption.toggledDirection
     }
-
-
-    // MARK: - V6.28.1: 导入业务 (startImport/handleDropImport/importPhotos) 迁 ImportViewModel
-
-    // MARK: - SidebarSelection 序列化 (V3.6 启动恢复)
 
     /// V6.29.1: 子模型 toast 桥接 setter — 拆出 init 中的 inline 闭包赋值, 避免
     ///   Swift type-checker 在 4-arg + Optional<() -> Void> 闭包推断 timeout
