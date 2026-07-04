@@ -116,23 +116,9 @@ final class ContentViewModel {
     //   @ObservationIgnored — 单纯 Bool 状态, 走 .alert(isPresented:) 不需要 @Observable 广播
     var _fatalErrorBinding: FatalErrorBinding? = nil
 
-    // P3-3 (dead field cleanup): 删 ContentViewModel.scrollAnchorPhotoID 字段
-    //   V5.55-2 注释说 "绑 SwiftUI .scrollPosition(id:) 滚动时自动更新"
-    //     ".onChange 同步到 settings.scrollAnchorPhotoID (持久化)" — 设计意图
-    //   实际: 真实 writer/reader 走 model.grid.scrollAnchorPhotoID (GridViewModel)
-    //     ContentView.swift:602: onScrollAnchorChange: { newID in model.grid.scrollAnchorPhotoID = newID }
-    //   字段 0 writer, 0 reader — 注释设计意图未实现, GridViewModel 才是 active source
-    //   删: var scrollAnchorPhotoID: String? = nil (ContentViewModel scope)
-    //   保留: Settings.scrollAnchorPhotoID (Settings 直接被 GridViewModel 路径写入? 待 P3-4 确认)
-    //   保留: GridViewModel.scrollAnchorPhotoID (active source, 写入 Settings)
-
     var undoManager = ImageGalleryUndoManager()
 
     /// V5.59-2: sidebarColumnWidth 改为 computed 绑 settings
-    /// P3-16: 删 sidebarDragStartWidth — 死字段, V6.95.1 删主窗口 Detail 列后主窗口不再用临时态
-    ///   P3-2 同步删 detailDragStartWidth, sidebarDragStartWidth 漏删
-    ///   ContentView.swift:147 注释 V6.76 删 5 个 read-only proxy 计划, sidebarDragStartWidth 在列
-    ///   0 reader (自身外 0 引用), V6.95.52 实施清理
     var sidebarColumnWidth: CGFloat {
         get { CGFloat(settings.sidebarColumnWidth) }
         set { settings.sidebarColumnWidth = Double(newValue) }
@@ -144,25 +130,9 @@ final class ContentViewModel {
     ///   caller 走 model.importVM.startImport() / model.importVM.importProgress 等
     let importVM: ImportViewModel
 
-    // P3-11 (dead code cleanup): 删 Window 子模型 windowVM
-    //   V6.28.2 加 WindowViewModel (持 core weak + settings), 准备给 NSToolbar/Titlebar accessory 业务用
-    //   V6.74.2 删 NSToolbar/TitlebarAccessoryController 整文件后, windowVM 0 业务 caller
-    //     - core 字段 0 reader (仅 init 设过 self.windowVM.core = self)
-    //     - settings 字段 0 reader (WindowViewModel 自己也不用)
-    //     - 整个 class 0 业务方法 (V6.74.2 全删)
-    //   删: var windowVM: WindowViewModel + init 创建代码 + MARK 注释
-    //   删: Models/WindowViewModel.swift 整文件 (P3-11 同步删)
-    //   保留: 测试 ContentViewModelSmokeTests.swift L58 注释 (V6.74.2 历史)
-
     // MARK: - Settings 镜像 wrapper
 
     // MARK: - 列宽约束
-
-    // P3-9 (dead code cleanup): 删 5 个 width const (sidebarMinWidth/sidebarMaxWidth/
-    //   detailMinWidth/detailMaxWidth/contentMinWidth)
-    //   0 reader 跨全项目; V6.62 NavigationSplitView 改造后 MainSplitView 用 hardcoded 数字
-    //   ContentView 5 个 const 同步删 (同 P3-9 commit)
-    //   保留: MARK 注释 — V3.5.12 / V6.62 / V6.95.51 业务历史可见
 
     // MARK: - V5.53: Core + Import funcs
 
@@ -191,7 +161,6 @@ final class ContentViewModel {
     ///   ImageGalleryApp 传 sharedSettings 引用进来, 实现 ContentView/menu/SettingsView 共享
     /// V6.28: 创建 GridViewModel (共享 settings/undoManager) + 设 weak core back-ref
     /// V6.28.1: 创建 ImportViewModel + 设 weak core back-ref + wire toast callback
-    /// P3-11: 删 WindowViewModel 创建 (整文件 dead, 0 业务 caller since V6.74.2)
     /// V6.29.1: wireToastHandler 拆出 — 避免 Swift type-checker 在 init 内 inline 闭包 timeout
     /// V6.288 (P0 真根因 fix): 加 modelContext: ModelContext? = nil 参数
     ///   之前 V5.52-2: modelContext 只能由 .task 块注入 (V5.52-3 改回 init, 但实际还是 .task 注入)
