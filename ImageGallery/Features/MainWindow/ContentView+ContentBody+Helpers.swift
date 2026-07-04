@@ -54,7 +54,8 @@ extension View {
         //   .background priority 不抢主线程 + 滚动性能
         //   ModelContainer.fetch 拉最近 50 张 (按 importedAt 降序)
         //   失败 URL (data 损坏 / 文件删) ImageLoader.warmupThumbnails 内部跳过
-        await warmupRecentThumbnails(context: modelContext, count: 50)
+        // V6.314: 透传 settings 给 warmupRecentThumbnails
+        await warmupRecentThumbnails(context: modelContext, count: 50, settings: model.settings)
         // V6.22.11 (XCUITest): launch arg auto-trigger — single launch 测试 fix
         //   之前 V6.22.10: -uitest-import-dir 只在 startImport() 入口检查, 测试需 tap import 按钮
         //   现在: ContentView .task 自动 trigger (onAppear 后 1 次), 测试 launch 后自动 import
@@ -90,8 +91,9 @@ extension View {
     ///   - ModelContext.fetch @MainActor (SwiftData @Query 类比)
     ///   - count 50: warmup 大概 1-2s, 用户进入 grid 立即看到缩略图
     ///   - 失败 / 无 photo: URL 数组空, warmup 内部 0 task 启动, 安全 noop
+    // V6.314 (P0 大重构收口 — 缩略图接线): settings 透传 — maxPixelSize 走 thumbnailCacheQuality 驱动
     @MainActor
-    private static func warmupRecentThumbnails(context: ModelContext?, count: Int) async {
+    private static func warmupRecentThumbnails(context: ModelContext?, count: Int, settings: UserSettings) async {
         guard let context else { return }
         let descriptor = FetchDescriptor<Photo>(
             sortBy: [SortDescriptor(\Photo.importedAt, order: .reverse)]
@@ -104,7 +106,12 @@ extension View {
         guard !urls.isEmpty else { return }
         // .background: 最低 priority, 让主线程滚动/响应优先
         await Task(priority: .background) {
-            await ImageLoader.warmupThumbnails(urls: urls, maxPixelSize: 200)
+            // V6.314: 启动 warmup 走 settings.thumbnailCacheQuality 驱动
+            //   0.4x quality.pixelSize (256*0.4=102 / 512*0.4=205 / 1024*0.4=410)
+            //   启动期不在 UI 路径, 用低 quality 节省内存
+            let cacheQuality = ThumbnailCacheQuality(rawValue: settings.thumbnailCacheQuality) ?? .medium
+            let startupMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 0.4
+            await ImageLoader.warmupThumbnails(urls: urls, maxPixelSize: startupMaxPixelSize)
         }.value
     }
 

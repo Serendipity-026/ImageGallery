@@ -81,7 +81,11 @@ extension ContentView {
                     Task(priority: .background) {
                         let urls = Array(photos.prefix(50)).map { $0.fileURL }
                         guard !urls.isEmpty else { return }
-                        await ImageLoader.warmupThumbnails(urls: urls, maxPixelSize: 600)
+                        // V6.314: visible warmup 走 settings.thumbnailCacheQuality 驱动
+                        //   1.5x quality.pixelSize (跟 cell initial 范式一致)
+                        let cacheQuality = ThumbnailCacheQuality(rawValue: model.settings.thumbnailCacheQuality) ?? .medium
+                        let warmupMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 1.5
+                        await ImageLoader.warmupThumbnails(urls: urls, maxPixelSize: warmupMaxPixelSize)
                     }
                 },
                 onImport: { model.importVM.startImport() },

@@ -46,9 +46,14 @@ extension PhotoCellContent {
         Task { @MainActor in
             // V6.176.2: await 前先 checkCancellation — 父 task 取消时立即 return
             if Task.isCancelled { isRetrying = false; return }
+            // V6.314: maxPixelSize 改 settings.thumbnailCacheQuality 驱动
+            //   cell initial = 1.5x quality.pixelSize (256*1.5=384 / 512*1.5=768 / 1024*1.5=1536)
+            //   quality 跟 cell display 视觉一致: low→缩略图勉强够用, high→Retina 大屏清晰
+            let cacheQuality = ThumbnailCacheQuality(rawValue: settings.thumbnailCacheQuality) ?? .medium
+            let cellMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 1.5
             let img = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
-                maxPixelSize: 600,
+                maxPixelSize: cellMaxPixelSize,
                 // V6.312: 传 settings.asyncThumbnailCache — UserSettings 驱动
                 useAsync: settings.asyncThumbnailCache
             )
@@ -77,9 +82,14 @@ extension PhotoCellContent {
             return  // task 被取消 (cell 消失 / photo 变化)
         }
         // 预热 2000px — 比 thumbnail 大, 比 immersive 小
+        // V6.314: hover 预热 = 4x quality.pixelSize (1024*4=4096 / 2048 / 8192)
+        //   比 cell initial (1.5x) 大, 介于 thumbnail 跟 immersive 之间
+        //   V6.95.18 注释: '比 thumbnail 600 大 3.3x' — 现走 quality 驱动
+        let cacheQuality = ThumbnailCacheQuality(rawValue: settings.thumbnailCacheQuality) ?? .medium
+        let hoverMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 4
         _ = await ImageLoader.loadImageAsync(
             at: photo.fileURL,
-            maxPixelSize: 2000,
+            maxPixelSize: hoverMaxPixelSize,
             // V6.312: hover 预热也走 settings 驱动 — 用户关 async 时 hover 预热同步
             useAsync: settings.asyncThumbnailCache
         )

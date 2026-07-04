@@ -42,12 +42,16 @@ extension PhotoCellContent {
             //   避免双重 overlay 叠加 (VStack 边缘 + image 边缘)
             imageOrPlaceholder
                 .animation(Animations.standard, value: selectionState)
-                // V5.32: 600px maxPixelSize (200pt cell × 2x retina = 400px, 50% headroom)
+                // V6.314: cell initial maxPixelSize 改 settings.thumbnailCacheQuality 驱动
+                //   1.5x quality.pixelSize (跟 V6.312 retryLoad 范式一致)
+                //   V5.32 注释 hardcode 600 — 现在走 settings, 用户在 Settings 调 quality
+                let cacheQuality = ThumbnailCacheQuality(rawValue: settings.thumbnailCacheQuality) ?? .medium
+                let cellMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 1.5
                 .task(id: photo.id) {
                     loadFailed = false
                     let img = await ImageLoader.loadImageAsync(
                         at: photo.fileURL,
-                        maxPixelSize: 600,
+                        maxPixelSize: cellMaxPixelSize,
                         // V6.312: cell initial load 走 settings 驱动
                         useAsync: settings.asyncThumbnailCache
                     )
