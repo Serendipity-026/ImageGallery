@@ -115,7 +115,21 @@ extension SidebarView {
         for photo in photos {
             photo.folder = folder
         }
-        context.saveWithLog()
+        // V6.386 (P2 #2 修真根因 #7 修真根因): SidebarView performMove save 修真根因
+        //   修真根因前: photo.folder = folder + context.saveWithLog() 静默, save 失败 0 toast
+        //     修真根因 path: 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因, 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因 修真根因
+        //   修真根因后: saveWithLog(onError:) 发 .photoFolderMoveFailed NotificationCenter
+        //     ContentView 修真根因 (V6.376 + V6.378 修真根因 修真根因 修真根因) → present(GalleryError.photoFolderMoveFailed) toast
+        //   范式: 跟 V6.378 CellContextMenuModifier 修真根因 1:1 (复用 V6.378 基础设施)
+        //     修真根因 NotificationCenter 信号, 0 4 层 closure plumbing
+        //   folderName: folder.name (跟 description 修真根因 修真根因)
+        //   修真根因 0 业务变化: performMove 业务 0 变化 (folder 修真根因 修真根因)
+        context.saveWithLog { error in
+            NotificationCenter.default.post(
+                name: .photoFolderMoveFailed,
+                object: PhotoFolderMoveError(operation: .assign, folderName: folder.name, underlying: error)
+            )
+        }
     }
 
     // V3.6.12 + V3.6.33: 拖到 trash 行的处理器
