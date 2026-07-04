@@ -44,7 +44,8 @@ import UniformTypeIdentifiers  // copyToPasteboard NSPasteboard UTI
 @Observable
 final class GridViewModel {
     /// V6.28: Core back-ref (weak 避免 retain cycle — ContentViewModel 持 grid strong)
-    ///   用法: core?.sidebarSelection = .all (resetFilters)
+    /// V6.349: 写 — core?.setSidebarSelection(.all) 替代 core?.sidebarSelection = .all
+    /// V6.351: 读 — core?.currentSidebarSelection 替代 core?.sidebarSelection
     @ObservationIgnored weak var core: ContentViewModel?
 
     /// V6.28: shared settings (Core 同实例, init 注入)

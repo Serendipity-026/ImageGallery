@@ -35,7 +35,7 @@ extension GridViewModel {
     ///   走 isNavigating flag (跟 V6.96.17 goBack/goForward 同 pattern) 抑制 onChange 推 history
     ///   0 视觉回归: orphan 启动 → 自动跳 .all, 用户无感 (folder 已删, 跳 .all 是合理 fallback)
     var currentFolder: Folder? {
-        let sel = core?.sidebarSelection
+        let sel = core?.currentSidebarSelection
         if sel == cachedFolderSelection, let cached = cachedCurrentFolder { return cached }
         guard case .folder(let id) = sel, let modelContext = core?.modelContext else {
             cachedCurrentFolder = nil
@@ -62,7 +62,7 @@ extension GridViewModel {
     /// V6.38.0 (P0 perf): 加 cache (同 currentFolder 模式)
     /// V6.175.4: orphan UUID fallback (跟 currentFolder 同模式)
     var currentTag: Tag? {
-        let sel = core?.sidebarSelection
+        let sel = core?.currentSidebarSelection
         if sel == cachedTagSelection, let cached = cachedCurrentTag { return cached }
         guard case .tag(let id) = sel, let modelContext = core?.modelContext else {
             cachedCurrentTag = nil
@@ -86,7 +86,7 @@ extension GridViewModel {
     /// V6.38.0 (P0 perf): 加 cache (同 currentFolder 模式)
     /// V6.175.4: orphan UUID fallback (跟 currentFolder 同模式)
     var currentSmartFolder: SmartFolder? {
-        let sel = core?.sidebarSelection
+        let sel = core?.currentSidebarSelection
         if sel == cachedSmartFolderSelection, let cached = cachedCurrentSmartFolder { return cached }
         guard case .smartFolder(let id) = sel, let modelContext = core?.modelContext else {
             cachedCurrentSmartFolder = nil
@@ -113,27 +113,27 @@ extension GridViewModel {
     }
 
     var filterUnfiled: Bool {
-        if case .unfiled = core?.sidebarSelection { return true }
+        if case .unfiled = core?.currentSidebarSelection { return true }
         return false
     }
 
     var filterDuplicates: Bool {
-        if case .duplicates = core?.sidebarSelection { return true }
+        if case .duplicates = core?.currentSidebarSelection { return true }
         return false
     }
 
     var filterRecent7Days: Bool {
-        if case .recent7Days = core?.sidebarSelection { return true }
+        if case .recent7Days = core?.currentSidebarSelection { return true }
         return false
     }
 
     var filterLargeFiles: Bool {
-        if case .largeFiles = core?.sidebarSelection { return true }
+        if case .largeFiles = core?.currentSidebarSelection { return true }
         return false
     }
 
     var filterInTrash: Bool {
-        if case .recentlyDeleted = core?.sidebarSelection { return true }
+        if case .recentlyDeleted = core?.currentSidebarSelection { return true }
         return false
     }
 }

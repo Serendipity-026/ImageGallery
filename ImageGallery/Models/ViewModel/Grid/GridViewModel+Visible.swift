@@ -56,10 +56,10 @@ extension GridViewModel {
             filterRecent7Days: filterRecent7Days,
             filterLargeFiles: filterLargeFiles,
             filterInTrash: filterInTrash,
-            selectedFolderIDs: core?.filterState.folders ?? [],
-            selectedTagIDs: core?.filterState.tags ?? [],
-            selectedShapes: core?.filterState.shapes ?? [],
-            minRating: core?.filterState.minRating ?? 0,
+            selectedFolderIDs: core?.currentFilterState.folders ?? [],
+            selectedTagIDs: core?.currentFilterState.tags ?? [],
+            selectedShapes: core?.currentFilterState.shapes ?? [],
+            minRating: core?.currentFilterState.minRating ?? 0,
             // P4.1.1: smart folder filter 跟 toolbar filter 独立 AND 应用
             smartFolderFilter: smartFolderFilter
         )
@@ -85,10 +85,10 @@ extension GridViewModel {
         hasher.combine(filterRecent7Days)
         hasher.combine(filterLargeFiles)
         hasher.combine(filterInTrash)
-        hasher.combine(core?.filterState.folders)
-        hasher.combine(core?.filterState.tags)
-        hasher.combine(core?.filterState.shapes)
-        hasher.combine(core?.filterState.minRating)
+        hasher.combine(core?.currentFilterState.folders)
+        hasher.combine(core?.currentFilterState.tags)
+        hasher.combine(core?.currentFilterState.shapes)
+        hasher.combine(core?.currentFilterState.minRating)
         return hasher.finalize()
     }
 }

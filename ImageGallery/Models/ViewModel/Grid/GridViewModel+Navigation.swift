@@ -29,7 +29,7 @@ extension GridViewModel {
     /// V4.2.0 P0❸: navigationTitle——给 Dock / ⌘⇥ / Mission Control / VoiceOver 用
     /// V6.08: .folder/.tag 改 UUID 存储, 名字从 modelContext fetch
     var currentViewTitle: String {
-        switch core?.sidebarSelection {
+        switch core?.currentSidebarSelection {
         case .all, .none:           return Copy.gridViewTitleAll
         case .unfiled:              return Copy.sidebarUnfiled
         case .duplicates:           return Copy.sidebarDuplicates

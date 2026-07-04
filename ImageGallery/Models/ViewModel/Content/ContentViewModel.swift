@@ -178,11 +178,12 @@ final class ContentViewModel {
     // MARK: - V6.349 (D 候选 1-2 修真根因 follow-up): 子模型写封装 setter
     //   跟 V5.59-2 sidebarColumnWidth computed 范式一致 (Core 字段写走 Core setter, 不暴露字段直写)
     //   之前 V6.28 拆分后, Grid 子模型调 core?.sidebarSelection = .all / core?.filterState = .empty 直写
-    //     Core 字段 (V6.28 design 强耦合, 2 处写 + 19 处读)
+    //     Core 字段 (V6.28 design 强耦合, 2 处写 + 17 处读)
     //   V6.349 修: 加 2 个 setter, Grid 调 core?.setSidebarSelection(.all) 走封装
-    //   0 行为变化 (setter 直接赋值, 等价直写, 但加封装层为未来 SidebarSelection/FilterState 改时
-    //     不用改所有 caller, 只需改 setter 内部)
-    //   19 处读路径封装留 V6.34x+ 后续 (computed bridge 风险大, 分批改)
+    //   V6.351 修: 加 2 个 computed bridge, Grid 调 core?.currentSidebarSelection / core?.currentFilterState 走封装
+    //     17 处读全迁移 (8 Sidebar + 1 Navigation + 4 Visible query + 4 Visible hash)
+    //   0 行为变化 (setter/computed 直接赋值/return, 等价直写直读, 加封装层为未来 SidebarSelection/FilterState
+    //     改时不用改所有 caller, 只改 setter/computed 内部)
 
     /// V6.349: 子模型写封装 — Grid 调 core?.setSidebarSelection(.all) 替代 core?.sidebarSelection = .all
     ///   行为: 直接赋值 (等价), 0 业务行为变化
@@ -194,6 +195,25 @@ final class ContentViewModel {
     ///   行为: 直接赋值 (等价), 0 业务行为变化
     func setFilterState(_ state: FilterState) {
         filterState = state
+    }
+
+    // MARK: - V6.351 (D 候选 1-2 修真根因 follow-up — 读路径封装): 子模型读封装 computed bridge
+    //   跟 V5.59-2 sidebarColumnWidth computed 范式一致 (Core 字段读走 Core computed, 不暴露字段直读)
+    //   之前 V6.349 只封了 2 写路径 (setSidebarSelection / setFilterState), 17 处读仍直访 core?.sidebarSelection / core?.filterState
+    //   V6.351 修: 加 2 个 computed bridge, caller 调 core?.currentSidebarSelection / core?.currentFilterState 走封装
+    //   0 行为变化 (computed 直接 return 字段值, 等价直读, caller 原有 ?? .defaultValue fallback 保留)
+    //   价值: 一致性 (读写都走封装) + future-proof (未来 SidebarSelection/FilterState 改时不用改所有 caller, 只改 computed 内部)
+
+    /// V6.351: 子模型读封装 — Grid 调 core?.currentSidebarSelection 替代 core?.sidebarSelection
+    ///   行为: 直接 return sidebarSelection 字段值 (等价), 0 业务行为变化
+    var currentSidebarSelection: SidebarSelection? {
+        sidebarSelection
+    }
+
+    /// V6.351: 子模型读封装 — Grid 调 core?.currentFilterState.folders 替代 core?.filterState.folders
+    ///   行为: 直接 return filterState 字段值 (等价), 0 业务行为变化
+    var currentFilterState: FilterState {
+        filterState
     }
 
     // MARK: - [4] 错误处理 (V5.13 + V6.161 + V6.162 + V6.95.38)
