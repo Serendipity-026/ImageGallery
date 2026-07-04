@@ -108,7 +108,15 @@ final class GridViewModel {
     /// V6.13: 沉浸式大图索引 (visiblePhotos 中的位置) — chrome 翻页用
     var immersiveIndex: Int = 0
     /// V6.16 (P0 #2): 滚动锚点 photo ID — date group / smart folder 切换时保留位置
-    var scrollAnchorPhotoID: String? = nil
+    /// V6.319 (Picker/state 同步): 加 didSet 同步到 settings.scrollAnchorPhotoID (UserDefaults 持久化)
+    ///   之前 V5.61-1 设计意图: ".scrollPosition(id:) onChange 写回 model.grid (UserDefaults 持久化)"
+    ///   实际: var scrollAnchorPhotoID: String? = nil 无 didSet, 只写内存 (GridViewModel), 不写 UserDefaults
+    ///   后果: 重启 app 滚动位置丢失, P3-3 ContentViewModel 注释标记 "待 P3-4 确认" 至今未修
+    ///   修: didSet 同步到 settings.scrollAnchorPhotoID (didSet 内部写 UserDefaults, 双层)
+    ///   0 业务逻辑改动, 0 API 改动 (caller 仍 model.grid.scrollAnchorPhotoID = X 即可)
+    var scrollAnchorPhotoID: String? = nil {
+        didSet { settings.scrollAnchorPhotoID = scrollAnchorPhotoID }
+    }
     /// V6.62: 搜索自动建议 — 最近搜索词 (搜索框 .searchSuggestions 用)
     ///   V6.74.4: 加 recordRecentSearch() 真正接入 — 由 ContentView .onSubmit(of: .search) 触发
     var recentSearches: [String] = []
