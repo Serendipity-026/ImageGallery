@@ -147,7 +147,7 @@ extension PhotoCellContent {
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .padding(.horizontal, Spacing.xs)
-                    .padding(.vertical, 2)
+                    .padding(.vertical, Spacing.xxs)  // V6.321: 2 字面量 → Spacing.xxs (token 化)
                     .background(
                         Capsule()
                             .fill(.black.opacity(0.55))

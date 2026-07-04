@@ -52,7 +52,10 @@ extension PhotoGridView {
         //   结论: V6.297 误判 retain cycle (因为把 SwiftUI 跟 UIKit 混淆了)
         //         V6.249 写法是对的, [weak self] 反而编不过 (struct 跟 weak 不兼容)
         //   0 业务代码改动 (回到 V6.249 强 capture self 写法)
-        // V6.297.1 swift6-mode-scan 验证: HIGH 0 (维持, swiftdata-query-audit 假阳性 — Task 闭包捕获 struct value 无 cycle)
+        // V6.297.1: 强 capture self, SwiftUI View struct (value type) 无 retain cycle
+        // V6.321: 补 scanner 行级豁免 (V6.297.1 决议, 当时漏加豁免注释) — 跟 ImmersivePhotoView+Chrome.swift:34-37 范式一致
+        // access-scan: ignore task_stored_without_weak_self SwiftUI View struct, [weak self] 不适用 (V6.297.1 决议)
+        // swift6-mode-scan: ignore task_sendable_self_capture SwiftUI View struct, 强 capture 不引入 retain cycle (V6.297.1 决议)
         autoScrollTask = Task { @MainActor in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: Self.autoScrollTickNs)

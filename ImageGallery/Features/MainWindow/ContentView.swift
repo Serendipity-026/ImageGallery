@@ -204,6 +204,10 @@ struct ContentView: View {
 // V6.297.2 (P2 polish): try! 是 SwiftUI #Preview 宏的硬约束 — preview 阶段无法 catch (compiler 限制)
 //   行为 0 改 (preview 仅 Xcode Canvas 用, 不入 production binary)
 //   swift6-mode-scan 报 MED, 但 #Preview 宏无法 do/catch, 保留 try! 是 Apple 官方范式
+// V6.321 (业务 bug 复审): 补加 access-scan 行级豁免 — V6.297.2 注释决议豁免, 当时漏加豁免注释
+//   access-scan 仍报 MED force_unwrap
+//   跟 PhotoGridView+Preview.swift:15 / BatchRenameSheet.swift:161 同范式
+// access-scan: ignore force_unwrap V6.297.2 Preview 范式 — #Preview 宏内 try! ModelContainer idiomatic, 失败 Preview 不渲染 (vs app 崩), dev-only 副作用
 #Preview {
     let previewContainer = try! ModelContainer(for: Schema(versionedSchema: ImageGallerySchemaV2.self), configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
     ContentView(settings: UserSettings(), modelContext: previewContainer.mainContext)
