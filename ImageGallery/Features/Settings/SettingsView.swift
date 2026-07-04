@@ -47,11 +47,11 @@ struct SettingsView: View {
     //   用 @State + custom init 从 settings 读取 (替代 @SceneStorage)
     @State private var selectedCategoryRaw: String
 
-    // V6.241 A.18 hotfix: private → internal (默认) — SettingsView+Body.swift 5 处 showingResetConfirm + showingEmptyTrashConfirm 跨 file 调
+    // V6.241 A.18 hotfix: private → internal (默认) — SettingsView+Body.swift 跨 file 调
     //   V6.169.15 范式续: V6.169.15 当时把 selectedCategory private → internal (L71 selectedCategory) 但漏扫 3 个 @State
     @State var showingResetConfirm = false
-    // V6.70: 删 showingResetOnboardingConfirm — OnboardingView 取消
-    @State var showingEmptyTrashConfirm = false
+    // V6.304: 删 showingEmptyTrashConfirm — 回收站已并到图库, LibrarySettingsView 接管
+    //   删 showingShortcutsSheet — 快捷键走 Help menu (KeyboardShortcutsSheet 不在 settings)
 
     // V6.45: custom init — 用 settings.lastSettingsCategory 初始化 selectedCategoryRaw
     //   替代 @SceneStorage 默认值, 实现跨 app restart 记忆
@@ -64,8 +64,7 @@ struct SettingsView: View {
     //   跟 macOS Sonoma+ System Settings / Photos Preferences 真版入场行为不一致
     //   Apple 系统级 Settings 窗口是系统自动 crossfade (无 scale), 主动写 scale 暴露"非真版"
     //   删 @State + 删 .scaleEffect/.opacity/.onAppear modifier — 走系统自动 crossfade
-   // V6.241 A.18 hotfix: private → internal (默认) — SettingsView+Body.swift 4 处 showingShortcutsSheet 跨 file 调 (L81/101/173 + .sheet modifier)
-    @State var showingShortcutsSheet = false
+    // V6.304: 删 showingShortcutsSheet — 快捷键走 Help menu, 不在 settings
     // V6.87: 删 focusedCategory @FocusState — V6.49 加的"自动 focus 第一个 sidebar tab"
     //   现在是顶部 tab bar (button 模式), 不是 sidebar selection, 不需要 @FocusState 焦点管理
     //   tab bar 用户主动 hover/click 即触发 action, 无需 keyboard focus 自动落点

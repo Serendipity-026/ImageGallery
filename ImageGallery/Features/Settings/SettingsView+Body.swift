@@ -70,35 +70,28 @@ extension SettingsView {
                     //   整体 padding bottom Spacing.md (12pt) → Spacing.lg (16pt) — title 跟内容卡片视觉分组更清晰
                     .padding(.bottom, Spacing.lg)
                     Group {
+                        // V6.304 (P0 大重构 — Settings 5 categories 步骤 6): switch 5 case 全部改用新 view
+                        //   旧 view 删: AppearanceSettingsView / LanguageSettingsView / AboutSettingsView
+                        //   新 view: ThumbnailSettingsView (V6.301) / ImportSettingsView (V6.302) / AdvancedSettingsView (V6.303) / LibrarySettingsView (重写)
                         switch selectedCategory.wrappedValue {
                         case .general:
                             GeneralSettingsView(
                                 settings: settings,
-                                // V6.70: 删 onResetOnboarding 参数 — OnboardingView 取消
-                                onOpenDataFolder: openDataFolder,
-                                onResetAll: { showingResetConfirm = true },
-                                // V6.90.0: 加 onShowShortcuts — 快捷键 row 合并到通用
-                                onShowShortcuts: { showingShortcutsSheet = true }
+                                onResetAll: { showingResetConfirm = true }
                             )
-                        case .appearance:
-                            AppearanceSettingsView(settings: settings)
                         case .library:
-                            // V6.90.0: 加 onEmptyTrash — 回收站 row 合并到图库
-                            LibrarySettingsView(
-                                settings: settings,
-                                onEmptyTrash: { showingEmptyTrashConfirm = true }
-                            )
-                        case .language:
-                            LanguageSettingsView(settings: settings)
-                        case .about:
-                            AboutSettingsView()
-                        // V6.206.2: @unknown default 兜底 — 未来 SettingsCategory 加新 case 走 .general (默认通用, 跟 V6.183.1 范式)
+                            LibrarySettingsView(settings: settings)
+                        case .import:
+                            ImportSettingsView(settings: settings)
+                        case .thumbnail:
+                            ThumbnailSettingsView(settings: settings)
+                        case .advanced:
+                            AdvancedSettingsView()
+                        // V6.206.2: @unknown default 兜底 — 未来 SettingsCategory 加新 case 走 .general
                         @unknown default:
                             GeneralSettingsView(
                                 settings: settings,
-                                onOpenDataFolder: openDataFolder,
-                                onResetAll: { showingResetConfirm = true },
-                                onShowShortcuts: { showingShortcutsSheet = true }
+                                onResetAll: { showingResetConfirm = true }
                             )
                         }
                     }
@@ -157,42 +150,5 @@ extension SettingsView {
             Text(Copy.settingsResetConfirmMessage)
         }
         // V6.70: 删 Reset Onboarding alert — OnboardingView 取消
-        // V6.45: Empty Trash → .alert
-        .alert(
-            Copy.settingsEmptyTrashConfirmTitle,
-            isPresented: $showingEmptyTrashConfirm
-        ) {
-            Button(Copy.settingsEmptyTrashConfirmAction, role: .destructive) {
-                emptyTrash()
-            }
-            Button(Copy.cancel, role: .cancel) {}
-        } message: {
-            Text(Copy.settingsEmptyTrashConfirmMessage)
-        }
-        // V6.39.0: 完整 KeyboardShortcutsSheet (V5.60-7 已存在, 复用)
-        .sheet(isPresented: $showingShortcutsSheet) {
-            KeyboardShortcutsSheet()
-        }
-    }
-
-    // MARK: - V6.39.0: Action handlers
-
-    /// 打开数据文件夹 (NSWorkspace file viewer — macOS 标准 "Reveal in Finder")
-    ///   不需要 ModelContext — 直接打开 Application Support/ImageGallery/
-    private func openDataFolder() {
-        // V6.39.0: PhotoStorage 只暴露 photosDirectory (Photos/ 子目录),
-        //   deletingLastPathComponent → Application Support/ImageGallery/
-        let url = PhotoStorage.shared.photosDirectory.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        NSWorkspace.shared.activateFileViewerSelecting([url])
-    }
-
-    /// 清空回收站 — 走 ContentViewModel.grid.emptyTrash
-    ///   V6.39.0: 这里需要 ContentViewModel 引用, 但 SettingsView 不持有
-    ///   改: 发 NotificationCenter 通知, ContentViewModel 监听后调 emptyTrash
-    ///   或者: 直接走 NSWorkspace 弹 "清空回收站" 走 trash 服务
-    ///   选择: NotificationCenter (跟 .newFolderRequested / .speakRequested 同一 pattern)
-    private func emptyTrash() {
-        NotificationCenter.default.post(name: .emptyTrashRequested, object: nil)
     }
 }
