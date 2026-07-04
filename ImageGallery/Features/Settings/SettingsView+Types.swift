@@ -39,39 +39,52 @@ enum SettingsLinks {
     static let issueTracker = "https://github.com/fighter-99/ImageGalleryXcode/issues"
 }
 
-// MARK: - V6.39.0: 设置类别 (7 categories, 平衡密度)
+// MARK: - V6.39.0 + V6.300: 设置类别 (5 categories, 跟功能 1-1 映射)
 // V6.90.0: 7 → 5 categories 合并 — 回收站并入图库, 快捷键并入通用
-//   跟 macOS Sonoma+ System Settings 实际 5-6 categories 接近, segmented 视觉密度减 30%
+// V6.300 (P0 大重构): 重命名 5 case — 跟 macOS Photos Preferences + 用户最新要求一致
+//   旧: general / appearance / library / language / about (杂项分类, 跟功能不挂钩)
+//   新: general / library / \`import\` / thumbnail / advanced (跟功能 1-1, 视觉密度统一)
+//   删 4 个旧 case: appearance / language / about / accessibility 都不在用户要求的 5 分类中
 //   跳: 快捷键走 menu (KeyboardShortcutsSheet 走 Help menu), 跟 macOS 真版一致
 enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
-    case general       // 通用: 启动默认值 + 双击行为 + 高级 actions + 快捷键 (V6.90 并入)
-    case appearance    // 外观: 主题/强调色/字体大小
-    case library       // 图库: 导入/导出 + 回收站 (V6.90 并入)
-    case language      // 语言
-    case about         // 关于
+    // V6.300 (P0 大重构): 5 categories 重命名 — 跟 macOS Photos 真版 + 用户最新要求一致
+    //   旧: general / appearance / library / language / about (5 杂项, 跟功能不直接挂钩)
+    //   新: general / library / \`import\` / thumbnail / advanced (跟功能 1-1 映射, 5 个 tab 视觉密度统一)
+    //   - general: 启动默认值 + 双击行为 + 重置 (3 row 精简)
+    //   - library: 图库保存位置/复制原图/保留路径/检测缺失 (4 row, 跟原 5 拆细)
+    //   - \`import\`: EXIF/缩略图/去重/时间来源 (4 row, 新分类, 跟 import 流程配对)
+    //   - thumbnail: 模式/行高/间距/圆角/文件名/角标/异步/质量 (8 row, 重点实现, 跟 macOS Photos Preferences 风格一致)
+    //   - advanced: 清缓存/重建缩略图/重建索引/打开日志 (4 row, 维护 actions)
+    // V6.300: \`import\` 是 Swift 关键字, enum case 必须 backtick (跟 V6.122 enum 范式)
+    case general       // 通用
+    case library       // 图库
+    case `import`      // 导入 (backtick 关键字转义)
+    case thumbnail     // 缩略图 (V6.300 重点)
+    case advanced      // 高级 (V6.300 维护 actions)
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general:    return Copy.settingsCategoryGeneral
-        case .appearance: return Copy.settingsCategoryAppearance
         case .library:    return Copy.settingsCategoryLibrary
-        case .language:   return Copy.settingsCategoryLanguage
-        case .about:      return Copy.settingsCategoryAbout
+        case .`import`:     return Copy.settingsCategoryImport
+        case .thumbnail:  return Copy.settingsCategoryThumbnail
+        case .advanced:   return Copy.settingsCategoryAdvanced
         // V6.178.3: @unknown default 兜底 — 通用兜底 (跟 .general 范式一致)
         @unknown default: return Copy.settingsCategoryGeneral
         }
     }
 
     /// V6.41: category 简短描述 — Photos 风格 detail 顶部大标题下方 subtitle
+    /// V6.300: 5 case subtitle 全部对应更新
     var subtitle: String {
         switch self {
         case .general:    return Copy.settingsCategoryGeneralSubtitle
-        case .appearance: return Copy.settingsCategoryAppearanceSubtitle
         case .library:    return Copy.settingsCategoryLibrarySubtitle
-        case .language:   return Copy.settingsCategoryLanguageSubtitle
-        case .about:      return Copy.settingsCategoryAboutSubtitle
+        case .`import`:     return Copy.settingsCategoryImportSubtitle
+        case .thumbnail:  return Copy.settingsCategoryThumbnailSubtitle
+        case .advanced:   return Copy.settingsCategoryAdvancedSubtitle
         // V6.178.3: @unknown default 兜底
         @unknown default: return Copy.settingsCategoryGeneralSubtitle
         }
@@ -79,16 +92,14 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 
     /// V6.86.4: macOS Sonoma+ System Settings / Photos Preferences 风格 SF Symbol — sidebar 类别 icon
     ///   全部 outline (non-fill) — 视觉锤跟系统 Settings 一致
-    ///   原 V6.07 沿用全部 .fill (solid), light mode 视觉重量重, 跟 System Settings 真版对比露馅
-    ///   现在 outline 细线, 选中态视觉锤用 Surface.selected 背景 (不用 icon 形状变化)
-    /// V6.90.0: 删 .trash / .shortcuts case (合并后无)
+    /// V6.300: 5 case icon 全部更新 — 跟新功能分类对应
     var icon: String {
         switch self {
-        case .general:    return "gearshape"
-        case .appearance: return "paintbrush"
-        case .library:    return "photo.stack"
-        case .language:   return "globe"
-        case .about:      return IconNames.infoCircle
+        case .general:    return "gearshape"              // 通用 — 齿轮
+        case .library:    return "photo.stack"             // 图库 — 照片堆叠
+        case .`import`:     return "square.and.arrow.down"   // 导入 — 下载箭头
+        case .thumbnail:  return "rectangle.grid.3x3"      // 缩略图 — 3x3 网格
+        case .advanced:   return "wrench.and.screwdriver"  // 高级 — 扳手螺丝刀
         // V6.178.3: @unknown default 兜底
         @unknown default: return "gearshape"
         }
