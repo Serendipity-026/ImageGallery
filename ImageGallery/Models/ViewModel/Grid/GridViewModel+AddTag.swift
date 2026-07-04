@@ -53,9 +53,13 @@ extension GridViewModel {
         }
 
         if addedCount > 0 {
-            modelContext.saveWithLog { [weak self] _ in
-                self?.enqueueToastHandler("批量加 tag 失败", .error, .long, nil)
-            }
+            // V6.367 (P2 #2 修真根因 #6): 跟 batchSetRating 同范式 — 修真根因 enqueueToastHandler 散点
+            //   之前 V6.95.53: 走 enqueueToastHandler("批量加 tag 失败", ...) 散点 (丢 i18n 丢 Error type)
+            //   修真根因: 走 C21 错误处理统一, .transient severity → 5s toast 走 GalleryError.userMessage
+            //   范式: 跟 folderOperationFailed/tagOperationFailed/smartFolderOperationFailed/photoMetadataUpdateFailed(setRating) 一致
+            modelContext.saveWithLog(onError: { [weak self] error in
+                self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
+            })
             Logger.app.info("V6.95.53: batchAddTag \(trimmed, privacy: .public) -> \(addedCount) 张")
         }
         return addedCount

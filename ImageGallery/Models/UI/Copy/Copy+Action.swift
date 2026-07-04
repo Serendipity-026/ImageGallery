@@ -74,4 +74,16 @@ extension Copy {
         }
         return String.localizedStringWithFormat(String(localized: "smartFolderOperationFailed", defaultValue: "智能文件夹%@失败：%@"), opStr, error)
     }
+    // V6.367 (P2 #2 修真根因 #6): photo metadata update 失败文案 — 跟 folderOperationFailed 同范式
+    //   6 hot site: rating (setRating/clearRating) + tag (addTag/removeTag) 静默 save 失败
+    static func photoMetadataUpdateFailed(_ operation: PhotoMetadataOperation, _ error: String) -> String {
+        let opStr: String
+        switch operation {
+        case .setRating: opStr = String(localized: "photoSetRating", defaultValue: "设置评分")
+        case .clearRating: opStr = String(localized: "photoClearRating", defaultValue: "清除评分")
+        case .addTag: opStr = String(localized: "photoAddTag", defaultValue: "添加标签")
+        case .removeTag: opStr = String(localized: "photoRemoveTag", defaultValue: "移除标签")
+        }
+        return String.localizedStringWithFormat(String(localized: "photoMetadataUpdateFailed", defaultValue: "照片%@失败：%@"), opStr, error)
+    }
 }

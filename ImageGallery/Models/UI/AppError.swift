@@ -119,6 +119,10 @@ enum GalleryError: AppError {
     ///   之前 V6.355 留 1 处兜底 (createSmartFolder 走 storageErrorMessage), deleteSmartFolder 纯 log
     ///   V6.365 修: 加 case, 跟 folderOperationFailed/tagOperationFailed 范式一致, severity = .transient
     case smartFolderOperationFailed(operation: SmartFolderOperation, underlying: Error)
+    /// V6.367 (P2 #2 修真根因 #6): photo metadata update 失败 — 收 CellContextMenuModifier rating + toggleTag 静默 save
+    ///   之前 V6.139 / V6.22.1: 4 rating + 1 tag + 1 batchSetRating site 仅 saveWithLog(), 失败仅 Logger
+    ///   修真根因: 加 case 走 present(.transient severity toast), 跟 folder/tag CRUD 范式一致
+    case photoMetadataUpdateFailed(operation: PhotoMetadataOperation, underlying: Error)
 
     // MARK: AppError 协议实现
 
@@ -151,6 +155,9 @@ enum GalleryError: AppError {
         case .smartFolderOperationFailed(let operation, let underlying):
             // V6.365: 跟 folderOperationFailed 范式一致
             return Copy.smartFolderOperationFailed(operation, underlying.localizedDescription)
+        case .photoMetadataUpdateFailed(let operation, let underlying):
+            // V6.367: 跟 folderOperationFailed 范式一致
+            return Copy.photoMetadataUpdateFailed(operation, underlying.localizedDescription)
         // V6.178.8a: @unknown default 兜底 — 走 .storageUnavailable 文案 (最严肃)
         @unknown default: return Copy.storageError
         }
@@ -164,7 +171,8 @@ enum GalleryError: AppError {
             return .persistent  // banner 不自动消失 — 真正"持续不可用"问题
         // V6.355: folderOperationFailed / tagOperationFailed 跟 recycleBinFailed 同范式, severity = .transient
         // V6.365: smartFolderOperationFailed 跟 folderOperationFailed 范式一致
-        case .folderOperationFailed, .tagOperationFailed, .smartFolderOperationFailed:
+        // V6.367: photoMetadataUpdateFailed 跟 folderOperationFailed 范式一致
+        case .folderOperationFailed, .tagOperationFailed, .smartFolderOperationFailed, .photoMetadataUpdateFailed:
             return .transient
         // V6.178.8a: @unknown default 兜底 — 走 .transient (跟多数 case 范式一致)
         @unknown default: return .transient
@@ -204,6 +212,9 @@ enum GalleryError: AppError {
         // V6.365: 跟 folderOperationFailed 范式一致 — operation 字符串 e.g. "create" / "delete" 走 technicalDetail
         case .smartFolderOperationFailed(let operation, let underlying):
             return "SidebarView+Rows smartFolder \(operation.rawValue) 失败: \(underlying)"
+        // V6.367: 跟 folderOperationFailed 范式一致
+        case .photoMetadataUpdateFailed(let operation, let underlying):
+            return "photo metadata \(operation.rawValue) 失败: \(underlying)"
         // V6.178.8a: @unknown default 兜底 — 走 nil (未知错误不该显示具体 detail)
         @unknown default: return nil
         }
@@ -246,4 +257,16 @@ enum TagOperation: String, Equatable {
 enum SmartFolderOperation: String, Equatable {
     case create
     case delete
+}
+
+// MARK: - V6.367 (P2 #2 修真根因 #6): photo metadata update 操作子枚举
+//   跟 GalleryError.photoMetadataUpdateFailed(operation:underlying:) 参数配对
+//   覆盖: rating (setRating/clearRating), tag (addTag/removeTag)
+//   6 hot site: CellContextMenuModifier rating ×4 + PhotoThumbnailView+Body toggleTag ×1
+//   + GridViewModel+Rating batchSetRating ×1 (之前走 enqueueToastHandler 散点, 收口到 GalleryError)
+enum PhotoMetadataOperation: String, Equatable {
+    case setRating       // CellContextMenuModifier 1-5 星
+    case clearRating     // CellContextMenuModifier 清除评分
+    case addTag          // PhotoThumbnailView+Body toggleTag, GridViewModel+BatchOps
+    case removeTag       // 跟 addTag 区分
 }

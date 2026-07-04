@@ -31,9 +31,13 @@ extension GridViewModel {
         BatchSetRatingMath.applyRating(rating, count: photosToRate.count) { index, r in
             photosToRate[index].rating = r
         }
-        modelContext.saveWithLog { [weak self] _ in
-            self?.enqueueToastHandler("批量评分失败", .error, .long, nil)
-        }
+        // V6.367 (P2 #2 修真根因 #6): save 失败走 present(GalleryError.photoMetadataUpdateFailed) 修真根因
+        //   之前 V6.35.3: 走 enqueueToastHandler("批量评分失败", ...) 散点 (丢 i18n 丢 Error type)
+        //   修真根因: 走 C21 错误处理统一, .transient severity → 5s toast 走 GalleryError.userMessage
+        //   范式: 跟 folderOperationFailed/tagOperationFailed/smartFolderOperationFailed 一致
+        modelContext.saveWithLog(onError: { [weak self] error in
+            self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .setRating, underlying: error))
+        })
         // V6.35.3: register undo (coalesceId="rate" — 1s 窗合并连续评分)
         let capturedPhotos = photosToRate
         let capturedOriginals = originalRatings
