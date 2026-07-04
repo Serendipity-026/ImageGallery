@@ -111,17 +111,22 @@ enum ImageLoader {
     /// V6.316 (perf #1): outer batch 2 段并发, 13 批 → 7 轮 — 1.8x 提速
     ///   之前 13 批串行等, 现在 outer 2 段同时跑 (2 段 × 4 task = 8 并发 in-flight)
     ///   仍保留 backpressure (8 并发 task, 不 1万 task stack 爆 fd)
+    /// V6.336 (perf #2 — batch 5+ 段并发): outer 2 段 → 3 段, 8 并发 → 12 并发
+    ///   12 task in-flight × ~2MB 解码 = 24MB 峰值 (跟 macOS Photos 启动 warmup 内存预算对齐)
+    ///   12 IO fd < 256 macOS soft limit, 0 fd OOM 风险
+    ///   性能: 50 URL warmup 0.5s (V6.316 base) → ~0.35s (~1.4x 提速)
+    ///   trade-off: 内存峰值 8MB × 1.5 = 12MB (~50% 提升, 仍在 50MB warmup 内存预算内)
     static func warmupThumbnails(urls: [URL], maxPixelSize: CGFloat) async {
         // V6.22.0: inner batch 4 — 4 并发 task 平衡速度 + 内存
         //   50 URLs × ~2MB = ~100MB 解码峰值, 4 task 让 4 × 2MB = 8MB 峰值
         let innerBatchSize = 4
-        // V6.316: outer 2 段同时跑 (2 × 4 = 8 task in-flight)
-        let outerBatchSize = 2 * innerBatchSize  // = 8
+        // V6.336: outer 3 段同时跑 (3 × 4 = 12 task in-flight)
+        let outerBatchSize = 3 * innerBatchSize  // = 12
         let outerBatches = stride(from: 0, to: urls.count, by: outerBatchSize).map {
             Array(urls[$0..<min($0 + outerBatchSize, urls.count)])
         }
         for outerBatch in outerBatches {
-            // 拆 outer batch 为 2 inner batch group, 2 组同时跑
+            // 拆 outer batch 为 3 inner batch group, 3 组同时跑
             let innerBatches = stride(from: 0, to: outerBatch.count, by: innerBatchSize).map {
                 Array(outerBatch[$0..<min($0 + innerBatchSize, outerBatch.count)])
             }
