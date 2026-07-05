@@ -43,13 +43,13 @@ struct SidebarView: View {
     //   之前 [order: .forward] createdAt — 新 order 字段加后, 旧数据全 0 时会按 createdAt 升序
     //   改成 [SortDescriptor(\Folder.order), SortDescriptor(\Folder.createdAt)] 双键
     //   跟 SmartFolder.querySortDescriptors 命名一致
-    @Query(sort: [SortDescriptor(\Folder.order), SortDescriptor(\Folder.createdAt)])
-     var folders: [Folder]
-    @Query(sort: [SortDescriptor(\Tag.order), SortDescriptor(\Tag.createdAt)])
-     var tags: [Tag]
-    // P4.1: 用户自定义智能文件夹 — order 升序
-    //   @Query 不支持 SortDescriptor 数组, 用单一 sort key, 同 order 时 SwiftData 自然 order
-    @Query(sort: \SmartFolder.order, order: .forward) var smartFolders: [SmartFolder]
+    // V6.408: 删 3 @Query (folders/tags/smartFolders) 改用 model.grid cache
+    //   ContentView 4 @Query 是 source of truth, 推 model.grid.{folders,allTags,smartFoldersCache}
+    //   SidebarView @Bindable var model: ContentViewModel 已存在 (L83), 直接读
+    //   收益: 少 3 个 SwiftData @Query 触发 + 少 3 次 .onChange 推送
+    var folders: [Folder] { model.grid.folders }
+    var tags: [Tag] { model.grid.allTags }
+    var smartFolders: [SmartFolder] { model.grid.smartFoldersCache }
     // V6.210 (A.6.1): 删 @Query allPhotos — 改用 model.grid.allPhotos (V6.28 cache 范式)
     //   ContentView .onAppear / .onChange 已推过 cache, SidebarView 启动后能立即读到
     //   收益: 少 1 个 SwiftData @Query 触发 + 少 1 次 .onChange 推送
