@@ -34,14 +34,14 @@ struct CellContextMenuModifier: ViewModifier {
     let photo: Photo
     let folders: [Folder]
     let allTags: [Tag]
-    // V6.376 (P2 #2 修真根因 #7 — closure 修真根因): rating + tag save 修真根因
-    //   修真根因前: inline photo.rating = n + modelContext.saveWithLog() 静默, save 失败无 toast
-    //   修真根因后: modelContext.saveWithLog(onError:) + NotificationCenter.post(.photoMetadataUpdateFailed) 信号
+    // V6.376 (P2 #2 修复 #7 — closure 路径): rating + tag save 修复
+    //   修复前: inline photo.rating = n + modelContext.saveWithLog() 静默, save 失败无 toast
+    //   修复后: modelContext.saveWithLog(onError:) + NotificationCenter.post(.photoMetadataUpdateFailed) 信号
     //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed) toast
     //   范式: 跟 V6.94.1 onMarkup 同源 (NotificationCenter 信号, 0 4 层 plumbing)
-    //   修真根因 0 业务行为变化: rating + tag 业务跟 V6.35.3/V6.95.53 一致
-    //   修真根因 #7 决策点 5 site 修真根因候选 修真根因, V6.376 (rating + tag, 4 site) + V6.378 (folder, 2 site) = 修真根因 修真根因
-    let modelContext: ModelContext  // V6.376/V6.378: 修真根因保留 (folder move sites 需)
+    //   修复 0 业务行为变化: rating + tag 业务跟 V6.35.3/V6.95.53 一致
+    //   修正 #7 决策点 5 site 修复候选, V6.376 (rating + tag, 4 site) + V6.378 (folder, 2 site) = 全部完成
+    let modelContext: ModelContext  // V6.376/V6.378: 修复后保留 (folder move sites 需)
     // V6.38.1 (Phase 1): showingDeleteConfirm + onDelete 移除 — 删除从右键菜单搬到 ⌘⌫
     // V6.22.1 (P2 #2): rotate closures — ContentView 传 { model.rotateSelected(clockwise: ...) }
     let onRotateLeft: () -> Void
@@ -75,9 +75,9 @@ struct CellContextMenuModifier: ViewModifier {
                 Menu {
                     ForEach(1...5, id: \.self) { n in
                         Button {
-                            // V6.376 (P2 #2 修真根因 #7): inline save 修真根因
-                            //   修真根因前: photo.rating = n + modelContext.saveWithLog() 静默
-                            //   修真根因后: photo.rating = n + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                            // V6.376 (P2 #2 修复 #7): inline save 修复
+                            //   修复前: photo.rating = n + modelContext.saveWithLog() 静默
+                            //   修复后: photo.rating = n + modelContext.saveWithLog(onError:) 发 NotificationCenter
                             //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .setRating, ...)) toast
                             photo.rating = n
                             modelContext.saveWithLog { error in
@@ -96,9 +96,9 @@ struct CellContextMenuModifier: ViewModifier {
                     }
                     Divider()
                     Button {
-                        // V6.376 (P2 #2 修真根因 #7): inline save 修真根因
-                        //   修真根因前: photo.rating = 0 + modelContext.saveWithLog() 静默
-                        //   修真根因后: photo.rating = 0 + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                        // V6.376 (P2 #2 修复 #7): inline save 修复
+                        //   修复前: photo.rating = 0 + modelContext.saveWithLog() 静默
+                        //   修复后: photo.rating = 0 + modelContext.saveWithLog(onError:) 发 NotificationCenter
                         //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .clearRating, ...)) toast
                         photo.rating = 0
                         modelContext.saveWithLog { error in
@@ -132,9 +132,9 @@ struct CellContextMenuModifier: ViewModifier {
             Menu {
                 Menu {
                     Button {
-                        // V6.378 (P2 #2 修真根因 #7 follow-up): 修真根因 folder move save 失败 toast
-                        //   修真根因前: photo.folder = nil + modelContext.saveWithLog() 静默, save 失败 0 toast
-                        //   修真根因后: photo.folder = nil + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                        // V6.378 (P2 #2 修复 #7 follow-up): 修正 folder move save 失败 toast
+                        //   修复前: photo.folder = nil + modelContext.saveWithLog() 静默, save 失败 0 toast
+                        //   修复后: photo.folder = nil + modelContext.saveWithLog(onError:) 发 NotificationCenter
                         //     ContentView 监听 → present(GalleryError.photoFolderMoveFailed(operation: .remove, folderName: nil, ...)) toast
                         //   范式: 跟 V6.376 photoMetadataUpdateFailed 同源 (NotificationCenter 信号, 0 4 层 plumbing)
                         //   folderName: nil (remove 不需要 folder name)
@@ -153,9 +153,9 @@ struct CellContextMenuModifier: ViewModifier {
                     }
                     ForEach(folders) { folder in
                         Button {
-                            // V6.378 (P2 #2 修真根因 #7 follow-up): 修真根因 folder assign save 失败 toast
-                            //   修真根因前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
-                            //   修真根因后: photo.folder = folder + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                            // V6.378 (P2 #2 修复 #7 follow-up): 修正 folder assign save 失败 toast
+                            //   修复前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
+                            //   修复后: photo.folder = folder + modelContext.saveWithLog(onError:) 发 NotificationCenter
                             //     ContentView 监听 → present(GalleryError.photoFolderMoveFailed(operation: .assign, folderName: folder.name, ...)) toast
                             //   范式: 跟 V6.376 photoMetadataUpdateFailed 同源 (NotificationCenter 信号, 0 4 层 plumbing)
                             //   folderName: folder.name (assign 需要 folder name, 用户想知道哪个 folder 失败)
@@ -181,11 +181,11 @@ struct CellContextMenuModifier: ViewModifier {
                 Menu {
                     ForEach(allTags) { tag in
                         Button {
-                            // V6.376 (P2 #2 修真根因 #7): inline toggle + save 修真根因
-                            //   修真根因前: toggleTag(tag, photo) + modelContext.saveWithLog() 静默 (PhotoThumbnailView+Body L291 注入)
-                            //   修真根因后: inline toggle + modelContext.saveWithLog(onError:) 发 NotificationCenter
+                            // V6.376 (P2 #2 修复 #7): inline toggle + save 修复
+                            //   修复前: toggleTag(tag, photo) + modelContext.saveWithLog() 静默 (PhotoThumbnailView+Body L291 注入)
+                            //   修复后: inline toggle + modelContext.saveWithLog(onError:) 发 NotificationCenter
                             //     ContentView 监听 → present(GalleryError.photoMetadataUpdateFailed(operation: .addTag/.removeTag, ...)) toast
-                            //   toggle 业务: 跟 V6.95.53 修真根因前 一致 (已含 remove, 未含 append)
+                            //   toggle 业务: 跟 V6.95.53 修复前 一致 (已含 remove, 未含 append)
                             if let index = photo.tags.firstIndex(where: { $0.id == tag.id }) {
                                 photo.tags.remove(at: index)
                                 modelContext.saveWithLog { error in

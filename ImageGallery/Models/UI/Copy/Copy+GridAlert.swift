@@ -46,6 +46,12 @@ extension Copy {
     static let toastSelectRotateFirst = String(localized: "toastSelectRotateFirst", defaultValue: "请先选择要旋转的图片")
     static let toastSelectSpeakFirst = String(localized: "toastSelectSpeakFirst", defaultValue: "请先选择要朗读的图片")
     // rotate toast + undo
+    // V6.401 (P0 修复): 旋转中进度 toast — 大量图旋转时显示, 跟 Photos.app 真版 UX 对齐
+    //   < 10 张不显示 (50ms 内完成)
+    //   >= 10 张显示 '正在旋转 X 张...', 2s short duration, 结束被结果 toast 替换
+    static func toastRotatingProgress(_ count: Int) -> String {
+        String.localizedStringWithFormat(String(localized: "toastRotatingProgress", defaultValue: "正在旋转 %lld 张图片..."), count)
+    }
     static func toastRotated(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "toastRotated", defaultValue: "已旋转 %lld 张图片"), count)
     }

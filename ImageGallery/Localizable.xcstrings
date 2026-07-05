@@ -11086,7 +11086,31 @@
         }
       }
     },
-    "toastRotated" : {
+    "toastRotatingProgress" : {
+    "comment" : "V6.401: Copy.toastRotatingProgress → 正在旋转 X 张图片...",
+    "extractionState" : "manual",
+    "localizations" : {
+      "en" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Rotating %lld photos..."
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "正在旋转 %lld 张图片..."
+        }
+      },
+      "zh-Hant" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "正在旋轉 %lld 張圖片..."
+        }
+      }
+    }
+  },
+  "toastRotated" : {
       "comment" : "V6.37.9: Copy.toastRotated → 已旋转 %lld 张图片",
       "extractionState" : "manual",
       "localizations" : {

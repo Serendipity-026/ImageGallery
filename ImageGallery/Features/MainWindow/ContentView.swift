@@ -119,11 +119,11 @@ struct ContentView: View {
     //   现在: @Query(sort: \Photo.importedAt, order: .reverse) — 跟 PhotoGridView 走同 sort key
     //   收益: SwiftData 内部可走 query plan 优化, 避免每次 fetch 重新 order
     //   行为 0 改 (只用于 .count, 顺序无关紧要 — 但 sort key 跟 PhotoGridView 一致更高效)
-    @Query(sort: \Photo.importedAt, order: .reverse) var allPhotos: [Photo]
-    @Query(sort: \Folder.createdAt, order: .forward) var folders: [Folder]
-    @Query(sort: \Tag.createdAt, order: .forward) var allTags: [Tag]
+    @Query(sort: StandardSortDescriptors.photoByImportedDesc) var allPhotos: [Photo]
+    @Query(sort: StandardSortDescriptors.folderByUserOrder) var folders: [Folder]
+    @Query(sort: StandardSortDescriptors.tagByUserOrder) var allTags: [Tag]
     // P4.1.1: smartFolders @Query — 跟 allPhotos/folders/allTags 同模式, 推 model.smartFoldersCache
-    @Query(sort: \SmartFolder.order, order: .forward) var smartFolders: [SmartFolder]
+    @Query(sort: StandardSortDescriptors.smartFolderByUserOrder) var smartFolders: [SmartFolder]
 
     // SwiftData 上下文
     @Environment(\.modelContext) var modelContext

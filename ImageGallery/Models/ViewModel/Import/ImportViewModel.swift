@@ -76,7 +76,7 @@ final class ImportViewModel {
     // MARK: - Init
     /// V6.347 (D #6 follow-up): init 接受 settings 参数 (跟 GridViewModel.init 注入一致)
     ///   之前 V6.28.1: init() {} 无参, settings 后置注入 (V6.39.1 加 self.importVM.settings = s)
-    ///   V6.347 修真根因: init 段两段式不一致 (grid init 一次传 settings / importVM init + 后置)
+    ///   V6.347 修正: init 段两段式不一致 (grid init 一次传 settings / importVM init + 后置)
     ///   行为: 0 行为变化 (settings 实际永不为 nil, init 阶段注入跟 .settings 字段一致)
     init(settings: UserSettings) {
         self.settings = settings

@@ -41,18 +41,18 @@ extension Notification.Name {
     //   ContentView .onReceive 监听 → model.toggleSortDirection() (asc ↔ desc)
     //   跟 .shareRequested / .markupRequested 同 pattern (menu button → notification → ContentView)
     static let sortToggleRequested = Notification.Name("com.iridescent.ImageGallery.sortToggleRequested")
-    // V6.376 (P2 #2 修真根因 #7): per-photo rating + tag save 失败信号
-    //   CellContextMenuModifier 修真根因了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
+    // V6.376 (P2 #2 修复 #7): per-photo rating + tag save 失败信号
+    //   CellContextMenuModifier 修正了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
     //   ContentView .onReceive 监听 → present(GalleryError.photoMetadataUpdateFailed(operation:underlying:))
     //   object: PhotoMetadataUpdateError (operation + underlying SwiftData error)
     //   范式: 跟 .markupRequested 同源 (cell/menu button → notification → ContentView)
     static let photoMetadataUpdateFailed = Notification.Name("com.iridescent.ImageGallery.photoMetadataUpdateFailed")
-    // V6.378 (P2 #2 修真根因 #7 follow-up): per-photo folder move save 失败信号
-    //   CellContextMenuModifier L135/L145 修真根因了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoFolderMoveFailed
+    // V6.378 (P2 #2 修复 #7 follow-up): per-photo folder move save 失败信号
+    //   CellContextMenuModifier L135/L145 修正了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoFolderMoveFailed
     //   ContentView .onReceive 监听 → present(GalleryError.photoFolderMoveFailed(operation:folderName:underlying:))
     //   object: PhotoFolderMoveError (operation + folderName + underlying SwiftData error)
-    //   修真根因 0 业务变化: folder move 业务 0 变化, 修真根因了 save 失败 toast
-    //   跟 .photoMetadataUpdateFailed 同源 (V6.376 rating + tag 修真根因范式)
-    //   修真根因 #7 决策点 5 site 修真根因候选 (rating ×3 + tag ×1 + folder ×2) 修真根因, V6.376 + V6.378 = 修真根因 修真根因
+    //   修复 0 业务变化: folder move 业务 0 变化, 修正了 save 失败 toast
+    //   跟 .photoMetadataUpdateFailed 同源 (V6.376 rating + tag 修复范式)
+    //   修正 #7 决策点 5 site 修正候选 (rating ×3 + tag ×1 + folder ×2) 修正, V6.376 + V6.378 = 修正
     static let photoFolderMoveFailed = Notification.Name("com.iridescent.ImageGallery.photoFolderMoveFailed")
 }

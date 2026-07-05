@@ -15,11 +15,21 @@ from collections import defaultdict
 from pathlib import Path
 
 def extract_sort_key(params_text):
-    """从 @Query(...) 参数里提取 sort key, 处理嵌套括号 (sort: [SortDescriptor(\X.Y)])."""
+    """从 @Query(...) 参数里提取 sort key, 处理嵌套括号 (sort: [SortDescriptor(\X.Y)]).
+    V6.402: FIX StandardSortDescriptors.x 静态常量模式识别."""
     idx = params_text.find('sort:')
     if idx < 0:
         return '<none>'
     rest = params_text[idx+5:].lstrip()
+    # V6.402: 静态常量 sort 用法 (e.g. StandardSortDescriptors.photoByImportedDesc)
+    if rest.startswith('StandardSortDescriptors.'):
+        end = 0
+        for i, ch in enumerate(rest):
+            if ch.isalnum() or ch in '._':
+                end = i + 1
+            else:
+                break
+        return rest[:end]
     depth = 0
     in_bracket = False
     end = len(rest)
@@ -67,7 +77,8 @@ for dirpath, dirs, files in os.walk(ROOT):
             model_type = m.group(2)
             # 提取 sort key (从 @Query 与 var 之间)
             params = cleaned[m.start():m.end()]
-            sort_match = re.search(r'sort:\s*([^\n]+?)(?:,|\n\s*\)var|\n\s*var)', params)
+            # V6.402: FIX (sort: <expr>) 后面任意字符, 直到第一个 ) — 单行 + StandardSortDescriptors 静态常量
+            sort_match = re.search(r'sort:\s*([^)]+)\)', params)
             sort_key = extract_sort_key(params) if sort_match else '<none>'
             # 1-based line
             line = cleaned[:m.start()].count('\n') + 1
@@ -89,7 +100,10 @@ for model_type, queries in by_type.items():
     findings['duplicate_query_type'].append(
         ('<summary>', 0, f"{model_type} 重复 @Query {len(queries)} 次: {' / '.join(locations)}"))
     # 2. sort_divergence
-    sort_keys = set(sk for vn, sk, fp, ln in queries)
+    # V6.402 修: FIX <none> 不参与分歧判断 (V6.210 删了部分 @Query, 不是真正 sort 分歧)
+    #   X前: 看到 <none> + StandardSortDescriptors.x X, X (误报)
+    #   X后: XX sort key, X 1 种就X 0 分歧
+    sort_keys = set(sk for vn, sk, fp, ln in queries if sk != '<none>')
     if len(sort_keys) > 1:
         findings['sort_divergence'].append(
             ('<summary>', 0, f"{model_type} sort 分歧 {len(sort_keys)} 种: {sorted(sort_keys)}"))

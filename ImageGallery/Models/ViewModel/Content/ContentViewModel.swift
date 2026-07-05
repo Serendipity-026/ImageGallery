@@ -27,13 +27,13 @@
 //    0 字段增删, 0 access control 改, 0 init 逻辑改 — 纯字段声明顺序重排
 //    主 file 195 → 242 行 (净 +47 行: V6.343 顶部 doc 加 35 行 + MARK 注释占位 4 段 + 字段重排 0 行变更)
 //
-//  V6.347 (D #6 follow-up): init 段 importVM 1 段式注入 — 修真根因 (V6.28.1 拆分后两段式遗留)
+//  V6.347 (D #6 follow-up): init 段 importVM 1 段式注入 — 修正 (V6.28.1 拆分后两段式遗留)
 //    之前 V6.28.1: ImportViewModel.init() {} 无参, settings 后置注入 (V6.39.1 加 self.importVM.settings = s)
 //    V6.347 修: ImportViewModel.init(settings:) 接受参数, 1 段式 init (跟 GridViewModel.init 范式一致)
 //    行为: 0 行为变化 (settings 实际永不为 nil, let 强引用替代 weak var 简化 7 处 settings?.X 调用)
 //    影响: ImportViewModel.swift + ImportViewModel+Core.swift + ContentViewModel.swift 3 file 改, 47 行调整
 //
-//  V6.349 (D 候选 1-2 修真根因 follow-up): 子模型写封装 setter (47 处 core?.X 修真根因 #1)
+//  V6.349 (D 候选 1-2 修正 follow-up): 子模型写封装 setter (47 处 core?.X 修正 #1)
 //    之前 V6.28 拆分后, Grid 子模型调 core?.sidebarSelection = .all / core?.filterState = .empty 直写
 //      Core 字段 (V6.28 design 强耦合, 2 处写 + 19 处读, 跨 4 file 47 处总 core?.X)
 //    V6.349 修 #1 (写路径封装): 加 2 个 setter (setSidebarSelection / setFilterState)
@@ -59,14 +59,14 @@
 //      └ [4] 错误处理 (V5.13 + V6.161 + V6.162)
 //          ├ toastQueue: [ToastInfo] / toastTask: Task? ← toast 队列 + dismiss task (V5.13)
 //          ├ storageErrorMessage: String? ← persistent banner (V6.95.38 接线)
-//          └ _fatalErrorBinding: FatalErrorBinding? ← fatal alert 状态 (V6.161, V6.341 修真根因)
+//          └ _fatalErrorBinding: FatalErrorBinding? ← fatal alert 状态 (V6.161, V6.341 修正)
 //
 //  settings 镜像 wrapper (viewMode / appearanceMode / accentColor / layoutMode):
 //    → ContentViewModel+Properties.swift (V6.119.3 抽, 0 在主 file)
 //  settings 镜像 computed wrapper (sidebarColumnWidth):
 //    → 主 file 第 [3] 段 (V5.59-2 起步, 1 个 var 留主 file)
 //  错误处理 func (present / dismissFatalError / fatalErrorBinding):
-//    → ContentViewModel+Error.swift (V6.118 抽, V6.341 修真根因)
+//    → ContentViewModel+Error.swift (V6.118 抽, V6.341 修正)
 //  Toast func (enqueueToast / scheduleDismiss / showToast):
 //    → ContentViewModel+Toast.swift (V6.118 抽, 4 func)
 //  SidebarSelection 序列化 (serializeSelection / restoreSelection):
@@ -175,7 +175,7 @@ final class ContentViewModel {
         set { settings.sidebarColumnWidth = Double(newValue) }
     }
 
-    // MARK: - V6.349 (D 候选 1-2 修真根因 follow-up): 子模型写封装 setter
+    // MARK: - V6.349 (D 候选 1-2 修正 follow-up): 子模型写封装 setter
     //   跟 V5.59-2 sidebarColumnWidth computed 范式一致 (Core 字段写走 Core setter, 不暴露字段直写)
     //   之前 V6.28 拆分后, Grid 子模型调 core?.sidebarSelection = .all / core?.filterState = .empty 直写
     //     Core 字段 (V6.28 design 强耦合, 2 处写 + 17 处读)
@@ -197,7 +197,7 @@ final class ContentViewModel {
         filterState = state
     }
 
-    // MARK: - V6.351 (D 候选 1-2 修真根因 follow-up — 读路径封装): 子模型读封装 computed bridge
+    // MARK: - V6.351 (D 候选 1-2 修正 follow-up — 读路径封装): 子模型读封装 computed bridge
     //   跟 V5.59-2 sidebarColumnWidth computed 范式一致 (Core 字段读走 Core computed, 不暴露字段直读)
     //   之前 V6.349 只封了 2 写路径 (setSidebarSelection / setFilterState), 17 处读仍直访 core?.sidebarSelection / core?.filterState
     //   V6.351 修: 加 2 个 computed bridge, caller 调 core?.currentSidebarSelection / core?.currentFilterState 走封装
@@ -229,7 +229,7 @@ final class ContentViewModel {
     var storageErrorMessage: String? = nil
     /// V6.161 (C21 错误处理统一): fatal error alert 状态 — present(_:) .fatal severity 写入
     ///   ContentView+FatalAlert.swift fatalErrorAlert(model:) 监听 (V6.162 接线)
-    ///   V6.341 修真根因: 之前 V6.161 stub 退化为 toast, V6.341 真正写 fatalErrorBinding
+    ///   V6.341 修正: 之前 V6.161 stub 退化为 toast, V6.341 真正写 fatalErrorBinding
     ///   @ObservationIgnored — 单纯 binding 状态, 走 .alert(isPresented:) 不需要 @Observable 广播
     var _fatalErrorBinding: FatalErrorBinding? = nil
 

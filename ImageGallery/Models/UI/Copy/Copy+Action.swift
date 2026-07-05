@@ -52,7 +52,7 @@ extension Copy {
         switch operation {
         case .create: opStr = String(localized: "folderCreate", defaultValue: "创建")
         case .delete: opStr = String(localized: "folderDelete", defaultValue: "删除")
-        // V6.388 (P2 #2 修真根因 #7 修真根因): folder reorder (拖拽重排) 失败 — 跟 create/delete 同 i18n 范式
+        // V6.388 (P2 #2 修复 #7): folder reorder (拖拽重排) 失败 — 跟 create/delete 同 i18n 范式
         case .reorder: opStr = String(localized: "folderReorder", defaultValue: "排序")
         }
         return String.localizedStringWithFormat(String(localized: "folderOperationFailed", defaultValue: "文件夹%@失败：%@"), opStr, error)
@@ -63,13 +63,13 @@ extension Copy {
         switch operation {
         case .create: opStr = String(localized: "tagCreate", defaultValue: "创建")
         case .delete: opStr = String(localized: "tagDelete", defaultValue: "删除")
-        // V6.388 (P2 #2 修真根因 #7 修真根因): tag reorder (拖拽重排) 失败 — 跟 create/delete 同 i18n 范式
+        // V6.388 (P2 #2 修复 #7): tag reorder (拖拽重排) 失败 — 跟 create/delete 同 i18n 范式
         case .reorder: opStr = String(localized: "tagReorder", defaultValue: "排序")
         }
         return String.localizedStringWithFormat(String(localized: "tagOperationFailed", defaultValue: "标签%@失败：%@"), opStr, error)
     }
     // V6.365 (P2 #1 follow-up): 智能文件夹 CRUD 失败文案 — 跟 folderOperationFailed/tagOperationFailed 同范式
-    //   1 caller Site: SidebarView+Rows.deleteSmartFolder (修真根因) + ContentViewModel+Folder.createSmartFolder (V6.355 兜底修真根因)
+    //   1 caller Site: SidebarView+Rows.deleteSmartFolder (修正) + ContentViewModel+Folder.createSmartFolder (V6.355 兜底修正)
     static func smartFolderOperationFailed(_ operation: SmartFolderOperation, _ error: String) -> String {
         let opStr: String
         switch operation {
@@ -78,7 +78,7 @@ extension Copy {
         }
         return String.localizedStringWithFormat(String(localized: "smartFolderOperationFailed", defaultValue: "智能文件夹%@失败：%@"), opStr, error)
     }
-    // V6.367 (P2 #2 修真根因 #6): photo metadata update 失败文案 — 跟 folderOperationFailed 同范式
+    // V6.367 (P2 #2 修复 #6): photo metadata update 失败文案 — 跟 folderOperationFailed 同范式
     //   6 hot site: rating (setRating/clearRating) + tag (addTag/removeTag) 静默 save 失败
     static func photoMetadataUpdateFailed(_ operation: PhotoMetadataOperation, _ error: String) -> String {
         let opStr: String
@@ -87,11 +87,11 @@ extension Copy {
         case .clearRating: opStr = String(localized: "photoClearRating", defaultValue: "清除评分")
         case .addTag: opStr = String(localized: "photoAddTag", defaultValue: "添加标签")
         case .removeTag: opStr = String(localized: "photoRemoveTag", defaultValue: "移除标签")
-        // V6.382 (P2 #2 修真根因 #7 修真根因): DetailView rename save 失败文案
+        // V6.382 (P2 #2 修复 #7): DetailView rename save 失败文案
         //   跟 setRating / addTag 范式一致, userMessage 走 "照片重命名失败" toast
-        //   修真根因 0 业务变化: rename 业务 0 变化 (Copy.photoRename opStr 单独)
+        //   修复 0 业务变化: rename 业务 0 变化 (Copy.photoRename opStr 单独)
         case .rename: opStr = String(localized: "photoRename", defaultValue: "重命名")
-        // V6.390 (P2 #2 修真根因 #7 修真根因): 批量重命名 SwiftData save 失败文案 — 跟 .rename 同范式
+        // V6.390 (P2 #2 修复 #7): 批量重命名 SwiftData save 失败文案 — 跟 .rename 同范式
         //   GridViewModel+Rename L134 (action) + L169 (undo) 走 saveWithLog(onError:) + .photoMetadataUpdateFailed
         //   跟 V6.382 .rename 范式 1:1 (action 走 "批量重命名", undo 走 "撤销批量重命名")
         //   注意: .batchRename + .batchRenameUndo 都是 SwiftData save 失败 toast, 跟 FileManager catch 失败 (V6.165) 是不同路径
@@ -100,7 +100,7 @@ extension Copy {
         }
         return String.localizedStringWithFormat(String(localized: "photoMetadataUpdateFailed", defaultValue: "照片%@失败：%@"), opStr, error)
     }
-    // V6.378 (P2 #2 修真根因 #7 follow-up): photo folder move 失败文案 — 跟 photoMetadataUpdateFailed 同范式
+    // V6.378 (P2 #2 修复 #7 follow-up): photo folder move 失败文案 — 跟 photoMetadataUpdateFailed 同范式
     //   2 hot site: CellContextMenuModifier L135 (remove) + L145 (assign) 静默 save 失败
     //   folderName optional: assign 时有, remove 时 nil (用户移出 folder 不需要 name)
     static func photoFolderMoveFailed(_ operation: PhotoFolderMoveOperation, _ folderName: String?, _ error: String) -> String {

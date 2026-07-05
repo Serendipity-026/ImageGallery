@@ -91,7 +91,7 @@ extension ContentViewModel {
             // V6.341 (D #3 follow-up): 走 fatalErrorBinding — 跟 ContentView+FatalAlert.swift 接线对齐
             //   V6.161 stub 阶段退化为 .transient toast (V6.161 时 fatalErrorAlert(model:) 还没接)
             //   V6.162 ContentView+FatalAlert.swift 完整接 fatalErrorAlert(model:), 但 present(_:) case .fatal
-            //     仍走 V6.161 stub 退化为 toast (写漏了对齐) — V6.341 修真根因
+            //     仍走 V6.161 stub 退化为 toast (写漏了对齐) — V6.341 修复
             //   现在: fatal severity → fatalErrorBinding 写入 → ContentView 顶层 .alert 弹 NSAlert 风格 modal
             //   行为: user dismiss 调 dismissFatalError() → isPresented = false → alert 隐
             //   兼容: present(_:) 0 caller 走 .fatal (GalleryError 7 case 全 .transient / 仅 storageUnavailable .persistent)

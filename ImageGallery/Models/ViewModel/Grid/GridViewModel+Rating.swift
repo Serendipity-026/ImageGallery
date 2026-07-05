@@ -31,9 +31,9 @@ extension GridViewModel {
         BatchSetRatingMath.applyRating(rating, count: photosToRate.count) { index, r in
             photosToRate[index].rating = r
         }
-        // V6.367 (P2 #2 修真根因 #6): save 失败走 present(GalleryError.photoMetadataUpdateFailed) 修真根因
+        // V6.367 (P2 #2 修复 #6): save 失败走 present(GalleryError.photoMetadataUpdateFailed) 修正
         //   之前 V6.35.3: 走 enqueueToastHandler("批量评分失败", ...) 散点 (丢 i18n 丢 Error type)
-        //   修真根因: 走 C21 错误处理统一, .transient severity → 5s toast 走 GalleryError.userMessage
+        //   修正: 走 C21 错误处理统一, .transient severity → 5s toast 走 GalleryError.userMessage
         //   范式: 跟 folderOperationFailed/tagOperationFailed/smartFolderOperationFailed 一致
         modelContext.saveWithLog(onError: { [weak self] error in
             self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .setRating, underlying: error))

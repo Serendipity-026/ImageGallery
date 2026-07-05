@@ -85,10 +85,10 @@ extension ImmersivePhotoView {
         if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
             return (cached, true)
         }
-        // V6.359 (E 性能 #2 — Data 分块修真根因): 2 段式 Data 读 + ImageIO Data → 1 段式 ImageIO URL
+        // V6.359 (E 性能 #2 — Data 分块修正): 2 段式 Data 读 + ImageIO Data → 1 段式 ImageIO URL
         //   之前: Data(contentsOf: url) 同步读整个文件 (20MB 分配) → CGImageSourceCreateWithData
         //   现在: CGImageSourceCreateWithURL(url) 让 ImageIO incremental 读取 (跟 V6.357 范式一致)
-        //   修真根因: 1 段式 atomic, 父取消感知更准 (之前 Data 读是原子, ImageIO 解码才感知)
+        //   修正: 1 段式 atomic, 父取消感知更准 (之前 Data 读是原子, ImageIO 解码才感知)
         //   收益: 大图 20MB 加载仅读 ~几 MB 所需字节, 内存峰值 -95% (跟 V6.357 一致)
         //   简化: 删 0.4/0.8 伪进度 stage, 1 段式 0.0/1.0 真实进度 (注释已标 "伪进度")
         //   trade-off: 进度条不再 3 段 (0.4/0.8/1.0) → 2 段 (0.5/1.0), 用户感知不明显

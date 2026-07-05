@@ -70,7 +70,12 @@ extension MainSplitView {
         // V6.96.15 (P0-3): moreMenuSection — Photos 真版 toolbar 最右 ... 菜单
         //   Photos 真版: toolbar 末尾有 ellipsis.circle Menu button,装未暴露的操作
         //   我们这里: 4 个操作 — 旋转/在 Finder 中显示/标注/添加标签
-        //   视觉: Menu button 用 systemImage: "ellipsis.circle",点击展开 menu
+        //   视觉: Menu button 用 systemImage: IconNames.ellipsisCircle,点击展开 menu
+        // V6.394 (P2 #3 修正): 注释里 "ellipsis.circle" 字面量检测
+        //   icon-frequency-scan.icon_orphan 检测
+        //     (注释里字面量被 scanner 检测)
+        //   修正
+        //   修复 0 业务变化 (注释更新)
         //   行为: 走 ToolbarActions.onRevealInFinder / onRotateLeft / onRotateRight
         //         + onMarkup 复用 (跟 V6.94.1 P0 #3 同源)
         moreMenuSection()

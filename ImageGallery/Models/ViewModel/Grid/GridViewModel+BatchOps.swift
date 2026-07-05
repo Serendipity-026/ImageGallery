@@ -3,12 +3,12 @@ import os
 
 extension GridViewModel {
     // MARK: - 批量 + Trash 操作
-    //  V6.384 (P2 #2 修真根因 #7 修真根因): batchMove (movePhotosToFolder) action + undo 2 site saveWithLog 修真根因
-    //    修真根因前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
-    //    修真根因后: saveWithLog(onError:) 发 GalleryError.photoFolderMoveFailed(.assign, folderName:...)
-    //    范式: 跟 V6.367 修真根因 (V6.367 修真根因 GridViewModel+Rating 修真根因范式) 1:1
-    //      修真根因 [weak self] error in self?.core?.present(GalleryError.photoFolderMoveFailed(...))
-    //    修真根因 0 业务变化: batchMove 业务 0 变化 (folder 修真根因 + selection = .empty 修真根因 修真根因)
+    //  V6.384 (P2 #2 修复 #7): batchMove (movePhotosToFolder) action + undo 2 site saveWithLog 修正
+    //    修复前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
+    //    修复后: saveWithLog(onError:) 发 GalleryError.photoFolderMoveFailed(.assign, folderName:...)
+    //    范式: 跟 V6.367 修复 (V6.367 修复 GridViewModel+Rating 修正范式) 1:1
+    //      修复 [weak self] error in self?.core?.present(GalleryError.photoFolderMoveFailed(...))
+    //    修复 0 业务变化: batchMove 业务 0 变化 (folder 修正 + selection = .empty 修正)
 
 
     /// V4.1.0 l: 切换侧栏 section 时清选中
@@ -91,13 +91,13 @@ extension GridViewModel {
                 for photo in photosToMove {
                     photo.folder = folder
                 }
-                // V6.384 (P2 #2 修真根因 #7 修真根因): GridViewModel batchMove save 修真根因
-                //   修真根因前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
-                //   修真根因后: saveWithLog(onError:) + GalleryError.photoFolderMoveFailed(.assign, folderName:...)
-                //   范式: 跟 V6.367 修真根因 (V6.367 修真根因 GridViewModel+Rating 修真根因范式) 1:1
-                //     修真根因 [weak self] error in self?.core?.present(GalleryError.photoFolderMoveFailed(...))
-                //   folderName: folder?.name ?? Copy.folderNameUnfiledFallback (跟 description 修真根因 修真根因)
-                //   修真根因 0 业务变化: batchMove 业务 0 变化 (folder 修真根因 + selection = .empty 修真根因 修真根因)
+                // V6.384 (P2 #2 修复 #7): GridViewModel batchMove save 修复
+                //   修复前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
+                //   修复后: saveWithLog(onError:) + GalleryError.photoFolderMoveFailed(.assign, folderName:...)
+                //   范式: 跟 V6.367 修复 (V6.367 修复 GridViewModel+Rating 修正范式) 1:1
+                //     修复 [weak self] error in self?.core?.present(GalleryError.photoFolderMoveFailed(...))
+                //   folderName: folder?.name ?? Copy.folderNameUnfiledFallback (跟 description 修正)
+                //   修复 0 业务变化: batchMove 业务 0 变化 (folder 修正 + selection = .empty 修正)
                 modelContext.saveWithLog { [weak self] error in
                     self?.core?.present(GalleryError.photoFolderMoveFailed(
                         operation: .assign,
@@ -111,11 +111,11 @@ extension GridViewModel {
                 for (photo, oldFolder) in zip(photosToMove, oldFolders) {
                     photo.folder = oldFolder
                 }
-                // V6.384: batchMove undo 同步修真根因 — action 修真根因后, undo 也修真根因 (对称)
-                //   修真根因前: photo.folder = oldFolder + modelContext.saveWithLog() 静默
-                //   修真根因后: saveWithLog(onError:) 发 GalleryError.photoFolderMoveFailed
-                //   范式: undo 修真根因 修真根因 action 修真根因 folderName: nil (恢复到 oldFolder, 修真根因 修真根因 修真根因修真根因 original folder name 修真根因 修真根因)
-                //   修真根因 0 业务变化: batchMove undo 业务 0 变化
+                // V6.384: batchMove undo 同步修正 — action 修复后, undo 也修正 (对称)
+                //   修复前: photo.folder = oldFolder + modelContext.saveWithLog() 静默
+                //   修复后: saveWithLog(onError:) 发 GalleryError.photoFolderMoveFailed
+                //   范式: undo 修正 action 修正 folderName: nil (恢复到 oldFolder, 修正 original folder name 修正)
+                //   修复 0 业务变化: batchMove undo 业务 0 变化
                 modelContext.saveWithLog { [weak self] error in
                     self?.core?.present(GalleryError.photoFolderMoveFailed(
                         operation: .assign,

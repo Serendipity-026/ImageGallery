@@ -29,7 +29,7 @@ extension SidebarView {
         guard !trimmed.isEmpty else { return }
         let folder = Folder(name: trimmed)
         modelContext.insert(folder)
-        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修真根因
+        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修正
         //   之前 V6.95.1: saveWithLog() 失败仅 Logger.swiftData.error, UI 静默 (新 folder 没出现)
         //   现在: 走 C21 错误处理统一, .transient severity → 5s toast 提示用户具体原因
         //   行为: selection = .folder(folder.id) 移进 success guard, 失败不切 sidebar (避免误导)
@@ -43,7 +43,7 @@ extension SidebarView {
 
     func deleteFolder(_ folder: Folder) {
         modelContext.delete(folder)
-        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修真根因
+        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修正
         //   跟 createFolder 同范式, 失败不切 sidebar (避免误导 — folder 还在 DB 里 selection = .folder 仍 OK)
         let saved = modelContext.saveWithLog(onError: { [weak model] error in
             model?.present(GalleryError.folderOperationFailed(operation: .delete, underlying: error))
@@ -93,10 +93,10 @@ extension SidebarView {
         for (index, folder) in reordered.enumerated() {
             folder.order = index
         }
-        // V6.388 (P2 #2 修真根因 #7 修真根因): folder reorder save 失败修真根因
-        //   修真根因前: folder.order = index + modelContext.saveWithLog() 静默, save 失败 0 toast (reorder 0 生效但 0 错误提示)
-        //   修真根因后: saveWithLog(onError:) 发 present(GalleryError.folderOperationFailed(operation: .reorder, underlying: err))
-        //   跟 V6.355 createFolder/deleteFolder 同范式, 复用 [weak model] 修真根因 修真根因 修真根因 修真根因
+        // V6.388 (P2 #2 修复 #7): folder reorder save 失败修正
+        //   修复前: folder.order = index + modelContext.saveWithLog() 静默, save 失败 0 toast (reorder 0 生效但 0 错误提示)
+        //   修复后: saveWithLog(onError:) 发 present(GalleryError.folderOperationFailed(operation: .reorder, underlying: err))
+        //   跟 V6.355 createFolder/deleteFolder 同范式, 复用 [weak model] 修正
         //   severity = .transient 5s toast
         //   0 业务变化: reorder 业务 0 变化
         modelContext.saveWithLog(onError: { [weak model] error in
@@ -111,9 +111,9 @@ extension SidebarView {
         for (index, tag) in reordered.enumerated() {
             tag.order = index
         }
-        // V6.388 (P2 #2 修真根因 #7 修真根因): tag reorder save 失败修真根因 — 跟 moveFolders 同范式
-        //   修真根因前: tag.order = index + modelContext.saveWithLog() 静默
-        //   修真根因后: saveWithLog(onError:) 发 present(GalleryError.tagOperationFailed(operation: .reorder, underlying: err))
+        // V6.388 (P2 #2 修复 #7): tag reorder save 失败修正 — 跟 moveFolders 同范式
+        //   修复前: tag.order = index + modelContext.saveWithLog() 静默
+        //   修复后: saveWithLog(onError:) 发 present(GalleryError.tagOperationFailed(operation: .reorder, underlying: err))
         //   0 业务变化: tag reorder 业务 0 变化
         modelContext.saveWithLog(onError: { [weak model] error in
             model?.present(GalleryError.tagOperationFailed(operation: .reorder, underlying: error))

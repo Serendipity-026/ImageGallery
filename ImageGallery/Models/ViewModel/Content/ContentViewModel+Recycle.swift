@@ -8,7 +8,7 @@
 //    跟 V6.119.1/2 (+Navigation/+Startup) 同范式 — 跨 file extension, 0 access control 调整
 //    主 file 留 toggleSortDirection (L246-249) + 段间注释 (V6.95.1 immersive 业务历史)
 //
-//  V6.345 (D #5 follow-up): immersiveDelete 修真根因 — recycle 失败时不再弹误导 success toast
+//  V6.345 (D #5 follow-up): immersiveDelete 修正 — recycle 失败时不再弹误导 success toast
 //    之前: service.recycle(photo) 失败 → onError 走 present(GalleryError.recycleBinFailed) 弹 error toast
 //      → 仍 enqueueToast("已移到回收站") + registerUndoOnly(undo) — 用户看到 success toast 误导
 //    现在: service.recycle(photo) 后 guard photo.trashedAt != nil (recycle 失败已回滚到 nil)

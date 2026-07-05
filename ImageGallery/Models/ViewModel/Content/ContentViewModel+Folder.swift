@@ -32,7 +32,7 @@ extension ContentViewModel {
         let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
         let folder = Folder(name: trimmed, order: nextOrder)
         modelContext.insert(folder)
-        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修真根因
+        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修正
         //   跟 SidebarView+CRUD createFolder 同范式, 但 ContentViewModel.self 可直接 present (无 weak self)
         //   行为: sidebarSelection = .folder(folder.id) 移进 success guard, 失败不切 sidebar
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
@@ -83,9 +83,9 @@ extension ContentViewModel {
             order: nextOrder
         )
         modelContext.insert(sf)
-        // V6.365 (P2 #1 follow-up 修真根因): 修真根因 #5 — smartFolder 也走 GalleryError 范式
+        // V6.365 (P2 #1 follow-up 修正): 修正 #5 — smartFolder 也走 GalleryError 范式
         //   之前 V6.355 走 storageErrorMessage 兜底 (banner 通道), 跟 folderOperationFailed (toast 通道) 不一致
-        //   V6.365 修真根因: 加 smartFolderOperationFailed GalleryError case, 走 .transient toast
+        //   V6.365 修正: 加 smartFolderOperationFailed GalleryError case, 走 .transient toast
         //   范式: 跟 createFolderFromAlert / createFolderFromName 完全一致
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
             self?.present(GalleryError.smartFolderOperationFailed(operation: .create, underlying: error))

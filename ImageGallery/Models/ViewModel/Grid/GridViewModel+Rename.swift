@@ -131,13 +131,13 @@ extension GridViewModel {
                         errors += 1
                     }
                 }
-                // V6.390 (P2 #2 修真根因 #7 修真根因): batchRename action SwiftData save 失败 toast
-                //   修真根因前: modelContext.saveWithLog() 静默, save 失败 0 toast
-                //     (V6.165 只修真根因 FileManager catch, SwiftData save 失败 0 路径)
-                //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
+                // V6.390 (P2 #2 修复 #7): batchRename action SwiftData save 失败 toast
+                //   修复前: modelContext.saveWithLog() 静默, save 失败 0 toast
+                //     (V6.165 只修正 FileManager catch, SwiftData save 失败 0 路径)
+                //   修复后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed NotificationCenter
                 //     ContentView 监听 (V6.376 + V6.378 基础设施) → present(GalleryError.photoMetadataUpdateFailed(operation: .batchRename, ...)) toast
-                //   范式: 跟 V6.382 DetailView+Mutations.renamePhoto action 同 [NotificationCenter 修真根因 修真根因] 1:1
-                //   修真根因 0 业务变化: batchRename 业务 0 变化 (FileManager 修真根因 修真根因 修真根因 修真根因, SwiftData save 失败 修真根因 修真根因 修真根因 修真根因 修真根因)
+                //   范式: 跟 V6.382 DetailView+Mutations.renamePhoto action 同 [NotificationCenter 修正] 1:1
+                //   修复 0 业务变化: batchRename 业务 0 变化 (FileManager 修正, SwiftData save 失败 修正)
                 modelContext.saveWithLog { error in
                     NotificationCenter.default.post(
                         name: .photoMetadataUpdateFailed,
@@ -178,11 +178,11 @@ extension GridViewModel {
                         undoErrors += 1
                     }
                 }
-                // V6.390 (P2 #2 修真根因 #7 修真根因): batchRename undo SwiftData save 失败 toast — 跟 action 对称
-                //   修真根因前: modelContext.saveWithLog() 静默
-                //   修真根因后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed(operation: .batchRenameUndo, ...) signal
-                //   范式: 跟 V6.382 DetailView+Mutations.renamePhoto undo 同 [NotificationCenter 修真根因 修真根因] 1:1
-                //   修真根因 0 业务变化: undo 业务 0 变化
+                // V6.390 (P2 #2 修复 #7): batchRename undo SwiftData save 失败 toast — 跟 action 对称
+                //   修复前: modelContext.saveWithLog() 静默
+                //   修复后: saveWithLog(onError:) 发 .photoMetadataUpdateFailed(operation: .batchRenameUndo, ...) signal
+                //   范式: 跟 V6.382 DetailView+Mutations.renamePhoto undo 同 [NotificationCenter 修正] 1:1
+                //   修复 0 业务变化: undo 业务 0 变化
                 modelContext.saveWithLog { error in
                     NotificationCenter.default.post(
                         name: .photoMetadataUpdateFailed,

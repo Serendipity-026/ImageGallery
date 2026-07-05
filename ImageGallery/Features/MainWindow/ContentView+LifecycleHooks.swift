@@ -138,19 +138,19 @@ extension View {
                 self.onReceive(NotificationCenter.default.publisher(for: .sortToggleRequested)) { _ in
                     onToggleSortDirection()
                 }
-                // V6.376 (P2 #2 修真根因 #7): per-photo rating + tag save 失败 → present GalleryError toast
-                //   CellContextMenuModifier 修真根因了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
+                // V6.376 (P2 #2 修复 #7): per-photo rating + tag save 失败 → present GalleryError toast
+                //   CellContextMenuModifier 修正了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
                 //   object 是 PhotoMetadataUpdateError(operation:underlying:), unwrap 后 present GalleryError.photoMetadataUpdateFailed(...)
                 //   范式: 跟 .markupRequested / .shareRequested 同源 (notification → present)
                 self.onReceive(NotificationCenter.default.publisher(for: .photoMetadataUpdateFailed)) { notification in
                     guard let payload = notification.object as? PhotoMetadataUpdateError else { return }
                     model.core?.present(GalleryError.photoMetadataUpdateFailed(operation: payload.operation, underlying: payload.underlying))
                 }
-                // V6.378 (P2 #2 修真根因 #7 follow-up): per-photo folder move save 失败 → present GalleryError toast
-                //   CellContextMenuModifier L135 (remove) + L145 (assign) 修真根因了 inline saveWithLog 静默
+                // V6.378 (P2 #2 修复 #7 follow-up): per-photo folder move save 失败 → present GalleryError toast
+                //   CellContextMenuModifier L135 (remove) + L145 (assign) 修正了 inline saveWithLog 静默
                 //   object 是 PhotoFolderMoveError(operation:folderName:underlying:), unwrap 后 present GalleryError.photoFolderMoveFailed(...)
-                //   范式: 跟 .photoMetadataUpdateFailed 同源 (V6.376 修真根因)
-                //   V6.376 + V6.378 = 修真根因 #7 决策点 5 site 修真根因候选 修真根因 (rating ×3 + tag ×1 + folder ×2)
+                //   范式: 跟 .photoMetadataUpdateFailed 同源 (V6.376 修正)
+                //   V6.376 + V6.378 = 修正 #7 决策点 5 site 修复候选 (rating ×3 + tag ×1 + folder ×2)
                 self.onReceive(NotificationCenter.default.publisher(for: .photoFolderMoveFailed)) { notification in
                     guard let payload = notification.object as? PhotoFolderMoveError else { return }
                     model.core?.present(GalleryError.photoFolderMoveFailed(operation: payload.operation, folderName: payload.folderName, underlying: payload.underlying))
