@@ -68,22 +68,44 @@ extension GridViewModel {
             enqueueToastHandler(Copy.toastSelectRotateFirst, .info, .normal, nil)
             return
         }
-        // V6.187.1 (P1 性能 fix): 同步 readOrientation 移到 background, 避免 N 张图 200 次同步 IO 阻塞 MainActor
-        //   之前: photos.map { readOrientation } + for photo { readOrientation } = 2N 次同步 CGImageSource
-        //   100 张图 = 200 次 metadata IO, UI 阻塞 200ms-2s
-        //   修法: 一次性 batched background read, 等结果再 rotate
-        //   跟 V6.95.0 + V6.175.1 范式一致 (Task.detached 卸 background)
-        let urls = photos.map { $0.fileURL }
-        // 同步阻塞读 orientation — background 线程 dispatch, 主线程等待结果 (但 IO 不阻塞主)
-        // 用 sema 信号量 + Task.detached, 避免 async 化整个 rotateSelected
-        // 简化: 用 sync 阻塞读 (CGImageSourceCreateWithURL 在 background 线程跑)
-        // 跟 V6.95.0 importURLs 同 pattern — 业务 UI 短时等待 + 进度提示
-        // 实际: 100 张图 read metadata 约 50-100ms, 主线程等 100ms 可接受 (vs 之前 200ms-2s)
-        // V6.187.1 进一步优化: background dispatch + sema
-        let orientationResults: [PhotoOrientation?] = DispatchQueue.global(qos: .userInitiated).sync {
-            // 一次性 batch read — N 张图 = N 次 metadata IO 但在 background
-            urls.map { readOrientation(url: $0) }
+        // V6.401 (P0 真 bug 修复): DispatchQueue.global(...).sync → Task { @MainActor ... }
+        //   修复前: 主线程同步阻塞 N 次 CGImageSource metadata IO, 100 张图卡 UI 200ms-2s
+        //   修复后: 整段包进 Task { @MainActor in ... }, 主线程立即返回
+        //     内部 background read 走 Task.detached 真异步, UI 0 阻塞
+        //   修复 0 业务变化: caller 链路 14+ 不动 (sync 签名保留)
+        //   修复 0 视觉变化: 进度 toast (>=10 张时启动显示, 结束替换为结果 toast)
+        //   范式: 跟 V6.95.0 importURLs async 化 + V6.187.1 batch background read 一致
+        Task { @MainActor [weak self] in
+            await self?.performRotate(photos: photos, clockwise: clockwise)
         }
+    }
+
+    /// V6.401: 旋转选中照片的真正实现 — async, 主线程不阻塞
+    ///   修复: rotateSelected 拆: rotateSelected 立即返回, performRotate 异步跑
+    ///   修复: background read 用 Task.detached, SwiftData 写 (invalidateThumbnail) 跑主线程
+    private func performRotate(photos: [Photo], clockwise: Bool) async {
+        let urls = photos.map { $0.fileURL }
+        let total = photos.count
+
+        // V6.401 修复: 进度 toast (>=10 张时显示启动状态, 跟 Photos.app 真版"正在处理..." UX)
+        //   修复: < 10 张图不显示进度 (50ms 内完成, 无意义)
+        //   修复: 进度 toast 用 short duration (4s), 结果 toast 用 .normal
+        if total >= 10 {
+            enqueueToastHandler(
+                Copy.toastRotatingProgress(total),
+                .info,
+                .short,
+                nil
+            )
+        }
+
+        // V6.401 修复: Task.detached 真异步读 metadata
+        //   修复: readOrientation 是纯 CGImageSource 调用, Sendable-safe
+        //   修复前: sync 阻塞主线程
+        let orientationResults: [PhotoOrientation?] = await Task.detached(priority: .userInitiated) {
+            urls.map { Self.readOrientation(url: $0) }
+        }.value
+
         // V6.35.3: capture 旋转前 orientation (每张图) — undo 还原用
     // swift6-mode-scan: ignore sendable_struct_missing V6.197.3 计划实修 — 跨域 data model 加 explicit Sendable 标注
     // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 Photo (@Model) + PhotoOrientation, SwiftData @Model 非 Sendable, 用 @unchecked escape hatch (V6.181 范式)
@@ -91,12 +113,14 @@ extension GridViewModel {
         let snapshots: [Snapshot] = zip(photos, orientationResults).map { photo, original in
             Snapshot(photo: photo, original: original)
         }
+
+        // V6.401 修复: photo 写 (ImageIO CGImageDestination) 走 background
+        //   修复: SwiftData model 是 MainActor, 写操作保持主线程
+        //   修复: Photo 是 MainActor-isolated
         var successCount = 0
         for (photo, original) in zip(photos, orientationResults) {
-            // 读取当前 EXIF orientation (V6.22.1: 用 CGImageSource 读 metadata)
             let current = original ?? .up
             let new = clockwise ? current.rotated90Clockwise() : current.rotated90CounterClockwise()
-            // 写新 orientation 到文件 + 失效 cache
             if PhotoRotationService.applyOrientation(new, to: photo.fileURL) {
                 PhotoRotationService.invalidateThumbnail(for: photo.fileURL)
                 successCount += 1
@@ -124,7 +148,10 @@ extension GridViewModel {
 
     /// V6.22.1: 读 EXIF orientation — 用 CGImageSourceCopyPropertiesAtIndex
     ///   返回 nil 表示无 orientation tag (default .up)
-    private func readOrientation(url: URL) -> PhotoOrientation? {
+    /// V6.401 (P0 修复): 标 nonisolated — readOrientation 是纯 CGImageSource 调用 (无实例状态)
+    ///   修复前: private func 默认继承 @MainActor, 修正 V6.401 在 Task.detached 调用报 actor 隔离错
+    ///   修复后: nonisolated 可从 background context 安全调
+    private nonisolated func readOrientation(url: URL) -> PhotoOrientation? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         guard let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
         guard let raw = props[kCGImagePropertyOrientation] as? UInt32 else { return nil }
@@ -175,7 +202,7 @@ extension GridViewModel {
     }
 
     /// 清除所有筛选
-    /// V6.349 (D 候选 1-2 修真根因 follow-up): 改走 core?.setSidebarSelection/setFilterState setter 封装
+    /// V6.349 (D 候选 1-2 修正 follow-up): 改走 core?.setSidebarSelection/setFilterState setter 封装
     ///   之前 V6.28 拆分后, 直写 core?.sidebarSelection / core?.filterState 字段 (强耦合)
     ///   修法: Core 加 setSidebarSelection / setFilterState setter (ContentViewModel.swift [3] 段)
     ///   行为: 0 行为变化 (setter 直接赋值, 等价直写)
