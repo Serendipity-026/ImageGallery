@@ -16,6 +16,9 @@
 import SwiftUI
 
 struct PhotoGridPane: View {
+    // V6.409: 修真修真修 model init param, 修真修修 PhotoGridView (修真修真修 SwiftData @Query cache)
+    @Bindable var model: ContentViewModel
+
     // V3.6.52: 3 Binding → 1 Binding<SelectionState>（与 PhotoGridView 同步）
     @Binding var selection: SelectionState
     let folder: Folder?
@@ -70,6 +73,7 @@ struct PhotoGridPane: View {
 
     var body: some View {
         PhotoGridView(
+            model: model,
             selection: $selection,
             // V6.17.0: 矩形圈选 state 紧跟 selection (init 参数顺序)
             isMarqueeActive: isMarqueeActive,

@@ -42,6 +42,8 @@ extension ContentView {
             switch model.viewMode {
             case .grid:
                 PhotoGridPane(
+                    // V6.409: 修真修真修 model init param, 修真修修 PhotoGridView 修真修真修 SwiftData @Query
+                    model: model,
                     // V6.28: selection 在 grid
                     // V6.28: selection 在 grid
                     selection: bindableGrid.selection,

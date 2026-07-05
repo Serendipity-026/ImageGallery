@@ -35,9 +35,14 @@ import UniformTypeIdentifiers
 struct PhotoGridView: View {
     // SwiftData
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Photo.importedAt, order: .reverse) private var allPhotos: [Photo]
-    @Query(sort: \Folder.createdAt, order: .forward) var folders: [Folder]
-    @Query(sort: \Tag.createdAt, order: .forward) var allTags: [Tag]
+    // V6.409: 删 3 @Query (allPhotos/folders/allTags) 改用 model.grid cache
+    //   ContentView 4 @Query 是 source of truth, 推 model.grid.{allPhotos,folders,allTags}
+    //   修真修真修 @Bindable var model: ContentViewModel (init param, PhotoGridPane 修真修)
+    //   收益: 少 3 个 SwiftData @Query 触发 + 少 3 次 .onChange 推送
+    @Bindable var model: ContentViewModel
+    var allPhotos: [Photo] { model.grid.allPhotos }
+    var folders: [Folder] { model.grid.folders }
+    var allTags: [Tag] { model.grid.allTags }
 
     // 视图模式 (启动记忆)
     @AppStorage("viewModeRaw") private var viewModeRaw: String = ViewMode.grid.rawValue
