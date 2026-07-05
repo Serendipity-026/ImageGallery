@@ -14,8 +14,8 @@
 //
 //  V6.404 (P1-1 拆分): 35 字段 + 35 didSet + 35 init reader → 0 didSet + 0 init reader
 //    改用 @UserDefault / @OptionalUserDefault property wrapper:
-//      - 修真根因 35 个 didSet { defaults.set(_, forKey: ...) } boilerplate
-//      - 修真根因 35 段 init reader (if defaults.object(forKey:) != nil { ... } 模式)
+//      - 消除 35 个 didSet { defaults.set(_, forKey: ...) } boilerplate
+//      - 消除 35 段 init reader (if defaults.object(forKey:) != nil { ... } 模式)
 //      - Settings.swift 388 → 210 行 (净 -178, 收口 ~46%)
 //    行为零变化:
 //      - wrapper wrappedValue get 缺 key 走 defaultValue (跟 field 默认值等价)
@@ -113,7 +113,7 @@ final class UserSettings {
 
     // MARK: - V6.21.0 (Phase 1.1 UX polish): 用户偏好 (V6.169.1: 10 stored 从 +Other.swift + 1 stored 从 +Bookmark.swift 搬回)
     /// V6.16 (P0 #2): 滚动锚点 photo ID — date group / smart folder 切换时保留位置
-    /// V5.55-2: 空字符串当 nil 处理 (修真根因 修真根因)
+    /// V5.55-2: 空字符串当 nil 处理避免脏数据
     @OptionalUserDefault(UserDefaultsKeys.scrollAnchorPhotoID)
     var scrollAnchorPhotoID: String?
 
@@ -235,7 +235,7 @@ final class UserSettings {
     //   1) 注入 defaults 到每个 wrapper (declaration 阶段用 .standard, 这里统一替换)
     //   2) legacy 升级 — importLocationBookmark 从 deprecated 旧 string 升级 (V6.95.2)
     //
-    // 修真根因: 修真根因 35 段 init reader
+    // 改造要点: 消除 35 段 init reader
     //   wrapper 内部 get 时自动读 UserDefaults (declaration 默认值, 替换后立刻走注入的 defaults)
     //   didSet 全部消失 (wrapper setter 自动 defaults.set 同步)
     //

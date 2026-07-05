@@ -16,7 +16,7 @@
 //  兼容性:
 //    - V6.12 收尾 ②: UserDefaults 实例注入 (测试 isolated suite)
 //      wrapper init 接受 defaults 参数, 默认 .standard
-//    - V5.58-1: 修真根因 init() 修真根因 UserDefaults
+//    - V5.58-1: 加 init() 从 UserDefaults 读 — 修 V5.52-2 漏的 init-from-UserDefaults
 //      wrapper 内部 get/set 自动走 UserDefaults, 外部 0 感知
 //
 //  行为零变化: 跟旧 didSet + init reader 完全等价
