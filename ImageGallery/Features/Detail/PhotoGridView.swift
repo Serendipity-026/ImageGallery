@@ -37,7 +37,7 @@ struct PhotoGridView: View {
     @Environment(\.modelContext) private var modelContext
     // V6.409: 删 3 @Query (allPhotos/folders/allTags) 改用 model.grid cache
     //   ContentView 4 @Query 是 source of truth, 推 model.grid.{allPhotos,folders,allTags}
-    //   修真修真修 @Bindable var model: ContentViewModel (init param, PhotoGridPane 修真修)
+    //   新增 @Bindable var model: ContentViewModel (init param, 由 PhotoGridPane 传入)
     //   收益: 少 3 个 SwiftData @Query 触发 + 少 3 次 .onChange 推送
     @Bindable var model: ContentViewModel
     var allPhotos: [Photo] { model.grid.allPhotos }

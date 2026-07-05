@@ -42,7 +42,7 @@ extension ContentView {
             switch model.viewMode {
             case .grid:
                 PhotoGridPane(
-                    // V6.409: 修真修真修 model init param, 修真修修 PhotoGridView 修真修真修 SwiftData @Query
+                    // V6.409: 新增 model init param, 转发给 PhotoGridView (改用 SwiftData @Query cache)
                     model: model,
                     // V6.28: selection 在 grid
                     // V6.28: selection 在 grid
