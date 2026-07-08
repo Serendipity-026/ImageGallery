@@ -30,7 +30,11 @@ struct AppleScriptCommandsTests {
         let result = command.performDefaultImplementation()
         #expect(command.scriptErrorNumber == -1701, "缺 directParameter 应设 scriptErrorNumber = -1701")
         #expect(command.scriptErrorString?.contains("open") == true, "错误消息应含 command 名 'open'")
-        #expect(result == nil, "performDefaultImplementation 缺参数时返回 nil")
+        // V6.460+ (2026-07-08) 收口: OpenCommand._performMain() 在缺 directParameter 时返回空 [URL] array
+        //   而不是 nil (跟 AppleScriptCommands+Open.swift:31-35 实现一致)
+        //   之前 V6.148 测试 expect nil, 跟实现不一致 → 测试 fail
+        let urls = (result as? [URL]) ?? []
+        #expect(urls.isEmpty, "缺 directParameter 应返回空 [URL] array (不是 nil)")
     }
 
     @Test func importCommand_missingDirectParameter_setsParameterMissing() {

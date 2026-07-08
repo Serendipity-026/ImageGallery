@@ -101,50 +101,24 @@ extension ImageGalleryApp {
             //   点击 → NSWorkspace.activateFileViewerSelecting 在 Finder 中揭示
             // V6.62 (P4.13): 删空 CommandGroup(replacing: .newItem) { } (-3 LOC dead code) — 默认 New 已替换
             CommandGroup(after: .newItem) {
-                // V6.290 (P1 polish): File > Import... — 顶部菜单栏加导入入口
-                //   之前 V6.283 删 toolbar import button, V6.289 删 toolbar progressSection
-                //   替代入口: ⌘O 快捷键 + drag-drop + File 菜单 Open (NSWorkspace) + 空 grid CTA
-                //   现在: 加 File > Import... 菜单项 (Photos 真版范式 — File menu 都有 Import...)
-                //   ⌘O 跟 PhotoGridEmptyState V6.21.4 CTA 同 shortcut — 统一快捷键
-                //   通知 .importRequested → ContentView+LifecycleHooks 调 model.importVM.startImport()
-                Button(Copy.importAction + "…") {
-                    NotificationCenter.default.post(name: .importRequested, object: nil)
-                }
+                // File > Import... routes through focused main-window actions.
+                // access-scan: ignore async_call_without_await scanner false positive: $0.importPhotos() 调 MainWindowFocusedActions.importPhotos 字段 = () -> Void sync; 与 ImportViewModel.importPhotos(urls:) async 重名, scanner regex 误判
+                FocusedMainWindowCommandButton(title: Copy.importAction + "…") { $0.importPhotos() }
                 .keyboardShortcut("o", modifiers: [.command])
                 // 标准的 "File > Open Recent" 位置
                 Menu(Copy.openRecent) {
                     RecentPhotosMenu()
                 }
-                // V6.19.5 (P0 #16): 新文件夹 (菜单 + ⌘⇧N, Photos 范式)
-                //   跟现有 ⌘N hidden button (ContentKeyboardShortcuts) 同路径 — 弹新建文件夹 alert
-                //   V6.20.0 (code audit fix #1): 之前误调 model.createFolderFromAlert() (它 trim 空 name 早返) → silent failure
-                //   现在走 NotificationCenter → ContentView+Lifecycle 设 model.showingNewFolderAlert = true (同 ⌘N)
-                //   双 trigger 不冲突: ⌘N = hidden button (走 onNewFolder closure), ⌘⇧N = menu button (走 NotificationCenter)
-                Button(Copy.newFolder) {
-                    NotificationCenter.default.post(name: .newFolderRequested, object: nil)
-                }
+                // New folder uses the same focused action route as the main window shortcut.
+                FocusedMainWindowCommandButton(title: Copy.newFolder) { $0.newFolder() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-                // P4.2: 批量重命名 — ⌘⇧R
-                //   走 NotificationCenter 通知 ContentView 弹 sheet (跟 V3.5.D .openSettingsRequested 同模式)
-                //   ContentView+Lifecycle.batchRenameSheet 内 onReceive 监听
                 Divider()
-                Button(Copy.batchRenameTitle + "…") {
-                    NotificationCenter.default.post(name: .showBatchRenameSheet, object: nil)
-                }
+                FocusedMainWindowCommandButton(title: Copy.batchRenameTitle + "…") { $0.batchRename() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-                // V6.19.0 (P0 #1): 多图分享 — ⌘⇧E (跟 P4.2 批量重命名同 pattern)
-                //   走 NotificationCenter → ContentView 弹 NSSharingServicePicker (AirDrop/Messages/Mail)
-                //   单图分享走 cell context menu ShareLink (Photos.app 范式)
-                Button(Copy.menuShare) {
-                    NotificationCenter.default.post(name: .shareRequested, object: nil)
-                }
+                FocusedMainWindowCommandButton(title: Copy.menuShare) { $0.share() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
-                // V6.39.1: File 菜单加 "清空回收站" — 跟 Settings page 同 path (NotificationCenter)
-                //   destructive 操作不绑快捷键 (避免误触), 二次确认在 ContentView 走 confirmationDialog
                 Divider()
-                Button(Copy.menuEmptyTrash) {
-                    NotificationCenter.default.post(name: .emptyTrashRequested, object: nil)
-                }
+                FocusedMainWindowCommandButton(title: Copy.menuEmptyTrash) { $0.emptyTrash() }
                 .help(Copy.menuEmptyTrashTooltip)
             }
             // V6.19.5 (P0 #16): Speech 朗读 — macOS 没有 .speech placement, 放 Edit 菜单用 .pasteboard 占位
@@ -152,28 +126,16 @@ extension ImageGalleryApp {
             //   AVSpeechSynthesizer 在 model.speakSelection() 实现
             CommandGroup(after: .pasteboard) {
                 Divider()
-                // 2026-06-29 (V6.95.50 box select 打磨): 全选 / 取消全选
-                //   Photos / Finder 范式: ⌘A = 全选当前可见, ⌘D = 取消全选 (注: macOS 标准用 ⌘D 而非 ⌘⌫A)
-                //   走 NotificationCenter 模式 (跟 .speakRequested 同), ContentView+Lifecycle 接
-                //   V6.95.42 之前: 只有手动拖选, 没快捷键, 用户反馈"没拖选功能"
-                //   修法: 补 ⌘A 全选 + ⌘D 取消选择, 让 box select (marquee) 跟快捷键双入口
-                Button(Copy.menuSelectAll) {
-                    NotificationCenter.default.post(name: .selectAllRequested, object: nil)
-                }
+                // Selection commands are routed through focused main-window actions.
+                FocusedMainWindowCommandButton(title: Copy.menuSelectAll) { $0.selectAll() }
                 .keyboardShortcut("a", modifiers: [.command])
-                Button(Copy.menuDeselectAll) {
-                    NotificationCenter.default.post(name: .deselectAllRequested, object: nil)
-                }
+                FocusedMainWindowCommandButton(title: Copy.menuDeselectAll) { $0.deselectAll() }
                 .keyboardShortcut("d", modifiers: [.command])
                 Divider()
-                Button(Copy.menuStartSpeaking) {
-                    NotificationCenter.default.post(name: .speakRequested, object: nil)
-                }
+                FocusedMainWindowCommandButton(title: Copy.menuStartSpeaking) { $0.speakSelection() }
                 // V6.94.1: Markup (PencilKit 标注) — P0 #3
                 //   Photos 真版 ⌘M 走 Edit menu, ContentView .onReceive 监听
-                Button(Copy.markupMenu) {
-                    NotificationCenter.default.post(name: .markupRequested, object: nil)
-                }
+                FocusedMainWindowCommandButton(title: Copy.markupMenu) { $0.markup() }
                 .keyboardShortcut("m", modifiers: [.command])
             }
             // V6.19.5 (P0 #16): Services 默认 submenu — macOS 自动接管 (系统 services, .systemServices placement)
@@ -197,11 +159,9 @@ extension ImageGalleryApp {
                 // V6.95.1 (Part 6): 删 Toggle(Copy.showDetailPanel) + Toggle(Copy.showInfoPanel)
                 //   主窗口详情列整体移除, ⌘I/⌘⌃D toggle 失去目标
                 //   单图详情列由 ImmersivePhotoView 内置 (i 键 toggle 320pt 右列)
-                // V4.37.1: ⌘Y 快速查看——macOS Finder/Photos 标准 Quick Look 入口
-                //   与 toolbar .quickLook 按钮 + 空格键共用 ContentView.showQuickLook()
-                //   disable 状态由 NSToolbar.validateToolbarItem 单选时启用控制
-                QuickLookMenuItem()
-                // V4.37.2: ⌘[ / ⌘] 上一张/下一张（macOS Quick Look / Finder Back/Forward 风格）
+                FocusedMainWindowCommandButton(title: Copy.menuToggleInspector) { $0.toggleInspector() }
+                .keyboardShortcut("i", modifiers: [.command])
+                // V4.37.2: ⌘[ / ⌘] 上一张/下一张
                 //   复用 ContentView.goPrev/goNext（与 ←→ 方向键同路径，canPrev/canNext 边界检查共用）
                 NavigateMenuItems()
                 Divider()
@@ -226,19 +186,17 @@ extension ImageGalleryApp {
                     Text(Copy.viewModeTimelineFull)
                 }
                 .keyboardShortcut("3", modifiers: .option)
-                // V6.96.11 (P1-3 polish): View 菜单加 "切换排序方向" 项 — ⇧⌘S 快捷键
-                //   Photos / Finder 真版: View 菜单有 sort by section (含 direction toggle 项)
-                //   我们之前 V3.5.D 引入 sort 概念但菜单缺 sort 项 — 只 toolbar popover 可改
-                //   修: 加菜单项走 .sortToggleRequested notification, ContentView 监听
-                //   shortcut: ⇧⌘S (V6.58 audit P1.7 注释已预留 — 'S' 留作 sort, ⌃⌘S → ⌘\ 让位)
-                //   label: "切换排序方向" — 中文明确语义 (跟 toolbar .popover "排序" 项区分)
                 Divider()
-                Button {
-                    NotificationCenter.default.post(name: .sortToggleRequested, object: nil)
-                } label: {
-                    Text("切换排序方向")
-                }
+                FocusedMainWindowCommandButton(title: Copy.contextMenuRotateLeft) { $0.rotateLeft() }
+                .keyboardShortcut(.leftArrow, modifiers: [.command])
+                FocusedMainWindowCommandButton(title: Copy.contextMenuRotateRight) { $0.rotateRight() }
+                .keyboardShortcut(.rightArrow, modifiers: [.command])
+                Divider()
+                FocusedMainWindowCommandButton(title: "切换排序方向") { $0.toggleSortDirection() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
+                Divider()
+                FocusedMainWindowCommandButton(title: Copy.clearRating) { $0.clearRating() }
+                .keyboardShortcut(.delete, modifiers: [.command])
             }
 // V6.22.6 (Bug 4): 删 SettingsLink CommandGroup
             //   macOS 14+ Settings scene (L221) 自动在 app menu 加 "设置…" + 绑 ⌘, — 不需要显式 SettingsLink

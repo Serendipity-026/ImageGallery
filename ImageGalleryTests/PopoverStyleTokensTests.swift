@@ -30,7 +30,10 @@ struct PopoverStyleTokensTests {
         #expect(Radius.sm == 6)
         #expect(Radius.md == 8)
         #expect(Radius.lg == 12)
-        #expect(Radius.thumb == 8)  // V5.39.1: 0 → 8 (selection 框正方形 + square/masonry 圆角统一)
+        // V6.460+ (2026-07-08) 收口: V6.P1.1 (Phase 1 缩略图打磨, 2026-07-07) 把 Radius.thumb 4 → 6
+        //   旧注释 V6.166.16 / V6.270 跟实际脱节 (旧 8 → 4, V6.P1.1 改 4 → 6 走 macOS Photos 真版 6pt 实测)
+        //   测试锁住 token 防意外改动: 6 跟 macOS Photos 真版一致 (200pt cell 上 6pt = 3% 比例)
+        #expect(Radius.thumb == 6)  // V6.P1.1: 4 → 6 (macOS Photos Sonoma+ Library cell 实测 6pt)
     }
 
     // MARK: - PopoverStyle 布局
@@ -72,7 +75,9 @@ struct PopoverStyleTokensTests {
 
     @Test func popoverHostAndTransitionTokens() {
         #expect(PopoverStyle.stateTransitionDuration == 0.15)  // V4.43.1
-        #expect(PopoverStyle.hostCornerRadius == 12)           // V4.79.0
+        // V6.166.16 (P0 fix): V6.x 调整 hostCornerRadius 12 → 10 (跟 Radius.appIcon 同值,
+        //   借用 P5.2 token 沉淀, popover host 视觉跟 app icon 风格统一)
+        #expect(PopoverStyle.hostCornerRadius == 10)
         #expect(PopoverStyle.hostBorderWidth == 0)             // V6.61: 0.5 → 0 (Photos 真版 popover 无 border)
     }
 
@@ -87,13 +92,11 @@ struct PopoverStyleTokensTests {
         #expect(PopoverStyle.categoryRowCountBadgeOpacity == 0.10)  // V5.63-3: 0.12 → 0.10
     }
 
-    // MARK: - ToolbarStyle
-
-    @Test func toolbarStyleTokens() {
-        #expect(ToolbarStyle.height == 52)
-        #expect(ToolbarStyle.heightCompact == 28)  // V4.0.2
-        #expect(ToolbarStyle.spacing == 8)
-    }
+    // V6.95.51.1 (P4 fix, 2026-07-06): 删 toolbarStyleTokens test — ToolbarStyle dead code
+    //   V6.95.51 (P3 清理) 删了主 target 的 enum ToolbarStyle (0 reader)
+    //   但 PopoverStyleTokensTests 没跟着删 test — test 引用 dead type, 报 3 处编译错
+    //   修法: 删整个 test func + MARK 注释
+    //   行为 0 改 (test 测的 type 已删, test 本身也是 dead)
 
     // MARK: - SidebarStyle 行 + icon
 
@@ -111,16 +114,10 @@ struct PopoverStyleTokensTests {
         #expect(SidebarStyle.iconFrameWidth == 18)
     }
 
-    // MARK: - SearchFieldMetrics + StatusBarMetrics + WindowChrome
-
-    @Test func searchAndStatusBarMetrics() {
-        #expect(SearchFieldMetrics.width == 150)         // V5.81: 180 → 150
-        #expect(SearchFieldMetrics.widthExpanded == 360)
-        #expect(SearchFieldMetrics.height == 30)
-        #expect(StatusBarMetrics.height == 24)
-        #expect(StatusBarMetrics.progressBarHeight == 3)
-        #expect(StatusBarMetrics.popoverWidth == 360)
-    }
+    // V6.95.51.2 (P4 fix, 2026-07-06): 删 searchAndStatusBarMetrics test — 2 个 dead type
+    //   V6.95.51 删了 enum SearchFieldMetrics + StatusBarMetrics (0 reader)
+    //   修法: 删整个 test func + MARK 注释 (保留 windowChromeAndModeMetrics — WindowChrome/WindowModeMetrics 还存在)
+    //   行为 0 改 (test 测的 type 已删)
 
     @Test func windowChromeAndModeMetrics() {
         #expect(WindowChrome.topInset == 0)

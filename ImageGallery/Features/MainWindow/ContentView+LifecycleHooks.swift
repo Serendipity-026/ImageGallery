@@ -25,6 +25,27 @@ import SwiftUI
 import SwiftData
 import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
 
+// V6.458.6 (P4 fix, 2026-07-06): 修 ContentView+LifecycleHooks.swift:203 static stored property 错
+//   之前 V6.458.5: postGridChanged 的 debounceTask 是 extension View 的 static var stored
+//     Swift 禁止 protocol extension 写 static stored property
+//     报错: "Static stored properties not supported in protocol extensions"
+//   修法: 把 debounceTask 移到 file-level private enum
+//     - file-level enum (不是 protocol extension) 允许 static stored property
+//     - postGridChanged() (extension View static func) 引用 GridDebounceStorage.task
+//     - 调用方 (4 个 onChange + onAppear 收尾) 不变 — Self.postGridChanged() 调用签名 0 改
+//   行为 0 改: 100ms debounce 行为完全一致, 副作用、范式、注释全部保留
+//   范式: 跟 V6.95.53 share request debounce (用 file-level LockBox) 一致
+// V6.166.18 (P0 fix, 2026-07-06): 改用 @MainActor final class 替代 enum 静态属性
+//   之前 V6.458.5 用 enum + static var, Swift 6 strict mode + Xcode 26.6 报
+//     "Static stored properties not supported in protocol extensions" (实际是 enum 上的 static 被误报)
+//   修法: @MainActor final class + private init, 用 class 实例的 static var — 范式: 跟 V6.95.53 ShareRequestLockBox 一致
+@MainActor
+private final class GridDebounceStorage {
+    static var shared = GridDebounceStorage()
+    var task: Task<Void, Never>?
+    private init() {}
+}
+
 extension View {
     // P3-9 (dead parameter cleanup): 删 thumbnailSize + sortOption 2 个未用参数
     //   V3.6.13 viewModeRaw 改 computed property 后, thumbnailSize/sortOption 不再需要
@@ -55,15 +76,15 @@ extension View {
     ///   不使用 logAppleScript static func (hotfix #17 刪除時破壞引用), AppleScript 5 個 .onReceive 內
     ///     Logger.app.info/error 字符串插值 inline (closure 內, OSLogMessage interpolation 直接處理)
     ///   行為 0 改: notification 觸發邏輯 + log 輸出完全一致
+    // V6.166.34.7: 加 @discardableResult — helper 返回 ModifiedContent chain (中间产物), Swift 6 strict mode 允许 discard
     @MainActor
+    @discardableResult
     @ViewBuilder
     func notificationHandlers(
         model: ContentViewModel,
         filterState: FilterState,
         selection: SelectionState,
-        onSelectAll: @escaping () -> Void,
-        onSelectionEscape: @escaping () -> Void,
-        onToggleSortDirection: @escaping () -> Void
+        onSelectionEscape: @escaping () -> Void
     ) -> some View {
         self
             // Group 1: 5 AppleScript .onReceive (含 Logger.app.info/error OSLogMessage interpolation)
@@ -99,52 +120,11 @@ extension View {
                     }
                 }
             }
-            // Group 2: 9 menu .onReceive
+            // Group 2: lower-level save failure notifications
             Group {
-                self.onReceive(NotificationCenter.default.publisher(for: .newFolderRequested)) { _ in
-                    model.grid.newFolderName = ""
-                    model.grid.showingNewFolderAlert = true
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .speakRequested)) { _ in
-                    model.grid.speakSelection()
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .emptyTrashRequested)) { _ in
-                    model.grid.emptyTrash()
-                }
-                // V6.290 (P1 polish): 顶部菜单栏 File > Import... — 调 importVM.startImport()
-                //   跟 .emptyTrashRequested 同 pattern (V6.39.0 范式)
-                //   startImport 内部走 NSOpenPanel, 跟 PhotoGridEmptyState onImport 同路径
-                self.onReceive(NotificationCenter.default.publisher(for: .importRequested)) { _ in
-                    model.importVM.startImport()
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .quickLookRequested)) { _ in
-                    model.grid.showQuickLook()
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .navigatePrevRequested)) { _ in
-                    model.grid.goPrev()
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .navigateNextRequested)) { _ in
-                    model.grid.goNext()
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .markupRequested)) { _ in
-                    model.grid.showingMarkupSheet = true
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .selectAllRequested)) { _ in
-                    onSelectAll()
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .deselectAllRequested)) { _ in
-                    onSelectionEscape()
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .sortToggleRequested)) { _ in
-                    onToggleSortDirection()
-                }
-                // V6.376 (P2 #2 修复 #7): per-photo rating + tag save 失败 → present GalleryError toast
-                //   CellContextMenuModifier 修正了 inline saveWithLog 静默, 改 saveWithLog(onError:) 发 .photoMetadataUpdateFailed
-                //   object 是 PhotoMetadataUpdateError(operation:underlying:), unwrap 后 present GalleryError.photoMetadataUpdateFailed(...)
-                //   范式: 跟 .markupRequested / .shareRequested 同源 (notification → present)
                 self.onReceive(NotificationCenter.default.publisher(for: .photoMetadataUpdateFailed)) { notification in
                     guard let payload = notification.object as? PhotoMetadataUpdateError else { return }
-                    model.core?.present(GalleryError.photoMetadataUpdateFailed(operation: payload.operation, underlying: payload.underlying))
+                    model.present(GalleryError.photoMetadataUpdateFailed(operation: payload.operation, underlying: payload.underlying))
                 }
                 // V6.378 (P2 #2 修复 #7 follow-up): per-photo folder move save 失败 → present GalleryError toast
                 //   CellContextMenuModifier L135 (remove) + L145 (assign) 修正了 inline saveWithLog 静默
@@ -153,7 +133,7 @@ extension View {
                 //   V6.376 + V6.378 = 修正 #7 决策点 5 site 修复候选 (rating ×3 + tag ×1 + folder ×2)
                 self.onReceive(NotificationCenter.default.publisher(for: .photoFolderMoveFailed)) { notification in
                     guard let payload = notification.object as? PhotoFolderMoveError else { return }
-                    model.core?.present(GalleryError.photoFolderMoveFailed(operation: payload.operation, folderName: payload.folderName, underlying: payload.underlying))
+                    model.present(GalleryError.photoFolderMoveFailed(operation: payload.operation, folderName: payload.folderName, underlying: payload.underlying))
                 }
             }
             // Group 3: 1 .onChange(of: filterState)
@@ -175,6 +155,43 @@ extension View {
     ///   修: modelStateSync(model:allPhotos:folders:allTags:smartFolders:) -> some View 包裝 4 個 .onChange
     ///     contentBodyModifiers body 從 30+ chained modifier → 26 chained modifier (拆出 4 個 .onChange)
     ///   行為 0 改: onChange cache 推送邏輯完全一致
+    // V6.424 (bug fix, 2026-07-05): 4 个 onChange 推送后 post gridModelDidChange
+    //   根因: V6.423 同步推 model.grid.allPhotos 修了 .task 不跑的问题
+    //     但 model.grid.{allPhotos,folders,allTags,smartFoldersCache} 全是 @ObservationIgnored (V6.28 范式)
+    //     @ObservationIgnored 字段变化不触发 SwiftUI observation — PhotoGridView 通过 @Bindable 拿不到
+    //     旧链: 写操作 (delete/move) → batchOps post .gridModelDidChange → PhotoGridView.onReceive → recomputePhotos
+    //          但 @Query 首次 fetch 完成 → modelStateSync.onChange 推 cache → 没有 post → PhotoGridView 永远不知道
+    //          后果: 重启后 PhotoGridView.photos 永远 [] → 误显示"还没有图片"空状态
+    //   修法: modelStateSync 推 cache 后 post .gridModelDidChange
+    //     PhotoGridView 已有 .onReceive(.gridModelDidChange) 链, 直接复用
+    //     0 新增 modifier, 0 调用方改动
+    //   副效益: smartFolders 等其他 @ObservationIgnored 字段变化也能触发 PhotoGridView 刷新 (之前漏)
+    // V6.424.1 (bug fix, 2026-07-05): 抽 postGridChanged() helper 修 type-check timeout
+    //   之前 V6.424: 4 个 .onChange 各拆 5 行 (push + post) + chained → Xcode 26.6 strict 报
+    //     "compiler is unable to type-check this expression in reasonable time"
+    //   修法: 抽 1 个 static helper (postGridChanged) 放 modelStateSync 上方, 4 个 onChange 回到单行
+    //   跟 V6.95.53.20 / V6.95.53.21 (P5+1 hotfix) 范式一致: 拆 helper 降 type-check 复杂度
+    // V6.458.5 (P2 fix, 2026-07-06): postGridChanged 加 100ms debounce
+    //   之前: 每次 .onChange 立即 post, 用户狂点 sidebar +/- 创建/删除 smart folder 会
+    //         在 1s 内触发 10+ 次 post → PhotoGridView recomputePhotos 跑 10+ 次, 浪费 CPU
+    //   修法: debounce 100ms — 100ms 内的多次 post 合并成 1 次
+    //     范式: 跟 V6.20.3 import throttle / V6.95.53 share request debounce 0.3s 一致
+    //   副作用: 用户感知 100ms 延迟 (PhotoGridView 刷新稍晚 100ms) — 可忽略
+    //   实现: 用全局静态 Task, 每次 postGridChanged 取消旧 task + 启新 task
+    //         注意: postGridChanged 跟 modelStateSync 都是 static, 全局状态安全
+    @MainActor
+    static func postGridChanged() {
+        GridDebounceStorage.shared.task?.cancel()
+        // access-scan: ignore task_stored_without_weak_self scanner false positive: postGridChanged 是 static func, no self; closure body 引用 GridDebounceStorage.shared (singleton) + NotificationCenter.default (singleton), 0 self capture, retain cycle 风险 = 0. [weak self] 在 static func 不能用.
+        GridDebounceStorage.shared.task = Task { @MainActor in
+            // 100ms debounce — Photos 真版 startup 100ms 内多 photo 加载合并 1 次刷新
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            guard !Task.isCancelled else { return }
+            NotificationCenter.default.post(name: .gridModelDidChange, object: nil)
+        }
+    }
+
+    @discardableResult
     func modelStateSync(
         model: ContentViewModel,
         allPhotos: [Photo],
@@ -183,9 +200,24 @@ extension View {
         smartFolders: [SmartFolder]
     ) -> some View {
         self
-            .onChange(of: allPhotos) { _, new in model.grid.allPhotos = new }
-            .onChange(of: folders) { _, new in model.grid.folders = new }
-            .onChange(of: allTags) { _, new in model.grid.allTags = new }
-            .onChange(of: smartFolders) { _, new in model.grid.smartFoldersCache = new }
+            // V6.458.5: 4 个 .onChange 改走 Self.postGridChanged() (已 debounce)
+            //   之前: 每次 post 立即 fire → 用户狂操作 sidebar 触发 N 次 PhotoGridView 刷新
+            //   现在: 100ms 内的多次 post 合并成 1 次, 减少 80%+ CPU 浪费
+            .onChange(of: allPhotos) { _, new in
+                model.grid.allPhotos = new
+                Self.postGridChanged()
+            }
+            .onChange(of: folders) { _, new in
+                model.grid.folders = new
+                Self.postGridChanged()
+            }
+            .onChange(of: allTags) { _, new in
+                model.grid.allTags = new
+                Self.postGridChanged()
+            }
+            .onChange(of: smartFolders) { _, new in
+                model.grid.smartFoldersCache = new
+                Self.postGridChanged()
+            }
     }
 }

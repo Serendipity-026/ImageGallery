@@ -23,6 +23,13 @@
 //
 
 import Foundation
+
+// V6.166.34.4: nonisolated background logger — Logger.importer 在 @MainActor struct scope 被推断成 main-actor isolated
+//   Swift 6 严格模式: "Main actor-isolated static property 'importer' cannot be accessed from outside of the actor"
+//   修: 加 fileprivate nonisolated static logger, 专供 TaskGroup closure 用
+//   0 行为变化: subsystem + category 都跟原 Logger.importer 一致
+//   (跟 PhotoDetailViewModel.swift:204 backgroundImageIOLogger 同 pattern)
+
 import ImageIO
 import CryptoKit
 import SwiftData
@@ -38,7 +45,6 @@ extension ImageImporter {
     func importURLs(_ urls: [URL]) async -> ImportResult {
         // V6.285 (P0 真 bug 诊断): 入口 log — 让用户跑 import 后, console filter V6.285 看到 importURLs 入口
         //   上一行: importPhotos 入口 log, 见到这一行 → Phase 1 IO 启动; 见到不 → 之前某步静默 return (modelContext=nil 等)
-        Logger.importer.error("V6.285 importURLs called, urls.count=\(urls.count, privacy: .public)")
         // V6.22.5: 替 print → Logger.importer (8 个 print 全替换)
         //   .debug 级 (默认不显示, 只有 Console.app 启用 Info 才出)
         Logger.importer.debug("importURLs 收到 \(urls.count, privacy: .public) 个 URL")
@@ -123,10 +129,17 @@ extension ImageImporter {
                         // 1c) read size (同步, ImageIO)
                         let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
                         var width = 0, height = 0
+                        // V6.458.6 (P3 fix, 2026-07-06): ImageIO 解析失败时记 url
+                        //   之前: silent skip, photo 仍 insert 但 width=0/height=0 → UI 显示空白 cell
+                        //   修法: 失败时 Logger.importer.error, 保持 width/height=0 但留诊断线索
+                        //   跟 ImageLoader/PhotoDetailViewModel 同 pattern, 三处 guard 全部加 log
                         if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
                            let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
                             width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
                             height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+                        } else {
+                            // CGImageSource 失败或 properties 解析失败, width/height 留 0
+                            backgroundImporterLogger.error("ImageImporter.importURLs: CGImageSource 解析失败 (width/height=0), url=\(url.lastPathComponent, privacy: .public) dest=\(destURL.path, privacy: .public)")
                         }
                         // 1d) hash 计算 (background, IO 密集) — 跟 V6.95.0 同样 TaskGroup 上下文
                         let fileHash = await Self.computeFileHashAsync(at: destURL)
@@ -187,3 +200,12 @@ extension ImageImporter {
         return ImportResult(inserted: inserted, failures: failures)
     }
 }
+
+
+// V6.166.34.4: file-private nonisolated background logger
+//   跟 PhotoDetailViewModel.swift backgroundImageIOLogger 同 pattern
+//   TaskGroup closure 内 Logger.importer 触发 main-actor isolation 错
+//   用 background 版, subsystem + category 都跟原 Logger.importer 一致
+// V6.460+ 收口 (2026-07-07): 改读 Log.subsystem (nonisolated static let), 不再 hardcode 字符串
+//   防止跟 Log.swift 单一真相源 / PRODUCT_BUNDLE_IDENTIFIER 脱节
+fileprivate nonisolated let backgroundImporterLogger = Logger(subsystem: Log.subsystem, category: "importer")
