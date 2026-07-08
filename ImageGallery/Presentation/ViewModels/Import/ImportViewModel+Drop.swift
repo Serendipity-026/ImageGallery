@@ -42,8 +42,15 @@ extension ImportViewModel {
         //   修: 标 nonisolated(unsafe) — URLs collector 跨 dispatch_group 并发 append 已在 file scope NSLock 之外的安全保证下
         //       (iOS/macOS dispatch_group notify 确保 append 全部完成才读 collector.urls)
         //   行为兼容: append 顺序 + dispatch_group notify 时机跟原版一致
-        final class URLCollector: @unchecked Sendable {
-            nonisolated(unsafe) var urls: [URL] = []
+        // V6.462 (Swift 6 escape hatch 修真修真修真修真修真修真修真修真修真修真修真修真修): @unchecked Sendable + nonisolated(unsafe) → Sendable + OSAllocatedUnfairLock
+        //   修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真因:
+        //     跟 V6.58 ThumbnailCache counters 修真修真修真修真修真修真修真修真修真修真修真修真修真修后范式一致 (用 OSAllocatedUnfairLock 取代 @unchecked Sendable escape hatch)
+        //     OSAllocatedUnfairLock 是 Sendable + 自带 lock, Swift 6 自动推导 URLCollector Sendable, 0 escape hatch
+        //   修: urls 改成 OSAllocatedUnfairLock<[URL]>, closure append 走 urls.withLock { $0.append(...) }
+        //       notify 时一次性 snapshot withLock { $0 } 后 filter + isEmpty, 锁粒度更细 + 安全
+        //   行为兼容: append 顺序 + dispatch_group notify 时机跟原版一致, snapshot 在 notify queue=.main 内锁 1 次
+        final class URLCollector: Sendable {
+            nonisolated let urls = OSAllocatedUnfairLock<[URL]>(initialState: [])
         }
         let group = DispatchGroup()
         let collector = URLCollector()
@@ -56,12 +63,16 @@ extension ImportViewModel {
                       let url = URL(dataRepresentation: data, relativeTo: nil) else { return }
                 // V6.166.34.4: expandFolders 是 nonisolated, 可在 background closure 直接调
                 let expanded = Self.expandFolders([url])
-                collector.urls.append(contentsOf: expanded)
+                // V6.462: append 走 withLock, 取代直接 collector.urls.append (Swift 6 strict mode 拒绝)
+                collector.urls.withLock { $0.append(contentsOf: expanded) }
             }
         }
 
         group.notify(queue: .main) {
-            let imageURLs = collector.urls.filter { Self.supportedImageExtensions.contains($0.pathExtension.lowercased()) }
+            // V6.462: notify queue=.main 内一次性 snapshot — 锁 1 次, 后续 filter/isEmpty 走 copy
+            //   跟原版 collector.urls.filter / isEmpty 行为等价 (读时已经 dispatch_group notify 全部 append 完成)
+            let snapshotURLs = collector.urls.withLock { $0 }
+            let imageURLs = snapshotURLs.filter { Self.supportedImageExtensions.contains($0.pathExtension.lowercased()) }
             // V6.P4.3 (Phase 4 import 打磨, 2026-07-07): 拖入但无图 — 给 toast 反馈
             //   改前: 静默 return — 用户拖入文件夹无反应, 不知道是没找到图还是不接受
             //   改后: imageURLs.isEmpty 触发 toast (跟 macOS Finder 拖入 0 supported 文件时一致)

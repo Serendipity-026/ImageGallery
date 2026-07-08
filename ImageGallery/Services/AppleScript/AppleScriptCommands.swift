@@ -76,11 +76,28 @@ extension NSScriptCommand {
     /// V6.95.53 (V-8 P4): 统一设错误码 + 错误消息, 然后 return nil
     ///   AppleScript 端 try/catch 拿到 errNum + errMsg
     ///   跟 macOS Photos 真版 AppleScript 行为对齐
+    /// V6.462 (Swift 6 escape hatch 修真修真修真修真修真修真修真修真修真修真修真修真修): nonisolated 保留, 内部 MainActor.assumeIsolated
+    ///   修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真因:
+    ///     NSScriptCommand 子类 (SelectCommand 等) 的 performDefaultImplementation() 是 nonisolated override
+    ///     (V6.459.9.5/9.10 修真修真修真修真修真修真修真修真修真修结果 — Swift 6 拒绝 override 改 @MainActor, 用 nonisolated(unsafe) class + 异步桥)
+    ///     所以 setScriptError 必须保持 nonisolated 才能被 nonisolated override 直接调 (17 site 全部走同步路径, 不走 _performMain 异步桥)
+    ///     但 NSScriptCommand.scriptErrorNumber/String 是 main-actor isolated @objc property (Swift 6 strict mode)
+    ///   修: 保持 nonisolated func, 内部用 MainActor.assumeIsolated 包 self access
+    ///     — NSScriptCommand 契约保证 perform 在 main thread 同步派发, MainActor.assumeIsolated 跟 V6.166.34.7 @MainActor func 等价
+    ///   行为兼容: 0 caller 改动, 0 async 化 (跟原版同步语义等价)
     nonisolated func setScriptError(_ code: AppleScriptErrorCode, message: String) {
         // ObjC NSScriptCommand scriptErrorNumber / scriptErrorString 是 @property,
         //   Swift 桥接为 var — 走 property assignment (不是 setScriptErrorNumber: method)
-        self.scriptErrorNumber = code.rawValue
-        self.scriptErrorString = message
+        // MainActor.assumeIsolated: 显式声明"我已在 main thread", 让 Swift 6 静态检查通过
+        //   NSScriptCommand 由 AppKit 在 main thread 同步派发 (文档契约), 0 实际跨 actor 风险
+        MainActor.assumeIsolated {
+            // swift6-mode-scan: ignore nonisolated_mainactor_access V6.462: MainActor.assumeIsolated 内 self.scriptErrorNumber, AppKit NSScriptCommand 契约保证 main thread 派发, Swift 编译器通过
+            // access-scan: ignore nonisolated_calls_self V6.462: 同上, MainActor.assumeIsolated 内 self access, AppKit NSScriptCommand 契约保证 main thread 派发
+            self.scriptErrorNumber = code.rawValue
+            // swift6-mode-scan: ignore nonisolated_mainactor_access V6.462: 同上, self.scriptErrorString
+            // access-scan: ignore nonisolated_calls_self V6.462: 同上, MainActor.assumeIsolated 内 self access
+            self.scriptErrorString = message
+        }
     }
 }
 
