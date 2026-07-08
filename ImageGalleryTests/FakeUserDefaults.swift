@@ -54,6 +54,15 @@ final class FakeUserDefaults: UserDefaults {
 
     override func bool(forKey defaultName: String) -> Bool {
         lock.lock(); defer { lock.unlock() }
+        // V6.166.18 (P0 fix): Swift UserDefaults.set(false, forKey:) 自动 bridge Bool → NSNumber
+        //   之前 (bug): 只 cast as? Bool → NSNumber cast 失败 → ?? false → 永远返 false
+        //   测 showDetail_initReadsStoredValueFromUserDefaults 设 false → 实际 NSNumber(0)
+        //     → cast as? Bool 失败 → ?? false → 凑巧 false (期望 false, 看着像 pass)
+        //   真问题: 设 true (NSNumber(1)) → cast 失败 → ?? false → 永远 false (跟期望 true 不符)
+        //   修法: 先 cast as? NSNumber → .boolValue (Foundation 自动转)
+        if let n = storage[defaultName] as? NSNumber {
+            return n.boolValue
+        }
         return (storage[defaultName] as? Bool) ?? false
     }
 

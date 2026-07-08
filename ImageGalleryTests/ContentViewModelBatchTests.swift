@@ -204,8 +204,13 @@ struct ContentViewModelBatchTests {
     /// 工具: 创建 test 专属 subdir, 所有 temp file 在里面, 跑完 defer 删整个 subdir
     ///   避开 /tmp 跨 test run 污染 (之前 V6.14.7 PhotoStorageTests fail 是同根因)
     ///   返回 subdir URL, caller 拼 `<subdir>/filename.ext` 当 fileURL
+    // V6.166.15 (P0 fix): /tmp → FileManager.default.temporaryDirectory (sandbox 兼容)
+    //   sandboxed test target BUNDLE_LOADER = host app, 走 host app sandbox profile
+    //   /tmp 在 sandbox 内是 read-only (除了 NSTemporaryDirectory 配的 sandbox-private subdir)
+    //   用 FileManager.default.temporaryDirectory.appendingPathComponent(...) 走 sandbox-permitted path
+    //   之前 /tmp/v422_batchrename_XXX/ 创 subdir Code=513 NSCocoaErrorDomain no permission
     private static func makeTempDir() throws -> URL {
-        let dir = URL(fileURLWithPath: "/tmp/v422_batchrename_\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("v422_batchrename_\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

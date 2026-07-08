@@ -25,13 +25,13 @@ import AppKit
 //   (V-7 P4 + V-7.5 已建好的 URL scheme handler 复用, 不重写 navigation 逻辑)
 @objc(OpenCommand)
 nonisolated final class OpenCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
+    private func _performMain() -> [URL] {
         // V6.95.53 (V-8 P4): 缺 directParameter → 抛 -1701 parameter missing
         //   跟 macOS Photos 真版 AppleScript 行为对齐
         guard let directParameter = directParameter else {
             Logger.app.error("V6.95.53: OpenCommand 缺 directParameter")
             setScriptError(.parameterMissing, message: "open command requires a file path or list of files")
-            return nil
+            return []
         }
         // 解析 file URL (可能是单 file 或 list of files)
         let urls: [URL] = {
@@ -55,7 +55,7 @@ nonisolated final class OpenCommand: NSScriptCommand {
         for url in urls where !FileManager.default.fileExists(atPath: url.path) {
             Logger.app.error("V6.95.53: OpenCommand file not found: \(url.path, privacy: .public)")
             setScriptError(.fileNotFound, message: "File not found: \(url.path)")
-            return nil
+            return []
         }
 
         Logger.app.info("V6.95.53: OpenCommand urls=\(urls.count) 个")
@@ -68,5 +68,9 @@ nonisolated final class OpenCommand: NSScriptCommand {
             Logger.app.info("V6.95.53: OpenCommand set pendingPhotoId=\(photoId, privacy: .public)")
         }
         return urls
+    }
+
+    override func performDefaultImplementation() -> Any? {
+        return _performMain()
     }
 }

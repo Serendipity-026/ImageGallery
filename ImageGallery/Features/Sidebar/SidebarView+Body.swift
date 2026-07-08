@@ -42,5 +42,15 @@ extension SidebarView {
             )
             .accessibilityAddTraits(.isHeader)
             .background(.bar)
+            // V6.P3.1 (Phase 3 sidebar 打磨, 2026-07-07): sidebar 右侧 0.5pt hairline divider
+            //   范式: macOS Sonoma+ System Settings sidebar 跟 content 区段间有 1px hairline
+            //         系统走 .separator color, 0.5pt frame, 亮色 transparent 偏黑 8%, 暗色 transparent 偏白 12%
+            //         visual 视觉锤: 让 sidebar 跟 content 区段明确分离, 不会"模糊分界"
+            //   0 业务改动: 仅 1 行 overlay, sidebar / content / sidebar hit test 不变
+            .overlay(alignment: .trailing) {
+                Rectangle()
+                    .fill(.separator)
+                    .frame(width: 0.5)
+            }
     }
 }

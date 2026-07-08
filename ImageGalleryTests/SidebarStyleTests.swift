@@ -148,6 +148,20 @@ struct SidebarStyleTests {
         #expect(SidebarStyle.iconColorLarge == .purple)
     }
 
+    // MARK: - a11y
+
+    @Test func sidebarRowAccessibilityLabelKeepsNameWhenCountExists() {
+        #expect(SidebarRow.accessibilityLabel(label: "全部", count: 758) == "全部, 758")
+    }
+
+    @Test func sidebarRowAccessibilityLabelOmitsZeroCount() {
+        #expect(SidebarRow.accessibilityLabel(label: "回收站", count: 0) == "回收站")
+    }
+
+    @Test func sidebarRowAccessibilityLabelHandlesNilCount() {
+        #expect(SidebarRow.accessibilityLabel(label: "新建文件夹", count: nil) == "新建文件夹")
+    }
+
     // MARK: - Font token 引用一致性
     //
     // SwiftUI Font 没有公共 Equatable——这些测试是"引用一致性"守护：

@@ -42,34 +42,49 @@ struct SidebarSectionHeader: View {
     }
 
     var body: some View {
-        Text(title)
-            .font(SidebarStyle.headerFont)
-            .foregroundStyle(SidebarStyle.headerColor)
-            .textCase(.uppercase)
-            .tracking(0.8)
-            .padding(.horizontal, SidebarStyle.headerPaddingHorizontal)
-            .padding(.top, SidebarStyle.headerPaddingTop)
-            .padding(.bottom, SidebarStyle.headerPaddingBottom)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(Color.primary.opacity(isHovered ? 0.04 : 0.0))
-                    .padding(.horizontal, Spacing.xs)
-            )
-            .animation(Animations.standard, value: isHovered)
-            .onHover { hovering in
-                isHovered = hovering
-            }
-            .onTapGesture {
-                isExpanded.toggle()
-            }
-            .accessibilityElement(children: .combine)
-            // V6.95.5.4: 删 .isExpanded trait (不是 AccessibilityTraits 成员)
-            //   改用 .accessibilityValue 表达展开状态 — VoiceOver 读"已展开"或"已折叠"
-            .accessibilityValue(isExpanded ? Copy.a11ySectionExpanded : Copy.a11ySectionCollapsed)
-            .accessibilityLabel(title)
-            .accessibilityHint(isExpanded ? Copy.a11ySectionExpandHint : Copy.a11ySectionCollapseHint)
+        // V6.P3.2 (Phase 3 sidebar 打磨, 2026-07-07): section header 加 chevron icon, 0→90° 旋转指示展开
+        //   改前: 纯文字 title, .uppercase + bold + tracking (0.8) — 视觉锤够, 但展开/折叠方向无 hint
+        //   改后: HStack { Text title; Spacer; Image chevron.right }
+        //         chevron 旋转 0° (collapsed) → 90° (expanded), 跟 DisclosureGroup 系统 chevron 同范式
+        //   范式: macOS Sonoma+ System Settings sidebar section header 都有 chevron,
+        //         旋转方向跟系统一致 (右指代 collapsed, 下指代 expanded)
+        //   0 业务改动: header tap toggle 已存在, chevron 纯视觉
+        HStack(spacing: Spacing.xs) {
+            Text(title)
+                .font(SidebarStyle.headerFont)
+                .foregroundStyle(SidebarStyle.headerColor)
+                .textCase(.uppercase)
+                .tracking(0.8)
+            Spacer(minLength: 4)
+            Image(systemName: IconNames.chevronRight)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(SidebarStyle.headerColor.opacity(0.7))
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                .animation(Animations.standard, value: isExpanded)
+        }
+        .padding(.horizontal, SidebarStyle.headerPaddingHorizontal)
+        .padding(.top, SidebarStyle.headerPaddingTop)
+        .padding(.bottom, SidebarStyle.headerPaddingBottom)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .background(
+            RoundedRectangle(cornerRadius: Radius.sm)
+                .fill(Color.primary.opacity(isHovered ? 0.04 : 0.0))
+                .padding(.horizontal, Spacing.xs)
+        )
+        .animation(Animations.standard, value: isHovered)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+        .onTapGesture {
+            isExpanded.toggle()
+        }
+        .accessibilityElement(children: .combine)
+        // V6.95.5.4: 删 .isExpanded trait (不是 AccessibilityTraits 成员)
+        //   改用 .accessibilityValue 表达展开状态 — VoiceOver 读"已展开"或"已折叠"
+        .accessibilityValue(isExpanded ? Copy.a11ySectionExpanded : Copy.a11ySectionCollapsed)
+        .accessibilityLabel(title)
+        .accessibilityHint(isExpanded ? Copy.a11ySectionExpandHint : Copy.a11ySectionCollapseHint)
     }
 }
 

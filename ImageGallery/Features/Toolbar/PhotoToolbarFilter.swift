@@ -34,7 +34,7 @@ extension MainSplitView {
         // V6.282: filter 段 .primaryAction → .automatic + .toolbarSoloCluster()
         // V6.266: filter 段 .primaryAction — SwiftUI 自动加圆角矩形 grouped background
         // V6.282: filter 段 .primaryAction → .automatic + .toolbarSoloCluster()
-        ToolbarItem(placement: .automatic) {
+        ToolbarItem(id: "imageGallery.filter", placement: .automatic) {
             Button { showingFilter.toggle() } label: {
                 // V6.96.23 (P2-7 polish): filter icon 激活态切换 circle → circle.fill
                 //   之前: filterState.isActive 用 .environment(.toolbarToggled) 高亮 background tint
@@ -50,8 +50,8 @@ extension MainSplitView {
                 //   性能: SF Symbol 切换是 0 开销 (SwiftUI Image system name 重渲染)
                 // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                 Label(Copy.toolbarFilterLabel, systemImage: filterState.isActive || showingFilter
-                    ? "line.3.horizontal.decrease.circle.fill"
-                    : "line.3.horizontal.decrease.circle")
+                    ? IconNames.line3HorizontalDecreaseCircleFill
+                    : IconNames.line3HorizontalDecreaseCircle)
                     // V6.96.23: SF Symbol 切换加 .symbolEffect(.bounce) — 视觉锤强化
                     //   filterState.isActive 变化触发 bounce, 用户感知"filter 已生效"
                     //   Photos 真版 (Sonoma+) filter 切换有 subtle bounce 反馈
@@ -90,7 +90,9 @@ extension MainSplitView {
                 }
             }
             .popover(isPresented: $showingFilter) {
-                FilterPanelView(filterState: $filterState, folders: allFolders, tags: allTags, onClose: { showingFilter = false })
+                // V6.409.1 (bug fix): V6.317 删 MainSplitView.allFolders/allTags dead field 后这行引用复活
+        //   改成 MainSplitView 新加回的 folders/tags 字段 (caller ContentView 透传 ContentView @Query 进来)
+        FilterPanelView(filterState: $filterState, folders: folders, tags: tags, onClose: { showingFilter = false })
             }
         }
         // V6.263 (P1 toolbar 视觉分组): sort button 段 — 之前 V6.95.16.14 是独立 ToolbarItemGroup
@@ -99,7 +101,7 @@ extension MainSplitView {
         //     0 业务代码改动
         // V6.266: sort 段独立 .primaryAction — SwiftUI 自动加圆角矩形 grouped background
         // V6.282: sort 段 .primaryAction → .automatic + .toolbarSoloCluster()
-        ToolbarItem(placement: .automatic) {
+        ToolbarItem(id: "imageGallery.sort", placement: .automatic) {
             // V6.95.6 (V-4 T2): sort popover 打开时高亮 — Photos 真版 sort 选中态视觉锤
             //   .environment 必须在 .toolbarSymbolButton() 之前, 状态才能进 ButtonStyle
             // V6.95.6 (V-4 T2 修正): .environment 必须在 .toolbarSymbolButton() 之后
@@ -132,11 +134,6 @@ extension MainSplitView {
             //   Photos 真版 (Sonoma+): sort 改后 button 持续高亮, 表达"已定制排序"
             //   修: sortOption != .importedAtDesc (默认) → 持续高亮, 跟 filter 范式对齐
             .environment(\.toolbarToggled, sortOption != .importedAtDesc || showingSortPopover)
-            // V6.96.11 (P1-3 polish): sort button .help 加 ⇧⌘S 快捷键提示
-            //   之前 V3.5.D: 只显示 "排序" — 用户不知道有 toggle direction 快捷键
-            //   Photos 真版 toolbar button: hover 显示 "Sort (⇧⌘S)" — 快捷键 hint
-            //   改: "排序 (⇧⌘S 切换方向)" — toolbar 点开 popover,⇧⌘S 切 asc↔desc
-            //   自定义排序时 sortToggleRequested 是 no-op,help 仍然显示,无副作用
             .help(Copy.toolbarSortHelp)
             .accessibilityLabel(Copy.a11yToolbarSort)
             // V6.261.3 (P2 #15 toolbar focus order): sort button 加 .focusable()
@@ -157,12 +154,25 @@ extension MainSplitView {
                 //     - 文件大小行: 当前 sortOption 若是 fileSizeDesc → arrow.down.circle.fill
                 //       若未选, 用 fileSize 默认 desc 方向 arrow.down.circle.fill
                 //     - 自定义排序行: 仍 arrow.up.arrow.down (无方向)
+                // V6.459.9.11 (P0 sort popover 完整性修复): 加文件名行 + 改善激活态视觉
+                //   之前 bug:
+                //     1. popover 只有 3 行 (导入时间/文件大小/自定义), 漏文件名 (filenameAsc/Desc)
+                //        → 当 SortOption 是 filenameAsc (真版 default) 时, 3 行全 inactive → 全灰色显示
+                //        → 用户感知"popover 显示为灰色" (L31 sortFieldRow .secondary 文本)
+                //     2. toolbar icon UI bug: toolbar button 显示 textformat.size.smaller (filenameAsc icon)
+                //        在 customOrder/fileSizeDesc 等其他 sort 时仍显示文件名 icon, 视觉错位
+                //   修:
+                //     - 加文件名行, 完整覆盖 SortOption 7 case (3 字段 × 2 方向 + 1 自定义)
+                //     - 默认 inactive 文本走 .primary 而非 .secondary (SortField 全灰问题)
+                //       → inactive row 仍走 Surface.hover (轻量高亮), 文本 primary 让 row 可读不灰
+                //     - 行 active 态走 Surface.selected + .primary 文本, 视觉锤跟 Photos 真版一致
+                //   0 业务逻辑改动: sortOption 7 个 case 全部覆盖, onTapGesture 行为不变
                 VStack(alignment: .leading, spacing: 0) {
                     sortFieldRow(
                         icon: (sortOption == .importedAtDesc || sortOption == .importedAtAsc)
                             ? sortOption.toolbarIcon
-                            : SortOption.importedAtDesc.toolbarIcon,  // 默认 desc 方向
-                        name: "导入时间",
+                            : SortOption.importedAtDesc.toolbarIcon,
+                        name: Copy.sortCategoryImportTime,
                         isActive: sortOption == .importedAtDesc || sortOption == .importedAtAsc,
                         direction: sortOption == .importedAtDesc ? "↓ 最新" : sortOption == .importedAtAsc ? "↑ 最早" : nil
                     )
@@ -172,11 +182,26 @@ extension MainSplitView {
                         showingSortPopover = false
                     }
                     Divider().padding(.vertical, Spacing.xxs)
+                    // V6.459.9.11 新增: 文件名行 — 之前 popover 漏, SortOption.filenameAsc/Desc 无 row 映射
+                    sortFieldRow(
+                        icon: (sortOption == .filenameAsc || sortOption == .filenameDesc)
+                            ? sortOption.toolbarIcon
+                            : SortOption.filenameAsc.toolbarIcon,
+                        name: Copy.sortCategoryFilename,
+                        isActive: sortOption == .filenameAsc || sortOption == .filenameDesc,
+                        direction: sortOption == .filenameAsc ? "A → Z" : sortOption == .filenameDesc ? "Z → A" : nil
+                    )
+                    .onTapGesture {
+                        if sortOption == .filenameAsc { sortOption = .filenameDesc }
+                        else { sortOption = .filenameAsc }
+                        showingSortPopover = false
+                    }
+                    Divider().padding(.vertical, Spacing.xxs)
                     sortFieldRow(
                         icon: (sortOption == .fileSizeDesc || sortOption == .fileSizeAsc)
                             ? sortOption.toolbarIcon
-                            : SortOption.fileSizeDesc.toolbarIcon,  // 默认 desc 方向
-                        name: "文件大小",
+                            : SortOption.fileSizeDesc.toolbarIcon,
+                        name: Copy.sortCategoryFileSize,
                         isActive: sortOption == .fileSizeDesc || sortOption == .fileSizeAsc,
                         direction: sortOption == .fileSizeDesc ? "↓ 最大" : sortOption == .fileSizeAsc ? "↑ 最小" : nil
                     )
@@ -188,7 +213,7 @@ extension MainSplitView {
                     Divider().padding(.vertical, Spacing.xxs)
                     sortFieldRow(
                         icon: SortOption.customOrder.toolbarIcon,
-                        name: "自定义排序",
+                        name: Copy.sortCategoryCustom,
                         isActive: sortOption == .customOrder,
                         direction: nil
                     )
@@ -202,7 +227,7 @@ extension MainSplitView {
         //   之前: button + popover (3 段 viewMode, 跟 sort 同样设计)
         //   Photos 真版: toolbar 中间是 segmented "年/月/所有照片" — 3 段直接显示在 toolbar
         //     用户一眼看到当前 viewMode, 点 segmented 段直接切
-        //     不用 popover 嵌套 — 跟 SettingsView V6.89 CategoryTabBar (.segmented) 同款
+        //     不用 popover 嵌套 — 跟 macOS 原生 segmented control 风格一致
         //   改: Picker("视图", selection: $viewMode).pickerStyle(.segmented)
         //     - 3 段 button (网格/列表/时间线) 横向并排 — 选中态系统 tint
         //     - icon only 模式 (跟 toolbar 整体 icon 风格统一)
@@ -235,7 +260,7 @@ extension MainSplitView {
         //     节省 2 button 宽 ≈ 50pt toolbar 横向空间
         //   行为 0 改: viewMode binding 不变, 切换 / 快捷键 / bounce 视觉锤 100% 等价
         // V6.282: view mode 段 .primaryAction → .automatic + .toolbarSoloCluster()
-        ToolbarItem(placement: .automatic) {
+        ToolbarItem(id: "imageGallery.viewMode", placement: .automatic) {
             Menu {
                 Picker("视图", selection: $viewMode) {
                     ForEach(Array(ViewMode.allCases.enumerated()), id: \.element.id) { index, mode in
@@ -254,10 +279,12 @@ extension MainSplitView {
                 //   切换 viewMode 触发整 Menu button bounce — 视觉锤强化
                 Image(systemName: viewMode.icon)
                     .symbolEffect(.bounce.down, value: viewMode)
+                    .toolbarMenuButton()
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
-            .toolbarSoloCluster()
+            .focusable()
+            .focusEffectDisabled(false)
             .help(Copy.toolbarViewModeHelp)
             .accessibilityLabel(Copy.a11yToolbarView)
         }

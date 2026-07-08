@@ -4,6 +4,7 @@
 //
 //  V3.5.8 侧栏精修：自定义 row 组件。
 //  Photos.app + Finder 混合风格：hover 浅背景 + 选中 accent 圆角。
+//  V6.463: source-list 原生化 — hover 不缩放, a11y label 保留行名而不是只暴露计数。
 //
 //  V4.1.0 B: 选中态加粗（视觉锤）
 //  V4.6.0: token 化 + 行高统一 28pt + label 字号 13pt
@@ -30,6 +31,28 @@ struct SidebarRow: View {
     let count: Int?
     let isSelected: Bool
     let action: () -> Void
+    // V6.P6.1 (Phase 6 sidebar/trash 打磨, 2026-07-07): 可选副标题 — 给 Trash 行显示 retentionDays
+    //   改前: 所有 sidebar row 1 行 28pt 高, label + count — info 量有限
+    //   改后: 加可选 subtitle: String? 字段, 非 nil 时 row 内容加副 caption (iOS style "icon + 2 line text")
+    //         row 高保持 28pt 不变 (compact, 跟 Photos 真版 sidebar 单行 row 一致), subtitle 仅在 label 旁加 secondary tooltip
+    //         这里用更 subtle 方案: subtitle 走 .help tooltip, 不破坏 28pt 单行 row 视觉
+    //   实现: 副 caption 加到 count 旁, 但只在 subtitle != nil 时渲染 — 跟 Photos 真版 Trash 行 "Recently Deleted (30 days)" 一致
+    let subtitle: String?
+
+    // V6.P6.1: 默认 backward-compatible init (subtitle 缺省 nil)
+    init(icon: String, iconColor: Color?, label: String, count: Int?, isSelected: Bool, action: @escaping () -> Void) {
+        self.init(icon: icon, iconColor: iconColor, label: label, count: count, isSelected: isSelected, subtitle: nil, action: action)
+    }
+
+    init(icon: String, iconColor: Color?, label: String, count: Int?, isSelected: Bool, subtitle: String?, action: @escaping () -> Void) {
+        self.icon = icon
+        self.iconColor = iconColor
+        self.label = label
+        self.count = count
+        self.isSelected = isSelected
+        self.subtitle = subtitle
+        self.action = action
+    }
 
     @State private var isHovered = false
     // V6.32.1: 暗色模式感知 — selected/selectedStrong opacity 在 light/dark 不同
@@ -71,6 +94,15 @@ struct SidebarRow: View {
                         .font(SidebarStyle.countFont)
                         .foregroundStyle(currentCountColor)
                 }
+                // V6.P6.1: subtitle — 可选副 caption, e.g. Trash 行 "30 天"
+                //   视觉: row 不再撑高 (28pt 不变), subtitle 跟 count 同列 (替代 Text + Text 紧凑布局)
+                //   配色: .tertiary (更低对比) 让 subtitle 视觉退后 — Photos 真版副 caption 范式
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(.tertiary)
+                        .fixedSize()
+                }
             }
             // V4.6.0: 显式 .frame(height: 28) 统一行高
             .frame(height: SidebarStyle.rowHeight)
@@ -91,21 +123,39 @@ struct SidebarRow: View {
         // V3.6.41: 升级 hover/选中 动画到 spring（统一 cell 动画风格）
         .animation(Animations.springGentle, value: isHovered)
         .animation(Animations.springGentle, value: isSelected)
-        // V6.69 (Wave 2 收尾): hover lift 1.02 + Elevation.subtle → standard
-        //   之前 SidebarRow 只换背景, 没 scale — 跟 PhotoThumbnailView hover (V6.65) 不一致
-        //   现在 hover: 1.02 微 scale + Animations.springGentle (跟 isHovered 同一动画曲线)
-        //   Photos.app Sonoma+ 实测 sidebar row hover 微 scale 视觉锤
-        //   reduce motion 时 scale 跳值无动画 (Animations.springGentle 自动检查)
-        .scaleEffect(isHovered ? 1.02 : 1.0)
-        .animation(Animations.springGentle, value: isHovered)
+        // V6.463: 移除 hover scale — macOS source list hover 只改变背景, 不改变行尺寸/位置。
         // V6.22.2 (P2 #8): VoiceOver 标签 — 之前 0 标签, 盲人用户不能用
         //   - label: sidebar item 名称 + count ("图库 50 张")
         //   - hint: "显示所有照片" / "筛选重复图" 等 role 描述
         //   - value (选中): "已选中" / "未选中" 让用户感知状态
-        .accessibilityLabel(count.map { Copy.sidebarCount($0) } ?? label)
+        .accessibilityLabel(Self.accessibilityLabel(label: label, count: count))
         .accessibilityHint(accessibilityHint)
         .accessibilityValue(isSelected ? Copy.accessibilitySelected : Copy.accessibilityUnselected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// V6.P3.3 (Phase 3 sidebar 打磨, 2026-07-07): k-format 静态 helper
+    ///   - 999 → "999" (3 位以下原样, 不缩写)
+    ///   - 1_234 → "1.2K", 12_345 → "12K", 123_456 → "123K" (1 位小数; >=10K 时省小数)
+    ///   - 1_234_567 → "1.2M", 12_345_678 → "12M" (同规则套到 M)
+    ///   - 跟 macOS Photos 真版 sidebar / Finder 计数范式一致
+    static func formatCount(_ count: Int) -> String {
+        let n = Double(count)
+        if count < 1_000 { return "\(count)" }
+        if count < 10_000 {
+            let s = String(format: "%.1fK", n / 1_000)
+            return s.replacingOccurrences(of: ".0K", with: "K")
+        }
+        if count < 1_000_000 { return String(format: "%.0fK", n / 1_000) }
+        let s = String(format: "%.1fM", n / 1_000_000)
+        return s.replacingOccurrences(of: ".0M", with: "M")
+    }
+
+    /// VoiceOver / Appshot 主名称。
+    /// 有计数时仍保留行名, 避免 a11y 树里只出现 "758" 而丢失 "全部"。
+    static func accessibilityLabel(label: String, count: Int?) -> String {
+        guard let count, count > 0 else { return label }
+        return "\(label), \(count.formatted(.number))"
     }
 
     /// 背景色：选中 > hover > 默认

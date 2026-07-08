@@ -25,7 +25,7 @@ import AppKit
 //   桥接: 发 appleScriptImportRequested 通知, ContentView 接收
 @objc(ImportCommand)
 nonisolated final class ImportCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
+    private func _performMain() -> Int {
         // V6.95.53 (V-8 P4): 缺 directParameter → -1701 parameter missing
         guard let directParameter = directParameter else {
             Logger.app.error("V6.95.53: ImportCommand 缺 directParameter")
@@ -58,12 +58,16 @@ nonisolated final class ImportCommand: NSScriptCommand {
 
         Logger.app.info("V6.95.53: ImportCommand urls=\(urls.count) 个")
 
-        // 发通知给 ContentView / ContentViewModel (跟 .newFolderRequested 同 pattern)
+        // AppleScript is an external entry point, so it still bridges through NotificationCenter.
         NotificationCenter.default.post(
             name: .appleScriptImportRequested,
             object: nil,
             userInfo: ["urls": urls]
         )
         return urls.count
+    }
+
+    override func performDefaultImplementation() -> Any? {
+        return _performMain()
     }
 }

@@ -32,7 +32,7 @@ import SwiftUI
 extension MainSplitView {
     @ToolbarContentBuilder
     func moreMenuSection() -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
+        ToolbarItem(id: "imageGallery.more", placement: .automatic) {
             Menu {
                 Button {
                     toolbarActions.onRotateLeft()
@@ -61,11 +61,15 @@ extension MainSplitView {
                 }
                 .disabled(selectionEmpty)
             } label: {
-                // V6.96.34: 删 .font (dead code, ToolbarButtonStyle 内部覆盖)
                 Label(Copy.toolbarMoreLabel, systemImage: IconNames.ellipsisCircle)
-                    .symbolEffect(.bounce.down, options: .nonRepeating)
+                    .toolbarMenuButton()
             }
-            .help(Copy.toolbarMoreHelp)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .disabled(selectionEmpty)
+            .focusable()
+            .focusEffectDisabled(false)
+            .help(selectionEmpty ? Copy.toolbarRequiresSelection : Copy.toolbarMoreHelp)
             .accessibilityLabel(Copy.a11yToolbarMore)
         }
     }

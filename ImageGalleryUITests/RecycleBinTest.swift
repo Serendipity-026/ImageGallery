@@ -15,20 +15,17 @@ import XCTest
 
 final class RecycleBinTest: BaseUITestCase {
     override class var uitestLaunchArguments: [String] {
-        let bundle = Bundle(for: BaseUITestCase.self)
-        guard let resourceURL = bundle.resourceURL else { return [] }
-        let testImageURL = resourceURL.appendingPathComponent("sample-photo.png")
-        guard FileManager.default.fileExists(atPath: testImageURL.path) else { return [] }
+        guard let testImageURL = findTestImageURL() else { return [] }
         return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
     }
 
     func test_recycleBinRestore_viaSidebar() throws {
         // V6.145: 1 张测试图先 import 进来
-        let cell = app.collectionViews.cells.element(boundBy: 0)
-        XCTAssertTrue(cell.waitForExistence(timeout: 10),
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
 
         // V6.145: 步骤 1 — 删除 photo 到回收站
+        let cell = firstPhotoCell()
         cell.tap()
         cell.tap()  // V6.22.10: 第二次 tap 确保选中
         app.typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
@@ -44,7 +41,7 @@ final class RecycleBinTest: BaseUITestCase {
         trashRow.click()
 
         // V6.145: 步骤 3 — 回收站 grid 应显示已删 photo
-        let trashCell = app.collectionViews.cells.element(boundBy: 0)
+        let trashCell = firstPhotoCell()
         XCTAssertTrue(trashCell.waitForExistence(timeout: 3),
                       "Recycle bin grid should show deleted photo")
 

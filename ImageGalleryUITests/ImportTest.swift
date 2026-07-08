@@ -15,14 +15,8 @@ final class ImportTest: BaseUITestCase {
     //   之前 terminate+relaunch 在 Xcode 26 runner hang 60s
     //   现在 -uitest-import-dir 在 setUp() 里追加, app startup 直接 import
     override class var uitestLaunchArguments: [String] {
-        // 用 Bundle.module 拿测试 bundle, 避免 Bundle(for:) 拿到 app bundle (for type(of: self))
-        //   实际更稳: 直接走固定路径 Resources/sample-photo.png (fileSystemSynchronizedGroups 扁平化)
-        let bundle = Bundle(for: BaseUITestCase.self)
-        guard let resourceURL = bundle.resourceURL else { return [] }
-        let testImageURL = resourceURL.appendingPathComponent("sample-photo.png")
-        guard FileManager.default.fileExists(atPath: testImageURL.path) else { return [] }
-        let testImageDir = testImageURL.deletingLastPathComponent()
-        return ["-uitest-import-dir", testImageDir.path]
+        guard let testImageURL = findTestImageURL() else { return [] }
+        return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
     }
 
     func test_importPhotoViaLaunchArg() throws {
@@ -32,10 +26,9 @@ final class ImportTest: BaseUITestCase {
         //   (ImageImporter.importPhotos 同步 + ThumbnailCache warmup)
         //   之前 3s 太短, test 在 cell 还没渲染时就 fail
         // V6.22.10: dismiss onboarding + import 1 photo
-        let cell = app.collectionViews.cells.element(boundBy: 0)
-        XCTAssertTrue(cell.waitForExistence(timeout: 10),
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
-        XCTAssertEqual(app.collectionViews.firstMatch.cells.count, 1,
+        XCTAssertEqual(photoCellCount(), 1,
                        "Grid should have exactly 1 cell after import")
     }
 }

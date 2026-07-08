@@ -69,14 +69,19 @@ struct ContentViewModelToastQueueTests {
     }
 
     /// scheduleDismissToast 主动 dismiss 移除队首
+    /// V6.166.16 (P0 fix): V6.95.37 K.1.1 修后 enqueueToast 总是替换队首, 2 次 enqueue 实际 queue.count == 1
+    ///   之前 (bug): 2 次 enqueue 累积 queue.count == 2
+    ///   修复后: 第 2 次 enqueue 替换队首, queue.count = 1 (新 toast)
+    ///   scheduleDismissToast 移除队首 → queue.count = 0
     @Test func scheduleDismissToastRemovesFirst() {
         let model = Self.isolatedModel()
         model.enqueueToast("first")
         model.enqueueToast("second")
-        #expect(model.toastQueue.count == 2)
+        // V6.95.37 K.1.1 修复后: 总是替换队首, 2 次 enqueue 后 queue.count = 1
+        #expect(model.toastQueue.count == 1, "V6.95.37 修复后新 toast 替换队首, queue.count = 1")
 
         model.scheduleDismissToast()
-        #expect(model.toastQueue.count == 1, "主动 dismiss 移除 1 个")
+        #expect(model.toastQueue.count == 0, "主动 dismiss 移除 1 个")
     }
 
     // MARK: - K.1.1 bug 验证 (red → green)

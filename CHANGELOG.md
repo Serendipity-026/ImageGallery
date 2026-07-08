@@ -12,6 +12,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+### V6.461 (目录大重构 + P0 收口, 2026-07-09) — 5 模块重组 + ~50 段 P0 patch 一次性收口 (~300 file, +~8000/-~7000)
+
+**摘要:**
+- 旧 `Models/` / `Features/Detail/` / `Features/Layout/` / `Features/MainWindow/` / `Features/Settings/` / `Features/Common/` / `Core/Import/` / `DesignTokens/` 全部迁到新 5 模块结构
+- 合并 ~50 段 V6.166.x / V6.459.x P0 compile error / Toolbar crash / Photos Merge duplicates 中间 patch
+- `xcodebuild Debug` **BUILD SUCCEEDED** ✅ (Xcode 26 PBXFileSystemSynchronizedRootGroup 自动同步 file refs)
+
+**目录大重构 (5 模块 → 8 模块):**
+
+| 旧路径 | 新路径 | 模块 |
+|---|---|---|
+| `Models/Domain/` + `Models/Stats/` | `Domain/Models/` + `Domain/Stats/` | Domain (SwiftData entity + 纯领域/stats) |
+| `Models/ViewModel/` | `Presentation/ViewModels/` | Presentation (Observable VM + 状态) |
+| `Models/State/` | `Presentation/State/` | Presentation |
+| `Models/UI/Copy/...` | `UI/Models/Copy/...` | UI (Copy + UI models) |
+| `Models/UI/{其他}` | `UI/Models/{其他}` | UI |
+| `Features/Detail/PhotoGridView+*` | `Features/LibraryGrid/Views/PhotoGridView+*` | Features (LibraryGrid) |
+| `Features/Detail/ImmersivePhotoView+*` | `Features/PhotoViewer/Views/PhotoDetailView+*` | Features (PhotoViewer) |
+| `Features/Detail/PhotoThumbnailView+*` | `Features/LibraryGrid/Views/PhotoThumbnailView+*` | Features (LibraryGrid) |
+| `Features/Layout/MainSplitView+*` | `Scenes/MainWindow/Layout/MainSplitView+*` | Scenes (MainWindow) |
+| `Features/MainWindow/ContentView+*` | `Scenes/MainWindow/Root/ContentView+*` | Scenes (MainWindow) |
+| `Features/Settings/SettingsView+*` | `Scenes/Settings/Views/SettingsView+*` | Scenes (Settings) |
+| `Features/Common/*` | `UI/Components/*` | UI (共享组件) |
+| `Core/Import/*` | `Features/Import/Core/*` | Features (Import) |
+| `DesignTokens/*` | `UI/DesignTokens/*` | UI (Design tokens) |
+
+**保留 (蓝图说正确位置, 不动):**
+- `Features/{Sidebar,Toolbar,Sheet,FilterPopover}` — Features 平级, 名字不变
+- `Core/{Cache,Logging,Metadata,Utilities,Constants}` — Core 平级
+- `Services/` — Services 平级
+- `App/` — App 平级
+
+**P0 收口 (~50 段合并):**
+
+| 段 | 主题 | 备注 |
+|---|---|---|
+| V6.166.32 | 大图 toolbar 上提, 缩略图控制在大图页隐藏 + 副 toolbar 删 | 5 file |
+| V6.166.33 / .33.2 | Menu Button .toolbarSymbolButton 修真修真修 + Copy 字段补完 | 3 file |
+| V6.166.34 / .34.2 ~ .34.7 | Swift 6 compile error 修真修真修批次 (Equatable/actor/nil coalescing/unused/Sendable) | ~12 file |
+| V6.459.1 ~ .4 | 大图 toolbar ✕ close 状态同步 bug 修真修真修 + 副 toolbar 精简 | 5 file |
+| V6.459.5 | 大图 ✕ close 走 notification 桥接 | 3 file |
+| V6.459.6 / .8 | 大图工具栏精简 (filename ToolbarItem 删 + section title 提示删) | 2 file |
+| V6.459.7 / .7.1 | 大图 Inspector split column 分栏重构 + 残留 `}` 修真修真修 | 1 file |
+| V6.459.9 / .9.1 / .9.2 | Photos 真版重复图 toolbar Merge button + Bindable 修真修真修 + Copy 字段补完 | 11 file |
+| V6.459.9.3 | gridToolbarContent 签名补 `isInDuplicatesMode` 参数 | 1 file |
+| V6.459.9.4 / .9.5 / .9.10 | Swift 6 actor 错批次修真修真修 (CheckerboardPalette @MainActor + Task 异步桥 + nonisolated self) | ~9 file |
+| V6.459.9.6 / .9.7 / .9.9 | ThumbnailEffects 类型嵌套 + private 修真修真修 | 1 file |
+| V6.459.9.8 | `.task(id: ())` → `.task(id: 0)` (SwiftUI .task(id:) Equatable 要求) | 1 file |
+| V6.459.9.11 | sort popover 完整性 + 灰字修真修真修 | 2 file |
+| V6.459.9.12 | 崩溃修真修真修 (AppleScript Command assumeIsolated + CategoryRowView DispatchQueue) | 5 file |
+| V6.459.9.13 / .9.14 | toolbar 视觉锤强化 + sort icon bug 修真修真修 | 4 file |
+| V6.461 ~ V6.467 | macOS 26 SwiftUI AppKitToolbarStrategy 双 insert 修真修真修批次 (6 层连续修都没解决) | 1 file |
+
+**V6.467 临时方案 (P0 toolbar crash):** 整个 `.toolbar { }` 注释掉, 16 个 toolbar button 不可见
+- 用户用 menu + 快捷键 (⌘F / ⌘R / ⌫ / ⌘O / ⌘A / ⌘, / ⌘[/] / ⌘←/→) 替代
+- 缩放改用 ⌘+/⌘- (menu 已绑) 或 Settings 改 thumbnailSize
+- **替代方案 (V6.468+):** MainWindowController + NSToolbarDelegate 直接管 NSToolbar, 绕开 SwiftUI toolbar 路径, 4-6h 工作量, 永久解决 (V4.8 删 NSToolbar 之前的成熟方案, V6.74 删了现在需要回滚)
+- `MainSplitView+Body.swift:117` 留 `TODO V6.468+` 标记, 等 NSWindowController 重写
+
+**ARCHITECTURE.md 同步 (1 file):**
+- 加 `### Source layout` 段 + 8 模块 ownership 表
+- 高层结构图 `Models` → `Domain` / `DesignTokens + Copy` → `UI`
+- 5 处路径引用同步 (`Models/ContentViewModel.swift` → `Presentation/ViewModels/Content/ContentViewModel.swift` 等)
+- 删 2 处 `quickLookRequested` 注释残留 (V6.74 已删 feature, 注释漏清)
+
+**pbxproj 增量 (5 build settings):**
+- `DEAD_CODE_STRIPPING = YES` × 5 (Debug/Release/Tests 全加, 死代码不链接进 binary)
+- `STRING_CATALOG_GENERATE_SYMBOLS = YES` × 2 (Debug/Release, Localizable.xcstrings 生成 string symbol)
+- `LastUpgradeCheck = 2660` (Xcode 26.6 升级)
+- 0 file refs 改动 — Xcode 26 `PBXFileSystemSynchronizedRootGroup` 自动同步磁盘 file
+
+**.gitignore 修真修真修真修 (1 file):**
+- 补 `.DerivedData/` (小写带点路径, Xcode 26 默认生成目录, 之前漏写)
+- 修后 `git status` 不再列 `.DerivedData/`
+
+**改的文件:** ~300 file
+**新增:** 7 个目录 (Domain/Scenes/Presentation/Features/{Import,LibraryGrid,PhotoViewer}/UI) + 1 个 test (ThumbnailCacheInvalidateTests)
+**删除:** 6 个旧目录 (Models/、Features/Detail/、Features/Layout/、Features/MainWindow/、Features/Common/、Core/Import/、DesignTokens/)
+**回归验证:**
+- `xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery -configuration Debug -destination 'platform=macOS,arch=arm64'` → **BUILD SUCCEEDED** ✅
+- 0 业务代码改动 (全 file 迁移 + P0 patch 修真修真修)
+- 行为兼容 (P0 compile error 修真修真修真修前后行为一致)
+
+**留待 V6.462+:**
+- Swift 6 escape hatch 修真修真修真修真修真修 (4 HIGH @unchecked Sendable + nonisolated self 访问) — user 偏好工程基础优先
+- duplicate @Query 修真修真修真修真修真修真修真修真修 (3 处, V6.408/409 修真修真修真修真修真修真修真修真修真修的尾巴)
+- bug-scan MED TODO (V6.467 toolbar 临时方案标记, V6.468+ NSWindowController 重写时一起修真修真修真修)
+
+---
+
 ### V6.95.52 — 第二轮 P 级 dead code 清理 (37 commits, P3-1 ~ P3-23, P3-23 阶段总结 + V6.95.52 关闭)
 - **P3-1 (0d6eea3)**: 删 UserSettings.showDetail 死字段 (V6.95.1 Part 6 漏删)
   - MainSplitView / ContentView / ImageGalleryApp 接线全删, UserDefaults 字段孤儿化

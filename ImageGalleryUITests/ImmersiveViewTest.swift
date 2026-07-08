@@ -23,10 +23,7 @@ import XCTest
 
 final class ImmersiveViewTest: BaseUITestCase {
     override class var uitestLaunchArguments: [String] {
-        let bundle = Bundle(for: BaseUITestCase.self)
-        guard let resourceURL = bundle.resourceURL else { return [] }
-        let testImageURL = resourceURL.appendingPathComponent("sample-photo.png")
-        guard FileManager.default.fileExists(atPath: testImageURL.path) else { return [] }
+        guard let testImageURL = findTestImageURL() else { return [] }
         return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
     }
 
@@ -38,11 +35,11 @@ final class ImmersiveViewTest: BaseUITestCase {
     ///   防 regression: GridViewModel.enterImmersiveFromSelection / onReturn handler 改
     func test_enterImmersiveViaCommandReturn_andDismissWithEscape() throws {
         // 1 张 sample-photo.png 已 import 进来 (uitestLaunchArguments 已配)
-        let cell = app.collectionViews.cells.element(boundBy: 0)
-        XCTAssertTrue(cell.waitForExistence(timeout: 10),
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
 
         // 选中 cell (V6.22.10 范式 — 第 1 次 tap 取消选中, 第 2 次 tap 选中)
+        let cell = firstPhotoCell()
         cell.tap()
         cell.tap()
 
@@ -72,11 +69,11 @@ final class ImmersiveViewTest: BaseUITestCase {
     ///     - → 翻页 — 单图库 canNext=false, 验证不崩
     ///   防 regression: ImmersivePhotoView+Navigation.goPrev/goNext 改
     func test_immersiveNavigation_arrowsAndDismiss() throws {
-        let cell = app.collectionViews.cells.element(boundBy: 0)
-        XCTAssertTrue(cell.waitForExistence(timeout: 10),
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
 
         // 选中 + ⌘↩ 进入
+        let cell = firstPhotoCell()
         cell.tap()
         cell.tap()
         app.typeKey(XCUIKeyboardKey.return, modifierFlags: .command)
@@ -93,17 +90,17 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertTrue(true, "Immersive navigation test step ran")
     }
 
-    /// V6.403: 双击 cell 进入 immersive (V6.39.1 settings.doubleClickAction = .immersive 默认)
+    /// V6.403: 双击 cell 进入 immersive
     ///   验证:
     ///     - 双击 cell → handlePhotoDoubleTap → grid.enterImmersive(photo)
     ///     - 沉浸式 view 出现
-    ///   防 regression: ContentView+Gestures.handlePhotoDoubleTap / settings.doubleClickAction 改
+    ///   防 regression: ContentView+Gestures.handlePhotoDoubleTap 改
     func test_doubleClickEntersImmersive_byDefault() throws {
-        let cell = app.collectionViews.cells.element(boundBy: 0)
-        XCTAssertTrue(cell.waitForExistence(timeout: 10),
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
 
-        // 双击 cell (V6.39.1 范式: .immersive 默认 action)
+        // 双击 cell
+        let cell = firstPhotoCell()
         cell.doubleTap()
 
         // 验证: top chrome "在 Finder 中显示" button 出现

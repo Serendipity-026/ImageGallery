@@ -26,7 +26,8 @@ import AppKit
 //   桥接: 发 .appleScriptAddTagRequested 通知, ContentView 接收 → model.grid.batchAddTag
 @objc(AddTagCommand)
 nonisolated final class AddTagCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
+    private func _performMain() -> Int {
+        
         // V6.95.53 (V-8 P4): nil → -1701
         guard let directParameter = directParameter else {
             Logger.app.error("V6.95.53: AddTagCommand 缺 directParameter")
@@ -44,7 +45,7 @@ nonisolated final class AddTagCommand: NSScriptCommand {
             setScriptError(.generalError, message: "add tag requires a text string, got \(type(of: directParameter))")
             return 0
         }
-
+        
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
             // V6.95.53 (V-8 P4): trim 后空 → -1701
@@ -52,7 +53,7 @@ nonisolated final class AddTagCommand: NSScriptCommand {
             setScriptError(.parameterMissing, message: "Tag name cannot be empty or whitespace")
             return 0
         }
-
+        
         Logger.app.info("V6.95.53: AddTagCommand name=\(trimmed, privacy: .public)")
         NotificationCenter.default.post(
             name: .appleScriptAddTagRequested,
@@ -60,5 +61,11 @@ nonisolated final class AddTagCommand: NSScriptCommand {
             userInfo: ["name": trimmed]
         )
         return 0  // ContentView 端不返回 photo 数 (NotificationCenter 是单向), AppleScript 端拿 0
+            
+        
+    }
+
+    override func performDefaultImplementation() -> Any? {
+        return _performMain()
     }
 }

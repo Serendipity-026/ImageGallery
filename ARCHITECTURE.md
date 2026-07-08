@@ -79,15 +79,31 @@ and the constraints new contributors must respect.
               ┌───────────────┼───────────────┐
               ▼               ▼               ▼
         ┌──────────┐   ┌──────────┐   ┌──────────────┐
-        │ Services │   │  Models  │   │ DesignTokens │
-        │          │   │ (@Model) │   │   + Copy     │
-        │ PhotoSto-│   │  Photo   │   │ (i18n strings)
-        │ rage     │   │  Folder  │   └──────────────┘
-        │ Recycle- │   │  Tag     │
-        │ BinServ  │   │  Smart-  │
-        │ CrashRep │   │  Folder  │
-        └──────────┘   └──────────┘
+        │ Services │   │  Domain  │   │      UI      │
+        │          │   │ (@Model  │   │ DesignTokens │
+        │ PhotoSto-│   │  + Stats)│   │ Components   │
+        │ rage     │   │  Photo   │   │ Copy + UI    │
+        │ Recycle- │   │  Folder  │   │ models       │
+        │ BinServ  │   │  Tag     │   └──────────────┘
+        │ CrashRep │   │  Smart-  │
+        └──────────┘   │  Folder  │
+                       └──────────┘
 ```
+
+### Source layout
+
+The source tree is organized by ownership rather than by file type:
+
+| Directory | Ownership |
+| --- | --- |
+| `App/` | App entry point, commands, scene wiring, window lifecycle |
+| `Scenes/` | Top-level macOS scenes such as the main window and Settings window |
+| `Features/` | User-facing feature areas: sidebar, toolbar, import, library grid, viewer, sheets |
+| `Presentation/` | Observable view models and transient UI state |
+| `Domain/` | SwiftData entities and pure domain/statistics logic |
+| `Services/` | Storage, recycle bin, AppleScript, bookmarks, crash reporting |
+| `Core/` | Cross-cutting infrastructure: cache, metadata, logging, undo, constants, utilities |
+| `UI/` | Shared visual components, design tokens, copy strings, and presentation-only models |
 
 ---
 
@@ -257,7 +273,6 @@ extension Notification.Name {
     static let shareRequested          = Notification.Name("…")
     static let newFolderRequested      = Notification.Name("…")
     static let speakRequested          = Notification.Name("…")
-    static let quickLookRequested      = Notification.Name("…")
     static let navigatePrevRequested   = Notification.Name("…")
     static let navigateNextRequested   = Notification.Name("…")
     static let emptyTrashRequested     = Notification.Name("…")
@@ -385,7 +400,6 @@ MainSplitView { … }
 .toolbar {
     ToolbarItem { Button { onExport() } label: { … } }
     ToolbarItem { Button { onDelete() } label: { … }.disabled(selectionEmpty) }
-    ToolbarItem { Button { onQuickLook() } label: { … }.disabled(selectionEmpty || !selectionSingle) }
     // … 9 items total
     ToolbarItem { Picker("Sort", selection: $sortOption) { … } }
     ToolbarItem { Slider(value: $thumbnailSize, in: 100…400) { … } }
@@ -489,7 +503,8 @@ clearing pixels in both the live canvas and the persisted image.
 
 ## Design token system
 
-All visual constants live in `DesignTokens.swift` (7 enum families):
+All visual constants live in `UI/DesignTokens/` as small files grouped by
+token family:
 
 | Family | Members | Purpose |
 | --- | --- | --- |
@@ -667,7 +682,7 @@ structured errors that show up in Console.app.
 
 ### Design token additions
 
-1. Add to the appropriate enum in `DesignTokens.swift` with rationale
+1. Add to the appropriate enum in `UI/DesignTokens/` with rationale
    comment.
 2. Replace existing literals (if any) with the new token.
 3. If the value differs by 1pt from an existing token, prefer a new
@@ -691,12 +706,12 @@ For major cross-cutting decisions, see:
 
 | Decision | Where to read |
 | --- | --- |
-| Split `ContentViewModel` into 4 sub-models (V6.28) | `Models/ContentViewModel.swift` header |
-| SwiftData V3 schema decision (V6.94.1) | `Models/ImageGallerySchema.swift` |
-| SwiftUI `.toolbar` replacing NSToolbar (V6.74) | `Models/ContentViewModel.swift` and `ImageGalleryApp.swift` |
-| Custom undo stack vs Foundation.UndoManager (V6.14.10) | `ImageGalleryUndoManager.swift` header |
+| Split `ContentViewModel` into 4 sub-models (V6.28) | `Presentation/ViewModels/Content/ContentViewModel.swift` header |
+| SwiftData V3 schema decision (V6.94.1) | `UI/Models/ImageGallerySchema.swift` |
+| SwiftUI `.toolbar` replacing NSToolbar (V6.74) | `Presentation/ViewModels/Content/ContentViewModel.swift` and `App/ImageGalleryApp.swift` |
+| Custom undo stack vs Foundation.UndoManager (V6.14.10) | `Core/Undo/ImageGalleryUndoManager.swift` header |
 | Crash reporter design (V6.64.2) | `Services/CrashReporter.swift` header |
-| Markup serialization (V6.94.1) | `Models/MarkupService.swift` header |
+| Markup serialization (V6.94.1) | `UI/Models/MarkupService.swift` header |
 | bug-scan static analysis (V6.22.4) | `bug-scan.py` header |
 | V6.95.0 code-audit sweep (10 fixes) | `CHANGELOG.md` Unreleased / `bug-scan.py --check` |
 | Release pipeline fully automated (V6.95.0) | [`docs/adr/0001-release-pipeline-fully-automated.md`](adr/0001-release-pipeline-fully-automated.md) |
@@ -778,7 +793,7 @@ the full rationale trail.
 - V6.137 (R-18 P0 复盘): V6.134 误判审计 + 1 项真残留清. V6.134 P0 5 项经实测 4/5 误判 (single rename catch 已有 toast L103-117 / undo rename catch 已有 toast L130-137 / URL scheme 已加 toast L235 / bookmark resolve 已 4 种错误处理 L121-165); 真残留 #5 batchMoveToRecycleBinFailed (0 caller) 删, 顺手清 markupTooltip 死 var. 净 -7 LOC + -4 xcstrings key (580→578), 0 业务改动, V6.134 60% 误判率已文档化. 留 V6.138+ 真 P0 silent failure 修订 (如 callback API 改造)
 - V6.138 (R-18 P0 修订): V6.137 复盘遗漏的真 P0 — MarkupService.applyMarkup catch 块 (Models/UI/MarkupService.swift:45) 标注保存失败只 Logger.swiftData.error, 用户画的标注丢失 0 感知. 改 callback API 跟 RecycleBinService.onError 同 pattern: 4 file 改 (Copy 加 markupSaveFailed i18n key + MarkupService signature 加 onError: ((String) -> Void)? = nil + MarkupSheet 接 model + ContentView+Lifecycle 传 model), 标注保存失败时弹 toast 告知用户. 0 业务代码改动, 0 回归, 向后兼容 (onError=nil 保持 V6.95.0 行为). R-18 还剩 1 项真 P0 (Settings L367 migration 失败 callback 改造, 范围中, 留 V6.140+)
 - V6.139 (R-18 P0 修订续): Settings.swift:367 旧 defaultImportLocation → bookmark 迁移失败只 Logger.app.warning (沙盒下 container path 漂移导致老用户升级时静默失败). 改 @Observable 标志位 pattern (启动期 callback 不可行, ContentViewModel 还没建好): 6 file 改 (Settings 加 legacyMigrationFailed 字段 + catch 写 true + Copy 加 legacyImportLocationMigrationFailed i18n key + ContentViewModel 加 checkLegacyMigrationFailed 方法 + BodyActions 加 onCheckLegacyMigrationFailed + ContentView+BodyModifiers onAppear 调). 跟 V6.95.2 startImport 兜底 toast 形成双保险. **R-18 P0 silent failure 全部收口完成 (V6.134 audit + V6.137 复盘 + V6.138 MarkupService + V6.139 Settings)**
-- V6.140 (R-19 P0-#2): Settings persistence 集成测试执行. 1 file 改, UserSettingsTests 18 → 26 @Test funcs: 跨进程一致性 (3: showSidebar/trashRetentionDays/doubleClickAction) + V6.139 legacyMigrationFailed 配套 (2: defaultsToFalse / persistsAcrossInit) + orphan key 行为 (3: showDetail/detailColumnWidth ignoredByNewInit / persistsAcrossInit_notAutoCleared) + 清 userSettingsKeys 死 key (2: showDetail/detailColumnWidth, V6.95.1 漏修). 0 业务代码改动, sandbox 跑不动 xcodebuild test, 留 user 触发 Xcode GUI ⌘U 验证
+- V6.140 (R-19 P0-#2): Settings persistence 集成测试执行. 1 file 改, UserSettingsTests 18 → 26 @Test funcs: 跨进程一致性 (showSidebar/trashRetentionDays 等) + V6.139 legacyMigrationFailed 配套 (2: defaultsToFalse / persistsAcrossInit) + orphan key 行为 (3: showDetail/detailColumnWidth ignoredByNewInit / persistsAcrossInit_notAutoCleared) + 清 userSettingsKeys 死 key (2: showDetail/detailColumnWidth, V6.95.1 漏修). 0 业务代码改动, sandbox 跑不动 xcodebuild test, 留 user 触发 Xcode GUI ⌘U 验证
 - V6.141 (UI refactor 4/?, V6.131 后续可选执行): ContentView+Lifecycle 5 块 → 抽 3 sheet extension 到 ContentView+Sheets.swift. batchRenameSheet (P4.2) / shareSheet+markupSheet (V6.19.0/V6.94.1) / smartFolderCreateSheet (P4.1.1) 3 个 sheet extension 抽走, Lifecycle 留 Onboarding 注释 + applySettingsChrome. Lifecycle 228 → 46 行 (-182, -80%), Sheets 130 行新增, 净 -98 LOC. 跟 V6.128 抽 8 extension 到 ContentView+BodyModifiers.swift 范式一致, 全 file 迁移 0 业务代码改动
 - V6.142 (UI refactor 5/?, V6.132 后续可选执行): ImageGalleryApp.swift AppDelegate 13 member → 抽 3 file (Lifecycle 87 行 4 func / WindowFrame 101 行 4 let + 6 func / URLScheme 29 行 1 func). ImageGalleryApp.swift 616 → 144 行 (-472, -77%), 净 -255 LOC. 跟 V6.128 / V6.141 范式完全一致, 全 file 迁移 0 业务代码改动, 唯一调整 attach* 3 funcs 改 internal (跨 file 可见, didFinishLaunching 仍调 self?.attachToAllWindows()). **R-18 全完成** (V6.134 audit + V6.137 复盘 + V6.138 MarkupService + V6.139 Settings + V6.142 拆 file)
 - V6.143 (UI refactor 6/?, V6.133 后续可选执行): MainSplitView 1011 行 → 抽 toolbar 6 section 到 4 file (SelectionToolbar 86 行 / FilterToolbar 179 行 / LayoutToolbar 109 行 / ImportToolbar 179 行 = 553 行新增). MainSplitView 1011 → 483 行 (-528, -52%), 净 -528 LOC. 跟 V6.128 / V6.141 / V6.142 范式完全一致, 全 file 迁移 0 业务代码改动, 6 section funcs 改 internal (跨 file 可见, toolbarContent 仍调 6 section). **UI refactor 6 段全收官** (V6.128/129/130 + V6.141/142/143 后续可选 3 段全执行)

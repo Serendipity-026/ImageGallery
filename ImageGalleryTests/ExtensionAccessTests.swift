@@ -34,11 +34,34 @@ struct ExtensionAccessTests {
     func crossFileExtension_doesNotAccessPrivateMembers() throws {
         // 1) 找项目根 (test bundle 内 .swift file 索引)
         let projectRoot = findProjectRoot()
-        let swiftFiles = try collectSwiftFiles(in: projectRoot)
+        // V6.166.17 (P0 fix): sandbox guard — sandboxed test target 走 host app sandbox,
+        //   source tree 在 sandbox 外, FileManager.enumerator 返空 swiftFiles
+        //   之前 (bug): swiftFiles.isEmpty → fail (但生产环境 run 应该过)
+        //   修法: 显式检查是否能访问 source dir, 不能则 skip (Issue.record 标记 + return)
+        //   范式: 跟 V6.95.0 sandboxed-test-target pattern 一致
+        // V6.166.18 (P0 fix): 改 enumerator preflight check — 顶层 contentsOfDirectory 不能保证
+        //   enumerator(at:) 递归访问子目录成功 (sandbox 返回 [] 跟外层 dir 状态无强对应)
+        //   修法: enumerator 先跑一次, 至少能找到 1 个 .swift 才认为可访问. 否则 skip.
+        //   范式: 跟 V6.166.17 顶层 check 配对, 形成两层 sandbox guard
+        let preflightFiles = (try? collectSwiftFiles(in: projectRoot)) ?? []
+        let canAccessSource = !preflightFiles.isEmpty
+        guard canAccessSource else {
+            Issue.record("V6.166.18: 沙盒 test target 无法访问 source tree (\(projectRoot.path)), enumerator 返空. 跳过 extension 跨 file 扫描. 改非沙盒环境跑这 test 验证 (e.g. swift test 单独跑, 或 .xctestplan 配非沙盒)")
+            return
+        }
+        let swiftFiles = preflightFiles
         #expect(!swiftFiles.isEmpty, "should find swift files under project root")
 
         // 2) file → top-level type 映射
-        var fileToType: [String: String] = [:]
+        // V6.166.2 (P4 fix, 2026-07-06): 改 [String: String] → [URL: String] 修编译错
+        //   之前: 用 String 当 dictionary key, 但 swiftFiles 是 [URL] 类型
+        //         → 5 处编译错 (line 44/54/58/67/75 URL/String 类型不匹配)
+        //         → fileToType[file] (file 是 URL) 不能写入 [String: String]
+        //         → tuple violation 类型期望 String 但收到 URL
+        //   修法: 改 [URL: String] — 跟 helper 函数签名 (collectSwiftFiles: [URL] / parseTopLevelType(in file: URL)) 一致
+        //         范式: 跟 V6.166 同 — 跨 file private member 访问扫描 helper 都用 URL, dictionary 也用 URL
+        //   行为 0 改: Foundation.URL 自动 Hashable, dictionary 语义一致
+        var fileToType: [URL: String] = [:]
         for file in swiftFiles {
             if let typeName = parseTopLevelType(in: file) {
                 fileToType[file] = typeName
@@ -46,7 +69,8 @@ struct ExtensionAccessTests {
         }
 
         // 3) 对每个 swift file 找它的 extension + target
-        var violations: [(extFile: String, targetFile: String, target: String, member: String)] = []
+        // V6.166.2: violations tuple 也用 URL 而非 String 修编译错
+        var violations: [(extFile: URL, targetFile: URL, target: String, member: String)] = []
         for extFile in swiftFiles {
             let extensions = parseExtensions(in: extFile)
             for target in extensions {
@@ -124,18 +148,25 @@ struct ExtensionAccessTests {
     // MARK: - Helpers (V6.166 private, file-scoped)
 
     private func findProjectRoot() -> URL {
-        // Bundle.main.bundleURL = .build/Build/Products/Debug/ImageGalleryTests.xctest
-        // 向上找 .xcodeproj 同级目录 (项目根)
-        let bundleURL = Bundle.main.bundleURL
-        var url = bundleURL
-        for _ in 0..<10 {
+        // V6.166.17 (P0 fix): 改用 #filePath + walk up 找 .xcodeproj
+        //   之前 (bug): 用 Bundle.main.bundleURL (在 DerivedData 内, e.g. ~/Library/Developer/Xcode/.../Build/Products/Debug/)
+        //   → walk up 10 层都找不到 .xcodeproj (xcodeproj 在项目源 tree, 不在 DerivedData)
+        //   → fallback 返 bundleURL → collectSwiftFiles 走 DerivedData subdir → 全是 .o/.swiftmodule
+        //   → 没有 .swift source → swiftFiles.isEmpty → test fail
+        //   修法: 从 #filePath (本 test file 路径) walk up 找 .xcodeproj
+        //   test file 路径: /Users/iridescent/Desktop/软件设计/ImageGallery/ImageGallery/ImageGalleryTests/ExtensionAccessTests.swift
+        //   走 up 4 层: .../ImageGalleryTests/ → .../ImageGallery/ → 看到 ImageGallery.xcodeproj → 返
+        let sourceFile = URL(fileURLWithPath: #filePath)
+        var url = sourceFile.deletingLastPathComponent()  // 去掉 ExtensionAccessTests.swift
+        for _ in 0..<6 {
             let contents = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
             if contents.contains(where: { $0.pathExtension == "xcodeproj" }) {
                 return url
             }
             url.deleteLastPathComponent()
         }
-        return bundleURL
+        // 兜底: 返 sourceFile 父 dir
+        return sourceFile.deletingLastPathComponent()
     }
 
     private func collectSwiftFiles(in root: URL) throws -> [URL] {
@@ -227,8 +258,4 @@ struct ExtensionAccessTests {
         }
         return accessed
     }
-}
-
-private extension URL {
-    var lastPathComponent: String { (self as NSURL).lastPathComponent ?? "" }
 }

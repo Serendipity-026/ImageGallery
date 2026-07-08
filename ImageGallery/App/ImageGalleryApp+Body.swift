@@ -66,16 +66,25 @@ extension ImageGalleryApp {
         //   13" MacBook (1280×800) 能完整用；更小屏幕 contentMinSize 会兜底
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
-        // V6.62: SwiftUI toolbar — NavigationSplitView 管理自己的工具栏
-        // V4.8.0: 删 .windowToolbarStyle——NSToolbar 在 ContentView.configureNSToolbar
-        //   直接设置 window.toolbarStyle = .unified（避免双重设置冲突）
-        // V6.96.35 (阶段 3 P0-1, WindowGroup 化统一): 恢复 .windowToolbarStyle(.unified)
-        //   V4.8.0 双重设置冲突的根因 (AppKit NSToolbar 直接设) 已随 V6.74.2 删 NSToolbar 消失
-        //   改: 显式 .windowToolbarStyle(.unified) — macOS 13+ 标准 toolbar style
-        //     - .unified: toolbar 跟 title bar 合并 1 行, 节省 28pt 纵向空间
-        //     - macOS Photos 真版: 也是 .unified (toolbar 跟 title 同一行)
-        //   0 风险: NSToolbar 已删, 0 双重设置冲突
-        .windowToolbarStyle(.unified)
+// V6.461 (P0, 2026-07-08): 关 macOS / SwiftUI window state restoration.
+        // AppKit 恢复旧 NSToolbarItem 后，SwiftUI ToolbarBridge 再插入同 identifier item 会触发 assertion。
+        // 当前主窗口禁用 restoration，并把 search 移出 toolbar，降低启动恢复路径风险。
+        //   范围: 主 WindowGroup — Settings scene 不需要 restoration (用户 ⌘, 重新弹, 不该还原历史 size)
+        .restorationBehavior(.disabled)
+        // V6.469 (P0 toolbar crash fix, 2026-07-09): 删 .windowToolbarStyle(.unified)
+        //   V6.467 / V6.468 注释 .toolbar { } / .modifier(FloatingToolbarModifier(...)) / .toolbarRole(.editor)
+        //   后 crash 仍在 — stack 显示 ToolbarButtonStyle / HelpView 在 MainSplitView.body 被 copy
+        //   但 toolbar section funcs (gridToolbarContent / immersiveToolbarContent) 0 caller
+        //   证实 .windowToolbarStyle(.unified) 在 scene-level 触发 SwiftUI 创建 NSToolbar 实例
+        //     (即使没 .toolbar { } 内容), NSToolbar 创建后调用 SwiftUI ToolbarBridge update_
+        //     update_ 在 toolbar item 还没 ready 时被调用, copy ToolbarButtonStyle (内部 @Environment)
+        //     → 0x8 deref (nil pointer + isa offset)
+        //   修法: 删 .windowToolbarStyle(.unified) — scene-level 不再激活 toolbar infrastructure
+        //     视觉: 主窗口 toolbar 区域回到 macOS 默认 expanded style (toolbar + title bar 分两行, 28pt 多)
+        //       等 V6.468+ NSWindowController 重写后, 通过 NSWindowController 设 window.toolbarStyle = .unified
+        //       直接管 AppKit NSToolbar, 绕开 SwiftUI
+        //   行为兼容: 0 业务代码改动, 视觉损失 ~28pt 纵向空间 (toolbar 高度)
+        //   V6.469+ 待办: Y 阶段 (MainWindowController + NSToolbar) 重写时, 重新引入 unified style 通过 NSWindowController
         .modelContainer(modelContainer)  // V3.6.7：显式 VersionedSchema 容器
         // V4.13.0: macOS 标准 ⌘, 行为——独立 Preferences 窗口（不是 sheet）
         //   之前 V3.5.D 用 NotificationCenter + sheet 弹在主窗口内——与 Photos/Finder
@@ -113,12 +122,21 @@ extension ImageGalleryApp {
                 FocusedMainWindowCommandButton(title: Copy.newFolder) { $0.newFolder() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 Divider()
-                FocusedMainWindowCommandButton(title: Copy.batchRenameTitle + "…") { $0.batchRename() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.batchRenameTitle + "…",
+                    isEnabled: { $0.canBatchRename }
+                ) { $0.batchRename() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-                FocusedMainWindowCommandButton(title: Copy.menuShare) { $0.share() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.menuShare,
+                    isEnabled: { $0.canShare }
+                ) { $0.share() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 Divider()
-                FocusedMainWindowCommandButton(title: Copy.menuEmptyTrash) { $0.emptyTrash() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.menuEmptyTrash,
+                    isEnabled: { $0.canEmptyTrash }
+                ) { $0.emptyTrash() }
                 .help(Copy.menuEmptyTrashTooltip)
             }
             // V6.19.5 (P0 #16): Speech 朗读 — macOS 没有 .speech placement, 放 Edit 菜单用 .pasteboard 占位
@@ -127,15 +145,27 @@ extension ImageGalleryApp {
             CommandGroup(after: .pasteboard) {
                 Divider()
                 // Selection commands are routed through focused main-window actions.
-                FocusedMainWindowCommandButton(title: Copy.menuSelectAll) { $0.selectAll() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.menuSelectAll,
+                    isEnabled: { $0.canSelectAll }
+                ) { $0.selectAll() }
                 .keyboardShortcut("a", modifiers: [.command])
-                FocusedMainWindowCommandButton(title: Copy.menuDeselectAll) { $0.deselectAll() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.menuDeselectAll,
+                    isEnabled: { $0.canDeselectAll }
+                ) { $0.deselectAll() }
                 .keyboardShortcut("d", modifiers: [.command])
                 Divider()
-                FocusedMainWindowCommandButton(title: Copy.menuStartSpeaking) { $0.speakSelection() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.menuStartSpeaking,
+                    isEnabled: { $0.canSpeakSelection }
+                ) { $0.speakSelection() }
                 // V6.94.1: Markup (PencilKit 标注) — P0 #3
                 //   Photos 真版 ⌘M 走 Edit menu, ContentView .onReceive 监听
-                FocusedMainWindowCommandButton(title: Copy.markupMenu) { $0.markup() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.markupMenu,
+                    isEnabled: { $0.canMarkup }
+                ) { $0.markup() }
                 .keyboardShortcut("m", modifiers: [.command])
             }
             // V6.19.5 (P0 #16): Services 默认 submenu — macOS 自动接管 (系统 services, .systemServices placement)
@@ -159,7 +189,10 @@ extension ImageGalleryApp {
                 // V6.95.1 (Part 6): 删 Toggle(Copy.showDetailPanel) + Toggle(Copy.showInfoPanel)
                 //   主窗口详情列整体移除, ⌘I/⌘⌃D toggle 失去目标
                 //   单图详情列由 ImmersivePhotoView 内置 (i 键 toggle 320pt 右列)
-                FocusedMainWindowCommandButton(title: Copy.menuToggleInspector) { $0.toggleInspector() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.menuToggleInspector,
+                    isEnabled: { $0.canToggleInspector }
+                ) { $0.toggleInspector() }
                 .keyboardShortcut("i", modifiers: [.command])
                 // V4.37.2: ⌘[ / ⌘] 上一张/下一张
                 //   复用 ContentView.goPrev/goNext（与 ←→ 方向键同路径，canPrev/canNext 边界检查共用）
@@ -187,15 +220,24 @@ extension ImageGalleryApp {
                 }
                 .keyboardShortcut("3", modifiers: .option)
                 Divider()
-                FocusedMainWindowCommandButton(title: Copy.contextMenuRotateLeft) { $0.rotateLeft() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.contextMenuRotateLeft,
+                    isEnabled: { $0.canRotate }
+                ) { $0.rotateLeft() }
                 .keyboardShortcut(.leftArrow, modifiers: [.command])
-                FocusedMainWindowCommandButton(title: Copy.contextMenuRotateRight) { $0.rotateRight() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.contextMenuRotateRight,
+                    isEnabled: { $0.canRotate }
+                ) { $0.rotateRight() }
                 .keyboardShortcut(.rightArrow, modifiers: [.command])
                 Divider()
                 FocusedMainWindowCommandButton(title: "切换排序方向") { $0.toggleSortDirection() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 Divider()
-                FocusedMainWindowCommandButton(title: Copy.clearRating) { $0.clearRating() }
+                FocusedMainWindowCommandButton(
+                    title: Copy.clearRating,
+                    isEnabled: { $0.canClearRating }
+                ) { $0.clearRating() }
                 .keyboardShortcut(.delete, modifiers: [.command])
             }
 // V6.22.6 (Bug 4): 删 SettingsLink CommandGroup

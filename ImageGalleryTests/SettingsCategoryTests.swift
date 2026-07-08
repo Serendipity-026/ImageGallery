@@ -5,7 +5,10 @@
 //  V5.58-2: SettingsCategory enum 单元测试
 //  V6.39.0: 更新 — 5 → 7 cases (新增 trash/language/shortcuts, accent 移除搬到 appearance 内)
 //  V6.90.0: 更新 — 7 → 5 cases (合并 .trash 到 .library, .shortcuts 到 .general)
-//    跟 macOS Sonoma+ System Settings 真版 5-6 categories 接近, segmented 视觉密度减 30%
+//  V6.166.5: 更新 — 5 → 5 cases 但 case 名重命名
+//    旧: general / appearance / library / language / about
+//    新: general / library / `import` / thumbnail / advanced (V6.300 重构, 跟功能 1-1 映射)
+//  V6.318: 5 → 4 cases — import 并入 library, thumbnail 改为 viewing
 //
 
 import Testing
@@ -15,33 +18,33 @@ import Foundation
 @MainActor
 struct SettingsCategoryTests {
 
-    @Test func allCases_containsFiveCases() {
-        // V6.90.0: 7 → 5 cases (合并 .trash 到 .library, .shortcuts 到 .general)
-        //   跟 macOS Sonoma+ System Settings 真版 5-6 categories 接近
-        #expect(SettingsCategory.allCases.count == 5)
+    @Test func allCases_containsFourCases() {
+        #expect(SettingsCategory.allCases.count == 4)
     }
 
     @Test func allCases_includesAllExpectedCategories() {
-        // V6.90.0: 5 类 (V6.39.0 7 类合并: 回收站并入图库, 快捷键并入通用)
         #expect(SettingsCategory.allCases.contains(.general))
-        #expect(SettingsCategory.allCases.contains(.appearance))
         #expect(SettingsCategory.allCases.contains(.library))
-        #expect(SettingsCategory.allCases.contains(.language))
-        #expect(SettingsCategory.allCases.contains(.about))
+        #expect(SettingsCategory.allCases.contains(.viewing))
+        #expect(SettingsCategory.allCases.contains(.advanced))
     }
 
-    @Test func about_isLastCase() {
-        // macOS Photos.app 习惯——about 放最末
-        #expect(SettingsCategory.allCases.last == .about)
+    @Test func advanced_isLastCase() {
+        // V6.166.5: 维护 actions 放最末 (替代旧 .about) — 跟 macOS Preferences 范式一致
+        #expect(SettingsCategory.allCases.last == .advanced)
     }
 
     @Test func title_returnsChineseLabel() {
-        // V6.90.0: 5 类每个 title 是中文字符串 (V6.39.0 7 类合并后)
         #expect(SettingsCategory.general.title == "通用")
-        #expect(SettingsCategory.appearance.title == "外观")
         #expect(SettingsCategory.library.title == "图库")
-        #expect(SettingsCategory.language.title == "语言")
-        #expect(SettingsCategory.about.title == "关于")
+        #expect(SettingsCategory.viewing.title == "查看")
+        #expect(SettingsCategory.advanced.title == "高级")
+    }
+
+    @Test func normalized_mapsRemovedCategoriesToMergedDestinations() {
+        #expect(SettingsCategory.normalized(rawValue: "import") == .library)
+        #expect(SettingsCategory.normalized(rawValue: "thumbnail") == .viewing)
+        #expect(SettingsCategory.normalized(rawValue: "unknown") == .general)
     }
 
     @Test func icon_returnsNonEmptySFSymbolName() {

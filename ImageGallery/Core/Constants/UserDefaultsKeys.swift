@@ -36,7 +36,8 @@ enum UserDefaultsKeys {
     // MARK: - Settings (V5.52-2: @AppStorage 镜像到 UserSettings @Observable)
     static let viewModeRaw           = "viewModeRaw"
     static let showSidebar           = "showSidebar"
-// P3-1: 删 showDetail key — UserSettings.showDetail 字段已删
+    // V6.166.6: 恢复 showDetail key (V6.95.1 P3-1 误删 — 测试 UserSettingsTests 仍用)
+    static let showDetail            = "showDetail"
     static let accentColorID         = "accentColorID"
     static let trashRetentionDays    = "trashRetentionDays"
     static let appearanceMode        = "appearanceMode"
@@ -49,7 +50,8 @@ enum UserDefaultsKeys {
     static let autoGenerateThumbnails = "autoGenerateThumbnails"
     static let defaultExportFormat   = "defaultExportFormat"
     static let defaultExportQuality  = "defaultExportQuality"
-    // P3-2: 删 detailColumnWidth key — UserSettings.detailColumnWidth 字段已删
+    // V6.166.6: 恢复 detailColumnWidth key (V6.95.1 P3-2 误删 — 测试期望)
+    static let detailColumnWidth     = "detailColumnWidth"
     static let scrollAnchorPhotoID   = "scrollAnchorPhotoID"
     static let language              = "language"
     static let fontScale             = "fontScale"
@@ -62,7 +64,6 @@ enum UserDefaultsKeys {
     // V6.169.10: bookmark 解析出来的实际路径 — 跟 defaultImportLocation 区别 (audit 集中 key)
     //   跨 launch 持久化, 启动时 init() 一次性 read 同步到 importLocationResolvedPath
     static let importLocationResolvedPath = "importLocationResolvedPath"
-    static let doubleClickAction     = "doubleClickAction"
     // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — 用户 toggle
     //   开启: toolbar 用 .thickMaterial 玻璃 + 顶部 padding 留白 (浮岛感)
     //   关闭: 系统默认 toolbar (跟 V6.85 现状一致)
@@ -107,6 +108,8 @@ enum UserDefaultsKeys {
     ///   沙盒下 V6.95.0 后跨 launch 失效; 一次性读出来升级成 bookmark 后清掉
     ///   不要恢复成 active 字段; 老 key 走 migration 逻辑后即变 orphan
     static let deprecatedDefaultImportLocationString = "defaultImportLocation"
+    /// V6.39.0: 旧双击行为设置 key。预览分支移除后不再读写, 老 key 保持 orphan。
+    static let deprecatedDoubleClickAction = "doubleClickAction"
     // P3-16: 删 deprecatedHasSeenOnboarding — V6.22.3 后 0 读写, 老 key 变 orphan 无害
     //   注释里写"防误用"但 codebase 已稳定 8+ 个 commit, 复用风险 0
 }

@@ -76,7 +76,7 @@ extension NSScriptCommand {
     /// V6.95.53 (V-8 P4): 统一设错误码 + 错误消息, 然后 return nil
     ///   AppleScript 端 try/catch 拿到 errNum + errMsg
     ///   跟 macOS Photos 真版 AppleScript 行为对齐
-    func setScriptError(_ code: AppleScriptErrorCode, message: String) {
+    nonisolated func setScriptError(_ code: AppleScriptErrorCode, message: String) {
         // ObjC NSScriptCommand scriptErrorNumber / scriptErrorString 是 @property,
         //   Swift 桥接为 var — 走 property assignment (不是 setScriptErrorNumber: method)
         self.scriptErrorNumber = code.rawValue
@@ -89,22 +89,21 @@ extension NSScriptCommand {
 //   4 个新通知 + 1 个状态共享 key (用 UserDefaults 跟 V-7.5 pendingPhotoId 同 pattern)
 extension Notification.Name {
     /// AppleScript import 通知 — userInfo["urls"]: [URL] (要 import 的文件 URL 列表)
-    static let appleScriptImportRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptImportRequested")
+    nonisolated static let appleScriptImportRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptImportRequested")
 
     /// AppleScript set rating 通知 — userInfo["rating"]: Int (0-5 星)
-    static let appleScriptSetRatingRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptSetRatingRequested")
+    nonisolated static let appleScriptSetRatingRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptSetRatingRequested")
 
     /// AppleScript search 通知 — userInfo["query"]: String
-    static let appleScriptSearchRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptSearchRequested")
+    nonisolated static let appleScriptSearchRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptSearchRequested")
 
     /// AppleScript create folder 通知 — userInfo["name"]: String
-    static let appleScriptCreateFolderRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptCreateFolderRequested")
+    nonisolated static let appleScriptCreateFolderRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptCreateFolderRequested")
 
     /// AppleScript add tag 通知 — userInfo["name"]: String
-    static let appleScriptAddTagRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptAddTagRequested")
+    nonisolated static let appleScriptAddTagRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptAddTagRequested")
 
 }
-
 
 
 

@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import os  // V6.458.5 (P2 fix): Logger.app 记 isExcludedFromBackup 失败
 
 /// V3.6 NEW: 应用自有图片存储服务
 /// 负责把外部图片复制到 Application Support/ImageGallery/Photos/，
@@ -50,7 +51,17 @@ nonisolated final class PhotoStorage: Sendable {
         var photosDir = photosDirectory
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = true
-        try? photosDir.setResourceValues(resourceValues)
+        // V6.458.5 (P2 fix, 2026-07-06): try? 改 do/catch + Logger.app.error
+        //   之前: 静默吞错, Application Support 路径是只读容器 (CI / sandbox 异常) 时
+        //         isExcludedFromBackup 设置失败但用户无感知 → Time Machine 持续浪费备份空间
+        //   修法: 失败时 Logger.app.warning 留诊断线索 (非 fatalError, 不影响 app 启动)
+        //   性能: URLResourceValues 设置是 in-memory + atomic write, <1ms 失败极少见
+        //   行为 0 变化: 成功路径完全等价 (isExcludedFromBackup 设上); 失败时仅多 1 行 log
+        do {
+            try photosDir.setResourceValues(resourceValues)
+        } catch {
+            Logger.app.warning("V6.458.5: isExcludedFromBackup 设置失败, Time Machine 会持续备份 Photos/ 目录: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// 把外部文件复制到应用 Photos 目录，返回新的 URL

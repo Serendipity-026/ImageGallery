@@ -70,7 +70,7 @@ extension MainSplitView {
         //   注: 失去 HStack 4pt cluster 紧贴 (变成 2 个独立段间 8pt gap), 但 .toolbarSoloCluster() 圆角矩形
         //     提供视觉分组 (跟 Photos 真版 1:1 范式)
         let density = ThumbnailDensity.nearest(to: thumbnailSize)
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItem(id: "imageGallery.zoomOut", placement: .primaryAction) {
                     // 左 button — smaller (Photos 真版: minus.magnifyingglass, 12pt regular)
                     // V6.96.33.1 (P5+1 hotfix #24.1): icon chevron.left -> minus.magnifyingglass
                     //   修「nav 段 chevron 跟 zoom 段 chevron 视觉撞车」— +/- 跟 chevron 视觉不撞
@@ -79,22 +79,10 @@ extension MainSplitView {
                             thumbnailSize = prev.size
                         }
                     } label: {
-                        // V6.96.30 (P2-14 polish): 缩小 button 加 .symbolEffect(.bounce.down)
-                        //   缩小 = thumbnailSize 减小, bounce 视觉锤跟 nav back 段 (V6.96.28) 同模式
-                        //   0 方向语义: 之前 chevron.left 注释说 "bounce.left 反向" 是 chevron 时代误解
-                        //     实际 SwiftUI symbolEffect(.bounce.down) 不接方向参数, 视觉只有 down 弹一下
-                        //   value: thumbnailSize — 缩放动作触发 bounce
-                        // V6.96.34: 改 .font/.frame 用 ToolbarIconStyle (跟其他 14 个 button 统一)
-                        //   之前 V6.96.33.1 (hotfix #24.1) 硬编码 12pt regular + 24x24 frame
-                        //   改: ToolbarIconStyle.size (15) + ToolbarIconStyle.frame (28) 跟其他 button 对齐
-                        //   视觉: zoom button 跟其他 14 个 button 视觉尺寸像素级一致
                         Image(systemName: IconNames.minusMagnifyingglass)
-                            .font(.system(size: ToolbarIconStyle.size, weight: ToolbarIconStyle.weight))
-                            .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
-                            .contentShape(Rectangle())
                             .symbolEffect(.bounce.down, value: thumbnailSize)
                     }
-                    .buttonStyle(.plain)
+                    .toolbarSymbolButton()
                     .toolbarSoloCluster()
                     .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
                     .help("缩小缩略图 (⌘-) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")
@@ -109,7 +97,7 @@ extension MainSplitView {
         //   视觉: [-] [+] 各自 1 圆角矩形 grouped background (Photos 真版 1:1 范式)
         //   行为保留: .help() / .accessibilityHint() 跟原版一致
         // V6.292: 第二个独立 ToolbarItem (+ button) — 段间 8pt native gap
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItem(id: "imageGallery.zoomIn", placement: .primaryAction) {
                     // V6.96.30: 放大 button 加 .symbolEffect(.bounce.down)
                     //   放大 = thumbnailSize 增大, bounce 视觉锤跟缩小对称
                     // V6.96.34: 改 .font/.frame 用 ToolbarIconStyle (跟其他 14 个 button 统一)
@@ -119,12 +107,9 @@ extension MainSplitView {
                         }
                     } label: {
                         Image(systemName: IconNames.plusMagnifyingglass)
-                            .font(.system(size: ToolbarIconStyle.size, weight: ToolbarIconStyle.weight))
-                            .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
-                            .contentShape(Rectangle())
                             .symbolEffect(.bounce.down, value: thumbnailSize)
                     }
-                    .buttonStyle(.plain)
+                    .toolbarSymbolButton()
                     .toolbarSoloCluster()
                     .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
                     .help("放大缩略图 (⌘+) · 当前 \(density.label) · \(Int(thumbnailSize)) pt")

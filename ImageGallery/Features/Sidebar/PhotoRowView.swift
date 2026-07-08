@@ -42,9 +42,10 @@ struct PhotoRowView: View {
     let retentionDays: Int
     let onTap: (Photo) -> Void
     let onDoubleTap: (Photo) -> Void
+    let onShowInfo: (Photo) -> Void
+    let onDelete: (Photo) -> Void
     // V6.22.1 (P2 #2): 旋转回调 — ContentView 传 { model.rotateSelected(clockwise:) }
     let onRotate: (Photo, Bool) -> Void
-    // V6.94.1 (P0 #3): 标注回调 — ContentView 传 { NotificationCenter.default.post(name: .markupRequested) }
     let onMarkup: () -> Void
     // V6.310 (P0 大重构收口): UserSettings 透传到 PhotoThumbnailView
     let settings: UserSettings
@@ -120,6 +121,8 @@ struct PhotoRowView: View {
             onReorder: onReorder,
             onTap: { onTap(photo) },
             onDoubleTap: { onDoubleTap(photo) },
+            onShowInfo: { onShowInfo(photo) },
+            onDelete: { onDelete(photo) },
             // V6.22.1 (P2 #2): 旋转回调 — 转发给 ContentView's model
             onRotateLeft: { onRotate(photo, false) },
             onRotateRight: { onRotate(photo, true) },

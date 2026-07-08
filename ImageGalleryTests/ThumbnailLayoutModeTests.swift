@@ -13,7 +13,7 @@
 //  - rawValue 稳定（@AppStorage("thumbnailLayoutMode") 持久化契约, 仍 2 不变）
 //  - displayName / icon 非空 (单 case 不用测唯一)
 //  - defaultValue = .squareFit
-//  - masonryParams(rowHeight:) 返 rowHeight
+//  - masonryParams(rowHeight:) 返 nil, 表示交给 GridLayout 动态计算固定列宽
 //  - id 唯一（虽然只有 1 个 case, 仍验证 id 不变 rawValue）
 //
 
@@ -78,36 +78,29 @@ struct ThumbnailLayoutModeTests {
     // MARK: - 默认值
 
     @Test func defaultValueIsSquareFit() {
-        // V6.12.12: 砍 .square 后 defaultValue = .squareFit
-        //   .squareFit = macOS Photos.app Library 真版 (1:1 方格 + .fit letterbox)
-        //   之前 defaultValue = .square, 改后 = .squareFit
+        // V6.462: .squareFit 现在是 macOS Photos "所有照片" 风格 fixed-column grid。
         // 老用户 @AppStorage 有 storedLayoutModeRaw 不受影响（仅新装/重置生效）
         #expect(ThumbnailLayoutMode.defaultValue == .squareFit)
     }
 
     // MARK: - masonryParams 映射
 
-    @Test func squareFitMapsToUniformWidth() {
-        // V6.12.12: 单 case 后 masonryParams 简化——只 .squareFit
-        //   返 rowHeight (1:1 方格, MasonryMath 用)
+    @Test func squareFitMapsToAspectBasedWidth() {
+        // V6.462: nil 表示交给 GridLayout 按 availableWidth 动态算固定列宽。
         let uniformWidth = ThumbnailLayoutMode.squareFit.masonryParams(rowHeight: 200)
-        #expect(uniformWidth == 200)
+        #expect(uniformWidth == nil)
     }
 
-    @Test func listMapsToUniformWidth() {
-        // V6.12.14 NEW: .list 也返 rowHeight
-        //   .list 不影响 GridLayout (ContentViewModel 切 viewMode = .list 后用 PhotoListView)
-        //   但 masonryParams switch 要 exhaustive, 这里返 rowHeight 保持 API 完整性
+    @Test func listMapsToNoGridWidth() {
+        // .list 不影响 GridLayout; nil 保持 API 完整性。
         let uniformWidth = ThumbnailLayoutMode.list.masonryParams(rowHeight: 200)
-        #expect(uniformWidth == 200)
+        #expect(uniformWidth == nil)
     }
 
-    @Test func squareFitUniformWidthScalesWithRowHeight() {
-        // uniformWidth 必须 = rowHeight（不同密度下保持方形）
-        // 用户切到 120pt 密度 → 方格也是 120×120
+    @Test func squareFitWidthRemainsAspectBasedAcrossDensities() {
         for rowHeight: CGFloat in [80, 120, 170, 200, 280] {
             let uniformWidth = ThumbnailLayoutMode.squareFit.masonryParams(rowHeight: rowHeight)
-            #expect(uniformWidth == rowHeight, "rowHeight \(rowHeight) → uniformWidth \(rowHeight)")
+            #expect(uniformWidth == nil, "rowHeight \(rowHeight) should keep aspect-based width")
         }
     }
 }

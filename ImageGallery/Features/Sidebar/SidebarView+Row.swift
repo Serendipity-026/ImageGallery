@@ -20,13 +20,16 @@ extension SidebarView {
     /// - count: 右侧计数（nil = 不显示）
     /// - target: 点击后设置的 selection
     /// - iconColor: 图标颜色（nil = secondary 默认；标签用 tag 颜色）
+    /// - subtitle: 可选副 caption (V6.P6.1 Phase 6 sidebar/trash 打磨), nil = 不显示
+    ///   范式: macOS Sonoma+ Photos 真版 Trash 行 "Recently Deleted (30 days)" 副 caption
     @ViewBuilder
     func sidebarRow(
         icon: String,
         label: String,
         count: Int? = nil,
         target: SidebarSelection,
-        iconColor: Color? = nil
+        iconColor: Color? = nil,
+        subtitle: String? = nil
     ) -> some View {
         SidebarRow(
             icon: icon,
@@ -34,6 +37,7 @@ extension SidebarView {
             label: label,
             count: count,
             isSelected: selection == target,
+            subtitle: subtitle,
             action: { selection = target }
         )
         .tag(target)

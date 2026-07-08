@@ -123,8 +123,13 @@ struct ContentViewModelRecycleBinTests {
         let model = Self.isolatedModel()
         model.modelContext = context
 
-        let trashURL = URL(fileURLWithPath: "/tmp/V554_\(UUID().uuidString)_trash.jpg")
-        let normalURL = URL(fileURLWithPath: "/tmp/V554_\(UUID().uuidString)_normal.jpg")
+        // V6.166.16 (P0 fix): /tmp → FileManager.default.temporaryDirectory (sandbox 兼容)
+        //   RecycleBinService.purge 调 storage.delete(photoURL) → FileManager.removeItem
+        //   sandboxed test target /tmp 在 sandbox 内 read-only, createFile 返 false (静默)
+        //   → file 不存在 → removeItem throw → purge 早 return → photo 不被删
+        //   → remaining.count == 2 (trash + normal), 测试 expect 1 fail
+        let trashURL = FileManager.default.temporaryDirectory.appendingPathComponent("V554_\(UUID().uuidString)_trash.jpg")
+        let normalURL = FileManager.default.temporaryDirectory.appendingPathComponent("V554_\(UUID().uuidString)_normal.jpg")
         // V6.13.1: 真正建临时文件——RecycleBinService.purge 调 FileManager.removeItem
         //   文件不存在会 throw → purge 早 return → photo 没被删
         //   之前 test 漏了这一步, fail 是 stale test 缺陷不是 production bug
@@ -211,7 +216,8 @@ struct ContentViewModelRecycleBinTests {
         let context = container.mainContext
         let model = Self.isolatedModel()
         model.modelContext = context
-        let photoURL = URL(fileURLWithPath: "/tmp/V554_\(UUID().uuidString).jpg")
+        // V6.166.16 (P0 fix): /tmp → temporaryDirectory (同 emptyTrash test, sandbox 兼容)
+        let photoURL = FileManager.default.temporaryDirectory.appendingPathComponent("V554_\(UUID().uuidString).jpg")
         // V6.13.1: 真正建临时文件——同 emptyTrash test 根因 (FileManager.removeItem throw)
         FileManager.default.createFile(atPath: photoURL.path, contents: Data())
         defer { try? FileManager.default.removeItem(at: photoURL) }

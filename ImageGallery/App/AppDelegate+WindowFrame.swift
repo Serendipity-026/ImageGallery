@@ -27,14 +27,27 @@ extension AppDelegate {
         for window in NSApp.windows {
             attach(to: window)
         }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self else { return }
+            for window in NSApp.windows {
+                self.attach(to: window)
+            }
+        }
     }
 
     func attach(to window: NSWindow) {
+        // V6.461 (P0, 2026-07-08): 关 window restoration (isRestorable=false)
+        window.isRestorable = false
+        window.restorationClass = nil
+        window.toolbar?.autosavesConfiguration = false
+
         // 防止重复挂同一个 delegate (避免循环)
-        if window.delegate === self { return }
-        window.delegate = self
-        // 应用 stored frame (启动恢复)
-        applyStoredFrameIfAny(to: window)
+        if window.delegate !== self {
+            window.delegate = self
+            // 应用 stored frame (启动恢复)
+            applyStoredFrameIfAny(to: window)
+        }
     }
 
     func applyStoredFrameIfAny(to window: NSWindow) {

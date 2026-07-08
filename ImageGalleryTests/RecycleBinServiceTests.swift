@@ -19,7 +19,13 @@ struct RecycleBinServiceTests {
 
     // MARK: - itemsEligibleForPurge
 
-    @Test func itemsEligibleForPurgeFiltersByCutoff() {
+    // V6.166.4 (P4 fix, 2026-07-06): 加 @MainActor 标注 — itemsEligibleForPurge 是 @MainActor (V6.175.3 改)
+    //   之前 V6.175.3: 删 nonisolated 修饰, 函数变 @MainActor (Photo @Model 隐式 @MainActor)
+    //   注释说 "测试已 @MainActor, 0 改动" — 但实际 Swift Testing @Test func 默认 nonisolated
+    //   报错: Call to main actor-isolated static method 'itemsEligibleForPurge' in synchronous nonisolated context
+    //   修法: 给 4 个 test func 加 @MainActor 标注 (跟 V6.175.3 注释对齐)
+    //   行为 0 改: Swift Testing @MainActor 标注跟之前描述一致, 同步调 OK
+    @Test @MainActor func itemsEligibleForPurgeFiltersByCutoff() {
         let now = Date()
         let photos = [
             makePhoto(trashedAt: now.addingTimeInterval(-86400 * 10)),   // 10 天前 → 不过期
@@ -33,13 +39,13 @@ struct RecycleBinServiceTests {
         #expect(eligible.count == 1, "只有 40 天前的应该过期")
     }
 
-    @Test func itemsEligibleForPurgeHandlesEmptyInput() {
+    @Test @MainActor func itemsEligibleForPurgeHandlesEmptyInput() {
         #expect(
             RecycleBinService.itemsEligibleForPurge(among: [], cutoffDate: Date()).isEmpty
         )
     }
 
-    @Test func itemsEligibleForPurgeIncludesExactlyOnBoundary() {
+    @Test @MainActor func itemsEligibleForPurgeIncludesExactlyOnBoundary() {
         // 边界条件：trashedAt 恰好等于 cutoffDate 时不算过期（用 < 严格比较）
         let now = Date()
         let photos = [
@@ -52,7 +58,7 @@ struct RecycleBinServiceTests {
         #expect(eligible.isEmpty, "trashedAt == cutoffDate 不算过期")
     }
 
-    @Test func itemsEligibleForPurgeHandlesAllExpired() {
+    @Test @MainActor func itemsEligibleForPurgeHandlesAllExpired() {
         let now = Date()
         let photos = [
             makePhoto(trashedAt: now.addingTimeInterval(-86400 * 100)),

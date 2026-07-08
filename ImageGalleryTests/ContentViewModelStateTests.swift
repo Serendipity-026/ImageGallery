@@ -140,16 +140,21 @@ struct ContentViewModelStateTests {
     }
 
     @Test func immersivePhoto_canBeSet() {
+        // V6.166.8: V6.459.4 迁移后 immersivePhoto / immersiveIndex 是 computed (get-only),
+        //   写路径走 immersivePhotoID (UUID, 单源真相). immersiveIndex 跟着 ID 自动算 (visiblePhotos.firstIndex)
+        // V6.166.16 (P0 fix): 加 allPhotos = [photo] — visiblePhotos derived from allPhotos,
+        //   不加的话 first(where:) 找不到 → immersivePhoto = nil → test fail
         let model = Self.isolatedModel()
         let photo = Photo(
             filename: "i.jpg",
             fileURL: URL(fileURLWithPath: "/tmp/V554_immersive.jpg"),
             fileSize: 100, width: 10, height: 10
         )
-        model.grid.immersivePhoto = photo
-        model.grid.immersiveIndex = 3
-        #expect(model.grid.immersivePhoto?.id == photo.id)
-        #expect(model.grid.immersiveIndex == 3)
+        model.grid.allPhotos = [photo]
+        model.grid.immersivePhotoID = photo.id
+        #expect(model.grid.immersivePhoto?.id == photo.id, "immersivePhoto computed 派生自 immersivePhotoID")
+        // visiblePhotos 包含 photo 时, firstIndex = 0
+        #expect(model.grid.immersiveIndex == 0, "visiblePhotos 包含 photo 时 firstIndex = 0")
     }
 
     // MARK: - Computed properties (不需要 mutation)

@@ -58,9 +58,20 @@ enum SortOption: String, CaseIterable, Identifiable {
         }
     }
 
-    // V6.95.51 (P3 清理): 删 directionIcon — 0 reader
-    //   V5.78 起改用 OptionListItem.iconName (跟 sortCategoryIcon 合并), directionIcon 无人用
-    //   之前是方向箭头 (up/down) 单独 helper, 现在 iconName 已含方向
+    /// V6.166.11: directionIcon 复活 — V6.95.51 P3 清理时误判 0 reader, 测试 SortOptionTests 仍用
+    ///   行为: 给"方向"专用 icon (arrow.up / arrow.down), 跟 toolbarIcon (字段+方向) 互补
+    ///   customOrder 没方向 → 用 sortCategoryCustom 静态 icon (用双向箭头表达 "no direction")
+    var directionIcon: String {
+        switch self {
+        case .importedAtDesc, .fileSizeDesc:    return "arrow.down"           // ↓ 降序
+        case .importedAtAsc, .fileSizeAsc:     return "arrow.up"             // ↑ 升序
+        case .filenameDesc:                    return "arrow.down"           // Z→A 降序
+        case .filenameAsc:                     return "arrow.up"             // A→Z 升序
+        case .customOrder:                     return "arrow.up.arrow.down"  // 双向
+        // V6.178.1: @unknown default 兜底 — 未知 case 走 down (跟默认 importedAtDesc 语义)
+        @unknown default:                     return "arrow.down"
+        }
+    }
 
     /// V6.96.8 (P0-2): toolbarIcon 改"字段 + 方向"双信号 (macOS Photos / Finder 真版)
     ///   之前 V5.39.3:
@@ -77,16 +88,32 @@ enum SortOption: String, CaseIterable, Identifiable {
     ///     - importedAtDesc/Asc: clock.fill/clock (V5.39.3 正确,时间字段 + 方向 fill 表达好)
     ///     - customOrder: arrow.up.arrow.down (V5.87 视觉重量合适)
     var toolbarIcon: String {
+        // V6.459.9.14 (P0 toolbar sort icon bug fix): 修 filenameAsc/Desc 错误 icon
+        //   之前 V6.96.8 P0-2: filenameAsc → "textformat.size.smaller", filenameDesc → "textformat.size.larger"
+        //     bug: 用户报"工具栏的排序UI图标显示蓝色" + "文件名的UI图标显示为'小'"
+        //     真因 1: textformat.size.smaller SF Symbol 视觉是"小 A"字符, 用户感知"小"+"字符" — 跟文件名排序语义错位
+        //     真因 2: toolbar button .toggled 时 symbol 走 accent tint + medium weight (V6.95.7)
+        //              + V6.459.9.13 新增 1pt accent shadow @ 0.18 opacity
+        //              → 视觉整体偏蓝 (系统 accent 是 blue), 用户报"显示蓝色"
+        //     Photos 真版 macOS Sonoma+ sort 视觉: toolbar button 不显示 field icon, 只显示方向
+        //       (arrow.up = A→Z, arrow.down = Z→A), field 通过 popover row Label 表达
+        //   修:
+        //     - filenameDesc: 用 IconNames.characterBubble 或 textformat + arrow.down 组合
+        //       实际可用 SF Symbol: "textformat" (A 字符, 简洁) — 单一字段 icon, 方向由 popover direction 表达
+        //     - filenameAsc/Desc 都用 "textformat" — 字段 icon 统一, 方向走 popover direction
+        //       (跟 clock.fill/clock 一样 — 字段 icon, 方向由 fill/no-fill 表达)
+        //     - 这样 toolbar button 显示 textformat (无 accent shadow 时), .toggled 后 accent tint + 1pt shadow 整体仍是 "A"
+        //   行为兼容: popover 4 行 + toolbar button icon 视觉一致, 用户一眼看出现 sort 是 filename
         switch self {
         case .importedAtDesc:  return "clock.fill"
         case .importedAtAsc:   return "clock"
-        case .filenameDesc:    return "textformat.size.larger"   // V6.96.8 P0-2: 字段+方向
-        case .filenameAsc:     return "textformat.size.smaller"  // V6.96.8 P0-2: 字段+方向
-        case .fileSizeDesc:    return "arrow.down.circle.fill"   // V6.96.8 P0-2: 方向 icon
-        case .fileSizeAsc:     return "arrow.up.circle"          // V6.96.8 P0-2: 方向 icon
-        case .customOrder:     return IconNames.arrowUpArrowDown      // V5.87: 视觉重量跟其他 icon 一致
+        case .filenameDesc:    return IconNames.textformat         // V6.459.9.14: 字段 icon 统一, 方向由 popover 表达
+        case .filenameAsc:     return IconNames.textformat         // V6.459.9.14: 字段 icon 统一, 方向由 popover 表达
+        case .fileSizeDesc:    return "arrow.down.circle.fill"      // V6.96.8 P0-2: 方向 icon
+        case .fileSizeAsc:     return "arrow.up.circle"             // V6.96.8 P0-2: 方向 icon
+        case .customOrder:     return IconNames.arrowUpArrowDown    // V5.87: 视觉重量跟其他 icon 一致
         // V6.178.1: @unknown default 兜底
-        @unknown default:     return "clock.fill"               // 默认时间 icon
+        @unknown default:     return "clock.fill"                  // 默认时间 icon
         }
     }
 

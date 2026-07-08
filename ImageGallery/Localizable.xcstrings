@@ -7,9 +7,6 @@
     "\\(label), %lld 张" : {
 
     },
-    "\\(photo.width) × \\(photo.height)" : {
-
-    },
     "#%@" : {
 
     },
@@ -23,18 +20,18 @@
         }
       }
     },
-    "%@ %lld" : {
+    "%lld" : {
+
+    },
+    "%lld / %lld" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ %2$lld"
+            "value" : "%1$lld / %2$lld"
           }
         }
       }
-    },
-    "%lld" : {
-
     },
     "%lld × %lld" : {
       "extractionState" : "stale",
@@ -57,6 +54,9 @@
 
     },
     "%lld%%" : {
+
+    },
+    "%lldpt" : {
 
     },
     "a11yActionOnSelectedHint" : {
@@ -1926,6 +1926,17 @@
         }
       }
     },
+    "contextMenuOpen" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "打开"
+          }
+        }
+      }
+    },
     "contextMenuRotateLeft" : {
       "comment" : "V6.37.5: Copy.contextMenuRotateLeft → 向左旋转",
       "extractionState" : "manual",
@@ -2022,6 +2033,17 @@
         }
       }
     },
+    "contextMenuShowInfo" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "显示信息"
+          }
+        }
+      }
+    },
     "contextMenuViewSubmenu" : {
       "comment" : "V6.37.5: Copy.contextMenuViewSubmenu → 视图",
       "extractionState" : "manual",
@@ -2083,6 +2105,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "複製"
+          }
+        }
+      }
+    },
+    "copyFilename" : {
+      "comment" : "V6.446 新增文案",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Filename"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制文件名"
           }
         }
       }
@@ -3008,7 +3048,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有重复的图片"
+            "value" : "还没有发现重复照片"
           }
         },
         "zh-Hant" : {
@@ -3032,13 +3072,31 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个文件夹是空的"
+            "value" : "这个文件夹还没有照片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個資料夾是空的"
+          }
+        }
+      }
+    },
+    "emptyFolderInName" : {
+      "comment" : "V6.443: 新增文案 — 含具体名的插值版 / 之前漏的 hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」还没有照片"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」还没有照片"
           }
         }
       }
@@ -3056,7 +3114,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有大于 5 MB 的图"
+            "value" : "还没有大于 5 MB 的大图"
           }
         },
         "zh-Hant" : {
@@ -3128,7 +3186,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有匹配筛选的图片"
+            "value" : "当前筛选下没有匹配的照片"
           }
         },
         "zh-Hant" : {
@@ -3152,7 +3210,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有匹配的图片"
+            "value" : "未找到与此搜索匹配的照片"
           }
         },
         "zh-Hant" : {
@@ -3234,7 +3292,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 7 天没有新图"
+            "value" : "最近 7 天还没有新照片"
           }
         },
         "zh-Hant" : {
@@ -3402,13 +3460,31 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有带此标签的图片"
+            "value" : "还没有带此标签的照片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有帶此標籤的圖片"
+          }
+        }
+      }
+    },
+    "emptyTagInName" : {
+      "comment" : "V6.443: 新增文案 — 含具体名的插值版 / 之前漏的 hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有带「#%@」标签的照片"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有带「#%@」标签的照片"
           }
         }
       }
@@ -3426,7 +3502,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有待整理的图片"
+            "value" : "还没有未归档的照片"
           }
         },
         "zh-Hant" : {
@@ -3723,6 +3799,28 @@
         }
       }
     },
+    "folderCreate" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "创建"
+          }
+        }
+      }
+    },
+    "folderDelete" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "删除"
+          }
+        }
+      }
+    },
     "folderNamePlaceholder" : {
       "comment" : "V6.12.17: V Copy.folderNamePlaceholder → 文件夹名称",
       "extractionState" : "manual",
@@ -3767,6 +3865,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未整理"
+          }
+        }
+      }
+    },
+    "folderOperationFailed" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "文件夹%1$@失败：%2$@"
+          }
+        }
+      }
+    },
+    "folderReorder" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "排序"
           }
         }
       }
@@ -3993,7 +4113,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在详情中添加此标签"
+            "value" : "打开任意照片，在右侧详情中添加此标签"
           }
         },
         "zh-Hant" : {
@@ -4017,7 +4137,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导入图片后会自动放到此文件夹"
+            "value" : "把照片拖到这里，或导入时指定此文件夹"
           }
         },
         "zh-Hant" : {
@@ -4041,7 +4161,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重复图会自动出现在这里"
+            "value" : "导入相同的照片后，会自动归入这里"
           }
         },
         "zh-Hant" : {
@@ -4065,13 +4185,31 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尝试减少筛选条件或调整侧边栏"
+            "value" : "调整侧边栏筛选，或回到「全部」查看所有照片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "尝試减少筛選条件或调整側邊欄"
+          }
+        }
+      }
+    },
+    "hintLargeFiles" : {
+      "comment" : "V6.443: 新增文案 — 含具体名的插值版 / 之前漏的 hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过 5 MB 的照片会自动归入这里"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过 5 MB 的照片会自动归入这里"
           }
         }
       }
@@ -4089,13 +4227,31 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把图片移动到文件夹来整理"
+            "value" : "拖动照片到左侧的文件夹中即可整理"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "把圖片移至資料夾來整理"
+          }
+        }
+      }
+    },
+    "hintRecent7Days" : {
+      "comment" : "V6.443: 新增文案 — 含具体名的插值版 / 之前漏的 hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入新照片后会按时间顺序自动出现在这里"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入新照片后会按时间顺序自动出现在这里"
           }
         }
       }
@@ -4113,7 +4269,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "试试其他关键词"
+            "value" : "试试搜索其他关键词，或清除搜索查看全部"
           }
         },
         "zh-Hant" : {
@@ -4243,6 +4399,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "下一张 (→)"
+          }
+        }
+      }
+    },
+    "immersivePhotoPlaceholder" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Photo"
           }
         }
       }
@@ -4380,6 +4547,28 @@
         }
       }
     },
+    "importCancelled" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入已取消"
+          }
+        }
+      }
+    },
+    "importDuplicateMessage" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "已在图库中的图片可以选择跳过或仍要导入。"
+          }
+        }
+      }
+    },
     "imported" : {
       "comment" : "V6.12.17: V Copy.imported → 已导入 \\(count) 张图片",
       "extractionState" : "manual",
@@ -4503,6 +4692,17 @@
         }
       }
     },
+    "importNoImagesFound" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "未找到可导入的图片（支持 JPG / PNG / HEIC / TIFF / GIF / BMP / WebP）"
+          }
+        }
+      }
+    },
     "importPanelTitle" : {
       "comment" : "V6.37.9: Copy.importPanelTitle → 选择图片或文件夹",
       "extractionState" : "manual",
@@ -4523,6 +4723,303 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇圖片或資料夾"
+          }
+        }
+      }
+    },
+    "inspectorCloseLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "关闭详情面板"
+          }
+        }
+      }
+    },
+    "inspectorHelpToggle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "显示 / 隐藏详情 (I)"
+          }
+        }
+      }
+    },
+    "inspectorLabelAperture" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "光圈"
+          }
+        }
+      }
+    },
+    "inspectorLabelCamera" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "相机"
+          }
+        }
+      }
+    },
+    "inspectorLabelColorSpace" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "色彩空间"
+          }
+        }
+      }
+    },
+    "inspectorLabelDimensions" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "尺寸"
+          }
+        }
+      }
+    },
+    "inspectorLabelFavorite" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "收藏"
+          }
+        }
+      }
+    },
+    "inspectorLabelFilename" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "文件名"
+          }
+        }
+      }
+    },
+    "inspectorLabelFileSize" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "文件大小"
+          }
+        }
+      }
+    },
+    "inspectorLabelFocalLength" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "焦距"
+          }
+        }
+      }
+    },
+    "inspectorLabelFolder" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "文件夹"
+          }
+        }
+      }
+    },
+    "inspectorLabelImported" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入时间"
+          }
+        }
+      }
+    },
+    "inspectorLabelISO" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "感光度"
+          }
+        }
+      }
+    },
+    "inspectorLabelLens" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "镜头"
+          }
+        }
+      }
+    },
+    "inspectorLabelOrientation" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "方向"
+          }
+        }
+      }
+    },
+    "inspectorLabelPath" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "路径"
+          }
+        }
+      }
+    },
+    "inspectorLabelRating" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "评分"
+          }
+        }
+      }
+    },
+    "inspectorLabelShutter" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "快门"
+          }
+        }
+      }
+    },
+    "inspectorLabelTags" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "标签"
+          }
+        }
+      }
+    },
+    "inspectorLabelTakenAt" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "拍摄时间"
+          }
+        }
+      }
+    },
+    "inspectorNoTags" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "无标签"
+          }
+        }
+      }
+    },
+    "inspectorResizeHandleHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "拖拽调整详情面板宽度"
+          }
+        }
+      }
+    },
+    "inspectorSectionAlbum" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "相册标签"
+          }
+        }
+      }
+    },
+    "inspectorSectionBasic" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "基础信息"
+          }
+        }
+      }
+    },
+    "inspectorSectionEXIF" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "EXIF"
+          }
+        }
+      }
+    },
+    "inspectorSectionImage" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "图片信息"
+          }
+        }
+      }
+    },
+    "inspectorSectionLocation" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "文件位置"
           }
         }
       }
@@ -4942,6 +5439,17 @@
         }
       }
     },
+    "marqueeAddLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "添加"
+          }
+        }
+      }
+    },
     "marqueeCountLabel" : {
       "localizations" : {
         "en" : {
@@ -4954,6 +5462,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已选"
+          }
+        }
+      }
+    },
+    "marqueeRemoveLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "减选"
           }
         }
       }
@@ -5070,6 +5589,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始朗讀"
+          }
+        }
+      }
+    },
+    "menuToggleInspector" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show/Hide Inspector"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "显示/隐藏详情面板"
           }
         }
       }
@@ -5461,6 +5997,50 @@
         }
       }
     },
+    "photoAddTag" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "添加标签"
+          }
+        }
+      }
+    },
+    "photoBatchRename" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "批量重命名"
+          }
+        }
+      }
+    },
+    "photoBatchRenameUndo" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "撤销批量重命名"
+          }
+        }
+      }
+    },
+    "photoClearRating" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "清除评分"
+          }
+        }
+      }
+    },
     "photoCount" : {
       "comment" : "V6.12.17: V Copy.photoCount → \\(count)",
       "extractionState" : "manual",
@@ -5481,6 +6061,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld"
+          }
+        }
+      }
+    },
+    "photoFolderAssign" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "移动到"
+          }
+        }
+      }
+    },
+    "photoFolderMoveFailed" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "照片%1$@%2$@失败：%3$@"
+          }
+        }
+      }
+    },
+    "photoFolderNameSuffix" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "到 %@"
+          }
+        }
+      }
+    },
+    "photoFolderRemove" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "移出"
+          }
+        }
+      }
+    },
+    "photoMetadataUpdateFailed" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "照片%1$@失败：%2$@"
           }
         }
       }
@@ -5529,6 +6164,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld / %lld"
+          }
+        }
+      }
+    },
+    "photoRemoveTag" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "移除标签"
+          }
+        }
+      }
+    },
+    "photoRename" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重命名"
+          }
+        }
+      }
+    },
+    "photoSetRating" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "设置评分"
           }
         }
       }
@@ -5629,26 +6297,20 @@
         }
       }
     },
-    "quickLook" : {
-      "comment" : "V6.12.17: V Copy.quickLook → 快速查看",
+    "ratingAny" : {
+      "comment" : "V6.446 新增文案",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quick Look"
+            "value" : "All"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快速查看"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快速查看"
+            "value" : "全部"
           }
         }
       }
@@ -6102,6 +6764,42 @@
         }
       }
     },
+    "searchHelpExample" : {
+      "comment" : "V6.445 新增文案",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. \"beach #family rating:>=4\" → matches all three conditions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例: 海滩 #家庭 rating:>=4 → 同时匹配三个条件"
+          }
+        }
+      }
+    },
+    "searchHelpSyntax" : {
+      "comment" : "V6.445 新增文案",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search syntax: #tag / @folder / rating:>=N (rating at least N) / multiple tokens separated by space are AND-combined"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索语法: #标签 / @文件夹 / rating:>=N (评分≥N) / 普通文本多 token 空格分隔 AND 叠加"
+          }
+        }
+      }
+    },
     "searchHint" : {
       "comment" : "V6.12.17: V Copy.searchHint → 搜索照片、标签、笔记",
       "extractionState" : "manual",
@@ -6115,7 +6813,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索照片、标签、笔记"
+            "value" : "搜索照片、标签、笔记、文件夹"
           }
         },
         "zh-Hant" : {
@@ -6139,7 +6837,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索照片、标签…"
+            "value" : "搜索 #标签 @文件夹 rating:>=4"
           }
         },
         "zh-Hant" : {
@@ -6324,6 +7022,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "連結設定錯誤: %@"
+          }
+        }
+      }
+    },
+    "settingsAdvancedClearCache" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "清理缩略图缓存"
+          }
+        }
+      }
+    },
+    "settingsAdvancedClearCacheSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "删除所有已生成的缩略图缓存文件。下次打开图片时会重新生成"
+          }
+        }
+      }
+    },
+    "settingsAdvancedOpenLogs" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "打开日志目录"
+          }
+        }
+      }
+    },
+    "settingsAdvancedOpenLogsSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "在 Finder 中显示 app 日志目录, 供 bug 报告时附带"
+          }
+        }
+      }
+    },
+    "settingsAdvancedRebuildIndex" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重建数据库索引"
+          }
+        }
+      }
+    },
+    "settingsAdvancedRebuildIndexSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重新扫描图库目录, 同步数据库与文件系统状态 (修复缺失/孤立条目)"
+          }
+        }
+      }
+    },
+    "settingsAdvancedRebuildThumbs" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重建缩略图缓存"
+          }
+        }
+      }
+    },
+    "settingsAdvancedRebuildThumbsSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "清空缓存后立即按当前质量设置重新生成所有缩略图 (耗时较长)"
           }
         }
       }
@@ -6596,7 +7382,7 @@
       }
     },
     "settingsCategoryAboutSubtitle" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6636,6 +7422,28 @@
         }
       }
     },
+    "settingsCategoryAdvanced" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "高级"
+          }
+        }
+      }
+    },
+    "settingsCategoryAdvancedSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "清理缓存、重建索引等维护操作"
+          }
+        }
+      }
+    },
     "settingsCategoryAppearance" : {
       "comment" : "V6.37.3: Copy.settingsCategoryAppearance → 外观",
       "extractionState" : "manual",
@@ -6661,7 +7469,7 @@
       }
     },
     "settingsCategoryAppearanceSubtitle" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6719,7 +7527,7 @@
       }
     },
     "settingsCategoryLanguage" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6736,7 +7544,7 @@
       }
     },
     "settingsCategoryLanguageSubtitle" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6787,7 +7595,7 @@
       }
     },
     "settingsCategoryShortcuts" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6804,7 +7612,7 @@
       }
     },
     "settingsCategoryShortcutsSubtitle" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6821,7 +7629,7 @@
       }
     },
     "settingsCategoryTrash" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6838,7 +7646,7 @@
       }
     },
     "settingsCategoryTrashSubtitle" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6850,6 +7658,28 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "回收站保留时长与清空"
+          }
+        }
+      }
+    },
+    "settingsCategoryViewing" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "查看"
+          }
+        }
+      }
+    },
+    "settingsCategoryViewingSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩略图、网格密度与显示偏好"
           }
         }
       }
@@ -6902,6 +7732,28 @@
         }
       }
     },
+    "settingsDataLocationSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "图片、缩略图、数据库存储位置"
+          }
+        }
+      }
+    },
+    "settingsDataLocationTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "数据文件夹"
+          }
+        }
+      }
+    },
     "settingsDefaultSortSubtitle" : {
       "comment" : "V6.37.3: Copy.settingsDefaultSortSubtitle → 启动时图片按以下规则排序",
       "extractionState" : "manual",
@@ -6950,6 +7802,28 @@
         }
       }
     },
+    "settingsDefaultStartupViewSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "app 启动时使用的缩略图布局。仍可通过 View 菜单或 ⌥1/⌥2/⌥3 切换"
+          }
+        }
+      }
+    },
+    "settingsDefaultStartupViewTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "启动时默认视图"
+          }
+        }
+      }
+    },
     "settingsDefaultViewSubtitle" : {
       "comment" : "V6.37.3: Copy.settingsDefaultViewSubtitle → 启动应用时的缩略图布局形状。视图模式 (网格/列表/时间线) 仍可通过 View 菜单或 ⌥1/⌥2/⌥3 快捷键切换。",
       "extractionState" : "manual",
@@ -6994,91 +7868,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設視圖"
-          }
-        }
-      }
-    },
-    "settingsDoubleClickImmersiveLabel" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Immersive"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "沉浸式"
-          }
-        }
-      }
-    },
-    "settingsDoubleClickLabel" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double-click"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "双击"
-          }
-        }
-      }
-    },
-    "settingsDoubleClickQuickLookLabel" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quick Look"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "快速查看"
-          }
-        }
-      }
-    },
-    "settingsDoubleClickSubtitle" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default behavior on double-clicking a thumbnail. \"Immersive\" enters full-screen view, \"Quick Look\" uses the system Quick Look panel."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "在缩略图上双击时的默认行为。“沉浸式” 进入全屏查看，“快速查看” 用系统 Quick Look panel。"
-          }
-        }
-      }
-    },
-    "settingsDoubleClickTitle" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double-click behavior"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "双击行为"
           }
         }
       }
@@ -7435,6 +8224,28 @@
         }
       }
     },
+    "settingsImportAutoGenerateSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入时立即为新图片生成缩略图缓存。关闭后首次打开图片时才生成"
+          }
+        }
+      }
+    },
+    "settingsImportAutoGenerateTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入时生成缩略图"
+          }
+        }
+      }
+    },
     "settingsImportLocationChooseButton" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -7537,6 +8348,50 @@
         }
       }
     },
+    "settingsImportReadEXIFSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入时读取图片 EXIF 元数据 (拍摄时间、相机、镜头等)。关闭后无法使用 EXIF 时间排序"
+          }
+        }
+      }
+    },
+    "settingsImportReadEXIFTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "读取 EXIF"
+          }
+        }
+      }
+    },
+    "settingsImportSkipDuplicatesSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "基于文件 hash 自动跳过已存在的图片, 避免重复导入"
+          }
+        }
+      }
+    },
+    "settingsImportSkipDuplicatesTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "跳过重复图片"
+          }
+        }
+      }
+    },
     "settingsImportSubtitle" : {
       "comment" : "V6.37.3: Copy.settingsImportSubtitle → 拖入或选择文件夹导入图片时的默认行为。",
       "extractionState" : "manual",
@@ -7557,6 +8412,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖入或選擇資料夾匯入圖片時的預設行為。"
+          }
+        }
+      }
+    },
+    "settingsImportTimeSourceCreatedAt" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "文件创建时间"
+          }
+        }
+      }
+    },
+    "settingsImportTimeSourceEXIF" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "EXIF 拍摄时间"
+          }
+        }
+      }
+    },
+    "settingsImportTimeSourceImportedAt" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入时间"
+          }
+        }
+      }
+    },
+    "settingsImportTimeSourceSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "图片在 app 内显示的时间来源。EXIF 拍摄时间最准确"
+          }
+        }
+      }
+    },
+    "settingsImportTimeSourceTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "默认时间来源"
           }
         }
       }
@@ -7711,6 +8621,94 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "缩略图布局"
+          }
+        }
+      }
+    },
+    "settingsLibraryCopyOnImportSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入时复制原图到 app 图库目录 (推荐)。关闭后只在数据库中引用原路径, 删除/移动原文件会导致图片丢失"
+          }
+        }
+      }
+    },
+    "settingsLibraryCopyOnImportTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入时复制原图"
+          }
+        }
+      }
+    },
+    "settingsLibraryDetectMissingSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "启动时扫描图库, 检测数据库中引用但磁盘上不存在的文件, 标记为缺失"
+          }
+        }
+      }
+    },
+    "settingsLibraryDetectMissingTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "检测缺失文件"
+          }
+        }
+      }
+    },
+    "settingsLibraryKeepOriginalPathSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "导入后保留原文件的访问路径 (即使已复制到图库)。适用于想同时管理两个位置的用户"
+          }
+        }
+      }
+    },
+    "settingsLibraryKeepOriginalPathTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "保留原始文件路径"
+          }
+        }
+      }
+    },
+    "settingsLibrarySaveLocationSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "新导入图片保存到哪个文件夹。修改后需要重启 app 让部分缓存生效"
+          }
+        }
+      }
+    },
+    "settingsLibrarySaveLocationTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "图库保存位置"
           }
         }
       }
@@ -8080,6 +9078,17 @@
         }
       }
     },
+    "settingsShowInFinder" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "在 Finder 中显示"
+          }
+        }
+      }
+    },
     "settingsSizeLabel" : {
       "comment" : "V6.12.18: Copy.settingsSizeLabel → 大小",
       "extractionState" : "manual",
@@ -8124,6 +9133,193 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "排序"
+          }
+        }
+      }
+    },
+    "settingsThumbnailAsyncCacheSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "启用后缩略图异步生成, 滚动更流畅; 关闭后立即同步生成 (旧设备可能更稳定)"
+          }
+        }
+      }
+    },
+    "settingsThumbnailAsyncCacheTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "异步缩略图缓存"
+          }
+        }
+      }
+    },
+    "settingsThumbnailCacheQualityHigh" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "高"
+          }
+        }
+      }
+    },
+    "settingsThumbnailCacheQualityLow" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "低"
+          }
+        }
+      }
+    },
+    "settingsThumbnailCacheQualityMedium" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "中"
+          }
+        }
+      }
+    },
+    "settingsThumbnailCacheQualitySubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩略图缓存的像素精度。低: 256pt (省磁盘) / 中: 512pt (默认, 平衡) / 高: 1024pt (Retina 大屏)"
+          }
+        }
+      }
+    },
+    "settingsThumbnailCacheQualityTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缓存质量"
+          }
+        }
+      }
+    },
+    "settingsThumbnailCornerRadiusSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩略图圆角半径, 范围 0-16 pt"
+          }
+        }
+      }
+    },
+    "settingsThumbnailCornerRadiusTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩略图圆角"
+          }
+        }
+      }
+    },
+    "settingsThumbnailModeSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "本软件默认使用原始比例缩略图模式"
+          }
+        }
+      }
+    },
+    "settingsThumbnailModeTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩略图模式"
+          }
+        }
+      }
+    },
+    "settingsThumbnailRowHeightSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩略图基础行高, 范围 100-260 px"
+          }
+        }
+      }
+    },
+    "settingsThumbnailRowHeightTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "默认行高"
+          }
+        }
+      }
+    },
+    "settingsThumbnailShowFavoriteBadgeSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "在缩略图右上角显示收藏心形角标"
+          }
+        }
+      }
+    },
+    "settingsThumbnailShowFavoriteBadgeTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "显示收藏角标"
+          }
+        }
+      }
+    },
+    "settingsThumbnailShowFilenameSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "在缩略图底部显示图片文件名"
+          }
+        }
+      }
+    },
+    "settingsThumbnailShowFilenameTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "显示文件名"
           }
         }
       }
@@ -8230,6 +9426,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "縮圖大小"
+          }
+        }
+      }
+    },
+    "settingsThumbnailSpacingSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩略图之间的间距, 范围 2-16 pt"
+          }
+        }
+      }
+    },
+    "settingsThumbnailSpacingTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "图片间距"
           }
         }
       }
@@ -8487,30 +9705,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一張"
-          }
-        }
-      }
-    },
-    "shortcutsQuickLook" : {
-      "comment" : "V6.37.3: Copy.shortcutsQuickLook → 快速查看",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quick Look"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快速查看"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快速查看"
           }
         }
       }
@@ -9367,6 +10561,28 @@
         }
       }
     },
+    "smartFolderCreate" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "创建"
+          }
+        }
+      }
+    },
+    "smartFolderDelete" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "删除"
+          }
+        }
+      }
+    },
     "smartFolderEmptyFilterHint" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -9808,6 +11024,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "智能文件夹名"
+          }
+        }
+      }
+    },
+    "smartFolderOperationFailed" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "智能文件夹%1$@失败：%2$@"
           }
         }
       }
@@ -10357,6 +11584,28 @@
         }
       }
     },
+    "tagCreate" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "创建"
+          }
+        }
+      }
+    },
+    "tagDelete" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "删除"
+          }
+        }
+      }
+    },
     "tagLabel" : {
       "comment" : "V6.12.17: V Copy.tagLabel → 标签",
       "extractionState" : "manual",
@@ -10401,6 +11650,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "標籤名称"
+          }
+        }
+      }
+    },
+    "tagOperationFailed" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "标签%1$@失败：%2$@"
+          }
+        }
+      }
+    },
+    "tagReorder" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "排序"
           }
         }
       }
@@ -11086,31 +12357,7 @@
         }
       }
     },
-    "toastRotatingProgress" : {
-    "comment" : "V6.401: Copy.toastRotatingProgress → 正在旋转 X 张图片...",
-    "extractionState" : "manual",
-    "localizations" : {
-      "en" : {
-        "stringUnit" : {
-          "state" : "translated",
-          "value" : "Rotating %lld photos..."
-        }
-      },
-      "zh-Hans" : {
-        "stringUnit" : {
-          "state" : "translated",
-          "value" : "正在旋转 %lld 张图片..."
-        }
-      },
-      "zh-Hant" : {
-        "stringUnit" : {
-          "state" : "translated",
-          "value" : "正在旋轉 %lld 張圖片..."
-        }
-      }
-    }
-  },
-  "toastRotated" : {
+    "toastRotated" : {
       "comment" : "V6.37.9: Copy.toastRotated → 已旋转 %lld 张图片",
       "extractionState" : "manual",
       "localizations" : {
@@ -11130,6 +12377,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已旋轉 %lld 張圖片"
+          }
+        }
+      }
+    },
+    "toastRotatingProgress" : {
+      "comment" : "V6.401: Copy.toastRotatingProgress → 正在旋转 X 张图片...",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotating %lld photos..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在旋转 %lld 张图片..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在旋轉 %lld 張圖片..."
           }
         }
       }
@@ -11315,6 +12586,28 @@
         }
       }
     },
+    "toolbarCloseHelpPhoto" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "关闭大图 (⌘W / Esc)"
+          }
+        }
+      }
+    },
+    "toolbarCloseLabelPhoto" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
     "toolbarDeleteLabel" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -11462,6 +12755,28 @@
         }
       }
     },
+    "toolbarInspectorHelpPhoto" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "显示 / 隐藏详情面板 (I)"
+          }
+        }
+      }
+    },
+    "toolbarInspectorLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "详情"
+          }
+        }
+      }
+    },
     "toolbarMarkupLabel" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -11469,6 +12784,28 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "标注…"
+          }
+        }
+      }
+    },
+    "toolbarMergeDuplicates" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "合并"
+          }
+        }
+      }
+    },
+    "toolbarMergeDuplicatesHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "保留每组最新一张, 其余移到回收站"
           }
         }
       }
@@ -11502,6 +12839,61 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "预览"
+          }
+        }
+      }
+    },
+    "toolbarRatingClear" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "清除评分"
+          }
+        }
+      }
+    },
+    "toolbarRatingHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "评分 (0-5)"
+          }
+        }
+      }
+    },
+    "toolbarRequiresSelection" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "请先选中照片"
+          }
+        }
+      }
+    },
+    "toolbarRevealInFinderHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "在 Finder 中显示原文件"
+          }
+        }
+      }
+    },
+    "toolbarRevealInFinderLabel" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "在 Finder 中显示"
           }
         }
       }
@@ -11603,6 +12995,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "视图模式"
+          }
+        }
+      }
+    },
+    "toolbarZoomHelp" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩放 (⌘+ / ⌘- / ⌘0 / Z / 双击)"
           }
         }
       }
@@ -12152,19 +13555,65 @@
         }
       }
     },
-    "关闭 (⌘W)" : {
-
+    "zoomPopoverActualSize" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Actual Size (100%)"
+          }
+        }
+      }
     },
-    "切换排序方向" : {
-
+    "zoomPopoverFit" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Fit"
+          }
+        }
+      }
+    },
+    "zoomPopoverTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩放"
+          }
+        }
+      }
+    },
+    "zoomPopoverZoomIn" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "放大"
+          }
+        }
+      }
+    },
+    "zoomPopoverZoomOut" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "缩小"
+          }
+        }
+      }
     },
     "创建智能文件夹" : {
 
     },
     "完成" : {
-
-    },
-    "工具栏浮动模式" : {
 
     },
     "批量重命名面板" : {
@@ -12189,13 +13638,10 @@
         }
       }
     },
-    "显示详情" : {
-
-    },
-    "显示详情 (I)" : {
-
-    },
     "标注编辑" : {
+
+    },
+    "正在加载原图…" : {
 
     },
     "清除" : {
@@ -12255,13 +13701,13 @@
     "重做" : {
 
     },
+    "重新加载原图 (R)" : {
+
+    },
+    "重试" : {
+
+    },
     "键盘快捷键" : {
-
-    },
-    "隐藏详情" : {
-
-    },
-    "隐藏详情 (I)" : {
 
     }
   },

@@ -36,12 +36,15 @@ import Foundation
 import SwiftUI
 
 extension MainSplitView {
+    /// V6.166.32 (P0 大图 toolbar 上提, 2026-07-07): 缩略图模式 toolbar (5 段原样)
+    ///   视觉: [system sidebar toggle] [layout] [filter] [more] [import progress]
     @ToolbarContentBuilder
-    func toolbarContent() -> some ToolbarContent {
-        // V6.96.x.1 (UI refactor 12/?, V6.271 收口 14/?): navigation 段抽 MainSplitView+Navigation.swift
-        //   原 3 ToolbarItem (sidebar toggle + back/forward HStack + nav→selection Divider)
-        //   合并成 1 个 navigationSection() 调用 — 顶层 items 从 13 降到 2
-        navigationSection()
+    func gridToolbarContent(isInDuplicatesMode: Bool) -> some ToolbarContent {
+        // V6.459.9: 重复图模式 toolbar 显示 Merge button — caller 传 isInDuplicatesMode 进来
+        // V6.166.31 (P0 toolbar fix, 2026-07-07): 删 navigationSection() 调用 + MainSplitView+Navigation.swift
+        //   原 navigationSection 包含 [back] [forward] 2 button + nav→selection Divider, 整个 func 已删
+        //   toolbar 顶层从 6 section 变 5 section: [system sidebar toggle] [layout] [filter] [more] [import]
+        //   视觉段间走 SwiftUI native 8pt segment gap (跟 V6.264 范式一致)
         // V6.291 (P1 polish): 删 selectionSection (export button) — 用户要求移除
         //   之前 V6.96.14: 3 button 始终可见, selectionEmpty 时 disabled 灰化 + help "请先选中照片"
         //   V6.283 已删 delete + preview, 现在删 export
@@ -67,6 +70,12 @@ extension MainSplitView {
         //   删 Divider 让 toolbarContent 顶层 element 9 + 2 (preview Divider + previewSection) = 11 → 10
         //     满足 @ToolbarContentBuilder buildBlock 0-10 限制
         filterSection()
+        // V6.453 (P2 polish rollback, 2026-07-06): 删 ratingFilterSection() — 6 评分 chip 段回退
+        //   V6.446 加的 toolbar 评分 chip 段被用户取消, 用户选择走 FilterPanel 内 ratingSection (1 步: 点筛选 → popover → rating)
+        //   toolbar 装配回到 V6.264 守则: filter 段后直跟 more 段, 中间 0 chip 段
+        //   行为保留: filterState.minRating 字段 + FilterPanel ratingSection 完全保留, 评分过滤仍可用
+        //   视觉: toolbar 从 5 段变 4 段 [nav | layout | filter | more], 节省 ≈ 6 chip × 28pt = 168pt 横向空间
+        //   0 业务代码改动 — chip helper file 单独删除
         // V6.96.15 (P0-3): moreMenuSection — Photos 真版 toolbar 最右 ... 菜单
         //   Photos 真版: toolbar 末尾有 ellipsis.circle Menu button,装未暴露的操作
         //   我们这里: 4 个操作 — 旋转/在 Finder 中显示/标注/添加标签
@@ -79,6 +88,21 @@ extension MainSplitView {
         //   行为: 走 ToolbarActions.onRevealInFinder / onRotateLeft / onRotateRight
         //         + onMarkup 复用 (跟 V6.94.1 P0 #3 同源)
         moreMenuSection()
+        // V6.464 (P0 crash hardening, 2026-07-08): toolbar search 移到内容层。
+        // SwiftUI/AppKit toolbar bridge 对 search item 有系统保留标识，启动恢复时仍可能复用旧搜索项。
+        // V6.459.9 (Photos 真版重复图, 2026-07-07): 重复图模式显示 Merge button
+        if isInDuplicatesMode {
+            ToolbarItem(id: "imageGallery.mergeDuplicates", placement: .primaryAction) {
+                Button {
+                    toolbarActions.onMergeDuplicates()
+                } label: {
+                    Label(Copy.toolbarMergeDuplicates, systemImage: IconNames.checkmarkCircle)
+                }
+                .accessibilityLabel(Copy.toolbarMergeDuplicates)
+                .help(Copy.toolbarMergeDuplicatesHelp)
+                .toolbarSymbolButton()
+            }
+        }
         // V6.289 (P1 polish): 删 progressSection 段 — 工具栏 100% 无 import UI
         //   之前 V6.283 删了 importSection (import button), 但 progressSection (导入进度条) 保留
         //   progressSection 在 import 时才显示 (L23 if importProgress > 0), 平时不占 toolbar 槽位
@@ -90,4 +114,103 @@ extension MainSplitView {
         //     - 空 grid 状态 "导入图片" CTA 按钮
         // V6.283: 删 importSection 调用 (用户要求移除 import button, 走 ⌘O / drag-drop)
     }
+
+    /// V6.166.32 (P0 大图 toolbar 上提, 2026-07-07): 大图模式 toolbar
+    ///   视觉: [system sidebar toggle] | [♡ favorite] [☆ rating] [📁 reveal] [ⓘ inspector] [✕ close]
+    ///   共 5 段: 1 个 system 自动注入 sidebar toggle + 4 个大图专用 button + 1 个 close
+    ///   缩略图控制 (layout/filter/more/import) 整个隐藏 — 大图不需缩略图控制
+    ///   副 toolbar (PhotoDetailToolbarView) 整 file 删 — 节省 38pt 高度
+    ///   行为: caller 传 actions, button 调对应 closure, 走 notification 桥到大图页
+    ///   跟 Photos 真版范式一致 (Photos 大图时 toolbar 切换成大图专用 controls)
+    @ToolbarContentBuilder
+    func immersiveToolbarContent(actions: ImmersiveToolbarActions) -> some ToolbarContent {
+        // V6.459.6 (P0 toolbar 精简, 2026-07-07): 删 filename ToolbarItem — 用户要求大图工具栏移除文件名
+        //   之前 V6.166.32: filename 从副 toolbar 上提 (placement: .navigation), 显示当前大图文件名
+        //   修: 删整个 ToolbarItem, immersiveToolbarContent 从 6 段 → 5 段 (♡ ☆ 📁 ⓘ ✕)
+        //   视觉: 大图工具栏更精简, 跟 Photos 真版接近 (Photos 真版大图工具栏无文件名)
+        //   0 行为变化: actions.currentFilename 字段保留 (caller 端 ImmersiveToolbarActions 仍有该字段)
+        //               未来若需要恢复显示, 把下面这段 ToolbarItem 解开注释即可
+        // 1. 收藏 ♡
+        ToolbarItem(id: "imageGallery.immersiveFavorite", placement: .primaryAction) {
+            Button {
+                actions.onFavorite()
+            } label: {
+                Label(Copy.toolbarFavoriteLabel, systemImage: IconNames.heart)
+            }
+            .accessibilityLabel(Copy.toolbarFavoriteLabel)
+            .help(Copy.toolbarFavoriteHelp)
+            .toolbarSymbolButton()
+        }
+        // 3. 评分 ☆ (Menu) — V6.166.33.2: Menu 不是 Button, 改用 .menuStyle(.borderlessButton)
+        //   之前 .toolbarSymbolButton() 编译错: "Value of type 'some View' has no member 'toolbarSymbolButton'"
+        //     .toolbarSymbolButton() 是 extension Button 定义, Menu 不继承
+        //   修: 删 .toolbarSymbolButton(), 改 .menuStyle(.borderlessButton) 让 menu 在 toolbar 视觉跟其他 button 一致
+        ToolbarItem(id: "imageGallery.immersiveRating", placement: .primaryAction) {
+            Menu {
+                ForEach(0...5, id: \.self) { rating in
+                    Button {
+                        actions.onRating(rating)
+                    } label: {
+                        if rating == 0 {
+                            Text(Copy.toolbarRatingClear)
+                        } else {
+                            Text(String(repeating: "★", count: rating))
+                        }
+                    }
+                }
+            } label: {
+                Label(Copy.toolbarRatingHelp, systemImage: IconNames.star)
+                    .toolbarMenuButton()
+            }
+            .accessibilityLabel(Copy.toolbarRatingHelp)
+            .help(Copy.toolbarRatingHelp)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .focusable()
+            .focusEffectDisabled(false)
+        }
+        // 4. Reveal in Finder 📁
+        ToolbarItem(id: "imageGallery.immersiveRevealInFinder", placement: .primaryAction) {
+            Button {
+                actions.onRevealInFinder()
+            } label: {
+                Label(Copy.revealInFinder, systemImage: IconNames.folder)
+            }
+            .accessibilityLabel(Copy.revealInFinder)
+            .help(Copy.revealInFinder)
+            .toolbarSymbolButton()
+        }
+        // 5. ⓘ Inspector toggle
+        ToolbarItem(id: "imageGallery.immersiveInspector", placement: .primaryAction) {
+            Button {
+                actions.onToggleInspector()
+            } label: {
+                Label(Copy.toolbarInspectorLabel, systemImage: IconNames.infoCircle)
+            }
+            .accessibilityLabel(Copy.toolbarInspectorLabel)
+            .help(Copy.toolbarInspectorLabel)
+            .toolbarSymbolButton()
+        }
+        // 6. ✕ Close — V6.P0.1 (Phase 0 工具栏打磨, 2026-07-07): placement .primaryAction → .confirmationAction
+        //   macOS HIG + Photos 真版 toolbar placement 语义:
+        //     - .navigation (sidebar toggle / back / forward)
+        //     - .primaryAction (most actions: favorite, rating, reveal, inspector)
+        //     - .confirmationAction (destructive / close / done — 远离 primary, 视觉终止)
+        //   之前 V6.166.32: 5 个 immersive button 全 .primaryAction, 堆在 toolbar 右侧 cluster
+        //   改: ✕ 走 .confirmationAction, 跟其他 4 个 primaryAction 视觉分隔
+        //     SwiftUI macOS 14+ .confirmationAction 渲染在最右, 跟 .primaryAction 留 8pt native gap
+        //   0 业务代码改动 (action / shortcut / label 全部保留)
+        ToolbarItem(id: "imageGallery.immersiveClose", placement: .confirmationAction) {
+            Button {
+                actions.onDismiss()
+            } label: {
+                Label(Copy.toolbarCloseLabelPhoto, systemImage: IconNames.xmark)
+            }
+            .accessibilityLabel(Copy.toolbarCloseLabelPhoto)
+            .help(Copy.toolbarCloseLabelPhoto)
+            .keyboardShortcut(.cancelAction) // Esc 键
+            .toolbarSymbolButton()
+        }
+    }
+
 }

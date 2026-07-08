@@ -27,15 +27,15 @@ struct FloatingToolbarModifier: ViewModifier {
     func body(content: Content) -> some View {
         if isEnabled {
             content
-                // 玻璃材质 — 跟 macOS 真版浮动 toolbar 视觉一致
-                .toolbarBackground(.thickMaterial, for: .windowToolbar)
+                // V6.P0.3 (Phase 0 工具栏打磨, 2026-07-07): material .thickMaterial → .regularMaterial + 删无效 .padding(.top, 12)
+                //   之前 V6.150.3: .thickMaterial 偏灰 (light mode 下雾化明显, 跟 grid 内容背景差太大)
+                //          + .padding(.top, 12) 在 toolbar 上无效 (SwiftUI .toolbar 不响应 padding, layout 由 NSToolbar 接管)
+                //   Photos 真版 (macOS Sonoma+) 浮岛 toolbar: .regularMaterial (light mode 半透, dark mode 微暗)
+                //   修: .thickMaterial → .regularMaterial + 删 .padding(.top, 12)
+                //   0 业务代码改动, 视觉: 浮岛 toolbar 跟 grid 间 material 边界更 subtle
+                .toolbarBackground(.regularMaterial, for: .windowToolbar)
                 // 强制 visibility .visible (默认 macOS 是 .automatic, 浮动模式要 always visible)
                 .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
-                // 顶部 padding 留白 — 视觉上 toolbar 浮起, 跟窗口顶有间距
-                //   12pt 是 Photos 真版浮动 toolbar 跟窗口顶的间距
-                //   注: .safeAreaPadding 是 iOS-only API (跟 listSectionSpacing / EditMode 同源)
-                //   改用 .padding(.top, 12) — macOS 等价
-                .padding(.top, Spacing.md)
         } else {
             content
         }

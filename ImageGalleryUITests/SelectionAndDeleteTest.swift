@@ -14,10 +14,7 @@ import XCTest
 final class SelectionAndDeleteTest: BaseUITestCase {
     // V6.22.11: setUp() 用 uitestLaunchArguments 注入 -uitest-import-dir
     override class var uitestLaunchArguments: [String] {
-        let bundle = Bundle(for: BaseUITestCase.self)
-        guard let resourceURL = bundle.resourceURL else { return [] }
-        let testImageURL = resourceURL.appendingPathComponent("sample-photo.png")
-        guard FileManager.default.fileExists(atPath: testImageURL.path) else { return [] }
+        guard let testImageURL = findTestImageURL() else { return [] }
         return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
     }
 
@@ -29,8 +26,8 @@ final class SelectionAndDeleteTest: BaseUITestCase {
         // V6.22.10: dismiss onboarding
 
         // V6.22.10: 点 cell 选中
-        let cell = app.collectionViews.cells.element(boundBy: 0)
-        XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear")
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10), "Cell should appear")
+        let cell = firstPhotoCell()
         cell.tap()
 
         // V6.22.10: 按 ⌫ 触发 delete (forward delete = XCUIKeyboardKey.delete)
@@ -44,8 +41,8 @@ final class SelectionAndDeleteTest: BaseUITestCase {
         confirmButton.tap()
 
         // V6.22.10: grid 空 + sidebar "回收站" count 应增加 (从 0 → 1)
-        let grid = app.collectionViews.firstMatch
-        XCTAssertEqual(grid.cells.count, 0,
+        let grid = app.descendants(matching: .any).matching(identifier: "photoCell-*")
+        XCTAssertEqual((grid.count as Int), 0,
                        "Grid should be empty after delete")
 
         // V6.22.10: sidebar "回收站" 行存在 (V6.22.6 已改名为 "回收站")

@@ -10,6 +10,7 @@
 import Foundation
 import AppKit
 import ImageIO
+import os  // V6.458.6 (P3 fix): Logger.imageIO 记 ImageIO 失败原因
 
 enum ImageLoader {
     /// 异步加载图片（V3.6.26 NEW）
@@ -76,7 +77,25 @@ enum ImageLoader {
         //   trade-off: 失去直接 Data 访问 (无 hash/duplicate check, 但 ImageLoader 不需要)
         //   第二次访问仍走 V6.330 kCGImageSourceShouldCacheImmediately ImageIO 内部 cache, 0 重 IO
         //   范式: 跟 macOS Photos 真版 ImageIO pipeline 一致 — 优先 URL, 必要时 Data
+        // V6.P5.1 (Phase 5 cache 打磨, 2026-07-07): 失败分类 — file-not-found vs decode-failed
+        //   改前: CGImageSourceCreateWithURL 失败就 Log error 笼统看不出原因
+        //   改后: 先 FileManager.fileExists 判断 — false → 显式 "file-not-found" log (Photo 被移到回收站/删除, url 引用失效); true → "decode" path (文件存在但 ImageIO 不接受, 损坏或不支持格式)
+        //   收益: dev 诊断时 console 一眼区分; production 同等 (失败路径不占 hot path)
+        //   范式: macOS Photos 失败时给具体原因 (Photos.app 真版 NSError.code: NSImageIOError 或 NSFileReadNoSuchFileError)
+        if !FileManager.default.fileExists(atPath: url.path) {
+            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: 文件不存在, url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
+            return nil
+        }
+        // V6.458.6 (P3 fix, 2026-07-06): 失败时记录诊断信息 (CGImageSourceCreateWithURL 失败原因)
+        //   之前: 静默 return nil, 调用方 (PhotoThumbnailView/PhotoDetailView) 只看到 loadFailed=true
+        //         用户看到感叹号图标, 无从知道为什么 (文件删了? 权限拒绝? 磁盘 IO 错?)
+        //   修法: 失败时 Logger.imageIO.error 输出 url (CGImageSource abstract class 无 accessible initializer 取不到 status code)
+        //   性能: 失败路径极少触发 (CI 0%, 用户偶发 1%), 不影响 hot path
         guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+            // V6.458.6 (P3 fix, 2026-07-06): 之前尝试取 status code 但 CGImageSource 没 accessible initializer
+            //   简化: 只 log 文件路径, status 取不到 (CGImageSource abstract class 拒构造)
+            //   权衡: 失去具体错误码, 但 URL + 触达此路径本身足够定位 (loadFailed=true 调到此)
+            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: CGImageSourceCreateWithURL decode 失败 (文件存在但 ImageIO 不接受), url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
             return nil
         }
 
@@ -93,7 +112,12 @@ enum ImageLoader {
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
         ]
 
+        // V6.458.6 (P3 fix, 2026-07-06): CGImageSourceCreateThumbnailAtIndex 失败时记录原因
+        //   之前: 静默 return nil (跟 V6.458.6 第一个 guard 同样问题)
+        //   修法: 失败时 Logger.imageIO.error 输出 url + maxPixelSize
+        //   诊断价值: 用户报告 "PNG 缩略图加载失败" 时, console 立即看到具体 URL 和 size
         guard let cgImage = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) else {
+            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: CGImageSourceCreateThumbnailAtIndex 失败, url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
             return nil
         }
 

@@ -11,7 +11,7 @@
 //  - 反序列化 + compose: MarkupService.compose 跟原图合成显示
 //  - 工具栏: pen / marker / eraser + 颜色选择
 //
-// 触发: ContentView showingMarkup, ⌘M 走 NotificationCenter.markupRequested
+// 触发: ContentView showingMarkup, ⌘M 走 focused main-window action
 //
 
 import SwiftUI

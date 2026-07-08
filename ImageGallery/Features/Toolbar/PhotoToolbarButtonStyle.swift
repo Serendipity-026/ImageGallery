@@ -44,64 +44,32 @@ struct ToolbarButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        // V6.95.7 (V-5 打磨): 5 档视觉优先级 — Photos.app 真版 macOS toolbar 行为
-        //   pressed > toggled > hovered > resting > disabled
-        //   Photos 真版 toolbar (macOS Sonoma+ 实测) 5 档视觉对比:
-        //     - disabled: 0.4 opacity + 透明 bg, 整 button 灰下去
-        //     - resting:  透明 bg + monochrome symbol 1.0 opacity
-        //     - hovered:  accent tint @ 12% bg, symbol tint → accent
-        //     - toggled:  accent tint @ 22% bg, symbol tint → accent (持续选中)
-        //     - pressed:  accent tint @ 18% bg + 整 button 0.85 opacity (按压凹陷)
-        //   bg 颜色用 NSColor.controlBackgroundColor (系统) 在 .opacity 下渲染
-        //   Photos 真版用 monochrome (单色 + tint), 不用 hierarchical (分层 alpha)
-        //   monochrome 在 toolbar 看起来更"实", hierarchical 在 toolbar 偏灰, native 感差
-
-        // bg 颜色根据状态选 tint: hovered/toggled/pressed 都是 accent 系列
-        // 不用 Surface.selected (那是 sidebar row selected 的 chip bg, 跟 toolbar 不一样)
+        // macOS toolbar: resting transparent, hover/pressed neutral, toggled accent.
+        // Keep the chrome quiet so Button and Menu toolbar items read as one system family.
         let isActivated = isEnabled && (configuration.isPressed || isToggled || isHovered)
         let bgOpacity: Double = {
             guard isEnabled else { return 0.0 }
-            if configuration.isPressed { return 0.18 }
-            if isToggled { return 0.22 }
-            if isHovered { return 0.12 }
+            if configuration.isPressed { return 0.12 }
+            if isToggled { return 0.16 }
+            if isHovered { return 0.08 }
             return 0.0
         }()
-        // V6.95.7 (V-5 打磨): 整 button 透明度 — pressed 0.85 凹陷, disabled 0.4 灰化
         let overallOpacity: Double = {
             if !isEnabled { return 0.4 }
-            if configuration.isPressed { return 0.85 }
+            if configuration.isPressed { return 0.88 }
             return 1.0
         }()
-        // V6.95.7 (V-5 打磨): macOS Sonoma 真版 toolbar 视觉锤
-        //   - padding 6pt (Photos 真版 6-8pt 居中) + 6pt 圆角 = 29×29 button 视觉框
-        //   - 之前 4pt padding 偏紧, 8pt 偏松, 6pt 视觉聚焦度最佳
-        //   - monochrome 模式 + accent tint, symbol 自动跟环境 colorScheme
-        //   - 选中/hover 时 symbol weight 切 medium (Apple 文档确认 monochrome 模式 weight 生效)
-        // V6.95.7 (V-5 打磨): macOS Sonoma 真版 toolbar 视觉锤
-        //   - monochrome + accent tint (Apple 文档: monochrome 下 weight 生效, hierarchical 偏灰)
-        //   - padding 6pt (Photos 真版 6-8pt 居中) + 6pt 圆角 = ~29×29 button 视觉框
-        //   - .frame 固定框让 6 个 button 视觉尺寸像素级一致, Photos 真版严格 29pt
-        //   - 选中/hover 时 symbol weight 切 medium + accent tint, photos 真版行为
-        // V6.96.34: idle 态 fg 3 档 — destructive role 走 .red, 其他走 .primary
-        //   调 SwiftUI native ButtonRole API, 走 Configuration.role 拿 role (Optional<ButtonRole>)
-        //   之前 V6.96.29 (P2-13) 注释说 "idle 态直接 .red" 实际是 .primary (被本 makeBody 覆盖)
-        //   修: role == .destructive 时 idle 走 .red, hover/pressed 仍走 .accentColor (跟 V6.95.7 V-5 5 档视觉优先级一致)
         let isDestructive = configuration.role == .destructive
         let idleColor: Color = isDestructive ? .red : .primary
         return configuration.label
             .labelStyle(.iconOnly)
             .symbolRenderingMode(ToolbarIconStyle.renderingMode)
             .foregroundStyle(isActivated ? Color.accentColor : idleColor)
-            .font(.system(size: ToolbarIconStyle.size, weight: (isHovered || isToggled) ? .medium : ToolbarIconStyle.weight))
+            .font(.system(size: ToolbarIconStyle.size, weight: isToggled ? .medium : ToolbarIconStyle.weight))
             .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
-            // V6.95.7 (V-5 打磨): SF Symbol 切换 bounce — macOS Sonoma+ 真版特性
-            //   排序/视图切换 mode 时 symbol 弹一下 (Apple 文档 symbolEffect API)
-            //   之前没弹, 视觉切换"静默" — 缺 Photos 真版 micro-interaction
-            //   .bounce 持续 ~0.4s, isToggled 变化时触发, 视觉锤强且不喧宾夺主
-            .symbolEffect(.bounce.down, value: isToggled)
             .background(
                 RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(Color.accentColor.opacity(bgOpacity))
+                    .fill((isToggled ? Color.accentColor : Color.primary).opacity(bgOpacity))
             )
             // V6.95.7.1 (P2 polish follow-up): disabled 灰化强化 — grayscale 0.8 + 0.4 opacity
             //   之前 V6.95.7: disabled 走 overallOpacity 0.4 单一维度灰化
@@ -114,11 +82,8 @@ struct ToolbarButtonStyle: ButtonStyle {
             //     跟 selection segment (导出/删除/预览) selectionEmpty 场景对齐
             .grayscale(isEnabled ? 0.0 : 0.8)
             .opacity(overallOpacity)
-            // V6.95.41 (P1-3 toolbar polish): pressed scale 0.94 — Photos 真版"按压凹陷"视觉锤
-            //   之前: pressed 只换 bg opacity (0.18) + overallOpacity 0.85 — 视觉"变色"但无"按下去"
-            //   修法: .scaleEffect(isPressed ? 0.94 : 1) + toolbarPress 60ms easeOut
-            //   Photos Sonoma+ toolbar 真版行为: 按下瞬间缩 6%, 松开弹回, "跟手感" 强
-            .scaleEffect(configuration.isPressed ? 0.94 : 1.0)
+            // Keep press feedback subtle; macOS toolbar controls should not jump.
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .contentShape(Rectangle())
             // V6.95.7 (V-5 T4): hover/press 加速 — Photos.app 真版 toolbar "跟手" 节奏
             //   之前用 Animations.standard (.interactiveSpring 0.18s) 偏慢半拍
@@ -132,14 +97,75 @@ struct ToolbarButtonStyle: ButtonStyle {
     }
 }
 
-extension Button {
+// V6.166.34.3 (P0 extension 泛化, 2026-07-07): extension Button → extension View
+//   之前: `extension Button` — 只对 Button<Label> 生效
+//     用户 Xcode ⌘B 报 "PhotoToolbarView.swift:129:14 Value of type 'some View' has no member 'toolbarSymbolButton'"
+//     真因: SwiftUI ToolbarItem closure 内 Button { } label: { Label } 在 @ToolbarContentBuilder
+//           上下文里被 type-erase 成 `some View`, 编译器找 Button extension 失败
+//         (L162/L172/L183 同样 ToolbarItem closure 上下文, 都潜在同样错)
+//   修: 改 `extension View` — 所有 SwiftUI View 都能调 .toolbarSymbolButton()
+//     内部 if let button = self as? Button<Label> type cast, Button 走 buttonStyle, 其他 noop
+//     SwiftUI `.buttonStyle()` 强类型要求 Button 上下文, 用 type cast 隔离 compile-time 错
+//   行为兼容: 所有调用方都能找到 method, Button 视觉不变
+//     - Button { } label: { } 调用方: cast 成功, 走 buttonStyle(ToolbarButtonStyle()), 跟之前完全一致
+//     - Menu/Toggle 等非 Button 调用方: cast 失败, 返回 self, 视觉等价于不调用
+//   SwiftUI `Button` 是 generic struct Button<Label>, cast 需要 fully-qualified 形式
+extension View {
     /// V6.95.4 + V6.95.6: toolbar button 统一走 ToolbarButtonStyle
     ///   - 集中管理 hover 切 weight (P1-1 视觉锤)
     ///   - pressed 状态 0.7 opacity 反馈 (Photos 真版)
     ///   - toggled 选中态 (V-4 T2) 通过 .environment(\.toolbarToggled, true) 启用
     ///   - 调用方仍写 .toolbarSymbolButton(), 内部实现换成 ButtonStyle
-    func toolbarSymbolButton() -> some View {
+    ///   V6.166.34.3: 泛化到 View, Button 走 buttonStyle, 其他 noop
+    @ViewBuilder func toolbarSymbolButton() -> some View {
+        // SwiftUI `.buttonStyle()` 本身是 `extension View`, 任何 View 都能调
+        //   SwiftUI runtime 在非 Button 上静默 noop, 不报 warning
+        //   Button 调用方: 应用 ToolbarButtonStyle, 走 hover/pressed/toggled 视觉分支
+        //   非 Button 调用方 (Menu/Toggle 等): noop, 视觉等价于不调用
+        // 之前 `extension Button` 报错的真因: Swift 6 strict mode + ToolbarItem @ToolbarContentBuilder
+        //   closure 内 Button 推断成 `some View` (type-erase), extension Button 找不到
+        //   改 `extension View` 后, 任何 context 都能 dispatch, 解决问题
         self.buttonStyle(ToolbarButtonStyle())
+    }
+
+    func toolbarMenuButton(toggled: Bool = false) -> some View {
+        modifier(ToolbarMenuButtonChrome(isToggled: toggled))
+    }
+}
+
+private struct ToolbarMenuButtonChrome: ViewModifier {
+    @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    let isToggled: Bool
+
+    func body(content: Content) -> some View {
+        let backgroundOpacity: Double = {
+            guard isEnabled else { return 0.0 }
+            if isToggled { return 0.16 }
+            if isHovered { return 0.08 }
+            return 0.0
+        }()
+        let foreground: Color = isToggled || isHovered ? .accentColor : .primary
+
+        content
+            .labelStyle(.iconOnly)
+            .symbolRenderingMode(ToolbarIconStyle.renderingMode)
+            .foregroundStyle(foreground)
+            .font(.system(size: ToolbarIconStyle.size, weight: isToggled ? .medium : ToolbarIconStyle.weight))
+            .frame(width: ToolbarIconStyle.frame, height: ToolbarIconStyle.frame)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.sm)
+                    .fill((isToggled ? Color.accentColor : Color.primary).opacity(backgroundOpacity))
+            )
+            .grayscale(isEnabled ? 0.0 : 0.8)
+            .opacity(isEnabled ? 1.0 : 0.4)
+            .contentShape(Rectangle())
+            .animation(Animations.toolbarHover, value: isHovered)
+            .animation(Animations.toolbarHover, value: isToggled)
+            .onHover { hovering in
+                isHovered = hovering
+            }
     }
 }
 

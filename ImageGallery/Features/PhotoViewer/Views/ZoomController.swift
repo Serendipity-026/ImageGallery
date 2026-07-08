@@ -1,0 +1,187 @@
+//
+//  ZoomController.swift
+//  ImageGallery
+//
+//  V6.448 — PhotoDetail 大重构
+//  缩放 / pan 算法 (zoom-to-cursor, pan 边界 clamp, 模式切换, cursor 切换)
+//
+//  搬迁来源:
+//    - Features/Detail/ImmersivePhotoView+ZoomAndLoad.swift
+//      (func handleDoubleTap / zoomIn / zoomOut / resetZoom + applyZoom 核心算法 V6.438)
+//
+//  算法细节:
+//    - applyZoom (zoom-to-cursor) — 缩放时同步调整 panOffset, 让 cursorLocation 屏幕位置不变
+//      公式:
+//        anchorInImage = (cursorLocation - oldPan) / oldZoom
+//        newPan = cursorLocation - anchorInImage * newZoom
+//               = oldPan + (cursorLocation - oldPan) * (1 - newZoom / oldZoom)
+//    - clampPan — 缩放 > 1x 时, panOffset.x/y 限制在 [-maxX, +maxX] / [-maxY, +maxY]
+//    - cursorForScale — scale > 1.01 时 openHand / closedHand 切换
+//    - fitScale — min(containerWidth/intrinsicWidth, containerHeight/intrinsicHeight)
+//
+//  兼容性保证:
+//    - V6.435 P2.11: 缩放 1x ~ 8x (minScale / maxScale)
+//    - V6.435 P2.12: pan 边界 clamp
+//    - V6.437: 滚轮 hit test (chrome 区不缩放) — 由调用方在 NSEvent monitor 负责
+//    - V6.438: zoom-to-cursor
+//    - V6.440: imageGlobalFrame 保留 (caller 传进来)
+//
+
+import AppKit
+import CoreGraphics
+import Foundation
+import SwiftUI
+
+/// 缩放 / pan 算法 namespace
+/// 纯 enum — 不持有状态, 全部 static func
+enum ZoomController {
+    /// 缩放下限 (1.0 = fit)
+    static let minScale: CGFloat = 1.0
+    /// 缩放上限 (8x — V6.435 P2.11)
+    static let maxScale: CGFloat = 8.0
+
+    /// 缩放 + zoom-to-cursor 同步 pan
+    /// - Parameters:
+    ///   - oldZoom: 旧缩放倍率 (调前)
+    ///   - newZoom: 新缩放倍率 (调后, 已 clamp 到 [minScale, maxScale])
+    ///   - cursorLocation: 鼠标在 Image 局部坐标系 (跟 panOffset 同坐标系)
+    ///     - nil → 不调整 pan (键盘 +/- 按钮 / 程序化缩放)
+    ///     - 非 nil → zoom-to-cursor (滚轮 / 捏合手势)
+    ///   - panOffset: inout — 同步调整
+    ///   - animated: 是否 withAnimation 包 (默认 true)
+    /// - Note: caller 负责把 minScale/maxScale clamp 应用到 newZoom
+    static func applyZoom(
+        oldZoom: CGFloat,
+        newZoom: CGFloat,
+        cursorLocation: CGPoint? = nil,
+        panOffset: inout CGSize
+    ) {
+        var newPanOffset = panOffset
+        if let cursor = cursorLocation, oldZoom > 0.001 {
+            let scaleRatio = newZoom / oldZoom
+            let deltaW = (cursor.x - newPanOffset.width) * (1 - scaleRatio)
+            let deltaH = (cursor.y - newPanOffset.height) * (1 - scaleRatio)
+            newPanOffset = CGSize(
+                width: newPanOffset.width + deltaW,
+                height: newPanOffset.height + deltaH
+            )
+        }
+        // 缩回 fit 时清 pan, 居中回到 fit
+        if newZoom <= 1.01 {
+            newPanOffset = .zero
+        }
+        panOffset = newPanOffset
+    }
+
+    /// 切到指定模式 — 调整 ZoomState.mode + scale + panOffset
+    /// - Parameters:
+    ///   - mode: 目标模式 (.fit / .actualSize / .custom)
+    ///   - state: inout ZoomState
+    ///   - customScale: 当 mode = .custom 时, 用这个 scale (其他模式忽略)
+    static func setMode(
+        _ mode: ZoomState.Mode,
+        state: inout ZoomState,
+        customScale: CGFloat = 1.0
+    ) {
+        switch mode {
+        case .fit:
+            state.resetToFit()
+        case .actualSize:
+            state.resetToActualSize()
+        case .custom:
+            state.mode = .custom
+            state.scale = min(max(customScale, minScale), maxScale)
+            // pan 不清 — custom 模式可能从 zoomed 状态过渡过来, 保留当前 pan
+        @unknown default:
+            break
+        }
+    }
+
+    /// Z 键 fit ↔ actualSize 切换 — toggle 行为
+    static func toggleFitActualSize(state: inout ZoomState) {
+        switch state.mode {
+        case .fit:
+            setMode(.actualSize, state: &state)
+        case .actualSize, .custom:
+            setMode(.fit, state: &state)
+        }
+    }
+
+    /// Pan 边界 clamp — 缩放 > 1x 时限制 panOffset
+    /// - Parameters:
+    ///   - offset: 当前 panOffset
+    ///   - imageDisplaySize: 大图渲染后尺寸 (intrinsicSize × zoomScale)
+    ///   - containerSize: viewport 尺寸 (GeometryReader proxy.size)
+    ///   - zoomScale: 当前缩放倍率
+    /// - Returns: clamp 后的 CGSize
+    /// - Note: 当 imageDisplaySize <= containerSize 时, 对应方向 clamp 到 0 (居中)
+    static func clampPan(
+        offset: CGSize,
+        imageDisplaySize: CGSize,
+        containerSize: CGSize,
+        zoomScale: CGFloat
+    ) -> CGSize {
+        // V6.435 P2.12: 缩放 <= 1.01 时不 clamp, pan 强制 .zero
+        guard zoomScale > 1.01 else { return .zero }
+        let maxX = max(0, (imageDisplaySize.width - containerSize.width) / 2)
+        let maxY = max(0, (imageDisplaySize.height - containerSize.height) / 2)
+        let clampedW = min(max(offset.width, -maxX), maxX)
+        let clampedH = min(max(offset.height, -maxY), maxY)
+        return CGSize(width: clampedW, height: clampedH)
+    }
+
+    /// 切下一张图时调用 — 保留 mode, 但清 pan
+    /// - Note: caller 决定是否保留 scale (fit 模式重置 1.0, actualSize 保留 1.0, custom 保留 scale)
+    static func resetForNewPhoto(state: inout ZoomState, containerSize: CGSize, imageDisplaySize: CGSize) {
+        // 清 pan
+        state.panOffset = .zero
+        state.lastScale = state.scale
+        // fit 模式 scale 保持 1.0 (不变), custom 模式保留当前 scale
+        // 如果想强制 fit: caller 显式 resetToFit()
+    }
+
+    /// 拖拽 cursor 切换 — scale > 1.01 时 openHand / closedHand
+    /// - Parameters:
+    ///   - scale: 当前缩放倍率
+    ///   - isDragging: 是否正在拖拽
+    /// - Returns: NSCursor 实例
+    static func cursorForScale(_ scale: CGFloat, isDragging: Bool) -> NSCursor {
+        if scale <= 1.01 { return .arrow }
+        return isDragging ? .closedHand : .openHand
+    }
+
+    /// 计算 fit scale — image intrinsic size 在 container 中完整显示的最小缩放比
+    /// - Parameters:
+    ///   - intrinsicSize: 原图尺寸 (px)
+    ///   - containerSize: viewport 尺寸
+    /// - Returns: fit scale (e.g. 0.32 表示图缩到 32% 才完整显示)
+    static func fitScale(intrinsicSize: CGSize, containerSize: CGSize) -> CGFloat {
+        guard intrinsicSize.width > 0, intrinsicSize.height > 0,
+              containerSize.width > 0, containerSize.height > 0 else {
+            return 1.0
+        }
+        let scaleX = containerSize.width / intrinsicSize.width
+        let scaleY = containerSize.height / intrinsicSize.height
+        return min(scaleX, scaleY)
+    }
+
+    /// 滚轮 hit test — 是否在 image 区 (排除 chrome / inspector 区域)
+    /// V6.437 范式: chrome 区滚轮不缩放 (跟 macOS Photos 一致)
+    /// - Parameters:
+    ///   - locationInWindow: NSEvent.locationInWindow
+    ///   - windowSize: NSWindow.frame.size
+    ///   - chromeReserved: chrome 区域高度 (top + bottom, 各 50pt)
+    ///   - inspectorReserved: inspector 区域宽度 (右侧, 默认 304pt 含 24pt 外距)
+    /// - Returns: 是否在 image 区 (true = 滚轮缩放, false = 不响应)
+    static func isInImageArea(
+        locationInWindow: CGPoint,
+        windowSize: CGSize,
+        chromeReserved: CGFloat = 100,
+        inspectorReserved: CGFloat = 304
+    ) -> Bool {
+        let inVertical = locationInWindow.y > chromeReserved / 2
+                       && locationInWindow.y < windowSize.height - chromeReserved / 2
+        let inHorizontal = locationInWindow.x < windowSize.width - inspectorReserved
+        return inVertical && inHorizontal
+    }
+}

@@ -41,8 +41,18 @@ extension SidebarView {
             //   命名: "我的图馆" → "图库", "我的文件夹" → "相簿" (跟 Photos 真版一致)
             //   Photos 真版: 顶部无 "图库" 段, "全部" 默认 selection, 视觉更紧凑
 
-            // ─── 更多项目 (待整理/重复图/最近7天/大图/最近删除) ───
+            // ─── 更多项目 (全部/待整理/重复图/最近7天/大图/最近删除) ───
+            // V6.455 (2026-07-06): 在更多项目段顶部新增 "全部" row
+            //   之前 V6.95.50 B1-B6: 取消 sidebar 顶部 "图库" 段, "全部" 不显示 — 用户从 .all 默认 selection 进入
+            //   改: "全部" 入口下沉到 "更多项目" 段顶部, 跟待整理/重复图/最近7天/大图/最近删除 平铺
+            //   语义: "全部" = 图库所有照片 (排除 trash, 跟 libraryStats.inLibraryCount 一致)
+            //   icon: IconNames.photoFill (跟 Photos 真版 "图库/Library" icon 一致)
+            //   target: .all (跟 default selection 同源 — V6.08 SidebarSelection.all 已存在, 0 新增 type)
+            //   视觉: 5 行 → 6 行 (顶部 + 1), 段总高 ≈ +28pt, 紧凑度可接受
+            //   行为: 用户主动点 "全部" row 切回 selection=.all, 跟 default 行为一致
+            //   a11y: VoiceOver 朗读 "全部, 3033 张照片" (跟其他 row 同 pattern)
             DisclosureGroup(isExpanded: $isMoreExpanded) {
+                sidebarRow(icon: IconNames.photoFill, label: Copy.sidebarAll, count: libraryStats.inLibraryCount, target: .all)
                 sidebarRow(icon: "tray", label: Copy.sidebarUnfiled, count: libraryStats.unfiledCount, target: .unfiled)
                 if libraryStats.duplicatePhotoCount > 0 {
                     sidebarRow(icon: IconNames.docOnDoc, label: Copy.sidebarDuplicates, count: libraryStats.duplicatePhotoCount, target: .duplicates, iconColor: SidebarStyle.iconColorDuplicate)
@@ -50,12 +60,17 @@ extension SidebarView {
                 sidebarRow(icon: IconNames.clockArrowCirclepath, label: Copy.sidebarRecent7Days, count: libraryStats.recent7DaysCount, target: .recent7Days, iconColor: SidebarStyle.iconColorRecent)
                 sidebarRow(icon: "externaldrive", label: Copy.sidebarLargeFiles, count: libraryStats.largeFilesCount, target: .largeFiles, iconColor: SidebarStyle.iconColorLarge)
                 // V6.95.50: 最近删除 内嵌在 '更多项目' 段底部, 跟 DisclosureGroup 展开同步
+                // V6.P6.1 (Phase 6 sidebar/trash 打磨, 2026-07-07): Trash row 加 retentionDays 副 caption
+                //   范式: macOS Sonoma+ Photos 真版 Trash 行为 — 选中显示 "30 天后清除" 副提示
+                //   视觉: 跟 count 同列, .tertiary 配色, monospaced 10pt 让数字紧凑对齐
+                //   settings.trashRetentionDays 由 settingsView GeneralSettingsView 配 (V6.36.x), 默认 30 天
                 sidebarRow(
                     icon: "trash",
                     label: Copy.sidebarRecentlyDeleted,
                     count: libraryStats.trashedCount,
                     target: .recentlyDeleted,
-                    iconColor: libraryStats.trashedCount > 0 ? SidebarStyle.iconColorTrash : nil
+                    iconColor: libraryStats.trashedCount > 0 ? SidebarStyle.iconColorTrash : nil,
+                    subtitle: Copy.trashRetentionDays(model.settings.trashRetentionDays)
                 )
                 .dropDestination(for: URL.self) { urls, _ in
                     handleTrashDrop(urls: urls)

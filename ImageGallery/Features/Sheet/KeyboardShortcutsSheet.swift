@@ -54,7 +54,6 @@ struct KeyboardShortcutsSheet: View {
                             .init(icon: IconNames.squareGrid2x2, label: Copy.shortcutsViewGrid, keys: "⌥1"),
                             .init(icon: IconNames.listBullet, label: Copy.shortcutsViewList, keys: "⌥2"),
                             .init(icon: "calendar", label: Copy.shortcutsViewTimeline, keys: "⌥3"),
-                            .init(icon: "eye", label: Copy.shortcutsQuickLook, keys: "⌘Y"),
                             .init(icon: IconNames.arrowUpLeftArrowDownRight, label: Copy.shortcutsImmersive, keys: "⌘↩")
                         ]
                     )

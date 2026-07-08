@@ -18,12 +18,5 @@ extension View {
     func toolbarSoloCluster() -> some View {
         self
             .frame(width: LayoutMetrics.toolbarFrame, height: LayoutMetrics.toolbarFrame)
-            .background(
-                // V6.297.3 (P2 polish): cornerRadius 6 → Radius.sm — 走 DesignTokens token 收口
-                //   之前 V6.282: cornerRadius 6 字面量 — magic-number-scan LOW
-                //   现在: 引用 Radius.sm (V6.162.2 已定义, 跟 Radius.popover / sheet / floating 同一族)
-                RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(.quaternary.opacity(0.3))
-            )
     }
 }

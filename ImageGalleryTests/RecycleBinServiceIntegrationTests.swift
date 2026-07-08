@@ -94,7 +94,11 @@ struct RecycleBinServiceIntegrationTests {
         //   purge 先删文件, 失败 → 保留 DB 记录让用户重试 (避免孤儿文件)
         //   之前用不存在的 /tmp 路径 → delete 失败 → DB 记录保留 → 测期待 "找不到" 失败
         //   production 不改, test 改跟 V6.13.1 一致
-        let photoURL = URL(fileURLWithPath: "/tmp/RecycleBinPurgeTest_\(UUID().uuidString).jpg")
+        // V6.166.16 (P0 fix): /tmp → FileManager.default.temporaryDirectory (sandbox 兼容)
+        //   sandboxed test target /tmp 在 sandbox 内 read-only, createFile 返 false (静默)
+        //   → file 不存在 → removeItem throw → purge 早 return → photo 不被删
+        //   → 测期待 "找不到" fail
+        let photoURL = FileManager.default.temporaryDirectory.appendingPathComponent("RecycleBinPurgeTest_\(UUID().uuidString).jpg")
         FileManager.default.createFile(atPath: photoURL.path, contents: Data())
         defer { try? FileManager.default.removeItem(at: photoURL) }
 

@@ -121,11 +121,15 @@ struct PhotoStatsDateGroupingTests {
 
     @Test func previousYearBucket() {
         // 去年 8 月 — bucketKey 不同年 path 返回 id="YYYY" (不细分到月)
+        // V6.166.16 (P0 fix): label 走 Copy.dateSectionYearLabel(2025) i18n 格式 "%lld 年"
+        //   %lld 走 locale-aware thousand separator, zh-Hans 返 "2,025 年" (测试环境是 zh-Hans),
+        //   en_US 返 "2025 年". 测 label 跟 Copy.dateSectionYearLabel(2025) 一致 (跟 V6.95.x 范式)
         let photo = makePhoto(importedAt: date(yearsAgo: 1, month: 8, day: 15))
         let groups = PhotoStats.groupByDate([photo], now: Self.fixedNow, calendar: Self.fixedCalendar)
         #expect(groups.count == 1)
-        #expect(groups[0].label == "2025")
         #expect(groups[0].id == "2025")
+        // label = Copy.dateSectionYearLabel(2025) — i18n, 不 hardcode 文案
+        #expect(groups[0].label == Copy.dateSectionYearLabel(2025))
     }
 
     @Test func multiplePhotosSameBucket() {

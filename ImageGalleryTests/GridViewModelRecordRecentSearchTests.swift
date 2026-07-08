@@ -28,7 +28,7 @@ struct GridViewModelRecordRecentSearchTests {
         "sidebarColumnWidth", "detailColumnWidth", "autoDeduplicate",
         "autoGenerateThumbnails", "defaultExportFormat",
         "defaultExportQuality", "scrollAnchorPhotoID", "appLanguage",
-        "fontScale", "doubleClickAction", "lastSettingsCategory"
+        "fontScale", "lastSettingsCategory"
     ]
 
     private static func makeGrid() -> GridViewModel {

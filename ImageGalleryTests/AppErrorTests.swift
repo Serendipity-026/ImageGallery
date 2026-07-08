@@ -115,7 +115,12 @@ extension AppErrorTests {
     func fatalErrorBinding_isPresented_initiallyTrue() {
         // V6.162: FatalErrorBinding(message:, recovery:) init isPresented = true
         //   present(_:) .fatal 写入立即 .isPresented = true → ContentView .alert 弹
-        let binding = FatalErrorBinding(message: "test")
+        // V6.166.2 (P4 fix, 2026-07-06): 加 recovery: nil 显式传 — FatalErrorBinding 是 struct
+        //   with let fields (message, recovery), Swift 自动 memberwise init 必须传全部 required fields
+        //   没有显式 init(message:, isPresented:) 便利 init
+        //   报错: Missing argument for parameter 'recovery' in call
+        //   修法: 显式传 recovery: nil — 测试场景不需要 recovery action
+        let binding = FatalErrorBinding(message: "test", recovery: nil)
         #expect(binding.isPresented == true)
         #expect(binding.message == "test")
         #expect(binding.recovery == nil)
@@ -126,7 +131,8 @@ extension AppErrorTests {
         // V6.162: dismissFatalError() 设 isPresented = false, 保留 message
         //   ContentView .alert onDismiss 闭包调 dismissFatalError()
         //   下次 present(_:) 同 message 走"重复 throw 同一 case 保持 false"分支, 不重弹
-        var binding = FatalErrorBinding(message: "test")
+        // V6.166.2: 加 recovery: nil 显式传 (跟 line 118 同 pattern)
+        var binding = FatalErrorBinding(message: "test", recovery: nil)
         binding.isPresented = false
         #expect(binding.isPresented == false)
         #expect(binding.message == "test")  // message 保留

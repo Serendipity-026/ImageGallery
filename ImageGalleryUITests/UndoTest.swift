@@ -12,10 +12,7 @@ import XCTest
 final class UndoTest: BaseUITestCase {
     // V6.22.11: setUp() 用 uitestLaunchArguments 注入 -uitest-import-dir
     override class var uitestLaunchArguments: [String] {
-        let bundle = Bundle(for: BaseUITestCase.self)
-        guard let resourceURL = bundle.resourceURL else { return [] }
-        let testImageURL = resourceURL.appendingPathComponent("sample-photo.png")
-        guard FileManager.default.fileExists(atPath: testImageURL.path) else { return [] }
+        guard let testImageURL = findTestImageURL() else { return [] }
         return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
     }
 
@@ -27,8 +24,8 @@ final class UndoTest: BaseUITestCase {
         // V6.22.10: dismiss onboarding
 
         // V6.22.10: 选中 + delete
-        let cell = app.collectionViews.cells.element(boundBy: 0)
-        XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear")
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10), "Cell should appear")
+        let cell = firstPhotoCell()
         cell.tap()
         app.typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
 
@@ -38,16 +35,16 @@ final class UndoTest: BaseUITestCase {
         confirmButton.tap()
 
         // V6.22.10: 验证 grid 空 (delete 成功)
-        let grid = app.collectionViews.firstMatch
-        XCTAssertEqual(grid.cells.count, 0, "Grid empty after delete")
+        let grid = app.descendants(matching: .any).matching(identifier: "photoCell-*")
+        XCTAssertEqual((grid.count as Int), 0, "Grid empty after delete")
 
         // V6.22.10: ⌘Z 撤销 — V6.14.10 ImageGalleryUndoManager 走 Edit menu UndoRedoMenuButtons
         //   XCUITest typeKey "z" with .command → 触发 app's ⌘Z handler
         app.typeKey("z", modifierFlags: .command)
 
         // V6.22.10: photo 恢复 — grid 重新出现 1 个 cell
-        XCTAssertTrue(grid.cells.firstMatch.waitForExistence(timeout: 3),
+        XCTAssertTrue(grid.firstMatch.waitForExistence(timeout: 3),
                       "Photo should be restored after ⌘Z undo")
-        XCTAssertEqual(grid.cells.count, 1, "Grid should have 1 cell after undo")
+        XCTAssertEqual((grid.count as Int), 1, "Grid should have 1 cell after undo")
     }
 }

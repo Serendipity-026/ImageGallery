@@ -4,9 +4,9 @@
 //
 //  V6.157 (UI refactor 15/?): 恢复 V6.142 误删的 4 个 menu 辅助 struct
 //    V6.142 抽 AppDelegate 到 3 file 时连带误删 .commands 闭包内 4 个 View struct:
-//    RecentPhotosMenu / QuickLookMenuItem / NavigateMenuItems / UndoRedoMenuButtons
+//    RecentPhotosMenu / NavigateMenuItems / UndoRedoMenuButtons
 //    (原 L531-642, 112 行, 4 个 struct)
-//    App body .commands 调它们 (File > Open Recent / Quick Look / Navigate / Edit > Undo-Redo)
+//    App body .commands 调它们 (File > Open Recent / Navigate / Edit > Undo-Redo)
 //    缺则报 "Cannot find 'X' in scope" 4 处 (L207/287/290/336)
 //    修: 4 struct 抽 ImageGalleryApp+MenuCommands.swift (跟 V6.142 抽 AppDelegate 范式一致)
 //    RecentPhotosMenu 用 RecentPhotosStore.shared (V6.11 起已存 ImageGallery/RecentPhotosStore.swift)
@@ -15,6 +15,38 @@
 //
 
 import SwiftUI
+
+struct FocusedMainWindowCommandButton: View {
+    @FocusedValue(\.mainWindowActions) private var actions
+
+    let title: String
+    let isEnabled: @MainActor (MainWindowFocusedActions) -> Bool
+    let perform: @MainActor (MainWindowFocusedActions) -> Void
+
+    init(
+        title: String,
+        isEnabled: @escaping @MainActor (MainWindowFocusedActions) -> Bool = { _ in true },
+        perform: @escaping @MainActor (MainWindowFocusedActions) -> Void
+    ) {
+        self.title = title
+        self.isEnabled = isEnabled
+        self.perform = perform
+    }
+
+    var body: some View {
+        Button(title) {
+            if let actions {
+                perform(actions)
+            }
+        }
+        .disabled(commandDisabled)
+    }
+
+    private var commandDisabled: Bool {
+        guard let actions else { return true }
+        return !isEnabled(actions)
+    }
+}
 
 /// V4.36.x: File 菜单——Open Recent（macOS 标准子菜单）
 ///   显示最近 20 个导入的照片 URL
@@ -44,31 +76,21 @@ struct RecentPhotosMenu: View {
     }
 }
 
-/// V4.37.1: 快速查看菜单项——⌘Y Quick Look
-/// V6.74.0: 改走 NotificationCenter.quickLookRequested (取代 ToolbarController.shared.onQuickLook?() nil closure 死路径)
-/// ContentView.showQuickLook 内部检查 singleSelectedPhoto——无选时是 no-op 不需要 disabled
-struct QuickLookMenuItem: View {
-    var body: some View {
-        Button(Copy.quickLook) {
-            NotificationCenter.default.post(name: .quickLookRequested, object: nil)
-        }
-        .keyboardShortcut("y", modifiers: .command)
-    }
-}
-
 /// V4.37.2: 上一张/下一张菜单项——⌘[ / ⌘]
-/// V6.74.0: 改走 NotificationCenter (取代 ToolbarController.shared.onPrev/onNext?() nil closure 死路径)
-/// ContentView.goPrev/goNext 内部 canPrev/canNext 边界检查——无边界时是 no-op 不需要 disabled
 struct NavigateMenuItems: View {
+    @FocusedValue(\.mainWindowActions) private var actions
+
     var body: some View {
         Button(Copy.previousPhoto) {
-            NotificationCenter.default.post(name: .navigatePrevRequested, object: nil)
+            actions?.previousPhoto()
         }
         .keyboardShortcut("[", modifiers: .command)
+        .disabled(actions?.canPreviousPhoto != true)
         Button(Copy.nextPhoto) {
-            NotificationCenter.default.post(name: .navigateNextRequested, object: nil)
+            actions?.nextPhoto()
         }
         .keyboardShortcut("]", modifiers: .command)
+        .disabled(actions?.canNextPhoto != true)
     }
 }
 

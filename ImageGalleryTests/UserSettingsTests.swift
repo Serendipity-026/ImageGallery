@@ -26,15 +26,27 @@ struct UserSettingsTests {
     //   每 test 显式传 UserSettings(defaults: isolatedDefaults)
     @MainActor
     private static let isolatedDefaults: UserDefaults = FakeUserDefaults()
-    // V6.140: 删 showDetail + detailColumnWidth — V6.95.1 删字段时漏修测试 isolation 列表
-    //   死 UserDefaults key 留在 isolatedDefaults 不会污染 test (没人读), 但列里挂名误导
+    // V6.166.6: 恢复 showDetail + detailColumnWidth 到 isolation 列表 (V6.95.1 误删字段后回滚)
     private static let userSettingsKeys: [String] = [
-        "viewModeRaw", "showSidebar", "accentColorID",
+        "viewModeRaw", "showSidebar", "showDetail", "accentColorID",
         "trashRetentionDays", "appearanceMode", "thumbnailSize",
         "sidebarSelection", "sortOption", "thumbnailLayoutMode",
-        "sidebarColumnWidth", "autoDeduplicate",
+        "sidebarColumnWidth", "detailColumnWidth", "autoDeduplicate",
         "autoGenerateThumbnails", "defaultExportFormat",
-        "defaultExportQuality", "scrollAnchorPhotoID"
+        "defaultExportQuality", "scrollAnchorPhotoID",
+        // V6.166.17 (P0 fix): 加 legacyMigrationFailed / importLocationBookmark / importLocationResolvedPath / defaultImportLocation
+        //   之前 userSettingsKeys 漏, 上一个 test (e.g. defaultImportLocation_initFromUserDefaults) 设 defaultImportLocation
+        //   → Settings.init() 走 legacy migration → sandbox 下 bookmark 创建失败 → legacyMigrationFailed = true
+        //   写回 isolatedDefaults; 下一个 test (e.g. legacyMigrationFailed_defaultsToFalse) isolatedSettings() 不清该 key
+        //   → init 读回 legacyMigrationFailed = true, 跟期望 false 不符
+        //   范式跟 V6.166.6 (showDetail / detailColumnWidth) 复活字段一致: 加进 isolation list
+        "legacyMigrationFailed", "importLocationBookmark", "importLocationResolvedPath",
+        "defaultImportLocation", "fontScale",
+        "language", "lastSettingsCategory", "floatingToolbar",
+        "thumbnailSpacing", "thumbnailCornerRadius", "showFilename",
+        "showFavoriteBadge", "asyncThumbnailCache", "thumbnailCacheQuality",
+        "readEXIF", "defaultTimeSource", "copyOnImport", "keepOriginalPath",
+        "detectMissingFiles"
     ]
     private static func isolatedSettings() -> UserSettings {
         for key in userSettingsKeys {
@@ -80,6 +92,29 @@ struct UserSettingsTests {
         #expect(settings.accentColorID == AccentColor.purple.rawValue, "accentColorID 应读 UserDefaults")
         #expect(settings.thumbnailSize == 150.0, "thumbnailSize 应读 UserDefaults")
         #expect(settings.scrollAnchorPhotoID == "uuid-12345", "scrollAnchorPhotoID 应读 UserDefaults")
+    }
+
+    @Test func init_withInvalidPickerRawValues_normalizesToDefaults() {
+        _ = Self.isolatedSettings()
+        let defaults = Self.isolatedDefaults
+        defaults.set("invalid-view", forKey: UserDefaultsKeys.viewModeRaw)
+        defaults.set("invalid-sort", forKey: UserDefaultsKeys.sortOption)
+        defaults.set(999, forKey: UserDefaultsKeys.thumbnailLayoutMode)
+        defaults.set(999, forKey: UserDefaultsKeys.thumbnailCacheQuality)
+        defaults.set("invalid-time-source", forKey: UserDefaultsKeys.defaultTimeSource)
+
+        let settings = UserSettings(defaults: defaults)
+
+        #expect(settings.viewModeRaw == ViewMode.grid.rawValue)
+        #expect(settings.sortOption == SortOption.defaultValue.rawValue)
+        #expect(settings.thumbnailLayoutMode == ThumbnailLayoutMode.defaultValue.rawValue)
+        #expect(settings.thumbnailCacheQuality == ThumbnailCacheQuality.defaultValue.rawValue)
+        #expect(settings.defaultTimeSource == DefaultTimeSource.defaultValue.rawValue)
+        #expect(defaults.string(forKey: UserDefaultsKeys.viewModeRaw) == ViewMode.grid.rawValue)
+        #expect(defaults.string(forKey: UserDefaultsKeys.sortOption) == SortOption.defaultValue.rawValue)
+        #expect(defaults.integer(forKey: UserDefaultsKeys.thumbnailLayoutMode) == ThumbnailLayoutMode.defaultValue.rawValue)
+        #expect(defaults.integer(forKey: UserDefaultsKeys.thumbnailCacheQuality) == ThumbnailCacheQuality.defaultValue.rawValue)
+        #expect(defaults.string(forKey: UserDefaultsKeys.defaultTimeSource) == DefaultTimeSource.defaultValue.rawValue)
     }
 
     @Test func init_withEmptyScrollAnchorString_treatsAsNil() {
@@ -164,7 +199,7 @@ struct UserSettingsTests {
         #expect(Self.isolatedDefaults.double(forKey: "thumbnailSize") == 200.0)
     }
 
-    // MARK: - V6.39.0: 新字段 + DoubleClickAction
+    // MARK: - V6.39.0: 默认导入位置
 
     @Test func defaultImportLocation_defaultsToNil() {
         let settings = Self.isolatedSettings()
@@ -184,29 +219,10 @@ struct UserSettingsTests {
         #expect(settings.defaultImportLocation == "file:///Users/x/Photos")
     }
 
-    @Test func doubleClickAction_defaultsToImmersive() {
-        let settings = Self.isolatedSettings()
-        #expect(settings.appDoubleClickAction == .immersive)
-        #expect(settings.doubleClickAction == DoubleClickAction.immersive.rawValue)
-    }
-
-    @Test func doubleClickAction_canBeSetToQuickLook() {
-        let settings = Self.isolatedSettings()
-        settings.appDoubleClickAction = .quickLook
-        #expect(settings.appDoubleClickAction == .quickLook)
-        #expect(Self.isolatedDefaults.string(forKey: "doubleClickAction") == "quickLook")
-    }
-
-    @Test func doubleClickAction_initFromUserDefaults() {
-        Self.isolatedDefaults.set("quickLook", forKey: "doubleClickAction")
-        let settings = UserSettings(defaults: Self.isolatedDefaults)
-        #expect(settings.appDoubleClickAction == .quickLook)
-    }
-
-    @Test func doubleClickAction_invalidRawValueFallsBackToDefault() {
-        Self.isolatedDefaults.set("nonexistent", forKey: "doubleClickAction")
-        let settings = UserSettings(defaults: Self.isolatedDefaults)
-        #expect(settings.appDoubleClickAction == DoubleClickAction.defaultValue)
+    @Test func deprecatedDoubleClickAction_isIgnoredByUserSettings() {
+        Self.isolatedDefaults.set("legacyPreview", forKey: UserDefaultsKeys.deprecatedDoubleClickAction)
+        _ = UserSettings(defaults: Self.isolatedDefaults)
+        #expect(Self.isolatedDefaults.string(forKey: UserDefaultsKeys.deprecatedDoubleClickAction) == "legacyPreview")
     }
 
     @Test func appViewMode_typedWrapperRoundtripsThroughRawValue() {
@@ -221,11 +237,9 @@ struct UserSettingsTests {
     @Test func reset_clearsNewFields() {
         let settings = Self.isolatedSettings()
         settings.defaultImportLocation = "file:///tmp/x"
-        settings.appDoubleClickAction = .quickLook
         settings.appFontScale = .large
         settings.reset()
         #expect(settings.defaultImportLocation == nil)
-        #expect(settings.appDoubleClickAction == DoubleClickAction.defaultValue)
         #expect(settings.appFontScale == .defaultValue)
         // V6.39.0: scrollAnchorPhotoID 不在 reset 范围 (跟之前一致)
         settings.scrollAnchorPhotoID = "abc-123"
@@ -262,13 +276,6 @@ struct UserSettingsTests {
         #expect(b.trashRetentionDays == 30, "trashRetentionDays=30 应跨实例持久化")
     }
 
-    @Test func crossInstance_initReadsDoubleClickAction_writtenByPreviousInstance() {
-        let a = Self.isolatedSettings()
-        a.appDoubleClickAction = .quickLook
-        let b = UserSettings(defaults: Self.isolatedDefaults)
-        #expect(b.appDoubleClickAction == .quickLook, "appDoubleClickAction=.quickLook 应跨实例持久化")
-    }
-
     // MARK: - V6.140: V6.139 legacyMigrationFailed 字段配套
 
     /// V6.140: 配套 V6.139 — legacyMigrationFailed 写 true → 新实例读 true
@@ -287,34 +294,40 @@ struct UserSettingsTests {
 
     // MARK: - V6.140: orphan key 行为 (V6.95.1 删字段时遗留 @AppStorage 数据)
 
-    /// V6.140: orphan key 行为 — 老用户 @AppStorage 存 showDetail=false (V6.95.1 删字段)
-    ///   UserSettings.init() 不应读 orphan key (字段已删, 没 reader)
-    ///   orphan 留在 UserDefaults 不影响新代码 (无害)
-    @Test func orphanKey_showDetail_ignoredByNewInit() {
-        // 模拟老用户: UserDefaults 有 showDetail=false, 但新 UserSettings 没 showDetail 字段
+    /// V6.166.6: 字段复活 (V6.95.1 误删) — 验证老用户 stored showDetail 值被新字段读取
+    ///   之前 V6.95.1 删字段时没清 UserDefaults 老 key; 字段复活后 init() 必须能读回 stored 值
+    @Test func showDetail_initReadsStoredValueFromUserDefaults() {
+        // 模拟老用户: V6.95.1 之前 UserDefaults 存了 showDetail=false
+        // V6.166.17 (P0 fix): 改用 UserSettings(defaults: isolatedDefaults) 直接读
+        //   之前用 Self.isolatedSettings() — 内部先 removeObject(forKey: showDetail) 把刚 set 的值清掉
+        //   → init 读 nil → 走默认 true → 跟期望 false 不符
+        //   范式跟同文件 init_withPopulatedUserDefaults_readsStoredValues L86-105 一致
         Self.isolatedDefaults.set(false, forKey: "showDetail")
-        let s = Self.isolatedSettings()
-        // 验证: init() 0 crash (orphan key 安全), showSidebar 默认值不变
-        #expect(s.showSidebar == true, "orphan showDetail 不影响新字段 init")
+        let s = UserSettings(defaults: Self.isolatedDefaults)
+        #expect(s.showDetail == false, "V6.166.6: 老用户 stored showDetail=false 应被新字段读回")
     }
 
-    @Test func orphanKey_detailColumnWidth_ignoredByNewInit() {
+    /// V6.166.6: 字段复活 — 验证老用户 stored detailColumnWidth 值被新字段读取
+    @Test func detailColumnWidth_initReadsStoredValueFromUserDefaults() {
+        // V6.166.17 (P0 fix): 跟 showDetail_initReadsStoredValueFromUserDefaults 同根因
+        //   改用 UserSettings(defaults: isolatedDefaults) 直接读, 避开 isolatedSettings() 清键
         Self.isolatedDefaults.set(500.0, forKey: "detailColumnWidth")
-        let s = Self.isolatedSettings()
-        // 验证: init() 0 crash, sidebarColumnWidth 默认值不变
-        #expect(s.sidebarColumnWidth == 220.0, "orphan detailColumnWidth 不影响新字段 init")
+        let s = UserSettings(defaults: Self.isolatedDefaults)
+        #expect(s.detailColumnWidth == 500.0, "V6.166.6: 老用户 stored detailColumnWidth=500 应被新字段读回")
     }
 
-    /// V6.140: orphan key 不会被新代码清掉 (跟 V6.39.1 旧 string 不同)
-    ///   V6.39.1 旧 defaultImportLocation string 是 ImportViewModel.startImport 时清
-    ///   V6.95.1 删 showDetail/detailColumnWidth 是 silent 删, 不主动清 orphan (无害, 留老用户 stored 数据)
-    @Test func orphanKey_persistsAcrossInit_notAutoCleared() {
+    /// V6.166.6: 字段复活后, UserDefaults stored 值被 init 读回, 但 init 不会主动清除 key
+    ///   (didSet 只在字段被赋值时触发, init 阶段读 existing value 不写)
+    ///   后续写其他字段时 (e.g. showSidebar=false), showDetail 的 stored 值仍应保留
+    @Test func showDetail_storedValuePersists_acrossUnrelatedWrites() {
+        // V6.166.17 (P0 fix): 跟 showDetail_initReadsStoredValueFromUserDefaults 同根因
+        //   改用 UserSettings(defaults: isolatedDefaults) 直接读
         Self.isolatedDefaults.set(false, forKey: "showDetail")
-        let s = Self.isolatedSettings()
+        let s = UserSettings(defaults: Self.isolatedDefaults)
         // 触发一次写入其他字段
         s.showSidebar = false
-        // 重新读 UserDefaults: showDetail orphan 还在
+        // 验证: showDetail stored 值仍存在 (init 只读不写, 后续写其他字段不连带清)
         #expect(Self.isolatedDefaults.object(forKey: "showDetail") != nil,
-                "V6.95.1 删字段不主动清 orphan key, 老用户 stored 数据保留")
+                "V6.166.6: showDetail stored 值不应被无关写入清除")
     }
 }

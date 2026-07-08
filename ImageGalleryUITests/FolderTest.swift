@@ -15,18 +15,14 @@ import XCTest
 
 final class FolderTest: BaseUITestCase {
     override class var uitestLaunchArguments: [String] {
-        let bundle = Bundle(for: BaseUITestCase.self)
-        guard let resourceURL = bundle.resourceURL else { return [] }
-        let testImageURL = resourceURL.appendingPathComponent("sample-photo.png")
-        guard FileManager.default.fileExists(atPath: testImageURL.path) else { return [] }
+        guard let testImageURL = findTestImageURL() else { return [] }
         return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
     }
 
     func test_createFolder_viaSidebarContextMenu() throws {
         // V6.145: 1 张测试图先 import 进来 (uitestLaunchArguments 已配)
         //   之后 sidebar 操作需要 photo 已存在 (folder 创建不依赖 photo, 但后面 assert 用)
-        let cell = app.collectionViews.cells.element(boundBy: 0)
-        XCTAssertTrue(cell.waitForExistence(timeout: 10),
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
 
         // V6.145: sidebar "文件夹" section header (V6.95.10 改名为 "文件夹", V6.22.6 之前叫 "Folders")

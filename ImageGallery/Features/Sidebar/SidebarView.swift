@@ -50,9 +50,13 @@ struct SidebarView: View {
     var folders: [Folder] { model.grid.folders }
     var tags: [Tag] { model.grid.allTags }
     var smartFolders: [SmartFolder] { model.grid.smartFoldersCache }
-    // V6.210 (A.6.1): 删 @Query allPhotos — 改用 model.grid.allPhotos (V6.28 cache 范式)
-    //   ContentView .onAppear / .onChange 已推过 cache, SidebarView 启动后能立即读到
-    //   收益: 少 1 个 SwiftData @Query 触发 + 少 1 次 .onChange 推送
+    // V6.458.1 (P0 bug fix, 2026-07-06): 删 V6.428 残留的 @Query allPhotos
+    //   V6.428 反转 V6.210 加 @Query 试图修 SidebarView 拿不到 photo 的问题, 但:
+    //     1) 全项目 grep 验证: SidebarView 内部 0 处使用 allPhotos (libraryStats 走 model.grid.libraryStats)
+    //     2) @Query 触发 SwiftUI body invalidation, 每次 photo 增删/导入都重渲 SidebarView, 浪费
+    //     3) @Query 不带 propertiesToFetch, 跟 ContentView 的 propertiesToFetch [Photo.fileHash] 等优化不对称
+    //   修法: 删 @Query allPhotos — SidebarView 不需要直接读 Photo, libraryStats 已是 snapshot
+    //   行为 0 变化: SidebarView 0 处引用 allPhotos, 删除前后行为完全等价
 
     // SwiftData 上下文
     @Environment(\.modelContext) var modelContext

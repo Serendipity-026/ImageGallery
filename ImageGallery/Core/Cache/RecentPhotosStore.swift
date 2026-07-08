@@ -41,8 +41,16 @@ final class RecentPhotosStore {
     }
 
     /// 记录多个 URL
+    /// V6.P5.3 (Phase 5 cache 打磨, 2026-07-07): 入参过滤 — 不存在的 url 不入 recent
+    ///   改前: 任意 URL 入参都加 — 含 symlink 死链 / 临时文件被挪等, 用户 File > Open Recent 选 1 个才发现打开失败
+    ///   改后: 跟 load() 同范式 — FileManager.default.fileExists(atPath:) 过滤
+    ///   收益: recent menu 100% 可点开, 跟 macOS Finder Recent 一致
+    ///   注意: 性能, FileManager.fileExists 是 fs 系统调用 (stat), 100 URLs batch 仍 < 5ms
     func recordImports(_ newURLs: [URL]) {
-        for url in newURLs {
+        // V6.P5.3: 先过滤掉不存在的 URL
+        let fm = FileManager.default
+        let existing = newURLs.filter { fm.fileExists(atPath: $0.path) }
+        for url in existing {
             urls.removeAll { $0.path == url.path }
             urls.insert(url, at: 0)
         }

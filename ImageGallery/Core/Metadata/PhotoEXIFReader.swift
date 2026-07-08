@@ -49,7 +49,7 @@ import os
 ///   - takenAt: "2026-07-07 14:32:10" (带时区 offset 校正)
 ///
 /// 所有 String 字段 nil = "—" 显示 (跟现有 inspectorSection 范式一致)
-struct PhotoEXIF: Equatable, Sendable {
+nonisolated struct PhotoEXIF: Equatable, Sendable {
     var camera: String?
     var lens: String?
     var focalLength: String?
@@ -82,12 +82,13 @@ struct PhotoEXIF: Equatable, Sendable {
 ///     3. URL 是 Hashable, Dictionary 直接用
 ///
 ///   count 限制: 64 张 (~13KB), 超出清空重建 — Inspector 不会一帧切 64 张
-enum PhotoEXIFReader {
+nonisolated enum PhotoEXIFReader {
     /// V6.459.9.16: 解析失败诊断日志
     private static let exifLogger = Logger(subsystem: Log.subsystem, category: "imageIO")
 
     /// V6.459.9.16: 内存缓存 (Dictionary<URL, PhotoEXIF>)
-    private static var cache: [URL: PhotoEXIF] = [:]
+    /// V6.461: lock 保护, 允许 Inspector 从 detached task 读取。
+    private static let cache = OSAllocatedUnfairLock<[URL: PhotoEXIF]>(initialState: [:])
 
     /// V6.459.9.16: 同步读 EXIF — 必须从 background queue 调 (CGImageSource sync)
     ///
@@ -98,31 +99,33 @@ enum PhotoEXIFReader {
     ///
     /// - Parameter url: 图片文件 URL (Photo.fileURL)
     /// - Returns: PhotoEXIF 快照 (任何字段缺失 = nil)
-    static func read(url: URL) -> PhotoEXIF {
-        if let cached = cache[url] {
+    nonisolated static func read(url: URL) -> PhotoEXIF {
+        if let cached = cache.withLock({ $0[url] }) {
             return cached
         }
 
         let exif = parseSync(url: url)
         if !exif.isEmpty {
-            if cache.count >= 64 {
-                cache.removeAll(keepingCapacity: true)
+            cache.withLock { cache in
+                if cache.count >= 64 {
+                    cache.removeAll(keepingCapacity: true)
+                }
+                cache[url] = exif
             }
-            cache[url] = exif
         }
         return exif
     }
 
     /// V6.459.9.16: 清缓存 (供测试 / "刷新元数据" 按钮用)
-    static func clearCache() {
-        cache.removeAll(keepingCapacity: true)
+    nonisolated static func clearCache() {
+        cache.withLock { $0.removeAll(keepingCapacity: true) }
     }
 
     // MARK: - Private
 
     /// V6.460+ (refactor 拆): parseSync(url:) 薄壳 — 调 CGImageSource 读 properties, 走 parse(_:)
     ///   之前 V6.459.9.16 是 read + parse 一体化; 现在拆出后 parse(_:) 可独立单测, 无 round-trip
-    private static func parseSync(url: URL) -> PhotoEXIF {
+    nonisolated private static func parseSync(url: URL) -> PhotoEXIF {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         else {
@@ -143,12 +146,10 @@ enum PhotoEXIFReader {
     ///     避开 ImageIO CGImageDestination 在合成小 JPEG 上偶尔 drop TIFF root 的固有 flake
     ///   - Make/Model 等 TIFF IFD0 顶层 field 跟 EXIF sub-IFD field 在两个 dict 里分别解析 (V6.460+ 真 bug fix)
     ///   - 用法: `let exif = PhotoEXIFReader.parse(properties)` (internal 暴露给 ImageGalleryTests)
-    static func parse(_ properties: [CFString: Any]) -> PhotoEXIF {
+    nonisolated static func parse(_ properties: [CFString: Any]) -> PhotoEXIF {
         // V6.459.9.16: EXIF dict key — ImageIO 二级 key 未公开 CFString 常量
         //   字符串字面量经 CFDictionary 桥接等价 (macOS 26 SDK 实测)
         //   范式: 跟 ImageIO CGImageSource 文档 §Reading Image Data 一致
-        let keyMake: CFString = "Make" as CFString
-        let keyModel: CFString = "Model" as CFString
         let keyLensModel: CFString = "LensModel" as CFString
         let keyFocalLength: CFString = "FocalLength" as CFString
         let keyFNumber: CFString = "FNumber" as CFString

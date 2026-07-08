@@ -78,6 +78,17 @@ enum SecurityScopedBookmark {
             return (url, isStale)
         } catch let nsErr as NSError {
             Logger.app.error("V6.95.2 bookmark resolve failed: \(nsErr.domain) \(nsErr.code)")
+            // V6.166.16 (P0 fix): 加 NSFileNoSuchFileError (code=4) → .stale
+            //   之前 (bug): sandboxed test 删文件后 resolve 报 code 4 → 走 .invalidData
+            //   但语义上"文件不在了"= stale (用户移走/删了 bookmark 指向的资源)
+            //   修法: 优先判 code 4 → 抛 .stale (跟 isStale=true 路径等价)
+            //   兜底: 257 (no permission) → .noPermission
+            //   其他 → .invalidData
+            if nsErr.domain == NSCocoaErrorDomain && nsErr.code == 4 {
+                // NSCocoaErrorDomain 4 = NSFileNoSuchFileError
+                // 文件被删, 没法返 URL (resource 不存在), 抛 .stale 让 caller 清掉旧 bookmark
+                throw SecurityScopedBookmarkError.stale(URL(fileURLWithPath: "/"))
+            }
             if nsErr.domain == NSCocoaErrorDomain && (nsErr.code == 257 || nsErr.code == 260) {
                 // 257 = no permission, 260 = NSFileReadUnknownStringEncodingError / 类似损坏
                 throw SecurityScopedBookmarkError.noPermission

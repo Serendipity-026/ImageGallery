@@ -34,7 +34,7 @@ findings = defaultdict(list)
 
 # 1. 扫 IconNames 已定义的 token
 icon_names_enum = {}
-icon_names_path = 'ImageGallery/DesignTokens/IconNames.swift'
+icon_names_path = 'ImageGallery/UI/DesignTokens/IconNames.swift'
 if os.path.exists(icon_names_path):
     text = open(icon_names_path).read()
     for m in re.finditer(r'static let (\w+)\s*=\s*"([^"]+)"', text):
