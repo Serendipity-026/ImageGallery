@@ -331,10 +331,7 @@ extension View {
             //         如果 future body rebuild 需要重新触发, 加 .task(id: someHashable) 重启用 (但需配合 Equatable id)
             .contentStartupTask(
                 model: model,
-                modelContext: modelContext,
-                allPhotos: allPhotos,
-                folders: folders,
-                allTags: allTags
+                modelContext: modelContext
             )
             // V6.28: .onChange 推 model.grid
             // V6.95.53.21 (P5+1 hotfix #21): 14 .onReceive + 1 .onChange 拆 notificationHandlers helper
@@ -381,18 +378,12 @@ extension View {
 private extension View {
     func contentStartupTask(
         model: ContentViewModel,
-        modelContext: ModelContext,
-        allPhotos: [Photo],
-        folders: [Folder],
-        allTags: [Tag]
+        modelContext: ModelContext
     ) -> some View {
         self.task {
             await Self.onAppearTask(
                 model: model,
-                modelContext: modelContext,
-                allPhotos: allPhotos,
-                folders: folders,
-                allTags: allTags
+                modelContext: modelContext
             )
         }
     }

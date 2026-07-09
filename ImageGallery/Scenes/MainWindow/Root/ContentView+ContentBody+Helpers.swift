@@ -33,10 +33,7 @@ import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
 extension View {
     static func onAppearTask(
         model: ContentViewModel,
-        modelContext: ModelContext,
-        allPhotos: [Photo],
-        folders: [Folder],
-        allTags: [Tag]
+        modelContext: ModelContext
     ) async {
         // V6.287 (P0 调查): .task 入口 log — 让用户跑一次 console filter V6.287
         //   看到这一行 → .task 跑了, ContentView 渲染了
@@ -47,12 +44,6 @@ extension View {
         //   保留这行作为 V6.288 之前的兼容路径 (旧 caller 可能不传 modelContext 给 init)
         // V6.28: modelContext 推 model (SwiftData ModelContainer 入口)
         model.modelContext = modelContext
-        // V6.28: @Query cache 推 model.grid
-        // V6.423: 此处 3 行幂等赋值, V6.423 加了 .onAppear 同步版本, 此处保留作为 .task 异步兜底
-        //   双保险: 哪怕 .onAppear 没跑, .task 跑也会推; 哪怕 .task 没跑 (V6.287), .onAppear 也会推
-        model.grid.allPhotos = allPhotos
-        model.grid.folders = folders
-        model.grid.allTags = allTags
         // V6.22.0 (P2 #12): Thumbnail warmup — 启动后批量预热最近 50 张
         //   用户进入 grid 时立即看到缩略图 (而不是等懒加载)
         //   .background priority 不抢主线程 + 滚动性能
