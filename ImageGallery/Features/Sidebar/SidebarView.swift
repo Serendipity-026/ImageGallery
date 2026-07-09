@@ -113,9 +113,9 @@ struct SidebarView: View {
     //   加 isAlbumsExpanded (相簿 段: 智能文件夹 + 我的文件夹)
     @AppStorage("sidebar.section.more") var isMoreExpanded: Bool = true
     @AppStorage("sidebar.section.albums") var isAlbumsExpanded: Bool = true
-    @AppStorage("sidebar.section.smartFolders") var isSmartFoldersExpanded: Bool = true
-    @AppStorage("sidebar.section.folders") var isFoldersExpanded: Bool = true
-    @AppStorage("sidebar.section.tags") var isTagsExpanded: Bool = true
+    @AppStorage("sidebar.section.smartFolders") var isSmartFoldersExpanded: Bool = false
+    @AppStorage("sidebar.section.folders") var isFoldersExpanded: Bool = false
+    @AppStorage("sidebar.section.tags") var isTagsExpanded: Bool = false
 
     // 弹窗控制
     // V6.11: newName 拆 newFolderName + newTagName——之前 2 alert 共享 @State

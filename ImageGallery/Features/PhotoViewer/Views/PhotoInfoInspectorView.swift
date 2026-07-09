@@ -26,6 +26,7 @@
 //   - 相册标签: tags / rating / isFavoriteComputed
 //
 
+import AppKit
 import SwiftUI
 
 /// 右侧 Inspector 面板
@@ -48,7 +49,7 @@ struct PhotoInfoInspectorView: View {
     //   范式: macOS Photos 真版 Inspector EXIF 段默认折叠, 用户主动展开查看细节
     //   行为: 默认 true (展开), 用户点 chevron 折叠后, 仅 header 可见, 7 row 隐藏
     //   0 业务改动: 仅 inspectorSection 的视觉, EXIF 解析流程不变
-    @State private var isEXIFExpanded: Bool = true
+    @State private var isEXIFExpanded: Bool = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -292,12 +293,24 @@ struct PhotoInfoInspectorView: View {
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
+                .contextMenu {
+                    Button(Copy.copyAction) {
+                        copyToPasteboard(value)
+                    }
+                }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label), \(value)")
     }
 
     /// 评分星 — 0-5
     private func ratingText(_ rating: Int) -> String {
         guard rating > 0 else { return "—" }
         return String(repeating: "★", count: rating)
+    }
+
+    private func copyToPasteboard(_ value: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(value, forType: .string)
     }
 }

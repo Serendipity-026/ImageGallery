@@ -42,7 +42,7 @@ extension SettingsView {
                 .tabItem { Label(SettingsCategory.advanced.title, systemImage: SettingsCategory.advanced.icon) }
                 .tag(SettingsCategory.advanced)
         }
-        .frame(width: 560, height: 460)
+        .frame(minWidth: 560, minHeight: 460)
         .scenePadding()
         .tabViewStyle(.automatic)
         // V6.86.2: 删 V6.51 加的 .scaleEffect + .opacity + .onAppear window 入场动画
