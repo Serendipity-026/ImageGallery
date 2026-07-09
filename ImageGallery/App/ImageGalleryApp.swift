@@ -238,42 +238,6 @@ struct ImageGalleryApp: App {
     // V6.142: URL scheme handler (handleOpenURL) → AppDelegate+URLScheme.swift
 
 
-    // V6.96.35.2 (阶段 3 视图与窗口重构 P0-3, Settings scene 固定 size + resizability): 加 .defaultSize + .windowResizability
-    //   之前 V4.13.0: Settings scene 0 modifier, 第一次打开 Settings 是 macOS default size (~ 480×300)
-    //   bug: 用户 ⌘, 打开 Settings → 看到 default 大小窗口, 不是 macOS 真版 Settings 范式
-    //     - macOS Sonoma+ 真版 Settings (System Settings): 固定 size, 不能 resize
-    //     - 第三方 app (Photos / Music / Mail) 的 Settings 偏好: 固定 size, 不能 resize
-    //     - 当前 V6.96.x: Settings window 大小由 SwiftUI defaultSize 推断, 用户可拖边界 resize
-    //   改: 加 .defaultSize(width: 720, height: 480) + .windowResizability(.contentSize)
-    //     - .contentSize: window 固定 size, 跟 SettingsView 内部 SwiftUI layout 计算匹配
-    //     - 720×480: macOS 13+ 标准 Settings 窗口 size (跟 System Settings 视觉接近)
-    //     - 跟 WindowGroup .defaultSize 1280×800 主窗口区分 (主窗口是 contentMinSize, Settings 是 contentSize 固定)
-    //   视觉: 第一次 ⌘, 打开 Settings → 720×480 标准大小 → 用户不能 resize → 跟 macOS 真版一致
-    //   0 业务代码改动 (SettingsView 0 改, scene 0 改, .commands 0 改)
-    //   0 风险 (Settings scene 是独立 window, 不影响主窗口; SettingsView 用 SwiftUI layout 自适应, 改 size 无影响)
-    //   验证: build 时 SwiftUI macOS 13+ API .windowResizability(.contentSize) 可用 (deployment target 15.5)
-    //   替代: 不加 .windowResizability (.contentSize) — Settings 跟主窗口一样可 resize — 跟 macOS 真版不一致, 不做
-
-    // V6.96.35 (阶段 3 视图与窗口重构 P0-1, WindowGroup / scene 化统一): 恢复 .windowToolbarStyle(.unified)
-    //   之前 V4.8.0: 删 .windowToolbarStyle(.unified) — 当时 NSToolbar (AppKit) 在 ContentView.configureNSToolbar
-    //     直接设 window.toolbarStyle = .unified, SwiftUI 跟 AppKit 双重设置冲突, 撤回 SwiftUI 这边
-    //   V6.74.2: 删 NSToolbar / ToolbarController 整文件, SwiftUI .toolbar { } 100% 接管所有 toolbar items
-    //     ContentView+WindowChrome.swift / ContentView+ToolbarSync.swift 已删, configureNSToolbar 不存在
-    //     V4.8.0 双重设置冲突的根因 (AppKit NSToolbar 直接设) 消失 → 可以安全恢复 SwiftUI .windowToolbarStyle
-    //   改: WindowGroup 加 .windowToolbarStyle(.unified) 显式 macOS 13+ 标准 toolbar style
-    //     - .unified: toolbar 跟 title bar 合并为 1 行, 跟 macOS Sonoma+ 系统标准一致
-    //     - macOS Photos 真版: 也是 .unified (toolbar 跟 title 同一行)
-    //     - 之前 default 是 .automatic (macOS 12 之前 old style, toolbar 跟 title bar 分开两行)
-    //   视觉: toolbar 跟 title bar 从 2 行变 1 行, 节省 28pt 纵向空间 (跟 NSToolbar 时期 1 行统一行为恢复)
-    //   0 业务代码改动 (Commands / menu items 0 改, WindowGroup 内部 view 0 改)
-    //   0 风险 (NSToolbar 已删, 双重设置冲突根因消失, 跟 V6.74.2 删 NSToolbar 同步)
-    //   同步: P0-1.2 评估 openWindow hook — 当前 0 caller, Settings scene 已自动绑定 ⌘,
-    //     V6.22.6 已删 SettingsLink (避免重复 "设置…" 菜单项), 引入 openWindow 会再次重复
-    //     决定: 不动 openWindow — 0 caller + 0 visual benefit + 1 改 1 风险
-    //     留 P3 future: 多窗口 (audit C20 P2) 启用 openWindow(id: "main" / "settings" / "photoDetail")
-    //   验证: build 时 SwiftUI macOS 13+ API .windowToolbarStyle 可用 (deployment target 15.5)
-    //   替代: .expanded 风格 (toolbar 跟 title bar 分开 2 行) 显式选择 — Photos 真版不是这个, 不做
-
     // V6.155 (UI refactor 11/?): 恢复 var body: some Scene
     //   V6.142 抽 AppDelegate 到 3 file 时误删 var body (原 L303-500, 197 行)
     //   App protocol 要求 body: some Scene, 缺则报 "Type 'ImageGalleryApp' does not conform to protocol 'App'"

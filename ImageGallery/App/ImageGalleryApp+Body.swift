@@ -14,7 +14,7 @@
 //    - modelContainer (主 file) — WindowGroup root .modelContainer(...)
 //    - init() ModelContainer 启动 (主 file) — V3.6.7 + V6.95.16.10 V2 schema
 //    - AppDelegate.handleOpenURL (AppDelegate+URLScheme.swift) — V6.142 抽
-//    - V6.96.35.2 Settings scene 固定 size + V6.96.35 windowToolbarStyle 范式 (V6.155 恢复 197 行)
+//    - Settings scene sizing and main window command routing
 //
 
 import Foundation

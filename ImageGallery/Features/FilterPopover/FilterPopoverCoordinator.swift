@@ -39,7 +39,7 @@ final class FilterPopoverCoordinator {
 
     // MARK: - 公开状态
 
-    /// V4.90.0: popover 是否显示——ToolbarController 用此判断 toggle
+    /// Popover 是否显示，用于 filter button/menu toggle 状态判断。
     var isTopShown: Bool { filterPopover?.isShown == true }
 
     // MARK: - 顶层 popover (V5.63-1: 改为单 popover)

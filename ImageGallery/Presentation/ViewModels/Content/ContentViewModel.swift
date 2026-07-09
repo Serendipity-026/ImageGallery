@@ -13,7 +13,7 @@
 //    - modelContext init 注入 (不能 @Environment 因为非 View)
 //    - @Query 不能进 class——由 view 通过 .onChange 推过来 (4 个 @ObservationIgnored 缓存全在 GridViewModel)
 //    - 12 @AppStorage 不能进 class——由 view 推到 Settings 字段 (ContentViewModel + GridViewModel 共持 settings)
-//    - ToolbarController.shared 12 个闭包原本 [self] capture struct value copy——现在 capture [model] (class stable ref)
+//    - Command handlers capture the stable model object rather than copying view state.
 //    - V6.28: Grid 业务 (selection/visiblePhotos/batch) 走 model.grid.X()——Core 业务仍 model.X()
 //
 //  V6.118 (R-8 follow-up): 抽 2 个 extension 到独立 file (跟 V6.28.1 GridViewModel+BatchOps/+BatchRename/+Operations 同 pattern)
