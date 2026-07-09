@@ -2,30 +2,28 @@
 //  GridLayout.swift
 //  ImageGallery
 //
-//  V5.29 → V5.47: 纯 layout 算法——输入 + 布局参数 → [GridRow]
-//    镜像 macOS Photos.app "NSCollectionViewLayout 算 frame" 模式
+//  V5.29 -> V5.47: 布局算法模块 — 纯函数, 从输入 + 布局参数生成 [GridRow]
+//    镜像 macOS Photos.app "NSCollectionViewLayout 算 frame" 模式:
 //    - 算法与 view 渲染完全分离
 //    - 纯函数, 可独立测试
 //    - 不依赖 SwiftUI View / SwiftData context
 //
-//  Why 独立 struct (不放 PhotoGridView 内部 helper)：
-//    V5.14 教训——@MainActor struct 内 helper 方法触 test bundle 失败
-//    pure value type + 无 @MainActor + 测试用普通 struct——避开 V5.14 bug
+//  V6.463: Photos 风格 fixed-column grid
+//    - columns = floor((availableWidth + spacing) / (rowHeight + spacing))
+//    - 每个 cell 统一 width = height = cell 大小 (按可用宽度 / columns)
+//    - 每行 cell 数量稳定 (= columns), 末行不足也按 cellSize 渲染 (左对齐)
+//    - 图片在 cell 内按 aspectRatio .fit 渲染 (letterbox 不裁切)
+//    - 原 V6.470 是 justified: 每行按图片宽高比拉伸, 末行靠左; 数量不稳
+//    - 用户需求: "每行显示图片数量一致" — Photos 风格 fixed-column 视觉稳定
+//    - Why 独立 struct: V5.14 教训 — pure value type 避免 @MainActor helper bug
 //
-//  V6.462: 对照 macOS Photos "所有照片" 修正为 fixed-column grid:
-//    - 每行列数由 availableWidth / thumbnailSize 档位决定
-//    - 同一行每个 cell 等宽等高, 满行 item 数稳定
-//    - 末行不足时自然靠左, 不拉伸
-//
-//  2 个 computeRows 重载：
-//    - computeRows(from photos: [Photo]) — 生产用, 调 [PhotoGridItem] 版本
-//    - computeRows(from items: [PhotoGridItem]) — 纯函数, 测试不依赖 SwiftData
-//
+//  2 个 computeRows 重载:
+//    - computeRows(from photos: [Photo]) — 生产用入口
+//    - computeRows(from items: [PhotoGridItem]) — 纯函数, 测试独立
 
 import Foundation
 import CoreGraphics
 
-/// 纯 layout 算法——输入 + 布局参数, 输出分组后的 row 列表
 struct GridLayout: Equatable, Sendable {
     let availableWidth: CGFloat
     let rowHeight: CGFloat
@@ -35,13 +33,13 @@ struct GridLayout: Equatable, Sendable {
     // MARK: - 生产入口 (从 Photo)
 
     /// 输入照片, 输出分组后的 rows
-    // access-scan: ignore duplicate_member Swift 合法 func 重载 — domain facade ([Photo] → [PhotoGridItem] → rows) + 纯函数 ([PhotoGridItem] → rows) 测试入口
+    // access-scan: ignore duplicate_member Swift 合法 func 重载
     func computeRows(from photos: [Photo]) -> [GridRow] {
         let items: [PhotoGridItem] = photos.map { photo in
             PhotoGridItem(
                 id: photo.id,
                 aspectRatio: Self.aspectRatio(of: photo),
-                width: 0  // 占位, 下面覆盖
+                width: 0
             )
         }
         return computeRows(from: items)
@@ -50,61 +48,67 @@ struct GridLayout: Equatable, Sendable {
     // MARK: - 纯函数 (从 PhotoGridItem, 测试用)
 
     /// 纯函数: 输入 items, 输出 rows
-    /// V5.29-3: 测试入口——不依赖 SwiftData, 可独立单测
-    /// V5.36 → V5.39 → V5.39.5: 按 layoutMode 分发到不同算法
-    /// V6.12.14: ThumbnailLayoutMode 加 .list 后 switch 需要 exhaustive
-    ///   .list 实际不调 GridLayout (ContentViewModel 切 viewMode = .list 后用 PhotoListView)
-    ///   防御性返回空数组——若逻辑漏掉, render 阶段显示空 grid, 用户可见 bug
+    /// V6.463: 改为 fixed-column (Photos 风格) — 每行 cell 数量稳定
+    ///   列数 = floor((availableWidth + spacing) / (rowHeight + spacing))
+    ///   cellSize = (availableWidth - (cols - 1) * spacing) / cols
     func computeRows(from items: [PhotoGridItem]) -> [GridRow] {
         switch layoutMode {
         case .squareFit:
             return computeFixedColumnRows(items: items)
         case .list:
-            // 防御: 不应到达——若到达, 返空数组让上层 render 空 grid
-            // (实际由 ContentViewModel.onLayoutModeChange 保证切到 .list 时同步 viewMode = .list)
+            // 防御: 不应到达 — 由 ContentViewModel.onLayoutModeChange
+            // 保证切到 .list 时同步 viewMode = .list
             return []
-        // V6.202: @unknown default 兜底 — 未来 ThumbnailLayoutMode 加新 case 返空
-        @unknown default: return []
+        @unknown default:
+            return []
         }
     }
 
-    // MARK: - Fixed Column Photo Grid
+    // MARK: - Fixed-Column Photo Grid (V6.463)
 
-    /// macOS Photos "所有照片" 风格固定列数网格。
-    /// cell 宽高一致, 每个满行 item 数一致; 图片内容仍在 cell 内按比例渲染。
+    /// macOS Photos.app "所有照片" 风格 fixed-column grid
+    /// - 每行 cell 数量稳定 (= columns)
+    /// - 所有 cell 等宽等高 (= cellSize)
+    /// - 末行 cell 数量 ≤ columns, 仍按 cellSize 渲染 (左侧对齐)
+    /// - 图片内容按 aspectRatio 在 cell 内 .fit 渲染 (letterbox 不裁切)
     private func computeFixedColumnRows(items: [PhotoGridItem]) -> [GridRow] {
         guard availableWidth > 0, rowHeight > 0 else { return [] }
 
-        let cellSize = SquareLayout.cellSize(
-            availableWidth: availableWidth,
-            rowHeight: rowHeight,
-            cellSpacing: cellSpacing
-        )
-        let columns = max(1, Int(floor((availableWidth + cellSpacing) / (cellSize + cellSpacing))))
+        // 1 个 cell 在栅格中最小占位: rowHeight + cellSpacing
+        // 列数 = (可用宽度 + 1 个 spacing) / 1 个 cell 占位
+        let minCellSpan: CGFloat = rowHeight + cellSpacing
+        let columns: Int = max(1, Int((availableWidth + cellSpacing) / minCellSpan))
+        // 实际 cell 宽度: (可用宽度 - (列数 - 1) 个间距) / 列数
+        let actualSpacing: CGFloat = cellSpacing * CGFloat(columns - 1)
+        let cellSize: CGFloat = max(1, (availableWidth - actualSpacing) / CGFloat(columns))
+
         var rows: [GridRow] = []
         var current: [PhotoGridItem] = []
 
-        func laidOutItem(_ item: PhotoGridItem) -> PhotoGridItem {
-            return PhotoGridItem(
+        for item in items {
+            current.append(item)
+            if current.count >= columns {
+                rows.append(makeFixedColumnRow(items: current, cellSize: cellSize))
+                current.removeAll(keepingCapacity: true)
+            }
+        }
+        if !current.isEmpty {
+            rows.append(makeFixedColumnRow(items: current, cellSize: cellSize))
+        }
+
+        return rows
+    }
+
+    /// 构造一行 cell — 每个 cell 等宽等高 (cellSize)
+    private func makeFixedColumnRow(items: [PhotoGridItem], cellSize: CGFloat) -> GridRow {
+        let laidOut = items.map { item in
+            PhotoGridItem(
                 id: item.id,
                 aspectRatio: item.aspectRatio,
                 width: cellSize
             )
         }
-
-        for item in items {
-            current.append(laidOutItem(item))
-            if current.count == columns {
-                rows.append(GridRow(items: current, rowHeight: cellSize))
-                current.removeAll(keepingCapacity: true)
-            }
-        }
-
-        if !current.isEmpty {
-            rows.append(GridRow(items: current, rowHeight: cellSize))
-        }
-
-        return rows
+        return GridRow(items: laidOut, rowHeight: cellSize)
     }
 
     /// V5.16: 单张照片宽高比 (aspectRatio 为 0 或缺省时 fallback 1.0)
@@ -115,8 +119,8 @@ struct GridLayout: Equatable, Sendable {
     }
 }
 
-/// 单行 cell 列表
-/// V5.29: Identifiable 走首个 cell id——SwiftUI ForEach 需要稳定 id
+// MARK: - GridRow (单行 cell 列表)
+/// V5.29: Identifiable 走首个 cell id — SwiftUI ForEach 需要稳定 id
 struct GridRow: Identifiable, Equatable, Sendable {
     let id: UUID
     let items: [PhotoGridItem]
@@ -136,10 +140,10 @@ struct GridRow: Identifiable, Equatable, Sendable {
     }
 }
 
-/// 单 cell 数据
-/// V5.29: id 走 Photo.id (UUID)——view 层用 id 做 photos.first(where:) lookup
+// MARK: - PhotoGridItem (单 cell 数据)
+/// V5.29: id 走 Photo.id (UUID) — view 层用 id 做 photos.first(where:) lookup
 ///   命名避开 SwiftUI.GridItem (用于 LazyVGrid 冲突)
-/// V5.29-3: width 默认 0——测试可直接传 aspectRatio, 算 width 由 GridLayout 接管
+/// V5.29-3: width 默认 0 — 测试可直接传 aspectRatio, 算 width 由 GridLayout 接管
 struct PhotoGridItem: Identifiable, Equatable, Sendable {
     let id: UUID
     let aspectRatio: CGFloat

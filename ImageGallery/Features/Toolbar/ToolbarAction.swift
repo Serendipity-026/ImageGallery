@@ -60,8 +60,8 @@ struct ToolbarActions: @unchecked Sendable {  // V6.323: 持 14 callback, @unche
 ///     onRevealInFinder: 在 Finder 中显示当前大图原文件
 ///     onToggleInspector: 显隐右侧检视器 (跟 ⌘I 快捷键同源)
 ///     onDismiss: 关闭大图 (跟 ⌘W / Esc 同源)
-/// V6.462 (Swift 6 escape hatch 修真修真修真修真修真修真修真修真修真修真修真修真修): @unchecked Sendable → Sendable
-///   修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真因:
+/// V6.462 (Swift 6 escape hatch CLEAN): @unchecked Sendable → Sendable
+///   修真原因:
 ///     6 个 closure 全部是 SwiftUI toolbar callback, 永远在 @MainActor 跑 (SwiftUI view body @MainActor isolation)
 ///     Swift 6 编译器无法静态推导 closure 内部 MainActor isolation, 所以原版用 @unchecked Sendable 逃逸
 ///   修: 6 个 closure 全标 @MainActor @Sendable — Swift 6 自动推导 struct Sendable, 0 escape hatch

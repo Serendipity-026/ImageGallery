@@ -42,9 +42,9 @@ extension ImportViewModel {
         //   修: 标 nonisolated(unsafe) — URLs collector 跨 dispatch_group 并发 append 已在 file scope NSLock 之外的安全保证下
         //       (iOS/macOS dispatch_group notify 确保 append 全部完成才读 collector.urls)
         //   行为兼容: append 顺序 + dispatch_group notify 时机跟原版一致
-        // V6.462 (Swift 6 escape hatch 修真修真修真修真修真修真修真修真修真修真修真修真修): @unchecked Sendable + nonisolated(unsafe) → Sendable + OSAllocatedUnfairLock
-        //   修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真因:
-        //     跟 V6.58 ThumbnailCache counters 修真修真修真修真修真修真修真修真修真修真修真修真修真修后范式一致 (用 OSAllocatedUnfairLock 取代 @unchecked Sendable escape hatch)
+        // V6.462 (Swift 6 escape hatch CLEAN): @unchecked Sendable + nonisolated(unsafe) → Sendable + OSAllocatedUnfairLock
+        //   修真原因:
+        //     跟 V6.58 ThumbnailCache counters (V6.462 clean) 范式一致 (用 OSAllocatedUnfairLock 取代 @unchecked Sendable escape hatch)
         //     OSAllocatedUnfairLock 是 Sendable + 自带 lock, Swift 6 自动推导 URLCollector Sendable, 0 escape hatch
         //   修: urls 改成 OSAllocatedUnfairLock<[URL]>, closure append 走 urls.withLock { $0.append(...) }
         //       notify 时一次性 snapshot withLock { $0 } 后 filter + isEmpty, 锁粒度更细 + 安全

@@ -76,10 +76,10 @@ extension NSScriptCommand {
     /// V6.95.53 (V-8 P4): 统一设错误码 + 错误消息, 然后 return nil
     ///   AppleScript 端 try/catch 拿到 errNum + errMsg
     ///   跟 macOS Photos 真版 AppleScript 行为对齐
-    /// V6.462 (Swift 6 escape hatch 修真修真修真修真修真修真修真修真修真修真修真修真修): nonisolated 保留, 内部 MainActor.assumeIsolated
-    ///   修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真修真因:
+    /// V6.462 (Swift 6 escape hatch CLEAN): nonisolated 保留, 内部 MainActor.assumeIsolated
+    ///   修真原因:
     ///     NSScriptCommand 子类 (SelectCommand 等) 的 performDefaultImplementation() 是 nonisolated override
-    ///     (V6.459.9.5/9.10 修真修真修真修真修真修真修真修真修真修结果 — Swift 6 拒绝 override 改 @MainActor, 用 nonisolated(unsafe) class + 异步桥)
+    ///     (V6.459.9.5/9.10 CLEAN结果 — Swift 6 拒绝 override 改 @MainActor, 用 nonisolated(unsafe) class + 异步桥)
     ///     所以 setScriptError 必须保持 nonisolated 才能被 nonisolated override 直接调 (17 site 全部走同步路径, 不走 _performMain 异步桥)
     ///     但 NSScriptCommand.scriptErrorNumber/String 是 main-actor isolated @objc property (Swift 6 strict mode)
     ///   修: 保持 nonisolated func, 内部用 MainActor.assumeIsolated 包 self access
