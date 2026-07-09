@@ -45,9 +45,11 @@ struct PhotoGridLayoutView: View {
     let settings: UserSettings
 
     var body: some View {
-        let photosByID = Dictionary(photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let photosByID = photos.reduce(into: [UUID: Photo]()) { result, photo in
+            result[photo.id] = result[photo.id] ?? photo
+        }
         let calendar = Calendar.current
-        let currentYear = calendar.component(.year, from: Date())
+        let currentYear = showDateCaption ? calendar.component(.year, from: Date()) : 0
         // V5.39.1: 改用 LazyVStack(spacing: rowSpacing) 直接设行间距
         //   - V5.37 用 .padding(.vertical, rowSpacing/2) 兜底, 但 cell letterbox 透明 (V5.27)
         //     → 行间隙也透明 → 视觉上看不到
