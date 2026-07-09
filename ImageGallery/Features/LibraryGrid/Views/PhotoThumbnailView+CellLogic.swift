@@ -2,11 +2,11 @@
 //  PhotoThumbnailView+CellLogic.swift
 //  ImageGallery
 //
-//  V6.137.2: 抽 PhotoCellContent 9 个 logic func/var (state helper + aspect + payload + dragCount)
+//  V6.137.2: 抽 PhotoCellContent logic func/var (state helper + aspect + payload + dragCount)
 //    到独立 file
 //    跟 V6.127.3 +Body / V6.127.1 +Helpers / V6.127.2 +Types / V6.137.1 +CellView 范式一致
-//    抽 1 段 helpers 段 (L158-L245, 88 行, 含 MARK + 9 func/var)
-//    逻辑集中: 失败重试 + hover 预热 + daysLeft/badge + tooltip + a11y + selection state
+//    抽 1 段 helpers 段
+//    逻辑集中: 失败重试 + daysLeft/badge + tooltip + a11y + selection state
 //    + aspectRatio + drag payload + dragCount
 //    0 业务改动, PhotoCellContent 公开 API 0 变化
 //
@@ -23,12 +23,12 @@ import Foundation
 import SwiftUI
 
 // V6.237 A.14 hotfix: extension PhotoCellContent 包裹从原 L88 上提到 L20 之前
-//   之前 retryLoad (L26-48) + scheduleHoverWarmup (L51-70) 在 file 顶层, PhotoCellContent 实例属性
+//   之前 retryLoad 在 file 顶层, PhotoCellContent 实例属性
 //   (isRetrying / loadFailed / loadedImage / photo) 解析不到 → 报 'Cannot find X in scope'
 //   根因: V6.137.2 抽 file 时 func 跟 doc comment 顺序错位, 后续某次 commit 把 extension 起点下移时把 2 个 func 甩到 extension 外
 //   修法: extension 整个上提到 retryLoad doc comment 之前, L88 那个 extension 删掉
 extension PhotoCellContent {
-    // MARK: - retryLoad + scheduleHoverWarmup (V6.137.2 抽错位, V6.237 hotfix 修正)
+    // MARK: - retryLoad
 
     /// V6.95.16 (V-5 T6): 失败点击重试 — 复用 .task 里的 loadImageAsync 逻辑
     ///   isRetrying 防双击: 第一次触发后到 await 完成才允许下一次 (避免 race)
@@ -68,55 +68,8 @@ extension PhotoCellContent {
         }
     }
 
-    /// V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图
-    ///   - cell hover 0.3s 后调 ImageLoader.loadImageAsync(maxPixelSize: 2000)
-    ///   - 比 thumbnail 600 大 3.3x, 介于 thumbnail 跟 immersive 4000 之间
-    ///   - 进入 immersive 缓存命中, 0 等待; 拖出 preview / 滚动快时也享受
-    ///   - debounce 0.3s: 鼠标划过不算, 真 hover 才预热
-    ///   - 预热用 ThumbnailCache 缓存 (跟 thumbnail 共享 NSCache, 走 LRU)
-    ///   - cancel 任务: photo.id 变化 / cell 消失 (Task 自动取消)
-    /// V6.332 (perf #1 — 大图预读): 0.3s → 2 段 prewarm (0.2s medium + 0.5s big)
-    ///   之前 0.3s 单一 debounce, 用户进 immersive 已 200ms 等待
-    ///   0.2s 触发 medium 1024 px (介于 thumbnail 跟 immersive 中间档) — 滚动停 / 划过即预热
-    ///   0.5s 触发 big 4x quality (跟 V6.314 一致, 1024*4=4096 / 2048 / 8192) — 真 hover 才预热
-    ///   trade-off: 多 1 个 loadImageAsync (medium 1024), 但 1024 解码 ~10ms, ImageIO 内部 cache (V6.330)
-    ///     后续 big 4x 走 cache 0 重解码, 0 浪费
-    ///   0.2s 折中: 比 0.3s 早 100ms 启动, 比 0.1s 划过概率小
-    ///   跟 macOS Photos 真版 hover 渐进预读范式一致
-    func scheduleHoverWarmup() async {
-        // V6.332: 0.2s 触发 medium 预热 (1024 px, 中间档)
-        do {
-            try await Task.sleep(nanoseconds: 200_000_000)  // 0.2s debounce — medium
-        } catch {
-            return  // task 被取消 (cell 消失 / photo 变化)
-        }
-        // V6.332: medium 1024 — 介于 cell initial (~768) 跟 big (4x) 之间, 早一步覆盖
-        _ = await ImageLoader.loadImageAsync(
-            at: photo.fileURL,
-            maxPixelSize: 1024,
-            useAsync: settings.asyncThumbnailCache
-        )
-        // V6.332: 0.5s 触发 big 4x 预热 (真 hover 大图预览)
-        do {
-            try await Task.sleep(nanoseconds: 300_000_000)  // 0.3s 后再 0.5s
-        } catch {
-            return
-        }
-        // V6.314: hover 预热 = 4x quality.pixelSize (1024*4=4096 / 2048 / 8192)
-        //   比 cell initial (1.5x) 大, 介于 thumbnail 跟 immersive 之间
-        let cacheQuality = ThumbnailCacheQuality(rawValue: settings.thumbnailCacheQuality) ?? .medium
-        let hoverMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 4
-        _ = await ImageLoader.loadImageAsync(
-            at: photo.fileURL,
-            maxPixelSize: hoverMaxPixelSize,
-            // V6.312: hover 预热也走 settings 驱动 — 用户关 async 时 hover 预热同步
-            useAsync: settings.asyncThumbnailCache
-        )
-    }
-//  段范围: L158-L245 (// MARK: - helpers 段, 88 行, 9 func/var)
-//    9 func/var 列表:
+//  helper 列表:
 //    - retryLoad (L95-111) — V6.95.16 (V-5 T6) 失败点击重试
-//    - scheduleHoverWarmup (L120-131) — V6.96 hover 预热 (ThumbnailCache 共享)
 //    - daysLeft (L161-163) — V3.6.6 距离永久删除天数
 //    - daysLeftBadgeColor (L167-178) — V4.1.0 颜色编码 (红/橙/黄/灰)
 //    - tooltipText (L181-190) — V3.6.10 hover tooltip

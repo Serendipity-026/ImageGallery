@@ -8,8 +8,8 @@
 //
 //  关联字段:
 //    - PhotoCellContent struct 本身留主 file (L61-66 struct 头 + 1-line body wrapper + L664 struct close)
-//    - PhotoCellContent 的所有 stored property + @Environment + private func (retryLoad / scheduleHoverWarmup /
-//      daysLeftBadgeColor / loadedImageView / makeDragPayload) 都在主 file (property wrapper 不可 extension 内 declare)
+//    - PhotoCellContent 的所有 stored property + @Environment + private func
+//      (retryLoad / daysLeftBadgeColor / loadedImageView / makeDragPayload) 都在主 file
 //    - BadgeColor + CellSelectionState 已在 V6.127.2 抽到 +Types.swift
 //    - ConditionalDraggableModifier 已在 V6.127.1 抽到 +Helpers.swift
 //
@@ -202,23 +202,14 @@ extension PhotoCellContent {
         //   hover 视觉现在只保留 scale + Elevation 阴影
         .onHover { hovering in
             isHovered = hovering
-            // V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图 — 性能优化, 0 视觉副作用
-            //   true 触发 scheduleHoverWarmup, false 取消 (划出不预热)
-            //   photo.id 变化 .task(id:) 自动 cancel 旧 task, 不会泄漏
-            //   2026-07-07: 用户请求取消 hover 视觉; 这里 .onHover 仍保留给预热, 但 scale/zIndex/shadow/overlay 已不再响应 isHovered
-            if hovering {
-                Task { await scheduleHoverWarmup() }
-            }
+            // P0 stability: hover no longer preheats large images. Fast mouse
+            // sweeps across the grid used to spawn many background decode tasks.
         }
         // 2026-07-07: 取消 hover 缩放/上浮 — 用户请求移除 hover 视觉
         //   原 .scaleEffect(isHovered ? 1.04 : 1.0) + .zIndex(isHovered ? 1 : 0) 改为常量
         .scaleEffect(1.0)
         .zIndex(0)
-        // V6.95.18 (V-5 P2 T10): hover 0.3s 预热大图 — 触发 scheduleHoverWarmup
-        //   onHover true → Task { await scheduleHoverWarmup() }
-        //   0.3s debounce 内 cancel 不预热, 真 hover 才预热
-        //   预热用 ImageLoader.loadImageAsync(maxPixelSize: 2000) 走 ThumbnailCache 缓存
-        //   用户进入 immersive (4000px) 时缓存命中, 0 等待
+        // P0 stability: hover warmup is disabled; immersive view loads on demand.
         // V6.95.16.11 (用户反馈 hotfix): 删 hover border (V6.95.15 V-5 T1 加的)
         //   用户反馈: '出现一个淡蓝色的框, 框选卡片的边缘, 而不是图片的边缘'
         //   根因: hover border 应用在 cell 容器外层 (.frame(cellWidth, rowHeight)),

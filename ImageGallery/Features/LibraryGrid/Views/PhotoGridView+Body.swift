@@ -72,14 +72,14 @@ extension PhotoGridView {
         .task(id: allPhotos.count) {
             // guard 防 count=0 时跑 (首次 mount, fetch 未完成)
             guard !allPhotos.isEmpty else { return }
-            recomputePhotos()
-            onVisiblePhotosChange(photos)
+            scheduleGridRefresh(debounceNanoseconds: 0)
         }
         // V6.95.50 (P1-A 修): view 销毁时停 autoScrollTask
         //   @State 持有 task 不会阻止 view 销毁, 但 task 持续跑浪费 CPU
         //   onDisappear 显式 cancel → 干净退出
         .onDisappear {
             stopAutoScroll()
+            cancelGridRefresh()
         }
         // V6.452 (bug fix, 2026-07-06): PhotoGridView 监听自己 @Query allPhotos 变化
         //   之前只依赖 ContentView 发 .gridModelDidChange notification 触发 recomputePhotos
@@ -94,25 +94,21 @@ extension PhotoGridView {
         //   风险: 跟 ContentView 推 model.grid.allPhotos 同步, 避免双重 fetch
         //         syncGridCache 已用 count 比较防重复赋值, 0 开销
         .onChange(of: allPhotos) { _, _ in
-            recomputePhotos()
-            onVisiblePhotosChange(photos)
+            scheduleGridRefresh()
         }
         // V3.6.5: filterSignature 变化时 (任一 filter input) 触发重算 + 通知父视图
         .onChange(of: filterSignature) { _, _ in
-            recomputePhotos()
-            onVisiblePhotosChange(photos)
+            scheduleGridRefresh()
         }
         // V5.39.7: 拖拽重排后触发重算
         //   masonryRowsView 内部 onReorder 闭包会增 reorderRefreshTrigger
         //   → 此 .onChange 触发 → recomputePhotos 重 fetch + 重排 (新 sortOrder 生效)
         .onChange(of: reorderRefreshTrigger) { _, _ in
-            recomputePhotos()
-            onVisiblePhotosChange(photos)
+            scheduleGridRefresh()
         }
         // 监听 GridViewModel 数据变更 (删除/移动/评分等) → 立即刷新 visible photos
         .onReceive(NotificationCenter.default.publisher(for: .gridModelDidChange)) { _ in
-            recomputePhotos()
-            onVisiblePhotosChange(photos)
+            scheduleGridRefresh()
         }
         // V6.458: 删 V6.456 .task(id:) — initialPhotos 已在 init 同步算好, 不需要异步兜底
         //   V6.458 init 同步从 model.grid.allPhotos + 当前 filters 算 initialPhotos (3033 in selection=.all)

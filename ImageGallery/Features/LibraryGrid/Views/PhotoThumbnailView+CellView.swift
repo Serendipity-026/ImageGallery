@@ -126,7 +126,7 @@ extension PhotoCellContent {
                         .overlay(cellSelectionOverlay)
                         // 2026-07-07: 删 cellHoverOverlay — 用户请求取消 hover 视觉 (缩略图放大 + 浅蓝色边框)
                         //   选中态仍走 .overlay(cellSelectionOverlay) — cellSelectionOverlay 完整保留
-                        //   hover 状态保留在 .onHover 内 (scheduleHoverWarmup 预热大图, 0 视觉副作用)
+                        //   hover 状态只保留为轻量 UI state，不再触发大图预热。
                 } else if loadFailed {
                     // V6.242 A.19 hotfix: 抽 failurePlaceholder helper (失败态 placeholder 整段)
                     //   之前 L130-150 modifier chain 20+ 触发 SwiftUI type-checker 退化 (xcodebuild 报 'Failed to produce diagnostic')

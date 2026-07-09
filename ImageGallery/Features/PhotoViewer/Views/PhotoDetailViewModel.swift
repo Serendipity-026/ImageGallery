@@ -23,7 +23,7 @@
 //    - V6.95.11: 1x = fit, 8x = max
 //    - V6.96.15: 收藏/评分回调 (父 view 通过 callback 注入)
 //    - V6.435 P0.1: 翻页过渡方向
-//    - V6.435 P0.2: 预加载 ±2 张 (prefetchNeighborImages)
+    //    - P0 stability: 可取消的相邻大图预加载 (prefetchNeighborImages)
 //    - V6.435 P1.8: trackpad swipe monitor (NSEvent local monitor)
 //    - V6.435 P2.11/12: 缩放边界 + pan clamp (在 ZoomController)
 //    - V6.440: imageGlobalFrame
@@ -63,6 +63,7 @@ final class PhotoDetailViewModel {
     var loadProgress: Double = 0
     /// V6.95.40 fix: retryNonce — retry 按钮触发 .task 重跑
     var retryNonce: Int = 0
+    @ObservationIgnored var prefetchTask: Task<Void, Never>?
     /// .task(id:) Equatable 包装
     struct LoadTaskKey: Equatable {
         let photoID: UUID?
@@ -239,21 +240,33 @@ extension PhotoDetailViewModel {
     //   改用 Log.subsystem 后真值仍是同一字符串, 仍走单一真相源 → 防止跟 PRODUCT_BUNDLE_IDENTIFIER 脱节
     fileprivate nonisolated static let backgroundImageIOLogger = Logger(subsystem: Log.subsystem, category: "imageIO")
 
-    /// V6.435 P0.2: 后台预加载 ±2 张大图进 ThumbnailCache
+    /// 后台预加载相邻大图进 ThumbnailCache。只保留一个可取消任务，避免快速切图时堆积解码。
     func prefetchNeighborImages() {
-        let indices = [currentIndex - 2, currentIndex - 1, currentIndex + 1, currentIndex + 2]
+        prefetchTask?.cancel()
+        let candidates = [currentIndex - 1, currentIndex + 1]
             .filter { photos.indices.contains($0) }
-        for idx in indices {
-            let url = photos[idx].fileURL
-            if ThumbnailCache.shared.get(url: url, maxPixelSize: 4000) != nil { continue }
-            Task.detached(priority: .background) { [weak self] in
-                _ = await self?.loadImageWithProgress(
+            .map { photos[$0].fileURL }
+        guard !candidates.isEmpty else {
+            prefetchTask = nil
+            return
+        }
+        prefetchTask = Task { @MainActor [weak self, candidates] in
+            guard let self else { return }
+            for url in candidates {
+                guard !Task.isCancelled else { return }
+                if ThumbnailCache.shared.get(url: url, maxPixelSize: 4000) != nil { continue }
+                _ = await self.loadImageWithProgress(
                     at: url,
                     maxPixelSize: 4000,
                     onProgress: { _ in }
                 )
             }
         }
+    }
+
+    func cancelPrefetch() {
+        prefetchTask?.cancel()
+        prefetchTask = nil
     }
 }
 

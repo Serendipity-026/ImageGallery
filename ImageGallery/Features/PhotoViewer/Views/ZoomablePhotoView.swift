@@ -90,6 +90,9 @@ struct ZoomablePhotoView: View {
             )) {
                 await loadCurrentImage()
             }
+            .onDisappear {
+                viewModel.cancelPrefetch()
+            }
         }
     }
 

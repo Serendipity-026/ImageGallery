@@ -183,6 +183,7 @@ struct PhotoGridView: View {
     // V6.96.36.1: 改 internal — 跨 extension file (PhotoGridView+AutoScroll.swift) 访问
     //   跟 V6.96.33.2 navTick/importTick 范式一致
     @State var autoScrollTask: Task<Void, Never>? = nil
+    @State var gridRefreshTask: Task<Void, Never>? = nil
     // V5.61-1: 防止 onChange 写入 loop——onAppear 初始化后会触发一次, 用 flag 跳过首次
     @State var hasRestoredInitialScroll: Bool = false
 
@@ -254,6 +255,24 @@ struct PhotoGridView: View {
         // V5.32: 同步缓存 date groups——避免 body 每 render 重算 O(n log n)
         //   masonryDateGroupedLayout 直接读 cachedDateGroups
         cachedDateGroups = PhotoStats.groupByDate(photos)
+    }
+
+    func scheduleGridRefresh(debounceNanoseconds: UInt64 = 20_000_000) {
+        gridRefreshTask?.cancel()
+        gridRefreshTask = Task { @MainActor in
+            if debounceNanoseconds > 0 {
+                try? await Task.sleep(nanoseconds: debounceNanoseconds)
+                guard !Task.isCancelled else { return }
+            }
+            recomputePhotos()
+            onVisiblePhotosChange(photos)
+            gridRefreshTask = nil
+        }
+    }
+
+    func cancelGridRefresh() {
+        gridRefreshTask?.cancel()
+        gridRefreshTask = nil
     }
 
     // 多选模式

@@ -7,7 +7,7 @@
 //    V6.127.2 → +Types.swift (BadgeColor + CellSelectionState, 92 行)
 //    V6.127.3 → +Body.swift (PhotoCellContent.bodyContent, 256 行)
 //    V6.137.1 → +CellView.swift (dragPreview + imageOrPlaceholder + cellSelectionOverlay, 214 行)
-//    V6.137.2 → +CellLogic.swift (9 func/var + retryLoad + scheduleHoverWarmup, 169 行)
+//    V6.137.2 → +CellLogic.swift (state helper + retryLoad + metadata helpers)
 //    V6.137.3 → 主 file 收口 — 头注释 + 关联字段
 //
 //  V4.36.0: 接受 cellSize + 内部按 photoAspectRatio 算 cellHeight
@@ -28,7 +28,7 @@
 //    - PhotoGridView (Views/Detail/PhotoGridView.swift) — 注入 isMarqueeActive env
 //    - PhotoCellContent.bodyContent (Views/Detail/PhotoThumbnailView+Body.swift) — body wrapper
 //    - 3 大 view (Views/Detail/PhotoThumbnailView+CellView.swift) — dragPreview + imageOrPlaceholder + cellSelectionOverlay
-//    - 9+2 logic func/var (Views/Detail/PhotoThumbnailView+CellLogic.swift) — state helper + aspect + payload + dragCount + retryLoad + scheduleHoverWarmup
+//    - logic func/var (Views/Detail/PhotoThumbnailView+CellLogic.swift) — state helper + aspect + payload + dragCount + retryLoad
 //    - 2 type (Views/Detail/PhotoThumbnailView+Types.swift) — BadgeColor + CellSelectionState
 //    - 1 helper (Views/Detail/PhotoThumbnailView+Helpers.swift) — ConditionalDraggableModifier
 //
