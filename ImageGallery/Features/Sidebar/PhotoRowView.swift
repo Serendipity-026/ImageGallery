@@ -28,6 +28,8 @@ struct PhotoRowView: View {
     // V5.18: 日期 caption 开关——date grouped 传 true, 平铺传 false
     let showDateCaption: Bool
     let photosByID: [UUID: Photo]
+    let calendar: Calendar
+    let currentYear: Int
     // V5.39.7: 排序模式 (透传到 PhotoThumbnailView, 决定是否启用 .dropDestination)
     //   必须放在 photo lookup 之后, selection 之前——SwiftUI call site 顺序约束
     let sortOption: SortOption
@@ -140,9 +142,7 @@ struct PhotoRowView: View {
     private func dateCaptionText(for photo: Photo) -> String {
         // V6.188.2: 改用 DateFormatters.captionSameYear/captionCrossYear static let cache
         //   双 format (同年/跨年) 各自 cache, 避免每次 setLocalizedDateFormatFromTemplate 重建
-        let calendar = Calendar.current
         let photoYear = calendar.component(.year, from: photo.importedAt)
-        let currentYear = calendar.component(.year, from: Date())
         let formatter = photoYear == currentYear ? DateFormatters.captionSameYear : DateFormatters.captionCrossYear
         return formatter.string(from: photo.importedAt)
     }
