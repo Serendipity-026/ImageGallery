@@ -32,7 +32,7 @@ import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
 //   修法: 把 debounceTask 移到 file-level private enum
 //     - file-level enum (不是 protocol extension) 允许 static stored property
 //     - postGridChanged() (extension View static func) 引用 GridDebounceStorage.task
-//     - 调用方 (4 个 onChange + onAppear 收尾) 不变 — Self.postGridChanged() 调用签名 0 改
+//     - syncGridCache() 统一 @Query snapshot → model.grid cache + debounced refresh
 //   行为 0 改: 100ms debounce 行为完全一致, 副作用、范式、注释全部保留
 //   范式: 跟 V6.95.53 share request debounce (用 file-level LockBox) 一致
 // V6.166.18 (P0 fix, 2026-07-06): 改用 @MainActor final class 替代 enum 静态属性
@@ -191,6 +191,29 @@ extension View {
         }
     }
 
+    @MainActor
+    static func syncGridCache(
+        model: ContentViewModel,
+        allPhotos: [Photo]? = nil,
+        folders: [Folder]? = nil,
+        allTags: [Tag]? = nil,
+        smartFolders: [SmartFolder]? = nil
+    ) {
+        if let allPhotos {
+            model.grid.allPhotos = allPhotos
+        }
+        if let folders {
+            model.grid.folders = folders
+        }
+        if let allTags {
+            model.grid.allTags = allTags
+        }
+        if let smartFolders {
+            model.grid.smartFoldersCache = smartFolders
+        }
+        Self.postGridChanged()
+    }
+
     @discardableResult
     func modelStateSync(
         model: ContentViewModel,
@@ -200,24 +223,19 @@ extension View {
         smartFolders: [SmartFolder]
     ) -> some View {
         self
-            // V6.458.5: 4 个 .onChange 改走 Self.postGridChanged() (已 debounce)
-            //   之前: 每次 post 立即 fire → 用户狂操作 sidebar 触发 N 次 PhotoGridView 刷新
-            //   现在: 100ms 内的多次 post 合并成 1 次, 减少 80%+ CPU 浪费
+            // @Query snapshot changes sync into model.grid through one cache helper.
+            // The helper owns the debounced grid refresh signal.
             .onChange(of: allPhotos) { _, new in
-                model.grid.allPhotos = new
-                Self.postGridChanged()
+                Self.syncGridCache(model: model, allPhotos: new)
             }
             .onChange(of: folders) { _, new in
-                model.grid.folders = new
-                Self.postGridChanged()
+                Self.syncGridCache(model: model, folders: new)
             }
             .onChange(of: allTags) { _, new in
-                model.grid.allTags = new
-                Self.postGridChanged()
+                Self.syncGridCache(model: model, allTags: new)
             }
             .onChange(of: smartFolders) { _, new in
-                model.grid.smartFoldersCache = new
-                Self.postGridChanged()
+                Self.syncGridCache(model: model, smartFolders: new)
             }
     }
 }

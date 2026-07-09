@@ -314,11 +314,13 @@ extension View {
             // Sync SwiftData @Query snapshots into model.grid outside body evaluation.
             // These fields are @ObservationIgnored, so grid refresh is signaled explicitly.
             .onAppear {
-                model.grid.allPhotos = allPhotos
-                model.grid.folders = folders
-                model.grid.allTags = allTags
-                model.grid.smartFoldersCache = smartFolders
-                Self.postGridChanged()
+                Self.syncGridCache(
+                    model: model,
+                    allPhotos: allPhotos,
+                    folders: folders,
+                    allTags: allTags,
+                    smartFolders: smartFolders
+                )
             }
             // V6.166.34.7: 改回 .task {} 无 priority — Swift 6 strict mode 推断 .task(priority:_:) 为 Foundation Task.init
             //   之前 V6.166.34.4: 加 priority: .userInitiated — 反而触发更明确的 Task.init(name:priority:file:line:_:) 重叠
