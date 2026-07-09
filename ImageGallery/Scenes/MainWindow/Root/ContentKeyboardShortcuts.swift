@@ -13,7 +13,7 @@ import SwiftUI
 
 /// V6.95.24 (V-6 P1 T10): 抽 KeyboardShortcutsConfig struct 持 8 个闭包
 ///   之前 contentKeyboardShortcuts 函数 11 闭包, 长签名难读
-///   调用点 ContentView 实际只传 7 个 (V6.458.6: 8 → 7 已删 onFocusSearch 死字段)
+///   搜索聚焦现在走 FocusedMainWindowActions，对应菜单命令而不是隐藏 Button
 ///   3 个死参数 (onUndo/onRedo/onToggleFavorite) 注释说'调用点不破坏'但调用点从未传
 ///   T10 一并清掉, 函数签名 11 闭包 → 1 struct 参数
 ///

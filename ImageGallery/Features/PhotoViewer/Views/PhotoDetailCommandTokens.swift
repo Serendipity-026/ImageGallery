@@ -13,6 +13,10 @@ struct PhotoDetailCommandTokens: Equatable, Sendable {
     var rating = 0
     var ratingValue = 0
     var revealInFinder = 0
+    var zoomIn = 0
+    var zoomOut = 0
+    var resetZoom = 0
+    var actualSize = 0
     var toggleInspector = 0
     var openInspector = 0
     var dismiss = 0

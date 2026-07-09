@@ -94,6 +94,36 @@ struct NavigateMenuItems: View {
     }
 }
 
+struct AddToAlbumMenuItems: View {
+    @FocusedValue(\.mainWindowActions) private var actions
+
+    var body: some View {
+        Menu {
+            Button {
+                actions?.addToAlbum(nil)
+            } label: {
+                Label(Copy.removeFromFolder, systemImage: IconNames.tray)
+            }
+            .disabled(actions?.canAddToAlbum != true)
+
+            if let items = actions?.albumMenuItems, !items.isEmpty {
+                Divider()
+                ForEach(items) { item in
+                    Button {
+                        actions?.addToAlbum(item.id)
+                    } label: {
+                        Label(item.name, systemImage: item.iconName)
+                    }
+                    .disabled(actions?.canAddToAlbum != true)
+                }
+            }
+        } label: {
+            Label(Copy.addToAlbum, systemImage: IconNames.folder)
+        }
+        .disabled(actions?.canAddToAlbum != true)
+    }
+}
+
 /// V4.7.0 NEW: Undo/Redo Edit menu 集成
 ///   CommandGroup(replacing: .undoRedo) 替换系统默认 Undo/Redo（macOS 标准位置）
 ///   之前 ⌘Z/⌘⇧Z 由 ContentKeyboardShortcuts.swift 里的 hidden Button 处理

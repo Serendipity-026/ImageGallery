@@ -25,6 +25,8 @@ extension Copy {
     // MARK: - 应用菜单 (V5.50-4 扩展)
     static let previousPhoto = String(localized: "previousPhoto", defaultValue: "上一张")
     static let nextPhoto = String(localized: "nextPhoto", defaultValue: "下一张")
+    static let menuSearch = String(localized: "menuSearch", defaultValue: "搜索")
+    static let menuNewAlbum = String(localized: "menuNewAlbum", defaultValue: "新建相簿")
     static let menuToggleInspector = String(localized: "menuToggleInspector", defaultValue: "显示/隐藏详情面板")
     static let clearMenu = String(localized: "clearMenu", defaultValue: "清空菜单")
     static let noRecentFiles = String(localized: "noRecentFiles", defaultValue: "无最近文件")

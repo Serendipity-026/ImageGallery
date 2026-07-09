@@ -111,6 +111,18 @@ struct PhotoDetailView: View {
             .onChange(of: commandTokens.revealInFinder) { _, _ in
                 handleRevealInFinder()
             }
+            .onChange(of: commandTokens.zoomIn) { _, _ in
+                viewModel.zoomIn()
+            }
+            .onChange(of: commandTokens.zoomOut) { _, _ in
+                viewModel.zoomOut()
+            }
+            .onChange(of: commandTokens.resetZoom) { _, _ in
+                viewModel.resetZoom()
+            }
+            .onChange(of: commandTokens.actualSize) { _, _ in
+                viewModel.actualSize()
+            }
             .onChange(of: commandTokens.toggleInspector) { _, _ in
                 viewModel.toggleInspector()
             }
@@ -276,6 +288,69 @@ struct PhotoDetailView: View {
                 onFavorite: handleFavorite,
                 onToggleInspector: { viewModel.toggleInspector() }
             )
+        }
+        .contextMenu {
+            Button {
+                withAnimation(Animations.standard) {
+                    viewModel.resetZoom()
+                }
+            } label: {
+                Label(Copy.zoomPopoverFit, systemImage: "arrow.up.left.and.down.right.magnifyingglass")
+            }
+
+            Button {
+                withAnimation(Animations.standard) {
+                    viewModel.actualSize()
+                }
+            } label: {
+                Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
+            }
+
+            Divider()
+
+            Button {
+                withAnimation(Animations.standard) {
+                    viewModel.zoomIn()
+                }
+            } label: {
+                Label(Copy.zoomPopoverZoomIn, systemImage: IconNames.plusMagnifyingglass)
+            }
+
+            Button {
+                withAnimation(Animations.standard) {
+                    viewModel.zoomOut()
+                }
+            } label: {
+                Label(Copy.zoomPopoverZoomOut, systemImage: IconNames.minusMagnifyingglass)
+            }
+
+            Divider()
+
+            Button {
+                handleFavorite()
+            } label: {
+                Label(Copy.toolbarFavoriteLabel, systemImage: IconNames.heart)
+            }
+
+            Button {
+                viewModel.toggleInspector()
+            } label: {
+                Label(Copy.contextMenuShowInfo, systemImage: IconNames.infoCircle)
+            }
+
+            Button {
+                handleRevealInFinder()
+            } label: {
+                Label(Copy.revealInFinder, systemImage: IconNames.folder)
+            }
+
+            Divider()
+
+            Button(role: .destructive) {
+                handleDelete()
+            } label: {
+                Label(Copy.delete, systemImage: IconNames.trash)
+            }
         }
     }
 

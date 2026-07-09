@@ -20,6 +20,16 @@
         }
       }
     },
+    "%@, %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%lld" : {
 
     },
@@ -1351,6 +1361,17 @@
         }
       }
     },
+    "addToAlbum" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "加入相簿"
+          }
+        }
+      }
+    },
     "alertDeleteNPhotos" : {
       "comment" : "V6.37.9: Copy.alertDeleteNPhotos → %lld 张图片",
       "extractionState" : "manual",
@@ -1926,6 +1947,17 @@
         }
       }
     },
+    "contextMenuFavorite" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "收藏"
+          }
+        }
+      }
+    },
     "contextMenuOpen" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -2040,6 +2072,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "显示信息"
+          }
+        }
+      }
+    },
+    "contextMenuUnfavorite" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "取消收藏"
           }
         }
       }
@@ -4328,6 +4371,9 @@
         }
       }
     },
+    "Image" : {
+
+    },
     "imageDimensions" : {
       "comment" : "V6.12.17: V Copy.imageDimensions → \\(width) × \\(height)",
       "extractionState" : "manual",
@@ -5524,6 +5570,28 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "永久删除回收站中的所有照片"
+          }
+        }
+      }
+    },
+    "menuNewAlbum" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "新建相簿"
+          }
+        }
+      }
+    },
+    "menuSearch" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "搜索"
           }
         }
       }

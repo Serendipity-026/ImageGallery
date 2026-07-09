@@ -45,6 +45,7 @@ extension View {
         undoManager: ImageGalleryUndoManager,
         accentColor: AccentColor,
         hasPurgedExpiredTrash: Binding<Bool>,
+        onFocusSearch: @escaping @MainActor () -> Void,
         // V6.155 (UI refactor 11/?): 删 dead parameter showingNewFolderAlert
         //   contentBodyModifiers 之前签名有 `showingNewFolderAlert: Binding<Bool>` 1 参
         //   但 body 内部只用 `bindableGrid.showingNewFolderAlert` (L303 .batchActionDialogs 调用)
@@ -140,7 +141,6 @@ extension View {
                     onToggleSortDirection: actions.onToggleSortDirection,
                     onToggleSidebar: actions.onToggleSidebar,
                     onSetRating: actions.onSetRating
-                    // V6.458.6 (P3 fix, 2026-07-06): 上述 4 行过期, 字段已删, 注释保留为历史
                 )
             )
             .batchActionDialogs(
@@ -167,6 +167,8 @@ extension View {
             .exposeUndoManager(undoManager)
             .exposeMainWindowActions(MainWindowFocusedActions(
                 importPhotos: actions.onImport,
+                exportPhotos: actions.onExport,
+                focusSearch: onFocusSearch,
                 newFolder: actions.onNewFolder,
                 batchRename: {
                     guard !selection.isEmpty else { return }
@@ -179,6 +181,7 @@ extension View {
                     model.grid.sharingURLs = urls
                 },
                 emptyTrash: actions.onEmptyTrash,
+                deletePhotos: actions.onDelete,
                 selectAll: actions.onSelectAll,
                 deselectAll: actions.onSelectionEscape,
                 speakSelection: { model.grid.speakSelection() },
@@ -188,11 +191,76 @@ extension View {
                 toggleInspector: { photoDetailCommands.wrappedValue.toggleInspector += 1 },
                 rotateLeft: { model.grid.rotateSelected(clockwise: false) },
                 rotateRight: { model.grid.rotateSelected(clockwise: true) },
+                revealInFinder: {
+                    if let photo = model.grid.immersivePhoto {
+                        NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                        return
+                    }
+                    let urls = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos).map { $0.fileURL }
+                    if !urls.isEmpty {
+                        NSWorkspace.shared.activateFileViewerSelecting(urls)
+                    }
+                },
+                favoritePhotos: {
+                    if model.grid.immersivePhotoID != nil {
+                        photoDetailCommands.wrappedValue.favorite += 1
+                        return
+                    }
+                    let photos = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos)
+                    let allFavorited = !photos.isEmpty && photos.allSatisfy { $0.isFavoriteComputed }
+                    model.grid.batchSetRating(allFavorited ? 0 : 5)
+                },
+                addToAlbum: { folderID in
+                    let targetFolder = folderID.flatMap { id in folders.first(where: { $0.id == id }) }
+                    if let photo = model.grid.immersivePhoto {
+                        photo.folder = targetFolder
+                        modelContext.saveWithLog { error in
+                            NotificationCenter.default.post(
+                                name: .photoFolderMoveFailed,
+                                object: PhotoFolderMoveError(
+                                    operation: targetFolder == nil ? .remove : .assign,
+                                    folderName: targetFolder?.name,
+                                    underlying: error
+                                )
+                            )
+                        }
+                        return
+                    }
+                    model.grid.batchMove(to: targetFolder)
+                },
+                zoomIn: {
+                    if model.grid.immersivePhotoID != nil {
+                        photoDetailCommands.wrappedValue.zoomIn += 1
+                    } else {
+                        actions.onZoomIn()
+                    }
+                },
+                zoomOut: {
+                    if model.grid.immersivePhotoID != nil {
+                        photoDetailCommands.wrappedValue.zoomOut += 1
+                    } else {
+                        actions.onZoomOut()
+                    }
+                },
+                resetZoom: {
+                    if model.grid.immersivePhotoID != nil {
+                        photoDetailCommands.wrappedValue.resetZoom += 1
+                    } else {
+                        actions.onResetZoom()
+                    }
+                },
+                actualSize: {
+                    if model.grid.immersivePhotoID != nil {
+                        photoDetailCommands.wrappedValue.actualSize += 1
+                    }
+                },
                 toggleSortDirection: actions.onToggleSortDirection,
                 clearRating: { model.grid.batchSetRating(0) },
                 canBatchRename: !model.grid.selectedPhotosInVisible.isEmpty,
+                canExport: !model.grid.selectedPhotosInVisible.isEmpty,
                 canShare: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.singleSelectedPhoto != nil,
                 canEmptyTrash: model.grid.trashedCount > 0,
+                canDelete: selection.hasSelection || model.grid.immersivePhotoID != nil,
                 canSelectAll: !visiblePhotos.isEmpty && selection.selectedIDs.count < visiblePhotos.count,
                 canDeselectAll: selection.hasSelection,
                 canSpeakSelection: !model.grid.selectedPhotosInVisible.isEmpty,
@@ -201,7 +269,15 @@ extension View {
                 canNextPhoto: model.grid.canNext,
                 canToggleInspector: model.grid.immersivePhotoID != nil,
                 canRotate: !model.grid.selectedPhotosInVisible.isEmpty,
-                canClearRating: !model.grid.selectedPhotosInVisible.isEmpty
+                canRevealInFinder: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
+                canFavorite: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
+                canAddToAlbum: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
+                canZoom: !visiblePhotos.isEmpty || model.grid.immersivePhotoID != nil,
+                canActualSize: model.grid.immersivePhotoID != nil,
+                canClearRating: !model.grid.selectedPhotosInVisible.isEmpty,
+                albumMenuItems: folders.map {
+                    MainWindowAlbumCommandItem(id: $0.id, name: $0.name, iconName: $0.icon)
+                }
             ))
             // P4.2: 批量重命名 sheet + 通知监听 (V6.28: showingBatchRenameSheet 在 grid)
             .batchRenameSheet(

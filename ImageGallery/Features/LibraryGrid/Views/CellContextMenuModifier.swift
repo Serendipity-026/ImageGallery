@@ -59,6 +59,31 @@ struct CellContextMenuModifier: ViewModifier {
                 Label(Copy.contextMenuOpen, systemImage: IconNames.photo)
             }
 
+            Button {
+                let wasFavorite = photo.isFavoriteComputed
+                photo.rating = wasFavorite ? 0 : 5
+                modelContext.saveWithLog { error in
+                    NotificationCenter.default.post(
+                        name: .photoMetadataUpdateFailed,
+                        object: PhotoMetadataUpdateError(
+                            operation: wasFavorite ? .clearRating : .setRating,
+                            underlying: error
+                        )
+                    )
+                }
+            } label: {
+                Label(
+                    photo.isFavoriteComputed ? Copy.contextMenuUnfavorite : Copy.contextMenuFavorite,
+                    systemImage: photo.isFavoriteComputed ? IconNames.heartFill : IconNames.heart
+                )
+            }
+
+            Button {
+                onShowInfo()
+            } label: {
+                Label(Copy.contextMenuShowInfo, systemImage: IconNames.infoCircle)
+            }
+
             Divider()
 
             // MARK: - V6.29.3: 视图组 — 视觉变换 (旋转 + 评分)
@@ -183,7 +208,7 @@ struct CellContextMenuModifier: ViewModifier {
                         }
                     }
                 } label: {
-                    Label(Copy.moveToFolder, systemImage: IconNames.folder)
+                    Label(Copy.addToAlbum, systemImage: IconNames.folder)
                 }
 
                 Menu {
@@ -250,12 +275,6 @@ struct CellContextMenuModifier: ViewModifier {
                     NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
                 } label: {
                     Label(Copy.revealInFinder, systemImage: IconNames.folder)
-                }
-
-                Button {
-                    onShowInfo()
-                } label: {
-                    Label(Copy.contextMenuShowInfo, systemImage: IconNames.infoCircle)
                 }
 
                 // V6.446 (P2 polish, 2026-07-05): 复制文件名 (纯文本) — 跟 macOS Finder "Copy Filename" 范式

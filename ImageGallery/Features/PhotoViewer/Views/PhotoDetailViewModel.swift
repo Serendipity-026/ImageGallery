@@ -150,6 +150,29 @@ extension PhotoDetailViewModel {
         ZoomController.setMode(.fit, state: &zoomState)
     }
 
+    /// 放大一步。
+    func zoomIn() {
+        let newScale = min(zoomState.scale * 1.25, ZoomController.maxScale)
+        ZoomController.setMode(.custom, state: &zoomState, customScale: newScale)
+        zoomState.lastScale = zoomState.scale
+    }
+
+    /// 缩小一步, 接近 1x 时回到 fit。
+    func zoomOut() {
+        let newScale = max(zoomState.scale / 1.25, ZoomController.minScale)
+        if newScale <= ZoomController.minScale + 0.01 {
+            ZoomController.setMode(.fit, state: &zoomState)
+        } else {
+            ZoomController.setMode(.custom, state: &zoomState, customScale: newScale)
+            zoomState.lastScale = zoomState.scale
+        }
+    }
+
+    /// 切到 100% 实际大小。
+    func actualSize() {
+        ZoomController.setMode(.actualSize, state: &zoomState)
+    }
+
     /// Z 键 fit ↔ actualSize 切换
     func toggleZoomFitActualSize() {
         ZoomController.toggleFitActualSize(state: &zoomState)

@@ -33,6 +33,9 @@ extension Copy {
     static let deleteFolder = String(localized: "deleteFolder", defaultValue: "删除文件夹")
     /// 通用 action label
     static let contextMenuOpen = String(localized: "contextMenuOpen", defaultValue: "打开")
+    static let contextMenuFavorite = String(localized: "contextMenuFavorite", defaultValue: "收藏")
+    static let contextMenuUnfavorite = String(localized: "contextMenuUnfavorite", defaultValue: "取消收藏")
+    static let addToAlbum = String(localized: "addToAlbum", defaultValue: "加入相簿")
     static let contextMenuShowInfo = String(localized: "contextMenuShowInfo", defaultValue: "显示信息")
     static let copyAction = String(localized: "copyAction", defaultValue: "复制")
     // V6.446 (P2 polish): 复制文件名 (纯文本) — 跟 copyAction (复制 fileURL promise) 互补

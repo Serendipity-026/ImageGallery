@@ -71,20 +71,8 @@ extension ImageGalleryApp {
         // 当前主窗口禁用 restoration，并把 search 移出 toolbar，降低启动恢复路径风险。
         //   范围: 主 WindowGroup — Settings scene 不需要 restoration (用户 ⌘, 重新弹, 不该还原历史 size)
         .restorationBehavior(.disabled)
-        // V6.469 (P0 toolbar crash fix, 2026-07-09): 删 .windowToolbarStyle(.unified)
-        //   V6.467 / V6.468 注释 .toolbar { } / .modifier(FloatingToolbarModifier(...)) / .toolbarRole(.editor)
-        //   后 crash 仍在 — stack 显示 ToolbarButtonStyle / HelpView 在 MainSplitView.body 被 copy
-        //   但 toolbar section funcs (gridToolbarContent / immersiveToolbarContent) 0 caller
-        //   证实 .windowToolbarStyle(.unified) 在 scene-level 触发 SwiftUI 创建 NSToolbar 实例
-        //     (即使没 .toolbar { } 内容), NSToolbar 创建后调用 SwiftUI ToolbarBridge update_
-        //     update_ 在 toolbar item 还没 ready 时被调用, copy ToolbarButtonStyle (内部 @Environment)
-        //     → 0x8 deref (nil pointer + isa offset)
-        //   修法: 删 .windowToolbarStyle(.unified) — scene-level 不再激活 toolbar infrastructure
-        //     视觉: 主窗口 toolbar 区域回到 macOS 默认 expanded style (toolbar + title bar 分两行, 28pt 多)
-        //       等 V6.468+ NSWindowController 重写后, 通过 NSWindowController 设 window.toolbarStyle = .unified
-        //       直接管 AppKit NSToolbar, 绕开 SwiftUI
-        //   行为兼容: 0 业务代码改动, 视觉损失 ~28pt 纵向空间 (toolbar 高度)
-        //   V6.469+ 待办: Y 阶段 (MainWindowController + NSToolbar) 重写时, 重新引入 unified style 通过 NSWindowController
+        // Keep scene-level SwiftUI toolbar styling disabled. When the toolbar
+        // returns, it should be owned by an AppKit window controller.
         .modelContainer(modelContainer)  // V3.6.7：显式 VersionedSchema 容器
         // V4.13.0: macOS 标准 ⌘, 行为——独立 Preferences 窗口（不是 sheet）
         //   之前 V3.5.D 用 NotificationCenter + sheet 弹在主窗口内——与 Photos/Finder
@@ -102,8 +90,8 @@ extension ImageGalleryApp {
         //     - 不可 resize: 跟 macOS Sonoma+ System Settings / Photos / Music / Mail 真版一致
         //   0 业务代码改动 (SettingsView 0 改, scene 0 改)
         //   0 风险: Settings scene 独立 window, 不影响主窗口
-        .defaultSize(width: 720, height: 480)
-        .windowResizability(.contentSize)
+        .defaultSize(width: 640, height: 520)
+        .windowResizability(.contentMinSize)
         .commands {
             // V4.36.x: File 菜单——Open Recent（macOS 标准子菜单）
             //   显示最近 20 个导入的照片 URL
@@ -114,12 +102,14 @@ extension ImageGalleryApp {
                 // access-scan: ignore async_call_without_await scanner false positive: $0.importPhotos() 调 MainWindowFocusedActions.importPhotos 字段 = () -> Void sync; 与 ImportViewModel.importPhotos(urls:) async 重名, scanner regex 误判
                 FocusedMainWindowCommandButton(title: Copy.importAction + "…") { $0.importPhotos() }
                 .keyboardShortcut("o", modifiers: [.command])
+                FocusedMainWindowCommandButton(title: "导入文件夹…") { $0.importPhotos() }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
                 // 标准的 "File > Open Recent" 位置
                 Menu(Copy.openRecent) {
                     RecentPhotosMenu()
                 }
                 // New folder uses the same focused action route as the main window shortcut.
-                FocusedMainWindowCommandButton(title: Copy.newFolder) { $0.newFolder() }
+                FocusedMainWindowCommandButton(title: Copy.menuNewAlbum + "…") { $0.newFolder() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 Divider()
                 FocusedMainWindowCommandButton(
@@ -127,6 +117,11 @@ extension ImageGalleryApp {
                     isEnabled: { $0.canBatchRename }
                 ) { $0.batchRename() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
+                FocusedMainWindowCommandButton(
+                    title: "导出…",
+                    isEnabled: { $0.canExport }
+                ) { $0.exportPhotos() }
+                .keyboardShortcut("e", modifiers: [.command])
                 FocusedMainWindowCommandButton(
                     title: Copy.menuShare,
                     isEnabled: { $0.canShare }
@@ -155,6 +150,13 @@ extension ImageGalleryApp {
                     isEnabled: { $0.canDeselectAll }
                 ) { $0.deselectAll() }
                 .keyboardShortcut("d", modifiers: [.command])
+                FocusedMainWindowCommandButton(title: Copy.menuSearch) { $0.focusSearch() }
+                .keyboardShortcut("f", modifiers: [.command])
+                FocusedMainWindowCommandButton(
+                    title: "移到回收站",
+                    isEnabled: { $0.canDelete }
+                ) { $0.deletePhotos() }
+                .keyboardShortcut(.delete, modifiers: [])
                 Divider()
                 FocusedMainWindowCommandButton(
                     title: Copy.menuStartSpeaking,
@@ -194,6 +196,26 @@ extension ImageGalleryApp {
                     isEnabled: { $0.canToggleInspector }
                 ) { $0.toggleInspector() }
                 .keyboardShortcut("i", modifiers: [.command])
+                Divider()
+                FocusedMainWindowCommandButton(
+                    title: Copy.zoomPopoverZoomIn,
+                    isEnabled: { $0.canZoom }
+                ) { $0.zoomIn() }
+                .keyboardShortcut("+", modifiers: [.command])
+                FocusedMainWindowCommandButton(
+                    title: Copy.zoomPopoverZoomOut,
+                    isEnabled: { $0.canZoom }
+                ) { $0.zoomOut() }
+                .keyboardShortcut("-", modifiers: [.command])
+                FocusedMainWindowCommandButton(
+                    title: Copy.zoomPopoverFit,
+                    isEnabled: { $0.canZoom }
+                ) { $0.resetZoom() }
+                .keyboardShortcut("0", modifiers: [.command])
+                FocusedMainWindowCommandButton(
+                    title: Copy.zoomPopoverActualSize,
+                    isEnabled: { $0.canActualSize }
+                ) { $0.actualSize() }
                 // V4.37.2: ⌘[ / ⌘] 上一张/下一张
                 //   复用 ContentView.goPrev/goNext（与 ←→ 方向键同路径，canPrev/canNext 边界检查共用）
                 NavigateMenuItems()
@@ -263,6 +285,27 @@ extension ImageGalleryApp {
                 Button(Copy.helpRevealCrashLogs) {
                     CrashReporter.revealLogsInFinder()
                 }
+            }
+            CommandMenu("Image") {
+                FocusedMainWindowCommandButton(
+                    title: Copy.toolbarFavoriteLabel,
+                    isEnabled: { $0.canFavorite }
+                ) { $0.favoritePhotos() }
+                .keyboardShortcut("f", modifiers: [])
+                FocusedMainWindowCommandButton(
+                    title: Copy.clearRating,
+                    isEnabled: { $0.canClearRating }
+                ) { $0.clearRating() }
+                AddToAlbumMenuItems()
+                Divider()
+                FocusedMainWindowCommandButton(
+                    title: Copy.revealInFinder,
+                    isEnabled: { $0.canRevealInFinder }
+                ) { $0.revealInFinder() }
+                FocusedMainWindowCommandButton(
+                    title: "移到回收站",
+                    isEnabled: { $0.canDelete }
+                ) { $0.deletePhotos() }
             }
 }
     }

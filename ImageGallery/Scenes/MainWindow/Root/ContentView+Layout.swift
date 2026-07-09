@@ -79,9 +79,8 @@ extension ContentView {
             .padding(.vertical, 6)
             .background(Color(nsColor: .windowBackgroundColor))
 
-            // V4.36.x: 工具栏筛选按钮激活时显示 chip 行
-            //   仅 filterState.isActive 时返回 ActiveFiltersBar（内部 EmptyView 早返）
-            //   V3.5.17 PathBar 已被本组件"复活"——新的筛选状态可视化
+            // V4.36.x: 工具栏筛选按钮激活时显示 chip 行。
+            // 仅 filterState.isActive 时返回 ActiveFiltersBar（内部 EmptyView 早返）。
             ActiveFiltersBar(
                 filterState: bindableModel.filterState,
                 allFolders: folders,
@@ -99,6 +98,7 @@ extension ContentView {
             TextField(Copy.searchPlaceholder, text: Bindable(model.grid).searchText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
+                .focused($isSearchFocused)
                 .onSubmit {
                     model.grid.recordRecentSearch(model.grid.searchText)
                 }

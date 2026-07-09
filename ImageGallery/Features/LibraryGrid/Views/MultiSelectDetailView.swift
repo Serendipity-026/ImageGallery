@@ -80,7 +80,7 @@ struct MultiSelectDetailView: View {
                         }
                     } label: {
                         HStack {
-                            Label(Copy.moveToFolder, systemImage: IconNames.folder)
+                            Label(Copy.addToAlbum, systemImage: IconNames.folder)
                             Spacer()
                         }
                     }

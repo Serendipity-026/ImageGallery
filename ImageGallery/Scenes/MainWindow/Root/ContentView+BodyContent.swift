@@ -89,10 +89,9 @@ extension ContentView {
                 undoManager: model.undoManager,
                 accentColor: model.accentColor,
                 hasPurgedExpiredTrash: $hasPurgedExpiredTrash,
-                // Search UI is currently not installed in the window chrome.
-                // Keep the focused command safe until the native toolbar/search
-                // entry is reintroduced.
-                onFocusSearch: {},
+                onFocusSearch: {
+                    isSearchFocused = true
+                },
                 // V6.130: 30 onX 闭包参数 → 1 个 BodyActions struct
                 //   跟 V6.62 ToolbarActions 范式一致
                 actions: BodyActions(

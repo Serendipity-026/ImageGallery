@@ -28,7 +28,6 @@ import AppKit
 import UniformTypeIdentifiers
 import os  // V6.427: Logger.app
 
-
 struct ContentView: View {
     // V6.77.2: 删 9 个 read+set 业务 state proxy — caller 直读 model.X / $model.X
     //   - selection (Grid, V3.6.52)
@@ -68,6 +67,7 @@ struct ContentView: View {
     @State var isDropTargeted = false
 
     @State var photoDetailCommands = PhotoDetailCommandTokens()
+    @FocusState var isSearchFocused: Bool
 
     // 批量移动
     // （showingBatchMoveSheet 已移除：批量移动流程当前在 PhotoGridView 内联实现，

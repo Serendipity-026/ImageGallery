@@ -171,10 +171,7 @@ extension PhotoGridView {
     }
 
     // ─── 图片网格 ───
-    // V6.462: macOS Photos "所有照片" 风格 fixed-column grid
-    //   - GridLayout 按 availableWidth + thumbnailSize 算固定列数
-    //   - cell 等宽等高, 满行 item 数稳定
-    //   - 图片内容仍由 PhotoThumbnailView 按比例渲染
+    // Fixed-column photo grid：每行数量稳定，图片内容在 cell 内保持比例。
     // V5.29: 接入 GridLayout.computeRows (model 层纯函数)
     // V5.39.2: grid 左右侧栏间距——避免 thumbnails 贴 sidebar/status bar
     //   之前 V5.28 edge-to-edge (无 padding)——cell 直接顶到侧栏边缘
