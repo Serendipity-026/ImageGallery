@@ -191,12 +191,6 @@ final class UserSettings {
         didSet { defaults.set(defaultImportLocation, forKey: UserDefaultsKeys.defaultImportLocation) }
     }
 
-    /// V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
-    ///   V6.95.17 改 MainSplitView 用 @AppStorage 内部读 (跟 user default 双向同步)
-    var floatingToolbar: Bool = false {
-        didSet { defaults.set(floatingToolbar, forKey: UserDefaultsKeys.floatingToolbar) }
-    }
-
     /// V6.39.1: 默认导入位置 security-scoped bookmark — startImport 解析拿权限
     ///   跟 defaultImportLocation (路径) 配对使用
     /// V6.404: init 末尾有 legacy 升级逻辑 — 旧 V6.39.1 file:// 路径走一次 bookmark 重建
@@ -351,9 +345,6 @@ final class UserSettings {
         }
         if let stored = defaults.string(forKey: UserDefaultsKeys.defaultImportLocation), !stored.isEmpty {
             self.defaultImportLocation = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.floatingToolbar) != nil {
-            self.floatingToolbar = defaults.bool(forKey: UserDefaultsKeys.floatingToolbar)
         }
         if let stored = defaults.data(forKey: UserDefaultsKeys.importLocationBookmark) {
             self.importLocationBookmark = stored

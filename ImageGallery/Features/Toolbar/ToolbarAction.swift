@@ -12,13 +12,12 @@
 //      - 视图: onImmersive / onViewModeGrid / onViewModeList / onViewModeTimeline
 //      - 导航: V6.166.31.5 删 onBack / onForward (P0 dead code 清理, 2026-07-07)
 //      - 视图操作: onSidebarToggle / onSearch / onFilter / onBatch (4) — 原 6 个减 2
-//    之前在 MainSplitToolbar.swift (主 file, V6.150.1 抽走 Style 后剩 134 行, 含 ToolbarActions + FloatingToolbarModifier; V6.271 主 file 删除, 头注释并入 PhotoToolbarView.swift)
+//    之前在 MainSplitToolbar.swift (主 file, V6.150.1 抽走 Style 后剩 134 行, 含 ToolbarActions; V6.271 主 file 删除, 头注释并入 PhotoToolbarView.swift)
 //    抽出理由: ToolbarActions 14 callback 独立 — 跟 Style (V6.150.1) + Floating (V6.150.3) 主题归类
 //    范式: struct 跨 file 抽 (跟 V6.150.1 范式一致)
 //    0 业务改动, ToolbarActions 跨 file 可见
 //
 //  关联字段:
-//    - MainSplitToolbar 主 file 留 FloatingToolbarModifier (V6.150.3 抽)
 //    - 调用方 (ContentView 工具栏) — ToolbarActions 实例化传 callback
 //
 

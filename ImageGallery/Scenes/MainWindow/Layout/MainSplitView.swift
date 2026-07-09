@@ -25,7 +25,7 @@
 //     - Photos 真版 (macOS Sonoma+): NSSplitView autosave 内部持久化, 重启保留拖过的列宽
 //     - SwiftUI NavigationSplitView (macOS 14) 不暴露 column width binding API
 //   改: 加 @AppStorage(UserDefaultsKeys.sidebarColumnWidth) var sidebarColumnWidth: Double = 220
-//     - 跟 V6.95.17 floatingToolbar / V6.96.15 showSidebar 同 pattern (@AppStorage 直接读 UserDefaults, 0 ContentViewModel 依赖)
+//     - 跟 V6.96.15 showSidebar 同 pattern (@AppStorage 直接读 UserDefaults, 0 ContentViewModel 依赖)
 //     - .navigationSplitViewColumnWidth(min: 160, ideal: sidebarColumnWidth, max: 320) 改 ideal: sidebarColumnWidth
 //     - 启动时 AppStorage 读 stored value (上次 saved) → NavigationSplitView 用这个 ideal
 //     - UserDefaults 写入路径: @AppStorage 自写 (在 init didSet)
@@ -40,7 +40,7 @@
 //     直接拖动不写回, 但 saved → drag → close → reopen 还是 lost (v2 修)
 //   视觉: 0 变化 (启动列宽按 stored 220 默认, 跟之前一样)
 //   0 业务代码改动 (sidebar closure 0 改, center closure 0 改, init 0 改)
-//   0 风险 (plumbing 全备, 跟 V6.95.17 floatingToolbar 范式一致, UserDefaults key 已存在)
+//   0 风险 (plumbing 全备, 跟 showSidebar 范式一致, UserDefaults key 已存在)
 //   验证: 启动列宽按 UserDefaults stored value; UserSettings sidebarColumnWidth 写入 → @AppStorage 响应 → 下次启动 NavigationSplitView 用新 ideal
 //
 //  V6.154 (UI refactor 10/?): 修 V6.143 抽 6 toolbar section 到 4 file 漏改 access control
@@ -101,20 +101,12 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     //   备选: 删 filter popover 走 unified NSPopover 入口, 但行为变更风险大 (本次选最小变更路径)
     let folders: [Folder]
     let tags: [Tag]
-    // V6.95.17 (V-5 hotfix 收尾): 删 floatingToolbar init 参数
-    //   之前 V6.95.12 加 init 参数 + V6.95.16.2~9 连续 8 个 hotfix 都修不好
-    //   改: MainSplitView 内部用 @AppStorage 直接读 UserDefaults (跟其他 .floating toolbar 联动方式一致)
-    //   ContentView 不传参数, 完全解耦, 避免 init 调用链再翻车
-    //   SettingsView 切 toggle → UserDefaults 写入 → @AppStorage 响应 → MainSplitView.floatingToolbar 自动更新
-    // V6.95.12 (V-4 P2 T11): toolbar 浮动 capsule 模式 — false 系统默认, true 玻璃浮岛
-    @AppStorage(UserDefaultsKeys.floatingToolbar) var floatingToolbar: Bool = false
     // V6.96.15 (P0-1): sidebar 显隐 — @AppStorage 直接读 UserDefaults
-    //   跟 @AppStorage(UserDefaultsKeys.floatingToolbar) 同 pattern
     //   跟 ContentView 的 Bindable(model.settings).showSidebar 共享同一 UserDefaults key
     //   ContentView 改 settings.showSidebar → UserDefaults 写入 → 这里响应 → toolbar button 状态同步
     @AppStorage(UserDefaultsKeys.showSidebar) var showSidebar: Bool = true
     // V6.96.35.1 (阶段 3 视图与窗口重构 P0-2, sidebar 列宽持久化): @AppStorage 直接读 UserDefaults
-    //   跟 @AppStorage(UserDefaultsKeys.floatingToolbar) + @AppStorage(UserDefaultsKeys.showSidebar) 同 pattern
+    //   跟 @AppStorage(UserDefaultsKeys.showSidebar) 同 pattern
     //   跟 ContentViewModel.swift L131 sidebarColumnWidth (computed 绑 settings) 共享同一 UserDefaults key
     //   Settings 改 sidebarColumnWidth (V5.59-2 引入, V6.95.1 audit C22 集中 key) → UserDefaults 写入 → 这里响应 → NavigationSplitView 用新 ideal
     //   当前 v1 限制: 拖动 column width 不写回 (macOS 14 NavigationSplitView 不暴露 binding API)
@@ -149,18 +141,6 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
     @Environment(\.colorScheme) var colorScheme
     // V6.154: private → internal — FilterToolbar extension 跨 file 调 (V6.143 抽 file 漏)
     @State var showingSortPopover = false
-    // V6.466 (P0 toolbar crash fix, 2026-07-09): toolbarReady — 延迟挂 toolbar 到 .onAppear 下个 runloop
-    //   V6.461 ~ V6.465 4 次连续修 (.searchable 移除 / restorationBehavior.disabled /
-    //     immersive-grid 切换禁用 / .toolbarRole(.editor) 删) 都没解决 duplicate toolbar item crash
-    //   root cause: SwiftUI AppKitToolbarStrategy.update_ 在窗口 first-show layout cascade 期间
-    //     被触发 2 次, 第二次 insert 时 NSToolbar 已有同 ID item → _insertNewItemWithItemIdentifier assertion
-    //   修法: toolbar 挂载延后到 .onAppear 之后下个 runloop, layout cascade 结束 + view tree 稳定后再 emit ToolbarContent
-    //     SwiftUI 第一次求值 .toolbar { } 时 NSToolbar 是空的, 没有 duplicate
-    //   行为: toolbar 出现延迟 ~1 runloop tick (~几 ms), 用户感知不到
-    //   风险: 极低 — 只是延迟挂载, 不改 toolbar 内容
-    //   范式: 跟 SwiftUI 14+ 推荐 .toolbar { } 立即挂载 + scene 渲染稳定后 view tree 自动 invalidation 不同
-    //     — 这里是因为 macOS 26 SwiftUI 内部 duplicate insert bug, 必须延后挂载绕开
-    @State var toolbarReady = false
     // V6.96.18 (P1-5): 删 showingViewPopover @State — view 改 segmented Picker 后 0 引用
     //   之前 view button 走 popover,需要 @State 控制 popover 显隐
     //   现在 Picker 直接绑 $viewMode binding,不需要中间 state
@@ -192,7 +172,6 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         //   默认空数组: 跟其他 binding 默认值同范式, Preview 场景不传也能编译
         folders: [Folder] = [],
         tags: [Tag] = [],
-        // V6.95.17: 删 floatingToolbar init 参数 (改 @AppStorage 内部读)
         // V6.166.32 (P0 大图 toolbar 上提, 2026-07-07): 加 2 个 init 参数
         //   immersiveBinding: 跟 caller model.grid.immersivePhotoID 同步 — toolbar 切换 grid/immersive
         //   immersiveActions: 大图模式 5 个 button 闭包
@@ -217,7 +196,6 @@ struct MainSplitView<Sidebar: View, Center: View>: View {
         // V6.409.1: V6.317 删的 2 个赋值加回 (跟 init param 加回同步)
         self.folders = folders
         self.tags = tags
-        // V6.95.17: 删 self.floatingToolbar = floatingToolbar (改 @AppStorage 内部读)
         self._isDropTargeted = isDropTargeted
         self._isBoxSelecting = isBoxSelecting
         self.onDrop = onDrop

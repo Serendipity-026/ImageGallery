@@ -23,7 +23,7 @@
 //
 //  关联字段 (调用方):
 //    - PhotoStats.filtered (Models/Stats/PhotoStats+Filter.swift:101) — 调 PhotoSearch.filter
-//    - ContentView+Layout.swift `contentSearchField` — UI 入口
+//    - Content-layer search field / menu command — UI 入口
 //    - Copy+Toolbar.swift:72-73 searchPlaceholder / searchHint — 文案
 //
 

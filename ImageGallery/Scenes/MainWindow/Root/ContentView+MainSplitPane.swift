@@ -76,8 +76,6 @@ extension ContentView {
                 // V6.459.9.15 revert (2026-07-07): 取消 P1 T2 选中态 toolbar 切换, 删 areAllFavorited + onClearSelection 注入
                 // V6.74.5: 删 onToggleDetail 注入 — ⓘ 按钮从 toolbar 撤掉, 详情面板走 ⌘I/⌘⌃D 菜单 Toggle
             ),
-            // V6.95.16.8-9: 删 floatingToolbar 调用 (init 参数 + ContentView 调用)
-            //   MainSplitView.floatingToolbar 用默认 false (改 @AppStorage 内部读)
             searchText: Bindable(model.grid).searchText,
             sortOption: bindableGrid.sortOption,
             viewMode: Bindable(model).viewMode,
@@ -128,13 +126,6 @@ extension ContentView {
             ),
             // V6.74.4: 搜索提交时记录最近搜索 — Photos 范式 (回车 / 失焦)
             onSearchSubmit: { model.grid.recordRecentSearch($0) },
-            // V6.95.16.8: 删 floatingToolbar 调用 — MainSplitView 用默认 false
-            //   原因: V6.95.12 加 floatingToolbar 参数后, ContentView 调用一直 build 错
-            //     (V6.95.16.2/.3/.4/.5/.6/.7 连续 6 个 hotfix 都修不好)
-            //   swift 编译器在 generic struct init 上对 @ViewBuilder 闭包命名调用有特殊处理
-            //   方案: 删 floatingToolbar 调用 → MainSplitView 用默认 false
-            //   SettingsView 浮动 toolbar 联动: 改走 @AppStorage("floatingToolbar") 让 MainSplitView 内部直接读
-            //   (后续 V-5 P2 或单独 hotfix 实施)
             // V6.166.34.2 (P0 init 顺序修复, 2026-07-07): folders/tags 在 immersiveBinding 之前
             //   之前 V6.166.32 caller 顺序是 immersiveBinding → immersiveActions → folders → tags → sidebar → center
             //     跟 MainSplitView init 形参顺序 (onSearchSubmit → folders → tags → immersiveBinding → immersiveActions → sidebar → center) 不一致

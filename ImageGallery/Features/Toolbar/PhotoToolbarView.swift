@@ -20,7 +20,6 @@
 //      - Toolbar/PhotoToolbarView.swift (本 file, ~70 行): 头 + 关联字段 + toolbarContent() 装配
 //      - Toolbar/PhotoToolbarButtonStyle.swift (147 行): EnvironmentValues ext + ToolbarButtonStyle + Button.toolbarSymbolButton ext
 //      - Toolbar/ToolbarAction.swift (60 行): ToolbarAction (14 callback 集合)
-//      - Toolbar/PhotoToolbarFloating.swift (45 行): FloatingToolbarModifier (ViewModifier 玻璃浮动 toolbar)
 //    V6.271: MainSplitToolbar.swift 主 file 删 (25 行, 几乎空, 头并入本 file)
 //
 //  关联字段 (V6.271):

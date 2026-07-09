@@ -23,7 +23,7 @@
 //    - ToolbarIconStyle (Design tokens) — size/weight/frame/renderingMode 统一常量 (V6.96.34 P0)
 //    - Animations (Design tokens) — toolbarPress 动画
 //    - Elevation (Design tokens) — 阴影层级
-//    - MainSplitToolbar 主 file 留 ToolbarActions (V6.150.2 抽) + FloatingToolbarModifier (V6.150.3 抽)
+//    - MainSplitToolbar 主 file 留 ToolbarActions (V6.150.2 抽)
 //
 
 import SwiftUI
