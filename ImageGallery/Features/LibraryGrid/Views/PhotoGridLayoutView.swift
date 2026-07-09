@@ -45,6 +45,7 @@ struct PhotoGridLayoutView: View {
     let settings: UserSettings
 
     var body: some View {
+        let photosByID = Dictionary(photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // V5.39.1: 改用 LazyVStack(spacing: rowSpacing) 直接设行间距
         //   - V5.37 用 .padding(.vertical, rowSpacing/2) 兜底, 但 cell letterbox 透明 (V5.27)
         //     → 行间隙也透明 → 视觉上看不到
@@ -56,9 +57,9 @@ struct PhotoGridLayoutView: View {
                     row: row,
                     cellSpacing: cellSpacing,
                     showDateCaption: showDateCaption,
-                    photos: photos,
+                    photosByID: photosByID,
                     // V5.39.7: 透传排序 + 重排回调 (customOrder 拖拽重排依赖)
-                    //   在 photos 之后, selection 之前——SwiftUI call site 顺序约束
+                    //   在 photo lookup 之后, selection 之前——SwiftUI call site 顺序约束
                     sortOption: sortOption,
                     onReorder: onReorder,
                     // V5.46: 透传布局模式

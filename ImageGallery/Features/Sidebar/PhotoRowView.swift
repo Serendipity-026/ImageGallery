@@ -4,7 +4,7 @@
 //
 //  V5.29: 单行 cell 渲染——从 PhotoGridView private struct MasonryRowView 提升
 //    接收 GridRow (含 rowHeight + items) 替代原 itemIds + itemWidths + rowHeight
-//    view 内用 PhotoGridItem.id 做 photos.first(where:) lookup——row 自包含
+//    view 内用 PhotoGridItem.id 查外部传入的 photosByID——row 渲染保持 O(row item count)
 //
 //  V5.16: masonry 单行渲染——HStack + 固定行高 + 变 cell 宽
 //    - 行内 cell 高度统一 = rowHeight (行底部齐)
@@ -27,9 +27,9 @@ struct PhotoRowView: View {
     let cellSpacing: CGFloat
     // V5.18: 日期 caption 开关——date grouped 传 true, 平铺传 false
     let showDateCaption: Bool
-    let photos: [Photo]
+    let photosByID: [UUID: Photo]
     // V5.39.7: 排序模式 (透传到 PhotoThumbnailView, 决定是否启用 .dropDestination)
-    //   必须放在 photos 之后, selection 之前——SwiftUI call site 顺序约束
+    //   必须放在 photo lookup 之后, selection 之前——SwiftUI call site 顺序约束
     let sortOption: SortOption
     // V5.39.7: 重排回调 (PhotoThumbnailView reorder drop 后调, 触发 ContentView recomputePhotos)
     let onReorder: () -> Void
@@ -59,11 +59,6 @@ struct PhotoRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: cellSpacing) {
-            // V6.59 (audit P2.2): 之前 photos.first(where:) 在 ForEach 内是 O(K×N) 每次 render
-            //   200 cells × 1000 photos = 200,000 ops/render (list/timeline 滚动卡顿元凶)
-            //   现在 ForEach 外构造 [UUID: Photo] 字典 O(N) build, ForEach 内 O(1) lookup
-            //   总 O(N) per render, 1000x+ 提速
-            let photosByID = Dictionary(photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             ForEach(row.items) { item in
                 if let photo = photosByID[item.id] {
                     cellContent(photo: photo, width: item.width)
