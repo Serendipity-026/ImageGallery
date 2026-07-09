@@ -61,6 +61,9 @@ extension PhotoGridView {
         // V4.9.3: 触发 loading 状态切换的 transition 动画
         .animation(Animations.quick, value: isImporting)
         .navigationTitle(navigationTitle)
+        .onAppear {
+            Self.syncGridCache(model: model, allPhotos: allPhotos, folders: folders, allTags: allTags)
+        }
         // V6.166.19 (P0 fix, 2026-07-06): .task(id: allPhotos.count) 取代 V6.166.18 .onAppear { recomputePhotos() }
         //   V6.166.18 chain (.onAppear 兜底) 根因: 依赖 model.grid.allPhotos 已被 ContentView.body 顶部 push
         //                            (V6.458 init + syncGridCache + post notification 4 重保险) — 时序 race
@@ -94,7 +97,14 @@ extension PhotoGridView {
         //   风险: 跟 ContentView 推 model.grid.allPhotos 同步, 避免双重 fetch
         //         syncGridCache 已用 count 比较防重复赋值, 0 开销
         .onChange(of: allPhotos) { _, _ in
+            Self.syncGridCache(model: model, allPhotos: allPhotos, folders: folders, allTags: allTags)
             scheduleGridRefresh()
+        }
+        .onChange(of: folders) { _, _ in
+            Self.syncGridCache(model: model, allPhotos: allPhotos, folders: folders, allTags: allTags)
+        }
+        .onChange(of: allTags) { _, _ in
+            Self.syncGridCache(model: model, allPhotos: allPhotos, folders: folders, allTags: allTags)
         }
         // V3.6.5: filterSignature 变化时 (任一 filter input) 触发重算 + 通知父视图
         .onChange(of: filterSignature) { _, _ in

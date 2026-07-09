@@ -287,22 +287,14 @@ struct PhotoGridView: View {
     //                    时触发 recomputePhotos (用 own allPhotos 作 source) — 0 race, 真根因消除.
     //   视觉代价: 首帧 photoGrid 显示空状态过渡 (~16ms 被 .task 填 photos=3033 → grid), 跟 macOS Photos.app 真版启动行为相似 (Photos 真版启动也有 brief fade-in).
 
-    // V6.430 + V6.166.19 (2026-07-06): var body 恢复 V6.412 HEAD 风格 — 1-line wrapper { bodyContent }
-    //   之前 V6.458 / V6.166.18 在 body 加 `let _ = ...` 试图同步推 cache / 暗示依赖, 是 4 重保险 chain 一部分
-    //   V6.166.19 真根因修复: syncGridCache 改为 static method (V6.430 已加), body 1-line 即可
-    //   sidebar libraryStats / 大图 firstIndex 等仍走 model.grid (syncGridCache 在 bodyContent 求值时跑)
+    // Keep body pure: query snapshots are synced from lifecycle/change handlers in bodyContent.
     var body: some View {
-        // V6.430: PhotoGridView 自己持 @Query, body 求值时同步推 model.grid.cache (sidebar 数字依赖)
-        let _ = Self.syncGridCache(model: model, allPhotos: allPhotos, folders: folders, allTags: allTags)
-        return bodyContent
+        bodyContent
     }
 
-    /// V6.430 (bug fix, 2026-07-05): 同步推 @Query → model.grid cache helper
-    ///   每次 PhotoGridView body 求值时调 (频繁, 但赋值是 O(1) 引用复制)
-    ///   关键: 必须有 'let _ = Self.syncGridCache(...)' 在 body 触发, 不然 body 不会因 allPhotos 变化重新求值
-    ///   拆 static 避免 SwiftUI 推断 'body 依赖 model.grid.X' 误触发 view update
+    /// 同步 PhotoGridView 自己持有的 @Query snapshots → model.grid cache。
+    /// 调用点必须在生命周期或变化回调里，避免 body 求值期间写 observable model。
     static func syncGridCache(model: ContentViewModel, allPhotos: [Photo], folders: [Folder], allTags: [Tag]) {
-        // V6.428 删了 V6.423 推送逻辑, V6.430 加回 (但用 helper 拆出, 让 body 不显式依赖 model.grid)
         if model.grid.allPhotos.count != allPhotos.count {
             model.grid.allPhotos = allPhotos
         }
