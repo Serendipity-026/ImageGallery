@@ -49,6 +49,7 @@ extension PhotoCellContent {
             imageOrPlaceholder
                 .animation(Animations.standard, value: selectionState)
                 .task(id: photo.id) {
+                    loadedImage = nil
                     loadFailed = false
                     let img = await ImageLoader.loadImageAsync(
                         at: photo.fileURL,

@@ -63,7 +63,7 @@ struct PhotoRowView: View {
             //   200 cells × 1000 photos = 200,000 ops/render (list/timeline 滚动卡顿元凶)
             //   现在 ForEach 外构造 [UUID: Photo] 字典 O(N) build, ForEach 内 O(1) lookup
             //   总 O(N) per render, 1000x+ 提速
-            let photosByID = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0) })
+            let photosByID = Dictionary(photos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             ForEach(row.items) { item in
                 if let photo = photosByID[item.id] {
                     cellContent(photo: photo, width: item.width)

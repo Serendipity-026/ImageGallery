@@ -81,16 +81,19 @@ extension MainSplitView {
         //   0 视觉变化: 写回是后台动作, drag 跟 v1 视觉一致
         //   debounce 4pt 阈值: 用户拖动每 1pt 写一次 UserDefaults 太频繁, 4pt 阈值 + min/max 限内才写
         .onPreferenceChange(SidebarWidthKey.self) { width in
-            // 1. 合理性检查: width 必须在 min/max 范围内 (160-320)
-            //   异常值 (sidebar 折叠时 width=0) 不写, 避免 UserDefaults 污染
-            guard width >= 160, width <= 320 else { return }
-            // 2. debounce: 4pt 阈值才写, 避免拖动期间每帧写 UserDefaults
-            //   220 default → 拖到 280 → 5 次写 (224, 232, ..., 280)
-            //   4pt 阈值: 220 default → 拖到 280 → 15 次写 (224, 228, ..., 280)
-            //   Photos 真版 NSSplitView autosaveName 内部也是 1Hz 写
-            guard abs(width - sidebarColumnWidth) >= 4 else { return }
-            sidebarColumnWidth = Double(width)
+            scheduleSidebarWidthPersistence(width)
         }
+        // 2026-07-09 crash fix:
+        // Do not install an AppKit NSToolbar from inside the SwiftUI view tree.
+        // SwiftUI still creates its own BarAppearanceBridge for the window; replacing
+        // `window.toolbar` from this background host leaves SwiftUI removing KVO from
+        // an NSToolbar it no longer owns:
+        // "Cannot remove an observer <SwiftUI.BarAppearanceBridge ...> for key path
+        // displayMode ... because it is not registered as an observer."
+        //
+        // Keep the main window toolbar disabled here until it can be owned from a
+        // dedicated NSWindowController/AppKit lifecycle instead of a SwiftUI
+        // NSViewRepresentable background.
         // V6.93: 删 L243-247 重复的导出 ToolbarItem — toolbarContent 已包含导出 button (L111-113)
         //   V6.83 revert toolbar 分组时遗留的兜底代码, 一直未清, 导致 toolbar 有 2 个相同导出 button
         //   toolbarContent 是私有 @ToolbarContentBuilder 包含 9 个 ToolbarItem (导出/删除/预览/筛选/排序/视图/slider/导入/回退 export 兜底)
@@ -212,6 +215,20 @@ extension MainSplitView {
                 dropOverlay
                     .transition(.opacity)
             }
+        }
+    }
+
+    func scheduleSidebarWidthPersistence(_ width: CGFloat) {
+        Task { @MainActor in
+            // 1. 合理性检查: width 必须在 min/max 范围内 (160-320)
+            //   异常值 (sidebar 折叠时 width=0) 不写, 避免 UserDefaults 污染
+            guard width >= 160, width <= 320 else { return }
+            // 2. debounce: 4pt 阈值才写, 避免拖动期间每帧写 UserDefaults
+            //   220 default → 拖到 280 → 5 次写 (224, 232, ..., 280)
+            //   4pt 阈值: 220 default → 拖到 280 → 15 次写 (224, 228, ..., 280)
+            //   Photos 真版 NSSplitView autosaveName 内部也是 1Hz 写
+            guard abs(width - sidebarColumnWidth) >= 4 else { return }
+            sidebarColumnWidth = Double(width)
         }
     }
 }

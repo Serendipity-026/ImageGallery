@@ -8,13 +8,10 @@
 //    - 纯函数, 可独立测试
 //    - 不依赖 SwiftUI View / SwiftData context
 //
-//  V6.463: Photos 风格 fixed-column grid
-//    - columns = floor((availableWidth + spacing) / (rowHeight + spacing))
-//    - 每个 cell 统一 width = height = cell 大小 (按可用宽度 / columns)
-//    - 每行 cell 数量稳定 (= columns), 末行不足也按 cellSize 渲染 (左对齐)
-//    - 图片在 cell 内按 aspectRatio .fit 渲染 (letterbox 不裁切)
-//    - 原 V6.470 是 justified: 每行按图片宽高比拉伸, 末行靠左; 数量不稳
-//    - 用户需求: "每行显示图片数量一致" — Photos 风格 fixed-column 视觉稳定
+//  Fixed-column photo grid
+//    - 每行列数由可用宽度和目标缩略图尺寸决定
+//    - 同一网格中的 cell 宽度一致，照片在 cell 内保持原始比例显示
+//    - 最后一行保持相同 cell 尺寸、自然左对齐，不强行拉伸
 //    - Why 独立 struct: V5.14 教训 — pure value type 避免 @MainActor helper bug
 //
 //  2 个 computeRows 重载:
@@ -35,8 +32,10 @@ struct GridLayout: Equatable, Sendable {
     /// 输入照片, 输出分组后的 rows
     // access-scan: ignore duplicate_member Swift 合法 func 重载
     func computeRows(from photos: [Photo]) -> [GridRow] {
-        let items: [PhotoGridItem] = photos.map { photo in
-            PhotoGridItem(
+        var seenIDs = Set<UUID>()
+        let items: [PhotoGridItem] = photos.compactMap { photo in
+            guard seenIDs.insert(photo.id).inserted else { return nil }
+            return PhotoGridItem(
                 id: photo.id,
                 aspectRatio: Self.aspectRatio(of: photo),
                 width: 0
@@ -48,9 +47,7 @@ struct GridLayout: Equatable, Sendable {
     // MARK: - 纯函数 (从 PhotoGridItem, 测试用)
 
     /// 纯函数: 输入 items, 输出 rows
-    /// V6.463: 改为 fixed-column (Photos 风格) — 每行 cell 数量稳定
-    ///   列数 = floor((availableWidth + spacing) / (rowHeight + spacing))
-    ///   cellSize = (availableWidth - (cols - 1) * spacing) / cols
+    /// 按目标缩略图尺寸计算固定列数；每行 cell 数量一致，末行除外。
     func computeRows(from items: [PhotoGridItem]) -> [GridRow] {
         switch layoutMode {
         case .squareFit:
@@ -64,51 +61,36 @@ struct GridLayout: Equatable, Sendable {
         }
     }
 
-    // MARK: - Fixed-Column Photo Grid (V6.463)
+    // MARK: - Fixed-column Photo Grid
 
-    /// macOS Photos.app "所有照片" 风格 fixed-column grid
-    /// - 每行 cell 数量稳定 (= columns)
-    /// - 所有 cell 等宽等高 (= cellSize)
-    /// - 末行 cell 数量 ≤ columns, 仍按 cellSize 渲染 (左侧对齐)
-    /// - 图片内容按 aspectRatio 在 cell 内 .fit 渲染 (letterbox 不裁切)
     private func computeFixedColumnRows(items: [PhotoGridItem]) -> [GridRow] {
         guard availableWidth > 0, rowHeight > 0 else { return [] }
 
-        // 1 个 cell 在栅格中最小占位: rowHeight + cellSpacing
-        // 列数 = (可用宽度 + 1 个 spacing) / 1 个 cell 占位
-        let minCellSpan: CGFloat = rowHeight + cellSpacing
-        let columns: Int = max(1, Int((availableWidth + cellSpacing) / minCellSpan))
-        // 实际 cell 宽度: (可用宽度 - (列数 - 1) 个间距) / 列数
-        let actualSpacing: CGFloat = cellSpacing * CGFloat(columns - 1)
-        let cellSize: CGFloat = max(1, (availableWidth - actualSpacing) / CGFloat(columns))
-
+        let columnCount = max(1, Int((availableWidth + cellSpacing) / (rowHeight + cellSpacing)))
+        let cellWidth = min(rowHeight, availableWidth)
         var rows: [GridRow] = []
-        var current: [PhotoGridItem] = []
+        rows.reserveCapacity(Int(ceil(Double(items.count) / Double(columnCount))))
 
-        for item in items {
-            current.append(item)
-            if current.count >= columns {
-                rows.append(makeFixedColumnRow(items: current, cellSize: cellSize))
-                current.removeAll(keepingCapacity: true)
+        var index = items.startIndex
+        while index < items.endIndex {
+            let end = items.index(index, offsetBy: columnCount, limitedBy: items.endIndex) ?? items.endIndex
+            let rowItems = items[index..<end].map { item in
+                PhotoGridItem(
+                    id: item.id,
+                    aspectRatio: Self.sanitizedAspectRatio(item.aspectRatio),
+                    width: cellWidth
+                )
             }
-        }
-        if !current.isEmpty {
-            rows.append(makeFixedColumnRow(items: current, cellSize: cellSize))
+            rows.append(GridRow(items: rowItems, rowHeight: rowHeight))
+            index = end
         }
 
         return rows
     }
 
-    /// 构造一行 cell — 每个 cell 等宽等高 (cellSize)
-    private func makeFixedColumnRow(items: [PhotoGridItem], cellSize: CGFloat) -> GridRow {
-        let laidOut = items.map { item in
-            PhotoGridItem(
-                id: item.id,
-                aspectRatio: item.aspectRatio,
-                width: cellSize
-            )
-        }
-        return GridRow(items: laidOut, rowHeight: cellSize)
+    private static func sanitizedAspectRatio(_ value: CGFloat) -> CGFloat {
+        guard value.isFinite, value > 0 else { return 1 }
+        return value
     }
 
     /// V5.16: 单张照片宽高比 (aspectRatio 为 0 或缺省时 fallback 1.0)

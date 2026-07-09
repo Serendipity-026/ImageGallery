@@ -13,7 +13,7 @@
 //  - rawValue 稳定（@AppStorage("thumbnailLayoutMode") 持久化契约, 仍 2 不变）
 //  - displayName / icon 非空 (单 case 不用测唯一)
 //  - defaultValue = .squareFit
-//  - masonryParams(rowHeight:) 返 nil, 表示交给 GridLayout 动态计算固定列宽
+//  - masonryParams(rowHeight:) 返 nil, 表示交给 GridLayout 动态计算固定列数 rows
 //  - id 唯一（虽然只有 1 个 case, 仍验证 id 不变 rawValue）
 //
 
@@ -78,7 +78,7 @@ struct ThumbnailLayoutModeTests {
     // MARK: - 默认值
 
     @Test func defaultValueIsSquareFit() {
-        // V6.462: .squareFit 现在是 macOS Photos "所有照片" 风格 fixed-column grid。
+        // .squareFit 现在是固定列数、保持原比例的 grid。
         // 老用户 @AppStorage 有 storedLayoutModeRaw 不受影响（仅新装/重置生效）
         #expect(ThumbnailLayoutMode.defaultValue == .squareFit)
     }
@@ -86,7 +86,7 @@ struct ThumbnailLayoutModeTests {
     // MARK: - masonryParams 映射
 
     @Test func squareFitMapsToAspectBasedWidth() {
-        // V6.462: nil 表示交给 GridLayout 按 availableWidth 动态算固定列宽。
+        // nil 表示交给 GridLayout 按 availableWidth 动态计算固定列数行。
         let uniformWidth = ThumbnailLayoutMode.squareFit.masonryParams(rowHeight: 200)
         #expect(uniformWidth == nil)
     }

@@ -8,8 +8,7 @@
 //    V6.12.10 试过统一 contentMode = .fit (用户反对, 因为破坏 .square = .fill 裁切语义)
 //    5 commit 全部失败, 用户决定: '取消按方格显示模式, 软件一直都改为按比例显示'
 //    → 直接砍 .square case, 只保留 .squareFit
-//  V6.462: .squareFit 的实际布局改为 fixed-column photo grid, 匹配 Photos "所有照片" 每行数量稳定。
-//    → 所有 layoutMode 渲染分支变 trivial, 整 enum 简化为单 case
+//  当前 .squareFit 使用固定列数、等尺寸 cell，照片在 cell 内保持原比例显示。
 //
 //  V5.17 → V5.47: 缩略图布局模式历史
 //  - V5.17: .square (1:1 方格 + .fill 裁切 + cell card, iOS Photos.app Library 风格)
@@ -29,7 +28,7 @@ import Foundation
 import CoreGraphics
 
 enum ThumbnailLayoutMode: Int, CaseIterable, Identifiable {
-    case squareFit = 2  // macOS Photos.app "所有照片" 风格固定列数网格
+    case squareFit = 2  // 固定列数、保持原比例的照片网格
                         // V6.12.13 displayName "按比例" → "网格"
                         // V6.12.14 加 case .list 后, 不再是唯一选项
                         // V5.46 NEW + V5.47 rawValue=2 兼容 + V6.12.12 保留
@@ -41,15 +40,12 @@ enum ThumbnailLayoutMode: Int, CaseIterable, Identifiable {
 
     var id: Int { rawValue }
 
-    /// 默认使用固定列数 photo grid。
-    ///   - 满行 item 数稳定
-    ///   - cell 等宽等高
-    ///   - 图片内容在 cell 内按比例渲染
+    /// 默认使用固定列数的按比例 photo grid。
     static let defaultValue: ThumbnailLayoutMode = .squareFit
 
     var displayName: String {
         switch self {
-        // V6.462: 名称保留 "网格", 实际布局为 Photos "所有照片" 风格固定列数 grid。
+        // 名称保留“网格”，实际布局为固定列数的原比例照片墙。
         // V6.37.1: 走 Copy 字典让 zh-Hant/en 也能本地化
         case .squareFit: return Copy.layoutModeSquareFit
         // V6.12.14: 新增 '列表' displayName

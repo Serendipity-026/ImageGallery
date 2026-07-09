@@ -106,7 +106,7 @@ extension PhotoCellContent {
     //   之前 V6.137.1 抽 imageOrPlaceholder 时没把 .background 一起抽, 现在 cell body (PhotoThumbnailView+Body.swift 257 行) +
     //   imageOrPlaceholder (60 行) 共同触发 timeout, 拆出来让 imageOrPlaceholder 短一些
     var cellBackground: some View {
-        RoundedRectangle(cornerRadius: Radius.lg)
+        RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
             .fill(Surface.elevated)
             .opacity(0)
     }
@@ -167,7 +167,7 @@ extension PhotoCellContent {
     }
 
     var failurePlaceholder: some View {
-        RoundedRectangle(cornerRadius: Radius.lg)
+        RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
             .fill(.quaternary)
             .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fill)
             .overlay(failureContent)
@@ -182,7 +182,7 @@ extension PhotoCellContent {
     /// V6.242 A.19 hotfix: 抽 loadingPlaceholder — 加载中 shimmer placeholder (跟 failurePlaceholder 配对)
     ///   之前 inline 在 imageOrPlaceholder L152-157, 跟 failurePlaceholder 一起抽, 让 imageOrPlaceholder 短一些
     var loadingPlaceholder: some View {
-        RoundedRectangle(cornerRadius: Radius.lg)
+        RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
             .fill(.quaternary)
             .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fill)
             .shimmer()
@@ -203,7 +203,7 @@ extension PhotoCellContent {
     ///   之前在 loadedImageView 内部 .overlay { RoundedRectangle.stroke(...) }
     ///   view builder 嵌套触发 type-check timeout
     var cellBorderOverlay: some View {
-        RoundedRectangle(cornerRadius: Radius.lg)
+        RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius))
             .stroke(Color.primary.opacity(0.15), lineWidth: BorderWidth.selected)
     }
 
@@ -215,7 +215,7 @@ extension PhotoCellContent {
         let baseImage = Image(nsImage: nsImage)
             .resizable()
             // V5.99: 8pt → 12pt 圆角
-            .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
+            .clipShape(RoundedRectangle(cornerRadius: CGFloat(settings.thumbnailCornerRadius)))
         // V6.247: trash 调色 + 后续 modifier chain — 全部内联在 @ViewBuilder 函数里, SwiftUI 直接 type-check
         if photo.isInTrash {
             baseImage
@@ -225,16 +225,10 @@ extension PhotoCellContent {
                 .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fit)
                 // V6.12.9/11: 2pt @ 15% opacity 描边
                 .overlay(cellBorderOverlay)
-                // V5.30: image 加载完淡入
-                .transition(.opacity)
-                // V6.95.5: 0.1s 字面量 → Animations.fadeIn token
-                .animation(Animations.fadeIn, value: loadedImage != nil)
         } else {
             baseImage
                 .aspectRatio(CGSize(width: aspectRatio, height: 1), contentMode: .fit)
                 .overlay(cellBorderOverlay)
-                .transition(.opacity)
-                .animation(Animations.fadeIn, value: loadedImage != nil)
         }
     }
 
@@ -243,7 +237,7 @@ extension PhotoCellContent {
     var cellSelectionOverlay: some View {
         let state = selectionState
         let inset = state.borderWidth / 2
-        let overlayRadius = max(0, Radius.lg - inset)
+        let overlayRadius = max(0, CGFloat(settings.thumbnailCornerRadius) - inset)
         ZStack {
             // V6.95.29: tintColor 走 Surface token (colorScheme-aware)
             //   0.9 描边保留字面 — 接近 1.0 全饱和, 无对应 token (跟 accentEmphasis 0.6 差太远)

@@ -20,10 +20,7 @@ extension PhotoGridView {
     // V5.29: masonryRowsView 接入 GridLayout (纯函数) + PhotoGridLayoutView (渲染)
     //   - 之前: 80 行 (内嵌 groupIntoRows + LazyVStack + MasonryRowView 调用)
     //   - 现在: 20 行 (GridLayout + PhotoGridLayoutView)
-    // V6.462: GridLayout 恢复 macOS Photos "所有照片" 风格 fixed-column grid。
-    //   - rowHeight 是目标缩略图档位
-    //   - GridLayout 根据 availableWidth 算固定列数和统一 cellSize
-    //   - 满行 item 数稳定, 末行自然靠左
+    // rowHeight 是目标缩略图尺寸；GridLayout 负责计算固定列数并保持末行左对齐。
     @ViewBuilder
     func masonryRowsView(
         photos: [Photo],
