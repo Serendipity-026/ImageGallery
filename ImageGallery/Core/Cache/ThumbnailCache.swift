@@ -27,7 +27,7 @@ import Foundation
 import AppKit
 import os
 
-final class ThumbnailCache {
+nonisolated final class ThumbnailCache: @unchecked Sendable {
     static let shared = ThumbnailCache()
 
     private let cache = NSCache<NSString, NSImage>()
@@ -113,6 +113,7 @@ final class ThumbnailCache {
         for size in sizes {
             cache.removeObject(forKey: makeKey(url: url, maxPixelSize: CGFloat(size)))
         }
+        DiskThumbnailCache.shared.invalidate(sourceURL: url)
         // V6.35.2: 主动删的也算 evict 统计 (现在 lock 原子)
         statsLock.withLock { $0.evicts += sizes.count }
     }
@@ -126,6 +127,7 @@ final class ThumbnailCache {
     func clearAll() {
         cache.removeAllObjects()
         sizeIndexLock.withLock { $0.removeAll() }
+        DiskThumbnailCache.shared.clear()
     }
 
     /// 命中率 (0.0 - 1.0) — 累计 hit / (hit + miss), miss==0 时返 1.0 (避免除零)

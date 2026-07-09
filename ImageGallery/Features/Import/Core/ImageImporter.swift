@@ -51,7 +51,7 @@ struct ImageImporter: @unchecked Sendable {
     /// V5.15: 进度回调签名 (current, total, inserted, failureCount)
     ///   current/total 跟踪文件索引（incl. unsupported skip）
     ///   inserted/failureCount 跟踪结果数——UI 显示更准
-    var onProgress: ((Int, Int, Int, Int) -> Void)? = nil
+    var onProgress: ((Int, Int, Int, Int, URL?) -> Void)? = nil
 
      let supportedExtensions: Set<String> = [
         "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp"

@@ -54,6 +54,9 @@ extension Logger {
     ///   Console.app 过滤 subsystem + category "importer" 可看
     nonisolated static let importer = Logger(subsystem: Log.subsystem, category: "importer")
 
+    /// Persistent thumbnail-cache lifecycle and bounded maintenance events.
+    nonisolated static let cache = Logger(subsystem: Log.subsystem, category: "cache")
+
     /// V6.95.1: Tag 颜色调色板计算
     ///   取代 Models/Tag.swift:45,62 的 ad-hoc os.Logger(subsystem: "ImageGallery", category: "Color")
     nonisolated static let color = Logger(subsystem: Log.subsystem, category: "color")

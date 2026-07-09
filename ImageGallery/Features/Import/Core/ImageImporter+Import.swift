@@ -61,7 +61,7 @@ extension ImageImporter {
         Logger.importer.debug("展开后共 \(allFiles.count, privacy: .public) 个文件")
 
         let total = allFiles.count
-        onProgress?(0, total, 0, 0)
+        onProgress?(0, total, 0, 0, allFiles.first)
 
         // V6.95.53 (V-8 P3): 2 阶段导入 - Phase 1 并发 IO (file copy + size + hash, background),
         //   Phase 2 串行 MainActor insert + save (SwiftData MainActor 隔离, 保留单 file save 粒度)
@@ -160,6 +160,8 @@ extension ImageImporter {
         // Phase 2: 串行 MainActor insert + save (保持原 importSingleImage 行为语义, 已 P5 dead code 清理删)
         // V6.175.2: prepared 拆 (index, prep, url, error) — index 是 allFiles 全局 index, onProgress 对应
         var inserted = 0
+        var importedURLs: [URL] = []
+        var skippedURLs: [URL] = []
         var failures: [(url: URL, error: Error)] = []
         for (index, prep, url, phase1Error) in prepared {
             if let error = phase1Error {
@@ -182,14 +184,17 @@ extension ImageImporter {
                     try modelContext.save()
                     Logger.importer.info("已导入: \(url.lastPathComponent, privacy: .public)")
                     inserted += 1
+                    importedURLs.append(url)
                 } catch {
                     Logger.importer.error("保存失败: \(error.localizedDescription, privacy: .public)")
                     failures.append((url, error))
                 }
+            } else {
+                skippedURLs.append(url)
             }
             // else: 不支持格式 = 跳过, 不算 inserted 不算 failure
             // V5.15: 传 4 参数 (current, total, inserted, failureCount)
-            onProgress?(index + 1, total, inserted, failures.count)
+            onProgress?(index + 1, total, inserted, failures.count, url)
         }
 
         // V4.36.x: 记录到最近导入——File > Open Recent 菜单显示
@@ -197,7 +202,12 @@ extension ImageImporter {
             RecentPhotosStore.shared.recordImports(allFiles)
         }
 
-        return ImportResult(inserted: inserted, failures: failures)
+        return ImportResult(
+            inserted: inserted,
+            failures: failures,
+            importedURLs: importedURLs,
+            skippedURLs: skippedURLs
+        )
     }
 }
 

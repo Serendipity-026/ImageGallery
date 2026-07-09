@@ -68,6 +68,7 @@ final class ImportViewModel {
     var importProgress: ImportProgress? = nil
     var importDuplicateCheck: ImageImporter.DuplicateCheckResult? = nil
     var pendingImportURLs: [URL] = []
+    var lastImportReport: ImportReport?
     // V6.96.10 (P0-3): 当前 import Task 引用 — cancelImport 用来中断跑了一半的导入
     //   之前 V6.28.1: Task 是 fire-and-forget,UI 无 cancel 入口
     //   改造: startImport/runImportWithDuplicateCheck 启动时存 Task,importPhotos 完成后清

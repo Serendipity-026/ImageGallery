@@ -90,17 +90,31 @@ final class RecycleBinService {
     ///         至少比之前 "DB delete 也成功 + file 已删" 干净, 现在是 "DB delete 没成 + file 已删"
     ///         用户看到 toast 后下次 emptyTrash 会重新尝试
     func purge(_ photo: Photo) {
+        let originalURL = photo.fileURL
+        let stagedURL: URL
         do {
-            try storage.delete(photoURL: photo.fileURL)
+            stagedURL = try storage.stageForDeletion(photoURL: originalURL)
         } catch {
             onError(error)
-            return  // V6.08: 文件没删成, 保留 DB 记录等下次重试
+            return
         }
         modelContext.delete(photo)
         let saved = modelContext.saveWithLog(onError: onError)
         if !saved {
-            // V6.458.2: rollback DB delete 意图, 保留 photo 记录供下次重试
             modelContext.rollback()
+            do {
+                try storage.restoreStagedDeletion(from: stagedURL, to: originalURL)
+            } catch {
+                onError(error)
+            }
+            return
+        }
+        do {
+            try storage.commitStagedDeletion(at: stagedURL)
+        } catch {
+            // The database no longer references this file. Leaving it in the
+            // staging directory is safe; a later maintenance pass may retry.
+            onError(error)
         }
     }
 

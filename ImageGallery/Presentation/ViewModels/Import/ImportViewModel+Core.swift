@@ -273,6 +273,7 @@ extension ImportViewModel {
     /// V6.28.1: currentFolder 走 core?.grid.currentFolder (Core 不再持该字段)
     /// V6.95.0: 改 async — importURLs 改 async (hash 计算卸 background task), 调用链全部 await
     func importPhotos(urls: [URL]) async {
+        let startedAt = Date()
         // V6.285 (P0 真 bug 诊断): 入口 log — 见到这一行 = checkDuplicatesAsync 跑完, 进入实际 import
         //   见到不 → runImportWithDuplicateCheck 的 check.hasDuplicates 走了 false 也没到, 多半 modelContext=nil 静默 return
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
@@ -284,13 +285,14 @@ extension ImportViewModel {
         let importer = ImageImporter(
             modelContext: modelContext,
             folder: core?.grid.currentFolder
-        ) { [weak self] current, total, inserted, failureCount in
+        ) { [weak self] current, total, inserted, failureCount, currentURL in
             Task { @MainActor in
                 guard let self else { return }
                 self.importProgress = ImportProgress(
                     current: current, total: total,
                     inserted: inserted, failureCount: failureCount,
-                    isImporting: true
+                    isImporting: true,
+                    currentFilename: currentURL?.lastPathComponent
                 )
                 if current >= total && total > 0 {
                     try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -302,6 +304,26 @@ extension ImportViewModel {
         }
         // V6.95.0: importURLs 改 async (hash 计算卸 background), await 不阻塞 main actor
         let result = await importer.importURLs(urls)
+        let failuresByURL = result.failures.reduce(into: [URL: String]()) {
+            $0[$1.url] = $1.error.localizedDescription
+        }
+        let importedURLs = Set(result.importedURLs)
+        let entries = urls.map { url -> ImportReport.Entry in
+            if let reason = failuresByURL[url] {
+                return .init(filename: url.lastPathComponent, outcome: .failed, reason: reason)
+            }
+            if importedURLs.contains(url) {
+                return .init(filename: url.lastPathComponent, outcome: .imported)
+            }
+            return .init(
+                filename: url.lastPathComponent,
+                outcome: .skipped
+            )
+        }
+        lastImportReport = ImportReport(startedAt: startedAt, entries: entries)
+        Logger.importer.info(
+            "Import session completed: imported=\(result.inserted, privacy: .public) skipped=\(result.skippedURLs.count, privacy: .public) failed=\(result.failureCount, privacy: .public)"
+        )
         if result.inserted > 0 && result.hasFailures {
             enqueueToastHandler(Copy.importedPartial(inserted: result.inserted, failed: result.failureCount), .info, .normal, nil)
         } else if result.inserted > 0 {

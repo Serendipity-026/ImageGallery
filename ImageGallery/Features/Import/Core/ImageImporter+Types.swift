@@ -26,6 +26,7 @@ struct ImportProgress: Equatable, Sendable {
     var inserted: Int = 0
     var failureCount: Int = 0
     var isImporting: Bool = false
+    var currentFilename: String? = nil
 
     /// V6.95.51 (P3 修): fraction 是真源, ContentView 改用 .fraction 读 (不再外部重算)
     /// V6.95.51 (P3 清理): 删 displayText + percentText 0 reader (V6.37.10 状态条改 inline 渲染, 不再调 .displayText)
@@ -36,12 +37,65 @@ struct ImportProgress: Equatable, Sendable {
     }
 }
 
+struct ImportReport: Identifiable, Equatable, Sendable {
+    enum Outcome: String, Sendable {
+        case imported
+        case skipped
+        case failed
+        case cancelled
+    }
+
+    struct Entry: Identifiable, Equatable, Sendable {
+        let id: UUID
+        let filename: String
+        let outcome: Outcome
+        let reason: String?
+
+        init(filename: String, outcome: Outcome, reason: String? = nil) {
+            id = UUID()
+            self.filename = filename
+            self.outcome = outcome
+            self.reason = reason
+        }
+    }
+
+    let id: UUID
+    let startedAt: Date
+    let finishedAt: Date
+    let entries: [Entry]
+
+    init(startedAt: Date, finishedAt: Date = Date(), entries: [Entry]) {
+        id = UUID()
+        self.startedAt = startedAt
+        self.finishedAt = finishedAt
+        self.entries = entries
+    }
+
+    var importedCount: Int { entries.count { $0.outcome == .imported } }
+    var skippedCount: Int { entries.count { $0.outcome == .skipped } }
+    var failedCount: Int { entries.count { $0.outcome == .failed } }
+}
+
 /// V5.13: 导入结果——inserted 数 + 失败列表
 /// - inserted: 成功导入数（含跳过的不支持格式——不算失败）
 /// - failures: (URL, Error) 对——调用方接 toast
 struct ImportResult: Sendable {
     let inserted: Int
     let failures: [(url: URL, error: Error)]
+    let importedURLs: [URL]
+    let skippedURLs: [URL]
+
+    init(
+        inserted: Int,
+        failures: [(url: URL, error: Error)],
+        importedURLs: [URL] = [],
+        skippedURLs: [URL] = []
+    ) {
+        self.inserted = inserted
+        self.failures = failures
+        self.importedURLs = importedURLs
+        self.skippedURLs = skippedURLs
+    }
 
     var hasFailures: Bool { !failures.isEmpty }
     var failureCount: Int { failures.count }

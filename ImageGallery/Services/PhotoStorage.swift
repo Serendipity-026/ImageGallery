@@ -22,8 +22,9 @@ nonisolated final class PhotoStorage: Sendable {
     /// Application Support/ImageGallery/Photos/ 目录
     /// 首次访问时自动创建（含父目录）
     let photosDirectory: URL
+    let deletionStagingDirectory: URL
 
-    nonisolated private init() {
+    nonisolated init(rootDirectory: URL? = nil) {
         // V6.20.3 (code audit fix #11): fallback 到 ~/Pictures 代替 force-unwrap
         //   之前 first! — sandbox/sandbox-disabled 异常场景 (CI / 自动化测试 / 文件系统损坏) 会 crash
         //   现在 fallback: Application Support → ~/Pictures → fatalError with clear msg
@@ -34,11 +35,17 @@ nonisolated final class PhotoStorage: Sendable {
         ).first
             ?? FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent("Pictures", isDirectory: true)
-        photosDirectory = appSupport
+        let root = rootDirectory ?? appSupport
             .appendingPathComponent("ImageGallery", isDirectory: true)
+        photosDirectory = root
             .appendingPathComponent("Photos", isDirectory: true)
+        deletionStagingDirectory = root
+            .appendingPathComponent("PendingDeletion", isDirectory: true)
         try? FileManager.default.createDirectory(
             at: photosDirectory, withIntermediateDirectories: true
+        )
+        try? FileManager.default.createDirectory(
+            at: deletionStagingDirectory, withIntermediateDirectories: true
         )
         // V6.95.53 (V-7 P4 高级 1): Time Machine opt-out
         //   之前: Photos/ 目录默认进 Time Machine — 10GB 库每次 Time Machine 全量备份
@@ -89,6 +96,31 @@ nonisolated final class PhotoStorage: Sendable {
         } catch {
             throw PhotoStorageError.deleteFailed(photoURL, error)
         }
+    }
+
+    /// Moves a managed file to an isolated staging directory. The returned URL
+    /// can be restored if the database transaction fails.
+    func stageForDeletion(photoURL: URL) throws -> URL {
+        try FileManager.default.createDirectory(
+            at: deletionStagingDirectory,
+            withIntermediateDirectories: true
+        )
+        let stagedURL = deletionStagingDirectory
+            .appendingPathComponent("\(UUID().uuidString)_\(photoURL.lastPathComponent)")
+        do {
+            try FileManager.default.moveItem(at: photoURL, to: stagedURL)
+            return stagedURL
+        } catch {
+            throw PhotoStorageError.deleteFailed(photoURL, error)
+        }
+    }
+
+    func restoreStagedDeletion(from stagedURL: URL, to originalURL: URL) throws {
+        try FileManager.default.moveItem(at: stagedURL, to: originalURL)
+    }
+
+    func commitStagedDeletion(at stagedURL: URL) throws {
+        try FileManager.default.removeItem(at: stagedURL)
     }
 
     /// 验证 Photos 目录可访问（启动时检查）

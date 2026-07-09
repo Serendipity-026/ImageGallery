@@ -1,0 +1,131 @@
+import AppKit
+import CryptoKit
+import Foundation
+import os
+
+/// Versioned, size-bucketed thumbnail cache stored in the user's Caches folder.
+/// The cache is disposable: failures are treated as misses and corrupt entries
+/// are removed automatically.
+nonisolated final class DiskThumbnailCache: @unchecked Sendable {
+    static let shared = DiskThumbnailCache()
+
+    private let rootDirectory: URL
+    private let lock = OSAllocatedUnfairLock(initialState: ())
+    private let fileManager: FileManager
+    private let byteLimit: Int
+
+    init(
+        rootDirectory: URL? = nil,
+        fileManager: FileManager = .default,
+        byteLimit: Int = 2 * 1024 * 1024 * 1024
+    ) {
+        self.fileManager = fileManager
+        self.byteLimit = byteLimit
+        let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? fileManager.temporaryDirectory
+        self.rootDirectory = rootDirectory
+            ?? caches.appendingPathComponent("ImageGallery/Thumbnails/v1", isDirectory: true)
+        try? fileManager.createDirectory(at: self.rootDirectory, withIntermediateDirectories: true)
+    }
+
+    func image(for sourceURL: URL, maxPixelSize: CGFloat) -> NSImage? {
+        lock.withLock {
+            let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
+            guard let image = NSImage(contentsOf: url) else {
+                try? fileManager.removeItem(at: url)
+                return nil
+            }
+            try? fileManager.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
+            return image
+        }
+    }
+
+    func store(_ image: NSImage, for sourceURL: URL, maxPixelSize: CGFloat) {
+        lock.withLock {
+            guard let tiff = image.tiffRepresentation,
+                  let representation = NSBitmapImageRep(data: tiff),
+                  let data = representation.representation(using: .png, properties: [:])
+            else { return }
+            let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
+            do {
+                try fileManager.createDirectory(
+                    at: url.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                try data.write(to: url, options: .atomic)
+                trimIfNeeded()
+            } catch {
+                Logger.imageIO.warning("Disk thumbnail cache write failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    func invalidate(sourceURL: URL) {
+        lock.withLock {
+            let prefix = sourceKey(sourceURL)
+            guard let enumerator = fileManager.enumerator(
+                at: rootDirectory,
+                includingPropertiesForKeys: nil
+            ) else { return }
+            for case let url as URL in enumerator where url.lastPathComponent.hasPrefix(prefix) {
+                try? fileManager.removeItem(at: url)
+            }
+        }
+    }
+
+    func clear() {
+        lock.withLock {
+            try? fileManager.removeItem(at: rootDirectory)
+            try? fileManager.createDirectory(at: rootDirectory, withIntermediateDirectories: true)
+            Logger.cache.info("Disk thumbnail cache cleared")
+        }
+    }
+
+    private func cacheURL(for sourceURL: URL, maxPixelSize: CGFloat) -> URL {
+        let bucket = Self.bucket(for: maxPixelSize)
+        return rootDirectory
+            .appendingPathComponent("\(bucket)", isDirectory: true)
+            .appendingPathComponent("\(sourceKey(sourceURL))-\(bucket).png")
+    }
+
+    private func sourceKey(_ url: URL) -> String {
+        let attributes = try? fileManager.attributesOfItem(atPath: url.path)
+        let modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        let size = attributes?[.size] as? NSNumber
+        let input = "\(url.standardizedFileURL.path)|\(modified)|\(size?.int64Value ?? 0)"
+        return SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func bucket(for size: CGFloat) -> Int {
+        if size <= 256 { return 256 }
+        if size <= 512 { return 512 }
+        return 1024
+    }
+
+    private func trimIfNeeded() {
+        guard let enumerator = fileManager.enumerator(
+            at: rootDirectory,
+            includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]
+        ) else { return }
+        var entries: [(URL, Int, Date)] = []
+        var total = 0
+        for case let url as URL in enumerator {
+            guard let values = try? url.resourceValues(
+                forKeys: [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+            ), values.isRegularFile == true else { continue }
+            let size = values.fileSize ?? 0
+            total += size
+            entries.append((url, size, values.contentModificationDate ?? .distantPast))
+        }
+        guard total > byteLimit else { return }
+        let originalTotal = total
+        for entry in entries.sorted(by: { $0.2 < $1.2 }) {
+            try? fileManager.removeItem(at: entry.0)
+            total -= entry.1
+            if total <= byteLimit * 9 / 10 { break }
+        }
+        Logger.cache.info(
+            "Disk thumbnail cache trimmed from \(originalTotal, privacy: .public) to \(total, privacy: .public) bytes"
+        )
+    }
+}

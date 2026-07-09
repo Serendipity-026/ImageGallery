@@ -24,7 +24,7 @@ enum ImageLoader {
     ///   V6.299 UserSettings.asyncThumbnailCache 字段驱动:
     ///   - true (默认): 大库/快设备, 后台解码, 滚动流畅
     ///   - false: 小库/旧设备, 同步解码, 避免 Task 调度抖动
-    static func loadImageAsync(
+    nonisolated static func loadImageAsync(
         at url: URL,
         maxPixelSize: CGFloat,
         useAsync: Bool = true
@@ -33,7 +33,6 @@ enum ImageLoader {
         if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
             return cached
         }
-
         // 2. 缓存未命中：根据 useAsync 选路径
         if useAsync {
             // V6.95.39 (comprehensive audit G.2 风险 1): 改 Task.detached → 结构化 Task
@@ -44,14 +43,36 @@ enum ImageLoader {
             //   (Data(contentsOf:) + ImageIO 都是同步调用, 取消感知需要 await 边界)
             //   但 caller 立即离开 + setState 不触发 + 旧 NSImage 走 ARC 释放, 已大幅减少浪费
             //   未来 V1.1+: loadImageSync 改 async + 内部 checkCancellation 才是真取消
-            return await Task(priority: .userInitiated) {
-                Self.loadImageSyncInternal(at: url, maxPixelSize: maxPixelSize)
+            return await Task.detached(priority: .userInitiated) {
+                if let diskImage = DiskThumbnailCache.shared.image(
+                    for: url,
+                    maxPixelSize: maxPixelSize
+                ) {
+                    ThumbnailCache.shared.set(
+                        diskImage,
+                        url: url,
+                        maxPixelSize: maxPixelSize
+                    )
+                    return diskImage
+                }
+                return Self.loadImageSyncInternal(at: url, maxPixelSize: maxPixelSize)
             }.value
         } else {
             // V6.312: 同步路径 — caller 线程直接解码 (旧设备兼容)
             //   优: 0 Task 调度, 0 异步 jitter
             //   劣: 主线程 200ms+ 阻塞 (大图 600px 解码)
             //   适用: 小库 (< 1000 张) / 旧 CPU (Intel Mac) / 用户主动关闭 async
+            if let diskImage = DiskThumbnailCache.shared.image(
+                for: url,
+                maxPixelSize: maxPixelSize
+            ) {
+                ThumbnailCache.shared.set(
+                    diskImage,
+                    url: url,
+                    maxPixelSize: maxPixelSize
+                )
+                return diskImage
+            }
             return Self.loadImageSyncInternal(at: url, maxPixelSize: maxPixelSize)
         }
     }
@@ -64,7 +85,7 @@ enum ImageLoader {
     ///   之后 thumbnail 大小调整 (例 200→400 重新解码), 走 ImageIO 内部 cache, 0 重新解码
     ///   收益: 同 url 多次访问 (thumbnail 200 + 大图 1000) 第二次 0 解码成本
     ///   跟 macOS Photos 真版 ImageIO pipeline 范式一致
-    private static func loadImageSyncInternal(at url: URL, maxPixelSize: CGFloat) -> NSImage? {
+    nonisolated private static func loadImageSyncInternal(at url: URL, maxPixelSize: CGFloat) -> NSImage? {
         // V6.357 (E 性能 #1 — ImageIO 修正): 改 CGImageSourceCreateWithData → CGImageSourceCreateWithURL
         //   之前: Data(contentsOf: url) 同步读整个文件 → CGImageSourceCreateWithData(data, nil)
         //   问题: 20MB JPEG 加载 200px thumbnail 时, 整个文件读进内存 (20MB 分配) 才解码
@@ -133,6 +154,7 @@ enum ImageLoader {
         //   - 实际尺寸更准 → 400MB 容纳 ~280 张 (真实数, 之前被骗)
         let actualCost = cgImage.width * cgImage.height * 4  // RGBA
         ThumbnailCache.shared.set(image, url: url, maxPixelSize: maxPixelSize, cost: actualCost)
+        DiskThumbnailCache.shared.store(image, for: url, maxPixelSize: maxPixelSize)
 
         return image
     }
@@ -151,7 +173,7 @@ enum ImageLoader {
     ///   12 IO fd < 256 macOS soft limit, 0 fd OOM 风险
     ///   性能: 50 URL warmup 0.5s (V6.316 base) → ~0.35s (~1.4x 提速)
     ///   trade-off: 内存峰值 8MB × 1.5 = 12MB (~50% 提升, 仍在 50MB warmup 内存预算内)
-    static func warmupThumbnails(urls: [URL], maxPixelSize: CGFloat) async {
+    nonisolated static func warmupThumbnails(urls: [URL], maxPixelSize: CGFloat) async {
         // V6.22.0: inner batch 4 — 4 并发 task 平衡速度 + 内存
         //   50 URLs × ~2MB = ~100MB 解码峰值, 4 task 让 4 × 2MB = 8MB 峰值
         let innerBatchSize = 4
