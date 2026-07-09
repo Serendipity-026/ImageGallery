@@ -33,6 +33,12 @@ import AppKit
 import UniformTypeIdentifiers
 
 struct PhotoGridView: View {
+    final class CellFramesCache {
+        var frames: [CellFrame] = []
+        var key: Int = 0
+        var isValid = false
+    }
+
     // SwiftData
     @Environment(\.modelContext) private var modelContext
     // V6.409: 删 3 @Query (allPhotos/folders/allTags) 改用 model.grid cache
@@ -156,15 +162,7 @@ struct PhotoGridView: View {
     //   折叠的段 ID 集合, parent ForEach 跳过 masonryRowsView (整段隐藏)
     //   session 状态, 不持久化 (Photos Days 视图也只在 session 内保留)
     @State var collapsedGroups: Set<String> = []
-    // V6.38.2 (P0 perf): computeCellFrames cache — GeometryReader 内 O(n) 重算避免
-    //   之前每次 GeometryReader 求值 (window resize / zoom / sidebar 显隐 / view mode 切换)
-    //   都跑 1000+ photos + GridLayout.computeRows + CGRect alloc = ~3000 ops
-    //   现在 cache hit: O(1). Invalidation: layout 参数 + photos.count + cachedDateGroups.count 变化
-    // V6.96.36: 3 个 cache 字段改 internal — 跨 extension file (PhotoGridView+CellFrames.swift) 访问
-    //   跟 V6.96.33.2 navTick/importTick 范式一致
-    @State var cachedCellFrames: [CellFrame] = []
-    @State var cachedCellFramesKey: Int = 0
-    @State var cellFramesCacheValid: Bool = false
+    @State var cellFramesCache = CellFramesCache()
     // V5.61-1: 滚动位置——.scrollPosition(id:) 绑定, SwiftUI 自动追踪顶部可见 item
     //   onAppear 初始化为 scrollAnchorPhotoID (从 ContentView 传, 来自 model.UserDefaults)
     //   onChange 自动回调 onScrollAnchorChange 写回 model

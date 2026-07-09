@@ -7,8 +7,6 @@
 //    - 134 行 computeCellFrames (含 date grouped + flat 双路径)
 //    - 28 行 cellFramesCacheKey (10 维 hash 签名)
 //
-//  3 个 @State cache 字段 (cross-file extension 必须 internal, 跟 V6.96.33.2 navTick 范式)
-//
 //  V6.38.2 (P0 perf): computeCellFrames cache — GeometryReader 内 O(n) 重算避免
 //    之前每次 GeometryReader 求值 (window resize / zoom / sidebar 显隐 / view mode 切换)
 //    都跑 1000+ photos + GridLayout.computeRows + CGRect alloc = ~3000 ops
@@ -43,8 +41,8 @@ extension PhotoGridView {
             cellSpacing: cellSpacing,
             gridPadding: gridPadding
         )
-        if cellFramesCacheValid && key == cachedCellFramesKey {
-            return cachedCellFrames
+        if cellFramesCache.isValid && key == cellFramesCache.key {
+            return cellFramesCache.frames
         }
 
         var result: [CellFrame] = []
@@ -109,26 +107,12 @@ extension PhotoGridView {
                 y += row.rowHeight + rowSpacing
             }
         }
-        // V6.166.31.6 (P0 warning 修复, 2026-07-07): 修 "Modifying state during view update" 警告
-        //   之前: 同步写 3 个 @State 字段 (cachedCellFrames / cachedCellFramesKey / cellFramesCacheValid)
-        //         body 求值期间调 computeCellFrames → 内部写 @State → SwiftUI 报 "Modifying state during view update"
-         // 警告: undefined behavior (state 改了但 view 还在求值中, 下次求值可能拿错 cache)
-        //   修法: DispatchQueue.main.async 延迟到下个 main runloop 写 cache
-        //         - 跳出当前 body 求值 stack, 下一个 tick 写 @State, SwiftUI 不再警告
-        //         - 0 业务影响: 第一次 computeCellFrames 返回 result (业务上等价, SwiftUI 不会画 2 次)
-        //                       下次同 key 调 computeCellFrames 时 cache 仍未生效 (异步没跑完) → 再算一次
-        //                       再下次 cache hit — 总重算次数从 (cache miss 1 次) 变成 (cache miss 2 次), 0 视觉差异
-        //                       大 grid (3033 张) 走 1 次重算 ~5-10ms, 走 2 次 ~10-20ms, 用户感知不到
-        //   行为兼容: cache miss 一次 → 立即返回 → SwiftUI 画 1 帧 → 下个 runloop 写 cache → 下次 cache hit
-        //   备选方案: 把 3 个 cache 字段从 @State 改 struct 内部 (不需要 reactive) — 拒绝, 跨 extension file 改造大
-        //   备选方案: 改用 .onAppear / .task(id:) 异步算 cache — 拒绝, 改面比 DispatchQueue 更大
-        let resultToReturn = result
-        DispatchQueue.main.async { [self] in
-            cachedCellFrames = result
-            cachedCellFramesKey = key
-            cellFramesCacheValid = true
-        }
-        return resultToReturn
+        // Cache box is reference state; mutating it does not invalidate the SwiftUI
+        // view tree, so this stays safe inside GeometryReader/body evaluation.
+        cellFramesCache.frames = result
+        cellFramesCache.key = key
+        cellFramesCache.isValid = true
+        return result
     }
 
     /// V6.38.2: cellFrames cache key — 5 layout 参 + photos.count + cachedDateGroups.count + layoutMode + sortOption
