@@ -26,7 +26,8 @@ import SwiftUI
 
 extension SidebarView {
     var sidebarContent: some View {
-        List(selection: $selection) {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
             // V4.1.0 重构: 5 段清晰分层（Photos.app 风格）
             //   1. 我的图馆（含智能项 + 智能文件夹）
             //   2. 我的文件夹
@@ -97,6 +98,7 @@ extension SidebarView {
                     SidebarFooterButton(action: onCreateSmartFolder) {
                         Label(Copy.sidebarNewSmartFolder, systemImage: IconNames.sparkles)
                     }
+                    .accessibilityLabel(Copy.sidebarNewSmartFolder)
                 } label: {
                     SidebarSectionHeader(Copy.sidebarSectionSmartFolders, isExpanded: $isSmartFoldersExpanded)
                 }
@@ -116,6 +118,7 @@ extension SidebarView {
                     } label: {
                         Label(Copy.newFolder, systemImage: IconNames.plusCircle)
                     }
+                    .accessibilityLabel(Copy.newFolder)
                 } label: {
                     SidebarSectionHeader(Copy.sidebarSectionFolders, isExpanded: $isFoldersExpanded)
                 }
@@ -150,18 +153,18 @@ extension SidebarView {
                 } label: {
                     Label(Copy.newTag, systemImage: IconNames.plusCircle)
                 }
+                .accessibilityLabel(Copy.newTag)
             } label: {
                 SidebarSectionHeader(Copy.sidebarSectionTags, isExpanded: $isTagsExpanded)
             }
 
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }  // 2026-06-29: 最近删除 已内嵌到 "更多项目" DisclosureGroup 内部, 此处不重复
 
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-        .listRowSeparator(.hidden)
         // V6.95.10 (V-4 P2 T12): 一次性回填 — 旧数据 order 全 0 时按 createdAt 顺序赋值
         //   V6.68/V6.75 教训: 不用 custom migration stage, 改 runtime 回填 (SwiftData 自动持久化)
-        .onAppear { backfillSortOrderIfNeeded() }
+        .onAppear { scheduleBackfillSortOrderIfNeeded() }
         // V6.95.8.3 (V-5 T9): macOS 删 .listSectionSpacing — iOS-only API
         //   SwiftUI 源码 @available(macOS, unavailable) — macOS 完全不可用
         //   之前 3 次 hotfix (.md / .standard / .default) 都错 — API 本身 macOS 不存在
@@ -190,6 +193,12 @@ extension SidebarView {
             TextField(Copy.tagNamePlaceholder, text: $newTagName)
             Button(Copy.cancel, role: .cancel) {}
             Button(Copy.create) { createTag() }
+        }
+    }
+
+    func scheduleBackfillSortOrderIfNeeded() {
+        Task { @MainActor in
+            backfillSortOrderIfNeeded()
         }
     }
 }

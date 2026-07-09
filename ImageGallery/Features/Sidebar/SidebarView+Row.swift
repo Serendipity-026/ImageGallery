@@ -38,8 +38,16 @@ extension SidebarView {
             count: count,
             isSelected: selection == target,
             subtitle: subtitle,
-            action: { selection = target }
+            action: { scheduleSelection(target) }
         )
         .tag(target)
+    }
+
+    @MainActor
+    func scheduleSelection(_ target: SidebarSelection) {
+        guard selection != target else { return }
+        Task { @MainActor in
+            selection = target
+        }
     }
 }

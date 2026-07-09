@@ -43,7 +43,7 @@ extension SidebarView {
         //   范式: 跟 V6.388 SidebarView+CRUD moveFolders/moveTags 同 [weak model] 范式 1:1 (复用 .reorder enum)
         //   修复 0 业务变化: backfill 业务 0 变化 (order 修正 0 变化)
         var folderBackfilled = false
-        if folders.allSatisfy({ $0.order == 0 }) {
+        if !folders.isEmpty, folders.allSatisfy({ $0.order == 0 }) {
             let sortedFolders = folders.sorted { $0.createdAt < $1.createdAt }
             for (index, folder) in sortedFolders.enumerated() {
                 folder.order = index
@@ -52,7 +52,7 @@ extension SidebarView {
         }
         // Tag: 同模式
         var tagBackfilled = false
-        if tags.allSatisfy({ $0.order == 0 }) {
+        if !tags.isEmpty, tags.allSatisfy({ $0.order == 0 }) {
             let sortedTags = tags.sorted { $0.createdAt < $1.createdAt }
             for (index, tag) in sortedTags.enumerated() {
                 tag.order = index
