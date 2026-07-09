@@ -9,10 +9,18 @@ import os
 nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     static let shared = DiskThumbnailCache()
 
+    private struct TrimState {
+        var writesSinceTrim = 0
+        var lastTrimDate = Date()
+        var isTrimming = false
+    }
+
     private let rootDirectory: URL
-    private let lock = OSAllocatedUnfairLock(initialState: ())
+    private let trimState = OSAllocatedUnfairLock(initialState: TrimState())
     private let fileManager: FileManager
     private let byteLimit: Int
+    private let trimWriteInterval = 50
+    private let trimTimeInterval: TimeInterval = 30
 
     init(
         rootDirectory: URL? = nil,
@@ -29,56 +37,53 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     }
 
     func image(for sourceURL: URL, maxPixelSize: CGFloat) -> NSImage? {
-        lock.withLock {
-            let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
-            guard let image = NSImage(contentsOf: url) else {
-                try? fileManager.removeItem(at: url)
-                return nil
-            }
-            try? fileManager.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
-            return image
+        let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
+        guard let image = NSImage(contentsOf: url) else {
+            try? fileManager.removeItem(at: url)
+            return nil
         }
+        try? fileManager.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
+        return image
     }
 
     func store(_ image: NSImage, for sourceURL: URL, maxPixelSize: CGFloat) {
-        lock.withLock {
-            guard let tiff = image.tiffRepresentation,
-                  let representation = NSBitmapImageRep(data: tiff),
-                  let data = representation.representation(using: .png, properties: [:])
-            else { return }
-            let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
-            do {
-                try fileManager.createDirectory(
-                    at: url.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-                try data.write(to: url, options: .atomic)
-                trimIfNeeded()
-            } catch {
-                Logger.imageIO.warning("Disk thumbnail cache write failed: \(error.localizedDescription, privacy: .public)")
-            }
+        guard let tiff = image.tiffRepresentation,
+              let representation = NSBitmapImageRep(data: tiff),
+              let data = representation.representation(using: .png, properties: [:])
+        else { return }
+        let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
+        do {
+            try fileManager.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try data.write(to: url, options: .atomic)
+            trimIfNeededThrottled()
+        } catch {
+            Logger.imageIO.warning("Disk thumbnail cache write failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
     func invalidate(sourceURL: URL) {
-        lock.withLock {
-            let prefix = sourceKey(sourceURL)
-            guard let enumerator = fileManager.enumerator(
-                at: rootDirectory,
-                includingPropertiesForKeys: nil
-            ) else { return }
-            for case let url as URL in enumerator where url.lastPathComponent.hasPrefix(prefix) {
-                try? fileManager.removeItem(at: url)
-            }
+        let prefix = sourceKey(sourceURL)
+        guard let enumerator = fileManager.enumerator(
+            at: rootDirectory,
+            includingPropertiesForKeys: nil
+        ) else { return }
+        for case let url as URL in enumerator where url.lastPathComponent.hasPrefix(prefix) {
+            try? fileManager.removeItem(at: url)
         }
     }
 
     func clear() {
-        lock.withLock {
-            try? fileManager.removeItem(at: rootDirectory)
-            try? fileManager.createDirectory(at: rootDirectory, withIntermediateDirectories: true)
-            Logger.cache.info("Disk thumbnail cache cleared")
+        try? fileManager.removeItem(at: rootDirectory)
+        try? fileManager.createDirectory(at: rootDirectory, withIntermediateDirectories: true)
+        trimState.withLock {
+            $0.writesSinceTrim = 0
+            $0.lastTrimDate = Date()
+            $0.isTrimming = false
         }
+        Logger.cache.info("Disk thumbnail cache cleared")
     }
 
     private func cacheURL(for sourceURL: URL, maxPixelSize: CGFloat) -> URL {
@@ -100,6 +105,26 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         if size <= 256 { return 256 }
         if size <= 512 { return 512 }
         return 1024
+    }
+
+    private func trimIfNeededThrottled() {
+        let shouldTrim = trimState.withLock { state in
+            state.writesSinceTrim += 1
+            guard !state.isTrimming else { return false }
+            let now = Date()
+            guard state.writesSinceTrim >= trimWriteInterval
+                    || now.timeIntervalSince(state.lastTrimDate) >= trimTimeInterval
+            else { return false }
+            state.writesSinceTrim = 0
+            state.lastTrimDate = now
+            state.isTrimming = true
+            return true
+        }
+        guard shouldTrim else { return }
+        trimIfNeeded()
+        trimState.withLock {
+            $0.isTrimming = false
+        }
     }
 
     private func trimIfNeeded() {
