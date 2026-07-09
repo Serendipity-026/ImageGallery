@@ -198,14 +198,7 @@ struct ContentView: View {
     //   跟 V6.154 MainSplitView 改 showingFilter/sortFieldRow internal 同 pattern
     //   撤回, 保留在 ContentView 内——20 行不值得做跨文件重构
     var body: some View {
-        // V6.166.19 (P0 fix, 2026-07-06): 同步推 model.grid cache (sidebar libraryStats 依赖)
-        //   ContentView 持有 @Query allPhotos/folders/allTags/smartFolders, body 求值时将这些 raw 推 model.grid
-        //   @ObservationIgnored 字段不触发 SwiftUI observation, 但 PhotoGridView 用 own @Query 作 source (V6.166.19)
-        //   跟这里 push cache 0 时序依赖 — PhotoGridView 不再依赖 ContentView.body 顶部 push 时机.
-        //   删 V6.166.18 NotificationCenter.default.post (早 post 在 child view subscribe publisher 之前, publisher 冷启动丢消息, 实际 0 效用)
-        // V6.458 旧链 (init sync + sync post 4 重保险) 在 V6.166.19 已彻底回滚 — 见 PhotoGridView.swift V6.166.19 注释
-        let _ = (model.grid.allPhotos = allPhotos, model.grid.folders = folders, model.grid.allTags = allTags, model.grid.smartFoldersCache = smartFolders)
-        return bodyContent
+        bodyContent
             // V6.P4.2 (Phase 4 import 打磨, 2026-07-07): import 时 NSWindow title 显示进度
             //   范式: macOS 真版 (Mail.app download count / Photos import count / Transfer 进度) 在 window title 显示进度
             //         — 用户切到其他 app 仍能看到 (notification 区域可能错过)

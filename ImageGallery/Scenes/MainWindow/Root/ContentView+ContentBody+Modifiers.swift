@@ -311,30 +311,13 @@ extension View {
             //   修: 跟 ⌘N hidden button / SidebarView "+" 按钮同路径 — 弹 alert dialog
             //   同时清空 model.grid.newFolderName (跟 SidebarView L188 同步, 避免上次 name 残留)
             
-            // V6.95.1 (Part 6): 删 onChange(of: showDetail) + onChange(of: selection.hasSelection) 注释
-            //   详情面板 toggle 路径在主窗口整体移除, showDetail 参数已无, onChange 监听目标也消失
-            // V6.423 (bug fix, 2026-07-05): @Query cache 同步推 model.grid, 不再依赖 .task 异步
-            //   根因: V6.287 用户 log + 注释明确写 ".task 在 ContentView 首次 attach (NSOpenPanel.runModal 后) 不触发"
-            //     后果: model.grid.allPhotos 永远是默认值 [] (跨 launch session 持久, @ObservationIgnored)
-            //           PhotoGridView.onAppear → recomputePhotos() 用 [] 算 → photos = [] → 显示"还没有图片"空状态
-            //           重启前 import 的 photo 实际存在 (SwiftData @Model 持久化 OK), 但 grid view 拿不到
-            //   修法: 把 model.grid.allPhotos/folders/allTags 推送从 .task (async) 改成 .onAppear (sync)
-            //         .task 仍保留做耗时操作 (warmupRecentThumbnails / uitestAutoImportIfNeeded)
-            //         .onAppear 是同步回调, SwiftUI 100% 触发, 即使后续 view 被重建也再触发
-            //   行为 0 改 (只挪执行时机): warmup 还在 .task 异步跑, sync 推送更早完成
+            // Sync SwiftData @Query snapshots into model.grid outside body evaluation.
+            // These fields are @ObservationIgnored, so grid refresh is signaled explicitly.
             .onAppear {
                 model.grid.allPhotos = allPhotos
                 model.grid.folders = folders
                 model.grid.allTags = allTags
-                // V6.452 (bug fix, 2026-07-06): onAppear 末尾 post .gridModelDidChange
-                //   根因: 重启 app 时, SwiftData 持久 store 同步 fetch, @Query 在 body 第一次求值时已是终态 3033
-                //         → ContentView.modelStateSync.onChange(of: allPhotos) 不触发 (因为没 '变化')
-                //         → .gridModelDidChange notification 没人发
-                //         → PhotoGridView.onReceive(.gridModelDidChange) 永远等不到启动后第一次
-                //         → photos 保持 [] → 显示空状态
-                //   修法: onAppear 末尾显式 post 一次, 触发 PhotoGridView.onReceive 重算
-                //   跟 V6.424 (写操作后 post) 同模式, V6.452 补启动场景
-                //   Self.postGridChanged() 是 ContentView+LifecycleHooks.swift 抽的 static helper
+                model.grid.smartFoldersCache = smartFolders
                 Self.postGridChanged()
             }
             // V6.166.34.7: 改回 .task {} 无 priority — Swift 6 strict mode 推断 .task(priority:_:) 为 Foundation Task.init
