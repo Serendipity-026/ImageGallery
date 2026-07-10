@@ -68,7 +68,7 @@ struct PhotosMainContentView: View {
                 model.grid.handleDelete()
             },
             onRevealInFinder: { photo in
-                NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                PhotosFinderRevealAction.reveal(photo.fileURL)
             }
         )
     }

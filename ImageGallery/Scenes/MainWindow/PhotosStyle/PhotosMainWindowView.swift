@@ -87,8 +87,6 @@ struct PhotosMainWindowView: View {
 
     private func revealSelectionInFinder() {
         let urls = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos).map(\.fileURL)
-        if !urls.isEmpty {
-            NSWorkspace.shared.activateFileViewerSelecting(urls)
-        }
+        PhotosFinderRevealAction.reveal(urls)
     }
 }
