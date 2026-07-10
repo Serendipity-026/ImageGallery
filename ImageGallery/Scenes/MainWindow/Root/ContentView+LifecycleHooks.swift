@@ -56,14 +56,13 @@ extension View {
     func appLifecycleHooks(
         sidebarSelection: SidebarSelection?,
         viewModeRaw: String,
-        onAppear: @escaping () -> Void,
-        onSidebarSelectionChange: @escaping (SidebarSelection?) -> Void
+        actions: MainWindowLifecycleActions
     ) -> some View {
         self
-            .onAppear { onAppear() }
+            .onAppear { actions.appear() }
             // V3.6.13: viewModeRaw 通过 computed property 自动响应 AppStorage 变化
             .onChange(of: viewModeRaw) { _, _ in }
-            .onChange(of: sidebarSelection) { _, new in onSidebarSelectionChange(new) }
+            .onChange(of: sidebarSelection) { _, new in actions.sidebarSelectionChange(new) }
     }
 
     /// V6.95.53.21 (P5+1 hotfix #21): 拆 14 .onReceive + 1 .onChange 到 notificationHandlers helper

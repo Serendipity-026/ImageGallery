@@ -63,45 +63,11 @@ extension View {
                 // P3-9: 删 thumbnailSize + sortOption 传参 — appLifecycleHooks 不再用
                 sidebarSelection: sidebarSelection,
                 viewModeRaw: settings.viewModeRaw,
-                onAppear: {
-                    // V6.96.35.3 (阶段 3 P0-4, sidebar selection 启动恢复): 接通 onRestoreSelection return 值
-                    //   之前 V5.59.2 / V6.118 / V6.130: plumbing 完整, 但 L232 _ = actions.onRestoreSelection() return 吞
-                    //   改: 捕获 return 值, 启动时写 model.sidebarSelection
-                    //   走 V6.96.17 goBack/goForward 同 isNavigating flag pattern (onChange 见 true 不推 backStack)
-                    //   serialize + clearSelection 仍 fire, 幂等 (写回 UserDefaults 同 key + selection 空 0 删)
-                    if let restored = actions.onRestoreSelection() {
-                        model.isNavigating = true
-                        model.sidebarSelection = restored
-                        model.isNavigating = false
-                    }
-                    if !hasPurgedExpiredTrash.wrappedValue {
-                        hasPurgedExpiredTrash.wrappedValue = true
-                        actions.onPurgeExpiredTrashOnStartup()
-                    }
-                    actions.onCheckStorage()
-                    // V6.95.53 (V-7.5 扩展): 消费 URL scheme pending photo ID
-                    //   在 onCheckStorage 之后跑 (此时 modelContext + grid.visiblePhotos 已就绪)
-                    //   one-shot: model 内删 UserDefaults key, 避免下次启动重复消费
-                    actions.onConsumePendingPhotoId()
-                    // V6.139: 旧 defaultImportLocation → bookmark 迁移失败检测
-                    //   跟 onConsumePendingPhotoId 同钩子 (ContentView onAppear)
-                    //   失败时弹 toast + 重置 settings.legacyMigrationFailed=false
-                    actions.onCheckLegacyMigrationFailed()
-                    // P3-4: 删 onMigrateFavoriteToRating() 调用 — 启动幂等 no-op
-                },
-                onSidebarSelectionChange: { new in
-                    _ = actions.onSerializeSidebarSelection(new)
-                    actions.onClearSelectionOnFilterChange()
-                    // V6.96.17 (P0-2): 主动切 sidebar 推 history — back/forward button 数据源
-                    //   goBack/goForward 内部设 isNavigating=true, onChange 见 true 不推 (避免双向累加)
-                    //   用户主动切: isNavigating=false → pushSidebarHistory
-                    //     - new 非 nil 推 backStack, 清 forwardStack (新方向历史)
-                    //     - new nil: 切到根 (SidebarSelection nil), 也推 history
-                    //   行为 0 冲突: pushSidebarHistory 不动 sidebarSelection, 只动 2 个栈
-                    if !model.isNavigating {
-                        model.pushSidebarHistory(new)
-                    }
-                }
+                actions: .make(
+                    model: model,
+                    hasPurgedExpiredTrash: hasPurgedExpiredTrash,
+                    bodyActions: actions
+                )
             )
             .gridInputHandling(
                 // V6.28: canPrev/canNext/singleSelectedPhoto 在 model.grid
