@@ -34,10 +34,6 @@ extension ContentView {
     var bodyContent: some View {
         ZStack {
             mainLayout
-            // V6.124 (a11y P0-c): app-level landmark
-            //   跟 .navigationTitle 配合, VoiceOver 进 app 朗读 "图库, 全部, 标题" 1 次
-            //   0 屏蔽 child focus (MainLayoutView / MainSplitView / PhotoGridView 内部 a11y 不受影响)
-            .accessibilityLabel(Copy.a11yAppLabel)
             // V6.33.1: Dynamic Type 注入 — 用户选的 fontScale 走 .dynamicTypeSize 环境
             //   只影响用 semantic font 的 view (V6.34 慢慢把 Typography 迁 semantic)
             .environment(\.dynamicTypeSize, (FontScale(rawValue: model.settings.fontScale) ?? .default).dynamicTypeSize)

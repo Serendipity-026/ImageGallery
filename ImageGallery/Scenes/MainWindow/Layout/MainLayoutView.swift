@@ -157,11 +157,5 @@ struct MainLayoutView<PathBar: View, Split: View>: View {
         //   原因: immersivePhoto/visiblePhotos 字段都被删, snapshot 也失去意义
         //   沉浸态搬到 NavigationSplitView 之后, snapshot 由 caller (ContentView+MainSplitPane) 接管
         //   Photos 真版: NavigationStack path 直接驱动 .navigationDestination, 不需 snapshot
-        // V6.125 (R-13 a11y P1): 整体 a11y landmark
-        //   .contain 保留子元素 focus (sidebar / 网格 / detail 仍可单独 focus)
-        //   .isHeader — 视作整体内容容器
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.a11yLayoutLabel)
-        .accessibilityAddTraits(.isHeader)
     }
 }

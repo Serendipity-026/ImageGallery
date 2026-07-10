@@ -19,7 +19,6 @@
 //
 
 import Foundation
-import AppKit
 import SwiftUI
 
 extension ContentView {
@@ -68,64 +67,11 @@ extension ContentView {
     //         onNavigate: { target in
     @ViewBuilder
     var pathBarPane: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Spacer(minLength: 12)
-
-                contentSearchField
-                    .frame(width: 320)
-                    .padding(.trailing, 16)
-            }
-            .padding(.vertical, 6)
-            .background(Color(nsColor: .windowBackgroundColor))
-
-            // V4.36.x: 工具栏筛选按钮激活时显示 chip 行。
-            // 仅 filterState.isActive 时返回 ActiveFiltersBar（内部 EmptyView 早返）。
-            ActiveFiltersBar(
-                filterState: bindableModel.filterState,
-                allFolders: folders,
-                allTags: allTags
-            )
-        }
-    }
-
-    private var contentSearchField: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 12, weight: .regular))
-                .foregroundStyle(.secondary)
-
-            TextField(Copy.searchPlaceholder, text: Bindable(model.grid).searchText)
-                .textFieldStyle(.plain)
-                .font(.system(size: 13))
-                .focused($isSearchFocused)
-                .onSubmit {
-                    model.grid.recordRecentSearch(model.grid.searchText)
-                }
-
-            if !model.grid.searchText.isEmpty {
-                Button {
-                    model.grid.searchText = ""
-                } label: {
-                    Image(systemName: IconNames.xmarkCircleFill)
-                        .font(.system(size: 12, weight: .regular))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(Copy.clearRecentSearches)
-            }
-        }
-        .padding(.horizontal, 9)
-        .frame(height: 28)
-        .background(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor))
+        ActiveFiltersBar(
+            filterState: bindableModel.filterState,
+            allFolders: folders,
+            allTags: allTags
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .stroke(Color(nsColor: .separatorColor).opacity(0.35), lineWidth: 0.5)
-        )
-        .help(Copy.searchHelpSyntax)
     }
 
     // MARK: - 3 pane (V4.10.0 mainSplitPane + sidebarPane + gridPane)

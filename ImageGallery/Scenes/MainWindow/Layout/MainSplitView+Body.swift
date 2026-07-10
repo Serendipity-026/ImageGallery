@@ -83,9 +83,9 @@ extension MainSplitView {
         .onPreferenceChange(SidebarWidthKey.self) { width in
             scheduleSidebarWidthPersistence(width)
         }
-        // Keep window toolbar ownership out of this SwiftUI view tree; toolbar UI
-        // should return through an AppKit window controller, not a background
-        // NSViewRepresentable that mutates `window.toolbar`.
+        // Keep window toolbar ownership out of this SwiftUI view tree; SwiftUI's
+        // AppKit toolbar bridge can duplicate restored NSToolbarItems on launch.
+        // See V6.461/V6.464 crash hardening notes in ImageGalleryApp+Body.swift.
         // Accept Finder file drops while avoiding self-drag import feedback.
         .dropDestination(for: URL.self) { urls, _ in
             // 调用原 onDrop callback 处理
