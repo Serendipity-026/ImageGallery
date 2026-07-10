@@ -58,6 +58,12 @@ extension View {
         actions: BodyActions
         // P3-4: 删 onMigrateFavoriteToRating 参数 — Photo.migrateFavoriteToRating 静态方法已删
     ) -> some View {
+        let inputActions = MainWindowInputActions.make(
+            model: model,
+            selection: selection,
+            bodyActions: actions
+        )
+
         return self
             .appLifecycleHooks(
                 // P3-9: 删 thumbnailSize + sortOption 传参 — appLifecycleHooks 不再用
@@ -70,38 +76,11 @@ extension View {
                 )
             )
             .gridInputHandling(
-                // V6.28: canPrev/canNext/singleSelectedPhoto 在 model.grid
-                // V6.151: 11 callback 走 actions.X — V6.130 拆 BodyActions struct 后漏改
-                //   之前 30 callback 是 contentBodyModifiers parameter, V6.130 收 1 个 actions 参数
-                //   漏改 gridInputHandling + KeyboardShortcutsConfig + batchActionDialogs + notificationHandlers
-                //   4 个 call site, 共 27 行, 跟 V6.150 ContentView+Sheets.swift 漏 2 symbol 同 pattern
-                canPrev: model.grid.canPrev,
-                canNext: model.grid.canNext,
-                hasSelection: !selection.isEmpty,
-                onDelete: actions.onDelete,
-                onPrev: actions.onPrev,
-                onNext: actions.onNext,
-                onEscape: actions.onSelectionEscape,
-                onSelectAll: actions.onSelectAll,
-                onZoomIn: actions.onZoomIn,
-                onZoomOut: actions.onZoomOut,
-                hasSelectedPhoto: model.grid.singleSelectedPhoto != nil,
-                onSpace: actions.onSpace,
-                onResetZoom: actions.onResetZoom,
-                onExport: actions.onExport,
-                onReturn: actions.onReturn
+                actions: inputActions
             )
             .contentKeyboardShortcuts(
                 // V6.95.24 (V-6 P1 T10): 11 闭包 → 1 config struct, 默认空实现走 default.
-                config: KeyboardShortcutsConfig(
-                    onImport: actions.onImport,
-                    onNewFolder: actions.onNewFolder,
-                    onResetFilters: actions.onResetFilters,
-                    onCopy: actions.onCopy,
-                    onToggleSortDirection: actions.onToggleSortDirection,
-                    onToggleSidebar: actions.onToggleSidebar,
-                    onSetRating: actions.onSetRating
-                )
+                config: inputActions.keyboardShortcutsConfig
             )
             .batchActionDialogs(
                 // V6.28: batch delete / new folder / empty trash 都在 model.grid
