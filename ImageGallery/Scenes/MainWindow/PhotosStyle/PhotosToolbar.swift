@@ -13,12 +13,7 @@ struct PhotosToolbar: View {
     let title: String
     let selectedCount: Int
     let isInDuplicatesMode: Bool
-    let onSearchSubmit: (String) -> Void
-    let onMergeDuplicates: () -> Void
-    let onRevealInFinder: () -> Void
-    let onRotateLeft: () -> Void
-    let onRotateRight: () -> Void
-    let onMarkup: () -> Void
+    let actions: PhotosToolbarActions
 
     @State private var showingFilter = false
 
@@ -53,7 +48,7 @@ struct PhotosToolbar: View {
             PhotosToolbarSortMenu(sortOption: $sortOption)
 
             if isInDuplicatesMode {
-                Button(action: onMergeDuplicates) {
+                Button(action: actions.mergeDuplicates) {
                     Label("保留最新", systemImage: "checkmark.circle")
                 }
                 .buttonStyle(.borderless)
@@ -61,17 +56,17 @@ struct PhotosToolbar: View {
 
             PhotosToolbarSelectionMenu(
                 selectedCount: selectedCount,
-                onRevealInFinder: onRevealInFinder,
-                onRotateLeft: onRotateLeft,
-                onRotateRight: onRotateRight,
-                onMarkup: onMarkup
+                onRevealInFinder: actions.revealSelectionInFinder,
+                onRotateLeft: actions.rotateSelectionLeft,
+                onRotateRight: actions.rotateSelectionRight,
+                onMarkup: actions.markupSelection
             )
 
             Spacer(minLength: 16)
 
             PhotosToolbarSearchField(
                 searchText: $searchText,
-                onSearchSubmit: onSearchSubmit
+                onSearchSubmit: actions.submitSearch
             )
         }
         .padding(.horizontal, 14)

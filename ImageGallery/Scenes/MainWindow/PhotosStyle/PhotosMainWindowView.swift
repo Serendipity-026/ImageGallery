@@ -34,12 +34,7 @@ struct PhotosMainWindowView: View {
                 ),
                 selectedCount: model.grid.selection.selectedIDs.count,
                 isInDuplicatesMode: model.grid.filterDuplicates,
-                onSearchSubmit: { model.grid.recordRecentSearch($0) },
-                onMergeDuplicates: { model.grid.keepNewestPerDuplicateGroup() },
-                onRevealInFinder: revealSelectionInFinder,
-                onRotateLeft: { model.grid.rotateSelected(clockwise: false) },
-                onRotateRight: { model.grid.rotateSelected(clockwise: true) },
-                onMarkup: { model.grid.showingMarkupSheet = true }
+                actions: .make(for: model)
             )
 
             Divider()
@@ -85,8 +80,4 @@ struct PhotosMainWindowView: View {
         .animation(Animations.springGentle, value: model.toastQueue.first)
     }
 
-    private func revealSelectionInFinder() {
-        let urls = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos).map(\.fileURL)
-        PhotosFinderRevealAction.reveal(urls)
-    }
 }
