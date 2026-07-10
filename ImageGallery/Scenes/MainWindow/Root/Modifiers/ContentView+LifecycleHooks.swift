@@ -9,23 +9,10 @@
 
 import Foundation
 import SwiftUI
-import SwiftData
 import os
 
-// V6.458.6 (P4 fix, 2026-07-06): 修 ContentView+LifecycleHooks.swift:203 static stored property 错
-//   之前 V6.458.5: postGridChanged 的 debounceTask 是 extension View 的 static var stored
-//     Swift 禁止 protocol extension 写 static stored property
-//     报错: "Static stored properties not supported in protocol extensions"
-//   修法: 把 debounceTask 移到 file-level private enum
-//     - file-level enum (不是 protocol extension) 允许 static stored property
-//     - postGridChanged() (extension View static func) 引用 GridDebounceStorage.task
-//     - syncGridCache() 统一 @Query snapshot → model.grid cache + debounced refresh
-//   行为 0 改: 100ms debounce 行为完全一致, 副作用、范式、注释全部保留
-//   范式: 跟 V6.95.53 share request debounce (用 file-level LockBox) 一致
-// V6.166.18 (P0 fix, 2026-07-06): 改用 @MainActor final class 替代 enum 静态属性
-//   之前 V6.458.5 用 enum + static var, Swift 6 strict mode + Xcode 26.6 报
-//     "Static stored properties not supported in protocol extensions" (实际是 enum 上的 static 被误报)
-//   修法: @MainActor final class + private init, 用 class 实例的 static var — 范式: 跟 V6.95.53 ShareRequestLockBox 一致
+// File-level storage keeps debounce state out of protocol extensions while
+// preserving one shared grid refresh pipeline for the main window.
 @MainActor
 private final class GridDebounceStorage {
     static var shared = GridDebounceStorage()
@@ -41,25 +28,12 @@ extension View {
     ) -> some View {
         self
             .onAppear { actions.appear() }
-            // V3.6.13: viewModeRaw 通过 computed property 自动响应 AppStorage 变化
             .onChange(of: viewModeRaw) { _, _ in }
             .onChange(of: sidebarSelection) { _, new in actions.sidebarSelectionChange(new) }
     }
 
-    /// V6.95.53.21 (P5+1 hotfix #21): 拆 14 .onReceive + 1 .onChange 到 notificationHandlers helper
-    ///   修 ContentView+Lifecycle.swift:293:20 "unable to type-check" 错 (hotfix #20 撤銷拆解後 L293 錯回來)
-    ///   根因: 14 .onReceive + 1 .onChange 全部 inline 在 contentBodyModifiers body, 加上前面 9 個 helper + .task
-    ///     + 4 .onChange, 總計 30+ chained modifier, type-checker 推斷整個函數 body 超時
-    ///   修: 拆到 notificationHandlers helper (跟 hotfix #12 同模式), 內部 15 個 closure modifier 拆 3 個
-    ///     Group { } + self. 前綴降 type-check 推斷複雜度 (避免 hotfix #17 報 L194 opaque return 錯)
-    ///   不拆 modelStateSync (hotfix #20 失敗的拆解), 保持 .onChange inline 在 contentBodyModifiers body
-    ///   不使用 logAppleScript static func (hotfix #17 刪除時破壞引用), AppleScript 5 個 .onReceive 內
-    ///     Logger.app.info/error 字符串插值 inline (closure 內, OSLogMessage interpolation 直接處理)
-    ///   行為 0 改: notification 觸發邏輯 + log 輸出完全一致
-    // V6.166.34.7: 加 @discardableResult — helper 返回 ModifiedContent chain (中间产物), Swift 6 strict mode 允许 discard
     @MainActor
     @discardableResult
-    @ViewBuilder
     func notificationHandlers(
         model: ContentViewModel,
         filterState: FilterState,
@@ -67,79 +41,19 @@ extension View {
         onSelectionEscape: @escaping () -> Void
     ) -> some View {
         self
-            // Group 1: 5 AppleScript .onReceive (含 Logger.app.info/error OSLogMessage interpolation)
-            Group {
-                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
-                    if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
-                        model.importVM.runImportWithDuplicateCheck(urls: urls)
-                    }
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
-                    if let query = notification.userInfo?["query"] as? String {
-                        model.grid.searchText = query
-                        Logger.app.info("V6.95.53: searchText \(query, privacy: .public)")
-                    }
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
-                    if let name = notification.userInfo?["name"] as? String {
-                        let success = model.createFolderFromName(name)
-                        if !success {
-                            Logger.app.error("V6.95.53: createFolderFromName 失败 \(name, privacy: .public)")
-                        }
-                    }
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
-                    if let name = notification.userInfo?["name"] as? String {
-                        let count = model.grid.batchAddTag(name)
-                        Logger.app.info("V6.95.53: batchAddTag \(name, privacy: .public) -> \(count) 张")
-                    }
-                }
-                self.onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
-                    if let rating = notification.userInfo?["rating"] as? Int {
-                        model.grid.batchSetRating(rating)
-                    }
-                }
-            }
-            // Group 2: lower-level save failure notifications
-            Group {
-                self.onReceive(NotificationCenter.default.publisher(for: .photoMetadataUpdateFailed)) { notification in
-                    guard let payload = notification.object as? PhotoMetadataUpdateError else { return }
-                    model.present(GalleryError.photoMetadataUpdateFailed(operation: payload.operation, underlying: payload.underlying))
-                }
-                // V6.378 (P2 #2 修复 #7 follow-up): per-photo folder move save 失败 → present GalleryError toast
-                //   CellContextMenuModifier L135 (remove) + L145 (assign) 修正了 inline saveWithLog 静默
-                //   object 是 PhotoFolderMoveError(operation:folderName:underlying:), unwrap 后 present GalleryError.photoFolderMoveFailed(...)
-                //   范式: 跟 .photoMetadataUpdateFailed 同源 (V6.376 修正)
-                //   V6.376 + V6.378 = 修正 #7 决策点 5 site 修复候选 (rating ×3 + tag ×1 + folder ×2)
-                self.onReceive(NotificationCenter.default.publisher(for: .photoFolderMoveFailed)) { notification in
-                    guard let payload = notification.object as? PhotoFolderMoveError else { return }
-                    model.present(GalleryError.photoFolderMoveFailed(operation: payload.operation, folderName: payload.folderName, underlying: payload.underlying))
-                }
-            }
-            // Group 3: 1 .onChange(of: filterState)
-            Group {
-                // access-scan: ignore closure_self_capture SwiftUI View struct idiomatic — onChange 协议闭包要求 some View 返回, 隐式 self 捕获, View struct 短生命周期无 retain cycle 风险
-                self.onChange(of: filterState) { _, newState in
-                    if !selection.isEmpty {
-                        onSelectionEscape()
-                    }
-                }
-            }
+            .appleScriptNotificationHandlers(model: model)
+            .saveFailureNotificationHandlers(model: model)
+            .filterSelectionSync(
+                filterState: filterState,
+                selection: selection,
+                onSelectionEscape: onSelectionEscape
+            )
     }
 
-
-    /// 4 个 .onChange (allPhotos/folders/allTags/smartFolders) 拆 modelStateSync helper
-    /// 防 type-check timeout; push cache 后 post .gridModelDidChange 触发主内容刷新
-    /// (model.grid.* 是 @ObservationIgnored, 字段变化不触发 SwiftUI observation).
-    /// 100ms debounce 合并狂点操作产生的多次 post.
-    //   实现: 用全局静态 Task, 每次 postGridChanged 取消旧 task + 启新 task
-    //         注意: postGridChanged 跟 modelStateSync 都是 static, 全局状态安全
     @MainActor
     static func postGridChanged() {
         GridDebounceStorage.shared.task?.cancel()
-        // access-scan: ignore task_stored_without_weak_self scanner false positive: postGridChanged 是 static func, no self; closure body 引用 GridDebounceStorage.shared (singleton) + NotificationCenter.default (singleton), 0 self capture, retain cycle 风险 = 0. [weak self] 在 static func 不能用.
         GridDebounceStorage.shared.task = Task { @MainActor in
-            // 100ms debounce — Photos 真版 startup 100ms 内多 photo 加载合并 1 次刷新
             try? await Task.sleep(nanoseconds: 100_000_000)
             guard !Task.isCancelled else { return }
             NotificationCenter.default.post(name: .gridModelDidChange, object: nil)
@@ -178,8 +92,6 @@ extension View {
         smartFolders: [SmartFolder]
     ) -> some View {
         self
-            // @Query snapshot changes sync into model.grid through one cache helper.
-            // The helper owns the debounced grid refresh signal.
             .onChange(of: allPhotos) { _, new in
                 Self.syncGridCache(model: model, allPhotos: new)
             }
@@ -192,5 +104,65 @@ extension View {
             .onChange(of: smartFolders) { _, new in
                 Self.syncGridCache(model: model, smartFolders: new)
             }
+    }
+}
+
+private extension View {
+    func appleScriptNotificationHandlers(model: ContentViewModel) -> some View {
+        self
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
+                if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
+                    model.importVM.runImportWithDuplicateCheck(urls: urls)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
+                if let query = notification.userInfo?["query"] as? String {
+                    model.grid.searchText = query
+                    Logger.app.info("V6.95.53: searchText \(query, privacy: .public)")
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
+                if let name = notification.userInfo?["name"] as? String {
+                    let success = model.createFolderFromName(name)
+                    if !success {
+                        Logger.app.error("V6.95.53: createFolderFromName 失败 \(name, privacy: .public)")
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
+                if let name = notification.userInfo?["name"] as? String {
+                    let count = model.grid.batchAddTag(name)
+                    Logger.app.info("V6.95.53: batchAddTag \(name, privacy: .public) -> \(count) 张")
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
+                if let rating = notification.userInfo?["rating"] as? Int {
+                    model.grid.batchSetRating(rating)
+                }
+            }
+    }
+
+    func saveFailureNotificationHandlers(model: ContentViewModel) -> some View {
+        self
+            .onReceive(NotificationCenter.default.publisher(for: .photoMetadataUpdateFailed)) { notification in
+                guard let payload = notification.object as? PhotoMetadataUpdateError else { return }
+                model.present(GalleryError.photoMetadataUpdateFailed(operation: payload.operation, underlying: payload.underlying))
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .photoFolderMoveFailed)) { notification in
+                guard let payload = notification.object as? PhotoFolderMoveError else { return }
+                model.present(GalleryError.photoFolderMoveFailed(operation: payload.operation, folderName: payload.folderName, underlying: payload.underlying))
+            }
+    }
+
+    func filterSelectionSync(
+        filterState: FilterState,
+        selection: SelectionState,
+        onSelectionEscape: @escaping () -> Void
+    ) -> some View {
+        self.onChange(of: filterState) { _, _ in
+            if !selection.isEmpty {
+                onSelectionEscape()
+            }
+        }
     }
 }
