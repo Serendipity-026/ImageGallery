@@ -63,6 +63,13 @@ extension View {
             selection: selection,
             bodyActions: actions
         )
+        let dialogConfiguration = MainWindowDialogConfiguration.make(
+            model: model,
+            bindableGrid: bindableGrid,
+            batchDeleteTitle: batchDeleteTitle,
+            duplicateDialogTitle: duplicateDialogTitle,
+            bodyActions: actions
+        )
 
         return self
             .appLifecycleHooks(
@@ -83,24 +90,7 @@ extension View {
                 config: inputActions.keyboardShortcutsConfig
             )
             .batchActionDialogs(
-                // V6.28: batch delete / new folder / empty trash 都在 model.grid
-                showingBatchDelete: bindableGrid.showingBatchDeleteConfirm,
-                batchDeleteTitle: batchDeleteTitle,
-                retentionDays: model.settings.trashRetentionDays,
-                onConfirmBatchDelete: actions.onBatchDelete,
-                showingNewFolder: bindableGrid.showingNewFolderAlert,
-                newFolderName: bindableGrid.newFolderName,
-                onConfirmNewFolder: actions.onCreateFolder,
-                showingEmptyTrash: bindableGrid.showingEmptyTrashConfirm,
-                onConfirmEmptyTrash: actions.onEmptyTrash,
-                showingDuplicateCheck: Binding(
-                    get: { model.importVM.importDuplicateCheck != nil },
-                    set: { if !$0 { model.importVM.importDuplicateCheck = nil } }
-                ),
-                duplicateDialogTitle: duplicateDialogTitle,
-                onConfirmSkipDuplicates: actions.onConfirmSkipDuplicates,
-                onConfirmImportAllDuplicates: actions.onConfirmImportAllDuplicates,
-                onCancelDuplicateImport: actions.onCancelDuplicateImport
+                configuration: dialogConfiguration
             )
             .applySettingsChrome(tintColor: accentColor.color)
             .exposeUndoManager(undoManager)

@@ -15,20 +15,7 @@ import SwiftUI
 // 各 dialog 独立的 isPresented，顺序之间无相互依赖。
 extension View {
     func batchActionDialogs(
-        showingBatchDelete: Binding<Bool>,
-        batchDeleteTitle: String,
-        retentionDays: Int,
-        onConfirmBatchDelete: @escaping () -> Void,
-        showingNewFolder: Binding<Bool>,
-        newFolderName: Binding<String>,
-        onConfirmNewFolder: @escaping () -> Void,
-        showingEmptyTrash: Binding<Bool>,
-        onConfirmEmptyTrash: @escaping () -> Void,
-        showingDuplicateCheck: Binding<Bool>,
-        duplicateDialogTitle: String,
-        onConfirmSkipDuplicates: @escaping () -> Void,
-        onConfirmImportAllDuplicates: @escaping () -> Void,
-        onCancelDuplicateImport: @escaping () -> Void
+        configuration: MainWindowDialogConfiguration
     ) -> some View {
         self
             // V6.64.4 (UX polish): 改 .alert — 之前 V6.45 SettingsView 已经转 .alert
@@ -36,22 +23,22 @@ extension View {
             //   .alert 是 SwiftUI 包装的 macOS 真版 NSAlert (window-style modal)
             //   destructive 操作 (batchDelete / emptyTrash) Photos 真版用真版 alert
             .alert(
-                batchDeleteTitle,
-                isPresented: showingBatchDelete
+                configuration.batchDeleteTitle,
+                isPresented: configuration.showingBatchDelete
             ) {
-                Button(Copy.delete, role: .destructive, action: onConfirmBatchDelete)
+                Button(Copy.delete, role: .destructive, action: configuration.confirmBatchDelete)
                 Button(Copy.cancel, role: .cancel) {}
             } message: {
                 // V3.6 改：删除走回收站，N 天后才永久清除
-                Text(Copy.deletePhotosConfirm(retentionDays: retentionDays))
+                Text(Copy.deletePhotosConfirm(retentionDays: configuration.retentionDays))
             }
             // ⌘N 新建文件夹
-            .alert(Copy.newFolder, isPresented: showingNewFolder) {
-                TextField(Copy.folderNamePlaceholder, text: newFolderName)
-                Button(Copy.cancel, role: .cancel) { newFolderName.wrappedValue = "" }
+            .alert(Copy.newFolder, isPresented: configuration.showingNewFolder) {
+                TextField(Copy.folderNamePlaceholder, text: configuration.newFolderName)
+                Button(Copy.cancel, role: .cancel) { configuration.newFolderName.wrappedValue = "" }
                 Button(Copy.create) {
-                    onConfirmNewFolder()
-                    newFolderName.wrappedValue = ""
+                    configuration.confirmNewFolder()
+                    configuration.newFolderName.wrappedValue = ""
                 }
             } message: {
                 Text(Copy.newFolderPrompt)
@@ -59,9 +46,9 @@ extension View {
             // V6.64.4: 清空回收站 — 改 .alert (跟 batchDelete 一致, Photos 真版 destructive alert)
             .alert(
                 Copy.emptyRecycleBinConfirmTitle,
-                isPresented: showingEmptyTrash
+                isPresented: configuration.showingEmptyTrash
             ) {
-                Button(Copy.empty, role: .destructive, action: onConfirmEmptyTrash)
+                Button(Copy.empty, role: .destructive, action: configuration.confirmEmptyTrash)
                 Button(Copy.cancel, role: .cancel) {}
             } message: {
                 Text(Copy.emptyRecycleBinConfirm)
@@ -72,12 +59,12 @@ extension View {
             //   改后: Copy.importDuplicateMessage ("已在图库中的图片可以选择跳过或仍要导入。") — 跟 dialog title 配对, 告诉用户做什么
             //   视觉: 跟 macOS Photos 真版 import duplicate dialog message 范式一致
             .alert(
-                duplicateDialogTitle,
-                isPresented: showingDuplicateCheck
+                configuration.duplicateDialogTitle,
+                isPresented: configuration.showingDuplicateCheck
             ) {
-                Button(Copy.skipAll, action: onConfirmSkipDuplicates)
-                Button(Copy.importAll, role: .destructive, action: onConfirmImportAllDuplicates)
-                Button(Copy.cancel, role: .cancel, action: onCancelDuplicateImport)
+                Button(Copy.skipAll, action: configuration.confirmSkipDuplicates)
+                Button(Copy.importAll, role: .destructive, action: configuration.confirmImportAllDuplicates)
+                Button(Copy.cancel, role: .cancel, action: configuration.cancelDuplicateImport)
             } message: {
                 Text(Copy.importDuplicateMessage)
             }
