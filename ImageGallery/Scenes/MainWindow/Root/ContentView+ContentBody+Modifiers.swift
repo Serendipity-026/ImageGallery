@@ -81,6 +81,17 @@ extension View {
             selection: selection,
             onSelectionEscape: actions.onSelectionEscape
         )
+        let presentationConfiguration = MainWindowPresentationConfiguration(
+            model: model,
+            modelContext: modelContext,
+            bindableGrid: bindableGrid,
+            folders: folders,
+            visiblePhotos: visiblePhotos,
+            selection: selection,
+            photoDetailCommands: photoDetailCommands,
+            focusSearch: onFocusSearch,
+            actions: actions
+        )
 
         return self
             .appLifecycleHooks(
@@ -105,40 +116,7 @@ extension View {
             )
             .applySettingsChrome(tintColor: accentColor.color)
             .exposeUndoManager(undoManager)
-            .exposeMainWindowActions(.make(
-                model: model,
-                modelContext: modelContext,
-                folders: folders,
-                visiblePhotos: visiblePhotos,
-                selection: selection,
-                photoDetailCommands: photoDetailCommands,
-                focusSearch: onFocusSearch,
-                actions: actions
-            ))
-            // P4.2: 批量重命名 sheet + 通知监听 (V6.28: showingBatchRenameSheet 在 grid)
-            .batchRenameSheet(
-                model: model,
-                selection: selection,
-                visiblePhotos: visiblePhotos,
-                showingBatchRename: bindableGrid.showingBatchRenameSheet
-            )
-            // P4.1.1: 智能文件夹创建 sheet
-            //   ContentView 是 model @Bindable owner (跟 batchRenameSheet 同模式)
-            .smartFolderCreateSheet(
-                model: model,
-                showingSheet: bindableGrid.showingNewSmartFolderSheet,
-                pendingFilter: model.grid.pendingSmartFolderFilter ?? .empty
-            )
-            // V6.70 (Onboarding removal): 删 onboardingSheet — 新手引导取消, 用户首启动直接看到 PhotoGridEmptyState
-            //   之前: 首次启动弹 3-card sheet, dismiss 后再出现 — V6.22.3 P2 #10 加
-            //   现在: 用户首启动直接看到 PhotoGridEmptyState (V6.21.2) + 导入 CTA
-            // V6.19.0 (P0 #1): 分享 sheet — File 菜单 ⌘⇧E 触发 NSSharingServicePicker
-            .shareSheet(model: model)
-            // V6.162 (C21 follow-up): fatal error alert 顶层接线
-            //   present(_:) .fatal severity 写入 model.fatalErrorBinding → alert 弹
-            //   跟 shareSheet / markupSheet / smartFolderCreateSheet 同 alert/sheet 收口 pattern
-            //   跟 V6.95.38 storageErrorBanner (走 .overlay) 是 2 个独立通道: banner = persistent, alert = fatal
-            .fatalErrorAlert(model: model)
+            .mainWindowPresentation(presentationConfiguration)
             .mainWindowDataSync(dataSyncConfiguration)
     }
 }
