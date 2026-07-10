@@ -55,7 +55,6 @@ enum Surface {
     ///   改: selectedStrongLight 0.18 → 0.13, selectedStrongDark 0.26 → 0.20
     ///     - 跟 selected 保持 0.03 差值 (跟原范式一致)
     ///     - 但绝对值降低, cell 视觉不被多选 tint 抢戏
-    ///   注: 当前 .multi 不再显示 ✓ checkmark (V6.P1.2 删), 视觉靠 count badge 区分
     static let selectedStrongLight = Color.accentColor.opacity(0.13)
     /// dark mode 多选态 0.26 → 0.20 — 跟 light 模式 0.13 保持 0.07 差值
     static let selectedStrongDark = Color.accentColor.opacity(0.20)
@@ -74,7 +73,7 @@ enum Surface {
     /// V6.12: 半饱和 accent——空状态 icon / 拖拽预览描边 (Q12)
     ///   - 0.6 opacity 让 accent 在装饰性场景"说话"但不抢戏
     ///   - 比 selected (0.12) / selectedStrong (0.16) 强得多, 但仍低于 1.0 全饱和
-    ///   - 用法: PhotoGridEmptyState iconColor, PhotoThumbnailView 拖拽预览 strokeBorder
+    ///   - 用法: 空状态 icon、缩略图拖拽预览 strokeBorder
     static let accentEmphasis = Color.accentColor.opacity(0.6)
 
     // ─── 分隔线 ───
@@ -90,7 +89,7 @@ enum Surface {
     static let favorite = Color.yellow
     static let destructive = Color.red
     // V6.40 (Polish): 警告色 — 回收站 badge / drop target 高亮
-    //   之前散落 Color.orange (PhotoThumbnailView trash badge / SidebarView drop target)
+    //   之前散落 Color.orange (缩略图 trash badge / 侧栏 drop target)
     //   token 化确保暗色下色彩统一 (Photos.app 暗色用稍深橙)
     static let warningOrange = Color.orange
     /// 评分已点亮色 (rating stars 实心)

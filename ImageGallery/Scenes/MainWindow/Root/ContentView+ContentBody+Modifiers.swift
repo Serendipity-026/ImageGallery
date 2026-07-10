@@ -36,8 +36,7 @@ extension View {
         photoDetailCommands: Binding<PhotoDetailCommandTokens>,
         sidebarSelection: SidebarSelection?,
         showSidebar: Bool,
-        // V6.95.1 (Part 6): 删 showDetail: Bool 参数 — MainSplitView Detail 列移除
-        //   单图详情已迁 ImmersivePhotoView 内右列, 主窗口不再需 detail 接线
+        // 单图详情已迁 ImmersivePhotoView 内右列, 主窗口不再需 detail 接线
         filterState: FilterState,
         visiblePhotos: [Photo],
         batchDeleteTitle: String,
@@ -55,7 +54,7 @@ extension View {
         //   修: 删这个 dead 参, caller 无需传 (因为 function body 本来就走 bindableGrid)
         //   0 业务代码改动, 0 视觉/行为变化
         // V6.130: 30 onX 闭包参数 → 1 个 actions: BodyActions 参数
-        //   跟 V6.62 ToolbarActions (Toolbar/ToolbarAction.swift) 范式一致
+        //   统一集中到 BodyActions
         //   调用方 ContentView body 构造 BodyActions 1 次, 接收方 contentBodyModifiers 拿 1 个参数
         actions: BodyActions
         // P3-4: 删 onMigrateFavoriteToRating 参数 — Photo.migrateFavoriteToRating 静态方法已删
@@ -128,11 +127,7 @@ extension View {
                 onReturn: actions.onReturn
             )
             .contentKeyboardShortcuts(
-                // V6.95.24 (V-6 P1 T10): 11 闭包 → 1 config struct
-                //   7 个真用闭包传值, 1 个 onSetRating 传值, 其余默认空实现
-                //   删 3 个死参数 (onUndo/onRedo/onToggleFavorite) — 调用点从未传
-                // V6.458.6 (P3 fix, 2026-07-06): 上一行也描述已删字段, 历史注释保留
-                //   → V6.95.28 (T10 follow-up) 已修: 删 ⌘F hidden button, SwiftUI .searchable 系统接管
+                // V6.95.24 (V-6 P1 T10): 11 闭包 → 1 config struct, 默认空实现走 default.
                 config: KeyboardShortcutsConfig(
                     onImport: actions.onImport,
                     onNewFolder: actions.onNewFolder,
@@ -287,8 +282,7 @@ extension View {
                 showingBatchRename: bindableGrid.showingBatchRenameSheet
             )
             // P4.1.1: 智能文件夹创建 sheet
-            //   sheet 入口在 SidebarView (Library section "+" 按钮), 触发 model.grid.showingNewSmartFolderSheet
-            //   此处 host sheet — ContentView 是 model @Bindable owner (跟 batchRenameSheet 同模式)
+            //   ContentView 是 model @Bindable owner (跟 batchRenameSheet 同模式)
             .smartFolderCreateSheet(
                 model: model,
                 showingSheet: bindableGrid.showingNewSmartFolderSheet,
@@ -308,8 +302,8 @@ extension View {
             // V6.20.0 (code audit fix #1): ⌘⇧N 之前调 model.createFolderFromAlert() 是 bug
             //   createFolderFromAlert() 内部 trim 空 name 后早返 (newFolderName 默认 "")
             //   → 用户按 ⌘⇧N 菜单什么都没发生 (silent failure)
-            //   修: 跟 ⌘N hidden button / SidebarView "+" 按钮同路径 — 弹 alert dialog
-            //   同时清空 model.grid.newFolderName (跟 SidebarView L188 同步, 避免上次 name 残留)
+            //   修: 跟 ⌘N hidden button 同路径 — 弹 alert dialog
+            //   同时清空 model.grid.newFolderName, 避免上次 name 残留
             
             // Sync SwiftData @Query snapshots into model.grid outside body evaluation.
             // These fields are @ObservationIgnored, so grid refresh is signaled explicitly.
@@ -322,50 +316,21 @@ extension View {
                     smartFolders: smartFolders
                 )
             }
-            // V6.166.34.7: 改回 .task {} 无 priority — Swift 6 strict mode 推断 .task(priority:_:) 为 Foundation Task.init
-            //   之前 V6.166.34.4: 加 priority: .userInitiated — 反而触发更明确的 Task.init(name:priority:file:line:_:) 重叠
-            //         报 "Result of call to 'task(name:priority:file:line:_:)' is unused"
-            //   修: 删 priority argument, 让 Swift 走 SwiftUI .task(_:) overload — closure 是 @Sendable () async -> Void
-            //   行为兼容: default priority 是 .userInitiated (SwiftUI .task 默认值), 跟原显式 priority 等价
-            // V6.459.9.10: 回退 .task { await ... } — V6.459.9.8 用 .task(id: 0) 仍报 "Result of call to 'task(id:name:priority:file:line:_:)' is unused"
-            //   Swift 6 strict mode 在 ViewBuilder result builder 里, .task 后跟 {} 跟 Foundation Task.init 重叠时优先选 Task.init
-            //   修: 用 `Self.task` 显式 View extension (SwiftUI.task) — 0 id 重触发风险, onAppear 触发一次
-            //         如果 future body rebuild 需要重新触发, 加 .task(id: someHashable) 重启用 (但需配合 Equatable id)
+            // Swift 6 strict mode: 在 ViewBuilder 里, .task(id:) 易跟 Foundation Task.init 重叠.
+            // 走显式 View extension (Self.task), 仅 onAppear 触发 1 次.
             .contentStartupTask(
                 model: model,
                 modelContext: modelContext
             )
-            // V6.28: .onChange 推 model.grid
-            // V6.95.53.21 (P5+1 hotfix #21): 14 .onReceive + 1 .onChange 拆 notificationHandlers helper
-            //   修 L293 "unable to type-check" 错 (hotfix #20 撤銷拆解後錯回來)
-            //   helper 內部 15 modifier 拆 3 個 Group { } + self. 前綴降 type-check 推斷複雜度
-            // V6.166.34.4: notificationHandlers helper 加 .modifier() 包裹
-            //   之前: 直接 notificationHandlers(...) 在 body 里, helper 返回 `some View` 但 caller 没用 modifier 链
-            //         Swift 6 strict mode 报 "Result of call ... is unused"
-            //   修: 加 .modifier(...) 包裹 — SwiftUI ViewModifier 链语义, caller 接收返回值
-            //   行为 0 改: helper 内部 15 modifier (.onReceive / .onChange) 仍挂到 self
-            // V6.166.34.6: 改 self.notificationHandlers(...) — helper 是 View extension method 返回 some View
-            //   V6.166.34.4 错用 .modifier(notificationHandlers(...)) 触发两个错:
-            //     1. ".modifier" unused result (helper 返回 some View 不是 ViewModifier)
-            //     2. self.method call 在 @MainActor extension 里需要 self. 前缀
-            //   修: self.notificationHandlers(...) — 跟其他 modifier chain 一致, helper 内部已经把 modifier 加到 self 上
+            // V6.95.53.21 (hotfix #21): 14 .onReceive + 1 .onChange 拆 notificationHandlers helper,
+            //   内部 15 modifier 拆 3 个 Group { } + self. 前缀降 type-check 推断复杂度.
             .notificationHandlers(
                 model: model,
                 filterState: filterState,
                 selection: selection,
                 onSelectionEscape: actions.onSelectionEscape
             )
-            // V6.95.53.20 (P5+1 hotfix #20): 4 個 .onChange 拆 modelStateSync helper
-            //   修 hotfix #18/#19 殘留 opaque return 错, contentBodyModifiers body 4 chained → 1 chained
-        // V6.166.34.5: modelStateSync helper 加 .modifier() 包裹
-        //   之前: 直接 modelStateSync(...) 在 return 里, helper 返回 `some View` 但 caller 没用 modifier 链
-        //         Swift 6 strict mode 报 "Result of call to 'modifier' is unused" (跟 notificationHandlers 同根因)
-        //   修: 加 .modifier(...) 包裹 — SwiftUI ViewModifier 链语义, caller 接收返回值
-        //   行为 0 改: helper 内部 4 .onChange modifier 仍挂到 self
-        // V6.166.34.6: 改 self.modelStateSync(...) — helper 是 View extension method 返回 some View
-        //   V6.166.34.5 错用 .modifier(modelStateSync(...)) 触发两个错:
-        //     1. ".modifier" on value of type View.Type (return .modifier 缺 receiver)
-        //     2. self.method call 在 extension View 里需要 self. 前缀
+            // V6.95.53.20 (hotfix #20): 4 個 .onChange 拆 modelStateSync helper.
         //   修: self.modelStateSync(...) 作为 return value, helper 内部已经把 4 个 .onChange 加到 self
             .modelStateSync(
                 model: model,

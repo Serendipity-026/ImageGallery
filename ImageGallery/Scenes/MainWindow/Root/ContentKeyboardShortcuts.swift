@@ -34,8 +34,6 @@ struct KeyboardShortcutsConfig {
     var onToggleSortDirection: () -> Void = {}
     /// ⌘\\ 切换侧栏显隐 (V6.58 audit P1.7 改键位, 避开 ⌘⇧S 冲突)
     var onToggleSidebar: () -> Void = {}
-    // V6.458.6 (P3 fix, 2026-07-06): 字段已删, 删前 0 reader/0 writer, 调用点未传
-    //   之前 P3-6 注释块标记"待删", V6.458.6 实施: var 已移除, 此块降级为完成记录
     /// ⌘0-⌘5 评分快捷键 (通过 RatingShortcuts.routes 路由)
     var onSetRating: (Int) -> Void = { _ in }
 }

@@ -89,11 +89,11 @@ extension ContentView {
                     isSearchFocused = true
                 },
                 // V6.130: 30 onX 闭包参数 → 1 个 BodyActions struct
-                //   跟 V6.62 ToolbarActions 范式一致
+                //   统一集中到 BodyActions
                 actions: BodyActions(
                     // Import / folder
                     onImport: { model.importVM.startImport() },
-                    // V6.20.0: 3 个入口 (⌘N / ⌘⇧N / SidebarView '+') 都清空 newFolderName
+                    // V6.20.0: 新建文件夹入口清空 newFolderName
                     onNewFolder: { model.grid.newFolderName = ""; model.grid.showingNewFolderAlert = true },
                     onCreateFolder: { model.createFolderFromAlert() },
                     onConfirmSkipDuplicates: { model.importVM.confirmSkipDuplicates() },
@@ -137,9 +137,6 @@ extension ContentView {
                 )
             )
         }
-        // V6.95.50 (drop import bug fix): 删外层 .onDrop — 跟 MainSplitView (L561) 重复
-        //   之前双 .onDrop 导致: 用户拖选 cell → cell .draggable 暴露 fileURL →
-        //   外层 + 内层两个 .onDrop 都识别 → isDropTargeted=true → 弹 import overlay
-        //   现在: 只 MainSplitView 挂, 单 .onDrop 正常
+        // Drop import 由新的 PhotosLibraryGrid 单点接管，避免重复 drop target。
     }
 }

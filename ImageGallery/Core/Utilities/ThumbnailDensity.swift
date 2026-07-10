@@ -4,7 +4,7 @@
 //
 //  缩略图密度（Eagle 化工具栏引入）。
 //  3 档离散值，替代原来的连续 Slider。
-//  底层仍是 CGFloat（保持 PhotoGridView 接口不变）。
+//  底层仍是 CGFloat（保持主内容缩略图尺寸接口稳定）。
 //
 //  V5.18: 4 档加 .compact 70pt（Photos.app "Months" 视图风格）
 //    - 用户在 1 屏想看更多图时切到 .compact

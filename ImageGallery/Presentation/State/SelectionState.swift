@@ -61,7 +61,7 @@ extension SelectionState {
         selectedIDs.isEmpty && selectedPhotoID == nil
     }
 
-    /// 任意选中（供 PhotoGridView 判断是否抑制空状态）
+    /// 任意选中（供主图库视图判断是否抑制空状态）
     /// 与 isMultiSelect（count > 1）区别：hasSelection 也包含"只选了 1 张"的态
     var hasSelection: Bool {
         !selectedIDs.isEmpty || selectedPhotoID != nil

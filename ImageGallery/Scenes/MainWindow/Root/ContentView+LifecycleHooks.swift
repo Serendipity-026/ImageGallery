@@ -148,35 +148,10 @@ extension View {
     }
 
 
-    /// V6.95.53.20 (P5+1 hotfix #20): 拆 4 個 .onChange (allPhotos/folders/allTags/smartFolders) 到 modelStateSync helper
-    ///   修 ContentView+Lifecycle.swift:195:10 "opaque return no statements" 错 (hotfix #18 修不徹底)
-    ///   根因: 之前 hotfix #13-#19 多次拆解, 最終 hotfix #18 拆了 .task + 4 .onChange 到 modelStateSync, 但 hotfix #19
-    ///     撤銷 + 加 logAppleScript 時破壞了結構, hotfix #20 重新做 modelStateSync 拆解
-    ///   修: modelStateSync(model:allPhotos:folders:allTags:smartFolders:) -> some View 包裝 4 個 .onChange
-    ///     contentBodyModifiers body 從 30+ chained modifier → 26 chained modifier (拆出 4 個 .onChange)
-    ///   行為 0 改: onChange cache 推送邏輯完全一致
-    // V6.424 (bug fix, 2026-07-05): 4 个 onChange 推送后 post gridModelDidChange
-    //   根因: V6.423 同步推 model.grid.allPhotos 修了 .task 不跑的问题
-    //     但 model.grid.{allPhotos,folders,allTags,smartFoldersCache} 全是 @ObservationIgnored (V6.28 范式)
-    //     @ObservationIgnored 字段变化不触发 SwiftUI observation — PhotoGridView 通过 @Bindable 拿不到
-    //     旧链: 写操作 (delete/move) → batchOps post .gridModelDidChange → PhotoGridView.onReceive → recomputePhotos
-    //          但 @Query 首次 fetch 完成 → modelStateSync.onChange 推 cache → 没有 post → PhotoGridView 永远不知道
-    //          后果: 重启后 PhotoGridView.photos 永远 [] → 误显示"还没有图片"空状态
-    //   修法: modelStateSync 推 cache 后 post .gridModelDidChange
-    //     PhotoGridView 已有 .onReceive(.gridModelDidChange) 链, 直接复用
-    //     0 新增 modifier, 0 调用方改动
-    //   副效益: smartFolders 等其他 @ObservationIgnored 字段变化也能触发 PhotoGridView 刷新 (之前漏)
-    // V6.424.1 (bug fix, 2026-07-05): 抽 postGridChanged() helper 修 type-check timeout
-    //   之前 V6.424: 4 个 .onChange 各拆 5 行 (push + post) + chained → Xcode 26.6 strict 报
-    //     "compiler is unable to type-check this expression in reasonable time"
-    //   修法: 抽 1 个 static helper (postGridChanged) 放 modelStateSync 上方, 4 个 onChange 回到单行
-    //   跟 V6.95.53.20 / V6.95.53.21 (P5+1 hotfix) 范式一致: 拆 helper 降 type-check 复杂度
-    // V6.458.5 (P2 fix, 2026-07-06): postGridChanged 加 100ms debounce
-    //   之前: 每次 .onChange 立即 post, 用户狂点 sidebar +/- 创建/删除 smart folder 会
-    //         在 1s 内触发 10+ 次 post → PhotoGridView recomputePhotos 跑 10+ 次, 浪费 CPU
-    //   修法: debounce 100ms — 100ms 内的多次 post 合并成 1 次
-    //     范式: 跟 V6.20.3 import throttle / V6.95.53 share request debounce 0.3s 一致
-    //   副作用: 用户感知 100ms 延迟 (PhotoGridView 刷新稍晚 100ms) — 可忽略
+    /// 4 个 .onChange (allPhotos/folders/allTags/smartFolders) 拆 modelStateSync helper
+    /// 防 type-check timeout; push cache 后 post .gridModelDidChange 触发主内容刷新
+    /// (model.grid.* 是 @ObservationIgnored, 字段变化不触发 SwiftUI observation).
+    /// 100ms debounce 合并狂点操作产生的多次 post.
     //   实现: 用全局静态 Task, 每次 postGridChanged 取消旧 task + 启新 task
     //         注意: postGridChanged 跟 modelStateSync 都是 static, 全局状态安全
     @MainActor

@@ -8,8 +8,7 @@
 //
 //  关联字段:
 //    - Copy (Models/UI/Copy+Settings.swift) — 3 个 label (layoutModeSquareFit / layoutModeList / viewModeTimeline)
-//    - PhotoGridView (Views/Detail/PhotoGridView.swift) — @AppStorage("viewModeRaw") 用 ViewMode(rawValue:)
-//    - Toolbar/ThumbnailToolbarButton.swift — 3 段 Picker 用 ViewMode
+//    - PhotosMainWindowView / PhotosToolbar — 用 ViewMode 驱动网格、列表、时间线切换
 //
 
 import Foundation

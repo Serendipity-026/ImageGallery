@@ -18,11 +18,11 @@ import SwiftUI
 //   folder / trash / tag / square.and.arrow.down / xmark.circle / square.and.arrow.up
 //
 nonisolated enum IconNames {
-    /// SF Symbol "folder" — 8+ 处 (ActiveFiltersBar/SidebarView/DetailView 等)
+    /// SF Symbol "folder" — 8+ 处 (侧栏/DetailView 等)
     static let folder = "folder"
     /// SF Symbol "trash" — 5+ 处 (DetailView/ContextualSelectionBar 等)
     static let trash = "trash"
-    /// SF Symbol "tag" — 5+ 处 (SidebarView/ActiveFiltersBar 等)
+    /// SF Symbol "tag" — 5+ 处 (侧栏/标签 UI 等)
     static let tag = "tag"
     /// SF Symbol "square.and.arrow.down" — 5+ 处 (SettingsView/ImportButton 等)
     static let squareAndArrowDown = "square.and.arrow.down"
@@ -101,7 +101,7 @@ nonisolated enum IconNames {
     static let plusMagnifyingglass = "plus.magnifyingglass"
     /// SF Symbol "minus.magnifyingglass" — 2 处 (LayoutToolbar/KeyboardShortcuts 缩小)
     static let minusMagnifyingglass = "minus.magnifyingglass"
-    /// SF Symbol "clock.arrow.circlepath" — 2 处 (SidebarView recent 7 days / EmptyState)
+    /// SF Symbol "clock.arrow.circlepath" — 2 处 (最近 7 天/EmptyState)
     static let clockArrowCirclepath = "clock.arrow.circlepath"
     /// SF Symbol "checkmark.square.fill" — 2 处 (Settings Checkbox / FilterPanel 选中)
     static let checkmarkSquareFill = "checkmark.square.fill"
@@ -113,9 +113,6 @@ nonisolated enum IconNames {
     // V6.182.2: 收口 20 个 frequency=1 业务关键 icon (单 file 集中, 拼写错风险统一收口)
     //   跟 V6.181.1/2 + V6.182.1 范式一致 (P2 polish 扩大覆盖)
     //   选 20 个标准: 业务关键 (share/folder/pen/edit/trash/star) + 跟已收口对齐 (chevron/arrow 配对)
-    // V6.166.31.5 (P0 dead code 清理, 2026-07-07): 删 chevronBackward / chevronForward
-    //   之前 V6.96.17 加这 2 个 symbol 给 toolbar back/forward 按钮, V6.166.31 删按钮后 0 caller
-    //   chevron.left / chevron.right (大图页左右 chevron) 仍保留
     /// SF Symbol "arrow.left" — 1 处 (KeyboardShortcuts prev photo)
     static let arrowLeft = "arrow.left"
     /// SF Symbol "arrow.right" — 1 处 (KeyboardShortcuts next photo)
@@ -165,7 +162,7 @@ nonisolated enum IconNames {
     /// V6.95.53 P5 加: 警告/warning icon (三角形 exclamation)
     /// V6.97.0 test-fix: 补 static let 定义
     static let exclamationmarkTriangle = "exclamationmark.triangle"
-    /// V6.233 A.11.2 加: 跨 2 file MED (Toolbar/ImportToolbarButton / Toolbar/PhotoToolbarView)
+    /// V6.233 A.11.2 加: 跨 2 file MED (Toolbar/ImportToolbarButton / toolbar more menu)
     static let ellipsisCircle = "ellipsis.circle"
     /// V6.233 A.11.2 加: 跨 2 file MED (CellContextMenuModifier / MultiSelectDetailView)
     static let tray = "tray"
@@ -173,7 +170,7 @@ nonisolated enum IconNames {
     static let xmark = "xmark"
     /// V6.233 A.11.2 加: 业务关键 LOW (DuplicatesDetailView — 跟 checkmarkCircleFill 配对)
     static let checkmarkCircle = "checkmark.circle"
-    /// V6.233 A.11.2 加: 业务关键 LOW (PhotoThumbnailView+Body — 时间相关)
+    /// V6.233 A.11.2 加: 业务关键 LOW (缩略图时间相关)
     static let clock = "clock"
     /// V6.233 A.11.2 加: 业务关键 LOW (MarkupSheet+Sheet — 笔工具)
     static let eraser = "eraser"

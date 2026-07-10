@@ -154,7 +154,7 @@ struct SharePickerView: NSViewControllerRepresentable {
 // MARK: - P4.1.1: 智能文件夹创建 sheet
 //
 // Photos.app "Save as Smart Album" 范式
-// 入口: SidebarView Library section "+" 按钮 → onCreateSmartFolder → 设 model.showingNewSmartFolderSheet
+// 入口: 智能文件夹创建动作 → 设 model.showingNewSmartFolderSheet
 // 此处 host sheet — ContentView 是 model @Bindable owner (跟 batchRenameSheet 同模式)
 extension View {
     @MainActor

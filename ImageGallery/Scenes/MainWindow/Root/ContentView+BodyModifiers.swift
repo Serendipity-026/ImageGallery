@@ -25,7 +25,7 @@
 //    全部 bare onX/onConfirmX/onX 引用 → actions.X
 //    跟 V6.150 ContentView+Sheets.swift 修 2 symbol 漏带 + V6.150 RatingStarsView 修缺 import + 显式 type 同 pattern
 //    0 业务逻辑改动
-//    跟 V6.62 ToolbarActions (Toolbar/ToolbarAction.swift) 范式一致
+//    BodyActions struct 集中 30 callback, 在 ContentView+BodyActions.swift 独立 file
 //    BodyActions struct 集中 30 callback, 在 ContentView+BodyActions.swift 独立 file
 //    signature 30 参 → 1 参, body 内部 30 onX → 30 actions.onX
 //  0 业务逻辑改动
@@ -69,6 +69,5 @@ import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
 // 40+ 参数的 modifier 是 type-check 解决的代价 (V5.59-2 改 showDetail 为 computed proxy 后
 // body 推断时间超 60s, 拆出后才 5s 内过编译).
 //
-
 
 
