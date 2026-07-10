@@ -26,7 +26,12 @@ struct PhotosMainWindowView: View {
                 filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
                 folders: folders,
                 tags: tags,
-                title: title,
+                title: PhotosWindowTitleResolver.title(
+                    for: model.sidebarSelection,
+                    folders: folders,
+                    tags: tags,
+                    smartFolders: smartFolders
+                ),
                 selectedCount: model.grid.selection.selectedIDs.count,
                 isInDuplicatesMode: model.grid.filterDuplicates,
                 onSearchSubmit: { model.grid.recordRecentSearch($0) },
@@ -78,31 +83,6 @@ struct PhotosMainWindowView: View {
         }
         .animation(Animations.springGentle, value: model.storageErrorMessage)
         .animation(Animations.springGentle, value: model.toastQueue.first)
-    }
-
-    private var title: String {
-        switch model.sidebarSelection {
-        case nil:
-            return "全部"
-        case .all:
-            return "全部"
-        case .unfiled:
-            return "待整理"
-        case .duplicates:
-            return "重复图"
-        case .recent7Days:
-            return "最近 7 天"
-        case .largeFiles:
-            return "大图"
-        case .recentlyDeleted:
-            return "最近删除"
-        case .folder(let id):
-            return folders.first(where: { $0.id == id })?.name ?? "相簿"
-        case .tag(let id):
-            return tags.first(where: { $0.id == id })?.name ?? "标签"
-        case .smartFolder(let id):
-            return smartFolders.first(where: { $0.id == id })?.name ?? "智能文件夹"
-        }
     }
 
     private func revealSelectionInFinder() {
