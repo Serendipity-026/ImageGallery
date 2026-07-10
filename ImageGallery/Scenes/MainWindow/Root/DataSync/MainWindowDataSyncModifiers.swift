@@ -1,0 +1,56 @@
+//
+//  MainWindowDataSyncModifiers.swift
+//  ImageGallery
+//
+//  Modifier pipeline for main-window startup, notification handling, and
+//  SwiftData snapshot synchronization.
+//
+
+import SwiftData
+import SwiftUI
+
+extension View {
+    func mainWindowDataSync(_ configuration: MainWindowDataSyncConfiguration) -> some View {
+        self
+            .onAppear {
+                Self.syncGridCache(
+                    model: configuration.model,
+                    allPhotos: configuration.allPhotos,
+                    folders: configuration.folders,
+                    allTags: configuration.allTags,
+                    smartFolders: configuration.smartFolders
+                )
+            }
+            .contentStartupTask(
+                model: configuration.model,
+                modelContext: configuration.modelContext
+            )
+            .notificationHandlers(
+                model: configuration.model,
+                filterState: configuration.filterState,
+                selection: configuration.selection,
+                onSelectionEscape: configuration.onSelectionEscape
+            )
+            .modelStateSync(
+                model: configuration.model,
+                allPhotos: configuration.allPhotos,
+                folders: configuration.folders,
+                allTags: configuration.allTags,
+                smartFolders: configuration.smartFolders
+            )
+    }
+}
+
+private extension View {
+    func contentStartupTask(
+        model: ContentViewModel,
+        modelContext: ModelContext
+    ) -> some View {
+        self.task {
+            await Self.onAppearTask(
+                model: model,
+                modelContext: modelContext
+            )
+        }
+    }
+}
