@@ -70,6 +70,17 @@ extension View {
             duplicateDialogTitle: duplicateDialogTitle,
             bodyActions: actions
         )
+        let dataSyncConfiguration = MainWindowDataSyncConfiguration(
+            model: model,
+            modelContext: modelContext,
+            allPhotos: allPhotos,
+            folders: folders,
+            allTags: allTags,
+            smartFolders: smartFolders,
+            filterState: filterState,
+            selection: selection,
+            onSelectionEscape: actions.onSelectionEscape
+        )
 
         return self
             .appLifecycleHooks(
@@ -128,60 +139,6 @@ extension View {
             //   跟 shareSheet / markupSheet / smartFolderCreateSheet 同 alert/sheet 收口 pattern
             //   跟 V6.95.38 storageErrorBanner (走 .overlay) 是 2 个独立通道: banner = persistent, alert = fatal
             .fatalErrorAlert(model: model)
-            // V6.19.5 (P0 #16): File 菜单 ⌘⇧N (新文件夹) + Edit > Speech (开始朗读) 监听
-            // V6.20.0 (code audit fix #1): ⌘⇧N 之前调 model.createFolderFromAlert() 是 bug
-            //   createFolderFromAlert() 内部 trim 空 name 后早返 (newFolderName 默认 "")
-            //   → 用户按 ⌘⇧N 菜单什么都没发生 (silent failure)
-            //   修: 跟 ⌘N hidden button 同路径 — 弹 alert dialog
-            //   同时清空 model.grid.newFolderName, 避免上次 name 残留
-            
-            // Sync SwiftData @Query snapshots into model.grid outside body evaluation.
-            // These fields are @ObservationIgnored, so grid refresh is signaled explicitly.
-            .onAppear {
-                Self.syncGridCache(
-                    model: model,
-                    allPhotos: allPhotos,
-                    folders: folders,
-                    allTags: allTags,
-                    smartFolders: smartFolders
-                )
-            }
-            // Swift 6 strict mode: 在 ViewBuilder 里, .task(id:) 易跟 Foundation Task.init 重叠.
-            // 走显式 View extension (Self.task), 仅 onAppear 触发 1 次.
-            .contentStartupTask(
-                model: model,
-                modelContext: modelContext
-            )
-            // V6.95.53.21 (hotfix #21): 14 .onReceive + 1 .onChange 拆 notificationHandlers helper,
-            //   内部 15 modifier 拆 3 个 Group { } + self. 前缀降 type-check 推断复杂度.
-            .notificationHandlers(
-                model: model,
-                filterState: filterState,
-                selection: selection,
-                onSelectionEscape: actions.onSelectionEscape
-            )
-            // V6.95.53.20 (hotfix #20): 4 個 .onChange 拆 modelStateSync helper.
-        //   修: self.modelStateSync(...) 作为 return value, helper 内部已经把 4 个 .onChange 加到 self
-            .modelStateSync(
-                model: model,
-                allPhotos: allPhotos,
-                folders: folders,
-                allTags: allTags,
-                smartFolders: smartFolders
-            )
-    }
-}
-
-private extension View {
-    func contentStartupTask(
-        model: ContentViewModel,
-        modelContext: ModelContext
-    ) -> some View {
-        self.task {
-            await Self.onAppearTask(
-                model: model,
-                modelContext: modelContext
-            )
-        }
+            .mainWindowDataSync(dataSyncConfiguration)
     }
 }
