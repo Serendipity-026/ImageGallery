@@ -54,7 +54,13 @@ struct PhotosMainWindowView: View {
                     Divider()
                 }
 
-                content
+                PhotosMainContentView(
+                    model: model,
+                    isDropTargeted: $isDropTargeted,
+                    photoDetailCommands: photoDetailCommands,
+                    onDrop: onDrop,
+                    onPhotoDoubleTap: onPhotoDoubleTap
+                )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(nsColor: .windowBackgroundColor))
             }
@@ -86,109 +92,6 @@ struct PhotosMainWindowView: View {
         }
         .animation(Animations.springGentle, value: model.storageErrorMessage)
         .animation(Animations.springGentle, value: model.toastQueue.first)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if model.grid.immersivePhotoID != nil {
-            ImmersivePhotoStackWrapper(
-                immersiveBinding: Binding(get: { model.grid.immersivePhotoID }, set: { model.grid.immersivePhotoID = $0 }),
-                snapshot: model.grid.visiblePhotos,
-                commandTokens: photoDetailCommands,
-                onDismiss: { model.grid.exitImmersive() },
-                onDelete: { photo in
-                    model.immersiveDelete(photo: photo)
-                    model.grid.exitImmersive()
-                },
-                onError: { message in model.showToast(message, type: .error) },
-                onFavorite: { photo in
-                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.batchSetRating(photo.isFavoriteComputed ? 0 : 5)
-                },
-                onRating: { photo, rating in
-                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.batchSetRating(rating)
-                }
-            )
-        } else {
-            switch model.viewMode {
-            case .grid:
-                PhotosLibraryGrid(
-                    photos: model.grid.visiblePhotos,
-                    selection: Binding(get: { model.grid.selection }, set: { model.grid.selection = $0 }),
-                    thumbnailSize: model.grid.thumbnailSize,
-                    spacing: model.settings.thumbnailSpacing,
-                    useAsyncThumbnails: model.settings.asyncThumbnailCache,
-                    isDropTargeted: $isDropTargeted,
-                    onDrop: onDrop,
-                    onTap: { model.grid.handleTap($0) },
-                    onDoubleTap: onPhotoDoubleTap,
-                    onDelete: { photo in
-                        model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                        model.grid.handleDelete()
-                    },
-                    onRevealInFinder: { photo in
-                        NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
-                    }
-                )
-            case .list:
-                PhotoListOrTimelinePane(
-                    selection: Binding(get: { model.grid.selection }, set: { model.grid.selection = $0 }),
-                    folder: model.grid.currentFolder,
-                    tag: model.grid.currentTag,
-                    searchText: model.grid.searchText,
-                    filterUnfiled: model.grid.filterUnfiled,
-                    filterDuplicates: model.grid.filterDuplicates,
-                    filterRecent7Days: model.grid.filterRecent7Days,
-                    filterLargeFiles: model.grid.filterLargeFiles,
-                    filterInTrash: model.grid.filterInTrash,
-                    selectedFolderIDs: model.filterState.folders,
-                    selectedTagIDs: model.filterState.tags,
-                    selectedShapes: model.filterState.shapes,
-                    filterMinRating: model.filterState.minRating,
-                    sortOption: model.grid.sortOption,
-                    photos: model.grid.visiblePhotos,
-                    kind: .list,
-                    onTap: { model.grid.handleTap($0) },
-                    onDoubleTap: onPhotoDoubleTap
-                )
-            case .timeline:
-                PhotoListOrTimelinePane(
-                    selection: Binding(get: { model.grid.selection }, set: { model.grid.selection = $0 }),
-                    folder: model.grid.currentFolder,
-                    tag: model.grid.currentTag,
-                    searchText: model.grid.searchText,
-                    filterUnfiled: model.grid.filterUnfiled,
-                    filterDuplicates: model.grid.filterDuplicates,
-                    filterRecent7Days: model.grid.filterRecent7Days,
-                    filterLargeFiles: model.grid.filterLargeFiles,
-                    filterInTrash: model.grid.filterInTrash,
-                    selectedFolderIDs: model.filterState.folders,
-                    selectedTagIDs: model.filterState.tags,
-                    selectedShapes: model.filterState.shapes,
-                    filterMinRating: model.filterState.minRating,
-                    sortOption: model.grid.sortOption,
-                    photos: model.grid.visiblePhotos,
-                    kind: .timeline,
-                    onTap: { model.grid.handleTap($0) },
-                    onDoubleTap: onPhotoDoubleTap
-                )
-            @unknown default:
-                PhotosLibraryGrid(
-                    photos: model.grid.visiblePhotos,
-                    selection: Binding(get: { model.grid.selection }, set: { model.grid.selection = $0 }),
-                    thumbnailSize: model.grid.thumbnailSize,
-                    spacing: model.settings.thumbnailSpacing,
-                    useAsyncThumbnails: model.settings.asyncThumbnailCache,
-                    isDropTargeted: $isDropTargeted,
-                    onDrop: onDrop,
-                    onTap: { model.grid.handleTap($0) },
-                    onDoubleTap: onPhotoDoubleTap,
-                    onDelete: { _ in model.grid.handleDelete() },
-                    onRevealInFinder: { _ in }
-                )
-            }
-        }
     }
 
     private var title: String {
