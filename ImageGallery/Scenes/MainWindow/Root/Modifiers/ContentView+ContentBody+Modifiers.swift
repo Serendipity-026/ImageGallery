@@ -3,68 +3,37 @@
 //  ImageGallery
 //
 //  Main-window modifier pipeline. This file intentionally stays thin:
-//  it receives a MainWindowModifierConfiguration, derives focused child
-//  configurations/actions, then applies lifecycle, input, dialog, chrome,
-//  presentation, and data-sync modifiers in order.
+//  it receives a MainWindowModifierConfiguration and applies lifecycle,
+//  input, dialog, chrome, presentation, and data-sync modifiers in order.
 //
 
 import SwiftUI
-import SwiftData
 
 extension View {
     @MainActor
     func contentBodyModifiers(
         _ configuration: MainWindowModifierConfiguration
     ) -> some View {
-        let model = configuration.model
-        let actions = configuration.actions
-        let inputActions = MainWindowInputActions.make(
-            model: model,
-            selection: configuration.selection,
-            bodyActions: actions
-        )
-        let dialogConfiguration = MainWindowDialogConfiguration.make(
-            model: model,
-            bindableGrid: configuration.bindableGrid,
-            batchDeleteTitle: configuration.batchDeleteTitle,
-            duplicateDialogTitle: configuration.duplicateDialogTitle,
-            bodyActions: actions
-        )
-        let dataSyncConfiguration = MainWindowDataSyncConfiguration(
-            model: model,
-            modelContext: configuration.modelContext,
-            allPhotos: configuration.allPhotos,
-            folders: configuration.folders,
-            allTags: configuration.allTags,
-            smartFolders: configuration.smartFolders,
-            filterState: configuration.filterState,
-            selection: configuration.selection,
-            onSelectionEscape: actions.onSelectionEscape
-        )
-        let presentationConfiguration = MainWindowPresentationConfiguration.make(from: configuration)
+        let pipeline = MainWindowModifierPipelineConfiguration.make(from: configuration)
 
         return self
             .appLifecycleHooks(
                 sidebarSelection: configuration.sidebarSelection,
                 viewModeRaw: configuration.settings.viewModeRaw,
-                actions: .make(
-                    model: model,
-                    hasPurgedExpiredTrash: configuration.hasPurgedExpiredTrash,
-                    bodyActions: actions
-                )
+                actions: pipeline.lifecycleActions
             )
             .gridInputHandling(
-                actions: inputActions
+                actions: pipeline.inputActions
             )
             .contentKeyboardShortcuts(
-                config: inputActions.keyboardShortcutsConfig
+                config: pipeline.inputActions.keyboardShortcutsConfig
             )
             .batchActionDialogs(
-                configuration: dialogConfiguration
+                configuration: pipeline.dialogConfiguration
             )
             .applySettingsChrome(tintColor: configuration.accentColor.color)
             .exposeUndoManager(configuration.undoManager)
-            .mainWindowPresentation(presentationConfiguration)
-            .mainWindowDataSync(dataSyncConfiguration)
+            .mainWindowPresentation(pipeline.presentationConfiguration)
+            .mainWindowDataSync(pipeline.dataSyncConfiguration)
     }
 }
