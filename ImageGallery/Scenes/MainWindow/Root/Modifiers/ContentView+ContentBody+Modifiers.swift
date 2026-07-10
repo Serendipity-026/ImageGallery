@@ -14,7 +14,7 @@ extension View {
     func contentBodyModifiers(
         _ configuration: MainWindowModifierConfiguration
     ) -> some View {
-        let pipeline = MainWindowModifierPipelineConfiguration.make(from: configuration)
+        let pipeline = MainWindowModifierPipelineFactory.make(from: configuration)
 
         return self
             .appLifecycleHooks(
