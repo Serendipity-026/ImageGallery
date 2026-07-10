@@ -71,6 +71,9 @@ struct PhotoRowView: View {
         // V5.39.1: HStack 加 .clipped()——即使 cell 内部 .clipped() 修了, HStack 这一层
         //   也兜底——cell 内容溢出 + HStack frame 不 clip 双重保险
         .clipped()
+        .transaction { transaction in
+            transaction.disablesAnimations = true
+        }
     }
 
     @ViewBuilder
@@ -128,10 +131,7 @@ struct PhotoRowView: View {
             // V6.310: 透传 settings
             settings: settings
         )
-        .transition(.asymmetric(
-            insertion: .scale(scale: 0.8).combined(with: .opacity),
-            removal: .scale(scale: 0.6).combined(with: .opacity)
-        ))
+        .transition(.identity)
     }
 
     /// V5.18: caption 文本——同年内 "M月d日" (5月12日), 跨年 "yyyy年M月d日"

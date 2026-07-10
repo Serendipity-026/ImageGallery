@@ -23,7 +23,6 @@ extension PhotoGridView {
             // V4.9.3: 加载中优先于空状态 (导入时 brief Shimmer)
             if isImporting {
                 PhotoGridLoadingState(thumbnailSize: thumbnailSize)
-                    .transition(.opacity)
             } else if photos.isEmpty && !hasSelection {
                 PhotoGridEmptyState(
                     searchText: searchText,
@@ -40,10 +39,8 @@ extension PhotoGridView {
                     // V6.08: 回收站空状态副提示用 live retentionDays (之前写死 30)
                     retentionDays: retentionDays
                 )
-                .transition(.opacity)
             } else {
                 contentView
-                    .transition(.opacity)
             }
         }
         // V6.122 (a11y P0-a): grid 整体 a11y landmark
@@ -55,11 +52,11 @@ extension PhotoGridView {
         .accessibilityValue(Copy.a11yGridPhotoCount(photos.count))
         .accessibilityAddTraits(.isHeader)
         // V3.6.39: 触发视图模式切换的 transition 动画
-        .animation(Animations.medium, value: viewMode)
+        .animation(nil, value: viewMode)
         // V3.6.43: 触发空状态切换的 transition 动画
-        .animation(Animations.medium, value: photos.isEmpty && !hasSelection)
+        .animation(nil, value: photos.isEmpty && !hasSelection)
         // V4.9.3: 触发 loading 状态切换的 transition 动画
-        .animation(Animations.quick, value: isImporting)
+        .animation(nil, value: isImporting)
         .navigationTitle(navigationTitle)
         .onAppear {
             Self.syncGridCache(model: model, allPhotos: allPhotos, folders: folders, allTags: allTags)
@@ -153,7 +150,6 @@ extension PhotoGridView {
                 // V5.25: 平滑密度切换动画——spring animation 在 thumbnailSize 变化时
                 //   spring response 0.3 + damping 0.8: 快速但不"弹"
                 .animation(Animations.interactive, value: thumbnailSize)
-                .transition(.opacity)
         case .list:
             PhotoListView(
                 photos: photos,
@@ -162,7 +158,6 @@ extension PhotoGridView {
                 onTap: handleTap,
                 onDoubleTap: onDoubleTap
             )
-            .transition(.opacity)
         case .timeline:
             PhotoTimelineView(
                 photos: photos,
@@ -170,7 +165,6 @@ extension PhotoGridView {
                 onTap: handleTap,
                 onDoubleTap: onDoubleTap
             )
-            .transition(.opacity)
         // V6.204: @unknown default 兜底 — 未来 ViewMode 加新 case 走 .grid (Photos.app 默认模式)
         @unknown default: photoGrid
         }
