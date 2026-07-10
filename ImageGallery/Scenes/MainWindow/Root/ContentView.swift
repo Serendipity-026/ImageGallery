@@ -24,7 +24,6 @@
 
 import SwiftUI
 import SwiftData
-import AppKit
 import UniformTypeIdentifiers
 import os  // V6.427: Logger.app
 
@@ -136,27 +135,7 @@ struct ContentView: View {
 
     var body: some View {
         bodyContent
-            // V6.P4.2 (Phase 4 import 打磨, 2026-07-07): import 时 NSWindow title 显示进度
-            //   范式: macOS 真版 (Mail.app download count / Photos import count / Transfer 进度) 在 window title 显示进度
-            //         — 用户切到其他 app 仍能看到 (notification 区域可能错过)
-            //   实现: ContentView body 顶层挂 .onChange(of: importProgress), 写 NSApp.mainWindow?.title
-            //         importProgress nil → 还原原 title; 非 nil → 显示 "ImageGallery — 导入中 X/Y (N%)"
-            //   视觉: 跟 macOS Sonoma+ 真版 Finder 传输窗口 title 一致
-            //   0 业务改动: 仅视图层视觉, 不影响 import 逻辑
-            .onChange(of: model.importVM.importProgress) { _, newProgress in
-                guard let window = NSApp.mainWindow else { return }
-                if let p = newProgress {
-                    // V6.P4.2: 进度 0 → 标题 "导入中…"; 有数 → "导入中 X/Y (Z%)"
-                    let percent = Int(p.fraction * 100)
-                    let title = p.total > 0
-                        ? "ImageGallery — 导入中 \(p.current)/\(p.total) (\(percent)%)"
-                        : "ImageGallery — 导入中…"
-                    window.title = title
-                } else {
-                    // 导入完成 / 失败 / 取消 — 还原原 title (依赖 WindowGroup 默认)
-                    window.title = "ImageGallery"
-                }
-            }
+            .mainWindowImportProgressTitle(model.importVM.importProgress)
     }
 }
 
