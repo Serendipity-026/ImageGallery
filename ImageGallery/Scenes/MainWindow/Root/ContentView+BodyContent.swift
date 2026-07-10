@@ -65,32 +65,31 @@ extension ContentView {
             // V5.59-2: 抽离 4 dialog + 4 onChange + 1 task 到 contentBodyModifiers 解决 type-check 超时
             // V6.28: grid 业务 closure 走 model.grid.X() — Core (startImport/restoreSelection/etc) 仍 model
             .contentBodyModifiers(
-                model: model,
-                bindableModel: bindableModel,
-                bindableGrid: bindableGrid,
-                settings: settings,
-                modelContext: modelContext,
-                allPhotos: allPhotos,
-                folders: folders,
-                allTags: allTags,
-                smartFolders: smartFolders,
-                selection: model.grid.selection,
-                photoDetailCommands: $photoDetailCommands,
-                sidebarSelection: model.sidebarSelection,
-                showSidebar: model.settings.showSidebar,
-                filterState: model.filterState,
-                visiblePhotos: model.grid.visiblePhotos,
-                batchDeleteTitle: model.grid.batchDeleteTitle,
-                duplicateDialogTitle: model.grid.duplicateDialogTitle,
-                undoManager: model.undoManager,
-                accentColor: model.accentColor,
-                hasPurgedExpiredTrash: $hasPurgedExpiredTrash,
-                onFocusSearch: {
-                    isSearchFocused = true
-                },
-                // V6.130: 30 onX 闭包参数 → 1 个 BodyActions struct
-                //   统一集中到 BodyActions
-                actions: BodyActions(
+                MainWindowModifierConfiguration(
+                    model: model,
+                    bindableGrid: bindableGrid,
+                    settings: settings,
+                    modelContext: modelContext,
+                    allPhotos: allPhotos,
+                    folders: folders,
+                    allTags: allTags,
+                    smartFolders: smartFolders,
+                    selection: model.grid.selection,
+                    photoDetailCommands: $photoDetailCommands,
+                    sidebarSelection: model.sidebarSelection,
+                    filterState: model.filterState,
+                    visiblePhotos: model.grid.visiblePhotos,
+                    batchDeleteTitle: model.grid.batchDeleteTitle,
+                    duplicateDialogTitle: model.grid.duplicateDialogTitle,
+                    undoManager: model.undoManager,
+                    accentColor: model.accentColor,
+                    hasPurgedExpiredTrash: $hasPurgedExpiredTrash,
+                    onFocusSearch: {
+                        isSearchFocused = true
+                    },
+                    // V6.130: 30 onX 闭包参数 → 1 个 BodyActions struct
+                    //   统一集中到 BodyActions
+                    actions: BodyActions(
                     // Import / folder
                     onImport: { model.importVM.startImport() },
                     // V6.20.0: 新建文件夹入口清空 newFolderName
@@ -134,6 +133,7 @@ extension ContentView {
                     onConsumePendingPhotoId: { model.consumePendingPhotoId() },
                     // V6.139: 旧 defaultImportLocation → bookmark 迁移失败检测 (启动时弹 toast)
                     onCheckLegacyMigrationFailed: { model.checkLegacyMigrationFailed() }
+                    )
                 )
             )
         }
