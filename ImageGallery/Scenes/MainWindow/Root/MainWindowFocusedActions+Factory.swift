@@ -1,0 +1,129 @@
+import SwiftData
+import SwiftUI
+
+extension MainWindowFocusedActions {
+    @MainActor
+    static func make(
+        model: ContentViewModel,
+        modelContext: ModelContext,
+        folders: [Folder],
+        visiblePhotos: [Photo],
+        selection: SelectionState,
+        photoDetailCommands: Binding<PhotoDetailCommandTokens>,
+        focusSearch: @escaping @MainActor () -> Void,
+        actions: BodyActions
+    ) -> Self {
+        Self(
+            importPhotos: actions.onImport,
+            exportPhotos: actions.onExport,
+            focusSearch: focusSearch,
+            newFolder: actions.onNewFolder,
+            batchRename: {
+                guard !selection.isEmpty else { return }
+                model.grid.showingBatchRenameSheet = true
+            },
+            share: {
+                guard !model.grid.shouldThrottleShareRequest() else { return }
+                let urls = model.grid.shareSelectedURLs()
+                guard !urls.isEmpty else { return }
+                model.grid.sharingURLs = urls
+            },
+            emptyTrash: actions.onEmptyTrash,
+            deletePhotos: actions.onDelete,
+            selectAll: actions.onSelectAll,
+            deselectAll: actions.onSelectionEscape,
+            speakSelection: { model.grid.speakSelection() },
+            markup: { model.grid.showingMarkupSheet = true },
+            previousPhoto: { model.grid.goPrev() },
+            nextPhoto: { model.grid.goNext() },
+            toggleInspector: { photoDetailCommands.wrappedValue.toggleInspector += 1 },
+            rotateLeft: { model.grid.rotateSelected(clockwise: false) },
+            rotateRight: { model.grid.rotateSelected(clockwise: true) },
+            revealInFinder: {
+                if let photo = model.grid.immersivePhoto {
+                    PhotosFinderRevealAction.reveal(photo.fileURL)
+                    return
+                }
+                let urls = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos).map(\.fileURL)
+                PhotosFinderRevealAction.reveal(urls)
+            },
+            favoritePhotos: {
+                if model.grid.immersivePhotoID != nil {
+                    photoDetailCommands.wrappedValue.favorite += 1
+                    return
+                }
+                let photos = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos)
+                let allFavorited = !photos.isEmpty && photos.allSatisfy { $0.isFavoriteComputed }
+                model.grid.batchSetRating(allFavorited ? 0 : 5)
+            },
+            addToAlbum: { folderID in
+                let targetFolder = folderID.flatMap { id in folders.first(where: { $0.id == id }) }
+                if let photo = model.grid.immersivePhoto {
+                    photo.folder = targetFolder
+                    modelContext.saveWithLog { error in
+                        NotificationCenter.default.post(
+                            name: .photoFolderMoveFailed,
+                            object: PhotoFolderMoveError(
+                                operation: targetFolder == nil ? .remove : .assign,
+                                folderName: targetFolder?.name,
+                                underlying: error
+                            )
+                        )
+                    }
+                    return
+                }
+                model.grid.batchMove(to: targetFolder)
+            },
+            zoomIn: {
+                if model.grid.immersivePhotoID != nil {
+                    photoDetailCommands.wrappedValue.zoomIn += 1
+                } else {
+                    actions.onZoomIn()
+                }
+            },
+            zoomOut: {
+                if model.grid.immersivePhotoID != nil {
+                    photoDetailCommands.wrappedValue.zoomOut += 1
+                } else {
+                    actions.onZoomOut()
+                }
+            },
+            resetZoom: {
+                if model.grid.immersivePhotoID != nil {
+                    photoDetailCommands.wrappedValue.resetZoom += 1
+                } else {
+                    actions.onResetZoom()
+                }
+            },
+            actualSize: {
+                if model.grid.immersivePhotoID != nil {
+                    photoDetailCommands.wrappedValue.actualSize += 1
+                }
+            },
+            toggleSortDirection: actions.onToggleSortDirection,
+            clearRating: { model.grid.batchSetRating(0) },
+            canBatchRename: !model.grid.selectedPhotosInVisible.isEmpty,
+            canExport: !model.grid.selectedPhotosInVisible.isEmpty,
+            canShare: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.singleSelectedPhoto != nil,
+            canEmptyTrash: model.grid.trashedCount > 0,
+            canDelete: selection.hasSelection || model.grid.immersivePhotoID != nil,
+            canSelectAll: !visiblePhotos.isEmpty && selection.selectedIDs.count < visiblePhotos.count,
+            canDeselectAll: selection.hasSelection,
+            canSpeakSelection: !model.grid.selectedPhotosInVisible.isEmpty,
+            canMarkup: model.grid.resolvedSingle != nil,
+            canPreviousPhoto: model.grid.canPrev,
+            canNextPhoto: model.grid.canNext,
+            canToggleInspector: model.grid.immersivePhotoID != nil,
+            canRotate: !model.grid.selectedPhotosInVisible.isEmpty,
+            canRevealInFinder: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
+            canFavorite: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
+            canAddToAlbum: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
+            canZoom: !visiblePhotos.isEmpty || model.grid.immersivePhotoID != nil,
+            canActualSize: model.grid.immersivePhotoID != nil,
+            canClearRating: !model.grid.selectedPhotosInVisible.isEmpty,
+            albumMenuItems: folders.map {
+                MainWindowAlbumCommandItem(id: $0.id, name: $0.name, iconName: $0.icon)
+            }
+        )
+    }
+}
