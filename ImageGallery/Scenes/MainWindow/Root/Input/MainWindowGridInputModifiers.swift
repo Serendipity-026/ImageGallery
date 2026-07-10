@@ -1,5 +1,5 @@
 //
-//  ContentView+GridInput.swift
+//  MainWindowGridInputModifiers.swift
 //  ImageGallery
 //
 //  Keyboard and focus handling for the photo grid.

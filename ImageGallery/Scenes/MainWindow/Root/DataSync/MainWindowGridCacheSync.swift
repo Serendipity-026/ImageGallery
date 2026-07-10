@@ -1,5 +1,5 @@
 //
-//  ContentView+GridCacheSync.swift
+//  MainWindowGridCacheSync.swift
 //  ImageGallery
 //
 //  SwiftData query snapshots are copied into the grid model outside body

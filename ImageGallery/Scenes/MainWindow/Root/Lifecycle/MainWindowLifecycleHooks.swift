@@ -1,5 +1,5 @@
 //
-//  ContentView+LifecycleHooks.swift
+//  MainWindowLifecycleHooks.swift
 //  ImageGallery
 //
 //  Lifecycle and notification modifiers for the main window.

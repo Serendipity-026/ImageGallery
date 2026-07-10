@@ -1,5 +1,5 @@
 //
-//  ContentKeyboardShortcuts.swift
+//  MainWindowKeyboardShortcuts.swift
 //  ImageGallery
 //
 //  Global command-key shortcuts for the main window.
