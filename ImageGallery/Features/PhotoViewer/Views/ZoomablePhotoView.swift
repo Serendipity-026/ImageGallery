@@ -101,15 +101,8 @@ struct ZoomablePhotoView: View {
     @ViewBuilder
     private func photoImageView(image: NSImage, containerSize: CGSize) -> some View {
         let intrinsicSize = image.size
-        // V6.166.33 (P0 大图 fit bug 修复, 2026-07-07): 删 unused displaySize + fit 模式不调 scaleEffect
-        //   之前 L87-89: displaySize 算出来从未用上 (误导代码)
-        //   之前 L99: 总是 .scaleEffect(scale, anchor: .center) — fit 模式 scale=1.0 看似无影响
-        //     但实际 SwiftUI 在 Image + .frame + .scaleEffect 链上, scale=1.0 会让 image 渲染
-        //     超出 .frame 边界, 造成竖向图 (1620pt) 占满容器 (850pt 高度) — 用户看到"图超出窗口"
-        //   修法: 在 fit 模式不调 scaleEffect, fit frame 已经是正确大小
-        //     actualSize 模式才调 (1/fitScale 让 image 回到 intrinsic 像素大小)
-        //   行为: fit 模式 (scale=1.0) → 跟 V6.166.32 行为一致, 容器内 fit
-        //         actualSize 模式 (scale=1/fitScale) → 100% 原图大小, 超过容器可 pan
+        // fit 模式不调 scaleEffect (SwiftUI Image + .frame + .scaleEffect 链上 scale=1.0 会让
+        // image 渲染超出 .frame 边界). actualSize 模式才调 (1/fitScale → 100% 原图大小)
         //         用户滚动 zoom (>1.0) → scaleEffect 放大切图, 跟原行为一致
         let isFitMode = viewModel.zoomState.mode == .fit
         let isActualSizeMode = viewModel.zoomState.mode == .actualSize

@@ -87,10 +87,8 @@ final class SmartFolder: Identifiable {
         return state
     }
 
-    // MARK: - V6.166.11: updateFilter 复活 — 测试 SmartFolderCreateTests 仍用
-    //   行为: 重新编码 FilterState → filterData, 覆盖旧值
-    //   等价 init(name:iconName:filterState: order) 的 filterState 参数路径, 但不重建 SwiftData @Model instance
-    //   V6.95.51 P3 清理时误判 0 caller, 实际测试仍在
+    /// 重新编码 FilterState → filterData 覆盖旧值. 等价 init 的 filterState 参数路径,
+    /// 但不重建 SwiftData @Model instance.
     func updateFilter(_ state: FilterState) {
         self.filterData = Self.encodeFilterState(state)
     }

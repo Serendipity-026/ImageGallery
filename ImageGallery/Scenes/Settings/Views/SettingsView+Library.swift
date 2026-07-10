@@ -2,25 +2,8 @@
 //  SettingsView+Library.swift
 //  ImageGallery
 //
-//  V6.304 (P0 大重构 — Settings 5 categories 步骤 6): 重写图库分类 (4 项)
-//  V6.308 (P0 大重构收口): Library 4 项全部改用真字段, 删 V6.304 临时挪用
-//  V6.318: 合并旧“导入”分类 — 图库页承载保存位置与导入行为
-//   跟 macOS Photos Preferences 风格一致 — 跟功能 1-1 映射
-//
-//  8 设置项:
-//   1) 图库保存位置 (Picker + .fileImporter) — 复用 importLocationBookmark (V6.95.2 既有)
-//   2) 导入时复制原图 (Toggle) — settings.copyOnImport (V6.307 真字段, 替 V6.304 autoDeduplicate 临时挪用)
-//   3) 保留原始文件路径 (Toggle) — settings.keepOriginalPath (V6.307 真字段, 替 V6.304 autoGenerateThumbnails 临时挪用)
-//   4) 检测缺失文件 (Toggle) — settings.detectMissingFiles (V6.307 真字段, 替 V6.304 legacyMigrationFailed 临时挪用)
-//   5) 读取 EXIF (Toggle)
-//   6) 导入时生成缩略图 (Toggle)
-//   7) 跳过重复图片 (Toggle)
-//   8) 默认时间来源 (Picker)
-//
-//  关联字段:
-//   - UserSettings (Settings.swift V6.307) — 4 字段 (1 既有 + 3 真字段)
-//   - SecurityScopedBookmark — 创建/解析 (V6.95.2 范式)
-//   - Copy (Models/UI/Copy+SettingsPage.swift) — 4 row title/subtitle
+//  图库分类设置页: 保存位置 / 导入行为 / EXIF / 缩略图 / 重复 / 默认时间来源. 跟 macOS
+//  Photos Preferences 1-1 映射.
 //
 
 import os  // Logger.app

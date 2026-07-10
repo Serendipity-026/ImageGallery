@@ -2,16 +2,12 @@
 //  Compat.swift
 //  DesignTokens
 //
-//  V6.101.0 (P1-b): 从 DesignTokens.swift 拆出, 兼容层:
-//  - Palette (V3.1 旧 Palette 兼容, 重定向到 Surface, Phase 2+ 逐步替换)
-//  - AccentColor (V3.5.x App Accent: EnvironmentValues 扩展, 可主题化强调色)
-//
-//  旧 Palette 内部用 Surface.elevated / Surface.destructive, 跨 enum 引用但语义兼容。
+//  V6.101.0: 从 DesignTokens.swift 拆出兼容层 (Palette 重定向到 Surface, App Accent 环境值).
 //
 
 import SwiftUI
 import AppKit
-// MARK: - 旧 Palette 兼容层（V3.1 保留，Phase 2+ 逐步替换）
+// MARK: - Palette 兼容层
 //
 // 旧代码引用的 token 仍然可用，内部重定向到 Surface。
 
@@ -43,11 +39,3 @@ extension EnvironmentValues {
         set { self[AppAccentEnvironmentKey.self] = newValue }
     }
 }
-
-// MARK: - V6.95.51 (P3 清理) 历史记录 (3 个删 enum)
-// V6.95.51 (P3 清理): 删 ToolbarStyle — 0 reader
-//   V4.3.0 已删大部分 token (highlightRadius / buttonTint*), 剩 3 个 static 也 0 reader
-// V6.95.51 (P3 清理): 删 StatusBarMetrics — 0 reader
-//   V4.0.1 加, 状态栏走 SwiftUI 自动化布局, 不需要手工 height
-// V6.95.51 (P3 清理): 删 SearchFieldMetrics — 0 reader
-//   V4.0.1 加, 走 NSSearchField 自动布局 (V4.8.1) 后 token 0 reader

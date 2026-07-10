@@ -249,9 +249,7 @@ struct PhotoDetailView: View {
                 onNext: goNext
             )
 
-            // 4. 顶部 macOS 原生 toolbar — 由 MainSplitView immersiveToolbarContent 提供
-
-            // 5. 底部 "3/47" chip (Q1=A 默认隐藏)
+            // 4. 底部 "3/47" chip (Q1=A 默认隐藏)
             // V6.460+ 收口: 撤 filmstrip (V6.459.9.16 P1.4 I5 的 PhotoThumbnailStripView)
             //   真因: filmstrip tap 不响应 — Button action 空实现, PhotoDetailView 没注入 onSelectPhoto
             //   (PhotoThumbnailStripView 自己也没这参数) — 用户 tap filmstrip 缩略图不会切图

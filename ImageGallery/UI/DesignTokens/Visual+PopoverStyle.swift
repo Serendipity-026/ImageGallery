@@ -28,13 +28,6 @@ import SwiftUI
 // Filter 用 AppKit（NSButton + bezel）——token 字段两套并存，避免来回转换。
 
 enum PopoverStyle {
-    // V6.23: 删 8 个死代码 token (width/padding/sectionSpacing/columnGap/headerFontSize/headerWeight/
-    //   headerWeightAppKit/headerIconSpacing/headerIconSize) — 全部 0 引用, 注释自己说"未用"
-    //   之前 grep: PopoverStyle. 实际只用 segmentGap/activeTextAppKit/inactiveTextAppKit/itemFontSize/
-    //   iconFontSize/stateTransitionDuration/activeBackgroundAppKit/itemCornerRadius/hostCornerRadius/
-    //   hostBorderWidth — 这 10 个保留
-    //   死代码来源: V4.42.0 ~ V4.72.0 多次实验, 段头 layout 改了几次, 旧 token 留 "兼容" 注释
-    //   现在统一清掉 — token 数量从 18 → 10 (减少 44%), 后续阅读/维护更轻
     static let sectionSpacing: CGFloat = 10
     /// V4.71.0: 28 → 26 → 24 (向 macOS Photos 实际紧凑感靠拢)
     /// V6.97.0 test-fix: 补 static let (PopoverStyleTokensTests L45 引用)

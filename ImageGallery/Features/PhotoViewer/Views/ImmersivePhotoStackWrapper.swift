@@ -106,15 +106,9 @@ struct ImmersivePhotoStackWrapper: View {
             //   swift6-mode-scan: ignore empty_view_struct Color.clear 在此纯用作 NavigationStack root
             Color.clear
                 .navigationDestination(for: UUID.self) { photoID in
-                    // V6.459.4.1: 改 `if let photo` 替代 `guard let ... else { return AnyView(...) }`
-                    //   ViewBuilder 不允许 explicit return, 而且嵌套 AnyView 会触发类型推断炸
-                    //   范式: 跟 V6.95.6 GridViewModel viewMode switch 同样用 if/else if 链
-                    // V6.166.34.4: 删 unused let binding — Swift 6 strict mode 报 "Value 'photo' was defined but never used"
-//   之前: if let photo = snapshot.first(...) { PhotoDetailView(photos: snapshot, currentIndex: ...) }
-//         photo 只用来 if-else 分支, 实际 PhotoDetailView 用 photoID (不是 photo 实例)
-//   修: 用 snapshot.contains(where: ...) — 语义等价 (有 photo 才进入分支), 无 unused binding
-//   行为兼容: snapshot 中找不到 photoID 时显示 EmptyView, 跟原 if let nil 等价
-if snapshot.contains(where: { $0.id == photoID }) {
+                    // ViewBuilder 不允许 explicit return, 用 if-let-photo 转 if snapshot.contains
+                    // (PhotoDetailView 用 photoID, 不需 Photo 实例; snapshot 中无 photoID 时显 EmptyView)
+                    if snapshot.contains(where: { $0.id == photoID }) {
                         PhotoDetailView(
                             photos: snapshot,
                             commandTokens: commandTokens,

@@ -4,7 +4,7 @@ import Foundation
 ///   - 范式: DateFormatter 创建开销大 (locale + calendar + timeZone init),
 ///     高频 view body 渲染触发性能问题 (1000 行 grid = 1000 次 new)
 ///   - 之前 5 处散在 CrashReporter / PhotoTimelineView / ViewMode+List /
-///     DetailView+Static / PhotoRowView, 都 func body 内 new — 每次调用重建
+///     详情和列表视图都在 func body 内 new — 每次调用重建
 ///   - 改: 全部抽 static let, 1 次 init 永久复用
 ///   - 0 业务逻辑改动, 0 视觉/行为变化
 ///
@@ -39,7 +39,7 @@ enum DateFormatters {
         return f
     }()
 
-    /// 同年内 "Md" 格式 (PhotoRowView sidebar caption 同年显示)
+    /// 同年内 "Md" 格式
     ///   en: "1/15" / zh: "1月15日"
     static let captionSameYear: DateFormatter = {
         let f = DateFormatter()
@@ -48,7 +48,7 @@ enum DateFormatters {
         return f
     }()
 
-    /// 跨年 "yyyyMd" 格式 (PhotoRowView sidebar caption 跨年显示)
+    /// 跨年 "yyyyMd" 格式
     ///   en: "1/15/2024" / zh: "2024年1月15日"
     static let captionCrossYear: DateFormatter = {
         let f = DateFormatter()

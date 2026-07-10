@@ -105,6 +105,4 @@ enum UserDefaultsKeys {
     static let deprecatedDefaultImportLocationString = "defaultImportLocation"
     /// V6.39.0: 旧双击行为设置 key。预览分支移除后不再读写, 老 key 保持 orphan。
     static let deprecatedDoubleClickAction = "doubleClickAction"
-    // P3-16: 删 deprecatedHasSeenOnboarding — V6.22.3 后 0 读写, 老 key 变 orphan 无害
-    //   注释里写"防误用"但 codebase 已稳定 8+ 个 commit, 复用风险 0
 }
