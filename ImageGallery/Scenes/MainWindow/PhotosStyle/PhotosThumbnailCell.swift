@@ -48,12 +48,10 @@ struct PhotosThumbnailCell: View {
         .frame(width: size, height: size)
         .contentShape(Rectangle())
         .contextMenu {
-            Button(action: onRevealInFinder) {
-                Label("在 Finder 中显示", systemImage: "folder")
-            }
-            Button(role: .destructive, action: onDelete) {
-                Label("删除", systemImage: "trash")
-            }
+            PhotosThumbnailContextMenu(
+                onRevealInFinder: onRevealInFinder,
+                onDelete: onDelete
+            )
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(photo.filename)
