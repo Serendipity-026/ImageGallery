@@ -39,31 +39,17 @@ struct PhotosMainWindowView: View {
 
             Divider()
 
-            HStack(spacing: 0) {
-                if showSidebar {
-                    PhotosSidebar(
-                        selection: Binding(get: { model.sidebarSelection }, set: { model.sidebarSelection = $0 }),
-                        stats: model.grid.libraryStats,
-                        folders: folders,
-                        tags: tags,
-                        smartFolders: smartFolders,
-                        retentionDays: model.settings.trashRetentionDays
-                    )
-                    .frame(minWidth: 190, idealWidth: 228, maxWidth: 300)
-
-                    Divider()
-                }
-
-                PhotosMainContentView(
-                    model: model,
-                    isDropTargeted: $isDropTargeted,
-                    photoDetailCommands: photoDetailCommands,
-                    onDrop: onDrop,
-                    onPhotoDoubleTap: onPhotoDoubleTap
-                )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(nsColor: .windowBackgroundColor))
-            }
+            PhotosMainSplitView(
+                model: model,
+                isDropTargeted: $isDropTargeted,
+                showSidebar: showSidebar,
+                folders: folders,
+                tags: tags,
+                smartFolders: smartFolders,
+                photoDetailCommands: photoDetailCommands,
+                onDrop: onDrop,
+                onPhotoDoubleTap: onPhotoDoubleTap
+            )
         }
         .background(.bar)
         .overlay(alignment: .top) {
