@@ -43,7 +43,7 @@ extension ContentView {
                     onFocusSearch: {
                         isSearchFocused = true
                     },
-                    actions: BodyActions(
+                    actions: MainWindowBodyActions(
                         onImport: { model.importVM.startImport() },
                         onNewFolder: { model.grid.newFolderName = ""; model.grid.showingNewFolderAlert = true },
                         onCreateFolder: { model.createFolderFromAlert() },

@@ -10,7 +10,7 @@ struct MainWindowPresentationConfiguration {
     let selection: SelectionState
     let photoDetailCommands: Binding<PhotoDetailCommandTokens>
     let focusSearch: @MainActor () -> Void
-    let actions: BodyActions
+    let actions: MainWindowBodyActions
 }
 
 extension View {

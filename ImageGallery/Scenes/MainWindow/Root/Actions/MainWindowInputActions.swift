@@ -32,7 +32,7 @@ extension MainWindowInputActions {
     static func make(
         model: ContentViewModel,
         selection: SelectionState,
-        bodyActions: BodyActions
+        bodyActions: MainWindowBodyActions
     ) -> Self {
         Self(
             canPrev: model.grid.canPrev,

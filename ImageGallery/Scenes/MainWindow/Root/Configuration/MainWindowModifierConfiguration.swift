@@ -21,5 +21,5 @@ struct MainWindowModifierConfiguration {
     let accentColor: AccentColor
     let hasPurgedExpiredTrash: Binding<Bool>
     let onFocusSearch: @MainActor () -> Void
-    let actions: BodyActions
+    let actions: MainWindowBodyActions
 }

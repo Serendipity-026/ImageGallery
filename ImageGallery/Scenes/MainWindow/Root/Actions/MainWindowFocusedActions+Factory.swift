@@ -11,7 +11,7 @@ extension MainWindowFocusedActions {
         selection: SelectionState,
         photoDetailCommands: Binding<PhotoDetailCommandTokens>,
         focusSearch: @escaping @MainActor () -> Void,
-        actions: BodyActions
+        actions: MainWindowBodyActions
     ) -> Self {
         Self(
             importPhotos: actions.onImport,

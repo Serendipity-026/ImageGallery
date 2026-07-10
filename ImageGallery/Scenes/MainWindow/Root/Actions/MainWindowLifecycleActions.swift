@@ -10,7 +10,7 @@ extension MainWindowLifecycleActions {
     static func make(
         model: ContentViewModel,
         hasPurgedExpiredTrash: Binding<Bool>,
-        bodyActions: BodyActions
+        bodyActions: MainWindowBodyActions
     ) -> Self {
         Self(
             appear: {

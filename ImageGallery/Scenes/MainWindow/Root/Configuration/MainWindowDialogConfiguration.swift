@@ -27,7 +27,7 @@ extension MainWindowDialogConfiguration {
         bindableGrid: Bindable<GridViewModel>,
         batchDeleteTitle: String,
         duplicateDialogTitle: String,
-        bodyActions: BodyActions
+        bodyActions: MainWindowBodyActions
     ) -> Self {
         Self(
             showingBatchDelete: bindableGrid.showingBatchDeleteConfirm,
