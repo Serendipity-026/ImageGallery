@@ -41,17 +41,7 @@ extension View {
             selection: configuration.selection,
             onSelectionEscape: actions.onSelectionEscape
         )
-        let presentationConfiguration = MainWindowPresentationConfiguration(
-            model: model,
-            modelContext: configuration.modelContext,
-            bindableGrid: configuration.bindableGrid,
-            folders: configuration.folders,
-            visiblePhotos: configuration.visiblePhotos,
-            selection: configuration.selection,
-            photoDetailCommands: configuration.photoDetailCommands,
-            focusSearch: configuration.onFocusSearch,
-            actions: actions
-        )
+        let presentationConfiguration = MainWindowPresentationConfiguration.make(from: configuration)
 
         return self
             .appLifecycleHooks(
