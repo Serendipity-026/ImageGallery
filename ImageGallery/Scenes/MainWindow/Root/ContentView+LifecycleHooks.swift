@@ -2,28 +2,15 @@
 //  ContentView+LifecycleHooks.swift
 //  ImageGallery
 //
-//  V6.123.1: 抽 3 个 View modifier 工具到独立 file
-//    - appLifecycleHooks: P3-9 (V3.6.13 + V5.59-2) onAppear + sidebarSelection/viewModeRaw .onChange
-//    - notificationHandlers: V6.95.53.21 (P5+1 hotfix #21) 14 .onReceive + 1 .onChange, 3 Group 分组
-//    - modelStateSync: V6.95.53.20 (P5+1 hotfix #20) 4 .onChange (allPhotos/folders/allTags/smartFolders) cache 推送
-//    跟 V6.119-122 (ContentViewModel/GridViewModel/ImportViewModel/Settings) 同范式
-//    跨 file extension 共享 private 成员 (Swift 5.10+ 允许)
-//    0 access control 调整, 行为 0 改
-//
-//  关联字段 (主 file + extension):
-//    - SidebarSelection / Photo / Folder / Tag / SmartFolder (Models)
-//    - ContentViewModel.sidebarSelection / model.grid.allPhotos/folders/allTags/smartFoldersCache
-//    - NotificationCenter (AppKit) — AppleScript 5 个 .onReceive
-//    - UserSettings (主 file back-ref, 不用直接访问)
-//    - Logger.app (os.log)
-//    - Copy.undo (i18n)
-//    - 30 callback 通过 BodyActions struct 注入 (ContentView+BodyActions.swift)
+//  Lifecycle, notification, and model-cache synchronization modifiers for the
+//  main window. Configuration objects keep the call site compact while this
+//  file owns the event wiring.
 //
 
 import Foundation
 import SwiftUI
 import SwiftData
-import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
+import os
 
 // V6.458.6 (P4 fix, 2026-07-06): 修 ContentView+LifecycleHooks.swift:203 static stored property 错
 //   之前 V6.458.5: postGridChanged 的 debounceTask 是 extension View 的 static var stored
@@ -47,12 +34,6 @@ private final class GridDebounceStorage {
 }
 
 extension View {
-    // P3-9 (dead parameter cleanup): 删 thumbnailSize + sortOption 2 个未用参数
-    //   V3.6.13 viewModeRaw 改 computed property 后, thumbnailSize/sortOption 不再需要
-    //     .onChange 手动同步 (computed property 自动响应 AppStorage)
-    //   V5.59-2 改 settings 集成 + V5.52-4 搬到 model.grid, 这 2 个参数彻底无 reader
-    //   删: 2 个参数 + caller 端对应传参 (ContentView+Lifecycle.swift:109/111)
-    //   保留: 注释 (V3.6.13 / V5.59-2 业务背景) + 实际使用的 sidebarSelection/viewModeRaw/onAppear/onSidebarSelectionChange
     func appLifecycleHooks(
         sidebarSelection: SidebarSelection?,
         viewModeRaw: String,

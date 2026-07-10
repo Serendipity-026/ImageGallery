@@ -2,21 +2,14 @@
 //  ContentView+Lifecycle.swift
 //  ImageGallery
 //
-//  V5.51-3: 从 ContentView.swift 抽出 appLifecycleHooks modifier
-//  原位置 ContentView.swift:1744-1775
-//  V4.10.0 引入——把 .onAppear + 6 个 .onChange 打包成 1 个 modifier 避免 type-check 超时
-//
-//  V6.128 (UI refactor): appLifecycleHooks + notificationHandlers + modelStateSync +
-//    contentBodyModifiers + onAppearTask + uitestAutoImportIfNeeded + warmupRecentThumbnails
-//    8 个 extension 成员抽到 ContentView+BodyModifiers.swift 独立 file
-//    留 Lifecycle.swift 5 块: batchRenameSheet / shareSheet + markupSheet + SharePicker /
-//    smartFolderCreateSheet / applySettingsChrome
-//  收益: Lifecycle.swift 670 → ~420 行 (-250, -37%)
+//  Small lifecycle-adjacent view modifiers that remain shared by the main
+//  window shell. The heavier startup, notification, and sync wiring has moved
+//  into focused configuration files.
 //
 
 import SwiftUI
 import SwiftData
-import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
+import os
 
 // MARK: - V6.22.3 (P2 #10): Onboarding sheet extension
 //

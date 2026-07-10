@@ -2,23 +2,14 @@
 //  ContentView+Sheets.swift
 //  ImageGallery
 //
-//  V6.141 (UI refactor 4/?): 抽 3 sheet extension 到独立 file
-//  原位置 ContentView+Lifecycle.swift (P4.2 + V6.19.0 + P4.1.1 三个 sheet 块)
-//  留 Lifecycle.swift 2 块: Onboarding 注释 (0 行, 留作历史) + applySettingsChrome
-//  收益: Lifecycle.swift 228 → 46 行 (-182, -80%), Sheets.swift 新增 ~150 行
-//  跟 V6.128 抽 8 extension 到 ContentView+BodyModifiers.swift 范式一致
-//  跟 V6.117 R-7 抽 3 helper view / V6.129 抽 4 DetailView subview 同 pattern
-//
-//  V6.150 (UI refactor 7/?): 修 V6.141 抽 file 漏带 bindable helper + SharePickerView struct
-//    2 个 symbol 原来在 ContentView+Lifecycle.swift 的 shareSheet extension 块内
-//    V6.141 抽 shareSheet 到本 file 时漏带 (跟 V6.74 加 onDismiss 参数 + V6.20.0 audit fix #7 一致)
-//    SharePickerView 走 AppKit NSSharingServicePicker wrapper, 加 import AppKit
-//    0 业务代码改动, 0 视觉/行为变化
+//  Sheet modifiers used by the main window: batch rename, sharing, markup,
+//  and smart-folder creation. AppKit stays imported here for
+//  NSSharingServicePicker bridging.
 //
 
 import SwiftUI
 import SwiftData
-import AppKit  // V6.150: NSSharingServicePicker + NSViewController + NSView + NSRect
+import AppKit
 
 // MARK: - P4.2: 批量重命名 sheet
 //

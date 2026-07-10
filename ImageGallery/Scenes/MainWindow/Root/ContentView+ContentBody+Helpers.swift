@@ -2,34 +2,14 @@
 //  ContentView+ContentBody+Helpers.swift
 //  ImageGallery
 //
-//  V6.143.2: 抽 3 private static 启动 helper (onAppearTask / uitestAutoImportIfNeeded / warmupRecentThumbnails) → 独立 file
-//    之前在 ContentView+ContentBody.swift (跟 contentBodyModifiers 同 file, V6.123.2 合 1 file, V6.143.1 拆走 contentBodyModifiers)
-//    抽出理由: 主 file 收口到 28 行 (头 + 关联字段), 3 helper (L36-L110) 跟主入口完全独立 (启动 vs body modifier 生态)
-//    跟 V6.123.1 (+LifecycleHooks) 同范式 — 跨 file extension View, 0 access control 调整
-//    0 业务改动 — 3 private static func 跨 file 可见 (Self. 调用)
-//
-//  关联字段 (主 file + extension):
-//    - ContentViewModel / GridViewModel (Models/ViewModel)
-//    - ModelContext (SwiftData)
-//    - ImageLoader.warmupThumbnails (Utility)
-//
-//  V6.128 起点, V6.95.53.11 重构 XCUITest auto-import, V6.143.2 抽 file
-//  V6.374 (F 修正 #3): warmupRecentThumbnails fetchLimit 修正 — propertiesToFetch [\Photo.fileURL]
-//    修正了 startup warmup 拉 50 个 Photo 时的 15 字段全装入, 现在只 SELECT fileURL
-//    修正 50 × 14 fault 字段 = 700 fault 跟踪, 修复后 0
-//    0 行为变化 (后续只读 .fileURL)
+//  Startup helpers for the main-window body: model context handoff,
+//  thumbnail warmup, and XCUITest auto-import support.
 //
 
 import Foundation
 import SwiftUI
 import SwiftData
-import os  // V6.95.53 (V-8 P1): Logger.app for AppleScript 通知 log
-
-// V6.128: 3 private static helper (onAppearTask / uitestAutoImportIfNeeded / warmupRecentThumbnails)
-//   之前在 ContentView+Lifecycle.swift 的 extension View (跟 shareSheet / markupSheet 同块, L428-568)
-//   抽出来跟 contentBodyModifiers 同 file — 单一职责 (body modifier 生态)
-//   保留 `extension View { }` 包, 跟抽出前访问性一致
-//   private static 在 extension View 内 = View conformance 上的 private static (Self. 调用)
+import os
 extension View {
     static func onAppearTask(
         model: ContentViewModel,

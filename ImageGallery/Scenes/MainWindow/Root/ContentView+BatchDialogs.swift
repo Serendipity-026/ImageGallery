@@ -2,9 +2,8 @@
 //  ContentView+BatchDialogs.swift
 //  ImageGallery
 //
-//  V5.51-5: 从 ContentView.swift 抽出 batchActionDialogs modifier
-//  原位置 ContentView.swift:1744-1812
-//  V4.10.0 引入——把 4 个 dialog 打包成 1 个 modifier
+//  Main-window alerts for destructive actions, folder creation, and duplicate
+//  import handling.
 //
 
 import SwiftUI

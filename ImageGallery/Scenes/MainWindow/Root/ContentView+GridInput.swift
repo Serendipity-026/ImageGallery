@@ -2,9 +2,7 @@
 //  ContentView+GridInput.swift
 //  ImageGallery
 //
-//  V5.51-4: 从 ContentView.swift 抽出 gridInputHandling modifier
-//  原位置 ContentView.swift:1744-1862
-//  V4.10.0 引入——把 .onDeleteCommand + .focusable + 11 个 .onKeyPress 打包
+//  Keyboard and focus handling for the photo grid.
 //
 
 import SwiftUI
