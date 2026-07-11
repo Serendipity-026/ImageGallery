@@ -74,8 +74,8 @@ These paths are still actively used and should not be deleted as part of the arc
    - Done: moved `SmartFolderCreateSheet` into `Scenes/MainWindow/Root/Presentation/Sheets/SmartFolderCreate` after confirming it is only presented by main-window sheets.
 
 3. Revisit `UI/Components/ViewMode*`.
-   - These files are still shared by settings, app commands, and list/timeline presentation.
-   - A future split could separate the enum/model from list/timeline views.
+   - Done: kept the shared `ViewMode` enum in `UI/Components/ViewMode.swift`.
+   - Done: moved the main-window-only list/timeline views into `Scenes/MainWindow/PhotosStyle/Shell/ListTimeline`.
 
 4. Clean historical comments.
    - Many files still contain versioned migration notes (`V6...`, old-path notes, "搬迁来源", compatibility logs).

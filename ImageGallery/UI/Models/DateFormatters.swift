@@ -3,7 +3,7 @@ import Foundation
 /// V6.188.2 (audit polish): DateFormatter 集中管理 — 抽 static let cache
 ///   - 范式: DateFormatter 创建开销大 (locale + calendar + timeZone init),
 ///     高频 view body 渲染触发性能问题 (1000 行 grid = 1000 次 new)
-///   - 之前 5 处散在 CrashReporter / PhotoTimelineView / ViewMode+List /
+///   - 之前 5 处散在 CrashReporter / PhotoTimelineView / PhotoListView /
 ///     详情和列表视图都在 func body 内 new — 每次调用重建
 ///   - 改: 全部抽 static let, 1 次 init 永久复用
 ///   - 0 业务逻辑改动, 0 视觉/行为变化
@@ -19,7 +19,7 @@ enum DateFormatters {
         return f
     }()
 
-    /// short date + short time (ViewMode+List 行显示)
+    /// short date + short time (PhotoListView 行显示)
     ///   跟系统 locale 走, en "1/15/25, 3:30 PM" / zh "2025/1/15 15:30"
     static let listDateTime: DateFormatter = {
         let f = DateFormatter()

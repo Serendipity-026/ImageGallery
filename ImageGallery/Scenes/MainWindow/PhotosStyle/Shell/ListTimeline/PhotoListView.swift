@@ -1,16 +1,8 @@
 //
-//  ViewMode+List.swift
+//  PhotoListView.swift
 //  ImageGallery
 //
-//  V6.131.2: 抽 PhotoListView + PhotoListRow (V3.5.20 Photos 风格列表视图) 合 1 file
-//    跟 V6.119-130 范式平行 — struct View 抽 file 范式 (2 个独立 struct 合 1 file 跟 V6.125.2 Library+Language 同 pattern)
-//    0 业务改动, 2 struct View 抽走
-//
-//  关联字段:
-//    - Photo (Models/Photo/Photo.swift) — photos / onTap / onDoubleTap
-//    - SelectionState (Models/SelectionState.swift, V3.6.52 合并) — selection binding
-//    - SearchMatch.highlightRanges — PhotoListRow 用
-//    - formatDate (private helper) — V3.5.20 Photos 紧凑风格时间格式
+//  Photos-style list presentation for the main window.
 //
 
 import Foundation

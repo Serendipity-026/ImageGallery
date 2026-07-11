@@ -2,14 +2,7 @@
 //  PhotoTimelineView.swift
 //  ImageGallery
 //
-//  V6.161.4: 抽 struct PhotoTimelineView → 独立 file (主 file 收口)
-//    - V3.5.20 Photos.app 风格: 年 → 月 二级分组 (主 view)
-//    - 接收 photos, 按 importedAt 倒序排序 + 分组到年/月
-//    - 用 TimelineYearSection 渲染年分组, 内部递归 TimelineMonthSection
-//    - V3.6.52 改: 2 let (selectedIDs/singleSelectedID) 合并为 1 SelectionState
-//    - 跟 V6.155 / V6.156 / V6.157 范式一致: 纯 struct View 整块抽到独立 file
-//    - 主 file ViewMode+Timeline.swift 78 → 25 (-53 行, -68%)
-//    - 业务 0 改动, PhotoTimelineView(photos:onTap:) 调用不变
+//  Photos-style timeline presentation for the main window: year → month → thumbnails.
 //
 
 import SwiftUI

@@ -1,15 +1,8 @@
 //
-//  ViewMode+TimelineThumbnail.swift
+//  TimelineThumbnail.swift
 //  ImageGallery
 //
-//  V6.161.1: 抽 struct TimelineThumbnail → 独立 file
-//    - V3.5.20: 时间线视图缩略图 (跟 V3.6.26 PhotoGridView cell 范式一致)
-//    - 异步大图加载 (.task + photo.id + retryNonce) 避免主线程解码卡 UI
-//      + 加载失败 retry 按钮 + 占位灰底
-//    - @Environment(\.colorScheme) — 暗色模式占位色变深
-//    - 跟 V6.155 / V6.156 / V6.157 范式一致: 纯 struct View 整块抽到独立 file
-//    - 主 file 243 → 160 (-83 行, -34%)
-//    - 业务 0 改动, 引用方 TimelineThumbnail(photo:size:onTap:) 不变
+//  Thumbnail cell for the main-window timeline presentation.
 //
 
 import SwiftUI

@@ -1,14 +1,8 @@
 //
-//  ViewMode+TimelineYearSection.swift
+//  TimelineYearSection.swift
 //  ImageGallery
 //
-//  V6.161.3: 抽 struct TimelineYearSection → 独立 file
-//    - V3.5.20 新增: Photos.app 风格的年分组
-//    - 渲染年分组: 年份大标签 (40pt semibold) + 12 个 TimelineMonthSection 纵向堆叠
-//      private helper formatMonth 把 "yyyy-MM" → "May 2024" 月份标签
-//    - 跟 V6.161.1 / V6.161.2 范式一致: 纯 struct View 整块抽到独立 file
-//    - 主 file 120 → 78 (-42 行, -35%)
-//    - 业务 0 改动, TimelineYearSection(year:months:onTap:) 调用不变
+//  Year section for the main-window timeline presentation.
 //
 
 import SwiftUI
