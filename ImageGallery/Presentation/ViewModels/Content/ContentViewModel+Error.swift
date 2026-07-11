@@ -91,14 +91,7 @@ extension ContentViewModel {
             storageErrorMessage = error.userMessage
 
         case .fatal:
-            // V6.341 (D #3 follow-up): 走 fatalErrorBinding — 跟 ContentView+FatalAlert.swift 接线对齐
-            //   V6.161 stub 阶段退化为 .transient toast (V6.161 时 fatalErrorAlert(model:) 还没接)
-            //   V6.162 ContentView+FatalAlert.swift 完整接 fatalErrorAlert(model:), 但 present(_:) case .fatal
-            //     仍走 V6.161 stub 退化为 toast (写漏了对齐) — V6.341 修复
-            //   现在: fatal severity → fatalErrorBinding 写入 → ContentView 顶层 .alert 弹 NSAlert 风格 modal
-            //   行为: user dismiss 调 dismissFatalError() → isPresented = false → alert 隐
-            //   兼容: present(_:) 0 caller 走 .fatal (GalleryError 7 case 全 .transient / 仅 storageUnavailable .persistent)
-            //     V6.341 修 0 行为变化 (但写错逻辑收口, 未来加 .fatal case 立即生效)
+            // Fatal severity is presented by the main window alert modifier.
             self.fatalErrorBinding = FatalErrorBinding(
                 message: error.userMessage,
                 recovery: error.recovery
@@ -108,16 +101,8 @@ extension ContentViewModel {
         }
     }
 
-    /// V6.162 (C21 follow-up): fatal error alert 状态 — ContentView 顶层 fatalErrorAlert(model:) 消费
-    ///   SwiftUI .alert(isPresented: $model.fatalErrorBinding?.isPresented ?? false) 双向同步
-    ///   - present(_:) .fatal 写入 → alert 弹 (V6.341 修: 之前 V6.161 stub 退化为 toast, V6.341 真正写)
-    ///   - ContentView .alert 闭包调 dismissFatalError() → isPresented = false
-    ///   - ContentView 顶层 .alert(isPresented:) 监听 nil 情况, nil 时不弹 (避免空 alert)
-    ///
-    /// V6.341: computed wrapper 保留 (SwiftUI .alert 需 Binding<Bool>, 直接访问 _fatalErrorBinding 是 @ObservationIgnored, 需 .wrappedValue)
-    ///   - get: 暴露 fatalErrorBinding?.isPresented (SwiftUI 读) — 跟 V6.162 fatalErrorAlert 接线一致
-    ///   - set: present(_:) .fatal 写入 (V6.341 新增此路径) — set 时机从 0 → 1, .alert 弹
-    ///   - 不动 _fatalErrorBinding 直接字段 (V6.161 加的 @ObservationIgnored stored property, 主 file 持所有权)
+    /// Fatal alert state consumed by the main window alert modifier.
+    /// Kept as a wrapper because the stored property is observation-ignored.
     var fatalErrorBinding: FatalErrorBinding? {
         get { _fatalErrorBinding }
         set { _fatalErrorBinding = newValue }
@@ -134,9 +119,7 @@ extension ContentViewModel {
     }
 }
 
-/// V6.163 (C21 follow-up): fatal error alert 数据模型 — 配合 ContentView 顶层 fatalErrorAlert(model:) 接线
-///   跟 ContentView+FatalAlert.swift fatalErrorAlert(model:) modifier + ContentViewModel+Error.swift present(_:) case .fatal
-///   三方一致: 写入 fatalErrorBinding → SwiftUI .alert 弹 → user dismiss → dismissFatalError() → isPresented = false → alert 隐
+/// Fatal error alert data for the main window.
     // swift6-mode-scan: ignore unchecked_sendable_misuse ErrorRecovery 含 () -> Void closure, Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch (V6.181 范式)
 struct FatalErrorBinding: Equatable, @unchecked Sendable {
     let message: String

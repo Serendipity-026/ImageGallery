@@ -1,5 +1,5 @@
 //
-//  ContentView+FatalAlert.swift
+//  MainWindowFatalAlert.swift
 //  ImageGallery
 //
 //  Fatal error alert presentation for the main window shell.

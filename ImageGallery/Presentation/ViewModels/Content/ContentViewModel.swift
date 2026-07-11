@@ -235,10 +235,8 @@ final class ContentViewModel {
     /// V6.95.38: 持久化 banner — ContentView 顶层 wire 到 MainLayoutView → StorageErrorBanner
     ///   banner 不自动消失, 含 retry + dismiss 按钮
     var storageErrorMessage: String? = nil
-    /// V6.161 (C21 错误处理统一): fatal error alert 状态 — present(_:) .fatal severity 写入
-    ///   ContentView+FatalAlert.swift fatalErrorAlert(model:) 监听 (V6.162 接线)
-    ///   V6.341 修正: 之前 V6.161 stub 退化为 toast, V6.341 真正写 fatalErrorBinding
-    ///   @ObservationIgnored — 单纯 binding 状态, 走 .alert(isPresented:) 不需要 @Observable 广播
+    /// Fatal error alert state for the main window.
+    /// @ObservationIgnored keeps alert binding state outside normal model broadcasting.
     var _fatalErrorBinding: FatalErrorBinding? = nil
 
     // MARK: - V5.53: Core + Import funcs
