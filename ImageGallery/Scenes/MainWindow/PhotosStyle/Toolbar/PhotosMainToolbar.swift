@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct PhotosMainToolbar: ToolbarContent {
-    @Binding var showSidebar: Bool
     @Binding var searchText: String
     @Binding var thumbnailSize: Double
     @Binding var sortOption: SortOption
@@ -16,15 +15,6 @@ struct PhotosMainToolbar: ToolbarContent {
     let actions: PhotosToolbarActions
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            Button {
-                showSidebar.toggle()
-            } label: {
-                Label("显示或隐藏侧边栏", systemImage: "sidebar.left")
-            }
-            .help("显示或隐藏侧边栏")
-        }
-
         ToolbarItemGroup(placement: .primaryAction) {
             PhotosToolbarZoomControls(thumbnailSize: $thumbnailSize)
 

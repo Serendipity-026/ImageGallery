@@ -31,7 +31,6 @@ struct PhotosMainWindowView: View {
         )
         .toolbar {
             PhotosMainToolbar(
-                showSidebar: $showSidebar,
                 searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
                 thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
                 sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),

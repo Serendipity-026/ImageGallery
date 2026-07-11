@@ -75,6 +75,10 @@ struct PhotosSidebar: View {
                     .monospacedDigit()
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            selection = tag
+        }
         .tag(Optional(tag))
     }
 }
