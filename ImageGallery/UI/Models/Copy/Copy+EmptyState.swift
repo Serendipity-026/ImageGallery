@@ -10,7 +10,7 @@
 //
 //  关联字段:
 //    - PhotoGridEmptyState (Views/Detail/) — 调用 Copy.importAction / Copy.hintStartImport 等
-//    - EmptyStateView (Views/Detail/EmptyStateView.swift) — 调用 Copy.emptyXxx 系列
+//    - EmptyStateView — 调用 Copy.emptyXxx 系列
 //    - AllEmptyStates 业务 (filter / folder / tag / duplicates 等 9 种空态)
 //    - 工具栏 / CTA / hint 文案 (Copy.toolbarImport 由主 file 收口, 不在本段)
 //

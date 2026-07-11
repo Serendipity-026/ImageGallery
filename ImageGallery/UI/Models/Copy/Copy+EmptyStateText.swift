@@ -4,7 +4,7 @@
 //
 //  V6.145.2: 抽 Copy 空态 (含引导) 段 → Copy+EmptyStateText.swift
 //    空态 (含引导: emptyLibrary / emptyRecycleBin / selectAPhoto / selectPhotosHint / 5+ let)
-//    命名说明: 加 Text 后缀区分 EmptyStateView (Views/Detail/EmptyStateView.swift) — 本 file 是 Copy 字面量, 不是 View
+//    命名说明: 加 Text 后缀区分 EmptyStateView 组件 — 本 file 是 Copy 字面量, 不是 View
 //    之前在 Copy+Core.swift (跟 14 个 MARK 段同 file, V6.41 起点, V6.145.1 抽走 Action 段)
 //    抽出理由: 空态文案独立 — 跟 Action (V6.145.1) + Detail/StatusBar/Settings (V6.145.3) + Sidebar (V6.145.4) + Filter/Drop/Confirm/Dup/ContextMenu/Count (V6.145.5) 主题归类
 //    范式: enum Copy extension (跟 V6.145.1 Copy+Action 范式一致)
@@ -12,7 +12,7 @@
 //
 //  关联字段:
 //    - Copy enum (Models/UI/Copy.swift)
-//    - EmptyStateView / PhotoGridEmptyState (Views/Detail) — emptyXxx / selectAPhoto 调用方
+//    - EmptyStateView / PhotoGridEmptyState — emptyXxx / selectAPhoto 调用方
 //    - SidebarView — emptyNoTags 配对 (V6.145.4 抽走 Sidebar 段后会重复一次, 跟 V6.14.3 sidebarSectionXxx 区分)
 //
 
