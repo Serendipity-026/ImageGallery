@@ -2,16 +2,7 @@
 //  StorageErrorBanner.swift
 //  ImageGallery
 //
-//  V6.95.38 (comprehensive audit K.1.2): 存储错误 banner
-//
-//  背景: ContentViewModel.storageErrorMessage 在 onAppear 写入 (checkStorage),
-//  但 grep 全 project 0 view 消费 — 用户完全看不到存储错误 (data loss 风险)
-//
-//  设计:
-//  - 类似 ToastView 但**不自动消失** (致命错误必须用户确认)
-//  - 顶部紧贴 toolbar 下方, 跟 ToastView 分开 overlay (两个可同时显示)
-//  - 红色 destructive 样式 + retry 按钮 + dismiss X
-//  - storageError 字符串进 Copy (i18n), retry/dismiss icon 用 SF Symbol
+//  Persistent storage-error banner with retry and dismiss actions.
 //
 
 import SwiftUI
@@ -23,11 +14,6 @@ struct StorageErrorBanner: View {
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
-            // V6.96.12 (P1-C polish): 错误 icon 字号 Typography.body (13pt) → Typography.title3 (20pt)
-            //   之前: 13pt icon + 28pt button — icon 视觉锤偏弱, 跟 retry button 字号差仅 1pt
-            //   Photos 真版 destructive banner: 20-22pt icon 主导, 文字/button 次要
-            //   改: 20pt regular (Font.title3) — icon 视觉锤"压住"整个 banner
-            //   保持 .white + .fill 渲染 (icon 已经是 fill 模式, 不加 hierarchical)
             Image(systemName: IconNames.exclamationmarkTriangleFill)
                 .foregroundStyle(.white)
                 .font(Typography.title3)
@@ -41,14 +27,6 @@ struct StorageErrorBanner: View {
                     .lineLimit(2)
             }
             Spacer(minLength: Spacing.sm)
-            // V6.96.12 (P0-2 polish): retry button 样式 .borderedProminent + tint + foregroundStyle
-            //   → 改 .bordered + 自定义 RoundedRectangle background
-            //   之前: .borderedProminent + .tint(.white.opacity(0.25)) + .foregroundStyle(.white)
-            //     3 个属性叠加在 macOS 上渲染不一致 — tint 是 fill 主导, foregroundStyle 是 label 文字色
-            //     borderedProminent 内部用 tint 作 fill, white 文字有时被覆盖
-            //   Photos 真版 retry: 透明背景 + 白字 + 1px white border (subtle destructive UI)
-            //   改: .bordered + 0.18 opacity white background + RoundedRectangle 4pt
-            //   视觉锤: 红色 banner 上"重试"按钮 — 透明胶囊 + 白色文字 + 微妙背景
             Button {
                 onRetry()
             } label: {
@@ -68,7 +46,6 @@ struct StorageErrorBanner: View {
             }
             .buttonStyle(.plain)
             .help(Copy.storageRetry)
-            // 关闭按钮
             Button {
                 onDismiss()
             } label: {
@@ -79,7 +56,7 @@ struct StorageErrorBanner: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(Copy.toastCloseHelp)  // V6.37.5 已有 "关闭" key, 跟 ImmersivePhotoView close 语义一致
+            .help(Copy.toastCloseHelp)
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
