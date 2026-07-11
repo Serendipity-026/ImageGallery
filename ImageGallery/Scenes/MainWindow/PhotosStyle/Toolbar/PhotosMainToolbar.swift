@@ -15,40 +15,25 @@ struct PhotosMainToolbar: ToolbarContent {
     let actions: PhotosToolbarActions
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            PhotosToolbarZoomControls(thumbnailSize: $thumbnailSize)
+        PhotosToolbarViewControls(
+            thumbnailSize: $thumbnailSize,
+            viewMode: $viewMode,
+            filterState: $filterState,
+            sortOption: $sortOption,
+            showingFilter: $showingFilter,
+            folders: folders,
+            tags: tags
+        )
 
-            PhotosToolbarViewModePicker(viewMode: $viewMode)
+        PhotosToolbarSelectionActions(
+            selectedCount: selectedCount,
+            isInDuplicatesMode: isInDuplicatesMode,
+            actions: actions
+        )
 
-            PhotosToolbarFilterButton(
-                filterState: $filterState,
-                folders: folders,
-                tags: tags,
-                showingFilter: $showingFilter
-            )
-
-            PhotosToolbarSortMenu(sortOption: $sortOption)
-
-            if isInDuplicatesMode {
-                Button(action: actions.mergeDuplicates) {
-                    Label("保留最新", systemImage: "checkmark.circle")
-                }
-            }
-
-            PhotosToolbarSelectionMenu(
-                selectedCount: selectedCount,
-                onRevealInFinder: actions.revealSelectionInFinder,
-                onRotateLeft: actions.rotateSelectionLeft,
-                onRotateRight: actions.rotateSelectionRight,
-                onMarkup: actions.markupSelection
-            )
-        }
-
-        ToolbarItem(placement: .primaryAction) {
-            PhotosToolbarSearchField(
-                searchText: $searchText,
-                onSearchSubmit: actions.submitSearch
-            )
-        }
+        PhotosToolbarSearchItem(
+            searchText: $searchText,
+            onSearchSubmit: actions.submitSearch
+        )
     }
 }
