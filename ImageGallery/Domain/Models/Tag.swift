@@ -40,7 +40,7 @@ extension Color {
     ///   - 范式: 跟 V6.58 ThumbnailCache.statsLock 一致
     ///   - 之前: 每次 init 都 Scanner + hex parse + Color(red:green:blue:opacity:) 创建
     ///   - 现在: 进程级 cache, 1 次 parse 永久复用
-    ///   - hot path: TagChip + SidebarView+Content 渲染 (sidebar 100+ tag row 触发)
+    ///   - hot path: sidebar tag row rendering (100+ tag rows can trigger this)
     ///   - 0 API 变化, 0 caller 改动 (3 caller 自动享 cache)
     ///   - Color 是 Sendable (macOS 14+, 跟 project deployment target 15.5 一致)
     private static let hexCache = OSAllocatedUnfairLock<[String: Color]>(initialState: [:])

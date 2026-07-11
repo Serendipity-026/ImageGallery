@@ -14,7 +14,7 @@ import SwiftUI
 // MARK: - 边框宽度系统
 
 enum BorderWidth {
-    /// 0.5pt — hairline (ToastView 边框 / StorageErrorBanner 边框 / TagChip overlay / ViewMode 分隔线)
+    /// 0.5pt — hairline (ToastView 边框 / StorageErrorBanner 边框 / ViewMode 分隔线)
     ///   跟 macOS Sonoma+ system hairline 一致, 极细视觉边界
     static let hairline: CGFloat = 0.5
 

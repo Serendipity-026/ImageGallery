@@ -42,7 +42,7 @@ extension Copy {
         String.localizedStringWithFormat(String(localized: "a11yGridPhotoCount", defaultValue: "显示 %lld 张照片"), count)
     }
     static let a11yGridLoading = String(localized: "a11yGridLoading", defaultValue: "加载中, 请稍候")
-    // V6.123 (R-13 a11y P0-b): DetailView 整体 + TagChip + 重命名/删除 button a11y
+    // V6.123 (R-13 a11y P0-b): DetailView 整体 + 重命名/删除 button a11y
     //   跟 V6.122 P0-a 同 pattern, 走 i18n
     static let a11yDetailLabel = String(localized: "a11yDetailLabel", defaultValue: "图片详情")
     static func a11yTagChip(_ name: String) -> String {
@@ -50,7 +50,7 @@ extension Copy {
     }
     static let a11yRenamePhoto = String(localized: "a11yRenamePhoto", defaultValue: "重命名当前照片")
     static let a11yDeletePhoto = String(localized: "a11yDeletePhoto", defaultValue: "删除当前照片, 可撤销")
-    // V6.123 (R-13 a11y P0-b): TagChip remove button 提示
+    // Legacy detail tag-chip remove button hint.
     static let a11yTagChipRemoveHint = String(localized: "a11yTagChipRemoveHint", defaultValue: "从当前照片移除此标签")
     // V6.124 (R-13 a11y P0-c): ContentView 整体 a11y
     //   跟 V6.122 P0-a / V6.123 P0-b 同 pattern

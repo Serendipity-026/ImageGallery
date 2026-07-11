@@ -98,7 +98,7 @@ enum Surface {
     ///   实际值一样 (都是 Color.yellow), 区分命名便于未来差异化调整
     static let ratingFilled = Color.yellow
     /// V6.54 NEW: 评分未点亮色 (rating stars 空心)
-    ///   之前 RatingStarsView.swift:610 写 Color.secondary.opacity(0.5) (light) / 0.65 (dark)
+    ///   Standard color for unfilled rating stars in rating controls.
     ///   收口到 token, 跟 ratingFilled 对仗, 未来统一调整 (例如改 .secondary.opacity(0.4) 全局生效)
     static let ratingUnfilledLight = Color.secondary.opacity(0.5)
     static let ratingUnfilledDark = Color.secondary.opacity(0.65)

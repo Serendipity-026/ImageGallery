@@ -2,7 +2,7 @@
 //  RatingStarsMathTests.swift
 //  ImageGalleryTests
 //
-//  V5.13：RatingStarsView 抽出的纯函数 seam 测试。
+//  V5.13：rating controls 抽出的纯函数 seam 测试。
 //  - displayedRating: max(current, hover) — hover 预览效果
 //  - nextRating: click N 颗星，已是 N 则清 0，否则设 N（V5.8 行为不变）
 //

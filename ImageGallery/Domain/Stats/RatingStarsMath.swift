@@ -2,7 +2,7 @@
 //  RatingStarsMath.swift
 //  ImageGallery
 //
-//  V5.13：RatingStarsView 的纯函数 seam——displayedRating + click-toggle 规则。
+//  V5.13：rating controls 的纯函数 seam——displayedRating + click-toggle 规则。
 //  抽到此处是为 Milestone 2A 的 RatingStarsMathTests 可不依赖 SwiftUI 测。
 //
 

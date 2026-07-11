@@ -29,7 +29,7 @@ enum Spacing {
     //   - rowLoose (24pt) = view mode 切换间 / 主区域分隔
     //   数值上跟 sm / lg / xxl 一一对应, 纯命名升级 — 后续 review 改起来方便
     // V6.95.3 (visual V-1.0): 6pt 半档 — 介于 xs (4) 和 sm (8) 之间
-    //   Photos.app chip 间距 / FlowLayout item 间距 / Settings 短 label 间距都用 6pt
-    //   之前 5 处用字面量 spacing: 6 (ActiveFiltersBar HStack / DetailView FlowLayout 等)
+    //   Photos.app chip 间距 / Settings 短 label 间距都用 6pt
+    //   之前 5 处用字面量 spacing: 6 (ActiveFiltersBar HStack 等)
     static let xsPlus: CGFloat = 6
 }
