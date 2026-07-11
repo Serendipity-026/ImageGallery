@@ -128,7 +128,6 @@ final class Photo {
     //   V6.75 注释"保留方法签名防止 ContentView 编译失败" — V6.76+ 可整体删, P3-4 实施
     //   删: Photo.migrateFavoriteToRating 静态方法
     //   删: ContentView.swift:269 onMigrateFavoriteToRating 闭包
-    //   删: ContentView+Lifecycle.swift:104/120 onMigrateFavoriteToRating 参数 + 调用
     //   保留: Photo.isFavorite stored 字段 (V2 schema 兼容, V6.75 设计保留)
     //         Photo.isFavoriteComputed (业务代码读取入口)
 }
