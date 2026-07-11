@@ -2,16 +2,7 @@
 //  GlassChromeModifier.swift
 //  ImageGallery
 //
-//  V6.95.5 (visual V-3 P2-7): 浮层 chrome 高光描边 modifier
-//   抽 4 处 chrome 高光描边 (顶 0.10 / 底 0.02 LinearGradient, V6.95.35 降级) 共享 1 个 modifier
-//   应用: ImmersivePhotoView right panel / topChrome / bottomChrome / 翻页 button
-//   Photos 真版 chrome 风格: 半透明背景 + 顶部高光描边营造"玻璃感"
-//
-//   设计原则 (V4.18-V4.21 撤退教训):
-//   - 不走 .glassEffect(.regular) — macOS 26 才支持, deployment 15.5 不可用
-//   - 走保守版高光描边 (顶 0.18 / 底 0.04) — V6.95.1 part 6 follow-up-11 已加
-//   - shape 跟被描边 view 一致 (RoundedRectangle / Capsule / Circle)
-//   - lineWidth 0.5pt — Photos 真版 1pt 偏重
+//  Shared highlight stroke for translucent chrome surfaces.
 //
 
 import SwiftUI
@@ -29,7 +20,7 @@ struct GlassChromeHighlight<S: InsettableShape>: ViewModifier {
         content.overlay(
             shape.strokeBorder(
                 LinearGradient(
-                    // V6.95.35 (批 2 P1-2): 高光降级 — 顶 0.10 / 底 0.02, Photos 真版更柔
+                    // Subtle white edge highlight for glass-like chrome.
                     colors: [Color.white.opacity(0.10), Color.white.opacity(0.02)],
                     startPoint: .top,
                     endPoint: .bottom
@@ -41,25 +32,24 @@ struct GlassChromeHighlight<S: InsettableShape>: ViewModifier {
 }
 
 extension View {
-    /// V6.95.5: chrome 浮层高光描边 — 顶部 0.18 / 底部 0.04 LinearGradient
-    ///   跟 V6.95.1 part 6 follow-up-11 一致, 4 处 chrome 共享
+    /// Adds a subtle highlight stroke that follows the supplied chrome shape.
     // access-scan: ignore duplicate_member Swift 合法 func 重载 — generic (S: InsettableShape) + 3 个 convenience (cornerRadius: / capsule / circle), 不同 shape 类型 + lineWidth default
     func glassChromeHighlight<S: InsettableShape>(_ shape: S, lineWidth: CGFloat = 0.5) -> some View {
         modifier(GlassChromeHighlight(shape: shape, lineWidth: lineWidth))
     }
 }
 
-// 便利重载 — Photos 真版 chrome 常用 3 shape
+// Convenience overloads for common chrome shapes.
 extension View {
-    /// 圆角矩形高光描边 (right panel / popover 浮层)
+    /// Rounded-rectangle highlight stroke.
     func glassChromeHighlight(cornerRadius: CGFloat, style: RoundedCornerStyle = .continuous, lineWidth: CGFloat = 0.5) -> some View {
         modifier(GlassChromeHighlight(shape: RoundedRectangle(cornerRadius: cornerRadius, style: style), lineWidth: lineWidth))
     }
-    /// Capsule 高光描边 (topChrome / bottomChrome 胶囊条)
+    /// Capsule highlight stroke.
     func glassChromeHighlightCapsule(lineWidth: CGFloat = 0.5) -> some View {
         modifier(GlassChromeHighlight(shape: Capsule(), lineWidth: lineWidth))
     }
-    /// Circle 高光描边 (翻页 button)
+    /// Circle highlight stroke.
     func glassChromeHighlightCircle(lineWidth: CGFloat = 0.5) -> some View {
         modifier(GlassChromeHighlight(shape: Circle(), lineWidth: lineWidth))
     }
