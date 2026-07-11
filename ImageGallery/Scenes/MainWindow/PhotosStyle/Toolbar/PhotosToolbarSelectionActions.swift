@@ -3,7 +3,7 @@ import SwiftUI
 struct PhotosToolbarSelectionActions: ToolbarContent {
     let selectedCount: Int
     let isInDuplicatesMode: Bool
-    let actions: PhotosToolbarActions
+    let actions: PhotosToolbarSelectionActionSet
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {

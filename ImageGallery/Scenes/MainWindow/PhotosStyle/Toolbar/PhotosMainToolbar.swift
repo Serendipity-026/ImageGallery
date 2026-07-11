@@ -28,12 +28,12 @@ struct PhotosMainToolbar: ToolbarContent {
         PhotosToolbarSelectionActions(
             selectedCount: selectedCount,
             isInDuplicatesMode: isInDuplicatesMode,
-            actions: actions
+            actions: actions.selection
         )
 
         PhotosToolbarSearchItem(
             searchText: $searchText,
-            onSearchSubmit: actions.submitSearch
+            actions: actions.search
         )
     }
 }
