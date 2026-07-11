@@ -21,10 +21,12 @@ extension ContentView {
                 allTags: allTags,
                 smartFolders: smartFolders
             ),
-            selection: model.grid.selection,
-            sidebarSelection: model.sidebarSelection,
-            filterState: model.filterState,
-            hasPurgedExpiredTrash: $hasPurgedExpiredTrash,
+            state: MainWindowModifierState(
+                selection: model.grid.selection,
+                sidebarSelection: model.sidebarSelection,
+                filterState: model.filterState,
+                hasPurgedExpiredTrash: $hasPurgedExpiredTrash
+            ),
             photoDetailCommands: $photoDetailCommands,
             visiblePhotos: model.grid.visiblePhotos,
             batchDeleteTitle: model.grid.batchDeleteTitle,

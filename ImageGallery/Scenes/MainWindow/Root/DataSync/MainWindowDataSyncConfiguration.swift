@@ -24,8 +24,8 @@ extension MainWindowDataSyncConfiguration {
             folders: configuration.data.folders,
             allTags: configuration.data.allTags,
             smartFolders: configuration.data.smartFolders,
-            filterState: configuration.filterState,
-            selection: configuration.selection,
+            filterState: configuration.state.filterState,
+            selection: configuration.state.selection,
             onSelectionEscape: configuration.actions.onSelectionEscape
         )
     }

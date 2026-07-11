@@ -24,7 +24,7 @@ extension MainWindowPresentationConfiguration {
             bindableGrid: configuration.bindableGrid,
             folders: configuration.data.folders,
             visiblePhotos: configuration.visiblePhotos,
-            selection: configuration.selection,
+            selection: configuration.state.selection,
             photoDetailCommands: configuration.photoDetailCommands,
             focusSearch: configuration.onFocusSearch,
             actions: configuration.actions

@@ -15,10 +15,7 @@ struct MainWindowModifierConfiguration {
 
     // MARK: - State
 
-    let selection: SelectionState
-    let sidebarSelection: SidebarSelection?
-    let filterState: FilterState
-    let hasPurgedExpiredTrash: Binding<Bool>
+    let state: MainWindowModifierState
 
     // MARK: - Presentation
 

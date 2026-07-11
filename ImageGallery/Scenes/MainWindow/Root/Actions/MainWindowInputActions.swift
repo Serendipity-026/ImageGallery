@@ -34,7 +34,7 @@ extension MainWindowInputActions {
     ) -> Self {
         make(
             model: configuration.model,
-            selection: configuration.selection,
+            selection: configuration.state.selection,
             bodyActions: configuration.actions
         )
     }

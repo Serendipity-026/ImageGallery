@@ -12,7 +12,7 @@ extension MainWindowLifecycleActions {
     ) -> Self {
         make(
             model: configuration.model,
-            hasPurgedExpiredTrash: configuration.hasPurgedExpiredTrash,
+            hasPurgedExpiredTrash: configuration.state.hasPurgedExpiredTrash,
             bodyActions: configuration.actions
         )
     }
