@@ -145,8 +145,6 @@ nonisolated enum IconNames {
     static let sidebarLeading = "sidebar.leading"
     /// SF Symbol "sidebar.right" — 1 处 (KeyboardShortcuts toggle detail)
     static let sidebarRight = "sidebar.right"
-    /// SF Symbol "photo.fill" — 1 处 (ThumbnailEffects 缩略图)
-    static let photoFill = "photo.fill"
     /// SF Symbol "star.slash" — rating clear action
     static let starSlash = "star.slash"
     /// SF Symbol "trash.fill" — destructive delete action

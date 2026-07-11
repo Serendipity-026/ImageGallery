@@ -54,8 +54,6 @@ These paths are still actively used and should not be deleted as part of the arc
 
 - `Scenes/MainWindow/PhotosStyle/Grid`
   - Owns the current Photos-style grid and thumbnail shell.
-- `Features/LibraryGrid/Views`
-  - Still owns grid-adjacent visual thumbnail effects.
 - `Features/Sidebar`
   - Currently owns `SmartFolderCreateSheet`, which is still presented from main-window sheets.
 - `UI/Components/ViewMode*`
@@ -65,13 +63,14 @@ These paths are still actively used and should not be deleted as part of the arc
 
 1. Reconcile old and new grid naming.
    - Keep `PhotosStyle/Grid` as the main Photos-style shell.
-   - Gradually move reusable grid detail components out of `Features/LibraryGrid/Views` only when each component has a clear new owner.
+   - Done: cleared legacy `Features/LibraryGrid/Views`; reusable pieces were moved to clearer owners and unused remnants were deleted.
    - Done: moved the main-window-only list/timeline pane into `Scenes/MainWindow/PhotosStyle/Shell`.
    - Done: moved the list-view text highlighter into `UI/Components`.
    - Done: removed unused legacy detail panels after confirming no production references: `TrashDetailView`, `DuplicatesDetailView`, and `MultiSelectDetailView`.
    - Done: removed unused legacy detail helper views after confirming no production references: `InfoRow`, `DetailRatingPickerRow`, `FlowLayout`, `TagChip`, and `RatingStarsView`.
    - Done: moved the shared empty-state component into `UI/Components`.
    - Done: removed unused legacy `DateSectionHeader` after confirming the Photos-style main window no longer references it.
+   - Done: removed unused legacy thumbnail effect helpers after confirming `CheckerboardBackground`, `Shimmer`, and `.shimmer()` have no production references.
 
 2. Revisit `Features/Sidebar`.
    - `SmartFolderCreateSheet` may belong better under a smart-folder feature, settings-like sheet feature, or `Scenes/MainWindow/Root/Presentation/Sheets`.
