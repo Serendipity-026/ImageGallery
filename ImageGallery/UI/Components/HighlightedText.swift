@@ -1,11 +1,6 @@
 //
 //  HighlightedText.swift
 //  ImageGallery
-//
-//  V6.XX NEW: 搜索结果高亮——在 text 中查找 query 匹配项，用 accent 色 + semibold 标记
-//   AttributedString 确保多段匹配全部高亮且不干扰原始布局
-//
-
 import SwiftUI
 
 struct HighlightedText: View {

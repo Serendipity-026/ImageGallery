@@ -67,6 +67,7 @@ These paths are still actively used and should not be deleted as part of the arc
    - Keep `PhotosStyle/Grid` as the main Photos-style shell.
    - Gradually move reusable grid detail components out of `Features/LibraryGrid/Views` only when each component has a clear new owner.
    - Done: moved the main-window-only list/timeline pane into `Scenes/MainWindow/PhotosStyle/Shell`.
+   - Done: moved the list-view text highlighter into `UI/Components`.
 
 2. Revisit `Features/Sidebar`.
    - `SmartFolderCreateSheet` may belong better under a smart-folder feature, settings-like sheet feature, or `Scenes/MainWindow/Root/Presentation/Sheets`.
