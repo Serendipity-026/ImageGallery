@@ -20,15 +20,15 @@ extension ContentView {
             allTags: allTags,
             smartFolders: smartFolders,
             selection: model.grid.selection,
-            photoDetailCommands: $photoDetailCommands,
             sidebarSelection: model.sidebarSelection,
             filterState: model.filterState,
+            hasPurgedExpiredTrash: $hasPurgedExpiredTrash,
+            photoDetailCommands: $photoDetailCommands,
             visiblePhotos: model.grid.visiblePhotos,
             batchDeleteTitle: model.grid.batchDeleteTitle,
             duplicateDialogTitle: model.grid.duplicateDialogTitle,
             undoManager: model.undoManager,
             accentColor: model.accentColor,
-            hasPurgedExpiredTrash: $hasPurgedExpiredTrash,
             onFocusSearch: {
                 isSearchFocused = true
             },
