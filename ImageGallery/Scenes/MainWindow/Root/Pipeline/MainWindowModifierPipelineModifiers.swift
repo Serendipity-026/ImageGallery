@@ -1,5 +1,5 @@
 //
-//  ContentView+ContentBody+Modifiers.swift
+//  MainWindowModifierPipelineModifiers.swift
 //  ImageGallery
 //
 //  Main-window modifier pipeline. This file intentionally stays thin:
