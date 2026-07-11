@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct PhotosLibraryGrid: View {
+    private static let scrollerGutter: CGFloat = 18
+
     let photos: [Photo]
     @Binding var selection: SelectionState
     let thumbnailSize: Double
@@ -17,7 +19,7 @@ struct PhotosLibraryGrid: View {
     var body: some View {
         GeometryReader { proxy in
             let metrics = gridMetrics(width: proxy.size.width)
-            ScrollView(.vertical, showsIndicators: true) {
+            LegacyVerticalScrollView {
                 LazyVGrid(columns: metrics.columns, alignment: .leading, spacing: metrics.spacing) {
                     ForEach(photos) { photo in
                         PhotosThumbnailCell(
@@ -44,10 +46,10 @@ struct PhotosLibraryGrid: View {
                         )
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.leading, 16)
+                .padding(.trailing, 16 + Self.scrollerGutter)
                 .padding(.vertical, 14)
             }
-            .scrollIndicators(.visible)
             .background(Color(nsColor: .windowBackgroundColor))
             .overlay {
                 if photos.isEmpty {
@@ -74,7 +76,7 @@ struct PhotosLibraryGrid: View {
     }
 
     private func gridMetrics(width: CGFloat) -> (columns: [GridItem], cellSize: CGFloat, spacing: CGFloat) {
-        let sidePadding: CGFloat = 32
+        let sidePadding: CGFloat = 32 + Self.scrollerGutter
         let availableWidth = max(120, width - sidePadding)
         let targetSize = CGFloat(max(96, min(360, thumbnailSize)))
         let gap = CGFloat(max(2, min(18, spacing)))
