@@ -11,7 +11,6 @@ struct PhotosToolbarSelectionActions: ToolbarContent {
                 Button(action: actions.mergeDuplicates) {
                     Label("保留最新", systemImage: "checkmark.circle")
                 }
-                .controlSize(.small)
                 .help("每组重复图保留最新一张")
             }
 

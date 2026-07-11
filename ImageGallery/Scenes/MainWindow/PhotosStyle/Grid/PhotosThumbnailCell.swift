@@ -4,6 +4,7 @@ import SwiftUI
 struct PhotosThumbnailCell: View {
     let photo: Photo
     let size: CGFloat
+    let cornerRadius: CGFloat
     let selected: Bool
     let useAsyncThumbnail: Bool
     let onDelete: () -> Void
@@ -12,8 +13,10 @@ struct PhotosThumbnailCell: View {
     @State private var image: NSImage?
 
     var body: some View {
+        let thumbnailShape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+
         ZStack {
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
+            thumbnailShape
                 .fill(Color(nsColor: .controlBackgroundColor))
 
             if let image {
@@ -21,7 +24,7 @@ struct PhotosThumbnailCell: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: size, height: size)
-                    .clipped()
+                    .clipShape(thumbnailShape)
             } else {
                 Image(systemName: "photo")
                     .font(.system(size: min(34, size * 0.26)))
@@ -29,7 +32,7 @@ struct PhotosThumbnailCell: View {
             }
 
             if selected {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius + 1, style: .continuous)
                     .stroke(Color.accentColor, lineWidth: 3)
                     .padding(1.5)
             }

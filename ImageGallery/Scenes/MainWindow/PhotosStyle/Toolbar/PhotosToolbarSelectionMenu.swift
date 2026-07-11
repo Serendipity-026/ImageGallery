@@ -33,9 +33,7 @@ struct PhotosToolbarSelectionMenu: View {
         } label: {
             Image(systemName: "ellipsis.circle")
         }
-        .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
-        .controlSize(.small)
         .help(selectedCount == 0 ? "选择照片后可执行更多操作" : "更多操作（\(selectedCount) 项）")
     }
 }

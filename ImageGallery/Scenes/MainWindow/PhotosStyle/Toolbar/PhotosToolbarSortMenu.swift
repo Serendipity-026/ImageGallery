@@ -15,9 +15,7 @@ struct PhotosToolbarSortMenu: View {
         } label: {
             Image(systemName: "arrow.up.arrow.down")
         }
-        .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
-        .controlSize(.small)
         .help("排序")
     }
 }

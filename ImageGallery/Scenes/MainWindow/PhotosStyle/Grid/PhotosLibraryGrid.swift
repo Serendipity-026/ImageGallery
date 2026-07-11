@@ -5,6 +5,7 @@ struct PhotosLibraryGrid: View {
     @Binding var selection: SelectionState
     let thumbnailSize: Double
     let spacing: Double
+    let cornerRadius: Double
     let useAsyncThumbnails: Bool
     @Binding var isDropTargeted: Bool
     let onDrop: ([NSItemProvider]) -> Bool
@@ -16,12 +17,13 @@ struct PhotosLibraryGrid: View {
     var body: some View {
         GeometryReader { proxy in
             let metrics = gridMetrics(width: proxy.size.width)
-            ScrollView {
+            ScrollView(.vertical, showsIndicators: true) {
                 LazyVGrid(columns: metrics.columns, alignment: .leading, spacing: metrics.spacing) {
                     ForEach(photos) { photo in
                         PhotosThumbnailCell(
                             photo: photo,
                             size: metrics.cellSize,
+                            cornerRadius: CGFloat(cornerRadius),
                             selected: selection.contains(photo.id),
                             useAsyncThumbnail: useAsyncThumbnails,
                             onDelete: { onDelete(photo) },
@@ -45,6 +47,7 @@ struct PhotosLibraryGrid: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
             }
+            .scrollIndicators(.visible)
             .background(Color(nsColor: .windowBackgroundColor))
             .overlay {
                 if photos.isEmpty {

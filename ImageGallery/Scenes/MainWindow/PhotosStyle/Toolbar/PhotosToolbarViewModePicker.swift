@@ -11,7 +11,6 @@ struct PhotosToolbarViewModePicker: View {
         }
         .pickerStyle(.segmented)
         .frame(width: 104)
-        .controlSize(.small)
         .help("切换显示方式")
     }
 }

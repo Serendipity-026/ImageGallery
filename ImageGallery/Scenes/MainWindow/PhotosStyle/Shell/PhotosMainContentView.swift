@@ -58,6 +58,7 @@ struct PhotosMainContentView: View {
             selection: Binding(get: { model.grid.selection }, set: { model.grid.selection = $0 }),
             thumbnailSize: model.grid.thumbnailSize,
             spacing: model.settings.thumbnailSpacing,
+            cornerRadius: model.settings.thumbnailCornerRadius,
             useAsyncThumbnails: model.settings.asyncThumbnailCache,
             isDropTargeted: $isDropTargeted,
             onDrop: onDrop,

@@ -1,38 +1,55 @@
+import AppKit
 import SwiftUI
 
-struct PhotosToolbarSearchField: View {
+struct PhotosToolbarSearchField: NSViewRepresentable {
     @Binding var searchText: String
     let onSearchSubmit: (String) -> Void
 
-    var body: some View {
-        HStack(spacing: 7) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        field.placeholderString = "搜索 #标签 @文件夹 rating:>=4"
+        field.toolTip = "搜索 #标签、@文件夹、rating:>=4 或普通文本"
+        field.delegate = context.coordinator
+        field.target = context.coordinator
+        field.action = #selector(Coordinator.submitSearch(_:))
+        field.controlSize = .regular
+        field.translatesAutoresizingMaskIntoConstraints = false
+        field.widthAnchor.constraint(equalToConstant: 320).isActive = true
+        return field
+    }
 
-            TextField("搜索 #标签 @文件夹 rating:>=4", text: $searchText)
-                .textFieldStyle(.plain)
-                .onSubmit { onSearchSubmit(searchText) }
-                .help("搜索 #标签、@文件夹、rating:>=4 或普通文本")
+    func updateNSView(_ nsView: NSSearchField, context: Context) {
+        if nsView.stringValue != searchText {
+            nsView.stringValue = searchText
+        }
+        context.coordinator.searchText = $searchText
+        context.coordinator.onSearchSubmit = onSearchSubmit
+    }
 
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                    onSearchSubmit("")
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("清除搜索")
+    func makeCoordinator() -> Coordinator {
+        Coordinator(searchText: $searchText, onSearchSubmit: onSearchSubmit)
+    }
+
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        var searchText: Binding<String>
+        var onSearchSubmit: (String) -> Void
+
+        init(searchText: Binding<String>, onSearchSubmit: @escaping (String) -> Void) {
+            self.searchText = searchText
+            self.onSearchSubmit = onSearchSubmit
+        }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSSearchField else { return }
+            searchText.wrappedValue = field.stringValue
+            if field.stringValue.isEmpty {
+                onSearchSubmit("")
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .frame(width: 320)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(.quaternary.opacity(0.22))
-        )
-        .controlSize(.small)
+
+        @objc func submitSearch(_ sender: NSSearchField) {
+            searchText.wrappedValue = sender.stringValue
+            onSearchSubmit(sender.stringValue)
+        }
     }
 }

@@ -21,6 +21,8 @@ extension ContentViewModel {
         case .duplicates: return "duplicates"
         case .recent7Days: return "recent7Days"
         case .largeFiles: return "largeFiles"
+        case .albums: return "albums"
+        case .tags: return "tags"
         // V6.08: UUID 字符串 (之前 .folder(Folder) 序列化为 f.id.uuidString)
         case .folder(let id): return "folder:\(id.uuidString)"
         case .tag(let id): return "tag:\(id.uuidString)"
@@ -47,6 +49,8 @@ extension ContentViewModel {
         case "duplicates": return .duplicates
         case "recent7Days": return .recent7Days
         case "largeFiles": return .largeFiles
+        case "albums": return .albums
+        case "tags": return .tags
         case "recentlyDeleted": return .recentlyDeleted
         default:
             if key.hasPrefix("folder:") {

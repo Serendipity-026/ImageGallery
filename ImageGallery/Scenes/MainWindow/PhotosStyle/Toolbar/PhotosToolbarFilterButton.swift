@@ -12,8 +12,6 @@ struct PhotosToolbarFilterButton: View {
         } label: {
             Image(systemName: filterState.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
         }
-        .buttonStyle(.borderless)
-        .controlSize(.small)
         .popover(isPresented: $showingFilter) {
             FilterPanelView(
                 filterState: $filterState,

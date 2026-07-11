@@ -31,6 +31,8 @@ enum SidebarSelection: Hashable {
     // 访问时 ContentViewModel.currentFolder/currentTag 从 modelContext fetch
     case folder(UUID)
     case tag(UUID)
+    case albums
+    case tags
 
     // V3.6 NEW: 回收站
     case recentlyDeleted

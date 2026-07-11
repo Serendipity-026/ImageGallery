@@ -36,6 +36,8 @@ extension GridViewModel {
         case .recent7Days:          return Copy.gridTitleRecent7Days
         case .largeFiles:           return Copy.gridTitleLargeFiles
         case .recentlyDeleted:      return Term.recycleBin
+        case .albums:               return "全部相簿"
+        case .tags:                 return "全部标签"
         case .folder:               return currentFolder?.name ?? Copy.gridViewTitleAll
         case .tag:                  return currentTag.map { "#\($0.name)" } ?? Copy.gridViewTitleAll
         // P4.1.1: 智能文件夹标题 — 名字来自 decoded entity, 删除时 fallback "智能文件夹"

@@ -27,7 +27,5 @@ struct PhotosToolbarZoomControls: View {
         Button(action: action) {
             Image(systemName: systemName)
         }
-        .buttonStyle(.borderless)
-        .controlSize(.small)
     }
 }

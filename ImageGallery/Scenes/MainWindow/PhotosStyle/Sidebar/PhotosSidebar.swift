@@ -29,12 +29,16 @@ struct PhotosSidebar: View {
             }
 
             Section("相簿") {
+                row("全部相簿", systemImage: "rectangle.stack", count: folders.count, tag: .albums)
+
                 ForEach(folders) { folder in
                     row(folder.name, systemImage: "folder", count: PhotoStats.inLibraryCount(folder), tag: .folder(folder.id))
                 }
             }
 
             Section("标签") {
+                row("全部标签", systemImage: "tag", count: tags.count, tag: .tags)
+
                 ForEach(tags) { tag in
                     row(tag.name, systemImage: "tag", count: PhotoStats.inLibraryCount(tag), tag: .tag(tag.id))
                 }
