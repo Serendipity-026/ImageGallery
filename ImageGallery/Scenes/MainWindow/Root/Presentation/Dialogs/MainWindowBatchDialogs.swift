@@ -1,5 +1,5 @@
 //
-//  ContentView+BatchDialogs.swift
+//  MainWindowBatchDialogs.swift
 //  ImageGallery
 //
 //  Main-window alerts for destructive actions, folder creation, and duplicate

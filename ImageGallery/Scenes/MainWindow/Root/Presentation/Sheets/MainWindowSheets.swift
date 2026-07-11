@@ -1,5 +1,5 @@
 //
-//  ContentView+Sheets.swift
+//  MainWindowSheets.swift
 //  ImageGallery
 //
 //  Sheet modifiers used by the main window: batch rename, sharing, markup,
