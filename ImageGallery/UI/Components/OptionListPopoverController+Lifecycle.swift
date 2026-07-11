@@ -2,38 +2,23 @@
 //  OptionListPopoverController+Lifecycle.swift
 //  ImageGallery
 //
-//  V6.158.3: 抽 loadView + makeOptionItem + applySelectionVisuals + refreshSelectionVisuals → 独立 file
-//    - loadView: 35 行 — 3 层 sandwich (container → NSVisualEffectView.popoverHost → VStack) 范式
-//    - makeOptionItem: 91 行最大 — 单个选项 icon + label + ✓ + bg layer + click handler
-//    - applySelectionVisuals: 15 行 — 共享视觉更新 (4 个视觉同步: bg/icon tint/label color/checkmark)
-//    - refreshSelectionVisuals: 21 行 — currentItem 改变遍历所有 row 同步
-//    - 跟 V6.156 / V6.157 范式一致: 纯 class extension 段抽到独立 file
-//    - 主 file 210 → 48 (-162 行, -77%)
-//    - 业务 0 改动, 引用方 init / loadView / 视觉不变
+//  Row creation and selection-state refresh helpers.
 //
 
 import AppKit
 
 extension OptionListPopoverController {
-    /// V5.77: 单个选项 (icon + label + ✓) 24pt 高——V5.76 count badge always-occupy
-    ///   锁 layout 永远不变, 选中/取消无视觉位移
-    /// V5.80: 选中项加 6% accent bg 视觉高亮——之前只切 icon/label accent color, 加 bg 一眼看出选中
-    /// V6.95.20 (V-6 P1 T6): 24pt → 28pt — 更大点击 target + 跟 RatingRowView 26pt 视觉对齐
-    ///   Apple HIG 44pt 触屏建议, macOS popover row 28-30pt 是 Photos 真版范式
-    ///   24pt 鼠标精确定位困难, 28pt 改善 + 不影响视觉重量
-    func makeOptionItem(for item: T) -> NSView {  // V6.169.12: internal — 跨 file 调用? 实际 loadView 同 file 调, 但 stackView 已 internal 保持一致
+    /// Creates one option row with stable spacing for selected and unselected states.
+    func makeOptionItem(for item: T) -> NSView {
         let rowView = OptionItemView(item: item)
         rowView.translatesAutoresizingMaskIntoConstraints = false
-        rowView.wantsLayer = true  // V5.80: bg layer 需要 rowView 是 layer-backed
+        rowView.wantsLayer = true
 
         let isSelected = item == currentItem
 
-        // V5.80: 选中背景层 (6% accent, 4pt 圆角, 2pt 边距内缩)
-        //   加在 rowView 底层 (icon/label/checkmark 上层), 选中时才显示
         let bgLayer = CALayer()
         bgLayer.cornerRadius = 4
         rowView.layer?.addSublayer(bgLayer)
-        // 存 bgLayer 到 rowView, layout 时更新 frame
         rowView.selectionBackgroundLayer = bgLayer
 
         let icon = NSImageView(image: NSImage(systemSymbolName: item.iconName, accessibilityDescription: nil) ?? NSImage())
@@ -46,20 +31,14 @@ extension OptionListPopoverController {
         label.translatesAutoresizingMaskIntoConstraints = false
 
         let checkmark = NSTextField(labelWithString: "✓")
-        // V5.86: 12pt → 16pt 跟 icon (16x16) 匹配——macOS Photos 选中态风格
-        //   之前 12pt 视觉比 icon 小 4pt, 看起来 icon/checkmark 视觉权重不一致
-        //   现在 2-tier hierarchy: icon+checkmark 同 16pt, label 13pt
         checkmark.font = NSFont.systemFont(ofSize: 16, weight: .semibold)
         checkmark.textColor = .controlAccentColor
         checkmark.translatesAutoresizingMaskIntoConstraints = false
 
-        // V5.97: 把视觉引用挂到 rowView, refreshSelectionVisuals() 后续能更新
-        //   之前这些是 let 局部变量, handleItemClick 改 currentItem 后没人通知重绘
         rowView.iconView = icon
         rowView.labelView = label
         rowView.checkmarkView = checkmark
 
-        // V5.97: 统一入口——初始创建 + 后续刷新走同一函数, 锁住视觉一致性
         applySelectionVisuals(isSelected: isSelected, bgLayer: bgLayer,
                               icon: icon, label: label, checkmark: checkmark)
 
@@ -90,13 +69,12 @@ extension OptionListPopoverController {
         return rowView
     }
 
-    /// V5.97: 共享视觉更新逻辑——makeOptionItem 初始化 + refreshSelectionVisuals 复用
-    ///   锁住 4 个视觉 (bg / icon tint / label color / checkmark hidden) 跟 isSelected 一致
-    func applySelectionVisuals(isSelected: Bool,  // V6.169.12: internal
-                                       bgLayer: CALayer,
-                                       icon: NSImageView,
-                                       label: NSTextField,
-                                       checkmark: NSTextField) {
+    /// Applies the selected or unselected visual state to a row.
+    func applySelectionVisuals(isSelected: Bool,
+                               bgLayer: CALayer,
+                               icon: NSImageView,
+                               label: NSTextField,
+                               checkmark: NSTextField) {
         bgLayer.backgroundColor = isSelected
             ? NSColor.controlAccentColor.withAlphaComponent(0.06).cgColor
             : nil
@@ -105,13 +83,9 @@ extension OptionListPopoverController {
         checkmark.isHidden = !isSelected
     }
 
-    /// V5.97: currentItem 改变时遍历所有 row, 同步选中视觉
-    ///   替代 V5.96 注释承诺但未实现的"body 重渲染"——NSView 子树没有 KVO,
-    ///   必须手动遍历 stackView.arrangedSubviews 重画
-    func refreshSelectionVisuals() {  // V6.169.12: internal — 主 file didSet 跨 file 调用
+    /// Refreshes every rendered row after `currentItem` changes.
+    func refreshSelectionVisuals() {
         for row in stackView.arrangedSubviews {
-            // OptionItemView<T> 私有类——同文件 cast 安全
-            // 用 perform(#selector) 太绕, 直接 as? + force-unwrap 视觉引用 (makeOptionItem 必填)
             guard let typed = row as? OptionItemView<T>,
                   let bgLayer = typed.selectionBackgroundLayer,
                   let icon = typed.iconView,
