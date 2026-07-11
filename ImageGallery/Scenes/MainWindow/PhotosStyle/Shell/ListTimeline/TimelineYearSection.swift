@@ -7,12 +7,11 @@
 
 import SwiftUI
 
-// MARK: - 年 Section（V3.5.20 新增：Photos.app 风格的年分组）
+// MARK: - Year section
 
 struct TimelineYearSection: View {
     let year: String
     let months: [(key: String, keyDate: Date, photos: [Photo])]
-    // V3.6.52: 2 let → 1 SelectionState
     let selection: SelectionState
     let onTap: (Photo) -> Void
     let onDoubleTap: (Photo) -> Void
@@ -21,7 +20,6 @@ struct TimelineYearSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            // 年 header（大号 rounded 字体，Photos.app 风格）
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 Text(Copy.yearLabel(year))
                     .font(Typography.yearTitle)
@@ -30,7 +28,6 @@ struct TimelineYearSection: View {
                     .foregroundStyle(.secondary)
             }
 
-            // 月份子 section
             ForEach(months, id: \.key) { month in
                 TimelineMonthSection(
                     title: formatMonth(month.key),

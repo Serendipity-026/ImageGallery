@@ -46,7 +46,7 @@ Because Git does not track empty directories, this cleanup should not affect sou
 
 Remaining watch item:
 
-- `Root/Modifiers/ContentView+ContentBody+Modifiers.swift` is now thin, but the `Modifiers` directory only exists for this pipeline wrapper. Consider moving it to a future `Root/Pipeline` directory.
+- Done: moved the former content-body modifier wrapper into `Root/Pipeline/MainWindowModifierPipelineModifiers.swift`.
 
 ## Modules to keep for now
 
@@ -90,8 +90,8 @@ These paths are still actively used and should not be deleted as part of the arc
 
 ## Recommended next step
 
-Do a small ownership cleanup around `Root/Modifiers/ContentView+ContentBody+Modifiers.swift`:
+Continue historical-comment cleanup in newly settled areas:
 
-- create `Scenes/MainWindow/Root/Pipeline`;
-- move the pipeline wrapper there;
-- rename the file to clarify that it is the main-window modifier pipeline, not a general modifier bucket.
+- Prefer files already moved into their final owner directories.
+- Remove version-number and old-path notes.
+- Keep comments that explain runtime behavior, layout intent, performance tradeoffs, or SwiftUI/AppKit constraints.

@@ -8,18 +8,18 @@
 import Foundation
 import SwiftUI
 
-// MARK: - 列表视图（V3.5.20 Photos.app 风格）
+// MARK: - List view
 
 struct PhotoListView: View {
     let photos: [Photo]
-    // V3.6.52: 2 let (selectedIDs/singleSelectedID) 合并为 1 SelectionState
     let selection: SelectionState
     let searchText: String
     let onTap: (Photo) -> Void
     let onDoubleTap: (Photo) -> Void
 
     var body: some View {
-        // 不用 List，用 ScrollView + VStack 自定义（List 默认样式不符合 Photos.app 紧凑感）
+        // Use a custom stack instead of List so the row spacing and selection chrome
+        // stay close to Photos.app's compact presentation.
         ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(photos) { photo in
@@ -40,7 +40,7 @@ struct PhotoListView: View {
     }
 }
 
-// MARK: - 列表行（V3.5.20 Photos.app 紧凑风格）
+// MARK: - List row
 
 struct PhotoListRow: View {
     let photo: Photo
@@ -49,17 +49,13 @@ struct PhotoListRow: View {
     let searchText: String
 
     @State private var isHovered = false
-    // V4.38.0: 异步缩略图加载——避免列表快速滚动时 100px 缩略图主线程解码
-    //   仿 PhotoGridView cell 模式（V3.6.26 沉淀，V4.4.0 加 loadFailed 区分）
-    //   44x44 小尺寸——不引入 Shimmer 复杂度，加载中/失败同 fallback
     @State private var loadedImage: NSImage?
     @State private var loadFailed = false
 
     var body: some View {
-        // V3.6.34: 同样 capture @Model 属性到 local（详见 PhotoGridView 同名注释）
+        // Capture the SwiftData-backed URL before async/drag modifiers use it.
         let capturedFileURL = photo.fileURL
         return HStack(spacing: Spacing.md) {
-            // 缩略图（紧凑：44x44，比之前的 56 更小）
             ZStack(alignment: .topTrailing) {
                 if let nsImage = loadedImage {
                     Image(nsImage: nsImage)
@@ -79,7 +75,7 @@ struct PhotoListRow: View {
             .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.sm)
-                    .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)  // 微妙边框（V3.5.20）
+                    .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)
             )
             .overlay {
                 if isInMultiSelect {
@@ -94,8 +90,6 @@ struct PhotoListRow: View {
                 }
             }
 
-            // 文件名
-            // V5.7: 砍收藏星标——收藏 = 评分 ≥ 5，列表行只显示文件名
             HStack(spacing: Spacing.xs) {
                 HighlightedText(text: photo.filename, query: searchText)
                     .lineLimit(1)
@@ -104,7 +98,6 @@ struct PhotoListRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            // 尺寸（仅在有值时显示）
             if photo.width > 0 && photo.height > 0 {
                 Text(Copy.imageDimensions(width: photo.width, height: photo.height))
                     .font(Typography.captionMono)
@@ -112,13 +105,11 @@ struct PhotoListRow: View {
                     .frame(width: 100, alignment: .trailing)
             }
 
-            // 文件大小
             Text(FileSizeFormatter.format(photo.fileSize))
                 .font(Typography.captionMono)
                 .foregroundStyle(textColor.opacity(0.7))
                 .frame(width: 70, alignment: .trailing)
 
-            // 导入时间
             Text(formatDate(photo.importedAt))
                 .font(Typography.captionMono)
                 .foregroundStyle(textColor.opacity(0.7))
@@ -131,11 +122,9 @@ struct PhotoListRow: View {
         .onHover { hovering in
             isHovered = hovering
         }
-        // V3.6.33: List 视图也支持拖出到 Finder / 侧栏
-        // V3.6.34: 同样 capture @Model 属性到 local（详见 PhotoGridView 同名注释）
         .draggable(capturedFileURL)
-        // V4.38.0: 异步缩略图加载——photo.id 变化时自动取消旧 task
-        //   maxPixelSize 100（44x44 cell 足够）
+        // Load a small thumbnail asynchronously; SwiftUI cancels the old task when
+        // the row is reused for a different photo.
         .task(id: photo.id) {
             loadFailed = false
             let img = await ImageLoader.loadImageAsync(
@@ -150,8 +139,7 @@ struct PhotoListRow: View {
         }
     }
 
-    /// 行背景：选中 > 多选 > hover > 默认
-    /// V6.32.1: 多选态用 Surface.selectedStrong — 暗色下 opacity 从 0.16 → 0.22 增强对比
+    /// Row background priority: active selection, multi-selection, hover, default.
     @Environment(\.colorScheme) private var scheme
 
     private var rowBackground: some View {
@@ -168,13 +156,11 @@ struct PhotoListRow: View {
         }
     }
 
-    /// 行文字颜色（选中时变白，否则 primary）
     private var textColor: Color {
         isActive ? .white : .primary
     }
 
     private func formatDate(_ date: Date) -> String {
-        // V6.188.2: 改用 DateFormatters.listDateTime static let cache
         return DateFormatters.listDateTime.string(from: date)
     }
 }

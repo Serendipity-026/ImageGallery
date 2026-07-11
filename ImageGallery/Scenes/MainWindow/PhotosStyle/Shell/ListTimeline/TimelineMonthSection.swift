@@ -7,19 +7,17 @@
 
 import SwiftUI
 
-// MARK: - 月 Section（V3.5.20 改：精简，去掉重复的年份）
+// MARK: - Month section
 
 struct TimelineMonthSection: View {
     let title: String
     let photos: [Photo]
-    // V3.6.52: 2 let → 1 SelectionState
     let selection: SelectionState
     let onTap: (Photo) -> Void
     let onDoubleTap: (Photo) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            // 月份 header（小一号字体 + secondary 色）
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(Typography.headline.weight(.semibold))
@@ -29,7 +27,6 @@ struct TimelineMonthSection: View {
                     .foregroundStyle(.secondary)
             }
 
-            // 缩略图 grid
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 60), spacing: Spacing.sm), count: 5),
                 spacing: Spacing.sm

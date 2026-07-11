@@ -16,14 +16,11 @@ struct TimelineThumbnail: View {
     let isInMultiSelect: Bool
     let isActive: Bool
 
-    // V4.38.0: 异步缩略图加载——timeline 滚动时 400px 缩略图主线程解码会卡
-    //   仿 PhotoGridView cell 模式（V3.6.26 + V4.4.0 loadFailed 区分）
-    //   timeline cell 约 60-120pt——不引入 Shimmer 复杂度，加载中/失败同 fallback
     @State private var loadedImage: NSImage?
     @State private var loadFailed = false
 
     var body: some View {
-        // V3.6.34: 同样 capture @Model 属性到 local（详见 PhotoGridView 同名注释）
+        // Capture the SwiftData-backed URL before async/drag modifiers use it.
         let capturedFileURL = photo.fileURL
         return ZStack(alignment: .topTrailing) {
             if let nsImage = loadedImage {
@@ -45,7 +42,7 @@ struct TimelineThumbnail: View {
         .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.sm)
-                .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)  // V3.5.20：微妙边框
+                .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)
         )
         .overlay {
             if isInMultiSelect {
@@ -71,11 +68,9 @@ struct TimelineThumbnail: View {
         }
         .scaleEffect(isActive ? 1.02 : 1.0)
         .animation(Animations.standard, value: isActive)
-        // V3.6.33: Timeline 视图也支持拖出到 Finder / 侧栏
-        // V3.6.34: 同样 capture @Model 属性到 local（详见 PhotoGridView 同名注释）
         .draggable(capturedFileURL)
-        // V4.38.0: 异步缩略图加载——photo.id 变化时自动取消旧 task
-        //   maxPixelSize 400（timeline cell 足够，最大约 120pt 显示）
+        // Load timeline thumbnails asynchronously; SwiftUI cancels stale loads
+        // when the cell is reused for another photo.
         .task(id: photo.id) {
             loadFailed = false
             let img = await ImageLoader.loadImageAsync(
