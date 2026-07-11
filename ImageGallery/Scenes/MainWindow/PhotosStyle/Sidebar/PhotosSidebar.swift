@@ -68,10 +68,13 @@ struct PhotosSidebar: View {
     ) -> some View {
         HStack(spacing: 10) {
             Image(systemName: systemImage)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.secondary)
                 .frame(width: 16)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
 
                 if let subtitle {
@@ -89,7 +92,10 @@ struct PhotosSidebar: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .frame(minWidth: 28, alignment: .trailing)
             }
         }
+        .font(.body)
     }
 }

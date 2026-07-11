@@ -11,6 +11,7 @@ struct PhotosToolbarZoomControls: View {
                 }
             }
             .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
+            .help("缩小缩略图")
 
             zoomButton(systemName: "plus.magnifyingglass") {
                 if let next = ThumbnailDensity.larger(than: thumbnailSize) {
@@ -18,6 +19,7 @@ struct PhotosToolbarZoomControls: View {
                 }
             }
             .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
+            .help("放大缩略图")
         }
     }
 
@@ -26,5 +28,6 @@ struct PhotosToolbarZoomControls: View {
             Image(systemName: systemName)
         }
         .buttonStyle(.borderless)
+        .controlSize(.small)
     }
 }

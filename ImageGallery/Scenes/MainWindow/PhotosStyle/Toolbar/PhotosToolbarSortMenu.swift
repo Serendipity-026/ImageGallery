@@ -17,6 +17,7 @@ struct PhotosToolbarSortMenu: View {
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
+        .controlSize(.small)
         .help("排序")
     }
 }
