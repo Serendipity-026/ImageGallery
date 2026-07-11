@@ -2,12 +2,12 @@
 //  IconNames.swift
 //  DesignTokens
 //
-//  V6.101.0 (P1-b): 从 DesignTokens.swift 拆出。
-//  V6.63 (P5.2): 高频 SF Symbol 字面量收口, 避免 caller 拼写错。
+//  Centralized SF Symbol names used across the app.
+//  Keeping repeated symbols here avoids string typos at call sites.
 //
 
 import SwiftUI
-// MARK: - V6.63 (P5.2): Icon names — 高频 SF Symbol 字面量收口
+// MARK: - Icon Names
 //
 // 设计原则：
 // - 集中所有跨文件复用 SF Symbol 字符串（频率 >= 3 的高频 token）
@@ -34,19 +34,14 @@ nonisolated enum IconNames {
     static let checkmark = "checkmark"
     /// SF Symbol "photo" — 6+ 处 (EmptyStateView/ToastView)
     static let photo = "photo"
-    /// V6.95.53 P5 加: 旋转图标 (rotateSelected / batchRotate 用)
-    /// V6.97.0 test-fix: 补 static let 定义 (DesignTokensP5Tests 引用)
+    /// SF Symbol "arrow.clockwise" — rotation action
     static let arrowClockwise = "arrow.clockwise"
-    /// V6.95.53 P5 加: 新建文件夹 / addItem 等
-    /// V6.97.0 test-fix: 补 static let 定义
+    /// SF Symbol "plus.circle" — add/create action
     static let plusCircle = "plus.circle"
-    /// V6.95.53 P5 加: "智能" / "Smart Folder" / "Auto" 标签
-    /// V6.97.0 test-fix: 补 static let 定义
+    /// SF Symbol "sparkles" — smart/automatic feature marker
     static let sparkles = "sparkles"
 
-    // V6.181.1: 收口 5 个高频 icon (frequency >= 5, 字面量 ≥ 5 处)
-    //   之前 V6.63 (P5.2) 收口 6 个, V6.95.53 P5 加 7 个, 这次补 5 个
-    //   跟 V6.176 段 enum defaultValue 范式一致 (P1 polish 统一收口)
+    // Frequently reused symbols.
     /// SF Symbol "star.fill" — shared rating indicator
     static let starFill = "star.fill"
     /// SF Symbol "square.grid.2x2" — 3+ 处 (非 enum 内部, KeyboardShortcutsSheet 等)
@@ -68,8 +63,7 @@ nonisolated enum IconNames {
     /// SF Symbol "line.3.horizontal.decrease.circle.fill" — toolbar filter active/open
     static let line3HorizontalDecreaseCircleFill = "line.3.horizontal.decrease.circle.fill"
 
-    // V6.181.2: 收口 10 个中频 icon (frequency = 3)
-    //   跟 V6.181.1 范式一致
+    // Medium-frequency symbols.
     /// SF Symbol "square.fill" — 3+ 处 (PhotoShape 等)
     static let squareFill = "square.fill"
     /// SF Symbol "rotate.right" — 3+ 处 (Toolbar/CellContextMenu 等)
@@ -91,8 +85,7 @@ nonisolated enum IconNames {
     /// SF Symbol "arrow.up.arrow.down" — 3+ 处 (SortOption.customOrder/KeyboardShortcuts 等)
     static let arrowUpArrowDown = "arrow.up.arrow.down"
 
-    // V6.182.1: 收口 8 个 frequency=2 跨多 file 的 icon (非 enum 内部)
-    //   跟 V6.181.1/2 范式一致 (P2 polish 统一收口)
+    // Paired and cross-feature symbols.
     /// SF Symbol "rotate.left" — 2 处 (ImportToolbar/CellContextMenu 向左旋转)
     static let rotateLeft = "rotate.left"
     /// SF Symbol "pencil.tip.crop.circle" — 2 处 (ImportToolbar/CellContextMenu 标注)
@@ -110,9 +103,7 @@ nonisolated enum IconNames {
     /// SF Symbol "info.circle.fill" — 2 处 (ImmersivePhotoView inspector / ToastView info)
     static let infoCircleFill = "info.circle.fill"
 
-    // V6.182.2: 收口 20 个 frequency=1 业务关键 icon (单 file 集中, 拼写错风险统一收口)
-    //   跟 V6.181.1/2 + V6.182.1 范式一致 (P2 polish 扩大覆盖)
-    //   选 20 个标准: 业务关键 (share/folder/pen/edit/trash/star) + 跟已收口对齐 (chevron/arrow 配对)
+    // Business-critical symbols kept centralized for naming consistency.
     /// SF Symbol "arrow.left" — 1 处 (KeyboardShortcuts prev photo)
     static let arrowLeft = "arrow.left"
     /// SF Symbol "arrow.right" — 1 处 (KeyboardShortcuts next photo)
@@ -151,44 +142,41 @@ nonisolated enum IconNames {
     static let trashFill = "trash.fill"
     /// SF Symbol "trash.slash" — empty trash action
     static let trashSlash = "trash.slash"
-    /// V6.95.53 P5 加: 删除/destructive icon (X 填充版)
-    /// V6.97.0 test-fix: 补 static let 定义
+    /// SF Symbol "xmark.circle.fill" — destructive or dismiss action
     static let xmarkCircleFill = "xmark.circle.fill"
-    /// V6.95.53 P5 加: 成功/success icon (对勾填充版)
-    /// V6.97.0 test-fix: 补 static let 定义
+    /// SF Symbol "checkmark.circle.fill" — success indicator
     static let checkmarkCircleFill = "checkmark.circle.fill"
-    /// V6.95.53 P5 加: 警告/warning icon (三角形 exclamation)
-    /// V6.97.0 test-fix: 补 static let 定义
+    /// SF Symbol "exclamationmark.triangle" — warning indicator
     static let exclamationmarkTriangle = "exclamationmark.triangle"
-    /// V6.233 A.11.2 加: 跨 2 file MED (Toolbar/ImportToolbarButton / toolbar more menu)
+    /// SF Symbol "ellipsis.circle" — more actions
     static let ellipsisCircle = "ellipsis.circle"
-    /// V6.233 A.11.2 加: 跨 2 file MED (App menu / context actions)
+    /// SF Symbol "tray" — library/tray action
     static let tray = "tray"
-    /// V6.233 A.11.2 加: 跨 2 file MED (ImmersivePhotoView+Chrome / StorageErrorBanner)
+    /// SF Symbol "xmark" — close action
     static let xmark = "xmark"
-    /// V6.233 A.11.2 加: 业务关键 LOW (generic confirmation action)
+    /// SF Symbol "checkmark.circle" — confirmation action
     static let checkmarkCircle = "checkmark.circle"
-    /// V6.233 A.11.2 加: 业务关键 LOW (缩略图时间相关)
+    /// SF Symbol "clock" — time-related UI
     static let clock = "clock"
-    /// V6.233 A.11.2 加: 业务关键 LOW (MarkupSheet+Sheet — 笔工具)
+    /// SF Symbol "eraser" — markup eraser tool
     static let eraser = "eraser"
-    /// V6.233 A.11.2 加: 业务关键 LOW (CellContextMenuModifier — 预览)
+    /// SF Symbol "eye" — preview or show action
     static let eye = "eye"
-    /// V6.233 A.11.2 加: 业务关键 LOW (Toolbar/PhotoToolbarSelection — 显隐)
+    /// SF Symbol "eye.fill" — active preview or visible state
     static let eyeFill = "eye.fill"
-    /// V6.233 A.11.2 加: 业务关键 LOW (Toolbar/ImportToolbarButton — 收藏)
+    /// SF Symbol "heart" — favorite action
     static let heart = "heart"
     static let heartFill = "heart.fill"
-    /// V6.233 A.11.2 加: 业务关键 LOW (MarkupSheet+Sheet — 高亮笔)
+    /// SF Symbol "highlighter" — markup highlight tool
     static let highlighter = "highlighter"
-    /// V6.233 A.11.2 加: 业务关键 LOW (SettingsView+About — home)
+    /// SF Symbol "house" — home/about link
     static let house = "house"
-    /// V6.233 A.11.2 加: 业务关键 LOW (DetailInfoCard — 编辑, 跟 pencilTip 配对)
+    /// SF Symbol "pencil" — edit action
     static let pencil = "pencil"
-    /// V6.233 A.11.2 加: 业务关键 LOW (rating, paired with starFill)
+    /// SF Symbol "star" — rating action
     static let star = "star"
-    /// V6.233 A.11.2 加: 业务关键 LOW (tag fill, paired with tag)
+    /// SF Symbol "tag.fill" — active tag state
     static let tagFill = "tag.fill"
-    /// V6.459.9.14 加: SortOption filename 字段 icon (A 字符) — 替代 V6.96.8 textformat.size.larger/smaller (视觉错位)
+    /// SF Symbol "textformat" — filename sort field icon
     static let textformat = "textformat"
 }
