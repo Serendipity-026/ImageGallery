@@ -50,6 +50,22 @@ struct PhotosSidebar: View {
         subtitle: String? = nil,
         tag: SidebarSelection
     ) -> some View {
+        NavigationLink(value: tag) {
+            rowContent(
+                title,
+                systemImage: systemImage,
+                count: count,
+                subtitle: subtitle
+            )
+        }
+    }
+
+    private func rowContent(
+        _ title: String,
+        systemImage: String,
+        count: Int?,
+        subtitle: String?
+    ) -> some View {
         HStack(spacing: 10) {
             Image(systemName: systemImage)
                 .frame(width: 16)
@@ -75,10 +91,5 @@ struct PhotosSidebar: View {
                     .monospacedDigit()
             }
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            selection = tag
-        }
-        .tag(Optional(tag))
     }
 }
