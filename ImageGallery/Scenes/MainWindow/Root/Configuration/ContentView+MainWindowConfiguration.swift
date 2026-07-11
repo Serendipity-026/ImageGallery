@@ -15,10 +15,12 @@ extension ContentView {
             bindableGrid: bindableGrid,
             settings: settings,
             modelContext: modelContext,
-            allPhotos: allPhotos,
-            folders: folders,
-            allTags: allTags,
-            smartFolders: smartFolders,
+            data: MainWindowModifierData(
+                allPhotos: allPhotos,
+                folders: folders,
+                allTags: allTags,
+                smartFolders: smartFolders
+            ),
             selection: model.grid.selection,
             sidebarSelection: model.sidebarSelection,
             filterState: model.filterState,

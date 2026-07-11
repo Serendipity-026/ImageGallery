@@ -22,7 +22,7 @@ extension MainWindowPresentationConfiguration {
             model: configuration.model,
             modelContext: configuration.modelContext,
             bindableGrid: configuration.bindableGrid,
-            folders: configuration.folders,
+            folders: configuration.data.folders,
             visiblePhotos: configuration.visiblePhotos,
             selection: configuration.selection,
             photoDetailCommands: configuration.photoDetailCommands,

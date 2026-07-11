@@ -20,10 +20,10 @@ extension MainWindowDataSyncConfiguration {
         Self(
             model: configuration.model,
             modelContext: configuration.modelContext,
-            allPhotos: configuration.allPhotos,
-            folders: configuration.folders,
-            allTags: configuration.allTags,
-            smartFolders: configuration.smartFolders,
+            allPhotos: configuration.data.allPhotos,
+            folders: configuration.data.folders,
+            allTags: configuration.data.allTags,
+            smartFolders: configuration.data.smartFolders,
             filterState: configuration.filterState,
             selection: configuration.selection,
             onSelectionEscape: configuration.actions.onSelectionEscape

@@ -11,10 +11,7 @@ struct MainWindowModifierConfiguration {
 
     // MARK: - Data
 
-    let allPhotos: [Photo]
-    let folders: [Folder]
-    let allTags: [Tag]
-    let smartFolders: [SmartFolder]
+    let data: MainWindowModifierData
 
     // MARK: - State
 
