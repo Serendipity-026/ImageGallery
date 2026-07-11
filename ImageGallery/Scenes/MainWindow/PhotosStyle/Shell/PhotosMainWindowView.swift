@@ -15,43 +15,36 @@ struct PhotosMainWindowView: View {
     let onRetryStorage: () -> Void
     let onDismissStorageError: () -> Void
 
+    @State private var showingFilter = false
+
     var body: some View {
-        VStack(spacing: 0) {
-            PhotosToolbar(
+        PhotosMainSplitView(
+            model: model,
+            isDropTargeted: $isDropTargeted,
+            showSidebar: $showSidebar,
+            folders: folders,
+            tags: tags,
+            smartFolders: smartFolders,
+            photoDetailCommands: photoDetailCommands,
+            onDrop: onDrop,
+            onPhotoDoubleTap: onPhotoDoubleTap
+        )
+        .toolbar {
+            PhotosMainToolbar(
                 showSidebar: $showSidebar,
                 searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
                 thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
                 sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
                 viewMode: Binding(get: { model.viewMode }, set: { model.viewMode = $0 }),
                 filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
+                showingFilter: $showingFilter,
                 folders: folders,
                 tags: tags,
-                title: PhotosWindowTitleResolver.title(
-                    for: model.sidebarSelection,
-                    folders: folders,
-                    tags: tags,
-                    smartFolders: smartFolders
-                ),
                 selectedCount: model.grid.selection.selectedIDs.count,
                 isInDuplicatesMode: model.grid.filterDuplicates,
                 actions: .make(for: model)
             )
-
-            Divider()
-
-            PhotosMainSplitView(
-                model: model,
-                isDropTargeted: $isDropTargeted,
-                showSidebar: $showSidebar,
-                folders: folders,
-                tags: tags,
-                smartFolders: smartFolders,
-                photoDetailCommands: photoDetailCommands,
-                onDrop: onDrop,
-                onPhotoDoubleTap: onPhotoDoubleTap
-            )
         }
-        .background(.bar)
         .overlay(alignment: .top) {
             if let storageError = model.storageErrorMessage {
                 StorageErrorBanner(
@@ -59,7 +52,7 @@ struct PhotosMainWindowView: View {
                     onRetry: onRetryStorage,
                     onDismiss: onDismissStorageError
                 )
-                .padding(.top, 56)
+                .padding(.top, Spacing.md)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }

@@ -1,39 +1,31 @@
 import SwiftUI
 
-struct PhotosToolbar: View {
+struct PhotosMainToolbar: ToolbarContent {
     @Binding var showSidebar: Bool
     @Binding var searchText: String
     @Binding var thumbnailSize: Double
     @Binding var sortOption: SortOption
     @Binding var viewMode: ViewMode
     @Binding var filterState: FilterState
+    @Binding var showingFilter: Bool
 
     let folders: [Folder]
     let tags: [Tag]
-    let title: String
     let selectedCount: Int
     let isInDuplicatesMode: Bool
     let actions: PhotosToolbarActions
 
-    @State private var showingFilter = false
-
-    var body: some View {
-        HStack(spacing: 12) {
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
             Button {
                 showSidebar.toggle()
             } label: {
-                Image(systemName: "sidebar.left")
+                Label("显示或隐藏侧边栏", systemImage: "sidebar.left")
             }
-            .buttonStyle(.borderless)
             .help("显示或隐藏侧边栏")
+        }
 
-            Text(title)
-                .font(.system(size: 14, weight: .semibold))
-                .lineLimit(1)
-                .frame(minWidth: 72, alignment: .leading)
-
-            Divider().frame(height: 20)
-
+        ToolbarItemGroup(placement: .primaryAction) {
             PhotosToolbarZoomControls(thumbnailSize: $thumbnailSize)
 
             PhotosToolbarViewModePicker(viewMode: $viewMode)
@@ -51,7 +43,6 @@ struct PhotosToolbar: View {
                 Button(action: actions.mergeDuplicates) {
                     Label("保留最新", systemImage: "checkmark.circle")
                 }
-                .buttonStyle(.borderless)
             }
 
             PhotosToolbarSelectionMenu(
@@ -61,16 +52,13 @@ struct PhotosToolbar: View {
                 onRotateRight: actions.rotateSelectionRight,
                 onMarkup: actions.markupSelection
             )
+        }
 
-            Spacer(minLength: 16)
-
+        ToolbarItem(placement: .primaryAction) {
             PhotosToolbarSearchField(
                 searchText: $searchText,
                 onSearchSubmit: actions.submitSearch
             )
         }
-        .padding(.horizontal, 14)
-        .frame(height: 52)
-        .background(.bar)
     }
 }
