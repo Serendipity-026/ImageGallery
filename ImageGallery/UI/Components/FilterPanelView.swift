@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// V6.62: SwiftUI 筛选面板 — 替代 AppKit NSPopover 筛选器
+/// SwiftUI filter panel for folder, tag, shape, and rating filters.
 struct FilterPanelView: View {
     @Binding var filterState: FilterState
     let folders: [Folder]
@@ -25,9 +25,6 @@ struct FilterPanelView: View {
             }
             .frame(width: 260, height: panelHeight)
         }
-        // V6.95.5 (visual V-3 P2-3): popover padding 16pt (系统默认) → 12pt
-        //   Photos 真版 popover 内容 12pt 内 padding, 16pt 太松
-        //   走 PopoverMetrics.padding 统一 4 popover
         .padding(PopoverMetrics.padding)
         .frame(width: 290)
         .accessibilityLabel("筛选面板")
@@ -116,7 +113,6 @@ struct FilterPanelView: View {
         case .landscape: return "横向"
         case .portrait: return "竖向"
         case .square: return "方形"
-        // V6.202: @unknown default 兜底 — 未来 PhotoShape 加新 case 返"其他"
         @unknown default: return "其他"
         }
     }
