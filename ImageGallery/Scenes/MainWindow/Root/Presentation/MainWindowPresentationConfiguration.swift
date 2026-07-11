@@ -23,10 +23,10 @@ extension MainWindowPresentationConfiguration {
             modelContext: configuration.modelContext,
             bindableGrid: configuration.bindableGrid,
             folders: configuration.data.folders,
-            visiblePhotos: configuration.visiblePhotos,
+            visiblePhotos: configuration.presentation.visiblePhotos,
             selection: configuration.state.selection,
-            photoDetailCommands: configuration.photoDetailCommands,
-            focusSearch: configuration.onFocusSearch,
+            photoDetailCommands: configuration.presentation.photoDetailCommands,
+            focusSearch: configuration.presentation.onFocusSearch,
             actions: configuration.actions
         )
     }

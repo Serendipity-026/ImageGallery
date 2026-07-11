@@ -31,8 +31,8 @@ extension View {
             .batchActionDialogs(
                 configuration: pipeline.dialogConfiguration
             )
-            .applySettingsChrome(tintColor: configuration.accentColor.color)
-            .exposeUndoManager(configuration.undoManager)
+            .applySettingsChrome(tintColor: configuration.presentation.accentColor.color)
+            .exposeUndoManager(configuration.presentation.undoManager)
             .mainWindowPresentation(pipeline.presentationConfiguration)
             .mainWindowDataSync(pipeline.dataSyncConfiguration)
     }

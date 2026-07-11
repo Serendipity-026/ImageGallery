@@ -19,13 +19,7 @@ struct MainWindowModifierConfiguration {
 
     // MARK: - Presentation
 
-    let photoDetailCommands: Binding<PhotoDetailCommandTokens>
-    let visiblePhotos: [Photo]
-    let batchDeleteTitle: String
-    let duplicateDialogTitle: String
-    let undoManager: ImageGalleryUndoManager
-    let accentColor: AccentColor
-    let onFocusSearch: @MainActor () -> Void
+    let presentation: MainWindowModifierPresentation
 
     // MARK: - Actions
 

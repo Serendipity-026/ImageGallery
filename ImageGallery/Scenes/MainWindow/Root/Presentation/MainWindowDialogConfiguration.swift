@@ -28,8 +28,8 @@ extension MainWindowDialogConfiguration {
         make(
             model: configuration.model,
             bindableGrid: configuration.bindableGrid,
-            batchDeleteTitle: configuration.batchDeleteTitle,
-            duplicateDialogTitle: configuration.duplicateDialogTitle,
+            batchDeleteTitle: configuration.presentation.batchDeleteTitle,
+            duplicateDialogTitle: configuration.presentation.duplicateDialogTitle,
             bodyActions: configuration.actions
         )
     }

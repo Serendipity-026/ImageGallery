@@ -27,15 +27,17 @@ extension ContentView {
                 filterState: model.filterState,
                 hasPurgedExpiredTrash: $hasPurgedExpiredTrash
             ),
-            photoDetailCommands: $photoDetailCommands,
-            visiblePhotos: model.grid.visiblePhotos,
-            batchDeleteTitle: model.grid.batchDeleteTitle,
-            duplicateDialogTitle: model.grid.duplicateDialogTitle,
-            undoManager: model.undoManager,
-            accentColor: model.accentColor,
-            onFocusSearch: {
-                isSearchFocused = true
-            },
+            presentation: MainWindowModifierPresentation(
+                photoDetailCommands: $photoDetailCommands,
+                visiblePhotos: model.grid.visiblePhotos,
+                batchDeleteTitle: model.grid.batchDeleteTitle,
+                duplicateDialogTitle: model.grid.duplicateDialogTitle,
+                undoManager: model.undoManager,
+                accentColor: model.accentColor,
+                onFocusSearch: {
+                    isSearchFocused = true
+                }
+            ),
             actions: makeMainWindowBodyActions()
         )
     }
