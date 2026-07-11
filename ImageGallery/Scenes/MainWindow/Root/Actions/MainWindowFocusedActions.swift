@@ -13,7 +13,9 @@ struct MainWindowAlbumCommandItem: Identifiable, Equatable, Sendable {
     let iconName: String
 }
 
-// swift6-mode-scan: ignore sendable_struct_missing V6.460.1 Sendable 标注已加 (@MainActor struct 自动 derive, Swift 5.10+ 范式; 内部 closure 跨域通过 await 走 main-actor hop)
+// swift6-mode-scan: ignore sendable_struct_missing
+// Focused command actions are main-actor UI closures exposed through SwiftUI's
+// focused values, so command dispatch hops back to the main actor before use.
 @MainActor
 struct MainWindowFocusedActions: Sendable {
     var importPhotos: () -> Void

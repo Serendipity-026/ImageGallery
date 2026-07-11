@@ -10,7 +10,9 @@
 import SwiftUI
 
 /// Callback set consumed by the main-window modifier configuration.
-// swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 () -> Void callback (30 个), Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch (V6.181 范式)
+// swift6-mode-scan: ignore unchecked_sendable_misuse
+// This struct intentionally stores UI callback closures; they are invoked from
+// the main-window pipeline on the main actor rather than transferred cross-actor.
 struct MainWindowBodyActions: @unchecked Sendable {
     // MARK: - Import / Folder
     var onImport: () -> Void
