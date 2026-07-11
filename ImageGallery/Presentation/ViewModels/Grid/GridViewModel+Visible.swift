@@ -74,7 +74,7 @@ extension GridViewModel {
     ///   任何 input 变 → key 变 → cache miss → 重算 + 更新 cache
     /// V6.458.5 (P2 fix, 2026-07-06): 加 viewMode 到 cache key
     ///   之前: 切 grid ↔ list ↔ timeline 视图, cache key 不变, 视图层返回旧数据
-    ///   影响: 视图层自己会响应 viewMode 变化重新 fetch photos (List 走 PhotoListOrTimelinePane,
+    ///   影响: 视图层自己会响应 viewMode 变化重新 fetch photos (List/Timeline 走主窗口内容 pane,
     ///         Grid 走 PhotoGridView), 但 visiblePhotos 派生层可能返回过期 list → 闪烁/错位
     ///   修法: viewMode 加进 hasher, 切视图模式 cache miss → 触发 recomputePhotos
     ///   性能: 视图切换是低频操作, 多 1 次 recompute (O(n) filter+sort) 可忽略

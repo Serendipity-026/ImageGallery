@@ -1,5 +1,5 @@
 //
-//  PhotoListOrTimelinePane.swift
+//  PhotosListOrTimelinePane.swift
 //  ImageGallery
 //
 
@@ -21,19 +21,7 @@ enum PhotoListOrTimelineKind {
 
 struct PhotoListOrTimelinePane: View {
     @Binding var selection: SelectionState
-    let folder: Folder?
-    let tag: Tag?
     let searchText: String
-    let filterUnfiled: Bool
-    let filterDuplicates: Bool
-    let filterRecent7Days: Bool
-    let filterLargeFiles: Bool
-    let filterInTrash: Bool
-    let selectedFolderIDs: Set<UUID>
-    let selectedTagIDs: Set<UUID>
-    let selectedShapes: Set<PhotoShape>
-    let filterMinRating: Int
-    let sortOption: SortOption
     let photos: [Photo]
     let kind: PhotoListOrTimelineKind
     let onTap: (Photo) -> Void
