@@ -241,7 +241,7 @@ struct ContentViewModelMiscTests {
 
     @Test func representativePhoto_allTrashed_returnsNil() {
         // V6.14.7: 改 V6.11 设计 — production `first(where: { !$0.isInTrash })` 全 trashed 返 nil
-        //   原因: DateSectionHeader 灰缩略图 UX 差, nil 走 text-only 分支 (label + count 清晰)
+        //   原因: 日期分组代表图若退回已删除照片会显示灰缩略图；nil 走 text-only 分支 (label + count 清晰)
         let model = Self.isolatedModel()
         let p1 = Photo(filename: "1.jpg", fileURL: URL(fileURLWithPath: "/tmp/V556_rep_5.jpg"), fileSize: 100, width: 10, height: 10)
         p1.trashedAt = Date()

@@ -14,8 +14,8 @@
 //      - ThumbnailCacheQuality.pixelSize * 0.4 (startup warmup: 102/204/410)
 //      - ThumbnailCacheQuality.pixelSize * 1.5 (cell initial: 384/768/1536)
 //      - ThumbnailCacheQuality.pixelSize * 4   (cell hover: 1024/2048/4096)
-//      - DateSectionHeader 80 / ViewMode+List 100 / ViewMode+TimelineThumbnail 400
-//    后果: 旋转 / 编辑后, cell 缩略图 / 大图 / 日期头缩略图 保留旧方向 (用户看到错位图),
+//      - small section thumbnails 80 / ViewMode+List 100 / ViewMode+TimelineThumbnail 400
+//    后果: 旋转 / 编辑后, cell 缩略图 / 大图 / 小型段头缩略图 保留旧方向 (用户看到错位图),
 //          一直保留到 NSCache 因 LRU/容量自动 evict — 期间所有 cell 重渲都拿到脏图
 //    修法: 维护 `urlSizes: [URL: Set<Int>]` 索引, set 时记录, invalidate 时按索引清
 //    线程安全: OSAllocatedUnfairLock 包裹 (跟 statsLock 同范式, V6.58 P1.10)

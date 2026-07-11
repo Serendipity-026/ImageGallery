@@ -102,14 +102,14 @@ extension Copy {
     //   实际是 cell 整组 label/hint, hint 仍字面量
     static let a11yThumbnailCellHint = String(localized: "a11yThumbnailCellHint", defaultValue: "双击进入大图, ⌘+点击多选")
     // V6.126 (R-13 a11y P2): SidebarSectionHeader 4 字面量 → Copy
-    //   跟 DateSectionHeader 段头 a11y value 增强同 pattern — Photos 真版范式
+    //   跟可折叠段头 a11y value 增强同 pattern — Photos 真版范式
     //   Label = name, Value = state (展开/折叠), Hint = tap action
     //   之前: 4 字面量 hardcoded (V6.95.5.4 P3-1 加)
     static let a11ySectionExpanded = String(localized: "a11ySectionExpanded", defaultValue: "已展开")
     static let a11ySectionCollapsed = String(localized: "a11ySectionCollapsed", defaultValue: "已折叠")
     static let a11ySectionExpandHint = String(localized: "a11ySectionExpandHint", defaultValue: "点击折叠")
     static let a11ySectionCollapseHint = String(localized: "a11ySectionCollapseHint", defaultValue: "点击展开")
-    // V6.126 (R-13 a11y P2): DateSectionHeader 折叠/展开 value 增强 (P2-11)
+    // V6.126 (R-13 a11y P2): 折叠/展开 value 增强 (P2-11)
     //   之前: hint 已经有 isCollapsed 状态 (Copy.dateSectionCollapse / Expand)
     //   现在: 加 .accessibilityValue 朗读当前状态 (复用 SidebarSectionHeader Copy)
     //   Photos 真版 a11y 范式: label = 名字, value = 状态, hint = tap 动作 — 3 维度分开

@@ -8,7 +8,7 @@
 //    - trashedCount: V3.6 回收站 count
 //    - libraryStats: V6.20.0 cache, V6.59 加 content fingerprint hash
 //    - duplicateGroupCount: V3.6.15 重复图 group count
-//    - representativePhoto: V5.56 DateGroup 代表图 (sidebar 折叠 / DateSectionHeader 用)
+//    - representativePhoto: V5.56 DateGroup 代表图 helper
 //    跟 V6.120.1/2/3 (+Properties/+Sidebar/+Selection/+Visible) 同范式
 //    0 access control 调整 — 字段从 private 改 internal 跨 file 可见
 //
@@ -91,7 +91,7 @@ extension GridViewModel {
 
     // MARK: - V5.56 Key Photo——每日期组代表图
 
-    /// V5.56: DateGroup 代表图 (每组 1 张)——sidebar 折叠 / DateSectionHeader 用
+    /// V5.56: DateGroup 代表图 (每组 1 张)
     /// 优先级 (从高到低):
     ///   1. group.photos.first 排除 trashed (避免代表图指向已删)
     ///   2. fallback 到 group.photos.first (即使全 trashed 也返回某张)
@@ -99,7 +99,7 @@ extension GridViewModel {
     /// 时间复杂度 O(n) (group 内 photos 数量, 实际 n ≤ 几十)
     /// group.photos 已按 importedAt 降序 (PhotoStats.groupByDate 实现)
     /// V6.11: 全 trashed 时返 nil——之前 fallback group.photos.first 返 trashed photo
-    ///   DateSectionHeader 会显示灰缩略图, UX 差。返 nil 让 DateSectionHeader 走 text-only 分支
+    ///   避免日期分组代表图 UI 显示灰缩略图；调用方可走 text-only 分支
     func representativePhoto(for group: DateGroup) -> Photo? {
         return group.photos.first(where: { !$0.isInTrash })
     }

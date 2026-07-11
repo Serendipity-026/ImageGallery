@@ -45,7 +45,7 @@ struct ThumbnailCacheInvalidateTests {
         let cache = ThumbnailCache.shared
         let url = URL(fileURLWithPath: "/tmp/test_invalidate_dynamic_\(UUID().uuidString).jpg")
         let dynamicSizes: [CGFloat] = [
-            80, 100, 400,                      // DateSectionHeader / List / Timeline
+            80, 100, 400,                      // small section thumbnail / List / Timeline
             102, 204, 410,                     // startup warmup (cacheQuality * 0.4)
             384, 768, 1536,                    // cell initial (cacheQuality * 1.5)
             1024, 2000, 2048, 4000, 4096       // cell hover + immersive 大图

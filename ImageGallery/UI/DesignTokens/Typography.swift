@@ -146,9 +146,8 @@ enum Typography {
     ///   之前 56/120 偏大, 紧贴 panel 边缘时显"撑满"; 现在 48/100 更 sutil
     ///   跟 heroIcon (64) 同族但更紧凑 (跟圆形 backdrop 大小匹配)
     static let heroBackdropIcon = Font.system(size: 48, weight: .light)
-    /// 段头折叠 chevron (DateSectionHeader 12x12 折叠按钮)
+    /// 段头折叠 chevron (12x12 折叠按钮)
     ///   9pt semibold — 段头最小视觉元素, 不抢 label/count 视觉权重
     ///   跟 section header 11pt semibold (sidebarSectionHeader) 形成 2pt 字号差, 视觉层级清晰
     static let sectionChevron = Font.system(size: 9, weight: .semibold)
 }
-
