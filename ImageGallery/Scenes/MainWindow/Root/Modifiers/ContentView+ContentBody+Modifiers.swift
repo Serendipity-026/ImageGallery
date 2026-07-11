@@ -19,7 +19,7 @@ extension View {
         return self
             .appLifecycleHooks(
                 sidebarSelection: configuration.state.sidebarSelection,
-                viewModeRaw: configuration.settings.viewModeRaw,
+                viewModeRaw: configuration.core.settings.viewModeRaw,
                 actions: pipeline.lifecycleActions
             )
             .gridInputHandling(

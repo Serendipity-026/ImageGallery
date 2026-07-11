@@ -18,8 +18,8 @@ extension MainWindowDataSyncConfiguration {
         from configuration: MainWindowModifierConfiguration
     ) -> Self {
         Self(
-            model: configuration.model,
-            modelContext: configuration.modelContext,
+            model: configuration.core.model,
+            modelContext: configuration.core.modelContext,
             allPhotos: configuration.data.allPhotos,
             folders: configuration.data.folders,
             allTags: configuration.data.allTags,

@@ -11,10 +11,12 @@ extension ContentView {
     @MainActor
     func makeMainWindowModifierConfiguration() -> MainWindowModifierConfiguration {
         MainWindowModifierConfiguration(
-            model: model,
-            bindableGrid: bindableGrid,
-            settings: settings,
-            modelContext: modelContext,
+            core: MainWindowModifierCore(
+                model: model,
+                bindableGrid: bindableGrid,
+                settings: settings,
+                modelContext: modelContext
+            ),
             data: MainWindowModifierData(
                 allPhotos: allPhotos,
                 folders: folders,

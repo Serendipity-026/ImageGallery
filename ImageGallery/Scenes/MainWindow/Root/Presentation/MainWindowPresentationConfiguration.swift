@@ -19,9 +19,9 @@ extension MainWindowPresentationConfiguration {
         from configuration: MainWindowModifierConfiguration
     ) -> Self {
         Self(
-            model: configuration.model,
-            modelContext: configuration.modelContext,
-            bindableGrid: configuration.bindableGrid,
+            model: configuration.core.model,
+            modelContext: configuration.core.modelContext,
+            bindableGrid: configuration.core.bindableGrid,
             folders: configuration.data.folders,
             visiblePhotos: configuration.presentation.visiblePhotos,
             selection: configuration.state.selection,

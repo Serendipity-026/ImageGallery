@@ -26,8 +26,8 @@ extension MainWindowDialogConfiguration {
         from configuration: MainWindowModifierConfiguration
     ) -> Self {
         make(
-            model: configuration.model,
-            bindableGrid: configuration.bindableGrid,
+            model: configuration.core.model,
+            bindableGrid: configuration.core.bindableGrid,
             batchDeleteTitle: configuration.presentation.batchDeleteTitle,
             duplicateDialogTitle: configuration.presentation.duplicateDialogTitle,
             bodyActions: configuration.actions

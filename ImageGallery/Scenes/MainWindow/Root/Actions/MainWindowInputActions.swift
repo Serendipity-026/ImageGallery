@@ -33,7 +33,7 @@ extension MainWindowInputActions {
         from configuration: MainWindowModifierConfiguration
     ) -> Self {
         make(
-            model: configuration.model,
+            model: configuration.core.model,
             selection: configuration.state.selection,
             bodyActions: configuration.actions
         )

@@ -11,7 +11,7 @@ extension MainWindowLifecycleActions {
         from configuration: MainWindowModifierConfiguration
     ) -> Self {
         make(
-            model: configuration.model,
+            model: configuration.core.model,
             hasPurgedExpiredTrash: configuration.state.hasPurgedExpiredTrash,
             bodyActions: configuration.actions
         )
