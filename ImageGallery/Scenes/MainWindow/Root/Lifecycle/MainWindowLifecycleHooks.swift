@@ -50,21 +50,21 @@ private extension View {
             .onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
                 if let query = notification.userInfo?["query"] as? String {
                     model.grid.searchText = query
-                    Logger.app.info("V6.95.53: searchText \(query, privacy: .public)")
+                    Logger.app.info("AppleScript searchText \(query, privacy: .public)")
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
                 if let name = notification.userInfo?["name"] as? String {
                     let success = model.createFolderFromName(name)
                     if !success {
-                        Logger.app.error("V6.95.53: createFolderFromName 失败 \(name, privacy: .public)")
+                        Logger.app.error("AppleScript createFolderFromName failed \(name, privacy: .public)")
                     }
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
                 if let name = notification.userInfo?["name"] as? String {
                     let count = model.grid.batchAddTag(name)
-                    Logger.app.info("V6.95.53: batchAddTag \(name, privacy: .public) -> \(count) 张")
+                    Logger.app.info("AppleScript batchAddTag \(name, privacy: .public) -> \(count) photos")
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
