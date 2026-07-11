@@ -23,6 +23,19 @@ struct MainWindowDialogConfiguration {
 extension MainWindowDialogConfiguration {
     @MainActor
     static func make(
+        from configuration: MainWindowModifierConfiguration
+    ) -> Self {
+        make(
+            model: configuration.model,
+            bindableGrid: configuration.bindableGrid,
+            batchDeleteTitle: configuration.batchDeleteTitle,
+            duplicateDialogTitle: configuration.duplicateDialogTitle,
+            bodyActions: configuration.actions
+        )
+    }
+
+    @MainActor
+    static func make(
         model: ContentViewModel,
         bindableGrid: Bindable<GridViewModel>,
         batchDeleteTitle: String,

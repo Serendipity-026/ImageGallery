@@ -30,6 +30,17 @@ struct MainWindowInputActions {
 extension MainWindowInputActions {
     @MainActor
     static func make(
+        from configuration: MainWindowModifierConfiguration
+    ) -> Self {
+        make(
+            model: configuration.model,
+            selection: configuration.selection,
+            bodyActions: configuration.actions
+        )
+    }
+
+    @MainActor
+    static func make(
         model: ContentViewModel,
         selection: SelectionState,
         bodyActions: MainWindowBodyActions

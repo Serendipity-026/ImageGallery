@@ -8,6 +8,17 @@ struct MainWindowLifecycleActions {
 extension MainWindowLifecycleActions {
     @MainActor
     static func make(
+        from configuration: MainWindowModifierConfiguration
+    ) -> Self {
+        make(
+            model: configuration.model,
+            hasPurgedExpiredTrash: configuration.hasPurgedExpiredTrash,
+            bodyActions: configuration.actions
+        )
+    }
+
+    @MainActor
+    static func make(
         model: ContentViewModel,
         hasPurgedExpiredTrash: Binding<Bool>,
         bodyActions: MainWindowBodyActions
