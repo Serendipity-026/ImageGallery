@@ -15,6 +15,20 @@ struct MainWindowPresentationConfiguration {
 
 extension MainWindowPresentationConfiguration {
     @MainActor
+    var focusedActionsConfiguration: MainWindowFocusedActionsConfiguration {
+        MainWindowFocusedActionsConfiguration(
+            model: model,
+            modelContext: modelContext,
+            folders: folders,
+            visiblePhotos: visiblePhotos,
+            selection: selection,
+            photoDetailCommands: photoDetailCommands,
+            focusSearch: focusSearch,
+            actions: actions
+        )
+    }
+
+    @MainActor
     static func make(
         from configuration: MainWindowModifierConfiguration
     ) -> Self {
