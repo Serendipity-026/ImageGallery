@@ -54,8 +54,6 @@ These paths are still actively used and should not be deleted as part of the arc
 
 - `Scenes/MainWindow/PhotosStyle/Grid`
   - Owns the current Photos-style grid and thumbnail shell.
-- `Features/Sidebar`
-  - Currently owns `SmartFolderCreateSheet`, which is still presented from main-window sheets.
 - `UI/Components/ViewMode*`
   - Still backs list/timeline view modes and settings/menu view-mode selection.
 
@@ -73,8 +71,7 @@ These paths are still actively used and should not be deleted as part of the arc
    - Done: removed unused legacy thumbnail effect helpers after confirming `CheckerboardBackground`, `Shimmer`, and `.shimmer()` have no production references.
 
 2. Revisit `Features/Sidebar`.
-   - `SmartFolderCreateSheet` may belong better under a smart-folder feature, settings-like sheet feature, or `Scenes/MainWindow/Root/Presentation/Sheets`.
-   - Do not move until sheet ownership is decided.
+   - Done: moved `SmartFolderCreateSheet` into `Scenes/MainWindow/Root/Presentation/Sheets/SmartFolderCreate` after confirming it is only presented by main-window sheets.
 
 3. Revisit `UI/Components/ViewMode*`.
    - These files are still shared by settings, app commands, and list/timeline presentation.

@@ -17,7 +17,7 @@
 //    - PhotoContextMenuModifier / DetailView (Views/Detail) — contextMenuXxx / detailXxx 配对
 //    - ToastManager (Models/ViewModel) — toastXxx 配对
 //    - GridViewModel+BatchRename (Models/ViewModel) — batchRenameXxx + smartFolderXxx 配对
-//    - SmartFolderView (Views) — smartFolderXxx 配对
+//    - SmartFolderCreateSheet — smartFolderXxx 配对
 //
 
 import Foundation

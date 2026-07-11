@@ -16,7 +16,7 @@
 //  关联字段:
 //    - Copy enum (Models/UI/Copy.swift)
 //    - SidebarView (Views/Layout/SidebarView.swift) — sidebarRowXxx / sidebarUnfiled 配对
-//    - SmartFolderView (Views) — smartFolderXxx 配对
+//    - SmartFolderCreateSheet — smartFolderXxx 配对
 //    - 跟 Copy+Sidebar (V6.145.4 抽的"侧栏/按钮 + V6.14.3 侧栏 i18n 段") 区分: 本 file 偏 a11y + 智能文件夹
 //
 
