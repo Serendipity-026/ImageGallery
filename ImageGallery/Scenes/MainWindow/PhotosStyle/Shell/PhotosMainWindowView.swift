@@ -42,7 +42,7 @@ struct PhotosMainWindowView: View {
             PhotosMainSplitView(
                 model: model,
                 isDropTargeted: $isDropTargeted,
-                showSidebar: showSidebar,
+                showSidebar: $showSidebar,
                 folders: folders,
                 tags: tags,
                 smartFolders: smartFolders,

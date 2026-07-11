@@ -3,8 +3,8 @@ import SwiftUI
 struct PhotosMainSplitView: View {
     @Bindable var model: ContentViewModel
     @Binding var isDropTargeted: Bool
+    @Binding var showSidebar: Bool
 
-    let showSidebar: Bool
     let folders: [Folder]
     let tags: [Tag]
     let smartFolders: [SmartFolder]
@@ -13,13 +13,10 @@ struct PhotosMainSplitView: View {
     let onPhotoDoubleTap: (Photo) -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
-            if showSidebar {
-                sidebar
-
-                Divider()
-            }
-
+        NavigationSplitView(columnVisibility: columnVisibility) {
+            sidebar
+                .navigationSplitViewColumnWidth(min: 190, ideal: 228, max: 300)
+        } detail: {
             PhotosMainContentView(
                 model: model,
                 isDropTargeted: $isDropTargeted,
@@ -28,8 +25,21 @@ struct PhotosMainSplitView: View {
                 onPhotoDoubleTap: onPhotoDoubleTap
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(nsColor: .windowBackgroundColor))
         }
+    }
+
+    private var columnVisibility: Binding<NavigationSplitViewVisibility> {
+        Binding(
+            get: { showSidebar ? .all : .detailOnly },
+            set: { visibility in
+                switch visibility {
+                case .detailOnly:
+                    showSidebar = false
+                default:
+                    showSidebar = true
+                }
+            }
+        )
     }
 
     private var sidebar: some View {
@@ -41,6 +51,5 @@ struct PhotosMainSplitView: View {
             smartFolders: smartFolders,
             retentionDays: model.settings.trashRetentionDays
         )
-        .frame(minWidth: 190, idealWidth: 228, maxWidth: 300)
     }
 }

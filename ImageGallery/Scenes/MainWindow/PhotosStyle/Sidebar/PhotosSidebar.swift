@@ -41,8 +41,6 @@ struct PhotosSidebar: View {
             }
         }
         .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-        .background(.bar)
     }
 
     private func row(
