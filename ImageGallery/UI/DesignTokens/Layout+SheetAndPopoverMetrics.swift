@@ -22,8 +22,7 @@ import SwiftUI
 // - 用 static let width/height 而非 enum case (类型 CGFloat, 直接作 .frame 参数)
 //
 // 4 个高频 sheet 尺寸 (frequency >= 3)：
-//   600×400 (preview) / 320×480 (preview) / 320×600 (空缺) / 220×600 (SidebarView preview)
-//   (V6.98 删 TrashDetailView + MultiSelectDetailView, 320×600 暂空, 留给未来 batch sheet)
+//   600×400 (preview) / 320×480 (preview) / 320×600 / 220×600 (SidebarView preview)
 //
 
 enum SheetMetrics {
@@ -34,14 +33,12 @@ enum SheetMetrics {
     static let standardHeight: CGFloat = 400
 
     /// V6.63 NEW: 紧凑 sheet 内容尺寸 — 320 × 480
-    ///   - EmptyStateView preview (1 处)
-    ///   - (V6.98 删 TrashDetailView, 1 处空缺, frequency 仍 >= 3 因为 EmptyStateView 4 preview 占 4 处)
+    ///   - EmptyStateView preview
     static let compactWidth: CGFloat = 320
     static let compactHeight: CGFloat = 480
 
     /// V6.63 NEW: 垂直 sheet 内容尺寸 — 320 × 600
-    ///   - (V6.98 删 TrashDetailView + MultiSelectDetailView, 2 处空缺, frequency < 3)
-    ///   - V6.98 评估: 降级为低频, 收口 ROI 低, 保留数值供未来 batch sheet
+    ///   - reserved for tall sheet previews and future batch sheets
     static let tallWidth: CGFloat = 320
     static let tallHeight: CGFloat = 600
 

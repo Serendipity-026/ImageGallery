@@ -2,12 +2,11 @@
 //  Copy+GridEmpty.swift
 //  ImageGallery
 //
-//  V6.148.3: 抽 Copy V6.37.7+8 Grid (网格/列表/时间线) + Empty (空态+圈选+批量重命名+TrashDetail) 段 → Copy+GridEmpty.swift + 主 file 收口
+//  V6.148.3: 抽 Copy V6.37.7+8 Grid (网格/列表/时间线) + Empty (空态+圈选+批量重命名) 段 → Copy+GridEmpty.swift + 主 file 收口
 //    V6.37.7: 网格/列表/时间线 + 日期分组 (17 行, 跟 PhotoGridView / PhotoListView / PhotoTimelineView / PhotoThumbnailView 配对)
 //      - PhotoThumbnailView: thumbnailDragCount / thumbnailAccessibilityHint (1 func + 1 let, drag 计数 + a11y hint)
 //      - PhotoGridView: gridTitleSearch (1 func 含 %@ 插值) / gridTitleRecent7Days / gridTitleLargeFiles (2 let)
-//    V6.37.8: 空态 + 圈选提示 + 批量重命名 + TrashDetail hint (14 行, 多个 view 配对)
-//      - TrashDetailView: hintTrashAutoPurge (1 func 含 %lld 插值, V6.37.8 printf 修复)
+//    V6.37.8: 空态 + 圈选提示 + 批量重命名 + trash auto-purge hint (14 行, 多个 view 配对)
 //      - BatchRenameSheet: batchRenameTemplateTitle / batchRenamePreviewTitle (2 let) / batchRenameCollisionWarning (1 func 含 %lld 插值)
 //    复用 Copy.viewModeTimeline / Copy.layoutModeSquareFit / Copy.layoutModeList (在 V6.146.3 Copy+Panel.swift) / Copy.dateSectionMonthLabel (V6.37.1 已加)
 //    复用 Copy.sidebarUnfiled / Copy.sidebarDuplicates / Copy.sidebarAll (在 V6.145.3 Copy+Sidebar.swift)
@@ -20,7 +19,6 @@
 //    - Copy enum (Models/UI/Copy.swift)
 //    - PhotoGridView / PhotoListView / PhotoTimelineView (Views/Detail) — gridTitleXxx 配对
 //    - PhotoThumbnailView (Views/Detail) — thumbnailDragCount / thumbnailAccessibilityHint 配对
-//    - TrashDetailView (Views/Detail) — hintTrashAutoPurge 配对
 //    - BatchRenameSheet (Views/Detail) — batchRenameXxx 配对
 //
 

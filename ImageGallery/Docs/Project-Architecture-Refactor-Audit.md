@@ -55,7 +55,7 @@ These paths are still actively used and should not be deleted as part of the arc
 - `Scenes/MainWindow/PhotosStyle/Grid`
   - Owns the current Photos-style grid and thumbnail shell.
 - `Features/LibraryGrid/Views`
-  - Still owns reusable grid-adjacent views such as detail panels, empty states, rating/tag components, and visual thumbnail effects.
+  - Still owns reusable grid-adjacent views such as empty states, rating/tag components, and visual thumbnail effects.
 - `Features/Sidebar`
   - Currently owns `SmartFolderCreateSheet`, which is still presented from main-window sheets.
 - `UI/Components/ViewMode*`
@@ -68,6 +68,7 @@ These paths are still actively used and should not be deleted as part of the arc
    - Gradually move reusable grid detail components out of `Features/LibraryGrid/Views` only when each component has a clear new owner.
    - Done: moved the main-window-only list/timeline pane into `Scenes/MainWindow/PhotosStyle/Shell`.
    - Done: moved the list-view text highlighter into `UI/Components`.
+   - Done: removed unused legacy detail panels after confirming no production references: `TrashDetailView`, `DuplicatesDetailView`, and `MultiSelectDetailView`.
 
 2. Revisit `Features/Sidebar`.
    - `SmartFolderCreateSheet` may belong better under a smart-folder feature, settings-like sheet feature, or `Scenes/MainWindow/Root/Presentation/Sheets`.

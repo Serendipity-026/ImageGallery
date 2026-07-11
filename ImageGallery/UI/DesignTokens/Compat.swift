@@ -24,7 +24,7 @@ enum Palette {
 
 // MARK: - App Accent（V3.5.x 引入：可主题化的应用强调色）
 //
-// 设计意图：让占位/装饰性视图（如 MultiSelectDetailView 的图标）引用一个
+// 设计意图：让占位/装饰性视图引用一个
 // 语义化的"app 强调色"。
 // V3.5.18：用户可在 SettingsView 里切换强调色，setter 重新启用。
 

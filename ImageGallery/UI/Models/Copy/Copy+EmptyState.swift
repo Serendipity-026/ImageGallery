@@ -76,7 +76,7 @@ extension Copy {
     static let immersiveNextHelp = String(localized: "immersiveNextHelp", defaultValue: "下一张 (→)")
     /// 关闭按钮 tooltip
     static let immersiveCloseHelp = String(localized: "immersiveCloseHelp", defaultValue: "关闭 (Esc)")
-    // V6.12: TrashDetailView help tooltip (Q10)
+    // Empty trash help tooltip.
     static let emptyRecycleBinHelp = String(localized: "emptyRecycleBinHelp", defaultValue: "永久删除回收站里所有照片（无法恢复）")
     /// 空状态标题——按 empty 场景分类
     // V6.443 (P0 empty state polish, 2026-07-05): 文案按 sidebar / filter 差异化

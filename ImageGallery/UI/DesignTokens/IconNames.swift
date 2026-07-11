@@ -61,7 +61,7 @@ nonisolated enum IconNames {
     static let chevronCompactLeft = "chevron.compact.left"
     /// SF Symbol "chevron.compact.right" — 1 处 (Inspector resize handle)
     static let chevronCompactRight = "chevron.compact.right"
-    /// SF Symbol "photo.on.rectangle.angled" — 5+ 处 (PhotoGridEmptyState/TrashDetailView 等)
+    /// SF Symbol "photo.on.rectangle.angled" — shared empty-state/photo placeholder icon
     static let photoOnRectangleAngled = "photo.on.rectangle.angled"
     /// SF Symbol "line.3.horizontal.decrease.circle" — toolbar filter idle
     static let line3HorizontalDecreaseCircle = "line.3.horizontal.decrease.circle"
@@ -147,11 +147,11 @@ nonisolated enum IconNames {
     static let sidebarRight = "sidebar.right"
     /// SF Symbol "photo.fill" — 1 处 (ThumbnailEffects 缩略图)
     static let photoFill = "photo.fill"
-    /// SF Symbol "star.slash" — 1 处 (MultiSelectDetailView 清评分)
+    /// SF Symbol "star.slash" — rating clear action
     static let starSlash = "star.slash"
-    /// SF Symbol "trash.fill" — 1 处 (TrashDetailView 永久删除)
+    /// SF Symbol "trash.fill" — destructive delete action
     static let trashFill = "trash.fill"
-    /// SF Symbol "trash.slash" — 1 处 (TrashDetailView 清空回收站)
+    /// SF Symbol "trash.slash" — empty trash action
     static let trashSlash = "trash.slash"
     /// V6.95.53 P5 加: 删除/destructive icon (X 填充版)
     /// V6.97.0 test-fix: 补 static let 定义
@@ -164,11 +164,11 @@ nonisolated enum IconNames {
     static let exclamationmarkTriangle = "exclamationmark.triangle"
     /// V6.233 A.11.2 加: 跨 2 file MED (Toolbar/ImportToolbarButton / toolbar more menu)
     static let ellipsisCircle = "ellipsis.circle"
-    /// V6.233 A.11.2 加: 跨 2 file MED (CellContextMenuModifier / MultiSelectDetailView)
+    /// V6.233 A.11.2 加: 跨 2 file MED (App menu / context actions)
     static let tray = "tray"
     /// V6.233 A.11.2 加: 跨 2 file MED (ImmersivePhotoView+Chrome / StorageErrorBanner)
     static let xmark = "xmark"
-    /// V6.233 A.11.2 加: 业务关键 LOW (DuplicatesDetailView — 跟 checkmarkCircleFill 配对)
+    /// V6.233 A.11.2 加: 业务关键 LOW (generic confirmation action)
     static let checkmarkCircle = "checkmark.circle"
     /// V6.233 A.11.2 加: 业务关键 LOW (缩略图时间相关)
     static let clock = "clock"
@@ -187,9 +187,9 @@ nonisolated enum IconNames {
     static let house = "house"
     /// V6.233 A.11.2 加: 业务关键 LOW (DetailInfoCard — 编辑, 跟 pencilTip 配对)
     static let pencil = "pencil"
-    /// V6.233 A.11.2 加: 业务关键 LOW (MultiSelectDetailView — 评分, 跟 starFill 配对)
+    /// V6.233 A.11.2 加: 业务关键 LOW (rating, paired with starFill)
     static let star = "star"
-    /// V6.233 A.11.2 加: 业务关键 LOW (MultiSelectDetailView — 标签, 跟 tag 配对)
+    /// V6.233 A.11.2 加: 业务关键 LOW (tag fill, paired with tag)
     static let tagFill = "tag.fill"
     /// V6.459.9.14 加: SortOption filename 字段 icon (A 字符) — 替代 V6.96.8 textformat.size.larger/smaller (视觉错位)
     static let textformat = "textformat"
