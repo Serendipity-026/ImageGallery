@@ -12,6 +12,25 @@ import AppKit
 
 extension View {
     @MainActor
+    func mainWindowSheets(_ configuration: MainWindowSheetsConfiguration) -> some View {
+        self
+            .batchRenameSheet(
+                model: configuration.model,
+                selection: configuration.selection,
+                visiblePhotos: configuration.visiblePhotos,
+                showingBatchRename: configuration.showingBatchRename
+            )
+            .smartFolderCreateSheet(
+                model: configuration.model,
+                showingSheet: configuration.showingNewSmartFolder,
+                pendingFilter: configuration.pendingSmartFolderFilter
+            )
+            .shareSheet(model: configuration.model)
+    }
+}
+
+extension View {
+    @MainActor
     func batchRenameSheet(
         model: ContentViewModel,
         selection: SelectionState,

@@ -14,18 +14,7 @@ extension View {
                 focusSearch: configuration.focusSearch,
                 actions: configuration.actions
             ))
-            .batchRenameSheet(
-                model: configuration.model,
-                selection: configuration.selection,
-                visiblePhotos: configuration.visiblePhotos,
-                showingBatchRename: configuration.bindableGrid.showingBatchRenameSheet
-            )
-            .smartFolderCreateSheet(
-                model: configuration.model,
-                showingSheet: configuration.bindableGrid.showingNewSmartFolderSheet,
-                pendingFilter: configuration.model.grid.pendingSmartFolderFilter ?? .empty
-            )
-            .shareSheet(model: configuration.model)
+            .mainWindowSheets(.make(from: configuration))
             .fatalErrorAlert(model: configuration.model)
     }
 }
