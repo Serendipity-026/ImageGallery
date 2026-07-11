@@ -19,17 +19,6 @@ enum MainWindowModifierPipelineFactory {
             duplicateDialogTitle: configuration.duplicateDialogTitle,
             bodyActions: actions
         )
-        let dataSyncConfiguration = MainWindowDataSyncConfiguration(
-            model: model,
-            modelContext: configuration.modelContext,
-            allPhotos: configuration.allPhotos,
-            folders: configuration.folders,
-            allTags: configuration.allTags,
-            smartFolders: configuration.smartFolders,
-            filterState: configuration.filterState,
-            selection: configuration.selection,
-            onSelectionEscape: actions.onSelectionEscape
-        )
 
         return MainWindowModifierPipelineConfiguration(
             lifecycleActions: .make(
@@ -40,7 +29,7 @@ enum MainWindowModifierPipelineFactory {
             inputActions: inputActions,
             dialogConfiguration: dialogConfiguration,
             presentationConfiguration: .make(from: configuration),
-            dataSyncConfiguration: dataSyncConfiguration
+            dataSyncConfiguration: .make(from: configuration)
         )
     }
 }

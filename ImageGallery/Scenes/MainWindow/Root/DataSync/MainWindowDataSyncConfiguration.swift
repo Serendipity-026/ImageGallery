@@ -11,3 +11,22 @@ struct MainWindowDataSyncConfiguration {
     let selection: SelectionState
     let onSelectionEscape: () -> Void
 }
+
+extension MainWindowDataSyncConfiguration {
+    @MainActor
+    static func make(
+        from configuration: MainWindowModifierConfiguration
+    ) -> Self {
+        Self(
+            model: configuration.model,
+            modelContext: configuration.modelContext,
+            allPhotos: configuration.allPhotos,
+            folders: configuration.folders,
+            allTags: configuration.allTags,
+            smartFolders: configuration.smartFolders,
+            filterState: configuration.filterState,
+            selection: configuration.selection,
+            onSelectionEscape: configuration.actions.onSelectionEscape
+        )
+    }
+}
