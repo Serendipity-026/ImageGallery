@@ -13,39 +13,11 @@ struct PhotosThumbnailCell: View {
     @State private var image: NSImage?
 
     var body: some View {
-        let thumbnailShape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-
         ZStack {
-            thumbnailShape
-                .fill(Color(nsColor: .controlBackgroundColor))
-
             if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: size, height: size)
-                    .clipShape(thumbnailShape)
+                imageThumbnail(image)
             } else {
-                Image(systemName: "photo")
-                    .font(.system(size: min(34, size * 0.26)))
-                    .foregroundStyle(.tertiary)
-            }
-
-            if selected {
-                RoundedRectangle(cornerRadius: cornerRadius + 1, style: .continuous)
-                    .stroke(Color.accentColor, lineWidth: 3)
-                    .padding(1.5)
-            }
-
-            if photo.isFavoriteComputed || photo.rating > 0 {
-                VStack {
-                    HStack {
-                        Spacer()
-                        ratingBadge
-                    }
-                    Spacer()
-                }
-                .padding(6)
+                placeholderThumbnail
             }
         }
         .frame(width: size, height: size)
@@ -75,6 +47,61 @@ struct PhotosThumbnailCell: View {
                 )
             }
         }
+    }
+
+    private func imageThumbnail(_ image: NSImage) -> some View {
+        let fittedSize = fittedThumbnailSize(for: image.size)
+        let thumbnailShape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+
+        return Image(nsImage: image)
+            .resizable()
+            .scaledToFill()
+            .frame(width: fittedSize.width, height: fittedSize.height)
+            .clipShape(thumbnailShape)
+            .overlay {
+                if selected {
+                    thumbnailShape
+                        .strokeBorder(Color.accentColor, lineWidth: 3)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if photo.isFavoriteComputed || photo.rating > 0 {
+                    ratingBadge
+                        .padding(6)
+                }
+            }
+            .shadow(color: .black.opacity(0.08), radius: 1, x: 0, y: 0.5)
+    }
+
+    private var placeholderThumbnail: some View {
+        let thumbnailShape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+
+        return ZStack {
+            thumbnailShape
+                .fill(Color(nsColor: .controlBackgroundColor))
+
+            Image(systemName: "photo")
+                .font(.system(size: min(34, size * 0.26)))
+                .foregroundStyle(.tertiary)
+        }
+        .frame(width: size, height: size)
+        .overlay {
+            if selected {
+                thumbnailShape
+                    .strokeBorder(Color.accentColor, lineWidth: 3)
+            }
+        }
+    }
+
+    private func fittedThumbnailSize(for imageSize: CGSize) -> CGSize {
+        let sourceWidth = max(1, imageSize.width)
+        let sourceHeight = max(1, imageSize.height)
+        let scale = min(size / sourceWidth, size / sourceHeight)
+
+        return CGSize(
+            width: floor(sourceWidth * scale),
+            height: floor(sourceHeight * scale)
+        )
     }
 
     private var ratingBadge: some View {
