@@ -50,31 +50,30 @@ struct PhotosSidebar: View {
         subtitle: String? = nil,
         tag: SidebarSelection
     ) -> some View {
-        Label {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                        .lineLimit(1)
-                    if let subtitle {
-                        Text(subtitle)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                }
+        HStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .frame(width: 16)
 
-                Spacer(minLength: 8)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .lineLimit(1)
 
-                if let count {
-                    Text(count, format: .number)
-                        .font(.caption)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                        .lineLimit(1)
                 }
             }
-        } icon: {
-            Image(systemName: systemImage)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 8)
+
+            if let count {
+                Text(count, format: .number)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
         }
         .tag(Optional(tag))
     }
