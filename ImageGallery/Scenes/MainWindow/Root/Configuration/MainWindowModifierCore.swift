@@ -7,3 +7,15 @@ struct MainWindowModifierCore {
     let settings: UserSettings
     let modelContext: ModelContext
 }
+
+extension MainWindowModifierCore {
+    @MainActor
+    static func make(from contentView: ContentView) -> Self {
+        Self(
+            model: contentView.model,
+            bindableGrid: contentView.bindableGrid,
+            settings: contentView.settings,
+            modelContext: contentView.modelContext
+        )
+    }
+}
