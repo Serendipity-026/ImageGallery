@@ -10,8 +10,7 @@ import SwiftUI
 // MARK: - Month section
 
 struct TimelineMonthSection: View {
-    let title: String
-    let photos: [Photo]
+    let month: PhotoTimelineMonthGroup
     let selection: SelectionState
     let onTap: (Photo) -> Void
     let onDoubleTap: (Photo) -> Void
@@ -19,28 +18,33 @@ struct TimelineMonthSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title)
+                Text(formatMonth(month.key))
                     .font(Typography.headline.weight(.semibold))
                 Spacer()
-                Text(Copy.totalCount(photos.count))
+                Text(Copy.totalCount(month.totalCount))
                     .font(Typography.caption)
                     .foregroundStyle(.secondary)
             }
 
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(minimum: 60), spacing: Spacing.sm), count: 5),
-                spacing: Spacing.sm
-            ) {
-                ForEach(photos) { photo in
-                    TimelineThumbnail(
-                        photo: photo,
-                        isInMultiSelect: selection.contains(photo.id),
-                        isActive: selection.singleSelectedID == photo.id
-                    )
-                    .onTapGesture { onTap(photo) }
-                    .onTapGesture(count: 2) { onDoubleTap(photo) }
-                }
+            ForEach(month.days) { day in
+                TimelineDaySection(
+                    title: formatDay(day.keyDate),
+                    photos: day.photos,
+                    selection: selection,
+                    onTap: onTap,
+                    onDoubleTap: onDoubleTap
+                )
             }
         }
+    }
+
+    private func formatMonth(_ key: String) -> String {
+        let parts = key.split(separator: "-")
+        guard parts.count == 2, let month = Int(parts[1]) else { return key }
+        return Copy.dateSectionMonthLabel(month)
+    }
+
+    private func formatDay(_ date: Date) -> String {
+        DateFormatters.captionSameYear.string(from: date)
     }
 }

@@ -49,7 +49,26 @@ struct PhotosMainSplitView: View {
             folders: folders,
             tags: tags,
             smartFolders: smartFolders,
-            retentionDays: model.settings.trashRetentionDays
+            onCreateAlbum: {
+                model.grid.newFolderName = ""
+                model.grid.showingNewFolderAlert = true
+            },
+            onCreateTag: {
+                model.grid.newTagName = ""
+                model.grid.showingNewTagAlert = true
+            },
+            onRenameAlbum: { folder in
+                model.prepareRenameFolder(folder)
+            },
+            onRenameTag: { tag in
+                model.prepareRenameTag(tag)
+            },
+            onDeleteAlbum: { folder in
+                model.deleteFolder(folder)
+            },
+            onDeleteTag: { tag in
+                model.deleteTag(tag)
+            }
         )
     }
 }

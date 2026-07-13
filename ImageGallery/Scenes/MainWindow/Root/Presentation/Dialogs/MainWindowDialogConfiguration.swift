@@ -9,6 +9,16 @@ struct MainWindowDialogConfiguration {
     let showingNewFolder: Binding<Bool>
     let newFolderName: Binding<String>
     let confirmNewFolder: () -> Void
+    let showingRenameFolder: Binding<Bool>
+    let renameFolderName: Binding<String>
+    let confirmRenameFolder: () -> Void
+
+    let showingNewTag: Binding<Bool>
+    let newTagName: Binding<String>
+    let confirmNewTag: () -> Void
+    let showingRenameTag: Binding<Bool>
+    let renameTagName: Binding<String>
+    let confirmRenameTag: () -> Void
 
     let showingEmptyTrash: Binding<Bool>
     let confirmEmptyTrash: () -> Void
@@ -50,6 +60,15 @@ extension MainWindowDialogConfiguration {
             showingNewFolder: bindableGrid.showingNewFolderAlert,
             newFolderName: bindableGrid.newFolderName,
             confirmNewFolder: bodyActions.onCreateFolder,
+            showingRenameFolder: bindableGrid.showingRenameFolderAlert,
+            renameFolderName: bindableGrid.renameFolderName,
+            confirmRenameFolder: { model.confirmRenameFolder() },
+            showingNewTag: bindableGrid.showingNewTagAlert,
+            newTagName: bindableGrid.newTagName,
+            confirmNewTag: bodyActions.onCreateTag,
+            showingRenameTag: bindableGrid.showingRenameTagAlert,
+            renameTagName: bindableGrid.renameTagName,
+            confirmRenameTag: { model.confirmRenameTag() },
             showingEmptyTrash: bindableGrid.showingEmptyTrashConfirm,
             confirmEmptyTrash: bodyActions.onEmptyTrash,
             showingDuplicateCheck: Binding(

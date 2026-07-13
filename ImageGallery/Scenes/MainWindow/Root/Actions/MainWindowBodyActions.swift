@@ -14,10 +14,12 @@ import SwiftUI
 // This struct intentionally stores UI callback closures; they are invoked from
 // the main-window pipeline on the main actor rather than transferred cross-actor.
 struct MainWindowBodyActions: @unchecked Sendable {
-    // MARK: - Import / Folder
+    // MARK: - Import / Sidebar Creation
     var onImport: () -> Void
     var onNewFolder: () -> Void
     var onCreateFolder: () -> Void
+    var onNewTag: () -> Void
+    var onCreateTag: () -> Void
     var onConfirmSkipDuplicates: () -> Void
     var onConfirmImportAllDuplicates: () -> Void
     var onCancelDuplicateImport: () -> Void

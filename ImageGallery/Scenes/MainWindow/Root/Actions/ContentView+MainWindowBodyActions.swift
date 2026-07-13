@@ -14,6 +14,8 @@ extension ContentView {
             onImport: { model.importVM.startImport() },
             onNewFolder: { model.grid.newFolderName = ""; model.grid.showingNewFolderAlert = true },
             onCreateFolder: { model.createFolderFromAlert() },
+            onNewTag: { model.grid.newTagName = ""; model.grid.showingNewTagAlert = true },
+            onCreateTag: { model.createTagFromAlert() },
             onConfirmSkipDuplicates: { model.importVM.confirmSkipDuplicates() },
             onConfirmImportAllDuplicates: { model.importVM.confirmImportAllDuplicates() },
             onCancelDuplicateImport: { model.importVM.cancelDuplicateImport() },

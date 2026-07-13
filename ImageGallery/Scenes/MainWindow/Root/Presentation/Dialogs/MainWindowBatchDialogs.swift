@@ -15,6 +15,9 @@ extension View {
         self
             .batchDeleteAlert(configuration)
             .newFolderAlert(configuration)
+            .renameFolderAlert(configuration)
+            .newTagAlert(configuration)
+            .renameTagAlert(configuration)
             .emptyTrashAlert(configuration)
             .duplicateImportAlert(configuration)
     }
@@ -45,6 +48,46 @@ private extension View {
                 }
             } message: {
                 Text(Copy.newFolderPrompt)
+            }
+    }
+
+    func newTagAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
+        self
+            .alert(Copy.newTag, isPresented: configuration.showingNewTag) {
+                TextField(Copy.tagNamePlaceholder, text: configuration.newTagName)
+                Button(Copy.cancel, role: .cancel) { configuration.newTagName.wrappedValue = "" }
+                Button(Copy.create) {
+                    configuration.confirmNewTag()
+                    configuration.newTagName.wrappedValue = ""
+                }
+            }
+    }
+
+    func renameFolderAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
+        self
+            .alert("重命名相簿", isPresented: configuration.showingRenameFolder) {
+                TextField(Copy.folderNamePlaceholder, text: configuration.renameFolderName)
+                Button(Copy.cancel, role: .cancel) {
+                    configuration.renameFolderName.wrappedValue = ""
+                }
+                Button("重命名") {
+                    configuration.confirmRenameFolder()
+                    configuration.renameFolderName.wrappedValue = ""
+                }
+            }
+    }
+
+    func renameTagAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
+        self
+            .alert("重命名标签", isPresented: configuration.showingRenameTag) {
+                TextField(Copy.tagNamePlaceholder, text: configuration.renameTagName)
+                Button(Copy.cancel, role: .cancel) {
+                    configuration.renameTagName.wrappedValue = ""
+                }
+                Button("重命名") {
+                    configuration.confirmRenameTag()
+                    configuration.renameTagName.wrappedValue = ""
+                }
             }
     }
 
