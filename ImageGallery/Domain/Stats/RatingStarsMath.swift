@@ -2,8 +2,7 @@
 //  RatingStarsMath.swift
 //  ImageGallery
 //
-//  V5.13：rating controls 的纯函数 seam——displayedRating + click-toggle 规则。
-//  抽到此处是为 Milestone 2A 的 RatingStarsMathTests 可不依赖 SwiftUI 测。
+//  Pure rating control math.
 //
 
 import Foundation
@@ -15,7 +14,7 @@ enum RatingStarsMath {
         max(current, hover)
     }
 
-    /// 点 N 颗星：已是 N 则清 0，否则设为 N（V5.8 行为不变）
+    /// 点 N 颗星：已是 N 则清 0，否则设为 N。
     /// - Parameter click: 用户点击的星数（1-5）
     /// - Parameter current: 当前 rating（0-5）
     /// - Returns: 新 rating（0 = 清除，1-5 = 设置）

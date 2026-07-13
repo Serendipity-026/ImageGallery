@@ -2,21 +2,9 @@
 //  GridLayout.swift
 //  ImageGallery
 //
-//  V5.29 -> V5.47: 布局算法模块 — 纯函数, 从输入 + 布局参数生成 [GridRow]
-//    镜像 macOS Photos.app "NSCollectionViewLayout 算 frame" 模式:
-//    - 算法与 view 渲染完全分离
-//    - 纯函数, 可独立测试
-//    - 不依赖 SwiftUI View / SwiftData context
-//
-//  Fixed-column photo grid
-//    - 每行列数由可用宽度和目标缩略图尺寸决定
-//    - 同一网格中的 cell 宽度一致，照片在 cell 内保持原始比例显示
-//    - 最后一行保持相同 cell 尺寸、自然左对齐，不强行拉伸
-//    - Why 独立 struct: V5.14 教训 — pure value type 避免 @MainActor helper bug
-//
-//  2 个 computeRows 重载:
-//    - computeRows(from photos: [Photo]) — 生产用入口
-//    - computeRows(from items: [PhotoGridItem]) — 纯函数, 测试独立
+//  Pure grid layout algorithm.
+//  Produces fixed-column rows from photo data or test-only grid items without
+//  depending on SwiftUI views or SwiftData context.
 
 import Foundation
 import CoreGraphics
@@ -53,8 +41,7 @@ struct GridLayout: Equatable, Sendable {
         case .squareFit:
             return computeFixedColumnRows(items: items)
         case .list:
-            // 防御: 不应到达 — 由 ContentViewModel.onLayoutModeChange
-            // 保证切到 .list 时同步 viewMode = .list
+            // Defensive fallback: list mode is handled by a separate view mode.
             return []
         @unknown default:
             return []
@@ -93,7 +80,7 @@ struct GridLayout: Equatable, Sendable {
         return value
     }
 
-    /// V5.16: 单张照片宽高比 (aspectRatio 为 0 或缺省时 fallback 1.0)
+    /// 单张照片宽高比，缺失高度时 fallback 1.0。
     static func aspectRatio(of photo: Photo) -> CGFloat {
         let h = photo.height
         guard h > 0 else { return 1.0 }
@@ -102,14 +89,14 @@ struct GridLayout: Equatable, Sendable {
 }
 
 // MARK: - GridRow (单行 cell 列表)
-/// V5.29: Identifiable 走首个 cell id — SwiftUI ForEach 需要稳定 id
+/// A rendered grid row. The first cell id provides a stable SwiftUI identity.
 struct GridRow: Identifiable, Equatable, Sendable {
     let id: UUID
     let items: [PhotoGridItem]
     let rowHeight: CGFloat
 
     init(items: [PhotoGridItem], rowHeight: CGFloat) {
-        // 空 row 用 UUID() 兜底 (GridLayout 不会产生空 row, 但留防御)
+        // Empty rows should not be produced, but keep a stable defensive fallback.
         self.id = items.first?.id ?? UUID()
         self.items = items
         self.rowHeight = rowHeight
@@ -123,9 +110,7 @@ struct GridRow: Identifiable, Equatable, Sendable {
 }
 
 // MARK: - PhotoGridItem (单 cell 数据)
-/// V5.29: id 走 Photo.id (UUID) — view 层用 id 做 photos.first(where:) lookup
-///   命名避开 SwiftUI.GridItem (用于 LazyVGrid 冲突)
-/// V5.29-3: width 默认 0 — 测试可直接传 aspectRatio, 算 width 由 GridLayout 接管
+/// Single cell layout data. Named to avoid colliding with SwiftUI.GridItem.
 struct PhotoGridItem: Identifiable, Equatable, Sendable {
     let id: UUID
     let aspectRatio: CGFloat

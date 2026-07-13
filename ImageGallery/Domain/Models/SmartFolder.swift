@@ -2,7 +2,7 @@
 //  SmartFolder.swift
 //  ImageGallery
 //
-//  P4.1 NEW: 用户自定义智能文件夹 (Photos.app Smart Album 范式)
+//  用户自定义智能文件夹。
 //  - 用户在 sidebar 创建, 命名 + 选 filter 组合
 //  - sidebar 列出所有 SmartFolder, 点击激活 (sidebarSelection = .smartFolder(uuid))
 //  - filter 存 JSON (FilterState 编码), 跟现有 filter UI 复用
@@ -17,28 +17,25 @@
 import Foundation
 import SwiftData
 
-@Model  // swift6-mode-scan: ignore mainactor_inferred_unsafe SwiftData @Model macro 隐式 @MainActor (V6.197.3 plan)
+@Model  // swift6-mode-scan: ignore mainactor_inferred_unsafe SwiftData @Model macro 隐式 @MainActor
 final class SmartFolder: Identifiable {
-    // V6.327 (Swift 6 mode 升级): nonisolated 静态常量替代 default value —
-    //   @Model 隐式 @MainActor, init 默认值是 @MainActor isolated 静态引用 (IconNames.starFill / FilterState.empty)
-    //   Swift 6 mode 报 "main actor-isolated default value in a nonisolated context" warning
-    //   修: 提到 file-scope nonisolated static let, init default value 走它
+    // Keep default values nonisolated because @Model classes are MainActor
+    // inferred, while init default arguments are evaluated from nonisolated contexts.
     nonisolated private static let _defaultIconName: String = IconNames.starFill
     nonisolated private static let _defaultFilterState: FilterState = .empty
 
-    /// V1 强制 UUID, 别用 UUID() 兜底 (存 .persistentIdentifier 也可以, 但 UUID 更显式)
+    /// 使用显式 UUID 作为业务标识。
     @Attribute(.unique) var id: UUID
 
     /// 用户起的名字 (e.g. "Family 2024", "Best Landscapes")
     var name: String
 
     /// SF Symbol name (e.g. "star.fill", "heart.fill", "photo.stack")
-    ///  V1 限定 SF Symbol, 不让用户传任意字符串 (避免拼错)
+    /// 限定 SF Symbol，避免用户传任意字符串。
     var iconName: String
 
     /// filter criteria JSON 编码 (FilterState Codable)
-    ///  V1 存完整 FilterState, 跟现有 filter UI 1:1 — 复用 FilterState.filtered() 逻辑
-    ///  未来 V2 可以加 SmartFolder 专属 filter (如 "在 folder X 中" 等更细的)
+    /// 存完整 FilterState，跟现有 filter UI 1:1，复用 FilterState.filtered() 逻辑。
     var filterData: Data
 
     /// sidebar 显示顺序 (越小越前)
@@ -58,23 +55,18 @@ final class SmartFolder: Identifiable {
         self.id = id
         self.name = name
         self.iconName = iconName
-        // V1: 用 JSONEncoder 编码 FilterState — Codable 自动实现 (Equatable + 各字段 Codable)
-        // V6.225.1: 用 nonisolated static helper 避免 main actor-isolated conformance warning
-        //   FilterState 本身 Sendable + Codable, encode 安全 cross actor
+        // Encode through a nonisolated helper to avoid actor-isolated Codable warnings.
         self.filterData = Self.encodeFilterState(filterState)
         self.order = order
         self.createdAt = createdAt
     }
 
     /// 解码 filterData → FilterState (失败返 .empty, 不 crash)
-    /// V6.225.1: 标 nonisolated — 跟 encodeFilterState 同 pattern, 避免 main actor-isolated warning
     nonisolated var decodedFilter: FilterState {
         Self.decodeFilterState(from: filterData)
     }
 
-    // V6.225.1: 抽 2 个 nonisolated static helper 给 init + decodedFilter 用
-    //   Swift 6 mode: @Model class 隐式 @MainActor, 调 Codable.encode/decode 从
-    //   nonisolated context 必须显式 wrap, 否则 main actor-isolated conformance warning
+    // Nonisolated helpers keep Codable work callable from init defaults and tests.
     nonisolated private static func encodeFilterState(_ state: FilterState) -> Data {
         (try? JSONEncoder().encode(state)) ?? Data()
     }
@@ -95,9 +87,9 @@ final class SmartFolder: Identifiable {
 
 }
 
-// MARK: - V1 SF Symbol 限定 (P4.1 起步)
+// MARK: - SF Symbol 限定
 
-/// V1 允许用户选的 SF Symbol (避免拼错)
+/// 允许用户选的 SF Symbol (避免拼错)
 enum SmartFolderIcon: String, CaseIterable, Identifiable {
     case star = "star.fill"
     case heart = "heart.fill"
@@ -115,7 +107,7 @@ enum SmartFolderIcon: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// 显示名 (UI 提示用, V6.37.4 走 Copy)
+    /// 显示名 (UI 提示用)
     var displayName: String {
         switch self {
         case .star: return Copy.smartFolderIconStar
@@ -131,7 +123,6 @@ enum SmartFolderIcon: String, CaseIterable, Identifiable {
         case .sun: return Copy.smartFolderIconSun
         case .moon: return Copy.smartFolderIconMoon
         case .sparkle: return Copy.smartFolderIconSparkle
-        // V6.178.8b: @unknown default 兜底 — 走 .star (defaultValue 范式, 最常用)
         @unknown default: return Copy.smartFolderIconStar
         }
     }

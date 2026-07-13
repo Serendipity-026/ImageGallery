@@ -6,11 +6,7 @@
 //  (.square, iOS Photos Library 1:1) 或 rowHeight (.squareFit, 1:1 + .fit letterbox).
 //  行 reflow: cell 累加宽度超 availableWidth 时开新行, 最后一行不满不补齐.
 //
-//  独立 enum（不放视图内部 static func）——
-//  pure value type 在独立 enum + 测试用无 @MainActor struct + 无 helper method,
-//  避开 @MainActor 内 helper 触发的 test bundle 失败 (历史 bug).
-//
-//  参考 pattern：MultiSelectMath.swift / SelectionState.swift
+//  Kept as a pure enum so layout tests do not need SwiftUI or actor isolation.
 //
 
 import Foundation
@@ -26,7 +22,7 @@ enum MasonryMath {
     /// 一行（待渲染为 HStack）
     struct Row: Equatable, Sendable {
         let items: [Item]
-        /// V5.16: 行内 cell 累加宽度（含 spacing）—— 验证 reflow 用
+        /// 行内 cell 累加宽度，不含 spacing。
         var totalWidth: CGFloat {
             guard !items.isEmpty else { return 0 }
             // 第 1 个 cell 0 spacing，后续每个 + spacing
@@ -45,11 +41,11 @@ enum MasonryMath {
     ///   - availableWidth: 单行可用宽（容器宽 - 边距）
     ///   - rowHeight: 每行固定高
     ///   - spacing: cell 间距
-    ///   - uniformWidth: V5.16.1——非 nil 时所有 cell 用此宽（iOS Photos.app Library 风格 uniform square 模式）
-    ///     nil 时走 masonry 模式（V5.16 默认），cell 宽 = rowHeight × item.aspectRatio
-    ///   - stretchLastRow: V5.16.2——true 时末行不满则把多余宽均分到末行每个 cell
+    ///   - uniformWidth: 非 nil 时所有 cell 用此宽（iOS Photos.app Library 风格 uniform square 模式）
+    ///     nil 时走 masonry 模式，cell 宽 = rowHeight × item.aspectRatio
+    ///   - stretchLastRow: true 时末行不满则把多余宽均分到末行每个 cell
     ///     (Flickr / 500px 风格：消除"空右缘"但不破坏行高)
-    ///     默认 false（V5.16 行为）——保持 Photos 通用"末尾不满"传统
+    ///     默认 false，保持 Photos 通用"末尾不满"传统
     /// - Returns: 行数组——每行 cell 总宽（含 spacing）≤ availableWidth
     ///   stretchLastRow=true 时末行总宽 = availableWidth（精确填满）
     static func groupIntoRows(
@@ -67,9 +63,7 @@ enum MasonryMath {
         var currentWidth: CGFloat = 0  // 当前行已用宽（含 spacing）
 
         for item in items {
-            // V5.16.1: uniformWidth 模式 vs masonry 模式
-            //   uniformWidth=200 → 所有 cell 200pt 宽（方形 cell）—— image letterbox
-            //   uniformWidth=nil → cell 宽 = rowHeight × aspectRatio（masonry）
+            // uniformWidth forces square cells; nil uses masonry aspect widths.
             let cellWidth = uniformWidth ?? (rowHeight * item.aspectRatio)
             let projectedWidth: CGFloat
             if current.isEmpty {
@@ -90,7 +84,7 @@ enum MasonryMath {
         }
         if !current.isEmpty { rows.append(Row(items: current)) }
 
-        // V5.16.2: 末行拉宽——把多余宽均分到末行每个 cell
+        // 末行拉宽，把多余宽均分到末行每个 cell。
         if stretchLastRow, !rows.isEmpty, let lastRow = rows.last, lastRow.items.count > 0 {
             let lastRowWidth = lastRow.renderedWidth(spacing: spacing)
             let extra = availableWidth - lastRowWidth

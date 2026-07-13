@@ -2,19 +2,18 @@
 //  PhotoOrientation.swift
 //  ImageGallery
 //
-//  V6.22.1 (P2 #2): Rotate/flip — EXIF orientation wrapper
-//   - Swift 包装 CGImagePropertyOrientation (UInt32 raw value)
-//   - 提供 .degrees 转换 (90/180/270)
-//   - rotation 通过 CGImageDestination 重写 EXIF + invalidate ThumbnailCache
+//  EXIF orientation wrapper and file rewrite service.
+//  Rotation writes a new orientation into the image file through ImageIO and
+//  invalidates thumbnails that were rendered with the old orientation.
 //
 
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// V6.22.1: 包装 CGImagePropertyOrientation — 跟 SwiftData 持久化无关 (无 schema field)
-//   旋转只写 EXIF orientation 到文件, ThumbnailCache 自动 invalidate
-/// 旋转角度枚举 (Photos.app 范式: 90° 增量旋转 + 水平/垂直 flip)
+/// Wrapper around CGImagePropertyOrientation raw values. Orientation is stored in
+/// the image file metadata, not in SwiftData.
+/// 旋转角度枚举: 90° 增量旋转 + 水平/垂直 flip。
 enum PhotoOrientation: UInt32, CaseIterable {
     case up = 1
     case down = 3
@@ -36,7 +35,6 @@ enum PhotoOrientation: UInt32, CaseIterable {
         case .rightMirrored: return .downMirrored
         case .downMirrored: return .leftMirrored
         case .leftMirrored: return .upMirrored
-        // V6.178.8b: @unknown default 兜底 — 走 .up (初始方向, 旋转 0°)
         @unknown default: return .up
         }
     }
@@ -52,16 +50,12 @@ enum PhotoOrientation: UInt32, CaseIterable {
         case .leftMirrored: return .downMirrored
         case .downMirrored: return .rightMirrored
         case .rightMirrored: return .upMirrored
-        // V6.178.8b: @unknown default 兜底
         @unknown default: return .up
         }
     }
 
-    /// V6.166.10: horizontalFlip 改为 computed property — V6.166.7 误用 method (), 测试期望 property
-    ///   行为 (V6.58 audit P1.2 parity 改): 改 mirrored ↔ non-mirrored, **不改旋转方向**
-    ///   例: .left → .leftMirrored (不是 .rightMirrored, 跟旧错版区分)
-    ///   不复活 verticalFlip — 0 caller
-    ///   property 而非 method: 纯派生, 无副作用, 无参数 — 跟 SwiftUI/Foundation 范式一致
+    /// Horizontal flip toggles mirrored and non-mirrored variants without
+    /// changing the rotation direction.
     var horizontalFlip: PhotoOrientation {
         switch self {
         case .up:           return .upMirrored
@@ -72,13 +66,12 @@ enum PhotoOrientation: UInt32, CaseIterable {
         case .leftMirrored: return .left
         case .right:         return .rightMirrored
         case .rightMirrored: return .right
-        // V6.178.8b: @unknown default 兜底 — 走 .up (初始方向)
         @unknown default: return .up
         }
     }
 }
 
-/// V6.22.1: EXIF orientation 写入文件 + ThumbnailCache invalidate
+/// EXIF orientation 写入文件 + ThumbnailCache invalidate。
 /// - 写入临时文件 (.rotate.tmp) + atomic rename, 防止写入失败损坏原图
 /// - JPEG/HEIC/PNG 都用 CGImageDestination 重写 (lossy 重编码, 但 JPEG/HEIC 通常不可察觉)
 /// - 旋转后必须 invalidate ThumbnailCache (旧 thumbnail 缓存是旧方向)
@@ -108,8 +101,7 @@ enum PhotoRotationService {
         }
     }
 
-    /// ThumbnailCache invalidate — 旋转后旧 thumbnail 缓存是旧方向
-    /// V6.22.1: 加 invalidate 方法 (之前 cache 没暴露)
+    /// ThumbnailCache invalidate — 旋转后旧 thumbnail 缓存是旧方向。
     static func invalidateThumbnail(for url: URL) {
         ThumbnailCache.shared.invalidate(url: url)
     }

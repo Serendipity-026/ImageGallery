@@ -2,38 +2,25 @@
 //  PhotoStats+Grouping.swift
 //  ImageGallery
 //
-//  V6.156.4: 抽 智能文件夹+helper+日期分组 段 + struct DateGroup → 独立 file
-//    - 段 7 (智能文件夹): smartFolderCount (active, P4.1.1 sidebar count helper)
-//    - 段 8 (4 helper): 4 个纯函数 helper (active, V4.36.x 工具栏筛选按钮可独立单测单元)
-//    - 段 9 (日期分组): groupByDate (active, V4.37.0 Photos.app 风格日期分段表头)
-//    - struct DateGroup: V4.37.0 日期分组数据 (Photos.app 风格分段表头)
-//    - 跟 V6.156.1 / V6.156.2 / V6.156.3 范式一致: 纯 enum extension 段抽到独立 file
-//    - 主 file 161 → 17 (-144 行, -89%)
-//    - 业务 0 改动, 引用方 .smartFolderCount / .groupByDate / DateGroup 不变
+//  PhotoStats smart-folder helpers and date grouping.
 //
 
 import Foundation
 
 extension PhotoStats {
-    // MARK: - P4.1.1: 智能文件夹 sidebar count helper
+    // MARK: - 智能文件夹 sidebar count helper
     /// 算 smart folder 命中的 photo 数 (sidebar row 显示用)
-    /// V6.59 (audit P2.1): 改 lazy.filter.count, 之前 filtered(...) 跑完整 pipeline + sort + 1000-元素数组 alloc
-    ///   之前: 20 smart folders × 5000 photos = 100,000 ops/sidebar render
-    ///   现在: lazy.count 不 alloc 中间数组, 不排序, 仅应用 smart folder 4 维 filter
-    ///   4 个维度都 short-circuit (empty 时跳过), 大部分 sidebar render 不需要 full filter
+    /// Uses lazy filtering to avoid allocating or sorting a full filtered photo array.
     static func smartFolderCount(_ photos: [Photo], smartFolderFilter: FilterState) -> Int {
         // smartFolderFilter.empty (默认) → 所有 photo 命中, count == photos.count, O(n)
         guard smartFolderFilter.isActive else { return photos.count }
         return photos.lazy.filter { matchesSmartFolderFilter($0, filter: smartFolderFilter) }.count
     }
 
-    /// V6.59: 单 photo 命中 smart folder filter 判定 (smartFolderCount 用)
-    ///   跟 filtered() 的 smart folder 分支 (L196-201) 语义一致, 但抽出供 lazy 用
-    ///   不应用其他维度 (folder/tag/searchText 等) — smart folder 仅这 4 维
+    /// 单 photo 命中 smart folder filter 判定。
+    /// 仅应用 smart folder 的 folder/tag/shape/minRating 维度。
     private static func matchesSmartFolderFilter(_ photo: Photo, filter: FilterState) -> Bool {
-        // V6.59: !photo.isInTrash — smart folder 永远排除已删照片 (跟 toolbar filter 一致)
         guard !photo.isInTrash else { return false }
-        // V6.59: 4 维 AND, 各自短 (empty 不调 helper)
         if !filter.folders.isEmpty {
             guard let fid = photo.folder?.id else { return false }
             guard filter.folders.contains(fid) else { return false }
@@ -42,7 +29,6 @@ extension PhotoStats {
             guard photo.tags.contains(where: { filter.tags.contains($0.id) }) else { return false }
         }
         if !filter.shapes.isEmpty {
-            // V6.59: Photo 没有 stored shape 字段, 派生自 width/height (跟 shapeFilter 一致)
             guard filter.shapes.contains(PhotoShape.from(width: photo.width, height: photo.height)) else { return false }
         }
         if filter.minRating > 0 {
@@ -51,7 +37,7 @@ extension PhotoStats {
         return true
     }
 
-    // MARK: - 4 个纯函数 helper（V4.36.x：工具栏筛选按钮的可独立单测单元）
+    // MARK: - 4 个纯函数 helper
 
     /// 文件夹多选：photo.folder.id 在 ids 集合内即过
     /// folder == nil 的照片不在任何 folder id 集合内 → 自动排除
@@ -84,9 +70,9 @@ extension PhotoStats {
         photos.filter { $0.rating >= minRating }
     }
 
-    // MARK: - 日期分组（V4.37.0：Photos.app 风格日期分段表头）
+    // MARK: - 日期分组
 
-    /// V4.37.0: Photos.app 风格日期分组——按 importedAt 5+1 个 bucket
+    /// Photos.app 风格日期分组，按 importedAt 5+1 个 bucket。
     ///   今天 / 昨天 / 本周 / 本月 / X 月 / X 年
     ///   bucket 选择优先级（先匹配先返回）：
     ///     1. 今天 (isDateInToday)
@@ -124,11 +110,8 @@ extension PhotoStats {
             .sorted { $0.sortKey > $1.sortKey }
     }
 
-    /// V4.37.0: 单张照片的 bucket 判定 — V6.37.1 label 走 Copy 让 zh-Hant/en 翻译
-    /// V6.166.14 (P0 fix): 不调 calendar.isDateInToday/isDateInYesterday — 这 2 个用 Date() (real now)
-    ///   不受 `now` 参数控制. 测试 fixedNow=2026-06-15 但跑测试时 real now=2026-07-06,
-    ///   2026-06-15 不命中 real today/yesterday → fall through 到 year bucket, 测试 fail
-    ///   修法: 自己比 today/yesterday (用 now 参数 + calendar granularity)
+    /// 单张照片的 bucket 判定。Today/yesterday are computed from the injected
+    /// `now` parameter instead of Date() so tests can use deterministic time.
     private static func bucketKey(for date: Date, now: Date, calendar: Calendar) -> (key: String, label: String, sortKey: Date) {
         // 1. today: date 跟 now 同 era/year/month/day
         if calendar.isDate(date, equalTo: now, toGranularity: .day) {
@@ -152,15 +135,15 @@ extension PhotoStats {
         let currentYear = calendar.component(.year, from: now)
         if year == currentYear {
             let month = calendar.component(.month, from: date)
-            // V6.166.14: 0-pad month (测试期望 "2026-04" 格式, 跟 ISO 8601 / Photos 真版月份段头对齐)
+            // 0-pad month to keep keys ISO-like and stable.
             return (String(format: "%04d-%02d", year, month), Copy.dateSectionMonthLabel(month), date)
         }
         // 6. 往年
         return ("\(year)", Copy.dateSectionYearLabel(year), date)
     }}
 
-// MARK: - V4.37.0: 日期分组（Photos.app 风格分段表头）
-    // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 [Photo] (SwiftData @Model 非 Sendable), 用 @unchecked escape hatch (V6.181 范式) — Photo 通过 modelContext 跨 thread 锁保护访问
+// MARK: - 日期分组
+    // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 [Photo] (SwiftData @Model 非 Sendable), DateGroup 仅在主 model context 生命周期内传递
 struct DateGroup: Identifiable, @unchecked Sendable {
     let id: String          // 唯一 key (e.g. "today" / "2024-05")
     let label: String       // 显示标签 (e.g. "今天" / "5 月" / "2024 年")
