@@ -46,34 +46,31 @@ struct PhotosMainWindowView: View {
         .searchable(
             text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
             placement: .toolbar,
-            prompt: "搜索 #标签 @文件夹 rating:>=4"
+            prompt: Copy.searchHint
         )
         .onSubmit(of: .search) {
             model.grid.recordRecentSearch(model.grid.searchText)
         }
         .overlay(alignment: .top) {
-            if let storageError = model.storageErrorMessage {
-                StorageErrorBanner(
-                    message: storageError,
-                    onRetry: onRetryStorage,
-                    onDismiss: onDismissStorageError
-                )
-                .padding(.top, Spacing.md)
-                .transition(.move(edge: .top).combined(with: .opacity))
+            VStack(spacing: Spacing.sm) {
+                // Persistent storage failures take precedence over transient toasts.
+                if let storageError = model.storageErrorMessage {
+                    StorageErrorBanner(
+                        message: storageError,
+                        onRetry: onRetryStorage,
+                        onDismiss: onDismissStorageError
+                    )
+                } else if let toast = model.toastQueue.first {
+                    ToastView(
+                        message: toast.message,
+                        type: toast.type,
+                        duration: toast.duration.seconds,
+                        onDismiss: onToastDismiss,
+                        undoAction: toast.undoAction
+                    )
+                }
             }
-        }
-        .overlay(alignment: .top) {
-            if let toast = model.toastQueue.first {
-                ToastView(
-                    message: toast.message,
-                    type: toast.type,
-                    duration: toast.duration.seconds,
-                    onDismiss: onToastDismiss,
-                    undoAction: toast.undoAction
-                )
-                .padding(.top, Spacing.md)
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
+            .padding(.top, Spacing.md)
         }
         .animation(Animations.springGentle, value: model.storageErrorMessage)
         .animation(Animations.springGentle, value: model.toastQueue.first)

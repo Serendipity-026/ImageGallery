@@ -14,39 +14,30 @@ struct NativePhotosToolbar: ToolbarContent {
     let actions: NativePhotosToolbarActions
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItemGroup(placement: .primaryAction) {
             NativePhotosToolbarViewModeMenu(viewMode: $viewMode)
-        }
-
-        ToolbarItem(placement: .primaryAction) {
             NativePhotosToolbarZoomControls(thumbnailSize: $thumbnailSize)
-        }
-
-        ToolbarItem(placement: .primaryAction) {
             NativePhotosToolbarFilterControl(
                 filterState: $filterState,
                 showingFilter: $showingFilter,
                 folders: folders,
                 tags: tags
             )
-        }
-
-        ToolbarItem(placement: .primaryAction) {
             NativePhotosToolbarSortMenu(sortOption: $sortOption)
         }
 
         if selectedCount > 0 {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
                 NativePhotosToolbarSelectionControls(actions: actions)
             }
         }
 
-        ToolbarItem(placement: .primaryAction) {
+        if isInDuplicatesMode {
+            ToolbarItem(placement: .primaryAction) {
             NativePhotosToolbarMoreMenu(
-                selectedCount: selectedCount,
-                isInDuplicatesMode: isInDuplicatesMode,
                 actions: actions
             )
+            }
         }
     }
 }

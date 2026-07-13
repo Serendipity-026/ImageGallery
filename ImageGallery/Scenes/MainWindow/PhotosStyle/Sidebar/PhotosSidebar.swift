@@ -31,7 +31,7 @@ struct PhotosSidebar: View {
                     row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
                 }
             } header: {
-                PhotosSidebarSectionHeader(Copy.sidebarMoreItems, isExpanded: $isMoreItemsExpanded)
+                PhotosSidebarSectionHeader(Copy.sidebarLibrary, isExpanded: $isMoreItemsExpanded)
             }
 
             if !smartFolders.isEmpty {
