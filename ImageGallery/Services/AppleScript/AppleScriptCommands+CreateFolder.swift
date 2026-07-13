@@ -17,17 +17,13 @@ import os
 import Foundation
 import AppKit
 
-// MARK: - Command 6: CreateFolderCommand (.sdef `create folder` command)
-//   AppleScript: tell application "ImageGallery" to create folder "Vacation 2026"
-//   行为: 跳过 alert 交互, 直接用传入 name 建 folder
-//   桥接: 发 .appleScriptCreateFolderRequested 通知, ContentView 接收 → model.createFolderFromName
 @objc(CreateFolderCommand)
 nonisolated final class CreateFolderCommand: NSScriptCommand {
     private func _performMain() -> Int {
         
         // directParameter = nil → -1701。
         guard let directParameter = directParameter else {
-            Logger.app.error("V6.95.53: CreateFolderCommand 缺 directParameter")
+            Logger.app.error("CreateFolderCommand 缺 directParameter")
             setScriptError(.parameterMissing, message: "create folder command requires a folder name")
             return 0
         }
@@ -38,7 +34,7 @@ nonisolated final class CreateFolderCommand: NSScriptCommand {
             name = descriptor.stringValue ?? ""
         } else {
             // 类型不对 → -1708。
-            Logger.app.error("V6.95.53: CreateFolderCommand directParameter 无法解析 \(type(of: directParameter))")
+            Logger.app.error("CreateFolderCommand directParameter 无法解析 \(type(of: directParameter))")
             setScriptError(.generalError, message: "create folder requires a text string, got \(type(of: directParameter))")
             return 0
         }
@@ -46,12 +42,12 @@ nonisolated final class CreateFolderCommand: NSScriptCommand {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
             // trim 后空 → -1701。
-            Logger.app.error("V6.95.53: CreateFolderCommand name 为空")
+            Logger.app.error("CreateFolderCommand name 为空")
             setScriptError(.parameterMissing, message: "Folder name cannot be empty or whitespace")
             return 0
         }
         
-        Logger.app.info("V6.95.53: CreateFolderCommand name=\(trimmed, privacy: .public)")
+        Logger.app.info("CreateFolderCommand name=\(trimmed, privacy: .public)")
         NotificationCenter.default.post(
             name: .appleScriptCreateFolderRequested,
             object: nil,

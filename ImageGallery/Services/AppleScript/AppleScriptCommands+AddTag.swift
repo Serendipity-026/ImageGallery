@@ -17,17 +17,13 @@ import os
 import Foundation
 import AppKit
 
-// MARK: - Command 7: AddTagCommand (.sdef `add tag` command)
-//   AppleScript: tell application "ImageGallery" to add tag "vacation" to photo 1
-//   行为: 给当前选中的 photo 加 tag (tag 不存在则先建)
-//   桥接: 发 .appleScriptAddTagRequested 通知, ContentView 接收 → model.grid.batchAddTag
 @objc(AddTagCommand)
 nonisolated final class AddTagCommand: NSScriptCommand {
     private func _performMain() -> Int {
         
         // nil → -1701。
         guard let directParameter = directParameter else {
-            Logger.app.error("V6.95.53: AddTagCommand 缺 directParameter")
+            Logger.app.error("AddTagCommand 缺 directParameter")
             setScriptError(.parameterMissing, message: "add tag command requires a tag name")
             return 0
         }
@@ -38,7 +34,7 @@ nonisolated final class AddTagCommand: NSScriptCommand {
             name = descriptor.stringValue ?? ""
         } else {
             // 类型不对 → -1708。
-            Logger.app.error("V6.95.53: AddTagCommand directParameter 无法解析 \(type(of: directParameter))")
+            Logger.app.error("AddTagCommand directParameter 无法解析 \(type(of: directParameter))")
             setScriptError(.generalError, message: "add tag requires a text string, got \(type(of: directParameter))")
             return 0
         }
@@ -46,12 +42,12 @@ nonisolated final class AddTagCommand: NSScriptCommand {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
             // trim 后空 → -1701。
-            Logger.app.error("V6.95.53: AddTagCommand name 为空")
+            Logger.app.error("AddTagCommand name 为空")
             setScriptError(.parameterMissing, message: "Tag name cannot be empty or whitespace")
             return 0
         }
         
-        Logger.app.info("V6.95.53: AddTagCommand name=\(trimmed, privacy: .public)")
+        Logger.app.info("AddTagCommand name=\(trimmed, privacy: .public)")
         NotificationCenter.default.post(
             name: .appleScriptAddTagRequested,
             object: nil,

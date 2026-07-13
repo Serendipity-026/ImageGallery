@@ -16,15 +16,12 @@ import os
 import Foundation
 import AppKit
 
-// MARK: - Command 1: OpenCommand (.sdef `open` command)
-//   AppleScript: tell application "ImageGallery" to open POSIX file "/x/y.jpg"
-//   行为: 把文件 URL 通过 imagegallery:// URL scheme 重新路由
 @objc(OpenCommand)
 nonisolated final class OpenCommand: NSScriptCommand {
     private func _performMain() -> [URL] {
         // 缺 directParameter → -1701 parameter missing。
         guard let directParameter = directParameter else {
-            Logger.app.error("V6.95.53: OpenCommand 缺 directParameter")
+            Logger.app.error("OpenCommand 缺 directParameter")
             setScriptError(.parameterMissing, message: "open command requires a file path or list of files")
             return []
         }
@@ -47,19 +44,19 @@ nonisolated final class OpenCommand: NSScriptCommand {
 
         // 检查每个 URL 是否存在，不存在 → -43 file not found。
         for url in urls where !FileManager.default.fileExists(atPath: url.path) {
-            Logger.app.error("V6.95.53: OpenCommand file not found: \(url.path, privacy: .public)")
+            Logger.app.error("OpenCommand file not found: \(url.path, privacy: .public)")
             setScriptError(.fileNotFound, message: "File not found: \(url.path)")
             return []
         }
 
-        Logger.app.info("V6.95.53: OpenCommand urls=\(urls.count) 个")
+        Logger.app.info("OpenCommand urls=\(urls.count) 个")
 
         // 走现有 imagegallery:// URL scheme。
         // 简化: 第 1 个 URL 走 open handler (单 photo)
         if let firstURL = urls.first {
             let photoId = firstURL.absoluteString  // 用 URL 字符串当 id (查找时 match)
             UserDefaults.standard.set(photoId, forKey: "V6.95.53.pendingPhotoId")
-            Logger.app.info("V6.95.53: OpenCommand set pendingPhotoId=\(photoId, privacy: .public)")
+            Logger.app.info("OpenCommand set pendingPhotoId=\(photoId, privacy: .public)")
         }
         return urls
     }

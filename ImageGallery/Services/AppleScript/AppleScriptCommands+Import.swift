@@ -17,16 +17,12 @@ import os
 import Foundation
 import AppKit
 
-// MARK: - Command 2: ImportCommand (.sdef `import` command)
-//   AppleScript: tell application "ImageGallery" to import POSIX file "/x/y.jpg"
-//   行为: 调 ContentViewModel.startImport 实际复制文件到 PhotoStorage
-//   桥接: 发 appleScriptImportRequested 通知, ContentView 接收
 @objc(ImportCommand)
 nonisolated final class ImportCommand: NSScriptCommand {
     private func _performMain() -> Int {
         // 缺 directParameter → -1701 parameter missing。
         guard let directParameter = directParameter else {
-            Logger.app.error("V6.95.53: ImportCommand 缺 directParameter")
+            Logger.app.error("ImportCommand 缺 directParameter")
             setScriptError(.parameterMissing, message: "import command requires a file path or list of files")
             return 0
         }
@@ -48,12 +44,12 @@ nonisolated final class ImportCommand: NSScriptCommand {
 
         // 检查每个 URL 是否存在，不存在 → -43 file not found。
         for url in urls where !FileManager.default.fileExists(atPath: url.path) {
-            Logger.app.error("V6.95.53: ImportCommand file not found: \(url.path, privacy: .public)")
+            Logger.app.error("ImportCommand file not found: \(url.path, privacy: .public)")
             setScriptError(.fileNotFound, message: "File not found: \(url.path)")
             return 0
         }
 
-        Logger.app.info("V6.95.53: ImportCommand urls=\(urls.count) 个")
+        Logger.app.info("ImportCommand urls=\(urls.count) 个")
 
         // AppleScript is an external entry point, so it still bridges through NotificationCenter.
         NotificationCenter.default.post(

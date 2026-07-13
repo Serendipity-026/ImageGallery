@@ -33,10 +33,10 @@ extension ContentViewModel {
         }
         if let photo = grid.visiblePhotos.first(where: { $0.id == photoId }) {
             grid.selection = grid.selection.selectingSingle(photo.id)
-            Logger.app.info("V6.95.53: consumed pendingPhotoId \(photoId, privacy: .public) — selected")
+            Logger.app.info("Consumed pendingPhotoId \(photoId, privacy: .public) — selected")
         } else {
             enqueueToast(Copy.pendingPhotoNotFound, type: .warning)
-            Logger.app.warning("V6.95.53: pendingPhotoId \(photoId, privacy: .public) not in visiblePhotos — toast")
+            Logger.app.warning("pendingPhotoId \(photoId, privacy: .public) not in visiblePhotos — toast")
         }
         // one-shot: 无论成功失败都删 key — 避免下次启动重复消费
         UserDefaults.standard.removeObject(forKey: key)
