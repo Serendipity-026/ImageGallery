@@ -218,20 +218,14 @@ extension GridViewModel {
 
     /// 上一张
     func goPrev() {
-        guard canPrev,
-              let id = selection.singleSelectedID,
-              let idx = visiblePhotos.firstIndex(where: { $0.id == id }),
-              idx > 0 else { return }
+        guard canPrev, let idx = navigationIndex else { return }
         let newID = visiblePhotos[idx - 1].id
         selection = selection.selectingSingle(newID)
     }
 
     /// 下一张
     func goNext() {
-        guard canNext,
-              let id = selection.singleSelectedID,
-              let idx = visiblePhotos.firstIndex(where: { $0.id == id }),
-              idx < visiblePhotos.count - 1 else { return }
+        guard canNext, let idx = navigationIndex else { return }
         let newID = visiblePhotos[idx + 1].id
         selection = selection.selectingSingle(newID)
     }

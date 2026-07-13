@@ -40,7 +40,20 @@ extension GridViewModel {
 
     var singleSelectedPhoto: Photo? { resolvedSingle?.photo }
     var currentIndex: Int { (resolvedSingle?.visibleIndex ?? -1) + 1 }
-    var canPrev: Bool { currentIndex > 1 }
-    var canNext: Bool { currentIndex > 0 && currentIndex < visiblePhotos.count }
+    /// Keyboard navigation keeps working after multi-select by using the last clicked item as its anchor.
+    var navigationIndex: Int? {
+        guard let id = selection.singleSelectedID ?? selection.lastSelectedID else { return nil }
+        return visiblePhotos.firstIndex(where: { $0.id == id })
+    }
+
+    var canPrev: Bool {
+        guard let navigationIndex else { return false }
+        return navigationIndex > 0
+    }
+
+    var canNext: Bool {
+        guard let navigationIndex else { return false }
+        return navigationIndex < visiblePhotos.count - 1
+    }
     var isMultiSelect: Bool { selection.isMultiSelect }
 }

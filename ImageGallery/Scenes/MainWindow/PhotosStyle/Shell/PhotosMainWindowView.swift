@@ -51,6 +51,12 @@ struct PhotosMainWindowView: View {
         .onSubmit(of: .search) {
             model.grid.recordRecentSearch(model.grid.searchText)
         }
+        .onChange(of: model.grid.searchText) { _, _ in
+            model.grid.clearSelectionOnFilterChange()
+        }
+        .onChange(of: model.filterState) { _, _ in
+            model.grid.clearSelectionOnFilterChange()
+        }
         .overlay(alignment: .top) {
             VStack(spacing: Spacing.sm) {
                 // Persistent storage failures take precedence over transient toasts.

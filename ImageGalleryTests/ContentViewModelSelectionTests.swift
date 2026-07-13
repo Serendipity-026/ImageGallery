@@ -151,6 +151,30 @@ struct ContentViewModelSelectionTests {
         #expect(model.grid.selection.singleSelectedID == model.grid.allPhotos[2].id)
     }
 
+    @Test func keyboardNavigation_fromMultiSelectionUsesLastClickedAnchor() {
+        let model = makeModelWithPhotos(4)
+        let photos = model.grid.allPhotos
+        model.grid.selection = SelectionState(
+            selectedIDs: [photos[0].id, photos[2].id],
+            lastSelectedID: photos[2].id,
+            selectedPhotoID: nil
+        )
+
+        model.grid.goNext()
+
+        #expect(model.grid.selection.singleSelectedID == photos[3].id)
+        #expect(model.grid.selection.selectedIDs == [photos[3].id])
+    }
+
+    @Test func keyboardNavigation_withoutSelectionRemainsNoOp() {
+        let model = makeModelWithPhotos(3)
+
+        model.grid.goPrev()
+        model.grid.goNext()
+
+        #expect(model.grid.selection.isEmpty)
+    }
+
     // MARK: - handleDelete
 
     @Test func handleDelete_noSelection_isNoOp() {

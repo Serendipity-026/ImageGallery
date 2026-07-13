@@ -30,7 +30,8 @@ struct PhotosThumbnailCell: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(photo.filename)
-        .accessibilityHint("\(photo.width) × \(photo.height)")
+        .accessibilityValue(selected ? Copy.accessibilitySelected : Copy.accessibilityUnselected)
+        .accessibilityHint("\(photo.width) × \(photo.height)，\(Copy.a11yThumbnailCellHint)")
         .task(id: loadKey) {
             image = nil
             let loadedImage = await ImageLoader.loadImageAsync(
