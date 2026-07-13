@@ -17,8 +17,7 @@ enum ImageLoader {
     /// - 缓存命中：立即返回（实际仍是同步，但通过 async 函数包装让调用方 .task 模式统一）
     /// - 缓存未命中：后台 actor 解码（不阻塞主线程）
     /// - 调用方：PhotoThumbnailView（缩略图滚动懒加载，频繁触发）
-    /// - useAsync=true: 后台线程解码，适合大库和快设备
-    /// - useAsync=false: 同步在 caller 线程解码，适合小库或旧设备避免 Task 调度抖动
+    /// - useAsync 参数保留用于兼容设置；所有未命中解码都在后台线程执行
     nonisolated static func loadImageAsync(
         at url: URL,
         maxPixelSize: CGFloat,
@@ -28,36 +27,17 @@ enum ImageLoader {
         if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
             return cached
         }
-        // 2. 缓存未命中：根据 useAsync 选路径
-        if useAsync {
-            let decodeTask: Task<NSImage?, Never> = Task.detached(priority: .userInitiated) {
-                guard !Task.isCancelled else { return nil }
-                if let diskImage = DiskThumbnailCache.shared.image(
-                    for: url,
-                    maxPixelSize: maxPixelSize
-                ) {
-                    guard !Task.isCancelled else { return nil }
-                    ThumbnailCache.shared.set(
-                        diskImage,
-                        url: url,
-                        maxPixelSize: maxPixelSize
-                    )
-                    return diskImage
-                }
-                guard !Task.isCancelled else { return nil }
-                return Self.loadImageSyncInternal(at: url, maxPixelSize: maxPixelSize)
-            }
-            return await withTaskCancellationHandler {
-                await decodeTask.value
-            } onCancel: {
-                decodeTask.cancel()
-            }
-        } else {
-            // 同步路径：0 Task 调度，但可能阻塞 caller 线程。
+        // 2. 缓存未命中：缩略图解码始终离开调用线程。
+        // 保留 useAsync 参数以兼容现有设置和调用方；同步解码会在主线程
+        // 滚动/重绘期间造成明显卡顿，因此不再走 caller-thread 路径。
+        _ = useAsync
+        let decodeTask: Task<NSImage?, Never> = Task.detached(priority: .utility) {
+            guard !Task.isCancelled else { return nil }
             if let diskImage = DiskThumbnailCache.shared.image(
                 for: url,
                 maxPixelSize: maxPixelSize
             ) {
+                guard !Task.isCancelled else { return nil }
                 ThumbnailCache.shared.set(
                     diskImage,
                     url: url,
@@ -65,7 +45,13 @@ enum ImageLoader {
                 )
                 return diskImage
             }
+            guard !Task.isCancelled else { return nil }
             return Self.loadImageSyncInternal(at: url, maxPixelSize: maxPixelSize)
+        }
+        return await withTaskCancellationHandler {
+            await decodeTask.value
+        } onCancel: {
+            decodeTask.cancel()
         }
     }
 
@@ -115,25 +101,19 @@ enum ImageLoader {
     /// - 缓存命中后下次访问 O(1), 启动 + scroll 流畅度提升
     /// - 跟 ThumbnailCache 协同: 预热结果直接进 NSCache, 走 LRU 替换
     /// - URL 失败的图片跳过 (data 损坏 / 文件被删)
-    /// - inner batch 4，outer batch 3 组并发，总计最多 12 个 in-flight task
+    /// - 最多 4 个 in-flight task，避免启动或切换资料库时 CPU/磁盘突刺
     /// - 保留 backpressure，避免大量 URL 一次性堆叠 task 和 file descriptor
     nonisolated static func warmupThumbnails(urls: [URL], maxPixelSize: CGFloat) async {
         let innerBatchSize = 4
-        let outerBatchSize = 3 * innerBatchSize  // = 12
+        let outerBatchSize = innerBatchSize
         let outerBatches = stride(from: 0, to: urls.count, by: outerBatchSize).map {
             Array(urls[$0..<min($0 + outerBatchSize, urls.count)])
         }
         for outerBatch in outerBatches {
-            // 拆 outer batch 为 3 inner batch group, 3 组同时跑
-            let innerBatches = stride(from: 0, to: outerBatch.count, by: innerBatchSize).map {
-                Array(outerBatch[$0..<min($0 + innerBatchSize, outerBatch.count)])
-            }
             await withTaskGroup(of: Void.self) { group in
-                for innerBatch in innerBatches {
-                    for url in innerBatch {
-                        group.addTask {
-                            _ = await Self.loadImageAsync(at: url, maxPixelSize: maxPixelSize)
-                        }
+                for url in outerBatch {
+                    group.addTask(priority: .utility) {
+                        _ = await Self.loadImageAsync(at: url, maxPixelSize: maxPixelSize)
                     }
                 }
             }

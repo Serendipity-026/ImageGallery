@@ -117,7 +117,7 @@ final class RecycleBinService {
                     op: .lessThan
                 )
             },
-            sortBy: [SortDescriptor(\Photo.trashedAt as KeyPath<Photo, Date?>, order: .forward)]
+            sortBy: [SortDescriptor<Photo>(\Photo.trashedAt, order: .forward)]
         )
         let eligible: [Photo]
         do {

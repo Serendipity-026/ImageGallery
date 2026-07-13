@@ -10,13 +10,21 @@ import SwiftUI
 // MARK: - Timeline view
 
 struct PhotoTimelineView: View {
-    let photos: [Photo]
+    let yearGroups: [PhotoTimelineYearGroup]
     let selection: SelectionState
     let onTap: (Photo) -> Void
     let onDoubleTap: (Photo) -> Void
 
-    private var yearGroups: [PhotoTimelineYearGroup] {
-        PhotoTimelineGrouping.makeYearGroups(from: photos)
+    init(
+        photos: [Photo],
+        selection: SelectionState,
+        onTap: @escaping (Photo) -> Void,
+        onDoubleTap: @escaping (Photo) -> Void
+    ) {
+        self.yearGroups = PhotoTimelineGrouping.makeYearGroups(from: photos)
+        self.selection = selection
+        self.onTap = onTap
+        self.onDoubleTap = onDoubleTap
     }
 
     var body: some View {
