@@ -73,9 +73,9 @@ struct ImageGalleryApp: App {
                 let walBackup = backupBase.appendingPathExtension("store-wal")
                 try? FileManager.default.moveItem(at: shmURL, to: shmBackup)
                 try? FileManager.default.moveItem(at: walURL, to: walBackup)
-                Self.logger.warning("V6.461 store 三件套备份到 \(backupBase.lastPathComponent).* — 可手动恢复")
+                Self.logger.warning("Store 三件套备份到 \(backupBase.lastPathComponent).* — 可手动恢复")
             } catch {
-                Self.logger.error("V6.461 store 备份失败: \(error.localizedDescription, privacy: .public) — 继续重置 (无备份兜底)")
+                Self.logger.error("Store 备份失败: \(error.localizedDescription, privacy: .public) — 继续重置 (无备份兜底)")
                 // 备份失败时也要清孤儿 .shm/.wal，避免第二次打开仍撞旧 WAL state。
                 try? FileManager.default.removeItem(at: config.url.appendingPathExtension("shm"))
                 try? FileManager.default.removeItem(at: config.url.appendingPathExtension("wal"))
@@ -87,10 +87,10 @@ struct ImageGalleryApp: App {
                     migrationPlan: ImageGalleryMigrationPlan.self,
                     configurations: config
                 )
-                Self.logger.warning("V6.461 ModelContainer 重置成功, 旧 store 已备份为 .bak-* — 上次 import 数据需重新导入 (原始文件在 Finder 里)")
+                Self.logger.warning("ModelContainer 重置成功, 旧 store 已备份为 .bak-* — 上次 import 数据需重新导入 (原始文件在 Finder 里)")
             } catch {
                 // 重置后仍失败时显示同步 NSAlert；如果用户选择继续，用 in-memory placeholder 顶替。
-                Self.logger.critical("V6.458.1 ModelContainer 重置后仍失败 (OS-level 完全不可用): \(String(describing: error), privacy: .public)")
+                Self.logger.critical("ModelContainer 重置后仍失败 (OS-level 完全不可用): \(String(describing: error), privacy: .public)")
                 Self.showStoreFailureAlert(error: error, backupURL: backupURL)
                 // 用 in-memory 仅读的 placeholder container 顶替, 阻止后续 modelContext 操作 crash
                 // 用户仍可浏览 UI (空 library), 但导入/保存会失败并弹 toast
@@ -100,10 +100,10 @@ struct ImageGalleryApp: App {
                         migrationPlan: ImageGalleryMigrationPlan.self,
                         configurations: ModelConfiguration(isStoredInMemoryOnly: true)
                     )
-                    Self.logger.error("V6.458.1: 用 in-memory placeholder container 顶替失败 store — 用户可浏览但无法保存")
+                    Self.logger.error("用 in-memory placeholder container 顶替失败 store — 用户可浏览但无法保存")
                 } catch {
                     // OS-level 完全不可用时的兜底 fatalError。
-                    fatalError("V6.458.1: ModelContainer 完全无法初始化: \(String(describing: error))")
+                    fatalError("ModelContainer 完全无法初始化: \(String(describing: error))")
                 }
             }
         }
@@ -127,10 +127,10 @@ struct ImageGalleryApp: App {
             NSWorkspace.shared.activateFileViewerSelecting([backupURL])
         case .alertSecondButtonReturn:
             // Continue — 静默继续, init 用 placeholder container 顶替 (不退出)
-            Self.logger.warning("V6.458.1: 用户选择 Continue — 用 placeholder container 继续")
+            Self.logger.warning("用户选择 Continue — 用 placeholder container 继续")
         case .alertThirdButtonReturn:
             // OK — 用户主动选择退出。
-            fatalError("V6.458.1: 用户选择退出 — ModelContainer 重置后仍失败: \(error.localizedDescription)")
+            fatalError("用户选择退出 — ModelContainer 重置后仍失败: \(error.localizedDescription)")
         default:
             break
         }

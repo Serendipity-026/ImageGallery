@@ -41,7 +41,7 @@ extension GridViewModel {
             modelContext.saveWithLog(onError: { [weak self] error in
                 self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
             })
-            Logger.app.info("V6.95.53: batchAddTag \(trimmed, privacy: .public) -> \(addedCount) 张")
+            Logger.app.info("batchAddTag \(trimmed, privacy: .public) -> \(addedCount) 张")
         }
         return addedCount
     }
@@ -60,7 +60,7 @@ extension GridViewModel {
             modelContext.saveWithLog(onError: { [weak self] error in
                 self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
             })
-            Logger.app.info("V6.166.13: batchAddTag \(tag.name, privacy: .public) -> \(addedCount) 张")
+            Logger.app.info("batchAddTag \(tag.name, privacy: .public) -> \(addedCount) 张")
         }
         return addedCount
     }

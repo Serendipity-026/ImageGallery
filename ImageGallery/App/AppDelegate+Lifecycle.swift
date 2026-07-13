@@ -32,7 +32,7 @@ extension AppDelegate {
             // 同步删除 WAL 文件，避免 SQLite lock 残留。
             try? FileManager.default.removeItem(at: config.url.appendingPathExtension("shm"))
             try? FileManager.default.removeItem(at: config.url.appendingPathExtension("wal"))
-            NSLog("V6.94.0: reset SwiftData store at \(config.url) for XCUITest")
+            NSLog("reset SwiftData store at \(config.url) for XCUITest")
         }
     }
 
@@ -42,7 +42,7 @@ extension AppDelegate {
         if args.contains("-uitest-reset-all") {
             let domain = Bundle.main.bundleIdentifier ?? ""
             UserDefaults.standard.removePersistentDomain(forName: domain)
-            NSLog("V6.22.10: reset UserDefaults domain=\(domain) for XCUITest")
+            NSLog("reset UserDefaults domain=\(domain) for XCUITest")
         }
 
         // CrashReporter.install() 是进程内幂等。
