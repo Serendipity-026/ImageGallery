@@ -2,17 +2,17 @@
 //  BatchRenameSheet.swift
 //  ImageGallery
 //
-//  P4.2 批量重命名 sheet — Photos.app 范式
+//  Batch rename sheet with live filename previews.
 //
 //  UX:
 //  - Title: "重命名 N 张照片"
 //  - 模板输入: TextField + 提示可用占位符
 //  - 实时 preview: 前 3 张 + "等 N 个"
-//  - Within-batch conflict 警告 (auto-suffix 时不警告, V1 简化)
+//  - Within-batch conflict 警告
 //  - Apply / Cancel 按钮
 //
 //  Live preview: 每次 keystroke 同步 re-render 前 3 张 (template 短, < 1ms)
-//  V1 不做 on-disk 探查 (IO), 真正冲突 apply 时由 ContentViewModel.batchRename 处理
+//  不做 on-disk 探查 (IO), 真正冲突 apply 时由 ContentViewModel.batchRename 处理
 //
 //
 
@@ -155,10 +155,8 @@ struct BatchRenameSheet: View {
 
 #Preview {
     // Preview 需要 in-memory ModelContainer
-    // V6.67 (Q1 force unwrap cleanup): try! 在 Preview 宏里是 idiomatic Swift 范式
-    //   - 失败时 Preview 不渲染 (vs app 崩), dev-only 副作用
-    //   - 真 production init 路径走 ImageGalleryApp.modelContainer (do/catch + 自动重置)
-    // access-scan: ignore force_unwrap V6.67 Preview 范式 — #Preview 宏内 try! ModelContainer idiomatic, 失败 Preview 不渲染 (vs app 崩), dev-only 副作用
+    // #Preview 宏内 try! ModelContainer 失败时只影响 preview 渲染。
+    // access-scan: ignore force_unwrap #Preview 宏内 try! ModelContainer 失败时只影响 preview 渲染。
     let container = try! ModelContainer(
         for: Photo.self, Folder.self, Tag.self,
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)

@@ -2,22 +2,14 @@
 //  PhotoInfoInspectorView.swift
 //  ImageGallery
 //
-//  V6.448 — PhotoDetail 大重构
-//  右侧分组 Inspector 面板 (替代 inspectorOverlay 浮动 pill)
-//
-//  搬迁来源:
-//    - ImmersivePhotoView+Chrome.swift inspectorOverlay (V6.431)
-//      旧: 右侧 capsule pill, 单列 layout
-//    - 现在: 真 macOS Inspector panel, 4 个分组 (基础信息/图片信息/文件位置/相册标签)
-//
-//  关键决策 (Q3=C): 默认 300pt + 可拖拽 resize (范围 280-340)
+//  Right-side grouped inspector panel for the large-photo viewer.
 //
 //  视觉规范 (macOS Photos 真版):
 //   - .background(.regularMaterial) — 自动适配浅/深色
 //   - section header: uppercase, secondary, Typography.caption
 //   - key-value row: label (caption) + value (body, monospacedDigit)
 //   - 显隐: 从右侧滑入 (transition .move(edge: .trailing) + .opacity)
-//   - I 键 toggle (V6.435 P2.19)
+//   - I 键 toggle
 //
 //  分组字段:
 //   - 基础信息: filename / importedAt / fileSize
@@ -30,7 +22,7 @@ import AppKit
 import SwiftUI
 
 /// 右侧 Inspector 面板
-/// Q3=C: 可拖拽 resize (范围 280-340, 默认 300)
+/// 可拖拽 resize (范围 280-340, 默认 300)
 struct PhotoInfoInspectorView: View {
     let photo: Photo?
     @Binding var width: CGFloat
@@ -40,15 +32,12 @@ struct PhotoInfoInspectorView: View {
     private let minWidth: CGFloat = 280
     private let maxWidth: CGFloat = 340
 
-    // V6.459.9.16 (P1.5 EXIF): 按需解析的 EXIF 快照
+    // 按需解析的 EXIF 快照
     //   - photo 切换时 .task(id:) 在 background queue 解析, 不阻塞主线程
     //   - nil = 还没解析完 / photo 为 nil
     //   - isEmpty = 整段 EXIF section 不渲染 (截图 / 老照片)
     @State private var photoEXIF: PhotoEXIF?
-    // V6.P6.2 (Phase 6 inspector 打磨, 2026-07-07): EXIF section 可折叠 — 大 EXIF 段 (相机/镜头/光圈 7 项) 占视觉太多
-    //   范式: macOS Photos 真版 Inspector EXIF 段默认折叠, 用户主动展开查看细节
-    //   行为: 默认 true (展开), 用户点 chevron 折叠后, 仅 header 可见, 7 row 隐藏
-    //   0 业务改动: 仅 inspectorSection 的视觉, EXIF 解析流程不变
+    // EXIF section 可折叠。
     @State private var isEXIFExpanded: Bool = false
 
     var body: some View {
@@ -121,13 +110,10 @@ struct PhotoInfoInspectorView: View {
 
                     Divider()
 
-                    // V6.459.9.16 (P1.5 EXIF): EXIF 段 — 仅 photoEXIF 非空时渲染
+                    // EXIF 段仅在有解析结果时渲染。
                     //   跟 macOS Photos 真版 Inspector "EXIF" 段一致
                     //   顺序: 相机 → 镜头 → 焦距 → 光圈 → 快门 → ISO → 拍摄时间
                     if let exif = photoEXIF, !exif.isEmpty {
-                        // V6.P6.2 (Phase 6 inspector 打磨, 2026-07-07): EXIF section 加 collapse/expand toggle
-                        //   行为: 用户点 chevron 在 header 上 toggle isEXIFExpanded, 7 row 隐藏/展开
-                        //   视觉: macOS Photos 真版 Inspector EXIF 段默认折叠, header 上有 chevron
                         VStack(alignment: .leading, spacing: Spacing.md) {
                             HStack(spacing: 4) {
                                 Text(Copy.inspectorSectionEXIF)
@@ -173,11 +159,7 @@ struct PhotoInfoInspectorView: View {
                     }
                 }
                 .padding(Spacing.md)
-                // V6.P2.8 (Phase 2 大图打磨, 2026-07-07): 加 .id(photo?.id) + .transition + .animation
-                //   改前: photo 变化时 row-level diff, 每个 Text/String 重渲 → 视觉"逐行跳字"
-                //   改后: 整组 sections 视为 1 个子 view (id 锚定), photo 切换时整组 cross-fade
-                //   范式: macOS Photos 真版切 photo 时 inspector 整组 cross-fade, 而非逐行跳
-                //   0 业务改动: 仅加 3 行 .id + .transition + .animation, 内部 section content 不变
+                // Treat sections as one unit so photo changes cross-fade instead of row-diffing.
                 .id(photo?.id ?? UUID())
                 .transition(.opacity)
                 .animation(Animations.quick, value: photo?.id)
@@ -185,12 +167,7 @@ struct PhotoInfoInspectorView: View {
 
             Spacer(minLength: 0)
         }
-        // V6.460+ 收口 (2026-07-07): 把 .task(id: photo?.id) 从 ScrollView 内部 Color.clear 挪到外层 VStack
-        //   原结构 (V6.459.9.16): 挂在 ScrollView Content 顶端的 Color.clear.frame(height: 0) 上
-        //     风险: SwiftUI ScrollView 内部 content 可能 lazy / offscreen-rebuild, Color.clear.view 的 task lifecycle 不可控
-        //     用户快速滚动时 EXIF task 可能被 cancel → 解析结果丢失 → inspector 显示空 section
-        //   改: 挂到外层 VStack — Inspector view lifecycle 稳定, photo 切换 .task(id:) 重跑更可靠
-        //   行为兼容: photo?.id 变化触发 task 重跑, 内部 guard / photoEXIF 状态读写路径不变
+        // Keep EXIF loading on the outer inspector lifecycle, not inside lazy scroll content.
         .task(id: photo?.id) {
             guard let photo else {
                 photoEXIF = nil
@@ -215,21 +192,16 @@ struct PhotoInfoInspectorView: View {
     }
 
     /// resize drag handle — 4pt 透明区域, hover 时显 chevron grip + resize cursor
-    /// V6.P6.4 (Phase 6 inspector 打磨, 2026-07-07): 加 chevron grip 视觉锤
-    ///   改前: 4pt 透明 Rectangle + cursor push + DragGesture — 0 visual feedback, 用户不知道这区域可拖
-    ///   改后: 同 4pt hit area + hover 时显 chevron-left+chevron-right 双 chevron 图标 (== grip 视觉锤)
-    ///         视觉: macOS Sonoma+ 真版 Inspector resize handle 风格 — 1pt 中线 + chevron grip, hover 强化
-    ///   性能: hover 状态用 @State + Animations.standard, 0 性能开销
+    /// resize drag handle — 4pt 透明区域, hover 时显 chevron grip + resize cursor
     @ViewBuilder
     private var resizeHandle: some View {
-        // V6.P6.4: hover state local — cursor + grip 同时显
+        // Hover state drives both cursor and grip visibility.
         let isHovered = hoverState
         ZStack {
             Rectangle()
                 .fill(Color.clear)
                 .frame(width: 4)
-            // V6.P6.4: chevron grip — hover 显隐, 双箭头 (左 + 右) 居中
-            //   视觉: 1.5pt Stroke, secondary 色 0.5 opacity → 1.0 hover
+            // Chevron grip shown only while hovering.
             HStack(spacing: 1) {
                 Image(systemName: IconNames.chevronCompactLeft)
                     .font(.system(size: 8, weight: .bold))
@@ -260,7 +232,7 @@ struct PhotoInfoInspectorView: View {
         .help(Copy.inspectorResizeHandleHelp)
     }
 
-    // V6.P6.4: resize handle hover state (binding to view, 不污染 viewModel)
+    // resize handle hover state (binding to view, 不污染 viewModel)
     @State private var hoverState: Bool = false
 
     /// section 容器 — header + rows

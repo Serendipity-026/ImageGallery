@@ -2,13 +2,7 @@
 //  NSColor+Hex.swift
 //  ImageGallery
 //
-//  V6.134.1: 抽 extension NSColor (hexString + fromHex, V6.94.1 markup 颜色序列化) 到独立 file
-//    跟 V6.119-133 范式平行 — extension 抽 file 范式 (跟 V6.130.1 / V6.132.1 同 pattern)
-//    0 业务改动, 1 extension (2 computed/method) 抽走
-//
-//  关联字段:
-//    - MarkupCanvasView.currentColor (主 file NSView) — V6.94.1 通过 hexString 序列化保存
-//    - MarkupService (Services/MarkupService.swift) — 跟 compose 流程可能也用
+//  NSColor hex serialization helpers for markup paths.
 //
 
 import AppKit

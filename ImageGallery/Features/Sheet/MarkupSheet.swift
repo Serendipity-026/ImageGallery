@@ -2,8 +2,6 @@
 //  MarkupSheet.swift
 //  ImageGallery
 //
-//  V6.94.1: Markup Sheet (P0 #3)
-//
 //  macOS PencilKit 没有 PKCanvasView (iOS-only). 用 NSView + NSBezierPath 自绘替代.
 //  设计：
 //  - NSViewController 持 MarkupCanvasView (mouseDown/Draw 收集 bezier path)
@@ -18,20 +16,14 @@ import SwiftUI
 import AppKit
 import SwiftData
 
-// V6.94.1: 自定义 NSView 收集鼠标路径 — macOS PencilKit 无 PKCanvasView
-class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_missing AppKit NSView 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效 (V6.199.5)
+// 自定义 NSView 收集鼠标路径 — macOS PencilKit 无 PKCanvasView。
+class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_missing AppKit NSView 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效。
     var paths: [MarkupPath] = []
-    // V6.95.27 (V-6 P2 T14): redo 双 stack — in-sheet 局部 ephemeral, 不进序列化
-    //   T14 报告: '当前 undoLastStroke 改为 undo/redo 双 stack'
-    //   协议: addPath 时清空 redoStack (标准 undo/redo 范式)
-    //   undo: paths.removeLast() → push 到 redoStack
-    //   redo: redoStack.removeLast() → push 到 paths
+    // Redo stack is local to the sheet and not serialized.
      var redoStack: [MarkupPath] = []
     var currentTool: MarkupCanvasTool = .pen
     var currentColor: NSColor = .black
-    // V6.95.27 (V-6 P2 T14): 粗细档 — 1/3/6pt 三档, pen+marker 共用
-    //   draw 时 marker 跟 pen lineWidth 走倍率 2x (原 5:12 ≈ 1:2.4, 取 1:2)
-    //   eraser 固定 18pt (不参与档位)
+    // 粗细档 — 1/3/6pt 三档, pen+marker 共用；eraser 固定 18pt。
     var currentStrokeWidth: MarkupStrokeWidth = .medium
     var onChange: (() -> Void)?
 
@@ -45,8 +37,7 @@ class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_miss
         super.draw(dirtyRect)
         for path in paths {
             let bezier = NSBezierPath()
-            // V6.95.27 (V-6 P2 T14): 粗细走档位 — marker 跟 pen 比例 2x (原 5:12 ≈ 1:2.4 取 1:2)
-            //   eraser 固定 18pt
+            // marker 跟 pen 比例 2x；eraser 固定 18pt。
             if path.tool == .eraser {
                 bezier.lineWidth = 18
             } else {
@@ -57,9 +48,7 @@ class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_miss
             for (i, pt) in path.points.enumerated() {
                 if i == 0 { bezier.move(to: pt) } else { bezier.line(to: pt) }
             }
-            // V6.95.0: eraser 走 compositingOperation = .clear (真清除底下像素)
-            //   之前画白色 = 在深色图上看似"擦除", 但实际只是覆盖白条, 反序列化再合成时
-            //   旧标注仍存在. 现在用 .clear 模式真擦掉 canvas 自身的标注.
+            // Eraser uses clear compositing so existing markup pixels are really removed.
             if path.tool == .eraser {
                 NSGraphicsContext.saveGraphicsState()
                 NSGraphicsContext.current?.compositingOperation = .clear
@@ -73,8 +62,7 @@ class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_miss
         }
     }
 
-    // V6.95.27 (V-6 P2 T14): undo 走双 stack — pop paths 推到 redoStack
-    //   V6.94.1 之前是单 stack, 撤销后无法 redo
+    // Undo moves the last path to redoStack.
     func undoLastStroke() {
         if !paths.isEmpty {
             let popped = paths.removeLast()
@@ -84,7 +72,7 @@ class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_miss
         }
     }
 
-    /// V6.95.27 (V-6 P2 T14): redo — pop redoStack 推回 paths
+    /// Redo by moving the latest redo path back to paths.
     func redoLastStroke() {
         if !redoStack.isEmpty {
             let popped = redoStack.removeLast()
@@ -94,13 +82,13 @@ class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_miss
         }
     }
 
-    /// V6.95.27 (V-6 P2 T14): redo 可用判定 — toolbar redo button disabled 状态
+    /// Redo availability for toolbar disabled state.
     func canRedo() -> Bool { !redoStack.isEmpty }
 
     func strokeCount() -> Int { paths.count }
 
     func serializeToData() -> Data? {
-        // V6.94.1: 序列化为 plist — [{tool, color, points: [[x,y]...]}]
+        // 序列化为 plist — [{tool, color, points: [[x,y]...]}]
         let dicts = paths.map { path -> [String: Any] in
             [
                 "tool": path.tool.rawValue,
@@ -125,7 +113,7 @@ class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_miss
             }
             return MarkupPath(tool: tool, color: color, points: points)
         }
-        redoStack.removeAll()  // V6.95.27: load 跟 clear 协议一致
+        redoStack.removeAll()
         needsDisplay = true
     }
 }

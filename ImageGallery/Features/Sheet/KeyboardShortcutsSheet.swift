@@ -2,7 +2,7 @@
 //  KeyboardShortcutsSheet.swift
 //  ImageGallery
 //
-//  V5.60-7: ⌘? cheat sheet——列出 23 个快捷键分 6 类
+//  Keyboard shortcuts cheat sheet.
 //    file / edit / view / sidebar / sort / navigation
 //  macOS System Settings 风格——HStack[描述 + .frame(maxWidth:.infinity, alignment:.trailing) + kbd style 快捷键]
 //
@@ -16,12 +16,12 @@ struct KeyboardShortcutsSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // V5.60-7: sheet 顶部——标题 + 关闭按钮
+            // Sheet 顶部: 标题 + 关闭按钮
             HStack {
-                Text(Copy.keyboardShortcutsTitle)  // V6.12.15: 硬编码英文入库
+                Text(Copy.keyboardShortcutsTitle)
                     .font(Typography.title2)
                 Spacer()
-                Button(Copy.done) { dismiss() }  // V6.12.15: 硬编码英文入库
+                Button(Copy.done) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
             .padding(Spacing.lg)
@@ -29,7 +29,7 @@ struct KeyboardShortcutsSheet: View {
 
             Divider()
 
-            // V5.60-7: 6 类快捷键 HStack 列表
+            // 6 类快捷键列表
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     shortcutsSection(
@@ -92,7 +92,7 @@ struct KeyboardShortcutsSheet: View {
         .accessibilityLabel("键盘快捷键")
     }
 
-    /// V5.60-7: 单个 section——title + 列表
+    /// 单个 section: title + 列表
     @ViewBuilder
     private func shortcutsSection(title: String, items: [ShortcutItem]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -107,7 +107,7 @@ struct KeyboardShortcutsSheet: View {
     }
 }
 
-/// V5.60-7: 单行快捷键——icon + label + keys (右侧)
+/// 单行快捷键: icon + label + keys (右侧)
 private struct ShortcutItem: Identifiable {
     let id = UUID()
     let icon: String
@@ -126,11 +126,7 @@ private struct ShortcutRow: View {
             Text(item.label)
                 .font(Typography.body)
             Spacer()
-            // V5.60-7: 快捷键显示——单格 monospace Text 模拟 kbd
-            // V6.95.23 (V-6 P1 T9): 改芯片描边——1pt secondary.opacity(0.3) 边 + quaternary.opacity(0.2) 填
-            //   之前 .quaternary.opacity(0.5) 纯填充跟 macOS Sonoma+ System Settings 风格对比露馅
-            //   描边让'芯片'感更明确, 跟 Photos 真版 keyboard hints 一致
-            //   padding 保留 (horizontal Spacing.sm + vertical 2), 圆角 Radius.xs 不动
+            // 单格 monospace Text 模拟 kbd chip。
             Text(item.keys)
                 .font(Typography.captionMono)
                 .foregroundStyle(.secondary)

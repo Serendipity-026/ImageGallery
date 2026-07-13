@@ -2,12 +2,7 @@
 //  ZoomController.swift
 //  ImageGallery
 //
-//  V6.448 — PhotoDetail 大重构
-//  缩放 / pan 算法 (zoom-to-cursor, pan 边界 clamp, 模式切换, cursor 切换)
-//
-//  搬迁来源:
-//    - Features/Detail/ImmersivePhotoView+ZoomAndLoad.swift
-//      (func handleDoubleTap / zoomIn / zoomOut / resetZoom + applyZoom 核心算法 V6.438)
+//  Zoom and pan algorithms for large-photo viewing.
 //
 //  算法细节:
 //    - applyZoom (zoom-to-cursor) — 缩放时同步调整 panOffset, 让 cursorLocation 屏幕位置不变
@@ -19,12 +14,7 @@
 //    - cursorForScale — scale > 1.01 时 openHand / closedHand 切换
 //    - fitScale — min(containerWidth/intrinsicWidth, containerHeight/intrinsicHeight)
 //
-//  兼容性保证:
-//    - V6.435 P2.11: 缩放 1x ~ 8x (minScale / maxScale)
-//    - V6.435 P2.12: pan 边界 clamp
-//    - V6.437: 滚轮 hit test (chrome 区不缩放) — 由调用方在 NSEvent monitor 负责
-//    - V6.438: zoom-to-cursor
-//    - V6.440: imageGlobalFrame 保留 (caller 传进来)
+//  Chrome hit testing happens at the event-monitor caller; this type only owns math.
 //
 
 import AppKit
@@ -32,12 +22,11 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 
-/// 缩放 / pan 算法 namespace
-/// 纯 enum — 不持有状态, 全部 static func
+/// Stateless namespace for zoom and pan calculations.
 enum ZoomController {
     /// 缩放下限 (1.0 = fit)
     static let minScale: CGFloat = 1.0
-    /// 缩放上限 (8x — V6.435 P2.11)
+    /// 缩放上限 (8x)
     static let maxScale: CGFloat = 8.0
 
     /// 缩放 + zoom-to-cursor 同步 pan
@@ -121,7 +110,7 @@ enum ZoomController {
         containerSize: CGSize,
         zoomScale: CGFloat
     ) -> CGSize {
-        // V6.435 P2.12: 缩放 <= 1.01 时不 clamp, pan 强制 .zero
+        // Fit and near-fit states must stay centered.
         guard zoomScale > 1.01 else { return .zero }
         let maxX = max(0, (imageDisplaySize.width - containerSize.width) / 2)
         let maxY = max(0, (imageDisplaySize.height - containerSize.height) / 2)
@@ -166,7 +155,6 @@ enum ZoomController {
     }
 
     /// 滚轮 hit test — 是否在 image 区 (排除 chrome / inspector 区域)
-    /// V6.437 范式: chrome 区滚轮不缩放 (跟 macOS Photos 一致)
     /// - Parameters:
     ///   - locationInWindow: NSEvent.locationInWindow
     ///   - windowSize: NSWindow.frame.size

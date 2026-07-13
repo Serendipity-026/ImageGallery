@@ -9,7 +9,7 @@ import Foundation
 
 // 导入进度信息
 // inserted: 成功导入数（不含 unsupported format skip）
-// failureCount: 失败数（Phase 2 save 返回 Error 的）
+// failureCount: 失败数（导入保存返回 Error 的）
 struct ImportProgress: Equatable, Sendable {
     var current: Int = 0
     var total: Int = 0
@@ -62,7 +62,7 @@ struct ImportReport: Identifiable, Equatable, Sendable {
     var failedCount: Int { entries.count { $0.outcome == .failed } }
 }
 
-/// V5.13: 导入结果——inserted 数 + 失败列表
+/// 导入结果。
 /// - inserted: 成功导入数（含跳过的不支持格式——不算失败）
 /// - failures: (URL, Error) 对——调用方接 toast
 struct ImportResult: Sendable {
