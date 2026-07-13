@@ -2,9 +2,8 @@
 //  SettingsView+Components+SettingRow.swift
 //  ImageGallery
 //
-//  V6.304: 重建 PhotosSettingRow — V6.151.1 抽到独立 file, V6.304 重构被误删, 重建
-//   struct PhotosSettingRow<Trailing: View>: View — Photos 风格 setting row
-//   关联字段: Typography / Surface / Spacing
+//  Photos 风格 setting row.
+//  关联字段: Typography / Surface / Spacing
 //
 
 import SwiftUI

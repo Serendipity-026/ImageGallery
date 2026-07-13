@@ -11,14 +11,14 @@ import Foundation
 import SwiftUI
 import UniformTypeIdentifiers  // .folder
 
-// MARK: - 图库 (V6.304 重写: 4 设置项, 跟功能 1-1 映射)
+// MARK: - 图库
 struct LibrarySettingsView: View {
     @Bindable var settings: UserSettings
     @State private var showingImportLocationPanel = false
 
     var body: some View {
         Form {
-            // 1) 图库保存位置 (复用 V6.95.2 importLocationBookmark 逻辑)
+            // 1) 图库保存位置
             SettingsSection(
                 title: Copy.settingsLibrarySaveLocationTitle,
                 subtitle: Copy.settingsLibrarySaveLocationSubtitle
@@ -68,7 +68,7 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            // 2) 导入时复制原图 (V6.308: 用真字段 copyOnImport — 替 V6.304 临时挪用 autoDeduplicate)
+            // 2) 导入时复制原图
             SettingsSection(
                 title: Copy.settingsLibraryCopyOnImportTitle,
                 subtitle: Copy.settingsLibraryCopyOnImportSubtitle
@@ -85,7 +85,7 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            // 3) 保留原始文件路径 (V6.308: 用真字段 keepOriginalPath — 替 V6.304 临时挪用 autoGenerateThumbnails)
+            // 3) 保留原始文件路径
             SettingsSection(
                 title: Copy.settingsLibraryKeepOriginalPathTitle,
                 subtitle: Copy.settingsLibraryKeepOriginalPathSubtitle
@@ -102,7 +102,7 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            // 4) 检测缺失文件 (V6.308: 用真字段 detectMissingFiles — 替 V6.304 临时挪用 legacyMigrationFailed)
+            // 4) 检测缺失文件
             SettingsSection(
                 title: Copy.settingsLibraryDetectMissingTitle,
                 subtitle: Copy.settingsLibraryDetectMissingSubtitle
@@ -190,7 +190,7 @@ struct LibrarySettingsView: View {
         .formStyle(.grouped)
     }
 
-    // V6.95.2 (audit C24): 显示优先级 resolvedPath > 旧 string > 空
+    // 显示优先级: resolvedPath > 旧 string > 空
     private var currentImportLocationDisplay: String {
         if let resolved = settings.importLocationResolvedPath, !resolved.isEmpty {
             return (resolved as NSString).lastPathComponent.isEmpty ? resolved : (resolved as NSString).lastPathComponent

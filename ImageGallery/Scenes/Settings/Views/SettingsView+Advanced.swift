@@ -2,8 +2,7 @@
 //  SettingsView+Advanced.swift
 //  ImageGallery
 //
-//  V6.303 (P0 大重构 — Settings 5 categories 步骤 5): 高级分类 4 维护 actions
-//   跟 macOS System Settings "Advanced" 风格一致 — 4 维护按钮 (destructive 操作就近)
+//  高级分类设置页，集中放置维护动作。
 //
 //  4 actions:
 //   1) 清理缩略图缓存 — 通过 Notification.Name.clearThumbnailCacheRequested
@@ -12,17 +11,17 @@
 //   4) 打开日志目录 — NSWorkspace 直接打开, 不走 notification
 //
 //  关联字段:
-//   - NotificationCenter (Notification.Name ext SettingsView+Types.swift V6.303 扩)
-//   - Copy (Models/UI/Copy+SettingsPage.swift V6.299) — 4 action title/subtitle
+//   - NotificationCenter (Notification.Name ext SettingsView+Types.swift)
+//   - Copy (Models/UI/Copy+SettingsPage.swift) — 4 action title/subtitle
 //
 
 import Foundation
 import SwiftUI
-import AppKit  // V6.303: NSWorkspace 打开日志目录
+import AppKit  // NSWorkspace 打开日志目录
 
-// MARK: - V6.303: 高级分类 (4 维护 actions, 跟 macOS System Settings "Advanced" 风格一致)
+// MARK: - 高级分类
 struct AdvancedSettingsView: View {
-    // V6.303: 维护动作仍走 NotificationCenter，因为 Settings 不持有 ContentViewModel。
+    // 维护动作仍走 NotificationCenter，因为 Settings 不持有 ContentViewModel。
     //   ContentViewModel 监听 .clearThumbnailCacheRequested / .rebuildThumbnailCacheRequested / .rebuildIndexRequested
     //   打开日志目录走 NSWorkspace 直接打开, 不需要 view model
 
@@ -89,8 +88,7 @@ struct AdvancedSettingsView: View {
                     description: nil
                 ) {
                     Button(Copy.settingsAdvancedOpenLogs) {
-                        // V6.303: 走 Application Support/ImageGallery/Logs/ (如果有)
-                        //   找不到目录时回退到 Application Support 根目录
+                        // 走 Application Support/ImageGallery/Logs/；找不到时回退到 Application Support/ImageGallery。
                         let fm = FileManager.default
                         let logsURL: URL
                         if let appSupport = try? fm.url(

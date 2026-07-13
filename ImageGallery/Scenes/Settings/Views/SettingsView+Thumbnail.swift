@@ -2,41 +2,22 @@
 //  SettingsView+Thumbnail.swift
 //  ImageGallery
 //
-//  V6.301 (P0 大重构 — Settings 5 categories 步骤 3): 缩略图分类 8 设置项
-//   跟 macOS Photos Preferences 风格一致 — 重点实现, V6.305 接线到 PhotoGridView
-//
-//  8 设置项:
-//   1) 缩略图模式 (Picker) — 已有 thumbnailLayoutMode
-//   2) 默认行高 (Slider) — 已有 thumbnailSize
-//   3) 图片间距 (Slider) — 新加 thumbnailSpacing (V6.299)
-//   4) 缩略图圆角 (Slider) — 新加 thumbnailCornerRadius (V6.299)
-//   5) 显示文件名 (Toggle) — 新加 showFilename (V6.299)
-//   6) 显示收藏角标 (Toggle) — 新加 showFavoriteBadge (V6.299)
-//   7) 异步缩略图缓存 (Toggle) — 新加 asyncThumbnailCache (V6.299)
-//   8) 缩略图缓存质量 (Picker) — 新加 thumbnailCacheQuality (V6.299)
-//
-//  关联字段:
-//   - UserSettings (Settings.swift V6.299) — 8 字段
-//   - ThumbnailLayoutMode / ThumbnailCacheQuality (Models/ViewModel/Settings) — 2 enum
-//   - Copy (Models/UI/Copy+SettingsPage.swift V6.299) — 8 category title/subtitle + 3 cache quality label
-//
+//  Viewing settings for thumbnail layout, sizing, labels, badges, and cache.
 
 import Foundation
 import SwiftUI
 
-// MARK: - V6.301: 缩略图分类 (8 设置项, macOS Photos Preferences 风格)
 struct ThumbnailSettingsView: View {
     @Bindable var settings: UserSettings
 
     var body: some View {
         Form {
-            // 1) 缩略图模式 (跟 V6.79 既有 thumbnailLayoutMode 字段)
             SettingsSection(
                 title: Copy.settingsThumbnailModeTitle,
                 subtitle: Copy.settingsThumbnailModeSubtitle
             ) {
                 PhotosSettingRow(
-                    title: Copy.layoutModeSquareFit,  // 复用 V6.12.13 命名 (显示"网格")
+                    title: Copy.layoutModeSquareFit,
                     description: nil
                 ) {
                     Picker("", selection: $settings.thumbnailLayoutMode) {
@@ -51,7 +32,6 @@ struct ThumbnailSettingsView: View {
                 }
             }
 
-            // 2) 默认行高 slider (跟 V6.79 既有 thumbnailSize 字段, 100-260 范围)
             SettingsSection(
                 title: Copy.settingsThumbnailRowHeightTitle,
                 subtitle: Copy.settingsThumbnailRowHeightSubtitle
@@ -73,7 +53,6 @@ struct ThumbnailSettingsView: View {
                 }
             }
 
-            // 3) 图片间距 (V6.299 thumbnailSpacing)
             SettingsSection(
                 title: Copy.settingsThumbnailSpacingTitle,
                 subtitle: Copy.settingsThumbnailSpacingSubtitle
@@ -95,7 +74,6 @@ struct ThumbnailSettingsView: View {
                 }
             }
 
-            // 4) 缩略图圆角 (V6.299 thumbnailCornerRadius)
             SettingsSection(
                 title: Copy.settingsThumbnailCornerRadiusTitle,
                 subtitle: Copy.settingsThumbnailCornerRadiusSubtitle
@@ -117,7 +95,6 @@ struct ThumbnailSettingsView: View {
                 }
             }
 
-            // 5) 显示文件名 (V6.299 showFilename)
             SettingsSection(
                 title: Copy.settingsThumbnailShowFilenameTitle,
                 subtitle: Copy.settingsThumbnailShowFilenameSubtitle
@@ -134,7 +111,6 @@ struct ThumbnailSettingsView: View {
                 }
             }
 
-            // 6) 显示收藏角标 (V6.299 showFavoriteBadge)
             SettingsSection(
                 title: Copy.settingsThumbnailShowFavoriteBadgeTitle,
                 subtitle: Copy.settingsThumbnailShowFavoriteBadgeSubtitle
@@ -151,7 +127,6 @@ struct ThumbnailSettingsView: View {
                 }
             }
 
-            // 7) 异步缩略图缓存 (V6.299 asyncThumbnailCache)
             SettingsSection(
                 title: Copy.settingsThumbnailAsyncCacheTitle,
                 subtitle: Copy.settingsThumbnailAsyncCacheSubtitle
@@ -168,7 +143,6 @@ struct ThumbnailSettingsView: View {
                 }
             }
 
-            // 8) 缩略图缓存质量 (V6.299 thumbnailCacheQuality 3 档)
             SettingsSection(
                 title: Copy.settingsThumbnailCacheQualityTitle,
                 subtitle: Copy.settingsThumbnailCacheQualitySubtitle

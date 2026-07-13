@@ -2,9 +2,7 @@
 //  SettingsView+Components+SettingRadios.swift
 //  ImageGallery
 //
-//  V6.304: 重建 PhotosSettingRadios — V6.151.4 抽到独立 file, V6.304 重构被误删, 重建
-//   struct PhotosSettingRadios<Option: Hashable & Identifiable, Label: View>: View
-//   VStack 多 radio 选项 (title + description + 子 radios)
+//  Photos 风格多选项 radio 设置块。
 //
 
 import SwiftUI
