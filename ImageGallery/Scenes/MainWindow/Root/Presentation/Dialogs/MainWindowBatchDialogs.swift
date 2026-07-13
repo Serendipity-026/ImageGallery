@@ -65,12 +65,12 @@ private extension View {
 
     func renameFolderAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert("重命名相簿", isPresented: configuration.showingRenameFolder) {
+            .alert(Copy.renameAlbum, isPresented: configuration.showingRenameFolder) {
                 TextField(Copy.folderNamePlaceholder, text: configuration.renameFolderName)
                 Button(Copy.cancel, role: .cancel) {
                     configuration.renameFolderName.wrappedValue = ""
                 }
-                Button("重命名") {
+                Button(Copy.rename) {
                     configuration.confirmRenameFolder()
                     configuration.renameFolderName.wrappedValue = ""
                 }
@@ -79,12 +79,12 @@ private extension View {
 
     func renameTagAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert("重命名标签", isPresented: configuration.showingRenameTag) {
+            .alert(Copy.renameTag, isPresented: configuration.showingRenameTag) {
                 TextField(Copy.tagNamePlaceholder, text: configuration.renameTagName)
                 Button(Copy.cancel, role: .cancel) {
                     configuration.renameTagName.wrappedValue = ""
                 }
-                Button("重命名") {
+                Button(Copy.rename) {
                     configuration.confirmRenameTag()
                     configuration.renameTagName.wrappedValue = ""
                 }

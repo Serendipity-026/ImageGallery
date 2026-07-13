@@ -23,15 +23,15 @@ struct PhotosSidebar: View {
         List(selection: $selection) {
             Section {
                 if isMoreItemsExpanded {
-                    row("全部", systemImage: "photo.fill", count: stats.inLibraryCount, tag: .all)
-                    row("待整理", systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
-                    row("重复图", systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
-                    row("最近 7 天", systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
-                    row("大图 (>5MB)", systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
-                    row("最近删除", systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
+                    row(Copy.sidebarAll, systemImage: "photo.fill", count: stats.inLibraryCount, tag: .all)
+                    row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
+                    row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
+                    row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
+                    row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
+                    row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
                 }
             } header: {
-                PhotosSidebarSectionHeader("更多项目", isExpanded: $isMoreItemsExpanded)
+                PhotosSidebarSectionHeader(Copy.sidebarMoreItems, isExpanded: $isMoreItemsExpanded)
             }
 
             if !smartFolders.isEmpty {
@@ -42,13 +42,13 @@ struct PhotosSidebar: View {
                         }
                     }
                 } header: {
-                    PhotosSidebarSectionHeader("智能文件夹", isExpanded: $isSmartFoldersExpanded)
+                    PhotosSidebarSectionHeader(Copy.sidebarSectionSmartFolders, isExpanded: $isSmartFoldersExpanded)
                 }
             }
 
             Section {
                 if isAlbumsExpanded {
-                    row("全部相簿", systemImage: "rectangle.stack", count: folders.count, tag: .albums)
+                    row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
 
                     ForEach(folders) { folder in
                         row(folder.name, systemImage: "folder", count: PhotoStats.inLibraryCount(folder), tag: .folder(folder.id))
@@ -56,24 +56,24 @@ struct PhotosSidebar: View {
                                 Button {
                                     onRenameAlbum(folder)
                                 } label: {
-                                    Label("重命名相簿", systemImage: "pencil")
+                                    Label(Copy.renameAlbum, systemImage: "pencil")
                                 }
 
                                 Button(role: .destructive) {
                                     onDeleteAlbum(folder)
                                 } label: {
-                                    Label("删除相簿", systemImage: "trash")
+                                    Label(Copy.deleteAlbum, systemImage: "trash")
                                 }
                             }
                     }
                 }
             } header: {
-                PhotosSidebarSectionHeader("相簿", isExpanded: $isAlbumsExpanded, help: "新建相簿", action: onCreateAlbum)
+                PhotosSidebarSectionHeader(Copy.sidebarSectionAlbums, isExpanded: $isAlbumsExpanded, help: Copy.newAlbum, action: onCreateAlbum)
             }
 
             Section {
                 if isTagsExpanded {
-                    row("全部标签", systemImage: "tag", count: tags.count, tag: .tags)
+                    row(Copy.sidebarAllTags, systemImage: "tag", count: tags.count, tag: .tags)
 
                     ForEach(tags) { tag in
                         row(tag.name, systemImage: "tag", count: PhotoStats.inLibraryCount(tag), tag: .tag(tag.id))
@@ -81,19 +81,19 @@ struct PhotosSidebar: View {
                                 Button {
                                     onRenameTag(tag)
                                 } label: {
-                                    Label("重命名标签", systemImage: "pencil")
+                                    Label(Copy.renameTag, systemImage: "pencil")
                                 }
 
                                 Button(role: .destructive) {
                                     onDeleteTag(tag)
                                 } label: {
-                                    Label("删除标签", systemImage: "trash")
+                                    Label(Copy.deleteTag, systemImage: "trash")
                                 }
                             }
                     }
                 }
             } header: {
-                PhotosSidebarSectionHeader("标签", isExpanded: $isTagsExpanded, help: "新建标签", action: onCreateTag)
+                PhotosSidebarSectionHeader(Copy.sidebarSectionTags, isExpanded: $isTagsExpanded, help: Copy.newTag, action: onCreateTag)
             }
         }
         .listStyle(.sidebar)
