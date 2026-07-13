@@ -280,15 +280,18 @@ struct ZoomablePhotoView: View {
             )
             // 目标 scale = 1/fitScale (例如 fitScale = 0.32 → 目标 scale = 3.125, 这样 image 显示原像素)
             let targetScale = fitScale > 0 ? min(1 / fitScale, ZoomController.maxScale) : 1.0
-            let oldScale = viewModel.zoomState.scale
+            var panOffset = viewModel.zoomState.panOffset
             ZoomController.applyZoom(
-                oldZoom: oldScale,
+                oldZoom: max(viewModel.zoomState.scale, 1.0),
                 newZoom: targetScale,
                 cursorLocation: location,
-                panOffset: &viewModel.zoomState.panOffset
+                panOffset: &panOffset
             )
             withAnimation(Animations.standard) {
-                viewModel.zoomState.scale = targetScale
+                // Actual-size rendering already applies 1 / fitScale. Keep the
+                // state scale at 1 to avoid applying that factor twice.
+                viewModel.zoomState.panOffset = panOffset
+                viewModel.zoomState.scale = 1.0
                 viewModel.zoomState.mode = .actualSize
             }
         case .actualSize, .custom:

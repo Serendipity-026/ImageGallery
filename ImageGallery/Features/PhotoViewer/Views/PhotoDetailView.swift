@@ -114,6 +114,7 @@ struct PhotoDetailView: View {
             }
             .onDisappear {
                 viewModel.teardownSwipeMonitor()
+                viewModel.cancelBottomChromeTask()
             }
             .onChange(of: currentIndex) { _, newValue in
                 viewModel.currentIndex = newValue
@@ -137,12 +138,7 @@ struct PhotoDetailView: View {
     ///   - 用 .task 而非 DispatchQueue.main.asyncAfter 避免 self 强 capture retain cycle
     ///   - 切图反馈跟 hover 反馈一致 (都用 isBottomVisible toggle), 0 业务语义冲突
     private func showBottomChromeTransiently() {
-        viewModel.isBottomVisible = true
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_500_000_000)  // 1.5s
-            // 1.5s 后如果用户没 hover 回去 (鼠标没到底部), 自动淡出
-            viewModel.isBottomVisible = false
-        }
+        viewModel.revealBottomChromeTemporarily()
     }
 
     // MARK: - Main Canvas
@@ -200,6 +196,7 @@ struct PhotoDetailView: View {
                     .frame(height: 80)
                     .contentShape(Rectangle())
                     .onHover { hovering in
+                        viewModel.isBottomVisibleDueToHover = hovering
                         viewModel.isBottomVisible = hovering
                     }
             }

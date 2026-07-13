@@ -38,6 +38,7 @@ final class PhotoDetailViewModel {
     /// Retry token that forces the loading task to rerun.
     var retryNonce: Int = 0
     @ObservationIgnored var prefetchTask: Task<Void, Never>?
+    @ObservationIgnored var bottomChromeTask: Task<Void, Never>?
     /// .task(id:) Equatable 包装
     struct LoadTaskKey: Equatable {
         let photoID: UUID?
@@ -57,6 +58,8 @@ final class PhotoDetailViewModel {
     var isInspectorOpen = false
     /// 默认隐藏, 鼠标靠底部淡入。
     var isBottomVisible = false
+    /// Prevents the temporary hide task from dismissing the counter while hovered.
+    var isBottomVisibleDueToHover = false
     /// 左侧 chevron hover
     var isHoveringLeft = false
     /// 右侧 chevron hover
@@ -158,6 +161,22 @@ extension PhotoDetailViewModel {
             imageDisplaySize: imageDisplaySize
         )
     }
+
+    /// Shows the counter briefly after navigation, cancelling the previous hide task.
+    func revealBottomChromeTemporarily() {
+        bottomChromeTask?.cancel()
+        isBottomVisible = true
+        bottomChromeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled, let self, !self.isBottomVisibleDueToHover else { return }
+            self.isBottomVisible = false
+        }
+    }
+
+    func cancelBottomChromeTask() {
+        bottomChromeTask?.cancel()
+        bottomChromeTask = nil
+    }
 }
 
 // MARK: - Loading + Prefetch
@@ -241,7 +260,10 @@ extension PhotoDetailViewModel {
         let monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
             // deltaX 正负判断方向 (macOS: 右滑 = 正)
             let deltaX = event.scrollingDeltaX
-            if abs(deltaX) > swipeThreshold {
+            let deltaY = event.scrollingDeltaY
+            if abs(deltaX) > swipeThreshold,
+               abs(deltaX) > abs(deltaY),
+               self?.zoomState.mode == .fit {
                 Task { @MainActor in
                     if deltaX > 0 {
                         self?.goPrev()
