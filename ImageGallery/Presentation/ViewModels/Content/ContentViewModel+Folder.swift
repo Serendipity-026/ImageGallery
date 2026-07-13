@@ -2,21 +2,10 @@
 //  ContentViewModel+Folder.swift
 //  ImageGallery
 //
-//  V6.119.3: 抽 Folder/SmartFolder CRUD 3 func 到独立 file
-//    - createFolderFromAlert: ⌘N 触发, 读 grid.newFolderName (UI 状态)
-//    - createFolderFromName: V6.95.53 AppleScript 入口, 用 explicit parameter
-//    - createSmartFolder: P4.1.1 SmartFolder 创建
-//    跟 V6.119.1/2 (+Navigation/+Startup) 同范式 — 跨 file extension, 0 access control 调整
-//
-//  关联字段 (主 file):
-//    - grid.newFolderName (GridViewModel, UI 状态)
-//    - grid.smartFoldersCache (GridViewModel, @Query 缓存)
-//    - sidebarSelection (主 file L91)
-//    - Folder / SmartFolder (SwiftData @Model)
-//    - Logger.app
+//  Folder and smart-folder CRUD operations.
 //
 
-import os  // V6.169: Logger.app
+import os
 import Foundation
 import SwiftUI
 import SwiftData
@@ -27,51 +16,35 @@ extension ContentViewModel {
     func createFolderFromAlert() {
         let trimmed = grid.newFolderName.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, let modelContext else { return }
-        // V6.176.3: 算 nextOrder, 跟 createSmartFolder 范式一致 — 避免新 folder 撞 order 0
-        // 跟 V6.176.1 简化 backfill 配合: 旧 folder 全 0 → 回填; 新 folder 永不撞 0
         let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
         let folder = Folder(name: trimmed, order: nextOrder)
         modelContext.insert(folder)
-        // V6.355 (P2 业务 bug 复审 2 轮): save 失败走 present(GalleryError.folderOperationFailed) 修正
-        //   跟 SidebarView+CRUD createFolder 同范式, 但 ContentViewModel.self 可直接 present (无 weak self)
-        //   行为: sidebarSelection = .folder(folder.id) 移进 success guard, 失败不切 sidebar
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
             self?.present(GalleryError.folderOperationFailed(operation: .create, underlying: error))
         })
         guard saved else { return }
-        // V6.08: 存 UUID 而非 @Model 引用
         sidebarSelection = .folder(folder.id)
-        // V6.176.8: 加 log — 跟 createFolderFromName 范式一致, 方便 audit
         Logger.app.info("createFolderFromAlert \(trimmed, privacy: .public) — order \(nextOrder)")
     }
 
-    /// V6.95.53 (V-8 P2): AppleScript "create folder" — 跳过 alert, 直接用传入 name
-    ///   跟 createFolderFromAlert 同样 pattern (insert + save + auto-select)
-    ///   区别: 不读 grid.newFolderName (UI 状态), 用 explicit parameter
-    ///   失败: 空 name / modelContext nil → return false (AppleScript 端会判定)
-    ///   返回: true (成功) / false (失败)
+    /// Creates a folder from an explicit name, bypassing alert UI state.
     @discardableResult
     func createFolderFromName(_ name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, let modelContext else { return false }
-        // V6.176.3: 算 nextOrder, 跟 createFolderFromAlert / createSmartFolder 范式一致
         let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
         let folder = Folder(name: trimmed, order: nextOrder)
         modelContext.insert(folder)
-        // V6.355 (P2 业务 bug 复审 2 轮): 跟 createFolderFromAlert 同范式 — save 失败走 present
-        //   区别: 返回 false (AppleScript 端会判定失败, 跟 V6.95.53 范式一致)
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
             self?.present(GalleryError.folderOperationFailed(operation: .create, underlying: error))
         })
         guard saved else { return false }
-        // 跟 createFolderFromAlert 一样, auto-select 新 folder
         sidebarSelection = .folder(folder.id)
         Logger.app.info("V6.95.53: createFolderFromName \(trimmed, privacy: .public) — success")
         return true
     }
 
-    /// P4.1.1: 创建智能文件夹 — V1 简化: 不走 undo (跟 Folder create 一致)
-    ///   auto-select 跟 Photos.app Smart Album 范式一致
+    /// Creates and selects a smart folder.
     func createSmartFolder(name: String, iconName: String, filterState: FilterState) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, let modelContext else { return }
@@ -83,15 +56,49 @@ extension ContentViewModel {
             order: nextOrder
         )
         modelContext.insert(sf)
-        // V6.365 (P2 #1 follow-up 修正): 修正 #5 — smartFolder 也走 GalleryError 范式
-        //   之前 V6.355 走 storageErrorMessage 兜底 (banner 通道), 跟 folderOperationFailed (toast 通道) 不一致
-        //   V6.365 修正: 加 smartFolderOperationFailed GalleryError case, 走 .transient toast
-        //   范式: 跟 createFolderFromAlert / createFolderFromName 完全一致
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
             self?.present(GalleryError.smartFolderOperationFailed(operation: .create, underlying: error))
         })
         guard saved else { return }
-        // P4.1.1: auto-select 刚创建的 smart folder
         sidebarSelection = .smartFolder(sf.id)
+    }
+
+    func deleteFolder(_ folder: Folder) {
+        guard let modelContext else { return }
+        let deletedID = folder.id
+        modelContext.delete(folder)
+        let saved = modelContext.saveWithLog(onError: { [weak self] error in
+            self?.present(GalleryError.folderOperationFailed(operation: .delete, underlying: error))
+        })
+        guard saved else { return }
+
+        grid.folders.removeAll { $0.id == deletedID }
+        if sidebarSelection == .folder(deletedID) {
+            sidebarSelection = .all
+        }
+        Logger.app.info("deleteFolder \(deletedID.uuidString, privacy: .public)")
+    }
+
+    func prepareRenameFolder(_ folder: Folder) {
+        grid.renameFolderID = folder.id
+        grid.renameFolderName = folder.name
+        grid.showingRenameFolderAlert = true
+    }
+
+    func confirmRenameFolder() {
+        let trimmed = grid.renameFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let id = grid.renameFolderID else { return }
+        guard let folder = grid.folders.first(where: { $0.id == id }) else { return }
+        guard folder.name != trimmed else { return }
+
+        folder.name = trimmed
+        let saved = modelContext?.saveWithLog(onError: { [weak self] error in
+            self?.present(GalleryError.folderOperationFailed(operation: .rename, underlying: error))
+        }) ?? false
+        guard saved else { return }
+
+        grid.renameFolderID = nil
+        grid.renameFolderName = ""
+        Logger.app.info("renameFolder \(id.uuidString, privacy: .public) — \(trimmed, privacy: .public)")
     }
 }

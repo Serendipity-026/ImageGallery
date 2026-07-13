@@ -2,16 +2,13 @@
 //  ThumbnailCacheQuality.swift
 //  ImageGallery
 //
-//  V6.299: 缩略图缓存质量 enum
-//   3 档: low / medium / high
-//   rawValue Int 存 UserDefaults (跟 TrashRetentionDays / ThumbnailLayoutMode 范式一致)
+//  缩略图缓存质量 enum。
+//  rawValue Int 存 UserDefaults。
 //
 //  关联字段:
-//   - UserSettings.thumbnailCacheQuality (V6.299 字段)
-//   - UserDefaultsKeys.thumbnailCacheQuality (V6.299 key)
-//   - SettingsView+Thumbnail.swift (V6.301 Picker)
-//
-//  V6.178.6 范式: enum case 加 @unknown default 兜底 (enum-completeness-scan 守护)
+//   - UserSettings.thumbnailCacheQuality
+//   - UserDefaultsKeys.thumbnailCacheQuality
+//   - SettingsView+Thumbnail.swift
 //
 
 import Foundation
@@ -23,7 +20,7 @@ enum ThumbnailCacheQuality: Int, CaseIterable, Identifiable, Hashable {
 
     var id: Int { rawValue }
 
-    /// V6.299: 默认 medium — 平衡 (跟 macOS Photos 真版一致)
+    /// 默认 medium，平衡清晰度和磁盘占用。
     static let defaultValue: ThumbnailCacheQuality = .medium
 
     var displayName: String {
@@ -31,12 +28,12 @@ enum ThumbnailCacheQuality: Int, CaseIterable, Identifiable, Hashable {
         case .low:    return Copy.settingsThumbnailCacheQualityLow
         case .medium: return Copy.settingsThumbnailCacheQualityMedium
         case .high:   return Copy.settingsThumbnailCacheQualityHigh
-        // V6.178.6 范式: @unknown default 兜底
+        // @unknown default 兜底。
         @unknown default: return Copy.settingsThumbnailCacheQualityMedium
         }
     }
 
-    /// V6.299: 缓存像素边长 (pt) — PhotoStorage / ThumbnailLoader 用
+    /// 缓存像素边长 (pt)，PhotoStorage / ThumbnailLoader 使用。
     var pixelSize: Int {
         switch self {
         case .low:    return 256

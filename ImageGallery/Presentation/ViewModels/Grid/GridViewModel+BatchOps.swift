@@ -3,23 +3,15 @@ import os
 
 extension GridViewModel {
     // MARK: - 批量 + Trash 操作
-    //  V6.384 (P2 #2 修复 #7): batchMove (movePhotosToFolder) action + undo 2 site saveWithLog 修正
-    //    修复前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
-    //    修复后: saveWithLog(onError:) 发 GalleryError.photoFolderMoveFailed(.assign, folderName:...)
-    //    范式: 跟 V6.367 修复 (V6.367 修复 GridViewModel+Rating 修正范式) 1:1
-    //      修复 [weak self] error in self?.core?.present(GalleryError.photoFolderMoveFailed(...))
-    //    修复 0 业务变化: batchMove 业务 0 变化 (folder 修正 + selection = .empty 修正)
 
-
-    /// V4.1.0 l: 切换侧栏 section 时清选中
+    /// 切换侧栏 section 时清选中。
     func clearSelectionOnFilterChange() {
         if !selection.isEmpty {
             selection = .empty
         }
     }
 
-    /// V3.6: 删除单张 = 移到回收站
-    /// V6.29.1: undo = restore from trash (Photos.app 撤销范式)
+    /// 删除单张 = 移到回收站，并注册恢复 undo。
     func deleteSinglePhoto() {
         guard let photo = singleSelectedPhoto else { return }
         let count = performOnSelectedTrash({ svc, photos in svc.recycle(photos[0]) })
@@ -41,8 +33,7 @@ extension GridViewModel {
         )
     }
 
-    /// V3.6: 批量删除
-    /// V6.29.1: undo = 全部 restore from trash (Photos.app 撤销范式)
+    /// 批量删除 = 移到回收站，并注册批量恢复 undo。
     func batchDelete() {
         // 提前 capture photos (performOnSelectedTrash 会清 selection)
         let photos = selectedPhotosInVisible
@@ -70,13 +61,7 @@ extension GridViewModel {
         )
     }
 
-    /// 批量移动到文件夹
-    ///
-    /// V6.14.10: 恢复 `undoManager.registerAction` — UndoManager 重做 (自写 stack, 避开
-    ///   Foundation.UndoManager 的 run loop 交互死锁)。V6.14.4 砍, V6.14.10 拿回来。
-    ///   闭包用 `[weak self]` 避免 ContentViewModel 强引用环 (cycle 仍存在
-    ///   undoStack 持 entry, entry 持闭包, 但 self 是 weak → self 释放时闭包失效,
-    ///   undo 调用时不做事不崩)。
+    /// 批量移动到文件夹，并注册可撤销操作。
     func batchMove(to folder: Folder?) {
         let photosToMove = selectedPhotosInVisible
         guard !photosToMove.isEmpty, let modelContext = core?.modelContext else { return }
@@ -84,20 +69,13 @@ extension GridViewModel {
         let count = photosToMove.count
         let folderName = folder?.name ?? Copy.folderNameUnfiledFallback
 
-        // V6.36.3: coalesceId="move" — 1s 内连续 batchMove 合并 (Photos.app 行为)
+        // Coalesce rapid consecutive move operations into one undo step.
         undoManager.registerAction(
             description: Copy.undoMoveToFolder(count, folderName: folderName),
             action: { [weak self] in
                 for photo in photosToMove {
                     photo.folder = folder
                 }
-                // V6.384 (P2 #2 修复 #7): GridViewModel batchMove save 修复
-                //   修复前: photo.folder = folder + modelContext.saveWithLog() 静默, save 失败 0 toast
-                //   修复后: saveWithLog(onError:) + GalleryError.photoFolderMoveFailed(.assign, folderName:...)
-                //   范式: 跟 V6.367 修复 (V6.367 修复 GridViewModel+Rating 修正范式) 1:1
-                //     修复 [weak self] error in self?.core?.present(GalleryError.photoFolderMoveFailed(...))
-                //   folderName: folder?.name ?? Copy.folderNameUnfiledFallback (跟 description 修正)
-                //   修复 0 业务变化: batchMove 业务 0 变化 (folder 修正 + selection = .empty 修正)
                 modelContext.saveWithLog { [weak self] error in
                     self?.core?.present(GalleryError.photoFolderMoveFailed(
                         operation: .assign,
@@ -111,11 +89,6 @@ extension GridViewModel {
                 for (photo, oldFolder) in zip(photosToMove, oldFolders) {
                     photo.folder = oldFolder
                 }
-                // V6.384: batchMove undo 同步修正 — action 修复后, undo 也修正 (对称)
-                //   修复前: photo.folder = oldFolder + modelContext.saveWithLog() 静默
-                //   修复后: saveWithLog(onError:) 发 GalleryError.photoFolderMoveFailed
-                //   范式: undo 修正 action 修正 folderName: nil (恢复到 oldFolder, 修正 original folder name 修正)
-                //   修复 0 业务变化: batchMove undo 业务 0 变化
                 modelContext.saveWithLog { [weak self] error in
                     self?.core?.present(GalleryError.photoFolderMoveFailed(
                         operation: .assign,

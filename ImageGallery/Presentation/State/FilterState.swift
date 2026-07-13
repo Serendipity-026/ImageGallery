@@ -2,7 +2,7 @@
 //  FilterState.swift
 //  ImageGallery
 //
-//  V4.36.x: 工具栏筛选按钮的 4 维筛选配置
+//  工具栏筛选按钮的 4 维筛选配置
 //  - folders / tags / shapes（多选 Set）
 //  - minRating（单值 0-5；0 = 无筛选，1-5 = ≥N 星）
 //
@@ -53,7 +53,7 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         case .tag(let id): tags.remove(id)
         case .shape(let s): shapes.remove(s)
         case .rating: minRating = 0
-        // V6.202: @unknown default 兜底 — 未来 Dimension 加新 case 走 no-op
+        // 未来 Dimension 加新 case 时保持 no-op 兜底。
         @unknown default: break
         }
     }

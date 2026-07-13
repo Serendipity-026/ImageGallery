@@ -2,20 +2,10 @@
 //  SelectionState.swift
 //  ImageGallery
 //
-//  V3.6.52：图片选中状态的值类型——图片网格中"哪些图片被选中"的唯一真相源。
-//
-//  抽离动机（V3.6.52）：
-//  - 之前 ContentView 用 3 个分散 @State（selectedPhoto / selectedIDs / lastSelectedID）
-//    协同表示选中；任意两个字段的清空/设置必须手工同步，5+ 处易遗漏
-//  - SelectionState 之前作为镜像结构藏在 MultiSelectMath.swift 里
-//    （V3.6.30 抽 seam 时留下的），但 ContentView 从未真正落地用它
-//  - 派生状态（singleSelectedID、isMultiSelect、selectedPhotos(in:)）散在
-//    多个 view 里重复算
+//  图片选中状态的值类型，是图片网格中"哪些图片被选中"的唯一真相源。
 //
 //  设计要点：
-//  - 零 SwiftData 依赖——只接 [Photo] 不在结构字段（与 V3.6.28 教训对齐：
-//    避免在纯值类型 seam 里存 @Model 引用，触发 Swift Testing 并行 @MainActor
-//    测试时 SwiftData in-memory 共享状态冲突）
+//  - 零 SwiftData 依赖，只接 [Photo] 不在结构字段。
 //  - 所有方法返回新值（值语义），原值不变——纯函数，可单测
 //  - 与 MultiSelectMath.handleTap 协同：seam 负责"点击事件 → 状态转换"，
 //    本结构负责"派生查询 + 批量操作"，调用方 thin glue
@@ -25,7 +15,7 @@ import Foundation
 
 // MARK: - 值类型
 
-/// V3.6.52：图片选中状态。ContentView 唯一持有 `@State private var selection`。
+/// 图片选中状态。ContentView 唯一持有 `@State private var selection`。
 ///
 /// 三个字段语义：
 /// - `selectedIDs`：多选集合（⌘+点击累积；⇧+点击范围选择；⌘A / 框选全量替换）
@@ -73,7 +63,7 @@ extension SelectionState {
     }
 
     /// 当前单选 ID（最多 1 张时；多选时为 nil）。
-    /// 优先级：selectedIDs.first > selectedPhotoID（保持 V3.6.30 原行为）
+    /// 优先级：selectedIDs.first > selectedPhotoID。
     var singleSelectedID: UUID? {
         selectedIDs.count <= 1 ? (selectedIDs.first ?? selectedPhotoID) : nil
     }
@@ -125,13 +115,9 @@ extension SelectionState {
     }
 }
 
-// MARK: - V6.166.5: 纯函数便捷方法（对齐 SelectionStateTests 期望）
-//   - singlePhoto(in:):  从 photos 查找当前单选对应的 Photo (count<=1 时)
-//   - cleared:           全清空 (值语义, 原 state 不变)
-//   - toggling(_:):      ⌘+点击语义 — 有则删, 无则加; lastSelectedID 始终更新为本次 ID
-//   - removing(_:):      移除指定 ID; 若 ID 命中 lastSelectedID / selectedPhotoID 则连带清空
+// MARK: - 纯函数便捷方法
 extension SelectionState {
-    /// V6.166.5: 单选 photo 查找
+    /// 单选 photo 查找
     /// - selectedIDs.count > 1 (多选) → nil
     /// - selectedIDs.count <= 1 + singleSelectedID 不在 photos → nil
     /// - selectedIDs.count <= 1 + 命中 → 返回对应 Photo
@@ -141,12 +127,12 @@ extension SelectionState {
         return photos.first(where: { $0.id == id })
     }
 
-    /// V6.166.5: 全清空 (值语义, 返回新 struct)
+    /// 全清空 (值语义, 返回新 struct)
     var cleared: SelectionState {
         SelectionState()
     }
 
-    /// V6.166.5: ⌘+点击切换逻辑
+    /// ⌘+点击切换逻辑
     /// - id 在 selectedIDs → 移除
     /// - id 不在 selectedIDs → 加入
     /// - lastSelectedID 始终更新为本次操作的 id (即使被移除也保留作为锚点)
@@ -165,7 +151,7 @@ extension SelectionState {
         )
     }
 
-    /// V6.166.5: 移除指定 ID
+    /// 移除指定 ID
     /// - 从 selectedIDs 删除
     /// - 若 id == lastSelectedID → 清空 lastSelectedID
     /// - 若 id == selectedPhotoID → 清空 selectedPhotoID

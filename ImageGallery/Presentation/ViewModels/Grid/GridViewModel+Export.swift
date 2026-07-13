@@ -2,19 +2,7 @@
 //  GridViewModel+Export.swift
 //  ImageGallery
 //
-//  V6.139.4: 抽 批量导出 (batchExport + runExportPanel + executeExportCopy + uniqueDestinationForBatchExport) → GridViewModel+Export.swift
-//    抽 1 段 (L15-L84, 70 行) — 批量导出业务
-//    含: V6.67 (Q2 god method 拆分) batchExport 主体 + 2 helper (runExportPanel + executeExportCopy)
-//      + 1 helper uniqueDestinationForBatchExport (V6.67 抽, 命名冲突解决)
-//    V6.164 (C21 follow-up): executeExportCopy 失败 toast → core?.present(GalleryError.exportFailed(filename:)) 收口
-//    0 业务逻辑改动, 0 调用方变化
-//
-//  关联字段:
-//    - GridViewModel (主 file + 跨 file extension) — 4 func 是 GridViewModel 成员
-//    - selectedPhotosInVisible (GridViewModel) — 取选中 photo
-//    - Copy.exportPanelTitle (i18n) — 导出 panel 标题
-//    - GalleryError.exportFailed (主 file) — 失败 toast 收口
-//    - NSOpenPanel (AppKit) — runExportPanel 调
+//  Batch export operations for selected photos.
 //
 
 import Foundation
@@ -23,9 +11,7 @@ import SwiftData
 import os
 
 extension GridViewModel {
-    /// 批量导出
-    /// V6.67 (Q2 god method 拆分): 拆成 runExportPanel + executeExportCopy,
-    ///   batchExport 主体从 33 行 → 11 行 (只有 wiring), 2 helper 各 10-15 行
+    /// 批量导出。
     func batchExport() {
         let photosToExport = selectedPhotosInVisible
         guard !photosToExport.isEmpty else { return }
@@ -35,7 +21,7 @@ extension GridViewModel {
         executeExportCopy(photos: photosToExport, destDir: destDir)
     }
 
-    /// V6.67 (Q2): 弹 NSOpenPanel 让用户选导出目录
+    /// 弹 NSOpenPanel 让用户选导出目录。
     /// - 返回 nil 表示用户取消
     /// - canChooseDirectories + canCreateDirectories: macOS 标准 export panel
     private func runExportPanel() -> URL? {
@@ -50,7 +36,7 @@ extension GridViewModel {
         return panel.url
     }
 
-    /// V6.67 (Q2): 实际 copy 文件到 destDir
+    /// 实际 copy 文件到 destDir。
     /// - per-photo try, 失败 toast (单 photo), 成功累计 successCount
     /// - 末尾弹汇总 toast
     private func executeExportCopy(photos: [Photo], destDir: URL) {
@@ -66,10 +52,6 @@ extension GridViewModel {
                 }
                 successCount += 1
             } catch {
-                // V6.164 (C21 follow-up): 导出失败 toast 改 core?.present(GalleryError.exportFailed(filename:)) 收口
-                //   行为等价: .transient → enqueueToast(Copy.exportFailed(filename), .error, .long, nil)
-                //   V6.161 加了 Copy.exportFailed(_:) 但本 file V6.67 仍用硬编码 string — V6.164 顺手切到 i18n 真源
-                //   0 视觉变化 (中文文案一致), 0 业务代码改动
                 core?.present(GalleryError.exportFailed(filename: photo.filename))
             }
         }

@@ -2,16 +2,13 @@
 //  DefaultTimeSource.swift
 //  ImageGallery
 //
-//  V6.299: 导入时默认时间来源 enum
-//   3 选项: exif (EXIF DateTimeOriginal) / createdAt (文件创建时间) / importedAt (导入时间)
-//   rawValue String 存 UserDefaults (跟 SortOption 范式一致)
+//  导入时默认时间来源 enum。
+//  rawValue String 存 UserDefaults。
 //
 //  关联字段:
-//   - UserSettings.defaultTimeSource (V6.299 字段)
-//   - UserDefaultsKeys.defaultTimeSource (V6.299 key)
-//   - LibrarySettingsView (V6.318 合并导入设置)
-//
-//  V6.178.6 范式: enum case 加 @unknown default 兜底 (enum-completeness-scan 守护)
+//   - UserSettings.defaultTimeSource
+//   - UserDefaultsKeys.defaultTimeSource
+//   - LibrarySettingsView
 //
 
 import Foundation
@@ -23,7 +20,7 @@ enum DefaultTimeSource: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    /// V6.299: 默认 exif — 跟 macOS Photos 真版一致, 拍摄时间最准确
+    /// 默认 exif，优先使用拍摄时间。
     static let defaultValue: DefaultTimeSource = .exif
 
     var displayName: String {
@@ -31,7 +28,7 @@ enum DefaultTimeSource: String, CaseIterable, Identifiable, Hashable {
         case .exif:       return Copy.settingsImportTimeSourceEXIF
         case .createdAt:  return Copy.settingsImportTimeSourceCreatedAt
         case .importedAt: return Copy.settingsImportTimeSourceImportedAt
-        // V6.178.6 范式: @unknown default 兜底
+        // @unknown default 兜底。
         @unknown default: return Copy.settingsImportTimeSourceEXIF
         }
     }
