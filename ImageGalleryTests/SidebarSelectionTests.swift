@@ -76,6 +76,8 @@ struct SidebarSelectionTests {
         case .largeFiles: return "largeFiles"
         case .folder: return "folder:skip"  // 简化
         case .tag: return "tag:skip"  // 简化
+        case .albums: return "albums"
+        case .tags: return "tags"
         case .recentlyDeleted: return "recentlyDeleted"  // V3.6 NEW
         case .smartFolder: return "smartFolder:skip"  // P4.1 NEW (跟 ContentView.serializeSelection 同样简化)
         }

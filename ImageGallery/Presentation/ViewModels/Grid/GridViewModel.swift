@@ -158,6 +158,6 @@ final class GridViewModel {
 
 // MARK: - Grid model change notification
 extension Notification.Name {
-    /// 删除/移动/评分等操作后发送；PhotoGridView 监听并触发布局刷新。
+    /// 删除、移动、评分等操作后发送，主网格监听并触发布局刷新。
     static let gridModelDidChange = Notification.Name("gridModelDidChange")
 }

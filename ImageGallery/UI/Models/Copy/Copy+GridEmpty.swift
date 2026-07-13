@@ -14,7 +14,7 @@ extension Copy {
         String.localizedStringWithFormat(String(localized: "thumbnailDragCount", defaultValue: "共 %lld 张"), count)
     }
     static let thumbnailAccessibilityHint = String(localized: "thumbnailAccessibilityHint", defaultValue: "单击切换选中, 双击进入沉浸式查看, 右键显示更多操作")
-    // PhotoGridView grid titles
+    // Main grid titles
     static func gridTitleSearch(_ query: String) -> String {
         String.localizedStringWithFormat(String(localized: "gridTitleSearch", defaultValue: "搜索: %@"), query)
     }

@@ -102,8 +102,8 @@ struct ImageGalleryApp: App {
                     )
                     Self.logger.error("用 in-memory placeholder container 顶替失败 store — 用户可浏览但无法保存")
                 } catch {
-                    // OS-level 完全不可用时的兜底 fatalError。
-                    fatalError("ModelContainer 完全无法初始化: \(String(describing: error))")
+                    // A second in-memory failure is unrecoverable, but must not crash with fatalError.
+                    Self.terminateAfterStoreFailure(error)
                 }
             }
         }
@@ -130,10 +130,20 @@ struct ImageGalleryApp: App {
             Self.logger.warning("用户选择 Continue — 用 placeholder container 继续")
         case .alertThirdButtonReturn:
             // OK — 用户主动选择退出。
-            fatalError("用户选择退出 — ModelContainer 重置后仍失败: \(error.localizedDescription)")
+            Self.terminateAfterStoreFailure(error)
         default:
             break
         }
+    }
+
+    /// Ends the process after all storage recovery options have failed.
+    /// `NSApplication.terminate` can be vetoed by app delegates, so the
+    /// process exit is the final non-crashing fallback for this impossible
+    /// initialization state.
+    private static func terminateAfterStoreFailure(_ error: Error) -> Never {
+        Self.logger.critical("无法创建任何 ModelContainer，终止应用: \(String(describing: error), privacy: .public)")
+        NSApp.terminate(nil)
+        Darwin.exit(EXIT_FAILURE)
     }
 
     /// 时间戳 helper (YYYYMMDD-HHmmss)，用于生成不冲突的备份文件名。

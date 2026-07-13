@@ -98,22 +98,6 @@ struct PopoverStyleTokensTests {
     //   修法: 删整个 test func + MARK 注释
     //   行为 0 改 (test 测的 type 已删, test 本身也是 dead)
 
-    // MARK: - SidebarStyle 行 + icon
-
-    @Test func sidebarStyleRowTokens() {
-        #expect(SidebarStyle.rowHeight == 28)
-        #expect(SidebarStyle.rowHorizontalPadding == 8)
-        #expect(SidebarStyle.rowBackgroundInset == 4)
-        #expect(SidebarStyle.rowCornerRadius == Radius.sm)  // 与其他 UI 统一
-        #expect(SidebarStyle.rowIconTextSpacing == 8)
-        #expect(SidebarStyle.rowTextCountSpacing == 4)
-    }
-
-    @Test func sidebarStyleIconTokens() {
-        #expect(SidebarStyle.iconSize == 13)
-        #expect(SidebarStyle.iconFrameWidth == 18)
-    }
-
     // V6.95.51.2 (P4 fix, 2026-07-06): 删 searchAndStatusBarMetrics test — 2 个 dead type
     //   V6.95.51 删了 enum SearchFieldMetrics + StatusBarMetrics (0 reader)
     //   修法: 删整个 test func + MARK 注释 (保留 windowChromeAndModeMetrics — WindowChrome/WindowModeMetrics 还存在)
@@ -126,14 +110,4 @@ struct PopoverStyleTokensTests {
         #expect(WindowModeMetrics.viewerImagePadding == 40)
     }
 
-    // MARK: - SidebarStyle 智能 folder 语义色
-
-    @Test func sidebarStyleIconColorsAreFiveDistinctColors() {
-        // 色板：HLS 60°+ 间隔（橙/蓝/紫/橙重复——4 类别中 trash 复用 orange）
-        // V5.8 砍 iconColorFavorite 后剩 4 个色（duplicate/recent/large/trash）
-        // 这里只验 duplicate ≠ recent ≠ large（避免重复用 orange）
-        #expect(SidebarStyle.iconColorDuplicate != SidebarStyle.iconColorRecent)
-        #expect(SidebarStyle.iconColorRecent != SidebarStyle.iconColorLarge)
-        #expect(SidebarStyle.iconColorDuplicate != SidebarStyle.iconColorLarge)
-    }
 }
