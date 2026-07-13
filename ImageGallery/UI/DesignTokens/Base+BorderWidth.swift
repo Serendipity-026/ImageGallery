@@ -2,11 +2,7 @@
 //  Base+BorderWidth.swift
 //  DesignTokens
 //
-//  V6.230.1: 抽 enum BorderWidth → 独立 file
-//    - 边框宽度系统: hairline(0.5) / standard(1.5) / selected(2) / focus(4)
-//    - 跟 V6.162.1 Spacing / V6.162.2 Radius / V6.154 Visual 范式一致: 顶层 enum 整块抽到独立 file
-//    - 14 处 lineWidth 字面量收口: 0.5 (6) / 1.5 (3) / 2 (4) / 4 (1)
-//    - 业务 0 改动, 引用方 BorderWidth.hairline / BorderWidth.selected 等不变
+//  边框宽度系统: hairline, standard, selected, focus.
 //
 
 import SwiftUI
@@ -20,7 +16,6 @@ enum BorderWidth {
 
     /// 1.5pt — standard (PhotoThumbnailView cell 描边)
     ///   Photos.app 缩略图 cell 默认描边 (1-1.5pt) — 选中态前的中性态
-    ///   V6.12.9/11: 2pt @ 15% opacity 描边 — 选中态用 selected (2pt), 默认用 standard (1.5pt)
     static let standard: CGFloat = 1.5
 
     /// 2pt — selected (PhotoThumbnailView 选中描边 / BoxSelectionOverlay 框 / Sidebar drop target / MarkupSheet 边框)

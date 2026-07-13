@@ -2,12 +2,8 @@
 //  Typography+ChromeOverlay.swift
 //  DesignTokens
 //
-//  V6.164.1: 从 Typography.swift 抽 chrome 浮层 5 token (L170-L197) 到独立 file.
-//  业务边界: ImmersivePhotoView 浮层专用 (filename / close icon / chevron / index / island icon),
-//  跟 main UI 字号体系区分, 跟 immersiveCount (44pt) / immersiveIndexMono (22pt) 同族.
-//
-//  V6.95.30 (polish P0-3 残部): 之前 6 处 .font(.system(size:N, weight:.X)) 字面量散落 chrome
-//  polish plan P0-3 原文: '保留几个例外: ... token 未覆盖的, 加新 token'
+//  ImmersivePhotoView chrome 浮层专用字体 token.
+//  包含 filename, close icon, chevron, index, island icon.
 //
 
 import SwiftUI

@@ -2,28 +2,13 @@
 //  Copy+Models.swift
 //  ImageGallery
 //
-//  V6.136.3: 抽 Copy 段 V6.37.1 模型枚举 displayName → Copy+Models.swift
-//    跟 V6.41 Copy+Core / V6.136.1 Copy+EmptyState / V6.136.2 Copy+Storage 范式一致
-//    抽 V6.37.1 段 (L46-L104, 59 行) — 模型枚举 (AccentColor / AppearanceMode / PhotoShape
-//    / FontScale / SmartFolderRule / ImportLocation / ThemeMode / ThemeAccent / DateSection) displayName
-//    跟 SwiftData @Model 配对, 业务独立, 35 个 let/func
-//    0 业务逻辑改动, 0 调用方变化 (Copy.accentColorSystem / Copy.dateSectionYearLabel 等直接访问 OK)
-//
-//  关联字段:
-//    - SwiftData @Model enum (AccentColor / AppearanceMode / PhotoShape / FontScale / SmartFolderRule
-//      / ImportLocation / ThemeMode / ThemeAccent / DateSection) — 配对 displayName
-//    - SettingsView — Copy.accentColorSystem / appearanceModeXxx / fontScaleXxx
-//    - SidebarView — Copy.photoShapeXxx
-//    - PhotoGridView — Copy.dateSectionXxxLabel (日期分组)
-//
-//  段范围: L46-L104 (V6.37.1 模型枚举 displayName 段, 59 行, 35 个 let/func)
-//  其他段保留主 file: V6.37.2 详情 / V6.37.3 Settings / V6.37.4-9 全段
+//  Display names for model enums and settings options.
 //
 
 import Foundation
 
 extension Copy {
-    // MARK: - V6.37.1: 模型枚举 displayName
+    // MARK: - 模型枚举 displayName
     // AccentColor — 强调色 9 个 case
     static let accentColorSystem = String(localized: "accentColorSystem", defaultValue: "跟随系统")
     static let accentColorBlue = String(localized: "accentColorBlue", defaultValue: "蓝色")

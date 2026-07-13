@@ -2,18 +2,15 @@
 //  Animation.swift
 //  DesignTokens
 //
-//  V6.101.0 (P1-b): 从 DesignTokens.swift 拆出。
-//  统一动画 token (V3.6.11 NEW), 减少散落 .animation / withAnimation 硬编码 duration。
-//  V6.XX reduceMotion 支持。
+//  统一动画 token, 减少散落 .animation / withAnimation 硬编码 duration.
+//  支持 reduce motion.
 //
 
 import SwiftUI
-// MARK: - 动效（V3.6.11 NEW：统一动画 token；V6.XX reduceMotion）
+// MARK: - 动效
 //
 // 设计原则：
 // - 增加 reduceMotionOverride 标志——系统开启"减少动态效果"时所有 token 返回 nil
-// - V4.0.0: standard / medium 改从 easeInOut → spring
-// - V4.0.0: springGentle 重命名为 interactive
 //
 // 用法：
 // ```
@@ -35,21 +32,13 @@ enum Animations {
     static var medium: Animation? { reduceMotionOverride ? nil : .interactiveSpring }
     /// 弹性 spring：toast 弹出 / 选中 / sidebar 进出
     static var interactive: Animation? { reduceMotionOverride ? nil : .spring(response: 0.35, dampingFraction: 0.85) }
-    /// V4.0.0 兼容别名——旧代码用 springGentle 的地方仍能编译
+    /// 兼容别名, 旧代码用 springGentle 的地方仍能编译.
     static var springGentle: Animation? { interactive }
-    /// V6.95.5 (visual V-3 P2-5): 极快淡入 (100ms) — 缩略图/图片加载完淡入
-    ///   之前 PhotoThumbnailView:315 用 .easeOut(duration: 0.1) 字面量
-    ///   100ms 是 macOS 真版图片淡入标准 (Photos.app / Finder)
+    /// 极快淡入 (100ms), 用于缩略图/图片加载完淡入.
     static var fadeIn: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.1) }
 
-    /// V6.95.7 (visual V-5 T4): toolbar hover 加速 — 100ms interactiveSpring
-    ///   之前 ToolbarButtonStyle 用 Animations.standard (.interactiveSpring 默认 0.18s)
-    ///   鼠标进入 0.18s 后才切 medium weight, 偏慢半拍 — Photos.app 真版 hover ~0.10s 几乎"跟手"
-    ///   interactiveSpring 0.10s / 默认 damping 1.0 (无 overshoot, 跟手无弹跳)
+    /// Toolbar hover uses a faster spring to feel responsive under pointer movement.
     static var toolbarHover: Animation? { reduceMotionOverride ? nil : .interactiveSpring(response: 0.10) }
-    /// V6.95.7: toolbar 按压加速 — 60ms easeOut
-    ///   之前用 Animations.press (50ms easeInOut), 工具栏按压偏 eureka 一点 — Photos 真版极快
-    ///   easeOut (60ms) 比 easeInOut 更适合按压: 立刻响应, 末端减速避免刺眼
+    /// Toolbar press is intentionally very short: immediate response with a soft finish.
     static var toolbarPress: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.06) }
 }
-

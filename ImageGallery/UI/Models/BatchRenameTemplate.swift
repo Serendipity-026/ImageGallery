@@ -2,7 +2,7 @@
 //  BatchRenameTemplate.swift
 //  ImageGallery
 //
-//  P4.2 批量重命名 — 模板 parser + 冲突去重
+//  Batch rename template parser and collision resolver.
 //
 //  设计:
 //  - 纯函数, 无 SwiftUI / SwiftData 依赖 → 独立可测
@@ -10,11 +10,11 @@
 //  - 模板 token: {n} {n:N} (零填充) {originalName}
 //  - 未知 token (如 {foo}) 透传, 不抛错
 //  - 冲突去重: within-batch (reserved set) + on-disk (closure probe) 双层
-//  - 冲突时追加 _1 _2 _3 ... (Photos.app 范式)
+//  - 冲突时追加 _1 _2 _3 ...
 //
-//  不带进 V1 (留 V4.x):
+//  暂不支持:
 //  - {date} {exifDate} {year} {month} {day} {camera} {lens} {iso} 等 Date/EXIF token
-//  - 文件名非法字符 sanitize (/ : 等) — V1 透传, 让 FileManager 失败报 toast
+//  - 文件名非法字符 sanitize (/ : 等) — 透传, 让 FileManager 失败报 toast
 //  - Case-only rename (case-insensitive FS) 优化
 //
 
@@ -25,9 +25,7 @@ enum BatchRenameTemplate {
 
     enum BatchRenameError: Error, Equatable {
         case emptyTemplate
-        // V6.58 (audit P1.4): 9999 个 _N 后缀还不 unique → caller 弹 toast 而非返回 unchecked name
-        //   之前 _10000 fallback 没验证 onDisk, 极端 case (例如已有 9999 个 _1.._9999 文件)
-        //   会返回撞盘名字, 后续 FileManager.moveItem 静默覆盖
+        // 9999 个 _N 后缀还不 unique 时让 caller 弹 toast，而不是返回 unchecked name。
         case tooManyCollisions
     }
 
@@ -37,7 +35,7 @@ enum BatchRenameTemplate {
     /// - Parameters:
     ///   - template: 用户模板字符串
     ///   - index: 1-based 序列号
-    ///   - totalCount: 总照片数 (留 V4.x 给 {total} token 用, V1 不用)
+    ///   - totalCount: 总照片数，保留给后续 token 扩展使用
     ///   - originalFilename: 原始 basename (无扩展名, 由 caller pre-strip)
     /// - Throws: `BatchRenameError.emptyTemplate` 当 trim 后为空
     static func render(
@@ -106,8 +104,6 @@ enum BatchRenameTemplate {
     ///   - onDiskCheck: 给定 fullName (含扩展名) 返回磁盘上是否已存在
     /// - Returns: (最终 baseName, 最终 ext)
     /// - Throws: `BatchRenameError.tooManyCollisions` 当 9999 个 _N 后缀都不 unique 时
-    ///   V6.58 (audit P1.4): 之前 fallback 返回 `_10000` 未验证 onDisk, 极端 case 静默覆盖
-    ///   现在 throw 让 caller (BatchRenameSheet) 弹 toast 通知用户
     static func uniquify(
         baseName: String,
         ext: String,
@@ -129,9 +125,7 @@ enum BatchRenameTemplate {
             }
             counter += 1
         }
-        // V6.58: 抛 .tooManyCollisions 而非 fallback 返回 unchecked name
-        //   - 极端 adversarial state (existingReserved 已有 _1.._9999) 触发
-        //   - 之前 fallback _10000 未验证 onDisk → 静默覆盖风险
+        // 极端 adversarial state (existingReserved 已有 _1.._9999) 时抛错。
         throw BatchRenameError.tooManyCollisions
     }
 
@@ -156,8 +150,7 @@ enum BatchRenameTemplate {
         // pattern: \{ (n|originalName) (?::(\d+))? \}
         //   group 1 永远是 token name (n / originalName)
         //   group 2 是可选 padding (只有 n:N 才有)
-        // V6.67 (Q1 force unwrap cleanup): try! 保留 + 加注释 — literal regex pattern 编译期保证 valid,
-        //   Apple docs 明确推荐 try! literal NSRegularExpression (无 runtime 失败可能)
+        // Literal regex pattern is fixed in source, so construction failure indicates a programmer error.
         return try! NSRegularExpression(pattern: #"\{(n|originalName)(?::(\d+))?\}"#)
     }()
 }

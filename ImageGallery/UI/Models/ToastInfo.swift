@@ -3,11 +3,8 @@
 //  ImageGallery
 //
 //  Toast 通知的数据模型。
-//  V3.5.17：从 ContentView 的 nested struct 提到 top-level。
-//  V5.13：加 id (UUID) + Duration enum + Identifiable，为 Day 4 队列做准备。
-//         自定义 == 忽略 id（UUID 每次 init 变）—— 保持原有 message/type/duration 比对语义。
-//  V6.29.1：加 undoAction 闭包 — 破坏性操作（移到回收站 / 批量删除）可撤回
-//         Photos.app 范式: toast 显示 [撤销] 按钮 + 同步注册 ImageGalleryUndoManager (⌘Z 也能撤销)
+//  自定义 == 忽略 id（UUID 每次 init 变）和 undoAction（闭包不可比），
+//  保持 message/type/duration 比对语义。
 //
 
 import Foundation
@@ -16,7 +13,7 @@ struct ToastInfo: Equatable, Identifiable, Sendable {
     /// Toast 显示时长
     enum Duration: Equatable {
         case short   // 2s
-        case normal  // 2.5s（V4.36.x 默认值）
+        case normal  // 2.5s（默认值）
         case long    // 5s（错误 toast 用 .long 让用户看清）
 
         var seconds: TimeInterval {
@@ -24,7 +21,7 @@ struct ToastInfo: Equatable, Identifiable, Sendable {
             case .short: return 2
             case .normal: return 2.5
             case .long: return 5
-            // V6.183.1: @unknown default 兜底 (V6.178 范式)
+            // Unknown future values fall back to the default duration.
             @unknown default: return 2.5
             }
         }
@@ -34,8 +31,7 @@ struct ToastInfo: Equatable, Identifiable, Sendable {
     let message: String
     let type: ToastView.ToastType
     let duration: Duration
-    /// V6.29.1: 撤销动作闭包 — 同步注册到 ImageGalleryUndoManager (⌘Z 也能撤销)
-    ///   Photos.app 范式: 移到回收站 / 批量删除 等破坏性操作后 toast 显示 [撤销] 按钮
+    /// 撤销动作闭包，用于破坏性操作后的 toast 撤销入口。
     ///   nil = 普通 toast (无撤销入口)
     let undoAction: (() -> Void)?
 

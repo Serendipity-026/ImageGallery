@@ -2,28 +2,13 @@
 //  Copy+SidebarText.swift
 //  ImageGallery
 //
-//  V6.146.3: 抽 Copy 侧栏 + 智能文件夹 段 → Copy+SidebarText.swift
-//    V6.37.4: 侧栏 + 智能文件夹 (37 行, 跟 SidebarView 配对)
-//      - SidebarRow a11y label (sidebarRowShowLabel / sidebarRowHideLabel 2 func, 含 %@ 插值)
-//      - sidebarUnfiled (未整理 sidebar row label)
-//      - smartFolderXxx 30+ let (smart folder name / icon / filter section / empty hint / fallback)
-//    命名说明: 加 Text 后缀区分 Copy+Sidebar (V6.145.4 抽的"侧栏/按钮 + V6.14.3 侧栏 i18n 段" 38 let) — 本 file 是"侧栏 a11y + 智能文件夹" 微文案
-//    之前在 Copy+Settings.swift (跟 8 个 MARK 段同 file, V6.146.1-2 抽走 Detail + SettingsPage)
-//    抽出理由: 侧栏 a11y + 智能文件夹都是"侧栏导航层" — 跟 Detail (V6.146.1) + SettingsPage (V6.146.2) + 选中操作条/Toast/筛选/网格/空态/收尾 (V6.146.4) 主题归类
-//    范式: enum Copy extension (跟 V6.146.1-2 范式一致)
-//    0 业务改动, 0 调用方变化 (Copy.sidebarRowXxx / Copy.sidebarUnfiled / Copy.smartFolderXxx 直接访问 OK)
-//
-//  关联字段:
-//    - Copy enum (Models/UI/Copy.swift)
-//    - SidebarView (Views/Layout/SidebarView.swift) — sidebarRowXxx / sidebarUnfiled 配对
-//    - SmartFolderCreateSheet — smartFolderXxx 配对
-//    - 跟 Copy+Sidebar (V6.145.4 抽的"侧栏/按钮 + V6.14.3 侧栏 i18n 段") 区分: 本 file 偏 a11y + 智能文件夹
+//  Sidebar row accessibility and smart folder copy.
 //
 
 import Foundation
 
 extension Copy {
-    // MARK: - V6.37.4: 侧栏 + 智能文件夹
+    // MARK: - 侧栏 + 智能文件夹
     // SidebarRow — a11y label (含 %@)
     static func sidebarRowShowLabel(_ name: String) -> String {
         String.localizedStringWithFormat(String(localized: "sidebarRowShowLabel", defaultValue: "显示 %@"), name)

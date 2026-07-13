@@ -2,48 +2,37 @@
 //  Typography.swift
 //  DesignTokens
 //
-//  V6.101.0 (P1-b): 从 DesignTokens.swift 拆出。
-//  语义化字体层级 (V3.1 NEW): caption/body/title/... 全 app 统一引用。
-//
-//  V6.164 Typography 拆分史 (3 file, 业务 204 → 130, -36%):
-//  1. Typography.swift (本 file): 头 + enum namespace + 通用 18 token (semantic / 场景 / emptyState / hero / year / detail / date / sectionChevron)
-//  2. +ChromeOverlay.swift (V6.164.1, 39 行): chrome 浮层 5 token — ImmersivePhotoView 浮层专用
-//  3. +Sidebar.swift (V6.164.2, 40 行): sidebar 3 token + V6.78 section header 孤儿注释
+//  语义化字体层级: caption/body/title plus scene-specific display tokens.
 //
 //  设计原则：
 //  - 标题用 .rounded（SF Pro Rounded），更友好亲切
 //  - 数字用 .monospacedDigit()，宽度稳定不抖
-//  - V5.45: 按"场景"扩展 token（不按"权重"）——保证每个视觉场景都有专用 token
-//  - V6.95.3+: 补 5 个 semantic font token — 收口 51 处字面量
+//  - 按"场景"扩展 token, 保证每个视觉场景都有专用 token
 //
 
 import SwiftUI
 
-// MARK: - 字体（V3.1 NEW：语义化字体层级）
+// MARK: - 字体
 enum Typography {
-    /// V6.33.2: 二级标题（多选计数等，比 title 略大）— semantic font
-    ///   Font.title macOS 14+ 默认 22pt medium, 跟 V6.33.1 之前 22pt medium 一致
-    ///   支持 .dynamicTypeSize (V6.33.1 FontScale 注入) — 选 舒适/超大 时自动放大
+    /// 二级标题（多选计数等，比 title 略大）— semantic font
+    /// 支持 Dynamic Type.
     static let title2 = Font.title.weight(.medium)
     /// 面板标题（详情面板、设置面板）— semantic font
-    ///   Font.title2 默认 17pt semibold — 之前 20pt, 略小但支持 Dynamic Type
-    ///   .rounded design 通过 .design(.rounded) 保持 (如果 SwiftUI 提供)
+    /// Font.title2 默认 17pt semibold, 支持 Dynamic Type.
     static let title = Font.title2.weight(.semibold)
     /// 章节小标题 — semantic font
-    ///   Font.headline 默认 13pt semibold — 之前 15pt, 略小
+    /// Font.headline 默认 13pt semibold.
     static let headline = Font.headline
     /// 正文 — semantic font
-    ///   Font.body 默认 13pt — 跟 V6.33.1 之前 13pt 一致
+    /// Font.body 默认 13pt.
     static let body = Font.body
     /// 辅助说明 — semantic font
-    ///   Font.caption 默认 11pt — 跟 V6.33.1 之前 11pt 一致
+    /// Font.caption 默认 11pt.
     static let caption = Font.caption
     /// 数字/计数（等宽）— semantic font + monospacedDigit
     static let captionMono = Font.caption.monospacedDigit()
 
-    // V6.95.3 (visual V-1.0): 补 5 个 semantic font token — 收口 51 处字面量
-    //   之前 .font(.subheadline) / .callout / .title3 / .caption2 / .largeTitle 全走字面量
-    //   现在统一到 Typography.* 收口, 改一处全 app 同步
+    // 常用 semantic font token.
     /// macOS subheadline 默认 12pt regular — FilterPanelView / BatchRenameSheet 等用
     static let subheadline = Font.subheadline
     /// macOS callout 默认 12pt regular — SettingsView 描述 / ToastView 文本用
@@ -54,84 +43,65 @@ enum Typography {
     static let caption2 = Font.caption2
     /// macOS largeTitle 默认 26pt regular — 大标题备用
     static let largeTitle = Font.largeTitle
-    /// V6.95.4 (visual V-2.5): 12pt 半档 — 介于 caption (11pt) 跟 body (13pt) 之间
-    ///   toolbar 进度百分比 / 缩略图 hint / Settings row 描述
-    ///   11pt 在 toolbar 偏小, 13pt 偏大, 12pt 是 macOS 真版 Photos 进度文字尺寸
+    /// 12pt 半档 — 介于 caption (11pt) 跟 body (13pt) 之间.
+    /// 用于 toolbar 进度百分比 / 缩略图 hint / Settings row 描述.
     static let captionPlus = Font.system(size: 12)
     /// 空状态大图标（详情面板 Empty/MultiSelect 的大号 SF Symbol）
     ///   60pt 是装饰性 icon size, 不响应 Dynamic Type (图标不缩放)
     static let emptyStateIcon = Font.system(size: 60, weight: .light)
 
-    // V5.45: 按场景扩展 6 个新 token——之前散落写死 11 处 .system(size: ...) 统一收纳
+    // 场景化 display token.
 
-    /// V5.45 NEW: 整页空态 icon——比 emptyStateIcon 大 1.33x
+    /// 整页空态 icon——比 emptyStateIcon 大 1.33x
     ///   - MainSplitView 整 sidebar 空 / ImmersivePhotoView 沉浸式空
     ///   - 区别于 emptyStateIcon (60pt) 卡片内空态——80pt 视觉上"整页都没东西"
     static let emptyStateIconLarge = Font.system(size: 80, weight: .light)
 
-    /// V5.45 NEW: 沉浸式大数字 (ImmersivePhotoView "1 / 5" 计数)
+    /// 沉浸式大数字 (ImmersivePhotoView "1 / 5" 计数)
     ///   - 等宽数字——翻页时不抖
 
-    /// V6.78: 年份大标题 — semantic font
+    /// 年份大标题 — semantic font
     ///   Photos.app "Years" 视图风格 — 年份是最大视觉锤
-    ///   V6.45 之前 .system(size: 34) 硬编码不响应 Dynamic Type
-    ///   改 .largeTitle.weight(.bold).monospacedDigit() — .largeTitle 是 macOS 大标题 (28pt)
-    ///   + bold + 等宽数字 (翻页时不抖), 自动响应 Dynamic Type
+    ///   .largeTitle + bold + 等宽数字 (翻页时不抖), 自动响应 Dynamic Type
     static let yearTitle = Font.largeTitle.weight(.bold).monospacedDigit()
 
-    /// V5.45 NEW: 详情面板小标签 (DetailView "标签"/"删除" 等字段标题)
-    ///   - 比 caption (11pt) 大 1pt + bold——视觉层级清晰
-    /// V6.33.3: semantic font — .caption.weight(.bold) (11pt bold 替代 12pt bold)
+    /// 详情面板小标签 (DetailView "标签"/"删除" 等字段标题)
     static let detailLabel = Font.caption.weight(.bold)
 
-    /// V5.45 NEW: 日期 caption (cell 下方拍摄日期, masonry 模式)
-    ///   - 同 body 13pt 但 weight: regular——cell 内信息"次要"层级
-    /// V6.33.3: semantic font — .body (跟 body 同 size, 自动响应 Dynamic Type)
+    /// 日期 caption (cell 下方拍摄日期, masonry 模式)
     static let dateCaption = Font.body
 
-    /// V5.45 NEW: 详情面板计数 (DetailView "1 / 5" 切换计数)
-    ///   - 同 title2 (22pt) 但 weight: medium——大但比 title 略轻
-    /// V6.33.3: semantic font — .title2 (22pt macOS 默认), 跟 Typography.title2 一致
+    /// 详情面板计数 (DetailView "1 / 5" 切换计数)
     static let detailCount = Font.title2
 
-    /// V6.12: 沉浸式视图索引计数 (ImmersivePhotoView "1 / 5") (Q11)
+    /// 沉浸式视图索引计数 (ImmersivePhotoView "1 / 5")
     ///   - 20pt (title3) + monospacedDigit()——翻页时数字宽度不抖
     ///   - 区别于 immersiveCount (44pt) 的"翻页箭头"图标——这里专用于小一号索引数字
 
-    /// V6.12: SettingsView 缩略图大小 slider 实时预览图标 (Q13)
+    /// SettingsView 缩略图大小 slider 实时预览图标
     ///   - 100pt SF Symbol "photo" + scaleEffect 0.3..1.0 模拟缩略图大小
 
-    // V6.40 (Polish): 装饰性 icon + form title — 之前 4 处 .system(size: ...) 字面量
+    // 装饰性 icon + form title.
     /// Onboarding 3-card 主图标 — 比 emptyStateIcon (60) 略大
     /// Section 顶部装饰 icon (MarqueeHintView / SmartFolderCreateSheet 等)
     ///   32pt 介于 icon (13-15) 和 hero (64) 之间, 视觉层级清晰
     static let sectionIcon = Font.system(size: 32, weight: .light)
-    /// V6.78 NEW: 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
+    /// 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
     ///   - 11pt semibold + .textCase(.uppercase).tracking(0.8) 调用处加
     ///   - Photos 真版 sidebar section header 风格
-    ///   字号 11pt 来自 L402 注释: "跟 section header 11pt semibold (sidebarSectionHeader) 形成 2pt 字号差"
-    /// V6.97.0 test-fix: 补 static let 定义 (V6.78 注释里提及, V6.95.4 重构时漏了)
     static let sidebarSectionHeader = Font.caption2.weight(.semibold)
-    /// V6.78 NEW: 沉浸式视图索引计数 (ImmersivePhotoView "1 / 5") 配套小号等宽数字
+    /// 沉浸式视图索引计数 (ImmersivePhotoView "1 / 5") 配套小号等宽数字
     ///   - 22pt (跟 detailCount 同号) + monospacedDigit()——翻页数字不抖
     ///   - 区别于 immersiveCount (44pt) 的"翻页箭头"图标
-    ///   字号 22pt 来自 L323 注释: "沉浸式视图索引计数"
-    /// V6.97.0 test-fix: 补 static let 定义
     static let immersiveIndexMono = Font.title2.monospacedDigit()
-    /// V6.78 NEW: 沉浸式视图"翻页箭头"图标 — 44pt
+    /// 沉浸式视图"翻页箭头"图标 — 44pt
     ///   - 区别于 immersiveIndexMono (22pt) 数字
-    ///   字号 44pt 来自 L323/L374 注释
-    /// V6.97.0 test-fix: 补 static let 定义
     static let immersiveCount = Font.system(size: 44, weight: .light)
-    /// V6.78 NEW: 整页 hero icon (SettingsView 缩略图 slider 实时预览) — 100pt
+    /// 整页 hero icon (SettingsView 缩略图 slider 实时预览) — 100pt
     ///   - 100pt SF Symbol "photo" + scaleEffect 0.3..1.0 模拟缩略图大小
-    ///   字号 100pt 来自 L325 注释: "SettingsView 缩略图大小 slider 实时预览图标"
-    /// V6.97.0 test-fix: 补 static let 定义
     static let thumbnailPreview = Font.system(size: 100, weight: .light)
-    /// V6.78 NEW: 整页 hero icon (Onboarding 3-card 主图标) — 64pt
+    /// 整页 hero icon (Onboarding 3-card 主图标) — 64pt
     ///   - 比 emptyStateIcon (60) 略大
-    ///   字号 64pt 来自 L327 注释: "Onboarding 3-card 主图标"
-    /// V6.97.0 test-fix: 补 static let 定义
     static let heroIcon = Font.system(size: 64, weight: .light)
     /// Form/sheet 标题 (SmartFolderCreateSheet "新建智能文件夹" 等)
     ///   用 .title2（22pt macOS 默认）替代写死的 20pt——响应 Dynamic Type
@@ -140,10 +110,8 @@ enum Typography {
     ///   跟 captionMono 区别: captionMono 是 11pt 等宽数字, bodyMono 是 13pt 等宽文字
     static let bodyMono = Font.system(.body, design: .monospaced)
 
-    /// V6.63 (P5.1) + V6.95.19 (V-6 P0 T4): EmptyStateView 圆形 backdrop 内 icon (V6.61 polish 加)
+    /// EmptyStateView 圆形 backdrop 内 icon
     ///   48pt + light weight — 在 100pt 圆形内居中, Photos.app Sonoma+ 风格空状态视觉锤
-    ///   V6.95.19: 56→48 (跟圆形 120→100 同步缩)
-    ///   之前 56/120 偏大, 紧贴 panel 边缘时显"撑满"; 现在 48/100 更 sutil
     ///   跟 heroIcon (64) 同族但更紧凑 (跟圆形 backdrop 大小匹配)
     static let heroBackdropIcon = Font.system(size: 48, weight: .light)
     /// 段头折叠 chevron (12x12 折叠按钮)

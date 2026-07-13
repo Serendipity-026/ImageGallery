@@ -2,7 +2,7 @@
 //  Compat.swift
 //  DesignTokens
 //
-//  V6.101.0: 从 DesignTokens.swift 拆出兼容层 (Palette 重定向到 Surface, App Accent 环境值).
+//  兼容层: Palette 重定向到 Surface, 并提供 App Accent 环境值.
 //
 
 import SwiftUI
@@ -14,7 +14,7 @@ import AppKit
 enum Palette {
     // 背景层级
     static let cellBackground = Surface.elevated
-    // V3.6.14: 暗色下用 NSColor.quaternaryLabelColor 系统色（自动适配）
+    // 暗色下用 NSColor.quaternaryLabelColor 系统色自动适配.
     static let cellEmpty = Color(nsColor: .quaternaryLabelColor)
     static let cellFilled = Color(nsColor: .quaternaryLabelColor).opacity(0.7)
 
@@ -22,11 +22,10 @@ enum Palette {
     static let destructive = Surface.destructive
 }
 
-// MARK: - App Accent（V3.5.x 引入：可主题化的应用强调色）
+// MARK: - App Accent
 //
 // 设计意图：让占位/装饰性视图引用一个
 // 语义化的"app 强调色"。
-// V3.5.18：用户可在 SettingsView 里切换强调色，setter 重新启用。
 
 private struct AppAccentEnvironmentKey: EnvironmentKey {
     static let defaultValue: Color = .accentColor

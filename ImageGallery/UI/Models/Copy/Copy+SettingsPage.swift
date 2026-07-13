@@ -2,44 +2,23 @@
 //  Copy+SettingsPage.swift
 //  ImageGallery
 //
-//  V6.146.2: 抽 Copy Settings 真正段 → Copy+SettingsPage.swift
-//    V6.37.3: Settings + Onboarding + 快捷键速查 (89 行, 跟 SettingsView / KeyboardShortcutsSheet 配对)
-//      - SettingsCategory 4 case (General / Library / Viewing / Advanced)
-//      - SettingsView 主标题 (settingsTitle)
-//      - GeneralSettingsView (默认排序 + 字体大小 + 默认视图 + 语言)
-//      - AppearanceSettingsView (缩略图大小 + 外观 + 导入 + 导出 + 自动清理 + 强调色)
-//      - AboutSettingsView (应用信息 + 链接 + 版权 + 系统信息)
-//      - MarqueeHintView (onboardingMarqueeTitle 复用) + marqueeCountLabel
-//      - KeyboardShortcutsSheet 6 section 28 entry (File / Edit / View)
-//    之前在 Copy+Settings.swift (跟 8 个 MARK 段同 file, V6.146.1 抽走 Detail)
-//    抽出理由: V6.37.3 89 行独立成 file — 命名"SettingsPage" 跟 Copy+Settings (file 名误导) 区分, 本 file 才是真正 Settings 微文案
-//    范式: enum Copy extension (跟 V6.146.1 范式一致)
-//    0 业务改动, 0 调用方变化 (Copy.settingsXxx / Copy.shortcutsXxx / Copy.onboardingMarqueeTitle / Copy.marqueeCountLabel 直接访问 OK)
-//
-//  关联字段:
-//    - Copy enum (Models/UI/Copy.swift)
-//    - SettingsView (Views/Settings) — settingsTitle / settingsCategoryXxx / settingsXxx 配对
-//    - GeneralSettingsView / AppearanceSettingsView / AccentSettingsView / AboutSettingsView (Views/Settings) — 各 section title/subtitle 配对
-//    - KeyboardShortcutsSheet (Views/Settings) — shortcutsXxx 配对
-//    - MarqueeHintView (Views) — onboardingMarqueeTitle 复用 (V6.70 删 OnboardingView 后保留)
-//    - FilterPopover — marqueeCountLabel 配对 (drag 期间 floating label)
+//  Settings pages, marquee selection, and keyboard shortcut copy.
 //
 
 import Foundation
 
 extension Copy {
-    // MARK: - V6.37.3: Settings + Onboarding + 快捷键速查
+    // MARK: - Settings + Marquee + 快捷键速查
     // SettingsCategory enum 4 case (.library 用 Term.library)
     static let settingsCategoryGeneral = String(localized: "settingsCategoryGeneral", defaultValue: "通用")
     // SettingsView 主视图
     static let settingsTitle = String(localized: "settingsTitle", defaultValue: "设置")
-    // V6.318: 4 category title/subtitle (import 并入 library, thumbnail 归入 viewing)
     static let settingsCategoryViewing = String(localized: "settingsCategoryViewing", defaultValue: "查看")
     static let settingsCategoryViewingSubtitle = String(localized: "settingsCategoryViewingSubtitle", defaultValue: "缩略图、网格密度与显示偏好")
     static let settingsCategoryAdvanced = String(localized: "settingsCategoryAdvanced", defaultValue: "高级")
     static let settingsCategoryAdvancedSubtitle = String(localized: "settingsCategoryAdvancedSubtitle", defaultValue: "清理缓存、重建索引等维护操作")
 
-    // V6.299: 缩略图分类 8 设置项
+    // MARK: - 缩略图设置项
     static let settingsThumbnailModeTitle = String(localized: "settingsThumbnailModeTitle", defaultValue: "缩略图模式")
     static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "本软件默认使用原始比例缩略图模式")
     static let settingsThumbnailRowHeightTitle = String(localized: "settingsThumbnailRowHeightTitle", defaultValue: "默认行高")
@@ -60,7 +39,7 @@ extension Copy {
     static let settingsThumbnailCacheQualityMedium = String(localized: "settingsThumbnailCacheQualityMedium", defaultValue: "中")
     static let settingsThumbnailCacheQualityHigh = String(localized: "settingsThumbnailCacheQualityHigh", defaultValue: "高")
 
-    // V6.299: 导入分类 4 设置项
+    // MARK: - 导入设置项
     static let settingsImportReadEXIFTitle = String(localized: "settingsImportReadEXIFTitle", defaultValue: "读取 EXIF")
     static let settingsImportReadEXIFSubtitle = String(localized: "settingsImportReadEXIFSubtitle", defaultValue: "导入时读取图片 EXIF 元数据 (拍摄时间、相机、镜头等)。关闭后无法使用 EXIF 时间排序")
     static let settingsImportAutoGenerateTitle = String(localized: "settingsImportAutoGenerateTitle", defaultValue: "导入时生成缩略图")
@@ -73,7 +52,7 @@ extension Copy {
     static let settingsImportTimeSourceCreatedAt = String(localized: "settingsImportTimeSourceCreatedAt", defaultValue: "文件创建时间")
     static let settingsImportTimeSourceImportedAt = String(localized: "settingsImportTimeSourceImportedAt", defaultValue: "导入时间")
 
-    // V6.299: 高级分类 4 action + 通用 header
+    // MARK: - 高级设置项
     static let settingsAdvancedClearCache = String(localized: "settingsAdvancedClearCache", defaultValue: "清理缩略图缓存")
     static let settingsAdvancedClearCacheSubtitle = String(localized: "settingsAdvancedClearCacheSubtitle", defaultValue: "删除所有已生成的缩略图缓存文件。下次打开图片时会重新生成")
     static let settingsAdvancedRebuildThumbs = String(localized: "settingsAdvancedRebuildThumbs", defaultValue: "重建缩略图缓存")
@@ -83,11 +62,10 @@ extension Copy {
     static let settingsAdvancedOpenLogs = String(localized: "settingsAdvancedOpenLogs", defaultValue: "打开日志目录")
     static let settingsAdvancedOpenLogsSubtitle = String(localized: "settingsAdvancedOpenLogsSubtitle", defaultValue: "在 Finder 中显示 app 日志目录, 供 bug 报告时附带")
 
-    // V6.299: 通用 (General) — 简化: 启动默认值 + 默认排序 + 数据位置 + 恢复默认
+    // MARK: - 通用与图库设置项
     static let settingsDefaultStartupViewTitle = String(localized: "settingsDefaultStartupViewTitle", defaultValue: "启动时默认视图")
     static let settingsDefaultStartupViewSubtitle = String(localized: "settingsDefaultStartupViewSubtitle", defaultValue: "app 启动时使用的缩略图布局。仍可通过 View 菜单或 ⌥1/⌥2/⌥3 切换")
 
-    // V6.299: 图库分类 4 设置项 (V6.39.0 既有 + V6.299 扩展)
     static let settingsLibrarySaveLocationTitle = String(localized: "settingsLibrarySaveLocationTitle", defaultValue: "图库保存位置")
     static let settingsLibrarySaveLocationSubtitle = String(localized: "settingsLibrarySaveLocationSubtitle", defaultValue: "新导入图片保存到哪个文件夹。修改后需要重启 app 让部分缓存生效")
     static let settingsLibraryCopyOnImportTitle = String(localized: "settingsLibraryCopyOnImportTitle", defaultValue: "导入时复制原图")
@@ -126,22 +104,13 @@ extension Copy {
     static let settingsAppInfoTitle = String(localized: "settingsAppInfoTitle", defaultValue: "应用信息")
     static let settingsLinksTitle = String(localized: "settingsLinksTitle", defaultValue: "链接")
     static let settingsCopyrightTitle = String(localized: "settingsCopyrightTitle", defaultValue: "版权")
-    // V6.50: About 页 system info section — macOS 版本 + 系统语言
     static let settingsAboutSystemInfoTitle = String(localized: "settingsAboutSystemInfoTitle", defaultValue: "系统信息")
     static let settingsAboutMacOSVersionLabel = String(localized: "settingsAboutMacOSVersionLabel", defaultValue: "macOS 版本")
 
-    // V6.70 (Onboarding removal): 删 12 onboarding* key — OnboardingView 已删
-    //   保留 onboardingMarqueeTitle 复用 (MarqueeHintView.swift:23 用)
-    //   名字仍叫 onboardingMarqueeTitle 是历史原因 (V6.21.0 MarqueeHintView 加时复用)
-    //   改名 marqueeHintTitle 是 future cleanup — 当前跳过避免 xcstrings 14 entry 迁移
+    // MARK: - Marquee selection
     static let onboardingMarqueeTitle = String(localized: "onboardingMarqueeTitle", defaultValue: "拖动鼠标框选多张照片")
-    // V6.95.50: 框选 drag 期间 floating label 文案
-    //   跟 V6.22.9 砍掉的"已选 N 张"区别: drag 实时框内 cell 数量,不是已选状态
-    // V6.95.50 (P0-B): 文案从 "范围内" 改 "已选" — 配合 P0-A cell 实时变色, 视觉跟语义一致
     static let marqueeCountLabel = String(localized: "marqueeCountLabel", defaultValue: "已选")
-    // V6.459 (P4 fix): ⌘ 拖选 badge 文案 — "添加 N 张", 让用户视觉锤"这是追加"
     static let marqueeAddLabel = String(localized: "marqueeAddLabel", defaultValue: "添加")
-    // V6.459 (P4 fix): ⌥ 拖选 badge 文案 — "减选 N 张", 让用户视觉锤"这是减除"
     static let marqueeRemoveLabel = String(localized: "marqueeRemoveLabel", defaultValue: "减选")
 
     // KeyboardShortcutsSheet — ⌘? 速查 6 section 28 entry
@@ -173,11 +142,8 @@ extension Copy {
     static let shortcutsZoomOut = String(localized: "shortcutsZoomOut", defaultValue: "缩小缩略图")
     static let shortcutsResetZoom = String(localized: "shortcutsResetZoom", defaultValue: "重置缩略图大小")
     static let shortcutsOpenSettings = String(localized: "shortcutsOpenSettings", defaultValue: "设置")
-    // V6.64.1 (A11y): toolbar button VoiceOver help 前缀 — "快捷键: ⌘O"
     static let a11yShortcutPrefix = String(localized: "a11yShortcutPrefix", defaultValue: "快捷键")
-    // V6.64.2: Help 菜单 — "在 Finder 中显示崩溃日志" (附给 bug report 用)
     static let helpRevealCrashLogs = String(localized: "helpRevealCrashLogs", defaultValue: "在 Finder 中显示崩溃日志")
-    // V6.64.1 (A11y): "对 X 张照片执行操作" hint — 给 destructive action 用
     static func a11yActionOnSelectedHint(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "a11yActionOnSelectedHint", defaultValue: "对 %lld 张照片执行操作"), count)
     }

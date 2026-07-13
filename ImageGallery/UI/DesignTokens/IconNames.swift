@@ -50,7 +50,7 @@ nonisolated enum IconNames {
     static let docOnDoc = "doc.on.doc"
     /// SF Symbol "doc.text" — 1 处 (CellContextMenu 复制文件名)
     static let docText = "doc.text"
-    /// SF Symbol "chevron.right" — 6+ 处 (Detail nav/CategoryRowView 等)
+    /// SF Symbol "chevron.right" — shared disclosure/navigation affordance
     static let chevronRight = "chevron.right"
     /// SF Symbol "chevron.compact.left" — 1 处 (Inspector resize handle)
     static let chevronCompactLeft = "chevron.compact.left"
@@ -74,7 +74,7 @@ nonisolated enum IconNames {
     static let infoCircle = "info.circle"
     /// SF Symbol "chevron.left" — 3+ 处 (Detail nav/Immersive 等)
     static let chevronLeft = "chevron.left"
-    /// SF Symbol "chevron.down" — 3+ 处 (ActiveFilters/CategoryRowView 等)
+    /// SF Symbol "chevron.down" — shared disclosure affordance
     static let chevronDown = "chevron.down"
     /// SF Symbol "exclamationmark.triangle.fill" — 3+ 处 (StorageError/Toast/BatchRename 等)
     static let exclamationmarkTriangleFill = "exclamationmark.triangle.fill"

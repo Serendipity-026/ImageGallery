@@ -2,7 +2,7 @@
 //  AccentColor.swift
 //  ImageGallery
 //
-//  V3.5.D：用户可配置的应用强调色枚举。
+//  User-configurable app accent color options.
 //
 //  设计意图：
 //  - 1 个 "跟随系统" + 8 个预设色 = 9 个 case
@@ -30,7 +30,7 @@ enum AccentColor: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// 用户可见的本地化名（SettingsView 中显示，V6.37.1 走 Copy）
+    /// 用户可见的本地化名。
     var displayName: String {
         switch self {
         case .system:   return Copy.accentColorSystem
@@ -42,7 +42,7 @@ enum AccentColor: String, CaseIterable, Identifiable {
         case .yellow:   return Copy.accentColorYellow
         case .green:    return Copy.accentColorGreen
         case .graphite: return Copy.accentColorGraphite
-        // V6.178.7: @unknown default 兜底 — system (defaultValue 范式)
+        // Unknown future values fall back to the persisted default.
         @unknown default: return Copy.accentColorSystem
         }
     }
@@ -60,7 +60,7 @@ enum AccentColor: String, CaseIterable, Identifiable {
         case .yellow:   nsColor = .systemYellow
         case .green:    nsColor = .systemGreen
         case .graphite: nsColor = .systemGray
-        // V6.178.7: @unknown default 兜底 — 走 .systemBlue (跟第一个非 .system case 一致)
+        // Unknown future values use a concrete system color.
         @unknown default: nsColor = .systemBlue
         }
         return Color(nsColor)
