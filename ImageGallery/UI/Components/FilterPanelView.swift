@@ -8,25 +8,25 @@ struct FilterPanelView: View {
     let onClose: () -> Void
 
     private var panelHeight: CGFloat {
-        min(CGFloat(60 + folders.count * 26 + tags.count * 26 + 180), 400)
+        min(CGFloat(52 + folders.count * 24 + tags.count * 24 + 150), 340)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             titleBar
             Divider()
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: Spacing.lg) {
+                VStack(alignment: .leading, spacing: Spacing.md) {
                     foldersSection
                     tagsSection
                     shapesSection
                     ratingSection
                 }
             }
-            .frame(width: 260, height: panelHeight)
+            .frame(width: 240, height: panelHeight)
         }
         .padding(PopoverMetrics.padding)
-        .frame(width: 290)
+        .frame(width: 270)
         .accessibilityLabel("筛选面板")
     }
 
@@ -39,7 +39,8 @@ struct FilterPanelView: View {
                     .buttonStyle(.link).controlSize(.small)
             }
             Button("完成", action: onClose)
-                .buttonStyle(.borderedProminent).controlSize(.small)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
         }
         .padding(.bottom, Spacing.xs)
     }
@@ -91,14 +92,25 @@ struct FilterPanelView: View {
         Group {
             sectionHeader("最低评分")
             HStack(spacing: Spacing.xs) {
-                ForEach(0..<6, id: \.self) { rating in
+                Button {
+                    filterState.minRating = 0
+                } label: {
+                    Text("全部")
+                        .font(Typography.caption)
+                        .foregroundStyle(filterState.minRating == 0 ? Color.accentColor : .secondary)
+                }
+                .buttonStyle(.plain)
+                .help("显示全部评分")
+
+                ForEach(1..<6, id: \.self) { rating in
                     Button {
                         filterState.minRating = filterState.minRating == rating ? 0 : rating
                     } label: {
-                        Image(systemName: rating == 0 ? "circle" : rating <= filterState.minRating ? IconNames.starFill : "star")
+                        Image(systemName: rating <= filterState.minRating ? IconNames.starFill : "star")
                             .foregroundStyle(rating <= filterState.minRating ? .yellow : .secondary)
                     }
                     .buttonStyle(.plain)
+                    .help("显示 \(rating) 星及以上")
                 }
             }
         }
@@ -118,17 +130,17 @@ struct FilterPanelView: View {
     }
 
     private func filterRow(_ title: String, isSelected: Bool, onToggle: @escaping (Bool) -> Void) -> some View {
-        Button {
-            onToggle(!isSelected)
-        } label: {
-            HStack(spacing: Spacing.sm) {
-                Image(systemName: isSelected ? IconNames.checkmarkSquareFill : "square")
-                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                Text(title).font(Typography.body)
-                Spacer()
-            }
-            .contentShape(Rectangle())
+        Toggle(
+            isOn: Binding(
+                get: { isSelected },
+                set: { onToggle($0) }
+            )
+        ) {
+            Text(title)
+                .font(Typography.body)
         }
-        .buttonStyle(.plain)
+        .toggleStyle(.checkbox)
+        .controlSize(.small)
+        .frame(height: 24)
     }
 }

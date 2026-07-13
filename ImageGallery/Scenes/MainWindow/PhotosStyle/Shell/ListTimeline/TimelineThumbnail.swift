@@ -27,6 +27,14 @@ struct TimelineThumbnail: View {
                 Image(nsImage: nsImage)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
+            } else if loadFailed {
+                RoundedRectangle(cornerRadius: Radius.sm)
+                    .fill(Palette.cellEmpty)
+                    .overlay {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(.secondary)
+                            .font(Typography.body)
+                    }
             } else {
                 RoundedRectangle(cornerRadius: Radius.sm)
                     .fill(Palette.cellEmpty)
@@ -73,10 +81,12 @@ struct TimelineThumbnail: View {
         // when the cell is reused for another photo.
         .task(id: photo.id) {
             loadFailed = false
+            loadedImage = nil
             let img = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
                 maxPixelSize: 400
             )
+            guard !Task.isCancelled else { return }
             if img == nil {
                 loadFailed = true
             } else {

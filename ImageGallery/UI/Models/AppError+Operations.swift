@@ -19,6 +19,7 @@ import Foundation
 enum FolderOperation: String, Equatable {
     case create
     case delete
+    case rename
     // V6.388 (P2 #2 修复 #7): folder reorder (拖拽重排) — 跟 create/delete 同范式
     //   SidebarView+CRUD.moveFolders L96 之前走 saveWithLog() 静默, save 失败 0 toast
     //   修复后走 saveWithLog(onError:) + present(GalleryError.folderOperationFailed(operation: .reorder, underlying: err))
@@ -32,6 +33,7 @@ enum FolderOperation: String, Equatable {
 enum TagOperation: String, Equatable {
     case create
     case delete
+    case rename
     // V6.388 (P2 #2 修复 #7): tag reorder (拖拽重排) — 跟 create/delete 同范式
     //   SidebarView+CRUD.moveTags L106 之前走 saveWithLog() 静默, save 失败 0 toast
     //   修复后走 saveWithLog(onError:) + present(GalleryError.tagOperationFailed(operation: .reorder, underlying: err))

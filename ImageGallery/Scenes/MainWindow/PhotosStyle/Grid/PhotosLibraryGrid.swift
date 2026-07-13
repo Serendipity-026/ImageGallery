@@ -1,7 +1,10 @@
+import AppKit
 import SwiftUI
 
 struct PhotosLibraryGrid: View {
-    private static let scrollerGutter: CGFloat = 18
+    private static var scrollerGutter: CGFloat {
+        NSScroller.preferredScrollerStyle == .overlay ? 0 : 18
+    }
 
     let photos: [Photo]
     @Binding var selection: SelectionState
@@ -19,7 +22,7 @@ struct PhotosLibraryGrid: View {
     var body: some View {
         GeometryReader { proxy in
             let metrics = gridMetrics(width: proxy.size.width)
-            LegacyVerticalScrollView {
+            PersistentScrollbarScrollView {
                 LazyVGrid(columns: metrics.columns, alignment: .leading, spacing: metrics.spacing) {
                     ForEach(photos) { photo in
                         PhotosThumbnailCell(

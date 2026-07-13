@@ -61,6 +61,14 @@ struct PhotoListRow: View {
                     Image(nsImage: nsImage)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
+                } else if loadFailed {
+                    RoundedRectangle(cornerRadius: Radius.sm)
+                        .fill(Palette.cellEmpty)
+                        .overlay {
+                            Image(systemName: "exclamationmark.triangle")
+                                .foregroundStyle(.secondary)
+                                .font(Typography.body)
+                        }
                 } else {
                     RoundedRectangle(cornerRadius: Radius.sm)
                         .fill(Palette.cellEmpty)
@@ -127,10 +135,12 @@ struct PhotoListRow: View {
         // the row is reused for a different photo.
         .task(id: photo.id) {
             loadFailed = false
+            loadedImage = nil
             let img = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
                 maxPixelSize: 100
             )
+            guard !Task.isCancelled else { return }
             if img == nil {
                 loadFailed = true
             } else {

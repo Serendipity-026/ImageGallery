@@ -30,8 +30,7 @@ struct PhotosMainWindowView: View {
             onPhotoDoubleTap: onPhotoDoubleTap
         )
         .toolbar {
-            PhotosMainToolbar(
-                searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
+            NativePhotosToolbar(
                 thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
                 sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
                 viewMode: Binding(get: { model.viewMode }, set: { model.viewMode = $0 }),
@@ -43,6 +42,14 @@ struct PhotosMainWindowView: View {
                 isInDuplicatesMode: model.grid.filterDuplicates,
                 actions: .make(for: model)
             )
+        }
+        .searchable(
+            text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
+            placement: .toolbar,
+            prompt: "搜索 #标签 @文件夹 rating:>=4"
+        )
+        .onSubmit(of: .search) {
+            model.grid.recordRecentSearch(model.grid.searchText)
         }
         .overlay(alignment: .top) {
             if let storageError = model.storageErrorMessage {

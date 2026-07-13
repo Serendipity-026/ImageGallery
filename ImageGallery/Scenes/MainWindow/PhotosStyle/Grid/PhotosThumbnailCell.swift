@@ -31,22 +31,24 @@ struct PhotosThumbnailCell: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(photo.filename)
         .accessibilityHint("\(photo.width) × \(photo.height)")
-        .task(id: photo.id) {
-            image = await ImageLoader.loadImageAsync(
+        .task(id: loadKey) {
+            image = nil
+            let loadedImage = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
-                maxPixelSize: max(size * 2, 256),
+                maxPixelSize: loadKey.maxPixelSize,
                 useAsync: useAsyncThumbnail
             )
+            guard !Task.isCancelled else { return }
+            image = loadedImage
         }
-        .onChange(of: size) { _, newSize in
-            Task {
-                image = await ImageLoader.loadImageAsync(
-                    at: photo.fileURL,
-                    maxPixelSize: max(newSize * 2, 256),
-                    useAsync: useAsyncThumbnail
-                )
-            }
-        }
+    }
+
+    private var loadKey: ThumbnailLoadKey {
+        ThumbnailLoadKey(
+            photoID: photo.id,
+            maxPixelSize: max(size * 2, 256),
+            useAsyncThumbnail: useAsyncThumbnail
+        )
     }
 
     private func imageThumbnail(_ image: NSImage) -> some View {
@@ -117,4 +119,10 @@ struct PhotosThumbnailCell: View {
         .padding(.vertical, 3)
         .background(.black.opacity(0.55), in: Capsule())
     }
+}
+
+private struct ThumbnailLoadKey: Hashable {
+    let photoID: UUID
+    let maxPixelSize: CGFloat
+    let useAsyncThumbnail: Bool
 }
