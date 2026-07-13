@@ -2,12 +2,10 @@
 //  AppleScriptCommands+Import.swift
 //  ImageGallery
 //
-//  V6.138.2: 抽 ImportCommand → AppleScriptCommands+Import.swift
-//    抽 Command 2: ImportCommand (.sdef `import` command, 47 行)
-//    AppleScript: tell application "ImageGallery" to import POSIX file "/x/y.jpg"
-//    行为: 调 ContentViewModel.startImport 实际复制文件到 PhotoStorage
-//    桥接: 发 appleScriptImportRequested 通知, ContentView 接收
-//    0 业务逻辑改动, 0 调用方变化
+//  AppleScript `import` command.
+//  AppleScript: tell application "ImageGallery" to import POSIX file "/x/y.jpg"
+//  行为: 调 ContentViewModel.startImport 实际复制文件到 PhotoStorage。
+//  桥接: 发 appleScriptImportRequested 通知，ContentView 接收。
 //
 //  关联字段:
 //    - NSScriptCommand (AppKit) — ImportCommand 父类
@@ -15,7 +13,7 @@
 //    - ContentViewModel.startImport / ContentView 端 — 接收通知
 //
 
-import os  // V6.169: Logger.app
+import os
 import Foundation
 import AppKit
 
@@ -26,7 +24,7 @@ import AppKit
 @objc(ImportCommand)
 nonisolated final class ImportCommand: NSScriptCommand {
     private func _performMain() -> Int {
-        // V6.95.53 (V-8 P4): 缺 directParameter → -1701 parameter missing
+        // 缺 directParameter → -1701 parameter missing。
         guard let directParameter = directParameter else {
             Logger.app.error("V6.95.53: ImportCommand 缺 directParameter")
             setScriptError(.parameterMissing, message: "import command requires a file path or list of files")
@@ -48,8 +46,7 @@ nonisolated final class ImportCommand: NSScriptCommand {
             return []
         }()
 
-        // V6.95.53 (V-8 P4): 检查每个 URL 是否存在, 不存在 → -43 file not found
-        //   跟 OpenCommand 同 pattern
+        // 检查每个 URL 是否存在，不存在 → -43 file not found。
         for url in urls where !FileManager.default.fileExists(atPath: url.path) {
             Logger.app.error("V6.95.53: ImportCommand file not found: \(url.path, privacy: .public)")
             setScriptError(.fileNotFound, message: "File not found: \(url.path)")

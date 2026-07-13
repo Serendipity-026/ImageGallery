@@ -2,21 +2,9 @@
 //  AppleScriptCommands.swift
 //  ImageGallery
 //
-//  V6.138 (V-8 AppleScript 集成): 7 NSScriptCommand 子类 1 file 拆 7 file
-//    V6.95.53 (V-8 P1): NSAppleScript 集成起点
-//    V6.138.1 → +Open.swift (OpenCommand, 51 行)
-//    V6.138.2 → +Import.swift (ImportCommand, 47 行)
-//    V6.138.3 → +SetRating.swift (SetRatingCommand, 49 行)
-//    V6.138.4 → +Select.swift (SelectCommand, 34 行)
-//    V6.138.5 → +Search.swift (SearchCommand, 36 行)
-//    V6.138.6 → +CreateFolder.swift (CreateFolderCommand, 42 行)
-//    V6.138.7 → +AddTag.swift (AddTagCommand, 42 行)
-//    V6.138.7 → 主 file 收口 — 头注释 + 关联字段
+//  Shared AppleScript command infrastructure.
 //
-//  V-8 P1 范围: 7 commands (open / import / set rating / select / search / create folder / add tag)
-//  留 V-8 P2 / V-9:
-//    - photo class (AppleScript get/set properties) — 需 Swift class 标 NSScriptableObject
-//    - .sdef class 描述 (V-8 P1 已写注释, 留 P2 实施)
+//  支持 7 个 commands: open / import / set rating / select / search / create folder / add tag.
 //
 //  桥接策略:
 //    1. .sdef (ImageGallery.sdef) 定义 AppleScript 字典: 7 commands
@@ -24,8 +12,8 @@
 //    3. NSScriptCommand 内部发 NotificationCenter 事件 / UserDefaults 桥接
 //    4. ContentView 已有 handlers 接收, 调 model.grid.X() / model.importVM.X()
 //
-//  主 file 现在: 共享基础设施 — AppleScriptErrorCode enum + NSScriptCommand ext + Notification.Name ext
-//    7 Command 业务类全部抽到 +Xxx file
+//  主 file 只保留共享基础设施：AppleScriptErrorCode enum、NSScriptCommand helper、
+//  Notification.Name bridge。各 Command 业务类放在 +Xxx files。
 //
 //  关联字段:
 //    - 7 Command 业务类 (Views/Services/AppleScriptCommands+{Open,Import,SetRating,Select,Search,CreateFolder,AddTag}.swift)
@@ -37,10 +25,10 @@
 
 import Foundation
 import AppKit
-import os  // V6.22.5 (P-2 batch): Logger.importer / Logger.app
+import os
 
-// MARK: - V6.95.53 (V-8 P4): AppleScript 错误码 (跟 macOS Photos 真版对齐)
-//   7 Command 共享 AppleScriptErrorCode enum
+// MARK: - AppleScript 错误码
+// 7 Command 共享 AppleScriptErrorCode enum。
 // macOS 标准 Apple Event 错误码 (-43 / -1728 / -1701 / -1708 等) + 业务专属错误 (-100 / -101)
 // AppleScript 端 try/catch 可拿到 number + string:
 //   try
@@ -73,37 +61,27 @@ enum AppleScriptErrorCode: Int {
 }
 
 extension NSScriptCommand {
-    /// V6.95.53 (V-8 P4): 统一设错误码 + 错误消息, 然后 return nil
-    ///   AppleScript 端 try/catch 拿到 errNum + errMsg
-    ///   跟 macOS Photos 真版 AppleScript 行为对齐
-    /// V6.462 (Swift 6 escape hatch CLEAN): nonisolated 保留, 内部 MainActor.assumeIsolated
-    ///   修真原因:
-    ///     NSScriptCommand 子类 (SelectCommand 等) 的 performDefaultImplementation() 是 nonisolated override
-    ///     (V6.459.9.5/9.10 CLEAN结果 — Swift 6 拒绝 override 改 @MainActor, 用 nonisolated(unsafe) class + 异步桥)
-    ///     所以 setScriptError 必须保持 nonisolated 才能被 nonisolated override 直接调 (17 site 全部走同步路径, 不走 _performMain 异步桥)
-    ///     但 NSScriptCommand.scriptErrorNumber/String 是 main-actor isolated @objc property (Swift 6 strict mode)
-    ///   修: 保持 nonisolated func, 内部用 MainActor.assumeIsolated 包 self access
-    ///     — NSScriptCommand 契约保证 perform 在 main thread 同步派发, MainActor.assumeIsolated 跟 V6.166.34.7 @MainActor func 等价
-    ///   行为兼容: 0 caller 改动, 0 async 化 (跟原版同步语义等价)
+    /// 统一设置 AppleScript 错误码和错误消息。
+    /// NSScriptCommand performDefaultImplementation 是 nonisolated override；
+    /// AppKit 同步派发在 main thread，因此这里用 MainActor.assumeIsolated 包住
+    /// scriptErrorNumber / scriptErrorString 赋值。
     nonisolated func setScriptError(_ code: AppleScriptErrorCode, message: String) {
         // ObjC NSScriptCommand scriptErrorNumber / scriptErrorString 是 @property,
         //   Swift 桥接为 var — 走 property assignment (不是 setScriptErrorNumber: method)
-        // MainActor.assumeIsolated: 显式声明"我已在 main thread", 让 Swift 6 静态检查通过
+        // MainActor.assumeIsolated: 显式声明"我已在 main thread", 集中隔离 AppKit property 访问
         //   NSScriptCommand 由 AppKit 在 main thread 同步派发 (文档契约), 0 实际跨 actor 风险
         MainActor.assumeIsolated {
-            // swift6-mode-scan: ignore nonisolated_mainactor_access V6.462: MainActor.assumeIsolated 内 self.scriptErrorNumber, AppKit NSScriptCommand 契约保证 main thread 派发, Swift 编译器通过
-            // access-scan: ignore nonisolated_calls_self V6.462: 同上, MainActor.assumeIsolated 内 self access, AppKit NSScriptCommand 契约保证 main thread 派发
+            // swift6-mode-scan: ignore nonisolated_mainactor_access MainActor.assumeIsolated 内 self.scriptErrorNumber, AppKit NSScriptCommand 契约保证 main thread 派发
+            // access-scan: ignore nonisolated_calls_self MainActor.assumeIsolated 内 self access, AppKit NSScriptCommand 契约保证 main thread 派发
             self.scriptErrorNumber = code.rawValue
-            // swift6-mode-scan: ignore nonisolated_mainactor_access V6.462: 同上, self.scriptErrorString
-            // access-scan: ignore nonisolated_calls_self V6.462: 同上, MainActor.assumeIsolated 内 self access
+            // swift6-mode-scan: ignore nonisolated_mainactor_access 同上, self.scriptErrorString
+            // access-scan: ignore nonisolated_calls_self 同上, MainActor.assumeIsolated 内 self access
             self.scriptErrorString = message
         }
     }
 }
 
-// MARK: - Notification.Name 扩展 (V-8 P1)
-//   跟 ImageGalleryApp.swift 已有 extension Notification.Name 同样 pattern
-//   4 个新通知 + 1 个状态共享 key (用 UserDefaults 跟 V-7.5 pendingPhotoId 同 pattern)
+// MARK: - Notification.Name 扩展
 extension Notification.Name {
     /// AppleScript import 通知 — userInfo["urls"]: [URL] (要 import 的文件 URL 列表)
     nonisolated static let appleScriptImportRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptImportRequested")
@@ -121,9 +99,6 @@ extension Notification.Name {
     nonisolated static let appleScriptAddTagRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptAddTagRequested")
 
 }
-
-
-
 
 
 
