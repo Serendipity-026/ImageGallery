@@ -62,7 +62,7 @@ struct LibrarySettingsView: View {
                         settings.importLocationResolvedPath = url.path
                         settings.defaultImportLocation = nil
                     } catch {
-                        Logger.app.error("V6.304 SecurityScopedBookmark.create 失败: \(String(describing: error), privacy: .public)")
+                        Logger.app.error("SecurityScopedBookmark.create 失败: \(String(describing: error), privacy: .public)")
                         settings.defaultImportLocation = url.absoluteString
                     }
                 }

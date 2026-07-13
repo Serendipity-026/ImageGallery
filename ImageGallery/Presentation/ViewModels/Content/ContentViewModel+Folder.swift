@@ -40,7 +40,7 @@ extension ContentViewModel {
         })
         guard saved else { return false }
         sidebarSelection = .folder(folder.id)
-        Logger.app.info("V6.95.53: createFolderFromName \(trimmed, privacy: .public) — success")
+        Logger.app.info("createFolderFromName \(trimmed, privacy: .public) — success")
         return true
     }
 

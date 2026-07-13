@@ -65,7 +65,7 @@ extension ImportViewModel {
             } catch let error as SecurityScopedBookmarkError {
                 handleBookmarkError(error)
             } catch {
-                Logger.app.error("V6.95.2 importLocationBookmark withAccess 抛未预期错误: \(String(describing: error), privacy: .public)")
+                Logger.app.error("importLocationBookmark withAccess 抛未预期错误: \(String(describing: error), privacy: .public)")
             }
         } else if settings.defaultImportLocation != nil {
             // Legacy string without bookmark usually means migration failed; clear and prompt user.
@@ -135,7 +135,7 @@ extension ImportViewModel {
         currentImportTask = Task { @MainActor [weak self] in
             guard let self else { return }
             guard let modelContext = core?.modelContext else {
-                Logger.app.warning("V6.458.3: runImportWithDuplicateCheck modelContext=nil — V6.288 修复后不应再发生")
+                Logger.app.warning("runImportWithDuplicateCheck modelContext=nil — this should not happen")
                 return
             }
             await self.runDuplicateCheckAndImport(modelContext: modelContext, urls: urls)

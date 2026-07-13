@@ -20,10 +20,10 @@ extension UserSettings {
             let resolved = try SecurityScopedBookmark.resolve(data: bookmarkData)
             importLocationResolvedPath = resolved.url.path
             if resolved.isStale {
-                Logger.app.warning("V6.95.2: importLocationBookmark resolve isStale=true, 启动后再由 startImport 清掉")
+                Logger.app.warning("importLocationBookmark resolve isStale=true, 启动后再由 startImport 清掉")
             }
         } catch {
-            Logger.app.warning("V6.95.2: importLocationBookmark 启动 resolve 失败: \(String(describing: error), privacy: .public), 缓存为 nil")
+            Logger.app.warning("importLocationBookmark 启动 resolve 失败: \(String(describing: error), privacy: .public), 缓存为 nil")
             importLocationResolvedPath = nil
         }
     }

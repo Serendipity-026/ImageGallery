@@ -364,7 +364,7 @@ final class UserSettings {
                 importLocationBookmark = bookmark
                 defaults.removeObject(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString)
                 self.defaultImportLocation = nil
-                Logger.app.info("V6.95.2 migration: defaultImportLocation \(legacyString, privacy: .public) → bookmark (legacy 升级成功, security-scoped)")
+                Logger.app.info("defaultImportLocation migration \(legacyString, privacy: .public) → bookmark (legacy 升级成功, security-scoped)")
             } catch {
                 // Fallback: 普通 bookmark (无 .withSecurityScope)。
                 do {
@@ -376,10 +376,10 @@ final class UserSettings {
                     importLocationBookmark = fallbackBookmark
                     defaults.removeObject(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString)
                     self.defaultImportLocation = nil
-                    Logger.app.info("V6.95.2 migration: defaultImportLocation \(legacyString, privacy: .public) → bookmark (legacy 升级成功, 普通 fallback, 跨 launch 失效但当前 session OK)")
+                    Logger.app.info("defaultImportLocation migration \(legacyString, privacy: .public) → bookmark (legacy 升级成功, 普通 fallback, 跨 launch 失效但当前 session OK)")
                 } catch {
                     // 旧路径通常已失效；保留旧 string，让 ImportViewModel 下次导入时清理并提示。
-                    Logger.app.warning("V6.95.2 migration: legacy defaultImportLocation \(legacyString, privacy: .public) 无法升级为 bookmark: \(String(describing: error), privacy: .public)")
+                    Logger.app.warning("legacy defaultImportLocation migration \(legacyString, privacy: .public) 无法升级为 bookmark: \(String(describing: error), privacy: .public)")
                     // init() 启动期无法直接弹 toast，用 @Observable 标志位交给 ContentViewModel。
                     legacyMigrationFailed = true
                 }
