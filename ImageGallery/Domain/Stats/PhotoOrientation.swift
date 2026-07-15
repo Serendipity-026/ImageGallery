@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 /// Wrapper around CGImagePropertyOrientation raw values. Orientation is stored in
 /// the image file metadata, not in SwiftData.
 /// 旋转角度枚举: 90° 增量旋转 + 水平/垂直 flip。
-enum PhotoOrientation: UInt32, CaseIterable {
+enum PhotoOrientation: UInt32, CaseIterable, Sendable {
     case up = 1
     case down = 3
     case left = 8          // 逆时针 90° / 顺时针 270°
@@ -76,7 +76,31 @@ enum PhotoOrientation: UInt32, CaseIterable {
 /// - JPEG/HEIC/PNG 都用 CGImageDestination 重写 (lossy 重编码, 但 JPEG/HEIC 通常不可察觉)
 /// - 旋转后必须 invalidate ThumbnailCache (旧 thumbnail 缓存是旧方向)
 enum PhotoRotationService {
-    static func applyOrientation(_ orientation: PhotoOrientation, to url: URL) -> Bool {
+    struct Request: Sendable {
+        let url: URL
+        let orientation: PhotoOrientation
+    }
+
+    /// Rewrites image metadata and invalidates its thumbnails away from the
+    /// main actor. File writes can be expensive for large JPEG/HEIC files, so
+    /// callers await this batch before touching SwiftData/UI state.
+    nonisolated static func applyOrientations(_ requests: [Request]) async -> [Bool] {
+        let signpost = PerformanceSignposts.beginBatchRotation()
+        defer { PerformanceSignposts.endBatchRotation(signpost) }
+
+        return await Task.detached(priority: .userInitiated) {
+            requests.map { request in
+                guard !Task.isCancelled else { return false }
+                let didApply = applyOrientation(request.orientation, to: request.url)
+                if didApply {
+                    invalidateThumbnail(for: request.url)
+                }
+                return didApply
+            }
+        }.value
+    }
+
+    nonisolated static func applyOrientation(_ orientation: PhotoOrientation, to url: URL) -> Bool {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return false }
         // 确定文件类型 (跟原文件一致)
         guard let utType = UTType(filenameExtension: url.pathExtension.lowercased())?.identifier else { return false }
@@ -102,7 +126,7 @@ enum PhotoRotationService {
     }
 
     /// ThumbnailCache invalidate — 旋转后旧 thumbnail 缓存是旧方向。
-    static func invalidateThumbnail(for url: URL) {
+    nonisolated static func invalidateThumbnail(for url: URL) {
         ThumbnailCache.shared.invalidate(url: url)
     }
 }

@@ -17,47 +17,53 @@ enum ImageLoader {
     /// - 缓存命中：立即返回（实际仍是同步，但通过 async 函数包装让调用方 .task 模式统一）
     /// - 缓存未命中：后台 actor 解码（不阻塞主线程）
     /// - 调用方：PhotoThumbnailView（缩略图滚动懒加载，频繁触发）
-    /// - useAsync 参数保留用于兼容设置；所有未命中解码都在后台线程执行
+    /// - 所有未命中解码都在后台线程执行；UI 不提供同步解码开关，避免
+    ///   用户偏好意外把 ImageIO 工作带回主线程。
     nonisolated static func loadImageAsync(
         at url: URL,
         maxPixelSize: CGFloat,
-        useAsync: Bool = true
+        priority: ThumbnailRequestPriority = .visible,
+        usesDiskCache: Bool = true
     ) async -> NSImage? {
-        // 1. 缓存命中立即返回
-        if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
-            return cached
-        }
-        // 2. 缓存未命中：缩略图解码始终离开调用线程。
-        // 保留 useAsync 参数以兼容现有设置和调用方；同步解码会在主线程
-        // 滚动/重绘期间造成明显卡顿，因此不再走 caller-thread 路径。
-        _ = useAsync
-        let decodeTask: Task<NSImage?, Never> = Task.detached(priority: .utility) {
-            guard !Task.isCancelled else { return nil }
-            if let diskImage = DiskThumbnailCache.shared.image(
-                for: url,
-                maxPixelSize: maxPixelSize
-            ) {
-                guard !Task.isCancelled else { return nil }
-                ThumbnailCache.shared.set(
-                    diskImage,
-                    url: url,
-                    maxPixelSize: maxPixelSize
-                )
-                return diskImage
-            }
-            guard !Task.isCancelled else { return nil }
-            return Self.loadImageSyncInternal(at: url, maxPixelSize: maxPixelSize)
-        }
-        return await withTaskCancellationHandler {
-            await decodeTask.value
-        } onCancel: {
-            decodeTask.cancel()
-        }
+        await ThumbnailRequestPipeline.shared.image(
+            for: url,
+            maxPixelSize: maxPixelSize,
+            priority: priority,
+            usesDiskCache: usesDiskCache
+        )
     }
 
     /// 后台线程同步加载（不经过缓存的内部版本）
     /// 使用 ImageIO URL pipeline，并启用立即缓存以优化同 URL 的多尺寸访问。
-    nonisolated private static func loadImageSyncInternal(at url: URL, maxPixelSize: CGFloat) -> NSImage? {
+    nonisolated static func decodeAndCache(at url: URL, maxPixelSize: CGFloat) -> NSImage? {
+        guard let decoded = decodeImage(at: url, maxPixelSize: maxPixelSize) else {
+            return nil
+        }
+        ThumbnailCache.shared.set(
+            decoded.image,
+            url: url,
+            maxPixelSize: maxPixelSize,
+            cost: decoded.cost
+        )
+        // Persistent thumbnails are intentionally capped at the grid-quality
+        // range. Writing 4K viewer previews as PNG would create large disk
+        // churn without improving the normal grid cache.
+        if maxPixelSize <= 1024 {
+            DiskThumbnailCache.shared.store(decoded.image, for: url, maxPixelSize: maxPixelSize)
+        }
+        return decoded.image
+    }
+
+    /// Decodes a bounded ImageIO representation without choosing a cache.
+    /// The caller owns cache policy, so the full-resolution viewer never puts
+    /// source-sized images into the thumbnail cache.
+    nonisolated static func decodeImage(
+        at url: URL,
+        maxPixelSize: CGFloat
+    ) -> (image: NSImage, cost: Int)? {
+        let signpost = PerformanceSignposts.beginThumbnailDecode()
+        defer { PerformanceSignposts.endThumbnailDecode(signpost) }
+
         // 先区分 file-not-found 和 decode-failed，便于诊断失效引用或不支持格式。
         if !FileManager.default.fileExists(atPath: url.path) {
             Logger.imageIO.error("ImageLoader.loadImageSyncInternal: 文件不存在, url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
@@ -85,14 +91,13 @@ enum ImageLoader {
             width: CGFloat(cgImage.width),
             height: CGFloat(cgImage.height)
         )
+        guard !Task.isCancelled else { return nil }
         let image = NSImage(cgImage: cgImage, size: size)
 
         // 用实际 cgImage 尺寸算 cost，避免 maxPixelSize² 估算偏大影响 NSCache LRU。
         let actualCost = cgImage.width * cgImage.height * 4  // RGBA
-        ThumbnailCache.shared.set(image, url: url, maxPixelSize: maxPixelSize, cost: actualCost)
-        DiskThumbnailCache.shared.store(image, for: url, maxPixelSize: maxPixelSize)
-
-        return image
+        guard !Task.isCancelled else { return nil }
+        return (image, actualCost)
     }
 
     /// Thumbnail warmup：启动后批量预热最近 N 张 thumbnail。
@@ -104,17 +109,44 @@ enum ImageLoader {
     /// - 最多 4 个 in-flight task，避免启动或切换资料库时 CPU/磁盘突刺
     /// - 保留 backpressure，避免大量 URL 一次性堆叠 task 和 file descriptor
     nonisolated static func warmupThumbnails(urls: [URL], maxPixelSize: CGFloat) async {
-        let innerBatchSize = 4
-        let outerBatchSize = innerBatchSize
-        let outerBatches = stride(from: 0, to: urls.count, by: outerBatchSize).map {
-            Array(urls[$0..<min($0 + outerBatchSize, urls.count)])
-        }
-        for outerBatch in outerBatches {
-            await withTaskGroup(of: Void.self) { group in
-                for url in outerBatch {
-                    group.addTask(priority: .utility) {
-                        _ = await Self.loadImageAsync(at: url, maxPixelSize: maxPixelSize)
-                    }
+        await prefetchThumbnails(
+            urls: urls,
+            maxPixelSize: maxPixelSize,
+            priority: .warmup,
+            maximumConcurrentRequests: 4
+        )
+    }
+
+    /// Bounded speculative loading used by the visible-region prefetcher and
+    /// startup warmup. Each request still joins the same pipeline as a visible
+    /// cell, so prefetch never duplicates an active decode.
+    nonisolated static func prefetchThumbnails(
+        urls: [URL],
+        maxPixelSize: CGFloat,
+        priority: ThumbnailRequestPriority = .prefetch,
+        maximumConcurrentRequests: Int
+    ) async {
+        guard !urls.isEmpty, maximumConcurrentRequests > 0 else { return }
+        var iterator = urls.makeIterator()
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<min(maximumConcurrentRequests, urls.count) {
+                guard let url = iterator.next() else { break }
+                group.addTask(priority: priority.taskPriority) {
+                    _ = await Self.loadImageAsync(
+                        at: url,
+                        maxPixelSize: maxPixelSize,
+                        priority: priority
+                    )
+                }
+            }
+            while await group.next() != nil {
+                guard !Task.isCancelled, let url = iterator.next() else { continue }
+                group.addTask(priority: priority.taskPriority) {
+                    _ = await Self.loadImageAsync(
+                        at: url,
+                        maxPixelSize: maxPixelSize,
+                        priority: priority
+                    )
                 }
             }
         }

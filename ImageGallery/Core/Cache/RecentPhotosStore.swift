@@ -62,13 +62,13 @@ final class RecentPhotosStore {
     // MARK: - 持久化
 
     private func load() {
-        let paths = UserDefaults.standard.stringArray(forKey: Self.storageKey) ?? []
+        let paths = AppRuntimeEnvironment.userDefaults().stringArray(forKey: Self.storageKey) ?? []
         urls = paths.compactMap { URL(fileURLWithPath: $0) }
             .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     private func save() {
         let paths = urls.map { $0.path }
-        UserDefaults.standard.set(paths, forKey: Self.storageKey)
+        AppRuntimeEnvironment.userDefaults().set(paths, forKey: Self.storageKey)
     }
 }

@@ -37,7 +37,9 @@ extension GridViewModel {
 
     // Library stats cache invalidates on count or content fingerprint changes.
     private var libraryStatsCurrentKey: Int {
-        allPhotos.count &* (allPhotos.reduce(0) { $0 &+ $1.id.hashValue })
+        var hasher = Hasher()
+        hasher.combine(photoDataRevision)
+        return hasher.finalize()
     }
     var libraryStats: PhotoStatsSnapshot {
         let key = libraryStatsCurrentKey

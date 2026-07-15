@@ -22,7 +22,13 @@ extension ContentView {
             onResetFilters: { model.grid.resetFilters() },
             onCopy: { model.grid.copyToPasteboard() },
             onToggleSortDirection: { model.toggleSortDirection() },
-            onToggleSidebar: { withAnimation(Animations.medium) { model.settings.showSidebar.toggle() } },
+            // NavigationSplitView owns the native sidebar transition. Animating
+            // this binding again makes the detail width step through many
+            // intermediate values, which restarts grid layout work.
+            onToggleSidebar: {
+                PerformanceSignposts.sidebarToggleRequested()
+                model.settings.showSidebar.toggle()
+            },
             onSetRating: { model.grid.batchSetRating($0) },
             onDelete: { model.grid.handleDelete() },
             onPrev: { model.grid.goPrev() },

@@ -27,7 +27,7 @@ import Foundation
 /// - `selectedIDs.count > 1` 时 singleSelectedID 强制为 nil（详情面板对多选隐藏）
 /// - `selectedPhotoID` 独立于 selectedIDs：可以"已选 3 张 + 单选过 photo A 后又
 ///   ⌘+点了 B 触发 selectedPhotoID = nil"的中间态
-struct SelectionState: Equatable, Sendable {
+nonisolated struct SelectionState: Equatable, Sendable {
     var selectedIDs: Set<UUID>
     var lastSelectedID: UUID?
     var selectedPhotoID: UUID?

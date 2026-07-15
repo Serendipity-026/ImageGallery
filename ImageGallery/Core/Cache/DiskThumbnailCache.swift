@@ -9,14 +9,39 @@ import os
 nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     static let shared = DiskThumbnailCache()
 
+    struct Metrics: Sendable, Equatable {
+        let hits: Int
+        let misses: Int
+        let writes: Int
+        let trimmedBytes: Int
+    }
+
+    struct StorageStatus: Sendable, Equatable {
+        let usedBytes: Int
+        let limitBytes: Int
+
+        var utilization: Double {
+            guard limitBytes > 0 else { return 0 }
+            return Double(usedBytes) / Double(limitBytes)
+        }
+    }
+
     private struct TrimState {
         var writesSinceTrim = 0
         var lastTrimDate = Date()
         var isTrimming = false
     }
 
+    private struct Stats {
+        var hits = 0
+        var misses = 0
+        var writes = 0
+        var trimmedBytes = 0
+    }
+
     private let rootDirectory: URL
     private let trimState = OSAllocatedUnfairLock(initialState: TrimState())
+    private let stats = OSAllocatedUnfairLock(initialState: Stats())
     private let fileManager: FileManager
     private let byteLimit: Int
     private let trimWriteInterval = 50
@@ -37,16 +62,22 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     }
 
     func image(for sourceURL: URL, maxPixelSize: CGFloat) -> NSImage? {
+        let signpost = PerformanceSignposts.beginDiskThumbnailRead()
+        defer { PerformanceSignposts.endDiskThumbnailRead(signpost) }
         let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
         guard let image = NSImage(contentsOf: url) else {
+            stats.withLock { $0.misses += 1 }
             try? fileManager.removeItem(at: url)
             return nil
         }
+        stats.withLock { $0.hits += 1 }
         try? fileManager.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
         return image
     }
 
     func store(_ image: NSImage, for sourceURL: URL, maxPixelSize: CGFloat) {
+        let signpost = PerformanceSignposts.beginDiskThumbnailWrite()
+        defer { PerformanceSignposts.endDiskThumbnailWrite(signpost) }
         guard let tiff = image.tiffRepresentation,
               let representation = NSBitmapImageRep(data: tiff),
               let data = representation.representation(using: .png, properties: [:])
@@ -58,6 +89,7 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
                 withIntermediateDirectories: true
             )
             try data.write(to: url, options: .atomic)
+            stats.withLock { $0.writes += 1 }
             trimIfNeededThrottled()
         } catch {
             Logger.imageIO.warning("Disk thumbnail cache write failed: \(error.localizedDescription, privacy: .public)")
@@ -84,6 +116,30 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
             $0.isTrimming = false
         }
         Logger.cache.info("Disk thumbnail cache cleared")
+    }
+
+    /// Cumulative disk-cache activity. This intentionally excludes per-file
+    /// timing so callers can sample it without adding work to scroll paths.
+    var metrics: Metrics {
+        let snapshot = stats.withLock { $0 }
+        return Metrics(
+            hits: snapshot.hits,
+            misses: snapshot.misses,
+            writes: snapshot.writes,
+            trimmedBytes: snapshot.trimmedBytes
+        )
+    }
+
+    /// Explicit maintenance hook for diagnostics and future settings UI.
+    /// Normal writes still use the throttled path below.
+    func trimNow() {
+        trimIfNeeded()
+    }
+
+    /// Explicit (and intentionally non-hot-path) capacity sample for a
+    /// diagnostics screen or a performance run.
+    func storageStatus() -> StorageStatus {
+        StorageStatus(usedBytes: currentUsageBytes(), limitBytes: byteLimit)
     }
 
     private func cacheURL(for sourceURL: URL, maxPixelSize: CGFloat) -> URL {
@@ -128,6 +184,8 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     }
 
     private func trimIfNeeded() {
+        let signpost = PerformanceSignposts.beginDiskThumbnailTrim()
+        defer { PerformanceSignposts.endDiskThumbnailTrim(signpost) }
         guard let enumerator = fileManager.enumerator(
             at: rootDirectory,
             includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]
@@ -152,5 +210,20 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         Logger.cache.info(
             "Disk thumbnail cache trimmed from \(originalTotal, privacy: .public) to \(total, privacy: .public) bytes"
         )
+        let removedBytes = originalTotal - total
+        stats.withLock { $0.trimmedBytes += removedBytes }
+    }
+
+    private func currentUsageBytes() -> Int {
+        guard let enumerator = fileManager.enumerator(
+            at: rootDirectory,
+            includingPropertiesForKeys: [.fileSizeKey]
+        ) else { return 0 }
+        return enumerator.reduce(into: 0) { total, item in
+            guard let url = item as? URL,
+                  let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  values.isRegularFile == true else { return }
+            total += values.fileSize ?? 0
+        }
     }
 }

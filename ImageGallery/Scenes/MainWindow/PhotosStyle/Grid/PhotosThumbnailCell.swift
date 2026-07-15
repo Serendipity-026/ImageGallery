@@ -6,38 +6,56 @@ struct PhotosThumbnailCell: View {
     let size: CGFloat
     let cornerRadius: CGFloat
     let selected: Bool
-    let useAsyncThumbnail: Bool
+    let showFilename: Bool
+    let showRatingBadge: Bool
+    let thumbnailCacheQuality: ThumbnailCacheQuality
+    let thumbnailRefreshToken: UInt
+    let isUnavailable: Bool
     let onDelete: () -> Void
     let onRevealInFinder: () -> Void
+    let onRelink: () -> Void
 
     @State private var image: NSImage?
 
     var body: some View {
-        ZStack {
-            if let image {
-                imageThumbnail(image)
-            } else {
-                placeholderThumbnail
+        VStack(spacing: Spacing.xs) {
+            ZStack {
+                if let image {
+                    imageThumbnail(image)
+                } else {
+                    placeholderThumbnail
+                }
+            }
+            .frame(width: size, height: size)
+
+            if showFilename {
+                Text(photo.filename)
+                    .font(Typography.caption)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(width: size, alignment: .leading)
+                    .accessibilityHidden(true)
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: size, alignment: .topLeading)
         .contentShape(Rectangle())
         .contextMenu {
             PhotosThumbnailContextMenu(
                 onRevealInFinder: onRevealInFinder,
+                onRelink: onRelink,
+                showsRelink: isUnavailable,
                 onDelete: onDelete
             )
         }
         .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("photoCell-\(photo.id.uuidString)")
         .accessibilityLabel(photo.filename)
         .accessibilityValue(selected ? Copy.accessibilitySelected : Copy.accessibilityUnselected)
-        .accessibilityHint("\(photo.width) × \(photo.height)，\(Copy.a11yThumbnailCellHint)")
+        .accessibilityHint(accessibilityHint)
         .task(id: loadKey) {
-            image = nil
             let loadedImage = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
-                maxPixelSize: loadKey.maxPixelSize,
-                useAsync: useAsyncThumbnail
+                maxPixelSize: loadKey.maxPixelSize
             )
             guard !Task.isCancelled else { return }
             image = loadedImage
@@ -47,8 +65,8 @@ struct PhotosThumbnailCell: View {
     private var loadKey: ThumbnailLoadKey {
         ThumbnailLoadKey(
             photoID: photo.id,
-            maxPixelSize: max(size * 2, 256),
-            useAsyncThumbnail: useAsyncThumbnail
+            maxPixelSize: ThumbnailRenderConfiguration.cachePixelSize(quality: thumbnailCacheQuality),
+            refreshToken: thumbnailRefreshToken
         )
     }
 
@@ -68,9 +86,12 @@ struct PhotosThumbnailCell: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if photo.isFavoriteComputed || photo.rating > 0 {
+                if isUnavailable {
+                    unavailableBadge
+                        .padding(LayoutMetrics.thumbnailBadgeInset)
+                } else if showRatingBadge, photo.isFavoriteComputed || photo.rating > 0 {
                     ratingBadge
-                        .padding(6)
+                        .padding(LayoutMetrics.thumbnailBadgeInset)
                 }
             }
             .shadow(color: .black.opacity(0.08), radius: 1, x: 0, y: 0.5)
@@ -92,6 +113,10 @@ struct PhotosThumbnailCell: View {
             if selected {
                 thumbnailShape
                     .strokeBorder(Color.accentColor, lineWidth: 3)
+            }
+            if isUnavailable {
+                unavailableBadge
+                    .padding(LayoutMetrics.thumbnailBadgeInset)
             }
         }
     }
@@ -120,10 +145,24 @@ struct PhotosThumbnailCell: View {
         .padding(.vertical, 3)
         .background(.black.opacity(0.55), in: Capsule())
     }
+
+    private var accessibilityHint: String {
+        let availability = isUnavailable ? "原片不可用，" : ""
+        return "\(photo.width) × \(photo.height)，\(availability)\(Copy.a11yThumbnailCellHint)"
+    }
+
+    private var unavailableBadge: some View {
+        Image(systemName: "exclamationmark.triangle.fill")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(5)
+            .background(.orange.opacity(0.9), in: Circle())
+            .accessibilityLabel("原片不可用")
+    }
 }
 
 private struct ThumbnailLoadKey: Hashable {
     let photoID: UUID
     let maxPixelSize: CGFloat
-    let useAsyncThumbnail: Bool
+    let refreshToken: UInt
 }

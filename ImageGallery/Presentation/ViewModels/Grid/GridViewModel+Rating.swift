@@ -20,6 +20,7 @@ extension GridViewModel {
         BatchSetRatingMath.applyRating(rating, count: photosToRate.count) { index, r in
             photosToRate[index].rating = r
         }
+        invalidatePhotoData()
         modelContext.saveWithLog(onError: { [weak self] error in
             self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .setRating, underlying: error))
         })
@@ -30,6 +31,7 @@ extension GridViewModel {
             for (index, photo) in capturedPhotos.enumerated() where index < capturedOriginals.count {
                 photo.rating = capturedOriginals[index]
             }
+            self.invalidatePhotoData()
             if let modelContext = self.core?.modelContext {
                 modelContext.saveWithLog(onError: { [weak self] error in
                     self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .setRating, underlying: error))

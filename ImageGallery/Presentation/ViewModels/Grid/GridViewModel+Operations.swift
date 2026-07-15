@@ -95,16 +95,22 @@ extension GridViewModel {
             Snapshot(photo: photo, original: original)
         }
 
-        // Photo model state stays on MainActor; file orientation writes go through PhotoRotationService.
-        var successCount = 0
-        for (photo, original) in zip(photos, orientationResults) {
-            let current = original ?? .up
-            let new = clockwise ? current.rotated90Clockwise() : current.rotated90CounterClockwise()
-            if PhotoRotationService.applyOrientation(new, to: photo.fileURL) {
-                PhotoRotationService.invalidateThumbnail(for: photo.fileURL)
-                successCount += 1
-            }
+        // File rewrites and disk-cache invalidation run as one background
+        // batch. MainActor only prepares value requests and updates UI after
+        // the work has completed.
+        let requests = zip(photos, orientationResults).map { photo, original in
+            PhotoRotationService.Request(
+                url: photo.fileURL,
+                orientation: clockwise
+                    ? (original ?? .up).rotated90Clockwise()
+                    : (original ?? .up).rotated90CounterClockwise()
+            )
         }
+        let results = await PhotoRotationService.applyOrientations(requests)
+        let successCount = results.filter { $0 }.count
+        refreshThumbnails(for: zip(photos, results).compactMap { photo, didApply in
+            didApply ? photo.id : nil
+        })
         let message = Copy.toastRotated(successCount)
         enqueueToastHandler(message, successCount == photos.count ? .success : .warning, .normal, nil)
 
@@ -112,14 +118,22 @@ extension GridViewModel {
         let capturedSnapshots = snapshots
         let capturedCount = successCount
         let undo: () -> Void = { [weak self] in
-            guard let self else { return }
-            for snap in capturedSnapshots where snap.original != nil {
-                if let original = snap.original,
-                   PhotoRotationService.applyOrientation(original, to: snap.photo.fileURL) {
-                    PhotoRotationService.invalidateThumbnail(for: snap.photo.fileURL)
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let undoWork = capturedSnapshots.compactMap { snapshot -> (UUID, PhotoRotationService.Request)? in
+                    guard let original = snapshot.original else { return nil }
+                    return (
+                        snapshot.photo.id,
+                        PhotoRotationService.Request(url: snapshot.photo.fileURL, orientation: original)
+                    )
                 }
+                let undoResults = await PhotoRotationService.applyOrientations(undoWork.map(\.1))
+                self.refreshThumbnails(for: zip(undoWork, undoResults).compactMap { work, didApply in
+                    didApply ? work.0 : nil
+                })
+                let restoredCount = undoResults.filter { $0 }.count
+                self.enqueueToastHandler(Copy.toastUndoRotate(restoredCount), .info, .normal, nil)
             }
-            self.enqueueToastHandler(Copy.toastUndoRotate(capturedCount), .info, .normal, nil)
         }
         undoManager.registerUndoOnly(description: Copy.undoRotate(capturedCount), undo: undo, coalesceId: "rotate")
     }

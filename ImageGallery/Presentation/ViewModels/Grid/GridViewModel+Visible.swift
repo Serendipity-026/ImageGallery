@@ -38,12 +38,14 @@ extension GridViewModel {
         cachedVisiblePhotos = computed
         cachedVisibleKey = key
         visibleCacheValid = true
+        visiblePhotosRevision &+= 1
         return computed
     }
 
     /// Cache key for every filter/sort/view input that can affect visible photo output.
     private func visiblePhotosCacheKey() -> Int {
         var hasher = Hasher()
+        hasher.combine(photoDataRevision)
         hasher.combine(allPhotos.count)
         hasher.combine(currentFolder?.id)
         hasher.combine(currentTag?.id)
@@ -62,5 +64,32 @@ extension GridViewModel {
         // Include viewMode defensively in case future modes affect filtering output.
         hasher.combine(core?.viewMode.rawValue)
         return hasher.finalize()
+    }
+
+    /// Replaces the SwiftData query snapshot and invalidates every cache whose
+    /// result is derived from photo metadata.  Keeping this as one operation
+    /// prevents a new snapshot from being paired with an old filtered result.
+    func replaceAllPhotos(_ photos: [Photo]) {
+        allPhotos = photos
+        invalidatePhotoData()
+    }
+
+    /// Invalidates derived photo state after an in-place SwiftData mutation.
+    /// Callers must use this after changing a `Photo` or its folder/tag
+    /// relationships, because those changes retain the same model identity.
+    func invalidatePhotoData() {
+        photoDataRevision &+= 1
+        visibleCacheValid = false
+        selectedInVisibleCacheValid = false
+        resolvedSingleCacheValid = false
+        cachedLibraryStats = nil
+        libraryStatsCacheKey = 0
+    }
+
+    func refreshThumbnails(for photoIDs: [UUID]) {
+        for id in photoIDs {
+            thumbnailRefreshTokens[id, default: 0] &+= 1
+        }
+        thumbnailRefreshRevision &+= 1
     }
 }

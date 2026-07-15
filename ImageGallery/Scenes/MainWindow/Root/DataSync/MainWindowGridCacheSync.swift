@@ -35,8 +35,11 @@ extension View {
         allTags: [Tag]? = nil,
         smartFolders: [SmartFolder]? = nil
     ) {
+        let signpost = PerformanceSignposts.beginGridSnapshotSync()
+        defer { PerformanceSignposts.endGridSnapshotSync(signpost) }
+
         if let allPhotos {
-            model.grid.allPhotos = allPhotos
+            model.grid.replaceAllPhotos(allPhotos)
         }
         if let folders {
             model.grid.folders = folders
@@ -58,9 +61,13 @@ extension View {
         allTags: [Tag],
         smartFolders: [SmartFolder]
     ) -> some View {
-        self
-            .onChange(of: allPhotos) { _, new in
-                Self.syncGridCache(model: model, allPhotos: new)
+        let photoSnapshot = PhotoMetadataSnapshot(photos: allPhotos)
+        return self
+            .onChange(of: photoSnapshot) { _, _ in
+                // `Photo` is a reference model.  Observe a value snapshot so
+                // rating/tag/trash edits invalidate caches even when the
+                // `[Photo]` array keeps the same object identities.
+                Self.syncGridCache(model: model, allPhotos: allPhotos)
             }
             .onChange(of: folders) { _, new in
                 Self.syncGridCache(model: model, folders: new)
@@ -71,5 +78,59 @@ extension View {
             .onChange(of: smartFolders) { _, new in
                 Self.syncGridCache(model: model, smartFolders: new)
             }
+    }
+}
+
+/// Value snapshot for the fields read by filtering, sorting, searching, and
+/// sidebar statistics. It is evaluated only when the root SwiftData view is
+/// updated, rather than on every `visiblePhotos` read.
+private struct PhotoMetadataSnapshot: Equatable {
+    private struct Item: Equatable {
+        struct Tag: Equatable {
+            let id: UUID
+            let name: String
+        }
+
+        let id: UUID
+        let filename: String
+        let fileURL: URL
+        let importedAt: Date
+        let fileSize: Int64
+        let width: Int
+        let height: Int
+        let note: String
+        let folderID: UUID?
+        let folderName: String?
+        let tags: [Tag]
+        let fileHash: String?
+        let sortOrder: Int
+        let rating: Int
+        let trashedAt: Date?
+
+        init(photo: Photo) {
+            id = photo.id
+            filename = photo.filename
+            fileURL = photo.fileURL
+            importedAt = photo.importedAt
+            fileSize = photo.fileSize
+            width = photo.width
+            height = photo.height
+            note = photo.note
+            folderID = photo.folder?.id
+            folderName = photo.folder?.name
+            tags = photo.tags
+                .map { Tag(id: $0.id, name: $0.name) }
+                .sorted { $0.id.uuidString < $1.id.uuidString }
+            fileHash = photo.fileHash
+            sortOrder = photo.sortOrder
+            rating = photo.rating
+            trashedAt = photo.trashedAt
+        }
+    }
+
+    private let items: [Item]
+
+    init(photos: [Photo]) {
+        items = photos.map(Item.init)
     }
 }

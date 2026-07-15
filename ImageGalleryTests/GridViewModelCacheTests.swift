@@ -137,6 +137,56 @@ struct GridViewModelCacheTests {
         #expect(trash.first?.filename == "b.jpg")
     }
 
+    @Test func visiblePhotos_invalidatesAfterInPlacePhotoMetadataChange() {
+        let model = Self.isolatedModel()
+        let photo = makePhoto(filename: "rating.jpg", rating: 1)
+        model.grid.allPhotos = [photo]
+        model.filterState = FilterState(folders: [], tags: [], shapes: [], minRating: 4)
+        #expect(model.grid.visiblePhotos.isEmpty)
+
+        // SwiftData keeps the same Photo reference after a field edit. The
+        // explicit revision must prevent returning the prior empty cache.
+        photo.rating = 5
+        model.grid.invalidatePhotoData()
+        #expect(model.grid.visiblePhotos.map(\.id) == [photo.id])
+    }
+
+    @Test func libraryStatsInvalidatesAfterInPlaceTrashChange() {
+        let model = Self.isolatedModel()
+        let photo = makePhoto(filename: "trash.jpg")
+        model.grid.allPhotos = [photo]
+        #expect(model.grid.libraryStats.inLibraryCount == 1)
+        #expect(model.grid.libraryStats.trashedCount == 0)
+
+        photo.trashedAt = .now
+        model.grid.invalidatePhotoData()
+        #expect(model.grid.libraryStats.inLibraryCount == 0)
+        #expect(model.grid.libraryStats.trashedCount == 1)
+    }
+
+    @Test func thumbnailRefreshOnlyChangesRequestedPhotoToken() {
+        let model = Self.isolatedModel()
+        let first = makePhoto(filename: "first.jpg")
+        let second = makePhoto(filename: "second.jpg")
+
+        model.grid.refreshThumbnails(for: [first.id])
+        #expect(model.grid.thumbnailRefreshTokens[first.id] == 1)
+        #expect(model.grid.thumbnailRefreshTokens[second.id] == nil)
+
+        model.grid.refreshThumbnails(for: [first.id, second.id])
+        #expect(model.grid.thumbnailRefreshTokens[first.id] == 2)
+        #expect(model.grid.thumbnailRefreshTokens[second.id] == 1)
+    }
+
+    @Test func thumbnailRefreshAdvancesContainerRevision() {
+        let model = Self.isolatedModel()
+        let initialRevision = model.grid.thumbnailRefreshRevision
+
+        model.grid.refreshThumbnails(for: [UUID()])
+
+        #expect(model.grid.thumbnailRefreshRevision == initialRevision + 1)
+    }
+
     // MARK: - currentFolder / currentTag / currentSmartFolder cache
 
     @Test func currentFolder_cachesFetchResult() throws {

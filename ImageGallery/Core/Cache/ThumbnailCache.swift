@@ -15,6 +15,17 @@ import AppKit
 import os
 
 nonisolated final class ThumbnailCache: @unchecked Sendable {
+    struct Metrics: Sendable, Equatable {
+        let hits: Int
+        let misses: Int
+        let evictions: Int
+
+        var hitRate: Double {
+            let total = hits + misses
+            return total > 0 ? Double(hits) / Double(total) : 1.0
+        }
+    }
+
     static let shared = ThumbnailCache()
 
     private let cache = NSCache<NSString, NSImage>()
@@ -31,10 +42,23 @@ nonisolated final class ThumbnailCache: @unchecked Sendable {
     // key 用 Int 不用 CGFloat，和 makeKey 端保持一致。
     private let sizeIndexLock = OSAllocatedUnfairLock<[URL: Set<Int>]>(initialState: [:])
 
+    private let memoryPressureSource: DispatchSourceMemoryPressure
+
     private init() {
         cache.totalCostLimit = 400 * 1024 * 1024
         // countLimit 防止大图库多尺寸缓存产生过多 entry。
         cache.countLimit = 1500
+        let source = DispatchSource.makeMemoryPressureSource(
+            eventMask: [.warning, .critical],
+            queue: .global(qos: .utility)
+        )
+        memoryPressureSource = source
+        source.setEventHandler { [weak self] in
+            self?.handleMemoryPressure()
+        }
+        // The source is retained for the app lifetime and works in both the
+        // normal app process and the test host without view-level observers.
+        source.resume()
     }
 
     // MARK: - 公共方法
@@ -93,12 +117,26 @@ nonisolated final class ThumbnailCache: @unchecked Sendable {
         DiskThumbnailCache.shared.clear()
     }
 
+    /// Responds to macOS memory pressure without throwing away the reusable
+    /// on-disk cache. New visible requests can still restore thumbnails from
+    /// disk while speculative in-flight decodes are cancelled.
+    func handleMemoryPressure() {
+        cache.removeAllObjects()
+        sizeIndexLock.withLock { $0.removeAll() }
+        ThumbnailRequestPipeline.shared.cancelSpeculativeRequests()
+        Logger.cache.notice("Thumbnail memory cache released for memory pressure")
+    }
+
     /// 命中率 (0.0 - 1.0) — 累计 hit / (hit + miss), miss==0 时返 1.0 (避免除零)
     ///   可用于 debug menu 显示 "Thumbnail cache hit rate 87%"。
     static var hitRate: Double {
-        let s = ThumbnailCache.shared.statsLock.withLock { $0 }
-        let total = s.hits + s.misses
-        return total > 0 ? Double(s.hits) / Double(total) : 1.0
+        shared.metrics.hitRate
+    }
+
+    /// Cumulative process metrics used by performance baselines and diagnostics.
+    var metrics: Metrics {
+        let stats = statsLock.withLock { $0 }
+        return Metrics(hits: stats.hits, misses: stats.misses, evictions: stats.evicts)
     }
 
     // MARK: - 私有

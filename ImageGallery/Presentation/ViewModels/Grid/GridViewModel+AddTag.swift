@@ -38,6 +38,7 @@ extension GridViewModel {
         }
 
         if addedCount > 0 {
+            invalidatePhotoData()
             modelContext.saveWithLog(onError: { [weak self] error in
                 self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
             })
@@ -57,6 +58,7 @@ extension GridViewModel {
             addedCount += 1
         }
         if addedCount > 0 {
+            invalidatePhotoData()
             modelContext.saveWithLog(onError: { [weak self] error in
                 self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
             })

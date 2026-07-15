@@ -53,25 +53,50 @@ struct PhotosMainContentView: View {
     }
 
     private var gridView: some View {
-        PhotosLibraryGrid(
-            photos: model.grid.visiblePhotos,
-            selection: Binding(get: { model.grid.selection }, set: { model.grid.selection = $0 }),
-            thumbnailSize: model.grid.thumbnailSize,
-            spacing: model.settings.thumbnailSpacing,
-            cornerRadius: model.settings.thumbnailCornerRadius,
-            useAsyncThumbnails: model.settings.asyncThumbnailCache,
-            isDropTargeted: $isDropTargeted,
-            onDrop: onDrop,
-            onTap: { model.grid.handleTap($0) },
-            onDoubleTap: onPhotoDoubleTap,
-            onDelete: { photo in
-                model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                model.grid.handleDelete()
-            },
-            onRevealInFinder: { photo in
-                PhotosFinderRevealAction.reveal(photo.fileURL)
+        let photos = model.grid.visiblePhotos
+        return ZStack {
+            NativePhotosCollectionGrid(
+                photos: photos,
+                selection: Binding(get: { model.grid.selection }, set: { model.grid.selection = $0 }),
+                thumbnailSize: model.grid.thumbnailSize,
+                spacing: model.settings.thumbnailSpacing,
+                cornerRadius: model.settings.thumbnailCornerRadius,
+                showFilename: model.settings.showFilename,
+                showRatingBadge: model.settings.showFavoriteBadge,
+                thumbnailCacheQuality: ThumbnailCacheQuality(rawValue: model.settings.thumbnailCacheQuality) ?? .defaultValue,
+                thumbnailRefreshTokens: model.grid.thumbnailRefreshTokens,
+                thumbnailRefreshRevision: model.grid.thumbnailRefreshRevision,
+                visiblePhotosRevision: model.grid.visiblePhotosRevision,
+                unavailablePhotoIDs: model.unavailablePhotoIDs,
+                isDropTargeted: $isDropTargeted,
+                onDrop: onDrop,
+                onDoubleTap: onPhotoDoubleTap,
+                onDelete: { photo in
+                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
+                    model.grid.handleDelete()
+                },
+                onRevealInFinder: { photo in
+                    PhotosFinderRevealAction.reveal(photo.fileURL)
+                },
+                onRelink: { photo in
+                    model.relinkUnavailablePhoto(photo)
+                }
+            )
+
+            if photos.isEmpty {
+                VStack(spacing: Spacing.md) {
+                    Image(systemName: "photo.on.rectangle.angled")
+                        .font(.system(size: LayoutMetrics.gridEmptyStateIcon))
+                        .foregroundStyle(.tertiary)
+                    Text("没有照片")
+                        .font(.title3.weight(.semibold))
+                    Text("拖入图片或调整筛选条件")
+                        .foregroundStyle(.secondary)
+                }
+                .padding()
+                .allowsHitTesting(false)
             }
-        )
+        }
     }
 
     private func listOrTimelineView(kind: PhotoListOrTimelineKind) -> some View {

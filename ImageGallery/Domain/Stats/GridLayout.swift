@@ -9,7 +9,7 @@
 import Foundation
 import CoreGraphics
 
-struct GridLayout: Equatable, Sendable {
+nonisolated struct GridLayout: Equatable, Sendable {
     let availableWidth: CGFloat
     let rowHeight: CGFloat
     let cellSpacing: CGFloat
@@ -90,7 +90,7 @@ struct GridLayout: Equatable, Sendable {
 
 // MARK: - GridRow (单行 cell 列表)
 /// A rendered grid row. The first cell id provides a stable SwiftUI identity.
-struct GridRow: Identifiable, Equatable, Sendable {
+nonisolated struct GridRow: Identifiable, Equatable, Sendable {
     let id: UUID
     let items: [PhotoGridItem]
     let rowHeight: CGFloat
@@ -111,7 +111,7 @@ struct GridRow: Identifiable, Equatable, Sendable {
 
 // MARK: - PhotoGridItem (单 cell 数据)
 /// Single cell layout data. Named to avoid colliding with SwiftUI.GridItem.
-struct PhotoGridItem: Identifiable, Equatable, Sendable {
+nonisolated struct PhotoGridItem: Identifiable, Equatable, Sendable {
     let id: UUID
     let aspectRatio: CGFloat
     var width: CGFloat  // 由 GridLayout 算出, 测试可传 0

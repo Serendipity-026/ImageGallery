@@ -18,18 +18,38 @@ extension GridViewModel {
         guard count > 0 else { return }
         NotificationCenter.default.post(name: .gridModelDidChange, object: nil)
         let capturedPhoto = photo
-        let undo: () -> Void = { [weak self] in
-            guard let self else { return }
-            guard let modelContext = self.core?.modelContext else { return }
-            RecycleBinService(storage: .shared, modelContext: modelContext).restore(capturedPhoto)
+        let undo: () -> Bool = { [weak self] in
+            guard let self, let modelContext = self.core?.modelContext else { return false }
+            let restored = RecycleBinService(
+                storage: .shared,
+                modelContext: modelContext,
+                onError: { [weak self] error in
+                    self?.core?.present(GalleryError.recycleBinFailed(operation: "restore", underlying: error))
+                }
+            ).restore(capturedPhoto)
+            self.invalidatePhotoData()
+            return restored
         }
-        // 同步: undoManager push + toast undoAction (⌘Z + 点 [撤销] 都能恢复)
-        undoManager.registerUndoOnly(description: Copy.undoDeleteOne, undo: undo)
+        let redo: () -> Bool = { [weak self] in
+            guard let self, let modelContext = self.core?.modelContext else { return false }
+            let recycled = RecycleBinService(
+                storage: .shared,
+                modelContext: modelContext,
+                onError: { [weak self] error in
+                    self?.core?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
+                }
+            ).recycle(capturedPhoto)
+            self.invalidatePhotoData()
+            return recycled
+        }
+        // Toast 和 ⌘Z 必须通过同一个 manager 消费 entry，才能保持 redo 状态一致。
+        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, undo: undo, redo: redo)
+        let manager = undoManager
         enqueueToastHandler(
             Copy.movedToRecycleBin(1, retentionDays: settings.trashRetentionDays),
             .info,
             .normal,
-            undo
+            { [weak manager] in manager?.undo() }
         )
     }
 
@@ -38,26 +58,45 @@ extension GridViewModel {
         // 提前 capture photos (performOnSelectedTrash 会清 selection)
         let photos = selectedPhotosInVisible
         guard !photos.isEmpty else { return }
-        let count = performOnSelectedTrash({ svc, photos in photos.forEach { svc.recycle($0) } })
+        let count = performOnSelectedTrash({ svc, photos in svc.recycle(photos) })
         guard count > 0 else { return }
         NotificationCenter.default.post(name: .gridModelDidChange, object: nil)
         let capturedPhotos = photos
-        let undo: () -> Void = { [weak self] in
-            guard let self else { return }
-            guard let modelContext = self.core?.modelContext else { return }
-            let service = RecycleBinService(storage: .shared, modelContext: modelContext)
-            for photo in capturedPhotos {
-                service.restore(photo)
+        let undo: () -> Bool = { [weak self] in
+            guard let self, let modelContext = self.core?.modelContext else { return false }
+            let restored = RecycleBinService(
+                storage: .shared,
+                modelContext: modelContext,
+                onError: { [weak self] error in
+                    self?.core?.present(GalleryError.recycleBinFailed(operation: "restore", underlying: error))
+                }
+            ).restore(capturedPhotos)
+            self.invalidatePhotoData()
+            if restored {
+                self.enqueueToastHandler(Copy.toastRestored(capturedPhotos.count), .success, .normal, nil)
             }
-            self.enqueueToastHandler(Copy.toastRestored(capturedPhotos.count), .success, .normal, nil)
+            return restored
         }
-        // 同步: undoManager push + toast undoAction
-        undoManager.registerUndoOnly(description: Copy.undoDeleteMany(count), undo: undo)
+        let redo: () -> Bool = { [weak self] in
+            guard let self, let modelContext = self.core?.modelContext else { return false }
+            let recycled = RecycleBinService(
+                storage: .shared,
+                modelContext: modelContext,
+                onError: { [weak self] error in
+                    self?.core?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
+                }
+            ).recycle(capturedPhotos)
+            self.invalidatePhotoData()
+            return recycled
+        }
+        // Toast 和 ⌘Z 必须通过同一个 manager 消费 entry，才能保持 redo 状态一致。
+        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteMany(count), undo: undo, redo: redo)
+        let manager = undoManager
         enqueueToastHandler(
             Copy.toastMovedToRecycleBinCount(count),
             .info,
             .normal,
-            undo
+            { [weak manager] in manager?.undo() }
         )
     }
 
@@ -76,6 +115,7 @@ extension GridViewModel {
                 for photo in photosToMove {
                     photo.folder = folder
                 }
+                self?.invalidatePhotoData()
                 modelContext.saveWithLog { [weak self] error in
                     self?.core?.present(GalleryError.photoFolderMoveFailed(
                         operation: .assign,
@@ -89,6 +129,7 @@ extension GridViewModel {
                 for (photo, oldFolder) in zip(photosToMove, oldFolders) {
                     photo.folder = oldFolder
                 }
+                self?.invalidatePhotoData()
                 modelContext.saveWithLog { [weak self] error in
                     self?.core?.present(GalleryError.photoFolderMoveFailed(
                         operation: .assign,

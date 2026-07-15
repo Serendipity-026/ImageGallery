@@ -123,6 +123,22 @@ final class GridViewModel {
     @ObservationIgnored var cachedVisiblePhotos: [Photo] = []
     @ObservationIgnored var cachedVisibleKey: Int = 0
     @ObservationIgnored var visibleCacheValid: Bool = false
+    /// Changes only when the filtered/sorted grid snapshot is recomputed.
+    /// The grid uses it to refresh its non-observable prefetch configuration.
+    @ObservationIgnored var visiblePhotosRevision: UInt = 0
+
+    /// Monotonically increases whenever photo metadata that affects filtering,
+    /// sorting, selection, or sidebar statistics changes.  SwiftData model
+    /// instances have reference identity, so an array equality check alone
+    /// cannot reliably detect an in-place metadata edit.
+    var photoDataRevision: UInt = 0
+
+    /// Per-photo reload tokens keep a rotation from restarting thumbnail tasks
+    /// for every visible cell while still replacing the edited image promptly.
+    var thumbnailRefreshTokens: [UUID: UInt] = [:]
+    /// A compact observable revision for container update identities. The
+    /// per-photo dictionary remains the leaf-cell reload key.
+    var thumbnailRefreshRevision: UInt = 0
 
     /// resolvedSingle cache；singleSelectedPhoto/currentIndex/canPrev/canNext 使用。
     @ObservationIgnored var cachedResolvedSingle: (photo: Photo, visibleIndex: Int)? = nil
