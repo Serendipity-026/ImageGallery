@@ -29,7 +29,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let layout = NSCollectionViewFlowLayout()
+        let layout = NativePhotoGridFlowLayout()
         layout.scrollDirection = .vertical
 
         let collectionView = NativePhotoCollectionView()
@@ -56,7 +56,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let collectionView = scrollView.documentView as? NSCollectionView,
-              let layout = collectionView.collectionViewLayout as? NSCollectionViewFlowLayout else {
+              let layout = collectionView.collectionViewLayout as? NativePhotoGridFlowLayout else {
             return
         }
         context.coordinator.install(on: collectionView, layout: layout)
@@ -70,7 +70,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         }
 
         private weak var collectionView: NSCollectionView?
-        private weak var layout: NSCollectionViewFlowLayout?
+        private weak var layout: NativePhotoGridFlowLayout?
         private var dataSource: NSCollectionViewDiffableDataSource<Section, UUID>?
         private var photosByID: [UUID: Photo] = [:]
         private var orderedIDs: [UUID] = []
@@ -82,7 +82,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         private var onDrop: (([NSItemProvider]) -> Bool)?
         private var isDropTargeted: Binding<Bool>?
 
-        func install(on collectionView: NSCollectionView, layout: NSCollectionViewFlowLayout) {
+        fileprivate func install(on collectionView: NSCollectionView, layout: NativePhotoGridFlowLayout) {
             guard self.collectionView !== collectionView else { return }
             self.collectionView = collectionView
             self.layout = layout
@@ -154,17 +154,13 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             let cellSize = max(96, min(360, presentation.thumbnailSize))
             let spacing = max(2, min(18, presentation.spacing))
             let labelHeight: CGFloat = presentation.showFilename ? 21 : 0
-            let itemSize = NSSize(width: cellSize, height: cellSize + labelHeight)
-            guard layout.itemSize != itemSize ||
-                    layout.minimumInteritemSpacing != spacing ||
-                    layout.minimumLineSpacing != spacing else {
-                return
-            }
-            layout.itemSize = itemSize
-            layout.minimumInteritemSpacing = spacing
-            layout.minimumLineSpacing = spacing
-            layout.sectionInset = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
-            layout.invalidateLayout()
+            layout.updateGridMetrics(
+                preferredCellWidth: cellSize,
+                minimumCellWidth: 96,
+                labelHeight: labelHeight,
+                spacing: spacing,
+                sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+            )
         }
 
         private func refreshVisibleItems() {
@@ -276,6 +272,111 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             var onRevealInFinder: (Photo) -> Void = { _ in }
             var onRelink: (Photo) -> Void = { _ in }
         }
+    }
+}
+
+/// Keeps the visual grid density stable while a split-view sidebar animates.
+/// A user-selected thumbnail size chooses the column count once. Subsequent
+/// width changes resize the cells inside that count instead of allowing the
+/// flow layout to drop or add a whole column at every threshold.
+nonisolated struct NativePhotoGridColumnPolicy: Equatable, Sendable {
+    private(set) var columnCount: Int?
+
+    mutating func reset() {
+        columnCount = nil
+    }
+
+    mutating func resolve(
+        availableWidth: CGFloat,
+        preferredCellWidth: CGFloat,
+        minimumCellWidth: CGFloat,
+        spacing: CGFloat,
+        horizontalInsets: CGFloat
+    ) -> (columnCount: Int, cellWidth: CGFloat)? {
+        let usableWidth = availableWidth - horizontalInsets
+        guard usableWidth > 0 else { return nil }
+
+        if columnCount == nil {
+            columnCount = max(1, Int((usableWidth + spacing) / (preferredCellWidth + spacing)))
+        }
+
+        var count = columnCount ?? 1
+        while count > 1, cellWidth(for: count, usableWidth: usableWidth, spacing: spacing) < minimumCellWidth {
+            count -= 1
+        }
+        columnCount = count
+        return (count, max(1, cellWidth(for: count, usableWidth: usableWidth, spacing: spacing)))
+    }
+
+    private func cellWidth(for count: Int, usableWidth: CGFloat, spacing: CGFloat) -> CGFloat {
+        (usableWidth - CGFloat(count - 1) * spacing) / CGFloat(count)
+    }
+}
+
+@MainActor
+fileprivate final class NativePhotoGridFlowLayout: NSCollectionViewFlowLayout {
+    private var policy = NativePhotoGridColumnPolicy()
+    private var preferredCellWidth: CGFloat = 200
+    private var minimumCellWidth: CGFloat = 96
+    private var labelHeight: CGFloat = 0
+
+    func updateGridMetrics(
+        preferredCellWidth: CGFloat,
+        minimumCellWidth: CGFloat,
+        labelHeight: CGFloat,
+        spacing: CGFloat,
+        sectionInset: NSEdgeInsets
+    ) {
+        let densityChanged = self.preferredCellWidth != preferredCellWidth ||
+            self.minimumCellWidth != minimumCellWidth ||
+            self.minimumInteritemSpacing != spacing ||
+            !self.sectionInset.matches(sectionInset)
+        let metricsChanged = densityChanged ||
+            self.minimumLineSpacing != spacing ||
+            self.labelHeight != labelHeight
+        guard metricsChanged else { return }
+        self.preferredCellWidth = preferredCellWidth
+        self.minimumCellWidth = minimumCellWidth
+        self.labelHeight = labelHeight
+        self.minimumInteritemSpacing = spacing
+        self.minimumLineSpacing = spacing
+        self.sectionInset = sectionInset
+        if densityChanged {
+            policy.reset()
+        }
+        invalidateLayout()
+    }
+
+    override func prepare() {
+        updateItemSizeForCurrentViewport()
+        super.prepare()
+    }
+
+    override func shouldInvalidateLayout(forBoundsChange newBounds: NSRect) -> Bool {
+        true
+    }
+
+    private func updateItemSizeForCurrentViewport() {
+        guard let collectionView else { return }
+        let viewportWidth = collectionView.enclosingScrollView?.contentView.bounds.width ?? collectionView.bounds.width
+        guard let resolved = policy.resolve(
+            availableWidth: viewportWidth,
+            preferredCellWidth: preferredCellWidth,
+            minimumCellWidth: minimumCellWidth,
+            spacing: minimumInteritemSpacing,
+            horizontalInsets: sectionInset.left + sectionInset.right
+        ) else { return }
+
+        let newSize = NSSize(width: resolved.cellWidth, height: resolved.cellWidth + labelHeight)
+        if itemSize != newSize {
+            itemSize = newSize
+        }
+    }
+}
+
+private extension NSEdgeInsets {
+    func matches(_ other: NSEdgeInsets) -> Bool {
+        top == other.top && left == other.left && bottom == other.bottom && right == other.right
     }
 }
 
