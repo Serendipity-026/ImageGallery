@@ -33,7 +33,7 @@ protocol AppError: Error {
 }
 
 /// Presentation severity used by `ContentViewModel.present(_:)`.
-enum ErrorSeverity: Equatable {
+nonisolated enum ErrorSeverity: Equatable {
     /// 自动消失 (5s 长 toast) — 网络临时失败 / 通用 save 失败
     case transient
     /// 不自动消失 (顶部 banner) — storage 不可用 / 权限丢失

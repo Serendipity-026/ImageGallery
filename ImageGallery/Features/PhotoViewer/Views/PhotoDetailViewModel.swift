@@ -9,9 +9,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
-import ImageIO
 import SwiftUI
-import os
 
 /// 大图查看页业务状态
 @MainActor
@@ -33,6 +31,9 @@ final class PhotoDetailViewModel {
 
     // MARK: - 加载
     var loadedImage: NSImage?
+    /// The photo represented by `loadedImage`; avoids showing a prior photo
+    /// while the current preview is loading.
+    var loadedImagePhotoID: UUID?
     var loadFailed = false
     var loadProgress: Double = 0
     /// Retry token that forces the loading task to rerun.
@@ -127,14 +128,14 @@ extension PhotoDetailViewModel {
 
     /// 放大一步。
     func zoomIn() {
-        let newScale = min(zoomState.scale * 1.25, ZoomController.maxScale)
+        let newScale = min(currentDisplayScale * 1.25, ZoomController.maxScale)
         ZoomController.setMode(.custom, state: &zoomState, customScale: newScale)
         zoomState.lastScale = zoomState.scale
     }
 
     /// 缩小一步, 接近 1x 时回到 fit。
     func zoomOut() {
-        let newScale = max(zoomState.scale / 1.25, ZoomController.minScale)
+        let newScale = max(currentDisplayScale / 1.25, ZoomController.minScale)
         if newScale <= ZoomController.minScale + 0.01 {
             ZoomController.setMode(.fit, state: &zoomState)
         } else {
@@ -143,7 +144,7 @@ extension PhotoDetailViewModel {
         }
     }
 
-    /// 切到 100% 实际大小。
+    /// 切到预览图的 1:1 显示倍率；不会请求相机原图。
     func actualSize() {
         ZoomController.setMode(.actualSize, state: &zoomState)
     }
@@ -177,6 +178,17 @@ extension PhotoDetailViewModel {
         bottomChromeTask?.cancel()
         bottomChromeTask = nil
     }
+
+    private var currentDisplayScale: CGFloat {
+        let intrinsicSize = loadedImage?.size ?? currentPhoto.map {
+            CGSize(width: $0.width, height: $0.height)
+        } ?? .zero
+        return ZoomController.displayScale(
+            for: zoomState,
+            intrinsicSize: intrinsicSize,
+            containerSize: containerSize
+        )
+    }
 }
 
 // MARK: - Loading + Prefetch
@@ -186,40 +198,19 @@ extension PhotoDetailViewModel {
     func loadImageWithProgress(
         at url: URL,
         maxPixelSize: CGFloat,
+        priority: ThumbnailRequestPriority = .visible,
         onProgress: @escaping (Double) -> Void
     ) async -> (NSImage?, Bool) {
-        // 缓存命中立即返回
-        if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
-            return (cached, true)
-        }
-        let decoded: (image: NSImage, cost: Int)? = await Task.detached(priority: .userInitiated) {
-            try? Task.checkCancellation()
-            guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil) else {
-                Self.backgroundImageIOLogger.error("PhotoDetailViewModel.loadImageWithProgress: CGImageSourceCreateWithURL 失败, url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
-                return nil
-            }
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
-            ]
-            guard let cgImage = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) else {
-                Self.backgroundImageIOLogger.error("PhotoDetailViewModel.loadImageWithProgress: CGImageSourceCreateThumbnailAtIndex 失败, url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
-                return nil
-            }
-            let size = NSSize(width: CGFloat(cgImage.width), height: CGFloat(cgImage.height))
-            let image = NSImage(cgImage: cgImage, size: size)
-            let cost = cgImage.width * cgImage.height * 4
-            return (image, cost)
-        }.value
+        let image = await ImageLoader.loadImageAsync(
+            at: url,
+            maxPixelSize: maxPixelSize,
+            priority: priority,
+            usesDiskCache: false
+        )
+        guard !Task.isCancelled, let image else { return (nil, false) }
         onProgress(0.5)
-        guard let decoded else { return (nil, false) }
-        ThumbnailCache.shared.set(decoded.image, url: url, maxPixelSize: maxPixelSize, cost: decoded.cost)
-        return (decoded.image, true)
+        return (image, true)
     }
-
-    // Detached image decoding needs a nonisolated logger.
-    fileprivate nonisolated static let backgroundImageIOLogger = Logger(subsystem: Log.subsystem, category: "imageIO")
 
     /// 后台预加载相邻大图进 ThumbnailCache。只保留一个可取消任务，避免快速切图时堆积解码。
     func prefetchNeighborImages() {
@@ -235,10 +226,11 @@ extension PhotoDetailViewModel {
             guard let self else { return }
             for url in candidates {
                 guard !Task.isCancelled else { return }
-                if ThumbnailCache.shared.get(url: url, maxPixelSize: 4000) != nil { continue }
+                if ThumbnailCache.shared.get(url: url, maxPixelSize: PhotoViewerImageRequest.maxPixelSize) != nil { continue }
                 _ = await self.loadImageWithProgress(
                     at: url,
-                    maxPixelSize: 4000,
+                    maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
+                    priority: .prefetch,
                     onProgress: { _ in }
                 )
             }

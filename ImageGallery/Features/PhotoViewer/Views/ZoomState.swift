@@ -29,7 +29,9 @@ struct ZoomState: Equatable, Sendable {
     var percentText: String {
         let pct = Int((scale * 100).rounded())
         if mode == .fit { return "Fit" }
-        if mode == .actualSize { return "100%" }
+        // This is 1:1 for the bounded browsing preview, never a claim that
+        // the camera original has been decoded at 100% quality.
+        if mode == .actualSize { return "1:1" }
         if pct % 100 == 0 { return "\(pct)%" }
         return "\(pct)%"
     }

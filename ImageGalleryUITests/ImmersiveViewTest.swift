@@ -15,17 +15,14 @@
 //
 //  范式: 跟 V6.145 一致 (SelectionAndDeleteTest/RecycleBinTest/FolderTest)
 //    - BaseUITestCase subclass
-//    - uitestLaunchArguments 注入 -uitest-import-dir (单 sample-photo.png)
+//    - 内嵌 fixture launch argument（单张测试图）
 //    - 不强 assert (sandbox 跑不动 XCUITest 强 assert — 留 user 触发验证)
 //
 
 import XCTest
 
 final class ImmersiveViewTest: BaseUITestCase {
-    override class var uitestLaunchArguments: [String] {
-        guard let testImageURL = findTestImageURL() else { return [] }
-        return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
-    }
+    override class var requiresUITestImportFixture: Bool { true }
 
     /// V6.403: ⌘↩ 进入 immersive + Esc 关闭 (核心入口验证)
     ///   验证:
@@ -34,7 +31,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     ///     - Esc 关闭 → 回到 grid, cell 仍可见
     ///   防 regression: GridViewModel.enterImmersiveFromSelection / onReturn handler 改
     func test_enterImmersiveViaCommandReturn_andDismissWithEscape() throws {
-        // 1 张 sample-photo.png 已 import 进来 (uitestLaunchArguments 已配)
+        // 1 张测试图已通过启动 fixture 导入。
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
 

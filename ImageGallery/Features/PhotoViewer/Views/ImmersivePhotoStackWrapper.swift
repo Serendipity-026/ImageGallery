@@ -62,6 +62,10 @@ struct ImmersivePhotoStackWrapper: View {
                                 set: { newValue in
                                     // currentIndex 改动时同步 NavigationPath.
                                     if let newPhoto = snapshot[safe: newValue] {
+                                        // Keep the root's immersive ID aligned with the
+                                        // photo actually displayed. Toolbar and menu
+                                        // commands resolve their target from this ID.
+                                        immersiveBinding = newPhoto.id
                                         path = NavigationPath([newPhoto.id])
                                     }
                                 }

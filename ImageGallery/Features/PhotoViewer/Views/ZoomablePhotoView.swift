@@ -22,6 +22,8 @@ struct ZoomablePhotoView: View {
     @State private var isDragging = false
     /// 拖拽起点 (用于 .offset 增量)
     @State private var dragStartOffset: CGSize = .zero
+    /// The effective fitted-image scale captured at the beginning of a pinch.
+    @State private var magnificationStartScale: CGFloat?
     /// Retry button hover state.
     @State private var isRetryHovered: Bool = false
 
@@ -77,6 +79,11 @@ struct ZoomablePhotoView: View {
         //         用户滚动 zoom (>1.0) → scaleEffect 放大切图, 跟原行为一致
         let isFitMode = viewModel.zoomState.mode == .fit
         let isActualSizeMode = viewModel.zoomState.mode == .actualSize
+        let displayScale = ZoomController.displayScale(
+            for: viewModel.zoomState,
+            intrinsicSize: intrinsicSize,
+            containerSize: containerSize
+        )
 
         Image(nsImage: image)
             .resizable()
@@ -104,32 +111,42 @@ struct ZoomablePhotoView: View {
             .gesture(
                 MagnificationGesture()
                     .onChanged { value in
+                        if magnificationStartScale == nil {
+                            magnificationStartScale = displayScale
+                        }
                         let newScale = min(
-                            max(viewModel.zoomState.lastScale * value, ZoomController.minScale),
+                            max((magnificationStartScale ?? displayScale) * value, ZoomController.minScale),
                             ZoomController.maxScale
                         )
                         viewModel.zoomState.scale = newScale
                         viewModel.zoomState.mode = newScale > 1.01 ? .custom : .fit
                     }
                     .onEnded { _ in
-                        viewModel.zoomState.lastScale = viewModel.zoomState.scale
+                        magnificationStartScale = nil
+                        let finalDisplayScale = ZoomController.displayScale(
+                            for: viewModel.zoomState,
+                            intrinsicSize: intrinsicSize,
+                            containerSize: containerSize
+                        )
+                        viewModel.zoomState.lastScale = finalDisplayScale
                         // 缩到 1.0 时清 pan
-                        if viewModel.zoomState.scale <= 1.01 {
+                        if finalDisplayScale <= 1.01 {
                             withAnimation(Animations.standard) {
                                 viewModel.zoomState.panOffset = .zero
                             }
                         } else {
                             // pan 边界 clamp
                             withAnimation(Animations.standard) {
-                                let imageDisplaySize = CGSize(
-                                    width: intrinsicSize.width * viewModel.zoomState.scale,
-                                    height: intrinsicSize.height * viewModel.zoomState.scale
+                                let imageDisplaySize = ZoomController.displayedImageSize(
+                                    intrinsicSize: intrinsicSize,
+                                    containerSize: containerSize,
+                                    displayScale: finalDisplayScale
                                 )
                                 viewModel.zoomState.panOffset = ZoomController.clampPan(
                                     offset: viewModel.zoomState.panOffset,
                                     imageDisplaySize: imageDisplaySize,
                                     containerSize: containerSize,
-                                    zoomScale: viewModel.zoomState.scale
+                                    zoomScale: finalDisplayScale
                                 )
                             }
                         }
@@ -139,7 +156,7 @@ struct ZoomablePhotoView: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 5)
                     .onChanged { value in
-                        guard viewModel.zoomState.scale > 1.01 else { return }
+                        guard displayScale > 1.01 else { return }
                         if !isDragging {
                             isDragging = true
                             dragStartOffset = viewModel.zoomState.panOffset
@@ -149,21 +166,16 @@ struct ZoomablePhotoView: View {
                             width: dragStartOffset.width + value.translation.width,
                             height: dragStartOffset.height + value.translation.height
                         )
-                        // Fit mode does not need pan clamp; zoomed modes clamp against displayed image size.
-                        let imageDisplaySize: CGSize
-                        if isFitMode {
-                            imageDisplaySize = .zero
-                        } else {
-                            imageDisplaySize = CGSize(
-                                width: intrinsicSize.width * viewModel.zoomState.scale,
-                                height: intrinsicSize.height * viewModel.zoomState.scale
-                            )
-                        }
+                        let imageDisplaySize = ZoomController.displayedImageSize(
+                            intrinsicSize: intrinsicSize,
+                            containerSize: containerSize,
+                            displayScale: displayScale
+                        )
                         let clamped = ZoomController.clampPan(
                             offset: newOffset,
                             imageDisplaySize: imageDisplaySize,
                             containerSize: containerSize,
-                            zoomScale: viewModel.zoomState.scale
+                            zoomScale: displayScale
                         )
                         viewModel.zoomState.panOffset = clamped
                     }
@@ -176,7 +188,7 @@ struct ZoomablePhotoView: View {
             .onHover { hovering in
                 guard !isDragging else { return }
                 if hovering {
-                    let cursor = ZoomController.cursorForScale(viewModel.zoomState.scale, isDragging: false)
+                    let cursor = ZoomController.cursorForScale(displayScale, isDragging: false)
                     cursor.push()
                 } else {
                     NSCursor.pop()
@@ -270,16 +282,14 @@ struct ZoomablePhotoView: View {
         // actualSize/custom → fit: 清 pan, 居中
         switch viewModel.zoomState.mode {
         case .fit:
-            // 计算 fit scale, 然后切到 .custom 倍率 = (1/fitScale) (即 100% actual size)
-            // 简化: 先切到 .actualSize mode, scale 仍 1.0, percentText 显示 "100%"
-            // 注: 实际上 actualSize 模式 scale 应该 = 1/fitScale 才能显示原像素大小
-            // 这里为了 UX 简洁, 切到 .actualSize 时 scale 设为容器刚好显示原图的 fit 倍率
+            // The viewer always holds a bounded preview, so this is 1:1 of
+            // the decoded preview rather than an implicit request for a camera original.
             let fitScale = ZoomController.fitScale(
-                intrinsicSize: viewModel.currentPhoto.map { CGSize(width: $0.width, height: $0.height) } ?? .zero,
+                intrinsicSize: viewModel.loadedImage?.size ?? .zero,
                 containerSize: viewModel.containerSize
             )
             // 目标 scale = 1/fitScale (例如 fitScale = 0.32 → 目标 scale = 3.125, 这样 image 显示原像素)
-            let targetScale = fitScale > 0 ? min(1 / fitScale, ZoomController.maxScale) : 1.0
+            let targetScale = fitScale > 0 ? 1 / fitScale : 1.0
             var panOffset = viewModel.zoomState.panOffset
             ZoomController.applyZoom(
                 oldZoom: max(viewModel.zoomState.scale, 1.0),
@@ -309,14 +319,19 @@ struct ZoomablePhotoView: View {
         guard let photo = viewModel.currentPhoto else {
             await MainActor.run {
                 viewModel.loadedImage = nil
+                viewModel.loadedImagePhotoID = nil
                 viewModel.loadFailed = false
                 viewModel.loadProgress = 0
             }
             return
         }
 
+        let shouldClearImage = viewModel.loadedImagePhotoID != photo.id
         await MainActor.run {
-            viewModel.loadedImage = nil
+            if shouldClearImage {
+                viewModel.loadedImage = nil
+                viewModel.loadedImagePhotoID = nil
+            }
             viewModel.loadFailed = false
             viewModel.loadProgress = 0
         }
@@ -324,22 +339,30 @@ struct ZoomablePhotoView: View {
         let url = photo.fileURL
         let result = await viewModel.loadImageWithProgress(
             at: url,
-            maxPixelSize: 4000,
+            maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
             onProgress: { @MainActor progress in
                 viewModel.loadProgress = progress
             }
         )
 
+        // `.task(id:)` cancels stale work, but a shared decode can still
+        // finish after that cancellation. Never publish an image for a photo
+        // that is no longer selected.
+        guard !Task.isCancelled,
+              viewModel.currentPhotoID == photo.id else { return }
+
         await MainActor.run {
             if let image = result.0 {
                 viewModel.loadedImage = image
+                viewModel.loadedImagePhotoID = photo.id
                 viewModel.loadProgress = 1.0
-            } else {
+            } else if viewModel.loadedImage == nil {
                 viewModel.loadFailed = true
             }
         }
 
         // 预加载邻居
+        guard !Task.isCancelled, viewModel.currentPhotoID == photo.id else { return }
         viewModel.prefetchNeighborImages()
     }
 }
@@ -360,10 +383,10 @@ struct ZoomScaleModifier: ViewModifier {
             // actualSize 模式: scaleEffect 1/fitScale 让 image 回到 intrinsic 像素大小
             //   fitScale = min(container.w/intrinsic.w, container.h/intrinsic.h)
             //   1/fitScale = max(intrinsic.w/container.w, intrinsic.h/container.h)
-            let fitScaleW = containerSize.width / intrinsicSize.width
-            let fitScaleH = containerSize.height / intrinsicSize.height
-            let fitScale = min(fitScaleW, fitScaleH)
-            let actualSizeScale = fitScale > 0 ? 1.0 / fitScale : 1.0
+            let actualSizeScale = ZoomController.actualSizeScale(
+                intrinsicSize: intrinsicSize,
+                containerSize: containerSize
+            )
             // user scale (滚轮缩放过) 还要乘上
             content.scaleEffect(actualSizeScale * scale, anchor: .center)
         } else {

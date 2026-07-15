@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "—" : {
+
+    },
     "%@\n\n%@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -38,6 +41,7 @@
       }
     },
     "%lld × %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -52,6 +56,9 @@
           }
         }
       }
+    },
+    "%lld 星评分" : {
+
     },
     "%lld." : {
 
@@ -2601,6 +2608,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除"
+          }
+        }
+      }
+    },
+    "deleteAlbum" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "删除相簿"
           }
         }
       }
@@ -5802,6 +5820,17 @@
         }
       }
     },
+    "newAlbum" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "新建相簿"
+          }
+        }
+      }
+    },
     "newFileNamePlaceholder" : {
       "comment" : "V6.12.17: V Copy.newFileNamePlaceholder → 新文件名",
       "extractionState" : "manual",
@@ -6675,6 +6704,28 @@
         }
       }
     },
+    "rename" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重命名"
+          }
+        }
+      }
+    },
+    "renameAlbum" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重命名相簿"
+          }
+        }
+      }
+    },
     "renameFailed" : {
       "comment" : "V6.12.17: V Copy.renameFailed → 重命名失败：\\(filename)",
       "extractionState" : "manual",
@@ -6743,6 +6794,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重命名"
+          }
+        }
+      }
+    },
+    "renameTag" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "重命名标签"
           }
         }
       }
@@ -10278,6 +10340,28 @@
         }
       }
     },
+    "sidebarAllAlbums" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "全部相簿"
+          }
+        }
+      }
+    },
+    "sidebarAllTags" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "全部标签"
+          }
+        }
+      }
+    },
     "sidebarCollapse" : {
       "comment" : "V6.37.4: Copy.sidebarCollapse → 折叠",
       "extractionState" : "manual",
@@ -10404,6 +10488,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "大图（>5MB）"
+          }
+        }
+      }
+    },
+    "sidebarLibrary" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "图库"
           }
         }
       }
@@ -13644,7 +13739,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Actual Size (100%)"
+            "value" : "Preview 1:1"
           }
         }
       }
@@ -13693,16 +13788,16 @@
         }
       }
     },
+    "全部" : {
+
+    },
     "创建智能文件夹" : {
 
     },
     "删除" : {
 
     },
-    "删除标签" : {
-
-    },
-    "删除相簿" : {
+    "原片不可用" : {
 
     },
     "向右旋转" : {
@@ -13714,7 +13809,16 @@
     "在 Finder 中显示" : {
 
     },
+    "大小" : {
+
+    },
     "完成" : {
+
+    },
+    "导入日期" : {
+
+    },
+    "尺寸" : {
 
     },
     "批量重命名面板" : {
@@ -13723,10 +13827,10 @@
     "拖入图片或调整筛选条件" : {
 
     },
-    "排序" : {
+    "按 Return 或双击打开照片" : {
 
     },
-    "搜索 #标签 @文件夹 rating:>=4" : {
+    "排序" : {
 
     },
     "撤销最后一笔" : {
@@ -13752,13 +13856,16 @@
         }
       }
     },
+    "显示 %lld 星及以上" : {
+
+    },
+    "显示全部评分" : {
+
+    },
     "显示方式：%@" : {
 
     },
-    "更多" : {
-
-    },
-    "更多（%lld 项）" : {
+    "未评分" : {
 
     },
     "标注" : {
@@ -13770,13 +13877,19 @@
     "正在加载原图…" : {
 
     },
-    "每组重复图保留最新" : {
-
-    },
     "没有照片" : {
 
     },
     "清除" : {
+
+    },
+    "照片" : {
+
+    },
+    "照片列表" : {
+
+    },
+    "移到回收站" : {
 
     },
     "笔触粗细" : {
@@ -13831,22 +13944,22 @@
         }
       }
     },
+    "评为 %lld 星" : {
+
+    },
+    "评分" : {
+
+    },
     "调整缩略图大小" : {
 
     },
     "重做" : {
 
     },
-    "重命名" : {
-
-    },
-    "重命名标签" : {
-
-    },
-    "重命名相簿" : {
-
-    },
     "重新加载原图 (R)" : {
+
+    },
+    "重新定位原片…" : {
 
     },
     "重试" : {

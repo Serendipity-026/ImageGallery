@@ -29,6 +29,47 @@ enum ZoomController {
     /// 缩放上限 (8x)
     static let maxScale: CGFloat = 8.0
 
+    /// Returns the scale applied to the fitted image. `ZoomState.actualSize`
+    /// stores a semantic mode rather than a physical multiplier, so its
+    /// effective scale is derived from the current viewport.
+    static func displayScale(
+        for state: ZoomState,
+        intrinsicSize: CGSize,
+        containerSize: CGSize
+    ) -> CGFloat {
+        switch state.mode {
+        case .fit:
+            return minScale
+        case .actualSize:
+            return actualSizeScale(intrinsicSize: intrinsicSize, containerSize: containerSize)
+        case .custom:
+            return state.scale
+        }
+    }
+
+    /// Multiplier from the fitted image to one source pixel per display point.
+    static func actualSizeScale(intrinsicSize: CGSize, containerSize: CGSize) -> CGFloat {
+        let scale = fitScale(intrinsicSize: intrinsicSize, containerSize: containerSize)
+        // Actual Size is a semantic promise, not a normal user-zoom step.
+        // Do not apply the 8× custom-zoom limit here: a 20,000 px photo in a
+        // small window still needs a multiplier above 8 to display one source
+        // pixel per screen point.
+        return scale > 0 ? 1 / scale : minScale
+    }
+
+    /// The rendered image size after fit layout and the current zoom mode.
+    static func displayedImageSize(
+        intrinsicSize: CGSize,
+        containerSize: CGSize,
+        displayScale: CGFloat
+    ) -> CGSize {
+        let fittedScale = fitScale(intrinsicSize: intrinsicSize, containerSize: containerSize)
+        return CGSize(
+            width: intrinsicSize.width * fittedScale * displayScale,
+            height: intrinsicSize.height * fittedScale * displayScale
+        )
+    }
+
     /// 缩放 + zoom-to-cursor 同步 pan
     /// - Parameters:
     ///   - oldZoom: 旧缩放倍率 (调前)

@@ -42,6 +42,7 @@ enum PhotoMetadataOperation: String, Equatable {
     case rename          // DetailView+Mutations.renamePhoto action/undo (L70/L80)
     case batchRename     // GridViewModel+Rename L134 undoManager action closure
     case batchRenameUndo // GridViewModel+Rename L169 undoManager undo closure (跟 action 对称)
+    case relink          // ContentViewModel+FileAvailability replacement original
 }
 
 // MARK: - Photo Folder Move
