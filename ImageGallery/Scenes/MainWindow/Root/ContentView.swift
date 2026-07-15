@@ -33,6 +33,13 @@ struct ContentView: View {
 
     var body: some View {
         bodyContent
+            // Keep the test-only fixture import on the root view lifecycle.
+            // This avoids relying on lower modifier-pipeline task scheduling.
+            .onAppear {
+                Task { @MainActor in
+                    await Self.uitestAutoImportIfNeeded(model: model)
+                }
+            }
             .mainWindowImportProgressTitle(model.importVM.importProgress)
     }
 }

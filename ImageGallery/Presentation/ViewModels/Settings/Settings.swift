@@ -176,7 +176,9 @@ final class UserSettings {
         didSet { defaults.set(showFavoriteBadge, forKey: UserDefaultsKeys.showFavoriteBadge) }
     }
 
-    /// 是否启用异步缩略图缓存。
+    /// Legacy preference retained only so existing UserDefaults values remain
+    /// readable. Thumbnail decoding is always asynchronous to protect scroll
+    /// performance, and the setting is no longer exposed in Settings.
     var asyncThumbnailCache: Bool = true {
         didSet { defaults.set(asyncThumbnailCache, forKey: UserDefaultsKeys.asyncThumbnailCache) }
     }

@@ -12,9 +12,8 @@ struct NativePhotosToolbarZoomControls: View {
             } label: {
                 Label("缩小缩略图", systemImage: "minus.magnifyingglass")
             }
-            .labelStyle(.iconOnly)
-            .controlSize(.regular)
-            .tint(Color.primary)
+            .photosToolbarIconControl()
+            .tint(.primary)
             .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
             .help("缩小缩略图")
 
@@ -25,14 +24,13 @@ struct NativePhotosToolbarZoomControls: View {
             } label: {
                 Label("放大缩略图", systemImage: "plus.magnifyingglass")
             }
-            .labelStyle(.iconOnly)
-            .controlSize(.regular)
-            .tint(Color.primary)
+            .photosToolbarIconControl()
+            .tint(.primary)
             .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
             .help("放大缩略图")
         }
         .controlSize(.regular)
-        .tint(Color.primary)
+        .tint(.primary)
         .help("调整缩略图大小")
     }
 }

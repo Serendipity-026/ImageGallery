@@ -19,9 +19,8 @@ struct NativePhotosToolbarViewModeMenu: View {
         } label: {
             Label(viewMode.label, systemImage: viewMode.toolbarSymbolName)
         }
-        .labelStyle(.iconOnly)
-        .controlSize(.regular)
-        .tint(Color.primary)
+        .photosToolbarIconControl()
+        .tint(.primary)
         .help("显示方式：\(viewMode.label)")
     }
 }

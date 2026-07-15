@@ -31,10 +31,9 @@ struct PhotoListOrTimelinePane: View {
         switch kind {
         case .list:
             PhotoListView(
+                selection: $selection,
                 photos: photos,
-                selection: selection,
                 searchText: searchText,
-                onTap: onTap,
                 onDoubleTap: onDoubleTap
             )
         case .timeline:

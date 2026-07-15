@@ -69,6 +69,7 @@ extension Copy {
         case .rename: opStr = String(localized: "photoRename", defaultValue: "重命名")
         case .batchRename: opStr = String(localized: "photoBatchRename", defaultValue: "批量重命名")
         case .batchRenameUndo: opStr = String(localized: "photoBatchRenameUndo", defaultValue: "撤销批量重命名")
+        case .relink: opStr = "重新定位原片"
         }
         return String.localizedStringWithFormat(String(localized: "photoMetadataUpdateFailed", defaultValue: "照片%@失败：%@"), opStr, error)
     }

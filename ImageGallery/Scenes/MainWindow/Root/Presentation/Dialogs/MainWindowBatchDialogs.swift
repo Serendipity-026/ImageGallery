@@ -31,6 +31,7 @@ private extension View {
                 isPresented: configuration.showingBatchDelete
             ) {
                 Button(Copy.delete, role: .destructive, action: configuration.confirmBatchDelete)
+                    .accessibilityIdentifier("confirmRecycleDelete")
                 Button(Copy.cancel, role: .cancel) {}
             } message: {
                 Text(Copy.deletePhotosConfirm(retentionDays: configuration.retentionDays))

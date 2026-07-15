@@ -2,6 +2,10 @@ import Foundation
 
 struct NativePhotosToolbarActions {
     let mergeDuplicates: () -> Void
+    let favoriteSelection: () -> Void
+    let setSelectionRating: (Int) -> Void
+    let shareSelection: () -> Void
+    let deleteSelection: () -> Void
     let revealSelectionInFinder: () -> Void
     let rotateSelectionLeft: () -> Void
     let rotateSelectionRight: () -> Void
@@ -13,6 +17,19 @@ extension NativePhotosToolbarActions {
     static func make(for model: ContentViewModel) -> Self {
         Self(
             mergeDuplicates: { model.grid.keepNewestPerDuplicateGroup() },
+            favoriteSelection: {
+                let photos = model.grid.selectedPhotosInVisible
+                let allFavorited = !photos.isEmpty && photos.allSatisfy(\.isFavoriteComputed)
+                model.grid.batchSetRating(allFavorited ? 0 : 5)
+            },
+            setSelectionRating: { model.grid.batchSetRating($0) },
+            shareSelection: {
+                guard !model.grid.shouldThrottleShareRequest() else { return }
+                let urls = model.grid.shareSelectedURLs()
+                guard !urls.isEmpty else { return }
+                model.grid.sharingURLs = urls
+            },
+            deleteSelection: { model.grid.handleDelete() },
             revealSelectionInFinder: {
                 let urls = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos).map(\.fileURL)
                 PhotosFinderRevealAction.reveal(urls)

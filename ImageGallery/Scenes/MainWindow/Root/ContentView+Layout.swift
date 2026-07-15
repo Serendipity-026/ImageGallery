@@ -9,7 +9,7 @@ extension ContentView {
             folders: folders,
             tags: allTags,
             smartFolders: smartFolders,
-            photoDetailCommands: photoDetailCommands,
+            photoDetailCommands: $photoDetailCommands,
             onDrop: { providers in model.importVM.handleDrop(providers: providers) },
             onPhotoDoubleTap: { handlePhotoDoubleTap($0) },
             onToastDismiss: { model.scheduleDismissToast() },

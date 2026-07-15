@@ -134,7 +134,10 @@ extension ImageGalleryApp {
                 ) { $0.markup() }
                 .keyboardShortcut("m", modifiers: [.command])
             }
-            // Services submenu 由 macOS 自动接管并填充 NSServices providers。
+            // Keep this empty replacement as a workaround for a SwiftUI
+            // Commands scene-construction crash observed under the XCUITest
+            // host on macOS 26. Restore Services only after that platform
+            // regression has a reproducible workaround.
             CommandGroup(replacing: .systemServices) {
                 EmptyView()
             }

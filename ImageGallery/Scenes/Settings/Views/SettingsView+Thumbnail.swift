@@ -128,22 +128,6 @@ struct ThumbnailSettingsView: View {
             }
 
             SettingsSection(
-                title: Copy.settingsThumbnailAsyncCacheTitle,
-                subtitle: Copy.settingsThumbnailAsyncCacheSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsThumbnailAsyncCacheTitle,
-                    description: nil
-                ) {
-                    Toggle("", isOn: $settings.asyncThumbnailCache)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsThumbnailAsyncCacheTitle)
-                }
-            }
-
-            SettingsSection(
                 title: Copy.settingsThumbnailCacheQualityTitle,
                 subtitle: Copy.settingsThumbnailCacheQualitySubtitle
             ) {

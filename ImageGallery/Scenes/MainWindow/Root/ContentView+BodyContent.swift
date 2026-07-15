@@ -13,12 +13,15 @@ extension ContentView {
         ZStack {
             mainLayout
             .environment(\.dynamicTypeSize, (FontScale(rawValue: model.settings.fontScale) ?? .default).dynamicTypeSize)
-            // Keep the title inline to match the Photos-style unified toolbar.
-            // In immersive mode the visible title is hidden so the image toolbar stays clean.
-            .navigationTitle(model.grid.immersivePhotoID != nil ? "" : model.grid.currentViewTitle)
+            .navigationTitle(windowTitle)
             .toolbarTitleDisplayMode(.inline)
             .preferredColorScheme(model.appearanceMode.colorScheme)
             .contentBodyModifiers(makeMainWindowModifierConfiguration())
         }
+    }
+
+    private var windowTitle: String {
+        guard model.grid.immersivePhotoID != nil else { return model.grid.currentViewTitle }
+        return "照片 \(model.grid.immersiveIndex + 1) / \(model.grid.visiblePhotos.count)"
     }
 }

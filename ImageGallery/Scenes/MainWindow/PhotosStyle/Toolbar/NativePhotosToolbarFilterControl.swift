@@ -14,10 +14,9 @@ struct NativePhotosToolbarFilterControl: View {
             } label: {
                 Label("筛选", systemImage: filterState.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
             }
-            .labelStyle(.iconOnly)
-            .controlSize(.regular)
-            .foregroundStyle(filterState.isActive ? Color.accentColor : Color.primary)
-            .tint(filterState.isActive ? Color.accentColor : Color.primary)
+            .photosToolbarIconControl()
+            .foregroundStyle(filterState.isActive ? Color.accentColor : .primary)
+            .tint(filterState.isActive ? Color.accentColor : .primary)
             .popover(isPresented: $showingFilter) {
                 FilterPanelView(
                     filterState: $filterState,

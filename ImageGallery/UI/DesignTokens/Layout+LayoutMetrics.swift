@@ -42,4 +42,22 @@ enum LayoutMetrics {
     static let toolbarIcon: CGFloat = 15
     /// 28pt — macOS NSToolbar standard item height.
     static let toolbarFrame: CGFloat = 28
+
+    // MARK: - Native table
+    static let tableThumbnail: CGFloat = 36
+    static let tableNameColumnMin: CGFloat = 220
+    static let tableNameColumnIdeal: CGFloat = 360
+    static let tableDimensionsColumn: CGFloat = 104
+    static let tableSizeColumn: CGFloat = 76
+    static let tableDateColumn: CGFloat = 128
+    static let tableRatingColumn: CGFloat = 72
+
+    // MARK: - Photos sidebar
+    static let sidebarRowMinHeight: CGFloat = 22
+    static let sidebarSectionHeaderMinHeight: CGFloat = 21
+    static let sidebarCreateButton: CGFloat = 20
+
+    // MARK: - Grid
+    static let gridEmptyStateIcon: CGFloat = 42
+    static let thumbnailBadgeInset: CGFloat = 6
 }

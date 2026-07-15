@@ -37,7 +37,7 @@ extension AppDelegate {
     }
 
     func applyStoredFrameIfAny(to window: NSWindow) {
-        let defaults = UserDefaults.standard
+        let defaults = AppRuntimeEnvironment.userDefaults()
         // Restore only when all four frame values are present.
         guard let w = defaults.object(forKey: Self.sizeWKey) as? Double,
               let h = defaults.object(forKey: Self.sizeHKey) as? Double,
@@ -86,7 +86,7 @@ extension AppDelegate {
     private func saveFrame(from window: NSWindow?) {
         guard let window else { return }
         let frame = window.frame
-        let defaults = UserDefaults.standard
+        let defaults = AppRuntimeEnvironment.userDefaults()
         defaults.set(frame.size.width, forKey: Self.sizeWKey)
         defaults.set(frame.size.height, forKey: Self.sizeHKey)
         defaults.set(frame.origin.x, forKey: Self.posXKey)

@@ -124,7 +124,7 @@ extension Copy {
     static let toolbarMergeDuplicates = String(localized: "toolbarMergeDuplicates", defaultValue: "合并")
     static let toolbarMergeDuplicatesHelp = String(localized: "toolbarMergeDuplicatesHelp", defaultValue: "保留每组最新一张, 其余移到回收站")
     static let toolbarCloseHelpPhoto = String(localized: "toolbarCloseHelpPhoto", defaultValue: "关闭大图 (⌘W / Esc)")
-    static let zoomPopoverActualSize = String(localized: "zoomPopoverActualSize", defaultValue: "Actual Size (100%)")
+    static let zoomPopoverActualSize = String(localized: "zoomPopoverActualSize", defaultValue: "Preview 1:1")
     static let zoomPopoverFit = String(localized: "zoomPopoverFit", defaultValue: "Fit")
     static let zoomPopoverZoomIn = String(localized: "zoomPopoverZoomIn", defaultValue: "放大")
     static let zoomPopoverZoomOut = String(localized: "zoomPopoverZoomOut", defaultValue: "缩小")

@@ -11,7 +11,7 @@ struct EmptyStateView: View {
     @State var appeared = false
 
     /// Visual intent for deriving icon tint and backdrop fill.
-    enum Style {
+    nonisolated enum Style: Equatable, Sendable {
         /// 引导类: 导入、查看 (蓝色圆形 + 蓝色 icon)
         case accent
         /// 预期空: 空文件夹/标签/回收站 (浅灰圆形 + 灰 icon)

@@ -10,7 +10,7 @@
 import Foundation
 
 /// Sidebar count snapshot.
-struct PhotoStatsSnapshot: Equatable, Sendable {
+nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
     /// 图库中照片数（排除 trash）
     var inLibraryCount: Int = 0
     /// 回收站中照片数

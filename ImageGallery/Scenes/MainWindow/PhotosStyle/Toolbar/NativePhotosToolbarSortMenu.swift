@@ -20,9 +20,8 @@ struct NativePhotosToolbarSortMenu: View {
             } label: {
                 Label("排序", systemImage: "arrow.up.arrow.down")
             }
-            .labelStyle(.iconOnly)
-            .controlSize(.regular)
-            .tint(Color.primary)
+            .photosToolbarIconControl()
+            .tint(.primary)
             .help("排序")
         }
         .controlSize(.regular)

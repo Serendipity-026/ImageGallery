@@ -81,6 +81,7 @@ struct ToastView: View {
                 .foregroundStyle(Color.accentColor)
                 .help(Copy.toastUndoHelp)
                 // Undo button exposes a stable action label because toast messages come from many workflows.
+                .accessibilityIdentifier("toastUndoAction")
                 .accessibilityLabel(Copy.a11yToastUndoButton)
                 .accessibilityHint(Copy.a11yToastUndoButtonHint)
             }

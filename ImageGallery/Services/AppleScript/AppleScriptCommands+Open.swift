@@ -55,7 +55,7 @@ nonisolated final class OpenCommand: NSScriptCommand {
         // 简化: 第 1 个 URL 走 open handler (单 photo)
         if let firstURL = urls.first {
             let photoId = firstURL.absoluteString  // 用 URL 字符串当 id (查找时 match)
-            UserDefaults.standard.set(photoId, forKey: "V6.95.53.pendingPhotoId")
+            AppRuntimeEnvironment.userDefaults().set(photoId, forKey: "V6.95.53.pendingPhotoId")
             Logger.app.info("OpenCommand set pendingPhotoId=\(photoId, privacy: .public)")
         }
         return urls

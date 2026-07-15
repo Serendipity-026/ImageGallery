@@ -40,7 +40,7 @@ nonisolated final class SelectCommand: NSScriptCommand {
 
         Logger.app.info("SelectCommand photoId=\(photoId, privacy: .public)")
         // 复用 pendingPhotoId key — ContentView.onAppear 自动消费。
-        UserDefaults.standard.set(photoId, forKey: "V6.95.53.pendingPhotoId")
+        AppRuntimeEnvironment.userDefaults().set(photoId, forKey: "V6.95.53.pendingPhotoId")
         return true
     }
 }

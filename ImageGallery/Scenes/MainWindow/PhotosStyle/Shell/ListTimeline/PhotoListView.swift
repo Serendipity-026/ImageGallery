@@ -1,176 +1,142 @@
-//
-//  PhotoListView.swift
-//  ImageGallery
-//
-//  Photos-style list presentation for the main window.
-//
-
-import Foundation
+import AppKit
 import SwiftUI
 
-// MARK: - List view
-
-struct PhotoListView: View {
-    let photos: [Photo]
-    let selection: SelectionState
-    let searchText: String
-    let onTap: (Photo) -> Void
-    let onDoubleTap: (Photo) -> Void
-
-    var body: some View {
-        // Use a custom stack instead of List so the row spacing and selection chrome
-        // stay close to Photos.app's compact presentation.
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                ForEach(photos) { photo in
-                    PhotoListRow(
-                        photo: photo,
-                        isInMultiSelect: selection.contains(photo.id),
-                        isActive: selection.singleSelectedID == photo.id,
-                        searchText: searchText
-                    )
-                    .contentShape(Rectangle())
-                    .onTapGesture { onTap(photo) }
-                    .onTapGesture(count: 2) { onDoubleTap(photo) }
-                }
-            }
-            .padding(.vertical, Spacing.sm)
+/// Bridges the value used by macOS `Table` to the app's richer selection
+/// model. The table owns modifier-key range selection; the app still owns the
+/// current item used by the inspector and keyboard commands.
+enum PhotoTableSelection {
+    static func state(from selectedIDs: Set<UUID>, previous: SelectionState) -> SelectionState {
+        guard !selectedIDs.isEmpty else { return .empty }
+        if selectedIDs.count == 1, let id = selectedIDs.first {
+            return SelectionState(selectedIDs: [id], lastSelectedID: id, selectedPhotoID: id)
         }
-        .background(Surface.canvas)
+        let anchor = previous.lastSelectedID.flatMap { selectedIDs.contains($0) ? $0 : nil }
+            ?? selectedIDs.first
+        return SelectionState(selectedIDs: selectedIDs, lastSelectedID: anchor, selectedPhotoID: nil)
     }
 }
 
-// MARK: - List row
-
-struct PhotoListRow: View {
-    let photo: Photo
-    let isInMultiSelect: Bool
-    let isActive: Bool
+/// Native macOS management view. `Table` provides column headers, keyboard
+/// navigation, range selection, and VoiceOver's row/column semantics without
+/// recreating those behaviors in a custom scroll view.
+struct PhotoListView: View {
+    @Binding var selection: SelectionState
+    let photos: [Photo]
     let searchText: String
+    let onDoubleTap: (Photo) -> Void
 
-    @State private var isHovered = false
-    @State private var loadedImage: NSImage?
-    @State private var loadFailed = false
+    @FocusState private var isTableFocused: Bool
 
     var body: some View {
-        // Capture the SwiftData-backed URL before async/drag modifiers use it.
-        let capturedFileURL = photo.fileURL
-        return HStack(spacing: Spacing.md) {
-            ZStack(alignment: .topTrailing) {
-                if let nsImage = loadedImage {
-                    Image(nsImage: nsImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                } else if loadFailed {
-                    RoundedRectangle(cornerRadius: Radius.sm)
-                        .fill(Palette.cellEmpty)
-                        .overlay {
-                            Image(systemName: "exclamationmark.triangle")
-                                .foregroundStyle(.secondary)
-                                .font(Typography.body)
-                        }
-                } else {
-                    RoundedRectangle(cornerRadius: Radius.sm)
-                        .fill(Palette.cellEmpty)
-                        .overlay {
-                            Image(systemName: IconNames.photo)
-                                .foregroundStyle(.secondary)
-                                .font(Typography.body)
-                        }
+        Table(photos, selection: tableSelection) {
+            TableColumn("照片") { photo in
+                HStack(spacing: Spacing.sm) {
+                    PhotoTableThumbnail(photo: photo)
+                    HighlightedText(text: photo.filename, query: searchText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { onDoubleTap(photo) }
+                .accessibilityLabel(
+                    Copy.accessibilityPhotoLabel(
+                        photo.filename,
+                        rating: photo.rating,
+                        selected: selection.contains(photo.id)
+                    )
+                )
+                .accessibilityHint("按 Return 或双击打开照片")
             }
-            .frame(width: LayoutMetrics.buttonLg, height: LayoutMetrics.buttonLg)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.sm)
-                    .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)
-            )
-            .overlay {
-                if isInMultiSelect {
-                    Image(systemName: IconNames.checkmarkCircleFill)
-                        .font(Typography.body)
-                        .foregroundStyle(.white, Color.accentColor)
-                        .background(
-                            Circle().fill(.background).padding(Spacing.xxs)
-                        )
-                        .padding(Spacing.xxs)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                }
-            }
+            .width(min: LayoutMetrics.tableNameColumnMin, ideal: LayoutMetrics.tableNameColumnIdeal)
 
-            HStack(spacing: Spacing.xs) {
-                HighlightedText(text: photo.filename, query: searchText)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .foregroundStyle(textColor)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if photo.width > 0 && photo.height > 0 {
+            TableColumn("尺寸") { photo in
                 Text(Copy.imageDimensions(width: photo.width, height: photo.height))
                     .font(Typography.captionMono)
-                    .foregroundStyle(textColor.opacity(0.7))
-                    .frame(width: 100, alignment: .trailing)
+                    .foregroundStyle(Surface.textSecondary)
             }
+            .width(LayoutMetrics.tableDimensionsColumn)
 
-            Text(FileSizeFormatter.format(photo.fileSize))
-                .font(Typography.captionMono)
-                .foregroundStyle(textColor.opacity(0.7))
-                .frame(width: 70, alignment: .trailing)
+            TableColumn("大小") { photo in
+                Text(FileSizeFormatter.format(photo.fileSize))
+                    .font(Typography.captionMono)
+                    .foregroundStyle(Surface.textSecondary)
+            }
+            .width(LayoutMetrics.tableSizeColumn)
 
-            Text(formatDate(photo.importedAt))
-                .font(Typography.captionMono)
-                .foregroundStyle(textColor.opacity(0.7))
-                .frame(width: 110, alignment: .trailing)
+            TableColumn("导入日期") { photo in
+                Text(DateFormatters.listDateTime.string(from: photo.importedAt))
+                    .font(Typography.captionMono)
+                    .foregroundStyle(Surface.textSecondary)
+            }
+            .width(LayoutMetrics.tableDateColumn)
+
+            TableColumn("评分") { photo in
+                if photo.rating > 0 {
+                    Label("\(photo.rating)", systemImage: "star.fill")
+                        .font(Typography.caption)
+                        .foregroundStyle(Surface.ratingFilled)
+                        .accessibilityLabel("\(photo.rating) 星评分")
+                } else {
+                    Text("—")
+                        .foregroundStyle(Surface.textTertiary)
+                        .accessibilityLabel("未评分")
+                }
+            }
+            .width(LayoutMetrics.tableRatingColumn)
         }
-        .padding(.horizontal, Spacing.lg)
-        .padding(.vertical, Spacing.sm)
-        .background(rowBackground)
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            isHovered = hovering
+        .tableStyle(.inset)
+        .focused($isTableFocused)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("照片列表")
+        .accessibilityValue(Copy.a11yGridPhotoCount(photos.count))
+        .onKeyPress(.return) {
+            guard let id = selection.singleSelectedID,
+                  let photo = photos.first(where: { $0.id == id })
+            else { return .ignored }
+            onDoubleTap(photo)
+            return .handled
         }
-        .draggable(capturedFileURL)
-        // Load a small thumbnail asynchronously; SwiftUI cancels the old task when
-        // the row is reused for a different photo.
+    }
+
+    private var tableSelection: Binding<Set<UUID>> {
+        Binding(
+            get: { selection.selectedIDs },
+            set: { selectedIDs in
+                selection = PhotoTableSelection.state(from: selectedIDs, previous: selection)
+            }
+        )
+    }
+}
+
+private struct PhotoTableThumbnail: View {
+    let photo: Photo
+
+    @State private var image: NSImage?
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous)
+                    .fill(Palette.cellEmpty)
+                    .overlay {
+                        Image(systemName: IconNames.photo)
+                            .foregroundStyle(Surface.textSecondary)
+                            .font(Typography.caption)
+                    }
+            }
+        }
+        .frame(width: LayoutMetrics.tableThumbnail, height: LayoutMetrics.tableThumbnail)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous))
+        .accessibilityHidden(true)
         .task(id: photo.id) {
-            loadFailed = false
-            loadedImage = nil
-            let img = await ImageLoader.loadImageAsync(
+            image = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
-                maxPixelSize: 100
+                maxPixelSize: LayoutMetrics.tableThumbnail * 2
             )
-            guard !Task.isCancelled else { return }
-            if img == nil {
-                loadFailed = true
-            } else {
-                loadedImage = img
-            }
         }
-    }
-
-    /// Row background priority: active selection, multi-selection, hover, default.
-    @Environment(\.colorScheme) private var scheme
-
-    private var rowBackground: some View {
-        Group {
-            if isActive {
-                Color.accentColor
-            } else if isInMultiSelect {
-                Surface.selectedStrong(for: scheme)
-            } else if isHovered {
-                Surface.hover
-            } else {
-                Color.clear
-            }
-        }
-    }
-
-    private var textColor: Color {
-        isActive ? .white : .primary
-    }
-
-    private func formatDate(_ date: Date) -> String {
-        return DateFormatters.listDateTime.string(from: date)
     }
 }

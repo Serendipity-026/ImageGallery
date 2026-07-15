@@ -29,9 +29,14 @@ struct PhotosSidebar: View {
                     row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
                     row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
                     row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
+                        .accessibilityIdentifier("sidebar-recycleBin")
                 }
             } header: {
-                PhotosSidebarSectionHeader(Copy.sidebarLibrary, isExpanded: $isMoreItemsExpanded)
+                PhotosSidebarSectionHeader(
+                    Copy.sidebarLibrary,
+                    accessibilityIdentifier: "sidebar-section-library",
+                    isExpanded: $isMoreItemsExpanded
+                )
             }
 
             if !smartFolders.isEmpty {
@@ -42,7 +47,11 @@ struct PhotosSidebar: View {
                         }
                     }
                 } header: {
-                    PhotosSidebarSectionHeader(Copy.sidebarSectionSmartFolders, isExpanded: $isSmartFoldersExpanded)
+                    PhotosSidebarSectionHeader(
+                        Copy.sidebarSectionSmartFolders,
+                        accessibilityIdentifier: "sidebar-section-smartFolders",
+                        isExpanded: $isSmartFoldersExpanded
+                    )
                 }
             }
 
@@ -68,7 +77,13 @@ struct PhotosSidebar: View {
                     }
                 }
             } header: {
-                PhotosSidebarSectionHeader(Copy.sidebarSectionAlbums, isExpanded: $isAlbumsExpanded, help: Copy.newAlbum, action: onCreateAlbum)
+                PhotosSidebarSectionHeader(
+                    Copy.sidebarSectionAlbums,
+                    accessibilityIdentifier: "sidebar-section-albums",
+                    isExpanded: $isAlbumsExpanded,
+                    help: Copy.newAlbum,
+                    action: onCreateAlbum
+                )
             }
 
             Section {
@@ -93,7 +108,13 @@ struct PhotosSidebar: View {
                     }
                 }
             } header: {
-                PhotosSidebarSectionHeader(Copy.sidebarSectionTags, isExpanded: $isTagsExpanded, help: Copy.newTag, action: onCreateTag)
+                PhotosSidebarSectionHeader(
+                    Copy.sidebarSectionTags,
+                    accessibilityIdentifier: "sidebar-section-tags",
+                    isExpanded: $isTagsExpanded,
+                    help: Copy.newTag,
+                    action: onCreateTag
+                )
             }
         }
         .listStyle(.sidebar)
@@ -122,7 +143,7 @@ struct PhotosSidebar: View {
         count: Int?,
         subtitle: String?
     ) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.sm) {
             Label {
                 sidebarRowTitle(title, subtitle: subtitle)
             } icon: {
@@ -133,7 +154,7 @@ struct PhotosSidebar: View {
             }
             .labelStyle(.titleAndIcon)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: Spacing.sm)
 
             if let count {
                 Text(count, format: .number)
@@ -143,15 +164,15 @@ struct PhotosSidebar: View {
                     .lineLimit(1)
             }
         }
-        .font(.callout)
+        .font(Typography.callout)
         .lineLimit(1)
-        .frame(minHeight: 22, alignment: .center)
+        .frame(minHeight: LayoutMetrics.sidebarRowMinHeight, alignment: .center)
     }
 
     @ViewBuilder
     private func sidebarRowTitle(_ title: String, subtitle: String?) -> some View {
         if let subtitle {
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
                     .lineLimit(1)
 
@@ -172,51 +193,58 @@ private struct PhotosSidebarSectionHeader: View {
     @State private var isHovered = false
 
     private let title: String
+    private let accessibilityIdentifier: String
     private let help: String?
     private let action: (() -> Void)?
 
     init(
         _ title: String,
+        accessibilityIdentifier: String,
         isExpanded: Binding<Bool>,
         help: String? = nil,
         action: (() -> Void)? = nil
     ) {
         self._isExpanded = isExpanded
         self.title = title
+        self.accessibilityIdentifier = accessibilityIdentifier
         self.help = help
         self.action = action
     }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Spacing.xsPlus) {
             Button {
                 withAnimation(.easeInOut(duration: 0.12)) {
                     isExpanded.toggle()
                 }
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.xs) {
                     Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.semibold))
+                        .font(Typography.sectionChevron)
                         .foregroundStyle(isHovered ? .secondary : .tertiary)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
 
                     Text(title)
-                        .font(.caption.weight(.semibold))
+                        .font(Typography.sidebarSectionHeader)
                         .foregroundStyle(.secondary)
                         .textCase(nil)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier(accessibilityIdentifier)
 
-            Spacer(minLength: 6)
+            Spacer(minLength: Spacing.xsPlus)
 
             if let action {
                 Button(action: action) {
                     Image(systemName: "plus")
-                        .font(.caption2.weight(.semibold))
+                        .font(Typography.sectionChevron)
                         .foregroundStyle(.primary)
-                        .frame(width: 19, height: 19)
+                        .frame(
+                            width: LayoutMetrics.sidebarCreateButton,
+                            height: LayoutMetrics.sidebarCreateButton
+                        )
                         .background {
                             Circle()
                                 .fill(.primary.opacity(isHovered ? 0.14 : 0))
@@ -229,8 +257,8 @@ private struct PhotosSidebarSectionHeader: View {
                 .accessibilityLabel(help ?? title)
             }
         }
-        .frame(minHeight: 21)
-        .padding(.trailing, action == nil ? 0 : 8)
+        .frame(minHeight: LayoutMetrics.sidebarSectionHeaderMinHeight)
+        .padding(.trailing, action == nil ? 0 : Spacing.sm)
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
     }

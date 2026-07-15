@@ -24,7 +24,7 @@
 //
 
 import Foundation
-import AppKit
+@preconcurrency import AppKit
 import os
 
 // MARK: - AppleScript 错误码
@@ -62,21 +62,22 @@ enum AppleScriptErrorCode: Int {
 
 extension NSScriptCommand {
     /// 统一设置 AppleScript 错误码和错误消息。
-    /// NSScriptCommand performDefaultImplementation 是 nonisolated override；
-    /// AppKit 同步派发在 main thread，因此这里用 MainActor.assumeIsolated 包住
-    /// scriptErrorNumber / scriptErrorString 赋值。
+    /// NSScriptCommand performDefaultImplementation 是 nonisolated override。
+    /// AppKit 正常从主线程调用，但 Swift Testing 可从后台执行此路径；同步切换
+    /// 至主队列后再访问 AppKit 属性，避免错误地承诺当前已在 MainActor。
     nonisolated func setScriptError(_ code: AppleScriptErrorCode, message: String) {
-        // ObjC NSScriptCommand scriptErrorNumber / scriptErrorString 是 @property,
-        //   Swift 桥接为 var — 走 property assignment (不是 setScriptErrorNumber: method)
-        // MainActor.assumeIsolated: 显式声明"我已在 main thread", 集中隔离 AppKit property 访问
-        //   NSScriptCommand 由 AppKit 在 main thread 同步派发 (文档契约), 0 实际跨 actor 风险
-        MainActor.assumeIsolated {
-            // swift6-mode-scan: ignore nonisolated_mainactor_access MainActor.assumeIsolated 内 self.scriptErrorNumber, AppKit NSScriptCommand 契约保证 main thread 派发
-            // access-scan: ignore nonisolated_calls_self MainActor.assumeIsolated 内 self access, AppKit NSScriptCommand 契约保证 main thread 派发
-            self.scriptErrorNumber = code.rawValue
-            // swift6-mode-scan: ignore nonisolated_mainactor_access 同上, self.scriptErrorString
-            // access-scan: ignore nonisolated_calls_self 同上, MainActor.assumeIsolated 内 self access
-            self.scriptErrorString = message
+        let applyError = {
+            // These Objective-C properties are KVC-compliant. Accessing them
+            // through KVC keeps this synchronous bridge usable by AppKit's
+            // nonisolated override while execution is confined to main.
+            self.setValue(NSNumber(value: code.rawValue), forKey: "scriptErrorNumber")
+            self.setValue(message, forKey: "scriptErrorString")
+        }
+
+        if Thread.isMainThread {
+            applyError()
+        } else {
+            DispatchQueue.main.sync(execute: applyError)
         }
     }
 }
@@ -99,6 +100,3 @@ extension Notification.Name {
     nonisolated static let appleScriptAddTagRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptAddTagRequested")
 
 }
-
-
-
