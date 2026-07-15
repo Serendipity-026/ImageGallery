@@ -120,8 +120,48 @@ struct RecycleBinServiceIntegrationTests {
         #expect(fetched.isEmpty, "purge 后 SwiftData 应找不到该 photo")
     }
 
-    /// 验证：multiple photos 全部 recycle 后 fetch 都拿到 trashedAt
-    @Test func recycleMultipleSetsAllTrashedAt() throws {
+    @Test func purgeAllRemovesEveryRecordAndFileAfterStagingTheWholeBatch() throws {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: config
+        )
+        let context = container.mainContext
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RecycleBinPurgeAll_\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        var photos: [Photo] = []
+        for index in 1...2 {
+            let fileURL = root.appendingPathComponent("photo-\(index).jpg")
+            try Data("\(index)".utf8).write(to: fileURL)
+            let photo = Photo(
+                filename: fileURL.lastPathComponent,
+                fileURL: fileURL,
+                fileSize: 1,
+                width: 1,
+                height: 1
+            )
+            context.insert(photo)
+            photos.append(photo)
+        }
+        try context.save()
+        let fileURLs = photos.map(\.fileURL)
+
+        let service = RecycleBinService(storage: PhotoStorage(rootDirectory: root), modelContext: context)
+        let result = service.purgeAll(photos)
+
+        #expect(result?.deletedCount == 2)
+        #expect(result?.cleanupErrors.isEmpty == true)
+        #expect(try context.fetch(FetchDescriptor<Photo>()).isEmpty)
+        for fileURL in fileURLs {
+            #expect(!FileManager.default.fileExists(atPath: fileURL.path))
+        }
+    }
+
+    /// 验证：批量 recycle/restore 通过一次保存改变整组状态。
+    @Test func recycleAndRestoreMultipleChangesTheWholeSetTogether() throws {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
@@ -142,10 +182,294 @@ struct RecycleBinServiceIntegrationTests {
         try context.save()
 
         let service = RecycleBinService(storage: .shared, modelContext: context)
-        for p in photos { service.recycle(p) }
+        #expect(service.recycle(photos))
 
         let allPhotos = try context.fetch(FetchDescriptor<Photo>())
         let trashed = allPhotos.filter { $0.trashedAt != nil }
         #expect(trashed.count == 3, "应有 3 张 trashed photo")
+        #expect(Set(trashed.compactMap(\.trashedAt)).count == 1,
+                "同一批删除应使用同一个状态时间戳")
+
+        #expect(service.restore(photos))
+        let restored = try context.fetch(FetchDescriptor<Photo>())
+        #expect(restored.allSatisfy { $0.trashedAt == nil })
+    }
+
+    @Test func metadataTransaction_saveFailure_restoresOnlyTheBatchState() {
+        final class State {
+            var value: String
+
+            init(_ value: String) {
+                self.value = value
+            }
+        }
+
+        let first = State("live")
+        let second = State("live")
+        let unrelatedPendingEdit = State("edited title")
+
+        let succeeded = RecycleBinMetadataTransaction.run(
+            entries: [
+                .init(apply: { first.value = "trashed" }, restore: { first.value = "live" }),
+                .init(apply: { second.value = "trashed" }, restore: { second.value = "live" })
+            ],
+            save: { false }
+        )
+
+        #expect(!succeeded)
+        #expect(first.value == "live")
+        #expect(second.value == "live")
+        #expect(unrelatedPendingEdit.value == "edited title",
+                "Failure compensation must not roll back unrelated pending context edits")
+    }
+
+    @Test func permanentDeletionTransaction_stagingFailureRestoresEarlierFiles() {
+        enum TestError: Error { case injected }
+        var firstFile = "original"
+        let firstRecord = "present"
+        var attemptedSecondStage = false
+
+        let entries: [PermanentDeletionTransaction.Entry] = [
+            .init(
+                stageFile: { firstFile = "staged"; return URL(fileURLWithPath: "/staged/one") },
+                restoreFile: { _ in firstFile = "original" },
+                commitFile: { _ in firstFile = "deleted" }
+            ),
+            .init(
+                stageFile: { attemptedSecondStage = true; throw TestError.injected },
+                restoreFile: { _ in },
+                commitFile: { _ in }
+            )
+        ]
+
+        do {
+            _ = try PermanentDeletionTransaction.run(entries: entries, save: { })
+            Issue.record("Injected staging failure should fail the transaction")
+        } catch let failure as PermanentDeletionTransaction.Failure {
+            #expect(failure.phase == .staging)
+            #expect(failure.recoveryErrors.isEmpty)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(attemptedSecondStage)
+        #expect(firstFile == "original")
+        #expect(firstRecord == "present", "No record may be deleted before every file is staged")
+    }
+
+    @Test func permanentDeletionTransaction_saveFailureRestoresRecordsAndFiles() {
+        enum TestError: Error { case injected }
+        var file = "original"
+        var record = "present"
+        let unrelatedPendingEdit = "keep"
+        let entry = PermanentDeletionTransaction.Entry(
+            stageFile: { file = "staged"; return URL(fileURLWithPath: "/staged/one") },
+            restoreFile: { _ in file = "original" },
+            commitFile: { _ in file = "deleted" }
+        )
+
+        do {
+            _ = try PermanentDeletionTransaction.run(
+                entries: [entry],
+                save: {
+                    record = "deleted"
+                    throw TestError.injected
+                },
+                restoreRecords: { record = "present" }
+            )
+            Issue.record("Injected save failure should fail the transaction")
+        } catch let failure as PermanentDeletionTransaction.Failure {
+            #expect(failure.phase == .save)
+            #expect(failure.recoveryErrors.isEmpty)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(file == "original")
+        #expect(record == "present")
+        #expect(unrelatedPendingEdit == "keep")
+    }
+
+    @Test func purgeAll_realModelContextSaveFailureRestoresOnlyItsBatch() throws {
+        enum ForcedSaveFailure: Error { case injected }
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RecycleBinSaveFailure_\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        var targets: [Photo] = []
+        for index in 1...2 {
+            let fileURL = root.appendingPathComponent("target-\(index).jpg")
+            try Data("\(index)".utf8).write(to: fileURL)
+            let photo = Photo(filename: fileURL.lastPathComponent, fileURL: fileURL, fileSize: 1, width: 1, height: 1)
+            context.insert(photo)
+            targets.append(photo)
+        }
+        let unrelated = Photo(
+            filename: "unrelated.jpg",
+            fileURL: root.appendingPathComponent("unrelated.jpg"),
+            fileSize: 1,
+            width: 1,
+            height: 1
+        )
+        context.insert(unrelated)
+        try context.save()
+        unrelated.note = "pending edit must survive"
+
+        var reportedError: Error?
+        var saveInvocationCount = 0
+        let service = RecycleBinService(
+            storage: PhotoStorage(rootDirectory: root),
+            modelContext: context,
+            onError: { reportedError = $0 },
+            save: { _ in
+                saveInvocationCount += 1
+                throw ForcedSaveFailure.injected
+            }
+        )
+
+        let result = service.purgeAll(targets)
+
+        #expect(result == nil)
+        #expect(reportedError != nil)
+        #expect(saveInvocationCount == 1, "Only the deletion transaction may attempt persistence")
+        let records = try context.fetch(FetchDescriptor<Photo>())
+        #expect(records.filter { $0.id == targets[0].id || $0.id == targets[1].id }.count == 2,
+                "Failed save must restore every deleted record into the real ModelContext")
+        #expect(unrelated.note == "pending edit must survive",
+                "Batch recovery must not rollback unrelated dirty models")
+        #expect(context.hasChanges, "The unrelated edit must remain uncommitted after the failed deletion")
+        for target in targets {
+            #expect(FileManager.default.fileExists(atPath: target.fileURL.path),
+                    "Failed save must restore each staged file")
+        }
+    }
+
+    @Test func separateModelContextDeletionLeavesMainPendingEditsUntouched() throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let mainContext = container.mainContext
+        let target = Photo(
+            filename: "target.jpg",
+            fileURL: URL(fileURLWithPath: "/target.jpg"),
+            fileSize: 1,
+            width: 1,
+            height: 1
+        )
+        let unrelated = Photo(
+            filename: "unrelated.jpg",
+            fileURL: URL(fileURLWithPath: "/unrelated.jpg"),
+            fileSize: 1,
+            width: 1,
+            height: 1
+        )
+        mainContext.insert(target)
+        mainContext.insert(unrelated)
+        try mainContext.save()
+        unrelated.note = "pending edit"
+
+        let deletionContext = ModelContext(container)
+        let matchingTarget = try deletionContext.fetch(FetchDescriptor<Photo>())
+            .first(where: { $0.id == target.id })
+        #expect(matchingTarget != nil)
+        deletionContext.delete(matchingTarget!)
+        try deletionContext.save()
+
+        #expect(unrelated.note == "pending edit")
+        #expect(mainContext.hasChanges, "A separate context must not persist or roll back the main context's pending edit")
+        #expect(
+            try mainContext.fetch(FetchDescriptor<Photo>()).contains(where: { $0.id == target.id }) == false,
+            "The main context must observe the committed deletion without rolling back its pending edits"
+        )
+        #expect(
+            try ModelContext(container).fetch(FetchDescriptor<Photo>()).contains(where: { $0.id == target.id }) == false,
+            "The deletion must be visible to a new context before file cleanup"
+        )
+    }
+
+    @Test func purgeAllRejectsSelectedPhotoWithUnsavedChanges() throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RecycleBinPendingSelected_\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileURL = root.appendingPathComponent("target.jpg")
+        try Data("target".utf8).write(to: fileURL)
+        let target = Photo(filename: "target.jpg", fileURL: fileURL, fileSize: 6, width: 1, height: 1)
+        context.insert(target)
+        try context.save()
+        target.note = "pending edit"
+
+        var reportedError: Error?
+        let storage = PhotoStorage(rootDirectory: root)
+        let service = RecycleBinService(
+            storage: storage,
+            modelContext: context,
+            onError: { reportedError = $0 }
+        )
+
+        #expect(service.purgeAll([target]) == nil)
+        #expect(reportedError != nil)
+        #expect(try context.fetch(FetchDescriptor<Photo>()).contains(where: { $0.id == target.id }))
+        #expect(target.note == "pending edit")
+        #expect(context.hasChanges)
+        #expect(FileManager.default.fileExists(atPath: fileURL.path))
+        #expect(
+            try FileManager.default.contentsOfDirectory(
+                at: storage.deletionStagingDirectory,
+                includingPropertiesForKeys: nil
+            ).isEmpty,
+            "Preflight rejection must not stage a file that later needs recovery"
+        )
+    }
+
+    @Test func permanentDeletionTransaction_reportsRecoveryAndCleanupFailures() {
+        enum TestError: Error { case injected }
+        let stagedFile = "staged"
+        let failingRecovery = PermanentDeletionTransaction.Entry(
+            stageFile: { URL(fileURLWithPath: "/staged/failure") },
+            restoreFile: { _ in throw TestError.injected },
+            commitFile: { _ in }
+        )
+        let stagingFailure = PermanentDeletionTransaction.Entry(
+            stageFile: { throw TestError.injected },
+            restoreFile: { _ in },
+            commitFile: { _ in }
+        )
+
+        do {
+            _ = try PermanentDeletionTransaction.run(entries: [failingRecovery, stagingFailure], save: { })
+            Issue.record("Injected staging failure should fail the transaction")
+        } catch let failure as PermanentDeletionTransaction.Failure {
+            #expect(failure.phase == .staging)
+            #expect(failure.recoveryErrors.count == 1)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(stagedFile == "staged", "Recovery failure leaves the staged copy intact for manual recovery")
+
+        var cleanupState = "staged"
+        let cleanupFailure = PermanentDeletionTransaction.Entry(
+            stageFile: { URL(fileURLWithPath: "/staged/cleanup") },
+            restoreFile: { _ in cleanupState = "original" },
+            commitFile: { _ in throw TestError.injected }
+        )
+        do {
+            let success = try PermanentDeletionTransaction.run(entries: [cleanupFailure], save: { })
+            #expect(success.deletedCount == 1)
+            #expect(success.cleanupErrors.count == 1)
+            #expect(cleanupState == "staged", "Cleanup failure must retain the safe staged copy")
+        } catch {
+            Issue.record("Cleanup failure occurs after a successful transaction: \(error)")
+        }
     }
 }

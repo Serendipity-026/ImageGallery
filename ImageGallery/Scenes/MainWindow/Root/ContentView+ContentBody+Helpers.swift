@@ -18,6 +18,7 @@ extension View {
         // Keep the model context handoff idempotent so older call sites and
         // SwiftUI task timing still converge on the same model state.
         model.modelContext = modelContext
+        model.startExternalFileMonitoring()
 
         // Warm a small recent-photo thumbnail set after launch. The work runs at
         // background priority and ImageLoader skips missing or invalid files.
@@ -30,21 +31,19 @@ extension View {
 
     /// Parses the XCUITest import launch argument and imports images from it.
     @MainActor
-    private static func uitestAutoImportIfNeeded(model: ContentViewModel) async {
-        let args = ProcessInfo.processInfo.arguments
-        guard let idx = args.firstIndex(of: "-uitest-import-dir"),
-              idx + 1 < args.count else { return }
-        let dir = args[idx + 1]
-        let dirURL = URL(fileURLWithPath: dir)
-        let imageExts: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "bmp", "gif", "webp"]
-        guard let contents = try? FileManager.default.contentsOfDirectory(at: dirURL, includingPropertiesForKeys: nil) else { return }
-        let urls = contents.filter { imageExts.contains($0.pathExtension.lowercased()) }
-        guard !urls.isEmpty else { return }
-        // Import directly so automated tests are not blocked by duplicate-check dialogs.
-        model.importVM.importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-        Task { @MainActor in
-            await model.importVM.importPhotos(urls: urls)
+    static func uitestAutoImportIfNeeded(model: ContentViewModel) async {
+        guard AppRuntimeEnvironment.isUITesting(), !model.hasStartedUITestAutoImport else { return }
+        model.hasStartedUITestAutoImport = true
+        guard let fixtureURL = AppRuntimeEnvironment.uiTestImportFixtureURL() else {
+            Logger.app.error("UI 测试 fixture 不可用: \(AppRuntimeEnvironment.uiTestConfigurationSummary(), privacy: .public)")
+            return
         }
+        // Import directly so automated tests are not blocked by duplicate-check dialogs.
+        // Await the import in the startup task: an unstructured child task here
+        // could outlive its caller, making the fixture's visibility timing
+        // nondeterministic for UI tests.
+        model.importVM.importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
+        await model.importVM.importPhotos(urls: [fixtureURL])
     }
 
     /// Fetches recent photo URLs and warms their thumbnails off the critical path.

@@ -43,6 +43,19 @@ struct ImageImporterErrorTests {
         #expect(result.failureCount == 0)
     }
 
+    @Test func importResult_marksCancelledSourcesSeparatelyFromFailures() {
+        let source = URL(fileURLWithPath: "/tmp/cancelled.jpg")
+        let result = ImportResult(
+            inserted: 0,
+            failures: [],
+            cancelledURLs: [source]
+        )
+
+        #expect(result.wasCancelled)
+        #expect(result.cancelledURLs == [source])
+        #expect(!result.hasFailures)
+    }
+
     // MARK: - 不支持格式（跳过 ≠ 失败）
 
     @Test func importURLsOnUnsupportedFormatSkipsNotFails() async throws {

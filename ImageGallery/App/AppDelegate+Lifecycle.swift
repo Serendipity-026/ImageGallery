@@ -8,7 +8,6 @@
 //
 
 import AppKit
-import SwiftData  // ModelConfiguration 用
 import os  // NSLog
 
 extension AppDelegate {
@@ -18,33 +17,15 @@ extension AppDelegate {
 
         // 禁用 macOS window state restoration，避免 AppKit 还原旧 toolbar state 后
         // SwiftUI 再插入同 identifier 的 toolbar item 触发 assertion。
-        if let bundleID = Bundle.main.bundleIdentifier {
+        if !AppRuntimeEnvironment.isUITesting(),
+           let bundleID = Bundle.main.bundleIdentifier {
             Self.removeSavedApplicationState(bundleID: bundleID)
         }
-        UserDefaults.standard.set(false, forKey: "NSQuitAlwaysKeepsWindows")
+        AppRuntimeEnvironment.userDefaults().set(false, forKey: "NSQuitAlwaysKeepsWindows")
         // 单 window 也在 AppDelegate+WindowFrame.swift attach(to:) 里设 isRestorable=false。
-
-        let args = ProcessInfo.processInfo.arguments
-        if args.contains("-uitest-reset-store") {
-            // 用 ModelConfiguration 默认 url，跟 ImageGalleryApp.init 同一路径。
-            let config = ModelConfiguration()
-            try? FileManager.default.removeItem(at: config.url)
-            // 同步删除 WAL 文件，避免 SQLite lock 残留。
-            try? FileManager.default.removeItem(at: config.url.appendingPathExtension("shm"))
-            try? FileManager.default.removeItem(at: config.url.appendingPathExtension("wal"))
-            NSLog("reset SwiftData store at \(config.url) for XCUITest")
-        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // XCUITest launch arg 在 UserSettings init 前解析，用于从 app 内清 UserDefaults。
-        let args = ProcessInfo.processInfo.arguments
-        if args.contains("-uitest-reset-all") {
-            let domain = Bundle.main.bundleIdentifier ?? ""
-            UserDefaults.standard.removePersistentDomain(forName: domain)
-            NSLog("reset UserDefaults domain=\(domain) for XCUITest")
-        }
-
         // CrashReporter.install() 是进程内幂等。
         CrashReporter.install()
 
@@ -78,6 +59,13 @@ extension AppDelegate {
         if let token = accessibilityObserverToken {
             DistributedNotificationCenter.default().removeObserver(token)
             accessibilityObserverToken = nil
+        }
+
+        // UI-test storage is a validated UUID child of an app-owned directory.
+        // The test runner cannot access this sandbox, so the target app cleans
+        // it up on normal termination instead.
+        if let testStorageRoot = AppRuntimeEnvironment.storageRoot() {
+            try? FileManager.default.removeItem(at: testStorageRoot)
         }
     }
 

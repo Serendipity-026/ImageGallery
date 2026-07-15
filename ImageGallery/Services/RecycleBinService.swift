@@ -17,71 +17,197 @@ final class RecycleBinService {
     private let storage: PhotoStorage
     private let modelContext: ModelContext
     private let onError: (Error) -> Void
+    private let save: (ModelContext) throws -> Void
 
     init(
         storage: PhotoStorage = .shared,
         modelContext: ModelContext,
-        onError: ((Error) -> Void)? = nil
+        onError: ((Error) -> Void)? = nil,
+        save: ((ModelContext) throws -> Void)? = nil
     ) {
         self.storage = storage
         self.modelContext = modelContext
         self.onError = onError ?? { _ in }
+        self.save = save ?? { try $0.save() }
     }
 
-    /// Moves a photo to the recycle bin by setting trashedAt. If SwiftData save
-    /// fails, rollback discards pending changes in this context.
-    func recycle(_ photo: Photo) {
-        photo.trashedAt = Date()
-        let saved = modelContext.saveWithLog(onError: onError)
-        if !saved {
-            modelContext.rollback()
+    /// Moves photos to the recycle bin in one SwiftData transaction.
+    /// A failed save restores this batch's original metadata, so batch delete
+    /// cannot leave only part of the selected set in the recycle bin.
+    @discardableResult
+    func recycle(_ photos: [Photo]) -> Bool {
+        guard !photos.isEmpty else { return false }
+        let trashedAt = Date()
+        return applyTrashState(photos, trashedAt: trashedAt)
+    }
+
+    /// Restores photos from the recycle bin in one SwiftData transaction.
+    @discardableResult
+    func restore(_ photos: [Photo]) -> Bool {
+        guard !photos.isEmpty else { return false }
+        return applyTrashState(photos, trashedAt: nil)
+    }
+
+    @discardableResult
+    func recycle(_ photo: Photo) -> Bool {
+        recycle([photo])
+    }
+
+    @discardableResult
+    func restore(_ photo: Photo) -> Bool {
+        restore([photo])
+    }
+
+    /// Restores only this operation's in-memory changes if persistence fails.
+    /// `ModelContext.rollback()` is deliberately avoided here because this
+    /// service shares the context with other editors; a context-wide rollback
+    /// would silently discard unrelated pending metadata changes.
+    private func applyTrashState(_ photos: [Photo], trashedAt: Date?) -> Bool {
+        let entries = photos.map { photo in
+            let previousTrashedAt = photo.trashedAt
+            return RecycleBinMetadataTransaction.Entry(
+                apply: { photo.trashedAt = trashedAt },
+                restore: { photo.trashedAt = previousTrashedAt }
+            )
         }
+        return RecycleBinMetadataTransaction.run(
+            entries: entries,
+            save: { modelContext.saveWithLog(onError: onError) }
+        )
     }
 
-    /// Restores a photo from the recycle bin and rolls back pending changes if saving fails.
-    func restore(_ photo: Photo) {
-        photo.trashedAt = nil
-        let saved = modelContext.saveWithLog(onError: onError)
-        if !saved {
-            modelContext.rollback()
+    /// Permanently deletes one photo using the same batch transaction as
+    /// empty-trash, preserving its result for callers that need feedback.
+    @discardableResult
+    func purge(_ photo: Photo) -> PermanentDeletionTransaction.Success? {
+        purgeAll([photo])
+    }
+
+    /// Permanently deletes a group atomically across file staging and SwiftData.
+    /// All files are staged before any record is deleted; a staging or save
+    /// failure restores only this group's state. Cleanup failures are safe:
+    /// database records are gone while the staged files remain available for
+    /// a later retry or manual recovery.
+    @discardableResult
+    func purgeAll(_ photos: [Photo]) -> PermanentDeletionTransaction.Success? {
+        guard !photos.isEmpty else {
+            return PermanentDeletionTransaction.Success(deletedCount: 0, cleanupErrors: [])
         }
-    }
+        let selectedIDs = Set(photos.map(\.id))
+        let pendingSelectedPhotos = modelContext.insertedModelsArray
+            .compactMap { $0 as? Photo }
+            + modelContext.changedModelsArray.compactMap { $0 as? Photo }
+            + modelContext.deletedModelsArray.compactMap { $0 as? Photo }
+        guard !pendingSelectedPhotos.contains(where: { selectedIDs.contains($0.id) }) else {
+            reportPermanentDeletionPreflightFailure(PermanentDeletionError.unsavedSelectedPhoto)
+            return nil
+        }
 
-    /// Permanently deletes a photo by staging the file, deleting the SwiftData
-    /// record, then committing the staged file removal. On save failure, rollback
-    /// restores the DB intent and attempts to restore the staged file.
-    func purge(_ photo: Photo) {
-        let originalURL = photo.fileURL
-        let stagedURL: URL
+        // Validate every record in an isolated context before files are staged.
+        // A rejected request must leave the original files completely untouched.
+        let deletionContext = ModelContext(modelContext.container)
+        let storedPhotos: [Photo]
         do {
-            stagedURL = try storage.stageForDeletion(photoURL: originalURL)
+            storedPhotos = try deletionContext.fetch(FetchDescriptor<Photo>())
+                .filter { selectedIDs.contains($0.id) }
         } catch {
-            onError(error)
-            return
+            reportPermanentDeletionPreflightFailure(error)
+            return nil
         }
-        modelContext.delete(photo)
-        let saved = modelContext.saveWithLog(onError: onError)
-        if !saved {
-            modelContext.rollback()
-            do {
-                try storage.restoreStagedDeletion(from: stagedURL, to: originalURL)
-            } catch {
-                onError(error)
+        guard storedPhotos.count == selectedIDs.count else {
+            reportPermanentDeletionPreflightFailure(PermanentDeletionError.missingSelectedPhoto)
+            return nil
+        }
+
+        let recoveryEntries: [FileOperationRecoveryJournal.PermanentDeletionEntry]
+        do {
+            recoveryEntries = try photos.map { photo in
+                FileOperationRecoveryJournal.PermanentDeletionEntry(
+                    photoID: photo.id,
+                    originalURL: photo.fileURL,
+                    stagedURL: try storage.makeDeletionStagingDestination(for: photo.fileURL)
+                )
             }
-            return
-        }
-        do {
-            try storage.commitStagedDeletion(at: stagedURL)
         } catch {
-            // The database no longer references this file. Leaving it in the
-            // staging directory is safe; a later maintenance pass may retry.
+            reportPermanentDeletionPreflightFailure(error)
+            return nil
+        }
+        let recoveryJournal: FileOperationRecoveryJournal
+        do {
+            recoveryJournal = try FileOperationRecoveryJournal.permanentDeletion(
+                storage: storage,
+                entries: recoveryEntries
+            )
+        } catch {
+            reportPermanentDeletionPreflightFailure(error)
+            return nil
+        }
+        let entries = recoveryEntries.map { recoveryEntry in
+            PermanentDeletionTransaction.Entry(
+                stageFile: {
+                    try self.storage.stageForDeletion(
+                        photoURL: recoveryEntry.originalURL,
+                        to: recoveryEntry.stagedURL
+                    )
+                },
+                restoreFile: { stagedURL in
+                    try self.storage.restoreStagedDeletion(from: stagedURL, to: recoveryEntry.originalURL)
+                },
+                commitFile: { stagedURL in
+                    try self.storage.commitStagedDeletion(at: stagedURL)
+                }
+            )
+        }
+
+        do {
+            let success = try PermanentDeletionTransaction.run(
+                entries: entries,
+                save: {
+                    // This context was validated before file staging and keeps
+                    // destructive persistence isolated from UI pending edits.
+                    for storedPhoto in storedPhotos {
+                        deletionContext.delete(storedPhoto)
+                    }
+                    try self.save(deletionContext)
+                }
+            )
+            for cleanupError in success.cleanupErrors {
+                Logger.swiftData.error(
+                    "Permanent deletion cleanup failed; staged file retained: \(cleanupError.localizedDescription, privacy: .public)"
+                )
+                onError(cleanupError)
+            }
+            if success.cleanupErrors.isEmpty {
+                try? recoveryJournal.complete()
+            }
+            return success
+        } catch let failure as PermanentDeletionTransaction.Failure {
+            Logger.swiftData.error(
+                "Permanent deletion transaction failed during \(failure.phase.rawValue, privacy: .public): \(failure.underlyingError.localizedDescription, privacy: .public)"
+            )
+            onError(failure.underlyingError)
+            for recoveryError in failure.recoveryErrors {
+                Logger.swiftData.fault(
+                    "Permanent deletion recovery failed; staged file requires recovery: \(recoveryError.localizedDescription, privacy: .public)"
+                )
+                onError(recoveryError)
+            }
+            if failure.recoveryErrors.isEmpty {
+                try? recoveryJournal.complete()
+            }
+            return nil
+        } catch {
+            Logger.swiftData.error("Permanent deletion transaction failed: \(error.localizedDescription, privacy: .public)")
             onError(error)
+            return nil
         }
     }
 
-    /// Permanently deletes multiple photos.
-    func purgeAll(_ photos: [Photo]) {
-        for photo in photos { purge(photo) }
+    private func reportPermanentDeletionPreflightFailure(_ error: Error) {
+        Logger.swiftData.error(
+            "Permanent deletion preflight failed: \(error.localizedDescription, privacy: .public)"
+        )
+        onError(error)
     }
 
     /// Filters photos whose trash date is older than the cutoff. MainActor matches
@@ -135,9 +261,128 @@ final class RecycleBinService {
                 guard let trashedAt = photo.trashedAt else { return false }
                 return trashedAt < cutoff
             }
-            for photo in fallbackEligible { purge(photo) }
+            _ = purgeAll(fallbackEligible)
             return
         }
-        for photo in eligible { purge(photo) }
+        _ = purgeAll(eligible)
+    }
+}
+
+/// Applies a batch metadata change and compensates only entries owned by that
+/// batch when persistence fails. Keeping it independent from SwiftData makes
+/// the failure boundary deterministic in tests.
+@MainActor
+struct RecycleBinMetadataTransaction {
+    struct Entry {
+        let apply: () -> Void
+        let restore: () -> Void
+    }
+
+    static func run(entries: [Entry], save: () -> Bool) -> Bool {
+        for entry in entries {
+            entry.apply()
+        }
+        guard save() else {
+            for entry in entries.reversed() {
+                entry.restore()
+            }
+            return false
+        }
+        return true
+    }
+}
+
+/// A compensating transaction for permanent deletion. File operations are
+/// coordinated here; the caller supplies the record transaction so SwiftData
+/// can roll back only the deletion batch without touching pre-existing edits.
+@MainActor
+struct PermanentDeletionTransaction {
+    struct Entry {
+        let stageFile: () throws -> URL
+        let restoreFile: (URL) throws -> Void
+        let commitFile: (URL) throws -> Void
+    }
+
+    enum Phase: String, Equatable {
+        case staging
+        case save
+    }
+
+    struct Failure: Error {
+        let phase: Phase
+        let underlyingError: Error
+        let recoveryErrors: [Error]
+    }
+
+    struct Success {
+        let deletedCount: Int
+        let cleanupErrors: [Error]
+    }
+
+    static func run(
+        entries: [Entry],
+        save: () throws -> Void,
+        restoreRecords: (() -> Void)? = nil
+    ) throws -> Success {
+        var stagedEntries: [(entry: Entry, stagedURL: URL)] = []
+
+        for entry in entries {
+            do {
+                stagedEntries.append((entry, try entry.stageFile()))
+            } catch {
+                throw Failure(
+                    phase: .staging,
+                    underlyingError: error,
+                    recoveryErrors: restoreFiles(stagedEntries)
+                )
+            }
+        }
+
+        do {
+            try save()
+        } catch {
+            restoreRecords?()
+            throw Failure(
+                phase: .save,
+                underlyingError: error,
+                recoveryErrors: restoreFiles(stagedEntries)
+            )
+        }
+
+        var cleanupErrors: [Error] = []
+        for staged in stagedEntries {
+            do {
+                try staged.entry.commitFile(staged.stagedURL)
+            } catch {
+                cleanupErrors.append(error)
+            }
+        }
+        return Success(deletedCount: stagedEntries.count, cleanupErrors: cleanupErrors)
+    }
+
+    private static func restoreFiles(_ stagedEntries: [(entry: Entry, stagedURL: URL)]) -> [Error] {
+        var errors: [Error] = []
+        for staged in stagedEntries.reversed() {
+            do {
+                try staged.entry.restoreFile(staged.stagedURL)
+            } catch {
+                errors.append(error)
+            }
+        }
+        return errors
+    }
+}
+
+private enum PermanentDeletionError: LocalizedError {
+    case unsavedSelectedPhoto
+    case missingSelectedPhoto
+
+    var errorDescription: String? {
+        switch self {
+        case .unsavedSelectedPhoto:
+            return "所选照片仍有未保存的修改，无法安全永久删除。"
+        case .missingSelectedPhoto:
+            return "所选照片已不在数据库中，无法安全永久删除。"
+        }
     }
 }

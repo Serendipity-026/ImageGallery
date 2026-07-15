@@ -44,10 +44,25 @@ extension ImageImporter {
             collectFiles(at: url, into: &allFiles)
         }
 
+        guard !Task.isCancelled else {
+            return ImportResult(inserted: 0, failures: [], cancelledURLs: allFiles)
+        }
+
         Logger.importer.debug("展开后共 \(allFiles.count, privacy: .public) 个文件")
 
         let total = allFiles.count
         onProgress?(0, total, 0, 0, allFiles.first)
+
+        let journal: ImportOperationJournal
+        do {
+            journal = try ImportOperationJournal(storage: storage)
+        } catch {
+            Logger.importer.error("无法创建导入恢复日志: \(error.localizedDescription, privacy: .public)")
+            return ImportResult(
+                inserted: 0,
+                failures: allFiles.map { ($0, error) }
+            )
+        }
 
         // 两步导入：
         // 1. 并发 IO 准备（file copy + size + hash, background）。
@@ -76,6 +91,9 @@ extension ImageImporter {
                     let url = allFiles[index]
                     // index 是 allFiles 全局 index。
                     group.addTask {
+                        guard !Task.isCancelled else {
+                            return (index, nil, url, CancellationError())
+                        }
                         //   1a) 扩展名检查 (同步, 快)
                         guard supportedExts.contains(url.pathExtension.lowercased()) else {
                             return (index, nil, url, nil)  // 不支持格式 = 跳过
@@ -83,9 +101,15 @@ extension ImageImporter {
                         // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
                         let destURL: URL
                         do {
-                            destURL = try PhotoStorage.shared.importFile(from: url)
+                            destURL = try storage.makeImportDestination(for: url)
+                            try await journal.recordPlannedDestination(destURL)
+                            try storage.copyImportFile(from: url, to: destURL)
                         } catch {
                             return (index, nil, url, error)
+                        }
+                        guard !Task.isCancelled else {
+                            try? storage.delete(photoURL: destURL)
+                            return (index, nil, url, CancellationError())
                         }
                         // 1c) read size (同步, ImageIO)
                         let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
@@ -100,6 +124,10 @@ extension ImageImporter {
                         }
                         // 1d) hash 计算 (background, IO 密集)
                         let fileHash = await Self.computeFileHashAsync(at: destURL)
+                        guard !Task.isCancelled else {
+                            try? storage.delete(photoURL: destURL)
+                            return (index, nil, url, CancellationError())
+                        }
                         return (index, PreparedImport(url: url, destURL: destURL, fileSize: fileSize, width: width, height: height, fileHash: fileHash), url, nil)
                     }
                 }
@@ -110,17 +138,82 @@ extension ImageImporter {
                 return results
             }
             prepared.append(contentsOf: batchResults)
+            if Task.isCancelled { break }
         }
         // 按 index 排序，恢复 allFiles 顺序。
         prepared.sort { $0.0 < $1.0 }
+
+        // A cancellation may arrive while a batch is being drained. In that
+        // case later batches were never scheduled, so report every source as
+        // cancelled rather than accidentally presenting unscheduled files as
+        // unsupported/skipped. Any successful copy from the active batch is
+        // compensation work and must not outlive the cancelled operation.
+        if Task.isCancelled {
+            for (_, prep, _, _) in prepared {
+                if let prep {
+                    do { try storage.delete(photoURL: prep.destURL) }
+                    catch {
+                        Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .public)")
+                    }
+                }
+            }
+            // Keep the journal after cancellation. If a deletion above failed,
+            // startup recovery still has the planned destination to retry.
+            return ImportResult(
+                inserted: 0,
+                failures: [],
+                cancelledURLs: allFiles
+            )
+        }
 
         // 串行 MainActor insert + save。
         var inserted = 0
         var importedURLs: [URL] = []
         var skippedURLs: [URL] = []
         var failures: [(url: URL, error: Error)] = []
-        for (index, prep, url, phase1Error) in prepared {
+        var requiresStartupRecovery = false
+        for preparedIndex in prepared.indices {
+            if Task.isCancelled {
+                let cancelled = prepared[preparedIndex...]
+                for (_, prep, _, _) in cancelled {
+                    if let prep {
+                        do { try storage.delete(photoURL: prep.destURL) }
+                        catch {
+                            Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .public)")
+                        }
+                    }
+                }
+                // Retain the journal for conservative startup recovery.
+                return ImportResult(
+                    inserted: inserted,
+                    failures: failures,
+                    importedURLs: importedURLs,
+                    skippedURLs: skippedURLs,
+                    cancelledURLs: cancelled.map(\.2)
+                )
+            }
+
+            let (index, prep, url, phase1Error) = prepared[preparedIndex]
             if let error = phase1Error {
+                if error is CancellationError {
+                    let cancelled = prepared[preparedIndex...]
+                    for (_, futurePrep, _, _) in cancelled {
+                        if let futurePrep {
+                            do { try storage.delete(photoURL: futurePrep.destURL) }
+                            catch {
+                                Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .public)")
+                            }
+                        }
+                    }
+                    // Retain the journal for conservative startup recovery.
+                    return ImportResult(
+                        inserted: inserted,
+                        failures: failures,
+                        importedURLs: importedURLs,
+                        skippedURLs: skippedURLs,
+                        cancelledURLs: cancelled.map(\.2)
+                    )
+                }
                 // IO 准备失败 (file copy 失败)
                 Logger.importer.error("复制失败: \(url.lastPathComponent, privacy: .public) - \(error.localizedDescription, privacy: .public)")
                 failures.append((url, error))
@@ -143,6 +236,16 @@ extension ImageImporter {
                     importedURLs.append(url)
                 } catch {
                     Logger.importer.error("保存失败: \(error.localizedDescription, privacy: .public)")
+                    // The file is not part of the library until metadata is
+                    // saved. Delete the copy and mark the inserted model as
+                    // deleted so a later unrelated save cannot resurrect it.
+                    modelContext.delete(photo)
+                    do {
+                        try storage.delete(photoURL: prep.destURL)
+                    } catch {
+                        requiresStartupRecovery = true
+                        Logger.importer.error("保存失败后的文件补偿失败: \(error.localizedDescription, privacy: .public)")
+                    }
                     failures.append((url, error))
                 }
             } else {
@@ -154,14 +257,22 @@ extension ImageImporter {
 
         // 记录到最近导入，供 File > Open Recent 菜单显示。
         Task { @MainActor in
-            RecentPhotosStore.shared.recordImports(allFiles)
+            RecentPhotosStore.shared.recordImports(importedURLs)
+        }
+
+        // Every planned destination is now either represented by SwiftData or
+        // has been compensated. If removal itself fails, startup recovery can
+        // safely re-check the same entries against the database.
+        if !requiresStartupRecovery {
+            try? await journal.complete()
         }
 
         return ImportResult(
             inserted: inserted,
             failures: failures,
             importedURLs: importedURLs,
-            skippedURLs: skippedURLs
+            skippedURLs: skippedURLs,
+            cancelledURLs: []
         )
     }
 }

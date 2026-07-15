@@ -70,19 +70,24 @@ struct ImportResult: Sendable {
     let failures: [(url: URL, error: Error)]
     let importedURLs: [URL]
     let skippedURLs: [URL]
+    /// Sources that were not processed because the caller cancelled the run.
+    let cancelledURLs: [URL]
 
     init(
         inserted: Int,
         failures: [(url: URL, error: Error)],
         importedURLs: [URL] = [],
-        skippedURLs: [URL] = []
+        skippedURLs: [URL] = [],
+        cancelledURLs: [URL] = []
     ) {
         self.inserted = inserted
         self.failures = failures
         self.importedURLs = importedURLs
         self.skippedURLs = skippedURLs
+        self.cancelledURLs = cancelledURLs
     }
 
     var hasFailures: Bool { !failures.isEmpty }
     var failureCount: Int { failures.count }
+    var wasCancelled: Bool { !cancelledURLs.isEmpty }
 }

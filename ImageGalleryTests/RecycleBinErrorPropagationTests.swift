@@ -154,8 +154,8 @@ struct RecycleBinErrorPropagationTests {
 
     // MARK: - 错误计数
 
-    @Test func onErrorFiresForEachPhotoInPurgeAll() throws {
-        // purgeAll 循环调 purge——每个 photo 都触发 onError 一次（如果文件都不存在）
+    @Test func purgeAllStopsAtFirstStagingFailureAndReportsOnce() throws {
+        // 批量事务在第一个暂存失败处停止，不能继续删除后续 photo。
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
@@ -180,7 +180,7 @@ struct RecycleBinErrorPropagationTests {
             onError: { _ in errorCount += 1 }
         )
         service.purgeAll(photos)
-        #expect(errorCount == 3, "3 个 photo 各触发 1 次 onError")
+        #expect(errorCount == 1, "批量暂存失败应只报告一次并停止")
     }
 
     @Test func onErrorCapturesNonNilError() throws {

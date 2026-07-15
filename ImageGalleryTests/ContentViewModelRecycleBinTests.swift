@@ -114,6 +114,49 @@ struct ContentViewModelRecycleBinTests {
         #expect(model.grid.selection.isEmpty == true)
     }
 
+    @Test func batchDelete_undoRestoresTrashedPhotos() throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let model = Self.isolatedModel()
+        model.modelContext = context
+
+        let photo = Photo(
+            filename: "undo.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/V554_\(UUID().uuidString)_undo.jpg"),
+            fileSize: 100,
+            width: 10,
+            height: 10
+        )
+        context.insert(photo)
+        try context.save()
+        model.grid.allPhotos = [photo]
+        model.grid.selection = .empty.settingAll(in: [photo])
+        var toastUndo: (() -> Void)?
+        model.grid.enqueueToastHandler = { _, _, _, undoAction in
+            toastUndo = undoAction
+        }
+
+        model.grid.batchDelete()
+        #expect(photo.isInTrash, "批量删除应先移入回收站")
+        #expect(model.undoManager.canUndo, "批量删除应注册可撤销操作")
+        #expect(toastUndo != nil, "批量删除应提供 Toast 撤销入口")
+
+        toastUndo?()
+
+        #expect(!photo.isInTrash, "撤销后照片应从回收站恢复")
+        #expect(!model.undoManager.canUndo, "Toast 撤销应消费 undo entry")
+        #expect(model.undoManager.canRedo, "Toast 撤销后应提供重做状态")
+
+        model.undoManager.redo()
+
+        #expect(photo.isInTrash, "重做后照片应重新移入回收站")
+        #expect(model.undoManager.canUndo, "重做后应再次提供撤销状态")
+        #expect(!model.undoManager.canRedo, "重做后不应保留重复重做状态")
+    }
+
     @Test func emptyTrash_purgesExpiredTrashedPhotos() throws {
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,

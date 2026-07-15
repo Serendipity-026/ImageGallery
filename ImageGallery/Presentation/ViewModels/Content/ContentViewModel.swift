@@ -34,6 +34,14 @@ final class ContentViewModel {
     /// 跨子模型共享 undo manager (grid + importVM + core 都能用)
     var undoManager = ImageGalleryUndoManager()
 
+    /// Guards the test-only launch fixture import when SwiftUI re-evaluates startup modifiers.
+    @ObservationIgnored var hasStartedUITestAutoImport = false
+
+    /// Directory events are advisory; `refreshExternalFileAvailability()` always
+    /// verifies files before publishing state. It is deliberately not observable.
+    @ObservationIgnored var fileMonitor: PhotoLibraryFileMonitor?
+    @ObservationIgnored var fileAvailabilityTask: Task<Void, Never>?
+
     // MARK: - Core UI State
 
     /// Current sidebar selection restored from settings during startup.
@@ -86,6 +94,9 @@ final class ContentViewModel {
     var toastTask: Task<Void, Never>? = nil
     /// Persistent storage error banner text.
     var storageErrorMessage: String? = nil
+    /// IDs whose original file is missing or no longer readable. This is
+    /// transient UI state so schema migrations are not needed for diagnostics.
+    var unavailablePhotoIDs: Set<UUID> = []
     /// Fatal error alert state for the main window.
     /// @ObservationIgnored keeps alert binding state outside normal model broadcasting.
     var _fatalErrorBinding: FatalErrorBinding? = nil

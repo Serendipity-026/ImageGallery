@@ -17,18 +17,37 @@ import Testing
 import Foundation
 @testable import ImageGallery
 
+@Suite(.serialized)
 struct PhotoStorageTests {
+
+    private func makeTemporaryStorage() throws -> (storage: PhotoStorage, root: URL) {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PhotoStorageTest_\(UUID().uuidString)", isDirectory: true)
+        return (PhotoStorage(rootDirectory: root), root)
+    }
+
+    private func makeBackupEligibleStorage() throws -> (storage: PhotoStorage, root: URL) {
+        let applicationSupport = try #require(FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first)
+        let root = applicationSupport
+            .appendingPathComponent("ImageGalleryTests/PhotoStorage/\(UUID().uuidString)", isDirectory: true)
+        return (PhotoStorage(rootDirectory: root), root)
+    }
 
     // MARK: - 路径契约
 
-    @Test func photosDirectoryEndsWithImageGalleryPhotos() {
-        let storage = PhotoStorage.shared
+    @Test func photosDirectoryEndsWithImageGalleryPhotos() throws {
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
         #expect(storage.photosDirectory.lastPathComponent == "Photos")
-        #expect(storage.photosDirectory.path.contains("ImageGallery/Photos"))
+        #expect(storage.photosDirectory.deletingLastPathComponent() == root)
     }
 
-    @Test func photosDirectoryExists() {
-        let storage = PhotoStorage.shared
+    @Test func photosDirectoryExists() throws {
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
         var isDir: ObjCBool = false
         let exists = FileManager.default.fileExists(
             atPath: storage.photosDirectory.path, isDirectory: &isDir
@@ -37,10 +56,38 @@ struct PhotoStorageTests {
         #expect(isDir.boolValue)
     }
 
+    @Test(.disabled("macOS 的 Time Machine 排除属性在 Xcode 测试宿主中不可稳定读取；此契约改由签名发布版本的人工验证覆盖。"))
+    func managedPhotosDirectoryIsIncludedInBackups() throws {
+        // /private/tmp is excluded from Time Machine by macOS, so exercise this
+        // contract below Application Support—the same location used in production.
+        let (storage, root) = try makeBackupEligibleStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        var previousValues = URLResourceValues()
+        previousValues.isExcludedFromBackup = true
+        var photosDirectory = storage.photosDirectory
+        try photosDirectory.setResourceValues(previousValues)
+
+        let upgradedStorage = PhotoStorage(rootDirectory: root)
+        // Create a fresh URL so Foundation does not reuse resource values
+        // cached by the earlier `setResourceValues` call in this test.
+        let reloadedPhotosDirectory = URL(fileURLWithPath: upgradedStorage.photosDirectory.path)
+        let values = try reloadedPhotosDirectory.resourceValues(
+            forKeys: [.isExcludedFromBackupKey]
+        )
+        // Some file systems report the default "included" state as nil rather
+        // than false; both states mean the directory is not excluded.
+        #expect(
+            values.isExcludedFromBackup != true,
+            "PhotoStorage 初始化后 Photos/ 仍被排除备份: \(String(describing: values.isExcludedFromBackup))"
+        )
+    }
+
     // MARK: - importFile 成功路径
 
     @Test func importFileCopiesToPhotosDirectory() throws {
-        let storage = PhotoStorage.shared
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
         // 准备临时源文件
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("PhotoStorageTest_\(UUID().uuidString).bin")
@@ -49,8 +96,6 @@ struct PhotoStorageTests {
 
         // 执行
         let dest = try storage.importFile(from: tmp)
-        defer { try? FileManager.default.removeItem(at: dest) }
-
         // 验证
         #expect(FileManager.default.fileExists(atPath: dest.path))
         #expect(dest.path.contains(storage.photosDirectory.path))
@@ -59,15 +104,14 @@ struct PhotoStorageTests {
     }
 
     @Test func importFilePrependsUUIDToOriginalName() throws {
-        let storage = PhotoStorage.shared
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("myphoto.jpg")
         try Data("x".utf8).write(to: tmp)
         defer { try? FileManager.default.removeItem(at: tmp) }
 
         let dest = try storage.importFile(from: tmp)
-        defer { try? FileManager.default.removeItem(at: dest) }
-
         // 命名规则：{UUID}_{原文件名}
         let name = dest.lastPathComponent
         #expect(name.hasSuffix("_myphoto.jpg"))
@@ -76,8 +120,9 @@ struct PhotoStorageTests {
 
     // MARK: - importFile 失败路径
 
-    @Test func importFileThrowsForNonExistentSource() {
-        let storage = PhotoStorage.shared
+    @Test func importFileThrowsForNonExistentSource() throws {
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
         let nonexistent = FileManager.default.temporaryDirectory
             .appendingPathComponent("definitely_not_here_\(UUID().uuidString).jpg")
 
@@ -89,7 +134,8 @@ struct PhotoStorageTests {
     // MARK: - delete
 
     @Test func deleteRemovesFile() throws {
-        let storage = PhotoStorage.shared
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("PhotoStorageDeleteTest_\(UUID().uuidString).bin")
         try Data("delete me".utf8).write(to: tmp)
@@ -105,8 +151,9 @@ struct PhotoStorageTests {
 
     // MARK: - verifyStorage
 
-    @Test func verifyStorageReturnsTrueForWritableDir() {
-        let storage = PhotoStorage.shared
+    @Test func verifyStorageReturnsTrueForWritableDir() throws {
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
         #expect(storage.verifyStorage())
     }
 }

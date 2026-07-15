@@ -13,7 +13,7 @@ import os
 /// App-owned photo storage. This stays nonisolated because FileManager work is
 /// thread-safe and import code calls it from non-actor contexts.
 nonisolated final class PhotoStorage: Sendable {
-    static let shared = PhotoStorage()
+    static let shared = PhotoStorage(rootDirectory: AppRuntimeEnvironment.storageRoot())
 
     /// Application Support/ImageGallery/Photos/, created on first initialization.
     let photosDirectory: URL
@@ -39,15 +39,20 @@ nonisolated final class PhotoStorage: Sendable {
         try? FileManager.default.createDirectory(
             at: deletionStagingDirectory, withIntermediateDirectories: true
         )
-        // Imported files are app-managed copies, so keep this directory out of
-        // Time Machine backups.
-        var photosDir = photosDirectory
+        // Imported files are the user's managed originals. They must remain
+        // eligible for Time Machine backup; only regenerable caches may opt out.
+        enableBackups(for: root, label: "存储根目录")
+        enableBackups(for: photosDirectory, label: "Photos/ 目录")
+    }
+
+    private func enableBackups(for directory: URL, label: String) {
+        var directory = directory
         var resourceValues = URLResourceValues()
-        resourceValues.isExcludedFromBackup = true
+        resourceValues.isExcludedFromBackup = false
         do {
-            try photosDir.setResourceValues(resourceValues)
+            try directory.setResourceValues(resourceValues)
         } catch {
-            Logger.app.warning("isExcludedFromBackup 设置失败, Time Machine 会持续备份 Photos/ 目录: \(error.localizedDescription, privacy: .public)")
+            Logger.app.warning("无法启用 \(label, privacy: .public) 备份: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -55,14 +60,26 @@ nonisolated final class PhotoStorage: Sendable {
     /// - 命名规则：`{UUID}_{原文件名}` 避免冲突
     @discardableResult
     func importFile(from sourceURL: URL) throws -> URL {
+        let destURL = try makeImportDestination(for: sourceURL)
+        try copyImportFile(from: sourceURL, to: destURL)
+        return destURL
+    }
+
+    /// Reserves a destination name without creating a file. Import recovery
+    /// journals this path before the copy begins, so a process crash cannot
+    /// leave an untracked managed file behind.
+    func makeImportDestination(for sourceURL: URL) throws -> URL {
         try FileManager.default.createDirectory(
             at: photosDirectory, withIntermediateDirectories: true
         )
         let uniqueName = "\(UUID().uuidString)_\(sourceURL.lastPathComponent)"
-        let destURL = photosDirectory.appendingPathComponent(uniqueName)
+        return photosDirectory.appendingPathComponent(uniqueName)
+    }
+
+    /// Copies an import source to a previously journaled managed destination.
+    func copyImportFile(from sourceURL: URL, to destURL: URL) throws {
         do {
             try FileManager.default.copyItem(at: sourceURL, to: destURL)
-            return destURL
         } catch {
             throw PhotoStorageError.copyFailed(sourceURL, error)
         }
@@ -80,12 +97,23 @@ nonisolated final class PhotoStorage: Sendable {
     /// Moves a managed file to an isolated staging directory. The returned URL
     /// can be restored if the database transaction fails.
     func stageForDeletion(photoURL: URL) throws -> URL {
+        let stagedURL = try makeDeletionStagingDestination(for: photoURL)
+        return try stageForDeletion(photoURL: photoURL, to: stagedURL)
+    }
+
+    /// Reserves a staging path before a destructive move. The caller can record
+    /// it in a recovery journal before the filesystem changes.
+    func makeDeletionStagingDestination(for photoURL: URL) throws -> URL {
         try FileManager.default.createDirectory(
             at: deletionStagingDirectory,
             withIntermediateDirectories: true
         )
-        let stagedURL = deletionStagingDirectory
+        return deletionStagingDirectory
             .appendingPathComponent("\(UUID().uuidString)_\(photoURL.lastPathComponent)")
+    }
+
+    /// Moves a file to an already-reserved staging path.
+    func stageForDeletion(photoURL: URL, to stagedURL: URL) throws -> URL {
         do {
             try FileManager.default.moveItem(at: photoURL, to: stagedURL)
             return stagedURL

@@ -13,7 +13,7 @@ import os
 extension GridViewModel {
     /// 在 visiblePhotos ∩ selectedIDs 上执行 trash 操作，返回处理数量给 caller 生成反馈。
     func performOnSelectedTrash(
-        _ operation: (RecycleBinService, [Photo]) -> Void
+        _ operation: (RecycleBinService, [Photo]) -> Bool
     ) -> Int {
         let photos = selectedPhotosInVisible
         guard !photos.isEmpty, let modelContext = core?.modelContext else { return 0 }
@@ -25,9 +25,13 @@ extension GridViewModel {
                 self?.core?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
             }
         )
-        operation(service, photos)
+        guard operation(service, photos) else {
+            invalidatePhotoData()
+            return 0
+        }
         let count = photos.count
         selection = .empty
+        invalidatePhotoData()
         return count
     }
 
@@ -36,16 +40,24 @@ extension GridViewModel {
         let trashed = allPhotos.filter { $0.isInTrash }
         guard !trashed.isEmpty, let modelContext = core?.modelContext else { return }
         // Operation string feeds GalleryError technical detail for diagnostics.
-        RecycleBinService(
+        let service = RecycleBinService(
             storage: .shared,
             modelContext: modelContext,
             onError: { [weak self] error in
                 self?.core?.present(GalleryError.recycleBinFailed(operation: "purgeAll", underlying: error))
             }
-        ).purgeAll(trashed)
-        let count = trashed.count
+        )
+        guard let result = service.purgeAll(trashed) else {
+            invalidatePhotoData()
+            return
+        }
+        let count = result.deletedCount
         selection = .empty
-        enqueueToastHandler("已清空回收站（\(count) 张）", .info, .normal, nil)
+        invalidatePhotoData()
+        let message = result.cleanupErrors.isEmpty
+            ? "已清空回收站（\(count) 张）"
+            : "已删除 \(count) 条记录，部分文件待清理"
+        enqueueToastHandler(message, result.cleanupErrors.isEmpty ? .info : .warning, .normal, nil)
     }
 
     /// 从回收站恢复选中的 photo。
@@ -59,11 +71,13 @@ extension GridViewModel {
                 self?.core?.present(GalleryError.recycleBinFailed(operation: "restore", underlying: error))
             }
         )
-        for photo in photos {
-            service.restore(photo)
+        guard service.restore(photos) else {
+            invalidatePhotoData()
+            return
         }
         let count = photos.count
         selection = .empty
+        invalidatePhotoData()
         enqueueToastHandler("已恢复 \(count) 张", .success, .normal, nil)
     }
 
@@ -78,12 +92,17 @@ extension GridViewModel {
                 self?.core?.present(GalleryError.recycleBinFailed(operation: "purge", underlying: error))
             }
         )
-        for photo in photos {
-            service.purge(photo)
+        guard let result = service.purgeAll(photos) else {
+            invalidatePhotoData()
+            return
         }
-        let count = photos.count
+        let count = result.deletedCount
         selection = .empty
-        enqueueToastHandler("已永久删除 \(count) 张", .info, .normal, nil)
+        invalidatePhotoData()
+        let message = result.cleanupErrors.isEmpty
+            ? "已永久删除 \(count) 张"
+            : "已删除 \(count) 条记录，部分文件待清理"
+        enqueueToastHandler(message, result.cleanupErrors.isEmpty ? .info : .warning, .normal, nil)
     }
 
     /// 每组重复 photo 保留最新一张，其余移到回收站。
@@ -97,10 +116,12 @@ extension GridViewModel {
                 self?.core?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
             }
         )
-        for photo in toPurge {
-            service.recycle(photo)
+        guard service.recycle(toPurge) else {
+            invalidatePhotoData()
+            return
         }
         let count = toPurge.count
+        invalidatePhotoData()
         enqueueToastHandler("已移到回收站 \(count) 张重复", .info, .normal, nil)
     }
 }

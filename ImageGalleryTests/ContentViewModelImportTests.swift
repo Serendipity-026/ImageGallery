@@ -129,6 +129,24 @@ struct ContentViewModelImportTests {
         #expect(model.importVM.pendingImportURLs.isEmpty == true)
     }
 
+    @Test func cancelImport_clearsOnlyTheActiveOperationState() throws {
+        let model = Self.isolatedModel()
+        let operationID = UUID()
+        let task = Task<Void, Never> {
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+        }
+        model.importVM.currentImportTask = task
+        model.importVM.activeImportOperationID = operationID
+        model.importVM.importProgress = ImportProgress(current: 1, total: 2, isImporting: true)
+
+        model.importVM.cancelImport()
+
+        #expect(task.isCancelled)
+        #expect(model.importVM.currentImportTask == nil)
+        #expect(model.importVM.activeImportOperationID == nil)
+        #expect(model.importVM.importProgress == nil)
+    }
+
     @Test func runImportWithDuplicateCheck_noDuplicates_setsImportProgress() throws {
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
@@ -227,7 +245,7 @@ struct ContentViewModelImportTests {
         let model = Self.isolatedModel()
         model.modelContext = container.mainContext
         // V6.39.1: ContentViewModel init 应自动 wire importVM.settings
-        #expect(model.importVM.settings != nil, "V6.39.1: importVM.settings 应在 init 注入")
+        #expect(model.importVM.settings === model.settings, "V6.39.1: importVM 应复用 ContentViewModel 的 settings 实例")
     }
 
     @Test func defaultImportLocation_writesToUserDefaultsViaSettingsBinding() {

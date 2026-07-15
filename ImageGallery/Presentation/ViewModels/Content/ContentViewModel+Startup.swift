@@ -23,11 +23,12 @@ extension ContentViewModel {
     /// Consumes a one-shot pending photo ID written by the URL scheme handler.
     func consumePendingPhotoId() {
         let key = "V6.95.53.pendingPhotoId"
-        guard let raw = UserDefaults.standard.string(forKey: key),
+        let defaults = AppRuntimeEnvironment.userDefaults()
+        guard let raw = defaults.string(forKey: key),
               let photoId = UUID(uuidString: raw) else {
             // key 不存在 / 格式非法 -> no-op (避免 stale key 干扰后续启动)
-            if UserDefaults.standard.string(forKey: key) != nil {
-                UserDefaults.standard.removeObject(forKey: key)
+            if defaults.string(forKey: key) != nil {
+                defaults.removeObject(forKey: key)
             }
             return
         }
@@ -39,7 +40,7 @@ extension ContentViewModel {
             Logger.app.warning("pendingPhotoId \(photoId, privacy: .public) not in visiblePhotos — toast")
         }
         // one-shot: 无论成功失败都删 key — 避免下次启动重复消费
-        UserDefaults.standard.removeObject(forKey: key)
+        defaults.removeObject(forKey: key)
     }
 
     /// Shows a one-shot warning when a legacy import location could not be migrated.

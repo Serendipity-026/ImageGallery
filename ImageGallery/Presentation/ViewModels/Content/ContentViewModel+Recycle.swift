@@ -20,21 +20,40 @@ extension ContentViewModel {
                 self?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: err))
             }
         )
-        service.recycle(photo)
-        // Recycle failure rolls trashedAt back to nil; skip success toast and undo in that case.
-        guard photo.trashedAt != nil else { return }
+        guard service.recycle(photo) else { return }
+        grid.invalidatePhotoData()
         let capturedPhoto = photo
-        let undo: () -> Void = { [weak self] in
-            guard let self else { return }
-            guard let modelContext = self.modelContext else { return }
-            RecycleBinService(storage: .shared, modelContext: modelContext).restore(capturedPhoto)
+        let undo: () -> Bool = { [weak self] in
+            guard let self, let modelContext = self.modelContext else { return false }
+            let restored = RecycleBinService(
+                storage: .shared,
+                modelContext: modelContext,
+                onError: { [weak self] error in
+                    self?.present(GalleryError.recycleBinFailed(operation: "restore", underlying: error))
+                }
+            ).restore(capturedPhoto)
+            self.grid.invalidatePhotoData()
+            return restored
         }
-        undoManager.registerUndoOnly(description: Copy.undoDeleteOne, undo: undo)
+        let redo: () -> Bool = { [weak self] in
+            guard let self, let modelContext = self.modelContext else { return false }
+            let recycled = RecycleBinService(
+                storage: .shared,
+                modelContext: modelContext,
+                onError: { [weak self] error in
+                    self?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
+                }
+            ).recycle(capturedPhoto)
+            self.grid.invalidatePhotoData()
+            return recycled
+        }
+        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, undo: undo, redo: redo)
         enqueueToast(
             Copy.movedToRecycleBin(1, retentionDays: settings.trashRetentionDays),
             type: .info,
             duration: .normal,
-            undoAction: undo
+            // Toast 与 ⌘Z 走同一个 undo stack，避免恢复后仍显示可撤销。
+            undoAction: { [weak self] in self?.undoManager.undo() }
         )
     }
 
