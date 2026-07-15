@@ -42,6 +42,7 @@ struct ContentViewModelBatchTests {
             for: Photo.self, Folder.self, Tag.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
+        defer { withExtendedLifetime(container) {} }
         let context = container.mainContext
         let model = Self.isolatedModel()
         model.modelContext = context
@@ -69,6 +70,7 @@ struct ContentViewModelBatchTests {
             for: Photo.self, Folder.self, Tag.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
+        defer { withExtendedLifetime(container) {} }
         let context = container.mainContext
         let model = Self.isolatedModel()
         model.modelContext = context
@@ -438,5 +440,244 @@ struct ContentViewModelBatchTests {
         #expect(p1.fileURL == u1, "undo 后 fileURL 恢复")
         #expect(FileManager.default.fileExists(atPath: u1.path), "原文件应被恢复")
         #expect(FileManager.default.fileExists(atPath: u2.path), "原文件应被恢复")
+
+        // Redo must replay the same persisted rename after a successful undo.
+        model.undoManager.redo()
+        #expect(p1.filename == "renamed_1.jpg")
+        #expect(p2.filename == "renamed_2.jpg")
+        #expect(FileManager.default.fileExists(atPath: p1.fileURL.path))
+        #expect(FileManager.default.fileExists(atPath: p2.fileURL.path))
+    }
+
+    @Test func renameTransaction_saveFailure_restoresFilesAndModelState() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let originalOne = dir.appendingPathComponent("original-1.jpg")
+        let originalTwo = dir.appendingPathComponent("original-2.jpg")
+        let renamedOne = dir.appendingPathComponent("renamed-1.jpg")
+        let renamedTwo = dir.appendingPathComponent("renamed-2.jpg")
+        try Data("one".utf8).write(to: originalOne)
+        try Data("two".utf8).write(to: originalTwo)
+
+        final class NameState {
+            var value: String
+
+            init(_ value: String) {
+                self.value = value
+            }
+        }
+        enum ForcedSaveFailure: Error {
+            case injected
+        }
+
+        let firstName = NameState(originalOne.lastPathComponent)
+        let secondName = NameState(originalTwo.lastPathComponent)
+        var unrelatedPendingEdit = "keep"
+
+        let result = RenameFileTransaction.run(
+            entries: [
+                .init(
+                    sourceURL: originalOne,
+                    destinationURL: renamedOne,
+                    apply: { firstName.value = renamedOne.lastPathComponent },
+                    revert: { firstName.value = originalOne.lastPathComponent }
+                ),
+                .init(
+                    sourceURL: originalTwo,
+                    destinationURL: renamedTwo,
+                    apply: { secondName.value = renamedTwo.lastPathComponent },
+                    revert: { secondName.value = originalTwo.lastPathComponent }
+                )
+            ],
+            save: {
+                unrelatedPendingEdit = "keep"
+                throw ForcedSaveFailure.injected
+            }
+        )
+
+        guard case let .failure(failure) = result else {
+            Issue.record("Injected save failure should fail the transaction")
+            return
+        }
+        #expect(failure.phase == .save)
+        #expect(failure.rollbackErrors.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: originalOne.path))
+        #expect(FileManager.default.fileExists(atPath: originalTwo.path))
+        #expect(!FileManager.default.fileExists(atPath: renamedOne.path))
+        #expect(!FileManager.default.fileExists(atPath: renamedTwo.path))
+        #expect(firstName.value == originalOne.lastPathComponent)
+        #expect(secondName.value == originalTwo.lastPathComponent)
+        #expect(unrelatedPendingEdit == "keep", "Rename recovery must not need a context-wide rollback")
+    }
+
+    @Test func renameTransaction_fileMoveFailure_restoresEarlierMoves() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let originalOne = dir.appendingPathComponent("original-1.jpg")
+        let originalTwo = dir.appendingPathComponent("original-2.jpg")
+        let renamedOne = dir.appendingPathComponent("renamed-1.jpg")
+        let renamedTwo = dir.appendingPathComponent("renamed-2.jpg")
+        try Data("one".utf8).write(to: originalOne)
+        try Data("two".utf8).write(to: originalTwo)
+
+        var firstState = originalOne.lastPathComponent
+        var secondState = originalTwo.lastPathComponent
+
+        let result = RenameFileTransaction.run(
+            entries: [
+                .init(
+                    sourceURL: originalOne,
+                    destinationURL: renamedOne,
+                    apply: { firstState = renamedOne.lastPathComponent },
+                    revert: { firstState = originalOne.lastPathComponent }
+                ),
+                .init(
+                    sourceURL: originalTwo,
+                    destinationURL: renamedTwo,
+                    apply: { secondState = renamedTwo.lastPathComponent },
+                    revert: { secondState = originalTwo.lastPathComponent }
+                )
+            ],
+            save: { Issue.record("save must not run after a file move failure") },
+            move: { source, destination in
+                if source == originalTwo && destination == renamedTwo {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+                try FileManager.default.moveItem(at: source, to: destination)
+            }
+        )
+
+        guard case let .failure(failure) = result else {
+            Issue.record("Injected file move failure should fail the transaction")
+            return
+        }
+        #expect(failure.phase == .fileMove)
+        #expect(failure.rollbackErrors.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: originalOne.path))
+        #expect(FileManager.default.fileExists(atPath: originalTwo.path))
+        #expect(!FileManager.default.fileExists(atPath: renamedOne.path))
+        #expect(!FileManager.default.fileExists(atPath: renamedTwo.path))
+        #expect(firstState == originalOne.lastPathComponent)
+        #expect(secondState == originalTwo.lastPathComponent)
+    }
+
+    @Test func renameTransaction_rollbackMoveFailure_keepsModelAtActualFileLocation() throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let originalOne = dir.appendingPathComponent("original-1.jpg")
+        let originalTwo = dir.appendingPathComponent("original-2.jpg")
+        let renamedOne = dir.appendingPathComponent("renamed-1.jpg")
+        let renamedTwo = dir.appendingPathComponent("renamed-2.jpg")
+        try Data("one".utf8).write(to: originalOne)
+        try Data("two".utf8).write(to: originalTwo)
+
+        enum ForcedSaveFailure: Error {
+            case injected
+        }
+
+        var firstState = originalOne.lastPathComponent
+        var secondState = originalTwo.lastPathComponent
+
+        let result = RenameFileTransaction.run(
+            entries: [
+                .init(
+                    sourceURL: originalOne,
+                    destinationURL: renamedOne,
+                    apply: { firstState = renamedOne.lastPathComponent },
+                    revert: { firstState = originalOne.lastPathComponent }
+                ),
+                .init(
+                    sourceURL: originalTwo,
+                    destinationURL: renamedTwo,
+                    apply: { secondState = renamedTwo.lastPathComponent },
+                    revert: { secondState = originalTwo.lastPathComponent }
+                )
+            ],
+            save: { throw ForcedSaveFailure.injected },
+            move: { source, destination in
+                if source == renamedOne && destination == originalOne {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+                try FileManager.default.moveItem(at: source, to: destination)
+            }
+        )
+
+        guard case let .failure(failure) = result else {
+            Issue.record("Injected save failure should fail the transaction")
+            return
+        }
+        #expect(failure.phase == .save)
+        #expect(failure.rollbackErrors.count == 1)
+        #expect(FileManager.default.fileExists(atPath: renamedOne.path))
+        #expect(FileManager.default.fileExists(atPath: originalTwo.path))
+        #expect(firstState == renamedOne.lastPathComponent,
+                "Failed rollback must leave the model at the file's actual destination")
+        #expect(secondState == originalTwo.lastPathComponent)
+    }
+
+    @Test func resultAwareUndoManager_keepsFailedUndoAndRedoOnTheirOriginalStacks() {
+        let undoManager = ImageGalleryUndoManager()
+        var state = "renamed"
+        var canUndoTransaction = false
+        var canRedoTransaction = false
+
+        undoManager.registerUndoOnlyResult(
+            description: "Rename",
+            undo: {
+                guard canUndoTransaction else { return false }
+                state = "original"
+                return true
+            },
+            redo: {
+                guard canRedoTransaction else { return false }
+                state = "renamed"
+                return true
+            }
+        )
+
+        undoManager.undo()
+        #expect(undoManager.canUndo)
+        #expect(!undoManager.canRedo)
+        #expect(state == "renamed")
+
+        canUndoTransaction = true
+        undoManager.undo()
+        #expect(!undoManager.canUndo)
+        #expect(undoManager.canRedo)
+        #expect(state == "original")
+
+        undoManager.redo()
+        #expect(!undoManager.canUndo)
+        #expect(undoManager.canRedo)
+        #expect(state == "original")
+
+        canRedoTransaction = true
+        undoManager.redo()
+        #expect(undoManager.canUndo)
+        #expect(!undoManager.canRedo)
+        #expect(state == "renamed")
+    }
+
+    @Test func coalescedActions_preserveEveryUndoAndRedo() {
+        let undoManager = ImageGalleryUndoManager()
+        var value = 0
+
+        value = 1
+        undoManager.registerAction(
+            description: "Increment", action: { value = 1 }, undo: { value = 0 }, coalesceId: "increment"
+        )
+        value = 2
+        undoManager.registerAction(
+            description: "Increment", action: { value = 2 }, undo: { value = 1 }, coalesceId: "increment"
+        )
+
+        #expect(undoManager.undoStack.count == 1)
+        undoManager.undo()
+        #expect(value == 0)
+        undoManager.redo()
+        #expect(value == 2)
     }
 }

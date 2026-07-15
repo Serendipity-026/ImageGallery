@@ -132,6 +132,16 @@ struct BatchRenameTemplateTests {
         }
     }
 
+    @Test func render_pathLikeOrControlCharacterName_throws() {
+        for template in ["../escaped", "folder/name", "folder\\name", "bad:colon", "bad\nname"] {
+            #expect(throws: BatchRenameTemplate.BatchRenameError.invalidFilename) {
+                _ = try BatchRenameTemplate.render(
+                    template: template, index: 1, totalCount: 1, originalFilename: "photo"
+                )
+            }
+        }
+    }
+
     @Test func render_trimsWhitespace() throws {
         // 模板外层 whitespace 被 trim, 内部 token 周围保留
         #expect(try BatchRenameTemplate.render(
@@ -180,7 +190,7 @@ struct BatchRenameTemplateTests {
     }
 
     @Test func uniquify_bothLayersCollision() throws {
-        var reserved: Set<String> = ["photo_1.jpg", "photo_1_1.jpg"]
+        let reserved: Set<String> = ["photo_1.jpg", "photo_1_1.jpg"]
         // on-disk 也有 photo_1_2.jpg
         let result = try BatchRenameTemplate.uniquify(
             baseName: "photo_1", ext: "jpg",

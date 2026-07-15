@@ -14,7 +14,7 @@
 //
 //  暂不支持:
 //  - {date} {exifDate} {year} {month} {day} {camera} {lens} {iso} 等 Date/EXIF token
-//  - 文件名非法字符 sanitize (/ : 等) — 透传, 让 FileManager 失败报 toast
+//  - 平台保留名和跨卷兼容性 sanitization（非法路径片段会明确拒绝，不静默改名）
 //  - Case-only rename (case-insensitive FS) 优化
 //
 
@@ -25,6 +25,8 @@ enum BatchRenameTemplate {
 
     enum BatchRenameError: Error, Equatable {
         case emptyTemplate
+        /// A template produces a single file-name component, never a path.
+        case invalidFilename
         // 9999 个 _N 后缀还不 unique 时让 caller 弹 toast，而不是返回 unchecked name。
         case tooManyCollisions
     }
@@ -91,7 +93,11 @@ enum BatchRenameTemplate {
 
         // 尾部
         result += trimmed[cursor..<trimmed.endIndex]
-        return result.trimmingCharacters(in: .whitespaces)
+        let filename = result.trimmingCharacters(in: .whitespaces)
+        guard isSafeFilenameComponent(filename) else {
+            throw BatchRenameError.invalidFilename
+        }
+        return filename
     }
 
     // MARK: - Uniquify
@@ -140,6 +146,15 @@ enum BatchRenameTemplate {
         let s = String(n)
         if s.count >= width { return s }
         return String(repeating: "0", count: width - s.count) + s
+    }
+
+    /// FileManager accepts separators inside an appended component. Templates
+    /// are names, rather than relative paths, so reject traversal, separators,
+    /// and control characters before any file operation starts.
+    private static func isSafeFilenameComponent(_ value: String) -> Bool {
+        guard !value.isEmpty, value != ".", value != ".." else { return false }
+        guard !value.contains("/"), !value.contains(":"), !value.contains("\\") else { return false }
+        return !value.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }
     }
 
     // Token regex: {n} | {n:N} | {originalName}

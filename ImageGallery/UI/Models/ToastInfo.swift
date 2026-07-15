@@ -9,9 +9,11 @@
 
 import Foundation
 
-struct ToastInfo: Equatable, Identifiable, Sendable {
+/// UI queue state. It deliberately is not `Sendable` because `undoAction`
+/// captures presentation-layer work that must remain on the main actor.
+struct ToastInfo: Equatable, Identifiable {
     /// Toast 显示时长
-    enum Duration: Equatable {
+    nonisolated enum Duration: Equatable {
         case short   // 2s
         case normal  // 2.5s（默认值）
         case long    // 5s（错误 toast 用 .long 让用户看清）

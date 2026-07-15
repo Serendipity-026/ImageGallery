@@ -25,20 +25,29 @@ extension ImageGalleryUndoManager {
         undo: @escaping () -> Void,
         coalesceId: String? = nil
     ) {
-        // coalesce 逻辑：同 id + 1s 窗内合并。
-        if let cid = coalesceId, let last = undoStack.last,
-           last.coalesceId == cid,
-           Date().timeIntervalSince(last.timestamp) < coalesceWindow {
-            // 合并: 移除 last, push 新 entry (新 undo/redo 覆盖, timestamp 刷新)
-            undoStack.removeLast()
-        }
         let entry = Entry(
             description: description,
-            undo: undo,
-            redo: action,
+            undo: {
+                undo()
+                return true
+            },
+            redo: {
+                action()
+                return true
+            },
             coalesceId: coalesceId,
             timestamp: Date()
         )
+        if let cid = coalesceId, let last = undoStack.last,
+           last.coalesceId == cid,
+           Date().timeIntervalSince(last.timestamp) < coalesceWindow,
+           let combined = last.coalesced(with: entry) {
+            undoStack[undoStack.count - 1] = combined
+            redoStack.removeAll()
+            action()
+            updateState()
+            return
+        }
         undoStack.append(entry)
         if undoStack.count > maxLevels {
             undoStack.removeFirst()
@@ -59,26 +68,43 @@ extension ImageGalleryUndoManager {
     /// - Parameters:
     ///   - description: 操作描述 (显示在工具栏 tooltip / toast 撤销按钮)
     ///   - undo: 反向操作 (撤销时执行)
+    ///   - redo: 可选的正向操作；未提供时，不显示重做，避免无效菜单项
     ///   - coalesceId: 可选；同 id + 1s 窗内 entry 合并
     ///
     /// **Photos.app 行为**:
-    ///   - 用户点 toast [撤销] 按钮 → 直接调 undo 闭包
+    ///   - 用户点 toast [撤销] 按钮 → 调用 `ImageGalleryUndoManager.undo()`
     ///   - 用户按 ⌘Z → pop undoStack → 调 undo 闭包 (同一效果)
-    ///   - ⌘⇧Z (redo): 此 action 已发生, redo 为 no-op (entry.redo = {})
-    func registerUndoOnly(description: String, undo: @escaping () -> Void, coalesceId: String? = nil) {
-        // 同 registerAction，加 coalesce 逻辑。
-        if let cid = coalesceId, let last = undoStack.last,
-           last.coalesceId == cid,
-           Date().timeIntervalSince(last.timestamp) < coalesceWindow {
-            undoStack.removeLast()
-        }
+    ///   - ⌘⇧Z (redo): 仅在调用方提供可安全重放的 `redo` 时启用
+    func registerUndoOnly(
+        description: String,
+        undo: @escaping () -> Void,
+        redo: (() -> Void)? = nil,
+        coalesceId: String? = nil
+    ) {
         let entry = Entry(
             description: description,
-            undo: undo,
-            redo: {},
+            undo: {
+                undo()
+                return true
+            },
+            redo: redo.map { redo in
+                {
+                    redo()
+                    return true
+                }
+            },
             coalesceId: coalesceId,
             timestamp: Date()
         )
+        if let cid = coalesceId, let last = undoStack.last,
+           last.coalesceId == cid,
+           Date().timeIntervalSince(last.timestamp) < coalesceWindow,
+           let combined = last.coalesced(with: entry) {
+            undoStack[undoStack.count - 1] = combined
+            redoStack.removeAll()
+            updateState()
+            return
+        }
         undoStack.append(entry)
         if undoStack.count > maxLevels {
             undoStack.removeFirst()
@@ -86,4 +112,32 @@ extension ImageGalleryUndoManager {
         // 任何新 entry 清空 redo stack (标准 undo 行为)
         redoStack.removeAll()
         updateState()
-    }}
+    }
+
+    /// Registers an already-completed operation whose undo/redo can report a
+    /// recoverable failure. The stack advances only when the callback returns
+    /// `true`; callers use this for file and database transactions.
+    func registerUndoOnlyResult(
+        description: String,
+        undo: @escaping () -> Bool,
+        redo: (() -> Bool)? = nil,
+        coalesceId: String? = nil
+    ) {
+        // File/database transactions report failures. Do not coalesce them:
+        // replacing or partially composing their entries would lose recovery.
+        undoStack.append(
+            Entry(
+                description: description,
+                undo: undo,
+                redo: redo,
+                coalesceId: coalesceId,
+                timestamp: Date()
+            )
+        )
+        if undoStack.count > maxLevels {
+            undoStack.removeFirst()
+        }
+        redoStack.removeAll()
+        updateState()
+    }
+}

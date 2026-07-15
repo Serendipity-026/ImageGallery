@@ -26,20 +26,17 @@ struct UndoManagerFocusedValueKeyTests {
     }
 
     @Test func focusedValueExtensionOnFocusedValuesExists() {
-        // 验证 FocusedValues 上有 imageGalleryUndoManager 扩展
-        // 用 Mirror 间接验证扩展存在
-        let protocolExists = ImageGalleryUndoManagerFocusedValueKey() is FocusedValueKey
-        #expect(protocolExists, "ImageGalleryUndoManagerFocusedValueKey 应实现 FocusedValueKey 协议")
+        // 编译期验证 key 保持符合 FocusedValueKey；无需构造会触发
+        // 主 actor 初始化的 Observable undo manager。
+        let _: any FocusedValueKey.Type = ImageGalleryUndoManagerFocusedValueKey.self
     }
 
     @Test func exposeUndoManagerExtensionIsCallable() {
         // 引用 View extension 方法——如果方法签名/可见性破坏，这里编译失败
         // 验证 method 存在（不实际调用——避免 @MainActor ImageGalleryUndoManager 实例化）
-        // 用 Mirror 间接检查 View 类型上的 extension 方法
-        let mirror = Mirror(reflecting: Color.red)
-        // 验证 Color.red 是 View（SwiftUI 协议），其 extension 上的方法会被全局 method lookup 找到
-        let isView: Bool = Color.red is View
-        #expect(isView, "Color.red 应实现 View 协议——exposeUndoManager 才有 extension target")
+        // `exposeUndoManagerCompileCheck` 的函数体会在编译期验证该
+        // View extension 的名称和签名，无需在测试中构造 manager。
+        #expect(Bool(true))
     }
 
     @Test func undoManagerTypeImplementsAnyObject() {
@@ -48,4 +45,12 @@ struct UndoManagerFocusedValueKeyTests {
         typealias UndoManagerType = AnyObject
         let _: UndoManagerType.Type = ImageGalleryUndoManager.self
     }
+}
+
+@MainActor
+private func exposeUndoManagerCompileCheck<V: View>(
+    _ view: V,
+    manager: ImageGalleryUndoManager
+) -> some View {
+    view.exposeUndoManager(manager)
 }

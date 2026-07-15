@@ -13,6 +13,7 @@ import Testing
 import Foundation
 @testable import ImageGallery
 
+@MainActor
 struct ToastInfoTests {
     // MARK: - id 唯一性
 
@@ -56,25 +57,29 @@ struct ToastInfoTests {
         let b = ToastInfo(message: "hi", type: .info)
         // a.id != b.id（unique），但 a == b（业务语义相同）
         #expect(a.id != b.id)
-        #expect(a == b)
+        let isEqual = a == b
+        #expect(isEqual)
     }
 
     @Test func equalityDistinguishesMessage() {
         let a = ToastInfo(message: "hi", type: .info)
         let b = ToastInfo(message: "bye", type: .info)
-        #expect(a != b)
+        let isDifferent = a != b
+        #expect(isDifferent)
     }
 
     @Test func equalityDistinguishesType() {
         let a = ToastInfo(message: "hi", type: .info)
         let b = ToastInfo(message: "hi", type: .error)
-        #expect(a != b)
+        let isDifferent = a != b
+        #expect(isDifferent)
     }
 
     @Test func equalityDistinguishesDuration() {
         let a = ToastInfo(message: "hi", type: .info, duration: ToastInfo.Duration.short)
         let b = ToastInfo(message: "hi", type: .info, duration: ToastInfo.Duration.long)
-        #expect(a != b)
+        let isDifferent = a != b
+        #expect(isDifferent)
     }
 
     // MARK: - Default

@@ -131,33 +131,39 @@ extension ImportViewModel {
 
     /// Runs duplicate detection before importing.
     func runImportWithDuplicateCheck(urls: [URL]) {
-        // Store task reference so cancelImport can interrupt it.
-        currentImportTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            guard let modelContext = core?.modelContext else {
+        replaceImportTask { [weak self] operationID in
+            guard let self, let modelContext = self.core?.modelContext else {
                 Logger.app.warning("runImportWithDuplicateCheck modelContext=nil — this should not happen")
                 return
             }
-            await self.runDuplicateCheckAndImport(modelContext: modelContext, urls: urls)
-            self.currentImportTask = nil
+            await self.runDuplicateCheckAndImport(
+                modelContext: modelContext,
+                urls: urls,
+                operationID: operationID
+            )
         }
     }
 
     /// Performs duplicate check and either opens the duplicate dialog or imports directly.
-    private func runDuplicateCheckAndImport(modelContext: ModelContext, urls: [URL]) async {
+    private func runDuplicateCheckAndImport(
+        modelContext: ModelContext,
+        urls: [URL],
+        operationID: UUID
+    ) async {
         let check = await ImageImporter.checkDuplicatesAsync(
             newURLs: urls,
             in: modelContext
         ) { [weak self] current, total in
-            self?.importProgress = ImportProgress(current: current, total: total, isImporting: true)
+            guard let self, self.isCurrentImportOperation(operationID) else { return }
+            self.importProgress = ImportProgress(current: current, total: total, isImporting: true)
         }
-        if Task.isCancelled { return }
+        guard !Task.isCancelled, isCurrentImportOperation(operationID) else { return }
         importProgress = nil
         if check.hasDuplicates {
             pendingImportURLs = urls
             importDuplicateCheck = check
         } else {
-            await importPhotos(urls: urls)
+            await importPhotos(urls: urls, operationID: operationID)
         }
     }
 
@@ -166,6 +172,8 @@ extension ImportViewModel {
         guard currentImportTask != nil else { return }
         currentImportTask?.cancel()
         currentImportTask = nil
+        activeImportOperationID = nil
+        importProgress = nil
         enqueueToastHandler(Copy.importCancelled, .info, .normal, nil)
     }
 
@@ -177,11 +185,8 @@ extension ImportViewModel {
         importDuplicateCheck = nil
         pendingImportURLs = []
         if !newURLs.isEmpty {
-            // Keep the caller synchronous while importPhotos remains async.
-            currentImportTask = Task { @MainActor [weak self] in
-                guard let self else { return }
-                await self.importPhotos(urls: newURLs)
-                self.currentImportTask = nil
+            replaceImportTask { [weak self] operationID in
+                await self?.importPhotos(urls: newURLs, operationID: operationID)
             }
         }
     }
@@ -190,11 +195,8 @@ extension ImportViewModel {
         let allURLs = pendingImportURLs
         importDuplicateCheck = nil
         pendingImportURLs = []
-        // Keep the caller synchronous while importPhotos remains async.
-        currentImportTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            await self.importPhotos(urls: allURLs)
-            self.currentImportTask = nil
+        replaceImportTask { [weak self] operationID in
+            await self?.importPhotos(urls: allURLs, operationID: operationID)
         }
     }
 
@@ -206,7 +208,7 @@ extension ImportViewModel {
     // MARK: - 实际导入
 
     /// Performs the actual async import and records the import report.
-    func importPhotos(urls: [URL]) async {
+    func importPhotos(urls: [URL], operationID: UUID? = nil) async {
         let startedAt = Date()
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
         guard let modelContext = core?.modelContext else {
@@ -216,23 +218,16 @@ extension ImportViewModel {
             modelContext: modelContext,
             folder: core?.grid.currentFolder
         ) { [weak self] current, total, inserted, failureCount, currentURL in
-            Task { @MainActor in
-                guard let self else { return }
-                self.importProgress = ImportProgress(
-                    current: current, total: total,
-                    inserted: inserted, failureCount: failureCount,
-                    isImporting: true,
-                    currentFilename: currentURL?.lastPathComponent
-                )
-                if current >= total && total > 0 {
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
-                    if let p = self.importProgress, p.current >= p.total {
-                        self.importProgress = nil
-                    }
-                }
-            }
+            guard let self, self.isCurrentImportOperation(operationID) else { return }
+            self.importProgress = ImportProgress(
+                current: current, total: total,
+                inserted: inserted, failureCount: failureCount,
+                isImporting: true,
+                currentFilename: currentURL?.lastPathComponent
+            )
         }
         let result = await importer.importURLs(urls)
+        guard !Task.isCancelled, isCurrentImportOperation(operationID) else { return }
         let failuresByURL = result.failures.reduce(into: [URL: String]()) {
             $0[$1.url] = $1.error.localizedDescription
         }
@@ -244,12 +239,17 @@ extension ImportViewModel {
             if importedURLs.contains(url) {
                 return .init(filename: url.lastPathComponent, outcome: .imported)
             }
+            if result.cancelledURLs.contains(url) {
+                return .init(filename: url.lastPathComponent, outcome: .cancelled)
+            }
             return .init(
                 filename: url.lastPathComponent,
                 outcome: .skipped
             )
         }
         lastImportReport = ImportReport(startedAt: startedAt, entries: entries)
+        importProgress = nil
+        if result.wasCancelled { return }
         Logger.importer.info(
             "Import session completed: imported=\(result.inserted, privacy: .public) skipped=\(result.skippedURLs.count, privacy: .public) failed=\(result.failureCount, privacy: .public)"
         )
@@ -262,5 +262,31 @@ extension ImportViewModel {
         for (url, _) in result.failures where result.inserted == 0 {
             core?.present(GalleryError.importFailed(filename: url.lastPathComponent))
         }
+    }
+
+    private func replaceImportTask(
+        _ operation: @escaping @MainActor (UUID) async -> Void
+    ) {
+        currentImportTask?.cancel()
+        let operationID = UUID()
+        activeImportOperationID = operationID
+        currentImportTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await operation(operationID)
+            guard self.isCurrentImportOperation(operationID) else { return }
+            self.currentImportTask = nil
+            self.activeImportOperationID = nil
+        }
+    }
+
+    private func isCurrentImportOperation(_ operationID: UUID) -> Bool {
+        activeImportOperationID == operationID
+    }
+
+    /// Direct callers (for example the isolated UI-test fixture) do not own a
+    /// ViewModel task. They remain valid unless a task-specific ID was given.
+    private func isCurrentImportOperation(_ operationID: UUID?) -> Bool {
+        guard let operationID else { return true }
+        return isCurrentImportOperation(operationID)
     }
 }

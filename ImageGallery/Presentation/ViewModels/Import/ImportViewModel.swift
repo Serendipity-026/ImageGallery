@@ -43,6 +43,9 @@ final class ImportViewModel {
     var lastImportReport: ImportReport?
     /// 当前 import task；cancelImport 用它中断进行中的导入。
     @ObservationIgnored var currentImportTask: Task<Void, Never>?
+    /// Every progress/result callback must match this token. A cancelled older
+    /// task must never clear or overwrite the state of a newer import.
+    @ObservationIgnored var activeImportOperationID: UUID?
     // MARK: - Init
 
     init(settings: UserSettings) {

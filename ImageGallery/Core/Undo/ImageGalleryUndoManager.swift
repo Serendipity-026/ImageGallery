@@ -50,19 +50,29 @@ final class ImageGalleryUndoManager {
 
     /// 撤销
     func undo() {
-        guard let entry = undoStack.popLast() else { return }
-        entry.undo()
-        redoStack.append(entry)
-        if redoStack.count > maxLevels {
-            redoStack.removeFirst()
+        guard let entry = undoStack.last else { return }
+        guard entry.undo() else {
+            updateState()
+            return
+        }
+        undoStack.removeLast()
+        if entry.redo != nil {
+            redoStack.append(entry)
+            if redoStack.count > maxLevels {
+                redoStack.removeFirst()
+            }
         }
         updateState()
     }
 
     /// 重做
     func redo() {
-        guard let entry = redoStack.popLast() else { return }
-        entry.redo()
+        guard let entry = redoStack.last, let redo = entry.redo else { return }
+        guard redo() else {
+            updateState()
+            return
+        }
+        redoStack.removeLast()
         undoStack.append(entry)
         if undoStack.count > maxLevels {
             undoStack.removeFirst()
