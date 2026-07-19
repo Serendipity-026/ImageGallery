@@ -1,254 +1,145 @@
 # ImageGallery
 
-> A macOS-native photo manager with folders, tags, ratings, smart folders,
-> recycle bin, batch operations, PencilKit-style markup and a polished Photos.app-inspired UI.
+ImageGallery 是一款 macOS 原生个人照片管理应用。它将导入照片复制到应用托管存储，使用 SwiftData 管理索引，并提供接近 Photos 的侧边栏、网格、Viewer 和工具栏交互。
 
-[![Platform: macOS 15.5+](https://img.shields.io/badge/macOS-15.5%2B-blue)](https://developer.apple.com/macos)
-[![Swift 5.0](https://img.shields.io/badge/Swift-5.0-orange)](https://swift.org)
-[![SwiftData + SwiftUI](https://img.shields.io/badge/SwiftData%20%2B%20SwiftUI-green)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](./LICENSE)
-[![CI: build + test + XCUITest + bug-scan](https://img.shields.io/badge/CI-passing-brightgreen)](./.github/workflows/test.yml)
+> 状态：发布前收口。当前任务和验收以 [`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) 为唯一事实源。
 
-ImageGallery is a personal photo library app for macOS. It copies imported photos
-into app-owned storage under `~/Library/Application Support/ImageGallery/Photos/`,
-indexes them with **SwiftData** (3 schemas: `Photo`, `Folder`, `Tag` + `SmartFolder`),
-and presents them through a `NavigationSplitView` with masonry/grid/list/timeline
-modes — a strict subset of the macOS **Photos.app** UX, rebuilt from scratch in
-pure SwiftUI + AppKit.
+## 当前功能
 
-> 📌 Project status: pre-release (v1.0, build 1). 600+ commits, 1800+ unit tests,
-> 4 XCUITest smoke flows, SwiftData V1→V2→V3 lightweight migration verified.
+### 图库与整理
 
----
+- 导入照片或文件夹，原片复制到应用托管存储。
+- 相簿、标签、0–5 星评分和基于筛选条件的智能文件夹。
+- 网格、列表、时间线三种浏览方式。
+- 框选、Command 切换选择、Shift 连续选择和键盘焦点导航。
+- 搜索、筛选、排序、批量重命名、分享、导出、复制、标注和旋转。
+- 回收站、恢复、清空与可配置保留期。
 
-## ✨ Features
+### Viewer
 
-### Library
-- 📁 **Folders** — drag photos into folders, multi-select move
-- 🏷 **Tags** — multi-tag with chips, color palette
-- ⭐ **Ratings** — 0–5 stars, ⌘0–⌘5 keyboard; `rating >= 5` is "favorites"
-- 🗂 **Smart folders** — saved filter combinations (Photos.app Smart Album style)
-- 🗑 **Recycle bin** — soft delete with 7/30/90 day retention, auto-purge on launch
+- 上一张/下一张的按钮、键盘和水平滑动导航。
+- 双击以指针为中心缩放，放大后平移、Fit 和 1:1。
+- 分享、收藏、旋转、照片信息 inspector 和 Markup。
+- 返回图库时保持当前照片定位。
 
-### Browse
-- 🖼 **3 view modes** — Grid (masonry/square), List, Timeline
-- 📐 **Adaptive thumbnail size** — slider 100–400 pt, ⌘+ / ⌘-
-- 🔍 **Live search** — filename/folder/tag/note + recent searches (⌘F)
-- 🎯 **Marquee selection** — drag to box-select (Photos.app standard)
-- 📅 **Date grouping** — Today / Yesterday / This Week / Month / Year (⌘R resets filters)
+### macOS 集成
 
-### Organize
-- ✏️ **Batch rename** — `{n}` / `{n:N}` / `{originalName}` template (⌘⇧R)
-- ⭐ **Batch rate / tag / move** — multi-select toolbar
-- 🔁 **Undo / Redo** — custom stack (avoids `Foundation.UndoManager` run-loop deadlock)
-- 📋 **Copy to clipboard** — multi-format `NSPasteboardItem` (Finder + Photoshop compatible)
-- 📤 **Export** — NSOpenPanel directory picker, collision-safe
+- 单主窗口恢复；关闭最后窗口不退出 App。
+- Library、Viewer 和 Recycle Bin 使用不同的上下文工具栏。
+- 工具栏、菜单和键盘通过 focused actions 共享业务入口。
+- 外观可选跟随系统、浅色或深色。
+- 英文、简体中文和繁体中文。
+- VoiceOver 标签、选择/焦点状态、Reduce Motion 和 Increase Contrast。
+- App Sandbox、Hardened Runtime、Privacy Manifest 和公证工作流。
 
-### View
-- 🖍 **Markup (PencilKit-style)** — pen / marker / eraser + colors, plist serialized
-- 🖼 **Immersive viewer** — full-screen ⌘↩, ‹ / ›, ⌘[ / ⌘]
-- 🔄 **Rotate** — EXIF rewrite, thumbnail cache invalidation, ⌘← / ⌘→
-- 🗣 **Speak** — `AVSpeechSynthesizer`, ⌘S (Edit > Speech)
+## 缩略图档位
 
-### System
-- 🌗 **Appearance** — Light / Dark / System
-- 🌍 **Localization** — zh-Hans / zh-Hant / en (`.xcstrings`)
-- ♿ **Accessibility** — VoiceOver labels, focus rings, dynamic type
-- 💥 **Crash reporter** — local-only log writer, no telemetry
+网格只使用 `ThumbnailSizingPolicy` 的五个档位：
 
-### Architecture
-- 🚀 **SwiftData V1→V2→V3** with `VersionedSchema` + auto-reset on corruption
-- 🧠 **MVVM** — `@Observable` sub-models (`GridViewModel`, `ImportViewModel`, `WindowViewModel`)
-- 🎨 **Design tokens** — 7 token families (`Surface`, `Typography`, `Spacing`, `Radius`, `Elevation`, `Animations`, `IconNames`)
-- 🧪 **1800+ unit tests + 4 XCUITest + bug-scan gate**
+| 档位 | 尺寸 |
+|---|---:|
+| Minimum | 50 pt |
+| Compact | 70 pt |
+| Small | 110 pt |
+| Medium（默认） | 200 pt |
+| Large | 240 pt |
 
----
+`Command +` / `Command -` 在这五个 nominal tier 之间切换。档位用于推导目标列数，实际 cell 宽度由当前可用空间计算；侧边栏显示/隐藏时保留用户目标列数。
 
-## 📸 Screenshots
+## 环境
 
-> _Add screenshots under `docs/screenshots/` and reference them here._
-> Suggested shots: `grid.png` · `immersive.png` · `settings.png` · `markup.png`
+- macOS 15.5+
+- Xcode 16.4+
+- Swift / SwiftUI / SwiftData / AppKit
+- 零第三方运行时依赖
 
----
+## 快速构建与测试
 
-## 🚀 Build & Run
+以下是常用快速入口。包含 scanner 自测、Release build、result bundle 和差异检查的完整发布矩阵见 [`TESTING.md`](TESTING.md)。
 
-### Requirements
-- **macOS 15.5+** (deployment target; SwiftData `@Observable` + `.searchable` require 14+, but
-  a few call sites use macOS 15 APIs)
-- **Xcode 16.4 or later** (Xcode 26 supported)
-- **Swift 5.0** toolchain
-
-### Build from command line
 ```bash
-cd ImageGallery
+# Debug build
 xcodebuild \
   -project ImageGallery.xcodeproj \
   -scheme ImageGallery \
   -destination 'platform=macOS' \
   build
-```
 
-### Run unit tests
-```bash
+# Unit tests
 xcodebuild \
   -project ImageGallery.xcodeproj \
   -scheme ImageGallery \
   -destination 'platform=macOS' \
+  -parallel-testing-enabled NO \
   -only-testing:ImageGalleryTests \
   test
-```
 
-### Run XCUITest
-```bash
+# UI tests
 xcodebuild \
   -project ImageGallery.xcodeproj \
   -scheme ImageGallery \
   -destination 'platform=macOS' \
+  -parallel-testing-enabled NO \
   -only-testing:ImageGalleryUITests \
   test
+
+# Static and release configuration gates
+python3 scripts/run-static-analysis.py
+ruby scripts/release-gate.rb
 ```
 
-### Static analysis (bug-scan + release-gate)
-```bash
-./bug-scan.py --check              # source-code HIGH gate: 0 is the goal
-ruby scripts/release-gate.rb      # project-config gate (sandbox, hardened runtime, entitlements, privacy manifest, CI workflow, pbxproj balance)
-```
+UI 测试使用隔离的 SwiftData store、PhotoStorage 根目录和 UserDefaults suite，不读写默认图库。详见 [`TESTING.md`](TESTING.md)。
 
-Open `ImageGallery.xcodeproj` in Xcode and ⌘R to run.
+## 常用快捷键
 
----
+| 快捷键 | 操作 |
+|---|---|
+| Command-O | 导入照片 |
+| Shift-Command-O | 导入文件夹 |
+| Shift-Command-N | 新建相簿 |
+| Command-F | 聚焦搜索 |
+| Command-D | 取消全选 |
+| Command-C | 复制所选照片 |
+| Command-E | 导出 |
+| Shift-Command-E | 分享 |
+| Shift-Command-R | 批量重命名 |
+| Command-Delete | 图库中清除评分；删除请使用 Image 菜单/工具栏 |
+| Command-Z / Shift-Command-Z | 撤销 / 重做 |
+| Command-+ / Command-- | 放大 / 缩小缩略图或 Viewer |
+| Command-[ / Command-] | Viewer 上一张 / 下一张 |
+| Command-I | Viewer 信息 inspector |
+| Control-Command-S | 显示 / 隐藏侧边栏 |
+| Option-1 / Option-2 / Option-3 | 网格 / 列表 / 时间线 |
+| Command-, | 设置 |
 
-## ⌨️ Keyboard Shortcuts
+评分快捷键由 Image > Rating 菜单展示，以当前菜单为准。
 
-| Shortcut | Action |
-| --- | --- |
-| ⌘O | Import photos |
-| ⌘N | New folder |
-| ⌘⇧N | New folder (alternate) |
-| ⌘R | Reset all filters |
-| ⌘F | Focus search field |
-| ⌘C | Copy to clipboard |
-| ⌘⇧E | Share (NSSharingServicePicker) |
-| ⌘⇧R | Batch rename (sheet) |
-| ⌘⌫ | Delete (to recycle bin) |
-| ⌘Z / ⌘⇧Z | Undo / Redo |
-| ⌘0–⌘5 | Clear / set rating 1–5 |
-| ⌘+ / ⌘- | Zoom thumbnails in/out |
-| ⌘0 | Reset zoom |
-| ⌘Y | Quick Look (immersive) |
-| ⌘[ / ⌘] | Previous / next photo |
-| ⌘↩ | Open immersive viewer |
-| ⌘, | Settings (Preferences window) |
-| ⌘⌃S | Toggle sidebar |
-| ⌘⌃D / ⌘I | Toggle detail panel |
-| Esc | Cancel selection / close immersive |
+## 目录导航
 
----
-
-## 📁 Project Layout
-
-```
+```text
 ImageGallery/
-├── ImageGallery.xcodeproj/        # Xcode project (PBX, schemes)
-├── ImageGallery/                  # Production source (~113 files)
-│   ├── ImageGalleryApp.swift      # @main, AppDelegate, ModelContainer, commands
-│   ├── ImageGalleryUndoManager.swift
-│   ├── ImageLoader.swift          # async thumbnail loader
-│   ├── ThumbnailCache.swift       # NSCache (400 MB / 1500 entries LRU)
-│   ├── RecentPhotosStore.swift    # File > Open Recent
-│   ├── SwiftDataLogging.swift     # saveWithLog / fetchFirst wrappers
-│   ├── DesignTokens.swift         # 7 token families
-│   ├── Localizable.xcstrings      # zh-Hans / zh-Hant / en
-│   ├── Services/                  # PhotoStorage, RecycleBinService, CrashReporter
-│   ├── Models/                    # @Model entities + ViewModels + stats
-│   └── Views/                     # SwiftUI views, gestures, sheets
-├── ImageGalleryTests/             # 67 files, 1800+ tests (Swift Testing)
-├── ImageGalleryUITests/           # 4 smoke tests + 1 sample image
-├── bug-scan.py                    # Python source-code static gate (HIGH = 0)
-├── scripts/release-gate.rb        # Ruby project-config gate (V6.95.0+: sandbox, hardened runtime, entitlements, privacy manifest, CI workflow, pbxproj balance)
-├── docs/                          # bug-scan baseline + per-version audits
-├── .github/workflows/test.yml     # CI: bug-scan → build → test → uitest
-└── .github/workflows/release.yml  # V6.95.0+: tag v* → archive → notarize → GitHub Release (.dmg + .zip)
+├─ App/                       Scene、AppDelegate、Commands、运行环境
+├─ Core/                      缓存、常量、性能、元数据、Undo、通用策略
+├─ Domain/Models/             SwiftData 模型
+├─ Features/                  Import、Viewer、Filter、Sheet
+├─ Presentation/ViewModels/   Content、Grid、Import、Settings
+├─ Scenes/MainWindow/         主窗口 Root 和 Photos-style UI
+├─ Scenes/Settings/           设置界面
+├─ Services/                  文件、回收站、AppleScript、监控与恢复
+└─ UI/                        通用组件、design tokens、Copy/Term
 ```
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design doc.
+更详细的当前边界见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
 
----
+## 文档入口
 
-## 🧪 Testing
+- [`ARCHITECTURE.md`](ARCHITECTURE.md)：当前生产架构。
+- [`TESTING.md`](TESTING.md)：测试分层、隔离和常用命令。
+- [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)：当前排障流程。
+- [`docs/ROADMAP.md`](docs/ROADMAP.md)：路线入口，任务状态跳转到主计划。
+- [`SECURITY.md`](SECURITY.md)：安全边界与报告方式。
+- [`CHANGELOG.md`](CHANGELOG.md)：版本历史。
 
-See [TESTING.md](./TESTING.md) for the layered strategy.
-Quick recap:
-- **Unit tests** (Swift Testing) — pure functions: `PhotoStats`, `MultiSelectMath`, `SelectionState`,
-  `GridLayout`, `MasonryMath`, `BatchRenameTemplate`, `RecycleBinService`, `UserSettings`
-- **XCUITest** — 4 smoke flows (launch / import / select+delete / undo)
-- **bug-scan.py** — static gate, HIGH > 0 fails the PR
+## License
 
----
-
-## 🤝 Contributing
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md). TL;DR:
-1. Branch from `master`
-2. Use the PR template
-3. Run `bug-scan.py --check` and the full test suite locally
-4. Keep commits atomic and prefixed with the version tag (`V6.85 …`)
-5. Inline `V6.x.y: …` rationale comments for any non-obvious change
-
----
-
-## 🔒 Security
-
-See [SECURITY.md](./SECURITY.md) for the supported versions,
-reporting process, and threat model.
-
----
-
-## 🔄 Opening a PR
-
-Use the [PR template](./.github/PULL_REQUEST_TEMPLATE.md). Make sure
-`bug-scan.py --check` and the test suite pass before requesting review.
-
-## 🐛 Reporting Bugs
-
-Use the [bug report template](./.github/ISSUE_TEMPLATE/bug_report.md).
-Include:
-- macOS version and Xcode version
-- `~/Library/Logs/ImageGallery/` crash log (if any)
-- Steps to reproduce
-
----
-
-## 📜 License
-
-[MIT](./LICENSE) — see the file for the full text.
-
----
-
-## 📝 Changelog
-
-See [CHANGELOG.md](./CHANGELOG.md) for the version history (V3.5.18 → V6.84).
-
-## 🩺 Architecture audit
-
-The project received a full architecture audit on 2026-06-27. See
-[docs/audit/ARCHITECTURE-AUDIT-V2-2026-06-27.md](./docs/audit/ARCHITECTURE-AUDIT-V2-2026-06-27.md)
-for the V2 report (A. overview / B. gap inventory / C. priority remediation plan,
-total 34 items C1–C34). Health score after V6.95.0+ fixes: **8.7 / 10** —
-sandbox + hardened runtime + notarization + privacy manifest + release gates all
-shipped (V6.95.0); 5 follow-up refactors shipped (V6.95.1).
-
-## 📖 Documentation index
-
-| Document | Purpose |
-| --- | --- |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | How the code is organized, why it is built this way |
-| [CHANGELOG.md](./CHANGELOG.md) | Every `V<x.y>` change with rationale |
-| [CONTRIBUTING.md](./CONTRIBUTING.md) | How to contribute, PR checklist, release process |
-| [TESTING.md](./TESTING.md) | How to run / add tests, test architecture |
-| [SECURITY.md](./SECURITY.md) | Vulnerability reporting, threat model |
-| [docs/ROADMAP.md](./docs/ROADMAP.md) | What's done, what's planned (v1.0.0 → v1.2.0+) |
-| [docs/TROUBLESHOOTING.md](./docs/TROUBLESHOOTING.md) | Common build / runtime / CI issues and fixes |
-| [docs/adr/](./docs/adr/) | Architecture Decision Records (cross-cutting decisions) |
-| [docs/audit/](./docs/audit/) | Full code audits (V1 + V2) and sandbox regression checklist |
+[MIT](LICENSE)

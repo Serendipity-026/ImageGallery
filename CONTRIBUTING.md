@@ -363,14 +363,10 @@ Add these GitHub Actions secrets at
 | `APPLE_CERT_P12_PASSWORD` | Password you set when exporting the `.p12` |
 | `APP_SIGNING_IDENTITY` | e.g. `Developer ID Application: Your Name (TEAMID)` |
 
-`DEVELOPMENT_TEAM` is set in `ImageGallery.xcodeproj/project.pbxproj`
-(V6.95.1: filled with `ABCDE12345` — replace with your own 10-char team ID
-if you fork). The CI workflow asserts the value is non-empty at archive time
-via `grep -m1 -oE 'DEVELOPMENT_TEAM = "[A-Z0-9]+"'` and fails fast if it is empty.
-
-> V6.95.1 part 4: 原 `plutil -extract DEVELOPMENT_TEAM` 在 pbxproj 有 Debug + Release 两个重复 key 时
-> 会报 "Could not extract value, error: No value at that key path" 且 `2>/dev/null || true` 吞错导致
-> CI 静默 OK. 改用 grep -m1 取第一个匹配值, 天然容忍重复 key. `scripts/release-gate.rb` Gate 7 防回归.
+The workflow validates all six secrets before archiving and passes
+`APPLE_TEAM_ID` to Xcode as `DEVELOPMENT_TEAM`. The repository therefore keeps
+the project-level team empty and does not require a developer-specific Team ID
+in source control. Its temporary keychain uses a per-run generated password.
 
 ### Cutting a release
 
@@ -390,7 +386,8 @@ via `grep -m1 -oE 'DEVELOPMENT_TEAM = "[A-Z0-9]+"'` and fails fast if it is empt
      GitHub Release at `v1.x.y` with auto-generated notes.
 6. **Manual dry runs**: trigger via *Run workflow* on `main` and tick
    *dry_run* to skip the `notarytool submit` step — useful for verifying
-   archive + signing before burning an actual notarization attempt.
+   archive + signing before burning an actual notarization attempt. Dry runs
+   do not create a GitHub Release.
 
 After release, bump `MARKETING_VERSION` to the next `.0` placeholder
 (e.g. `1.0` → `1.1` after `1.0.0` ships) so local builds have a

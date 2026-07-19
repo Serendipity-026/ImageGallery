@@ -1,182 +1,133 @@
-# Troubleshooting
+# ImageGallery 排障指南
 
-Common build / runtime / CI issues and their fixes. If your problem isn't here,
-check the [CHANGELOG](../CHANGELOG.md) for recent changes, or open an issue.
+> 更新日期：2026-07-19
+> 请先保留用户图库和当前工作树。不要把删除数据、saved state 或未提交修改当成默认排障步骤。
 
----
+普通用户优先使用界面步骤、保留截图并查看 `~/Library/Logs/ImageGallery/`。本文中的 Xcode、终端、Logger、SwiftData 和源码类型检查面向开发者；如果不熟悉这些工具，不要自行删除容器或终止进程。
 
-## Build errors
+## 1. 先收集证据
 
-### "No signing certificate 'Mac Development' found" / "No Accounts"
+1. 记录 macOS、Xcode 和 App 构建版本。
+2. 记录可重复步骤，并注明所在模式：Library、Viewer 或 Recycle Bin。
+3. 保留活动窗口截图；工具栏、对比度和 Glass 外观不要仅根据失焦截图判断。
+4. 崩溃时查看 `~/Library/Logs/ImageGallery/`；如果目录尚未生成，保留 macOS 崩溃报告和系统版本交给开发者。
+5. 测试失败时保留 `.xcresult`，先读具体断言再复跑。
 
-**Symptom** — Xcode shows one of:
-- `No signing certificate "Mac Development" matching team ID "..." with a private key was found`
-- `No Accounts: Add a new account in Accounts settings`
+## 2. 构建与静态门禁
 
-**Root cause** — pbxproj has a `DEVELOPMENT_TEAM` value but your local Mac has no
-signing identity for that Team ID.
-
-**Fix** (V6.95.1+, ADR 0003) — pbxproj now has `DEVELOPMENT_TEAM = ""` + `CODE_SIGN_STYLE = Manual`
-by default. If you see this error, either:
-1. **No Apple ID** (most common during exploration): confirm `CODE_SIGN_STYLE = Manual` and `DEVELOPMENT_TEAM = ""` in pbxproj. Xcode will ad-hoc sign. Build will succeed.
-2. **Has Apple ID**: log into Xcode → Settings → Accounts, add your Apple ID. Edit `ImageGallery/Config/Team.xcconfig` to put your 10-char Team ID there.
-3. Fork contributor: edit `ImageGallery/Config/Team.xcconfig` only. Do not touch pbxproj.
-
-If pbxproj has a non-empty `DEVELOPMENT_TEAM` value, it means someone reverted ADR 0003. Reset:
 ```bash
-# macOS sed in-place
-sed -i '' 's/DEVELOPMENT_TEAM = "[A-Z0-9]*";/DEVELOPMENT_TEAM = "";/g' \
-  ImageGallery.xcodeproj/project.pbxproj
-sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' \
-  ImageGallery.xcodeproj/project.pbxproj
-plutil -lint ImageGallery.xcodeproj/project.pbxproj  # must say "OK"
-```
-
-### "Missing arguments for parameters 'onImport', 'onExport'..." in MainSplitView
-
-**Symptom** — `MainSplitView.swift:67:56 Missing arguments for parameters ...`
-
-**Root cause** — V6.95.0 deleted default closures from `struct ToolbarActions` (so empty actions don't silently swallow taps). If a caller didn't get updated, it now fails to compile.
-
-**Fix** — confirmed fixed in V6.95.1 part 4. If you see this after pulling new code:
-```bash
-grep "toolbarActions: ToolbarActions" ImageGallery/Views/MainSplitView.swift
-# Should be: toolbarActions: ToolbarActions,    (no default value)
-# If you see: toolbarActions: ToolbarActions = ToolbarActions(),
-#  that's the bug — manually delete "= ToolbarActions()"
-```
-
-### "'async' call in a function that does not support concurrency" in ImportViewModel
-
-**Symptom** — `ImportViewModel.swift:172:37 'async' call in a function that does not support concurrency`
-
-**Root cause** — V6.95.0 changed `importPhotos` to `async` (SHA256 off the main thread). Callers that aren't `async` need a `Task { await ... }` wrapper.
-
-**Fix** — confirmed fixed in V6.95.1 part 4. If you see this, the fix is in `confirmSkipDuplicates()` and `confirmImportAllDuplicates()`:
-```swift
-if !newURLs.isEmpty {
-    Task { await importPhotos(urls: newURLs) }
-}
-```
-Do **not** change the function signature to `async` — the calling site is a `() -> Void` closure, and changing it cascades to 6+ files.
-
-### "Main actor-isolated static method 'computeFileHashSync' cannot be called from outside the actor"
-
-**Symptom** — `ImageImporter.swift:103:37 Main actor-isolated static method 'computeFileHashSync(at:)' cannot be called from outside of the actor`
-
-**Root cause** — `ImageImporter` is `@MainActor` (so modelContext ops are safe). `computeFileHashSync` is called from inside `withTaskGroup { group.addTask { ... } }` which runs detached from the main actor.
-
-**Fix** — confirmed fixed in V6.95.1 part 4. The function must be `private nonisolated static func`. Pure file I/O + SHA256, no actor state, safe to mark nonisolated.
-
-### Sandbox build error: "App Sandbox is enabled, but entitlements file is missing"
-
-**Symptom** — Build fails with sandbox/entitlements errors.
-
-**Fix** — confirm `ImageGallery/ImageGallery.entitlements` exists and pbxproj has:
-```
-CODE_SIGN_ENTITLEMENTS = ImageGallery/ImageGallery.entitlements;
-```
-If either is missing, re-apply V6.95.0 C1 (audit item C1). Run:
-```bash
+python3 scripts/run-static-analysis.py
 ruby scripts/release-gate.rb
-# Gate 1 (C1-sandbox-enabled) and Gate 3 (C1-entitlements-file) must PASS
+git diff --check
+
+xcodebuild \
+  -project ImageGallery.xcodeproj \
+  -scheme ImageGallery \
+  -destination 'platform=macOS' \
+  build
 ```
 
----
+### Xcode 看到多个 macOS destination
 
-## CI errors
+arm64 和 x86_64 可能同时匹配同一台 Mac。这通常是 warning，不是构建失败。最终以 exit code 和 `BUILD SUCCEEDED/FAILED` 为准。
 
-### release.yml: "DEVELOPMENT_TEAM is empty in pbxproj"
+### `Failure collecting logarchive`
 
-**Symptom** — GitHub Actions `Verify DEVELOPMENT_TEAM is set` step fails.
+Xcode 可能在已通过的测试后报 OSLog archive 收集失败。先检查 test summary；如果断言和 exit code 成功，不把日志归档 warning 误报为产品失败。
 
-**Root cause (V6.95.1 part 4 fix)** — the old `plutil -extract DEVELOPMENT_TEAM` failed silently because pbxproj has the key twice (Debug + Release blocks). Now uses `grep -m1 -oE 'DEVELOPMENT_TEAM = "[A-Z0-9]+"'`. If the value is genuinely empty, the step fails fast as designed.
+## 3. UI 测试无法启动
 
-**Fix** — fill in `ImageGallery/Config/Team.xcconfig`:
-```xcconfig
-DEVELOPMENT_TEAM = YOUR10CHARTEAMID;
-```
+### `waiting for workers to materialize`
 
-### "Could not extract value, error: No value at that key path"
+1. 确认没有另一个 xcodebuild/UI runner 正在使用同一 App。
+2. 查找明确属于本项目的进程：
 
-**Symptom** — `plutil -extract DEVELOPMENT_TEAM raw -o - ...` returns the error above.
+   ```bash
+   pgrep -fl 'ImageGallery.app|ImageGalleryUITests|debugserver'
+   ```
 
-**Root cause** — pbxproj has the key in 2 XCBuildConfiguration blocks. `plutil -extract` is single-value.
+3. `debugserver` 可能属于其他 Xcode 项目。先通过命令行中的 ImageGallery App/DerivedData 路径或父进程确认归属，只终止已确认属于本项目且失去所有者的进程。
+4. 用新的 `-derivedDataPath` 和 `-resultBundlePath` 复跑定向用例。
 
-**Fix** — V6.95.1 part 4 already replaced plutil with grep in release.yml. If you see this error, release.yml was reverted. Reset:
-```bash
-grep "grep -m1 -oE 'DEVELOPMENT_TEAM" .github/workflows/release.yml
-# must find: TEAM=$(grep -m1 -oE 'DEVELOPMENT_TEAM = "[A-Z0-9]+"' ...
-# if not, restore from git or re-apply V6.95.1 part 4
-```
+### AX 查询偶发找不到照片
 
-### `ruby scripts/release-gate.rb` reports `C8-releaseyml-check_team` FAIL
+`NativePhotosCollectionGrid` 是 Lazy AppKit grid，只发布可见 cell。需要查询多张照片时：
 
-**Symptom** — Gate 7 reports the release.yml check_team is using plutil or missing the grep pattern.
+- 先调到较小缩略图档位，或滚动目标照片到可见区。
+- 使用 `photoCell-` identifier 和文件名 label，不依赖子视图序号。
+- 上下文菜单未出现时允许重试一次右键操作，点击时从 cell 的 menu 子树取项，避免与主菜单同名命令冲突。
 
-**Fix** — release.yml was reverted. Re-apply V6.95.1 part 4:
-```bash
-# release.yml check_team step must use grep, not plutil
-grep "plutil -extract DEVELOPMENT_TEAM" .github/workflows/release.yml
-# 0 matches = good; 1 match = reverted
-```
+## 4. App 启动与窗口
 
----
+### 关闭最后窗口后 App 没退出
 
-## Runtime issues
+这是预期的 macOS 行为。从 Dock 或 Window 菜单重新显示单主窗口。
 
-### App launches but immediately quits
+### Settings 和主窗口尺寸互相影响
 
-**Symptom** — App icon bounces in Dock, then disappears. No visible error.
+Settings 应使用独立 `ImageGallery.SettingsWindow` 身份并禁用 restoration。如果复现互相覆盖 frame，先检查 `AppPresentationEnvironment`、`registersSettingsWindowIdentity()` 和 `MainWindowReopenBridge`，不恢复已删除的 `AppDelegate+WindowFrame.swift`。
 
-**Common causes**:
-1. **Sandbox entitlement mismatch** — Run via Xcode (not the .app) and check Console.app for the imagegallery process crash log
-2. **SwiftData store corruption** — V6.94.0 added a self-healing reset that should catch this. If it doesn't, the app's data dir (`~/Library/Containers/com.iridescent.ImageGallery/Data`) may have permission issues
-3. **Missing `PrivacyInfo.xcprivacy`** — App Store 2024-05 policy rejects, but local launches still work; if Xcode complains, run `ruby scripts/release-gate.rb` to confirm Gate 4 PASSes
+### App 立即退出
 
-### "open()" panel doesn't show recent folders
+- 先查 crash log 与 Console，不直接删除 SwiftData store。
+- 执行 `ruby scripts/release-gate.rb` 确认 sandbox、entitlements 和 Privacy Manifest 配置；该脚本不能代替 crash log 对运行时退出原因的诊断。
+- 检查容器中 Application Support 与恢复日志的具体错误。
+- 只有当产品代码明确识别为可恢复损坏时，才使用已实现的迁移/恢复策略。
 
-**Symptom** — Security-scoped bookmarks aren't restoring. (C24 in audit V2, P1 work.)
+## 5. 导入与文件
 
-**Status** — the entitlement is in place (`com.apple.security.files.bookmarks.app-scope`),
-but the feature is not yet implemented. This is planned for V1.1.0.
+### 导入面板没有回到常用位置
 
-### "importVM" doesn't see the file I dragged in
+安全范围 bookmark 已实现。在 Settings 检查导入位置，重新选择目录以刷新 bookmark。不要把该功能当成未实现项。
 
-**Symptom** — Drag-drop to the grid does nothing.
+### 拖入无反应
 
-**Checklist**:
-1. Is the file a format `ImageImporter` supports? (JPEG / PNG / HEIC / RAW; see `ImageImporter.swift` header for full list)
-2. Is the file on a volume the sandbox can read? (USB drives mounted read-only work, but networked SMB may not)
-3. Check Console.app for `Logger.importer` errors
+1. 确认扩展名在 `ImageImporter.supportedExtensions` 中。
+2. 确认 sandbox 能读取来源卷，并检查 `Logger.importer` 错误。
+3. 检查 `Photos/` 托管目录、import recovery journal 与 SwiftData save 失败原因。
+4. 不要通过清空托管目录来“重试”。
 
----
+### 照片原片在 Finder 外部丢失
 
-## Performance issues
+应用会后台检查已管理文件的可用性。先使用显示信息/Finder 命令确认当前 `fileURL`，不手工修改 SwiftData store。
 
-### App feels slow on launch with 5000+ photos
+## 6. Viewer
 
-**Root cause** — SwiftData cold-load of 5000+ Photo rows is the main cost. This is a known issue (audit V2 item C30, P3 — not yet addressed).
+### 双击缩放中心不正确
 
-**Workarounds**:
-- First launch will be slow; subsequent launches are fast (cache)
-- Don't import > 10000 photos in one batch — split into multiple imports
+当前合同是以指针点为中心缩放。如果只在特定缩放比例或 inspector 开启时失败，记录点击坐标、当前 scale/offset 与图片 frame，检查 `ZoomController` 和 `ZoomablePhotoView`。
 
-### Memory usage > 2 GB
+### 水平滑动不翻页
 
-**Root cause** — Thumbnail cache + active view tree. The `LRUThumbnailCache` (see `ThumbnailCache.swift`) has a hard cap, but if you're scrolling rapidly with a large `thumbnailSize`, the cache may temporarily hold more.
+Viewer 外层页面 DragGesture 必须与图片内部缩放/平移手势同时识别。检查 `PhotoDetailView` 是否仍使用 `simultaneousGesture`，不要用普通 `.gesture` 覆盖子层。
 
-**Workarounds**:
-- Reduce `thumbnailSize` in Settings (default 200pt)
-- Use a smaller `viewMode` (compact) if your library is > 10k photos
+### inspector 覆盖 toolbar
 
----
+inspector 应作为主内容的 trailing 布局区域，toolbar 仍占据窗口顶部。先检查 `MainWindowPresentationConfiguration` 和 Viewer toolbar mode，不用 overlay 将整个面板盖在窗口上。
 
-## When all else fails
+## 7. 网格与缩略图
 
-1. **Clean build folder** — Xcode → Product → Clean Build Folder (⇧⌘K)
-2. **Delete DerivedData** — `rm -rf ~/Library/Developer/Xcode/DerivedData/ImageGallery-*`
-3. **Re-run quality gates** — `ruby scripts/release-gate.rb` (should be 7/7)
-4. **Re-run the bug scanner** — `python3 bug-scan.py` (HIGH should be 0)
-5. **Check Console.app** — filter by process name `ImageGallery`
-6. **Open an issue** — `.github/ISSUE_TEMPLATE/bug_report.md` has a template
+### 侧边栏隐藏/显示后列数变化
+
+目标列数只能在初始布局或用户改变缩略图档位时更新。窗口/侧边栏 resize 只计算当前有效 cell 宽度。检查 `NativePhotoGridColumnPolicy` 与 `SidebarGridResizeTest`，不恢复旧 44pt 常量或临时列数写回。
+
+### 某张照片左下角出现眼睛角标
+
+当前产品不使用“已查看”角标。如果出现，检查 `NativePhotoCellVisualState` 和 `PhotosThumbnailCell`，不把 Viewer 返回定位或键盘焦点状态映射成眼睛图标。
+
+## 8. 性能
+
+当前已有 10k/50k Release 基线，不再使用“5000+ 尚未分析”的旧结论。
+
+- 基线：`docs/audit/PHASE7-PERFORMANCE-BASELINE-2026-07-17.md`
+- 预算：`docs/audit/PHASE7-PERFORMANCE-BUDGET.json`
+- fixture：`docs/audit/PHASE7-LARGE-LIBRARY-FIXTURE.md`
+
+性能回归必须在 Release、隔离图库和相同环境下采样。不以清空用户缓存、改变图库或单次主观感受作为结论。
+
+## 9. 最后手段
+
+1. Xcode > Product > Clean Build Folder 只清理构建产物。
+2. 删除项目专用 DerivedData 前先确认路径，不使用宽泛 wildcard。
+3. 重跑定向测试后再跑所属矩阵。
+4. 仍无法归因时，保留 `.xcresult`、crash log、Console 日志和操作步骤，在主计划中记录 blocker。

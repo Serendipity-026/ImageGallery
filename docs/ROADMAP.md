@@ -1,123 +1,40 @@
-# Roadmap
+# ImageGallery Roadmap
 
-> Single source of truth for what's planned and what's done. Derived from
-> [`docs/audit/ARCHITECTURE-AUDIT-V2-2026-06-27.md`](audit/ARCHITECTURE-AUDIT-V2-2026-06-27.md)
-> section C.5. Every item here is traceable to an audit C-item.
+> 更新日期：2026-07-19
 
----
+## 任务事实源
 
-## v1.0.0 — Public release (V6.95.0 + V6.95.1)
+当前可执行的路线、任务状态、验收标准和后续顺序只在：
 
-**Status**: 🟡 Code complete, awaiting C7 sandbox regression test (7/7 PASS)
+[`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)
 
-**Scope**: ship a notarized, hardened-runtime, sandboxed macOS app to GitHub Releases.
+开始工作时只读取该文件：
 
-| Item | Audit ref | Status |
-|---|---|---|
-| App Sandbox + entitlements | C1 | ✅ V6.95.0 |
-| Hardened Runtime | C2 | ✅ V6.95.0 |
-| Code Signing (DEVELOPMENT_TEAM placeholder) | C3 | ✅ V6.95.0 |
-| Notarization CI | C4 | ✅ V6.95.0 |
-| Privacy Manifest | C5 | ✅ V6.95.0 |
-| Static release gates (7/7 PASS) | C6 | ✅ V6.95.0 + V6.95.1 part 4 |
-| DEVELOPMENT_TEAM value filled | C8 | ✅ V6.95.1 part 4 |
-| **Sandbox manual regression test** | **C7** | **🔴 Awaiting user, 30-60 min** |
+1. 第 4 节：对应阶段表中的状态与验收标准。
+2. 第 8 节：唯一当前任务和后续队列。
 
-**Release command** (after C7 PASS):
-```bash
-git tag -a v1.0.0 -m "V6.95.0 + V6.95.1: Release pipeline + sandbox + audit refactors"
-git push origin v1.0.0
-# GitHub Actions: archive → notarize → staple → GH release (.dmg + .zip)
-```
+本文不维护第二份任务表，避免历史版本、审计项和当前 NP 队列互相冲突。
 
----
+## 当前阶段
 
-## v1.0.1 — Bug-fix only (1-2 weeks after v1.0.0)
+项目已完成 Phase 8 的发布前回归与视觉收口；按 2026-07-19 的产品完成度复审，正式发布后移，当前进入 Phase 9“发布前功能增强与长期可信度”。当前任务、下一任务和队列不在本文复制；请直接读取主计划第 8 节。
 
-**Scope**: address real-world bugs found in v1.0.0 user reports. No architecture changes.
+## 暂不纳入当前增强阶段的候选
 
-| Item | Audit ref | Status |
-|---|---|---|
-| `.github/CODE_OF_CONDUCT.md` independent file | C15 | ✅ V6.95.1 part 1 |
-| UserDefaults keys centralized | C22 | ✅ V6.95.1 part 1 |
-| Logger subsystem centralized | C23 | ✅ V6.95.1 part 1 |
-| `release-gate.rb` Gate 7 (pbxproj dev_team regression defense) | (V6.95.1 part 4) | ✅ |
-| Fix any v1.0.0 crash reports | TBD | 🔴 v1.0.0 found bugs |
+以下仍只是产品方向，尚未取得任务编号，不得跳过主计划当前队列直接实施：
 
----
+- 多窗口或独立照片窗口。
+- 更多语言。
+- 更新机制，需先完成第三方依赖与安全评审。
+- 非破坏性裁剪、曝光/色彩调整与恢复原片。
+- 人物识别、地点地图、云同步和多人共享。
 
-## v1.1.0 — Architecture polish + test coverage (1-2 months after v1.0.0)
+如需启动其中任何一项，先在主计划中定义范围、优先级、数据安全边界和验收矩阵。
 
-**Scope**: 4 PRs, each < 500 LOC. Each addresses an audit-identified weakness.
+## 历史证据
 
-| Item | Audit ref | Priority | Description |
-|---|---|---|---|
-| Tag / GridViewModel / batch-ops / rename tests | C10 | P1 | 4 new test files, business-core coverage 30% → 80% |
-| PhotoStats test coverage | C19 | P1 | Audit thought 0 tests existed; actually 68. Add 2 more for the last 2 untested public methods |
-| Implement security-scoped bookmarks | C24 | P1 | ✅ **V6.95.2** — `SecurityScopedBookmark` 封装层 + `Settings.importLocationBookmark` 字段 + 4 种错误分类; 详见 CHANGELOG V6.95.2. C7 沙盒真机验证仍待跑 (新增 C7-8 项建议) |
-| Error handling unification | C21 | P1 | One `AppError` protocol + one `model.errorPresenter` singleton. Collapse the 3 currently-mixed error presentation patterns |
-
----
-
-## v1.1.1 — v1.1.x — Continuous refactoring (2-3 months after v1.1.0)
-
-**Scope**: low-risk refactors identified in audit but not yet done.
-
-| Item | Audit ref | Priority | Description |
-|---|---|---|---|
-| Large view decomposition | C11 | P1 | PhotoGridView 776 LOC, DetailView 762, SidebarView 632, PhotoThumbnailView 624 → extract 3-5 sub-views each, < 200 LOC each |
-| `Copy.swift` decomposition | C17 | P2 | 899 LOC split into `Copy.Error` / `Copy.Action` / `Copy.Prompt` / `Copy.Message` (4 × ~250 LOC). Better i18n review surface |
-| Default `.xcconfig` files | C18 | P2 | `Config/Debug.xcconfig` + `Config/Release.xcconfig` extracting `CLANG_WARN_*`. Reduce pbxproj noise |
-| Backup / Export entire library | C14 | P1 | `ExportService.exportAll()` — zip the whole Photos/ folder + store.sqlite for full-library backup |
-
----
-
-## v1.2.0 — Product iteration (quarterly after v1.1.0)
-
-| Item | Audit ref | Priority | Description |
-|---|---|---|---|
-| Snapshot tests for Views | C12 | P2 | Either `swift-snapshot-testing` (SPM dep decision required) or hand-rolled `ViewInspector` style assertions |
-| Multi-window support | C20 | P2 | `WindowGroup(for: Photo.self)` — open a specific photo in its own window |
-| Auto-update | C13 | P2 | Sparkle (SPM dep) vs hand-rolled version check. Decision pending |
-| ja-JP localization | C28 | P2 | xmllint key coverage check + add Japanese strings |
-| Performance profiling | C30 | P3 | Instruments Time Profiler on 5k+ library scenario. Identify hot spots |
-| Accessibility audit | C29 | P3 | Accessibility Inspector pass over grid / detail / settings |
-| URL scheme `imagegallery://` | C31 | P2 | `CFBundleURLTypes` for `imagegallery://open?photo=<uuid>` deep links |
-| CI benchmark | C25 | P3 | `swift-benchmark` to catch performance regressions |
-| Move to SPM package | C26 | P3 | Split core model/utility into a SwiftPM package. Re-design required |
-| DocC API documentation | C27 | P3 | `///` doc comments on all public types + `swift build --generate-documentation` |
-
----
-
-## Telemetry (opt-in)
-
-| Item | Audit ref | Description |
-|---|---|---|
-| Anonymous usage statistics | C32 | Settings → Privacy → Send anonymous usage stats. Sentry/Crashlytics — dep decision required |
-
-**Status**: P3, not planned in next 6 months. Privacy-conscious users form a core part of the target audience; adding telemetry requires careful design + opt-in enforcement.
-
----
-
-## Compliant / informational
-
-| Item | Audit ref | Status |
-|---|---|---|
-| THIRD_PARTY_NOTICES.md | C33 | ✅ Implicit: project is zero-dep per ADR 0002. Add the file as a one-line "Zero third-party dependencies" statement when convenient |
-| Universal binary (arm64 + x86_64) | C34 | Pending. `BUILD_ARCHS = "arm64 x86_64"` + `lipo` merge. Apple Silicon-only is fine for now (>= 95% of Macs in 2026); revisit when Intel share stops shrinking |
-
----
-
-## Recently shipped
-
-| Version | Date | Highlights |
-|---|---|---|
-| V6.95.1 part 4 | 2026-06-28 | C8 release.yml extraction bug fix + Gate 7 regression defense |
-| V6.95.1 part 3 | 2026-06-27 | C8 DEVELOPMENT_TEAM filled (ABCDE12345) |
-| V6.95.1 part 1 | 2026-06-27 | C15 (CODE_OF_CONDUCT) + C22 (UserDefaultsKeys) + C23 (Log.swift) |
-| V6.95.0 | 2026-06-27 | C1-C6 + 10 bug fixes (NSLog cleanup, hash off main thread, eraser pixel clearing, observer leak, etc.) |
-| V6.94.x | 2026-06 | Markup rework, SwiftData store reset for XCUITest |
-| V6.74.x | 2026-05 | SwiftUI `.toolbar` replacing NSToolbar (-1380 LOC) |
-| V6.62 | 2026-04 | NavigationSplitView 3-column layout |
-
-See [`CHANGELOG.md`](../CHANGELOG.md) for the full history.
+- 版本历史：[`CHANGELOG.md`](../CHANGELOG.md)
+- 已关闭审计：`docs/audit/`
+- 历史设计方案：`docs/design/`
+- 当前架构：[`ARCHITECTURE.md`](../ARCHITECTURE.md)
+- 当前测试入口：[`TESTING.md`](../TESTING.md)

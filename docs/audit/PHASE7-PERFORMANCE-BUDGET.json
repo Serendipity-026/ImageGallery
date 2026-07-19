@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "minimumSampleCount": 3,
+  "relativeTolerance": 1.3,
+  "datasets": {
+    "10000": {
+      "referenceMediansMilliseconds": {
+        "photoIdentitySnapshotTotal": 14.943,
+        "gridDataMapBuildTotal": 10.314,
+        "visiblePhotoDerivationMaximum": 17.229,
+        "externalFileAvailabilityFetchTotal": 347.106,
+        "externalFileAvailabilityScanTotal": 244.564
+      },
+      "absoluteBudgetsMilliseconds": {
+        "photoIdentitySnapshotTotal": 30,
+        "gridDataMapBuildTotal": 25,
+        "visiblePhotoDerivationMaximum": 40,
+        "externalFileAvailabilityFetchTotal": 700,
+        "externalFileAvailabilityScanTotal": 500
+      }
+    },
+    "50000": {
+      "referenceMediansMilliseconds": {
+        "photoIdentitySnapshotTotal": 75.683,
+        "gridDataMapBuildTotal": 53.156,
+        "visiblePhotoDerivationMaximum": 85.501,
+        "externalFileAvailabilityFetchTotal": 1724.992,
+        "externalFileAvailabilityScanTotal": 1186.947
+      },
+      "absoluteBudgetsMilliseconds": {
+        "photoIdentitySnapshotTotal": 120,
+        "gridDataMapBuildTotal": 80,
+        "visiblePhotoDerivationMaximum": 130,
+        "externalFileAvailabilityFetchTotal": 2600,
+        "externalFileAvailabilityScanTotal": 1800
+      }
+    }
+  },
+  "manualReleaseBudgets": {
+    "50000PhysicalFootprintMaximumMiB": 600,
+    "50000ResidentSetMaximumMiB": 950,
+    "50000FilterMainThreadRunningMillisecondsPer20Seconds": 250,
+    "50000ScrollMainThreadRunningMillisecondsPer20Seconds": 350,
+    "50000ViewerMainThreadRunningMillisecondsPer20Seconds": 350,
+    "coldThumbnailDecodeMeanMilliseconds": 3,
+    "coldThumbnailDecodeMaximumMilliseconds": 12,
+    "gridSnapshotApplyMaximumMilliseconds": 8
+  }
+}

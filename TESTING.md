@@ -1,502 +1,194 @@
-# Testing
+# ImageGallery 测试指南
 
-This document covers the three-layer test strategy for ImageGallery,
-how to run each layer, and how to add tests in the right place.
+> 更新日期：2026-07-19
+> 本文只描述当前测试入口。历史数量和旧套件名不作为验收依据。
 
-> **TL;DR** —
-> 1. `./bug-scan.py --check` (Python, gates the PR)
-> 2. `xcodebuild ... -only-testing:ImageGalleryTests test` (1800+ Swift Testing unit tests)
-> 3. `xcodebuild ... -only-testing:ImageGalleryUITests test` (4 XCUITest smoke flows)
->
-> The CI pipeline runs all three in order; any failure blocks merge.
-
----
-
-## Table of contents
-
-1. [Strategy overview](#strategy-overview)
-2. [Layer 1 — `bug-scan.py` (static analysis)](#layer-1--bug-scanpy-static-analysis)
-3. [Layer 2 — Swift Testing unit tests](#layer-2--swift-testing-unit-tests)
-4. [Layer 3 — XCUITest (smoke e2e)](#layer-3--xcuittest-smoke-e2e)
-5. [Test infrastructure](#test-infrastructure)
-6. [Adding tests](#adding-tests)
-7. [Known weak spots](#known-weak-spots)
-8. [Troubleshooting](#troubleshooting)
-
----
-
-## Strategy overview
-
-ImageGallery uses a **three-layer** test pyramid:
-
-```
-         ╱  ╲
-        ╱    ╲           Layer 3: XCUITest (4 tests, ~30s)
-       ╱ XCUIT╲          Real app launch, real SwiftData, real UI
-      ╱────────╲
-     ╱          ╲        Layer 2: Swift Testing (50 suites, 1800+ tests, ~1m)
-    ╱ Unit tests╲        Pure functions + ViewModels with in-memory fakes
-   ╱──────────────╲
-  ╱                ╲     Layer 1: bug-scan.py (Python 3, < 5s)
- ╱  static analysis  ╲   Patterns that humans forget: try!, fatalError, print(...)
-╱────────────────────╲
-```
-
-**Why three layers?** The earlier V3 / V4 era used only XCUITest, which led
-to a 177-stale-test debt by V6.12 (each release broke a test that nobody
-noticed for 4 versions). The V6.12 → V6.14 refactor introduced the layered
-strategy:
-
-- **Static gate first** (cheap, deterministic, runs on Linux in CI) — catches
-  regressions that don't need a test.
-- **Pure-function unit tests** (fast, debuggable, easy to fix) — cover the
-  math (`PhotoStats`, `MultiSelectMath`, `BatchRenameTemplate`, …).
-- **XCUITest last** (slow, fragile) — only for the 4 user flows that must
-  not regress.
-
-If a unit test can cover something, **write the unit test**. Only add
-XCUITest if it's a real user-visible flow.
-
----
-
-## Layer 1 — `bug-scan.py` (static analysis)
-
-A Python 3 script that scans the production source tree (`ImageGallery/`)
-and flags bug patterns. Sits in CI as the first job.
-
-### Run
+## 1. 发布前默认矩阵
 
 ```bash
-./bug-scan.py             # full markdown report to stdout
-./bug-scan.py --check     # exit 1 if any HIGH finding (CI gate)
-./bug-scan.py --json      # machine-readable
-./bug-scan.py --baseline  # write docs/bug-scan-baseline.md
-./bug-scan.py --include-tests  # also scan test code
-```
+# 每轮矩阵使用唯一 ID；后续每一项都必须单独检查 exit code。
+RUN_ID="release-$(date +%Y%m%d-%H%M%S)"
 
-The baseline is currently **0 findings**. Any new HIGH finding blocks the PR.
+# 1. 静态与本地化检查
+python3 scripts/run-static-analysis.py
 
-### Patterns checked
+# 2. 扫描器自测
+python3 -m unittest discover -s scripts/tests -v
 
-| Severity | Pattern | Example |
-| --- | --- | --- |
-| HIGH | `fatalError` outside `NSCoding` boilerplate | `fatalError("...")` in a non-View |
-| HIGH | `try!` outside `Preview` macro or literal regex | `try! ModelContainer(...)` in production path |
-| HIGH | Empty `catch { }` block | `} catch { }` with no body |
-| HIGH | `print(` / `NSLog(` in production | `print("debug")` in a view body |
-| MED | `as!` force cast | `value as! String` |
-| MED | Bare `!` force unwrap in production | `let x = someOptional!` |
-| MED | `DispatchQueue.main.async` outside `init` | surprise main-thread hop |
-| LOW | Magic numbers where tokens exist | `padding(12)` instead of `Spacing.md` |
-
-### False positives
-
-To allow a specific line, add a same-line comment:
-
-```swift
-// bug-scan-allow: V6.08 design — SwiftData 完全不可用, fatalError 是最后一道防线
-fatalError("ModelContainer 重置后仍失败: \(error)")
-```
-
-The script respects `// bug-scan-allow:` and excludes the line.
-
-### Adding a new pattern
-
-Edit the `Pattern(...)` table near the top of `bug-scan.py`. Each pattern
-has:
-
-```python
-Pattern(
-    id = "...",
-    severity = "HIGH" | "MED" | "LOW",
-    title = "...",
-    regex = re.compile(...),
-    rationale = "Why this matters",
-    allow_in_comment = True | False,
-    allow_nscoding = True | False,  # skip NSCoding template
-    exclude_paths = ("File.swift",),  # path substrings to skip
-)
-```
-
-Test it locally with `./bug-scan.py --check` and confirm the new pattern
-catches what you expect without false positives.
-
----
-
-## Layer 2 — Swift Testing unit tests
-
-ImageGallery uses **Swift Testing** (`@Test`, `@Suite`, `#expect`) — Apple's
-new testing framework. All unit tests live in `ImageGalleryTests/`.
-
-### Run
-
-```bash
-# All unit tests
+# 3. 单元/集成测试
 xcodebuild \
   -project ImageGallery.xcodeproj \
   -scheme ImageGallery \
   -destination 'platform=macOS' \
+  -parallel-testing-enabled NO \
   -only-testing:ImageGalleryTests \
+  -derivedDataPath "/tmp/ImageGallery-$RUN_ID-Unit-DerivedData" \
+  -resultBundlePath "/tmp/ImageGallery-$RUN_ID-Unit.xcresult" \
   test
 
-# A single suite
-xcodebuild ... -only-testing:ImageGalleryTests/PhotoStatsTests \
-  -only-testing:ImageGalleryTests/RecycleBinServiceTests \
-  test
-
-# A single test
-xcodebuild ... -only-testing:ImageGalleryTests/PhotoStatsTests/test_trashedFiltersTrashedPhotos \
-  test
-```
-
-In Xcode: ⌘U runs all; `Product > Test Plan` to scope.
-
-### Layout (68 files, 51 suites)
-
-| Category | Examples | Coverage |
-| --- | --- | --- |
-| **Pure functions** | `PhotoStatsTests`, `MultiSelectMathTests`, `SelectionStateTests`, `GridLayoutTests`, `MasonryMathTests`, `BatchRenameTemplateTests`, `BatchSetRatingMathTests`, `RatingStarsMathTests`, `MultiSelectMathTests`, `DragReorderMathTests` | Excellent |
-| **Enums / settings** | `SortOptionTests`, `FilterStateTests`, `AccentColorTests`, `AppearanceModeTests`, `SidebarSelectionTests`, `UserSettingsTests`, `SettingsCategoryTests` | Excellent |
-| **Services** | `RecycleBinServiceTests`, `RecycleBinServiceIntegrationTests`, `RecycleBinErrorPropagationTests`, `PhotoStorageTests`, `ImageLoaderTests`, `ImageImporterErrorTests`, `SaveWithLogErrorTests`, `MarkupServiceTests` (V6.95.0) | Good |
-| **ViewModels** | `ContentViewModelInitTests`, `ContentViewModelStateTests`, `ContentViewModelSelectionTests`, `ContentViewModelRecycleBinTests`, `ContentViewModelBatchTests`, `ContentViewModelImportTests`, `ContentViewModelSmokeTests`, `ContentViewModelMiscTests` | Good |
-| **Components** | `CategoryRowViewTests`, `PopoverItemFactoryTests`, `OptionListPopoverControllerTests`, `EmptyStateTests`, `ClosureButtonHoverTests`, `PopoverChromeTests`, `FilterPopover*` | Good |
-| **Schema** | `ImageGallerySchemaTests` | Good |
-| **Design tokens** | `DesignTokensP5Tests`, `SidebarStyleTests`, `ThumbnailLayoutModeTests` | Good |
-| **i18n** | `CopyNewKeyTests`, `ToastInfoTests`, `PhotoStatsSnapshotTests` | Good |
-| **A11y / W2E** | `Wave1A11yCrashTests`, `Wave2ElevationTests` | OK |
-| **Regression** | `KeyboardShortcutRoutingTests`, `UndoManagerFocusedValueKeyTests`, `FilterUnifiedPopoverResizeTests`, `FilterUnifiedPopoverInitialStateTests`, `PhotoIsFavoriteComputedTests`, `PhotoOrientationTests`, `PhotoSearchTests`, `GridViewModelCacheTests`, `GridViewModelRecordRecentSearchTests` | Good |
-
-### Test isolation pattern
-
-Tests that touch `UserSettings` use **`FakeUserDefaults`** (`ImageGalleryTests/FakeUserDefaults.swift`) to avoid hitting `cfprefsd` — the macOS preferences daemon that crashes under parallel test load.
-
-```swift
-@MainActor
-@Suite(.serialized)  // V6.19.6: force serial, avoid ModelContainer parallel race
-struct ContentViewModelStateTests {
-
-    @MainActor
-    private static let isolatedDefaults = FakeUserDefaults()
-
-    private static func isolatedModel() -> ContentViewModel {
-        // Cleanup: 删所有 UserSettings 读过的 key, 强制走 field default
-        for key in userSettingsKeys {
-            isolatedDefaults.removeObject(forKey: key)
-        }
-        return ContentViewModel(settings: UserSettings(defaults: isolatedDefaults))
-    }
-
-    @Test
-    func selection_canBeReplaced() {
-        let model = Self.isolatedModel()
-        let id = UUID()
-        model.grid.selection = model.grid.selection.selectingSingle(id)
-        #expect(model.grid.selection.singleSelectedID == id)
-    }
-}
-```
-
-Key conventions:
-
-- `@MainActor` on the suite if it touches `@MainActor` types
-- `@Suite(.serialized)` if the suite creates a `ModelContainer` (V6.19.6
-  rule — Swift Testing parallel runs used to crash on shared `cfprefsd`)
-- `static let isolatedDefaults = FakeUserDefaults()` — share one stub per suite
-- Explicit cleanup before each `@Test` (not after) — the rule is "start clean"
-
-### Pure-function pattern (the easy 80%)
-
-The codebase deliberately factors **stateless business logic** into
-`enum FooMath` (or `enum FooStats`) with `static func` so it's trivially
-testable. When adding new logic, follow this pattern:
-
-```swift
-// Models/SortOption.swift
-enum SortOption: String, CaseIterable {
-    case importedAtDesc
-    case filenameAsc
-    // …
-
-    func apply(to photos: [Photo]) -> [Photo] {
-        switch self {
-        case .importedAtDesc: return photos.sorted { $0.importedAt > $1.importedAt }
-        case .filenameAsc:    return photos.sorted { $0.filename < $1.filename }
-        // …
-        }
-    }
-}
-```
-
-Test:
-
-```swift
-// ImageGalleryTests/SortOptionTests.swift
-@Test func importedAtDesc_sortsNewestFirst() {
-    let photos = makePhotos(dates: [.now, .now.addingTimeInterval(-3600), .now.addingTimeInterval(-7200)])
-    let result = SortOption.importedAtDesc.apply(to: photos)
-    #expect(result.first?.importedAt == .now)
-}
-
-@Test func filenameAsc_sortsAlphabetically() {
-    let photos = makePhotos(names: ["c.jpg", "a.jpg", "b.jpg"])
-    let result = SortOption.filenameAsc.apply(to: photos)
-    #expect(result.map(\.filename) == ["a.jpg", "b.jpg", "c.jpg"])
-}
-```
-
-**Why this pattern matters**: `SortOption.apply` was previously tangled
-into `PhotoGridView` and untestable; the V3.5 refactor split it out and
-gained a 7-test suite. Subsequent bug fixes (V3.5.18) shipped with
-regression coverage for free.
-
-### ViewModel test pattern
-
-```swift
-@MainActor
-struct ContentViewModelImportTests {
-
-    @Test
-    func importSingleFile_appendsToLibrary() throws {
-        let ctx = try makeInMemoryContext()  // SwiftData in-memory
-        let model = ContentViewModel(settings: UserSettings(defaults: FakeUserDefaults()))
-        model.modelContext = ctx
-
-        let url = makeTempImage(name: "test.jpg")
-        let importer = ImageImporter(modelContext: ctx, folder: nil)
-        let result = importer.importURLs([url])
-
-        #expect(result.inserted == 1)
-        #expect(result.failures.isEmpty)
-        let fetched = try ctx.fetch(FetchDescriptor<Photo>())
-        #expect(fetched.count == 1)
-        #expect(fetched.first?.filename == "test.jpg")
-    }
-}
-```
-
-Use the in-memory `ModelContainer` (see `makeInMemoryContext()` in
-`ImageGalleryTests/ContentViewModel*Tests.swift`) for SwiftData tests.
-
-### @Suite conventions
-
-| Tag | When to use |
-| --- | --- |
-| `@Suite(.serialized)` | Any suite that creates `ModelContainer` (Swift Testing parallel races on `cfprefsd`) |
-| `@MainActor` on suite | Any suite that touches `@MainActor` types (ViewModels, `ImageGalleryUndoManager`) |
-| No tags | Pure-function suites that read no shared state |
-
----
-
-## Layer 3 — XCUITest (smoke e2e)
-
-The XCUITest target is intentionally **minimal** — 1 base class + 4 smoke
-tests. We added more in V6.22.10, then deliberately rolled back to 4
-because flaky UI tests blocked release.
-
-### Run
-
-```bash
+# 4. UI 测试
 xcodebuild \
   -project ImageGallery.xcodeproj \
   -scheme ImageGallery \
   -destination 'platform=macOS' \
+  -parallel-testing-enabled NO \
   -only-testing:ImageGalleryUITests \
+  -derivedDataPath "/tmp/ImageGallery-$RUN_ID-UI-DerivedData" \
+  -resultBundlePath "/tmp/ImageGallery-$RUN_ID-UI.xcresult" \
+  test
+
+# 5. Release 配置和项目门禁
+xcodebuild \
+  -project ImageGallery.xcodeproj \
+  -scheme ImageGallery \
+  -configuration Release \
+  -destination 'platform=macOS' \
+  build
+ruby scripts/release-gate.rb
+
+# 6. 差异格式
+git diff --check
+```
+
+NP-801 最终基线是 866 项 Swift Testing 测试和 37 项 XCUITest 通过。数量会随后续任务变化；验收看当次矩阵的 Unit/UI result bundle 组合，不要把“单一全绿”误解为两个 target 必须写入同一 bundle，也不用文档中的旧数字反推成功。
+
+## 2. 分层
+
+### 2.1 静态门禁
+
+`scripts/run-static-analysis.py` 统一运行：
+
+- private accessor 跨文件访问 gate。
+- i18n 扫描 advisory。
+- Localization Catalog 缺失值 gate。
+
+旧 `access-scan.py` 基于正则推断 Swift 语义，在已通过编译器与回归的当前代码上仍会产生大量高级别误报，已于 NP-803 移除。访问控制以编译器和 private-accessor gate 为准，其他源码模式使用 `bug-scan.py`。
+
+`scripts/release-gate.rb` 检查 sandbox、hardened runtime、entitlements、Privacy Manifest、公证 CI 入口和 Xcode project 结构。
+
+`bug-scan.py` 仍可用于源码模式扫描，但发布请优先使用上述统一入口，避免漏掉 Catalog 和 private-accessor gate。
+
+### 2.2 `ImageGalleryTests`
+
+单元和集成测试使用 Swift Testing，主要覆盖：
+
+- SwiftData schema、migration policy 与模型默认值。
+- `ContentViewModel`、`GridViewModel`、`UserSettings` 状态转移。
+- 选择、排序、筛选、搜索、拖放、批处理和缩略图档位策略。
+- 导入、托管文件、回收站、恢复日志、缩略图缓存。
+- Viewer 缩放、导航、toolbar action 和 inspector presentation。
+- 菜单/键盘路由、AX 状态、Copy/Term 和设置可用性。
+- 10k/50k fixture 生成器和 Phase 7 性能预算 checker 合同。
+
+不要恢复已删除的 `GridLayoutTests`、`MasonryMathTests`、`ThumbnailLayoutModeTests` 或 `ThumbnailVisibleRegionTests`；这些对应的生产类型已不在当前路径。
+
+### 2.3 `ImageGalleryUITests`
+
+UI 套件使用真实 App 和隔离 fixture，覆盖：
+
+- 导入、选择、上下文菜单、删除/撤销、回收站恢复与清空。
+- 相簿、标签、智能文件夹和搜索。
+- 桌面式网格选择、键盘焦点和侧边栏 resize 列数稳定性。
+- Library/Viewer toolbar 替换、Viewer 按钮/键盘/手势导航和返回定位。
+- 设置窗口隔离、菜单命令、外观、本地化和辅助显示状态。
+- 视觉基线附件与启动性能指标。
+
+UI 测试用例之间不共享默认库。`BaseUITestCase` 为每个测试生成独立的：
+
+- SwiftData store。
+- PhotoStorage 根目录。
+- UserDefaults suite。
+- 启动参数中的小型照片 fixture。
+
+## 3. 运行定向测试
+
+```bash
+# 单个 Swift Testing suite
+RUN_ID="selection-$(date +%Y%m%d-%H%M%S)"
+xcodebuild \
+  -project ImageGallery.xcodeproj \
+  -scheme ImageGallery \
+  -destination 'platform=macOS' \
+  -parallel-testing-enabled NO \
+  -only-testing:ImageGalleryTests/ContentViewModelSelectionTests \
+  -derivedDataPath "/tmp/ImageGallery-$RUN_ID-DerivedData" \
+  -resultBundlePath "/tmp/ImageGallery-$RUN_ID.xcresult" \
+  test
+
+# 单个 UI test class
+RUN_ID="viewer-$(date +%Y%m%d-%H%M%S)"
+xcodebuild \
+  -project ImageGallery.xcodeproj \
+  -scheme ImageGallery \
+  -destination 'platform=macOS' \
+  -parallel-testing-enabled NO \
+  -only-testing:ImageGalleryUITests/ImmersiveViewTest \
+  -derivedDataPath "/tmp/ImageGallery-$RUN_ID-DerivedData" \
+  -resultBundlePath "/tmp/ImageGallery-$RUN_ID.xcresult" \
   test
 ```
 
-### Layout (4 files + 1 base + 1 fixture)
+每次使用独立 `-derivedDataPath` 和 `-resultBundlePath`，防止旧结果或并行 runner 干扰归因。Xcode 要求 result bundle 目标不存在；重跑时使用新名称，不覆盖用于归因的旧 bundle。
 
-```
-ImageGalleryUITests/
-├── BaseUITestCase.swift              # setUp/tearDown + launch arg injection
-├── ImportTest.swift                  # V6.22.10 — launch arg bypass NSOpenPanel
-├── SelectionAndDeleteTest.swift      # V6.22.10 — tap + ⌫ + confirm
-├── UndoTest.swift                    # V6.22.10 — delete + ⌘Z
-└── Resources/
-    └── test-fixtures/
-        └── sample-photo.png          # 1×1 PNG, import source
-```
+## 4. 测试隔离规则
 
-### Test flow: `BaseUITestCase`
+1. 不使用生产 `UserDefaults.standard` 作为测试状态。
+2. 涉及 `ModelContainer` 或全局缓存的 suite 按需使用 `@Suite(.serialized)`。
+3. 清理在测试开始前执行，保证“start clean”。
+4. UI 测试只通过 `AppRuntimeEnvironment` 的受限启动参数使用隔离路径。
+5. 测试不得删除、重命名或扫描用户默认图库。
+6. 测试 fixture 只使用小型生成图片或项目内非用户数据。
 
-```swift
-class BaseUITestCase: XCTestCase {
-    var app: XCUIApplication!
+## 5. UI 测试稳定性
 
-    /// Override in subclass to add launch args (e.g. `-uitest-import-dir`).
-    class var uitestLaunchArguments: [String] { [] }
+- 优先查询稳定 AX identifier，不根据坐标或层级序号判断。
+- Lazy Grid 只向 AX 发布可见 cell。需要多 cell 交互时先标准化缩略图档位或滚动到目标。
+- AppKit 上下文菜单是临时 AX 树。先确认菜单出现，必要时重试一次右键操作，再从照片 cell 的 menu 子树点击，避免和主菜单同名项冲突。
+- 窗口标题、`viewerToolbarBack`、`nativePhotoGrid` 等是跨视图状态标记，不依赖 SwiftUI 容器自动生成的 AX 类型。
+- 不以“重跑一次通过”直接判定 flaky。至少保留原失败 bundle，在同一环境独立复跑失败用例 3 次，每次使用不同的 `RUN_ID`/产物路径，比较失败点是否漂移，并用代码/AX 证据说明失效假设。同一生产行为重复失败必须修复产品。
 
-    override func setUp() {
-        super.setUp()
-        continueAfterFailure = false  // V6.22.10: fail fast, no continue
+## 6. 性能测试
 
-        app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
-        app.launchArguments += [
-            "-uitest-reset-all",        // clear UserDefaults
-            "-uitest-reset-store",      // V6.94.0: clear SwiftData store
-            "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US@currency=USD",
-        ]
-        app.launchArguments += Self.uitestLaunchArguments
-        app.launch()
-    }
-
-    override func tearDown() {
-        wipePhotoStorage()  // remove imported test photos
-        super.tearDown()
-    }
-}
-```
-
-### Why 4 tests, not 40?
-
-V6.22.10 originally added 5 tests. We deleted 1 (`AppLaunchTest`'s
-`onboarding` check) in V6.70 when the onboarding was removed. We then
-trimmed `ImportTest`, `SelectionAndDeleteTest`, `UndoTest` to the
-minimum assertion count to keep the suite < 30s.
-
-**The rule**: if a regression can be caught by a unit test, write the
-unit test. XCUITest is the **last** line of defense, not the first.
-
-### Launch arg conventions
-
-| Arg | Effect | Set by |
-| --- | --- | --- |
-| `-uitest-reset-all` | Clear `UserDefaults` (full app reset) | `BaseUITestCase` |
-| `-uitest-reset-store` | Delete SwiftData `.store`, `.store-shm`, `.store-wal` | `BaseUITestCase` (V6.94.0) |
-| `-uitest-import-dir <path>` | Auto-import the directory at app launch | Subclass override |
-| `-AppleLanguages (en)` | Force English locale for predictable assertions | `BaseUITestCase` |
-
-The app reads these in `AppDelegate.applicationWillFinishLaunching` (so
-they run **before** `ImageGalleryApp.init`) and in
-`ContentView+Lifecycle.swift` `.task` (for the auto-import flow).
-
-### Adding a new XCUITest
-
-1. Override `uitestLaunchArguments` in your subclass if you need to seed data.
-2. Use `app.collectionViews.cells.element(boundBy: 0).waitForExistence(timeout: 10)`
-   — never use `sleep` or fixed delays.
-3. Assert on the **minimal** user-visible result. Don't poke at `XCUIApplication`
-   internals beyond the test's scope.
-4. If the test ever flakes in CI, **delete it** and add a unit test instead.
-
----
-
-## Test infrastructure
-
-| File | Purpose |
-| --- | --- |
-| `ImageGalleryTests/FakeUserDefaults.swift` | In-memory `UserDefaults` (avoids `cfprefsd` race) |
-| `ImageGalleryUITests/BaseUITestCase.swift` | setUp/tearDown + launch arg injection |
-| `ImageGalleryUITests/Resources/test-fixtures/sample-photo.png` | 1×1 PNG for import tests |
-| `bug-scan.py` | Python static analyzer (Layer 1) |
-| `docs/bug-scan-baseline.md` | Auto-generated baseline (currently 0 findings) |
-| `.github/workflows/test.yml` | CI pipeline (4 jobs: bug-scan → build → test → uitest) |
-
----
-
-## Adding tests
-
-### Decision tree
-
-```
-Is the logic a pure function (no SwiftData / UI / IO)?
-  ├─ Yes → ImageGalleryTests/<Concept>Tests.swift, pure function
-  └─ No
-     ├─ Does it touch SwiftData?
-     │  └─ Use makeInMemoryContext() in ImageGalleryTests
-     ├─ Does it touch UserDefaults / UserSettings?
-     │  └─ Use FakeUserDefaults
-     ├─ Does it touch the file system?
-     │  └─ Use a temp dir under /tmp or NSTemporaryDirectory
-     └─ Is it a user-visible flow that must not regress?
-        └─ XCUITest (last resort)
-```
-
-### Conventions
-
-- **Naming**: `test_<thing>_<expectedBehavior>` (Swift Testing) or
-  `test<Thing><Behavior>` (XCTest, legacy).
-- **One `@Test` per assertion cluster** — don't test 10 things in one
-  function.
-- **No shared state between tests** — use `setUp()` / `static let
-  isolatedX` to ensure isolation.
-- **No real network, no real disk outside `/tmp`**.
-- **No flakiness tolerance** — if a test flakes twice, rewrite it or
-  delete it.
-
----
-
-## Known weak spots
-
-These are documented gaps in test coverage. Patches welcome.
-
-| Area | Gap | Mitigation |
-| --- | --- | --- |
-| `MarkupService.compose` | **V6.95.0 fixed** — `MarkupServiceTests.swift` covers nil / invalid / empty / pen / eraser / marker / roundtrip (8 cases) | — |
-| `CrashReporter` signal handlers | No test (process-level C handlers) | Hard to test in unit context; XCUITest could fork |
-| `ThumbnailCache` concurrency | No stress test | Add a `TaskGroup`-driven test that hammers `get`/`set`/`invalidate` from 8 concurrent tasks |
-| `WindowAccessor` / `AppDelegate` window frame | No test | Hard to unit test; would need a UI harness |
-| `ImageGalleryApp.commands` menu wiring | No test | XCUITest `XCUIApplication.menuBars` |
-| `MainSplitView` toolbar | No visual test | Snapshot tests (P2 future) |
-| `PhotoGridLayoutView` rendering | No snapshot test | Add `swift-snapshot-testing` package (would need dependency review) |
-
----
-
-## Troubleshooting
-
-### `bug-scan.py --check` returns 1 even though I didn't change anything
-
-Either the `bug-scan.py` patterns were updated, or a `git pull` brought in
-new findings. Run `./bug-scan.py` to see the markdown report, then either
-fix or annotate with `// bug-scan-allow:`.
-
-### Unit test fails in CI but passes locally
-
-Most common cause: the test uses the real `UserDefaults.standard` instead
-of `FakeUserDefaults`. The CI runner has different preferences state, so
-the test sees different values. Wrap the suite in `FakeUserDefaults`.
-
-### XCUITest times out at 10s
-
-The CI Mac runner is slow. Bump `timeout` to 10–15s for cell-existence
-checks. Never use `sleep` — always `waitForExistence(timeout:)`.
-
-### `xcodebuild` license prompt
+Phase 7 使用可复现的 10k/50k 隔离图库。入口：
 
 ```bash
-sudo xcodebuild -license
+scripts/prepare-phase7-library.sh 10000
+scripts/prepare-phase7-library.sh 50000
+scripts/record-phase7-launch.sh 50000
+scripts/record-phase7-interaction.sh 50000 filter
+scripts/record-phase7-memory.sh 50000
 ```
 
-### Swift Testing test not found
+预算与基线：
 
-Make sure the test is annotated with `@Test`, the file is in the
-`ImageGalleryTests` target, and the suite isn't accidentally `@Suite(.disabled)`.
+- `docs/audit/PHASE7-PERFORMANCE-BASELINE-2026-07-17.md`
+- `docs/audit/PHASE7-PERFORMANCE-BUDGET.json`
+- `scripts/check-phase7-performance-budget.py`
 
----
+预算 checker 使用由 fixture 运行产生的三个或更多 aggregate metrics JSON：
 
-## CI pipeline
-
-`.github/workflows/test.yml` defines 4 jobs:
-
-```
-bug-scan (ubuntu, 2 min)
-  └─ ./bug-scan.py --check → upload report on failure
-
-build (macos-latest, 10 min)
-  └─ xcodebuild build with DerivedData cache
-
-test (macos-latest, 15 min) needs=build
-  └─ xcodebuild -only-testing:ImageGalleryTests test
-
-uitest (macos-latest, 20 min) needs=build
-  └─ xcodebuild -only-testing:ImageGalleryUITests test
+```bash
+python3 scripts/check-phase7-performance-budget.py \
+  docs/audit/PHASE7-PERFORMANCE-BUDGET.json \
+  --photo-count 50000 \
+  --metrics /path/to/run-1.json /path/to/run-2.json /path/to/run-3.json \
+  --check
 ```
 
-`needs=build` reuses the `DerivedData` cache (keyed on `pbxproj` hash) so
-test jobs run in < 3 min on a hit.
+只有同机型/同环境且每个规模至少 3 个有效样本时才使用 `--check` 作为阻断门禁；其他环境仅 advisory。
 
-PR merge is blocked if `bug-scan` or `build` fails. `test` and `uitest`
-failures upload `xcresult` artifacts but were deliberately *not* merged
-blockers during the V6.12 → V6.14 stale-test recovery period. Both are
-now (V6.22) treated as blockers again.
+## 7. 失败归因
+
+1. 先读 result bundle 的具体失败断言。
+2. 定向复跑失败用例，判断是确定性回归还是 runner/AX 时序。
+3. 确定性产品问题回到拥有该行为的模块修复。
+4. 修改测试前先证明原断言依赖了失效的环境、AX 或数据假设。
+5. 定向测试通过后重跑所属矩阵；Phase 8 关闭需要同一次最终矩阵生成的 Unit/UI bundle 组合全绿。
+
+## 8. 新增测试
+
+- 纯策略/计算：优先 Swift Testing。
+- ViewModel/service 数据安全：使用隔离 ModelContainer 和临时 PhotoStorage。
+- 菜单、toolbar、first responder、窗口、真实拖放或 AX：使用 XCUITest。
+- 性能：先定义 signpost/aggregate 指标和数据集，再采样。
+- 视觉：保留截图附件，同时需要活动窗口人工复核；snapshot 不单独关闭视觉项。
