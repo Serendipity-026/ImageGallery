@@ -2,6 +2,8 @@
 
 > 更新日期：2026-07-20
 > 本文是快速入口，不是任务状态事实源。
+
+当前正式整合分支为 `codex/worktree-consolidated-2026-07-20`。它从 `e49df753` 继续，将 2026-07-20 前累积工作拆分为产品代码与测试、质量/性能工具、发布自动化、项目文档和视觉证据五个可审查提交。完整验证为单元测试 870/870、UI 测试 37/37、Release build、static gate、Catalog 0 missing 和 release gate 8/8 通过。
 > 任务状态、排序和验收只以 [`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) 第 4 节与第 8 节为准。
 
 ## 1. 当前任务
