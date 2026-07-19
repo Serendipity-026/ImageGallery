@@ -6,6 +6,7 @@
 //
 
 import Testing
+import Foundation
 @testable import ImageGallery
 
 struct PhotoOrientationTests {
@@ -30,5 +31,14 @@ struct PhotoOrientationTests {
             #expect(orientation.horizontalFlip.horizontalFlip == orientation,
                     "double horizontal flip should be identity for \(orientation)")
         }
+    }
+
+    @Test func backgroundRotationBatchHandlesUnreadableFiles() async {
+        let missing = URL(fileURLWithPath: "/tmp/missing-rotation-\(UUID().uuidString).jpg")
+        let results = await PhotoRotationService.applyOrientations([
+            .init(url: missing, orientation: .right)
+        ])
+
+        #expect(results == [false])
     }
 }

@@ -13,7 +13,7 @@
 //    1. **专有名词进字典**——"图库/回收站/图片/照片" 等术语
 //    2. **量词进字典**——"张" / "天" / "MB" 等
 //    3. **格式进 Copy**——数字 + 量词组合 ("N 张", "N 天")——Copy 字典管
-//    4. **DisplayName 走 enum 自身**——ViewMode.displayName / ThumbnailLayoutMode.displayName 已自带
+//    4. **DisplayName 走 enum 自身**——ViewMode.displayName 已自带
 //
 //  不动:
 //    - swift identifier (枚举 case / func 名 / 变量名)——Term 只管用户可见字符串

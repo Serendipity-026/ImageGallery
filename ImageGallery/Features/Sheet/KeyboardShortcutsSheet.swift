@@ -36,7 +36,7 @@ struct KeyboardShortcutsSheet: View {
                         title: Copy.shortcutsSectionFile,
                         items: [
                             .init(icon: "square.and.arrow.down", label: Copy.shortcutsImportImage, keys: "⌘O"),
-                            .init(icon: IconNames.folderBadgePlus, label: Copy.shortcutsNewFolder, keys: "⌘N"),
+                            .init(icon: IconNames.folderBadgePlus, label: Copy.shortcutsNewFolder, keys: "⇧⌘N"),
                             .init(icon: "square.and.arrow.up", label: Copy.shortcutsExportSelected, keys: "⌘E")
                         ]
                     )
@@ -60,7 +60,7 @@ struct KeyboardShortcutsSheet: View {
                     shortcutsSection(
                         title: Copy.shortcutsSectionSidebar,
                         items: [
-                            .init(icon: IconNames.sidebarLeading, label: Copy.shortcutsToggleSidebar, keys: "⌘\\"),
+                            .init(icon: IconNames.sidebarLeading, label: Copy.shortcutsToggleSidebar, keys: "⌃⌘S"),
                             .init(icon: IconNames.sidebarRight, label: Copy.shortcutsToggleDetail, keys: "⌃⌘D"),
                             .init(icon: IconNames.infoCircle, label: Copy.shortcutsToggleInfo, keys: "⌘I")
                         ]
@@ -80,7 +80,6 @@ struct KeyboardShortcutsSheet: View {
                             .init(icon: IconNames.arrowRight, label: Copy.shortcutsNextPhoto, keys: "⌘]"),
                             .init(icon: IconNames.plusMagnifyingglass, label: Copy.shortcutsZoomIn, keys: "⌘+"),
                             .init(icon: IconNames.minusMagnifyingglass, label: Copy.shortcutsZoomOut, keys: "⌘-"),
-                            .init(icon: "1.magnifyingglass", label: Copy.shortcutsResetZoom, keys: "⌘0"),
                             .init(icon: "gearshape", label: Copy.shortcutsOpenSettings, keys: "⌘,")
                         ]
                     )
@@ -89,7 +88,7 @@ struct KeyboardShortcutsSheet: View {
             }
         }
         .frame(width: 540, height: 480)
-        .accessibilityLabel("键盘快捷键")
+        .accessibilityLabel(Copy.a11yKeyboardShortcuts)
     }
 
     /// 单个 section: title + 列表

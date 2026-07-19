@@ -15,22 +15,37 @@ struct GeneralSettingsView: View {
     var body: some View {
         Form {
             SettingsSection(
-                title: Copy.settingsDefaultStartupViewTitle,
-                subtitle: Copy.settingsDefaultStartupViewSubtitle
+                title: Copy.settingsLanguageTitle,
+                subtitle: Copy.settingsLanguageSubtitle
             ) {
-                PhotosSettingRow(
-                    title: Copy.settingsDefaultStartupViewTitle,
-                    description: nil
-                ) {
-                    Picker("", selection: $settings.appViewMode) {
-                        ForEach(ViewMode.allCases) { mode in
-                            Label(mode.label, systemImage: mode.icon).tag(mode)
+                PhotosSettingRow(title: Copy.settingsLanguageTitle, description: nil) {
+                    Picker("", selection: $settings.appLanguage) {
+                        ForEach(Language.allCases) { language in
+                            Text(language.displayName).tag(language)
                         }
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(Copy.settingsDefaultStartupViewTitle)
+                    .accessibilityLabel(Copy.settingsLanguageTitle)
+                }
+            }
+
+            SettingsSection(
+                title: Copy.settingsAppearanceTitle,
+                subtitle: Copy.settingsAppearanceSubtitle
+            ) {
+                PhotosSettingRow(title: Copy.settingsAppearanceLabel, description: nil) {
+                    Picker("", selection: $settings.appAppearanceMode) {
+                        ForEach(AppearanceMode.allCases) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: SettingsLayoutMetrics.segmentedControlWidth)
+                    .accessibilityLabel(Copy.settingsAppearanceLabel)
+                    .accessibilityIdentifier("settingsAppearancePicker")
                 }
             }
 

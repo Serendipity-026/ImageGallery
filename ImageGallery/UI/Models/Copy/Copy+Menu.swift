@@ -8,6 +8,10 @@
 import Foundation
 
 extension Copy {
+    static let menuImportFolder = String(localized: "menuImportFolder", defaultValue: "导入文件夹…")
+    static let menuExport = String(localized: "menuExport", defaultValue: "导出…")
+    static let menuToggleSortDirection = String(localized: "menuToggleSortDirection", defaultValue: "切换排序方向")
+    static let menuImage = String(localized: "menuImage", defaultValue: "图像")
     // MARK: - 视图模式
     static let viewModeGridFull = String(localized: "viewModeGridFull", defaultValue: "缩略图视图")
     static let viewModeListFull = String(localized: "viewModeListFull", defaultValue: "列表视图")

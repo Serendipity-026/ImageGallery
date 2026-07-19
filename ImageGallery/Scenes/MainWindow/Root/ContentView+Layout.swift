@@ -1,11 +1,13 @@
 import SwiftUI
 
 extension ContentView {
-    var mainLayout: some View {
+    func mainLayout(mode: MainWindowMode) -> some View {
         PhotosMainWindowView(
             model: model,
-            showSidebar: Bindable(model.settings).showSidebar,
+            mode: mode,
+            showSidebar: $showSidebar,
             isDropTargeted: $isDropTargeted,
+            isSearchFocused: $isSearchFocused,
             folders: folders,
             tags: allTags,
             smartFolders: smartFolders,

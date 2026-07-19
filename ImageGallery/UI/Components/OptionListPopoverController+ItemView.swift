@@ -8,7 +8,7 @@
 import AppKit
 
 /// Stores the represented option and the subviews needed for selection refreshes.
-final class OptionItemView<T: OptionListItem>: NSView {  // access-scan: ignore nsobject_mainactor_missing AppKit NSView 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效
+final class OptionItemView<T: OptionListItem>: NSView {
     let item: T
 
     /// Selection background layer, resized during layout.

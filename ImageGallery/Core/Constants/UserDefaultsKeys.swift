@@ -10,7 +10,6 @@
 //   - 不破坏现有 @AppStorage 调用方 (ContentView 等仍用字符串, 这是 SwiftUI 限制)
 //
 //  分组:
-//   - Window frame  (4 keys, 从 AppDelegate 迁来)
 //   - Settings      (22 keys, 从 Settings.swift 迁来)
 //   - Recent photos (1 key, 从 RecentPhotosStore 迁来)
 //
@@ -22,12 +21,6 @@ import Foundation
 
 /// UserDefaults key 集中化。
 enum UserDefaultsKeys {
-    // MARK: - Window frame
-    static let windowSizeWidth  = "imageGalleryWindowSizeW"
-    static let windowSizeHeight = "imageGalleryWindowSizeH"
-    static let windowPosX       = "imageGalleryWindowPosX"
-    static let windowPosY       = "imageGalleryWindowPosY"
-
     // MARK: - Settings
     static let viewModeRaw           = "viewModeRaw"
     static let showSidebar           = "showSidebar"
@@ -39,6 +32,8 @@ enum UserDefaultsKeys {
     static let thumbnailSize         = "thumbnailSize"
     static let sidebarSelection      = "sidebarSelection"
     static let sortOption            = "sortOption"
+    // Deprecated by NP-302. ViewMode is the sole persisted content-mode state.
+    // Keep the spelling centralized so migration/cleanup code can recognize it.
     static let thumbnailLayoutMode   = "thumbnailLayoutMode"
     static let sidebarColumnWidth    = "sidebarColumnWidth"
     static let autoDeduplicate       = "autoDeduplicate"

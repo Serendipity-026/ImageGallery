@@ -169,6 +169,7 @@ extension ImageImporter {
         // 串行 MainActor insert + save。
         var inserted = 0
         var importedURLs: [URL] = []
+        var recentPhotoURLs: [URL] = []
         var skippedURLs: [URL] = []
         var failures: [(url: URL, error: Error)] = []
         var requiresStartupRecovery = false
@@ -184,6 +185,7 @@ extension ImageImporter {
                     }
                 }
                 // Retain the journal for conservative startup recovery.
+                RecentPhotosStore.shared.recordImports(recentPhotoURLs)
                 return ImportResult(
                     inserted: inserted,
                     failures: failures,
@@ -206,6 +208,7 @@ extension ImageImporter {
                         }
                     }
                     // Retain the journal for conservative startup recovery.
+                    RecentPhotosStore.shared.recordImports(recentPhotoURLs)
                     return ImportResult(
                         inserted: inserted,
                         failures: failures,
@@ -233,7 +236,10 @@ extension ImageImporter {
                     try modelContext.save()
                     Logger.importer.info("已导入: \(url.lastPathComponent, privacy: .public)")
                     inserted += 1
+                    // ImportResult keeps source URLs for report correlation;
+                    // Open Recent must persist the managed library URL.
                     importedURLs.append(url)
+                    recentPhotoURLs.append(prep.destURL)
                 } catch {
                     Logger.importer.error("保存失败: \(error.localizedDescription, privacy: .public)")
                     // The file is not part of the library until metadata is
@@ -256,9 +262,7 @@ extension ImageImporter {
         }
 
         // 记录到最近导入，供 File > Open Recent 菜单显示。
-        Task { @MainActor in
-            RecentPhotosStore.shared.recordImports(importedURLs)
-        }
+        RecentPhotosStore.shared.recordImports(recentPhotoURLs)
 
         // Every planned destination is now either represented by SwiftData or
         // has been compensated. If removal itself fails, startup recovery can

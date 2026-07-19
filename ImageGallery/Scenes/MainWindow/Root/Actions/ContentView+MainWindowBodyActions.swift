@@ -44,7 +44,7 @@ extension ContentView {
             onEmptyTrash: { model.grid.emptyTrash() },
             onSelectionEscape: { model.grid.selection = .empty },
             onRestoreSelection: { model.restoreSelection(model.settings.sidebarSelection) },
-            onSerializeSidebarSelection: { model.serializeSelection($0) },
+            onSerializeSidebarSelection: { model.persistSelection($0) },
             onClearSelectionOnFilterChange: { model.grid.clearSelectionOnFilterChange() },
             onPurgeExpiredTrashOnStartup: { model.purgeExpiredTrashOnStartup() },
             onCheckStorage: { model.checkStorage() },

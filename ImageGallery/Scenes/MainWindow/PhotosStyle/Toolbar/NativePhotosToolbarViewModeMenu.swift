@@ -18,10 +18,11 @@ struct NativePhotosToolbarViewModeMenu: View {
             }
         } label: {
             Label(viewMode.label, systemImage: viewMode.toolbarSymbolName)
+                .photosToolbarSymbol(opticalScale: viewMode.toolbarOpticalScale)
         }
-        .photosToolbarIconControl()
-        .tint(.primary)
-        .help("显示方式：\(viewMode.label)")
+        .photosToolbarMenuControl()
+        .accessibilityIdentifier("libraryToolbarViewMode")
+        .help(Copy.viewModeHelp(viewMode.label))
     }
 }
 
@@ -36,6 +37,17 @@ private extension ViewMode {
             "chart.bar.doc.horizontal"
         @unknown default:
             "square.grid.2x2"
+        }
+    }
+
+    var toolbarOpticalScale: CGFloat {
+        switch self {
+        case .grid, .timeline:
+            ToolbarIconStyle.OpticalScale.dense
+        case .list:
+            ToolbarIconStyle.OpticalScale.standard
+        @unknown default:
+            ToolbarIconStyle.OpticalScale.dense
         }
     }
 }

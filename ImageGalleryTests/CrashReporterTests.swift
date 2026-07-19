@@ -59,7 +59,7 @@ struct CrashReporterTests {
         // V6.140 范式: install() 写 UserDefaults.standard, 但 test 用 isolatedDefaults mock
         //   实际 install() 内部用 UserDefaults.standard, 不接受 injected defaults
         //   测只验证 "调 install() 不 crash" + "第二次调也不 crash" (幂等性)
-        //   UserDefaults 副作用在 test 之间会被 -uitest-reset-all 清 (V6.22.10)
+        //   UserDefaults 副作用由本测试的 clearInstallFlag() 显式清理。
         // 0 强 assert — 留 user 触发 Xcode GUI ⌘U 验证
         //   sandbox 跑不动 Swift Testing runtime, 强 assert 跟 UserDefaults.standard 共享 state 不稳
         CrashReporter.install()

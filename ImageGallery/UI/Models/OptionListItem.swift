@@ -18,12 +18,7 @@ protocol OptionListItem: CaseIterable, Equatable {
     var iconName: String { get }
 }
 
-// MARK: - 3 个工具栏 enum conformance
-
-extension ThumbnailLayoutMode: OptionListItem {
-    // ThumbnailLayoutMode.icon -> OptionListItem.iconName (alias)
-    var iconName: String { icon }
-}
+// MARK: - Toolbar enum conformances
 
 extension ThumbnailDensity: OptionListItem {
     // ThumbnailDensity.label -> OptionListItem.displayName (alias)

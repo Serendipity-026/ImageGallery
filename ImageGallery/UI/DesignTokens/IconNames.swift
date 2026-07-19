@@ -52,10 +52,6 @@ nonisolated enum IconNames {
     static let docText = "doc.text"
     /// SF Symbol "chevron.right" — shared disclosure/navigation affordance
     static let chevronRight = "chevron.right"
-    /// SF Symbol "chevron.compact.left" — 1 处 (Inspector resize handle)
-    static let chevronCompactLeft = "chevron.compact.left"
-    /// SF Symbol "chevron.compact.right" — 1 处 (Inspector resize handle)
-    static let chevronCompactRight = "chevron.compact.right"
     /// SF Symbol "photo.on.rectangle.angled" — shared empty-state/photo placeholder icon
     static let photoOnRectangleAngled = "photo.on.rectangle.angled"
     /// SF Symbol "line.3.horizontal.decrease.circle" — toolbar filter idle
@@ -162,8 +158,6 @@ nonisolated enum IconNames {
     static let eraser = "eraser"
     /// SF Symbol "eye" — preview or show action
     static let eye = "eye"
-    /// SF Symbol "eye.fill" — active preview or visible state
-    static let eyeFill = "eye.fill"
     /// SF Symbol "heart" — favorite action
     static let heart = "heart"
     static let heartFill = "heart.fill"

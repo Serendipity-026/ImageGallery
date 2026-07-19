@@ -5,6 +5,7 @@
 //  View helper for exposing ImageGalleryUndoManager through FocusedValue.
 //
 
+import AppKit
 import SwiftUI
 
 // MARK: - ContentView body 辅助 modifier
@@ -21,5 +22,10 @@ extension View {
     /// - Returns: view 修饰了 .focusedSceneValue(\.imageGalleryUndoManager, manager) 的版本
     func exposeUndoManager(_ manager: ImageGalleryUndoManager) -> some View {
         focusedSceneValue(\.imageGalleryUndoManager, manager)
+            // Join the standard responder chain. NSTextView consumes undo/redo
+            // first while editing; these handlers run only when the command
+            // reaches the gallery surface.
+            .onCommand(Selector(("undo:")), perform: manager.canUndo ? { manager.undo() } : nil)
+            .onCommand(Selector(("redo:")), perform: manager.canRedo ? { manager.redo() } : nil)
     }
 }

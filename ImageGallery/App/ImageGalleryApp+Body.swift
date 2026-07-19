@@ -8,7 +8,7 @@
 //    - @NSApplicationDelegateAdaptor (主 file) — AppDelegate 注入
 //    - @State sharedSettings / showShortcutsSheet (主 file property wrapper) — body 调
 //    - sharedSettings.X 多个 @Observable 属性 (主 file) — body .commands menu 改
-//    - modelContainer (主 file) — WindowGroup root .modelContainer(...)
+//    - modelContainer (主 file) — primary Window root .modelContainer(...)
 //    - init() ModelContainer 启动 (主 file)
 //    - AppDelegate.handleOpenURL (AppDelegate+URLScheme.swift)
 //    - Settings scene sizing and main window command routing
@@ -21,8 +21,9 @@ import AppKit
 
 extension ImageGalleryApp {
     @SceneBuilder var bodyContent: some Scene {
-        // WindowGroup id 让 macOS 稳定追踪窗口；defaultSize 给首次启动一个合理尺寸。
-        WindowGroup(Term.library, id: "main") {
+        // The library owns shared navigation/model state, so expose one native
+        // singleton Window. openWindow(id:) displays or focuses this same scene.
+        Window(Term.library, id: MainWindowScenePolicy.sceneID) {
             // init 中直接传 ModelContext，避免依赖 .task 后续注入。
             ContentView(settings: sharedSettings, modelContext: modelContainer.mainContext)
                 // imagegallery:// URL scheme: 解析 URL 后存 pending photo ID，ContentView onAppear 消费。
@@ -32,44 +33,49 @@ extension ImageGalleryApp {
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
                 }
-                // sharedSettings.language 已是 BCP 47 locale id，直接注入 SwiftUI locale。
-                .environment(\.locale, Locale(identifier: sharedSettings.language))
+                .appPresentationEnvironment(settings: sharedSettings, launchLanguage: launchLanguage)
                 // 启动时 resolve 一次 bookmark，缓存 path 给 SettingsView 显示。
                 .task {
                     sharedSettings.resolveImportLocationBookmarkIfNeeded()
                 }
+                .registersMainWindowReopenAction()
         }
-        // 默认 1280×800；contentMinSize 由 layout 决定。
-        //   侧栏 160pt + 工具栏 200pt + grid 400pt + 详情 320pt = 1080pt 横向最小
-        //   纵向 toolbar 30 + 状态栏 24 + grid 200 = 254pt 最小
-        //   13" MacBook (1280×800) 能完整用；更小屏幕 contentMinSize 会兜底
+        // Default 1280×800. The split-view detail declares the usable content
+        // floor; SwiftUI combines it with the optional sidebar and toolbar to
+        // derive the native NSWindow minimum size for each visibility state.
         .defaultSize(width: 1280, height: 800)
+        .defaultLaunchBehavior(.presented)
         .windowResizability(.contentMinSize)
-        // 关 macOS / SwiftUI window state restoration。
-        // AppKit 恢复旧 NSToolbarItem 后，SwiftUI ToolbarBridge 再插入同 identifier item 会触发 assertion。
-        // 当前主窗口禁用 restoration，并把 search 移出 toolbar，降低启动恢复路径风险。
-        //   范围: 主 WindowGroup — Settings scene 不需要 restoration (用户 ⌘, 重新弹, 不该还原历史 size)
-        .restorationBehavior(.disabled)
+        // Keep the primary navigation window on SwiftUI's default restoration
+        // policy so macOS can restore its frame and scene identity according to
+        // the user's system setting. Transient view state is persisted separately.
         // Keep scene-level SwiftUI toolbar styling disabled. When the toolbar
         // returns, it should be owned by an AppKit window controller.
         .modelContainer(modelContainer)
         // macOS 标准 Settings scene，使用与主窗口和菜单相同的 sharedSettings 实例。
         Settings {
             SettingsView(settings: sharedSettings)
+                .appPresentationEnvironment(settings: sharedSettings, launchLanguage: launchLanguage)
+                .registersSettingsWindowIdentity()
         }
-        // Settings scene 独立窗口尺寸。
+        // Settings is a transient utility scene: it has its own identity and
+        // sizing, never launches or restores as the primary navigation window.
         .defaultSize(width: 640, height: 520)
+        .restorationBehavior(.disabled)
         .windowResizability(.contentMinSize)
         .commands {
+            MainWindowReopenCommands()
+            // Let SwiftUI/AppKit own the standard View > Show/Hide Sidebar
+            // command and its system shortcut (Control-Command-S).
+            SidebarCommands()
             // File 菜单：Open Recent（macOS 标准子菜单）
             //   显示最近 20 个导入的照片 URL
             //   点击 → NSWorkspace.activateFileViewerSelecting 在 Finder 中揭示
             CommandGroup(after: .newItem) {
                 // File > Import... routes through focused main-window actions.
-                // access-scan: ignore async_call_without_await scanner false positive: $0.importPhotos() 调 MainWindowFocusedActions.importPhotos 字段 = () -> Void sync; 与 ImportViewModel.importPhotos(urls:) async 重名, scanner regex 误判
                 FocusedMainWindowCommandButton(title: Copy.importAction + "…") { $0.importPhotos() }
                 .keyboardShortcut("o", modifiers: [.command])
-                FocusedMainWindowCommandButton(title: "导入文件夹…") { $0.importPhotos() }
+                FocusedMainWindowCommandButton(title: Copy.menuImportFolder) { $0.importPhotos() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 // 标准的 "File > Open Recent" 位置
                 Menu(Copy.openRecent) {
@@ -78,6 +84,7 @@ extension ImageGalleryApp {
                 // New folder uses the same focused action route as the main window shortcut.
                 FocusedMainWindowCommandButton(title: Copy.menuNewAlbum + "…") { $0.newFolder() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+                FocusedMainWindowCommandButton(title: Copy.newTag + "…") { $0.newTag() }
                 Divider()
                 FocusedMainWindowCommandButton(
                     title: Copy.batchRenameTitle + "…",
@@ -85,7 +92,7 @@ extension ImageGalleryApp {
                 ) { $0.batchRename() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 FocusedMainWindowCommandButton(
-                    title: "导出…",
+                    title: Copy.menuExport,
                     isEnabled: { $0.canExport }
                 ) { $0.exportPhotos() }
                 .keyboardShortcut("e", modifiers: [.command])
@@ -104,50 +111,33 @@ extension ImageGalleryApp {
             // Speech command 放在 Edit 菜单的 pasteboard 段后。
             CommandGroup(after: .pasteboard) {
                 Divider()
-                // Selection commands are routed through focused main-window actions.
-                FocusedMainWindowCommandButton(
-                    title: Copy.menuSelectAll,
-                    isEnabled: { $0.canSelectAll }
-                ) { $0.selectAll() }
-                .keyboardShortcut("a", modifiers: [.command])
+                // Copy and Select All remain system responder-chain commands.
+                // Photo surfaces participate with onCommand; text editors keep
+                // their native editing behavior and first-responder priority.
                 FocusedMainWindowCommandButton(
                     title: Copy.menuDeselectAll,
                     isEnabled: { $0.canDeselectAll }
                 ) { $0.deselectAll() }
                 .keyboardShortcut("d", modifiers: [.command])
-                FocusedMainWindowCommandButton(title: Copy.menuSearch) { $0.focusSearch() }
-                .keyboardShortcut("f", modifiers: [.command])
                 FocusedMainWindowCommandButton(
-                    title: "移到回收站",
-                    isEnabled: { $0.canDelete }
-                ) { $0.deletePhotos() }
-                .keyboardShortcut(.delete, modifiers: [])
+                    title: Copy.menuSearch,
+                    isEnabled: { $0.canFocusSearch }
+                ) { $0.focusSearch() }
+                .keyboardShortcut("f", modifiers: [.command])
                 Divider()
                 FocusedMainWindowCommandButton(
                     title: Copy.menuStartSpeaking,
                     isEnabled: { $0.canSpeakSelection }
                 ) { $0.speakSelection() }
-                // Markup command 放在 Edit menu，使用 Photos 风格的 ⌘M。
+                // Command-M belongs to Window > Minimize on macOS. Keep
+                // Markup discoverable in the menu without stealing it.
                 FocusedMainWindowCommandButton(
                     title: Copy.markupMenu,
                     isEnabled: { $0.canMarkup }
                 ) { $0.markup() }
-                .keyboardShortcut("m", modifiers: [.command])
             }
-            // Keep this empty replacement as a workaround for a SwiftUI
-            // Commands scene-construction crash observed under the XCUITest
-            // host on macOS 26. Restore Services only after that platform
-            // regression has a reproducible workaround.
-            CommandGroup(replacing: .systemServices) {
-                EmptyView()
-            }
-            // macOS 原生 View 菜单（在 View 菜单里加 Toggle 项）
+            // Keep app-specific view commands after the native sidebar group.
             CommandGroup(after: .sidebar) {
-                Toggle(Copy.showSidebar, isOn: $sharedSettings.showSidebar)
-                    // ⌘\ 避开 ⌘⇧S 排序快捷键。
-                    .keyboardShortcut("\\", modifiers: [.command])
-                    // ⌘B 兼容 Finder 用户的侧栏切换肌肉记忆。
-                    .keyboardShortcut("b", modifiers: [.command])
                 // 单图详情列由 ImmersivePhotoView 内置；这里保留 inspector command route。
                 FocusedMainWindowCommandButton(
                     title: Copy.menuToggleInspector,
@@ -157,23 +147,24 @@ extension ImageGalleryApp {
                 Divider()
                 FocusedMainWindowCommandButton(
                     title: Copy.zoomPopoverZoomIn,
-                    isEnabled: { $0.canZoom }
+                    isEnabled: { $0.canZoomIn }
                 ) { $0.zoomIn() }
-                .keyboardShortcut("+", modifiers: [.command])
+                .keyboardShortcut(ZoomShortcuts.zoomIn.key, modifiers: ZoomShortcuts.zoomIn.modifiers)
                 FocusedMainWindowCommandButton(
                     title: Copy.zoomPopoverZoomOut,
-                    isEnabled: { $0.canZoom }
+                    isEnabled: { $0.canZoomOut }
                 ) { $0.zoomOut() }
-                .keyboardShortcut("-", modifiers: [.command])
+                .keyboardShortcut(ZoomShortcuts.zoomOut.key, modifiers: ZoomShortcuts.zoomOut.modifiers)
                 FocusedMainWindowCommandButton(
                     title: Copy.zoomPopoverFit,
-                    isEnabled: { $0.canZoom }
+                    isEnabled: { $0.canResetZoom }
                 ) { $0.resetZoom() }
-                .keyboardShortcut("0", modifiers: [.command])
                 FocusedMainWindowCommandButton(
                     title: Copy.zoomPopoverActualSize,
                     isEnabled: { $0.canActualSize }
                 ) { $0.actualSize() }
+                FocusedMainWindowCommandButton(title: Copy.shortcutsResetFilter) { $0.resetFilters() }
+                .keyboardShortcut("r", modifiers: [.command])
                 // ⌘[ / ⌘] 上一张/下一张。
                 NavigateMenuItems()
                 Divider()
@@ -208,7 +199,7 @@ extension ImageGalleryApp {
                 ) { $0.rotateRight() }
                 .keyboardShortcut(.rightArrow, modifiers: [.command])
                 Divider()
-                FocusedMainWindowCommandButton(title: "切换排序方向") { $0.toggleSortDirection() }
+                FocusedMainWindowCommandButton(title: Copy.menuToggleSortDirection) { $0.toggleSortDirection() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 Divider()
                 FocusedMainWindowCommandButton(
@@ -216,10 +207,6 @@ extension ImageGalleryApp {
                     isEnabled: { $0.canClearRating }
                 ) { $0.clearRating() }
                 .keyboardShortcut(.delete, modifiers: [.command])
-            }
-            // Settings scene 自动提供 app menu 的 Settings 项；这里只替换 Undo/Redo 菜单段。
-            CommandGroup(replacing: .undoRedo) {
-                UndoRedoMenuButtons()
             }
             // Help 菜单提供快捷键速查和 crash log 定位。
             CommandGroup(replacing: .help) {
@@ -231,16 +218,13 @@ extension ImageGalleryApp {
                     CrashReporter.revealLogsInFinder()
                 }
             }
-            CommandMenu("Image") {
+            CommandMenu(Copy.menuImage) {
                 FocusedMainWindowCommandButton(
                     title: Copy.toolbarFavoriteLabel,
                     isEnabled: { $0.canFavorite }
                 ) { $0.favoritePhotos() }
                 .keyboardShortcut("f", modifiers: [])
-                FocusedMainWindowCommandButton(
-                    title: Copy.clearRating,
-                    isEnabled: { $0.canClearRating }
-                ) { $0.clearRating() }
+                RatingMenuItems()
                 AddToAlbumMenuItems()
                 Divider()
                 FocusedMainWindowCommandButton(
@@ -248,7 +232,7 @@ extension ImageGalleryApp {
                     isEnabled: { $0.canRevealInFinder }
                 ) { $0.revealInFinder() }
                 FocusedMainWindowCommandButton(
-                    title: "移到回收站",
+                    title: Copy.toolbarMoveToRecycleBin,
                     isEnabled: { $0.canDelete }
                 ) { $0.deletePhotos() }
             }

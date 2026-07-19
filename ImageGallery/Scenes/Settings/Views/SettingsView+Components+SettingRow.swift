@@ -24,7 +24,7 @@ struct PhotosSettingRow<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: Spacing.md) {
+        HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
                     .font(Typography.body)
@@ -36,7 +36,7 @@ struct PhotosSettingRow<Trailing: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: Spacing.md)
+            Spacer(minLength: SettingsLayoutMetrics.labelToControlSpacing)
             trailing()
         }
     }

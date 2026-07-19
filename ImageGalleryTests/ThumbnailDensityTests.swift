@@ -4,15 +4,15 @@
 //
 //  V5.18: ThumbnailDensity 单元测试
 //  验证：
-//  - 4 个 case 完整（保护 ViewOptionsPopover 段 + nearest/larger/smaller 调度表）
-//  - size 数值契约（.compact 70pt / .small 110pt / .medium 200pt / .large 240pt）
+//  - 5 个 case 完整（保护 ViewOptionsPopover 段 + nearest/larger/smaller 调度表）
+//  - size 数值契约（.minimum 50pt / .compact 70pt / .small 110pt / .medium 200pt / .large 240pt）
 //  - rawValue 稳定（@AppStorage("thumbnailSize") 用 nearest() 落 rawValue 持久化）
 //  - displayName / icon 非空 + 唯一
 //  - nearest() 边界 + 中间值吸附
 //  - larger() / smaller() 边界（最小返回 nil，最大返回 nil）
-//  - 4 档 size 单调递增（.compact < .small < .medium < .large）
+//  - 5 档 size 单调递增
 //
-//  镜像 ThumbnailLayoutModeTests pattern
+//  ThumbnailDensity 值语义回归
 //
 
 import Testing
@@ -23,9 +23,9 @@ struct ThumbnailDensityTests {
 
     // MARK: - 完整性
 
-    @Test func allCasesCountIsFour() {
-        // V5.18: 3 → 4 档（加 .compact 70pt）
-        #expect(ThumbnailDensity.allCases.count == 4)
+    @Test func allCasesCountIsFive() {
+        // Five stable toolbar/settings tiers.
+        #expect(ThumbnailDensity.allCases.count == 5)
     }
 
     @Test func idsAreUnique() {
@@ -37,15 +37,18 @@ struct ThumbnailDensityTests {
     // MARK: - size 单调性 + 数值契约
 
     @Test func sizesAreMonotonicallyIncreasing() {
-        // 4 档按 size 升序排列——larger/smaller 依赖此顺序
+        // 5 档按 size 升序排列——larger/smaller 依赖此顺序
         let sizes = ThumbnailDensity.allCases.map(\.size)
         for i in 1..<sizes.count {
             #expect(sizes[i] > sizes[i - 1], "size 必须单调递增: \(sizes)")
         }
     }
 
+    @Test func minimumSizeIs50pt() {
+        #expect(ThumbnailDensity.minimum.size == 50)
+    }
+
     @Test func compactSizeIs70pt() {
-        // V5.18: .compact = 70pt（Photos "Months" 视图风格）
         #expect(ThumbnailDensity.compact.size == 70)
     }
 
@@ -54,7 +57,6 @@ struct ThumbnailDensityTests {
     }
 
     @Test func mediumSizeIs200pt() {
-        // V5.16: 170 → 200（行高 200pt 视觉更宽裕）
         #expect(ThumbnailDensity.medium.size == 200)
     }
 
@@ -67,6 +69,7 @@ struct ThumbnailDensityTests {
     @Test func rawValuesAreStable() {
         // @AppStorage("thumbnailSize") 持久化 nearest(to:) 落 rawValue
         // rawValue 改了就破坏老用户偏好——必须锁死
+        #expect(ThumbnailDensity.minimum.rawValue == "minimum")
         #expect(ThumbnailDensity.compact.rawValue == "compact")
         #expect(ThumbnailDensity.small.rawValue == "small")
         #expect(ThumbnailDensity.medium.rawValue == "medium")
@@ -94,7 +97,7 @@ struct ThumbnailDensityTests {
     }
 
     @Test func iconsAreUnique() {
-        // 4 个 icon segment 视觉区分——重复 icon 视觉混淆
+        // 5 个 icon segment 视觉区分——重复 icon 视觉混淆
         let icons = ThumbnailDensity.allCases.map(\.icon)
         #expect(Set(icons).count == icons.count, "icon 必须唯一")
     }
@@ -102,6 +105,7 @@ struct ThumbnailDensityTests {
     // MARK: - nearest() 吸附
 
     @Test func nearestPicksExactSize() {
+        #expect(ThumbnailDensity.nearest(to: 50) == .minimum)
         #expect(ThumbnailDensity.nearest(to: 70) == .compact)
         #expect(ThumbnailDensity.nearest(to: 110) == .small)
         #expect(ThumbnailDensity.nearest(to: 200) == .medium)
@@ -109,18 +113,13 @@ struct ThumbnailDensityTests {
     }
 
     @Test func nearestPicksCloserTier() {
-        // 90pt 距离 .compact(70)=20 vs .small(110)=20——同距，取 first match
-        // 80pt 距离 .compact(70)=10 vs .small(110)=30 → .compact
-        #expect(ThumbnailDensity.nearest(to: 80) == .compact)
-        // 150pt 距离 .small(110)=40 vs .medium(200)=50 → .small
-        #expect(ThumbnailDensity.nearest(to: 150) == .small)
-        // 220pt 距离 .medium(200)=20 vs .large(240)=20——同距
+        #expect(ThumbnailDensity.nearest(to: 89) == .compact)
+        #expect(ThumbnailDensity.nearest(to: 130) == .small)
         #expect(ThumbnailDensity.nearest(to: 220) == .medium)
     }
 
     @Test func nearestHandlesOutOfRangeValues() {
-        // 50pt 低于最小 → .compact
-        #expect(ThumbnailDensity.nearest(to: 50) == .compact)
+        #expect(ThumbnailDensity.nearest(to: 10) == .minimum)
         // 500pt 高于最大 → .large
         #expect(ThumbnailDensity.nearest(to: 500) == .large)
     }
@@ -128,6 +127,7 @@ struct ThumbnailDensityTests {
     // MARK: - larger() / smaller() 边界
 
     @Test func largerReturnsNextTier() {
+        #expect(ThumbnailDensity.larger(than: 50) == .compact)
         // .compact → .small
         #expect(ThumbnailDensity.larger(than: 70) == .small)
         // .small → .medium
@@ -148,11 +148,12 @@ struct ThumbnailDensityTests {
         #expect(ThumbnailDensity.smaller(than: 200) == .small)
         // .small → .compact
         #expect(ThumbnailDensity.smaller(than: 110) == .compact)
+        #expect(ThumbnailDensity.smaller(than: 70) == .minimum)
     }
 
     @Test func smallerReturnsNilAtMin() {
-        // .compact 已是最小 → ⌘- 无下一档
-        #expect(ThumbnailDensity.smaller(than: 70) == nil)
+        // .minimum 已是最小 → ⌘- 无下一档
+        #expect(ThumbnailDensity.smaller(than: 50) == nil)
     }
 
     @Test func largerSmallerRoundTrip() {
@@ -162,5 +163,26 @@ struct ThumbnailDensityTests {
             let back = ThumbnailDensity.smaller(than: larger.size)
             #expect(back == density, "\(density) → \(larger) → \(String(describing: back))")
         }
+    }
+
+    @MainActor
+    @Test func commandAvailabilityMatchesFiveTierEndpoints() {
+        let minimum = MainWindowZoomAvailability.resolve(thumbnailSize: 50, isViewer: false)
+        #expect(minimum.zoomIn)
+        #expect(!minimum.zoomOut)
+        #expect(minimum.reset)
+
+        let defaultTier = MainWindowZoomAvailability.resolve(thumbnailSize: 200, isViewer: false)
+        #expect(defaultTier.zoomIn)
+        #expect(defaultTier.zoomOut)
+        #expect(!defaultTier.reset)
+
+        let maximum = MainWindowZoomAvailability.resolve(thumbnailSize: 240, isViewer: false)
+        #expect(!maximum.zoomIn)
+        #expect(maximum.zoomOut)
+        #expect(maximum.reset)
+
+        let viewer = MainWindowZoomAvailability.resolve(thumbnailSize: 240, isViewer: true)
+        #expect(viewer.zoomIn && viewer.zoomOut && viewer.reset)
     }
 }

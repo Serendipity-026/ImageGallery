@@ -12,7 +12,8 @@ import SwiftData
 struct ContentView: View {
     @State var isDropTargeted = false
     @State var photoDetailCommands = PhotoDetailCommandTokens()
-    @FocusState var isSearchFocused: Bool
+    @State var isSearchFocused = false
+    @State var showSidebar: Bool
     @State var hasPurgedExpiredTrash = false
 
     @Query(sort: StandardSortDescriptors.photoByImportedDesc) var allPhotos: [Photo]
@@ -28,18 +29,21 @@ struct ContentView: View {
 
     init(settings: UserSettings, modelContext: ModelContext) {
         self.settings = settings
+        self._showSidebar = State(initialValue: settings.showSidebar)
         self._model = State(initialValue: ContentViewModel(settings: settings, modelContext: modelContext))
     }
 
     var body: some View {
+        let mode = mainWindowMode
         bodyContent
             // Keep the test-only fixture import on the root view lifecycle.
             // This avoids relying on lower modifier-pipeline task scheduling.
             .onAppear {
+                PerformanceSignposts.mainWindowPresented()
                 Task { @MainActor in
                     await Self.uitestAutoImportIfNeeded(model: model)
                 }
             }
-            .mainWindowImportProgressTitle(model.importVM.importProgress)
+            .mainWindowImportProgressTitle(model.importVM.importProgress, baseTitle: mode.title)
     }
 }

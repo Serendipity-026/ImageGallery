@@ -74,7 +74,7 @@ extension GridViewModel {
 
     /// 当前视图 subtitle，筛选激活时追加筛选计数。
     var currentViewSubtitle: String {
-        let base = "\(visiblePhotos.count) 张"
+        let base = Copy.a11yGridPhotoCount(visiblePhotos.count)
         let filter = core?.currentFilterState ?? FilterState()
         guard filter.isActive else { return base }
         return base + Copy.statusFilteredSuffix(filter.activeCount)

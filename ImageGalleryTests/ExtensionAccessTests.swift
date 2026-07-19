@@ -184,7 +184,7 @@ struct ExtensionAccessTests {
     }
 
     private func parseTopLevelType(in file: URL) -> String? {
-        guard let content = try? String(contentsOf: file) else { return nil }
+        guard let content = try? String(contentsOf: file, encoding: .utf8) else { return nil }
         // Match: (public)? (final)? (@MainActor @Observable | @Observable | @MainActor)? (struct|class|enum|actor) XXX
         let pattern = #"(?:public\s+)?(?:final\s+)?(?:@MainActor\s+)?(?:@Observable\s+)?(?:struct|class|enum|actor)\s+(\w+)\s*[<\(:{]"#
         if let m = content.range(of: pattern, options: .regularExpression) {
@@ -200,7 +200,7 @@ struct ExtensionAccessTests {
     }
 
     private func parseExtensions(in file: URL) -> [String] {
-        guard let content = try? String(contentsOf: file) else { return [] }
+        guard let content = try? String(contentsOf: file, encoding: .utf8) else { return [] }
         var results: [String] = []
         let pattern = #"extension\s+(\w+)\s*[\{<]"#
         if let regex = try? NSRegularExpression(pattern: pattern) {
@@ -215,7 +215,7 @@ struct ExtensionAccessTests {
     }
 
     private func parsePrivateMembers(in file: URL) -> Set<String> {
-        guard let content = try? String(contentsOf: file) else { return [] }
+        guard let content = try? String(contentsOf: file, encoding: .utf8) else { return [] }
         var members: Set<String> = []
         let pattern = #"\b(?:private|fileprivate)\s+(?:static\s+)?(?:let|var|func)\s+(\w+)"#
         if let regex = try? NSRegularExpression(pattern: pattern) {
@@ -230,7 +230,7 @@ struct ExtensionAccessTests {
     }
 
     private func parseOwnDefinitions(in file: URL) -> Set<String> {
-        guard let content = try? String(contentsOf: file) else { return [] }
+        guard let content = try? String(contentsOf: file, encoding: .utf8) else { return [] }
         var defs: Set<String> = []
         let pattern = #"\b(?:let|var|func|init)\s+(\w+)"#
         if let regex = try? NSRegularExpression(pattern: pattern) {
@@ -245,7 +245,7 @@ struct ExtensionAccessTests {
     }
 
     private func parseSelfAccess(in file: URL) -> Set<String> {
-        guard let content = try? String(contentsOf: file) else { return [] }
+        guard let content = try? String(contentsOf: file, encoding: .utf8) else { return [] }
         var accessed: Set<String> = []
         let pattern = #"self\.(\w+)"#
         if let regex = try? NSRegularExpression(pattern: pattern) {

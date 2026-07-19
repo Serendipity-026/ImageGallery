@@ -3,12 +3,14 @@
 //  ImageGallery
 //
 //  跟踪最近导入的照片（最多 20 个），存储到 UserDefaults。
-//  File > Open Recent 菜单点击后在 Finder 中显示对应文件。
+//  File > Open Recent resolves the managed URL in the focused ImageGallery
+//  window; Finder reveal remains an explicitly named secondary command.
 //
 //  工作流：
 //  - 用户导入照片 → ImageImporter 调 recordImports(_:) 添加
 //  - File > Open Recent 菜单展示最近导入
-//  - 点击 recent → NSWorkspace.activateFileViewerSelecting 揭示文件
+//  - 点击 recent → focused main window opens the matching managed Photo
+//  - Finder 子菜单 → NSWorkspace.activateFileViewerSelecting 揭示文件
 //
 
 import AppKit
@@ -57,6 +59,19 @@ final class RecentPhotosStore {
     /// 在 Finder 中揭示文件
     func revealInFinder(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
+    /// Managed library files are stored as `<UUID>_<original name>` to avoid
+    /// collisions. Keep that implementation detail out of user-facing menus.
+    nonisolated static func displayName(for url: URL) -> String {
+        let filename = url.lastPathComponent
+        guard filename.count > 37 else { return filename }
+        let separator = filename.index(filename.startIndex, offsetBy: 36)
+        guard filename[separator] == "_",
+              UUID(uuidString: String(filename[..<separator])) != nil else {
+            return filename
+        }
+        return String(filename[filename.index(after: separator)...])
     }
 
     // MARK: - 持久化

@@ -8,6 +8,9 @@
 import Foundation
 import SwiftUI
 
+/// The sole persisted library content mode. This selects the renderer
+/// (Grid/List/Timeline); thumbnail fitting/cropping is a cell-presentation
+/// concern and must not be encoded as another view-mode preference.
 enum ViewMode: String, CaseIterable, Identifiable {
     case grid
     case list

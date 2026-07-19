@@ -60,4 +60,9 @@ enum LayoutMetrics {
     // MARK: - Grid
     static let gridEmptyStateIcon: CGFloat = 42
     static let thumbnailBadgeInset: CGFloat = 6
+
+    // MARK: - Main window content
+    /// Keeps every library/viewer mode usable while allowing compact windows.
+    static let mainContentMinWidth: CGFloat = 500
+    static let mainContentMinHeight: CGFloat = 340
 }

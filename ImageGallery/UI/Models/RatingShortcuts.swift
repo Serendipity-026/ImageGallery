@@ -3,7 +3,7 @@
 //  ImageGallery
 //
 //  ⌘0-⌘5 评分快捷键的路由表。
-//  ContentKeyboardShortcuts 用此表生成 6 个隐藏 Button。
+//  Image menu Commands 用此表生成 6 个可发现的评分命令。
 //  使用 SwiftUI 的 KeyEquivalent + EventModifiers，避免引入 NSEvent 转换。
 //
 
@@ -19,4 +19,13 @@ enum RatingShortcuts {
         (KeyEquivalent("4"), .command, 4),
         (KeyEquivalent("5"), .command, 5)
     ]
+}
+
+/// Zoom shortcuts kept beside rating routes so command-key collisions are
+/// testable. Fit/reset intentionally has no command-key shortcut: ⌘0 belongs
+/// to Clear Rating.
+enum ZoomShortcuts {
+    static let zoomIn = (key: KeyEquivalent("+"), modifiers: EventModifiers.command)
+    static let zoomOut = (key: KeyEquivalent("-"), modifiers: EventModifiers.command)
+    static let routes = [zoomIn, zoomOut]
 }

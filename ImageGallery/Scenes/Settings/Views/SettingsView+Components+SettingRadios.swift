@@ -32,7 +32,7 @@ struct PhotosSettingRadios<Option: Hashable & Identifiable, Label: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
+        VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
                     .font(Typography.body)
@@ -44,7 +44,7 @@ struct PhotosSettingRadios<Option: Hashable & Identifiable, Label: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            VStack(alignment: .leading, spacing: Spacing.sm) {
+            VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
                 ForEach(options) { option in
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                         Image(systemName: selection == option ? "largecircle.fill.circle" : "circle")

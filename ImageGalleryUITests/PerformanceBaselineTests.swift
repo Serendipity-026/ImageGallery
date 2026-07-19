@@ -22,7 +22,7 @@ final class PerformanceBaselineTests: XCTestCase {
         app.launchArguments = [
             // Must be present before AppKit initializes. On macOS the test
             // runner can otherwise restore a persisted scene instead of
-            // creating the WindowGroup measured by these baselines.
+            // creating the primary Window measured by these baselines.
             "-ApplePersistenceIgnoreState", "YES",
             "-uitest-storage-root", uiTestRoot.path,
             "-uitest-defaults-suite", defaultsSuiteName,

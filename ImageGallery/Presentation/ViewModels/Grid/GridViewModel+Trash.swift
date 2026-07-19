@@ -55,8 +55,8 @@ extension GridViewModel {
         selection = .empty
         invalidatePhotoData()
         let message = result.cleanupErrors.isEmpty
-            ? "已清空回收站（\(count) 张）"
-            : "已删除 \(count) 条记录，部分文件待清理"
+            ? Copy.recycledBinEmptied(count)
+            : Copy.recordsDeletedPendingCleanup(count)
         enqueueToastHandler(message, result.cleanupErrors.isEmpty ? .info : .warning, .normal, nil)
     }
 
@@ -78,7 +78,7 @@ extension GridViewModel {
         let count = photos.count
         selection = .empty
         invalidatePhotoData()
-        enqueueToastHandler("已恢复 \(count) 张", .success, .normal, nil)
+        enqueueToastHandler(Copy.restoredShort(count), .success, .normal, nil)
     }
 
     /// 永久删除选中的 photo (硬删)。
@@ -100,8 +100,8 @@ extension GridViewModel {
         selection = .empty
         invalidatePhotoData()
         let message = result.cleanupErrors.isEmpty
-            ? "已永久删除 \(count) 张"
-            : "已删除 \(count) 条记录，部分文件待清理"
+            ? Copy.permanentlyDeleted(count)
+            : Copy.recordsDeletedPendingCleanup(count)
         enqueueToastHandler(message, result.cleanupErrors.isEmpty ? .info : .warning, .normal, nil)
     }
 
@@ -122,6 +122,6 @@ extension GridViewModel {
         }
         let count = toPurge.count
         invalidatePhotoData()
-        enqueueToastHandler("已移到回收站 \(count) 张重复", .info, .normal, nil)
+        enqueueToastHandler(Copy.movedDuplicates(count), .info, .normal, nil)
     }
 }

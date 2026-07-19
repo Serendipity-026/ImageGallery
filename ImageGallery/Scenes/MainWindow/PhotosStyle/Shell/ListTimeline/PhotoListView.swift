@@ -29,7 +29,7 @@ struct PhotoListView: View {
 
     var body: some View {
         Table(photos, selection: tableSelection) {
-            TableColumn("照片") { photo in
+            TableColumn(Copy.tableColumnPhoto) { photo in
                 HStack(spacing: Spacing.sm) {
                     PhotoTableThumbnail(photo: photo)
                     HighlightedText(text: photo.filename, query: searchText)
@@ -45,41 +45,41 @@ struct PhotoListView: View {
                         selected: selection.contains(photo.id)
                     )
                 )
-                .accessibilityHint("按 Return 或双击打开照片")
+                .accessibilityHint(Copy.a11yOpenPhotoHint)
             }
             .width(min: LayoutMetrics.tableNameColumnMin, ideal: LayoutMetrics.tableNameColumnIdeal)
 
-            TableColumn("尺寸") { photo in
+            TableColumn(Copy.tableColumnDimensions) { photo in
                 Text(Copy.imageDimensions(width: photo.width, height: photo.height))
                     .font(Typography.captionMono)
                     .foregroundStyle(Surface.textSecondary)
             }
             .width(LayoutMetrics.tableDimensionsColumn)
 
-            TableColumn("大小") { photo in
+            TableColumn(Copy.tableColumnSize) { photo in
                 Text(FileSizeFormatter.format(photo.fileSize))
                     .font(Typography.captionMono)
                     .foregroundStyle(Surface.textSecondary)
             }
             .width(LayoutMetrics.tableSizeColumn)
 
-            TableColumn("导入日期") { photo in
+            TableColumn(Copy.tableColumnImportedAt) { photo in
                 Text(DateFormatters.listDateTime.string(from: photo.importedAt))
                     .font(Typography.captionMono)
                     .foregroundStyle(Surface.textSecondary)
             }
             .width(LayoutMetrics.tableDateColumn)
 
-            TableColumn("评分") { photo in
+            TableColumn(Copy.tableColumnRating) { photo in
                 if photo.rating > 0 {
                     Label("\(photo.rating)", systemImage: "star.fill")
                         .font(Typography.caption)
                         .foregroundStyle(Surface.ratingFilled)
-                        .accessibilityLabel("\(photo.rating) 星评分")
+                        .accessibilityLabel(Copy.ratingStarsAccessibility(photo.rating))
                 } else {
                     Text("—")
                         .foregroundStyle(Surface.textTertiary)
-                        .accessibilityLabel("未评分")
+                        .accessibilityLabel(Copy.detailNoRating)
                 }
             }
             .width(LayoutMetrics.tableRatingColumn)
@@ -87,7 +87,7 @@ struct PhotoListView: View {
         .tableStyle(.inset)
         .focused($isTableFocused)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("照片列表")
+        .accessibilityLabel(Copy.a11yPhotoList)
         .accessibilityValue(Copy.a11yGridPhotoCount(photos.count))
         .onKeyPress(.return) {
             guard let id = selection.singleSelectedID,
@@ -121,7 +121,7 @@ private struct PhotoTableThumbnail: View {
                     .scaledToFill()
             } else {
                 RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous)
-                    .fill(Palette.cellEmpty)
+                    .fill(Surface.thumbnailPlaceholder)
                     .overlay {
                         Image(systemName: IconNames.photo)
                             .foregroundStyle(Surface.textSecondary)

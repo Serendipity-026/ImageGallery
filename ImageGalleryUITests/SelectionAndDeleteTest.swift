@@ -12,15 +12,10 @@
 import XCTest
 
 final class SelectionAndDeleteTest: BaseUITestCase {
-    // V6.22.11: setUp() 用 uitestLaunchArguments 注入 -uitest-import-dir
-    override class var uitestLaunchArguments: [String] {
-        guard let testImageURL = findTestImageURL() else { return [] }
-        return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
-    }
+    override class var requiresUITestImportFixture: Bool { true }
 
     func test_selectAndDeletePhoto() throws {
-        // V6.94.0: 删 V6.22.11 throw XCTSkip — -uitest-reset-store launch arg 已 reset SwiftData store
-        //   600+ 累积残留问题解决, test_selectAndDeletePhoto 重新启用
+        // 每个测试使用独立 SwiftData/PhotoStorage 根目录，不会读取或清理默认图库。
         // V6.94.0: 加 timeout 3s → 10s — import + thumbnail generation 实际需 5-8s
         //   之前 3s 太短, test 在 cell 还没渲染时就 fail
         // V6.22.10: dismiss onboarding
@@ -34,21 +29,20 @@ final class SelectionAndDeleteTest: BaseUITestCase {
         cell.tap()  // 第二次 tap 确保选中 (cell.tap 可能 toggle selection)
         app.typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
 
-        // V6.22.10: 确认 dialog 弹 — "移到回收站" button (来自 DeleteConfirmDialog / Copy.swift)
-        let confirmButton = app.buttons["移到回收站"]
+        // 用稳定 identifier，避免本地化的 destructive button 文案影响测试。
+        let confirmButton = app.buttons["confirmRecycleDelete"]
         XCTAssertTrue(confirmButton.waitForExistence(timeout: 3),
-                      "Delete confirmation dialog should appear with '移到回收站' button")
+                      "Delete confirmation dialog should appear")
         confirmButton.tap()
 
         // V6.22.10: grid 空 + sidebar "回收站" count 应增加 (从 0 → 1)
-        let grid = app.descendants(matching: .any).matching(identifier: "photoCell-*")
-        XCTAssertEqual((grid.count as Int), 0,
+        XCTAssertEqual(photoCellCount(), 0,
                        "Grid should be empty after delete")
 
-        // V6.22.10: sidebar "回收站" 行存在 (V6.22.6 已改名为 "回收站")
-        let trashRow = app.staticTexts.matching(NSPredicate(format: "label == '回收站'"))
+        let trashRow = app.descendants(matching: .any)
+            .matching(identifier: "sidebar-recycleBin")
             .firstMatch
         XCTAssertTrue(trashRow.waitForExistence(timeout: 2),
-                      "Sidebar should show '回收站' row after delete")
+                      "Sidebar should show the recycle-bin row after delete")
     }
 }

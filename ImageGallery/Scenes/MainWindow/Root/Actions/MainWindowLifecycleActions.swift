@@ -26,9 +26,7 @@ extension MainWindowLifecycleActions {
         Self(
             appear: {
                 if let restored = bodyActions.onRestoreSelection() {
-                    model.isNavigating = true
-                    model.sidebarSelection = restored
-                    model.isNavigating = false
+                    model.applyLaunchRestoredSelection(restored)
                 }
                 if !hasPurgedExpiredTrash.wrappedValue {
                     hasPurgedExpiredTrash.wrappedValue = true
@@ -41,7 +39,8 @@ extension MainWindowLifecycleActions {
             sidebarSelectionChange: { newSelection in
                 _ = bodyActions.onSerializeSidebarSelection(newSelection)
                 bodyActions.onClearSelectionOnFilterChange()
-                if !model.isNavigating {
+                let shouldRecordHistory = model.shouldRecordSidebarHistoryChange(newSelection)
+                if !model.isNavigating, shouldRecordHistory {
                     model.pushSidebarHistory(newSelection)
                 }
             }

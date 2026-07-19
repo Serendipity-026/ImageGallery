@@ -60,7 +60,6 @@ struct PhotoStatsSnapshotTests {
     @Test func recent7Days_filtersByImportedAt() {
         let now = Date()
         let calendar = Calendar.current
-        let cutoff = calendar.date(byAdding: .day, value: -7, to: now) ?? now
         let oldDate = calendar.date(byAdding: .day, value: -8, to: now) ?? now
 
         let photos = makePhotos(

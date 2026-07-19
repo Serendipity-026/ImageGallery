@@ -112,16 +112,13 @@ extension ImageImporter {
         let chunkSize = 4 * 1024 * 1024
         var buffer = Data(capacity: chunkSize)
         while true {
-            // access-scan: ignore nonisolated_member_access Data 是 Sendable；复用 buffer。
             buffer.removeAll(keepingCapacity: true)
             if #available(macOS 10.15.4, *) {
                 guard let chunk = try? handle.read(upToCount: chunkSize), !chunk.isEmpty else { break }
-                // access-scan: ignore nonisolated_member_access Data 是 Sendable；复用 buffer。
                 buffer.append(chunk)
             } else {
                 let chunk = handle.readData(ofLength: chunkSize)
                 guard !chunk.isEmpty else { break }
-                // access-scan: ignore nonisolated_member_access Data 是 Sendable；复用 buffer。
                 buffer.append(chunk)
             }
             hasher.update(data: buffer)

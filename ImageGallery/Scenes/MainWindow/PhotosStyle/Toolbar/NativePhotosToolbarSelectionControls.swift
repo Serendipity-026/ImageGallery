@@ -1,71 +1,94 @@
 import SwiftUI
 
-struct NativePhotosToolbarSelectionControls: View {
+struct NativePhotosToolbarSelectionControls: ToolbarContent {
     let actions: NativePhotosToolbarActions
     let isEnabled: Bool
     let isInDuplicatesMode: Bool
 
-    private var unavailableHelp: String { "请先选择一张或多张照片" }
+    private var unavailableHelp: String { Copy.toolbarSelectionRequired }
 
-    var body: some View {
-        ControlGroup {
-            Button(action: actions.favoriteSelection) {
-                Label(Copy.toolbarFavoriteLabel, systemImage: "heart")
-            }
-            .help(isEnabled ? Copy.toolbarFavoriteHelp : unavailableHelp)
+    var body: some ToolbarContent {
+        PhotosToolbarGroupItem(id: "library.selection.primary") {
+            PhotosToolbarCluster {
+                Button(action: actions.favoriteSelection) {
+                    Label(Copy.toolbarFavoriteLabel, systemImage: "heart")
+                        .photosToolbarSymbol()
+                }
+                .photosToolbarButtonControl()
+                .photosToolbarClusterControl()
+                .help(isEnabled ? Copy.toolbarFavoriteHelp : unavailableHelp)
 
-            Menu {
-                ForEach(1...5, id: \.self) { rating in
-                    Button(action: { actions.setSelectionRating(rating) }) {
-                        Label("评为 \(rating) 星", systemImage: "star.fill")
+                Button(action: actions.shareSelection) {
+                    Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
+                        .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.share)
+                }
+                .photosToolbarButtonControl()
+                .photosToolbarClusterControl()
+                .help(isEnabled ? Copy.toolbarShareHelp : unavailableHelp)
+
+                Menu {
+                    Menu(Copy.ratingCategory) {
+                        ForEach(1...5, id: \.self) { rating in
+                            Button(action: { actions.setSelectionRating(rating) }) {
+                                Label(Copy.ratingStars(rating), systemImage: "star")
+                            }
+                        }
+                        Divider()
+                        Button(Copy.clearRating, action: { actions.setSelectionRating(0) })
                     }
+                    Divider()
+                    Button(action: actions.rotateSelectionLeft) {
+                        Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left")
+                    }
+                    Button(action: actions.rotateSelectionRight) {
+                        Label(Copy.contextMenuRotateRight, systemImage: "rotate.right")
+                    }
+                    Divider()
+                    Button(action: actions.revealSelectionInFinder) {
+                        Label(Copy.revealInFinder, systemImage: "folder")
+                    }
+                    Button(action: actions.markupSelection) {
+                        Label(Copy.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle")
+                    }
+                    Divider()
+                    Button(action: actions.mergeDuplicates) {
+                        Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle")
+                    }
+                    .disabled(!isInDuplicatesMode)
+                } label: {
+                    Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
+                        .photosToolbarSymbol()
                 }
-                Divider()
-                Button(Copy.clearRating, action: { actions.setSelectionRating(0) })
-            } label: {
-                Label("评分", systemImage: "star")
+                .photosToolbarMenuControl()
+                .photosToolbarClusterControl()
+                .accessibilityIdentifier("libraryToolbarMore")
+                .help(isEnabled ? Copy.toolbarMoreHelp : unavailableHelp)
             }
-            .help(isEnabled ? Copy.toolbarRatingHelp : unavailableHelp)
-
-            Button(action: actions.shareSelection) {
-                Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
-            }
-            .help(isEnabled ? Copy.toolbarShareHelp : unavailableHelp)
-
-            Menu {
-                Button(action: actions.rotateSelectionLeft) {
-                    Label("向左旋转", systemImage: "rotate.left")
-                }
-                Button(action: actions.rotateSelectionRight) {
-                    Label("向右旋转", systemImage: "rotate.right")
-                }
-                Divider()
-                Button(action: actions.revealSelectionInFinder) {
-                    Label("在 Finder 中显示", systemImage: "folder")
-                }
-                Button(action: actions.markupSelection) {
-                    Label("标注", systemImage: "pencil.tip.crop.circle")
-                }
-                Divider()
-                Button(action: actions.mergeDuplicates) {
-                    Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle")
-                }
-                .disabled(!isInDuplicatesMode)
-            } label: {
-                Label(Copy.toolbarMoreLabel, systemImage: "ellipsis.circle")
-            }
-            .help(isEnabled ? Copy.toolbarMoreHelp : unavailableHelp)
-
-            Button(role: .destructive, action: actions.deleteSelection) {
-                Label("移到回收站", systemImage: "trash")
-            }
-            .help(isEnabled ? "将选中的照片移到回收站" : unavailableHelp)
+            .disabled(!isEnabled)
         }
-        .labelStyle(.iconOnly)
-        .controlSize(.regular)
-        .symbolRenderingMode(ToolbarIconStyle.renderingMode)
-        .font(.system(size: ToolbarIconStyle.size, weight: ToolbarIconStyle.weight))
-        .tint(.primary)
-        .disabled(!isEnabled)
+
+        if #available(macOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(id: "library.deleteSeparator", placement: .primaryAction) {
+                Color.clear
+                    .frame(width: Spacing.sm, height: 1)
+                    .accessibilityHidden(true)
+            }
+        }
+
+        PhotosToolbarGroupItem(id: "library.selection.delete") {
+            PhotosToolbarCluster {
+                Button(role: .destructive, action: actions.deleteSelection) {
+                    Label(Copy.toolbarMoveToRecycleBin, systemImage: "trash")
+                        .photosToolbarSymbol()
+                }
+                .photosToolbarButtonControl()
+                .photosToolbarClusterControl()
+                .help(isEnabled ? Copy.toolbarMoveSelectionToRecycleBinHelp : unavailableHelp)
+                .disabled(!isEnabled)
+            }
+        }
     }
 }

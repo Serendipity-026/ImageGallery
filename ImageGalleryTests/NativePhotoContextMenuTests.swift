@@ -1,0 +1,133 @@
+import AppKit
+import Foundation
+import Testing
+@testable import ImageGallery
+
+@MainActor
+struct NativePhotoContextMenuTests {
+    @Test func menuContainsNativePhotoActionsAndReflectsCurrentState() throws {
+        let albumID = UUID()
+        var preparedPhotoID: UUID?
+        let (item, photo) = makeItem(
+            actions: actions(
+                albums: [.init(id: albumID, name: "旅行", iconName: "folder")],
+                prepareSelection: { preparedPhotoID = $0.id },
+                isSelectionFavorited: { true },
+                commonSelectionRating: { 3 }
+            )
+        )
+
+        let menu = try #require(item.makeContextMenu())
+        #expect(preparedPhotoID == photo.id)
+        #expect(menu.items.map(\.title).contains(Copy.contextMenuOpen))
+        #expect(menu.items.map(\.title).contains(Copy.contextMenuUnfavorite))
+        #expect(menu.items.map(\.title).contains(Copy.contextMenuRotateSubmenu))
+        #expect(menu.items.map(\.title).contains(Copy.contextMenuShare))
+        #expect(menu.items.map(\.title).contains(Copy.addToAlbum))
+        #expect(menu.items.map(\.title).contains(Copy.contextMenuShowInfo))
+        #expect(menu.items.map(\.title).contains(Copy.revealInFinder))
+        #expect(menu.items.map(\.title).contains(Copy.delete))
+
+        let ratingMenu = try #require(menu.items.first(where: { $0.title == Copy.ratingCategory })?.submenu)
+        #expect(ratingMenu.items.count == 6)
+        #expect(ratingMenu.items.first(where: { $0.tag == 3 })?.state == .on)
+
+        let albumMenu = try #require(menu.items.first(where: { $0.title == Copy.addToAlbum })?.submenu)
+        #expect(albumMenu.items.map(\.title).contains(Copy.removeFromFolder))
+        #expect(albumMenu.items.map(\.title).contains("旅行"))
+    }
+
+    @Test func menuItemsDispatchThroughSharedActionClosures() throws {
+        let albumID = UUID()
+        var events: [String] = []
+        let (item, _) = makeItem(actions: actions(
+            albums: [.init(id: albumID, name: "旅行", iconName: "folder")],
+            favoriteSelection: { events.append("favorite") },
+            setSelectionRating: { events.append("rating:\($0)") },
+            rotateSelectionLeft: { events.append("left") },
+            shareSelection: { events.append("share") },
+            moveSelectionToAlbum: { events.append("album:\($0?.uuidString ?? "nil")") },
+            showInfo: { _ in events.append("info") },
+            revealSelectionInFinder: { events.append("finder") },
+            deleteSelection: { events.append("delete") }
+        ))
+        let menu = try #require(item.makeContextMenu())
+
+        perform(menu.items.first { $0.title == Copy.contextMenuFavorite })
+        perform(menu.items.first { $0.title == Copy.ratingCategory }?.submenu?.items.first { $0.tag == 4 })
+        perform(menu.items.first { $0.title == Copy.contextMenuRotateSubmenu }?.submenu?.items.first)
+        perform(menu.items.first { $0.title == Copy.contextMenuShare })
+        perform(menu.items.first { $0.title == Copy.addToAlbum }?.submenu?.items.first { $0.title == "旅行" })
+        perform(menu.items.first { $0.title == Copy.contextMenuShowInfo })
+        perform(menu.items.first { $0.title == Copy.revealInFinder })
+        perform(menu.items.first { $0.title == Copy.delete })
+
+        #expect(events == [
+            "favorite", "rating:4", "left", "share", "album:\(albumID.uuidString)", "info", "finder", "delete",
+        ])
+    }
+
+    private func perform(_ menuItem: NSMenuItem?) {
+        guard let menuItem, let action = menuItem.action else { return }
+        NSApp.sendAction(action, to: menuItem.target, from: menuItem)
+    }
+
+    private func makeItem(actions: NativePhotoContextMenuActions) -> (NativePhotoCollectionItem, Photo) {
+        let photo = Photo(
+            filename: "NP-503.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/NP-503.jpg"),
+            fileSize: 1,
+            width: 1200,
+            height: 800
+        )
+        let item = NativePhotoCollectionItem()
+        item.loadView()
+        item.apply(
+            photo: photo,
+            configuration: .init(
+                cornerRadius: 8,
+                showFilename: true,
+                showRatingBadge: true,
+                thumbnailCacheQuality: .defaultValue,
+                thumbnailRefreshToken: 0,
+                isUnavailable: false,
+                contextMenuActions: actions,
+                onOpen: { _ in },
+                onRelink: { _ in }
+            )
+        )
+        return (item, photo)
+    }
+
+    private func actions(
+        albums: [NativePhotoContextMenuAlbum] = [],
+        prepareSelection: @escaping (Photo) -> Void = { _ in },
+        isSelectionFavorited: @escaping () -> Bool = { false },
+        commonSelectionRating: @escaping () -> Int? = { nil },
+        favoriteSelection: @escaping () -> Void = {},
+        setSelectionRating: @escaping (Int) -> Void = { _ in },
+        rotateSelectionLeft: @escaping () -> Void = {},
+        rotateSelectionRight: @escaping () -> Void = {},
+        shareSelection: @escaping () -> Void = {},
+        moveSelectionToAlbum: @escaping (UUID?) -> Void = { _ in },
+        showInfo: @escaping (Photo) -> Void = { _ in },
+        revealSelectionInFinder: @escaping () -> Void = {},
+        deleteSelection: @escaping () -> Void = {}
+    ) -> NativePhotoContextMenuActions {
+        .init(
+            albums: albums,
+            prepareSelection: prepareSelection,
+            isSelectionFavorited: isSelectionFavorited,
+            commonSelectionRating: commonSelectionRating,
+            favoriteSelection: favoriteSelection,
+            setSelectionRating: setSelectionRating,
+            rotateSelectionLeft: rotateSelectionLeft,
+            rotateSelectionRight: rotateSelectionRight,
+            shareSelection: shareSelection,
+            moveSelectionToAlbum: moveSelectionToAlbum,
+            showInfo: showInfo,
+            revealSelectionInFinder: revealSelectionInFinder,
+            deleteSelection: deleteSelection
+        )
+    }
+}

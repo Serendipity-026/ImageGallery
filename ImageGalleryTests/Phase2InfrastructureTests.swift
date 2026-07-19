@@ -39,6 +39,10 @@ struct Phase2InfrastructureTests {
 
         cache.store(image, for: source, maxPixelSize: 256)
         #expect(cache.image(for: source, maxPixelSize: 256) != nil)
+        #expect(cache.image(for: source, maxPixelSize: 512) == nil)
+        #expect(cache.metrics.hits == 1)
+        #expect(cache.metrics.misses == 1)
+        #expect(cache.metrics.writes == 1)
         cache.invalidate(sourceURL: source)
         #expect(cache.image(for: source, maxPixelSize: 256) == nil)
     }

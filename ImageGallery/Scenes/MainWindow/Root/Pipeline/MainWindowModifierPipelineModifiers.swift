@@ -25,13 +25,9 @@ extension View {
             .gridInputHandling(
                 actions: pipeline.inputActions
             )
-            .contentKeyboardShortcuts(
-                config: pipeline.inputActions.keyboardShortcutsConfig
-            )
             .batchActionDialogs(
                 configuration: pipeline.dialogConfiguration
             )
-            .applySettingsChrome(tintColor: configuration.presentation.accentColor.color)
             .exposeUndoManager(configuration.presentation.undoManager)
             .mainWindowPresentation(pipeline.presentationConfiguration)
             .mainWindowDataSync(pipeline.dataSyncConfiguration)

@@ -77,6 +77,8 @@ enum Surface {
     static let cardBackground = Color(NSColor.controlBackgroundColor)
     // NSColor.separatorColor 系统色自动适配亮/暗.
     static let cardBorder = Color(nsColor: .separatorColor)
+    /// 缩略图解码前或失败时的中性占位表面.
+    static let thumbnailPlaceholder = Color(nsColor: .quaternaryLabelColor)
 
     // ─── 工具栏专用 ───
     /// 工具栏内分组背景（segments、菜单、搜索）

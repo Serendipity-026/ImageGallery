@@ -31,8 +31,10 @@ extension SettingsView {
                 .tabItem { Label(SettingsCategory.advanced.title, systemImage: SettingsCategory.advanced.icon) }
                 .tag(SettingsCategory.advanced)
         }
-        .frame(minWidth: 560, minHeight: 460)
-        .scenePadding()
+        .frame(
+            minWidth: SettingsLayoutMetrics.minimumContentWidth,
+            minHeight: SettingsLayoutMetrics.minimumContentHeight
+        )
         .tabViewStyle(.automatic)
         .navigationTitle(Copy.settingsTitle)
         .alert(
@@ -47,4 +49,13 @@ extension SettingsView {
             Text(Copy.settingsResetConfirmMessage)
         }
     }
+}
+
+nonisolated enum SettingsLayoutMetrics {
+    static let minimumContentWidth: CGFloat = 540
+    static let minimumContentHeight: CGFloat = 420
+    static let rowSpacing: CGFloat = 8
+    static let labelToControlSpacing: CGFloat = 12
+    static let segmentedControlWidth: CGFloat = 300
+    static let sliderWidth: CGFloat = 170
 }

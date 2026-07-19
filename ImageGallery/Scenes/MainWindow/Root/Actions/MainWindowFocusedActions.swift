@@ -21,12 +21,13 @@ struct MainWindowFocusedActions: Sendable {
     var importPhotos: () -> Void
     var exportPhotos: () -> Void
     var focusSearch: () -> Void
+    var openRecentPhoto: (URL) -> Void
     var newFolder: () -> Void
+    var newTag: () -> Void
     var batchRename: () -> Void
     var share: () -> Void
     var emptyTrash: () -> Void
     var deletePhotos: () -> Void
-    var selectAll: () -> Void
     var deselectAll: () -> Void
     var speakSelection: () -> Void
     var markup: () -> Void
@@ -42,15 +43,17 @@ struct MainWindowFocusedActions: Sendable {
     var zoomOut: () -> Void
     var resetZoom: () -> Void
     var actualSize: () -> Void
+    var resetFilters: () -> Void
+    var setRating: (Int) -> Void
     var toggleSortDirection: () -> Void
     var clearRating: () -> Void
 
     var canBatchRename: Bool
     var canExport: Bool
     var canShare: Bool
+    var canFocusSearch: Bool
     var canEmptyTrash: Bool
     var canDelete: Bool
-    var canSelectAll: Bool
     var canDeselectAll: Bool
     var canSpeakSelection: Bool
     var canMarkup: Bool
@@ -61,10 +64,27 @@ struct MainWindowFocusedActions: Sendable {
     var canRevealInFinder: Bool
     var canFavorite: Bool
     var canAddToAlbum: Bool
-    var canZoom: Bool
+    var canZoomIn: Bool
+    var canZoomOut: Bool
+    var canResetZoom: Bool
     var canActualSize: Bool
+    var canSetRating: Bool
     var canClearRating: Bool
     var albumMenuItems: [MainWindowAlbumCommandItem]
+}
+
+enum MainWindowZoomAvailability {
+    @MainActor
+    static func resolve(thumbnailSize: CGFloat, isViewer: Bool) -> (zoomIn: Bool, zoomOut: Bool, reset: Bool) {
+        if isViewer {
+            return (true, true, true)
+        }
+        return (
+            ThumbnailDensity.larger(than: thumbnailSize) != nil,
+            ThumbnailDensity.smaller(than: thumbnailSize) != nil,
+            ThumbnailSizingPolicy.clamp(thumbnailSize) != ThumbnailSizingPolicy.defaultSize
+        )
+    }
 }
 
 private struct MainWindowFocusedActionsKey: FocusedValueKey {

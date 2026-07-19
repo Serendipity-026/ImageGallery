@@ -12,6 +12,7 @@
 import Foundation
 
 extension Copy {
+    static let undoEditNote = String(localized: "undoEditNote", defaultValue: "编辑照片备注")
     // MARK: - 详情面板
     // DetailView 顶部导航按钮 .help tooltip
     static let detailPrevHelp = String(localized: "detailPrevHelp", defaultValue: "上一张 (←)")

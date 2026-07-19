@@ -14,6 +14,7 @@ struct PhotoBottomCounterView: View {
     let currentIndex: Int
     let total: Int
     let isVisible: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: Spacing.xs) {
@@ -24,10 +25,9 @@ struct PhotoBottomCounterView: View {
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
-        .background(VisualEffectMaterial())
-        .clipShape(Capsule())
+        .background(.thinMaterial, in: Capsule())
         .opacity(isVisible ? 1 : 0)
-        .animation(Animations.standard, value: isVisible)
+        .animation(reduceMotion ? nil : Animations.standard, value: isVisible)
         .allowsHitTesting(isVisible)  // 隐藏时不让 hit test 拦截事件
     }
 }

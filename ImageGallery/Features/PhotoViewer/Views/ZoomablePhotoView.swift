@@ -26,6 +26,7 @@ struct ZoomablePhotoView: View {
     @State private var magnificationStartScale: CGFloat?
     /// Retry button hover state.
     @State private var isRetryHovered: Bool = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -79,6 +80,10 @@ struct ZoomablePhotoView: View {
         //         用户滚动 zoom (>1.0) → scaleEffect 放大切图, 跟原行为一致
         let isFitMode = viewModel.zoomState.mode == .fit
         let isActualSizeMode = viewModel.zoomState.mode == .actualSize
+        let imageLayoutSize = CGSize(
+            width: min(intrinsicSize.width, containerSize.width),
+            height: min(intrinsicSize.height, containerSize.height)
+        )
         let displayScale = ZoomController.displayScale(
             for: viewModel.zoomState,
             intrinsicSize: intrinsicSize,
@@ -90,8 +95,8 @@ struct ZoomablePhotoView: View {
             .interpolation(.high)
             .aspectRatio(contentMode: .fit)
             .frame(
-                width: min(intrinsicSize.width, containerSize.width),
-                height: min(intrinsicSize.height, containerSize.height)
+                width: imageLayoutSize.width,
+                height: imageLayoutSize.height
             )
             .modifier(ZoomScaleModifier(
                 scale: viewModel.zoomState.scale,
@@ -105,7 +110,12 @@ struct ZoomablePhotoView: View {
             // 双击 fit ↔ actualSize.
             // .onTapGesture(count:coordinateSpace:) macOS 14+ 提供 location 参数 (zoom-to-cursor 锚点)
             .onTapGesture(count: 2, coordinateSpace: .local) { location in
-                handleDoubleTap(at: location)
+                handleDoubleTap(
+                    at: location,
+                    imageLayoutSize: imageLayoutSize,
+                    intrinsicSize: intrinsicSize,
+                    containerSize: containerSize
+                )
             }
             // 捏合缩放 (MagnificationGesture)
             .gesture(
@@ -131,12 +141,12 @@ struct ZoomablePhotoView: View {
                         viewModel.zoomState.lastScale = finalDisplayScale
                         // 缩到 1.0 时清 pan
                         if finalDisplayScale <= 1.01 {
-                            withAnimation(Animations.standard) {
+                            withAnimation(reduceMotion ? nil : Animations.standard) {
                                 viewModel.zoomState.panOffset = .zero
                             }
                         } else {
                             // pan 边界 clamp
-                            withAnimation(Animations.standard) {
+                            withAnimation(reduceMotion ? nil : Animations.standard) {
                                 let imageDisplaySize = ZoomController.displayedImageSize(
                                     intrinsicSize: intrinsicSize,
                                     containerSize: containerSize,
@@ -224,7 +234,7 @@ struct ZoomablePhotoView: View {
                     .frame(width: 360, height: 240)
                     .blendMode(.plusLighter)
             }
-            Text("正在加载原图…")
+            Text(Copy.viewerPreviewLoading)
                 .font(Typography.body)
                 .foregroundStyle(.secondary)
             if viewModel.loadProgress > 0 {
@@ -254,16 +264,16 @@ struct ZoomablePhotoView: View {
                 HStack(spacing: 6) {
                     Image(systemName: IconNames.arrowClockwise)
                         .font(.system(size: 13, weight: .medium))
-                    Text("重试")
+                    Text(Copy.immersiveRetry)
                         .font(Typography.body)
                 }
             }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut("r", modifiers: [])
-            .help("重新加载原图 (R)")
+            .help(Copy.viewerPreviewRetryHelp)
             .onHover { hovering in
                 // macOS Photos 风格 hover 微凸
-                withAnimation(Animations.toolbarHover) {
+                withAnimation(reduceMotion ? nil : Animations.toolbarHover) {
                     isRetryHovered = hovering
                 }
             }
@@ -276,8 +286,17 @@ struct ZoomablePhotoView: View {
     // MARK: - Double Tap Handler
 
     /// 双击 fit ↔ actualSize.
-    /// - Parameter location: 双击位置 (Image 局部坐标系, 来自 SpatialTapGesture)
-    private func handleDoubleTap(at location: CGPoint) {
+    /// - Parameters:
+    ///   - location: 双击位置，使用 Image 左上角为原点的局部坐标系。
+    ///   - imageLayoutSize: 接收双击的 Image 布局尺寸。
+    ///   - intrinsicSize: 当前解码预览尺寸。
+    ///   - containerSize: Viewer 内容 viewport 尺寸。
+    private func handleDoubleTap(
+        at location: CGPoint,
+        imageLayoutSize: CGSize,
+        intrinsicSize: CGSize,
+        containerSize: CGSize
+    ) {
         // fit → actualSize (100%): zoom-to-cursor 在点击位置
         // actualSize/custom → fit: 清 pan, 居中
         switch viewModel.zoomState.mode {
@@ -285,19 +304,26 @@ struct ZoomablePhotoView: View {
             // The viewer always holds a bounded preview, so this is 1:1 of
             // the decoded preview rather than an implicit request for a camera original.
             let fitScale = ZoomController.fitScale(
-                intrinsicSize: viewModel.loadedImage?.size ?? .zero,
-                containerSize: viewModel.containerSize
+                intrinsicSize: intrinsicSize,
+                containerSize: containerSize
             )
             // 目标 scale = 1/fitScale (例如 fitScale = 0.32 → 目标 scale = 3.125, 这样 image 显示原像素)
             let targetScale = fitScale > 0 ? 1 / fitScale : 1.0
-            var panOffset = viewModel.zoomState.panOffset
-            ZoomController.applyZoom(
+            let displayedSize = ZoomController.displayedImageSize(
+                intrinsicSize: intrinsicSize,
+                containerSize: containerSize,
+                displayScale: targetScale
+            )
+            let panOffset = ZoomController.anchoredPanOffset(
                 oldZoom: max(viewModel.zoomState.scale, 1.0),
                 newZoom: targetScale,
-                cursorLocation: location,
-                panOffset: &panOffset
+                localLocation: location,
+                localSize: imageLayoutSize,
+                currentPanOffset: viewModel.zoomState.panOffset,
+                imageDisplaySize: displayedSize,
+                containerSize: containerSize
             )
-            withAnimation(Animations.standard) {
+            withAnimation(reduceMotion ? nil : Animations.standard) {
                 // Actual-size rendering already applies 1 / fitScale. Keep the
                 // state scale at 1 to avoid applying that factor twice.
                 viewModel.zoomState.panOffset = panOffset
@@ -306,7 +332,7 @@ struct ZoomablePhotoView: View {
             }
         case .actualSize, .custom:
             // 切回 fit
-            withAnimation(Animations.standard) {
+            withAnimation(reduceMotion ? nil : Animations.standard) {
                 ZoomController.setMode(.fit, state: &viewModel.zoomState)
             }
         }

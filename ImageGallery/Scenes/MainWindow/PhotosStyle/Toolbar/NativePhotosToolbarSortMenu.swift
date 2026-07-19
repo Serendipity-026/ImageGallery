@@ -4,27 +4,23 @@ struct NativePhotosToolbarSortMenu: View {
     @Binding var sortOption: SortOption
 
     var body: some View {
-        ControlGroup {
-            Menu {
-                ForEach(SortOption.allCases) { option in
-                    Button {
-                        sortOption = option
-                    } label: {
-                        if option == sortOption {
-                            Label(option.label, systemImage: "checkmark")
-                        } else {
-                            Text(option.label)
-                        }
+        Menu {
+            ForEach(SortOption.allCases) { option in
+                Button {
+                    sortOption = option
+                } label: {
+                    if option == sortOption {
+                        Label(option.label, systemImage: "checkmark")
+                    } else {
+                        Text(option.label)
                     }
                 }
-            } label: {
-                Label("排序", systemImage: "arrow.up.arrow.down")
             }
-            .photosToolbarIconControl()
-            .tint(.primary)
-            .help("排序")
+        } label: {
+            Label(Copy.sort, systemImage: "arrow.up.arrow.down")
+                .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.dense)
         }
-        .controlSize(.regular)
-        .tint(Color.primary)
+        .photosToolbarMenuControl()
+        .help(Copy.sort)
     }
 }

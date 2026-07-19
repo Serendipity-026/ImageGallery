@@ -5,7 +5,7 @@
 //  Export image format options mirrored by UserSettings.defaultExportFormat.
 //    3 选项: jpg (兼容性最好) / png (无损, 大文件) / heic (高效压缩, Apple 生态)
 //
-//  镜像模式同 SortOption / ThumbnailLayoutMode——rawValue 是 String 存 UserDefaults
+//  镜像模式同 SortOption——rawValue 是 String 存 UserDefaults
 //
 
 import Foundation

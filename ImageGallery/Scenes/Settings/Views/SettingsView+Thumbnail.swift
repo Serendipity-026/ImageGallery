@@ -17,12 +17,12 @@ struct ThumbnailSettingsView: View {
                 subtitle: Copy.settingsThumbnailModeSubtitle
             ) {
                 PhotosSettingRow(
-                    title: Copy.layoutModeSquareFit,
+                    title: Copy.settingsThumbnailModeTitle,
                     description: nil
                 ) {
-                    Picker("", selection: $settings.thumbnailLayoutMode) {
-                        ForEach(ThumbnailLayoutMode.allCases) { mode in
-                            Label(mode.displayName, systemImage: mode.icon).tag(mode.rawValue)
+                    Picker("", selection: $settings.appViewMode) {
+                        ForEach(ViewMode.allCases) { mode in
+                            Label(mode.label, systemImage: mode.icon).tag(mode)
                         }
                     }
                     .pickerStyle(.menu)
@@ -32,6 +32,13 @@ struct ThumbnailSettingsView: View {
                 }
             }
 
+            if !isGridMode {
+                Text(Copy.settingsGridOnlyNote)
+                    .font(Typography.caption)
+                    .foregroundStyle(Surface.textSecondary)
+            }
+
+            Group {
             SettingsSection(
                 title: Copy.settingsThumbnailRowHeightTitle,
                 subtitle: Copy.settingsThumbnailRowHeightSubtitle
@@ -40,16 +47,16 @@ struct ThumbnailSettingsView: View {
                     title: Copy.settingsThumbnailRowHeightTitle,
                     description: nil
                 ) {
-                    HStack(spacing: Spacing.sm) {
-                        Slider(value: $settings.thumbnailSize, in: 100...260, step: 10)
-                            .frame(width: 200)
-                            .accessibilityLabel(Copy.settingsThumbnailRowHeightTitle)
-                            .accessibilityValue("\(Int(settings.thumbnailSize))pt")
-                        Text("\(Int(settings.thumbnailSize))pt")
-                            .font(Typography.captionMono)
-                            .foregroundStyle(Surface.textSecondary)
-                            .frame(width: 50, alignment: .trailing)
+                    Picker("", selection: thumbnailDensity) {
+                        ForEach(ThumbnailDensity.allCases) { density in
+                            Text("\(density.label) \(Int(density.size))pt").tag(density)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .frame(width: SettingsLayoutMetrics.segmentedControlWidth)
+                    .labelsHidden()
+                    .accessibilityLabel(Copy.settingsThumbnailRowHeightTitle)
+                    .accessibilityValue("\(Int(settings.thumbnailSize))pt")
                 }
             }
 
@@ -63,7 +70,7 @@ struct ThumbnailSettingsView: View {
                 ) {
                     HStack(spacing: Spacing.sm) {
                         Slider(value: $settings.thumbnailSpacing, in: 2...16, step: 1)
-                            .frame(width: 200)
+                            .frame(width: SettingsLayoutMetrics.sliderWidth)
                             .accessibilityLabel(Copy.settingsThumbnailSpacingTitle)
                             .accessibilityValue("\(Int(settings.thumbnailSpacing))pt")
                         Text("\(Int(settings.thumbnailSpacing))pt")
@@ -84,7 +91,7 @@ struct ThumbnailSettingsView: View {
                 ) {
                     HStack(spacing: Spacing.sm) {
                         Slider(value: $settings.thumbnailCornerRadius, in: 0...16, step: 1)
-                            .frame(width: 200)
+                            .frame(width: SettingsLayoutMetrics.sliderWidth)
                             .accessibilityLabel(Copy.settingsThumbnailCornerRadiusTitle)
                             .accessibilityValue("\(Int(settings.thumbnailCornerRadius))pt")
                         Text("\(Int(settings.thumbnailCornerRadius))pt")
@@ -146,7 +153,20 @@ struct ThumbnailSettingsView: View {
                     .accessibilityLabel(Copy.settingsThumbnailCacheQualityTitle)
                 }
             }
+            }
+            .disabled(!isGridMode)
         }
         .formStyle(.grouped)
+    }
+
+    private var isGridMode: Bool {
+        SettingsControlAvailability.gridThumbnailControlsEnabled(for: settings.appViewMode)
+    }
+
+    private var thumbnailDensity: Binding<ThumbnailDensity> {
+        Binding(
+            get: { ThumbnailDensity.nearest(to: CGFloat(settings.thumbnailSize)) },
+            set: { settings.thumbnailSize = Double($0.size) }
+        )
     }
 }

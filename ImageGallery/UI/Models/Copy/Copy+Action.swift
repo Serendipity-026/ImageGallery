@@ -15,6 +15,25 @@ extension Copy {
     static func movedToRecycleBin(_ count: Int, retentionDays: Int) -> String { String.localizedStringWithFormat(String(localized: "movedToRecycleBin", defaultValue: "已移到回收站（%lld 天后永久删除）"), count, retentionDays) }
     static func movedDuplicates(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "movedDuplicates", defaultValue: "已移到回收站 %lld 张重复图"), count) }
     static func recycledBinEmptied(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recycledBinEmptied", defaultValue: "已清空回收站（%lld 张）"), count) }
+    static func recordsDeletedPendingCleanup(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recordsDeletedPendingCleanup", defaultValue: "已删除 %lld 条记录，部分文件待清理"), count) }
+    static func permanentlyDeleted(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "permanentlyDeleted", defaultValue: "已永久删除 %lld 张"), count) }
+    static func restoredShort(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "restoredShort", defaultValue: "已恢复 %lld 张"), count) }
+    static func unavailableOriginalsFound(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "unavailableOriginalsFound", defaultValue: "发现 %lld 张原片不可用；文件未被自动移除，可在 Finder 检查后移到回收站。"), count) }
+    static let relinkPanelMessage = String(localized: "relinkPanelMessage", defaultValue: "请选择该照片的原片")
+    static let relinkPanelPrompt = String(localized: "relinkPanelPrompt", defaultValue: "选择原片")
+    static let relinkSucceeded = String(localized: "relinkSucceeded", defaultValue: "已重新定位原片")
+    static let relinkOperation = String(localized: "relinkOperation", defaultValue: "重新定位原片")
+    static let markupStrokeThin = String(localized: "markupStrokeThin", defaultValue: "细")
+    static let markupStrokeMedium = String(localized: "markupStrokeMedium", defaultValue: "中")
+    static let markupStrokeThick = String(localized: "markupStrokeThick", defaultValue: "粗")
+    static let markupStrokeWidthLabel = String(localized: "markupStrokeWidth", defaultValue: "笔触粗细")
+    static let tableColumnPhoto = String(localized: "tableColumnPhoto", defaultValue: "照片")
+    static let tableColumnDimensions = String(localized: "tableColumnDimensions", defaultValue: "尺寸")
+    static let tableColumnSize = String(localized: "tableColumnSize", defaultValue: "大小")
+    static let tableColumnImportedAt = String(localized: "tableColumnImportedAt", defaultValue: "导入日期")
+    static let tableColumnRating = String(localized: "tableColumnRating", defaultValue: "评分")
+    static func ratingStarsAccessibility(_ rating: Int) -> String { String.localizedStringWithFormat(String(localized: "ratingStarsAccessibility", defaultValue: "%lld 星评分"), rating) }
+    static func viewModeHelp(_ mode: String) -> String { String.localizedStringWithFormat(String(localized: "viewModeHelp", defaultValue: "显示方式：%@"), mode) }
     static func copiedToPasteboard(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "copiedToPasteboard", defaultValue: "已复制 %lld 张图片"), count)
     }
@@ -62,6 +81,7 @@ extension Copy {
     static func photoMetadataUpdateFailed(_ operation: PhotoMetadataOperation, _ error: String) -> String {
         let opStr: String
         switch operation {
+        case .setNote: opStr = String(localized: "photoSetNote", defaultValue: "保存备注")
         case .setRating: opStr = String(localized: "photoSetRating", defaultValue: "设置评分")
         case .clearRating: opStr = String(localized: "photoClearRating", defaultValue: "清除评分")
         case .addTag: opStr = String(localized: "photoAddTag", defaultValue: "添加标签")
@@ -69,7 +89,7 @@ extension Copy {
         case .rename: opStr = String(localized: "photoRename", defaultValue: "重命名")
         case .batchRename: opStr = String(localized: "photoBatchRename", defaultValue: "批量重命名")
         case .batchRenameUndo: opStr = String(localized: "photoBatchRenameUndo", defaultValue: "撤销批量重命名")
-        case .relink: opStr = "重新定位原片"
+        case .relink: opStr = relinkOperation
         }
         return String.localizedStringWithFormat(String(localized: "photoMetadataUpdateFailed", defaultValue: "照片%@失败：%@"), opStr, error)
     }

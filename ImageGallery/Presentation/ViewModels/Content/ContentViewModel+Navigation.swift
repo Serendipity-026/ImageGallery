@@ -10,6 +10,21 @@ import SwiftUI
 
 extension ContentViewModel {
 
+    /// Applies launch restoration and marks its deferred SwiftUI onChange as
+    /// programmatic so it does not become a Back-history entry.
+    func applyLaunchRestoredSelection(_ selection: SidebarSelection) {
+        guard sidebarSelection != selection else { return }
+        pendingLaunchRestoredSelection = selection
+        sidebarSelection = selection
+    }
+
+    /// Returns false exactly once for the matching launch-restoration change.
+    /// Any different change consumes the marker and remains user navigation.
+    func shouldRecordSidebarHistoryChange(_ selection: SidebarSelection?) -> Bool {
+        defer { pendingLaunchRestoredSelection = nil }
+        return pendingLaunchRestoredSelection != selection
+    }
+
     /// Navigates to the previous sidebar selection and saves the current one for forward navigation.
     func goBack() {
         guard let prev = backStack.popLast() else { return }

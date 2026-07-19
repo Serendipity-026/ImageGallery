@@ -21,98 +21,81 @@ struct PhotosSidebar: View {
 
     var body: some View {
         List(selection: $selection) {
-            Section {
-                if isMoreItemsExpanded {
-                    row(Copy.sidebarAll, systemImage: "photo.fill", count: stats.inLibraryCount, tag: .all)
-                    row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
-                    row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
-                    row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
-                    row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
-                    row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
-                        .accessibilityIdentifier("sidebar-recycleBin")
-                }
+            Section(isExpanded: $isMoreItemsExpanded) {
+                row(Copy.sidebarAll, systemImage: "photo.fill", count: stats.inLibraryCount, tag: .all)
+                    .accessibilityIdentifier("sidebar-allPhotos")
+                row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
+                row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
+                row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
+                row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
+                row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
+                    .accessibilityIdentifier("sidebar-recycleBin")
             } header: {
-                PhotosSidebarSectionHeader(
-                    Copy.sidebarLibrary,
-                    accessibilityIdentifier: "sidebar-section-library",
-                    isExpanded: $isMoreItemsExpanded
-                )
+                PhotosSidebarSectionHeader(Copy.sidebarLibrary)
             }
 
             if !smartFolders.isEmpty {
-                Section {
-                    if isSmartFoldersExpanded {
-                        ForEach(smartFolders) { smartFolder in
-                            row(smartFolder.name, systemImage: smartFolder.iconName, count: nil, tag: .smartFolder(smartFolder.id))
-                        }
+                Section(isExpanded: $isSmartFoldersExpanded) {
+                    ForEach(smartFolders) { smartFolder in
+                        row(smartFolder.name, systemImage: smartFolder.iconName, count: nil, tag: .smartFolder(smartFolder.id))
                     }
                 } header: {
-                    PhotosSidebarSectionHeader(
-                        Copy.sidebarSectionSmartFolders,
-                        accessibilityIdentifier: "sidebar-section-smartFolders",
-                        isExpanded: $isSmartFoldersExpanded
-                    )
+                    PhotosSidebarSectionHeader(Copy.sidebarSectionSmartFolders)
                 }
             }
 
-            Section {
-                if isAlbumsExpanded {
-                    row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
+            Section(isExpanded: $isAlbumsExpanded) {
+                row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
 
-                    ForEach(folders) { folder in
-                        row(folder.name, systemImage: "folder", count: PhotoStats.inLibraryCount(folder), tag: .folder(folder.id))
-                            .contextMenu {
-                                Button {
-                                    onRenameAlbum(folder)
-                                } label: {
-                                    Label(Copy.renameAlbum, systemImage: "pencil")
-                                }
-
-                                Button(role: .destructive) {
-                                    onDeleteAlbum(folder)
-                                } label: {
-                                    Label(Copy.deleteAlbum, systemImage: "trash")
-                                }
+                ForEach(folders) { folder in
+                    row(folder.name, systemImage: "folder", count: PhotoStats.inLibraryCount(folder), tag: .folder(folder.id))
+                        .contextMenu {
+                            Button {
+                                onRenameAlbum(folder)
+                            } label: {
+                                Label(Copy.renameAlbum, systemImage: "pencil")
                             }
-                    }
+
+                            Button(role: .destructive) {
+                                onDeleteAlbum(folder)
+                            } label: {
+                                Label(Copy.deleteAlbum, systemImage: "trash")
+                            }
+                        }
                 }
             } header: {
                 PhotosSidebarSectionHeader(
                     Copy.sidebarSectionAlbums,
-                    accessibilityIdentifier: "sidebar-section-albums",
-                    isExpanded: $isAlbumsExpanded,
                     help: Copy.newAlbum,
+                    createAccessibilityIdentifier: "sidebar-add-album",
                     action: onCreateAlbum
                 )
             }
 
-            Section {
-                if isTagsExpanded {
-                    row(Copy.sidebarAllTags, systemImage: "tag", count: tags.count, tag: .tags)
+            Section(isExpanded: $isTagsExpanded) {
+                row(Copy.sidebarAllTags, systemImage: "tag", count: tags.count, tag: .tags)
 
-                    ForEach(tags) { tag in
-                        row(tag.name, systemImage: "tag", count: PhotoStats.inLibraryCount(tag), tag: .tag(tag.id))
-                            .contextMenu {
-                                Button {
-                                    onRenameTag(tag)
-                                } label: {
-                                    Label(Copy.renameTag, systemImage: "pencil")
-                                }
-
-                                Button(role: .destructive) {
-                                    onDeleteTag(tag)
-                                } label: {
-                                    Label(Copy.deleteTag, systemImage: "trash")
-                                }
+                ForEach(tags) { tag in
+                    row(tag.name, systemImage: "tag", count: PhotoStats.inLibraryCount(tag), tag: .tag(tag.id))
+                        .contextMenu {
+                            Button {
+                                onRenameTag(tag)
+                            } label: {
+                                Label(Copy.renameTag, systemImage: "pencil")
                             }
-                    }
+
+                            Button(role: .destructive) {
+                                onDeleteTag(tag)
+                            } label: {
+                                Label(Copy.deleteTag, systemImage: "trash")
+                            }
+                        }
                 }
             } header: {
                 PhotosSidebarSectionHeader(
                     Copy.sidebarSectionTags,
-                    accessibilityIdentifier: "sidebar-section-tags",
-                    isExpanded: $isTagsExpanded,
                     help: Copy.newTag,
+                    createAccessibilityIdentifier: "sidebar-add-tag",
                     action: onCreateTag
                 )
             }
@@ -184,55 +167,40 @@ struct PhotosSidebar: View {
         } else {
             Text(title)
                 .lineLimit(1)
+                .truncationMode(.tail)
+                .help(title)
         }
     }
 }
 
 private struct PhotosSidebarSectionHeader: View {
-    @Binding private var isExpanded: Bool
     @State private var isHovered = false
+    @FocusState private var isCreateFocused: Bool
 
     private let title: String
-    private let accessibilityIdentifier: String
     private let help: String?
+    private let createAccessibilityIdentifier: String?
     private let action: (() -> Void)?
 
     init(
         _ title: String,
-        accessibilityIdentifier: String,
-        isExpanded: Binding<Bool>,
         help: String? = nil,
+        createAccessibilityIdentifier: String? = nil,
         action: (() -> Void)? = nil
     ) {
-        self._isExpanded = isExpanded
         self.title = title
-        self.accessibilityIdentifier = accessibilityIdentifier
         self.help = help
+        self.createAccessibilityIdentifier = createAccessibilityIdentifier
         self.action = action
     }
 
     var body: some View {
         HStack(spacing: Spacing.xsPlus) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.12)) {
-                    isExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: Spacing.xs) {
-                    Image(systemName: "chevron.right")
-                        .font(Typography.sectionChevron)
-                        .foregroundStyle(isHovered ? .secondary : .tertiary)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-
-                    Text(title)
-                        .font(Typography.sidebarSectionHeader)
-                        .foregroundStyle(.secondary)
-                        .textCase(nil)
-                }
+            Text(title)
+                .font(Typography.sidebarSectionHeader)
+                .foregroundStyle(.secondary)
+                .textCase(nil)
                 .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(accessibilityIdentifier)
 
             Spacer(minLength: Spacing.xsPlus)
 
@@ -252,9 +220,12 @@ private struct PhotosSidebarSectionHeader: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .opacity(isHovered ? 1 : 0)
+                .focusable()
+                .focused($isCreateFocused)
+                .opacity(isHovered || isCreateFocused ? 1 : 0)
                 .help(help ?? title)
                 .accessibilityLabel(help ?? title)
+                .accessibilityIdentifier(createAccessibilityIdentifier ?? "")
             }
         }
         .frame(minHeight: LayoutMetrics.sidebarSectionHeaderMinHeight)

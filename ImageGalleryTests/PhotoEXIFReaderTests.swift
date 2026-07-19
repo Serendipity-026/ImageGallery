@@ -217,7 +217,6 @@ struct PhotoEXIFReaderTests {
         defer { try? FileManager.default.removeItem(at: url) }
 
         guard let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil) else { return }
-        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil) else { return }
         // V6.460+ (P0 fix 配套): 1×1 → 100×100, 见上 roundTrip_makeModelFocalAperture 注释
         let width = 100, height = 100
         var pixels = [UInt8](repeating: 0, count: 4 * width * height)

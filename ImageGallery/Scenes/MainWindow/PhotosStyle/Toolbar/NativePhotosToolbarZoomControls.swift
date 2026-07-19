@@ -1,36 +1,34 @@
 import SwiftUI
 
 struct NativePhotosToolbarZoomControls: View {
-    @Binding var thumbnailSize: Double
+    let thumbnailSize: Double
+    let zoomIn: () -> Void
+    let zoomOut: () -> Void
 
     var body: some View {
-        ControlGroup {
+        HStack(spacing: 0) {
             Button {
-                if let smaller = ThumbnailDensity.smaller(than: thumbnailSize) {
-                    thumbnailSize = smaller.size
-                }
+                zoomOut()
             } label: {
-                Label("缩小缩略图", systemImage: "minus.magnifyingglass")
+                Label(Copy.a11yToolbarZoomOut, systemImage: "minus.magnifyingglass")
+                    .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.magnifyingGlass)
             }
-            .photosToolbarIconControl()
-            .tint(.primary)
+            .photosToolbarButtonControl()
+            .photosToolbarClusterControl()
             .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
-            .help("缩小缩略图")
+            .help(Copy.a11yToolbarZoomOut)
 
             Button {
-                if let larger = ThumbnailDensity.larger(than: thumbnailSize) {
-                    thumbnailSize = larger.size
-                }
+                zoomIn()
             } label: {
-                Label("放大缩略图", systemImage: "plus.magnifyingglass")
+                Label(Copy.a11yToolbarZoomIn, systemImage: "plus.magnifyingglass")
+                    .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.magnifyingGlass)
             }
-            .photosToolbarIconControl()
-            .tint(.primary)
+            .photosToolbarButtonControl()
+            .photosToolbarClusterControl()
             .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
-            .help("放大缩略图")
+            .help(Copy.a11yToolbarZoomIn)
         }
-        .controlSize(.regular)
-        .tint(.primary)
-        .help("调整缩略图大小")
+        .help(Copy.a11yToolbarThumbnailSize)
     }
 }

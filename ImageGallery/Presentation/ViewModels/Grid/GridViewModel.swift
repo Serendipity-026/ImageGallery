@@ -41,6 +41,9 @@ final class GridViewModel {
     /// Shared undo manager for reversible grid operations.
     @ObservationIgnored let undoManager: ImageGalleryUndoManager
 
+    /// Window-scoped native layout state; intentionally not persisted or observed.
+    @ObservationIgnored let nativeGridLayoutState = NativePhotoGridLayoutState()
+
     /// Toast callback injected by Core so Grid does not own a separate toast queue.
     @ObservationIgnored var enqueueToastHandler: (String, ToastView.ToastType, ToastInfo.Duration, _ undoAction: (() -> Void)?) -> Void = { _, _, _, _ in }
 
@@ -48,6 +51,8 @@ final class GridViewModel {
 
     /// 多选状态；派生 selectedPhotos / selectionCount。
     var selection = SelectionState()
+    /// Library keyboard target, separate from persistent selection.
+    var keyboardFocusedPhotoID: UUID? = nil
     /// 搜索框文本；toolbar 和过滤逻辑共同使用。
     var searchText = ""
 

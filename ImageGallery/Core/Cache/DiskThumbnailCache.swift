@@ -7,7 +7,10 @@ import os
 /// The cache is disposable: failures are treated as misses and corrupt entries
 /// are removed automatically.
 nonisolated final class DiskThumbnailCache: @unchecked Sendable {
-    static let shared = DiskThumbnailCache()
+    static let shared = DiskThumbnailCache(
+        rootDirectory: AppRuntimeEnvironment.storageRoot()?
+            .appendingPathComponent("Caches/Thumbnails/v1", isDirectory: true)
+    )
 
     struct Metrics: Sendable, Equatable {
         let hits: Int

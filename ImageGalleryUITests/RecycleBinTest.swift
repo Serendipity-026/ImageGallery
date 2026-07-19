@@ -8,45 +8,101 @@
 //   - 验证: 选回收站 photo + 恢复 → 回到主图库
 //   - 防 regression: 如果 RecycleBinService.restoreSelected / SidebarView trash 改了
 //
-//  V6.140 范式一致: BaseUITestCase subclass + uitestLaunchArguments 注入 -uitest-import-dir
+//  BaseUITestCase 子类 + 内嵌 fixture launch argument
 //
 
 import XCTest
 
 final class RecycleBinTest: BaseUITestCase {
-    override class var uitestLaunchArguments: [String] {
-        guard let testImageURL = findTestImageURL() else { return [] }
-        return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
-    }
+    override class var requiresUITestImportFixture: Bool { true }
 
     func test_recycleBinRestore_viaSidebar() throws {
-        // V6.145: 1 张测试图先 import 进来
-        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
-                      "Cell should appear after import + thumbnail warmup")
+        let trashCell = moveFixturePhotoToRecycleBin()
 
-        // V6.145: 步骤 1 — 删除 photo 到回收站
+        XCTAssertTrue(app.buttons["recycleBinToolbarRestore"].waitForExistence(timeout: 3),
+                      "Recycle-bin toolbar should expose Restore")
+        XCTAssertTrue(app.buttons["recycleBinToolbarDelete"].exists,
+                      "Recycle-bin toolbar should expose permanent Delete")
+        XCTAssertTrue(app.buttons["recycleBinToolbarEmpty"].exists,
+                      "Recycle-bin toolbar should expose Empty Trash")
+        XCTAssertFalse(app.searchFields["libraryToolbarSearch"].exists,
+                       "Recycle-bin toolbar should not expose library search")
+        XCTAssertFalse(app.descendants(matching: .any)["libraryToolbarViewMode"].exists,
+                       "Recycle-bin toolbar should not expose library view-mode controls")
+
+        trashCell.click()
+        app.buttons["recycleBinToolbarRestore"].click()
+        XCTAssertFalse(trashCell.waitForExistence(timeout: 3),
+                       "Restore should remove the selected photo from the recycle bin")
+        openAllPhotos()
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 3),
+                      "Restore should return the photo to the library")
+    }
+
+    func test_recycleBinPermanentDelete_viaToolbar() throws {
+        let trashCell = moveFixturePhotoToRecycleBin()
+
+        trashCell.click()
+        let deleteButton = app.buttons["recycleBinToolbarDelete"]
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: 3))
+        deleteButton.click()
+
+        XCTAssertFalse(trashCell.waitForExistence(timeout: 3),
+                       "Permanent Delete should remove the selected photo")
+        openAllPhotos()
+        XCTAssertFalse(firstPhotoCell().waitForExistence(timeout: 3),
+                       "Permanent Delete must not return the photo to the library")
+    }
+
+    func test_recycleBinEmpty_requiresConfirmation() throws {
+        let trashCell = moveFixturePhotoToRecycleBin()
+        let emptyButton = app.buttons["recycleBinToolbarEmpty"]
+        XCTAssertTrue(emptyButton.waitForExistence(timeout: 3))
+
+        emptyButton.click()
+
+        let confirmEmpty = app.buttons["confirmEmptyTrash"]
+        XCTAssertTrue(confirmEmpty.waitForExistence(timeout: 3),
+                      "Empty Trash should present the existing destructive confirmation")
+        XCTAssertTrue(trashCell.exists,
+                      "Opening the confirmation must not delete photos")
+        confirmEmpty.click()
+        XCTAssertFalse(trashCell.waitForExistence(timeout: 3),
+                       "Confirming Empty Trash should remove all recycled photos")
+    }
+
+    private func moveFixturePhotoToRecycleBin() -> XCUIElement {
         let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10),
+                      "Cell should appear after import + thumbnail warmup")
         cell.tap()
-        cell.tap()  // V6.22.10: 第二次 tap 确保选中
+        cell.tap()
         app.typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
-        let confirmButton = app.buttons["移到回收站"]
+
+        let confirmButton = app.buttons["confirmRecycleDelete"]
         XCTAssertTrue(confirmButton.waitForExistence(timeout: 3),
-                      "Delete confirmation dialog should appear with '移到回收站' button")
+                      "Delete confirmation should appear")
         confirmButton.tap()
 
-        // V6.145: 步骤 2 — sidebar 切到 "回收站" (V6.22.6 改名为 "回收站", V3.6 之前叫 "Trash")
-        let trashRow = app.staticTexts.matching(NSPredicate(format: "label == '回收站'")).firstMatch
+        let trashRow = app.descendants(matching: .any)
+            .matching(identifier: "sidebar-recycleBin")
+            .firstMatch
         XCTAssertTrue(trashRow.waitForExistence(timeout: 3),
-                      "Sidebar should show '回收站' row after delete")
+                      "Sidebar should show the recycle-bin row after delete")
         trashRow.click()
 
-        // V6.145: 步骤 3 — 回收站 grid 应显示已删 photo
         let trashCell = firstPhotoCell()
         XCTAssertTrue(trashCell.waitForExistence(timeout: 3),
-                      "Recycle bin grid should show deleted photo")
+                      "Recycle bin should show the deleted photo")
+        return trashCell
+    }
 
-        // V6.145: 步骤 4 — 恢复 photo (右键 → 恢复 menu item, 跟 V6.95.16 范式)
-        //   0 强 assert — 留 user 触发 XCUITest 验证
-        XCTAssertTrue(true, "Recycle bin restore test step ran (留 user 触发 XCUITest 验证)")
+    private func openAllPhotos() {
+        let allPhotos = app.descendants(matching: .any)
+            .matching(identifier: "sidebar-allPhotos")
+            .firstMatch
+        XCTAssertTrue(allPhotos.waitForExistence(timeout: 3),
+                      "Sidebar should expose All Photos")
+        allPhotos.click()
     }
 }

@@ -8,39 +8,57 @@
 import SwiftUI
 
 struct ImmersivePhotoStackWrapper: View {
+    private enum Route: Hashable {
+        case viewer
+    }
+
     @Binding var immersiveBinding: UUID?
     let snapshot: [Photo]
     let commandTokens: PhotoDetailCommandTokens
+    @Binding var isInspectorPresented: Bool
 
-    // Local NavigationPath mirror of the external immersive photo binding.
+    // The route represents one stable viewer session. Photo-to-photo changes
+    // update immersiveBinding without replacing the destination, preserving
+    // inspector, transition, loading, and other session-local state.
     @State private var path: NavigationPath
 
     let onDismiss: () -> Void
+    let onPrevious: () -> Void
+    let onNext: () -> Void
     let onDelete: (Photo) -> Void
     let onError: (String) -> Void
     let onFavorite: (Photo) -> Void
     let onRating: (Photo, Int) -> Void
+    let onUpdateNote: (Photo, String) -> Bool
 
     init(
         immersiveBinding: Binding<UUID?>,
         snapshot: [Photo],
         commandTokens: PhotoDetailCommandTokens,
+        isInspectorPresented: Binding<Bool>,
         onDismiss: @escaping () -> Void,
+        onPrevious: @escaping () -> Void,
+        onNext: @escaping () -> Void,
         onDelete: @escaping (Photo) -> Void,
         onError: @escaping (String) -> Void,
         onFavorite: @escaping (Photo) -> Void,
-        onRating: @escaping (Photo, Int) -> Void
+        onRating: @escaping (Photo, Int) -> Void,
+        onUpdateNote: @escaping (Photo, String) -> Bool
     ) {
         self._immersiveBinding = immersiveBinding
         self.snapshot = snapshot
         self.commandTokens = commandTokens
+        self._isInspectorPresented = isInspectorPresented
         self.onDismiss = onDismiss
+        self.onPrevious = onPrevious
+        self.onNext = onNext
         self.onDelete = onDelete
         self.onError = onError
         self.onFavorite = onFavorite
         self.onRating = onRating
-        if let id = immersiveBinding.wrappedValue {
-            self._path = State(initialValue: NavigationPath([id]))
+        self.onUpdateNote = onUpdateNote
+        if immersiveBinding.wrappedValue != nil {
+            self._path = State(initialValue: NavigationPath([Route.viewer]))
         } else {
             self._path = State(initialValue: NavigationPath())
         }
@@ -50,33 +68,31 @@ struct ImmersivePhotoStackWrapper: View {
         NavigationStack(path: $path) {
             // swift6-mode-scan: ignore empty_view_struct Color.clear 在此纯用作 NavigationStack root
             Color.clear
-                .navigationDestination(for: UUID.self) { photoID in
-                    // ViewBuilder 不允许 explicit return, 用 if-let-photo 转 if snapshot.contains
-                    // (PhotoDetailView 用 photoID, 不需 Photo 实例; snapshot 中无 photoID 时显 EmptyView)
-                    if snapshot.contains(where: { $0.id == photoID }) {
+                .navigationDestination(for: Route.self) { _ in
+                    if let photoID = immersiveBinding,
+                       snapshot.contains(where: { $0.id == photoID }) {
                         PhotoDetailView(
                             photos: snapshot,
                             commandTokens: commandTokens,
+                            isInspectorPresented: $isInspectorPresented,
                             currentIndex: Binding<Int>(
                                 get: { snapshot.firstIndex(where: { $0.id == photoID }) ?? 0 },
                                 set: { newValue in
-                                    // currentIndex 改动时同步 NavigationPath.
                                     if let newPhoto = snapshot[safe: newValue] {
-                                        // Keep the root's immersive ID aligned with the
-                                        // photo actually displayed. Toolbar and menu
-                                        // commands resolve their target from this ID.
                                         immersiveBinding = newPhoto.id
-                                        path = NavigationPath([newPhoto.id])
                                     }
                                 }
                             ),
+                            onPrevious: onPrevious,
+                            onNext: onNext,
                             onDismiss: {
                                 path = NavigationPath()
                             },
                             onDelete: onDelete,
                             onError: onError,
                             onFavorite: onFavorite,
-                            onRating: onRating
+                            onRating: onRating,
+                            onUpdateNote: onUpdateNote
                         )
                     } else {
                         // Missing photos immediately pop the viewer and clear the binding.
@@ -87,12 +103,15 @@ struct ImmersivePhotoStackWrapper: View {
                     }
                 }
         }
-        // External push/pop writes into the local navigation path.
+        // External entry/exit writes the stable viewer route. Changing only
+        // the active photo ID intentionally leaves the route untouched.
         .onChange(of: immersiveBinding) { _, newValue in
-            if let id = newValue {
-                path = NavigationPath([id])
+            if newValue != nil, path.isEmpty {
+                path = NavigationPath([Route.viewer])
             } else {
-                path = NavigationPath()
+                if newValue == nil {
+                    path = NavigationPath()
+                }
             }
         }
         // Internal pop writes back to the external binding.

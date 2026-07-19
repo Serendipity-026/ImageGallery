@@ -108,6 +108,7 @@ private struct TestError: LocalizedError {
 
 // MARK: - V6.162 (C21 follow-up): FatalErrorBinding 测试
 
+@MainActor
 extension AppErrorTests {
     // MARK: - FatalErrorBinding.isPresented mutable
 
@@ -147,8 +148,10 @@ extension AppErrorTests {
         let b = FatalErrorBinding(message: "test", recovery: .dismiss({}))
         var c = FatalErrorBinding(message: "test", recovery: .dismiss({}))
         c.isPresented = false
-        #expect(a == b)
-        #expect(a != c)  // isPresented 不同
+        let equalBindings = a == b
+        let differentBindings = a != c
+        #expect(equalBindings)
+        #expect(differentBindings)  // isPresented 不同
     }
 
     // MARK: - V6.163 (C21 follow-up): GalleryError.importLocationUnavailable 5 reason 收口

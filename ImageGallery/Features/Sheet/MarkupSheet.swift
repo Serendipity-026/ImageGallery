@@ -17,7 +17,7 @@ import AppKit
 import SwiftData
 
 // 自定义 NSView 收集鼠标路径 — macOS PencilKit 无 PKCanvasView。
-class MarkupCanvasView: NSView {  // access-scan: ignore nsobject_mainactor_missing AppKit NSView 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效。
+class MarkupCanvasView: NSView {
     var paths: [MarkupPath] = []
     // Redo stack is local to the sheet and not serialized.
      var redoStack: [MarkupPath] = []

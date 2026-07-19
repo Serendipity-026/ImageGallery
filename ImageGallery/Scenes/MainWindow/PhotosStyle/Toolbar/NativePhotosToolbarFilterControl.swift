@@ -8,25 +8,21 @@ struct NativePhotosToolbarFilterControl: View {
     let tags: [Tag]
 
     var body: some View {
-        ControlGroup {
-            Button {
-                showingFilter.toggle()
-            } label: {
-                Label("筛选", systemImage: filterState.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-            }
-            .photosToolbarIconControl()
-            .foregroundStyle(filterState.isActive ? Color.accentColor : .primary)
-            .tint(filterState.isActive ? Color.accentColor : .primary)
-            .popover(isPresented: $showingFilter) {
-                FilterPanelView(
-                    filterState: $filterState,
-                    folders: folders,
-                    tags: tags,
-                    onClose: { showingFilter = false }
-                )
-            }
-            .help(filterState.isActive ? "筛选：\(filterState.activeCount) 项" : "筛选")
+        Button {
+            showingFilter.toggle()
+        } label: {
+            Label(Copy.filter, systemImage: filterState.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .photosToolbarSymbol()
         }
-        .controlSize(.regular)
+        .photosToolbarButtonControl(isActive: filterState.isActive)
+        .popover(isPresented: $showingFilter) {
+            FilterPanelView(
+                filterState: $filterState,
+                folders: folders,
+                tags: tags,
+                onClose: { showingFilter = false }
+            )
+        }
+        .help(filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.filter)
     }
 }

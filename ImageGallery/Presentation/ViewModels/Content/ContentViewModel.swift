@@ -51,6 +51,9 @@ final class ContentViewModel {
     @ObservationIgnored var forwardStack: [SidebarSelection?] = []
     // Suppresses history pushes while goBack/goForward mutate sidebarSelection.
     @ObservationIgnored var isNavigating: Bool = false
+    // SwiftUI delivers sidebarSelection onChange after the launch restore call
+    // returns, so a synchronous isNavigating flag cannot suppress that update.
+    @ObservationIgnored var pendingLaunchRestoredSelection: SidebarSelection? = nil
     var filterState = FilterState()
 
     /// Sidebar column width persisted through settings.

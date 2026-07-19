@@ -96,10 +96,10 @@ struct ContentViewModelStateTests {
 
     @Test func thumbnailSize_canBeAdjusted() {
         let model = Self.isolatedModel()
+        model.grid.thumbnailSize = 50
+        #expect(model.grid.thumbnailSize == 50)
         model.grid.thumbnailSize = 110
         #expect(model.grid.thumbnailSize == 110)
-        model.grid.thumbnailSize = 240
-        #expect(model.grid.thumbnailSize == 240)
     }
 
     @Test func sortOption_canBeSet() {
@@ -169,12 +169,6 @@ struct ContentViewModelStateTests {
         model.viewMode = .list
         #expect(model.settings.viewModeRaw == ViewMode.list.rawValue)
         #expect(model.viewMode == .list)
-    }
-
-    @Test func layoutMode_defaultIsSquareFit() {
-        // V6.12.12: 砍 .square 后 defaultValue = .squareFit
-        let model = Self.isolatedModel()
-        #expect(model.layoutMode == .defaultValue)
     }
 
     @Test func appearanceMode_defaultIsSystem() {

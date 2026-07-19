@@ -58,8 +58,14 @@ final class UserSettings {
     }
 
     /// 缩略图尺寸。
-    var thumbnailSize: Double = 200 {
-        didSet { defaults.set(thumbnailSize, forKey: UserDefaultsKeys.thumbnailSize) }
+    var thumbnailSize: Double = Double(ThumbnailSizingPolicy.defaultSize) {
+        didSet {
+            let clamped = ThumbnailSizingPolicy.clamp(thumbnailSize)
+            if clamped != thumbnailSize {
+                thumbnailSize = clamped
+            }
+            defaults.set(clamped, forKey: UserDefaultsKeys.thumbnailSize)
+        }
     }
 
     /// 侧栏选中项。
@@ -70,11 +76,6 @@ final class UserSettings {
     /// 默认排序选项。
     var sortOption: String = SortOption.filenameAsc.rawValue {
         didSet { defaults.set(sortOption, forKey: UserDefaultsKeys.sortOption) }
-    }
-
-    /// 缩略图布局模式。
-    var thumbnailLayoutMode: Int = ThumbnailLayoutMode.defaultValue.rawValue {
-        didSet { defaults.set(thumbnailLayoutMode, forKey: UserDefaultsKeys.thumbnailLayoutMode) }
     }
 
     /// 侧栏列宽持久化
@@ -242,7 +243,12 @@ final class UserSettings {
             self.appearanceMode = defaults.integer(forKey: UserDefaultsKeys.appearanceMode)
         }
         if defaults.object(forKey: UserDefaultsKeys.thumbnailSize) != nil {
-            self.thumbnailSize = defaults.double(forKey: UserDefaultsKeys.thumbnailSize)
+            let stored = defaults.double(forKey: UserDefaultsKeys.thumbnailSize)
+            let normalized = SettingsMigrationPolicy.normalizedThumbnailSize(stored)
+            self.thumbnailSize = normalized
+            if !stored.isFinite || normalized != stored {
+                defaults.set(normalized, forKey: UserDefaultsKeys.thumbnailSize)
+            }
         }
         if let stored = defaults.string(forKey: UserDefaultsKeys.sidebarSelection) {
             self.sidebarSelection = stored
@@ -252,14 +258,6 @@ final class UserSettings {
             self.sortOption = normalized
             if normalized != stored {
                 defaults.set(normalized, forKey: UserDefaultsKeys.sortOption)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailLayoutMode) != nil {
-            let stored = defaults.integer(forKey: UserDefaultsKeys.thumbnailLayoutMode)
-            let normalized = ThumbnailLayoutMode(rawValue: stored)?.rawValue ?? ThumbnailLayoutMode.defaultValue.rawValue
-            self.thumbnailLayoutMode = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.thumbnailLayoutMode)
             }
         }
         if defaults.object(forKey: UserDefaultsKeys.sidebarColumnWidth) != nil {
@@ -350,6 +348,8 @@ final class UserSettings {
         if defaults.object(forKey: UserDefaultsKeys.detectMissingFiles) != nil {
             self.detectMissingFiles = defaults.bool(forKey: UserDefaultsKeys.detectMissingFiles)
         }
+
+        SettingsMigrationPolicy.removeDeprecatedPreferences(from: defaults)
 
         // Legacy import-location migration: old string URL -> bookmark data.
         if importLocationBookmark == nil,

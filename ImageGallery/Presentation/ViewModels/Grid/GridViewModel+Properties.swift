@@ -11,8 +11,11 @@ import AVFoundation
 extension GridViewModel {
     /// Thumbnail size persisted in shared settings.
     var thumbnailSize: CGFloat {
-        get { CGFloat(settings.thumbnailSize) }
-        set { settings.thumbnailSize = Double(newValue) }
+        get { ThumbnailSizingPolicy.clamp(CGFloat(settings.thumbnailSize)) }
+        set {
+            nativeGridLayoutState.discardPendingZoom()
+            settings.thumbnailSize = Double(ThumbnailSizingPolicy.clamp(newValue))
+        }
     }
     /// Sort option persisted in shared settings.
     var sortOption: SortOption {

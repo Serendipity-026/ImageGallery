@@ -8,7 +8,7 @@
 import AppKit
 
 /// Presents a single-selection option list with accent-highlighted selected rows.
-final class OptionListPopoverController<T: OptionListItem>: NSViewController {  // access-scan: ignore nsobject_mainactor_missing AppKit NSViewController 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效
+final class OptionListPopoverController<T: OptionListItem>: NSViewController {
     /// Called after the user chooses a new option.
     var onSelect: ((T) -> Void)?
 

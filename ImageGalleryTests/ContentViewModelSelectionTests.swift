@@ -88,7 +88,7 @@ struct ContentViewModelSelectionTests {
         model.filterState = FilterState(folders: [UUID()], tags: [], shapes: [.square], minRating: 5)
         // 改 default sort/thumbnail（resetFilters 不应清这些——只清 filters）
         model.grid.sortOption = .fileSizeDesc
-        model.grid.thumbnailSize = 240
+        model.grid.thumbnailSize = 110
 
         model.grid.resetFilters()
 
@@ -97,7 +97,7 @@ struct ContentViewModelSelectionTests {
         #expect(model.filterState == .empty)
         // sort/thumbnail 不应被 reset
         #expect(model.grid.sortOption == .fileSizeDesc)
-        #expect(model.grid.thumbnailSize == 240)
+        #expect(model.grid.thumbnailSize == 110)
     }
 
     // MARK: - goPrev / goNext
@@ -149,6 +149,7 @@ struct ContentViewModelSelectionTests {
         model.grid.goNext()
         // 应选中第 2 张
         #expect(model.grid.selection.singleSelectedID == model.grid.allPhotos[2].id)
+        #expect(model.grid.keyboardFocusedPhotoID == model.grid.allPhotos[2].id)
     }
 
     @Test func keyboardNavigation_fromMultiSelectionUsesLastClickedAnchor() {
@@ -173,6 +174,68 @@ struct ContentViewModelSelectionTests {
         model.grid.goNext()
 
         #expect(model.grid.selection.isEmpty)
+    }
+
+    @Test func immersiveNavigationSynchronizesPhotoSelectionAndReturnAnchor() {
+        let model = makeModelWithPhotos(4)
+        let photos = model.grid.visiblePhotos
+        model.grid.enterImmersive(photos[1])
+
+        model.grid.goNext()
+
+        #expect(model.grid.immersivePhotoID == photos[2].id)
+        #expect(model.grid.keyboardFocusedPhotoID == nil)
+        #expect(model.grid.immersivePhoto?.id == photos[2].id)
+        #expect(model.grid.immersiveIndex == 2)
+        #expect(model.grid.selection.singleSelectedID == photos[2].id)
+        #expect(model.grid.scrollAnchorPhotoID == photos[2].id.uuidString)
+        #expect(model.grid.canPrev)
+        #expect(model.grid.canNext)
+    }
+
+    @Test func everyViewerNavigationEntryPointUsesTheSameActivePhotoState() {
+        let model = makeModelWithPhotos(3)
+        let photos = model.grid.visiblePhotos
+        model.grid.enterImmersive(photos[1])
+
+        model.grid.goPrev()
+        #expect(model.grid.immersivePhotoID == photos[0].id)
+        #expect(model.grid.selection.singleSelectedID == photos[0].id)
+        #expect(!model.grid.canPrev)
+
+        model.grid.goNext()
+        #expect(model.grid.immersivePhotoID == photos[1].id)
+        #expect(model.grid.selection.singleSelectedID == photos[1].id)
+    }
+
+    @Test func viewerNavigationRemainsSynchronizedAcrossOneHundredTransitions() {
+        let model = makeModelWithPhotos(3)
+        let photos = model.grid.visiblePhotos
+        model.grid.enterImmersive(photos[1])
+
+        for _ in 0..<50 {
+            model.grid.goNext()
+            #expect(model.grid.immersivePhotoID == photos[2].id)
+            #expect(model.grid.selection.singleSelectedID == photos[2].id)
+            model.grid.goPrev()
+            #expect(model.grid.immersivePhotoID == photos[1].id)
+            #expect(model.grid.selection.singleSelectedID == photos[1].id)
+        }
+
+        #expect(model.grid.immersiveIndex == 1)
+        #expect(model.grid.scrollAnchorPhotoID == photos[1].id.uuidString)
+    }
+
+    @Test func exitingViewerPreservesTheDisplayedPhotoForGridReturn() {
+        let model = makeModelWithPhotos(3)
+        let photo = model.grid.visiblePhotos[2]
+        model.grid.enterImmersive(photo)
+
+        model.grid.exitImmersive()
+
+        #expect(model.grid.immersivePhotoID == nil)
+        #expect(model.grid.selection.singleSelectedID == photo.id)
+        #expect(model.grid.scrollAnchorPhotoID == photo.id.uuidString)
     }
 
     // MARK: - handleDelete
@@ -224,11 +287,11 @@ struct ContentViewModelSelectionTests {
 
     @Test func resetThumbnailSize_restoresStoredDefault() {
         // V6.79: 简化 thumbnailSize — 删 liveThumbnailSize 中间层 (V6.14.8 设计)
-        //   ⌘0 resetThumbnailSize() 现在直接设回 ThumbnailDensity.medium.size (200)
+        //   ⌘0 resetThumbnailSize() 设回 ThumbnailDensity.medium.size (200)
         //   不再需要 stored/live 分离 — toolbar slider 改 stored (持久化), Settings 入口已删
         let model = Self.isolatedModel()
-        model.grid.thumbnailSize = 110  // 改 stored (V6.79 行为)
-        model.grid.resetThumbnailSize()  // ⌘0 设回默认 200
+        model.grid.thumbnailSize = 50
+        model.grid.resetThumbnailSize()
         #expect(model.grid.thumbnailSize == 200, "⌘0 应设回 ThumbnailDensity.medium.size (200)")
     }
 

@@ -147,7 +147,7 @@ struct PhotosThumbnailCell: View {
     }
 
     private var accessibilityHint: String {
-        let availability = isUnavailable ? "原片不可用，" : ""
+        let availability = isUnavailable ? Copy.a11yPhotoUnavailable + "，" : ""
         return "\(photo.width) × \(photo.height)，\(availability)\(Copy.a11yThumbnailCellHint)"
     }
 
@@ -157,7 +157,7 @@ struct PhotosThumbnailCell: View {
             .foregroundStyle(.white)
             .padding(5)
             .background(.orange.opacity(0.9), in: Circle())
-            .accessibilityLabel("原片不可用")
+            .accessibilityLabel(Copy.a11yPhotoUnavailable)
     }
 }
 

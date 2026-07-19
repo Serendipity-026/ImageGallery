@@ -7,7 +7,7 @@
 //  - V1 schema versionIdentifier 合法
 //  - V1 models 列表包含 Photo / Folder / Tag
 //  - MigrationPlan schemas 列表包含 V1
-//  - MigrationPlan stages 为空（V1 是 baseline）
+//  - V2 release contract freezes the current persistent-model surface
 //
 
 import Testing
@@ -64,5 +64,46 @@ struct ImageGallerySchemaTests {
         let schema = Schema(versionedSchema: ImageGallerySchemaV1.self)
         // Schema 实例非 nil 即通过（无 Equatable conformance）
         let _: Any = schema  // 编译器保证 schema 是有效实例
+    }
+
+    // MARK: - Current release freeze contract
+
+    @Test func v2IsTheExplicitFrozenRuntimeSchema() {
+        #expect(ImageGallerySchemaV2.versionIdentifier == ImageGallerySchemaContract.latestVersion)
+        #expect(ImageGallerySchemaContract.v2Entities.map(\.name) == [
+            "Photo", "Folder", "Tag", "SmartFolder"
+        ])
+        #expect(ImageGallerySchemaContract.v2Entities.allSatisfy {
+            !$0.storedProperties.isEmpty
+        })
+    }
+
+    @Test func v2ContractCapturesCurrentStoredFieldsNotComputedFields() throws {
+        let photo = try #require(ImageGallerySchemaContract.v2Entities.first { $0.name == "Photo" })
+        #expect(photo.storedProperties.contains("markupData"))
+        #expect(photo.storedProperties.contains("rating"))
+        #expect(!photo.storedProperties.contains("isFavoriteComputed"))
+        #expect(!photo.storedProperties.contains("isInTrash"))
+    }
+
+    @Test func migrationPlanCanOpenTheFrozenV2Schema() throws {
+        let schema = Schema(versionedSchema: ImageGallerySchemaV2.self)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: ImageGalleryMigrationPlan.self,
+            configurations: configuration
+        )
+        let _: Any = container
+    }
+
+    @Test func nextVersionPolicyRequiresSnapshotAndFixtureCoverage() {
+        #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.count == 4)
+        #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.contains {
+            $0.contains("distinct VersionedSchema snapshot")
+        })
+        #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.contains {
+            $0.contains("persistent-store migration fixtures")
+        })
     }
 }

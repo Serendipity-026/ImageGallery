@@ -69,7 +69,6 @@ struct UserSettingsTests {
         #expect(settings.thumbnailSize == 200.0)
         #expect(settings.sidebarSelection == "all")
         #expect(settings.sortOption == SortOption.filenameAsc.rawValue)
-        #expect(settings.thumbnailLayoutMode == ThumbnailLayoutMode.defaultValue.rawValue)
         #expect(settings.sidebarColumnWidth == 220.0)
         #expect(settings.detailColumnWidth == 360.0)
         #expect(settings.scrollAnchorPhotoID == nil)
@@ -90,7 +89,7 @@ struct UserSettingsTests {
         #expect(settings.showSidebar == false, "showSidebar 应读 UserDefaults")
         #expect(settings.showDetail == true, "showDetail 应读 UserDefaults")
         #expect(settings.accentColorID == AccentColor.purple.rawValue, "accentColorID 应读 UserDefaults")
-        #expect(settings.thumbnailSize == 150.0, "thumbnailSize 应读 UserDefaults")
+        #expect(settings.thumbnailSize == 110.0, "历史 thumbnailSize 应迁移到最近的支持档位")
         #expect(settings.scrollAnchorPhotoID == "uuid-12345", "scrollAnchorPhotoID 应读 UserDefaults")
     }
 
@@ -99,7 +98,6 @@ struct UserSettingsTests {
         let defaults = Self.isolatedDefaults
         defaults.set("invalid-view", forKey: UserDefaultsKeys.viewModeRaw)
         defaults.set("invalid-sort", forKey: UserDefaultsKeys.sortOption)
-        defaults.set(999, forKey: UserDefaultsKeys.thumbnailLayoutMode)
         defaults.set(999, forKey: UserDefaultsKeys.thumbnailCacheQuality)
         defaults.set("invalid-time-source", forKey: UserDefaultsKeys.defaultTimeSource)
 
@@ -107,14 +105,12 @@ struct UserSettingsTests {
 
         #expect(settings.viewModeRaw == ViewMode.grid.rawValue)
         #expect(settings.sortOption == SortOption.defaultValue.rawValue)
-        #expect(settings.thumbnailLayoutMode == ThumbnailLayoutMode.defaultValue.rawValue)
         #expect(settings.thumbnailCacheQuality == ThumbnailCacheQuality.defaultValue.rawValue)
         #expect(settings.defaultTimeSource == DefaultTimeSource.defaultValue.rawValue)
         #expect(defaults.string(forKey: UserDefaultsKeys.viewModeRaw) == ViewMode.grid.rawValue)
         #expect(defaults.string(forKey: UserDefaultsKeys.sortOption) == SortOption.defaultValue.rawValue)
-        #expect(defaults.integer(forKey: UserDefaultsKeys.thumbnailLayoutMode) == ThumbnailLayoutMode.defaultValue.rawValue)
         #expect(defaults.integer(forKey: UserDefaultsKeys.thumbnailCacheQuality) == ThumbnailCacheQuality.defaultValue.rawValue)
-        #expect(defaults.string(forKey: UserDefaultsKeys.defaultTimeSource) == DefaultTimeSource.defaultValue.rawValue)
+        #expect(defaults.object(forKey: UserDefaultsKeys.defaultTimeSource) == nil)
     }
 
     @Test func init_withEmptyScrollAnchorString_treatsAsNil() {
@@ -155,7 +151,6 @@ struct UserSettingsTests {
         settings.thumbnailSize = 250.0
         settings.sidebarSelection = "folder:xxx"
         settings.sortOption = SortOption.fileSizeDesc.rawValue
-        settings.thumbnailLayoutMode = ThumbnailLayoutMode.squareFit.rawValue
         settings.sidebarColumnWidth = 300.0
         settings.detailColumnWidth = 500.0
 
@@ -171,7 +166,6 @@ struct UserSettingsTests {
         #expect(settings.thumbnailSize == 200.0)
         #expect(settings.sidebarSelection == "all")
         #expect(settings.sortOption == SortOption.filenameAsc.rawValue)
-        #expect(settings.thumbnailLayoutMode == ThumbnailLayoutMode.defaultValue.rawValue)
         #expect(settings.sidebarColumnWidth == 220.0)
         #expect(settings.detailColumnWidth == 360.0)
     }
@@ -219,10 +213,10 @@ struct UserSettingsTests {
         #expect(settings.defaultImportLocation == "file:///Users/x/Photos")
     }
 
-    @Test func deprecatedDoubleClickAction_isIgnoredByUserSettings() {
+    @Test func deprecatedDoubleClickAction_isRemovedByMigration() {
         Self.isolatedDefaults.set("legacyPreview", forKey: UserDefaultsKeys.deprecatedDoubleClickAction)
         _ = UserSettings(defaults: Self.isolatedDefaults)
-        #expect(Self.isolatedDefaults.string(forKey: UserDefaultsKeys.deprecatedDoubleClickAction) == "legacyPreview")
+        #expect(Self.isolatedDefaults.object(forKey: UserDefaultsKeys.deprecatedDoubleClickAction) == nil)
     }
 
     @Test func appViewMode_typedWrapperRoundtripsThroughRawValue() {

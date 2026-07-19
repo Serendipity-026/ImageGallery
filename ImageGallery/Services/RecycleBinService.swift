@@ -380,9 +380,9 @@ private enum PermanentDeletionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsavedSelectedPhoto:
-            return "所选照片仍有未保存的修改，无法安全永久删除。"
+            return Copy.permanentDeletionUnsavedPhoto
         case .missingSelectedPhoto:
-            return "所选照片已不在数据库中，无法安全永久删除。"
+            return Copy.permanentDeletionMissingPhoto
         }
     }
 }

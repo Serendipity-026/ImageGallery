@@ -12,7 +12,8 @@
 //     onDelete: @escaping (Photo) -> Void,
 //     onError: @escaping (String) -> Void,
 //     onFavorite: @escaping (Photo) -> Void,
-//     onRating: @escaping (Photo, Int) -> Void
+//     onRating: @escaping (Photo, Int) -> Void,
+//     onUpdateNote: @escaping (Photo, String) -> Bool
 //   )
 //
 //  页面分层 (photoViewerCanvas ZStack 7 层):
@@ -20,7 +21,7 @@
 //   2. ZoomablePhotoView (大图 + 手势)
 //   3. PhotoNavigationOverlay (左右 chevron)
 //   4. PhotoDetailToolbarView (顶部 macOS toolbar)
-//   5. PhotoInfoInspectorView (右侧 Inspector, 条件渲染)
+//   5. PhotoInfoInspectorView (content-scoped native split column)
 //   6. PhotoBottomCounterView (底部 "3/47" chip, 默认隐藏)
 //   7. PhotoDetailKeyboardHandler (.focusable 焦点宿主)
 //
@@ -32,15 +33,19 @@ import SwiftUI
 struct PhotoDetailView: View {
     let photos: [Photo]
     let commandTokens: PhotoDetailCommandTokens
+    @Binding var isInspectorPresented: Bool
     @Binding var currentIndex: Int
+    let onPrevious: () -> Void
+    let onNext: () -> Void
     let onDismiss: () -> Void
     let onDelete: (Photo) -> Void
     let onError: (String) -> Void
     let onFavorite: (Photo) -> Void
     let onRating: (Photo, Int) -> Void
+    let onUpdateNote: (Photo, String) -> Bool
 
     @State private var viewModel: PhotoDetailViewModel
-    @State private var inspectorWidth: CGFloat = 300
+    @State private var isInspectorTextEditing = false
     // Entry fade respects Reduce Motion.
     @State private var entranceOpacity: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,32 +53,49 @@ struct PhotoDetailView: View {
     init(
         photos: [Photo],
         commandTokens: PhotoDetailCommandTokens = PhotoDetailCommandTokens(),
+        isInspectorPresented: Binding<Bool> = .constant(false),
         currentIndex: Binding<Int>,
+        onPrevious: @escaping () -> Void,
+        onNext: @escaping () -> Void,
         onDismiss: @escaping () -> Void,
         onDelete: @escaping (Photo) -> Void,
         onError: @escaping (String) -> Void,
         onFavorite: @escaping (Photo) -> Void,
-        onRating: @escaping (Photo, Int) -> Void
+        onRating: @escaping (Photo, Int) -> Void,
+        onUpdateNote: @escaping (Photo, String) -> Bool
     ) {
         self.photos = photos
         self.commandTokens = commandTokens
+        self._isInspectorPresented = isInspectorPresented
         self._currentIndex = currentIndex
+        self.onPrevious = onPrevious
+        self.onNext = onNext
         self.onDismiss = onDismiss
         self.onDelete = onDelete
         self.onError = onError
         self.onFavorite = onFavorite
         self.onRating = onRating
+        self.onUpdateNote = onUpdateNote
         self._viewModel = State(initialValue: PhotoDetailViewModel(photos: photos))
     }
 
     var body: some View {
         photoViewerCanvas
+            // Stable UI-test/VoiceOver landmark for the viewer presentation.
+            // This is intentionally a container identifier; photo controls keep
+            // their own accessibility semantics.
+            .accessibilityIdentifier("photoViewer")
+            .navigationBarBackButtonHidden(true)
             .opacity(entranceOpacity)
             .onAppear {
-                if reduceMotion {
+                PerformanceSignposts.viewerPresented()
+                if AccessibilityDisplayPreferencePolicy.shouldReduceMotion(
+                    environmentValue: reduceMotion,
+                    sharedValue: reduceMotionOverride
+                ) {
                     entranceOpacity = 1
                 } else {
-                    withAnimation(.easeOut(duration: 0.22)) {
+                    withAnimation(Animations.quick) {
                         entranceOpacity = 1
                     }
                 }
@@ -110,9 +132,11 @@ struct PhotoDetailView: View {
             }
             .onAppear {
                 viewModel.currentIndex = currentIndex
-                viewModel.setupSwipeMonitor()
+                isInspectorPresented = viewModel.isInspectorOpen
+                viewModel.setupSwipeMonitor(onPrevious: goPrev, onNext: goNext)
             }
             .onDisappear {
+                isInspectorPresented = false
                 viewModel.teardownSwipeMonitor()
                 viewModel.cancelBottomChromeTask()
                 viewModel.cancelPrefetch()
@@ -131,6 +155,9 @@ struct PhotoDetailView: View {
             // Briefly reveal bottom chrome after photo changes.
             .onChange(of: viewModel.currentPhotoID) { _, _ in
                 showBottomChromeTransiently()
+            }
+            .onChange(of: viewModel.isInspectorOpen) { _, isOpen in
+                isInspectorPresented = isOpen
             }
     }
 
@@ -158,7 +185,7 @@ struct PhotoDetailView: View {
                 onRetry: { viewModel.retryNonce &+= 1 }
             )
             // Trackpad-style horizontal swipe changes photos only while zoom is fit.
-            .gesture(
+            .simultaneousGesture(
                 DragGesture(minimumDistance: 80)
                     .onEnded { value in
                         // 水平方向主导: |horizontal| > |vertical| 才算 swipe
@@ -206,6 +233,7 @@ struct PhotoDetailView: View {
             // 7. 键盘焦点宿主
             PhotoDetailKeyboardHandler(
                 viewModel: viewModel,
+                isTextInputActive: isInspectorTextEditing,
                 onPrev: goPrev,
                 onNext: goNext,
                 onDismiss: onDismiss,
@@ -216,7 +244,7 @@ struct PhotoDetailView: View {
         }
         .contextMenu {
             Button {
-                withAnimation(Animations.standard) {
+                withAnimation(reduceMotion ? nil : Animations.standard) {
                     viewModel.resetZoom()
                 }
             } label: {
@@ -224,7 +252,7 @@ struct PhotoDetailView: View {
             }
 
             Button {
-                withAnimation(Animations.standard) {
+                withAnimation(reduceMotion ? nil : Animations.standard) {
                     viewModel.actualSize()
                 }
             } label: {
@@ -234,7 +262,7 @@ struct PhotoDetailView: View {
             Divider()
 
             Button {
-                withAnimation(Animations.standard) {
+                withAnimation(reduceMotion ? nil : Animations.standard) {
                     viewModel.zoomIn()
                 }
             } label: {
@@ -242,7 +270,7 @@ struct PhotoDetailView: View {
             }
 
             Button {
-                withAnimation(Animations.standard) {
+                withAnimation(reduceMotion ? nil : Animations.standard) {
                     viewModel.zoomOut()
                 }
             } label: {
@@ -281,38 +309,43 @@ struct PhotoDetailView: View {
 
     @ViewBuilder
     private var photoViewerCanvas: some View {
-        // Split inspector beside the image so it never overlays the photo.
-        HStack(spacing: 0) {
+        HSplitView {
             imageStack
+                .frame(minWidth: LayoutMetrics.mainContentMinWidth)
+
             if viewModel.isInspectorOpen {
                 PhotoInfoInspectorView(
                     photo: viewModel.currentPhoto,
-                    width: $inspectorWidth,
+                    isEditingText: $isInspectorTextEditing,
+                    onUpdateNote: onUpdateNote,
                     onClose: { viewModel.isInspectorOpen = false }
                 )
-                .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+                .frame(
+                    minWidth: PhotoInfoInspectorMetrics.minimumWidth,
+                    idealWidth: PhotoInfoInspectorMetrics.idealWidth,
+                    maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
+                    maxHeight: .infinity
+                )
+                .background(Color(nsColor: .windowBackgroundColor))
             }
         }
-        .animation(reduceMotion ? nil : Animations.standard, value: viewModel.isInspectorOpen)
     }
 
     // MARK: - Actions
 
     private func goPrev() {
-        // Caller binding remains the source of truth for currentIndex.
         guard viewModel.canPrev else { return }
-        withAnimation(Animations.quick) {
-            viewModel.goPrev()
-            currentIndex = viewModel.currentIndex
+        withAnimation(reduceMotion ? nil : Animations.quick) {
+            viewModel.preparePreviousTransition()
+            onPrevious()
         }
     }
 
     private func goNext() {
-        // Caller binding remains the source of truth for currentIndex.
         guard viewModel.canNext else { return }
-        withAnimation(Animations.quick) {
-            viewModel.goNext()
-            currentIndex = viewModel.currentIndex
+        withAnimation(reduceMotion ? nil : Animations.quick) {
+            viewModel.prepareNextTransition()
+            onNext()
         }
     }
 

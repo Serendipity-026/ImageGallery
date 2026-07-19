@@ -61,13 +61,21 @@ extension View {
         allTags: [Tag],
         smartFolders: [SmartFolder]
     ) -> some View {
-        let photoSnapshot = PhotoMetadataSnapshot(photos: allPhotos)
+        let snapshotSignpost = PerformanceSignposts.beginPhotoIdentitySnapshotBuild()
+        let photoSnapshot = PhotoIdentitySnapshot(photos: allPhotos)
+        PerformanceSignposts.endPhotoIdentitySnapshotBuild(snapshotSignpost)
         return self
             .onChange(of: photoSnapshot) { _, _ in
-                // `Photo` is a reference model.  Observe a value snapshot so
-                // rating/tag/trash edits invalidate caches even when the
-                // `[Photo]` array keeps the same object identities.
+                // Query membership is observed by stable identity. In-place
+                // metadata edits use the explicit `invalidatePhotoData()`
+                // contract at their mutation boundary, avoiding a full deep
+                // copy of every photo on each root-view evaluation.
                 Self.syncGridCache(model: model, allPhotos: allPhotos)
+                if AppRuntimeEnvironment.shouldOpenUITestFixtureViewer(),
+                   model.grid.immersivePhotoID == nil,
+                   let firstPhoto = model.grid.visiblePhotos.first {
+                    model.grid.enterImmersive(firstPhoto)
+                }
             }
             .onChange(of: folders) { _, new in
                 Self.syncGridCache(model: model, folders: new)
@@ -81,56 +89,10 @@ extension View {
     }
 }
 
-/// Value snapshot for the fields read by filtering, sorting, searching, and
-/// sidebar statistics. It is evaluated only when the root SwiftData view is
-/// updated, rather than on every `visiblePhotos` read.
-private struct PhotoMetadataSnapshot: Equatable {
-    private struct Item: Equatable {
-        struct Tag: Equatable {
-            let id: UUID
-            let name: String
-        }
-
-        let id: UUID
-        let filename: String
-        let fileURL: URL
-        let importedAt: Date
-        let fileSize: Int64
-        let width: Int
-        let height: Int
-        let note: String
-        let folderID: UUID?
-        let folderName: String?
-        let tags: [Tag]
-        let fileHash: String?
-        let sortOrder: Int
-        let rating: Int
-        let trashedAt: Date?
-
-        init(photo: Photo) {
-            id = photo.id
-            filename = photo.filename
-            fileURL = photo.fileURL
-            importedAt = photo.importedAt
-            fileSize = photo.fileSize
-            width = photo.width
-            height = photo.height
-            note = photo.note
-            folderID = photo.folder?.id
-            folderName = photo.folder?.name
-            tags = photo.tags
-                .map { Tag(id: $0.id, name: $0.name) }
-                .sorted { $0.id.uuidString < $1.id.uuidString }
-            fileHash = photo.fileHash
-            sortOrder = photo.sortOrder
-            rating = photo.rating
-            trashedAt = photo.trashedAt
-        }
-    }
-
-    private let items: [Item]
+private struct PhotoIdentitySnapshot: Equatable {
+    private let ids: [UUID]
 
     init(photos: [Photo]) {
-        items = photos.map(Item.init)
+        ids = photos.map(\.id)
     }
 }

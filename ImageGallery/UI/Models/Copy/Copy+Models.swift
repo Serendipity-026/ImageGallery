@@ -46,11 +46,12 @@ extension Copy {
         String.localizedStringWithFormat(String(localized: "trashRetentionDays", defaultValue: "%lld 天"), days)
     }
 
-    // ThumbnailLayoutMode — 缩略图布局 2 个 case
+    // ViewMode — 网格/列表显示名
     static let layoutModeSquareFit = String(localized: "layoutModeSquareFit", defaultValue: "网格")
     static let layoutModeList = String(localized: "layoutModeList", defaultValue: "列表")
 
-    // ThumbnailDensity — 缩略图密度 4 档
+    // ThumbnailDensity — 缩略图密度 5 档
+    static let thumbnailDensityMinimum = String(localized: "thumbnailDensityMinimum", defaultValue: "最小")
     static let thumbnailDensityCompact = String(localized: "thumbnailDensityCompact", defaultValue: "极小")
     static let thumbnailDensitySmall = String(localized: "thumbnailDensitySmall", defaultValue: "小")
     static let thumbnailDensityMedium = String(localized: "thumbnailDensityMedium", defaultValue: "中")

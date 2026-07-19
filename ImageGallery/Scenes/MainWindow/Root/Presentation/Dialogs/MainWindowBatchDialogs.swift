@@ -99,6 +99,7 @@ private extension View {
                 isPresented: configuration.showingEmptyTrash
             ) {
                 Button(Copy.empty, role: .destructive, action: configuration.confirmEmptyTrash)
+                    .accessibilityIdentifier("confirmEmptyTrash")
                 Button(Copy.cancel, role: .cancel) {}
             } message: {
                 Text(Copy.emptyRecycleBinConfirm)

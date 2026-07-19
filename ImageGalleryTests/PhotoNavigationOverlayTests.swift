@@ -1,0 +1,52 @@
+import Foundation
+import Testing
+@testable import ImageGallery
+
+@Suite("Viewer navigation overlay")
+@MainActor
+struct PhotoNavigationOverlayTests {
+    @Test func usesCompactNonIntrusiveMetrics() {
+        #expect(PhotoNavigationOverlayMetrics.controlSize == 36)
+        #expect(PhotoNavigationOverlayMetrics.controlSize < 56)
+        #expect(PhotoNavigationOverlayMetrics.iconSize == 13)
+    }
+
+    @Test func endpointAvailabilityRemovesMisleadingActions() {
+        let photos = (0..<3).map { index in
+            Photo(
+                filename: "\(index).jpg",
+                fileURL: URL(fileURLWithPath: "/tmp/np404-\(index).jpg"),
+                fileSize: 1,
+                width: 100,
+                height: 100
+            )
+        }
+        let viewModel = PhotoDetailViewModel(photos: photos)
+
+        viewModel.currentIndex = 0
+        #expect(!viewModel.canPrev)
+        #expect(viewModel.canNext)
+
+        viewModel.currentIndex = 1
+        #expect(viewModel.canPrev)
+        #expect(viewModel.canNext)
+
+        viewModel.currentIndex = 2
+        #expect(viewModel.canPrev)
+        #expect(!viewModel.canNext)
+    }
+
+    @Test func singlePhotoExposesNoNavigationActions() {
+        let photo = Photo(
+            filename: "only.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/np404-only.jpg"),
+            fileSize: 1,
+            width: 100,
+            height: 100
+        )
+        let viewModel = PhotoDetailViewModel(photos: [photo])
+
+        #expect(!viewModel.canPrev)
+        #expect(!viewModel.canNext)
+    }
+}

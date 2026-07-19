@@ -25,6 +25,7 @@ extension Copy {
     static let copyAction = String(localized: "copyAction", defaultValue: "复制")
     static let copyFilename = String(localized: "copyFilename", defaultValue: "复制文件名")
     static let revealInFinder = String(localized: "revealInFinder", defaultValue: "在 Finder 中显示")
+    static let relinkOriginalPhoto = String(localized: "relinkOriginalPhoto", defaultValue: "重新定位原片…")
     /// 评分——分组标题
     static let ratingCategory = String(localized: "ratingCategory", defaultValue: "评分")
     /// 评分——"N 星" 标签

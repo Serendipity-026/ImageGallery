@@ -74,6 +74,25 @@ struct ContentViewModelMiscTests {
         #expect(model.serializeSelection(.recentlyDeleted) == "recentlyDeleted")
     }
 
+    @Test func persistSelection_writesRestorableNavigationKey() {
+        let model = Self.isolatedModel()
+
+        let key = model.persistSelection(.recentlyDeleted)
+
+        #expect(key == "recentlyDeleted")
+        #expect(model.settings.sidebarSelection == "recentlyDeleted")
+    }
+
+    @Test func launchRestoredSelection_doesNotPolluteBackHistory() {
+        let model = Self.isolatedModel()
+
+        model.applyLaunchRestoredSelection(.recentlyDeleted)
+
+        #expect(model.sidebarSelection == .recentlyDeleted)
+        #expect(model.shouldRecordSidebarHistoryChange(.recentlyDeleted) == false)
+        #expect(model.shouldRecordSidebarHistoryChange(.all) == true)
+    }
+
     @Test func serializeSelection_folder_returnsFolderPrefixedUUID() {
         let model = Self.isolatedModel()
         let folder = Folder(name: "Vacation")

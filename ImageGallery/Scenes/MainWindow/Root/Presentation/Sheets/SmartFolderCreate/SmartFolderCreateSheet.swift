@@ -113,7 +113,7 @@ struct SmartFolderCreateSheet: View {
         }
         .padding(Spacing.xl)
         .frame(width: 480, height: 420)
-        .accessibilityLabel("创建智能文件夹")
+        .accessibilityLabel(Copy.a11yCreateSmartFolder)
     }
 
     private func saveIfValid() {

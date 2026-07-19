@@ -10,18 +10,24 @@ import SwiftUI
 
 extension ContentView {
     var bodyContent: some View {
-        ZStack {
-            mainLayout
+        let mode = mainWindowMode
+        return ZStack {
+            mainLayout(mode: mode)
             .environment(\.dynamicTypeSize, (FontScale(rawValue: model.settings.fontScale) ?? .default).dynamicTypeSize)
-            .navigationTitle(windowTitle)
+            .navigationTitle(mode.title)
             .toolbarTitleDisplayMode(.inline)
-            .preferredColorScheme(model.appearanceMode.colorScheme)
             .contentBodyModifiers(makeMainWindowModifierConfiguration())
         }
     }
 
-    private var windowTitle: String {
-        guard model.grid.immersivePhotoID != nil else { return model.grid.currentViewTitle }
-        return "照片 \(model.grid.immersiveIndex + 1) / \(model.grid.visiblePhotos.count)"
+    var mainWindowMode: MainWindowMode {
+        MainWindowMode.resolve(
+            sidebarSelection: model.sidebarSelection,
+            libraryTitle: model.grid.currentViewTitle,
+            immersivePhotoID: model.grid.immersivePhotoID,
+            immersiveDateText: model.grid.immersivePhoto?.importedAt.formatted(date: .abbreviated, time: .omitted),
+            immersiveIndex: model.grid.immersiveIndex,
+            visiblePhotoCount: model.grid.visiblePhotos.count
+        )
     }
 }

@@ -12,6 +12,22 @@ import os
 enum AppRuntimeEnvironment {
     nonisolated private static let maximumUITestFixtureSize = 1_024 * 1_024
 
+    /// Unit tests are hosted inside ImageGallery.app, so the app entry point is
+    /// initialized before the test bundle starts running. Detect that host
+    /// process and keep it away from the developer's persistent library.
+    nonisolated static func isUnitTesting() -> Bool {
+        #if DEBUG
+        // XCUIApplication can inherit XCTest session variables from its runner.
+        // The explicit UI-test contract must win over those ambient values.
+        guard !isUITestLaunchRequested() else { return false }
+        let environment = ProcessInfo.processInfo.environment
+        return environment["XCTestConfigurationFilePath"] != nil ||
+            environment["XCTestSessionIdentifier"] != nil
+        #else
+        return false
+        #endif
+    }
+
     nonisolated static func isUITestLaunchRequested() -> Bool {
         #if DEBUG
         return ProcessInfo.processInfo.environment["IMAGEGALLERY_UI_TEST"] == "1"
@@ -35,12 +51,96 @@ enum AppRuntimeEnvironment {
         #endif
     }
 
+    nonisolated static func isTesting() -> Bool {
+        isUnitTesting() || isUITesting()
+    }
+
+    nonisolated static func isPerformanceFixtureLaunch() -> Bool {
+        ProcessInfo.processInfo.environment["IMAGEGALLERY_PERFORMANCE_FIXTURE"] == "1" &&
+            validPerformanceStorageRoot() != nil &&
+            performanceDefaultsSuiteName() != nil
+    }
+
+    nonisolated static func performanceFixtureRequest() -> (action: String, count: Int, seed: UInt64)? {
+        guard isPerformanceFixtureLaunch(),
+              let action = argumentValue(for: "-performance-fixture-action"),
+              ["prepare", "verify"].contains(action),
+              let countValue = argumentValue(for: "-performance-fixture-count"),
+              let count = Int(countValue),
+              let seedValue = argumentValue(for: "-performance-fixture-seed"),
+              let seed = UInt64(seedValue) else { return nil }
+        return (action, count, seed)
+    }
+
+    /// Accepts an aggregate-metrics destination only inside the validated
+    /// performance fixture root. Normal launches and arbitrary paths are
+    /// rejected so profiling cannot become a general-purpose file writer.
+    nonisolated static func performanceMetricsFileURL() -> URL? {
+        guard isPerformanceFixtureLaunch(),
+              let root = validPerformanceStorageRoot(),
+              let path = argumentValue(for: "-performance-metrics-file"),
+              path.hasPrefix("/") else { return nil }
+        let candidate = URL(fileURLWithPath: path, isDirectory: false)
+            .standardizedFileURL
+        let metricsDirectory = root
+            .appendingPathComponent("Metrics", isDirectory: true)
+            .standardizedFileURL
+        guard candidate.pathExtension == "json",
+              candidate.deletingLastPathComponent() == metricsDirectory else { return nil }
+        return candidate
+    }
+
+    nonisolated static func uiTestAppearanceOverride() -> AppearanceMode? {
+        guard isUITesting(),
+              let value = argumentValue(for: "-uitest-appearance") else { return nil }
+        switch value {
+        case "light": return .light
+        case "dark": return .dark
+        default: return nil
+        }
+    }
+
+    nonisolated static func uiTestReduceMotionOverride() -> Bool? {
+        uiTestBooleanOverride(for: "-uitest-reduce-motion")
+    }
+
+    nonisolated static func uiTestIncreaseContrastOverride() -> Bool? {
+        uiTestBooleanOverride(for: "-uitest-increase-contrast")
+    }
+
+    nonisolated private static func uiTestBooleanOverride(for flag: String) -> Bool? {
+        guard isUITesting(), let value = argumentValue(for: flag)?.lowercased() else { return nil }
+        switch value {
+        case "1", "true", "yes": return true
+        case "0", "false", "no": return false
+        default: return nil
+        }
+    }
+
+    nonisolated static func shouldRunStartupRecovery() -> Bool {
+        !isUnitTesting()
+    }
+
+    nonisolated static func shouldRunMainWindowStartupEffects() -> Bool {
+        !isUnitTesting()
+    }
+
     nonisolated static func storageRoot() -> URL? {
+        if isPerformanceFixtureLaunch() { return validPerformanceStorageRoot() }
         guard isUITesting() else { return nil }
         return validTestStorageRoot()
     }
 
     nonisolated static func userDefaults() -> UserDefaults {
+        if isPerformanceFixtureLaunch(),
+           let suiteName = performanceDefaultsSuiteName(),
+           let defaults = UserDefaults(suiteName: suiteName) {
+            return defaults
+        }
+        if isUnitTesting(),
+           let defaults = UserDefaults(suiteName: unitTestDefaultsSuiteName()) {
+            return defaults
+        }
         guard isUITesting(),
               let suiteName = argumentValue(for: "-uitest-defaults-suite"),
               !suiteName.isEmpty,
@@ -51,9 +151,17 @@ enum AppRuntimeEnvironment {
     }
 
     nonisolated static func modelConfiguration() -> ModelConfiguration {
+        if isUnitTesting() {
+            return ModelConfiguration(
+                "ImageGalleryUnitTestHost",
+                isStoredInMemoryOnly: true,
+                groupContainer: .none,
+                cloudKitDatabase: .none
+            )
+        }
         guard let storageRoot = storageRoot() else { return ModelConfiguration() }
 
-        Logger.app.info("接受 UI 测试存储配置: \(uiTestConfigurationSummary(), privacy: .public)")
+        Logger.app.info("接受隔离存储配置: \(isolatedConfigurationSummary(), privacy: .public)")
 
         do {
             try FileManager.default.createDirectory(
@@ -65,9 +173,18 @@ enum AppRuntimeEnvironment {
         }
 
         return ModelConfiguration(
-            "ImageGalleryUITests",
+            isPerformanceFixtureLaunch() ? "ImageGalleryPerformance" : "ImageGalleryUITests",
             url: storageRoot.appendingPathComponent("ImageGallery.store")
         )
+    }
+
+    nonisolated static func isolatedConfigurationSummary() -> String {
+        if isPerformanceFixtureLaunch() {
+            let root = argumentValue(for: "-performance-storage-root") ?? "<missing>"
+            let suite = argumentValue(for: "-performance-defaults-suite") ?? "<missing>"
+            return "kind=performance, root=\(root), suite=\(suite), rootAccepted=\(validPerformanceStorageRoot() != nil)"
+        }
+        return "kind=ui-test, \(uiTestConfigurationSummary())"
     }
 
     nonisolated static func uiTestConfigurationSummary() -> String {
@@ -76,9 +193,19 @@ enum AppRuntimeEnvironment {
         return "root=\(root), suite=\(suite), rootAccepted=\(validTestStorageRoot() != nil)"
     }
 
+    nonisolated static func shouldOpenUITestFixtureViewer() -> Bool {
+        isUITesting() && ProcessInfo.processInfo.arguments.contains("-uitest-open-fixture-viewer")
+    }
+
+    nonisolated static func resetUnitTestUserDefaults() {
+        guard isUnitTesting() else { return }
+        let suiteName = unitTestDefaultsSuiteName()
+        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+    }
+
     /// Decodes a fixture supplied by the UI-test runner into this app's own
     /// isolated directory. No external test-runner path is ever trusted.
-    nonisolated static func uiTestImportFixtureURL() -> URL? {
+    nonisolated static func uiTestImportFixtureURLs() -> [URL] {
         guard let storageRoot = storageRoot(),
               let encoded = argumentValue(for: "-uitest-import-data"),
               encoded.utf8.count <= maximumUITestFixtureSize * 2,
@@ -87,18 +214,23 @@ enum AppRuntimeEnvironment {
               data.count <= maximumUITestFixtureSize,
               let fileExtension = argumentValue(for: "-uitest-import-extension")?.lowercased(),
               ["jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "bmp", "gif", "webp"].contains(fileExtension) else {
-            return nil
+            return []
         }
 
         let fixtureDirectory = storageRoot.appendingPathComponent("Fixtures", isDirectory: true)
-        let fixtureURL = fixtureDirectory.appendingPathComponent("import-fixture.\(fileExtension)")
+        let requestedCount = Int(argumentValue(for: "-uitest-import-count") ?? "1") ?? 1
+        let count = max(1, min(3, requestedCount))
         do {
             try FileManager.default.createDirectory(at: fixtureDirectory, withIntermediateDirectories: true)
-            try data.write(to: fixtureURL, options: .atomic)
-            return fixtureURL
+            return try (1...count).map { index in
+                let basename = count == 1 ? "import-fixture" : "import-fixture-\(index)"
+                let fixtureURL = fixtureDirectory.appendingPathComponent("\(basename).\(fileExtension)")
+                try data.write(to: fixtureURL, options: .atomic)
+                return fixtureURL
+            }
         } catch {
             Logger.app.error("无法写入 UI 测试图片 fixture: \(error.localizedDescription, privacy: .public)")
-            return nil
+            return []
         }
     }
 
@@ -109,6 +241,52 @@ enum AppRuntimeEnvironment {
             return nil
         }
         return arguments[index + 1]
+    }
+
+    nonisolated static func uiTestLanguageOverride() -> Language? {
+        guard isUITesting(), let rawValue = argumentValue(for: "-uitest-language") else { return nil }
+        return Language(rawValue: rawValue)
+    }
+
+    nonisolated private static func unitTestDefaultsSuiteName() -> String {
+        let environment = ProcessInfo.processInfo.environment
+        let session = environment["XCTestSessionIdentifier"] ??
+            String(ProcessInfo.processInfo.processIdentifier)
+        return "com.iridescent.ImageGallery.UnitTestHost.\(session)"
+    }
+
+    nonisolated private static func performanceDefaultsSuiteName() -> String? {
+        guard let value = argumentValue(for: "-performance-defaults-suite"),
+              value.hasPrefix("com.iridescent.ImageGallery.Performance.") else { return nil }
+        return value
+    }
+
+    /// Release profiling is redirected only to a UUID child of the app's own
+    /// PerformanceRuns directory. An environment flag, an isolated defaults
+    /// suite, and this path validation are all required together.
+    nonisolated private static func validPerformanceStorageRoot() -> URL? {
+        guard ProcessInfo.processInfo.environment["IMAGEGALLERY_PERFORMANCE_FIXTURE"] == "1",
+              let path = argumentValue(for: "-performance-storage-root"),
+              path.hasPrefix("/") else { return nil }
+        let candidate = URL(fileURLWithPath: path, isDirectory: true)
+            .standardizedFileURL
+            .resolvingSymlinksInPath()
+        guard UUID(uuidString: candidate.lastPathComponent) != nil else { return nil }
+
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.iridescent.ImageGallery"
+        let explicitContainerSupport = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Containers/\(bundleID)/Data/Library/Application Support", isDirectory: true)
+        var supportDirectories = [explicitContainerSupport]
+        if let applicationSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            supportDirectories.append(applicationSupport)
+        }
+        let acceptedBases = supportDirectories.map {
+            $0.appendingPathComponent("ImageGallery/PerformanceRuns", isDirectory: true)
+                .standardizedFileURL
+                .resolvingSymlinksInPath()
+        }
+        guard acceptedBases.contains(where: { candidate.deletingLastPathComponent() == $0 }) else { return nil }
+        return candidate
     }
 
     /// Only the test runner's UUID child directories are accepted. This keeps a

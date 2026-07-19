@@ -103,6 +103,43 @@ enum ZoomController {
         panOffset = newPanOffset
     }
 
+    /// Converts a top-left-origin local gesture location into the centered
+    /// coordinate space used by SwiftUI `offset` and the zoom/pan equations.
+    static func centeredZoomLocation(_ location: CGPoint, in localSize: CGSize) -> CGPoint {
+        CGPoint(
+            x: location.x - localSize.width / 2,
+            y: location.y - localSize.height / 2
+        )
+    }
+
+    /// Produces the bounded pan for a point-anchored zoom. Gesture locations
+    /// arrive in the target view's top-left coordinate space, while pan state
+    /// is measured from the centered fitted image.
+    static func anchoredPanOffset(
+        oldZoom: CGFloat,
+        newZoom: CGFloat,
+        localLocation: CGPoint,
+        localSize: CGSize,
+        currentPanOffset: CGSize,
+        imageDisplaySize: CGSize,
+        containerSize: CGSize
+    ) -> CGSize {
+        let centeredLocation = centeredZoomLocation(localLocation, in: localSize)
+        var result = currentPanOffset
+        applyZoom(
+            oldZoom: oldZoom,
+            newZoom: newZoom,
+            cursorLocation: centeredLocation,
+            panOffset: &result
+        )
+        return clampPan(
+            offset: result,
+            imageDisplaySize: imageDisplaySize,
+            containerSize: containerSize,
+            zoomScale: newZoom
+        )
+    }
+
     /// 切到指定模式 — 调整 ZoomState.mode + scale + panOffset
     /// - Parameters:
     ///   - mode: 目标模式 (.fit / .actualSize / .custom)

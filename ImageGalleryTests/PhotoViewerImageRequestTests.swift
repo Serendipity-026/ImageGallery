@@ -37,4 +37,12 @@ struct PhotoViewerImageRequestTests {
         viewModel.handlePhotoChanged()
         #expect(PhotoViewerImageRequest.maxPixelSize == 2_048)
     }
+
+    @Test @MainActor func loadingCopyDescribesTheBoundedPreviewTruthfully() {
+        #expect(PhotoViewerImageRequest.maxPixelSize == 2_048)
+        #expect(Copy.viewerPreviewLoading.localizedCaseInsensitiveContains("preview") || Copy.viewerPreviewLoading.contains("预览"))
+        #expect(!Copy.viewerPreviewLoading.contains("原图"))
+        #expect(Copy.viewerPreviewRetryHelp.localizedCaseInsensitiveContains("preview") || Copy.viewerPreviewRetryHelp.contains("预览"))
+        #expect(!Copy.viewerPreviewRetryHelp.contains("原图"))
+    }
 }

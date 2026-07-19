@@ -235,7 +235,7 @@ struct PhotoStatsFilterTests {
         // V6.59: matchesSmartFolderFilter 默认排除 isInTrash
         // 5 photos: photos[0] trashed + rating=5, others rating=5
         // filter: rating>=4 (让 isActive=true) — 4 non-trashed 命中, 1 trashed 排除
-        var photos = (0..<5).map { _ in makePhoto(rating: 5) }
+        let photos = (0..<5).map { _ in makePhoto(rating: 5) }
         photos[0].trashedAt = Date()  // trashed
         let filter = FilterState(folders: [], tags: [], shapes: [], minRating: 4)
         let count = PhotoStats.smartFolderCount(photos, smartFolderFilter: filter)

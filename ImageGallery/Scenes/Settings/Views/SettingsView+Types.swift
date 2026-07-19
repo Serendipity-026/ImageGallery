@@ -2,7 +2,7 @@
 //  SettingsView+Types.swift
 //  ImageGallery
 //
-//  Shared settings metrics, links, categories, and maintenance notifications.
+//  Shared settings metrics, links, and categories.
 
 import Foundation
 import SwiftUI
@@ -11,6 +11,12 @@ import UniformTypeIdentifiers
 
 enum SettingsMetrics {
     static let titleSubtitleGap: CGFloat = Spacing.xs
+}
+
+enum SettingsControlAvailability {
+    static func gridThumbnailControlsEnabled(for viewMode: ViewMode) -> Bool {
+        viewMode == .grid
+    }
 }
 
 enum SettingsLinks {
@@ -70,11 +76,4 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         @unknown default: return "gearshape"
         }
     }
-}
-
-// MARK: - Advanced maintenance events
-extension Notification.Name {
-    static let clearThumbnailCacheRequested = Notification.Name("settings.clearThumbnailCacheRequested")
-    static let rebuildThumbnailCacheRequested = Notification.Name("settings.rebuildThumbnailCacheRequested")
-    static let rebuildIndexRequested = Notification.Name("settings.rebuildIndexRequested")
 }

@@ -3,15 +3,16 @@
 //  ImageGallery
 //
 //  缩略图密度（Eagle 化工具栏引入）。
-//  3 档离散值，替代原来的连续 Slider。
+//  5 档离散值，替代原来的连续 Slider。
 //  底层仍是 CGFloat（保持主内容缩略图尺寸接口稳定）。
 //
-//  .compact 用 70pt 缩略图，提供类似 Photos.app "Months" 的高密度浏览。
+//  .minimum 用 50pt 缩略图，提供类似 Photos.app 高密度浏览。
 //
 
 import Foundation
 
 enum ThumbnailDensity: String, CaseIterable, Identifiable {
+    case minimum  // 50pt，最高网格密度
     case compact  // 70pt，4x3 网格密度
     case small
     case medium
@@ -19,21 +20,15 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// 对应的实际缩略图大小（pt）
+    /// 对应的实际缩略图大小（pt），数值由唯一 sizing policy 提供。
     var size: CGFloat {
-        switch self {
-        case .compact: return 70
-        case .small:   return 110
-        case .medium:  return 200
-        case .large:   return 240
-        // 未知 case 走中间档。
-        @unknown default: return 200
-        }
+        ThumbnailSizingPolicy.presetSize(for: self)
     }
 
     /// 本地化标签。
     var label: String {
         switch self {
+        case .minimum: return Copy.thumbnailDensityMinimum
         case .compact: return Copy.thumbnailDensityCompact
         case .small:   return Copy.thumbnailDensitySmall
         case .medium:  return Copy.thumbnailDensityMedium
@@ -43,14 +38,16 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
     }
 
     /// 图标：用点阵密度暗示
-    /// - 极小 (70pt):  4×3 = 12 个点（密集 = 单格最小）
-    /// - 小   (110pt): 3×3 = 9 个点
+    /// - 最小 (50pt):  4×3 = 12 个点（密集 = 单格最小）
+    /// - 极小 (70pt):  3×3 = 9 个点
+    /// - 小   (110pt): 3×2 = 6 个点
     /// - 中   (200pt): 2×2 = 4 个点
     /// - 大   (240pt): 1×1 = 单个大方块
     /// .compact 加 .fill 后缀，和 3x3 outline 拉开视觉差异。
     var icon: String {
         switch self {
-        case .compact: return "square.grid.4x3.fill"
+        case .minimum: return "square.grid.4x3.fill"
+        case .compact: return "square.grid.3x3.fill"
         case .small:   return "square.grid.3x3"
         case .medium:  return IconNames.squareGrid2x2
         case .large:   return "square"
@@ -61,7 +58,8 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
     /// toolbar segment 图标，使用填充网格并随密度递减单元数。
     var iconName: String {
         switch self {
-        case .compact: return "square.grid.4x3.fill"   // 12 cells visible
+        case .minimum: return "square.grid.4x3.fill"   // 12 cells visible
+        case .compact: return "square.grid.3x3.fill"   // 9 cells
         case .small:   return "square.grid.3x2.fill"   // 6 cells
         case .medium:  return "square.grid.2x2.fill"   // 4 cells
         case .large:   return IconNames.squareFill            // 1 cell
@@ -71,7 +69,8 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
 
     /// 把任意 CGFloat 吸附到最近的档位
     static func nearest(to size: CGFloat) -> ThumbnailDensity {
-        allCases.min(by: { abs($0.size - size) < abs($1.size - size) }) ?? .medium
+        let clamped = ThumbnailSizingPolicy.clamp(size)
+        return allCases.min(by: { abs($0.size - clamped) < abs($1.size - clamped) }) ?? .medium
     }
 
     /// ⌘+ 快捷键：返回比当前 size 大的下一档（顶到最大返回 nil）。

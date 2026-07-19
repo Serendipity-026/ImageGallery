@@ -38,6 +38,10 @@ extension Copy {
     static let inspectorSectionImage = String(localized: "inspectorSectionImage", defaultValue: "图片信息")
     static let inspectorSectionLocation = String(localized: "inspectorSectionLocation", defaultValue: "文件位置")
     static let inspectorSectionAlbum = String(localized: "inspectorSectionAlbum", defaultValue: "相册标签")
+    static let inspectorSectionEditable = String(localized: "inspectorSectionEditable", defaultValue: "照片信息")
+    static let inspectorLabelNote = String(localized: "inspectorLabelNote", defaultValue: "备注")
+    static let inspectorNotePlaceholder = String(localized: "inspectorNotePlaceholder", defaultValue: "添加备注…")
+    static let inspectorNoteAccessibilityHint = String(localized: "inspectorNoteAccessibilityHint", defaultValue: "备注会自动保存，也可以在搜索中找到这张照片")
     static let inspectorLabelFilename = String(localized: "inspectorLabelFilename", defaultValue: "文件名")
     static let inspectorLabelImported = String(localized: "inspectorLabelImported", defaultValue: "导入时间")
     static let inspectorLabelFileSize = String(localized: "inspectorLabelFileSize", defaultValue: "文件大小")
@@ -60,5 +64,4 @@ extension Copy {
     static let inspectorNoTags = String(localized: "inspectorNoTags", defaultValue: "无标签")
     static let inspectorHelpToggle = String(localized: "inspectorHelpToggle", defaultValue: "显示 / 隐藏详情 (I)")
     static let inspectorCloseLabel = String(localized: "inspectorCloseLabel", defaultValue: "关闭详情面板")
-    static let inspectorResizeHandleHelp = String(localized: "inspectorResizeHandleHelp", defaultValue: "拖拽调整详情面板宽度")
 }

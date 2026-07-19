@@ -33,7 +33,6 @@ struct GlassChromeHighlight<S: InsettableShape>: ViewModifier {
 
 extension View {
     /// Adds a subtle highlight stroke that follows the supplied chrome shape.
-    // access-scan: ignore duplicate_member Swift 合法 func 重载 — generic (S: InsettableShape) + 3 个 convenience (cornerRadius: / capsule / circle), 不同 shape 类型 + lineWidth default
     func glassChromeHighlight<S: InsettableShape>(_ shape: S, lineWidth: CGFloat = 0.5) -> some View {
         modifier(GlassChromeHighlight(shape: shape, lineWidth: lineWidth))
     }

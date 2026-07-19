@@ -17,7 +17,6 @@ import CryptoKit
 
 extension ImageImporter {
     /// 递归收集所有图片文件
-    // access-scan: ignore duplicate_member Swift 合法 func 重载 — public API (url:collection) + private visited 上下文 (url:collection:visited), 内部递归 + 防 symlink 循环
     func collectFiles(at url: URL, into collection: inout [URL]) {
         // 防 symlink 循环：用 visited Set 跟踪已访问的规范化路径。
         var visited = Set<URL>()

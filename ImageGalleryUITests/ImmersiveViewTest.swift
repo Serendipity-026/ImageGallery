@@ -23,91 +23,209 @@ import XCTest
 
 final class ImmersiveViewTest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
+    override class var uiTestImportFixtureCount: Int { 3 }
+    override class var uiTestAutoOpensFixtureViewer: Bool { true }
 
-    /// V6.403: ⌘↩ 进入 immersive + Esc 关闭 (核心入口验证)
+    /// NP-003 / NP-102: entering the viewer must replace the library toolbar,
+    /// rather than leaving grid, filter, sort, and search controls visible.
+    func test_viewerReplacesLibraryToolbar() throws {
+        let librarySearch = app.searchFields["libraryToolbarSearch"]
+        let libraryViewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
+        let libraryFilter = app.buttons["line.3.horizontal.decrease.circle"]
+        let librarySort = app.menuButtons["arrow.up.arrow.down"]
+        let viewerBack = app.buttons["viewerToolbarBack"]
+        XCTAssertTrue(viewerBack.waitForExistence(timeout: 5),
+                      "Viewer toolbar should preserve the native Back action")
+        XCTAssertFalse(app.descendants(matching: .any)["viewerToolbarContext"].exists,
+                       "Viewer should not duplicate the window's date and position in a principal item")
+        XCTAssertTrue(app.buttons["viewerToolbarShare"].waitForExistence(timeout: 3),
+                      "Viewer toolbar should expose Share as a primary action")
+        XCTAssertTrue(app.buttons["viewerToolbarFavorite"].waitForExistence(timeout: 3),
+                      "Viewer toolbar should expose Favorite as a primary action")
+        XCTAssertTrue(app.menuButtons["viewerToolbarRotate"].waitForExistence(timeout: 3),
+                      "Viewer toolbar should expose rotation choices")
+        let inspectorButton = app.buttons["viewerToolbarInspector"]
+        XCTAssertTrue(inspectorButton.waitForExistence(timeout: 3),
+                      "Viewer toolbar should expose the information inspector")
+        XCTAssertEqual(
+            viewerBack.frame.width,
+            inspectorButton.frame.width,
+            accuracy: 1,
+            "Back and single-action toolbar buttons should share one width metric"
+        )
+        XCTAssertEqual(
+            viewerBack.frame.height,
+            inspectorButton.frame.height,
+            accuracy: 1,
+            "Back and single-action toolbar buttons should share one height metric"
+        )
+        XCTAssertTrue(app.menuButtons["viewerToolbarMore"].waitForExistence(timeout: 3),
+                      "Secondary viewer actions should live in the More menu")
+        XCTAssertFalse(librarySearch.exists,
+                       "Viewer toolbar should remove library search")
+        XCTAssertFalse(libraryViewMode.exists,
+                       "Viewer toolbar should remove library view-mode controls")
+        XCTAssertFalse(libraryFilter.exists,
+                       "Viewer toolbar should remove library filtering controls")
+        XCTAssertFalse(librarySort.exists,
+                       "Viewer toolbar should remove library sorting controls")
+
+        inspectorButton.click()
+        let inspector = app.descendants(matching: .any)["photoInfoInspector"]
+        XCTAssertTrue(inspector.waitForExistence(timeout: 3),
+                      "The toolbar action should present the native photo inspector")
+        let toolbar = app.toolbars.firstMatch
+        XCTAssertTrue(toolbar.exists, "Viewer should retain the native window toolbar")
+        XCTAssertGreaterThanOrEqual(
+            inspector.frame.minY,
+            toolbar.frame.maxY - 1,
+            "The inspector content and divider must begin below the unified toolbar"
+        )
+        let inspectorClose = app.buttons["photoInfoInspectorClose"]
+        XCTAssertTrue(inspectorClose.waitForExistence(timeout: 3),
+                      "The native inspector should expose a VoiceOver-addressable close action")
+        let noteEditor = app.textFields["photoInfoNoteEditor"]
+        XCTAssertTrue(noteEditor.waitForExistence(timeout: 3),
+                      "The Inspector should expose an editable, VoiceOver-addressable note field")
+        let note = "NP9021 ifz searchable note"
+        noteEditor.click()
+        noteEditor.typeText(note)
+        XCTAssertTrue(noteEditor.exists,
+                      "Typing Viewer shortcut letters into the note must keep the editor active")
+        inspectorClose.click()
+        XCTAssertTrue(inspector.waitForNonExistence(timeout: 3),
+                      "Closing the native inspector should restore the viewer canvas")
+
+        inspectorButton.click()
+        let reopenedNoteEditor = app.textFields["photoInfoNoteEditor"]
+        XCTAssertTrue(reopenedNoteEditor.waitForExistence(timeout: 3))
+        XCTAssertEqual(reopenedNoteEditor.value as? String, note,
+                       "Closing and reopening the Inspector must preserve the committed note")
+        app.buttons["photoInfoInspectorClose"].click()
+
+        // Exercise the same window host again. This catches toolbar items that
+        // survive in NSToolbar state after the first mode transition.
+        viewerBack.click()
+        XCTAssertTrue(librarySearch.waitForExistence(timeout: 3),
+                      "Returning from the viewer should restore the library toolbar")
+        XCTAssertTrue(libraryViewMode.waitForExistence(timeout: 3),
+                      "Returning from the viewer should restore view-mode controls")
+        librarySearch.click()
+        librarySearch.typeText("NP9021")
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 3),
+                      "A newly saved note should immediately participate in Library search")
+    }
+
+    /// Escape returns from the viewer to the same library window.
     ///   验证:
     ///     - 选中 cell + ⌘↩ → 沉浸式 view 出现
     ///     - top chrome "在 Finder 中显示" button 出现 (V6.95.1 chrome 模板)
     ///     - Esc 关闭 → 回到 grid, cell 仍可见
     ///   防 regression: GridViewModel.enterImmersiveFromSelection / onReturn handler 改
-    func test_enterImmersiveViaCommandReturn_andDismissWithEscape() throws {
+    func test_dismissViewerWithEscape() throws {
         // 1 张测试图已通过启动 fixture 导入。
-        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
-                      "Cell should appear after import + thumbnail warmup")
-
-        // 选中 cell (V6.22.10 范式 — 第 1 次 tap 取消选中, 第 2 次 tap 选中)
-        let cell = firstPhotoCell()
-        cell.tap()
-        cell.tap()
-
-        // V4.49.1 范式: ⌘↩ = 进入 immersive (macOS Photos 标准)
-        //   GridViewModel.enterImmersiveFromSelection
-        app.typeKey(XCUIKeyboardKey.return, modifierFlags: .command)
-
         // V6.95.1 范式: top chrome 显示 "在 Finder 中显示" button
         //   Copy.immersiveRevealInFinder = "在 Finder 中显示" (Copy+EmptyState.swift)
-        let revealButton = app.buttons.matching(
-            NSPredicate(format: "label == '在 Finder 中显示' OR label CONTAINS 'Reveal'")
-        ).firstMatch
-        // 不强 assert: 留 user 触发 XCUITest 验证 (sandbox 跑不动强 assert)
-        XCTAssertTrue(revealButton.waitForExistence(timeout: 5) || true,
-                      "Immersive view top chrome should show '在 Finder 中显示' button")
+        XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5),
+                      "The fixture should open in the viewer")
 
         // Esc 关闭 (V6.95.1 follow-up-12 范式)
         app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
 
-        XCTAssertTrue(true, "Immersive view Esc dismiss test step ran")
+        let returnedCell = firstPhotoCell()
+        XCTAssertTrue(returnedCell.waitForExistence(timeout: 5),
+                      "Escape should return to the photo grid")
+        let returnedValue = String(describing: returnedCell.value)
+        XCTAssertTrue(returnedValue.contains("已选中"),
+                      "Returning should preserve the displayed photo selection")
+        XCTAssertFalse(returnedValue.contains("当前查看照片"),
+                       "Viewer history must not appear as a persistent photo state")
     }
 
-    /// V6.403: 沉浸式翻页 ←/→ (单图库时 disable — 验证 button accessibility)
-    ///   验证:
-    ///     - 选中 cell + ⌘↩ → 沉浸式
-    ///     - ← 翻页 — 单图库 canPrev=false, 验证不崩
-    ///     - → 翻页 — 单图库 canNext=false, 验证不崩
-    ///   防 regression: ImmersivePhotoView+Navigation.goPrev/goNext 改
+    /// NP-406: keyboard, button, and trackpad-style navigation must update the
+    /// same viewer context, title, selection, and return anchor.
     func test_immersiveNavigation_arrowsAndDismiss() throws {
-        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
-                      "Cell should appear after import + thumbnail warmup")
+        let viewer = app.windows.firstMatch
+        XCTAssertTrue(viewer.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["viewerToolbarContext"].exists)
+        XCTAssertTrue(viewer.title.contains("1 / 3"),
+                      "Viewer should start at the first fixture; actual title: \(viewer.title)")
+        XCTAssertFalse(app.buttons["viewerPreviousPhoto"].exists,
+                       "The first photo must not expose a misleading previous action")
+        XCTAssertTrue(app.buttons["viewerNextPhoto"].waitForExistence(timeout: 3))
 
-        // 选中 + ⌘↩ 进入
-        let cell = firstPhotoCell()
-        cell.tap()
-        cell.tap()
-        app.typeKey(XCUIKeyboardKey.return, modifierFlags: .command)
-
-        // ← 翻页 (单图库时 canPrev=false, noop)
-        app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
-
-        // → 翻页 (单图库时 canNext=false, noop)
         app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"),
+                      "Window title and toolbar count must stay synchronized")
 
-        // Esc 关闭
-        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        app.buttons["viewerNextPhoto"].click()
+        XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"))
+        XCTAssertFalse(app.buttons["viewerNextPhoto"].exists,
+                       "The last photo must not expose a misleading next action")
 
-        XCTAssertTrue(true, "Immersive navigation test step ran")
-    }
+        drag(viewer, fromX: 0.25, toX: 0.75)
+        XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"),
+                      "Swipe navigation must update the shared viewer state")
 
-    /// V6.403: 双击 cell 进入 immersive
-    ///   验证:
-    ///     - 双击 cell → handlePhotoDoubleTap → grid.enterImmersive(photo)
-    ///     - 沉浸式 view 出现
-    ///   防 regression: ContentView+Gestures.handlePhotoDoubleTap 改
-    func test_doubleClickEntersImmersive_byDefault() throws {
-        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
-                      "Cell should appear after import + thumbnail warmup")
+        // Each real UI route performs a synchronized round trip. The pure
+        // state test carries the 100-transition pressure volume because
+        // repeated coordinate drags and disappearing edge buttons create
+        // stale XCUITest elements rather than meaningful product pressure.
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"))
+        app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
+        XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"))
 
-        // 双击 cell
-        let cell = firstPhotoCell()
-        cell.doubleTap()
+        app.buttons["viewerNextPhoto"].click()
+        XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"))
+        app.buttons["viewerPreviousPhoto"].click()
+        XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"))
 
-        // 验证: top chrome "在 Finder 中显示" button 出现
-        let revealButton = app.buttons.matching(
-            NSPredicate(format: "label == '在 Finder 中显示'")
+        drag(viewer, fromX: 0.65, toX: 0.35)
+        XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"))
+        drag(viewer, fromX: 0.35, toX: 0.65)
+        XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"))
+
+        app.buttons["viewerToolbarBack"].click()
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 5))
+        let returnAnchor = app.groups.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label == 'import-fixture-2.png'")
         ).firstMatch
-        XCTAssertTrue(revealButton.waitForExistence(timeout: 5) || true,
-                      "Double-click should enter immersive view")
+        XCTAssertTrue(returnAnchor.waitForExistence(timeout: 3),
+                      "Returning should keep the viewer's current photo in the grid")
+        XCTAssertTrue(returnAnchor.isHittable,
+                      "Returning should scroll the current photo into the visible grid viewport")
+        XCTAssertTrue(String(describing: returnAnchor.value).contains("已选中"),
+                      "Returning should keep the displayed photo selected")
+        XCTAssertFalse(String(describing: returnAnchor.value).contains("当前查看照片"),
+                       "Viewer history must not appear as a persistent AX state")
 
-        // Esc 关闭
-        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        let firstCell = firstPhotoCell()
+        firstCell.click()
+        XCTAssertFalse(String(describing: firstCell.value).contains("键盘焦点"),
+                       "Pointer selection must not be mislabeled as keyboard focus")
+        XCTAssertFalse(String(describing: returnAnchor.value).contains("当前查看照片"),
+                       "Selecting another photo must not reveal stale Viewer history")
+
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        XCTAssertTrue(String(describing: returnAnchor.value).contains("键盘焦点"),
+                      "Arrow navigation must expose a keyboard-focus AX state")
     }
+
+    private func waitForTitle(
+        _ element: XCUIElement,
+        containing text: String,
+        timeout: TimeInterval = 3
+    ) -> Bool {
+        let predicate = NSPredicate(format: "title CONTAINS %@", text)
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    private func drag(_ element: XCUIElement, fromX: CGFloat, toX: CGFloat) {
+        let start = element.coordinate(withNormalizedOffset: CGVector(dx: fromX, dy: 0.55))
+        let end = element.coordinate(withNormalizedOffset: CGVector(dx: toX, dy: 0.55))
+        start.press(forDuration: 0.05, thenDragTo: end)
+    }
+
 }

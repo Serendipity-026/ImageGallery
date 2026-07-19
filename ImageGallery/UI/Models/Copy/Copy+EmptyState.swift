@@ -22,7 +22,7 @@ extension Copy {
     static let thumbnailSizeCompact = String(localized: "thumbnailSizeCompact", defaultValue: "特小 70pt")
     static let thumbnailSizeSmall = String(localized: "thumbnailSizeSmall", defaultValue: "小 110pt")
     static let thumbnailSizeMedium = String(localized: "thumbnailSizeMedium", defaultValue: "中 200pt")
-    static let thumbnailSizeLarge = String(localized: "thumbnailSizeLarge", defaultValue: "大 250pt")
+    static let thumbnailSizeLarge = String(localized: "thumbnailSizeLarge", defaultValue: "大 240pt")
     static let storageUnavailableTitle = String(localized: "storageUnavailableTitle", defaultValue: "存储不可用")
     static let storageRetry = String(localized: "storageRetry", defaultValue: "重试")
     static let fatalErrorTitle = String(localized: "fatalErrorTitle", defaultValue: "严重错误")
@@ -32,6 +32,8 @@ extension Copy {
     // MARK: - Immersive loading
     /// 大图加载失败时的重试按钮
     static let immersiveRetry = String(localized: "immersiveRetry", defaultValue: "重试")
+    static let viewerPreviewLoading = String(localized: "viewerPreviewLoading", defaultValue: "正在准备高质量预览…")
+    static let viewerPreviewRetryHelp = String(localized: "viewerPreviewRetryHelp", defaultValue: "重新载入高质量预览 (R)")
     /// 大图加载失败时 "在 Finder 中显示" 按钮
     static let immersiveRevealInFinder = String(localized: "immersiveRevealInFinder", defaultValue: "在 Finder 中显示")
     /// 大图加载失败时 (格式不支持) 标题

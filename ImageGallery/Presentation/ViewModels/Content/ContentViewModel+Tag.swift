@@ -74,6 +74,7 @@ extension ContentViewModel {
             self?.present(GalleryError.tagOperationFailed(operation: .rename, underlying: error))
         }) ?? false
         guard saved else { return }
+        grid.invalidatePhotoData()
 
         grid.renameTagID = nil
         grid.renameTagName = ""

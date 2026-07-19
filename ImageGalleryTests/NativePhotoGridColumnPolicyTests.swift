@@ -1,8 +1,59 @@
+import AppKit
 import CoreGraphics
 import Testing
 @testable import ImageGallery
 
 struct NativePhotoGridColumnPolicyTests {
+    @Test func allPresetSizesPreserveTargetAcrossEverySupportedSidebarWidth() {
+        let sidebarWidths = [
+            PhotosSidebarWidthPolicy.minimum,
+            PhotosSidebarWidthPolicy.defaultIdeal,
+            PhotosSidebarWidthPolicy.maximum,
+        ]
+        let spacingValues: [CGFloat] = [2, 8, 18]
+        let hiddenSidebarDetailWidth = LayoutMetrics.mainContentMinWidth
+            + PhotosSidebarWidthPolicy.maximum
+
+        for preset in ThumbnailSizingPolicy.presetSizes.values.sorted() {
+            for spacing in spacingValues {
+                var policy = NativePhotoGridColumnPolicy()
+                let minimumCellWidth = emergencyMinimumCellWidth(
+                    for: preset,
+                    spacing: spacing
+                )
+                let initial = policy.resolve(
+                    availableWidth: hiddenSidebarDetailWidth,
+                    preferredCellWidth: preset,
+                    minimumCellWidth: minimumCellWidth,
+                    spacing: spacing,
+                    horizontalInsets: 32
+                )
+                let targetColumnCount = initial?.columnCount
+
+                for sidebarWidth in sidebarWidths {
+                    let sidebarShown = policy.resolve(
+                        availableWidth: hiddenSidebarDetailWidth - sidebarWidth,
+                        preferredCellWidth: preset,
+                        minimumCellWidth: minimumCellWidth,
+                        spacing: spacing,
+                        horizontalInsets: 32
+                    )
+                    #expect(sidebarShown?.columnCount == targetColumnCount)
+                    #expect(policy.columnCount == targetColumnCount)
+                }
+
+                let sidebarHiddenAgain = policy.resolve(
+                    availableWidth: hiddenSidebarDetailWidth,
+                    preferredCellWidth: preset,
+                    minimumCellWidth: minimumCellWidth,
+                    spacing: spacing,
+                    horizontalInsets: 32
+                )
+                #expect(sidebarHiddenAgain?.columnCount == targetColumnCount)
+            }
+        }
+    }
+
     @Test func sidebarWidthChangesKeepTheInitialColumnCount() {
         var policy = NativePhotoGridColumnPolicy()
         let initial = policy.resolve(
@@ -49,9 +100,70 @@ struct NativePhotoGridColumnPolicyTests {
             spacing: 8,
             horizontalInsets: 32
         )
+        let restored = policy.resolve(
+            availableWidth: 1_200,
+            preferredCellWidth: 200,
+            minimumCellWidth: 96,
+            spacing: 8,
+            horizontalInsets: 32
+        )
 
         #expect(narrow?.columnCount == 3)
         #expect(narrow?.cellWidth ?? 0 >= 96)
+        #expect(policy.columnCount == 5)
+        #expect(restored?.columnCount == 5)
+    }
+
+    @Test func compactPresetKeepsColumnsWhenSidebarVisibilityChanges() {
+        var policy = NativePhotoGridColumnPolicy()
+        let sidebarHidden = policy.resolve(
+            availableWidth: 1_280,
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            spacing: 8,
+            horizontalInsets: 32
+        )
+        let sidebarShown = policy.resolve(
+            availableWidth: 1_044,
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            spacing: 8,
+            horizontalInsets: 32
+        )
+
+        #expect(sidebarHidden?.columnCount == 16)
+        #expect(sidebarShown?.columnCount == 16)
+        #expect(policy.columnCount == 16)
+        #expect(sidebarShown?.cellWidth ?? 0 < sidebarHidden?.cellWidth ?? .greatestFiniteMagnitude)
+    }
+
+    @Test func compactPresetTemporarilyReducesColumnsAtExtremeWidthThenRestoresTarget() {
+        var policy = NativePhotoGridColumnPolicy()
+        _ = policy.resolve(
+            availableWidth: 1_280,
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            spacing: 8,
+            horizontalInsets: 32
+        )
+        let extremelyNarrow = policy.resolve(
+            availableWidth: 420,
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            spacing: 8,
+            horizontalInsets: 32
+        )
+        let restored = policy.resolve(
+            availableWidth: 1_280,
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            spacing: 8,
+            horizontalInsets: 32
+        )
+
+        #expect(extremelyNarrow?.columnCount == 9)
+        #expect(policy.columnCount == 16)
+        #expect(restored?.columnCount == 16)
     }
 
     @Test func changingThumbnailDensityResetsTheColumnDecision() {
@@ -73,5 +185,234 @@ struct NativePhotoGridColumnPolicyTests {
         )
 
         #expect(largerThumbnails?.columnCount == 4)
+    }
+
+    @Test func explicitZoomAlwaysChangesAResolvedColumnCountByOne() {
+        var policy = NativePhotoGridColumnPolicy(columnCount: 4)
+
+        policy.applyUserZoom(.in)
+        #expect(policy.columnCount == 3)
+
+        policy.applyUserZoom(.out)
+        #expect(policy.columnCount == 4)
+
+        policy.applyUserZoom(.out)
+        #expect(policy.columnCount == 5)
+    }
+
+    @Test func zoomInStopsAtOneColumn() {
+        var policy = NativePhotoGridColumnPolicy(columnCount: 1)
+        policy.applyUserZoom(.in)
+        #expect(policy.columnCount == 1)
+    }
+
+    @MainActor
+    @Test func rapidZoomRequestsAccumulateBeforeTheNextLayoutPass() {
+        let state = NativePhotoGridLayoutState()
+        state.requestZoom(.out, targetWidth: 70)
+        state.requestZoom(.out, targetWidth: 50)
+
+        #expect(state.consumeZoomColumnDelta(for: 50) == 2)
+        #expect(state.consumeZoomColumnDelta(for: 50) == nil)
+    }
+
+    @MainActor
+    @Test func nonZoomSizeChangeDiscardsCoalescedZoomIntent() {
+        let state = NativePhotoGridLayoutState()
+        state.requestZoom(.in, targetWidth: 110)
+
+        #expect(state.consumeZoomColumnDelta(for: 70) == nil)
+
+        state.requestZoom(.in, targetWidth: 110)
+        state.discardPendingZoom()
+        state.requestZoom(.in, targetWidth: 110)
+        #expect(state.consumeZoomColumnDelta(for: 110) == -1)
+    }
+
+    @Test func aspectFitGeometryTracksLandscapePhotoPixels() {
+        let rect = NativePhotoContentGeometry.fittedRect(
+            imageSize: CGSize(width: 400, height: 200),
+            in: CGRect(x: 0, y: 0, width: 200, height: 200)
+        )
+
+        #expect(rect == CGRect(x: 0, y: 50, width: 200, height: 100))
+    }
+
+    @Test func aspectFitGeometryTracksPortraitPhotoPixels() {
+        let rect = NativePhotoContentGeometry.fittedRect(
+            imageSize: CGSize(width: 200, height: 400),
+            in: CGRect(x: 0, y: 0, width: 200, height: 200)
+        )
+
+        #expect(rect == CGRect(x: 50, y: 0, width: 100, height: 200))
+    }
+
+    @Test func aspectFitGeometryPreservesSquareAndFallsBackForInvalidMetadata() {
+        let bounds = CGRect(x: 0, y: 0, width: 200, height: 200)
+
+        #expect(NativePhotoContentGeometry.fittedRect(
+            imageSize: CGSize(width: 300, height: 300),
+            in: bounds
+        ) == bounds)
+        #expect(NativePhotoContentGeometry.fittedRect(
+            imageSize: .zero,
+            in: bounds
+        ) == bounds)
+    }
+
+    @MainActor
+    @Test func flowLayoutKeepsColumnsAndResizesItemsAcrossSidebarWidths() {
+        let state = NativePhotoGridLayoutState()
+        let layout = NativePhotoGridFlowLayout()
+        layout.attach(state: state)
+        layout.updateGridMetrics(
+            preferredCellWidth: 200,
+            minimumCellWidth: 70,
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+
+        layout.updateItemSize(forViewportWidth: 1_200)
+        let initialWidth = layout.itemSize.width
+        #expect(layout.resolvedColumnCount == 5)
+
+        layout.updateItemSize(forViewportWidth: 960)
+        let sidebarShownWidth = layout.itemSize.width
+        #expect(layout.resolvedColumnCount == 5)
+        #expect(sidebarShownWidth < initialWidth)
+
+        layout.updateItemSize(forViewportWidth: 1_260)
+        #expect(layout.resolvedColumnCount == 5)
+        #expect(layout.itemSize.width > initialWidth)
+    }
+
+    @MainActor
+    @Test func compactFlowLayoutKeepsTargetAcrossSidebarAndExtremeResize() {
+        let state = NativePhotoGridLayoutState()
+        let layout = NativePhotoGridFlowLayout()
+        layout.attach(state: state)
+        layout.updateGridMetrics(
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+
+        layout.updateItemSize(forViewportWidth: 1_280)
+        #expect(layout.resolvedColumnCount == 16)
+        #expect(state.columnCount == 16)
+
+        layout.updateItemSize(forViewportWidth: 1_044)
+        #expect(layout.resolvedColumnCount == 16)
+        #expect(state.columnCount == 16)
+
+        layout.updateItemSize(forViewportWidth: 420)
+        #expect(layout.resolvedColumnCount == 9)
+        #expect(state.columnCount == 16)
+
+        layout.updateItemSize(forViewportWidth: 1_280)
+        #expect(layout.resolvedColumnCount == 16)
+        #expect(state.columnCount == 16)
+    }
+
+    @MainActor
+    @Test func recreatedFlowLayoutRestoresWindowScopedColumnCount() {
+        let state = NativePhotoGridLayoutState()
+        let initialLayout = NativePhotoGridFlowLayout()
+        initialLayout.attach(state: state)
+        initialLayout.updateGridMetrics(
+            preferredCellWidth: 200,
+            minimumCellWidth: 70,
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        initialLayout.updateItemSize(forViewportWidth: 960)
+        #expect(state.columnCount == 4)
+
+        let recreatedLayout = NativePhotoGridFlowLayout()
+        recreatedLayout.attach(state: state)
+        recreatedLayout.updateGridMetrics(
+            preferredCellWidth: 200,
+            minimumCellWidth: 70,
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        recreatedLayout.updateItemSize(forViewportWidth: 1_200)
+
+        #expect(recreatedLayout.resolvedColumnCount == 4)
+        #expect(recreatedLayout.itemSize.width > initialLayout.itemSize.width)
+    }
+    @MainActor
+    @Test func toolbarZoomChangesOneColumnAcrossEveryPresetStep() {
+        let state = NativePhotoGridLayoutState()
+        let layout = NativePhotoGridFlowLayout()
+        layout.attach(state: state)
+        layout.updateGridMetrics(
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        layout.updateItemSize(forViewportWidth: 1_000)
+        let initialWidth = layout.itemSize.width
+        #expect(layout.resolvedColumnCount == 12)
+
+        state.requestZoom(.in, targetWidth: 110)
+        layout.updateGridMetrics(
+            preferredCellWidth: 110,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 110),
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        layout.updateItemSize(forViewportWidth: 1_000)
+
+        #expect(layout.resolvedColumnCount == 11)
+        #expect(layout.itemSize.width > initialWidth)
+
+        state.requestZoom(.out, targetWidth: 70)
+        layout.updateGridMetrics(
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        layout.updateItemSize(forViewportWidth: 1_000)
+
+        #expect(layout.resolvedColumnCount == 12)
+        #expect(layout.itemSize.width < initialWidth + 1)
+
+        state.requestZoom(.out, targetWidth: 50)
+        layout.updateGridMetrics(
+            preferredCellWidth: 50,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 50),
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        layout.updateItemSize(forViewportWidth: 1_000)
+
+        #expect(layout.resolvedColumnCount == 13)
+        #expect(layout.itemSize.width < initialWidth)
+    }
+
+    private func emergencyMinimumCellWidth(
+        for preferredCellWidth: CGFloat,
+        spacing: CGFloat = 8,
+        horizontalInsets: CGFloat = 32
+    ) -> CGFloat {
+        NativePhotoGridMetrics.emergencyMinimumCellWidth(
+            preferredCellWidth: preferredCellWidth,
+            spacing: spacing,
+            horizontalInsets: horizontalInsets,
+            minimumDetailWidth: LayoutMetrics.mainContentMinWidth,
+            maximumSidebarWidth: PhotosSidebarWidthPolicy.maximum
+        )
     }
 }

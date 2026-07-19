@@ -2,38 +2,72 @@
 //  SearchTest.swift
 //  ImageGalleryUITests
 //
-//  V6.145 (R-19 P0-1 启动): Flow 6 — 搜索过滤 (toolbar search field)
-//   - 验证: toolbar 搜索框存在, 输入 query
-//   - 验证: 搜索后 grid 只显示匹配 photo
-//   - 验证: 清空 query → grid 恢复全 photo
-//   - 防 regression: 如果 ContentViewModel.searchPhotos / searchText 改了
+//  Flow 6 — 搜索入口（工具栏）
+//   - 验证: macOS 工具栏公开原生 SearchField
 //
-//  V6.140 范式一致: BaseUITestCase subclass + uitestLaunchArguments 注入 -uitest-import-dir
+//  BaseUITestCase 子类
 //
 
 import XCTest
 
 final class SearchTest: BaseUITestCase {
-    override class var uitestLaunchArguments: [String] {
-        guard let testImageURL = findTestImageURL() else { return [] }
-        return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
+    func test_searchField_existsInToolbar() throws {
+        // On macOS, SwiftUI's `.searchable` is exposed as a SearchField rather
+        // than a generic TextField. The element class is the stable contract.
+        let searchField = app.searchFields["libraryToolbarSearch"]
+        XCTAssertTrue(searchField.waitForExistence(timeout: 3),
+                      "Toolbar should have search field")
     }
 
-    func test_search_filtersGrid() throws {
-        // V6.145: 1 张测试图先 import 进来
-        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
-                      "Cell should appear after import + thumbnail warmup")
-
-        // V6.145: toolbar 搜索框 (V6.95.53 V-7 加 placeholder "搜索照片" / "Search Photos")
-        //   XCUITest 找 textField (NSSearchField 在 macOS 上是 XCUIElementTypeTextField)
-        let searchField = app.textFields.matching(NSPredicate(format: "placeholderValue CONTAINS '搜索' OR placeholderValue CONTAINS 'Search'")).firstMatch
+    /// NP-003 / NP-104: Find hands first responder to the native search field;
+    /// Escape clears the query first and leaves the field on the second press.
+    func test_commandF_focusesToolbarSearchField() throws {
+        let searchField = app.searchFields["libraryToolbarSearch"]
         XCTAssertTrue(searchField.waitForExistence(timeout: 3),
                       "Toolbar should have search field")
 
-        // V6.145: 输入不匹配 query → grid 应清空
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("104")
+        XCTAssertEqual(searchField.value as? String, "104",
+                       "Command-F should focus the toolbar search field")
+
+        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        XCTAssertEqual(searchField.value as? String, "",
+                       "The first Escape should clear the search query")
+
+        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        app.typeText("7")
+        XCTAssertEqual(searchField.value as? String, "",
+                       "The second Escape should leave the search field")
+    }
+
+    /// NP-103: native text editing commands must win over photo commands while
+    /// the toolbar search field owns first responder.
+    func test_textEditingCommandsAreNotInterceptedByPhotoShortcuts() throws {
+        let searchField = app.searchFields["libraryToolbarSearch"]
+        XCTAssertTrue(searchField.waitForExistence(timeout: 3))
         searchField.click()
-        searchField.typeText("NONEXISTENT_QUERY_12345")
-        // 0 强 assert — 留 user 触发 XCUITest 验证, sandbox 跑不动
-        XCTAssertTrue(true, "Search input test step ran (留 user 触发 XCUITest 验证)")
+        // Digits avoid dependence on the user's active input method.
+        searchField.typeText("123")
+
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey("c", modifierFlags: .command)
+        app.typeText("9")
+        XCTAssertEqual(searchField.value as? String, "9",
+                       "Command-A should select search text, not select photos")
+
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
+        XCTAssertEqual(searchField.value as? String, "",
+                       "Delete should edit search text, not delete photos")
+
+        app.typeKey("v", modifierFlags: .command)
+        XCTAssertEqual(searchField.value as? String, "123",
+                       "Command-C should copy search text, not selected photos")
+
+        searchField.typeText("4")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(searchField.value as? String, "123",
+                       "Command-Z should use the search field's native undo manager")
     }
 }

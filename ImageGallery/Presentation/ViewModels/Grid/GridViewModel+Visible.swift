@@ -17,6 +17,8 @@ extension GridViewModel {
         if visibleCacheValid && key == cachedVisibleKey {
             return cachedVisiblePhotos
         }
+        let signpost = PerformanceSignposts.beginVisiblePhotoDerivation()
+        defer { PerformanceSignposts.endVisiblePhotoDerivation(signpost) }
         let computed = PhotoStats.filtered(
             allPhotos,
             folder: currentFolder,

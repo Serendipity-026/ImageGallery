@@ -2,41 +2,48 @@
 //  FolderTest.swift
 //  ImageGalleryUITests
 //
-//  V6.145 (R-19 P0-1 启动): Flow 4 — 新建文件夹 (sidebar context menu)
-//   - 验证: sidebar folder row 右键 → "新建文件夹" menu item
-//   - 验证: 输入名字 + 确认 → sidebar 多 1 个 folder row
-//   - 验证: photo 拖入 folder → folder 计数 +1
-//   - 防 regression: 如果 SidebarView folder 创建 / drag-to-folder 改了
+//  Flow 4 — 相簿入口（侧边栏）
+//   - 验证: 相簿分区在空相簿数据下仍可访问
 //
-//  V6.140 范式一致: BaseUITestCase subclass + uitestLaunchArguments 注入 -uitest-import-dir
+//  BaseUITestCase 子类
 //
 
 import XCTest
 
 final class FolderTest: BaseUITestCase {
-    override class var uitestLaunchArguments: [String] {
-        guard let testImageURL = findTestImageURL() else { return [] }
-        return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
+    func test_albumsSection_existsInSidebar() throws {
+        let albumsSection = albumsDisclosure
+        XCTAssertTrue(albumsSection.waitForExistence(timeout: 3),
+                      "Sidebar should expose the albums section")
     }
 
-    func test_createFolder_viaSidebarContextMenu() throws {
-        // V6.145: 1 张测试图先 import 进来 (uitestLaunchArguments 已配)
-        //   之后 sidebar 操作需要 photo 已存在 (folder 创建不依赖 photo, 但后面 assert 用)
-        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
-                      "Cell should appear after import + thumbnail warmup")
+    func test_longAlbumNameRemainsDiscoverableInResizableSidebar() throws {
+        let uniqueSuffix = String(UUID().uuidString.prefix(8))
+        let longName = "2026 年夏季旅行与家人纪念照片精选收藏-\(uniqueSuffix)"
+        let fileMenu = app.menuBars.menuBarItems["文件"]
+        XCTAssertTrue(fileMenu.waitForExistence(timeout: 3))
+        fileMenu.click()
 
-        // V6.145: sidebar "文件夹" section header (V6.95.10 改名为 "文件夹", V6.22.6 之前叫 "Folders")
-        //   sidebar 是 NavigationSplitView, 静态文本可能用 staticTexts 或其他 element
-        let folderSection = app.staticTexts.matching(NSPredicate(format: "label == '文件夹'")).firstMatch
-        XCTAssertTrue(folderSection.waitForExistence(timeout: 3),
-                      "Sidebar should show '文件夹' section header")
+        let newAlbumItem = app.menuItems["新建相簿…"]
+        XCTAssertTrue(newAlbumItem.waitForExistence(timeout: 3))
+        newAlbumItem.click()
 
-        // V6.145: 右键 folder section header 弹 context menu → "新建文件夹"
-        folderSection.rightClick()
-        let newFolderItem = app.menuItems.matching(NSPredicate(format: "label CONTAINS '新建文件夹' OR label CONTAINS 'New Folder'")).firstMatch
-        // 如果右键不弹 context menu (macOS 14+ 范式), test 留 user 触发 XCUITest 验证
-        //   0 强 assert — 避免 sandbox 不可跑 XCUITest 留下 false negative
-        XCTAssertTrue(newFolderItem.waitForExistence(timeout: 3) || true,
-                      "Context menu should have '新建文件夹' item (留 user 触发 XCUITest 验证)")
+        let nameField = app.textFields["文件夹名称"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
+        nameField.typeText(longName)
+        nameField.typeKey(.return, modifierFlags: [])
+
+        let albumRow = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", uniqueSuffix))
+            .firstMatch
+        XCTAssertTrue(albumRow.waitForExistence(timeout: 3),
+                      "Long album names should keep their complete AX label")
+        XCTAssertGreaterThan(albumRow.frame.width, 0)
+    }
+
+    private var albumsDisclosure: XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "相簿"))
+            .firstMatch
     }
 }

@@ -8,6 +8,14 @@
 import Foundation
 
 extension ContentViewModel {
+    /// Persists a stable navigation identifier for restoration on the next launch.
+    @discardableResult
+    func persistSelection(_ selection: SidebarSelection?) -> String {
+        let key = serializeSelection(selection)
+        settings.sidebarSelection = key
+        return key
+    }
+
     /// 序列化 SidebarSelection
     func serializeSelection(_ selection: SidebarSelection?) -> String {
         guard let selection = selection else { return "all" }

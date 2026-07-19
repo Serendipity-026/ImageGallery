@@ -25,6 +25,7 @@
 
 /* Begin PBXFileReference section */
 		2005DDAF2FD19A4A00557F69 /* ImageGallery.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ImageGallery.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		20E9C5F43007A4D300AC8ECC /* ImageGallery.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = ImageGallery.xctestplan; sourceTree = "<group>"; };
 		20FC9EF82FD4039900FCCE60 /* ImageGalleryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageGalleryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB12CD34EF56AB12CD34EF07 /* ImageGalleryUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageGalleryUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -75,6 +76,7 @@
 		2005DDA62FD19A4A00557F69 = {
 			isa = PBXGroup;
 			children = (
+				20E9C5F43007A4D300AC8ECC /* ImageGallery.xctestplan */,
 				2005DDB12FD19A4A00557F69 /* ImageGallery */,
 				20FC9EF92FD4039900FCCE60 /* ImageGalleryTests */,
 				AB12CD34EF56AB12CD34EF08 /* ImageGalleryUITests */,

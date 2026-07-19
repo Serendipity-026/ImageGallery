@@ -8,17 +8,17 @@ struct PhotosThumbnailContextMenu: View {
 
     var body: some View {
         Button(action: onRevealInFinder) {
-            Label("在 Finder 中显示", systemImage: "folder")
+            Label(Copy.revealInFinder, systemImage: "folder")
         }
 
         if showsRelink {
             Button(action: onRelink) {
-                Label("重新定位原片…", systemImage: "arrow.triangle.2.circlepath")
+                Label(Copy.relinkOriginalPhoto, systemImage: "arrow.triangle.2.circlepath")
             }
         }
 
         Button(role: .destructive, action: onDelete) {
-            Label("删除", systemImage: "trash")
+            Label(Copy.delete, systemImage: "trash")
         }
     }
 }

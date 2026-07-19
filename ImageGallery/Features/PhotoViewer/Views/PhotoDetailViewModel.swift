@@ -93,22 +93,18 @@ final class PhotoDetailViewModel {
 // MARK: - Actions
 extension PhotoDetailViewModel {
     /// 上一张。
-    func goPrev() {
-        guard canPrev else { return }
+    func preparePreviousTransition() {
         // User-driven navigation should use the full slide transition after the initial fade.
         initialAppear = false
         navTransitionEdge = .trailing
         navTransitionRemovalEdge = .leading
-        currentIndex -= 1
     }
 
     /// 下一张。
-    func goNext() {
-        guard canNext else { return }
+    func prepareNextTransition() {
         initialAppear = false
         navTransitionEdge = .leading
         navTransitionRemovalEdge = .trailing
-        currentIndex += 1
     }
 
     /// Inspector toggle
@@ -246,7 +242,10 @@ extension PhotoDetailViewModel {
 // MARK: - Trackpad Swipe
 extension PhotoDetailViewModel {
     /// 设置 trackpad swipe monitor (NSEvent local monitor)
-    func setupSwipeMonitor() {
+    func setupSwipeMonitor(
+        onPrevious: @escaping @MainActor () -> Void,
+        onNext: @escaping @MainActor () -> Void
+    ) {
         // 1.5x deltaX 阈值。
         let swipeThreshold: CGFloat = 1.5
         let monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
@@ -258,9 +257,9 @@ extension PhotoDetailViewModel {
                self?.zoomState.mode == .fit {
                 Task { @MainActor in
                     if deltaX > 0 {
-                        self?.goPrev()
+                        onPrevious()
                     } else {
-                        self?.goNext()
+                        onNext()
                     }
                 }
             }

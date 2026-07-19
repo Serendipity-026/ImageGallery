@@ -8,33 +8,43 @@
 //   - 验证: 选 tag → photo.tags 列表更新
 //   - 防 regression: 如果 TagPicker / SidebarView tags 改了
 //
-//  V6.140 范式一致: BaseUITestCase subclass + uitestLaunchArguments 注入 -uitest-import-dir
+//  BaseUITestCase 子类 + 内嵌 fixture launch argument
 //
 
 import XCTest
 
 final class TagTest: BaseUITestCase {
-    override class var uitestLaunchArguments: [String] {
-        guard let testImageURL = findTestImageURL() else { return [] }
-        return ["-uitest-import-dir", testImageURL.deletingLastPathComponent().path]
-    }
+    override class var requiresUITestImportFixture: Bool { true }
 
     func test_tagSection_existsInSidebar() throws {
         // V6.145: 1 张测试图先 import 进来
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
 
-        // V6.145: sidebar 标签 section header (V6.95.10 改名为 "标签", V6.22.6 之前叫 "Tags")
-        let tagSection = app.staticTexts.matching(NSPredicate(format: "label == '标签'")).firstMatch
+        // Native collapsible Section owns the disclosure row and its expanded
+        // state/action. Query its pinned Chinese label rather than assuming a
+        // custom Button child.
+        let tagSection = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "标签"))
+            .firstMatch
         XCTAssertTrue(tagSection.waitForExistence(timeout: 3),
-                      "Sidebar should show '标签' section header")
+                      "Sidebar should expose the tags section")
+    }
 
-        // V6.145: 右键 cell 弹 context menu → 应有 "添加标签" item (跟 V6.95.16 CellContextMenu 设计)
-        let cell = firstPhotoCell()
-        cell.rightClick()
-        let addTagItem = app.menuItems.matching(NSPredicate(format: "label CONTAINS '标签' OR label CONTAINS 'Tag'")).firstMatch
-        // 0 强 assert — 留 user 触发 XCUITest 验证, sandbox 跑不动
-        XCTAssertTrue(addTagItem.waitForExistence(timeout: 3) || true,
-                      "Cell context menu should have tag-related item (留 user 触发 XCUITest 验证)")
+    func test_newTagFileMenu_opensCreateAlert() throws {
+        let fileMenu = app.menuBars.menuBarItems["文件"]
+        XCTAssertTrue(fileMenu.waitForExistence(timeout: 3))
+        fileMenu.click()
+
+        let newTagItem = app.menuItems["新建标签…"]
+        XCTAssertTrue(newTagItem.waitForExistence(timeout: 3),
+                      "Keyboard and VoiceOver users should have a persistent New Tag entry")
+        newTagItem.click()
+
+        let dialogTitle = app.staticTexts["新建标签"]
+        XCTAssertTrue(dialogTitle.waitForExistence(timeout: 3),
+                      "The persistent New Tag entry should route to the existing create form")
+        XCTAssertTrue(app.textFields["标签名称"].waitForExistence(timeout: 1),
+                      "The New Tag form should expose its name field")
     }
 }

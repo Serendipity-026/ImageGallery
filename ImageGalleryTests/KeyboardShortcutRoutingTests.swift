@@ -5,7 +5,7 @@
 //  V5.13：RatingShortcuts.routes 路由表测试（V5.12 抽）。
 //  验 ⌘0-⌘5 6 行 key/modifier/rating 三元组。
 //
-//  // TODO V5.14：⌘1/3/4/5 与 sidebar 快捷键潜在冲突已知不修
+//  NP-105: app commands must preserve system Window and Sidebar shortcuts.
 //
 
 import Testing
@@ -39,9 +39,37 @@ struct KeyboardShortcutRoutingTests {
     }
 
     @Test func routesAreOrderedByRating() {
-        // 按 rating 升序排列——ContentKeyboardShortcuts 渲染顺序确定
+        // 按 rating 升序排列——Image menu Commands 渲染顺序确定
         let ratings = RatingShortcuts.routes.map(\.rating)
         #expect(ratings == [0, 1, 2, 3, 4, 5])
+    }
+
+    @Test func ratingAndZoomCommandShortcutsDoNotConflict() {
+        for rating in RatingShortcuts.routes {
+            for zoom in ZoomShortcuts.routes {
+                let sameKey = rating.key.character == zoom.key.character
+                let sameModifiers = rating.modifiers == zoom.modifiers
+                #expect(!(sameKey && sameModifiers),
+                        "Rating and zoom Commands must not register the same shortcut")
+            }
+        }
+    }
+
+    @Test func nativeCommandShortcutsPreserveSystemReservations() {
+        #expect(Copy.toolbarShortcutToggleSidebar == "⌃⌘S")
+        #expect(Copy.toolbarShortcutToggleSidebar != "⌘\\")
+        #expect(Copy.toolbarShortcutToggleSidebar != "⌘B")
+
+        // Product contract: the singleton main scene does not register Command-N;
+        // Command-M remains Window > Minimize. App-specific commands use
+        // Shift-Command-N (new album) and no shortcut (Markup), respectively.
+        let appSpecificShortcuts = Set([
+            "⇧⌘N",
+            Copy.toolbarShortcutToggleSidebar,
+        ])
+        #expect(!appSpecificShortcuts.contains("⌘N"))
+        #expect(!appSpecificShortcuts.contains("⌘M"))
+        #expect(!MainWindowScenePolicy.supportsMultipleWindows)
     }
 }
 

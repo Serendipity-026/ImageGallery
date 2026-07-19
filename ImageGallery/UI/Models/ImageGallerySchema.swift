@@ -7,11 +7,9 @@
 //  - V1 = baseline (Photo / Folder / Tag)
 //  - V2 = adds SmartFolder for user-defined smart folders
 //
-//  Keep V2 as the latest schema. Runtime Photo can contain computed or extra
-//  fields that are not represented here; SwiftData tolerates the difference
-//  and keeps older unused columns in existing stores. Avoid adding a V3 schema
-//  unless it uses a distinct model set, otherwise SwiftData may detect duplicate
-//  version checksums.
+//  V1 and V2 are release history. Do not mutate either version's model list or
+//  persist new fields into its runtime models. The next persistent-model change
+//  must introduce a distinct V3 snapshot and a tested V2 -> V3 migration.
 //
 
 import Foundation
@@ -38,4 +36,51 @@ enum ImageGallerySchemaV2: VersionedSchema {
          Tag.self as any PersistentModel.Type,
          SmartFolder.self as any PersistentModel.Type]
     }
+}
+
+/// The reviewable contract for the currently shipped SwiftData schema.
+///
+/// This is intentionally kept next to `VersionedSchema`: it makes a persistent
+/// field change an explicit schema-review event rather than an incidental edit
+/// to a domain model. The lists describe stored fields only; computed Swift
+/// properties never belong here.
+enum ImageGallerySchemaContract {
+    static let latestVersion = Schema.Version(2, 0, 0)
+
+    struct Entity: Equatable, Sendable {
+        let name: String
+        let storedProperties: [String]
+    }
+
+    static let v2Entities: [Entity] = [
+        Entity(
+            name: "Photo",
+            storedProperties: [
+                "id", "filename", "fileURL", "importedAt", "fileSize", "width", "height",
+                "isFavorite", "note", "folder", "tags", "fileHash", "sortOrder", "rating",
+                "trashedAt", "markupData"
+            ]
+        ),
+        Entity(
+            name: "Folder",
+            storedProperties: ["id", "name", "createdAt", "icon", "order", "photos"]
+        ),
+        Entity(
+            name: "Tag",
+            storedProperties: ["id", "name", "colorHex", "createdAt", "order", "photos"]
+        ),
+        Entity(
+            name: "SmartFolder",
+            storedProperties: ["id", "name", "iconName", "filterData", "order", "createdAt"]
+        )
+    ]
+
+    /// A persistent-property change starts here. It is a deliberately narrow
+    /// gate: no migration work should begin by editing V1 or V2 in place.
+    static let requiredStepsForNextVersion = [
+        "Add a distinct VersionedSchema snapshot for the new version.",
+        "Append exactly one migration stage from the previous version.",
+        "Add persistent-store migration fixtures for data and relationships.",
+        "Verify upgrade and downgrade/recovery behavior before release."
+    ]
 }

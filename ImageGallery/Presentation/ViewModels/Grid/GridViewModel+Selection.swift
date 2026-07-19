@@ -47,11 +47,19 @@ extension GridViewModel {
     }
 
     var canPrev: Bool {
+        if let immersivePhotoID,
+           let index = visiblePhotos.firstIndex(where: { $0.id == immersivePhotoID }) {
+            return index > 0
+        }
         guard let navigationIndex else { return false }
         return navigationIndex > 0
     }
 
     var canNext: Bool {
+        if let immersivePhotoID,
+           let index = visiblePhotos.firstIndex(where: { $0.id == immersivePhotoID }) {
+            return index < visiblePhotos.count - 1
+        }
         guard let navigationIndex else { return false }
         return navigationIndex < visiblePhotos.count - 1
     }

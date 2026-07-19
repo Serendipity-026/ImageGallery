@@ -48,8 +48,8 @@ extension ContentViewModel {
     func relinkUnavailablePhoto(_ photo: Photo) {
         guard isPhotoFileUnavailable(photo) else { return }
         let panel = NSOpenPanel()
-        panel.message = "请选择该照片的原片"
-        panel.prompt = "选择原片"
+        panel.message = Copy.relinkPanelMessage
+        panel.prompt = Copy.relinkPanelPrompt
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -73,20 +73,36 @@ extension ContentViewModel {
 
     private func refreshExternalFileAvailability() async {
         guard let modelContext else { return }
-        let records: [(id: UUID, url: URL)]
-        do {
-            records = try modelContext.fetch(FetchDescriptor<Photo>()).map { ($0.id, $0.fileURL) }
-        } catch {
-            Logger.swiftData.error("无法扫描外部文件变更: \(error.localizedDescription, privacy: .public)")
-            return
-        }
+        let container = modelContext.container
+        let scanTask = Task.detached(priority: .utility) { () -> ExternalFileAvailabilitySnapshot? in
+            let scanContext = ModelContext(container)
+            var descriptor = FetchDescriptor<Photo>()
+            descriptor.propertiesToFetch = [\Photo.id, \Photo.fileURL]
+            let fetchSignpost = PerformanceSignposts.beginExternalFileAvailabilityFetch()
+            let records: [(id: UUID, url: URL)]
+            do {
+                records = try scanContext.fetch(descriptor).map { ($0.id, $0.fileURL) }
+            } catch {
+                PerformanceSignposts.endExternalFileAvailabilityFetch(fetchSignpost)
+                Logger.swiftData.error(
+                    "无法扫描外部文件变更: \(error.localizedDescription, privacy: .public)"
+                )
+                return nil
+            }
+            PerformanceSignposts.endExternalFileAvailabilityFetch(fetchSignpost)
 
-        let results = await Task.detached(priority: .utility) {
-            PhotoFileAvailabilityScanner.scan(records)
-        }.value
+            let scanSignpost = PerformanceSignposts.beginExternalFileAvailabilityScan()
+            let results = PhotoFileAvailabilityScanner.scan(records)
+            PerformanceSignposts.endExternalFileAvailabilityScan(scanSignpost)
+            return ExternalFileAvailabilitySnapshot(
+                urlsByPhotoID: Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0.url) }),
+                results: results
+            )
+        }
+        guard let snapshot = await scanTask.value else { return }
         guard !Task.isCancelled else { return }
 
-        let unavailable = Set(results.compactMap { result in
+        let unavailable = Set(snapshot.results.compactMap { result in
             result.state == .unavailable ? result.photoID : nil
         })
         let newlyUnavailable = unavailable.subtracting(unavailablePhotoIDs)
@@ -94,13 +110,13 @@ extension ContentViewModel {
         unavailablePhotoIDs = unavailable
 
         for photoID in newlyUnavailable.union(restored) {
-            if let photo = records.first(where: { $0.id == photoID }) {
-                ThumbnailCache.shared.invalidate(url: photo.url)
+            if let url = snapshot.urlsByPhotoID[photoID] {
+                ThumbnailCache.shared.invalidate(url: url)
             }
         }
         guard !newlyUnavailable.isEmpty else { return }
         enqueueToast(
-            "发现 \(newlyUnavailable.count) 张原片不可用；文件未被自动移除，可在 Finder 检查后移到回收站。",
+            Copy.unavailableOriginalsFound(newlyUnavailable.count),
             type: .warning,
             duration: .long
         )
@@ -155,6 +171,11 @@ extension ContentViewModel {
         ThumbnailCache.shared.invalidate(url: destination)
         grid.refreshThumbnails(for: [photo.id])
         grid.invalidatePhotoData()
-        enqueueToast("已重新定位原片", type: .success)
+        enqueueToast(Copy.relinkSucceeded, type: .success)
     }
+}
+
+private struct ExternalFileAvailabilitySnapshot: Sendable {
+    let urlsByPhotoID: [UUID: URL]
+    let results: [PhotoFileAvailability]
 }

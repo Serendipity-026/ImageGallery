@@ -107,7 +107,7 @@ struct DomainModelTests {
     /// computed properties (isFavoriteComputed / isInTrash / isUnsupportedFormat) 也不存 DB
     private func makePhoto(filename: String = "test.jpg", rating: Int = 0) -> Photo {
         let url = URL(fileURLWithPath: "/tmp/\(filename)")
-        var photo = Photo(
+        let photo = Photo(
             filename: filename,
             fileURL: url,
             fileSize: 1024,

@@ -20,6 +20,24 @@ import SwiftUI
 
 /// 全局减少动态效果标志——由 AppDelegate 在启动时从 NSWorkspace 读取并监听系统设置变化
 var reduceMotionOverride: Bool = false
+/// Mirrors the system Increase Contrast preference for custom AppKit drawing.
+var increaseContrastOverride: Bool = false
+
+nonisolated enum AccessibilityDisplayPreferencePolicy {
+    static func resolved(systemValue: Bool, uiTestOverride: Bool?) -> Bool {
+        uiTestOverride ?? systemValue
+    }
+
+    static func shouldReduceMotion(environmentValue: Bool, sharedValue: Bool) -> Bool {
+        environmentValue || sharedValue
+    }
+}
+
+extension Notification.Name {
+    static let imageGalleryAccessibilityDisplayPreferencesDidChange = Notification.Name(
+        "ImageGallery.AccessibilityDisplayPreferencesDidChange"
+    )
+}
 
 enum Animations {
     /// 按压反馈——macOS 原生按压几乎无动画，极短 50ms 避免闪烁

@@ -16,6 +16,28 @@ extension Copy {
     static let databaseInitQuit = String(localized: "databaseInitQuit", defaultValue: "退出")
     static let databaseInitResetConfirm = String(localized: "databaseInitResetConfirm", defaultValue: "重置会永久删除所有照片记录、文件夹、标签和回收站。导入的原图文件不会删除（仍在 Finder 里）。确定要继续吗？")
     static let databaseInitResetSuccess = String(localized: "databaseInitResetSuccess", defaultValue: "数据库已重置")
+    static let storeStartupFailedTitle = String(localized: "storeStartupFailedTitle", defaultValue: "无法启动 ImageGallery")
+    static func storeStartupFailedMessage(error: String, path: String) -> String {
+        String.localizedStringWithFormat(
+            String(
+                localized: "storeStartupFailedMessage",
+                defaultValue: "无法打开图库数据库；为保护数据，ImageGallery 没有修改、移动或重置任何文件。\n\n错误: %@\n\n数据库位置：%@\n\n请先备份该目录、检查磁盘和权限，或联系支持人员。"
+            ),
+            error,
+            path
+        )
+    }
+    static let permanentDeletionUnsavedPhoto = String(localized: "permanentDeletionUnsavedPhoto", defaultValue: "所选照片仍有未保存的修改，无法安全永久删除。")
+    static let permanentDeletionMissingPhoto = String(localized: "permanentDeletionMissingPhoto", defaultValue: "所选照片已不在数据库中，无法安全永久删除。")
+    static let importProgressIndeterminateTitle = String(localized: "importProgressIndeterminateTitle", defaultValue: "ImageGallery — 导入中…")
+    static func importProgressTitle(current: Int, total: Int, percent: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "importProgressTitle", defaultValue: "ImageGallery — 导入中 %1$lld/%2$lld (%3$lld%%)"),
+            current,
+            total,
+            percent
+        )
+    }
 
     // MARK: - Settings and app chrome
     /// About 页面 app 名

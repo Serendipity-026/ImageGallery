@@ -27,7 +27,7 @@ extension GridViewModel {
     private func runExportPanel() -> URL? {
         let panel = NSOpenPanel()
         panel.title = Copy.exportPanelTitle
-        panel.prompt = "导出"
+        panel.prompt = Copy.exportPanelPrompt
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
@@ -56,7 +56,7 @@ extension GridViewModel {
             }
         }
         if successCount > 0 {
-            enqueueToastHandler("已导出 \(successCount) 张图片", .success, .normal, nil)
+            enqueueToastHandler(Copy.exported(successCount), .success, .normal, nil)
         }
     }
 

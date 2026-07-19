@@ -1,0 +1,134 @@
+import AppKit
+import Foundation
+import Testing
+@testable import ImageGallery
+
+@MainActor
+struct NativePhotoCellAccessibilityTests {
+    @Test func metadataIncludesSelectionFavoriteRatingDimensionsAndAvailability() {
+        let metadata = NativePhotoCellAccessibilityMetadata(
+            filename: "IMG_501.jpg",
+            width: 4032,
+            height: 3024,
+            rating: 5,
+            isFavorite: true,
+            isSelected: true,
+            isKeyboardFocused: true,
+            isUnavailable: true
+        )
+
+        #expect(metadata.label == "IMG_501.jpg")
+        #expect(metadata.isSelected)
+        #expect(metadata.value.contains(Copy.accessibilitySelected))
+        #expect(metadata.value.contains(Copy.a11yPhotoFavorite))
+        #expect(metadata.value.contains(Copy.ratingStars(5)))
+        #expect(metadata.value.contains(Copy.a11yPhotoKeyboardFocused))
+        #expect(metadata.value.contains(Copy.a11yPhotoUnavailable))
+        #expect(metadata.help.contains("4032 × 3024"))
+        #expect(metadata.help.contains(Copy.a11yPhotoUnavailable))
+        #expect(metadata.help.contains(Copy.a11yThumbnailCellHint))
+    }
+
+    @Test func collectionItemUpdatesSelectionAndPerformsAccessibilityPress() {
+        let photo = Photo(
+            filename: "IMG_501.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/IMG_501.jpg"),
+            fileSize: 1,
+            width: 1200,
+            height: 800
+        )
+        var openedPhotoID: UUID?
+        let item = NativePhotoCollectionItem()
+        item.loadView()
+        item.apply(
+            photo: photo,
+            configuration: .init(
+                cornerRadius: 8,
+                showFilename: true,
+                showRatingBadge: true,
+                thumbnailCacheQuality: .defaultValue,
+                thumbnailRefreshToken: 0,
+                isUnavailable: false,
+                contextMenuActions: .disabled,
+                onOpen: { openedPhotoID = $0.id },
+                onRelink: { _ in }
+            )
+        )
+
+        #expect(item.accessibilityLabel == photo.filename)
+        #expect((item.accessibilityValue as? String)?.contains(Copy.accessibilityUnselected) == true)
+        #expect(!item.isAccessibilitySelected)
+
+        item.isSelected = true
+        item.setKeyboardFocused(true)
+        #expect(item.isAccessibilitySelected)
+        #expect((item.accessibilityValue as? String)?.contains(Copy.accessibilitySelected) == true)
+        #expect((item.accessibilityValue as? String)?.contains(Copy.a11yPhotoKeyboardFocused) == true)
+        #expect(item.accessibilityPerformPress())
+        #expect(openedPhotoID == photo.id)
+    }
+
+    @Test func visualStateKeepsSelectionFocusAndAvailabilityIndependent() {
+        let selected = NativePhotoCellVisualState(
+            isSelected: true,
+            isKeyboardFocused: false,
+            isUnavailable: false
+        )
+        #expect(selected.selectionBorderWidth == 3)
+        #expect(selected.focusTreatment == .none)
+        #expect(selected.imageAlpha == 1)
+
+        let combined = NativePhotoCellVisualState(
+            isSelected: true,
+            isKeyboardFocused: true,
+            isUnavailable: true
+        )
+        #expect(combined.selectionBorderWidth == 3)
+        #expect(combined.focusTreatment == .selectedInnerContrastRing)
+        #expect(combined.showsUnavailableBadge)
+        #expect(combined.imageAlpha < 1)
+
+        let focusOnly = NativePhotoCellVisualState(
+            isSelected: false,
+            isKeyboardFocused: true,
+            isUnavailable: false
+        )
+        #expect(focusOnly.selectionBorderWidth == 0)
+        #expect(focusOnly.focusTreatment == .systemOuterRing)
+
+        let increasedContrast = NativePhotoCellVisualState(
+            isSelected: true,
+            isKeyboardFocused: true,
+            isUnavailable: false,
+            prefersIncreasedContrast: true
+        )
+        #expect(increasedContrast.selectionBorderWidth > selected.selectionBorderWidth)
+        #expect(increasedContrast.focusBorderWidth > combined.focusBorderWidth)
+    }
+
+    @Test func semanticStateColorsResolveInLightDarkAndHighContrastAppearances() throws {
+        let appearances: [NSAppearance.Name] = [
+            .aqua,
+            .darkAqua,
+            .accessibilityHighContrastAqua,
+            .accessibilityHighContrastDarkAqua,
+        ]
+
+        for name in appearances {
+            let appearance = try #require(NSAppearance(named: name))
+            appearance.performAsCurrentDrawingAppearance {
+                let colors = [
+                    NSColor.controlAccentColor,
+                    NSColor.keyboardFocusIndicatorColor,
+                    NSColor.selectedControlTextColor,
+                    NSColor.systemOrange,
+                ]
+                for color in colors {
+                    let resolved = color.usingColorSpace(.deviceRGB)
+                    #expect(resolved != nil)
+                    #expect((resolved?.alphaComponent ?? 0) > 0)
+                }
+            }
+        }
+    }
+}

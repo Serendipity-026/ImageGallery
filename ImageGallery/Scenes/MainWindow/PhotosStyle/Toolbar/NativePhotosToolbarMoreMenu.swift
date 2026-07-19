@@ -9,11 +9,10 @@ struct NativePhotosToolbarMoreMenu: View {
                 Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle")
             }
         } label: {
-            Label(Copy.toolbarMoreLabel, systemImage: "ellipsis.circle")
+            Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
         }
-        .labelStyle(.iconOnly)
-        .controlSize(.regular)
-        .tint(Color.primary)
+        .photosToolbarMenuControl()
+        .accessibilityIdentifier("libraryToolbarMore")
         .help(Copy.toolbarMoreHelp)
     }
 }

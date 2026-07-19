@@ -27,18 +27,18 @@ struct FilterPanelView: View {
         }
         .padding(PopoverMetrics.padding)
         .frame(width: 270)
-        .accessibilityLabel("筛选面板")
+        .accessibilityLabel(Copy.a11yFilterPanel)
     }
 
     private var titleBar: some View {
         HStack {
-            Text("筛选").font(Typography.headline)
+            Text(Copy.filter).font(Typography.headline)
             Spacer()
             if filterState.isActive {
-                Button("清除") { filterState.removeAll() }
+                Button(Copy.filterPopoverClear) { filterState.removeAll() }
                     .buttonStyle(.link).controlSize(.small)
             }
-            Button("完成", action: onClose)
+            Button(Copy.done, action: onClose)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
         }
@@ -48,7 +48,7 @@ struct FilterPanelView: View {
     private var foldersSection: some View {
         Group {
             if !folders.isEmpty {
-                sectionHeader("文件夹")
+                sectionHeader(Copy.filterCategoryFolder)
                 ForEach(folders) { folder in
                     filterRow(folder.name, isSelected: filterState.folders.contains(folder.id)) { on in
                         if on { filterState.folders.insert(folder.id) }
@@ -63,7 +63,7 @@ struct FilterPanelView: View {
     private var tagsSection: some View {
         Group {
             if !tags.isEmpty {
-                sectionHeader("标签")
+                sectionHeader(Copy.tagLabel)
                 ForEach(tags) { tag in
                     filterRow(tag.name, isSelected: filterState.tags.contains(tag.id)) { on in
                         if on { filterState.tags.insert(tag.id) }
@@ -77,7 +77,7 @@ struct FilterPanelView: View {
 
     private var shapesSection: some View {
         Group {
-            sectionHeader("形状")
+            sectionHeader(Copy.filterCategoryShape)
             ForEach(PhotoShape.allCases) { shape in
                 filterRow(photoShapeName(shape), isSelected: filterState.shapes.contains(shape)) { on in
                     if on { filterState.shapes.insert(shape) }
@@ -90,17 +90,17 @@ struct FilterPanelView: View {
 
     private var ratingSection: some View {
         Group {
-            sectionHeader("最低评分")
+            sectionHeader(Copy.filterMinimumRating)
             HStack(spacing: Spacing.xs) {
                 Button {
                     filterState.minRating = 0
                 } label: {
-                    Text("全部")
+                    Text(Copy.ratingAny)
                         .font(Typography.caption)
                         .foregroundStyle(filterState.minRating == 0 ? Color.accentColor : .secondary)
                 }
                 .buttonStyle(.plain)
-                .help("显示全部评分")
+                .help(Copy.filterShowAllRatings)
 
                 ForEach(1..<6, id: \.self) { rating in
                     Button {
@@ -110,7 +110,7 @@ struct FilterPanelView: View {
                             .foregroundStyle(rating <= filterState.minRating ? .yellow : .secondary)
                     }
                     .buttonStyle(.plain)
-                    .help("显示 \(rating) 星及以上")
+                    .help(Copy.filterShowMinimumRating(rating))
                 }
             }
         }
@@ -122,10 +122,10 @@ struct FilterPanelView: View {
 
     private func photoShapeName(_ shape: PhotoShape) -> String {
         switch shape {
-        case .landscape: return "横向"
-        case .portrait: return "竖向"
-        case .square: return "方形"
-        @unknown default: return "其他"
+        case .landscape: return Copy.shapeLandscape
+        case .portrait: return Copy.shapePortrait
+        case .square: return Copy.shapeSquare
+        @unknown default: return Copy.shapeOther
         }
     }
 

@@ -96,6 +96,7 @@ extension ContentViewModel {
             self?.present(GalleryError.folderOperationFailed(operation: .rename, underlying: error))
         }) ?? false
         guard saved else { return }
+        grid.invalidatePhotoData()
 
         grid.renameFolderID = nil
         grid.renameFolderName = ""

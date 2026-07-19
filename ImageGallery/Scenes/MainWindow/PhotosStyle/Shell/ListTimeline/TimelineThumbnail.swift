@@ -11,6 +11,7 @@ import SwiftUI
 
 struct TimelineThumbnail: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let photo: Photo
     let isInMultiSelect: Bool
@@ -29,7 +30,7 @@ struct TimelineThumbnail: View {
                     .aspectRatio(contentMode: .fill)
             } else if loadFailed {
                 RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(Palette.cellEmpty)
+                    .fill(Surface.thumbnailPlaceholder)
                     .overlay {
                         Image(systemName: "exclamationmark.triangle")
                             .foregroundStyle(.secondary)
@@ -37,7 +38,7 @@ struct TimelineThumbnail: View {
                     }
             } else {
                 RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(Palette.cellEmpty)
+                    .fill(Surface.thumbnailPlaceholder)
                     .overlay {
                         Image(systemName: IconNames.photo)
                             .foregroundStyle(.secondary)
@@ -75,7 +76,7 @@ struct TimelineThumbnail: View {
                 )
         }
         .scaleEffect(isActive ? 1.02 : 1.0)
-        .animation(Animations.standard, value: isActive)
+        .animation(reduceMotion ? nil : Animations.standard, value: isActive)
         .draggable(capturedFileURL)
         // Load timeline thumbnails asynchronously; SwiftUI cancels stale loads
         // when the cell is reused for another photo.

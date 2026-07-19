@@ -5,13 +5,14 @@
 //  Right-side grouped inspector panel for the large-photo viewer.
 //
 //  视觉规范 (macOS Photos 真版):
-//   - .background(.regularMaterial) — 自动适配浅/深色
+//   - SwiftUI `HSplitView` owns the content-scoped trailing column and resize
 //   - section header: uppercase, secondary, Typography.caption
 //   - key-value row: label (caption) + value (body, monospacedDigit)
-//   - 显隐: 从右侧滑入 (transition .move(edge: .trailing) + .opacity)
+//   - 显隐: Viewer-owned split-column state
 //   - I 键 toggle
 //
 //  分组字段:
+//   - 可编辑信息: note
 //   - 基础信息: filename / importedAt / fileSize
 //   - 图片信息: dimensions (width × height)
 //   - 文件位置: fileURL.path / folder.name (如果有)
@@ -22,15 +23,11 @@ import AppKit
 import SwiftUI
 
 /// 右侧 Inspector 面板
-/// 可拖拽 resize (范围 280-340, 默认 300)
 struct PhotoInfoInspectorView: View {
     let photo: Photo?
-    @Binding var width: CGFloat
+    @Binding var isEditingText: Bool
+    let onUpdateNote: (Photo, String) -> Bool
     let onClose: () -> Void
-
-    /// resize 范围
-    private let minWidth: CGFloat = 280
-    private let maxWidth: CGFloat = 340
 
     // 按需解析的 EXIF 快照
     //   - photo 切换时 .task(id:) 在 background queue 解析, 不阻塞主线程
@@ -39,6 +36,7 @@ struct PhotoInfoInspectorView: View {
     @State private var photoEXIF: PhotoEXIF?
     // EXIF section 可折叠。
     @State private var isEXIFExpanded: Bool = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,13 +55,27 @@ struct PhotoInfoInspectorView: View {
                 .buttonStyle(.plain)
                 .help(Copy.inspectorCloseLabel)
                 .accessibilityLabel(Copy.inspectorCloseLabel)
+                .accessibilityIdentifier("photoInfoInspectorClose")
             }
             .padding(.horizontal, Spacing.md)
             .padding(.top, Spacing.sm)
 
-            // 4 个分组
+            // 可编辑备注 + 4 个只读信息分组
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(alignment: .leading, spacing: Spacing.md) {
+                    if let photo {
+                        inspectorSection(title: Copy.inspectorSectionEditable) {
+                            PhotoNoteEditor(
+                                photo: photo,
+                                isEditingText: $isEditingText,
+                                onCommit: onUpdateNote
+                            )
+                            .id(photo.id)
+                        }
+
+                        Divider()
+                    }
+
                     inspectorSection(title: Copy.inspectorSectionBasic) {
                         inspectorRow(label: Copy.inspectorLabelFilename,
                                      value: photo?.filename ?? "—")
@@ -126,7 +138,7 @@ struct PhotoInfoInspectorView: View {
                                     .font(.system(size: 9, weight: .semibold))
                                     .foregroundStyle(.secondary.opacity(0.7))
                                     .rotationEffect(.degrees(isEXIFExpanded ? 90 : 0))
-                                    .animation(Animations.standard, value: isEXIFExpanded)
+                                    .animation(reduceMotion ? nil : Animations.standard, value: isEXIFExpanded)
                             }
                             .contentShape(Rectangle())
                             .onTapGesture { isEXIFExpanded.toggle() }
@@ -162,7 +174,7 @@ struct PhotoInfoInspectorView: View {
                 // Treat sections as one unit so photo changes cross-fade instead of row-diffing.
                 .id(photo?.id ?? UUID())
                 .transition(.opacity)
-                .animation(Animations.quick, value: photo?.id)
+                .animation(reduceMotion ? nil : Animations.quick, value: photo?.id)
             }
 
             Spacer(minLength: 0)
@@ -182,58 +194,10 @@ struct PhotoInfoInspectorView: View {
                 photoEXIF = parsed
             }
         }
-        .frame(width: width)
-        .background(.regularMaterial)
-        .overlay(alignment: .leading) {
-            // 左侧 drag handle (resize, Q3=C)
-            resizeHandle
-        }
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.inspectorHelpToggle)
+        .accessibilityIdentifier("photoInfoInspector")
     }
-
-    /// resize drag handle — 4pt 透明区域, hover 时显 chevron grip + resize cursor
-    /// resize drag handle — 4pt 透明区域, hover 时显 chevron grip + resize cursor
-    @ViewBuilder
-    private var resizeHandle: some View {
-        // Hover state drives both cursor and grip visibility.
-        let isHovered = hoverState
-        ZStack {
-            Rectangle()
-                .fill(Color.clear)
-                .frame(width: 4)
-            // Chevron grip shown only while hovering.
-            HStack(spacing: 1) {
-                Image(systemName: IconNames.chevronCompactLeft)
-                    .font(.system(size: 8, weight: .bold))
-                Image(systemName: IconNames.chevronCompactRight)
-                    .font(.system(size: 8, weight: .bold))
-            }
-            .foregroundStyle(.secondary)
-            .opacity(isHovered ? 0.85 : 0.0)
-            .animation(Animations.toolbarHover, value: isHovered)
-        }
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            hoverState = hovering
-            if hovering {
-                NSCursor.resizeLeftRight.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
-        .gesture(
-            DragGesture()
-                .onChanged { value in
-                    // 拖左边 = width 增大 (因为 drag handle 在 left 边)
-                    let newWidth = width - value.translation.width
-                    width = min(max(newWidth, minWidth), maxWidth)
-                }
-        )
-        .help(Copy.inspectorResizeHandleHelp)
-    }
-
-    // resize handle hover state (binding to view, 不污染 viewModel)
-    @State private var hoverState: Bool = false
 
     /// section 容器 — header + rows
     @ViewBuilder
@@ -285,4 +249,95 @@ struct PhotoInfoInspectorView: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(value, forType: .string)
     }
+}
+
+/// A photo-scoped draft editor. The child identity changes with the selected
+/// photo, so its disappearing instance can flush the prior photo before the
+/// next draft is initialized.
+private struct PhotoNoteEditor: View {
+    let photo: Photo
+    @Binding var isEditingText: Bool
+    let onCommit: (Photo, String) -> Bool
+
+    @State private var draft: String
+    @State private var committed: String
+    @FocusState private var isFocused: Bool
+
+    init(
+        photo: Photo,
+        isEditingText: Binding<Bool>,
+        onCommit: @escaping (Photo, String) -> Bool
+    ) {
+        self.photo = photo
+        self._isEditingText = isEditingText
+        self.onCommit = onCommit
+        self._draft = State(initialValue: photo.note)
+        self._committed = State(initialValue: photo.note)
+    }
+
+    var body: some View {
+        TextField(Copy.inspectorNotePlaceholder, text: $draft, axis: .vertical)
+            .textFieldStyle(.plain)
+            .font(Typography.body)
+            .lineLimit(3...6)
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                    .fill(Color(nsColor: .textBackgroundColor).opacity(0.55))
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                    .strokeBorder(
+                        isFocused ? Color.accentColor.opacity(0.9) : Color.primary.opacity(0.12),
+                        lineWidth: isFocused ? 1.5 : 1
+                    )
+            }
+            .focused($isFocused)
+            .accessibilityLabel(Copy.inspectorLabelNote)
+            .accessibilityHint(Copy.inspectorNoteAccessibilityHint)
+            .accessibilityIdentifier("photoInfoNoteEditor")
+            .task(id: draft) {
+                guard draft != committed else { return }
+                do {
+                    try await Task.sleep(for: .milliseconds(650))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled else { return }
+                commitDraft()
+            }
+            .onChange(of: isFocused) { _, focused in
+                isEditingText = focused
+                if !focused { commitDraft() }
+            }
+            .onChange(of: photo.note) { _, persistedValue in
+                guard persistedValue != committed else { return }
+                committed = persistedValue
+                if !isFocused {
+                    draft = persistedValue
+                }
+            }
+            .onDisappear {
+                isEditingText = false
+                commitDraft()
+            }
+    }
+
+    private func commitDraft() {
+        guard draft != committed else { return }
+        let candidate = draft
+        if onCommit(photo, candidate) {
+            committed = candidate
+        } else {
+            draft = committed
+        }
+    }
+}
+
+nonisolated enum PhotoInfoInspectorMetrics {
+    static let minimumWidth: CGFloat = 280
+    static let idealWidth: CGFloat = 300
+    static let maximumWidth: CGFloat = 340
 }

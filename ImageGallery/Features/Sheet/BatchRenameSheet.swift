@@ -139,7 +139,7 @@ struct BatchRenameSheet: View {
         }
         .padding(Spacing.xl)
         .frame(width: 440, height: 360)
-        .accessibilityLabel("批量重命名面板")
+        .accessibilityLabel(Copy.a11yBatchRenamePanel)
     }
 
     private func applyIfValid() {
@@ -156,7 +156,6 @@ struct BatchRenameSheet: View {
 #Preview {
     // Preview 需要 in-memory ModelContainer
     // #Preview 宏内 try! ModelContainer 失败时只影响 preview 渲染。
-    // access-scan: ignore force_unwrap #Preview 宏内 try! ModelContainer 失败时只影响 preview 渲染。
     let container = try! ModelContainer(
         for: Photo.self, Folder.self, Tag.self,
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)

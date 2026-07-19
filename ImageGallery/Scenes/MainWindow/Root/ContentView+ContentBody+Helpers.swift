@@ -18,6 +18,7 @@ extension View {
         // Keep the model context handoff idempotent so older call sites and
         // SwiftUI task timing still converge on the same model state.
         model.modelContext = modelContext
+        guard AppRuntimeEnvironment.shouldRunMainWindowStartupEffects() else { return }
         model.startExternalFileMonitoring()
 
         // Warm a small recent-photo thumbnail set after launch. The work runs at
@@ -34,7 +35,8 @@ extension View {
     static func uitestAutoImportIfNeeded(model: ContentViewModel) async {
         guard AppRuntimeEnvironment.isUITesting(), !model.hasStartedUITestAutoImport else { return }
         model.hasStartedUITestAutoImport = true
-        guard let fixtureURL = AppRuntimeEnvironment.uiTestImportFixtureURL() else {
+        let fixtureURLs = AppRuntimeEnvironment.uiTestImportFixtureURLs()
+        guard !fixtureURLs.isEmpty else {
             Logger.app.error("UI 测试 fixture 不可用: \(AppRuntimeEnvironment.uiTestConfigurationSummary(), privacy: .public)")
             return
         }
@@ -43,7 +45,7 @@ extension View {
         // could outlive its caller, making the fixture's visibility timing
         // nondeterministic for UI tests.
         model.importVM.importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-        await model.importVM.importPhotos(urls: [fixtureURL])
+        await model.importVM.importPhotos(urls: fixtureURLs)
     }
 
     /// Fetches recent photo URLs and warms their thumbnails off the critical path.

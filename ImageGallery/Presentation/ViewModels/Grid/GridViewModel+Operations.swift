@@ -178,18 +178,55 @@ extension GridViewModel {
     /// 进入沉浸式查看；`immersivePhotoID` 是单一真相源。
     func enterImmersive(_ photo: Photo) {
         guard visiblePhotos.contains(where: { $0.id == photo.id }) else { return }
+        PerformanceSignposts.viewerRequested()
+        keyboardFocusedPhotoID = nil
+        selection = selection.selectingSingle(photo.id)
+        scrollAnchorPhotoID = photo.id.uuidString
         immersivePhotoID = photo.id
     }
 
     /// 退出沉浸式查看。
     func exitImmersive() {
+        let returningPhotoID = immersivePhotoID
         immersivePhotoID = nil
+        keyboardFocusedPhotoID = nil
+        if let returningPhotoID {
+            selection = selection.selectingSingle(returningPhotoID)
+            scrollAnchorPhotoID = returningPhotoID.uuidString
+        }
     }
 
     /// 从当前单选进入沉浸式查看。
     func enterImmersiveFromSelection() {
         guard let photo = singleSelectedPhoto else { return }
         enterImmersive(photo)
+    }
+
+    /// Opens a recent managed photo inside ImageGallery. Recent URLs are
+    /// persisted independently from SwiftData, so resolve them against the
+    /// current library before changing navigation state.
+    @discardableResult
+    func openRecentPhoto(at url: URL) -> Bool {
+        let targetPath = url.standardizedFileURL.path
+        let exactMatch = allPhotos.first(where: {
+            $0.fileURL.standardizedFileURL.path == targetPath
+        })
+        // Older releases persisted the import source URL rather than the
+        // managed URL. Migrate that history only when the original filename
+        // identifies exactly one library item; ambiguity must not open the
+        // wrong photo.
+        let legacyMatches = exactMatch == nil
+            ? allPhotos.filter { $0.filename == url.lastPathComponent }
+            : []
+        guard let photo = exactMatch ?? (legacyMatches.count == 1 ? legacyMatches[0] : nil)
+        else { return false }
+
+        searchText = ""
+        core?.setFilterState(.empty)
+        core?.setSidebarSelection(photo.isInTrash ? .recentlyDeleted : .all)
+        selection = selection.selectingSingle(photo.id)
+        enterImmersive(photo)
+        return immersivePhotoID == photo.id
     }
 
     /// 清除所有筛选。
@@ -232,35 +269,54 @@ extension GridViewModel {
 
     /// 上一张
     func goPrev() {
-        guard canPrev, let idx = navigationIndex else { return }
+        guard let idx = activeNavigationIndex, idx > 0 else { return }
         let newID = visiblePhotos[idx - 1].id
-        selection = selection.selectingSingle(newID)
+        navigate(to: newID)
     }
 
     /// 下一张
     func goNext() {
-        guard canNext, let idx = navigationIndex else { return }
+        guard let idx = activeNavigationIndex, idx < visiblePhotos.count - 1 else { return }
         let newID = visiblePhotos[idx + 1].id
-        selection = selection.selectingSingle(newID)
+        navigate(to: newID)
+    }
+
+    private var activeNavigationIndex: Int? {
+        if let immersivePhotoID {
+            return visiblePhotos.firstIndex(where: { $0.id == immersivePhotoID })
+        }
+        return navigationIndex
+    }
+
+    private func navigate(to photoID: UUID) {
+        selection = selection.selectingSingle(photoID)
+        scrollAnchorPhotoID = photoID.uuidString
+        if immersivePhotoID != nil {
+            immersivePhotoID = photoID
+        } else {
+            keyboardFocusedPhotoID = photoID
+        }
     }
 
     /// ⌘+ 放大
     func zoomIn() {
         if let next = ThumbnailDensity.larger(than: thumbnailSize) {
-            thumbnailSize = next.size
+            nativeGridLayoutState.requestZoom(.in, targetWidth: next.size)
+            settings.thumbnailSize = Double(next.size)
         }
     }
 
     /// ⌘- 缩小
     func zoomOut() {
         if let prev = ThumbnailDensity.smaller(than: thumbnailSize) {
-            thumbnailSize = prev.size
+            nativeGridLayoutState.requestZoom(.out, targetWidth: prev.size)
+            settings.thumbnailSize = Double(prev.size)
         }
     }
 
     /// ⌘0 reset zoom — 设回默认缩略图密度。
     func resetThumbnailSize() {
-        thumbnailSize = ThumbnailDensity.medium.size
+        thumbnailSize = ThumbnailSizingPolicy.defaultSize
     }
 
 }

@@ -42,7 +42,7 @@ extension Copy {
     static let toolbarImport = String(localized: "toolbarImport", defaultValue: "导入")
     static let toolbarShortcutImport = "⌘O"
     static let toolbarShortcutDelete = "⌘⌫"
-    static let toolbarShortcutToggleSidebar = "⌘\\"
+    static let toolbarShortcutToggleSidebar = "⌃⌘S"
     static let layoutMode = String(localized: "layoutMode", defaultValue: "布局模式")
     static let thumbnailSize = String(localized: "thumbnailSize", defaultValue: "缩略图大小")
     static let sort = String(localized: "sort", defaultValue: "排序")

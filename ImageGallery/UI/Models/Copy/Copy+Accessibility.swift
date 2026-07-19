@@ -11,6 +11,19 @@ extension Copy {
     // MARK: - VoiceOver / a11y 标签
     static let accessibilitySelected = String(localized: "accessibilitySelected", defaultValue: "已选中")
     static let accessibilityUnselected = String(localized: "accessibilityUnselected", defaultValue: "未选中")
+    static let a11yPhotoFavorite = String(localized: "a11yPhotoFavorite", defaultValue: "已收藏")
+    static let a11yPhotoNotFavorite = String(localized: "a11yPhotoNotFavorite", defaultValue: "未收藏")
+    static let a11yPhotoUnavailable = String(localized: "a11yPhotoUnavailable", defaultValue: "原片不可用")
+    static let a11yPhotoKeyboardFocused = String(localized: "a11yPhotoKeyboardFocused", defaultValue: "键盘焦点")
+    static let a11yFilterPanel = String(localized: "a11yFilterPanel", defaultValue: "筛选面板")
+    static let a11yOpenPhotoHint = String(localized: "a11yOpenPhotoHint", defaultValue: "按 Return 或双击打开照片")
+    static let a11yPhotoList = String(localized: "a11yPhotoList", defaultValue: "照片列表")
+    static let a11yBatchRenamePanel = String(localized: "a11yBatchRenamePanel", defaultValue: "批量重命名面板")
+    static let a11yKeyboardShortcuts = String(localized: "a11yKeyboardShortcuts", defaultValue: "键盘快捷键")
+    static let a11yMarkupEditor = String(localized: "a11yMarkupEditor", defaultValue: "标注编辑")
+    static let a11yCreateSmartFolder = String(localized: "a11yCreateSmartFolder", defaultValue: "创建智能文件夹")
+    static let markupUndoLastStroke = String(localized: "markupUndoLastStroke", defaultValue: "撤销最后一笔")
+    static let markupStrokeWidth = String(localized: "markupStrokeWidth", defaultValue: "笔触粗细")
     static func accessibilityPhotoLabel(_ filename: String, rating: Int, selected: Bool) -> String {
         var result = filename
         if rating > 0 {
@@ -27,14 +40,8 @@ extension Copy {
         String.localizedStringWithFormat(String(localized: "a11yGridPhotoCount", defaultValue: "显示 %lld 张照片"), count)
     }
     static let a11yGridLoading = String(localized: "a11yGridLoading", defaultValue: "加载中, 请稍候")
-    static let a11yDetailLabel = String(localized: "a11yDetailLabel", defaultValue: "图片详情")
-    static func a11yTagChip(_ name: String) -> String {
-        String.localizedStringWithFormat(String(localized: "a11yTagChip", defaultValue: "标签 %@, 点击删除"), name)
-    }
     static let a11yRenamePhoto = String(localized: "a11yRenamePhoto", defaultValue: "重命名当前照片")
     static let a11yDeletePhoto = String(localized: "a11yDeletePhoto", defaultValue: "删除当前照片, 可撤销")
-    // Legacy detail tag-chip remove button hint.
-    static let a11yTagChipRemoveHint = String(localized: "a11yTagChipRemoveHint", defaultValue: "从当前照片移除此标签")
     static let a11yAppLabel = String(localized: "a11yAppLabel", defaultValue: "图库")
     static let a11ySidebarLabel = String(localized: "a11ySidebarLabel", defaultValue: "侧栏")
     static func a11ySidebarSectionCount(_ expanded: Int, total: Int) -> String {
@@ -43,7 +50,6 @@ extension Copy {
     static let a11yImmersiveLabel = String(localized: "a11yImmersiveLabel", defaultValue: "图片沉浸视图")
     static let a11yImmersivePrevHint = String(localized: "a11yImmersivePrevHint", defaultValue: "显示上一张")
     static let a11yImmersiveNextHint = String(localized: "a11yImmersiveNextHint", defaultValue: "显示下一张")
-    static let a11yLayoutLabel = String(localized: "a11yLayoutLabel", defaultValue: "三列布局: 侧栏 + 主网格 + 详情")
 
     // MARK: - Toolbar accessibility
     static let a11yToolbarSidebar = String(localized: "a11yToolbarSidebar", defaultValue: "边栏")
@@ -73,7 +79,7 @@ extension Copy {
     static let a11yToolbarShowSidebar = String(localized: "a11yToolbarShowSidebar", defaultValue: "显示 sidebar")
 
     // MARK: - Thumbnail and section accessibility
-    static let a11yThumbnailCellHint = String(localized: "a11yThumbnailCellHint", defaultValue: "双击进入大图, ⌘+点击多选")
+    static let a11yThumbnailCellHint = String(localized: "a11yThumbnailCellHint", defaultValue: "按下进入大图，⌘+点击多选")
     static let a11ySectionExpanded = String(localized: "a11ySectionExpanded", defaultValue: "已展开")
     static let a11ySectionCollapsed = String(localized: "a11ySectionCollapsed", defaultValue: "已折叠")
     static let a11ySectionExpandHint = String(localized: "a11ySectionExpandHint", defaultValue: "点击折叠")
@@ -98,7 +104,13 @@ extension Copy {
     static let toolbarRotateRightLabel = String(localized: "toolbarRotateRightLabel", defaultValue: "向右旋转")
     static let toolbarMarkupLabel = String(localized: "toolbarMarkupLabel", defaultValue: "标注…")
     static let toolbarMoreLabel = String(localized: "toolbarMoreLabel", defaultValue: "更多")
+    static let viewerToolbarBackLabel = String(localized: "viewerToolbarBackLabel", defaultValue: "返回图库")
+    static let viewerToolbarRotateLabel = String(localized: "viewerToolbarRotateLabel", defaultValue: "旋转")
     static let toolbarMoreHelp = String(localized: "toolbarMoreHelp", defaultValue: "更多操作")
+    static let toolbarSelectionRequired = String(localized: "toolbarSelectionRequired", defaultValue: "请先选择一张或多张照片")
+    static let toolbarMoveToRecycleBin = String(localized: "toolbarMoveToRecycleBin", defaultValue: "移到回收站")
+    static let toolbarMoveSelectionToRecycleBinHelp = String(localized: "toolbarMoveSelectionToRecycleBinHelp", defaultValue: "将选中的照片移到回收站")
+    static let emptyGridHint = String(localized: "emptyGridHint", defaultValue: "拖入图片或调整筛选条件")
     static let toolbarExportLabel = String(localized: "toolbarExportLabel", defaultValue: "导出")
     static let toolbarDeleteLabel = String(localized: "toolbarDeleteLabel", defaultValue: "删除")
     static let toolbarPreviewLabel = String(localized: "toolbarPreviewLabel", defaultValue: "预览")
@@ -112,7 +124,7 @@ extension Copy {
     static let toolbarViewModeHelp = String(localized: "toolbarViewModeHelp", defaultValue: "视图模式")
 
     // MARK: - Photo detail toolbar
-    static let toolbarZoomHelp = String(localized: "toolbarZoomHelp", defaultValue: "缩放 (⌘+ / ⌘- / ⌘0 / Z / 双击)")
+    static let toolbarZoomHelp = String(localized: "toolbarZoomHelp", defaultValue: "缩放 (⌘+ / ⌘- / Z / 双击)")
     static let toolbarRatingHelp = String(localized: "toolbarRatingHelp", defaultValue: "评分 (0-5)")
     static let toolbarRevealInFinderLabel = String(localized: "toolbarRevealInFinderLabel", defaultValue: "在 Finder 中显示")
     static let toolbarRevealInFinderHelp = String(localized: "toolbarRevealInFinderHelp", defaultValue: "在 Finder 中显示原文件")

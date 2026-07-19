@@ -10,7 +10,7 @@ import SwiftUI
 import SwiftData
 
 // NSViewController 持 MarkupCanvasView + background NSImageView。
-class MarkupCanvasViewController: NSViewController {  // access-scan: ignore nsobject_mainactor_missing AppKit NSViewController 子类, 项目 default-isolation=MainActor, 隐式 @MainActor 已生效。
+class MarkupCanvasViewController: NSViewController {
     var canvas: MarkupCanvasView
     private let imageView = NSImageView()
 
@@ -87,7 +87,7 @@ struct MarkupSheet: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 800, minHeight: 600)
-        .accessibilityLabel("标注编辑")
+        .accessibilityLabel(Copy.a11yMarkupEditor)
         .onAppear {
             if let data = photo.markupData {
                 canvas.loadFromData(data)
@@ -125,7 +125,7 @@ struct MarkupSheet: View {
             }
             .buttonStyle(.plain)
             .disabled(canvas.strokeCount() == 0)
-            .help("撤销最后一笔")
+            .help(Copy.markupUndoLastStroke)
             Button {
                 canvas.redoLastStroke()
                 canvasVersion += 1
@@ -135,16 +135,16 @@ struct MarkupSheet: View {
             }
             .buttonStyle(.plain)
             .disabled(!canvas.canRedo())
-            .help("重做")
+            .help(Copy.redo)
             // 粗细档：pen 1:1，marker 倍率 2x，eraser 固定 18pt。
-            Picker("粗细", selection: $strokeWidth) {
+            Picker(Copy.markupStrokeWidthLabel, selection: $strokeWidth) {
                 ForEach(MarkupStrokeWidth.allCases) { w in
                     Text(w.displayName).tag(w)
                 }
             }
             .pickerStyle(.segmented)
             .frame(width: 100)
-            .help("笔触粗细")
+            .help(Copy.markupStrokeWidth)
             // 颜色选择
             ForEach([NSColor.black, .red, .orange, .yellow, .green, .blue, .purple], id: \.self) { c in
                 Button {

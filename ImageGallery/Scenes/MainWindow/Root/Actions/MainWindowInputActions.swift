@@ -18,13 +18,7 @@ struct MainWindowInputActions {
     let returnKey: () -> Void
     let space: () -> Void
 
-    let importPhotos: () -> Void
-    let newFolder: () -> Void
-    let resetFilters: () -> Void
     let copy: () -> Void
-    let toggleSortDirection: () -> Void
-    let toggleSidebar: () -> Void
-    let setRating: (Int) -> Void
 }
 
 extension MainWindowInputActions {
@@ -53,7 +47,13 @@ extension MainWindowInputActions {
             delete: bodyActions.onDelete,
             prev: bodyActions.onPrev,
             next: bodyActions.onNext,
-            escape: bodyActions.onSelectionEscape,
+            escape: {
+                if model.grid.immersivePhotoID != nil {
+                    model.grid.exitImmersive()
+                } else {
+                    bodyActions.onSelectionEscape()
+                }
+            },
             selectAll: bodyActions.onSelectAll,
             zoomIn: bodyActions.onZoomIn,
             zoomOut: bodyActions.onZoomOut,
@@ -61,25 +61,7 @@ extension MainWindowInputActions {
             export: bodyActions.onExport,
             returnKey: bodyActions.onReturn,
             space: bodyActions.onSpace,
-            importPhotos: bodyActions.onImport,
-            newFolder: bodyActions.onNewFolder,
-            resetFilters: bodyActions.onResetFilters,
-            copy: bodyActions.onCopy,
-            toggleSortDirection: bodyActions.onToggleSortDirection,
-            toggleSidebar: bodyActions.onToggleSidebar,
-            setRating: bodyActions.onSetRating
-        )
-    }
-
-    var keyboardShortcutsConfig: KeyboardShortcutsConfig {
-        KeyboardShortcutsConfig(
-            onImport: importPhotos,
-            onNewFolder: newFolder,
-            onResetFilters: resetFilters,
-            onCopy: copy,
-            onToggleSortDirection: toggleSortDirection,
-            onToggleSidebar: toggleSidebar,
-            onSetRating: setRating
+            copy: bodyActions.onCopy
         )
     }
 }

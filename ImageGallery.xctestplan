@@ -1,0 +1,44 @@
+{
+  "configurations" : [
+    {
+      "id" : "8A8F06A9-2B24-420F-A29D-5D0E986706CD",
+      "name" : "Test Scheme Action",
+      "options" : {
+        "environmentVariableEntries" : [
+          {
+            "isEnabled" : false,
+            "key" : "IMAGE_GALLERY_RUN_PERFORMANCE_BASELINES",
+            "value" : "1"
+          }
+        ]
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "performanceAntipatternCheckerEnabled" : true,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:ImageGallery.xcodeproj",
+      "identifier" : "2005DDAE2FD19A4A00557F69",
+      "name" : "ImageGallery"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:ImageGallery.xcodeproj",
+        "identifier" : "20FC9EF72FD4039900FCCE60",
+        "name" : "ImageGalleryTests"
+      }
+    },
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:ImageGallery.xcodeproj",
+        "identifier" : "AB12CD34EF56AB12CD34EF01",
+        "name" : "ImageGalleryUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

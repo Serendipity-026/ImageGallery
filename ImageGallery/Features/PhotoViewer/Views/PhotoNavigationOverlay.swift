@@ -2,7 +2,7 @@
 //  PhotoNavigationOverlay.swift
 //  ImageGallery
 //
-//  Large circular chevron buttons for photo-to-photo navigation.
+//  Compact, hover-revealed chevrons for photo-to-photo navigation.
 //
 
 import SwiftUI
@@ -13,62 +13,91 @@ struct PhotoNavigationOverlay: View {
     @Bindable var viewModel: PhotoDetailViewModel
     let onPrev: () -> Void
     let onNext: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack {
-            chevronButton(
-                systemName: IconNames.chevronLeft,
-                isVisible: viewModel.isHoveringLeft,
-                action: onPrev,
-                disabled: !viewModel.canPrev
-            )
-            .accessibilityLabel(Copy.a11yImmersivePrevHint)
-            .accessibilityHint(Copy.a11yImmersivePrevHint)
+            if viewModel.canPrev {
+                chevronButton(
+                    systemName: IconNames.chevronLeft,
+                    isHovered: viewModel.isHoveringLeft,
+                    accessibilityIdentifier: "viewerPreviousPhoto",
+                    action: onPrev
+                )
+                .accessibilityLabel(Copy.a11yImmersivePrevHint)
+                .accessibilityHint(Copy.a11yImmersivePrevHint)
+            } else {
+                navigationPlaceholder
+            }
 
             Spacer()
 
-            chevronButton(
-                systemName: IconNames.chevronRight,
-                isVisible: viewModel.isHoveringRight,
-                action: onNext,
-                disabled: !viewModel.canNext
-            )
-            .accessibilityLabel(Copy.a11yImmersiveNextHint)
-            .accessibilityHint(Copy.a11yImmersiveNextHint)
+            if viewModel.canNext {
+                chevronButton(
+                    systemName: IconNames.chevronRight,
+                    isHovered: viewModel.isHoveringRight,
+                    accessibilityIdentifier: "viewerNextPhoto",
+                    action: onNext
+                )
+                .accessibilityLabel(Copy.a11yImmersiveNextHint)
+                .accessibilityHint(Copy.a11yImmersiveNextHint)
+            } else {
+                navigationPlaceholder
+            }
         }
         .padding(.horizontal, Spacing.xxl)
+        .onChange(of: viewModel.canPrev) { _, canNavigate in
+            if !canNavigate { viewModel.isHoveringLeft = false }
+        }
+        .onChange(of: viewModel.canNext) { _, canNavigate in
+            if !canNavigate { viewModel.isHoveringRight = false }
+        }
     }
 
-    /// 大圆形翻页按钮
-    /// 56pt 圆形 pill + 18pt chevron + hover 高亮
-    /// 位置: 大图水平居中, 距屏幕左/右 24pt
+    private var navigationPlaceholder: some View {
+        Color.clear
+            .frame(
+                width: PhotoNavigationOverlayMetrics.controlSize,
+                height: PhotoNavigationOverlayMetrics.controlSize
+            )
+            .accessibilityHidden(true)
+    }
+
+    /// Idle presentation is only a quiet chevron. Material and shadow appear
+    /// on hover so navigation remains discoverable without covering the photo.
     @ViewBuilder
     private func chevronButton(
         systemName: String,
-        isVisible: Bool,
-        action: @escaping () -> Void,
-        disabled: Bool
+        isHovered: Bool,
+        accessibilityIdentifier: String,
+        action: @escaping () -> Void
     ) -> some View {
         Button {
             action()
         } label: {
             Image(systemName: systemName)
-                .font(Typography.chromeIslandIcon)
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
+                .font(.system(size: PhotoNavigationOverlayMetrics.iconSize, weight: .semibold))
+                .foregroundStyle(.white.opacity(isHovered ? 1 : 0.72))
+                .frame(
+                    width: PhotoNavigationOverlayMetrics.controlSize,
+                    height: PhotoNavigationOverlayMetrics.controlSize
+                )
                 .background(
                     Circle()
                         .fill(.thinMaterial)
                         .environment(\.colorScheme, .dark)
+                        .opacity(isHovered ? 1 : 0)
                 )
-                .clipShape(Circle())
-                .shadow(color: Elevation.dragging.color, radius: Elevation.dragging.radius, x: 0, y: 2)
-                // Keep idle chevrons visible against dark photo backgrounds.
-                .opacity(disabled ? 0.15 : (isVisible ? 1.0 : 0.9))
+                .contentShape(Circle())
+                .shadow(
+                    color: Elevation.dragging.color.opacity(isHovered ? 1 : 0),
+                    radius: isHovered ? 4 : 0,
+                    x: 0,
+                    y: 1
+                )
         }
         .buttonStyle(.plain)
-        .disabled(disabled)
-        .scaleEffect(isVisible ? 1.05 : 1.0)
+        .accessibilityIdentifier(accessibilityIdentifier)
         .onHover { hovering in
             if systemName == IconNames.chevronLeft {
                 viewModel.isHoveringLeft = hovering
@@ -76,7 +105,11 @@ struct PhotoNavigationOverlay: View {
                 viewModel.isHoveringRight = hovering
             }
         }
-        .animation(Animations.standard, value: isVisible)
-        .animation(Animations.standard, value: disabled)
+        .animation(reduceMotion ? nil : Animations.toolbarHover, value: isHovered)
     }
+}
+
+nonisolated enum PhotoNavigationOverlayMetrics {
+    static let controlSize: CGFloat = 36
+    static let iconSize: CGFloat = 13
 }

@@ -35,6 +35,7 @@ enum SmartFolderOperation: String, Equatable {
 // MARK: - Photo Metadata
 
 enum PhotoMetadataOperation: String, Equatable {
+    case setNote         // Viewer Inspector 单张备注编辑 / undo / redo
     case setRating       // CellContextMenuModifier 1-5 星
     case clearRating     // CellContextMenuModifier 清除评分
     case addTag          // PhotoThumbnailView+Body toggleTag, GridViewModel+BatchOps

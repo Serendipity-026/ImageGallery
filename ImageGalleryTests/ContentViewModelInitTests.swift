@@ -71,8 +71,8 @@ struct ContentViewModelInitTests {
         // model.settings 引用 === sharedSettings (同实例, 非拷贝)
         #expect(model.settings.viewModeRaw == ViewMode.list.rawValue,
                 "model.settings 应读 sharedSettings 写入的 viewModeRaw")
-        #expect(model.settings.thumbnailSize == 150.0,
-                "model.settings 应读 sharedSettings 写入的 thumbnailSize")
+        #expect(model.settings.thumbnailSize == 110.0,
+                "model.settings 应读 sharedSettings 规范化后的 thumbnailSize")
     }
 
     @Test func modelSettings_isTheSameInstancePassed() {
@@ -88,7 +88,7 @@ struct ContentViewModelInitTests {
 
         // 反向: 改 sharedSettings 也应反映在 model.settings
         sharedSettings.thumbnailSize = 250.0
-        #expect(model.settings.thumbnailSize == 250.0,
-                "改 sharedSettings 后, model.settings 也应看到 (同一引用)")
+        #expect(model.settings.thumbnailSize == 240.0,
+                "改 sharedSettings 后, model.settings 也应看到规范化值 (同一引用)")
     }
 }

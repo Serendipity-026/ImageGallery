@@ -6,7 +6,6 @@ struct MainWindowModifierPresentation {
     let batchDeleteTitle: String
     let duplicateDialogTitle: String
     let undoManager: ImageGalleryUndoManager
-    let accentColor: AccentColor
     let onFocusSearch: @MainActor () -> Void
 }
 
@@ -19,7 +18,6 @@ extension MainWindowModifierPresentation {
             batchDeleteTitle: contentView.model.grid.batchDeleteTitle,
             duplicateDialogTitle: contentView.model.grid.duplicateDialogTitle,
             undoManager: contentView.model.undoManager,
-            accentColor: contentView.model.accentColor,
             onFocusSearch: {
                 contentView.isSearchFocused = true
             }

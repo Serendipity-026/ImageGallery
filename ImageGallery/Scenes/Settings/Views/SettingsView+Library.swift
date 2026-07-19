@@ -2,8 +2,7 @@
 //  SettingsView+Library.swift
 //  ImageGallery
 //
-//  图库分类设置页: 保存位置 / 导入行为 / EXIF / 缩略图 / 重复 / 默认时间来源. 跟 macOS
-//  Photos Preferences 1-1 映射.
+//  图库分类设置页。只展示已接入生产导入路径的默认来源文件夹。
 //
 
 import os  // Logger.app
@@ -15,10 +14,11 @@ import UniformTypeIdentifiers  // .folder
 struct LibrarySettingsView: View {
     @Bindable var settings: UserSettings
     @State private var showingImportLocationPanel = false
+    @State private var importLocationErrorMessage: String?
 
     var body: some View {
         Form {
-            // 1) 图库保存位置
+            // 默认导入来源文件夹。托管原图的保存目录由 PhotoStorage 所有。
             SettingsSection(
                 title: Copy.settingsLibrarySaveLocationTitle,
                 subtitle: Copy.settingsLibrarySaveLocationSubtitle
@@ -63,131 +63,27 @@ struct LibrarySettingsView: View {
                         settings.defaultImportLocation = nil
                     } catch {
                         Logger.app.error("SecurityScopedBookmark.create 失败: \(String(describing: error), privacy: .public)")
-                        settings.defaultImportLocation = url.absoluteString
+                        importLocationErrorMessage = error.localizedDescription
                     }
-                }
-            }
-
-            // 2) 导入时复制原图
-            SettingsSection(
-                title: Copy.settingsLibraryCopyOnImportTitle,
-                subtitle: Copy.settingsLibraryCopyOnImportSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsLibraryCopyOnImportTitle,
-                    description: nil
-                ) {
-                    Toggle("", isOn: $settings.copyOnImport)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsLibraryCopyOnImportTitle)
-                }
-            }
-
-            // 3) 保留原始文件路径
-            SettingsSection(
-                title: Copy.settingsLibraryKeepOriginalPathTitle,
-                subtitle: Copy.settingsLibraryKeepOriginalPathSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsLibraryKeepOriginalPathTitle,
-                    description: nil
-                ) {
-                    Toggle("", isOn: $settings.keepOriginalPath)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsLibraryKeepOriginalPathTitle)
-                }
-            }
-
-            // 4) 检测缺失文件
-            SettingsSection(
-                title: Copy.settingsLibraryDetectMissingTitle,
-                subtitle: Copy.settingsLibraryDetectMissingSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsLibraryDetectMissingTitle,
-                    description: nil
-                ) {
-                    Toggle("", isOn: $settings.detectMissingFiles)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsLibraryDetectMissingTitle)
-                }
-            }
-
-            SettingsSection(
-                title: Copy.settingsImportReadEXIFTitle,
-                subtitle: Copy.settingsImportReadEXIFSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsImportReadEXIFTitle,
-                    description: nil
-                ) {
-                    Toggle("", isOn: $settings.readEXIF)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsImportReadEXIFTitle)
-                }
-            }
-
-            SettingsSection(
-                title: Copy.settingsImportAutoGenerateTitle,
-                subtitle: Copy.settingsImportAutoGenerateSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsImportAutoGenerateTitle,
-                    description: nil
-                ) {
-                    Toggle("", isOn: $settings.autoGenerateThumbnails)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsImportAutoGenerateTitle)
-                }
-            }
-
-            SettingsSection(
-                title: Copy.settingsImportSkipDuplicatesTitle,
-                subtitle: Copy.settingsImportSkipDuplicatesSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsImportSkipDuplicatesTitle,
-                    description: nil
-                ) {
-                    Toggle("", isOn: $settings.autoDeduplicate)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsImportSkipDuplicatesTitle)
-                }
-            }
-
-            SettingsSection(
-                title: Copy.settingsImportTimeSourceTitle,
-                subtitle: Copy.settingsImportTimeSourceSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsImportTimeSourceTitle,
-                    description: nil
-                ) {
-                    Picker("", selection: $settings.defaultTimeSource) {
-                        ForEach(DefaultTimeSource.allCases) { source in
-                            Text(source.displayName).tag(source.rawValue)
-                        }
+                } else if case .failure(let error) = result {
+                    if (error as? CocoaError)?.code != .userCancelled {
+                        importLocationErrorMessage = error.localizedDescription
                     }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel(Copy.settingsImportTimeSourceTitle)
                 }
             }
         }
         .formStyle(.grouped)
+        .alert(
+            Copy.importLocationMissingTitle,
+            isPresented: Binding(
+                get: { importLocationErrorMessage != nil },
+                set: { if !$0 { importLocationErrorMessage = nil } }
+            )
+        ) {
+            Button(Copy.ok) { importLocationErrorMessage = nil }
+        } message: {
+            Text(importLocationErrorMessage ?? Copy.importLocationMissingMessage)
+        }
     }
 
     // 显示优先级: resolvedPath > 旧 string > 空

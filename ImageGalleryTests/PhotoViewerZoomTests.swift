@@ -69,4 +69,48 @@ struct PhotoViewerZoomTests {
         #expect(abs(displayedSize.width - (4_000 / 3)) < 0.001)
         #expect(abs(displayedSize.height - 1_000) < 0.001)
     }
+
+    @Test(arguments: [
+        CGPoint(x: 350, y: 150),
+        CGPoint(x: 500, y: 250),
+        CGPoint(x: 650, y: 350),
+    ])
+    func doubleClickZoomKeepsTheClickedImagePointStable(localLocation: CGPoint) {
+        let localSize = CGSize(width: 1_000, height: 500)
+        let newZoom: CGFloat = 6
+        let centeredLocation = ZoomController.centeredZoomLocation(localLocation, in: localSize)
+        let pan = ZoomController.anchoredPanOffset(
+            oldZoom: 1,
+            newZoom: newZoom,
+            localLocation: localLocation,
+            localSize: localSize,
+            currentPanOffset: .zero,
+            imageDisplaySize: CGSize(width: 4_000, height: 3_000),
+            containerSize: localSize
+        )
+
+        let anchorBefore = centeredLocation
+        let anchorAfter = CGPoint(
+            x: (centeredLocation.x - pan.width) / newZoom,
+            y: (centeredLocation.y - pan.height) / newZoom
+        )
+
+        #expect(abs(anchorBefore.x - anchorAfter.x) < 0.001)
+        #expect(abs(anchorBefore.y - anchorAfter.y) < 0.001)
+    }
+
+    @Test func pointAnchoredZoomClampsAtImageEdges() {
+        let pan = ZoomController.anchoredPanOffset(
+            oldZoom: 1,
+            newZoom: 6,
+            localLocation: .zero,
+            localSize: CGSize(width: 1_000, height: 500),
+            currentPanOffset: .zero,
+            imageDisplaySize: CGSize(width: 4_000, height: 3_000),
+            containerSize: CGSize(width: 1_000, height: 500)
+        )
+
+        #expect(pan.width == 1_500)
+        #expect(pan.height == 1_250)
+    }
 }

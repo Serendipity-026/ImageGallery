@@ -1,0 +1,223 @@
+import XCTest
+
+/// NP-307: a sidebar transition must resize the existing grid items instead
+/// of recreating the grid and recalculating a different column count.
+final class SidebarGridResizeTest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+
+    func test_minimumPresetKeepsColumnCountWhenSidebarReturns() {
+        let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
+        XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
+
+        // Resolve the 50pt target while the sidebar is hidden. This is the
+        // exact order that previously made restoring the sidebar drop columns.
+        app.typeKey("s", modifierFlags: [.command, .control])
+        XCTAssertTrue(waitForNonexistence(sidebarRow))
+
+        var photoCell = firstPhotoCell()
+        XCTAssertTrue(photoCell.waitForExistence(timeout: 5))
+        for _ in 0..<3 {
+            let previousWidth = photoCell.frame.width
+            app.typeKey("-", modifierFlags: .command)
+            photoCell = firstPhotoCell()
+            XCTAssertTrue(
+                waitForCellWidth(photoCell, lessThan: previousWidth - 0.5),
+                "Each zoom-out step must resolve a smaller cell before testing sidebar geometry"
+            )
+        }
+
+        let expandedGrid = app.scrollViews["nativePhotoGrid"]
+        let targetColumnCount = estimatedColumnCount(grid: expandedGrid, cell: photoCell)
+        XCTAssertGreaterThan(targetColumnCount, 1)
+
+        app.typeKey("s", modifierFlags: [.command, .control])
+        XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
+        let compressedGrid = app.scrollViews["nativePhotoGrid"]
+        let compressedCell = firstPhotoCell()
+        XCTAssertTrue(compressedCell.waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            waitForColumnCount(
+                targetColumnCount,
+                grid: compressedGrid,
+                cell: compressedCell
+            ),
+            "Showing the sidebar must compress the 50pt cells without changing the target column count"
+        )
+
+        app.typeKey("s", modifierFlags: [.command, .control])
+        XCTAssertTrue(waitForNonexistence(sidebarRow))
+        XCTAssertTrue(
+            waitForColumnCount(
+                targetColumnCount,
+                grid: app.scrollViews["nativePhotoGrid"],
+                cell: firstPhotoCell()
+            ),
+            "Hiding the sidebar again must retain the same target column count"
+        )
+    }
+
+    func test_sidebarVisibilityContinuouslyResizesPhotoCell() {
+        let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
+        let grid = app.scrollViews["nativePhotoGrid"]
+        let photoCell = firstPhotoCell()
+        XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
+        XCTAssertTrue(grid.waitForExistence(timeout: 3))
+        XCTAssertTrue(photoCell.waitForExistence(timeout: 5))
+
+        let widthWithSidebar = photoCell.frame.width
+        let gridWidthWithSidebar = grid.frame.width
+        XCTAssertGreaterThan(widthWithSidebar, 0)
+
+        app.typeKey("s", modifierFlags: [.command, .control])
+        XCTAssertTrue(waitForNonexistence(sidebarRow))
+        let expandedPhotoCell = firstPhotoCell()
+        let expandedGrid = app.scrollViews["nativePhotoGrid"]
+        XCTAssertTrue(expandedPhotoCell.waitForExistence(timeout: 3))
+        XCTAssertTrue(expandedGrid.waitForExistence(timeout: 3))
+        let didExpand = waitForCellWidth(expandedPhotoCell, greaterThan: widthWithSidebar + 10)
+        XCTAssertTrue(
+            didExpand,
+            "Hiding the sidebar should enlarge the photo cell (cell \(widthWithSidebar) -> \(expandedPhotoCell.frame.width), grid \(gridWidthWithSidebar) -> \(expandedGrid.frame.width))"
+        )
+        let widthWithoutSidebar = expandedPhotoCell.frame.width
+
+        app.typeKey("s", modifierFlags: [.command, .control])
+        XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
+        let restoredPhotoCell = firstPhotoCell()
+        XCTAssertTrue(restoredPhotoCell.waitForExistence(timeout: 3))
+        XCTAssertTrue(waitForCellWidth(restoredPhotoCell, near: widthWithSidebar, tolerance: 3),
+                      "Restoring the sidebar should return the cell to its prior width")
+        XCTAssertGreaterThan(widthWithoutSidebar, restoredPhotoCell.frame.width)
+    }
+
+    func test_windowMinimumSizeKeepsThumbnailContentVisible() {
+        let window = app.windows["ImageGallery.MainWindow"]
+        let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
+        let grid = app.scrollViews["nativePhotoGrid"]
+        XCTAssertTrue(window.waitForExistence(timeout: 3))
+        XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
+        XCTAssertTrue(grid.waitForExistence(timeout: 3))
+
+        shrinkToMinimum(window)
+        assertUsableGrid(grid, context: "sidebar shown")
+
+        app.typeKey("s", modifierFlags: [.command, .control])
+        XCTAssertTrue(waitForNonexistence(sidebarRow))
+        shrinkToMinimum(window)
+        assertUsableGrid(grid, context: "sidebar hidden")
+    }
+
+    func test_toolbarSearchAndMoreRemainUsableAcrossMinimumWidth() {
+        let window = app.windows["ImageGallery.MainWindow"]
+        XCTAssertTrue(window.waitForExistence(timeout: 3))
+        let photo = firstPhotoCell()
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        photo.click()
+
+        let search = app.descendants(matching: .any)["libraryToolbarSearch"]
+        if !search.waitForExistence(timeout: 1) {
+            let zoom = window.buttons[XCUIIdentifierZoomWindow]
+            if zoom.exists { zoom.click() }
+        }
+        XCTAssertTrue(search.waitForExistence(timeout: 3),
+                      "Search must be visible in the wide library toolbar state")
+        XCTAssertGreaterThanOrEqual(search.frame.width, 140)
+        XCTAssertLessThanOrEqual(search.frame.width, 260)
+
+        shrinkToMinimum(window)
+        let more = app.descendants(matching: .any)["libraryToolbarMore"]
+        let nativeOverflow = app.popUpButtons["更多工具栏项"]
+        XCTAssertTrue(
+            more.waitForExistence(timeout: 2) || nativeOverflow.exists,
+            "Low-frequency actions must remain available through More or the native toolbar overflow"
+        )
+        if !more.exists {
+            nativeOverflow.click()
+            XCTAssertTrue(
+                app.menuItems["在 Finder 中显示"].waitForExistence(timeout: 2),
+                "The native overflow must expose a low-frequency action from More"
+            )
+            app.typeKey(.escape, modifierFlags: [])
+        }
+        XCTAssertTrue(search.exists, "Search must remain present at the minimum supported width")
+        XCTAssertGreaterThanOrEqual(search.frame.width, 140)
+        XCTAssertLessThanOrEqual(search.frame.width, 260)
+        XCTAssertFalse(search.frame.intersects(firstPhotoCell().frame),
+                       "Toolbar content must not cover the photo grid")
+    }
+
+    private func shrinkToMinimum(_ window: XCUIElement) {
+        let resizeCorner = window.coordinate(withNormalizedOffset: CGVector(dx: 0.995, dy: 0.995))
+        let attemptedSize = window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.25))
+        resizeCorner.press(forDuration: 0.1, thenDragTo: attemptedSize)
+    }
+
+    private func assertUsableGrid(_ grid: XCUIElement, context: String) {
+        XCTAssertGreaterThanOrEqual(
+            grid.frame.width,
+            495,
+            "The thumbnail content must retain its 500pt minimum width with \(context)"
+        )
+        XCTAssertGreaterThanOrEqual(
+            grid.frame.height,
+            335,
+            "The thumbnail content must retain its 340pt minimum height with \(context)"
+        )
+        let photoCell = firstPhotoCell()
+        XCTAssertTrue(photoCell.waitForExistence(timeout: 3))
+        XCTAssertTrue(grid.frame.intersects(photoCell.frame), "At least one thumbnail must remain visible with \(context)")
+    }
+
+    private func waitForNonexistence(_ element: XCUIElement) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: element
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
+    }
+
+    private func waitForCellWidth(_ element: XCUIElement, greaterThan width: CGFloat) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in element.frame.width > width },
+            object: element
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
+    }
+
+    private func waitForCellWidth(_ element: XCUIElement, lessThan width: CGFloat) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in element.frame.width < width },
+            object: element
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
+    }
+
+    private func waitForCellWidth(_ element: XCUIElement, near width: CGFloat, tolerance: CGFloat) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in abs(element.frame.width - width) <= tolerance },
+            object: element
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
+    }
+
+    private func waitForColumnCount(
+        _ expected: Int,
+        grid: XCUIElement,
+        cell: XCUIElement
+    ) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                self.estimatedColumnCount(grid: grid, cell: cell) == expected
+            },
+            object: grid
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
+    }
+
+    private func estimatedColumnCount(grid: XCUIElement, cell: XCUIElement) -> Int {
+        let spacing: CGFloat = 4
+        let horizontalInsets: CGFloat = 32
+        let usableWidth = max(1, grid.frame.width - horizontalInsets)
+        return max(1, Int(round((usableWidth + spacing) / (cell.frame.width + spacing))))
+    }
+}

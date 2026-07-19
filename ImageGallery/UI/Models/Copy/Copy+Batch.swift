@@ -15,6 +15,7 @@ extension Copy {
 
     // Export / Import panel titles
     static let exportPanelTitle = String(localized: "exportPanelTitle", defaultValue: "Choose Export Location")
+    static let exportPanelPrompt = String(localized: "exportPanelPrompt", defaultValue: "导出")
     static let importPanelTitle = String(localized: "importPanelTitle", defaultValue: "Choose Photos or Folder")
     // restore / moved toast
     static func toastRestored(_ count: Int) -> String {
@@ -25,6 +26,8 @@ extension Copy {
     }
     // folder unfiled fallback
     static let folderNameUnfiledFallback = String(localized: "folderNameUnfiledFallback", defaultValue: "未整理")
+    static let allAlbumsTitle = String(localized: "allAlbumsTitle", defaultValue: "全部相簿")
+    static let allTagsTitle = String(localized: "allTagsTitle", defaultValue: "全部标签")
     // undo description for batch move (%lld + %@)
     static func undoMoveToFolder(_ count: Int, folderName: String) -> String {
         String.localizedStringWithFormat(String(localized: "undoMoveToFolder", defaultValue: "移动 %lld 张照片到 %@"), count, folderName)

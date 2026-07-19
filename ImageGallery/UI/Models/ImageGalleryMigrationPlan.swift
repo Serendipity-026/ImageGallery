@@ -6,10 +6,10 @@
 //
 //  Current policy:
 //  - V1 -> V2 is lightweight and adds the SmartFolder table.
-//  - V2 remains the latest schema. Runtime-only Photo fields can exist outside
-//    the versioned schema; SwiftData ignores older unused columns.
-//  - Avoid custom migration stages unless profiling proves they are safe with
-//    production SQLite stores.
+//  - V1 and V2 are frozen release history; never edit their model list or
+//    persistent fields in place.
+//  - A future V3 must use a distinct schema snapshot, one adjacent migration
+//    stage, and persistent-store fixture tests before becoming the app default.
 //
 
 import Foundation

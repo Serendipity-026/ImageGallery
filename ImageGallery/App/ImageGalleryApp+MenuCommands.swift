@@ -41,6 +41,7 @@ struct FocusedMainWindowCommandButton: View {
 /// File > Open Recent menu.
 struct RecentPhotosMenu: View {
     @State private var store = RecentPhotosStore.shared
+    @FocusedValue(\.mainWindowActions) private var actions
 
     var body: some View {
         Group {
@@ -49,12 +50,28 @@ struct RecentPhotosMenu: View {
             } else {
                 ForEach(Array(store.urls.enumerated()), id: \.element) { index, url in
                     Button {
-                        store.revealInFinder(url)
+                        actions?.openRecentPhoto(url)
                     } label: {
-                        Text(Copy.recentFile(index: index + 1, filename: url.lastPathComponent))
+                        Text(Copy.recentFile(
+                            index: index + 1,
+                            filename: RecentPhotosStore.displayName(for: url)
+                        ))
                     }
+                    .disabled(actions == nil)
                 }
                 Divider()
+                Menu(Copy.revealInFinder) {
+                    ForEach(Array(store.urls.enumerated()), id: \.element) { index, url in
+                        Button {
+                            store.revealInFinder(url)
+                        } label: {
+                            Text(Copy.recentFile(
+                                index: index + 1,
+                                filename: RecentPhotosStore.displayName(for: url)
+                            ))
+                        }
+                    }
+                }
                 Button(Copy.clearMenu) {
                     store.clear()
                 }
@@ -111,35 +128,25 @@ struct AddToAlbumMenuItems: View {
     }
 }
 
-/// Undo/Redo Edit menu commands in the macOS standard location.
-struct UndoRedoMenuButtons: View {
-    @FocusedValue(\.imageGalleryUndoManager) private var undoManager
+/// Discoverable rating commands. These replace the root view's hidden shortcut
+/// buttons and route through the same focused action used by the viewer.
+struct RatingMenuItems: View {
+    @FocusedValue(\.mainWindowActions) private var actions
 
     var body: some View {
-        // 撤销——label 动态化（"撤销" + 最近 action 描述）
-        Button(undoLabel) {
-            undoManager?.undo()
+        Menu(Copy.ratingCategory) {
+            ForEach(RatingShortcuts.routes, id: \.rating) { route in
+                Button(ratingTitle(route.rating)) {
+                    actions?.setRating(route.rating)
+                }
+                .keyboardShortcut(route.key, modifiers: route.modifiers)
+                .disabled(actions?.canSetRating != true)
+            }
         }
-        .keyboardShortcut("z", modifiers: .command)
-        .disabled(undoManager?.canUndo != true)
-
-        // 重做——label 动态化（"重做" + 最近 action 描述）
-        Button(redoLabel) {
-            undoManager?.redo()
-        }
-        .keyboardShortcut("z", modifiers: [.command, .shift])
-        .disabled(undoManager?.canRedo != true)
+        .disabled(actions?.canSetRating != true)
     }
 
-    /// "撤销 <action>"——无 action 时仅 "撤销"
-    private var undoLabel: String {
-        guard let desc = undoManager?.undoDescription, !desc.isEmpty else { return Copy.undo }
-        return Copy.undoWithAction(desc)
-    }
-
-    /// "重做 <action>"——无 action 时仅 "重做"
-    private var redoLabel: String {
-        guard let desc = undoManager?.redoDescription, !desc.isEmpty else { return Copy.redo }
-        return Copy.redoWithAction(desc)
+    private func ratingTitle(_ rating: Int) -> String {
+        rating == 0 ? Copy.clearRating : "\(rating)"
     }
 }

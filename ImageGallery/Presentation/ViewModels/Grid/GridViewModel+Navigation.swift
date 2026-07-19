@@ -20,8 +20,8 @@ extension GridViewModel {
         case .recent7Days:          return Copy.gridTitleRecent7Days
         case .largeFiles:           return Copy.gridTitleLargeFiles
         case .recentlyDeleted:      return Term.recycleBin
-        case .albums:               return "全部相簿"
-        case .tags:                 return "全部标签"
+        case .albums:               return Copy.allAlbumsTitle
+        case .tags:                 return Copy.allTagsTitle
         case .folder:               return currentFolder?.name ?? Copy.gridViewTitleAll
         case .tag:                  return currentTag.map { "#\($0.name)" } ?? Copy.gridViewTitleAll
         // Smart-folder title comes from the decoded entity; deleted folders use a fallback.
