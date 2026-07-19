@@ -41,6 +41,34 @@ on:
     branches: [master]
 
 jobs:
+  static-analysis:
+    name: Static Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify scanner contracts
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      - name: Run gate and advisory scans
+        run: python3 scripts/run-static-analysis.py --report-dir "$RUNNER_TEMP/static-analysis"
+
+      - name: Upload static-analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-${{ github.run_id }}
+          path: ${{ runner.temp }}/static-analysis
+          retention-days: 7
+
   bug-scan:
     name: Bug Pattern Scan
     # V6.22.4: 静态扫描门禁——HIGH > 0 fail PR, 防 debug print / fatalError / 空 catch 等
@@ -120,93 +148,30 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-xcode-
 
-      - name: Test (50 classes — V6.14.7 full expansion)
-        # V6.12.25: 起步 4 个本机已验证的 ContentViewModel class
-        # V6.14.4: +1 ContentViewModelBatchTests (修了 UndoManager 强引用环, 7 test 全过)
-        # V6.14.6: +11 class 解锁 (16 class, 1100+ tests, 0 hang, 11 known fail)
-        # V6.14.7: +39 test file (50 class 全 test target, ~1800+ tests, 0 hang)
-        # 已知 fail 修法 (V6.14.7 同 commit):
-        #   - 1-2 行 stale test: 改 test expectation
-        #   - production 行为: 改 production code
-        #   - 设计选择 (RecycleBin purge): 改 test 匹配 production (跟 V6.13.1 同根)
-        # -only-testing: 多 flag 限定范围
+      - name: Test (full ImageGalleryTests target)
+        # Keep the CI source of truth at the test target level. Maintaining an
+        # explicit class allowlist silently omits new or renamed tests.
         run: |
           xcodebuild \
             -project ImageGallery.xcodeproj \
             -scheme ImageGallery \
             -destination 'platform=macOS' \
-            -only-testing:ImageGalleryTests/ContentViewModelSmokeTests \
-            -only-testing:ImageGalleryTests/ContentViewModelInitTests \
-            -only-testing:ImageGalleryTests/ContentViewModelStateTests \
-            -only-testing:ImageGalleryTests/ContentViewModelRecycleBinTests \
-            -only-testing:ImageGalleryTests/ContentViewModelBatchTests \
-            -only-testing:ImageGalleryTests/ContentViewModelImportTests \
-            -only-testing:ImageGalleryTests/ContentViewModelMiscTests \
-            -only-testing:ImageGalleryTests/ContentViewModelSelectionTests \
-            -only-testing:ImageGalleryTests/PopoverChromeTests \
-            -only-testing:ImageGalleryTests/ClosureButtonHoverTests \
-            -only-testing:ImageGalleryTests/FilterUnifiedPopoverInitialStateTests \
-            -only-testing:ImageGalleryTests/FilterUnifiedPopoverResizeTests \
-            -only-testing:ImageGalleryTests/BatchRenameTemplateTests \
-            -only-testing:ImageGalleryTests/SmartFolderCreateTests \
-            -only-testing:ImageGalleryTests/ImageLoaderTests \
-            -only-testing:ImageGalleryTests/RecycleBinErrorPropagationTests \
-            -only-testing:ImageGalleryTests/RecycleBinServiceTests \
-            -only-testing:ImageGalleryTests/RecycleBinServiceIntegrationTests \
-            -only-testing:ImageGalleryTests/AccentColorTests \
-            -only-testing:ImageGalleryTests/AppearanceModeTests \
-            -only-testing:ImageGalleryTests/BatchSetRatingMathTests \
-            -only-testing:ImageGalleryTests/CategoryRowViewTests \
-            -only-testing:ImageGalleryTests/CategoryRowViewChevronSwapTests \
-            -only-testing:ImageGalleryTests/DragReorderMathTests \
-            -only-testing:ImageGalleryTests/EmptyStateTests \
-            -only-testing:ImageGalleryTests/FilterCategoryTests \
-            -only-testing:ImageGalleryTests/FilterStateTests \
-            -only-testing:ImageGalleryTests/GridLayoutTests \
-            -only-testing:ImageGalleryTests/ImageGallerySchemaTests \
-            -only-testing:ImageGalleryTests/ImageGalleryTests \
-            -only-testing:ImageGalleryTests/ImageImporterErrorTests \
-            -only-testing:ImageGalleryTests/KeyboardShortcutRoutingTests \
-            -only-testing:ImageGalleryTests/MasonryMathTests \
-            -only-testing:ImageGalleryTests/MultiSelectMathTests \
-            -only-testing:ImageGalleryTests/OptionListPopoverControllerTests \
-            -only-testing:ImageGalleryTests/PhotoSearchTests \
-            -only-testing:ImageGalleryTests/PhotoShapeTests \
-            -only-testing:ImageGalleryTests/PhotoStatsFilterTests \
-            -only-testing:ImageGalleryTests/PhotoStatsTests \
-            -only-testing:ImageGalleryTests/PhotoStatsSnapshotTests \
-            -only-testing:ImageGalleryTests/PhotoStorageTests \
-            -only-testing:ImageGalleryTests/PopoverItemFactoryTests \
-            -only-testing:ImageGalleryTests/PopoverStyleTokensTests \
-            -only-testing:ImageGalleryTests/RatingStarsMathTests \
-            -only-testing:ImageGalleryTests/SaveWithLogErrorTests \
-            -only-testing:ImageGalleryTests/SelectionStateTests \
-            -only-testing:ImageGalleryTests/SettingsCategoryTests \
-            -only-testing:ImageGalleryTests/SidebarSelectionTests \
-            -only-testing:ImageGalleryTests/SidebarStyleTests \
-            -only-testing:ImageGalleryTests/SortOptionTests \
-            -only-testing:ImageGalleryTests/ThumbnailDensityTests \
-            -only-testing:ImageGalleryTests/ThumbnailLayoutModeTests \
-            -only-testing:ImageGalleryTests/ToastInfoTests \
-            -only-testing:ImageGalleryTests/ToolbarButtonSizeTests \
-            -only-testing:ImageGalleryTests/ToolbarControllerStartupStateTests \
-            -only-testing:ImageGalleryTests/ToolbarHarmonyTests \
-            -only-testing:ImageGalleryTests/UndoManagerFocusedValueKeyTests \
-            -only-testing:ImageGalleryTests/UserSettingsTests \
+            -parallel-testing-enabled NO \
+            -only-testing:ImageGalleryTests \
+            -resultBundlePath "$RUNNER_TEMP/ImageGalleryTests.xcresult" \
             test
 
-      - name: Upload xcresult on failure
-        if: failure()
+      - name: Upload test result bundle
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: xcresult-${{ github.run_id }}
-          path: ~/Library/Developer/Xcode/DerivedData/ImageGallery-*/Logs/Test/*.xcresult
+          path: ${{ runner.temp }}/ImageGalleryTests.xcresult
           retention-days: 7
 
   uitest:
-    name: UI Test (XCUITest smoke)
-    # V6.22.10: Layer 2 e2e 自动化 — 4 个 smoke flow (launch + 3 个 follow-up skip)
-    #   跑 XCUITest target, 防 V6.22.6-9 类 UX regression
+    name: UI Test
+    # Run the complete XCUITest target as the end-to-end regression layer.
     #   macos-latest (需要 GUI session), 20 min timeout
     #   跟 build job 同 DerivedData cache key (pbxproj 改 → cache miss → 重 build)
     runs-on: macos-latest
@@ -227,21 +192,22 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-xcode-
 
-      - name: UI Test (XCUITest smoke — AppLaunchTest + 3 skipped)
-        # V6.22.10: 当前 1 个 test pass (AppLaunchTest), 3 个 skip (V6.22.11 follow-up)
-        #   CI gate: pass 或 skip 都算 OK, fail 算 fail
+      - name: UI Test (full ImageGalleryUITests target)
+        # Target-level selection automatically includes newly added UI tests.
         run: |
           xcodebuild \
             -project ImageGallery.xcodeproj \
             -scheme ImageGallery \
             -destination 'platform=macOS' \
+            -parallel-testing-enabled NO \
             -only-testing:ImageGalleryUITests \
+            -resultBundlePath "$RUNNER_TEMP/ImageGalleryUITests.xcresult" \
             test
 
-      - name: Upload xcresult on failure
-        if: failure()
+      - name: Upload UI test result bundle
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: uitest-xcresult-${{ github.run_id }}
-          path: ~/Library/Developer/Xcode/DerivedData/ImageGallery-*/Logs/Test/*.xcresult
+          path: ${{ runner.temp }}/ImageGalleryUITests.xcresult
           retention-days: 7

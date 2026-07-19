@@ -1,0 +1,253 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+from unittest.mock import patch
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class StaticScanContractTests(unittest.TestCase):
+    def run_script(self, script: str, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(REPO_ROOT / script), *arguments],
+            cwd=REPO_ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            check=False,
+        )
+
+    def make_source_root(self, files: dict[str, str]) -> tuple[tempfile.TemporaryDirectory[str], Path]:
+        temporary = tempfile.TemporaryDirectory()
+        root = Path(temporary.name) / "ImageGallery"
+        root.mkdir()
+        for relative_path, source in files.items():
+            path = root / relative_path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(source, encoding="utf-8")
+        return temporary, root
+
+    def test_i18n_advisory_reports_current_tree_without_failing(self) -> None:
+        temporary, root = self.make_source_root({"Probe.swift": 'import SwiftUI\nlet body = Text("硬编码")\n'})
+        self.addCleanup(temporary.cleanup)
+
+        result = self.run_script("toolbar-i18n-scan.py", "--root", str(root))
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("Text_inline_zh", result.stdout)
+        self.assertIn("Mode: advisory", result.stdout)
+
+    def test_i18n_check_can_be_used_as_a_future_zero_debt_gate(self) -> None:
+        temporary, root = self.make_source_root({"Probe.swift": 'import SwiftUI\nlet body = Text("硬编码")\n'})
+        self.addCleanup(temporary.cleanup)
+
+        result = self.run_script("toolbar-i18n-scan.py", "--root", str(root), "--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Mode: gate", result.stdout)
+
+    def test_catalog_check_fails_when_a_referenced_language_value_is_missing(self) -> None:
+        temporary, root = self.make_source_root(
+            {"Probe.swift": 'let value = String(localized: "probeKey")\n'}
+        )
+        self.addCleanup(temporary.cleanup)
+        catalog = Path(temporary.name) / "Localizable.xcstrings"
+        catalog.write_text(
+            json.dumps(
+                {
+                    "strings": {
+                        "probeKey": {
+                            "localizations": {
+                                "en": {"stringUnit": {"value": "Probe"}},
+                                "zh-Hans": {"stringUnit": {"value": "探针"}},
+                            }
+                        }
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        result = self.run_script(
+            "scripts/localization-catalog-audit.py",
+            "--source-root",
+            str(root),
+            "--catalog",
+            str(catalog),
+            "--check",
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("probeKey\tzh-Hant", result.stdout)
+        self.assertIn("Total missing values: 1", result.stdout)
+
+    def test_catalog_check_only_requires_production_referenced_keys(self) -> None:
+        temporary, root = self.make_source_root(
+            {"Probe.swift": 'let value = String(localized: "completeKey")\n'}
+        )
+        self.addCleanup(temporary.cleanup)
+        catalog = Path(temporary.name) / "Localizable.xcstrings"
+        complete = {
+            language: {"stringUnit": {"value": value}}
+            for language, value in (("en", "Complete"), ("zh-Hans", "完整"), ("zh-Hant", "完整"))
+        }
+        catalog.write_text(
+            json.dumps(
+                {
+                    "strings": {
+                        "completeKey": {"localizations": complete},
+                        "unusedIncompleteKey": {},
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        result = self.run_script(
+            "scripts/localization-catalog-audit.py",
+            "--source-root",
+            str(root),
+            "--catalog",
+            str(catalog),
+            "--check",
+        )
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("0 missing production localization values", result.stdout)
+
+    def test_private_accessor_gate_ignores_symbol_names_in_strings(self) -> None:
+        temporary, root = self.make_source_root(
+            {
+                "PrivateType.swift": "private struct HiddenProbe {}\n",
+                "Signpost.swift": 'let eventName = "HiddenProbe"\n',
+            }
+        )
+        self.addCleanup(temporary.cleanup)
+
+        result = self.run_script("private-accessor-scan.py", "--root", str(root), "--check")
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("0 issue", result.stdout)
+
+    def test_private_accessor_gate_fails_for_cross_file_private_access(self) -> None:
+        temporary, root = self.make_source_root(
+            {
+                "Probe.swift": "struct Probe {\n private var secret = 1\n}\n",
+                "Probe+Extension.swift": "extension Probe {\n func expose() -> Int { secret }\n}\n",
+            }
+        )
+        self.addCleanup(temporary.cleanup)
+
+        result = self.run_script("private-accessor-scan.py", "--root", str(root), "--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("private_var_cross_file", result.stdout)
+        self.assertIn("Mode: gate", result.stdout)
+
+    def test_private_accessor_gate_preserves_string_interpolation_references(self) -> None:
+        temporary, root = self.make_source_root(
+            {
+                "PrivateType.swift": "private struct HiddenProbe {}\n",
+                "Consumer.swift": (
+                    "struct Consumer {\n"
+                    ' let description = "\\(HiddenProbe.self)"\n'
+                    "}\n"
+                ),
+            }
+        )
+        self.addCleanup(temporary.cleanup)
+
+        result = self.run_script("private-accessor-scan.py", "--root", str(root), "--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("private_struct_cross_file", result.stdout)
+
+    def test_private_accessor_gate_preserves_interpolation_after_url_literal(self) -> None:
+        temporary, root = self.make_source_root(
+            {
+                "PrivateType.swift": "private struct HiddenProbe {}\n",
+                "Consumer.swift": (
+                    "struct Consumer {\n"
+                    ' let url = "https://host/\\(HiddenProbe.self)"\n'
+                    "}\n"
+                ),
+            }
+        )
+        self.addCleanup(temporary.cleanup)
+
+        result = self.run_script("private-accessor-scan.py", "--root", str(root), "--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("private_struct_cross_file", result.stdout)
+
+    def test_private_accessor_gate_restores_mixed_string_delimiters(self) -> None:
+        temporary, root = self.make_source_root(
+            {
+                "PrivateType.swift": "private struct HiddenProbe {}\n",
+                "Consumer.swift": (
+                    "struct Consumer {\n"
+                    ' let nested = "\\(String(describing: \"\"\"value\"\"\"))"\n'
+                    " let reference = HiddenProbe.self\n"
+                    "}\n"
+                ),
+            }
+        )
+        self.addCleanup(temporary.cleanup)
+
+        result = self.run_script("private-accessor-scan.py", "--root", str(root), "--check")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("private_struct_cross_file", result.stdout)
+
+    def test_combined_runner_fails_when_gate_fixture_is_injected(self) -> None:
+        temporary, root = self.make_source_root(
+            {
+                "Probe.swift": "struct Probe {\n private var secret = 1\n}\n",
+                "Probe+Extension.swift": "extension Probe {\n func expose() -> Int { secret }\n}\n",
+            }
+        )
+        self.addCleanup(temporary.cleanup)
+
+        result = self.run_script("scripts/run-static-analysis.py", "--source-root", str(root))
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("[GATE] private-accessor", result.stdout)
+        self.assertIn("Static analysis gate: FAIL", result.stdout)
+
+    def test_combined_runner_fails_closed_for_missing_source_root(self) -> None:
+        missing_root = Path(tempfile.gettempdir()) / "imagegallery-missing-static-scan-root"
+
+        result = self.run_script(
+            "scripts/run-static-analysis.py",
+            "--source-root",
+            str(missing_root),
+        )
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("source root does not exist", result.stdout)
+        self.assertIn("Static analysis gate: FAIL", result.stdout)
+
+    def test_runner_normalizes_signal_termination_to_infrastructure_failure(self) -> None:
+        module_path = REPO_ROOT / "scripts" / "run-static-analysis.py"
+        spec = spec_from_file_location("run_static_analysis", module_path)
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        killed = subprocess.CompletedProcess(args=["scanner"], returncode=-9, stdout="killed\n")
+        with patch.object(module.subprocess, "run", return_value=killed):
+            status = module.run_scanner("probe", "advisory", ["scanner"], None)
+
+        self.assertEqual(status, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

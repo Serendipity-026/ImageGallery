@@ -1,91 +1,126 @@
 #!/usr/bin/env python3
-"""toolbar-i18n-scan.py — V6.261 静态扫: toolbar inline 中文字面量 (Label / help / accessibilityLabel)
+"""Find inline Chinese user-facing strings in production SwiftUI views.
 
-V6.126 R-13 a11y P2 i18n 收口: 25 个 a11y 字面量收口到 Copy+a11yToolbarXxx
-V6.261 P2 #14: 静态扫守护剩余 inline 中文字面量 — 28 处 toolbar Label/help/accessibilityLabel
-
-新 audit 维度:
-  1. Label("中文") — toolbar button 文案, 视觉直接展示, 必走 Copy
-  2. .help("中文") — tooltip, 鼠标 hover 显示, 必走 Copy
-  3. .accessibilityLabel("中文") — a11y 朗读, 必走 Copy
-  4. .accessibilityHint("中文") — a11y 详细提示, 必走 Copy
-  5. .accessibilityValue("中文") — a11y 当前值, runtime interpolation 除外 (如 "导入进度 50%")
-
-排除:
-  - 注释 (// or /* */)
-  - 字符串插值 (含 \\(...\\) runtime 值)
-  - SF Symbol 名 (无中文字符)
-  - Copy.xxx 引用
+The default invocation is advisory and exits zero after printing findings.
+Pass ``--check`` when a zero-debt source tree should be enforced as a gate.
 """
-import os
+
+from __future__ import annotations
+
+import argparse
 import re
 import sys
 from collections import defaultdict
+from pathlib import Path
 
-ROOT = "ImageGallery/Views/Layout"
-findings = defaultdict(list)
 
-# 扫 file
-for dirpath, _, files in os.walk(ROOT):
-    for f in files:
-        if not f.endswith('.swift'):
-            continue
-        fpath = os.path.join(dirpath, f)
+REPO_ROOT = Path(__file__).resolve().parent
+DEFAULT_SOURCE_ROOT = REPO_ROOT / "ImageGallery"
+
+PATTERNS = {
+    "Label_inline_zh": re.compile(r'\bLabel\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'),
+    "Text_inline_zh": re.compile(r'\bText\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'),
+    "Button_inline_zh": re.compile(r'\bButton\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'),
+    "Menu_inline_zh": re.compile(r'\bMenu\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'),
+    "help_inline_zh": re.compile(r'\.help\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'),
+    "a11y_label_inline_zh": re.compile(
+        r'\.accessibilityLabel\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'
+    ),
+    "a11y_hint_inline_zh": re.compile(
+        r'\.accessibilityHint\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'
+    ),
+    "a11y_value_inline_zh": re.compile(
+        r'\.accessibilityValue\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'
+    ),
+    "alert_message_inline_zh": re.compile(
+        r'\b(?:messageText|informativeText)\s*=\s*"([^"]*[\u4e00-\u9fff][^"]*)"'
+    ),
+    "panel_copy_inline_zh": re.compile(
+        r'\b(?:message|prompt)\s*=\s*"([^"]*[\u4e00-\u9fff][^"]*)"'
+    ),
+    "table_column_inline_zh": re.compile(
+        r'\bTableColumn\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"'
+    ),
+    "window_title_inline_zh": re.compile(
+        r'\breturn\s+"(ImageGallery[^"\n]*[\u4e00-\u9fff][^"]*)"'
+    ),
+}
+
+
+def scan(source_root: Path) -> dict[str, list[tuple[Path, int, str]]]:
+    findings: dict[str, list[tuple[Path, int, str]]] = defaultdict(list)
+    for path in sorted(source_root.rglob("*.swift")):
         try:
-            text = open(fpath).read()
+            text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        for line_no, line in enumerate(text.split('\n'), 1):
+        in_block_comment = False
+        for line_number, line in enumerate(text.splitlines(), 1):
             stripped = line.strip()
-            if stripped.startswith('//') or stripped.startswith('*'):
+            if in_block_comment:
+                if "*/" in stripped:
+                    in_block_comment = False
                 continue
-            # 1. Label("中文")
-            for m in re.finditer(r'Label\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"', line):
-                content = m.group(1)
-                if '\\(' in content:  # 排除 runtime interpolation
-                    continue
-                findings['Label_inline_zh'].append((fpath, line_no, content[:60]))
-            # 2. .help("中文")
-            for m in re.finditer(r'\.help\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"', line):
-                content = m.group(1)
-                if '\\(' in content:
-                    continue
-                findings['help_inline_zh'].append((fpath, line_no, content[:60]))
-            # 3. .accessibilityLabel("中文")
-            for m in re.finditer(r'\.accessibilityLabel\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"', line):
-                content = m.group(1)
-                if '\\(' in content:
-                    continue
-                findings['a11y_label_inline_zh'].append((fpath, line_no, content[:60]))
-            # 4. .accessibilityHint("中文")
-            for m in re.finditer(r'\.accessibilityHint\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"', line):
-                content = m.group(1)
-                if '\\(' in content:
-                    continue
-                findings['a11y_hint_inline_zh'].append((fpath, line_no, content[:60]))
-            # 5. Text("中文")
-            for m in re.finditer(r'\bText\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"', line):
-                content = m.group(1)
-                if '\\(' in content:
-                    continue
-                findings['Text_inline_zh'].append((fpath, line_no, content[:60]))
-            # 6. Button("中文")
-            for m in re.finditer(r'\bButton\s*\(\s*"([^"]*[\u4e00-\u9fff][^"]*)"', line):
-                content = m.group(1)
-                if '\\(' in content:
-                    continue
-                findings['Button_inline_zh'].append((fpath, line_no, content[:60]))
+            if stripped.startswith("/*"):
+                in_block_comment = "*/" not in stripped
+                continue
+            if stripped.startswith("//") or stripped.startswith("*"):
+                continue
+            for category, pattern in PATTERNS.items():
+                for match in pattern.finditer(line):
+                    content = match.group(1)
+                    if "\\(" in content and category not in {
+                        "alert_message_inline_zh",
+                        "panel_copy_inline_zh",
+                        "window_title_inline_zh",
+                    }:
+                        continue
+                    findings[category].append((path, line_number, content[:60]))
+    return findings
 
-# Report
-total = sum(len(v) for v in findings.values())
-if total == 0:
-    print(f"✅ 0 issue (toolbar 无 inline 中文字面量, 全部走 Copy)")
-    sys.exit(0)
-for cat in sorted(findings.keys()):
-    items = findings[cat]
-    print(f"=== {cat} ({len(items)}) ===")
-    for fpath, line, content in items[:20]:
-        print(f"  {fpath}:{line} \"{content}\"")
-    if len(items) > 20:
-        print(f"  ... and {len(items) - 20} more")
-print(f"\nTotal: {total}")
+
+def display_path(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="ImageGallery inline i18n scanner")
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=DEFAULT_SOURCE_ROOT,
+        help="production Swift source root (default: ImageGallery)",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="exit 1 when findings exist; default mode is advisory",
+    )
+    args = parser.parse_args()
+
+    source_root = args.root.resolve()
+    if not source_root.is_dir():
+        print(f"error: source root does not exist: {source_root}", file=sys.stderr)
+        return 2
+
+    findings = scan(source_root)
+    total = sum(len(items) for items in findings.values())
+    if total == 0:
+        print(f"✅ 0 issue ({len(list(source_root.rglob('*.swift')))} Swift files scanned)")
+        return 0
+
+    for category in sorted(findings):
+        items = findings[category]
+        print(f"=== {category} ({len(items)}) ===")
+        for path, line, content in items:
+            print(f'  {display_path(path)}:{line} "{content}"')
+    print(f"\nTotal: {total}")
+    print("Mode: gate" if args.check else "Mode: advisory")
+    return 1 if args.check else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

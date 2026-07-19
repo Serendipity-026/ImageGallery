@@ -29,18 +29,138 @@ Swift 范式 (实测 V6.236-254 9 次续):
   - private func 同 type extension 跨 file 调 FAIL (同根, 跟 SE-0169 'private extension 同 file' 反例)
   - 跨 file extension 不能引用同 type private 成员
 """
+import argparse
 import os
 import re
 import sys
 from collections import defaultdict
+from pathlib import Path
 
-ROOT = "ImageGallery"
+REPO_ROOT = Path(__file__).resolve().parent
+
+parser = argparse.ArgumentParser(description="ImageGallery private-access scanner")
+parser.add_argument(
+    "--root",
+    type=Path,
+    default=REPO_ROOT / "ImageGallery",
+    help="production Swift source root (default: ImageGallery)",
+)
+parser.add_argument(
+    "--check",
+    action="store_true",
+    help="exit 1 when findings exist; default mode is advisory",
+)
+args = parser.parse_args()
+ROOT = args.root.resolve()
+if not ROOT.is_dir():
+    print(f"error: source root does not exist: {ROOT}", file=sys.stderr)
+    sys.exit(2)
 
 findings = defaultdict(list)
 type_members = defaultdict(list)  # type_name -> [(access, kind, name, file, line, has_objc, has_wrapper)]
 file_types = defaultdict(list)    # file -> [(type_name, line, kind)]
 
 PROPERTY_WRAPPERS = re.compile(r'@(State|Environment(?:\([^)]*\))?|FocusState|AppStorage(?:\([^)]*\))?|Query(?:\([^)]*\))?|Binding|ObservedObject|StateObject|EnvironmentObject)\b')
+
+
+def mask_comments_and_string_literals(text):
+    """Mask Swift comments/literals while retaining interpolation code."""
+    output = []
+    index = 0
+    state = "code"
+    interpolation_depth = None
+    string_contexts = []
+    string_delimiter = '"'
+    comment_return_depth = None
+    block_comment_depth = 0
+
+    def mask(character):
+        return "\n" if character == "\n" else " "
+
+    while index < len(text):
+        if state == "line_comment":
+            character = text[index]
+            output.append(mask(character))
+            index += 1
+            if character == "\n":
+                state = "code"
+                interpolation_depth = comment_return_depth
+            continue
+
+        if state == "block_comment":
+            if text.startswith("/*", index):
+                output.extend((" ", " "))
+                index += 2
+                block_comment_depth += 1
+            elif text.startswith("*/", index):
+                output.extend((" ", " "))
+                index += 2
+                block_comment_depth -= 1
+                if block_comment_depth == 0:
+                    state = "code"
+                    interpolation_depth = comment_return_depth
+            else:
+                output.append(mask(text[index]))
+                index += 1
+            continue
+
+        if state == "string":
+            if text.startswith(string_delimiter, index):
+                output.extend(" " for _ in string_delimiter)
+                index += len(string_delimiter)
+                interpolation_depth, string_delimiter = string_contexts.pop()
+                state = "code"
+            elif text.startswith(r"\(", index):
+                # Literal text remains masked, but \(...) is executable Swift.
+                output.extend((" ", " "))
+                index += 2
+                interpolation_depth = 1
+                state = "code"
+            elif text[index] == "\\":
+                output.append(" ")
+                index += 1
+                if index < len(text):
+                    output.append(mask(text[index]))
+                    index += 1
+            else:
+                output.append(mask(text[index]))
+                index += 1
+            continue
+
+        if text.startswith("//", index):
+            output.extend((" ", " "))
+            index += 2
+            comment_return_depth = interpolation_depth
+            state = "line_comment"
+        elif text.startswith("/*", index):
+            output.extend((" ", " "))
+            index += 2
+            comment_return_depth = interpolation_depth
+            block_comment_depth = 1
+            state = "block_comment"
+        elif text.startswith('"""', index) or text[index] == '"':
+            next_delimiter = '"""' if text.startswith('"""', index) else '"'
+            output.extend(" " for _ in next_delimiter)
+            index += len(next_delimiter)
+            string_contexts.append((interpolation_depth, string_delimiter))
+            string_delimiter = next_delimiter
+            state = "string"
+        elif interpolation_depth is not None and text[index] == "(":
+            output.append("(")
+            index += 1
+            interpolation_depth += 1
+        elif interpolation_depth is not None and text[index] == ")":
+            output.append(" ")
+            index += 1
+            interpolation_depth -= 1
+            if interpolation_depth == 0:
+                state = "string"
+                interpolation_depth = None
+        else:
+            output.append(text[index])
+            index += 1
+
+    return "".join(output)
 
 for dirpath, _, files in os.walk(ROOT):
     for f in files:
@@ -265,6 +385,10 @@ for fpath, types in file_types.items():
                 other_text = open(other_path).read()
             except (OSError, UnicodeDecodeError):
                 continue
+            # Symbol names inside comments or string literals are not Swift
+            # references. The old raw text search treated signpost names such
+            # as "ThumbnailPrefetchConfiguration" as cross-file access.
+            other_text = mask_comments_and_string_literals(other_text)
             for line_no, ln in enumerate(other_text.split('\n'), 1):
                 if re.search(r'\b' + re.escape(private_struct_name) + r'\b', ln):
                     if 'private ' + private_struct_name in ln:  # 排除自己声明
@@ -338,6 +462,7 @@ total_types = len(type_members)
 total_members = sum(len(v) for v in type_members.values())
 if total == 0:
     print(f"✅ 0 issue (扫 {total_types} 个 type 的 {total_members} 个成员)")
+    print("Mode: gate" if args.check else "Mode: advisory")
     sys.exit(0)
 for cat in sorted(findings.keys()):
     items = findings[cat]
@@ -347,3 +472,5 @@ for cat in sorted(findings.keys()):
     if len(items) > 30:
         print(f"  ... and {len(items) - 30} more")
 print(f"\nTotal: {total}")
+print("Mode: gate" if args.check else "Mode: advisory")
+sys.exit(1 if args.check else 0)
