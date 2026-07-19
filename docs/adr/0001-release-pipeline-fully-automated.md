@@ -12,7 +12,7 @@ This process is **error-prone** (forget to staple, ship unsigned, certificate ex
 
 **Decision** — Move the entire pipeline to `.github/workflows/release.yml` triggered by `git push --tags v*`:
 1. `ruby scripts/release-gate.rb` (cheap, no Xcode) — pre-flight config check
-2. `xcodebuild ... archive` with `CODE_SIGN_STYLE=Manual` + `DEVELOPMENT_TEAM` from pbxproj
+2. Validate the six release secrets, import the Developer ID certificate into a per-run temporary keychain, then run `xcodebuild ... archive` with `CODE_SIGN_STYLE=Manual` + `DEVELOPMENT_TEAM` from `APPLE_TEAM_ID`
 3. `xcrun notarytool submit --wait` (Apple notarization)
 4. `xcrun stapler staple` (attach ticket to .dmg)
 5. `softprops/action-gh-release@v2` (upload .dmg + .zip to GitHub Release)
@@ -22,6 +22,7 @@ This process is **error-prone** (forget to staple, ship unsigned, certificate ex
 Positive:
 - Releases are reproducible — any contributor with tag push permission can ship
 - No local keychain state required for maintainer (only the 6 GitHub Secrets)
+- No developer-specific Team ID is committed to the project file
 - `release-gate.rb` catches project-config regressions before wasting Xcode build time
 - Audit trail in GitHub Actions UI
 

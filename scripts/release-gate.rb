@@ -130,25 +130,28 @@ add_check(checks,
   end
 end
 
-# ---- Gate 6: release.yml check_team 不能用 plutil -extract (pbxproj 有重复 key 会失败) ----
+# ---- Gate 6: release.yml 直接验证 CI 发布凭据 ----
 add_check(checks,
   id: "C8-releaseyml-check_team",
-  title: "release.yml 的 check_team 步骤用 grep 而非 plutil (pbxproj 重复 key 防御)",
-  why: "pbxproj 里有 Debug + Release 两个 XCBuildConfiguration 都含 DEVELOPMENT_TEAM, plutil -extract 会因重复 key 失败且 2>/dev/null 吞错,导致 CI 静默 OK",
-  fix: %q[把 release.yml check_team 步骤的 plutil -extract 换成 grep -m1 -oE 'DEVELOPMENT_TEAM = \"[A-Z0-9]+\"']
+  title: "release.yml 显式验证发布 secrets 与临时钥匙串",
+  why: "Team ID、Developer ID 证书或公证凭据缺失时必须在 archive 前明确失败；临时钥匙串必须使用已初始化密码",
+  fix: "在 release.yml 验证 6 个发布 secrets，以 APPLE_TEAM_ID 驱动 DEVELOPMENT_TEAM，并为临时钥匙串生成密码"
 ) do
   if !GITHUB_WORKFLOW.exist?
     next
   end
   content = GITHUB_WORKFLOW.read
-  if content =~ /plutil\s+-extract\s+DEVELOPMENT_TEAM/
-    findings << "  release.yml 仍在用 plutil -extract DEVELOPMENT_TEAM (pbxproj 重复 key 会失败)"
+  required_secrets = %w[
+    APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD APPLE_CERT_P12_BASE64
+    APPLE_CERT_P12_PASSWORD APP_SIGNING_IDENTITY
+  ]
+  required_secrets.each do |secret|
+    findings << "  release.yml 未验证发布 secret: #{secret}" unless content.include?(%Q[if [ -z "${!name}" ]]) && content.include?(secret)
   end
-  # 防御回归: 必须有 grep -m1 -oE + DEVELOPMENT_TEAM 字面模式 (允许顺序任意)
-  has_grep = content.include?("grep -m1 -oE") && content.include?("DEVELOPMENT_TEAM = \"[A-Z0-9]+\"")
-  unless has_grep
-    findings << "  release.yml 缺少 grep -m1 -oE 提取 DEVELOPMENT_TEAM 的代码 (V6.95.1 修复)"
-  end
+  findings << "  release.yml 未以 APPLE_TEAM_ID 写入 team output" unless content.include?('echo "team=$APPLE_TEAM_ID"')
+  findings << "  release.yml 未生成临时钥匙串密码" unless content.include?("KEYCHAIN_PASSWORD=$(openssl rand -base64 32)")
+  findings << "  release.yml 未将临时钥匙串密码传给 partition-list" unless content.include?('-k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"')
+  findings << "  release.yml dry run 仍可能创建 GitHub Release" unless content.include?("github.event.inputs.dry_run != 'true'")
 end
 
 # ---- Gate 6: pbxproj 结构完整 (括号平衡) ----

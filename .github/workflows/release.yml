@@ -44,43 +44,51 @@ jobs:
         # V6.95.0: 跑 scripts/release-gate.rb — 6 项工程配置必须 PASS 才能 archive
         run: ruby scripts/release-gate.rb
 
-      - name: Verify DEVELOPMENT_TEAM is set
-        # release.yml 模板用空 DEVELOPMENT_TEAM 占位; CI 失败如果还是空,
-        # 引导维护者去 Config/Team.xcconfig 填值
+      - name: Verify release credentials
         id: check_team
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_P12_PASSWORD: ${{ secrets.APPLE_CERT_P12_PASSWORD }}
+          APP_SIGNING_IDENTITY: ${{ secrets.APP_SIGNING_IDENTITY }}
         run: |
-          # V6.95.1: 用 grep 取代 plutil -extract
-          # 原因: pbxproj 里有 Debug + Release 两个 XCBuildConfiguration 都包含 DEVELOPMENT_TEAM key,
-          #       plutil -extract 在重复 key 时报 "Could not extract value, error: No value at that key path";
-          #       再叠加 2>/dev/null || true 会吞掉错误,导致 CI 静默通过.
-          #       grep + head -1 天然容忍重复 key,直接取第一个 (Debug) 的值.
-          TEAM=$(grep -m1 -oE 'DEVELOPMENT_TEAM = "[A-Z0-9]+"' ImageGallery.xcodeproj/project.pbxproj | sed -E 's/.*"([A-Z0-9]+)"//')
-          if [ -z "$TEAM" ] || [ "$TEAM" = '""' ]; then
-            echo "::error::DEVELOPMENT_TEAM is empty in pbxproj. Fill it in Config/Team.xcconfig or pbxproj."
+          missing=0
+          for name in APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD APPLE_CERT_P12_BASE64 APPLE_CERT_P12_PASSWORD APP_SIGNING_IDENTITY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Required release secret $name is missing"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
             exit 1
           fi
-          echo "team=$TEAM" >> "$GITHUB_OUTPUT"
+          if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::APPLE_TEAM_ID must contain exactly 10 uppercase letters or digits"
+            exit 1
+          fi
+          echo "team=$APPLE_TEAM_ID" >> "$GITHUB_OUTPUT"
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app || true
-        # macos-latest 默认带最新 Xcode, 显式选
+        run: sudo xcode-select -s /Applications/Xcode.app
 
       - name: Import signing certificate
         env:
           APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
           APPLE_CERT_P12_PASSWORD: ${{ secrets.APPLE_CERT_P12_PASSWORD }}
         run: |
-          if [ -n "$APPLE_CERT_P12_BASE64" ]; then
-            KEYCHAIN_PATH=$RUNNER_TEMP/release.keychain-db
-            security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-            security set-keychain-settings -lut 3600 "$KEYCHAIN_PATH"
-            security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-            echo "$APPLE_CERT_P12_BASE64" | base64 --decode > $RUNNER_TEMP/cert.p12
-            security import $RUNNER_TEMP/cert.p12 -P "$APPLE_CERT_P12_PASSWORD" \
-              -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-            security list-keychain -d user -s "$KEYCHAIN_PATH"
-            security set-keychain-partition-list -S apple-tool:,apple: -s "$KEYCHAIN_PATH"
-          fi
+          KEYCHAIN_PATH=$RUNNER_TEMP/release.keychain-db
+          KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          echo "$APPLE_CERT_P12_BASE64" | base64 --decode > $RUNNER_TEMP/cert.p12
+          security import $RUNNER_TEMP/cert.p12 -P "$APPLE_CERT_P12_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-keychain-partition-list -S apple-tool:,apple: \
+            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
       - name: Archive
         env:
@@ -95,6 +103,12 @@ jobs:
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM="${{ steps.check_team.outputs.team }}" \
             clean archive
+
+      - name: Verify archived signature
+        run: |
+          APP_PATH=build/ImageGallery.xcarchive/Products/Applications/ImageGallery.app
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+          codesign -dv --verbose=4 "$APP_PATH"
 
       - name: Export .app
         # 把 .app 从 .xcarchive 复制出来, 后面 zip + notarize
@@ -136,6 +150,7 @@ jobs:
           xcrun stapler staple "dist/ImageGallery-${{ github.ref_name }}.dmg"
 
       - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && github.event.inputs.dry_run != 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}
