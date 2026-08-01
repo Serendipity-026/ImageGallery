@@ -12,6 +12,7 @@
 
 import Testing
 import Foundation
+import SwiftData
 @testable import ImageGallery
 
 @MainActor
@@ -90,5 +91,178 @@ struct ContentViewModelInitTests {
         sharedSettings.thumbnailSize = 250.0
         #expect(model.settings.thumbnailSize == 240.0,
                 "改 sharedSettings 后, model.settings 也应看到规范化值 (同一引用)")
+    }
+
+    @Test func photoStorageIsSharedWithTheImportBoundary() {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let storage = PhotoStorage(rootDirectory: root)
+
+        let model = ContentViewModel(
+            settings: UserSettings(defaults: Self.isolatedDefaults),
+            photoStorage: storage
+        )
+
+        #expect(model.photoStorage === storage)
+        #expect(model.importVM.photoStorage === storage)
+    }
+
+    @Test func ownedSubmodelsShareWindowSettingsAndUndoManager() {
+        let settings = UserSettings(defaults: Self.isolatedDefaults)
+        let model = ContentViewModel(settings: settings)
+
+        #expect(model.grid.settings === settings)
+        #expect(model.importVM.settings === settings)
+        #expect(model.grid.undoManager === model.undoManager)
+    }
+
+    @Test func gridDependenciesTrackWindowStateWithoutOwningContentModel() throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let model = Self.isolatedModel()
+        let filter = FilterState(folders: [], tags: [], shapes: [.square], minRating: 3)
+        let duplicateCheck = ImageImporter.DuplicateCheckResult(
+            existing: [URL(fileURLWithPath: "/tmp/existing.jpg")],
+            newCount: 2,
+            totalCount: 3
+        )
+
+        model.modelContext = container.mainContext
+        model.sidebarSelection = .duplicates
+        model.filterState = filter
+        model.viewMode = .timeline
+        model.importVM.importDuplicateCheck = duplicateCheck
+
+        #expect(model.grid.dependencies.state.library.modelContext() === container.mainContext)
+        #expect(model.grid.dependencies.state.browsing.sidebarSelection() == .duplicates)
+        #expect(model.grid.dependencies.state.browsing.filterState() == filter)
+        #expect(model.grid.dependencies.state.browsing.viewMode() == .timeline)
+        #expect(model.grid.dependencies.state.importSession.duplicateCheck()?.totalCount == 3)
+    }
+
+    @Test func gridDependenciesRouteNavigationRecoveryAndErrors() {
+        let model = Self.isolatedModel()
+        defer {
+            model.lifecycle.toastDismissTask?.cancel()
+            model.lifecycle.toastDismissTask = nil
+        }
+
+        model.grid.dependencies.actions.navigation.setSidebarSelection(.recentlyDeleted)
+        model.grid.dependencies.actions.navigation.setFilterState(
+            FilterState(folders: [], tags: [], shapes: [.portrait], minRating: 2)
+        )
+        #expect(model.sidebarSelection == .recentlyDeleted)
+        #expect(model.filterState.shapes == [.portrait])
+
+        model.grid.dependencies.actions.navigation.recoverSidebarSelection(.all)
+        #expect(model.sidebarSelection == .all)
+        #expect(model.navigationSession.isNavigating == false)
+
+        model.grid.dependencies.actions.presentError(
+            GalleryError.exportFailed(filename: "broken.jpg")
+        )
+        #expect(model.toastQueue.first?.type == .error)
+        #expect(model.toastQueue.first?.message.contains("broken.jpg") == true)
+    }
+
+    @Test func submodelToastCallbacksShareTheWindowQueue() {
+        let model = Self.isolatedModel()
+        defer {
+            model.lifecycle.toastDismissTask?.cancel()
+            model.lifecycle.toastDismissTask = nil
+        }
+
+        model.grid.dependencies.actions.enqueueToast("grid", .info, .short, nil)
+        #expect(model.toastQueue.first?.message == "grid")
+
+        model.importVM.dependencies.feedback.enqueueToast("import", .success, .normal, nil)
+        #expect(model.toastQueue.count == 1)
+        #expect(model.toastQueue.first?.message == "import")
+        #expect(model.toastQueue.first?.type == .success)
+    }
+
+    @Test func recycleBinServiceFactoryForwardsOperation() {
+        var receivedOperation: RecycleBinOperation?
+        let factory = RecycleBinServiceFactory { operation in
+            receivedOperation = operation
+            return nil
+        }
+
+        _ = factory(operation: .restore)
+
+        #expect(receivedOperation == .restore)
+    }
+
+    @Test func disconnectedRecycleBinServiceFactoryReturnsNil() {
+        #expect(RecycleBinServiceFactory.disconnected(operation: .recycle) == nil)
+    }
+
+    // MARK: - Window session baseline
+
+    @Test func lifecycleStopIsIdempotentAndReleasesEveryOwnedResource() {
+        let model = Self.isolatedModel()
+        model.lifecycle.fileMonitor = PhotoLibraryFileMonitor()
+        model.lifecycle.toastDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(60))
+        }
+        model.lifecycle.fileAvailabilityTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(60))
+        }
+
+        model.stopLifecycleResources()
+        model.stopLifecycleResources()
+
+        #expect(model.lifecycle.fileMonitor == nil)
+        #expect(model.lifecycle.toastDismissTask == nil)
+        #expect(model.lifecycle.fileAvailabilityTask == nil)
+    }
+
+    @Test func navigationSessionReplaysBackAndForwardWithoutLeavingSuppressionEnabled() {
+        let model = Self.isolatedModel()
+        model.sidebarSelection = .all
+        model.navigationSession.backStack = [.unfiled]
+
+        model.goBack()
+        #expect(model.sidebarSelection == .unfiled)
+        #expect(model.navigationSession.forwardStack == [.all])
+        #expect(model.navigationSession.isNavigating == false)
+
+        model.goForward()
+        #expect(model.sidebarSelection == .all)
+        #expect(model.navigationSession.backStack == [.unfiled])
+        #expect(model.navigationSession.isNavigating == false)
+    }
+
+    @Test func navigationHistoryKeepsTheConfiguredBound() {
+        let model = Self.isolatedModel()
+
+        for _ in 0...SidebarNavigationSession.historyLimit {
+            model.pushSidebarHistory(.tag(UUID()))
+        }
+
+        #expect(model.navigationSession.backStack.count == SidebarNavigationSession.historyLimit)
+        #expect(model.navigationSession.forwardStack.isEmpty)
+    }
+
+    @Test func feedbackAvailabilityAndImportSessionRemainWindowScoped() {
+        let first = Self.isolatedModel()
+        let second = Self.isolatedModel()
+        let unavailableID = UUID()
+
+        first.enqueueToast("first")
+        first.storageErrorMessage = "storage"
+        first.unavailablePhotoIDs = [unavailableID]
+        first.importVM.pendingImportURLs = [URL(fileURLWithPath: "/tmp/first.jpg")]
+
+        #expect(second.toastQueue.isEmpty)
+        #expect(second.storageErrorMessage == nil)
+        #expect(second.unavailablePhotoIDs.isEmpty)
+        #expect(second.importVM.pendingImportURLs.isEmpty)
+
+        first.stopLifecycleResources()
+        second.stopLifecycleResources()
     }
 }

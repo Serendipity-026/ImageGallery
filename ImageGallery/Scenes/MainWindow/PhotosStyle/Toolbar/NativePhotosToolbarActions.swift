@@ -16,7 +16,7 @@ extension NativePhotosToolbarActions {
     @MainActor
     static func make(for model: ContentViewModel) -> Self {
         Self(
-            mergeDuplicates: { model.grid.keepNewestPerDuplicateGroup() },
+            mergeDuplicates: { model.sidebarSelection = .duplicates },
             favoriteSelection: {
                 let photos = model.grid.selectedPhotosInVisible
                 let allFavorited = !photos.isEmpty && photos.allSatisfy(\.isFavoriteComputed)

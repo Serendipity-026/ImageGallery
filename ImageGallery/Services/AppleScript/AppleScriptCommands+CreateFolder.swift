@@ -5,12 +5,12 @@
 //  AppleScript `create folder` command.
 //  AppleScript: tell application "ImageGallery" to create folder "Vacation 2026"
 //  行为: 跳过 alert 交互，直接用传入 name 建 folder。
-//  桥接: 发 .appleScriptCreateFolderRequested 通知，ContentView 接收。
+//  桥接: ExternalCommandBridge.createFolder。
 //
 //  关联字段:
 //    - NSScriptCommand (AppKit) — CreateFolderCommand 父类
-//    - appleScriptCreateFolderRequested (Notification.Name, 主 file) — 桥接通知
-//    - ContentViewModel.createFolderFromName / ContentView 端 — 接收通知建 folder
+//    - ExternalCommandBridge — 类型化跨框架请求
+//    - ContentViewModel.handleExternalCommand — 主窗口路由
 //
 
 import os
@@ -48,11 +48,7 @@ nonisolated final class CreateFolderCommand: NSScriptCommand {
         }
         
         Logger.app.info("CreateFolderCommand name=\(trimmed, privacy: .public)")
-        NotificationCenter.default.post(
-            name: .appleScriptCreateFolderRequested,
-            object: nil,
-            userInfo: ["name": trimmed]
-        )
+        ExternalCommandBridge.post(.createFolder(trimmed))
         // ContentView 端不返回 folder name；AppleScript 端拿 0 作为同步完成信号。
         return 0
             

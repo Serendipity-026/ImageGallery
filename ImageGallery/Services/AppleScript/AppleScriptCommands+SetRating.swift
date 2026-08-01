@@ -5,12 +5,12 @@
 //  AppleScript `set rating` command.
 //  AppleScript: tell application "ImageGallery" to set rating of photo 1 to 5
 //  行为: 对当前单选 photo 调 ContentViewModel 评分。
-//  桥接: 发 appleScriptSetRatingRequested 通知，ContentView 接收。
+//  桥接: ExternalCommandBridge.setRating。
 //
 //  关联字段:
 //    - NSScriptCommand (AppKit) — SetRatingCommand 父类
-//    - appleScriptSetRatingRequested (Notification.Name, 主 file) — 桥接通知
-//    - ContentViewModel / ContentView 端 — 接收通知设评分
+//    - ExternalCommandBridge — 类型化跨框架请求
+//    - ContentViewModel.handleExternalCommand — 主窗口路由
 //
 
 import os
@@ -50,12 +50,7 @@ nonisolated final class SetRatingCommand: NSScriptCommand {
 
         Logger.app.info("SetRatingCommand rating=\(rating)")
 
-        // 发通知给 ContentViewModel
-        NotificationCenter.default.post(
-            name: .appleScriptSetRatingRequested,
-            object: nil,
-            userInfo: ["rating": rating]
-        )
+        ExternalCommandBridge.post(.setRating(rating))
         return rating
     }
 }

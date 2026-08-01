@@ -18,32 +18,30 @@ import Foundation
 @MainActor
 struct SettingsCategoryTests {
 
-    @Test func allCases_containsFourCases() {
-        #expect(SettingsCategory.allCases.count == 4)
+    @Test func allCases_containsThreeCases() {
+        #expect(SettingsCategory.allCases.count == 3)
     }
 
     @Test func allCases_includesAllExpectedCategories() {
         #expect(SettingsCategory.allCases.contains(.general))
         #expect(SettingsCategory.allCases.contains(.library))
         #expect(SettingsCategory.allCases.contains(.viewing))
-        #expect(SettingsCategory.allCases.contains(.advanced))
     }
 
-    @Test func advanced_isLastCase() {
-        // V6.166.5: 维护 actions 放最末 (替代旧 .about) — 跟 macOS Preferences 范式一致
-        #expect(SettingsCategory.allCases.last == .advanced)
+    @Test func viewing_isLastCase() {
+        #expect(SettingsCategory.allCases.last == .viewing)
     }
 
     @Test func title_returnsChineseLabel() {
         #expect(SettingsCategory.general.title == "通用")
         #expect(SettingsCategory.library.title == "图库")
         #expect(SettingsCategory.viewing.title == "查看")
-        #expect(SettingsCategory.advanced.title == "高级")
     }
 
     @Test func normalized_mapsRemovedCategoriesToMergedDestinations() {
         #expect(SettingsCategory.normalized(rawValue: "import") == .library)
         #expect(SettingsCategory.normalized(rawValue: "thumbnail") == .viewing)
+        #expect(SettingsCategory.normalized(rawValue: "advanced") == .library)
         #expect(SettingsCategory.normalized(rawValue: "unknown") == .general)
     }
 

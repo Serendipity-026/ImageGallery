@@ -9,8 +9,52 @@ struct PhotoInfoInspectorPresentationTests {
         #expect(PhotoInfoInspectorMetrics.minimumWidth == 280)
         #expect(PhotoInfoInspectorMetrics.idealWidth == 300)
         #expect(PhotoInfoInspectorMetrics.maximumWidth == 340)
+        #expect(PhotoInfoInspectorMetrics.labelWidth == 72)
+        #expect(PhotoInfoInspectorMetrics.rowSpacing == 8)
+        #expect(PhotoInfoInspectorMetrics.sectionSpacing == 16)
         #expect(PhotoInfoInspectorMetrics.minimumWidth < PhotoInfoInspectorMetrics.idealWidth)
         #expect(PhotoInfoInspectorMetrics.idealWidth < PhotoInfoInspectorMetrics.maximumWidth)
+    }
+
+    @Test func viewerFocusesTheDetailWithoutChangingTheLibrarySidebarPreference() {
+        #expect(
+            ViewerSidebarPresentationPolicy.shouldShowSidebar(
+                contentMode: .library,
+                librarySidebarShown: true,
+                viewerSidebarPresented: false
+            )
+        )
+        #expect(
+            !ViewerSidebarPresentationPolicy.shouldShowSidebar(
+                contentMode: .library,
+                librarySidebarShown: false,
+                viewerSidebarPresented: false
+            )
+        )
+        #expect(
+            !ViewerSidebarPresentationPolicy.shouldShowSidebar(
+                contentMode: .viewer,
+                librarySidebarShown: true,
+                viewerSidebarPresented: false
+            )
+        )
+        #expect(
+            ViewerSidebarPresentationPolicy.shouldShowSidebar(
+                contentMode: .viewer,
+                librarySidebarShown: false,
+                viewerSidebarPresented: true
+            )
+        )
+        #expect(
+            !ViewerSidebarPresentationPolicy.persistsVisibilityChanges(
+                contentMode: .viewer
+            )
+        )
+        #expect(
+            ViewerSidebarPresentationPolicy.persistsVisibilityChanges(
+                contentMode: .library
+            )
+        )
     }
 
     @Test func toggleAndExplicitOpenShareOnePresentationState() {

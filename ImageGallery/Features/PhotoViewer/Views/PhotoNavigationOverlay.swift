@@ -105,7 +105,10 @@ struct PhotoNavigationOverlay: View {
                 viewModel.isHoveringRight = hovering
             }
         }
-        .animation(reduceMotion ? nil : Animations.toolbarHover, value: isHovered)
+        .animation(
+            Animations.resolved(Animations.hoverFeedback, reduceMotion: reduceMotion),
+            value: isHovered
+        )
     }
 }
 

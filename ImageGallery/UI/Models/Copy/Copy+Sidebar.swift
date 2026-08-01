@@ -31,7 +31,7 @@ extension Copy {
     static let sidebarDuplicates = String(localized: "sidebarDuplicates", defaultValue: "重复图")
     static let sidebarRecent7Days = String(localized: "sidebarRecent7Days", defaultValue: "最近 7 天")
     static let sidebarLargeFiles = String(localized: "sidebarLargeFiles", defaultValue: "大图（>5MB）")
-    static let sidebarRecentlyDeleted = String(localized: "sidebarRecentlyDeleted", defaultValue: "回收站")
+    static let sidebarRecentlyDeleted = String(localized: "sidebarRecentlyDeleted", defaultValue: "最近删除")
     // section header
     static let sidebarLibrary = String(localized: "sidebarLibrary", defaultValue: "图库")
     static let sidebarMoreItems = String(localized: "sidebarMoreItems", defaultValue: "更多项目")

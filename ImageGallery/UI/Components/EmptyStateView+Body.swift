@@ -80,10 +80,14 @@ extension EmptyStateView {
             }
         }
         .padding(Spacing.xxl)
-        .scaleEffect(appeared ? 1 : 0.92)
+        .scaleEffect(appeared || reduceMotion ? 1 : 0.98)
         .opacity(appeared ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear { withAnimation(Animations.medium) { appeared = true } }
+        .onAppear {
+            withAnimation(Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion)) {
+                appeared = true
+            }
+        }
     }
 
     // MARK: - Visual Subviews

@@ -84,7 +84,37 @@ struct NativePhotoGridColumnPolicyTests {
         #expect(sidebarExpanded?.cellWidth ?? 0 < initial?.cellWidth ?? .greatestFiniteMagnitude)
     }
 
-    @Test func onlyExtremelyNarrowViewportReducesColumns() {
+    @Test func fractionalWidthsAlwaysFitTheLockedColumnCount() {
+        var policy = NativePhotoGridColumnPolicy()
+        let spacing: CGFloat = 8
+        let horizontalInsets: CGFloat = 32
+        _ = policy.resolve(
+            availableWidth: 1_201.3,
+            preferredCellWidth: 200,
+            minimumCellWidth: 1,
+            spacing: spacing,
+            horizontalInsets: horizontalInsets
+        )
+
+        for viewportWidth in stride(from: CGFloat(500.1), through: 1_500.9, by: 0.7) {
+            let result = policy.resolve(
+                availableWidth: viewportWidth,
+                preferredCellWidth: 200,
+                minimumCellWidth: 1,
+                spacing: spacing,
+                horizontalInsets: horizontalInsets
+            )
+            let count = result?.columnCount ?? 0
+            let occupiedWidth = CGFloat(count) * (result?.cellWidth ?? 0)
+                + CGFloat(max(0, count - 1)) * spacing
+                + horizontalInsets
+
+            #expect(count == policy.columnCount)
+            #expect(occupiedWidth <= viewportWidth)
+        }
+    }
+
+    @Test func extremelyNarrowViewportStillPreservesColumns() {
         var policy = NativePhotoGridColumnPolicy()
         _ = policy.resolve(
             availableWidth: 1_200,
@@ -108,8 +138,8 @@ struct NativePhotoGridColumnPolicyTests {
             horizontalInsets: 32
         )
 
-        #expect(narrow?.columnCount == 3)
-        #expect(narrow?.cellWidth ?? 0 >= 96)
+        #expect(narrow?.columnCount == 5)
+        #expect(narrow?.cellWidth ?? 0 < 96)
         #expect(policy.columnCount == 5)
         #expect(restored?.columnCount == 5)
     }
@@ -137,7 +167,7 @@ struct NativePhotoGridColumnPolicyTests {
         #expect(sidebarShown?.cellWidth ?? 0 < sidebarHidden?.cellWidth ?? .greatestFiniteMagnitude)
     }
 
-    @Test func compactPresetTemporarilyReducesColumnsAtExtremeWidthThenRestoresTarget() {
+    @Test func compactPresetKeepsColumnsAtExtremeWidth() {
         var policy = NativePhotoGridColumnPolicy()
         _ = policy.resolve(
             availableWidth: 1_280,
@@ -161,7 +191,7 @@ struct NativePhotoGridColumnPolicyTests {
             horizontalInsets: 32
         )
 
-        #expect(extremelyNarrow?.columnCount == 9)
+        #expect(extremelyNarrow?.columnCount == 16)
         #expect(policy.columnCount == 16)
         #expect(restored?.columnCount == 16)
     }
@@ -288,7 +318,7 @@ struct NativePhotoGridColumnPolicyTests {
     }
 
     @MainActor
-    @Test func compactFlowLayoutKeepsTargetAcrossSidebarAndExtremeResize() {
+    @Test func compactFlowLayoutKeepsColumnsAcrossSidebarAndExtremeResize() {
         let state = NativePhotoGridLayoutState()
         let layout = NativePhotoGridFlowLayout()
         layout.attach(state: state)
@@ -309,12 +339,60 @@ struct NativePhotoGridColumnPolicyTests {
         #expect(state.columnCount == 16)
 
         layout.updateItemSize(forViewportWidth: 420)
-        #expect(layout.resolvedColumnCount == 9)
+        #expect(layout.resolvedColumnCount == 16)
         #expect(state.columnCount == 16)
 
         layout.updateItemSize(forViewportWidth: 1_280)
         #expect(layout.resolvedColumnCount == 16)
         #expect(state.columnCount == 16)
+    }
+
+    @MainActor
+    @Test func fixedLayoutKeepsTheSameItemsInTheFirstRowAcrossWidths() throws {
+        let state = NativePhotoGridLayoutState()
+        let layout = NativePhotoGridFlowLayout()
+        layout.attach(state: state)
+        layout.updateGridMetrics(
+            preferredCellWidth: 70,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        layout.updateItemCount(100)
+        layout.updateItemSize(forViewportWidth: 1_280)
+        layout.prepare()
+
+        let columns = try #require(layout.resolvedColumnCount)
+        let initialLastFirstRow = try #require(
+            layout.layoutAttributesForItem(
+                at: IndexPath(item: columns - 1, section: 0)
+            )
+        )
+        let initialFirstSecondRow = try #require(
+            layout.layoutAttributesForItem(
+                at: IndexPath(item: columns, section: 0)
+            )
+        )
+
+        layout.updateItemSize(forViewportWidth: 700)
+        layout.prepare()
+
+        let resizedLastFirstRow = try #require(
+            layout.layoutAttributesForItem(
+                at: IndexPath(item: columns - 1, section: 0)
+            )
+        )
+        let resizedFirstSecondRow = try #require(
+            layout.layoutAttributesForItem(
+                at: IndexPath(item: columns, section: 0)
+            )
+        )
+
+        #expect(layout.resolvedColumnCount == columns)
+        #expect(initialLastFirstRow.frame.minY == resizedLastFirstRow.frame.minY)
+        #expect(initialFirstSecondRow.frame.minY > initialLastFirstRow.frame.minY)
+        #expect(resizedFirstSecondRow.frame.minY > resizedLastFirstRow.frame.minY)
     }
 
     @MainActor

@@ -142,6 +142,30 @@ struct ContentViewModelMiscTests {
         #expect(model.grid.selection.isEmpty, "多选 selection 应被清空")
     }
 
+    @Test func externalSearchCommandRoutesDirectlyToGridState() {
+        let model = Self.isolatedModel()
+
+        model.handleExternalCommand(.search("sunset rating:>=4"))
+
+        #expect(model.grid.searchText == "sunset rating:>=4")
+    }
+
+    @Test func externalSelectCommandUsesTheWindowPhotoSnapshot() {
+        let model = Self.isolatedModel()
+        let photo = Photo(
+            filename: "selected.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/selected.jpg"),
+            fileSize: 1,
+            width: 1,
+            height: 1
+        )
+        model.grid.replaceAllPhotos([photo])
+
+        model.handleExternalCommand(.selectPhoto(photo.id))
+
+        #expect(model.grid.selection.singleSelectedID == photo.id)
+    }
+
     // MARK: - checkStorage (PhotoStorage.shared.verifyStorage 真测——mock 不容易)
 
     @Test func checkStorage_withValidStorage_setsNoError() throws {

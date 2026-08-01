@@ -22,6 +22,48 @@ import AppKit
 @Suite
 struct AppleScriptCommandsTests {
 
+    @Test func externalCommandBridgePublishesTypedRequest() {
+        let box = ExternalCommandRequestBox()
+        let token = NotificationCenter.default.addObserver(
+            forName: ExternalCommandBridge.requestNotification,
+            object: nil,
+            queue: nil
+        ) { notification in
+            box.value = notification.object as? ExternalCommandRequest
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        ExternalCommandBridge.post(.search("architecture"))
+
+        #expect(box.value == .search("architecture"))
+    }
+
+    @Test func pendingOpenRequestRoundTripsBothRequestKinds() throws {
+        let suite = "PendingPhotoOpenRequestTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let id = UUID()
+        PendingPhotoOpenRequestStore.save(.photoID(id), defaults: defaults)
+        #expect(PendingPhotoOpenRequestStore.consume(defaults: defaults) == .photoID(id))
+        #expect(PendingPhotoOpenRequestStore.consume(defaults: defaults) == nil)
+
+        let url = URL(fileURLWithPath: "/tmp/managed-photo.jpg")
+        PendingPhotoOpenRequestStore.save(.managedFileURL(url), defaults: defaults)
+        #expect(PendingPhotoOpenRequestStore.consume(defaults: defaults) == .managedFileURL(url))
+    }
+
+    @Test func pendingOpenRequestConsumesLegacyValuesOnce() throws {
+        let suite = "PendingPhotoOpenRequestLegacyTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let id = UUID()
+        defaults.set(id.uuidString, forKey: "V6.95.53.pendingPhotoId")
+        #expect(PendingPhotoOpenRequestStore.consume(defaults: defaults) == .photoID(id))
+        #expect(defaults.object(forKey: "V6.95.53.pendingPhotoId") == nil)
+    }
+
     // MARK: - V-8 P1 commands (4 NSScriptCommand subclass, V6.95.53)
 
     @Test func openCommand_missingDirectParameter_setsParameterMissing() {
@@ -88,4 +130,8 @@ struct AppleScriptCommandsTests {
         #expect(command.scriptErrorNumber == -1701, "缺 directParameter 应设 -1701")
         #expect(command.scriptErrorString?.contains("tag") == true, "错误消息应含 'tag'")
     }
+}
+
+private final class ExternalCommandRequestBox: @unchecked Sendable {
+    var value: ExternalCommandRequest?
 }

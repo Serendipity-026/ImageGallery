@@ -6,8 +6,6 @@
 
 import Foundation
 import SwiftUI
-import AppKit
-import UniformTypeIdentifiers
 
 extension SettingsView {
     var bodyContent: some View {
@@ -19,7 +17,7 @@ extension SettingsView {
             .tabItem { Label(SettingsCategory.general.title, systemImage: SettingsCategory.general.icon) }
             .tag(SettingsCategory.general)
 
-            LibrarySettingsView(settings: settings)
+            LibrarySettingsView(settings: settings, modelContainer: modelContainer)
                 .tabItem { Label(SettingsCategory.library.title, systemImage: SettingsCategory.library.icon) }
                 .tag(SettingsCategory.library)
 
@@ -27,14 +25,8 @@ extension SettingsView {
                 .tabItem { Label(SettingsCategory.viewing.title, systemImage: SettingsCategory.viewing.icon) }
                 .tag(SettingsCategory.viewing)
 
-            AdvancedSettingsView()
-                .tabItem { Label(SettingsCategory.advanced.title, systemImage: SettingsCategory.advanced.icon) }
-                .tag(SettingsCategory.advanced)
         }
-        .frame(
-            minWidth: SettingsLayoutMetrics.minimumContentWidth,
-            minHeight: SettingsLayoutMetrics.minimumContentHeight
-        )
+        .frame(width: SettingsLayoutMetrics.contentWidth, height: SettingsLayoutMetrics.contentHeight)
         .tabViewStyle(.automatic)
         .navigationTitle(Copy.settingsTitle)
         .alert(
@@ -52,10 +44,26 @@ extension SettingsView {
 }
 
 nonisolated enum SettingsLayoutMetrics {
-    static let minimumContentWidth: CGFloat = 540
-    static let minimumContentHeight: CGFloat = 420
-    static let rowSpacing: CGFloat = 8
-    static let labelToControlSpacing: CGFloat = 12
-    static let segmentedControlWidth: CGFloat = 300
-    static let sliderWidth: CGFloat = 170
+    static let contentWidth: CGFloat = 680
+    static let contentHeight: CGFloat = 420
+    static let minimumContentWidth: CGFloat = 620
+    static let minimumContentHeight: CGFloat = 360
+    static let formWidth: CGFloat = 624
+    static let paneHorizontalPadding: CGFloat = 28
+    static let paneTopPadding: CGFloat = 20
+    static let paneBottomPadding: CGFloat = 22
+    static let groupHorizontalPadding: CGFloat = 14
+    static let rowVerticalPadding: CGFloat = 10
+    static let groupCornerRadius: CGFloat = 9
+    static let groupTitleLeadingPadding: CGFloat = 12
+    static let textColumnWidth: CGFloat = 270
+    static let controlColumnWidth: CGFloat = 292
+    static let descriptionMaxWidth: CGFloat = 270
+    static let mainRowMinHeight: CGFloat = 28
+    static let groupSpacing: CGFloat = 18
+    static let groupTitleSpacing: CGFloat = 8
+    static let rowSpacing: CGFloat = 0
+    static let labelToControlSpacing: CGFloat = 20
+    static let segmentedControlWidth: CGFloat = 276
+    static let sliderWidth: CGFloat = 210
 }

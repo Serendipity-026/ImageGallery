@@ -3,11 +3,9 @@
 //  ImageGallery
 //
 //  Local crash log capture.
-//  Installs uncaught exception and POSIX signal handlers, writes crash reports
-//  to ~/Library/Logs/ImageGallery, and leaves sharing to the user.
-//
-//  Swift note: the C APIs require @convention(c) pointers. The literal
-//  closures below call file-level @_cdecl handlers without capturing context.
+//  Records uncaught Objective-C exceptions locally. Fatal POSIX signals are
+//  deliberately left to macOS crash reporting because Foundation, Swift
+//  allocation, and file I/O are not async-signal-safe.
 //
 
 import Foundation
@@ -32,33 +30,6 @@ private func handleUncaughtException(_ exception: NSException) {
     CrashReporter.writeCrashLogFile()
 }
 
-/// C-compatible POSIX signal handler.
-@_cdecl("imageGallerySignalHandler")
-private func handleSignal(_ sig: Int32) {
-    crashType = "Signal"
-    // Convert signal numbers to readable names.
-    crashName = signalName(sig)
-    crashReason = "Signal \(sig) received"
-    crashStack = Thread.callStackSymbols.joined(separator: "\n")
-    CrashReporter.writeCrashLogFile()
-    // Restore default handling so the process terminates normally.
-    Darwin.signal(sig, SIG_DFL)
-    raise(sig)
-}
-
-/// Converts a POSIX signal to a readable name.
-private func signalName(_ sig: Int32) -> String {
-    switch sig {
-    case SIGSEGV: return "SIGSEGV"
-    case SIGABRT: return "SIGABRT"
-    case SIGBUS:  return "SIGBUS"
-    case SIGFPE:  return "SIGFPE"
-    case SIGILL:  return "SIGILL"
-    case SIGTRAP: return "SIGTRAP"
-    default:      return "SIG\(sig)"
-    }
-}
-
 // MARK: - Public API
 
 enum CrashReporter {
@@ -67,16 +38,7 @@ enum CrashReporter {
         guard crashReporterInstalledInProcess == false else { return }
         crashReporterInstalledInProcess = true
 
-        // Literal closures satisfy the C function pointer requirement without captures.
         NSSetUncaughtExceptionHandler({ handleUncaughtException($0) })
-
-        // Wrap the @_cdecl function in literal closures for Swift's C pointer rules.
-        Darwin.signal(SIGSEGV, { handleSignal($0) })
-        Darwin.signal(SIGABRT, { handleSignal($0) })
-        Darwin.signal(SIGBUS, { handleSignal($0) })
-        Darwin.signal(SIGFPE, { handleSignal($0) })
-        Darwin.signal(SIGILL, { handleSignal($0) })
-        Darwin.signal(SIGTRAP, { handleSignal($0) })
 
         os_log("CrashReporter installed", log: .default, type: .info)
     }

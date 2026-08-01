@@ -98,4 +98,33 @@ struct ToastInfoTests {
         // 不同 id 可在 ForEach 中区分（这是 Day 4 队列去重/替换的关键）
         #expect(a.id != b.id)
     }
+
+    // MARK: - ToastSink
+
+    @Test func toastSinkForwardsCompleteFeedbackPayload() {
+        var received: ToastInfo?
+        var didUndo = false
+        let sink = ToastSink { message, type, duration, undoAction in
+            received = ToastInfo(
+                message: message,
+                type: type,
+                duration: duration,
+                undoAction: undoAction
+            )
+        }
+
+        sink("saved", .success, .long) {
+            didUndo = true
+        }
+
+        #expect(received?.message == "saved")
+        #expect(received?.type == .success)
+        #expect(received?.duration == .long)
+        received?.undoAction?()
+        #expect(didUndo)
+    }
+
+    @Test func disconnectedToastSinkIsSafeToCall() {
+        ToastSink.disconnected("ignored", .info, .short, nil)
+    }
 }

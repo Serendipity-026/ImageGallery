@@ -6,15 +6,14 @@
 //
 //  视觉规范 (macOS Photos 真版):
 //   - SwiftUI `HSplitView` owns the content-scoped trailing column and resize
-//   - section header: uppercase, secondary, Typography.caption
+//   - section header: secondary, semibold caption
 //   - key-value row: label (caption) + value (body, monospacedDigit)
 //   - 显隐: Viewer-owned split-column state
 //   - I 键 toggle
 //
 //  分组字段:
 //   - 可编辑信息: note
-//   - 基础信息: filename / importedAt / fileSize
-//   - 图片信息: dimensions (width × height)
+//   - 基础信息: filename / capture date / dimensions / fileSize
 //   - 文件位置: fileURL.path / folder.name (如果有)
 //   - 相册标签: tags / rating / isFavoriteComputed
 //
@@ -25,24 +24,25 @@ import SwiftUI
 /// 右侧 Inspector 面板
 struct PhotoInfoInspectorView: View {
     let photo: Photo?
+    var metadata: PhotoMetadata? = nil
+    var albumNames: [String] = []
     @Binding var isEditingText: Bool
     let onUpdateNote: (Photo, String) -> Bool
+    var onUpdateCaptureDate: (Photo, Date) -> Bool = { _, _ in false }
     let onClose: () -> Void
 
-    // 按需解析的 EXIF 快照
-    //   - photo 切换时 .task(id:) 在 background queue 解析, 不阻塞主线程
-    //   - nil = 还没解析完 / photo 为 nil
-    //   - isEmpty = 整段 EXIF section 不渲染 (截图 / 老照片)
-    @State private var photoEXIF: PhotoEXIF?
     // EXIF section 可折叠。
     @State private var isEXIFExpanded: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
-            // 顶部 close bar
-            HStack {
+            HStack(spacing: Spacing.sm) {
+                Text(Copy.toolbarInspectorLabel)
+                    .font(.headline)
+
                 Spacer()
+
                 Button {
                     onClose()
                 } label: {
@@ -58,13 +58,18 @@ struct PhotoInfoInspectorView: View {
                 .accessibilityIdentifier("photoInfoInspectorClose")
             }
             .padding(.horizontal, Spacing.md)
-            .padding(.top, Spacing.sm)
+            .padding(.vertical, Spacing.sm)
 
-            // 可编辑备注 + 4 个只读信息分组
+            Divider()
+
             ScrollView(.vertical, showsIndicators: true) {
-                VStack(alignment: .leading, spacing: Spacing.md) {
+                VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
                     if let photo {
                         inspectorSection(title: Copy.inspectorSectionEditable) {
+                            Text(Copy.inspectorLabelNote)
+                                .font(Typography.caption)
+                                .foregroundStyle(.secondary)
+
                             PhotoNoteEditor(
                                 photo: photo,
                                 isEditingText: $isEditingText,
@@ -79,28 +84,27 @@ struct PhotoInfoInspectorView: View {
                     inspectorSection(title: Copy.inspectorSectionBasic) {
                         inspectorRow(label: Copy.inspectorLabelFilename,
                                      value: photo?.filename ?? "—")
-                        inspectorRow(label: Copy.inspectorLabelImported,
-                                     value: photo?.importedAt.formatted(date: .abbreviated, time: .shortened) ?? "—")
-                        inspectorRow(label: Copy.inspectorLabelFileSize,
-                                     value: photo.map { ByteCountFormatter.string(fromByteCount: $0.fileSize, countStyle: .file) } ?? "—")
-                    }
-
-                    Divider()
-
-                    inspectorSection(title: Copy.inspectorSectionImage) {
+                        if let photo {
+                            inspectorControlRow(label: Copy.inspectorLabelTakenAt) {
+                                DatePicker(
+                                    Copy.inspectorLabelTakenAt,
+                                    selection: Binding(
+                                        get: { metadata?.capturedAt ?? photo.importedAt },
+                                        set: { _ = onUpdateCaptureDate(photo, $0) }
+                                    ),
+                                    displayedComponents: [.date, .hourAndMinute]
+                                )
+                                .labelsHidden()
+                                .datePickerStyle(.field)
+                                .controlSize(.small)
+                                .accessibilityLabel(Copy.inspectorLabelTakenAt)
+                                .accessibilityIdentifier("photoCaptureDateEditor")
+                            }
+                        }
                         inspectorRow(label: Copy.inspectorLabelDimensions,
                                      value: photo.map { Copy.imageDimensions(width: $0.width, height: $0.height) } ?? "—")
-                    }
-
-                    Divider()
-
-                    inspectorSection(title: Copy.inspectorSectionLocation) {
-                        inspectorRow(label: Copy.inspectorLabelPath,
-                                     value: photo?.fileURL.path ?? "—")
-                        if let folder = photo?.folder {
-                            inspectorRow(label: Copy.inspectorLabelFolder,
-                                         value: folder.name)
-                        }
+                        inspectorRow(label: Copy.inspectorLabelFileSize,
+                                     value: photo.map { ByteCountFormatter.string(fromByteCount: $0.fileSize, countStyle: .file) } ?? "—")
                     }
 
                     Divider()
@@ -122,80 +126,75 @@ struct PhotoInfoInspectorView: View {
 
                     Divider()
 
-                    // EXIF 段仅在有解析结果时渲染。
-                    //   跟 macOS Photos 真版 Inspector "EXIF" 段一致
-                    //   顺序: 相机 → 镜头 → 焦距 → 光圈 → 快门 → ISO → 拍摄时间
-                    if let exif = photoEXIF, !exif.isEmpty {
-                        VStack(alignment: .leading, spacing: Spacing.md) {
-                            HStack(spacing: 4) {
+                    inspectorSection(title: Copy.inspectorSectionLocation) {
+                        inspectorRow(label: Copy.inspectorLabelPath,
+                                     value: photo?.fileURL.path ?? "—")
+                        if !albumNames.isEmpty {
+                            inspectorRow(label: Copy.inspectorLabelFolder,
+                                         value: albumNames.joined(separator: ", "))
+                        } else if let folder = photo?.folder {
+                            inspectorRow(label: Copy.inspectorLabelFolder, value: folder.name)
+                        }
+                        if let photo {
+                            Button {
+                                NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                            } label: {
+                                Label(Copy.revealInFinder, systemImage: IconNames.folder)
+                            }
+                            .controlSize(.small)
+                            .accessibilityIdentifier("photoInfoRevealInFinder")
+                        }
+                    }
+
+                    if let metadata, metadata.hasEXIFSummary {
+                        Divider()
+
+                        DisclosureGroup(isExpanded: $isEXIFExpanded) {
+                            VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
+                                if let camera = metadata.camera {
+                                    inspectorRow(label: Copy.inspectorLabelCamera, value: camera)
+                                }
+                                if let lens = metadata.lens {
+                                    inspectorRow(label: Copy.inspectorLabelLens, value: lens)
+                                }
+                                if let focal = metadata.formattedFocalLength {
+                                    inspectorRow(label: Copy.inspectorLabelFocalLength, value: focal)
+                                }
+                                if let aperture = metadata.formattedAperture {
+                                    inspectorRow(label: Copy.inspectorLabelAperture, value: aperture)
+                                }
+                                if let shutter = metadata.formattedShutterSpeed {
+                                    inspectorRow(label: Copy.inspectorLabelShutter, value: shutter)
+                                }
+                                if let iso = metadata.iso {
+                                    inspectorRow(label: Copy.inspectorLabelISO, value: "ISO \(iso)")
+                                }
+                            }
+                            .padding(.top, Spacing.sm)
+                        } label: {
+                            HStack {
                                 Text(Copy.inspectorSectionEXIF)
                                     .font(Typography.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
-                                    .textCase(.uppercase)
-                                    .tracking(0.8)
-                                Spacer(minLength: 4)
-                                Image(systemName: IconNames.chevronRight)
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .foregroundStyle(.secondary.opacity(0.7))
-                                    .rotationEffect(.degrees(isEXIFExpanded ? 90 : 0))
-                                    .animation(reduceMotion ? nil : Animations.standard, value: isEXIFExpanded)
-                            }
-                            .contentShape(Rectangle())
-                            .onTapGesture { isEXIFExpanded.toggle() }
-                            if isEXIFExpanded {
-                                VStack(alignment: .leading, spacing: Spacing.md) {
-                                    if let camera = exif.camera {
-                                inspectorRow(label: Copy.inspectorLabelCamera, value: camera)
-                            }
-                            if let lens = exif.lens {
-                                inspectorRow(label: Copy.inspectorLabelLens, value: lens)
-                            }
-                            if let focal = exif.focalLength {
-                                inspectorRow(label: Copy.inspectorLabelFocalLength, value: focal)
-                            }
-                            if let aperture = exif.aperture {
-                                inspectorRow(label: Copy.inspectorLabelAperture, value: aperture)
-                            }
-                            if let shutter = exif.shutterSpeed {
-                                inspectorRow(label: Copy.inspectorLabelShutter, value: shutter)
-                            }
-                            if let iso = exif.iso {
-                                inspectorRow(label: Copy.inspectorLabelISO, value: iso)
-                            }
-                            if let takenAt = exif.takenAt {
-                                inspectorRow(label: Copy.inspectorLabelTakenAt, value: takenAt)
-                            }
-                                }
                             }
                         }
+                        .accessibilityIdentifier("photoInfoEXIFDisclosure")
                     }
                 }
                 .padding(Spacing.md)
                 // Treat sections as one unit so photo changes cross-fade instead of row-diffing.
                 .id(photo?.id ?? UUID())
                 .transition(.opacity)
-                .animation(reduceMotion ? nil : Animations.quick, value: photo?.id)
+                .animation(
+                    Animations.resolved(Animations.imageReveal, reduceMotion: reduceMotion),
+                    value: photo?.id
+                )
             }
 
             Spacer(minLength: 0)
         }
-        // Keep EXIF loading on the outer inspector lifecycle, not inside lazy scroll content.
-        .task(id: photo?.id) {
-            guard let photo else {
-                photoEXIF = nil
-                return
-            }
-            let url = photo.fileURL
-            let parsed = await Task.detached(priority: .userInitiated) {
-                PhotoEXIFReader.read(url: url)
-            }.value
-            // 二次校验 — task 期间 photo 可能已切走
-            if !Task.isCancelled {
-                photoEXIF = parsed
-            }
-        }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.inspectorHelpToggle)
+        .accessibilityLabel(Copy.toolbarInspectorLabel)
         .accessibilityIdentifier("photoInfoInspector")
     }
 
@@ -205,23 +204,17 @@ struct PhotoInfoInspectorView: View {
         title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
+        VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
             Text(title)
                 .font(Typography.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .textCase(.uppercase)
             content()
         }
     }
 
-    /// key-value row — label (caption) + value (body, monospacedDigit)
     @ViewBuilder
     private func inspectorRow(label: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-            Text(label)
-                .font(Typography.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 64, alignment: .leading)
+        inspectorControlRow(label: label) {
             Text(value)
                 .font(Typography.captionMono)
                 .foregroundStyle(.primary)
@@ -237,6 +230,20 @@ struct PhotoInfoInspectorView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(label), \(value)")
+    }
+
+    @ViewBuilder
+    private func inspectorControlRow<Content: View>(
+        label: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Text(label)
+                .font(Typography.caption)
+                .foregroundStyle(.secondary)
+                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
+            content()
+        }
     }
 
     /// 评分星 — 0-5
@@ -340,4 +347,7 @@ nonisolated enum PhotoInfoInspectorMetrics {
     static let minimumWidth: CGFloat = 280
     static let idealWidth: CGFloat = 300
     static let maximumWidth: CGFloat = 340
+    static let labelWidth: CGFloat = 72
+    static let rowSpacing: CGFloat = 8
+    static let sectionSpacing: CGFloat = 16
 }

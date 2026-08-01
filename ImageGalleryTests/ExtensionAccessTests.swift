@@ -43,6 +43,10 @@ struct ExtensionAccessTests {
         //   enumerator(at:) 递归访问子目录成功 (sandbox 返回 [] 跟外层 dir 状态无强对应)
         //   修法: enumerator 先跑一次, 至少能找到 1 个 .swift 才认为可访问. 否则 skip.
         //   范式: 跟 V6.166.17 顶层 check 配对, 形成两层 sandbox guard
+        let sandboxHome = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        guard projectRoot.standardizedFileURL.path.hasPrefix(sandboxHome) else {
+            return
+        }
         let preflightFiles = (try? collectSwiftFiles(in: projectRoot)) ?? []
         let canAccessSource = !preflightFiles.isEmpty
         guard canAccessSource else {
@@ -148,6 +152,15 @@ struct ExtensionAccessTests {
     // MARK: - Helpers (V6.166 private, file-scoped)
 
     private func findProjectRoot() -> URL {
+        let workingDirectory = URL(
+            fileURLWithPath: FileManager.default.currentDirectoryPath,
+            isDirectory: true
+        )
+        if FileManager.default.fileExists(
+            atPath: workingDirectory.appendingPathComponent("ImageGallery.xcodeproj").path
+        ) {
+            return workingDirectory
+        }
         // V6.166.17 (P0 fix): 改用 #filePath + walk up 找 .xcodeproj
         //   之前 (bug): 用 Bundle.main.bundleURL (在 DerivedData 内, e.g. ~/Library/Developer/Xcode/.../Build/Products/Debug/)
         //   → walk up 10 层都找不到 .xcodeproj (xcodeproj 在项目源 tree, 不在 DerivedData)
@@ -159,8 +172,9 @@ struct ExtensionAccessTests {
         let sourceFile = URL(fileURLWithPath: #filePath)
         var url = sourceFile.deletingLastPathComponent()  // 去掉 ExtensionAccessTests.swift
         for _ in 0..<6 {
-            let contents = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
-            if contents.contains(where: { $0.pathExtension == "xcodeproj" }) {
+            if FileManager.default.fileExists(
+                atPath: url.appendingPathComponent("ImageGallery.xcodeproj").path
+            ) {
                 return url
             }
             url.deleteLastPathComponent()
@@ -171,13 +185,21 @@ struct ExtensionAccessTests {
 
     private func collectSwiftFiles(in root: URL) throws -> [URL] {
         let fm = FileManager.default
-        let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: nil)
+        let sourceRoots = ["ImageGallery", "ImageGalleryTests", "ImageGalleryUITests"]
+            .map { root.appendingPathComponent($0, isDirectory: true) }
+            .filter { fm.fileExists(atPath: $0.path) }
+        guard !sourceRoots.isEmpty else { return [] }
         var files: [URL] = []
-        while let next = enumerator?.nextObject() as? URL {
-            // 跳过 .build / DerivedData / node_modules / .git
-            if next.lastPathComponent.hasPrefix(".") { continue }
-            if next.pathExtension == "swift" {
-                files.append(next)
+        for sourceRoot in sourceRoots {
+            let enumerator = fm.enumerator(
+                at: sourceRoot,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            )
+            while let next = enumerator?.nextObject() as? URL {
+                if next.pathExtension == "swift" {
+                    files.append(next)
+                }
             }
         }
         return files

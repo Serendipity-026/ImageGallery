@@ -19,6 +19,7 @@ struct PhotosMainWindowView: View {
 
     @State private var showingFilter = false
     @State private var isViewerInspectorPresented = false
+    @State private var isViewerSidebarPresented = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -32,6 +33,9 @@ struct PhotosMainWindowView: View {
         .overlay(alignment: .top) {
             toastOverlay
         }
+        .overlay(alignment: .bottom) {
+            importSessionOverlay
+        }
         .overlay(alignment: .bottomTrailing) {
             if AppRuntimeEnvironment.isUITesting() {
                 let state = "increaseContrast=\(increaseContrastOverride);reduceMotion=\(reduceMotionOverride)"
@@ -43,8 +47,6 @@ struct PhotosMainWindowView: View {
                     .accessibilityIdentifier("uiTestAccessibilityDisplayState")
             }
         }
-        .animation(reduceMotion ? nil : Animations.springGentle, value: model.storageErrorMessage)
-        .animation(reduceMotion ? nil : Animations.springGentle, value: model.toastQueue.first)
     }
 
     private var mainSplitView: some View {
@@ -54,6 +56,7 @@ struct PhotosMainWindowView: View {
             gridLayoutState: model.grid.nativeGridLayoutState,
             isDropTargeted: $isDropTargeted,
             showSidebar: $showSidebar,
+            isViewerSidebarPresented: $isViewerSidebarPresented,
             folders: folders,
             tags: tags,
             smartFolders: smartFolders,
@@ -64,73 +67,76 @@ struct PhotosMainWindowView: View {
         )
     }
 
-    /// Branch at the View layer rather than inside ToolbarContentBuilder.
-    /// On macOS a toolbar-content switch registers every branch with one
-    /// customizable NSToolbar, allowing saved library items to survive a mode
-    /// change. Distinct modifiers replace the toolbar host itself.
-    @ViewBuilder
+    /// Keep the NavigationSplitView host stable while its toolbar contents
+    /// follow the window mode. Replacing the modifier host rebuilt the entire
+    /// split view during Viewer dismissal, producing a visible window flash
+    /// and occasionally leaving a stale collection element after round trips.
     private var toolbarRoutedContent: some View {
+        mainSplitView
+            .toolbar {
+                routedToolbar
+            }
+    }
+
+    @ToolbarContentBuilder
+    private var routedToolbar: some ToolbarContent {
         switch mode.toolbarMode {
         case .library:
-            mainSplitView.toolbar {
-                LibraryToolbar(
-                    thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
-                    sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
-                    viewMode: Binding(get: { model.viewMode }, set: { model.viewMode = $0 }),
-                    filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
-                    showingFilter: $showingFilter,
-                    folders: folders,
-                    tags: tags,
-                    selectedCount: model.grid.selection.selectedIDs.count,
-                    isInDuplicatesMode: model.grid.filterDuplicates,
-                    actions: .make(for: model),
-                    searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
-                    isSearchFocused: $isSearchFocused,
-                    onSearchSubmit: { model.grid.recordRecentSearch(model.grid.searchText) },
-                    zoomIn: { model.grid.zoomIn() },
-                    zoomOut: { model.grid.zoomOut() }
-                )
-            }
+            LibraryToolbar(
+                thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
+                sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
+                viewMode: Binding(get: { model.viewMode }, set: { model.viewMode = $0 }),
+                filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
+                showingFilter: $showingFilter,
+                folders: folders,
+                tags: tags,
+                selectedCount: model.grid.selection.selectedIDs.count,
+                isInDuplicatesMode: model.grid.filterDuplicates,
+                actions: .make(for: model),
+                searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
+                isSearchFocused: $isSearchFocused,
+                onSearchSubmit: { model.grid.recordRecentSearch(model.grid.searchText) },
+                zoomIn: { model.grid.zoomIn() },
+                zoomOut: { model.grid.zoomOut() }
+            )
         case .viewer:
-            mainSplitView
-                .toolbar {
-                    let photo = model.grid.immersivePhoto
-                    ViewerToolbar(
-                        actions: .make(
-                            commandTokens: $photoDetailCommands,
-                            dismiss: { model.grid.exitImmersive() },
-                            share: {
-                                guard !model.grid.shouldThrottleShareRequest() else { return }
-                                let urls = model.grid.shareSelectedURLs()
-                                guard !urls.isEmpty else { return }
-                                model.grid.sharingURLs = urls
-                            },
-                            rotateLeft: { model.grid.rotateSelected(clockwise: false) },
-                            rotateRight: { model.grid.rotateSelected(clockwise: true) }
-                        ),
-                        context: ViewerToolbarContext(
-                            dateText: photo?.importedAt.formatted(date: .abbreviated, time: .omitted) ?? "—",
-                            position: model.grid.immersiveIndex + 1,
-                            total: model.grid.visiblePhotos.count,
-                            isFavorite: photo?.isFavoriteComputed ?? false,
-                            rating: photo?.rating ?? 0,
-                            isInspectorPresented: isViewerInspectorPresented
-                        ),
-                        isEnabled: photo != nil
-                    )
-                }
+            let photo = model.grid.immersivePhoto
+            ViewerToolbar(
+                actions: .make(
+                    commandTokens: $photoDetailCommands,
+                    dismiss: { model.grid.exitImmersive() },
+                    share: {
+                        guard !model.grid.shouldThrottleShareRequest() else { return }
+                        let urls = model.grid.shareSelectedURLs()
+                        guard !urls.isEmpty else { return }
+                        model.grid.sharingURLs = urls
+                    },
+                    rotateLeft: { model.grid.rotateSelected(clockwise: false) },
+                    rotateRight: { model.grid.rotateSelected(clockwise: true) },
+                    addToAlbum: addCurrentTriagePhoto(to:)
+                ),
+                context: ViewerToolbarContext(
+                    dateText: photo.map { model.grid.captureDate(for: $0).formatted(date: .abbreviated, time: .omitted) } ?? "—",
+                    position: model.grid.immersiveIndex + 1,
+                    total: model.grid.visiblePhotos.count,
+                    isFavorite: photo?.isFavoriteComputed ?? false,
+                    rating: photo?.rating ?? 0,
+                    isInspectorPresented: isViewerInspectorPresented
+                ),
+                isEnabled: photo != nil,
+                albums: folders,
+                isTriageSession: model.sidebarSelection == .unfiled
+            )
         case .recycleBin:
-            mainSplitView.toolbar {
-                RecycleBinToolbar(
-                    selectedCount: model.grid.selectedPhotosInVisible.filter(\.isInTrash).count,
-                    trashedCount: model.grid.trashedCount,
-                    actions: RecycleBinToolbarActions(
-                        restoreSelected: { model.grid.restoreSelectedFromTrash() },
-                        permanentlyDeleteSelected: { model.grid.permanentDeleteSelected() },
-                        requestEmptyTrash: { model.grid.showingEmptyTrashConfirm = true }
-                    )
+            RecycleBinToolbar(
+                selectedCount: model.grid.selectedPhotosInVisible.filter(\.isInTrash).count,
+                trashedCount: model.grid.trashedCount,
+                actions: RecycleBinToolbarActions(
+                    restoreSelected: { model.grid.restoreSelectedFromTrash() },
+                    permanentlyDeleteSelected: { model.grid.permanentDeleteSelected() },
+                    requestEmptyTrash: { model.grid.showingEmptyTrashConfirm = true }
                 )
-            }
+            )
         }
     }
 
@@ -143,6 +149,7 @@ struct PhotosMainWindowView: View {
                     onRetry: onRetryStorage,
                     onDismiss: onDismissStorageError
                 )
+                .transition(MotionTransitions.topStatus)
             } else if let toast = model.toastQueue.first {
                 ToastView(
                     message: toast.message,
@@ -151,9 +158,57 @@ struct PhotosMainWindowView: View {
                     onDismiss: onToastDismiss,
                     undoAction: toast.undoAction
                 )
+                .id(toast.id)
+                .transition(MotionTransitions.topStatus)
             }
         }
         .padding(.top, Spacing.md)
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: model.storageErrorMessage
+        )
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: model.toastQueue.first?.id
+        )
+    }
+
+    @ViewBuilder
+    private var importSessionOverlay: some View {
+        if mode.contentMode == .library, let report = model.importVM.lastImportReport {
+            ImportSessionBanner(
+                report: report,
+                onDismiss: { model.importVM.lastImportReport = nil }
+            )
+            .padding(.bottom, Spacing.lg)
+        }
+    }
+
+    private func addCurrentTriagePhoto(to album: Folder) {
+        guard model.sidebarSelection == .unfiled,
+              let current = model.grid.immersivePhoto else { return }
+        let photos = model.grid.visiblePhotos
+        let currentIndex = photos.firstIndex(where: { $0.id == current.id })
+        let nextPhoto: Photo? = {
+            guard let currentIndex else { return nil }
+            if currentIndex + 1 < photos.count {
+                return photos[currentIndex + 1]
+            }
+            if currentIndex > 0 {
+                return photos[currentIndex - 1]
+            }
+            return nil
+        }()
+
+        model.grid.selection = model.grid.selection.selectingSingle(current.id)
+        model.grid.batchAdd(to: album)
+
+        if let nextPhoto,
+           model.grid.visiblePhotos.contains(where: { $0.id == nextPhoto.id }) {
+            model.grid.enterImmersive(nextPhoto)
+        } else {
+            model.grid.exitImmersive()
+        }
     }
 
 }

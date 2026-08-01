@@ -34,9 +34,9 @@ struct SortOptionTests {
 
     // MARK: - 短标签按字段聚合
 
-    @Test func importedTimeShortLabelIsSame() {
-        #expect(SortOption.importedAtDesc.shortLabel == "导入时间")
-        #expect(SortOption.importedAtAsc.shortLabel == "导入时间")
+    @Test func captureTimeShortLabelIsSame() {
+        #expect(SortOption.importedAtDesc.shortLabel == "拍摄时间")
+        #expect(SortOption.importedAtAsc.shortLabel == "拍摄时间")
     }
 
     @Test func filenameShortLabelIsSame() {

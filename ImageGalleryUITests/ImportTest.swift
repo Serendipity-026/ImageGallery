@@ -44,16 +44,19 @@ final class ImportTest: BaseUITestCase {
         if !contextMenuItems["打开"].waitForExistence(timeout: 2) {
             // A macOS context-menu event can occasionally be dropped while the
             // app is still settling after fixture import. Retry the user action
-            // once and query the application menu tree, where AppKit publishes
-            // transient menu items independently of the originating cell.
+            // once, then keep the query scoped to the originating cell so menu
+            // bar items with the same title cannot become ambiguous.
             app.typeKey(.escape, modifierFlags: [])
             cell.click()
             cell.rightClick()
         }
-        for title in ["打开", "收藏", "评分", "旋转", "分享", "加入相簿", "显示信息", "在 Finder 中显示", "删除"] {
-            XCTAssertTrue(contextMenuItems[title].waitForExistence(timeout: 3),
-                          "Context menu should expose \(title)")
+        let expectedTitles = Set(["打开", "收藏", "评分", "旋转", "分享", "加入相簿", "显示信息", "在 Finder 中显示", "删除"])
+        let completeMenu = NSPredicate { _, _ in
+            let visibleTitles = Set(contextMenuItems.allElementsBoundByIndex.map(\.title))
+            return expectedTitles.isSubset(of: visibleTitles)
         }
+        expectation(for: completeMenu, evaluatedWith: contextMenuItems)
+        waitForExpectations(timeout: 8)
 
         contextMenuItems["收藏"].click()
         let favorited = NSPredicate(format: "value CONTAINS '已收藏' AND value CONTAINS '5 星'")
@@ -64,5 +67,22 @@ final class ImportTest: BaseUITestCase {
         XCTAssertTrue(cell.menuItems["取消收藏"].waitForExistence(timeout: 3),
                       "Favorite action should become Unfavorite after the shared rating update")
         app.typeKey(.escape, modifierFlags: [])
+    }
+
+    func test_batchCaptureDateEditorIsAvailableFromPhotoContextMenu() throws {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
+
+        cell.rightClick()
+        let adjustDate = cell.menuItems["调整日期与时间…"]
+        XCTAssertTrue(adjustDate.waitForExistence(timeout: 3))
+        adjustDate.click()
+
+        let editor = app.descendants(matching: .any)["batchCaptureDateEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 3))
+        let apply = app.buttons["applyBatchCaptureDate"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 3))
+        apply.click()
+        XCTAssertFalse(apply.waitForExistence(timeout: 2))
     }
 }

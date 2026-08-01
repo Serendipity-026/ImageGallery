@@ -8,71 +8,100 @@
 import os  // Logger.app
 import Foundation
 import SwiftUI
+import AppKit
+import SwiftData
 import UniformTypeIdentifiers  // .folder
 
 // MARK: - 图库
 struct LibrarySettingsView: View {
     @Bindable var settings: UserSettings
+    let modelContainer: ModelContainer
     @State private var showingImportLocationPanel = false
     @State private var importLocationErrorMessage: String?
 
     var body: some View {
-        Form {
-            // 默认导入来源文件夹。托管原图的保存目录由 PhotoStorage 所有。
-            SettingsSection(
-                title: Copy.settingsLibrarySaveLocationTitle,
-                subtitle: Copy.settingsLibrarySaveLocationSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsLibrarySaveLocationTitle,
-                    description: nil
+        SettingsPane {
+            SettingsGroup(title: Copy.settingsGroupFileLocations) {
+                SettingsRow(
+                    title: Copy.settingsDataLocationTitle,
+                    description: Copy.settingsDataLocationSubtitle,
+                    showsDivider: true
                 ) {
-                    HStack(spacing: Spacing.sm) {
-                        Text(currentImportLocationDisplay)
-                            .font(Typography.caption)
-                            .foregroundStyle(Surface.textSecondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .frame(maxWidth: 200, alignment: .trailing)
-                        Button(Copy.settingsImportLocationChooseButton) {
-                            showingImportLocationPanel = true
+                    Text(Self.dataFolderDisplayPath())
+                        .font(Typography.captionMono)
+                        .foregroundStyle(Surface.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(width: 174, alignment: .leading)
+                        .textSelection(.enabled)
+                        .help(Self.dataFolderPath())
+                    Button(Copy.settingsShowInFinder) {
+                        Self.openDataFolderInFinder()
+                    }
+                    .settingsSecondaryActionStyle()
+                    .accessibilityIdentifier("settingsRevealDataFolderButton")
+                }
+
+                SettingsRow(
+                    title: Copy.settingsLibrarySaveLocationTitle,
+                    description: Copy.settingsLibrarySaveLocationSubtitle,
+                    showsDivider: false
+                ) {
+                    Text(currentImportLocationDisplay)
+                        .font(Typography.caption)
+                        .foregroundStyle(Surface.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: 160, alignment: .leading)
+                    Button {
+                        showingImportLocationPanel = true
+                    } label: {
+                        SettingsActionLabel(title: Copy.settingsImportLocationChooseButton)
+                    }
+                    .settingsPrimaryActionStyle()
+                    .accessibilityIdentifier("settingsChooseImportFolderButton")
+                    if settings.importLocationResolvedPath != nil || settings.importLocationBookmark != nil || settings.defaultImportLocation != nil {
+                        Button(Copy.settingsImportLocationClearButton) {
+                            settings.importLocationBookmark = nil
+                            settings.importLocationResolvedPath = nil
+                            settings.defaultImportLocation = nil
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        if settings.importLocationResolvedPath != nil || settings.importLocationBookmark != nil || settings.defaultImportLocation != nil {
-                            Button(Copy.settingsImportLocationClearButton) {
-                                settings.importLocationBookmark = nil
-                                settings.importLocationResolvedPath = nil
-                                settings.defaultImportLocation = nil
-                            }
-                            .buttonStyle(.borderless)
-                            .controlSize(.small)
-                        }
+                        .settingsSecondaryActionStyle()
+                        .accessibilityIdentifier("settingsClearImportFolderButton")
                     }
                 }
             }
-            .fileImporter(
-                isPresented: $showingImportLocationPanel,
-                allowedContentTypes: [.folder]
-            ) { result in
-                if case .success(let url) = result {
-                    do {
-                        let bookmark = try SecurityScopedBookmark.create(url: url)
-                        settings.importLocationBookmark = bookmark
-                        settings.importLocationResolvedPath = url.path
-                        settings.defaultImportLocation = nil
-                    } catch {
-                        Logger.app.error("SecurityScopedBookmark.create 失败: \(String(describing: error), privacy: .public)")
-                        importLocationErrorMessage = error.localizedDescription
-                    }
-                } else if case .failure(let error) = result {
-                    if (error as? CocoaError)?.code != .userCancelled {
-                        importLocationErrorMessage = error.localizedDescription
-                    }
-                }
+
+            SettingsGroup {
+                LibraryBackupSettingsSection(
+                    settings: settings,
+                    modelContainer: modelContainer
+                )
+            }
+
+            SettingsGroup {
+                LibraryDiagnosticsSettingsSection(modelContainer: modelContainer)
             }
         }
-        .formStyle(.grouped)
+        .fileImporter(
+            isPresented: $showingImportLocationPanel,
+            allowedContentTypes: [.folder]
+        ) { result in
+            if case .success(let url) = result {
+                do {
+                    let bookmark = try SecurityScopedBookmark.create(url: url)
+                    settings.importLocationBookmark = bookmark
+                    settings.importLocationResolvedPath = url.path
+                    settings.defaultImportLocation = nil
+                } catch {
+                    Logger.app.error("SecurityScopedBookmark.create 失败: \(String(describing: error), privacy: .public)")
+                    importLocationErrorMessage = error.localizedDescription
+                }
+            } else if case .failure(let error) = result,
+                      (error as? CocoaError)?.code != .userCancelled {
+                importLocationErrorMessage = error.localizedDescription
+            }
+        }
         .alert(
             Copy.importLocationMissingTitle,
             isPresented: Binding(
@@ -96,5 +125,42 @@ struct LibrarySettingsView: View {
             return url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
         }
         return Copy.settingsImportLocationEmpty
+    }
+
+    private static func dataFolderPath() -> String {
+        let fm = FileManager.default
+        if let appSupport = try? fm.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: false
+        ) {
+            return appSupport.appendingPathComponent("ImageGallery", isDirectory: true).path
+        }
+        return NSHomeDirectory()
+    }
+
+    private static func dataFolderDisplayPath() -> String {
+        let folder = URL(fileURLWithPath: dataFolderPath(), isDirectory: true)
+        let parentName = folder.deletingLastPathComponent().lastPathComponent
+        guard !parentName.isEmpty else { return folder.lastPathComponent }
+        return "\(parentName)/\(folder.lastPathComponent)"
+    }
+
+    private static func openDataFolderInFinder() {
+        let fm = FileManager.default
+        let folder: URL
+        if let appSupport = try? fm.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        ) {
+            folder = appSupport.appendingPathComponent("ImageGallery", isDirectory: true)
+            try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        } else {
+            folder = URL(fileURLWithPath: NSHomeDirectory())
+        }
+        NSWorkspace.shared.activateFileViewerSelecting([folder])
     }
 }

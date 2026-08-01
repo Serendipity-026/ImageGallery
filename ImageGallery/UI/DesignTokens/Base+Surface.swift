@@ -18,6 +18,9 @@ import AppKit
 enum Surface {
     // ─── 画布层级（从底到顶） ───
     static let canvas = Color(NSColor.windowBackgroundColor)
+    /// Photo-viewer canvas. Match the native collection surface used by the
+    /// Library so switching modes preserves one continuous window background.
+    static let viewerCanvas = Color(NSColor.underPageBackgroundColor)
     static let panel = Color(NSColor.controlBackgroundColor)
     static let elevated = Color(NSColor.controlBackgroundColor)
 

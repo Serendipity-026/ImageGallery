@@ -59,7 +59,8 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
         let recycleBin = app.descendants(matching: .any)["sidebar-recycleBin"]
         XCTAssertTrue(recycleBin.waitForExistence(timeout: 3))
         recycleBin.click()
-        XCTAssertTrue(app.buttons["recycleBinToolbarEmpty"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["最近删除中没有照片"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["recycleBinToolbarEmpty"].exists)
         attachScreenshot(of: mainWindow, named: "06-recently-deleted")
     }
 
@@ -80,6 +81,13 @@ final class ViewerVisualBaselineScreenshotTest: BaseUITestCase {
         let mainWindow = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
+        let importToast = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "已导入")
+        ).firstMatch
+        XCTAssertTrue(
+            importToast.waitForNonExistence(timeout: 6),
+            "Viewer baseline must be captured after transient import feedback disappears"
+        )
         attachScreenshot(of: mainWindow, named: "03-viewer")
 
         let inspectorButton = app.buttons["viewerToolbarInspector"]
@@ -163,6 +171,12 @@ final class Phase6AppearanceBaselineTest: BaseUITestCase {
         removeLaunchArgumentPair("-NSReduceMotion")
         removeLaunchArgumentPair("-uitest-increase-contrast")
         removeLaunchArgumentPair("-uitest-reduce-motion")
+        // BaseUITestCase has already imported the fixture into this test's
+        // isolated store. Re-launching with the payload would create another
+        // copy for every appearance, making the visual matrix non-deterministic.
+        removeLaunchArgumentPair("-uitest-import-data")
+        removeLaunchArgumentPair("-uitest-import-extension")
+        removeLaunchArgumentPair("-uitest-import-count")
         app.launchArguments.append(contentsOf: arguments)
         app.launch()
         let window = app.windows["ImageGallery.MainWindow"]

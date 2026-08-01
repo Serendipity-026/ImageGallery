@@ -23,6 +23,7 @@ struct PhotoListView: View {
     @Binding var selection: SelectionState
     let photos: [Photo]
     let searchText: String
+    var metadataByPhotoID: [UUID: PhotoMetadata] = [:]
     let onDoubleTap: (Photo) -> Void
 
     @FocusState private var isTableFocused: Bool
@@ -64,7 +65,9 @@ struct PhotoListView: View {
             .width(LayoutMetrics.tableSizeColumn)
 
             TableColumn(Copy.tableColumnImportedAt) { photo in
-                Text(DateFormatters.listDateTime.string(from: photo.importedAt))
+                Text(DateFormatters.listDateTime.string(
+                    from: metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt
+                ))
                     .font(Typography.captionMono)
                     .foregroundStyle(Surface.textSecondary)
             }

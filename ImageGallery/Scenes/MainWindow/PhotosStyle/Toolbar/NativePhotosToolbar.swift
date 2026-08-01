@@ -128,6 +128,8 @@ struct ToolbarSearchField: NSViewRepresentable {
     func makeNSView(context: Context) -> NSSearchField {
         let field = ToolbarNativeSearchField()
         field.setAccessibilityIdentifier("libraryToolbarSearch")
+        field.setAccessibilityLabel(Copy.search)
+        field.setAccessibilityHelp(Copy.searchHelpSyntax)
         field.placeholderString = Copy.searchHint
         field.stringValue = text
         field.target = context.coordinator
@@ -145,6 +147,9 @@ struct ToolbarSearchField: NSViewRepresentable {
 
     func updateNSView(_ field: NSSearchField, context: Context) {
         context.coordinator.parent = self
+        field.placeholderString = Copy.searchHint
+        field.setAccessibilityLabel(Copy.search)
+        field.setAccessibilityHelp(Copy.searchHelpSyntax)
         if field.stringValue != text { field.stringValue = text }
         guard isFocused,
               field.window?.firstResponder !== field.currentEditor() else { return }

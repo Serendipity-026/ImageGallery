@@ -11,12 +11,44 @@ struct PhotosMainContentView: View {
     let onDrop: ([NSItemProvider]) -> Bool
     let onPhotoDoubleTap: (Photo) -> Void
 
+    @SceneStorage("triageWorkspace.baselineCount") private var triageBaselineCount = 0
+    @SceneStorage("triageWorkspace.resumePhotoID") private var triageResumePhotoID: String?
+
     var body: some View {
-        switch mode.contentMode {
-        case .viewer:
-            immersivePhotoStack
-        case .library:
-            contentModeView
+        let isViewerPresented = mode.contentMode == .viewer
+        VStack(spacing: 0) {
+            if !isViewerPresented {
+                contextualWorkspaceBars
+            }
+
+            ZStack {
+                // Keep the native collection/list instance mounted while Viewer is
+                // presented. Recreating NSCollectionView on dismissal first drew
+                // its default offset and then scrolled the selected item into view,
+                // which caused both the flash and the apparent thumbnail jump.
+                contentModeView
+                    .allowsHitTesting(!isViewerPresented)
+                    .accessibilityHidden(isViewerPresented)
+
+                if isViewerPresented {
+                    immersivePhotoStack
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Surface.viewerCanvas)
+                        .zIndex(1)
+                }
+            }
+        }
+        .background {
+            if isViewerPresented {
+                Surface.viewerCanvas
+            }
+        }
+        .onAppear(perform: synchronizeTriageSession)
+        .onChange(of: model.sidebarSelection) { _, _ in
+            synchronizeTriageSession()
+        }
+        .onChange(of: model.grid.visiblePhotos.count) { _, _ in
+            synchronizeTriageSession()
         }
     }
 
@@ -24,6 +56,8 @@ struct PhotosMainContentView: View {
         ImmersivePhotoStackWrapper(
             immersiveBinding: Binding(get: { model.grid.immersivePhotoID }, set: { model.grid.immersivePhotoID = $0 }),
             snapshot: model.grid.visiblePhotos,
+            metadataByPhotoID: model.grid.metadataByPhotoID,
+            albumNamesByPhotoID: model.grid.albumNamesByPhotoID,
             commandTokens: photoDetailCommands,
             isInspectorPresented: $isViewerInspectorPresented,
             onDismiss: { model.grid.exitImmersive() },
@@ -44,32 +78,62 @@ struct PhotosMainContentView: View {
             },
             onUpdateNote: { photo, note in
                 model.grid.updateNote(for: photo, to: note)
+            },
+            onUpdateCaptureDate: { photo, date in
+                model.grid.updateCaptureDate(for: photo, to: date)
             }
         )
     }
 
     @ViewBuilder
     private var contentModeView: some View {
-        switch model.viewMode {
-        case .grid:
-            gridView
-        case .list:
-            listOrTimelineView(kind: .list)
-        case .timeline:
-            listOrTimelineView(kind: .timeline)
-        @unknown default:
-            gridView
+        if model.grid.filterDuplicates {
+            DuplicateReviewView(model: model)
+        } else {
+            switch model.viewMode {
+            case .grid:
+                gridView
+            case .list:
+                listOrTimelineView(kind: .list)
+            case .timeline:
+                listOrTimelineView(kind: .timeline)
+            @unknown default:
+                gridView
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var contextualWorkspaceBars: some View {
+        if model.sidebarSelection == .unfiled {
+            let remaining = model.grid.visiblePhotos.count
+            let total = max(triageBaselineCount, remaining)
+            TriageWorkspaceHeader(
+                completed: max(0, total - remaining),
+                total: total,
+                remaining: remaining,
+                onContinue: continueTriageSession
+            )
+        }
+
+        if model.filterState.isActive {
+            ActiveFiltersBar(
+                filterState: Binding(
+                    get: { model.filterState },
+                    set: { model.setFilterState($0) }
+                ),
+                folders: model.grid.folders,
+                tags: model.grid.allTags
+            )
         }
     }
 
     private var gridView: some View {
         let photos = model.grid.visiblePhotos
         let toolbarActions = NativePhotosToolbarActions.make(for: model)
-        return GeometryReader { proxy in
-            ZStack {
-                NativePhotosCollectionGrid(
+        return ZStack {
+            NativePhotosCollectionGrid(
                     layoutState: gridLayoutState,
-                    viewportWidth: proxy.size.width,
                     photos: photos,
                     selection: Binding(
                         get: { model.grid.selection },
@@ -92,10 +156,26 @@ struct PhotosMainContentView: View {
                     onKeyboardFocusChange: { model.grid.keyboardFocusedPhotoID = $0 },
                     isDropTargeted: $isDropTargeted,
                     onDrop: onDrop,
-                    onDoubleTap: onPhotoDoubleTap,
+                    onDoubleTap: { photo in
+                        if model.sidebarSelection == .unfiled {
+                            triageResumePhotoID = photo.id.uuidString
+                        }
+                        onPhotoDoubleTap(photo)
+                    },
                     contextMenuActions: NativePhotoContextMenuActions(
-                        albums: model.grid.folders.map {
-                            NativePhotoContextMenuAlbum(id: $0.id, name: $0.name, iconName: $0.icon)
+                        albums: model.grid.folders.map { album in
+                            let selected = model.grid.selectedPhotosInVisible
+                            let memberCount = selected.lazy.filter {
+                                model.grid.albumIDsByPhotoID[$0.id]?.contains(album.id) == true
+                            }.count
+                            let state: NativePhotoContextMenuAlbum.MembershipState =
+                                memberCount == 0 ? .none : (memberCount == selected.count ? .all : .some)
+                            return NativePhotoContextMenuAlbum(
+                                id: album.id,
+                                name: album.name,
+                                iconName: album.icon,
+                                membershipState: state
+                            )
                         },
                         prepareSelection: { photo in
                             if !model.grid.selection.selectedIDs.contains(photo.id) {
@@ -115,11 +195,18 @@ struct PhotosMainContentView: View {
                         rotateSelectionLeft: toolbarActions.rotateSelectionLeft,
                         rotateSelectionRight: toolbarActions.rotateSelectionRight,
                         shareSelection: toolbarActions.shareSelection,
-                        moveSelectionToAlbum: { folderID in
-                            let folder = folderID.flatMap { id in
-                                model.grid.folders.first(where: { $0.id == id })
+                        setSelectionAlbumMembership: { folderID, shouldBelong in
+                            guard let folder = model.grid.folders.first(where: { $0.id == folderID }) else {
+                                return
                             }
-                            model.grid.batchMove(to: folder)
+                            if shouldBelong {
+                                model.grid.batchAdd(to: folder)
+                            } else {
+                                model.grid.batchRemove(from: folder)
+                            }
+                        },
+                        adjustCaptureDate: {
+                            model.grid.presentCaptureDateEditor()
                         },
                         showInfo: { photo in
                             model.grid.enterImmersive(photo)
@@ -131,23 +218,32 @@ struct PhotosMainContentView: View {
                     onRelink: { photo in
                         model.relinkUnavailablePhoto(photo)
                     }
-                )
+            )
 
-                if photos.isEmpty {
-                    VStack(spacing: Spacing.md) {
-                        Image(systemName: "photo.on.rectangle.angled")
-                            .font(.system(size: LayoutMetrics.gridEmptyStateIcon))
-                            .foregroundStyle(.tertiary)
-                        Text(Copy.emptyNoPhotosYet)
-                            .font(.title3.weight(.semibold))
-                        Text(Copy.emptyGridHint)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding()
-                    .allowsHitTesting(false)
+            if photos.isEmpty {
+                VStack(spacing: Spacing.md) {
+                    Image(systemName: "photo.on.rectangle.angled")
+                        .font(.system(size: LayoutMetrics.gridEmptyStateIcon))
+                        .foregroundStyle(.tertiary)
+                    Text(emptyStateTitle)
+                        .font(.title3.weight(.semibold))
+                    Text(emptyStateHint)
+                        .foregroundStyle(.secondary)
                 }
+                .padding()
+                .allowsHitTesting(false)
             }
         }
+    }
+
+    private var emptyStateTitle: String {
+        mode == .recycleBin ? Copy.emptyRecycleBin : Copy.emptyNoPhotosYet
+    }
+
+    private var emptyStateHint: String {
+        mode == .recycleBin
+            ? Copy.hintTrashAutoPurge(days: model.settings.trashRetentionDays)
+            : Copy.emptyGridHint
     }
 
     private func listOrTimelineView(kind: PhotoListOrTimelineKind) -> some View {
@@ -155,9 +251,41 @@ struct PhotosMainContentView: View {
             selection: Binding(get: { model.grid.selection }, set: { model.grid.selection = $0 }),
             searchText: model.grid.searchText,
             photos: model.grid.visiblePhotos,
+            metadataByPhotoID: model.grid.metadataByPhotoID,
             kind: kind,
             onTap: { model.grid.handleTap($0) },
-            onDoubleTap: onPhotoDoubleTap
+            onDoubleTap: { photo in
+                if model.sidebarSelection == .unfiled {
+                    triageResumePhotoID = photo.id.uuidString
+                }
+                onPhotoDoubleTap(photo)
+            }
         )
+    }
+
+    private func synchronizeTriageSession() {
+        guard model.sidebarSelection == .unfiled else { return }
+        let remaining = model.grid.visiblePhotos.count
+        if triageBaselineCount == 0 || remaining > triageBaselineCount {
+            triageBaselineCount = remaining
+        }
+        if let resumeID = triageResumePhotoID.flatMap(UUID.init(uuidString:)),
+           model.grid.visiblePhotos.contains(where: { $0.id == resumeID }) {
+            return
+        }
+        triageResumePhotoID = model.grid.visiblePhotos.first?.id.uuidString
+    }
+
+    private func continueTriageSession() {
+        let photos = model.grid.visiblePhotos
+        guard !photos.isEmpty else { return }
+        let selectedID = model.grid.selection.selectedIDs.first
+        let resumeID = triageResumePhotoID.flatMap(UUID.init(uuidString:))
+        let photo = photos.first(where: { $0.id == selectedID })
+            ?? photos.first(where: { $0.id == resumeID })
+            ?? photos.first
+        guard let photo else { return }
+        triageResumePhotoID = photo.id.uuidString
+        model.grid.enterImmersive(photo)
     }
 }

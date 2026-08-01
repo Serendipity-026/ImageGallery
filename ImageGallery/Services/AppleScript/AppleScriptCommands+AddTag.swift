@@ -5,12 +5,12 @@
 //  AppleScript `add tag` command.
 //  AppleScript: tell application "ImageGallery" to add tag "vacation" to photo 1
 //  行为: 给当前选中的 photo 加 tag (tag 不存在则先建)。
-//  桥接: 发 .appleScriptAddTagRequested 通知，ContentView 接收。
+//  桥接: ExternalCommandBridge.addTag。
 //
 //  关联字段:
 //    - NSScriptCommand (AppKit) — AddTagCommand 父类
-//    - appleScriptAddTagRequested (Notification.Name, 主 file) — 桥接通知
-//    - ContentViewModel / ContentView 端 — 接收通知加 tag
+//    - ExternalCommandBridge — 类型化跨框架请求
+//    - ContentViewModel.handleExternalCommand — 主窗口路由
 //
 
 import os
@@ -48,11 +48,7 @@ nonisolated final class AddTagCommand: NSScriptCommand {
         }
         
         Logger.app.info("AddTagCommand name=\(trimmed, privacy: .public)")
-        NotificationCenter.default.post(
-            name: .appleScriptAddTagRequested,
-            object: nil,
-            userInfo: ["name": trimmed]
-        )
+        ExternalCommandBridge.post(.addTag(trimmed))
         return 0  // ContentView 端不返回 photo 数，AppleScript 端拿 0。
             
         

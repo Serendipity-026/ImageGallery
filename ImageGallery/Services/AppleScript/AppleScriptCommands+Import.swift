@@ -5,12 +5,12 @@
 //  AppleScript `import` command.
 //  AppleScript: tell application "ImageGallery" to import POSIX file "/x/y.jpg"
 //  行为: 调 ContentViewModel.startImport 实际复制文件到 PhotoStorage。
-//  桥接: 发 appleScriptImportRequested 通知，ContentView 接收。
+//  桥接: ExternalCommandBridge.importFiles。
 //
 //  关联字段:
 //    - NSScriptCommand (AppKit) — ImportCommand 父类
-//    - appleScriptImportRequested (Notification.Name, 主 file) — 桥接通知
-//    - ContentViewModel.startImport / ContentView 端 — 接收通知
+//    - ExternalCommandBridge — 类型化跨框架请求
+//    - ContentViewModel.handleExternalCommand — 主窗口路由
 //
 
 import os
@@ -51,12 +51,7 @@ nonisolated final class ImportCommand: NSScriptCommand {
 
         Logger.app.info("ImportCommand urls=\(urls.count) 个")
 
-        // AppleScript is an external entry point, so it still bridges through NotificationCenter.
-        NotificationCenter.default.post(
-            name: .appleScriptImportRequested,
-            object: nil,
-            userInfo: ["urls": urls]
-        )
+        ExternalCommandBridge.post(.importFiles(urls))
         return urls.count
     }
 

@@ -17,11 +17,15 @@ struct PhotoTimelineView: View {
 
     init(
         photos: [Photo],
+        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
         selection: SelectionState,
         onTap: @escaping (Photo) -> Void,
         onDoubleTap: @escaping (Photo) -> Void
     ) {
-        self.yearGroups = PhotoTimelineGrouping.makeYearGroups(from: photos)
+        self.yearGroups = PhotoTimelineGrouping.makeYearGroups(
+            from: photos,
+            metadataByPhotoID: metadataByPhotoID
+        )
         self.selection = selection
         self.onTap = onTap
         self.onDoubleTap = onDoubleTap

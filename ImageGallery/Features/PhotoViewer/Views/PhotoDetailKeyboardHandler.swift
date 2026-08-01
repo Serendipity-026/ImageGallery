@@ -30,10 +30,10 @@ import SwiftUI
 /// Color.clear + .focusable + .onKeyPress 模式
 struct PhotoDetailKeyboardHandler: View {
     @FocusState private var isFocused: Bool
-    @Bindable var viewModel: PhotoDetailViewModel
     let isTextInputActive: Bool
     let onPrev: () -> Void
     let onNext: () -> Void
+    let onToggleZoom: () -> Void
     let onDismiss: () -> Void
     let onDelete: () -> Void
     let onFavorite: () -> Void
@@ -73,7 +73,7 @@ struct PhotoDetailKeyboardHandler: View {
             }
             .onKeyPress("z", phases: .down) { _ in
                 guard !isTextInputActive else { return .ignored }
-                viewModel.toggleZoomFitActualSize()
+                onToggleZoom()
                 return .handled
             }
             .onKeyPress("i", phases: .down) { _ in

@@ -6,7 +6,6 @@ import SwiftUI
 /// resize, reuse and pointer-selection work.
 struct NativePhotosCollectionGrid: NSViewRepresentable {
     let layoutState: NativePhotoGridLayoutState
-    let viewportWidth: CGFloat
     let photos: [Photo]
     @Binding var selection: SelectionState
     let thumbnailSize: Double
@@ -34,10 +33,10 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let layout = NativePhotoGridFlowLayout()
         layout.attach(state: layoutState)
-        layout.scrollDirection = .vertical
 
         let collectionView = NativePhotoCollectionView()
         collectionView.collectionViewLayout = layout
+        collectionView.autoresizingMask = [.width]
         collectionView.isSelectable = true
         collectionView.allowsMultipleSelection = true
         collectionView.register(NativePhotoCollectionItem.self, forItemWithIdentifier: NativePhotoCollectionItem.identifier)
@@ -72,7 +71,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSCollectionViewDelegate, NSCollectionViewDelegateFlowLayout {
+    final class Coordinator: NSObject, NSCollectionViewDelegate {
         private enum Section: Hashable {
             case library
         }
@@ -168,9 +167,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 onRelink: view.onRelink
             )
             configureLayout()
-            if layout?.updateItemSize(forViewportWidth: view.viewportWidth) == true {
-                layout?.invalidateLayout()
-            }
+            layout?.updateItemCount(orderedIDs.count)
 
             guard let dataSource else { return }
             if photosChanged, dataSource.snapshot().itemIdentifiers != orderedIDs {
@@ -379,7 +376,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
 /// Keeps the visual grid density stable while a split-view sidebar animates.
 /// A user-selected thumbnail size chooses the column count once. Subsequent
 /// width changes resize the cells inside that count instead of allowing the
-/// flow layout to drop or add a whole column at every threshold.
+/// flow layout to drop or add a whole column at any threshold.
 nonisolated enum NativePhotoGridMetrics {
     /// Returns the resize-only emergency floor that preserves the target
     /// column count across the entire supported sidebar-width range.
@@ -387,8 +384,8 @@ nonisolated enum NativePhotoGridMetrics {
     /// The target count is resolved at the smallest detail width with the
     /// widest sidebar removed. We then calculate how narrow those same cells
     /// become when that sidebar is restored. A normal sidebar transition may
-    /// compress cells down to this floor; only a viewport narrower than the
-    /// supported split-view geometry may temporarily reduce effective columns.
+    /// compress cells down to this floor. The window's content minimum keeps
+    /// the supported viewport usable, so resize operations never change count.
     static func emergencyMinimumCellWidth(
         preferredCellWidth: CGFloat,
         spacing: CGFloat,
@@ -448,17 +445,27 @@ nonisolated struct NativePhotoGridColumnPolicy: Equatable, Sendable {
         horizontalInsets: CGFloat
     ) -> (columnCount: Int, cellWidth: CGFloat)? {
         let usableWidth = availableWidth - horizontalInsets
-        guard usableWidth > 0 else { return nil }
+        guard usableWidth > 0,
+              minimumCellWidth.isFinite,
+              minimumCellWidth > 0 else { return nil }
 
         if columnCount == nil {
             columnCount = max(1, Int((usableWidth + spacing) / (preferredCellWidth + spacing)))
         }
 
-        var count = columnCount ?? 1
-        while count > 1, cellWidth(for: count, usableWidth: usableWidth, spacing: spacing) < minimumCellWidth {
-            count -= 1
-        }
-        return (count, max(1, cellWidth(for: count, usableWidth: usableWidth, spacing: spacing)))
+        // Once resolved, only an explicit thumbnail zoom request may mutate
+        // the count. Sidebar and window resizing redistribute the available
+        // width across the same columns.
+        let count = columnCount ?? 1
+        // Flow layout evaluates wrapping in device-aligned coordinates. Leave
+        // a sub-point safety margin by rounding down so floating-point error
+        // can never push the final item onto a new row.
+        let fittedWidth = floor(cellWidth(
+            for: count,
+            usableWidth: usableWidth,
+            spacing: spacing
+        ))
+        return (count, max(1, fittedWidth))
     }
 
     private func cellWidth(for count: Int, usableWidth: CGFloat, spacing: CGFloat) -> CGFloat {
@@ -533,13 +540,24 @@ nonisolated enum NativePhotoContentGeometry {
 }
 
 @MainActor
-final class NativePhotoGridFlowLayout: NSCollectionViewFlowLayout {
+final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
     private var policy = NativePhotoGridColumnPolicy()
     private var layoutState: NativePhotoGridLayoutState?
     private var preferredCellWidth: CGFloat = ThumbnailSizingPolicy.defaultSize
     private var minimumCellWidth: CGFloat = ThumbnailSizingPolicy.minimum
     private var labelHeight: CGFloat = 0
     private var effectiveColumnCount: Int?
+    private var itemCount = 0
+    private var preparedItemCount = 0
+    private var preparedViewportSize = NSSize(width: 1, height: 1)
+
+    private(set) var itemSize = NSSize(
+        width: ThumbnailSizingPolicy.defaultSize,
+        height: ThumbnailSizingPolicy.defaultSize
+    )
+    private(set) var minimumInteritemSpacing: CGFloat = 8
+    private(set) var minimumLineSpacing: CGFloat = 8
+    private(set) var sectionInset = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
     var resolvedColumnCount: Int? { effectiveColumnCount }
 
     func attach(state: NativePhotoGridLayoutState) {
@@ -547,6 +565,13 @@ final class NativePhotoGridFlowLayout: NSCollectionViewFlowLayout {
         layoutState = state
         policy = NativePhotoGridColumnPolicy(columnCount: state.columnCount)
         effectiveColumnCount = nil
+    }
+
+    func updateItemCount(_ count: Int) {
+        let normalizedCount = max(0, count)
+        guard itemCount != normalizedCount else { return }
+        itemCount = normalizedCount
+        invalidateLayout()
     }
 
     func updateGridMetrics(
@@ -588,12 +613,88 @@ final class NativePhotoGridFlowLayout: NSCollectionViewFlowLayout {
     }
 
     override func prepare() {
-        updateItemSizeForCurrentViewport()
         super.prepare()
+        updateItemSizeForCurrentViewport()
+        preparedItemCount = itemCount
+        guard let collectionView else { return }
+        if let scrollView = collectionView.enclosingScrollView {
+            preparedViewportSize = scrollView.contentSize
+        } else {
+            preparedViewportSize = collectionView.bounds.size
+        }
+    }
+
+    override var collectionViewContentSize: NSSize {
+        let columns = max(1, effectiveColumnCount ?? policy.columnCount ?? 1)
+        let rows = preparedItemCount == 0
+            ? 0
+            : Int(ceil(Double(preparedItemCount) / Double(columns)))
+        let contentHeight = sectionInset.top
+            + CGFloat(rows) * itemSize.height
+            + CGFloat(max(0, rows - 1)) * minimumLineSpacing
+            + sectionInset.bottom
+        return NSSize(
+            width: max(1, preparedViewportSize.width),
+            height: max(preparedViewportSize.height, contentHeight)
+        )
+    }
+
+    override func layoutAttributesForItem(at indexPath: IndexPath) -> NSCollectionViewLayoutAttributes? {
+        guard indexPath.section == 0,
+              indexPath.item >= 0,
+              indexPath.item < preparedItemCount else {
+            return nil
+        }
+        let columns = max(1, effectiveColumnCount ?? policy.columnCount ?? 1)
+        let row = indexPath.item / columns
+        let column = indexPath.item % columns
+        let attributes = NSCollectionViewLayoutAttributes(forItemWith: indexPath)
+        attributes.frame = NSRect(
+            x: sectionInset.left
+                + CGFloat(column) * (itemSize.width + minimumInteritemSpacing),
+            y: sectionInset.top
+                + CGFloat(row) * (itemSize.height + minimumLineSpacing),
+            width: itemSize.width,
+            height: itemSize.height
+        )
+        return attributes
+    }
+
+    override func layoutAttributesForElements(in rect: NSRect) -> [NSCollectionViewLayoutAttributes] {
+        guard preparedItemCount > 0 else { return [] }
+        let columns = max(1, effectiveColumnCount ?? policy.columnCount ?? 1)
+        let rowStride = itemSize.height + minimumLineSpacing
+        guard rowStride > 0 else { return [] }
+
+        let firstRow = max(
+            0,
+            Int(floor((rect.minY - sectionInset.top) / rowStride))
+        )
+        let lastRow = max(
+            firstRow,
+            Int(floor((rect.maxY - sectionInset.top) / rowStride))
+        )
+        let firstItem = min(preparedItemCount, firstRow * columns)
+        let lastItem = min(preparedItemCount, (lastRow + 1) * columns)
+
+        return (firstItem..<lastItem)
+            .compactMap { item in
+                layoutAttributesForItem(at: IndexPath(item: item, section: 0))
+            }
+            // The row calculation above is only a fast vertical candidate
+            // lookup. AppKit's layout contract requires the returned elements
+            // to intersect the complete two-dimensional query rectangle.
+            // Without this filter, a narrow marquee selects every item in
+            // every touched row.
+            .filter { $0.frame.intersects(rect) }
     }
 
     override func shouldInvalidateLayout(forBoundsChange newBounds: NSRect) -> Bool {
-        true
+        guard let collectionView else { return false }
+        // Vertical scrolling changes only the bounds origin and must not
+        // trigger a full flow-layout pass. Sidebar/window resizing changes the
+        // width and is handled by the scroll view using its exact content width.
+        return abs(newBounds.width - collectionView.bounds.width) >= 0.5
     }
 
     private func updateItemSizeForCurrentViewport() {
@@ -631,7 +732,10 @@ private extension NSEdgeInsets {
 private final class NativePhotoGridScrollView: NSScrollView {
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        updateGridItemSize(forViewportWidth: newSize.width)
+        // Keep resize updates outside `tile()`: invalidating collection layout
+        // while AppKit is tiling the clip view can recursively re-enter window
+        // layout during state restoration.
+        updateGridItemSize(forViewportWidth: contentSize.width)
     }
 
     override func layout() {
@@ -671,6 +775,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     private let filenameLabel = NSTextField(labelWithString: "")
     private let badgeLabel = NSTextField(labelWithString: "")
     private let focusRingView = NativePhotoStateOverlayView()
+    private let selectionBadgeView = NSImageView()
     private var imageTask: Task<Void, Never>?
     private var photo: Photo?
     private var configuration: Configuration?
@@ -716,6 +821,22 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         focusRingView.layer?.backgroundColor = NSColor.clear.cgColor
         focusRingView.isHidden = true
 
+        selectionBadgeView.image = NSImage(
+            systemSymbolName: "checkmark.circle.fill",
+            accessibilityDescription: nil
+        )
+        selectionBadgeView.contentTintColor = .controlAccentColor
+        selectionBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(
+            pointSize: 18,
+            weight: .semibold
+        )
+        selectionBadgeView.wantsLayer = true
+        selectionBadgeView.layer?.shadowColor = NSColor.black.cgColor
+        selectionBadgeView.layer?.shadowOpacity = 0.28
+        selectionBadgeView.layer?.shadowRadius = 1
+        selectionBadgeView.layer?.shadowOffset = CGSize(width: 0, height: -1)
+        selectionBadgeView.isHidden = true
+
         filenameLabel.lineBreakMode = .byTruncatingMiddle
         filenameLabel.font = NSFont.preferredFont(forTextStyle: .caption1)
         filenameLabel.textColor = .secondaryLabelColor
@@ -737,6 +858,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         rootView.addSubview(thumbnailCanvasView)
         thumbnailCanvasView.addSubview(thumbnailView)
         thumbnailCanvasView.addSubview(focusRingView)
+        thumbnailCanvasView.addSubview(selectionBadgeView)
         thumbnailCanvasView.addSubview(badgeLabel)
         rootView.addSubview(filenameLabel)
         rootView.menuProvider = { [weak self] in self?.makeContextMenu() }
@@ -769,6 +891,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         thumbnailView.layer?.borderWidth = 0
         thumbnailView.alphaValue = 1
         focusRingView.isHidden = true
+        selectionBadgeView.isHidden = true
         isKeyboardFocused = false
         isShowingPlaceholder = true
         badgeLabel.isHidden = true
@@ -804,12 +927,25 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
 
         guard imageRequestChanged else { return }
         imageTask?.cancel()
-        isShowingPlaceholder = true
-        thumbnailView.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
-        layoutPhotoContent()
         let photoID = photo.id
         let url = photo.fileURL
         let maxPixelSize = ThumbnailRenderConfiguration.cachePixelSize(quality: configuration.thumbnailCacheQuality)
+
+        // A split-view transition can make AppKit recycle otherwise unchanged
+        // visible items while their frames are being recomputed. Restore an
+        // already-decoded thumbnail synchronously so the cell never renders a
+        // placeholder frame between reuse and the async task's next turn.
+        if let cachedImage = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
+            thumbnailView.image = cachedImage
+            isShowingPlaceholder = false
+            layoutPhotoContent()
+            imageTask = nil
+            return
+        }
+
+        isShowingPlaceholder = true
+        thumbnailView.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
+        layoutPhotoContent()
         imageTask = Task { [weak self] in
             let image = await ImageLoader.loadImageAsync(at: url, maxPixelSize: maxPixelSize)
             guard !Task.isCancelled,
@@ -859,6 +995,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         menu.addItem(albumMenuItem(albums: actions.albums))
         menu.addItem(.separator())
 
+        menu.addItem(menuItem(Copy.adjustCaptureDate, symbol: "calendar.badge.clock", action: #selector(adjustCaptureDate(_:))))
         menu.addItem(menuItem(Copy.contextMenuShowInfo, symbol: "info.circle", action: #selector(showInfo(_:))))
         menu.addItem(menuItem(Copy.revealInFinder, symbol: "folder", action: #selector(revealInFinder(_:))))
         if configuration.isUnavailable {
@@ -903,13 +1040,14 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     private func albumMenuItem(albums: [NativePhotoContextMenuAlbum]) -> NSMenuItem {
         let parent = menuItem(Copy.addToAlbum, symbol: "rectangle.stack.badge.plus", action: #selector(ignoreMenuAction(_:)))
         let submenu = NSMenu(title: Copy.addToAlbum)
-        submenu.addItem(menuItem(Copy.removeFromFolder, symbol: "tray", action: #selector(removeFromAlbum(_:))))
-        if !albums.isEmpty {
-            submenu.addItem(.separator())
-        }
         for album in albums {
-            let item = menuItem(album.name, symbol: album.iconName, action: #selector(moveToAlbum(_:)))
+            let item = menuItem(album.name, symbol: album.iconName, action: #selector(toggleAlbumMembership(_:)))
             item.representedObject = album.id.uuidString
+            switch album.membershipState {
+            case .none: item.state = .off
+            case .some: item.state = .mixed
+            case .all: item.state = .on
+            }
             submenu.addItem(item)
         }
         parent.submenu = submenu
@@ -943,19 +1081,19 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         configuration?.contextMenuActions.shareSelection()
     }
 
-    @objc private func removeFromAlbum(_ sender: Any?) {
-        configuration?.contextMenuActions.moveSelectionToAlbum(nil)
-    }
-
-    @objc private func moveToAlbum(_ sender: NSMenuItem) {
+    @objc private func toggleAlbumMembership(_ sender: NSMenuItem) {
         guard let rawID = sender.representedObject as? String,
               let folderID = UUID(uuidString: rawID) else { return }
-        configuration?.contextMenuActions.moveSelectionToAlbum(folderID)
+        configuration?.contextMenuActions.setSelectionAlbumMembership(folderID, sender.state != .on)
     }
 
     @objc private func showInfo(_ sender: Any?) {
         guard let photo else { return }
         configuration?.contextMenuActions.showInfo(photo)
+    }
+
+    @objc private func adjustCaptureDate(_ sender: Any?) {
+        configuration?.contextMenuActions.adjustCaptureDate()
     }
 
     @objc private func revealInFinder(_ sender: Any?) {
@@ -998,6 +1136,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         thumbnailView.layer?.borderColor = NSColor.controlAccentColor.cgColor
         thumbnailView.layer?.borderWidth = state.selectionBorderWidth
         thumbnailView.alphaValue = state.imageAlpha
+        selectionBadgeView.isHidden = !state.showsSelectionBadge
 
         switch state.focusTreatment {
         case .none:
@@ -1058,6 +1197,14 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             focusRingView.frame = imageFrame.insetBy(dx: inset, dy: inset)
             focusRingView.layer?.cornerRadius = max(0, effectiveRadius - inset)
         }
+
+        let selectionBadgeSize: CGFloat = 22
+        selectionBadgeView.frame = CGRect(
+            x: imageFrame.minX + 6,
+            y: imageFrame.minY + 6,
+            width: selectionBadgeSize,
+            height: selectionBadgeSize
+        )
 
         guard !badgeLabel.isHidden else { return }
         badgeLabel.sizeToFit()
@@ -1161,6 +1308,23 @@ private final class NativePhotoStateOverlayView: NSView {
 }
 
 @MainActor
+private final class NativePhotoMarqueeOverlayView: NSView {
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard !bounds.isEmpty else { return }
+        NSColor.controlAccentColor.withAlphaComponent(0.12).setFill()
+        bounds.fill()
+        NSColor.controlAccentColor.withAlphaComponent(0.85).setStroke()
+        let outline = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))
+        outline.lineWidth = 1
+        outline.stroke()
+    }
+}
+
+@MainActor
 private final class NativePhotoCollectionView: NSCollectionView {
     var onDoubleClick: ((IndexPath) -> Void)?
     var onKeyboardFocusChanged: ((IndexPath?) -> Void)?
@@ -1171,6 +1335,13 @@ private final class NativePhotoCollectionView: NSCollectionView {
     private var marqueeSelectionAtStart: Set<IndexPath> = []
     private var marqueeExtendsSelection = false
     private var marqueeRect: NSRect?
+    private lazy var marqueeOverlayView: NativePhotoMarqueeOverlayView = {
+        let overlay = NativePhotoMarqueeOverlayView(frame: .zero)
+        overlay.isHidden = true
+        overlay.wantsLayer = true
+        overlay.layer?.zPosition = 1_000
+        return overlay
+    }()
 
     override var acceptsFirstResponder: Bool { true }
 
@@ -1212,6 +1383,7 @@ private final class NativePhotoCollectionView: NSCollectionView {
             super.mouseDragged(with: event)
             return
         }
+        autoscroll(with: event)
         let currentPoint = convert(event.locationInWindow, from: nil)
         updateMarquee(from: marqueeStartPoint, to: currentPoint)
     }
@@ -1227,22 +1399,15 @@ private final class NativePhotoCollectionView: NSCollectionView {
         endMarquee()
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        guard let marqueeRect, !marqueeRect.isEmpty else { return }
-        NSColor.controlAccentColor.withAlphaComponent(0.12).setFill()
-        marqueeRect.fill()
-        NSColor.controlAccentColor.withAlphaComponent(0.75).setStroke()
-        let outline = NSBezierPath(rect: marqueeRect.insetBy(dx: 0.5, dy: 0.5))
-        outline.lineWidth = 1
-        outline.stroke()
-    }
-
     private func beginMarquee(at point: NSPoint, event: NSEvent) {
+        if marqueeOverlayView.superview == nil {
+            addSubview(marqueeOverlayView, positioned: .above, relativeTo: nil)
+        }
         marqueeStartPoint = point
         marqueeSelectionAtStart = selectionIndexPaths
         marqueeExtendsSelection = event.modifierFlags.contains(.command)
         marqueeRect = NSRect(origin: point, size: .zero)
+        marqueeOverlayView.isHidden = true
         if !marqueeExtendsSelection {
             selectionIndexPaths = []
             onSelectionCommitted?(nil)
@@ -1258,12 +1423,18 @@ private final class NativePhotoCollectionView: NSCollectionView {
             height: abs(current.y - start.y)
         )
         marqueeRect = rect
-        if let previousRect { setNeedsDisplay(previousRect.insetBy(dx: -2, dy: -2)) }
-        setNeedsDisplay(rect.insetBy(dx: -2, dy: -2))
+        if previousRect != rect {
+            marqueeOverlayView.frame = rect
+            marqueeOverlayView.isHidden = rect.width < 1 || rect.height < 1
+            marqueeOverlayView.needsDisplay = true
+        }
 
         let hitIndexPaths = Set(
             collectionViewLayout?.layoutAttributesForElements(in: rect)
-                .filter { $0.representedElementCategory == .item }
+                .filter {
+                    $0.representedElementCategory == .item &&
+                        $0.frame.intersects(rect)
+                }
                 .compactMap(\.indexPath) ?? []
         )
         selectionIndexPaths = NativePhotoGridMarqueeSelectionPolicy.selection(
@@ -1275,7 +1446,8 @@ private final class NativePhotoCollectionView: NSCollectionView {
     }
 
     private func endMarquee() {
-        if let marqueeRect { setNeedsDisplay(marqueeRect.insetBy(dx: -2, dy: -2)) }
+        marqueeOverlayView.isHidden = true
+        marqueeOverlayView.frame = .zero
         marqueeStartPoint = nil
         marqueeSelectionAtStart = []
         marqueeExtendsSelection = false

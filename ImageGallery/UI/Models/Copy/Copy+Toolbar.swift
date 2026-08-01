@@ -50,7 +50,7 @@ extension Copy {
     static let toolbarRequiresSelection = String(localized: "toolbarRequiresSelection", defaultValue: "请先选中照片")
     /// NSToolbar 搜索 (NSSearchToolbarItem)
     static let search = String(localized: "search", defaultValue: "搜索")
-    static let searchHint = String(localized: "searchHint", defaultValue: "搜索照片、标签、笔记、文件夹")
+    static let searchHint = String(localized: "searchHint", defaultValue: "搜索照片")
     static let searchPlaceholder = String(localized: "searchPlaceholder", defaultValue: "搜索 #标签 @文件夹 rating:>=4")
     /// 搜索语法完整帮助
     static let searchHelpSyntax = String(localized: "searchHelpSyntax",

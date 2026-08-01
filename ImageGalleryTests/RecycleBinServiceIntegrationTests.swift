@@ -120,6 +120,38 @@ struct RecycleBinServiceIntegrationTests {
         #expect(fetched.isEmpty, "purge 后 SwiftData 应找不到该 photo")
     }
 
+    @Test func purgeRemovesV3MetadataInTheSameTransaction() throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self, SmartFolder.self, PhotoMetadata.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RecycleBinMetadata_\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileURL = root.appendingPathComponent("photo.jpg")
+        try Data("photo".utf8).write(to: fileURL)
+        let photo = Photo(filename: "photo.jpg", fileURL: fileURL, fileSize: 5, width: 1, height: 1)
+        context.insert(photo)
+        context.insert(
+            PhotoMetadata(
+                photoID: photo.id,
+                capturedAt: .now,
+                captureDateSource: .fileCreation
+            )
+        )
+        try context.save()
+
+        let service = RecycleBinService(
+            storage: PhotoStorage(rootDirectory: root),
+            modelContext: context
+        )
+        #expect(service.purge(photo)?.deletedCount == 1)
+        #expect(try context.fetch(FetchDescriptor<Photo>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<PhotoMetadata>()).isEmpty)
+    }
+
     @Test func purgeAllRemovesEveryRecordAndFileAfterStagingTheWholeBatch() throws {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(

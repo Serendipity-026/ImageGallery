@@ -74,7 +74,8 @@ struct NativePhotoCellAccessibilityTests {
             isKeyboardFocused: false,
             isUnavailable: false
         )
-        #expect(selected.selectionBorderWidth == 3)
+        #expect(selected.selectionBorderWidth == 2)
+        #expect(selected.showsSelectionBadge)
         #expect(selected.focusTreatment == .none)
         #expect(selected.imageAlpha == 1)
 
@@ -83,7 +84,7 @@ struct NativePhotoCellAccessibilityTests {
             isKeyboardFocused: true,
             isUnavailable: true
         )
-        #expect(combined.selectionBorderWidth == 3)
+        #expect(combined.selectionBorderWidth == 2)
         #expect(combined.focusTreatment == .selectedInnerContrastRing)
         #expect(combined.showsUnavailableBadge)
         #expect(combined.imageAlpha < 1)
@@ -130,5 +131,34 @@ struct NativePhotoCellAccessibilityTests {
                 }
             }
         }
+    }
+
+    @Test func timelineSelectionDoesNotAlterPhotoAndFocusRemainsIndependent() {
+        let selected = TimelineThumbnailVisualState(
+            isSelected: true,
+            isFocused: false,
+            prefersIncreasedContrast: false
+        )
+        #expect(selected.showsSelectionBadge)
+        #expect(!selected.showsFocusRing)
+        #expect(selected.focusBorderWidth == 0)
+
+        let focused = TimelineThumbnailVisualState(
+            isSelected: false,
+            isFocused: true,
+            prefersIncreasedContrast: false
+        )
+        #expect(!focused.showsSelectionBadge)
+        #expect(focused.showsFocusRing)
+        #expect(focused.focusBorderWidth == 3)
+
+        let highContrast = TimelineThumbnailVisualState(
+            isSelected: true,
+            isFocused: true,
+            prefersIncreasedContrast: true
+        )
+        #expect(highContrast.showsSelectionBadge)
+        #expect(highContrast.showsFocusRing)
+        #expect(highContrast.focusBorderWidth > focused.focusBorderWidth)
     }
 }

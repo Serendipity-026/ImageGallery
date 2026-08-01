@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// Keeps one semantic toolbar cluster out of the window toolbar's automatic
-/// shared background. Its content supplies the cluster-level glass instead.
+/// Keeps one semantic toolbar cluster in one stable toolbar item. AppKit owns
+/// the item background and Liquid Glass treatment.
 struct PhotosToolbarGroupItem<Content: View>: ToolbarContent {
     let id: String
     let placement: ToolbarItemPlacement
@@ -26,17 +26,12 @@ struct PhotosToolbarGroupItem<Content: View>: ToolbarContent {
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
-        if #available(macOS 26.0, *) {
-            ToolbarItem(id: id, placement: placement) { content }
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(id: id, placement: placement) { content }
-        }
+        ToolbarItem(id: id, placement: placement) { content }
     }
 }
 
-/// One visible toolbar surface for one semantic action cluster. Child controls
-/// are borderless so the cluster owns the only Glass background.
+/// A native semantic group. `ControlGroup` lets the active macOS appearance
+/// decide borders, hover treatment, contrast, and Liquid Glass composition.
 struct PhotosToolbarCluster<Content: View>: View {
     private let content: Content
 
@@ -44,22 +39,13 @@ struct PhotosToolbarCluster<Content: View>: View {
         self.content = content()
     }
 
-    @ViewBuilder
     var body: some View {
-        if #available(macOS 26.0, *) {
-            clusterContent
-                .buttonStyle(.plain)
-                .menuStyle(.borderlessButton)
-                .photosToolbarGlassGroup()
-        } else {
-            clusterContent
+        ControlGroup {
+            HStack(spacing: 0) {
+                content
+            }
         }
-    }
-
-    private var clusterContent: some View {
-        HStack(spacing: 0) {
-            content
-        }
+        .controlSize(.regular)
     }
 }
 
@@ -85,17 +71,6 @@ enum ToolbarIconStyle {
 }
 
 extension View {
-    /// Restores one adaptive system-glass capsule after the toolbar item opts
-    /// out of the window-wide shared background.
-    @ViewBuilder
-    func photosToolbarGlassGroup() -> some View {
-        if #available(macOS 26.0, *) {
-            self.glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            self
-        }
-    }
-
     /// Keep every symbol in the same layout canvas. `scaleEffect` changes only
     /// the drawing, never the native control's intrinsic size or hit area.
     func photosToolbarSymbol(

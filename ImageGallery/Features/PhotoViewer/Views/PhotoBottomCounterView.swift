@@ -22,12 +22,19 @@ struct PhotoBottomCounterView: View {
                 .font(Typography.chromeIndex)
                 .foregroundStyle(.white)
                 .contentTransition(.numericText())
+                .animation(
+                    Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
+                    value: currentIndex
+                )
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
         .background(.thinMaterial, in: Capsule())
         .opacity(isVisible ? 1 : 0)
-        .animation(reduceMotion ? nil : Animations.standard, value: isVisible)
+        .animation(
+            Animations.resolved(Animations.chromeVisibility, reduceMotion: reduceMotion),
+            value: isVisible
+        )
         .allowsHitTesting(isVisible)  // 隐藏时不让 hit test 拦截事件
     }
 }

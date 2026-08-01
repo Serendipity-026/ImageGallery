@@ -16,6 +16,8 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
                 }
                 .photosToolbarButtonControl()
                 .photosToolbarClusterControl()
+                .accessibilityIdentifier("libraryToolbarFavorite")
+                .accessibilityLabel(Copy.toolbarFavoriteLabel)
                 .help(isEnabled ? Copy.toolbarFavoriteHelp : unavailableHelp)
 
                 Button(action: actions.shareSelection) {
@@ -24,6 +26,8 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
                 }
                 .photosToolbarButtonControl()
                 .photosToolbarClusterControl()
+                .accessibilityIdentifier("libraryToolbarShare")
+                .accessibilityLabel(Copy.toolbarShareLabel)
                 .help(isEnabled ? Copy.toolbarShareHelp : unavailableHelp)
 
                 Menu {
@@ -86,6 +90,8 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
                 }
                 .photosToolbarButtonControl()
                 .photosToolbarClusterControl()
+                .accessibilityIdentifier("libraryToolbarDelete")
+                .accessibilityLabel(Copy.toolbarMoveToRecycleBin)
                 .help(isEnabled ? Copy.toolbarMoveSelectionToRecycleBinHelp : unavailableHelp)
                 .disabled(!isEnabled)
             }

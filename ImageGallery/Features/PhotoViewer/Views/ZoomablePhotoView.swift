@@ -10,7 +10,7 @@ import SwiftUI
 
 /// 单图显示组件
 /// 渲染层级 (ZStack):
-///   1. Color(NSColor.windowBackgroundColor) 背景
+///   1. Surface.viewerCanvas 背景
 ///   2. 大图 (if loadedImage != nil) + 手势
 ///   3. 加载占位 (if loadedImage == nil && !loadFailed) — spinner + progress
 ///   4. 失败 retry (if loadFailed)
@@ -24,24 +24,17 @@ struct ZoomablePhotoView: View {
     @State private var dragStartOffset: CGSize = .zero
     /// The effective fitted-image scale captured at the beginning of a pinch.
     @State private var magnificationStartScale: CGFloat?
-    /// Retry button hover state.
-    @State private var isRetryHovered: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                Color(NSColor.windowBackgroundColor)
+                Surface.viewerCanvas
 
                 if let image = viewModel.loadedImage {
                     photoImageView(image: image, containerSize: proxy.size)
                         .id(viewModel.currentPhoto?.id ?? UUID())
-                        // Initial entry fades in; user navigation gets directional slide.
-                        .transition(
-                            viewModel.initialAppear
-                            ? .opacity
-                            : .opacity.combined(with: .move(edge: viewModel.navTransitionRemovalEdge))
-                        )
+                        .transition(photoTransition)
                 } else if viewModel.loadFailed {
                     failureView
                 } else {
@@ -141,12 +134,12 @@ struct ZoomablePhotoView: View {
                         viewModel.zoomState.lastScale = finalDisplayScale
                         // 缩到 1.0 时清 pan
                         if finalDisplayScale <= 1.01 {
-                            withAnimation(reduceMotion ? nil : Animations.standard) {
+                            withAnimation(Animations.resolved(Animations.zoomSnap, reduceMotion: reduceMotion)) {
                                 viewModel.zoomState.panOffset = .zero
                             }
                         } else {
                             // pan 边界 clamp
-                            withAnimation(reduceMotion ? nil : Animations.standard) {
+                            withAnimation(Animations.resolved(Animations.zoomSnap, reduceMotion: reduceMotion)) {
                                 let imageDisplaySize = ZoomController.displayedImageSize(
                                     intrinsicSize: intrinsicSize,
                                     containerSize: containerSize,
@@ -211,29 +204,13 @@ struct ZoomablePhotoView: View {
     @ViewBuilder
     private var loadingView: some View {
         VStack(spacing: Spacing.md) {
-            // Shimmer 占位 — 矩形 + 渐变 + 0.5s opacity pulse 模拟"加载中"
-            //   60% width × 30% height 中央对齐 (Photos 真版大图占位比例)
-            //   linear gradient: 中心 transparent → 两端 Color.secondary.opacity(0.15)
-            ZStack {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.secondary.opacity(0.08))
-                    .frame(width: 360, height: 240)
-                // pulse shimmer
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.clear,
-                                Color.white.opacity(0.12),
-                                Color.clear
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: 360, height: 240)
-                    .blendMode(.plusLighter)
-            }
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color.secondary.opacity(0.08))
+                .frame(width: 360, height: 240)
+                .overlay {
+                    ProgressView()
+                        .controlSize(.small)
+                }
             Text(Copy.viewerPreviewLoading)
                 .font(Typography.body)
                 .foregroundStyle(.secondary)
@@ -271,13 +248,6 @@ struct ZoomablePhotoView: View {
             .buttonStyle(.borderedProminent)
             .keyboardShortcut("r", modifiers: [])
             .help(Copy.viewerPreviewRetryHelp)
-            .onHover { hovering in
-                // macOS Photos 风格 hover 微凸
-                withAnimation(reduceMotion ? nil : Animations.toolbarHover) {
-                    isRetryHovered = hovering
-                }
-            }
-            .scaleEffect(isRetryHovered ? 1.04 : 1.0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(Spacing.xl)
@@ -323,7 +293,7 @@ struct ZoomablePhotoView: View {
                 imageDisplaySize: displayedSize,
                 containerSize: containerSize
             )
-            withAnimation(reduceMotion ? nil : Animations.standard) {
+            withAnimation(Animations.resolved(Animations.zoomSnap, reduceMotion: reduceMotion)) {
                 // Actual-size rendering already applies 1 / fitScale. Keep the
                 // state scale at 1 to avoid applying that factor twice.
                 viewModel.zoomState.panOffset = panOffset
@@ -332,7 +302,7 @@ struct ZoomablePhotoView: View {
             }
         case .actualSize, .custom:
             // 切回 fit
-            withAnimation(reduceMotion ? nil : Animations.standard) {
+            withAnimation(Animations.resolved(Animations.zoomSnap, reduceMotion: reduceMotion)) {
                 ZoomController.setMode(.fit, state: &viewModel.zoomState)
             }
         }
@@ -355,8 +325,10 @@ struct ZoomablePhotoView: View {
         let shouldClearImage = viewModel.loadedImagePhotoID != photo.id
         await MainActor.run {
             if shouldClearImage {
-                viewModel.loadedImage = nil
-                viewModel.loadedImagePhotoID = nil
+                withAnimation(Animations.resolved(Animations.photoNavigation, reduceMotion: reduceMotion)) {
+                    viewModel.loadedImage = nil
+                    viewModel.loadedImagePhotoID = nil
+                }
             }
             viewModel.loadFailed = false
             viewModel.loadProgress = 0
@@ -379,9 +351,14 @@ struct ZoomablePhotoView: View {
 
         await MainActor.run {
             if let image = result.0 {
-                viewModel.loadedImage = image
-                viewModel.loadedImagePhotoID = photo.id
-                viewModel.loadProgress = 1.0
+                let revealAnimation = viewModel.initialAppear
+                    ? Animations.imageReveal
+                    : Animations.photoNavigation
+                withAnimation(Animations.resolved(revealAnimation, reduceMotion: reduceMotion)) {
+                    viewModel.loadedImage = image
+                    viewModel.loadedImagePhotoID = photo.id
+                    viewModel.loadProgress = 1.0
+                }
             } else if viewModel.loadedImage == nil {
                 viewModel.loadFailed = true
             }
@@ -390,6 +367,33 @@ struct ZoomablePhotoView: View {
         // 预加载邻居
         guard !Task.isCancelled, viewModel.currentPhotoID == photo.id else { return }
         viewModel.prefetchNeighborImages()
+    }
+
+    /// Initial presentation only fades the image. User navigation uses a small
+    /// asymmetric horizontal offset so direction remains legible without an
+    /// iOS-style full-screen slide.
+    private var photoTransition: AnyTransition {
+        guard !viewModel.initialAppear else { return .opacity }
+
+        return .asymmetric(
+            insertion: .opacity.combined(
+                with: .offset(x: horizontalOffset(for: viewModel.navTransitionEdge))
+            ),
+            removal: .opacity.combined(
+                with: .offset(x: horizontalOffset(for: viewModel.navTransitionRemovalEdge))
+            )
+        )
+    }
+
+    private func horizontalOffset(for edge: Edge) -> CGFloat {
+        switch edge {
+        case .leading:
+            return -32
+        case .trailing:
+            return 32
+        default:
+            return 0
+        }
     }
 }
 

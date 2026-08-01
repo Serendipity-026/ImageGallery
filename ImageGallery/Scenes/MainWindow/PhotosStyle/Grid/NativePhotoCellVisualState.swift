@@ -27,7 +27,8 @@ nonisolated struct NativePhotoCellVisualState: Equatable, Sendable {
         self.prefersIncreasedContrast = prefersIncreasedContrast
     }
 
-    var selectionBorderWidth: CGFloat { isSelected ? (prefersIncreasedContrast ? 4 : 3) : 0 }
+    var selectionBorderWidth: CGFloat { isSelected ? (prefersIncreasedContrast ? 3 : 2) : 0 }
+    var showsSelectionBadge: Bool { isSelected }
     var focusTreatment: FocusTreatment {
         guard isKeyboardFocused else { return .none }
         return isSelected ? .selectedInnerContrastRing : .systemOuterRing
@@ -38,7 +39,7 @@ nonisolated struct NativePhotoCellVisualState: Equatable, Sendable {
         switch focusTreatment {
         case .none: 0
         case .systemOuterRing: prefersIncreasedContrast ? 4 : 3
-        case .selectedInnerContrastRing: prefersIncreasedContrast ? 2.5 : 1.5
+        case .selectedInnerContrastRing: prefersIncreasedContrast ? 2 : 1
         }
     }
 }

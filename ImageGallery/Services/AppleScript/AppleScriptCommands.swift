@@ -9,8 +9,8 @@
 //  桥接策略:
 //    1. .sdef (ImageGallery.sdef) 定义 AppleScript 字典: 7 commands
 //    2. NSScriptCommand 子类 (+Xxx file): performDefaultImplementation() 解析参数
-//    3. NSScriptCommand 内部发 NotificationCenter 事件 / UserDefaults 桥接
-//    4. ContentView 已有 handlers 接收, 调 model.grid.X() / model.importVM.X()
+//    3. NSScriptCommand 把类型化请求交给 ExternalCommandBridge
+//    4. 主窗口模型统一路由请求到 grid / import 子模型
 //
 //  主 file 只保留共享基础设施：AppleScriptErrorCode enum、NSScriptCommand helper、
 //  Notification.Name bridge。各 Command 业务类放在 +Xxx files。
@@ -19,8 +19,7 @@
 //    - 7 Command 业务类 (Views/Services/AppleScriptCommands+{Open,Import,SetRating,Select,Search,CreateFolder,AddTag}.swift)
 //    - AppleScriptErrorCode (主 file) — 7 Command 共享错误码
 //    - NSScriptCommand extension (主 file) — setScriptError 桥接 helper
-//    - Notification.Name extension (主 file) — 5 个 AppleScript 通知 (import / setRating / search / createFolder / addTag)
-//    - ContentView 端 — 接收通知, 调 model.grid / model.importVM
+//    - ExternalCommandBridge — AppKit/Apple Event 到 SwiftUI 的窄桥接
 //
 
 import Foundation
@@ -80,23 +79,4 @@ extension NSScriptCommand {
             DispatchQueue.main.sync(execute: applyError)
         }
     }
-}
-
-// MARK: - Notification.Name 扩展
-extension Notification.Name {
-    /// AppleScript import 通知 — userInfo["urls"]: [URL] (要 import 的文件 URL 列表)
-    nonisolated static let appleScriptImportRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptImportRequested")
-
-    /// AppleScript set rating 通知 — userInfo["rating"]: Int (0-5 星)
-    nonisolated static let appleScriptSetRatingRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptSetRatingRequested")
-
-    /// AppleScript search 通知 — userInfo["query"]: String
-    nonisolated static let appleScriptSearchRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptSearchRequested")
-
-    /// AppleScript create folder 通知 — userInfo["name"]: String
-    nonisolated static let appleScriptCreateFolderRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptCreateFolderRequested")
-
-    /// AppleScript add tag 通知 — userInfo["name"]: String
-    nonisolated static let appleScriptAddTagRequested = Notification.Name("com.iridescent.ImageGallery.appleScriptAddTagRequested")
-
 }

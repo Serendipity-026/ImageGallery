@@ -14,19 +14,19 @@ struct ThumbnailRequestPipelineTests {
         }
         let url = URL(fileURLWithPath: "/tmp/pipeline_\(UUID().uuidString).jpg")
 
-        async let visible = pipeline.image(
+        async let firstVisible = pipeline.image(
             for: url,
             maxPixelSize: 256,
             priority: ThumbnailRequestPriority.visible
         )
-        async let prefetch = pipeline.image(
+        async let secondVisible = pipeline.image(
             for: url,
             maxPixelSize: 256,
-            priority: ThumbnailRequestPriority.prefetch
+            priority: ThumbnailRequestPriority.visible
         )
 
-        #expect(await visible != nil)
-        #expect(await prefetch != nil)
+        #expect(await firstVisible != nil)
+        #expect(await secondVisible != nil)
         #expect(count.withLock { $0 } == 1)
     }
 

@@ -2,15 +2,7 @@
 //  SettingsView+Section.swift
 //  ImageGallery
 //
-//  Settings 通用 section 容器。
-//
-//  关联字段:
-//    - SettingsMetrics.titleSubtitleGap — footer 文字间距
-//    - Surface.textSecondary (DesignTokens) — subtitle 颜色
-//    - Typography.body / .caption (DesignTokens) — section title / subtitle 字体
-//    - SettingsView+Components.swift — 用 SettingsSection 容器
-//    - SettingsView+General.swift / +Library.swift / +Advanced.swift
-//      — 全部用 SettingsSection 容器
+//  Thin wrapper around the native Form section and footer treatment.
 //
 
 import Foundation
@@ -37,8 +29,7 @@ struct SettingsSection<Content: View>: View {
         } footer: {
             if let subtitle = subtitle {
                 Text(subtitle)
-                    .font(Typography.caption)
-                    .foregroundStyle(Surface.textSecondary)
+                    .frame(maxWidth: 420, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

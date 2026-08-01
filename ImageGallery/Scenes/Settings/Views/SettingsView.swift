@@ -9,16 +9,19 @@
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
+import SwiftData
 
 struct SettingsView: View {
     let settings: UserSettings
+    let modelContainer: ModelContainer
 
     @State private var selectedCategoryRaw: String
 
     @State var showingResetConfirm = false
 
-    init(settings: UserSettings) {
+    init(settings: UserSettings, modelContainer: ModelContainer) {
         self.settings = settings
+        self.modelContainer = modelContainer
         self._selectedCategoryRaw = State(initialValue: SettingsCategory.normalized(rawValue: settings.lastSettingsCategory).rawValue)
     }
 

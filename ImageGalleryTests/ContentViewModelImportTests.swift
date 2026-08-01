@@ -248,6 +248,42 @@ struct ContentViewModelImportTests {
         #expect(model.importVM.settings === model.settings, "V6.39.1: importVM 应复用 ContentViewModel 的 settings 实例")
     }
 
+    @Test func importVM_dependenciesTrackContentContextAndCurrentFolder() throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let folder = Folder(name: "Import Destination")
+        context.insert(folder)
+
+        let model = Self.isolatedModel()
+        #expect(model.importVM.dependencies.context.modelContext() == nil)
+        #expect(model.importVM.dependencies.context.currentFolder() == nil)
+
+        model.modelContext = context
+        model.sidebarSelection = .folder(folder.id)
+
+        #expect(model.importVM.dependencies.context.modelContext() === context)
+        #expect(model.importVM.dependencies.context.currentFolder()?.id == folder.id)
+    }
+
+    @Test func importVM_dependencyPresentsErrorsThroughContentBoundary() {
+        let model = Self.isolatedModel()
+        defer {
+            model.lifecycle.toastDismissTask?.cancel()
+            model.lifecycle.toastDismissTask = nil
+        }
+
+        model.importVM.dependencies.feedback.presentError(
+            GalleryError.importFailed(filename: "damaged.jpg")
+        )
+
+        #expect(model.toastQueue.count == 1)
+        #expect(model.toastQueue.first?.type == .error)
+        #expect(model.toastQueue.first?.message.contains("damaged.jpg") == true)
+    }
+
     @Test func defaultImportLocation_writesToUserDefaultsViaSettingsBinding() {
         // V6.39.1: settings 是 ContentViewModel.sharedSettings 同一实例
         //   直接验证 wiring + UserDefaults 同步 (用 isolatedUserSettings 避免污染 standard)

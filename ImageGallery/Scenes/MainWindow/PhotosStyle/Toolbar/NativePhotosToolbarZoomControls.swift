@@ -15,6 +15,8 @@ struct NativePhotosToolbarZoomControls: View {
             }
             .photosToolbarButtonControl()
             .photosToolbarClusterControl()
+            .accessibilityIdentifier("libraryToolbarZoomOut")
+            .accessibilityLabel(Copy.a11yToolbarZoomOut)
             .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
             .help(Copy.a11yToolbarZoomOut)
 
@@ -26,9 +28,10 @@ struct NativePhotosToolbarZoomControls: View {
             }
             .photosToolbarButtonControl()
             .photosToolbarClusterControl()
+            .accessibilityIdentifier("libraryToolbarZoomIn")
+            .accessibilityLabel(Copy.a11yToolbarZoomIn)
             .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
             .help(Copy.a11yToolbarZoomIn)
         }
-        .help(Copy.a11yToolbarThumbnailSize)
     }
 }

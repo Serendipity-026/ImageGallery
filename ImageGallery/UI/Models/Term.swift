@@ -41,7 +41,7 @@ enum Term {
     static var photo: String { String(localized: "termPhoto", defaultValue: "图片") }
 
     /// "回收站"——不用 "垃圾箱"。
-    static var recycleBin: String { String(localized: "termRecycleBin", defaultValue: "回收站") }
+    static var recycleBin: String { String(localized: "termRecycleBin", defaultValue: "最近删除") }
 
     // MARK: - 量词
 

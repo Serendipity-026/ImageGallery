@@ -4,12 +4,21 @@ import Testing
 
 @MainActor
 struct Phase6PresentationPolicyTests {
-    @Test func settingsUsesCompactDesktopMetrics() {
-        #expect(SettingsLayoutMetrics.minimumContentWidth <= 540)
-        #expect(SettingsLayoutMetrics.minimumContentHeight <= 420)
-        #expect(SettingsLayoutMetrics.segmentedControlWidth <= 300)
-        #expect(SettingsLayoutMetrics.sliderWidth <= 170)
-        #expect(SettingsLayoutMetrics.rowSpacing <= 8)
+    @Test func settingsUsesWideGroupedDesktopMetrics() {
+        #expect(SettingsLayoutMetrics.minimumContentWidth == 620)
+        #expect(SettingsLayoutMetrics.minimumContentHeight == 360)
+        #expect(SettingsLayoutMetrics.contentWidth == 680)
+        #expect(SettingsLayoutMetrics.contentHeight == 420)
+        #expect(SettingsLayoutMetrics.formWidth == 624)
+        #expect(SettingsLayoutMetrics.segmentedControlWidth == 276)
+        #expect(SettingsLayoutMetrics.sliderWidth == 210)
+        #expect(SettingsLayoutMetrics.textColumnWidth == 270)
+        #expect(SettingsLayoutMetrics.controlColumnWidth == 292)
+        #expect(SettingsLayoutMetrics.descriptionMaxWidth == 270)
+        #expect(SettingsLayoutMetrics.groupCornerRadius == 9)
+        #expect(SettingsLayoutMetrics.groupTitleLeadingPadding == 12)
+        #expect(SettingsLayoutMetrics.groupSpacing == 18)
+        #expect(SettingsLayoutMetrics.rowSpacing == 0)
     }
 
     @Test func toolbarSearchCanCompressWithoutBecomingUnusable() {
@@ -64,7 +73,20 @@ struct Phase6PresentationPolicyTests {
         let previous = reduceMotionOverride
         defer { reduceMotionOverride = previous }
 
+        reduceMotionOverride = false
+        #expect(Animations.zoomSnap != nil)
+        #expect(Animations.resolved(Animations.zoomSnap, reduceMotion: true) == nil)
+
         reduceMotionOverride = true
+        #expect(Animations.press == nil)
+        #expect(Animations.hoverFeedback == nil)
+        #expect(Animations.selectionFeedback == nil)
+        #expect(Animations.imageReveal == nil)
+        #expect(Animations.photoNavigation == nil)
+        #expect(Animations.chromeVisibility == nil)
+        #expect(Animations.transientPresentation == nil)
+        #expect(Animations.emptyStateReveal == nil)
+        #expect(Animations.zoomSnap == nil)
         #expect(Animations.standard == nil)
         #expect(Animations.toolbarHover == nil)
         #expect(Animations.springGentle == nil)
@@ -88,6 +110,12 @@ struct Phase6PresentationPolicyTests {
             "relinkPanelMessage",
             "tableColumnPhoto",
             "unavailableOriginalsFound",
+            "settingsGroupInterface",
+            "settingsGroupDefaultBehavior",
+            "settingsGroupFileLocations",
+            "settingsGroupMaintenance",
+            "settingsGroupDisplay",
+            "settingsGroupThumbnails",
         ]
 
         for key in keys {
@@ -95,5 +123,15 @@ struct Phase6PresentationPolicyTests {
             #expect(!localized.isEmpty)
             #expect(localized != key)
         }
+    }
+
+    @Test func nativeToolbarSearchPlaceholderStaysCompact() {
+        #expect(!Copy.searchHint.isEmpty)
+        #expect(Copy.searchHint.count <= 13)
+    }
+
+    @Test func thumbnailDensityMenuExposesEveryNamedPreset() {
+        #expect(ThumbnailDensity.allCases.count == 5)
+        #expect(ThumbnailDensity.allCases.allSatisfy { !$0.label.isEmpty })
     }
 }

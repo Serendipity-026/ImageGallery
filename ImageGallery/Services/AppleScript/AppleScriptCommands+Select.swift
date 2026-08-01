@@ -32,15 +32,15 @@ nonisolated final class SelectCommand: NSScriptCommand {
             return false
         }
         // UUID 格式非法 → -1728 object not found；这里提前给 AppleScript 端反馈。
-        guard UUID(uuidString: photoId) != nil else {
+        guard let id = UUID(uuidString: photoId) else {
             Logger.app.error("SelectCommand photoId 不是合法 UUID: \(photoId, privacy: .public)")
             setScriptError(.objectNotFound, message: "Invalid UUID: \(photoId)")
             return false
         }
 
         Logger.app.info("SelectCommand photoId=\(photoId, privacy: .public)")
-        // 复用 pendingPhotoId key — ContentView.onAppear 自动消费。
-        AppRuntimeEnvironment.userDefaults().set(photoId, forKey: "V6.95.53.pendingPhotoId")
+        PendingPhotoOpenRequestStore.save(.photoID(id))
+        ExternalCommandBridge.post(.selectPhoto(id))
         return true
     }
 }

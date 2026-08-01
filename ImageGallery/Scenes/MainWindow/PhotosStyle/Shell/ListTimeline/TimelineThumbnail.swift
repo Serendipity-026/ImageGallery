@@ -10,7 +10,6 @@ import SwiftUI
 // MARK: - TimelineThumbnail
 
 struct TimelineThumbnail: View {
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let photo: Photo
@@ -21,6 +20,11 @@ struct TimelineThumbnail: View {
     @State private var loadFailed = false
 
     var body: some View {
+        let visualState = TimelineThumbnailVisualState(
+            isSelected: isInMultiSelect,
+            isFocused: isActive,
+            prefersIncreasedContrast: increaseContrastOverride
+        )
         // Capture the SwiftData-backed URL before async/drag modifiers use it.
         let capturedFileURL = photo.fileURL
         return ZStack(alignment: .topTrailing) {
@@ -54,16 +58,12 @@ struct TimelineThumbnail: View {
                 .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)
         )
         .overlay {
-            if isInMultiSelect {
-                let strong = Surface.selectedStrong(for: scheme)
-                RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(strong)
+            if visualState.showsSelectionBadge {
                 Image(systemName: IconNames.checkmarkCircleFill)
                     .font(Typography.body)
                     .foregroundStyle(.white, Color.accentColor)
-                    .background(
-                        Circle().fill(.background).padding(Spacing.xxs)
-                    )
+                    .symbolRenderingMode(.palette)
+                    .shadow(color: .black.opacity(0.28), radius: 1, y: 1)
                     .padding(Spacing.xxs)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
@@ -71,12 +71,14 @@ struct TimelineThumbnail: View {
         .overlay {
             RoundedRectangle(cornerRadius: Radius.sm)
                 .stroke(
-                    isActive ? Color.accentColor : Color.clear,
-                    lineWidth: isActive ? 3 : 0
+                    visualState.showsFocusRing ? Color(nsColor: .keyboardFocusIndicatorColor) : Color.clear,
+                    lineWidth: visualState.focusBorderWidth
                 )
         }
-        .scaleEffect(isActive ? 1.02 : 1.0)
-        .animation(reduceMotion ? nil : Animations.standard, value: isActive)
+        .animation(
+            Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
+            value: visualState
+        )
         .draggable(capturedFileURL)
         // Load timeline thumbnails asynchronously; SwiftUI cancels stale loads
         // when the cell is reused for another photo.
@@ -94,5 +96,22 @@ struct TimelineThumbnail: View {
                 loadedImage = img
             }
         }
+    }
+}
+
+/// Timeline thumbnails use the same non-destructive state vocabulary as the
+/// native grid: a checkmark communicates selection, while a separate system
+/// focus ring communicates the keyboard/current item. Neither state dims or
+/// scales the photo content.
+nonisolated struct TimelineThumbnailVisualState: Equatable, Sendable {
+    let isSelected: Bool
+    let isFocused: Bool
+    let prefersIncreasedContrast: Bool
+
+    var showsSelectionBadge: Bool { isSelected }
+    var showsFocusRing: Bool { isFocused }
+    var focusBorderWidth: CGFloat {
+        guard isFocused else { return 0 }
+        return prefersIncreasedContrast ? 4 : 3
     }
 }

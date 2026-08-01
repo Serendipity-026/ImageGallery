@@ -23,6 +23,7 @@ struct PhotoListOrTimelinePane: View {
     @Binding var selection: SelectionState
     let searchText: String
     let photos: [Photo]
+    let metadataByPhotoID: [UUID: PhotoMetadata]
     let kind: PhotoListOrTimelineKind
     let onTap: (Photo) -> Void
     let onDoubleTap: (Photo) -> Void
@@ -34,11 +35,13 @@ struct PhotoListOrTimelinePane: View {
                 selection: $selection,
                 photos: photos,
                 searchText: searchText,
+                metadataByPhotoID: metadataByPhotoID,
                 onDoubleTap: onDoubleTap
             )
         case .timeline:
             PhotoTimelineView(
                 photos: photos,
+                metadataByPhotoID: metadataByPhotoID,
                 selection: selection,
                 onTap: onTap,
                 onDoubleTap: onDoubleTap

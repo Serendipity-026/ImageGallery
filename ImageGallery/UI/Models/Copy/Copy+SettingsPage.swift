@@ -17,6 +17,12 @@ extension Copy {
     static let settingsCategoryViewingSubtitle = String(localized: "settingsCategoryViewingSubtitle", defaultValue: "缩略图、网格密度与显示偏好")
     static let settingsCategoryAdvanced = String(localized: "settingsCategoryAdvanced", defaultValue: "高级")
     static let settingsCategoryAdvancedSubtitle = String(localized: "settingsCategoryAdvancedSubtitle", defaultValue: "日志与诊断工具")
+    static let settingsGroupInterface = String(localized: "settingsGroupInterface", defaultValue: "界面")
+    static let settingsGroupDefaultBehavior = String(localized: "settingsGroupDefaultBehavior", defaultValue: "默认行为")
+    static let settingsGroupFileLocations = String(localized: "settingsGroupFileLocations", defaultValue: "文件位置")
+    static let settingsGroupMaintenance = String(localized: "settingsGroupMaintenance", defaultValue: "维护")
+    static let settingsGroupDisplay = String(localized: "settingsGroupDisplay", defaultValue: "显示")
+    static let settingsGroupThumbnails = String(localized: "settingsGroupThumbnails", defaultValue: "缩略图")
 
     // MARK: - 缩略图设置项
     static let settingsThumbnailModeTitle = String(localized: "settingsThumbnailModeTitle", defaultValue: "图库显示方式")
@@ -25,7 +31,7 @@ extension Copy {
     static let settingsThumbnailRowHeightTitle = String(localized: "settingsThumbnailRowHeightTitle", defaultValue: "默认缩略图大小")
     static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "五档缩略图大小，范围 50–240 pt")
     static let settingsThumbnailSpacingTitle = String(localized: "settingsThumbnailSpacingTitle", defaultValue: "图片间距")
-    static let settingsThumbnailSpacingSubtitle = String(localized: "settingsThumbnailSpacingSubtitle", defaultValue: "缩略图之间的间距, 范围 2-16 pt")
+    static let settingsThumbnailSpacingSubtitle = String(localized: "settingsThumbnailSpacingSubtitle", defaultValue: "缩略图之间的间距，范围 2–16 pt")
     static let settingsThumbnailCornerRadiusTitle = String(localized: "settingsThumbnailCornerRadiusTitle", defaultValue: "照片圆角")
     static let settingsThumbnailCornerRadiusSubtitle = String(localized: "settingsThumbnailCornerRadiusSubtitle", defaultValue: "调整照片内容的圆角，不改变 cell 尺寸或点击区域")
     static let settingsThumbnailShowFilenameTitle = String(localized: "settingsThumbnailShowFilenameTitle", defaultValue: "显示文件名")
@@ -62,6 +68,16 @@ extension Copy {
     static let settingsAdvancedRebuildIndexSubtitle = String(localized: "settingsAdvancedRebuildIndexSubtitle", defaultValue: "重新扫描图库目录, 同步数据库与文件系统状态 (修复缺失/孤立条目)")
     static let settingsAdvancedOpenLogs = String(localized: "settingsAdvancedOpenLogs", defaultValue: "打开日志目录")
     static let settingsAdvancedOpenLogsSubtitle = String(localized: "settingsAdvancedOpenLogsSubtitle", defaultValue: "在 Finder 中显示 app 日志目录, 供 bug 报告时附带")
+    static let settingsBackupTitle = String(localized: "settingsBackupTitle", defaultValue: "备份与恢复")
+    static let settingsBackupSubtitle = String(localized: "settingsBackupSubtitle", defaultValue: "创建可校验的整库备份，或在重启后安全恢复图库")
+    static let settingsCreateBackup = String(localized: "settingsCreateBackup", defaultValue: "创建备份…")
+    static let settingsRestoreBackup = String(localized: "settingsRestoreBackup", defaultValue: "恢复备份…")
+    static let settingsCancelBackup = String(localized: "settingsCancelBackup", defaultValue: "取消")
+    static let settingsBackupComplete = String(localized: "settingsBackupComplete", defaultValue: "图库备份已创建并通过校验。")
+    static let settingsRestoreConfirmTitle = String(localized: "settingsRestoreConfirmTitle", defaultValue: "恢复此图库备份？")
+    static let settingsRestoreConfirmMessage = String(localized: "settingsRestoreConfirmMessage", defaultValue: "ImageGallery 将退出，在下次启动时校验并恢复备份。当前图库只会在新图库完整就绪后被替换。")
+    static let settingsRestoreAndQuit = String(localized: "settingsRestoreAndQuit", defaultValue: "退出并恢复")
+    static let settingsRestoreComplete = String(localized: "settingsRestoreComplete", defaultValue: "图库已安全恢复。")
 
     // MARK: - 通用与图库设置项
     static let settingsDefaultStartupViewTitle = String(localized: "settingsDefaultStartupViewTitle", defaultValue: "启动时默认视图")

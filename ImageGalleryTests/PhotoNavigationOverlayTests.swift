@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import ImageGallery
 
@@ -48,5 +49,18 @@ struct PhotoNavigationOverlayTests {
 
         #expect(!viewModel.canPrev)
         #expect(!viewModel.canNext)
+    }
+
+    @Test func navigationDirectionsUseAsymmetricSpatialContinuity() {
+        let viewModel = PhotoDetailViewModel(photos: [])
+
+        viewModel.prepareNextTransition()
+        #expect(viewModel.navTransitionEdge == .trailing)
+        #expect(viewModel.navTransitionRemovalEdge == .leading)
+        #expect(!viewModel.initialAppear)
+
+        viewModel.preparePreviousTransition()
+        #expect(viewModel.navTransitionEdge == .leading)
+        #expect(viewModel.navTransitionRemovalEdge == .trailing)
     }
 }

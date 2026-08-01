@@ -11,6 +11,8 @@ struct ViewerToolbarActionsTests {
         var shared = 0
         var rotatedLeft = 0
         var rotatedRight = 0
+        var addedAlbumID: UUID?
+        let album = Folder(name: "Review")
         let binding = Binding(
             get: { tokens },
             set: { tokens = $0 }
@@ -20,7 +22,8 @@ struct ViewerToolbarActionsTests {
             dismiss: { dismissed += 1 },
             share: { shared += 1 },
             rotateLeft: { rotatedLeft += 1 },
-            rotateRight: { rotatedRight += 1 }
+            rotateRight: { rotatedRight += 1 },
+            addToAlbum: { addedAlbumID = $0.id }
         )
 
         actions.dismiss()
@@ -35,6 +38,7 @@ struct ViewerToolbarActionsTests {
         actions.resetZoom()
         actions.actualSize()
         actions.toggleInspector()
+        actions.addToAlbum(album)
 
         #expect(dismissed == 1)
         #expect(shared == 1)
@@ -49,6 +53,7 @@ struct ViewerToolbarActionsTests {
         #expect(tokens.resetZoom == 1)
         #expect(tokens.actualSize == 1)
         #expect(tokens.toggleInspector == 1)
+        #expect(addedAlbumID == album.id)
     }
 
     @Test func contextNormalizesCountForStableToolbarPresentation() {

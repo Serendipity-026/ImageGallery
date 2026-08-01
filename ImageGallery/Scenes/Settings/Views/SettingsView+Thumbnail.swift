@@ -11,136 +11,94 @@ struct ThumbnailSettingsView: View {
     @Bindable var settings: UserSettings
 
     var body: some View {
-        Form {
-            SettingsSection(
-                title: Copy.settingsThumbnailModeTitle,
-                subtitle: Copy.settingsThumbnailModeSubtitle
-            ) {
-                PhotosSettingRow(
-                    title: Copy.settingsThumbnailModeTitle,
-                    description: nil
-                ) {
-                    Picker("", selection: $settings.appViewMode) {
-                        ForEach(ViewMode.allCases) { mode in
-                            Label(mode.label, systemImage: mode.icon).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel(Copy.settingsThumbnailModeTitle)
-                }
-            }
-
-            if !isGridMode {
-                Text(Copy.settingsGridOnlyNote)
-                    .font(Typography.caption)
-                    .foregroundStyle(Surface.textSecondary)
-            }
-
-            Group {
-            SettingsSection(
-                title: Copy.settingsThumbnailRowHeightTitle,
-                subtitle: Copy.settingsThumbnailRowHeightSubtitle
-            ) {
-                PhotosSettingRow(
+        SettingsPane {
+            SettingsGroup(title: Copy.settingsGroupThumbnails) {
+                SettingsRow(
                     title: Copy.settingsThumbnailRowHeightTitle,
-                    description: nil
+                    description: isGridMode
+                        ? Copy.settingsThumbnailRowHeightSubtitle
+                        : Copy.settingsGridOnlyNote,
+                    showsDivider: true
                 ) {
                     Picker("", selection: thumbnailDensity) {
                         ForEach(ThumbnailDensity.allCases) { density in
                             Text("\(density.label) \(Int(density.size))pt").tag(density)
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: SettingsLayoutMetrics.segmentedControlWidth)
+                    .pickerStyle(.menu)
                     .labelsHidden()
+                    .fixedSize()
+                    .disabled(!isGridMode)
                     .accessibilityLabel(Copy.settingsThumbnailRowHeightTitle)
+                    .accessibilityIdentifier("settingsThumbnailDensityPicker")
                     .accessibilityValue("\(Int(settings.thumbnailSize))pt")
                 }
-            }
 
-            SettingsSection(
-                title: Copy.settingsThumbnailSpacingTitle,
-                subtitle: Copy.settingsThumbnailSpacingSubtitle
-            ) {
-                PhotosSettingRow(
+                SettingsRow(
                     title: Copy.settingsThumbnailSpacingTitle,
-                    description: nil
+                    showsDivider: true
                 ) {
                     HStack(spacing: Spacing.sm) {
                         Slider(value: $settings.thumbnailSpacing, in: 2...16, step: 1)
                             .frame(width: SettingsLayoutMetrics.sliderWidth)
                             .accessibilityLabel(Copy.settingsThumbnailSpacingTitle)
                             .accessibilityValue("\(Int(settings.thumbnailSpacing))pt")
+                            .accessibilityIdentifier("settingsThumbnailSpacingSlider")
                         Text("\(Int(settings.thumbnailSpacing))pt")
                             .font(Typography.captionMono)
                             .foregroundStyle(Surface.textSecondary)
-                            .frame(width: 50, alignment: .trailing)
+                            .frame(width: 42, alignment: .trailing)
                     }
                 }
-            }
 
-            SettingsSection(
-                title: Copy.settingsThumbnailCornerRadiusTitle,
-                subtitle: Copy.settingsThumbnailCornerRadiusSubtitle
-            ) {
-                PhotosSettingRow(
+                SettingsRow(
                     title: Copy.settingsThumbnailCornerRadiusTitle,
-                    description: nil
+                    showsDivider: false
                 ) {
                     HStack(spacing: Spacing.sm) {
                         Slider(value: $settings.thumbnailCornerRadius, in: 0...16, step: 1)
                             .frame(width: SettingsLayoutMetrics.sliderWidth)
                             .accessibilityLabel(Copy.settingsThumbnailCornerRadiusTitle)
                             .accessibilityValue("\(Int(settings.thumbnailCornerRadius))pt")
+                            .accessibilityIdentifier("settingsThumbnailCornerRadiusSlider")
                         Text("\(Int(settings.thumbnailCornerRadius))pt")
                             .font(Typography.captionMono)
                             .foregroundStyle(Surface.textSecondary)
-                            .frame(width: 50, alignment: .trailing)
+                            .frame(width: 42, alignment: .trailing)
                     }
                 }
-            }
 
-            SettingsSection(
-                title: Copy.settingsThumbnailShowFilenameTitle,
-                subtitle: Copy.settingsThumbnailShowFilenameSubtitle
-            ) {
-                PhotosSettingRow(
+            }
+            .disabled(!isGridMode)
+
+            SettingsGroup(title: Copy.settingsGroupDisplay) {
+                SettingsRow(
                     title: Copy.settingsThumbnailShowFilenameTitle,
-                    description: nil
+                    showsDivider: true
                 ) {
                     Toggle("", isOn: $settings.showFilename)
                         .toggleStyle(.switch)
                         .labelsHidden()
                         .fixedSize()
                         .accessibilityLabel(Copy.settingsThumbnailShowFilenameTitle)
+                        .accessibilityIdentifier("settingsShowFilenameToggle")
                 }
-            }
 
-            SettingsSection(
-                title: Copy.settingsThumbnailShowFavoriteBadgeTitle,
-                subtitle: Copy.settingsThumbnailShowFavoriteBadgeSubtitle
-            ) {
-                PhotosSettingRow(
+                SettingsRow(
                     title: Copy.settingsThumbnailShowFavoriteBadgeTitle,
-                    description: nil
+                    showsDivider: true
                 ) {
                     Toggle("", isOn: $settings.showFavoriteBadge)
                         .toggleStyle(.switch)
                         .labelsHidden()
                         .fixedSize()
                         .accessibilityLabel(Copy.settingsThumbnailShowFavoriteBadgeTitle)
+                        .accessibilityIdentifier("settingsShowFavoriteBadgeToggle")
                 }
-            }
 
-            SettingsSection(
-                title: Copy.settingsThumbnailCacheQualityTitle,
-                subtitle: Copy.settingsThumbnailCacheQualitySubtitle
-            ) {
-                PhotosSettingRow(
+                SettingsRow(
                     title: Copy.settingsThumbnailCacheQualityTitle,
-                    description: nil
+                    showsDivider: false
                 ) {
                     Picker("", selection: $settings.thumbnailCacheQuality) {
                         ForEach(ThumbnailCacheQuality.allCases) { quality in
@@ -151,12 +109,11 @@ struct ThumbnailSettingsView: View {
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityLabel(Copy.settingsThumbnailCacheQualityTitle)
+                    .accessibilityIdentifier("settingsThumbnailCacheQualityPicker")
                 }
-            }
             }
             .disabled(!isGridMode)
         }
-        .formStyle(.grouped)
     }
 
     private var isGridMode: Bool {

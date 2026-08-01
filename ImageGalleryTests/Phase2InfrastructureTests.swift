@@ -69,11 +69,13 @@ struct Phase2InfrastructureTests {
             .init(filename: "a.jpg", outcome: .imported),
             .init(filename: "b.raw", outcome: .skipped),
             .init(filename: "c.jpg", outcome: .failed, reason: "broken"),
+            .init(filename: "d.jpg", outcome: .cancelled),
         ])
 
         #expect(report.importedCount == 1)
         #expect(report.skippedCount == 1)
         #expect(report.failedCount == 1)
+        #expect(report.cancelledCount == 1)
     }
 
     @Test func zoomAnchorRemainsStable() {

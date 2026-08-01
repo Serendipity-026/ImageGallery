@@ -29,6 +29,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     /// NP-003 / NP-102: entering the viewer must replace the library toolbar,
     /// rather than leaving grid, filter, sort, and search controls visible.
     func test_viewerReplacesLibraryToolbar() throws {
+        zoomMainWindowForToolbarProbe()
         let librarySearch = app.searchFields["libraryToolbarSearch"]
         let libraryViewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
         let libraryFilter = app.buttons["line.3.horizontal.decrease.circle"]
@@ -36,6 +37,8 @@ final class ImmersiveViewTest: BaseUITestCase {
         let viewerBack = app.buttons["viewerToolbarBack"]
         XCTAssertTrue(viewerBack.waitForExistence(timeout: 5),
                       "Viewer toolbar should preserve the native Back action")
+        XCTAssertTrue(app.descendants(matching: .any)["sidebar-allPhotos"].waitForExistence(timeout: 3),
+                      "Viewer should inherit the visible Library sidebar")
         XCTAssertFalse(app.descendants(matching: .any)["viewerToolbarContext"].exists,
                        "Viewer should not duplicate the window's date and position in a principal item")
         XCTAssertTrue(app.buttons["viewerToolbarShare"].waitForExistence(timeout: 3),
@@ -87,6 +90,10 @@ final class ImmersiveViewTest: BaseUITestCase {
         let noteEditor = app.textFields["photoInfoNoteEditor"]
         XCTAssertTrue(noteEditor.waitForExistence(timeout: 3),
                       "The Inspector should expose an editable, VoiceOver-addressable note field")
+        XCTAssertTrue(app.buttons["photoInfoRevealInFinder"].waitForExistence(timeout: 3),
+                      "The Inspector should expose a direct Finder action")
+        XCTAssertTrue(app.datePickers["photoCaptureDateEditor"].exists,
+                      "Capture date should have one editable source of truth")
         let note = "NP9021 ifz searchable note"
         noteEditor.click()
         noteEditor.typeText(note)
@@ -108,8 +115,11 @@ final class ImmersiveViewTest: BaseUITestCase {
         viewerBack.click()
         XCTAssertTrue(librarySearch.waitForExistence(timeout: 3),
                       "Returning from the viewer should restore the library toolbar")
+        XCTAssertTrue(app.descendants(matching: .any)["sidebar-allPhotos"].waitForExistence(timeout: 3),
+                      "Returning from the viewer should restore the prior Library sidebar state")
         XCTAssertTrue(libraryViewMode.waitForExistence(timeout: 3),
                       "Returning from the viewer should restore view-mode controls")
+        assertLibraryToolbarSemantics()
         librarySearch.click()
         librarySearch.typeText("NP9021")
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 3),
@@ -140,6 +150,136 @@ final class ImmersiveViewTest: BaseUITestCase {
                       "Returning should preserve the displayed photo selection")
         XCTAssertFalse(returnedValue.contains("当前查看照片"),
                        "Viewer history must not appear as a persistent photo state")
+    }
+
+    /// Returning must reveal the existing native collection rather than
+    /// rebuilding it at a default offset and scrolling the selection afterward.
+    func test_viewerReturnPreservesThumbnailFrame() throws {
+        let viewerBack = app.buttons["viewerToolbarBack"]
+        XCTAssertTrue(viewerBack.waitForExistence(timeout: 5))
+        viewerBack.click()
+
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 5))
+        let frameBeforeRoundTrip = cell.frame
+
+        cell.doubleClick()
+        XCTAssertTrue(viewerBack.waitForExistence(timeout: 5))
+        viewerBack.click()
+
+        let returnedCell = firstPhotoCell()
+        XCTAssertTrue(returnedCell.waitForExistence(timeout: 5))
+        XCTAssertEqual(returnedCell.frame.minX, frameBeforeRoundTrip.minX, accuracy: 1)
+        XCTAssertEqual(returnedCell.frame.minY, frameBeforeRoundTrip.minY, accuracy: 1)
+        XCTAssertEqual(returnedCell.frame.width, frameBeforeRoundTrip.width, accuracy: 1)
+        XCTAssertEqual(returnedCell.frame.height, frameBeforeRoundTrip.height, accuracy: 1)
+    }
+
+    func test_systemSidebarToggleWorksInViewer() throws {
+        XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
+        let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
+        XCTAssertTrue(
+            sidebar.waitForExistence(timeout: 3),
+            "Viewer should inherit the Library's visible sidebar"
+        )
+
+        let systemToggle = app.buttons.matching(
+            NSPredicate(
+                format: "label CONTAINS[c] %@ OR label CONTAINS %@",
+                "sidebar",
+                "边栏"
+            )
+        ).firstMatch
+        XCTAssertTrue(
+            systemToggle.waitForExistence(timeout: 3),
+            "Viewer should retain the system-generated sidebar toggle"
+        )
+
+        systemToggle.click()
+        XCTAssertTrue(
+            sidebar.waitForNonExistence(timeout: 3),
+            "The system-generated button should hide the sidebar in Viewer"
+        )
+
+        systemToggle.click()
+        XCTAssertTrue(
+            sidebar.waitForExistence(timeout: 3),
+            "The system-generated button should reveal the sidebar again"
+        )
+    }
+
+    func test_viewerInheritsHiddenLibrarySidebar() throws {
+        let viewerBack = app.buttons["viewerToolbarBack"]
+        XCTAssertTrue(viewerBack.waitForExistence(timeout: 5))
+        viewerBack.click()
+
+        let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 3))
+
+        let systemToggle = app.buttons.matching(
+            NSPredicate(
+                format: "label CONTAINS[c] %@ OR label CONTAINS %@",
+                "sidebar",
+                "边栏"
+            )
+        ).firstMatch
+        XCTAssertTrue(systemToggle.waitForExistence(timeout: 3))
+        systemToggle.click()
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 3))
+
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 3))
+        cell.doubleClick()
+
+        XCTAssertTrue(viewerBack.waitForExistence(timeout: 3))
+        XCTAssertFalse(
+            sidebar.exists,
+            "Viewer should inherit the Library's hidden sidebar"
+        )
+    }
+
+    /// NP-1001 / NP-1005: pressure the real AppKit toolbar replacement route.
+    /// Every return verifies the semantic identity that previously drifted
+    /// between Zoom, Favorite, and Share.
+    func test_libraryViewerToolbarRoundTripsPreserveAccessibilitySemantics() throws {
+        zoomMainWindowForToolbarProbe()
+        for transition in 1...20 {
+            XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 3),
+                          "Viewer should be ready for round trip \(transition)")
+            app.buttons["viewerToolbarBack"].click()
+
+            XCTAssertTrue(app.searchFields["libraryToolbarSearch"].waitForExistence(timeout: 3),
+                          "Library toolbar should return on round trip \(transition)")
+            assertLibraryToolbarSemantics()
+
+            firstPhotoCell().doubleClick()
+        }
+    }
+
+    private func assertLibraryToolbarSemantics() {
+        XCTAssertEqual(app.buttons["libraryToolbarZoomOut"].label, "缩小缩略图")
+        XCTAssertEqual(app.buttons["libraryToolbarZoomIn"].label, "放大缩略图")
+        XCTAssertEqual(app.buttons["libraryToolbarFavorite"].label, "收藏")
+        XCTAssertEqual(app.buttons["libraryToolbarShare"].label, "分享")
+        XCTAssertEqual(app.buttons["libraryToolbarDelete"].label, "移到最近删除")
+    }
+
+    /// The test-only auto-open route can create the Viewer before SwiftUI
+    /// applies the Library scene's default size. Zoom the existing native
+    /// window so this probe measures toolbar replacement, not AppKit overflow
+    /// behavior (covered separately by SidebarGridResizeTest).
+    private func zoomMainWindowForToolbarProbe() {
+        let window = app.windows["ImageGallery.MainWindow"]
+        XCTAssertTrue(window.waitForExistence(timeout: 3))
+        app.menuBars.menuBarItems["窗口"].click()
+        let zoom = app.menuItems["缩放"]
+        XCTAssertTrue(zoom.waitForExistence(timeout: 2))
+        zoom.click()
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in window.frame.width >= 1_200 },
+            object: window
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 3), .completed)
     }
 
     /// NP-406: keyboard, button, and trackpad-style navigation must update the

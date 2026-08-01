@@ -94,17 +94,20 @@ final class PhotoDetailViewModel {
 extension PhotoDetailViewModel {
     /// 上一张。
     func preparePreviousTransition() {
-        // User-driven navigation should use the full slide transition after the initial fade.
+        // Previous content enters from the leading edge while the current
+        // photo leaves toward the trailing edge.
         initialAppear = false
-        navTransitionEdge = .trailing
-        navTransitionRemovalEdge = .leading
+        navTransitionEdge = .leading
+        navTransitionRemovalEdge = .trailing
     }
 
     /// 下一张。
     func prepareNextTransition() {
+        // Next content enters from the trailing edge while the current photo
+        // leaves toward the leading edge.
         initialAppear = false
-        navTransitionEdge = .leading
-        navTransitionRemovalEdge = .trailing
+        navTransitionEdge = .trailing
+        navTransitionRemovalEdge = .leading
     }
 
     /// Inspector toggle

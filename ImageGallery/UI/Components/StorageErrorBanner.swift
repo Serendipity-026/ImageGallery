@@ -66,6 +66,5 @@ struct StorageErrorBanner: View {
                 .strokeBorder(.white.opacity(0.15), lineWidth: BorderWidth.hairline)
         )
         .padding(.horizontal, Spacing.lg)
-        .transition(.move(edge: .top).combined(with: .opacity))
     }
 }

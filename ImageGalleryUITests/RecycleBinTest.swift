@@ -19,21 +19,29 @@ final class RecycleBinTest: BaseUITestCase {
     func test_recycleBinRestore_viaSidebar() throws {
         let trashCell = moveFixturePhotoToRecycleBin()
 
-        XCTAssertTrue(app.buttons["recycleBinToolbarRestore"].waitForExistence(timeout: 3),
-                      "Recycle-bin toolbar should expose Restore")
-        XCTAssertTrue(app.buttons["recycleBinToolbarDelete"].exists,
-                      "Recycle-bin toolbar should expose permanent Delete")
         XCTAssertTrue(app.buttons["recycleBinToolbarEmpty"].exists,
-                      "Recycle-bin toolbar should expose Empty Trash")
+                      "Recently Deleted should expose Delete All while it contains photos")
+        XCTAssertFalse(app.buttons["recycleBinToolbarRestore"].exists,
+                       "Selection actions should stay hidden until a deleted photo is selected")
+        XCTAssertFalse(app.buttons["recycleBinToolbarDelete"].exists)
         XCTAssertFalse(app.searchFields["libraryToolbarSearch"].exists,
                        "Recycle-bin toolbar should not expose library search")
         XCTAssertFalse(app.descendants(matching: .any)["libraryToolbarViewMode"].exists,
                        "Recycle-bin toolbar should not expose library view-mode controls")
 
         trashCell.click()
+        XCTAssertTrue(app.buttons["recycleBinToolbarRestore"].waitForExistence(timeout: 3),
+                      "Selecting a deleted photo should expose Restore")
+        XCTAssertTrue(app.buttons["recycleBinToolbarDelete"].exists,
+                      "Selecting a deleted photo should expose permanent Delete")
         app.buttons["recycleBinToolbarRestore"].click()
         XCTAssertFalse(trashCell.waitForExistence(timeout: 3),
                        "Restore should remove the selected photo from the recycle bin")
+        XCTAssertTrue(app.staticTexts["最近删除中没有照片"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["recycleBinToolbarRestore"].exists)
+        XCTAssertFalse(app.buttons["recycleBinToolbarDelete"].exists)
+        XCTAssertFalse(app.buttons["recycleBinToolbarEmpty"].exists,
+                       "An empty Recently Deleted view should not keep unavailable actions in the toolbar")
         openAllPhotos()
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 3),
                       "Restore should return the photo to the library")

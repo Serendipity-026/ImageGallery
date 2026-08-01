@@ -13,13 +13,15 @@ struct ViewerToolbarActions {
     let resetZoom: () -> Void
     let actualSize: () -> Void
     let toggleInspector: () -> Void
+    let addToAlbum: (Folder) -> Void
 
     static func make(
         commandTokens: Binding<PhotoDetailCommandTokens>,
         dismiss: @escaping () -> Void,
         share: @escaping () -> Void,
         rotateLeft: @escaping () -> Void,
-        rotateRight: @escaping () -> Void
+        rotateRight: @escaping () -> Void,
+        addToAlbum: @escaping (Folder) -> Void = { _ in }
     ) -> Self {
         Self(
             dismiss: dismiss,
@@ -36,7 +38,8 @@ struct ViewerToolbarActions {
             zoomOut: { commandTokens.wrappedValue.zoomOut += 1 },
             resetZoom: { commandTokens.wrappedValue.resetZoom += 1 },
             actualSize: { commandTokens.wrappedValue.actualSize += 1 },
-            toggleInspector: { commandTokens.wrappedValue.toggleInspector += 1 }
+            toggleInspector: { commandTokens.wrappedValue.toggleInspector += 1 },
+            addToAlbum: addToAlbum
         )
     }
 }
@@ -60,6 +63,8 @@ struct ViewerToolbar: ToolbarContent {
     let actions: ViewerToolbarActions
     let context: ViewerToolbarContext
     let isEnabled: Bool
+    let albums: [Folder]
+    let isTriageSession: Bool
 
     var body: some ToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.back", placement: .navigation) {
@@ -185,6 +190,17 @@ struct ViewerToolbar: ToolbarContent {
                             Label(Copy.toolbarRatingClear, systemImage: "checkmark")
                         } else {
                             Text(Copy.toolbarRatingClear)
+                        }
+                    }
+                }
+                if isTriageSession, !albums.isEmpty {
+                    Menu(Copy.addToAlbum) {
+                        ForEach(albums) { album in
+                            Button {
+                                actions.addToAlbum(album)
+                            } label: {
+                                Label(album.name, systemImage: album.icon)
+                            }
                         }
                     }
                 }

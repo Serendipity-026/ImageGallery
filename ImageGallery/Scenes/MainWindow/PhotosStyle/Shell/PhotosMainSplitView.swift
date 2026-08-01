@@ -6,6 +6,7 @@ struct PhotosMainSplitView: View {
     let gridLayoutState: NativePhotoGridLayoutState
     @Binding var isDropTargeted: Bool
     @Binding var showSidebar: Bool
+    @Binding var isViewerSidebarPresented: Bool
 
     let folders: [Folder]
     let tags: [Tag]
@@ -15,8 +16,10 @@ struct PhotosMainSplitView: View {
     let onDrop: ([NSItemProvider]) -> Bool
     let onPhotoDoubleTap: (Photo) -> Void
 
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+
     var body: some View {
-        NavigationSplitView(columnVisibility: columnVisibility) {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             sidebar
                 .background {
                     GeometryReader { proxy in
@@ -55,22 +58,58 @@ struct PhotosMainSplitView: View {
                 maxHeight: .infinity
             )
         }
+        .onAppear {
+            if mode.contentMode == .viewer {
+                beginViewerSession()
+            } else {
+                synchronizeColumnVisibility(for: mode.contentMode)
+            }
+        }
+        .onChange(of: mode.contentMode) { _, contentMode in
+            if contentMode == .viewer {
+                beginViewerSession()
+            } else {
+                synchronizeColumnVisibility(for: contentMode)
+            }
+        }
+        .onChange(of: showSidebar) { _, isVisible in
+            guard mode.contentMode == .library else { return }
+            columnVisibility = isVisible ? .all : .detailOnly
+        }
+        .onChange(of: isViewerSidebarPresented) { _, isVisible in
+            guard mode.contentMode == .viewer else { return }
+            columnVisibility = isVisible ? .all : .detailOnly
+        }
+        .onChange(of: columnVisibility) { _, visibility in
+            let isVisible = visibility != .detailOnly
+            switch mode.contentMode {
+            case .viewer:
+                // The system-generated sidebar button writes directly to this
+                // native visibility state. Mirror it only for Viewer session
+                // bookkeeping; do not overwrite the Library preference.
+                isViewerSidebarPresented = isVisible
+            case .library:
+                showSidebar = isVisible
+                model.settings.showSidebar = isVisible
+            }
+        }
     }
 
-    private var columnVisibility: Binding<NavigationSplitViewVisibility> {
-        Binding(
-            get: { showSidebar ? .all : .detailOnly },
-            set: { visibility in
-                switch visibility {
-                case .detailOnly:
-                    showSidebar = false
-                    model.settings.showSidebar = false
-                default:
-                    showSidebar = true
-                    model.settings.showSidebar = true
-                }
-            }
+    private func synchronizeColumnVisibility(for contentMode: MainWindowContentMode) {
+        let shouldShow = ViewerSidebarPresentationPolicy.shouldShowSidebar(
+            contentMode: contentMode,
+            librarySidebarShown: showSidebar,
+            viewerSidebarPresented: isViewerSidebarPresented
         )
+        columnVisibility = shouldShow ? .all : .detailOnly
+    }
+
+    private func beginViewerSession() {
+        // Snapshot the Library state exactly once at the mode boundary. Keeping
+        // this write beside the native column update prevents competing
+        // onChange handlers from restoring the previous Viewer session.
+        isViewerSidebarPresented = showSidebar
+        columnVisibility = showSidebar ? .all : .detailOnly
     }
 
     private var sidebar: some View {
@@ -80,6 +119,7 @@ struct PhotosMainSplitView: View {
             folders: folders,
             tags: tags,
             smartFolders: smartFolders,
+            albumCount: { model.grid.inLibraryCount(for: $0) },
             onCreateAlbum: {
                 model.grid.newFolderName = ""
                 model.grid.showingNewFolderAlert = true
@@ -101,6 +141,30 @@ struct PhotosMainSplitView: View {
                 model.deleteTag(tag)
             }
         )
+    }
+}
+
+nonisolated enum ViewerSidebarPresentationPolicy {
+    static func shouldShowSidebar(
+        contentMode: MainWindowContentMode,
+        librarySidebarShown: Bool,
+        viewerSidebarPresented: Bool
+    ) -> Bool {
+        switch contentMode {
+        case .library:
+            return librarySidebarShown
+        case .viewer:
+            return viewerSidebarPresented
+        }
+    }
+
+    static func persistsVisibilityChanges(contentMode: MainWindowContentMode) -> Bool {
+        switch contentMode {
+        case .library:
+            return true
+        case .viewer:
+            return false
+        }
     }
 }
 

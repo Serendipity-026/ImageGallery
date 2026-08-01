@@ -17,7 +17,7 @@
 //   )
 //
 //  页面分层 (photoViewerCanvas ZStack 7 层):
-//   1. Color.black 全屏背景
+//   1. Surface.viewerCanvas 全屏背景
 //   2. ZoomablePhotoView (大图 + 手势)
 //   3. PhotoNavigationOverlay (左右 chevron)
 //   4. PhotoDetailToolbarView (顶部 macOS toolbar)
@@ -32,6 +32,8 @@ import SwiftUI
 /// 大图查看页主入口。
 struct PhotoDetailView: View {
     let photos: [Photo]
+    let metadataByPhotoID: [UUID: PhotoMetadata]
+    let albumNamesByPhotoID: [UUID: [String]]
     let commandTokens: PhotoDetailCommandTokens
     @Binding var isInspectorPresented: Bool
     @Binding var currentIndex: Int
@@ -43,15 +45,16 @@ struct PhotoDetailView: View {
     let onFavorite: (Photo) -> Void
     let onRating: (Photo, Int) -> Void
     let onUpdateNote: (Photo, String) -> Bool
+    let onUpdateCaptureDate: (Photo, Date) -> Bool
 
     @State private var viewModel: PhotoDetailViewModel
     @State private var isInspectorTextEditing = false
-    // Entry fade respects Reduce Motion.
-    @State private var entranceOpacity: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         photos: [Photo],
+        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
+        albumNamesByPhotoID: [UUID: [String]] = [:],
         commandTokens: PhotoDetailCommandTokens = PhotoDetailCommandTokens(),
         isInspectorPresented: Binding<Bool> = .constant(false),
         currentIndex: Binding<Int>,
@@ -62,9 +65,12 @@ struct PhotoDetailView: View {
         onError: @escaping (String) -> Void,
         onFavorite: @escaping (Photo) -> Void,
         onRating: @escaping (Photo, Int) -> Void,
-        onUpdateNote: @escaping (Photo, String) -> Bool
+        onUpdateNote: @escaping (Photo, String) -> Bool,
+        onUpdateCaptureDate: @escaping (Photo, Date) -> Bool = { _, _ in false }
     ) {
         self.photos = photos
+        self.metadataByPhotoID = metadataByPhotoID
+        self.albumNamesByPhotoID = albumNamesByPhotoID
         self.commandTokens = commandTokens
         self._isInspectorPresented = isInspectorPresented
         self._currentIndex = currentIndex
@@ -76,6 +82,7 @@ struct PhotoDetailView: View {
         self.onFavorite = onFavorite
         self.onRating = onRating
         self.onUpdateNote = onUpdateNote
+        self.onUpdateCaptureDate = onUpdateCaptureDate
         self._viewModel = State(initialValue: PhotoDetailViewModel(photos: photos))
     }
 
@@ -86,19 +93,8 @@ struct PhotoDetailView: View {
             // their own accessibility semantics.
             .accessibilityIdentifier("photoViewer")
             .navigationBarBackButtonHidden(true)
-            .opacity(entranceOpacity)
             .onAppear {
                 PerformanceSignposts.viewerPresented()
-                if AccessibilityDisplayPreferencePolicy.shouldReduceMotion(
-                    environmentValue: reduceMotion,
-                    sharedValue: reduceMotionOverride
-                ) {
-                    entranceOpacity = 1
-                } else {
-                    withAnimation(Animations.quick) {
-                        entranceOpacity = 1
-                    }
-                }
             }
             .onChange(of: commandTokens.favorite) { _, _ in
                 handleFavorite()
@@ -110,16 +106,16 @@ struct PhotoDetailView: View {
                 handleRevealInFinder()
             }
             .onChange(of: commandTokens.zoomIn) { _, _ in
-                viewModel.zoomIn()
+                performZoomAction { viewModel.zoomIn() }
             }
             .onChange(of: commandTokens.zoomOut) { _, _ in
-                viewModel.zoomOut()
+                performZoomAction { viewModel.zoomOut() }
             }
             .onChange(of: commandTokens.resetZoom) { _, _ in
-                viewModel.resetZoom()
+                performZoomAction { viewModel.resetZoom() }
             }
             .onChange(of: commandTokens.actualSize) { _, _ in
-                viewModel.actualSize()
+                performZoomAction { viewModel.actualSize() }
             }
             .onChange(of: commandTokens.toggleInspector) { _, _ in
                 viewModel.toggleInspector()
@@ -174,9 +170,9 @@ struct PhotoDetailView: View {
     /// Image canvas separated from the inspector split column.
     private var imageStack: some View {
         ZStack {
-            // 1. 当前 frame 黑色背景 — 适配 HStack 右侧宽度 (sidebar 展开时占右 80%, 隐藏时占 100%)
+            // 1. 当前 frame 的图库同款深灰背景 — 适配 HStack 右侧宽度
             //   不再 .ignoresSafeArea, 让父 ZStack/MainLayoutView 决定 safe area 处理
-            Color.black
+            Surface.viewerCanvas
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             // 2. 大图 + 手势 (占 current frame)
@@ -228,14 +224,15 @@ struct PhotoDetailView: View {
                         viewModel.isBottomVisible = hovering
                     }
             }
-            .animation(reduceMotion ? nil : Animations.standard, value: viewModel.isBottomVisible)
 
             // 7. 键盘焦点宿主
             PhotoDetailKeyboardHandler(
-                viewModel: viewModel,
                 isTextInputActive: isInspectorTextEditing,
                 onPrev: goPrev,
                 onNext: goNext,
+                onToggleZoom: {
+                    performZoomAction { viewModel.toggleZoomFitActualSize() }
+                },
                 onDismiss: onDismiss,
                 onDelete: handleDelete,
                 onFavorite: handleFavorite,
@@ -244,17 +241,13 @@ struct PhotoDetailView: View {
         }
         .contextMenu {
             Button {
-                withAnimation(reduceMotion ? nil : Animations.standard) {
-                    viewModel.resetZoom()
-                }
+                performZoomAction { viewModel.resetZoom() }
             } label: {
                 Label(Copy.zoomPopoverFit, systemImage: "arrow.up.left.and.down.right.magnifyingglass")
             }
 
             Button {
-                withAnimation(reduceMotion ? nil : Animations.standard) {
-                    viewModel.actualSize()
-                }
+                performZoomAction { viewModel.actualSize() }
             } label: {
                 Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
             }
@@ -262,17 +255,13 @@ struct PhotoDetailView: View {
             Divider()
 
             Button {
-                withAnimation(reduceMotion ? nil : Animations.standard) {
-                    viewModel.zoomIn()
-                }
+                performZoomAction { viewModel.zoomIn() }
             } label: {
                 Label(Copy.zoomPopoverZoomIn, systemImage: IconNames.plusMagnifyingglass)
             }
 
             Button {
-                withAnimation(reduceMotion ? nil : Animations.standard) {
-                    viewModel.zoomOut()
-                }
+                performZoomAction { viewModel.zoomOut() }
             } label: {
                 Label(Copy.zoomPopoverZoomOut, systemImage: IconNames.minusMagnifyingglass)
             }
@@ -316,8 +305,11 @@ struct PhotoDetailView: View {
             if viewModel.isInspectorOpen {
                 PhotoInfoInspectorView(
                     photo: viewModel.currentPhoto,
+                    metadata: viewModel.currentPhoto.flatMap { metadataByPhotoID[$0.id] },
+                    albumNames: viewModel.currentPhoto.flatMap { albumNamesByPhotoID[$0.id] } ?? [],
                     isEditingText: $isInspectorTextEditing,
                     onUpdateNote: onUpdateNote,
+                    onUpdateCaptureDate: onUpdateCaptureDate,
                     onClose: { viewModel.isInspectorOpen = false }
                 )
                 .frame(
@@ -335,7 +327,7 @@ struct PhotoDetailView: View {
 
     private func goPrev() {
         guard viewModel.canPrev else { return }
-        withAnimation(reduceMotion ? nil : Animations.quick) {
+        withAnimation(Animations.resolved(Animations.photoNavigation, reduceMotion: reduceMotion)) {
             viewModel.preparePreviousTransition()
             onPrevious()
         }
@@ -343,9 +335,15 @@ struct PhotoDetailView: View {
 
     private func goNext() {
         guard viewModel.canNext else { return }
-        withAnimation(reduceMotion ? nil : Animations.quick) {
+        withAnimation(Animations.resolved(Animations.photoNavigation, reduceMotion: reduceMotion)) {
             viewModel.prepareNextTransition()
             onNext()
+        }
+    }
+
+    private func performZoomAction(_ action: () -> Void) {
+        withAnimation(Animations.resolved(Animations.zoomSnap, reduceMotion: reduceMotion)) {
+            action()
         }
     }
 

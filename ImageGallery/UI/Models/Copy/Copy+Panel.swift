@@ -16,9 +16,9 @@ extension Copy {
     static let tagLabel = String(localized: "tagLabel", defaultValue: "标签")
     static let addTagHint = String(localized: "addTagHint", defaultValue: "点击 + 添加标签")
     static let deletePhotoConfirm = String(localized: "deletePhotoConfirm", defaultValue: "图片将从图库中移除，文件也会被永久删除。")
-    static let emptyRecycleBinConfirm = String(localized: "emptyRecycleBinConfirm", defaultValue: "回收站里的所有照片将被永久删除，无法恢复。")
-    static let emptyRecycleBinConfirmTitle = String(localized: "emptyRecycleBinConfirmTitle", defaultValue: "确定要清空回收站吗？")
-    static func recycleBinCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recycleBinCount", defaultValue: "回收站有 %lld 张"), count) }
+    static let emptyRecycleBinConfirm = String(localized: "emptyRecycleBinConfirm", defaultValue: "最近删除中的所有照片将被永久删除，无法恢复。")
+    static let emptyRecycleBinConfirmTitle = String(localized: "emptyRecycleBinConfirmTitle", defaultValue: "确定要永久删除所有照片吗？")
+    static func recycleBinCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recycleBinCount", defaultValue: "最近删除中有 %lld 张"), count) }
 
     // MARK: - 状态栏
     static func totalCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "totalCount", defaultValue: "%lld 张"), count) }
@@ -30,7 +30,7 @@ extension Copy {
     static let viewModeGrid = String(localized: "viewModeGrid", defaultValue: "网格")
     static let viewModeList = String(localized: "viewModeList", defaultValue: "列表")
     static let viewModeTimeline = String(localized: "viewModeTimeline", defaultValue: "时间线")
-    static let recycleBinSubtitle = String(localized: "recycleBinSubtitle", defaultValue: "删除的图片会先进入回收站，超过下面设置的天数后会被自动永久删除。")
+    static let recycleBinSubtitle = String(localized: "recycleBinSubtitle", defaultValue: "删除的图片会先进入最近删除，超过下面设置的天数后会被自动永久删除。")
     static func thumbnailSizeLabel(_ size: Int) -> String { String.localizedStringWithFormat(String(localized: "thumbnailSizeLabel", defaultValue: "%lld"), size) }
     // MARK: - 大图 Inspector 面板
     // PhotoInfoInspectorView 4 分组 + label

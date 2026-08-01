@@ -11,7 +11,7 @@ extension Copy {
     // MARK: - 空态 (含引导)
     static let emptyLibrary = String(localized: "emptyLibrary", defaultValue: "图库还是空的")
     static let emptyLibraryHint = String(localized: "emptyLibraryHint", defaultValue: "把图片拖到这里，或点击 ⌘O 导入")
-    static let emptyRecycleBin = String(localized: "emptyRecycleBin", defaultValue: "回收站是空的")
+    static let emptyRecycleBin = String(localized: "emptyRecycleBin", defaultValue: "最近删除中没有照片")
     static let selectAPhoto = String(localized: "selectAPhoto", defaultValue: "选择一张图片")
     static let selectAPhotoHint = String(localized: "selectAPhotoHint", defaultValue: "← → 切换 · ⌘+点击 多选 · ⌥+拖动 框选")
     static let thumbnailLoadFailed = String(localized: "thumbnailLoadFailed", defaultValue: "加载失败")

@@ -1,9 +1,16 @@
 import Foundation
 
 struct NativePhotoContextMenuAlbum: Equatable {
+    enum MembershipState: Equatable {
+        case none
+        case some
+        case all
+    }
+
     let id: UUID
     let name: String
     let iconName: String
+    let membershipState: MembershipState
 }
 
 @MainActor
@@ -17,7 +24,8 @@ struct NativePhotoContextMenuActions {
     let rotateSelectionLeft: () -> Void
     let rotateSelectionRight: () -> Void
     let shareSelection: () -> Void
-    let moveSelectionToAlbum: (UUID?) -> Void
+    let setSelectionAlbumMembership: (UUID, Bool) -> Void
+    let adjustCaptureDate: () -> Void
     let showInfo: (Photo) -> Void
     let revealSelectionInFinder: () -> Void
     let deleteSelection: () -> Void
@@ -32,7 +40,8 @@ struct NativePhotoContextMenuActions {
         rotateSelectionLeft: {},
         rotateSelectionRight: {},
         shareSelection: {},
-        moveSelectionToAlbum: { _ in },
+        setSelectionAlbumMembership: { _, _ in },
+        adjustCaptureDate: {},
         showInfo: { _ in },
         revealSelectionInFinder: {},
         deleteSelection: {}

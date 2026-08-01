@@ -29,13 +29,12 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case general       // 通用
     case library       // 图库
     case viewing       // 查看
-    case advanced      // 高级维护动作。
 
     var id: String { rawValue }
 
     static func normalized(rawValue: String) -> SettingsCategory {
         switch rawValue {
-        case "import":
+        case "import", "advanced":
             return .library
         case "thumbnail":
             return .viewing
@@ -49,7 +48,6 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .general:    return Copy.settingsCategoryGeneral
         case .library:    return Copy.settingsCategoryLibrary
         case .viewing:    return Copy.settingsCategoryViewing
-        case .advanced:   return Copy.settingsCategoryAdvanced
         @unknown default: return Copy.settingsCategoryGeneral
         }
     }
@@ -60,7 +58,6 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .general:    return Copy.settingsCategoryGeneralSubtitle
         case .library:    return Copy.settingsCategoryLibrarySubtitle
         case .viewing:    return Copy.settingsCategoryViewingSubtitle
-        case .advanced:   return Copy.settingsCategoryAdvancedSubtitle
         @unknown default: return Copy.settingsCategoryGeneralSubtitle
         }
     }
@@ -71,7 +68,6 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .general:    return "gearshape"              // 通用 — 齿轮
         case .library:    return "photo.stack"             // 图库 — 照片堆叠
         case .viewing:    return "rectangle.grid.3x3"      // 查看 — 3x3 网格
-        case .advanced:   return "wrench.and.screwdriver"  // 高级 — 扳手螺丝刀
         // 未来新增类别时保持通用图标兜底。
         @unknown default: return "gearshape"
         }

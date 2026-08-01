@@ -2,42 +2,239 @@
 //  SettingsView+Components+SettingRow.swift
 //  ImageGallery
 //
-//  Photos 风格 setting row.
-//  关联字段: Typography / Surface / Spacing
+//  Native macOS labeled setting row.
 //
 
 import SwiftUI
 
-struct PhotosSettingRow<Trailing: View>: View {
+struct SettingsActionLabel: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .foregroundStyle(.primary)
+    }
+}
+
+private struct SettingsPrimaryActionModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .tint(.primary)
+    }
+}
+
+private struct SettingsSecondaryActionModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .foregroundStyle(.primary)
+    }
+}
+
+extension View {
+    /// Uses native bordered emphasis while keeping action text aligned with the settings palette.
+    func settingsPrimaryActionStyle() -> some View {
+        modifier(SettingsPrimaryActionModifier())
+    }
+
+    /// Keeps secondary settings actions quiet without turning them into accent-colored links.
+    func settingsSecondaryActionStyle() -> some View {
+        modifier(SettingsSecondaryActionModifier())
+    }
+}
+
+struct SettingsPane<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: SettingsLayoutMetrics.groupSpacing) {
+                content()
+            }
+            .frame(width: SettingsLayoutMetrics.formWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.horizontal, SettingsLayoutMetrics.paneHorizontalPadding)
+            .padding(.top, SettingsLayoutMetrics.paneTopPadding)
+            .padding(.bottom, SettingsLayoutMetrics.paneBottomPadding)
+        }
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+}
+
+struct SettingsGroup<Content: View>: View {
+    let title: String?
+    @ViewBuilder let content: () -> Content
+
+    init(
+        title: String? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.title = title
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SettingsLayoutMetrics.groupTitleSpacing) {
+            if let title {
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, SettingsLayoutMetrics.groupTitleLeadingPadding)
+            }
+
+            VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
+                content()
+            }
+            .background {
+                RoundedRectangle(
+                    cornerRadius: SettingsLayoutMetrics.groupCornerRadius,
+                    style: .continuous
+                )
+                .fill(Color.primary.opacity(0.035))
+            }
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: SettingsLayoutMetrics.groupCornerRadius,
+                    style: .continuous
+                )
+                .stroke(Color.primary.opacity(0.085), lineWidth: 0.5)
+            }
+        }
+    }
+}
+
+struct SettingsRow<Trailing: View>: View {
     let title: String
     let description: String?
+    let showsDivider: Bool
     @ViewBuilder let trailing: () -> Trailing
 
     init(
         title: String,
         description: String? = nil,
+        showsDivider: Bool = true,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.title = title
         self.description = description
+        self.showsDivider = showsDivider
         self.trailing = trailing
     }
 
     var body: some View {
         HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(Typography.body)
+                    .font(.body)
                     .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 if let description {
                     Text(description)
-                        .font(Typography.caption)
-                        .foregroundStyle(Surface.textSecondary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
                 }
             }
-            Spacer(minLength: SettingsLayoutMetrics.labelToControlSpacing)
-            trailing()
+            .frame(width: SettingsLayoutMetrics.textColumnWidth, alignment: .leading)
+            .layoutPriority(1)
+
+            HStack(spacing: 8) {
+                trailing()
+            }
+            .frame(width: SettingsLayoutMetrics.controlColumnWidth, alignment: .trailing)
         }
+        .frame(minHeight: SettingsLayoutMetrics.mainRowMinHeight)
+        .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
+        .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
+        .overlay(alignment: .bottom) {
+            if showsDivider {
+                Divider()
+                    .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Full-width operation row for actions that are not preference values.
+struct SettingsActionRow<Content: View>: View {
+    let title: String
+    let description: String?
+    let showsDivider: Bool
+    @ViewBuilder let content: () -> Content
+
+    init(
+        title: String,
+        description: String? = nil,
+        showsDivider: Bool = false,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.title = title
+        self.description = description
+        self.showsDivider = showsDivider
+        self.content = content
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let description {
+                    Text(description)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
+                }
+            }
+            .frame(width: SettingsLayoutMetrics.textColumnWidth, alignment: .leading)
+            .layoutPriority(1)
+
+            HStack(spacing: 8) {
+                content()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .tint(.primary)
+            .frame(width: SettingsLayoutMetrics.controlColumnWidth, alignment: .trailing)
+        }
+        .frame(minHeight: SettingsLayoutMetrics.mainRowMinHeight)
+        .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
+        .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
+        .overlay(alignment: .bottom) {
+            if showsDivider {
+                Divider()
+                    .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+struct SettingsFooterActionRow<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Divider()
+
+            HStack {
+                Spacer()
+                content()
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        }
+        .padding(.top, 2)
     }
 }

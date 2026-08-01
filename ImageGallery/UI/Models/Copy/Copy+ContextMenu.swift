@@ -35,7 +35,7 @@ extension Copy {
     static let restoreSelected = String(localized: "restoreSelected", defaultValue: "恢复选中")
     static let permanentlyDeleteSelected = String(localized: "permanentlyDeleteSelected", defaultValue: "永久删除选中")
     /// "清空回收站"——区别于 Copy.empty = "清空" (按钮短名)
-    static let emptyRecycleBinAction = String(localized: "emptyRecycleBinAction", defaultValue: "清空回收站")
+    static let emptyRecycleBinAction = String(localized: "emptyRecycleBinAction", defaultValue: "全部删除")
     static let keepNewestPerGroup = String(localized: "keepNewestPerGroup", defaultValue: "保留每组最新")
     // MARK: - 详情面板错误 toast
     /// 文件重命名失败 (DetailView.renamePhoto 磁盘 moveItem 失败)

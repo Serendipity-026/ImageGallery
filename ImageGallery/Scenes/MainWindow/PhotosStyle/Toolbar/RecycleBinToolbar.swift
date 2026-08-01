@@ -14,31 +14,32 @@ struct RecycleBinToolbar: ToolbarContent {
     let actions: RecycleBinToolbarActions
 
     var body: some ToolbarContent {
-        ToolbarItem(id: "recycleBin.restore", placement: .primaryAction) {
-            Button(action: actions.restoreSelected) {
-                Label(Copy.restoreSelected, systemImage: IconNames.arrowUturnBackward)
+        if selectedCount > 0 {
+            ToolbarItem(id: "recycleBin.restore", placement: .primaryAction) {
+                Button(action: actions.restoreSelected) {
+                    Label(Copy.restoreSelected, systemImage: IconNames.arrowUturnBackward)
+                }
+                .photosToolbarButtonControl()
+                .accessibilityIdentifier("recycleBinToolbarRestore")
             }
-            .photosToolbarButtonControl()
-            .disabled(selectedCount == 0)
-            .accessibilityIdentifier("recycleBinToolbarRestore")
+
+            ToolbarItem(id: "recycleBin.delete", placement: .primaryAction) {
+                Button(role: .destructive, action: actions.permanentlyDeleteSelected) {
+                    Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
+                }
+                .photosToolbarButtonControl()
+                .accessibilityIdentifier("recycleBinToolbarDelete")
+            }
         }
 
-        ToolbarItem(id: "recycleBin.delete", placement: .primaryAction) {
-            Button(role: .destructive, action: actions.permanentlyDeleteSelected) {
-                Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
+        if trashedCount > 0 {
+            ToolbarItem(id: "recycleBin.empty", placement: .primaryAction) {
+                Button(role: .destructive, action: actions.requestEmptyTrash) {
+                    Label(Copy.emptyRecycleBinAction, systemImage: IconNames.trashSlash)
+                }
+                .photosToolbarButtonControl()
+                .accessibilityIdentifier("recycleBinToolbarEmpty")
             }
-            .photosToolbarButtonControl()
-            .disabled(selectedCount == 0)
-            .accessibilityIdentifier("recycleBinToolbarDelete")
-        }
-
-        ToolbarItem(id: "recycleBin.empty", placement: .primaryAction) {
-            Button(role: .destructive, action: actions.requestEmptyTrash) {
-                Label(Copy.emptyRecycleBinAction, systemImage: IconNames.trashSlash)
-            }
-            .photosToolbarButtonControl()
-            .disabled(trashedCount == 0)
-            .accessibilityIdentifier("recycleBinToolbarEmpty")
         }
     }
 }

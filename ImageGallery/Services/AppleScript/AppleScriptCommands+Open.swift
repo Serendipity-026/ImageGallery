@@ -51,12 +51,12 @@ nonisolated final class OpenCommand: NSScriptCommand {
 
         Logger.app.info("OpenCommand urls=\(urls.count) 个")
 
-        // 走现有 imagegallery:// URL scheme。
-        // 简化: 第 1 个 URL 走 open handler (单 photo)
+        // Persist a typed request for a window created after this command, and
+        // notify an already-open main window immediately.
         if let firstURL = urls.first {
-            let photoId = firstURL.absoluteString  // 用 URL 字符串当 id (查找时 match)
-            AppRuntimeEnvironment.userDefaults().set(photoId, forKey: "V6.95.53.pendingPhotoId")
-            Logger.app.info("OpenCommand set pendingPhotoId=\(photoId, privacy: .public)")
+            PendingPhotoOpenRequestStore.save(.managedFileURL(firstURL))
+            ExternalCommandBridge.post(.openManagedFile(firstURL))
+            Logger.app.info("OpenCommand queued managed file URL")
         }
         return urls
     }

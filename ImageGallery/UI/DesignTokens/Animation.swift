@@ -14,8 +14,8 @@ import SwiftUI
 //
 // 用法：
 // ```
-// .animation(Animations.standard, value: isHovered)
-// withAnimation(Animations.quick) { ... }
+// .animation(Animations.hoverFeedback, value: isHovered)
+// withAnimation(Animations.zoomSnap) { ... }
 // ```
 
 /// 全局减少动态效果标志——由 AppDelegate 在启动时从 NSWorkspace 读取并监听系统设置变化
@@ -40,23 +40,66 @@ extension Notification.Name {
 }
 
 enum Animations {
-    /// 按压反馈——macOS 原生按压几乎无动画，极短 50ms 避免闪烁
-    static var press: Animation? { reduceMotionOverride ? nil : .easeInOut(duration: 0.05) }
-    /// 快：150ms，多选 toggle、焦点切换、沉浸式淡入
-    static var quick: Animation? { reduceMotionOverride ? nil : .easeInOut(duration: 0.15) }
-    /// 标准 spring——hover、选中、Chrome 显示（macOS 系统默认弹簧曲线）
-    static var standard: Animation? { reduceMotionOverride ? nil : .interactiveSpring }
-    /// 中等 spring——视图模式切换、sidebar 显隐（同 standard，语义别名）
-    static var medium: Animation? { reduceMotionOverride ? nil : .interactiveSpring }
-    /// 弹性 spring：toast 弹出 / 选中 / sidebar 进出
-    static var interactive: Animation? { reduceMotionOverride ? nil : .spring(response: 0.35, dampingFraction: 0.85) }
-    /// 兼容别名, 旧代码用 springGentle 的地方仍能编译.
-    static var springGentle: Animation? { interactive }
-    /// 极快淡入 (100ms), 用于缩略图/图片加载完淡入.
-    static var fadeIn: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.1) }
+    /// Resolves an animation against both SwiftUI's environment value and the
+    /// shared AppKit accessibility preference mirrored by AppDelegate.
+    static func resolved(_ animation: Animation?, reduceMotion environmentValue: Bool) -> Animation? {
+        guard !AccessibilityDisplayPreferencePolicy.shouldReduceMotion(
+            environmentValue: environmentValue,
+            sharedValue: reduceMotionOverride
+        ) else {
+            return nil
+        }
+        return animation
+    }
 
-    /// Toolbar hover uses a faster spring to feel responsive under pointer movement.
-    static var toolbarHover: Animation? { reduceMotionOverride ? nil : .interactiveSpring(response: 0.10) }
-    /// Toolbar press is intentionally very short: immediate response with a soft finish.
-    static var toolbarPress: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.06) }
+    // MARK: Direct manipulation
+
+    /// Native button presses are nearly immediate and never scale the control.
+    static var press: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.05) }
+    /// Pointer hover should settle quickly without spring overshoot.
+    static var hoverFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.09) }
+    /// Selection and focus rings change without moving photo content.
+    static var selectionFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.12) }
+
+    // MARK: Content and chrome
+
+    /// Loaded image and viewer-content reveal.
+    static var imageReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.10) }
+    /// Short, restrained directional photo navigation.
+    static var photoNavigation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.15) }
+    /// Bottom counters and other transient viewer chrome.
+    static var chromeVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.14) }
+    /// Toasts and persistent status banners use a small translation with no bounce.
+    static var transientPresentation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.17) }
+    /// Empty-state content enters gently without an iOS-style pop.
+    static var emptyStateReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.16) }
+
+    // MARK: Spatial continuity
+
+    /// Zoom snaps are critically damped: spatial continuity without overshoot.
+    static var zoomSnap: Animation? {
+        reduceMotionOverride ? nil : .spring(response: 0.20, dampingFraction: 1.0, blendDuration: 0)
+    }
+
+    // MARK: Compatibility aliases
+
+    /// Compatibility aliases keep older call sites restrained while features
+    /// migrate to the semantic tokens above.
+    static var quick: Animation? { selectionFeedback }
+    static var standard: Animation? { chromeVisibility }
+    static var medium: Animation? { emptyStateReveal }
+    static var interactive: Animation? { transientPresentation }
+    static var springGentle: Animation? { transientPresentation }
+    static var fadeIn: Animation? { imageReveal }
+    static var toolbarHover: Animation? { hoverFeedback }
+    static var toolbarPress: Animation? { press }
+}
+
+enum MotionTransitions {
+    /// A short top-edge movement keeps transient status chrome spatially clear
+    /// without shifting the window's main layout.
+    static let topStatus = AnyTransition.asymmetric(
+        insertion: .opacity.combined(with: .offset(y: -8)),
+        removal: .opacity
+    )
 }

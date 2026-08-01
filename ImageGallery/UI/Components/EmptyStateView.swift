@@ -9,6 +9,7 @@ import SwiftUI
 
 struct EmptyStateView: View {
     @State var appeared = false
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     /// Visual intent for deriving icon tint and backdrop fill.
     nonisolated enum Style: Equatable, Sendable {

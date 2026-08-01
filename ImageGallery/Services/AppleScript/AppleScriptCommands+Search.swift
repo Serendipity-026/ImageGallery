@@ -5,13 +5,13 @@
 //  AppleScript `search` command.
 //  AppleScript: tell application "ImageGallery" to search "beach"
 //  行为: 设置 sidebar 搜索词 (model.grid.searchText)。
-//  桥接: 发 .appleScriptSearchRequested 通知，ContentView 接收。
+//  桥接: ExternalCommandBridge.search。
 //  search 接受空 string (clear search) 但不能 nil。
 //
 //  关联字段:
 //    - NSScriptCommand (AppKit) — SearchCommand 父类
-//    - appleScriptSearchRequested (Notification.Name, 主 file) — 桥接通知
-//    - ContentViewModel / ContentView 端 — 接收通知设 searchText
+//    - ExternalCommandBridge — 类型化跨框架请求
+//    - ContentViewModel.handleExternalCommand — 主窗口路由
 //
 
 import os
@@ -40,11 +40,7 @@ nonisolated final class SearchCommand: NSScriptCommand {
         }
 
         Logger.app.info("SearchCommand query=\(query, privacy: .public)")
-        NotificationCenter.default.post(
-            name: .appleScriptSearchRequested,
-            object: nil,
-            userInfo: ["query": query]
-        )
+        ExternalCommandBridge.post(.search(query))
         return query
     }
 }

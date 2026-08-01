@@ -12,6 +12,7 @@ struct PhotosSidebar: View {
     let folders: [Folder]
     let tags: [Tag]
     let smartFolders: [SmartFolder]
+    let albumCount: (UUID) -> Int
     let onCreateAlbum: () -> Void
     let onCreateTag: () -> Void
     let onRenameAlbum: (Folder) -> Void
@@ -26,6 +27,7 @@ struct PhotosSidebar: View {
                     .accessibilityIdentifier("sidebar-allPhotos")
                 row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
                 row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
+                    .accessibilityIdentifier("sidebar-duplicates")
                 row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
                 row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
                 row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
@@ -48,7 +50,7 @@ struct PhotosSidebar: View {
                 row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
 
                 ForEach(folders) { folder in
-                    row(folder.name, systemImage: "folder", count: PhotoStats.inLibraryCount(folder), tag: .folder(folder.id))
+                    row(folder.name, systemImage: "folder", count: albumCount(folder.id), tag: .folder(folder.id))
                         .contextMenu {
                             Button {
                                 onRenameAlbum(folder)

@@ -4,7 +4,7 @@
 //
 //  V6.147 (R-19 P2-9 启动: CrashReporter 0% 测试补): CrashReporter 静态 API 边界 5 @Test funcs
 //  范围: logDirectory() 路径 + install() 幂等性 (UserDefaults flag 防重挂)
-//  抽自 V6.64.2 (可用性 + UX): 崩溃日志捕获 — 监听 uncaught exception + POSIX signals
+//  崩溃日志仅捕获 uncaught Objective-C exception；fatal signals 交给 macOS。
 //  跟 V6.140 R-19 P0-#2 / V6.144 R-19 P2-7 / V6.146 R-19 P2-6 范式一致: @Suite struct + @Test func
 //  需 @MainActor + @Suite(.serialized) — install() 写 UserDefaults.standard flag, 跟 parallel test 共享 state
 //  不测 writeCrashLogFile (依赖全局 crashType/crashName/crashReason/crashStack 难注入) + revealLogsInFinder (@MainActor NSWorkspace 难 mock)
@@ -72,8 +72,7 @@ struct CrashReporterTests {
 
     @Test func install_calledMultipleTimes_doesNotCrash() {
         // V6.64.2: idempotent 行为 — 多次 install 不应 crash
-        //   之前 V6.64 之前 (无 install flag): NSSetUncaughtExceptionHandler 重复挂 + signal() 覆盖, 可能行为不稳
-        //   V6.64.2 加 UserDefaults flag 后: 第 2+ 次直接 return, 0 副作用
+        //   第 2+ 次直接 return，避免重复覆盖 exception handler。
         Self.clearInstallFlag()
         for _ in 0..<5 {
             CrashReporter.install()

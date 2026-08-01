@@ -10,7 +10,7 @@ struct NativePhotoContextMenuTests {
         var preparedPhotoID: UUID?
         let (item, photo) = makeItem(
             actions: actions(
-                albums: [.init(id: albumID, name: "旅行", iconName: "folder")],
+                albums: [.init(id: albumID, name: "旅行", iconName: "folder", membershipState: .all)],
                 prepareSelection: { preparedPhotoID = $0.id },
                 isSelectionFavorited: { true },
                 commonSelectionRating: { 3 }
@@ -24,6 +24,7 @@ struct NativePhotoContextMenuTests {
         #expect(menu.items.map(\.title).contains(Copy.contextMenuRotateSubmenu))
         #expect(menu.items.map(\.title).contains(Copy.contextMenuShare))
         #expect(menu.items.map(\.title).contains(Copy.addToAlbum))
+        #expect(menu.items.map(\.title).contains(Copy.adjustCaptureDate))
         #expect(menu.items.map(\.title).contains(Copy.contextMenuShowInfo))
         #expect(menu.items.map(\.title).contains(Copy.revealInFinder))
         #expect(menu.items.map(\.title).contains(Copy.delete))
@@ -33,20 +34,21 @@ struct NativePhotoContextMenuTests {
         #expect(ratingMenu.items.first(where: { $0.tag == 3 })?.state == .on)
 
         let albumMenu = try #require(menu.items.first(where: { $0.title == Copy.addToAlbum })?.submenu)
-        #expect(albumMenu.items.map(\.title).contains(Copy.removeFromFolder))
-        #expect(albumMenu.items.map(\.title).contains("旅行"))
+        let travelItem = try #require(albumMenu.items.first(where: { $0.title == "旅行" }))
+        #expect(travelItem.state == .on)
     }
 
     @Test func menuItemsDispatchThroughSharedActionClosures() throws {
         let albumID = UUID()
         var events: [String] = []
         let (item, _) = makeItem(actions: actions(
-            albums: [.init(id: albumID, name: "旅行", iconName: "folder")],
+            albums: [.init(id: albumID, name: "旅行", iconName: "folder", membershipState: .none)],
             favoriteSelection: { events.append("favorite") },
             setSelectionRating: { events.append("rating:\($0)") },
             rotateSelectionLeft: { events.append("left") },
             shareSelection: { events.append("share") },
-            moveSelectionToAlbum: { events.append("album:\($0?.uuidString ?? "nil")") },
+            setSelectionAlbumMembership: { events.append("album:\($0.uuidString):\($1)") },
+            adjustCaptureDate: { events.append("date") },
             showInfo: { _ in events.append("info") },
             revealSelectionInFinder: { events.append("finder") },
             deleteSelection: { events.append("delete") }
@@ -58,12 +60,13 @@ struct NativePhotoContextMenuTests {
         perform(menu.items.first { $0.title == Copy.contextMenuRotateSubmenu }?.submenu?.items.first)
         perform(menu.items.first { $0.title == Copy.contextMenuShare })
         perform(menu.items.first { $0.title == Copy.addToAlbum }?.submenu?.items.first { $0.title == "旅行" })
+        perform(menu.items.first { $0.title == Copy.adjustCaptureDate })
         perform(menu.items.first { $0.title == Copy.contextMenuShowInfo })
         perform(menu.items.first { $0.title == Copy.revealInFinder })
         perform(menu.items.first { $0.title == Copy.delete })
 
         #expect(events == [
-            "favorite", "rating:4", "left", "share", "album:\(albumID.uuidString)", "info", "finder", "delete",
+            "favorite", "rating:4", "left", "share", "album:\(albumID.uuidString):true", "date", "info", "finder", "delete",
         ])
     }
 
@@ -109,7 +112,8 @@ struct NativePhotoContextMenuTests {
         rotateSelectionLeft: @escaping () -> Void = {},
         rotateSelectionRight: @escaping () -> Void = {},
         shareSelection: @escaping () -> Void = {},
-        moveSelectionToAlbum: @escaping (UUID?) -> Void = { _ in },
+        setSelectionAlbumMembership: @escaping (UUID, Bool) -> Void = { _, _ in },
+        adjustCaptureDate: @escaping () -> Void = {},
         showInfo: @escaping (Photo) -> Void = { _ in },
         revealSelectionInFinder: @escaping () -> Void = {},
         deleteSelection: @escaping () -> Void = {}
@@ -124,7 +128,8 @@ struct NativePhotoContextMenuTests {
             rotateSelectionLeft: rotateSelectionLeft,
             rotateSelectionRight: rotateSelectionRight,
             shareSelection: shareSelection,
-            moveSelectionToAlbum: moveSelectionToAlbum,
+            setSelectionAlbumMembership: setSelectionAlbumMembership,
+            adjustCaptureDate: adjustCaptureDate,
             showInfo: showInfo,
             revealSelectionInFinder: revealSelectionInFinder,
             deleteSelection: deleteSelection

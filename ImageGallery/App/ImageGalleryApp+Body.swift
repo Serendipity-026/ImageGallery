@@ -33,6 +33,19 @@ extension ImageGalleryApp {
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
                 }
+                .alert(
+                    Copy.settingsBackupTitle,
+                    isPresented: Binding(
+                        get: { startupRestoreReport != nil },
+                        set: { if !$0 { startupRestoreReport = nil } }
+                    )
+                ) {
+                    Button(Copy.ok) { startupRestoreReport = nil }
+                } message: {
+                    if let report = startupRestoreReport {
+                        Text(report.restored ? Copy.settingsRestoreComplete : report.message)
+                    }
+                }
                 .appPresentationEnvironment(settings: sharedSettings, launchLanguage: launchLanguage)
                 // 启动时 resolve 一次 bookmark，缓存 path 给 SettingsView 显示。
                 .task {
@@ -46,21 +59,26 @@ extension ImageGalleryApp {
         .defaultSize(width: 1280, height: 800)
         .defaultLaunchBehavior(.presented)
         .windowResizability(.contentMinSize)
-        // Keep the primary navigation window on SwiftUI's default restoration
-        // policy so macOS can restore its frame and scene identity according to
-        // the user's system setting. Transient view state is persisted separately.
+        // Explicitly retain native restoration for the primary window. macOS
+        // remembers the last valid size, position, and display according to the
+        // user's system restoration preference; the default size remains the
+        // fallback for a first launch or an unavailable display.
+        .restorationBehavior(.automatic)
         // Keep scene-level SwiftUI toolbar styling disabled. When the toolbar
         // returns, it should be owned by an AppKit window controller.
         .modelContainer(modelContainer)
         // macOS 标准 Settings scene，使用与主窗口和菜单相同的 sharedSettings 实例。
         Settings {
-            SettingsView(settings: sharedSettings)
+            SettingsView(settings: sharedSettings, modelContainer: modelContainer)
                 .appPresentationEnvironment(settings: sharedSettings, launchLanguage: launchLanguage)
                 .registersSettingsWindowIdentity()
         }
         // Settings is a transient utility scene: it has its own identity and
         // sizing, never launches or restores as the primary navigation window.
-        .defaultSize(width: 640, height: 520)
+        .defaultSize(
+            width: SettingsLayoutMetrics.contentWidth,
+            height: SettingsLayoutMetrics.contentHeight
+        )
         .restorationBehavior(.disabled)
         .windowResizability(.contentMinSize)
         .commands {

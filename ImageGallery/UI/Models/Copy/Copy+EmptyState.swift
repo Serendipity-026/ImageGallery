@@ -49,7 +49,7 @@ extension Copy {
     /// 关闭按钮 tooltip
     static let immersiveCloseHelp = String(localized: "immersiveCloseHelp", defaultValue: "关闭 (Esc)")
     // Empty trash help tooltip.
-    static let emptyRecycleBinHelp = String(localized: "emptyRecycleBinHelp", defaultValue: "永久删除回收站里所有照片（无法恢复）")
+    static let emptyRecycleBinHelp = String(localized: "emptyRecycleBinHelp", defaultValue: "永久删除最近删除中的所有照片（无法恢复）")
     /// 空状态标题——按 empty 场景分类
     static let emptyNoMatchFilter = String(localized: "emptyNoMatchFilter", defaultValue: "当前筛选下没有匹配的照片")
     static let emptyNoMatchSearch = String(localized: "emptyNoMatchSearch", defaultValue: "未找到与此搜索匹配的照片")
