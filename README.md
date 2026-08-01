@@ -134,6 +134,7 @@ ImageGallery/
 ## 文档入口
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md)：当前生产架构。
+- [`docs/design/PROJECT-DESIGN-BOOK-2026-08-01.md`](docs/design/PROJECT-DESIGN-BOOK-2026-08-01.md)：项目设计总册；产品定位、体验原则、信息架构、数据边界与能力地图。
 - [`TESTING.md`](TESTING.md)：测试分层、隔离和常用命令。
 - [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)：当前排障流程。
 - [`docs/ROADMAP.md`](docs/ROADMAP.md)：路线入口，任务状态跳转到主计划。
