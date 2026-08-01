@@ -1,0 +1,110 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "5EABDE9B-0ADA-4E47-AE93-10682A3C59FC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "10-reduce-motion_0_9ABEE9B1-9BD1-4614-8E9E-A2920B8E718C.png",
+        "timestamp" : 1785333720.601
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "4191D562-6F1C-42B2-9915-0BFFE5E352EF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "09-increase-contrast_0_C4150127-2C01-437D-9E37-CBB499DDCC25.png",
+        "timestamp" : 1785333712.392
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "63518E6F-3C75-4615-B422-D9339E851C0C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "08-dark-aqua_0_694BD438-D597-4F36-84C1-435AD17456EC.png",
+        "timestamp" : 1785333706.338
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "2067F125-0926-4AF8-B14D-0EAAE71040B9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "07-aqua_0_23E4B56F-B4BB-4086-BD84-39BA9CE19AB0.png",
+        "timestamp" : 1785333701.99
+      }
+    ],
+    "testIdentifier" : "Phase6AppearanceBaselineTest/test_captureAppearanceAndAccessibilityMatrix()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/Phase6AppearanceBaselineTest/test_captureAppearanceAndAccessibilityMatrix"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "810BA23D-0D74-4ABD-8F68-15C8C4A4DF89.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "04-viewer-inspector_0_72520F5C-0BA8-4251-BBF1-8D5744384A9E.png",
+        "timestamp" : 1785333729.684
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "41CA6D0A-FC87-493D-BD3B-6A3BD05433D3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "03-viewer_0_D8491269-FBF6-47C8-BC5C-39178B465919.png",
+        "timestamp" : 1785333726.717
+      }
+    ],
+    "testIdentifier" : "ViewerVisualBaselineScreenshotTest/test_captureViewerBaselineMatrix()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/ViewerVisualBaselineScreenshotTest/test_captureViewerBaselineMatrix"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "FCB95AC1-E5DA-4020-A9B7-42735F38365B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "06-recently-deleted_0_F5248873-F078-4F37-966B-443DCA29CAF1.png",
+        "timestamp" : 1785333742.331
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "9E0451B9-FD7E-418B-8EBD-32F0D9455122.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "05-settings_0_F0761C64-AA66-48C3-BC37-9068DE332425.png",
+        "timestamp" : 1785333738.269
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "F60080BC-E640-4FDC-BC39-8C0DE61144E8.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "02-library-selection_0_333B60FF-F3F5-4A79-932B-493D3275B3D5.png",
+        "timestamp" : 1785333734.985
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "C2FDD580-8FD8-418C-8F4E-D7B42522622E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01-library-default_0_1849F3C7-0EB2-4D0A-B858-BBE4EDE00184.png",
+        "timestamp" : 1785333734.308
+      }
+    ],
+    "testIdentifier" : "VisualBaselineScreenshotTest/test_capturePhase6BaselineMatrix()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/VisualBaselineScreenshotTest/test_capturePhase6BaselineMatrix"
+  }
+]

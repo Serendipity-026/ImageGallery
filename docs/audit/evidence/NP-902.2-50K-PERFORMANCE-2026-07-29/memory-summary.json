@@ -1,0 +1,15 @@
+{
+  "photo_count": 50000,
+  "activity_monitor_physical_footprint": {
+    "sample_count": 11,
+    "minimum_bytes": 560924160,
+    "mean_bytes": 566280239,
+    "maximum_bytes": 589710848
+  },
+  "resident_set_size": {
+    "sample_count": 82,
+    "minimum_bytes": 930676736,
+    "mean_bytes": 938245944,
+    "maximum_bytes": 939884544
+  }
+}

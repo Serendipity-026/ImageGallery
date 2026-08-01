@@ -1,0 +1,89 @@
+{
+  "diskThumbnailCache" : {
+    "hits" : 54,
+    "misses" : 0,
+    "trimmedBytes" : 0,
+    "writes" : 0
+  },
+  "events" : {
+    "MainWindowPresented" : 1
+  },
+  "intervals" : {
+    "DiskThumbnailRead" : {
+      "count" : 54,
+      "maximumNanoseconds" : 2633416,
+      "meanNanoseconds" : 797415,
+      "minimumNanoseconds" : 428208,
+      "totalNanoseconds" : 43060416
+    },
+    "ExternalFileAvailabilityFetch" : {
+      "count" : 1,
+      "maximumNanoseconds" : 1731827250,
+      "meanNanoseconds" : 1731827250,
+      "minimumNanoseconds" : 1731827250,
+      "totalNanoseconds" : 1731827250
+    },
+    "ExternalFileAvailabilityScan" : {
+      "count" : 1,
+      "maximumNanoseconds" : 1188244333,
+      "meanNanoseconds" : 1188244333,
+      "minimumNanoseconds" : 1188244333,
+      "totalNanoseconds" : 1188244333
+    },
+    "GridDataMapBuild" : {
+      "count" : 2,
+      "maximumNanoseconds" : 53594750,
+      "meanNanoseconds" : 26798020,
+      "minimumNanoseconds" : 1291,
+      "totalNanoseconds" : 53596041
+    },
+    "GridSnapshotApply" : {
+      "count" : 1,
+      "maximumNanoseconds" : 5703417,
+      "meanNanoseconds" : 5703417,
+      "minimumNanoseconds" : 5703417,
+      "totalNanoseconds" : 5703417
+    },
+    "GridSnapshotSync" : {
+      "count" : 1,
+      "maximumNanoseconds" : 191366458,
+      "meanNanoseconds" : 191366458,
+      "minimumNanoseconds" : 191366458,
+      "totalNanoseconds" : 191366458
+    },
+    "PhotoIdentitySnapshotBuild" : {
+      "count" : 6,
+      "maximumNanoseconds" : 2400750,
+      "meanNanoseconds" : 2316472,
+      "minimumNanoseconds" : 2250542,
+      "totalNanoseconds" : 13898833
+    },
+    "PhotoMetadataSnapshotBuild" : {
+      "count" : 1,
+      "maximumNanoseconds" : 191341000,
+      "meanNanoseconds" : 191341000,
+      "minimumNanoseconds" : 191341000,
+      "totalNanoseconds" : 191341000
+    },
+    "StartupRecyclePurge" : {
+      "count" : 1,
+      "maximumNanoseconds" : 5452250,
+      "meanNanoseconds" : 5452250,
+      "minimumNanoseconds" : 5452250,
+      "totalNanoseconds" : 5452250
+    },
+    "VisiblePhotoDerivation" : {
+      "count" : 2,
+      "maximumNanoseconds" : 81483125,
+      "meanNanoseconds" : 40749187,
+      "minimumNanoseconds" : 15250,
+      "totalNanoseconds" : 81498375
+    }
+  },
+  "memoryThumbnailCache" : {
+    "evictions" : 0,
+    "hits" : 0,
+    "misses" : 108
+  },
+  "schemaVersion" : 1
+}

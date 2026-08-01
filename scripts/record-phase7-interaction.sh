@@ -78,14 +78,10 @@ env -i \
   >"/private/tmp/ImageGallery-Phase7-$COUNT-$SCENARIO.log" 2>&1 &
 APP_PID=$!
 TRACE_PID=""
-NOTIFY_PID=""
 
 cleanup() {
   if [[ -n "$TRACE_PID" ]] && kill -0 "$TRACE_PID" 2>/dev/null; then
     kill "$TRACE_PID" 2>/dev/null || true
-  fi
-  if [[ -n "$NOTIFY_PID" ]] && kill -0 "$NOTIFY_PID" 2>/dev/null; then
-    kill "$NOTIFY_PID" 2>/dev/null || true
   fi
   if kill -0 "$APP_PID" 2>/dev/null; then
     kill "$APP_PID" 2>/dev/null || true
@@ -111,31 +107,17 @@ else
   sleep 8
 fi
 
-TRACE_NOTIFICATION="com.iridescent.ImageGallery.phase7.$APP_PID.$TRACE_LABEL.$SCENARIO"
-/usr/bin/notifyutil -w "$TRACE_NOTIFICATION" >/dev/null &
-NOTIFY_PID=$!
 xcrun xctrace record --quiet --no-prompt \
   --template 'Time Profiler' \
   --time-limit 20s \
   --output "$TRACE" \
-  --notify-tracing-started "$TRACE_NOTIFICATION" \
   --attach "$APP_PID" &
 TRACE_PID=$!
-for _ in {1..300}; do
-  kill -0 "$NOTIFY_PID" 2>/dev/null || break
-  kill -0 "$TRACE_PID" 2>/dev/null || {
-    echo "xctrace exited before reporting tracing started"
-    exit 8
-  }
-  sleep 0.1
-done
-if kill -0 "$NOTIFY_PID" 2>/dev/null; then
-  echo "Timed out waiting for xctrace tracing-started notification"
+sleep 3
+if ! kill -0 "$TRACE_PID" 2>/dev/null; then
+  echo "xctrace exited before the interaction window"
   exit 8
 fi
-wait "$NOTIFY_PID"
-NOTIFY_PID=""
-sleep 1
 
 if [[ "$SCENARIO" == "thumbnail-cold" ]]; then
   osascript "$PROJECT_ROOT/scripts/phase7-interaction.applescript" scroll

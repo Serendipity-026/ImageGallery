@@ -1,0 +1,45 @@
+{
+  "photoCount": 50000,
+  "sampleCount": 3,
+  "minimumSampleCount": 3,
+  "advisory": false,
+  "passed": true,
+  "issues": [],
+  "metrics": {
+    "photoIdentitySnapshotTotal": {
+      "medianMilliseconds": 13.76,
+      "relativeLimitMilliseconds": 98.388,
+      "sampleMaximumMilliseconds": 13.899,
+      "absoluteLimitMilliseconds": 120,
+      "passed": true
+    },
+    "gridDataMapBuildTotal": {
+      "medianMilliseconds": 53.596,
+      "relativeLimitMilliseconds": 69.103,
+      "sampleMaximumMilliseconds": 53.862,
+      "absoluteLimitMilliseconds": 80,
+      "passed": true
+    },
+    "visiblePhotoDerivationMaximum": {
+      "medianMilliseconds": 81.483,
+      "relativeLimitMilliseconds": 111.151,
+      "sampleMaximumMilliseconds": 82.252,
+      "absoluteLimitMilliseconds": 130,
+      "passed": true
+    },
+    "externalFileAvailabilityFetchTotal": {
+      "medianMilliseconds": 1731.827,
+      "relativeLimitMilliseconds": 2242.49,
+      "sampleMaximumMilliseconds": 1794.619,
+      "absoluteLimitMilliseconds": 2600,
+      "passed": true
+    },
+    "externalFileAvailabilityScanTotal": {
+      "medianMilliseconds": 1188.697,
+      "relativeLimitMilliseconds": 1543.031,
+      "sampleMaximumMilliseconds": 1193.69,
+      "absoluteLimitMilliseconds": 1800,
+      "passed": true
+    }
+  }
+}
