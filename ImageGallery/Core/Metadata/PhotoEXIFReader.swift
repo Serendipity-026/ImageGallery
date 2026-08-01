@@ -47,11 +47,21 @@ nonisolated struct PhotoEXIF: Equatable, Sendable {
     var iso: String?
     var takenAt: String?
 
+    // Typed/raw values persisted by V3. Presentation strings above remain for
+    // compatibility with the existing Inspector while it transitions to the
+    // persistent metadata truth source.
+    var focalLengthMM: Double?
+    var apertureFNumber: Double?
+    var exposureSeconds: Double?
+    var isoValue: Int?
+    var originalDateTimeText: String?
+    var originalTimeZoneOffsetText: String?
+
     /// Whether any EXIF field is available for rendering.
     var isEmpty: Bool {
         camera == nil && lens == nil && focalLength == nil
             && aperture == nil && shutterSpeed == nil && iso == nil
-            && takenAt == nil
+            && takenAt == nil && originalDateTimeText == nil
     }
 }
 
@@ -145,29 +155,36 @@ nonisolated enum PhotoEXIFReader {
 
         // Focal length: EXIF 给 Double (mm), 显示 "70mm"
         if let focal = exifDict[keyFocalLength] as? Double, focal > 0 {
+            exif.focalLengthMM = focal
             exif.focalLength = formatFocalLength(focal)
         }
 
         // Aperture: EXIF 给 Double (f-number), 显示 "f/2.8"
         if let fNumber = exifDict[keyFNumber] as? Double, fNumber > 0 {
+            exif.apertureFNumber = fNumber
             exif.aperture = formatAperture(fNumber)
         }
 
         // Shutter: EXIF 给 Double (秒), 显示 "1/200s"
         if let exposure = exifDict[keyExposureTime] as? Double, exposure > 0 {
+            exif.exposureSeconds = exposure
             exif.shutterSpeed = formatShutterSpeed(exposure)
         }
 
         // ISO: EXIF 给 [Int] (多 ISO), 取第一个
         if let isoArray = exifDict[keyISOSpeedRatings] as? [Int], let first = isoArray.first, first > 0 {
+            exif.isoValue = first
             exif.iso = "ISO \(first)"
         } else if let isoSingle = exifDict[keyISOSpeedRatings] as? Int, isoSingle > 0 {
+            exif.isoValue = isoSingle
             exif.iso = "ISO \(isoSingle)"
         }
 
         // DateTimeOriginal + OffsetTimeOriginal
         if let dateTimeOriginal = trimNonEmpty(exifDict[keyDateTimeOriginal]) {
             let offset = trimNonEmpty(exifDict[keyOffsetTimeOriginal])
+            exif.originalDateTimeText = dateTimeOriginal
+            exif.originalTimeZoneOffsetText = offset
             exif.takenAt = formatDateTime(dateTimeOriginal, offset: offset)
         }
 

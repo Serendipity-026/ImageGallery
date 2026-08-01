@@ -25,7 +25,32 @@ extension View {
                 showingSheet: configuration.showingNewSmartFolder,
                 pendingFilter: configuration.pendingSmartFolderFilter
             )
+            .captureDateEditorSheet(
+                model: configuration.model,
+                showingSheet: configuration.showingCaptureDateEditor
+            )
             .shareSheet(model: configuration.model)
+    }
+}
+
+extension View {
+    @MainActor
+    func captureDateEditorSheet(
+        model: ContentViewModel,
+        showingSheet: Binding<Bool>
+    ) -> some View {
+        sheet(isPresented: showingSheet) {
+            CaptureDateEditorSheet(
+                count: model.grid.selectedPhotosInVisible.count,
+                initialDate: model.grid.captureDateDraft,
+                onApply: { date in
+                    _ = model.grid.updateCaptureDate(
+                        for: model.grid.selectedPhotosInVisible,
+                        to: date
+                    )
+                }
+            )
+        }
     }
 }
 

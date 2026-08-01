@@ -14,7 +14,7 @@ extension PhotoStats {
     /// - 返回：[[Photo]]，每组内按 importedAt 降序（最新优先）
     /// - fileHash == nil 的照片跳过（无法判断重复）
     static func duplicateGroups(in photos: [Photo]) -> [[Photo]] {
-        let groups = Dictionary(grouping: photos) { $0.fileHash }
+        let groups = Dictionary(grouping: photos.filter { !$0.isInTrash }) { $0.fileHash }
         return groups
             .compactMap { (hash, photos) -> [Photo]? in
                 guard hash != nil, photos.count >= 2 else { return nil }
@@ -26,7 +26,7 @@ extension PhotoStats {
     /// 每组按 importedAt 降序，保留最新 1 张，其余为可清理列表。
     /// 单张 (count<2) / nil fileHash: 跳过。
     static func duplicatesToPurge(in photos: [Photo]) -> [Photo] {
-        let groups = Dictionary(grouping: photos) { $0.fileHash }
+        let groups = Dictionary(grouping: photos.filter { !$0.isInTrash }) { $0.fileHash }
         return groups
             .compactMap { (hash, photos) -> [Photo]? in
                 guard hash != nil, photos.count >= 2 else { return nil }

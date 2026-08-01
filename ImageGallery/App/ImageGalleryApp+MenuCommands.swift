@@ -103,20 +103,19 @@ struct AddToAlbumMenuItems: View {
 
     var body: some View {
         Menu {
-            Button {
-                actions?.addToAlbum(nil)
-            } label: {
-                Label(Copy.removeFromFolder, systemImage: IconNames.tray)
-            }
-            .disabled(actions?.canAddToAlbum != true)
-
             if let items = actions?.albumMenuItems, !items.isEmpty {
-                Divider()
                 ForEach(items) { item in
                     Button {
-                        actions?.addToAlbum(item.id)
+                        actions?.setAlbumMembership(item.id, item.membershipState != .all)
                     } label: {
-                        Label(item.name, systemImage: item.iconName)
+                        switch item.membershipState {
+                        case .none:
+                            Label(item.name, systemImage: item.iconName)
+                        case .some:
+                            Label(item.name, systemImage: "minus")
+                        case .all:
+                            Label(item.name, systemImage: "checkmark")
+                        }
                     }
                     .disabled(actions?.canAddToAlbum != true)
                 }

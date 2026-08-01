@@ -77,8 +77,11 @@ extension ImageImporter {
             let width: Int
             let height: Int
             let fileHash: String?
+            let fileCreatedAt: Date?
+            let exif: PhotoEXIF
         }
         let supportedExts = supportedExtensions  // capture for detached closure
+        let shouldReadEXIF = readsEXIF
         // 分批 addTask + 每批 drain，限制并发并保留 allFiles 顺序。
         let batchSize = 8
         // 返回 (index, prep, url, error)，index 保留 allFiles 顺序。
@@ -98,6 +101,7 @@ extension ImageImporter {
                         guard supportedExts.contains(url.pathExtension.lowercased()) else {
                             return (index, nil, url, nil)  // 不支持格式 = 跳过
                         }
+                        let fileCreatedAt = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate
                         // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
                         let destURL: URL
                         do {
@@ -114,10 +118,14 @@ extension ImageImporter {
                         // 1c) read size (同步, ImageIO)
                         let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
                         var width = 0, height = 0
+                        var exif = PhotoEXIF()
                         if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
                            let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
                             width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
                             height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+                            if shouldReadEXIF {
+                                exif = PhotoEXIFReader.parse(properties)
+                            }
                         } else {
                             // CGImageSource 失败或 properties 解析失败, width/height 留 0
                             backgroundImporterLogger.error("ImageImporter.importURLs: CGImageSource 解析失败 (width/height=0), url=\(url.lastPathComponent, privacy: .public) dest=\(destURL.path, privacy: .public)")
@@ -128,7 +136,21 @@ extension ImageImporter {
                             try? storage.delete(photoURL: destURL)
                             return (index, nil, url, CancellationError())
                         }
-                        return (index, PreparedImport(url: url, destURL: destURL, fileSize: fileSize, width: width, height: height, fileHash: fileHash), url, nil)
+                        return (
+                            index,
+                            PreparedImport(
+                                url: url,
+                                destURL: destURL,
+                                fileSize: fileSize,
+                                width: width,
+                                height: height,
+                                fileHash: fileHash,
+                                fileCreatedAt: fileCreatedAt,
+                                exif: exif
+                            ),
+                            url,
+                            nil
+                        )
                     }
                 }
                 var results: [(Int, PreparedImport?, URL, Error?)] = []
@@ -231,7 +253,35 @@ extension ImageImporter {
                 )
                 photo.folder = folder
                 photo.fileHash = prep.fileHash
+                let metadataDraft = PhotoMetadataResolver.resolve(
+                    exif: prep.exif,
+                    fileCreatedAt: prep.fileCreatedAt,
+                    importedAt: photo.importedAt,
+                    preferredSource: preferredTimeSource,
+                    readsEXIF: readsEXIF
+                )
+                let metadata = PhotoMetadata(
+                    photoID: photo.id,
+                    capturedAt: metadataDraft.capturedAt,
+                    captureDateSource: metadataDraft.captureDateSource,
+                    fileCreatedAt: metadataDraft.fileCreatedAt,
+                    originalTimeZoneOffsetMinutes: metadataDraft.originalTimeZoneOffsetMinutes,
+                    originalDateTimeText: metadataDraft.originalDateTimeText,
+                    camera: metadataDraft.camera,
+                    lens: metadataDraft.lens,
+                    focalLengthMM: metadataDraft.focalLengthMM,
+                    apertureFNumber: metadataDraft.apertureFNumber,
+                    exposureSeconds: metadataDraft.exposureSeconds,
+                    iso: metadataDraft.iso
+                )
                 modelContext.insert(photo)
+                modelContext.insert(metadata)
+                let albumMembership = folder.map {
+                    PhotoAlbumMembership(photoID: photo.id, albumID: $0.id)
+                }
+                if let albumMembership {
+                    modelContext.insert(albumMembership)
+                }
                 do {
                     try modelContext.save()
                     Logger.importer.info("已导入: \(url.lastPathComponent, privacy: .public)")
@@ -246,6 +296,10 @@ extension ImageImporter {
                     // saved. Delete the copy and mark the inserted model as
                     // deleted so a later unrelated save cannot resurrect it.
                     modelContext.delete(photo)
+                    modelContext.delete(metadata)
+                    if let albumMembership {
+                        modelContext.delete(albumMembership)
+                    }
                     do {
                         try storage.delete(photoURL: prep.destURL)
                     } catch {

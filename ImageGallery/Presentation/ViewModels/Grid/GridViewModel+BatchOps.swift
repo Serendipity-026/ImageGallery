@@ -16,36 +16,25 @@ extension GridViewModel {
         guard let photo = singleSelectedPhoto else { return }
         let count = performOnSelectedTrash({ svc, photos in svc.recycle(photos[0]) })
         guard count > 0 else { return }
-        NotificationCenter.default.post(name: .gridModelDidChange, object: nil)
         let capturedPhoto = photo
         let undo: () -> Bool = { [weak self] in
-            guard let self, let modelContext = self.core?.modelContext else { return false }
-            let restored = RecycleBinService(
-                storage: .shared,
-                modelContext: modelContext,
-                onError: { [weak self] error in
-                    self?.core?.present(GalleryError.recycleBinFailed(operation: "restore", underlying: error))
-                }
-            ).restore(capturedPhoto)
+            guard let self,
+                  let service = self.dependencies.services.recycleBinService(operation: .restore) else { return false }
+            let restored = service.restore(capturedPhoto)
             self.invalidatePhotoData()
             return restored
         }
         let redo: () -> Bool = { [weak self] in
-            guard let self, let modelContext = self.core?.modelContext else { return false }
-            let recycled = RecycleBinService(
-                storage: .shared,
-                modelContext: modelContext,
-                onError: { [weak self] error in
-                    self?.core?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
-                }
-            ).recycle(capturedPhoto)
+            guard let self,
+                  let service = self.dependencies.services.recycleBinService(operation: .recycle) else { return false }
+            let recycled = service.recycle(capturedPhoto)
             self.invalidatePhotoData()
             return recycled
         }
         // Toast 和 ⌘Z 必须通过同一个 manager 消费 entry，才能保持 redo 状态一致。
         undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, undo: undo, redo: redo)
         let manager = undoManager
-        enqueueToastHandler(
+        dependencies.actions.enqueueToast(
             Copy.movedToRecycleBin(1, retentionDays: settings.trashRetentionDays),
             .info,
             .normal,
@@ -60,86 +49,32 @@ extension GridViewModel {
         guard !photos.isEmpty else { return }
         let count = performOnSelectedTrash({ svc, photos in svc.recycle(photos) })
         guard count > 0 else { return }
-        NotificationCenter.default.post(name: .gridModelDidChange, object: nil)
         let capturedPhotos = photos
         let undo: () -> Bool = { [weak self] in
-            guard let self, let modelContext = self.core?.modelContext else { return false }
-            let restored = RecycleBinService(
-                storage: .shared,
-                modelContext: modelContext,
-                onError: { [weak self] error in
-                    self?.core?.present(GalleryError.recycleBinFailed(operation: "restore", underlying: error))
-                }
-            ).restore(capturedPhotos)
+            guard let self,
+                  let service = self.dependencies.services.recycleBinService(operation: .restore) else { return false }
+            let restored = service.restore(capturedPhotos)
             self.invalidatePhotoData()
             if restored {
-                self.enqueueToastHandler(Copy.toastRestored(capturedPhotos.count), .success, .normal, nil)
+                self.dependencies.actions.enqueueToast(Copy.toastRestored(capturedPhotos.count), .success, .normal, nil)
             }
             return restored
         }
         let redo: () -> Bool = { [weak self] in
-            guard let self, let modelContext = self.core?.modelContext else { return false }
-            let recycled = RecycleBinService(
-                storage: .shared,
-                modelContext: modelContext,
-                onError: { [weak self] error in
-                    self?.core?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
-                }
-            ).recycle(capturedPhotos)
+            guard let self,
+                  let service = self.dependencies.services.recycleBinService(operation: .recycle) else { return false }
+            let recycled = service.recycle(capturedPhotos)
             self.invalidatePhotoData()
             return recycled
         }
         // Toast 和 ⌘Z 必须通过同一个 manager 消费 entry，才能保持 redo 状态一致。
         undoManager.registerUndoOnlyResult(description: Copy.undoDeleteMany(count), undo: undo, redo: redo)
         let manager = undoManager
-        enqueueToastHandler(
+        dependencies.actions.enqueueToast(
             Copy.toastMovedToRecycleBinCount(count),
             .info,
             .normal,
             { [weak manager] in manager?.undo() }
-        )
-    }
-
-    /// 批量移动到文件夹，并注册可撤销操作。
-    func batchMove(to folder: Folder?) {
-        let photosToMove = selectedPhotosInVisible
-        guard !photosToMove.isEmpty, let modelContext = core?.modelContext else { return }
-        let oldFolders = photosToMove.map { $0.folder }
-        let count = photosToMove.count
-        let folderName = folder?.name ?? Copy.folderNameUnfiledFallback
-
-        // Coalesce rapid consecutive move operations into one undo step.
-        undoManager.registerAction(
-            description: Copy.undoMoveToFolder(count, folderName: folderName),
-            action: { [weak self] in
-                for photo in photosToMove {
-                    photo.folder = folder
-                }
-                self?.invalidatePhotoData()
-                modelContext.saveWithLog { [weak self] error in
-                    self?.core?.present(GalleryError.photoFolderMoveFailed(
-                        operation: .assign,
-                        folderName: folder?.name ?? Copy.folderNameUnfiledFallback,
-                        underlying: error
-                    ))
-                }
-                self?.selection = .empty
-            },
-            undo: { [weak self] in
-                for (photo, oldFolder) in zip(photosToMove, oldFolders) {
-                    photo.folder = oldFolder
-                }
-                self?.invalidatePhotoData()
-                modelContext.saveWithLog { [weak self] error in
-                    self?.core?.present(GalleryError.photoFolderMoveFailed(
-                        operation: .assign,
-                        folderName: nil,
-                        underlying: error
-                    ))
-                }
-                _ = self  // 强引用 self 进闭包, 防止 self 释放时 undo 操作失败
-            },
-            coalesceId: "move"
         )
     }
 

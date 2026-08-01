@@ -20,6 +20,8 @@ struct ContentView: View {
     @Query(sort: StandardSortDescriptors.folderByUserOrder) var folders: [Folder]
     @Query(sort: StandardSortDescriptors.tagByUserOrder) var allTags: [Tag]
     @Query(sort: StandardSortDescriptors.smartFolderByUserOrder) var smartFolders: [SmartFolder]
+    @Query var photoMetadata: [PhotoMetadata]
+    @Query(sort: \PhotoAlbumMembership.createdAt) var albumMemberships: [PhotoAlbumMembership]
 
     @Environment(\.modelContext) var modelContext
 

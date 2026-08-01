@@ -58,7 +58,10 @@ struct ContentViewModelSmokeTests {
         // V6.74.2: 删 model.windowVM.titlebarAccessory 检查 — TitlebarAccessoryController 整文件删
         //   ⓘ 按钮改走 SwiftUI .toolbar .primaryAction (V6.74.1), 无 NSObject 引用
         #expect(model.toastQueue.isEmpty == true)
-        #expect(model.toastTask == nil)
+        #expect(model.lifecycle.toastDismissTask == nil)
+        #expect(model.lifecycle.fileMonitor == nil)
+        #expect(model.lifecycle.fileAvailabilityTask == nil)
+        #expect(model.lifecycle.hasStartedUITestAutoImport == false)
         #expect(model.importVM.importProgress == nil)
         #expect(model.sidebarColumnWidth == 220)
         #expect(model.detailColumnWidth == 360)

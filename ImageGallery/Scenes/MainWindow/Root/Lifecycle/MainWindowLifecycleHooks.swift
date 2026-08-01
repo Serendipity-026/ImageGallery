@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import os
 
 extension View {
     func appLifecycleHooks(
@@ -16,6 +15,7 @@ extension View {
     ) -> some View {
         self
             .onAppear { actions.appear() }
+            .onDisappear { actions.disappear() }
             .onChange(of: viewModeRaw) { _, _ in }
             .onChange(of: sidebarSelection) { _, new in actions.sidebarSelectionChange(new) }
     }
@@ -29,8 +29,7 @@ extension View {
         onSelectionEscape: @escaping () -> Void
     ) -> some View {
         self
-            .appleScriptNotificationHandlers(model: model)
-            .saveFailureNotificationHandlers(model: model)
+            .externalCommandHandler(model: model)
             .filterSelectionSync(
                 filterState: filterState,
                 selection: selection,
@@ -40,49 +39,16 @@ extension View {
 }
 
 private extension View {
-    func appleScriptNotificationHandlers(model: ContentViewModel) -> some View {
+    func externalCommandHandler(model: ContentViewModel) -> some View {
         self
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptImportRequested)) { notification in
-                if let urls = notification.userInfo?["urls"] as? [URL], !urls.isEmpty {
-                    model.importVM.runImportWithDuplicateCheck(urls: urls)
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: ExternalCommandBridge.requestNotification
+                )
+            ) { notification in
+                if let request = notification.object as? ExternalCommandRequest {
+                    model.handleExternalCommand(request)
                 }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSearchRequested)) { notification in
-                if let query = notification.userInfo?["query"] as? String {
-                    model.grid.searchText = query
-                    Logger.app.info("AppleScript searchText \(query, privacy: .public)")
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptCreateFolderRequested)) { notification in
-                if let name = notification.userInfo?["name"] as? String {
-                    let success = model.createFolderFromName(name)
-                    if !success {
-                        Logger.app.error("AppleScript createFolderFromName failed \(name, privacy: .public)")
-                    }
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptAddTagRequested)) { notification in
-                if let name = notification.userInfo?["name"] as? String {
-                    let count = model.grid.batchAddTag(name)
-                    Logger.app.info("AppleScript batchAddTag \(name, privacy: .public) -> \(count) photos")
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .appleScriptSetRatingRequested)) { notification in
-                if let rating = notification.userInfo?["rating"] as? Int {
-                    model.grid.batchSetRating(rating)
-                }
-            }
-    }
-
-    func saveFailureNotificationHandlers(model: ContentViewModel) -> some View {
-        self
-            .onReceive(NotificationCenter.default.publisher(for: .photoMetadataUpdateFailed)) { notification in
-                guard let payload = notification.object as? PhotoMetadataUpdateError else { return }
-                model.present(GalleryError.photoMetadataUpdateFailed(operation: payload.operation, underlying: payload.underlying))
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .photoFolderMoveFailed)) { notification in
-                guard let payload = notification.object as? PhotoFolderMoveError else { return }
-                model.present(GalleryError.photoFolderMoveFailed(operation: payload.operation, folderName: payload.folderName, underlying: payload.underlying))
             }
     }
 

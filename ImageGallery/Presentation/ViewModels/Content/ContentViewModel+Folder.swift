@@ -66,6 +66,10 @@ extension ContentViewModel {
     func deleteFolder(_ folder: Folder) {
         guard let modelContext else { return }
         let deletedID = folder.id
+        let memberships = grid.albumMemberships.filter { $0.albumID == deletedID }
+        for membership in memberships {
+            modelContext.delete(membership)
+        }
         modelContext.delete(folder)
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
             self?.present(GalleryError.folderOperationFailed(operation: .delete, underlying: error))
@@ -73,6 +77,9 @@ extension ContentViewModel {
         guard saved else { return }
 
         grid.folders.removeAll { $0.id == deletedID }
+        grid.replaceAlbumMemberships(
+            grid.albumMemberships.filter { $0.albumID != deletedID }
+        )
         if sidebarSelection == .folder(deletedID) {
             sidebarSelection = .all
         }
@@ -96,7 +103,7 @@ extension ContentViewModel {
             self?.present(GalleryError.folderOperationFailed(operation: .rename, underlying: error))
         }) ?? false
         guard saved else { return }
-        grid.invalidatePhotoData()
+        grid.replaceFolders(grid.folders)
 
         grid.renameFolderID = nil
         grid.renameFolderName = ""

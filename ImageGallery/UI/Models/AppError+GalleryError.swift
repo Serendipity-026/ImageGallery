@@ -14,7 +14,7 @@ enum GalleryError: AppError {
     /// Markup save failed.
     case markupSaveFailed(underlying: Error)
     /// Recycle bin operation failed.
-    case recycleBinFailed(operation: String, underlying: Error)
+    case recycleBinFailed(operation: RecycleBinOperation, underlying: Error)
     /// Batch rename failed.
     case batchRenameFailed(underlying: Error)
     /// Storage is unavailable.
@@ -95,7 +95,7 @@ enum GalleryError: AppError {
         case .markupSaveFailed(let underlying):
             return "MarkupService.applyMarkup save 失败: \(underlying.localizedDescription)"
         case .recycleBinFailed(let operation, let underlying):
-            return "RecycleBinService.\(operation) 失败: \(underlying.localizedDescription)"
+            return "RecycleBinService.\(operation.rawValue) 失败: \(underlying.localizedDescription)"
         case .batchRenameFailed(let underlying):
             return "GridViewModel batch rename 失败: \(underlying.localizedDescription)"
         case .storageUnavailable:

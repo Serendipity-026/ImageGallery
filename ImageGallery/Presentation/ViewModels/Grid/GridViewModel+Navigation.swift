@@ -13,7 +13,7 @@ extension GridViewModel {
 
     /// Navigation title used by the window, accessibility, and current view chrome.
     var currentViewTitle: String {
-        switch core?.currentSidebarSelection {
+        switch dependencies.state.browsing.sidebarSelection() {
         case .all, .none:           return Copy.gridViewTitleAll
         case .unfiled:              return Copy.sidebarUnfiled
         case .duplicates:           return Copy.sidebarDuplicates
@@ -40,7 +40,7 @@ extension GridViewModel {
 
     /// 重复检测 dialog title。
     var duplicateDialogTitle: String {
-        guard let check = core?.importVM.importDuplicateCheck else { return "" }
+        guard let check = dependencies.state.importSession.duplicateCheck() else { return "" }
         return Copy.duplicatesFoundBreakdown(check.existing.count, newCount: check.newCount)
     }
 

@@ -68,14 +68,33 @@ struct ImageGallerySchemaTests {
 
     // MARK: - Current release freeze contract
 
-    @Test func v2IsTheExplicitFrozenRuntimeSchema() {
-        #expect(ImageGallerySchemaV2.versionIdentifier == ImageGallerySchemaContract.latestVersion)
+    @Test func v2RemainsTheExplicitFrozenReleaseSchema() {
+        #expect(ImageGallerySchemaV2.versionIdentifier == Schema.Version(2, 0, 0))
         #expect(ImageGallerySchemaContract.v2Entities.map(\.name) == [
             "Photo", "Folder", "Tag", "SmartFolder"
         ])
         #expect(ImageGallerySchemaContract.v2Entities.allSatisfy {
             !$0.storedProperties.isEmpty
         })
+    }
+
+    @Test func v3AddsOnlyTheMetadataTruthSourceEntity() {
+        #expect(ImageGallerySchemaV3.versionIdentifier == Schema.Version(3, 0, 0))
+        #expect(ImageGallerySchemaContract.v3Entities.dropLast() == ImageGallerySchemaContract.v2Entities[...])
+        let metadata = ImageGallerySchemaContract.v3Entities.last
+        #expect(metadata?.name == "PhotoMetadata")
+        #expect(metadata?.storedProperties.contains("capturedAt") == true)
+        #expect(metadata?.storedProperties.contains("originalTimeZoneOffsetMinutes") == true)
+    }
+
+    @Test func v4AddsOnlyTheAlbumMembershipEntity() {
+        #expect(ImageGallerySchemaV4.versionIdentifier == ImageGallerySchemaContract.latestVersion)
+        #expect(ImageGalleryLibraryFormat.currentSchemaVersion == "4.0.0")
+        #expect(LibraryBackupService.currentSchemaVersion == "4.0.0")
+        #expect(ImageGallerySchemaContract.v4Entities.dropLast() == ImageGallerySchemaContract.v3Entities[...])
+        let membership = ImageGallerySchemaContract.v4Entities.last
+        #expect(membership?.name == "PhotoAlbumMembership")
+        #expect(membership?.storedProperties == ["id", "photoID", "albumID", "createdAt"])
     }
 
     @Test func v2ContractCapturesCurrentStoredFieldsNotComputedFields() throws {
@@ -86,8 +105,8 @@ struct ImageGallerySchemaTests {
         #expect(!photo.storedProperties.contains("isInTrash"))
     }
 
-    @Test func migrationPlanCanOpenTheFrozenV2Schema() throws {
-        let schema = Schema(versionedSchema: ImageGallerySchemaV2.self)
+    @Test func migrationPlanCanOpenTheCurrentV4Schema() throws {
+        let schema = Schema(versionedSchema: ImageGallerySchemaV4.self)
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
             for: schema,
@@ -100,10 +119,10 @@ struct ImageGallerySchemaTests {
     @Test func nextVersionPolicyRequiresSnapshotAndFixtureCoverage() {
         #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.count == 4)
         #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.contains {
-            $0.contains("distinct VersionedSchema snapshot")
+            $0.contains("distinct V5 VersionedSchema snapshot")
         })
         #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.contains {
-            $0.contains("persistent-store migration fixtures")
+            $0.contains("persistent V4 store fixture")
         })
     }
 }

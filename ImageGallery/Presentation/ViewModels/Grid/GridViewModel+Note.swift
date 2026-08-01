@@ -16,7 +16,7 @@ extension GridViewModel {
     func updateNote(for photo: Photo, to newNote: String) -> Bool {
         let oldNote = photo.note
         guard oldNote != newNote else { return true }
-        guard let modelContext = core?.modelContext else { return false }
+        guard let modelContext = dependencies.state.library.modelContext() else { return false }
 
         guard persistNote(
             newNote,
@@ -27,7 +27,7 @@ extension GridViewModel {
         undoManager.registerUndoOnlyResult(
             description: Copy.undoEditNote,
             undo: { [weak self, weak photo] in
-                guard let self, let photo, let context = self.core?.modelContext else { return false }
+                guard let self, let photo, let context = self.dependencies.state.library.modelContext() else { return false }
                 return self.persistNote(
                     oldNote,
                     for: photo,
@@ -35,7 +35,7 @@ extension GridViewModel {
                 )
             },
             redo: { [weak self, weak photo] in
-                guard let self, let photo, let context = self.core?.modelContext else { return false }
+                guard let self, let photo, let context = self.dependencies.state.library.modelContext() else { return false }
                 return self.persistNote(
                     newNote,
                     for: photo,
@@ -54,7 +54,7 @@ extension GridViewModel {
     ) -> Bool {
         let saved = PhotoNotePersistence.apply(note, to: photo) {
             modelContext.saveWithLog { [weak self] error in
-                self?.core?.present(
+                self?.dependencies.actions.presentError(
                     GalleryError.photoMetadataUpdateFailed(operation: .setNote, underlying: error)
                 )
             }

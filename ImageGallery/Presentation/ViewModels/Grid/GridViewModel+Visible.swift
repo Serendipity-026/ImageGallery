@@ -19,6 +19,7 @@ extension GridViewModel {
         }
         let signpost = PerformanceSignposts.beginVisiblePhotoDerivation()
         defer { PerformanceSignposts.endVisiblePhotoDerivation(signpost) }
+        let filter = dependencies.state.browsing.filterState()
         let computed = PhotoStats.filtered(
             allPhotos,
             folder: currentFolder,
@@ -30,12 +31,16 @@ extension GridViewModel {
             filterRecent7Days: filterRecent7Days,
             filterLargeFiles: filterLargeFiles,
             filterInTrash: filterInTrash,
-            selectedFolderIDs: core?.currentFilterState.folders ?? [],
-            selectedTagIDs: core?.currentFilterState.tags ?? [],
-            selectedShapes: core?.currentFilterState.shapes ?? [],
-            minRating: core?.currentFilterState.minRating ?? 0,
+            selectedFolderIDs: filter.folders,
+            selectedTagIDs: filter.tags,
+            selectedShapes: filter.shapes,
+            minRating: filter.minRating,
             // Smart-folder filter and toolbar filter are applied independently with AND semantics.
-            smartFolderFilter: smartFolderFilter
+            smartFolderFilter: smartFolderFilter,
+            metadataByPhotoID: metadataByPhotoID,
+            metadataSearchTextByPhotoID: metadataSearchTextByPhotoID,
+            albumIDsByPhotoID: albumIDsByPhotoID,
+            albumNamesByPhotoID: albumNamesByPhotoID
         )
         cachedVisiblePhotos = computed
         cachedVisibleKey = key
@@ -59,12 +64,13 @@ extension GridViewModel {
         hasher.combine(filterRecent7Days)
         hasher.combine(filterLargeFiles)
         hasher.combine(filterInTrash)
-        hasher.combine(core?.currentFilterState.folders)
-        hasher.combine(core?.currentFilterState.tags)
-        hasher.combine(core?.currentFilterState.shapes)
-        hasher.combine(core?.currentFilterState.minRating)
+        let filter = dependencies.state.browsing.filterState()
+        hasher.combine(filter.folders)
+        hasher.combine(filter.tags)
+        hasher.combine(filter.shapes)
+        hasher.combine(filter.minRating)
         // Include viewMode defensively in case future modes affect filtering output.
-        hasher.combine(core?.viewMode.rawValue)
+        hasher.combine(dependencies.state.browsing.viewMode().rawValue)
         return hasher.finalize()
     }
 
@@ -74,6 +80,39 @@ extension GridViewModel {
     func replaceAllPhotos(_ photos: [Photo]) {
         allPhotos = photos
         invalidatePhotoData()
+    }
+
+    func replaceAllMetadata(_ metadata: [PhotoMetadata]) {
+        let signpost = PerformanceSignposts.beginPhotoMetadataSnapshotBuild()
+        defer { PerformanceSignposts.endPhotoMetadataSnapshotBuild(signpost) }
+        metadataByPhotoID = Dictionary(uniqueKeysWithValues: metadata.map { ($0.photoID, $0) })
+        metadataSearchTextByPhotoID = Dictionary(
+            uniqueKeysWithValues: metadata.map { ($0.photoID, $0.searchableText) }
+        )
+        invalidatePhotoData()
+    }
+
+    func replaceAlbumMemberships(_ memberships: [PhotoAlbumMembership]) {
+        albumMemberships = memberships
+        albumIDsByPhotoID = Dictionary(grouping: memberships, by: \.photoID)
+            .mapValues { Set($0.map(\.albumID)) }
+        photoIDsByAlbumID = Dictionary(grouping: memberships, by: \.albumID)
+            .mapValues { Set($0.map(\.photoID)) }
+        rebuildAlbumNames()
+        invalidatePhotoData()
+    }
+
+    func replaceFolders(_ newFolders: [Folder]) {
+        folders = newFolders
+        rebuildAlbumNames()
+        invalidatePhotoData()
+    }
+
+    private func rebuildAlbumNames() {
+        let namesByID = Dictionary(uniqueKeysWithValues: folders.map { ($0.id, $0.name) })
+        albumNamesByPhotoID = albumIDsByPhotoID.mapValues { albumIDs in
+            albumIDs.compactMap { namesByID[$0] }.sorted()
+        }
     }
 
     /// Invalidates derived photo state after an in-place SwiftData mutation.

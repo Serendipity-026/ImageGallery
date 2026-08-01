@@ -33,8 +33,8 @@ extension View {
     /// Parses the XCUITest import launch argument and imports images from it.
     @MainActor
     static func uitestAutoImportIfNeeded(model: ContentViewModel) async {
-        guard AppRuntimeEnvironment.isUITesting(), !model.hasStartedUITestAutoImport else { return }
-        model.hasStartedUITestAutoImport = true
+        guard AppRuntimeEnvironment.isUITesting(), !model.lifecycle.hasStartedUITestAutoImport else { return }
+        model.lifecycle.hasStartedUITestAutoImport = true
         let fixtureURLs = AppRuntimeEnvironment.uiTestImportFixtureURLs()
         guard !fixtureURLs.isEmpty else {
             Logger.app.error("UI 测试 fixture 不可用: \(AppRuntimeEnvironment.uiTestConfigurationSummary(), privacy: .public)")

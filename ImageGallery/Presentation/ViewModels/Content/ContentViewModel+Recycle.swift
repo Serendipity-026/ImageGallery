@@ -10,40 +10,39 @@ import SwiftUI
 import SwiftData
 
 extension ContentViewModel {
-    // Deletes the current immersive photo without depending on grid selection state.
-    func immersiveDelete(photo: Photo) {
-        guard let modelContext else { return }
-        let service = RecycleBinService(
-            storage: .shared,
+    func makeRecycleBinService(operation: RecycleBinOperation) -> RecycleBinService? {
+        guard let modelContext else { return nil }
+        return RecycleBinService(
+            storage: photoStorage,
             modelContext: modelContext,
-            onError: { [weak self] err in
-                self?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: err))
+            onError: { [weak self] error in
+                self?.present(
+                    GalleryError.recycleBinFailed(
+                        operation: operation,
+                        underlying: error
+                    )
+                )
             }
         )
+    }
+
+    // Deletes the current immersive photo without depending on grid selection state.
+    func immersiveDelete(photo: Photo) {
+        guard let service = makeRecycleBinService(operation: .recycle) else { return }
         guard service.recycle(photo) else { return }
         grid.invalidatePhotoData()
         let capturedPhoto = photo
         let undo: () -> Bool = { [weak self] in
-            guard let self, let modelContext = self.modelContext else { return false }
-            let restored = RecycleBinService(
-                storage: .shared,
-                modelContext: modelContext,
-                onError: { [weak self] error in
-                    self?.present(GalleryError.recycleBinFailed(operation: "restore", underlying: error))
-                }
-            ).restore(capturedPhoto)
+            guard let self,
+                  let service = self.makeRecycleBinService(operation: .restore) else { return false }
+            let restored = service.restore(capturedPhoto)
             self.grid.invalidatePhotoData()
             return restored
         }
         let redo: () -> Bool = { [weak self] in
-            guard let self, let modelContext = self.modelContext else { return false }
-            let recycled = RecycleBinService(
-                storage: .shared,
-                modelContext: modelContext,
-                onError: { [weak self] error in
-                    self?.present(GalleryError.recycleBinFailed(operation: "recycle", underlying: error))
-                }
-            ).recycle(capturedPhoto)
+            guard let self,
+                  let service = self.makeRecycleBinService(operation: .recycle) else { return false }
+            let recycled = service.recycle(capturedPhoto)
             self.grid.invalidatePhotoData()
             return recycled
         }
@@ -62,8 +61,7 @@ extension ContentViewModel {
         let signpost = PerformanceSignposts.beginStartupRecyclePurge()
         defer { PerformanceSignposts.endStartupRecyclePurge(signpost) }
         let days = TrashRetentionDays(rawValue: settings.trashRetentionDays) ?? .defaultValue
-        guard let modelContext else { return }
-        let service = RecycleBinService(storage: .shared, modelContext: modelContext)
+        guard let service = makeRecycleBinService(operation: .purgeExpired) else { return }
         service.purgeExpired(retentionDays: days.rawValue)
     }
 }

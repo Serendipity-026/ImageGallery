@@ -25,8 +25,8 @@ extension ContentViewModel {
 
     /// Schedules automatic dismissal for the visible toast.
     func scheduleDismiss(after seconds: TimeInterval) {
-        toastTask?.cancel()
-        toastTask = Task { @MainActor [weak self] in
+        lifecycle.toastDismissTask?.cancel()
+        lifecycle.toastDismissTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds) * TimeConstants.nanosecondsPerSecond)
             guard !Task.isCancelled else { return }
             guard let self else { return }
@@ -40,8 +40,8 @@ extension ContentViewModel {
 
     /// Dismisses the visible toast after a user action.
     func scheduleDismissToast() {
-        toastTask?.cancel()
-        toastTask = nil
+        lifecycle.toastDismissTask?.cancel()
+        lifecycle.toastDismissTask = nil
         guard !toastQueue.isEmpty else { return }
         toastQueue.removeFirst()
         if let next = toastQueue.first {

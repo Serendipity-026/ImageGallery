@@ -28,32 +28,31 @@ final class ContentViewModel {
     /// Shared settings instance used by the main view, menus, settings view, and submodels.
     let settings: UserSettings
 
+    /// App-managed originals storage injected once at the main-window boundary.
+    @ObservationIgnored let photoStorage: PhotoStorage
+
     /// SwiftData context injected at init when available, and refreshed by the view task.
     @ObservationIgnored var modelContext: ModelContext? = nil
 
     /// 跨子模型共享 undo manager (grid + importVM + core 都能用)
-    var undoManager = ImageGalleryUndoManager()
+    var undoManager: ImageGalleryUndoManager
 
-    /// Guards the test-only launch fixture import when SwiftUI re-evaluates startup modifiers.
-    @ObservationIgnored var hasStartedUITestAutoImport = false
+    /// Window-scoped tasks, monitors, and one-shot lifecycle guards.
+    @ObservationIgnored let lifecycle = ContentLifecycleResources()
 
-    /// Directory events are advisory; `refreshExternalFileAvailability()` always
-    /// verifies files before publishing state. It is deliberately not observable.
-    @ObservationIgnored var fileMonitor: PhotoLibraryFileMonitor?
-    @ObservationIgnored var fileAvailabilityTask: Task<Void, Never>?
+    /// Window-scoped sidebar history and programmatic-navigation guards.
+    @ObservationIgnored let navigationSession = SidebarNavigationSession()
+
+    /// Window-scoped transient presentation feedback.
+    let feedbackState = WindowFeedbackState()
+
+    /// Window-scoped original-file health state.
+    let availabilityState = LibraryAvailabilityState()
 
     // MARK: - Core UI State
 
     /// Current sidebar selection restored from settings during startup.
     var sidebarSelection: SidebarSelection? = nil
-    // Sidebar back/forward stacks mirror browser-style navigation through library sections.
-    @ObservationIgnored var backStack: [SidebarSelection?] = []
-    @ObservationIgnored var forwardStack: [SidebarSelection?] = []
-    // Suppresses history pushes while goBack/goForward mutate sidebarSelection.
-    @ObservationIgnored var isNavigating: Bool = false
-    // SwiftUI delivers sidebarSelection onChange after the launch restore call
-    // returns, so a synchronous isNavigating flag cannot suppress that update.
-    @ObservationIgnored var pendingLaunchRestoredSelection: SidebarSelection? = nil
     var filterState = FilterState()
 
     /// Sidebar column width persisted through settings.
@@ -92,17 +91,27 @@ final class ContentViewModel {
 
     // MARK: - Error Handling
 
-    /// Toast queue shown by the main window.
-    var toastQueue: [ToastInfo] = []
-    var toastTask: Task<Void, Never>? = nil
-    /// Persistent storage error banner text.
-    var storageErrorMessage: String? = nil
+    /// Compatibility bridges keep existing view and action entry points stable.
+    var toastQueue: [ToastInfo] {
+        get { feedbackState.toastQueue }
+        set { feedbackState.toastQueue = newValue }
+    }
+    var storageErrorMessage: String? {
+        get { feedbackState.storageErrorMessage }
+        set { feedbackState.storageErrorMessage = newValue }
+    }
     /// IDs whose original file is missing or no longer readable. This is
     /// transient UI state so schema migrations are not needed for diagnostics.
-    var unavailablePhotoIDs: Set<UUID> = []
+    var unavailablePhotoIDs: Set<UUID> {
+        get { availabilityState.unavailablePhotoIDs }
+        set { availabilityState.unavailablePhotoIDs = newValue }
+    }
     /// Fatal error alert state for the main window.
     /// @ObservationIgnored keeps alert binding state outside normal model broadcasting.
-    var _fatalErrorBinding: FatalErrorBinding? = nil
+    var _fatalErrorBinding: FatalErrorBinding? {
+        get { feedbackState.fatalErrorBinding }
+        set { feedbackState.fatalErrorBinding = newValue }
+    }
 
     // MARK: - Core Actions
 
@@ -111,32 +120,51 @@ final class ContentViewModel {
         grid.sortOption = grid.sortOption.toggledDirection
     }
 
-    /// Wires submodel toast callbacks into the core toast queue.
-    func wireToastHandler(_ forward: @escaping (String, ToastView.ToastType, ToastInfo.Duration, (() -> Void)?) -> Void) {
-        self.grid.enqueueToastHandler = forward
-        self.importVM.enqueueToastHandler = forward
-    }
-
     // MARK: - Init
 
-    /// Creates shared settings/undo dependencies and wires grid/import submodels back to core.
-    init(settings: UserSettings? = nil, modelContext: ModelContext? = nil) {
-        let s = settings ?? UserSettings()
-        let um = ImageGalleryUndoManager()
-        self.settings = s
-        self.undoManager = um
+    private struct OwnedModels {
+        let undoManager: ImageGalleryUndoManager
+        let grid: GridViewModel
+        let importModel: ImportViewModel
+    }
+
+    private static func makeOwnedModels(
+        settings: UserSettings,
+        photoStorage: PhotoStorage
+    ) -> OwnedModels {
+        let undoManager = ImageGalleryUndoManager()
+        return OwnedModels(
+            undoManager: undoManager,
+            grid: GridViewModel(
+                settings: settings,
+                undoManager: undoManager
+            ),
+            importModel: ImportViewModel(
+                settings: settings,
+                photoStorage: photoStorage
+            )
+        )
+    }
+
+    /// Creates shared settings/undo dependencies and supplies narrow submodel boundaries.
+    init(
+        settings: UserSettings? = nil,
+        modelContext: ModelContext? = nil,
+        photoStorage: PhotoStorage = .shared
+    ) {
+        let resolvedSettings = settings ?? UserSettings()
+        let ownedModels = Self.makeOwnedModels(
+            settings: resolvedSettings,
+            photoStorage: photoStorage
+        )
+
+        self.settings = resolvedSettings
+        self.photoStorage = photoStorage
+        self.undoManager = ownedModels.undoManager
         self.modelContext = modelContext
-        // GridViewModel 共享 settings + undoManager (同实例)——用本地 um 而非 self.undoManager
-        // 避免 init order trap (self.grid 赋值时 self 未完整初始化)
-        self.grid = GridViewModel(settings: s, undoManager: um)
-        self.importVM = ImportViewModel(settings: s)
-        // weak back-ref (避免 retain cycle — ContentViewModel 持 grid/importVM strong, 它们持 core weak)
-        self.grid.core = self
-        self.importVM.core = self
-        // Submodel toasts flow through the core queue.
-        self.wireToastHandler { [weak self] message, type, duration, undoAction in
-            guard let self else { return }
-            self.enqueueToast(message, type: type, duration: duration, undoAction: undoAction)
-        }
+        self.grid = ownedModels.grid
+        self.importVM = ownedModels.importModel
+
+        self.configureSubmodelCollaboration()
     }
 }

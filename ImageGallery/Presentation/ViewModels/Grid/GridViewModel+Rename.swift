@@ -18,7 +18,7 @@ extension GridViewModel {
     /// - 错误处理: 文件移动与 SwiftData 保存作为一个可补偿操作
     func batchRename(template: String) {
         let photos = selectedPhotosInVisible
-        guard !photos.isEmpty, let modelContext = core?.modelContext else { return }
+        guard !photos.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return }
         let trimmed = template.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         // 规划步骤: 渲染 + 去重 + 收集 Plan
@@ -108,9 +108,9 @@ extension GridViewModel {
         )
 
         if collisionCount > 0 {
-            enqueueToastHandler(Copy.toastBatchRenameCollisions(collisionCount), .warning, .long, nil)
+            dependencies.actions.enqueueToast(Copy.toastBatchRenameCollisions(collisionCount), .warning, .long, nil)
         } else {
-            enqueueToastHandler(Copy.toastBatchRenameSuccess(count), .success, .long, nil)
+            dependencies.actions.enqueueToast(Copy.toastBatchRenameSuccess(count), .success, .long, nil)
         }
     }
 
@@ -186,7 +186,7 @@ extension GridViewModel {
             recoveryJournal = try FileOperationRecoveryJournal.rename(entries: recoveryEntries)
         } catch {
             Logger.imageIO.error("无法创建重命名恢复日志: \(error.localizedDescription, privacy: .public)")
-            core?.present(GalleryError.batchRenameFailed(underlying: error))
+            dependencies.actions.presentError(GalleryError.batchRenameFailed(underlying: error))
             return false
         }
 
@@ -212,13 +212,15 @@ extension GridViewModel {
             }
 
             if failure.phase == .save {
-                NotificationCenter.default.post(
-                    name: .photoMetadataUpdateFailed,
-                    object: PhotoMetadataUpdateError(operation: operation, underlying: failure.underlyingError)
+                dependencies.actions.presentError(
+                    GalleryError.photoMetadataUpdateFailed(
+                        operation: operation,
+                        underlying: failure.underlyingError
+                    )
                 )
             }
             if failure.phase == .fileMove || !failure.rollbackErrors.isEmpty {
-                core?.present(
+                dependencies.actions.presentError(
                     GalleryError.batchRenameFailed(
                         underlying: failure.rollbackErrors.first ?? failure.underlyingError
                     )
@@ -243,88 +245,5 @@ extension GridViewModel {
         let oldFilename: String
         let newBase: String
         let newExt: String
-    }
-}
-
-/// Performs a file rename together with a model save, and restores every
-/// completed file move when either phase fails. Kept independent from SwiftData
-/// so the failure path can be tested deterministically.
-@MainActor
-struct RenameFileTransaction {
-    struct Entry {
-        let sourceURL: URL
-        let destinationURL: URL
-        let apply: () -> Void
-        let revert: () -> Void
-    }
-
-    enum Phase: String, Equatable {
-        case fileMove
-        case save
-    }
-
-    struct Failure: Error {
-        let phase: Phase
-        let underlyingError: Error
-        let rollbackErrors: [Error]
-    }
-
-    static func run(
-        entries: [Entry],
-        save: () throws -> Void,
-        move: (URL, URL) throws -> Void = { sourceURL, destinationURL in
-            try FileManager.default.moveItem(at: sourceURL, to: destinationURL)
-        }
-    ) -> Result<Void, Failure> {
-        var completedEntries: [Entry] = []
-
-        for entry in entries {
-            do {
-                try move(entry.sourceURL, entry.destinationURL)
-                entry.apply()
-                completedEntries.append(entry)
-            } catch {
-                return .failure(
-                    Failure(
-                        phase: .fileMove,
-                        underlyingError: error,
-                        rollbackErrors: restore(completedEntries, move: move)
-                    )
-                )
-            }
-        }
-
-        do {
-            try save()
-            return .success(())
-        } catch {
-            return .failure(
-                Failure(
-                    phase: .save,
-                    underlyingError: error,
-                    rollbackErrors: restore(completedEntries, move: move)
-                )
-            )
-        }
-    }
-
-    private static func restore(
-        _ entries: [Entry],
-        move: (URL, URL) throws -> Void
-    ) -> [Error] {
-        var errors: [Error] = []
-        for entry in entries.reversed() {
-            do {
-                try move(entry.destinationURL, entry.sourceURL)
-                entry.revert()
-            } catch {
-                errors.append(error)
-                // The file is still at destination. Keep this entry's model
-                // in the destination state so SwiftData matches the disk,
-                // without rolling back unrelated edits in the shared context.
-                entry.apply()
-            }
-        }
-        return errors
     }
 }

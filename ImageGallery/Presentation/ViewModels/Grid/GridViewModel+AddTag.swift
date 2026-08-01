@@ -17,7 +17,7 @@ extension GridViewModel {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return 0 }
         let photos = selectedPhotosInVisible
-        guard !photos.isEmpty, let modelContext = core?.modelContext else { return 0 }
+        guard !photos.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return 0 }
 
         // 1) 查或建 tag (跟 existing tag 系统走 case-insensitive 匹配)
         let tag: Tag
@@ -40,7 +40,7 @@ extension GridViewModel {
         if addedCount > 0 {
             invalidatePhotoData()
             modelContext.saveWithLog(onError: { [weak self] error in
-                self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
+                self?.dependencies.actions.presentError(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
             })
             Logger.app.info("batchAddTag \(trimmed, privacy: .public) -> \(addedCount) 张")
         }
@@ -51,7 +51,7 @@ extension GridViewModel {
     @discardableResult
     func batchAddTag(_ tag: Tag) -> Int {
         let photos = selectedPhotosInVisible
-        guard !photos.isEmpty, let modelContext = core?.modelContext else { return 0 }
+        guard !photos.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return 0 }
         var addedCount = 0
         for photo in photos where !photo.tags.contains(where: { $0.id == tag.id }) {
             photo.tags.append(tag)
@@ -60,7 +60,7 @@ extension GridViewModel {
         if addedCount > 0 {
             invalidatePhotoData()
             modelContext.saveWithLog(onError: { [weak self] error in
-                self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
+                self?.dependencies.actions.presentError(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
             })
             Logger.app.info("batchAddTag \(tag.name, privacy: .public) -> \(addedCount) 张")
         }

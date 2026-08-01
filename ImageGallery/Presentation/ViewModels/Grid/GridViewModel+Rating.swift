@@ -14,7 +14,7 @@ extension GridViewModel {
     /// 批量评分，连续评分操作按 `rate` coalesce id 合并 undo。
     func batchSetRating(_ rating: Int) {
         let photosToRate = selectedPhotosInVisible
-        guard !photosToRate.isEmpty, let modelContext = core?.modelContext else { return }
+        guard !photosToRate.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return }
         // Capture original ratings for undo.
         let originalRatings = photosToRate.map { $0.rating }
         BatchSetRatingMath.applyRating(rating, count: photosToRate.count) { index, r in
@@ -22,7 +22,7 @@ extension GridViewModel {
         }
         invalidatePhotoData()
         modelContext.saveWithLog(onError: { [weak self] error in
-            self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .setRating, underlying: error))
+            self?.dependencies.actions.presentError(GalleryError.photoMetadataUpdateFailed(operation: .setRating, underlying: error))
         })
         let capturedPhotos = photosToRate
         let capturedOriginals = originalRatings
@@ -32,9 +32,9 @@ extension GridViewModel {
                 photo.rating = capturedOriginals[index]
             }
             self.invalidatePhotoData()
-            if let modelContext = self.core?.modelContext {
+            if let modelContext = self.dependencies.state.library.modelContext() {
                 modelContext.saveWithLog(onError: { [weak self] error in
-                    self?.core?.present(GalleryError.photoMetadataUpdateFailed(operation: .setRating, underlying: error))
+                    self?.dependencies.actions.presentError(GalleryError.photoMetadataUpdateFailed(operation: .setRating, underlying: error))
                 })
             }
         }

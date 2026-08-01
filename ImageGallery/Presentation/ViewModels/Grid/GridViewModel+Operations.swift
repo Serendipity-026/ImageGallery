@@ -1,53 +1,9 @@
 import Foundation
 import SwiftUI
-import UniformTypeIdentifiers
-import AVFoundation
 
 extension GridViewModel {
 
     // MARK: - 单张操作
-
-    /// 复制到剪贴板（支持多选）
-    func copyToPasteboard() {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        let urls: [URL]
-        if !selection.selectedIDs.isEmpty {
-            urls = selectedPhotosInVisible.map { $0.fileURL }
-        } else if let photo = singleSelectedPhoto {
-            urls = [photo.fileURL]
-        } else {
-            return
-        }
-        // Publish both file URL and image UTI representations for Finder and pro image apps.
-        let items: [NSPasteboardItem] = urls.map { url in
-            let item = NSPasteboardItem()
-            // fileURL promise — Finder / Messages 接
-            item.setString(url.absoluteString, forType: NSPasteboard.PasteboardType.fileURL)
-            // 自动检测 image type — Photoshop / Pixelmator / Preview 接
-            if let uti = UTType(filenameExtension: url.pathExtension.lowercased()),
-               uti.conforms(to: .image) {
-                item.setString(url.absoluteString, forType: NSPasteboard.PasteboardType(uti.identifier))
-            }
-            return item
-        }
-        pasteboard.writeObjects(items)
-        enqueueToastHandler(Copy.copiedToPasteboard(urls.count), .success, .normal, nil)
-    }
-
-    /// 多图分享 — 返回 URL 数组给 caller 显示 picker。
-    func shareSelectedURLs() -> [URL] {
-        let urls: [URL]
-        if !selection.selectedIDs.isEmpty {
-            urls = selectedPhotosInVisible.map { $0.fileURL }
-        } else if let photo = singleSelectedPhoto {
-            urls = [photo.fileURL]
-        } else {
-            enqueueToastHandler(Copy.toastSelectShareFirst, .info, .normal, nil)
-            return []
-        }
-        return urls
-    }
 
     /// 旋转选中照片 (顺时针 / 逆时针 90°)
     ///   - 写 EXIF orientation 到原文件 (lossy 重编码, JPEG/HEIC 通常不可察觉)
@@ -58,7 +14,7 @@ extension GridViewModel {
     func rotateSelected(clockwise: Bool) {
         let photos = selectedPhotosInVisible
         guard !photos.isEmpty else {
-            enqueueToastHandler(Copy.toastSelectRotateFirst, .info, .normal, nil)
+            dependencies.actions.enqueueToast(Copy.toastSelectRotateFirst, .info, .normal, nil)
             return
         }
         // Keep the public call synchronous while heavy metadata work runs asynchronously.
@@ -74,7 +30,7 @@ extension GridViewModel {
 
         // For large batches, show a short progress toast before the final result.
         if total >= 10 {
-            enqueueToastHandler(
+            dependencies.actions.enqueueToast(
                 Copy.toastRotatingProgress(total),
                 .info,
                 .short,
@@ -112,7 +68,7 @@ extension GridViewModel {
             didApply ? photo.id : nil
         })
         let message = Copy.toastRotated(successCount)
-        enqueueToastHandler(message, successCount == photos.count ? .success : .warning, .normal, nil)
+        dependencies.actions.enqueueToast(message, successCount == photos.count ? .success : .warning, .normal, nil)
 
         // Coalesce rapid consecutive rotations into one undo step.
         let capturedSnapshots = snapshots
@@ -132,7 +88,7 @@ extension GridViewModel {
                     didApply ? work.0 : nil
                 })
                 let restoredCount = undoResults.filter { $0 }.count
-                self.enqueueToastHandler(Copy.toastUndoRotate(restoredCount), .info, .normal, nil)
+                self.dependencies.actions.enqueueToast(Copy.toastUndoRotate(restoredCount), .info, .normal, nil)
             }
         }
         undoManager.registerUndoOnly(description: Copy.undoRotate(capturedCount), undo: undo, coalesceId: "rotate")
@@ -144,35 +100,6 @@ extension GridViewModel {
         guard let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
         guard let raw = props[kCGImagePropertyOrientation] as? UInt32 else { return nil }
         return PhotoOrientation(rawValue: raw)
-    }
-
-    /// 朗读选中照片。
-    ///   - selection 空 → toast 提示
-    ///   - 1 张 → 读 "已选 1 张照片, 文件名 XXX"
-    ///   - N 张 → 读 "已选 N 张照片, 第一张 XXX"
-    ///   zh-CN 语音优先；使用稳定 synthesizer 实例。
-    func speakSelection() {
-        let photos = selectedPhotosInVisible
-        guard !photos.isEmpty else {
-            enqueueToastHandler(Copy.toastSelectSpeakFirst, .info, .normal, nil)
-            return
-        }
-        let message: String
-        if photos.count == 1 {
-            message = Copy.speakOnePhoto(photos[0].filename)
-        } else {
-            message = Copy.speakMultiplePhotos(photos.count, firstFilename: photos[0].filename)
-        }
-        let utterance = AVSpeechUtterance(string: message)
-        // Voice fallback chain: zh-CN → current locale → en-US → system default.
-        let voice = AVSpeechSynthesisVoice(language: "zh-CN")
-            ?? AVSpeechSynthesisVoice(language: Locale.current.language.languageCode?.identifier ?? "en-US")
-            ?? AVSpeechSynthesisVoice()
-        utterance.voice = voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
-        // Stop any prior utterance before speaking the new selection.
-        speechSynthesizer.stopSpeaking(at: AVSpeechBoundary.immediate)
-        speechSynthesizer.speak(utterance)
     }
 
     /// 进入沉浸式查看；`immersivePhotoID` 是单一真相源。
@@ -222,8 +149,8 @@ extension GridViewModel {
         else { return false }
 
         searchText = ""
-        core?.setFilterState(.empty)
-        core?.setSidebarSelection(photo.isInTrash ? .recentlyDeleted : .all)
+        dependencies.actions.navigation.setFilterState(.empty)
+        dependencies.actions.navigation.setSidebarSelection(photo.isInTrash ? .recentlyDeleted : .all)
         selection = selection.selectingSingle(photo.id)
         enterImmersive(photo)
         return immersivePhotoID == photo.id
@@ -232,8 +159,8 @@ extension GridViewModel {
     /// 清除所有筛选。
     func resetFilters() {
         searchText = ""
-        core?.setSidebarSelection(.all)
-        core?.setFilterState(.empty)
+        dependencies.actions.navigation.setSidebarSelection(.all)
+        dependencies.actions.navigation.setFilterState(.empty)
     }
 
     /// Delete 键处理

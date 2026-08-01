@@ -11,19 +11,37 @@ extension PhotoStats {
     // MARK: - 智能文件夹 sidebar count helper
     /// 算 smart folder 命中的 photo 数 (sidebar row 显示用)
     /// Uses lazy filtering to avoid allocating or sorting a full filtered photo array.
-    static func smartFolderCount(_ photos: [Photo], smartFolderFilter: FilterState) -> Int {
+    static func smartFolderCount(
+        _ photos: [Photo],
+        smartFolderFilter: FilterState,
+        albumIDsByPhotoID: [UUID: Set<UUID>] = [:]
+    ) -> Int {
         // smartFolderFilter.empty (默认) → 所有 photo 命中, count == photos.count, O(n)
         guard smartFolderFilter.isActive else { return photos.count }
-        return photos.lazy.filter { matchesSmartFolderFilter($0, filter: smartFolderFilter) }.count
+        return photos.lazy.filter {
+            matchesSmartFolderFilter(
+                $0,
+                filter: smartFolderFilter,
+                albumIDs: albumIDsByPhotoID[$0.id]
+            )
+        }.count
     }
 
     /// 单 photo 命中 smart folder filter 判定。
     /// 仅应用 smart folder 的 folder/tag/shape/minRating 维度。
-    private static func matchesSmartFolderFilter(_ photo: Photo, filter: FilterState) -> Bool {
+    private static func matchesSmartFolderFilter(
+        _ photo: Photo,
+        filter: FilterState,
+        albumIDs: Set<UUID>?
+    ) -> Bool {
         guard !photo.isInTrash else { return false }
         if !filter.folders.isEmpty {
-            guard let fid = photo.folder?.id else { return false }
-            guard filter.folders.contains(fid) else { return false }
+            if let albumIDs {
+                guard !albumIDs.isDisjoint(with: filter.folders) else { return false }
+            } else {
+                guard let fid = photo.folder?.id else { return false }
+                guard filter.folders.contains(fid) else { return false }
+            }
         }
         if !filter.tags.isEmpty {
             guard photo.tags.contains(where: { filter.tags.contains($0.id) }) else { return false }
@@ -41,8 +59,15 @@ extension PhotoStats {
 
     /// 文件夹多选：photo.folder.id 在 ids 集合内即过
     /// folder == nil 的照片不在任何 folder id 集合内 → 自动排除
-    static func folderFilter(_ photos: [Photo], ids: Set<UUID>) -> [Photo] {
+    static func folderFilter(
+        _ photos: [Photo],
+        ids: Set<UUID>,
+        albumIDsByPhotoID: [UUID: Set<UUID>] = [:]
+    ) -> [Photo] {
         photos.filter { photo in
+            if let albumIDs = albumIDsByPhotoID[photo.id] {
+                return !albumIDs.isDisjoint(with: ids)
+            }
             guard let fid = photo.folder?.id else { return false }
             return ids.contains(fid)
         }
@@ -72,7 +97,7 @@ extension PhotoStats {
 
     // MARK: - 日期分组
 
-    /// Photos.app 风格日期分组，按 importedAt 5+1 个 bucket。
+    /// Photos.app 风格日期分组，按有效拍摄时间 5+1 个 bucket。
     ///   今天 / 昨天 / 本周 / 本月 / X 月 / X 年
     ///   bucket 选择优先级（先匹配先返回）：
     ///     1. 今天 (isDateInToday)
@@ -81,14 +106,19 @@ extension PhotoStats {
     ///     4. 本月 (same month as now)
     ///     5. X 月 (same year as now, different month)
     ///     6. X 年 (different year)
-    ///   同 bucket 内按 importedAt 降序（最新照片在前）
+    ///   同 bucket 内按有效拍摄时间降序（最新照片在前）
     ///   返回按 sortKey 降序（最新 group 在前）
-    static func groupByDate(_ photos: [Photo], now: Date = Date(), calendar: Calendar = .current) -> [DateGroup] {
+    static func groupByDate(
+        _ photos: [Photo],
+        now: Date = Date(),
+        calendar: Calendar = .current,
+        metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+    ) -> [DateGroup] {
         var groups: [String: [Photo]] = [:]
         var order: [String: (label: String, sortKey: Date)] = [:]
 
         for photo in photos {
-            let date = photo.importedAt
+            let date = metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt
             let (key, label, sortKey) = bucketKey(for: date, now: now, calendar: calendar)
             groups[key, default: []].append(photo)
             if order[key] == nil {
@@ -104,7 +134,10 @@ extension PhotoStats {
                     id: key,
                     label: info.label,
                     sortKey: info.sortKey,
-                    photos: photos.sorted { $0.importedAt > $1.importedAt }
+                    photos: photos.sorted {
+                        (metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt)
+                            > (metadataByPhotoID[$1.id]?.capturedAt ?? $1.importedAt)
+                    }
                 )
             }
             .sorted { $0.sortKey > $1.sortKey }

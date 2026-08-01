@@ -10,7 +10,7 @@ import SwiftUI
 
 #Preview {
     let previewContainer = try! ModelContainer(
-        for: Schema(versionedSchema: ImageGallerySchemaV2.self),
+        for: Schema(versionedSchema: ImageGallerySchemaV4.self),
         configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
     )
     ContentView(settings: UserSettings(), modelContext: previewContainer.mainContext)

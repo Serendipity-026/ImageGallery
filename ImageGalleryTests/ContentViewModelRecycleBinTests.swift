@@ -134,12 +134,8 @@ struct ContentViewModelRecycleBinTests {
         try context.save()
         model.grid.allPhotos = [photo]
         model.grid.selection = .empty.settingAll(in: [photo])
-        var toastUndo: (() -> Void)?
-        model.grid.enqueueToastHandler = { _, _, _, undoAction in
-            toastUndo = undoAction
-        }
-
         model.grid.batchDelete()
+        let toastUndo = model.toastQueue.first?.undoAction
         #expect(photo.isInTrash, "批量删除应先移入回收站")
         #expect(model.undoManager.canUndo, "批量删除应注册可撤销操作")
         #expect(toastUndo != nil, "批量删除应提供 Toast 撤销入口")

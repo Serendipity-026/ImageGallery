@@ -53,19 +53,19 @@ struct ContentViewModelToastQueueTests {
 
     // MARK: - 已有正确行为 (回归保护)
 
-    /// 初始: queue 空, toastTask nil
+    /// 初始: queue 空, toast dismiss task nil
     @Test func initialStateIsEmpty() {
         let model = Self.isolatedModel()
         #expect(model.toastQueue.isEmpty)
-        #expect(model.toastTask == nil)
+        #expect(model.lifecycle.toastDismissTask == nil)
     }
 
-    /// 第 1 个 toast 入队: queue.count == 1, scheduleDismiss 触发, toastTask 不为 nil
+    /// 第 1 个 toast 入队: queue.count == 1, scheduleDismiss 触发, toast dismiss task 不为 nil
     @Test func firstEnqueueSchedulesTask() {
         let model = Self.isolatedModel()
         model.enqueueToast("first")
         #expect(model.toastQueue.count == 1)
-        #expect(model.toastTask != nil, "第 1 个 toast 入队应 schedule dismiss")
+        #expect(model.lifecycle.toastDismissTask != nil, "第 1 个 toast 入队应 schedule dismiss")
     }
 
     /// scheduleDismissToast 主动 dismiss 移除队首
@@ -117,17 +117,17 @@ struct ContentViewModelToastQueueTests {
         #expect(model.toastQueue.first?.message == "toast 5", "queue.first 应是最新 toast")
     }
 
-    /// V6.95.37 K.1.1: 第 2 个 toast 入队后, toastTask 应被重新 schedule
-    ///   现状 (bug): toastTask 保持旧引用 (旧 task 仍等原本 duration)
-    ///   修复后: toastTask 是新 task (cancel 旧 task, 重新 schedule)
+    /// V6.95.37 K.1.1: 第 2 个 toast 入队后, toast task 应被重新 schedule
+    ///   现状 (bug): toast task 保持旧引用 (旧 task 仍等原本 duration)
+    ///   修复后: toast task 是新 task (cancel 旧 task, 重新 schedule)
     /// 注: Task 引用对比在跨 async context 中不稳定, 我们改测
-    /// "toastTask 不为 nil 且对应新 toast duration" — 通过 schedule 后
+    /// "toast task 不为 nil 且对应新 toast duration" — 通过 schedule 后
     /// 立即调 scheduleDismissToast 验证 (修复后 0 旧 toast 等 0.1s 仍能立即 removeFirst)
     @Test func secondEnqueueReschedules() {
         let model = Self.isolatedModel()
         model.enqueueToast("a", duration: .long)  // 5s
         model.enqueueToast("b", duration: .short) // 2s
-        // 修复后: queue.first = "b" + toastTask = 新 task (用 2s duration)
+        // 修复后: queue.first = "b" + toast task = 新 task (用 2s duration)
         // 调 scheduleDismissToast 不应阻塞, 立即 removeFirst
         model.scheduleDismissToast()
         #expect(model.toastQueue.isEmpty, "修复后 scheduleDismissToast 立即清空 (旧 toast 已被替换)")

@@ -6,10 +6,10 @@
 //  cancellation, and actual import execution.
 //
 //  关联字段 (主 file + extension):
-//    - core / settings / enqueueToastHandler (主 file back-ref)
+//    - dependencies / settings
 //    - importProgress / importDuplicateCheck / pendingImportURLs / currentImportTask
 //      (ImportViewModel+Properties.swift)
-//    - core?.present(GalleryError) (ContentViewModel+Error.swift)
+//    - dependencies.feedback.presentError(GalleryError)
 //    - NSOpenPanel / SecurityScopedBookmark / ImageImporter
 //
 
@@ -70,7 +70,7 @@ extension ImportViewModel {
         } else if settings.defaultImportLocation != nil {
             // Legacy string without bookmark usually means migration failed; clear and prompt user.
             settings.defaultImportLocation = nil
-            core?.present(GalleryError.importLocationUnavailable(reason: .missing))
+            dependencies.feedback.presentError(GalleryError.importLocationUnavailable(reason: .missing))
         }
 
         let panel = NSOpenPanel()
@@ -93,20 +93,20 @@ extension ImportViewModel {
             // The URL changed; clear bookmark so the user can pick a new location.
             settings.importLocationBookmark = nil
             settings.importLocationResolvedPath = nil
-            core?.present(GalleryError.importLocationUnavailable(reason: .stale))
+            dependencies.feedback.presentError(GalleryError.importLocationUnavailable(reason: .stale))
         case .noPermission:
             // Keep bookmark; permission may be restored by reboot or system settings.
-            core?.present(GalleryError.importLocationUnavailable(reason: .permissionDenied))
+            dependencies.feedback.presentError(GalleryError.importLocationUnavailable(reason: .permissionDenied))
         case .invalidData:
             // Corrupt bookmark data cannot recover.
             settings.importLocationBookmark = nil
             settings.importLocationResolvedPath = nil
-            core?.present(GalleryError.importLocationUnavailable(reason: .invalidData))
+            dependencies.feedback.presentError(GalleryError.importLocationUnavailable(reason: .invalidData))
         case .unknown:
             // Keep bookmark; a later attempt may succeed.
-            core?.present(GalleryError.importLocationUnavailable(reason: .unknown))
+            dependencies.feedback.presentError(GalleryError.importLocationUnavailable(reason: .unknown))
         @unknown default:
-            core?.present(GalleryError.importLocationUnavailable(reason: .unknown))
+            dependencies.feedback.presentError(GalleryError.importLocationUnavailable(reason: .unknown))
         }
     }
 
@@ -132,7 +132,7 @@ extension ImportViewModel {
     /// Runs duplicate detection before importing.
     func runImportWithDuplicateCheck(urls: [URL]) {
         replaceImportTask { [weak self] operationID in
-            guard let self, let modelContext = self.core?.modelContext else {
+            guard let self, let modelContext = self.dependencies.context.modelContext() else {
                 Logger.app.warning("runImportWithDuplicateCheck modelContext=nil — this should not happen")
                 return
             }
@@ -174,7 +174,7 @@ extension ImportViewModel {
         currentImportTask = nil
         activeImportOperationID = nil
         importProgress = nil
-        enqueueToastHandler(Copy.importCancelled, .info, .normal, nil)
+        dependencies.feedback.enqueueToast(Copy.importCancelled, .info, .normal, nil)
     }
 
     // MARK: - 重复检测
@@ -182,12 +182,24 @@ extension ImportViewModel {
     func confirmSkipDuplicates() {
         let existing = Set(importDuplicateCheck?.existing ?? [])
         let newURLs = pendingImportURLs.filter { !existing.contains($0) }
+        let skippedURLs = pendingImportURLs.filter { existing.contains($0) }
         importDuplicateCheck = nil
         pendingImportURLs = []
         if !newURLs.isEmpty {
             replaceImportTask { [weak self] operationID in
-                await self?.importPhotos(urls: newURLs, operationID: operationID)
+                await self?.importPhotos(
+                    urls: newURLs,
+                    operationID: operationID,
+                    knownSkippedURLs: skippedURLs
+                )
             }
+        } else if !skippedURLs.isEmpty {
+            lastImportReport = ImportReport(
+                startedAt: .now,
+                entries: skippedURLs.map {
+                    ImportReport.Entry(filename: $0.lastPathComponent, outcome: .skipped)
+                }
+            )
         }
     }
 
@@ -205,66 +217,7 @@ extension ImportViewModel {
         pendingImportURLs = []
     }
 
-    // MARK: - 实际导入
-
-    /// Performs the actual async import and records the import report.
-    func importPhotos(urls: [URL], operationID: UUID? = nil) async {
-        let startedAt = Date()
-        importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-        guard let modelContext = core?.modelContext else {
-            return
-        }
-        let importer = ImageImporter(
-            modelContext: modelContext,
-            folder: core?.grid.currentFolder
-        ) { [weak self] current, total, inserted, failureCount, currentURL in
-            guard let self, self.isCurrentImportOperation(operationID) else { return }
-            self.importProgress = ImportProgress(
-                current: current, total: total,
-                inserted: inserted, failureCount: failureCount,
-                isImporting: true,
-                currentFilename: currentURL?.lastPathComponent
-            )
-        }
-        let result = await importer.importURLs(urls)
-        guard !Task.isCancelled, isCurrentImportOperation(operationID) else { return }
-        let failuresByURL = result.failures.reduce(into: [URL: String]()) {
-            $0[$1.url] = $1.error.localizedDescription
-        }
-        let importedURLs = Set(result.importedURLs)
-        let entries = urls.map { url -> ImportReport.Entry in
-            if let reason = failuresByURL[url] {
-                return .init(filename: url.lastPathComponent, outcome: .failed, reason: reason)
-            }
-            if importedURLs.contains(url) {
-                return .init(filename: url.lastPathComponent, outcome: .imported)
-            }
-            if result.cancelledURLs.contains(url) {
-                return .init(filename: url.lastPathComponent, outcome: .cancelled)
-            }
-            return .init(
-                filename: url.lastPathComponent,
-                outcome: .skipped
-            )
-        }
-        lastImportReport = ImportReport(startedAt: startedAt, entries: entries)
-        importProgress = nil
-        if result.wasCancelled { return }
-        Logger.importer.info(
-            "Import session completed: imported=\(result.inserted, privacy: .public) skipped=\(result.skippedURLs.count, privacy: .public) failed=\(result.failureCount, privacy: .public)"
-        )
-        if result.inserted > 0 && result.hasFailures {
-            enqueueToastHandler(Copy.importedPartial(inserted: result.inserted, failed: result.failureCount), .info, .normal, nil)
-        } else if result.inserted > 0 {
-            enqueueToastHandler(Copy.imported(result.inserted), .success, .normal, nil)
-        }
-        // Full failure is routed through the shared error presenter.
-        for (url, _) in result.failures where result.inserted == 0 {
-            core?.present(GalleryError.importFailed(filename: url.lastPathComponent))
-        }
-    }
-
-    private func replaceImportTask(
+    func replaceImportTask(
         _ operation: @escaping @MainActor (UUID) async -> Void
     ) {
         currentImportTask?.cancel()
@@ -279,13 +232,13 @@ extension ImportViewModel {
         }
     }
 
-    private func isCurrentImportOperation(_ operationID: UUID) -> Bool {
+    func isCurrentImportOperation(_ operationID: UUID) -> Bool {
         activeImportOperationID == operationID
     }
 
     /// Direct callers (for example the isolated UI-test fixture) do not own a
     /// ViewModel task. They remain valid unless a task-specific ID was given.
-    private func isCurrentImportOperation(_ operationID: UUID?) -> Bool {
+    func isCurrentImportOperation(_ operationID: UUID?) -> Bool {
         guard let operationID else { return true }
         return isCurrentImportOperation(operationID)
     }

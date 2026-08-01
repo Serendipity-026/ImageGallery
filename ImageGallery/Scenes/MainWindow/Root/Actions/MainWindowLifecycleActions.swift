@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MainWindowLifecycleActions {
     let appear: () -> Void
+    let disappear: () -> Void
     let sidebarSelectionChange: (SidebarSelection?) -> Void
 }
 
@@ -36,11 +37,14 @@ extension MainWindowLifecycleActions {
                 bodyActions.onConsumePendingPhotoId()
                 bodyActions.onCheckLegacyMigrationFailed()
             },
+            disappear: {
+                model.stopLifecycleResources()
+            },
             sidebarSelectionChange: { newSelection in
                 _ = bodyActions.onSerializeSidebarSelection(newSelection)
                 bodyActions.onClearSelectionOnFilterChange()
                 let shouldRecordHistory = model.shouldRecordSidebarHistoryChange(newSelection)
-                if !model.isNavigating, shouldRecordHistory {
+                if !model.navigationSession.isNavigating, shouldRecordHistory {
                     model.pushSidebarHistory(newSelection)
                 }
             }

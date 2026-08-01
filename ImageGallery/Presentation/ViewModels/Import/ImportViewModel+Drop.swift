@@ -41,7 +41,7 @@ extension ImportViewModel {
             let snapshotURLs = collector.urls.withLock { $0 }
             let imageURLs = snapshotURLs.filter { Self.supportedImageExtensions.contains($0.pathExtension.lowercased()) }
             guard !imageURLs.isEmpty else {
-                self.enqueueToastHandler(
+                self.dependencies.feedback.enqueueToast(
                     Copy.importNoImagesFound,
                     .info,
                     .normal,

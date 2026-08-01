@@ -2,38 +2,23 @@
 //  MainWindowGridCacheSync.swift
 //  ImageGallery
 //
-//  SwiftData query snapshots are copied into the grid model outside body
-//  evaluation, then the grid refresh is debounced through one shared pipeline.
+//  SwiftData query snapshots are copied into the window-owned grid model
+//  outside body evaluation. Grid revisions provide the explicit refresh path.
 //
 
-import Foundation
+import SwiftData
 import SwiftUI
 
-@MainActor
-private final class GridDebounceStorage {
-    static let shared = GridDebounceStorage()
-    var task: Task<Void, Never>?
-    private init() {}
-}
-
 extension View {
-    @MainActor
-    static func postGridChanged() {
-        GridDebounceStorage.shared.task?.cancel()
-        GridDebounceStorage.shared.task = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            guard !Task.isCancelled else { return }
-            NotificationCenter.default.post(name: .gridModelDidChange, object: nil)
-        }
-    }
-
     @MainActor
     static func syncGridCache(
         model: ContentViewModel,
         allPhotos: [Photo]? = nil,
         folders: [Folder]? = nil,
         allTags: [Tag]? = nil,
-        smartFolders: [SmartFolder]? = nil
+        smartFolders: [SmartFolder]? = nil,
+        photoMetadata: [PhotoMetadata]? = nil,
+        albumMemberships: [PhotoAlbumMembership]? = nil
     ) {
         let signpost = PerformanceSignposts.beginGridSnapshotSync()
         defer { PerformanceSignposts.endGridSnapshotSync(signpost) }
@@ -42,7 +27,7 @@ extension View {
             model.grid.replaceAllPhotos(allPhotos)
         }
         if let folders {
-            model.grid.folders = folders
+            model.grid.replaceFolders(folders)
         }
         if let allTags {
             model.grid.allTags = allTags
@@ -50,7 +35,12 @@ extension View {
         if let smartFolders {
             model.grid.smartFoldersCache = smartFolders
         }
-        Self.postGridChanged()
+        if let photoMetadata {
+            model.grid.replaceAllMetadata(photoMetadata)
+        }
+        if let albumMemberships {
+            model.grid.replaceAlbumMemberships(albumMemberships)
+        }
     }
 
     @discardableResult
@@ -59,7 +49,9 @@ extension View {
         allPhotos: [Photo],
         folders: [Folder],
         allTags: [Tag],
-        smartFolders: [SmartFolder]
+        smartFolders: [SmartFolder],
+        photoMetadata: [PhotoMetadata],
+        albumMemberships: [PhotoAlbumMembership]
     ) -> some View {
         let snapshotSignpost = PerformanceSignposts.beginPhotoIdentitySnapshotBuild()
         let photoSnapshot = PhotoIdentitySnapshot(photos: allPhotos)
@@ -86,13 +78,44 @@ extension View {
             .onChange(of: smartFolders) { _, new in
                 Self.syncGridCache(model: model, smartFolders: new)
             }
+            .onChange(of: PhotoMetadataIdentitySnapshot(metadata: photoMetadata)) { _, _ in
+                Self.syncGridCache(model: model, photoMetadata: photoMetadata)
+            }
+            .onChange(of: AlbumMembershipIdentitySnapshot(memberships: albumMemberships)) { _, _ in
+                Self.syncGridCache(model: model, albumMemberships: albumMemberships)
+            }
+    }
+}
+
+private struct AlbumMembershipIdentitySnapshot: Equatable {
+    private let ids: [PersistentIdentifier]
+
+    init(memberships: [PhotoAlbumMembership]) {
+        ids = memberships.map(\.persistentModelID)
+    }
+}
+
+private struct PhotoMetadataIdentitySnapshot: Equatable {
+    private let values: [(UUID, Date, Date)]
+
+    init(metadata: [PhotoMetadata]) {
+        values = metadata.map { ($0.photoID, $0.capturedAt, $0.updatedAt) }
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.values.elementsEqual(rhs.values) { left, right in
+            left.0 == right.0 && left.1 == right.1 && left.2 == right.2
+        }
     }
 }
 
 private struct PhotoIdentitySnapshot: Equatable {
-    private let ids: [UUID]
+    private let ids: [PersistentIdentifier]
 
     init(photos: [Photo]) {
-        ids = photos.map(\.id)
+        // SwiftData's persistent identifier is already the query membership
+        // identity and does not fault each Photo merely to read its UUID
+        // attribute. This keeps repeated root-view evaluations cheap at 50k.
+        ids = photos.map(\.persistentModelID)
     }
 }

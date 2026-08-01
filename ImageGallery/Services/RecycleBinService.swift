@@ -107,9 +107,17 @@ final class RecycleBinService {
         // A rejected request must leave the original files completely untouched.
         let deletionContext = ModelContext(modelContext.container)
         let storedPhotos: [Photo]
+        let storedMetadata: [PhotoMetadata]
         do {
             storedPhotos = try deletionContext.fetch(FetchDescriptor<Photo>())
                 .filter { selectedIDs.contains($0.id) }
+            if modelContext.container.schema.entities.contains(where: { $0.name == "PhotoMetadata" }) {
+                storedMetadata = try deletionContext.fetch(FetchDescriptor<PhotoMetadata>())
+                    .filter { selectedIDs.contains($0.photoID) }
+            } else {
+                // Compatibility for focused legacy-schema tests and V1/V2 tools.
+                storedMetadata = []
+            }
         } catch {
             reportPermanentDeletionPreflightFailure(error)
             return nil
@@ -167,6 +175,9 @@ final class RecycleBinService {
                     // destructive persistence isolated from UI pending edits.
                     for storedPhoto in storedPhotos {
                         deletionContext.delete(storedPhoto)
+                    }
+                    for metadata in storedMetadata {
+                        deletionContext.delete(metadata)
                     }
                     try self.save(deletionContext)
                 }

@@ -7,9 +7,8 @@
 //
 //  关键约束:
 //    - @MainActor + @Observable + final class (同 ContentViewModel / GridViewModel)
-//    - weak var core 避免 retain cycle
-//    - Grid.currentFolder 经 core?.grid.currentFolder 访问 (避免持 grid 引用导致 chain)
-//    - enqueueToastHandler closure 注入 — Core 的 toast 系统不重复实现
+//    - Dependencies 只暴露导入需要的上下文、目标相簿和错误出口
+//    - Dependencies 同时提供错误和 Toast 输出
 //
 //  不在 ImportViewModel (仍 ContentViewModel / GridViewModel):
 //    - sidebarSelection / filterState / viewMode / window (Core)
@@ -25,31 +24,89 @@ import SwiftData
 @MainActor
 @Observable
 final class ImportViewModel {
-    /// Core back-ref，用于 modelContext、toast 和 grid.currentFolder。
-    @ObservationIgnored weak var core: ContentViewModel?
+    struct Dependencies {
+        struct Context {
+            let modelContext: @MainActor () -> ModelContext?
+            let currentFolder: @MainActor () -> Folder?
+
+            static let disconnected = Context(
+                modelContext: { nil },
+                currentFolder: { nil }
+            )
+        }
+
+        struct Feedback {
+            let presentError: GalleryErrorSink
+            let enqueueToast: ToastSink
+
+            static let disconnected = Feedback(
+                presentError: .disconnected,
+                enqueueToast: .disconnected
+            )
+        }
+
+        let context: Context
+        let feedback: Feedback
+
+        static let disconnected = Dependencies(
+            context: .disconnected,
+            feedback: .disconnected
+        )
+    }
+
+    /// Narrow collaboration boundary supplied by the owning window model.
+    @ObservationIgnored var dependencies: Dependencies
 
     /// UserSettings 引用；startImport 读取 defaultImportLocation 等导入设置。
     @ObservationIgnored let settings: UserSettings
 
-    /// Toast callback injected by Core so Import does not own a separate toast queue.
-    @ObservationIgnored var enqueueToastHandler: (String, ToastView.ToastType, ToastInfo.Duration, _ undoAction: (() -> Void)?) -> Void = { _, _, _, _ in }
+    /// App-managed originals storage supplied by the owning window model.
+    @ObservationIgnored let photoStorage: PhotoStorage
+
+    /// Window-scoped operation state. Public compatibility bridges below keep
+    /// views and callers independent from this container's implementation.
+    let sessionState = ImportSessionState()
 
     // MARK: - Import 状态字段
 
     /// 导入进度。
-    var importProgress: ImportProgress? = nil
-    var importDuplicateCheck: ImageImporter.DuplicateCheckResult? = nil
-    var pendingImportURLs: [URL] = []
-    var lastImportReport: ImportReport?
+    var importProgress: ImportProgress? {
+        get { sessionState.progress }
+        set { sessionState.progress = newValue }
+    }
+    var importDuplicateCheck: ImageImporter.DuplicateCheckResult? {
+        get { sessionState.duplicateCheck }
+        set { sessionState.duplicateCheck = newValue }
+    }
+    var pendingImportURLs: [URL] {
+        get { sessionState.pendingURLs }
+        set { sessionState.pendingURLs = newValue }
+    }
+    var lastImportReport: ImportReport? {
+        get { sessionState.lastReport }
+        set { sessionState.lastReport = newValue }
+    }
     /// 当前 import task；cancelImport 用它中断进行中的导入。
-    @ObservationIgnored var currentImportTask: Task<Void, Never>?
+    var currentImportTask: Task<Void, Never>? {
+        get { sessionState.task }
+        set { sessionState.task = newValue }
+    }
     /// Every progress/result callback must match this token. A cancelled older
     /// task must never clear or overwrite the state of a newer import.
-    @ObservationIgnored var activeImportOperationID: UUID?
+    var activeImportOperationID: UUID? {
+        get { sessionState.activeOperationID }
+        set { sessionState.activeOperationID = newValue }
+    }
     // MARK: - Init
 
-    init(settings: UserSettings) {
+    init(
+        settings: UserSettings,
+        photoStorage: PhotoStorage = .shared,
+        dependencies: Dependencies = .disconnected
+    ) {
         self.settings = settings
+        self.photoStorage = photoStorage
+        self.dependencies = dependencies
     }
     // MARK: - 启动导入 (在 +Core.swift)
     // MARK: - 重复检测 (在 +Core.swift)

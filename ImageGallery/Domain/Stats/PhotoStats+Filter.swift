@@ -29,19 +29,27 @@ extension PhotoStats {
         selectedShapes: Set<PhotoShape> = [],
         minRating: Int = 0,
         // 智能文件夹 filter 跟工具栏 4 维使用相同匹配语义.
-        smartFolderFilter: FilterState? = nil
+        smartFolderFilter: FilterState? = nil,
+        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
+        metadataSearchTextByPhotoID: [UUID: String] = [:],
+        albumIDsByPhotoID: [UUID: Set<UUID>] = [:],
+        albumNamesByPhotoID: [UUID: [String]] = [:]
     ) -> [Photo] {
         var result = photos
 
         if let folder {
-            result = result.filter { $0.folder?.id == folder.id }
+            result = result.filter {
+                albumIDsByPhotoID[$0.id]?.contains(folder.id) ?? ($0.folder?.id == folder.id)
+            }
         }
         if let tag {
             result = result.filter { photo in photo.tags.contains { $0.id == tag.id } }
         }
         if filterUnfiled {
             // '待整理' 不显示回收站内照片, 保持 sidebar 数字与列表内容一致.
-            result = result.filter { $0.folder == nil && !$0.isInTrash }
+            result = result.filter {
+                (albumIDsByPhotoID[$0.id]?.isEmpty ?? ($0.folder == nil)) && !$0.isInTrash
+            }
         }
         if filterDuplicates {
             // Duplicate counts are scoped to the already-filtered result.
@@ -53,7 +61,9 @@ extension PhotoStats {
         }
         if filterRecent7Days {
             let cutoff = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
-            result = result.filter { $0.importedAt > cutoff }
+            result = result.filter {
+                (metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt) > cutoff
+            }
         }
         if filterLargeFiles {
             result = result.filter { $0.fileSize > 5_000_000 }
@@ -65,19 +75,29 @@ extension PhotoStats {
             result = result.filter { $0.trashedAt == nil }
         }
         // 工具栏筛选按钮 4 维: AND 串联, 空集短路.
-        if !selectedFolderIDs.isEmpty { result = folderFilter(result, ids: selectedFolderIDs) }
+        if !selectedFolderIDs.isEmpty {
+            result = folderFilter(result, ids: selectedFolderIDs, albumIDsByPhotoID: albumIDsByPhotoID)
+        }
         if !selectedTagIDs.isEmpty { result = tagFilter(result, ids: selectedTagIDs) }
         if !selectedShapes.isEmpty { result = shapeFilter(result, shapes: selectedShapes) }
         if minRating > 0 { result = ratingFilter(result, minRating: minRating) }
         // Smart folder filter 来自 sidebarSelection, 跟 toolbar filter 独立 AND 应用.
         // nil = no smart folder active; .empty (isActive=false) = 跳过 no-op.
         if let sff = smartFolderFilter, sff.isActive {
-            if !sff.folders.isEmpty { result = folderFilter(result, ids: sff.folders) }
+            if !sff.folders.isEmpty {
+                result = folderFilter(result, ids: sff.folders, albumIDsByPhotoID: albumIDsByPhotoID)
+            }
             if !sff.tags.isEmpty { result = tagFilter(result, ids: sff.tags) }
             if !sff.shapes.isEmpty { result = shapeFilter(result, shapes: sff.shapes) }
             if sff.minRating > 0 { result = ratingFilter(result, minRating: sff.minRating) }
         }
-        result = PhotoSearch.filter(result, query: searchText)
-        return sortOption.apply(to: result)
+        result = PhotoSearch.filter(
+            result,
+            query: searchText,
+            metadataByPhotoID: metadataByPhotoID,
+            metadataSearchTextByPhotoID: metadataSearchTextByPhotoID,
+            albumNamesByPhotoID: albumNamesByPhotoID
+        )
+        return sortOption.apply(to: result, metadataByPhotoID: metadataByPhotoID)
     }
 }

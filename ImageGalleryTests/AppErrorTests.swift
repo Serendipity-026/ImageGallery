@@ -36,6 +36,27 @@ import Foundation
 @Suite
 struct AppErrorTests {
 
+    // MARK: - GalleryErrorSink
+
+    @Test
+    @MainActor
+    func galleryErrorSinkForwardsError() {
+        var receivedMessage: String?
+        let sink = GalleryErrorSink { error in
+            receivedMessage = error.userMessage
+        }
+
+        sink(.exportFailed(filename: "broken.jpg"))
+
+        #expect(receivedMessage == Copy.exportFailed("broken.jpg"))
+    }
+
+    @Test
+    @MainActor
+    func disconnectedGalleryErrorSinkIsSafeToCall() {
+        GalleryErrorSink.disconnected(.storageUnavailable)
+    }
+
     // MARK: - GalleryError.userMessage 文案 (i18n 真源)
 
     @Test
@@ -51,7 +72,7 @@ struct AppErrorTests {
         // V6.161: userMessage 走 Copy.recycleBinOperationFailed(error.localizedDescription)
         //   类似 SwiftUI .alert 显示 "回收站操作失败: <错误描述>"
         let stub = TestError.stub
-        let err = GalleryError.recycleBinFailed(operation: "recycle", underlying: stub)
+        let err = GalleryError.recycleBinFailed(operation: .recycle, underlying: stub)
         #expect(err.userMessage == Copy.recycleBinOperationFailed(stub.localizedDescription))
     }
 
@@ -69,7 +90,7 @@ struct AppErrorTests {
     func transientErrors_routeToToast() {
         // V6.161: .transient severity → present(_:) 走 enqueueToast (5s 自动消失)
         #expect(GalleryError.markupSaveFailed(underlying: TestError.stub).severity == .transient)
-        #expect(GalleryError.recycleBinFailed(operation: "recycle", underlying: TestError.stub).severity == .transient)
+        #expect(GalleryError.recycleBinFailed(operation: .recycle, underlying: TestError.stub).severity == .transient)
         #expect(GalleryError.batchRenameFailed(underlying: TestError.stub).severity == .transient)
         #expect(GalleryError.importFailed(filename: "IMG_001.jpg").severity == .transient)
         #expect(GalleryError.exportFailed(filename: "IMG_001.jpg").severity == .transient)
@@ -93,7 +114,7 @@ struct AppErrorTests {
     func technicalDetail_includesOperationLabel() {
         // V6.161: technicalDetail 走 Logger.app.error 记录, 含操作标签 (e.g. "recycle" / "purgeAll")
         //   便于 Console.app 过滤具体操作类型
-        let err = GalleryError.recycleBinFailed(operation: "purgeAll", underlying: TestError.stub)
+        let err = GalleryError.recycleBinFailed(operation: .purgeAll, underlying: TestError.stub)
         #expect(err.technicalDetail?.contains("purgeAll") == true)
         #expect(err.technicalDetail?.contains(TestError.stub.localizedDescription) == true)
     }

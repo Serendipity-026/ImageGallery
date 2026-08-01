@@ -27,7 +27,8 @@ extension ContentView {
             // intermediate values, which restarts grid layout work.
             onToggleSidebar: {
                 PerformanceSignposts.sidebarToggleRequested()
-                model.settings.showSidebar.toggle()
+                showSidebar.toggle()
+                model.settings.showSidebar = showSidebar
             },
             onSetRating: { model.grid.batchSetRating($0) },
             onDelete: { model.grid.handleDelete() },

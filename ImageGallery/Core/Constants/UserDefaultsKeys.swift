@@ -20,7 +20,7 @@
 import Foundation
 
 /// UserDefaults key 集中化。
-enum UserDefaultsKeys {
+nonisolated enum UserDefaultsKeys {
     // MARK: - Settings
     static let viewModeRaw           = "viewModeRaw"
     static let showSidebar           = "showSidebar"

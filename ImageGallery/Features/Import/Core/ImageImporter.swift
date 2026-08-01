@@ -29,6 +29,10 @@ struct ImageImporter: @unchecked Sendable {
     let modelContext: ModelContext
     /// 导入时自动归入的目标文件夹（nil = 不归类）
     let folder: Folder?
+    /// Import metadata policy captured from UserSettings when the operation starts.
+    var readsEXIF: Bool = true
+    var preferredTimeSource: DefaultTimeSource = .defaultValue
+
     /// 进度回调签名 (current, total, inserted, failureCount, currentURL)。
     /// current/total 跟踪文件索引（包含 unsupported skip），inserted/failureCount 跟踪结果数。
     var onProgress: ((Int, Int, Int, Int, URL?) -> Void)? = nil
@@ -37,6 +41,22 @@ struct ImageImporter: @unchecked Sendable {
         "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp"
     ]
 
-    /// 注入 PhotoStorage 便于测试（默认 .shared）。
-    var storage: PhotoStorage = .shared
+    /// Injected storage keeps imports scoped to the owning library.
+    var storage: PhotoStorage
+
+    init(
+        modelContext: ModelContext,
+        folder: Folder?,
+        readsEXIF: Bool = true,
+        preferredTimeSource: DefaultTimeSource = .defaultValue,
+        storage: PhotoStorage = .shared,
+        onProgress: ((Int, Int, Int, Int, URL?) -> Void)? = nil
+    ) {
+        self.modelContext = modelContext
+        self.folder = folder
+        self.readsEXIF = readsEXIF
+        self.preferredTimeSource = preferredTimeSource
+        self.storage = storage
+        self.onProgress = onProgress
+    }
 }

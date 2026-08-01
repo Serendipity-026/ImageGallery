@@ -12,7 +12,21 @@
 import Foundation
 
 extension Copy {
+    static let adjustCaptureDate = String(localized: "adjustCaptureDate", defaultValue: "调整日期与时间…")
+    static let captureDateEditorTitle = String(localized: "captureDateEditorTitle", defaultValue: "调整拍摄时间")
+    static func captureDateEditorCount(_ count: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "captureDateEditorCount", defaultValue: "将为 %lld 张照片设置同一拍摄时间。原片不会被修改。"),
+            count
+        )
+    }
     static let undoEditNote = String(localized: "undoEditNote", defaultValue: "编辑照片备注")
+    static func undoEditCaptureDate(_ count: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "undoEditCaptureDate", defaultValue: "编辑 %lld 张照片的拍摄时间"),
+            count
+        )
+    }
     // MARK: - 详情面板
     // DetailView 顶部导航按钮 .help tooltip
     static let detailPrevHelp = String(localized: "detailPrevHelp", defaultValue: "上一张 (←)")

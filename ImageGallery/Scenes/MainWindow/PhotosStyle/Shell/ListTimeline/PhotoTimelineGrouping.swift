@@ -26,8 +26,11 @@ struct PhotoTimelineDayGroup: Identifiable {
 }
 
 enum PhotoTimelineGrouping {
-    static func makeYearGroups(from photos: [Photo]) -> [PhotoTimelineYearGroup] {
-        let dayGroups = makeDayGroups(from: photos)
+    static func makeYearGroups(
+        from photos: [Photo],
+        metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+    ) -> [PhotoTimelineYearGroup] {
+        let dayGroups = makeDayGroups(from: photos, metadataByPhotoID: metadataByPhotoID)
         let monthGroups = makeMonthGroups(from: dayGroups)
 
         let byYear = Dictionary(grouping: monthGroups) { group in
@@ -44,17 +47,26 @@ enum PhotoTimelineGrouping {
             .sorted { $0.year > $1.year }
     }
 
-    private static func makeDayGroups(from photos: [Photo]) -> [PhotoTimelineDayGroup] {
+    private static func makeDayGroups(
+        from photos: [Photo],
+        metadataByPhotoID: [UUID: PhotoMetadata]
+    ) -> [PhotoTimelineDayGroup] {
         let byDay = Dictionary(grouping: photos) { photo in
-            DateFormatters.dayKey.string(from: photo.importedAt)
+            DateFormatters.dayKey.string(
+                from: metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt
+            )
         }
 
         return byDay.compactMap { key, photos -> PhotoTimelineDayGroup? in
-            guard let keyDate = photos.first?.importedAt else { return nil }
+            guard let first = photos.first else { return nil }
+            let keyDate = metadataByPhotoID[first.id]?.capturedAt ?? first.importedAt
             return PhotoTimelineDayGroup(
                 key: key,
                 keyDate: keyDate,
-                photos: photos.sorted { $0.importedAt > $1.importedAt }
+                photos: photos.sorted {
+                    (metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt)
+                        > (metadataByPhotoID[$1.id]?.capturedAt ?? $1.importedAt)
+                }
             )
         }
         .sorted { $0.keyDate > $1.keyDate }

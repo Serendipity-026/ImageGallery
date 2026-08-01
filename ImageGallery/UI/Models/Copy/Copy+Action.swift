@@ -30,7 +30,7 @@ extension Copy {
     static let tableColumnPhoto = String(localized: "tableColumnPhoto", defaultValue: "照片")
     static let tableColumnDimensions = String(localized: "tableColumnDimensions", defaultValue: "尺寸")
     static let tableColumnSize = String(localized: "tableColumnSize", defaultValue: "大小")
-    static let tableColumnImportedAt = String(localized: "tableColumnImportedAt", defaultValue: "导入日期")
+    static let tableColumnImportedAt = String(localized: "tableColumnImportedAt", defaultValue: "拍摄日期")
     static let tableColumnRating = String(localized: "tableColumnRating", defaultValue: "评分")
     static func ratingStarsAccessibility(_ rating: Int) -> String { String.localizedStringWithFormat(String(localized: "ratingStarsAccessibility", defaultValue: "%lld 星评分"), rating) }
     static func viewModeHelp(_ mode: String) -> String { String.localizedStringWithFormat(String(localized: "viewModeHelp", defaultValue: "显示方式：%@"), mode) }
@@ -44,7 +44,7 @@ extension Copy {
     static func importFailed(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "importFailed", defaultValue: "导入失败：%@"), filename) }
     static func exportFailed(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "exportFailed", defaultValue: "导出失败：%@"), filename) }
     static func moveToRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "moveToRecycleBinFailed", defaultValue: "移到回收站失败：%@"), error) }
-    static func emptyRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "emptyRecycleBinFailed", defaultValue: "清空回收站失败：%@"), error) }
+    static func emptyRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "emptyRecycleBinFailed", defaultValue: "全部删除失败：%@"), error) }
     static let batchRatingFailed = String(localized: "batchRatingFailed", defaultValue: "批量评分失败")
     static func recycleBinOperationFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "recycleBinOperationFailed", defaultValue: "回收站操作失败：%@"), error) }
 
@@ -82,6 +82,7 @@ extension Copy {
         let opStr: String
         switch operation {
         case .setNote: opStr = String(localized: "photoSetNote", defaultValue: "保存备注")
+        case .setCaptureDate: opStr = String(localized: "photoSetCaptureDate", defaultValue: "设置拍摄时间")
         case .setRating: opStr = String(localized: "photoSetRating", defaultValue: "设置评分")
         case .clearRating: opStr = String(localized: "photoClearRating", defaultValue: "清除评分")
         case .addTag: opStr = String(localized: "photoAddTag", defaultValue: "添加标签")

@@ -18,7 +18,9 @@ extension View {
                     allPhotos: configuration.allPhotos,
                     folders: configuration.folders,
                     allTags: configuration.allTags,
-                    smartFolders: configuration.smartFolders
+                    smartFolders: configuration.smartFolders,
+                    photoMetadata: configuration.photoMetadata,
+                    albumMemberships: configuration.albumMemberships
                 )
             }
             .contentStartupTask(
@@ -36,7 +38,9 @@ extension View {
                 allPhotos: configuration.allPhotos,
                 folders: configuration.folders,
                 allTags: configuration.allTags,
-                smartFolders: configuration.smartFolders
+                smartFolders: configuration.smartFolders,
+                photoMetadata: configuration.photoMetadata,
+                albumMemberships: configuration.albumMemberships
             )
     }
 }

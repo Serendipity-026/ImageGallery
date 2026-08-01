@@ -5,6 +5,7 @@ struct MainWindowSheetsConfiguration {
     let selection: SelectionState
     let visiblePhotos: [Photo]
     let showingBatchRename: Binding<Bool>
+    let showingCaptureDateEditor: Binding<Bool>
     let showingNewSmartFolder: Binding<Bool>
     let pendingSmartFolderFilter: FilterState
 }
@@ -19,6 +20,7 @@ extension MainWindowSheetsConfiguration {
             selection: configuration.selection,
             visiblePhotos: configuration.visiblePhotos,
             showingBatchRename: configuration.bindableGrid.showingBatchRenameSheet,
+            showingCaptureDateEditor: configuration.bindableGrid.showingCaptureDateEditor,
             showingNewSmartFolder: configuration.bindableGrid.showingNewSmartFolderSheet,
             pendingSmartFolderFilter: configuration.model.grid.pendingSmartFolderFilter ?? .empty
         )

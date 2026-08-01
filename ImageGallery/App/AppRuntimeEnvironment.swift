@@ -131,6 +131,19 @@ enum AppRuntimeEnvironment {
         return validTestStorageRoot()
     }
 
+    /// Complete backup boundary. Production SwiftData stores `default.store`
+    /// directly in Application Support, while managed originals live below
+    /// `ImageGallery/`. Isolated launches intentionally keep both under their
+    /// supplied root.
+    nonisolated static func libraryBackupRoot() -> URL {
+        if let isolatedRoot = storageRoot() { return isolatedRoot }
+        return FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first ?? FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support", isDirectory: true)
+    }
+
     nonisolated static func userDefaults() -> UserDefaults {
         if isPerformanceFixtureLaunch(),
            let suiteName = performanceDefaultsSuiteName(),

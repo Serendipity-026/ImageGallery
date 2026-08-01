@@ -289,7 +289,11 @@ enum LargeLibraryFixtureBuilder {
                     photo.sortOrder = spec.sortOrder
                     photo.trashedAt = spec.trashedAt
                     if let folderIndex = spec.folderIndex {
-                        photo.folder = folders[folderIndex]
+                        let album = folders[folderIndex]
+                        photo.folder = album
+                        chunkContext.insert(
+                            PhotoAlbumMembership(photoID: photo.id, albumID: album.id)
+                        )
                         filedPhotoCount += 1
                     }
                     photo.tags = spec.tagIndices.map { tags[$0] }

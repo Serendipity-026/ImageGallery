@@ -13,34 +13,31 @@ import SwiftData
 extension ContentViewModel {
     /// Checks that the app storage directory is writable.
     func checkStorage() {
-        if PhotoStorage.shared.verifyStorage() {
+        if photoStorage.verifyStorage() {
             storageErrorMessage = nil
         } else {
             present(GalleryError.storageUnavailable)
         }
     }
 
-    /// Consumes a one-shot pending photo ID written by the URL scheme handler.
+    /// Consumes a one-shot typed request written by URL or AppleScript handlers.
     func consumePendingPhotoId() {
-        let key = "V6.95.53.pendingPhotoId"
-        let defaults = AppRuntimeEnvironment.userDefaults()
-        guard let raw = defaults.string(forKey: key),
-              let photoId = UUID(uuidString: raw) else {
-            // key 不存在 / 格式非法 -> no-op (避免 stale key 干扰后续启动)
-            if defaults.string(forKey: key) != nil {
-                defaults.removeObject(forKey: key)
+        guard let request = PendingPhotoOpenRequestStore.consume() else { return }
+        switch request {
+        case .photoID(let photoID):
+            if let photo = grid.allPhotos.first(where: { $0.id == photoID }) {
+                grid.selection = grid.selection.selectingSingle(photo.id)
+                Logger.app.info("Consumed pending photo ID \(photoID, privacy: .public)")
+            } else {
+                enqueueToast(Copy.pendingPhotoNotFound, type: .warning)
+                Logger.app.warning("Pending photo ID not found: \(photoID, privacy: .public)")
             }
-            return
+        case .managedFileURL(let url):
+            if !grid.openRecentPhoto(at: url) {
+                enqueueToast(Copy.pendingPhotoNotFound, type: .warning)
+                Logger.app.warning("Pending managed file URL not found")
+            }
         }
-        if let photo = grid.visiblePhotos.first(where: { $0.id == photoId }) {
-            grid.selection = grid.selection.selectingSingle(photo.id)
-            Logger.app.info("Consumed pendingPhotoId \(photoId, privacy: .public) — selected")
-        } else {
-            enqueueToast(Copy.pendingPhotoNotFound, type: .warning)
-            Logger.app.warning("pendingPhotoId \(photoId, privacy: .public) not in visiblePhotos — toast")
-        }
-        // one-shot: 无论成功失败都删 key — 避免下次启动重复消费
-        defaults.removeObject(forKey: key)
     }
 
     /// Shows a one-shot warning when a legacy import location could not be migrated.

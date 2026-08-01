@@ -25,7 +25,7 @@ extension ContentView {
             sidebarSelection: model.sidebarSelection,
             libraryTitle: model.grid.currentViewTitle,
             immersivePhotoID: model.grid.immersivePhotoID,
-            immersiveDateText: model.grid.immersivePhoto?.importedAt.formatted(date: .abbreviated, time: .omitted),
+            immersiveDateText: model.grid.immersivePhoto.map { model.grid.captureDate(for: $0).formatted(date: .abbreviated, time: .omitted) },
             immersiveIndex: model.grid.immersiveIndex,
             visiblePhotoCount: model.grid.visiblePhotos.count
         )

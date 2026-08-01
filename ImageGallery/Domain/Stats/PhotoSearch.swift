@@ -121,7 +121,13 @@ enum PhotoSearch {
     }
 
     /// Returns whether a single token matches a photo.
-    static func matches(_ photo: Photo, token: SearchToken) -> Bool {
+    static func matches(
+        _ photo: Photo,
+        token: SearchToken,
+        metadata: PhotoMetadata? = nil,
+        metadataSearchText: String? = nil,
+        albumNames: [String] = []
+    ) -> Bool {
         switch token {
         case .keyword(let q):
             // Keyword searches across filename, note, folder, and tags.
@@ -130,9 +136,14 @@ enum PhotoSearch {
             if let folder = photo.folder, folder.name.localizedCaseInsensitiveContains(q) {
                 return true
             }
+            if albumNames.contains(where: { $0.localizedCaseInsensitiveContains(q) }) {
+                return true
+            }
             if photo.tags.contains(where: { $0.name.localizedCaseInsensitiveContains(q) }) {
                 return true
             }
+            if (metadataSearchText ?? metadata?.searchableText)?
+                .localizedCaseInsensitiveContains(q) == true { return true }
             return false
         case .tag(let name):
             return photo.tags.contains { $0.name.localizedCaseInsensitiveContains(name) }
@@ -153,17 +164,58 @@ enum PhotoSearch {
     /// 判断 photo 是否匹配搜索词（大小写不敏感）。
     /// - 空 / 纯空白 query 返回 true（不应用 filter，等价于"全部显示"）
     /// - 多 token 全部 AND 叠加: e.g. "海滩 rating:>=4" → 既是"海滩" 又 ≥ 4 星
-    static func matches(_ photo: Photo, query: String) -> Bool {
+    static func matches(
+        _ photo: Photo,
+        query: String,
+        metadata: PhotoMetadata? = nil,
+        metadataSearchText: String? = nil,
+        albumNames: [String] = []
+    ) -> Bool {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return true }
         let tokens = parseQuery(trimmed)
         guard !tokens.isEmpty else { return true }
         // 所有 token AND 叠加
-        return tokens.allSatisfy { matches(photo, token: $0) }
+        return tokens.allSatisfy {
+            matches(
+                photo,
+                token: $0,
+                metadata: metadata,
+                metadataSearchText: metadataSearchText,
+                albumNames: albumNames
+            )
+        }
     }
 
     /// 在 photos 集合中筛出匹配 query 的子集
-    static func filter(_ photos: [Photo], query: String) -> [Photo] {
-        photos.filter { matches($0, query: query) }
+    static func filter(
+        _ photos: [Photo],
+        query: String,
+        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
+        metadataSearchTextByPhotoID: [UUID: String] = [:],
+        albumNamesByPhotoID: [UUID: [String]] = [:]
+    ) -> [Photo] {
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return photos }
+        let tokens = parseQuery(trimmed)
+        guard !tokens.isEmpty else { return photos }
+
+        return photos.filter { photo in
+            let photoID = photo.id
+            let searchText = metadataSearchTextByPhotoID[photoID]
+            // A precomputed metadata search string is the fast path for the
+            // V3 truth source. Only fall back to the model object for legacy
+            // or partially migrated rows that have no cached text.
+            let metadata = searchText == nil ? metadataByPhotoID[photoID] : nil
+            return tokens.allSatisfy {
+                matches(
+                    photo,
+                    token: $0,
+                    metadata: metadata,
+                    metadataSearchText: searchText,
+                    albumNames: albumNamesByPhotoID[photoID] ?? []
+                )
+            }
+        }
     }
 }

@@ -75,24 +75,21 @@ extension MainWindowFocusedActions {
                 let allFavorited = !photos.isEmpty && photos.allSatisfy { $0.isFavoriteComputed }
                 model.grid.batchSetRating(allFavorited ? 0 : 5)
             },
-            addToAlbum: { folderID in
-                let targetFolder = folderID.flatMap { id in folders.first(where: { $0.id == id }) }
+            setAlbumMembership: { folderID, shouldBelong in
+                guard let targetFolder = folders.first(where: { $0.id == folderID }) else { return }
                 if let photo = model.grid.immersivePhoto {
-                    photo.folder = targetFolder
-                    modelContext.saveWithLog { error in
-                        NotificationCenter.default.post(
-                            name: .photoFolderMoveFailed,
-                            object: PhotoFolderMoveError(
-                                operation: targetFolder == nil ? .remove : .assign,
-                                folderName: targetFolder?.name,
-                                underlying: error
-                            )
-                        )
-                    }
-                    model.grid.invalidatePhotoData()
+                    model.grid.setAlbumMembership(
+                        for: [photo],
+                        album: targetFolder,
+                        shouldBelong: shouldBelong
+                    )
                     return
                 }
-                model.grid.batchMove(to: targetFolder)
+                if shouldBelong {
+                    model.grid.batchAdd(to: targetFolder)
+                } else {
+                    model.grid.batchRemove(from: targetFolder)
+                }
             },
             zoomIn: {
                 if model.grid.immersivePhotoID != nil {
@@ -153,8 +150,19 @@ extension MainWindowFocusedActions {
             canActualSize: model.grid.immersivePhotoID != nil,
             canSetRating: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
             canClearRating: !model.grid.selectedPhotosInVisible.isEmpty,
-            albumMenuItems: folders.map {
-                MainWindowAlbumCommandItem(id: $0.id, name: $0.name, iconName: $0.icon)
+            albumMenuItems: folders.map { album in
+                let selected = model.grid.immersivePhoto.map { [$0] } ?? model.grid.selectedPhotosInVisible
+                let memberCount = selected.lazy.filter {
+                    model.grid.albumIDsByPhotoID[$0.id]?.contains(album.id) == true
+                }.count
+                let state: MainWindowAlbumCommandItem.MembershipState =
+                    memberCount == 0 ? .none : (memberCount == selected.count ? .all : .some)
+                return MainWindowAlbumCommandItem(
+                    id: album.id,
+                    name: album.name,
+                    iconName: album.icon,
+                    membershipState: state
+                )
             }
         )
     }

@@ -12,7 +12,7 @@ enum SortOption: String, CaseIterable, Identifiable {
     // 显式默认值，和 Settings 初始值保持一致。
     static let defaultValue: SortOption = .filenameAsc
 
-    // 导入时间
+    // 有效拍摄时间（保留 raw value 以兼容已存储偏好）
     case importedAtDesc   // ↓ 最新优先
     case importedAtAsc    // ↑ 最早优先
 
@@ -98,7 +98,7 @@ enum SortOption: String, CaseIterable, Identifiable {
     }
 
     /// 是否日期相关排序，驱动主内容区是否显示日期分组表头。
-    ///   true:  importedAtDesc/Asc  → 显示 "今天/昨天/本周/..." 段头
+    ///   true:  importedAtDesc/Asc  → 按有效拍摄时间显示 "今天/昨天/本周/..." 段头
     ///   false: filename/size/custom → 平铺一个 LazyVGrid，不分组
     /// 理由: 按字母/大小排序时，日期段头会切碎字母顺序/大小顺序的连续浏览节奏
     var isDateBased: Bool {
@@ -113,12 +113,21 @@ enum SortOption: String, CaseIterable, Identifiable {
     }
 
     /// 对 [Photo] 数组排序（直接 mutate in place 不符合函数式风格，但调用方会丢弃原数组）
-    func apply(to photos: [Photo]) -> [Photo] {
+    func apply(
+        to photos: [Photo],
+        metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+    ) -> [Photo] {
         switch self {
         case .importedAtDesc:
-            return photos.sorted { $0.importedAt > $1.importedAt }
+            return photos.sorted {
+                (metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt)
+                    > (metadataByPhotoID[$1.id]?.capturedAt ?? $1.importedAt)
+            }
         case .importedAtAsc:
-            return photos.sorted { $0.importedAt < $1.importedAt }
+            return photos.sorted {
+                (metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt)
+                    < (metadataByPhotoID[$1.id]?.capturedAt ?? $1.importedAt)
+            }
         case .filenameAsc:
             return photos.sorted { $0.filename.localizedStandardCompare($1.filename) == .orderedAscending }
         case .filenameDesc:

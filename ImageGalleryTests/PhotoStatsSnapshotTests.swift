@@ -14,6 +14,26 @@ import Foundation
 
 struct PhotoStatsSnapshotTests {
 
+    @Test func recentCountUsesPersistedCaptureDateWhenAvailable() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let photo = makePhotos(
+            trashFlags: [false],
+            folderNilFlags: [true],
+            importedAtDates: [now.addingTimeInterval(-30 * 86_400)]
+        )[0]
+        let metadata = PhotoMetadata(
+            photoID: photo.id,
+            capturedAt: now.addingTimeInterval(-86_400),
+            captureDateSource: .exifOriginal
+        )
+        let snapshot = PhotoStatsSnapshot.compute(
+            [photo],
+            now: now,
+            metadataByPhotoID: [photo.id: metadata]
+        )
+        #expect(snapshot.recent7DaysCount == 1)
+    }
+
     // MARK: - 空数据
 
     @Test func emptyArray_allZero() {

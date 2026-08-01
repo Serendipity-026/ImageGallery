@@ -7,9 +7,9 @@
 //
 //  关键约束:
 //    - @MainActor + @Observable + final class (同 ContentViewModel)
-//    - weak var core (避免 retain cycle — ContentViewModel 持 grid strong)
+//    - Dependencies 只暴露网格业务所需的跨域能力
 //    - settings/undoManager 由 init 注入 (同实例, Core + Grid 共享)
-//    - enqueueToastHandler closure 注入 — Core 的 toast 系统不重复实现
+//    - Toast 通过 Dependencies.Actions 输出，不维护独立反馈通道
 //    - toolbar 闭包走 model.grid.X() (跟 ContentViewModel 同 pattern)
 //
 //  不在 GridViewModel (留在 ContentViewModel):
@@ -28,12 +28,11 @@ import ImageIO
 import UniformTypeIdentifiers  // copyToPasteboard NSPasteboard UTI
 
 /// Grid 业务模型 — 选择、可见照片、批量操作和单张操作。
-/// 持 weak ref 回 ContentViewModel (Core) 用于跨域字段 (sidebarSelection/filterState)。
 @MainActor
 @Observable
 final class GridViewModel {
-    /// Core back-ref; weak 避免 ContentViewModel 和 GridViewModel 互相持有。
-    @ObservationIgnored weak var core: ContentViewModel?
+    /// Narrow collaboration boundary supplied by the owning window model.
+    @ObservationIgnored var dependencies: Dependencies
 
     /// Shared settings instance used by Core and Grid.
     @ObservationIgnored let settings: UserSettings
@@ -43,9 +42,6 @@ final class GridViewModel {
 
     /// Window-scoped native layout state; intentionally not persisted or observed.
     @ObservationIgnored let nativeGridLayoutState = NativePhotoGridLayoutState()
-
-    /// Toast callback injected by Core so Grid does not own a separate toast queue.
-    @ObservationIgnored var enqueueToastHandler: (String, ToastView.ToastType, ToastInfo.Duration, _ undoAction: (() -> Void)?) -> Void = { _, _, _, _ in }
 
     // MARK: - Grid 业务字段
 
@@ -61,10 +57,35 @@ final class GridViewModel {
     @ObservationIgnored var allPhotos: [Photo] = []
     @ObservationIgnored var folders: [Folder] = []
     @ObservationIgnored var allTags: [Tag] = []
-    /// ContentView .onChange(of: smartFolders) 推送；createSmartFolder 用 max+1 算 order。
-    @ObservationIgnored var smartFoldersCache: [SmartFolder] = []
+    @ObservationIgnored var metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+    @ObservationIgnored var metadataSearchTextByPhotoID: [UUID: String] = [:]
+    @ObservationIgnored let photoCache = GridPhotoCache()
+    @ObservationIgnored let selectionCache = GridSelectionCache()
+    @ObservationIgnored let sidebarEntityCache = GridSidebarEntityCache()
+    @ObservationIgnored let albumIndex = GridAlbumIndex()
 
-    // MARK: - Sidebar 派生 flag (读 core.sidebarSelection)
+    var albumMemberships: [PhotoAlbumMembership] {
+        get { albumIndex.memberships }
+        set { albumIndex.memberships = newValue }
+    }
+    var albumIDsByPhotoID: [UUID: Set<UUID>] {
+        get { albumIndex.albumIDsByPhotoID }
+        set { albumIndex.albumIDsByPhotoID = newValue }
+    }
+    var photoIDsByAlbumID: [UUID: Set<UUID>] {
+        get { albumIndex.photoIDsByAlbumID }
+        set { albumIndex.photoIDsByAlbumID = newValue }
+    }
+    var albumNamesByPhotoID: [UUID: [String]] {
+        get { albumIndex.albumNamesByPhotoID }
+        set { albumIndex.albumNamesByPhotoID = newValue }
+    }
+    var smartFoldersCache: [SmartFolder] {
+        get { sidebarEntityCache.smartFolders }
+        set { sidebarEntityCache.smartFolders = newValue }
+    }
+
+    // MARK: - Sidebar 派生 flag
 
 
     // MARK: - Sheet / Dialog 状态
@@ -73,6 +94,8 @@ final class GridViewModel {
     var showingBatchDeleteConfirm = false
     /// 批量重命名 sheet。
     var showingBatchRenameSheet = false
+    var showingCaptureDateEditor = false
+    var captureDateDraft = Date()
     /// Markup (PencilKit 标注) sheet。
     var showingMarkupSheet = false
     /// nil = picker hidden, 非空 = sheet 显示并弹 NSSharingServicePicker。
@@ -118,19 +141,46 @@ final class GridViewModel {
     /// 搜索自动建议用的最近搜索词。
     var recentSearches: [String] = []
     /// selectedPhotosInVisible cache。
-    @ObservationIgnored var cachedSelectedInVisible: [Photo] = []
-    @ObservationIgnored var cachedSelectedInVisibleKey: Int = 0
-    @ObservationIgnored var selectedInVisibleCacheValid: Bool = false
+    var cachedSelectedInVisible: [Photo] {
+        get { selectionCache.selectedInVisible }
+        set { selectionCache.selectedInVisible = newValue }
+    }
+    var cachedSelectedInVisibleKey: Int {
+        get { selectionCache.selectedInVisibleKey }
+        set { selectionCache.selectedInVisibleKey = newValue }
+    }
+    var selectedInVisibleCacheValid: Bool {
+        get { selectionCache.isSelectedInVisibleValid }
+        set { selectionCache.isSelectedInVisibleValid = newValue }
+    }
     /// libraryStats cache，避免 SidebarView body 重渲时重复计算。
-    @ObservationIgnored var cachedLibraryStats: PhotoStatsSnapshot?
-    @ObservationIgnored var libraryStatsCacheKey: Int = 0
+    var cachedLibraryStats: PhotoStatsSnapshot? {
+        get { photoCache.libraryStats }
+        set { photoCache.libraryStats = newValue }
+    }
+    var libraryStatsCacheKey: Int {
+        get { photoCache.libraryStatsKey }
+        set { photoCache.libraryStatsKey = newValue }
+    }
     /// visiblePhotos cache。
-    @ObservationIgnored var cachedVisiblePhotos: [Photo] = []
-    @ObservationIgnored var cachedVisibleKey: Int = 0
-    @ObservationIgnored var visibleCacheValid: Bool = false
+    var cachedVisiblePhotos: [Photo] {
+        get { photoCache.visiblePhotos }
+        set { photoCache.visiblePhotos = newValue }
+    }
+    var cachedVisibleKey: Int {
+        get { photoCache.visibleKey }
+        set { photoCache.visibleKey = newValue }
+    }
+    var visibleCacheValid: Bool {
+        get { photoCache.isVisibleValid }
+        set { photoCache.isVisibleValid = newValue }
+    }
     /// Changes only when the filtered/sorted grid snapshot is recomputed.
     /// The grid uses it to refresh its non-observable prefetch configuration.
-    @ObservationIgnored var visiblePhotosRevision: UInt = 0
+    var visiblePhotosRevision: UInt {
+        get { photoCache.visibleRevision }
+        set { photoCache.visibleRevision = newValue }
+    }
 
     /// Monotonically increases whenever photo metadata that affects filtering,
     /// sorting, selection, or sidebar statistics changes.  SwiftData model
@@ -146,20 +196,47 @@ final class GridViewModel {
     var thumbnailRefreshRevision: UInt = 0
 
     /// resolvedSingle cache；singleSelectedPhoto/currentIndex/canPrev/canNext 使用。
-    @ObservationIgnored var cachedResolvedSingle: (photo: Photo, visibleIndex: Int)? = nil
-    @ObservationIgnored var cachedResolvedSingleKey: Int = 0
-    @ObservationIgnored var resolvedSingleCacheValid: Bool = false
+    var cachedResolvedSingle: (photo: Photo, visibleIndex: Int)? {
+        get { selectionCache.resolvedSingle }
+        set { selectionCache.resolvedSingle = newValue }
+    }
+    var cachedResolvedSingleKey: Int {
+        get { selectionCache.resolvedSingleKey }
+        set { selectionCache.resolvedSingleKey = newValue }
+    }
+    var resolvedSingleCacheValid: Bool {
+        get { selectionCache.isResolvedSingleValid }
+        set { selectionCache.isResolvedSingleValid = newValue }
+    }
 
     /// currentFolder cache，避免每次 SwiftData fetch。
-    @ObservationIgnored var cachedCurrentFolder: Folder? = nil
-    @ObservationIgnored var cachedFolderSelection: SidebarSelection? = nil  // sentinel: nil = 未 resolve
+    var cachedCurrentFolder: Folder? {
+        get { sidebarEntityCache.currentFolder }
+        set { sidebarEntityCache.currentFolder = newValue }
+    }
+    var cachedFolderSelection: SidebarSelection? {
+        get { sidebarEntityCache.folderSelection }
+        set { sidebarEntityCache.folderSelection = newValue }
+    }
 
     /// currentTag cache，同 currentFolder 模式。
-    @ObservationIgnored var cachedCurrentTag: Tag? = nil
-    @ObservationIgnored var cachedTagSelection: SidebarSelection? = nil  // sentinel
+    var cachedCurrentTag: Tag? {
+        get { sidebarEntityCache.currentTag }
+        set { sidebarEntityCache.currentTag = newValue }
+    }
+    var cachedTagSelection: SidebarSelection? {
+        get { sidebarEntityCache.tagSelection }
+        set { sidebarEntityCache.tagSelection = newValue }
+    }
     /// currentSmartFolder cache，同 currentFolder 模式。
-    @ObservationIgnored var cachedCurrentSmartFolder: SmartFolder? = nil
-    @ObservationIgnored var cachedSmartFolderSelection: SidebarSelection? = nil  // sentinel
+    var cachedCurrentSmartFolder: SmartFolder? {
+        get { sidebarEntityCache.currentSmartFolder }
+        set { sidebarEntityCache.currentSmartFolder = newValue }
+    }
+    var cachedSmartFolderSelection: SidebarSelection? {
+        get { sidebarEntityCache.smartFolderSelection }
+        set { sidebarEntityCache.smartFolderSelection = newValue }
+    }
 
     // MARK: - 选中派生
 
@@ -170,15 +247,22 @@ final class GridViewModel {
     // MARK: - Init
 
     /// GridViewModel init with shared settings and undo manager instances.
-    init(settings: UserSettings, undoManager: ImageGalleryUndoManager) {
+    init(
+        settings: UserSettings,
+        undoManager: ImageGalleryUndoManager,
+        dependencies: Dependencies = .disconnected
+    ) {
         self.settings = settings
         self.undoManager = undoManager
+        self.dependencies = dependencies
     }
 
-}
+    func metadata(for photo: Photo) -> PhotoMetadata? {
+        metadataByPhotoID[photo.id]
+    }
 
-// MARK: - Grid model change notification
-extension Notification.Name {
-    /// 删除、移动、评分等操作后发送，主网格监听并触发布局刷新。
-    static let gridModelDidChange = Notification.Name("gridModelDidChange")
+    func captureDate(for photo: Photo) -> Date {
+        metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt
+    }
+
 }

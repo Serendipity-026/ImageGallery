@@ -52,11 +52,11 @@ extension GridViewModel {
                 }
                 successCount += 1
             } catch {
-                core?.present(GalleryError.exportFailed(filename: photo.filename))
+                dependencies.actions.presentError(GalleryError.exportFailed(filename: photo.filename))
             }
         }
         if successCount > 0 {
-            enqueueToastHandler(Copy.exported(successCount), .success, .normal, nil)
+            dependencies.actions.enqueueToast(Copy.exported(successCount), .success, .normal, nil)
         }
     }
 

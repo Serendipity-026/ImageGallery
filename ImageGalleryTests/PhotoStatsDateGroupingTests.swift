@@ -203,4 +203,20 @@ struct PhotoStatsDateGroupingTests {
         #expect(labelByID["thisWeek"] == Copy.dateSectionThisWeek)
         #expect(labelByID["thisMonth"] == Copy.dateSectionThisMonth)
     }
+
+    @Test func dateGroupingUsesPersistedCaptureDate() {
+        let photo = makePhoto(importedAt: date(daysAgo: 20))
+        let metadata = PhotoMetadata(
+            photoID: photo.id,
+            capturedAt: date(daysAgo: 0),
+            captureDateSource: .exifOriginal
+        )
+        let groups = PhotoStats.groupByDate(
+            [photo],
+            now: Self.fixedNow,
+            calendar: Self.fixedCalendar,
+            metadataByPhotoID: [photo.id: metadata]
+        )
+        #expect(groups.map(\.id) == ["today"])
+    }
 }

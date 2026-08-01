@@ -12,8 +12,10 @@ extension AppDelegate {
         guard url.scheme == "imagegallery" else { return }
         if url.host == "open",
            let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-           let photoId = components.queryItems?.first(where: { $0.name == "photoId" })?.value {
-            AppRuntimeEnvironment.userDefaults().set(photoId, forKey: "V6.95.53.pendingPhotoId")
+           let photoId = components.queryItems?.first(where: { $0.name == "photoId" })?.value,
+           let id = UUID(uuidString: photoId) {
+            PendingPhotoOpenRequestStore.save(.photoID(id))
+            ExternalCommandBridge.post(.selectPhoto(id))
             Logger.app.info("imagegallery://open?photoId=\(photoId, privacy: .public) — pending")
         }
     }

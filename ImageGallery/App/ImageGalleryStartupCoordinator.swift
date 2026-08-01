@@ -1,0 +1,75 @@
+import Foundation
+import SwiftData
+import os
+
+struct ImageGalleryStartupState {
+    let modelContainer: ModelContainer
+    let settings: UserSettings
+    let launchLanguage: Language
+    let restoreReport: LibraryRestoreCoordinator.StartupReport?
+}
+
+enum ImageGalleryStartupCoordinator {
+    static func prepare() -> ImageGalleryStartupState {
+        AppRuntimeEnvironment.resetUnitTestUserDefaults()
+        guard !AppRuntimeEnvironment.isUITestLaunchRequested()
+                || AppRuntimeEnvironment.isUITesting() else {
+            Logger.app.critical(
+                "拒绝使用无效的 UI 测试存储配置，以保护默认图库: \(AppRuntimeEnvironment.uiTestConfigurationSummary(), privacy: .public)"
+            )
+            Darwin.exit(EXIT_FAILURE)
+        }
+
+        let defaults = AppRuntimeEnvironment.userDefaults()
+        let restoreReport = LibraryRestoreCoordinator.consumePendingRestore(
+            libraryRoot: AppRuntimeEnvironment.libraryBackupRoot(),
+            defaults: defaults
+        )
+        logRestoreReport(restoreReport)
+
+        let settings = makeSettings(defaults: defaults)
+        let container = PersistentStoreBootstrap.openCurrentStore()
+        StartupMaintenanceService.runMigrations(in: container)
+
+        if let request = AppRuntimeEnvironment.performanceFixtureRequest() {
+            PerformanceFixtureLaunchHandler.runAndExit(
+                request: request,
+                modelContainer: container
+            )
+        }
+
+        StartupMaintenanceService.recoverInterruptedOperations(
+            in: container,
+            storage: .shared
+        )
+
+        return ImageGalleryStartupState(
+            modelContainer: container,
+            settings: settings,
+            launchLanguage: AppLanguageActivationPolicy.launchLanguage(from: settings),
+            restoreReport: restoreReport
+        )
+    }
+
+    private static func makeSettings(defaults: UserDefaults) -> UserSettings {
+        let settings = UserSettings(defaults: defaults)
+        if let language = AppRuntimeEnvironment.uiTestLanguageOverride() {
+            settings.appLanguage = language
+        }
+        if let appearance = AppRuntimeEnvironment.uiTestAppearanceOverride() {
+            settings.appAppearanceMode = appearance
+        }
+        return settings
+    }
+
+    private static func logRestoreReport(
+        _ report: LibraryRestoreCoordinator.StartupReport?
+    ) {
+        guard let report else { return }
+        if report.restored {
+            Logger.app.info("\(report.message, privacy: .public)")
+        } else {
+            Logger.app.error("\(report.message, privacy: .public)")
+        }
+    }
+}

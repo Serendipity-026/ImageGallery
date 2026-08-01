@@ -46,10 +46,19 @@ extension GridViewModel {
         if let cached = cachedLibraryStats, libraryStatsCacheKey == key {
             return cached
         }
-        let snapshot = PhotoStatsSnapshot.compute(allPhotos)
+        let snapshot = PhotoStatsSnapshot.compute(
+            allPhotos,
+            metadataByPhotoID: metadataByPhotoID,
+            albumIDsByPhotoID: albumIDsByPhotoID
+        )
         cachedLibraryStats = snapshot
         libraryStatsCacheKey = key
         return snapshot
+    }
+
+    func inLibraryCount(for albumID: UUID) -> Int {
+        let photoIDs = photoIDsByAlbumID[albumID] ?? []
+        return allPhotos.lazy.filter { photoIDs.contains($0.id) && !$0.isInTrash }.count
     }
 
     /// 重复图 group / purgeable count / size，基于全库而不是当前筛选。
@@ -75,7 +84,7 @@ extension GridViewModel {
     /// 当前视图 subtitle，筛选激活时追加筛选计数。
     var currentViewSubtitle: String {
         let base = Copy.a11yGridPhotoCount(visiblePhotos.count)
-        let filter = core?.currentFilterState ?? FilterState()
+        let filter = dependencies.state.browsing.filterState()
         guard filter.isActive else { return base }
         return base + Copy.statusFilteredSuffix(filter.activeCount)
     }

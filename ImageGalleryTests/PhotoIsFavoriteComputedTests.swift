@@ -187,7 +187,7 @@ struct PhotoIsFavoriteComputedTests {
         #expect(photo.isFavoriteComputed == true)
     }
 
-    // MARK: - V2 schema 描述 (保留 V2, 不开 V3)
+    // MARK: - Versioned schema description
 
     @Test func v2VersionIdentifierIsValid() {
         let version = ImageGallerySchemaV2.versionIdentifier
@@ -201,21 +201,17 @@ struct PhotoIsFavoriteComputedTests {
     }
 
     @Test func migrationPlanSchemaOrderAscending() {
-        // V6.166.7: 改 3 → 2 — 跟 V6.95.16.10 决策对齐
-        //   V3 schema (V6.94.1 加) 被删 (Duplicate version checksums detected 错误)
-        //   Photo.markupData 字段 (V6.94.1 加的) 走 V2 schema 自动迁移
         let schemas = ImageGalleryMigrationPlan.schemas
-        #expect(schemas.count == 2)
+        #expect(schemas.count == 4)
         #expect(schemas[0] == ImageGallerySchemaV1.self)
         #expect(schemas[1] == ImageGallerySchemaV2.self)
+        #expect(schemas[2] == ImageGallerySchemaV3.self)
+        #expect(schemas[3] == ImageGallerySchemaV4.self)
     }
 
     @Test func migrationPlanStagesLightweightOnly() {
-        // V6.166.7: 改 2 → 1 — 跟 V6.95.16.10 决策对齐
-        //   V2 → V3 stage 删了 (V3 schema 删了, 走 V2 schema 单一迁移路径)
-        //   lightweight — 只加 Optional 字段, SwiftData 自动迁移 (V6.68/V6.75 教训)
         let stages = ImageGalleryMigrationPlan.stages
-        #expect(stages.count == 1)
+        #expect(stages.count == 3)
     }
 
     // MARK: - V2 schema 兼容性 (Photo.isFavorite stored 字段存在)

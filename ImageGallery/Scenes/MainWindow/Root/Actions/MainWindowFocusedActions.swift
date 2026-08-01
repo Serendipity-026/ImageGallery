@@ -8,9 +8,16 @@
 import SwiftUI
 
 struct MainWindowAlbumCommandItem: Identifiable, Equatable, Sendable {
+    enum MembershipState: Equatable, Sendable {
+        case none
+        case some
+        case all
+    }
+
     let id: UUID
     let name: String
     let iconName: String
+    let membershipState: MembershipState
 }
 
 // swift6-mode-scan: ignore sendable_struct_missing
@@ -38,7 +45,7 @@ struct MainWindowFocusedActions: Sendable {
     var rotateRight: () -> Void
     var revealInFinder: () -> Void
     var favoritePhotos: () -> Void
-    var addToAlbum: (UUID?) -> Void
+    var setAlbumMembership: (UUID, Bool) -> Void
     var zoomIn: () -> Void
     var zoomOut: () -> Void
     var resetZoom: () -> Void

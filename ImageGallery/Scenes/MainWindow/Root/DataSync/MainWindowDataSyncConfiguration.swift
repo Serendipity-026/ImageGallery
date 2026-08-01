@@ -7,6 +7,8 @@ struct MainWindowDataSyncConfiguration {
     let folders: [Folder]
     let allTags: [Tag]
     let smartFolders: [SmartFolder]
+    let photoMetadata: [PhotoMetadata]
+    let albumMemberships: [PhotoAlbumMembership]
     let filterState: FilterState
     let selection: SelectionState
     let onSelectionEscape: () -> Void
@@ -24,6 +26,8 @@ extension MainWindowDataSyncConfiguration {
             folders: configuration.data.folders,
             allTags: configuration.data.allTags,
             smartFolders: configuration.data.smartFolders,
+            photoMetadata: configuration.data.photoMetadata,
+            albumMemberships: configuration.data.albumMemberships,
             filterState: configuration.state.filterState,
             selection: configuration.state.selection,
             onSelectionEscape: configuration.actions.onSelectionEscape
