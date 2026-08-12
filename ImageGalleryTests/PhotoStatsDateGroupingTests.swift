@@ -215,7 +215,7 @@ struct PhotoStatsDateGroupingTests {
             [photo],
             now: Self.fixedNow,
             calendar: Self.fixedCalendar,
-            metadataByPhotoID: [photo.id: metadata]
+            metadataByPhotoID: [photo.id: PhotoMetadataSnapshot(metadata: metadata)]
         )
         #expect(groups.map(\.id) == ["today"])
     }

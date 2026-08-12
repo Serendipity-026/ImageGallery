@@ -16,4 +16,18 @@ struct AccessibilityMetadataTests {
 
         #expect(value.contains("12"))
     }
+
+    @Test func viewerChangeAnnouncementIncludesFilenameAndPosition() {
+        let value = Copy.a11yViewerPhotoChanged("IMG_1002.jpg", current: 2, total: 9)
+
+        #expect(value.contains("IMG_1002.jpg"))
+        #expect(value.contains("2"))
+        #expect(value.contains("9"))
+    }
+
+    @Test func healthResultAnnouncementIncludesIssueCount() {
+        let value = Copy.a11yLibraryHealthIssuesFound(4)
+
+        #expect(value.contains("4"))
+    }
 }

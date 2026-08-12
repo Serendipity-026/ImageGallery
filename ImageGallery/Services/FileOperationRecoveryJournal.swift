@@ -11,37 +11,39 @@ import Foundation
 import SwiftData
 import os
 
-@MainActor
-final class FileOperationRecoveryJournal {
-    struct RecoveryResult: Sendable, Equatable {
+/// Journal writes and completion are filesystem-only, so permanent-deletion
+/// staging can safely run away from the UI actor. Recovery itself remains on
+/// the main actor because it inspects SwiftData models.
+nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
+    nonisolated struct RecoveryResult: Sendable, Equatable {
         let recoveredOperations: Int
         let retainedOperations: Int
     }
 
-    struct RenameEntry {
+    nonisolated struct RenameEntry: Sendable {
         let photoID: UUID
         let sourceURL: URL
         let destinationURL: URL
     }
 
-    struct PermanentDeletionEntry {
+    nonisolated struct PermanentDeletionEntry: Sendable {
         let photoID: UUID
         let originalURL: URL
         let stagedURL: URL
     }
 
-    private enum Operation: String, Codable {
+    nonisolated private enum Operation: String, Codable {
         case rename
         case permanentDeletion
     }
 
-    private struct Entry: Codable {
+    nonisolated private struct Entry: Codable {
         let photoID: UUID
         let sourcePath: String
         let destinationPath: String
     }
 
-    private struct Record: Codable {
+    nonisolated private struct Record: Codable {
         let version: Int
         let operationID: UUID
         let operation: Operation
@@ -49,19 +51,20 @@ final class FileOperationRecoveryJournal {
         let entries: [Entry]
     }
 
-    private static let directoryName = "FileOperations"
+    nonisolated private static let directoryName = "FileOperations"
     private let journalURL: URL
 
-    private init(record: Record, storage: PhotoStorage) throws {
+    nonisolated private init(record: Record, storage: PhotoStorage) throws {
         let directory = Self.journalDirectory(for: storage)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         journalURL = directory.appendingPathComponent("\(record.operationID.uuidString).json")
         try Self.write(record, to: journalURL)
     }
 
-    static func rename(storage: PhotoStorage = .shared, entries: [RenameEntry]) throws -> FileOperationRecoveryJournal {
+    nonisolated static func rename(storage: PhotoStorage = .shared, entries: [RenameEntry]) throws -> FileOperationRecoveryJournal {
         let encodedEntries = try entries.map { entry -> Entry in
-            guard isDirectSiblingMove(from: entry.sourceURL, to: entry.destinationURL) else {
+            guard storage.isManagedPhotoFile(entry.sourceURL),
+                  storage.isManagedPhotoDestination(entry.destinationURL) else {
                 throw FileOperationRecoveryJournalError.invalidRenamePath(entry.sourceURL, entry.destinationURL)
             }
             return Entry(
@@ -75,13 +78,13 @@ final class FileOperationRecoveryJournal {
         ), storage: storage)
     }
 
-    static func permanentDeletion(
+    nonisolated static func permanentDeletion(
         storage: PhotoStorage = .shared,
         entries: [PermanentDeletionEntry]
     ) throws -> FileOperationRecoveryJournal {
         let encodedEntries = try entries.map { entry -> Entry in
-            guard isStagingPath(entry.stagedURL, storage: storage),
-                  !entry.originalURL.lastPathComponent.isEmpty else {
+            guard storage.isManagedPhotoFile(entry.originalURL),
+                  storage.isDeletionStagingDestination(entry.stagedURL) else {
                 throw FileOperationRecoveryJournalError.invalidDeletionPath(entry.originalURL, entry.stagedURL)
             }
             return Entry(
@@ -95,11 +98,12 @@ final class FileOperationRecoveryJournal {
         ), storage: storage)
     }
 
-    func complete() throws {
+    nonisolated func complete() throws {
         guard FileManager.default.fileExists(atPath: journalURL.path) else { return }
         try FileManager.default.removeItem(at: journalURL)
     }
 
+    @MainActor
     static func recoverIncompleteOperations(
         storage: PhotoStorage = .shared,
         modelContext: ModelContext
@@ -118,7 +122,7 @@ final class FileOperationRecoveryJournal {
                   let record = try? JSONDecoder().decode(Record.self, from: data),
                   record.version == 1, !record.entries.isEmpty else {
                 retained += 1
-                Logger.swiftData.error("保留无法解析的文件操作恢复日志: \(url.lastPathComponent, privacy: .public)")
+                Logger.swiftData.error("保留无法解析的文件操作恢复日志: \(url.lastPathComponent, privacy: .private)")
                 continue
             }
 
@@ -140,11 +144,13 @@ final class FileOperationRecoveryJournal {
         return RecoveryResult(recoveredOperations: recovered, retainedOperations: retained)
     }
 
+    @MainActor
     private static func recoverRename(_ entries: [Entry], storage: PhotoStorage, modelContext: ModelContext) -> Bool {
         for entry in entries {
             let source = URL(fileURLWithPath: entry.sourcePath).standardizedFileURL
             let destination = URL(fileURLWithPath: entry.destinationPath).standardizedFileURL
-            guard isDirectSiblingMove(from: source, to: destination) else { return false }
+            guard storage.isManagedPhotoDestination(source),
+                  storage.isManagedPhotoDestination(destination) else { return false }
             let storedPhoto: Photo?
             do {
                 storedPhoto = try photo(id: entry.photoID, in: modelContext)
@@ -154,28 +160,38 @@ final class FileOperationRecoveryJournal {
             guard let photo = storedPhoto else { return false }
             let sourceExists = FileManager.default.fileExists(atPath: source.path)
             let destinationExists = FileManager.default.fileExists(atPath: destination.path)
+            guard (!sourceExists || storage.isManagedPhotoFile(source)),
+                  (!destinationExists || storage.isManagedPhotoFile(destination)) else {
+                return false
+            }
             let storedURL = photo.fileURL.standardizedFileURL
 
             if storedURL == destination, destinationExists { continue }
             if storedURL == source, sourceExists, !destinationExists { continue }
             guard storedURL == source, destinationExists, !sourceExists else { return false }
             do {
-                try FileManager.default.moveItem(at: destination, to: source)
+                try storage.renameManagedPhoto(from: destination, to: source)
             } catch {
-                Logger.swiftData.error("重命名恢复失败: \(error.localizedDescription, privacy: .public)")
+                Logger.swiftData.error("重命名恢复失败: \(error.localizedDescription, privacy: .private)")
                 return false
             }
         }
         return true
     }
 
+    @MainActor
     private static func recoverPermanentDeletion(_ entries: [Entry], storage: PhotoStorage, modelContext: ModelContext) -> Bool {
         for entry in entries {
             let original = URL(fileURLWithPath: entry.sourcePath).standardizedFileURL
             let staged = URL(fileURLWithPath: entry.destinationPath).standardizedFileURL
-            guard isStagingPath(staged, storage: storage) else { return false }
+            guard storage.isManagedPhotoDestination(original),
+                  storage.isDeletionStagingDestination(staged) else { return false }
             let originalExists = FileManager.default.fileExists(atPath: original.path)
             let stagedExists = FileManager.default.fileExists(atPath: staged.path)
+            guard (!originalExists || storage.isManagedPhotoFile(original)),
+                  (!stagedExists || storage.isDeletionStagingFile(staged)) else {
+                return false
+            }
 
             let storedPhoto: Photo?
             do {
@@ -189,7 +205,7 @@ final class FileOperationRecoveryJournal {
                 do {
                     try storage.restoreStagedDeletion(from: staged, to: original)
                 } catch {
-                    Logger.swiftData.error("永久删除恢复失败: \(error.localizedDescription, privacy: .public)")
+                    Logger.swiftData.error("永久删除恢复失败: \(error.localizedDescription, privacy: .private)")
                     return false
                 }
             } else {
@@ -199,7 +215,7 @@ final class FileOperationRecoveryJournal {
                 if stagedExists {
                     do { try storage.commitStagedDeletion(at: staged) }
                     catch {
-                        Logger.swiftData.error("永久删除清理恢复失败: \(error.localizedDescription, privacy: .public)")
+                        Logger.swiftData.error("永久删除清理恢复失败: \(error.localizedDescription, privacy: .private)")
                         return false
                     }
                 }
@@ -208,31 +224,16 @@ final class FileOperationRecoveryJournal {
         return true
     }
 
+    @MainActor
     private static func photo(id: UUID, in modelContext: ModelContext) throws -> Photo? {
         try modelContext.fetch(FetchDescriptor<Photo>()).first { $0.id == id }
     }
 
-    private static func journalDirectory(for storage: PhotoStorage) -> URL {
+    nonisolated private static func journalDirectory(for storage: PhotoStorage) -> URL {
         storage.photosDirectory.deletingLastPathComponent().appendingPathComponent(directoryName, isDirectory: true)
     }
 
-    private static func isDirectSiblingMove(from source: URL, to destination: URL) -> Bool {
-        let source = source.standardizedFileURL
-        let destination = destination.standardizedFileURL
-        return !source.lastPathComponent.isEmpty
-            && !destination.lastPathComponent.isEmpty
-            && source.lastPathComponent != "." && source.lastPathComponent != ".."
-            && destination.lastPathComponent != "." && destination.lastPathComponent != ".."
-            && source.deletingLastPathComponent() == destination.deletingLastPathComponent()
-    }
-
-    private static func isStagingPath(_ url: URL, storage: PhotoStorage) -> Bool {
-        let normalized = url.standardizedFileURL
-        return !normalized.lastPathComponent.isEmpty
-            && normalized.deletingLastPathComponent() == storage.deletionStagingDirectory.standardizedFileURL
-    }
-
-    private static func write(_ record: Record, to url: URL) throws {
+    nonisolated private static func write(_ record: Record, to url: URL) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         try encoder.encode(record).write(to: url, options: .atomic)

@@ -13,9 +13,12 @@ extension ImportViewModel {
         operationID: UUID? = nil,
         knownSkippedURLs: [URL] = []
     ) async {
-        let startedAt = Date()
+        let startedAt = importSessionStartedAt ?? Date()
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-        guard let modelContext = dependencies.context.modelContext() else { return }
+        guard let modelContext = dependencies.context.modelContext() else {
+            finishImportForMissingContext(operationID: operationID)
+            return
+        }
         let importer = ImageImporter(
             modelContext: modelContext,
             folder: dependencies.context.currentFolder(),
@@ -34,7 +37,7 @@ extension ImportViewModel {
             )
         }
         let result = await importer.importURLs(urls)
-        guard !Task.isCancelled, isCurrentImportOperation(operationID) else { return }
+        guard isCurrentImportOperation(operationID) else { return }
         let failuresByURL = result.failures.reduce(into: [URL: String]()) {
             $0[$1.url] = $1.error.localizedDescription
         }
@@ -57,7 +60,8 @@ extension ImportViewModel {
         }
         lastImportReport = ImportReport(startedAt: startedAt, entries: entries)
         importProgress = nil
-        if result.wasCancelled { return }
+        clearImportSessionContext()
+        if result.wasCancelled || Task.isCancelled { return }
         Logger.importer.info(
             "Import session completed: imported=\(result.inserted, privacy: .public) skipped=\(result.skippedURLs.count, privacy: .public) failed=\(result.failureCount, privacy: .public)"
         )

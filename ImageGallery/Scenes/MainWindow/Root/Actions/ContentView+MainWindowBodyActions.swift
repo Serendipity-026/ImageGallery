@@ -42,7 +42,9 @@ extension ContentView {
             onReturn: { model.grid.enterImmersiveFromSelection() },
             onSpace: { model.grid.enterImmersiveFromSelection() },
             onBatchDelete: { model.grid.batchDelete() },
-            onEmptyTrash: { model.grid.emptyTrash() },
+            onEmptyTrash: {
+                Task { @MainActor in await model.grid.emptyTrash() }
+            },
             onSelectionEscape: { model.grid.selection = .empty },
             onRestoreSelection: { model.restoreSelection(model.settings.sidebarSelection) },
             onSerializeSidebarSelection: { model.persistSelection($0) },

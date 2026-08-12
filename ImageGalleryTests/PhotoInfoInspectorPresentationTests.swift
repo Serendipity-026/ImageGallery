@@ -1,3 +1,5 @@
+import AppKit
+import CoreGraphics
 import Foundation
 import Testing
 @testable import ImageGallery
@@ -5,15 +7,89 @@ import Testing
 @Suite("Native photo information inspector")
 @MainActor
 struct PhotoInfoInspectorPresentationTests {
-    @Test func splitInspectorWidthContractIsOrderedAndBounded() {
-        #expect(PhotoInfoInspectorMetrics.minimumWidth == 280)
-        #expect(PhotoInfoInspectorMetrics.idealWidth == 300)
-        #expect(PhotoInfoInspectorMetrics.maximumWidth == 340)
+    @Test func utilityInspectorPanelUsesACompactResizableWindowContract() {
+        #expect(PhotoInfoInspectorMetrics.minimumWidth == 300)
+        #expect(PhotoInfoInspectorMetrics.idealWidth == 320)
+        #expect(PhotoInfoInspectorMetrics.maximumWidth == 440)
+        #expect(PhotoInfoInspectorMetrics.panelMinimumHeight == 480)
+        #expect(PhotoInfoInspectorMetrics.panelIdealHeight == 620)
         #expect(PhotoInfoInspectorMetrics.labelWidth == 72)
-        #expect(PhotoInfoInspectorMetrics.rowSpacing == 8)
-        #expect(PhotoInfoInspectorMetrics.sectionSpacing == 16)
+        #expect(PhotoInfoInspectorMetrics.rowSpacing == 7)
+        #expect(PhotoInfoInspectorMetrics.sectionSpacing == 14)
         #expect(PhotoInfoInspectorMetrics.minimumWidth < PhotoInfoInspectorMetrics.idealWidth)
         #expect(PhotoInfoInspectorMetrics.idealWidth < PhotoInfoInspectorMetrics.maximumWidth)
+    }
+
+    @Test func inspectorUsesStandardSizedWindowControls() {
+        let style = PhotoInfoInspectorPanelWindowStyle.styleMask
+
+        #expect(style.contains(.titled))
+        #expect(style.contains(.closable))
+        #expect(style.contains(.miniaturizable))
+        #expect(style.contains(.resizable))
+        #expect(!style.contains(.utilityWindow))
+    }
+
+    @Test func panelPlacementPrefersTheRightThenLeftThenVisibleDisplayEdge() {
+        let panelSize = CGSize(width: 320, height: 620)
+        let visibleFrame = CGRect(x: 0, y: 0, width: 1_600, height: 1_000)
+
+        let right = PhotoInfoInspectorPanelPlacement.origin(
+            parentFrame: CGRect(x: 300, y: 100, width: 700, height: 800),
+            panelSize: panelSize,
+            visibleFrame: visibleFrame
+        )
+        #expect(right.x == 1_016)
+
+        let left = PhotoInfoInspectorPanelPlacement.origin(
+            parentFrame: CGRect(x: 600, y: 100, width: 900, height: 800),
+            panelSize: panelSize,
+            visibleFrame: visibleFrame
+        )
+        #expect(left.x == 264)
+
+        let constrained = PhotoInfoInspectorPanelPlacement.origin(
+            parentFrame: CGRect(x: 0, y: 100, width: 1_600, height: 800),
+            panelSize: panelSize,
+            visibleFrame: visibleFrame
+        )
+        #expect(constrained.x == 1_280)
+    }
+
+    @Test func rememberedPanelFrameIsClampedToTheCurrentDisplay() {
+        let restored = PhotoInfoInspectorPanelPlacement.clampedFrame(
+            CGRect(x: 1_500, y: -40, width: 900, height: 280),
+            visibleFrame: CGRect(x: 0, y: 0, width: 1_600, height: 1_000),
+            minimumSize: CGSize(width: 300, height: 480),
+            maximumSize: CGSize(width: 440, height: CGFloat.greatestFiniteMagnitude)
+        )
+
+        #expect(restored == CGRect(x: 1_160, y: 0, width: 440, height: 480))
+    }
+
+    @Test func rememberedPanelFrameShrinksWhenTheCurrentDisplayIsSmaller() {
+        let restored = PhotoInfoInspectorPanelPlacement.clampedFrame(
+            CGRect(x: -80, y: -40, width: 500, height: 1_200),
+            visibleFrame: CGRect(x: 0, y: 0, width: 800, height: 500),
+            minimumSize: CGSize(width: 300, height: 480),
+            maximumSize: CGSize(width: 440, height: CGFloat.greatestFiniteMagnitude)
+        )
+
+        #expect(restored == CGRect(x: 0, y: 0, width: 440, height: 500))
+    }
+
+    @Test func panelFrameStoreRoundTripsWindowGeometry() {
+        let suiteName = "ImageGalleryTests.PhotoInfoInspectorPanelFrameStore"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            Issue.record("A test-only defaults suite should be available")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let frame = CGRect(x: 120, y: 240, width: 360, height: 680)
+        PhotoInfoInspectorPanelFrameStore.save(frame, defaults: defaults)
+
+        #expect(PhotoInfoInspectorPanelFrameStore.load(defaults: defaults) == frame)
     }
 
     @Test func viewerFocusesTheDetailWithoutChangingTheLibrarySidebarPreference() {

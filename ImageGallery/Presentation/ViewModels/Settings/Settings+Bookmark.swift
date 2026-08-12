@@ -23,7 +23,7 @@ extension UserSettings {
                 Logger.app.warning("importLocationBookmark resolve isStale=true, 启动后再由 startImport 清掉")
             }
         } catch {
-            Logger.app.warning("importLocationBookmark 启动 resolve 失败: \(String(describing: error), privacy: .public), 缓存为 nil")
+            Logger.app.warning("importLocationBookmark 启动 resolve 失败: \(String(describing: error), privacy: .private), 缓存为 nil")
             importLocationResolvedPath = nil
         }
     }

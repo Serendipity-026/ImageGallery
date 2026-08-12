@@ -11,6 +11,10 @@ extension Copy {
     )
     static let libraryHealthScan = String(localized: "libraryHealthScan", defaultValue: "开始扫描")
     static let libraryHealthScanning = String(localized: "libraryHealthScanning", defaultValue: "正在扫描…")
+    static let libraryHealthCancelled = String(localized: "libraryHealthCancelled", defaultValue: "扫描已取消，图库未发生更改。")
+    static let libraryHealthRepairCancelled = String(localized: "libraryHealthRepairCancelled", defaultValue: "修复已取消，未保存的更改已回滚。")
+    static let libraryHealthFailed = String(localized: "libraryHealthFailed", defaultValue: "未能完成图库健康检查")
+    static let libraryHealthRetry = String(localized: "libraryHealthRetry", defaultValue: "重试")
     static let libraryHealthHealthy = String(localized: "libraryHealthHealthy", defaultValue: "未发现问题")
     static let libraryHealthHealthyDetail = String(
         localized: "libraryHealthHealthyDetail",

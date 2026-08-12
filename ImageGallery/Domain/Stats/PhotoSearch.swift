@@ -124,7 +124,7 @@ enum PhotoSearch {
     static func matches(
         _ photo: Photo,
         token: SearchToken,
-        metadata: PhotoMetadata? = nil,
+        metadata: PhotoMetadataSnapshot? = nil,
         metadataSearchText: String? = nil,
         albumNames: [String] = []
     ) -> Bool {
@@ -167,7 +167,7 @@ enum PhotoSearch {
     static func matches(
         _ photo: Photo,
         query: String,
-        metadata: PhotoMetadata? = nil,
+        metadata: PhotoMetadataSnapshot? = nil,
         metadataSearchText: String? = nil,
         albumNames: [String] = []
     ) -> Bool {
@@ -191,7 +191,7 @@ enum PhotoSearch {
     static func filter(
         _ photos: [Photo],
         query: String,
-        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
         metadataSearchTextByPhotoID: [UUID: String] = [:],
         albumNamesByPhotoID: [UUID: [String]] = [:]
     ) -> [Photo] {

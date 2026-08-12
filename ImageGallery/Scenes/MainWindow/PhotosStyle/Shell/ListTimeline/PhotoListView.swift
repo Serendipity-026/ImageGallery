@@ -23,7 +23,7 @@ struct PhotoListView: View {
     @Binding var selection: SelectionState
     let photos: [Photo]
     let searchText: String
-    var metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+    var metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:]
     let onDoubleTap: (Photo) -> Void
 
     @FocusState private var isTableFocused: Bool

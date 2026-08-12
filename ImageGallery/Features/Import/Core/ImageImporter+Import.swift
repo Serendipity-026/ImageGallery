@@ -35,7 +35,7 @@ extension ImageImporter {
     func importURLs(_ urls: [URL]) async -> ImportResult {
         Logger.importer.debug("importURLs 收到 \(urls.count, privacy: .public) 个 URL")
         for url in urls {
-            Logger.importer.debug("  - \(url.path, privacy: .public)")
+            Logger.importer.debug("  - \(url.path, privacy: .private)")
         }
 
         // 1. 先收集所有要导入的文件（递归文件夹）
@@ -57,7 +57,7 @@ extension ImageImporter {
         do {
             journal = try ImportOperationJournal(storage: storage)
         } catch {
-            Logger.importer.error("无法创建导入恢复日志: \(error.localizedDescription, privacy: .public)")
+            Logger.importer.error("无法创建导入恢复日志: \(error.localizedDescription, privacy: .private)")
             return ImportResult(
                 inserted: 0,
                 failures: allFiles.map { ($0, error) }
@@ -101,6 +101,15 @@ extension ImageImporter {
                         guard supportedExts.contains(url.pathExtension.lowercased()) else {
                             return (index, nil, url, nil)  // 不支持格式 = 跳过
                         }
+                        let validation: ImageFileValidation
+                        do {
+                            validation = try ImageContentValidator.validate(
+                                at: url,
+                                supportedExtensions: supportedExts
+                            )
+                        } catch {
+                            return (index, nil, url, error)
+                        }
                         let fileCreatedAt = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate
                         // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
                         let destURL: URL
@@ -117,18 +126,19 @@ extension ImageImporter {
                         }
                         // 1c) read size (同步, ImageIO)
                         let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
-                        var width = 0, height = 0
+                        let width = validation.width
+                        let height = validation.height
                         var exif = PhotoEXIF()
                         if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
                            let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
-                            width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
-                            height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
                             if shouldReadEXIF {
                                 exif = PhotoEXIFReader.parse(properties)
                             }
                         } else {
-                            // CGImageSource 失败或 properties 解析失败, width/height 留 0
-                            backgroundImporterLogger.error("ImageImporter.importURLs: CGImageSource 解析失败 (width/height=0), url=\(url.lastPathComponent, privacy: .public) dest=\(destURL.path, privacy: .public)")
+                            // The source was already validated before copy.
+                            // Keep the import valid if a second metadata-only
+                            // decode fails, while retaining its dimensions.
+                            backgroundImporterLogger.error("ImageImporter.importURLs: 已验证图片的元数据解析失败, url=\(url.lastPathComponent, privacy: .private) dest=\(destURL.path, privacy: .private)")
                         }
                         // 1d) hash 计算 (background, IO 密集)
                         let fileHash = await Self.computeFileHashAsync(at: destURL)
@@ -175,7 +185,7 @@ extension ImageImporter {
                 if let prep {
                     do { try storage.delete(photoURL: prep.destURL) }
                     catch {
-                        Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .public)")
+                        Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
                     }
                 }
             }
@@ -202,7 +212,7 @@ extension ImageImporter {
                     if let prep {
                         do { try storage.delete(photoURL: prep.destURL) }
                         catch {
-                            Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .public)")
+                            Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
                         }
                     }
                 }
@@ -225,7 +235,7 @@ extension ImageImporter {
                         if let futurePrep {
                             do { try storage.delete(photoURL: futurePrep.destURL) }
                             catch {
-                                Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .public)")
+                                Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
                             }
                         }
                     }
@@ -240,7 +250,7 @@ extension ImageImporter {
                     )
                 }
                 // IO 准备失败 (file copy 失败)
-                Logger.importer.error("复制失败: \(url.lastPathComponent, privacy: .public) - \(error.localizedDescription, privacy: .public)")
+                Logger.importer.error("复制失败: \(url.lastPathComponent, privacy: .private) - \(error.localizedDescription, privacy: .private)")
                 failures.append((url, error))
             } else if let prep = prep {
                 // IO 准备成功，插入 photo 并保存。
@@ -284,14 +294,14 @@ extension ImageImporter {
                 }
                 do {
                     try modelContext.save()
-                    Logger.importer.info("已导入: \(url.lastPathComponent, privacy: .public)")
+                    Logger.importer.info("已导入: \(url.lastPathComponent, privacy: .private)")
                     inserted += 1
                     // ImportResult keeps source URLs for report correlation;
                     // Open Recent must persist the managed library URL.
                     importedURLs.append(url)
                     recentPhotoURLs.append(prep.destURL)
                 } catch {
-                    Logger.importer.error("保存失败: \(error.localizedDescription, privacy: .public)")
+                    Logger.importer.error("保存失败: \(error.localizedDescription, privacy: .private)")
                     // The file is not part of the library until metadata is
                     // saved. Delete the copy and mark the inserted model as
                     // deleted so a later unrelated save cannot resurrect it.
@@ -304,7 +314,7 @@ extension ImageImporter {
                         try storage.delete(photoURL: prep.destURL)
                     } catch {
                         requiresStartupRecovery = true
-                        Logger.importer.error("保存失败后的文件补偿失败: \(error.localizedDescription, privacy: .public)")
+                        Logger.importer.error("保存失败后的文件补偿失败: \(error.localizedDescription, privacy: .private)")
                     }
                     failures.append((url, error))
                 }

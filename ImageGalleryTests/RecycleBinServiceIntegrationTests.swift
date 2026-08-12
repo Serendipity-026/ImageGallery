@@ -82,7 +82,7 @@ struct RecycleBinServiceIntegrationTests {
     }
 
     /// 验证：purge 真的删除 SwiftData 记录
-    @Test func purgeRemovesPhotoFromContext() throws {
+    @Test func purgeRemovesPhotoFromContext() async throws {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
@@ -98,9 +98,11 @@ struct RecycleBinServiceIntegrationTests {
         //   sandboxed test target /tmp 在 sandbox 内 read-only, createFile 返 false (静默)
         //   → file 不存在 → removeItem throw → purge 早 return → photo 不被删
         //   → 测期待 "找不到" fail
-        let photoURL = FileManager.default.temporaryDirectory.appendingPathComponent("RecycleBinPurgeTest_\(UUID().uuidString).jpg")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("RecycleBinPurgeTest_\(UUID().uuidString)", isDirectory: true)
+        let storage = PhotoStorage(rootDirectory: root)
+        let photoURL = storage.photosDirectory.appendingPathComponent("photo.jpg")
         FileManager.default.createFile(atPath: photoURL.path, contents: Data())
-        defer { try? FileManager.default.removeItem(at: photoURL) }
+        defer { try? FileManager.default.removeItem(at: root) }
 
         let photo = Photo(
             filename: "p.jpg",
@@ -111,16 +113,16 @@ struct RecycleBinServiceIntegrationTests {
         try context.save()
         let photoID = photo.id
 
-        let service = RecycleBinService(storage: .shared, modelContext: context)
+        let service = RecycleBinService(storage: storage, modelContext: context)
         service.recycle(photo)
-        service.purge(photo)
+        await service.purge(photo)
 
         let allPhotos = try context.fetch(FetchDescriptor<Photo>())
         let fetched = allPhotos.filter { $0.id == photoID }
         #expect(fetched.isEmpty, "purge 后 SwiftData 应找不到该 photo")
     }
 
-    @Test func purgeRemovesV3MetadataInTheSameTransaction() throws {
+    @Test func purgeRemovesV3MetadataInTheSameTransaction() async throws {
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self, SmartFolder.self, PhotoMetadata.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
@@ -128,9 +130,9 @@ struct RecycleBinServiceIntegrationTests {
         let context = container.mainContext
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("RecycleBinMetadata_\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let fileURL = root.appendingPathComponent("photo.jpg")
+        let storage = PhotoStorage(rootDirectory: root)
+        let fileURL = storage.photosDirectory.appendingPathComponent("photo.jpg")
         try Data("photo".utf8).write(to: fileURL)
         let photo = Photo(filename: "photo.jpg", fileURL: fileURL, fileSize: 5, width: 1, height: 1)
         context.insert(photo)
@@ -144,15 +146,15 @@ struct RecycleBinServiceIntegrationTests {
         try context.save()
 
         let service = RecycleBinService(
-            storage: PhotoStorage(rootDirectory: root),
+            storage: storage,
             modelContext: context
         )
-        #expect(service.purge(photo)?.deletedCount == 1)
+        #expect((await service.purge(photo))?.deletedCount == 1)
         #expect(try context.fetch(FetchDescriptor<Photo>()).isEmpty)
         #expect(try context.fetch(FetchDescriptor<PhotoMetadata>()).isEmpty)
     }
 
-    @Test func purgeAllRemovesEveryRecordAndFileAfterStagingTheWholeBatch() throws {
+    @Test func purgeAllRemovesEveryRecordAndFileAfterStagingTheWholeBatch() async throws {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
@@ -161,12 +163,12 @@ struct RecycleBinServiceIntegrationTests {
         let context = container.mainContext
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("RecycleBinPurgeAll_\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
+        let storage = PhotoStorage(rootDirectory: root)
 
         var photos: [Photo] = []
         for index in 1...2 {
-            let fileURL = root.appendingPathComponent("photo-\(index).jpg")
+            let fileURL = storage.photosDirectory.appendingPathComponent("photo-\(index).jpg")
             try Data("\(index)".utf8).write(to: fileURL)
             let photo = Photo(
                 filename: fileURL.lastPathComponent,
@@ -181,8 +183,8 @@ struct RecycleBinServiceIntegrationTests {
         try context.save()
         let fileURLs = photos.map(\.fileURL)
 
-        let service = RecycleBinService(storage: PhotoStorage(rootDirectory: root), modelContext: context)
-        let result = service.purgeAll(photos)
+        let service = RecycleBinService(storage: storage, modelContext: context)
+        let result = await service.purgeAll(photos)
 
         #expect(result?.deletedCount == 2)
         #expect(result?.cleanupErrors.isEmpty == true)
@@ -190,6 +192,38 @@ struct RecycleBinServiceIntegrationTests {
         for fileURL in fileURLs {
             #expect(!FileManager.default.fileExists(atPath: fileURL.path))
         }
+    }
+
+    @Test func purgeExpiredDeletesOnlyEligibleManagedRecords() async throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RecycleBinExpired_\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let storage = PhotoStorage(rootDirectory: root)
+        let expiredURL = storage.photosDirectory.appendingPathComponent("expired.jpg")
+        let retainedURL = storage.photosDirectory.appendingPathComponent("retained.jpg")
+        try Data("expired".utf8).write(to: expiredURL)
+        try Data("retained".utf8).write(to: retainedURL)
+
+        let expired = Photo(filename: "expired.jpg", fileURL: expiredURL, fileSize: 7, width: 1, height: 1)
+        let retained = Photo(filename: "retained.jpg", fileURL: retainedURL, fileSize: 8, width: 1, height: 1)
+        expired.trashedAt = Date().addingTimeInterval(-2 * TimeConstants.secondsPerDay)
+        retained.trashedAt = Date()
+        context.insert(expired)
+        context.insert(retained)
+        try context.save()
+
+        let service = RecycleBinService(storage: storage, modelContext: context)
+        await service.purgeExpired(retentionDays: 1)
+
+        let remaining = try context.fetch(FetchDescriptor<Photo>())
+        #expect(remaining.map(\.id) == [retained.id])
+        #expect(!FileManager.default.fileExists(atPath: expiredURL.path))
+        #expect(FileManager.default.fileExists(atPath: retainedURL.path))
     }
 
     /// 验证：批量 recycle/restore 通过一次保存改变整组状态。
@@ -320,7 +354,7 @@ struct RecycleBinServiceIntegrationTests {
         #expect(unrelatedPendingEdit == "keep")
     }
 
-    @Test func purgeAll_realModelContextSaveFailureRestoresOnlyItsBatch() throws {
+    @Test func purgeAll_realModelContextSaveFailureRestoresOnlyItsBatch() async throws {
         enum ForcedSaveFailure: Error { case injected }
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
@@ -329,12 +363,12 @@ struct RecycleBinServiceIntegrationTests {
         let context = container.mainContext
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("RecycleBinSaveFailure_\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
+        let storage = PhotoStorage(rootDirectory: root)
 
         var targets: [Photo] = []
         for index in 1...2 {
-            let fileURL = root.appendingPathComponent("target-\(index).jpg")
+            let fileURL = storage.photosDirectory.appendingPathComponent("target-\(index).jpg")
             try Data("\(index)".utf8).write(to: fileURL)
             let photo = Photo(filename: fileURL.lastPathComponent, fileURL: fileURL, fileSize: 1, width: 1, height: 1)
             context.insert(photo)
@@ -342,7 +376,7 @@ struct RecycleBinServiceIntegrationTests {
         }
         let unrelated = Photo(
             filename: "unrelated.jpg",
-            fileURL: root.appendingPathComponent("unrelated.jpg"),
+            fileURL: storage.photosDirectory.appendingPathComponent("unrelated.jpg"),
             fileSize: 1,
             width: 1,
             height: 1
@@ -354,7 +388,7 @@ struct RecycleBinServiceIntegrationTests {
         var reportedError: Error?
         var saveInvocationCount = 0
         let service = RecycleBinService(
-            storage: PhotoStorage(rootDirectory: root),
+            storage: storage,
             modelContext: context,
             onError: { reportedError = $0 },
             save: { _ in
@@ -363,7 +397,7 @@ struct RecycleBinServiceIntegrationTests {
             }
         )
 
-        let result = service.purgeAll(targets)
+        let result = await service.purgeAll(targets)
 
         #expect(result == nil)
         #expect(reportedError != nil)
@@ -424,7 +458,7 @@ struct RecycleBinServiceIntegrationTests {
         )
     }
 
-    @Test func purgeAllRejectsSelectedPhotoWithUnsavedChanges() throws {
+    @Test func purgeAllRejectsSelectedPhotoWithUnsavedChanges() async throws {
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
@@ -449,7 +483,7 @@ struct RecycleBinServiceIntegrationTests {
             onError: { reportedError = $0 }
         )
 
-        #expect(service.purgeAll([target]) == nil)
+        #expect(await service.purgeAll([target]) == nil)
         #expect(reportedError != nil)
         #expect(try context.fetch(FetchDescriptor<Photo>()).contains(where: { $0.id == target.id }))
         #expect(target.note == "pending edit")

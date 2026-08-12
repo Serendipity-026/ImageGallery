@@ -43,7 +43,7 @@ final class GridSidebarEntityCache {
 /// Bidirectional album membership indexes used by filtering and batch changes.
 @MainActor
 final class GridAlbumIndex {
-    var memberships: [PhotoAlbumMembership] = []
+    var memberships: [PhotoAlbumMembershipSnapshot] = []
     var albumIDsByPhotoID: [UUID: Set<UUID>] = [:]
     var photoIDsByAlbumID: [UUID: Set<UUID>] = [:]
     var albumNamesByPhotoID: [UUID: [String]] = [:]

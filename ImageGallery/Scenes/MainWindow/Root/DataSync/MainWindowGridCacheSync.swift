@@ -17,8 +17,8 @@ extension View {
         folders: [Folder]? = nil,
         allTags: [Tag]? = nil,
         smartFolders: [SmartFolder]? = nil,
-        photoMetadata: [PhotoMetadata]? = nil,
-        albumMemberships: [PhotoAlbumMembership]? = nil
+        photoMetadata: [PhotoMetadataSnapshot]? = nil,
+        albumMemberships: [PhotoAlbumMembershipSnapshot]? = nil
     ) {
         let signpost = PerformanceSignposts.beginGridSnapshotSync()
         defer { PerformanceSignposts.endGridSnapshotSync(signpost) }
@@ -50,8 +50,8 @@ extension View {
         folders: [Folder],
         allTags: [Tag],
         smartFolders: [SmartFolder],
-        photoMetadata: [PhotoMetadata],
-        albumMemberships: [PhotoAlbumMembership]
+        photoMetadata: [PhotoMetadataSnapshot],
+        albumMemberships: [PhotoAlbumMembershipSnapshot]
     ) -> some View {
         let snapshotSignpost = PerformanceSignposts.beginPhotoIdentitySnapshotBuild()
         let photoSnapshot = PhotoIdentitySnapshot(photos: allPhotos)
@@ -78,34 +78,12 @@ extension View {
             .onChange(of: smartFolders) { _, new in
                 Self.syncGridCache(model: model, smartFolders: new)
             }
-            .onChange(of: PhotoMetadataIdentitySnapshot(metadata: photoMetadata)) { _, _ in
+            .onChange(of: photoMetadata) { _, _ in
                 Self.syncGridCache(model: model, photoMetadata: photoMetadata)
             }
-            .onChange(of: AlbumMembershipIdentitySnapshot(memberships: albumMemberships)) { _, _ in
+            .onChange(of: albumMemberships) { _, _ in
                 Self.syncGridCache(model: model, albumMemberships: albumMemberships)
             }
-    }
-}
-
-private struct AlbumMembershipIdentitySnapshot: Equatable {
-    private let ids: [PersistentIdentifier]
-
-    init(memberships: [PhotoAlbumMembership]) {
-        ids = memberships.map(\.persistentModelID)
-    }
-}
-
-private struct PhotoMetadataIdentitySnapshot: Equatable {
-    private let values: [(UUID, Date, Date)]
-
-    init(metadata: [PhotoMetadata]) {
-        values = metadata.map { ($0.photoID, $0.capturedAt, $0.updatedAt) }
-    }
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.values.elementsEqual(rhs.values) { left, right in
-            left.0 == right.0 && left.1 == right.1 && left.2 == right.2
-        }
     }
 }
 

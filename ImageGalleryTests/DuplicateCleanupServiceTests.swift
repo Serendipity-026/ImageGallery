@@ -68,7 +68,15 @@ struct DuplicateCleanupServiceTests {
             photoID: donor.id,
             capturedAt: Date(timeIntervalSince1970: 123),
             captureDateSource: .exifOriginal,
-            camera: "Leica"
+            fileCreatedAt: Date(timeIntervalSince1970: 120),
+            originalTimeZoneOffsetMinutes: 480,
+            originalDateTimeText: "2026:07:13 18:25:00",
+            camera: "Leica",
+            lens: "Summilux",
+            focalLengthMM: 35,
+            apertureFNumber: 1.4,
+            exposureSeconds: 0.008,
+            iso: 100
         )
         context.insert(keeper)
         context.insert(donor)
@@ -99,6 +107,14 @@ struct DuplicateCleanupServiceTests {
         #expect(storedKeeper.note == "donor note")
         #expect(storedKeeper.tags.map(\.id).contains(tag.id))
         #expect(metadata.camera == "Leica")
+        #expect(metadata.lens == "Summilux")
+        #expect(metadata.focalLengthMM == 35)
+        #expect(metadata.apertureFNumber == 1.4)
+        #expect(metadata.exposureSeconds == 0.008)
+        #expect(metadata.iso == 100)
+        #expect(metadata.fileCreatedAt == Date(timeIntervalSince1970: 120))
+        #expect(metadata.originalTimeZoneOffsetMinutes == 480)
+        #expect(metadata.originalDateTimeText == "2026:07:13 18:25:00")
         #expect(memberships.contains { $0.photoID == keeper.id && $0.albumID == album.id })
     }
 

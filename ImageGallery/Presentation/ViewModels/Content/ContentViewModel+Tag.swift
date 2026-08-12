@@ -21,7 +21,7 @@ extension ContentViewModel {
 
         if let existing = grid.allTags.first(where: { $0.name.lowercased() == trimmed.lowercased() }) {
             sidebarSelection = .tag(existing.id)
-            Logger.app.info("createTagFromName \(trimmed, privacy: .public) — selected existing tag")
+            Logger.app.info("createTagFromName \(trimmed, privacy: .private) — selected existing tag")
             return true
         }
 
@@ -36,7 +36,7 @@ extension ContentViewModel {
 
         grid.allTags.append(tag)
         sidebarSelection = .tag(tag.id)
-        Logger.app.info("createTagFromName \(trimmed, privacy: .public) — order \(nextOrder)")
+        Logger.app.info("createTagFromName \(trimmed, privacy: .private) — order \(nextOrder)")
         return true
     }
 
@@ -78,6 +78,6 @@ extension ContentViewModel {
 
         grid.renameTagID = nil
         grid.renameTagName = ""
-        Logger.app.info("renameTag \(id.uuidString, privacy: .public) — \(trimmed, privacy: .public)")
+        Logger.app.info("renameTag \(id.uuidString, privacy: .public) — \(trimmed, privacy: .private)")
     }
 }

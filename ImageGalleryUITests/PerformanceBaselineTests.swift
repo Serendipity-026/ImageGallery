@@ -92,6 +92,39 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
+    func testFastGridScrollBaseline() {
+        app.launchArguments += ["-uitest-auto-import"]
+        app.launchEnvironment["IMAGEGALLERY_UI_TEST_IMPORT_FIXTURE"] = "1"
+        app.launch()
+        let grid = app.scrollViews["nativePhotoGrid"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 12))
+        let collection = grid.descendants(matching: .collectionView).firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: 4))
+
+        measure(metrics: interactionMetrics, options: measurementOptions) {
+            collection.click()
+            for _ in 0..<8 {
+                app.typeKey(.pageDown, modifierFlags: [])
+            }
+            for _ in 0..<4 {
+                app.typeKey(.pageUp, modifierFlags: [])
+            }
+        }
+    }
+
+    func testWindowResizeBaseline() {
+        app.launch()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 8))
+        let originalFrame = window.frame
+
+        measure(metrics: interactionMetrics, options: measurementOptions) {
+            resize(window, toWidth: 900, height: 680)
+            resize(window, toWidth: 1_440, height: 900)
+            resize(window, toWidth: originalFrame.width, height: originalFrame.height)
+        }
+    }
+
     private var interactionMetrics: [XCTMetric] {
         // XCTMemoryMetric includes a per-iteration physical-memory delta that
         // is too noisy for an automated regression signal on macOS. Peak
@@ -108,5 +141,20 @@ final class PerformanceBaselineTests: XCTestCase {
 
     private func settleSplitView() {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.35))
+    }
+
+    private func resize(_ window: XCUIElement, toWidth width: CGFloat, height: CGFloat) {
+        let frame = window.frame
+        guard frame.width > 0, frame.height > 0 else { return }
+        let resizeHandle = window.coordinate(
+            withNormalizedOffset: CGVector(dx: 0.995, dy: 0.995)
+        )
+        let destination = window.coordinate(
+            withNormalizedOffset: CGVector(
+                dx: width / frame.width,
+                dy: height / frame.height
+            )
+        )
+        resizeHandle.press(forDuration: 0.05, thenDragTo: destination)
     }
 }

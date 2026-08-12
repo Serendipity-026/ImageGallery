@@ -43,7 +43,7 @@ enum PerformanceFixtureLaunchHandler {
             Darwin.exit(EXIT_SUCCESS)
         } catch {
             Logger.app.critical(
-                "性能 fixture 生成失败: \(error.localizedDescription, privacy: .public)"
+                "性能 fixture 生成失败: \(error.localizedDescription, privacy: .private)"
             )
             Darwin.exit(EXIT_FAILURE)
         }

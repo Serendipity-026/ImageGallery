@@ -21,7 +21,7 @@ enum PersistentStoreBootstrap {
                 )
             } catch {
                 Logger.app.error(
-                    "ModelContainer 启动失败，未修改现有存储: \(String(describing: error), privacy: .public)"
+                    "ModelContainer 启动失败，未修改现有存储: \(String(describing: error), privacy: .private)"
                 )
                 switch showFailureAlert(error: error, storeURL: configuration.url) {
                 case .retry:
@@ -61,7 +61,7 @@ enum PersistentStoreBootstrap {
 
     private static func terminate(after error: Error) -> Never {
         Logger.app.critical(
-            "无法创建 ModelContainer，终止应用: \(String(describing: error), privacy: .public)"
+            "无法创建 ModelContainer，终止应用: \(String(describing: error), privacy: .private)"
         )
         NSApp.terminate(nil)
         Darwin.exit(EXIT_FAILURE)

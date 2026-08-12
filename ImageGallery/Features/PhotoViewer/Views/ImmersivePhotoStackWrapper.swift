@@ -10,7 +10,7 @@ import SwiftUI
 struct ImmersivePhotoStackWrapper: View {
     @Binding var immersiveBinding: UUID?
     let snapshot: [Photo]
-    let metadataByPhotoID: [UUID: PhotoMetadata]
+    let metadataByPhotoID: [UUID: PhotoMetadataSnapshot]
     let albumNamesByPhotoID: [UUID: [String]]
     let commandTokens: PhotoDetailCommandTokens
     @Binding var isInspectorPresented: Bool
@@ -28,7 +28,7 @@ struct ImmersivePhotoStackWrapper: View {
     init(
         immersiveBinding: Binding<UUID?>,
         snapshot: [Photo],
-        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
         albumNamesByPhotoID: [UUID: [String]] = [:],
         commandTokens: PhotoDetailCommandTokens,
         isInspectorPresented: Binding<Bool>,

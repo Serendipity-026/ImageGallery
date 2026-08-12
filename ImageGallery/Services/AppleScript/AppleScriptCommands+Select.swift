@@ -33,7 +33,7 @@ nonisolated final class SelectCommand: NSScriptCommand {
         }
         // UUID 格式非法 → -1728 object not found；这里提前给 AppleScript 端反馈。
         guard let id = UUID(uuidString: photoId) else {
-            Logger.app.error("SelectCommand photoId 不是合法 UUID: \(photoId, privacy: .public)")
+            Logger.app.error("SelectCommand photoId 不是合法 UUID: \(photoId, privacy: .private)")
             setScriptError(.objectNotFound, message: "Invalid UUID: \(photoId)")
             return false
         }

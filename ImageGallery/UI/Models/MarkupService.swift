@@ -43,7 +43,7 @@ enum MarkupService {
                 coalesceId: "markup"
             )
         } catch {
-            Logger.swiftData.error("failed to save markupData: \(error.localizedDescription, privacy: .public)")
+            Logger.swiftData.error("failed to save markupData: \(error.localizedDescription, privacy: .private)")
             onError?(error)
         }
     }

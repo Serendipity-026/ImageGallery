@@ -47,7 +47,7 @@ nonisolated final class CreateFolderCommand: NSScriptCommand {
             return 0
         }
         
-        Logger.app.info("CreateFolderCommand name=\(trimmed, privacy: .public)")
+        Logger.app.info("CreateFolderCommand name=\(trimmed, privacy: .private)")
         ExternalCommandBridge.post(.createFolder(trimmed))
         // ContentView 端不返回 folder name；AppleScript 端拿 0 作为同步完成信号。
         return 0

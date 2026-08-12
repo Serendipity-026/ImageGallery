@@ -88,4 +88,93 @@ struct ThumbnailRequestPipelineTests {
 
         #expect(peak.withLock { $0 } <= 2)
     }
+
+    @Test func cancellingSpeculativeRequestStopsQueuedDecode() async {
+        let decodedURLs = OSAllocatedUnfairLock(initialState: Set<URL>())
+        let pipeline = ThumbnailRequestPipeline(
+            decode: { url, _ in
+                _ = decodedURLs.withLock { $0.insert(url) }
+                Thread.sleep(forTimeInterval: 0.08)
+                return NSImage(size: NSSize(width: 12, height: 12))
+            },
+            maximumConcurrentDecodes: 1
+        )
+        let blockerURL = URL(fileURLWithPath: "/tmp/pipeline-blocker-\(UUID().uuidString).jpg")
+        let cancelledURL = URL(fileURLWithPath: "/tmp/pipeline-cancelled-\(UUID().uuidString).jpg")
+
+        let blocker = Task {
+            await pipeline.image(for: blockerURL, maxPixelSize: 256, priority: .visible)
+        }
+        try? await Task.sleep(for: .milliseconds(10))
+        let speculative = Task {
+            await pipeline.image(for: cancelledURL, maxPixelSize: 256, priority: .prefetch)
+        }
+        try? await Task.sleep(for: .milliseconds(10))
+        pipeline.cancelSpeculativeRequest(for: cancelledURL, maxPixelSize: 256)
+
+        _ = await blocker.value
+        #expect(await speculative.value == nil)
+        #expect(!decodedURLs.withLock { $0.contains(cancelledURL) })
+    }
+
+    @Test func prefetchCancellationDoesNotCancelVisibleReplacement() async {
+        let decodeCount = OSAllocatedUnfairLock(initialState: 0)
+        let pipeline = ThumbnailRequestPipeline { _, _ in
+            decodeCount.withLock { $0 += 1 }
+            Thread.sleep(forTimeInterval: 0.04)
+            return NSImage(size: NSSize(width: 12, height: 12))
+        }
+        let url = URL(fileURLWithPath: "/tmp/pipeline-visible-\(UUID().uuidString).jpg")
+
+        let speculative = Task {
+            await pipeline.image(for: url, maxPixelSize: 256, priority: .prefetch)
+        }
+        try? await Task.sleep(for: .milliseconds(5))
+        let visible = Task {
+            await pipeline.image(for: url, maxPixelSize: 256, priority: .visible)
+        }
+        try? await Task.sleep(for: .milliseconds(5))
+        pipeline.cancelSpeculativeRequest(for: url, maxPixelSize: 256)
+
+        #expect(await visible.value != nil)
+        _ = await speculative.value
+        #expect(decodeCount.withLock { $0 } >= 1)
+    }
+
+    @Test func visibleDecodeRunsBeforeQueuedPrefetches() async {
+        let order = OSAllocatedUnfairLock(initialState: [String]())
+        let pipeline = ThumbnailRequestPipeline(
+            decode: { url, _ in
+                order.withLock { $0.append(url.lastPathComponent) }
+                Thread.sleep(forTimeInterval: 0.04)
+                return NSImage(size: NSSize(width: 12, height: 12))
+            },
+            maximumConcurrentDecodes: 1
+        )
+        let unique = UUID().uuidString
+        let blockerURL = URL(fileURLWithPath: "/tmp/0-blocker-\(unique).jpg")
+        let prefetchURLs = (1...3).map {
+            URL(fileURLWithPath: "/tmp/\($0)-prefetch-\(unique).jpg")
+        }
+        let visibleURL = URL(fileURLWithPath: "/tmp/4-visible-\(unique).jpg")
+
+        let blocker = Task {
+            await pipeline.image(for: blockerURL, maxPixelSize: 256, priority: .visible)
+        }
+        try? await Task.sleep(for: .milliseconds(5))
+        let prefetches = prefetchURLs.map { url in
+            Task { await pipeline.image(for: url, maxPixelSize: 256, priority: .prefetch) }
+        }
+        try? await Task.sleep(for: .milliseconds(5))
+        let visible = Task {
+            await pipeline.image(for: visibleURL, maxPixelSize: 256, priority: .visible)
+        }
+
+        _ = await blocker.value
+        _ = await visible.value
+        for prefetch in prefetches { _ = await prefetch.value }
+        let decodedOrder = order.withLock { $0 }
+        #expect(decodedOrder.first == blockerURL.lastPathComponent)
+        #expect(decodedOrder.dropFirst().first == visibleURL.lastPathComponent)
+    }
 }

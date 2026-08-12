@@ -105,14 +105,7 @@ struct ToastView: View {
         .accessibilityLabel(message)
         .accessibilityAddTraits(undoAction != nil ? .updatesFrequently : [])
         .onAppear {
-            NSAccessibility.post(
-                element: NSApp.mainWindow as Any,
-                notification: .announcementRequested,
-                userInfo: [
-                    .announcement: message,
-                    .priority: NSAccessibilityPriorityLevel.high.rawValue
-                ]
-            )
+            AccessibilityAnnouncement.post(message, priority: .high)
         }
         // Dismiss scheduling is owned by ContentViewModel.scheduleDismiss.
     }  // closes var body

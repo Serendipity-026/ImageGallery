@@ -59,7 +59,7 @@ enum PhotoMetadataBackfillService {
             return inserted
         } catch {
             context.rollback()
-            logger.error("V3 metadata backfill failed: \(error.localizedDescription, privacy: .public)")
+            logger.error("V3 metadata backfill failed: \(error.localizedDescription, privacy: .private)")
             throw error
         }
     }

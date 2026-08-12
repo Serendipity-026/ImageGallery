@@ -47,7 +47,7 @@ nonisolated final class AddTagCommand: NSScriptCommand {
             return 0
         }
         
-        Logger.app.info("AddTagCommand name=\(trimmed, privacy: .public)")
+        Logger.app.info("AddTagCommand name=\(trimmed, privacy: .private)")
         ExternalCommandBridge.post(.addTag(trimmed))
         return 0  // ContentView 端不返回 photo 数，AppleScript 端拿 0。
             

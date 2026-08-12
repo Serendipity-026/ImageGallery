@@ -237,13 +237,13 @@ enum ZoomController {
     ///   - locationInWindow: NSEvent.locationInWindow
     ///   - windowSize: NSWindow.frame.size
     ///   - chromeReserved: chrome 区域高度 (top + bottom, 各 50pt)
-    ///   - inspectorReserved: inspector 区域宽度 (右侧, 默认 304pt 含 24pt 外距)
+    ///   - inspectorReserved: 内嵌 inspector 的右侧预留宽度（独立检查器为 0）
     /// - Returns: 是否在 image 区 (true = 滚轮缩放, false = 不响应)
     static func isInImageArea(
         locationInWindow: CGPoint,
         windowSize: CGSize,
         chromeReserved: CGFloat = 100,
-        inspectorReserved: CGFloat = 304
+        inspectorReserved: CGFloat = 0
     ) -> Bool {
         let inVertical = locationInWindow.y > chromeReserved / 2
                        && locationInWindow.y < windowSize.height - chromeReserved / 2

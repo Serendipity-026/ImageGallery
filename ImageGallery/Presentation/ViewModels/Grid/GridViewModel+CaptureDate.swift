@@ -55,15 +55,22 @@ extension GridViewModel {
         for photos: [Photo],
         in context: ModelContext
     ) -> [PhotoMetadata] {
-        photos.map { photo in
-            if let existing = metadataByPhotoID[photo.id] { return existing }
+        let photoIDs = photos.map(\.id)
+        let existing = (try? context.fetch(FetchDescriptor<PhotoMetadata>(
+            predicate: #Predicate { photoIDs.contains($0.photoID) }
+        ))) ?? []
+        var recordsByPhotoID = Dictionary(
+            uniqueKeysWithValues: existing.map { ($0.photoID, $0) }
+        )
+        return photos.map { photo in
+            if let existing = recordsByPhotoID[photo.id] { return existing }
             let record = PhotoMetadata(
                 photoID: photo.id,
                 capturedAt: photo.importedAt,
                 captureDateSource: .legacyImportTime
             )
             context.insert(record)
-            metadataByPhotoID[photo.id] = record
+            recordsByPhotoID[photo.id] = record
             return record
         }
     }
@@ -92,6 +99,9 @@ extension GridViewModel {
         }) else {
             applyCaptureDateStates(rollback)
             return false
+        }
+        for state in states {
+            metadataByPhotoID[state.record.photoID] = PhotoMetadataSnapshot(metadata: state.record)
         }
         invalidatePhotoData()
         return true

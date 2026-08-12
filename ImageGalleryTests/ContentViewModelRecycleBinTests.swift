@@ -153,31 +153,28 @@ struct ContentViewModelRecycleBinTests {
         #expect(!model.undoManager.canRedo, "重做后不应保留重复重做状态")
     }
 
-    @Test func emptyTrash_purgesExpiredTrashedPhotos() throws {
+    @Test func emptyTrash_purgesExpiredTrashedPhotos() async throws {
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let context = container.mainContext
-        let model = Self.isolatedModel()
+        let storageRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("V554_\(UUID().uuidString)", isDirectory: true)
+        let storage = PhotoStorage(rootDirectory: storageRoot)
+        defer { try? FileManager.default.removeItem(at: storageRoot) }
+        let model = ContentViewModel(
+            settings: UserSettings(defaults: Self.isolatedDefaults),
+            photoStorage: storage
+        )
         model.modelContext = context
 
-        // V6.166.16 (P0 fix): /tmp → FileManager.default.temporaryDirectory (sandbox 兼容)
-        //   RecycleBinService.purge 调 storage.delete(photoURL) → FileManager.removeItem
-        //   sandboxed test target /tmp 在 sandbox 内 read-only, createFile 返 false (静默)
-        //   → file 不存在 → removeItem throw → purge 早 return → photo 不被删
-        //   → remaining.count == 2 (trash + normal), 测试 expect 1 fail
-        let trashURL = FileManager.default.temporaryDirectory.appendingPathComponent("V554_\(UUID().uuidString)_trash.jpg")
-        let normalURL = FileManager.default.temporaryDirectory.appendingPathComponent("V554_\(UUID().uuidString)_normal.jpg")
-        // V6.13.1: 真正建临时文件——RecycleBinService.purge 调 FileManager.removeItem
-        //   文件不存在会 throw → purge 早 return → photo 没被删
-        //   之前 test 漏了这一步, fail 是 stale test 缺陷不是 production bug
+        // Permanent deletion is intentionally restricted to this isolated
+        // managed Photos/ root; production must never delete arbitrary files.
+        let trashURL = storage.photosDirectory.appendingPathComponent("trash.jpg")
+        let normalURL = storage.photosDirectory.appendingPathComponent("normal.jpg")
         FileManager.default.createFile(atPath: trashURL.path, contents: Data())
         FileManager.default.createFile(atPath: normalURL.path, contents: Data())
-        defer {
-            try? FileManager.default.removeItem(at: trashURL)
-            try? FileManager.default.removeItem(at: normalURL)
-        }
         let trashPhoto = Photo(filename: "trash.jpg", fileURL: trashURL, fileSize: 100, width: 10, height: 10)
         let normalPhoto = Photo(filename: "normal.jpg", fileURL: normalURL, fileSize: 100, width: 10, height: 10)
         context.insert(trashPhoto)
@@ -188,7 +185,7 @@ struct ContentViewModelRecycleBinTests {
         try context.save()
         model.grid.allPhotos = [trashPhoto, normalPhoto]
 
-        model.grid.emptyTrash()
+        await model.grid.emptyTrash()
 
         // trashPhoto 应被 hard delete，normalPhoto 保留
         let remaining = try context.fetch(FetchDescriptor<Photo>())
@@ -245,21 +242,35 @@ struct ContentViewModelRecycleBinTests {
 
         model.grid.restoreSelectedFromTrash()
         #expect(photo.trashedAt == nil, "restore 后 trashedAt 应清空")
+        let toastUndo = model.toastQueue.first?.undoAction
+        #expect(model.undoManager.canUndo, "从最近删除恢复后应提供撤销")
+        #expect(toastUndo != nil, "恢复结果 toast 应提供直接撤销入口")
+
+        toastUndo?()
+        #expect(photo.isInTrash, "撤销恢复后照片应回到最近删除")
+        #expect(model.undoManager.canRedo, "撤销恢复后应允许重做")
+
+        model.undoManager.redo()
+        #expect(!photo.isInTrash, "重做后照片应再次恢复")
     }
 
-    @Test func permanentDeleteSelected_removesFromContext() throws {
+    @Test func permanentDeleteSelected_removesFromContext() async throws {
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let context = container.mainContext
-        let model = Self.isolatedModel()
+        let storageRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("V554_\(UUID().uuidString)", isDirectory: true)
+        let storage = PhotoStorage(rootDirectory: storageRoot)
+        defer { try? FileManager.default.removeItem(at: storageRoot) }
+        let model = ContentViewModel(
+            settings: UserSettings(defaults: Self.isolatedDefaults),
+            photoStorage: storage
+        )
         model.modelContext = context
-        // V6.166.16 (P0 fix): /tmp → temporaryDirectory (同 emptyTrash test, sandbox 兼容)
-        let photoURL = FileManager.default.temporaryDirectory.appendingPathComponent("V554_\(UUID().uuidString).jpg")
-        // V6.13.1: 真正建临时文件——同 emptyTrash test 根因 (FileManager.removeItem throw)
+        let photoURL = storage.photosDirectory.appendingPathComponent("purge.jpg")
         FileManager.default.createFile(atPath: photoURL.path, contents: Data())
-        defer { try? FileManager.default.removeItem(at: photoURL) }
         let photo = Photo(
             filename: "purge.jpg",
             fileURL: photoURL,
@@ -276,7 +287,7 @@ struct ContentViewModelRecycleBinTests {
         model.sidebarSelection = .recentlyDeleted
         model.grid.selection = model.grid.selection.selectingSingle(photo.id)
 
-        model.grid.permanentDeleteSelected()
+        await model.grid.permanentDeleteSelected()
 
         // photo 应从 context 中 hard delete
         let allPhotos = try context.fetch(FetchDescriptor<Photo>())

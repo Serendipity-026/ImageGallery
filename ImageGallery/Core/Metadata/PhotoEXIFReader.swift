@@ -115,7 +115,7 @@ nonisolated enum PhotoEXIFReader {
         else {
             // Missing EXIF is normal; only log if ImageIO cannot create a source.
             if CGImageSourceCreateWithURL(url as CFURL, nil) == nil {
-                exifLogger.warning("PhotoEXIFReader.parseSync: CGImageSourceCreateWithURL 失败, url=\(url.path, privacy: .public)")
+                exifLogger.warning("PhotoEXIFReader.parseSync: CGImageSourceCreateWithURL 失败, url=\(url.path, privacy: .private)")
             }
             return PhotoEXIF()
         }

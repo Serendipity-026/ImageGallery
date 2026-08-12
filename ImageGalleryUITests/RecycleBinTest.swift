@@ -35,6 +35,16 @@ final class RecycleBinTest: BaseUITestCase {
         XCTAssertTrue(app.buttons["recycleBinToolbarDelete"].exists,
                       "Selecting a deleted photo should expose permanent Delete")
         app.buttons["recycleBinToolbarRestore"].click()
+        let undoButton = app.buttons["toastUndoAction"]
+        XCTAssertTrue(undoButton.waitForExistence(timeout: 2),
+                      "Restore should offer an immediate undo action")
+        undoButton.click()
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 3),
+                      "Undo restore should return the photo to Recently Deleted")
+
+        firstPhotoCell().click()
+        XCTAssertTrue(app.buttons["recycleBinToolbarRestore"].waitForExistence(timeout: 3))
+        app.buttons["recycleBinToolbarRestore"].click()
         XCTAssertFalse(trashCell.waitForExistence(timeout: 3),
                        "Restore should remove the selected photo from the recycle bin")
         XCTAssertTrue(app.staticTexts["最近删除中没有照片"].waitForExistence(timeout: 3))

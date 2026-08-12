@@ -29,7 +29,7 @@ struct PhotoStatsSnapshotTests {
         let snapshot = PhotoStatsSnapshot.compute(
             [photo],
             now: now,
-            metadataByPhotoID: [photo.id: metadata]
+            metadataByPhotoID: [photo.id: PhotoMetadataSnapshot(metadata: metadata)]
         )
         #expect(snapshot.recent7DaysCount == 1)
     }

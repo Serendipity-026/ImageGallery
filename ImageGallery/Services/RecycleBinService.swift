@@ -79,8 +79,8 @@ final class RecycleBinService {
     /// Permanently deletes one photo using the same batch transaction as
     /// empty-trash, preserving its result for callers that need feedback.
     @discardableResult
-    func purge(_ photo: Photo) -> PermanentDeletionTransaction.Success? {
-        purgeAll([photo])
+    func purge(_ photo: Photo) async -> PermanentDeletionTransaction.Success? {
+        await purgeAll([photo])
     }
 
     /// Permanently deletes a group atomically across file staging and SwiftData.
@@ -89,7 +89,7 @@ final class RecycleBinService {
     /// database records are gone while the staged files remain available for
     /// a later retry or manual recovery.
     @discardableResult
-    func purgeAll(_ photos: [Photo]) -> PermanentDeletionTransaction.Success? {
+    func purgeAll(_ photos: [Photo]) async -> PermanentDeletionTransaction.Success? {
         guard !photos.isEmpty else {
             return PermanentDeletionTransaction.Success(deletedCount: 0, cleanupErrors: [])
         }
@@ -99,7 +99,9 @@ final class RecycleBinService {
             + modelContext.changedModelsArray.compactMap { $0 as? Photo }
             + modelContext.deletedModelsArray.compactMap { $0 as? Photo }
         guard !pendingSelectedPhotos.contains(where: { selectedIDs.contains($0.id) }) else {
-            reportPermanentDeletionPreflightFailure(PermanentDeletionError.unsavedSelectedPhoto)
+            reportPermanentDeletionPreflightFailure(
+                PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
+            )
             return nil
         }
 
@@ -109,11 +111,14 @@ final class RecycleBinService {
         let storedPhotos: [Photo]
         let storedMetadata: [PhotoMetadata]
         do {
-            storedPhotos = try deletionContext.fetch(FetchDescriptor<Photo>())
-                .filter { selectedIDs.contains($0.id) }
+            let selectedPhotoIDs = Array(selectedIDs)
+            storedPhotos = try deletionContext.fetch(FetchDescriptor<Photo>(
+                predicate: #Predicate { selectedPhotoIDs.contains($0.id) }
+            ))
             if modelContext.container.schema.entities.contains(where: { $0.name == "PhotoMetadata" }) {
-                storedMetadata = try deletionContext.fetch(FetchDescriptor<PhotoMetadata>())
-                    .filter { selectedIDs.contains($0.photoID) }
+                storedMetadata = try deletionContext.fetch(FetchDescriptor<PhotoMetadata>(
+                    predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
+                ))
             } else {
                 // Compatibility for focused legacy-schema tests and V1/V2 tools.
                 storedMetadata = []
@@ -123,100 +128,97 @@ final class RecycleBinService {
             return nil
         }
         guard storedPhotos.count == selectedIDs.count else {
-            reportPermanentDeletionPreflightFailure(PermanentDeletionError.missingSelectedPhoto)
+            reportPermanentDeletionPreflightFailure(
+                PermanentDeletionError(message: Copy.permanentDeletionMissingPhoto)
+            )
             return nil
         }
 
-        let recoveryEntries: [FileOperationRecoveryJournal.PermanentDeletionEntry]
-        do {
-            recoveryEntries = try photos.map { photo in
-                FileOperationRecoveryJournal.PermanentDeletionEntry(
-                    photoID: photo.id,
-                    originalURL: photo.fileURL,
-                    stagedURL: try storage.makeDeletionStagingDestination(for: photo.fileURL)
-                )
+        let storage = storage
+        let candidates = storedPhotos.map {
+            PermanentDeletionFileTransaction.Candidate(photoID: $0.id, originalURL: $0.fileURL)
+        }
+        let stagingResult = await Task.detached(priority: .userInitiated) {
+            Result {
+                try PermanentDeletionFileTransaction.stage(candidates: candidates, storage: storage)
             }
-        } catch {
-            reportPermanentDeletionPreflightFailure(error)
-            return nil
-        }
-        let recoveryJournal: FileOperationRecoveryJournal
-        do {
-            recoveryJournal = try FileOperationRecoveryJournal.permanentDeletion(
-                storage: storage,
-                entries: recoveryEntries
-            )
-        } catch {
-            reportPermanentDeletionPreflightFailure(error)
-            return nil
-        }
-        let entries = recoveryEntries.map { recoveryEntry in
-            PermanentDeletionTransaction.Entry(
-                stageFile: {
-                    try self.storage.stageForDeletion(
-                        photoURL: recoveryEntry.originalURL,
-                        to: recoveryEntry.stagedURL
-                    )
-                },
-                restoreFile: { stagedURL in
-                    try self.storage.restoreStagedDeletion(from: stagedURL, to: recoveryEntry.originalURL)
-                },
-                commitFile: { stagedURL in
-                    try self.storage.commitStagedDeletion(at: stagedURL)
-                }
-            )
-        }
+        }.value
 
-        do {
-            let success = try PermanentDeletionTransaction.run(
-                entries: entries,
-                save: {
-                    // This context was validated before file staging and keeps
-                    // destructive persistence isolated from UI pending edits.
-                    for storedPhoto in storedPhotos {
-                        deletionContext.delete(storedPhoto)
-                    }
-                    for metadata in storedMetadata {
-                        deletionContext.delete(metadata)
-                    }
-                    try self.save(deletionContext)
-                }
-            )
-            for cleanupError in success.cleanupErrors {
-                Logger.swiftData.error(
-                    "Permanent deletion cleanup failed; staged file retained: \(cleanupError.localizedDescription, privacy: .public)"
-                )
-                onError(cleanupError)
-            }
-            if success.cleanupErrors.isEmpty {
-                try? recoveryJournal.complete()
-            }
-            return success
-        } catch let failure as PermanentDeletionTransaction.Failure {
+        let stagedTransaction: PermanentDeletionFileTransaction
+        switch stagingResult {
+        case let .success(transaction):
+            stagedTransaction = transaction
+        case let .failure(error as PermanentDeletionFileTransaction.StageFailure):
             Logger.swiftData.error(
-                "Permanent deletion transaction failed during \(failure.phase.rawValue, privacy: .public): \(failure.underlyingError.localizedDescription, privacy: .public)"
+                "Permanent deletion transaction failed during staging: \(error.underlyingError.localizedDescription, privacy: .private)"
             )
-            onError(failure.underlyingError)
-            for recoveryError in failure.recoveryErrors {
+            onError(error.underlyingError)
+            for recoveryError in error.recoveryErrors {
                 Logger.swiftData.fault(
-                    "Permanent deletion recovery failed; staged file requires recovery: \(recoveryError.localizedDescription, privacy: .public)"
+                    "Permanent deletion recovery failed; staged file requires recovery: \(recoveryError.localizedDescription, privacy: .private)"
                 )
                 onError(recoveryError)
             }
-            if failure.recoveryErrors.isEmpty {
-                try? recoveryJournal.complete()
+            if error.recoveryErrors.isEmpty, let journal = error.journal {
+                await Task.detached(priority: .utility) { try? journal.complete() }.value
             }
             return nil
+        case let .failure(error):
+            reportPermanentDeletionPreflightFailure(error)
+            return nil
+        }
+
+        do {
+            // The filesystem work has already completed in the background.
+            // Keep this actor-bound phase to the selected rows and one save.
+            for storedPhoto in storedPhotos {
+                deletionContext.delete(storedPhoto)
+            }
+            for metadata in storedMetadata {
+                deletionContext.delete(metadata)
+            }
+            try save(deletionContext)
+
+            let cleanupErrors = await Task.detached(priority: .utility) {
+                stagedTransaction.commitFiles(storage: storage)
+            }.value
+            for cleanupError in cleanupErrors {
+                Logger.swiftData.error(
+                    "Permanent deletion cleanup failed; staged file retained: \(cleanupError.localizedDescription, privacy: .private)"
+                )
+                onError(cleanupError)
+            }
+            if cleanupErrors.isEmpty {
+                await Task.detached(priority: .utility) { try? stagedTransaction.completeJournal() }.value
+            }
+            return PermanentDeletionTransaction.Success(
+                deletedCount: stagedTransaction.count,
+                cleanupErrors: cleanupErrors
+            )
         } catch {
-            Logger.swiftData.error("Permanent deletion transaction failed: \(error.localizedDescription, privacy: .public)")
+            let recoveryErrors = await Task.detached(priority: .userInitiated) {
+                stagedTransaction.restoreFiles(storage: storage)
+            }.value
+            Logger.swiftData.error(
+                "Permanent deletion transaction failed during save: \(error.localizedDescription, privacy: .private)"
+            )
             onError(error)
+            for recoveryError in recoveryErrors {
+                Logger.swiftData.fault(
+                    "Permanent deletion recovery failed; staged file requires recovery: \(recoveryError.localizedDescription, privacy: .private)"
+                )
+                onError(recoveryError)
+            }
+            if recoveryErrors.isEmpty {
+                await Task.detached(priority: .utility) { try? stagedTransaction.completeJournal() }.value
+            }
             return nil
         }
     }
 
     private func reportPermanentDeletionPreflightFailure(_ error: Error) {
         Logger.swiftData.error(
-            "Permanent deletion preflight failed: \(error.localizedDescription, privacy: .public)"
+            "Permanent deletion preflight failed: \(error.localizedDescription, privacy: .private)"
         )
         onError(error)
     }
@@ -235,7 +237,7 @@ final class RecycleBinService {
     /// Purges trashed photos older than retentionDays. Uses a database predicate
     /// first, with an in-memory fallback if SwiftData predicate compilation/fetch
     /// fails on this OS/toolchain.
-    func purgeExpired(retentionDays: Int) {
+    func purgeExpired(retentionDays: Int) async {
         let now = Date()
         let cutoff = now.addingTimeInterval(-Double(retentionDays) * TimeConstants.secondsPerDay)
         // Flatten optional trashedAt in the predicate so nil values sort after the cutoff.
@@ -260,7 +262,7 @@ final class RecycleBinService {
         do {
             eligible = try modelContext.fetch(descriptor)
         } catch {
-            Logger.swiftData.error("RecycleBinService.purgeExpired fetch failed, fallback in-memory: \(error.localizedDescription, privacy: .public)")
+            Logger.swiftData.error("RecycleBinService.purgeExpired fetch failed, fallback in-memory: \(error.localizedDescription, privacy: .private)")
             // If the explicit predicate fails, fall back to fetching all trashed photos and
             // filtering in memory. Startup may be slower, but retention cleanup still works.
             let fallbackDescriptor = FetchDescriptor<Photo>(
@@ -272,10 +274,101 @@ final class RecycleBinService {
                 guard let trashedAt = photo.trashedAt else { return false }
                 return trashedAt < cutoff
             }
-            _ = purgeAll(fallbackEligible)
+            _ = await purgeAll(fallbackEligible)
             return
         }
-        _ = purgeAll(eligible)
+        _ = await purgeAll(eligible)
+    }
+}
+
+/// Filesystem half of permanent deletion. It deliberately carries only value
+/// snapshots, so staging, rollback, and cleanup never occupy the UI actor.
+nonisolated private struct PermanentDeletionFileTransaction: Sendable {
+    nonisolated struct Candidate: Sendable {
+        let photoID: UUID
+        let originalURL: URL
+    }
+
+    nonisolated struct Record: Sendable {
+        let photoID: UUID
+        let originalURL: URL
+        let stagedURL: URL
+    }
+
+    nonisolated struct StageFailure: Error, @unchecked Sendable {
+        let underlyingError: Error
+        let recoveryErrors: [Error]
+        let journal: FileOperationRecoveryJournal?
+    }
+
+    let records: [Record]
+    let journal: FileOperationRecoveryJournal
+
+    var count: Int { records.count }
+
+    nonisolated static func stage(
+        candidates: [Candidate],
+        storage: PhotoStorage
+    ) throws -> PermanentDeletionFileTransaction {
+        let records = try candidates.map { candidate in
+            Record(
+                photoID: candidate.photoID,
+                originalURL: candidate.originalURL,
+                stagedURL: try storage.makeDeletionStagingDestination(for: candidate.originalURL)
+            )
+        }
+        let journal = try FileOperationRecoveryJournal.permanentDeletion(
+            storage: storage,
+            entries: records.map {
+                .init(photoID: $0.photoID, originalURL: $0.originalURL, stagedURL: $0.stagedURL)
+            }
+        )
+        var stagedRecords: [Record] = []
+        do {
+            for record in records {
+                _ = try storage.stageForDeletion(photoURL: record.originalURL, to: record.stagedURL)
+                stagedRecords.append(record)
+            }
+        } catch {
+            throw StageFailure(
+                underlyingError: error,
+                recoveryErrors: restore(stagedRecords, storage: storage),
+                journal: journal
+            )
+        }
+        return PermanentDeletionFileTransaction(records: records, journal: journal)
+    }
+
+    nonisolated func restoreFiles(storage: PhotoStorage) -> [Error] {
+        Self.restore(records, storage: storage)
+    }
+
+    nonisolated func commitFiles(storage: PhotoStorage) -> [Error] {
+        var errors: [Error] = []
+        for record in records {
+            do {
+                try storage.commitStagedDeletion(at: record.stagedURL)
+            } catch {
+                errors.append(error)
+            }
+        }
+        return errors
+    }
+
+    nonisolated func completeJournal() throws {
+        try journal.complete()
+    }
+
+    nonisolated private static func restore(_ records: [Record], storage: PhotoStorage) -> [Error] {
+        var errors: [Error] = []
+        for record in records.reversed() {
+            do {
+                try storage.restoreStagedDeletion(from: record.stagedURL, to: record.originalURL)
+            } catch {
+                errors.append(error)
+            }
+        }
+        return errors
     }
 }
 
@@ -384,16 +477,10 @@ struct PermanentDeletionTransaction {
     }
 }
 
-private enum PermanentDeletionError: LocalizedError {
-    case unsavedSelectedPhoto
-    case missingSelectedPhoto
+/// The presentation layer creates the localized message on the main actor;
+/// this error is then safe to carry through nonisolated transaction code.
+nonisolated private struct PermanentDeletionError: LocalizedError, Sendable {
+    let message: String
 
-    var errorDescription: String? {
-        switch self {
-        case .unsavedSelectedPhoto:
-            return Copy.permanentDeletionUnsavedPhoto
-        case .missingSelectedPhoto:
-            return Copy.permanentDeletionMissingPhoto
-        }
-    }
+    nonisolated var errorDescription: String? { message }
 }

@@ -23,6 +23,9 @@ extension View {
                     albumMemberships: configuration.albumMemberships
                 )
             }
+            .task(id: configuration.allPhotos.map(\.persistentModelID)) {
+                await configuration.relationSnapshots.refresh(in: configuration.modelContext)
+            }
             .contentStartupTask(
                 model: configuration.model,
                 modelContext: configuration.modelContext

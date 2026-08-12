@@ -59,9 +59,15 @@ extension ContentViewModel {
     /// Cleans expired recycle-bin items during startup.
     func purgeExpiredTrashOnStartup() {
         let signpost = PerformanceSignposts.beginStartupRecyclePurge()
-        defer { PerformanceSignposts.endStartupRecyclePurge(signpost) }
         let days = TrashRetentionDays(rawValue: settings.trashRetentionDays) ?? .defaultValue
-        guard let service = makeRecycleBinService(operation: .purgeExpired) else { return }
-        service.purgeExpired(retentionDays: days.rawValue)
+        guard let service = makeRecycleBinService(operation: .purgeExpired) else {
+            PerformanceSignposts.endStartupRecyclePurge(signpost)
+            return
+        }
+        Task { @MainActor [weak self] in
+            defer { PerformanceSignposts.endStartupRecyclePurge(signpost) }
+            await service.purgeExpired(retentionDays: days.rawValue)
+            self?.grid.invalidatePhotoData()
+        }
     }
 }

@@ -12,6 +12,9 @@ extension Copy {
     static func undoDeleteMany(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoDeleteMany", defaultValue: "删除 %lld 张照片"), count)
     }
+    static func undoRestore(_ count: Int) -> String {
+        String.localizedStringWithFormat(String(localized: "undoRestore", defaultValue: "恢复 %lld 张照片"), count)
+    }
 
     // Export / Import panel titles
     static let exportPanelTitle = String(localized: "exportPanelTitle", defaultValue: "Choose Export Location")

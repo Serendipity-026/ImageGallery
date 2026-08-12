@@ -39,7 +39,7 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
         largeFileThreshold: Int64 = 5_000_000,
         now: Date = Date(),
         calendar: Calendar = .current,
-        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
         albumIDsByPhotoID: [UUID: Set<UUID>] = [:]
     ) -> PhotoStatsSnapshot {
         var snapshot = PhotoStatsSnapshot()

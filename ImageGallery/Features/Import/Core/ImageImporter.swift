@@ -37,9 +37,11 @@ struct ImageImporter: @unchecked Sendable {
     /// current/total 跟踪文件索引（包含 unsupported skip），inserted/failureCount 跟踪结果数。
     var onProgress: ((Int, Int, Int, Int, URL?) -> Void)? = nil
 
-     let supportedExtensions: Set<String> = [
+    nonisolated static let supportedImageExtensions: Set<String> = [
         "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp"
     ]
+
+    let supportedExtensions = Self.supportedImageExtensions
 
     /// Injected storage keeps imports scoped to the owning library.
     var storage: PhotoStorage

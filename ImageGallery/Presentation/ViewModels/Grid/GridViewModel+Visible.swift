@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 import SwiftUI
 
 extension GridViewModel {
@@ -82,7 +83,7 @@ extension GridViewModel {
         invalidatePhotoData()
     }
 
-    func replaceAllMetadata(_ metadata: [PhotoMetadata]) {
+    func replaceAllMetadata(_ metadata: [PhotoMetadataSnapshot]) {
         let signpost = PerformanceSignposts.beginPhotoMetadataSnapshotBuild()
         defer { PerformanceSignposts.endPhotoMetadataSnapshotBuild(signpost) }
         metadataByPhotoID = Dictionary(uniqueKeysWithValues: metadata.map { ($0.photoID, $0) })
@@ -92,7 +93,13 @@ extension GridViewModel {
         invalidatePhotoData()
     }
 
-    func replaceAlbumMemberships(_ memberships: [PhotoAlbumMembership]) {
+    /// Compatibility bridge for local mutation code and focused tests. The
+    /// window cache still stores only the value snapshots built here.
+    func replaceAllMetadata(_ metadata: [PhotoMetadata]) {
+        replaceAllMetadata(metadata.map(PhotoMetadataSnapshot.init(metadata:)))
+    }
+
+    func replaceAlbumMemberships(_ memberships: [PhotoAlbumMembershipSnapshot]) {
         albumMemberships = memberships
         albumIDsByPhotoID = Dictionary(grouping: memberships, by: \.photoID)
             .mapValues { Set($0.map(\.albumID)) }
@@ -100,6 +107,21 @@ extension GridViewModel {
             .mapValues { Set($0.map(\.photoID)) }
         rebuildAlbumNames()
         invalidatePhotoData()
+    }
+
+    /// Refreshes value snapshots after a cross-entity transaction (for
+    /// example duplicate cleanup) whose changed metadata cannot be inferred
+    /// from the photo membership query alone.
+    func refreshRelationSnapshots() {
+        guard let context = dependencies.state.library.modelContext() else { return }
+        if let metadata = try? context.fetch(FetchDescriptor<PhotoMetadata>()) {
+            replaceAllMetadata(metadata.map(PhotoMetadataSnapshot.init(metadata:)))
+        }
+        if let memberships = try? context.fetch(FetchDescriptor<PhotoAlbumMembership>(
+            sortBy: [SortDescriptor(\PhotoAlbumMembership.createdAt)]
+        )) {
+            replaceAlbumMemberships(memberships.map(PhotoAlbumMembershipSnapshot.init(membership:)))
+        }
     }
 
     func replaceFolders(_ newFolders: [Folder]) {

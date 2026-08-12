@@ -11,6 +11,67 @@ import SwiftData
 import os
 
 extension GridViewModel {
+    /// Applies a tag membership choice to the complete current selection.
+    /// This is deliberately transactional: a failed save restores every
+    /// relationship and does not publish an undo entry.
+    @discardableResult
+    func batchSetTagMembership(_ tag: Tag, shouldContain: Bool) -> Bool {
+        let photos = selectedPhotosInVisible
+        guard !photos.isEmpty, let context = dependencies.state.library.modelContext() else { return false }
+        let previousMembership = photos.map { photo in
+            photo.tags.contains(where: { $0.id == tag.id })
+        }
+        guard previousMembership.contains(where: { $0 != shouldContain }) else { return true }
+
+        func apply(_ membership: [Bool]) {
+            for (photo, shouldHaveTag) in zip(photos, membership) {
+                let hasTag = photo.tags.contains(where: { $0.id == tag.id })
+                if shouldHaveTag, !hasTag {
+                    photo.tags.append(tag)
+                } else if !shouldHaveTag, hasTag {
+                    photo.tags.removeAll { $0.id == tag.id }
+                }
+            }
+        }
+
+        let editedMembership = Array(repeating: shouldContain, count: photos.count)
+        apply(editedMembership)
+        guard context.saveWithLog(onError: { [weak self] error in
+            self?.dependencies.actions.presentError(
+                GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error)
+            )
+        }) else {
+            apply(previousMembership)
+            return false
+        }
+        invalidatePhotoData()
+
+        undoManager.registerUndoOnlyResult(
+            description: shouldContain ? Copy.undoAddTag(tag.name) : Copy.undoRemoveTag(tag.name),
+            undo: { [weak self] in
+                guard let self, let context = self.dependencies.state.library.modelContext() else { return false }
+                apply(previousMembership)
+                guard context.saveWithLog() else {
+                    apply(editedMembership)
+                    return false
+                }
+                self.invalidatePhotoData()
+                return true
+            },
+            redo: { [weak self] in
+                guard let self, let context = self.dependencies.state.library.modelContext() else { return false }
+                apply(editedMembership)
+                guard context.saveWithLog() else {
+                    apply(previousMembership)
+                    return false
+                }
+                self.invalidatePhotoData()
+                return true
+            }
+        )
+        return true
+    }
+
     /// 给当前选中的 photo 加一个 tag；tag 不存在时先创建。
     @discardableResult
     func batchAddTag(_ name: String) -> Int {
@@ -42,7 +103,7 @@ extension GridViewModel {
             modelContext.saveWithLog(onError: { [weak self] error in
                 self?.dependencies.actions.presentError(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
             })
-            Logger.app.info("batchAddTag \(trimmed, privacy: .public) -> \(addedCount) 张")
+            Logger.app.info("batchAddTag \(trimmed, privacy: .private) -> \(addedCount) 张")
         }
         return addedCount
     }
@@ -62,7 +123,7 @@ extension GridViewModel {
             modelContext.saveWithLog(onError: { [weak self] error in
                 self?.dependencies.actions.presentError(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
             })
-            Logger.app.info("batchAddTag \(tag.name, privacy: .public) -> \(addedCount) 张")
+            Logger.app.info("batchAddTag \(tag.name, privacy: .private) -> \(addedCount) 张")
         }
         return addedCount
     }

@@ -279,6 +279,52 @@
         }
       }
     },
+    "a11yLibraryHealthIssuesFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Library health check completed with %lld issues"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图库健康检查完成，发现 %lld 个问题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圖庫健康檢查完成，發現 %lld 個問題"
+          }
+        }
+      }
+    },
+    "a11yViewerPhotoChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, photo %lld of %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，第 %lld 张，共 %lld 张"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，第 %lld 張，共 %lld 張"
+          }
+        }
+      }
+    },
     "a11yImmersiveLabel" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -1826,6 +1872,29 @@
         }
       }
     },
+    "importInboxContinueOrganizing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue Organizing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续整理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續整理"
+          }
+        }
+      }
+    },
     "importInboxDetails" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1983,6 +2052,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯入完成"
+          }
+        }
+      }
+    },
+    "importProgressCancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "importProgressCancelling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canceling Import"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消导入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消匯入"
+          }
+        }
+      }
+    },
+    "importProgressPreparing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing Import"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备导入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備匯入"
+          }
+        }
+      }
+    },
+    "importProgressSummary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing %1$lld of %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入 %1$lld / %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在匯入 %1$lld / %2$lld"
           }
         }
       }
@@ -7607,6 +7768,28 @@
         }
       }
     },
+    "libraryHealthCancelled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan cancelled. The library was not changed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描已取消，图库未发生更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃描已取消，圖庫未發生變更。"
+          }
+        }
+      }
+    },
     "libraryHealthCheckAction" : {
       "localizations" : {
         "en" : {
@@ -7625,6 +7808,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檢查圖庫…"
+          }
+        }
+      }
+    },
+    "libraryHealthFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Library Check Could Not Be Completed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能完成图库健康检查"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能完成圖庫健康檢查"
           }
         }
       }
@@ -7871,6 +8076,28 @@
         }
       }
     },
+    "libraryHealthRepairCancelled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair cancelled. Unsaved changes were rolled back."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修复已取消，未保存的更改已回滚。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修復已取消，未儲存的變更已回復。"
+          }
+        }
+      }
+    },
     "libraryHealthRepairComplete" : {
       "localizations" : {
         "en" : {
@@ -7933,6 +8160,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修復在單次資料庫交易中完成；取消或儲存失敗會回復。成功修復後無法自動還原。"
+          }
+        }
+      }
+    },
+    "libraryHealthRetry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重試"
           }
         }
       }
@@ -19138,6 +19387,28 @@
         }
       }
     },
+    "availableOriginalsRestored" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld original files are available again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 张原片已恢复可用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 張原片已恢復可用"
+          }
+        }
+      }
+    },
     "unavailableOriginalsFound" : {
       "localizations" : {
         "en" : {
@@ -19276,6 +19547,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除 1 張照片"
+          }
+        }
+      }
+    },
+    "undoRestore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore %lld photos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复 %lld 张照片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復原 %lld 張照片"
           }
         }
       }
@@ -19889,6 +20182,78 @@
             "value" : "縮放"
           }
         }
+      }
+    },
+    "batchInfoApplyDateHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The capture time differs. Choosing a new time applies it to all selected photos." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前为混合拍摄时间；选择新时间会应用到全部照片。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "目前為混合拍攝時間；選擇新時間會套用到全部照片。" } }
+      }
+    },
+    "batchInfoMixedValue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mixed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "混合" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "混合" } }
+      }
+    },
+    "batchInfoNoItems" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No items available" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无可用项目" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "暫無可用項目" } }
+      }
+    },
+    "batchInfoNoneValue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "None" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無" } }
+      }
+    },
+    "batchInfoSelectionCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Count" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数量" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "數量" } }
+      }
+    },
+    "batchInfoSelectionSection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Selected Photos" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已选照片" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已選照片" } }
+      }
+    },
+    "batchInfoSharedDateHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Changes apply to all selected photos and can be undone from the Edit menu." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "修改会应用到全部照片，可从“编辑”菜单撤销。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "修改會套用到全部照片，可從「編輯」選單復原。" } }
+      }
+    },
+    "batchInfoShowHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show information for selected photos" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示所选照片的信息" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "顯示所選照片的資訊" } }
+      }
+    },
+    "batchInfoTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Batch Info" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "批量信息" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "批次資訊" } }
       }
     },
     "zoomPopoverZoomIn" : {

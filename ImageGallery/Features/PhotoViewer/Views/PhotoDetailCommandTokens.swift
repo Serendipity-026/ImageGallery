@@ -19,5 +19,6 @@ struct PhotoDetailCommandTokens: Equatable, Sendable {
     var actualSize = 0
     var toggleInspector = 0
     var openInspector = 0
+    var openBatchInspector = 0
     var dismiss = 0
 }

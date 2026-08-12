@@ -93,7 +93,7 @@ actor ImportOperationJournal {
                   let record = try? JSONDecoder().decode(Record.self, from: data),
                   record.version == 1 else {
                 retainedOperations += 1
-                Logger.importer.error("保留无法解析的导入恢复日志: \(journalURL.lastPathComponent, privacy: .public)")
+                Logger.importer.error("保留无法解析的导入恢复日志: \(journalURL.lastPathComponent, privacy: .private)")
                 continue
             }
 
@@ -118,7 +118,7 @@ actor ImportOperationJournal {
                     // Keep the journal for a later retry. Never delete blindly
                     // when SwiftData cannot prove the file is orphaned.
                     canRemoveJournal = false
-                    Logger.importer.error("导入恢复未完成: \(filename, privacy: .public) - \(error.localizedDescription, privacy: .public)")
+                    Logger.importer.error("导入恢复未完成: \(filename, privacy: .private) - \(error.localizedDescription, privacy: .private)")
                 }
             }
 

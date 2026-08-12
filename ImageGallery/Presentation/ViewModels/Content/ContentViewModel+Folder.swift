@@ -24,7 +24,7 @@ extension ContentViewModel {
         })
         guard saved else { return }
         sidebarSelection = .folder(folder.id)
-        Logger.app.info("createFolderFromAlert \(trimmed, privacy: .public) — order \(nextOrder)")
+        Logger.app.info("createFolderFromAlert \(trimmed, privacy: .private) — order \(nextOrder)")
     }
 
     /// Creates a folder from an explicit name, bypassing alert UI state.
@@ -40,7 +40,7 @@ extension ContentViewModel {
         })
         guard saved else { return false }
         sidebarSelection = .folder(folder.id)
-        Logger.app.info("createFolderFromName \(trimmed, privacy: .public) — success")
+        Logger.app.info("createFolderFromName \(trimmed, privacy: .private) — success")
         return true
     }
 
@@ -66,7 +66,9 @@ extension ContentViewModel {
     func deleteFolder(_ folder: Folder) {
         guard let modelContext else { return }
         let deletedID = folder.id
-        let memberships = grid.albumMemberships.filter { $0.albumID == deletedID }
+        let memberships = (try? modelContext.fetch(FetchDescriptor<PhotoAlbumMembership>(
+            predicate: #Predicate { $0.albumID == deletedID }
+        ))) ?? []
         for membership in memberships {
             modelContext.delete(membership)
         }
@@ -107,6 +109,6 @@ extension ContentViewModel {
 
         grid.renameFolderID = nil
         grid.renameFolderName = ""
-        Logger.app.info("renameFolder \(id.uuidString, privacy: .public) — \(trimmed, privacy: .public)")
+        Logger.app.info("renameFolder \(id.uuidString, privacy: .public) — \(trimmed, privacy: .private)")
     }
 }

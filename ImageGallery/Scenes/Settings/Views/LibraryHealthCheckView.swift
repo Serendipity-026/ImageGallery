@@ -10,6 +10,12 @@ struct LibraryHealthCheckView: View {
     @State private var isRepairing = false
     @State private var statusMessage: String?
     @State private var errorMessage: String?
+    @State private var failedOperation: FailedOperation?
+
+    private enum FailedOperation {
+        case scan
+        case repair
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -18,6 +24,8 @@ struct LibraryHealthCheckView: View {
             Group {
                 if operationTask != nil {
                     progress
+                } else if let errorMessage {
+                    failure(errorMessage)
                 } else if let report {
                     results(report)
                 } else {
@@ -30,22 +38,29 @@ struct LibraryHealthCheckView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
+            if let statusMessage {
+                Label(statusMessage, systemImage: "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("libraryHealthStatus")
+            }
+
             Divider()
             footer
         }
         .padding(20)
         .frame(width: 520, height: 340)
         .onDisappear { operationTask?.cancel() }
-        .alert(
-            Copy.libraryHealthTitle,
-            isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { if !$0 { errorMessage = nil } }
-            )
-        ) {
-            Button(Copy.ok) { errorMessage = nil }
-        } message: {
-            Text(errorMessage ?? "")
+        .onChange(of: statusMessage) { _, message in
+            if let message { AccessibilityAnnouncement.post(message) }
+        }
+        .onChange(of: errorMessage) { _, message in
+            if let message {
+                AccessibilityAnnouncement.post(
+                    "\(Copy.libraryHealthFailed)。\(message)",
+                    priority: .high
+                )
+            }
         }
     }
 
@@ -109,17 +124,34 @@ struct LibraryHealthCheckView: View {
                 .accessibilityIdentifier("libraryHealthIssueList")
             }
 
-            if let statusMessage {
-                Text(statusMessage)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
             if report.repairableIssueCount > 0 {
                 Text(Copy.libraryHealthRollbackNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func failure(_ message: String) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 30))
+                .foregroundStyle(.orange)
+            Text(Copy.libraryHealthFailed)
+                .font(.headline)
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+            Button(Copy.libraryHealthRetry, action: retryFailedOperation)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .accessibilityIdentifier("libraryHealthRetry")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("libraryHealthFailure")
     }
 
     private var footer: some View {
@@ -149,15 +181,19 @@ struct LibraryHealthCheckView: View {
 
     private func startScan() {
         statusMessage = nil
+        errorMessage = nil
+        failedOperation = nil
         isRepairing = false
         operationTask = Task {
             defer { operationTask = nil }
             do {
                 report = try await LibraryHealthService.scan(in: modelContainer.mainContext)
+                announceReport()
             } catch is CancellationError {
-                // User cancellation leaves the previous report untouched.
+                statusMessage = Copy.libraryHealthCancelled
             } catch {
                 errorMessage = error.localizedDescription
+                failedOperation = .scan
             }
         }
     }
@@ -166,6 +202,9 @@ struct LibraryHealthCheckView: View {
         guard let report else { return }
         let kinds = Set(report.issues.map(\.kind).filter(\.isRepairable))
         isRepairing = true
+        statusMessage = nil
+        errorMessage = nil
+        failedOperation = nil
         operationTask = Task {
             defer {
                 operationTask = nil
@@ -179,10 +218,28 @@ struct LibraryHealthCheckView: View {
                 self.report = try await LibraryHealthService.scan(in: modelContainer.mainContext)
                 statusMessage = Copy.libraryHealthRepairComplete
             } catch is CancellationError {
-                // The service rolls back any unsaved mutations.
+                statusMessage = Copy.libraryHealthRepairCancelled
             } catch {
                 errorMessage = error.localizedDescription
+                failedOperation = .repair
             }
         }
+    }
+
+    private func retryFailedOperation() {
+        switch failedOperation {
+        case .repair where report != nil:
+            startRepair()
+        case .scan, .repair, nil:
+            startScan()
+        }
+    }
+
+    private func announceReport() {
+        guard let report else { return }
+        let message = report.issues.isEmpty
+            ? Copy.libraryHealthHealthyDetail
+            : Copy.a11yLibraryHealthIssuesFound(report.issues.count)
+        AccessibilityAnnouncement.post(message)
     }
 }

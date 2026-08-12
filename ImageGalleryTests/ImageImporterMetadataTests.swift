@@ -15,7 +15,7 @@ struct ImageImporterMetadataTests {
         defer { try? FileManager.default.removeItem(at: root) }
 
         let source = root.appendingPathComponent("source.jpg")
-        try Data([0xFF, 0xD8, 0xFF, 0xD9]).write(to: source)
+        try writeJPEGWithEXIF(to: source)
         let expectedCreatedAt = try #require(
             try source.resourceValues(forKeys: [.creationDateKey]).creationDate
         )

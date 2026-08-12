@@ -8,16 +8,19 @@ struct Phase6PresentationPolicyTests {
         #expect(SettingsLayoutMetrics.minimumContentWidth == 620)
         #expect(SettingsLayoutMetrics.minimumContentHeight == 360)
         #expect(SettingsLayoutMetrics.contentWidth == 680)
-        #expect(SettingsLayoutMetrics.contentHeight == 420)
+        #expect(SettingsLayoutMetrics.contentHeight == 360)
         #expect(SettingsLayoutMetrics.formWidth == 624)
         #expect(SettingsLayoutMetrics.segmentedControlWidth == 276)
         #expect(SettingsLayoutMetrics.sliderWidth == 210)
         #expect(SettingsLayoutMetrics.textColumnWidth == 270)
         #expect(SettingsLayoutMetrics.controlColumnWidth == 292)
         #expect(SettingsLayoutMetrics.descriptionMaxWidth == 270)
-        #expect(SettingsLayoutMetrics.groupCornerRadius == 9)
         #expect(SettingsLayoutMetrics.groupTitleLeadingPadding == 12)
+        #expect(SettingsLayoutMetrics.paneTopPadding == 16)
+        #expect(SettingsLayoutMetrics.paneBottomPadding == 20)
+        #expect(SettingsLayoutMetrics.rowVerticalPadding == 9)
         #expect(SettingsLayoutMetrics.groupSpacing == 18)
+        #expect(SettingsLayoutMetrics.groupTitleSpacing == 8)
         #expect(SettingsLayoutMetrics.rowSpacing == 0)
     }
 
@@ -110,6 +113,14 @@ struct Phase6PresentationPolicyTests {
             "relinkPanelMessage",
             "tableColumnPhoto",
             "unavailableOriginalsFound",
+            "availableOriginalsRestored",
+            "undoRestore",
+            "libraryHealthCancelled",
+            "libraryHealthRepairCancelled",
+            "libraryHealthFailed",
+            "libraryHealthRetry",
+            "a11yViewerPhotoChanged",
+            "a11yLibraryHealthIssuesFound",
             "settingsGroupInterface",
             "settingsGroupDefaultBehavior",
             "settingsGroupFileLocations",

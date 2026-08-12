@@ -86,6 +86,14 @@ final class ImportViewModel {
         get { sessionState.lastReport }
         set { sessionState.lastReport = newValue }
     }
+    var importSessionSourceURLs: [URL] {
+        get { sessionState.sourceURLs }
+        set { sessionState.sourceURLs = newValue }
+    }
+    var importSessionStartedAt: Date? {
+        get { sessionState.startedAt }
+        set { sessionState.startedAt = newValue }
+    }
     /// 当前 import task；cancelImport 用它中断进行中的导入。
     var currentImportTask: Task<Void, Never>? {
         get { sessionState.task }

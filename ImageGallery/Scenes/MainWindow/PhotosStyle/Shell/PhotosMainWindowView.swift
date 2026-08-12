@@ -19,16 +19,46 @@ struct PhotosMainWindowView: View {
 
     @State private var showingFilter = false
     @State private var isViewerInspectorPresented = false
+    @State private var isBatchInspectorPresented = false
     @State private var isViewerSidebarPresented = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         toolbarRoutedContent
+        .background {
+            PhotoInfoInspectorPanelHost(
+                isPresented: isBatchInspectorPresented,
+                configuration: .batch,
+                content: { batchInspectorContent },
+                onDismiss: { isBatchInspectorPresented = false }
+            )
+            .frame(width: 0, height: 0)
+        }
         .onChange(of: model.grid.searchText) { _, _ in
             model.grid.clearSelectionOnFilterChange()
         }
         .onChange(of: model.filterState) { _, _ in
             model.grid.clearSelectionOnFilterChange()
+        }
+        .onChange(of: model.grid.selection.selectedIDs) { _, selectedIDs in
+            if selectedIDs.count < 2 {
+                isBatchInspectorPresented = false
+            }
+        }
+        .onChange(of: photoDetailCommands.openBatchInspector) { _, _ in
+            guard model.grid.selectedPhotosInVisible.count > 1 else { return }
+            isBatchInspectorPresented = true
+        }
+        // Import results belong to the collection context in which the import
+        // completed. Do not carry a bottom banner into another sidebar page,
+        // especially an empty Recycle Bin where it competes with the state.
+        .onChange(of: model.sidebarSelection) { oldSelection, newSelection in
+            guard oldSelection != newSelection else { return }
+            dismissImportSessionBanner()
+        }
+        .onChange(of: mode.contentMode) { _, contentMode in
+            guard contentMode != .library else { return }
+            dismissImportSessionBanner()
         }
         .overlay(alignment: .top) {
             toastOverlay
@@ -92,7 +122,10 @@ struct PhotosMainWindowView: View {
                 tags: tags,
                 selectedCount: model.grid.selection.selectedIDs.count,
                 isInDuplicatesMode: model.grid.filterDuplicates,
-                actions: .make(for: model),
+                actions: .make(for: model, showSelectionInfo: {
+                    guard model.grid.selectedPhotosInVisible.count > 1 else { return }
+                    isBatchInspectorPresented = true
+                }),
                 searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
                 isSearchFocused: $isSearchFocused,
                 onSearchSubmit: { model.grid.recordRecentSearch(model.grid.searchText) },
@@ -133,7 +166,9 @@ struct PhotosMainWindowView: View {
                 trashedCount: model.grid.trashedCount,
                 actions: RecycleBinToolbarActions(
                     restoreSelected: { model.grid.restoreSelectedFromTrash() },
-                    permanentlyDeleteSelected: { model.grid.permanentDeleteSelected() },
+                    permanentlyDeleteSelected: {
+                        Task { @MainActor in await model.grid.permanentDeleteSelected() }
+                    },
                     requestEmptyTrash: { model.grid.showingEmptyTrashConfirm = true }
                 )
             )
@@ -175,13 +210,49 @@ struct PhotosMainWindowView: View {
 
     @ViewBuilder
     private var importSessionOverlay: some View {
-        if mode.contentMode == .library, let report = model.importVM.lastImportReport {
-            ImportSessionBanner(
-                report: report,
-                onDismiss: { model.importVM.lastImportReport = nil }
-            )
-            .padding(.bottom, Spacing.lg)
+        if mode.contentMode == .library {
+            if let progress = model.importVM.importProgress {
+                ImportProgressBanner(
+                    progress: progress,
+                    onCancel: { model.importVM.cancelImport() }
+                )
+                .padding(.bottom, Spacing.lg)
+            } else if let report = model.importVM.lastImportReport {
+                ImportSessionBanner(
+                    report: report,
+                    onContinueOrganizing: report.importedCount > 0
+                        ? { model.sidebarSelection = .unfiled }
+                        : nil,
+                    onDismiss: dismissImportSessionBanner
+                )
+                .padding(.bottom, Spacing.lg)
+            }
         }
+    }
+
+    private func dismissImportSessionBanner() {
+        model.importVM.lastImportReport = nil
+    }
+
+    private var batchInspectorContent: some View {
+        BatchPhotoInfoInspectorView(
+            photos: model.grid.selectedPhotosInVisible,
+            metadataByPhotoID: model.grid.metadataByPhotoID,
+            albums: model.grid.folders,
+            albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+            tags: model.grid.allTags,
+            onSetRating: { model.grid.batchSetRating($0) },
+            onSetCaptureDate: { date in
+                _ = model.grid.updateCaptureDate(for: model.grid.selectedPhotosInVisible, to: date)
+            },
+            onSetTagMembership: { tag, shouldContain in
+                _ = model.grid.batchSetTagMembership(tag, shouldContain: shouldContain)
+            },
+            onSetAlbumMembership: { album, shouldContain in
+                model.grid.batchSetAlbumMembership(album, shouldBelong: shouldContain)
+            },
+            onClose: { isBatchInspectorPresented = false }
+        )
     }
 
     private func addCurrentTriagePhoto(to album: Folder) {

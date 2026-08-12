@@ -67,9 +67,9 @@ enum ImageGalleryStartupCoordinator {
     ) {
         guard let report else { return }
         if report.restored {
-            Logger.app.info("\(report.message, privacy: .public)")
+            Logger.app.info("\(report.message, privacy: .private)")
         } else {
-            Logger.app.error("\(report.message, privacy: .public)")
+            Logger.app.error("\(report.message, privacy: .private)")
         }
     }
 }

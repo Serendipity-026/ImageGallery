@@ -152,7 +152,7 @@ nonisolated final class PerformanceMetricsRecorder: @unchecked Sendable {
             try encoder.encode(snapshot).write(to: outputURL, options: .atomic)
         } catch {
             Logger.cache.error(
-                "Performance metrics write failed: \(error.localizedDescription, privacy: .public)"
+                "Performance metrics write failed: \(error.localizedDescription, privacy: .private)"
             )
         }
     }

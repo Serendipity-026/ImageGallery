@@ -95,7 +95,7 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
             stats.withLock { $0.writes += 1 }
             trimIfNeededThrottled()
         } catch {
-            Logger.imageIO.warning("Disk thumbnail cache write failed: \(error.localizedDescription, privacy: .public)")
+            Logger.imageIO.warning("Disk thumbnail cache write failed: \(error.localizedDescription, privacy: .private)")
         }
     }
 

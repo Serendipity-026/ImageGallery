@@ -7,6 +7,7 @@ import Foundation
 import AppKit
 import SwiftData
 import os
+import UniformTypeIdentifiers
 
 extension ContentViewModel {
     /// Copies the replacement into app-managed storage, preserving library
@@ -19,6 +20,7 @@ extension ContentViewModel {
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.image]
         guard panel.runModal() == .OK, let sourceURL = panel.url else { return }
 
         Task { @MainActor [weak self] in
@@ -29,6 +31,15 @@ extension ContentViewModel {
     private func replaceUnavailablePhoto(_ photo: Photo, with sourceURL: URL) async {
         guard let modelContext else { return }
         let storage = photoStorage
+        do {
+            _ = try ImageContentValidator.validate(
+                at: sourceURL,
+                supportedExtensions: ImageImporter.supportedImageExtensions
+            )
+        } catch {
+            present(GalleryError.importFailed(filename: sourceURL.lastPathComponent))
+            return
+        }
         let destination: URL
         do {
             destination = try storage.makeImportDestination(for: sourceURL)
@@ -66,7 +77,7 @@ extension ContentViewModel {
         do {
             try await journal.complete()
         } catch {
-            Logger.app.error("重新定位原片后保留恢复日志: \(error.localizedDescription, privacy: .public)")
+            Logger.app.error("重新定位原片后保留恢复日志: \(error.localizedDescription, privacy: .private)")
         }
         unavailablePhotoIDs.remove(photo.id)
         ThumbnailCache.shared.invalidate(url: previousURL)

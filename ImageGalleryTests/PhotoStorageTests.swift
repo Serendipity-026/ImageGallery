@@ -149,6 +149,34 @@ struct PhotoStorageTests {
         #expect(!FileManager.default.fileExists(atPath: moved.path))
     }
 
+    @Test func destructiveStorageOperationsRejectFilesOutsideManagedPhotos() throws {
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let external = root.deletingLastPathComponent().appendingPathComponent("external-\(UUID().uuidString).jpg")
+        try Data("keep me".utf8).write(to: external)
+        defer { try? FileManager.default.removeItem(at: external) }
+
+        #expect(throws: PhotoStorageError.self) {
+            try storage.delete(photoURL: external)
+        }
+        #expect(FileManager.default.fileExists(atPath: external.path))
+    }
+
+    @Test func destructiveStorageOperationsRejectManagedSymbolicLinks() throws {
+        let (storage, root) = try makeTemporaryStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let external = root.deletingLastPathComponent().appendingPathComponent("target-\(UUID().uuidString).jpg")
+        let link = storage.photosDirectory.appendingPathComponent("linked.jpg")
+        try Data("keep me".utf8).write(to: external)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: external)
+        defer { try? FileManager.default.removeItem(at: external) }
+
+        #expect(throws: PhotoStorageError.self) {
+            try storage.delete(photoURL: link)
+        }
+        #expect(FileManager.default.fileExists(atPath: external.path))
+    }
+
     // MARK: - verifyStorage
 
     @Test func verifyStorageReturnsTrueForWritableDir() throws {

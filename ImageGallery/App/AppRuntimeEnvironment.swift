@@ -182,7 +182,7 @@ enum AppRuntimeEnvironment {
                 withIntermediateDirectories: true
             )
         } catch {
-            Logger.app.error("无法创建 UI 测试隔离目录: \(error.localizedDescription, privacy: .public)")
+            Logger.app.error("无法创建 UI 测试隔离目录: \(error.localizedDescription, privacy: .private)")
         }
 
         return ModelConfiguration(
@@ -242,7 +242,7 @@ enum AppRuntimeEnvironment {
                 return fixtureURL
             }
         } catch {
-            Logger.app.error("无法写入 UI 测试图片 fixture: \(error.localizedDescription, privacy: .public)")
+            Logger.app.error("无法写入 UI 测试图片 fixture: \(error.localizedDescription, privacy: .private)")
             return []
         }
     }

@@ -15,41 +15,49 @@ struct TimelineThumbnail: View {
     let photo: Photo
     let isInMultiSelect: Bool
     let isActive: Bool
+    let onSelect: () -> Void
+    let onOpen: () -> Void
 
     @State private var loadedImage: NSImage?
     @State private var loadFailed = false
+    @FocusState private var isKeyboardFocused: Bool
 
     var body: some View {
         let visualState = TimelineThumbnailVisualState(
             isSelected: isInMultiSelect,
-            isFocused: isActive,
+            isFocused: isActive || isKeyboardFocused,
             prefersIncreasedContrast: increaseContrastOverride
         )
         // Capture the SwiftData-backed URL before async/drag modifiers use it.
         let capturedFileURL = photo.fileURL
-        return ZStack(alignment: .topTrailing) {
-            if let nsImage = loadedImage {
-                Image(nsImage: nsImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else if loadFailed {
-                RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(Surface.thumbnailPlaceholder)
-                    .overlay {
-                        Image(systemName: "exclamationmark.triangle")
-                            .foregroundStyle(.secondary)
-                            .font(Typography.body)
-                    }
-            } else {
-                RoundedRectangle(cornerRadius: Radius.sm)
-                    .fill(Surface.thumbnailPlaceholder)
-                    .overlay {
-                        Image(systemName: IconNames.photo)
-                            .foregroundStyle(.secondary)
-                            .font(Typography.body)
-                    }
+        return Button(action: onSelect) {
+            ZStack(alignment: .topTrailing) {
+                if let nsImage = loadedImage {
+                    Image(nsImage: nsImage)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else if loadFailed {
+                    RoundedRectangle(cornerRadius: Radius.sm)
+                        .fill(Surface.thumbnailPlaceholder)
+                        .overlay {
+                            Image(systemName: "exclamationmark.triangle")
+                                .foregroundStyle(.secondary)
+                                .font(Typography.body)
+                        }
+                } else {
+                    RoundedRectangle(cornerRadius: Radius.sm)
+                        .fill(Surface.thumbnailPlaceholder)
+                        .overlay {
+                            Image(systemName: IconNames.photo)
+                                .foregroundStyle(.secondary)
+                                .font(Typography.body)
+                        }
+                }
             }
         }
+        .buttonStyle(.plain)
+        .focusable()
+        .focused($isKeyboardFocused)
         .frame(maxWidth: .infinity)
         .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
@@ -79,7 +87,26 @@ struct TimelineThumbnail: View {
             Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
             value: visualState
         )
+        .simultaneousGesture(TapGesture(count: 2).onEnded(onOpen))
+        .onChange(of: isKeyboardFocused) { _, focused in
+            if focused, !isActive { onSelect() }
+        }
+        .onKeyPress(.return) {
+            onOpen()
+            return .handled
+        }
         .draggable(capturedFileURL)
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("timelinePhoto-\(photo.id.uuidString)")
+        .accessibilityLabel(
+            Copy.accessibilityPhotoLabel(
+                photo.filename,
+                rating: photo.rating,
+                selected: isInMultiSelect
+            )
+        )
+        .accessibilityValue(isActive ? Copy.a11yPhotoKeyboardFocused : "")
+        .accessibilityHint(Copy.a11yOpenPhotoHint)
         // Load timeline thumbnails asynchronously; SwiftUI cancels stale loads
         // when the cell is reused for another photo.
         .task(id: photo.id) {

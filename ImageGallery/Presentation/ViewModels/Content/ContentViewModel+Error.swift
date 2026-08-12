@@ -15,7 +15,7 @@ extension ContentViewModel {
     ///   - .fatal → fatalErrorBinding = (message: userMessage, recovery: error.recovery)
     ///   - 任何 severity → Logger.app.error 记录 technicalDetail (含 Error.description)
     func present(_ error: AppError) {
-        Logger.app.error("AppError present: \(error.technicalDetail ?? error.userMessage, privacy: .public)")
+        Logger.app.error("AppError present: \(error.technicalDetail ?? error.userMessage, privacy: .private)")
 
         switch error.severity {
         case .transient:

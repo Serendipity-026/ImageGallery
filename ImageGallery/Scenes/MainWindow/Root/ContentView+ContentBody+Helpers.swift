@@ -37,7 +37,7 @@ extension View {
         model.lifecycle.hasStartedUITestAutoImport = true
         let fixtureURLs = AppRuntimeEnvironment.uiTestImportFixtureURLs()
         guard !fixtureURLs.isEmpty else {
-            Logger.app.error("UI 测试 fixture 不可用: \(AppRuntimeEnvironment.uiTestConfigurationSummary(), privacy: .public)")
+            Logger.app.error("UI 测试 fixture 不可用: \(AppRuntimeEnvironment.uiTestConfigurationSummary(), privacy: .private)")
             return
         }
         // Import directly so automated tests are not blocked by duplicate-check dialogs.

@@ -17,7 +17,7 @@ enum DuplicateKeepReason: String, CaseIterable, Sendable {
 enum DuplicateCleanupPolicy {
     static func recommendation(
         for photos: [Photo],
-        metadataByPhotoID: [UUID: PhotoMetadata],
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot],
         albumIDsByPhotoID: [UUID: Set<UUID>]
     ) -> DuplicateKeepRecommendation? {
         guard !photos.isEmpty else { return nil }
@@ -55,7 +55,7 @@ enum DuplicateCleanupPolicy {
 
     private static func score(
         _ photo: Photo,
-        metadataByPhotoID: [UUID: PhotoMetadata],
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot],
         albumIDsByPhotoID: [UUID: Set<UUID>]
     ) -> (Int, Int, Int, Date, String) {
         (
@@ -73,7 +73,7 @@ enum DuplicateCleanupPolicy {
 
     private static func metadataRichness(
         _ photo: Photo,
-        metadata: PhotoMetadata?,
+        metadata: PhotoMetadataSnapshot?,
         albumCount: Int
     ) -> Int {
         var value = photo.note.isEmpty ? 0 : 1
@@ -117,6 +117,16 @@ enum DuplicateCleanupService {
             $0.fileHash!
         }
         let requested = keeperByHash.sorted { $0.key < $1.key }
+        // Build the relation indexes once for this cleanup. Fetching and
+        // filtering the entire library for every duplicate group turns a
+        // multi-group cleanup into O(groups × library relations).
+        let memberships = try context.fetch(FetchDescriptor<PhotoAlbumMembership>())
+        let albumIDsByPhotoID = Dictionary(grouping: memberships, by: \.photoID)
+            .mapValues { Set($0.map(\.albumID)) }
+        let metadataByPhotoID = Dictionary(
+            try context.fetch(FetchDescriptor<PhotoMetadata>()).map { ($0.photoID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         var recycledCount = 0
         var mergedFieldCount = 0
 
@@ -127,7 +137,13 @@ enum DuplicateCleanupService {
                 throw ServiceError.invalidSelection
             }
             let donors = group.filter { $0.id != keeperID }
-            mergedFieldCount += try merge(donors: donors, into: keeper, in: context)
+            mergedFieldCount += merge(
+                donors: donors,
+                into: keeper,
+                albumIDsByPhotoID: albumIDsByPhotoID,
+                metadataByPhotoID: metadataByPhotoID,
+                in: context
+            )
             let trashedAt = Date()
             for donor in donors {
                 donor.trashedAt = trashedAt
@@ -151,8 +167,10 @@ enum DuplicateCleanupService {
     private static func merge(
         donors: [Photo],
         into keeper: Photo,
+        albumIDsByPhotoID: [UUID: Set<UUID>],
+        metadataByPhotoID: [UUID: PhotoMetadata],
         in context: ModelContext
-    ) throws -> Int {
+    ) -> Int {
         var merged = 0
         if keeper.note.isEmpty, let note = donors.map(\.note).first(where: { !$0.isEmpty }) {
             keeper.note = note
@@ -170,18 +188,17 @@ enum DuplicateCleanupService {
             merged += 1
         }
 
-        let memberships = try context.fetch(FetchDescriptor<PhotoAlbumMembership>())
-        let keeperAlbumIDs = Set(memberships.filter { $0.photoID == keeper.id }.map(\.albumID))
-        let donorIDs = Set(donors.map(\.id))
-        let donorAlbumIDs = Set(memberships.filter { donorIDs.contains($0.photoID) }.map(\.albumID))
+        let keeperAlbumIDs = albumIDsByPhotoID[keeper.id] ?? []
+        let donorAlbumIDs = donors.reduce(into: Set<UUID>()) { result, donor in
+            result.formUnion(albumIDsByPhotoID[donor.id] ?? [])
+        }
         for albumID in donorAlbumIDs.subtracting(keeperAlbumIDs) {
             context.insert(PhotoAlbumMembership(photoID: keeper.id, albumID: albumID))
             merged += 1
         }
 
-        let allMetadata = try context.fetch(FetchDescriptor<PhotoMetadata>())
-        let donorMetadata = allMetadata.filter { donorIDs.contains($0.photoID) }
-        if let keeperMetadata = allMetadata.first(where: { $0.photoID == keeper.id }) {
+        let donorMetadata = donors.compactMap { metadataByPhotoID[$0.id] }
+        if let keeperMetadata = metadataByPhotoID[keeper.id] {
             merged += mergeMetadata(donorMetadata, into: keeperMetadata)
         } else if let source = donorMetadata.max(by: { metadataRichness($0) < metadataRichness($1) }) {
             context.insert(copyMetadata(source, photoID: keeper.id))
@@ -192,21 +209,52 @@ enum DuplicateCleanupService {
 
     private static func mergeMetadata(_ donors: [PhotoMetadata], into keeper: PhotoMetadata) -> Int {
         var merged = 0
-        func fill<T>(_ keyPath: ReferenceWritableKeyPath<PhotoMetadata, T?>) {
-            guard keeper[keyPath: keyPath] == nil,
-                  let value = donors.compactMap({ $0[keyPath: keyPath] }).first else { return }
-            keeper[keyPath: keyPath] = value
+
+        if keeper.fileCreatedAt == nil,
+           let value = donors.compactMap(\.fileCreatedAt).first {
+            keeper.fileCreatedAt = value
             merged += 1
         }
-        fill(\.fileCreatedAt)
-        fill(\.originalTimeZoneOffsetMinutes)
-        fill(\.originalDateTimeText)
-        fill(\.camera)
-        fill(\.lens)
-        fill(\.focalLengthMM)
-        fill(\.apertureFNumber)
-        fill(\.exposureSeconds)
-        fill(\.iso)
+        if keeper.originalTimeZoneOffsetMinutes == nil,
+           let value = donors.compactMap(\.originalTimeZoneOffsetMinutes).first {
+            keeper.originalTimeZoneOffsetMinutes = value
+            merged += 1
+        }
+        if keeper.originalDateTimeText == nil,
+           let value = donors.compactMap(\.originalDateTimeText).first {
+            keeper.originalDateTimeText = value
+            merged += 1
+        }
+        if keeper.camera == nil,
+           let value = donors.compactMap(\.camera).first {
+            keeper.camera = value
+            merged += 1
+        }
+        if keeper.lens == nil,
+           let value = donors.compactMap(\.lens).first {
+            keeper.lens = value
+            merged += 1
+        }
+        if keeper.focalLengthMM == nil,
+           let value = donors.compactMap(\.focalLengthMM).first {
+            keeper.focalLengthMM = value
+            merged += 1
+        }
+        if keeper.apertureFNumber == nil,
+           let value = donors.compactMap(\.apertureFNumber).first {
+            keeper.apertureFNumber = value
+            merged += 1
+        }
+        if keeper.exposureSeconds == nil,
+           let value = donors.compactMap(\.exposureSeconds).first {
+            keeper.exposureSeconds = value
+            merged += 1
+        }
+        if keeper.iso == nil,
+           let value = donors.compactMap(\.iso).first {
+            keeper.iso = value
+            merged += 1
+        }
         if keeper.captureDateSource == .legacyImportTime,
            let source = donors.first(where: { $0.captureDateSource != .legacyImportTime }) {
             keeper.capturedAt = source.capturedAt

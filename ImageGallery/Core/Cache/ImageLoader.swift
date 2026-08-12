@@ -66,11 +66,11 @@ enum ImageLoader {
 
         // 先区分 file-not-found 和 decode-failed，便于诊断失效引用或不支持格式。
         if !FileManager.default.fileExists(atPath: url.path) {
-            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: 文件不存在, url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
+            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: 文件不存在, url=\(url.path, privacy: .private) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
             return nil
         }
         guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil) else {
-            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: CGImageSourceCreateWithURL decode 失败 (文件存在但 ImageIO 不接受), url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
+            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: CGImageSourceCreateWithURL decode 失败 (文件存在但 ImageIO 不接受), url=\(url.path, privacy: .private) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
             return nil
         }
 
@@ -83,7 +83,7 @@ enum ImageLoader {
         ]
 
         guard let cgImage = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) else {
-            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: CGImageSourceCreateThumbnailAtIndex 失败, url=\(url.path, privacy: .public) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
+            Logger.imageIO.error("ImageLoader.loadImageSyncInternal: CGImageSourceCreateThumbnailAtIndex 失败, url=\(url.path, privacy: .private) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
             return nil
         }
 
@@ -150,5 +150,14 @@ enum ImageLoader {
                 }
             }
         }
+    }
+
+    /// Cancels one speculative grid request without disturbing a visible-cell
+    /// request that may already have replaced it.
+    nonisolated static func cancelThumbnailPrefetch(at url: URL, maxPixelSize: CGFloat) {
+        ThumbnailRequestPipeline.shared.cancelSpeculativeRequest(
+            for: url,
+            maxPixelSize: maxPixelSize
+        )
     }
 }

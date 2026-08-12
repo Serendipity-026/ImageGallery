@@ -28,7 +28,7 @@ struct PhotoTimelineDayGroup: Identifiable {
 enum PhotoTimelineGrouping {
     static func makeYearGroups(
         from photos: [Photo],
-        metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:]
     ) -> [PhotoTimelineYearGroup] {
         let dayGroups = makeDayGroups(from: photos, metadataByPhotoID: metadataByPhotoID)
         let monthGroups = makeMonthGroups(from: dayGroups)
@@ -49,7 +49,7 @@ enum PhotoTimelineGrouping {
 
     private static func makeDayGroups(
         from photos: [Photo],
-        metadataByPhotoID: [UUID: PhotoMetadata]
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot]
     ) -> [PhotoTimelineDayGroup] {
         let byDay = Dictionary(grouping: photos) { photo in
             DateFormatters.dayKey.string(

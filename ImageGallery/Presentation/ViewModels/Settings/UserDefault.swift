@@ -2,10 +2,11 @@
 //  UserDefault.swift
 //  ImageGallery
 //
-//  UserDefaults property wrappers.
-//  These wrappers are kept available for non-Observable settings surfaces.
+//  UserDefaults property wrappers retained for a future non-observable owner.
+//  No production type uses these wrappers today.
 //  UserSettings currently uses stored properties with didSet so Observation can
-//  track changes directly.
+//  track changes directly. Keep this API isolated until a separate
+//  compatibility decision either gives it a real owner or removes it.
 //
 
 import Foundation

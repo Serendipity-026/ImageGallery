@@ -65,7 +65,7 @@ extension ImportViewModel {
             } catch let error as SecurityScopedBookmarkError {
                 handleBookmarkError(error)
             } catch {
-                Logger.app.error("importLocationBookmark withAccess 抛未预期错误: \(String(describing: error), privacy: .public)")
+                Logger.app.error("importLocationBookmark withAccess 抛未预期错误: \(String(describing: error), privacy: .private)")
             }
         } else if settings.defaultImportLocation != nil {
             // Legacy string without bookmark usually means migration failed; clear and prompt user.
@@ -131,9 +131,11 @@ extension ImportViewModel {
 
     /// Runs duplicate detection before importing.
     func runImportWithDuplicateCheck(urls: [URL]) {
+        beginImportSession(for: urls)
         replaceImportTask { [weak self] operationID in
             guard let self, let modelContext = self.dependencies.context.modelContext() else {
                 Logger.app.warning("runImportWithDuplicateCheck modelContext=nil — this should not happen")
+                self?.finishImportForMissingContext(operationID: operationID)
                 return
             }
             await self.runDuplicateCheckAndImport(
@@ -157,7 +159,11 @@ extension ImportViewModel {
             guard let self, self.isCurrentImportOperation(operationID) else { return }
             self.importProgress = ImportProgress(current: current, total: total, isImporting: true)
         }
-        guard !Task.isCancelled, isCurrentImportOperation(operationID) else { return }
+        guard isCurrentImportOperation(operationID) else { return }
+        guard !Task.isCancelled else {
+            finishCancelledImport(operationID: operationID)
+            return
+        }
         importProgress = nil
         if check.hasDuplicates {
             pendingImportURLs = urls
@@ -171,10 +177,27 @@ extension ImportViewModel {
     func cancelImport() {
         guard currentImportTask != nil else { return }
         currentImportTask?.cancel()
+        // Keep the token and task until their final callback publishes an
+        // accurate report. Clearing them here used to discard the result and
+        // made a cancelled import look as though it simply vanished.
+        if var progress = importProgress {
+            progress.isCancelling = true
+            importProgress = progress
+        }
+    }
+
+    /// Imports belong to their owning main-window model. When that window is
+    /// torn down, cancel every in-flight stage without presenting a user-facing
+    /// cancellation message for a window that no longer exists. This is
+    /// intentionally idempotent because SwiftUI may deliver more than one
+    /// disappearance event while a scene is being released.
+    func stopForWindowTeardown() {
+        currentImportTask?.cancel()
         currentImportTask = nil
         activeImportOperationID = nil
         importProgress = nil
-        dependencies.feedback.enqueueToast(Copy.importCancelled, .info, .normal, nil)
+        importDuplicateCheck = nil
+        pendingImportURLs = []
     }
 
     // MARK: - 重复检测
@@ -186,6 +209,7 @@ extension ImportViewModel {
         importDuplicateCheck = nil
         pendingImportURLs = []
         if !newURLs.isEmpty {
+            beginImportSession(for: newURLs + skippedURLs)
             replaceImportTask { [weak self] operationID in
                 await self?.importPhotos(
                     urls: newURLs,
@@ -195,11 +219,12 @@ extension ImportViewModel {
             }
         } else if !skippedURLs.isEmpty {
             lastImportReport = ImportReport(
-                startedAt: .now,
+                startedAt: importSessionStartedAt ?? .now,
                 entries: skippedURLs.map {
                     ImportReport.Entry(filename: $0.lastPathComponent, outcome: .skipped)
                 }
             )
+            clearImportSessionContext()
         }
     }
 
@@ -207,6 +232,7 @@ extension ImportViewModel {
         let allURLs = pendingImportURLs
         importDuplicateCheck = nil
         pendingImportURLs = []
+        beginImportSession(for: allURLs)
         replaceImportTask { [weak self] operationID in
             await self?.importPhotos(urls: allURLs, operationID: operationID)
         }
@@ -215,6 +241,7 @@ extension ImportViewModel {
     func cancelDuplicateImport() {
         importDuplicateCheck = nil
         pendingImportURLs = []
+        finishCancelledImport(operationID: activeImportOperationID)
     }
 
     func replaceImportTask(
@@ -241,5 +268,45 @@ extension ImportViewModel {
     func isCurrentImportOperation(_ operationID: UUID?) -> Bool {
         guard let operationID else { return true }
         return isCurrentImportOperation(operationID)
+    }
+
+    /// A window can outlive its SwiftData attachment during scene teardown.
+    /// Only the active operation may clear visible progress; an earlier task
+    /// must never erase the state belonging to a replacement import.
+    func finishImportForMissingContext(operationID: UUID?) {
+        guard isCurrentImportOperation(operationID) else { return }
+        importProgress = nil
+        dependencies.feedback.presentError(GalleryError.storageUnavailable)
+    }
+
+    /// Begins one user-visible import session. The source and timestamp make
+    /// cancellation as understandable as a completed import, while remaining
+    /// scoped to this window's view model.
+    func beginImportSession(for urls: [URL]) {
+        importSessionSourceURLs = urls
+        importSessionStartedAt = .now
+        lastImportReport = nil
+    }
+
+    /// Publishes a durable result for a request the user explicitly stopped.
+    /// It intentionally does not run for a replaced operation: the current
+    /// operation ID remains the authority against stale callbacks.
+    func finishCancelledImport(operationID: UUID?) {
+        guard isCurrentImportOperation(operationID) else { return }
+        let entries = importSessionSourceURLs.map {
+            ImportReport.Entry(filename: $0.lastPathComponent, outcome: .cancelled)
+        }
+        guard !entries.isEmpty else { return }
+        lastImportReport = ImportReport(
+            startedAt: importSessionStartedAt ?? .now,
+            entries: entries
+        )
+        importProgress = nil
+        clearImportSessionContext()
+    }
+
+    func clearImportSessionContext() {
+        importSessionSourceURLs = []
+        importSessionStartedAt = nil
     }
 }

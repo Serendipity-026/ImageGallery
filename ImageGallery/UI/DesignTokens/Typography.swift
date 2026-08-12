@@ -110,6 +110,15 @@ enum Typography {
     ///   跟 captionMono 区别: captionMono 是 11pt 等宽数字, bodyMono 是 13pt 等宽文字
     static let bodyMono = Font.system(.body, design: .monospaced)
 
+    // MARK: - Settings form
+
+    /// Native settings section heading: quiet context, never a page title.
+    static let settingsSectionTitle = Font.caption.weight(.semibold)
+    /// Primary form label shared by settings rows and inspector fields.
+    static let settingsRowTitle = Font.body
+    /// Supporting explanation for a form row; kept one level below the label.
+    static let settingsRowDescription = Font.caption
+
     /// EmptyStateView 圆形 backdrop 内 icon
     ///   48pt + light weight — 在 100pt 圆形内居中, Photos.app Sonoma+ 风格空状态视觉锤
     ///   跟 heroIcon (64) 同族但更紧凑 (跟圆形 backdrop 大小匹配)

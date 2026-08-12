@@ -23,8 +23,9 @@ struct PhotoListOrTimelinePane: View {
     @Binding var selection: SelectionState
     let searchText: String
     let photos: [Photo]
-    let metadataByPhotoID: [UUID: PhotoMetadata]
+    let metadataByPhotoID: [UUID: PhotoMetadataSnapshot]
     let kind: PhotoListOrTimelineKind
+    let scrollAnchorPhotoID: String?
     let onTap: (Photo) -> Void
     let onDoubleTap: (Photo) -> Void
 
@@ -43,6 +44,7 @@ struct PhotoListOrTimelinePane: View {
                 photos: photos,
                 metadataByPhotoID: metadataByPhotoID,
                 selection: selection,
+                scrollAnchorPhotoID: scrollAnchorPhotoID,
                 onTap: onTap,
                 onDoubleTap: onDoubleTap
             )

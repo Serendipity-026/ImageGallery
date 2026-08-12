@@ -123,4 +123,72 @@ struct FileOperationRecoveryJournalTests {
         #expect(!FileManager.default.fileExists(atPath: staged.path))
         #expect(result.recoveredOperations == 1)
     }
+
+    @Test func permanentDeletionJournalRejectsExternalOriginalBeforeAnyMove() throws {
+        let (storage, root) = makeStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let external = root.deletingLastPathComponent().appendingPathComponent("external-\(UUID().uuidString).jpg")
+        try Data("keep me".utf8).write(to: external)
+        defer { try? FileManager.default.removeItem(at: external) }
+        let staged = storage.deletionStagingDirectory.appendingPathComponent("staged.jpg")
+
+        #expect(throws: FileOperationRecoveryJournalError.self) {
+            _ = try FileOperationRecoveryJournal.permanentDeletion(storage: storage, entries: [
+                .init(photoID: UUID(), originalURL: external, stagedURL: staged)
+            ])
+        }
+        #expect(FileManager.default.fileExists(atPath: external.path))
+    }
+
+    @Test func restoredJournalWithExternalOriginalIsRetainedWithoutMovingItsStagedFile() throws {
+        let (storage, root) = makeStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let external = root.deletingLastPathComponent().appendingPathComponent("external-\(UUID().uuidString).jpg")
+        let staged = storage.deletionStagingDirectory.appendingPathComponent("staged.jpg")
+        try Data("staged".utf8).write(to: staged)
+        let container = try makeContainer()
+        let context = container.mainContext
+        let photo = Photo(filename: "external.jpg", fileURL: external, fileSize: 5, width: 1, height: 1)
+        context.insert(photo)
+        try context.save()
+        try writeRestoredPermanentDeletionJournal(
+            storage: storage,
+            photoID: photo.id,
+            original: external,
+            staged: staged
+        )
+
+        let result = withExtendedLifetime(container) {
+            FileOperationRecoveryJournal.recoverIncompleteOperations(storage: storage, modelContext: context)
+        }
+
+        #expect(!FileManager.default.fileExists(atPath: external.path))
+        #expect(FileManager.default.fileExists(atPath: staged.path))
+        #expect(result.recoveredOperations == 0)
+        #expect(result.retainedOperations == 1)
+    }
+
+    private func writeRestoredPermanentDeletionJournal(
+        storage: PhotoStorage,
+        photoID: UUID,
+        original: URL,
+        staged: URL
+    ) throws {
+        let directory = storage.photosDirectory.deletingLastPathComponent()
+            .appendingPathComponent("FileOperations", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let record: [String: Any] = [
+            "version": 1,
+            "operationID": UUID().uuidString,
+            "operation": "permanentDeletion",
+            "createdAt": Date().timeIntervalSinceReferenceDate,
+            "entries": [[
+                "photoID": photoID.uuidString,
+                "sourcePath": original.path,
+                "destinationPath": staged.path,
+            ]],
+        ]
+        let url = directory.appendingPathComponent("restored-malicious.json")
+        try JSONSerialization.data(withJSONObject: record).write(to: url)
+    }
 }

@@ -11,51 +11,28 @@ struct TriageWorkspaceHeader: View {
     }
 
     var body: some View {
-        HStack(spacing: Spacing.md) {
-            Image(systemName: isComplete ? "checkmark.circle.fill" : "tray.full")
-                .foregroundStyle(isComplete ? Color.green : Color.secondary)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(isComplete ? Copy.triageWorkspaceComplete : Copy.triageWorkspaceTitle)
-                    .font(.headline)
-
-                HStack(spacing: Spacing.sm) {
-                    Text(Copy.triageWorkspaceProgress(completed: completed, total: total))
-                    if !isComplete {
-                        Text(Copy.triageWorkspaceRemaining(remaining))
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-
-            if total > 0 {
-                ProgressView(value: Double(completed), total: Double(total))
-                    .frame(minWidth: 120, maxWidth: 220)
-                    .accessibilityLabel(Copy.triageWorkspaceTitle)
-                    .accessibilityValue(Copy.triageWorkspaceProgress(completed: completed, total: total))
-            }
-
-            Spacer(minLength: Spacing.md)
-
-            if remaining > 0 {
-                Button(
-                    completed == 0 ? Copy.triageWorkspaceStart : Copy.triageWorkspaceContinue,
-                    action: onContinue
-                )
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .accessibilityIdentifier("triageWorkspaceContinue")
-            }
-        }
-        .padding(.horizontal, Spacing.lg)
-        .padding(.vertical, Spacing.sm)
-        .background(.bar)
-        .overlay(alignment: .bottom) {
-            Divider()
-        }
-        .accessibilityElement(children: .contain)
+        ContextWorkspaceHeader(
+            icon: isComplete ? "checkmark.circle.fill" : "tray.full",
+            iconColor: isComplete ? .green : .secondary,
+            title: isComplete ? Copy.triageWorkspaceComplete : Copy.triageWorkspaceTitle,
+            detail: detail,
+            progress: total > 0 ? Double(completed) / Double(total) : nil,
+            progressAccessibilityValue: Copy.triageWorkspaceProgress(
+                completed: completed,
+                total: total
+            ),
+            actionTitle: remaining > 0
+                ? (completed == 0 ? Copy.triageWorkspaceStart : Copy.triageWorkspaceContinue)
+                : nil,
+            actionIdentifier: "triageWorkspaceContinue",
+            onAction: onContinue
+        )
         .accessibilityIdentifier("triageWorkspaceHeader")
+    }
+
+    private var detail: String {
+        let progress = Copy.triageWorkspaceProgress(completed: completed, total: total)
+        guard !isComplete else { return progress }
+        return "\(progress) · \(Copy.triageWorkspaceRemaining(remaining))"
     }
 }

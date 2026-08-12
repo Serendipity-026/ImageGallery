@@ -4,6 +4,30 @@ final class DuplicateReviewUITest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    func test_triageAndDuplicateHeadersShareTheSameHeight() {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+
+        let unfiled = app.descendants(matching: .any)["sidebar-unfiled"]
+        XCTAssertTrue(unfiled.waitForExistence(timeout: 3))
+        unfiled.click()
+        let triageHeader = app.descendants(matching: .any)["triageWorkspaceHeader"]
+        XCTAssertTrue(triageHeader.waitForExistence(timeout: 3))
+        let triageHeaderHeight = triageHeader.frame.height
+
+        let duplicates = app.descendants(matching: .any)["sidebar-duplicates"]
+        XCTAssertTrue(duplicates.waitForExistence(timeout: 3))
+        duplicates.click()
+        let duplicateHeader = app.descendants(matching: .any)["duplicateReviewHeader"]
+        XCTAssertTrue(duplicateHeader.waitForExistence(timeout: 3))
+
+        XCTAssertEqual(triageHeaderHeight, duplicateHeader.frame.height, accuracy: 1)
+
+        let attachment = XCTAttachment(screenshot: app.windows["ImageGallery.MainWindow"].screenshot())
+        attachment.name = "shared-context-workspace-header"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func test_reviewChooseKeeperAndMoveOtherCopiesToRecentlyDeleted() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let duplicates = app.descendants(matching: .any)["sidebar-duplicates"]

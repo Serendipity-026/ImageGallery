@@ -10,7 +10,7 @@ enum StartupMaintenanceService {
             )
         } catch {
             Logger.app.error(
-                "V3 metadata migration could not complete; legacy import dates remain available: \(error.localizedDescription, privacy: .public)"
+                "V3 metadata migration could not complete; legacy import dates remain available: \(error.localizedDescription, privacy: .private)"
             )
         }
 
@@ -20,7 +20,7 @@ enum StartupMaintenanceService {
             )
         } catch {
             Logger.app.error(
-                "V4 album membership migration could not complete: \(error.localizedDescription, privacy: .public)"
+                "V4 album membership migration could not complete: \(error.localizedDescription, privacy: .private)"
             )
         }
     }

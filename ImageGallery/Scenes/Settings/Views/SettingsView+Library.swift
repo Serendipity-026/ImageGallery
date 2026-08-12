@@ -16,6 +16,7 @@ import UniformTypeIdentifiers  // .folder
 struct LibrarySettingsView: View {
     @Bindable var settings: UserSettings
     let modelContainer: ModelContainer
+    let maintenance: LibraryMaintenanceCoordinator
     @State private var showingImportLocationPanel = false
     @State private var importLocationErrorMessage: String?
 
@@ -36,7 +37,7 @@ struct LibrarySettingsView: View {
                         .textSelection(.enabled)
                         .help(Self.dataFolderPath())
                     Button(Copy.settingsShowInFinder) {
-                        Self.openDataFolderInFinder()
+                        maintenance.revealDataFolder()
                     }
                     .settingsSecondaryActionStyle()
                     .accessibilityIdentifier("settingsRevealDataFolderButton")
@@ -74,13 +75,15 @@ struct LibrarySettingsView: View {
 
             SettingsGroup {
                 LibraryBackupSettingsSection(
-                    settings: settings,
-                    modelContainer: modelContainer
+                    maintenance: maintenance
                 )
             }
 
             SettingsGroup {
-                LibraryDiagnosticsSettingsSection(modelContainer: modelContainer)
+                LibraryDiagnosticsSettingsSection(
+                    modelContainer: modelContainer,
+                    maintenance: maintenance
+                )
             }
         }
         .fileImporter(
@@ -94,7 +97,7 @@ struct LibrarySettingsView: View {
                     settings.importLocationResolvedPath = url.path
                     settings.defaultImportLocation = nil
                 } catch {
-                    Logger.app.error("SecurityScopedBookmark.create 失败: \(String(describing: error), privacy: .public)")
+                    Logger.app.error("SecurityScopedBookmark.create 失败: \(String(describing: error), privacy: .private)")
                     importLocationErrorMessage = error.localizedDescription
                 }
             } else if case .failure(let error) = result,

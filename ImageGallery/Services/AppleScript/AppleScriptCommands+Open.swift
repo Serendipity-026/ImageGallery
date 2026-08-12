@@ -44,7 +44,7 @@ nonisolated final class OpenCommand: NSScriptCommand {
 
         // 检查每个 URL 是否存在，不存在 → -43 file not found。
         for url in urls where !FileManager.default.fileExists(atPath: url.path) {
-            Logger.app.error("OpenCommand file not found: \(url.path, privacy: .public)")
+            Logger.app.error("OpenCommand file not found: \(url.path, privacy: .private)")
             setScriptError(.fileNotFound, message: "File not found: \(url.path)")
             return []
         }

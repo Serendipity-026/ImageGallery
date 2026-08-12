@@ -33,7 +33,10 @@ struct ZoomablePhotoView: View {
 
                 if let image = viewModel.loadedImage {
                     photoImageView(image: image, containerSize: proxy.size)
-                        .id(viewModel.currentPhoto?.id ?? UUID())
+                        // Identity follows the rendered bitmap, not the target
+                        // selection. During navigation the prior bitmap remains
+                        // mounted until its replacement is decoded.
+                        .id(viewModel.loadedImagePhotoID)
                         .transition(photoTransition)
                 } else if viewModel.loadFailed {
                     failureView
@@ -45,11 +48,11 @@ struct ZoomablePhotoView: View {
             .clipped()
             .onAppear {
                 viewModel.imageGlobalFrame = proxy.frame(in: .global)
-                viewModel.containerSize = proxy.size
+                viewModel.updateViewportSize(proxy.size)
             }
             .onChange(of: proxy.size) { _, newSize in
                 viewModel.imageGlobalFrame = proxy.frame(in: .global)
-                viewModel.containerSize = newSize
+                viewModel.updateViewportSize(newSize)
             }
             .task(id: PhotoDetailViewModel.LoadTaskKey(
                 photoID: viewModel.currentPhotoID,
@@ -322,16 +325,8 @@ struct ZoomablePhotoView: View {
             return
         }
 
-        let shouldClearImage = viewModel.loadedImagePhotoID != photo.id
         await MainActor.run {
-            if shouldClearImage {
-                withAnimation(Animations.resolved(Animations.photoNavigation, reduceMotion: reduceMotion)) {
-                    viewModel.loadedImage = nil
-                    viewModel.loadedImagePhotoID = nil
-                }
-            }
-            viewModel.loadFailed = false
-            viewModel.loadProgress = 0
+            viewModel.prepareImageLoad(for: photo.id)
         }
 
         let url = photo.fileURL
@@ -359,7 +354,11 @@ struct ZoomablePhotoView: View {
                     viewModel.loadedImagePhotoID = photo.id
                     viewModel.loadProgress = 1.0
                 }
-            } else if viewModel.loadedImage == nil {
+            } else {
+                // A failed replacement must not leave the previous photo
+                // masquerading as the current selection.
+                viewModel.loadedImage = nil
+                viewModel.loadedImagePhotoID = nil
                 viewModel.loadFailed = true
             }
         }

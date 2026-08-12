@@ -19,6 +19,7 @@ extension Copy {
     static func permanentlyDeleted(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "permanentlyDeleted", defaultValue: "已永久删除 %lld 张"), count) }
     static func restoredShort(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "restoredShort", defaultValue: "已恢复 %lld 张"), count) }
     static func unavailableOriginalsFound(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "unavailableOriginalsFound", defaultValue: "发现 %lld 张原片不可用；文件未被自动移除，可在 Finder 检查后移到回收站。"), count) }
+    static func availableOriginalsRestored(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "availableOriginalsRestored", defaultValue: "%lld 张原片已恢复可用"), count) }
     static let relinkPanelMessage = String(localized: "relinkPanelMessage", defaultValue: "请选择该照片的原片")
     static let relinkPanelPrompt = String(localized: "relinkPanelPrompt", defaultValue: "选择原片")
     static let relinkSucceeded = String(localized: "relinkSucceeded", defaultValue: "已重新定位原片")

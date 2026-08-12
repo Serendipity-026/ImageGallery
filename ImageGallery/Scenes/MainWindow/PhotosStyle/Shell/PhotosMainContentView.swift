@@ -153,6 +153,7 @@ struct PhotosMainContentView: View {
                     visiblePhotosRevision: model.grid.visiblePhotosRevision,
                     unavailablePhotoIDs: model.unavailablePhotoIDs,
                     keyboardFocusedPhotoID: model.grid.keyboardFocusedPhotoID,
+                    scrollAnchorPhotoID: model.grid.scrollAnchorPhotoID,
                     onKeyboardFocusChange: { model.grid.keyboardFocusedPhotoID = $0 },
                     isDropTargeted: $isDropTargeted,
                     onDrop: onDrop,
@@ -209,8 +210,12 @@ struct PhotosMainContentView: View {
                             model.grid.presentCaptureDateEditor()
                         },
                         showInfo: { photo in
-                            model.grid.enterImmersive(photo)
-                            photoDetailCommands.toggleInspector += 1
+                            if model.grid.selectedPhotosInVisible.count > 1 {
+                                photoDetailCommands.openBatchInspector += 1
+                            } else {
+                                model.grid.enterImmersive(photo)
+                                photoDetailCommands.toggleInspector += 1
+                            }
                         },
                         revealSelectionInFinder: toolbarActions.revealSelectionInFinder,
                         deleteSelection: toolbarActions.deleteSelection
@@ -253,6 +258,7 @@ struct PhotosMainContentView: View {
             photos: model.grid.visiblePhotos,
             metadataByPhotoID: model.grid.metadataByPhotoID,
             kind: kind,
+            scrollAnchorPhotoID: model.grid.scrollAnchorPhotoID,
             onTap: { model.grid.handleTap($0) },
             onDoubleTap: { photo in
                 if model.sidebarSelection == .unfiled {

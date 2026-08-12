@@ -15,13 +15,12 @@ struct ContentView: View {
     @State var isSearchFocused = false
     @State var showSidebar: Bool
     @State var hasPurgedExpiredTrash = false
+    @State var relationSnapshots = MainWindowRelationSnapshotState()
 
     @Query(sort: StandardSortDescriptors.photoByImportedDesc) var allPhotos: [Photo]
     @Query(sort: StandardSortDescriptors.folderByUserOrder) var folders: [Folder]
     @Query(sort: StandardSortDescriptors.tagByUserOrder) var allTags: [Tag]
     @Query(sort: StandardSortDescriptors.smartFolderByUserOrder) var smartFolders: [SmartFolder]
-    @Query var photoMetadata: [PhotoMetadata]
-    @Query(sort: \PhotoAlbumMembership.createdAt) var albumMemberships: [PhotoAlbumMembership]
 
     @Environment(\.modelContext) var modelContext
 

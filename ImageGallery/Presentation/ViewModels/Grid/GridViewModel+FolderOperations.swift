@@ -3,6 +3,7 @@
 //  ImageGallery
 //
 
+import SwiftData
 import SwiftUI
 
 extension GridViewModel {
@@ -57,34 +58,47 @@ extension GridViewModel {
         changeAlbumMembership(photos: photos, album: album, shouldBelong: shouldBelong)
     }
 
+    func batchSetAlbumMembership(_ album: Folder, shouldBelong: Bool) {
+        changeAlbumMembership(
+            photos: selectedPhotosInVisible,
+            album: album,
+            shouldBelong: shouldBelong,
+            clearsSelection: false
+        )
+    }
+
     private func changeAlbumMembership(
         photos: [Photo],
         album: Folder,
-        shouldBelong: Bool
+        shouldBelong: Bool,
+        clearsSelection: Bool = true
     ) {
         guard !photos.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return }
         let albumsByID = Dictionary(uniqueKeysWithValues: folders.map { ($0.id, $0) })
         let apply: @MainActor (Bool) -> Bool = { [weak self] membership in
             guard let self else { return false }
             do {
+                var memberships = try modelContext.fetch(FetchDescriptor<PhotoAlbumMembership>())
                 if membership {
                     _ = try PhotoAlbumMembershipService.add(
                         photos,
                         to: album,
-                        memberships: &self.albumMemberships,
+                        memberships: &memberships,
                         in: modelContext
                     )
                 } else {
                     _ = try PhotoAlbumMembershipService.remove(
                         photos,
                         from: album,
-                        memberships: &self.albumMemberships,
+                        memberships: &memberships,
                         albumsByID: albumsByID,
                         in: modelContext
                     )
                 }
-                self.replaceAlbumMemberships(self.albumMemberships)
-                self.selection = .empty
+                self.replaceAlbumMemberships(memberships.map(PhotoAlbumMembershipSnapshot.init(membership:)))
+                if clearsSelection {
+                    self.selection = .empty
+                }
                 return true
             } catch {
                 self.dependencies.actions.presentError(GalleryError.photoFolderMoveFailed(

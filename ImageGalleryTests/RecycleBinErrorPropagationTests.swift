@@ -22,7 +22,7 @@ import SwiftData
 struct RecycleBinErrorPropagationTests {
     // MARK: - purge 失败路径
 
-    @Test func onErrorFiresOnPurgeWhenFileDeleteFails() throws {
+    @Test func onErrorFiresOnPurgeWhenFileDeleteFails() async throws {
         // 文件不存在 → PhotoStorage.delete 抛 PhotoStorageError.deleteFailed → onError
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
@@ -43,11 +43,11 @@ struct RecycleBinErrorPropagationTests {
             modelContext: context,
             onError: { capturedError = $0 }
         )
-        service.purge(p)
+        await service.purge(p)
         #expect(capturedError != nil, "删不存在文件应触发 onError")
     }
 
-    @Test func onErrorCapturesPhotoStorageErrorType() throws {
+    @Test func onErrorCapturesPhotoStorageErrorType() async throws {
         // 验 error 是 PhotoStorageError 类型——能 downcast
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
@@ -68,7 +68,7 @@ struct RecycleBinErrorPropagationTests {
             modelContext: context,
             onError: { error in captured = error as? PhotoStorageError }
         )
-        service.purge(p)
+        await service.purge(p)
         #expect(captured != nil, "onError 应捕获 PhotoStorageError")
     }
 
@@ -154,7 +154,7 @@ struct RecycleBinErrorPropagationTests {
 
     // MARK: - 错误计数
 
-    @Test func purgeAllStopsAtFirstStagingFailureAndReportsOnce() throws {
+    @Test func purgeAllStopsAtFirstStagingFailureAndReportsOnce() async throws {
         // 批量事务在第一个暂存失败处停止，不能继续删除后续 photo。
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
@@ -179,11 +179,11 @@ struct RecycleBinErrorPropagationTests {
             modelContext: context,
             onError: { _ in errorCount += 1 }
         )
-        service.purgeAll(photos)
+        await service.purgeAll(photos)
         #expect(errorCount == 1, "批量暂存失败应只报告一次并停止")
     }
 
-    @Test func onErrorCapturesNonNilError() throws {
+    @Test func onErrorCapturesNonNilError() async throws {
         // 验证 captured error 是非 nil Error 且 description 非空
         // V5.14: 不强校验关键词（macOS NSError 文案可能不包含 "delete"）
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
@@ -205,13 +205,13 @@ struct RecycleBinErrorPropagationTests {
             modelContext: context,
             onError: { captured = $0 }
         )
-        service.purge(p)
+        await service.purge(p)
         #expect(captured != nil, "captured 应非 nil")
         let desc = captured?.localizedDescription ?? ""
         #expect(!desc.isEmpty, "error 描述应非空：\(desc)")
     }
 
-    @Test func onErrorNotFiredForEmptyPurgeAll() throws {
+    @Test func onErrorNotFiredForEmptyPurgeAll() async throws {
         // 空数组 purgeAll = 不循环 = 不触发 onError
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
@@ -225,7 +225,7 @@ struct RecycleBinErrorPropagationTests {
             modelContext: context,
             onError: { _ in fired = true }
         )
-        service.purgeAll([])
+        await service.purgeAll([])
         #expect(fired == false)
     }
 }

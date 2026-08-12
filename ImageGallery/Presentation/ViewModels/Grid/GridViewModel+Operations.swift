@@ -116,10 +116,14 @@ extension GridViewModel {
     func exitImmersive() {
         let returningPhotoID = immersivePhotoID
         immersivePhotoID = nil
-        keyboardFocusedPhotoID = nil
         if let returningPhotoID {
             selection = selection.selectingSingle(returningPhotoID)
             scrollAnchorPhotoID = returningPhotoID.uuidString
+            // Returning to the already-mounted native grid should restore the
+            // user's keyboard location, not merely reveal the same thumbnail.
+            keyboardFocusedPhotoID = returningPhotoID
+        } else {
+            keyboardFocusedPhotoID = nil
         }
     }
 

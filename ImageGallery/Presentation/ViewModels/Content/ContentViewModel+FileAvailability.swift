@@ -24,7 +24,7 @@ extension ContentViewModel {
             lifecycle.fileMonitor = monitor
             scheduleExternalFileAvailabilityRefresh(immediately: true)
         } catch {
-            Logger.app.error("图库目录监控未启动: \(error.localizedDescription, privacy: .public)")
+            Logger.app.error("图库目录监控未启动: \(error.localizedDescription, privacy: .private)")
             // A failed monitor must not hide an existing external-file problem.
             scheduleExternalFileAvailabilityRefresh(immediately: true)
         }
@@ -36,6 +36,7 @@ extension ContentViewModel {
 
     func stopLifecycleResources() {
         lifecycle.stopAll()
+        importVM.stopForWindowTeardown()
     }
 
     func isPhotoFileUnavailable(_ photo: Photo) -> Bool {
@@ -67,7 +68,7 @@ extension ContentViewModel {
             } catch {
                 PerformanceSignposts.endExternalFileAvailabilityFetch(fetchSignpost)
                 Logger.swiftData.error(
-                    "无法扫描外部文件变更: \(error.localizedDescription, privacy: .public)"
+                    "无法扫描外部文件变更: \(error.localizedDescription, privacy: .private)"
                 )
                 return nil
             }
@@ -96,12 +97,19 @@ extension ContentViewModel {
                 ThumbnailCache.shared.invalidate(url: url)
             }
         }
-        guard !newlyUnavailable.isEmpty else { return }
-        enqueueToast(
-            Copy.unavailableOriginalsFound(newlyUnavailable.count),
-            type: .warning,
-            duration: .long
-        )
+        if !newlyUnavailable.isEmpty {
+            enqueueToast(
+                Copy.unavailableOriginalsFound(newlyUnavailable.count),
+                type: .warning,
+                duration: .long
+            )
+        } else if !restored.isEmpty {
+            enqueueToast(
+                Copy.availableOriginalsRestored(restored.count),
+                type: .success,
+                duration: .normal
+            )
+        }
     }
 
 }

@@ -18,6 +18,9 @@ final class ImportSessionState {
     var pendingURLs: [URL] = []
     var lastReport: ImportReport?
 
+    @ObservationIgnored var sourceURLs: [URL] = []
+    @ObservationIgnored var startedAt: Date?
+
     @ObservationIgnored var task: Task<Void, Never>?
     @ObservationIgnored var activeOperationID: UUID?
 }

@@ -92,6 +92,47 @@ final class PhotoDetailViewModel {
 
 // MARK: - Actions
 extension PhotoDetailViewModel {
+    /// Starts loading a replacement preview without blanking the currently
+    /// rendered frame. The old frame remains a visual continuity buffer until
+    /// the new decode is ready; stale-task guards still prevent it from being
+    /// published for the wrong photo.
+    func prepareImageLoad(for photoID: UUID) {
+        guard loadedImagePhotoID != photoID else { return }
+        loadFailed = false
+        loadProgress = 0
+    }
+
+    /// Reconciles zoom geometry in the same layout pass as a viewport resize.
+    /// Window and split-view resizing are direct manipulation, so this clamps
+    /// without an additional animation that would visibly lag behind the pane.
+    func updateViewportSize(_ size: CGSize) {
+        containerSize = size
+        guard let loadedImage else {
+            if zoomState.mode == .fit {
+                zoomState.panOffset = .zero
+            }
+            return
+        }
+
+        let displayScale = ZoomController.displayScale(
+            for: zoomState,
+            intrinsicSize: loadedImage.size,
+            containerSize: size
+        )
+        let displayedSize = ZoomController.displayedImageSize(
+            intrinsicSize: loadedImage.size,
+            containerSize: size,
+            displayScale: displayScale
+        )
+        imageDisplaySize = displayedSize
+        zoomState.panOffset = ZoomController.clampPan(
+            offset: zoomState.panOffset,
+            imageDisplaySize: displayedSize,
+            containerSize: size,
+            zoomScale: displayScale
+        )
+    }
+
     /// 上一张。
     func preparePreviousTransition() {
         // Previous content enters from the leading edge while the current

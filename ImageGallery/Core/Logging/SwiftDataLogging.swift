@@ -22,7 +22,7 @@ extension ModelContext {
             try save()
             return true
         } catch {
-            Logger.swiftData.error("SwiftData save failed: \(error.localizedDescription, privacy: .public)")
+            Logger.swiftData.error("SwiftData save failed: \(error.localizedDescription, privacy: .private)")
             onError?(error)
             return false
         }
@@ -41,7 +41,7 @@ extension ModelContext {
             if let predicate { descriptor.predicate = predicate }
             return try fetch(descriptor).first
         } catch {
-            Logger.swiftData.error("SwiftData fetchFirst failed (\(String(describing: T.self), privacy: .public)): \(error.localizedDescription, privacy: .public)")
+            Logger.swiftData.error("SwiftData fetchFirst failed (\(String(describing: T.self), privacy: .public)): \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }

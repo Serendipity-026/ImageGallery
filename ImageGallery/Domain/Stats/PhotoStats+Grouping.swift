@@ -112,7 +112,7 @@ extension PhotoStats {
         _ photos: [Photo],
         now: Date = Date(),
         calendar: Calendar = .current,
-        metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:]
     ) -> [DateGroup] {
         var groups: [String: [Photo]] = [:]
         var order: [String: (label: String, sortKey: Date)] = [:]

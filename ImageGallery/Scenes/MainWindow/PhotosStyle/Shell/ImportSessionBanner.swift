@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ImportSessionBanner: View {
     let report: ImportReport
+    let onContinueOrganizing: (() -> Void)?
     let onDismiss: () -> Void
 
     @State private var showingDetails = false
@@ -35,6 +36,13 @@ struct ImportSessionBanner: View {
                 detailsPopover
             }
 
+            if let onContinueOrganizing {
+                Button(Copy.importInboxContinueOrganizing, action: onContinueOrganizing)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("importInboxContinueOrganizing")
+            }
+
             Button(Copy.importInboxDismiss, action: onDismiss)
                 .buttonStyle(.borderless)
                 .controlSize(.small)
@@ -49,7 +57,18 @@ struct ImportSessionBanner: View {
         }
         .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
         .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.importInboxTitle)
+        .accessibilityValue(summary)
         .accessibilityIdentifier("importInboxBanner")
+        .onAppear { AccessibilityAnnouncement.post(summary) }
+    }
+
+    private var summary: String {
+        Copy.importInboxSummary(
+            imported: report.importedCount,
+            skipped: report.skippedCount,
+            failed: report.failedCount
+        )
     }
 
     private var detailsPopover: some View {
@@ -110,5 +129,66 @@ struct ImportSessionBanner: View {
         case .skipped, .cancelled: .secondary
         case .failed: .orange
         }
+    }
+}
+
+/// A short-lived counterpart to the import result banner. Keeping progress in
+/// the same lower context avoids a transient toast and makes cancellation
+/// available without adding permanent toolbar chrome.
+struct ImportProgressBanner: View {
+    let progress: ImportProgress
+    let onCancel: () -> Void
+
+    var body: some View {
+        HStack(spacing: Spacing.md) {
+            ProgressView(value: progress.total > 0 ? progress.fraction : nil)
+                .controlSize(.small)
+                .frame(width: 92)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(progress.isCancelling ? Copy.importProgressCancelling : progress.title)
+                    .font(.headline)
+                if let filename = progress.currentFilename, !filename.isEmpty {
+                    Text(filename)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            if !progress.isCancelling {
+                Button(Copy.importProgressCancel, action: onCancel)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("importProgressCancel")
+            }
+        }
+        .padding(.horizontal, Spacing.lg)
+        .padding(.vertical, Spacing.sm)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.popover))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.popover)
+                .strokeBorder(Color(nsColor: .separatorColor).opacity(0.6))
+        }
+        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(progress.isCancelling ? Copy.importProgressCancelling : progress.title)
+        .accessibilityValue(progress.currentFilename ?? "")
+        .accessibilityIdentifier("importProgressBanner")
+        .onChange(of: progress.isCancelling) { _, isCancelling in
+            if isCancelling {
+                AccessibilityAnnouncement.post(Copy.importProgressCancelling)
+            }
+        }
+    }
+}
+
+private extension ImportProgress {
+    var title: String {
+        guard total > 0 else { return Copy.importProgressPreparing }
+        return Copy.importProgressSummary(current: current, total: total)
     }
 }

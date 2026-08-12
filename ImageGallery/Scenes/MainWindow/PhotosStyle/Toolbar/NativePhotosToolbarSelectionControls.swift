@@ -30,6 +30,15 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
                 .accessibilityLabel(Copy.toolbarShareLabel)
                 .help(isEnabled ? Copy.toolbarShareHelp : unavailableHelp)
 
+                Button(action: actions.showSelectionInfo) {
+                    Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
+                        .photosToolbarSymbol()
+                }
+                .photosToolbarButtonControl()
+                .photosToolbarClusterControl()
+                .accessibilityIdentifier("libraryToolbarInfo")
+                .help(isEnabled ? Copy.batchInfoShowHelp : unavailableHelp)
+
                 Menu {
                     Menu(Copy.ratingCategory) {
                         ForEach(1...5, id: \.self) { rating in

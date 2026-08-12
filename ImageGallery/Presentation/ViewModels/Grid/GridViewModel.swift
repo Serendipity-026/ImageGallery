@@ -46,7 +46,19 @@ final class GridViewModel {
     // MARK: - Grid 业务字段
 
     /// 多选状态；派生 selectedPhotos / selectionCount。
-    var selection = SelectionState()
+    var selection = SelectionState() {
+        didSet {
+            // The active selection is the user's current browsing context.
+            // Keep one stable anchor for every presentation (grid, list,
+            // timeline and Viewer), including a multi-selection whose anchor
+            // is the last clicked photo. Clearing a selection intentionally
+            // preserves the last anchor so a filter change does not erase the
+            // window's return position.
+            if let anchorID = selection.singleSelectedID ?? selection.lastSelectedID {
+                scrollAnchorPhotoID = anchorID.uuidString
+            }
+        }
+    }
     /// Library keyboard target, separate from persistent selection.
     var keyboardFocusedPhotoID: UUID? = nil
     /// 搜索框文本；toolbar 和过滤逻辑共同使用。
@@ -57,14 +69,14 @@ final class GridViewModel {
     @ObservationIgnored var allPhotos: [Photo] = []
     @ObservationIgnored var folders: [Folder] = []
     @ObservationIgnored var allTags: [Tag] = []
-    @ObservationIgnored var metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+    @ObservationIgnored var metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:]
     @ObservationIgnored var metadataSearchTextByPhotoID: [UUID: String] = [:]
     @ObservationIgnored let photoCache = GridPhotoCache()
     @ObservationIgnored let selectionCache = GridSelectionCache()
     @ObservationIgnored let sidebarEntityCache = GridSidebarEntityCache()
     @ObservationIgnored let albumIndex = GridAlbumIndex()
 
-    var albumMemberships: [PhotoAlbumMembership] {
+    var albumMemberships: [PhotoAlbumMembershipSnapshot] {
         get { albumIndex.memberships }
         set { albumIndex.memberships = newValue }
     }
@@ -110,6 +122,9 @@ final class GridViewModel {
     var pendingSmartFolderFilter: FilterState? = nil
     /// 清空回收站确认 dialog。
     var showingEmptyTrashConfirm = false
+    /// Photo IDs currently being permanently deleted. This keeps an async
+    /// purge from being launched twice while its file transaction is staged.
+    @ObservationIgnored var permanentDeletionInFlightIDs: Set<UUID> = []
     /// 新建文件夹 alert。
     var showingNewFolderAlert = false
     var newFolderName = ""
@@ -257,7 +272,7 @@ final class GridViewModel {
         self.dependencies = dependencies
     }
 
-    func metadata(for photo: Photo) -> PhotoMetadata? {
+    func metadata(for photo: Photo) -> PhotoMetadataSnapshot? {
         metadataByPhotoID[photo.id]
     }
 

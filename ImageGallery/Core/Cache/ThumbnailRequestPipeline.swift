@@ -95,7 +95,7 @@ nonisolated final class ThumbnailRequestPipeline: @unchecked Sendable {
                 guard !Task.isCancelled else { return nil }
 
                 let ticket = UUID()
-                guard await decodeLimiter.acquire(ticket: ticket) else { return nil }
+                guard await decodeLimiter.acquire(ticket: ticket, priority: priority) else { return nil }
                 defer { Task { await decodeLimiter.release() } }
                 guard !Task.isCancelled else { return nil }
 
@@ -142,20 +142,49 @@ nonisolated final class ThumbnailRequestPipeline: @unchecked Sendable {
         }
         tasks.forEach { $0.cancel() }
     }
+
+    /// Cancels a single warmup/prefetch request. A visible request for the
+    /// same key is never removed, which keeps AppKit's prefetch cancellation
+    /// from blanking a cell that has just scrolled on screen.
+    func cancelSpeculativeRequest(
+        for url: URL,
+        maxPixelSize: CGFloat,
+        usesDiskCache: Bool = true
+    ) {
+        let key = RequestKey(
+            url: url,
+            maxPixelSize: Int(maxPixelSize.rounded()),
+            usesDiskCache: usesDiskCache
+        )
+        let task = state.withLock { state -> Task<NSImage?, Never>? in
+            guard let request = state.inFlight[key],
+                  request.priority != .visible else { return nil }
+            state.inFlight[key] = nil
+            return request.task
+        }
+        task?.cancel()
+    }
 }
 
 /// Async semaphore for the actual disk/decode section. It prevents a large
 /// LazyVGrid from turning every visible placeholder into concurrent ImageIO
 /// work while avoiding blocked worker threads for queued requests.
 private actor ThumbnailDecodeLimiter {
+    private struct Waiter {
+        let priority: ThumbnailRequestPriority
+        let order: UInt64
+        let continuation: CheckedContinuation<Bool, Never>
+    }
+
     private var permits: Int
-    private var waiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
+    private var waiters: [UUID: Waiter] = [:]
+    private var nextOrder: UInt64 = 0
 
     init(permits: Int) {
         self.permits = max(1, permits)
     }
 
-    func acquire(ticket: UUID) async -> Bool {
+    func acquire(ticket: UUID, priority: ThumbnailRequestPriority) async -> Bool {
         if permits > 0 {
             permits -= 1
             return true
@@ -165,7 +194,12 @@ private actor ThumbnailDecodeLimiter {
                 if Task.isCancelled {
                     continuation.resume(returning: false)
                 } else {
-                    waiters[ticket] = continuation
+                    waiters[ticket] = Waiter(
+                        priority: priority,
+                        order: nextOrder,
+                        continuation: continuation
+                    )
+                    nextOrder &+= 1
                 }
             }
         }, onCancel: {
@@ -174,15 +208,21 @@ private actor ThumbnailDecodeLimiter {
     }
 
     func release() {
-        if let ticket = waiters.keys.first,
-           let continuation = waiters.removeValue(forKey: ticket) {
-            continuation.resume(returning: true)
+        let nextTicket = waiters.max { lhs, rhs in
+            if lhs.value.priority.rawValue != rhs.value.priority.rawValue {
+                return lhs.value.priority.rawValue < rhs.value.priority.rawValue
+            }
+            return lhs.value.order > rhs.value.order
+        }?.key
+        if let nextTicket,
+           let waiter = waiters.removeValue(forKey: nextTicket) {
+            waiter.continuation.resume(returning: true)
         } else {
             permits += 1
         }
     }
 
     private func cancelWaiter(ticket: UUID) {
-        waiters.removeValue(forKey: ticket)?.resume(returning: false)
+        waiters.removeValue(forKey: ticket)?.continuation.resume(returning: false)
     }
 }

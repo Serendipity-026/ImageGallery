@@ -3,8 +3,9 @@ struct MainWindowModifierData {
     let folders: [Folder]
     let allTags: [Tag]
     let smartFolders: [SmartFolder]
-    let photoMetadata: [PhotoMetadata]
-    let albumMemberships: [PhotoAlbumMembership]
+    let photoMetadata: [PhotoMetadataSnapshot]
+    let albumMemberships: [PhotoAlbumMembershipSnapshot]
+    let relationSnapshots: MainWindowRelationSnapshotState
 }
 
 extension MainWindowModifierData {
@@ -15,8 +16,9 @@ extension MainWindowModifierData {
             folders: contentView.folders,
             allTags: contentView.allTags,
             smartFolders: contentView.smartFolders,
-            photoMetadata: contentView.photoMetadata,
-            albumMemberships: contentView.albumMemberships
+            photoMetadata: contentView.relationSnapshots.metadata,
+            albumMemberships: contentView.relationSnapshots.memberships,
+            relationSnapshots: contentView.relationSnapshots
         )
     }
 }

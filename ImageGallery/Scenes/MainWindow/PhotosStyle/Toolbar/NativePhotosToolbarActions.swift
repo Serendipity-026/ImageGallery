@@ -10,11 +10,15 @@ struct NativePhotosToolbarActions {
     let rotateSelectionLeft: () -> Void
     let rotateSelectionRight: () -> Void
     let markupSelection: () -> Void
+    let showSelectionInfo: () -> Void
 }
 
 extension NativePhotosToolbarActions {
     @MainActor
-    static func make(for model: ContentViewModel) -> Self {
+    static func make(
+        for model: ContentViewModel,
+        showSelectionInfo: @escaping () -> Void = {}
+    ) -> Self {
         Self(
             mergeDuplicates: { model.sidebarSelection = .duplicates },
             favoriteSelection: {
@@ -36,7 +40,8 @@ extension NativePhotosToolbarActions {
             },
             rotateSelectionLeft: { model.grid.rotateSelected(clockwise: false) },
             rotateSelectionRight: { model.grid.rotateSelected(clockwise: true) },
-            markupSelection: { model.grid.showingMarkupSheet = true }
+            markupSelection: { model.grid.showingMarkupSheet = true },
+            showSelectionInfo: showSelectionInfo
         )
     }
 }

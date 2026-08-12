@@ -26,10 +26,11 @@ struct TimelineDaySection: View {
                     TimelineThumbnail(
                         photo: photo,
                         isInMultiSelect: selection.contains(photo.id),
-                        isActive: selection.singleSelectedID == photo.id
+                        isActive: selection.singleSelectedID == photo.id,
+                        onSelect: { onTap(photo) },
+                        onOpen: { onDoubleTap(photo) }
                     )
-                    .onTapGesture { onTap(photo) }
-                    .onTapGesture(count: 2) { onDoubleTap(photo) }
+                    .id(photo.id)
                 }
             }
         }

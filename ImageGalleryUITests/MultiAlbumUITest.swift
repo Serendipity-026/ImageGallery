@@ -43,7 +43,10 @@ final class MultiAlbumUITest: BaseUITestCase {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 3))
         cell.rightClick()
-        let addToAlbum = cell.menuItems["加入相簿"]
+        // Context menus belong to the window-level accessibility tree after
+        // AppKit presents them. Scope to the window to avoid the menu-bar
+        // command with the same title.
+        let addToAlbum = app.windows["ImageGallery.MainWindow"].menuItems["加入相簿"]
         XCTAssertTrue(addToAlbum.waitForExistence(timeout: 3))
         addToAlbum.hover()
         let album = addToAlbum.menuItems[albumName]

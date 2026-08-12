@@ -5,6 +5,45 @@ import Testing
 
 @MainActor
 struct NativePhotoContextMenuTests {
+    @Test func collectionItemExposesItsContextMenuFromRootAndThumbnailCanvas() throws {
+        let (item, _) = makeItem(actions: actions())
+        let rootView = try #require(item.view as? NativePhotoCollectionItemView)
+        let canvas = try #require(rootView.subviews.compactMap { $0 as? NativePhotoThumbnailCanvasView }.first)
+        let event = try #require(contextMenuEvent())
+
+        let rootMenu = try #require(rootView.menu(for: event))
+        let thumbnailMenu = try #require(canvas.menu(for: event))
+        #expect(rootMenu.items.contains { $0.title == Copy.contextMenuOpen })
+        #expect(thumbnailMenu.items.contains { $0.title == Copy.contextMenuOpen })
+    }
+
+    @Test func thumbnailCanvasRoutesContextMenuFromItsImageSubtree() throws {
+        let canvas = NativePhotoThumbnailCanvasView(frame: NSRect(x: 0, y: 0, width: 120, height: 120))
+        let imageView = NSImageView(frame: canvas.bounds)
+        canvas.addSubview(imageView)
+
+        let expectedMenu = NSMenu(title: "Photo")
+        canvas.menuProvider = { expectedMenu }
+
+        #expect(canvas.hitTest(NSPoint(x: 60, y: 60)) === canvas)
+        let event = try #require(contextMenuEvent(location: NSPoint(x: 60, y: 60)))
+        #expect(canvas.menu(for: event) === expectedMenu)
+    }
+
+    private func contextMenuEvent(location: NSPoint = .zero) -> NSEvent? {
+        NSEvent.mouseEvent(
+            with: .rightMouseDown,
+            location: location,
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: 0,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: 1
+        )
+    }
+
     @Test func menuContainsNativePhotoActionsAndReflectsCurrentState() throws {
         let albumID = UUID()
         var preparedPhotoID: UUID?
@@ -85,6 +124,7 @@ struct NativePhotoContextMenuTests {
         )
         let item = NativePhotoCollectionItem()
         item.loadView()
+        item.viewDidLoad()
         item.apply(
             photo: photo,
             configuration: .init(

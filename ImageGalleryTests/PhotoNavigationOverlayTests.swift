@@ -12,6 +12,31 @@ struct PhotoNavigationOverlayTests {
         #expect(PhotoNavigationOverlayMetrics.iconSize == 13)
     }
 
+    @Test func restingAndHoveredPresentationHaveClearVisualHierarchy() {
+        #expect(PhotoNavigationOverlayMetrics.idleChevronOpacity >= 0.8)
+        #expect(PhotoNavigationOverlayMetrics.idlePlateOpacity > 0)
+        #expect(PhotoNavigationOverlayMetrics.emphasizedChevronOpacity > PhotoNavigationOverlayMetrics.idleChevronOpacity)
+        #expect(PhotoNavigationOverlayMetrics.emphasizedPlateOpacity > PhotoNavigationOverlayMetrics.idlePlateOpacity)
+    }
+
+    @Test func controlsStayAtStableViewerEdges() {
+        let container = CGSize(width: 1_600, height: 1_000)
+
+        let previous = PhotoNavigationOverlayLayout.controlCenter(
+            isPrevious: true,
+            containerSize: container
+        )
+        let next = PhotoNavigationOverlayLayout.controlCenter(
+            isPrevious: false,
+            containerSize: container
+        )
+
+        #expect(previous.x == 42)
+        #expect(next.x == 1_558)
+        #expect(previous.y == 500)
+        #expect(next.y == 500)
+    }
+
     @Test func endpointAvailabilityRemovesMisleadingActions() {
         let photos = (0..<3).map { index in
             Photo(

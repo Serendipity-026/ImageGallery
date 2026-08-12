@@ -39,7 +39,7 @@ nonisolated final class SearchCommand: NSScriptCommand {
             return ""
         }
 
-        Logger.app.info("SearchCommand query=\(query, privacy: .public)")
+        Logger.app.info("SearchCommand query=\(query, privacy: .private)")
         ExternalCommandBridge.post(.search(query))
         return query
     }

@@ -30,7 +30,7 @@ extension PhotoStats {
         minRating: Int = 0,
         // 智能文件夹 filter 跟工具栏 4 维使用相同匹配语义.
         smartFolderFilter: FilterState? = nil,
-        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
         metadataSearchTextByPhotoID: [UUID: String] = [:],
         albumIDsByPhotoID: [UUID: Set<UUID>] = [:],
         albumNamesByPhotoID: [UUID: [String]] = [:]

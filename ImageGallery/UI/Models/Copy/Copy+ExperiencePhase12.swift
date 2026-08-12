@@ -53,6 +53,10 @@ extension Copy {
         localized: "importInboxDismiss",
         defaultValue: "关闭"
     )
+    static let importInboxContinueOrganizing = String(
+        localized: "importInboxContinueOrganizing",
+        defaultValue: "继续整理"
+    )
     static let importInboxImported = String(
         localized: "importInboxImported",
         defaultValue: "已导入"
@@ -80,6 +84,41 @@ extension Copy {
             failed
         )
     }
+
+    static let importProgressPreparing = String(
+        localized: "importProgressPreparing",
+        defaultValue: "正在准备导入"
+    )
+    static let importProgressCancelling = String(
+        localized: "importProgressCancelling",
+        defaultValue: "正在取消导入"
+    )
+    static let importProgressCancel = String(
+        localized: "importProgressCancel",
+        defaultValue: "取消"
+    )
+    static func importProgressSummary(current: Int, total: Int) -> String {
+        String.localizedStringWithFormat(
+            String(
+                localized: "importProgressSummary",
+                defaultValue: "正在导入 %1$lld / %2$lld"
+            ),
+            current,
+            total
+        )
+    }
+
+    // MARK: - NP-1206 批量信息面板
+
+    static let batchInfoTitle = String(localized: "batchInfoTitle", defaultValue: "批量信息")
+    static let batchInfoSelectionSection = String(localized: "batchInfoSelectionSection", defaultValue: "已选照片")
+    static let batchInfoSelectionCount = String(localized: "batchInfoSelectionCount", defaultValue: "数量")
+    static let batchInfoMixedValue = String(localized: "batchInfoMixedValue", defaultValue: "混合")
+    static let batchInfoNoneValue = String(localized: "batchInfoNoneValue", defaultValue: "无")
+    static let batchInfoNoItems = String(localized: "batchInfoNoItems", defaultValue: "暂无可用项目")
+    static let batchInfoApplyDateHint = String(localized: "batchInfoApplyDateHint", defaultValue: "当前为混合拍摄时间；选择新时间会应用到全部照片。")
+    static let batchInfoSharedDateHint = String(localized: "batchInfoSharedDateHint", defaultValue: "修改会应用到全部照片，可从“编辑”菜单撤销。")
+    static let batchInfoShowHelp = String(localized: "batchInfoShowHelp", defaultValue: "显示所选照片的信息")
 
     // MARK: - NP-1203 可视化筛选
 

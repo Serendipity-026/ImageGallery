@@ -5,10 +5,10 @@
 //  Right-side grouped inspector panel for the large-photo viewer.
 //
 //  视觉规范 (macOS Photos 真版):
-//   - SwiftUI `HSplitView` owns the content-scoped trailing column and resize
+//   - Viewer-owned floating inspector keeps the photo canvas at full width
 //   - section header: secondary, semibold caption
 //   - key-value row: label (caption) + value (body, monospacedDigit)
-//   - 显隐: Viewer-owned split-column state
+//   - 显隐: Viewer-owned floating-presentation state
 //   - I 键 toggle
 //
 //  分组字段:
@@ -24,8 +24,9 @@ import SwiftUI
 /// 右侧 Inspector 面板
 struct PhotoInfoInspectorView: View {
     let photo: Photo?
-    var metadata: PhotoMetadata? = nil
+    var metadata: PhotoMetadataSnapshot? = nil
     var albumNames: [String] = []
+    var showsHeader: Bool = true
     @Binding var isEditingText: Bool
     let onUpdateNote: (Photo, String) -> Bool
     var onUpdateCaptureDate: (Photo, Date) -> Bool = { _, _ in false }
@@ -37,37 +38,39 @@ struct PhotoInfoInspectorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Spacing.sm) {
-                Text(Copy.toolbarInspectorLabel)
-                    .font(.headline)
+            if showsHeader {
+                HStack(spacing: Spacing.sm) {
+                    Text(Copy.toolbarInspectorLabel)
+                        .font(PhotoInfoInspectorTypography.headerTitle)
 
-                Spacer()
+                    Spacer()
 
-                Button {
-                    onClose()
-                } label: {
-                    Image(systemName: IconNames.xmark)
-                        .font(Typography.caption2)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
+                    Button {
+                        onClose()
+                    } label: {
+                        Image(systemName: IconNames.xmark)
+                            .font(Typography.caption2)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(Copy.inspectorCloseLabel)
+                    .accessibilityLabel(Copy.inspectorCloseLabel)
+                    .accessibilityIdentifier("photoInfoInspectorClose")
                 }
-                .buttonStyle(.plain)
-                .help(Copy.inspectorCloseLabel)
-                .accessibilityLabel(Copy.inspectorCloseLabel)
-                .accessibilityIdentifier("photoInfoInspectorClose")
-            }
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
+                .padding(.horizontal, Spacing.md)
+                .padding(.vertical, Spacing.sm)
 
-            Divider()
+                Divider()
+            }
 
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
                     if let photo {
                         inspectorSection(title: Copy.inspectorSectionEditable) {
                             Text(Copy.inspectorLabelNote)
-                                .font(Typography.caption)
+                                .font(PhotoInfoInspectorTypography.fieldLabel)
                                 .foregroundStyle(.secondary)
 
                             PhotoNoteEditor(
@@ -83,7 +86,8 @@ struct PhotoInfoInspectorView: View {
 
                     inspectorSection(title: Copy.inspectorSectionBasic) {
                         inspectorRow(label: Copy.inspectorLabelFilename,
-                                     value: photo?.filename ?? "—")
+                                     value: photo?.filename ?? "—",
+                                     maximumLines: 2)
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelTakenAt) {
                                 DatePicker(
@@ -128,7 +132,8 @@ struct PhotoInfoInspectorView: View {
 
                     inspectorSection(title: Copy.inspectorSectionLocation) {
                         inspectorRow(label: Copy.inspectorLabelPath,
-                                     value: photo?.fileURL.path ?? "—")
+                                     value: photo?.fileURL.path ?? "—",
+                                     maximumLines: 2)
                         if !albumNames.isEmpty {
                             inspectorRow(label: Copy.inspectorLabelFolder,
                                          value: albumNames.joined(separator: ", "))
@@ -206,21 +211,26 @@ struct PhotoInfoInspectorView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
             Text(title)
-                .font(Typography.caption.weight(.semibold))
+                .font(PhotoInfoInspectorTypography.sectionTitle)
                 .foregroundStyle(.secondary)
             content()
         }
     }
 
     @ViewBuilder
-    private func inspectorRow(label: String, value: String) -> some View {
+    private func inspectorRow(
+        label: String,
+        value: String,
+        maximumLines: Int = 1
+    ) -> some View {
         inspectorControlRow(label: label) {
             Text(value)
-                .font(Typography.captionMono)
+                .font(PhotoInfoInspectorTypography.fieldValue)
                 .foregroundStyle(.primary)
-                .lineLimit(1)
+                .lineLimit(maximumLines)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: maximumLines > 1)
                 .textSelection(.enabled)
                 .contextMenu {
                     Button(Copy.copyAction) {
@@ -239,7 +249,7 @@ struct PhotoInfoInspectorView: View {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(label)
-                .font(Typography.caption)
+                .font(PhotoInfoInspectorTypography.fieldLabel)
                 .foregroundStyle(.secondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             content()
@@ -344,10 +354,21 @@ private struct PhotoNoteEditor: View {
 }
 
 nonisolated enum PhotoInfoInspectorMetrics {
-    static let minimumWidth: CGFloat = 280
-    static let idealWidth: CGFloat = 300
-    static let maximumWidth: CGFloat = 340
+    static let minimumWidth: CGFloat = 300
+    static let idealWidth: CGFloat = 320
+    static let maximumWidth: CGFloat = 440
+    static let panelMinimumHeight: CGFloat = 480
+    static let panelIdealHeight: CGFloat = 620
     static let labelWidth: CGFloat = 72
-    static let rowSpacing: CGFloat = 8
-    static let sectionSpacing: CGFloat = 16
+    static let rowSpacing: CGFloat = 7
+    static let sectionSpacing: CGFloat = 14
+}
+
+/// Semantic type hierarchy for the narrow inspector: section context stays
+/// quiet, field labels recede, and values remain comfortably readable.
+enum PhotoInfoInspectorTypography {
+    static let headerTitle = Typography.headline
+    static let sectionTitle = Typography.subheadline.weight(.semibold)
+    static let fieldLabel = Typography.caption
+    static let fieldValue = Typography.body.monospacedDigit()
 }

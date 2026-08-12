@@ -7,8 +7,7 @@
 
 import SwiftUI
 
-/// 左右 chevron overlay
-/// HStack: 左 chevron (disabled = !canPrev) + Spacer + 右 chevron (disabled = !canNext)
+/// 左右 chevron overlay, anchored to the viewer canvas edges.
 struct PhotoNavigationOverlay: View {
     @Bindable var viewModel: PhotoDetailViewModel
     let onPrev: () -> Void
@@ -16,7 +15,7 @@ struct PhotoNavigationOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack {
+        GeometryReader { proxy in
             if viewModel.canPrev {
                 chevronButton(
                     systemName: IconNames.chevronLeft,
@@ -26,11 +25,13 @@ struct PhotoNavigationOverlay: View {
                 )
                 .accessibilityLabel(Copy.a11yImmersivePrevHint)
                 .accessibilityHint(Copy.a11yImmersivePrevHint)
-            } else {
-                navigationPlaceholder
+                .position(
+                    PhotoNavigationOverlayLayout.controlCenter(
+                        isPrevious: true,
+                        containerSize: proxy.size
+                    )
+                )
             }
-
-            Spacer()
 
             if viewModel.canNext {
                 chevronButton(
@@ -41,30 +42,28 @@ struct PhotoNavigationOverlay: View {
                 )
                 .accessibilityLabel(Copy.a11yImmersiveNextHint)
                 .accessibilityHint(Copy.a11yImmersiveNextHint)
-            } else {
-                navigationPlaceholder
+                .position(
+                    PhotoNavigationOverlayLayout.controlCenter(
+                        isPrevious: false,
+                        containerSize: proxy.size
+                    )
+                )
             }
         }
-        .padding(.horizontal, Spacing.xxl)
         .onChange(of: viewModel.canPrev) { _, canNavigate in
-            if !canNavigate { viewModel.isHoveringLeft = false }
+            if !canNavigate {
+                viewModel.isHoveringLeft = false
+            }
         }
         .onChange(of: viewModel.canNext) { _, canNavigate in
-            if !canNavigate { viewModel.isHoveringRight = false }
+            if !canNavigate {
+                viewModel.isHoveringRight = false
+            }
         }
     }
 
-    private var navigationPlaceholder: some View {
-        Color.clear
-            .frame(
-                width: PhotoNavigationOverlayMetrics.controlSize,
-                height: PhotoNavigationOverlayMetrics.controlSize
-            )
-            .accessibilityHidden(true)
-    }
-
-    /// Idle presentation is only a quiet chevron. Material and shadow appear
-    /// on hover so navigation remains discoverable without covering the photo.
+    /// The resting plate keeps the chevron discoverable. Hover is its only
+    /// emphasis state, so keyboard focus never adds a competing outline.
     @ViewBuilder
     private func chevronButton(
         systemName: String,
@@ -77,17 +76,31 @@ struct PhotoNavigationOverlay: View {
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: PhotoNavigationOverlayMetrics.iconSize, weight: .semibold))
-                .foregroundStyle(.white.opacity(isHovered ? 1 : 0.72))
+                .foregroundStyle(.white.opacity(
+                    isHovered
+                        ? PhotoNavigationOverlayMetrics.emphasizedChevronOpacity
+                        : PhotoNavigationOverlayMetrics.idleChevronOpacity
+                ))
                 .frame(
                     width: PhotoNavigationOverlayMetrics.controlSize,
                     height: PhotoNavigationOverlayMetrics.controlSize
                 )
                 .background(
                     Circle()
-                        .fill(.thinMaterial)
-                        .environment(\.colorScheme, .dark)
-                        .opacity(isHovered ? 1 : 0)
+                        .fill(.black.opacity(
+                            isHovered
+                                ? PhotoNavigationOverlayMetrics.emphasizedPlateOpacity
+                                : PhotoNavigationOverlayMetrics.idlePlateOpacity
+                        ))
                 )
+                .overlay {
+                    Circle()
+                        .strokeBorder(
+                            .white,
+                            lineWidth: PhotoNavigationOverlayMetrics.idleBorderWidth
+                        )
+                        .opacity(PhotoNavigationOverlayMetrics.idleBorderOpacity)
+                }
                 .contentShape(Circle())
                 .shadow(
                     color: Elevation.dragging.color.opacity(isHovered ? 1 : 0),
@@ -115,4 +128,27 @@ struct PhotoNavigationOverlay: View {
 nonisolated enum PhotoNavigationOverlayMetrics {
     static let controlSize: CGFloat = 36
     static let iconSize: CGFloat = 13
+    static let idleChevronOpacity = 0.82
+    static let emphasizedChevronOpacity = 1.0
+    static let idlePlateOpacity = 0.28
+    static let emphasizedPlateOpacity = 0.5
+    static let idleBorderOpacity = 0.16
+    static let idleBorderWidth: CGFloat = 1
+    static let canvasEdgeInset: CGFloat = 24
+}
+
+/// Geometry for stable viewer-edge navigation controls.
+nonisolated enum PhotoNavigationOverlayLayout {
+    static func controlCenter(
+        isPrevious: Bool,
+        containerSize: CGSize
+    ) -> CGPoint {
+        let controlHalf = PhotoNavigationOverlayMetrics.controlSize / 2
+        let edgeCenterX = PhotoNavigationOverlayMetrics.canvasEdgeInset + controlHalf
+        let centerX = isPrevious
+            ? edgeCenterX
+            : max(edgeCenterX, containerSize.width - edgeCenterX)
+        let centerY = max(controlHalf, containerSize.height / 2)
+        return CGPoint(x: centerX, y: centerY)
+    }
 }

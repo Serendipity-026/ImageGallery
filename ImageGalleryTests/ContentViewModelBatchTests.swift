@@ -212,7 +212,7 @@ struct ContentViewModelBatchTests {
     //   用 FileManager.default.temporaryDirectory.appendingPathComponent(...) 走 sandbox-permitted path
     //   之前 /tmp/v422_batchrename_XXX/ 创 subdir Code=513 NSCocoaErrorDomain no permission
     private static func makeTempDir() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("v422_batchrename_\(UUID().uuidString)")
+        let dir = PhotoStorage.shared.photosDirectory.appendingPathComponent("v422_batchrename_\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -679,5 +679,61 @@ struct ContentViewModelBatchTests {
         #expect(value == 0)
         undoManager.redo()
         #expect(value == 2)
+    }
+
+    @Test func batchInfoSummary_distinguishesSharedAndMixedMetadata() {
+        let tag = Tag(name: "Portrait")
+        let album = Folder(name: "Graduation")
+        let p1 = Photo(filename: "1.jpg", fileURL: URL(fileURLWithPath: "/tmp/batch-summary-1.jpg"), fileSize: 100, width: 100, height: 100)
+        let p2 = Photo(filename: "2.jpg", fileURL: URL(fileURLWithPath: "/tmp/batch-summary-2.jpg"), fileSize: 200, width: 200, height: 100)
+        p1.tags = [tag]
+        p1.rating = 4
+        p2.rating = 2
+
+        let summary = BatchPhotoInfoSummary(
+            photos: [p1, p2],
+            metadataByPhotoID: [
+                p1.id: PhotoMetadataSnapshot(photoID: p1.id, capturedAt: .distantPast),
+                p2.id: PhotoMetadataSnapshot(photoID: p2.id, capturedAt: .distantFuture)
+            ],
+            albums: [album],
+            albumIDsByPhotoID: [p1.id: [album.id]]
+        )
+
+        #expect(summary.rating == nil)
+        #expect(summary.ratingText == Copy.batchInfoMixedValue)
+        #expect(summary.captureDate == nil)
+        #expect(summary.dimensionsText == Copy.batchInfoMixedValue)
+        #expect(summary.tagState(for: tag) == .some)
+        #expect(summary.albumState(for: album) == .some)
+    }
+
+    @Test func batchSetTagMembership_updatesAllPhotosAndCanUndo() throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let model = Self.isolatedModel()
+        model.modelContext = context
+
+        let tag = Tag(name: "Keep")
+        let p1 = Photo(filename: "1.jpg", fileURL: URL(fileURLWithPath: "/tmp/batch-tag-1.jpg"), fileSize: 100, width: 10, height: 10)
+        let p2 = Photo(filename: "2.jpg", fileURL: URL(fileURLWithPath: "/tmp/batch-tag-2.jpg"), fileSize: 100, width: 10, height: 10)
+        p1.tags = [tag]
+        context.insert(tag)
+        context.insert(p1)
+        context.insert(p2)
+        try context.save()
+        model.grid.allPhotos = [p1, p2]
+        model.grid.selection = .empty.settingAll(in: [p1, p2])
+
+        #expect(model.grid.batchSetTagMembership(tag, shouldContain: true))
+        #expect(p1.tags.contains(where: { $0.id == tag.id }))
+        #expect(p2.tags.contains(where: { $0.id == tag.id }))
+
+        model.undoManager.undo()
+        #expect(p1.tags.contains(where: { $0.id == tag.id }))
+        #expect(!p2.tags.contains(where: { $0.id == tag.id }))
     }
 }

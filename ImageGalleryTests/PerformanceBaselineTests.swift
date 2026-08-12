@@ -32,6 +32,33 @@ final class PerformanceBaselineTests: XCTestCase {
         measureVisiblePhotosRecomputation(count: 20_000)
     }
 
+    func testVisiblePhotosRecomputationAt50kBaseline() {
+        measureVisiblePhotosRecomputation(count: 50_000)
+    }
+
+    func testSearchFilterAt50kBaseline() {
+        let defaults = FakeUserDefaults()
+        let model = ContentViewModel(settings: UserSettings(defaults: defaults))
+        let photos = makePhotos(count: 50_000)
+        model.grid.replaceAllPhotos(photos)
+        model.grid.searchText = "performance-49995 rating:>=4"
+
+        measure(metrics: performanceMetrics, options: measurementOptions) {
+            model.grid.invalidatePhotoData()
+            XCTAssertEqual(model.grid.visiblePhotos.map(\.filename), ["performance-49995.jpg"])
+        }
+    }
+
+    func testGridDataMapAt50kBaseline() {
+        let photos = makePhotos(count: 50_000)
+
+        measure(metrics: performanceMetrics, options: measurementOptions) {
+            let map = NativePhotoGridDataMap(photos: photos)
+            XCTAssertEqual(map.orderedIDs.count, photos.count)
+            XCTAssertEqual(map.indexByID[photos[25_000].id], 25_000)
+        }
+    }
+
     private func measureVisiblePhotosRecomputation(count: Int) {
         let defaults = FakeUserDefaults()
         let model = ContentViewModel(settings: UserSettings(defaults: defaults))

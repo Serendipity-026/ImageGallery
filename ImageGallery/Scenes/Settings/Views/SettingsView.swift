@@ -16,6 +16,7 @@ struct SettingsView: View {
     let modelContainer: ModelContainer
 
     @State private var selectedCategoryRaw: String
+    @State var libraryMaintenance: LibraryMaintenanceCoordinator
 
     @State var showingResetConfirm = false
 
@@ -23,6 +24,10 @@ struct SettingsView: View {
         self.settings = settings
         self.modelContainer = modelContainer
         self._selectedCategoryRaw = State(initialValue: SettingsCategory.normalized(rawValue: settings.lastSettingsCategory).rawValue)
+        self._libraryMaintenance = State(initialValue: LibraryMaintenanceCoordinator(
+            settings: settings,
+            modelContainer: modelContainer
+        ))
     }
 
     var selectedCategory: Binding<SettingsCategory> {

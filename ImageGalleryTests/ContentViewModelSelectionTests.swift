@@ -193,6 +193,34 @@ struct ContentViewModelSelectionTests {
         #expect(model.grid.canNext)
     }
 
+    @Test func multiSelectionPreservesItsLastClickedPhotoAsTheSharedReturnAnchor() {
+        let model = makeModelWithPhotos(4)
+        let photos = model.grid.visiblePhotos
+
+        model.grid.selection = SelectionState(
+            selectedIDs: [photos[0].id, photos[3].id],
+            lastSelectedID: photos[3].id,
+            selectedPhotoID: nil
+        )
+
+        #expect(model.grid.selection.isMultiSelect)
+        #expect(model.grid.scrollAnchorPhotoID == photos[3].id.uuidString)
+    }
+
+    @Test func viewerReturnAnchorTracksThePhotoReachedByNavigationAcrossPresentationChanges() {
+        let model = makeModelWithPhotos(4)
+        let photos = model.grid.visiblePhotos
+        model.grid.enterImmersive(photos[0])
+        model.grid.goNext()
+        model.grid.goNext()
+
+        model.grid.exitImmersive()
+
+        #expect(model.grid.selection.singleSelectedID == photos[2].id)
+        #expect(model.grid.scrollAnchorPhotoID == photos[2].id.uuidString)
+        #expect(model.grid.keyboardFocusedPhotoID == photos[2].id)
+    }
+
     @Test func everyViewerNavigationEntryPointUsesTheSameActivePhotoState() {
         let model = makeModelWithPhotos(3)
         let photos = model.grid.visiblePhotos
@@ -236,6 +264,7 @@ struct ContentViewModelSelectionTests {
         #expect(model.grid.immersivePhotoID == nil)
         #expect(model.grid.selection.singleSelectedID == photo.id)
         #expect(model.grid.scrollAnchorPhotoID == photo.id.uuidString)
+        #expect(model.grid.keyboardFocusedPhotoID == photo.id)
     }
 
     // MARK: - handleDelete

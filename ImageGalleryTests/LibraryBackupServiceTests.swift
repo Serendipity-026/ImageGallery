@@ -74,6 +74,59 @@ struct LibraryBackupServiceTests {
         #expect(try Data(contentsOf: store) == Data("current".utf8))
     }
 
+    @Test func verificationRejectsOversizedManifestBeforeDecoding() throws {
+        let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
+        let root = base.appendingPathComponent("Current", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data("store".utf8).write(to: root.appendingPathComponent("ImageGallery.store"))
+        let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
+        _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
+
+        try Data(repeating: 0, count: 16 * 1024 * 1024 + 1).write(
+            to: backup.appendingPathComponent("manifest.json")
+        )
+
+        #expect(throws: LibraryBackupService.ServiceError.resourceLimitExceeded) {
+            try LibraryBackupService.verifyPackage(at: backup)
+        }
+    }
+
+    @Test func verificationRejectsEntrySizeAndPathDepthBeforePayloadTraversal() throws {
+        let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
+        let root = base.appendingPathComponent("Current", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data("store".utf8).write(to: root.appendingPathComponent("ImageGallery.store"))
+        let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
+        _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
+        let current = try LibraryBackupService.verifyPackage(at: backup)
+        let digest = String(repeating: "0", count: 64)
+
+        let oversized = LibraryBackupService.Manifest(
+            formatVersion: current.formatVersion,
+            schemaVersion: current.schemaVersion,
+            createdAt: current.createdAt,
+            files: [.init(path: "ImageGallery.store", byteCount: 16 * 1024 * 1024 * 1024 + 1, sha256: digest)],
+            totalByteCount: 16 * 1024 * 1024 * 1024 + 1
+        )
+        try writeManifest(oversized, to: backup)
+        #expect(throws: LibraryBackupService.ServiceError.resourceLimitExceeded) {
+            try LibraryBackupService.verifyPackage(at: backup)
+        }
+
+        let deepPath = Array(repeating: "nested", count: 17).joined(separator: "/") + "/store"
+        let tooDeep = LibraryBackupService.Manifest(
+            formatVersion: current.formatVersion,
+            schemaVersion: current.schemaVersion,
+            createdAt: current.createdAt,
+            files: [.init(path: deepPath, byteCount: 0, sha256: digest)],
+            totalByteCount: 0
+        )
+        try writeManifest(tooDeep, to: backup)
+        #expect(throws: LibraryBackupService.ServiceError.invalidPath(deepPath)) {
+            try LibraryBackupService.verifyPackage(at: backup)
+        }
+    }
+
     @Test func cancellationLeavesDestinationAndCurrentLibraryUntouched() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
@@ -222,6 +275,16 @@ struct LibraryBackupServiceTests {
         #expect(memberships.first?.photoID == photo.id)
         #expect(memberships.first?.albumID == folders.first?.id)
         #expect(try Data(contentsOf: photo.fileURL) == originalData)
+    }
+
+    private func writeManifest(_ manifest: LibraryBackupService.Manifest, to backup: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(manifest).write(
+            to: backup.appendingPathComponent("manifest.json"),
+            options: .atomic
+        )
     }
 
     @MainActor

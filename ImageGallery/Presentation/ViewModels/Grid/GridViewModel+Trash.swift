@@ -30,22 +30,13 @@ extension GridViewModel {
     }
 
     /// 清空回收站
-    func emptyTrash() {
+    func emptyTrash() async {
         let trashed = allPhotos.filter { $0.isInTrash }
-        guard !trashed.isEmpty,
-              let service = dependencies.services.recycleBinService(operation: .purgeAll) else { return }
-        // Operation string feeds GalleryError technical detail for diagnostics.
-        guard let result = service.purgeAll(trashed) else {
-            invalidatePhotoData()
-            return
-        }
-        let count = result.deletedCount
-        selection = .empty
-        invalidatePhotoData()
-        let message = result.cleanupErrors.isEmpty
-            ? Copy.recycledBinEmptied(count)
-            : Copy.recordsDeletedPendingCleanup(count)
-        dependencies.actions.enqueueToast(message, result.cleanupErrors.isEmpty ? .info : .warning, .normal, nil)
+        await startPermanentDeletion(trashed, operation: .purgeAll, successMessage: { result in
+            result.cleanupErrors.isEmpty
+                ? Copy.recycledBinEmptied(result.deletedCount)
+                : Copy.recordsDeletedPendingCleanup(result.deletedCount)
+        })
     }
 
     /// 从回收站恢复选中的 photo。
@@ -60,25 +51,43 @@ extension GridViewModel {
         let count = photos.count
         selection = .empty
         invalidatePhotoData()
-        dependencies.actions.enqueueToast(Copy.restoredShort(count), .success, .normal, nil)
+        let restoredPhotos = photos
+        let undo: () -> Bool = { [weak self] in
+            guard let self,
+                  let service = self.dependencies.services.recycleBinService(operation: .recycle) else { return false }
+            let recycled = service.recycle(restoredPhotos)
+            self.invalidatePhotoData()
+            return recycled
+        }
+        let redo: () -> Bool = { [weak self] in
+            guard let self,
+                  let service = self.dependencies.services.recycleBinService(operation: .restore) else { return false }
+            let restored = service.restore(restoredPhotos)
+            self.invalidatePhotoData()
+            return restored
+        }
+        undoManager.registerUndoOnlyResult(
+            description: Copy.undoRestore(count),
+            undo: undo,
+            redo: redo
+        )
+        let manager = undoManager
+        dependencies.actions.enqueueToast(
+            Copy.restoredShort(count),
+            .success,
+            .normal,
+            { [weak manager] in manager?.undo() }
+        )
     }
 
     /// 永久删除选中的 photo (硬删)。
-    func permanentDeleteSelected() {
+    func permanentDeleteSelected() async {
         let photos = selectedPhotosInVisible.filter { $0.isInTrash }
-        guard !photos.isEmpty,
-              let service = dependencies.services.recycleBinService(operation: .purge) else { return }
-        guard let result = service.purgeAll(photos) else {
-            invalidatePhotoData()
-            return
-        }
-        let count = result.deletedCount
-        selection = .empty
-        invalidatePhotoData()
-        let message = result.cleanupErrors.isEmpty
-            ? Copy.permanentlyDeleted(count)
-            : Copy.recordsDeletedPendingCleanup(count)
-        dependencies.actions.enqueueToast(message, result.cleanupErrors.isEmpty ? .info : .warning, .normal, nil)
+        await startPermanentDeletion(photos, operation: .purge, successMessage: { result in
+            result.cleanupErrors.isEmpty
+                ? Copy.permanentlyDeleted(result.deletedCount)
+                : Copy.recordsDeletedPendingCleanup(result.deletedCount)
+        })
     }
 
     /// 每组重复 photo 保留最新一张，其余移到回收站。
@@ -103,6 +112,7 @@ extension GridViewModel {
         do {
             let result = try DuplicateCleanupService.clean(keeping: keeperByHash, in: container)
             selection = .empty
+            refreshRelationSnapshots()
             invalidatePhotoData()
             dependencies.actions.enqueueToast(
                 Copy.duplicateCleanupComplete(result.recycledCount, merged: result.mergedFieldCount),
@@ -116,5 +126,31 @@ extension GridViewModel {
             invalidatePhotoData()
             return nil
         }
+    }
+
+    private func startPermanentDeletion(
+        _ photos: [Photo],
+        operation: RecycleBinOperation,
+        successMessage: @escaping (PermanentDeletionTransaction.Success) -> String
+    ) async {
+        let photoIDs = Set(photos.map(\.id))
+        guard !photos.isEmpty,
+              permanentDeletionInFlightIDs.isDisjoint(with: photoIDs),
+              let service = dependencies.services.recycleBinService(operation: operation) else { return }
+        permanentDeletionInFlightIDs.formUnion(photoIDs)
+
+        defer { permanentDeletionInFlightIDs.subtract(photoIDs) }
+        guard let result = await service.purgeAll(photos) else {
+            invalidatePhotoData()
+            return
+        }
+        selection = .empty
+        invalidatePhotoData()
+        dependencies.actions.enqueueToast(
+            successMessage(result),
+            result.cleanupErrors.isEmpty ? .info : .warning,
+            .normal,
+            nil
+        )
     }
 }

@@ -50,6 +50,20 @@ extension Copy {
     static let a11yImmersiveLabel = String(localized: "a11yImmersiveLabel", defaultValue: "图片沉浸视图")
     static let a11yImmersivePrevHint = String(localized: "a11yImmersivePrevHint", defaultValue: "显示上一张")
     static let a11yImmersiveNextHint = String(localized: "a11yImmersiveNextHint", defaultValue: "显示下一张")
+    static func a11yViewerPhotoChanged(_ filename: String, current: Int, total: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "a11yViewerPhotoChanged", defaultValue: "%@，第 %lld 张，共 %lld 张"),
+            filename,
+            current,
+            total
+        )
+    }
+    static func a11yLibraryHealthIssuesFound(_ count: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "a11yLibraryHealthIssuesFound", defaultValue: "图库健康检查完成，发现 %lld 个问题"),
+            count
+        )
+    }
 
     // MARK: - Toolbar accessibility
     static let a11yToolbarSidebar = String(localized: "a11yToolbarSidebar", defaultValue: "边栏")

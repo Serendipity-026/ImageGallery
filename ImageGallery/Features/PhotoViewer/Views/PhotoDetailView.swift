@@ -21,7 +21,7 @@
 //   2. ZoomablePhotoView (大图 + 手势)
 //   3. PhotoNavigationOverlay (左右 chevron)
 //   4. PhotoDetailToolbarView (顶部 macOS toolbar)
-//   5. PhotoInfoInspectorView (content-scoped native split column)
+//   5. PhotoInfoInspectorView (content-scoped floating inspector)
 //   6. PhotoBottomCounterView (底部 "3/47" chip, 默认隐藏)
 //   7. PhotoDetailKeyboardHandler (.focusable 焦点宿主)
 //
@@ -32,7 +32,7 @@ import SwiftUI
 /// 大图查看页主入口。
 struct PhotoDetailView: View {
     let photos: [Photo]
-    let metadataByPhotoID: [UUID: PhotoMetadata]
+    let metadataByPhotoID: [UUID: PhotoMetadataSnapshot]
     let albumNamesByPhotoID: [UUID: [String]]
     let commandTokens: PhotoDetailCommandTokens
     @Binding var isInspectorPresented: Bool
@@ -53,7 +53,7 @@ struct PhotoDetailView: View {
 
     init(
         photos: [Photo],
-        metadataByPhotoID: [UUID: PhotoMetadata] = [:],
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
         albumNamesByPhotoID: [UUID: [String]] = [:],
         commandTokens: PhotoDetailCommandTokens = PhotoDetailCommandTokens(),
         isInspectorPresented: Binding<Bool> = .constant(false),
@@ -88,10 +88,14 @@ struct PhotoDetailView: View {
 
     var body: some View {
         photoViewerCanvas
-            // Stable UI-test/VoiceOver landmark for the viewer presentation.
-            // This is intentionally a container identifier; photo controls keep
-            // their own accessibility semantics.
-            .accessibilityIdentifier("photoViewer")
+            .background {
+                PhotoInfoInspectorPanelHost(
+                    isPresented: viewModel.isInspectorOpen,
+                    content: { photoInspectorPanelContent },
+                    onDismiss: { viewModel.isInspectorOpen = false }
+                )
+                .frame(width: 0, height: 0)
+            }
             .navigationBarBackButtonHidden(true)
             .onAppear {
                 PerformanceSignposts.viewerPresented()
@@ -130,6 +134,7 @@ struct PhotoDetailView: View {
                 viewModel.currentIndex = currentIndex
                 isInspectorPresented = viewModel.isInspectorOpen
                 viewModel.setupSwipeMonitor(onPrevious: goPrev, onNext: goNext)
+                announceCurrentPhoto()
             }
             .onDisappear {
                 isInspectorPresented = false
@@ -151,6 +156,7 @@ struct PhotoDetailView: View {
             // Briefly reveal bottom chrome after photo changes.
             .onChange(of: viewModel.currentPhotoID) { _, _ in
                 showBottomChromeTransiently()
+                announceCurrentPhoto()
             }
             .onChange(of: viewModel.isInspectorOpen) { _, isOpen in
                 isInspectorPresented = isOpen
@@ -165,9 +171,21 @@ struct PhotoDetailView: View {
         viewModel.revealBottomChromeTemporarily()
     }
 
+    private func announceCurrentPhoto() {
+        guard let photo = viewModel.currentPhoto else { return }
+        AccessibilityAnnouncement.post(
+            Copy.a11yViewerPhotoChanged(
+                photo.filename,
+                current: viewModel.currentIndex + 1,
+                total: photos.count
+            )
+        )
+    }
+
     // MARK: - Main Canvas
 
-    /// Image canvas separated from the inspector split column.
+    /// Image canvas stays at its full width; the inspector floats above its
+    /// trailing edge so opening details never reflows the photo.
     private var imageStack: some View {
         ZStack {
             // 1. 当前 frame 的图库同款深灰背景 — 适配 HStack 右侧宽度
@@ -298,47 +316,37 @@ struct PhotoDetailView: View {
 
     @ViewBuilder
     private var photoViewerCanvas: some View {
-        HSplitView {
-            imageStack
-                .frame(minWidth: LayoutMetrics.mainContentMinWidth)
+        imageStack
+    }
 
-            if viewModel.isInspectorOpen {
-                PhotoInfoInspectorView(
-                    photo: viewModel.currentPhoto,
-                    metadata: viewModel.currentPhoto.flatMap { metadataByPhotoID[$0.id] },
-                    albumNames: viewModel.currentPhoto.flatMap { albumNamesByPhotoID[$0.id] } ?? [],
-                    isEditingText: $isInspectorTextEditing,
-                    onUpdateNote: onUpdateNote,
-                    onUpdateCaptureDate: onUpdateCaptureDate,
-                    onClose: { viewModel.isInspectorOpen = false }
-                )
-                .frame(
-                    minWidth: PhotoInfoInspectorMetrics.minimumWidth,
-                    idealWidth: PhotoInfoInspectorMetrics.idealWidth,
-                    maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
-                    maxHeight: .infinity
-                )
-                .background(Color(nsColor: .windowBackgroundColor))
-            }
-        }
+    private var photoInspectorPanelContent: some View {
+        PhotoInfoInspectorView(
+            photo: viewModel.currentPhoto,
+            metadata: viewModel.currentPhoto.flatMap { metadataByPhotoID[$0.id] },
+            albumNames: viewModel.currentPhoto.flatMap { albumNamesByPhotoID[$0.id] } ?? [],
+            showsHeader: false,
+            isEditingText: $isInspectorTextEditing,
+            onUpdateNote: onUpdateNote,
+            onUpdateCaptureDate: onUpdateCaptureDate,
+            onClose: { viewModel.isInspectorOpen = false }
+        )
     }
 
     // MARK: - Actions
 
     private func goPrev() {
         guard viewModel.canPrev else { return }
-        withAnimation(Animations.resolved(Animations.photoNavigation, reduceMotion: reduceMotion)) {
-            viewModel.preparePreviousTransition()
-            onPrevious()
-        }
+        // Only the decoded image replacement animates. Animating the shared
+        // index also interpolates toolbar and viewport layout, which creates a
+        // second movement before the next bitmap is ready.
+        viewModel.preparePreviousTransition()
+        onPrevious()
     }
 
     private func goNext() {
         guard viewModel.canNext else { return }
-        withAnimation(Animations.resolved(Animations.photoNavigation, reduceMotion: reduceMotion)) {
-            viewModel.prepareNextTransition()
-            onNext()
-        }
+        viewModel.prepareNextTransition()
+        onNext()
     }
 
     private func performZoomAction(_ action: () -> Void) {

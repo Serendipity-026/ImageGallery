@@ -115,7 +115,7 @@ enum SortOption: String, CaseIterable, Identifiable {
     /// 对 [Photo] 数组排序（直接 mutate in place 不符合函数式风格，但调用方会丢弃原数组）
     func apply(
         to photos: [Photo],
-        metadataByPhotoID: [UUID: PhotoMetadata] = [:]
+        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:]
     ) -> [Photo] {
         switch self {
         case .importedAtDesc:

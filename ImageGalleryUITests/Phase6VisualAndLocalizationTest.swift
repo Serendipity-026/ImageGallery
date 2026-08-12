@@ -41,6 +41,9 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 5))
         let firstCell = firstPhotoCell()
         XCTAssertTrue(firstCell.waitForExistence(timeout: 10))
+        let importBanner = app.descendants(matching: .any)["importInboxBanner"]
+        XCTAssertTrue(importBanner.waitForExistence(timeout: 3),
+                      "Fixture import should present its result in the active Library context")
         attachScreenshot(of: mainWindow, named: "01-library-default")
 
         firstCell.click()
@@ -60,6 +63,8 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
         XCTAssertTrue(recycleBin.waitForExistence(timeout: 3))
         recycleBin.click()
         XCTAssertTrue(app.staticTexts["最近删除中没有照片"].waitForExistence(timeout: 3))
+        XCTAssertTrue(importBanner.waitForNonExistence(timeout: 3),
+                      "Import results must dismiss when navigation leaves the active Library context")
         XCTAssertFalse(app.buttons["recycleBinToolbarEmpty"].exists)
         attachScreenshot(of: mainWindow, named: "06-recently-deleted")
     }
@@ -93,8 +98,11 @@ final class ViewerVisualBaselineScreenshotTest: BaseUITestCase {
         let inspectorButton = app.buttons["viewerToolbarInspector"]
         XCTAssertTrue(inspectorButton.waitForExistence(timeout: 3))
         inspectorButton.click()
-        XCTAssertTrue(app.descendants(matching: .any)["photoInfoInspector"].waitForExistence(timeout: 3))
-        attachScreenshot(of: mainWindow, named: "04-viewer-inspector")
+        let inspector = app.descendants(matching: .any)["photoInfoInspector"]
+        XCTAssertTrue(inspector.waitForExistence(timeout: 3))
+        let inspectorWindow = app.dialogs["ImageGallery.PhotoInspector"]
+        XCTAssertTrue(inspectorWindow.waitForExistence(timeout: 3))
+        attachScreenshot(of: inspectorWindow, named: "04-viewer-inspector")
     }
 
     private func attachScreenshot(of element: XCUIElement, named name: String) {

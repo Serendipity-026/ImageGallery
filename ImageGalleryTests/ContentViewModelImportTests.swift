@@ -129,7 +129,7 @@ struct ContentViewModelImportTests {
         #expect(model.importVM.pendingImportURLs.isEmpty == true)
     }
 
-    @Test func cancelImport_clearsOnlyTheActiveOperationState() throws {
+    @Test func cancelImport_keepsTheActiveOperationUntilItsResultIsPublished() throws {
         let model = Self.isolatedModel()
         let operationID = UUID()
         let task = Task<Void, Never> {
@@ -142,9 +142,59 @@ struct ContentViewModelImportTests {
         model.importVM.cancelImport()
 
         #expect(task.isCancelled)
+        #expect(model.importVM.currentImportTask != nil)
+        #expect(model.importVM.activeImportOperationID == operationID)
+        #expect(model.importVM.importProgress?.isCancelling == true)
+    }
+
+    @Test func cancellingDuplicateDecisionPublishesAReadableResult() throws {
+        let model = Self.isolatedModel()
+        let urls = [
+            URL(fileURLWithPath: "/tmp/cancel-a.jpg"),
+            URL(fileURLWithPath: "/tmp/cancel-b.jpg")
+        ]
+        model.importVM.beginImportSession(for: urls)
+        model.importVM.cancelDuplicateImport()
+
+        #expect(model.importVM.lastImportReport?.cancelledCount == 2)
+        #expect(model.importVM.importProgress == nil)
+    }
+
+    @Test func stoppingWindowLifecycleCancelsWindowOwnedImportSilently() throws {
+        let model = Self.isolatedModel()
+        let task = Task<Void, Never> {
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+        }
+        model.importVM.currentImportTask = task
+        model.importVM.activeImportOperationID = UUID()
+        model.importVM.importProgress = ImportProgress(current: 1, total: 2, isImporting: true)
+        model.importVM.pendingImportURLs = [URL(fileURLWithPath: "/tmp/pending.jpg")]
+        model.importVM.importDuplicateCheck = ImageImporter.DuplicateCheckResult(
+            existing: [], newCount: 1, totalCount: 1
+        )
+
+        model.stopLifecycleResources()
+        model.stopLifecycleResources()
+
+        #expect(task.isCancelled)
         #expect(model.importVM.currentImportTask == nil)
         #expect(model.importVM.activeImportOperationID == nil)
         #expect(model.importVM.importProgress == nil)
+        #expect(model.importVM.importDuplicateCheck == nil)
+        #expect(model.importVM.pendingImportURLs.isEmpty)
+    }
+
+    @Test func missingModelContextClearsActiveImportProgress() async throws {
+        let model = Self.isolatedModel()
+        model.importVM.importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
+
+        model.importVM.runImportWithDuplicateCheck(urls: [
+            URL(fileURLWithPath: "/tmp/missing-context.jpg")
+        ])
+        try await Task.sleep(for: .milliseconds(20))
+
+        #expect(model.importVM.importProgress == nil)
+        #expect(model.importVM.currentImportTask == nil)
     }
 
     @Test func runImportWithDuplicateCheck_noDuplicates_setsImportProgress() throws {

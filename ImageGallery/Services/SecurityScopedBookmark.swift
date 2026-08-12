@@ -34,7 +34,7 @@ enum SecurityScopedBookmark {
                 relativeTo: nil
             )
         } catch let nsErr as NSError {
-            Logger.app.error("Bookmark create failed for \(url.path, privacy: .public): \(nsErr.domain) \(nsErr.code)")
+            Logger.app.error("Bookmark create failed for \(url.path, privacy: .private): \(nsErr.domain) \(nsErr.code)")
             // NSCocoaErrorDomain 257 = NSFileReadNoPermissionError
             if nsErr.domain == NSCocoaErrorDomain && nsErr.code == 257 {
                 throw SecurityScopedBookmarkError.noPermission

@@ -4,6 +4,55 @@ import Testing
 
 struct NativePhotoGridInteractionPolicyTests {
     @MainActor
+    @Test func gridDataMapPreservesSnapshotOrderAndIndexes() throws {
+        let photos = (0..<128).map { index in
+            Photo(
+                filename: "map-\(index).jpg",
+                fileURL: URL(fileURLWithPath: "/tmp/map-\(index).jpg"),
+                fileSize: 1_024,
+                width: 800,
+                height: 600
+            )
+        }
+        let map = NativePhotoGridDataMap(photos: photos)
+
+        #expect(map.orderedIDs == photos.map(\.id))
+        #expect(map.photosByID.count == photos.count)
+        for (index, photo) in photos.enumerated() {
+            #expect(map.photosByID[photo.id] === photo)
+            #expect(map.indexByID[photo.id] == index)
+        }
+    }
+
+    @MainActor
+    @Test func sparseFirstRowIsCenteredWithoutChangingItsColumnPolicy() throws {
+        let layout = NativePhotoGridFlowLayout()
+        let collectionView = NSCollectionView(
+            frame: NSRect(x: 0, y: 0, width: 960, height: 500)
+        )
+        collectionView.collectionViewLayout = layout
+        layout.updateGridMetrics(
+            preferredCellWidth: 100,
+            minimumCellWidth: 80,
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        layout.updateItemCount(2)
+        layout.prepare()
+
+        let first = try #require(
+            layout.layoutAttributesForItem(at: IndexPath(item: 0, section: 0))
+        ).frame
+        let second = try #require(
+            layout.layoutAttributesForItem(at: IndexPath(item: 1, section: 0))
+        ).frame
+
+        #expect(layout.resolvedColumnCount ?? 0 > 2)
+        #expect(abs((first.minX + second.maxX) / 2 - collectionView.bounds.midX) < 1)
+    }
+
+    @MainActor
     @Test func narrowMarqueeOnlyReturnsItemsItIntersectsAcrossRows() throws {
         let layout = NativePhotoGridFlowLayout()
         let collectionView = NSCollectionView(

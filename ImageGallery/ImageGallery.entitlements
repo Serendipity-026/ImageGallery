@@ -8,9 +8,5 @@
 	<true/>
 	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>
-	<!-- V6.111 (R-17a): disable-library-validation — AppleScript dictionary 走 OSA 加载 NSScriptCommand,
-	     跟 hardened runtime 冲突需要 disable 库签名验证。NSAppleScriptEnabled 已加 pbxproj. -->
-	<key>com.apple.security.cs.disable-library-validation</key>
-	<true/>
 </dict>
 </plist>

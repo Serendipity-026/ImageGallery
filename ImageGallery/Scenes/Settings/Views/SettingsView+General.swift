@@ -84,8 +84,11 @@ struct GeneralSettingsView: View {
             }
 
             SettingsFooterActionRow {
-                Button(Copy.settingsResetAll, role: .destructive, action: onResetAll)
-                    .tint(.red)
+                // This resets preferences only. Reserve destructive red for
+                // actions that remove photos or user data; confirmation stays
+                // in the alert below.
+                Button(Copy.settingsResetAll, action: onResetAll)
+                    .settingsSecondaryActionStyle()
                     .accessibilityIdentifier("settingsResetAllButton")
             }
         }

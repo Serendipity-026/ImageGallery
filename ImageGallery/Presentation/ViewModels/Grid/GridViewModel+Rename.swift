@@ -185,7 +185,7 @@ extension GridViewModel {
         do {
             recoveryJournal = try FileOperationRecoveryJournal.rename(entries: recoveryEntries)
         } catch {
-            Logger.imageIO.error("无法创建重命名恢复日志: \(error.localizedDescription, privacy: .public)")
+            Logger.imageIO.error("无法创建重命名恢复日志: \(error.localizedDescription, privacy: .private)")
             dependencies.actions.presentError(GalleryError.batchRenameFailed(underlying: error))
             return false
         }
@@ -203,11 +203,11 @@ extension GridViewModel {
 
         case .failure(let failure):
             Logger.imageIO.error(
-                "batchRename transaction failed during \(failure.phase.rawValue, privacy: .public): \(failure.underlyingError.localizedDescription, privacy: .public)"
+                "batchRename transaction failed during \(failure.phase.rawValue, privacy: .public): \(failure.underlyingError.localizedDescription, privacy: .private)"
             )
             for rollbackError in failure.rollbackErrors {
                 Logger.imageIO.fault(
-                    "batchRename rollback failed: \(rollbackError.localizedDescription, privacy: .public)"
+                    "batchRename rollback failed: \(rollbackError.localizedDescription, privacy: .private)"
                 )
             }
 

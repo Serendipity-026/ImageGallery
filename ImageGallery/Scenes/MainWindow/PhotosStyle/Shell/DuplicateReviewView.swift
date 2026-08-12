@@ -12,7 +12,6 @@ struct DuplicateReviewView: View {
         let groups = PhotoStats.duplicateGroups(in: model.grid.allPhotos)
         VStack(spacing: 0) {
             header(groups)
-            Divider()
             if groups.isEmpty {
                 ContentUnavailableView(
                     Copy.duplicatesNone,
@@ -52,25 +51,19 @@ struct DuplicateReviewView: View {
     }
 
     private func header(_ groups: [[Photo]]) -> some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Copy.duplicateReviewTitle)
-                    .font(.title2.weight(.semibold))
-                Text(Copy.duplicateReviewSubtitle(groups.count, photos: duplicatePhotoCount(groups)))
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if !groups.isEmpty {
-                Button(Copy.duplicateCleanupAction) {
-                    showingConfirmation = true
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(keeperByHash.count != groups.count)
-                .accessibilityIdentifier("duplicateReviewCleanButton")
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 18)
+        ContextWorkspaceHeader(
+            icon: "doc.on.doc",
+            title: Copy.duplicateReviewTitle,
+            detail: Copy.duplicateReviewSubtitle(
+                groups.count,
+                photos: duplicatePhotoCount(groups)
+            ),
+            actionTitle: groups.isEmpty ? nil : Copy.duplicateCleanupAction,
+            actionEnabled: keeperByHash.count == groups.count,
+            actionIdentifier: "duplicateReviewCleanButton",
+            onAction: { showingConfirmation = true }
+        )
+        .accessibilityIdentifier("duplicateReviewHeader")
     }
 
     private func groupSection(_ group: [Photo], index: Int) -> some View {
@@ -148,7 +141,7 @@ struct DuplicateReviewView: View {
 
 private struct DuplicateCandidateCard: View {
     let photo: Photo
-    let metadata: PhotoMetadata?
+    let metadata: PhotoMetadataSnapshot?
     let albumCount: Int
     let isKeeper: Bool
     let isRecommended: Bool

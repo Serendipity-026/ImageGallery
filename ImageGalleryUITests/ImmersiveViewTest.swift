@@ -30,6 +30,8 @@ final class ImmersiveViewTest: BaseUITestCase {
     /// rather than leaving grid, filter, sort, and search controls visible.
     func test_viewerReplacesLibraryToolbar() throws {
         zoomMainWindowForToolbarProbe()
+        let mainWindow = app.windows["ImageGallery.MainWindow"]
+        XCTAssertTrue(mainWindow.waitForExistence(timeout: 3))
         let librarySearch = app.searchFields["libraryToolbarSearch"]
         let libraryViewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
         let libraryFilter = app.buttons["line.3.horizontal.decrease.circle"]
@@ -77,16 +79,22 @@ final class ImmersiveViewTest: BaseUITestCase {
         let inspector = app.descendants(matching: .any)["photoInfoInspector"]
         XCTAssertTrue(inspector.waitForExistence(timeout: 3),
                       "The toolbar action should present the native photo inspector")
-        let toolbar = app.toolbars.firstMatch
-        XCTAssertTrue(toolbar.exists, "Viewer should retain the native window toolbar")
+        let inspectorWindow = app.dialogs["ImageGallery.PhotoInspector"]
+        XCTAssertTrue(inspectorWindow.waitForExistence(timeout: 3),
+                      "The inspector should live in its own native panel")
+        XCTAssertGreaterThanOrEqual(inspectorWindow.frame.width, 300)
         XCTAssertGreaterThanOrEqual(
-            inspector.frame.minY,
-            toolbar.frame.maxY - 1,
-            "The inspector content and divider must begin below the unified toolbar"
+            inspectorWindow.frame.height,
+            480,
+            "The inspector should preserve enough vertical space for its information hierarchy"
         )
-        let inspectorClose = app.buttons["photoInfoInspectorClose"]
-        XCTAssertTrue(inspectorClose.waitForExistence(timeout: 3),
-                      "The native inspector should expose a VoiceOver-addressable close action")
+        assertInspectorWindowControlsMatchMainWindow(
+            mainWindow: mainWindow,
+            inspectorWindow: inspectorWindow
+        )
+        let nextPhoto = app.buttons["viewerNextPhoto"]
+        XCTAssertTrue(nextPhoto.exists,
+                      "The first viewer fixture should expose a next-photo action independently of the inspector")
         let noteEditor = app.textFields["photoInfoNoteEditor"]
         XCTAssertTrue(noteEditor.waitForExistence(timeout: 3),
                       "The Inspector should expose an editable, VoiceOver-addressable note field")
@@ -99,20 +107,21 @@ final class ImmersiveViewTest: BaseUITestCase {
         noteEditor.typeText(note)
         XCTAssertTrue(noteEditor.exists,
                       "Typing Viewer shortcut letters into the note must keep the editor active")
-        inspectorClose.click()
+        inspectorWindow.buttons[XCUIIdentifierCloseWindow].click()
         XCTAssertTrue(inspector.waitForNonExistence(timeout: 3),
-                      "Closing the native inspector should restore the viewer canvas")
+                      "Closing the utility inspector should restore the unobstructed viewer canvas")
 
         inspectorButton.click()
         let reopenedNoteEditor = app.textFields["photoInfoNoteEditor"]
         XCTAssertTrue(reopenedNoteEditor.waitForExistence(timeout: 3))
         XCTAssertEqual(reopenedNoteEditor.value as? String, note,
                        "Closing and reopening the Inspector must preserve the committed note")
-        app.buttons["photoInfoInspectorClose"].click()
 
         // Exercise the same window host again. This catches toolbar items that
         // survive in NSToolbar state after the first mode transition.
         viewerBack.click()
+        XCTAssertTrue(inspector.waitForNonExistence(timeout: 3),
+                      "Leaving the viewer should also hide its utility inspector")
         XCTAssertTrue(librarySearch.waitForExistence(timeout: 3),
                       "Returning from the viewer should restore the library toolbar")
         XCTAssertTrue(app.descendants(matching: .any)["sidebar-allPhotos"].waitForExistence(timeout: 3),
@@ -124,6 +133,27 @@ final class ImmersiveViewTest: BaseUITestCase {
         librarySearch.typeText("NP9021")
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 3),
                       "A newly saved note should immediately participate in Library search")
+    }
+
+    private func assertInspectorWindowControlsMatchMainWindow(
+        mainWindow: XCUIElement,
+        inspectorWindow: XCUIElement
+    ) {
+        let mainClose = mainWindow.buttons[XCUIIdentifierCloseWindow]
+        let mainMinimize = mainWindow.buttons[XCUIIdentifierMinimizeWindow]
+        let inspectorClose = inspectorWindow.buttons[XCUIIdentifierCloseWindow]
+        let inspectorMinimize = inspectorWindow.buttons[XCUIIdentifierMinimizeWindow]
+
+        XCTAssertTrue(mainClose.exists && mainMinimize.exists)
+        XCTAssertTrue(inspectorClose.exists && inspectorMinimize.exists)
+        XCTAssertEqual(inspectorClose.frame.width, mainClose.frame.width, accuracy: 1)
+        XCTAssertEqual(inspectorClose.frame.height, mainClose.frame.height, accuracy: 1)
+        XCTAssertEqual(
+            inspectorMinimize.frame.midX - inspectorClose.frame.midX,
+            mainMinimize.frame.midX - mainClose.frame.midX,
+            accuracy: 1,
+            "Inspector traffic-light spacing should match the primary window"
+        )
     }
 
     /// Escape returns from the viewer to the same library window.
@@ -148,6 +178,8 @@ final class ImmersiveViewTest: BaseUITestCase {
         let returnedValue = String(describing: returnedCell.value)
         XCTAssertTrue(returnedValue.contains("已选中"),
                       "Returning should preserve the displayed photo selection")
+        XCTAssertTrue(returnedValue.contains("键盘焦点"),
+                      "Escape should restore keyboard focus to the displayed thumbnail")
         XCTAssertFalse(returnedValue.contains("当前查看照片"),
                        "Viewer history must not appear as a persistent photo state")
     }
@@ -173,6 +205,53 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertEqual(returnedCell.frame.minY, frameBeforeRoundTrip.minY, accuracy: 1)
         XCTAssertEqual(returnedCell.frame.width, frameBeforeRoundTrip.width, accuracy: 1)
         XCTAssertEqual(returnedCell.frame.height, frameBeforeRoundTrip.height, accuracy: 1)
+    }
+
+    /// NP-1210: a presentation change must keep the same browsing context as
+    /// Viewer return. The selected photo remains the shared anchor when the
+    /// user switches through Timeline and returns to the native grid.
+    func test_viewModeRoundTripPreservesViewerReturnAnchor() throws {
+        let viewer = app.windows["ImageGallery.MainWindow"]
+        XCTAssertTrue(viewer.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["viewerNextPhoto"].waitForExistence(timeout: 3))
+        app.buttons["viewerNextPhoto"].click()
+        XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"))
+        app.buttons["viewerToolbarBack"].click()
+
+        let returnAnchor = app.groups.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label == 'import-fixture-2.png'")
+        ).firstMatch
+        XCTAssertTrue(returnAnchor.waitForExistence(timeout: 3))
+        XCTAssertTrue(returnAnchor.isHittable)
+
+        let modeMenu = app.descendants(matching: .any)["libraryToolbarViewMode"]
+        XCTAssertTrue(modeMenu.waitForExistence(timeout: 3))
+        modeMenu.click()
+        let timeline = app.menuItems["时间线"]
+        XCTAssertTrue(timeline.waitForExistence(timeout: 2))
+        timeline.click()
+        XCTAssertTrue(app.scrollViews.firstMatch.waitForExistence(timeout: 3))
+
+        let timelineAnchor = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH 'timelinePhoto-' AND label CONTAINS 'import-fixture-2.png'")
+        ).firstMatch
+        XCTAssertTrue(timelineAnchor.waitForExistence(timeout: 3),
+                      "Timeline should expose each photo as a named keyboard control")
+        timelineAnchor.click()
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 3),
+                      "Return should open the focused timeline photo")
+        app.buttons["viewerToolbarBack"].click()
+
+        modeMenu.click()
+        let grid = app.menuItems["网格"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 2))
+        grid.click()
+
+        XCTAssertTrue(returnAnchor.waitForExistence(timeout: 3))
+        XCTAssertTrue(returnAnchor.isHittable,
+                      "Switching presentation must retain the Viewer return anchor in the visible grid")
+        XCTAssertTrue(String(describing: returnAnchor.value).contains("已选中"))
     }
 
     func test_systemSidebarToggleWorksInViewer() throws {
@@ -337,6 +416,8 @@ final class ImmersiveViewTest: BaseUITestCase {
                       "Returning should scroll the current photo into the visible grid viewport")
         XCTAssertTrue(String(describing: returnAnchor.value).contains("已选中"),
                       "Returning should keep the displayed photo selected")
+        XCTAssertTrue(String(describing: returnAnchor.value).contains("键盘焦点"),
+                      "Returning should restore keyboard focus to the displayed photo")
         XCTAssertFalse(String(describing: returnAnchor.value).contains("当前查看照片"),
                        "Viewer history must not appear as a persistent AX state")
 

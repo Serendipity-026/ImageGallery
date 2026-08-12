@@ -16,6 +16,9 @@ struct ImportProgress: Equatable, Sendable {
     var inserted: Int = 0
     var failureCount: Int = 0
     var isImporting: Bool = false
+    /// The user asked to stop. Keep the progress surface visible until the
+    /// active task has published its final, durable cancellation result.
+    var isCancelling: Bool = false
     var currentFilename: String? = nil
 
     var fraction: Double {

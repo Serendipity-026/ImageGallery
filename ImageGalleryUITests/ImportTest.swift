@@ -35,28 +35,52 @@ final class ImportTest: BaseUITestCase {
                        "The AX value should refresh when selection changes")
     }
 
+    func test_importResultOffersADirectPathToOrganizing() throws {
+        let inbox = app.descendants(matching: .any)["importInboxBanner"]
+        XCTAssertTrue(inbox.waitForExistence(timeout: 10),
+                      "A completed fixture import should leave a durable result in the Library context")
+
+        let continueOrganizing = app.buttons["importInboxContinueOrganizing"]
+        XCTAssertTrue(continueOrganizing.waitForExistence(timeout: 3),
+                      "Successful imports should offer the next safe action: organize the new photos")
+        continueOrganizing.click()
+
+        let triageWorkspace = app.descendants(matching: .any)["triageWorkspaceHeader"]
+        XCTAssertTrue(triageWorkspace.waitForExistence(timeout: 3),
+                      "Continue organizing should enter the existing unfiled workspace")
+        XCTAssertTrue(inbox.waitForNonExistence(timeout: 3),
+                      "The import result should not compete with the triage workspace")
+
+        let attachment = XCTAttachment(screenshot: app.windows["ImageGallery.MainWindow"].screenshot())
+        attachment.name = "import-result-continue-organizing"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func test_photoContextMenuExposesSharedActionsAndFavoriteState() throws {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
 
         cell.rightClick()
-        let contextMenuItems = cell.menuItems
+        // AppKit presents a contextual menu at the window level, not as a
+        // descendant of the originating collection cell. Scope to the window
+        // so menu-bar commands with identical titles cannot become ambiguous.
+        let contextMenuItems = app.windows["ImageGallery.MainWindow"].menuItems
         if !contextMenuItems["打开"].waitForExistence(timeout: 2) {
             // A macOS context-menu event can occasionally be dropped while the
             // app is still settling after fixture import. Retry the user action
-            // once, then keep the query scoped to the originating cell so menu
-            // bar items with the same title cannot become ambiguous.
+            // once before checking the active application's popup menu again.
             app.typeKey(.escape, modifierFlags: [])
             cell.click()
             cell.rightClick()
         }
-        let expectedTitles = Set(["打开", "收藏", "评分", "旋转", "分享", "加入相簿", "显示信息", "在 Finder 中显示", "删除"])
-        let completeMenu = NSPredicate { _, _ in
-            let visibleTitles = Set(contextMenuItems.allElementsBoundByIndex.map(\.title))
-            return expectedTitles.isSubset(of: visibleTitles)
+        let expectedTitles = ["打开", "收藏", "评分", "旋转", "分享", "加入相簿", "显示信息", "在 Finder 中显示", "删除"]
+        for title in expectedTitles {
+            XCTAssertTrue(
+                contextMenuItems[title].waitForExistence(timeout: 2),
+                "Context menu should expose \(title)"
+            )
         }
-        expectation(for: completeMenu, evaluatedWith: contextMenuItems)
-        waitForExpectations(timeout: 8)
 
         contextMenuItems["收藏"].click()
         let favorited = NSPredicate(format: "value CONTAINS '已收藏' AND value CONTAINS '5 星'")
@@ -64,7 +88,7 @@ final class ImportTest: BaseUITestCase {
         waitForExpectations(timeout: 3)
 
         cell.rightClick()
-        XCTAssertTrue(cell.menuItems["取消收藏"].waitForExistence(timeout: 3),
+        XCTAssertTrue(contextMenuItems["取消收藏"].waitForExistence(timeout: 3),
                       "Favorite action should become Unfavorite after the shared rating update")
         app.typeKey(.escape, modifierFlags: [])
     }
@@ -74,7 +98,7 @@ final class ImportTest: BaseUITestCase {
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
 
         cell.rightClick()
-        let adjustDate = cell.menuItems["调整日期与时间…"]
+        let adjustDate = app.windows["ImageGallery.MainWindow"].menuItems["调整日期与时间…"]
         XCTAssertTrue(adjustDate.waitForExistence(timeout: 3))
         adjustDate.click()
 

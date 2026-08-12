@@ -95,7 +95,7 @@ struct PhotoMetadataTruthSourceTests {
         metadata[0].capturedAt = ISO8601DateFormatter().date(from: "2026-07-19T12:00:00Z")!
         let groups = PhotoTimelineGrouping.makeYearGroups(
             from: photos,
-            metadataByPhotoID: [photos[0].id: metadata[0]]
+            metadataByPhotoID: [photos[0].id: PhotoMetadataSnapshot(metadata: metadata[0])]
         )
         #expect(groups.first?.year == "2026")
         withExtendedLifetime(container) {}

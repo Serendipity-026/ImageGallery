@@ -17,7 +17,11 @@ extension SettingsView {
             .tabItem { Label(SettingsCategory.general.title, systemImage: SettingsCategory.general.icon) }
             .tag(SettingsCategory.general)
 
-            LibrarySettingsView(settings: settings, modelContainer: modelContainer)
+            LibrarySettingsView(
+                settings: settings,
+                modelContainer: modelContainer,
+                maintenance: libraryMaintenance
+            )
                 .tabItem { Label(SettingsCategory.library.title, systemImage: SettingsCategory.library.icon) }
                 .tag(SettingsCategory.library)
 
@@ -45,16 +49,18 @@ extension SettingsView {
 
 nonisolated enum SettingsLayoutMetrics {
     static let contentWidth: CGFloat = 680
-    static let contentHeight: CGFloat = 420
+    /// Fixed across all categories so switching tabs never resizes or bounces
+    /// the settings window. Keep it compact enough that short pages do not
+    /// leave a large unused lower canvas, while Library still scrolls safely.
+    static let contentHeight: CGFloat = 360
     static let minimumContentWidth: CGFloat = 620
     static let minimumContentHeight: CGFloat = 360
     static let formWidth: CGFloat = 624
     static let paneHorizontalPadding: CGFloat = 28
-    static let paneTopPadding: CGFloat = 20
-    static let paneBottomPadding: CGFloat = 22
+    static let paneTopPadding: CGFloat = 16
+    static let paneBottomPadding: CGFloat = 20
     static let groupHorizontalPadding: CGFloat = 14
-    static let rowVerticalPadding: CGFloat = 10
-    static let groupCornerRadius: CGFloat = 9
+    static let rowVerticalPadding: CGFloat = 9
     static let groupTitleLeadingPadding: CGFloat = 12
     static let textColumnWidth: CGFloat = 270
     static let controlColumnWidth: CGFloat = 292

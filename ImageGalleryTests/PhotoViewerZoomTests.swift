@@ -1,4 +1,5 @@
 import CoreGraphics
+import AppKit
 import Testing
 @testable import ImageGallery
 
@@ -112,5 +113,34 @@ struct PhotoViewerZoomTests {
 
         #expect(pan.width == 1_500)
         #expect(pan.height == 1_250)
+    }
+
+    @Test @MainActor func changingPhotosRetainsTheDisplayedFrameUntilReplacementIsReady() {
+        let firstID = UUID()
+        let secondID = UUID()
+        let viewModel = PhotoDetailViewModel(photos: [])
+        viewModel.loadedImage = NSImage(size: CGSize(width: 1_200, height: 800))
+        viewModel.loadedImagePhotoID = firstID
+
+        viewModel.prepareImageLoad(for: secondID)
+
+        #expect(viewModel.loadedImage != nil)
+        #expect(viewModel.loadedImagePhotoID == firstID)
+        #expect(!viewModel.loadFailed)
+        #expect(viewModel.loadProgress == 0)
+    }
+
+    @Test @MainActor func viewportResizeClampsZoomedPanWithoutChangingZoomMode() {
+        let viewModel = PhotoDetailViewModel(photos: [])
+        viewModel.loadedImage = NSImage(size: CGSize(width: 4_000, height: 3_000))
+        viewModel.zoomState.mode = .custom
+        viewModel.zoomState.scale = 2
+        viewModel.zoomState.panOffset = CGSize(width: 900, height: -900)
+
+        viewModel.updateViewportSize(CGSize(width: 1_000, height: 500))
+
+        #expect(viewModel.zoomState.mode == .custom)
+        #expect(abs(viewModel.zoomState.panOffset.width - (500 / 3)) < 0.001)
+        #expect(viewModel.zoomState.panOffset.height == -250)
     }
 }

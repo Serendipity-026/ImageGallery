@@ -81,27 +81,22 @@ struct SettingsGroup<Content: View>: View {
         VStack(alignment: .leading, spacing: SettingsLayoutMetrics.groupTitleSpacing) {
             if let title {
                 Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(Typography.settingsSectionTitle)
+                    .foregroundStyle(Surface.textSecondary)
                     .padding(.leading, SettingsLayoutMetrics.groupTitleLeadingPadding)
             }
 
             VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
                 content()
             }
-            .background {
-                RoundedRectangle(
-                    cornerRadius: SettingsLayoutMetrics.groupCornerRadius,
-                    style: .continuous
-                )
-                .fill(Color.primary.opacity(0.035))
+            // Settings is a native form, not a card dashboard. Keep section
+            // boundaries to one quiet system separator so it matches the
+            // sidebar and inspector instead of introducing a third surface.
+            .overlay(alignment: .top) {
+                Divider()
             }
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: SettingsLayoutMetrics.groupCornerRadius,
-                    style: .continuous
-                )
-                .stroke(Color.primary.opacity(0.085), lineWidth: 0.5)
+            .overlay(alignment: .bottom) {
+                Divider()
             }
         }
     }
@@ -129,14 +124,14 @@ struct SettingsRow<Trailing: View>: View {
         HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.body)
-                    .foregroundStyle(.primary)
+                    .font(Typography.settingsRowTitle)
+                    .foregroundStyle(Surface.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let description {
                     Text(description)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(Typography.settingsRowDescription)
+                        .foregroundStyle(Surface.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
                 }
@@ -185,14 +180,14 @@ struct SettingsActionRow<Content: View>: View {
         HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.body)
-                    .foregroundStyle(.primary)
+                    .font(Typography.settingsRowTitle)
+                    .foregroundStyle(Surface.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let description {
                     Text(description)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(Typography.settingsRowDescription)
+                        .foregroundStyle(Surface.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
                 }
@@ -225,7 +220,7 @@ struct SettingsFooterActionRow<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.sm) {
             Divider()
 
             HStack {

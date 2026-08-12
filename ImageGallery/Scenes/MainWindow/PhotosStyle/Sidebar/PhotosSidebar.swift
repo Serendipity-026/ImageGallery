@@ -26,6 +26,7 @@ struct PhotosSidebar: View {
                 row(Copy.sidebarAll, systemImage: "photo.fill", count: stats.inLibraryCount, tag: .all)
                     .accessibilityIdentifier("sidebar-allPhotos")
                 row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
+                    .accessibilityIdentifier("sidebar-unfiled")
                 row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
                     .accessibilityIdentifier("sidebar-duplicates")
                 row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
@@ -143,13 +144,13 @@ struct PhotosSidebar: View {
 
             if let count {
                 Text(count, format: .number)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(Typography.sidebarCount)
+                    .foregroundStyle(Surface.textSecondary)
                     .monospacedDigit()
                     .lineLimit(1)
             }
         }
-        .font(Typography.callout)
+        .font(Typography.body)
         .lineLimit(1)
         .frame(minHeight: LayoutMetrics.sidebarRowMinHeight, alignment: .center)
     }
