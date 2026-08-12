@@ -18,27 +18,61 @@ on:
     inputs:
       dry_run:
         description: 'Skip upload to Apple (test signing/notarization only)'
+        type: boolean
         required: false
-        default: 'false'
+        default: false
 
 permissions:
-  contents: write   # needed to create GitHub Release
+  contents: read
 
 jobs:
   release:
     name: Build, Sign, Notarize
     runs-on: macos-latest
     timeout-minutes: 60
+    outputs:
+      artifact_name: ${{ steps.release_input.outputs.artifact_name }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Show Xcode version
         run: xcodebuild -version
 
       - name: Show macOS version
         run: sw_vers
+
+      - name: Validate release inputs
+        id: release_input
+        env:
+          RELEASE_REF_NAME: ${{ github.ref_name }}
+          RELEASE_REF_TYPE: ${{ github.ref_type }}
+          RELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          case "$RELEASE_DRY_RUN" in
+            ""|true|false) ;;
+            *)
+              echo "::error::dry_run must be true or false"
+              exit 1
+              ;;
+          esac
+
+          if [ "$RELEASE_REF_TYPE" = "tag" ]; then
+            if ! [[ "$RELEASE_REF_NAME" =~ ^v[0-9]+(\.[0-9]+){2}(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?(\+[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
+              echo "::error::Release tags must use vMAJOR.MINOR.PATCH, optionally with SemVer pre-release/build metadata"
+              exit 1
+            fi
+            artifact_name="$RELEASE_REF_NAME"
+          else
+            if [ "$RELEASE_DRY_RUN" != "true" ]; then
+              echo "::error::Manual releases from a branch must enable dry_run"
+              exit 1
+            fi
+            artifact_name="dry-run"
+          fi
+
+          echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
 
       - name: Verify release gate
         # V6.95.0: 跑 scripts/release-gate.rb — 6 项工程配置必须 PASS 才能 archive
@@ -112,6 +146,8 @@ jobs:
 
       - name: Export .app
         # 把 .app 从 .xcarchive 复制出来, 后面 zip + notarize
+        env:
+          RELEASE_ARTIFACT_NAME: ${{ steps.release_input.outputs.artifact_name }}
         run: |
           mkdir -p dist
           cp -R build/ImageGallery.xcarchive/Products/Applications/ImageGallery.app dist/
@@ -124,12 +160,12 @@ jobs:
             --icon "ImageGallery.app" 175 190 \
             --app-drop-link 425 190 \
             --no-internet-enable \
-            "dist/ImageGallery-${{ github.ref_name }}.dmg" \
+            "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg" \
             "dist/ImageGallery.app" \
           || hdiutil create -volname "ImageGallery" -srcfolder dist/ImageGallery.app \
-            -ov -format UDZO "dist/ImageGallery-${{ github.ref_name }}.dmg"
+            -ov -format UDZO "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg"
           # 备一份 zip (有些用户偏好 zip)
-          cd dist && zip -r "ImageGallery-${{ github.ref_name }}.zip" ImageGallery.app
+          cd dist && zip -r "ImageGallery-${RELEASE_ARTIFACT_NAME}.zip" ImageGallery.app
 
       - name: Notarize .dmg
         id: notarize
@@ -137,26 +173,52 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          RELEASE_DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_ARTIFACT_NAME: ${{ steps.release_input.outputs.artifact_name }}
         run: |
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+          if [ "$RELEASE_DRY_RUN" = "true" ]; then
             echo "Dry run — skipping notarytool submit"
             exit 0
           fi
-          xcrun notarytool submit "dist/ImageGallery-${{ github.ref_name }}.dmg" \
+          xcrun notarytool submit "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg" \
             --apple-id "$APPLE_ID" \
             --password "$APPLE_ID_PASSWORD" \
             --team-id "$APPLE_TEAM_ID" \
             --wait
-          xcrun stapler staple "dist/ImageGallery-${{ github.ref_name }}.dmg"
+          xcrun stapler staple "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg"
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-assets
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v') && github.event.inputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-assets
+          path: dist
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') && github.event.inputs.dry_run != 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: ${{ github.ref_name }}
           generate_release_notes: true
           files: |
-            dist/ImageGallery-${{ github.ref_name }}.dmg
-            dist/ImageGallery-${{ github.ref_name }}.zip
+            dist/ImageGallery-${{ needs.release.outputs.artifact_name }}.dmg
+            dist/ImageGallery-${{ needs.release.outputs.artifact_name }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

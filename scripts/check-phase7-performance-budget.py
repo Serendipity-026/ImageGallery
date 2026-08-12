@@ -15,6 +15,7 @@ METRICS = {
     "visiblePhotoDerivationMaximum": ("VisiblePhotoDerivation", "maximumNanoseconds"),
     "externalFileAvailabilityFetchTotal": ("ExternalFileAvailabilityFetch", "totalNanoseconds"),
     "externalFileAvailabilityScanTotal": ("ExternalFileAvailabilityScan", "totalNanoseconds"),
+    "gridSnapshotApplyMaximum": ("GridSnapshotApply", "maximumNanoseconds"),
 }
 
 

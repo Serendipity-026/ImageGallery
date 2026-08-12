@@ -21,6 +21,7 @@ class Phase7PerformanceBudgetTests(unittest.TestCase):
             "visiblePhotoDerivationMaximum": 10,
             "externalFileAvailabilityFetchTotal": 10,
             "externalFileAvailabilityScanTotal": 10,
+            "gridSnapshotApplyMaximum": 10,
         }
         self.budget.write_text(
             json.dumps(
@@ -58,6 +59,7 @@ class Phase7PerformanceBudgetTests(unittest.TestCase):
                         "VisiblePhotoDerivation": interval,
                         "ExternalFileAvailabilityFetch": interval,
                         "ExternalFileAvailabilityScan": interval,
+                        "GridSnapshotApply": interval,
                     }
                 }
             ),

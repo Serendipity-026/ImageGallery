@@ -9,14 +9,16 @@
         "gridDataMapBuildTotal": 10.314,
         "visiblePhotoDerivationMaximum": 17.229,
         "externalFileAvailabilityFetchTotal": 347.106,
-        "externalFileAvailabilityScanTotal": 244.564
+        "externalFileAvailabilityScanTotal": 244.564,
+        "gridSnapshotApplyMaximum": 2.0
       },
       "absoluteBudgetsMilliseconds": {
         "photoIdentitySnapshotTotal": 30,
         "gridDataMapBuildTotal": 25,
         "visiblePhotoDerivationMaximum": 40,
         "externalFileAvailabilityFetchTotal": 700,
-        "externalFileAvailabilityScanTotal": 500
+        "externalFileAvailabilityScanTotal": 500,
+        "gridSnapshotApplyMaximum": 8
       }
     },
     "50000": {
@@ -25,14 +27,16 @@
         "gridDataMapBuildTotal": 53.156,
         "visiblePhotoDerivationMaximum": 85.501,
         "externalFileAvailabilityFetchTotal": 1724.992,
-        "externalFileAvailabilityScanTotal": 1186.947
+        "externalFileAvailabilityScanTotal": 1186.947,
+        "gridSnapshotApplyMaximum": 5.704
       },
       "absoluteBudgetsMilliseconds": {
         "photoIdentitySnapshotTotal": 120,
         "gridDataMapBuildTotal": 80,
         "visiblePhotoDerivationMaximum": 130,
         "externalFileAvailabilityFetchTotal": 2600,
-        "externalFileAvailabilityScanTotal": 1800
+        "externalFileAvailabilityScanTotal": 1800,
+        "gridSnapshotApplyMaximum": 8
       }
     }
   },

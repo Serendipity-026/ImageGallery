@@ -17,8 +17,14 @@ if [[ "$COUNT" != "10000" && "$COUNT" != "50000" ]] || [[ -z "$SCENARIO" ]]; the
 fi
 
 PROJECT_ROOT="${0:A:h:h}"
-TRACE="/private/tmp/ImageGallery-Phase7-Traces/$LABEL-$COUNT-$SCENARIO.trace"
-SUMMARY_DIR="/private/tmp/ImageGallery-Phase7-Summaries"
+if [[ -z "${PHASE7_ARTIFACTS_DIR:-}" ]]; then
+  echo "Set PHASE7_ARTIFACTS_DIR to the private directory printed by the recording command."
+  exit 2
+fi
+source "${0:A:h}/phase7-runtime.sh"
+phase7_prepare_artifacts_directory
+TRACE="$PHASE7_ARTIFACTS_DIR/Traces/$LABEL-$COUNT-$SCENARIO.trace"
+SUMMARY_DIR="$PHASE7_ARTIFACTS_DIR/Summaries"
 XML="$SUMMARY_DIR/$LABEL-$COUNT-$SCENARIO-time-profile.xml"
 JSON="$SUMMARY_DIR/$LABEL-$COUNT-$SCENARIO.json"
 if [[ ! -d "$TRACE" ]]; then
@@ -43,6 +49,7 @@ if [[ "$EXPORT_STATUS" != "0" || ! -s "$XML" ]]; then
     --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' \
     --output "$XML"
 fi
+phase7_require_regular_file "$XML"
 
 python3 "$PROJECT_ROOT/scripts/summarize-phase7-trace.py" \
   "$XML" \
@@ -50,3 +57,4 @@ python3 "$PROJECT_ROOT/scripts/summarize-phase7-trace.py" \
   --scenario "$SCENARIO" \
   --output "$JSON"
 echo "Wrote Phase 7 trace summary: $JSON"
+phase7_print_artifacts_directory

@@ -3,6 +3,8 @@
 
 Current classification:
 - private-accessor-scan: gate (trusted compiler-error patterns)
+- log-privacy-scan: gate (user-derived OSLog values are private)
+- document-status-audit: gate (active NP task is consistent across project records)
 - toolbar-i18n-scan: advisory (existing localization debt)
 - localization-catalog-audit: gate (all production references have three values)
 """
@@ -78,6 +80,16 @@ def main() -> int:
             "private-accessor",
             "gate",
             [python, str(REPO_ROOT / "private-accessor-scan.py"), "--root", str(source_root), "--check"],
+        ),
+        (
+            "log-privacy",
+            "gate",
+            [python, str(REPO_ROOT / "scripts" / "log-privacy-scan.py"), "--root", str(source_root)],
+        ),
+        (
+            "document-status",
+            "gate",
+            [python, str(REPO_ROOT / "scripts" / "document-status-audit.py")],
         ),
         (
             "i18n",

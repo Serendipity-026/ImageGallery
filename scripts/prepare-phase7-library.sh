@@ -17,7 +17,9 @@ if ! [[ "$SEED" =~ '^[0-9]+$' ]]; then
 fi
 
 PROJECT_ROOT="${0:A:h:h}"
-DERIVED_DATA="/private/tmp/ImageGallery-Phase7-Release"
+source "${0:A:h}/phase7-runtime.sh"
+phase7_prepare_artifacts_directory
+DERIVED_DATA="$PHASE7_ARTIFACTS_DIR/DerivedData"
 BUNDLE_ID="com.iridescent.ImageGallery"
 BASE="$HOME/Library/Containers/$BUNDLE_ID/Data/Library/Application Support/ImageGallery/PerformanceRuns"
 if [[ "$COUNT" == "10000" ]]; then
@@ -85,3 +87,4 @@ fi
 python3 -m json.tool "$MANIFEST"
 python3 -m json.tool "$VERIFICATION"
 echo "Prepared Phase 7 library: $ROOT"
+phase7_print_artifacts_directory

@@ -79,7 +79,22 @@ add_check(checks,
   end
 end
 
-# ---- Gate 3: Entitlements 文件存在 + pbxproj 引用 ----
+# ---- Gate 3: Hardened Runtime 不得关闭 library validation ----
+add_check(checks,
+  id: "C3-library-validation-enabled",
+  title: "Hardened Runtime 保持 library validation",
+  why: "没有经签名的外部动态代码需求时，关闭 library validation 会扩大进程可加载代码的边界",
+  fix: "从 ImageGallery.entitlements 移除 com.apple.security.cs.disable-library-validation；不要以 AppleScript 字典为由添加该例外"
+) do
+  if !ENTITLEMENTS.exist?
+    next
+  end
+  if ENTITLEMENTS.read.include?("<key>com.apple.security.cs.disable-library-validation</key>")
+    findings << "  ImageGallery.entitlements 禁用了 library validation"
+  end
+end
+
+# ---- Gate 4: Entitlements 文件存在 + pbxproj 引用 ----
 add_check(checks,
   id: "C1-entitlements-file",
   title: "ImageGallery.entitlements 存在 + pbxproj CODE_SIGN_ENTITLEMENTS 引用",
@@ -94,7 +109,7 @@ add_check(checks,
   end
 end
 
-# ---- Gate 4: Privacy Manifest 存在 ----
+# ---- Gate 5: Privacy Manifest 存在 ----
 add_check(checks,
   id: "C5-privacy-manifest",
   title: "PrivacyInfo.xcprivacy 存在",
@@ -106,7 +121,7 @@ add_check(checks,
   end
 end
 
-# ---- Gate 5: Notarization CI workflow 存在 ----
+# ---- Gate 6: Notarization CI workflow 存在 ----
 add_check(checks,
   id: "C4-notarization-ci",
   title: "Notarization CI workflow 存在",
@@ -154,7 +169,54 @@ add_check(checks,
   findings << "  release.yml dry run 仍可能创建 GitHub Release" unless content.include?("github.event.inputs.dry_run != 'true'")
 end
 
-# ---- Gate 6: pbxproj 结构完整 (括号平衡) ----
+# ---- Gate 7: release workflow input safety ----
+add_check(checks,
+  id: "C9-release-input-safety",
+  title: "release.yml validates release inputs before shell use",
+  why: "Tag 名和 workflow_dispatch 输入属于不可信 CI 数据；直接嵌入 shell 会在持有 Apple 凭据的步骤形成命令注入边界",
+  fix: "dry_run 使用 boolean input；先用 env 接收并验证 tag，再只使用 release_input 的安全 artifact_name 输出"
+) do
+  if !GITHUB_WORKFLOW.exist?
+    next
+  end
+  content = GITHUB_WORKFLOW.read
+  run_blocks = content.scan(/^[ \t]*run:\s*\|\s*\n((?:^[ \t]{10,}.*\n?)*)/).flatten
+  unsafe_expressions = ["${{ github.ref_name }}", "${{ github.event.inputs.dry_run }}"]
+
+  findings << "  release.yml dry_run 未声明为 boolean input" unless content.match?(/dry_run:\s*\n(?:[ \t]+.*\n)*?[ \t]+type:\s*boolean/)
+  findings << "  release.yml 缺少 release input 验证步骤" unless content.include?("id: release_input") && content.include?("RELEASE_REF_NAME: ${{ github.ref_name }}")
+  findings << "  release.yml 缺少严格 release tag 格式验证" unless content.include?("^v[0-9]+(\\.[0-9]+){2}")
+  findings << "  release.yml 未要求分支手动发布启用 dry_run" unless content.include?("Manual releases from a branch must enable dry_run")
+  findings << "  release.yml 未使用已验证的 artifact_name 输出" unless content.include?("RELEASE_ARTIFACT_NAME: ${{ steps.release_input.outputs.artifact_name }}")
+  unsafe_expressions.each do |expression|
+    findings << "  release.yml 将 #{expression} 直接嵌入 run shell" if run_blocks.any? { |block| block.include?(expression) }
+  end
+end
+
+# ---- Gate 8: third-party Actions must be immutable in the release path ----
+add_check(checks,
+  id: "C10-release-action-pinning",
+  title: "Release workflow pins third-party Actions and scopes write token",
+  why: "可变 action tag 可被上游重指向；全局 contents: write 会让构建与公证阶段不必要地持有写 token",
+  fix: "所有 uses: 固定为完整 commit SHA；release job 保持 contents: read，仅 publish-release job 拥有 contents: write"
+) do
+  if !GITHUB_WORKFLOW.exist?
+    next
+  end
+  content = GITHUB_WORKFLOW.read
+  action_refs = content.scan(/^\s*uses:\s*([^\s#]+)/).flatten
+  action_refs.each do |reference|
+    findings << "  release.yml action 未固定完整 SHA: #{reference}" unless reference.match?(/@[0-9a-f]{40}\z/)
+  end
+  findings << "  release.yml 顶层权限未收敛为 contents: read" unless content.match?(/^permissions:\s*\n\s+contents:\s+read\s*$/)
+  publish_job = content[/^  publish-release:\n.*?(?=^  \S|\z)/m]
+  unless publish_job&.include?("contents: write") && publish_job.include?("softprops/action-gh-release@")
+    findings << "  release.yml 未将 GitHub Release 写权限隔离到 publish-release job"
+  end
+  findings << "  publish-release 未通过 job output 使用已验证的 artifact_name" unless publish_job&.include?("needs.release.outputs.artifact_name")
+end
+
+# ---- Gate 8: pbxproj 结构完整 (括号平衡) ----
 add_check(checks,
   id: "pbxproj-structure",
   title: "pbxproj 括号平衡 (手编不会破坏结构)",
@@ -191,7 +253,7 @@ add_check(checks,
   end
 end
 
-# ---- Gate 8: SwiftUI builder body items 计数 ≤ 10 (C6 候选 — V-9 实施) ----
+# ---- Gate 9: SwiftUI builder body items 计数 ≤ 10 (C6 候选 — V-9 实施) ----
 add_check(checks,
   id: "C6-swiftui-view-complexity",
   title: "SwiftUI View 复杂度检查 (@ToolbarContentBuilder / @ViewBuilder body items ≤ 10 + View 表达式 chained modifier ≤ 25)",

@@ -36,6 +36,8 @@ xcuserdata/
 # Build artifacts
 *.dSYM.zip
 *.dSYM
+__pycache__/
+*.py[cod]
 
 # Swift Package Manager
 .build/

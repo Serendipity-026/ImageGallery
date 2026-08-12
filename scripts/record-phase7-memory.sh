@@ -19,7 +19,9 @@ case "$TRACE_LABEL" in
 esac
 
 PROJECT_ROOT="${0:A:h:h}"
-DERIVED_DATA="/private/tmp/ImageGallery-Phase7-Release"
+source "${0:A:h}/phase7-runtime.sh"
+phase7_prepare_artifacts_directory
+DERIVED_DATA="$PHASE7_ARTIFACTS_DIR/DerivedData"
 APP="$DERIVED_DATA/Build/Products/Release/ImageGallery.app"
 BINARY="$APP/Contents/MacOS/ImageGallery"
 BUNDLE_ID="com.iridescent.ImageGallery"
@@ -32,10 +34,11 @@ fi
 ROOT="$BASE/$RUN_ID"
 SUITE="$BUNDLE_ID.Performance.np701.$COUNT.seed701"
 METRICS="$ROOT/Metrics/$TRACE_LABEL-$COUNT-memory.json"
-TRACE_DIR="/private/tmp/ImageGallery-Phase7-Traces"
+TRACE_DIR="$PHASE7_ARTIFACTS_DIR/Traces"
 TRACE="$TRACE_DIR/$TRACE_LABEL-$COUNT-activity-monitor.trace"
 TOC="$TRACE_DIR/$TRACE_LABEL-$COUNT-activity-monitor-toc.xml"
 RSS_CSV="$TRACE_DIR/$TRACE_LABEL-$COUNT-rss-kib.csv"
+LOG="$PHASE7_ARTIFACTS_DIR/Logs/$COUNT-memory.log"
 
 if [[ ! -f "$ROOT/verification.json" ]]; then
   echo "Verified Phase 7 fixture not found: $ROOT"
@@ -52,7 +55,7 @@ if [[ "${PHASE7_SKIP_BUILD:-0}" != "1" ]]; then
     -derivedDataPath "$DERIVED_DATA"
 fi
 
-mkdir -p "$TRACE_DIR"
+mkdir -p "$TRACE_DIR" "${LOG:h}"
 rm -rf "$TRACE"
 rm -f "$TOC" "$RSS_CSV"
 rm -f "$METRICS"
@@ -62,7 +65,7 @@ env -i \
   USER="$USER" \
   LOGNAME="$USER" \
   PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
-  TMPDIR="${TMPDIR:-/private/tmp}" \
+  TMPDIR="$PHASE7_ARTIFACTS_DIR" \
   LANG="en_US.UTF-8" \
   IMAGEGALLERY_PERFORMANCE_FIXTURE=1 \
   "$BINARY" \
@@ -70,7 +73,7 @@ env -i \
   -performance-storage-root "$ROOT" \
   -performance-defaults-suite "$SUITE" \
   -performance-metrics-file "$METRICS" \
-  >"/private/tmp/ImageGallery-Phase7-$COUNT-memory.log" 2>&1 &
+  >"$LOG" 2>&1 &
 APP_PID=$!
 TRACE_PID=""
 RSS_PID=""
@@ -120,7 +123,7 @@ env -i \
   USER="$USER" \
   LOGNAME="$USER" \
   PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
-  TMPDIR="${TMPDIR:-/private/tmp}" \
+  TMPDIR="$PHASE7_ARTIFACTS_DIR" \
   LANG="en_US.UTF-8" \
   xcrun xctrace record --quiet --no-prompt \
   --template 'Activity Monitor' \
@@ -151,8 +154,11 @@ if [[ ! -f "$METRICS" ]]; then
   echo "Aggregate performance metrics were not flushed: $METRICS"
   exit 7
 fi
+phase7_require_regular_file "$METRICS"
+phase7_require_regular_file "$RSS_CSV"
 
 xcrun xctrace export --input "$TRACE" --toc --output "$TOC"
+phase7_require_regular_file "$TOC"
 if ! rg -q 'schema="activity-monitor' "$TOC"; then
   echo "Trace is missing an Activity Monitor table: $TRACE"
   exit 5
@@ -165,3 +171,4 @@ fi
 echo "Recorded Phase 7 Activity Monitor trace: $TRACE"
 echo "Recorded resident-memory samples: $RSS_CSV"
 echo "Recorded aggregate metrics: $METRICS"
+phase7_print_artifacts_directory
