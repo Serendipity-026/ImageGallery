@@ -1,0 +1,524 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "DE9F0CDB-9816-4CA9-A635-F8076439C300.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "np905-duplicate-review_0_3B7D6C93-088E-46BE-B06A-3C8910302D01.png",
+        "timestamp" : 1785564340.595
+      }
+    ],
+    "testIdentifier" : "DuplicateReviewUITest/test_reviewChooseKeeperAndMoveOtherCopiesToRecentlyDeleted()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/DuplicateReviewUITest/test_reviewChooseKeeperAndMoveOtherCopiesToRecentlyDeleted"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "C39C87B8-0841-4233-8D3D-BCB12374F287.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.iridescent_0_A9BF31B2-7125-4449-A53C-7A2AE7C2AF21.ImageGallery",
+        "timestamp" : 1785564564.49
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "96C4C978-5416-4051-9436-E3936A9C8051",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-08-01 at 02.09.24 下午",
+        "timestamp" : 1785564564.49
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "9E6BEF31-6B66-4165-966E-60660D0D71B1.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"调整日期与时间…\" MenuItem`_0_C745C3C2-D62B-4DC4-816F-27BAC27B997A.txt",
+        "timestamp" : 1785564564.362
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "3005B123-53FB-4266-A193-860DE3FE4CDC.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"调整日期与时间…\" MenuItem`_0_24610D14-DB1B-4B35-A5A5-AA76A08EF1D7.txt",
+        "timestamp" : 1785564563.385
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "BE19F793-1B78-441C-8BDA-533E363D6E38.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"调整日期与时间…\" MenuItem`_0_3C87E11A-07E0-425A-83EE-4D9473BD2F47.txt",
+        "timestamp" : 1785564562.392
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "EE478B66-7B90-495C-A615-51E662E69420",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.09.21 下午",
+        "timestamp" : 1785564561.283
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "DBD9175C-37FC-4C5F-9330-6BF8E0B51B7A.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-08-01 at 02.09.18 下午.mp4",
+        "timestamp" : 1785564558.67
+      }
+    ],
+    "testIdentifier" : "ImportTest/test_batchCaptureDateEditorIsAvailableFromPhotoContextMenu()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/ImportTest/test_batchCaptureDateEditorIsAvailableFromPhotoContextMenu"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "E62B6AB9-3466-4266-9990-FD9C53D35C09",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-08-01 at 02.09.35 下午",
+        "timestamp" : 1785564575.416
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "3565D36F-81E2-4217-86E7-A96D67AF6921",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.09.35 下午",
+        "timestamp" : 1785564575.799
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "2B83FAD2-ABFC-48C7-98BF-D0D5268FF246",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-08-01 at 02.09.34 下午",
+        "timestamp" : 1785564574.949
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "05BD1889-79B0-42FF-9FF6-FFEB90769EEE",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.09.35 下午",
+        "timestamp" : 1785564575.315
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "9010FAE7-D887-4B99-992C-E818E4D05ED7",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-08-01 at 02.09.34 下午",
+        "timestamp" : 1785564574.856
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "A93647EF-CEDE-493E-A68B-62E12A24FBB6",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.09.34 下午",
+        "timestamp" : 1785564574.871
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "D18109CA-0CEA-482A-8F95-E4F8608973CE.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.iridescent_0_BB6C98A3-467F-41A8-B175-8BD0B5BB9F1F.ImageGallery",
+        "timestamp" : 1785564574.817
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "6E0C41D8-3EF0-49DF-B413-A83E82604F22",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-08-01 at 02.09.34 下午",
+        "timestamp" : 1785564574.817
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "24BA2791-3156-4584-B146-7F69EB3ECF84.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"打开\" MenuItem`_0_C6EE22C9-5F1F-4E4D-81E5-642BD429F1B5.txt",
+        "timestamp" : 1785564574.684
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "AF8448BF-9350-4A08-8743-3AC11CD1230B.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"打开\" MenuItem`_0_981B7A18-5471-451A-A3E8-F8B06DD82ECE.txt",
+        "timestamp" : 1785564573.724
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "F5B7F253-25C3-460C-994D-36D3C5C0A6BA",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.09.32 下午",
+        "timestamp" : 1785564572.601
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "F8DD9DD5-0539-4599-AD08-D70B25E94C66.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-08-01 at 02.09.30 下午.mp4",
+        "timestamp" : 1785564570.028
+      }
+    ],
+    "testIdentifier" : "ImportTest/test_photoContextMenuExposesSharedActionsAndFavoriteState()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/ImportTest/test_photoContextMenuExposesSharedActionsAndFavoriteState"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "AD466694-E16D-42FC-8898-67D777A506C8.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "np904-library-health_0_0B61B908-6EC9-49BB-89DE-C7E99664BD86.png",
+        "timestamp" : 1785564605.036
+      }
+    ],
+    "testIdentifier" : "LibraryBackupSettingsUITest/test_libraryHealthCheckPresentsReadOnlyScanFlow()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/LibraryBackupSettingsUITest/test_libraryHealthCheckPresentsReadOnlyScanFlow"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "091485FE-8D01-4CCA-B1F6-FE424A611C09.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "03-settings-viewing-p1_0_8C6BEA27-783A-4775-8DBD-9D384047BFFF.png",
+        "timestamp" : 1785564616.301
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "4B9B5934-6345-4AEB-A47E-F381E8E097BF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "02-settings-library-p1_0_52AAC9B0-C0E0-4082-B54F-E59111DB0D7D.png",
+        "timestamp" : 1785564614.419
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "B6341DBA-751D-420A-9361-A3F49AC040AC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01-settings-general-p1_0_A92BCC7C-D6D3-4409-9E27-44D92BC97AEB.png",
+        "timestamp" : 1785564612.789
+      }
+    ],
+    "testIdentifier" : "LibraryBackupSettingsUITest/test_settingsInformationArchitectureKeepsEachTabFocused()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/LibraryBackupSettingsUITest/test_settingsInformationArchitectureKeepsEachTabFocused"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "F5BB05B1-134B-49A0-A2C0-F123C926E644.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.iridescent_0_9D675AFA-F2BA-4279-9ACD-2F5BE5A2BC15.ImageGallery",
+        "timestamp" : 1785564692.756
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "C95DE0F9-2401-493B-BF89-5E3D36D03658",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-08-01 at 02.11.32 下午",
+        "timestamp" : 1785564692.756
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "47FA3435-14C8-45AF-BEAD-AE33C7DF8E46.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"加入相簿\" MenuItem`_0_75AC858C-EEB3-4516-BB85-DBEA20EB3494.txt",
+        "timestamp" : 1785564692.623
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "C85565CB-C12B-439C-8092-2D722B28F8D2.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"加入相簿\" MenuItem`_0_24D5B65F-3B4D-4326-B60F-357949BDB79B.txt",
+        "timestamp" : 1785564691.635
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "B36CE9F9-0147-4A6E-BE70-47ED83F31C95.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"加入相簿\" MenuItem`_0_B31CAA70-5666-497B-9637-A9BF6AD791FB.txt",
+        "timestamp" : 1785564690.646
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "EB9E6C2C-7F34-48A9-AD19-4B2AD56887A7",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.29 下午",
+        "timestamp" : 1785564689.54
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "4C99E0D6-E840-42FF-8E72-902E33A9B18A",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.27 下午",
+        "timestamp" : 1785564687.878
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "324A6E2E-D3D9-490E-A06D-ECABAC19995D",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.26 下午",
+        "timestamp" : 1785564686.268
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "4E8581CE-A52F-4569-9CCA-69D35AE75462",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.25 下午",
+        "timestamp" : 1785564685.804
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "52629D0C-A4F5-457C-A69B-F785A2F29E48",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.23 下午",
+        "timestamp" : 1785564683.174
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "9C9B4E90-5E90-4451-9818-ADDF609C3EB4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.22 下午",
+        "timestamp" : 1785564682.427
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "FD481166-8440-4077-BFA4-1EF4F769B2ED",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.20 下午",
+        "timestamp" : 1785564680.846
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "DC8B267B-1E81-4832-BCD1-3D7ACC2B7813",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.20 下午",
+        "timestamp" : 1785564680.39
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "FCC16E1D-3507-4638-87CB-6CD75E7CFEA8",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.19 下午",
+        "timestamp" : 1785564679.944
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "4DF36C10-DADC-4F48-8FDD-48575AE21872",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.17 下午",
+        "timestamp" : 1785564677.291
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "E64E2F24-671B-404C-AF16-2ED8A5256B70",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.16 下午",
+        "timestamp" : 1785564676.529
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "B7588419-9AD1-4FFC-8C58-C185087E09AB",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-08-01 at 02.11.15 下午",
+        "timestamp" : 1785564675.036
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "F2AAF93E-50C0-409F-862E-439C1770BC4F.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-08-01 at 02.11.12 下午.mp4",
+        "timestamp" : 1785564672.437
+      }
+    ],
+    "testIdentifier" : "MultiAlbumUITest/test_photoCanBeAddedToTwoAlbumsAndRemainVisibleInBoth()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/MultiAlbumUITest/test_photoCanBeAddedToTwoAlbumsAndRemainVisibleInBoth"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "157F3380-501B-49B2-B859-21429D60B099.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "10-reduce-motion_0_CFA4DB3A-EFEF-4C30-B8C0-D98C3AA40010.png",
+        "timestamp" : 1785564788.767
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "4EB1E6D5-13EE-431B-93E3-69FC310A43C5.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "09-increase-contrast_0_B921A699-9F42-4AB6-8C7C-0DF03B656C0F.png",
+        "timestamp" : 1785564780.642
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "431B2F33-AA1F-46C0-96E7-508CD94DB5EA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "08-dark-aqua_0_D6066057-9AE0-4813-A5AE-7FC6F65C1E1C.png",
+        "timestamp" : 1785564774.635
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "6F15B402-E8E2-4F63-8250-6848295E113C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "07-aqua_0_497BE77B-9E9C-41BB-B8BF-64BFE175C24A.png",
+        "timestamp" : 1785564770.291
+      }
+    ],
+    "testIdentifier" : "Phase6AppearanceBaselineTest/test_captureAppearanceAndAccessibilityMatrix()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/Phase6AppearanceBaselineTest/test_captureAppearanceAndAccessibilityMatrix"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "7E1481B2-95D5-47A2-A6E9-D56AA3589565.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "04-viewer-inspector_0_1DCC8E92-B7A0-4D89-BAEE-1089462DFC4B.png",
+        "timestamp" : 1785564996.98
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "5DF9EC06-1213-4CAD-9792-FA55DDC0225B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "03-viewer_0_F45B46AA-382A-4224-90DA-7B3BE3E9A2F5.png",
+        "timestamp" : 1785564994.036
+      }
+    ],
+    "testIdentifier" : "ViewerVisualBaselineScreenshotTest/test_captureViewerBaselineMatrix()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/ViewerVisualBaselineScreenshotTest/test_captureViewerBaselineMatrix"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "08CEEEDC-CDC9-4D33-A7A8-77C36F42623A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "06-recently-deleted_0_7DCB5F28-778D-447A-B916-6C664111B2B3.png",
+        "timestamp" : 1785565009.459
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "B59F5726-AB9A-4E11-BCF5-E60507F2E6DE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "05-settings_0_CF048303-114A-4DF0-B9E6-8F257639B38E.png",
+        "timestamp" : 1785565005.536
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "2F47D596-69B3-4C56-AB1B-5E322869418F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "02-library-selection_0_2576064B-7878-4E24-9169-3EC7E8718FF7.png",
+        "timestamp" : 1785565002.137
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "00008132-001C51220E53801C",
+        "deviceName" : "My Mac",
+        "exportedFileName" : "3D6E778F-FF68-4CBE-8BDC-DC131B2EE576.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "01-library-default_0_44E192E3-75DD-411C-BE5F-0290FCA82D69.png",
+        "timestamp" : 1785565001.486
+      }
+    ],
+    "testIdentifier" : "VisualBaselineScreenshotTest/test_capturePhase6BaselineMatrix()",
+    "testIdentifierURL" : "test://com.apple.xcode/ImageGallery/ImageGalleryUITests/VisualBaselineScreenshotTest/test_capturePhase6BaselineMatrix"
+  }
+]

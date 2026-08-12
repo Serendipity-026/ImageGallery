@@ -1,0 +1,1105 @@
+{
+  "documentType": "codex-security.findings",
+  "findings": [
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "Files with an allowed extension remain importable even when ImageIO rejects their contents.",
+        "decision": "reportable",
+        "impact": "low",
+        "likelihood": "low",
+        "reachability": "A local user or AppleScript caller selects a renamed or malformed file with an allowed extension; it is copied and persisted, causing durable invalid-library state and repeated parser exposure.",
+        "severity": "low",
+        "severity_rationale": "A direct source trace shows ImageIO rejection is logged but does not stop insertion."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "A direct source trace shows ImageIO rejection is logged but does not stop insertion."
+      },
+      "extensions": {
+        "candidateId": "candidate-3a29ce39040ef340"
+      },
+      "findingId": "csf_f7b3de045a5760461a122125",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:a327e7a048d2931a54493e9ced84aa4f42341fae368ebd5683ff0a814acb908e"
+      },
+      "identity": {
+        "anchor": "image-import-content-gate",
+        "instance": "import-extension-only-content-validation"
+      },
+      "locations": [
+        {
+          "endLine": 45,
+          "path": "ImageGallery/Features/Import/Core/ImageImporter+Collect.swift",
+          "role": "source",
+          "startLine": 26
+        },
+        {
+          "endLine": 103,
+          "path": "ImageGallery/Features/Import/Core/ImageImporter+Import.swift",
+          "role": "root_control",
+          "startLine": 101
+        },
+        {
+          "endLine": 286,
+          "path": "ImageGallery/Features/Import/Core/ImageImporter+Import.swift",
+          "role": "sink",
+          "startLine": 247
+        },
+        {
+          "endLine": 132,
+          "path": "ImageGallery/Features/Import/Core/ImageImporter+Import.swift",
+          "role": "evidence",
+          "startLine": 122
+        }
+      ],
+      "occurrenceId": "occ_230c9d679609385dbeb78eae",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Create one ImageIO-backed content validator and reject unsupported or undecodable inputs before copying, hashing, metadata work, or SwiftData insertion.",
+      "ruleId": "input-validation.image-import",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "low",
+        "rationale": "A direct source trace shows ImageIO rejection is logged but does not stop insertion."
+      },
+      "summary": "Files with an allowed extension remain importable even when ImageIO rejects their contents.",
+      "taxonomy": {
+        "category": "input-validation",
+        "cwe": [
+          "CWE-20"
+        ]
+      },
+      "title": "Image imports persist files that ImageIO cannot decode",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "A direct source trace shows ImageIO rejection is logged but does not stop insertion.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "Collection and preparation accept files by path extension. CGImageSourceCreateWithURL failure only logs and leaves dimensions at zero; the copied file is still hashed, inserted as a Photo, and committed. A renamed non-image or malformed image therefore crosses the managed-library trust boundary without the magic-byte/ImageIO acceptance gate required by SECURITY.md, and is later offered repeatedly to ImageIO preview/metadata paths."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "Missing-original relinking copies and catalogs any selected file without verifying that its contents are an image.",
+        "decision": "reportable",
+        "impact": "low",
+        "likelihood": "low",
+        "reachability": "A user selecting a deceptive replacement file can persist non-image content as the managed original for an existing record.",
+        "severity": "low",
+        "severity_rationale": "The relink path copies and commits the selected file without invoking any image-content validator."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "The relink path copies and commits the selected file without invoking any image-content validator."
+      },
+      "extensions": {
+        "candidateId": "candidate-8a463e12c8d1d640"
+      },
+      "findingId": "csf_ee191f5c510b571d09b56068",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:407f0b60aa8ef9ae92965a58fbe5f228f38e9700db08a46e1649f62f86416621"
+      },
+      "identity": {
+        "anchor": "image-relink-content-gate",
+        "instance": "relink-missing-original-without-image-validation"
+      },
+      "locations": [
+        {
+          "endLine": 25,
+          "path": "ImageGallery/Presentation/ViewModels/Content/ContentViewModel+FileRelinking.swift",
+          "role": "entrypoint",
+          "startLine": 14
+        },
+        {
+          "endLine": 22,
+          "path": "ImageGallery/Presentation/ViewModels/Content/ContentViewModel+FileRelinking.swift",
+          "role": "source",
+          "startLine": 22
+        },
+        {
+          "endLine": 54,
+          "path": "ImageGallery/Presentation/ViewModels/Content/ContentViewModel+FileRelinking.swift",
+          "role": "root_control",
+          "startLine": 29
+        },
+        {
+          "endLine": 85,
+          "path": "ImageGallery/Services/PhotoStorage.swift",
+          "role": "sink",
+          "startLine": 71
+        }
+      ],
+      "occurrenceId": "occ_afb89b3c04054a62d27a70b2",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Apply the same ImageIO-backed allowlist used by import before a replacement is copied or committed, and restrict the open panel to supported image types.",
+      "ruleId": "input-validation.image-relink",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "low",
+        "rationale": "The relink path copies and commits the selected file without invoking any image-content validator."
+      },
+      "summary": "Missing-original relinking copies and catalogs any selected file without verifying that its contents are an image.",
+      "taxonomy": {
+        "category": "input-validation",
+        "cwe": [
+          "CWE-20"
+        ]
+      },
+      "title": "Missing-original relinking accepts arbitrary file contents",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "The relink path copies and commits the selected file without invoking any image-content validator.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "The relink panel has no allowedContentTypes restriction, and the selected URL is copied directly into managed Photos storage before Photo.fileURL and Photo.filename are committed. This path does not call ImageIO, compare a detected type with an allowlist, or reject a failed decode. A renamed non-image or malformed image therefore enters the library through relinking even if the primary import path is later hardened."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "Startup deletion recovery constrains the staged path but not the restored destination path.",
+        "decision": "reportable",
+        "impact": "medium",
+        "likelihood": "low",
+        "reachability": "A crafted, explicitly restored backup supplies a consistent V4 store, journal and staged payload; startup can move that payload to an absent writable path in the app sandbox.",
+        "severity": "medium",
+        "severity_rationale": "Decoded journal data controls the restore destination; only the staged source is confined to PendingDeletion."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "Decoded journal data controls the restore destination; only the staged source is confined to PendingDeletion."
+      },
+      "extensions": {
+        "candidateId": "candidate-177a94625f274a0f"
+      },
+      "findingId": "csf_011556dafb7989729dc439dc",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:8a936bdd06256cb48d6b21425c4e2a8278cd7503f6554bc52ef4081eef300048"
+      },
+      "identity": {
+        "anchor": "deletion-recovery-destination-containment",
+        "instance": "restored-deletion-journal-arbitrary-restore"
+      },
+      "locations": [
+        {
+          "endLine": 48,
+          "path": "ImageGallery/App/StartupMaintenanceService.swift",
+          "role": "entrypoint",
+          "startLine": 45
+        },
+        {
+          "endLine": 127,
+          "path": "ImageGallery/Services/FileOperationRecoveryJournal.swift",
+          "role": "source",
+          "startLine": 116
+        },
+        {
+          "endLine": 200,
+          "path": "ImageGallery/Services/FileOperationRecoveryJournal.swift",
+          "role": "root_control",
+          "startLine": 172
+        },
+        {
+          "endLine": 127,
+          "path": "ImageGallery/Services/PhotoStorage.swift",
+          "role": "sink",
+          "startLine": 125
+        }
+      ],
+      "occurrenceId": "occ_bfc059123716b4fb83c4b4ba",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Canonicalize every journal path and require staged paths under PendingDeletion and original destinations under the managed Photos root before performing recovery.",
+      "ruleId": "path-confinement.deletion-recovery",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "medium",
+        "rationale": "Decoded journal data controls the restore destination; only the staged source is confined to PendingDeletion."
+      },
+      "summary": "Startup deletion recovery constrains the staged path but not the restored destination path.",
+      "taxonomy": {
+        "category": "path-traversal",
+        "cwe": [
+          "CWE-22",
+          "CWE-73"
+        ]
+      },
+      "title": "Deletion recovery trusts an unconfined journal destination",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "Decoded journal data controls the restore destination; only the staged source is confined to PendingDeletion.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "Permanent-deletion recovery verifies only that stagedURL is directly under PendingDeletion. originalURL comes from decoded journal data and is compared with a restored Photo record, but is never required to be under Photos. When the staged file exists and the attacker-chosen original path does not, startup moves the staged payload to that arbitrary app-accessible path."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "Permanent deletion trusts restored Photo.fileURL values without requiring managed-library containment.",
+        "decision": "reportable",
+        "impact": "medium",
+        "likelihood": "low",
+        "reachability": "After explicitly restoring a crafted backup, retention cleanup or user-confirmed permanent deletion can move and remove an app-accessible sentinel outside Photos.",
+        "severity": "medium",
+        "severity_rationale": "The destructive transaction uses restored Photo.fileURL directly and PhotoStorage performs no managed-root containment check."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "The destructive transaction uses restored Photo.fileURL directly and PhotoStorage performs no managed-root containment check."
+      },
+      "extensions": {
+        "candidateId": "candidate-d14ab18f154d9ca5"
+      },
+      "findingId": "csf_4f6546264222f18935d70db2",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:df995fb622d7f29d6dc6c915e9d49336e7239208e5095e63ef09ec4b262202c7"
+      },
+      "identity": {
+        "anchor": "permanent-delete-managed-root",
+        "instance": "restored-photo-url-permanent-delete"
+      },
+      "locations": [
+        {
+          "endLine": 66,
+          "path": "ImageGallery/Services/LibraryRestoreCoordinator.swift",
+          "role": "entrypoint/wrapper",
+          "startLine": 36
+        },
+        {
+          "endLine": 159,
+          "path": "ImageGallery/Services/RecycleBinService.swift",
+          "role": "root_control",
+          "startLine": 130
+        },
+        {
+          "endLine": 130,
+          "path": "ImageGallery/Services/PhotoStorage.swift",
+          "role": "sink",
+          "startLine": 115
+        }
+      ],
+      "occurrenceId": "occ_d19af06fe37541ef83d15711",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Centralize a no-symlink managed-file invariant in PhotoStorage and refuse destructive operations unless the canonical source is a regular file directly under the managed Photos root.",
+      "ruleId": "path-confinement.permanent-delete",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "medium",
+        "rationale": "The destructive transaction uses restored Photo.fileURL directly and PhotoStorage performs no managed-root containment check."
+      },
+      "summary": "Permanent deletion trusts restored Photo.fileURL values without requiring managed-library containment.",
+      "taxonomy": {
+        "category": "path-traversal",
+        "cwe": [
+          "CWE-22",
+          "CWE-73"
+        ]
+      },
+      "title": "Permanent deletion trusts restored photo paths outside managed storage",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "The destructive transaction uses restored Photo.fileURL directly and PhotoStorage performs no managed-root containment check.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "A restored SwiftData store can supply Photo.fileURL. purgeAll creates staging entries directly from each stored URL and PhotoStorage moves that source into PendingDeletion, then removes the staged file after the database save. Neither RecycleBinService nor PhotoStorage requires the original URL to be a regular file directly under photosDirectory. A crafted backup can therefore point a trashed Photo at another app-accessible file and cause empty-trash or retention purge to move and delete it."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "Startup rename recovery accepts arbitrary same-directory paths from a restored journal.",
+        "decision": "reportable",
+        "impact": "medium",
+        "likelihood": "low",
+        "reachability": "A crafted restored store and journal can cause launch-time movement between two app-writable sibling paths outside Photos.",
+        "severity": "medium",
+        "severity_rationale": "The startup path accepts decoded journal paths after only a sibling-directory comparison."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "The startup path accepts decoded journal paths after only a sibling-directory comparison."
+      },
+      "extensions": {
+        "candidateId": "candidate-3ea0ed2b974a3d0a"
+      },
+      "findingId": "csf_11fc8bc8fbe5c9d2bc5a7766",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:325f7e81a62cef9b230ce5b43c7ff40a18925e15d737b9349797a3dd71d1a230"
+      },
+      "identity": {
+        "anchor": "rename-recovery-managed-root",
+        "instance": "restored-rename-journal-sibling-move"
+      },
+      "locations": [
+        {
+          "endLine": 48,
+          "path": "ImageGallery/App/StartupMaintenanceService.swift",
+          "role": "entrypoint",
+          "startLine": 45
+        },
+        {
+          "endLine": 127,
+          "path": "ImageGallery/Services/FileOperationRecoveryJournal.swift",
+          "role": "source",
+          "startLine": 116
+        },
+        {
+          "endLine": 227,
+          "path": "ImageGallery/Services/FileOperationRecoveryJournal.swift",
+          "role": "root_control",
+          "startLine": 219
+        },
+        {
+          "endLine": 164,
+          "path": "ImageGallery/Services/FileOperationRecoveryJournal.swift",
+          "role": "sink",
+          "startLine": 143
+        }
+      ],
+      "occurrenceId": "occ_b2a491dcf64819cdc99f36c7",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Require both canonical rename paths to remain under the managed Photos root, reject symbolic-link components, and quarantine invalid restored journals.",
+      "ruleId": "path-confinement.rename-recovery",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "medium",
+        "rationale": "The startup path accepts decoded journal paths after only a sibling-directory comparison."
+      },
+      "summary": "Startup rename recovery accepts arbitrary same-directory paths from a restored journal.",
+      "taxonomy": {
+        "category": "path-traversal",
+        "cwe": [
+          "CWE-22",
+          "CWE-73"
+        ]
+      },
+      "title": "Rename recovery accepts sibling paths outside managed storage",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "The startup path accepts decoded journal paths after only a sibling-directory comparison.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "Startup decodes every JSON journal under the restored FileOperations directory. The only rename path guard checks that source and destination are siblings; it does not require either path to be below PhotoStorage.photosDirectory. If the restored Photo record matches the attacker-authored source path and only the destination exists, recovery moves destination to source automatically during launch."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "Backup verification has no manifest or entry-count bounds before whole-file decoding and full-tree enumeration.",
+        "decision": "reportable",
+        "impact": "low",
+        "likelihood": "medium",
+        "reachability": "A user who selects a malicious backup can be forced into excessive memory and I/O work before the package is rejected.",
+        "severity": "low",
+        "severity_rationale": "The verifier materializes and decodes the complete manifest and enumerates/hashes the complete payload without policy bounds."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "The verifier materializes and decodes the complete manifest and enumerates/hashes the complete payload without policy bounds."
+      },
+      "extensions": {
+        "candidateId": "candidate-1cd922fbe360fd0d"
+      },
+      "findingId": "csf_59195a87c7ff77b884f0b001",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:9d3ec3e731e02647803a5ae30b0edb939922fbc35a194bc797d0a605d969ca85"
+      },
+      "identity": {
+        "anchor": "backup-verification-resource-bounds",
+        "instance": "backup-verification-unbounded-work"
+      },
+      "locations": [
+        {
+          "endLine": 25,
+          "path": "ImageGallery/Services/LibraryRestoreCoordinator.swift",
+          "role": "entrypoint",
+          "startLine": 22
+        },
+        {
+          "endLine": 170,
+          "path": "ImageGallery/Services/LibraryBackupService.swift",
+          "role": "root_control",
+          "startLine": 136
+        },
+        {
+          "endLine": 224,
+          "path": "ImageGallery/Services/LibraryBackupService.swift",
+          "role": "sink",
+          "startLine": 214
+        }
+      ],
+      "occurrenceId": "occ_cbc31eb4ca7e71fd2d317e18",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Enforce versioned limits for manifest bytes, entry count, total bytes, depth and per-file size before decoding or hashing, and stream large work off the main actor.",
+      "ruleId": "resource-exhaustion.backup-verification",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "low",
+        "rationale": "The verifier materializes and decodes the complete manifest and enumerates/hashes the complete payload without policy bounds."
+      },
+      "summary": "Backup verification has no manifest or entry-count bounds before whole-file decoding and full-tree enumeration.",
+      "taxonomy": {
+        "category": "resource-exhaustion",
+        "cwe": [
+          "CWE-400"
+        ]
+      },
+      "title": "Backup verification has no manifest or workload limits",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "The verifier materializes and decodes the complete manifest and enumerates/hashes the complete payload without policy bounds.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "verifyPackage first materializes manifest.json with Data(contentsOf:) and decodes an unbounded files array, then recursively enumerates every payload file and hashes every listed entry. The format has no maximum manifest size, file count, total byte count, depth, or per-file size. A user-selected malicious backup can force excessive memory, filesystem traversal, and hashing before rejection."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "Unified logging publishes full file paths, search text, and crash reasons as public data.",
+        "decision": "reportable",
+        "impact": "low",
+        "likelihood": "medium",
+        "reachability": "Local principals or support workflows able to read unified logs can observe user-identifying paths and queries that should have remained redacted.",
+        "severity": "low",
+        "severity_rationale": "Multiple production log calls explicitly mark full paths, search terms and exception content public."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "Multiple production log calls explicitly mark full paths, search terms and exception content public."
+      },
+      "extensions": {
+        "candidateId": "candidate-7304096b979da8c3"
+      },
+      "findingId": "csf_2bce6b38ca33119f653c2b82",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:8dc6a2b36dcdb850238f32ec9c1df92cf13dea7e567e4b5c8c8173b32f4dbcdd"
+      },
+      "identity": {
+        "anchor": "unified-log-user-data-privacy",
+        "instance": "public-unified-log-user-content"
+      },
+      "locations": [
+        {
+          "endLine": 39,
+          "path": "ImageGallery/Features/Import/Core/ImageImporter+Import.swift",
+          "role": "source",
+          "startLine": 35
+        },
+        {
+          "endLine": 86,
+          "path": "ImageGallery/Core/Cache/ImageLoader.swift",
+          "role": "sink",
+          "startLine": 67
+        },
+        {
+          "endLine": 132,
+          "path": "ImageGallery/Features/Import/Core/ImageImporter+Import.swift",
+          "role": "sink",
+          "startLine": 129
+        },
+        {
+          "endLine": 43,
+          "path": "ImageGallery/Services/AppleScript/AppleScriptCommands+Search.swift",
+          "role": "sink",
+          "startLine": 30
+        },
+        {
+          "endLine": 77,
+          "path": "ImageGallery/Services/CrashReporter.swift",
+          "role": "sink",
+          "startLine": 54
+        },
+        {
+          "endLine": 42,
+          "path": "ImageGallery/Services/SecurityScopedBookmark.swift",
+          "role": "sink",
+          "startLine": 29
+        }
+      ],
+      "occurrenceId": "occ_6222c415833060ca4c9f5acb",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Mark user-derived values private, log stable identifiers or basenames only where necessary, and keep full diagnostics in an explicit user-exported support bundle.",
+      "ruleId": "sensitive-data.unified-logging",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "low",
+        "rationale": "Multiple production log calls explicitly mark full paths, search terms and exception content public."
+      },
+      "summary": "Unified logging publishes full file paths, search text, and crash reasons as public data.",
+      "taxonomy": {
+        "category": "sensitive-data-exposure",
+        "cwe": [
+          "CWE-532"
+        ]
+      },
+      "title": "Unified logs publish user paths, queries, and crash text",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "Multiple production log calls explicitly mark full paths, search terms and exception content public.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "Import and image-loading diagnostics mark complete source/destination paths public; bookmark creation logs the selected path public; AppleScript search logs the full query public; and CrashReporter mirrors the complete exception reason/body with %{public}@. These values can contain usernames, folder structure, personal search terms, or user-derived exception text and therefore bypass unified-log privacy redaction."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "Phase 7 recording scripts write predictable files under the shared /private/tmp namespace without preventing symbolic-link substitution.",
+        "decision": "reportable",
+        "impact": "low",
+        "likelihood": "low",
+        "reachability": "Another local account can pre-position a symlink before a developer runs an opt-in Phase 7 recorder, causing truncation of a file writable by that developer.",
+        "severity": "low",
+        "severity_rationale": "The developer scripts use deterministic shared-temporary paths and redirections without an owner-private directory or no-follow check."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "The developer scripts use deterministic shared-temporary paths and redirections without an owner-private directory or no-follow check."
+      },
+      "extensions": {
+        "candidateId": "candidate-8ecafe8479b27c99"
+      },
+      "findingId": "csf_a4e98590048e0d57b206e1c4",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:67adb72b640ea7a260783cb6c4077b0a6fdd9786f8f3287384e3abb43683b5e9"
+      },
+      "identity": {
+        "anchor": "phase7-private-temporary-directory",
+        "instance": "predictable-temp-path-phase7-recording-outputs"
+      },
+      "locations": [
+        {
+          "endLine": 40,
+          "path": "scripts/record-phase7-interaction.sh",
+          "role": "root_control",
+          "startLine": 40
+        },
+        {
+          "endLine": 27,
+          "path": "scripts/record-phase7-launch.sh",
+          "role": "root_control",
+          "startLine": 27
+        },
+        {
+          "endLine": 35,
+          "path": "scripts/record-phase7-memory.sh",
+          "role": "root_control",
+          "startLine": 35
+        },
+        {
+          "endLine": 78,
+          "path": "scripts/record-phase7-interaction.sh",
+          "role": "sink",
+          "startLine": 78
+        },
+        {
+          "endLine": 63,
+          "path": "scripts/record-phase7-launch.sh",
+          "role": "sink",
+          "startLine": 63
+        },
+        {
+          "endLine": 73,
+          "path": "scripts/record-phase7-memory.sh",
+          "role": "sink",
+          "startLine": 73
+        }
+      ],
+      "occurrenceId": "occ_5fe6ea48e5dddcb686f0df9e",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Create an owner-only temporary directory with mktemp -d, place all outputs below it, and validate regular-file ownership before reuse.",
+      "ruleId": "temp-file.predictable-performance-output",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "low",
+        "rationale": "The developer scripts use deterministic shared-temporary paths and redirections without an owner-private directory or no-follow check."
+      },
+      "summary": "Phase 7 recording scripts write predictable files under the shared /private/tmp namespace without preventing symbolic-link substitution.",
+      "taxonomy": {
+        "category": "insecure-temporary-file",
+        "cwe": [
+          "CWE-59"
+        ]
+      },
+      "title": "Performance scripts write predictable files in shared temporary storage",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "The developer scripts use deterministic shared-temporary paths and redirections without an owner-private directory or no-follow check.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "The scripts derive fixed trace/log names from allowlisted count and scenario values and then redirect app output or ask xctrace to open those paths. They do not create a caller-owned 0700 temporary directory, use an exclusive no-follow open, or verify the target is a regular file owned by the caller. Another local account can pre-create a matching symlink in /private/tmp so a developer running the script truncates or overwrites an arbitrary file writable by that developer."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "The shipped app disables hardened-runtime library validation for its entire process.",
+        "decision": "reportable",
+        "impact": "low",
+        "likelihood": "low",
+        "reachability": "A separate code-loading primitive and sandbox-writable library placement are still required, but the entitlement removes the hardened-runtime validation barrier process-wide.",
+        "severity": "low",
+        "severity_rationale": "The signed target disables library validation while the reviewed runtime has no plugin or external unsigned-library requirement."
+      },
+      "confidence": {
+        "level": "medium",
+        "rationale": "The signed target disables library validation while the reviewed runtime has no plugin or external unsigned-library requirement."
+      },
+      "extensions": {
+        "candidateId": "candidate-73008f863a30645f"
+      },
+      "findingId": "csf_b3499cbfcd88c462968426a0",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:34c21502cda28f388196e35e46f5d1204302777b0b01723f6d369f9dad08f3c5"
+      },
+      "identity": {
+        "anchor": "release-library-validation-entitlement",
+        "instance": "release-disable-library-validation"
+      },
+      "locations": [
+        {
+          "endLine": 14,
+          "path": "ImageGallery/ImageGallery.entitlements",
+          "role": "root_control",
+          "startLine": 5
+        },
+        {
+          "endLine": 446,
+          "path": "ImageGallery.xcodeproj/project.pbxproj",
+          "role": "evidence",
+          "startLine": 438
+        }
+      ],
+      "occurrenceId": "occ_68461ebf18c0252feda2e6a0",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Remove the entitlement and run signed AppleScript, launch, update and notarization smoke tests; retain it only with a documented runtime dependency and compensating controls.",
+      "ruleId": "hardening.library-validation",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "low",
+        "rationale": "The signed target disables library validation while the reviewed runtime has no plugin or external unsigned-library requirement."
+      },
+      "summary": "The shipped app disables hardened-runtime library validation for its entire process.",
+      "taxonomy": {
+        "category": "platform-hardening",
+        "cwe": [
+          "CWE-693"
+        ]
+      },
+      "title": "Release signing disables library validation without a demonstrated need",
+      "validation": {
+        "confidence": "medium",
+        "confidence_rationale": "The signed target disables library validation while the reviewed runtime has no plugin or external unsigned-library requirement.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "The target enables the app sandbox and hardened runtime but also grants com.apple.security.cs.disable-library-validation. The entitlement comment attributes this to the built-in AppleScript dictionary and NSScriptCommand classes, which are compiled into the app and do not themselves require loading unsigned third-party libraries. No plugin system or external runtime framework boundary was found in the reviewed project configuration, so the entitlement removes a platform code-integrity control without a demonstrated runtime requirement."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "A pushed tag name is interpolated directly into release shell commands, allowing shell substitution in a credential-bearing release job.",
+        "decision": "reportable",
+        "impact": "high",
+        "likelihood": "medium",
+        "reachability": "A collaborator able to push a matching crafted tag can execute shell syntax in the notarization job and access Apple credentials available to that step.",
+        "severity": "high",
+        "severity_rationale": "Static tracing reaches a secret-bearing shell step, and git check-ref-format accepted both command-substitution tag forms."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "Static tracing reaches a secret-bearing shell step, and git check-ref-format accepted both command-substitution tag forms."
+      },
+      "extensions": {
+        "candidateId": "candidate-462d867d7aa84263"
+      },
+      "findingId": "csf_5afdd19b4eeb12f3235aa589",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:98a13d413500363e0db283f099829fa6247991b509455969fa7f0c5ad260eaef"
+      },
+      "identity": {
+        "anchor": "release-tag-shell-boundary",
+        "instance": "github-actions-shell-injection-tag-ref-name"
+      },
+      "locations": [
+        {
+          "endLine": 16,
+          "path": ".github/workflows/release.yml",
+          "role": "entrypoint",
+          "startLine": 13
+        },
+        {
+          "endLine": 145,
+          "path": ".github/workflows/release.yml",
+          "role": "root_control",
+          "startLine": 145
+        },
+        {
+          "endLine": 150,
+          "path": ".github/workflows/release.yml",
+          "role": "sink",
+          "startLine": 145
+        },
+        {
+          "endLine": 127,
+          "path": ".github/workflows/release.yml",
+          "role": "concrete_implementation",
+          "startLine": 127
+        }
+      ],
+      "occurrenceId": "occ_ab09ebc17ccdbe9480559a13",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Pass github.ref_name through an environment variable, validate it against a strict release-version grammar, and use the validated value only as quoted data.",
+      "ruleId": "command-injection.release-tag",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "high",
+        "rationale": "Static tracing reaches a secret-bearing shell step, and git check-ref-format accepted both command-substitution tag forms."
+      },
+      "summary": "A pushed tag name is interpolated directly into release shell commands, allowing shell substitution in a credential-bearing release job.",
+      "taxonomy": {
+        "category": "command-injection",
+        "cwe": [
+          "CWE-78"
+        ]
+      },
+      "title": "Crafted release tags can inject shell commands into a secret-bearing job",
+      "validation": {
+        "artifact_paths": [
+          "artifacts/02_discovery/validation_artifacts/candidate-462d867d7aa84263/git-ref-check.txt"
+        ],
+        "confidence": "high",
+        "confidence_rationale": "Static tracing reaches a secret-bearing shell step, and git check-ref-format accepted both command-substitution tag forms.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "The release job triggers for every tag matching v*. github.ref_name is embedded by GitHub into multiple run scripts, including the notarization step. Git permits tag refs such as `refs/tags/v$(id)` and backtick forms; after workflow expression substitution those tokens are shell syntax even though the surrounding filename is double-quoted. The notarization step holds APPLE_ID_PASSWORD and related credentials, so a collaborator able to push a crafted tag can execute commands in that context without modifying the workflow file."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "The workflow_dispatch dry_run string is interpolated directly into a shell program in a step that holds Apple notarization credentials.",
+        "decision": "reportable",
+        "impact": "high",
+        "likelihood": "medium",
+        "reachability": "A caller authorized to dispatch the release workflow can supply shell syntax and cross the repository-secret privilege boundary.",
+        "severity": "high",
+        "severity_rationale": "The unconstrained dispatch string is substituted into shell source in the same step that receives Apple notarization secrets."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "The unconstrained dispatch string is substituted into shell source in the same step that receives Apple notarization secrets."
+      },
+      "extensions": {
+        "candidateId": "candidate-5abf373f40a1d164"
+      },
+      "findingId": "csf_8dea5408984b558ff46f4997",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:c48ccc592c07c325cc9b6ebd56a9781ad93e3e443638da580fa89074b2519218"
+      },
+      "identity": {
+        "anchor": "release-dispatch-input-shell-boundary",
+        "instance": "github-actions-shell-injection-workflow-dispatch-dry-run"
+      },
+      "locations": [
+        {
+          "endLine": 22,
+          "path": ".github/workflows/release.yml",
+          "role": "entrypoint",
+          "startLine": 17
+        },
+        {
+          "endLine": 149,
+          "path": ".github/workflows/release.yml",
+          "role": "root_control",
+          "startLine": 136
+        },
+        {
+          "endLine": 141,
+          "path": ".github/workflows/release.yml",
+          "role": "sink",
+          "startLine": 141
+        }
+      ],
+      "occurrenceId": "occ_109030ed0338df34bb62dc28",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Make dry_run a boolean choice, pass it through env, compare exact accepted values in shell, and keep secrets out of steps that do not require them.",
+      "ruleId": "command-injection.workflow-dispatch",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "high",
+        "rationale": "The unconstrained dispatch string is substituted into shell source in the same step that receives Apple notarization secrets."
+      },
+      "summary": "The workflow_dispatch dry_run string is interpolated directly into a shell program in a step that holds Apple notarization credentials.",
+      "taxonomy": {
+        "category": "command-injection",
+        "cwe": [
+          "CWE-78"
+        ]
+      },
+      "title": "The dry_run dispatch input can inject shell commands into notarization",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "The unconstrained dispatch string is substituted into shell source in the same step that receives Apple notarization secrets.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "dry_run is declared as an unconstrained workflow_dispatch string, then `${{ github.event.inputs.dry_run }}` is substituted inside the run script rather than passed through an environment variable. A caller allowed to dispatch the release workflow can supply shell syntax that is parsed by the runner. The same step exposes APPLE_TEAM_ID, APPLE_ID, and APPLE_ID_PASSWORD, so injected commands can use or transform those secrets before the intended notarytool invocation."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    },
+    {
+      "attackPath": {
+        "change_conditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "counterevidence": "The application is local-only and sandboxed; CI routes require repository privileges.",
+        "dataflow": "The third-party GitHub Release action is referenced by a mutable major-version tag while receiving a contents-write token.",
+        "decision": "reportable",
+        "impact": "medium",
+        "likelihood": "low",
+        "reachability": "Compromise or retargeting of the upstream action tag would execute substituted code with release-write authority.",
+        "severity": "medium",
+        "severity_rationale": "The workflow grants contents write and executes a third-party action selected by a mutable major tag."
+      },
+      "confidence": {
+        "level": "high",
+        "rationale": "The workflow grants contents write and executes a third-party action selected by a mutable major tag."
+      },
+      "extensions": {
+        "candidateId": "candidate-5ba27c67a855c4fa"
+      },
+      "findingId": "csf_e7f97f5f37d8982542282d84",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:d5ba5fbb33062de231001a5d4cbd98ebc8f51e93712038d15189958911a85edc"
+      },
+      "identity": {
+        "anchor": "release-action-immutable-pin",
+        "instance": "github-actions-supply-chain-softprops-action-gh-release"
+      },
+      "locations": [
+        {
+          "endLine": 162,
+          "path": ".github/workflows/release.yml",
+          "role": "root_control",
+          "startLine": 152
+        },
+        {
+          "endLine": 154,
+          "path": ".github/workflows/release.yml",
+          "role": "sink",
+          "startLine": 154
+        },
+        {
+          "endLine": 25,
+          "path": ".github/workflows/release.yml",
+          "role": "evidence",
+          "startLine": 24
+        }
+      ],
+      "occurrenceId": "occ_38496466ffbf2ddb60abc872",
+      "provenance": {
+        "source": "local_plugin"
+      },
+      "remediation": "Pin the action to a reviewed full commit SHA and minimize the job token permissions and exposure duration.",
+      "ruleId": "supply-chain.mutable-release-action",
+      "severity": {
+        "changeConditions": "Raise severity if the boundary is remotely reachable or grants broader filesystem/secret access; lower it if a verified platform policy makes the sink unreachable.",
+        "level": "medium",
+        "rationale": "The workflow grants contents write and executes a third-party action selected by a mutable major tag."
+      },
+      "summary": "The third-party GitHub Release action is referenced by a mutable major-version tag while receiving a contents-write token.",
+      "taxonomy": {
+        "category": "supply-chain",
+        "cwe": [
+          "CWE-829"
+        ]
+      },
+      "title": "A mutable third-party action receives release-write authority",
+      "validation": {
+        "confidence": "high",
+        "confidence_rationale": "The workflow grants contents write and executes a third-party action selected by a mutable major tag.",
+        "counterevidence_or_proof_gap": [
+          "The local-only sandboxed threat model lowers remote reachability."
+        ],
+        "disposition": "reportable",
+        "evidence": [
+          "The release job uses `softprops/action-gh-release@v2` rather than an immutable commit SHA and explicitly passes GITHUB_TOKEN under job-level contents: write permission. If the upstream tag or publisher account is compromised, substituted action code can publish or alter repository releases with this token."
+        ],
+        "method": "static source and configuration trace",
+        "remaining_uncertainty": "No destructive proof-of-concept or credential-bearing workflow run was performed.",
+        "rubric": [
+          "Attacker- or user-controlled input is identified.",
+          "The missing control is visible at the root-control line.",
+          "The relevant filesystem, parser, logging, entitlement or CI sink is reachable in source."
+        ]
+      }
+    }
+  ],
+  "scanId": "0bda0974-ff95-4cde-888b-0b57089ca8c1",
+  "schemaVersion": "1.0"
+}
