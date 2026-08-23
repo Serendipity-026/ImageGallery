@@ -8,6 +8,15 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.typeKey("a", modifierFlags: .command)
 
+        let selectionContext = app.groups["librarySelectionContextBar"]
+        XCTAssertTrue(selectionContext.waitForExistence(timeout: 3))
+        XCTAssertTrue(selectionContext.staticTexts["已选 3 张"].exists)
+
+        let selectionAttachment = XCTAttachment(screenshot: app.screenshot())
+        selectionAttachment.name = "library-selection-context-bar"
+        selectionAttachment.lifetime = .keepAlways
+        add(selectionAttachment)
+
         let infoButton = app.buttons["libraryToolbarInfo"]
         XCTAssertTrue(infoButton.waitForExistence(timeout: 3))
         infoButton.click()
@@ -31,5 +40,20 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
         attachment.name = "batch-info-inspector-multi-selection"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    func test_selectionContextBarClearsTheCurrentBatch() throws {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        app.typeKey("a", modifierFlags: .command)
+
+        let selectionContext = app.groups["librarySelectionContextBar"]
+        XCTAssertTrue(selectionContext.waitForExistence(timeout: 3))
+
+        let clearButton = app.buttons["librarySelectionClear"]
+        XCTAssertTrue(clearButton.exists)
+        clearButton.click()
+
+        XCTAssertFalse(selectionContext.waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["libraryToolbarInfo"].isEnabled)
     }
 }

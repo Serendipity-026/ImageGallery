@@ -136,6 +136,13 @@ struct PhotosMainContentView: View {
                 tags: model.grid.allTags
             )
         }
+
+        if mode.toolbarMode == .library, !model.grid.selection.isEmpty {
+            LibrarySelectionContextBar(
+                selectedCount: model.grid.selectedPhotosInVisible.count,
+                onClearSelection: { model.grid.selection = .empty }
+            )
+        }
     }
 
     private var gridView: some View {
