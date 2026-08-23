@@ -155,6 +155,10 @@ struct PhotosMainWindowView: View {
                 folders: folders,
                 tags: tags,
                 selectedCount: model.grid.selection.selectedIDs.count,
+                isSelectionFavorited: {
+                    let selected = model.grid.selectedPhotosInVisible
+                    return !selected.isEmpty && selected.allSatisfy(\.isFavoriteComputed)
+                }(),
                 isInDuplicatesMode: model.grid.filterDuplicates,
                 actions: .make(for: model, showSelectionInfo: {
                     guard model.grid.selectedPhotosInVisible.count > 1 else { return }

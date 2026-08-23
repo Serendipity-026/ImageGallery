@@ -11,6 +11,7 @@ struct NativePhotosToolbar: ToolbarContent {
     let folders: [Folder]
     let tags: [Tag]
     let selectedCount: Int
+    let isSelectionFavorited: Bool
     let isInDuplicatesMode: Bool
     let actions: NativePhotosToolbarActions
     @Binding var searchText: String
@@ -99,6 +100,7 @@ struct NativePhotosToolbar: ToolbarContent {
         NativePhotosToolbarSelectionControls(
             actions: actions,
             isEnabled: selectedCount > 0,
+            isSelectionFavorited: isSelectionFavorited,
             isInDuplicatesMode: isInDuplicatesMode
         )
 

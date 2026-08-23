@@ -3,6 +3,7 @@ import SwiftUI
 struct NativePhotosToolbarSelectionControls: ToolbarContent {
     let actions: NativePhotosToolbarActions
     let isEnabled: Bool
+    let isSelectionFavorited: Bool
     let isInDuplicatesMode: Bool
 
     private var unavailableHelp: String { Copy.toolbarSelectionRequired }
@@ -11,14 +12,14 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
         PhotosToolbarGroupItem(id: "library.selection.primary") {
             PhotosToolbarCluster {
                 Button(action: actions.favoriteSelection) {
-                    Label(Copy.toolbarFavoriteLabel, systemImage: "heart")
+                    Label(favoriteTitle, systemImage: "heart")
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
                 .photosToolbarClusterControl()
                 .accessibilityIdentifier("libraryToolbarFavorite")
-                .accessibilityLabel(Copy.toolbarFavoriteLabel)
-                .help(isEnabled ? Copy.toolbarFavoriteHelp : unavailableHelp)
+                .accessibilityLabel(favoriteTitle)
+                .help(isEnabled ? favoriteHelp : unavailableHelp)
 
                 Button(action: actions.shareSelection) {
                     Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
@@ -105,5 +106,13 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
                 .disabled(!isEnabled)
             }
         }
+    }
+
+    private var favoriteTitle: String {
+        isSelectionFavorited ? Copy.contextMenuUnfavorite : Copy.contextMenuFavorite
+    }
+
+    private var favoriteHelp: String {
+        isSelectionFavorited ? Copy.contextMenuUnfavorite : Copy.toolbarFavoriteHelp
     }
 }
