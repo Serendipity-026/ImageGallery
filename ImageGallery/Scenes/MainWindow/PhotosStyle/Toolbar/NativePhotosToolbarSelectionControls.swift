@@ -42,13 +42,14 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
 
                 Menu {
                     Menu(Copy.ratingCategory) {
-                        ForEach(1...5, id: \.self) { rating in
+                        ForEach(0...5, id: \.self) { rating in
                             Button(action: { actions.setSelectionRating(rating) }) {
-                                Label(Copy.ratingStars(rating), systemImage: "star")
+                                Label(
+                                    rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating),
+                                    systemImage: rating == 0 ? "star.slash" : "star"
+                                )
                             }
                         }
-                        Divider()
-                        Button(Copy.clearRating, action: { actions.setSelectionRating(0) })
                     }
                     Divider()
                     Button(action: actions.rotateSelectionLeft) {
