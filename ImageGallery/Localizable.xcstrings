@@ -14428,19 +14428,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Rating Badges"
+            "value" : "Show Favorite and Rating Badges"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "显示评分角标"
+            "value" : "显示收藏与评分角标"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示評分角標"
+            "value" : "顯示收藏與評分角標"
           }
         }
       }

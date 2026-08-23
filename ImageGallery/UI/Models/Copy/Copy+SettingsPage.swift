@@ -36,7 +36,7 @@ extension Copy {
     static let settingsThumbnailCornerRadiusSubtitle = String(localized: "settingsThumbnailCornerRadiusSubtitle", defaultValue: "调整照片内容的圆角，不改变 cell 尺寸或点击区域")
     static let settingsThumbnailShowFilenameTitle = String(localized: "settingsThumbnailShowFilenameTitle", defaultValue: "显示文件名")
     static let settingsThumbnailShowFilenameSubtitle = String(localized: "settingsThumbnailShowFilenameSubtitle", defaultValue: "在缩略图底部显示图片文件名")
-    static let settingsThumbnailShowFavoriteBadgeTitle = String(localized: "settingsThumbnailShowFavoriteBadgeTitle", defaultValue: "显示评分角标")
+    static let settingsThumbnailShowFavoriteBadgeTitle = String(localized: "settingsThumbnailShowFavoriteBadgeTitle", defaultValue: "显示收藏与评分角标")
     static let settingsThumbnailShowFavoriteBadgeSubtitle = String(localized: "settingsThumbnailShowFavoriteBadgeSubtitle", defaultValue: "在缩略图右上角显示收藏或星级评分")
     static let settingsThumbnailAsyncCacheTitle = String(localized: "settingsThumbnailAsyncCacheTitle", defaultValue: "异步缩略图缓存")
     static let settingsThumbnailAsyncCacheSubtitle = String(localized: "settingsThumbnailAsyncCacheSubtitle", defaultValue: "启用后缩略图异步生成, 滚动更流畅; 关闭后立即同步生成 (旧设备可能更稳定)")

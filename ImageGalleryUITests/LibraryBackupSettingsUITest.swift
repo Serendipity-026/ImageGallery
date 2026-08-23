@@ -30,6 +30,8 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         settingsWindow.buttons["查看"].click()
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailDensityPicker"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailCacheQualityPicker"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts["显示收藏与评分角标"].exists,
+                      "Viewing settings should name the independent favorite and rating badges accurately")
         XCTAssertFalse(settingsWindow.descendants(matching: .any)["settingsViewModePicker"].exists)
         attachScreenshot(of: settingsWindow, named: "03-settings-viewing-p1")
     }

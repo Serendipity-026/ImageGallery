@@ -59,6 +59,7 @@ struct ThumbnailSettingsView: View {
                             .frame(width: 42, alignment: .trailing)
                     }
                 }
+                .help(Copy.settingsThumbnailSpacingSubtitle)
 
                 SettingsRow(
                     title: Copy.settingsThumbnailCornerRadiusTitle,
@@ -76,6 +77,7 @@ struct ThumbnailSettingsView: View {
                             .frame(width: 42, alignment: .trailing)
                     }
                 }
+                .help(Copy.settingsThumbnailCornerRadiusSubtitle)
 
             }
             .disabled(!isGridMode)
@@ -92,6 +94,7 @@ struct ThumbnailSettingsView: View {
                         .accessibilityLabel(Copy.settingsThumbnailShowFilenameTitle)
                         .accessibilityIdentifier("settingsShowFilenameToggle")
                 }
+                .help(Copy.settingsThumbnailShowFilenameSubtitle)
 
                 SettingsRow(
                     title: Copy.settingsThumbnailShowFavoriteBadgeTitle,
@@ -104,6 +107,7 @@ struct ThumbnailSettingsView: View {
                         .accessibilityLabel(Copy.settingsThumbnailShowFavoriteBadgeTitle)
                         .accessibilityIdentifier("settingsShowFavoriteBadgeToggle")
                 }
+                .help(Copy.settingsThumbnailShowFavoriteBadgeSubtitle)
 
                 SettingsRow(
                     title: Copy.settingsThumbnailCacheQualityTitle,
@@ -118,8 +122,9 @@ struct ThumbnailSettingsView: View {
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityLabel(Copy.settingsThumbnailCacheQualityTitle)
-                    .accessibilityIdentifier("settingsThumbnailCacheQualityPicker")
+                        .accessibilityIdentifier("settingsThumbnailCacheQualityPicker")
                 }
+                .help(Copy.settingsThumbnailCacheQualitySubtitle)
             }
             .disabled(!isGridMode)
         }
