@@ -12,6 +12,7 @@ import Foundation
 /// 侧边栏选中项类型
 enum SidebarSelection: Hashable {
     case all
+    case favorites
     case unfiled
     case duplicates
 

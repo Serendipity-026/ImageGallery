@@ -28,7 +28,7 @@ extension PhotoStats {
     }
 
     /// 单 photo 命中 smart folder filter 判定。
-    /// 仅应用 smart folder 的 folder/tag/shape/minRating 维度。
+    /// 仅应用 smart folder 的 folder/tag/shape/minRating/favoritesOnly 维度。
     private static func matchesSmartFolderFilter(
         _ photo: Photo,
         filter: FilterState,
@@ -52,6 +52,7 @@ extension PhotoStats {
         if filter.minRating > 0 {
             guard photo.rating >= filter.minRating else { return false }
         }
+        if filter.favoritesOnly, !photo.isFavorite { return false }
         return true
     }
 
@@ -93,6 +94,11 @@ extension PhotoStats {
     /// 边界：等于 minRating 也算过
     static func ratingFilter(_ photos: [Photo], minRating: Int) -> [Photo] {
         photos.filter { $0.rating >= minRating }
+    }
+
+    /// 收藏筛选：只保留用户明确收藏的照片，不从评分推导。
+    static func favoriteFilter(_ photos: [Photo]) -> [Photo] {
+        photos.filter(\.isFavorite)
     }
 
     // MARK: - 日期分组

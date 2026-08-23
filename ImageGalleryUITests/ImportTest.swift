@@ -83,13 +83,20 @@ final class ImportTest: BaseUITestCase {
         }
 
         contextMenuItems["收藏"].click()
-        let favorited = NSPredicate(format: "value CONTAINS '已收藏' AND value CONTAINS '5 星'")
+        let favorited = NSPredicate(format: "value CONTAINS '已收藏' AND value CONTAINS '未评分'")
         expectation(for: favorited, evaluatedWith: cell)
         waitForExpectations(timeout: 3)
 
+        let favoritesSidebar = app.descendants(matching: .any)["sidebar-favorites"]
+        XCTAssertTrue(favoritesSidebar.waitForExistence(timeout: 3),
+                      "Sidebar should expose an independent Favorites collection")
+        favoritesSidebar.click()
+        XCTAssertTrue(cell.waitForExistence(timeout: 3),
+                      "A favorited but unrated photo should remain visible in Favorites")
+
         cell.rightClick()
         XCTAssertTrue(contextMenuItems["取消收藏"].waitForExistence(timeout: 3),
-                      "Favorite action should become Unfavorite after the shared rating update")
+                      "Favorite action should become Unfavorite without changing the rating")
         app.typeKey(.escape, modifierFlags: [])
     }
 

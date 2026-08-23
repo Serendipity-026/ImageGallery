@@ -25,6 +25,7 @@ extension Copy {
     // MARK: - 侧栏 label
     // 智能文件夹 row label
     static let sidebarAll = String(localized: "sidebarAll", defaultValue: "全部")
+    static let sidebarFavorites = String(localized: "sidebarFavorites", defaultValue: "收藏")
     static let sidebarAllAlbums = String(localized: "sidebarAllAlbums", defaultValue: "全部相簿")
     static let sidebarAllTags = String(localized: "sidebarAllTags", defaultValue: "全部标签")
     static let sidebarUnfiled = String(localized: "sidebarUnfiled", defaultValue: "待整理")

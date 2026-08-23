@@ -54,6 +54,24 @@ struct FilterStateTests {
         #expect(!s.isActive)
     }
 
+    @Test func favoritesOnlyActivatesAsIndependentSingleChip() {
+        var state = FilterState.empty
+        state.favoritesOnly = true
+        #expect(state.isActive)
+        #expect(state.activeCount == 1)
+
+        state.remove(.favorite)
+        #expect(!state.isActive)
+        #expect(!state.favoritesOnly)
+    }
+
+    @Test func legacyFilterDataDecodesWithoutFavoriteKey() throws {
+        let data = Data("{\"folders\":[],\"tags\":[],\"shapes\":[],\"minRating\":5}".utf8)
+        let state = try JSONDecoder().decode(FilterState.self, from: data)
+        #expect(state.minRating == 5)
+        #expect(!state.favoritesOnly)
+    }
+
     // MARK: - remove 维度
 
     @Test func removeFolderDeactivates() {

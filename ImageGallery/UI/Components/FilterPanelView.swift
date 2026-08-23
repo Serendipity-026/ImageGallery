@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// SwiftUI filter panel for folder, tag, shape, and rating filters.
+/// SwiftUI filter panel for folder, tag, shape, rating, and favorite filters.
 struct FilterPanelView: View {
     @Binding var filterState: FilterState
     let folders: [Folder]
@@ -20,6 +20,7 @@ struct FilterPanelView: View {
                     foldersSection
                     tagsSection
                     shapesSection
+                    favoritesSection
                     ratingSection
                 }
             }
@@ -113,6 +114,16 @@ struct FilterPanelView: View {
                     .help(Copy.filterShowMinimumRating(rating))
                 }
             }
+        }
+    }
+
+    private var favoritesSection: some View {
+        Group {
+            sectionHeader(Copy.sidebarFavorites)
+            filterRow(Copy.sidebarFavorites, isSelected: filterState.favoritesOnly) { on in
+                filterState.favoritesOnly = on
+            }
+            Divider()
         }
     }
 

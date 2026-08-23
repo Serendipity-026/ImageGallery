@@ -59,6 +59,19 @@ struct PhotoStatsSnapshotTests {
         #expect(snapshot.trashedCount == 2)
     }
 
+    @Test func favoriteCountUsesStoredFavoriteStateAndExcludesTrash() {
+        let photos = makePhotos(
+            trashFlags: [false, false, true],
+            folderNilFlags: [true, true, true]
+        )
+        photos[0].rating = 5
+        photos[1].isFavorite = true
+        photos[2].isFavorite = true
+
+        let snapshot = PhotoStatsSnapshot.compute(photos)
+        #expect(snapshot.favoriteCount == 1)
+    }
+
     // MARK: - unfiled = 非 trash + folder == nil
 
     @Test func unfiled_excludesTrashedAndFiled() {

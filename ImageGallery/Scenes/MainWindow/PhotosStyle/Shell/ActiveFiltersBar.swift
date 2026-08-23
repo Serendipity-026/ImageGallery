@@ -33,6 +33,11 @@ struct ActiveFiltersBar: View {
                             filterState.remove(.rating)
                         }
                     }
+                    if filterState.favoritesOnly {
+                        filterChip(Copy.sidebarFavorites) {
+                            filterState.remove(.favorite)
+                        }
+                    }
                 }
             }
 

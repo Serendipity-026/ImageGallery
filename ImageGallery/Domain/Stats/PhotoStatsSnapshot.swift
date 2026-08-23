@@ -17,6 +17,8 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
     var trashedCount: Int = 0
     /// 待整理：图库中 + folder == nil
     var unfiledCount: Int = 0
+    /// 收藏：图库中 + 用户明确收藏
+    var favoriteCount: Int = 0
     /// 最近 7 天：图库中 + 有效拍摄时间 > cutoff
     var recent7DaysCount: Int = 0
     /// 大图：图库中 + fileSize > 5MB
@@ -54,6 +56,9 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
                 snapshot.trashedCount += 1
             } else {
                 snapshot.inLibraryCount += 1
+                if photo.isFavorite {
+                    snapshot.favoriteCount += 1
+                }
                 if albumIDsByPhotoID[photo.id]?.isEmpty ?? (photo.folder == nil) {
                     snapshot.unfiledCount += 1
                 }

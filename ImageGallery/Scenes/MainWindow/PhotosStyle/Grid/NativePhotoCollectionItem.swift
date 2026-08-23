@@ -234,8 +234,10 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             badgeLabel.stringValue = " ⚠ "
             badgeLabel.layer?.backgroundColor = NSColor.systemOrange.cgColor
             badgeLabel.isHidden = false
-        } else if configuration.showRatingBadge, photo.isFavoriteComputed || photo.rating > 0 {
-            badgeLabel.stringValue = photo.rating > 1 ? " ★ \(photo.rating) " : " ★ "
+        } else if configuration.showRatingBadge, photo.isFavorite || photo.rating > 0 {
+            let favorite = photo.isFavorite ? " ♥" : ""
+            let rating = photo.rating > 1 ? " ★ \(photo.rating)" : (photo.rating == 1 ? " ★" : "")
+            badgeLabel.stringValue = "\(favorite)\(rating) "
             badgeLabel.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
             badgeLabel.isHidden = false
         } else {

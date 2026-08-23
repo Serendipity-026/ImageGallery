@@ -81,6 +81,11 @@ extension GridViewModel {
         return false
     }
 
+    var filterFavorites: Bool {
+        if case .favorites = dependencies.state.browsing.sidebarSelection() { return true }
+        return false
+    }
+
     var filterDuplicates: Bool {
         if case .duplicates = dependencies.state.browsing.sidebarSelection() { return true }
         return false

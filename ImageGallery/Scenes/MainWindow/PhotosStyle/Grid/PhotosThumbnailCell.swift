@@ -89,8 +89,8 @@ struct PhotosThumbnailCell: View {
                 if isUnavailable {
                     unavailableBadge
                         .padding(LayoutMetrics.thumbnailBadgeInset)
-                } else if showRatingBadge, photo.isFavoriteComputed || photo.rating > 0 {
-                    ratingBadge
+                } else if showRatingBadge, photo.isFavorite || photo.rating > 0 {
+                    metadataBadge
                         .padding(LayoutMetrics.thumbnailBadgeInset)
                 }
             }
@@ -132,11 +132,16 @@ struct PhotosThumbnailCell: View {
         )
     }
 
-    private var ratingBadge: some View {
+    private var metadataBadge: some View {
         HStack(spacing: 2) {
-            Image(systemName: "star.fill")
-            if photo.rating > 1 {
-                Text("\(photo.rating)")
+            if photo.isFavorite {
+                Image(systemName: "heart.fill")
+            }
+            if photo.rating > 0 {
+                Image(systemName: "star.fill")
+                if photo.rating > 1 {
+                    Text("\(photo.rating)")
+                }
             }
         }
         .font(.caption2.weight(.semibold))

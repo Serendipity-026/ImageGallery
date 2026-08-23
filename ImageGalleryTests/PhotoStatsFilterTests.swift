@@ -200,6 +200,15 @@ struct PhotoStatsFilterTests {
         #expect(result[0].id == five.id)
     }
 
+    @Test func favoriteFilterDoesNotUseRating() {
+        let fiveStar = makePhoto(rating: 5)
+        let favorite = makePhoto(rating: 0)
+        favorite.isFavorite = true
+
+        let result = PhotoStats.favoriteFilter([fiveStar, favorite])
+        #expect(result.map(\.id) == [favorite.id])
+    }
+
     // MARK: - helpers
 
     private func makePhoto(width: Int = 1000, height: Int = 1000, rating: Int = 0) -> Photo {
@@ -259,5 +268,14 @@ struct PhotoStatsFilterTests {
         let filter = FilterState(folders: [], tags: [], shapes: [], minRating: 4)
         let count = PhotoStats.smartFolderCount([p1, p2, p3], smartFolderFilter: filter)
         #expect(count == 1, "rating >= 4 应该是 p2")
+    }
+
+    @Test func smartFolderCount_favoriteFilterDoesNotUseRating() {
+        let fiveStar = makePhoto(rating: 5)
+        let favorite = makePhoto(rating: 0)
+        favorite.isFavorite = true
+        let filter = FilterState(favoritesOnly: true)
+
+        #expect(PhotoStats.smartFolderCount([fiveStar, favorite], smartFolderFilter: filter) == 1)
     }
 }

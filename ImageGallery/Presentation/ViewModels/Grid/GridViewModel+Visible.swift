@@ -28,6 +28,7 @@ extension GridViewModel {
             searchText: searchText,
             sortOption: sortOption,
             filterUnfiled: filterUnfiled,
+            filterFavorites: filterFavorites,
             filterDuplicates: filterDuplicates,
             filterRecent7Days: filterRecent7Days,
             filterLargeFiles: filterLargeFiles,
@@ -36,6 +37,7 @@ extension GridViewModel {
             selectedTagIDs: filter.tags,
             selectedShapes: filter.shapes,
             minRating: filter.minRating,
+            favoritesOnly: filter.favoritesOnly,
             // Smart-folder filter and toolbar filter are applied independently with AND semantics.
             smartFolderFilter: smartFolderFilter,
             metadataByPhotoID: metadataByPhotoID,
@@ -61,6 +63,7 @@ extension GridViewModel {
         hasher.combine(searchText)
         hasher.combine(sortOption.rawValue)
         hasher.combine(filterUnfiled)
+        hasher.combine(filterFavorites)
         hasher.combine(filterDuplicates)
         hasher.combine(filterRecent7Days)
         hasher.combine(filterLargeFiles)
@@ -70,6 +73,7 @@ extension GridViewModel {
         hasher.combine(filter.tags)
         hasher.combine(filter.shapes)
         hasher.combine(filter.minRating)
+        hasher.combine(filter.favoritesOnly)
         // Include viewMode defensively in case future modes affect filtering output.
         hasher.combine(dependencies.state.browsing.viewMode().rawValue)
         return hasher.finalize()

@@ -21,6 +21,7 @@ extension ContentViewModel {
         guard let selection = selection else { return "all" }
         switch selection {
         case .all: return "all"
+        case .favorites: return "favorites"
         case .unfiled: return "unfiled"
         case .duplicates: return "duplicates"
         case .recent7Days: return "recent7Days"
@@ -42,6 +43,7 @@ extension ContentViewModel {
         guard modelContext != nil else { return nil }
         switch key {
         case "all": return .all
+        case "favorites": return .favorites
         case "unfiled": return .unfiled
         case "duplicates": return .duplicates
         case "recent7Days": return .recent7Days

@@ -19,15 +19,17 @@ extension PhotoStats {
         searchText: String,
         sortOption: SortOption,
         filterUnfiled: Bool,
+        filterFavorites: Bool = false,
         filterDuplicates: Bool,
         filterRecent7Days: Bool,
         filterLargeFiles: Bool,
         filterInTrash: Bool,
-        // 工具栏筛选按钮 4 维: 空集短路, 维度内 OR, 维度间 AND.
+        // 工具栏筛选按钮 5 维: 空集短路, 维度内 OR, 维度间 AND.
         selectedFolderIDs: Set<UUID> = [],
         selectedTagIDs: Set<UUID> = [],
         selectedShapes: Set<PhotoShape> = [],
         minRating: Int = 0,
+        favoritesOnly: Bool = false,
         // 智能文件夹 filter 跟工具栏 4 维使用相同匹配语义.
         smartFolderFilter: FilterState? = nil,
         metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
@@ -50,6 +52,9 @@ extension PhotoStats {
             result = result.filter {
                 (albumIDsByPhotoID[$0.id]?.isEmpty ?? ($0.folder == nil)) && !$0.isInTrash
             }
+        }
+        if filterFavorites {
+            result = favoriteFilter(result)
         }
         if filterDuplicates {
             // Duplicate counts are scoped to the already-filtered result.
@@ -81,6 +86,7 @@ extension PhotoStats {
         if !selectedTagIDs.isEmpty { result = tagFilter(result, ids: selectedTagIDs) }
         if !selectedShapes.isEmpty { result = shapeFilter(result, shapes: selectedShapes) }
         if minRating > 0 { result = ratingFilter(result, minRating: minRating) }
+        if favoritesOnly { result = favoriteFilter(result) }
         // Smart folder filter 来自 sidebarSelection, 跟 toolbar filter 独立 AND 应用.
         // nil = no smart folder active; .empty (isActive=false) = 跳过 no-op.
         if let sff = smartFolderFilter, sff.isActive {
@@ -90,6 +96,7 @@ extension PhotoStats {
             if !sff.tags.isEmpty { result = tagFilter(result, ids: sff.tags) }
             if !sff.shapes.isEmpty { result = shapeFilter(result, shapes: sff.shapes) }
             if sff.minRating > 0 { result = ratingFilter(result, minRating: sff.minRating) }
+            if sff.favoritesOnly { result = favoriteFilter(result) }
         }
         result = PhotoSearch.filter(
             result,

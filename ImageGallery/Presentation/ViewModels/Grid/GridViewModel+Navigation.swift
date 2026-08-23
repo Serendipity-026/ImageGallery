@@ -15,6 +15,7 @@ extension GridViewModel {
     var currentViewTitle: String {
         switch dependencies.state.browsing.sidebarSelection() {
         case .all, .none:           return Copy.gridViewTitleAll
+        case .favorites:             return Copy.sidebarFavorites
         case .unfiled:              return Copy.sidebarUnfiled
         case .duplicates:           return Copy.sidebarDuplicates
         case .recent7Days:          return Copy.gridTitleRecent7Days

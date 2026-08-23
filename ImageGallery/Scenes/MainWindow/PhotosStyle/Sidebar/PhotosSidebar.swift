@@ -25,6 +25,8 @@ struct PhotosSidebar: View {
             Section(isExpanded: $isMoreItemsExpanded) {
                 row(Copy.sidebarAll, systemImage: "photo.fill", count: stats.inLibraryCount, tag: .all)
                     .accessibilityIdentifier("sidebar-allPhotos")
+                row(Copy.sidebarFavorites, systemImage: "heart", count: stats.favoriteCount, tag: .favorites)
+                    .accessibilityIdentifier("sidebar-favorites")
                 row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
                     .accessibilityIdentifier("sidebar-unfiled")
                 row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
