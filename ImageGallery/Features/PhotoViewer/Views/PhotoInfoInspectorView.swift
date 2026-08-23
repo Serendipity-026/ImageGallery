@@ -47,8 +47,19 @@ struct PhotoInfoInspectorView: View {
         VStack(spacing: 0) {
             if showsHeader {
                 HStack(spacing: Spacing.sm) {
-                    Text(Copy.toolbarInspectorLabel)
-                        .font(PhotoInfoInspectorTypography.headerTitle)
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(Copy.toolbarInspectorLabel)
+                            .font(PhotoInfoInspectorTypography.headerTitle)
+
+                        if let photo {
+                            Text(photo.filename)
+                                .font(Typography.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .accessibilityIdentifier("photoInfoInspectorFilename")
+                        }
+                    }
 
                     Spacer()
 
