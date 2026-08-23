@@ -3,14 +3,24 @@
 //  ImageGallery
 //
 //  Toast 通知的数据模型。
-//  自定义 == 忽略 id（UUID 每次 init 变）和 undoAction（闭包不可比），
+//  自定义 == 忽略 id（UUID 每次 init 变）和动作闭包（闭包不可比），
 //  保持 message/type/duration 比对语义。
 //
 
 import Foundation
 
+/// An optional, non-destructive follow-up action for a transient result.
+///
+/// This stays separate from `undoAction`: a toast can make a result actionable
+/// without incorrectly suggesting that the completed operation is reversible.
+struct ToastAction {
+    let title: String
+    let accessibilityIdentifier: String
+    let handler: () -> Void
+}
+
 /// UI queue state. It deliberately is not `Sendable` because `undoAction`
-/// captures presentation-layer work that must remain on the main actor.
+/// and `action` capture presentation-layer work that must remain on the main actor.
 struct ToastInfo: Equatable, Identifiable {
     /// Toast 显示时长
     nonisolated enum Duration: Equatable {
@@ -36,21 +46,25 @@ struct ToastInfo: Equatable, Identifiable {
     /// 撤销动作闭包，用于破坏性操作后的 toast 撤销入口。
     ///   nil = 普通 toast (无撤销入口)
     let undoAction: (() -> Void)?
+    /// 非破坏性结果动作，例如在 Finder 中显示刚导出的文件。
+    let action: ToastAction?
 
     init(
         message: String,
         type: ToastView.ToastType,
         duration: Duration = .normal,
-        undoAction: (() -> Void)? = nil
+        undoAction: (() -> Void)? = nil,
+        action: ToastAction? = nil
     ) {
         self.id = UUID()
         self.message = message
         self.type = type
         self.duration = duration
         self.undoAction = undoAction
+        self.action = action
     }
 
-    /// 自定义 Equatable：忽略 id（UUID 每次 init 不同）+ undoAction（闭包不可比）
+    /// 自定义 Equatable：忽略 id（UUID 每次 init 不同）+ 动作闭包（闭包不可比）
     ///   message/type/duration 才是业务语义
     static func == (lhs: ToastInfo, rhs: ToastInfo) -> Bool {
         lhs.message == rhs.message

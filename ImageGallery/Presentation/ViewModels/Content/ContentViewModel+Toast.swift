@@ -13,9 +13,16 @@ extension ContentViewModel {
         _ message: String,
         type: ToastView.ToastType = .info,
         duration: ToastInfo.Duration = .normal,
-        undoAction: (() -> Void)? = nil
+        undoAction: (() -> Void)? = nil,
+        action: ToastAction? = nil
     ) {
-        let info = ToastInfo(message: message, type: type, duration: duration, undoAction: undoAction)
+        let info = ToastInfo(
+            message: message,
+            type: type,
+            duration: duration,
+            undoAction: undoAction,
+            action: action
+        )
         if !toastQueue.isEmpty {
             toastQueue.removeFirst()
         }

@@ -61,11 +61,13 @@ extension GridViewModel {
             let navigation: Navigation
             let presentError: GalleryErrorSink
             let enqueueToast: ToastSink
+            let enqueueToastAction: ToastActionSink
 
             static let disconnected = Actions(
                 navigation: .disconnected,
                 presentError: .disconnected,
-                enqueueToast: .disconnected
+                enqueueToast: .disconnected,
+                enqueueToastAction: .disconnected
             )
         }
 

@@ -5,6 +5,7 @@
 //  Batch export operations for selected photos.
 //
 
+import AppKit
 import Foundation
 import SwiftUI
 import SwiftData
@@ -56,7 +57,16 @@ extension GridViewModel {
             }
         }
         if successCount > 0 {
-            dependencies.actions.enqueueToast(Copy.exported(successCount), .success, .normal, nil)
+            dependencies.actions.enqueueToastAction(
+                Copy.exported(successCount),
+                .success,
+                .normal,
+                ToastAction(
+                    title: Copy.revealInFinder,
+                    accessibilityIdentifier: "toastRevealExportDestination",
+                    handler: { NSWorkspace.shared.activateFileViewerSelecting([destDir]) }
+                )
+            )
         }
     }
 

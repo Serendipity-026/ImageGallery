@@ -127,4 +127,34 @@ struct ToastInfoTests {
     @Test func disconnectedToastSinkIsSafeToCall() {
         ToastSink.disconnected("ignored", .info, .short, nil)
     }
+
+    @Test func toastActionSinkForwardsTheFollowUpAction() {
+        var received: ToastAction?
+        var didReveal = false
+        let sink = ToastActionSink { _, _, _, action in
+            received = action
+        }
+
+        sink("exported", .success, .normal, ToastAction(
+            title: "Reveal",
+            accessibilityIdentifier: "reveal",
+            handler: { didReveal = true }
+        ))
+
+        #expect(received?.title == "Reveal")
+        #expect(received?.accessibilityIdentifier == "reveal")
+        received?.handler()
+        #expect(didReveal)
+    }
+
+    @Test func toastEqualityIgnoresFollowUpActions() {
+        let plain = ToastInfo(message: "exported", type: .success)
+        let actionable = ToastInfo(
+            message: "exported",
+            type: .success,
+            action: ToastAction(title: "Reveal", accessibilityIdentifier: "reveal", handler: {})
+        )
+
+        #expect(plain == actionable)
+    }
 }

@@ -229,7 +229,8 @@ struct PhotosMainWindowView: View {
                     type: toast.type,
                     duration: toast.duration.seconds,
                     onDismiss: onToastDismiss,
-                    undoAction: toast.undoAction
+                    undoAction: toast.undoAction,
+                    action: toast.action
                 )
                 .id(toast.id)
                 .transition(MotionTransitions.topStatus)

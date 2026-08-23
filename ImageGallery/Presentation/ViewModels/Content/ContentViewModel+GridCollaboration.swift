@@ -46,6 +46,14 @@ extension ContentViewModel {
                         duration: duration,
                         undoAction: undoAction
                     )
+                },
+                enqueueToastAction: ToastActionSink { [weak self] message, type, duration, action in
+                    self?.enqueueToast(
+                        message,
+                        type: type,
+                        duration: duration,
+                        action: action
+                    )
                 }
             ),
             services: .init(

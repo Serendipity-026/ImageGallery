@@ -55,6 +55,8 @@ struct ToastView: View {
     /// undo action 闭包: nil 时不显示 [撤销] 按钮。
     ///   触发时: 调 undo + onDismiss (auto close toast)
     let undoAction: (() -> Void)?
+    /// A non-destructive follow-up action for the completed operation.
+    let action: ToastAction?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -69,6 +71,18 @@ struct ToastView: View {
                 .font(Typography.callout)
                 .foregroundStyle(.primary)
                 .lineLimit(2)
+            if let action {
+                Button {
+                    action.handler()
+                    onDismiss()
+                } label: {
+                    Text(action.title)
+                        .font(Typography.callout.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
+                .accessibilityIdentifier(action.accessibilityIdentifier)
+            }
             if let undoAction {
                 Button {
                     undoAction()
@@ -103,7 +117,7 @@ struct ToastView: View {
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(message)
-        .accessibilityAddTraits(undoAction != nil ? .updatesFrequently : [])
+        .accessibilityAddTraits((undoAction != nil || action != nil) ? .updatesFrequently : [])
         .onAppear {
             AccessibilityAnnouncement.post(message, priority: .high)
         }
@@ -113,11 +127,11 @@ struct ToastView: View {
 }
 #Preview {
     VStack(spacing: Spacing.md) {
-        ToastView(message: "已导入 12 张图片", type: .success, duration: 2.5, onDismiss: {}, undoAction: nil)
-        ToastView(message: "已移到回收站 5 张", type: .info, duration: 5, onDismiss: {}, undoAction: { _ = "undo" })
-        ToastView(message: "复制失败：磁盘空间不足", type: .error, duration: 5.0, onDismiss: {}, undoAction: nil)
-        ToastView(message: "已切换到「旅行」文件夹", type: .info, duration: 2.5, onDismiss: {}, undoAction: nil)
-        ToastView(message: "复制 0 张图片 — selection 为空", type: .warning, duration: 2.5, onDismiss: {}, undoAction: nil)
+        ToastView(message: "已导入 12 张图片", type: .success, duration: 2.5, onDismiss: {}, undoAction: nil, action: nil)
+        ToastView(message: "已移到回收站 5 张", type: .info, duration: 5, onDismiss: {}, undoAction: { _ = "undo" }, action: nil)
+        ToastView(message: "复制失败：磁盘空间不足", type: .error, duration: 5.0, onDismiss: {}, undoAction: nil, action: nil)
+        ToastView(message: "已切换到「旅行」文件夹", type: .info, duration: 2.5, onDismiss: {}, undoAction: nil, action: nil)
+        ToastView(message: "复制 0 张图片 — selection 为空", type: .warning, duration: 2.5, onDismiss: {}, undoAction: nil, action: nil)
     }
     .padding()
     .frame(width: 400)
