@@ -73,7 +73,7 @@ struct PhotosMainContentView: View {
             onError: { message in model.showToast(message, type: .error) },
             onFavorite: { photo in
                 model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                model.grid.batchSetRating(photo.isFavoriteComputed ? 0 : 5)
+                model.grid.batchToggleFavorite()
             },
             onRating: { photo, rating in
                 model.grid.selection = model.grid.selection.selectingSingle(photo.id)

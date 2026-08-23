@@ -11,6 +11,19 @@ import SwiftData
 import os
 
 extension GridViewModel {
+    func batchToggleFavorite() {
+        let photos = selectedPhotosInVisible
+        guard !photos.isEmpty, let context = dependencies.state.library.modelContext() else { return }
+        let shouldFavorite = !photos.allSatisfy(\.isFavorite)
+        let previous = photos.map(\.isFavorite)
+        for photo in photos { photo.isFavorite = shouldFavorite }
+        guard context.saveWithLog() else {
+            for (photo, value) in zip(photos, previous) { photo.isFavorite = value }
+            return
+        }
+        invalidatePhotoData()
+    }
+
     /// 批量评分，连续评分操作按 `rate` coalesce id 合并 undo。
     func batchSetRating(_ rating: Int) {
         let photosToRate = selectedPhotosInVisible

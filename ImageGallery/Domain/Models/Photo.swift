@@ -4,8 +4,8 @@
 //
 //  图片数据模型。用 SwiftData 持久化。
 //
-//  `isFavorite` remains stored for V2 schema compatibility. Business logic uses
-//  `isFavoriteComputed`, where favorite means rating >= 5.
+//  `isFavorite` is the independent user-controlled favorite state. Rating is
+//  deliberately separate and remains a 0–5 metadata value.
 //
 
 import Foundation
@@ -29,7 +29,6 @@ final class Photo {
     var height: Int
 
     // ─── 用户标记 ───
-    // Stored for V2 schema compatibility. Use isFavoriteComputed for behavior.
     var isFavorite: Bool = false
     var note: String
 
@@ -68,8 +67,9 @@ final class Photo {
     /// 显示时跟原图合成: MarkupService.compose(image:with:)
     var markupData: Data?
 
-    /// Favorite state derived from the single source of truth, rating.
-    var isFavoriteComputed: Bool { rating >= 5 }
+    /// Compatibility name for existing UI callers; unlike the prior model it
+    /// now reads the independent persisted favorite state.
+    var isFavoriteComputed: Bool { isFavorite }
 
     /// 是否在回收站（等价于 `trashedAt != nil`）
     /// 唯一真相源仍是 `trashedAt`；这是只读 computed property，不引入存储冗余

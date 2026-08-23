@@ -4,6 +4,7 @@ import os
 
 enum StartupMaintenanceService {
     static func runMigrations(in container: ModelContainer) {
+        migrateRatingBasedFavorites(in: container.mainContext)
         do {
             try PhotoMetadataBackfillService.backfillLegacyPhotos(
                 in: container.mainContext
@@ -22,6 +23,19 @@ enum StartupMaintenanceService {
             Logger.app.error(
                 "V4 album membership migration could not complete: \(error.localizedDescription, privacy: .private)"
             )
+        }
+    }
+
+    private static func migrateRatingBasedFavorites(in context: ModelContext) {
+        let defaults = AppRuntimeEnvironment.userDefaults()
+        guard !defaults.bool(forKey: UserDefaultsKeys.migratedRatingFavorites) else { return }
+        do {
+            let photos = try context.fetch(FetchDescriptor<Photo>())
+            for photo in photos where photo.rating >= 5 { photo.isFavorite = true }
+            try context.save()
+            defaults.set(true, forKey: UserDefaultsKeys.migratedRatingFavorites)
+        } catch {
+            Logger.app.error("Favorite migration could not complete: \(error.localizedDescription, privacy: .private)")
         }
     }
 

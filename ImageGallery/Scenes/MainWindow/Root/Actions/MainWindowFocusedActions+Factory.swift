@@ -71,9 +71,7 @@ extension MainWindowFocusedActions {
                     photoDetailCommands.wrappedValue.favorite += 1
                     return
                 }
-                let photos = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos)
-                let allFavorited = !photos.isEmpty && photos.allSatisfy { $0.isFavoriteComputed }
-                model.grid.batchSetRating(allFavorited ? 0 : 5)
+                model.grid.batchToggleFavorite()
             },
             setAlbumMembership: { folderID, shouldBelong in
                 guard let targetFolder = folders.first(where: { $0.id == folderID }) else { return }

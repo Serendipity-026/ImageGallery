@@ -54,6 +54,7 @@ nonisolated enum UserDefaultsKeys {
     static let importLocationResolvedPath = "importLocationResolvedPath"
     // 旧路径升级失败标志位，ContentViewModel 启动时据此弹 toast。
     static let legacyMigrationFailed = "legacyMigrationFailed"
+    static let migratedRatingFavorites = "migratedRatingFavorites"
 
     // MARK: - 缩略图 layout
     static let thumbnailSpacing     = "thumbnailSpacing"

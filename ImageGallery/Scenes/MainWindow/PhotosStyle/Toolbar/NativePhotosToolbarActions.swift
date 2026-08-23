@@ -22,9 +22,7 @@ extension NativePhotosToolbarActions {
         Self(
             mergeDuplicates: { model.sidebarSelection = .duplicates },
             favoriteSelection: {
-                let photos = model.grid.selectedPhotosInVisible
-                let allFavorited = !photos.isEmpty && photos.allSatisfy(\.isFavoriteComputed)
-                model.grid.batchSetRating(allFavorited ? 0 : 5)
+                model.grid.batchToggleFavorite()
             },
             setSelectionRating: { model.grid.batchSetRating($0) },
             shareSelection: {
