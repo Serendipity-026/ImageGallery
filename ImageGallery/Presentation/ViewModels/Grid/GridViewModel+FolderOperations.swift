@@ -111,11 +111,14 @@ extension GridViewModel {
         }
 
         let verb = shouldBelong ? Copy.addToAlbum : Copy.removeFromFolder
+        let description = "\(verb) \(album.name)"
         undoManager.registerUndoOnlyResult(
-            description: "\(verb) \(album.name)",
+            description: description,
             undo: { apply(!shouldBelong) },
             redo: { apply(shouldBelong) }
         )
-        _ = apply(shouldBelong)
+        guard apply(shouldBelong) else { return }
+        let manager = undoManager
+        dependencies.actions.enqueueToast(description, .success, .normal, { [weak manager] in manager?.undo() })
     }
 }

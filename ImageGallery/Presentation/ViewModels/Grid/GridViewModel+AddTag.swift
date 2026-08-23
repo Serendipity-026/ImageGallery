@@ -46,8 +46,9 @@ extension GridViewModel {
         }
         invalidatePhotoData()
 
+        let description = shouldContain ? Copy.undoAddTag(tag.name) : Copy.undoRemoveTag(tag.name)
         undoManager.registerUndoOnlyResult(
-            description: shouldContain ? Copy.undoAddTag(tag.name) : Copy.undoRemoveTag(tag.name),
+            description: description,
             undo: { [weak self] in
                 guard let self, let context = self.dependencies.state.library.modelContext() else { return false }
                 apply(previousMembership)
@@ -69,6 +70,8 @@ extension GridViewModel {
                 return true
             }
         )
+        let manager = undoManager
+        dependencies.actions.enqueueToast(description, .success, .normal, { [weak manager] in manager?.undo() })
         return true
     }
 

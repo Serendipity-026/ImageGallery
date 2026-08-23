@@ -38,6 +38,9 @@ extension GridViewModel {
                 })
             }
         }
-        undoManager.registerUndoOnly(description: Copy.undoRate(rating), undo: undo, coalesceId: "rate")
+        let description = Copy.undoRate(rating)
+        undoManager.registerUndoOnly(description: description, undo: undo, coalesceId: "rate")
+        let manager = undoManager
+        dependencies.actions.enqueueToast(description, .success, .normal, { [weak manager] in manager?.undo() })
     }
 }
