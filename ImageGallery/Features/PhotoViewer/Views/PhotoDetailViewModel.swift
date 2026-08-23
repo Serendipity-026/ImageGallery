@@ -61,6 +61,9 @@ final class PhotoDetailViewModel {
     var isBottomVisible = false
     /// Prevents the temporary hide task from dismissing the counter while hovered.
     var isBottomVisibleDueToHover = false
+    /// Short-lived scale feedback shown after an explicit zoom action.
+    var zoomFeedbackText: String?
+    @ObservationIgnored var zoomFeedbackTask: Task<Void, Never>?
     /// 左侧 chevron hover
     var isHoveringLeft = false
     /// 右侧 chevron hover
@@ -164,6 +167,7 @@ extension PhotoDetailViewModel {
     /// 重置 zoom 到 fit
     func resetZoom() {
         ZoomController.setMode(.fit, state: &zoomState)
+        presentZoomFeedback()
     }
 
     /// 放大一步。
@@ -171,6 +175,7 @@ extension PhotoDetailViewModel {
         let newScale = min(currentDisplayScale * 1.25, ZoomController.maxScale)
         ZoomController.setMode(.custom, state: &zoomState, customScale: newScale)
         zoomState.lastScale = zoomState.scale
+        presentZoomFeedback()
     }
 
     /// 缩小一步, 接近 1x 时回到 fit。
@@ -182,16 +187,19 @@ extension PhotoDetailViewModel {
             ZoomController.setMode(.custom, state: &zoomState, customScale: newScale)
             zoomState.lastScale = zoomState.scale
         }
+        presentZoomFeedback()
     }
 
     /// 切到预览图的 1:1 显示倍率；不会请求相机原图。
     func actualSize() {
         ZoomController.setMode(.actualSize, state: &zoomState)
+        presentZoomFeedback()
     }
 
     /// Z 键 fit ↔ actualSize 切换
     func toggleZoomFitActualSize() {
         ZoomController.toggleFitActualSize(state: &zoomState)
+        presentZoomFeedback()
     }
 
     /// 切下一张时重置 zoom state (保留 mode, 清 pan)
@@ -217,6 +225,22 @@ extension PhotoDetailViewModel {
     func cancelBottomChromeTask() {
         bottomChromeTask?.cancel()
         bottomChromeTask = nil
+    }
+
+    func cancelZoomFeedbackTask() {
+        zoomFeedbackTask?.cancel()
+        zoomFeedbackTask = nil
+        zoomFeedbackText = nil
+    }
+
+    private func presentZoomFeedback() {
+        zoomFeedbackTask?.cancel()
+        zoomFeedbackText = zoomState.percentText
+        zoomFeedbackTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled else { return }
+            self?.zoomFeedbackText = nil
+        }
     }
 
     private var currentDisplayScale: CGFloat {

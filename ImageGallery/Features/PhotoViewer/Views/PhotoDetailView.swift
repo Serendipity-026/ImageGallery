@@ -21,7 +21,7 @@
 //   2. ZoomablePhotoView (大图 + 手势)
 //   3. PhotoNavigationOverlay (左右 chevron)
 //   4. PhotoDetailToolbarView (顶部 macOS toolbar)
-//   5. PhotoInfoInspectorView (content-scoped floating inspector)
+//   5. PhotoInfoInspectorView (floating trailing inspector)
 //   6. PhotoBottomCounterView (底部 "3/47" chip, 默认隐藏)
 //   7. PhotoDetailKeyboardHandler (.focusable 焦点宿主)
 //
@@ -34,6 +34,9 @@ struct PhotoDetailView: View {
     let photos: [Photo]
     let metadataByPhotoID: [UUID: PhotoMetadataSnapshot]
     let albumNamesByPhotoID: [UUID: [String]]
+    let albums: [Folder]
+    let albumIDsByPhotoID: [UUID: Set<UUID>]
+    let tags: [Tag]
     let commandTokens: PhotoDetailCommandTokens
     @Binding var isInspectorPresented: Bool
     @Binding var currentIndex: Int
@@ -46,6 +49,8 @@ struct PhotoDetailView: View {
     let onRating: (Photo, Int) -> Void
     let onUpdateNote: (Photo, String) -> Bool
     let onUpdateCaptureDate: (Photo, Date) -> Bool
+    let onSetTagMembership: (Photo, Tag, Bool) -> Void
+    let onSetAlbumMembership: (Photo, Folder, Bool) -> Void
 
     @State private var viewModel: PhotoDetailViewModel
     @State private var isInspectorTextEditing = false
@@ -55,6 +60,9 @@ struct PhotoDetailView: View {
         photos: [Photo],
         metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
         albumNamesByPhotoID: [UUID: [String]] = [:],
+        albums: [Folder] = [],
+        albumIDsByPhotoID: [UUID: Set<UUID>] = [:],
+        tags: [Tag] = [],
         commandTokens: PhotoDetailCommandTokens = PhotoDetailCommandTokens(),
         isInspectorPresented: Binding<Bool> = .constant(false),
         currentIndex: Binding<Int>,
@@ -66,11 +74,16 @@ struct PhotoDetailView: View {
         onFavorite: @escaping (Photo) -> Void,
         onRating: @escaping (Photo, Int) -> Void,
         onUpdateNote: @escaping (Photo, String) -> Bool,
-        onUpdateCaptureDate: @escaping (Photo, Date) -> Bool = { _, _ in false }
+        onUpdateCaptureDate: @escaping (Photo, Date) -> Bool = { _, _ in false },
+        onSetTagMembership: @escaping (Photo, Tag, Bool) -> Void = { _, _, _ in },
+        onSetAlbumMembership: @escaping (Photo, Folder, Bool) -> Void = { _, _, _ in }
     ) {
         self.photos = photos
         self.metadataByPhotoID = metadataByPhotoID
         self.albumNamesByPhotoID = albumNamesByPhotoID
+        self.albums = albums
+        self.albumIDsByPhotoID = albumIDsByPhotoID
+        self.tags = tags
         self.commandTokens = commandTokens
         self._isInspectorPresented = isInspectorPresented
         self._currentIndex = currentIndex
@@ -83,19 +96,13 @@ struct PhotoDetailView: View {
         self.onRating = onRating
         self.onUpdateNote = onUpdateNote
         self.onUpdateCaptureDate = onUpdateCaptureDate
+        self.onSetTagMembership = onSetTagMembership
+        self.onSetAlbumMembership = onSetAlbumMembership
         self._viewModel = State(initialValue: PhotoDetailViewModel(photos: photos))
     }
 
     var body: some View {
         photoViewerCanvas
-            .background {
-                PhotoInfoInspectorPanelHost(
-                    isPresented: viewModel.isInspectorOpen,
-                    content: { photoInspectorPanelContent },
-                    onDismiss: { viewModel.isInspectorOpen = false }
-                )
-                .frame(width: 0, height: 0)
-            }
             .navigationBarBackButtonHidden(true)
             .onAppear {
                 PerformanceSignposts.viewerPresented()
@@ -140,6 +147,7 @@ struct PhotoDetailView: View {
                 isInspectorPresented = false
                 viewModel.teardownSwipeMonitor()
                 viewModel.cancelBottomChromeTask()
+                viewModel.cancelZoomFeedbackTask()
                 viewModel.cancelPrefetch()
             }
             .onChange(of: currentIndex) { _, newValue in
@@ -184,8 +192,9 @@ struct PhotoDetailView: View {
 
     // MARK: - Main Canvas
 
-    /// Image canvas stays at its full width; the inspector floats above its
-    /// trailing edge so opening details never reflows the photo.
+    /// The canvas owns all image gestures and chrome. The trailing details
+    /// drawer reserves its own space, which moves the photo and navigation
+    /// controls left instead of covering either one.
     private var imageStack: some View {
         ZStack {
             // 1. 当前 frame 的图库同款深灰背景 — 适配 HStack 右侧宽度
@@ -224,11 +233,17 @@ struct PhotoDetailView: View {
             // 4. 底部 "3/47" chip (默认隐藏)
             VStack(spacing: Spacing.sm) {
                 Spacer()
-                PhotoBottomCounterView(
-                    currentIndex: viewModel.currentIndex,
-                    total: photos.count,
-                    isVisible: viewModel.isBottomVisible
-                )
+                Group {
+                    if let zoomFeedbackText = viewModel.zoomFeedbackText {
+                        PhotoViewerZoomFeedbackView(text: zoomFeedbackText)
+                    } else {
+                        PhotoBottomCounterView(
+                            currentIndex: viewModel.currentIndex,
+                            total: photos.count,
+                            isVisible: viewModel.isBottomVisible
+                        )
+                    }
+                }
                 .padding(.bottom, Spacing.xxl)
             }
             // 鼠标靠底部触发
@@ -251,7 +266,7 @@ struct PhotoDetailView: View {
                 onToggleZoom: {
                     performZoomAction { viewModel.toggleZoomFitActualSize() }
                 },
-                onDismiss: onDismiss,
+                onDismiss: dismissInspectorOrViewer,
                 onDelete: handleDelete,
                 onFavorite: handleFavorite,
                 onToggleInspector: { viewModel.toggleInspector() }
@@ -316,7 +331,42 @@ struct PhotoDetailView: View {
 
     @ViewBuilder
     private var photoViewerCanvas: some View {
-        imageStack
+        HStack(spacing: 0) {
+            imageStack
+                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+
+            if viewModel.isInspectorOpen {
+                trailingInspectorDrawer
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: viewModel.isInspectorOpen
+        )
+    }
+
+    /// This is a drawer, not an overlay: its reserved width makes the image
+    /// re-fit in the remaining canvas and moves the next-photo control clear
+    /// of the inspector. The inset card retains the lighter floating treatment
+    /// of the sidebar without touching the window toolbar.
+    private var trailingInspectorDrawer: some View {
+        photoInspectorPanelContent
+            .frame(
+                minWidth: PhotoInfoInspectorMetrics.minimumWidth,
+                idealWidth: PhotoInfoInspectorMetrics.idealWidth,
+                maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
+                maxHeight: .infinity
+            )
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+            .padding(Spacing.md)
+            .frame(width: PhotoInfoInspectorMetrics.idealWidth + Spacing.xl)
+            .frame(maxHeight: .infinity)
     }
 
     private var photoInspectorPanelContent: some View {
@@ -324,10 +374,17 @@ struct PhotoDetailView: View {
             photo: viewModel.currentPhoto,
             metadata: viewModel.currentPhoto.flatMap { metadataByPhotoID[$0.id] },
             albumNames: viewModel.currentPhoto.flatMap { albumNamesByPhotoID[$0.id] } ?? [],
-            showsHeader: false,
+            albums: albums,
+            albumIDs: viewModel.currentPhoto.flatMap { albumIDsByPhotoID[$0.id] } ?? [],
+            tags: tags,
+            showsHeader: true,
             isEditingText: $isInspectorTextEditing,
+            onFavorite: onFavorite,
+            onSetRating: onRating,
             onUpdateNote: onUpdateNote,
             onUpdateCaptureDate: onUpdateCaptureDate,
+            onSetTagMembership: onSetTagMembership,
+            onSetAlbumMembership: onSetAlbumMembership,
             onClose: { viewModel.isInspectorOpen = false }
         )
     }
@@ -358,6 +415,16 @@ struct PhotoDetailView: View {
     private func handleDelete() {
         guard let photo = viewModel.currentPhoto else { return }
         onDelete(photo)
+    }
+
+    /// Esc follows the usual inspector hierarchy: dismiss the temporary
+    /// details drawer first, then leave the Viewer only when no drawer is open.
+    private func dismissInspectorOrViewer() {
+        if viewModel.isInspectorOpen {
+            viewModel.isInspectorOpen = false
+        } else {
+            onDismiss()
+        }
     }
 
     private func handleFavorite() {

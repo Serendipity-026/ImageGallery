@@ -5,7 +5,7 @@
 //  Right-side grouped inspector panel for the large-photo viewer.
 //
 //  视觉规范 (macOS Photos 真版):
-//   - Viewer-owned floating inspector keeps the photo canvas at full width
+//   - Viewer-owned trailing inspector stays inside the main window
 //   - section header: secondary, semibold caption
 //   - key-value row: label (caption) + value (body, monospacedDigit)
 //   - 显隐: Viewer-owned floating-presentation state
@@ -15,7 +15,7 @@
 //   - 可编辑信息: note
 //   - 基础信息: filename / capture date / dimensions / fileSize
 //   - 文件位置: fileURL.path / folder.name (如果有)
-//   - 相册标签: tags / rating / isFavoriteComputed
+//   - 整理: tags / albums / rating / favorite are directly actionable
 //
 
 import AppKit
@@ -26,10 +26,17 @@ struct PhotoInfoInspectorView: View {
     let photo: Photo?
     var metadata: PhotoMetadataSnapshot? = nil
     var albumNames: [String] = []
+    var albums: [Folder] = []
+    var albumIDs: Set<UUID> = []
+    var tags: [Tag] = []
     var showsHeader: Bool = true
     @Binding var isEditingText: Bool
+    var onFavorite: (Photo) -> Void = { _ in }
+    var onSetRating: (Photo, Int) -> Void = { _, _ in }
     let onUpdateNote: (Photo, String) -> Bool
     var onUpdateCaptureDate: (Photo, Date) -> Bool = { _, _ in false }
+    var onSetTagMembership: (Photo, Tag, Bool) -> Void = { _, _, _ in }
+    var onSetAlbumMembership: (Photo, Folder, Bool) -> Void = { _, _, _ in }
     let onClose: () -> Void
 
     // EXIF section 可折叠。
@@ -114,17 +121,16 @@ struct PhotoInfoInspectorView: View {
                     Divider()
 
                     inspectorSection(title: Copy.inspectorSectionAlbum) {
-                        if let tags = photo?.tags, !tags.isEmpty {
-                            inspectorRow(label: Copy.inspectorLabelTags,
-                                         value: tags.map(\.name).joined(separator: ", "))
+                        if let photo {
+                            tagMenu(for: photo)
+                            albumMenu(for: photo)
+                            ratingMenu(for: photo)
+                            favoriteControl(for: photo)
                         } else {
-                            inspectorRow(label: Copy.inspectorLabelTags,
-                                         value: Copy.inspectorNoTags)
+                            inspectorRow(label: Copy.inspectorLabelTags, value: Copy.inspectorNoTags)
+                            inspectorRow(label: Copy.addToAlbum, value: Copy.batchInfoNoneValue)
+                            inspectorRow(label: Copy.inspectorLabelRating, value: Copy.detailNoRating)
                         }
-                        inspectorRow(label: Copy.inspectorLabelRating,
-                                     value: ratingText(photo?.rating ?? 0))
-                        inspectorRow(label: Copy.inspectorLabelFavorite,
-                                     value: (photo?.isFavoriteComputed ?? false) ? "★" : "—")
                     }
 
 
@@ -254,6 +260,110 @@ struct PhotoInfoInspectorView: View {
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             content()
         }
+    }
+
+    private func tagMenu(for photo: Photo) -> some View {
+        inspectorControlRow(label: Copy.inspectorLabelTags) {
+            Menu {
+                if tags.isEmpty {
+                    Text(Copy.batchInfoNoItems)
+                } else {
+                    ForEach(tags) { tag in
+                        let contains = photo.tags.contains(where: { $0.id == tag.id })
+                        Button {
+                            onSetTagMembership(photo, tag, !contains)
+                        } label: {
+                            Label(tag.name, systemImage: contains ? "checkmark.circle.fill" : "circle")
+                        }
+                    }
+                }
+            } label: {
+                Text(tagSummary(for: photo))
+                    .font(PhotoInfoInspectorTypography.fieldValue)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .menuStyle(.borderlessButton)
+            .accessibilityIdentifier("photoInfoTags")
+        }
+    }
+
+    private func albumMenu(for photo: Photo) -> some View {
+        inspectorControlRow(label: Copy.addToAlbum) {
+            Menu {
+                if albums.isEmpty {
+                    Text(Copy.batchInfoNoItems)
+                } else {
+                    ForEach(albums) { album in
+                        let contains = albumIDs.contains(album.id)
+                        Button {
+                            onSetAlbumMembership(photo, album, !contains)
+                        } label: {
+                            Label(album.name, systemImage: contains ? "checkmark.circle.fill" : "circle")
+                        }
+                    }
+                }
+            } label: {
+                Text(albumSummary)
+                    .font(PhotoInfoInspectorTypography.fieldValue)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .menuStyle(.borderlessButton)
+            .accessibilityIdentifier("photoInfoAlbums")
+        }
+    }
+
+    private func ratingMenu(for photo: Photo) -> some View {
+        inspectorControlRow(label: Copy.inspectorLabelRating) {
+            Menu {
+                ForEach(0...5, id: \.self) { rating in
+                    Button {
+                        onSetRating(photo, rating)
+                    } label: {
+                        Label(
+                            rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating),
+                            systemImage: photo.rating == rating ? "checkmark" : ""
+                        )
+                    }
+                }
+            } label: {
+                Text(photo.rating == 0 ? Copy.detailNoRating : Copy.ratingStars(photo.rating))
+                    .font(PhotoInfoInspectorTypography.fieldValue)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .menuStyle(.borderlessButton)
+            .accessibilityIdentifier("photoInfoRating")
+        }
+    }
+
+    private func favoriteControl(for photo: Photo) -> some View {
+        inspectorControlRow(label: Copy.inspectorLabelFavorite) {
+            Button {
+                onFavorite(photo)
+            } label: {
+                Label(
+                    Copy.toolbarFavoriteLabel,
+                    systemImage: photo.isFavoriteComputed ? "heart.fill" : IconNames.heart
+                )
+                .font(PhotoInfoInspectorTypography.fieldValue)
+                .foregroundStyle(photo.isFavoriteComputed ? Color.accentColor : Color.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("photoInfoFavorite")
+        }
+    }
+
+    private func tagSummary(for photo: Photo) -> String {
+        let names = photo.tags.map(\.name)
+        return names.isEmpty ? Copy.inspectorNoTags : names.joined(separator: ", ")
+    }
+
+    private var albumSummary: String {
+        if !albumNames.isEmpty { return albumNames.joined(separator: ", ") }
+        if let fallback = photo?.folder?.name { return fallback }
+        return Copy.batchInfoNoneValue
     }
 
     /// 评分星 — 0-5

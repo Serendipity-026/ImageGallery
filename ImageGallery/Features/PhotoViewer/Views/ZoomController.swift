@@ -47,6 +47,21 @@ enum ZoomController {
         }
     }
 
+    /// The single transform applied to the already-fitted image. Keeping fit
+    /// at 1 instead of switching modifiers at the first user zoom prevents
+    /// SwiftUI from reconciling two unrelated render trees mid-animation.
+    static func renderScale(
+        for state: ZoomState,
+        intrinsicSize: CGSize,
+        containerSize: CGSize
+    ) -> CGFloat {
+        displayScale(
+            for: state,
+            intrinsicSize: intrinsicSize,
+            containerSize: containerSize
+        )
+    }
+
     /// Multiplier from the fitted image to one source pixel per display point.
     static func actualSizeScale(intrinsicSize: CGSize, containerSize: CGSize) -> CGFloat {
         let scale = fitScale(intrinsicSize: intrinsicSize, containerSize: containerSize)

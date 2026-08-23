@@ -20,6 +20,27 @@ struct PhotoViewerZoomTests {
         #expect(abs(scale - 6) < 0.001)
     }
 
+    @Test func renderTransformKeepsFitAndFirstCustomZoomOnOneScalePath() {
+        let fit = ZoomState()
+        var firstZoom = ZoomState()
+        ZoomController.setMode(.custom, state: &firstZoom, customScale: 1.25)
+
+        #expect(
+            ZoomController.renderScale(
+                for: fit,
+                intrinsicSize: intrinsicSize,
+                containerSize: containerSize
+            ) == 1
+        )
+        #expect(
+            ZoomController.renderScale(
+                for: firstZoom,
+                intrinsicSize: intrinsicSize,
+                containerSize: containerSize
+            ) == 1.25
+        )
+    }
+
     @Test func actualSizeIsNotLimitedByTheCustomZoomMaximum() {
         var state = ZoomState()
         ZoomController.setMode(.actualSize, state: &state)
@@ -142,5 +163,17 @@ struct PhotoViewerZoomTests {
         #expect(viewModel.zoomState.mode == .custom)
         #expect(abs(viewModel.zoomState.panOffset.width - (500 / 3)) < 0.001)
         #expect(viewModel.zoomState.panOffset.height == -250)
+    }
+
+    @Test @MainActor func zoomFeedbackAlwaysDescribesTheCurrentViewerScale() {
+        let viewModel = PhotoDetailViewModel(photos: [])
+        viewModel.zoomIn()
+        #expect(viewModel.zoomFeedbackText == "125%")
+
+        viewModel.resetZoom()
+        #expect(viewModel.zoomFeedbackText == "Fit")
+
+        viewModel.actualSize()
+        #expect(viewModel.zoomFeedbackText == "1:1")
     }
 }

@@ -12,6 +12,9 @@ struct ImmersivePhotoStackWrapper: View {
     let snapshot: [Photo]
     let metadataByPhotoID: [UUID: PhotoMetadataSnapshot]
     let albumNamesByPhotoID: [UUID: [String]]
+    let albums: [Folder]
+    let albumIDsByPhotoID: [UUID: Set<UUID>]
+    let tags: [Tag]
     let commandTokens: PhotoDetailCommandTokens
     @Binding var isInspectorPresented: Bool
 
@@ -24,12 +27,17 @@ struct ImmersivePhotoStackWrapper: View {
     let onRating: (Photo, Int) -> Void
     let onUpdateNote: (Photo, String) -> Bool
     let onUpdateCaptureDate: (Photo, Date) -> Bool
+    let onSetTagMembership: (Photo, Tag, Bool) -> Void
+    let onSetAlbumMembership: (Photo, Folder, Bool) -> Void
 
     init(
         immersiveBinding: Binding<UUID?>,
         snapshot: [Photo],
         metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
         albumNamesByPhotoID: [UUID: [String]] = [:],
+        albums: [Folder] = [],
+        albumIDsByPhotoID: [UUID: Set<UUID>] = [:],
+        tags: [Tag] = [],
         commandTokens: PhotoDetailCommandTokens,
         isInspectorPresented: Binding<Bool>,
         onDismiss: @escaping () -> Void,
@@ -40,12 +48,17 @@ struct ImmersivePhotoStackWrapper: View {
         onFavorite: @escaping (Photo) -> Void,
         onRating: @escaping (Photo, Int) -> Void,
         onUpdateNote: @escaping (Photo, String) -> Bool,
-        onUpdateCaptureDate: @escaping (Photo, Date) -> Bool = { _, _ in false }
+        onUpdateCaptureDate: @escaping (Photo, Date) -> Bool = { _, _ in false },
+        onSetTagMembership: @escaping (Photo, Tag, Bool) -> Void = { _, _, _ in },
+        onSetAlbumMembership: @escaping (Photo, Folder, Bool) -> Void = { _, _, _ in }
     ) {
         self._immersiveBinding = immersiveBinding
         self.snapshot = snapshot
         self.metadataByPhotoID = metadataByPhotoID
         self.albumNamesByPhotoID = albumNamesByPhotoID
+        self.albums = albums
+        self.albumIDsByPhotoID = albumIDsByPhotoID
+        self.tags = tags
         self.commandTokens = commandTokens
         self._isInspectorPresented = isInspectorPresented
         self.onDismiss = onDismiss
@@ -57,6 +70,8 @@ struct ImmersivePhotoStackWrapper: View {
         self.onRating = onRating
         self.onUpdateNote = onUpdateNote
         self.onUpdateCaptureDate = onUpdateCaptureDate
+        self.onSetTagMembership = onSetTagMembership
+        self.onSetAlbumMembership = onSetAlbumMembership
     }
 
     @ViewBuilder
@@ -67,6 +82,9 @@ struct ImmersivePhotoStackWrapper: View {
                 photos: snapshot,
                 metadataByPhotoID: metadataByPhotoID,
                 albumNamesByPhotoID: albumNamesByPhotoID,
+                albums: albums,
+                albumIDsByPhotoID: albumIDsByPhotoID,
+                tags: tags,
                 commandTokens: commandTokens,
                 isInspectorPresented: $isInspectorPresented,
                 currentIndex: Binding<Int>(
@@ -85,7 +103,9 @@ struct ImmersivePhotoStackWrapper: View {
                 onFavorite: onFavorite,
                 onRating: onRating,
                 onUpdateNote: onUpdateNote,
-                onUpdateCaptureDate: onUpdateCaptureDate
+                onUpdateCaptureDate: onUpdateCaptureDate,
+                onSetTagMembership: onSetTagMembership,
+                onSetAlbumMembership: onSetAlbumMembership
             )
         } else {
             // Keep the detail pane opaque while the invalid viewer state is

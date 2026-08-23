@@ -4,7 +4,7 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
     override class var uiTestImportFixtureCount: Int { 3 }
 
-    func test_multipleSelectionOpensANativeBatchInspector() throws {
+    func test_multipleSelectionOpensAnInWindowBatchInspectorDrawer() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.typeKey("a", modifierFlags: .command)
 
@@ -14,8 +14,18 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
 
         let inspector = app.descendants(matching: .any)["batchPhotoInfoInspector"]
         XCTAssertTrue(inspector.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.dialogs["ImageGallery.BatchPhotoInspector"].exists,
+                       "Batch details should remain in the Library window")
         XCTAssertTrue(inspector.staticTexts["批量信息"].exists)
         XCTAssertTrue(inspector.staticTexts["已选 3 张"].exists)
+
+        let grid = app.scrollViews["nativePhotoGrid"]
+        XCTAssertTrue(grid.exists)
+        XCTAssertLessThanOrEqual(
+            grid.frame.maxX,
+            inspector.frame.minX,
+            "The batch drawer must reserve space instead of covering the Library grid"
+        )
 
         let attachment = XCTAttachment(screenshot: inspector.screenshot())
         attachment.name = "batch-info-inspector-multi-selection"

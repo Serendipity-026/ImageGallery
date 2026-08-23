@@ -25,15 +25,6 @@ struct PhotosMainWindowView: View {
 
     var body: some View {
         toolbarRoutedContent
-        .background {
-            PhotoInfoInspectorPanelHost(
-                isPresented: isBatchInspectorPresented,
-                configuration: .batch,
-                content: { batchInspectorContent },
-                onDismiss: { isBatchInspectorPresented = false }
-            )
-            .frame(width: 0, height: 0)
-        }
         .onChange(of: model.grid.searchText) { _, _ in
             model.grid.clearSelectionOnFilterChange()
         }
@@ -57,8 +48,10 @@ struct PhotosMainWindowView: View {
             dismissImportSessionBanner()
         }
         .onChange(of: mode.contentMode) { _, contentMode in
-            guard contentMode != .library else { return }
-            dismissImportSessionBanner()
+            if contentMode != .library {
+                isBatchInspectorPresented = false
+                dismissImportSessionBanner()
+            }
         }
         .overlay(alignment: .top) {
             toastOverlay
@@ -102,10 +95,51 @@ struct PhotosMainWindowView: View {
     /// split view during Viewer dismissal, producing a visible window flash
     /// and occasionally leaving a stale collection element after round trips.
     private var toolbarRoutedContent: some View {
-        mainSplitView
+        workspaceContent
             .toolbar {
                 routedToolbar
             }
+    }
+
+    /// The inspector belongs to the same task surface as the selection it
+    /// describes. Keeping it in-window avoids the detached utility panel and
+    /// makes the grid remain available while a batch edit is in progress.
+    private var workspaceContent: some View {
+        HStack(spacing: 0) {
+            mainSplitView
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if isBatchInspectorPresented, mode.contentMode == .library {
+                batchInspectorDrawer
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: isBatchInspectorPresented
+        )
+    }
+
+    /// Batch edits use the same space-reserving drawer treatment as Viewer
+    /// details. The Library grid remains visible and interactive in its own
+    /// remaining column instead of sitting beneath a separate utility window.
+    private var batchInspectorDrawer: some View {
+        batchInspectorContent
+            .frame(
+                minWidth: PhotoInfoInspectorMetrics.minimumWidth,
+                idealWidth: PhotoInfoInspectorMetrics.idealWidth,
+                maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
+                maxHeight: .infinity
+            )
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
+            .padding(Spacing.md)
+            .frame(width: PhotoInfoInspectorMetrics.idealWidth + Spacing.xl)
+            .frame(maxHeight: .infinity)
     }
 
     @ToolbarContentBuilder

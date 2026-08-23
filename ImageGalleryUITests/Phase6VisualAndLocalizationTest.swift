@@ -101,8 +101,9 @@ final class ViewerVisualBaselineScreenshotTest: BaseUITestCase {
         let inspector = app.descendants(matching: .any)["photoInfoInspector"]
         XCTAssertTrue(inspector.waitForExistence(timeout: 3))
         let inspectorWindow = app.dialogs["ImageGallery.PhotoInspector"]
-        XCTAssertTrue(inspectorWindow.waitForExistence(timeout: 3))
-        attachScreenshot(of: inspectorWindow, named: "04-viewer-inspector")
+        XCTAssertFalse(inspectorWindow.exists,
+                       "Viewer details should be part of the main window")
+        attachScreenshot(of: mainWindow, named: "04-viewer-inspector")
     }
 
     private func attachScreenshot(of element: XCUIElement, named name: String) {

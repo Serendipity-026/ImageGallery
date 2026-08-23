@@ -71,11 +71,6 @@ struct ZoomablePhotoView: View {
     @ViewBuilder
     private func photoImageView(image: NSImage, containerSize: CGSize) -> some View {
         let intrinsicSize = image.size
-        // fit 模式不调 scaleEffect (SwiftUI Image + .frame + .scaleEffect 链上 scale=1.0 会让
-        // image 渲染超出 .frame 边界). actualSize 模式才调 (1/fitScale → 100% 原图大小)
-        //         用户滚动 zoom (>1.0) → scaleEffect 放大切图, 跟原行为一致
-        let isFitMode = viewModel.zoomState.mode == .fit
-        let isActualSizeMode = viewModel.zoomState.mode == .actualSize
         let imageLayoutSize = CGSize(
             width: min(intrinsicSize.width, containerSize.width),
             height: min(intrinsicSize.height, containerSize.height)
@@ -95,11 +90,11 @@ struct ZoomablePhotoView: View {
                 height: imageLayoutSize.height
             )
             .modifier(ZoomScaleModifier(
-                scale: viewModel.zoomState.scale,
-                isFitMode: isFitMode,
-                isActualSizeMode: isActualSizeMode,
-                containerSize: containerSize,
-                intrinsicSize: intrinsicSize
+                scale: ZoomController.renderScale(
+                    for: viewModel.zoomState,
+                    intrinsicSize: intrinsicSize,
+                    containerSize: containerSize
+                ),
             ))
             .offset(viewModel.zoomState.panOffset)
             .contentShape(Rectangle())
@@ -396,31 +391,11 @@ struct ZoomablePhotoView: View {
     }
 }
 
-/// Applies zoom scaling according to fit, actual-size, or custom zoom mode.
+/// Applies one stable transform to the fitted image across every zoom mode.
 struct ZoomScaleModifier: ViewModifier {
     let scale: CGFloat
-    let isFitMode: Bool
-    let isActualSizeMode: Bool
-    let containerSize: CGSize
-    let intrinsicSize: CGSize
 
     func body(content: Content) -> some View {
-        if isFitMode {
-            // fit 模式: 不调 scaleEffect, fit frame 已经是正确大小
-            content
-        } else if isActualSizeMode {
-            // actualSize 模式: scaleEffect 1/fitScale 让 image 回到 intrinsic 像素大小
-            //   fitScale = min(container.w/intrinsic.w, container.h/intrinsic.h)
-            //   1/fitScale = max(intrinsic.w/container.w, intrinsic.h/container.h)
-            let actualSizeScale = ZoomController.actualSizeScale(
-                intrinsicSize: intrinsicSize,
-                containerSize: containerSize
-            )
-            // user scale (滚轮缩放过) 还要乘上
-            content.scaleEffect(actualSizeScale * scale, anchor: .center)
-        } else {
-            // .custom: 用户滚轮缩放过, scaleEffect 直接放大
-            content.scaleEffect(scale, anchor: .center)
-        }
+        content.scaleEffect(scale, anchor: .center)
     }
 }

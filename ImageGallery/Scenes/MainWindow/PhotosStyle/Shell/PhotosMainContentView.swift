@@ -58,6 +58,9 @@ struct PhotosMainContentView: View {
             snapshot: model.grid.visiblePhotos,
             metadataByPhotoID: model.grid.metadataByPhotoID,
             albumNamesByPhotoID: model.grid.albumNamesByPhotoID,
+            albums: model.grid.folders,
+            albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+            tags: model.grid.allTags,
             commandTokens: photoDetailCommands,
             isInspectorPresented: $isViewerInspectorPresented,
             onDismiss: { model.grid.exitImmersive() },
@@ -81,6 +84,13 @@ struct PhotosMainContentView: View {
             },
             onUpdateCaptureDate: { photo, date in
                 model.grid.updateCaptureDate(for: photo, to: date)
+            },
+            onSetTagMembership: { photo, tag, shouldContain in
+                model.grid.selection = model.grid.selection.selectingSingle(photo.id)
+                _ = model.grid.batchSetTagMembership(tag, shouldContain: shouldContain)
+            },
+            onSetAlbumMembership: { photo, album, shouldContain in
+                model.grid.setAlbumMembership(for: [photo], album: album, shouldBelong: shouldContain)
             }
         )
     }

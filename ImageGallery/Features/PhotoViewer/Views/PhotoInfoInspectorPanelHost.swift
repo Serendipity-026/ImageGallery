@@ -165,6 +165,8 @@ struct PhotoInfoInspectorPanelHost<Content: View>: NSViewRepresentable {
             toolbar.autosavesConfiguration = false
             panel.toolbar = toolbar
             panel.isFloatingPanel = false
+            // Opening this non-modal panel is informational; it only becomes
+            // key if an interactive control needs keyboard input.
             panel.becomesKeyOnlyIfNeeded = true
             panel.hidesOnDeactivate = false
             panel.tabbingMode = .disallowed

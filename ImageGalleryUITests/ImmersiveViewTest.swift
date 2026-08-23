@@ -26,6 +26,31 @@ final class ImmersiveViewTest: BaseUITestCase {
     override class var uiTestImportFixtureCount: Int { 3 }
     override class var uiTestAutoOpensFixtureViewer: Bool { true }
 
+    func test_firstZoomStepShowsFeedbackAndInspectorKeepsViewerAvailable() throws {
+        let zoomIn = app.buttons["viewerToolbarZoomIn"]
+        XCTAssertTrue(zoomIn.waitForExistence(timeout: 5))
+        zoomIn.click()
+
+        let feedback = app.descendants(matching: .any)["viewerZoomFeedback"]
+        XCTAssertTrue(feedback.waitForExistence(timeout: 2))
+        XCTAssertEqual(feedback.value as? String, "125%")
+
+        let inspector = app.buttons["viewerToolbarInspector"]
+        XCTAssertTrue(inspector.waitForExistence(timeout: 2))
+        inspector.click()
+        let inspectorPanel = app.descendants(matching: .any)["photoInfoInspector"]
+        XCTAssertTrue(inspectorPanel.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.dialogs["ImageGallery.PhotoInspector"].exists,
+                       "The Inspector must remain inside the Viewer window")
+        XCTAssertTrue(zoomIn.isHittable,
+                      "Opening a non-modal inspector must leave Viewer controls available")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(inspectorPanel.waitForNonExistence(timeout: 2),
+                      "Escape should close the details drawer before leaving the Viewer")
+        XCTAssertTrue(app.buttons["viewerToolbarBack"].exists,
+                      "Closing details with Escape must keep the Viewer open")
+    }
+
     /// NP-003 / NP-102: entering the viewer must replace the library toolbar,
     /// rather than leaving grid, filter, sort, and search controls visible.
     func test_viewerReplacesLibraryToolbar() throws {
@@ -78,23 +103,22 @@ final class ImmersiveViewTest: BaseUITestCase {
         inspectorButton.click()
         let inspector = app.descendants(matching: .any)["photoInfoInspector"]
         XCTAssertTrue(inspector.waitForExistence(timeout: 3),
-                      "The toolbar action should present the native photo inspector")
+                      "The toolbar action should present the in-window photo inspector")
         let inspectorWindow = app.dialogs["ImageGallery.PhotoInspector"]
-        XCTAssertTrue(inspectorWindow.waitForExistence(timeout: 3),
-                      "The inspector should live in its own native panel")
-        XCTAssertGreaterThanOrEqual(inspectorWindow.frame.width, 300)
-        XCTAssertGreaterThanOrEqual(
-            inspectorWindow.frame.height,
-            480,
-            "The inspector should preserve enough vertical space for its information hierarchy"
-        )
-        assertInspectorWindowControlsMatchMainWindow(
-            mainWindow: mainWindow,
-            inspectorWindow: inspectorWindow
-        )
+        XCTAssertFalse(inspectorWindow.exists,
+                       "Details should be anchored inside the main Viewer window, not a utility panel")
+        XCTAssertGreaterThanOrEqual(inspector.frame.width, 300)
+        XCTAssertGreaterThanOrEqual(inspector.frame.height, 480)
+        XCTAssertTrue(mainWindow.frame.contains(inspector.frame),
+                      "The inspector frame should be contained by the main window")
         let nextPhoto = app.buttons["viewerNextPhoto"]
         XCTAssertTrue(nextPhoto.exists,
                       "The first viewer fixture should expose a next-photo action independently of the inspector")
+        XCTAssertLessThanOrEqual(
+            nextPhoto.frame.maxX,
+            inspector.frame.minX,
+            "The details drawer must reserve trailing canvas space instead of covering the next-photo control"
+        )
         let noteEditor = app.textFields["photoInfoNoteEditor"]
         XCTAssertTrue(noteEditor.waitForExistence(timeout: 3),
                       "The Inspector should expose an editable, VoiceOver-addressable note field")
@@ -107,9 +131,9 @@ final class ImmersiveViewTest: BaseUITestCase {
         noteEditor.typeText(note)
         XCTAssertTrue(noteEditor.exists,
                       "Typing Viewer shortcut letters into the note must keep the editor active")
-        inspectorWindow.buttons[XCUIIdentifierCloseWindow].click()
+        app.buttons["photoInfoInspectorClose"].click()
         XCTAssertTrue(inspector.waitForNonExistence(timeout: 3),
-                      "Closing the utility inspector should restore the unobstructed viewer canvas")
+                      "Closing the in-window inspector should restore the unobstructed viewer canvas")
 
         inspectorButton.click()
         let reopenedNoteEditor = app.textFields["photoInfoNoteEditor"]
@@ -121,7 +145,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         // survive in NSToolbar state after the first mode transition.
         viewerBack.click()
         XCTAssertTrue(inspector.waitForNonExistence(timeout: 3),
-                      "Leaving the viewer should also hide its utility inspector")
+                      "Leaving the viewer should also hide its in-window inspector")
         XCTAssertTrue(librarySearch.waitForExistence(timeout: 3),
                       "Returning from the viewer should restore the library toolbar")
         XCTAssertTrue(app.descendants(matching: .any)["sidebar-allPhotos"].waitForExistence(timeout: 3),
