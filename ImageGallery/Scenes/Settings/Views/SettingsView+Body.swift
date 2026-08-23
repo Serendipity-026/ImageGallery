@@ -50,11 +50,11 @@ extension SettingsView {
 nonisolated enum SettingsLayoutMetrics {
     static let contentWidth: CGFloat = 680
     /// Fixed across all categories so switching tabs never resizes or bounces
-    /// the settings window. Keep it compact enough that short pages do not
-    /// leave a large unused lower canvas, while Library still scrolls safely.
-    static let contentHeight: CGFloat = 360
+    /// the settings window. 420pt keeps the densest Viewing form fully visible
+    /// while remaining compact for the shorter General and Library pages.
+    static let contentHeight: CGFloat = 420
     static let minimumContentWidth: CGFloat = 620
-    static let minimumContentHeight: CGFloat = 360
+    static let minimumContentHeight: CGFloat = 420
     static let formWidth: CGFloat = 624
     static let paneHorizontalPadding: CGFloat = 28
     static let paneTopPadding: CGFloat = 16

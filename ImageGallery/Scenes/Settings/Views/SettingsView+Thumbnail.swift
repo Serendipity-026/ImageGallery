@@ -12,6 +12,15 @@ struct ThumbnailSettingsView: View {
 
     var body: some View {
         SettingsPane {
+            if !isGridMode {
+                Label(Copy.settingsGridOnlyNote, systemImage: "info.circle")
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(Surface.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
+                    .accessibilityIdentifier("settingsGridOnlyNotice")
+            }
+
             SettingsGroup(title: Copy.settingsGroupThumbnails) {
                 SettingsRow(
                     title: Copy.settingsThumbnailRowHeightTitle,

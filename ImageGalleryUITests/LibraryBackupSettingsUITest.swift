@@ -15,6 +15,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         settingsWindow.buttons["通用"].click()
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsViewModePicker"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.buttons["settingsResetAllButton"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts["所有偏好设置"].exists)
         attachScreenshot(of: settingsWindow, named: "01-settings-general-p1")
 
         settingsWindow.buttons["图库"].click()
@@ -22,10 +23,13 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertTrue(settingsWindow.buttons["settingsRestoreLibraryBackup"].exists)
         XCTAssertTrue(settingsWindow.buttons["settingsLibraryHealthCheck"].exists)
         XCTAssertTrue(settingsWindow.buttons["settingsOpenLogsButton"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts["维护"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts["高级"].exists)
         attachScreenshot(of: settingsWindow, named: "02-settings-library-p1")
 
         settingsWindow.buttons["查看"].click()
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailDensityPicker"].waitForExistence(timeout: 3))
+        XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailCacheQualityPicker"].exists)
         XCTAssertFalse(settingsWindow.descendants(matching: .any)["settingsViewModePicker"].exists)
         attachScreenshot(of: settingsWindow, named: "03-settings-viewing-p1")
     }

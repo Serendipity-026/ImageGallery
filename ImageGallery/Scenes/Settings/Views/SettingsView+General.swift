@@ -83,13 +83,17 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            SettingsFooterActionRow {
+            SettingsFooterActionRow(
+                title: Copy.settingsResetAllLabel,
+                description: Copy.settingsResetConfirmMessage
+            ) {
                 // This resets preferences only. Reserve destructive red for
                 // actions that remove photos or user data; confirmation stays
                 // in the alert below.
                 Button(Copy.settingsResetAll, action: onResetAll)
                     .settingsSecondaryActionStyle()
                     .accessibilityIdentifier("settingsResetAllButton")
+                    .help(Copy.settingsResetAllTooltip)
             }
         }
     }

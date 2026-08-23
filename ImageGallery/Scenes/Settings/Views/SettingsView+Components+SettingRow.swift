@@ -217,13 +217,41 @@ struct SettingsActionRow<Content: View>: View {
 }
 
 struct SettingsFooterActionRow<Content: View>: View {
+    let title: String?
+    let description: String?
     @ViewBuilder let content: () -> Content
 
+    init(
+        title: String? = nil,
+        description: String? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.title = title
+        self.description = description
+        self.content = content
+    }
+
     var body: some View {
-        VStack(spacing: Spacing.sm) {
+        VStack(spacing: SettingsLayoutMetrics.groupTitleSpacing) {
             Divider()
 
-            HStack {
+            HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
+                if let title {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(Typography.settingsRowTitle)
+                            .foregroundStyle(Surface.textPrimary)
+
+                        if let description {
+                            Text(description)
+                                .font(Typography.settingsRowDescription)
+                                .foregroundStyle(Surface.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: SettingsLayoutMetrics.textColumnWidth, alignment: .leading)
+                }
+
                 Spacer()
                 content()
                     .buttonStyle(.bordered)
@@ -231,5 +259,6 @@ struct SettingsFooterActionRow<Content: View>: View {
             }
         }
         .padding(.top, 2)
+        .accessibilityElement(children: .contain)
     }
 }

@@ -73,13 +73,13 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            SettingsGroup {
+            SettingsGroup(title: Copy.settingsGroupMaintenance) {
                 LibraryBackupSettingsSection(
                     maintenance: maintenance
                 )
             }
 
-            SettingsGroup {
+            SettingsGroup(title: Copy.settingsCategoryAdvanced) {
                 LibraryDiagnosticsSettingsSection(
                     modelContainer: modelContainer,
                     maintenance: maintenance
