@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 /// The fixture uses generated JPEGs and an isolated SwiftData store. It never
 /// reads from, imports, or writes to the user's normal library.
 nonisolated struct LargeLibraryFixtureConfiguration: Equatable, Sendable {
-    static let schemaVersion = 1
+    static let schemaVersion = 2
     static let supportedPhotoCounts: Set<Int> = [10_000, 50_000]
 
     let photoCount: Int
@@ -66,6 +66,7 @@ nonisolated struct LargeLibraryPhotoSpecification: Equatable, Sendable {
     let width: Int
     let height: Int
     let rating: Int
+    let isFavorite: Bool
     let note: String
     let folderIndex: Int?
     let tagIndices: [Int]
@@ -145,7 +146,8 @@ nonisolated enum LargeLibraryFixtureSpecification {
             fileSize: Int64(180_000 + (mixed % 6_000_000)),
             width: dimensions.0,
             height: dimensions.1,
-            rating: index % 11 == 0 ? 5 : Int((mixed >> 40) % 5),
+            rating: Int((mixed >> 40) % 6),
+            isFavorite: index.isMultiple(of: 11),
             note: index.isMultiple(of: 20) ? "Phase 7 deterministic fixture \(index)" : "",
             folderIndex: folderIndex,
             tagIndices: tagIndices,
@@ -171,7 +173,7 @@ nonisolated enum LargeLibraryFixtureSpecification {
             let item = photo(at: index, configuration: configuration)
             update(
                 &hasher,
-                "\(item.id.uuidString)|\(item.filename)|\(Int(item.importedAt.timeIntervalSince1970))|\(item.fileSize)|\(item.width)x\(item.height)|\(item.rating)|\(item.note)|\(item.folderIndex.map(String.init) ?? "-")|\(item.tagIndices.map(String.init).joined(separator: ","))|\(item.fileHash)|\(item.sortOrder)|\(item.trashedAt.map { String(Int($0.timeIntervalSince1970)) } ?? "-")|\(item.imageVariantIndex)\n"
+                "\(item.id.uuidString)|\(item.filename)|\(Int(item.importedAt.timeIntervalSince1970))|\(item.fileSize)|\(item.width)x\(item.height)|\(item.rating)|\(item.isFavorite)|\(item.note)|\(item.folderIndex.map(String.init) ?? "-")|\(item.tagIndices.map(String.init).joined(separator: ","))|\(item.fileHash)|\(item.sortOrder)|\(item.trashedAt.map { String(Int($0.timeIntervalSince1970)) } ?? "-")|\(item.imageVariantIndex)\n"
             )
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
@@ -284,6 +286,7 @@ enum LargeLibraryFixtureBuilder {
                     photo.id = spec.id
                     photo.importedAt = spec.importedAt
                     photo.rating = spec.rating
+                    photo.isFavorite = spec.isFavorite
                     photo.note = spec.note
                     photo.fileHash = spec.fileHash
                     photo.sortOrder = spec.sortOrder
@@ -298,7 +301,7 @@ enum LargeLibraryFixtureBuilder {
                     }
                     photo.tags = spec.tagIndices.map { tags[$0] }
                     if !spec.tagIndices.isEmpty { taggedPhotoCount += 1 }
-                    if spec.rating >= 5 { favoriteCount += 1 }
+                    if spec.isFavorite { favoriteCount += 1 }
                     if spec.trashedAt != nil { trashedCount += 1 }
                     if index % 50 < 2 { duplicatePhotoCount += 1 }
                     chunkContext.insert(photo)

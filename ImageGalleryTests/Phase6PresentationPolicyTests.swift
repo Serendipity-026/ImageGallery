@@ -6,9 +6,9 @@ import Testing
 struct Phase6PresentationPolicyTests {
     @Test func settingsUsesWideGroupedDesktopMetrics() {
         #expect(SettingsLayoutMetrics.minimumContentWidth == 620)
-        #expect(SettingsLayoutMetrics.minimumContentHeight == 360)
+        #expect(SettingsLayoutMetrics.minimumContentHeight == 420)
         #expect(SettingsLayoutMetrics.contentWidth == 680)
-        #expect(SettingsLayoutMetrics.contentHeight == 360)
+        #expect(SettingsLayoutMetrics.contentHeight == 420)
         #expect(SettingsLayoutMetrics.formWidth == 624)
         #expect(SettingsLayoutMetrics.segmentedControlWidth == 276)
         #expect(SettingsLayoutMetrics.sliderWidth == 210)

@@ -26,8 +26,7 @@ struct PhotoStatsTests {
 
     @Test func favoritesFiltersByIsFavorite() {
         // V5.8: 删 favoritesFiltersByIsFavorite 测试——PhotoStats.favorites 已删
-        //   收藏 = 评分 ≥ 5——筛选逻辑由 FilterState.minRating 处理（ratingFilter 测试覆盖）
-        //   PhotoStats.favorites 替代方案：直接 filter photo.rating >= 5（业务调用方代码）
+        //   收藏是独立状态——筛选逻辑由 Photo.isFavorite 处理。
     }
 
     @Test func unfiledExcludesTrashed() {

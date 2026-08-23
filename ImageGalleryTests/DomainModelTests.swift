@@ -4,8 +4,7 @@
 //
 //  V6.144 (R-19 P2-7: Domain/ 0% 测试补): Photo model computed properties + init defaults 边界
 //  范围: Photo 7 @Test funcs (V6.144 范围):
-//    - isFavoriteComputed 0-4 → false (V6.75: rating < 5)
-//    - isFavoriteComputed 5+ → true (V6.75: rating >= 5)
+//    - isFavoriteComputed 由独立收藏状态决定，不跟随评分
 //    - isInTrash trashedAt nil → false
 //    - isInTrash trashedAt non-nil → true
 //    - isUnsupportedFormat 已知扩展名 (jpg/png/heic) → false (V6.95.36)
@@ -28,21 +27,20 @@ import Foundation
 @Suite
 struct DomainModelTests {
 
-    // MARK: - Photo.isFavoriteComputed (V6.75: rating >= 5)
+    // MARK: - Photo.isFavoriteComputed
 
-    @Test func photoIsFavoriteComputed_ratingBelow5_isFalse() {
-        // V6.75: 收藏语义合并 = rating >= 5, rating 0-4 不是收藏
+    @Test func photoIsFavoriteComputed_doesNotFollowRating() {
+        // 评分与收藏是两个独立维度；五星并不自动成为收藏。
         let photo0 = makePhoto(rating: 0)
         #expect(photo0.isFavoriteComputed == false)
         let photo3 = makePhoto(rating: 3)
         #expect(photo3.isFavoriteComputed == false)
         let photo4 = makePhoto(rating: 4)
         #expect(photo4.isFavoriteComputed == false)
-    }
-
-    @Test func photoIsFavoriteComputed_ratingAtOrAbove5_isTrue() {
-        // V6.75: rating >= 5 是收藏
         let photo5 = makePhoto(rating: 5)
+        #expect(photo5.isFavoriteComputed == false)
+
+        photo5.isFavorite = true
         #expect(photo5.isFavoriteComputed == true)
     }
 
