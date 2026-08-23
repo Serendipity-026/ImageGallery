@@ -100,6 +100,26 @@ final class ImportTest: BaseUITestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    func test_imageMenuReflectsTheCurrentFavoriteAction() throws {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
+
+        cell.rightClick()
+        let contextMenuItems = app.windows["ImageGallery.MainWindow"].menuItems
+        XCTAssertTrue(contextMenuItems["收藏"].waitForExistence(timeout: 3))
+        contextMenuItems["收藏"].click()
+
+        app.menuBars.menuBarItems["图像"].click()
+        let unfavorite = app.menuItems["取消收藏"]
+        XCTAssertTrue(unfavorite.waitForExistence(timeout: 3),
+                      "The Image menu should use the same favorite state as the context menu and toolbar")
+        unfavorite.click()
+
+        let unfavorited = NSPredicate(format: "value CONTAINS '未收藏'")
+        expectation(for: unfavorited, evaluatedWith: cell)
+        waitForExpectations(timeout: 3)
+    }
+
     func test_batchCaptureDateEditorIsAvailableFromPhotoContextMenu() throws {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")

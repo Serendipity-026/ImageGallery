@@ -237,11 +237,7 @@ extension ImageGalleryApp {
                 }
             }
             CommandMenu(Copy.menuImage) {
-                FocusedMainWindowCommandButton(
-                    title: Copy.toolbarFavoriteLabel,
-                    isEnabled: { $0.canFavorite }
-                ) { $0.favoritePhotos() }
-                .keyboardShortcut("f", modifiers: [])
+                FavoriteMenuItem()
                 RatingMenuItems()
                 AddToAlbumMenuItems()
                 Divider()

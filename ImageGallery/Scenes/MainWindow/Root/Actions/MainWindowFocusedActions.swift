@@ -70,6 +70,7 @@ struct MainWindowFocusedActions: Sendable {
     var canRotate: Bool
     var canRevealInFinder: Bool
     var canFavorite: Bool
+    var favoriteActionTitle: String
     var canAddToAlbum: Bool
     var canZoomIn: Bool
     var canZoomOut: Bool

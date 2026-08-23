@@ -149,3 +149,18 @@ struct RatingMenuItems: View {
         rating == 0 ? Copy.clearRating : "\(rating)"
     }
 }
+
+/// Keeps the menu-bar favorite command in sync with the toolbar and context
+/// menu: a fully favorited selection offers "Unfavorite" instead of a vague
+/// toggle label.
+struct FavoriteMenuItem: View {
+    @FocusedValue(\.mainWindowActions) private var actions
+
+    var body: some View {
+        Button(actions?.favoriteActionTitle ?? Copy.contextMenuFavorite) {
+            actions?.favoritePhotos()
+        }
+        .keyboardShortcut("f", modifiers: [])
+        .disabled(actions?.canFavorite != true)
+    }
+}
