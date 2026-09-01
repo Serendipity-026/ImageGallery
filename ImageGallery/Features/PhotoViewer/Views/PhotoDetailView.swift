@@ -152,8 +152,9 @@ struct PhotoDetailView: View {
             }
             .onChange(of: currentIndex) { _, newValue in
                 viewModel.currentIndex = newValue
-                // 切图时重置 zoom state
-                viewModel.handlePhotoChanged()
+                // Release previews for the prior selection immediately; the
+                // next pair begins after the visible replacement is ready.
+                viewModel.beginPhotoChange()
             }
             // Keep the persisted @State view model synchronized with the caller's snapshot.
             .onChange(of: photos) { _, newPhotos in

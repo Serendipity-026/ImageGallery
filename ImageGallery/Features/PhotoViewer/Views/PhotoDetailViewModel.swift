@@ -212,6 +212,14 @@ extension PhotoDetailViewModel {
         )
     }
 
+    /// Starts a new viewer selection without allowing previews from the prior
+    /// selection to keep competing for decode capacity while the replacement
+    /// image is loading.
+    func beginPhotoChange() {
+        cancelPrefetch()
+        handlePhotoChanged()
+    }
+
     /// Shows the counter briefly after navigation, cancelling the previous hide task.
     func revealBottomChromeTemporarily() {
         bottomChromeTask?.cancel()

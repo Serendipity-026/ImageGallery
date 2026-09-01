@@ -59,6 +59,27 @@ struct PhotoViewerImageRequestTests {
         #expect(viewModel.prefetchTask == nil)
     }
 
+    @Test @MainActor func changingPhotosImmediatelyCancelsPriorNeighborPrefetch() {
+        let photos = (0..<3).map { index in
+            Photo(
+                filename: "change-\(index).jpg",
+                fileURL: URL(fileURLWithPath: "/tmp/change-\(index).jpg"),
+                fileSize: 1,
+                width: 2_000,
+                height: 1_500
+            )
+        }
+        let viewModel = PhotoDetailViewModel(photos: photos)
+        viewModel.currentIndex = 1
+        viewModel.prefetchNeighborImages()
+
+        viewModel.currentIndex = 2
+        viewModel.beginPhotoChange()
+
+        #expect(viewModel.prefetchedNeighborURLs.isEmpty)
+        #expect(viewModel.prefetchTask == nil)
+    }
+
     @Test @MainActor func loadingCopyDescribesTheBoundedPreviewTruthfully() {
         #expect(PhotoViewerImageRequest.maxPixelSize == 2_048)
         #expect(Copy.viewerPreviewLoading.localizedCaseInsensitiveContains("preview") || Copy.viewerPreviewLoading.contains("预览"))
