@@ -177,4 +177,39 @@ struct ThumbnailRequestPipelineTests {
         #expect(decodedOrder.first == blockerURL.lastPathComponent)
         #expect(decodedOrder.dropFirst().first == visibleURL.lastPathComponent)
     }
+
+    @Test func speculativeDecodesLeaveCapacityForANewlyVisiblePhoto() async {
+        let started = OSAllocatedUnfairLock(initialState: Set<URL>())
+        let pipeline = ThumbnailRequestPipeline(
+            decode: { url, _ in
+                _ = started.withLock { $0.insert(url) }
+                Thread.sleep(forTimeInterval: 0.08)
+                return NSImage(size: NSSize(width: 12, height: 12))
+            },
+            maximumConcurrentDecodes: 2
+        )
+        let unique = UUID().uuidString
+        let firstPrefetch = URL(fileURLWithPath: "/tmp/1-prefetch-\(unique).jpg")
+        let secondPrefetch = URL(fileURLWithPath: "/tmp/2-prefetch-\(unique).jpg")
+        let visibleURL = URL(fileURLWithPath: "/tmp/3-visible-\(unique).jpg")
+
+        let first = Task {
+            await pipeline.image(for: firstPrefetch, maxPixelSize: 256, priority: .prefetch)
+        }
+        let second = Task {
+            await pipeline.image(for: secondPrefetch, maxPixelSize: 256, priority: .prefetch)
+        }
+        try? await Task.sleep(for: .milliseconds(15))
+        #expect(started.withLock { $0 } == Set([firstPrefetch]))
+
+        let visible = Task {
+            await pipeline.image(for: visibleURL, maxPixelSize: 256, priority: .visible)
+        }
+        try? await Task.sleep(for: .milliseconds(15))
+        #expect(started.withLock { $0 }.contains(visibleURL))
+
+        _ = await first.value
+        _ = await second.value
+        _ = await visible.value
+    }
 }

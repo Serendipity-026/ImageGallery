@@ -177,15 +177,21 @@ private actor ThumbnailDecodeLimiter {
     }
 
     private var permits: Int
+    /// Keep one decode slot available for a newly visible cell whenever the
+    /// pipeline has enough parallelism to do so. Grid prefetch is valuable,
+    /// but it must never make a photo that just scrolled on screen wait behind
+    /// four speculative ImageIO decodes.
+    private let reservedVisiblePermits: Int
     private var waiters: [UUID: Waiter] = [:]
     private var nextOrder: UInt64 = 0
 
     init(permits: Int) {
         self.permits = max(1, permits)
+        reservedVisiblePermits = permits > 1 ? 1 : 0
     }
 
     func acquire(ticket: UUID, priority: ThumbnailRequestPriority) async -> Bool {
-        if permits > 0 {
+        if canAcquireImmediately(priority: priority) {
             permits -= 1
             return true
         }
@@ -208,18 +214,34 @@ private actor ThumbnailDecodeLimiter {
     }
 
     func release() {
-        let nextTicket = waiters.max { lhs, rhs in
-            if lhs.value.priority.rawValue != rhs.value.priority.rawValue {
-                return lhs.value.priority.rawValue < rhs.value.priority.rawValue
-            }
-            return lhs.value.order > rhs.value.order
-        }?.key
+        let nextTicket = nextEligibleWaiter()
         if let nextTicket,
            let waiter = waiters.removeValue(forKey: nextTicket) {
             waiter.continuation.resume(returning: true)
         } else {
             permits += 1
         }
+    }
+
+    private func canAcquireImmediately(priority: ThumbnailRequestPriority) -> Bool {
+        guard permits > 0 else { return false }
+        return priority == .visible || permits > reservedVisiblePermits
+    }
+
+    /// The released slot goes to a visible request first. Speculative work can
+    /// reuse it only when doing so still leaves the foreground reservation.
+    private func nextEligibleWaiter() -> UUID? {
+        let allowsSpeculativeWork = permits >= reservedVisiblePermits
+        return waiters
+            .filter { _, waiter in
+                waiter.priority == .visible || allowsSpeculativeWork
+            }
+            .max { lhs, rhs in
+                if lhs.value.priority.rawValue != rhs.value.priority.rawValue {
+                    return lhs.value.priority.rawValue < rhs.value.priority.rawValue
+                }
+                return lhs.value.order > rhs.value.order
+            }?.key
     }
 
     private func cancelWaiter(ticket: UUID) {
