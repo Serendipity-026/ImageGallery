@@ -80,6 +80,22 @@ struct PhotoViewerImageRequestTests {
         #expect(viewModel.prefetchTask == nil)
     }
 
+    @Test @MainActor func changingPhotosReleasesThePriorVisiblePreviewRequest() {
+        let photo = Photo(
+            filename: "visible.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/visible.jpg"),
+            fileSize: 1,
+            width: 2_000,
+            height: 1_500
+        )
+        let viewModel = PhotoDetailViewModel(photos: [photo])
+        viewModel.registerVisibleImageRequest(at: photo.fileURL)
+
+        viewModel.beginPhotoChange()
+
+        #expect(viewModel.visibleImageRequestURL == nil)
+    }
+
     @Test @MainActor func loadingCopyDescribesTheBoundedPreviewTruthfully() {
         #expect(PhotoViewerImageRequest.maxPixelSize == 2_048)
         #expect(Copy.viewerPreviewLoading.localizedCaseInsensitiveContains("preview") || Copy.viewerPreviewLoading.contains("预览"))

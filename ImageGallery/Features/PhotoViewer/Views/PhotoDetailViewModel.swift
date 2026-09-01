@@ -40,6 +40,7 @@ final class PhotoDetailViewModel {
     var retryNonce: Int = 0
     @ObservationIgnored var prefetchTask: Task<Void, Never>?
     @ObservationIgnored private(set) var prefetchedNeighborURLs: [URL] = []
+    @ObservationIgnored private(set) var visibleImageRequestURL: URL?
     @ObservationIgnored var bottomChromeTask: Task<Void, Never>?
     /// .task(id:) Equatable 包装
     struct LoadTaskKey: Equatable {
@@ -104,6 +105,12 @@ extension PhotoDetailViewModel {
         guard loadedImagePhotoID != photoID else { return }
         loadFailed = false
         loadProgress = 0
+    }
+
+    /// Registers the exact viewer preview request so a rapid selection change
+    /// can release it before the detached ImageIO work begins.
+    func registerVisibleImageRequest(at url: URL) {
+        visibleImageRequestURL = url
     }
 
     /// Reconciles zoom geometry in the same layout pass as a viewport resize.
@@ -216,8 +223,14 @@ extension PhotoDetailViewModel {
     /// selection to keep competing for decode capacity while the replacement
     /// image is loading.
     func beginPhotoChange() {
+        cancelVisibleImageRequest()
         cancelPrefetch()
         handlePhotoChanged()
+    }
+
+    func cancelViewerImageRequests() {
+        cancelVisibleImageRequest()
+        cancelPrefetch()
     }
 
     /// Shows the counter briefly after navigation, cancelling the previous hide task.
@@ -324,6 +337,16 @@ extension PhotoDetailViewModel {
                 usesDiskCache: false
             )
         }
+    }
+
+    private func cancelVisibleImageRequest() {
+        guard let url = visibleImageRequestURL else { return }
+        visibleImageRequestURL = nil
+        ImageLoader.cancelVisibleThumbnailRequest(
+            at: url,
+            maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
+            usesDiskCache: false
+        )
     }
 }
 

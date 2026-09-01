@@ -165,4 +165,19 @@ enum ImageLoader {
             usesDiskCache: usesDiskCache
         )
     }
+
+    /// Cancels one no-longer-visible request. Unlike prefetch cancellation,
+    /// this intentionally permits cancelling a visible decode when its owner
+    /// has changed selection.
+    nonisolated static func cancelVisibleThumbnailRequest(
+        at url: URL,
+        maxPixelSize: CGFloat,
+        usesDiskCache: Bool = true
+    ) {
+        ThumbnailRequestPipeline.shared.cancelRequest(
+            for: url,
+            maxPixelSize: maxPixelSize,
+            usesDiskCache: usesDiskCache
+        )
+    }
 }

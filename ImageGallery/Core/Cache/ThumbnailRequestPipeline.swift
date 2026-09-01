@@ -164,6 +164,26 @@ nonisolated final class ThumbnailRequestPipeline: @unchecked Sendable {
         }
         task?.cancel()
     }
+
+    /// Cancels one exact request regardless of priority. This is reserved for
+    /// callers that know the request is no longer visible, such as a viewer
+    /// selection changing before its replacement preview has decoded.
+    func cancelRequest(
+        for url: URL,
+        maxPixelSize: CGFloat,
+        usesDiskCache: Bool = true
+    ) {
+        let key = RequestKey(
+            url: url,
+            maxPixelSize: Int(maxPixelSize.rounded()),
+            usesDiskCache: usesDiskCache
+        )
+        let task = state.withLock { state -> Task<NSImage?, Never>? in
+            let task = state.inFlight.removeValue(forKey: key)?.task
+            return task
+        }
+        task?.cancel()
+    }
 }
 
 /// Async semaphore for the actual disk/decode section. It prevents a large

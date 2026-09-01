@@ -61,7 +61,7 @@ struct ZoomablePhotoView: View {
                 await loadCurrentImage()
             }
             .onDisappear {
-                viewModel.cancelPrefetch()
+                viewModel.cancelViewerImageRequests()
             }
         }
     }
@@ -325,6 +325,9 @@ struct ZoomablePhotoView: View {
         }
 
         let url = photo.fileURL
+        await MainActor.run {
+            viewModel.registerVisibleImageRequest(at: url)
+        }
         let result = await viewModel.loadImageWithProgress(
             at: url,
             maxPixelSize: PhotoViewerImageRequest.maxPixelSize,

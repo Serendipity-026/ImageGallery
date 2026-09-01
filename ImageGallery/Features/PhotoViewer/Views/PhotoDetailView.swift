@@ -148,7 +148,7 @@ struct PhotoDetailView: View {
                 viewModel.teardownSwipeMonitor()
                 viewModel.cancelBottomChromeTask()
                 viewModel.cancelZoomFeedbackTask()
-                viewModel.cancelPrefetch()
+                viewModel.cancelViewerImageRequests()
             }
             .onChange(of: currentIndex) { _, newValue in
                 viewModel.currentIndex = newValue
