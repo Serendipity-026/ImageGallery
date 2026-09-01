@@ -152,12 +152,17 @@ enum ImageLoader {
         }
     }
 
-    /// Cancels one speculative grid request without disturbing a visible-cell
-    /// request that may already have replaced it.
-    nonisolated static func cancelThumbnailPrefetch(at url: URL, maxPixelSize: CGFloat) {
+    /// Cancels one speculative request without disturbing a visible request
+    /// that may already have replaced it.
+    nonisolated static func cancelThumbnailPrefetch(
+        at url: URL,
+        maxPixelSize: CGFloat,
+        usesDiskCache: Bool = true
+    ) {
         ThumbnailRequestPipeline.shared.cancelSpeculativeRequest(
             for: url,
-            maxPixelSize: maxPixelSize
+            maxPixelSize: maxPixelSize,
+            usesDiskCache: usesDiskCache
         )
     }
 }

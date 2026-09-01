@@ -39,6 +39,7 @@ final class PhotoDetailViewModel {
     /// Retry token that forces the loading task to rerun.
     var retryNonce: Int = 0
     @ObservationIgnored var prefetchTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var prefetchedNeighborURLs: [URL] = []
     @ObservationIgnored var bottomChromeTask: Task<Void, Never>?
     /// .task(id:) Equatable 包装
     struct LoadTaskKey: Equatable {
@@ -278,14 +279,14 @@ extension PhotoDetailViewModel {
 
     /// 后台预加载相邻大图进 ThumbnailCache。只保留一个可取消任务，避免快速切图时堆积解码。
     func prefetchNeighborImages() {
-        prefetchTask?.cancel()
+        cancelPrefetch()
         let candidates = [currentIndex - 1, currentIndex + 1]
             .filter { photos.indices.contains($0) }
             .map { photos[$0].fileURL }
         guard !candidates.isEmpty else {
-            prefetchTask = nil
             return
         }
+        prefetchedNeighborURLs = candidates
         prefetchTask = Task { @MainActor [weak self, candidates] in
             guard let self else { return }
             for url in candidates {
@@ -304,6 +305,17 @@ extension PhotoDetailViewModel {
     func cancelPrefetch() {
         prefetchTask?.cancel()
         prefetchTask = nil
+        let requests = prefetchedNeighborURLs
+        prefetchedNeighborURLs = []
+        for url in requests {
+            // Viewer previews deliberately bypass the persistent thumbnail
+            // cache, so their request key differs from grid prefetches.
+            ImageLoader.cancelThumbnailPrefetch(
+                at: url,
+                maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
+                usesDiskCache: false
+            )
+        }
     }
 }
 

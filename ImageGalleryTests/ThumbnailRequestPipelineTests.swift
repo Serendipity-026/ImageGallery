@@ -117,6 +117,38 @@ struct ThumbnailRequestPipelineTests {
         #expect(!decodedURLs.withLock { $0.contains(cancelledURL) })
     }
 
+    @Test func cancellationMatchesTheNoDiskCacheRequestKeyUsedByViewerPreviews() async {
+        let decodedURLs = OSAllocatedUnfairLock(initialState: Set<URL>())
+        let pipeline = ThumbnailRequestPipeline(
+            decode: { url, _ in
+                _ = decodedURLs.withLock { $0.insert(url) }
+                Thread.sleep(forTimeInterval: 0.08)
+                return NSImage(size: NSSize(width: 12, height: 12))
+            },
+            maximumConcurrentDecodes: 1
+        )
+        let blockerURL = URL(fileURLWithPath: "/tmp/pipeline-viewer-blocker-\(UUID().uuidString).jpg")
+        let cancelledURL = URL(fileURLWithPath: "/tmp/pipeline-viewer-cancelled-\(UUID().uuidString).jpg")
+
+        let blocker = Task {
+            await pipeline.image(for: blockerURL, maxPixelSize: 2_048, priority: .visible, usesDiskCache: false)
+        }
+        try? await Task.sleep(for: .milliseconds(10))
+        let speculative = Task {
+            await pipeline.image(for: cancelledURL, maxPixelSize: 2_048, priority: .prefetch, usesDiskCache: false)
+        }
+        try? await Task.sleep(for: .milliseconds(10))
+        pipeline.cancelSpeculativeRequest(
+            for: cancelledURL,
+            maxPixelSize: 2_048,
+            usesDiskCache: false
+        )
+
+        _ = await blocker.value
+        #expect(await speculative.value == nil)
+        #expect(!decodedURLs.withLock { $0.contains(cancelledURL) })
+    }
+
     @Test func prefetchCancellationDoesNotCancelVisibleReplacement() async {
         let decodeCount = OSAllocatedUnfairLock(initialState: 0)
         let pipeline = ThumbnailRequestPipeline { _, _ in
