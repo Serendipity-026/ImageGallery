@@ -4,6 +4,44 @@ import Testing
 
 struct NativePhotoGridInteractionPolicyTests {
     @MainActor
+    @Test func renderedCellStateTracksOnlyVisiblePhotoContent() {
+        let photo = Photo(
+            filename: "visible-state.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/visible-state.jpg"),
+            fileSize: 1_024,
+            width: 800,
+            height: 600
+        )
+        let configuration = NativePhotoCollectionItem.Configuration(
+            cornerRadius: 8,
+            showFilename: false,
+            showRatingBadge: true,
+            thumbnailCacheQuality: .medium,
+            thumbnailRefreshToken: 0,
+            isUnavailable: false,
+            contextMenuActions: .disabled,
+            onOpen: { _ in },
+            onRelink: { _ in }
+        )
+        let baseline = NativePhotoCellRenderedState(
+            photo: photo,
+            configuration: configuration
+        )
+        let unchanged = NativePhotoCellRenderedState(
+            photo: photo,
+            configuration: configuration
+        )
+        photo.rating = 4
+        let updatedRating = NativePhotoCellRenderedState(
+            photo: photo,
+            configuration: configuration
+        )
+
+        #expect(baseline == unchanged)
+        #expect(baseline != updatedRating)
+    }
+
+    @MainActor
     @Test func visibleItemPresentationChangesOnlyForCellRelevantInputs() {
         let baseline = NativePhotoGridVisibleItemPresentation(
             cornerRadius: 8,

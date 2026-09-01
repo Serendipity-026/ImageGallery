@@ -25,6 +25,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     private var imageTask: Task<Void, Never>?
     private(set) var photo: Photo?
     private(set) var configuration: Configuration?
+    private var renderedState: NativePhotoCellRenderedState?
     private var isShowingPlaceholder = true
     private var isKeyboardFocused = false
 
@@ -137,6 +138,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         imageTask = nil
         photo = nil
         configuration = nil
+        renderedState = nil
         representedObject = nil
         thumbnailView.image = nil
         thumbnailView.layer?.borderWidth = 0
@@ -157,12 +159,22 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     }
 
     func apply(photo: Photo, configuration: Configuration) {
-        let imageRequestChanged = self.photo?.id != photo.id ||
-            self.configuration?.thumbnailCacheQuality != configuration.thumbnailCacheQuality ||
-            self.configuration?.thumbnailRefreshToken != configuration.thumbnailRefreshToken
+        let newRenderedState = NativePhotoCellRenderedState(
+            photo: photo,
+            configuration: configuration
+        )
+        let imageRequestChanged = renderedState?.thumbnailRequestIdentity != newRenderedState.thumbnailRequestIdentity
+        let visibleContentChanged = renderedState != newRenderedState
         self.photo = photo
         self.configuration = configuration
         representedObject = photo.id
+
+        // SwiftData updates that only affect another presentation (for
+        // example a tag or sidebar count) can rebuild the grid's value map.
+        // Keep the current callbacks, but do not rewrite labels, badges, AX
+        // values or frames when this on-screen cell has not actually changed.
+        guard visibleContentChanged else { return }
+        renderedState = newRenderedState
         if let rootView = view as? NativePhotoCollectionItemView {
             // NSCollectionView already exposes an accessibility group for each
             // item. Do not force the root view to become a second AX element.

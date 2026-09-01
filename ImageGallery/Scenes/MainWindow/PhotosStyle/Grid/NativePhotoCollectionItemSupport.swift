@@ -1,5 +1,49 @@
 import AppKit
 
+/// Value snapshot for the parts of a photo collection item that are actually
+/// rendered. `Photo` is a mutable SwiftData reference, so comparing the model
+/// instance itself cannot tell an AppKit cell whether its pixels changed.
+@MainActor
+struct NativePhotoCellRenderedState: Equatable {
+    struct ThumbnailRequestIdentity: Equatable {
+        let photoID: UUID
+        let fileURL: URL
+        let thumbnailCacheQuality: ThumbnailCacheQuality
+        let thumbnailRefreshToken: UInt
+    }
+
+    let photoID: UUID
+    let filename: String
+    let width: Int
+    let height: Int
+    let rating: Int
+    let isFavorite: Bool
+    let cornerRadius: CGFloat
+    let showFilename: Bool
+    let showRatingBadge: Bool
+    let isUnavailable: Bool
+    let thumbnailRequestIdentity: ThumbnailRequestIdentity
+
+    init(photo: Photo, configuration: NativePhotoCollectionItem.Configuration) {
+        photoID = photo.id
+        filename = photo.filename
+        width = photo.width
+        height = photo.height
+        rating = photo.rating
+        isFavorite = photo.isFavorite
+        cornerRadius = configuration.cornerRadius
+        showFilename = configuration.showFilename
+        showRatingBadge = configuration.showRatingBadge
+        isUnavailable = configuration.isUnavailable
+        thumbnailRequestIdentity = ThumbnailRequestIdentity(
+            photoID: photo.id,
+            fileURL: photo.fileURL,
+            thumbnailCacheQuality: configuration.thumbnailCacheQuality,
+            thumbnailRefreshToken: configuration.thumbnailRefreshToken
+        )
+    }
+}
+
 /// A narrow AppKit boundary for exporting one existing photo to Finder.
 /// Publishing only `public.file-url` lets the destination perform the copy;
 /// this object never receives a destination URL and cannot move the source.
