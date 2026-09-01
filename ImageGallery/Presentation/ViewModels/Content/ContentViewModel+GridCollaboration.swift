@@ -39,12 +39,13 @@ extension ContentViewModel {
                 presentError: GalleryErrorSink { [weak self] error in
                     self?.present(error)
                 },
-                enqueueToast: ToastSink { [weak self] message, type, duration, undoAction in
+                enqueueToast: ToastSink { [weak self] message, type, duration, undoAction, coalescingKey in
                     self?.enqueueToast(
                         message,
                         type: type,
                         duration: duration,
-                        undoAction: undoAction
+                        undoAction: undoAction,
+                        coalescingKey: coalescingKey
                     )
                 },
                 enqueueToastAction: ToastActionSink { [weak self] message, type, duration, action in

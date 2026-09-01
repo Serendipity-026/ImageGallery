@@ -156,6 +156,8 @@ struct ContentViewModelBatchTests {
 
         #expect(p1.rating == 4)
         #expect(p2.rating == 4)
+        #expect(model.toastQueue.first?.coalescingKey == "batch.rating")
+        #expect(model.toastQueue.first?.undoAction != nil)
     }
 
     @Test func batchSetRating_zero_clearsRating() throws {
@@ -177,6 +179,7 @@ struct ContentViewModelBatchTests {
         model.grid.batchSetRating(0)
 
         #expect(p1.rating == 0, "rating=0 应清除")
+        #expect(model.toastQueue.isEmpty, "单张评分的状态变化已在界面可见，不应再显示成功提示")
     }
 
     @Test func batchMove_noSelection_isNoOp() throws {

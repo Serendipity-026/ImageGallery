@@ -118,7 +118,14 @@ extension GridViewModel {
             redo: { apply(shouldBelong) }
         )
         guard apply(shouldBelong) else { return }
+        guard photos.count > 1 else { return }
         let manager = undoManager
-        dependencies.actions.enqueueToast(description, .success, .normal, { [weak manager] in manager?.undo() })
+        dependencies.actions.enqueueToast(
+            description,
+            .success,
+            .normal,
+            { [weak manager] in manager?.undo() },
+            coalescingKey: "batch.albumMembership:\(album.id)"
+        )
     }
 }

@@ -53,7 +53,14 @@ extension GridViewModel {
         }
         let description = Copy.undoRate(rating)
         undoManager.registerUndoOnly(description: description, undo: undo, coalesceId: "rate")
+        guard photosToRate.count > 1 else { return }
         let manager = undoManager
-        dependencies.actions.enqueueToast(description, .success, .normal, { [weak manager] in manager?.undo() })
+        dependencies.actions.enqueueToast(
+            description,
+            .success,
+            .normal,
+            { [weak manager] in manager?.undo() },
+            coalescingKey: "batch.rating"
+        )
     }
 }

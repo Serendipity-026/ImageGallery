@@ -104,22 +104,30 @@ struct ToastInfoTests {
     @Test func toastSinkForwardsCompleteFeedbackPayload() {
         var received: ToastInfo?
         var didUndo = false
-        let sink = ToastSink { message, type, duration, undoAction in
+        var receivedCoalescingKey: String?
+        let sink = ToastSink { message, type, duration, undoAction, coalescingKey in
+            receivedCoalescingKey = coalescingKey
             received = ToastInfo(
                 message: message,
                 type: type,
                 duration: duration,
-                undoAction: undoAction
+                undoAction: undoAction,
+                coalescingKey: coalescingKey
             )
         }
 
-        sink("saved", .success, .long) {
-            didUndo = true
-        }
+        sink(
+            "saved",
+            .success,
+            .long,
+            { didUndo = true },
+            coalescingKey: "batch.rating"
+        )
 
         #expect(received?.message == "saved")
         #expect(received?.type == .success)
         #expect(received?.duration == .long)
+        #expect(receivedCoalescingKey == "batch.rating")
         received?.undoAction?()
         #expect(didUndo)
     }

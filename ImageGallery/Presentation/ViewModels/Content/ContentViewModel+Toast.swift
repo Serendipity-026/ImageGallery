@@ -8,21 +8,40 @@
 import Foundation
 
 extension ContentViewModel {
-    /// Enqueues a toast and replaces any currently displayed toast.
+    /// Shows the latest toast, updating an equivalent visible toast in place.
     func enqueueToast(
         _ message: String,
         type: ToastView.ToastType = .info,
         duration: ToastInfo.Duration = .normal,
         undoAction: (() -> Void)? = nil,
-        action: ToastAction? = nil
+        action: ToastAction? = nil,
+        coalescingKey: String? = nil
     ) {
         let info = ToastInfo(
             message: message,
             type: type,
             duration: duration,
             undoAction: undoAction,
-            action: action
+            action: action,
+            coalescingKey: coalescingKey
         )
+        if let coalescingKey,
+           let visible = toastQueue.first,
+           visible.coalescingKey == coalescingKey {
+            // Preserve the identity so SwiftUI does not replay the entrance
+            // animation or accessibility announcement for each repeat.
+            toastQueue[0] = ToastInfo(
+                id: visible.id,
+                message: message,
+                type: type,
+                duration: duration,
+                undoAction: undoAction,
+                action: action,
+                coalescingKey: coalescingKey
+            )
+            scheduleDismiss(after: duration.seconds)
+            return
+        }
         if !toastQueue.isEmpty {
             toastQueue.removeFirst()
         }

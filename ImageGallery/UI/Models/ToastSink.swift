@@ -12,7 +12,8 @@ struct ToastSink {
         String,
         ToastView.ToastType,
         ToastInfo.Duration,
-        (() -> Void)?
+        (() -> Void)?,
+        String?
     ) -> Void
 
     private let handler: Handler
@@ -25,12 +26,13 @@ struct ToastSink {
         _ message: String,
         _ type: ToastView.ToastType,
         _ duration: ToastInfo.Duration,
-        _ undoAction: (() -> Void)?
+        _ undoAction: (() -> Void)?,
+        coalescingKey: String? = nil
     ) {
-        handler(message, type, duration, undoAction)
+        handler(message, type, duration, undoAction, coalescingKey)
     }
 
-    static let disconnected = ToastSink { _, _, _, _ in }
+    static let disconnected = ToastSink { _, _, _, _, _ in }
 }
 
 /// Feedback endpoint for successful operations that have a safe next step.

@@ -28,7 +28,6 @@ extension GridViewModel {
             return item
         }
         pasteboard.writeObjects(items)
-        dependencies.actions.enqueueToast(Copy.copiedToPasteboard(urls.count), .success, .normal, nil)
     }
 
     func shareSelectedURLs() -> [URL] {

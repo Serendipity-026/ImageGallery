@@ -68,12 +68,10 @@ extension ImportViewModel {
         if result.inserted > 0 && result.hasFailures {
             dependencies.feedback.enqueueToast(
                 Copy.importedPartial(inserted: result.inserted, failed: result.failureCount),
-                .info,
-                .normal,
+                .warning,
+                .long,
                 nil
             )
-        } else if result.inserted > 0 {
-            dependencies.feedback.enqueueToast(Copy.imported(result.inserted), .success, .normal, nil)
         }
         for (url, _) in result.failures where result.inserted == 0 {
             dependencies.feedback.presentError(GalleryError.importFailed(filename: url.lastPathComponent))

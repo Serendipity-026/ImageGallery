@@ -48,20 +48,27 @@ struct ToastInfo: Equatable, Identifiable {
     let undoAction: (() -> Void)?
     /// 非破坏性结果动作，例如在 Finder 中显示刚导出的文件。
     let action: ToastAction?
+    /// Repeated reversible changes in the same workflow update this toast in
+    /// place, so the user sees one current undo opportunity instead of a
+    /// sequence of success confirmations.
+    let coalescingKey: String?
 
     init(
+        id: UUID = UUID(),
         message: String,
         type: ToastView.ToastType,
         duration: Duration = .normal,
         undoAction: (() -> Void)? = nil,
-        action: ToastAction? = nil
+        action: ToastAction? = nil,
+        coalescingKey: String? = nil
     ) {
-        self.id = UUID()
+        self.id = id
         self.message = message
         self.type = type
         self.duration = duration
         self.undoAction = undoAction
         self.action = action
+        self.coalescingKey = coalescingKey
     }
 
     /// 自定义 Equatable：忽略 id（UUID 每次 init 不同）+ 动作闭包（闭包不可比）
@@ -70,5 +77,6 @@ struct ToastInfo: Equatable, Identifiable {
         lhs.message == rhs.message
             && lhs.type == rhs.type
             && lhs.duration == rhs.duration
+            && lhs.coalescingKey == rhs.coalescingKey
     }
 }

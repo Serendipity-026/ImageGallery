@@ -70,8 +70,15 @@ extension GridViewModel {
                 return true
             }
         )
+        guard photos.count > 1 else { return true }
         let manager = undoManager
-        dependencies.actions.enqueueToast(description, .success, .normal, { [weak manager] in manager?.undo() })
+        dependencies.actions.enqueueToast(
+            description,
+            .success,
+            .normal,
+            { [weak manager] in manager?.undo() },
+            coalescingKey: "batch.tagMembership:\(tag.id)"
+        )
         return true
     }
 

@@ -67,9 +67,6 @@ extension GridViewModel {
         refreshThumbnails(for: zip(photos, results).compactMap { photo, didApply in
             didApply ? photo.id : nil
         })
-        let message = Copy.toastRotated(successCount)
-        dependencies.actions.enqueueToast(message, successCount == photos.count ? .success : .warning, .normal, nil)
-
         // Coalesce rapid consecutive rotations into one undo step.
         let capturedSnapshots = snapshots
         let capturedCount = successCount
@@ -87,11 +84,23 @@ extension GridViewModel {
                 self.refreshThumbnails(for: zip(undoWork, undoResults).compactMap { work, didApply in
                     didApply ? work.0 : nil
                 })
-                let restoredCount = undoResults.filter { $0 }.count
-                self.dependencies.actions.enqueueToast(Copy.toastUndoRotate(restoredCount), .info, .normal, nil)
             }
         }
         undoManager.registerUndoOnly(description: Copy.undoRotate(capturedCount), undo: undo, coalesceId: "rotate")
+
+        let message = Copy.toastRotated(successCount)
+        if successCount < total {
+            dependencies.actions.enqueueToast(message, .warning, .long, nil)
+        } else if total > 1 {
+            let manager = undoManager
+            dependencies.actions.enqueueToast(
+                message,
+                .success,
+                .normal,
+                { [weak manager] in manager?.undo() },
+                coalescingKey: "batch.rotate"
+            )
+        }
     }
 
     /// 读 EXIF orientation；nil 表示无 orientation tag (default .up)。

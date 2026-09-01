@@ -132,4 +132,16 @@ struct ContentViewModelToastQueueTests {
         model.scheduleDismissToast()
         #expect(model.toastQueue.isEmpty, "修复后 scheduleDismissToast 立即清空 (旧 toast 已被替换)")
     }
+
+    @Test func repeatedCoalescedFeedbackUpdatesTheVisibleToastInPlace() {
+        let model = Self.isolatedModel()
+        model.enqueueToast("评分为 3 星", coalescingKey: "batch.rating")
+        let originalID = model.toastQueue.first?.id
+
+        model.enqueueToast("评分为 4 星", coalescingKey: "batch.rating")
+
+        #expect(model.toastQueue.count == 1)
+        #expect(model.toastQueue.first?.id == originalID)
+        #expect(model.toastQueue.first?.message == "评分为 4 星")
+    }
 }
