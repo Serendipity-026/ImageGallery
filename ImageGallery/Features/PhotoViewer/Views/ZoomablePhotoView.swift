@@ -348,6 +348,10 @@ struct ZoomablePhotoView: View {
                     ? Animations.imageReveal
                     : Animations.photoNavigation
                 withAnimation(Animations.resolved(revealAnimation, reduceMotion: reduceMotion)) {
+                    // Preserve the prior rendered frame while this preview
+                    // loads, then reset the new photo's pan in the same
+                    // transition that replaces the bitmap.
+                    viewModel.handlePhotoChanged()
                     viewModel.loadedImage = image
                     viewModel.loadedImagePhotoID = photo.id
                     viewModel.loadProgress = 1.0
@@ -355,6 +359,7 @@ struct ZoomablePhotoView: View {
             } else {
                 // A failed replacement must not leave the previous photo
                 // masquerading as the current selection.
+                viewModel.handlePhotoChanged()
                 viewModel.loadedImage = nil
                 viewModel.loadedImagePhotoID = nil
                 viewModel.loadFailed = true

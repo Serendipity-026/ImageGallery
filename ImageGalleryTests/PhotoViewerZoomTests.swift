@@ -151,6 +151,21 @@ struct PhotoViewerZoomTests {
         #expect(viewModel.loadProgress == 0)
     }
 
+    @Test @MainActor func changingPhotosPreservesPanUntilTheReplacementTransition() {
+        let viewModel = PhotoDetailViewModel(photos: [])
+        viewModel.zoomState.mode = .custom
+        viewModel.zoomState.scale = 2
+        viewModel.zoomState.panOffset = CGSize(width: 180, height: -120)
+
+        viewModel.beginPhotoChange()
+
+        #expect(viewModel.zoomState.panOffset == CGSize(width: 180, height: -120))
+
+        viewModel.handlePhotoChanged()
+
+        #expect(viewModel.zoomState.panOffset == .zero)
+    }
+
     @Test @MainActor func viewportResizeClampsZoomedPanWithoutChangingZoomMode() {
         let viewModel = PhotoDetailViewModel(photos: [])
         viewModel.loadedImage = NSImage(size: CGSize(width: 4_000, height: 3_000))

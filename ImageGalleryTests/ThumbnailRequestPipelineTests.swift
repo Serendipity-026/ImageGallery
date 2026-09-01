@@ -264,7 +264,12 @@ struct ThumbnailRequestPipelineTests {
             await pipeline.image(for: secondPrefetch, maxPixelSize: 256, priority: .prefetch)
         }
         try? await Task.sleep(for: .milliseconds(15))
-        #expect(started.withLock { $0 } == Set([firstPrefetch]))
+        let initiallyStarted = started.withLock { $0 }
+        // Task scheduling does not guarantee which of two equally-prioritized
+        // prefetches begins first. The contract is that exactly one runs while
+        // the other slot remains reserved for a visible request.
+        #expect(initiallyStarted.count == 1)
+        #expect(initiallyStarted.isSubset(of: Set([firstPrefetch, secondPrefetch])))
 
         let visible = Task {
             await pipeline.image(for: visibleURL, maxPixelSize: 256, priority: .visible)

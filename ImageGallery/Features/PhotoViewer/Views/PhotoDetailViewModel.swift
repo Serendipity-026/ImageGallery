@@ -221,11 +221,11 @@ extension PhotoDetailViewModel {
 
     /// Starts a new viewer selection without allowing previews from the prior
     /// selection to keep competing for decode capacity while the replacement
-    /// image is loading.
+    /// image is loading. Keep the rendered zoom state intact until that
+    /// replacement arrives, so the continuity frame does not jump in place.
     func beginPhotoChange() {
         cancelVisibleImageRequest()
         cancelPrefetch()
-        handlePhotoChanged()
     }
 
     func cancelViewerImageRequests() {
