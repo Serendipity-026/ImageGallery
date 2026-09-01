@@ -256,15 +256,6 @@ struct PhotosMainWindowView: View {
                     onCancel: { model.importVM.cancelImport() }
                 )
                 .padding(.bottom, Spacing.lg)
-            } else if let report = model.importVM.lastImportReport {
-                ImportSessionBanner(
-                    report: report,
-                    onContinueOrganizing: report.importedCount > 0
-                        ? { model.sidebarSelection = .unfiled }
-                        : nil,
-                    onDismiss: dismissImportSessionBanner
-                )
-                .padding(.bottom, Spacing.lg)
             }
         }
     }

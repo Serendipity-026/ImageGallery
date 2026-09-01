@@ -35,6 +35,8 @@ extension Copy {
     static let sidebarRecentlyDeleted = String(localized: "sidebarRecentlyDeleted", defaultValue: "最近删除")
     // section header
     static let sidebarLibrary = String(localized: "sidebarLibrary", defaultValue: "图库")
+    static let sidebarSectionBrowse = String(localized: "sidebarSectionBrowse", defaultValue: "浏览")
+    static let sidebarSectionOrganize = String(localized: "sidebarSectionOrganize", defaultValue: "待处理")
     static let sidebarMoreItems = String(localized: "sidebarMoreItems", defaultValue: "更多项目")
     static let sidebarSectionAlbums = String(localized: "sidebarSectionAlbums", defaultValue: "相簿")
     static let sidebarSectionSmartFolders = String(localized: "sidebarSectionSmartFolders", defaultValue: "智能文件夹")

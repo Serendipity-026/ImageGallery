@@ -3,7 +3,8 @@ import SwiftUI
 struct PhotosSidebar: View {
     @Binding var selection: SidebarSelection?
 
-    @SceneStorage("photosSidebar.moreItemsExpanded") private var isMoreItemsExpanded = true
+    @SceneStorage("photosSidebar.browseExpanded") private var isBrowseExpanded = true
+    @SceneStorage("photosSidebar.organizeExpanded") private var isOrganizeExpanded = true
     @SceneStorage("photosSidebar.smartFoldersExpanded") private var isSmartFoldersExpanded = true
     @SceneStorage("photosSidebar.albumsExpanded") private var isAlbumsExpanded = true
     @SceneStorage("photosSidebar.tagsExpanded") private var isTagsExpanded = true
@@ -22,21 +23,26 @@ struct PhotosSidebar: View {
 
     var body: some View {
         List(selection: $selection) {
-            Section(isExpanded: $isMoreItemsExpanded) {
+            Section(isExpanded: $isBrowseExpanded) {
                 row(Copy.sidebarAll, systemImage: "photo.fill", count: stats.inLibraryCount, tag: .all)
                     .accessibilityIdentifier("sidebar-allPhotos")
                 row(Copy.sidebarFavorites, systemImage: "heart", count: stats.favoriteCount, tag: .favorites)
                     .accessibilityIdentifier("sidebar-favorites")
+                row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
+                row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
+            } header: {
+                PhotosSidebarSectionHeader(Copy.sidebarSectionBrowse)
+            }
+
+            Section(isExpanded: $isOrganizeExpanded) {
                 row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
                     .accessibilityIdentifier("sidebar-unfiled")
                 row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
                     .accessibilityIdentifier("sidebar-duplicates")
-                row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
-                row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
                 row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
                     .accessibilityIdentifier("sidebar-recycleBin")
             } header: {
-                PhotosSidebarSectionHeader(Copy.sidebarLibrary)
+                PhotosSidebarSectionHeader(Copy.sidebarSectionOrganize)
             }
 
             if !smartFolders.isEmpty {

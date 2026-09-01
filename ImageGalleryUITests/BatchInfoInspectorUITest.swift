@@ -8,12 +8,11 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.typeKey("a", modifierFlags: .command)
 
-        let selectionContext = app.groups["librarySelectionContextBar"]
-        XCTAssertTrue(selectionContext.waitForExistence(timeout: 3))
-        XCTAssertTrue(selectionContext.staticTexts["已选 3 张"].exists)
+        XCTAssertFalse(app.groups["librarySelectionContextBar"].exists,
+                       "The Library should not add a selection-status bar above the grid")
 
         let selectionAttachment = XCTAttachment(screenshot: app.screenshot())
-        selectionAttachment.name = "library-selection-context-bar"
+        selectionAttachment.name = "library-multi-selection-without-context-bar"
         selectionAttachment.lifetime = .keepAlways
         add(selectionAttachment)
 
@@ -42,18 +41,14 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
         add(attachment)
     }
 
-    func test_selectionContextBarClearsTheCurrentBatch() throws {
+    func test_escapeClearsTheCurrentBatchWithoutShowingAContextBar() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.typeKey("a", modifierFlags: .command)
 
-        let selectionContext = app.groups["librarySelectionContextBar"]
-        XCTAssertTrue(selectionContext.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.groups["librarySelectionContextBar"].exists)
+        XCTAssertTrue(app.buttons["libraryToolbarInfo"].isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
 
-        let clearButton = app.buttons["librarySelectionClear"]
-        XCTAssertTrue(clearButton.exists)
-        clearButton.click()
-
-        XCTAssertFalse(selectionContext.waitForExistence(timeout: 2))
         XCTAssertFalse(app.buttons["libraryToolbarInfo"].isEnabled)
     }
 }

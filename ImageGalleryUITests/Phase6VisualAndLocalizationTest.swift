@@ -41,9 +41,8 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 5))
         let firstCell = firstPhotoCell()
         XCTAssertTrue(firstCell.waitForExistence(timeout: 10))
-        let importBanner = app.descendants(matching: .any)["importInboxBanner"]
-        XCTAssertTrue(importBanner.waitForExistence(timeout: 3),
-                      "Fixture import should present its result in the active Library context")
+        XCTAssertFalse(app.descendants(matching: .any)["importInboxBanner"].exists,
+                       "Fixture import should not add a result banner above the Library content")
         attachScreenshot(of: mainWindow, named: "01-library-default")
 
         firstCell.click()
@@ -63,8 +62,6 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
         XCTAssertTrue(recycleBin.waitForExistence(timeout: 3))
         recycleBin.click()
         XCTAssertTrue(app.staticTexts["最近删除中没有照片"].waitForExistence(timeout: 3))
-        XCTAssertTrue(importBanner.waitForNonExistence(timeout: 3),
-                      "Import results must dismiss when navigation leaves the active Library context")
         XCTAssertFalse(app.buttons["recycleBinToolbarEmpty"].exists)
         attachScreenshot(of: mainWindow, named: "06-recently-deleted")
     }

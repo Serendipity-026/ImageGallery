@@ -35,26 +35,11 @@ final class ImportTest: BaseUITestCase {
                        "The AX value should refresh when selection changes")
     }
 
-    func test_importResultOffersADirectPathToOrganizing() throws {
+    func test_importCompletionDoesNotShowABottomResultBanner() throws {
         let inbox = app.descendants(matching: .any)["importInboxBanner"]
-        XCTAssertTrue(inbox.waitForExistence(timeout: 10),
-                      "A completed fixture import should leave a durable result in the Library context")
-
-        let continueOrganizing = app.buttons["importInboxContinueOrganizing"]
-        XCTAssertTrue(continueOrganizing.waitForExistence(timeout: 3),
-                      "Successful imports should offer the next safe action: organize the new photos")
-        continueOrganizing.click()
-
-        let triageWorkspace = app.descendants(matching: .any)["triageWorkspaceHeader"]
-        XCTAssertTrue(triageWorkspace.waitForExistence(timeout: 3),
-                      "Continue organizing should enter the existing unfiled workspace")
-        XCTAssertTrue(inbox.waitForNonExistence(timeout: 3),
-                      "The import result should not compete with the triage workspace")
-
-        let attachment = XCTAttachment(screenshot: app.windows["ImageGallery.MainWindow"].screenshot())
-        attachment.name = "import-result-continue-organizing"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        XCTAssertFalse(inbox.exists,
+                       "A successful import should refresh the grid without adding a bottom result banner")
     }
 
     func test_photoContextMenuExposesSharedActionsAndFavoriteState() throws {
