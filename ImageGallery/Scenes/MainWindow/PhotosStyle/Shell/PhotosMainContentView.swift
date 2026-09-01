@@ -30,6 +30,11 @@ struct PhotosMainContentView: View {
                     .allowsHitTesting(!isViewerPresented)
                     .accessibilityHidden(isViewerPresented)
 
+                if isLibraryEmptyStatePresented {
+                    libraryEmptyState
+                        .zIndex(1)
+                }
+
                 if isViewerPresented {
                     immersivePhotoStack
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -236,30 +241,60 @@ struct PhotosMainContentView: View {
                     }
             )
 
-            if photos.isEmpty {
-                VStack(spacing: Spacing.md) {
-                    Image(systemName: "photo.on.rectangle.angled")
-                        .font(.system(size: LayoutMetrics.gridEmptyStateIcon))
-                        .foregroundStyle(.tertiary)
-                    Text(emptyStateTitle)
-                        .font(.title3.weight(.semibold))
-                    Text(emptyStateHint)
-                        .foregroundStyle(.secondary)
-                }
-                .padding()
-                .allowsHitTesting(false)
-            }
         }
     }
 
-    private var emptyStateTitle: String {
-        mode == .recycleBin ? Copy.emptyRecycleBin : Copy.emptyNoPhotosYet
+    private var isLibraryEmptyStatePresented: Bool {
+        !model.grid.filterDuplicates
+            && !isViewerPresented
+            && model.grid.visiblePhotos.isEmpty
     }
 
-    private var emptyStateHint: String {
-        mode == .recycleBin
-            ? Copy.hintTrashAutoPurge(days: model.settings.trashRetentionDays)
-            : Copy.emptyGridHint
+    private var isViewerPresented: Bool {
+        mode.contentMode == .viewer
+    }
+
+    private var libraryEmptyState: some View {
+        let presentation = LibraryEmptyStateResolver.resolve(
+            isRecycleBin: mode == .recycleBin,
+            searchText: model.grid.searchText,
+            hasActiveFilters: model.filterState.isActive,
+            sidebarSelection: model.sidebarSelection,
+            folderName: model.grid.currentFolder?.name,
+            tagName: model.grid.currentTag?.name,
+            trashRetentionDays: model.settings.trashRetentionDays
+        )
+        return EmptyStateView(
+            icon: presentation.icon,
+            title: presentation.title,
+            subtitle: presentation.subtitle,
+            style: .neutral,
+            primaryAction: emptyStateAction(for: presentation.action),
+            useNativeStyle: true
+        )
+        .accessibilityIdentifier("libraryEmptyState")
+    }
+
+    private func emptyStateAction(for action: LibraryEmptyStateAction?) -> EmptyStateView.Action? {
+        guard let action else { return nil }
+        switch action {
+        case .importPhotos:
+            return .init(label: Copy.importAction, systemImage: IconNames.squareAndArrowDown) {
+                model.importVM.startImport()
+            }
+        case .clearSearch:
+            return .init(label: Copy.clearSearch, systemImage: IconNames.xmarkCircle) {
+                model.grid.searchText = ""
+            }
+        case .clearFilters:
+            return .init(label: Copy.activeFiltersClear, systemImage: IconNames.xmarkCircle) {
+                model.setFilterState(.empty)
+            }
+        case .showAll:
+            return .init(label: Copy.viewAll, systemImage: IconNames.photoOnRectangleAngled) {
+                model.grid.resetFilters()
+            }
+        }
     }
 
     private func listOrTimelineView(kind: PhotoListOrTimelineKind) -> some View {

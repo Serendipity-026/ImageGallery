@@ -2,10 +2,10 @@ import XCTest
 
 final class Phase6LocalizationSmokeTest: BaseUITestCase {
     func test_mainSceneAndCommandsLaunchInEverySupportedLanguage() {
-        let cases: [(language: String, appleLanguages: String, fileMenu: String, emptyHint: String)] = [
-            ("zh-Hans", "(zh-Hans)", "文件", "拖入图片或调整筛选条件"),
-            ("zh-Hant", "(zh-Hant)", "檔案", "拖入照片或調整篩選條件"),
-            ("en", "(en)", "File", "Drag in photos or adjust the filters"),
+        let cases: [(language: String, appleLanguages: String, fileMenu: String, emptyHint: String, importAction: String)] = [
+            ("zh-Hans", "(zh-Hans)", "文件", "拖入图片，或点击“导入图片”开始添加", "导入图片"),
+            ("zh-Hant", "(zh-Hant)", "檔案", "拖入圖片，或點擊“匯入圖片”開始添加", "匯入圖片"),
+            ("en", "(en)", "File", "Drag photos here, or click \"Import Photos\" to start", "Import Photos"),
         ]
 
         for testCase in cases {
@@ -19,6 +19,7 @@ final class Phase6LocalizationSmokeTest: BaseUITestCase {
                 app.staticTexts[testCase.emptyHint].waitForExistence(timeout: 4),
                 "Main scene should use \(testCase.language)"
             )
+            XCTAssertTrue(app.buttons[testCase.importAction].waitForExistence(timeout: 4))
         }
     }
 
