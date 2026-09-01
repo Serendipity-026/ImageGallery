@@ -166,6 +166,25 @@ struct PhotoViewerZoomTests {
         #expect(viewModel.zoomState.panOffset == .zero)
     }
 
+    @Test @MainActor func metadataSnapshotRefreshKeepsTheCurrentZoomedPosition() {
+        let photo = Photo(
+            filename: "current.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/current.jpg"),
+            fileSize: 1,
+            width: 2_000,
+            height: 1_500
+        )
+        let viewModel = PhotoDetailViewModel(photos: [photo])
+        viewModel.zoomState.mode = .custom
+        viewModel.zoomState.scale = 2
+        viewModel.zoomState.panOffset = CGSize(width: 160, height: -80)
+
+        viewModel.updatePhotosSnapshot([photo])
+
+        #expect(viewModel.currentPhotoID == photo.id)
+        #expect(viewModel.zoomState.panOffset == CGSize(width: 160, height: -80))
+    }
+
     @Test @MainActor func viewportResizeClampsZoomedPanWithoutChangingZoomMode() {
         let viewModel = PhotoDetailViewModel(photos: [])
         viewModel.loadedImage = NSImage(size: CGSize(width: 4_000, height: 3_000))

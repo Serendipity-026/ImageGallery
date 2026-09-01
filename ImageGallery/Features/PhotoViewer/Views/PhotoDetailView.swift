@@ -158,9 +158,7 @@ struct PhotoDetailView: View {
             }
             // Keep the persisted @State view model synchronized with the caller's snapshot.
             .onChange(of: photos) { _, newPhotos in
-                viewModel.photos = newPhotos
-                // LoadTaskKey depends on currentPhotoID, so snapshot changes retrigger loading.
-                viewModel.handlePhotoChanged()
+                viewModel.updatePhotosSnapshot(newPhotos)
             }
             // Briefly reveal bottom chrome after photo changes.
             .onChange(of: viewModel.currentPhotoID) { _, _ in

@@ -228,6 +228,17 @@ extension PhotoDetailViewModel {
         cancelPrefetch()
     }
 
+    /// Refreshes the caller's photo snapshot without disturbing the current
+    /// frame when it still represents the same photo. Metadata changes such
+    /// as a favorite or tag update should not reset a user's zoomed position.
+    func updatePhotosSnapshot(_ newPhotos: [Photo]) {
+        let previousPhotoID = currentPhotoID
+        photos = newPhotos
+        if currentPhotoID != previousPhotoID {
+            beginPhotoChange()
+        }
+    }
+
     func cancelViewerImageRequests() {
         cancelVisibleImageRequest()
         cancelPrefetch()
