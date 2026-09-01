@@ -354,7 +354,7 @@ struct PhotoInfoInspectorView: View {
                 onFavorite(photo)
             } label: {
                 Label(
-                    Copy.toolbarFavoriteLabel,
+                    Copy.favoriteActionTitle(isFavorite: photo.isFavoriteComputed),
                     systemImage: photo.isFavoriteComputed ? "heart.fill" : IconNames.heart
                 )
                 .font(PhotoInfoInspectorTypography.fieldValue)
@@ -362,6 +362,7 @@ struct PhotoInfoInspectorView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
+            .help(Copy.favoriteActionTitle(isFavorite: photo.isFavoriteComputed))
             .accessibilityIdentifier("photoInfoFavorite")
         }
     }

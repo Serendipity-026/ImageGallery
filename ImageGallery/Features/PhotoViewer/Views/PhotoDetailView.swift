@@ -305,7 +305,14 @@ struct PhotoDetailView: View {
             Button {
                 handleFavorite()
             } label: {
-                Label(Copy.toolbarFavoriteLabel, systemImage: IconNames.heart)
+                Label(
+                    Copy.favoriteActionTitle(
+                        isFavorite: viewModel.currentPhoto?.isFavoriteComputed ?? false
+                    ),
+                    systemImage: viewModel.currentPhoto?.isFavoriteComputed == true
+                        ? "heart.fill"
+                        : IconNames.heart
+                )
             }
 
             Button {

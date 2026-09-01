@@ -30,9 +30,9 @@ extension MainWindowFocusedActions {
             isViewer: model.grid.immersivePhotoID != nil
         )
         let favoriteScope = model.grid.immersivePhoto.map { [$0] } ?? model.grid.selectedPhotosInVisible
-        let favoriteActionTitle = !favoriteScope.isEmpty && favoriteScope.allSatisfy(\.isFavorite)
-            ? Copy.contextMenuUnfavorite
-            : Copy.contextMenuFavorite
+        let favoriteActionTitle = Copy.favoriteActionTitle(
+            isFavorite: !favoriteScope.isEmpty && favoriteScope.allSatisfy(\.isFavorite)
+        )
         return Self(
             importPhotos: actions.onImport,
             exportPhotos: actions.onExport,

@@ -110,7 +110,7 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
     }
 
     private var favoriteTitle: String {
-        isSelectionFavorited ? Copy.contextMenuUnfavorite : Copy.contextMenuFavorite
+        Copy.favoriteActionTitle(isFavorite: isSelectionFavorited)
     }
 
     private var favoriteHelp: String {

@@ -112,13 +112,13 @@ struct ViewerToolbar: ToolbarContent {
 
                 Button(action: actions.favorite) {
                     Label(
-                        Copy.toolbarFavoriteLabel,
+                        Copy.favoriteActionTitle(isFavorite: context.isFavorite),
                         systemImage: context.isFavorite ? "heart.fill" : IconNames.heart
                     )
                     .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl(isActive: context.isFavorite)
-                .help(Copy.toolbarFavoriteHelp)
+                .help(context.isFavorite ? Copy.contextMenuUnfavorite : Copy.toolbarFavoriteHelp)
                 .accessibilityIdentifier("viewerToolbarFavorite")
             }
             .disabled(!isEnabled)
@@ -219,4 +219,5 @@ struct ViewerToolbar: ToolbarContent {
             }
         }
     }
+
 }
