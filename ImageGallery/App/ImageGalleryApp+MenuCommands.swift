@@ -160,7 +160,9 @@ struct FavoriteMenuItem: View {
         Button(actions?.favoriteActionTitle ?? Copy.contextMenuFavorite) {
             actions?.favoritePhotos()
         }
-        .keyboardShortcut("f", modifiers: [])
+        // Unmodified F belongs to the Viewer's local handler. Registering it
+        // at the scene menu layer steals a normal letter from search and note
+        // fields before AppKit can insert it.
         .disabled(actions?.canFavorite != true)
     }
 }

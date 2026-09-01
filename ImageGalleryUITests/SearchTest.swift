@@ -47,6 +47,11 @@ final class SearchTest: BaseUITestCase {
         let searchField = app.searchFields["libraryToolbarSearch"]
         XCTAssertTrue(searchField.waitForExistence(timeout: 3))
         searchField.click()
+        // Plain shortcut letters must remain text while the native field owns
+        // first responder; they must not trigger Viewer or Library actions.
+        searchField.typeText("fz")
+        XCTAssertEqual(searchField.value as? String, "fz")
+
         // Digits avoid dependence on the user's active input method.
         searchField.typeText("123")
 
@@ -62,12 +67,12 @@ final class SearchTest: BaseUITestCase {
                        "Delete should edit search text, not delete photos")
 
         app.typeKey("v", modifierFlags: .command)
-        XCTAssertEqual(searchField.value as? String, "123",
+        XCTAssertEqual(searchField.value as? String, "fz123",
                        "Command-C should copy search text, not selected photos")
 
         searchField.typeText("4")
         app.typeKey("z", modifierFlags: .command)
-        XCTAssertEqual(searchField.value as? String, "123",
+        XCTAssertEqual(searchField.value as? String, "fz123",
                        "Command-Z should use the search field's native undo manager")
     }
 }

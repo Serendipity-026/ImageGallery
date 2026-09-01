@@ -65,51 +65,51 @@ struct PhotoDetailKeyboardHandler: View {
                 eventMonitor.stop()
             }
             .onKeyPress(.leftArrow) {
-                guard !isTextInputActive else { return .ignored }
+                guard canHandleViewerShortcut else { return .ignored }
                 onPrev()
                 return .handled
             }
             .onKeyPress(.rightArrow) {
-                guard !isTextInputActive else { return .ignored }
+                guard canHandleViewerShortcut else { return .ignored }
                 onNext()
                 return .handled
             }
             .onKeyPress(.space) {
-                guard !isTextInputActive else { return .ignored }
+                guard canHandleViewerShortcut else { return .ignored }
                 onNext()
                 return .handled
             }
             .onKeyPress("z", phases: .down) { _ in
-                guard !isTextInputActive else { return .ignored }
+                guard canHandleViewerShortcut else { return .ignored }
                 onToggleZoom()
                 return .handled
             }
             .onKeyPress("i", phases: .down) { _ in
-                guard !isTextInputActive else { return .ignored }
+                guard canHandleViewerShortcut else { return .ignored }
                 onToggleInspector()
                 return .handled
             }
             .onKeyPress("f", phases: .down) { _ in
-                guard !isTextInputActive else { return .ignored }
+                guard canHandleViewerShortcut else { return .ignored }
                 onFavorite()
                 return .handled
             }
             .onKeyPress(.delete) {
-                guard !isTextInputActive else { return .ignored }
+                guard canHandleViewerShortcut else { return .ignored }
                 onDelete()
                 return .handled
             }
             .onKeyPress(.escape) {
-                guard !isTextInputActive else { return .ignored }
+                guard canHandleViewerShortcut else { return .ignored }
                 onDismiss()
                 return .handled
             }
     }
 
     private func handleWindowKeyEvent(_ event: NSEvent) -> NSEvent? {
-        guard !isTextInputActive,
+        guard canHandleViewerShortcut,
               event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
-              !isTextResponder(event.window?.firstResponder)
+              !MainWindowKeyboardFocusPolicy.isTextInputResponder(event.window?.firstResponder)
         else {
             return event
         }
@@ -136,8 +136,8 @@ struct PhotoDetailKeyboardHandler: View {
         return nil
     }
 
-    private func isTextResponder(_ responder: NSResponder?) -> Bool {
-        responder is NSTextView || responder is NSTextField
+    private var canHandleViewerShortcut: Bool {
+        !isTextInputActive && !MainWindowKeyboardFocusPolicy.isTextInputActive
     }
 }
 

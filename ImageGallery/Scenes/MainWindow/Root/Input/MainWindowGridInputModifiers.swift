@@ -21,17 +21,17 @@ extension View {
             .onCommand(#selector(NSText.selectAll(_:)), perform: actions.selectAll)
             .focusable()
             .onKeyPress(.leftArrow) {
-                guard !isMainWindowTextInputActive else { return .ignored }
+                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 if actions.canPrev { actions.prev() }
                 return .handled
             }
             .onKeyPress(.rightArrow) {
-                guard !isMainWindowTextInputActive else { return .ignored }
+                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 if actions.canNext { actions.next() }
                 return .handled
             }
             .onKeyPress(.escape) {
-                guard !isMainWindowTextInputActive else { return .ignored }
+                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 if actions.hasSelection {
                     actions.escape()
                     return .handled
@@ -39,7 +39,7 @@ extension View {
                 return .ignored
             }
             .onKeyPress(.space) {
-                guard !isMainWindowTextInputActive else { return .ignored }
+                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 if actions.hasSelectedPhoto {
                     actions.space()
                     return .handled
@@ -47,19 +47,10 @@ extension View {
                 return .ignored
             }
             .onKeyPress(.return) {
-                guard !isMainWindowTextInputActive else { return .ignored }
+                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 guard actions.hasSelection else { return .ignored }
                 actions.returnKey()
                 return .handled
             }
     }
-}
-
-/// SwiftUI text controls use AppKit's field editor (`NSTextView`) as the first
-/// responder. Grid shortcuts live above the Library and Viewer, so they must
-/// explicitly yield while any text control owns keyboard input.
-@MainActor
-private var isMainWindowTextInputActive: Bool {
-    guard let responder = NSApp.keyWindow?.firstResponder else { return false }
-    return responder is NSTextView || responder is NSTextField
 }

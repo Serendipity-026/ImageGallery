@@ -133,6 +133,8 @@ final class ImmersiveViewTest: BaseUITestCase {
         let note = "NP9021 ifz searchable note"
         noteEditor.click()
         noteEditor.typeText(note)
+        XCTAssertEqual(noteEditor.value as? String, note,
+                       "Typing viewer shortcut letters into the note must not trigger viewer actions")
         XCTAssertTrue(noteEditor.exists,
                       "Typing Viewer shortcut letters into the note must keep the editor active")
         app.buttons["photoInfoInspectorClose"].click()
