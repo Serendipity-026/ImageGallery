@@ -28,9 +28,13 @@ private struct SettingsPrimaryActionModifier: ViewModifier {
 private struct SettingsSecondaryActionModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .buttonStyle(.borderless)
+            // Borderless text actions fade into the form in dark appearance,
+            // which makes navigation and recovery actions look unavailable.
+            // Keep them visually quieter than primary actions while retaining
+            // the native affordance of a clickable control.
+            .buttonStyle(.bordered)
             .controlSize(.small)
-            .foregroundStyle(.primary)
+            .tint(.secondary)
     }
 }
 
@@ -40,7 +44,7 @@ extension View {
         modifier(SettingsPrimaryActionModifier())
     }
 
-    /// Keeps secondary settings actions quiet without turning them into accent-colored links.
+    /// Keeps secondary settings actions quiet while preserving a native, visible affordance.
     func settingsSecondaryActionStyle() -> some View {
         modifier(SettingsSecondaryActionModifier())
     }
