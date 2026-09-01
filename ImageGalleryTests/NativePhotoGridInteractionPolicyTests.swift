@@ -4,6 +4,40 @@ import Testing
 
 struct NativePhotoGridInteractionPolicyTests {
     @MainActor
+    @Test func visibleItemPresentationChangesOnlyForCellRelevantInputs() {
+        let baseline = NativePhotoGridVisibleItemPresentation(
+            cornerRadius: 8,
+            showFilename: false,
+            showRatingBadge: true,
+            thumbnailCacheQuality: .medium,
+            thumbnailRefreshRevision: 0,
+            unavailablePhotoIDs: [],
+            contextMenuAlbums: []
+        )
+        let unchanged = NativePhotoGridVisibleItemPresentation(
+            cornerRadius: 8,
+            showFilename: false,
+            showRatingBadge: true,
+            thumbnailCacheQuality: .medium,
+            thumbnailRefreshRevision: 0,
+            unavailablePhotoIDs: [],
+            contextMenuAlbums: []
+        )
+        let refreshedPhoto = NativePhotoGridVisibleItemPresentation(
+            cornerRadius: 8,
+            showFilename: false,
+            showRatingBadge: true,
+            thumbnailCacheQuality: .medium,
+            thumbnailRefreshRevision: 1,
+            unavailablePhotoIDs: [],
+            contextMenuAlbums: []
+        )
+
+        #expect(baseline == unchanged)
+        #expect(baseline != refreshedPhoto)
+    }
+
+    @MainActor
     @Test func gridDataMapPreservesSnapshotOrderAndIndexes() throws {
         let photos = (0..<128).map { index in
             Photo(

@@ -172,6 +172,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 PerformanceSignposts.endGridDataMapBuild(mapSignpost)
             }
             let previousCacheQuality = presentation.thumbnailCacheQuality
+            let previousVisibleItemPresentation = presentation.visibleItemPresentation
             presentation = Presentation(
                 thumbnailSize: CGFloat(view.thumbnailSize),
                 spacing: CGFloat(view.spacing),
@@ -180,11 +181,13 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 showRatingBadge: view.showRatingBadge,
                 thumbnailCacheQuality: view.thumbnailCacheQuality,
                 thumbnailRefreshTokens: view.thumbnailRefreshTokens,
+                thumbnailRefreshRevision: view.thumbnailRefreshRevision,
                 unavailablePhotoIDs: view.unavailablePhotoIDs,
                 contextMenuActions: view.contextMenuActions,
                 onOpen: view.onDoubleTap,
                 onRelink: view.onRelink
             )
+            let visibleItemPresentationChanged = previousVisibleItemPresentation != presentation.visibleItemPresentation
             if previousCacheQuality != presentation.thumbnailCacheQuality {
                 cancelAllPrefetches()
             }
@@ -199,7 +202,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 let signpost = PerformanceSignposts.beginGridSnapshotApply()
                 dataSource.apply(snapshot, animatingDifferences: false)
                 PerformanceSignposts.endGridSnapshotApply(signpost)
-            } else {
+            } else if photosChanged || visibleItemPresentationChanged {
                 refreshVisibleItems()
             }
             synchronizeSelection()
@@ -479,12 +482,42 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             var showRatingBadge = true
             var thumbnailCacheQuality: ThumbnailCacheQuality = .defaultValue
             var thumbnailRefreshTokens: [UUID: UInt] = [:]
+            var thumbnailRefreshRevision: UInt = 0
             var unavailablePhotoIDs: Set<UUID> = []
             var contextMenuActions = NativePhotoContextMenuActions.disabled
             var onOpen: (Photo) -> Void = { _ in }
             var onRelink: (Photo) -> Void = { _ in }
+
+            /// Keep closures out of the refresh identity. They are recreated
+            /// by SwiftUI body updates but do not change already visible cell
+            /// pixels or their contextual menu data.
+            var visibleItemPresentation: NativePhotoGridVisibleItemPresentation {
+                NativePhotoGridVisibleItemPresentation(
+                    cornerRadius: cornerRadius,
+                    showFilename: showFilename,
+                    showRatingBadge: showRatingBadge,
+                    thumbnailCacheQuality: thumbnailCacheQuality,
+                    thumbnailRefreshRevision: thumbnailRefreshRevision,
+                    unavailablePhotoIDs: unavailablePhotoIDs,
+                    contextMenuAlbums: contextMenuActions.albums
+                )
+            }
         }
     }
+}
+
+/// The part of grid presentation that can change a visible item's content.
+/// Keeping this value-semantic prevents unrelated SwiftUI state (selection,
+/// toolbar state and fresh action closures) from repeatedly rebuilding every
+/// on-screen AppKit cell while the user scrolls.
+struct NativePhotoGridVisibleItemPresentation: Equatable {
+    let cornerRadius: CGFloat
+    let showFilename: Bool
+    let showRatingBadge: Bool
+    let thumbnailCacheQuality: ThumbnailCacheQuality
+    let thumbnailRefreshRevision: UInt
+    let unavailablePhotoIDs: Set<UUID>
+    let contextMenuAlbums: [NativePhotoContextMenuAlbum]
 }
 
 /// A single-pass identity map for the AppKit grid. At 50k items this avoids
