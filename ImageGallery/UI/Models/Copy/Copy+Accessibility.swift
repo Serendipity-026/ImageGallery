@@ -109,7 +109,7 @@ extension Copy {
     static let toolbarShareLabel = String(localized: "toolbarShareLabel", defaultValue: "分享")
     static let toolbarShareHelp = String(localized: "toolbarShareHelp", defaultValue: "分享选中照片 (⌘⇧E)")
     static let toolbarFavoriteLabel = String(localized: "toolbarFavoriteLabel", defaultValue: "收藏")
-    static let toolbarFavoriteHelp = String(localized: "toolbarFavoriteHelp", defaultValue: "收藏选中照片 (评分 5)")
+    static let toolbarFavoriteHelp = String(localized: "toolbarFavoriteHelp", defaultValue: "收藏或取消收藏所选照片")
     static let toolbarCancelImportLabel = String(localized: "toolbarCancelImportLabel", defaultValue: "取消导入")
     static let toolbarCancelImportHelp = String(localized: "toolbarCancelImportHelp", defaultValue: "取消导入 (⌘.)")
     static let toolbarImportLabel = String(localized: "toolbarImportLabel", defaultValue: "导入")

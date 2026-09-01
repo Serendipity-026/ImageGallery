@@ -18656,19 +18656,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favorite Selected Photos (Rating 5)"
+            "value" : "Favorite or Unfavorite Selected Photos"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "收藏选中照片 (评分 5)"
+            "value" : "收藏或取消收藏所选照片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "收藏選取照片 (評分 5)"
+            "value" : "收藏或取消收藏所選照片"
           }
         }
       }

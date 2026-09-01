@@ -44,4 +44,11 @@ extension CopyNewKeyTests {
         let msg = Copy.pendingPhotoNotFound
         #expect(msg.contains("照片") || msg.contains("photo"))
     }
+
+    @Test func favoriteToolbarHelpDoesNotConflateFavoriteWithRating() {
+        let help = Copy.toolbarFavoriteHelp
+        #expect(!help.localizedCaseInsensitiveContains("rating"))
+        #expect(!help.contains("评分"))
+        #expect(!help.contains("評分"))
+    }
 }
