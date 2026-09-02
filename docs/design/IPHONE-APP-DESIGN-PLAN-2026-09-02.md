@@ -131,3 +131,22 @@ iCloud 可分两步推进：
 - 收藏与评分有独立入口和独立状态。
 - 删除、导入、失败和取消不丢失上下文，不用持续 Toast 干扰浏览。
 - 任何云端动作都展示当前状态、最后成功时间、可恢复的失败原因与用户可控的重试入口。
+
+## 10. 工程边界
+
+iPhone 版从独立的 `iOS/` 根目录开始。现有 `ImageGallery/` 与 `ImageGallery.xcodeproj` 继续只承载 macOS App；不得把 iPhone 页面、Assets、扩展、测试或 UIKit/PhotosUI/iOS-only 服务加入桌面端目录。
+
+```text
+ImageGallery/
+├── ImageGallery/             # 既有 macOS App
+├── ImageGalleryTests/         # macOS 单元测试
+├── ImageGalleryUITests/       # macOS UI 测试
+├── iOS/                       # iPhone App、测试、资源和扩展
+│   ├── ImageGalleryiOS/
+│   ├── ImageGalleryiOSTests/
+│   └── ImageGalleryiOSUITests/
+├── Shared/                    # 仅平台无关、已验证的纯 Swift 代码
+└── docs/design/               # 跨平台产品与设计说明
+```
+
+`Shared/` 只允许放置不导入 AppKit、SwiftUI、UIKit、PhotosUI、CloudKit 或 SwiftData 的纯 Swift 契约，例如备份清单格式、哈希、文件校验、请求值类型与测试 fixture。共享代码必须由 macOS/iOS 两端各自测试；任何带有平台 UI、存储路径、权限、钥匙串、导入器或云端实现细节的代码都留在各自 App 目录。
