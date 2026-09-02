@@ -7,6 +7,14 @@ import Testing
 @Suite("Native photo information inspector")
 @MainActor
 struct PhotoInfoInspectorPresentationTests {
+    @Test func inspectorFileLocationUsesThePhysicalParentFolder() {
+        #expect(
+            PhotoInfoInspectorLocation.folderName(
+                for: URL(fileURLWithPath: "/Users/example/Pictures/album/photo.jpg")
+            ) == "album"
+        )
+    }
+
     @Test func utilityInspectorPanelUsesACompactResizableWindowContract() {
         #expect(PhotoInfoInspectorMetrics.minimumWidth == 300)
         #expect(PhotoInfoInspectorMetrics.idealWidth == 320)

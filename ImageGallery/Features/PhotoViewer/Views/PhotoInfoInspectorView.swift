@@ -14,7 +14,7 @@
 //  分组字段:
 //   - 可编辑信息: note
 //   - 基础信息: filename / capture date / dimensions / fileSize
-//   - 文件位置: fileURL.path / folder.name (如果有)
+//   - 文件位置: fileURL.path / parent folder name (如果有)
 //   - 整理: tags / albums / rating / favorite are directly actionable
 //
 
@@ -151,11 +151,9 @@ struct PhotoInfoInspectorView: View {
                         inspectorRow(label: Copy.inspectorLabelPath,
                                      value: photo?.fileURL.path ?? "—",
                                      maximumLines: 2)
-                        if !albumNames.isEmpty {
-                            inspectorRow(label: Copy.inspectorLabelFolder,
-                                         value: albumNames.joined(separator: ", "))
-                        } else if let folder = photo?.folder {
-                            inspectorRow(label: Copy.inspectorLabelFolder, value: folder.name)
+                        if let photo,
+                           let folderName = PhotoInfoInspectorLocation.folderName(for: photo.fileURL) {
+                            inspectorRow(label: Copy.inspectorLabelFolder, value: folderName)
                         }
                         if let photo {
                             Button {
@@ -387,6 +385,16 @@ struct PhotoInfoInspectorView: View {
     private func copyToPasteboard(_ value: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(value, forType: .string)
+    }
+}
+
+/// File location belongs to the image on disk. Album membership is displayed
+/// separately in the organization section and must not be presented as a
+/// physical folder.
+nonisolated enum PhotoInfoInspectorLocation {
+    static func folderName(for fileURL: URL) -> String? {
+        let folderName = fileURL.deletingLastPathComponent().lastPathComponent
+        return folderName.isEmpty ? nil : folderName
     }
 }
 
