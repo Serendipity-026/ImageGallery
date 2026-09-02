@@ -56,4 +56,9 @@ extension CopyNewKeyTests {
         #expect(Copy.favoriteActionTitle(isFavorite: false) == Copy.contextMenuFavorite)
         #expect(Copy.favoriteActionTitle(isFavorite: true) == Copy.contextMenuUnfavorite)
     }
+
+    @Test func favoritePresentationShowsTheCurrentFavoriteState() {
+        #expect(LibrarySelectionFavoritePresentation.iconName(isFavorite: false) == "heart")
+        #expect(LibrarySelectionFavoritePresentation.iconName(isFavorite: true) == "heart.fill")
+    }
 }

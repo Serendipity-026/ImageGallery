@@ -12,10 +12,15 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
         PhotosToolbarGroupItem(id: "library.selection.primary") {
             PhotosToolbarCluster {
                 Button(action: actions.favoriteSelection) {
-                    Label(favoriteTitle, systemImage: "heart")
+                    Label(
+                        favoriteTitle,
+                        systemImage: LibrarySelectionFavoritePresentation.iconName(
+                            isFavorite: isSelectionFavorited
+                        )
+                    )
                         .photosToolbarSymbol()
                 }
-                .photosToolbarButtonControl()
+                .photosToolbarButtonControl(isActive: isSelectionFavorited)
                 .photosToolbarClusterControl()
                 .accessibilityIdentifier("libraryToolbarFavorite")
                 .accessibilityLabel(favoriteTitle)
@@ -115,5 +120,11 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
 
     private var favoriteHelp: String {
         isSelectionFavorited ? Copy.contextMenuUnfavorite : Copy.toolbarFavoriteHelp
+    }
+}
+
+nonisolated enum LibrarySelectionFavoritePresentation {
+    static func iconName(isFavorite: Bool) -> String {
+        isFavorite ? "heart.fill" : "heart"
     }
 }
