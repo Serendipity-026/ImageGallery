@@ -161,7 +161,9 @@ struct PhotosMainWindowView: View {
                 }(),
                 isInDuplicatesMode: model.grid.filterDuplicates,
                 actions: .make(for: model, showSelectionInfo: {
-                    guard model.grid.selectedPhotosInVisible.count > 1 else { return }
+                    guard BatchInfoPresentationPolicy.isAvailable(
+                        forSelectionCount: model.grid.selectedPhotosInVisible.count
+                    ) else { return }
                     isBatchInspectorPresented = true
                 }),
                 searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),

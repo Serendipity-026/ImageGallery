@@ -2,10 +2,14 @@ import SwiftUI
 
 struct NativePhotosToolbarSelectionControls: ToolbarContent {
     let actions: NativePhotosToolbarActions
-    let isEnabled: Bool
+    let selectedCount: Int
     let isSelectionFavorited: Bool
     let isInDuplicatesMode: Bool
 
+    private var isEnabled: Bool { selectedCount > 0 }
+    private var isBatchInfoEnabled: Bool {
+        BatchInfoPresentationPolicy.isAvailable(forSelectionCount: selectedCount)
+    }
     private var unavailableHelp: String { Copy.toolbarSelectionRequired }
 
     var body: some ToolbarContent {
@@ -43,7 +47,8 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
                 .photosToolbarButtonControl()
                 .photosToolbarClusterControl()
                 .accessibilityIdentifier("libraryToolbarInfo")
-                .help(isEnabled ? Copy.batchInfoShowHelp : unavailableHelp)
+                .help(isBatchInfoEnabled ? Copy.batchInfoShowHelp : Copy.batchInfoSelectionRequired)
+                .disabled(!isBatchInfoEnabled)
 
                 Menu {
                     Menu(Copy.ratingCategory) {
@@ -126,5 +131,11 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
 nonisolated enum LibrarySelectionFavoritePresentation {
     static func iconName(isFavorite: Bool) -> String {
         isFavorite ? "heart.fill" : "heart"
+    }
+}
+
+nonisolated enum BatchInfoPresentationPolicy {
+    static func isAvailable(forSelectionCount count: Int) -> Bool {
+        count > 1
     }
 }

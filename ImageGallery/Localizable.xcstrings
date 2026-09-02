@@ -20317,6 +20317,14 @@
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "顯示所選照片的資訊" } }
       }
     },
+    "batchInfoSelectionRequired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Select at least two photos for batch information" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "批量信息需要选择至少两张照片" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "批次資訊需要至少選取兩張照片" } }
+      }
+    },
     "batchInfoTitle" : {
       "extractionState" : "manual",
       "localizations" : {

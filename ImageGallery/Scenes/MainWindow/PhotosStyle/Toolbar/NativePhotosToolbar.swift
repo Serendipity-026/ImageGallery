@@ -99,7 +99,7 @@ struct NativePhotosToolbar: ToolbarContent {
         // and makes the available workflow discoverable.
         NativePhotosToolbarSelectionControls(
             actions: actions,
-            isEnabled: selectedCount > 0,
+            selectedCount: selectedCount,
             isSelectionFavorited: isSelectionFavorited,
             isInDuplicatesMode: isInDuplicatesMode
         )

@@ -7,6 +7,12 @@ import Testing
 @Suite("Native photo information inspector")
 @MainActor
 struct PhotoInfoInspectorPresentationTests {
+    @Test func batchInfoRequiresAtLeastTwoSelectedPhotos() {
+        #expect(!BatchInfoPresentationPolicy.isAvailable(forSelectionCount: 0))
+        #expect(!BatchInfoPresentationPolicy.isAvailable(forSelectionCount: 1))
+        #expect(BatchInfoPresentationPolicy.isAvailable(forSelectionCount: 2))
+    }
+
     @Test func inspectorFileLocationUsesThePhysicalParentFolder() {
         #expect(
             PhotoInfoInspectorLocation.folderName(
