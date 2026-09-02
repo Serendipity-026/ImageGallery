@@ -23,6 +23,9 @@ extension ContentViewModel {
             guard !urls.isEmpty else { return }
             importVM.runImportWithDuplicateCheck(urls: urls)
 
+        case .importWebImage(let request):
+            importVM.importWebImage(request)
+
         case .search(let query):
             grid.searchText = query
             Logger.app.info("External search query applied")

@@ -34,6 +34,41 @@ extension ImportViewModel {
         runImportWithDuplicateCheck(urls: urls)
     }
 
+    /// Imports one image explicitly chosen in a browser. The download is kept
+    /// outside managed storage until the existing import validator accepts it.
+    func importWebImage(_ request: WebImageImportRequest) {
+        beginImportSession(for: [])
+        replaceImportTask { [weak self] operationID in
+            guard let self else { return }
+            do {
+                let localURL = try await WebImageDownloadService.download(request)
+                guard self.isCurrentImportOperation(operationID), !Task.isCancelled else {
+                    WebImageDownloadService.removeTemporaryFiles(in: [localURL])
+                    return
+                }
+                self.beginImportSession(for: [localURL])
+                guard let modelContext = self.dependencies.context.modelContext() else {
+                    WebImageDownloadService.removeTemporaryFiles(in: [localURL])
+                    self.finishImportForMissingContext(operationID: operationID)
+                    return
+                }
+                await self.runDuplicateCheckAndImport(
+                    modelContext: modelContext,
+                    urls: [localURL],
+                    operationID: operationID
+                )
+            } catch is CancellationError {
+                self.finishCancelledImport(operationID: operationID)
+            } catch {
+                self.importProgress = nil
+                self.clearImportSessionContext()
+                self.dependencies.feedback.presentError(
+                    GalleryError.importFailed(filename: request.suggestedFilename)
+                )
+            }
+        }
+    }
+
     /// 启动导入；优先用 security-scoped bookmark，失败时 fallback 到 NSOpenPanel。
     func startImport() {
         // XCUITest launch arg bypasses NSOpenPanel.
@@ -306,6 +341,7 @@ extension ImportViewModel {
     }
 
     func clearImportSessionContext() {
+        WebImageDownloadService.removeTemporaryFiles(in: importSessionSourceURLs)
         importSessionSourceURLs = []
         importSessionStartedAt = nil
     }

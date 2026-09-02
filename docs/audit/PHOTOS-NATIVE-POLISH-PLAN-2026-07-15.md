@@ -367,6 +367,8 @@ Phase 9 关闭条件：
 
 无未解释的 Phase 10 P0/P1。NP-901–NP-905 已全部关闭，Phase 9 完成。Phase 12 P0（NP-1201–NP-1203）和 NP-1206 已完成；NP-1210–NP-1216 已关闭，Phase 13 完成。NP-1204–NP-1205、NP-1207–NP-1209 暂缓。唯一当前任务 NP-805 继续受发布凭据阻塞。
 
+2026-09-02：开始“网页收集”第一阶段。Safari 扩展只会提交用户明确选择的 HTTPS 图片请求；主 App 在临时目录下载后，复用既有的内容校验、去重、恢复日志和托管导入路径。此阶段不引入账户、云同步、浏览历史或新的 SwiftData 字段；网页来源的长期呈现会与扩展消息通道一起单独评估。
+
 审计来源：
 
 - [`PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md`](PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md)

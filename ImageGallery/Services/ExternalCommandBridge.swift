@@ -7,6 +7,7 @@ nonisolated enum ExternalCommandRequest: Equatable, Sendable {
     case openManagedFile(URL)
     case selectPhoto(UUID)
     case importFiles([URL])
+    case importWebImage(WebImageImportRequest)
     case search(String)
     case createFolder(String)
     case addTag(String)
