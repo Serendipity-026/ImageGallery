@@ -21,7 +21,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     private let filenameLabel = NSTextField(labelWithString: "")
     private let badgeLabel = NSTextField(labelWithString: "")
     private let focusRingView = NativePhotoStateOverlayView()
-    private let selectionBadgeView = NSImageView()
     private var imageTask: Task<Void, Never>?
     private(set) var photo: Photo?
     private(set) var configuration: Configuration?
@@ -68,22 +67,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         focusRingView.layer?.backgroundColor = NSColor.clear.cgColor
         focusRingView.isHidden = true
 
-        selectionBadgeView.image = NSImage(
-            systemSymbolName: "checkmark.circle.fill",
-            accessibilityDescription: nil
-        )
-        selectionBadgeView.contentTintColor = .controlAccentColor
-        selectionBadgeView.symbolConfiguration = NSImage.SymbolConfiguration(
-            pointSize: 18,
-            weight: .semibold
-        )
-        selectionBadgeView.wantsLayer = true
-        selectionBadgeView.layer?.shadowColor = NSColor.black.cgColor
-        selectionBadgeView.layer?.shadowOpacity = 0.28
-        selectionBadgeView.layer?.shadowRadius = 1
-        selectionBadgeView.layer?.shadowOffset = CGSize(width: 0, height: -1)
-        selectionBadgeView.isHidden = true
-
         filenameLabel.lineBreakMode = .byTruncatingMiddle
         filenameLabel.font = NSFont.preferredFont(forTextStyle: .caption1)
         filenameLabel.textColor = .secondaryLabelColor
@@ -105,7 +88,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         rootView.addSubview(thumbnailCanvasView)
         thumbnailCanvasView.addSubview(thumbnailView)
         thumbnailCanvasView.addSubview(focusRingView)
-        thumbnailCanvasView.addSubview(selectionBadgeView)
         thumbnailCanvasView.addSubview(badgeLabel)
         rootView.addSubview(filenameLabel)
         let menuProvider = { [weak self] in self?.makeContextMenu() }
@@ -144,7 +126,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         thumbnailView.layer?.borderWidth = 0
         thumbnailView.alphaValue = 1
         focusRingView.isHidden = true
-        selectionBadgeView.isHidden = true
         isKeyboardFocused = false
         isShowingPlaceholder = true
         badgeLabel.isHidden = true
@@ -269,7 +250,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         thumbnailView.layer?.borderColor = NSColor.controlAccentColor.cgColor
         thumbnailView.layer?.borderWidth = state.selectionBorderWidth
         thumbnailView.alphaValue = state.imageAlpha
-        selectionBadgeView.isHidden = !state.showsSelectionBadge
 
         switch state.focusTreatment {
         case .none:
@@ -330,14 +310,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             focusRingView.frame = imageFrame.insetBy(dx: inset, dy: inset)
             focusRingView.layer?.cornerRadius = max(0, effectiveRadius - inset)
         }
-
-        let selectionBadgeSize: CGFloat = 22
-        selectionBadgeView.frame = CGRect(
-            x: imageFrame.minX + 6,
-            y: imageFrame.minY + 6,
-            width: selectionBadgeSize,
-            height: selectionBadgeSize
-        )
 
         guard !badgeLabel.isHidden else { return }
         badgeLabel.sizeToFit()

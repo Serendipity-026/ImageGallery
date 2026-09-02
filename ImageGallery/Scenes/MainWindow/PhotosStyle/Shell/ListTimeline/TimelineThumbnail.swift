@@ -63,19 +63,11 @@ struct TimelineThumbnail: View {
         .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.sm)
-                .stroke(Surface.cardBorder, lineWidth: BorderWidth.hairline)
+                .stroke(
+                    isInMultiSelect ? Color.accentColor : Surface.cardBorder,
+                    lineWidth: visualState.selectionBorderWidth
+                )
         )
-        .overlay {
-            if visualState.showsSelectionBadge {
-                Image(systemName: IconNames.checkmarkCircleFill)
-                    .font(Typography.body)
-                    .foregroundStyle(.white, Color.accentColor)
-                    .symbolRenderingMode(.palette)
-                    .shadow(color: .black.opacity(0.28), radius: 1, y: 1)
-                    .padding(Spacing.xxs)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            }
-        }
         .overlay {
             RoundedRectangle(cornerRadius: Radius.sm)
                 .stroke(
@@ -127,15 +119,17 @@ struct TimelineThumbnail: View {
 }
 
 /// Timeline thumbnails use the same non-destructive state vocabulary as the
-/// native grid: a checkmark communicates selection, while a separate system
-/// focus ring communicates the keyboard/current item. Neither state dims or
-/// scales the photo content.
+/// native grid: an accent border communicates selection, while a separate
+/// system focus ring communicates the keyboard/current item. Neither state
+/// dims or scales the photo content.
 nonisolated struct TimelineThumbnailVisualState: Equatable, Sendable {
     let isSelected: Bool
     let isFocused: Bool
     let prefersIncreasedContrast: Bool
 
-    var showsSelectionBadge: Bool { isSelected }
+    var selectionBorderWidth: CGFloat {
+        isSelected ? (prefersIncreasedContrast ? 3 : 2) : 0.5
+    }
     var showsFocusRing: Bool { isFocused }
     var focusBorderWidth: CGFloat {
         guard isFocused else { return 0 }

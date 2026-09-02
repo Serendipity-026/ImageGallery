@@ -28,7 +28,6 @@ nonisolated struct NativePhotoCellVisualState: Equatable, Sendable {
     }
 
     var selectionBorderWidth: CGFloat { isSelected ? (prefersIncreasedContrast ? 3 : 2) : 0 }
-    var showsSelectionBadge: Bool { isSelected }
     var focusTreatment: FocusTreatment {
         guard isKeyboardFocused else { return .none }
         return isSelected ? .selectedInnerContrastRing : .systemOuterRing
