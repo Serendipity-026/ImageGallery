@@ -75,11 +75,14 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
                     Button(action: actions.markupSelection) {
                         Label(Copy.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle")
                     }
-                    Divider()
-                    Button(action: actions.mergeDuplicates) {
-                        Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle")
+                    if LibraryToolbarMoreActionAvailability.shouldShowMergeDuplicates(
+                        inDuplicatesMode: isInDuplicatesMode
+                    ) {
+                        Divider()
+                        Button(action: actions.mergeDuplicates) {
+                            Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle")
+                        }
                     }
-                    .disabled(!isInDuplicatesMode)
                 } label: {
                     Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
                         .photosToolbarSymbol()
@@ -137,5 +140,11 @@ nonisolated enum LibrarySelectionFavoritePresentation {
 nonisolated enum BatchInfoPresentationPolicy {
     static func isAvailable(forSelectionCount count: Int) -> Bool {
         count > 1
+    }
+}
+
+nonisolated enum LibraryToolbarMoreActionAvailability {
+    static func shouldShowMergeDuplicates(inDuplicatesMode: Bool) -> Bool {
+        inDuplicatesMode
     }
 }
