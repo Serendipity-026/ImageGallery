@@ -9,8 +9,13 @@ extension NativePhotoCollectionItem {
         let menu = NSMenu()
         menu.addItem(menuItem(Copy.contextMenuOpen, symbol: "arrow.up.forward.app", action: #selector(openPhoto(_:))))
 
-        let favoriteTitle = actions.isSelectionFavorited() ? Copy.contextMenuUnfavorite : Copy.contextMenuFavorite
-        menu.addItem(menuItem(favoriteTitle, symbol: "heart", action: #selector(toggleFavorite(_:))))
+        let isSelectionFavorited = actions.isSelectionFavorited()
+        let favoriteTitle = isSelectionFavorited ? Copy.contextMenuUnfavorite : Copy.contextMenuFavorite
+        menu.addItem(menuItem(
+            favoriteTitle,
+            symbol: NativePhotoContextMenuFavoritePresentation.symbolName(isFavorite: isSelectionFavorited),
+            action: #selector(toggleFavorite(_:))
+        ))
         menu.addItem(ratingMenuItem(selectedRating: actions.commonSelectionRating()))
         menu.addItem(.separator())
 
@@ -131,5 +136,11 @@ extension NativePhotoCollectionItem {
 
     @objc private func deletePhoto(_ sender: Any?) {
         configuration?.contextMenuActions.deleteSelection()
+    }
+}
+
+nonisolated enum NativePhotoContextMenuFavoritePresentation {
+    static func symbolName(isFavorite: Bool) -> String {
+        isFavorite ? "heart.fill" : "heart"
     }
 }

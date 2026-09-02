@@ -77,6 +77,11 @@ struct NativePhotoContextMenuTests {
         #expect(travelItem.state == .on)
     }
 
+    @Test func favoriteMenuSymbolReflectsTheCurrentFavoriteState() {
+        #expect(NativePhotoContextMenuFavoritePresentation.symbolName(isFavorite: false) == "heart")
+        #expect(NativePhotoContextMenuFavoritePresentation.symbolName(isFavorite: true) == "heart.fill")
+    }
+
     @Test func menuItemsDispatchThroughSharedActionClosures() throws {
         let albumID = UUID()
         var events: [String] = []
