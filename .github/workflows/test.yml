@@ -18,7 +18,8 @@ name: test
 # V6.12.24: 拆 build + test job
 #   177 stale test 跑超 20 min GitHub Actions timeout
 #   拆 2 job: build (5 min 门禁, 必过) + test (30 min, 修 stale test 期间 status 是 known issue)
-#   PR 门禁靠 build pass; test job 失败不阻止 merge 但发警告
+#   PR 门禁靠 build pass; test/uitest 失败会让 workflow run 失败,
+#   是否阻断合并由仓库 branch protection 决定 (workflow 无 continue-on-error)
 #
 # V6.14.5: 加 DerivedData cache
 #   之前 build 10-18 min 是大头, 修 batchMove 后 test 1.95s 忽略不计
@@ -40,6 +41,10 @@ on:
   pull_request:
     branches: [master]
 
+# Least privilege for the whole workflow; no job needs write access.
+permissions:
+  contents: read
+
 jobs:
   static-analysis:
     name: Static Analysis
@@ -48,10 +53,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -63,7 +68,7 @@ jobs:
 
       - name: Upload static-analysis reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: static-analysis-${{ github.run_id }}
           path: ${{ runner.temp }}/static-analysis
@@ -80,12 +85,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Python
         # V6.22.4: ubuntu-latest 不默认带 Python 3 (有 python3 但版本老)
         #   bug-scan.py 用 stdlib only, 无第三方依赖, 3.11+ 即可
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -96,7 +101,7 @@ jobs:
 
       - name: Upload report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bug-scan-report-${{ github.run_id }}
           path: docs/bug-scan-baseline.md
@@ -105,14 +110,20 @@ jobs:
   build:
     name: Build
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Show Xcode version
+        # pbxproj objectVersion 77 needs Xcode 26+. Print the runner toolchain
+        # so an image downgrade produces an obvious diagnostic instead of a
+        # bare "future Xcode project file format" error.
+        run: xcodebuild -version
 
       - name: Cache DerivedData
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData/ImageGallery-*
           key: ${{ runner.os }}-xcode-${{ hashFiles('**/*.xcodeproj/project.pbxproj') }}
@@ -135,13 +146,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Cache DerivedData
         # V6.14.5: 跟 build job 同 cache key——复用 build job 写入的 DerivedData
         #   actions/cache 是跨 job 共享的 (key 相同即命中)
         #   build job 跑完, test job 拿同一 cache 增量 test
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData/ImageGallery-*
           key: ${{ runner.os }}-xcode-${{ hashFiles('**/*.xcodeproj/project.pbxproj') }}
@@ -163,7 +174,7 @@ jobs:
 
       - name: Upload test result bundle
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: xcresult-${{ github.run_id }}
           path: ${{ runner.temp }}/ImageGalleryTests.xcresult
@@ -180,12 +191,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Cache DerivedData
         # V6.22.10: 跟 build/test job 同一 cache key — 复用 build 产物
         #   pbxproj 改 → cache miss → 全量 build (本 commit 改了 pbxproj)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData/ImageGallery-*
           key: ${{ runner.os }}-xcode-${{ hashFiles('**/*.xcodeproj/project.pbxproj') }}
@@ -206,7 +217,7 @@ jobs:
 
       - name: Upload UI test result bundle
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: uitest-xcresult-${{ github.run_id }}
           path: ${{ runner.temp }}/ImageGalleryUITests.xcresult

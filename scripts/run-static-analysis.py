@@ -7,6 +7,10 @@ Current classification:
 - document-status-audit: gate (active NP task is consistent across project records)
 - toolbar-i18n-scan: advisory (existing localization debt)
 - localization-catalog-audit: gate (all production references have three values)
+
+Every per-source scanner runs on the app target AND on each extra source root
+(the Safari extension by default), so new extension code cannot bypass the
+gate. Repo-wide checks run exactly once.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_EXTRA_ROOTS = [Path("ImageGallerySafariExtension")]
 
 
 def run_scanner(
@@ -58,24 +63,9 @@ def run_scanner(
     return result.returncode
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Run ImageGallery static analysis")
-    parser.add_argument(
-        "--source-root",
-        type=Path,
-        default=REPO_ROOT / "ImageGallery",
-        help="Swift source root passed to every scanner",
-    )
-    parser.add_argument(
-        "--report-dir",
-        type=Path,
-        help="optional directory for CI artifact reports",
-    )
-    args = parser.parse_args()
-
-    source_root = args.source_root.resolve()
+def per_root_scans(source_root: Path) -> list[tuple[str, str, list[str]]]:
     python = sys.executable
-    scans = [
+    return [
         (
             "private-accessor",
             "gate",
@@ -85,11 +75,6 @@ def main() -> int:
             "log-privacy",
             "gate",
             [python, str(REPO_ROOT / "scripts" / "log-privacy-scan.py"), "--root", str(source_root)],
-        ),
-        (
-            "document-status",
-            "gate",
-            [python, str(REPO_ROOT / "scripts" / "document-status-audit.py")],
         ),
         (
             "i18n",
@@ -109,10 +94,63 @@ def main() -> int:
         ),
     ]
 
+
+def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
+    return [
+        (
+            "document-status",
+            "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "document-status-audit.py")],
+        ),
+    ]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run ImageGallery static analysis")
+    parser.add_argument(
+        "--source-root",
+        type=Path,
+        default=REPO_ROOT / "ImageGallery",
+        help="Primary Swift source root passed to every per-root scanner",
+    )
+    parser.add_argument(
+        "--extra-source-root",
+        type=Path,
+        action="append",
+        default=None,
+        help="Additional Swift source root to scan with the same scanners "
+             "(repeatable). Defaults to the Safari extension directory.",
+    )
+    parser.add_argument(
+        "--report-dir",
+        type=Path,
+        help="optional directory for CI artifact reports",
+    )
+    args = parser.parse_args()
+
+    extras = args.extra_source_root if args.extra_source_root is not None else DEFAULT_EXTRA_ROOTS
+    roots: list[Path] = [args.source_root.resolve()]
+    for extra in extras:
+        candidate = (REPO_ROOT / extra).resolve() if not extra.is_absolute() else extra.resolve()
+        if not candidate.is_dir():
+            print(f"❌ extra source root missing: {candidate}", file=sys.stderr)
+            return 2
+        if candidate not in roots:
+            roots.append(candidate)
+
     gate_status = 0
-    for name, classification, command in scans:
-        status = run_scanner(name, classification, command, args.report_dir)
-        gate_status = max(gate_status, status)
+    for name, classification, command in repo_wide_scans():
+        gate_status = max(
+            gate_status, run_scanner(name, classification, command, args.report_dir)
+        )
+
+    for index, root in enumerate(roots):
+        suffix = "" if index == 0 else f"-{root.name}"
+        for name, classification, command in per_root_scans(root):
+            gate_status = max(
+                gate_status,
+                run_scanner(f"{name}{suffix}", classification, command, args.report_dir),
+            )
 
     print("\nStatic analysis gate: PASS" if gate_status == 0 else "\nStatic analysis gate: FAIL")
     return gate_status

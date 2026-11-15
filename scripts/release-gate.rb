@@ -53,7 +53,9 @@ add_check(checks,
   app_targets = content.scan(/ENABLE_APP_SANDBOX\s*=\s*(YES|NO);/).flatten
   if app_targets.empty?
     findings << "  pbxproj 中无 ENABLE_APP_SANDBOX 字段"
-  elsif app_targets.any? { |v| v == "NO" }
+  elsif app_targets.size < 2
+    findings << "  ENABLE_APP_SANDBOX 仅配置 #{app_targets.size} 处 (Debug/Release 至少各一处)"
+  elsif app_targets.any? { |v| v != "YES" }
     findings << "  pbxproj 仍有 ENABLE_APP_SANDBOX = NO 的配置 (target count=#{app_targets.size})"
   end
 end
@@ -74,7 +76,9 @@ add_check(checks,
   hr_targets = content.scan(/ENABLE_HARDENED_RUNTIME\s*=\s*(YES|NO);/).flatten
   if hr_targets.empty?
     findings << "  pbxproj 中无 ENABLE_HARDENED_RUNTIME 字段 (默认 NO, 公证必拒)"
-  elsif hr_targets.any? { |v| v == "NO" }
+  elsif hr_targets.size < 2
+    findings << "  ENABLE_HARDENED_RUNTIME 仅配置 #{hr_targets.size} 处 (Debug/Release 至少各一处)"
+  elsif hr_targets.any? { |v| v != "YES" }
     findings << "  pbxproj 仍有 ENABLE_HARDENED_RUNTIME = NO (target count=#{hr_targets.size})"
   end
 end
@@ -160,8 +164,16 @@ add_check(checks,
     APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD APPLE_CERT_P12_BASE64
     APPLE_CERT_P12_PASSWORD APP_SIGNING_IDENTITY
   ]
-  required_secrets.each do |secret|
-    findings << "  release.yml 未验证发布 secret: #{secret}" unless content.include?(%Q[if [ -z "${!name}" ]]) && content.include?(secret)
+  # Validate the actual step, not just the presence of strings anywhere in the
+  # file: removing the step must not keep this gate green.
+  credentials_step = content[/^[ \t]*- name:\s*Verify release credentials\b.*?(?=^[ \t]*- name:|\z)/m]
+  if credentials_step.nil?
+    findings << "  release.yml 缺少 Verify release credentials 步骤"
+  else
+    findings << "  凭据校验步骤未逐个检查空值" unless credentials_step.include?('if [ -z "${!name}" ]')
+    required_secrets.each do |secret|
+      findings << "  凭据校验步骤未列出 secret: #{secret}" unless credentials_step.include?(secret)
+    end
   end
   findings << "  release.yml 未以 APPLE_TEAM_ID 写入 team output" unless content.include?('echo "team=$APPLE_TEAM_ID"')
   findings << "  release.yml 未生成临时钥匙串密码" unless content.include?("KEYCHAIN_PASSWORD=$(openssl rand -base64 32)")
@@ -203,11 +215,19 @@ add_check(checks,
   if !GITHUB_WORKFLOW.exist?
     next
   end
-  content = GITHUB_WORKFLOW.read
-  action_refs = content.scan(/^\s*uses:\s*([^\s#]+)/).flatten
-  action_refs.each do |reference|
-    findings << "  release.yml action 未固定完整 SHA: #{reference}" unless reference.match?(/@[0-9a-f]{40}\z/)
+  # Cover every workflow, not just the release path: CI jobs hold the same
+  # checkout token and can be repointed by an upstream mutable tag.
+  workflow_files = (
+    [GITHUB_WORKFLOW] + (REPO_ROOT / ".github" / "workflows").glob("*.yml")
+  ).uniq
+  workflow_files.each do |workflow|
+    workflow_content = workflow.read
+    action_refs = workflow_content.scan(/^\s*uses:\s*([^\s#]+)/).flatten
+    action_refs.each do |reference|
+      findings << "  #{workflow.basename} action 未固定完整 SHA: #{reference}" unless reference.match?(/@[0-9a-f]{40}\z/)
+    end
   end
+  content = GITHUB_WORKFLOW.read
   findings << "  release.yml 顶层权限未收敛为 contents: read" unless content.match?(/^permissions:\s*\n\s+contents:\s+read\s*$/)
   publish_job = content[/^  publish-release:\n.*?(?=^  \S|\z)/m]
   unless publish_job&.include?("contents: write") && publish_job.include?("softprops/action-gh-release@")

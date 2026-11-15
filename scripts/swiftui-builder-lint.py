@@ -362,8 +362,6 @@ def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     swift_files = []
     for root, dirs, files in os.walk(os.path.join(repo_root, "ImageGallery")):
-        if "ImageGalleryTests" in root:
-            continue
         for f in files:
             if f.endswith(".swift"):
                 swift_files.append(os.path.join(root, f))

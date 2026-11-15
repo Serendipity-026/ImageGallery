@@ -435,8 +435,12 @@ def main() -> int:
     findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.file.name, f.line))
 
     if args.json:
-        # JSON 模式只输出 JSON (不能有 summary 污染)
+        # JSON 模式只输出 JSON (不能有 summary 污染 stdout)。
+        # --check 仍必须生效：输出格式不能成为绕过 CI gate 的方式。
         print(json.dumps([f.to_dict() for f in findings], indent=2, ensure_ascii=False))
+        if args.check and any(f.severity == "HIGH" for f in findings):
+            print("❌ CI gate fail: HIGH findings present (json mode)", file=sys.stderr)
+            return 1
         return 0
     elif args.baseline:
         out = REPO_ROOT / "docs" / "bug-scan-baseline.md"
@@ -452,6 +456,19 @@ def main() -> int:
     print(render_summary(findings))
 
     if args.check:
+        # Source-level exemptions are intentionally visible in every CI run so
+        # a future increase in suppressions cannot pass silently.
+        exemption_count = 0
+        for swift_file in target.rglob("*.swift"):
+            if should_exclude(swift_file, args.include_tests):
+                continue
+            try:
+                exemption_count += swift_file.read_text(encoding="utf-8").count(
+                    BUG_SCAN_ALLOW_MARKER
+                )
+            except (UnicodeDecodeError, OSError):
+                continue
+        print(f"active bug-scan exemptions: {exemption_count}")
         high_count = sum(1 for f in findings if f.severity == "HIGH")
         if high_count > 0:
             print(f"\n❌ CI gate fail: {high_count} HIGH findings", file=sys.stderr)
