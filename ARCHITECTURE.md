@@ -71,7 +71,7 @@ ImageGalleryApp
 - `Grid/PhotosThumbnailCell.swift`：缩略图视觉和 AX 状态。
 - `Shell/ListTimeline/`：列表与时间线渲染器。
 
-当前视图模式为 `grid`、`list`、`timeline`。
+当前视图模式为 `grid`、`list`。Timeline 渲染器已移除；日期分组能力仍由 `PhotoStats.groupByDate` 提供（以 `capturedAt` 优先）。
 
 ### 3.3 缩略图尺寸
 
@@ -123,6 +123,16 @@ ImageGalleryApp
 - 重命名、永久删除等文件变更由 recovery journal 支持启动恢复。
 - 回收站使用 `trashedAt` 表示软删除；永久删除使用 staging，不直接先删原片再存数据库。
 
+### 6.3 网页图片导入边界
+
+Safari 扩展只把 `imageURL` / `pageURL` 通过 `imagegallery://web-import` 交给宿主，**不自行下载**。宿主侧的安全边界固定为三段：
+
+1. `AppDelegate.handleOpenURL` 严格解析参数（仅 `imageURL` / `pageURL`，拒绝未知键、重复键、超长值），只登记待确认请求，**不触发任何网络请求**。
+2. 主窗口 `ImageGalleryApp` 展示来源主机并要求用户显式确认，确认后才下发 `.importWebImage`。
+3. `RemoteImageHostPolicy` 与 `WebImageDownloadService` 负责主机白名单、逐跳重定向校验、超时、大小与 `Content-Type` 校验；下载落在 App 私有 Caches 目录，再由 `ImageContentValidator` 校验字节后才进入托管存储。
+
+App target 与 Safari 扩展 target 不共享源码，`RemoteImageHostPolicy.swift` 与 `SafariWebExtensionHandler.WebCollectionURL` 两条规则必须同步维护。完整威胁模型与残余风险见 `SECURITY.md`。
+
 ## 7. Viewer
 
 `PhotoDetailView` 组合 Viewer，`PhotoDetailViewModel` 管理当前照片、缩放、inspector 和导航状态。
@@ -160,7 +170,7 @@ Settings 是独立 utility scene，不共用主窗口 frame/restoration 身份�
 
 - `ImageGalleryTests`：Swift Testing 单元/集成套件。
 - `ImageGalleryUITests`：真实 App 启动、隔离 store/storage/defaults 的端到端流程。
-- `scripts/run-static-analysis.py`：private-accessor 和 Localization Catalog 为 gate，i18n 为 advisory；访问控制判定以编译器与 private-accessor gate 为准。
+- `scripts/run-static-analysis.py`：private-accessor、log-privacy、document-status、Localization Catalog 为 gate，i18n 为 advisory；默认同时扫描 `ImageGallery/` 与 `ImageGallerySafariExtension/`，新增源码目录需通过 `--extra-source-root` 纳入。访问控制判定以编译器与 private-accessor gate 为准。
 - `scripts/release-gate.rb`：sandbox、hardened runtime、entitlements、privacy manifest、CI 与 project 结构。
 - Release archive、签名、公证和安装验证不得由 Debug 测试代替。
 

@@ -37,16 +37,28 @@ extension ImportViewModel {
     /// Imports one image explicitly chosen in a browser. The download is kept
     /// outside managed storage until the existing import validator accepts it.
     func importWebImage(_ request: WebImageImportRequest) {
-        beginImportSession(for: [])
+        // Keep a reportable source even before a local download exists.
+        beginImportSession(for: [request.imageURL])
+        importProgress = ImportProgress(
+            current: 0, total: 0, isImporting: true,
+            currentFilename: request.suggestedFilename
+        )
         replaceImportTask { [weak self] operationID in
             guard let self else { return }
             do {
                 let localURL = try await WebImageDownloadService.download(request)
-                guard self.isCurrentImportOperation(operationID), !Task.isCancelled else {
+                guard self.isCurrentImportOperation(operationID) else {
                     WebImageDownloadService.removeTemporaryFiles(in: [localURL])
                     return
                 }
-                self.beginImportSession(for: [localURL])
+                guard !Task.isCancelled else {
+                    WebImageDownloadService.removeTemporaryFiles(in: [localURL])
+                    self.finishCancelledImport(operationID: operationID)
+                    return
+                }
+                // This is still the same user session. Do not cancel its
+                // task or reset its original start time when download ends.
+                self.importSessionSourceURLs = [localURL]
                 guard let modelContext = self.dependencies.context.modelContext() else {
                     WebImageDownloadService.removeTemporaryFiles(in: [localURL])
                     self.finishImportForMissingContext(operationID: operationID)
@@ -60,6 +72,14 @@ extension ImportViewModel {
             } catch is CancellationError {
                 self.finishCancelledImport(operationID: operationID)
             } catch {
+                // URLSession cancellation can arrive as URLError rather than
+                // CancellationError, after a replacement session has begun.
+                // Only the owning operation may clear shared UI/temp state.
+                guard self.isCurrentImportOperation(operationID) else { return }
+                if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                    self.finishCancelledImport(operationID: operationID)
+                    return
+                }
                 self.importProgress = nil
                 self.clearImportSessionContext()
                 self.dependencies.feedback.presentError(
@@ -233,6 +253,7 @@ extension ImportViewModel {
         importProgress = nil
         importDuplicateCheck = nil
         pendingImportURLs = []
+        clearImportSessionContext()
     }
 
     // MARK: - 重复检测
@@ -286,8 +307,12 @@ extension ImportViewModel {
         let operationID = UUID()
         activeImportOperationID = operationID
         currentImportTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            await operation(operationID)
+            guard let self, self.isCurrentImportOperation(operationID) else { return }
+            if Task.isCancelled {
+                self.finishCancelledImport(operationID: operationID)
+            } else {
+                await operation(operationID)
+            }
             guard self.isCurrentImportOperation(operationID) else { return }
             self.currentImportTask = nil
             self.activeImportOperationID = nil
@@ -311,6 +336,7 @@ extension ImportViewModel {
     func finishImportForMissingContext(operationID: UUID?) {
         guard isCurrentImportOperation(operationID) else { return }
         importProgress = nil
+        clearImportSessionContext()
         dependencies.feedback.presentError(GalleryError.storageUnavailable)
     }
 
@@ -318,6 +344,15 @@ extension ImportViewModel {
     /// cancellation as understandable as a completed import, while remaining
     /// scoped to this window's view model.
     func beginImportSession(for urls: [URL]) {
+        // Replacement owns both task cancellation and source retirement.
+        // Keep any source reused by the new request (duplicate confirmation
+        // starts a new operation over the same downloaded temporary file).
+        currentImportTask?.cancel()
+        let retained = Set(urls)
+        WebImageDownloadService.removeTemporaryFiles(in: importSessionSourceURLs.filter { !retained.contains($0) })
+        importDuplicateCheck = nil
+        pendingImportURLs = []
+        importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
         importSessionSourceURLs = urls
         importSessionStartedAt = .now
         lastImportReport = nil
@@ -331,12 +366,15 @@ extension ImportViewModel {
         let entries = importSessionSourceURLs.map {
             ImportReport.Entry(filename: $0.lastPathComponent, outcome: .cancelled)
         }
-        guard !entries.isEmpty else { return }
-        lastImportReport = ImportReport(
-            startedAt: importSessionStartedAt ?? .now,
-            entries: entries
-        )
+        if !entries.isEmpty {
+            lastImportReport = ImportReport(
+                startedAt: importSessionStartedAt ?? .now,
+                entries: entries
+            )
+        }
         importProgress = nil
+        importDuplicateCheck = nil
+        pendingImportURLs = []
         clearImportSessionContext()
     }
 

@@ -13,6 +13,7 @@ extension ImportViewModel {
         operationID: UUID? = nil,
         knownSkippedURLs: [URL] = []
     ) async {
+        guard isCurrentImportOperation(operationID) else { return }
         let startedAt = importSessionStartedAt ?? Date()
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
         guard let modelContext = dependencies.context.modelContext() else {

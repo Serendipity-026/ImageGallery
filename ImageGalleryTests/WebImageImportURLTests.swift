@@ -29,4 +29,34 @@ struct WebImageImportURLTests {
         #expect(AppDelegate.webImageImportRequest(from: unrelated) == nil)
         #expect(AppDelegate.webImageImportRequest(from: insecure) == nil)
     }
+
+    @Test func rejectsUnknownDuplicateOrOversizedQueryItems() throws {
+        let unknown = try #require(URL(
+            string: "imagegallery://web-import?imageURL=https://images.example.com/p.jpg&cmd=delete"
+        ))
+        #expect(AppDelegate.webImageImportRequest(from: unknown) == nil)
+
+        let duplicate = try #require(URL(
+            string: "imagegallery://web-import?imageURL=https://images.example.com/p.jpg&imageURL=https://other.example.org/p.jpg"
+        ))
+        #expect(AppDelegate.webImageImportRequest(from: duplicate) == nil)
+
+        let oversized = try #require(URL(
+            string: "imagegallery://web-import?imageURL=https://images.example.com/"
+                + String(repeating: "a", count: 2_100)
+        ))
+        #expect(AppDelegate.webImageImportRequest(from: oversized) == nil)
+    }
+
+    @Test func rejectsPrivateNetworkImageURLs() throws {
+        let loopback = try #require(URL(
+            string: "imagegallery://web-import?imageURL=https://127.0.0.1/p.jpg"
+        ))
+        #expect(AppDelegate.webImageImportRequest(from: loopback) == nil)
+
+        let privateHost = try #require(URL(
+            string: "imagegallery://web-import?imageURL=https://printer.local/p.jpg"
+        ))
+        #expect(AppDelegate.webImageImportRequest(from: privateHost) == nil)
+    }
 }

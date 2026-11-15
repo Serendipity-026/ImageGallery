@@ -14,6 +14,7 @@
 //    - Settings scene sizing and main window command routing
 //
 
+import Combine
 import Foundation
 import SwiftUI
 import SwiftData
@@ -30,6 +31,10 @@ extension ImageGalleryApp {
                 .onOpenURL { url in
                     AppDelegate.handleOpenURL(url)
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .pendingWebImageImport)) { notification in
+                    guard let request = notification.object as? WebImageImportRequest else { return }
+                    pendingWebImportRequest = request
+                }
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
                 }
@@ -43,7 +48,34 @@ extension ImageGalleryApp {
                     Button(Copy.ok) { startupRestoreReport = nil }
                 } message: {
                     if let report = startupRestoreReport {
-                        Text(report.restored ? Copy.settingsRestoreComplete : report.message)
+                        Text(
+                            report.restored
+                                ? (report.preferencesRestored
+                                    ? Copy.settingsRestoreComplete
+                                    : Copy.settingsRestoreLibraryOnly)
+                                : report.message
+                        )
+                    }
+                }
+                .alert(
+                    Copy.webImportConfirmTitle,
+                    isPresented: Binding(
+                        get: { pendingWebImportRequest != nil },
+                        set: { if !$0 { pendingWebImportRequest = nil } }
+                    )
+                ) {
+                    Button(Copy.webImportConfirmAction) {
+                        if let request = pendingWebImportRequest {
+                            pendingWebImportRequest = nil
+                            ExternalCommandBridge.post(.importWebImage(request))
+                        }
+                    }
+                    Button(Copy.cancel, role: .cancel) {
+                        pendingWebImportRequest = nil
+                    }
+                } message: {
+                    if let request = pendingWebImportRequest {
+                        Text(String(format: Copy.webImportConfirmMessage, request.sourceHost))
                     }
                 }
                 .appPresentationEnvironment(settings: sharedSettings, launchLanguage: launchLanguage)
@@ -186,7 +218,7 @@ extension ImageGalleryApp {
                 // ⌘[ / ⌘] 上一张/下一张。
                 NavigateMenuItems()
                 Divider()
-                // 视图切换使用 ⌥1/⌥2/⌥3，避开侧边栏 section 的 ⌘1-6。
+                // 视图切换使用 ⌥1/⌥2，避开侧边栏 section 的 ⌘1-6。
                 Button {
                     sharedSettings.viewModeRaw = ViewMode.grid.rawValue
                 } label: {
@@ -199,12 +231,6 @@ extension ImageGalleryApp {
                     Text(Copy.viewModeListFull)
                 }
                 .keyboardShortcut("2", modifiers: .option)
-                Button {
-                    sharedSettings.viewModeRaw = ViewMode.timeline.rawValue
-                } label: {
-                    Text(Copy.viewModeTimelineFull)
-                }
-                .keyboardShortcut("3", modifiers: .option)
                 Divider()
                 FocusedMainWindowCommandButton(
                     title: Copy.contextMenuRotateLeft,

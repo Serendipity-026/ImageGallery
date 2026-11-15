@@ -1,15 +1,34 @@
 import Foundation
 import UniformTypeIdentifiers
 
+/// Blocks automatic redirect following so every hop can be re-validated by the
+/// download loop. The async URLSession API may bypass this delegate on some
+/// OS versions; the loop's final-URL check is the second line of defence.
+nonisolated private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+}
+
 /// Downloads one browser-selected public image to an app-owned temporary file.
-/// It deliberately accepts HTTPS only and leaves byte-level validation to the
-/// existing import boundary before managed storage is created.
+/// HTTPS only, public hosts only, redirect hops re-validated, response type and
+/// size checked. Byte-level validation remains in the existing import boundary.
 nonisolated enum WebImageDownloadService {
     enum DownloadError: LocalizedError {
         case invalidResponse
         case unacceptableStatusCode(Int)
         case unexpectedContentType
         case fileTooLarge
+        case unsafeRedirect
+        case tooManyRedirects
+        case unsafeTemporaryDirectory
+        case cannotCreateDestination
 
         var errorDescription: String? {
             switch self {
@@ -17,6 +36,10 @@ nonisolated enum WebImageDownloadService {
             case .unacceptableStatusCode: "The image could not be downloaded from this website."
             case .unexpectedContentType: "The selected resource is not an image."
             case .fileTooLarge: "The selected image is too large to import."
+            case .unsafeRedirect: "The website redirected to a blocked address."
+            case .tooManyRedirects: "The website redirected too many times."
+            case .unsafeTemporaryDirectory: "The download folder could not be secured."
+            case .cannotCreateDestination: "The downloaded image could not be saved."
             }
         }
     }
@@ -24,35 +47,64 @@ nonisolated enum WebImageDownloadService {
     static let maximumFileSize = 50 * 1_024 * 1_024
 
     static func download(_ request: WebImageImportRequest) async throws -> URL {
-        let (temporaryURL, response) = try await URLSession.shared.download(from: request.imageURL)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw DownloadError.invalidResponse
-        }
-        guard (200..<300).contains(httpResponse.statusCode) else {
-            throw DownloadError.unacceptableStatusCode(httpResponse.statusCode)
-        }
-        let contentLength = httpResponse.expectedContentLength
-        if contentLength > Int64(maximumFileSize) {
-            throw DownloadError.fileTooLarge
+        guard RemoteImageHostPolicy.isAllowed(request.imageURL) else {
+            throw DownloadError.unsafeRedirect
         }
 
-        let fileSize = (try? temporaryURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        guard fileSize <= maximumFileSize else { throw DownloadError.fileTooLarge }
-        let fileExtension = preferredFileExtension(
-            contentType: httpResponse.value(forHTTPHeaderField: "Content-Type"),
-            sourceURL: request.imageURL
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 60
+        configuration.httpMaximumConnectionsPerHost = 2
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        let session = URLSession(
+            configuration: configuration,
+            delegate: RedirectGuard(),
+            delegateQueue: nil
         )
-        guard ImageImporter.supportedImageExtensions.contains(fileExtension) else {
-            throw DownloadError.unexpectedContentType
-        }
+        defer { session.invalidateAndCancel() }
 
-        let directory = temporaryDirectory()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let destination = directory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension(fileExtension)
-        try FileManager.default.moveItem(at: temporaryURL, to: destination)
-        return destination
+        var currentURL = request.imageURL
+        for _ in 0...RemoteImageHostPolicy.maximumRedirects {
+            let (temporaryURL, response) = try await session.download(from: currentURL)
+            guard let httpResponse = response as? HTTPURLResponse else {
+                removeDownloadedFile(at: temporaryURL)
+                throw DownloadError.invalidResponse
+            }
+
+            // Reject any automatically followed redirect that landed on a
+            // blocked host, an IP literal, http, or a non-default port.
+            if let finalURL = httpResponse.url,
+               !RemoteImageHostPolicy.isAllowed(finalURL) {
+                removeDownloadedFile(at: temporaryURL)
+                throw DownloadError.unsafeRedirect
+            }
+
+            if (300..<400).contains(httpResponse.statusCode) {
+                guard let location = httpResponse.value(forHTTPHeaderField: "Location"),
+                      let next = URL(string: location, relativeTo: currentURL)?.absoluteURL,
+                      RemoteImageHostPolicy.isAllowed(next) else {
+                    removeDownloadedFile(at: temporaryURL)
+                    throw DownloadError.unsafeRedirect
+                }
+                removeDownloadedFile(at: temporaryURL)
+                currentURL = next
+                continue
+            }
+
+            guard (200..<300).contains(httpResponse.statusCode) else {
+                removeDownloadedFile(at: temporaryURL)
+                throw DownloadError.unacceptableStatusCode(httpResponse.statusCode)
+            }
+
+            do {
+                return try finish(temporaryURL: temporaryURL, response: httpResponse)
+            } catch {
+                removeDownloadedFile(at: temporaryURL)
+                throw error
+            }
+        }
+        throw DownloadError.tooManyRedirects
     }
 
     static func removeTemporaryFiles(in urls: [URL]) {
@@ -65,20 +117,74 @@ nonisolated enum WebImageDownloadService {
         url.standardizedFileURL.path.hasPrefix(temporaryDirectory().standardizedFileURL.path + "/")
     }
 
-    private static func temporaryDirectory() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent(
-            "ImageGalleryWebImports",
-            isDirectory: true
-        )
+    // MARK: - Private
+
+    private static func finish(temporaryURL: URL, response: HTTPURLResponse) throws -> URL {
+        if response.expectedContentLength > Int64(maximumFileSize) {
+            throw DownloadError.fileTooLarge
+        }
+        let fileSize = (try? temporaryURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard fileSize <= maximumFileSize else { throw DownloadError.fileTooLarge }
+
+        // The extension comes from the response, never from the caller-supplied
+        // URL, so an arbitrary payload cannot be staged under an image name.
+        guard let contentType = response.value(forHTTPHeaderField: "Content-Type"),
+              let fileExtension = imageFileExtension(from: contentType),
+              ImageImporter.supportedImageExtensions.contains(fileExtension) else {
+            throw DownloadError.unexpectedContentType
+        }
+
+        let directory = try prepareTemporaryDirectory()
+        let destination = directory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension(fileExtension)
+        guard !FileManager.default.fileExists(atPath: destination.path) else {
+            throw DownloadError.cannotCreateDestination
+        }
+        try FileManager.default.moveItem(at: temporaryURL, to: destination)
+        return destination
     }
 
-    private static func preferredFileExtension(contentType: String?, sourceURL: URL) -> String {
-        if let contentType,
-           let mimeType = contentType.split(separator: ";").first.map(String.init),
-           let type = UTType(mimeType: mimeType),
-           let fileExtension = type.preferredFilenameExtension {
-            return fileExtension.lowercased()
+    private static func imageFileExtension(from header: String) -> String? {
+        guard let mime = header.split(separator: ";").first?
+                .trimmingCharacters(in: .whitespaces)
+                .lowercased(),
+              mime.hasPrefix("image/"),
+              let type = UTType(mimeType: mime),
+              let fileExtension = type.preferredFilenameExtension else { return nil }
+        return fileExtension.lowercased()
+    }
+
+    /// Downloads live in the app's own Caches container, not the shared system
+    /// temporary directory, and the directory is created with 0700.
+    private static func prepareTemporaryDirectory() throws -> URL {
+        let fileManager = FileManager.default
+        let directory = temporaryDirectory()
+        if (try? fileManager.destinationOfSymbolicLink(atPath: directory.path)) != nil {
+            throw DownloadError.unsafeTemporaryDirectory
         }
-        return sourceURL.pathExtension.lowercased()
+        var isDirectory: ObjCBool = false
+        if fileManager.fileExists(atPath: directory.path, isDirectory: &isDirectory) {
+            guard isDirectory.boolValue else {
+                throw DownloadError.unsafeTemporaryDirectory
+            }
+        } else {
+            try fileManager.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true,
+                attributes: [.posixPermissions: NSNumber(value: 0o700)]
+            )
+        }
+        return directory
+    }
+
+    private static func temporaryDirectory() -> URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("ImageGalleryWebImports", isDirectory: true)
+    }
+
+    private static func removeDownloadedFile(at url: URL) {
+        try? FileManager.default.removeItem(at: url)
     }
 }

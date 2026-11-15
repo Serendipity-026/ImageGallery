@@ -1,6 +1,6 @@
 # ImageGallery 新会话交接
 
-> 更新日期：2026-08-13
+> 更新日期：2026-11-15
 > 适用位置：`/Users/iridescent/Desktop/软件设计/ImageGallery/ImageGallery`
 > 分支：`codex/worktree-consolidated-2026-07-20`
 > 基线提交：`888205f8 Archive Phase 13 audits and visual evidence`
@@ -26,6 +26,7 @@
 - NP-1204 照片比较、NP-1205 回顾与发现、NP-1207 地图与位置、NP-1208 本地智能搜索、NP-1209 非破坏性编辑按用户决定继续暂停，不应自动恢复。
 - 当前唯一任务是 **NP-805 正式签名、公证与发布候选**，状态 **Blocked**；缺少 Developer ID 和 Apple 公证凭据。
 - 没有凭据时，可以继续做用户明确提出的现有功能细节修复，但不要把 NP-805 假写为 Done，也不要自行领取暂停的新能力。
+- **2026-11-15 追加**：Phase 13 之后，工作树又新增了 Safari 网页图片收藏扩展、Web 图片导入与 `imagegallery://` URL Scheme（最近 5 个提交），并完成了一轮全项目审查与安全加固。这些都不在 2026-08-13 的交接基线内，属于后续进行中的工作；NP-805 仍为 Blocked，不要因为新增功能而把它写成 Done。
 
 ## 3. 最近完成的工作
 
@@ -60,6 +61,18 @@
 
 注意：这次小范围修改后没有再次重跑完整 53 项 UI；不要把增量门禁误写成完整全量验收。
 
+### 3.3 2026-11-15 全项目审查与安全加固
+
+只读审查（539 个 Swift 文件 / 63,360 行）后按优先级完成：
+
+- 清理 Timeline 渲染器移除后遗留的悬空测试引用（`PhotoTimelineGrouping`），改测现存的 `PhotoStats.groupByDate`，解除 `ImageGalleryTests` 的编译阻断。
+- Web 导入安全链：新增 `RemoteImageHostPolicy`（拒绝 IP 字面量 / 内网与保留后缀 / 非默认端口 / 内嵌凭据）；下载服务改为逐跳重定向校验 + 超时 + 响应 `Content-Type` 强制 + App 私有 Caches 暂存；URL Scheme 参数严格化，并改为主窗口显式确认后才下发导入。
+- `SECURITY.md` 重写为与实际实现一致，明确出站 HTTPS、三类跨进程通道与残余风险（DNS rebinding、盲 SSRF 回退、AppleScript 路径范围等）。
+- 启动恢复日志改为一次 `#Predicate` 批量 fetch（原为每条 entry 全表 fetch）；批量重命名 save 失败回滚并在事务窗口禁用 autosave。
+- CI/门禁：`test.yml` 全部 action pin 官方 SHA + 顶层最小权限 + build 超时修正；静态门禁覆盖 Safari 扩展目录；`bug-scan.py --json` 不再绕过 `--check`；`release-gate.rb` 的 C1/C2 校验配置数量、C8 校验凭据步骤内容、C10 覆盖全部 workflow。
+
+验证结果：静态门禁、15 项 scanner 契约测试、11 项发布门禁、`git diff --check`、Swift 语法解析、URL 策略 19 个用例全部通过。**完整 `xcodebuild build/test` 未能验证**：当前执行环境沙箱阻止 `swift-plugin-server` 宏展开（`@Model` / `@State` / `@Query` 连锁报错），并非代码缺陷；接手后必须在无沙箱终端按第 6 节命令重跑 Debug / Release 与两套测试。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
@@ -76,6 +89,8 @@
 - UI 测试必须继续使用隔离的 storage root、SwiftData store 和 UserDefaults suite。
 - 安全分支 `codex/worktree-safety-2026-08-01` 与 `stash@{0}` 仍保留；不要在没有核对差异的情况下应用、删除或合并它们。
 - 这些提交尚未推送远端。
+
+**2026-11-15 现状更新**：当前工作树有约 252 个未提交路径（176 修改 / 69 未跟踪 / 7 删除），主要来自 Safari 扩展、Web 图片导入、iOS 边界文档以及本轮审查修复。它们不是上述三个提交的残留，请勿 reset / clean / checkout 或按旧基线覆盖。安全模型以 `SECURITY.md` 为准，网页导入架构以 `ARCHITECTURE.md` 第 6.3 节为准。
 
 ## 5. 当前架构摘要
 
@@ -132,7 +147,7 @@ Xcode 可能输出 `DebuggerLLDB.DebuggerVersionStore.StoreError` / `no debugger
 ## 7. 新会话接手步骤
 
 1. 读取本文件和主计划第 1 节，确认 NP-805 仍为唯一当前任务且为 Blocked。
-2. 执行只读 `git status --short`；正常基线应为空。若出现改动，先确认它们是否为交接后的新工作，不要直接清理。
+2. 执行只读 `git status --short`；**当前基线不为空**（约 252 个未提交路径，见第 4 节），全部视为交接后的进行中工作，不要直接清理。
 3. 根据用户的新请求定位最小文件集合，先阅读相邻现有组件和测试。
 4. 如果请求涉及 UI，使用当前构建的签名 Debug App 做修改前/后的真实界面检查；不要只凭 SwiftUI 代码判断视觉结果。
 5. 只运行与修改风险相称的定向门禁；声称完整基线时必须确实重跑完整套件。

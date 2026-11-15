@@ -47,7 +47,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 }
 
-@main
 struct ImageGalleryApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
@@ -59,6 +58,7 @@ struct ImageGalleryApp: App {
 
     @State var showShortcutsSheet = false
     @State var startupRestoreReport: LibraryRestoreCoordinator.StartupReport?
+    @State var pendingWebImportRequest: WebImageImportRequest?
 
     init() {
         let startup = ImageGalleryStartupCoordinator.prepare()

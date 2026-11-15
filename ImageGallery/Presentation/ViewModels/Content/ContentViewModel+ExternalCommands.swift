@@ -27,7 +27,7 @@ extension ContentViewModel {
             importVM.importWebImage(request)
 
         case .search(let query):
-            grid.searchText = query
+            grid.setSearchTextImmediately(query)
             Logger.app.info("External search query applied")
 
         case .createFolder(let name):

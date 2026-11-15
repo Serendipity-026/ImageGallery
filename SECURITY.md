@@ -1,5 +1,8 @@
 # Security Policy
 
+> Updated: 2026-11-15 — reflects the Safari web-image collection extension,
+> web import, and URL scheme in the current work tree.
+
 ## Supported versions
 
 | Version | Supported          |
@@ -11,7 +14,9 @@
 
 **Please do NOT open a public issue for security problems.**
 
-Email: `security@imagegallery.local` (placeholder — replace before public release).
+Email: `security@imagegallery.local` — **placeholder, must be replaced with a
+real address before public release** (NP-805, currently blocked on signing and
+notarization credentials). Until then, contact the maintainers privately.
 
 When reporting, please include:
 
@@ -26,28 +31,92 @@ within 14 days for confirmed vulnerabilities.
 
 ## Security model
 
-ImageGallery is a **single-user, local-only** application. The threat model is
-deliberately narrow:
+ImageGallery is a **single-user, local-first** macOS application. It does not
+upload photos and has no telemetry, analytics, auto-update or cloud sync. It is
+sandboxed with hardened runtime and has zero third-party dependencies.
+`PrivacyInfo.xcprivacy` declares no tracking and no collected data types.
 
-- **No network code** — the app makes zero outbound HTTP requests. There is no
-  telemetry, no analytics, no auto-update, no cloud sync.
-- **Sandboxed by default** — runs in the macOS app sandbox, granted
-  user-selected file access only. Cannot read arbitrary disk locations.
-- **No third-party dependencies** — zero Swift packages, zero runtime dylibs.
-  Reduces supply-chain attack surface.
-- **Crash logs are local** — `CrashReporter` writes to
-  `~/Library/Logs/ImageGallery/` and never leaves the device. No remote upload.
+### Outbound network
+
+The app makes **exactly one kind of outbound request**: after the user confirms
+a web-image import, `WebImageDownloadService` downloads one HTTPS image from
+the URL supplied by the Safari extension. No other code path uses `URLSession`.
+Entitlement: `com.apple.security.network.client` (client only — no listener,
+no `network.server`, no Bonjour).
+
+Controls on that path:
+
+- `RemoteImageHostPolicy` allows only `https`, the default port, no embedded
+  credentials, no IP literals (including decimal/octal/hex integer forms), and
+  rejects `localhost`, `.local`, `.internal`, `.home.arpa`, `.onion`, reserved
+  suffixes and known cloud-metadata hostnames. URLs are capped at 2048 bytes.
+- Every redirect hop is re-validated. A redirect guard blocks automatic
+  following, the loop validates each `Location`, and the final response URL is
+  checked again as a second line of defence. Maximum 3 hops.
+- Ephemeral session (no shared cookies or cache), 20 s request / 60 s resource
+  timeouts, at most 2 connections per host.
+- A 50 MB cap is applied to both the declared and the actual size. The
+  `Content-Type` must be `image/*` and map to an allowlisted extension; the
+  filename never comes from the caller-supplied URL.
+- `ImageContentValidator` re-checks magic bytes with `CGImageSource` before
+  anything is copied into managed storage. `PhotoStorage`, the recovery journal
+  and `LibraryBackupService` additionally reject path traversal, absolute paths
+  and symlinks.
+- Downloads are staged in the app's own Caches container (`0700`), not the
+  shared system temporary directory, and are removed by the owning import
+  session.
+
+### Cross-process entry points
+
+| Channel | Registered by | Effect |
+| ------- | ------------- | ------ |
+| `imagegallery://open?photoId=` | `CFBundleURLTypes` | selects a photo |
+| `imagegallery://web-import?...` | `CFBundleURLTypes` | **confirmation prompt only** |
+| AppleScript (`.sdef`, 7 commands) | `NSAppleScriptEnabled` | import / search / create folder / add tag / set rating |
+| Safari Web Extension | `com.apple.Safari.web-extension` | sends `imageURL` / `pageURL` to the host app |
+
+The URL scheme and the extension are **not cryptographically authenticated**:
+the extension is a separate target with no shared App Group, and any local
+process can construct the same URL. This is why `web-import` never executes
+directly — `AppDelegate` posts a pending request, and the main window shows the
+source host and requires an explicit **Download and Import** click before any
+network request or library write occurs. User confirmation is the trust
+boundary. The scheme parser also rejects unknown keys, duplicate keys and
+oversized values.
+
+Apple Events are mediated by macOS TCC automation prompts; the app does not
+verify the sender's code signature. Treat AppleScript automation as a local,
+user-authorized channel.
 
 ### What this means in practice
 
 - An attacker who can already execute code as the user has the same access as
   the user — sandbox + TCC limits apply as normal.
-- An attacker who *cannot* execute code as the user has **no attack surface**
-  through ImageGallery — there is no network listener, no IPC, no XPC service.
-- A vulnerability in `CrashReporter` or `ImageImporter` could only be reached
-  by feeding the app a malicious file (image / photo bundle). These paths
-  validate file types and use `try`/`do`/`catch` throughout; report any path
-  that bypasses validation.
+- A remote web page cannot silently add photos or probe the network: it needs
+  a user right-click in the extension **and** an explicit confirmation in the
+  app, and the destination must pass the host policy.
+- There is no network listener and no custom XPC service. The Safari extension
+  uses Safari's standard native messaging and LaunchServices URL delivery.
+- A malicious image file remains the main file-parser attack surface; report
+  any path that bypasses `ImageContentValidator`.
+
+### Residual risks (accepted, tracked)
+
+- **DNS rebinding / hostname → private IP**: host validation is string based.
+  A public hostname that resolves to a private address at connection time is
+  not detected. Full mitigation requires `getaddrinfo` validation at connect
+  time.
+- **Blind SSRF via redirect fallback**: if an OS version bypasses the redirect
+  delegate, an intermediate hop could be contacted before the final URL is
+  rejected. No response body or error detail is returned to the requester.
+- **Download-then-check size**: `URLSession.download` writes the body before the
+  actual-size check; the resource timeout and 50 MB cap bound the exposure.
+- **AppleScript path scope**: the `import` command accepts any POSIX path and
+  recursively enumerates directories, bounded by the app sandbox and TCC.
+- **No token between extension and host**: confirmation is UI-based, not
+  cryptographic.
+- Formal signing/notarization, Gatekeeper validation and backup-restore entry
+  authorization are covered by `HANDOFF.md` (NP-805) and `ARCHITECTURE.md`.
 
 ## Data handling
 
@@ -58,6 +127,7 @@ deliberately narrow:
 | User settings   | `~/Library/Preferences/com.imagegallery.ImageGallery.plist` | FileVault only |
 | Crash logs      | `~/Library/Logs/ImageGallery/`             | FileVault only     |
 | Recent imports  | `~/Library/Preferences/...RecentPhotos`    | FileVault only     |
+| Web import staging | App container `Caches/ImageGalleryWebImports/`, `0700` | FileVault only |
 
 ImageGallery does not provide application-level encryption. Users wanting
 at-rest encryption for photo files should enable FileVault on the macOS
@@ -69,8 +139,15 @@ When adding a new code path that touches:
 
 - **Files imported from user** → validate file extension, check magic bytes
   with `CGImageSourceCreateWithURL`, never use `try!` on the read
-- **Network** → there should be no network code. If you think you need it,
-  discuss first (project policy)
+- **Network** → only `WebImageDownloadService` may call `URLSession`. Any new
+  host/redirect rule must be mirrored in **both**
+  `RemoteImageHostPolicy.swift` (app target) and
+  `SafariWebExtensionHandler.swift` (extension target), because the two targets
+  do not share source files. Never remove or bypass the web-import confirmation
+  prompt.
+- **URL scheme / AppleScript** → reject unknown, duplicate and oversized
+  parameters; do not add destructive commands to the externally reachable
+  command enum
 - **Sandbox entitlements** → never request more capabilities than necessary;
   read the existing `ImageGallery.entitlements` before adding
 - **Logging** → use `Logger.<subsystem>.<level>`, never `print` or `NSLog`

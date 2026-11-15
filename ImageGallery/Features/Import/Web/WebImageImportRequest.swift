@@ -16,13 +16,18 @@ nonisolated struct WebImageImportRequest: Equatable, Sendable {
 
     var suggestedFilename: String {
         let filename = imageURL.lastPathComponent
-        return filename.isEmpty ? "web-image" : filename
+        guard !filename.isEmpty, filename.count <= 255 else { return "web-image" }
+        return filename
     }
 
+    /// Delegates to the shared host policy so request construction and the
+    /// download layer apply exactly the same allow rules.
     static func isSupportedRemoteURL(_ url: URL) -> Bool {
-        guard let scheme = url.scheme?.lowercased(),
-              ["https"].contains(scheme),
-              url.host != nil else { return false }
-        return true
+        RemoteImageHostPolicy.isAllowed(url)
+    }
+
+    /// Host shown in the import confirmation prompt.
+    var sourceHost: String {
+        sourcePageURL?.host ?? imageURL.host ?? ""
     }
 }
