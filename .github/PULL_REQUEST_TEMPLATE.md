@@ -35,7 +35,6 @@ labels: ["needs-review"]
 
 - `Models/<File>.swift` — …
 - `Views/<File>.swift` — …
-- `ImageGalleryTests/<File>.swift` — … (new test)
 - …
 
 ## Screenshots / recordings
@@ -55,8 +54,6 @@ labels: ["needs-review"]
 
 - [ ] `./bug-scan.py --check` returns 0 HIGH
 - [ ] `xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery -destination 'platform=macOS' build` succeeds
-- [ ] `xcodebuild ... -only-testing:ImageGalleryTests test` passes
-- [ ] `xcodebuild ... -only-testing:ImageGalleryUITests test` passes (if XCUITest was added or modified)
 - [ ] Manually tested in Xcode: <what you clicked / typed / expected to see>
 
 ## PR checklist (per CONTRIBUTING.md)

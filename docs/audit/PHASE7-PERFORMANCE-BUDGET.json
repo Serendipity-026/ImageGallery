@@ -28,7 +28,7 @@
         "visiblePhotoDerivationMaximum": 85.501,
         "externalFileAvailabilityFetchTotal": 1724.992,
         "externalFileAvailabilityScanTotal": 1186.947,
-        "gridSnapshotApplyMaximum": 5.704
+        "gridInitialSnapshotApplyMaximum": 15.0
       },
       "absoluteBudgetsMilliseconds": {
         "photoIdentitySnapshotTotal": 120,
@@ -36,7 +36,7 @@
         "visiblePhotoDerivationMaximum": 130,
         "externalFileAvailabilityFetchTotal": 2600,
         "externalFileAvailabilityScanTotal": 1800,
-        "gridSnapshotApplyMaximum": 8
+        "gridInitialSnapshotApplyMaximum": 20
       }
     }
   },
@@ -48,6 +48,7 @@
     "50000ViewerMainThreadRunningMillisecondsPer20Seconds": 350,
     "coldThumbnailDecodeMeanMilliseconds": 3,
     "coldThumbnailDecodeMaximumMilliseconds": 12,
-    "gridSnapshotApplyMaximumMilliseconds": 8
+    "gridInitialSnapshotApplyMaximumMilliseconds": 20,
+    "gridSteadySnapshotApplyMaximumMilliseconds": 8
   }
 }

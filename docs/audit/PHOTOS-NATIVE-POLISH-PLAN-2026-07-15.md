@@ -4,7 +4,7 @@
 >
 > 建立日期：2026-07-15
 >
-> 最近整理：2026-07-29
+> 最近整理：2026-09-12
 >
 > 适用范围：ImageGallery 的可靠性、macOS 原生交互与 Photos 风格收敛
 >
@@ -28,17 +28,18 @@
 
 | 项目 | 当前值 |
 |---|---|
-| 当前任务 | **NP-805 正式签名、公证与发布候选** |
-| 当前状态 | **Blocked** |
-| 最近完成 | NP-1216 Phase 13 最终验收与后续优先级复核 |
-| 下一任务 | 获得 Developer ID 与 Apple 公证凭据后恢复 NP-805 |
+| 当前任务 | **NP-1408 辅助功能与三语言验收** |
+| 当前状态 | **In Progress** |
+| 最近完成 | NP-1407 大图库性能与运行稳定性 |
+| 下一任务 | NP-1408 辅助功能与三语言验收 |
 | 暂停任务 | NP-1204–NP-1205、NP-1207–NP-1209（按产品优先级暂缓） |
 | 发布阻塞 | NP-805，等待 Developer ID 与 Apple 公证凭据 |
 
 ### 1.2 唯一执行顺序
 
-1. NP-805：正式签名、公证与发布候选（等待 Developer ID 与 Apple 公证凭据后恢复）。
-2. NP-1204–NP-1205、NP-1207–NP-1209（暂停，只有产品优先级明确恢复后才重新领取）。
+1. NP-1402–NP-1409：按 Phase 14 顺序完成桌面交互一致性、布局、稳定性与性能收口。
+2. NP-805：获得 Developer ID 与 Apple 公证凭据后恢复正式签名、公证与发布候选。
+3. NP-1204–NP-1205、NP-1207–NP-1209：继续暂停，只有产品优先级明确恢复后才重新领取。
 
 ### 1.3 状态说明
 
@@ -84,6 +85,24 @@
 状态仅使用：`Pending`、`In Progress`、`Blocked`、`Done`。
 
 ## 2. 活跃路线图
+
+### 2.0 Phase 14：桌面体验与质量收口
+
+目标：不增加照片能力或数据模型，先恢复测试与本地化可信基线，再统一桌面交互、工具栏、页面布局、Viewer/最近删除上下文、Settings 和大图库性能。
+
+详细范围、依赖、验收矩阵和证据合同见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。本表是任务状态和领取顺序的唯一事实源。
+
+| ID | 任务 | 核心交付物 | 状态 |
+|---|---|---|---|
+| NP-1401 | 恢复可信基线 | 清零本地化缺失；归因并修复搜索、设置、Inspector 与选择态现有失败 | Done |
+| NP-1402 | 交互合同统一 | 统一单击/双击、多选、键盘、焦点、菜单、撤销与确认语义 | Done |
+| NP-1403 | 工具栏与上下文动作收口 | 精简常驻工具栏，统一选择态动作与窄窗口 overflow | Done |
+| NP-1404 | 浏览与整理页面布局统一 | 统一图库、相簿、标签的标题、搜索、卡片、间距和空状态 | Done |
+| NP-1405 | Viewer、Inspector 与最近删除收口 | 自适应列显示，修正最近删除 Viewer 的上下文动作 | Done |
+| NP-1406 | Settings 紧凑布局合同 | 统一三页尺寸、表单轴线、滚动和键盘行为 | Done |
+| NP-1407 | 大图库性能与运行稳定性 | 消除重复全库扫描，复核 10k/50k 搜索、滚动、缩放和内存 | Done |
+| NP-1408 | 辅助功能与三语言验收 | 完成 VoiceOver、键盘、辅助显示和三语言矩阵 | In Progress |
+| NP-1409 | Phase 14 最终 Gate | 完整 Build/Unit/UI/Release/性能/实机证据与文档同步 | Pending |
 
 ### 2.1 Phase 12：整理、回顾与发现
 
@@ -365,7 +384,19 @@ Phase 9 关闭条件：
 
 ### 9.2 尚需关闭
 
-无未解释的 Phase 10 P0/P1。NP-901–NP-905 已全部关闭，Phase 9 完成。Phase 12 P0（NP-1201–NP-1203）和 NP-1206 已完成；NP-1210–NP-1216 已关闭，Phase 13 完成。NP-1204–NP-1205、NP-1207–NP-1209 暂缓。唯一当前任务 NP-805 继续受发布凭据阻塞。
+2026-09-18：NP-1407 已完成大图库性能与运行稳定性收口。搜索、快照、滚动、缩放与内存预算已在隔离图库中复核，避免了卡片派生路径随卡片数增加而重复扫描全库；证据见 [`evidence/PHASE14/NP-1407/PERFORMANCE-BASELINE-2026-09-16.md`](evidence/PHASE14/NP-1407/PERFORMANCE-BASELINE-2026-09-16.md)。Phase 14 当前任务为 NP-1408。
+
+2026-09-13：NP-1406 已完成 Settings 紧凑布局合同。三页共享 740×480pt 内容区、同一表单轴线和控件对齐；短页去除明显底部空洞，查看页改为仅内容区原生滚动并可见滚动提示，窗口重复切换仍保持尺寸稳定。恢复默认继续仅处理偏好设置，图库维护与诊断仍独立分组。定向策略与真实 macOS UI 回归、Debug 构建和静态门禁均通过。证据见 [`evidence/PHASE14/NP-1406/SETTINGS-COMPACT-LAYOUT-2026-09-13.md`](evidence/PHASE14/NP-1406/SETTINGS-COMPACT-LAYOUT-2026-09-13.md)。Phase 14 下一任务为 NP-1407。
+
+2026-09-13：NP-1405 已完成 Viewer、Inspector 与最近删除收口。窄窗口以图片为优先，按侧边栏、检查器的顺序释放空间，返回图库保持原侧边栏偏好；最近删除 Viewer 仅显示返回、恢复和永久删除，永久删除在执行前明确确认且不可伪装为可撤销。11 项定向单元与真实 macOS UI 回归、Debug 构建和静态门禁均通过。证据见 [`evidence/PHASE14/NP-1405/VIEWER-INSPECTOR-RECYCLE-BIN-2026-09-13.md`](evidence/PHASE14/NP-1405/VIEWER-INSPECTOR-RECYCLE-BIN-2026-09-13.md)。Phase 14 下一任务为 NP-1406。
+
+2026-09-13：NP-1404 已完成浏览与整理页面布局统一。相簿与标签总览共用页面节奏、搜索控件、卡片栅格和原生空状态；窗口标题不再与页面大标题重复；窄窗口下的头部会自动堆叠，侧栏总览入口具备稳定 AX 标识。总览界面回归、Debug 构建和静态门禁均通过。证据见 [`evidence/PHASE14/NP-1404/BROWSING-LAYOUT-2026-09-13.md`](evidence/PHASE14/NP-1404/BROWSING-LAYOUT-2026-09-13.md)。Phase 14 下一任务为 NP-1405。
+
+2026-09-13：NP-1403 已完成工具栏与上下文动作收口。选中数量移至原生窗口标题副标题；工具栏仅保留浏览、搜索与显示动作；批量操作统一由右键菜单和应用菜单提供。标题数量、批量信息抽屉、Escape 清空选择、最小宽度搜索与原生 overflow 的三项界面检查均通过；静态门禁与 Debug 构建通过。证据见 [`evidence/PHASE14/NP-1403/TOOLBAR-CONTEXT-ACTIONS-2026-09-13.md`](evidence/PHASE14/NP-1403/TOOLBAR-CONTEXT-ACTIONS-2026-09-13.md)。Phase 14 下一任务为 NP-1404。
+
+2026-09-13：NP-1402 已完成交互合同统一。修复窗口级方向键导航未刷新网格键盘焦点的缺口；交互规则单元测试为 71 通过、0 失败，网格真实界面场景为 1 通过、0 失败，菜单、批量取消和 Viewer 退出界面场景为 4 通过、0 失败。证据见 [`evidence/PHASE14/NP-1402/INTERACTION-CONTRACT-2026-09-13.md`](evidence/PHASE14/NP-1402/INTERACTION-CONTRACT-2026-09-13.md)。Phase 14 的唯一当前任务为 NP-1403；详细判断与验收见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。NP-805 继续受发布凭据阻塞；NP-1204–NP-1205、NP-1207–NP-1209 继续暂缓。
+
+2026-09-12：NP-1401 已完成本地化、搜索、Settings、Inspector 与时间线选择态的基线恢复。静态门禁通过；完整单元测试为 1,049 通过、1 跳过、0 失败；Debug 构建通过。证据见 [`evidence/PHASE14/NP-1401/BASELINE-RECOVERY-2026-09-12.md`](evidence/PHASE14/NP-1401/BASELINE-RECOVERY-2026-09-12.md)。
 
 2026-09-02：完成“网页收集”第一阶段。Safari 扩展增加“保存图片到 ImageGallery”右键入口，只会提交用户明确选择的 HTTPS 图片请求；主 App 在临时目录下载后，复用既有的内容校验、去重、恢复日志和托管导入路径。此阶段不引入账户、云同步、浏览历史或新的 SwiftData 字段；网页来源的长期呈现将另行评估。
 
