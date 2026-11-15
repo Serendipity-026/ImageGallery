@@ -103,6 +103,39 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
         try FileManager.default.removeItem(at: journalURL)
     }
 
+    /// Called only on a restore staging copy, before installing the library.
+    /// Return paired installed paths so a missing original can be validated
+    /// against its journaled rename/deletion counterpart without guessing.
+    nonisolated static func relocateForRestore(
+        directory: URL,
+        relocate: (URL, String) throws -> URL
+    ) throws -> [(photoID: UUID, source: URL, destination: URL)] {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: directory.path) else { return [] }
+        var pairs: [(photoID: UUID, source: URL, destination: URL)] = []
+        for url in try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            where url.pathExtension == "json" {
+            let record = try JSONDecoder().decode(Record.self, from: Data(contentsOf: url))
+            guard record.version == 1, !record.entries.isEmpty else {
+                throw LibraryBackupService.ServiceError.invalidPackage
+            }
+            let entries = try record.entries.map { entry in
+                let source = try relocate(URL(fileURLWithPath: entry.sourcePath), "Photos")
+                let destination = try relocate(
+                    URL(fileURLWithPath: entry.destinationPath),
+                    record.operation == .rename ? "Photos" : "PendingDeletion"
+                )
+                pairs.append((entry.photoID, source, destination))
+                return Entry(photoID: entry.photoID, sourcePath: source.path, destinationPath: destination.path)
+            }
+            try write(Record(
+                version: record.version, operationID: record.operationID,
+                operation: record.operation, createdAt: record.createdAt, entries: entries
+            ), to: url)
+        }
+        return pairs
+    }
+
     @MainActor
     static func recoverIncompleteOperations(
         storage: PhotoStorage = .shared,
@@ -117,6 +150,7 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
 
         var recovered = 0
         var retained = 0
+        var pending: [(url: URL, record: Record)] = []
         for url in urls where url.pathExtension == "json" {
             guard let data = try? Data(contentsOf: url),
                   let record = try? JSONDecoder().decode(Record.self, from: data),
@@ -125,10 +159,27 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
                 Logger.swiftData.error("保留无法解析的文件操作恢复日志: \(url.lastPathComponent, privacy: .private)")
                 continue
             }
+            pending.append((url, record))
+        }
 
+        // One predicate fetch for every journal entry instead of a full-table
+        // fetch per entry during startup recovery.
+        let ids = Set(pending.flatMap { $0.record.entries.map(\.photoID) })
+        let photosByID: [UUID: Photo]
+        do {
+            photosByID = try photos(ids: ids, in: modelContext)
+        } catch {
+            Logger.swiftData.error("恢复日志批量查询失败: \(error.localizedDescription, privacy: .private)")
+            return RecoveryResult(
+                recoveredOperations: 0,
+                retainedOperations: retained + pending.count
+            )
+        }
+
+        for (url, record) in pending {
             let resolved = switch record.operation {
-            case .rename: recoverRename(record.entries, storage: storage, modelContext: modelContext)
-            case .permanentDeletion: recoverPermanentDeletion(record.entries, storage: storage, modelContext: modelContext)
+            case .rename: recoverRename(record.entries, storage: storage, photosByID: photosByID)
+            case .permanentDeletion: recoverPermanentDeletion(record.entries, storage: storage, photosByID: photosByID)
             }
             guard resolved else {
                 retained += 1
@@ -145,19 +196,13 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
     }
 
     @MainActor
-    private static func recoverRename(_ entries: [Entry], storage: PhotoStorage, modelContext: ModelContext) -> Bool {
+    private static func recoverRename(_ entries: [Entry], storage: PhotoStorage, photosByID: [UUID: Photo]) -> Bool {
         for entry in entries {
             let source = URL(fileURLWithPath: entry.sourcePath).standardizedFileURL
             let destination = URL(fileURLWithPath: entry.destinationPath).standardizedFileURL
             guard storage.isManagedPhotoDestination(source),
                   storage.isManagedPhotoDestination(destination) else { return false }
-            let storedPhoto: Photo?
-            do {
-                storedPhoto = try photo(id: entry.photoID, in: modelContext)
-            } catch {
-                return false
-            }
-            guard let photo = storedPhoto else { return false }
+            guard let photo = photosByID[entry.photoID] else { return false }
             let sourceExists = FileManager.default.fileExists(atPath: source.path)
             let destinationExists = FileManager.default.fileExists(atPath: destination.path)
             guard (!sourceExists || storage.isManagedPhotoFile(source)),
@@ -180,7 +225,7 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
     }
 
     @MainActor
-    private static func recoverPermanentDeletion(_ entries: [Entry], storage: PhotoStorage, modelContext: ModelContext) -> Bool {
+    private static func recoverPermanentDeletion(_ entries: [Entry], storage: PhotoStorage, photosByID: [UUID: Photo]) -> Bool {
         for entry in entries {
             let original = URL(fileURLWithPath: entry.sourcePath).standardizedFileURL
             let staged = URL(fileURLWithPath: entry.destinationPath).standardizedFileURL
@@ -193,13 +238,7 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
                 return false
             }
 
-            let storedPhoto: Photo?
-            do {
-                storedPhoto = try photo(id: entry.photoID, in: modelContext)
-            } catch {
-                return false
-            }
-            if storedPhoto != nil {
+            if photosByID[entry.photoID] != nil {
                 if originalExists, !stagedExists { continue }
                 guard stagedExists, !originalExists else { return false }
                 do {
@@ -225,8 +264,12 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
     }
 
     @MainActor
-    private static func photo(id: UUID, in modelContext: ModelContext) throws -> Photo? {
-        try modelContext.fetch(FetchDescriptor<Photo>()).first { $0.id == id }
+    private static func photos(ids: Set<UUID>, in modelContext: ModelContext) throws -> [UUID: Photo] {
+        guard !ids.isEmpty else { return [:] }
+        let fetched = try modelContext.fetch(FetchDescriptor<Photo>(
+            predicate: #Predicate { ids.contains($0.id) }
+        ))
+        return Dictionary(fetched.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     nonisolated private static func journalDirectory(for storage: PhotoStorage) -> URL {

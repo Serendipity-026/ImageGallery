@@ -37,7 +37,14 @@ nonisolated enum LibraryBackupPreferences {
         UserDefaultsKeys.defaultTimeSource,
         UserDefaultsKeys.copyOnImport,
         UserDefaultsKeys.keepOriginalPath,
-        UserDefaultsKeys.detectMissingFiles
+        UserDefaultsKeys.detectMissingFiles,
+        UserDefaultsKeys.albumSortMode,
+        UserDefaultsKeys.albumPinnedIDs,
+        UserDefaultsKeys.albumCoverPhotoIDs,
+        UserDefaultsKeys.albumFolderStateData,
+        UserDefaultsKeys.viewerFilmstripVisible,
+        UserDefaultsKeys.viewerFilmstripDensity,
+        UserDefaultsKeys.viewerStartsFocused
     ]
 
     static func encode(from defaults: UserDefaults) throws -> Data {

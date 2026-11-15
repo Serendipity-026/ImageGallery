@@ -18,17 +18,20 @@ final class RecycleBinService {
     private let modelContext: ModelContext
     private let onError: (Error) -> Void
     private let save: (ModelContext) throws -> Void
+    private let beforeCommit: () throws -> Void
 
     init(
         storage: PhotoStorage = .shared,
         modelContext: ModelContext,
         onError: ((Error) -> Void)? = nil,
-        save: ((ModelContext) throws -> Void)? = nil
+        save: ((ModelContext) throws -> Void)? = nil,
+        beforeCommit: @escaping () throws -> Void = {}
     ) {
         self.storage = storage
         self.modelContext = modelContext
         self.onError = onError ?? { _ in }
         self.save = save ?? { try $0.save() }
+        self.beforeCommit = beforeCommit
     }
 
     /// Moves photos to the recycle bin in one SwiftData transaction.
@@ -94,11 +97,18 @@ final class RecycleBinService {
             return PermanentDeletionTransaction.Success(deletedCount: 0, cleanupErrors: [])
         }
         let selectedIDs = Set(photos.map(\.id))
-        let pendingSelectedPhotos = modelContext.insertedModelsArray
-            .compactMap { $0 as? Photo }
-            + modelContext.changedModelsArray.compactMap { $0 as? Photo }
-            + modelContext.deletedModelsArray.compactMap { $0 as? Photo }
-        guard !pendingSelectedPhotos.contains(where: { selectedIDs.contains($0.id) }) else {
+        // Hold ownership across every suspension, not just the actor-bound
+        // save. Two windows must not both treat the other's shared-file row
+        // as a surviving reference and then leave an unreferenced original.
+        let containerID = ObjectIdentifier(modelContext.container)
+        await PermanentDeletionQueue.acquire(containerID)
+        defer { PermanentDeletionQueue.release(containerID) }
+        guard !Task.isCancelled else { return nil }
+        return await purgeSelectedIDs(selectedIDs)
+    }
+
+    private func purgeSelectedIDs(_ selectedIDs: Set<UUID>) async -> PermanentDeletionTransaction.Success? {
+        guard !LibraryMutationPublication.hasPendingChanges(affecting: selectedIDs, including: modelContext) else {
             reportPermanentDeletionPreflightFailure(
                 PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
             )
@@ -108,8 +118,13 @@ final class RecycleBinService {
         // Validate every record in an isolated context before files are staged.
         // A rejected request must leave the original files completely untouched.
         let deletionContext = ModelContext(modelContext.container)
+        // Staging suspends this actor. Only the explicit commit below may
+        // persist deletions; failed attempts must never autosave later.
+        deletionContext.autosaveEnabled = false
         let storedPhotos: [Photo]
         let storedMetadata: [PhotoMetadata]
+        let storedMemberships: [PhotoAlbumMembership]
+        let candidates: [PermanentDeletionFileTransaction.Candidate]
         do {
             let selectedPhotoIDs = Array(selectedIDs)
             storedPhotos = try deletionContext.fetch(FetchDescriptor<Photo>(
@@ -123,6 +138,24 @@ final class RecycleBinService {
                 // Compatibility for focused legacy-schema tests and V1/V2 tools.
                 storedMetadata = []
             }
+            if modelContext.container.schema.entities.contains(where: { $0.name == "PhotoAlbumMembership" }) {
+                storedMemberships = try deletionContext.fetch(FetchDescriptor<PhotoAlbumMembership>(
+                    predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
+                ))
+            } else {
+                storedMemberships = []
+            }
+            // Several records can reference one managed original (including
+            // path aliases). Only stage files with no surviving record, once.
+            let allPhotos = try deletionContext.fetch(FetchDescriptor<Photo>())
+            let survivingPaths = Set(allPhotos.filter { !selectedIDs.contains($0.id) }
+                .map { PhotoFileReferenceIndex.path(for: $0.fileURL) })
+            var stagedPaths = Set<String>()
+            candidates = storedPhotos.compactMap { photo in
+                let path = PhotoFileReferenceIndex.path(for: photo.fileURL)
+                guard !survivingPaths.contains(path), stagedPaths.insert(path).inserted else { return nil }
+                return PermanentDeletionFileTransaction.Candidate(photoID: photo.id, originalURL: photo.fileURL)
+            }
         } catch {
             reportPermanentDeletionPreflightFailure(error)
             return nil
@@ -135,9 +168,10 @@ final class RecycleBinService {
         }
 
         let storage = storage
-        let candidates = storedPhotos.map {
-            PermanentDeletionFileTransaction.Candidate(photoID: $0.id, originalURL: $0.fileURL)
-        }
+        let expectedURLs = Dictionary(uniqueKeysWithValues: storedPhotos.map { ($0.id, $0.fileURL) })
+        let purgePublication = LibraryMutationPublication.Purge(
+            photos: storedPhotos, metadata: storedMetadata, memberships: storedMemberships
+        )
         let stagingResult = await Task.detached(priority: .userInitiated) {
             Result {
                 try PermanentDeletionFileTransaction.stage(candidates: candidates, storage: storage)
@@ -169,15 +203,53 @@ final class RecycleBinService {
         }
 
         do {
+            try Task.checkCancellation()
+            try beforeCommit()
+            // New drafts may have appeared while staging suspended the actor.
+            // Restore this attempt's files rather than discarding those edits.
+            guard !LibraryMutationPublication.hasPendingChanges(affecting: selectedIDs, including: modelContext) else {
+                throw PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
+            }
+            // Staging yielded the actor. Re-read through a fresh context: an
+            // existing writer may have relinked a selected row or introduced
+            // another reference while files were being moved. Restore files
+            // rather than deleting records against that obsolete snapshot.
+            let currentPhotos = try ModelContext(modelContext.container).fetch(FetchDescriptor<Photo>())
+            let currentSelected = currentPhotos.filter { selectedIDs.contains($0.id) }
+            let stagedPaths = Set(candidates.map { PhotoFileReferenceIndex.path(for: $0.originalURL) })
+            guard currentSelected.count == selectedIDs.count,
+                  currentSelected.allSatisfy({ expectedURLs[$0.id] == $0.fileURL }),
+                  !currentPhotos.contains(where: {
+                      !selectedIDs.contains($0.id) && stagedPaths.contains(PhotoFileReferenceIndex.path(for: $0.fileURL))
+                  }) else {
+                throw PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
+            }
             // The filesystem work has already completed in the background.
             // Keep this actor-bound phase to the selected rows and one save.
+            try Task.checkCancellation()
             for storedPhoto in storedPhotos {
                 deletionContext.delete(storedPhoto)
             }
             for metadata in storedMetadata {
                 deletionContext.delete(metadata)
             }
+            // Memberships use UUID keys, not a cascading Photo relationship.
+            for membership in storedMemberships {
+                deletionContext.delete(membership)
+            }
             try save(deletionContext)
+
+            // Invalidate related histories before file cleanup can suspend us.
+            // Failed saves must leave every window's history untouched.
+            LibraryMutationPublication.publishPurge(purgePublication, in: modelContext.container)
+
+            let versionCleanupErrors = OriginalEditRetention.releaseAfterPurge(
+                photoIDs: selectedIDs, storage: storage, container: modelContext.container
+            )
+            for error in versionCleanupErrors {
+                Logger.swiftData.error("Permanent deletion version cleanup deferred: \(error.localizedDescription, privacy: .private)")
+                onError(error)
+            }
 
             let cleanupErrors = await Task.detached(priority: .utility) {
                 stagedTransaction.commitFiles(storage: storage)
@@ -192,10 +264,14 @@ final class RecycleBinService {
                 await Task.detached(priority: .utility) { try? stagedTransaction.completeJournal() }.value
             }
             return PermanentDeletionTransaction.Success(
-                deletedCount: stagedTransaction.count,
-                cleanupErrors: cleanupErrors
+                deletedCount: selectedIDs.count,
+                cleanupErrors: cleanupErrors + versionCleanupErrors
             )
         } catch {
+            // This context belongs solely to the deletion attempt. Roll back
+            // before yielding so a retained context cannot later commit failed
+            // deletions after their files have been restored.
+            deletionContext.rollback()
             let recoveryErrors = await Task.detached(priority: .userInitiated) {
                 stagedTransaction.restoreFiles(storage: storage)
             }.value
@@ -302,14 +378,17 @@ nonisolated private struct PermanentDeletionFileTransaction: Sendable {
     }
 
     let records: [Record]
-    let journal: FileOperationRecoveryJournal
-
-    var count: Int { records.count }
+    let journal: FileOperationRecoveryJournal?
 
     nonisolated static func stage(
         candidates: [Candidate],
         storage: PhotoStorage
     ) throws -> PermanentDeletionFileTransaction {
+        // All selected originals may still belong to surviving rows. The
+        // database-only deletion needs no empty recovery journal.
+        guard !candidates.isEmpty else {
+            return PermanentDeletionFileTransaction(records: [], journal: nil)
+        }
         let records = try candidates.map { candidate in
             Record(
                 photoID: candidate.photoID,
@@ -356,7 +435,7 @@ nonisolated private struct PermanentDeletionFileTransaction: Sendable {
     }
 
     nonisolated func completeJournal() throws {
-        try journal.complete()
+        try journal?.complete()
     }
 
     nonisolated private static func restore(_ records: [Record], storage: PhotoStorage) -> [Error] {
@@ -474,6 +553,35 @@ struct PermanentDeletionTransaction {
             }
         }
         return errors
+    }
+}
+
+/// FIFO ownership for one live library container. Waiting does not block the
+/// main thread; cancelled requests acquire and immediately release their turn.
+/// The waiting service keeps its container alive, preventing identity reuse.
+@MainActor
+private enum PermanentDeletionQueue {
+    private static var waiters: [ObjectIdentifier: [CheckedContinuation<Void, Never>]] = [:]
+
+    static func acquire(_ containerID: ObjectIdentifier) async {
+        if waiters[containerID] == nil {
+            waiters[containerID] = []
+            return
+        }
+        await withCheckedContinuation { continuation in
+            waiters[containerID, default: []].append(continuation)
+        }
+    }
+
+    static func release(_ containerID: ObjectIdentifier) {
+        guard var pending = waiters[containerID] else { return }
+        if pending.isEmpty {
+            waiters.removeValue(forKey: containerID)
+        } else {
+            let next = pending.removeFirst()
+            waiters[containerID] = pending
+            next.resume()
+        }
     }
 }
 

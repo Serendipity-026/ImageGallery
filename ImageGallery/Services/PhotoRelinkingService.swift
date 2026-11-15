@@ -1,0 +1,157 @@
+import Foundation
+import SwiftData
+import os
+
+/// Owns the copied replacement until its database transaction has committed.
+/// Failure cannot dirty the window context or silently lose the orphan journal.
+@MainActor
+enum PhotoRelinkingService {
+    enum ChangeError: Error { case stalePhoto, changedFile }
+
+    struct Result {
+        let photoID: UUID
+        let filename: String
+        let identity: PhotoFileIdentity
+        let metadata: PhotoMetadataSnapshot
+
+        func publish(to photo: Photo) {
+            guard photo.id == photoID else { return }
+            photo.fileURL = identity.url
+            photo.filename = filename
+            photo.fileHash = identity.sha256
+            photo.fileSize = identity.byteCount
+            photo.width = identity.width
+            photo.height = identity.height
+        }
+    }
+
+    static func replace(
+        photoID: UUID,
+        expectedURL: URL,
+        sourceURL: URL,
+        supportedExtensions: Set<String>,
+        storage: PhotoStorage,
+        container: ModelContainer,
+        preferredTimeSource: DefaultTimeSource,
+        readsEXIF: Bool,
+        beforeSave: () throws -> Void = {},
+        didCommit: (Result) -> Void = { _ in }
+    ) async throws -> Result {
+        let destination = try storage.makeImportDestination(for: sourceURL)
+        let journal = try ImportOperationJournal(storage: storage)
+        do {
+            try await journal.recordPlannedDestination(destination)
+            let preparation = Task.detached(priority: .userInitiated) {
+                let accessed = sourceURL.startAccessingSecurityScopedResource()
+                defer { if accessed { sourceURL.stopAccessingSecurityScopedResource() } }
+                try Task.checkCancellation()
+                _ = try ImageContentValidator.validate(at: sourceURL, supportedExtensions: supportedExtensions)
+                try storage.copyImportFile(from: sourceURL, to: destination)
+                return try PhotoFileIdentity.read(at: destination, readsEXIF: readsEXIF)
+            }
+            let identity = try await withTaskCancellationHandler {
+                try await preparation.value
+            } onCancel: {
+                preparation.cancel()
+            }
+            try Task.checkCancellation()
+            let result = try commit(
+                photoID: photoID, expectedURL: expectedURL, identity: identity,
+                filename: sourceURL.lastPathComponent, storage: storage,
+                container: container, preferredTimeSource: preferredTimeSource,
+                readsEXIF: readsEXIF, beforeSave: beforeSave
+            )
+            // Publish before awaiting journal cleanup. A window with unrelated
+            // dirty fields must not save its stale file fields in that gap.
+            didCommit(result)
+            // A failed journal removal after commit is not a failed relink:
+            // startup will find the persisted Photo and retain its original.
+            do { try await journal.complete() }
+            catch { Logger.app.error("重新定位原片后保留恢复日志: \(error.localizedDescription, privacy: .private)") }
+            return result
+        } catch {
+            // Remove the journal only after compensation succeeds. A backup
+            // may temporarily prevent deletion; keep its durable retry record.
+            do {
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    let cleanupContext = ModelContext(container)
+                    let references = try PhotoFileReferenceIndex.paths(in: cleanupContext)
+                    guard !references.contains(PhotoFileReferenceIndex.path(for: destination)) else {
+                        throw ChangeError.stalePhoto
+                    }
+                    try storage.delete(photoURL: destination)
+                }
+                try await journal.complete()
+            } catch {
+                Logger.app.error("重新定位失败后保留副本恢复日志: \(error.localizedDescription, privacy: .private)")
+            }
+            throw error
+        }
+    }
+
+    private static func commit(
+        photoID: UUID, expectedURL: URL, identity: PhotoFileIdentity,
+        filename: String, storage: PhotoStorage, container: ModelContainer,
+        preferredTimeSource: DefaultTimeSource, readsEXIF: Bool,
+        beforeSave: () throws -> Void
+    ) throws -> Result {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        do {
+            guard let photo = try context.fetch(FetchDescriptor<Photo>(
+                predicate: #Predicate { $0.id == photoID }
+            )).first,
+                  photo.fileURL.standardizedFileURL.path == expectedURL.standardizedFileURL.path,
+                  !FileManager.default.isReadableFile(atPath: expectedURL.path) else {
+                throw ChangeError.stalePhoto
+            }
+            let existing = try context.fetch(FetchDescriptor<PhotoMetadata>(
+                predicate: #Predicate { $0.photoID == photoID }
+            )).first
+            let publication = LibraryMutationPublication.Transaction(
+                photos: [photo], metadata: existing.map { [$0] } ?? []
+            )
+            let draft = PhotoMetadataResolver.resolve(
+                exif: identity.exif, fileCreatedAt: identity.fileCreatedAt,
+                importedAt: photo.importedAt, preferredSource: preferredTimeSource,
+                readsEXIF: readsEXIF
+            )
+            let metadata = existing ?? PhotoMetadata(
+                photoID: photoID, capturedAt: draft.capturedAt,
+                captureDateSource: draft.captureDateSource
+            )
+            if existing == nil { context.insert(metadata) }
+            if metadata.captureDateSource != .userEdited {
+                metadata.capturedAt = draft.capturedAt
+                metadata.captureDateSource = draft.captureDateSource
+            }
+            metadata.fileCreatedAt = draft.fileCreatedAt
+            metadata.originalTimeZoneOffsetMinutes = draft.originalTimeZoneOffsetMinutes
+            metadata.originalDateTimeText = draft.originalDateTimeText
+            metadata.camera = draft.camera
+            metadata.lens = draft.lens
+            metadata.focalLengthMM = draft.focalLengthMM
+            metadata.apertureFNumber = draft.apertureFNumber
+            metadata.exposureSeconds = draft.exposureSeconds
+            metadata.iso = draft.iso
+            metadata.updatedAt = .now
+            let result = Result(
+                photoID: photoID, filename: filename, identity: identity,
+                metadata: PhotoMetadataSnapshot(metadata: metadata)
+            )
+            result.publish(to: photo)
+            try beforeSave()
+            try Task.checkCancellation()
+            guard identity.isCurrent(at: identity.url), storage.isManagedPhotoFile(identity.url),
+                  !FileManager.default.isReadableFile(atPath: expectedURL.path) else {
+                throw ChangeError.changedFile
+            }
+            try context.save()
+            publication.publish(photos: [photo], metadata: [metadata], in: container)
+            return result
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+}

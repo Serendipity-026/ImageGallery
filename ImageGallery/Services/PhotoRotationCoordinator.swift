@@ -1,0 +1,125 @@
+import Foundation
+import SwiftData
+import os
+
+/// Window-owned command queue. Targets are frozen IDs, not SwiftData objects
+/// or the selection that happens to be current when background work finishes.
+@MainActor
+final class PhotoRotationCoordinator {
+    struct Outcome {
+        let requestedCount: Int
+        let rotatedCount: Int
+    }
+
+    private var tail: Task<Void, Never>?
+    private var tailID: UUID?
+
+    @discardableResult
+    func enqueue(
+        photoIDs: [UUID], clockwise: Bool, context: ModelContext,
+        undoManager: ImageGalleryUndoManager, storage: PhotoStorage = .shared,
+        didCommit: @escaping ([UUID]) -> Void,
+        didFinish: @escaping (Outcome) -> Void,
+        didFailVersionSwitch: @escaping () -> Void
+    ) -> Task<Void, Never> {
+        var seen = Set<UUID>()
+        let ids = photoIDs.filter { seen.insert($0).inserted }
+        let previous = tail
+        let requestID = UUID()
+        tailID = requestID
+        let task = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { return }
+            defer {
+                if self.tailID == requestID { self.tail = nil; self.tailID = nil }
+            }
+            guard !Task.isCancelled, !ids.isEmpty else { return }
+            await self.perform(
+                ids: ids, clockwise: clockwise, context: context,
+                undoManager: undoManager, storage: storage, didCommit: didCommit,
+                didFinish: didFinish, didFailVersionSwitch: didFailVersionSwitch
+            )
+        }
+        tail = task
+        return task
+    }
+
+    private func perform(
+        ids: [UUID], clockwise: Bool, context: ModelContext,
+        undoManager: ImageGalleryUndoManager, storage: PhotoStorage,
+        didCommit: @escaping ([UUID]) -> Void, didFinish: (Outcome) -> Void,
+        didFailVersionSwitch: @escaping () -> Void
+    ) async {
+        let protection = LibraryMutationPublication.beginDraft(affecting: Set(ids), in: context)
+        defer { protection.end() }
+        var changes: [PhotoRotationTransaction.Change] = []
+        for id in ids {
+            if Task.isCancelled { break }
+            do {
+                // A previous queued rotation may have switched the URL. Read
+                // the committed version now instead of replaying a stale URL.
+                let current = try ModelContext(context.container).fetch(FetchDescriptor<Photo>(
+                    predicate: #Predicate { $0.id == id }
+                )).first
+                guard let current else { continue }
+                let change = try await PhotoRotationTransaction.rotate(
+                    photoID: id, expectedURL: current.fileURL, clockwise: clockwise,
+                    storage: storage, container: context.container,
+                    didCommit: { state in didCommit([state.photoID]) }
+                )
+                changes.append(change)
+            } catch is CancellationError {
+                break
+            } catch {
+                Logger.swiftData.error("Rotation command failed: \(error.localizedDescription, privacy: .private)")
+            }
+        }
+        if !changes.isEmpty {
+            let committed = changes
+            undoManager.registerUndoOnlyAsyncResult(
+                description: Copy.undoRotate(committed.count),
+                affectedPhotoIDs: Set(committed.map { $0.after.photoID }),
+                undo: { [weak self] in
+                    guard let self else { return false }
+                    return await self.switchVersions(
+                        committed, restoringOriginals: true, context: context, storage: storage,
+                        didCommit: didCommit, didFail: didFailVersionSwitch
+                    )
+                },
+                redo: { [weak self] in
+                    guard let self else { return false }
+                    return await self.switchVersions(
+                        committed, restoringOriginals: false, context: context, storage: storage,
+                        didCommit: didCommit, didFail: didFailVersionSwitch
+                    )
+                }
+            )
+        }
+        didFinish(Outcome(requestedCount: ids.count, rotatedCount: changes.count))
+    }
+
+    private func switchVersions(
+        _ changes: [PhotoRotationTransaction.Change], restoringOriginals: Bool,
+        context: ModelContext, storage: PhotoStorage,
+        didCommit: ([UUID]) -> Void, didFail: () -> Void
+    ) async -> Bool {
+        let protection = LibraryMutationPublication.beginDraft(
+            affecting: Set(changes.map { $0.after.photoID }), in: context
+        )
+        defer { protection.end() }
+        do {
+            _ = try await PhotoRotationTransaction.switchVersions(
+                changes, restoringOriginals: restoringOriginals,
+                storage: storage, container: context.container,
+                didCommit: { didCommit($0.map(\.photoID)) }
+            )
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            Logger.swiftData.error("Rotation version switch failed: \(error.localizedDescription, privacy: .private)")
+            didFail()
+            return false
+        }
+    }
+}

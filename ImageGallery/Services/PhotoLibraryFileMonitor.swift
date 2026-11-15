@@ -75,8 +75,10 @@ enum PhotoFileAvailabilityScanner {
     /// safe to run off the main actor and straightforward to test.
     nonisolated static func scan(_ files: [(id: UUID, url: URL)]) -> [PhotoFileAvailability] {
         files.map { file in
-            let available = FileManager.default.fileExists(atPath: file.url.path)
-                && FileManager.default.isReadableFile(atPath: file.url.path)
+            // `isReadableFile` already returns false for a missing path. Avoid
+            // a separate existence query for every record during a large
+            // library startup scan.
+            let available = FileManager.default.isReadableFile(atPath: file.url.path)
             return PhotoFileAvailability(
                 photoID: file.id,
                 state: available ? .available : .unavailable

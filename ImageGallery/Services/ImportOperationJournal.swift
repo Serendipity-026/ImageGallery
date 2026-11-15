@@ -87,8 +87,19 @@ actor ImportOperationJournal {
         var recoveredOperations = 0
         var deletedOrphanFiles = 0
         var retainedOperations = 0
+        let candidates = journalURLs.filter { $0.pathExtension == "json" }
+        guard !candidates.isEmpty else {
+            return RecoveryResult(recoveredOperations: 0, deletedOrphanFiles: 0, retainedOperations: 0)
+        }
+        let references: Set<String>
+        do {
+            references = try PhotoFileReferenceIndex.paths(in: modelContext)
+        } catch {
+            Logger.importer.error("无法确认原片引用，保留导入恢复文件: \(error.localizedDescription, privacy: .private)")
+            return RecoveryResult(recoveredOperations: 0, deletedOrphanFiles: 0, retainedOperations: candidates.count)
+        }
 
-        for journalURL in journalURLs where journalURL.pathExtension == "json" {
+        for journalURL in candidates {
             guard let data = try? Data(contentsOf: journalURL),
                   let record = try? JSONDecoder().decode(Record.self, from: data),
                   record.version == 1 else {
@@ -105,11 +116,8 @@ actor ImportOperationJournal {
                 }
                 guard FileManager.default.fileExists(atPath: fileURL.path) else { continue }
 
-                let descriptor = FetchDescriptor<Photo>(
-                    predicate: #Predicate<Photo> { $0.fileURL == fileURL }
-                )
                 do {
-                    if try modelContext.fetchCount(descriptor) > 0 {
+                    if references.contains(PhotoFileReferenceIndex.path(for: fileURL)) {
                         continue
                     }
                     try storage.delete(photoURL: fileURL)

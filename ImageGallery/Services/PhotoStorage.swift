@@ -93,10 +93,12 @@ nonisolated final class PhotoStorage: Sendable {
         guard isManagedPhotoDestination(destURL) else {
             throw PhotoStorageError.invalidManagedPhotoDestination(destURL)
         }
-        do {
-            try FileManager.default.copyItem(at: sourceURL, to: destURL)
-        } catch {
-            throw PhotoStorageError.copyFailed(sourceURL, error)
+        try LibraryBackupActivity.performFileMutation {
+            do {
+                try FileManager.default.copyItem(at: sourceURL, to: destURL)
+            } catch {
+                throw PhotoStorageError.copyFailed(sourceURL, error)
+            }
         }
     }
 
@@ -106,10 +108,12 @@ nonisolated final class PhotoStorage: Sendable {
         guard isManagedPhotoFile(photoURL) else {
             throw PhotoStorageError.invalidManagedPhotoFile(photoURL)
         }
-        do {
-            try FileManager.default.removeItem(at: photoURL)
-        } catch {
-            throw PhotoStorageError.deleteFailed(photoURL, error)
+        try LibraryBackupActivity.performFileMutation {
+            do {
+                try FileManager.default.removeItem(at: photoURL)
+            } catch {
+                throw PhotoStorageError.deleteFailed(photoURL, error)
+            }
         }
     }
 
@@ -144,11 +148,13 @@ nonisolated final class PhotoStorage: Sendable {
         guard isDeletionStagingDestination(stagedURL) else {
             throw PhotoStorageError.invalidDeletionStagingDestination(stagedURL)
         }
-        do {
-            try FileManager.default.moveItem(at: photoURL, to: stagedURL)
-            return stagedURL
-        } catch {
-            throw PhotoStorageError.deleteFailed(photoURL, error)
+        return try LibraryBackupActivity.performFileMutation {
+            do {
+                try FileManager.default.moveItem(at: photoURL, to: stagedURL)
+                return stagedURL
+            } catch {
+                throw PhotoStorageError.deleteFailed(photoURL, error)
+            }
         }
     }
 
@@ -160,7 +166,9 @@ nonisolated final class PhotoStorage: Sendable {
         guard isManagedPhotoDestination(originalURL) else {
             throw PhotoStorageError.invalidManagedPhotoDestination(originalURL)
         }
-        try FileManager.default.moveItem(at: stagedURL, to: originalURL)
+        try LibraryBackupActivity.performFileMutation {
+            try FileManager.default.moveItem(at: stagedURL, to: originalURL)
+        }
     }
 
     func commitStagedDeletion(at stagedURL: URL) throws {
@@ -168,7 +176,9 @@ nonisolated final class PhotoStorage: Sendable {
         guard isDeletionStagingFile(stagedURL) else {
             throw PhotoStorageError.invalidDeletionStagingFile(stagedURL)
         }
-        try FileManager.default.removeItem(at: stagedURL)
+        try LibraryBackupActivity.performFileMutation {
+            try FileManager.default.removeItem(at: stagedURL)
+        }
     }
 
     func renameManagedPhoto(from sourceURL: URL, to destinationURL: URL) throws {
@@ -179,7 +189,9 @@ nonisolated final class PhotoStorage: Sendable {
         guard isManagedPhotoDestination(destinationURL) else {
             throw PhotoStorageError.invalidManagedPhotoDestination(destinationURL)
         }
-        try FileManager.default.moveItem(at: sourceURL, to: destinationURL)
+        try LibraryBackupActivity.performFileMutation {
+            try FileManager.default.moveItem(at: sourceURL, to: destinationURL)
+        }
     }
 
     /// A managed original is always a direct, regular file in Photos/. This
@@ -214,12 +226,15 @@ nonisolated final class PhotoStorage: Sendable {
     private func isDirectDestination(_ url: URL, in directory: URL) -> Bool {
         guard url.isFileURL else { return false }
         let normalized = url.standardizedFileURL
-        let parent = normalized.deletingLastPathComponent()
+        // Standardize the existing parent independently: Foundation may keep
+        // /private/tmp for a not-yet-created leaf but normalize its existing
+        // directory to /tmp. Both sides must use the same representation.
+        let parent = normalized.deletingLastPathComponent().standardizedFileURL
         let normalizedDirectory = directory.standardizedFileURL
         guard !normalized.lastPathComponent.isEmpty,
               normalized.lastPathComponent != ".",
               normalized.lastPathComponent != "..",
-              parent.path.hasPrefix(normalizedDirectory.path + "/") || parent == normalizedDirectory else {
+              parent.path.hasPrefix(normalizedDirectory.path + "/") || parent.path == normalizedDirectory.path else {
             return false
         }
         let canonicalRoot = normalizedDirectory.resolvingSymlinksInPath().standardizedFileURL
@@ -258,7 +273,8 @@ nonisolated final class PhotoStorage: Sendable {
     }
 }
 
-enum PhotoStorageError: Error {
+enum PhotoStorageError: LocalizedError {
+    case backupInProgress
     case initializationFailed(String)
     case copyFailed(URL, Error)
     case deleteFailed(URL, Error)
@@ -266,4 +282,13 @@ enum PhotoStorageError: Error {
     case invalidManagedPhotoDestination(URL)
     case invalidDeletionStagingFile(URL)
     case invalidDeletionStagingDestination(URL)
+
+    var errorDescription: String? {
+        switch self {
+        case .backupInProgress:
+            return "The library is being backed up. Please try again when it finishes."
+        default:
+            return nil
+        }
+    }
 }

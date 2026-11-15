@@ -110,13 +110,59 @@ enum DuplicateCleanupService {
         keeping keeperByHash: [String: UUID],
         in container: ModelContainer,
         beforeSave: () throws -> Void = {}
-    ) throws -> Result {
-        let context = ModelContext(container)
-        let photos = try context.fetch(FetchDescriptor<Photo>())
-        let activeByHash = Dictionary(grouping: photos.filter { !$0.isInTrash && $0.fileHash != nil }) {
-            $0.fileHash!
+    ) async throws -> Result {
+        guard !keeperByHash.isEmpty else {
+            return Result(groupCount: 0, recycledCount: 0, mergedFieldCount: 0)
         }
+        // Acquire away from MainActor: an already-running file mutation may
+        // need time to finish. No new managed mutation can begin until release.
+        guard await Task.detached(priority: .userInitiated, operation: {
+            LibraryBackupActivity.begin()
+        }).value else { throw ServiceError.invalidSelection }
+        defer { LibraryBackupActivity.end() }
+        try Task.checkCancellation()
+        let initialContext = ModelContext(container)
+        initialContext.autosaveEnabled = false
+        let initialPhotos = try initialContext.fetch(FetchDescriptor<Photo>())
+        let inputs = initialPhotos.compactMap { photo -> (UUID, URL, String)? in
+            guard !photo.isInTrash, let hash = photo.fileHash, keeperByHash[hash] != nil else { return nil }
+            return (photo.id, photo.fileURL, hash)
+        }
+        let initialIDsByHash = Dictionary(grouping: inputs, by: { $0.2 })
+            .mapValues { Set($0.map(\.0)) }
+        let verification = Task.detached(priority: .userInitiated) {
+            try Dictionary(uniqueKeysWithValues: inputs.map { id, url, hash in
+                let identity = try PhotoFileIdentity.read(at: url, readsEXIF: false)
+                guard identity.sha256 == hash else { throw ServiceError.invalidSelection }
+                return (id, identity)
+            })
+        }
+        let identities = try await withTaskCancellationHandler {
+            try await verification.value
+        } onCancel: {
+            verification.cancel()
+        }
+        try Task.checkCancellation()
+        // Re-fetch after await, including new members of a requested group.
+        // Do not commit a stale model graph captured before hashing.
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        let photos = try context.fetch(FetchDescriptor<Photo>())
+        // Imported legacy or partially repaired records can legitimately be
+        // missing a hash. Exclude those records instead of force-unwrapping
+        // an assumption on a destructive cleanup path.
+        let activeByHash = Dictionary(
+            grouping: photos.compactMap { photo -> (hash: String, photo: Photo)? in
+                guard !photo.isInTrash, let hash = photo.fileHash else { return nil }
+                return (hash, photo)
+            },
+            by: { $0.hash }
+        )
+        .mapValues { $0.map { $0.photo } }
         let requested = keeperByHash.sorted { $0.key < $1.key }
+        let referenceCountsByPath = Dictionary(grouping: photos, by: {
+            $0.fileURL.resolvingSymlinksInPath().standardizedFileURL.path
+        }).mapValues(\.count)
         // Build the relation indexes once for this cleanup. Fetching and
         // filtering the entire library for every duplicate group turns a
         // multi-group cleanup into O(groups × library relations).
@@ -130,38 +176,70 @@ enum DuplicateCleanupService {
         var recycledCount = 0
         var mergedFieldCount = 0
 
+        // Validate all groups before touching any models, then validate file
+        // revisions again immediately before the single database commit.
         for (hash, keeperID) in requested {
-            try Task.checkCancellation()
             guard let group = activeByHash[hash], group.count >= 2,
-                  let keeper = group.first(where: { $0.id == keeperID }) else {
+                  group.contains(where: { $0.id == keeperID }),
+                  Set(group.map(\.id)) == initialIDsByHash[hash],
+                  group.allSatisfy({ identities[$0.id]?.isCurrent(at: $0.fileURL) == true }),
+                  group.filter({ $0.id != keeperID }).allSatisfy({
+                      referenceCountsByPath[$0.fileURL.resolvingSymlinksInPath().standardizedFileURL.path] == 1
+                  }) else {
                 throw ServiceError.invalidSelection
-            }
-            let donors = group.filter { $0.id != keeperID }
-            mergedFieldCount += merge(
-                donors: donors,
-                into: keeper,
-                albumIDsByPhotoID: albumIDsByPhotoID,
-                metadataByPhotoID: metadataByPhotoID,
-                in: context
-            )
-            let trashedAt = Date()
-            for donor in donors {
-                donor.trashedAt = trashedAt
-                recycledCount += 1
             }
         }
 
-        guard recycledCount > 0 else {
-            return Result(groupCount: 0, recycledCount: 0, mergedFieldCount: 0)
-        }
-        try Task.checkCancellation()
-        try beforeSave()
-        try context.save()
-        return Result(
-            groupCount: requested.count,
-            recycledCount: recycledCount,
-            mergedFieldCount: mergedFieldCount
+        let affected = requested.flatMap { activeByHash[$0.key] ?? [] }
+        let affectedIDs = Set(affected.map(\.id))
+        let publication = LibraryMutationPublication.Transaction(
+            photos: affected, metadata: affected.compactMap { metadataByPhotoID[$0.id] }
         )
+        do {
+            for (hash, keeperID) in requested {
+                try Task.checkCancellation()
+                guard let group = activeByHash[hash], group.count >= 2,
+                      let keeper = group.first(where: { $0.id == keeperID }) else {
+                    throw ServiceError.invalidSelection
+                }
+                let donors = group.filter { $0.id != keeperID }
+                mergedFieldCount += merge(
+                    donors: donors,
+                    into: keeper,
+                    albumIDsByPhotoID: albumIDsByPhotoID,
+                    metadataByPhotoID: metadataByPhotoID,
+                    in: context
+                )
+                let trashedAt = Date()
+                for donor in donors {
+                    donor.trashedAt = trashedAt
+                    recycledCount += 1
+                }
+            }
+
+            guard recycledCount > 0 else {
+                return Result(groupCount: 0, recycledCount: 0, mergedFieldCount: 0)
+            }
+            try Task.checkCancellation()
+            let publicationMetadata = try context.fetch(FetchDescriptor<PhotoMetadata>(
+                predicate: #Predicate { affectedIDs.contains($0.photoID) }
+            ))
+            try beforeSave()
+            try Task.checkCancellation()
+            guard identities.values.allSatisfy({ $0.isCurrent(at: $0.url) }) else {
+                throw ServiceError.invalidSelection
+            }
+            try context.save()
+            publication.publish(photos: affected, metadata: publicationMetadata, in: container)
+            return Result(
+                groupCount: requested.count,
+                recycledCount: recycledCount,
+                mergedFieldCount: mergedFieldCount
+            )
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     private static func merge(
