@@ -58,14 +58,14 @@ struct SettingsMigrationPolicyTests {
 
     @Test func deprecatedPreferencesAreRemovedWithoutOverridingViewMode() {
         let defaults = FakeUserDefaults()
-        defaults.set(ViewMode.timeline.rawValue, forKey: UserDefaultsKeys.viewModeRaw)
+        defaults.set(ViewMode.list.rawValue, forKey: UserDefaultsKeys.viewModeRaw)
         for key in SettingsMigrationPolicy.deprecatedPreferenceKeys {
             defaults.set("legacy", forKey: key)
         }
 
         let settings = UserSettings(defaults: defaults)
 
-        #expect(settings.appViewMode == .timeline)
+        #expect(settings.appViewMode == .list)
         for key in SettingsMigrationPolicy.deprecatedPreferenceKeys {
             #expect(defaults.object(forKey: key) == nil)
         }

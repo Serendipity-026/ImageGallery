@@ -40,12 +40,12 @@ final class NativePolishRegressionTests: XCTestCase {
 
     func test_deprecatedThumbnailLayoutValueCannotOverrideContentViewMode() {
         let defaults = FakeUserDefaults()
-        defaults.set(ViewMode.timeline.rawValue, forKey: UserDefaultsKeys.viewModeRaw)
+        defaults.set(ViewMode.list.rawValue, forKey: UserDefaultsKeys.viewModeRaw)
         defaults.set(3, forKey: UserDefaultsKeys.thumbnailLayoutMode)
 
         let model = ContentViewModel(settings: UserSettings(defaults: defaults))
 
-        XCTAssertEqual(model.viewMode, .timeline,
+        XCTAssertEqual(model.viewMode, .list,
                        "Only ViewMode may select the rendered content mode")
     }
 

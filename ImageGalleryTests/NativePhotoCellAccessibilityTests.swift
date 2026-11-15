@@ -132,32 +132,4 @@ struct NativePhotoCellAccessibilityTests {
         }
     }
 
-    @Test func timelineSelectionUsesBorderAndFocusRemainsIndependent() {
-        let selected = TimelineThumbnailVisualState(
-            isSelected: true,
-            isFocused: false,
-            prefersIncreasedContrast: false
-        )
-        #expect(selected.selectionBorderWidth == 2)
-        #expect(!selected.showsFocusRing)
-        #expect(selected.focusBorderWidth == 0)
-
-        let focused = TimelineThumbnailVisualState(
-            isSelected: false,
-            isFocused: true,
-            prefersIncreasedContrast: false
-        )
-        #expect(focused.selectionBorderWidth == BorderWidth.hairline)
-        #expect(focused.showsFocusRing)
-        #expect(focused.focusBorderWidth == 3)
-
-        let highContrast = TimelineThumbnailVisualState(
-            isSelected: true,
-            isFocused: true,
-            prefersIncreasedContrast: true
-        )
-        #expect(highContrast.selectionBorderWidth > selected.selectionBorderWidth)
-        #expect(highContrast.showsFocusRing)
-        #expect(highContrast.focusBorderWidth > focused.focusBorderWidth)
-    }
 }

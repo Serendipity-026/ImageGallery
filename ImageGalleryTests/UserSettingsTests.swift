@@ -124,8 +124,8 @@ struct UserSettingsTests {
 
     @Test func setViewModeRaw_writesToUserDefaults() {
         let settings = Self.isolatedSettings()
-        settings.viewModeRaw = ViewMode.timeline.rawValue
-        #expect(Self.isolatedDefaults.string(forKey: "viewModeRaw") == ViewMode.timeline.rawValue,
+        settings.viewModeRaw = ViewMode.list.rawValue
+        #expect(Self.isolatedDefaults.string(forKey: "viewModeRaw") == ViewMode.list.rawValue,
                 "改 viewModeRaw 后 didSet 应写回 UserDefaults")
     }
 
@@ -142,7 +142,7 @@ struct UserSettingsTests {
         let settings = Self.isolatedSettings()
 
         // 改一堆值 (非默认)
-        settings.viewModeRaw = ViewMode.timeline.rawValue
+        settings.viewModeRaw = ViewMode.list.rawValue
         settings.showSidebar = false
         settings.showDetail = true
         settings.accentColorID = AccentColor.red.rawValue
@@ -183,7 +183,7 @@ struct UserSettingsTests {
     @Test func reset_writesToUserDefaultsViaDidSet() {
         let settings = Self.isolatedSettings()
         // 改值触发 didSet
-        settings.viewModeRaw = ViewMode.timeline.rawValue
+        settings.viewModeRaw = ViewMode.list.rawValue
         settings.thumbnailSize = 250.0
 
         settings.reset()
@@ -221,9 +221,9 @@ struct UserSettingsTests {
 
     @Test func appViewMode_typedWrapperRoundtripsThroughRawValue() {
         let settings = Self.isolatedSettings()
-        settings.appViewMode = .timeline
-        #expect(settings.viewModeRaw == ViewMode.timeline.rawValue)
-        #expect(settings.appViewMode == .timeline)
+        settings.appViewMode = .list
+        #expect(settings.viewModeRaw == ViewMode.list.rawValue)
+        #expect(settings.appViewMode == .list)
         settings.appViewMode = .list
         #expect(settings.viewModeRaw == ViewMode.list.rawValue)
     }

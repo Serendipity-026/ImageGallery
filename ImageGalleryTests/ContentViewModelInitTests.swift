@@ -83,8 +83,8 @@ struct ContentViewModelInitTests {
         let model = ContentViewModel(settings: sharedSettings)
 
         // 改 model.settings 应立即反映在 sharedSettings (同一引用, @Observable 自动广播)
-        model.settings.viewModeRaw = ViewMode.timeline.rawValue
-        #expect(sharedSettings.viewModeRaw == ViewMode.timeline.rawValue,
+        model.settings.viewModeRaw = ViewMode.list.rawValue
+        #expect(sharedSettings.viewModeRaw == ViewMode.list.rawValue,
                 "改 model.settings 后, sharedSettings 也应看到 (同一引用)")
 
         // 反向: 改 sharedSettings 也应反映在 model.settings
@@ -133,13 +133,13 @@ struct ContentViewModelInitTests {
         model.modelContext = container.mainContext
         model.sidebarSelection = .duplicates
         model.filterState = filter
-        model.viewMode = .timeline
+        model.viewMode = .list
         model.importVM.importDuplicateCheck = duplicateCheck
 
         #expect(model.grid.dependencies.state.library.modelContext() === container.mainContext)
         #expect(model.grid.dependencies.state.browsing.sidebarSelection() == .duplicates)
         #expect(model.grid.dependencies.state.browsing.filterState() == filter)
-        #expect(model.grid.dependencies.state.browsing.viewMode() == .timeline)
+        #expect(model.grid.dependencies.state.browsing.viewMode() == .list)
         #expect(model.grid.dependencies.state.importSession.duplicateCheck()?.totalCount == 3)
     }
 

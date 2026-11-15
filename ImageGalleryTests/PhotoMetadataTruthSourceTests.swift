@@ -89,15 +89,19 @@ struct PhotoMetadataTruthSourceTests {
         #expect(fetched.allSatisfy { $0.capturedAt == editedDate })
     }
 
-    @Test func timelineGroupsByCapturedDateNotImportDate() throws {
+    @Test func dateGroupingUsesCapturedAtInsteadOfImportedAt() throws {
         let (_, container, photos, metadata) = try makeModel(photoCount: 1)
+        let capturedDate = ISO8601DateFormatter().date(from: "2026-07-19T12:00:00Z")!
         photos[0].importedAt = Date(timeIntervalSince1970: 0)
-        metadata[0].capturedAt = ISO8601DateFormatter().date(from: "2026-07-19T12:00:00Z")!
-        let groups = PhotoTimelineGrouping.makeYearGroups(
-            from: photos,
+        metadata[0].capturedAt = capturedDate
+        // The timeline renderer was removed; the surviving date-grouping entry
+        // point must still prefer persisted capture metadata over importedAt.
+        let groups = PhotoStats.groupByDate(
+            photos,
+            now: capturedDate,
             metadataByPhotoID: [photos[0].id: PhotoMetadataSnapshot(metadata: metadata[0])]
         )
-        #expect(groups.first?.year == "2026")
+        #expect(groups.first?.id == "today")
         withExtendedLifetime(container) {}
     }
 }

@@ -52,7 +52,12 @@ struct MainWindowModeTests {
             visiblePhotoCount: 7
         )
 
-        #expect(mode == .viewer(dateText: "2026年7月16日", position: 3, total: 7))
+        #expect(mode == .viewer(
+            dateText: "2026年7月16日",
+            position: 3,
+            total: 7,
+            context: .recentlyDeleted
+        ))
         #expect(mode.contentMode == .viewer)
         #expect(mode.title == "2026年7月16日 · 3 / 7")
         #expect(mode.toolbarMode == .viewer)
@@ -68,7 +73,12 @@ struct MainWindowModeTests {
             visiblePhotoCount: -1
         )
 
-        #expect(mode == .viewer(dateText: "全部照片", position: 1, total: 0))
+        #expect(mode == .viewer(
+            dateText: "全部照片",
+            position: 1,
+            total: 0,
+            context: .library
+        ))
         #expect(mode.title == "全部照片 · 1 / 0")
     }
 }

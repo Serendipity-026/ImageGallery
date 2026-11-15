@@ -11,11 +11,13 @@ struct LibraryBackupServiceTests {
         return url
     }
 
+    @MainActor
     @Test func roundTripPreservesStoreOriginalsSettingsAndHashes() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root.appendingPathComponent("Photos", isDirectory: true), withIntermediateDirectories: true)
-        try Data("database-with-albums-tags-ratings-notes-trash".utf8).write(to: root.appendingPathComponent("ImageGallery.store"))
+        try createEmptyPersistentStore(at: root)
+        let storeData = try Data(contentsOf: root.appendingPathComponent("ImageGallery.store"))
         try Data([0, 1, 2, 3, 4]).write(to: root.appendingPathComponent("Photos/original.jpg"))
         try Data("settings".utf8).write(to: root.appendingPathComponent("LibrarySettings.plist"))
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
@@ -23,18 +25,26 @@ struct LibraryBackupServiceTests {
         let report = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
         #expect(report.fileCount == 3)
         try FileManager.default.removeItem(at: root)
-        _ = try LibraryBackupService.restoreBackup(at: backup, libraryRoot: root)
+        _ = try LibraryBackupService.restoreBackup(
+            at: backup, libraryRoot: root,
+            validateReplacement: { staging in
+                try LibraryRestoreStoreValidator.validate(
+                    root: staging, databaseFilename: "ImageGallery.store", destinationRoot: root
+                )
+            }
+        )
 
-        #expect(try Data(contentsOf: root.appendingPathComponent("ImageGallery.store")) == Data("database-with-albums-tags-ratings-notes-trash".utf8))
+        #expect(try Data(contentsOf: root.appendingPathComponent("ImageGallery.store")) == storeData)
         #expect(try Data(contentsOf: root.appendingPathComponent("Photos/original.jpg")) == Data([0, 1, 2, 3, 4]))
         #expect(try Data(contentsOf: root.appendingPathComponent("LibrarySettings.plist")) == Data("settings".utf8))
     }
 
+    @MainActor
     @Test func manifestUsesV4AndStillAcceptsLegacyBackupStamp() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try Data("store".utf8).write(to: root.appendingPathComponent("ImageGallery.store"))
+        try createEmptyPersistentStore(at: root)
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
 
         _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
@@ -58,27 +68,32 @@ struct LibraryBackupServiceTests {
         #expect(try LibraryBackupService.verifyPackage(at: backup).schemaVersion == "2.0.0")
     }
 
+    @MainActor
     @Test func damagedPackageDoesNotChangeCurrentLibrary() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let store = root.appendingPathComponent("ImageGallery.store")
-        try Data("current".utf8).write(to: store)
+        try createEmptyPersistentStore(at: root)
+        let currentData = try Data(contentsOf: store)
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
         _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
         try Data("corrupt".utf8).write(to: backup.appendingPathComponent("Library/ImageGallery.store"))
 
         #expect(throws: LibraryBackupService.ServiceError.self) {
-            try LibraryBackupService.restoreBackup(at: backup, libraryRoot: root)
+            try LibraryBackupService.restoreBackup(
+                at: backup, libraryRoot: root, validateReplacement: { _ in }
+            )
         }
-        #expect(try Data(contentsOf: store) == Data("current".utf8))
+        #expect(try Data(contentsOf: store) == currentData)
     }
 
+    @MainActor
     @Test func verificationRejectsOversizedManifestBeforeDecoding() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try Data("store".utf8).write(to: root.appendingPathComponent("ImageGallery.store"))
+        try createEmptyPersistentStore(at: root)
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
         _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
 
@@ -91,11 +106,12 @@ struct LibraryBackupServiceTests {
         }
     }
 
+    @MainActor
     @Test func verificationRejectsEntrySizeAndPathDepthBeforePayloadTraversal() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try Data("store".utf8).write(to: root.appendingPathComponent("ImageGallery.store"))
+        try createEmptyPersistentStore(at: root)
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
         _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
         let current = try LibraryBackupService.verifyPackage(at: backup)
@@ -127,29 +143,33 @@ struct LibraryBackupServiceTests {
         }
     }
 
+    @MainActor
     @Test func cancellationLeavesDestinationAndCurrentLibraryUntouched() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try Data("current".utf8).write(to: root.appendingPathComponent("ImageGallery.store"))
+        try createEmptyPersistentStore(at: root)
+        let currentData = try Data(contentsOf: root.appendingPathComponent("ImageGallery.store"))
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
 
         #expect(throws: LibraryBackupService.ServiceError.cancelled) {
             try LibraryBackupService.createBackup(libraryRoot: root, destination: backup, isCancelled: { true })
         }
         #expect(!FileManager.default.fileExists(atPath: backup.path))
-        #expect(try Data(contentsOf: root.appendingPathComponent("ImageGallery.store")) == Data("current".utf8))
+        #expect(try Data(contentsOf: root.appendingPathComponent("ImageGallery.store")) == currentData)
     }
 
+    @MainActor
     @Test func insufficientSpaceAndInstallFailureNeverReplaceCurrentLibrary() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let source = base.appendingPathComponent("Source", isDirectory: true)
         let current = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: current, withIntermediateDirectories: true)
-        try Data("replacement".utf8).write(to: source.appendingPathComponent("ImageGallery.store"))
+        try createEmptyPersistentStore(at: source)
         let currentStore = current.appendingPathComponent("ImageGallery.store")
-        try Data("current".utf8).write(to: currentStore)
+        try createEmptyPersistentStore(at: current)
+        let currentData = try Data(contentsOf: currentStore)
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
         _ = try LibraryBackupService.createBackup(libraryRoot: source, destination: backup)
 
@@ -157,20 +177,22 @@ struct LibraryBackupServiceTests {
             try LibraryBackupService.restoreBackup(
                 at: backup,
                 libraryRoot: current,
-                availableCapacity: { _ in 0 }
+                availableCapacity: { _ in 0 },
+                validateReplacement: { _ in }
             )
         }
-        #expect(try Data(contentsOf: currentStore) == Data("current".utf8))
+        #expect(try Data(contentsOf: currentStore) == currentData)
 
         struct InjectedFailure: Error {}
         #expect(throws: InjectedFailure.self) {
             try LibraryBackupService.restoreBackup(
                 at: backup,
                 libraryRoot: current,
+                validateReplacement: { _ in },
                 beforeReplacementInstall: { throw InjectedFailure() }
             )
         }
-        #expect(try Data(contentsOf: currentStore) == Data("current".utf8))
+        #expect(try Data(contentsOf: currentStore) == currentData)
     }
 
     @Test func preferencesAreAllowlistedAndRestoredBeforeSettingsInitialize() throws {
@@ -193,14 +215,19 @@ struct LibraryBackupServiceTests {
         #expect(destination.object(forKey: "IMAGEGALLERY_UI_TEST") == nil)
     }
 
+    @MainActor
     @Test func scheduledRestoreIsConsumedOnceAndAppliesPreferences() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let sourceRoot = base.appendingPathComponent("Source", isDirectory: true)
         let currentRoot = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: sourceRoot, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: currentRoot, withIntermediateDirectories: true)
-        try Data("restored-store".utf8).write(to: sourceRoot.appendingPathComponent("ImageGallery.store"))
-        try Data("current-store".utf8).write(to: currentRoot.appendingPathComponent("ImageGallery.store"))
+        // The test host runs in the ordinary unit-test environment, where the
+        // application store name is `default.store` (isolated UI tests use
+        // `ImageGallery.store`). Exercise the same filename the restore
+        // coordinator validates instead of creating a mismatched fixture.
+        try createPersistentStore(at: sourceRoot, filename: AppRuntimeEnvironment.persistentStoreURL().lastPathComponent)
+        try createPersistentStore(at: currentRoot, filename: AppRuntimeEnvironment.persistentStoreURL().lastPathComponent)
 
         let suite = "LibraryRestoreCoordinatorTests.\(UUID().uuidString)"
         let sourceDefaults = try #require(UserDefaults(suiteName: suite + ".source"))
@@ -225,7 +252,15 @@ struct LibraryBackupServiceTests {
         ))
 
         #expect(report.restored)
-        #expect(try Data(contentsOf: currentRoot.appendingPathComponent("ImageGallery.store")) == Data("restored-store".utf8))
+        #expect(report.preferencesRestored)
+        let restoredContainer = try ModelContainer(
+            for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+            migrationPlan: ImageGalleryMigrationPlan.self,
+            configurations: ModelConfiguration(
+                url: currentRoot.appendingPathComponent(AppRuntimeEnvironment.persistentStoreURL().lastPathComponent)
+            )
+        )
+        #expect(try restoredContainer.mainContext.fetch(FetchDescriptor<Photo>()).isEmpty)
         #expect(restoredDefaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 240)
         #expect(LibraryRestoreCoordinator.consumePendingRestore(libraryRoot: currentRoot, defaults: restoredDefaults) == nil)
     }
@@ -243,7 +278,14 @@ struct LibraryBackupServiceTests {
         try createPersistentFixture(at: root, original: original)
         _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
         try FileManager.default.removeItem(at: root)
-        _ = try LibraryBackupService.restoreBackup(at: backup, libraryRoot: root)
+        _ = try LibraryBackupService.restoreBackup(
+            at: backup, libraryRoot: root,
+            validateReplacement: { staging in
+                try LibraryRestoreStoreValidator.validate(
+                    root: staging, databaseFilename: "ImageGallery.store", destinationRoot: root
+                )
+            }
+        )
 
         try verifyRestoredFixture(at: root, originalData: originalData)
     }
@@ -285,6 +327,22 @@ struct LibraryBackupServiceTests {
             to: backup.appendingPathComponent("manifest.json"),
             options: .atomic
         )
+    }
+
+    @MainActor
+    private func createEmptyPersistentStore(at root: URL) throws {
+        let container = try persistentContainer(at: root)
+        try container.mainContext.save()
+    }
+
+    @MainActor
+    private func createPersistentStore(at root: URL, filename: String) throws {
+        let container = try ModelContainer(
+            for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+            migrationPlan: ImageGalleryMigrationPlan.self,
+            configurations: ModelConfiguration(url: root.appendingPathComponent(filename))
+        )
+        try container.mainContext.save()
     }
 
     @MainActor

@@ -55,7 +55,7 @@ struct DuplicateCleanupServiceTests {
         #expect(recommendation.reasons.contains(.higherRating))
     }
 
-    @Test func cleanupMergesDetailsAndMovesOnlyDonorsToRecentlyDeleted() throws {
+    @Test func cleanupMergesDetailsAndMovesOnlyDonorsToRecentlyDeleted() async throws {
         let container = try makeContainer()
         let context = container.mainContext
         let keeper = makePhoto("keeper.jpg", hash: "same", rating: 1)
@@ -86,7 +86,7 @@ struct DuplicateCleanupServiceTests {
         context.insert(PhotoAlbumMembership(photoID: donor.id, albumID: album.id))
         try context.save()
 
-        let result = try DuplicateCleanupService.clean(
+        let result = try await DuplicateCleanupService.clean(
             keeping: ["same": keeper.id],
             in: container
         )
@@ -118,7 +118,7 @@ struct DuplicateCleanupServiceTests {
         #expect(memberships.contains { $0.photoID == keeper.id && $0.albumID == album.id })
     }
 
-    @Test func cleanupFailureLeavesEveryPhotoAndMetadataUntouched() throws {
+    @Test func cleanupFailureLeavesEveryPhotoAndMetadataUntouched() async throws {
         let container = try makeContainer()
         let context = container.mainContext
         let keeper = makePhoto("keeper.jpg", hash: "same")
@@ -129,7 +129,7 @@ struct DuplicateCleanupServiceTests {
         try context.save()
 
         #expect(throws: InjectedFailure.beforeSave) {
-            try DuplicateCleanupService.clean(
+            try await DuplicateCleanupService.clean(
                 keeping: ["same": keeper.id],
                 in: container,
                 beforeSave: { throw InjectedFailure.beforeSave }

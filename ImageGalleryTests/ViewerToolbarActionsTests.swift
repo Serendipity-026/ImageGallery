@@ -56,22 +56,28 @@ struct ViewerToolbarActionsTests {
         #expect(addedAlbumID == album.id)
     }
 
-    @Test func contextNormalizesCountForStableToolbarPresentation() {
+    @Test func contextKeepsCurrentToolbarState() {
         #expect(ViewerToolbarContext(
-            dateText: "2026/7/16",
-            position: 3,
-            total: 8,
             isFavorite: true,
             rating: 4,
-            isInspectorPresented: true
-        ).countText == "3 / 8")
+            isInspectorPresented: true,
+            isFilmstripVisible: true
+        ) == ViewerToolbarContext(
+            isFavorite: true,
+            rating: 4,
+            isInspectorPresented: true,
+            isFilmstripVisible: true
+        ))
         #expect(ViewerToolbarContext(
-            dateText: "—",
-            position: -1,
-            total: -2,
             isFavorite: false,
             rating: 0,
-            isInspectorPresented: false
-        ).countText == "0 / 0")
+            isInspectorPresented: false,
+            isFilmstripVisible: false
+        ) != ViewerToolbarContext(
+            isFavorite: true,
+            rating: 0,
+            isInspectorPresented: false,
+            isFilmstripVisible: false
+        ))
     }
 }
