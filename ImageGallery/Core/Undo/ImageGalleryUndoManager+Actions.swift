@@ -21,10 +21,12 @@ extension ImageGalleryUndoManager {
     /// retain cycle 仍可能存在，但 50 步上限避免无限增长。
     func registerAction(
         description: String,
+        affectedPhotoIDs: Set<UUID> = [],
         action: @escaping () -> Void,
         undo: @escaping () -> Void,
         coalesceId: String? = nil
     ) {
+        prepareForRegistration()
         let entry = Entry(
             description: description,
             undo: {
@@ -36,9 +38,10 @@ extension ImageGalleryUndoManager {
                 return true
             },
             coalesceId: coalesceId,
-            timestamp: Date()
+            timestamp: Date(),
+            affectedPhotoIDs: affectedPhotoIDs
         )
-        if let cid = coalesceId, let last = undoStack.last,
+        if !isPerformingAsyncOperation, let cid = coalesceId, let last = undoStack.last,
            last.coalesceId == cid,
            Date().timeIntervalSince(last.timestamp) < coalesceWindow,
            let combined = last.coalesced(with: entry) {
@@ -77,10 +80,12 @@ extension ImageGalleryUndoManager {
     ///   - ⌘⇧Z (redo): 仅在调用方提供可安全重放的 `redo` 时启用
     func registerUndoOnly(
         description: String,
+        affectedPhotoIDs: Set<UUID> = [],
         undo: @escaping () -> Void,
         redo: (() -> Void)? = nil,
         coalesceId: String? = nil
     ) {
+        prepareForRegistration()
         let entry = Entry(
             description: description,
             undo: {
@@ -94,9 +99,10 @@ extension ImageGalleryUndoManager {
                 }
             },
             coalesceId: coalesceId,
-            timestamp: Date()
+            timestamp: Date(),
+            affectedPhotoIDs: affectedPhotoIDs
         )
-        if let cid = coalesceId, let last = undoStack.last,
+        if !isPerformingAsyncOperation, let cid = coalesceId, let last = undoStack.last,
            last.coalesceId == cid,
            Date().timeIntervalSince(last.timestamp) < coalesceWindow,
            let combined = last.coalesced(with: entry) {
@@ -119,10 +125,12 @@ extension ImageGalleryUndoManager {
     /// `true`; callers use this for file and database transactions.
     func registerUndoOnlyResult(
         description: String,
+        affectedPhotoIDs: Set<UUID> = [],
         undo: @escaping () -> Bool,
         redo: (() -> Bool)? = nil,
         coalesceId: String? = nil
     ) {
+        prepareForRegistration()
         // File/database transactions report failures. Do not coalesce them:
         // replacing or partially composing their entries would lose recovery.
         undoStack.append(
@@ -131,12 +139,34 @@ extension ImageGalleryUndoManager {
                 undo: undo,
                 redo: redo,
                 coalesceId: coalesceId,
-                timestamp: Date()
+                timestamp: Date(),
+                affectedPhotoIDs: affectedPhotoIDs
             )
         )
         if undoStack.count > maxLevels {
             undoStack.removeFirst()
         }
+        redoStack.removeAll()
+        updateState()
+    }
+
+    /// Wait for the actual file/database outcome. No coalescing: a partial
+    /// async compound inverse cannot safely be retried as one ordinary entry.
+    func registerUndoOnlyAsyncResult(
+        description: String,
+        affectedPhotoIDs: Set<UUID> = [],
+        undo: @escaping @MainActor () async -> Bool,
+        redo: (@MainActor () async -> Bool)? = nil
+    ) {
+        prepareForRegistration()
+        var entry = Entry(
+            description: description, undo: { false }, redo: nil,
+            coalesceId: nil, timestamp: Date(), affectedPhotoIDs: affectedPhotoIDs
+        )
+        entry.asyncUndo = undo
+        entry.asyncRedo = redo
+        undoStack.append(entry)
+        if undoStack.count > maxLevels { undoStack.removeFirst() }
         redoStack.removeAll()
         updateState()
     }

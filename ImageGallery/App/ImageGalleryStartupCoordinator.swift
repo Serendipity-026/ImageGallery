@@ -12,7 +12,8 @@ struct ImageGalleryStartupState {
 enum ImageGalleryStartupCoordinator {
     static func prepare() -> ImageGalleryStartupState {
         AppRuntimeEnvironment.resetUnitTestUserDefaults()
-        guard !AppRuntimeEnvironment.isUITestLaunchRequested()
+        guard !(AppRuntimeEnvironment.isUITestLaunchRequested()
+                || AppRuntimeEnvironment.isIsolatedReviewLaunchRequested())
                 || AppRuntimeEnvironment.isUITesting() else {
             Logger.app.critical(
                 "拒绝使用无效的 UI 测试存储配置，以保护默认图库: \(AppRuntimeEnvironment.uiTestConfigurationSummary(), privacy: .public)"
@@ -20,15 +21,21 @@ enum ImageGalleryStartupCoordinator {
             Darwin.exit(EXIT_FAILURE)
         }
 
+        let persistentStartup = !AppRuntimeEnvironment.isUnitTesting()
+        if persistentStartup {
+            PersistentStoreBootstrap.acquireLibraryInstanceAccess()
+            PersistentStoreBootstrap.resolveRestoreTransaction(commit: false)
+        }
         let defaults = AppRuntimeEnvironment.userDefaults()
-        let restoreReport = LibraryRestoreCoordinator.consumePendingRestore(
+        let restoreReport = persistentStartup ? LibraryRestoreCoordinator.consumePendingRestore(
             libraryRoot: AppRuntimeEnvironment.libraryBackupRoot(),
             defaults: defaults
-        )
+        ) : nil
         logRestoreReport(restoreReport)
 
         let settings = makeSettings(defaults: defaults)
         let container = PersistentStoreBootstrap.openCurrentStore()
+        if persistentStartup { PersistentStoreBootstrap.resolveRestoreTransaction(commit: true) }
         StartupMaintenanceService.runMigrations(in: container)
 
         if let request = AppRuntimeEnvironment.performanceFixtureRequest() {

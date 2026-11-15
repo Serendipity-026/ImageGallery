@@ -23,7 +23,7 @@ final class PhotoMetadata {
     /// added because that would mutate the released Photo entity checksum.
     @Attribute(.unique) var photoID: UUID
 
-    /// Effective date used by timeline, date sorting, search, and Inspector.
+    /// Effective date used by sorting, search, and Inspector.
     @Attribute(.spotlight) var capturedAt: Date
     var captureDateSourceRawValue: String
 
@@ -130,7 +130,7 @@ final class PhotoMetadata {
         var components = [camera, lens, originalDateTimeText].compactMap { $0 }
         if let iso { components.append(String(iso)) }
         let date = Calendar(identifier: .gregorian).dateComponents(
-            in: TimeZone(secondsFromGMT: 0)!,
+            in: .gmt,
             from: capturedAt
         )
         if let year = date.year, let month = date.month, let day = date.day {

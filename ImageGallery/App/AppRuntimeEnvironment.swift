@@ -36,11 +36,24 @@ enum AppRuntimeEnvironment {
         #endif
     }
 
+    /// An argument-only isolated review route for launching a Debug app through
+    /// macOS Launch Services. `open -n --args` preserves arguments but not
+    /// caller environment variables, so it cannot use `IMAGEGALLERY_UI_TEST`.
+    /// This remains isolated only after `isUITesting()` validates both the
+    /// UUID-scoped storage root and the dedicated defaults suite.
+    nonisolated static func isIsolatedReviewLaunchRequested() -> Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-isolated-review")
+        #else
+        return false
+        #endif
+    }
+
     /// UI-test isolation is available only in Debug builds and requires both an
     /// explicit test environment flag and a root supplied by the test runner.
     nonisolated static func isUITesting() -> Bool {
         #if DEBUG
-        guard isUITestLaunchRequested(),
+        guard (isUITestLaunchRequested() || isIsolatedReviewLaunchRequested()),
               validTestStorageRoot() != nil,
               let suiteName = argumentValue(for: "-uitest-defaults-suite") else {
             return false
@@ -144,6 +157,15 @@ enum AppRuntimeEnvironment {
             .appendingPathComponent("Library/Application Support", isDirectory: true)
     }
 
+    /// SwiftData's store sits directly at the backup boundary. Maintenance
+    /// code uses this explicit path to avoid copying WAL sidecars as files.
+    nonisolated static func persistentStoreURL() -> URL {
+        if let isolatedRoot = storageRoot() {
+            return isolatedRoot.appendingPathComponent("ImageGallery.store")
+        }
+        return libraryBackupRoot().appendingPathComponent("default.store")
+    }
+
     nonisolated static func userDefaults() -> UserDefaults {
         if isPerformanceFixtureLaunch(),
            let suiteName = performanceDefaultsSuiteName(),
@@ -187,7 +209,7 @@ enum AppRuntimeEnvironment {
 
         return ModelConfiguration(
             isPerformanceFixtureLaunch() ? "ImageGalleryPerformance" : "ImageGalleryUITests",
-            url: storageRoot.appendingPathComponent("ImageGallery.store")
+            url: persistentStoreURL()
         )
     }
 

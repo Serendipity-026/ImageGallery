@@ -74,12 +74,36 @@ enum PerformanceSignposts {
         end(interval, name: "VisiblePhotoDerivation", metricName: "VisiblePhotoDerivation")
     }
 
+    nonisolated static func beginDuplicateGroupDerivation() -> Interval {
+        begin("DuplicateGroupDerivation")
+    }
+
+    nonisolated static func endDuplicateGroupDerivation(_ interval: Interval) {
+        end(interval, name: "DuplicateGroupDerivation", metricName: "DuplicateGroupDerivation")
+    }
+
     nonisolated static func beginGridSnapshotApply() -> Interval {
         begin("GridSnapshotApply")
     }
 
     nonisolated static func endGridSnapshotApply(_ interval: Interval) {
         end(interval, name: "GridSnapshotApply", metricName: "GridSnapshotApply")
+    }
+
+    nonisolated static func beginGridInitialSnapshotApply() -> Interval {
+        begin("GridInitialSnapshotApply")
+    }
+
+    nonisolated static func endGridInitialSnapshotApply(_ interval: Interval) {
+        end(interval, name: "GridInitialSnapshotApply", metricName: "GridInitialSnapshotApply")
+    }
+
+    nonisolated static func beginGridSnapshotBuild() -> Interval {
+        begin("GridSnapshotBuild")
+    }
+
+    nonisolated static func endGridSnapshotBuild(_ interval: Interval) {
+        end(interval, name: "GridSnapshotBuild", metricName: "GridSnapshotBuild")
     }
 
     nonisolated static func beginPhotoMetadataSnapshotBuild() -> Interval {

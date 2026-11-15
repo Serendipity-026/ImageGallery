@@ -46,6 +46,7 @@ nonisolated enum UserDefaultsKeys {
     static let language              = "language"
     static let fontScale             = "fontScale"
     static let lastSettingsCategory  = "lastSettingsCategory"
+    static let showsAdvancedSettings = "showsAdvancedSettings"
     static let defaultImportLocation = "defaultImportLocation"
     // 沙盒下绝对路径跨 launch 失效，改存 security-scoped bookmark。
     // defaultImportLocation 字段保留 deprecated，由 init() 一次性 read-then-erase 升级。
@@ -76,6 +77,23 @@ nonisolated enum UserDefaultsKeys {
     static let copyOnImport          = "copyOnImport"
     static let keepOriginalPath      = "keepOriginalPath"
     static let detectMissingFiles    = "detectMissingFiles"
+
+    // MARK: - Album presentation
+    static let albumSortMode         = "albumSortMode"
+    static let albumPinnedIDs        = "albumPinnedIDs"
+    static let albumCoverPhotoIDs    = "albumCoverPhotoIDs"
+    static let albumFolderStateData  = "albumFolderStateData"
+
+    // MARK: - Viewer
+    /// Whether the optional bottom filmstrip is visible in the photo viewer.
+    /// Versioned so the filmstrip is discoverable by default for existing
+    /// installs; users can still hide it with T or the Viewer More menu.
+    static let viewerFilmstripVisible = "viewerFilmstripVisible.v2"
+    /// Default density for the bottom filmstrip in the photo viewer.
+    static let viewerFilmstripDensity = "viewerFilmstripDensity"
+    /// Whether Viewer starts with its library sidebar hidden, preserving the
+    /// content-first choice without changing the Library's own sidebar state.
+    static let viewerStartsFocused = "viewerStartsFocused"
 
     // MARK: - Recent photos
     static let recentPhotosPaths = "recentPhotos.paths"

@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 /// Wrapper around CGImagePropertyOrientation raw values. Orientation is stored in
 /// the image file metadata, not in SwiftData.
 /// 旋转角度枚举: 90° 增量旋转 + 水平/垂直 flip。
-enum PhotoOrientation: UInt32, CaseIterable, Sendable {
+nonisolated enum PhotoOrientation: UInt32, CaseIterable, Sendable {
     case up = 1
     case down = 3
     case left = 8          // 逆时针 90° / 顺时针 270°
@@ -101,14 +101,25 @@ enum PhotoRotationService {
     }
 
     nonisolated static func applyOrientation(_ orientation: PhotoOrientation, to url: URL) -> Bool {
+        // Duplicate verification and backups require a stable read-only window.
+        // A rotation must participate in the same gate as import/rename/delete.
+        (try? LibraryBackupActivity.performFileMutation {
+            rewriteOrientation(orientation, to: url)
+        }) ?? false
+    }
+
+    nonisolated private static func rewriteOrientation(_ orientation: PhotoOrientation, to url: URL) -> Bool {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return false }
+        // This writer emits one image. Never flatten an animated or multi-page
+        // managed original into its first frame as a side effect of rotation.
+        guard CGImageSourceGetCount(source) == 1 else { return false }
         // 确定文件类型 (跟原文件一致)
         guard let utType = UTType(filenameExtension: url.pathExtension.lowercased())?.identifier else { return false }
-        // 临时文件 .rotate.tmp, atomic rename 成功后删除
+        // Each writer owns its temporary path; concurrent attempts must not
+        // remove or replace another writer's intermediate file.
         let tmpURL = url.deletingLastPathComponent()
-            .appendingPathComponent("\(url.lastPathComponent).rotate.tmp")
-        // 清理旧 tmp 文件 (上次失败残留)
-        try? FileManager.default.removeItem(at: tmpURL)
+            .appendingPathComponent(".\(UUID().uuidString).rotate.tmp")
+        defer { try? FileManager.default.removeItem(at: tmpURL) }
         guard let dest = CGImageDestinationCreateWithURL(tmpURL as CFURL, utType as CFString, 1, nil) else { return false }
         let metadata: [CFString: Any] = [
             kCGImagePropertyOrientation: orientation.rawValue

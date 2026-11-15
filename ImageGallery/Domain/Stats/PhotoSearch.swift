@@ -120,6 +120,31 @@ enum PhotoSearch {
         return parts
     }
 
+    /// Only one ordinary keyword can use progressive narrowing. Prefix tokens
+    /// such as `rating:4` may change meaning while being completed, so they
+    /// deliberately continue to search the full current scope.
+    static func canNarrowKeywordSearch(from previousQuery: String, to nextQuery: String) -> Bool {
+        guard let previous = singleKeyword(in: previousQuery),
+              let next = singleKeyword(in: nextQuery),
+              next.count > previous.count else {
+            return false
+        }
+        // Keep this exact rather than attempting a locale-folded prefix. A
+        // missed reuse only costs a full scan; an unsound reuse could hide a
+        // valid result.
+        return next.hasPrefix(previous)
+    }
+
+    static func isSingleKeywordQuery(_ query: String) -> Bool {
+        singleKeyword(in: query) != nil
+    }
+
+    private static func singleKeyword(in query: String) -> String? {
+        let tokens = parseQuery(query)
+        guard tokens.count == 1, case let .keyword(keyword) = tokens[0] else { return nil }
+        return keyword
+    }
+
     /// Returns whether a single token matches a photo.
     static func matches(
         _ photo: Photo,

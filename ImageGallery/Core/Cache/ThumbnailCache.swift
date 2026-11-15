@@ -74,6 +74,21 @@ nonisolated final class ThumbnailCache: @unchecked Sendable {
         return nil
     }
 
+    /// Returns the largest decoded rendition that does not exceed the target
+    /// size. Cells use this only as a short-lived visual bridge while the
+    /// exact rendition is decoded, so a real low-resolution photo replaces a
+    /// generic placeholder during cold-cache navigation.
+    func bestAvailablePreview(url: URL, targetPixelSize: CGFloat) -> NSImage? {
+        let target = Int(targetPixelSize.rounded())
+        let sizes = sizeIndexLock.withLock { $0[url] ?? [] }
+        for size in sizes.filter({ $0 <= target }).sorted(by: >) {
+            if let image = cache.object(forKey: makeKey(url: url, maxPixelSize: CGFloat(size))) {
+                return image
+            }
+        }
+        return nil
+    }
+
     /// 存储图片到缓存
     /// caller 可传实际 cgImage cost；未传时 fallback 到 maxPixelSize² 估算。
     /// 同步记录 size 到索引，invalidate(url:) 按索引清。

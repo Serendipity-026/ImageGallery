@@ -20,7 +20,17 @@ extension PhotoStats {
                 guard hash != nil, photos.count >= 2 else { return nil }
                 return photos.sorted { $0.importedAt > $1.importedAt }
             }
-            .sorted { $0.count > $1.count }  // 重复多的组排前面
+            .sorted { lhs, rhs in
+                // A dictionary's iteration order is not a presentation
+                // contract. Keep equally sized groups stable across unrelated
+                // metadata refreshes so the review list does not visibly
+                // reshuffle while the user is choosing keepers.
+                if lhs.count != rhs.count { return lhs.count > rhs.count }
+                let lhsNewest = lhs.first?.importedAt ?? .distantPast
+                let rhsNewest = rhs.first?.importedAt ?? .distantPast
+                if lhsNewest != rhsNewest { return lhsNewest > rhsNewest }
+                return (lhs.first?.fileURL.path ?? "") < (rhs.first?.fileURL.path ?? "")
+            }
     }
 
     /// 每组按 importedAt 降序，保留最新 1 张，其余为可清理列表。

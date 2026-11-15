@@ -10,7 +10,7 @@ import Foundation
 extension PhotoStats {
     // MARK: - 综合筛选
 
-    /// Grid/List/Timeline 视图共用的 visiblePhotos 计算入口。
+    /// 网格与列表共用的 visiblePhotos 计算入口。
     /// 参数覆盖 sidebar filters, toolbar filters, smart folder, search text 和 sort option.
     static func filtered(
         _ photos: [Photo],

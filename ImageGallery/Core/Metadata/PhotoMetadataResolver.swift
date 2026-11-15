@@ -80,7 +80,7 @@ nonisolated enum PhotoMetadataResolver {
         calendar.locale = Locale(identifier: "en_US_POSIX")
         calendar.timeZone = offsetMinutes.flatMap {
             TimeZone(secondsFromGMT: $0 * 60)
-        } ?? TimeZone(secondsFromGMT: 0)!
+        } ?? .gmt
 
         let requested = DateComponents(
             calendar: calendar,

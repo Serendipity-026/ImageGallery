@@ -117,6 +117,23 @@ enum ImageLoader {
         )
     }
 
+    /// Builds the two ordinary grid renditions immediately after an import.
+    /// The work is deliberately background-priority and bounded; importing
+    /// remains responsive while later first visits can read a real image from
+    /// the persistent cache instead of drawing a generic placeholder.
+    nonisolated static func generateImportedThumbnailRenditions(urls: [URL]) async {
+        let uniqueURLs = Array(Set(urls.map(\.standardizedFileURL)))
+        for size in [CGFloat(256), CGFloat(512)] {
+            guard !Task.isCancelled else { return }
+            await prefetchThumbnails(
+                urls: uniqueURLs,
+                maxPixelSize: size,
+                priority: .warmup,
+                maximumConcurrentRequests: 2
+            )
+        }
+    }
+
     /// Bounded speculative loading used by the visible-region prefetcher and
     /// startup warmup. Each request still joins the same pipeline as a visible
     /// cell, so prefetch never duplicates an active decode.

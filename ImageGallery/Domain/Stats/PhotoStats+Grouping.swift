@@ -133,9 +133,11 @@ extension PhotoStats {
         }
 
         return groups
-            .map { (key, photos) -> DateGroup in
-                // Every group key is inserted into order in the loop above.
-                let info = order[key]!
+            .compactMap { key, photos -> DateGroup? in
+                // Every key is normally inserted above. Keep the grouping
+                // pipeline tolerant of malformed data rather than turning an
+                // unexpected dictionary mismatch into a UI crash.
+                guard let info = order[key] else { return nil }
                 return DateGroup(
                     id: key,
                     label: info.label,

@@ -88,7 +88,7 @@ nonisolated struct PhotoMetadataSnapshot: Equatable, Sendable {
         var components = [camera, lens, originalDateTimeText].compactMap { $0 }
         if let iso { components.append(String(iso)) }
         let date = Calendar(identifier: .gregorian).dateComponents(
-            in: TimeZone(secondsFromGMT: 0)!,
+            in: .gmt,
             from: capturedAt
         )
         if let year = date.year, let month = date.month, let day = date.day {

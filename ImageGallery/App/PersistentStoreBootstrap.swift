@@ -3,9 +3,57 @@ import SwiftData
 import os
 
 enum PersistentStoreBootstrap {
+    private static var libraryInstanceLock: LibraryInstanceLock?
+
+    /// Must run before recovery, restore, migration, or any persistent open.
+    /// Unit hosts use an in-memory store; isolated review roots still lock.
+    static func acquireLibraryInstanceAccess() {
+        guard !AppRuntimeEnvironment.isUnitTesting(), libraryInstanceLock == nil else { return }
+        while true {
+            do {
+                libraryInstanceLock = try LibraryInstanceLock.acquire(root: AppRuntimeEnvironment.libraryBackupRoot())
+                return
+            } catch {
+                Logger.app.error("无法取得图库实例锁: \(String(describing: error), privacy: .private)")
+                let occupied = (error as? LibraryInstanceLock.LockError) == .inUse
+                let alert = NSAlert()
+                alert.messageText = occupied ? Copy.libraryInUseTitle : Copy.libraryLockFailedTitle
+                alert.informativeText = occupied ? Copy.libraryInUseMessage : Copy.libraryLockFailedMessage
+                alert.alertStyle = .warning
+                alert.addButton(withTitle: Copy.storageRetry)
+                alert.addButton(withTitle: Copy.databaseInitQuit)
+                guard alert.runModal() == .alertFirstButtonReturn else { terminate(after: error) }
+            }
+        }
+    }
+
     private enum FailureAction {
         case retry
         case quit
+    }
+
+    /// Recovery must precede even creation of a new store. On an unresolved
+    /// journal, stop normal startup so it cannot hide a displaced library.
+    static func resolveRestoreTransaction(commit: Bool) {
+        let root = AppRuntimeEnvironment.libraryBackupRoot()
+        while true {
+            do {
+                if commit { try LibraryRestoreTransaction.commit(root: root) }
+                else { try LibraryRestoreTransaction.recover(root: root) }
+                return
+            } catch {
+                Logger.app.error("Restore transaction could not complete: \(error.localizedDescription, privacy: .private)")
+                let alert = NSAlert()
+                alert.messageText = Copy.storeStartupFailedTitle
+                alert.informativeText = error.localizedDescription
+                alert.alertStyle = .critical
+                alert.addButton(withTitle: Copy.storageRetry)
+                alert.addButton(withTitle: Copy.databaseInitQuit)
+                guard alert.runModal() == .alertFirstButtonReturn else {
+                    terminate(after: error)
+                }
+            }
+        }
     }
 
     /// Never resets, moves, or deletes a store merely because opening failed.

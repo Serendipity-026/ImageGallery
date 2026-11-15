@@ -45,6 +45,11 @@ enum StartupMaintenanceService {
     ) {
         guard AppRuntimeEnvironment.shouldRunStartupRecovery() else { return }
 
+        let originalEdits = OriginalEditRetention.recover(storage: storage, container: container)
+        if originalEdits.recovered > 0 || originalEdits.retained > 0 {
+            Logger.app.info("原片版本恢复完成: recovered=\(originalEdits.recovered, privacy: .public) retained=\(originalEdits.retained, privacy: .public)")
+        }
+
         let importRecovery = ImportOperationJournal.recoverIncompleteOperations(
             storage: storage,
             modelContext: container.mainContext

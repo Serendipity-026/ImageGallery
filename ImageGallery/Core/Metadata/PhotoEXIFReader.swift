@@ -154,19 +154,20 @@ nonisolated enum PhotoEXIFReader {
         exif.lens = trimNonEmpty(exifDict[keyLensModel])
 
         // Focal length: EXIF 给 Double (mm), 显示 "70mm"
-        if let focal = exifDict[keyFocalLength] as? Double, focal > 0 {
+        if let focal = exifDict[keyFocalLength] as? Double, focal > 0, focal < Double(Int.max) {
             exif.focalLengthMM = focal
             exif.focalLength = formatFocalLength(focal)
         }
 
         // Aperture: EXIF 给 Double (f-number), 显示 "f/2.8"
-        if let fNumber = exifDict[keyFNumber] as? Double, fNumber > 0 {
+        if let fNumber = exifDict[keyFNumber] as? Double, fNumber > 0, fNumber < Double(Int.max) {
             exif.apertureFNumber = fNumber
             exif.aperture = formatAperture(fNumber)
         }
 
         // Shutter: EXIF 给 Double (秒), 显示 "1/200s"
-        if let exposure = exifDict[keyExposureTime] as? Double, exposure > 0 {
+        if let exposure = exifDict[keyExposureTime] as? Double, exposure > 0,
+           exposure < Double(Int.max), (1 / exposure).isFinite, (1 / exposure).rounded() < Double(Int.max) {
             exif.exposureSeconds = exposure
             exif.shutterSpeed = formatShutterSpeed(exposure)
         }
@@ -251,6 +252,7 @@ nonisolated enum PhotoEXIFReader {
     /// EXIF DateTimeOriginal "2026:07:07 14:32:10" → "2026-07-07 14:32:10" + offset.
     /// Photos 真版: 带时区显示 "2026-07-07 14:32:10 +08:00"
     private static func formatDateTime(_ exifDate: String, offset: String?) -> String {
+        guard exifDate.count >= 10 else { return exifDate }
         // EXIF 格式 "YYYY:MM:DD HH:MM:SS" — 替换前两个分隔符为 "-"
         let normalized = exifDate.replacingOccurrences(of: ":", with: "-", options: [], range: exifDate.startIndex..<exifDate.index(exifDate.startIndex, offsetBy: 10))
         if let offset = offset {
