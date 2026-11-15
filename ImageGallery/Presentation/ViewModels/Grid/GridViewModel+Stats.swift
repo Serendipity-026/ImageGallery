@@ -57,12 +57,35 @@ extension GridViewModel {
     }
 
     func inLibraryCount(for albumID: UUID) -> Int {
-        let photoIDs = photoIDsByAlbumID[albumID] ?? []
-        return allPhotos.lazy.filter { photoIDs.contains($0.id) && !$0.isInTrash }.count
+        activePhotoCountByAlbumID[albumID, default: 0]
+    }
+
+    /// Duplicate review groups are derived once per photo-data revision.
+    /// The review screen, sidebar count, and cleanup actions can then share a
+    /// stable snapshot instead of each scanning and sorting the whole library.
+    var duplicateGroups: [[Photo]] {
+        let key = duplicateGroupsCurrentKey
+        if duplicateGroupsCacheValid && key == duplicateGroupsCacheKey {
+            return cachedDuplicateGroups
+        }
+        let signpost = PerformanceSignposts.beginDuplicateGroupDerivation()
+        defer { PerformanceSignposts.endDuplicateGroupDerivation(signpost) }
+        let groups = PhotoStats.duplicateGroups(in: allPhotos)
+        cachedDuplicateGroups = groups
+        duplicateGroupsCacheKey = key
+        duplicateGroupsCacheValid = true
+        return groups
     }
 
     /// 重复图 group / purgeable count / size，基于全库而不是当前筛选。
-    var duplicateGroupCount: Int { PhotoStats.duplicateGroups(in: allPhotos).count }
+    var duplicateGroupCount: Int { duplicateGroups.count }
+
+    private var duplicateGroupsCurrentKey: Int {
+        var hasher = Hasher()
+        hasher.combine(photoDataRevision)
+        hasher.combine(allPhotos.count)
+        return hasher.finalize()
+    }
 
 
     // MARK: - Key Photo

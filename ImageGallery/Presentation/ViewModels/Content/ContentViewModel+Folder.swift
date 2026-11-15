@@ -45,9 +45,10 @@ extension ContentViewModel {
     }
 
     /// Creates and selects a smart folder.
-    func createSmartFolder(name: String, iconName: String, filterState: FilterState) {
+    @discardableResult
+    func createSmartFolder(name: String, iconName: String, filterState: FilterState) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let modelContext else { return }
+        guard !trimmed.isEmpty, let modelContext else { return false }
         let nextOrder = (grid.smartFoldersCache.map(\.order).max() ?? -1) + 1
         let sf = SmartFolder(
             name: trimmed,
@@ -59,16 +60,26 @@ extension ContentViewModel {
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
             self?.present(GalleryError.smartFolderOperationFailed(operation: .create, underlying: error))
         })
-        guard saved else { return }
+        guard saved else { return false }
         sidebarSelection = .smartFolder(sf.id)
+        return true
     }
 
     func deleteFolder(_ folder: Folder) {
         guard let modelContext else { return }
         let deletedID = folder.id
-        let memberships = (try? modelContext.fetch(FetchDescriptor<PhotoAlbumMembership>(
-            predicate: #Predicate { $0.albumID == deletedID }
-        ))) ?? []
+        let memberships: [PhotoAlbumMembership]
+        do {
+            memberships = try modelContext.fetch(FetchDescriptor<PhotoAlbumMembership>(
+                predicate: #Predicate { $0.albumID == deletedID }
+            ))
+        } catch {
+            // A failed membership read must not be treated as an empty album.
+            // Continuing would delete the folder while retaining links that
+            // still reference it, leaving the sidebar and filters incoherent.
+            present(GalleryError.folderOperationFailed(operation: .delete, underlying: error))
+            return
+        }
         for membership in memberships {
             modelContext.delete(membership)
         }

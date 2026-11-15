@@ -32,13 +32,13 @@ extension GridViewModel {
             return recycled
         }
         // Toast 和 ⌘Z 必须通过同一个 manager 消费 entry，才能保持 redo 状态一致。
-        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, undo: undo, redo: redo)
-        let manager = undoManager
+        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
+        let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
             Copy.movedToRecycleBin(1, retentionDays: settings.trashRetentionDays),
             .info,
             .normal,
-            { [weak manager] in manager?.undo() }
+            undoAction
         )
     }
 
@@ -68,13 +68,13 @@ extension GridViewModel {
             return recycled
         }
         // Toast 和 ⌘Z 必须通过同一个 manager 消费 entry，才能保持 redo 状态一致。
-        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteMany(count), undo: undo, redo: redo)
-        let manager = undoManager
+        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteMany(count), affectedPhotoIDs: Set(photos.map(\.id)), undo: undo, redo: redo)
+        let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
             Copy.toastMovedToRecycleBinCount(count),
             .info,
             .normal,
-            { [weak manager] in manager?.undo() }
+            undoAction
         )
     }
 

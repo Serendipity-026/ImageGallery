@@ -68,15 +68,16 @@ extension GridViewModel {
         }
         undoManager.registerUndoOnlyResult(
             description: Copy.undoRestore(count),
+            affectedPhotoIDs: Set(photos.map(\.id)),
             undo: undo,
             redo: redo
         )
-        let manager = undoManager
+        let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
             Copy.restoredShort(count),
             .success,
             .normal,
-            { [weak manager] in manager?.undo() }
+            undoAction
         )
     }
 
@@ -90,27 +91,33 @@ extension GridViewModel {
         })
     }
 
+    func requestPermanentDeleteSelected() {
+        guard selectedPhotosInVisible.contains(where: \.isInTrash) else { return }
+        showingPermanentDeleteConfirm = true
+    }
+
     /// 每组重复 photo 保留最新一张，其余移到回收站。
     func keepNewestPerDuplicateGroup() {
-        let toPurge = PhotoStats.duplicatesToPurge(in: allPhotos)
-        guard !toPurge.isEmpty,
-              let service = dependencies.services.recycleBinService(operation: .recycle) else { return }
-        guard service.recycle(toPurge) else {
-            invalidatePhotoData()
-            return
+        let keeping = Dictionary(uniqueKeysWithValues: duplicateGroups.compactMap { group -> (String, UUID)? in
+            guard let newest = group.max(by: { $0.importedAt < $1.importedAt }),
+                  let hash = newest.fileHash else { return nil }
+            return (hash, newest.id)
+        })
+        Task { @MainActor [weak self] in
+            _ = await self?.cleanDuplicateGroups(keeping: keeping)
         }
-        let count = toPurge.count
-        invalidatePhotoData()
-        dependencies.actions.enqueueToast(Copy.movedDuplicates(count), .info, .normal, nil)
     }
 
     /// Merges useful metadata into the chosen keeper for each duplicate group,
     /// then moves the remaining copies to Recently Deleted in one transaction.
     @discardableResult
-    func cleanDuplicateGroups(keeping keeperByHash: [String: UUID]) -> DuplicateCleanupService.Result? {
-        guard let container = dependencies.state.library.modelContext()?.container else { return nil }
+    func cleanDuplicateGroups(keeping keeperByHash: [String: UUID]) async -> DuplicateCleanupService.Result? {
+        guard !duplicateCleanupInFlight,
+              let container = dependencies.state.library.modelContext()?.container else { return nil }
+        duplicateCleanupInFlight = true
+        defer { duplicateCleanupInFlight = false }
         do {
-            let result = try DuplicateCleanupService.clean(keeping: keeperByHash, in: container)
+            let result = try await DuplicateCleanupService.clean(keeping: keeperByHash, in: container)
             selection = .empty
             refreshRelationSnapshots()
             invalidatePhotoData()
@@ -121,6 +128,9 @@ extension GridViewModel {
                 nil
             )
             return result
+        } catch is CancellationError {
+            invalidatePhotoData()
+            return nil
         } catch {
             dependencies.actions.presentError(GalleryError.recycleBinFailed(operation: .duplicateCleanup, underlying: error))
             invalidatePhotoData()
@@ -144,7 +154,8 @@ extension GridViewModel {
             invalidatePhotoData()
             return
         }
-        selection = .empty
+        // The synchronous purge publication removed only affected selection.
+        // Do not clear a new user selection made during async file cleanup.
         invalidatePhotoData()
         dependencies.actions.enqueueToast(
             successMessage(result),

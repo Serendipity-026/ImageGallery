@@ -8,7 +8,6 @@
 import Foundation
 import SwiftUI
 import SwiftData
-import os
 
 extension GridViewModel {
     /// Applies a tag membership choice to the complete current selection.
@@ -16,7 +15,11 @@ extension GridViewModel {
     /// relationship and does not publish an undo entry.
     @discardableResult
     func batchSetTagMembership(_ tag: Tag, shouldContain: Bool) -> Bool {
-        let photos = selectedPhotosInVisible
+        setTagMembership(for: selectedPhotosInVisible, tag: tag, shouldContain: shouldContain)
+    }
+
+    @discardableResult
+    func setTagMembership(for photos: [Photo], tag: Tag, shouldContain: Bool) -> Bool {
         guard !photos.isEmpty, let context = dependencies.state.library.modelContext() else { return false }
         let previousMembership = photos.map { photo in
             photo.tags.contains(where: { $0.id == tag.id })
@@ -45,10 +48,12 @@ extension GridViewModel {
             return false
         }
         invalidatePhotoData()
+        reconcileSelectionToVisiblePhotos()
 
         let description = shouldContain ? Copy.undoAddTag(tag.name) : Copy.undoRemoveTag(tag.name)
         undoManager.registerUndoOnlyResult(
             description: description,
+            affectedPhotoIDs: Set(photos.map(\.id)),
             undo: { [weak self] in
                 guard let self, let context = self.dependencies.state.library.modelContext() else { return false }
                 apply(previousMembership)
@@ -57,6 +62,7 @@ extension GridViewModel {
                     return false
                 }
                 self.invalidatePhotoData()
+                self.reconcileSelectionToVisiblePhotos()
                 return true
             },
             redo: { [weak self] in
@@ -67,19 +73,35 @@ extension GridViewModel {
                     return false
                 }
                 self.invalidatePhotoData()
+                self.reconcileSelectionToVisiblePhotos()
                 return true
             }
         )
-        guard photos.count > 1 else { return true }
-        let manager = undoManager
+        let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            description,
+            Copy.toastTagMembership(photos.count, tagName: tag.name, isAdded: shouldContain),
             .success,
             .normal,
-            { [weak manager] in manager?.undo() },
+            undoAction,
             coalescingKey: "batch.tagMembership:\(tag.id)"
         )
         return true
+    }
+
+    @discardableResult
+    func addDroppedPhotos(_ urls: [URL], tag: Tag) -> Bool {
+        let photos = libraryPhotos(matchingDroppedFileURLs: urls)
+        let actionablePhotos = photos.filter { photo in
+            !photo.tags.contains(where: { $0.id == tag.id })
+        }
+        guard !actionablePhotos.isEmpty else { return false }
+        return setTagMembership(for: actionablePhotos, tag: tag, shouldContain: true)
+    }
+
+    func actionableSelectedPhotoCount(forAdding tag: Tag) -> Int {
+        selectedPhotosInVisible.count { photo in
+            !photo.tags.contains(where: { $0.id == tag.id })
+        }
     }
 
     /// 给当前选中的 photo 加一个 tag；tag 不存在时先创建。
@@ -101,40 +123,22 @@ extension GridViewModel {
             allTags.append(tag)
         }
 
-        // 2) 给每张选中的 photo 加 tag (去重, 避免重复加)
-        var addedCount = 0
-        for photo in photos where !photo.tags.contains(where: { $0.id == tag.id }) {
-            photo.tags.append(tag)
-            addedCount += 1
+        let addedCount = photos.count { photo in
+            !photo.tags.contains(where: { $0.id == tag.id })
         }
-
-        if addedCount > 0 {
-            invalidatePhotoData()
-            modelContext.saveWithLog(onError: { [weak self] error in
-                self?.dependencies.actions.presentError(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
-            })
-            Logger.app.info("batchAddTag \(trimmed, privacy: .private) -> \(addedCount) 张")
-        }
-        return addedCount
+        guard addedCount > 0 else { return 0 }
+        return setTagMembership(for: photos, tag: tag, shouldContain: true) ? addedCount : 0
     }
 
     /// 给当前选中的 photo 加一个已存在的 tag。
     @discardableResult
     func batchAddTag(_ tag: Tag) -> Int {
         let photos = selectedPhotosInVisible
-        guard !photos.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return 0 }
-        var addedCount = 0
-        for photo in photos where !photo.tags.contains(where: { $0.id == tag.id }) {
-            photo.tags.append(tag)
-            addedCount += 1
+        guard !photos.isEmpty else { return 0 }
+        let addedCount = photos.count { photo in
+            !photo.tags.contains(where: { $0.id == tag.id })
         }
-        if addedCount > 0 {
-            invalidatePhotoData()
-            modelContext.saveWithLog(onError: { [weak self] error in
-                self?.dependencies.actions.presentError(GalleryError.photoMetadataUpdateFailed(operation: .addTag, underlying: error))
-            })
-            Logger.app.info("batchAddTag \(tag.name, privacy: .private) -> \(addedCount) 张")
-        }
-        return addedCount
+        guard addedCount > 0 else { return 0 }
+        return setTagMembership(for: photos, tag: tag, shouldContain: true) ? addedCount : 0
     }
 }

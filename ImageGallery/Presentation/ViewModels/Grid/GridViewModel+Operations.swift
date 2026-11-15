@@ -5,112 +5,6 @@ extension GridViewModel {
 
     // MARK: - 单张操作
 
-    /// 旋转选中照片 (顺时针 / 逆时针 90°)
-    ///   - 写 EXIF orientation 到原文件 (lossy 重编码, JPEG/HEIC 通常不可察觉)
-    ///   - 失效 ThumbnailCache (旧 thumbnail 是旧方向)
-    ///   - Toast 提示成功数
-    ///   - selection 空时 toast 提示用户先选图 (跟 shareSelected 一致 UX)
-    ///   - 旋转是 in-place file 修改；undo 通过恢复原 orientation 实现。
-    func rotateSelected(clockwise: Bool) {
-        let photos = selectedPhotosInVisible
-        guard !photos.isEmpty else {
-            dependencies.actions.enqueueToast(Copy.toastSelectRotateFirst, .info, .normal, nil)
-            return
-        }
-        // Keep the public call synchronous while heavy metadata work runs asynchronously.
-        Task { @MainActor [weak self] in
-            await self?.performRotate(photos: photos, clockwise: clockwise)
-        }
-    }
-
-    /// 旋转选中照片的真正实现 — async, 主线程不阻塞。
-    private func performRotate(photos: [Photo], clockwise: Bool) async {
-        let urls = photos.map { $0.fileURL }
-        let total = photos.count
-
-        // For large batches, show a short progress toast before the final result.
-        if total >= 10 {
-            dependencies.actions.enqueueToast(
-                Copy.toastRotatingProgress(total),
-                .info,
-                .short,
-                nil
-            )
-        }
-
-        // Read ImageIO metadata off the main actor; the static helper has no self dependency.
-        let orientationResults: [PhotoOrientation?] = await Task.detached(priority: .userInitiated) {
-            urls.map { GridViewModel.readOrientation(url: $0) }
-        }.value
-
-        // Capture original orientations for undo.
-    // swift6-mode-scan: ignore sendable_struct_missing 跨域 data model 需要 explicit Sendable 标注
-    // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 Photo (@Model) + PhotoOrientation, SwiftData @Model 非 Sendable, 用 @unchecked escape hatch
-        struct Snapshot: @unchecked Sendable { let photo: Photo; let original: PhotoOrientation? }
-        let snapshots: [Snapshot] = zip(photos, orientationResults).map { photo, original in
-            Snapshot(photo: photo, original: original)
-        }
-
-        // File rewrites and disk-cache invalidation run as one background
-        // batch. MainActor only prepares value requests and updates UI after
-        // the work has completed.
-        let requests = zip(photos, orientationResults).map { photo, original in
-            PhotoRotationService.Request(
-                url: photo.fileURL,
-                orientation: clockwise
-                    ? (original ?? .up).rotated90Clockwise()
-                    : (original ?? .up).rotated90CounterClockwise()
-            )
-        }
-        let results = await PhotoRotationService.applyOrientations(requests)
-        let successCount = results.filter { $0 }.count
-        refreshThumbnails(for: zip(photos, results).compactMap { photo, didApply in
-            didApply ? photo.id : nil
-        })
-        // Coalesce rapid consecutive rotations into one undo step.
-        let capturedSnapshots = snapshots
-        let capturedCount = successCount
-        let undo: () -> Void = { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                let undoWork = capturedSnapshots.compactMap { snapshot -> (UUID, PhotoRotationService.Request)? in
-                    guard let original = snapshot.original else { return nil }
-                    return (
-                        snapshot.photo.id,
-                        PhotoRotationService.Request(url: snapshot.photo.fileURL, orientation: original)
-                    )
-                }
-                let undoResults = await PhotoRotationService.applyOrientations(undoWork.map(\.1))
-                self.refreshThumbnails(for: zip(undoWork, undoResults).compactMap { work, didApply in
-                    didApply ? work.0 : nil
-                })
-            }
-        }
-        undoManager.registerUndoOnly(description: Copy.undoRotate(capturedCount), undo: undo, coalesceId: "rotate")
-
-        let message = Copy.toastRotated(successCount)
-        if successCount < total {
-            dependencies.actions.enqueueToast(message, .warning, .long, nil)
-        } else if total > 1 {
-            let manager = undoManager
-            dependencies.actions.enqueueToast(
-                message,
-                .success,
-                .normal,
-                { [weak manager] in manager?.undo() },
-                coalescingKey: "batch.rotate"
-            )
-        }
-    }
-
-    /// 读 EXIF orientation；nil 表示无 orientation tag (default .up)。
-    nonisolated fileprivate static func readOrientation(url: URL) -> PhotoOrientation? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        guard let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
-        guard let raw = props[kCGImagePropertyOrientation] as? UInt32 else { return nil }
-        return PhotoOrientation(rawValue: raw)
-    }
-
     /// 进入沉浸式查看；`immersivePhotoID` 是单一真相源。
     func enterImmersive(_ photo: Photo) {
         guard visiblePhotos.contains(where: { $0.id == photo.id }) else { return }
@@ -209,23 +103,29 @@ extension GridViewModel {
 
     /// 上一张
     func goPrev() {
+        let photos = activeNavigationPhotos
         guard let idx = activeNavigationIndex, idx > 0 else { return }
-        let newID = visiblePhotos[idx - 1].id
+        let newID = photos[idx - 1].id
         navigate(to: newID)
     }
 
     /// 下一张
     func goNext() {
-        guard let idx = activeNavigationIndex, idx < visiblePhotos.count - 1 else { return }
-        let newID = visiblePhotos[idx + 1].id
+        let photos = activeNavigationPhotos
+        guard let idx = activeNavigationIndex, idx < photos.count - 1 else { return }
+        let newID = photos[idx + 1].id
         navigate(to: newID)
     }
 
     private var activeNavigationIndex: Int? {
         if let immersivePhotoID {
-            return visiblePhotos.firstIndex(where: { $0.id == immersivePhotoID })
+            return activeNavigationPhotos.firstIndex(where: { $0.id == immersivePhotoID })
         }
         return navigationIndex
+    }
+
+    private var activeNavigationPhotos: [Photo] {
+        immersivePhotoID == nil ? visiblePhotos : immersivePhotos
     }
 
     private func navigate(to photoID: UUID) {

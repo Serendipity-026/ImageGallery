@@ -2,12 +2,13 @@
 //  GridViewModel+Visible.swift
 //  ImageGallery
 //
-//  Visible photo derivation shared by grid, list, and timeline views.
+//  Visible photo derivation shared by grid and list views.
 //
 
 import Foundation
 import SwiftData
 import SwiftUI
+import os
 
 extension GridViewModel {
     // MARK: - 可见照片 (核心: 筛选 + 排序后)
@@ -21,11 +22,22 @@ extension GridViewModel {
         let signpost = PerformanceSignposts.beginVisiblePhotoDerivation()
         defer { PerformanceSignposts.endVisiblePhotoDerivation(signpost) }
         let filter = dependencies.state.browsing.filterState()
+        let searchScopeKey = visiblePhotosCacheKey(includingSearchText: false)
+        let searchQuery = presentedSearchText
+        let canReuseSearchResult = !filterDuplicates
+            && photoCache.progressiveSearchScopeKey == searchScopeKey
+            && photoCache.progressiveSearchQuery.map {
+                PhotoSearch.canNarrowKeywordSearch(from: $0, to: searchQuery)
+            } == true
+        // Reapplying ordinary filters and sorting to a prior keyword result is
+        // idempotent. Duplicate detection is intentionally excluded because
+        // its group counts depend on the complete pre-search candidate set.
+        let sourcePhotos = canReuseSearchResult ? photoCache.progressiveSearchResult : allPhotos
         let computed = PhotoStats.filtered(
-            allPhotos,
+            sourcePhotos,
             folder: currentFolder,
             tag: currentTag,
-            searchText: searchText,
+            searchText: searchQuery,
             sortOption: sortOption,
             filterUnfiled: filterUnfiled,
             filterFavorites: filterFavorites,
@@ -49,18 +61,27 @@ extension GridViewModel {
         cachedVisibleKey = key
         visibleCacheValid = true
         visiblePhotosRevision &+= 1
+        if !filterDuplicates, PhotoSearch.isSingleKeywordQuery(searchQuery) {
+            photoCache.progressiveSearchQuery = searchQuery
+            photoCache.progressiveSearchScopeKey = searchScopeKey
+            photoCache.progressiveSearchResult = computed
+        } else {
+            resetProgressiveSearchCache()
+        }
         return computed
     }
 
     /// Cache key for every filter/sort/view input that can affect visible photo output.
-    private func visiblePhotosCacheKey() -> Int {
+    private func visiblePhotosCacheKey(includingSearchText: Bool = true) -> Int {
         var hasher = Hasher()
         hasher.combine(photoDataRevision)
         hasher.combine(allPhotos.count)
         hasher.combine(currentFolder?.id)
         hasher.combine(currentTag?.id)
         hasher.combine(currentSmartFolder?.id)
-        hasher.combine(searchText)
+        if includingSearchText {
+            hasher.combine(presentedSearchText)
+        }
         hasher.combine(sortOption.rawValue)
         hasher.combine(filterUnfiled)
         hasher.combine(filterFavorites)
@@ -83,13 +104,27 @@ extension GridViewModel {
     /// result is derived from photo metadata.  Keeping this as one operation
     /// prevents a new snapshot from being paired with an old filtered result.
     func replaceAllPhotos(_ photos: [Photo]) {
-        allPhotos = photos
+        allPhotos = removalTombstones.filter(photos)
         invalidatePhotoData()
+    }
+
+    /// Keeps a filter transition anchored to meaningful content. Preserve the
+    /// current photo whenever it remains visible; otherwise let every
+    /// browsing layout begin at the first new result instead of an obsolete
+    /// scroll offset.
+    func reconcileBrowsingAnchorToVisiblePhotos() {
+        let visible = visiblePhotos
+        if let anchorID = scrollAnchorPhotoID.flatMap(UUID.init(uuidString:)),
+           visible.contains(where: { $0.id == anchorID }) {
+            return
+        }
+        scrollAnchorPhotoID = visible.first?.id.uuidString
     }
 
     func replaceAllMetadata(_ metadata: [PhotoMetadataSnapshot]) {
         let signpost = PerformanceSignposts.beginPhotoMetadataSnapshotBuild()
         defer { PerformanceSignposts.endPhotoMetadataSnapshotBuild(signpost) }
+        let metadata = removalTombstones.filterMetadata(metadata)
         metadataByPhotoID = Dictionary(uniqueKeysWithValues: metadata.map { ($0.photoID, $0) })
         metadataSearchTextByPhotoID = Dictionary(
             uniqueKeysWithValues: metadata.map { ($0.photoID, $0.searchableText) }
@@ -104,6 +139,29 @@ extension GridViewModel {
     }
 
     func replaceAlbumMemberships(_ memberships: [PhotoAlbumMembershipSnapshot]) {
+        let memberships = removalTombstones.filterMemberships(memberships)
+        albumMemberships = memberships
+        albumIDsByPhotoID = Dictionary(grouping: memberships, by: \.photoID)
+            .mapValues { Set($0.map(\.albumID)) }
+        photoIDsByAlbumID = Dictionary(grouping: memberships, by: \.albumID)
+            .mapValues { Set($0.map(\.photoID)) }
+        rebuildAlbumNames()
+        invalidatePhotoData()
+    }
+
+    /// Metadata and album membership snapshots are fetched as one relation
+    /// batch by the window. Commit both before invalidating so a large grid
+    /// derives one fresh snapshot rather than two consecutive 50k snapshots.
+    func replaceRelationSnapshots(
+        metadata: [PhotoMetadataSnapshot],
+        memberships: [PhotoAlbumMembershipSnapshot]
+    ) {
+        let metadata = removalTombstones.filterMetadata(metadata)
+        let memberships = removalTombstones.filterMemberships(memberships)
+        metadataByPhotoID = Dictionary(uniqueKeysWithValues: metadata.map { ($0.photoID, $0) })
+        metadataSearchTextByPhotoID = Dictionary(
+            uniqueKeysWithValues: metadata.map { ($0.photoID, $0.searchableText) }
+        )
         albumMemberships = memberships
         albumIDsByPhotoID = Dictionary(grouping: memberships, by: \.photoID)
             .mapValues { Set($0.map(\.albumID)) }
@@ -118,13 +176,26 @@ extension GridViewModel {
     /// from the photo membership query alone.
     func refreshRelationSnapshots() {
         guard let context = dependencies.state.library.modelContext() else { return }
-        if let metadata = try? context.fetch(FetchDescriptor<PhotoMetadata>()) {
-            replaceAllMetadata(metadata.map(PhotoMetadataSnapshot.init(metadata:)))
-        }
-        if let memberships = try? context.fetch(FetchDescriptor<PhotoAlbumMembership>(
-            sortBy: [SortDescriptor(\PhotoAlbumMembership.createdAt)]
-        )) {
-            replaceAlbumMemberships(memberships.map(PhotoAlbumMembershipSnapshot.init(membership:)))
+        do {
+            let metadata = try context.fetch(FetchDescriptor<PhotoMetadata>())
+            let memberships = try context.fetch(FetchDescriptor<PhotoAlbumMembership>(
+                sortBy: [SortDescriptor(\PhotoAlbumMembership.createdAt)]
+            ))
+            // Build both value snapshots before invalidating derived content.
+            // Publishing only one successful fetch would combine a new
+            // metadata map with stale album membership and make filtering or
+            // collection counts appear to change at random.
+            replaceRelationSnapshots(
+                metadata: metadata.map(PhotoMetadataSnapshot.init(metadata:)),
+                memberships: memberships.map(PhotoAlbumMembershipSnapshot.init(membership:))
+            )
+        } catch {
+            // Keep the last complete relation snapshot on transient store
+            // failures; a partial refresh is less trustworthy than the prior
+            // coherent state and would obscure the underlying problem.
+            Logger.swiftData.error(
+                "Relation snapshot refresh failed; retaining prior snapshot: \(error.localizedDescription, privacy: .private)"
+            )
         }
     }
 
@@ -132,6 +203,28 @@ extension GridViewModel {
         folders = newFolders
         rebuildAlbumNames()
         invalidatePhotoData()
+    }
+
+    /// Shared lookup for collection overview cards. It is built once for a
+    /// photo-data revision, rather than once per album card when resolving a
+    /// cover image.
+    var overviewPhotosByID: [UUID: Photo] {
+        refreshCollectionOverviewIndexIfNeeded()
+        return collectionOverviewIndex.photosByID
+    }
+
+    /// Active tag counts are aggregated in the same pass as the cover lookup.
+    /// This avoids the prior tags × photos relationship scan in TagOverview.
+    var activePhotoCountByTagID: [UUID: Int] {
+        refreshCollectionOverviewIndexIfNeeded()
+        return collectionOverviewIndex.activePhotoCountByTagID
+    }
+
+    /// Sidebar album rows use the same active-photo snapshot as collection
+    /// overview cards. This avoids one full-library filter per visible row.
+    var activePhotoCountByAlbumID: [UUID: Int] {
+        refreshCollectionOverviewIndexIfNeeded()
+        return collectionOverviewIndex.activePhotoCountByAlbumID
     }
 
     private func rebuildAlbumNames() {
@@ -151,6 +244,52 @@ extension GridViewModel {
         resolvedSingleCacheValid = false
         cachedLibraryStats = nil
         libraryStatsCacheKey = 0
+        cachedDuplicateGroups = []
+        duplicateGroupsCacheKey = 0
+        duplicateGroupsCacheValid = false
+        resetProgressiveSearchCache()
+    }
+
+    private func resetProgressiveSearchCache() {
+        photoCache.progressiveSearchQuery = nil
+        photoCache.progressiveSearchScopeKey = nil
+        photoCache.progressiveSearchResult = []
+    }
+
+    private func refreshCollectionOverviewIndexIfNeeded() {
+        guard collectionOverviewIndex.photoDataRevision != photoDataRevision else { return }
+
+        var photosByID: [UUID: Photo] = [:]
+        photosByID.reserveCapacity(allPhotos.count)
+        var activePhotoCountByAlbumID: [UUID: Int] = [:]
+        var activePhotoCountByTagID: [UUID: Int] = [:]
+
+        for photo in allPhotos {
+            photosByID[photo.id] = photo
+            guard !photo.isInTrash else { continue }
+            for albumID in albumIDsByPhotoID[photo.id] ?? [] {
+                activePhotoCountByAlbumID[albumID, default: 0] += 1
+            }
+            for tag in photo.tags {
+                activePhotoCountByTagID[tag.id, default: 0] += 1
+            }
+        }
+
+        collectionOverviewIndex.photosByID = photosByID
+        collectionOverviewIndex.activePhotoCountByAlbumID = activePhotoCountByAlbumID
+        collectionOverviewIndex.activePhotoCountByTagID = activePhotoCountByTagID
+        collectionOverviewIndex.photoDataRevision = photoDataRevision
+    }
+
+    /// Metadata and album mutations should not make unrelated selected photos
+    /// disappear from the user's working set. Keep the IDs that remain in the
+    /// active result; if a filter removes every edited photo, clear the stale
+    /// selection instead of letting it reappear when the user changes views.
+    func reconcileSelectionToVisiblePhotos() {
+        let visibleIDs = Set(visiblePhotos.map(\.id))
+        let reconciledSelection = selection.retainingVisiblePhotoIDs(visibleIDs)
+        guard reconciledSelection != selection else { return }
+        selection = reconciledSelection
     }
 
     func refreshThumbnails(for photoIDs: [UUID]) {

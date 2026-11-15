@@ -48,4 +48,9 @@ extension UserSettings {
         get { TrashRetentionDays(rawValue: trashRetentionDays) ?? .defaultValue }
         set { trashRetentionDays = newValue.rawValue }
     }
+
+    var viewerFilmstripDensity: FilmstripDensity {
+        get { FilmstripDensity(rawValue: viewerFilmstripDensityRaw) ?? .defaultValue }
+        set { viewerFilmstripDensityRaw = newValue.rawValue }
+    }
 }

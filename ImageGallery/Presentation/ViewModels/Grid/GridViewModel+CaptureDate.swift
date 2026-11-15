@@ -15,9 +15,11 @@ extension GridViewModel {
 
     @discardableResult
     func updateCaptureDate(for photos: [Photo], to newDate: Date) -> Bool {
-        guard !photos.isEmpty, let context = dependencies.state.library.modelContext() else { return false }
-        let records = metadataRecords(for: photos, in: context)
-        guard records.count == photos.count else { return false }
+        guard !photos.isEmpty, let context = dependencies.state.library.modelContext(),
+              photos.allSatisfy({ $0.modelContext === context }) else { return false }
+        guard let records = metadataRecords(for: photos, in: context),
+              records.count == photos.count
+        else { return false }
 
         let previous = records.map {
             CaptureDateState(
@@ -39,6 +41,7 @@ extension GridViewModel {
 
         undoManager.registerUndoOnlyResult(
             description: Copy.undoEditCaptureDate(photos.count),
+            affectedPhotoIDs: Set(photos.map(\.id)),
             undo: { [weak self] in
                 guard let self, let context = self.dependencies.state.library.modelContext() else { return false }
                 return self.persistCaptureDateStates(previous, in: context)
@@ -54,11 +57,25 @@ extension GridViewModel {
     private func metadataRecords(
         for photos: [Photo],
         in context: ModelContext
-    ) -> [PhotoMetadata] {
+    ) -> [PhotoMetadata]? {
         let photoIDs = photos.map(\.id)
-        let existing = (try? context.fetch(FetchDescriptor<PhotoMetadata>(
-            predicate: #Predicate { photoIDs.contains($0.photoID) }
-        ))) ?? []
+        let existing: [PhotoMetadata]
+        do {
+            existing = try context.fetch(FetchDescriptor<PhotoMetadata>(
+                predicate: #Predicate { photoIDs.contains($0.photoID) }
+            ))
+        } catch {
+            // A failed read is not evidence that no metadata exists. Creating
+            // replacement records here could duplicate a real record and
+            // leave the visible inspector out of sync with persisted data.
+            dependencies.actions.presentError(
+                GalleryError.photoMetadataUpdateFailed(
+                    operation: .setCaptureDate,
+                    underlying: error
+                )
+            )
+            return nil
+        }
         var recordsByPhotoID = Dictionary(
             uniqueKeysWithValues: existing.map { ($0.photoID, $0) }
         )

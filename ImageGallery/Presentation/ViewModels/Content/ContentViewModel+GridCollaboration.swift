@@ -60,7 +60,8 @@ extension ContentViewModel {
             services: .init(
                 recycleBinService: RecycleBinServiceFactory { [weak self] operation in
                     self?.makeRecycleBinService(operation: operation)
-                }
+                },
+                photoStorage: photoStorage
             )
         )
     }

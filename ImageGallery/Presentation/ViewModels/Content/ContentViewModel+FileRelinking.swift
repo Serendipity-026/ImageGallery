@@ -30,60 +30,31 @@ extension ContentViewModel {
 
     private func replaceUnavailablePhoto(_ photo: Photo, with sourceURL: URL) async {
         guard let modelContext else { return }
-        let storage = photoStorage
-        do {
-            _ = try ImageContentValidator.validate(
-                at: sourceURL,
-                supportedExtensions: ImageImporter.supportedImageExtensions
-            )
-        } catch {
-            present(GalleryError.importFailed(filename: sourceURL.lastPathComponent))
-            return
-        }
-        let destination: URL
-        do {
-            destination = try storage.makeImportDestination(for: sourceURL)
-        } catch {
-            present(GalleryError.importFailed(filename: sourceURL.lastPathComponent))
-            return
-        }
-
-        let journal: ImportOperationJournal
-        do {
-            journal = try ImportOperationJournal(storage: storage)
-            try await journal.recordPlannedDestination(destination)
-            try storage.copyImportFile(from: sourceURL, to: destination)
-        } catch {
-            try? storage.delete(photoURL: destination)
-            present(GalleryError.importFailed(filename: sourceURL.lastPathComponent))
-            return
-        }
-
         let previousURL = photo.fileURL
-        let previousFilename = photo.filename
-        photo.fileURL = destination
-        photo.filename = sourceURL.lastPathComponent
         do {
-            try modelContext.save()
-        } catch {
-            photo.fileURL = previousURL
-            photo.filename = previousFilename
-            try? storage.delete(photoURL: destination)
-            try? await journal.complete()
-            present(GalleryError.photoMetadataUpdateFailed(operation: .relink, underlying: error))
+            let result = try await PhotoRelinkingService.replace(
+                photoID: photo.id, expectedURL: previousURL, sourceURL: sourceURL,
+                supportedExtensions: ImageImporter.supportedImageExtensions,
+                storage: photoStorage, container: modelContext.container,
+                preferredTimeSource: DefaultTimeSource(rawValue: settings.defaultTimeSource) ?? .defaultValue,
+                readsEXIF: settings.readEXIF,
+                didCommit: { result in
+                    result.publish(to: photo)
+                    self.grid.refreshRelationSnapshots()
+                    self.unavailablePhotoIDs.remove(photo.id)
+                    ThumbnailCache.shared.invalidate(url: previousURL)
+                    ThumbnailCache.shared.invalidate(url: result.identity.url)
+                    PhotoEXIFReader.clearCache()
+                    self.grid.refreshThumbnails(for: [photo.id])
+                    self.grid.invalidatePhotoData()
+                }
+            )
+            guard photo.fileURL.standardizedFileURL.path == result.identity.url.standardizedFileURL.path else { return }
+            enqueueToast(Copy.relinkSucceeded, type: .success)
+        } catch is CancellationError {
             return
-        }
-
-        do {
-            try await journal.complete()
         } catch {
-            Logger.app.error("重新定位原片后保留恢复日志: \(error.localizedDescription, privacy: .private)")
+            present(GalleryError.photoMetadataUpdateFailed(operation: .relink, underlying: error))
         }
-        unavailablePhotoIDs.remove(photo.id)
-        ThumbnailCache.shared.invalidate(url: previousURL)
-        ThumbnailCache.shared.invalidate(url: destination)
-        grid.refreshThumbnails(for: [photo.id])
-        grid.invalidatePhotoData()
-        enqueueToast(Copy.relinkSucceeded, type: .success)
     }
 }

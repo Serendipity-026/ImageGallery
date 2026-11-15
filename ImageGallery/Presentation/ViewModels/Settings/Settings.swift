@@ -139,6 +139,12 @@ final class UserSettings {
         didSet { defaults.set(lastSettingsCategory, forKey: UserDefaultsKeys.lastSettingsCategory) }
     }
 
+    /// Whether troubleshooting and performance controls are shown in Settings.
+    /// Kept as a preference so advanced controls do not reappear unexpectedly.
+    var showsAdvancedSettings: Bool = false {
+        didSet { defaults.set(showsAdvancedSettings, forKey: UserDefaultsKeys.showsAdvancedSettings) }
+    }
+
     /// bookmark 解析出来的实际路径；跟 defaultImportLocation 区别:
     ///   - defaultImportLocation = 用户设置的路径 (可能 .fileURL 旧格式, 启动时 resolve)
     ///   - importLocationResolvedPath = bookmark resolve 出的真实路径 (UI 显示 + 比较)
@@ -212,6 +218,48 @@ final class UserSettings {
     /// 检测缺失文件。
     var detectMissingFiles: Bool = true {
         didSet { defaults.set(detectMissingFiles, forKey: UserDefaultsKeys.detectMissingFiles) }
+    }
+
+    /// Album-list presentation belongs to the current library experience, but
+    /// does not change albums or photos themselves.
+    var albumSortMode: String = AlbumSortMode.manual.rawValue {
+        didSet { defaults.set(albumSortMode, forKey: UserDefaultsKeys.albumSortMode) }
+    }
+
+    /// UUID strings keep this preference property-list compatible.
+    var albumPinnedIDs: [String] = [] {
+        didSet { defaults.set(albumPinnedIDs, forKey: UserDefaultsKeys.albumPinnedIDs) }
+    }
+
+    /// Album UUID -> selected cover-photo UUID. Invalid/orphan entries are
+    /// ignored at render time and are safe to retain until the next update.
+    var albumCoverPhotoIDs: [String: String] = [:] {
+        didSet { defaults.set(albumCoverPhotoIDs, forKey: UserDefaultsKeys.albumCoverPhotoIDs) }
+    }
+
+    /// JSON-encoded `AlbumFolderState`. Album folders are presentation-only,
+    /// so storing their small structure alongside covers and pinning keeps
+    /// existing SwiftData albums fully backward compatible.
+    var albumFolderStateData: Data? = nil {
+        didSet { defaults.set(albumFolderStateData, forKey: UserDefaultsKeys.albumFolderStateData) }
+    }
+
+    /// Whether the viewer opens with its contextual filmstrip visible.
+    var viewerFilmstripVisible: Bool = true {
+        didSet { defaults.set(viewerFilmstripVisible, forKey: UserDefaultsKeys.viewerFilmstripVisible) }
+    }
+
+    /// Raw storage for the viewer filmstrip density. Use
+    /// `viewerFilmstripDensity` for a normalized typed value.
+    var viewerFilmstripDensityRaw: String = FilmstripDensity.defaultValue.rawValue {
+        didSet { defaults.set(viewerFilmstripDensityRaw, forKey: UserDefaultsKeys.viewerFilmstripDensity) }
+    }
+
+    /// Opens Viewer in a content-first layout. The native sidebar control is
+    /// still available for each Viewer session, and the Library sidebar is
+    /// deliberately unaffected.
+    var viewerStartsFocused: Bool = false {
+        didSet { defaults.set(viewerStartsFocused, forKey: UserDefaultsKeys.viewerStartsFocused) }
     }
 
     // MARK: - Init
@@ -297,6 +345,9 @@ final class UserSettings {
                 defaults.set(normalized, forKey: UserDefaultsKeys.lastSettingsCategory)
             }
         }
+        if defaults.object(forKey: UserDefaultsKeys.showsAdvancedSettings) != nil {
+            self.showsAdvancedSettings = defaults.bool(forKey: UserDefaultsKeys.showsAdvancedSettings)
+        }
         if let stored = defaults.string(forKey: UserDefaultsKeys.importLocationResolvedPath), !stored.isEmpty {
             self.importLocationResolvedPath = stored
         }
@@ -347,6 +398,32 @@ final class UserSettings {
         }
         if defaults.object(forKey: UserDefaultsKeys.detectMissingFiles) != nil {
             self.detectMissingFiles = defaults.bool(forKey: UserDefaultsKeys.detectMissingFiles)
+        }
+        if let stored = defaults.string(forKey: UserDefaultsKeys.albumSortMode) {
+            let normalized = AlbumSortMode(rawValue: stored)?.rawValue ?? AlbumSortMode.manual.rawValue
+            self.albumSortMode = normalized
+            if normalized != stored { defaults.set(normalized, forKey: UserDefaultsKeys.albumSortMode) }
+        }
+        if let stored = defaults.stringArray(forKey: UserDefaultsKeys.albumPinnedIDs) {
+            self.albumPinnedIDs = stored
+        }
+        if let stored = defaults.dictionary(forKey: UserDefaultsKeys.albumCoverPhotoIDs) as? [String: String] {
+            self.albumCoverPhotoIDs = stored
+        }
+        self.albumFolderStateData = defaults.data(forKey: UserDefaultsKeys.albumFolderStateData)
+
+        if defaults.object(forKey: UserDefaultsKeys.viewerFilmstripVisible) != nil {
+            self.viewerFilmstripVisible = defaults.bool(forKey: UserDefaultsKeys.viewerFilmstripVisible)
+        }
+        if let stored = defaults.string(forKey: UserDefaultsKeys.viewerFilmstripDensity) {
+            let normalized = FilmstripDensity(rawValue: stored)?.rawValue ?? FilmstripDensity.defaultValue.rawValue
+            self.viewerFilmstripDensityRaw = normalized
+            if normalized != stored {
+                defaults.set(normalized, forKey: UserDefaultsKeys.viewerFilmstripDensity)
+            }
+        }
+        if defaults.object(forKey: UserDefaultsKeys.viewerStartsFocused) != nil {
+            self.viewerStartsFocused = defaults.bool(forKey: UserDefaultsKeys.viewerStartsFocused)
         }
 
         SettingsMigrationPolicy.removeDeprecatedPreferences(from: defaults)

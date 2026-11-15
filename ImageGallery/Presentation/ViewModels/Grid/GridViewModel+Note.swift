@@ -26,6 +26,7 @@ extension GridViewModel {
 
         undoManager.registerUndoOnlyResult(
             description: Copy.undoEditNote,
+            affectedPhotoIDs: [photo.id],
             undo: { [weak self, weak photo] in
                 guard let self, let photo, let context = self.dependencies.state.library.modelContext() else { return false }
                 return self.persistNote(

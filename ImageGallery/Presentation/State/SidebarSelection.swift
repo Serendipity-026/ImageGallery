@@ -30,3 +30,25 @@ enum SidebarSelection: Hashable {
     // 用户自定义智能文件夹。
     case smartFolder(UUID)
 }
+
+extension SidebarSelection {
+    /// A stable, window-local key for restoring a browsing position. This is
+    /// deliberately separate from the sidebar's display title so renaming an
+    /// album or tag never loses the user's place.
+    var browsingRestorationKey: String {
+        switch self {
+        case .all: "all"
+        case .favorites: "favorites"
+        case .unfiled: "unfiled"
+        case .duplicates: "duplicates"
+        case .recent7Days: "recent7Days"
+        case .largeFiles: "largeFiles"
+        case .folder(let id): "folder-\(id.uuidString)"
+        case .tag(let id): "tag-\(id.uuidString)"
+        case .albums: "albums"
+        case .tags: "tags"
+        case .recentlyDeleted: "recentlyDeleted"
+        case .smartFolder(let id): "smartFolder-\(id.uuidString)"
+        }
+    }
+}

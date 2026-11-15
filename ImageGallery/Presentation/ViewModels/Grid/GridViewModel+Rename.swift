@@ -16,15 +16,23 @@ extension GridViewModel {
     /// - 规划步骤: prepareRenamePlans 渲染 + 去重 (within-batch + on-disk 双层)
     /// - 执行步骤: 成功持久化后才注册 undo，单步撤销整批
     /// - 错误处理: 文件移动与 SwiftData 保存作为一个可补偿操作
-    func batchRename(template: String) {
-        let photos = selectedPhotosInVisible
-        guard !photos.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return }
+    @discardableResult
+    func batchRename(template: String) -> Bool {
+        batchRename(photos: selectedPhotosInVisible, template: template)
+    }
+
+    /// Explicit targets for an already-open editor; selection can change in
+    /// another surface without changing this transaction's subject.
+    @discardableResult
+    func batchRename(photos: [Photo], template: String) -> Bool {
+        guard !photos.isEmpty, let modelContext = dependencies.state.library.modelContext(),
+              photos.allSatisfy({ $0.modelContext === modelContext }) else { return false }
         let trimmed = template.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else { return false }
         // 规划步骤: 渲染 + 去重 + 收集 Plan
-        guard let result = prepareRenamePlans(template: trimmed, photos: photos) else { return }
+        guard let result = prepareRenamePlans(template: trimmed, photos: photos) else { return false }
         // 执行步骤: 先完成可补偿操作，成功后再注册 undo。
-        executeRenamePlans(plans: result.plans, collisionCount: result.collisionCount, modelContext: modelContext)
+        return executeRenamePlans(plans: result.plans, collisionCount: result.collisionCount, modelContext: modelContext)
     }
 
     /// 批量重命名规划步骤。
@@ -88,16 +96,17 @@ extension GridViewModel {
     /// 批量重命名执行步骤。
     /// - 成功后走 undoManager.registerUndoOnlyResult，coalesceId="rename" 合并连续操作
     /// - 任一文件移动或 SwiftData 保存失败时，撤回已移动文件和内存修改
-    private func executeRenamePlans(plans: [RenamePlan], collisionCount: Int, modelContext: ModelContext) {
+    private func executeRenamePlans(plans: [RenamePlan], collisionCount: Int, modelContext: ModelContext) -> Bool {
         let count = plans.count
         guard performRenameTransaction(plans: plans, modelContext: modelContext, direction: .forward) else {
-            return
+            return false
         }
 
         // Register only a completed, persisted operation. A failed save must
         // not add an undo item that refers to files which were rolled back.
         undoManager.registerUndoOnlyResult(
             description: Copy.undoBatchRename(count),
+            affectedPhotoIDs: Set(plans.map { $0.photo.id }),
             undo: { [weak self] in
                 self?.performRenameTransaction(plans: plans, modelContext: modelContext, direction: .undo) ?? false
             },
@@ -112,6 +121,7 @@ extension GridViewModel {
         } else {
             dependencies.actions.enqueueToast(Copy.toastBatchRenameSuccess(count), .success, .long, nil)
         }
+        return true
     }
 
     private func performRenameTransaction(
@@ -192,13 +202,26 @@ extension GridViewModel {
 
         let result = RenameFileTransaction.run(
             entries: entries,
-            save: { try modelContext.save() }
+            save: {
+                // Keep autosave out of this compensating transaction. A failed
+                // save must not leave reverted values in a hasChanges state for
+                // a later, unrelated save to commit.
+                let wasAutosaveEnabled = modelContext.autosaveEnabled
+                modelContext.autosaveEnabled = false
+                defer { modelContext.autosaveEnabled = wasAutosaveEnabled }
+                do {
+                    try modelContext.save()
+                } catch {
+                    modelContext.rollback()
+                    throw error
+                }
+            }
         )
         invalidatePhotoData()
 
         switch result {
         case .success:
-            try? recoveryJournal.complete()
+            completeRecoveryJournal(recoveryJournal)
             return true
 
         case .failure(let failure):
@@ -227,9 +250,19 @@ extension GridViewModel {
                 )
             }
             if failure.rollbackErrors.isEmpty {
-                try? recoveryJournal.complete()
+                completeRecoveryJournal(recoveryJournal)
             }
             return false
+        }
+    }
+
+    private func completeRecoveryJournal(_ journal: FileOperationRecoveryJournal) {
+        do {
+            try journal.complete()
+        } catch {
+            Logger.imageIO.error(
+                "重命名恢复日志清理失败: \(error.localizedDescription, privacy: .private)"
+            )
         }
     }
 

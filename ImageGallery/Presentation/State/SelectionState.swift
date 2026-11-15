@@ -164,4 +164,22 @@ extension SelectionState {
             selectedPhotoID: selectedPhotoID == id ? nil : selectedPhotoID
         )
     }
+
+    /// Keeps only selection state that is still represented by the active
+    /// result. This lets organization actions preserve a user's remaining
+    /// working set without reviving IDs that a filter has hidden.
+    func retainingVisiblePhotoIDs(_ visibleIDs: Set<UUID>) -> SelectionState {
+        let retainedIDs = selectedIDs.intersection(visibleIDs)
+        let retainedLastSelectedID = lastSelectedID.flatMap {
+            retainedIDs.contains($0) ? $0 : retainedIDs.first
+        }
+        let retainedSelectedPhotoID = selectedPhotoID.flatMap {
+            visibleIDs.contains($0) ? $0 : nil
+        }
+        return SelectionState(
+            selectedIDs: retainedIDs,
+            lastSelectedID: retainedLastSelectedID,
+            selectedPhotoID: retainedSelectedPhotoID
+        )
+    }
 }

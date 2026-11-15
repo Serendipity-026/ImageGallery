@@ -12,15 +12,21 @@ extension ContentViewModel {
     func enqueueToast(
         _ message: String,
         type: ToastView.ToastType = .info,
-        duration: ToastInfo.Duration = .normal,
+        duration: ToastInfo.Duration = .short,
         undoAction: (() -> Void)? = nil,
         action: ToastAction? = nil,
         coalescingKey: String? = nil
     ) {
+        let resolvedDuration = OperationFeedbackPolicy.duration(
+            requested: duration,
+            type: type,
+            hasUndoAction: undoAction != nil,
+            hasFollowUpAction: action != nil
+        )
         let info = ToastInfo(
             message: message,
             type: type,
-            duration: duration,
+            duration: resolvedDuration,
             undoAction: undoAction,
             action: action,
             coalescingKey: coalescingKey
@@ -34,12 +40,12 @@ extension ContentViewModel {
                 id: visible.id,
                 message: message,
                 type: type,
-                duration: duration,
+                duration: resolvedDuration,
                 undoAction: undoAction,
                 action: action,
                 coalescingKey: coalescingKey
             )
-            scheduleDismiss(after: duration.seconds)
+            scheduleDismiss(after: resolvedDuration.seconds)
             return
         }
         if !toastQueue.isEmpty {
@@ -53,7 +59,11 @@ extension ContentViewModel {
     func scheduleDismiss(after seconds: TimeInterval) {
         lifecycle.toastDismissTask?.cancel()
         lifecycle.toastDismissTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(seconds) * TimeConstants.nanosecondsPerSecond)
+            // Preserve fractional feedback durations: converting 2.5 to an
+            // integer here made the normal toast disappear half a second too
+            // early, which is especially noticeable for longer localized
+            // result messages.
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             guard let self else { return }
             guard !self.toastQueue.isEmpty else { return }
@@ -79,7 +89,7 @@ extension ContentViewModel {
     func showToast(
         _ message: String,
         type: ToastView.ToastType = .info,
-        duration: ToastInfo.Duration = .normal,
+        duration: ToastInfo.Duration = .short,
         undoAction: (() -> Void)? = nil
     ) {
         enqueueToast(message, type: type, duration: duration, undoAction: undoAction)

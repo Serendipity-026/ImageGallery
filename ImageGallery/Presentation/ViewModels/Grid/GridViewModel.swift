@@ -42,6 +42,8 @@ final class GridViewModel {
 
     /// Window-scoped native layout state; intentionally not persisted or observed.
     @ObservationIgnored let nativeGridLayoutState = NativePhotoGridLayoutState()
+    @ObservationIgnored var searchPresentationTask: Task<Void, Never>?
+    @ObservationIgnored let rotationCoordinator = PhotoRotationCoordinator()
 
     // MARK: - Grid 业务字段
 
@@ -50,7 +52,7 @@ final class GridViewModel {
         didSet {
             // The active selection is the user's current browsing context.
             // Keep one stable anchor for every presentation (grid, list,
-            // timeline and Viewer), including a multi-selection whose anchor
+            // and Viewer), including a multi-selection whose anchor
             // is the last clicked photo. Clearing a selection intentionally
             // preserves the last anchor so a filter change does not erase the
             // window's return position.
@@ -62,11 +64,22 @@ final class GridViewModel {
     /// Library keyboard target, separate from persistent selection.
     var keyboardFocusedPhotoID: UUID? = nil
     /// 搜索框文本；toolbar 和过滤逻辑共同使用。
-    var searchText = ""
+    ///
+    /// 输入本身始终即时显示，但结果会在短暂停顿后再替换。这样大图库连续
+    /// 输入时可以保留上一组缩略图，避免每次按键都让画布重新排版或短暂清空。
+    var searchText = "" {
+        didSet {
+            scheduleSearchPresentation()
+        }
+    }
+
+    /// 当前真正用于派生照片列表的查询。它有意落后于输入框中的文本。
+    var presentedSearchText = ""
 
     // MARK: - @Query 缓存
 
     @ObservationIgnored var allPhotos: [Photo] = []
+    @ObservationIgnored let removalTombstones = PhotoRemovalTombstones()
     @ObservationIgnored var folders: [Folder] = []
     @ObservationIgnored var allTags: [Tag] = []
     @ObservationIgnored var metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:]
@@ -75,6 +88,7 @@ final class GridViewModel {
     @ObservationIgnored let selectionCache = GridSelectionCache()
     @ObservationIgnored let sidebarEntityCache = GridSidebarEntityCache()
     @ObservationIgnored let albumIndex = GridAlbumIndex()
+    @ObservationIgnored let collectionOverviewIndex = GridCollectionOverviewIndex()
 
     var albumMemberships: [PhotoAlbumMembershipSnapshot] {
         get { albumIndex.memberships }
@@ -122,9 +136,14 @@ final class GridViewModel {
     var pendingSmartFolderFilter: FilterState? = nil
     /// 清空回收站确认 dialog。
     var showingEmptyTrashConfirm = false
+    /// Permanent deletion is irreversible, including when it originates from
+    /// the Viewer. Keep its confirmation separate from the reversible
+    /// move-to-trash confirmation.
+    var showingPermanentDeleteConfirm = false
     /// Photo IDs currently being permanently deleted. This keeps an async
     /// purge from being launched twice while its file transaction is staged.
     @ObservationIgnored var permanentDeletionInFlightIDs: Set<UUID> = []
+    var duplicateCleanupInFlight = false
     /// 新建文件夹 alert。
     var showingNewFolderAlert = false
     var newFolderName = ""
@@ -139,15 +158,20 @@ final class GridViewModel {
     var renameTagID: UUID?
     /// 沉浸式大图状态；UUID 可作为 NavigationStack path element。
     var immersivePhotoID: UUID? = nil
-    /// 从 immersivePhotoID + visiblePhotos 派生当前沉浸式照片。
+    /// The sequence currently used by Viewer navigation follows the visible
+    /// collection order, so browsing remains consistent across grid and list.
+    var immersivePhotos: [Photo] {
+        visiblePhotos
+    }
+    /// 从 immersivePhotoID + 当前查看器顺序派生当前沉浸式照片。
     var immersivePhoto: Photo? {
         guard let id = immersivePhotoID else { return nil }
-        return visiblePhotos.first(where: { $0.id == id })
+        return immersivePhotos.first(where: { $0.id == id })
     }
-    /// 当前沉浸式照片在 visiblePhotos 中的位置。
+    /// 当前沉浸式照片在当前查看器顺序中的位置。
     var immersiveIndex: Int {
         guard let id = immersivePhotoID else { return 0 }
-        return visiblePhotos.firstIndex(where: { $0.id == id }) ?? 0
+        return immersivePhotos.firstIndex(where: { $0.id == id }) ?? 0
     }
     /// 滚动锚点 photo ID，持久化到 settings。
     var scrollAnchorPhotoID: String? = nil {
@@ -176,6 +200,21 @@ final class GridViewModel {
     var libraryStatsCacheKey: Int {
         get { photoCache.libraryStatsKey }
         set { photoCache.libraryStatsKey = newValue }
+    }
+    /// Duplicate-review cache. Its lifetime follows `photoDataRevision`, so
+    /// file changes, imports, restores, and metadata updates all refresh it
+    /// through the existing invalidation path.
+    var cachedDuplicateGroups: [[Photo]] {
+        get { photoCache.duplicateGroups }
+        set { photoCache.duplicateGroups = newValue }
+    }
+    var duplicateGroupsCacheKey: Int {
+        get { photoCache.duplicateGroupsKey }
+        set { photoCache.duplicateGroupsKey = newValue }
+    }
+    var duplicateGroupsCacheValid: Bool {
+        get { photoCache.isDuplicateGroupsValid }
+        set { photoCache.isDuplicateGroupsValid = newValue }
     }
     /// visiblePhotos cache。
     var cachedVisiblePhotos: [Photo] {

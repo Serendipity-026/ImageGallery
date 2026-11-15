@@ -9,6 +9,35 @@ import SwiftUI
 import AVFoundation
 
 extension GridViewModel {
+    /// Changes the query for an external command, where the caller expects the
+    /// visible result to be ready as soon as the command returns.
+    func setSearchTextImmediately(_ query: String) {
+        searchText = query
+        searchPresentationTask?.cancel()
+        presentedSearchText = query
+    }
+
+    /// Keeps search input responsive while coalescing expensive result snapshots.
+    func scheduleSearchPresentation() {
+        searchPresentationTask?.cancel()
+
+        let query = searchText
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            presentedSearchText = query
+            return
+        }
+
+        searchPresentationTask = Task { [weak self, query] in
+            do {
+                try await Task.sleep(for: .milliseconds(140))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, let self, self.searchText == query else { return }
+            self.presentedSearchText = query
+        }
+    }
+
     /// Thumbnail size persisted in shared settings.
     var thumbnailSize: CGFloat {
         get { ThumbnailSizingPolicy.clamp(CGFloat(settings.thumbnailSize)) }

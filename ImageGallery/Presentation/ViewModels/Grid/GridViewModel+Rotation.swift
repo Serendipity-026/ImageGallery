@@ -1,0 +1,41 @@
+import Foundation
+
+extension GridViewModel {
+    /// Freeze this command's targets; file work and result-aware history are
+    /// owned by the window's coordinator, shared by every rotation entry point.
+    func rotateSelected(clockwise: Bool) {
+        let ids = selectedPhotosInVisible.map(\.id)
+        guard !ids.isEmpty else {
+            dependencies.actions.enqueueToast(Copy.toastSelectRotateFirst, .info, .normal, nil)
+            return
+        }
+        guard let context = dependencies.state.library.modelContext(),
+              let storage = dependencies.services.photoStorage else { return }
+        if ids.count >= 10 {
+            dependencies.actions.enqueueToast(Copy.toastRotatingProgress(ids.count), .info, .short, nil)
+        }
+        rotationCoordinator.enqueue(
+            photoIDs: ids, clockwise: clockwise, context: context, undoManager: undoManager,
+            storage: storage,
+            didCommit: { [weak self] ids in
+                self?.refreshThumbnails(for: ids)
+                self?.invalidatePhotoData()
+            },
+            didFinish: { [weak self] outcome in
+                guard let self else { return }
+                let succeeded = outcome.rotatedCount
+                let failed = outcome.requestedCount - succeeded
+                let undo = succeeded > 0 ? self.undoManager.undoActionForCurrentEntry() : nil
+                self.dependencies.actions.enqueueToast(
+                    failed == 0 ? Copy.toastRotated(succeeded) : Copy.toastRotationIncomplete(succeeded, failed: failed),
+                    failed == 0 ? .success : .warning,
+                    failed == 0 ? .normal : .long,
+                    undo
+                )
+            },
+            didFailVersionSwitch: { [weak self] in
+                self?.dependencies.actions.enqueueToast(Copy.toastRotationHistoryFailed, .warning, .long, nil)
+            }
+        )
+    }
+}

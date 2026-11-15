@@ -73,6 +73,8 @@ extension GridViewModel {
 
         struct Services {
             let recycleBinService: RecycleBinServiceFactory
+            // Disconnected scenes must not initialize the default library.
+            var photoStorage: PhotoStorage? = nil
 
             static let disconnected = Services(
                 recycleBinService: .disconnected

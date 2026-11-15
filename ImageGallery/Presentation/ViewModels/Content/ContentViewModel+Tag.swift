@@ -62,6 +62,31 @@ extension ContentViewModel {
         grid.showingRenameTagAlert = true
     }
 
+    func mergeTag(_ source: Tag, into destination: Tag) {
+        guard source.id != destination.id, let modelContext else { return }
+        let sourceID = source.id
+        let destinationID = destination.id
+
+        for photo in grid.allPhotos where photo.tags.contains(where: { $0.id == sourceID }) {
+            if !photo.tags.contains(where: { $0.id == destinationID }) {
+                photo.tags.append(destination)
+            }
+            photo.tags.removeAll { $0.id == sourceID }
+        }
+        modelContext.delete(source)
+        let saved = modelContext.saveWithLog(onError: { [weak self] error in
+            self?.present(GalleryError.tagOperationFailed(operation: .merge, underlying: error))
+        })
+        guard saved else { return }
+
+        grid.allTags.removeAll { $0.id == sourceID }
+        if sidebarSelection == .tag(sourceID) {
+            sidebarSelection = .tag(destinationID)
+        }
+        grid.invalidatePhotoData()
+        Logger.app.info("mergeTag \(sourceID.uuidString, privacy: .public) into \(destinationID.uuidString, privacy: .public)")
+    }
+
     func confirmRenameTag() {
         let trimmed = grid.renameTagName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let id = grid.renameTagID else { return }

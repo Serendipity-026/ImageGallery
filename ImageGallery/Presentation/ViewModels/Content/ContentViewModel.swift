@@ -32,7 +32,11 @@ final class ContentViewModel {
     @ObservationIgnored let photoStorage: PhotoStorage
 
     /// SwiftData context injected at init when available, and refreshed by the view task.
-    @ObservationIgnored var modelContext: ModelContext? = nil
+    @ObservationIgnored var modelContext: ModelContext? = nil {
+        didSet { observeLibraryMutations() }
+    }
+    @ObservationIgnored private var mutationObservation: LibraryMutationPublication.Token?
+    @ObservationIgnored private weak var observedMutationContext: ModelContext?
 
     /// 跨子模型共享 undo manager (grid + importVM + core 都能用)
     var undoManager: ImageGalleryUndoManager
@@ -166,5 +170,27 @@ final class ContentViewModel {
         self.importVM = ownedModels.importModel
 
         self.configureSubmodelCollaboration()
+        self.observeLibraryMutations()
+    }
+
+    private func observeLibraryMutations() {
+        guard let context = modelContext else {
+            mutationObservation = nil; observedMutationContext = nil
+            return
+        }
+        guard observedMutationContext !== context || mutationObservation == nil else { return }
+        if observedMutationContext?.container !== context.container {
+            grid.removalTombstones.reset()
+        }
+        observedMutationContext = context
+        mutationObservation = LibraryMutationPublication.observe(context, didPurge: { [weak self, weak context] purge in
+            guard let self, let context, self.modelContext === context else { return }
+            self.undoManager.invalidateHistory(for: purge.photoIDs)
+            self.grid.reconcilePermanentRemoval(purge)
+        }) { [weak self, weak context] in
+            guard let self, let context, self.modelContext === context else { return }
+            self.grid.refreshRelationSnapshots()
+            self.grid.invalidatePhotoData()
+        }
     }
 }
