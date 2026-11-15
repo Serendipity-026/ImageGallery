@@ -7,13 +7,19 @@ struct HighlightedText: View {
     let text: String
     let query: String
 
+    @ViewBuilder
     var body: some View {
-        Text(attributedString)
+        // The list uses this view for every visible row. Most browsing happens
+        // without an active query, where allocating an AttributedString gives
+        // no visual benefit and adds churn while the table scrolls.
+        if query.isEmpty {
+            Text(text)
+        } else {
+            Text(attributedString)
+        }
     }
 
     private var attributedString: AttributedString {
-        guard !query.isEmpty else { return AttributedString(text) }
-
         var attrStr = AttributedString(text)
         let lowerText = text.lowercased()
         let lowerQuery = query.lowercased()

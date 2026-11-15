@@ -15,7 +15,6 @@ extension Copy {
     // MARK: - 视图模式
     static let viewModeGridFull = String(localized: "viewModeGridFull", defaultValue: "缩略图视图")
     static let viewModeListFull = String(localized: "viewModeListFull", defaultValue: "列表视图")
-    static let viewModeTimelineFull = String(localized: "viewModeTimelineFull", defaultValue: "时间线视图")
 
     // MARK: - 应用菜单
     static let previousPhoto = String(localized: "previousPhoto", defaultValue: "上一张")

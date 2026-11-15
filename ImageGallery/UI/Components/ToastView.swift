@@ -44,6 +44,20 @@ struct ToastView: View {
             @unknown default: return .accentColor
             }
         }
+
+        /// Errors need a small surface-level distinction in addition to a
+        /// red symbol. On a visually dense photo canvas, color on the icon
+        /// alone is too easy to miss; information and success remain quiet.
+        var feedbackSurfaceTone: FeedbackSurfaceTone {
+            switch self {
+            case .error:
+                return .critical
+            case .info, .success, .warning:
+                return .neutral
+            @unknown default:
+                return .critical
+            }
+        }
     }
 
     let message: String
@@ -58,19 +72,91 @@ struct ToastView: View {
     /// A non-destructive follow-up action for the completed operation.
     let action: ToastAction?
 
-    @Environment(\.colorScheme) private var colorScheme
+    private var isDismissible: Bool {
+        OperationFeedbackPolicy.isDismissible(
+            type: type,
+            hasUndoAction: undoAction != nil,
+            hasFollowUpAction: action != nil
+        )
+    }
 
     var body: some View {
+        Group {
+            if action != nil || undoAction != nil {
+                ViewThatFits(in: .horizontal) {
+                    compactContent
+                        // A long result should choose the stacked treatment
+                        // instead of squeezing the message into an
+                        // unreadably narrow column beside two actions.
+                        .fixedSize(horizontal: true, vertical: false)
+                    stackedContent
+                }
+            } else {
+                compactContent
+            }
+        }
+        .padding(.horizontal, Spacing.lg)
+        // Toast uses a compact vertical inset distinct from general spacing tokens.
+        .padding(.vertical, 10)
+        .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth, alignment: .leading)
+        .feedbackSurface(tone: type.feedbackSurfaceTone)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(message)
+        .accessibilityAddTraits((undoAction != nil || action != nil) ? .updatesFrequently : [])
+        .onAppear {
+            AccessibilityAnnouncement.post(
+                message,
+                priority: OperationFeedbackPolicy.announcementPriority(for: type)
+            )
+        }
+        // Dismiss scheduling is owned by ContentViewModel.scheduleDismiss.
+    }
+
+    private var compactContent: some View {
         HStack(spacing: Spacing.sm) {
             // Hierarchical rendering gives SF Symbols layered tint while preserving the toast type color.
             Image(systemName: type.icon)
                 .font(Typography.callout)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(type.tint)
-            Text(message)
-                .font(Typography.callout)
-                .foregroundStyle(.primary)
-                .lineLimit(2)
+            messageText
+            actionControls
+            dismissControl
+        }
+    }
+
+    private var stackedContent: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                Image(systemName: type.icon)
+                    .font(Typography.callout)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(type.tint)
+                messageText
+                Spacer(minLength: 0)
+                dismissControl
+            }
+            if action != nil || undoAction != nil {
+                actionControls
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    private var messageText: some View {
+        Text(message)
+            .font(Typography.callout)
+            .foregroundStyle(.primary)
+            .lineLimit(2)
+            // Feedback lives above content, so a long localized error must
+            // wrap within the shared readable measure instead of widening
+            // the floating surface beyond the current window.
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
+    }
+
+    private var actionControls: some View {
+        HStack(spacing: Spacing.sm) {
             if let action {
                 Button {
                     action.handler()
@@ -79,8 +165,12 @@ struct ToastView: View {
                     Text(action.title)
                         .font(Typography.callout.weight(.semibold))
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                // A result's safe next step is an action, not a text link.
+                // Use the same compact bordered treatment as the import and
+                // storage-feedback surfaces so its hit target and hierarchy
+                // remain clear on visually busy photo content.
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .accessibilityIdentifier(action.accessibilityIdentifier)
             }
             if let undoAction {
@@ -91,8 +181,8 @@ struct ToastView: View {
                     Text(Copy.undo)
                         .font(Typography.callout.weight(.semibold))
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .help(Copy.toastUndoHelp)
                 // Undo button exposes a stable action label because toast messages come from many workflows.
                 .accessibilityIdentifier("toastUndoAction")
@@ -100,29 +190,24 @@ struct ToastView: View {
                 .accessibilityHint(Copy.a11yToastUndoButtonHint)
             }
         }
-        .padding(.horizontal, Spacing.lg)
-        // Toast uses a compact vertical inset distinct from general spacing tokens.
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.popover))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.popover)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: BorderWidth.hairline)
-        )
-        // Elevation token carries the light/dark shadow values.
-        .shadow(
-            color: Elevation.toast(for: colorScheme).color,
-            radius: Elevation.toast(for: colorScheme).radius,
-            y: Elevation.toast(for: colorScheme).y
-        )
-        .fixedSize()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(message)
-        .accessibilityAddTraits((undoAction != nil || action != nil) ? .updatesFrequently : [])
-        .onAppear {
-            AccessibilityAnnouncement.post(message, priority: .high)
+    }
+
+    @ViewBuilder
+    private var dismissControl: some View {
+        if isDismissible {
+            Button(action: onDismiss) {
+                Image(systemName: IconNames.xmark)
+                    .font(Typography.caption.weight(.semibold))
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help(Copy.toastCloseHelp)
+            .accessibilityIdentifier("toastDismiss")
+            .accessibilityLabel(Copy.toastCloseHelp)
         }
-        // Dismiss scheduling is owned by ContentViewModel.scheduleDismiss.
-    }  // closes var body
+    }
 
 }
 #Preview {

@@ -11,10 +11,6 @@ struct LibraryToolbar: ToolbarContent {
 
     let folders: [Folder]
     let tags: [Tag]
-    let selectedCount: Int
-    let isSelectionFavorited: Bool
-    let isInDuplicatesMode: Bool
-    let actions: NativePhotosToolbarActions
     @Binding var searchText: String
     @Binding var isSearchFocused: Bool
     let onSearchSubmit: () -> Void
@@ -30,10 +26,6 @@ struct LibraryToolbar: ToolbarContent {
             showingFilter: $showingFilter,
             folders: folders,
             tags: tags,
-            selectedCount: selectedCount,
-            isSelectionFavorited: isSelectionFavorited,
-            isInDuplicatesMode: isInDuplicatesMode,
-            actions: actions,
             searchText: $searchText,
             isSearchFocused: $isSearchFocused,
             onSearchSubmit: onSearchSubmit,

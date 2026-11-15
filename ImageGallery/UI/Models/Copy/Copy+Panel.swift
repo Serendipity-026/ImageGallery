@@ -18,6 +18,7 @@ extension Copy {
     static let deletePhotoConfirm = String(localized: "deletePhotoConfirm", defaultValue: "图片将从图库中移除，文件也会被永久删除。")
     static let emptyRecycleBinConfirm = String(localized: "emptyRecycleBinConfirm", defaultValue: "最近删除中的所有照片将被永久删除，无法恢复。")
     static let emptyRecycleBinConfirmTitle = String(localized: "emptyRecycleBinConfirmTitle", defaultValue: "确定要永久删除所有照片吗？")
+    static let permanentlyDeleteWarning = String(localized: "permanentlyDeleteWarning", defaultValue: "所选照片将被永久删除，无法恢复。")
     static func recycleBinCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recycleBinCount", defaultValue: "最近删除中有 %lld 张"), count) }
 
     // MARK: - 状态栏
@@ -29,7 +30,6 @@ extension Copy {
     // MARK: - 设置面板
     static let viewModeGrid = String(localized: "viewModeGrid", defaultValue: "网格")
     static let viewModeList = String(localized: "viewModeList", defaultValue: "列表")
-    static let viewModeTimeline = String(localized: "viewModeTimeline", defaultValue: "时间线")
     static let recycleBinSubtitle = String(localized: "recycleBinSubtitle", defaultValue: "删除的图片会先进入最近删除，超过下面设置的天数后会被自动永久删除。")
     static func thumbnailSizeLabel(_ size: Int) -> String { String.localizedStringWithFormat(String(localized: "thumbnailSizeLabel", defaultValue: "%lld"), size) }
     // MARK: - 大图 Inspector 面板

@@ -9,7 +9,7 @@ import SwiftUI
 
 struct GeneralSettingsView: View {
     @Bindable var settings: UserSettings
-    let onResetAll: () -> Void
+    let onRequestResetAll: () -> Void
 
     var body: some View {
         SettingsPane {
@@ -33,6 +33,7 @@ struct GeneralSettingsView: View {
 
                 SettingsRow(
                     title: Copy.settingsAppearanceLabel,
+                    description: Copy.settingsAppearanceSubtitle,
                     showsDivider: false
                 ) {
                     Picker("", selection: $settings.appAppearanceMode) {
@@ -68,6 +69,7 @@ struct GeneralSettingsView: View {
 
                 SettingsRow(
                     title: Copy.settingsDefaultSortTitle,
+                    description: Copy.settingsDefaultSortSubtitle,
                     showsDivider: false
                 ) {
                     Picker("", selection: $settings.sortOption) {
@@ -83,17 +85,22 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            SettingsFooterActionRow(
-                title: Copy.settingsResetAllLabel,
-                description: Copy.settingsResetConfirmMessage
-            ) {
-                // This resets preferences only. Reserve destructive red for
-                // actions that remove photos or user data; confirmation stays
-                // in the alert below.
-                Button(Copy.settingsResetAll, action: onResetAll)
-                    .settingsSecondaryActionStyle()
-                    .accessibilityIdentifier("settingsResetAllButton")
-                    .help(Copy.settingsResetAllTooltip)
+            SettingsGroup(title: Copy.settingsCategoryRecovery) {
+                SettingsFooterActionRow(
+                    title: Copy.settingsResetAllLabel,
+                    description: Copy.settingsResetConfirmMessage
+                ) {
+                    // This resets preferences only. Reserve destructive red for
+                    // actions that remove photos or user data; confirmation stays
+                    // in the alert below.
+                    SettingsActionButton(
+                        Copy.settingsResetAll,
+                        emphasis: .secondary,
+                        action: onRequestResetAll
+                    )
+                        .accessibilityIdentifier("settingsResetAllButton")
+                        .help(Copy.settingsResetAllTooltip)
+                }
             }
         }
     }

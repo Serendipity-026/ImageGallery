@@ -8,6 +8,10 @@
 import Foundation
 
 extension Copy {
+    static let libraryInUseTitle = String(localized: "libraryInUseTitle", defaultValue: "图库正在使用中")
+    static let libraryInUseMessage = String(localized: "libraryInUseMessage", defaultValue: "另一个 ImageGallery 进程正在使用此图库。请先退出另一个实例，再重试。当前图库未被修改。")
+    static let libraryLockFailedTitle = String(localized: "libraryLockFailedTitle", defaultValue: "无法取得图库访问权限")
+    static let libraryLockFailedMessage = String(localized: "libraryLockFailedMessage", defaultValue: "无法安全锁定图库。请检查数据目录的权限，然后重试。当前图库未被修改。")
     // MARK: - ModelContainer 启动失败
     /// ModelContainer.init 失败时显示的全屏错误页文案
     static let databaseInitFailed = String(localized: "databaseInitFailed", defaultValue: "图库无法启动")
@@ -62,6 +66,19 @@ extension Copy {
     static let settingsResetConfirmTitle = String(localized: "settingsResetConfirmTitle", defaultValue: "恢复全部为默认？")
     static let settingsResetConfirmMessage = String(localized: "settingsResetConfirmMessage", defaultValue: "这将清空你所有的偏好设置（默认排序、视图模式、缩略图大小、外观模式等）。")
     static let settingsResetConfirmAction = String(localized: "settingsResetConfirmAction", defaultValue: "恢复默认")
+    static let settingsResetAllComplete = String(localized: "settingsResetAllComplete", defaultValue: "已恢复全部偏好设置")
+    static let settingsResetViewingLabel = String(localized: "settingsResetViewingLabel", defaultValue: "查看设置")
+    static let settingsResetViewingDescription = String(localized: "settingsResetViewingDescription", defaultValue: "恢复缩略图、显示、缓存和胶片带偏好；不会影响照片或图库。")
+    static let settingsResetViewingAction = String(localized: "settingsResetViewingAction", defaultValue: "恢复查看设置")
+    static let settingsResetViewingConfirmTitle = String(localized: "settingsResetViewingConfirmTitle", defaultValue: "恢复查看设置为默认？")
+    static let settingsResetViewingConfirmMessage = String(localized: "settingsResetViewingConfirmMessage", defaultValue: "这将恢复缩略图、显示、缓存和胶片带偏好。不会影响照片、图库数据库、备份或回收站。")
+    static let settingsResetViewingComplete = String(localized: "settingsResetViewingComplete", defaultValue: "已恢复查看设置")
+    static let settingsResetLibraryLabel = String(localized: "settingsResetLibraryLabel", defaultValue: "图库偏好")
+    static let settingsResetLibraryDescription = String(localized: "settingsResetLibraryDescription", defaultValue: "恢复导入位置及图库行为偏好；不会影响照片、数据库、备份或回收站。")
+    static let settingsResetLibraryAction = String(localized: "settingsResetLibraryAction", defaultValue: "恢复图库偏好")
+    static let settingsResetLibraryConfirmTitle = String(localized: "settingsResetLibraryConfirmTitle", defaultValue: "恢复图库偏好为默认？")
+    static let settingsResetLibraryConfirmMessage = String(localized: "settingsResetLibraryConfirmMessage", defaultValue: "这将清除默认导入文件夹，并恢复导入与图库行为偏好。不会影响照片、图库数据库、备份或回收站。")
+    static let settingsResetLibraryComplete = String(localized: "settingsResetLibraryComplete", defaultValue: "已恢复图库偏好")
     static let settingsHelpLabel = String(localized: "settingsHelpLabel", defaultValue: "帮助")
     static let settingsHelpTooltip = String(localized: "settingsHelpTooltip", defaultValue: "使用帮助")
     // SettingsView — picker/slider label

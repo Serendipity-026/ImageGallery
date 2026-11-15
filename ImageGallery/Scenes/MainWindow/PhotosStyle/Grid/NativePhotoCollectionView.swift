@@ -200,6 +200,17 @@ final class NativePhotoCollectionView: NSCollectionView {
     }
 
     override func keyDown(with event: NSEvent) {
+        // Return and Space open the current photo in every browsing
+        // presentation. Keep modifier variants available to the responder
+        // chain for commands.
+        if NativePhotoGridKeyboardActivationPolicy.shouldOpen(
+            keyCode: event.keyCode,
+            modifiers: event.modifierFlags
+        ),
+           let indexPath = selectionIndexPaths.first {
+            onDoubleClick?(indexPath)
+            return
+        }
         let navigationKeyCodes: Set<UInt16> = [115, 116, 119, 121, 123, 124, 125, 126]
         let isNavigation = navigationKeyCodes.contains(event.keyCode)
         super.keyDown(with: event)
@@ -224,6 +235,17 @@ final class NativePhotoCollectionView: NSCollectionView {
             onKeyboardFocusChanged?(nil)
         }
         return resigned
+    }
+}
+
+/// Keeps native key-code handling small and testable while leaving the
+/// collection view responsible only for responder-chain dispatch.
+nonisolated enum NativePhotoGridKeyboardActivationPolicy {
+    static func shouldOpen(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+        let isPlainActivation = modifiers
+            .intersection(.deviceIndependentFlagsMask)
+            .isEmpty
+        return isPlainActivation && (keyCode == 36 || keyCode == 49)
     }
 }
 

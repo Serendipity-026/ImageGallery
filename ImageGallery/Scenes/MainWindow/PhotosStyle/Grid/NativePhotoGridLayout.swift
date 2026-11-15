@@ -5,6 +5,12 @@ import AppKit
 /// width changes resize the cells inside that count instead of allowing the
 /// flow layout to drop or add a whole column at any threshold.
 nonisolated enum NativePhotoGridMetrics {
+    /// A preserved column count may be correct while the sidebar animates,
+    /// but it must not turn a grid into one enormous cell after a user grows
+    /// the window. This leaves a little visual breathing room before a
+    /// re-balance and then returns to the selected density.
+    static let maximumPreferredCellExpansion: CGFloat = 1.25
+
     /// Returns the resize-only emergency floor that preserves the target
     /// column count across the entire supported sidebar-width range.
     ///
@@ -346,6 +352,42 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
 
     @discardableResult
     func updateItemSize(forViewportWidth viewportWidth: CGFloat) -> Bool {
+        // AppKit may briefly report a near-zero clip-view width while a
+        // NavigationSplitView rebuilds (for example, after an appearance
+        // change). Resolving the persistent column policy at that instant
+        // would lock a normal library into one oversized column. A supported
+        // detail pane is at least 500 pt wide, so wait for one intended cell
+        // plus the grid insets before establishing the initial column count.
+        let initialResolutionWidth = preferredCellWidth + sectionInset.left + sectionInset.right
+        guard policy.columnCount != nil || viewportWidth >= initialResolutionWidth else {
+            return false
+        }
+
+        // Column stability is useful for small sidebar-width changes, but a
+        // one-column layout chosen in a compact window must be allowed to
+        // recover when that same window is enlarged. Otherwise the retained
+        // count stretches a 240 pt thumbnail across most of the screen. Only
+        // re-balance after a material expansion, keeping ordinary resize and
+        // sidebar transitions visually calm.
+        if let columnCount = policy.columnCount {
+            let fittedWidth = fittedCellWidth(
+                for: columnCount,
+                viewportWidth: viewportWidth,
+                spacing: minimumInteritemSpacing
+            )
+            // Preserve the column count through ordinary sidebar movement,
+            // but do not preserve it past either visual extreme. The upper
+            // bound avoids a single oversized photo after enlargement; the
+            // lower bound uses the resize-safe width calculated for the
+            // supported sidebar range, so shrinking a previously very wide
+            // window cannot leave a row of thumbnail-sized slivers.
+            if fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion
+                || fittedWidth < minimumCellWidth {
+                policy.reset()
+                layoutState?.columnCount = nil
+            }
+        }
+
         guard let resolved = policy.resolve(
             availableWidth: viewportWidth,
             preferredCellWidth: preferredCellWidth,
@@ -360,6 +402,16 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         guard itemSize != newSize else { return false }
         itemSize = newSize
         return true
+    }
+
+    private func fittedCellWidth(
+        for columnCount: Int,
+        viewportWidth: CGFloat,
+        spacing: CGFloat
+    ) -> CGFloat {
+        let usableWidth = viewportWidth - sectionInset.left - sectionInset.right
+        guard columnCount > 0, usableWidth > 0 else { return 0 }
+        return (usableWidth - CGFloat(columnCount - 1) * spacing) / CGFloat(columnCount)
     }
 }
 

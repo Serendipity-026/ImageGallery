@@ -20,25 +20,45 @@ struct PhotosMainWindowView: View {
     @State private var showingFilter = false
     @State private var isViewerInspectorPresented = false
     @State private var isBatchInspectorPresented = false
+    @State private var isBatchInspectorDrawerPresented: Bool?
+    @State private var availableWorkspaceWidth: CGFloat = .zero
     @State private var isViewerSidebarPresented = false
+    @AppStorage(UserDefaultsKeys.viewerFilmstripVisible) private var isViewerFilmstripVisible = true
+    /// Makes custom AppKit accessibility preferences observable to SwiftUI
+    /// presentation modes as soon as macOS changes them.
+    @State private var accessibilityDisplayPreferencesRevision = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // The revision is intentionally read here so grid/list children
+        // recompute their contrast and motion tokens after the AppDelegate
+        // receives macOS's accessibility display preference notification.
+        let _ = accessibilityDisplayPreferencesRevision
+
         toolbarRoutedContent
-        .onChange(of: model.grid.searchText) { _, _ in
-            model.grid.clearSelectionOnFilterChange()
+        // The result snapshot is intentionally delayed while the user types.
+        // Keep selection stable for that same interval, then retain only the
+        // photos that remain in the newly presented result.
+        .onChange(of: model.grid.presentedSearchText) { _, _ in
+            model.grid.reconcileSelectionToVisiblePhotos()
+            model.grid.reconcileBrowsingAnchorToVisiblePhotos()
         }
         .onChange(of: model.filterState) { _, _ in
-            model.grid.clearSelectionOnFilterChange()
+            model.grid.reconcileSelectionToVisiblePhotos()
+            model.grid.reconcileBrowsingAnchorToVisiblePhotos()
         }
         .onChange(of: model.grid.selection.selectedIDs) { _, selectedIDs in
             if selectedIDs.count < 2 {
                 isBatchInspectorPresented = false
+                isBatchInspectorDrawerPresented = nil
             }
         }
         .onChange(of: photoDetailCommands.openBatchInspector) { _, _ in
             guard model.grid.selectedPhotosInVisible.count > 1 else { return }
             isBatchInspectorPresented = true
+        }
+        .onChange(of: isBatchInspectorPresented) { _, _ in
+            synchronizeBatchInspectorPresentation()
         }
         // Import results belong to the collection context in which the import
         // completed. Do not carry a bottom banner into another sidebar page,
@@ -50,14 +70,19 @@ struct PhotosMainWindowView: View {
         .onChange(of: mode.contentMode) { _, contentMode in
             if contentMode != .library {
                 isBatchInspectorPresented = false
+                isBatchInspectorDrawerPresented = nil
                 dismissImportSessionBanner()
             }
         }
-        .overlay(alignment: .top) {
-            toastOverlay
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: .imageGalleryAccessibilityDisplayPreferencesDidChange
+            )
+        ) { _ in
+            accessibilityDisplayPreferencesRevision &+= 1
         }
-        .overlay(alignment: .bottom) {
-            importSessionOverlay
+        .overlay {
+            feedbackOverlay
         }
         .overlay(alignment: .bottomTrailing) {
             if AppRuntimeEnvironment.isUITesting() {
@@ -109,10 +134,29 @@ struct PhotosMainWindowView: View {
             mainSplitView
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if isBatchInspectorPresented, mode.contentMode == .library {
+            if shouldUseBatchInspectorDrawer {
                 batchInspectorDrawer
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
+        }
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { updateAvailableWorkspaceWidth(proxy.size.width) }
+                    .onChange(of: proxy.size.width) { _, width in
+                        updateAvailableWorkspaceWidth(width)
+                    }
+            }
+        }
+        .background {
+            PhotoInfoInspectorPanelHost(
+                isPresented: shouldPresentFloatingBatchInspector,
+                configuration: .batch,
+                content: { batchInspectorContent(showsHeader: false) },
+                onDismiss: { isBatchInspectorPresented = false }
+            )
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
         }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
@@ -120,25 +164,23 @@ struct PhotosMainWindowView: View {
         )
     }
 
-    /// Batch edits use the same space-reserving drawer treatment as Viewer
-    /// details. The Library grid remains visible and interactive in its own
-    /// remaining column instead of sitting beneath a separate utility window.
+    /// Batch edits use the same edge-attached inspector treatment as Viewer
+    /// details. Keeping it flush with the window's trailing edge lets the
+    /// system material and divider establish hierarchy without introducing a
+    /// second floating-card language beside the Library grid.
     private var batchInspectorDrawer: some View {
-        batchInspectorContent
+        batchInspectorContent(showsHeader: true)
             .frame(
                 minWidth: PhotoInfoInspectorMetrics.minimumWidth,
                 idealWidth: PhotoInfoInspectorMetrics.idealWidth,
                 maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
                 maxHeight: .infinity
             )
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+            .background(.regularMaterial)
+            .overlay(alignment: .leading) {
+                Divider()
             }
-            .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
-            .padding(Spacing.md)
-            .frame(width: PhotoInfoInspectorMetrics.idealWidth + Spacing.xl)
+            .frame(width: PhotoInfoInspectorMetrics.idealWidth)
             .frame(maxHeight: .infinity)
     }
 
@@ -146,32 +188,25 @@ struct PhotosMainWindowView: View {
     private var routedToolbar: some ToolbarContent {
         switch mode.toolbarMode {
         case .library:
-            LibraryToolbar(
-                thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
-                sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
-                viewMode: Binding(get: { model.viewMode }, set: { model.viewMode = $0 }),
-                filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
-                showingFilter: $showingFilter,
-                folders: folders,
-                tags: tags,
-                selectedCount: model.grid.selection.selectedIDs.count,
-                isSelectionFavorited: {
-                    let selected = model.grid.selectedPhotosInVisible
-                    return !selected.isEmpty && selected.allSatisfy(\.isFavoriteComputed)
-                }(),
-                isInDuplicatesMode: model.grid.filterDuplicates,
-                actions: .make(for: model, showSelectionInfo: {
-                    guard BatchInfoPresentationPolicy.isAvailable(
-                        forSelectionCount: model.grid.selectedPhotosInVisible.count
-                    ) else { return }
-                    isBatchInspectorPresented = true
-                }),
-                searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
-                isSearchFocused: $isSearchFocused,
-                onSearchSubmit: { model.grid.recordRecentSearch(model.grid.searchText) },
-                zoomIn: { model.grid.zoomIn() },
-                zoomOut: { model.grid.zoomOut() }
-            )
+            if !usesContextWorkspaceToolbar {
+                LibraryToolbar(
+                    thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
+                    sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
+                    viewMode: Binding(get: { model.viewMode }, set: { model.viewMode = $0 }),
+                    filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
+                    showingFilter: $showingFilter,
+                    folders: folders,
+                    tags: tags,
+                    searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
+                    isSearchFocused: $isSearchFocused,
+                    onSearchSubmit: {
+                        model.grid.setSearchTextImmediately(model.grid.searchText)
+                        model.grid.recordRecentSearch(model.grid.searchText)
+                    },
+                    zoomIn: { model.grid.zoomIn() },
+                    zoomOut: { model.grid.zoomOut() }
+                )
+            }
         case .viewer:
             let photo = model.grid.immersivePhoto
             ViewerToolbar(
@@ -189,16 +224,23 @@ struct PhotosMainWindowView: View {
                     addToAlbum: addCurrentTriagePhoto(to:)
                 ),
                 context: ViewerToolbarContext(
-                    dateText: photo.map { model.grid.captureDate(for: $0).formatted(date: .abbreviated, time: .omitted) } ?? "—",
-                    position: model.grid.immersiveIndex + 1,
-                    total: model.grid.visiblePhotos.count,
                     isFavorite: photo?.isFavoriteComputed ?? false,
                     rating: photo?.rating ?? 0,
-                    isInspectorPresented: isViewerInspectorPresented
+                    isInspectorPresented: isViewerInspectorPresented,
+                    isFilmstripVisible: isViewerFilmstripVisible
                 ),
                 isEnabled: photo != nil,
                 albums: folders,
                 isTriageSession: model.sidebarSelection == .unfiled
+            )
+        case .recycleBinViewer:
+            RecycleBinViewerToolbar(
+                actions: RecycleBinViewerToolbarActions(
+                    dismiss: { model.grid.exitImmersive() },
+                    restore: { model.grid.restoreSelectedFromTrash() },
+                    requestPermanentDelete: { model.grid.requestPermanentDeleteSelected() }
+                ),
+                isEnabled: model.grid.immersivePhoto?.isInTrash == true
             )
         case .recycleBin:
             RecycleBinToolbar(
@@ -206,16 +248,38 @@ struct PhotosMainWindowView: View {
                 trashedCount: model.grid.trashedCount,
                 actions: RecycleBinToolbarActions(
                     restoreSelected: { model.grid.restoreSelectedFromTrash() },
-                    permanentlyDeleteSelected: {
-                        Task { @MainActor in await model.grid.permanentDeleteSelected() }
-                    },
+                    requestPermanentDeleteSelected: { model.grid.requestPermanentDeleteSelected() },
                     requestEmptyTrash: { model.grid.showingEmptyTrashConfirm = true }
                 )
             )
         }
     }
 
-    private var toastOverlay: some View {
+    /// Album, tag, and duplicate-review destinations own their search and
+    /// actions in the content header. Leaving the photo-browser toolbar in
+    /// place there created two searches with different scopes and exposed
+    /// filters, view modes, and sorting that did not describe the page.
+    private var usesContextWorkspaceToolbar: Bool {
+        switch model.sidebarSelection {
+        case .albums, .tags, .duplicates:
+            true
+        default:
+            false
+        }
+    }
+
+    private var feedbackOverlay: some View {
+        VStack(spacing: 0) {
+            statusFeedback
+            Spacer(minLength: 0)
+            importSessionFeedback
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.vertical, Spacing.lg)
+    }
+
+    @ViewBuilder
+    private var statusFeedback: some View {
         VStack(spacing: Spacing.sm) {
             // Persistent storage failures take precedence over transient toasts.
             if let storageError = model.storageErrorMessage {
@@ -238,7 +302,8 @@ struct PhotosMainWindowView: View {
                 .transition(MotionTransitions.topStatus)
             }
         }
-        .padding(.top, Spacing.md)
+        .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth)
+        .frame(maxWidth: .infinity)
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: model.storageErrorMessage
@@ -250,23 +315,87 @@ struct PhotosMainWindowView: View {
     }
 
     @ViewBuilder
-    private var importSessionOverlay: some View {
-        if mode.contentMode == .library {
-            if let progress = model.importVM.importProgress {
-                ImportProgressBanner(
-                    progress: progress,
-                    onCancel: { model.importVM.cancelImport() }
-                )
-                .padding(.bottom, Spacing.lg)
+    private var importSessionFeedback: some View {
+        Group {
+            if mode.contentMode == .library {
+                if let progress = model.importVM.importProgress {
+                    ImportProgressBanner(
+                        progress: progress,
+                        onCancel: { model.importVM.cancelImport() }
+                    )
+                    .transition(MotionTransitions.bottomStatus)
+                } else if let report = model.importVM.lastImportReport, report.failedCount > 0 {
+                    ImportSessionBanner(
+                        report: report,
+                        onContinueOrganizing: report.importedCount > 0
+                            ? { model.sidebarSelection = .unfiled }
+                            : nil,
+                        onDismiss: dismissImportSessionBanner
+                    )
+                    .transition(MotionTransitions.bottomStatus)
+                }
             }
         }
+        .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth)
+        .frame(maxWidth: .infinity)
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: model.importVM.importProgress != nil
+        )
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: model.importVM.lastImportReport?.id
+        )
     }
 
     private func dismissImportSessionBanner() {
         model.importVM.lastImportReport = nil
     }
 
-    private var batchInspectorContent: some View {
+    private var shouldUseBatchInspectorDrawer: Bool {
+        guard isBatchInspectorPresented, mode.contentMode == .library else { return false }
+        if let isBatchInspectorDrawerPresented {
+            return isBatchInspectorDrawerPresented
+        }
+        return LibraryInspectorPresentationPolicy.shouldShowDrawer(
+            availableWidth: availableWorkspaceWidth,
+            isRequested: true
+        )
+    }
+
+    private var shouldPresentFloatingBatchInspector: Bool {
+        isBatchInspectorPresented && mode.contentMode == .library && !shouldUseBatchInspectorDrawer
+    }
+
+    private func updateAvailableWorkspaceWidth(_ width: CGFloat) {
+        // Ignore sub-point resize noise. Without this guard a live window drag
+        // repeatedly asks SwiftUI to reconsider an unchanged inspector route,
+        // which can make the canvas feel less settled at the breakpoint.
+        guard width.isFinite, width > 0,
+              abs(availableWorkspaceWidth - width) >= 0.5 else { return }
+        availableWorkspaceWidth = width
+        synchronizeBatchInspectorPresentation()
+    }
+
+    private func synchronizeBatchInspectorPresentation() {
+        guard isBatchInspectorPresented, mode.contentMode == .library else {
+            isBatchInspectorDrawerPresented = nil
+            return
+        }
+        // GeometryReader may momentarily report zero while the split view is
+        // being installed. Preserve the previous route until a real width is
+        // available, preventing a spurious panel hop during window setup.
+        guard availableWorkspaceWidth > 0 else { return }
+        let shouldUseDrawer = LibraryInspectorPresentationPolicy.shouldShowDrawer(
+            availableWidth: availableWorkspaceWidth,
+            isRequested: true,
+            isCurrentlyShown: isBatchInspectorDrawerPresented
+        )
+        guard isBatchInspectorDrawerPresented != shouldUseDrawer else { return }
+        isBatchInspectorDrawerPresented = shouldUseDrawer
+    }
+
+    private func batchInspectorContent(showsHeader: Bool) -> some View {
         BatchPhotoInfoInspectorView(
             photos: model.grid.selectedPhotosInVisible,
             metadataByPhotoID: model.grid.metadataByPhotoID,
@@ -283,6 +412,7 @@ struct PhotosMainWindowView: View {
             onSetAlbumMembership: { album, shouldContain in
                 model.grid.batchSetAlbumMembership(album, shouldBelong: shouldContain)
             },
+            showsHeader: showsHeader,
             onClose: { isBatchInspectorPresented = false }
         )
     }
@@ -314,4 +444,31 @@ struct PhotosMainWindowView: View {
         }
     }
 
+}
+
+/// Preserves the Library's collection canvas when batch details are opened in
+/// a compact main window. The drawer uses the same 320pt readable measure as
+/// the Viewer inspector, but yields before the Library's 500pt detail area is
+/// compressed below its own minimum.
+nonisolated enum LibraryInspectorPresentationPolicy {
+    static let drawerCollapseWidth = LayoutMetrics.mainContentMinWidth + PhotoInfoInspectorMetrics.idealWidth
+    static let presentationHysteresis: CGFloat = 24
+
+    static func shouldShowDrawer(
+        availableWidth: CGFloat,
+        isRequested: Bool,
+        isCurrentlyShown: Bool? = nil
+    ) -> Bool {
+        guard isRequested, !availableWidth.isNaN else { return false }
+        let threshold: CGFloat
+        switch isCurrentlyShown {
+        case true:
+            threshold = drawerCollapseWidth - presentationHysteresis
+        case false:
+            threshold = drawerCollapseWidth + presentationHysteresis
+        case nil:
+            threshold = drawerCollapseWidth
+        }
+        return availableWidth >= threshold
+    }
 }

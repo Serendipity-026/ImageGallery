@@ -20,8 +20,12 @@ struct PhotoBottomCounterView: View {
         HStack(spacing: Spacing.xs) {
             Text("\(currentIndex + 1) / \(total)")
                 .font(Typography.chromeIndex)
-                .foregroundStyle(.white)
-                .contentTransition(.numericText())
+                .foregroundStyle(.primary)
+                // A numeric roll is useful position feedback in the default
+                // presentation, but remains motion. Disable the transition
+                // itself (rather than only its surrounding animation) when
+                // the system requests reduced motion.
+                .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(
                     Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
                     value: currentIndex
@@ -29,12 +33,19 @@ struct PhotoBottomCounterView: View {
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
-        .background(.thinMaterial, in: Capsule())
+        .viewerChromeCapsuleSurface()
         .opacity(isVisible ? 1 : 0)
+        .accessibilityHidden(!isVisible)
+        .accessibilityLabel(
+            Copy.a11yViewerCurrentPosition(current: currentIndex + 1, total: total)
+        )
         .animation(
             Animations.resolved(Animations.chromeVisibility, reduceMotion: reduceMotion),
             value: isVisible
         )
-        .allowsHitTesting(isVisible)  // 隐藏时不让 hit test 拦截事件
+        // The counter is contextual feedback, never an action. Let bottom
+        // canvas gestures and the filmstrip retain their native hit targets
+        // even while the current position is briefly visible.
+        .allowsHitTesting(false)
     }
 }

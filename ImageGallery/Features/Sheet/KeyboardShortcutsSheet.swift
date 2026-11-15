@@ -22,6 +22,7 @@ struct KeyboardShortcutsSheet: View {
                     .font(Typography.title2)
                 Spacer()
                 Button(Copy.done) { dismiss() }
+                    .sheetSecondaryActionStyle()
                     .keyboardShortcut(.cancelAction)
             }
             .padding(Spacing.lg)
@@ -49,12 +50,20 @@ struct KeyboardShortcutsSheet: View {
                         ]
                     )
                     shortcutsSection(
+                        title: Copy.shortcutsSectionOrganize,
+                        items: [
+                            .init(icon: "checkmark.circle", label: Copy.shortcutsSelectAll, keys: "⌘A"),
+                            .init(icon: "xmark.circle", label: Copy.shortcutsDeselectAll, keys: "⌘D"),
+                            .init(icon: "star", label: Copy.shortcutsSetRating, keys: "⌘0–⌘5"),
+                            .init(icon: "trash", label: Copy.shortcutsMoveToRecycleBin, keys: "⌘⌫")
+                        ]
+                    )
+                    shortcutsSection(
                         title: Copy.shortcutsSectionView,
                         items: [
                             .init(icon: IconNames.squareGrid2x2, label: Copy.shortcutsViewGrid, keys: "⌥1"),
                             .init(icon: IconNames.listBullet, label: Copy.shortcutsViewList, keys: "⌥2"),
-                            .init(icon: "calendar", label: Copy.shortcutsViewTimeline, keys: "⌥3"),
-                            .init(icon: IconNames.arrowUpLeftArrowDownRight, label: Copy.shortcutsImmersive, keys: "⌘↩")
+                            .init(icon: IconNames.arrowUpLeftArrowDownRight, label: Copy.shortcutsImmersive, keys: "空格 / ↩")
                         ]
                     )
                     shortcutsSection(
@@ -76,8 +85,8 @@ struct KeyboardShortcutsSheet: View {
                     shortcutsSection(
                         title: Copy.shortcutsSectionNavigation,
                         items: [
-                            .init(icon: IconNames.arrowLeft, label: Copy.shortcutsPrevPhoto, keys: "⌘["),
-                            .init(icon: IconNames.arrowRight, label: Copy.shortcutsNextPhoto, keys: "⌘]"),
+                            .init(icon: IconNames.arrowLeft, label: Copy.shortcutsPrevPhoto, keys: "← / ⌘["),
+                            .init(icon: IconNames.arrowRight, label: Copy.shortcutsNextPhoto, keys: "→ / ⌘]"),
                             .init(icon: IconNames.plusMagnifyingglass, label: Copy.shortcutsZoomIn, keys: "⌘+"),
                             .init(icon: IconNames.minusMagnifyingglass, label: Copy.shortcutsZoomOut, keys: "⌘-"),
                             .init(icon: "gearshape", label: Copy.shortcutsOpenSettings, keys: "⌘,")
@@ -122,8 +131,11 @@ private struct ShortcutRow: View {
             Image(systemName: item.icon)
                 .frame(width: 20)
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text(item.label)
                 .font(Typography.body)
+                .lineLimit(2)
+                .layoutPriority(1)
             Spacer()
             // 单格 monospace Text 模拟 kbd chip。
             Text(item.keys)
@@ -139,6 +151,8 @@ private struct ShortcutRow: View {
                     RoundedRectangle(cornerRadius: Radius.xs)
                         .stroke(.secondary.opacity(0.3), lineWidth: 1)
                 )
+                .fixedSize(horizontal: true, vertical: false)
         }
+        .accessibilityElement(children: .combine)
     }
 }

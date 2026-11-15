@@ -24,6 +24,9 @@ struct PhotoListView: View {
     let photos: [Photo]
     let searchText: String
     var metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:]
+    @Binding var scrollAnchorPhotoID: UUID?
+    var keyboardFocusRestoreID: UUID?
+    let contextMenuActions: NativePhotoContextMenuActions
     let onDoubleTap: (Photo) -> Void
 
     @FocusState private var isTableFocused: Bool
@@ -39,6 +42,7 @@ struct PhotoListView: View {
                 }
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { onDoubleTap(photo) }
+                .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
                 .accessibilityLabel(
                     Copy.accessibilityPhotoLabel(
                         photo.filename,
@@ -54,6 +58,7 @@ struct PhotoListView: View {
                 Text(Copy.imageDimensions(width: photo.width, height: photo.height))
                     .font(Typography.captionMono)
                     .foregroundStyle(Surface.textSecondary)
+                    .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
             .width(LayoutMetrics.tableDimensionsColumn)
 
@@ -61,6 +66,7 @@ struct PhotoListView: View {
                 Text(FileSizeFormatter.format(photo.fileSize))
                     .font(Typography.captionMono)
                     .foregroundStyle(Surface.textSecondary)
+                    .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
             .width(LayoutMetrics.tableSizeColumn)
 
@@ -70,6 +76,7 @@ struct PhotoListView: View {
                 ))
                     .font(Typography.captionMono)
                     .foregroundStyle(Surface.textSecondary)
+                    .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
             .width(LayoutMetrics.tableDateColumn)
 
@@ -79,25 +86,38 @@ struct PhotoListView: View {
                         .font(Typography.caption)
                         .foregroundStyle(Surface.ratingFilled)
                         .accessibilityLabel(Copy.ratingStarsAccessibility(photo.rating))
+                        .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
                 } else {
                     Text("—")
                         .foregroundStyle(Surface.textTertiary)
                         .accessibilityLabel(Copy.detailNoRating)
+                        .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
                 }
             }
             .width(LayoutMetrics.tableRatingColumn)
         }
         .tableStyle(.inset)
+        .scrollPosition(id: $scrollAnchorPhotoID, anchor: .top)
         .focused($isTableFocused)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.a11yPhotoList)
         .accessibilityValue(Copy.a11yGridPhotoCount(photos.count))
-        .onKeyPress(.return) {
-            guard let id = selection.singleSelectedID,
-                  let photo = photos.first(where: { $0.id == id })
-            else { return .ignored }
-            onDoubleTap(photo)
-            return .handled
+        .onKeyPress(keys: [.return]) { keyPress in
+            openSelectedPhoto(for: keyPress)
+        }
+        .onKeyPress(keys: [.space]) { keyPress in
+            openSelectedPhoto(for: keyPress)
+        }
+        .task {
+            // The view-mode menu can restore the removed grid as responder
+            // after Table's synchronous appearance callback. Wait for that
+            // transition to finish, then focus the newly mounted surface.
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            focusTableIfAllowed()
+        }
+        .onChange(of: keyboardFocusRestoreID) { _, _ in
+            restoreKeyboardFocusIfNeeded()
         }
     }
 
@@ -109,19 +129,66 @@ struct PhotoListView: View {
             }
         )
     }
+
+    private func openSelectedPhoto(for keyPress: KeyPress) -> KeyPress.Result {
+        guard PhotoBrowsingActivationPolicy.shouldOpen(modifiers: keyPress.modifiers) else {
+            return .ignored
+        }
+        guard let id = selection.singleSelectedID,
+              let photo = photos.first(where: { $0.id == id })
+        else { return .ignored }
+        onDoubleTap(photo)
+        return .handled
+    }
+
+    private func restoreKeyboardFocusIfNeeded() {
+        guard let keyboardFocusRestoreID,
+              keyboardFocusRestoreID == selection.singleSelectedID else { return }
+        focusTableIfAllowed()
+    }
+
+    private func focusTableIfAllowed() {
+        // Never take input back from another window, an editor or a panel
+        // that appeared while the deferred mount request was waiting.
+        guard let window = NSApp.keyWindow,
+              window.identifier == MainWindowScenePolicy.windowIdentifier,
+              window.attachedSheet == nil,
+              NSApp.modalWindow == nil,
+              !MainWindowKeyboardFocusPolicy.isTextInputResponder(window.firstResponder) else { return }
+        isTableFocused = true
+    }
+}
+
+private extension View {
+    func photoContextMenu(
+        _ photo: Photo,
+        actions: NativePhotoContextMenuActions,
+        onOpen: @escaping (Photo) -> Void
+    ) -> some View {
+        contextMenu {
+            PhotoContextMenu(photo: photo, actions: actions, onOpen: onOpen)
+        }
+    }
 }
 
 private struct PhotoTableThumbnail: View {
     let photo: Photo
 
+    private struct Source: Hashable {
+        let photoID: UUID
+        let url: URL
+    }
+    private var source: Source { Source(photoID: photo.id, url: photo.fileURL) }
+
     @State private var image: NSImage?
+    @State private var renderedSource: Source?
 
     var body: some View {
         ZStack {
-            if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFill()
+            if let displayedImage {
+                Image(nsImage: displayedImage)
+                .resizable()
+                .scaledToFill()
             } else {
                 RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous)
                     .fill(Surface.thumbnailPlaceholder)
@@ -135,11 +202,34 @@ private struct PhotoTableThumbnail: View {
         .frame(width: LayoutMetrics.tableThumbnail, height: LayoutMetrics.tableThumbnail)
         .clipShape(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous))
         .accessibilityHidden(true)
-        .task(id: photo.id) {
-            image = await ImageLoader.loadImageAsync(
-                at: photo.fileURL,
-                maxPixelSize: LayoutMetrics.tableThumbnail * 2
+        .task(id: source) {
+            let requestedSource = source
+            let maxPixelSize = LayoutMetrics.tableThumbnail * 2
+            let preview = ThumbnailCache.shared.bestAvailablePreview(
+                url: requestedSource.url,
+                targetPixelSize: maxPixelSize
+            )
+            renderedSource = requestedSource
+            image = preview
+            let exactImage = await ImageLoader.loadImageAsync(
+                at: requestedSource.url,
+                maxPixelSize: maxPixelSize
+            )
+            guard !Task.isCancelled, renderedSource == requestedSource, source == requestedSource else { return }
+            if let exactImage { image = exactImage }
+        }
+    }
+
+    /// A Table host may recycle this SwiftUI view before its next `.task`
+    /// begins. Never render the previous row's state during that gap: show a
+    /// matching cached rendition immediately, or the neutral placeholder.
+    private var displayedImage: NSImage? {
+        guard renderedSource == source else {
+            return ThumbnailCache.shared.bestAvailablePreview(
+                url: photo.fileURL,
+                targetPixelSize: LayoutMetrics.tableThumbnail * 2
             )
         }
+        return image
     }
 }

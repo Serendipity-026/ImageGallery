@@ -10,6 +10,7 @@
 import Foundation
 import Observation
 import SwiftData
+import os
 
 @MainActor
 @Observable
@@ -33,6 +34,12 @@ final class MainWindowRelationSnapshotState {
                 .map(PhotoAlbumMembershipSnapshot.init(membership:))
                 return MainWindowRelationSnapshot(metadata: metadata, memberships: memberships)
             } catch {
+                // Retaining the last complete pair keeps the visible library
+                // coherent, but this must remain diagnosable rather than
+                // looking like an ordinary no-change refresh.
+                Logger.swiftData.error(
+                    "Main-window relation snapshot refresh failed; retaining prior snapshot: \(error.localizedDescription, privacy: .private)"
+                )
                 return nil
             }
         }.value

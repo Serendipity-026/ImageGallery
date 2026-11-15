@@ -41,11 +41,11 @@ extension View {
     ) -> some View {
         sheet(isPresented: showingSheet) {
             CaptureDateEditorSheet(
-                count: model.grid.selectedPhotosInVisible.count,
+                photos: model.grid.selectedPhotosInVisible,
                 initialDate: model.grid.captureDateDraft,
-                onApply: { date in
-                    _ = model.grid.updateCaptureDate(
-                        for: model.grid.selectedPhotosInVisible,
+                onApply: { photos, date in
+                    model.grid.updateCaptureDate(
+                        for: photos,
                         to: date
                     )
                 }
@@ -67,8 +67,8 @@ extension View {
                 let selectedPhotos = visiblePhotos.filter { selection.selectedIDs.contains($0.id) }
                 BatchRenameSheet(
                     photos: selectedPhotos,
-                    onApply: { template in
-                        model.grid.batchRename(template: template)
+                    onApply: { photos, template in
+                        model.grid.batchRename(photos: photos, template: template)
                     }
                 )
             }

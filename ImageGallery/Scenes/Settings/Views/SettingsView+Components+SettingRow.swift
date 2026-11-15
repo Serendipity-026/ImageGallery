@@ -12,39 +12,84 @@ struct SettingsActionLabel: View {
 
     var body: some View {
         Text(title)
-            .foregroundStyle(.primary)
+    }
+}
+
+/// The visual emphasis of an action in a settings form. Call sites choose the
+/// role explicitly so an operation row cannot accidentally promote every
+/// button it contains to the same importance.
+enum SettingsActionEmphasis {
+    case primary
+    case secondary
+}
+
+struct SettingsActionButton: View {
+    let title: String
+    let emphasis: SettingsActionEmphasis
+    let action: () -> Void
+
+    init(
+        _ title: String,
+        emphasis: SettingsActionEmphasis,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.emphasis = emphasis
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            SettingsActionLabel(title: title)
+        }
+        .settingsActionStyle(emphasis)
     }
 }
 
 private struct SettingsPrimaryActionModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent)
             .controlSize(.small)
-            .tint(.primary)
+            .tint(.accentColor)
     }
 }
 
 private struct SettingsSecondaryActionModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
-            // Borderless text actions fade into the form in dark appearance,
-            // which makes navigation and recovery actions look unavailable.
-            // Keep them visually quieter than primary actions while retaining
-            // the native affordance of a clickable control.
+            // Recovery, maintenance, and navigation are still actions, not
+            // inline links. A standard system button separates them from
+            // explanatory copy while allowing the one primary action in a
+            // row to remain visually distinct.
             .buttonStyle(.bordered)
             .controlSize(.small)
+            // The application tint is intentionally expressive for the
+            // selected tab and a row's one primary action. Secondary
+            // recovery and maintenance controls should remain neutral, so
+            // they do not compete with those states or read like links.
             .tint(.secondary)
     }
 }
 
 extension View {
-    /// Uses native bordered emphasis while keeping action text aligned with the settings palette.
+    /// Applies the declared action hierarchy consistently across Settings.
+    @ViewBuilder
+    func settingsActionStyle(_ emphasis: SettingsActionEmphasis) -> some View {
+        switch emphasis {
+        case .primary:
+            settingsPrimaryActionStyle()
+        case .secondary:
+            settingsSecondaryActionStyle()
+        }
+    }
+
+    /// Uses the system's single emphasized action treatment for a settings row.
     func settingsPrimaryActionStyle() -> some View {
         modifier(SettingsPrimaryActionModifier())
     }
 
-    /// Keeps secondary settings actions quiet while preserving a native, visible affordance.
+    /// Renders secondary settings actions as readable text controls with a stable hit target.
     func settingsSecondaryActionStyle() -> some View {
         modifier(SettingsSecondaryActionModifier())
     }
@@ -64,8 +109,12 @@ struct SettingsPane<Content: View>: View {
             .padding(.top, SettingsLayoutMetrics.paneTopPadding)
             .padding(.bottom, SettingsLayoutMetrics.paneBottomPadding)
         }
-        .scrollIndicators(.never)
+        // Settings is a stable-size window. When a category is longer than
+        // the shared content area, make the native content scroll affordance
+        // visible instead of silently clipping the lower groups.
+        .scrollIndicators(.automatic)
         .scrollBounceBehavior(.basedOnSize)
+        .accessibilityIdentifier("settingsContentScroll")
     }
 }
 
@@ -93,15 +142,9 @@ struct SettingsGroup<Content: View>: View {
             VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
                 content()
             }
-            // Settings is a native form, not a card dashboard. Keep section
-            // boundaries to one quiet system separator so it matches the
-            // sidebar and inspector instead of introducing a third surface.
-            .overlay(alignment: .top) {
-                Divider()
-            }
-            .overlay(alignment: .bottom) {
-                Divider()
-            }
+            // Section titles and generous whitespace create the hierarchy.
+            // Keeping the content on the native window surface avoids both
+            // spreadsheet-like rules and a stack of heavy dark cards.
         }
     }
 }
@@ -110,17 +153,23 @@ struct SettingsRow<Trailing: View>: View {
     let title: String
     let description: String?
     let showsDivider: Bool
+    let textColumnWidth: CGFloat
+    let controlColumnWidth: CGFloat
     @ViewBuilder let trailing: () -> Trailing
 
     init(
         title: String,
         description: String? = nil,
         showsDivider: Bool = true,
+        textColumnWidth: CGFloat = SettingsLayoutMetrics.textColumnWidth,
+        controlColumnWidth: CGFloat = SettingsLayoutMetrics.controlColumnWidth,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.title = title
         self.description = description
         self.showsDivider = showsDivider
+        self.textColumnWidth = textColumnWidth
+        self.controlColumnWidth = controlColumnWidth
         self.trailing = trailing
     }
 
@@ -140,23 +189,17 @@ struct SettingsRow<Trailing: View>: View {
                         .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
                 }
             }
-            .frame(width: SettingsLayoutMetrics.textColumnWidth, alignment: .leading)
+            .frame(width: textColumnWidth, alignment: .leading)
             .layoutPriority(1)
 
             HStack(spacing: 8) {
                 trailing()
             }
-            .frame(width: SettingsLayoutMetrics.controlColumnWidth, alignment: .trailing)
+            .frame(width: controlColumnWidth, alignment: .trailing)
         }
         .frame(minHeight: SettingsLayoutMetrics.mainRowMinHeight)
         .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
         .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
-        .overlay(alignment: .bottom) {
-            if showsDivider {
-                Divider()
-                    .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
-            }
-        }
         .accessibilityElement(children: .contain)
     }
 }
@@ -202,21 +245,57 @@ struct SettingsActionRow<Content: View>: View {
             HStack(spacing: 8) {
                 content()
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .tint(.primary)
             .frame(width: SettingsLayoutMetrics.controlColumnWidth, alignment: .trailing)
         }
         .frame(minHeight: SettingsLayoutMetrics.mainRowMinHeight)
         .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
         .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
-        .overlay(alignment: .bottom) {
-            if showsDivider {
-                Divider()
-                    .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
-            }
-        }
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Shared, persistent opt-in for controls that are useful mainly during
+/// troubleshooting or performance tuning. Keeping this row shared prevents
+/// individual settings categories from drifting in wording or accessibility.
+struct SettingsAdvancedVisibilityRow: View {
+    @Binding var isEnabled: Bool
+
+    var body: some View {
+        SettingsRow(
+            title: Copy.settingsShowAdvancedSettingsTitle,
+            description: Copy.settingsShowAdvancedSettingsSubtitle
+        ) {
+            Toggle("", isOn: $isEnabled)
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .fixedSize()
+                .accessibilityLabel(Copy.settingsShowAdvancedSettingsTitle)
+                .accessibilityIdentifier("settingsShowAdvancedSettingsToggle")
+        }
+    }
+}
+
+/// Explains why a group of preferences is unavailable in the current context
+/// and, in the same sentence, tells the user where to restore availability.
+struct SettingsAvailabilityNotice: View {
+    let message: String
+    let accessibilityIdentifier: String
+
+    init(
+        _ message: String,
+        accessibilityIdentifier: String = "settingsAvailabilityNotice"
+    ) {
+        self.message = message
+        self.accessibilityIdentifier = accessibilityIdentifier
+    }
+
+    var body: some View {
+        Label(message, systemImage: "info.circle")
+            .font(Typography.settingsRowDescription)
+            .foregroundStyle(Surface.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
+            .accessibilityIdentifier(accessibilityIdentifier)
     }
 }
 
@@ -237,8 +316,6 @@ struct SettingsFooterActionRow<Content: View>: View {
 
     var body: some View {
         VStack(spacing: SettingsLayoutMetrics.groupTitleSpacing) {
-            Divider()
-
             HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
                 if let title {
                     VStack(alignment: .leading, spacing: 3) {
@@ -258,11 +335,10 @@ struct SettingsFooterActionRow<Content: View>: View {
 
                 Spacer()
                 content()
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
             }
         }
-        .padding(.top, 2)
+        .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
+        .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
         .accessibilityElement(children: .contain)
     }
 }

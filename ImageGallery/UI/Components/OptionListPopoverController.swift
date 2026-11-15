@@ -34,6 +34,10 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {
 
     required init?(coder: NSCoder) { fatalError("not implemented") }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     /// Handles row selection and dismisses after a short confirmation delay.
     @objc func handleItemClick(_ sender: NSClickGestureRecognizer) {
         guard let rowView = sender.view as? OptionItemView<T> else { return }
@@ -79,6 +83,23 @@ final class OptionListPopoverController<T: OptionListItem>: NSViewController {
         ])
 
         self.view = container
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // AppKit popovers can remain open while display preferences change.
+        // Repaint the selected row immediately instead of waiting for another
+        // user selection to make its state readable.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(accessibilityDisplayPreferencesDidChange),
+            name: .imageGalleryAccessibilityDisplayPreferencesDidChange,
+            object: nil
+        )
+    }
+
+    @objc private func accessibilityDisplayPreferencesDidChange() {
+        refreshSelectionVisuals()
     }
 
 }

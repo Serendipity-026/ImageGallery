@@ -24,6 +24,10 @@ struct ZoomablePhotoView: View {
     @State private var dragStartOffset: CGSize = .zero
     /// The effective fitted-image scale captured at the beginning of a pinch.
     @State private var magnificationStartScale: CGFloat?
+    /// SwiftUI's magnification callback has no location on macOS. Keep the
+    /// latest pointer position so a trackpad pinch preserves the point under
+    /// the pointer instead of always expanding from the image centre.
+    @State private var latestPointerLocation: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -34,14 +38,15 @@ struct ZoomablePhotoView: View {
                 if let image = viewModel.loadedImage {
                     photoImageView(image: image, containerSize: proxy.size)
                         // Identity follows the rendered bitmap, not the target
-                        // selection. During navigation the prior bitmap remains
-                        // mounted until its replacement is decoded.
-                        .id(viewModel.loadedImagePhotoID)
+                        // selection. A new selection clears its prior bitmap
+                        // before loading so visible pixels never disagree with
+                        // the title and actions for the selected photo.
+                        .id(viewModel.loadedImageRenderKey)
                         .transition(photoTransition)
                 } else if viewModel.loadFailed {
                     failureView
                 } else {
-                    loadingView
+                    loadingView(containerSize: proxy.size)
                 }
             }
             .contentShape(Rectangle())  // 让空白区也接收手势
@@ -56,7 +61,9 @@ struct ZoomablePhotoView: View {
             }
             .task(id: PhotoDetailViewModel.LoadTaskKey(
                 photoID: viewModel.currentPhotoID,
-                retryNonce: viewModel.retryNonce
+                sourceURL: viewModel.currentPhoto?.fileURL,
+                retryNonce: viewModel.retryNonce,
+                previewPixelSize: Int(viewModel.viewerPreviewPixelSize.rounded())
             )) {
                 await loadCurrentImage()
             }
@@ -98,6 +105,11 @@ struct ZoomablePhotoView: View {
             ))
             .offset(viewModel.zoomState.panOffset)
             .contentShape(Rectangle())
+            .onContinuousHover { phase in
+                if case let .active(location) = phase {
+                    latestPointerLocation = location
+                }
+            }
             // 双击 fit ↔ actualSize.
             // .onTapGesture(count:coordinateSpace:) macOS 14+ 提供 location 参数 (zoom-to-cursor 锚点)
             .onTapGesture(count: 2, coordinateSpace: .local) { location in
@@ -119,6 +131,22 @@ struct ZoomablePhotoView: View {
                             max((magnificationStartScale ?? displayScale) * value, ZoomController.minScale),
                             ZoomController.maxScale
                         )
+                        let displayedSize = ZoomController.displayedImageSize(
+                            intrinsicSize: intrinsicSize,
+                            containerSize: containerSize,
+                            displayScale: newScale
+                        )
+                        if let latestPointerLocation {
+                            viewModel.zoomState.panOffset = ZoomController.anchoredPanOffset(
+                                oldZoom: magnificationStartScale ?? displayScale,
+                                newZoom: newScale,
+                                localLocation: latestPointerLocation,
+                                localSize: imageLayoutSize,
+                                currentPanOffset: viewModel.zoomState.panOffset,
+                                imageDisplaySize: displayedSize,
+                                containerSize: containerSize
+                            )
+                        }
                         viewModel.zoomState.scale = newScale
                         viewModel.zoomState.mode = newScale > 1.01 ? .custom : .fit
                     }
@@ -200,24 +228,47 @@ struct ZoomablePhotoView: View {
     // MARK: - Loading / Failure
 
     @ViewBuilder
-    private var loadingView: some View {
+    private func loadingView(containerSize: CGSize) -> some View {
+        // The Viewer can temporarily become a narrow canvas while its
+        // inspector changes presentation. Keep the loading placeholder inside
+        // that canvas instead of clipping a fixed 360 × 240 rectangle at the
+        // sides during the transition.
+        let horizontalMargin = Spacing.xxl * 2
+        let verticalMargin = Spacing.xxl * 2
+        let previewWidth = min(360, max(0, containerSize.width - horizontalMargin))
+        let previewHeight = min(
+            min(240, max(0, containerSize.height - verticalMargin)),
+            previewWidth * 2 / 3
+        )
+        let normalizedProgress = min(max(viewModel.loadProgress, 0), 1)
         VStack(spacing: Spacing.md) {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: Radius.md)
                 .fill(Color.secondary.opacity(0.08))
-                .frame(width: 360, height: 240)
+                .frame(width: previewWidth, height: previewHeight)
                 .overlay {
-                    ProgressView()
-                        .controlSize(.small)
+                    if normalizedProgress > 0 {
+                        ProgressView(value: normalizedProgress)
+                            .progressViewStyle(.linear)
+                            .frame(width: min(180, previewWidth * 0.6))
+                            .accessibilityLabel(Copy.viewerPreviewLoading)
+                    } else {
+                        ProgressView()
+                            .controlSize(.small)
+                            .accessibilityLabel(Copy.viewerPreviewLoading)
+                    }
                 }
             Text(Copy.viewerPreviewLoading)
                 .font(Typography.body)
                 .foregroundStyle(.secondary)
-            if viewModel.loadProgress > 0 {
-                Text("\(Int(viewModel.loadProgress * 100))%")
+            if normalizedProgress > 0 {
+                Text(normalizedProgress, format: .percent.precision(.fractionLength(0)))
                     .font(Typography.caption)
                     .foregroundStyle(.tertiary)
                     .monospacedDigit()
-                    .contentTransition(.numericText())
+                    // Loading progress can update frequently. Under Reduce
+                    // Motion, update the value directly instead of making
+                    // every percentage tick roll through the text glyphs.
+                    .contentTransition(reduceMotion ? .identity : .numericText())
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -314,23 +365,44 @@ struct ZoomablePhotoView: View {
             await MainActor.run {
                 viewModel.loadedImage = nil
                 viewModel.loadedImagePhotoID = nil
+                viewModel.loadedImageSourceURL = nil
                 viewModel.loadFailed = false
                 viewModel.loadProgress = 0
             }
             return
         }
 
+        let url = photo.fileURL
+        let isRefiningCurrentPhoto = viewModel.loadedImagePhotoID == photo.id
+            && viewModel.loadedImageSourceURL == url
         await MainActor.run {
-            viewModel.prepareImageLoad(for: photo.id)
+            viewModel.prepareImageLoad(for: photo.id, sourceURL: url)
         }
 
-        let url = photo.fileURL
+        let previewPixelSize = viewModel.viewerPreviewPixelSize
+        // A grid, list, or filmstrip rendition is still a meaningful
+        // first frame. Promote it immediately when available, then refine it
+        // in place with the viewer-sized decode. This replaces the generic
+        // loading canvas with the right photograph without making a cached
+        // low-resolution preview look like a second navigation event.
+        let cachedPreview = ThumbnailCache.shared.bestAvailablePreview(
+            url: url,
+            targetPixelSize: previewPixelSize
+        )
+        let installedCachedPreview = !isRefiningCurrentPhoto && cachedPreview != nil
+        if let cachedPreview {
+            await MainActor.run {
+                guard viewModel.currentPhotoID == photo.id,
+                      viewModel.currentPhoto?.fileURL == url else { return }
+                viewModel.installCachedPreview(cachedPreview, for: photo.id, sourceURL: url)
+            }
+        }
         await MainActor.run {
-            viewModel.registerVisibleImageRequest(at: url)
+            viewModel.registerVisibleImageRequest(at: url, maxPixelSize: previewPixelSize)
         }
         let result = await viewModel.loadImageWithProgress(
             at: url,
-            maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
+            maxPixelSize: previewPixelSize,
             onProgress: { @MainActor progress in
                 viewModel.loadProgress = progress
             }
@@ -340,7 +412,8 @@ struct ZoomablePhotoView: View {
         // finish after that cancellation. Never publish an image for a photo
         // that is no longer selected.
         guard !Task.isCancelled,
-              viewModel.currentPhotoID == photo.id else { return }
+              viewModel.currentPhotoID == photo.id,
+              viewModel.currentPhoto?.fileURL == url else { return }
 
         await MainActor.run {
             if let image = result.0 {
@@ -348,21 +421,28 @@ struct ZoomablePhotoView: View {
                     ? Animations.imageReveal
                     : Animations.photoNavigation
                 withAnimation(Animations.resolved(revealAnimation, reduceMotion: reduceMotion)) {
-                    // Preserve the prior rendered frame while this preview
-                    // loads, then reset the new photo's pan in the same
-                    // transition that replaces the bitmap.
-                    viewModel.handlePhotoChanged()
+                    // A higher-resolution replacement for the same photo
+                    // should retain the user's zoom and pan. New selections
+                    // still reset in the same transition that swaps bitmaps.
+                    if !isRefiningCurrentPhoto && !installedCachedPreview {
+                        viewModel.handlePhotoChanged()
+                    }
                     viewModel.loadedImage = image
                     viewModel.loadedImagePhotoID = photo.id
+                    viewModel.loadedImageSourceURL = url
                     viewModel.loadProgress = 1.0
                 }
             } else {
-                // A failed replacement must not leave the previous photo
-                // masquerading as the current selection.
-                viewModel.handlePhotoChanged()
-                viewModel.loadedImage = nil
-                viewModel.loadedImagePhotoID = nil
-                viewModel.loadFailed = true
+                // A usable cached rendition is a better fallback than an
+                // empty failure canvas. Only show the retry state when this
+                // photo has no visible pixels at all.
+                if viewModel.loadedImagePhotoID != photo.id || viewModel.loadedImageSourceURL != url {
+                    viewModel.handlePhotoChanged()
+                    viewModel.loadedImage = nil
+                    viewModel.loadedImagePhotoID = nil
+                    viewModel.loadedImageSourceURL = nil
+                    viewModel.loadFailed = true
+                }
             }
         }
 
@@ -371,9 +451,9 @@ struct ZoomablePhotoView: View {
         viewModel.prefetchNeighborImages()
     }
 
-    /// Initial presentation only fades the image. User navigation uses a small
-    /// asymmetric horizontal offset so direction remains legible without an
-    /// iOS-style full-screen slide.
+    /// Initial presentation only fades the image. User navigation uses a
+    /// clearly directional asymmetric slide: the incoming photo travels from
+    /// the selected side while the prior photo exits the opposite side.
     private var photoTransition: AnyTransition {
         guard !viewModel.initialAppear else { return .opacity }
 
@@ -390,9 +470,9 @@ struct ZoomablePhotoView: View {
     private func horizontalOffset(for edge: Edge) -> CGFloat {
         switch edge {
         case .leading:
-            return -32
+            return -96
         case .trailing:
-            return 32
+            return 96
         default:
             return 0
         }

@@ -66,7 +66,8 @@ struct CanvasViewRepresentable: NSViewControllerRepresentable {
 }
 
 struct MarkupSheet: View {
-    let photo: Photo
+    @State private var session: PhotoEditingSession
+    private var photo: Photo { session.photos[0] }
     // 标注保存失败时通过 ContentViewModel 统一呈现错误。
     var model: ContentViewModel? = nil
     @State private var canvas = MarkupCanvasView(frame: .zero)
@@ -79,6 +80,11 @@ struct MarkupSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
+    init(photo: Photo, model: ContentViewModel? = nil) {
+        self._session = State(initialValue: PhotoEditingSession(photos: [photo]))
+        self.model = model
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             markupToolbar
@@ -89,14 +95,19 @@ struct MarkupSheet: View {
         .frame(minWidth: 800, minHeight: 600)
         .accessibilityLabel(Copy.a11yMarkupEditor)
         .onAppear {
+            session.begin()
             if let data = photo.markupData {
                 canvas.loadFromData(data)
             }
             canvas.currentStrokeWidth = strokeWidth
-            canvas.onChange = {}
+            canvas.onChange = { canvasVersion += 1 }
         }
         .onChange(of: strokeWidth) { _, new in
             canvas.currentStrokeWidth = new
+        }
+        .onDisappear {
+            canvas.onChange = nil
+            session.end()
         }
     }
 
@@ -105,15 +116,36 @@ struct MarkupSheet: View {
             // 显式依赖 canvasVersion，让 canRedo/strokeCount 实时刷新。
             let _ = canvasVersion
             // 工具选择
-            Button { canvas.currentTool = .pen } label: {
+            Button {
+                selectedTool = .pen
+                canvas.currentTool = .pen
+            } label: {
                 Image(systemName: IconNames.pencilTip).foregroundColor(selectedTool == .pen ? .accentColor : .primary)
-            }.buttonStyle(.plain).help(Copy.markupTool("pen"))
-            Button { canvas.currentTool = .marker } label: {
+            }
+            .buttonStyle(.plain)
+            .help(Copy.markupTool("pen"))
+            .accessibilityLabel(Copy.markupTool("pen"))
+            .accessibilityAddTraits(selectedTool == .pen ? .isSelected : [])
+            Button {
+                selectedTool = .marker
+                canvas.currentTool = .marker
+            } label: {
                 Image(systemName: IconNames.highlighter).foregroundColor(selectedTool == .marker ? .accentColor : .primary)
-            }.buttonStyle(.plain).help(Copy.markupTool("marker"))
-            Button { canvas.currentTool = .eraser } label: {
+            }
+            .buttonStyle(.plain)
+            .help(Copy.markupTool("marker"))
+            .accessibilityLabel(Copy.markupTool("marker"))
+            .accessibilityAddTraits(selectedTool == .marker ? .isSelected : [])
+            Button {
+                selectedTool = .eraser
+                canvas.currentTool = .eraser
+            } label: {
                 Image(systemName: IconNames.eraser).foregroundColor(selectedTool == .eraser ? .accentColor : .primary)
-            }.buttonStyle(.plain).help(Copy.markupTool("eraser"))
+            }
+            .buttonStyle(.plain)
+            .help(Copy.markupTool("eraser"))
+            .accessibilityLabel(Copy.markupTool("eraser"))
+            .accessibilityAddTraits(selectedTool == .eraser ? .isSelected : [])
             Divider().frame(height: 20)
             // In-sheet 局部 undo/redo，不接入 SwiftData undo。
             Button {
@@ -126,6 +158,7 @@ struct MarkupSheet: View {
             .buttonStyle(.plain)
             .disabled(canvas.strokeCount() == 0)
             .help(Copy.markupUndoLastStroke)
+            .accessibilityLabel(Copy.markupUndoLastStroke)
             Button {
                 canvas.redoLastStroke()
                 canvasVersion += 1
@@ -136,6 +169,7 @@ struct MarkupSheet: View {
             .buttonStyle(.plain)
             .disabled(!canvas.canRedo())
             .help(Copy.redo)
+            .accessibilityLabel(Copy.redo)
             // 粗细档：pen 1:1，marker 倍率 2x，eraser 固定 18pt。
             Picker(Copy.markupStrokeWidthLabel, selection: $strokeWidth) {
                 ForEach(MarkupStrokeWidth.allCases) { w in
@@ -146,20 +180,31 @@ struct MarkupSheet: View {
             .frame(width: 100)
             .help(Copy.markupStrokeWidth)
             // 颜色选择
-            ForEach([NSColor.black, .red, .orange, .yellow, .green, .blue, .purple], id: \.self) { c in
+            ForEach(MarkupPaletteColor.allCases) { color in
                 Button {
-                    selectedColor = c
-                    canvas.currentColor = c
+                    selectedColor = color.nsColor
+                    canvas.currentColor = color.nsColor
                 } label: {
-                    Circle().fill(Color(c)).frame(width: 16, height: 16)
-                        .overlay(Circle().stroke(selectedColor == c ? Color.accentColor : Color.gray.opacity(0.3), lineWidth: BorderWidth.selected))
-                }.buttonStyle(.plain)
+                    Circle().fill(Color(color.nsColor)).frame(width: 16, height: 16)
+                        .overlay(
+                            Circle().stroke(
+                                selectedColor == color.nsColor ? Color.accentColor : Color.gray.opacity(0.3),
+                                lineWidth: BorderWidth.selected
+                            )
+                        )
+                }
+                .buttonStyle(.plain)
+                .help(color.displayName)
+                .accessibilityLabel(color.displayName)
+                .accessibilityAddTraits(selectedColor == color.nsColor ? .isSelected : [])
             }
             Spacer()
-            Button(Copy.markupSheetCancel) { dismiss() }.keyboardShortcut(.cancelAction)
+            Button(Copy.markupSheetCancel) { session.end(); dismiss() }
+                .sheetSecondaryActionStyle()
+                .keyboardShortcut(.cancelAction)
             Button(Copy.markupSheetDone) { save() }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .sheetPrimaryActionStyle()
         }
         .padding(Spacing.md)
     }
@@ -170,11 +215,63 @@ struct MarkupSheet: View {
     }
 
     private func save() {
-        guard let data = canvas.serializeToData() else { dismiss(); return }
-        // Save errors route through the shared GalleryError presenter.
-        MarkupService.applyMarkup(data, to: photo, in: modelContext) { [weak model] err in
-            model?.present(GalleryError.markupSaveFailed(underlying: err))
+        guard let data = canvas.serializeToData() else {
+            model?.present(GalleryError.markupSaveFailed(underlying: MarkupSheetSaveError.serializationFailed))
+            return
         }
-        dismiss()
+        // Save errors route through the shared GalleryError presenter.
+        let saved = session.apply { photos in
+            MarkupService.applyMarkup(
+                data,
+                to: photos[0],
+                in: photos[0].modelContext ?? modelContext,
+                undoManager: model?.undoManager
+            ) { [weak model] err in
+                model?.present(GalleryError.markupSaveFailed(underlying: err))
+            }
+        }
+        if saved {
+            dismiss()
+        }
+    }
+}
+
+private enum MarkupSheetSaveError: LocalizedError {
+    case serializationFailed
+
+    var errorDescription: String? {
+        switch self {
+        case .serializationFailed: return "Markup data could not be serialized."
+        }
+    }
+}
+
+private enum MarkupPaletteColor: CaseIterable, Identifiable {
+    case black, red, orange, yellow, green, blue, purple
+
+    var id: Self { self }
+
+    var nsColor: NSColor {
+        switch self {
+        case .black: return .black
+        case .red: return .red
+        case .orange: return .orange
+        case .yellow: return .yellow
+        case .green: return .green
+        case .blue: return .blue
+        case .purple: return .purple
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .black: return Copy.accentColorGraphite
+        case .red: return Copy.accentColorRed
+        case .orange: return Copy.accentColorOrange
+        case .yellow: return Copy.accentColorYellow
+        case .green: return Copy.accentColorGreen
+        case .blue: return Copy.accentColorBlue
+        case .purple: return Copy.accentColorPurple
+        }
     }
 }

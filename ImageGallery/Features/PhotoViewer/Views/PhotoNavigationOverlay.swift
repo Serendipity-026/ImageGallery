@@ -14,6 +14,11 @@ struct PhotoNavigationOverlay: View {
     let onNext: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The normal edge controls intentionally recede into the photograph.
+    /// When macOS asks for increased contrast, retain their shape but give the
+    /// resting state a dependable separation from both bright and dark images.
+    private var usesIncreasedContrast: Bool { increaseContrastOverride }
+
     var body: some View {
         GeometryReader { proxy in
             if viewModel.canPrev {
@@ -23,8 +28,8 @@ struct PhotoNavigationOverlay: View {
                     accessibilityIdentifier: "viewerPreviousPhoto",
                     action: onPrev
                 )
-                .accessibilityLabel(Copy.a11yImmersivePrevHint)
-                .accessibilityHint(Copy.a11yImmersivePrevHint)
+                .help(Copy.immersivePrevHelp)
+                .accessibilityLabel(Copy.previousPhoto)
                 .position(
                     PhotoNavigationOverlayLayout.controlCenter(
                         isPrevious: true,
@@ -40,8 +45,8 @@ struct PhotoNavigationOverlay: View {
                     accessibilityIdentifier: "viewerNextPhoto",
                     action: onNext
                 )
-                .accessibilityLabel(Copy.a11yImmersiveNextHint)
-                .accessibilityHint(Copy.a11yImmersiveNextHint)
+                .help(Copy.immersiveNextHelp)
+                .accessibilityLabel(Copy.nextPhoto)
                 .position(
                     PhotoNavigationOverlayLayout.controlCenter(
                         isPrevious: false,
@@ -76,30 +81,22 @@ struct PhotoNavigationOverlay: View {
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: PhotoNavigationOverlayMetrics.iconSize, weight: .semibold))
-                .foregroundStyle(.white.opacity(
-                    isHovered
-                        ? PhotoNavigationOverlayMetrics.emphasizedChevronOpacity
-                        : PhotoNavigationOverlayMetrics.idleChevronOpacity
-                ))
+                .foregroundStyle(.white.opacity(chevronOpacity(isHovered: isHovered)))
                 .frame(
                     width: PhotoNavigationOverlayMetrics.controlSize,
                     height: PhotoNavigationOverlayMetrics.controlSize
                 )
                 .background(
                     Circle()
-                        .fill(.black.opacity(
-                            isHovered
-                                ? PhotoNavigationOverlayMetrics.emphasizedPlateOpacity
-                                : PhotoNavigationOverlayMetrics.idlePlateOpacity
-                        ))
+                        .fill(.black.opacity(plateOpacity(isHovered: isHovered)))
                 )
                 .overlay {
                     Circle()
                         .strokeBorder(
                             .white,
-                            lineWidth: PhotoNavigationOverlayMetrics.idleBorderWidth
+                            lineWidth: borderWidth
                         )
-                        .opacity(PhotoNavigationOverlayMetrics.idleBorderOpacity)
+                        .opacity(borderOpacity)
                 }
                 .contentShape(Circle())
                 .shadow(
@@ -123,17 +120,53 @@ struct PhotoNavigationOverlay: View {
             value: isHovered
         )
     }
+
+    private func chevronOpacity(isHovered: Bool) -> Double {
+        usesIncreasedContrast
+            ? PhotoNavigationOverlayMetrics.emphasizedChevronOpacity
+            : (isHovered
+                ? PhotoNavigationOverlayMetrics.emphasizedChevronOpacity
+                : PhotoNavigationOverlayMetrics.idleChevronOpacity)
+    }
+
+    private func plateOpacity(isHovered: Bool) -> Double {
+        if usesIncreasedContrast {
+            return isHovered
+                ? PhotoNavigationOverlayMetrics.increasedContrastEmphasizedPlateOpacity
+                : PhotoNavigationOverlayMetrics.increasedContrastIdlePlateOpacity
+        }
+        return isHovered
+            ? PhotoNavigationOverlayMetrics.emphasizedPlateOpacity
+            : PhotoNavigationOverlayMetrics.idlePlateOpacity
+    }
+
+    private var borderOpacity: Double {
+        usesIncreasedContrast
+            ? PhotoNavigationOverlayMetrics.increasedContrastBorderOpacity
+            : PhotoNavigationOverlayMetrics.idleBorderOpacity
+    }
+
+    private var borderWidth: CGFloat {
+        usesIncreasedContrast
+            ? BorderWidth.standard
+            : PhotoNavigationOverlayMetrics.idleBorderWidth
+    }
 }
 
 nonisolated enum PhotoNavigationOverlayMetrics {
     static let controlSize: CGFloat = 36
     static let iconSize: CGFloat = 13
-    static let idleChevronOpacity = 0.82
+    /// Keep the edge controls discoverable without letting persistent chrome
+    /// compete with the photograph. Hover supplies the explicit affordance.
+    static let idleChevronOpacity = 0.58
     static let emphasizedChevronOpacity = 1.0
-    static let idlePlateOpacity = 0.28
+    static let idlePlateOpacity = 0.14
     static let emphasizedPlateOpacity = 0.5
-    static let idleBorderOpacity = 0.16
+    static let idleBorderOpacity = 0.08
     static let idleBorderWidth: CGFloat = 1
+    static let increasedContrastIdlePlateOpacity = 0.64
+    static let increasedContrastEmphasizedPlateOpacity = 0.78
+    static let increasedContrastBorderOpacity = 0.9
     static let canvasEdgeInset: CGFloat = 24
 }
 

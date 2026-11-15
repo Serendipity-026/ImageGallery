@@ -8,7 +8,7 @@
 import AppKit
 import SwiftUI
 
-/// Hosts the viewer inspector in a native, non-modal utility panel.
+/// Hosts an inspector in a native, non-modal utility panel.
 ///
 /// SwiftUI remains the source of truth for visibility and the selected photo.
 /// This bridge owns only the AppKit window lifecycle and its placement.

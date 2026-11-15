@@ -20,6 +20,7 @@
 
 import AppKit
 import SwiftUI
+import SwiftData
 
 /// 右侧 Inspector 面板
 struct PhotoInfoInspectorView: View {
@@ -41,6 +42,11 @@ struct PhotoInfoInspectorView: View {
 
     // EXIF section 可折叠。
     @State private var isEXIFExpanded: Bool = false
+    /// The field-style DatePicker accepts keyboard input just like the note
+    /// editor. Keep its focus visible to the responsive presentation policy
+    /// so a width change cannot re-parent the inspector mid-edit.
+    @FocusState private var isCaptureDateFocused: Bool
+    @State private var captureDateDraftProtection: LibraryMutationPublication.DraftToken?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -83,7 +89,7 @@ struct PhotoInfoInspectorView: View {
                 Divider()
             }
 
-            ScrollView(.vertical, showsIndicators: true) {
+            ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
                     if let photo {
                         inspectorSection(title: Copy.inspectorSectionEditable) {
@@ -119,6 +125,16 @@ struct PhotoInfoInspectorView: View {
                                 .labelsHidden()
                                 .datePickerStyle(.field)
                                 .controlSize(.small)
+                                .focused($isCaptureDateFocused)
+                                .onChange(of: isCaptureDateFocused) { _, isFocused in
+                                    isEditingText = isFocused
+                                    captureDateDraftProtection?.end()
+                                    if isFocused, let context = photo.modelContext {
+                                        captureDateDraftProtection = LibraryMutationPublication.beginDraft(affecting: [photo.id], in: context)
+                                    } else {
+                                        captureDateDraftProtection = nil
+                                    }
+                                }
                                 .accessibilityLabel(Copy.inspectorLabelTakenAt)
                                 .accessibilityIdentifier("photoCaptureDateEditor")
                             }
@@ -202,20 +218,41 @@ struct PhotoInfoInspectorView: View {
                     }
                 }
                 .padding(Spacing.md)
-                // Treat sections as one unit so photo changes cross-fade instead of row-diffing.
-                .id(photo?.id ?? UUID())
+                // Treat sections as one unit so photo changes cross-fade instead
+                // of row-diffing. Optional UUID is Hashable, and keeping nil
+                // stable avoids creating a fresh identity on every redraw while
+                // the inspector has no current photo.
+                .id(photo?.id)
                 .transition(.opacity)
                 .animation(
                     Animations.resolved(Animations.imageReveal, reduceMotion: reduceMotion),
                     value: photo?.id
                 )
             }
+            // Keep the inspector as a quiet native column. The system reveals
+            // its scroller while needed, rather than permanently reserving a
+            // visual rail beside short metadata sections.
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
 
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.toolbarInspectorLabel)
         .accessibilityIdentifier("photoInfoInspector")
+        // DatePicker may be removed together with a floating panel before
+        // AppKit reports its final focus transition. Always release the
+        // shared editing gate when this inspector leaves its presentation.
+        .onDisappear {
+            isEditingText = false
+            captureDateDraftProtection?.end()
+            captureDateDraftProtection = nil
+        }
+        .onChange(of: photo?.id) { _, _ in
+            captureDateDraftProtection?.end()
+            captureDateDraftProtection = nil
+            isCaptureDateFocused = false
+        }
     }
 
     /// section 容器 — header + rows
@@ -409,6 +446,7 @@ private struct PhotoNoteEditor: View {
     @State private var draft: String
     @State private var committed: String
     @FocusState private var isFocused: Bool
+    @State private var draftProtection: LibraryMutationPublication.DraftToken?
 
     init(
         photo: Photo,
@@ -423,7 +461,10 @@ private struct PhotoNoteEditor: View {
     }
 
     var body: some View {
-        TextField(Copy.inspectorNotePlaceholder, text: $draft, axis: .vertical)
+        TextField(Copy.inspectorNotePlaceholder, text: Binding(
+            get: { draft },
+            set: { draft = $0; updateDraftProtection() }
+        ), axis: .vertical)
             .textFieldStyle(.plain)
             .font(Typography.body)
             .lineLimit(3...6)
@@ -461,14 +502,21 @@ private struct PhotoNoteEditor: View {
             }
             .onChange(of: photo.note) { _, persistedValue in
                 guard persistedValue != committed else { return }
+                // An undo or another committed edit must also update a
+                // focused editor when it has no newer local draft. Otherwise
+                // blur/disappearance would save the stale text back again.
+                let hasUncommittedDraft = draft != committed
                 committed = persistedValue
-                if !isFocused {
+                if !isFocused || !hasUncommittedDraft {
                     draft = persistedValue
                 }
+                updateDraftProtection()
             }
             .onDisappear {
                 isEditingText = false
                 commitDraft()
+                draftProtection?.end()
+                draftProtection = nil
             }
     }
 
@@ -480,6 +528,20 @@ private struct PhotoNoteEditor: View {
         } else {
             draft = committed
         }
+        updateDraftProtection()
+    }
+
+    private func updateDraftProtection() {
+        if draft != committed {
+            // AppKit-hosted panels need not inherit SwiftData's environment.
+            // Use the edited model's actual context, not a default container.
+            if draftProtection == nil, let context = photo.modelContext {
+                draftProtection = LibraryMutationPublication.beginDraft(affecting: [photo.id], in: context)
+            }
+        } else {
+            draftProtection?.end()
+            draftProtection = nil
+        }
     }
 }
 
@@ -487,11 +549,16 @@ nonisolated enum PhotoInfoInspectorMetrics {
     static let minimumWidth: CGFloat = 300
     static let idealWidth: CGFloat = 320
     static let maximumWidth: CGFloat = 440
+    /// The wide viewer's floating inspector includes its 12pt insets on both
+    /// sides. Keeping its occupied width explicit lets the responsive policy
+    /// preserve the canvas minimum instead of treating the visual margin as
+    /// free space.
+    static let floatingDrawerWidth: CGFloat = idealWidth + 24
     static let panelMinimumHeight: CGFloat = 480
     static let panelIdealHeight: CGFloat = 620
     static let labelWidth: CGFloat = 72
-    static let rowSpacing: CGFloat = 7
-    static let sectionSpacing: CGFloat = 14
+    static let rowSpacing: CGFloat = PhotosChromeRhythm.inspectorRowSpacing
+    static let sectionSpacing: CGFloat = PhotosChromeRhythm.inspectorSectionSpacing
 }
 
 /// Semantic type hierarchy for the narrow inspector: section context stays

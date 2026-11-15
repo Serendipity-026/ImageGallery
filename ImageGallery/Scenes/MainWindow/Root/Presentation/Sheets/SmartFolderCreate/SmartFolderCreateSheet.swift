@@ -18,7 +18,8 @@ import SwiftUI
 struct SmartFolderCreateSheet: View {
     let initialFilter: FilterState
     /// Saves name, raw SF Symbol icon name, and captured filter state.
-    let onSave: (String, String, FilterState) -> Void
+    /// A false result keeps the form open so its input can be retried.
+    let onSave: (String, String, FilterState) -> Bool
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -54,7 +55,9 @@ struct SmartFolderCreateSheet: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
             HStack(spacing: Spacing.md) {
                 Image(systemName: selectedIcon.rawValue)
                     .font(Typography.sectionIcon)
@@ -75,11 +78,11 @@ struct SmartFolderCreateSheet: View {
                     .foregroundStyle(.secondary)
                 LazyVGrid(columns: columns, spacing: Spacing.md) {
                     ForEach(SmartFolderIcon.allCases) { icon in
-                        IconCell(icon: icon, isSelected: icon == selectedIcon)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                selectedIcon = icon
-                            }
+                        IconCell(
+                            icon: icon,
+                            isSelected: icon == selectedIcon,
+                            action: { selectedIcon = icon }
+                        )
                     }
                 }
             }
@@ -100,26 +103,36 @@ struct SmartFolderCreateSheet: View {
                 }
             }
 
-            Spacer()
+                }
+                .padding(Spacing.xl)
+            }
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
+
+            Divider()
 
             HStack {
                 Button(Copy.cancel, role: .cancel) { dismiss() }
+                    .sheetSecondaryActionStyle()
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button(Copy.create) { saveIfValid() }
+                    .sheetPrimaryActionStyle()
                     .keyboardShortcut(.defaultAction)
                     .disabled(!isValid)
             }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.md)
         }
-        .padding(Spacing.xl)
         .frame(width: 480, height: 420)
         .accessibilityLabel(Copy.a11yCreateSmartFolder)
     }
 
     private func saveIfValid() {
         guard isValid else { return }
-        onSave(trimmed, selectedIcon.rawValue, initialFilter)
-        dismiss()
+        if onSave(trimmed, selectedIcon.rawValue, initialFilter) {
+            dismiss()
+        }
     }
 }
 
@@ -128,25 +141,33 @@ struct SmartFolderCreateSheet: View {
 private struct IconCell: View {
     let icon: SmartFolderIcon
     let isSelected: Bool
+    let action: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Image(systemName: icon.rawValue)
-            .font(Typography.formTitle)
-            .frame(width: 40, height: 36)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
-                    .fill(isSelected ? Surface.selectedStrong(for: colorScheme) : Color.clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
-                    .stroke(
-                        isSelected ? Color.accentColor : Color.secondary.opacity(0.3),
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            )
-            .help(icon.displayName)
-            .accessibilityLabel(icon.displayName)
+        Button(action: action) {
+            Image(systemName: icon.rawValue)
+                .font(Typography.formTitle)
+                .frame(width: 40, height: 36)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
+                        .fill(isSelected ? Surface.selectedStrong(for: colorScheme) : Color.clear)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
+                        .stroke(
+                            isSelected ? Color.accentColor : Color.secondary.opacity(0.3),
+                            lineWidth: isSelected ? 1.5 : 1
+                        )
+                )
+        }
+        // Retain the compact custom option shape while delegating focus,
+        // hover, keyboard activation, and VoiceOver button semantics to
+        // the native control.
+        .buttonStyle(.plain)
+        .help(icon.displayName)
+        .accessibilityLabel(icon.displayName)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

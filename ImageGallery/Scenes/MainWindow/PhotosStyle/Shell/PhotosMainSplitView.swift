@@ -17,6 +17,7 @@ struct PhotosMainSplitView: View {
     let onPhotoDoubleTap: (Photo) -> Void
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    @State private var availableWidth: CGFloat = .infinity
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
@@ -74,11 +75,11 @@ struct PhotosMainSplitView: View {
         }
         .onChange(of: showSidebar) { _, isVisible in
             guard mode.contentMode == .library else { return }
-            columnVisibility = isVisible ? .all : .detailOnly
+            setColumnVisibility(sidebarIsVisible: isVisible)
         }
         .onChange(of: isViewerSidebarPresented) { _, isVisible in
             guard mode.contentMode == .viewer else { return }
-            columnVisibility = isVisible ? .all : .detailOnly
+            setColumnVisibility(sidebarIsVisible: isVisible)
         }
         .onChange(of: columnVisibility) { _, visibility in
             let isVisible = visibility != .detailOnly
@@ -87,10 +88,23 @@ struct PhotosMainSplitView: View {
                 // The system-generated sidebar button writes directly to this
                 // native visibility state. Mirror it only for Viewer session
                 // bookkeeping; do not overwrite the Library preference.
-                isViewerSidebarPresented = isVisible
+                if isViewerSidebarPresented != isVisible {
+                    isViewerSidebarPresented = isVisible
+                }
             case .library:
-                showSidebar = isVisible
-                model.settings.showSidebar = isVisible
+                if showSidebar != isVisible {
+                    showSidebar = isVisible
+                }
+                if model.settings.showSidebar != isVisible {
+                    model.settings.showSidebar = isVisible
+                }
+            }
+        }
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { updateViewerWidth(proxy.size.width) }
+                    .onChange(of: proxy.size.width) { _, width in updateViewerWidth(width) }
             }
         }
     }
@@ -101,23 +115,50 @@ struct PhotosMainSplitView: View {
             librarySidebarShown: showSidebar,
             viewerSidebarPresented: isViewerSidebarPresented
         )
-        columnVisibility = shouldShow ? .all : .detailOnly
+        setColumnVisibility(sidebarIsVisible: shouldShow)
     }
 
     private func beginViewerSession() {
         // Snapshot the Library state exactly once at the mode boundary. Keeping
         // this write beside the native column update prevents competing
         // onChange handlers from restoring the previous Viewer session.
-        isViewerSidebarPresented = showSidebar
-        columnVisibility = showSidebar ? .all : .detailOnly
+        let shouldShowSidebar = ViewerSidebarPresentationPolicy.initialViewerSidebarVisibility(
+            librarySidebarShown: showSidebar,
+            prefersFocusedViewer: model.settings.viewerStartsFocused
+        )
+        if isViewerSidebarPresented != shouldShowSidebar {
+            isViewerSidebarPresented = shouldShowSidebar
+        }
+        setColumnVisibility(sidebarIsVisible: shouldShowSidebar)
+        updateViewerWidth(availableWidth)
+    }
+
+    private func updateViewerWidth(_ width: CGFloat) {
+        availableWidth = width
+        guard mode.contentMode == .viewer,
+              isViewerSidebarPresented,
+              !ViewerPresentationPolicy.shouldKeepSidebar(
+                availableWidth: width,
+                isCurrentlyVisible: isViewerSidebarPresented
+              ) else { return }
+        isViewerSidebarPresented = false
+        setColumnVisibility(sidebarIsVisible: false)
+    }
+
+    private func setColumnVisibility(sidebarIsVisible: Bool) {
+        let target: NavigationSplitViewVisibility = sidebarIsVisible ? .all : .detailOnly
+        guard columnVisibility != target else { return }
+        columnVisibility = target
     }
 
     private var sidebar: some View {
         PhotosSidebar(
             selection: Binding(get: { model.sidebarSelection }, set: { model.sidebarSelection = $0 }),
             stats: model.grid.libraryStats,
-            folders: folders,
+            folders: orderedSidebarAlbums,
+            albumFolderState: AlbumFolderState(data: model.settings.albumFolderStateData),
             tags: tags,
+            activePhotoCountByTagID: model.grid.activePhotoCountByTagID,
             smartFolders: smartFolders,
             albumCount: { model.grid.inLibraryCount(for: $0) },
             onCreateAlbum: {
@@ -139,8 +180,26 @@ struct PhotosMainSplitView: View {
             },
             onDeleteTag: { tag in
                 model.deleteTag(tag)
+            },
+            onDropToAlbum: { urls, album in
+                model.grid.addDroppedPhotos(urls, to: album)
+            },
+            onDropToTag: { urls, tag in
+                model.grid.addDroppedPhotos(urls, tag: tag)
+            },
+            albumDropPreviewCount: { album in
+                model.grid.actionableSelectedPhotoCount(forAddingTo: album)
+            },
+            tagDropPreviewCount: { tag in
+                model.grid.actionableSelectedPhotoCount(forAdding: tag)
             }
         )
+    }
+
+    private var orderedSidebarAlbums: [Folder] {
+        let mode = AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual
+        let pinnedIDs = Set(model.settings.albumPinnedIDs.compactMap(UUID.init(uuidString:)))
+        return AlbumPresentationPolicy.ordered(folders, mode: mode, pinnedIDs: pinnedIDs)
     }
 }
 
@@ -156,6 +215,16 @@ nonisolated enum ViewerSidebarPresentationPolicy {
         case .viewer:
             return viewerSidebarPresented
         }
+    }
+
+    /// Viewer focus is a session-specific preference: it may hide the
+    /// Library's visible sidebar at entry, but never overwrites the Library
+    /// preference or prevents the native sidebar toggle from revealing it.
+    static func initialViewerSidebarVisibility(
+        librarySidebarShown: Bool,
+        prefersFocusedViewer: Bool
+    ) -> Bool {
+        librarySidebarShown && !prefersFocusedViewer
     }
 
     static func persistsVisibilityChanges(contentMode: MainWindowContentMode) -> Bool {

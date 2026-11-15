@@ -35,6 +35,34 @@ extension Copy {
     static func undoMoveToFolder(_ count: Int, folderName: String) -> String {
         String.localizedStringWithFormat(String(localized: "undoMoveToFolder", defaultValue: "移动 %lld 张照片到 %@"), count, folderName)
     }
+    static func toastMovedToFolder(_ count: Int, folderName: String) -> String {
+        String.localizedStringWithFormat(String(localized: "toastMovedToFolder", defaultValue: "已将 %lld 张照片移至 %@"), count, folderName)
+    }
+    static func toastAlbumMembership(_ count: Int, albumName: String, isAdded: Bool) -> String {
+        let format = isAdded
+            ? String(localized: "toastAddedToAlbum", defaultValue: "已将 %lld 张照片加入相簿 %@")
+            : String(localized: "toastRemovedFromAlbum", defaultValue: "已将 %lld 张照片移出相簿 %@")
+        return String.localizedStringWithFormat(format, count, albumName)
+    }
+    static func toastTagMembership(_ count: Int, tagName: String, isAdded: Bool) -> String {
+        let format = isAdded
+            ? String(localized: "toastAddedTag", defaultValue: "已为 %lld 张照片添加标签 %@")
+            : String(localized: "toastRemovedTag", defaultValue: "已从 %lld 张照片移除标签 %@")
+        return String.localizedStringWithFormat(format, count, tagName)
+    }
+    static func toastFavorite(_ count: Int, isFavorite: Bool) -> String {
+        let format = isFavorite
+            ? String(localized: "toastFavorited", defaultValue: "已收藏 %lld 张照片")
+            : String(localized: "toastUnfavorited", defaultValue: "已取消收藏 %lld 张照片")
+        return String.localizedStringWithFormat(format, count)
+    }
+    static func toastRated(_ count: Int, rating: Int) -> String {
+        String.localizedStringWithFormat(String(localized: "toastRated", defaultValue: "已将 %lld 张照片评为 %lld 星"), count, rating)
+    }
+    static func dropPreviewApply(_ count: Int) -> String {
+        String.localizedStringWithFormat(String(localized: "dropPreviewApply", defaultValue: "松开整理 %lld 张"), count)
+    }
+    static let dropPreviewNoChange = String(localized: "dropPreviewNoChange", defaultValue: "已在此处")
     // Batch rename undo and toast copy
     static func undoBatchRename(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoBatchRename", defaultValue: "批量重命名 %lld 张照片"), count)

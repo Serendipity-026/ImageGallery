@@ -24,20 +24,52 @@ struct LibraryBackupSettingsSection: View {
                     ProgressView(value: progress)
                         .frame(width: 90)
                         .accessibilityLabel(Copy.settingsBackupTitle)
-                    Button {
-                        maintenance.cancelBackup()
-                    } label: {
-                        SettingsActionLabel(title: Copy.settingsCancelBackup)
+                        .accessibilityValue(progressText(progress))
+                    Text(progressText(progress))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    SettingsActionButton(
+                        Copy.settingsCancelBackup,
+                        emphasis: .secondary,
+                        action: maintenance.cancelBackup
+                    )
+                    .accessibilityIdentifier("settingsCancelLibraryBackup")
+                } else if let progress = maintenance.restoreProgress {
+                    VStack(alignment: .trailing, spacing: 5) {
+                        HStack {
+                            ProgressView(value: progress)
+                                .frame(width: 90)
+                                .accessibilityLabel(Copy.settingsRestoreVerifying)
+                                .accessibilityValue(progressText(progress))
+                            Text(progressText(progress))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                            SettingsActionButton(
+                                Copy.settingsCancelBackup,
+                                emphasis: .secondary,
+                                action: maintenance.cancelRestoreValidation
+                            )
+                            .accessibilityIdentifier("settingsCancelLibraryRestore")
+                        }
+                        Text(Copy.settingsRestoreVerifying)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
                     }
-                        .accessibilityIdentifier("settingsCancelLibraryBackup")
                 } else {
-                    Button(action: maintenance.startBackup) {
-                        SettingsActionLabel(title: Copy.settingsCreateBackup)
-                    }
-                        .accessibilityIdentifier("settingsCreateLibraryBackup")
-                    Button(Copy.settingsRestoreBackup, action: maintenance.chooseRestoreAndQuit)
-                        .settingsSecondaryActionStyle()
-                        .accessibilityIdentifier("settingsRestoreLibraryBackup")
+                    SettingsActionButton(
+                        Copy.settingsCreateBackup,
+                        emphasis: .primary,
+                        action: maintenance.startBackup
+                    )
+                    .accessibilityIdentifier("settingsCreateLibraryBackup")
+                    SettingsActionButton(
+                        Copy.settingsRestoreBackup,
+                        emphasis: .secondary,
+                        action: maintenance.chooseRestoreAndQuit
+                    )
+                    .accessibilityIdentifier("settingsRestoreLibraryBackup")
                 }
             }
         }
@@ -55,6 +87,11 @@ struct LibraryBackupSettingsSection: View {
         }
     }
 
+    private func progressText(_ progress: Double) -> String {
+        let normalized = min(max(progress, 0), 1)
+        return normalized.formatted(.percent.precision(.fractionLength(0)))
+    }
+
 }
 
 struct LibraryDiagnosticsSettingsSection: View {
@@ -67,17 +104,19 @@ struct LibraryDiagnosticsSettingsSection: View {
             description: Copy.settingsAdvancedOpenLogsSubtitle
         ) {
             HStack {
-                Button {
+                SettingsActionButton(
+                    Copy.libraryHealthCheckAction,
+                    emphasis: .primary
+                ) {
                     maintenance.isHealthCheckPresented = true
-                } label: {
-                    SettingsActionLabel(title: Copy.libraryHealthCheckAction)
                 }
                 .accessibilityIdentifier("settingsLibraryHealthCheck")
 
-                Button(Copy.settingsAdvancedOpenLogs) {
-                    maintenance.revealLogsFolder()
-                }
-                .settingsSecondaryActionStyle()
+                SettingsActionButton(
+                    Copy.settingsAdvancedOpenLogs,
+                    emphasis: .secondary,
+                    action: maintenance.revealLogsFolder
+                )
                 .accessibilityIdentifier("settingsOpenLogsButton")
             }
         }

@@ -24,5 +24,9 @@ struct NativePhotosToolbarFilterControl: View {
             )
         }
         .help(filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.filter)
+        .accessibilityLabel(Copy.a11yToolbarFilter)
+        .accessibilityValue(
+            filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.a11yToolbarNoActiveFilters
+        )
     }
 }

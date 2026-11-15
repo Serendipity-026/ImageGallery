@@ -20,9 +20,15 @@ import SwiftUI
 import SwiftData
 
 struct BatchRenameSheet: View {
-    let photos: [Photo]
-    /// 闭包: caller 负责实际执行 batchRename + 关闭 sheet
-    let onApply: (String) -> Void
+    @State private var session: PhotoEditingSession
+    private var photos: [Photo] { session.photos }
+    /// Returns whether the rename transaction completed and was persisted.
+    let onApply: ([Photo], String) -> Bool
+
+    init(photos: [Photo], onApply: @escaping ([Photo], String) -> Bool) {
+        self._session = State(initialValue: PhotoEditingSession(photos: photos))
+        self.onApply = onApply
+    }
 
     @Environment(\.dismiss) private var dismiss
     @State private var template: String = ""
@@ -35,6 +41,21 @@ struct BatchRenameSheet: View {
 
     private var isValid: Bool {
         !trimmed.isEmpty
+    }
+
+    private var isTemplateRenderable: Bool {
+        guard isValid, let firstPhoto = photos.first else { return false }
+        let originalBase = firstPhoto.fileURL.deletingPathExtension().lastPathComponent
+        return (try? BatchRenameTemplate.render(
+            template: trimmed,
+            index: 1,
+            totalCount: photos.count,
+            originalFilename: originalBase
+        )) != nil
+    }
+
+    private var canApply: Bool {
+        isValid && isTemplateRenderable
     }
 
     /// Live preview: 前 3 张渲染结果 (basename.ext 形式)
@@ -61,7 +82,9 @@ struct BatchRenameSheet: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
             // 标题
             Text(Copy.batchRenameSheetTitle(photos.count))
                 .font(Typography.headline)
@@ -79,6 +102,14 @@ struct BatchRenameSheet: View {
                 Text(Copy.batchRenameTokenHint)
                     .font(Typography.caption)
                     .foregroundStyle(.secondary)
+                if isValid, !isTemplateRenderable {
+                    Label(
+                        Copy.batchRenameTemplateInvalid,
+                        systemImage: IconNames.exclamationmarkTriangleFill
+                    )
+                    .font(Typography.caption)
+                    .foregroundStyle(.orange)
+                }
             }
 
             // Preview 区
@@ -119,13 +150,21 @@ struct BatchRenameSheet: View {
                 .foregroundStyle(.orange)
             }
 
-            Spacer()
+                }
+                .padding(Spacing.xl)
+            }
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
+
+            Divider()
 
             // 操作栏
             HStack {
                 Button(Copy.cancel, role: .cancel) {
+                    session.end()
                     dismiss()
                 }
+                .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
 
                 Spacer()
@@ -133,20 +172,21 @@ struct BatchRenameSheet: View {
                 Button(Copy.apply) {
                     applyIfValid()
                 }
+                .sheetPrimaryActionStyle()
                 .keyboardShortcut(.defaultAction)
-                .disabled(!isValid)
+                .disabled(!canApply)
             }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.md)
         }
-        .padding(Spacing.xl)
         .frame(width: 440, height: 360)
         .accessibilityLabel(Copy.a11yBatchRenamePanel)
+        .onAppear { session.begin() }
+        .onDisappear { session.end() }
     }
 
     private func applyIfValid() {
-        guard isValid else { return }
-        let t = trimmed
-        // 关闭 sheet 前 caller 先执行 (caller 负责 dismiss, 避免双重关闭)
-        onApply(t)
+        guard canApply, session.apply({ onApply($0, trimmed) }) else { return }
         dismiss()
     }
 }
@@ -170,5 +210,5 @@ struct BatchRenameSheet: View {
     let _ = container.mainContext.insert(p2)
     let _ = container.mainContext.insert(p3)
 
-    BatchRenameSheet(photos: [p1, p2, p3]) { _ in }
+    BatchRenameSheet(photos: [p1, p2, p3]) { _, _ in true }
 }

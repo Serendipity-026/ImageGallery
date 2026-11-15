@@ -10,10 +10,6 @@ struct NativePhotosToolbar: ToolbarContent {
 
     let folders: [Folder]
     let tags: [Tag]
-    let selectedCount: Int
-    let isSelectionFavorited: Bool
-    let isInDuplicatesMode: Bool
-    let actions: NativePhotosToolbarActions
     @Binding var searchText: String
     @Binding var isSearchFocused: Bool
     let onSearchSubmit: () -> Void
@@ -21,10 +17,15 @@ struct NativePhotosToolbar: ToolbarContent {
     let zoomOut: () -> Void
 
     var body: some ToolbarContent {
-        // Declare search first so AppKit preserves it before lower-frequency
-        // actions when space is constrained. Its placement still pins it to
-        // the trailing edge, matching Photos.
-        ToolbarItem(id: "library.search", placement: .confirmationAction) {
+        // Search stays prominent, but it deliberately yields width before the
+        // browse controls disappear. This keeps the toolbar useful in a
+        // compact window instead of turning into one oversized field plus an
+        // overflow menu.
+        // Search changes the current browsing scope; it is not a window-level
+        // confirmation action. Keeping it in the normal primary-action lane
+        // lets AppKit compress its low-resistance field before it overflows
+        // navigation and collection controls in a narrow window.
+        ToolbarItem(id: "library.search", placement: .primaryAction) {
             ToolbarSearchField(
                 text: $searchText,
                 isFocused: $isSearchFocused,
@@ -39,34 +40,9 @@ struct NativePhotosToolbar: ToolbarContent {
             }
         }
 
-        if #available(macOS 26.0, *) {
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(id: "library.zoomSeparator", placement: .primaryAction) {
-                Color.clear.frame(width: Spacing.sm, height: 1).accessibilityHidden(true)
-            }
-        }
-
-        PhotosToolbarGroupItem(id: "library.thumbnailZoom") {
-            PhotosToolbarCluster {
-                NativePhotosToolbarZoomControls(
-                    thumbnailSize: thumbnailSize,
-                    zoomIn: zoomIn,
-                    zoomOut: zoomOut
-                )
-            }
-        }
-
-        if #available(macOS 26.0, *) {
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(id: "library.browseSeparator", placement: .primaryAction) {
-                Color.clear.frame(width: Spacing.sm, height: 1).accessibilityHidden(true)
-            }
-        }
-
+        // Filtering and sorting describe the current collection. Keep them
+        // closer to the view selector than density controls, which only apply
+        // to the grid and are therefore lower-priority in a tight toolbar.
         PhotosToolbarGroupItem(id: "library.browseActions") {
             PhotosToolbarCluster {
                 NativePhotosToolbarFilterControl(
@@ -81,39 +57,18 @@ struct NativePhotosToolbar: ToolbarContent {
             }
         }
 
-        if #available(macOS 26.0, *) {
-            // Separate library presentation controls from actions that mutate
-            // the current photo selection.
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(id: "library.selectionSeparator", placement: .primaryAction) {
-                Color.clear
-                    .frame(width: Spacing.sm, height: 1)
-                    .accessibilityHidden(true)
-            }
-        }
-
-        // Keep selection actions in a stable position. They are disabled rather
-        // than removed until a photo is selected, which avoids toolbar jumps
-        // and makes the available workflow discoverable.
-        NativePhotosToolbarSelectionControls(
-            actions: actions,
-            selectedCount: selectedCount,
-            isSelectionFavorited: isSelectionFavorited,
-            isInDuplicatesMode: isInDuplicatesMode
-        )
-
-        if #available(macOS 26.0, *) {
-            // Prevent the destructive action and the search field from being
-            // merged into one Liquid Glass background.
-            ToolbarSpacer(.flexible, placement: .primaryAction)
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(id: "library.searchSeparator", placement: .primaryAction) {
-                Color.clear
-                    .frame(width: Spacing.sm, height: 1)
-                    .accessibilityHidden(true)
+        // Thumbnail density does not affect the list. Omitting this
+        // group outside Grid leaves room for collection navigation and avoids
+        // presenting an irrelevant pair of controls.
+        if viewMode == .grid {
+            PhotosToolbarGroupItem(id: "library.thumbnailZoom") {
+                PhotosToolbarCluster {
+                    NativePhotosToolbarZoomControls(
+                        thumbnailSize: thumbnailSize,
+                        zoomIn: zoomIn,
+                        zoomOut: zoomOut
+                    )
+                }
             }
         }
 
@@ -205,7 +160,11 @@ private final class ToolbarNativeSearchField: NSSearchField {
 }
 
 nonisolated enum ToolbarSearchWidthPolicy {
-    static let minimum: CGFloat = 140
-    static let ideal: CGFloat = 220
-    static let maximum: CGFloat = 260
+    // A media browser needs enough room for queries, but the current scope
+    // controls must remain reachable before the system starts overflowing
+    // them. These values preserve a natural macOS search-field size while
+    // freeing one compact control group in a medium-width window.
+    static let minimum: CGFloat = 128
+    static let ideal: CGFloat = 188
+    static let maximum: CGFloat = 232
 }

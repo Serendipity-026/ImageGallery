@@ -63,6 +63,9 @@ enum LayoutMetrics {
 
     // MARK: - Main window content
     /// Keeps every library/viewer mode usable while allowing compact windows.
-    static let mainContentMinWidth: CGFloat = 500
+    // This is a pure layout constant used by nonisolated presentation
+    // policies while a window is being resized; it must not require a main
+    // actor hop to calculate responsive breakpoints.
+    nonisolated static let mainContentMinWidth: CGFloat = 500
     static let mainContentMinHeight: CGFloat = 340
 }

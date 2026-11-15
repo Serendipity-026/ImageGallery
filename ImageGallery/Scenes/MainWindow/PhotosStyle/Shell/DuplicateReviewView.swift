@@ -7,29 +7,44 @@ struct DuplicateReviewView: View {
     @State private var keeperByHash: [String: UUID] = [:]
     @State private var recommendationByHash: [String: DuplicateKeepRecommendation] = [:]
     @State private var showingConfirmation = false
+    @State private var cleanupTask: Task<Void, Never>?
 
     var body: some View {
-        let groups = PhotoStats.duplicateGroups(in: model.grid.allPhotos)
+        // The Grid view model owns the full-library derived snapshot. Reading
+        // it here keeps local confirmation and selection state inexpensive
+        // when SwiftUI refreshes this review surface.
+        let groups = model.grid.duplicateGroups
         VStack(spacing: 0) {
-            header(groups)
             if groups.isEmpty {
-                ContentUnavailableView(
-                    Copy.duplicatesNone,
-                    systemImage: "checkmark.circle",
-                    description: Text(Copy.duplicateReviewEmptyDetail)
+                // The success state already names and explains the outcome.
+                // Omitting the otherwise-empty workspace bar prevents a
+                // second, redundant "0 groups / 0 photos" message above it.
+                EmptyStateView(
+                    icon: "checkmark.circle",
+                    title: Copy.duplicatesNone,
+                    subtitle: Copy.duplicateReviewEmptyDetail,
+                    style: .neutral,
+                    // Keep the no-duplicates state in the same native
+                    // ContentUnavailableView family as the Library, Albums,
+                    // Tags, and maintenance screens. A successful review
+                    // should feel quiet, not like a separate celebratory
+                    // card inside the window.
+                    useNativeStyle: true
                 )
                 .accessibilityIdentifier("duplicateReviewEmpty")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                header(groups)
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 24) {
+                    LazyVStack(alignment: .leading, spacing: Spacing.xxl) {
                         ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
                             groupSection(group, index: index)
                         }
                     }
-                    .padding(24)
+                    .padding(Spacing.xxl)
                 }
                 .accessibilityIdentifier("duplicateReviewList")
+                .disabled(model.grid.duplicateCleanupInFlight)
             }
         }
         .task(id: groupSignature(groups)) {
@@ -40,28 +55,36 @@ struct DuplicateReviewView: View {
             isPresented: $showingConfirmation
         ) {
             Button(Copy.duplicateCleanupConfirmAction, role: .destructive) {
-                guard model.grid.cleanDuplicateGroups(keeping: keeperByHash) != nil else { return }
-                keeperByHash = [:]
-                recommendationByHash = [:]
+                let request = keeperByHash
+                cleanupTask = Task { @MainActor in
+                    defer { cleanupTask = nil }
+                    guard await model.grid.cleanDuplicateGroups(keeping: request) != nil else { return }
+                    keeperByHash = [:]
+                    recommendationByHash = [:]
+                }
             }
+            .disabled(model.grid.duplicateCleanupInFlight)
             Button(Copy.cancel, role: .cancel) {}
         } message: {
             Text(Copy.duplicateCleanupConfirmMessage(cleanableCount(groups)))
         }
+        .onDisappear { cleanupTask?.cancel() }
     }
 
     private func header(_ groups: [[Photo]]) -> some View {
         ContextWorkspaceHeader(
             icon: "doc.on.doc",
-            title: Copy.duplicateReviewTitle,
-            detail: Copy.duplicateReviewSubtitle(
+            detail: model.grid.duplicateCleanupInFlight ? Copy.libraryHealthScanning : Copy.duplicateReviewSubtitle(
                 groups.count,
                 photos: duplicatePhotoCount(groups)
             ),
-            actionTitle: groups.isEmpty ? nil : Copy.duplicateCleanupAction,
-            actionEnabled: keeperByHash.count == groups.count,
+            actionTitle: model.grid.duplicateCleanupInFlight ? Copy.cancel : (groups.isEmpty ? nil : Copy.duplicateCleanupAction),
+            actionEnabled: model.grid.duplicateCleanupInFlight ? cleanupTask != nil : keeperByHash.count == groups.count,
             actionIdentifier: "duplicateReviewCleanButton",
-            onAction: { showingConfirmation = true }
+            onAction: {
+                if model.grid.duplicateCleanupInFlight { cleanupTask?.cancel() }
+                else { showingConfirmation = true }
+            }
         )
         .accessibilityIdentifier("duplicateReviewHeader")
     }
@@ -69,7 +92,7 @@ struct DuplicateReviewView: View {
     private func groupSection(_ group: [Photo], index: Int) -> some View {
         let hash = group.first?.fileHash ?? ""
         let recommendation = recommendationByHash[hash]
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text(Copy.duplicateGroupTitle(index + 1))
                     .font(.headline)
@@ -88,7 +111,7 @@ struct DuplicateReviewView: View {
             }
 
             ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .top, spacing: Spacing.md) {
                     ForEach(group) { photo in
                         DuplicateCandidateCard(
                             photo: photo,
@@ -100,9 +123,12 @@ struct DuplicateReviewView: View {
                         )
                     }
                 }
-                .padding(.bottom, 4)
+                .padding(.bottom, Spacing.xs)
             }
-            .scrollIndicators(.visible)
+            // Candidate cards already expose their continuation at the edge.
+            // Let macOS reveal the horizontal scroller during interaction
+            // instead of permanently splitting the review surface in two.
+            .scrollIndicators(.automatic)
         }
         .accessibilityIdentifier("duplicateGroup-\(index)")
     }
@@ -159,7 +185,7 @@ private struct DuplicateCandidateCard: View {
                             .font(.caption2.weight(.semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
-                            .background(.regularMaterial, in: Capsule())
+                            .photoThumbnailBadgeSurface(Capsule())
                             .padding(6)
                     }
                 }
@@ -199,17 +225,22 @@ private struct DuplicateCandidateCard: View {
             .padding(10)
             .frame(width: 196, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .fill(Color(nsColor: .controlBackgroundColor))
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
                     .stroke(isKeeper ? Color.accentColor : Color.secondary.opacity(0.18), lineWidth: isKeeper ? 2 : 1)
             }
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("duplicateCandidate-\(photo.id.uuidString)")
+        .accessibilityLabel(photo.filename)
         .accessibilityValue(isKeeper ? Copy.duplicateKeepThisCopy : Copy.duplicateChooseAsKeeper)
+        // The accent border is a selection state, not just decoration. Mirror
+        // it into the accessibility tree so VoiceOver users can distinguish
+        // the chosen keeper from other candidates in a duplicate group.
+        .accessibilityAddTraits(isKeeper ? .isSelected : [])
         .task(id: photo.fileURL) {
             image = await ImageLoader.loadImageAsync(at: photo.fileURL, maxPixelSize: 360)
         }
@@ -223,6 +254,7 @@ private struct DuplicateCandidateCard: View {
                 .scaledToFill()
                 .frame(width: 176, height: 112)
                 .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         } else {
             ZStack {
                 Color.secondary.opacity(0.08)
@@ -231,6 +263,7 @@ private struct DuplicateCandidateCard: View {
                     .foregroundStyle(.tertiary)
             }
             .frame(width: 176, height: 112)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         }
     }
 }

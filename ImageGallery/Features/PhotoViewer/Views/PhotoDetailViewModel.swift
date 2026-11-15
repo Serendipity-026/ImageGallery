@@ -34,18 +34,43 @@ final class PhotoDetailViewModel {
     /// The photo represented by `loadedImage`; avoids showing a prior photo
     /// while the current preview is loading.
     var loadedImagePhotoID: UUID?
+    /// A relink preserves a photo record but replaces the pixels it should
+    /// display. Track the source independently so the rendered image cannot
+    /// outlive its file URL.
+    var loadedImageSourceURL: URL?
     var loadFailed = false
     var loadProgress: Double = 0
+    /// The current display needs a sharper preview than the grid, but it is
+    /// still bounded so rapidly browsing a large library remains predictable.
+    var viewerPreviewPixelSize: CGFloat = PhotoViewerImageRequest.maxPixelSize
     /// Retry token that forces the loading task to rerun.
     var retryNonce: Int = 0
     @ObservationIgnored var prefetchTask: Task<Void, Never>?
     @ObservationIgnored private(set) var prefetchedNeighborURLs: [URL] = []
+    @ObservationIgnored private var prefetchedNeighborRequests: [(url: URL, pixelSize: CGFloat)] = []
+    /// The last intentional navigation direction chooses which adjacent
+    /// previews enter the shared loader first. This matters during fast
+    /// keyboard browsing: the likely next frame should win over the photo
+    /// behind the user.
+    @ObservationIgnored private var neighborPrefetchDirection = 1
     @ObservationIgnored private(set) var visibleImageRequestURL: URL?
+    @ObservationIgnored private var visibleImageRequestPixelSize: CGFloat?
     @ObservationIgnored var bottomChromeTask: Task<Void, Never>?
     /// .task(id:) Equatable 包装
     struct LoadTaskKey: Equatable {
         let photoID: UUID?
+        /// A relink can preserve the database record while replacing the
+        /// underlying image. Include the source in task identity so Viewer
+        /// pixels never outlive the file that its controls now describe.
+        let sourceURL: URL?
         let retryNonce: Int
+        /// Re-request the displayed preview when a larger viewer needs more pixels.
+        let previewPixelSize: Int
+    }
+
+    struct RenderedImageKey: Hashable {
+        let photoID: UUID
+        let sourceURL: URL
     }
 
     // MARK: - 翻页过渡
@@ -93,24 +118,56 @@ final class PhotoDetailViewModel {
 
     /// 当前 photo 的 ID (for .task id:)
     var currentPhotoID: UUID? { currentPhoto?.id }
+
+    var loadedImageRenderKey: RenderedImageKey? {
+        guard let photoID = loadedImagePhotoID,
+              let sourceURL = loadedImageSourceURL else { return nil }
+        return RenderedImageKey(photoID: photoID, sourceURL: sourceURL)
+    }
 }
 
 // MARK: - Actions
 extension PhotoDetailViewModel {
-    /// Starts loading a replacement preview without blanking the currently
-    /// rendered frame. The old frame remains a visual continuity buffer until
-    /// the new decode is ready; stale-task guards still prevent it from being
-    /// published for the wrong photo.
-    func prepareImageLoad(for photoID: UUID) {
-        guard loadedImagePhotoID != photoID else { return }
+    /// Starts loading a replacement preview for a new selection.
+    ///
+    /// The Viewer title, inspector and toolbar move to the selected photo in
+    /// the same update. Do not leave the previous bitmap on screen while that
+    /// happens: a slow decode must show a neutral loading state rather than
+    /// make it appear that actions for the new photo still affect the old one.
+    /// Cached previews are installed immediately by the loader below.
+    func prepareImageLoad(for photoID: UUID, sourceURL: URL) {
+        guard loadedImagePhotoID != photoID || loadedImageSourceURL != sourceURL else { return }
+        loadedImage = nil
+        loadedImagePhotoID = nil
+        loadedImageSourceURL = nil
         loadFailed = false
         loadProgress = 0
     }
 
+    /// Uses an already-decoded grid or list rendition as the first frame
+    /// for a newly selected photo. The full viewer rendition later replaces
+    /// these pixels under the same photo identity, so zoom state and the
+    /// navigation transition remain stable.
+    func installCachedPreview(_ image: NSImage, for photoID: UUID, sourceURL: URL) {
+        guard currentPhotoID == photoID,
+              currentPhoto?.fileURL == sourceURL,
+              loadedImagePhotoID != photoID || loadedImageSourceURL != sourceURL else { return }
+        handlePhotoChanged()
+        loadedImage = image
+        loadedImagePhotoID = photoID
+        loadedImageSourceURL = sourceURL
+        loadFailed = false
+        loadProgress = max(loadProgress, 0.15)
+    }
+
     /// Registers the exact viewer preview request so a rapid selection change
     /// can release it before the detached ImageIO work begins.
-    func registerVisibleImageRequest(at url: URL) {
+    func registerVisibleImageRequest(
+        at url: URL,
+        maxPixelSize: CGFloat = PhotoViewerImageRequest.maxPixelSize
+    ) {
         visibleImageRequestURL = url
+        visibleImageRequestPixelSize = maxPixelSize
     }
 
     /// Reconciles zoom geometry in the same layout pass as a viewport resize.
@@ -118,6 +175,10 @@ extension PhotoDetailViewModel {
     /// without an additional animation that would visibly lag behind the pane.
     func updateViewportSize(_ size: CGSize) {
         containerSize = size
+        let requestedPreviewPixelSize = PhotoViewerImageRequest.maxPixelSize(for: size)
+        if viewerPreviewPixelSize != requestedPreviewPixelSize {
+            viewerPreviewPixelSize = requestedPreviewPixelSize
+        }
         guard let loadedImage else {
             if zoomState.mode == .fit {
                 zoomState.panOffset = .zero
@@ -151,6 +212,7 @@ extension PhotoDetailViewModel {
         initialAppear = false
         navTransitionEdge = .leading
         navTransitionRemovalEdge = .trailing
+        neighborPrefetchDirection = -1
     }
 
     /// 下一张。
@@ -160,6 +222,14 @@ extension PhotoDetailViewModel {
         initialAppear = false
         navTransitionEdge = .trailing
         navTransitionRemovalEdge = .leading
+        neighborPrefetchDirection = 1
+    }
+
+    /// A relink refreshes the pixels for the same photo; it is not spatial
+    /// navigation. Fade the replacement so it does not inherit the previous
+    /// next/previous slide direction.
+    func prepareSourceRefreshTransition() {
+        initialAppear = true
     }
 
     /// Inspector toggle
@@ -221,11 +291,24 @@ extension PhotoDetailViewModel {
 
     /// Starts a new viewer selection without allowing previews from the prior
     /// selection to keep competing for decode capacity while the replacement
-    /// image is loading. Keep the rendered zoom state intact until that
-    /// replacement arrives, so the continuity frame does not jump in place.
+    /// image is loading. Clear stale pixels synchronously as well: SwiftUI
+    /// schedules the replacement `.task` after state propagation, so waiting
+    /// for that task leaves one render pass where the title has advanced but
+    /// the previous photograph can still be visible.
     func beginPhotoChange() {
         cancelVisibleImageRequest()
         cancelPrefetch()
+
+        guard let currentPhotoID else {
+            loadedImage = nil
+            loadedImagePhotoID = nil
+            loadedImageSourceURL = nil
+            loadFailed = false
+            loadProgress = 0
+            return
+        }
+        guard let sourceURL = currentPhoto?.fileURL else { return }
+        prepareImageLoad(for: currentPhotoID, sourceURL: sourceURL)
     }
 
     /// Refreshes the caller's photo snapshot without disturbing the current
@@ -233,8 +316,14 @@ extension PhotoDetailViewModel {
     /// as a favorite or tag update should not reset a user's zoomed position.
     func updatePhotosSnapshot(_ newPhotos: [Photo]) {
         let previousPhotoID = currentPhotoID
+        let previousSourceURL = currentPhoto?.fileURL
         photos = newPhotos
-        if currentPhotoID != previousPhotoID {
+        let didRelinkCurrentPhoto = currentPhotoID == previousPhotoID
+            && currentPhoto?.fileURL != previousSourceURL
+        if didRelinkCurrentPhoto {
+            prepareSourceRefreshTransition()
+        }
+        if currentPhotoID != previousPhotoID || didRelinkCurrentPhoto {
             beginPhotoChange()
         }
     }
@@ -312,21 +401,32 @@ extension PhotoDetailViewModel {
     /// 后台预加载相邻大图进 ThumbnailCache。只保留一个可取消任务，避免快速切图时堆积解码。
     func prefetchNeighborImages() {
         cancelPrefetch()
-        let candidates = [currentIndex - 1, currentIndex + 1]
+        let offsets = neighborPrefetchDirection < 0
+            ? [-1, -2, 1, 2]
+            : [1, 2, -1, -2]
+        let candidates = offsets
+            .map { currentIndex + $0 }
             .filter { photos.indices.contains($0) }
             .map { photos[$0].fileURL }
         guard !candidates.isEmpty else {
             return
         }
         prefetchedNeighborURLs = candidates
-        prefetchTask = Task { @MainActor [weak self, candidates] in
+        // Keep the immediately likely path crisp, without decoding four 4K
+        // previews at once when a user is rapidly browsing a large library.
+        let pixelSize = viewerPreviewPixelSize
+        prefetchedNeighborRequests = candidates.enumerated().map { index, url in
+            (url: url, pixelSize: index < 2 ? pixelSize : PhotoViewerImageRequest.maxPixelSize)
+        }
+        let requests = prefetchedNeighborRequests
+        prefetchTask = Task { @MainActor [weak self, requests] in
             guard let self else { return }
-            for url in candidates {
+            for request in requests {
                 guard !Task.isCancelled else { return }
-                if ThumbnailCache.shared.get(url: url, maxPixelSize: PhotoViewerImageRequest.maxPixelSize) != nil { continue }
+                if ThumbnailCache.shared.get(url: request.url, maxPixelSize: request.pixelSize) != nil { continue }
                 _ = await self.loadImageWithProgress(
-                    at: url,
-                    maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
+                    at: request.url,
+                    maxPixelSize: request.pixelSize,
                     priority: .prefetch,
                     onProgress: { _ in }
                 )
@@ -337,14 +437,15 @@ extension PhotoDetailViewModel {
     func cancelPrefetch() {
         prefetchTask?.cancel()
         prefetchTask = nil
-        let requests = prefetchedNeighborURLs
+        let requests = prefetchedNeighborRequests
         prefetchedNeighborURLs = []
-        for url in requests {
+        prefetchedNeighborRequests = []
+        for request in requests {
             // Viewer previews deliberately bypass the persistent thumbnail
             // cache, so their request key differs from grid prefetches.
             ImageLoader.cancelThumbnailPrefetch(
-                at: url,
-                maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
+                at: request.url,
+                maxPixelSize: request.pixelSize,
                 usesDiskCache: false
             )
         }
@@ -353,9 +454,11 @@ extension PhotoDetailViewModel {
     private func cancelVisibleImageRequest() {
         guard let url = visibleImageRequestURL else { return }
         visibleImageRequestURL = nil
+        let pixelSize = visibleImageRequestPixelSize ?? PhotoViewerImageRequest.maxPixelSize
+        visibleImageRequestPixelSize = nil
         ImageLoader.cancelVisibleThumbnailRequest(
             at: url,
-            maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
+            maxPixelSize: pixelSize,
             usesDiskCache: false
         )
     }

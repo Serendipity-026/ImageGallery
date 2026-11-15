@@ -29,10 +29,12 @@ struct LibraryHealthCheckView: View {
                 } else if let report {
                     results(report)
                 } else {
-                    ContentUnavailableView(
-                        Copy.libraryHealthTitle,
-                        systemImage: "stethoscope",
-                        description: Text(Copy.libraryHealthReadOnlyNote)
+                    EmptyStateView(
+                        icon: "stethoscope",
+                        title: Copy.libraryHealthTitle,
+                        subtitle: Copy.libraryHealthReadOnlyNote,
+                        style: .neutral,
+                        useNativeStyle: true
                     )
                 }
             }
@@ -88,10 +90,12 @@ struct LibraryHealthCheckView: View {
     private func results(_ report: LibraryHealthReport) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if report.issues.isEmpty {
-                ContentUnavailableView(
-                    Copy.libraryHealthHealthy,
-                    systemImage: "checkmark.circle",
-                    description: Text(Copy.libraryHealthHealthyDetail)
+                EmptyStateView(
+                    icon: "checkmark.circle",
+                    title: Copy.libraryHealthHealthy,
+                    subtitle: Copy.libraryHealthHealthyDetail,
+                    style: .neutral,
+                    useNativeStyle: true
                 )
                 .accessibilityIdentifier("libraryHealthHealthy")
             } else {
@@ -144,6 +148,11 @@ struct LibraryHealthCheckView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
+                // The fixed-height maintenance sheet keeps its recovery
+                // action visible, while the complete filesystem or database
+                // reason remains available when a long message is clipped.
+                .fixedSize(horizontal: false, vertical: true)
+                .help(message)
             Button(Copy.libraryHealthRetry, action: retryFailedOperation)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
@@ -163,20 +172,42 @@ struct LibraryHealthCheckView: View {
             Spacer()
             if operationTask != nil {
                 Button(Copy.cancel) { operationTask?.cancel() }
+                    .sheetSecondaryActionStyle()
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("libraryHealthCancel")
+            } else if errorMessage != nil {
+                // The failure view already owns the visible retry action.
+                // Do not repeat a competing "Scan" control in the footer.
+                doneButton(shortcut: .cancelAction)
+            } else if let report, report.repairableIssueCount > 0 {
+                Button(Copy.libraryHealthScan, action: startScan)
+                    .sheetSecondaryActionStyle()
+                    .accessibilityIdentifier("libraryHealthScan")
+                Button(Copy.libraryHealthRepairAll, action: startRepair)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("libraryHealthRepair")
+                doneButton(shortcut: .cancelAction)
+            } else if report != nil {
+                Button(Copy.libraryHealthScan, action: startScan)
+                    .sheetSecondaryActionStyle()
+                    .accessibilityIdentifier("libraryHealthScan")
+                doneButton(shortcut: .defaultAction)
             } else {
                 Button(Copy.libraryHealthScan, action: startScan)
-                    .accessibilityIdentifier("libraryHealthScan")
-                if let report, report.repairableIssueCount > 0 {
-                    Button(Copy.libraryHealthRepairAll, action: startRepair)
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("libraryHealthRepair")
-                }
-                Button(Copy.done) { dismiss() }
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("libraryHealthScan")
+                doneButton(shortcut: .cancelAction)
             }
         }
+    }
+
+    private func doneButton(shortcut: KeyboardShortcut) -> some View {
+        Button(Copy.done) { dismiss() }
+            .sheetSecondaryActionStyle()
+            .keyboardShortcut(shortcut)
+            .accessibilityIdentifier("libraryHealthDone")
     }
 
     private func startScan() {

@@ -24,6 +24,11 @@ struct FilterPanelView: View {
                     ratingSection
                 }
             }
+            // Keep the native scroll rail out of short filter lists, then
+            // reveal it when additional folders or tags exceed the popover's
+            // readable measure.
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
             .frame(width: 240, height: panelHeight)
         }
         .padding(PopoverMetrics.padding)
@@ -37,7 +42,13 @@ struct FilterPanelView: View {
             Spacer()
             if filterState.isActive {
                 Button(Copy.filterPopoverClear) { filterState.removeAll() }
-                    .buttonStyle(.link).controlSize(.small)
+                    // Clearing is a reversible panel action, not a web link.
+                    // Use the same compact system control language as Done
+                    // and other reset affordances throughout the app.
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .help(Copy.activeFiltersClearAllTooltip)
+                    .accessibilityIdentifier("filterPopoverClear")
             }
             Button(Copy.done, action: onClose)
                 .buttonStyle(.bordered)
@@ -102,6 +113,8 @@ struct FilterPanelView: View {
                 }
                 .buttonStyle(.plain)
                 .help(Copy.filterShowAllRatings)
+                .accessibilityLabel(Copy.filterShowAllRatings)
+                .accessibilityAddTraits(filterState.minRating == 0 ? .isSelected : [])
 
                 ForEach(1..<6, id: \.self) { rating in
                     Button {
@@ -112,6 +125,8 @@ struct FilterPanelView: View {
                     }
                     .buttonStyle(.plain)
                     .help(Copy.filterShowMinimumRating(rating))
+                    .accessibilityLabel(Copy.filterShowMinimumRating(rating))
+                    .accessibilityAddTraits(filterState.minRating == rating ? .isSelected : [])
                 }
             }
         }

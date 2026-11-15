@@ -22,6 +22,8 @@ struct MainWindowDialogConfiguration {
 
     let showingEmptyTrash: Binding<Bool>
     let confirmEmptyTrash: () -> Void
+    let showingPermanentDelete: Binding<Bool>
+    let confirmPermanentDelete: () -> Void
 
     let showingDuplicateCheck: Binding<Bool>
     let duplicateDialogTitle: String
@@ -71,6 +73,10 @@ extension MainWindowDialogConfiguration {
             confirmRenameTag: { model.confirmRenameTag() },
             showingEmptyTrash: bindableGrid.showingEmptyTrashConfirm,
             confirmEmptyTrash: bodyActions.onEmptyTrash,
+            showingPermanentDelete: bindableGrid.showingPermanentDeleteConfirm,
+            confirmPermanentDelete: {
+                Task { @MainActor in await model.grid.permanentDeleteSelected() }
+            },
             showingDuplicateCheck: Binding(
                 get: { model.importVM.importDuplicateCheck != nil },
                 set: { if !$0 { model.importVM.importDuplicateCheck = nil } }

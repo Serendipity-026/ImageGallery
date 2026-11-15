@@ -327,6 +327,12 @@ extension ImageImporter {
 
         // 记录到最近导入，供 File > Open Recent 菜单显示。
         RecentPhotosStore.shared.recordImports(recentPhotoURLs)
+        if !recentPhotoURLs.isEmpty {
+            let thumbnailURLs = recentPhotoURLs
+            Task.detached(priority: .utility) {
+                await ImageLoader.generateImportedThumbnailRenditions(urls: thumbnailURLs)
+            }
+        }
 
         // Every planned destination is now either represented by SwiftData or
         // has been compensated. If removal itself fails, startup recovery can

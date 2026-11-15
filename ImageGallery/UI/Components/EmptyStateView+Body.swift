@@ -60,23 +60,10 @@ extension EmptyStateView {
             .frame(maxWidth: 400)
 
             if primaryAction != nil || secondaryAction != nil {
-                HStack(spacing: Spacing.sm) {
-                    if let secondaryAction {
-                        Button(action: secondaryAction.onTap) {
-                            actionLabel(secondaryAction)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.regular)
-                    }
-                    if let primaryAction {
-                        Button(action: primaryAction.onTap) {
-                            actionLabel(primaryAction)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .modifier(EmptyStateViewPrimaryActionShortcut(shortcut: primaryActionShortcut))
-                    }
-                }
+                // Native and custom empty states deliberately share the same
+                // adaptive action treatment, so switching presentation never
+                // changes the primary/secondary button hierarchy.
+                actionButtons
             }
         }
         .padding(Spacing.xxl)
@@ -118,22 +105,56 @@ extension EmptyStateView {
     @ViewBuilder
     private var actionButtons: some View {
         if primaryAction != nil || secondaryAction != nil {
-            HStack(spacing: Spacing.sm) {
-                if let secondaryAction {
-                    Button(action: secondaryAction.onTap) {
-                        actionLabel(secondaryAction)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.regular)
-                }
-                if let primaryAction {
-                    Button(action: primaryAction.onTap) {
-                        actionLabel(primaryAction)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                }
+            ViewThatFits(in: .horizontal) {
+                actionButtonRow
+                    // Avoid shrinking two action labels into each other in a
+                    // compact split-view column. The fallback keeps the same
+                    // system buttons but lets them breathe vertically.
+                    .fixedSize(horizontal: true, vertical: false)
+                actionButtonColumn
             }
+        }
+    }
+
+    private var actionButtonRow: some View {
+        HStack(spacing: Spacing.sm) {
+            secondaryActionButton
+            primaryActionButton
+        }
+    }
+
+    private var actionButtonColumn: some View {
+        VStack(spacing: Spacing.sm) {
+            secondaryActionButton
+            primaryActionButton
+        }
+    }
+
+    @ViewBuilder
+    private var secondaryActionButton: some View {
+        if let secondaryAction {
+            Button(action: secondaryAction.onTap) {
+                actionLabel(secondaryAction)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.regular)
+        }
+    }
+
+    @ViewBuilder
+    private var primaryActionButton: some View {
+        if let primaryAction {
+            Button(action: primaryAction.onTap) {
+                actionLabel(primaryAction)
+            }
+            .buttonStyle(.borderedProminent)
+            // ContentUnavailableView already supplies a generous visual
+            // focal point. A regular native control keeps an empty Library,
+            // Album, or Tag page calm instead of adding a second oversized
+            // emphasis layer. The custom empty-state treatment retains its
+            // large CTA for flows that intentionally need stronger guidance.
+            .controlSize(useNativeStyle ? .regular : .large)
+            .modifier(EmptyStateViewPrimaryActionShortcut(shortcut: primaryActionShortcut))
         }
     }
 

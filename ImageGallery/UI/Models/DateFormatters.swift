@@ -4,23 +4,6 @@ import Foundation
 /// DateFormatter setup is relatively expensive, so views and services reuse
 /// these process-wide lazy singletons.
 enum DateFormatters {
-    /// yyyy-MM 内部 grouping key (PhotoTimelineView 按月分组)
-    ///   跟 locale 无关 (排序 key), 不需要 locale, 锁 en_US_POSIX 稳定
-    static let monthKey: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM"
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
-
-    /// yyyy-MM-dd internal grouping key for day-level timeline sections.
-    static let dayKey: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
-
     /// short date + short time (PhotoListView 行显示)
     ///   跟系统 locale 走, en "1/15/25, 3:30 PM" / zh "2025/1/15 15:30"
     static let listDateTime: DateFormatter = {

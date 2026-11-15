@@ -11,6 +11,8 @@
 //   - ⌘+: 放大（走 View menu Commands）
 //   - ⌘-: 缩小
 //   - I: 显示 / 隐藏 Inspector
+//   - T: 显示 / 隐藏胶片带
+//   - 按住 Shift: 临时放大胶片带
 //   - F: 收藏 / 取消收藏
 //   - Delete: 删除或移到回收站
 //   - Esc: 先关闭详情面板，再退出大图查看
@@ -32,6 +34,7 @@ import SwiftUI
 struct PhotoDetailKeyboardHandler: View {
     @FocusState private var isFocused: Bool
     @State private var eventMonitor = ViewerKeyboardEventMonitor()
+    @State private var focusRestoreRequest = 0
     let isTextInputActive: Bool
     let onPrev: () -> Void
     let onNext: () -> Void
@@ -40,6 +43,9 @@ struct PhotoDetailKeyboardHandler: View {
     let onDelete: () -> Void
     let onFavorite: () -> Void
     let onToggleInspector: () -> Void
+    let onToggleSlideshow: () -> Void
+    let onToggleFilmstrip: () -> Void
+    let onFilmstripExpansionChanged: (Bool) -> Void
 
     var body: some View {
         Color.clear
@@ -49,20 +55,74 @@ struct PhotoDetailKeyboardHandler: View {
             .focusable()
             .focused($isFocused)
             .focusEffectDisabled()
+            .background {
+                ViewerKeyboardWindowAnchor { eventMonitor.attach(to: $0) }
+            }
             .onAppear {
-                eventMonitor.start { event in
-                    handleWindowKeyEvent(event)
-                }
-                Task { @MainActor in
-                    // The native toolbar is installed after the content view's
-                    // first appearance and may briefly take first responder.
-                    await Task.yield()
-                    await Task.yield()
-                    isFocused = true
-                }
+                eventMonitor.start(
+                    keyHandler: handleWindowKeyEvent,
+                    modifierFlagsChanged: { flags in
+                        onFilmstripExpansionChanged(canHandleViewerShortcut && flags.contains(.shift))
+                    }
+                )
+            }
+            .task(id: focusRestoreRequest) {
+                // Let removed editors and modal panels finish releasing their
+                // responder. Restore only vacant focus in this Viewer window,
+                // never input owned by another window or interactive control.
+                await Task.yield()
+                await Task.yield()
+                guard !Task.isCancelled, !isTextInputActive,
+                      let window = NSApp.keyWindow,
+                      eventMonitor.owns(window), eventMonitor.accepts(window),
+                      window.firstResponder === window else { return }
+                isFocused = true
             }
             .onDisappear {
                 eventMonitor.stop()
+                // A local monitor may not receive the final flagsChanged event
+                // when the viewer resigns key status. Never carry a temporary
+                // Shift-expanded filmstrip into the next presentation.
+                onFilmstripExpansionChanged(false)
+            }
+            .onChange(of: isTextInputActive) { _, isActive in
+                // Text entry owns the keyboard while the inspector is edited.
+                // Clear any prior modifier-driven expansion immediately rather
+                // than relying on a later key-up event that may be routed to
+                // the native text control.
+                // Starting an edit must cancel an older deferred restoration
+                // too; its captured text-input value may already be stale.
+                focusRestoreRequest += 1
+                if isActive {
+                    isFocused = false
+                    onFilmstripExpansionChanged(false)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+                if !eventMonitor.accepts(NSApp.keyWindow) {
+                    onFilmstripExpansionChanged(false)
+                } else if eventMonitor.owns(NSApp.keyWindow) {
+                    focusRestoreRequest += 1
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didUpdateNotification)) { notification in
+                // An animated inspector can release its field editor after
+                // the state-change task has already run. Observe the actual
+                // vacant responder rather than guessing an animation delay.
+                guard !isFocused, !isTextInputActive,
+                      let window = notification.object as? NSWindow,
+                      window === NSApp.keyWindow,
+                      eventMonitor.owns(window), eventMonitor.accepts(window),
+                      window.firstResponder === window else { return }
+                isFocused = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { notification in
+                if eventMonitor.owns(notification.object as? NSWindow) {
+                    isFocused = false
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+                onFilmstripExpansionChanged(false)
             }
             .onKeyPress(.leftArrow) {
                 guard canHandleViewerShortcut else { return .ignored }
@@ -89,9 +149,19 @@ struct PhotoDetailKeyboardHandler: View {
                 onToggleInspector()
                 return .handled
             }
+            .onKeyPress("t", phases: .down) { _ in
+                guard canHandleViewerShortcut else { return .ignored }
+                onToggleFilmstrip()
+                return .handled
+            }
             .onKeyPress("f", phases: .down) { _ in
                 guard canHandleViewerShortcut else { return .ignored }
                 onFavorite()
+                return .handled
+            }
+            .onKeyPress("p", phases: .down) { _ in
+                guard canHandleViewerShortcut else { return .ignored }
+                onToggleSlideshow()
                 return .handled
             }
             .onKeyPress(.delete) {
@@ -108,6 +178,7 @@ struct PhotoDetailKeyboardHandler: View {
 
     private func handleWindowKeyEvent(_ event: NSEvent) -> NSEvent? {
         guard canHandleViewerShortcut,
+              eventMonitor.accepts(event.window),
               event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
               !MainWindowKeyboardFocusPolicy.isTextInputResponder(event.window?.firstResponder)
         else {
@@ -129,7 +200,9 @@ struct PhotoDetailKeyboardHandler: View {
             switch event.charactersIgnoringModifiers?.lowercased() {
             case "z": onToggleZoom()
             case "i": onToggleInspector()
+            case "t": onToggleFilmstrip()
             case "f": onFavorite()
+            case "p": onToggleSlideshow()
             default: return event
             }
         }
@@ -137,7 +210,9 @@ struct PhotoDetailKeyboardHandler: View {
     }
 
     private var canHandleViewerShortcut: Bool {
-        !isTextInputActive && !MainWindowKeyboardFocusPolicy.isTextInputActive
+        eventMonitor.accepts(NSApp.keyWindow)
+            && !isTextInputActive && !MainWindowKeyboardFocusPolicy.isTextInputActive
+            && !(NSApp.keyWindow?.firstResponder is NSControl)
     }
 }
 
@@ -147,10 +222,48 @@ struct PhotoDetailKeyboardHandler: View {
 @MainActor
 private final class ViewerKeyboardEventMonitor {
     private var monitor: Any?
+    private weak var ownerWindow: NSWindow?
 
-    func start(handler: @escaping (NSEvent) -> NSEvent?) {
+    func attach(to window: NSWindow?) {
+        ownerWindow = window
+    }
+
+    func owns(_ window: NSWindow?) -> Bool {
+        guard let ownerWindow, let window else { return false }
+        return window === ownerWindow
+    }
+
+    func accepts(_ window: NSWindow?) -> Bool {
+        guard let ownerWindow, let window else { return false }
+        let isAssociatedInspector = window.parent === ownerWindow
+            && window.identifier?.rawValue == PhotoInfoInspectorPanelIdentity.windowIdentifier
+        return ViewerKeyboardRoutingPolicy.accepts(
+            isOwnerWindow: window === ownerWindow,
+            isAssociatedInspector: isAssociatedInspector,
+            hasModalWindow: NSApp.modalWindow != nil,
+            hasAttachedSheet: ownerWindow.attachedSheet != nil || window.attachedSheet != nil
+        )
+    }
+
+    func start(
+        keyHandler: @escaping (NSEvent) -> NSEvent?,
+        modifierFlagsChanged: @escaping (NSEvent.ModifierFlags) -> Void
+    ) {
         guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: handler)
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
+            // Modifier events may have no window. Resolve only those against
+            // the current key window; never use that fallback for key actions.
+            let window = event.type == .flagsChanged ? (event.window ?? NSApp.keyWindow) : event.window
+            guard self?.accepts(window) == true else {
+                if event.type == .flagsChanged { modifierFlagsChanged([]) }
+                return event
+            }
+            if event.type == .flagsChanged {
+                modifierFlagsChanged(event.modifierFlags)
+                return event
+            }
+            return keyHandler(event)
+        }
     }
 
     func stop() {
@@ -159,4 +272,24 @@ private final class ViewerKeyboardEventMonitor {
         self.monitor = nil
     }
 
+}
+
+/// Captures only this view's host window; does not search the application's
+/// window list or change first responder in unrelated scenes.
+private struct ViewerKeyboardWindowAnchor: NSViewRepresentable {
+    let onWindowChange: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> PanelAnchorView {
+        PanelAnchorView(onWindowChange: onWindowChange)
+    }
+
+    func updateNSView(_ nsView: PanelAnchorView, context: Context) {
+        nsView.onWindowChange = onWindowChange
+        onWindowChange(nsView.window)
+    }
+
+    static func dismantleNSView(_ nsView: PanelAnchorView, coordinator: ()) {
+        nsView.onWindowChange(nil)
+        nsView.onWindowChange = { _ in }
+    }
 }

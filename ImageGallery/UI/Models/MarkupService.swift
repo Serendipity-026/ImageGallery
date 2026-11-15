@@ -23,28 +23,34 @@ import os
 enum MarkupService {
     @MainActor
     /// Saves markup data and reports save failures through the optional callback.
+    /// The in-memory value is restored when persistence fails.
+    @discardableResult
     static func applyMarkup(
         _ data: Data,
         to photo: Photo,
         in context: ModelContext,
         undoManager: ImageGalleryUndoManager? = nil,
         onError: ((Error) -> Void)? = nil
-    ) {
+    ) -> Bool {
         let oldData = photo.markupData
         photo.markupData = data
         do {
             try context.save()
             undoManager?.registerUndoOnly(
                 description: Copy.undoMarkup(1),
+                affectedPhotoIDs: [photo.id],
                 undo: {
                     photo.markupData = oldData
                     try? context.save()
                 },
                 coalesceId: "markup"
             )
+            return true
         } catch {
+            photo.markupData = oldData
             Logger.swiftData.error("failed to save markupData: \(error.localizedDescription, privacy: .private)")
             onError?(error)
+            return false
         }
     }
 
@@ -63,7 +69,7 @@ enum MarkupService {
         baseImage.draw(in: NSRect(origin: .zero, size: baseImage.size))
         for path in paths {
             let bezier = NSBezierPath()
-            bezier.lineWidth = path.tool == .marker ? 12 : (path.tool == .eraser ? 18 : 5)
+            bezier.lineWidth = path.lineWidth
             bezier.lineCapStyle = .round
             for (i, pt) in path.points.enumerated() {
                 if i == 0 { bezier.move(to: pt) } else { bezier.line(to: pt) }
@@ -92,11 +98,21 @@ enum MarkupService {
                   let pointsArr = dict["points"] as? [[String: Double]] else { return nil }
             let tool = CompositeTool(rawValue: toolStr) ?? .pen
             let color = NSColor.fromHex(colorStr) ?? .black
+            let lineWidth = (dict["lineWidth"] as? NSNumber).map { CGFloat($0.doubleValue) }
+                ?? defaultLineWidth(for: tool)
             let points = pointsArr.compactMap { p -> NSPoint? in
                 guard let x = p["x"], let y = p["y"] else { return nil }
                 return NSPoint(x: x, y: y)
             }
-            return CompositeMarkupPath(tool: tool, color: color, points: points)
+            return CompositeMarkupPath(tool: tool, color: color, lineWidth: lineWidth, points: points)
+        }
+    }
+
+    private static func defaultLineWidth(for tool: CompositeTool) -> CGFloat {
+        switch tool {
+        case .pen: return 3
+        case .marker: return 6
+        case .eraser: return 18
         }
     }
 }
@@ -106,6 +122,7 @@ enum MarkupService {
 struct CompositeMarkupPath: @unchecked Sendable {
     let tool: CompositeTool
     let color: NSColor
+    let lineWidth: CGFloat
     let points: [NSPoint]
 }
 

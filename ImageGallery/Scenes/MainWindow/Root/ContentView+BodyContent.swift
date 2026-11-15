@@ -15,6 +15,15 @@ extension ContentView {
             mainLayout(mode: mode)
             .environment(\.dynamicTypeSize, (FontScale(rawValue: model.settings.fontScale) ?? .default).dynamicTypeSize)
             .navigationTitle(mode.title)
+            .navigationSubtitle(
+                // The Viewer title already identifies the current image and
+                // its position. Repeating a one-photo selection count there
+                // competes with that information and makes the chrome feel
+                // heavier than the media canvas.
+                mode.contentMode == .viewer || model.grid.selection.selectedIDs.isEmpty
+                    ? ""
+                    : Copy.selectedCount(model.grid.selection.selectedIDs.count)
+            )
             .toolbarTitleDisplayMode(.inline)
             .contentBodyModifiers(makeMainWindowModifierConfiguration())
         }

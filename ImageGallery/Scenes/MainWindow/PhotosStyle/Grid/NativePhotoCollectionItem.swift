@@ -27,6 +27,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     private var renderedState: NativePhotoCellRenderedState?
     private var isShowingPlaceholder = true
     private var isKeyboardFocused = false
+    private var isHovered = false
 
     var representedPhotoID: UUID? { photo?.id }
     // NSCollectionView asks its item controller for the label of the automatic
@@ -81,7 +82,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         badgeLabel.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
         badgeLabel.textColor = .white
         badgeLabel.wantsLayer = true
-        badgeLabel.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
         badgeLabel.layer?.cornerRadius = 8
         badgeLabel.isHidden = true
 
@@ -90,6 +90,9 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         thumbnailCanvasView.addSubview(focusRingView)
         thumbnailCanvasView.addSubview(badgeLabel)
         rootView.addSubview(filenameLabel)
+        rootView.onHoverChanged = { [weak self] isHovered in
+            self?.setHovered(isHovered)
+        }
         let menuProvider = { [weak self] in self?.makeContextMenu() }
         // The photo image is the actual hit-tested subview. Keep the same
         // provider on the root and canvas so a right click works anywhere in
@@ -127,6 +130,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         thumbnailView.alphaValue = 1
         focusRingView.isHidden = true
         isKeyboardFocused = false
+        isHovered = false
         isShowingPlaceholder = true
         badgeLabel.isHidden = true
         if let rootView = view as? NativePhotoCollectionItemView {
@@ -187,8 +191,19 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             return
         }
 
-        isShowingPlaceholder = true
-        thumbnailView.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
+        // A lower-resolution cache entry is still the same photograph. Show
+        // it while the exact rendition is promoted rather than flashing the
+        // generic image icon between page switches or cache-size changes.
+        if let preview = ThumbnailCache.shared.bestAvailablePreview(
+            url: url,
+            targetPixelSize: maxPixelSize
+        ) {
+            thumbnailView.image = preview
+            isShowingPlaceholder = false
+        } else {
+            isShowingPlaceholder = true
+            thumbnailView.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
+        }
         layoutPhotoContent()
         imageTask = Task { [weak self] in
             let image = await ImageLoader.loadImageAsync(at: url, maxPixelSize: maxPixelSize)
@@ -215,6 +230,12 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         layoutPhotoContent()
     }
 
+    private func setHovered(_ hovered: Bool) {
+        guard isHovered != hovered else { return }
+        isHovered = hovered
+        updateSelectionAppearance()
+    }
+
     @objc func accessibilityPerformPress() -> Bool {
         guard let photo, let configuration else { return false }
         configuration.onOpen(photo)
@@ -225,13 +246,17 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         guard let photo, let configuration else { return }
         if configuration.isUnavailable {
             badgeLabel.stringValue = " ⚠ "
-            badgeLabel.layer?.backgroundColor = NSColor.systemOrange.cgColor
+            applyBadgeAppearance(backgroundColor: .systemOrange)
             badgeLabel.isHidden = false
         } else if configuration.showRatingBadge, photo.isFavorite || photo.rating > 0 {
             let favorite = photo.isFavorite ? " ♥" : ""
             let rating = photo.rating > 1 ? " ★ \(photo.rating)" : (photo.rating == 1 ? " ★" : "")
             badgeLabel.stringValue = "\(favorite)\(rating) "
-            badgeLabel.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
+            applyBadgeAppearance(
+                backgroundColor: .black.withAlphaComponent(
+                    increaseContrastOverride ? 0.78 : 0.55
+                )
+            )
             badgeLabel.isHidden = false
         } else {
             badgeLabel.isHidden = true
@@ -239,16 +264,30 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         layoutPhotoContent()
     }
 
+    private func applyBadgeAppearance(backgroundColor: NSColor) {
+        badgeLabel.layer?.backgroundColor = backgroundColor.cgColor
+        badgeLabel.layer?.borderColor = increaseContrastOverride
+            ? NSColor.white.withAlphaComponent(0.9).cgColor
+            : NSColor.clear.cgColor
+        badgeLabel.layer?.borderWidth = increaseContrastOverride ? BorderWidth.standard : 0
+    }
+
     private func updateSelectionAppearance() {
         guard let configuration else { return }
         let state = NativePhotoCellVisualState(
             isSelected: isSelected,
+            isHovered: isHovered,
             isKeyboardFocused: isKeyboardFocused,
             isUnavailable: configuration.isUnavailable,
             prefersIncreasedContrast: increaseContrastOverride
         )
-        thumbnailView.layer?.borderColor = NSColor.controlAccentColor.cgColor
-        thumbnailView.layer?.borderWidth = state.selectionBorderWidth
+        CATransaction.begin()
+        CATransaction.setDisableActions(reduceMotionOverride)
+        CATransaction.setAnimationDuration(Animations.selectionFeedbackDuration)
+        thumbnailView.layer?.borderColor = state.isSelected
+            ? NSColor.controlAccentColor.cgColor
+            : NSColor.separatorColor.withAlphaComponent(0.72).cgColor
+        thumbnailView.layer?.borderWidth = state.thumbnailBorderWidth
         thumbnailView.alphaValue = state.imageAlpha
 
         switch state.focusTreatment {
@@ -263,6 +302,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             focusRingView.layer?.borderWidth = state.focusBorderWidth
             focusRingView.layer?.borderColor = NSColor.selectedControlTextColor.cgColor
         }
+        CATransaction.commit()
     }
 
     private func updateAccessibilityMetadata() {
@@ -295,6 +335,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
 
         let visualState = NativePhotoCellVisualState(
             isSelected: isSelected,
+            isHovered: isHovered,
             isKeyboardFocused: isKeyboardFocused,
             isUnavailable: configuration?.isUnavailable ?? false,
             prefersIncreasedContrast: increaseContrastOverride

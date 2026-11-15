@@ -2,13 +2,13 @@
 //  Copy+GridEmpty.swift
 //  ImageGallery
 //
-//  Grid, timeline, thumbnail, empty state, and batch rename copy.
+//  Grid, list, thumbnail, empty state, and batch rename copy.
 //
 
 import Foundation
 
 extension Copy {
-    // MARK: - 网格/列表/时间线 + 日期分组
+    // MARK: - 网格/列表 + 日期分组
     // PhotoThumbnailView — drag 计数 + a11y hint
     static func thumbnailDragCount(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "thumbnailDragCount", defaultValue: "共 %lld 张"), count)

@@ -1,17 +1,29 @@
 import SwiftUI
 
 struct PhotosSidebar: View {
+    private enum DropTarget: Hashable {
+        case album(UUID)
+        case tag(UUID)
+    }
+
     @Binding var selection: SidebarSelection?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @SceneStorage("photosSidebar.browseExpanded") private var isBrowseExpanded = true
     @SceneStorage("photosSidebar.organizeExpanded") private var isOrganizeExpanded = true
     @SceneStorage("photosSidebar.smartFoldersExpanded") private var isSmartFoldersExpanded = true
+    // The task-oriented collections remain immediately available. Albums are
+    // also the primary navigation hierarchy, while the usually shorter tag
+    // list starts collapsed to keep the first-run sidebar scannable at common
+    // notebook heights. Both choices remain per-window and user-controlled.
     @SceneStorage("photosSidebar.albumsExpanded") private var isAlbumsExpanded = true
-    @SceneStorage("photosSidebar.tagsExpanded") private var isTagsExpanded = true
+    @SceneStorage("photosSidebar.tagsExpanded") private var isTagsExpanded = false
 
     let stats: PhotoStatsSnapshot
     let folders: [Folder]
+    let albumFolderState: AlbumFolderState
     let tags: [Tag]
+    let activePhotoCountByTagID: [UUID: Int]
     let smartFolders: [SmartFolder]
     let albumCount: (UUID) -> Int
     let onCreateAlbum: () -> Void
@@ -20,6 +32,12 @@ struct PhotosSidebar: View {
     let onRenameTag: (Tag) -> Void
     let onDeleteAlbum: (Folder) -> Void
     let onDeleteTag: (Tag) -> Void
+    let onDropToAlbum: ([URL], Folder) -> Bool
+    let onDropToTag: ([URL], Tag) -> Bool
+    let albumDropPreviewCount: (Folder) -> Int
+    let tagDropPreviewCount: (Tag) -> Int
+    @State private var activeDropTarget: DropTarget?
+    @State private var expandedAlbumFolderIDs: Set<UUID> = []
 
     var body: some View {
         List(selection: $selection) {
@@ -57,26 +75,14 @@ struct PhotosSidebar: View {
 
             Section(isExpanded: $isAlbumsExpanded) {
                 row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
+                    .accessibilityIdentifier("sidebar-allAlbums")
 
-                ForEach(folders) { folder in
-                    row(folder.name, systemImage: "folder", count: albumCount(folder.id), tag: .folder(folder.id))
-                        .contextMenu {
-                            Button {
-                                onRenameAlbum(folder)
-                            } label: {
-                                Label(Copy.renameAlbum, systemImage: "pencil")
-                            }
-
-                            Button(role: .destructive) {
-                                onDeleteAlbum(folder)
-                            } label: {
-                                Label(Copy.deleteAlbum, systemImage: "trash")
-                            }
-                        }
-                }
+                albumFolderRows(parentID: nil)
+                albumRows(in: nil)
             } header: {
                 PhotosSidebarSectionHeader(
                     Copy.sidebarSectionAlbums,
+                    roleHint: Copy.sidebarAlbumRoleHint,
                     help: Copy.newAlbum,
                     createAccessibilityIdentifier: "sidebar-add-album",
                     action: onCreateAlbum
@@ -85,9 +91,15 @@ struct PhotosSidebar: View {
 
             Section(isExpanded: $isTagsExpanded) {
                 row(Copy.sidebarAllTags, systemImage: "tag", count: tags.count, tag: .tags)
+                    .accessibilityIdentifier("sidebar-allTags")
 
                 ForEach(tags) { tag in
-                    row(tag.name, systemImage: "tag", count: PhotoStats.inLibraryCount(tag), tag: .tag(tag.id))
+                    organizationDropRow(
+                        row(tag.name, systemImage: "tag", count: activePhotoCountByTagID[tag.id, default: 0], tag: .tag(tag.id)),
+                        target: .tag(tag.id),
+                        previewCount: { tagDropPreviewCount(tag) },
+                        onDrop: { onDropToTag($0, tag) }
+                    )
                         .contextMenu {
                             Button {
                                 onRenameTag(tag)
@@ -105,6 +117,7 @@ struct PhotosSidebar: View {
             } header: {
                 PhotosSidebarSectionHeader(
                     Copy.sidebarSectionTags,
+                    roleHint: Copy.sidebarTagRoleHint,
                     help: Copy.newTag,
                     createAccessibilityIdentifier: "sidebar-add-tag",
                     action: onCreateTag
@@ -112,6 +125,113 @@ struct PhotosSidebar: View {
             }
         }
         .listStyle(.sidebar)
+    }
+
+    private func albumFolderRows(parentID: UUID?) -> AnyView {
+        AnyView(ForEach(albumFolderState.folders(in: parentID)) { albumFolder in
+            DisclosureGroup(isExpanded: expansionBinding(for: albumFolder.id)) {
+                albumFolderRows(parentID: albumFolder.id)
+                albumRows(in: albumFolder.id)
+            } label: {
+                Label(albumFolder.name, systemImage: "folder.fill")
+                    .font(Typography.body.weight(.medium))
+                    .lineLimit(1)
+                    .help(albumFolderState.displayPath(for: albumFolder))
+            }
+            .accessibilityIdentifier("albumFolder-\(albumFolder.id.uuidString)")
+        })
+    }
+
+    @ViewBuilder
+    private func albumRows(in albumFolderID: UUID?) -> some View {
+        ForEach(folders.filter { albumFolderState.albumFolderID(for: $0.id) == albumFolderID }) { folder in
+            organizationDropRow(
+                row(folder.name, systemImage: "folder", count: albumCount(folder.id), tag: .folder(folder.id)),
+                target: .album(folder.id),
+                previewCount: { albumDropPreviewCount(folder) },
+                onDrop: { onDropToAlbum($0, folder) }
+            )
+            .contextMenu {
+                Button {
+                    onRenameAlbum(folder)
+                } label: {
+                    Label(Copy.renameAlbum, systemImage: "pencil")
+                }
+
+                Button(role: .destructive) {
+                    onDeleteAlbum(folder)
+                } label: {
+                    Label(Copy.deleteAlbum, systemImage: "trash")
+                }
+            }
+        }
+    }
+
+    private func expansionBinding(for id: UUID) -> Binding<Bool> {
+        Binding(
+            get: { expandedAlbumFolderIDs.contains(id) },
+            set: { isExpanded in
+                if isExpanded {
+                    expandedAlbumFolderIDs.insert(id)
+                } else {
+                    expandedAlbumFolderIDs.remove(id)
+                }
+            }
+        )
+    }
+
+    private func organizationDropRow<Content: View>(
+        _ content: Content,
+        target: DropTarget,
+        previewCount: @escaping () -> Int,
+        onDrop: @escaping ([URL]) -> Bool
+    ) -> some View {
+        content
+            .dropDestination(for: URL.self) { urls, _ in
+                let accepted = onDrop(urls)
+                activeDropTarget = nil
+                return accepted
+            } isTargeted: { isTargeted in
+                activeDropTarget = isTargeted ? target : nil
+            }
+            .background {
+                if activeDropTarget == target {
+                    RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                        .fill(.tint.opacity(0.16))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                                .strokeBorder(.tint, lineWidth: 1)
+                        }
+                        .padding(.horizontal, Spacing.xxs)
+                }
+            }
+            .overlay(alignment: .trailing) {
+                if activeDropTarget == target {
+                    organizationDropPreview(previewCount())
+                        .padding(.trailing, Spacing.sm)
+                }
+            }
+            .animation(
+                Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
+                value: activeDropTarget
+            )
+    }
+
+    @ViewBuilder
+    private func organizationDropPreview(_ count: Int) -> some View {
+        if count > 0 {
+            Text(Copy.dropPreviewApply(count))
+                .font(Typography.caption)
+                .foregroundStyle(.tint)
+                .lineLimit(1)
+                .accessibilityHidden(true)
+        } else {
+            Text(Copy.dropPreviewNoChange)
+                .font(Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .accessibilityHidden(true)
+        }
     }
 
     private func row(
@@ -187,19 +307,23 @@ struct PhotosSidebar: View {
 private struct PhotosSidebarSectionHeader: View {
     @State private var isHovered = false
     @FocusState private var isCreateFocused: Bool
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
 
     private let title: String
+    private let roleHint: String?
     private let help: String?
     private let createAccessibilityIdentifier: String?
     private let action: (() -> Void)?
 
     init(
         _ title: String,
+        roleHint: String? = nil,
         help: String? = nil,
         createAccessibilityIdentifier: String? = nil,
         action: (() -> Void)? = nil
     ) {
         self.title = title
+        self.roleHint = roleHint
         self.help = help
         self.createAccessibilityIdentifier = createAccessibilityIdentifier
         self.action = action
@@ -207,11 +331,17 @@ private struct PhotosSidebarSectionHeader: View {
 
     var body: some View {
         HStack(spacing: Spacing.xsPlus) {
+            // Section descriptions help VoiceOver users distinguish albums
+            // from tags, but showing them permanently turns compact sidebar
+            // navigation into a second explanatory column. Keep that context
+            // as an accessibility hint and preserve the native one-line
+            // header rhythm for sighted navigation.
             Text(title)
                 .font(Typography.sidebarSectionHeader)
                 .foregroundStyle(.secondary)
                 .textCase(nil)
-                .contentShape(Rectangle())
+                .accessibilityHint(roleHint ?? "")
+            .contentShape(Rectangle())
 
             Spacer(minLength: Spacing.xsPlus)
 
@@ -233,7 +363,14 @@ private struct PhotosSidebarSectionHeader: View {
                 .buttonStyle(.borderless)
                 .focusable()
                 .focused($isCreateFocused)
-                .opacity(isHovered || isCreateFocused ? 1 : 0)
+                // The add affordance stays quiet for pointer browsing, but
+                // must be visible and reachable when VoiceOver is active.
+                // Disabling hit testing while hidden also prevents an
+                // invisible click target from competing with the section
+                // disclosure control.
+                .opacity(isCreateControlVisible ? 1 : 0)
+                .allowsHitTesting(isCreateControlVisible)
+                .accessibilityHidden(!isCreateControlVisible)
                 .help(help ?? title)
                 .accessibilityLabel(help ?? title)
                 .accessibilityIdentifier(createAccessibilityIdentifier ?? "")
@@ -243,5 +380,9 @@ private struct PhotosSidebarSectionHeader: View {
         .padding(.trailing, action == nil ? 0 : Spacing.sm)
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
+    }
+
+    private var isCreateControlVisible: Bool {
+        isHovered || isCreateFocused || isVoiceOverEnabled
     }
 }

@@ -37,13 +37,7 @@ class MarkupCanvasView: NSView {
         super.draw(dirtyRect)
         for path in paths {
             let bezier = NSBezierPath()
-            // marker 跟 pen 比例 2x；eraser 固定 18pt。
-            if path.tool == .eraser {
-                bezier.lineWidth = 18
-            } else {
-                let baseWidth = path.tool == .marker ? currentStrokeWidth.rawValue * 2 : currentStrokeWidth.rawValue
-                bezier.lineWidth = baseWidth
-            }
+            bezier.lineWidth = path.lineWidth
             bezier.lineCapStyle = .round
             for (i, pt) in path.points.enumerated() {
                 if i == 0 { bezier.move(to: pt) } else { bezier.line(to: pt) }
@@ -93,6 +87,7 @@ class MarkupCanvasView: NSView {
             [
                 "tool": path.tool.rawValue,
                 "color": path.color.hexString,
+                "lineWidth": Double(path.lineWidth),
                 "points": path.points.map { ["x": Double($0.x), "y": Double($0.y)] }
             ]
         }
@@ -107,13 +102,25 @@ class MarkupCanvasView: NSView {
                   let pointsArr = dict["points"] as? [[String: Double]] else { return nil }
             let tool = MarkupCanvasTool(rawValue: toolStr) ?? .pen
             let color = NSColor.fromHex(colorStr) ?? .black
+            // Markup saved before width persistence used the former medium
+            // defaults (pen 3pt, marker 6pt, eraser 18pt).
+            let lineWidth = (dict["lineWidth"] as? NSNumber).map { CGFloat($0.doubleValue) }
+                ?? defaultLineWidth(for: tool)
             let points = pointsArr.compactMap { p -> NSPoint? in
                 guard let x = p["x"], let y = p["y"] else { return nil }
                 return NSPoint(x: x, y: y)
             }
-            return MarkupPath(tool: tool, color: color, points: points)
+            return MarkupPath(tool: tool, color: color, lineWidth: lineWidth, points: points)
         }
         redoStack.removeAll()
         needsDisplay = true
+    }
+
+    private func defaultLineWidth(for tool: MarkupCanvasTool) -> CGFloat {
+        switch tool {
+        case .pen: return MarkupStrokeWidth.medium.rawValue
+        case .marker: return MarkupStrokeWidth.medium.rawValue * 2
+        case .eraser: return 18
+        }
     }
 }

@@ -64,11 +64,13 @@ extension View {
         let photos = (try? context.fetch(fetch)) ?? []
         let urls = photos.map { $0.fileURL }
         guard !urls.isEmpty else { return }
-        await Task(priority: .background) {
-            // Startup warmup can use a lower pixel size because it only primes cache.
-            let cacheQuality = ThumbnailCacheQuality(rawValue: settings.thumbnailCacheQuality) ?? .medium
-            let startupMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 0.4
+        // Launching the window must not wait for cache maintenance. Capture
+        // only value data, then let the bounded pipeline work in the
+        // background while the restored page is immediately interactive.
+        let cacheQuality = ThumbnailCacheQuality(rawValue: settings.thumbnailCacheQuality) ?? .medium
+        let startupMaxPixelSize = CGFloat(cacheQuality.pixelSize) * 0.4
+        Task.detached(priority: .background) {
             await ImageLoader.warmupThumbnails(urls: urls, maxPixelSize: startupMaxPixelSize)
-        }.value
+        }
     }
 }

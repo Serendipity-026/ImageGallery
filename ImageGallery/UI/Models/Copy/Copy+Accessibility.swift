@@ -16,7 +16,7 @@ extension Copy {
     static let a11yPhotoUnavailable = String(localized: "a11yPhotoUnavailable", defaultValue: "原片不可用")
     static let a11yPhotoKeyboardFocused = String(localized: "a11yPhotoKeyboardFocused", defaultValue: "键盘焦点")
     static let a11yFilterPanel = String(localized: "a11yFilterPanel", defaultValue: "筛选面板")
-    static let a11yOpenPhotoHint = String(localized: "a11yOpenPhotoHint", defaultValue: "按 Return 或双击打开照片")
+    static let a11yOpenPhotoHint = String(localized: "a11yOpenPhotoHint", defaultValue: "按 Return、空格或双击打开照片")
     static let a11yPhotoList = String(localized: "a11yPhotoList", defaultValue: "照片列表")
     static let a11yBatchRenamePanel = String(localized: "a11yBatchRenamePanel", defaultValue: "批量重命名面板")
     static let a11yKeyboardShortcuts = String(localized: "a11yKeyboardShortcuts", defaultValue: "键盘快捷键")
@@ -50,10 +50,28 @@ extension Copy {
     static let a11yImmersiveLabel = String(localized: "a11yImmersiveLabel", defaultValue: "图片沉浸视图")
     static let a11yImmersivePrevHint = String(localized: "a11yImmersivePrevHint", defaultValue: "显示上一张")
     static let a11yImmersiveNextHint = String(localized: "a11yImmersiveNextHint", defaultValue: "显示下一张")
+    static let a11yViewerFilmstripHide = String(localized: "a11yViewerFilmstripHide", defaultValue: "隐藏胶片带")
+    static let viewerFilmstripHide = String(localized: "viewerFilmstripHide", defaultValue: "隐藏胶片带（T）")
+    static let viewerFilmstripShow = String(localized: "viewerFilmstripShow", defaultValue: "显示胶片带（T）")
+    static let a11yDeleteAlbumFolder = String(localized: "a11yDeleteAlbumFolder", defaultValue: "删除相簿文件夹")
     static func a11yViewerPhotoChanged(_ filename: String, current: Int, total: Int) -> String {
         String.localizedStringWithFormat(
             String(localized: "a11yViewerPhotoChanged", defaultValue: "%@，第 %lld 张，共 %lld 张"),
             filename,
+            current,
+            total
+        )
+    }
+    static func a11yViewerCurrentPosition(current: Int, total: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "a11yViewerCurrentPosition", defaultValue: "当前位置：第 %lld 张，共 %lld 张"),
+            current,
+            total
+        )
+    }
+    static func a11yViewerFilmstripPreview(current: Int, total: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "a11yViewerFilmstripPreview", defaultValue: "松手切换至第 %lld 张，共 %lld 张"),
             current,
             total
         )
@@ -75,6 +93,7 @@ extension Copy {
     static let a11yToolbarDelete = String(localized: "a11yToolbarDelete", defaultValue: "删除")
     static let a11yToolbarPreview = String(localized: "a11yToolbarPreview", defaultValue: "预览")
     static let a11yToolbarFilter = String(localized: "a11yToolbarFilter", defaultValue: "筛选")
+    static let a11yToolbarNoActiveFilters = String(localized: "a11yToolbarNoActiveFilters", defaultValue: "未应用筛选条件")
     static let a11yToolbarSort = String(localized: "a11yToolbarSort", defaultValue: "排序")
     static let a11yToolbarSortOptions = String(localized: "a11yToolbarSortOptions", defaultValue: "排序选项")
     static let a11yToolbarView = String(localized: "a11yToolbarView", defaultValue: "视图")
@@ -144,6 +163,8 @@ extension Copy {
     static let toolbarRevealInFinderHelp = String(localized: "toolbarRevealInFinderHelp", defaultValue: "在 Finder 中显示原文件")
     static let toolbarInspectorLabel = String(localized: "toolbarInspectorLabel", defaultValue: "详情")
     static let toolbarInspectorHelpPhoto = String(localized: "toolbarInspectorHelpPhoto", defaultValue: "显示 / 隐藏详情面板 (I)")
+    static let a11yViewerInspectorShown = String(localized: "a11yViewerInspectorShown", defaultValue: "详情已显示")
+    static let a11yViewerInspectorHidden = String(localized: "a11yViewerInspectorHidden", defaultValue: "详情已隐藏")
     static let toolbarCloseLabelPhoto = String(localized: "toolbarCloseLabelPhoto", defaultValue: "关闭")
     static let immersivePhotoPlaceholder = String(localized: "immersivePhotoPlaceholder", defaultValue: "Photo")
     static let toolbarRatingClear = String(localized: "toolbarRatingClear", defaultValue: "清除评分")

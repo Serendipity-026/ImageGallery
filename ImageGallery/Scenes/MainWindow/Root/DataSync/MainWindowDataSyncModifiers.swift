@@ -11,7 +11,11 @@ import SwiftUI
 
 extension View {
     func mainWindowDataSync(_ configuration: MainWindowDataSyncConfiguration) -> some View {
-        self
+        let snapshotSignpost = PerformanceSignposts.beginPhotoIdentitySnapshotBuild()
+        let photoIdentitySnapshot = PhotoIdentitySnapshot(photos: configuration.allPhotos)
+        PerformanceSignposts.endPhotoIdentitySnapshotBuild(snapshotSignpost)
+
+        return self
             .onAppear {
                 Self.syncGridCache(
                     model: configuration.model,
@@ -23,7 +27,7 @@ extension View {
                     albumMemberships: configuration.albumMemberships
                 )
             }
-            .task(id: configuration.allPhotos.map(\.persistentModelID)) {
+            .task(id: photoIdentitySnapshot) {
                 await configuration.relationSnapshots.refresh(in: configuration.modelContext)
             }
             .contentStartupTask(
@@ -39,6 +43,7 @@ extension View {
             .modelStateSync(
                 model: configuration.model,
                 allPhotos: configuration.allPhotos,
+                photoIdentitySnapshot: photoIdentitySnapshot,
                 folders: configuration.folders,
                 allTags: configuration.allTags,
                 smartFolders: configuration.smartFolders,

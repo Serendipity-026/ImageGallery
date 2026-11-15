@@ -17,11 +17,13 @@ struct ImmersivePhotoStackWrapper: View {
     let tags: [Tag]
     let commandTokens: PhotoDetailCommandTokens
     @Binding var isInspectorPresented: Bool
+    let presentationContext: ViewerPresentationContext
 
     let onDismiss: () -> Void
     let onPrevious: () -> Void
     let onNext: () -> Void
     let onDelete: (Photo) -> Void
+    let onRestore: (Photo) -> Void
     let onError: (String) -> Void
     let onFavorite: (Photo) -> Void
     let onRating: (Photo, Int) -> Void
@@ -40,10 +42,12 @@ struct ImmersivePhotoStackWrapper: View {
         tags: [Tag] = [],
         commandTokens: PhotoDetailCommandTokens,
         isInspectorPresented: Binding<Bool>,
+        presentationContext: ViewerPresentationContext = .library,
         onDismiss: @escaping () -> Void,
         onPrevious: @escaping () -> Void,
         onNext: @escaping () -> Void,
         onDelete: @escaping (Photo) -> Void,
+        onRestore: @escaping (Photo) -> Void = { _ in },
         onError: @escaping (String) -> Void,
         onFavorite: @escaping (Photo) -> Void,
         onRating: @escaping (Photo, Int) -> Void,
@@ -61,10 +65,12 @@ struct ImmersivePhotoStackWrapper: View {
         self.tags = tags
         self.commandTokens = commandTokens
         self._isInspectorPresented = isInspectorPresented
+        self.presentationContext = presentationContext
         self.onDismiss = onDismiss
         self.onPrevious = onPrevious
         self.onNext = onNext
         self.onDelete = onDelete
+        self.onRestore = onRestore
         self.onError = onError
         self.onFavorite = onFavorite
         self.onRating = onRating
@@ -87,6 +93,7 @@ struct ImmersivePhotoStackWrapper: View {
                 tags: tags,
                 commandTokens: commandTokens,
                 isInspectorPresented: $isInspectorPresented,
+                presentationContext: presentationContext,
                 currentIndex: Binding<Int>(
                     get: { snapshot.firstIndex(where: { $0.id == photoID }) ?? 0 },
                     set: { newValue in
@@ -99,6 +106,7 @@ struct ImmersivePhotoStackWrapper: View {
                 onNext: onNext,
                 onDismiss: onDismiss,
                 onDelete: onDelete,
+                onRestore: onRestore,
                 onError: onError,
                 onFavorite: onFavorite,
                 onRating: onRating,

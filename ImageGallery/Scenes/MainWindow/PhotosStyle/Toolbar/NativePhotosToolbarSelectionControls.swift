@@ -1,124 +1,90 @@
 import SwiftUI
 
-struct NativePhotosToolbarSelectionControls: ToolbarContent {
+struct NativePhotosToolbarSelectionControls: View {
     let actions: NativePhotosToolbarActions
     let selectedCount: Int
     let isSelectionFavorited: Bool
     let isInDuplicatesMode: Bool
+    let albums: [NativePhotoContextMenuAlbum]
+    let tags: [NativePhotoContextMenuTag]
 
     private var isEnabled: Bool { selectedCount > 0 }
     private var isBatchInfoEnabled: Bool {
         BatchInfoPresentationPolicy.isAvailable(forSelectionCount: selectedCount)
     }
-    private var unavailableHelp: String { Copy.toolbarSelectionRequired }
 
-    var body: some ToolbarContent {
-        PhotosToolbarGroupItem(id: "library.selection.primary") {
-            PhotosToolbarCluster {
-                Button(action: actions.favoriteSelection) {
-                    Label(
-                        favoriteTitle,
-                        systemImage: LibrarySelectionFavoritePresentation.iconName(
-                            isFavorite: isSelectionFavorited
-                        )
-                    )
-                        .photosToolbarSymbol()
-                }
-                .photosToolbarButtonControl(isActive: isSelectionFavorited)
-                .photosToolbarClusterControl()
-                .accessibilityIdentifier("libraryToolbarFavorite")
-                .accessibilityLabel(favoriteTitle)
-                .help(isEnabled ? favoriteHelp : unavailableHelp)
+    var body: some View {
+        Menu {
+            if isEnabled {
+                selectionActions
+            } else {
+                Text(Copy.toolbarSelectionRequired)
+            }
+        } label: {
+            Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
+                .photosToolbarSymbol()
+        }
+        .photosToolbarMenuControl()
+        .photosToolbarClusterControl()
+        .accessibilityIdentifier("libraryToolbarSelectionActions")
+        .accessibilityLabel(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarMoreLabel)
+        .help(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarSelectionRequired)
+    }
 
-                Button(action: actions.shareSelection) {
-                    Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
-                        .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.share)
-                }
-                .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
-                .accessibilityIdentifier("libraryToolbarShare")
-                .accessibilityLabel(Copy.toolbarShareLabel)
-                .help(isEnabled ? Copy.toolbarShareHelp : unavailableHelp)
+    @ViewBuilder
+    private var selectionActions: some View {
+        Button(action: actions.favoriteSelection) {
+            Label(favoriteTitle, systemImage: LibrarySelectionFavoritePresentation.iconName(isFavorite: isSelectionFavorited))
+        }
+        Button(action: actions.shareSelection) {
+            Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
+        }
+        Button(action: actions.showSelectionInfo) {
+            Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
+        }
+        .disabled(!isBatchInfoEnabled)
 
-                Button(action: actions.showSelectionInfo) {
-                    Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
-                        .photosToolbarSymbol()
-                }
-                .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
-                .accessibilityIdentifier("libraryToolbarInfo")
-                .help(isBatchInfoEnabled ? Copy.batchInfoShowHelp : Copy.batchInfoSelectionRequired)
-                .disabled(!isBatchInfoEnabled)
-
-                Menu {
-                    Menu(Copy.ratingCategory) {
-                        ForEach(0...5, id: \.self) { rating in
-                            Button(action: { actions.setSelectionRating(rating) }) {
-                                Label(
-                                    rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating),
-                                    systemImage: rating == 0 ? "star.slash" : "star"
-                                )
-                            }
-                        }
-                    }
-                    Divider()
-                    Button(action: actions.rotateSelectionLeft) {
-                        Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left")
-                    }
-                    Button(action: actions.rotateSelectionRight) {
-                        Label(Copy.contextMenuRotateRight, systemImage: "rotate.right")
-                    }
-                    Divider()
-                    Button(action: actions.revealSelectionInFinder) {
-                        Label(Copy.revealInFinder, systemImage: "folder")
-                    }
-                    Button(action: actions.markupSelection) {
-                        Label(Copy.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle")
-                    }
-                    if LibraryToolbarMoreActionAvailability.shouldShowMergeDuplicates(
-                        inDuplicatesMode: isInDuplicatesMode
-                    ) {
-                        Divider()
-                        Button(action: actions.mergeDuplicates) {
-                            Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle")
-                        }
-                    }
+        Divider()
+        Menu(Copy.addToAlbum) {
+            ForEach(albums, id: \.id) { album in
+                Button {
+                    actions.setSelectionAlbumMembership(album.id, album.membershipState.shouldContainAfterToggle)
                 } label: {
-                    Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
-                        .photosToolbarSymbol()
+                    Label(album.name, systemImage: album.membershipState == .all ? "checkmark" : album.iconName)
                 }
-                .photosToolbarMenuControl()
-                .photosToolbarClusterControl()
-                .accessibilityIdentifier("libraryToolbarMore")
-                .help(isEnabled ? Copy.toolbarMoreHelp : unavailableHelp)
-            }
-            .disabled(!isEnabled)
-        }
-
-        if #available(macOS 26.0, *) {
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(id: "library.deleteSeparator", placement: .primaryAction) {
-                Color.clear
-                    .frame(width: Spacing.sm, height: 1)
-                    .accessibilityHidden(true)
             }
         }
-
-        PhotosToolbarGroupItem(id: "library.selection.delete") {
-            PhotosToolbarCluster {
-                Button(role: .destructive, action: actions.deleteSelection) {
-                    Label(Copy.toolbarMoveToRecycleBin, systemImage: "trash")
-                        .photosToolbarSymbol()
+        .disabled(albums.isEmpty)
+        Menu(Copy.addTag) {
+            ForEach(tags, id: \.id) { tag in
+                Button {
+                    actions.setSelectionTagMembership(tag.id, tag.membershipState.shouldContainAfterToggle)
+                } label: {
+                    Label(tag.name, systemImage: tag.membershipState == .all ? "checkmark" : "tag")
                 }
-                .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
-                .accessibilityIdentifier("libraryToolbarDelete")
-                .accessibilityLabel(Copy.toolbarMoveToRecycleBin)
-                .help(isEnabled ? Copy.toolbarMoveSelectionToRecycleBinHelp : unavailableHelp)
-                .disabled(!isEnabled)
             }
+        }
+        .disabled(tags.isEmpty)
+        Menu(Copy.ratingCategory) {
+            ForEach(0...5, id: \.self) { rating in
+                Button(action: { actions.setSelectionRating(rating) }) {
+                    Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: rating == 0 ? "star.slash" : "star")
+                }
+            }
+        }
+
+        Divider()
+        Button(action: actions.rotateSelectionLeft) { Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left") }
+        Button(action: actions.rotateSelectionRight) { Label(Copy.contextMenuRotateRight, systemImage: "rotate.right") }
+        Button(action: actions.revealSelectionInFinder) { Label(Copy.revealInFinder, systemImage: "folder") }
+        Button(action: actions.markupSelection) { Label(Copy.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle") }
+        if LibraryToolbarMoreActionAvailability.shouldShowMergeDuplicates(inDuplicatesMode: isInDuplicatesMode) {
+            Button(action: actions.mergeDuplicates) { Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle") }
+        }
+
+        Divider()
+        Button(role: .destructive, action: actions.deleteSelection) {
+            Label(Copy.toolbarMoveToRecycleBin, systemImage: "trash")
         }
     }
 
@@ -126,9 +92,6 @@ struct NativePhotosToolbarSelectionControls: ToolbarContent {
         Copy.favoriteActionTitle(isFavorite: isSelectionFavorited)
     }
 
-    private var favoriteHelp: String {
-        isSelectionFavorited ? Copy.contextMenuUnfavorite : Copy.toolbarFavoriteHelp
-    }
 }
 
 nonisolated enum LibrarySelectionFavoritePresentation {

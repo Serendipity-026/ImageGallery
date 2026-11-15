@@ -18,6 +18,7 @@ extension View {
             .renameFolderAlert(configuration)
             .newTagAlert(configuration)
             .renameTagAlert(configuration)
+            .permanentDeleteAlert(configuration)
             .emptyTrashAlert(configuration)
             .duplicateImportAlert(configuration)
     }
@@ -106,6 +107,20 @@ private extension View {
             }
     }
 
+    func permanentDeleteAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
+        self
+            .alert(
+                Copy.permanentlyDeleteSelected,
+                isPresented: configuration.showingPermanentDelete
+            ) {
+                Button(Copy.delete, role: .destructive, action: configuration.confirmPermanentDelete)
+                    .accessibilityIdentifier("confirmPermanentDelete")
+                Button(Copy.cancel, role: .cancel) {}
+            } message: {
+                Text(Copy.permanentlyDeleteWarning)
+            }
+    }
+
     func duplicateImportAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
             .alert(
@@ -113,7 +128,11 @@ private extension View {
                 isPresented: configuration.showingDuplicateCheck
             ) {
                 Button(Copy.skipAll, action: configuration.confirmSkipDuplicates)
-                Button(Copy.importAll, role: .destructive, action: configuration.confirmImportAllDuplicates)
+                // Importing duplicates can add files, but it does not delete
+                // or overwrite existing data. Keep the native confirmation
+                // action neutral instead of presenting it with destructive
+                // red emphasis.
+                Button(Copy.importAll, action: configuration.confirmImportAllDuplicates)
                 Button(Copy.cancel, role: .cancel, action: configuration.cancelDuplicateImport)
             } message: {
                 Text(Copy.importDuplicateMessage)

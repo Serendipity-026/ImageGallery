@@ -22,6 +22,14 @@ extension NativePhotoCollectionItem {
         menu.addItem(rotateMenuItem())
         menu.addItem(menuItem(Copy.contextMenuShare, symbol: "square.and.arrow.up", action: #selector(sharePhoto(_:))))
         menu.addItem(albumMenuItem(albums: actions.albums))
+        menu.addItem(tagMenuItem(tags: actions.tags))
+        if actions.canSetSelectionAsAlbumCover() {
+            menu.addItem(menuItem(
+                String(localized: "albumSetCustomCover", defaultValue: "设为相簿封面"),
+                symbol: "photo.on.rectangle.angled",
+                action: #selector(setAsAlbumCover(_:))
+            ))
+        }
         menu.addItem(.separator())
 
         menu.addItem(menuItem(Copy.adjustCaptureDate, symbol: "calendar.badge.clock", action: #selector(adjustCaptureDate(_:))))
@@ -83,6 +91,23 @@ extension NativePhotoCollectionItem {
         return parent
     }
 
+    private func tagMenuItem(tags: [NativePhotoContextMenuTag]) -> NSMenuItem {
+        let parent = menuItem(Copy.addTag, symbol: "tag", action: #selector(ignoreMenuAction(_:)))
+        let submenu = NSMenu(title: Copy.addTag)
+        for tag in tags {
+            let item = menuItem(tag.name, symbol: "tag", action: #selector(toggleTagMembership(_:)))
+            item.representedObject = tag.id.uuidString
+            switch tag.membershipState {
+            case .none: item.state = .off
+            case .some: item.state = .mixed
+            case .all: item.state = .on
+            }
+            submenu.addItem(item)
+        }
+        parent.submenu = submenu
+        return parent
+    }
+
     @objc private func ignoreMenuAction(_ sender: Any?) {}
 
     @objc private func openPhoto(_ sender: Any?) {
@@ -116,9 +141,20 @@ extension NativePhotoCollectionItem {
         configuration?.contextMenuActions.setSelectionAlbumMembership(folderID, sender.state != .on)
     }
 
+    @objc private func toggleTagMembership(_ sender: NSMenuItem) {
+        guard let rawID = sender.representedObject as? String,
+              let tagID = UUID(uuidString: rawID) else { return }
+        configuration?.contextMenuActions.setSelectionTagMembership(tagID, sender.state != .on)
+    }
+
     @objc private func showInfo(_ sender: Any?) {
         guard let photo else { return }
         configuration?.contextMenuActions.showInfo(photo)
+    }
+
+    @objc private func setAsAlbumCover(_ sender: Any?) {
+        guard let photo else { return }
+        configuration?.contextMenuActions.setSelectionAsAlbumCover(photo)
     }
 
     @objc private func adjustCaptureDate(_ sender: Any?) {

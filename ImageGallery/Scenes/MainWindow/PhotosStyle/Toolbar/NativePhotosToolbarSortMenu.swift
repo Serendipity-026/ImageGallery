@@ -22,5 +22,7 @@ struct NativePhotosToolbarSortMenu: View {
         }
         .photosToolbarMenuControl()
         .help(Copy.sort)
+        .accessibilityLabel(Copy.a11yToolbarSortOptions)
+        .accessibilityValue(sortOption.label)
     }
 }

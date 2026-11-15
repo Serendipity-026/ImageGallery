@@ -14,11 +14,13 @@ import SwiftData
 struct SettingsView: View {
     let settings: UserSettings
     let modelContainer: ModelContainer
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     @State private var selectedCategoryRaw: String
     @State var libraryMaintenance: LibraryMaintenanceCoordinator
 
-    @State var showingResetConfirm = false
+    @State var pendingResetScope: SettingsResetScope?
+    @State var completedResetScope: SettingsResetScope?
 
     init(settings: UserSettings, modelContainer: ModelContainer) {
         self.settings = settings

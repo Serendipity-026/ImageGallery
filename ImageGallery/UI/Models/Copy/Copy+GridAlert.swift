@@ -35,6 +35,10 @@ extension Copy {
     static func toastRotated(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "toastRotated", defaultValue: "已旋转 %lld 张图片"), count)
     }
+    static func toastRotationIncomplete(_ succeeded: Int, failed: Int) -> String {
+        String.localizedStringWithFormat(String(localized: "toastRotationIncomplete", defaultValue: "已旋转 %lld 张，%lld 张未完成。请检查文件后重试。"), succeeded, failed)
+    }
+    static let toastRotationHistoryFailed = String(localized: "toastRotationHistoryFailed", defaultValue: "无法切换旋转版本，历史记录已保留。请确认文件可用后重试。")
     static func toastUndoRotate(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "toastUndoRotate", defaultValue: "已撤销旋转 %lld 张"), count)
     }

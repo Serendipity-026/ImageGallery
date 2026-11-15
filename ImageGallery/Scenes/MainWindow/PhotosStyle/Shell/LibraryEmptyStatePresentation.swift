@@ -3,7 +3,7 @@
 //  ImageGallery
 //
 //  Resolves the library's empty states without coupling their copy or actions
-//  to a particular presentation (grid, list, or timeline).
+//  to a particular presentation (grid or list).
 //
 
 import Foundation
@@ -20,6 +20,9 @@ struct LibraryEmptyStatePresentation: Equatable {
     let title: String
     let subtitle: String
     let action: LibraryEmptyStateAction?
+    /// When search and structured filters are both active, expose both
+    /// reversible causes instead of making the user clear them one at a time.
+    var secondaryAction: LibraryEmptyStateAction? = nil
 }
 
 enum LibraryEmptyStateResolver {
@@ -46,7 +49,8 @@ enum LibraryEmptyStateResolver {
                 icon: "magnifyingglass",
                 title: Copy.emptyNoMatchSearch,
                 subtitle: Copy.hintSearchOther,
-                action: .clearSearch
+                action: .clearSearch,
+                secondaryAction: hasActiveFilters ? .clearFilters : nil
             )
         }
 
@@ -61,7 +65,12 @@ enum LibraryEmptyStateResolver {
 
         switch sidebarSelection {
         case .favorites:
-            return scopedNoResults()
+            return .init(
+                icon: "heart",
+                title: Copy.emptyFavorites,
+                subtitle: Copy.hintAddFavorite,
+                action: .showAll
+            )
         case .unfiled:
             return .init(
                 icon: IconNames.folder,

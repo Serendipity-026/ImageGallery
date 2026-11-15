@@ -17,6 +17,7 @@ struct LibrarySettingsView: View {
     @Bindable var settings: UserSettings
     let modelContainer: ModelContainer
     let maintenance: LibraryMaintenanceCoordinator
+    let onRequestResetLibrary: () -> Void
     @State private var showingImportLocationPanel = false
     @State private var importLocationErrorMessage: String?
 
@@ -36,10 +37,11 @@ struct LibrarySettingsView: View {
                         .frame(width: 174, alignment: .leading)
                         .textSelection(.enabled)
                         .help(Self.dataFolderPath())
-                    Button(Copy.settingsShowInFinder) {
-                        maintenance.revealDataFolder()
-                    }
-                    .settingsSecondaryActionStyle()
+                    SettingsActionButton(
+                        Copy.settingsShowInFinder,
+                        emphasis: .secondary,
+                        action: maintenance.revealDataFolder
+                    )
                     .accessibilityIdentifier("settingsRevealDataFolderButton")
                 }
 
@@ -54,20 +56,26 @@ struct LibrarySettingsView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .frame(maxWidth: 160, alignment: .leading)
-                    Button {
+                    SettingsActionButton(
+                        Copy.settingsImportLocationChooseButton,
+                        // Choosing a source only opens the system picker; it
+                        // is not the page's immediate commitment. Keep the
+                        // prominent treatment for the actual backup action
+                        // below so the settings page retains one clear focus.
+                        emphasis: .secondary
+                    ) {
                         showingImportLocationPanel = true
-                    } label: {
-                        SettingsActionLabel(title: Copy.settingsImportLocationChooseButton)
                     }
-                    .settingsPrimaryActionStyle()
                     .accessibilityIdentifier("settingsChooseImportFolderButton")
                     if settings.importLocationResolvedPath != nil || settings.importLocationBookmark != nil || settings.defaultImportLocation != nil {
-                        Button(Copy.settingsImportLocationClearButton) {
+                        SettingsActionButton(
+                            Copy.settingsImportLocationClearButton,
+                            emphasis: .secondary
+                        ) {
                             settings.importLocationBookmark = nil
                             settings.importLocationResolvedPath = nil
                             settings.defaultImportLocation = nil
                         }
-                        .settingsSecondaryActionStyle()
                         .accessibilityIdentifier("settingsClearImportFolderButton")
                     }
                 }
@@ -79,11 +87,29 @@ struct LibrarySettingsView: View {
                 )
             }
 
-            SettingsGroup(title: Copy.settingsCategoryAdvanced) {
-                LibraryDiagnosticsSettingsSection(
-                    modelContainer: modelContainer,
-                    maintenance: maintenance
-                )
+            SettingsGroup(title: Copy.settingsCategoryAdvancedDiagnostics) {
+                SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
+
+                if settings.showsAdvancedSettings {
+                    LibraryDiagnosticsSettingsSection(
+                        modelContainer: modelContainer,
+                        maintenance: maintenance
+                    )
+                }
+            }
+
+            SettingsGroup(title: Copy.settingsCategoryRecovery) {
+                SettingsFooterActionRow(
+                    title: Copy.settingsResetLibraryLabel,
+                    description: Copy.settingsResetLibraryDescription
+                ) {
+                    SettingsActionButton(
+                        Copy.settingsResetLibraryAction,
+                        emphasis: .secondary,
+                        action: onRequestResetLibrary
+                    )
+                    .accessibilityIdentifier("settingsResetLibraryButton")
+                }
             }
         }
         .fileImporter(
@@ -131,16 +157,7 @@ struct LibrarySettingsView: View {
     }
 
     private static func dataFolderPath() -> String {
-        let fm = FileManager.default
-        if let appSupport = try? fm.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: false
-        ) {
-            return appSupport.appendingPathComponent("ImageGallery", isDirectory: true).path
-        }
-        return NSHomeDirectory()
+        AppRuntimeEnvironment.libraryBackupRoot().path
     }
 
     private static func dataFolderDisplayPath() -> String {
@@ -148,22 +165,5 @@ struct LibrarySettingsView: View {
         let parentName = folder.deletingLastPathComponent().lastPathComponent
         guard !parentName.isEmpty else { return folder.lastPathComponent }
         return "\(parentName)/\(folder.lastPathComponent)"
-    }
-
-    private static func openDataFolderInFinder() {
-        let fm = FileManager.default
-        let folder: URL
-        if let appSupport = try? fm.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        ) {
-            folder = appSupport.appendingPathComponent("ImageGallery", isDirectory: true)
-            try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        } else {
-            folder = URL(fileURLWithPath: NSHomeDirectory())
-        }
-        NSWorkspace.shared.activateFileViewerSelecting([folder])
     }
 }

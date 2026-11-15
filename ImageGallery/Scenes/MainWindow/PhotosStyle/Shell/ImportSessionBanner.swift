@@ -8,25 +8,66 @@ struct ImportSessionBanner: View {
     @State private var showingDetails = false
 
     var body: some View {
-        HStack(spacing: Spacing.md) {
-            Image(systemName: report.failedCount == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .foregroundStyle(report.failedCount == 0 ? Color.green : Color.orange)
-                .accessibilityHidden(true)
+        ViewThatFits(in: .horizontal) {
+            compactContent
+                // Keep the result summary readable before a narrow window
+                // forces the prominent follow-up action into its text column.
+                .fixedSize(horizontal: true, vertical: false)
+            stackedContent
+        }
+        .padding(.horizontal, Spacing.lg)
+        .padding(.vertical, Spacing.sm)
+        .feedbackSurface()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.importInboxTitle)
+        .accessibilityValue(summary)
+        .accessibilityIdentifier("importInboxBanner")
+        .onAppear { AccessibilityAnnouncement.post(summary) }
+    }
 
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(Copy.importInboxTitle)
-                    .font(.headline)
-                Text(
-                    Copy.importInboxSummary(
-                        imported: report.importedCount,
-                        skipped: report.skippedCount,
-                        failed: report.failedCount
-                    )
-                )
+    private var compactContent: some View {
+        HStack(spacing: Spacing.md) {
+            resultIcon
+            summaryContent
+                .layoutPriority(1)
+            resultActions
+            dismissControl
+        }
+    }
+
+    private var stackedContent: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                resultIcon
+                summaryContent
+                    .layoutPriority(1)
+                Spacer(minLength: 0)
+                dismissControl
+            }
+            resultActions
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+
+    private var resultIcon: some View {
+        Image(systemName: report.failedCount == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+            .foregroundStyle(report.failedCount == 0 ? Color.green : Color.orange)
+            .accessibilityHidden(true)
+    }
+
+    private var summaryContent: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(Copy.importInboxTitle)
+                .font(.headline)
+            Text(summary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            }
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 
+    private var resultActions: some View {
+        HStack(spacing: Spacing.sm) {
             Button(Copy.importInboxDetails) {
                 showingDetails.toggle()
             }
@@ -42,25 +83,25 @@ struct ImportSessionBanner: View {
                     .controlSize(.small)
                     .accessibilityIdentifier("importInboxContinueOrganizing")
             }
+        }
+    }
 
-            Button(Copy.importInboxDismiss, action: onDismiss)
-                .buttonStyle(.borderless)
-                .controlSize(.small)
-                .accessibilityIdentifier("importInboxDismiss")
+    private var dismissControl: some View {
+        Button(action: onDismiss) {
+            Image(systemName: IconNames.xmark)
+                .font(Typography.caption.weight(.semibold))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
         }
-        .padding(.horizontal, Spacing.lg)
-        .padding(.vertical, Spacing.sm)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.popover))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.popover)
-                .strokeBorder(Color(nsColor: .separatorColor).opacity(0.6))
-        }
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.importInboxTitle)
-        .accessibilityValue(summary)
-        .accessibilityIdentifier("importInboxBanner")
-        .onAppear { AccessibilityAnnouncement.post(summary) }
+        // A floating feedback surface has one quiet escape affordance.
+        // Match the toast and persistent-error treatments so the icon does
+        // not compete with the primary next-step button by inheriting the
+        // accent color of a borderless control.
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .accessibilityIdentifier("importInboxDismiss")
+        .accessibilityLabel(Copy.importInboxDismiss)
+        .help(Copy.importInboxDismiss)
     }
 
     private var summary: String {
@@ -86,6 +127,8 @@ struct ImportSessionBanner: View {
                             VStack(alignment: .leading, spacing: Spacing.xxs) {
                                 Text(entry.filename)
                                     .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .help(entry.filename)
                                 Text(label(for: entry.outcome))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -94,12 +137,15 @@ struct ImportSessionBanner: View {
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(2)
+                                        .help(reason)
                                 }
                             }
                         }
                     }
                 }
             }
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
             .frame(width: 360, height: 240)
         }
         .padding(PopoverMetrics.padding)
@@ -140,40 +186,16 @@ struct ImportProgressBanner: View {
     let onCancel: () -> Void
 
     var body: some View {
-        HStack(spacing: Spacing.md) {
-            ProgressView(value: progress.total > 0 ? progress.fraction : nil)
-                .controlSize(.small)
-                .frame(width: 92)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(progress.isCancelling ? Copy.importProgressCancelling : progress.title)
-                    .font(.headline)
-                if let filename = progress.currentFilename, !filename.isEmpty {
-                    Text(filename)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            if !progress.isCancelling {
-                Button(Copy.importProgressCancel, action: onCancel)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityIdentifier("importProgressCancel")
-            }
+        ViewThatFits(in: .horizontal) {
+            compactContent
+                // A long filename is secondary context, but it must not
+                // become an unreadable sliver beside the cancel control.
+                .fixedSize(horizontal: true, vertical: false)
+            stackedContent
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.sm)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.popover))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.popover)
-                .strokeBorder(Color(nsColor: .separatorColor).opacity(0.6))
-        }
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+        .feedbackSurface()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(progress.isCancelling ? Copy.importProgressCancelling : progress.title)
         .accessibilityValue(progress.currentFilename ?? "")
@@ -182,6 +204,60 @@ struct ImportProgressBanner: View {
             if isCancelling {
                 AccessibilityAnnouncement.post(Copy.importProgressCancelling)
             }
+        }
+    }
+
+    private var compactContent: some View {
+        HStack(spacing: Spacing.md) {
+            progressIndicator
+            progressContent
+                .layoutPriority(1)
+            Spacer(minLength: 0)
+            cancelControl
+        }
+    }
+
+    private var stackedContent: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                progressIndicator
+                progressContent
+                    .layoutPriority(1)
+            }
+            cancelControl
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+
+    private var progressIndicator: some View {
+        ProgressView(value: progress.total > 0 ? progress.fraction : nil)
+            .controlSize(.small)
+            .frame(width: 92)
+            .accessibilityHidden(true)
+    }
+
+    private var progressContent: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(progress.isCancelling ? Copy.importProgressCancelling : progress.title)
+                .font(.headline)
+            if let filename = progress.currentFilename, !filename.isEmpty {
+                Text(filename)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(filename)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var cancelControl: some View {
+        if !progress.isCancelling {
+            Button(Copy.importProgressCancel, action: onCancel)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityIdentifier("importProgressCancel")
         }
     }
 }

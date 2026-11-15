@@ -22,6 +22,12 @@ struct NativePhotosToolbarViewModeMenu: View {
         }
         .photosToolbarMenuControl()
         .accessibilityIdentifier("libraryToolbarViewMode")
+        // The visible toolbar label is intentionally icon-only. Make the
+        // control's semantic name stable and expose the active presentation
+        // as its value, rather than letting AppKit retain the first Label's
+        // text after a mode change.
+        .accessibilityLabel(Copy.toolbarViewModeHelp)
+        .accessibilityValue(viewMode.label)
         .help(Copy.viewModeHelp(viewMode.label))
     }
 }
@@ -33,8 +39,6 @@ private extension ViewMode {
             "square.grid.2x2"
         case .list:
             "list.bullet"
-        case .timeline:
-            "chart.bar.doc.horizontal"
         @unknown default:
             "square.grid.2x2"
         }
@@ -42,7 +46,7 @@ private extension ViewMode {
 
     var toolbarOpticalScale: CGFloat {
         switch self {
-        case .grid, .timeline:
+        case .grid:
             ToolbarIconStyle.OpticalScale.dense
         case .list:
             ToolbarIconStyle.OpticalScale.standard

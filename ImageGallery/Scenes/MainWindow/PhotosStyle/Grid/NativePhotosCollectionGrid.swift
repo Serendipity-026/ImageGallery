@@ -23,6 +23,10 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
     /// presentation switch to reveal the user's current photo without
     /// recreating the collection view or changing its selection.
     let scrollAnchorPhotoID: String?
+    /// Reports the leading visible item while the user browses. The parent
+    /// stores this per sidebar context, so returning to an album restores the
+    /// place the user actually left rather than only the last selection.
+    let onScrollAnchorChange: (UUID?) -> Void
     let onKeyboardFocusChange: (UUID?) -> Void
     @Binding var isDropTargeted: Bool
     let onDrop: ([NSItemProvider]) -> Bool
@@ -85,7 +89,10 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         private var dataSource: NSCollectionViewDiffableDataSource<Section, UUID>?
         private var photosByID: [UUID: Photo] = [:]
         private var orderedIDs: [UUID] = []
-        private var indexByID: [UUID: Int] = [:]
+        /// This reverse index is only needed for unusually large programmatic
+        /// selections. Keeping it lazy avoids allocating a third 50k-entry
+        /// map before the user has performed an operation that needs one.
+        private var indexByID: [UUID: Int]?
         private var mappedVisiblePhotosRevision: UInt?
         private var presentation = Presentation()
         private var selectedIDs: Set<UUID> = []
@@ -93,17 +100,35 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         private var lastNativeFocusRequestID: UUID?
         private var scrollAnchorID: UUID?
         private var lastScrolledAnchorID: UUID?
+        private var lastReportedScrollAnchorID: UUID?
         private var isSynchronizingSelection = false
         private var onSelectionChange: ((SelectionState) -> Void)?
         private var onKeyboardFocusChange: ((UUID?) -> Void)?
+        private var onScrollAnchorChange: ((UUID?) -> Void)?
         private var onDoubleTap: ((Photo) -> Void)?
         private var onDrop: (([NSItemProvider]) -> Bool)?
         private var isDropTargeted: Binding<Bool>?
         private var prefetchTasks: [UUID: Task<Void, Never>] = [:]
         private var prefetchPixelSizes: [UUID: CGFloat] = [:]
+        /// AppKit may request a very large prefetch batch on a fast fling.
+        /// Keep speculative decode work bounded so memory and disk pressure do
+        /// not grow with the size of the library.
+        private let maximumPrefetchTasks = 24
+        private weak var observedClipView: NSClipView?
+        private var lastScrollOriginY: CGFloat?
+        private var pageTransitionTask: Task<Void, Never>?
+        private var pendingTransitionRevision: UInt?
 
         deinit {
             prefetchTasks.values.forEach { $0.cancel() }
+            pageTransitionTask?.cancel()
+            if let observedClipView {
+                NotificationCenter.default.removeObserver(
+                    self,
+                    name: NSView.boundsDidChangeNotification,
+                    object: observedClipView
+                )
+            }
         }
 
         fileprivate func install(on collectionView: NSCollectionView, layout: NativePhotoGridFlowLayout) {
@@ -112,6 +137,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             self.layout = layout
             collectionView.delegate = self
             collectionView.prefetchDataSource = self
+            installDirectionalPrefetchObservation(for: collectionView)
             PerformanceSignposts.thumbnailPrefetchConfigured()
             NotificationCenter.default.addObserver(
                 self,
@@ -153,23 +179,61 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             let selection = view.$selection
             onSelectionChange = { selection.wrappedValue = $0 }
             onKeyboardFocusChange = view.onKeyboardFocusChange
+            onScrollAnchorChange = view.onScrollAnchorChange
             onDoubleTap = view.onDoubleTap
             onDrop = view.onDrop
             isDropTargeted = view.$isDropTargeted
             selectedIDs = view.selection.selectedIDs
+            let keyboardFocusChanged = keyboardFocusedID != view.keyboardFocusedPhotoID
             keyboardFocusedID = view.keyboardFocusedPhotoID
             scrollAnchorID = view.scrollAnchorPhotoID.flatMap(UUID.init(uuidString:))
 
             let photosChanged = mappedVisiblePhotosRevision != view.visiblePhotosRevision
             if photosChanged {
-                cancelAllPrefetches()
-                let mapSignpost = PerformanceSignposts.beginGridDataMapBuild()
-                let dataMap = NativePhotoGridDataMap(photos: view.photos)
-                orderedIDs = dataMap.orderedIDs
-                photosByID = dataMap.photosByID
-                indexByID = dataMap.indexByID
-                mappedVisiblePhotosRevision = view.visiblePhotosRevision
-                PerformanceSignposts.endGridDataMapBuild(mapSignpost)
+                // A metadata/relation revision may recompute visibility yet
+                // leave the ordered result untouched. At 50k, avoid building
+                // three identity maps merely to rediscover that the AppKit
+                // collection already owns this exact page.
+                let incomingIDs = view.photos.map(\.id)
+                if incomingIDs == orderedIDs {
+                    mappedVisiblePhotosRevision = view.visiblePhotosRevision
+                } else {
+                    let mapSignpost = PerformanceSignposts.beginGridDataMapBuild()
+                    let dataMap = NativePhotoGridDataMap(photos: view.photos)
+                    PerformanceSignposts.endGridDataMapBuild(mapSignpost)
+
+                    // A sidebar switch used to apply the new snapshot first. The
+                    // collection then reused visible cells, briefly showing their
+                    // empty placeholder while prefetch began too late. Keep the
+                    // current page on screen while the next page's first row joins
+                    // the shared thumbnail pipeline; then swap one ready snapshot.
+                    if shouldStagePageTransition(to: dataMap.orderedIDs, dataSource: dataSource) {
+                        stagePageTransition(
+                            dataMap: dataMap,
+                            revision: view.visiblePhotosRevision,
+                            presentation: Presentation(
+                            thumbnailSize: CGFloat(view.thumbnailSize),
+                            spacing: CGFloat(view.spacing),
+                            cornerRadius: CGFloat(view.cornerRadius),
+                            showFilename: view.showFilename,
+                            showRatingBadge: view.showRatingBadge,
+                            thumbnailCacheQuality: view.thumbnailCacheQuality,
+                            thumbnailRefreshTokens: view.thumbnailRefreshTokens,
+                            thumbnailRefreshRevision: view.thumbnailRefreshRevision,
+                            unavailablePhotoIDs: view.unavailablePhotoIDs,
+                            contextMenuActions: view.contextMenuActions,
+                            onOpen: view.onDoubleTap,
+                            onRelink: view.onRelink
+                            )
+                        )
+                        return
+                    }
+
+                    cancelAllPrefetches()
+                    pageTransitionTask?.cancel()
+                    pendingTransitionRevision = nil
+                    install(dataMap: dataMap, revision: view.visiblePhotosRevision)
+                }
             }
             let previousCacheQuality = presentation.thumbnailCacheQuality
             let previousVisibleItemPresentation = presentation.visibleItemPresentation
@@ -196,17 +260,142 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
 
             guard let dataSource else { return }
             if photosChanged, dataSource.snapshot().itemIdentifiers != orderedIDs {
-                var snapshot = NSDiffableDataSourceSnapshot<Section, UUID>()
-                snapshot.appendSections([.library])
-                snapshot.appendItems(orderedIDs, toSection: .library)
-                let signpost = PerformanceSignposts.beginGridSnapshotApply()
-                dataSource.apply(snapshot, animatingDifferences: false)
-                PerformanceSignposts.endGridSnapshotApply(signpost)
-            } else if photosChanged || visibleItemPresentationChanged {
+                applySnapshot(to: dataSource)
+            } else if photosChanged || visibleItemPresentationChanged || keyboardFocusChanged {
                 refreshVisibleItems()
             }
             synchronizeSelection()
             restoreNativeKeyboardFocusIfNeeded()
+        }
+
+        private func shouldStagePageTransition(
+            to incomingIDs: [UUID],
+            dataSource: NSCollectionViewDiffableDataSource<Section, UUID>?
+        ) -> Bool {
+            NativePhotoGridPageTransitionPolicy.shouldStage(
+                incomingIDs: incomingIDs,
+                currentIDs: dataSource?.snapshot().itemIdentifiers
+            )
+        }
+
+        private func stagePageTransition(
+            dataMap: NativePhotoGridDataMap,
+            revision: UInt,
+            presentation: Presentation
+        ) {
+            guard pendingTransitionRevision != revision else { return }
+            pageTransitionTask?.cancel()
+            pendingTransitionRevision = revision
+
+            let maxPixelSize = ThumbnailRenderConfiguration.cachePixelSize(
+                quality: presentation.thumbnailCacheQuality
+            )
+            // A first viewport covers the common initial page without turning a
+            // navigation action into a long all-page decode.
+            let firstViewportURLs = dataMap.orderedIDs.prefix(
+                NativePhotoGridPageTransitionPolicy.firstViewportPhotoLimit
+            ).compactMap {
+                dataMap.photosByID[$0]?.fileURL
+            }
+            pageTransitionTask = Task(priority: .userInitiated) { [weak self] in
+                await withTaskGroup(of: Void.self) { group in
+                    group.addTask {
+                        await ImageLoader.prefetchThumbnails(
+                            urls: firstViewportURLs,
+                            maxPixelSize: maxPixelSize,
+                            priority: .visible,
+                            maximumConcurrentRequests: 4
+                        )
+                    }
+                    group.addTask {
+                        try? await Task.sleep(
+                            nanoseconds: NativePhotoGridPageTransitionPolicy.maximumWarmupNanoseconds
+                        )
+                    }
+                    await group.next()
+                    group.cancelAll()
+                }
+                guard !Task.isCancelled else { return }
+                self?.finishPageTransition(
+                    dataMap: dataMap,
+                    revision: revision,
+                    presentation: presentation
+                )
+            }
+        }
+
+        private func finishPageTransition(
+            dataMap: NativePhotoGridDataMap,
+            revision: UInt,
+            presentation: Presentation
+        ) {
+            guard pendingTransitionRevision == revision else { return }
+            pendingTransitionRevision = nil
+            pageTransitionTask = nil
+            cancelAllPrefetches()
+            install(dataMap: dataMap, revision: revision)
+            self.presentation = presentation
+            configureLayout()
+            layout?.updateItemCount(orderedIDs.count)
+
+            guard let dataSource else { return }
+            applySnapshot(to: dataSource)
+            synchronizeSelection()
+            restoreNativeKeyboardFocusIfNeeded()
+        }
+
+        /// Separates the value-snapshot construction cost from AppKit's
+        /// diffable data-source commit. At large library sizes the two have
+        /// different remedies, so they must remain independently observable.
+        private func applySnapshot(
+            to dataSource: NSCollectionViewDiffableDataSource<Section, UUID>
+        ) {
+            let buildSignpost = PerformanceSignposts.beginGridSnapshotBuild()
+            var snapshot = NSDiffableDataSourceSnapshot<Section, UUID>()
+            snapshot.appendSections([.library])
+            snapshot.appendItems(orderedIDs, toSection: .library)
+            PerformanceSignposts.endGridSnapshotBuild(buildSignpost)
+
+            let isInitialSnapshot = dataSource.snapshot().numberOfItems == 0
+            let applySignpost = isInitialSnapshot
+                ? PerformanceSignposts.beginGridInitialSnapshotApply()
+                : PerformanceSignposts.beginGridSnapshotApply()
+            dataSource.apply(snapshot, animatingDifferences: false)
+            if isInitialSnapshot {
+                PerformanceSignposts.endGridInitialSnapshotApply(applySignpost)
+            } else {
+                PerformanceSignposts.endGridSnapshotApply(applySignpost)
+            }
+        }
+
+        private func install(dataMap: NativePhotoGridDataMap, revision: UInt) {
+            orderedIDs = dataMap.orderedIDs
+            photosByID = dataMap.photosByID
+            indexByID = nil
+            mappedVisiblePhotosRevision = revision
+        }
+
+        private func index(for identifier: UUID) -> Int? {
+            if let indexByID {
+                return indexByID[identifier]
+            }
+            return orderedIDs.firstIndex(of: identifier)
+        }
+
+        private func indices(for identifiers: Set<UUID>) -> [Int] {
+            guard !identifiers.isEmpty else { return [] }
+            // Single and small selections are common and are cheaper to look
+            // up directly than to retain a 50k-entry reverse index. A large
+            // programmatic selection uses the index once rather than doing
+            // quadratic linear searches.
+            if identifiers.count <= 8 {
+                return identifiers.compactMap { orderedIDs.firstIndex(of: $0) }
+            }
+            if indexByID == nil {
+                indexByID = Dictionary(uniqueKeysWithValues: orderedIDs.enumerated().map { ($0.element, $0.offset) })
+            }
+            guard let indexByID else { return [] }
+            return identifiers.compactMap { indexByID[$0] }
         }
 
         private func restoreNativeKeyboardFocusIfNeeded() {
@@ -217,7 +406,10 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             guard lastNativeFocusRequestID != keyboardFocusedID,
                   let collectionView,
                   let window = collectionView.window,
-                  window.isKeyWindow else { return }
+                  window.isKeyWindow,
+                  window.attachedSheet == nil,
+                  NSApp.modalWindow == nil,
+                  !MainWindowKeyboardFocusPolicy.isTextInputResponder(window.firstResponder) else { return }
             lastNativeFocusRequestID = keyboardFocusedID
             guard window.firstResponder !== collectionView else { return }
             window.makeFirstResponder(collectionView)
@@ -278,10 +470,15 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             _ collectionView: NSCollectionView,
             prefetchItemsAt indexPaths: [IndexPath]
         ) {
+            prefetch(indexPaths: indexPaths)
+        }
+
+        private func prefetch(indexPaths: [IndexPath]) {
             let maxPixelSize = ThumbnailRenderConfiguration.cachePixelSize(
                 quality: presentation.thumbnailCacheQuality
             )
             for indexPath in indexPaths {
+                guard prefetchTasks.count < maximumPrefetchTasks else { break }
                 guard orderedIDs.indices.contains(indexPath.item),
                       let photo = photosByID[orderedIDs[indexPath.item]],
                       prefetchTasks[photo.id] == nil,
@@ -303,6 +500,61 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                     self?.prefetchPixelSizes[photoID] = nil
                 }
             }
+        }
+
+        private func installDirectionalPrefetchObservation(for collectionView: NSCollectionView) {
+            guard let clipView = collectionView.enclosingScrollView?.contentView,
+                  observedClipView !== clipView else { return }
+            if let observedClipView {
+                NotificationCenter.default.removeObserver(
+                    self,
+                    name: NSView.boundsDidChangeNotification,
+                    object: observedClipView
+                )
+            }
+            observedClipView = clipView
+            lastScrollOriginY = clipView.bounds.origin.y
+            clipView.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(visibleBoundsDidChange(_:)),
+                name: NSView.boundsDidChangeNotification,
+                object: clipView
+            )
+        }
+
+        @objc private func visibleBoundsDidChange(_ notification: Notification) {
+            guard let clipView = notification.object as? NSClipView,
+                  let collectionView,
+                  orderedIDs.count > 1 else { return }
+            let originY = clipView.bounds.origin.y
+            defer { lastScrollOriginY = originY }
+            guard let previousY = lastScrollOriginY,
+                  abs(originY - previousY) > 2 else { return }
+
+            let visibleIndices = collectionView.visibleItems().compactMap { item -> Int? in
+                collectionView.indexPath(for: item)?.item
+            }
+            guard let first = visibleIndices.min(), let last = visibleIndices.max() else { return }
+
+            reportScrollAnchor(at: first)
+
+            let lookAhead = 16
+            let indices: [Int]
+            if originY > previousY {
+                indices = Array((last + 1)..<min(orderedIDs.count, last + 1 + lookAhead))
+            } else {
+                indices = Array(max(0, first - lookAhead)..<first)
+            }
+            prefetch(indexPaths: indices.map { IndexPath(item: $0, section: 0) })
+        }
+
+        private func reportScrollAnchor(at index: Int) {
+            guard orderedIDs.indices.contains(index) else { return }
+            let id = orderedIDs[index]
+            guard lastReportedScrollAnchorID != id else { return }
+            lastReportedScrollAnchorID = id
+            onScrollAnchorChange?(id)
         }
 
         func collectionView(
@@ -336,9 +588,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
 
         private func synchronizeSelection() {
             guard let collectionView else { return }
-            let indexPaths = Set(selectedIDs.compactMap { id in
-                indexByID[id].map { IndexPath(item: $0, section: 0) }
-            })
+            let indexPaths = Set(indices(for: selectedIDs).map { IndexPath(item: $0, section: 0) })
             if collectionView.selectionIndexPaths != indexPaths {
                 isSynchronizingSelection = true
                 collectionView.selectionIndexPaths = indexPaths
@@ -355,7 +605,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             guard let collectionView,
                   let scrollAnchorID,
                   lastScrolledAnchorID != scrollAnchorID,
-                  let index = indexByID[scrollAnchorID] else {
+                  let index = index(for: scrollAnchorID) else {
                 return
             }
             collectionView.scrollToItems(
@@ -526,22 +776,17 @@ struct NativePhotoGridVisibleItemPresentation: Equatable {
 struct NativePhotoGridDataMap {
     let orderedIDs: [UUID]
     let photosByID: [UUID: Photo]
-    let indexByID: [UUID: Int]
 
     init(photos: [Photo]) {
         var orderedIDs: [UUID] = []
         orderedIDs.reserveCapacity(photos.count)
         var photosByID: [UUID: Photo] = [:]
         photosByID.reserveCapacity(photos.count)
-        var indexByID: [UUID: Int] = [:]
-        indexByID.reserveCapacity(photos.count)
-        for (index, photo) in photos.enumerated() {
+        for photo in photos {
             orderedIDs.append(photo.id)
             photosByID[photo.id] = photo
-            indexByID[photo.id] = index
         }
         self.orderedIDs = orderedIDs
         self.photosByID = photosByID
-        self.indexByID = indexByID
     }
 }

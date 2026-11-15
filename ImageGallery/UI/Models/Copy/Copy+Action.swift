@@ -66,6 +66,7 @@ extension Copy {
         case .create: opStr = String(localized: "tagCreate", defaultValue: "创建")
         case .delete: opStr = String(localized: "tagDelete", defaultValue: "删除")
         case .rename: opStr = String(localized: "tagRename", defaultValue: "重命名")
+        case .merge: opStr = String(localized: "tagMerge", defaultValue: "合并")
         case .reorder: opStr = String(localized: "tagReorder", defaultValue: "排序")
         }
         return String.localizedStringWithFormat(String(localized: "tagOperationFailed", defaultValue: "标签%@失败：%@"), opStr, error)
@@ -84,6 +85,7 @@ extension Copy {
         switch operation {
         case .setNote: opStr = String(localized: "photoSetNote", defaultValue: "保存备注")
         case .setCaptureDate: opStr = String(localized: "photoSetCaptureDate", defaultValue: "设置拍摄时间")
+        case .setFavorite: opStr = String(localized: "photoSetFavorite", defaultValue: "更新收藏")
         case .setRating: opStr = String(localized: "photoSetRating", defaultValue: "设置评分")
         case .clearRating: opStr = String(localized: "photoClearRating", defaultValue: "清除评分")
         case .addTag: opStr = String(localized: "photoAddTag", defaultValue: "添加标签")

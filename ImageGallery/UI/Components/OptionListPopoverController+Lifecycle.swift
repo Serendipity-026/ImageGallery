@@ -76,7 +76,9 @@ extension OptionListPopoverController {
                                label: NSTextField,
                                checkmark: NSTextField) {
         bgLayer.backgroundColor = isSelected
-            ? NSColor.controlAccentColor.withAlphaComponent(0.06).cgColor
+            ? NSColor.controlAccentColor.withAlphaComponent(
+                increaseContrastOverride ? 0.22 : 0.06
+            ).cgColor
             : nil
         icon.contentTintColor = isSelected ? .controlAccentColor : .labelColor
         label.textColor = isSelected ? .controlAccentColor : .labelColor

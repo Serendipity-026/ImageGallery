@@ -61,12 +61,27 @@ enum Animations {
     /// Selection and focus rings change without moving photo content.
     static var selectionFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.12) }
 
+    /// AppKit-backed grid cells use the same durations while changing CALayer
+    /// properties, keeping native and SwiftUI thumbnail feedback in step.
+    static var hoverFeedbackDuration: TimeInterval { reduceMotionOverride ? 0 : 0.09 }
+    static var selectionFeedbackDuration: TimeInterval { reduceMotionOverride ? 0 : 0.12 }
+
     // MARK: Content and chrome
 
     /// Loaded image and viewer-content reveal.
     static var imageReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.10) }
-    /// Short, restrained directional photo navigation.
-    static var photoNavigation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.15) }
+    /// Directional photo navigation: enough time for a new frame to travel
+    /// in from its edge, without feeling like a page transition.
+    static var photoNavigation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.20) }
+    /// The contextual filmstrip settles a little more gently than photo
+    /// navigation because it also makes room for the bottom counter.
+    static var filmstripVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.18) }
+    /// Density changes reflow thumbnails and therefore use the same restrained
+    /// pacing as filmstrip visibility.
+    static var filmstripLayout: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.18) }
+    /// Preview target and edge hints are chrome feedback, not content motion.
+    static var filmstripPreview: Animation? { selectionFeedback }
+    static var filmstripEdgeHint: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.12) }
     /// Bottom counters and other transient viewer chrome.
     static var chromeVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.14) }
     /// Toasts and persistent status banners use a small translation with no bounce.
@@ -100,6 +115,13 @@ enum MotionTransitions {
     /// without shifting the window's main layout.
     static let topStatus = AnyTransition.asymmetric(
         insertion: .opacity.combined(with: .offset(y: -8)),
+        removal: .opacity
+    )
+
+    /// Bottom-anchored progress and completion results should rise from their
+    /// own edge rather than borrowing the top status movement.
+    static let bottomStatus = AnyTransition.asymmetric(
+        insertion: .opacity.combined(with: .offset(y: 8)),
         removal: .opacity
     )
 }

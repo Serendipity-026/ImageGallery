@@ -15,18 +15,20 @@ extension Copy {
     static let settingsTitle = String(localized: "settingsTitle", defaultValue: "设置")
     static let settingsCategoryViewing = String(localized: "settingsCategoryViewing", defaultValue: "查看")
     static let settingsCategoryViewingSubtitle = String(localized: "settingsCategoryViewingSubtitle", defaultValue: "缩略图、网格密度与显示偏好")
-    static let settingsCategoryAdvanced = String(localized: "settingsCategoryAdvanced", defaultValue: "高级")
+    static let settingsCategoryAdvancedPerformance = String(localized: "settingsCategoryAdvancedPerformance", defaultValue: "高级性能")
+    static let settingsCategoryAdvancedDiagnostics = String(localized: "settingsCategoryAdvancedDiagnostics", defaultValue: "高级诊断")
+    static let settingsCategoryRecovery = String(localized: "settingsCategoryRecovery", defaultValue: "恢复设置")
     static let settingsCategoryAdvancedSubtitle = String(localized: "settingsCategoryAdvancedSubtitle", defaultValue: "日志与诊断工具")
-    static let settingsGroupInterface = String(localized: "settingsGroupInterface", defaultValue: "界面")
+    static let settingsGroupInterface = String(localized: "settingsGroupInterface", defaultValue: "日常偏好")
     static let settingsGroupDefaultBehavior = String(localized: "settingsGroupDefaultBehavior", defaultValue: "默认行为")
-    static let settingsGroupFileLocations = String(localized: "settingsGroupFileLocations", defaultValue: "文件位置")
-    static let settingsGroupMaintenance = String(localized: "settingsGroupMaintenance", defaultValue: "维护")
-    static let settingsGroupDisplay = String(localized: "settingsGroupDisplay", defaultValue: "显示")
-    static let settingsGroupThumbnails = String(localized: "settingsGroupThumbnails", defaultValue: "缩略图")
+    static let settingsGroupFileLocations = String(localized: "settingsGroupFileLocations", defaultValue: "导入与存储")
+    static let settingsGroupMaintenance = String(localized: "settingsGroupMaintenance", defaultValue: "维护操作")
+    static let settingsGroupDisplay = String(localized: "settingsGroupDisplay", defaultValue: "显示元素")
+    static let settingsGroupThumbnails = String(localized: "settingsGroupThumbnails", defaultValue: "缩略图布局")
 
     // MARK: - 缩略图设置项
     static let settingsThumbnailModeTitle = String(localized: "settingsThumbnailModeTitle", defaultValue: "图库显示方式")
-    static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "在网格、列表与时间线之间切换；更改会立即反映在主窗口")
+    static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "在网格与列表之间切换；更改会立即反映在主窗口")
     static let settingsGridOnlyNote = String(localized: "settingsGridOnlyNote", defaultValue: "以下缩略图选项仅在网格显示方式下生效")
     static let settingsThumbnailRowHeightTitle = String(localized: "settingsThumbnailRowHeightTitle", defaultValue: "默认缩略图大小")
     static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "五档缩略图大小，范围 50–240 pt")
@@ -40,8 +42,10 @@ extension Copy {
     static let settingsThumbnailShowFavoriteBadgeSubtitle = String(localized: "settingsThumbnailShowFavoriteBadgeSubtitle", defaultValue: "在缩略图右上角显示收藏或星级评分")
     static let settingsThumbnailAsyncCacheTitle = String(localized: "settingsThumbnailAsyncCacheTitle", defaultValue: "异步缩略图缓存")
     static let settingsThumbnailAsyncCacheSubtitle = String(localized: "settingsThumbnailAsyncCacheSubtitle", defaultValue: "启用后缩略图异步生成, 滚动更流畅; 关闭后立即同步生成 (旧设备可能更稳定)")
+    static let settingsShowAdvancedSettingsTitle = String(localized: "settingsShowAdvancedSettingsTitle", defaultValue: "显示高级设置")
+    static let settingsShowAdvancedSettingsSubtitle = String(localized: "settingsShowAdvancedSettingsSubtitle", defaultValue: "在所有设置分类中显示缓存与诊断控制。它们通常只在排查问题或调整性能时需要。")
     static let settingsThumbnailCacheQualityTitle = String(localized: "settingsThumbnailCacheQualityTitle", defaultValue: "缓存质量")
-    static let settingsThumbnailCacheQualitySubtitle = String(localized: "settingsThumbnailCacheQualitySubtitle", defaultValue: "缩略图缓存的像素精度。低: 256pt (省磁盘) / 中: 512pt (默认, 平衡) / 高: 1024pt (Retina 大屏)")
+    static let settingsThumbnailCacheQualitySubtitle = String(localized: "settingsThumbnailCacheQualitySubtitle", defaultValue: "控制缩略图缓存的像素精度。高质量会占用更多磁盘空间，并可能增加首次显示时的解码开销；日常使用推荐“中”。")
     static let settingsThumbnailCacheQualityLow = String(localized: "settingsThumbnailCacheQualityLow", defaultValue: "低")
     static let settingsThumbnailCacheQualityMedium = String(localized: "settingsThumbnailCacheQualityMedium", defaultValue: "中")
     static let settingsThumbnailCacheQualityHigh = String(localized: "settingsThumbnailCacheQualityHigh", defaultValue: "高")
@@ -74,14 +78,24 @@ extension Copy {
     static let settingsRestoreBackup = String(localized: "settingsRestoreBackup", defaultValue: "恢复备份…")
     static let settingsCancelBackup = String(localized: "settingsCancelBackup", defaultValue: "取消")
     static let settingsBackupComplete = String(localized: "settingsBackupComplete", defaultValue: "图库备份已创建并通过校验。")
+    static let settingsBackupCancelled = String(localized: "settingsBackupCancelled", defaultValue: "备份已取消，未创建可用的备份包。")
     static let settingsRestoreConfirmTitle = String(localized: "settingsRestoreConfirmTitle", defaultValue: "恢复此图库备份？")
     static let settingsRestoreConfirmMessage = String(localized: "settingsRestoreConfirmMessage", defaultValue: "ImageGallery 将退出，在下次启动时校验并恢复备份。当前图库只会在新图库完整就绪后被替换。")
     static let settingsRestoreAndQuit = String(localized: "settingsRestoreAndQuit", defaultValue: "退出并恢复")
     static let settingsRestoreComplete = String(localized: "settingsRestoreComplete", defaultValue: "图库已安全恢复。")
+    static let settingsRestoreValidationCancelled = String(localized: "settingsRestoreValidationCancelled", defaultValue: "已取消恢复前校验，当前图库未发生更改。")
+    static let settingsRestoreLibraryOnly = String(
+        localized: "settingsRestoreLibraryOnly",
+        defaultValue: "图库已恢复，但部分偏好设置未能恢复。"
+    )
+    static let settingsRestoreVerifying = String(
+        localized: "settingsRestoreVerifying",
+        defaultValue: "正在校验备份…"
+    )
 
     // MARK: - 通用与图库设置项
     static let settingsDefaultStartupViewTitle = String(localized: "settingsDefaultStartupViewTitle", defaultValue: "启动时默认视图")
-    static let settingsDefaultStartupViewSubtitle = String(localized: "settingsDefaultStartupViewSubtitle", defaultValue: "app 启动时使用的缩略图布局。仍可通过 View 菜单或 ⌥1/⌥2/⌥3 切换")
+    static let settingsDefaultStartupViewSubtitle = String(localized: "settingsDefaultStartupViewSubtitle", defaultValue: "app 启动时使用的图库显示方式。仍可通过“视图”菜单或 ⌥1/⌥2 切换")
 
     static let settingsLibrarySaveLocationTitle = String(localized: "settingsLibrarySaveLocationTitle", defaultValue: "默认导入文件夹")
     static let settingsLibrarySaveLocationSubtitle = String(localized: "settingsLibrarySaveLocationSubtitle", defaultValue: "执行导入时优先读取该文件夹；清除后恢复为每次选择文件")
@@ -99,7 +113,7 @@ extension Copy {
     static let settingsFontSizeSubtitle = String(localized: "settingsFontSizeSubtitle", defaultValue: "调整 app 内所有文字大小。macOS 没系统级 Dynamic Type 设置, 这是 in-app 入口。")
     static let settingsFontSizeInterfaceLabel = String(localized: "settingsFontSizeInterfaceLabel", defaultValue: "界面文字")
     static let settingsDefaultViewTitle = String(localized: "settingsDefaultViewTitle", defaultValue: "默认视图")
-    static let settingsDefaultViewSubtitle = String(localized: "settingsDefaultViewSubtitle", defaultValue: "启动应用时的缩略图布局形状。视图模式 (网格/列表/时间线) 仍可通过 View 菜单或 ⌥1/⌥2/⌥3 快捷键切换。")
+    static let settingsDefaultViewSubtitle = String(localized: "settingsDefaultViewSubtitle", defaultValue: "启动应用时的图库显示方式。网格和列表可通过“视图”菜单或 ⌥1/⌥2 快捷键切换。")
     static let settingsLanguageTitle = String(localized: "settingsLanguageTitle", defaultValue: "语言 / Language")
     static let settingsLanguageSubtitle = String(localized: "settingsLanguageSubtitle", defaultValue: "保存后在下次启动时生效，确保主窗口、设置和菜单使用同一语言。")
     // AppearanceSettingsView — 缩略图大小 + 外观 + 导入 + 导出
@@ -130,7 +144,7 @@ extension Copy {
     static let marqueeAddLabel = String(localized: "marqueeAddLabel", defaultValue: "添加")
     static let marqueeRemoveLabel = String(localized: "marqueeRemoveLabel", defaultValue: "减选")
 
-    // KeyboardShortcutsSheet — ⌘? 速查 6 section 28 entry
+    // KeyboardShortcutsSheet — ⌘? 速查
     static let shortcutsSectionFile = String(localized: "shortcutsSectionFile", defaultValue: "文件")
     static let shortcutsImportImage = String(localized: "shortcutsImportImage", defaultValue: "导入图片")
     static let shortcutsNewFolder = String(localized: "shortcutsNewFolder", defaultValue: "新建文件夹")
@@ -139,10 +153,14 @@ extension Copy {
     static let shortcutsCopyToPasteboard = String(localized: "shortcutsCopyToPasteboard", defaultValue: "复制到剪贴板")
     static let shortcutsUndo = String(localized: "shortcutsUndo", defaultValue: "撤销")
     static let shortcutsRedo = String(localized: "shortcutsRedo", defaultValue: "重做")
+    static let shortcutsSectionOrganize = String(localized: "shortcutsSectionOrganize", defaultValue: "整理")
+    static let shortcutsSelectAll = String(localized: "shortcutsSelectAll", defaultValue: "全选当前照片")
+    static let shortcutsDeselectAll = String(localized: "shortcutsDeselectAll", defaultValue: "取消选择")
+    static let shortcutsSetRating = String(localized: "shortcutsSetRating", defaultValue: "设置评分")
+    static let shortcutsMoveToRecycleBin = String(localized: "shortcutsMoveToRecycleBin", defaultValue: "移到回收站")
     static let shortcutsSectionView = String(localized: "shortcutsSectionView", defaultValue: "视图")
     static let shortcutsViewGrid = String(localized: "shortcutsViewGrid", defaultValue: "网格视图")
     static let shortcutsViewList = String(localized: "shortcutsViewList", defaultValue: "列表视图")
-    static let shortcutsViewTimeline = String(localized: "shortcutsViewTimeline", defaultValue: "时间线视图")
     static let shortcutsImmersive = String(localized: "shortcutsImmersive", defaultValue: "进入沉浸式")
     static let shortcutsSectionSidebar = String(localized: "shortcutsSectionSidebar", defaultValue: "侧栏 / 详情")
     static let shortcutsToggleSidebar = String(localized: "shortcutsToggleSidebar", defaultValue: "切换侧栏")

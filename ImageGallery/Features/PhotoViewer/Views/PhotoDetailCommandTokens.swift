@@ -20,5 +20,7 @@ struct PhotoDetailCommandTokens: Equatable, Sendable {
     var toggleInspector = 0
     var openInspector = 0
     var openBatchInspector = 0
+    var toggleSlideshow = 0
+    var toggleFilmstrip = 0
     var dismiss = 0
 }

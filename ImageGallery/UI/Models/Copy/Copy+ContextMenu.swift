@@ -57,6 +57,7 @@ extension Copy {
     static func batchRenamePreviewSuffix(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "batchRenamePreviewSuffix", defaultValue: "等 %lld 个"), count) }
     /// Sheet 模板语法提示
     static let batchRenameTokenHint = String(localized: "batchRenameTokenHint", defaultValue: "可用占位符：{n} 序列号 · {n:N} 零填充 · {originalName} 原文件名")
+    static let batchRenameTemplateInvalid = String(localized: "batchRenameTemplateInvalid", defaultValue: "模板不能包含 /、:、\\ 或控制字符")
     /// Apply 按钮
     static let apply = String(localized: "apply", defaultValue: "应用")
 

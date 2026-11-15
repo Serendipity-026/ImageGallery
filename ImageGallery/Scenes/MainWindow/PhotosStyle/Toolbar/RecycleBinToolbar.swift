@@ -2,7 +2,7 @@ import SwiftUI
 
 struct RecycleBinToolbarActions {
     let restoreSelected: () -> Void
-    let permanentlyDeleteSelected: () -> Void
+    let requestPermanentDeleteSelected: () -> Void
     let requestEmptyTrash: () -> Void
 }
 
@@ -15,30 +15,41 @@ struct RecycleBinToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         if selectedCount > 0 {
-            ToolbarItem(id: "recycleBin.restore", placement: .primaryAction) {
-                Button(action: actions.restoreSelected) {
-                    Label(Copy.restoreSelected, systemImage: IconNames.arrowUturnBackward)
-                }
-                .photosToolbarButtonControl()
-                .accessibilityIdentifier("recycleBinToolbarRestore")
-            }
+            // These two actions describe the current selection. Keep them in
+            // one native control group so they read as a local choice, while
+            // the broader "Empty Trash" command remains visibly separate.
+            PhotosToolbarGroupItem(id: "recycleBin.selection") {
+                PhotosToolbarCluster {
+                    Button(action: actions.restoreSelected) {
+                        Label(Copy.restoreSelected, systemImage: IconNames.arrowUturnBackward)
+                    }
+                    .photosToolbarButtonControl()
+                    .photosToolbarClusterControl()
+                    .help(Copy.restoreSelected)
+                    .accessibilityIdentifier("recycleBinToolbarRestore")
 
-            ToolbarItem(id: "recycleBin.delete", placement: .primaryAction) {
-                Button(role: .destructive, action: actions.permanentlyDeleteSelected) {
-                    Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
+                    Button(role: .destructive, action: actions.requestPermanentDeleteSelected) {
+                        Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
+                    }
+                    .photosToolbarButtonControl()
+                    .photosToolbarClusterControl()
+                    .help(Copy.permanentlyDeleteSelected)
+                    .accessibilityIdentifier("recycleBinToolbarDelete")
                 }
-                .photosToolbarButtonControl()
-                .accessibilityIdentifier("recycleBinToolbarDelete")
             }
         }
 
         if trashedCount > 0 {
-            ToolbarItem(id: "recycleBin.empty", placement: .primaryAction) {
-                Button(role: .destructive, action: actions.requestEmptyTrash) {
-                    Label(Copy.emptyRecycleBinAction, systemImage: IconNames.trashSlash)
+            PhotosToolbarGroupItem(id: "recycleBin.empty") {
+                PhotosToolbarCluster {
+                    Button(role: .destructive, action: actions.requestEmptyTrash) {
+                        Label(Copy.emptyRecycleBinAction, systemImage: IconNames.trashSlash)
+                    }
+                    .photosToolbarButtonControl()
+                    .photosToolbarClusterControl()
+                    .help(Copy.emptyRecycleBinAction)
+                    .accessibilityIdentifier("recycleBinToolbarEmpty")
                 }
-                .photosToolbarButtonControl()
-                .accessibilityIdentifier("recycleBinToolbarEmpty")
             }
         }
     }

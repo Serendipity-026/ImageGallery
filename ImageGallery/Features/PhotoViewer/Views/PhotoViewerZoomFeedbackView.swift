@@ -8,10 +8,10 @@ struct PhotoViewerZoomFeedbackView: View {
     var body: some View {
         Text(text)
             .font(Typography.chromeIndex)
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.sm)
-            .background(.thinMaterial, in: Capsule())
+            .viewerChromeCapsuleSurface()
             .accessibilityLabel(Copy.zoomPopoverTitle)
             .accessibilityValue(text)
             .accessibilityIdentifier("viewerZoomFeedback")

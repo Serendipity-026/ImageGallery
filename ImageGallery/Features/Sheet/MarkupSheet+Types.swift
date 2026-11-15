@@ -12,6 +12,9 @@ import AppKit
 struct MarkupPath: @unchecked Sendable {
     let tool: MarkupCanvasTool
     let color: NSColor
+    /// Concrete width captured when the stroke begins. Existing strokes must
+    /// not visually change when the user selects a width for the next stroke.
+    let lineWidth: CGFloat
     var points: [NSPoint]
 }
 

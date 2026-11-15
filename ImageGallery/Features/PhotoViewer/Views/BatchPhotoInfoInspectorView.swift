@@ -12,26 +12,35 @@ struct BatchPhotoInfoInspectorView: View {
     let onSetCaptureDate: @MainActor @Sendable (Date) -> Void
     let onSetTagMembership: (Tag, Bool) -> Void
     let onSetAlbumMembership: (Folder, Bool) -> Void
+    /// An edge-attached drawer owns its local heading; a floating native panel
+    /// already owns a title bar and traffic-light close control.
+    var showsHeader: Bool = true
     let onClose: () -> Void
 
-    private var summary: BatchPhotoInfoSummary {
-        BatchPhotoInfoSummary(
+    var body: some View {
+        // This inspector has several subviews that read the same aggregate.
+        // Build it once for this render rather than repeating the selected
+        // photos/tags/albums traversal for every field and menu label.
+        let summary = BatchPhotoInfoSummary(
             photos: photos,
             metadataByPhotoID: metadataByPhotoID,
-            albums: albums,
             albumIDsByPhotoID: albumIDsByPhotoID
         )
-    }
-
-    var body: some View {
         VStack(spacing: 0) {
-            header
-            Divider()
+            if showsHeader {
+                header
+                Divider()
+            }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
                     inspectorSection(title: Copy.batchInfoSelectionSection) {
-                        keyValueRow(Copy.batchInfoSelectionCount, value: Copy.selectedCount(photos.count))
+                        // The attached drawer already states the selection in
+                        // its header. A detached native panel has no subtitle,
+                        // so retain the count in its first content section.
+                        if !showsHeader {
+                            keyValueRow(Copy.batchInfoSelectionCount, value: Copy.selectedCount(photos.count))
+                        }
                         keyValueRow(Copy.inspectorLabelDimensions, value: summary.dimensionsText)
                         keyValueRow(Copy.inspectorLabelFileSize, value: summary.totalSizeText)
                     }
@@ -42,6 +51,7 @@ struct BatchPhotoInfoInspectorView: View {
                         membershipMenu(
                             title: Copy.inspectorLabelTags,
                             symbol: "tag",
+                            summary: summary,
                             items: tags.map { tag in
                                 BatchInspectorMenuItem(
                                     id: tag.id,
@@ -54,6 +64,7 @@ struct BatchPhotoInfoInspectorView: View {
                         membershipMenu(
                             title: Copy.addToAlbum,
                             symbol: "rectangle.stack",
+                            summary: summary,
                             items: albums.map { album in
                                 BatchInspectorMenuItem(
                                     id: album.id,
@@ -63,13 +74,13 @@ struct BatchPhotoInfoInspectorView: View {
                                 )
                             }
                         )
-                        ratingMenu
+                        ratingMenu(summary: summary)
                     }
 
                     Divider()
 
                     inspectorSection(title: Copy.inspectorSectionBasic) {
-                        dateEditor
+                        dateEditor(summary: summary)
                         Text(summary.captureDateHint)
                             .font(PhotoInfoInspectorTypography.fieldLabel)
                             .foregroundStyle(.secondary)
@@ -78,6 +89,8 @@ struct BatchPhotoInfoInspectorView: View {
                 }
                 .padding(Spacing.md)
             }
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.batchInfoTitle)
@@ -102,6 +115,7 @@ struct BatchPhotoInfoInspectorView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .help(Copy.inspectorCloseLabel)
             .accessibilityLabel(Copy.inspectorCloseLabel)
             .accessibilityIdentifier("batchPhotoInfoInspectorClose")
         }
@@ -109,7 +123,7 @@ struct BatchPhotoInfoInspectorView: View {
         .padding(.vertical, Spacing.sm)
     }
 
-    private var ratingMenu: some View {
+    private func ratingMenu(summary: BatchPhotoInfoSummary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(Copy.inspectorLabelRating)
                 .font(PhotoInfoInspectorTypography.fieldLabel)
@@ -136,7 +150,7 @@ struct BatchPhotoInfoInspectorView: View {
         }
     }
 
-    private var dateEditor: some View {
+    private func dateEditor(summary: BatchPhotoInfoSummary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(Copy.inspectorLabelTakenAt)
                 .font(PhotoInfoInspectorTypography.fieldLabel)
@@ -160,6 +174,7 @@ struct BatchPhotoInfoInspectorView: View {
     private func membershipMenu(
         title: String,
         symbol: String,
+        summary: BatchPhotoInfoSummary,
         items: [BatchInspectorMenuItem]
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
@@ -252,7 +267,6 @@ struct BatchPhotoInfoSummary: Equatable {
     init(
         photos: [Photo],
         metadataByPhotoID: [UUID: PhotoMetadataSnapshot],
-        albums: [Folder],
         albumIDsByPhotoID: [UUID: Set<UUID>]
     ) {
         count = photos.count
@@ -269,14 +283,25 @@ struct BatchPhotoInfoSummary: Equatable {
         captureDateHint = captureDate == nil ? Copy.batchInfoApplyDateHint : Copy.batchInfoSharedDateHint
 
         let photoCount = max(1, photos.count)
-        let tagIDs = Set(photos.flatMap { $0.tags.map(\.id) })
-        tagStates = Dictionary(uniqueKeysWithValues: tagIDs.map { tagID in
-            let membershipCount = photos.filter { $0.tags.contains(where: { $0.id == tagID }) }.count
-            return (tagID, Self.state(membershipCount, total: photoCount))
+        // Count each selected relationship once. The previous formulation
+        // scanned every selected photo for every present tag and every album,
+        // which made a large selection noticeably more expensive whenever a
+        // SwiftUI state update refreshed this inspector.
+        var tagMembershipCounts: [UUID: Int] = [:]
+        var albumMembershipCounts: [UUID: Int] = [:]
+        for photo in photos {
+            for tag in photo.tags {
+                tagMembershipCounts[tag.id, default: 0] += 1
+            }
+            for albumID in albumIDsByPhotoID[photo.id] ?? [] {
+                albumMembershipCounts[albumID, default: 0] += 1
+            }
+        }
+        tagStates = Dictionary(uniqueKeysWithValues: tagMembershipCounts.map { id, count in
+            (id, Self.state(count, total: photoCount))
         })
-        albumStates = Dictionary(uniqueKeysWithValues: albums.map { album in
-            let membershipCount = photos.filter { albumIDsByPhotoID[$0.id]?.contains(album.id) == true }.count
-            return (album.id, Self.state(membershipCount, total: photoCount))
+        albumStates = Dictionary(uniqueKeysWithValues: albumMembershipCounts.map { id, count in
+            (id, Self.state(count, total: photoCount))
         })
     }
 

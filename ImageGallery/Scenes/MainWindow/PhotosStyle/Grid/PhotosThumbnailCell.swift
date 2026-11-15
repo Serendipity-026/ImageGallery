@@ -53,18 +53,23 @@ struct PhotosThumbnailCell: View {
         .accessibilityValue(selected ? Copy.accessibilitySelected : Copy.accessibilityUnselected)
         .accessibilityHint(accessibilityHint)
         .task(id: loadKey) {
+            image = ThumbnailCache.shared.bestAvailablePreview(
+                url: photo.fileURL,
+                targetPixelSize: loadKey.maxPixelSize
+            )
             let loadedImage = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
                 maxPixelSize: loadKey.maxPixelSize
             )
             guard !Task.isCancelled else { return }
-            image = loadedImage
+            if let loadedImage { image = loadedImage }
         }
     }
 
     private var loadKey: ThumbnailLoadKey {
         ThumbnailLoadKey(
             photoID: photo.id,
+            sourceURL: photo.fileURL,
             maxPixelSize: ThumbnailRenderConfiguration.cachePixelSize(quality: thumbnailCacheQuality),
             refreshToken: thumbnailRefreshToken
         )
@@ -168,6 +173,7 @@ struct PhotosThumbnailCell: View {
 
 private struct ThumbnailLoadKey: Hashable {
     let photoID: UUID
+    let sourceURL: URL
     let maxPixelSize: CGFloat
     let refreshToken: UInt
 }

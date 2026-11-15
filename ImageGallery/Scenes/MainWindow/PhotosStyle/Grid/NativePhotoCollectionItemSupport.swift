@@ -22,6 +22,10 @@ struct NativePhotoCellRenderedState: Equatable {
     let showFilename: Bool
     let showRatingBadge: Bool
     let isUnavailable: Bool
+    /// Display preferences are part of the rendered contract. The grid may
+    /// keep the same photos and thumbnail requests while macOS changes
+    /// Increase Contrast, so omitting this would skip repainting visible cells.
+    let prefersIncreasedContrast: Bool
     let thumbnailRequestIdentity: ThumbnailRequestIdentity
 
     init(photo: Photo, configuration: NativePhotoCollectionItem.Configuration) {
@@ -35,6 +39,7 @@ struct NativePhotoCellRenderedState: Equatable {
         showFilename = configuration.showFilename
         showRatingBadge = configuration.showRatingBadge
         isUnavailable = configuration.isUnavailable
+        prefersIncreasedContrast = increaseContrastOverride
         thumbnailRequestIdentity = ThumbnailRequestIdentity(
             photoID: photo.id,
             fileURL: photo.fileURL,
@@ -152,7 +157,31 @@ class NativePhotoContextMenuHostingView: NSView {
 
 @MainActor
 final class NativePhotoCollectionItemView: NativePhotoContextMenuHostingView {
+    var onHoverChanged: ((Bool) -> Void)?
+    private var trackingArea: NSTrackingArea?
+
     override var isFlipped: Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let trackingArea { removeTrackingArea(trackingArea) }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.activeInKeyWindow, .inVisibleRect, .mouseEnteredAndExited],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        trackingArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        onHoverChanged?(true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        onHoverChanged?(false)
+    }
 
 }
 

@@ -13,7 +13,21 @@ extension MarkupCanvasView {
         let p = convert(windowPoint, from: nil)
         // 新操作开始后 redo 链失效。
         redoStack.removeAll()
-        paths.append(MarkupPath(tool: currentTool, color: currentColor, points: [p]))
+        let lineWidth: CGFloat
+        switch currentTool {
+        case .pen:
+            lineWidth = currentStrokeWidth.rawValue
+        case .marker:
+            lineWidth = currentStrokeWidth.rawValue * 2
+        case .eraser:
+            lineWidth = 18
+        }
+        paths.append(MarkupPath(
+            tool: currentTool,
+            color: currentColor,
+            lineWidth: lineWidth,
+            points: [p]
+        ))
         needsDisplay = true
     }
 

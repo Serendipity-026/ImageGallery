@@ -53,6 +53,7 @@ extension Copy {
     /// 空状态标题——按 empty 场景分类
     static let emptyNoMatchFilter = String(localized: "emptyNoMatchFilter", defaultValue: "当前筛选下没有匹配的照片")
     static let emptyNoMatchSearch = String(localized: "emptyNoMatchSearch", defaultValue: "未找到与此搜索匹配的照片")
+    static let emptyFavorites = String(localized: "emptyFavorites", defaultValue: "还没有收藏的照片")
     static let emptyUnfiled = String(localized: "emptyUnfiled", defaultValue: "还没有未归档的照片")
     static let emptyFolder = String(localized: "emptyFolder", defaultValue: "这个文件夹还没有照片")
     static let emptyTag = String(localized: "emptyTag", defaultValue: "还没有带此标签的照片")
@@ -68,6 +69,7 @@ extension Copy {
     }
     /// 空状态副提示
     static let hintFilterAdjust = String(localized: "hintFilterAdjust", defaultValue: "调整侧边栏筛选，或回到「全部」查看所有照片")
+    static let hintAddFavorite = String(localized: "hintAddFavorite", defaultValue: "在任意照片上点按收藏，它会显示在这里")
     static let hintSearchOther = String(localized: "hintSearchOther", defaultValue: "试试搜索其他关键词，或清除搜索查看全部")
     static let hintMoveToFolder = String(localized: "hintMoveToFolder", defaultValue: "拖动照片到左侧的文件夹中即可整理")
     static let hintAutoImportToFolder = String(localized: "hintAutoImportToFolder", defaultValue: "把照片拖到这里，或导入时指定此文件夹")

@@ -39,9 +39,12 @@ extension Copy {
     static let sidebarSectionOrganize = String(localized: "sidebarSectionOrganize", defaultValue: "待处理")
     static let sidebarMoreItems = String(localized: "sidebarMoreItems", defaultValue: "更多项目")
     static let sidebarSectionAlbums = String(localized: "sidebarSectionAlbums", defaultValue: "相簿")
+    static let sidebarAlbumRoleHint = String(localized: "sidebarAlbumRoleHint", defaultValue: "按主题归集照片")
     static let sidebarSectionSmartFolders = String(localized: "sidebarSectionSmartFolders", defaultValue: "智能文件夹")
     static let sidebarSectionFolders = String(localized: "sidebarSectionFolders", defaultValue: "我的文件夹")
     static let sidebarSectionTags = String(localized: "sidebarSectionTags", defaultValue: "标签")
+    static let sidebarTagRoleHint = String(localized: "sidebarTagRoleHint", defaultValue: "跨相簿标记照片属性")
+    static let triageAddToAlbumAndContinue = String(localized: "triageAddToAlbumAndContinue", defaultValue: "加入相簿并继续")
     static let sidebarSectionRecycleBin = String(localized: "sidebarSectionRecycleBin", defaultValue: "最近删除")
     // 标签 section 空态
     static let emptyNoTags = String(localized: "emptyNoTags", defaultValue: "还没有标签")

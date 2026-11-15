@@ -5,6 +5,21 @@ struct TriageWorkspaceHeader: View {
     let total: Int
     let remaining: Int
     let onContinue: () -> Void
+    let showsDivider: Bool
+
+    init(
+        completed: Int,
+        total: Int,
+        remaining: Int,
+        showsDivider: Bool = true,
+        onContinue: @escaping () -> Void
+    ) {
+        self.completed = completed
+        self.total = total
+        self.remaining = remaining
+        self.showsDivider = showsDivider
+        self.onContinue = onContinue
+    }
 
     private var isComplete: Bool {
         total > 0 && remaining == 0
@@ -25,6 +40,7 @@ struct TriageWorkspaceHeader: View {
                 ? (completed == 0 ? Copy.triageWorkspaceStart : Copy.triageWorkspaceContinue)
                 : nil,
             actionIdentifier: "triageWorkspaceContinue",
+            showsDivider: showsDivider,
             onAction: onContinue
         )
         .accessibilityIdentifier("triageWorkspaceHeader")
