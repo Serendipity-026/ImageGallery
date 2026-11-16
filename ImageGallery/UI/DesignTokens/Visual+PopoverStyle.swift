@@ -70,12 +70,12 @@ enum PopoverStyle {
     static let stateTransitionDuration: Double = 0.15
 
     // ─── 顶层 popover host 视觉 token ───
-    /// popover host 圆角——12pt
+    /// popover host 圆角——10pt
     ///   item cornerRadius (4pt) 之外另设——host 比 item 大
     ///   Shared host radius for custom popover-style surfaces.
     static let hostCornerRadius: CGFloat = 10
-    /// popover host 边框宽度——0.5pt
-    /// macOS Sonoma+ NSPopover 默认无边框——0.5pt 边框是旧版遗留，移除让系统接管
+    /// popover host 边框宽度——0（无边框）
+    /// macOS Sonoma+ NSPopover 默认无边框——旧版 0.5pt 边框已移除，交给系统接管
     static let hostBorderWidth: CGFloat = 0
 
     // ─── 顶层 popover 4 类别行专用 token ───

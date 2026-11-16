@@ -7,7 +7,7 @@
 //  支持:
 //  - 加 .warning 类型 (橙色, 用于"复制 0 张图片"等需注意但非错误场景)
 //  - 加 close button (用户主动 dismiss, 不等 duration)
-//  - 加底部 progress indicator (duration 内 100% → 0%, 让用户知道 toast 几时消失)
+//  - duration 仅控制自动消失时长；无可见倒计时进度条
 //  - 加 undoAction 闭包支持 — 破坏性操作后 toast 显示 [撤销] 按钮
 //  - 点 [撤销] 触发 undo + auto-dismiss toast
 //  - 跟 ImageGalleryUndoManager.registerUndoOnly() 联动 (⌘Z 也能撤销同一操作)
@@ -37,9 +37,11 @@ struct ToastView: View {
         var tint: Color {
             switch self {
             case .info: return .accentColor
-            case .success: return .green
-            case .error: return .red
-            case .warning: return .orange
+            // System semantic colors follow Increase Contrast and appearance
+            // settings; fixed .green/.red/.orange do not.
+            case .success: return Color(nsColor: .systemGreen)
+            case .error: return Color(nsColor: .systemRed)
+            case .warning: return Color(nsColor: .systemOrange)
             // Unknown future values use the neutral accent tint.
             @unknown default: return .accentColor
             }
@@ -62,7 +64,7 @@ struct ToastView: View {
 
     let message: String
     let type: ToastType
-    /// duration 参数: progress bar countdown 用。
+    /// 自动消失时长（秒）；由外层 task 计时，无可见进度条。
     let duration: TimeInterval
     /// close button 闭包: caller 负责从 toastQueue 移除当前 toast。
     let onDismiss: () -> Void

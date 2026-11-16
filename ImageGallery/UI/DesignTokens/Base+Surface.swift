@@ -61,13 +61,16 @@ enum Surface {
     static let textTertiary = Color(nsColor: .tertiaryLabelColor)
 
     // ─── 状态色 ───
-    static let favorite = Color.yellow
-    static let destructive = Color.red
+    // System semantic colors adapt to Increase Contrast / appearance; fixed
+    // palette values (.yellow/.red/.orange) do not. Keep the semantic names
+    // so call sites stay stable while the resolved color follows the system.
+    static let favorite = Color(nsColor: .systemYellow)
+    static let destructive = Color(nsColor: .systemRed)
     // 警告色: 回收站 badge / drop target 高亮.
-    static let warningOrange = Color.orange
+    static let warningOrange = Color(nsColor: .systemOrange)
     /// 评分已点亮色 (rating stars 实心)
     /// favorite 跟 rating 当前值一样, 语义命名便于未来差异化调整.
-    static let ratingFilled = Color.yellow
+    static let ratingFilled = Color(nsColor: .systemYellow)
     /// 评分未点亮色 (rating stars 空心).
     static let ratingUnfilledLight = Color.secondary.opacity(0.5)
     static let ratingUnfilledDark = Color.secondary.opacity(0.65)

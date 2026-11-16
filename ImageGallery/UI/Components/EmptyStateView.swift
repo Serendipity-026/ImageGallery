@@ -63,8 +63,8 @@ struct EmptyStateView: View {
         switch style {
         case .accent:       return Color.accentColor.opacity(0.12)
         case .neutral:      return Color.primary.opacity(0.06)
-        case .warning:      return Color.orange.opacity(0.12)
-        case .destructive:  return Color.red.opacity(0.12)
+        case .warning:      return Surface.warningOrange.opacity(0.12)
+        case .destructive:  return Surface.destructive.opacity(0.12)
         @unknown default:    return Color.primary.opacity(0.06)
         }
     }
@@ -73,8 +73,8 @@ struct EmptyStateView: View {
         switch style {
         case .accent:       return .accentColor
         case .neutral:      return Surface.textSecondary
-        case .warning:      return Color.orange
-        case .destructive:  return .red
+        case .warning:      return Surface.warningOrange
+        case .destructive:  return Surface.destructive
         @unknown default:    return .secondary
         }
     }

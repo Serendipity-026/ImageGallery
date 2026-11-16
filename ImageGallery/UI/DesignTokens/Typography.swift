@@ -5,7 +5,8 @@
 //  语义化字体层级: caption/body/title plus scene-specific display tokens.
 //
 //  设计原则：
-//  - 标题用 .rounded（SF Pro Rounded），更友好亲切
+//  - 正文与标题用系统 SF Pro，贴合 macOS 原生观感
+//  - .rounded 只用于 viewer 浮层计数等有限的 chrome token（见 Typography+ChromeOverlay）
 //  - 数字用 .monospacedDigit()，宽度稳定不抖
 //  - 按"场景"扩展 token, 保证每个视觉场景都有专用 token
 //
