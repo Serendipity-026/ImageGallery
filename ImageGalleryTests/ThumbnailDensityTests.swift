@@ -4,13 +4,13 @@
 //
 //  V5.18: ThumbnailDensity 单元测试
 //  验证：
-//  - 5 个 case 完整（保护 ViewOptionsPopover 段 + nearest/larger/smaller 调度表）
-//  - size 数值契约（.minimum 50pt / .compact 70pt / .small 110pt / .medium 200pt / .large 240pt）
+//  - 3 个 case 完整（保护 settings picker + nearest/larger/smaller 调度表）
+//  - size 数值契约（.small 110pt / .medium 200pt / .large 240pt）
 //  - rawValue 稳定（@AppStorage("thumbnailSize") 用 nearest() 落 rawValue 持久化）
 //  - displayName / icon 非空 + 唯一
 //  - nearest() 边界 + 中间值吸附
 //  - larger() / smaller() 边界（最小返回 nil，最大返回 nil）
-//  - 5 档 size 单调递增
+//  - 3 档 size 单调递增
 //
 //  ThumbnailDensity 值语义回归
 //
@@ -23,9 +23,9 @@ struct ThumbnailDensityTests {
 
     // MARK: - 完整性
 
-    @Test func allCasesCountIsFive() {
-        // Five stable toolbar/settings tiers.
-        #expect(ThumbnailDensity.allCases.count == 5)
+    @Test func allCasesCountIsThree() {
+        // Three stable toolbar/settings tiers.
+        #expect(ThumbnailDensity.allCases.count == 3)
     }
 
     @Test func idsAreUnique() {
@@ -37,19 +37,11 @@ struct ThumbnailDensityTests {
     // MARK: - size 单调性 + 数值契约
 
     @Test func sizesAreMonotonicallyIncreasing() {
-        // 5 档按 size 升序排列——larger/smaller 依赖此顺序
+        // 3 档按 size 升序排列——larger/smaller 依赖此顺序
         let sizes = ThumbnailDensity.allCases.map(\.size)
         for i in 1..<sizes.count {
             #expect(sizes[i] > sizes[i - 1], "size 必须单调递增: \(sizes)")
         }
-    }
-
-    @Test func minimumSizeIs50pt() {
-        #expect(ThumbnailDensity.minimum.size == 50)
-    }
-
-    @Test func compactSizeIs70pt() {
-        #expect(ThumbnailDensity.compact.size == 70)
     }
 
     @Test func smallSizeIs110pt() {
@@ -69,8 +61,6 @@ struct ThumbnailDensityTests {
     @Test func rawValuesAreStable() {
         // @AppStorage("thumbnailSize") 持久化 nearest(to:) 落 rawValue
         // rawValue 改了就破坏老用户偏好——必须锁死
-        #expect(ThumbnailDensity.minimum.rawValue == "minimum")
-        #expect(ThumbnailDensity.compact.rawValue == "compact")
         #expect(ThumbnailDensity.small.rawValue == "small")
         #expect(ThumbnailDensity.medium.rawValue == "medium")
         #expect(ThumbnailDensity.large.rawValue == "large")
@@ -97,7 +87,7 @@ struct ThumbnailDensityTests {
     }
 
     @Test func iconsAreUnique() {
-        // 5 个 icon segment 视觉区分——重复 icon 视觉混淆
+        // 3 个 icon segment 视觉区分——重复 icon 视觉混淆
         let icons = ThumbnailDensity.allCases.map(\.icon)
         #expect(Set(icons).count == icons.count, "icon 必须唯一")
     }
@@ -105,21 +95,19 @@ struct ThumbnailDensityTests {
     // MARK: - nearest() 吸附
 
     @Test func nearestPicksExactSize() {
-        #expect(ThumbnailDensity.nearest(to: 50) == .minimum)
-        #expect(ThumbnailDensity.nearest(to: 70) == .compact)
         #expect(ThumbnailDensity.nearest(to: 110) == .small)
         #expect(ThumbnailDensity.nearest(to: 200) == .medium)
         #expect(ThumbnailDensity.nearest(to: 240) == .large)
     }
 
     @Test func nearestPicksCloserTier() {
-        #expect(ThumbnailDensity.nearest(to: 89) == .compact)
         #expect(ThumbnailDensity.nearest(to: 130) == .small)
+        #expect(ThumbnailDensity.nearest(to: 160) == .medium)
         #expect(ThumbnailDensity.nearest(to: 220) == .medium)
     }
 
     @Test func nearestHandlesOutOfRangeValues() {
-        #expect(ThumbnailDensity.nearest(to: 10) == .minimum)
+        #expect(ThumbnailDensity.nearest(to: 10) == .small)
         // 500pt 高于最大 → .large
         #expect(ThumbnailDensity.nearest(to: 500) == .large)
     }
@@ -127,9 +115,6 @@ struct ThumbnailDensityTests {
     // MARK: - larger() / smaller() 边界
 
     @Test func largerReturnsNextTier() {
-        #expect(ThumbnailDensity.larger(than: 50) == .compact)
-        // .compact → .small
-        #expect(ThumbnailDensity.larger(than: 70) == .small)
         // .small → .medium
         #expect(ThumbnailDensity.larger(than: 110) == .medium)
         // .medium → .large
@@ -146,14 +131,11 @@ struct ThumbnailDensityTests {
         #expect(ThumbnailDensity.smaller(than: 240) == .medium)
         // .medium → .small
         #expect(ThumbnailDensity.smaller(than: 200) == .small)
-        // .small → .compact
-        #expect(ThumbnailDensity.smaller(than: 110) == .compact)
-        #expect(ThumbnailDensity.smaller(than: 70) == .minimum)
     }
 
     @Test func smallerReturnsNilAtMin() {
-        // .minimum 已是最小 → ⌘- 无下一档
-        #expect(ThumbnailDensity.smaller(than: 50) == nil)
+        // .small 已是最小 → ⌘- 无下一档
+        #expect(ThumbnailDensity.smaller(than: 110) == nil)
     }
 
     @Test func largerSmallerRoundTrip() {
@@ -166,8 +148,8 @@ struct ThumbnailDensityTests {
     }
 
     @MainActor
-    @Test func commandAvailabilityMatchesFiveTierEndpoints() {
-        let minimum = MainWindowZoomAvailability.resolve(thumbnailSize: 50, isViewer: false)
+    @Test func commandAvailabilityMatchesThreeTierEndpoints() {
+        let minimum = MainWindowZoomAvailability.resolve(thumbnailSize: 110, isViewer: false)
         #expect(minimum.zoomIn)
         #expect(!minimum.zoomOut)
         #expect(minimum.reset)

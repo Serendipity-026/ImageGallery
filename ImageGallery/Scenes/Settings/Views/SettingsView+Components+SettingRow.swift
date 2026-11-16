@@ -59,16 +59,13 @@ private struct SettingsSecondaryActionModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             // Recovery, maintenance, and navigation are still actions, not
-            // inline links. A standard system button separates them from
-            // explanatory copy while allowing the one primary action in a
-            // row to remain visually distinct.
+            // inline links. A standard system bordered button separates them
+            // from explanatory copy while allowing the one primary action in
+            // a row to remain visually distinct. Let AppKit supply the default
+            // label color: tinting a bordered button .secondary grays out its
+            // text, which reads disabled and breaks the native control look.
             .buttonStyle(.bordered)
             .controlSize(.small)
-            // The application tint is intentionally expressive for the
-            // selected tab and a row's one primary action. Secondary
-            // recovery and maintenance controls should remain neutral, so
-            // they do not compete with those states or read like links.
-            .tint(.secondary)
     }
 }
 

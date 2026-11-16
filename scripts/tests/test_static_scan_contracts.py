@@ -365,6 +365,51 @@ class NativeSurfaceContractTests(unittest.TestCase):
                 offenders.append(str(path.relative_to(REPO_ROOT)))
         self.assertEqual(offenders, [], "content overview header must stay removed")
 
+    def test_settings_views_use_typography_tokens_only(self) -> None:
+        """Settings text must follow Dynamic Type through Typography tokens."""
+        direct_font = re.compile(r"\.font\(\.(?:system\(size:|caption|headline|subheadline|title2|body)")
+        offenders: list[str] = []
+        for path in sorted((self.production_root / "Scenes" / "Settings").rglob("*.swift")):
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if direct_font.search(line):
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}:{number}")
+        self.assertEqual(offenders, [], "settings fonts must use Typography tokens")
+
+    def test_settings_secondary_buttons_keep_system_label_color(self) -> None:
+        """Gray-tinting a bordered control makes it read as disabled."""
+        source = (self.production_root / "Scenes" / "Settings" / "Views" /
+                  "SettingsView+Components+SettingRow.swift").read_text(encoding="utf-8")
+        self.assertNotIn(".tint(.secondary)", source)
+
+    def test_live_thumbnail_preview_stays_removed(self) -> None:
+        """The settings page no longer renders an inline size swatch."""
+        retired_symbols = (
+            "ThumbnailLayoutPreview",
+            "thumbnailPreviewIcon",
+            "thumbnailPreviewHeight",
+            "settingsThumbnailSizeHelpTooltip",
+        )
+        offenders: list[str] = []
+        for path in sorted(REPO_ROOT.rglob("*.swift")):
+            if "build" in path.parts or ".workbuddy" in path.parts:
+                continue
+            source = path.read_text(encoding="utf-8")
+            for symbol in retired_symbols:
+                if symbol in source:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}: {symbol}")
+        self.assertEqual(offenders, [], "live thumbnail preview must stay removed")
+
+    def test_thumbnail_size_contract_bounds_every_preset(self) -> None:
+        """Persisted, rendered, and preset sizes share one 110–240pt range."""
+        policy = (self.production_root / "Core" / "Utilities" /
+                  "ThumbnailSizingPolicy.swift").read_text(encoding="utf-8")
+        self.assertIn("static let minimum: CGFloat = 110", policy)
+        self.assertIn("static let maximum: CGFloat = 240", policy)
+        density = (self.production_root / "Core" / "Utilities" /
+                   "ThumbnailDensity.swift").read_text(encoding="utf-8")
+        self.assertNotIn("case minimum", density)
+        self.assertNotIn("case compact", density)
+
 
 if __name__ == "__main__":
     unittest.main()

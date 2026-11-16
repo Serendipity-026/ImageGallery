@@ -11,7 +11,7 @@ import Testing
 @MainActor
 struct ThumbnailSizingPolicyTests {
     @Test func exposesOneStableSizingContract() {
-        #expect(ThumbnailSizingPolicy.minimum == 50)
+        #expect(ThumbnailSizingPolicy.minimum == 110)
         #expect(ThumbnailSizingPolicy.maximum == 240)
         #expect(ThumbnailSizingPolicy.defaultSize == 200)
     }
@@ -19,7 +19,7 @@ struct ThumbnailSizingPolicyTests {
     @Test func everyPresetIsUniqueOrderedAndWithinBounds() {
         let sizes = ThumbnailDensity.allCases.map(ThumbnailSizingPolicy.presetSize)
 
-        #expect(sizes == [50, 70, 110, 200, 240])
+        #expect(sizes == [110, 200, 240])
         #expect(Set(sizes).count == sizes.count)
         #expect(sizes.allSatisfy {
             $0 >= ThumbnailSizingPolicy.minimum && $0 <= ThumbnailSizingPolicy.maximum
@@ -28,9 +28,9 @@ struct ThumbnailSizingPolicyTests {
     }
 
     @Test func clampPreservesValidValuesAndConstrainsBounds() {
-        #expect(ThumbnailSizingPolicy.clamp(CGFloat(20)) == 50)
-        #expect(ThumbnailSizingPolicy.clamp(CGFloat(50)) == 50)
-        #expect(ThumbnailSizingPolicy.clamp(CGFloat(70)) == 70)
+        #expect(ThumbnailSizingPolicy.clamp(CGFloat(20)) == 110)
+        #expect(ThumbnailSizingPolicy.clamp(CGFloat(50)) == 110)
+        #expect(ThumbnailSizingPolicy.clamp(CGFloat(70)) == 110)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(100)) == 110)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(180)) == 200)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(240)) == 240)
@@ -48,8 +48,8 @@ struct ThumbnailSizingPolicyTests {
         let settings = UserSettings(defaults: defaults)
 
         settings.thumbnailSize = 20
-        #expect(settings.thumbnailSize == 50)
-        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 50)
+        #expect(settings.thumbnailSize == 110)
+        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 110)
 
         settings.thumbnailSize = 500
         #expect(settings.thumbnailSize == 240)

@@ -28,13 +28,6 @@ struct ThumbnailSettingsView: View {
             } else {
                 thumbnailControls
 
-                ThumbnailLayoutPreview(
-                    thumbnailSize: settings.thumbnailSize,
-                    spacing: settings.thumbnailSpacing,
-                    cornerRadius: settings.thumbnailCornerRadius
-                )
-                .frame(maxWidth: .infinity)
-
                 displayControls
                 advancedControls
                 viewerControls
@@ -233,71 +226,5 @@ struct ThumbnailSettingsView: View {
             get: { ThumbnailDensity.nearest(to: CGFloat(settings.thumbnailSize)) },
             set: { settings.thumbnailSize = Double($0.size) }
         )
-    }
-}
-
-/// A deliberately abstract inline layout swatch. It follows the same two-column
-/// form rhythm as every other preference row, so live feedback stays useful
-/// without becoming a competing settings card.
-private struct ThumbnailLayoutPreview: View {
-    let thumbnailSize: Double
-    let spacing: Double
-    let cornerRadius: Double
-
-    private var scale: CGFloat {
-        let normalized = (thumbnailSize - 50) / (240 - 50)
-        return 0.68 + CGFloat(normalized) * 0.32
-    }
-
-    private var cardSize: CGFloat {
-        52 * scale
-    }
-
-    private var previewSpacing: CGFloat {
-        5 + CGFloat(spacing - 2) * 0.45
-    }
-
-    private var previewCornerRadius: CGFloat {
-        min(CGFloat(cornerRadius) * scale, cardSize / 3)
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
-            Label(Copy.settingsThumbnailSizeHelpTooltip, systemImage: "rectangle.grid.3x2")
-                .font(Typography.settingsRowTitle)
-                .foregroundStyle(Surface.textPrimary)
-                .frame(
-                    minWidth: SettingsLayoutMetrics.minimumTextColumnWidth,
-                    maxWidth: SettingsLayoutMetrics.textColumnWidth,
-                    alignment: .leading
-                )
-
-            HStack(spacing: previewSpacing) {
-                previewTile(symbol: "photo")
-                previewTile(symbol: "mountain.2")
-                previewTile(symbol: "sun.max")
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-
-            Text("\(Int(thumbnailSize)) pt")
-                .font(Typography.captionMono)
-                .foregroundStyle(Surface.textSecondary)
-                .frame(width: 42, alignment: .trailing)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(minHeight: SettingsLayoutMetrics.thumbnailPreviewHeight)
-        .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
-        .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.settingsThumbnailSizeHelpTooltip)
-        .accessibilityValue("\(Int(thumbnailSize))pt")
-    }
-
-    private func previewTile(symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: max(11, cardSize * 0.28), weight: .medium))
-            .foregroundStyle(Surface.textSecondary)
-            .frame(width: cardSize, height: cardSize * 0.72)
-            .background(Surface.thumbnailPlaceholder, in: RoundedRectangle(cornerRadius: previewCornerRadius, style: .continuous))
     }
 }

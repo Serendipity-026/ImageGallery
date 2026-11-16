@@ -9,12 +9,10 @@
 import CoreGraphics
 
 nonisolated enum ThumbnailSizingPolicy {
-    static let minimum: CGFloat = 50
+    static let minimum: CGFloat = 110
     static let maximum: CGFloat = 240
 
     static let presetSizes: [ThumbnailDensity: CGFloat] = [
-        .minimum: 50,
-        .compact: 70,
         .small: 110,
         .medium: 200,
         .large: 240,

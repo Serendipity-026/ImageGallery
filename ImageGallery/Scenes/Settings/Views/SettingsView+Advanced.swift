@@ -26,7 +26,7 @@ struct LibraryBackupSettingsSection: View {
                         .accessibilityLabel(Copy.settingsBackupTitle)
                         .accessibilityValue(progressText(progress))
                     Text(progressText(progress))
-                        .font(.caption.monospacedDigit())
+                        .font(Typography.captionMono)
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     SettingsActionButton(
@@ -43,7 +43,7 @@ struct LibraryBackupSettingsSection: View {
                                 .accessibilityLabel(Copy.settingsRestoreVerifying)
                                 .accessibilityValue(progressText(progress))
                             Text(progressText(progress))
-                                .font(.caption.monospacedDigit())
+                                .font(Typography.captionMono)
                                 .foregroundStyle(.secondary)
                                 .accessibilityHidden(true)
                             SettingsActionButton(
@@ -54,7 +54,7 @@ struct LibraryBackupSettingsSection: View {
                             .accessibilityIdentifier("settingsCancelLibraryRestore")
                         }
                         Text(Copy.settingsRestoreVerifying)
-                            .font(.caption2)
+                            .font(Typography.caption2)
                             .foregroundStyle(.secondary)
                     }
                 } else {

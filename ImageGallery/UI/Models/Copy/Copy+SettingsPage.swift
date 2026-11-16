@@ -31,7 +31,7 @@ extension Copy {
     static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "在网格与列表之间切换；更改会立即反映在主窗口")
     static let settingsGridOnlyNote = String(localized: "settingsGridOnlyNote", defaultValue: "以下缩略图选项仅在网格显示方式下生效")
     static let settingsThumbnailRowHeightTitle = String(localized: "settingsThumbnailRowHeightTitle", defaultValue: "默认缩略图大小")
-    static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "五档缩略图大小，范围 50–240 pt")
+    static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "三档缩略图大小，范围 110–240 pt")
     static let settingsThumbnailSpacingTitle = String(localized: "settingsThumbnailSpacingTitle", defaultValue: "图片间距")
     static let settingsThumbnailSpacingSubtitle = String(localized: "settingsThumbnailSpacingSubtitle", defaultValue: "缩略图之间的间距，范围 2–16 pt")
     static let settingsThumbnailCornerRadiusTitle = String(localized: "settingsThumbnailCornerRadiusTitle", defaultValue: "照片圆角")
@@ -116,9 +116,7 @@ extension Copy {
     static let settingsDefaultViewSubtitle = String(localized: "settingsDefaultViewSubtitle", defaultValue: "启动应用时的图库显示方式。网格和列表可通过“视图”菜单或 ⌥1/⌥2 快捷键切换。")
     static let settingsLanguageTitle = String(localized: "settingsLanguageTitle", defaultValue: "语言 / Language")
     static let settingsLanguageSubtitle = String(localized: "settingsLanguageSubtitle", defaultValue: "保存后在下次启动时生效，确保主窗口、设置和菜单使用同一语言。")
-    // AppearanceSettingsView — 缩略图大小 + 外观 + 导入 + 导出
-    static let settingsThumbnailSizeTitle = String(localized: "settingsThumbnailSizeTitle", defaultValue: "缩略图大小")
-    static let settingsThumbnailSizeSubtitle = String(localized: "settingsThumbnailSizeSubtitle", defaultValue: "默认缩略图尺寸。拖动 slider 实时预览缩略图大小。当前会话用 toolbar 临时改的会在重启后恢复。")
+    // AppearanceSettingsView — 外观 + 导入 + 导出
     static let settingsAppearanceTitle = String(localized: "settingsAppearanceTitle", defaultValue: "外观")
     static let settingsAppearanceSubtitle = String(localized: "settingsAppearanceSubtitle", defaultValue: "应用整体外观。\u{201C}跟随系统\u{201D} 会随 macOS 切换自动调整。")
     static let settingsImportTitle = String(localized: "settingsImportTitle", defaultValue: "导入")

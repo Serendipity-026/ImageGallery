@@ -92,9 +92,6 @@ enum Typography {
     /// 沉浸式视图"翻页箭头"图标 — 44pt
     ///   - 区别于 immersiveIndexMono (22pt) 数字
     static let immersiveCount = Font.system(size: 44, weight: .light)
-    /// 整页 hero icon (SettingsView 缩略图 slider 实时预览) — 100pt
-    ///   - 100pt SF Symbol "photo" + scaleEffect 0.3..1.0 模拟缩略图大小
-    static let thumbnailPreviewIcon = Font.system(size: 100, weight: .light)
     /// 整页 hero icon (Onboarding 3-card 主图标) — 64pt
     ///   - 比 emptyStateIcon (60) 略大
     static let heroIcon = Font.system(size: 64, weight: .light)

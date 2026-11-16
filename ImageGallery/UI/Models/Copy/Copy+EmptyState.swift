@@ -19,10 +19,6 @@ extension Copy {
     static func minRatingStars(_ n: Int) -> String { String.localizedStringWithFormat(String(localized: "minRatingStars", defaultValue: "≥ %lld 星"), n) }
     static let ratingAny = String(localized: "ratingAny", defaultValue: "全部")
     static func activeFilterBadge(_ n: Int) -> String { String.localizedStringWithFormat(String(localized: "activeFilterBadge", defaultValue: "%lld 项筛选"), n) }
-    static let thumbnailSizeCompact = String(localized: "thumbnailSizeCompact", defaultValue: "特小 70pt")
-    static let thumbnailSizeSmall = String(localized: "thumbnailSizeSmall", defaultValue: "小 110pt")
-    static let thumbnailSizeMedium = String(localized: "thumbnailSizeMedium", defaultValue: "中 200pt")
-    static let thumbnailSizeLarge = String(localized: "thumbnailSizeLarge", defaultValue: "大 240pt")
     static let storageUnavailableTitle = String(localized: "storageUnavailableTitle", defaultValue: "存储不可用")
     static let storageRetry = String(localized: "storageRetry", defaultValue: "重试")
     static let fatalErrorTitle = String(localized: "fatalErrorTitle", defaultValue: "严重错误")

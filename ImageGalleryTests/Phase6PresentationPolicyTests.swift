@@ -17,7 +17,8 @@ struct Phase6PresentationPolicyTests {
         #expect(SettingsLayoutMetrics.minimumTextColumnWidth == 200)
         #expect(SettingsLayoutMetrics.minimumControlColumnWidth == 220)
         #expect(SettingsLayoutMetrics.descriptionMaxWidth == 292)
-        #expect(SettingsLayoutMetrics.groupTitleLeadingPadding == 12)
+        #expect(SettingsLayoutMetrics.groupTitleLeadingPadding == 14)
+        #expect(SettingsLayoutMetrics.groupTitleLeadingPadding == SettingsLayoutMetrics.groupHorizontalPadding)
         #expect(SettingsLayoutMetrics.paneTopPadding == 16)
         #expect(SettingsLayoutMetrics.paneBottomPadding == 20)
         #expect(SettingsLayoutMetrics.rowVerticalPadding == 8)
@@ -154,7 +155,7 @@ struct Phase6PresentationPolicyTests {
     }
 
     @Test func thumbnailDensityMenuExposesEveryNamedPreset() {
-        #expect(ThumbnailDensity.allCases.count == 5)
+        #expect(ThumbnailDensity.allCases.count == 3)
         #expect(ThumbnailDensity.allCases.allSatisfy { !$0.label.isEmpty })
     }
 }

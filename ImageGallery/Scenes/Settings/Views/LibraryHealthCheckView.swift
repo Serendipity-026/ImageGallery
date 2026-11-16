@@ -43,7 +43,7 @@ struct LibraryHealthCheckView: View {
 
             if let statusMessage {
                 Label(statusMessage, systemImage: "info.circle")
-                    .font(.caption)
+                    .font(Typography.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("libraryHealthStatus")
             }
@@ -88,7 +88,7 @@ struct LibraryHealthCheckView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(Copy.libraryHealthTitle)
-                .font(.title2.weight(.semibold))
+                .font(Typography.title)
             Text(Copy.libraryHealthSubtitle)
                 .foregroundStyle(.secondary)
         }
@@ -126,11 +126,11 @@ struct LibraryHealthCheckView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(Copy.libraryHealthIssueTitle(issue.kind))
                             Text(issue.kind.isRepairable ? Copy.libraryHealthSafeRepair : Copy.libraryHealthManualAction)
-                                .font(.caption)
+                                .font(Typography.caption)
                                 .foregroundStyle(.secondary)
                             if let example = issue.examples.first {
                                 Text(example)
-                                    .font(.caption.monospaced())
+                                    .font(Typography.captionMono)
                                     .foregroundStyle(.tertiary)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
@@ -149,7 +149,7 @@ struct LibraryHealthCheckView: View {
 
             if report.repairableIssueCount > 0 {
                 Text(Copy.libraryHealthRollbackNote)
-                    .font(.caption)
+                    .font(Typography.caption)
                     .foregroundStyle(.secondary)
             }
         }
@@ -158,12 +158,12 @@ struct LibraryHealthCheckView: View {
     private func failure(_ message: String) -> some View {
         VStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 30))
-                .foregroundStyle(.orange)
+                .font(Typography.sectionIcon)
+                .foregroundStyle(Surface.warningOrange)
             Text(Copy.libraryHealthFailed)
-                .font(.headline)
+                .font(Typography.headline)
             Text(message)
-                .font(.caption)
+                .font(Typography.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
@@ -185,7 +185,7 @@ struct LibraryHealthCheckView: View {
     private var footer: some View {
         HStack {
             Text(Copy.libraryHealthReadOnlyNote)
-                .font(.caption)
+                .font(Typography.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
             Spacer()

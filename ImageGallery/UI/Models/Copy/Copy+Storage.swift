@@ -99,7 +99,6 @@ extension Copy {
     static let settingsIssueTracker = String(localized: "settingsIssueTracker", defaultValue: "问题反馈")
     // SettingsView — 版权 + 预览 tooltip
     static let settingsCopyright = String(localized: "settingsCopyright", defaultValue: "© 2026 ImageGallery")
-    static let settingsThumbnailSizeHelpTooltip = String(localized: "settingsThumbnailSizeHelpTooltip", defaultValue: "实时预览缩略图大小")
     /// SettingsView.safeExternalLink 错误兜底（urlString 是开发者填错的 URL）
     static func settingsAccessibilityLinkMisconfigured(_ urlString: String) -> String { String.localizedStringWithFormat(String(localized: "settingsAccessibilityLinkMisconfigured", defaultValue: "链接配置错误: %@"), urlString) }
     // DetailView — 评分显示

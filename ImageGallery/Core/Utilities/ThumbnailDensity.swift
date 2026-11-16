@@ -3,20 +3,18 @@
 //  ImageGallery
 //
 //  缩略图密度（Eagle 化工具栏引入）。
-//  5 档离散值，替代原来的连续 Slider。
+//  3 档离散值，替代原来的连续 Slider。
 //  底层仍是 CGFloat（保持主内容缩略图尺寸接口稳定）。
 //
-//  .minimum 用 50pt 缩略图，提供类似 Photos.app 高密度浏览。
+//  尺寸区间由 ThumbnailSizingPolicy 统一约束为 110–240pt。
 //
 
 import Foundation
 
 enum ThumbnailDensity: String, CaseIterable, Identifiable {
-    case minimum  // 50pt，最高网格密度
-    case compact  // 70pt，4x3 网格密度
-    case small
-    case medium
-    case large
+    case small    // 110pt，最高网格密度
+    case medium   // 200pt
+    case large    // 240pt
 
     var id: String { rawValue }
 
@@ -28,8 +26,6 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
     /// 本地化标签。
     var label: String {
         switch self {
-        case .minimum: return Copy.thumbnailDensityMinimum
-        case .compact: return Copy.thumbnailDensityCompact
         case .small:   return Copy.thumbnailDensitySmall
         case .medium:  return Copy.thumbnailDensityMedium
         case .large:   return Copy.thumbnailDensityLarge
@@ -37,18 +33,13 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 图标：用点阵密度暗示
-    /// - 最小 (50pt):  4×3 = 12 个点（密集 = 单格最小）
-    /// - 极小 (70pt):  3×3 = 9 个点
-    /// - 小   (110pt): 3×2 = 6 个点
-    /// - 中   (200pt): 2×2 = 4 个点
-    /// - 大   (240pt): 1×1 = 单个大方块
-    /// .compact 加 .fill 后缀，和 3x3 outline 拉开视觉差异。
+    /// 图标：点阵密度随尺寸递减，最小档仍保持 6 格示意。
+    /// - 小 (110pt):  3×2 = 6 个点
+    /// - 中 (200pt):  2×2 = 4 个点
+    /// - 大 (240pt):  1×1 = 单个大方块
     var icon: String {
         switch self {
-        case .minimum: return "square.grid.4x3.fill"
-        case .compact: return "square.grid.3x3.fill"
-        case .small:   return "square.grid.3x3"
+        case .small:   return "square.grid.3x2"
         case .medium:  return IconNames.squareGrid2x2
         case .large:   return "square"
         @unknown default: return IconNames.squareGrid2x2
@@ -58,8 +49,6 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
     /// toolbar segment 图标，使用填充网格并随密度递减单元数。
     var iconName: String {
         switch self {
-        case .minimum: return "square.grid.4x3.fill"   // 12 cells visible
-        case .compact: return "square.grid.3x3.fill"   // 9 cells
         case .small:   return "square.grid.3x2.fill"   // 6 cells
         case .medium:  return "square.grid.2x2.fill"   // 4 cells
         case .large:   return IconNames.squareFill            // 1 cell

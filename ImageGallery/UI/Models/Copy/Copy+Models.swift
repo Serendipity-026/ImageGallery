@@ -50,9 +50,7 @@ extension Copy {
     static let layoutModeSquareFit = String(localized: "layoutModeSquareFit", defaultValue: "网格")
     static let layoutModeList = String(localized: "layoutModeList", defaultValue: "列表")
 
-    // ThumbnailDensity — 缩略图密度 5 档
-    static let thumbnailDensityMinimum = String(localized: "thumbnailDensityMinimum", defaultValue: "最小")
-    static let thumbnailDensityCompact = String(localized: "thumbnailDensityCompact", defaultValue: "极小")
+    // ThumbnailDensity — 缩略图密度 3 档
     static let thumbnailDensitySmall = String(localized: "thumbnailDensitySmall", defaultValue: "小")
     static let thumbnailDensityMedium = String(localized: "thumbnailDensityMedium", defaultValue: "中")
     static let thumbnailDensityLarge = String(localized: "thumbnailDensityLarge", defaultValue: "大")

@@ -165,7 +165,7 @@ nonisolated enum SettingsLayoutMetrics {
     static let paneBottomPadding: CGFloat = 20
     static let groupHorizontalPadding: CGFloat = 14
     static let rowVerticalPadding: CGFloat = 8
-    static let groupTitleLeadingPadding: CGFloat = 12
+    static let groupTitleLeadingPadding: CGFloat = 14
     static let textColumnWidth: CGFloat = 292
     static let controlColumnWidth: CGFloat = 304
     /// Lower bounds used when the window is resized to its minimum. Keeping
@@ -181,8 +181,5 @@ nonisolated enum SettingsLayoutMetrics {
     static let labelToControlSpacing: CGFloat = 20
     static let segmentedControlWidth: CGFloat = 276
     static let sliderWidth: CGFloat = 220
-    /// Keeps the live thumbnail swatch at the same visual density as a setting
-    /// row rather than elevating it to a standalone card.
-    static let thumbnailPreviewHeight: CGFloat = 48
     static let resetFeedbackBottomPadding: CGFloat = 14
 }

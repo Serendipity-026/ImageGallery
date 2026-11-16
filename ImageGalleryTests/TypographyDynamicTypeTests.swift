@@ -80,7 +80,7 @@ struct TypographyDynamicTypeTests {
     // MARK: - 装饰性 token (保留 .system, 不响应 Dynamic Type)
 
     @Test func decorativeTokensKeepSystemSize() {
-        // 装饰性 icon (emptyStateIcon/heroIcon/sectionIcon/thumbnailPreviewIcon) 保留 .system(size:)
+        // 装饰性 icon (emptyStateIcon/heroIcon/sectionIcon) 保留 .system(size:)
         //   它们是 macOS 整页大 icon (60-100pt), Photos 真版同样不响应 Dynamic Type
         //   但代码仍编译 (作为 Font 存在)
         _ = Typography.emptyStateIcon
@@ -88,7 +88,6 @@ struct TypographyDynamicTypeTests {
         _ = Typography.heroIcon
         _ = Typography.sectionIcon
         _ = Typography.heroBackdropIcon
-        _ = Typography.thumbnailPreviewIcon
         _ = Typography.immersiveCount
         _ = Typography.yearTitle  // 已改 semantic, 也测
     }

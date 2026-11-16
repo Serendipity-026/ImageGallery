@@ -15635,19 +15635,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Five thumbnail sizes from 50 to 240 pt."
+            "value" : "Three thumbnail sizes, 110–240 pt"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "五档缩略图大小，范围 50–240 pt"
+            "value" : "三档缩略图大小，范围 110–240 pt"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "五檔縮圖大小，範圍 50–240 pt"
+            "value" : "三檔縮略圖大小，範圍 110–240 pt"
           }
         }
       }
@@ -15767,30 +15767,6 @@
         }
       }
     },
-    "settingsThumbnailSizeHelpTooltip" : {
-      "comment" : "V6.12.18: Copy.settingsThumbnailSizeHelpTooltip → 实时预览缩略图大小",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live preview of thumbnail size"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览缩略图大小"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽縮圖大小"
-          }
-        }
-      }
-    },
     "settingsThumbnailSizeLarge" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -15833,54 +15809,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小"
-          }
-        }
-      }
-    },
-    "settingsThumbnailSizeSubtitle" : {
-      "comment" : "V6.37.3: Copy.settingsThumbnailSizeSubtitle → 默认缩略图尺寸。拖动 slider 实时预览缩略图大小。当前会话用 toolbar 临时改的会在重启后恢复。",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default thumbnail size. Drag the slider to preview. Toolbar changes for current session reset on relaunch."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认缩略图尺寸。拖动 slider 实时预览缩略图大小。当前会话用 toolbar 临时改的会在重启后恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預設縮圖尺寸。拖動 slider 即時預覽縮圖大小。目前工作階段用工具列臨時改的會在重啟後恢復。"
-          }
-        }
-      }
-    },
-    "settingsThumbnailSizeTitle" : {
-      "comment" : "V6.37.3: Copy.settingsThumbnailSizeTitle → 缩略图大小",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thumbnail Size"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缩略图大小"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮圖大小"
           }
         }
       }
@@ -19322,30 +19250,6 @@
         }
       }
     },
-    "thumbnailDensityCompact" : {
-      "comment" : "V6.37.1: Copy.thumbnailDensityCompact → 极小",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extra Small"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "极小"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "極小"
-          }
-        }
-      }
-    },
     "thumbnailDensityLarge" : {
       "comment" : "V6.37.1: Copy.thumbnailDensityLarge → 大",
       "extractionState" : "manual",
@@ -19390,30 +19294,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中"
-          }
-        }
-      }
-    },
-    "thumbnailDensityMinimum" : {
-      "comment" : "Copy.thumbnailDensityMinimum → 最小",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minimum"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最小"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最小"
           }
         }
       }
@@ -19560,30 +19440,6 @@
         }
       }
     },
-    "thumbnailSizeCompact" : {
-      "comment" : "V6.12.17: V Copy.thumbnailSizeCompact → 特小 70pt",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiny 70pt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "特小 70pt"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "特小 70pt"
-          }
-        }
-      }
-    },
     "thumbnailSizeLabel" : {
       "comment" : "V6.12.17: V Copy.thumbnailSizeLabel → \\(size)",
       "extractionState" : "manual",
@@ -19604,78 +19460,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld"
-          }
-        }
-      }
-    },
-    "thumbnailSizeLarge" : {
-      "comment" : "Copy.thumbnailSizeLarge → 大 240pt",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Large 240pt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大 240pt"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大 240pt"
-          }
-        }
-      }
-    },
-    "thumbnailSizeMedium" : {
-      "comment" : "Copy.thumbnailSizeMedium → 中 200pt",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Medium 200pt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中 200pt"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中 200pt"
-          }
-        }
-      }
-    },
-    "thumbnailSizeSmall" : {
-      "comment" : "Copy.thumbnailSizeSmall → 小 110pt",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Small 110pt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小 110pt"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小 110pt"
           }
         }
       }

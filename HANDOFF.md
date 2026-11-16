@@ -225,6 +225,30 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 全 PASS；全量 `build-for-testing` exit 0、零错误零告警。本机 test runner 仍不可用，
 相簿/标签工具栏搜索的焦点与窄窗溢出需在普通终端 UI 确认。
 
+### 3.12 2026-11-16 缩略图尺寸收口与设置页原生细节
+
+- **尺寸区间 110–240pt**：`ThumbnailSizingPolicy.minimum` 50 → 110，`presetSizes` 移除
+  越界的 50/70pt；`ThumbnailDensity` 由五档收为 small/medium/large 三档（110/200/240），
+  toolbar 缩放、设置页 Picker、持久化恢复与网格渲染共用同一 clamp。`clamp` 对 NaN /
+  ±Infinity 回落默认 200，对越界写入（如 20、500）吸附到边界档位。
+- **退役实时预览**：删除 `ThumbnailLayoutPreview` 三格 swatch 及其装配，
+  连带清理 `thumbnailPreviewIcon` / `thumbnailPreviewHeight`、`settingsThumbnailSize*`
+  文案、`thumbnailSize*` 与 `thumbnailDensity{Minimum,Compact}` 死文案，9 个三语键；
+  本地化条目按原格式精确删除（保持小 diff）。
+- **设置页原生化细节**：
+  - 次要按钮移除 `.tint(.secondary)`——把 bordered 控件文字染灰会读成「禁用」，
+    交回系统默认 label 颜色。
+  - 分组标题 leading padding 12 → 14，与设置行水平内边距对齐。
+  - `SettingsView+Advanced` / `LibraryHealthCheckView` 全部 `.font(...)` 直接调用
+    改为 `Typography` token；失败态 30pt 硬编码图标改用装饰 token `sectionIcon`，
+    固定 `.orange` 改用 `Surface.warningOrange`。
+- **契约加固 4 条**：设置页只能使用 Typography token、次要按钮不得 tint、实时预览符号
+  不得复活、尺寸策略区间锁死为 110/240 且无越界档位。契约测试 23 → 27 项。
+
+验证：27 项契约测试、静态分析、11 项发布门禁、bug-scan（仅 1 个既有 MED）、三语本地化
+审计、`git diff --check` 全 PASS；全量 `build-for-testing` exit 0、零错误零告警。
+本机 test runner 仍不可用，设置页视觉与三档 Picker 手感需普通终端 UI 确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
