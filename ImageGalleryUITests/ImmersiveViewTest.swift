@@ -76,8 +76,15 @@ final class ImmersiveViewTest: BaseUITestCase {
                       "Viewer toolbar should expose Share as a primary action")
         XCTAssertTrue(app.buttons["viewerToolbarFavorite"].waitForExistence(timeout: 3),
                       "Viewer toolbar should expose Favorite as a primary action")
-        XCTAssertTrue(app.menuButtons["viewerToolbarRotate"].waitForExistence(timeout: 3),
-                      "Viewer toolbar should expose rotation choices")
+        // Rotation is an edit command, so it lives inside the Viewer's More
+        // menu instead of holding a permanent toolbar slot.
+        let viewerMore = app.menuButtons["viewerToolbarMore"]
+        XCTAssertTrue(viewerMore.waitForExistence(timeout: 3),
+                      "Viewer toolbar should expose the More menu")
+        viewerMore.click()
+        XCTAssertTrue(app.menuItems["旋转"].waitForExistence(timeout: 2),
+                      "The More menu should keep rotation choices one level in")
+        app.typeKey(.escape, modifierFlags: [])
         let inspectorButton = app.buttons["viewerToolbarInspector"]
         XCTAssertTrue(inspectorButton.waitForExistence(timeout: 3),
                       "Viewer toolbar should expose the information inspector")
@@ -239,7 +246,7 @@ final class ImmersiveViewTest: BaseUITestCase {
 
     /// NP-1210: a presentation change must keep the same browsing context as
     /// Viewer return. The selected photo remains the shared anchor when the
-    /// user switches through Timeline and returns to the native grid.
+    /// user switches through the list presentation and returns to the grid.
     func test_viewModeRoundTripPreservesViewerReturnAnchor() throws {
         let viewer = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(viewer.waitForExistence(timeout: 5))
@@ -257,20 +264,28 @@ final class ImmersiveViewTest: BaseUITestCase {
         let modeMenu = app.descendants(matching: .any)["libraryToolbarViewMode"]
         XCTAssertTrue(modeMenu.waitForExistence(timeout: 3))
         modeMenu.click()
-        let timeline = app.menuItems["时间线"]
-        XCTAssertTrue(timeline.waitForExistence(timeout: 2))
-        timeline.click()
-        XCTAssertTrue(app.scrollViews.firstMatch.waitForExistence(timeout: 3))
+        // The library has exactly two presentations: native grid and native
+        // list. The list renderer is a macOS `Table`, so its rows carry the
+        // photo's accessibility label shipped by the grid.
+        let listMode = app.menuItems["列表"]
+        XCTAssertTrue(listMode.waitForExistence(timeout: 2),
+                      "The view-mode menu should offer the list presentation")
+        listMode.click()
 
-        let timelineAnchor = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier BEGINSWITH 'timelinePhoto-' AND label CONTAINS 'import-fixture-2.png'")
-        ).firstMatch
-        XCTAssertTrue(timelineAnchor.waitForExistence(timeout: 3),
-                      "Timeline should expose each photo as a named keyboard control")
-        timelineAnchor.click()
+        // The list renderer is a macOS `Table`, which publishes each photo as a
+        // row whose label starts with the filename.
+        let list = app.tables.firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 3),
+                      "The list presentation should mount a native table")
+        let listRow = list.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'import-fixture-2.png'"))
+            .firstMatch
+        XCTAssertTrue(listRow.waitForExistence(timeout: 3),
+                      "The list presentation should expose every photo as a table row")
+        listRow.click()
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 3),
-                      "Return should open the focused timeline photo")
+                      "Return should open the focused list row in the Viewer")
         app.buttons["viewerToolbarBack"].click()
 
         modeMenu.click()
@@ -421,9 +436,12 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertFalse(app.buttons["viewerNextPhoto"].exists,
                        "The last photo must not expose a misleading next action")
 
-        drag(viewer, fromX: 0.25, toX: 0.75)
+        // A trackpad swipe cannot be synthesized, so drive the same gesture the
+        // viewer exposes to a mouse drag: a slow horizontal pan across the
+        // canvas while the photo is at fit scale.
+        drag(viewer, fromX: 0.35, toX: 0.65)
         XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"),
-                      "Swipe navigation must update the shared viewer state")
+                      "Swipe navigation must update the shared viewer state; title=\(viewer.title)")
 
         // Each real UI route performs a synchronized round trip. The pure
         // state test carries the 100-transition pressure volume because
@@ -485,7 +503,9 @@ final class ImmersiveViewTest: BaseUITestCase {
     private func drag(_ element: XCUIElement, fromX: CGFloat, toX: CGFloat) {
         let start = element.coordinate(withNormalizedOffset: CGVector(dx: fromX, dy: 0.55))
         let end = element.coordinate(withNormalizedOffset: CGVector(dx: toX, dy: 0.55))
-        start.press(forDuration: 0.05, thenDragTo: end)
+        // Hold before and after the travel: SwiftUI's DragGesture only sees a
+        // translation once AppKit has delivered intermediate drag events.
+        start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
 }

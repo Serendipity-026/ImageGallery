@@ -44,10 +44,10 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
         XCTAssertTrue(firstCell.waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["importInboxBanner"].exists,
                        "Fixture import should not add a result banner above the Library content")
-        attachScreenshot(of: mainWindow, named: "01-library-default")
+        attachBaselineScreenshot(of: mainWindow, named: "01-library-default")
 
         firstCell.click()
-        attachScreenshot(of: mainWindow, named: "02-library-selection")
+        attachBaselineScreenshot(of: mainWindow, named: "02-library-selection")
 
         app.menuBars.menuBarItems["ImageGallery"].click()
         app.menuItems["设置…"].click()
@@ -56,7 +56,7 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
             .firstMatch
         XCTAssertTrue(settingsWindow.waitForExistence(timeout: 3))
         settingsWindow.click()
-        attachScreenshot(of: settingsWindow, named: "05-settings")
+        attachBaselineScreenshot(of: settingsWindow, named: "05-settings")
         settingsWindow.buttons[XCUIIdentifierCloseWindow].click()
 
         let recycleBin = app.descendants(matching: .any)["sidebar-recycleBin"]
@@ -64,15 +64,9 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
         recycleBin.click()
         XCTAssertTrue(app.staticTexts["最近删除中没有照片"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["recycleBinToolbarEmpty"].exists)
-        attachScreenshot(of: mainWindow, named: "06-recently-deleted")
+        attachBaselineScreenshot(of: mainWindow, named: "06-recently-deleted")
     }
 
-    func attachScreenshot(of element: XCUIElement, named name: String) {
-        let attachment = XCTAttachment(screenshot: element.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }
 
 final class ViewerVisualBaselineScreenshotTest: BaseUITestCase {
@@ -91,7 +85,7 @@ final class ViewerVisualBaselineScreenshotTest: BaseUITestCase {
             importToast.waitForNonExistence(timeout: 6),
             "Viewer baseline must be captured after transient import feedback disappears"
         )
-        attachScreenshot(of: mainWindow, named: "03-viewer")
+        attachBaselineScreenshot(of: mainWindow, named: "03-viewer")
 
         let inspectorButton = app.buttons["viewerToolbarInspector"]
         XCTAssertTrue(inspectorButton.waitForExistence(timeout: 3))
@@ -101,15 +95,9 @@ final class ViewerVisualBaselineScreenshotTest: BaseUITestCase {
         let inspectorWindow = app.dialogs["ImageGallery.PhotoInspector"]
         XCTAssertFalse(inspectorWindow.exists,
                        "Viewer details should be part of the main window")
-        attachScreenshot(of: mainWindow, named: "04-viewer-inspector")
+        attachBaselineScreenshot(of: mainWindow, named: "04-viewer-inspector")
     }
 
-    private func attachScreenshot(of element: XCUIElement, named name: String) {
-        let attachment = XCTAttachment(screenshot: element.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }
 
 final class Phase6AppearanceBaselineTest: BaseUITestCase {

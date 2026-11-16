@@ -16,8 +16,9 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
         selectionAttachment.lifetime = .keepAlways
         add(selectionAttachment)
 
-        let infoButton = app.buttons["libraryToolbarInfo"]
-        XCTAssertTrue(infoButton.waitForExistence(timeout: 3))
+        let infoButton = app.buttons["libraryToolbarSelectionInfo"]
+        XCTAssertTrue(infoButton.waitForExistence(timeout: 3),
+                      "The selection cluster should expose batch info once several photos are selected")
         infoButton.click()
 
         let inspector = app.descendants(matching: .any)["batchPhotoInfoInspector"]
@@ -46,9 +47,13 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
         app.typeKey("a", modifierFlags: .command)
 
         XCTAssertFalse(app.groups["librarySelectionContextBar"].exists)
-        XCTAssertTrue(app.buttons["libraryToolbarInfo"].isEnabled)
+        let infoButton = app.buttons["libraryToolbarSelectionInfo"]
+        XCTAssertTrue(infoButton.waitForExistence(timeout: 3),
+                      "The batch-info control belongs to the selection cluster and must exist")
+        XCTAssertTrue(infoButton.isEnabled, "Selecting every photo should enable batch info")
         app.typeKey(.escape, modifierFlags: [])
 
-        XCTAssertFalse(app.buttons["libraryToolbarInfo"].isEnabled)
+        XCTAssertFalse(infoButton.isEnabled,
+                       "Escape clears the selection, so batch info must disable again")
     }
 }

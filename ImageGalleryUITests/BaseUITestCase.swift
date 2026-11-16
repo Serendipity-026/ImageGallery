@@ -113,6 +113,27 @@ class BaseUITestCase: XCTestCase {
     /// Transfers a small image through launch arguments. The target app writes
     /// it under its own validated test root before importing it.
     private func configureUIImportFixture() {
+        let (data, fileExtension) = Self.resolvedFixturePayload()
+        app.launchArguments += [
+            "-uitest-import-data", data.base64EncodedString(),
+            "-uitest-import-extension", fileExtension,
+            "-uitest-import-count", "\(max(1, min(3, type(of: self).uiTestImportFixtureCount)))",
+        ]
+    }
+
+    /// Resolves the shared fixture payload once so suites that do not inherit
+    /// `BaseUITestCase` — the opt-in performance baselines — can request the
+    /// same import through the app's own isolated root.
+    class func uiTestImportFixtureLaunchArguments(count: Int) -> [String] {
+        let (data, fileExtension) = resolvedFixturePayload()
+        return [
+            "-uitest-import-data", data.base64EncodedString(),
+            "-uitest-import-extension", fileExtension,
+            "-uitest-import-count", "\(max(1, min(3, count)))",
+        ]
+    }
+
+    private class func resolvedFixturePayload() -> (Data, String) {
         let data: Data
         let fileExtension: String
         if let fixture = Self.findTestImageURL(),
@@ -132,11 +153,7 @@ class BaseUITestCase: XCTestCase {
         let encoded = data.base64EncodedString()
         XCTAssertLessThanOrEqual(data.count, Self.maximumLaunchFixtureBytes)
         XCTAssertLessThanOrEqual(encoded.utf8.count, Self.maximumLaunchFixtureBytes * 4 / 3 + 4)
-        app.launchArguments += [
-            "-uitest-import-data", encoded,
-            "-uitest-import-extension", fileExtension,
-            "-uitest-import-count", "\(max(1, min(3, type(of: self).uiTestImportFixtureCount)))",
-        ]
+        return (data, fileExtension)
     }
 
     private class func makeFallbackFixturePNG() -> Data {
@@ -205,5 +222,25 @@ class BaseUITestCase: XCTestCase {
 
     func importTestPhoto() {
         // Fixture setup is performed once in setUp.
+    }
+}
+
+extension XCTestCase {
+    /// Attaches a visual baseline artifact.
+    ///
+    /// Element captures are reliable for the library window. The Settings
+    /// scene is an AppKit panel whose window server surface cannot be captured
+    /// per element — `element.screenshot()` fails outright with "Image creation
+    /// failed" — so that window is captured from the display instead. These
+    /// screenshots are review artifacts, not assertions; a wider crop is better
+    /// than aborting the case.
+    func attachBaselineScreenshot(of element: XCUIElement, named name: String) {
+        let screenshot = element.identifier == "ImageGallery.MainWindow"
+            ? element.screenshot()
+            : XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }

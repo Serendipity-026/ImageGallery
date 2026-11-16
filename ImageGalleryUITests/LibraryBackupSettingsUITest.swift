@@ -16,7 +16,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsViewModePicker"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.buttons["settingsResetAllButton"].exists)
         XCTAssertTrue(settingsWindow.staticTexts["所有偏好设置"].exists)
-        attachScreenshot(of: settingsWindow, named: "01-settings-general-p1")
+        attachBaselineScreenshot(of: settingsWindow, named: "01-settings-general-p1")
 
         settingsWindow.buttons["图库"].click()
         XCTAssertTrue(settingsWindow.buttons["settingsCreateLibraryBackup"].waitForExistence(timeout: 3))
@@ -25,7 +25,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertTrue(settingsWindow.buttons["settingsOpenLogsButton"].exists)
         XCTAssertTrue(settingsWindow.staticTexts["维护"].exists)
         XCTAssertTrue(settingsWindow.staticTexts["高级"].exists)
-        attachScreenshot(of: settingsWindow, named: "02-settings-library-p1")
+        attachBaselineScreenshot(of: settingsWindow, named: "02-settings-library-p1")
 
         settingsWindow.buttons["查看"].click()
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailDensityPicker"].waitForExistence(timeout: 3))
@@ -33,7 +33,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertTrue(settingsWindow.staticTexts["显示收藏与评分角标"].exists,
                       "Viewing settings should name the independent favorite and rating badges accurately")
         XCTAssertFalse(settingsWindow.descendants(matching: .any)["settingsViewModePicker"].exists)
-        attachScreenshot(of: settingsWindow, named: "03-settings-viewing-p1")
+        attachBaselineScreenshot(of: settingsWindow, named: "03-settings-viewing-p1")
     }
 
     func test_libraryHealthCheckPresentsReadOnlyScanFlow() {
@@ -48,8 +48,24 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertTrue(settingsWindow.waitForExistence(timeout: 3))
         settingsWindow.buttons["图库"].click()
 
+        // Diagnostics is progressive disclosure: the health-check row only
+        // mounts once "显示高级设置" is on, so the switch has to be flipped
+        // before the button can exist.
+        let advancedToggle = settingsWindow
+            .descendants(matching: .any)["settingsShowAdvancedSettingsToggle"]
+        XCTAssertTrue(
+            reveal(advancedToggle, in: settingsWindow),
+            "Library settings should expose the advanced-settings switch"
+        )
+        if (advancedToggle.value as? String) != "1" {
+            advancedToggle.click()
+        }
+
         let healthButton = settingsWindow.buttons["settingsLibraryHealthCheck"]
-        XCTAssertTrue(healthButton.waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            reveal(healthButton, in: settingsWindow),
+            "Turning on advanced settings should mount the library health check"
+        )
         healthButton.click()
 
         let scanButton = app.buttons["libraryHealthScan"]
@@ -58,7 +74,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         let healthy = app.descendants(matching: .any)["libraryHealthHealthy"]
         let issues = app.descendants(matching: .any)["libraryHealthIssueList"]
         XCTAssertTrue(healthy.waitForExistence(timeout: 5) || issues.waitForExistence(timeout: 1))
-        attachScreenshot(of: app.windows.firstMatch, named: "np904-library-health")
+        attachBaselineScreenshot(of: app.windows.firstMatch, named: "np904-library-health")
     }
 
     func test_backupAndRestoreActionsAreAvailableInLibrarySettings() {
@@ -101,10 +117,19 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         }
     }
 
-    private func attachScreenshot(of element: XCUIElement, named name: String) {
-        let attachment = XCTAttachment(screenshot: element.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+    /// A standard-size Settings window does not create rows that sit below the
+    /// fold. Scroll the pane until the element mounts, then stop. Rows can be
+    /// above the current offset after a tab switch, so both directions are
+    /// tried before reporting absence.
+    @discardableResult
+    private func reveal(_ element: XCUIElement, in container: XCUIElement) -> Bool {
+        if element.waitForExistence(timeout: 2) { return true }
+        for delta in [CGFloat(1), -1] {
+            for _ in 0..<8 where !element.exists {
+                container.scroll(byDeltaX: 0, deltaY: delta)
+            }
+            if element.waitForExistence(timeout: 1) { return true }
+        }
+        return false
     }
 }

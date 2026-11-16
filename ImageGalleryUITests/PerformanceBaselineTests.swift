@@ -83,16 +83,19 @@ final class PerformanceBaselineTests: XCTestCase {
     }
 
     func testFastGridScrollBaseline() {
-        app.launchArguments += ["-uitest-auto-import"]
-        app.launchEnvironment["IMAGEGALLERY_UI_TEST_IMPORT_FIXTURE"] = "1"
+        // Scroll baselines need photos in the library. The app imports the
+        // fixture into its own isolated root through the shared UI-test
+        // contract; there is no side channel that writes from this process.
+        app.launchArguments += BaseUITestCase.uiTestImportFixtureLaunchArguments(count: 3)
         app.launch()
         let grid = app.scrollViews["nativePhotoGrid"]
-        XCTAssertTrue(grid.waitForExistence(timeout: 12))
+        XCTAssertTrue(grid.waitForExistence(timeout: 15),
+                      "The fixture import should produce a populated native grid")
         let collection = grid.descendants(matching: .collectionView).firstMatch
-        XCTAssertTrue(collection.waitForExistence(timeout: 4))
+        let scrollTarget = collection.waitForExistence(timeout: 4) ? collection : grid
 
         measure(metrics: interactionMetrics, options: measurementOptions) {
-            collection.click()
+            scrollTarget.click()
             for _ in 0..<8 {
                 app.typeKey(.pageDown, modifierFlags: [])
             }

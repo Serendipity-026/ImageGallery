@@ -38,7 +38,15 @@ final class GridDesktopInteractionTest: BaseUITestCase {
         XCTAssertEqual(selectedCellCount, 0, "Clicking empty grid space should clear selection")
 
         dragMarqueeAcrossFixtureCells(from: third, through: first)
-        XCTAssertEqual(selectedCellCount, 3, "Marquee selection should select every intersected item")
+        XCTAssertEqual(
+            selectedCellCount,
+            3,
+            """
+            Marquee selection should select every intersected item. \
+            grid=\(app.scrollViews["nativePhotoGrid"].frame) \
+            first=\(first.frame) third=\(third.frame)
+            """
+        )
 
         first.click()
         app.typeKey(.rightArrow, modifierFlags: [])
@@ -71,10 +79,13 @@ final class GridDesktopInteractionTest: BaseUITestCase {
     }
 
     private func dragMarqueeAcrossFixtureCells(from last: XCUIElement, through first: XCUIElement) {
-        let grid = app.scrollViews["nativePhotoGrid"]
-        let start = grid.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.88))
-        let destination = first.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.35))
+        // Start inside the last thumbnail and finish inside the first one. A
+        // press on a thumbnail upgrades to a marquee once the pointer travels
+        // past the drag slop, so the box never depends on how much empty space
+        // the grid happens to leave below a short row.
+        let start = last.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9))
+        let destination = first.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1))
         XCTAssertTrue(last.exists)
-        start.press(forDuration: 0.1, thenDragTo: destination)
+        start.press(forDuration: 0.2, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 }
