@@ -73,7 +73,7 @@ Controls on that path:
 | `imagegallery://open?photoId=` | `CFBundleURLTypes` | selects a photo |
 | `imagegallery://web-import?...` | `CFBundleURLTypes` | **confirmation prompt only** |
 | AppleScript (`.sdef`, 7 commands) | `NSAppleScriptEnabled` | import / search / create folder / add tag / set rating |
-| Safari Web Extension | `com.apple.Safari.web-extension` | sends `imageURL` / `pageURL` to the host app |
+| Safari Web Extension | `com.apple.Safari.web-extension` | sends `imageURL` / `pageURL` / optional `batchId` to the host app |
 
 The URL scheme and the extension are **not cryptographically authenticated**:
 the two binaries now compile the same host-policy source, but they have no
@@ -94,10 +94,16 @@ user-authorized channel.
 - An attacker who can already execute code as the user has the same access as
   the user — sandbox + TCC limits apply as normal.
 - A remote web page cannot silently add photos or probe the network: it needs
-  a user right-click in the extension **and** an explicit confirmation in the
-  app, and the destination must pass the host policy.
+  an explicit user action in the browser (right-click, or toolbar click plus
+  per-image selection) **and** one confirmation in the app, and every
+  destination must pass the host policy. A `batchId` only groups URLs for a
+  single prompt; it grants no additional authority.
 - There is no network listener and no custom XPC service. The Safari extension
   uses Safari's standard native messaging and LaunchServices URL delivery.
+  The in-page picker reads the DOM only (including open shadow roots and
+  same-origin frames), never calls `fetch`, and never injects into subframes;
+  every candidate URL is rechecked by the background script and again by the
+  native host policy before any download is considered.
 - A malicious image file remains the main file-parser attack surface; report
   any path that bypasses `ImageContentValidator`.
 

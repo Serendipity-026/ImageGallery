@@ -125,13 +125,21 @@ ImageGalleryApp
 
 ### 6.3 网页图片导入边界
 
-Safari 扩展只把 `imageURL` / `pageURL` 通过 `imagegallery://web-import` 交给宿主，**不自行下载**。宿主侧的安全边界固定为三段：
+Safari 扩展只把 `imageURL` / `pageURL`（多选时另有 `batchId`）通过 `imagegallery://web-import` 交给宿主，**不自行下载**。宿主侧的安全边界固定为三段：
 
-1. `AppDelegate.handleOpenURL` 严格解析参数（仅 `imageURL` / `pageURL`，拒绝未知键、重复键、超长值），只登记待确认请求，**不触发任何网络请求**。
-2. 主窗口 `ImageGalleryApp` 展示来源主机并要求用户显式确认，确认后才下发 `.importWebImage`。
+1. `AppDelegate.handleOpenURL` 严格解析参数（仅 `imageURL` / `pageURL` / `batchId`，拒绝未知键、重复键、超长值），只登记待确认请求，**不触发任何网络请求**。右键单图沿用无 `batchId` 的即时单图路径；工具栏按钮用 `activeTab` 注入 `picker.js`，同一次选择以 `batchId` 聚合成一批。
+2. `PendingWebImportCoordinator` 按 `batchId` 短暂聚合后，`ImageGalleryApp` 展示来源主机与数量并要求用户显式确认，确认后才下发 `.importWebImages`；`ImportViewModel` 用单个任务下载整批，避免连续导入互相取消。批量下载沿用单图路径的取消/替换防护：`catch is CancellationError` 与 `URLError.cancelled` 都归为取消并生成报告，且任何清理共享 UI/临时状态前先用 `isCurrentImportOperation` 校验属主，避免被替换的旧任务抹掉新任务的状态。
 3. `RemoteImageHostPolicy` 与 `WebImageDownloadService` 负责主机白名单、逐跳重定向校验、超时、大小与 `Content-Type` 校验；下载落在 App 私有 Caches 目录，再由 `ImageContentValidator` 校验字节后才进入托管存储。
 
-App target 与 Safari 扩展 target 现在共同编译 `Shared/RemoteImageHostPolicy.swift`，不再有两份需要手工同步的主机规则；扩展只保留 URL 组装与消息校验。完整威胁模型与残余风险见 `SECURITY.md`。
+`picker.js` 在主文档内枚举候选：`<img>` 的 `currentSrc` / `src`、懒加载属性声明的地址、CSS `background-image` 的 `url()`，并递归 open shadow root 与同源 iframe；跨域 iframe 因无 `contentDocument` 访问权而跳过。候选可标记"原图可选"（`srcset` 最大描述符或外层 `<a href>`），由用户显式勾选"优先最大图"后才替换地址。所有坐标换算到主视口，覆盖层只注入当前活动标签的主文档——Safari 的 `scripting.insertCSS` 不支持 `allFrames` / `frameIds`，因此不向子框架注入脚本或样式。
+
+选择器对无法列出的图片给出明确诊断：内嵌地址（`data:` / `blob:`）、超长地址、非 HTTPS 协议、尚未加载、跨域框架分别计数，用户点"为什么有些图片没显示？"即可看到原因；由 canvas 绘制、封闭影子 DOM 或需要登录态的图片也会给出说明。批量发送返回 `sent` / `rejected` / `failed` 细分，覆盖层据此区分"来源不受支持"与"应用未运行"；受限页面注入失败时以工具栏标题短暂提示。
+
+App target 与 Safari 扩展 target 共同编译 `Shared/RemoteImageHostPolicy.swift`；`background.js` 另有一份 JS 策略镜像，`scripts/tests/test_web_extension_contracts.py` 校验两份常量一致。两侧对 URL 长度的限制都以规范化后的 `href`（percent-encoded）为准，与 Swift 的 `absoluteString.utf8.count` 对齐——原始字符串按 UTF-16 计长会让含非 ASCII 路径的地址在扩展侧放行、原生侧拒绝。`scripts/tests/web_extension_runtime_test.mjs` 在 vm 沙箱中用 mock 的 `browser` API 真正执行 `background.js`，覆盖主机策略、非 ASCII 长度、去重、批量上限与 `sent/rejected/failed` 计数；`scripts/tests/picker_dom_test.mjs` 用一份手写的最小 DOM stub 执行整个 `picker.js`，覆盖枚举与去重、隐藏/过小/离屏/`aria-hidden` 过滤、懒加载与背景图来源、`srcset` 最大候选与 `data:` 跳过、20 张上限、发送载荷（`type` / `batchID` / `pageURL` / `images`）、失败提示、Esc 退出与滚动重定位、以及重复注入的开关语义。两份脚本都由契约套件自动调用。
+
+扩展只保留 URL 组装与消息校验，不申请 `host_permissions`、不使用 App Group、不在页面上下文中发起网络请求。覆盖 `data:` / `blob:` / 登录态图片的字节传输属于后续阶段：它需要为 App 与扩展开启同一 App Group（共享暂存目录 + 一次性 token），并要求在 Apple Developer 后台以真实 Team ID 注册 group；在具备该签名配置与可编译验证环境前不落地。完整威胁模型与残余风险见 `SECURITY.md`。
+
+扩展注入到页面里的界面不能读取 App 的 String Catalog，因此 `picker.js` 与 `background.js` 各自带一张 `copy` 表（`en` / `zh-Hans` / `zh-Hant`），按 `browser.i18n.getUILanguage()` 优先、`navigator.language` 兜底解析语言，未知语言回落到英文；占位符统一写成 `{0}` 形式以便各语言调整语序。契约要求表外不得残留任何面向用户的中文硬编码，且三张表的键集合与占位符集合必须一致，由 `scripts/tests/web_extension_i18n_test.mjs` 在沙箱中真执行校验。`manifest.json` 的名称与描述仍保持静态，避免在 `_locales` 资源未能随扩展打包时把 `__MSG_*__` 原样显示给用户；启用 `_locales` 前需先能构建并确认资源目录被完整打包。
 
 ## 7. Viewer
 
