@@ -42,8 +42,8 @@ enum SheetMetrics {
 
 // MARK: - Popover metrics
 //
-// 用途: 4 个 popover (FilterPanel / FilterUnified / OptionList / SortField) 内部布局统一
-// 范围: 3 类 (padding / sectionGap / rowHeight)
+// 用途: SwiftUI 浮层 (FilterPanel / ImportSessionBanner) 的内容 padding 统一。
+// 原 AppKit option-list / sort-field 弹层已由系统控件取代，不再对应独立实现。
 
 enum PopoverMetrics {
     /// 12pt — popover 内容区外 padding (跟 Spacing.md 一致)

@@ -2,7 +2,7 @@
 //  Layout+LayoutMetrics.swift
 //  DesignTokens
 //
-//  Local layout metrics for icons, buttons, thumbnails, popovers, and toolbar
+//  Local layout metrics for icons, buttons, thumbnails, and toolbar
 //  controls.
 //
 
@@ -32,10 +32,6 @@ enum LayoutMetrics {
     // MARK: - 缩略图拖拽预览
     /// 96pt — drag preview 缩略图尺寸 (PhotoThumbnailView dragPreview)
     static let thumbDrag: CGFloat = 96
-
-    // MARK: - 视图列宽 (跟 SheetMetrics 互补)
-    /// 200pt — sort popover 完整宽度
-    static let popoverMedium: CGFloat = 200
 
     // MARK: - Toolbar 尺寸
     /// 15pt — Photos-style toolbar SF Symbol size.

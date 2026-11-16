@@ -66,7 +66,12 @@ enum Surface {
     // so call sites stay stable while the resolved color follows the system.
     static let favorite = Color(nsColor: .systemYellow)
     static let destructive = Color(nsColor: .systemRed)
-    // 警告色: 回收站 badge / drop target 高亮.
+    /// Error/status tint. Same system source as `destructive`, but kept as a
+    /// separate semantic token so feedback states can diverge from buttons.
+    static let error = Color(nsColor: .systemRed)
+    /// Success/status tint for import results and completion feedback.
+    static let success = Color(nsColor: .systemGreen)
+    // 警告色: 回收站 badge / drop target 高亮 / 待人工处理的问题.
     static let warningOrange = Color(nsColor: .systemOrange)
     /// 评分已点亮色 (rating stars 实心)
     /// favorite 跟 rating 当前值一样, 语义命名便于未来差异化调整.

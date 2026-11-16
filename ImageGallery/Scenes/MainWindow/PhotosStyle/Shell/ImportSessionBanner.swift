@@ -51,7 +51,7 @@ struct ImportSessionBanner: View {
 
     private var resultIcon: some View {
         Image(systemName: report.failedCount == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-            .foregroundStyle(report.failedCount == 0 ? Color.green : Color.orange)
+            .foregroundStyle(report.failedCount == 0 ? Surface.success : Surface.warningOrange)
             .accessibilityHidden(true)
     }
 

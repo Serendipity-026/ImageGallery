@@ -142,7 +142,12 @@ Restoring the native macOS feel is a hard requirement, not a final polish pass:
   Never use `.rounded` or a hardcoded `Font.system(size:)` for text.
 - **Controls** — prefer system controls (`Picker`, `Button`, `ControlGroup`,
   semantic `Color(nsColor: .system*)`). Custom-drawn controls need a concrete
-  capability gap and review.
+  capability gap and review. Do not resurrect hand-rolled popovers that imitate
+  `NSMenu`; a retired implementation had custom CALayer row highlights and a
+  delayed dismiss, and none of it survives in production.
+- **Status colors** — resolve status tints through `Surface.success`,
+  `Surface.error`, `Surface.warningOrange` and friends, not `Color.green`,
+  `Color.red` or `Color.orange`. Fixed palette colors ignore Increase Contrast.
 - **Motion** — every animation goes through `Animations.resolved(_,reduceMotion:)`
   and `contentTransition(.identity)` when `accessibilityReduceMotion` is set.
   No decorative springs, scale bounces or gratuitous transitions.

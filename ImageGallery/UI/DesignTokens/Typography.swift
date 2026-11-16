@@ -44,9 +44,6 @@ enum Typography {
     static let caption2 = Font.caption2
     /// macOS largeTitle 默认 26pt regular — 大标题备用
     static let largeTitle = Font.largeTitle
-    /// 12pt 半档 — 介于 caption (11pt) 跟 body (13pt) 之间.
-    /// 用于 toolbar 进度百分比 / 缩略图 hint / Settings row 描述.
-    static let captionPlus = Font.system(size: 12)
     /// 空状态大图标（详情面板 Empty/MultiSelect 的大号 SF Symbol）
     ///   60pt 是装饰性 icon size, 不响应 Dynamic Type (图标不缩放)
     static let emptyStateIcon = Font.system(size: 60, weight: .light)
@@ -79,9 +76,6 @@ enum Typography {
     ///   - 20pt (title3) + monospacedDigit()——翻页时数字宽度不抖
     ///   - 区别于 immersiveCount (44pt) 的"翻页箭头"图标——这里专用于小一号索引数字
 
-    /// SettingsView 缩略图大小 slider 实时预览图标
-    ///   - 100pt SF Symbol "photo" + scaleEffect 0.3..1.0 模拟缩略图大小
-
     // 装饰性 icon + form title.
     /// Onboarding 3-card 主图标 — 比 emptyStateIcon (60) 略大
     /// Section 顶部装饰 icon (MarqueeHintView / SmartFolderCreateSheet 等)
@@ -100,7 +94,7 @@ enum Typography {
     static let immersiveCount = Font.system(size: 44, weight: .light)
     /// 整页 hero icon (SettingsView 缩略图 slider 实时预览) — 100pt
     ///   - 100pt SF Symbol "photo" + scaleEffect 0.3..1.0 模拟缩略图大小
-    static let thumbnailPreview = Font.system(size: 100, weight: .light)
+    static let thumbnailPreviewIcon = Font.system(size: 100, weight: .light)
     /// 整页 hero icon (Onboarding 3-card 主图标) — 64pt
     ///   - 比 emptyStateIcon (60) 略大
     static let heroIcon = Font.system(size: 64, weight: .light)

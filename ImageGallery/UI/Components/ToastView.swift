@@ -37,11 +37,11 @@ struct ToastView: View {
         var tint: Color {
             switch self {
             case .info: return .accentColor
-            // System semantic colors follow Increase Contrast and appearance
-            // settings; fixed .green/.red/.orange do not.
-            case .success: return Color(nsColor: .systemGreen)
-            case .error: return Color(nsColor: .systemRed)
-            case .warning: return Color(nsColor: .systemOrange)
+            // Surface status tokens resolve to NSColor system semantics, so
+            // they follow Increase Contrast and appearance settings.
+            case .success: return Surface.success
+            case .error: return Surface.error
+            case .warning: return Surface.warningOrange
             // Unknown future values use the neutral accent tint.
             @unknown default: return .accentColor
             }

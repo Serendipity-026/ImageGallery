@@ -288,6 +288,63 @@ class NativeTypographyContractTests(unittest.TestCase):
         self.assertIn(".monospacedDigit()", token)
         self.assertNotIn("Font.system(size", token)
 
+    def test_fixed_size_fonts_are_decorative_icons_only(self) -> None:
+        """Every hardcoded font size must be a named decorative icon token.
+
+        Text must stay on Dynamic-Type-aware semantic fonts; this closes the
+        loophole where a new `Font.system(size:)` text token could slip in
+        under the "native design language" convention.
+        """
+        allowed_suffixes = ("Icon", "IconLarge", "Count", "Chevron")
+        for filename in ("Typography.swift", "Typography+ChromeOverlay.swift"):
+            source = self.typography_source(filename)
+            for token_name in re.findall(
+                r"static let (\w+)\s*=\s*Font\.system\(size:", source
+            ):
+                with self.subTest(filename=filename, token=token_name):
+                    self.assertTrue(
+                        token_name.endswith(allowed_suffixes),
+                        f"{token_name} uses a fixed size but is not an icon token",
+                    )
+
+
+class NativeSurfaceContractTests(unittest.TestCase):
+    """Guard the macOS-native surface rules that are easy to regress."""
+
+    production_root = REPO_ROOT / "ImageGallery"
+
+    def production_sources(self) -> list[Path]:
+        return sorted(self.production_root.rglob("*.swift"))
+
+    def test_status_colors_come_from_semantic_surface_tokens(self) -> None:
+        fixed_color = re.compile(r"\bColor\.(green|red|orange)\b")
+        offenders = [
+            str(path.relative_to(REPO_ROOT))
+            for path in self.production_sources()
+            if fixed_color.search(path.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(offenders, [], "status tints must use Surface tokens")
+
+    def test_no_hand_rolled_option_list_popover(self) -> None:
+        """AppKit popovers that imitate NSMenu were retired in favor of system menus."""
+        retired_symbols = (
+            "OptionListPopoverController",
+            "PopoverItemFactory",
+            "PopoverChrome",
+            "OptionListItem",
+            "PopoverStyle",
+            "ClosureButton",
+        )
+        offenders: list[str] = []
+        for path in sorted(REPO_ROOT.rglob("*.swift")):
+            if "build" in path.parts or ".workbuddy" in path.parts:
+                continue
+            source = path.read_text(encoding="utf-8")
+            for symbol in retired_symbols:
+                if symbol in source:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}: {symbol}")
+        self.assertEqual(offenders, [], "retired custom popover must stay removed")
+
 
 if __name__ == "__main__":
     unittest.main()

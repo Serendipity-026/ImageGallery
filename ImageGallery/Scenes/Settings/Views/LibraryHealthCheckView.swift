@@ -121,7 +121,7 @@ struct LibraryHealthCheckView: View {
                 List(report.issues) { issue in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: issue.kind.isRepairable ? "wrench.and.screwdriver" : "exclamationmark.triangle")
-                            .foregroundStyle(issue.kind.isRepairable ? Color.secondary : Color.orange)
+                            .foregroundStyle(issue.kind.isRepairable ? Color.secondary : Surface.warningOrange)
                             .frame(width: 18)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(Copy.libraryHealthIssueTitle(issue.kind))
