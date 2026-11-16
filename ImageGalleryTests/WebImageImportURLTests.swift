@@ -20,6 +20,26 @@ struct WebImageImportURLTests {
 
         #expect(request.imageURL.absoluteString == imageURL)
         #expect(request.sourcePageURL?.absoluteString == pageURL)
+        #expect(request.batchID == nil)
+    }
+
+    @Test func acceptsBatchIDForOnePickerSession() throws {
+        let batchID = "3F2504E0-4F89-11D3-9A0C-0305E82C3301"
+        let requestURL = try #require(URL(
+            string: "imagegallery://web-import?imageURL=https://images.example.com/p.jpg&batchId=\(batchID)"
+        ))
+
+        let request = try #require(AppDelegate.webImageImportRequest(from: requestURL))
+
+        #expect(request.batchID == batchID)
+    }
+
+    @Test func rejectsMalformedBatchID() throws {
+        let malformed = try #require(URL(
+            string: "imagegallery://web-import?imageURL=https://images.example.com/p.jpg&batchId=not-a-uuid"
+        ))
+
+        #expect(AppDelegate.webImageImportRequest(from: malformed) == nil)
     }
 
     @Test func rejectsUnrelatedOrInsecureWebImportURLs() throws {

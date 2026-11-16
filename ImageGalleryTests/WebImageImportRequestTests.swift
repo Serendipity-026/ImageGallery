@@ -12,6 +12,21 @@ struct WebImageImportRequestTests {
         #expect(request.imageURL == imageURL)
         #expect(request.sourcePageURL == pageURL)
         #expect(request.suggestedFilename == "photo.jpg")
+        #expect(request.batchID == nil)
+    }
+
+    @Test func acceptsValidBatchIDAndGroupsRequests() throws {
+        let batchID = "3F2504E0-4F89-11D3-9A0C-0305E82C3301"
+        let firstURL = try #require(URL(string: "https://images.example.com/a.jpg"))
+        let secondURL = try #require(URL(string: "https://images.example.com/b.jpg"))
+        let first = try #require(WebImageImportRequest(imageURL: firstURL, batchID: batchID))
+        let second = try #require(WebImageImportRequest(imageURL: secondURL, batchID: batchID))
+
+        let batch = WebImageImportBatch(requests: [first, second])
+
+        #expect(batch.requests.count == 2)
+        #expect(batch.requests.allSatisfy { $0.batchID == batchID })
+        #expect(WebImageImportRequest(imageURL: firstURL, batchID: "bad-id") == nil)
     }
 
     @Test func rejectsNonSecureOrHostlessURLs() throws {

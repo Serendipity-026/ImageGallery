@@ -58,7 +58,7 @@ struct ImageGalleryApp: App {
 
     @State var showShortcutsSheet = false
     @State var startupRestoreReport: LibraryRestoreCoordinator.StartupReport?
-    @State var pendingWebImportRequest: WebImageImportRequest?
+    @State var pendingWebImportBatch: WebImageImportBatch?
 
     init() {
         let startup = ImageGalleryStartupCoordinator.prepare()

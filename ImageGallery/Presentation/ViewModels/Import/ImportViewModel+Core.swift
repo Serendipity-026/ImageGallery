@@ -201,6 +201,92 @@ extension ImportViewModel {
         }
     }
 
+    /// Imports one user-confirmed batch in a single operation. Every request
+    /// still goes through the same download and validation boundary; the batch
+    /// only shares one confirmation and one import task.
+    func importWebImages(_ requests: [WebImageImportRequest]) {
+        guard !requests.isEmpty else { return }
+        guard requests.count > 1 else {
+            importWebImage(requests[0])
+            return
+        }
+
+        beginImportSession(for: requests.map(\.imageURL))
+        importProgress = ImportProgress(
+            current: 0,
+            total: requests.count,
+            isImporting: true,
+            currentFilename: requests[0].suggestedFilename
+        )
+        replaceImportTask { [weak self] operationID in
+            guard let self else { return }
+            var downloaded: [URL] = []
+            downloaded.reserveCapacity(requests.count)
+
+            for request in requests {
+                guard self.isCurrentImportOperation(operationID) else {
+                    WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+                    return
+                }
+                guard !Task.isCancelled else {
+                    WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+                    self.finishCancelledImport(operationID: operationID)
+                    return
+                }
+
+                self.importProgress = ImportProgress(
+                    current: downloaded.count + 1,
+                    total: requests.count,
+                    isImporting: true,
+                    currentFilename: request.suggestedFilename
+                )
+                let localURL: URL
+                do {
+                    localURL = try await WebImageDownloadService.download(request)
+                } catch is CancellationError {
+                    WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+                    self.finishCancelledImport(operationID: operationID)
+                    return
+                } catch {
+                    // URLSession cancellation can arrive as URLError rather
+                    // than CancellationError, often after a replacement
+                    // session has begun. Only the owning operation may clear
+                    // shared UI/temp state; a stale task must not erase the
+                    // progress or files belonging to its replacement.
+                    WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+                    guard self.isCurrentImportOperation(operationID) else { return }
+                    if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                        self.finishCancelledImport(operationID: operationID)
+                        return
+                    }
+                    self.importProgress = nil
+                    self.clearImportSessionContext()
+                    self.dependencies.feedback.presentError(
+                        GalleryError.importFailed(filename: request.suggestedFilename)
+                    )
+                    return
+                }
+                downloaded.append(localURL)
+            }
+
+            guard self.isCurrentImportOperation(operationID) else {
+                WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+                return
+            }
+            self.importSessionSourceURLs = downloaded
+            guard let modelContext = self.dependencies.context.modelContext() else {
+                WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+                self.finishImportForMissingContext(operationID: operationID)
+                return
+            }
+            await self.runDuplicateCheckAndImport(
+                modelContext: modelContext,
+                urls: downloaded,
+                operationID: operationID
+            )
+        }
+    }
+
     /// Performs duplicate check and either opens the duplicate dialog or imports directly.
     private func runDuplicateCheckAndImport(
         modelContext: ModelContext,

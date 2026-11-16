@@ -22404,6 +22404,14 @@
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "下載並匯入" } }
       }
     },
+    "webImportBatchConfirmMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ images from %@ are requesting to be saved to your library. Downloading starts only after you confirm." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@ 张来自 %@ 的图片请求保存到图库。确认后才会开始下载。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "%@ 張來自 %@ 的圖片請求儲存到圖庫。確認後才會開始下載。" } }
+      }
+    },
     "libraryHealthRepairConfirmTitle" : {
       "extractionState" : "manual",
       "localizations" : {

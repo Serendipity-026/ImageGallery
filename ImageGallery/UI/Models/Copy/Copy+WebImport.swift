@@ -16,6 +16,10 @@ extension Copy {
         localized: "webImportConfirmMessage",
         defaultValue: "来自 %@ 的图片请求保存到图库。确认后才会开始下载。"
     )
+    static let webImportBatchConfirmMessage = String(
+        localized: "webImportBatchConfirmMessage",
+        defaultValue: "%@ 张来自 %@ 的图片请求保存到图库。确认后才会开始下载。"
+    )
     static let webImportConfirmAction = String(
         localized: "webImportConfirmAction",
         defaultValue: "下载并导入"

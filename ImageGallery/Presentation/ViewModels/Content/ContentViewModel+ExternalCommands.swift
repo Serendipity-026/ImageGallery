@@ -23,8 +23,8 @@ extension ContentViewModel {
             guard !urls.isEmpty else { return }
             importVM.runImportWithDuplicateCheck(urls: urls)
 
-        case .importWebImage(let request):
-            importVM.importWebImage(request)
+        case .importWebImages(let requests):
+            importVM.importWebImages(requests)
 
         case .search(let query):
             grid.setSearchTextImmediately(query)

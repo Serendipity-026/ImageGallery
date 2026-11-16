@@ -32,8 +32,8 @@ extension ImageGalleryApp {
                     AppDelegate.handleOpenURL(url)
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .pendingWebImageImport)) { notification in
-                    guard let request = notification.object as? WebImageImportRequest else { return }
-                    pendingWebImportRequest = request
+                    guard let batch = notification.object as? WebImageImportBatch else { return }
+                    pendingWebImportBatch = batch
                 }
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
@@ -60,22 +60,29 @@ extension ImageGalleryApp {
                 .alert(
                     Copy.webImportConfirmTitle,
                     isPresented: Binding(
-                        get: { pendingWebImportRequest != nil },
-                        set: { if !$0 { pendingWebImportRequest = nil } }
+                        get: { pendingWebImportBatch != nil },
+                        set: { if !$0 { pendingWebImportBatch = nil } }
                     )
                 ) {
                     Button(Copy.webImportConfirmAction) {
-                        if let request = pendingWebImportRequest {
-                            pendingWebImportRequest = nil
-                            ExternalCommandBridge.post(.importWebImage(request))
-                        }
+                        guard let batch = pendingWebImportBatch else { return }
+                        pendingWebImportBatch = nil
+                        ExternalCommandBridge.post(.importWebImages(batch.requests))
                     }
                     Button(Copy.cancel, role: .cancel) {
-                        pendingWebImportRequest = nil
+                        pendingWebImportBatch = nil
                     }
                 } message: {
-                    if let request = pendingWebImportRequest {
-                        Text(String(format: Copy.webImportConfirmMessage, request.sourceHost))
+                    if let batch = pendingWebImportBatch {
+                        if batch.requests.count == 1 {
+                            Text(String(format: Copy.webImportConfirmMessage, batch.sourceHost))
+                        } else {
+                            Text(String(
+                                format: Copy.webImportBatchConfirmMessage,
+                                String(batch.requests.count),
+                                batch.sourceHost
+                            ))
+                        }
                     }
                 }
                 .appPresentationEnvironment(settings: sharedSettings, launchLanguage: launchLanguage)

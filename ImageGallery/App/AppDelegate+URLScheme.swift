@@ -8,10 +8,53 @@ import AppKit
 import os
 
 extension Notification.Name {
-    /// A web-import request that is waiting for explicit user confirmation.
+    /// A batch of web-import requests waiting for one explicit confirmation.
+    /// The notification object is a `WebImageImportBatch`.
     static let pendingWebImageImport = Notification.Name(
         "com.iridescent.ImageGallery.pendingWebImageImport"
     )
+}
+
+/// Coalesces the individual URLs delivered by one picker session into a single
+/// confirmation. Requests without a batch ID keep the original immediate
+/// right-click behavior; nothing here starts a download or writes to the library.
+@MainActor
+final class PendingWebImportCoordinator {
+    static let shared = PendingWebImportCoordinator()
+
+    private static let maximumBatchSize = 20
+    private static let coalescingNanoseconds: UInt64 = 300_000_000
+
+    private var groups: [String: [WebImageImportRequest]] = [:]
+    private var flushTasks: [String: Task<Void, Never>] = [:]
+
+    func enqueue(_ request: WebImageImportRequest) {
+        guard let batchID = request.batchID else {
+            publish(WebImageImportBatch(requests: [request]))
+            return
+        }
+
+        var group = groups[batchID] ?? []
+        guard group.count < Self.maximumBatchSize else { return }
+        group.append(request)
+        groups[batchID] = group
+        flushTasks[batchID]?.cancel()
+        flushTasks[batchID] = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: Self.coalescingNanoseconds)
+            guard !Task.isCancelled else { return }
+            self?.flush(batchID: batchID)
+        }
+    }
+
+    private func flush(batchID: String) {
+        flushTasks[batchID] = nil
+        guard let requests = groups.removeValue(forKey: batchID), !requests.isEmpty else { return }
+        publish(WebImageImportBatch(requests: requests))
+    }
+
+    private func publish(_ batch: WebImageImportBatch) {
+        NotificationCenter.default.post(name: .pendingWebImageImport, object: batch)
+    }
 }
 
 extension AppDelegate {
@@ -27,7 +70,7 @@ extension AppDelegate {
         } else if let request = webImageImportRequest(from: url) {
             // Any local process can open this URL scheme. Never start a
             // download or write to the library without explicit confirmation.
-            NotificationCenter.default.post(name: .pendingWebImageImport, object: request)
+            PendingWebImportCoordinator.shared.enqueue(request)
         }
     }
 
@@ -39,7 +82,7 @@ extension AppDelegate {
               !queryItems.isEmpty else { return nil }
 
         // Reject unknown keys, duplicate keys and oversized values.
-        let allowedKeys: Set<String> = ["imageURL", "pageURL"]
+        let allowedKeys: Set<String> = ["imageURL", "pageURL", "batchId"]
         var values: [String: String] = [:]
         for item in queryItems {
             guard allowedKeys.contains(item.name),
@@ -52,6 +95,10 @@ extension AppDelegate {
         guard let imageURLString = values["imageURL"],
               let imageURL = URL(string: imageURLString) else { return nil }
         let pageURL = values["pageURL"].flatMap(URL.init(string:))
-        return WebImageImportRequest(imageURL: imageURL, sourcePageURL: pageURL)
+        return WebImageImportRequest(
+            imageURL: imageURL,
+            sourcePageURL: pageURL,
+            batchID: values["batchId"]
+        )
     }
 }
