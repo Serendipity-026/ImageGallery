@@ -76,16 +76,20 @@ struct GridViewModelDirectionalMoveTests {
         model.grid.moveSelection(.up)     // already at the first row
         #expect(model.grid.selection.selectedPhotoID == visible[0].id)
 
+        // 6 张 4 列：0 → +4 落到 4，再 +4 越过末尾，夹到最后一项而不是回卷
         for _ in 0..<10 { model.grid.moveSelection(.down) }
         #expect(model.grid.selection.selectedPhotoID == visible[visible.count - 1].id)
 
+        // 水平方向是逐项的 ±1，没有"到行首就换行"的特殊规则
         model.grid.moveSelection(.left)
         #expect(model.grid.selection.selectedPhotoID == visible[visible.count - 2].id)
+        model.grid.moveSelection(.left)
+        #expect(model.grid.selection.selectedPhotoID == visible[visible.count - 3].id)
 
-        // At the first column the move clamps instead of wrapping onto the
-        // previous row's last item.
+        // 垂直越界夹到首行，随后继续左移夹在 0——都不会回卷到末尾
+        model.grid.moveSelection(.up)
         model.grid.moveSelection(.left)
-        #expect(model.grid.selection.selectedPhotoID == visible[visible.count - 2].id)
+        #expect(model.grid.selection.selectedPhotoID == visible[0].id)
     }
 
     @Test func singleColumnLayoutDegradesToSequentialSteps() {

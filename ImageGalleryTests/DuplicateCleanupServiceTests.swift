@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftData
 import Testing
@@ -37,10 +38,32 @@ struct DuplicateCleanupServiceTests {
         return url
     }
 
-    /// Materializes one real file per photo and returns the content hash that
-    /// cleanup recomputes. The service verifies provenance against the bytes
-    /// on disk before recycling anything, so a literal placeholder hash can
-    /// never match and would fail long before the injected seam is reached.
+    /// Smallest payload that still passes the import content boundary.
+    private func makeStubJPEG() throws -> Data {
+        let bitmap = try #require(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: 8,
+                pixelsHigh: 8,
+                bitsPerSample: 8,
+                samplesPerPixel: 3,
+                hasAlpha: false,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            )
+        )
+        return try #require(
+            bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.8])
+        )
+    }
+
+    /// Materializes one real image file per photo and returns the content hash
+    /// that cleanup recomputes. The service verifies provenance against the
+    /// bytes on disk before recycling anything: `PhotoFileIdentity.read` runs
+    /// `ImageContentValidator`, which rejects a blob no decoder can read, so a
+    /// placeholder payload never reaches the recycle step at all.
     private func makeDuplicatePair(
         in root: URL,
         keeperName: String,
@@ -48,7 +71,7 @@ struct DuplicateCleanupServiceTests {
         keeperRating: Int = 0,
         donorRating: Int = 0
     ) throws -> (keeper: Photo, donor: Photo, hash: String) {
-        let content = Data([0x01, 0x02, 0x03, 0x04])
+        let content = try makeStubJPEG()
         let keeperURL = root.appendingPathComponent(keeperName)
         let donorURL = root.appendingPathComponent(donorName)
         try content.write(to: keeperURL)

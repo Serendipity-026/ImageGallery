@@ -198,6 +198,7 @@ enum AppRuntimeEnvironment {
 
         Logger.app.info("接受隔离存储配置: \(isolatedConfigurationSummary(), privacy: .public)")
 
+        purgeStaleUITestRoots()
         do {
             try FileManager.default.createDirectory(
                 at: storageRoot,
@@ -211,6 +212,30 @@ enum AppRuntimeEnvironment {
             isPerformanceFixtureLaunch() ? "ImageGalleryPerformance" : "ImageGalleryUITests",
             url: persistentStoreURL()
         )
+    }
+
+    /// A UI-test run leaves one UUID root behind per test, and the sandboxed
+    /// runner cannot delete them: only this app can write under its own
+    /// Application Support. A full matrix creates dozens of them, so isolate
+    /// launches prune stale siblings here. The two-hour floor is far longer
+    /// than any single run, so a concurrent run is never touched.
+    nonisolated static func purgeStaleUITestRoots(olderThan age: TimeInterval = 2 * 60 * 60) {
+        guard isUITesting(), let root = validTestStorageRoot() else { return }
+        let parent = root.deletingLastPathComponent()
+        let cutoff = Date().addingTimeInterval(-age)
+        guard let children = try? FileManager.default.contentsOfDirectory(
+            at: parent,
+            includingPropertiesForKeys: [.contentModificationDateKey]
+        ) else { return }
+        for child in children {
+            guard child.lastPathComponent != root.lastPathComponent,
+                  UUID(uuidString: child.lastPathComponent) != nil,
+                  let modified = try? child
+                      .resourceValues(forKeys: [.contentModificationDateKey])
+                      .contentModificationDate,
+                  modified < cutoff else { continue }
+            try? FileManager.default.removeItem(at: child)
+        }
     }
 
     nonisolated static func isolatedConfigurationSummary() -> String {
@@ -340,10 +365,17 @@ enum AppRuntimeEnvironment {
             in: .userDomainMask
         ).first
         let bundleID = Bundle.main.bundleIdentifier ?? "com.iridescent.ImageGallery"
+        // `homeDirectoryForCurrentUser` resolves inside the container for a
+        // sandboxed build and to the real home otherwise, so this base stays
+        // inside the app's own home in both postures. The UI-test runner
+        // derives its path from the same rule and never needs to create one:
+        // only the app can write under its own Application Support.
+        let explicitUserSupport = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support", isDirectory: true)
         let explicitContainerSupport = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Containers/\(bundleID)/Data/Library/Application Support", isDirectory: true)
 
-        var supportDirectories = [explicitContainerSupport]
+        var supportDirectories = [explicitUserSupport, explicitContainerSupport]
         if let applicationSupport {
             supportDirectories.append(applicationSupport)
         }

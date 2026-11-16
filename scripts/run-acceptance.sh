@@ -244,6 +244,9 @@ done
 printf '结果: %s（%s）\n' "$VERDICT" "$RUN_ID"
 
 if [ -n "$REPORT" ]; then
+  # --report 常被指到 docs/evidence/，该目录可能还不存在；先建出来，
+  # 否则重定向失败会让"结论已写入"变成一句谎话。
+  mkdir -p "$(dirname "$REPORT")" || { printf '无法创建报告目录: %s\n' "$(dirname "$REPORT")" >&2; exit 1; }
   {
     printf '# 验收结论 %s\n\n' "$RUN_ID"
     printf '| 结果 | Stage | 耗时 | 备注 |\n|---|---|---|---|\n'

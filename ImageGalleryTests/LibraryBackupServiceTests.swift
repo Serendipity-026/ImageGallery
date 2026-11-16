@@ -17,7 +17,6 @@ struct LibraryBackupServiceTests {
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root.appendingPathComponent("Photos", isDirectory: true), withIntermediateDirectories: true)
         try createEmptyPersistentStore(at: root)
-        let storeData = try Data(contentsOf: root.appendingPathComponent("ImageGallery.store"))
         try Data([0, 1, 2, 3, 4]).write(to: root.appendingPathComponent("Photos/original.jpg"))
         try Data("settings".utf8).write(to: root.appendingPathComponent("LibrarySettings.plist"))
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
@@ -42,7 +41,15 @@ struct LibraryBackupServiceTests {
             }
         )
 
-        #expect(try Data(contentsOf: root.appendingPathComponent("ImageGallery.store")) == storeData)
+        // createBackup captures the store through SQLite's online backup API,
+        // so the package holds a semantically identical database with its own
+        // page layout — never a byte copy of the live store. Assert the
+        // contract restore actually promises: the installed store opens on
+        // the expected schema and its entities are readable.
+        try LibraryRestoreStoreValidator.validate(
+            root: root,
+            databaseFilename: "ImageGallery.store"
+        )
         #expect(try Data(contentsOf: root.appendingPathComponent("Photos/original.jpg")) == Data([0, 1, 2, 3, 4]))
         #expect(try Data(contentsOf: root.appendingPathComponent("LibrarySettings.plist")) == Data("settings".utf8))
     }

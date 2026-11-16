@@ -44,40 +44,20 @@ final class PerformanceBaselineTests: XCTestCase {
     }
 
     private func makeUITestRoot() -> URL {
-        // Same contract as BaseUITestCase: the app only accepts a root under
-        // the Application Support it actually uses, which differs between a
-        // sandboxed build (container) and an unsandboxed ad-hoc Debug build
-        // (real user home). Probe both and keep the first creatable one.
-        let runnerHome = FileManager.default.homeDirectoryForCurrentUser
-        let runnerHomePath = runnerHome.standardizedFileURL.path
-        let userHome: URL
-        if let containerRange = runnerHomePath.range(of: "/Library/Containers/") {
-            userHome = URL(
-                fileURLWithPath: String(runnerHomePath[..<containerRange.lowerBound]),
-                isDirectory: true
-            )
+        // Same contract as BaseUITestCase: the runner cannot create anything
+        // outside its own sandbox container, so it only mints the UUID and
+        // the target app creates the directory under its own Application
+        // Support.
+        let runnerHome = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        let userHomePath: String
+        if let containerRange = runnerHome.range(of: "/Library/Containers/") {
+            userHomePath = String(runnerHome[..<containerRange.lowerBound])
         } else {
-            userHome = runnerHome
+            userHomePath = runnerHome
         }
-
-        let candidates = [
-            userHome.appendingPathComponent(
-                "Library/Application Support/ImageGallery/UITestRuns",
-                isDirectory: true
-            ),
-            userHome
-                .appendingPathComponent("Library/Containers/com.iridescent.ImageGallery/Data", isDirectory: true)
-                .appendingPathComponent("Library/Application Support/ImageGallery/UITestRuns", isDirectory: true),
-        ]
-
-        for base in candidates {
-            let root = base.appendingPathComponent(UUID().uuidString, isDirectory: true)
-            if (try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)) != nil {
-                return root
-            }
-        }
-        XCTFail("无法创建性能基线的隔离目录")
-        return candidates[0].appendingPathComponent(UUID().uuidString, isDirectory: true)
+        return URL(fileURLWithPath: userHomePath, isDirectory: true)
+            .appendingPathComponent("Library/Application Support/ImageGallery/UITestRuns", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
 
     func testColdLaunchBaseline() {

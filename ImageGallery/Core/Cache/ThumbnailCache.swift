@@ -42,12 +42,24 @@ nonisolated final class ThumbnailCache: @unchecked Sendable {
     // key 用 Int 不用 CGFloat，和 makeKey 端保持一致。
     private let sizeIndexLock = OSAllocatedUnfairLock<[URL: Set<Int>]>(initialState: [:])
 
-    private let memoryPressureSource: DispatchSourceMemoryPressure
+    private let memoryPressureSource: DispatchSourceMemoryPressure?
 
-    private init() {
-        cache.totalCostLimit = 400 * 1024 * 1024
+    /// `shared` is the app-wide cache. Tests build their own instance with
+    /// `observesMemoryPressure: false`: the singleton is process-global, so a
+    /// parallel suite could otherwise evict entries between a `set` and the
+    /// assertion that reads them back.
+    init(
+        totalCostLimit: Int = 400 * 1024 * 1024,
+        countLimit: Int = 1500,
+        observesMemoryPressure: Bool = true
+    ) {
+        cache.totalCostLimit = totalCostLimit
         // countLimit 防止大图库多尺寸缓存产生过多 entry。
-        cache.countLimit = 1500
+        cache.countLimit = countLimit
+        guard observesMemoryPressure else {
+            memoryPressureSource = nil
+            return
+        }
         let source = DispatchSource.makeMemoryPressureSource(
             eventMask: [.warning, .critical],
             queue: .global(qos: .utility)

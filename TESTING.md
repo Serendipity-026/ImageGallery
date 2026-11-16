@@ -103,9 +103,21 @@ URL: file:///Users/<user>/Library/Application Support/default.store
 | `hung before establishing connection`（约 6 分钟后） | 测试会话容器创建被拒，runner 一直等握手 | 检查 `~/Library/Daemon Containers` 是否可写；沙盒化的终端/自动化环境（包括 Agent 会话）里必然失败，换普通终端 |
 | `exited with code 0 before establishing connection` | 宿主 app 启动后立刻退出 | 直接运行 `.app/Contents/MacOS/ImageGallery` 看 stderr，先排除 §1.1 的签名与 store 问题 |
 | 结果包 `total=0` | 没有测试记录，runner 未执行 | `scripts/summarize-xcresult.py` 会报 `EMPTY`，按上两行排查 |
+| `目标应用未进入前台（state=…）` | 隔离根未被 app 接受，app 回落到开发者真实图库并因旧 store 退出 | 见 §1.3：runner 只发 UUID，目录由 app 创建 |
 | 编译期 `external macro implementation type 'ObservationMacros...' could not be found` | 宏插件服务器被沙盒拒绝 | 加 `--disable-swift-sandbox`（等价于 `OTHER_SWIFT_FLAGS=-disable-sandbox`），普通终端不要开 |
 
 任何一项失败都用 `--keep` 重跑一次保留现场，再按 §3 与 §7 做定向复跑与归因；不要用“重跑一次就绿”收尾。
+
+## 1.3 UI 测试隔离根的创建权
+
+`ImageGalleryUITests-Runner.app` 自身跑在 `com.iridescent.ImageGalleryUITests.xctrunner` 沙盒里，**它在 app 的容器和真实用户目录下都建不了目录**（`EPERM`）。因此：
+
+- runner 只负责生成 UUID 并把它作为 `-uitest-storage-root` 传进去；
+- 目录由目标 app 在 `AppRuntimeEnvironment.modelConfiguration()` 里创建，位置固定为 `<自己可见的 Application Support>/ImageGallery/UITestRuns/<UUID>`；
+- app 侧 `validTestStorageRoot()` 只接受上述两种基址（真实家目录 / 自己的容器）下的 UUID 子目录，其他路径一律拒绝，所以 Debug 启动参数无法把图库重定向到别处；
+- 每次跑完会留下一个 UUID 根，runner 删不掉，因此 app 在隔离启动时清理 **2 小时前** 的兄弟目录（`purgeStaleUITestRoots`），并发运行不会被误删。
+
+早期实现让 runner 自己 `mkdir`，一旦 Debug 去掉 App Sandbox，这一步就必然失败，表现为每个用例空等 60 秒后报 `has not loaded accessibility`。
 
 ## 2. 分层
 

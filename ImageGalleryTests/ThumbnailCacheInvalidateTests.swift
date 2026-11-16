@@ -28,7 +28,7 @@ struct ThumbnailCacheInvalidateTests {
     }
 
     @Test func invalidateClearsSingleSize() {
-        let cache = ThumbnailCache.shared
+        let cache = ThumbnailCache(observesMemoryPressure: false)
         let url = URL(fileURLWithPath: "/tmp/test_invalidate_single_\(UUID().uuidString).jpg")
         let size: CGFloat = 200
 
@@ -42,7 +42,7 @@ struct ThumbnailCacheInvalidateTests {
     @Test func invalidateClearsAllDynamicSizes() {
         // 2026-07-05 (bug fix): 模拟实际 cell/hover/warmup 用的动态 size
         //   之前 hardcoded list 漏掉这些 size, invalidate 后还能 get 到
-        let cache = ThumbnailCache.shared
+        let cache = ThumbnailCache(observesMemoryPressure: false)
         let url = URL(fileURLWithPath: "/tmp/test_invalidate_dynamic_\(UUID().uuidString).jpg")
         let dynamicSizes: [CGFloat] = [
             80, 100, 400,                      // small section thumbnail / List / Timeline
@@ -71,7 +71,7 @@ struct ThumbnailCacheInvalidateTests {
     }
 
     @Test func invalidateUnsetURLIsNoop() {
-        let cache = ThumbnailCache.shared
+        let cache = ThumbnailCache(observesMemoryPressure: false)
         let url = URL(fileURLWithPath: "/tmp/test_invalidate_unset_\(UUID().uuidString).jpg")
         // 没 set 过, invalidate 应 0 crash 0 副作用
         cache.invalidate(url: url)
@@ -81,7 +81,7 @@ struct ThumbnailCacheInvalidateTests {
     @Test func invalidateThenSetWorks() {
         // 索引不能残留旧 size, 否则 set 同样 url 同样 size 时索引 Set 不变
         // (实质上是幂等, 测的是 invalidate 清索引 + set 重建索引的循环)
-        let cache = ThumbnailCache.shared
+        let cache = ThumbnailCache(observesMemoryPressure: false)
         let url = URL(fileURLWithPath: "/tmp/test_invalidate_then_set_\(UUID().uuidString).jpg")
         let size: CGFloat = 256
 
@@ -95,7 +95,7 @@ struct ThumbnailCacheInvalidateTests {
 
     @Test func invalidateOnlyAffectsTargetURL() {
         // invalidate 1 个 url 不应影响其他 url 的缓存
-        let cache = ThumbnailCache.shared
+        let cache = ThumbnailCache(observesMemoryPressure: false)
         let targetURL = URL(fileURLWithPath: "/tmp/test_target_\(UUID().uuidString).jpg")
         let otherURL = URL(fileURLWithPath: "/tmp/test_other_\(UUID().uuidString).jpg")
         let size: CGFloat = 200

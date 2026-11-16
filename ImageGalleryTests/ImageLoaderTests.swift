@@ -18,17 +18,17 @@ struct ImageLoaderTests {
     @Test func thumbnailCacheKeyIncludesPixelSize() {
         // V5.17: 验证不同 maxPixelSize 生成不同 cache key
         // 600px 旧 entry 与 1200px 新 entry 共存不冲突
-        // V6.14.7: 用 UUID 唯一 URL — ThumbnailCache.shared 是 singleton, 并行 test 共享
-        //   之前固定 "/tmp/test_image.jpg" 跟 thumbnailCacheKeyIncludesURL 撞, flaky fail
+        // 每个 test 建自己的实例：shared 是进程级单例，并行 suite 的
+        // eviction 会在 set 与断言之间把条目挤掉（已实际发生过）。
+        let cache = ThumbnailCache(observesMemoryPressure: false)
         let url = URL(fileURLWithPath: "/tmp/cache_key_\(UUID().uuidString).jpg")
-        let _ = ThumbnailCache.shared  // 确保 init 触发
 
         // 通过 ImageLoader 间接验 key（不能直接调 private makeKey）
         // 改用 set/get 一张临时图片，验不同 maxPixelSize 独立缓存
         let img1 = NSImage(size: NSSize(width: 10, height: 10))
-        ThumbnailCache.shared.set(img1, url: url, maxPixelSize: 600)
-        let cached1 = ThumbnailCache.shared.get(url: url, maxPixelSize: 600)
-        let cached2 = ThumbnailCache.shared.get(url: url, maxPixelSize: 1200)
+        cache.set(img1, url: url, maxPixelSize: 600)
+        let cached1 = cache.get(url: url, maxPixelSize: 600)
+        let cached2 = cache.get(url: url, maxPixelSize: 1200)
 
         // 600px key 命中
         #expect(cached1 != nil, "600px cache 应命中")
@@ -36,25 +36,25 @@ struct ImageLoaderTests {
         #expect(cached2 == nil, "1200px cache 独立——不应命中 600px entry")
 
         // 清缓存防污染
-        ThumbnailCache.shared.set(NSImage(size: .zero), url: url, maxPixelSize: 1200)
+        cache.set(NSImage(size: .zero), url: url, maxPixelSize: 1200)
     }
 
     @Test func thumbnailCacheKeyIncludesURL() {
-        // V5.17: 不同 URL 独立缓存
-        // V6.14.7: 用 UUID 唯一 URL 防并行 test 污染
+        // V5.17: 不同 URL 独立缓存；实例隔离同 thumbnailCacheKeyIncludesPixelSize
+        let cache = ThumbnailCache(observesMemoryPressure: false)
         let url1 = URL(fileURLWithPath: "/tmp/cache_test_\(UUID().uuidString)_a.jpg")
         let url2 = URL(fileURLWithPath: "/tmp/cache_test_\(UUID().uuidString)_b.jpg")
         let imgA = NSImage(size: NSSize(width: 10, height: 10))
-        ThumbnailCache.shared.set(imgA, url: url1, maxPixelSize: 600)
+        cache.set(imgA, url: url1, maxPixelSize: 600)
 
-        let cachedA = ThumbnailCache.shared.get(url: url1, maxPixelSize: 600)
-        let cachedB = ThumbnailCache.shared.get(url: url2, maxPixelSize: 600)
+        let cachedA = cache.get(url: url1, maxPixelSize: 600)
+        let cachedB = cache.get(url: url2, maxPixelSize: 600)
 
         #expect(cachedA != nil, "url1 缓存应命中")
         #expect(cachedB == nil, "url2 独立 key——不应命中 url1 缓存")
 
         // 清缓存
-        ThumbnailCache.shared.set(NSImage(size: .zero), url: url1, maxPixelSize: 600)
+        cache.set(NSImage(size: .zero), url: url1, maxPixelSize: 600)
     }
 
     // MARK: - ImageLoader 错误处理

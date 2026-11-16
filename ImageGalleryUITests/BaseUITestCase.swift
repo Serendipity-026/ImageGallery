@@ -57,6 +57,11 @@ class BaseUITestCase: XCTestCase {
             XCTAssertTrue(app.launchArguments.contains("-uitest-import-data"), "UI 测试 fixture 参数应已写入启动配置")
         }
         app.launch()
+        // A rejected isolation root makes the app fall back to the developer's
+        // library, where a stale store aborts startup. Report that here with
+        // the root that was handed over, instead of letting the first element
+        // query spin until the accessibility timeout and read like a hang.
+        waitForForegroundLaunch()
     }
 
     override func tearDown() {
@@ -70,50 +75,39 @@ class BaseUITestCase: XCTestCase {
 
     // MARK: - Helpers
 
+    private func waitForForegroundLaunch() {
+        let deadline = Date().addingTimeInterval(30)
+        while app.state != .runningForeground, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTAssertTrue(
+            app.state == .runningForeground,
+            "目标应用未进入前台（state=\(app.state.rawValue)）；隔离根 \(uiTestRoot.path) 可能未被接受"
+        )
+    }
+
     private func makeUITestRoot() -> URL {
-        // The runner itself can be sandboxed under
-        // `com.iridescent.ImageGalleryUITests.xctrunner`, so its home is not
-        // necessarily the target app's home. Xcode can also run the runner
-        // with the regular user home, so derive the user home from either
-        // form instead of assuming a fixed number of path components.
+        // Only the target app can create directories under its own
+        // Application Support: this runner is sandboxed in
+        // `com.iridescent.ImageGalleryUITests.xctrunner`, so every mkdir it
+        // attempts against either the app's container or the real user home
+        // fails with EPERM. Mint the UUID here and let the app create it —
+        // AppRuntimeEnvironment already does that in modelConfiguration().
         //
-        // Which base the target app accepts depends on whether that build is
-        // sandboxed: a sandboxed app reads Application Support inside its
-        // container, an unsandboxed ad-hoc Debug build reads the real user
-        // home. Probe both and keep the first one this runner can create. A
-        // root the app cannot create makes it fall back to the developer's
-        // real library, which exits at launch and only shows up 60s later as
-        // "Application has not loaded accessibility".
-        let runnerHome = FileManager.default.homeDirectoryForCurrentUser
-        let runnerHomePath = runnerHome.standardizedFileURL.path
-        let userHome: URL
-        if let containerRange = runnerHomePath.range(of: "/Library/Containers/") {
-            userHome = URL(
-                fileURLWithPath: String(runnerHomePath[..<containerRange.lowerBound]),
-                isDirectory: true
-            )
+        // The runner's home is its own container, so recover the real user
+        // home from that path. The app accepts
+        // `<home>/Library/Application Support/ImageGallery/UITestRuns/<UUID>`
+        // and nothing else.
+        let runnerHome = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        let userHomePath: String
+        if let containerRange = runnerHome.range(of: "/Library/Containers/") {
+            userHomePath = String(runnerHome[..<containerRange.lowerBound])
         } else {
-            userHome = runnerHome
+            userHomePath = runnerHome
         }
-
-        let candidates = [
-            userHome.appendingPathComponent(
-                "Library/Application Support/ImageGallery/UITestRuns",
-                isDirectory: true
-            ),
-            userHome
-                .appendingPathComponent("Library/Containers/com.iridescent.ImageGallery/Data", isDirectory: true)
-                .appendingPathComponent("Library/Application Support/ImageGallery/UITestRuns", isDirectory: true),
-        ]
-
-        for base in candidates {
-            let root = base.appendingPathComponent(UUID().uuidString, isDirectory: true)
-            if (try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)) != nil {
-                return root
-            }
-        }
-        XCTFail("无法创建 UI 测试隔离目录，检查目标 app 的沙盒设置与 Application Support 可写性")
-        return candidates[0].appendingPathComponent(UUID().uuidString, isDirectory: true)
+        return URL(fileURLWithPath: userHomePath, isDirectory: true)
+            .appendingPathComponent("Library/Application Support/ImageGallery/UITestRuns", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
 
     /// Transfers a small image through launch arguments. The target app writes

@@ -180,6 +180,10 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
     private var minimumCellWidth: CGFloat = ThumbnailSizingPolicy.minimum
     private var labelHeight: CGFloat = 0
     private var effectiveColumnCount: Int?
+    /// Set when a toolbar zoom step owns the column count for the next pass.
+    /// One preset step must move exactly one column, even when the retained
+    /// cells sit just outside the new preset's expansion budget.
+    private var userZoomOwnsColumnCount = false
     private var itemCount = 0
     private var preparedItemCount = 0
     private var preparedViewportSize = NSSize(width: 1, height: 1)
@@ -233,6 +237,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
             if let zoomColumnDelta = layoutState?.consumeZoomColumnDelta(for: preferredCellWidth) {
                 policy.applyUserZoomColumnDelta(zoomColumnDelta)
                 layoutState?.columnCount = policy.columnCount
+                userZoomOwnsColumnCount = true
             } else {
                 policy.reset()
                 layoutState?.columnCount = nil
@@ -370,6 +375,8 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         // re-balance after a material expansion, keeping ordinary resize and
         // sidebar transitions visually calm.
         if let columnCount = policy.columnCount {
+            let zoomOwnsCount = userZoomOwnsColumnCount
+            userZoomOwnsColumnCount = false
             let fittedWidth = fittedCellWidth(
                 for: columnCount,
                 viewportWidth: viewportWidth,
@@ -381,8 +388,13 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
             // lower bound uses the resize-safe width calculated for the
             // supported sidebar range, so shrinking a previously very wide
             // window cannot leave a row of thumbnail-sized slivers.
-            if fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion
-                || fittedWidth < minimumCellWidth {
+            //
+            // A zoom step owns the count for this pass: pressing one preset
+            // step should move one column, not jump to whatever the new
+            // preset resolves to naturally. Slivers still lose, because the
+            // lower bound remains in force.
+            if fittedWidth < minimumCellWidth
+                || (!zoomOwnsCount && fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion) {
                 policy.reset()
                 layoutState?.columnCount = nil
             }

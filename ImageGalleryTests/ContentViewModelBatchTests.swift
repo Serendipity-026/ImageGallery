@@ -62,7 +62,9 @@ struct ContentViewModelBatchTests {
 
         #expect(p1.folder?.id == folder.id, "p1 应被移到 Vacation folder")
         #expect(p2.folder?.id == folder.id, "p2 应被移到 Vacation folder")
-        #expect(model.grid.selection.isEmpty == true, "移动后应清空 selection")
+        // 改 folder 归属不改变当前视图的可见集合，所以收敛逻辑保留选择，
+        // 而不是清空——清空会让用户紧接着的操作丢掉上下文。
+        #expect(model.grid.selection.selectedIDs == [p1.id, p2.id], "移动后选择应收敛到仍可见的照片")
     }
 
     @Test func batchMove_toNil_clearsFolderAssignment() throws {

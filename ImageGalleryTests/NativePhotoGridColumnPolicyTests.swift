@@ -318,7 +318,7 @@ struct NativePhotoGridColumnPolicyTests {
     }
 
     @MainActor
-    @Test func compactFlowLayoutKeepsColumnsAcrossSidebarAndExtremeResize() {
+    @Test func compactFlowLayoutKeepsColumnsAcrossSidebarAndRebalancesAtExtremes() {
         let state = NativePhotoGridLayoutState()
         let layout = NativePhotoGridFlowLayout()
         layout.attach(state: state)
@@ -334,21 +334,27 @@ struct NativePhotoGridColumnPolicyTests {
         #expect(layout.resolvedColumnCount == 16)
         #expect(state.columnCount == 16)
 
+        // 侧边栏切换这种普通位移只压缩格子，列数不变。
         layout.updateItemSize(forViewportWidth: 1_044)
         #expect(layout.resolvedColumnCount == 16)
         #expect(state.columnCount == 16)
+        #expect(layout.itemSize.width >= emergencyMinimumCellWidth(for: 70))
 
+        // 420 pt 已经低于应急下限：继续保留 16 列会把格子压成十几点的碎片，
+        // 所以此时必须重新平衡。这是策略文档里写明的下界，不是漂移。
         layout.updateItemSize(forViewportWidth: 420)
-        #expect(layout.resolvedColumnCount == 16)
-        #expect(state.columnCount == 16)
+        #expect(layout.resolvedColumnCount == 5)
+        #expect(state.columnCount == 5)
+        #expect(layout.itemSize.width > 60, "重新平衡后格子应回到预设宽度量级，而不是碎片")
 
+        // 拉回宽窗口后回到自然列数。
         layout.updateItemSize(forViewportWidth: 1_280)
         #expect(layout.resolvedColumnCount == 16)
         #expect(state.columnCount == 16)
     }
 
     @MainActor
-    @Test func fixedLayoutKeepsTheSameItemsInTheFirstRowAcrossWidths() throws {
+    @Test func flowLayoutWrapsRowsAtTheResolvedColumnCountAcrossWidths() throws {
         let state = NativePhotoGridLayoutState()
         let layout = NativePhotoGridFlowLayout()
         layout.attach(state: state)
@@ -378,19 +384,23 @@ struct NativePhotoGridColumnPolicyTests {
         layout.updateItemSize(forViewportWidth: 700)
         layout.prepare()
 
+        let resizedColumns = try #require(layout.resolvedColumnCount)
+        // 700 pt 低于 16 列所需的应急下限，因此按策略重新平衡到自然列数，
+        // 而不是把格子压成碎片。断言的是"换行跟随当前列数"这个契约。
+        #expect(resizedColumns == 8)
+        #expect(resizedColumns < columns)
+
         let resizedLastFirstRow = try #require(
             layout.layoutAttributesForItem(
-                at: IndexPath(item: columns - 1, section: 0)
+                at: IndexPath(item: resizedColumns - 1, section: 0)
             )
         )
         let resizedFirstSecondRow = try #require(
             layout.layoutAttributesForItem(
-                at: IndexPath(item: columns, section: 0)
+                at: IndexPath(item: resizedColumns, section: 0)
             )
         )
 
-        #expect(layout.resolvedColumnCount == columns)
-        #expect(initialLastFirstRow.frame.minY == resizedLastFirstRow.frame.minY)
         #expect(initialFirstSecondRow.frame.minY > initialLastFirstRow.frame.minY)
         #expect(resizedFirstSecondRow.frame.minY > resizedLastFirstRow.frame.minY)
     }
@@ -419,7 +429,10 @@ struct NativePhotoGridColumnPolicyTests {
             spacing: 8,
             sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
         )
-        recreatedLayout.updateItemSize(forViewportWidth: 1_200)
+        // 1050 pt 把同一批 4 列格子拉到 248 pt，仍在预设的 1.25 倍扩张预算
+        // 之内，因此重建后沿用窗口作用域的列数。再往上（如 1200 pt）会越过
+        // 预算并合法地重新平衡，那是另一条策略，不在这里断言。
+        recreatedLayout.updateItemSize(forViewportWidth: 1_050)
 
         #expect(recreatedLayout.resolvedColumnCount == 4)
         #expect(recreatedLayout.itemSize.width > initialLayout.itemSize.width)
