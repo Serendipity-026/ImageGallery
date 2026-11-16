@@ -55,7 +55,7 @@ final class PerformanceBaselineTests: XCTestCase {
         measure(metrics: performanceMetrics, options: measurementOptions) {
             let map = NativePhotoGridDataMap(photos: photos)
             XCTAssertEqual(map.orderedIDs.count, photos.count)
-            XCTAssertEqual(map.indexByID[photos[25_000].id], 25_000)
+            XCTAssertEqual(map.orderedIDs[25_000], photos[25_000].id)
         }
     }
 

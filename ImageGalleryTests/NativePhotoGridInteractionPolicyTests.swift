@@ -92,7 +92,7 @@ struct NativePhotoGridInteractionPolicyTests {
         #expect(map.photosByID.count == photos.count)
         for (index, photo) in photos.enumerated() {
             #expect(map.photosByID[photo.id] === photo)
-            #expect(map.indexByID[photo.id] == index)
+            #expect(map.orderedIDs[index] == photo.id)
         }
     }
 

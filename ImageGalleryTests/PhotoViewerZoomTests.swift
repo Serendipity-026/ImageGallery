@@ -136,17 +136,23 @@ struct PhotoViewerZoomTests {
         #expect(pan.height == 1_250)
     }
 
-    @Test @MainActor func changingPhotosRetainsTheDisplayedFrameUntilReplacementIsReady() {
+    @Test @MainActor func changingPhotosClearsStaleFrameBeforeReplacementIsReady() {
         let firstID = UUID()
         let secondID = UUID()
+        let firstURL = URL(fileURLWithPath: "/tmp/first.jpg")
+        let secondURL = URL(fileURLWithPath: "/tmp/second.jpg")
         let viewModel = PhotoDetailViewModel(photos: [])
         viewModel.loadedImage = NSImage(size: CGSize(width: 1_200, height: 800))
         viewModel.loadedImagePhotoID = firstID
+        viewModel.loadedImageSourceURL = firstURL
 
-        viewModel.prepareImageLoad(for: secondID)
+        viewModel.prepareImageLoad(for: secondID, sourceURL: secondURL)
 
-        #expect(viewModel.loadedImage != nil)
-        #expect(viewModel.loadedImagePhotoID == firstID)
+        // A selection change clears stale pixels synchronously so the title
+        // and toolbar never act on the previously displayed photo.
+        #expect(viewModel.loadedImage == nil)
+        #expect(viewModel.loadedImagePhotoID == nil)
+        #expect(viewModel.loadedImageSourceURL == nil)
         #expect(!viewModel.loadFailed)
         #expect(viewModel.loadProgress == 0)
     }

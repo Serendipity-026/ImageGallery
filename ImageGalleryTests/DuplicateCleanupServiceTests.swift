@@ -128,7 +128,7 @@ struct DuplicateCleanupServiceTests {
         context.insert(donor)
         try context.save()
 
-        #expect(throws: InjectedFailure.beforeSave) {
+        await #expect(throws: InjectedFailure.beforeSave) {
             try await DuplicateCleanupService.clean(
                 keeping: ["same": keeper.id],
                 in: container,

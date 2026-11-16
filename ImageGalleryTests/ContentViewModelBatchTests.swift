@@ -699,7 +699,6 @@ struct ContentViewModelBatchTests {
                 p1.id: PhotoMetadataSnapshot(photoID: p1.id, capturedAt: .distantPast),
                 p2.id: PhotoMetadataSnapshot(photoID: p2.id, capturedAt: .distantFuture)
             ],
-            albums: [album],
             albumIDsByPhotoID: [p1.id: [album.id]]
         )
 
