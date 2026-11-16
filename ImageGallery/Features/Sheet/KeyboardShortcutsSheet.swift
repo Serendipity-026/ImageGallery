@@ -53,7 +53,7 @@ struct KeyboardShortcutsSheet: View {
                         title: Copy.shortcutsSectionOrganize,
                         items: [
                             .init(icon: "checkmark.circle", label: Copy.shortcutsSelectAll, keys: "⌘A"),
-                            .init(icon: "xmark.circle", label: Copy.shortcutsDeselectAll, keys: "⌘D"),
+                            .init(icon: "xmark.circle", label: Copy.shortcutsDeselectAll, keys: "Esc"),
                             .init(icon: "star", label: Copy.shortcutsSetRating, keys: "⌘0–⌘5"),
                             .init(icon: "trash", label: Copy.shortcutsMoveToRecycleBin, keys: "⌘⌫")
                         ]

@@ -164,11 +164,13 @@ extension ImageGalleryApp {
                 // Copy and Select All remain system responder-chain commands.
                 // Photo surfaces participate with onCommand; text editors keep
                 // their native editing behavior and first-responder priority.
+                // Deselect stays discoverable in this menu but has no ⌘ key:
+                // Esc is handled by gridInputHandling, and ⌘D is reserved for
+                // the macOS "Duplicate" convention in Finder-like contexts.
                 FocusedMainWindowCommandButton(
                     title: Copy.menuDeselectAll,
                     isEnabled: { $0.canDeselectAll }
                 ) { $0.deselectAll() }
-                .keyboardShortcut("d", modifiers: [.command])
                 FocusedMainWindowCommandButton(
                     title: Copy.menuSearch,
                     isEnabled: { $0.canFocusSearch }
@@ -246,11 +248,13 @@ extension ImageGalleryApp {
                 FocusedMainWindowCommandButton(title: Copy.menuToggleSortDirection) { $0.toggleSortDirection() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 Divider()
+                // ⌘0 already clears the rating (RatingShortcuts). ⌘Delete is
+                // left to the system .onDeleteCommand so it means "delete" as
+                // it does in Finder/Mail; never bind it to a non-destructive edit.
                 FocusedMainWindowCommandButton(
                     title: Copy.clearRating,
                     isEnabled: { $0.canClearRating }
                 ) { $0.clearRating() }
-                .keyboardShortcut(.delete, modifiers: [.command])
             }
             // Help 菜单提供快捷键速查和 crash log 定位。
             CommandGroup(replacing: .help) {
