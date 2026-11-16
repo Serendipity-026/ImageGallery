@@ -257,7 +257,7 @@ if [ -n "$REPORT" ]; then
     done
     printf '\n总体：**%s**\n' "$VERDICT"
     [ -d "$UNIT_BUNDLE" ] && printf '\n- 单元结果包：`%s`\n' "$UNIT_BUNDLE"
-    [ -d "$UI_BUNDLE" ] && printf '- UI 结果包：`%s`\n' "$UI_BUNDLE"
+    [ -d "$UI_BUNDLE" ] && printf -- '\n- UI 结果包：`%s`\n' "$UI_BUNDLE"
   } >"$REPORT"
   printf '结论已写入: %s\n' "$REPORT"
 fi
