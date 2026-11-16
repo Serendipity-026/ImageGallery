@@ -6,7 +6,7 @@
 //
 //  设计原则：
 //  - 正文与标题用系统 SF Pro，贴合 macOS 原生观感
-//  - .rounded 只用于 viewer 浮层计数等有限的 chrome token（见 Typography+ChromeOverlay）
+//  - 所有文字 token 使用系统 SF Pro 语义字体；不用 .rounded
 //  - 数字用 .monospacedDigit()，宽度稳定不抖
 //  - 按"场景"扩展 token, 保证每个视觉场景都有专用 token
 //

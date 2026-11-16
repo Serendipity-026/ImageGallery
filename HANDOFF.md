@@ -129,6 +129,23 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 
 验证：16 项契约测试、静态分析、发布门禁、bug-scan、`git diff --check` 全 PASS；`build-for-testing` EXIT=0、零错误零告警。本机 test runner 仍无法启动，设置页真实视觉需普通终端运行 `LibraryBackupSettingsUITest` 与 `Phase6VisualAndLocalizationTest` 截图确认。
 
+### 3.7 2026-11-16 查看器 chrome 字体回归系统原生
+
+复核“macOS 原生体验”硬约束时发现，查看器底部计数器/缩放反馈共用的
+`Typography.chromeIndex` 仍是 `Font.system(size: 13, design: .rounded)`：
+圆体不是 macOS Photos 的系统字形，硬编码字号也不响应 Dynamic Type。
+
+- `chromeIndex` 改为 `Font.body.weight(.semibold).monospacedDigit()`，保持默认尺寸下
+  13pt semibold 的视觉，同时跟随系统文字大小与 SF Pro 字形。
+- 未使用的 `chromeFileName` 同步改为语义 `Font.body`，避免后续复用时重新引入硬编码。
+- 契约测试新增「Typography token 不得使用 `design: .rounded`」「chromeIndex 必须是
+  `Font.body` + `monospacedDigit()`」两条断言。
+- `CONTRIBUTING.md` 新增“macOS native design language”小节，把布局、字体、控件、
+  动效、可访问性五项要求固化为贡献约定。
+
+验证：`git diff --check`、契约测试、静态/发布/缺陷门禁与 `build-for-testing` 全通过；
+运行时 UI 截图仍受本机 test runner 限制，需普通终端确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

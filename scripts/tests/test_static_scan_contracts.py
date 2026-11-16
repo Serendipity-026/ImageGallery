@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -261,6 +262,31 @@ class StaticScanContractTests(unittest.TestCase):
             status = module.run_scanner("probe", "advisory", ["scanner"], None)
 
         self.assertEqual(status, 2)
+
+
+class NativeTypographyContractTests(unittest.TestCase):
+    """Keep viewer chrome text on macOS system fonts, not decorative faces."""
+
+    typography_root = REPO_ROOT / "ImageGallery" / "UI" / "DesignTokens"
+
+    def typography_source(self, filename: str) -> str:
+        return (self.typography_root / filename).read_text(encoding="utf-8")
+
+    def test_no_rounded_design_in_typography_tokens(self) -> None:
+        for filename in ("Typography.swift", "Typography+ChromeOverlay.swift"):
+            with self.subTest(filename=filename):
+                self.assertNotIn("design: .rounded", self.typography_source(filename))
+
+    def test_viewer_counter_uses_semantic_body_with_monospaced_digits(self) -> None:
+        source = self.typography_source("Typography+ChromeOverlay.swift")
+        declaration = re.search(
+            r"static let chromeIndex\s*=\s*([^\n]+)", source
+        )
+        self.assertIsNotNone(declaration)
+        token = declaration.group(1)
+        self.assertIn("Font.body", token)
+        self.assertIn(".monospacedDigit()", token)
+        self.assertNotIn("Font.system(size", token)
 
 
 if __name__ == "__main__":

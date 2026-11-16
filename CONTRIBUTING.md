@@ -131,6 +131,26 @@ automatically. You do **not** need to edit `project.pbxproj` by hand.
   log via `Logger.<subsystem>.error` and either surface a toast or
   propagate.
 
+### macOS native design language
+
+Restoring the native macOS feel is a hard requirement, not a final polish pass:
+
+- **Layout** — use `NavigationSplitView` with `.sidebar`, system toolbars and
+  the `Settings` scene. Do not invent custom "toolbar-like" chrome.
+- **Typography** — use semantic `Typography` tokens (`.body`, `.subheadline`,
+  `.caption`, …) so Dynamic Type works. Add `.monospacedDigit()` for counters.
+  Never use `.rounded` or a hardcoded `Font.system(size:)` for text.
+- **Controls** — prefer system controls (`Picker`, `Button`, `ControlGroup`,
+  semantic `Color(nsColor: .system*)`). Custom-drawn controls need a concrete
+  capability gap and review.
+- **Motion** — every animation goes through `Animations.resolved(_,reduceMotion:)`
+  and `contentTransition(.identity)` when `accessibilityReduceMotion` is set.
+  No decorative springs, scale bounces or gratuitous transitions.
+- **Accessibility** — preserve AX labels/hints, keyboard navigation and focus
+  rings; native behavior must also be the accessible behavior.
+
+Static contracts for these rules live in `scripts/tests/test_static_scan_contracts.py`.
+
 ### File header convention
 
 Every Swift file starts with a 3–8 line comment block:
