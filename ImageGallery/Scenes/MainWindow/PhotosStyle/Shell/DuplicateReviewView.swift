@@ -34,7 +34,6 @@ struct DuplicateReviewView: View {
                 .accessibilityIdentifier("duplicateReviewEmpty")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                header(groups)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Spacing.xxl) {
                         ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
@@ -49,6 +48,9 @@ struct DuplicateReviewView: View {
         }
         .task(id: groupSignature(groups)) {
             prepareRecommendations(groups)
+        }
+        .toolbar {
+            duplicateToolbar(groups)
         }
         .confirmationDialog(
             Copy.duplicateCleanupConfirmTitle,
@@ -71,22 +73,43 @@ struct DuplicateReviewView: View {
         .onDisappear { cleanupTask?.cancel() }
     }
 
-    private func header(_ groups: [[Photo]]) -> some View {
-        ContextWorkspaceHeader(
-            icon: "doc.on.doc",
-            detail: model.grid.duplicateCleanupInFlight ? Copy.libraryHealthScanning : Copy.duplicateReviewSubtitle(
-                groups.count,
-                photos: duplicatePhotoCount(groups)
-            ),
-            actionTitle: model.grid.duplicateCleanupInFlight ? Copy.cancel : (groups.isEmpty ? nil : Copy.duplicateCleanupAction),
-            actionEnabled: model.grid.duplicateCleanupInFlight ? cleanupTask != nil : keeperByHash.count == groups.count,
-            actionIdentifier: "duplicateReviewCleanButton",
-            onAction: {
-                if model.grid.duplicateCleanupInFlight { cleanupTask?.cancel() }
-                else { showingConfirmation = true }
+    @ToolbarContentBuilder
+    private func duplicateToolbar(_ groups: [[Photo]]) -> some ToolbarContent {
+        if !groups.isEmpty {
+            ToolbarItem(id: "workspace.duplicates", placement: .primaryAction) {
+                let inFlight = model.grid.duplicateCleanupInFlight
+                let text = inFlight
+                    ? Copy.libraryHealthScanning
+                    : Copy.duplicateReviewSubtitle(groups.count, photos: duplicatePhotoCount(groups))
+                HStack(spacing: Spacing.sm) {
+                    Text(text)
+                        .font(Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .help(text)
+                        .accessibilityIdentifier("duplicateReviewStatus")
+                        .accessibilityLabel(text)
+                        .accessibilityValue(text)
+
+                    if inFlight {
+                        Button(Copy.cancel) {
+                            cleanupTask?.cancel()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .accessibilityIdentifier("duplicateReviewCleanButton")
+                    } else {
+                        Button(Copy.duplicateCleanupAction) {
+                            showingConfirmation = true
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(keeperByHash.count != groups.count)
+                        .accessibilityIdentifier("duplicateReviewCleanButton")
+                    }
+                }
             }
-        )
-        .accessibilityIdentifier("duplicateReviewHeader")
+        }
     }
 
     private func groupSection(_ group: [Photo], index: Int) -> some View {

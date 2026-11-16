@@ -61,6 +61,9 @@ struct PhotosMainContentView: View {
                 Surface.viewerCanvas
             }
         }
+        .toolbar {
+            triageToolbar
+        }
         .animation(
             Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion),
             value: isLibraryEmptyStatePresented
@@ -179,33 +182,54 @@ struct PhotosMainContentView: View {
 
     @ViewBuilder
     private var contextualWorkspaceBars: some View {
-        let isTriage = model.sidebarSelection == .unfiled
-        let hasActiveFilters = model.filterState.isActive
-
-        if isTriage && hasActiveFilters {
-            VStack(spacing: 0) {
-                triageWorkspaceHeader(showsDivider: false)
-                activeFiltersBar(showsDivider: false)
-            }
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
-        } else if isTriage {
-            triageWorkspaceHeader()
-        } else if hasActiveFilters {
+        if model.filterState.isActive {
             activeFiltersBar()
         }
     }
 
-    private func triageWorkspaceHeader(showsDivider: Bool = true) -> some View {
+    @ToolbarContentBuilder
+    private var triageToolbar: some ToolbarContent {
+        if mode.contentMode != .viewer, model.sidebarSelection == .unfiled {
+            ToolbarItem(id: "workspace.triage", placement: .primaryAction) {
+                let status = triageStatus
+                let text = triageStatusText(status)
+                HStack(spacing: Spacing.sm) {
+                    Text(text)
+                        .font(Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .help(text)
+                        .accessibilityIdentifier("triageWorkspaceStatus")
+                        .accessibilityLabel(Copy.triageWorkspaceTitle)
+                        .accessibilityValue(text)
+
+                    if status.remaining > 0 {
+                        Button(status.completed == 0 ? Copy.triageWorkspaceStart : Copy.triageWorkspaceContinue) {
+                            continueTriageSession()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .accessibilityIdentifier("triageWorkspaceContinue")
+                    }
+                }
+            }
+        }
+    }
+
+    private var triageStatus: TriageStatus {
         let remaining = model.grid.visiblePhotos.count
         let total = max(triageBaselineCount, remaining)
-        return TriageWorkspaceHeader(
+        return TriageStatus(
             completed: max(0, total - remaining),
             total: total,
-            remaining: remaining,
-            showsDivider: showsDivider,
-            onContinue: continueTriageSession
+            remaining: remaining
         )
+    }
+
+    private func triageStatusText(_ status: TriageStatus) -> String {
+        guard status.total > 0 else { return Copy.triageWorkspaceTitle }
+        guard status.remaining > 0 else { return Copy.triageWorkspaceComplete }
+        return "\(Copy.triageWorkspaceProgress(completed: status.completed, total: status.total)) · \(Copy.triageWorkspaceRemaining(status.remaining))"
     }
 
     private func activeFiltersBar(showsDivider: Bool = true) -> some View {
@@ -560,4 +584,10 @@ private struct PhotoContextMenuSelectionMembership {
     let tagMemberCounts: [UUID: Int]
 
     static let empty = Self(selectionCount: 0, albumMemberCounts: [:], tagMemberCounts: [:])
+}
+
+private struct TriageStatus {
+    let completed: Int
+    let total: Int
+    let remaining: Int
 }

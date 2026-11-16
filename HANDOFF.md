@@ -169,6 +169,27 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 全 PASS；全量 `build-for-testing` exit 0（无错误无告警）。本机 test runner 仍无法启动，
 运行时 UI 需普通终端跑完整测试并确认智能文件夹右键菜单的视觉与手感。
 
+### 3.9 2026-11-16 工具栏下方信息整合 · 第一批（未归档 / 重复项）
+
+- **未归档工作条迁工具栏**：`PhotosMainContentView` 的 `TriageWorkspaceHeader` 退役，
+  改为在持有 `@SceneStorage` 的同一视图上挂 `ToolbarItem(id: "workspace.triage")`：
+  常显进度文字 + 有剩余时的「开始 / 继续整理」按钮，保留 `triageWorkspaceContinue`
+  与新的 `triageWorkspaceStatus` AX identifier。
+- **重复项清理条迁工具栏**：`DuplicateReviewView` 的 `ContextWorkspaceHeader` 退役，
+  改为就地挂 `ToolbarItem(id: "workspace.duplicates")`：组数/照片数（或扫描中）+ 清理/取消，
+  保留 `duplicateReviewCleanButton`，新增 `duplicateReviewStatus`。
+- **未提升状态**：SwiftUI 工具栏项挂在状态所有者视图上即可并入窗口工具栏，因此没有把
+  `triageBaselineCount` 或 `keeperByHash` / `cleanupTask` 提到父层，避免镜像状态与
+  `@SceneStorage` 场景隔离被破坏。
+- **死代码清理**：删除 `ContextWorkspaceHeader.swift`、`TriageWorkspaceHeader.swift`、
+  `ContextWorkspaceHeaderTests.swift` 与 `PhotosChromeRhythm.workspaceBarHeight`；
+  `DuplicateReviewUITest` 的 header 等高断言改为工具栏状态/按钮存在性断言。
+- 内容区基线：未归档不再占 52pt，与筛选同时激活时从 92pt 降为 40pt（筛选条留待第二批）。
+
+验证：21 项契约测试、静态分析、11 项发布门禁、bug-scan、本地化审计、`git diff --check`
+全 PASS；全量 `build-for-testing` exit 0、零错误零告警。运行时 UI 仍需普通终端确认
+工具栏项在窄窗下的溢出顺序。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
