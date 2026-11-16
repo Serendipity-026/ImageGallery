@@ -118,6 +118,17 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 
 验证：16 项 scanner 契约测试、静态分析（app / 扩展 / Shared）、发布门禁、bug-scan、`git diff --check` 全 PASS；`build-for-testing` EXIT=0、零错误零告警。运行时 `test-without-building` 仍在本机 150s 内 `BUILD INTERRUPTED`（exit 124），确认是测试 runner 环境限制，不是编译或用例失败；需在普通终端跑完整测试。
 
+### 3.6 2026-11-16 设置页原生化打磨
+
+以“贴合 macOS 原生 Settings”为唯一目标做专项收口，未改动设置项的持久化语义：
+
+- **弹性两列栅格**：`SettingsRow` / `SettingsActionRow` / 缩略图预览从固定 292pt + 304pt 改为 `min...max` 弹性列，并让整行占满可用宽度。原先窗口缩到 680pt 下限时，内容宽度 596pt 小于两列所需的 616pt，会挤压/裁切控件；现在默认宽度下仍保持原视觉列宽，缩小时才收敛。
+- **原生分组层级**：`Typography.settingsSectionTitle` 从 `caption(12pt)` 改为 `subheadline(13pt).semibold`，与行标签同光学字号但更重，符合 macOS System Settings 的分组标题。
+- **移除非原生组件**：删除全仓零调用的 `PhotosSettingRadios`（自绘圆点 + tap 手势模拟单选），保留系统 `Picker` 作为唯一选择控件；同步修正两处失效注释。
+- **测试债清理**：`Phase6PresentationPolicyTests` 的 12 个设置尺寸断言仍停留在上一版常量，恢复运行时测试会必败；已同步到当前值，并新增最小宽度下两列不裁切的布局契约断言。
+
+验证：16 项契约测试、静态分析、发布门禁、bug-scan、`git diff --check` 全 PASS；`build-for-testing` EXIT=0、零错误零告警。本机 test runner 仍无法启动，设置页真实视觉需普通终端运行 `LibraryBackupSettingsUITest` 与 `Phase6VisualAndLocalizationTest` 截图确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

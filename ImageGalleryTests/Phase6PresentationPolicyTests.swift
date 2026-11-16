@@ -5,23 +5,35 @@ import Testing
 @MainActor
 struct Phase6PresentationPolicyTests {
     @Test func settingsUsesWideGroupedDesktopMetrics() {
-        #expect(SettingsLayoutMetrics.minimumContentWidth == 620)
-        #expect(SettingsLayoutMetrics.minimumContentHeight == 420)
-        #expect(SettingsLayoutMetrics.contentWidth == 680)
-        #expect(SettingsLayoutMetrics.contentHeight == 420)
-        #expect(SettingsLayoutMetrics.formWidth == 624)
+        #expect(SettingsLayoutMetrics.minimumContentWidth == 680)
+        #expect(SettingsLayoutMetrics.minimumContentHeight == 440)
+        #expect(SettingsLayoutMetrics.contentWidth == 740)
+        #expect(SettingsLayoutMetrics.contentHeight == 480)
+        #expect(SettingsLayoutMetrics.formWidth == 684)
         #expect(SettingsLayoutMetrics.segmentedControlWidth == 276)
-        #expect(SettingsLayoutMetrics.sliderWidth == 210)
-        #expect(SettingsLayoutMetrics.textColumnWidth == 270)
-        #expect(SettingsLayoutMetrics.controlColumnWidth == 292)
-        #expect(SettingsLayoutMetrics.descriptionMaxWidth == 270)
+        #expect(SettingsLayoutMetrics.sliderWidth == 220)
+        #expect(SettingsLayoutMetrics.textColumnWidth == 292)
+        #expect(SettingsLayoutMetrics.controlColumnWidth == 304)
+        #expect(SettingsLayoutMetrics.minimumTextColumnWidth == 200)
+        #expect(SettingsLayoutMetrics.minimumControlColumnWidth == 220)
+        #expect(SettingsLayoutMetrics.descriptionMaxWidth == 292)
         #expect(SettingsLayoutMetrics.groupTitleLeadingPadding == 12)
         #expect(SettingsLayoutMetrics.paneTopPadding == 16)
         #expect(SettingsLayoutMetrics.paneBottomPadding == 20)
-        #expect(SettingsLayoutMetrics.rowVerticalPadding == 9)
-        #expect(SettingsLayoutMetrics.groupSpacing == 18)
-        #expect(SettingsLayoutMetrics.groupTitleSpacing == 8)
-        #expect(SettingsLayoutMetrics.rowSpacing == 0)
+        #expect(SettingsLayoutMetrics.rowVerticalPadding == 8)
+        #expect(SettingsLayoutMetrics.groupSpacing == 20)
+        #expect(SettingsLayoutMetrics.groupTitleSpacing == 10)
+        #expect(SettingsLayoutMetrics.rowSpacing == 5)
+    }
+
+    @Test func settingsColumnsFitTheMinimumWindowWithoutClipping() {
+        let availableWidth = SettingsLayoutMetrics.minimumContentWidth
+            - SettingsLayoutMetrics.paneHorizontalPadding * 2
+            - SettingsLayoutMetrics.groupHorizontalPadding * 2
+        let minimumColumns = SettingsLayoutMetrics.minimumTextColumnWidth
+            + SettingsLayoutMetrics.labelToControlSpacing
+            + SettingsLayoutMetrics.minimumControlColumnWidth
+        #expect(availableWidth >= minimumColumns)
     }
 
     @Test func toolbarSearchCanCompressWithoutBecomingUnusable() {

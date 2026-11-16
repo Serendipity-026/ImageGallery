@@ -190,14 +190,23 @@ struct SettingsRow<Trailing: View>: View {
                         .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
                 }
             }
-            .frame(width: textColumnWidth, alignment: .leading)
+            .frame(
+                minWidth: SettingsLayoutMetrics.minimumTextColumnWidth,
+                maxWidth: textColumnWidth,
+                alignment: .leading
+            )
             .layoutPriority(1)
 
             HStack(spacing: 8) {
                 trailing()
             }
-            .frame(width: controlColumnWidth, alignment: .trailing)
+            .frame(
+                minWidth: SettingsLayoutMetrics.minimumControlColumnWidth,
+                maxWidth: controlColumnWidth,
+                alignment: .trailing
+            )
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: SettingsLayoutMetrics.mainRowMinHeight)
         .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
         .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
@@ -237,14 +246,23 @@ struct SettingsActionRow<Content: View>: View {
                         .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
                 }
             }
-            .frame(width: SettingsLayoutMetrics.textColumnWidth, alignment: .leading)
+            .frame(
+                minWidth: SettingsLayoutMetrics.minimumTextColumnWidth,
+                maxWidth: SettingsLayoutMetrics.textColumnWidth,
+                alignment: .leading
+            )
             .layoutPriority(1)
 
             HStack(spacing: 8) {
                 content()
             }
-            .frame(width: SettingsLayoutMetrics.controlColumnWidth, alignment: .trailing)
+            .frame(
+                minWidth: SettingsLayoutMetrics.minimumControlColumnWidth,
+                maxWidth: SettingsLayoutMetrics.controlColumnWidth,
+                alignment: .trailing
+            )
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: SettingsLayoutMetrics.mainRowMinHeight)
         .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
         .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)

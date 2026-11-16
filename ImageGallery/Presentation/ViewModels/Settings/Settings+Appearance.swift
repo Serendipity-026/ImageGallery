@@ -43,7 +43,7 @@ extension UserSettings {
         get { ViewMode(rawValue: viewModeRaw) ?? .grid }
         set { viewModeRaw = newValue.rawValue }
     }
-    /// SettingsView PhotosSettingRadios 直接绑定 TrashRetentionDays enum。
+    /// SettingsView Picker 直接绑定 TrashRetentionDays enum。
     var appTrashRetentionDays: TrashRetentionDays {
         get { TrashRetentionDays(rawValue: trashRetentionDays) ?? .defaultValue }
         set { trashRetentionDays = newValue.rawValue }

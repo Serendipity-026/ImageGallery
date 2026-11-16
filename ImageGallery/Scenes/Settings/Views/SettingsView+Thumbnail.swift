@@ -33,7 +33,7 @@ struct ThumbnailSettingsView: View {
                     spacing: settings.thumbnailSpacing,
                     cornerRadius: settings.thumbnailCornerRadius
                 )
-                .frame(width: SettingsLayoutMetrics.settingsRowWidth)
+                .frame(maxWidth: .infinity)
 
                 displayControls
                 advancedControls
@@ -266,7 +266,11 @@ private struct ThumbnailLayoutPreview: View {
             Label(Copy.settingsThumbnailSizeHelpTooltip, systemImage: "rectangle.grid.3x2")
                 .font(Typography.settingsRowTitle)
                 .foregroundStyle(Surface.textPrimary)
-                .frame(width: SettingsLayoutMetrics.textColumnWidth, alignment: .leading)
+                .frame(
+                    minWidth: SettingsLayoutMetrics.minimumTextColumnWidth,
+                    maxWidth: SettingsLayoutMetrics.textColumnWidth,
+                    alignment: .leading
+                )
 
             HStack(spacing: previewSpacing) {
                 previewTile(symbol: "photo")
@@ -280,6 +284,7 @@ private struct ThumbnailLayoutPreview: View {
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: 42, alignment: .trailing)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: SettingsLayoutMetrics.thumbnailPreviewHeight)
         .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
         .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)

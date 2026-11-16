@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 
 extension UserSettings {
-    /// SettingsView PhotosSettingRadios 直接绑定 ExportFormat enum。
+    /// SettingsView Picker 直接绑定 ExportFormat enum。
     var appExportFormat: ExportFormat {
         get { ExportFormat(rawValue: defaultExportFormat) ?? .defaultValue }
         set { defaultExportFormat = newValue.rawValue }

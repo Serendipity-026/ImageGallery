@@ -168,13 +168,11 @@ nonisolated enum SettingsLayoutMetrics {
     static let groupTitleLeadingPadding: CGFloat = 12
     static let textColumnWidth: CGFloat = 292
     static let controlColumnWidth: CGFloat = 304
-    /// The visual width occupied by a standard preference row, including its
-    /// horizontal insets. Inline previews use the same footprint so every
-    /// settings category shares one stable content edge.
-    static let settingsRowWidth: CGFloat = textColumnWidth
-        + labelToControlSpacing
-        + controlColumnWidth
-        + groupHorizontalPadding * 2
+    /// Lower bounds used when the window is resized to its minimum. Keeping
+    /// these explicit makes the two-column form testable without launching a
+    /// real settings window.
+    static let minimumTextColumnWidth: CGFloat = 200
+    static let minimumControlColumnWidth: CGFloat = 220
     static let descriptionMaxWidth: CGFloat = 292
     static let mainRowMinHeight: CGFloat = 28
     static let groupSpacing: CGFloat = 20
