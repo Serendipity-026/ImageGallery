@@ -95,6 +95,17 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
   OTHER_SWIFT_FLAGS="-disable-sandbox" build
 ```
 
+### 3.4 2026-11-16 网格拖拽与框选交互统一
+
+用户反馈：主内容区从缩略图起手拖动会启动系统拖拽（照片随鼠标移动），与拖拽框选多选冲突。确认产品决策为**拖动一律框选、移除网格拖拽导出**。已实施：
+
+- `NativePhotosCollectionGrid`：移除 `setDraggingSourceOperationMask(.copy)` 与 `pasteboardWriterForItemAt`，网格不再是拖拽源；保留 `registerForDraggedTypes([.fileURL])`（外部文件拖入导入不受影响）。导出/定位仍走右键菜单「在 Finder 中显示」。
+- `NativePhotoCollectionView`：新增 `pendingDragStartPoint`；从缩略图按下的拖动在位移超过 4pt slop 后经 `NativePhotoGridDragStartPolicy` 转为框选，阈值内保持单击选中 / 双击打开 / ⇧连选 / ⌘多选 / 右键菜单。纯策略函数便于单测。
+- 删除拖拽导出死代码 `NativePhotoFileDragWriter` 及其专属测试 `NativePhotoFileDragWriterTests.swift`。
+- 引导文案 `selectAPhotoHint` 去掉 `⌥`，三语言（en / zh-Hans / zh-Hant）与 xcstrings 同步为「拖动 框选」。
+
+验证：全量编译（生产 + 测试 target，`build-for-testing`）EXIT=0、零错误零警告；静态门禁、发布门禁、契约测试、bug-scan、本地化、diff-check 全 PASS；新增阈值策略 7 个用例独立编译运行全通过。运行时 UI 测试仍受本机 test runner 限制，需在普通终端确认「从缩略图拖动框选」的实际手感。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
