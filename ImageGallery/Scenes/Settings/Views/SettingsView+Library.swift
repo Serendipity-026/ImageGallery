@@ -27,7 +27,6 @@ struct LibrarySettingsView: View {
                 SettingsRow(
                     title: Copy.settingsDataLocationTitle,
                     description: Copy.settingsDataLocationSubtitle,
-                    showsDivider: true
                 ) {
                     Text(Self.dataFolderDisplayPath())
                         .font(Typography.captionMono)
@@ -48,7 +47,6 @@ struct LibrarySettingsView: View {
                 SettingsRow(
                     title: Copy.settingsLibrarySaveLocationTitle,
                     description: Copy.settingsLibrarySaveLocationSubtitle,
-                    showsDivider: false
                 ) {
                     Text(currentImportLocationDisplay)
                         .font(Typography.caption)

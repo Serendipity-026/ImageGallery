@@ -22598,6 +22598,38 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "下载并导入" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "下載並匯入" } }
       }
+    },
+    "libraryHealthRepairConfirmTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Repair library issues?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认修复图库问题？" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "確認修復圖庫問題？" } }
+      }
+    },
+    "libraryHealthRepairConfirmMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This will repair %lld safe-to-fix issue(s). Successful repairs cannot be undone automatically. Continue?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将修复 %lld 个可安全处理的问题。修复成功后无法自动撤销，确定继续吗？" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "將修復 %lld 個可安全處理的問題。修復成功後無法自動還原，確定繼續嗎？" } }
+      }
+    },
+    "libraryHealthRepairConfirmAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Repair" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "修复" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "修復" } }
+      }
+    },
+    "settingsBackupAlreadyRunning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A library backup is already in progress." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已有图库备份正在进行中。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已有圖庫備份正在進行中。" } }
+      }
     }
   },
   "version" : "1.0"

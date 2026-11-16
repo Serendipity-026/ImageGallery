@@ -24,6 +24,23 @@ extension Copy {
         localized: "libraryHealthRepairAll",
         defaultValue: "修复可安全处理的问题"
     )
+    static let libraryHealthRepairConfirmTitle = String(
+        localized: "libraryHealthRepairConfirmTitle",
+        defaultValue: "确认修复图库问题？"
+    )
+    static func libraryHealthRepairConfirmMessage(count: Int) -> String {
+        String.localizedStringWithFormat(
+            String(
+                localized: "libraryHealthRepairConfirmMessage",
+                defaultValue: "将修复 %lld 个可安全处理的问题。修复成功后无法自动撤销，确定继续吗？"
+            ),
+            count
+        )
+    }
+    static let libraryHealthRepairConfirmAction = String(
+        localized: "libraryHealthRepairConfirmAction",
+        defaultValue: "修复"
+    )
     static let libraryHealthRepairing = String(localized: "libraryHealthRepairing", defaultValue: "正在修复…")
     static let libraryHealthRepairComplete = String(
         localized: "libraryHealthRepairComplete",

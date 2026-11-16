@@ -103,15 +103,16 @@ struct SettingsPane<Content: View>: View {
             VStack(alignment: .leading, spacing: SettingsLayoutMetrics.groupSpacing) {
                 content()
             }
-            .frame(width: SettingsLayoutMetrics.formWidth, alignment: .leading)
+            // Grow with a resized window but keep the two-column axis aligned
+            // to a readable maximum instead of pinning a rigid 684pt frame.
+            .frame(maxWidth: SettingsLayoutMetrics.formWidth, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.horizontal, SettingsLayoutMetrics.paneHorizontalPadding)
             .padding(.top, SettingsLayoutMetrics.paneTopPadding)
             .padding(.bottom, SettingsLayoutMetrics.paneBottomPadding)
         }
-        // Settings is a stable-size window. When a category is longer than
-        // the shared content area, make the native content scroll affordance
-        // visible instead of silently clipping the lower groups.
+        // When a category is longer than the shared content area, make the
+        // native content scroll affordance visible instead of clipping groups.
         .scrollIndicators(.automatic)
         .scrollBounceBehavior(.basedOnSize)
         .accessibilityIdentifier("settingsContentScroll")
@@ -137,6 +138,9 @@ struct SettingsGroup<Content: View>: View {
                     .font(Typography.settingsSectionTitle)
                     .foregroundStyle(Surface.textSecondary)
                     .padding(.leading, SettingsLayoutMetrics.groupTitleLeadingPadding)
+                    // Mirror the semantics a native Form Section header gets
+                    // for free, so VoiceOver can navigate settings by group.
+                    .accessibilityAddTraits(.isHeader)
             }
 
             VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
@@ -152,7 +156,6 @@ struct SettingsGroup<Content: View>: View {
 struct SettingsRow<Trailing: View>: View {
     let title: String
     let description: String?
-    let showsDivider: Bool
     let textColumnWidth: CGFloat
     let controlColumnWidth: CGFloat
     @ViewBuilder let trailing: () -> Trailing
@@ -160,14 +163,12 @@ struct SettingsRow<Trailing: View>: View {
     init(
         title: String,
         description: String? = nil,
-        showsDivider: Bool = true,
         textColumnWidth: CGFloat = SettingsLayoutMetrics.textColumnWidth,
         controlColumnWidth: CGFloat = SettingsLayoutMetrics.controlColumnWidth,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.title = title
         self.description = description
-        self.showsDivider = showsDivider
         self.textColumnWidth = textColumnWidth
         self.controlColumnWidth = controlColumnWidth
         self.trailing = trailing
@@ -208,18 +209,15 @@ struct SettingsRow<Trailing: View>: View {
 struct SettingsActionRow<Content: View>: View {
     let title: String
     let description: String?
-    let showsDivider: Bool
     @ViewBuilder let content: () -> Content
 
     init(
         title: String,
         description: String? = nil,
-        showsDivider: Bool = false,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.title = title
         self.description = description
-        self.showsDivider = showsDivider
         self.content = content
     }
 

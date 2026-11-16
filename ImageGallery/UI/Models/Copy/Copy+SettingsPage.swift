@@ -179,6 +179,10 @@ extension Copy {
     static let shortcutsOpenSettings = String(localized: "shortcutsOpenSettings", defaultValue: "设置")
     static let a11yShortcutPrefix = String(localized: "a11yShortcutPrefix", defaultValue: "快捷键")
     static let helpRevealCrashLogs = String(localized: "helpRevealCrashLogs", defaultValue: "在 Finder 中显示崩溃日志")
+    static let settingsBackupAlreadyRunning = String(
+        localized: "settingsBackupAlreadyRunning",
+        defaultValue: "已有图库备份正在进行中。"
+    )
     static func a11yActionOnSelectedHint(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "a11yActionOnSelectedHint", defaultValue: "对 %lld 张照片执行操作"), count)
     }

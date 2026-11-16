@@ -47,7 +47,7 @@ final class LibraryMaintenanceCoordinator {
             defer { if accessed { destination.stopAccessingSecurityScopedResource() } }
             guard LibraryBackupActivity.begin() else {
                 await MainActor.run {
-                    self?.reportMessage = "A library backup is already in progress."
+                    self?.reportMessage = Copy.settingsBackupAlreadyRunning
                     self?.backupProgress = nil
                     self?.backupTask = nil
                 }

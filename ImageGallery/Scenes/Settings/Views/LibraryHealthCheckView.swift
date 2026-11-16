@@ -11,6 +11,7 @@ struct LibraryHealthCheckView: View {
     @State private var statusMessage: String?
     @State private var errorMessage: String?
     @State private var failedOperation: FailedOperation?
+    @State private var pendingRepairCount: Int?
 
     private enum FailedOperation {
         case scan
@@ -64,6 +65,24 @@ struct LibraryHealthCheckView: View {
                 )
             }
         }
+        .alert(Copy.libraryHealthRepairConfirmTitle, isPresented: showingRepairConfirm) {
+            Button(Copy.libraryHealthRepairConfirmAction) {
+                startRepair()
+            }
+            Button(Copy.cancel, role: .cancel) {}
+        } message: {
+            Text(Copy.libraryHealthRepairConfirmMessage(count: pendingRepairCount ?? 0))
+        }
+    }
+
+    /// Native confirmation for an irreversible library mutation. Repairs run
+    /// in one transaction, but a successful save cannot be auto-undone, so a
+    /// second explicit step is required before any write begins.
+    private var showingRepairConfirm: Binding<Bool> {
+        Binding(
+            get: { pendingRepairCount != nil },
+            set: { if !$0 { pendingRepairCount = nil } }
+        )
     }
 
     private var header: some View {
@@ -183,10 +202,14 @@ struct LibraryHealthCheckView: View {
                 Button(Copy.libraryHealthScan, action: startScan)
                     .sheetSecondaryActionStyle()
                     .accessibilityIdentifier("libraryHealthScan")
-                Button(Copy.libraryHealthRepairAll, action: startRepair)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("libraryHealthRepair")
+                // No .defaultAction: an accidental Return must never trigger
+                // an irreversible repair. The confirmation alert owns the
+                // explicit second step instead.
+                Button(Copy.libraryHealthRepairAll) {
+                    pendingRepairCount = report.repairableIssueCount
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("libraryHealthRepair")
                 doneButton(shortcut: .cancelAction)
             } else if report != nil {
                 Button(Copy.libraryHealthScan, action: startScan)

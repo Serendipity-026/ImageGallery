@@ -17,7 +17,6 @@ struct GeneralSettingsView: View {
                 SettingsRow(
                     title: Copy.settingsLanguageTitle,
                     description: Copy.settingsLanguageSubtitle,
-                    showsDivider: true
                 ) {
                     Picker("", selection: $settings.appLanguage) {
                         ForEach(Language.allCases) { language in
@@ -34,7 +33,6 @@ struct GeneralSettingsView: View {
                 SettingsRow(
                     title: Copy.settingsAppearanceLabel,
                     description: Copy.settingsAppearanceSubtitle,
-                    showsDivider: false
                 ) {
                     Picker("", selection: $settings.appAppearanceMode) {
                         ForEach(AppearanceMode.allCases) { mode in
@@ -53,7 +51,6 @@ struct GeneralSettingsView: View {
                 SettingsRow(
                     title: Copy.settingsThumbnailModeTitle,
                     description: Copy.settingsThumbnailModeSubtitle,
-                    showsDivider: true
                 ) {
                     Picker("", selection: $settings.appViewMode) {
                         ForEach(ViewMode.allCases) { mode in
@@ -70,7 +67,6 @@ struct GeneralSettingsView: View {
                 SettingsRow(
                     title: Copy.settingsDefaultSortTitle,
                     description: Copy.settingsDefaultSortSubtitle,
-                    showsDivider: false
                 ) {
                     Picker("", selection: $settings.sortOption) {
                         ForEach(SortOption.allCases) { option in

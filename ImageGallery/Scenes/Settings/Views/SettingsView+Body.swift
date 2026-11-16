@@ -34,7 +34,14 @@ extension SettingsView {
                 .tag(SettingsCategory.viewing)
 
         }
-        .frame(width: SettingsLayoutMetrics.contentWidth, height: SettingsLayoutMetrics.contentHeight)
+        // The scene declares the default 740x480 size; the content only sets a
+        // floor so the window can grow with the display instead of being pinned
+        // to a rigid frame. Tab switches never change these minimums, so the
+        // window frame stays stable across category changes.
+        .frame(
+            minWidth: SettingsLayoutMetrics.minimumContentWidth,
+            minHeight: SettingsLayoutMetrics.minimumContentHeight
+        )
         .tabViewStyle(.automatic)
         .navigationTitle(Copy.settingsTitle)
         .overlay(alignment: .bottom) {
