@@ -1,9 +1,22 @@
 # ImageGallery 测试指南
 
-> 更新日期：2026-07-19
+> 更新日期：2026-11-16
 > 本文只描述当前测试入口。历史数量和旧套件名不作为验收依据。
 
 ## 1. 发布前默认矩阵
+
+一条命令跑完整矩阵，并给出可判定的结论：
+
+```bash
+scripts/run-acceptance.sh                 # 静态门禁 + 扫描器自测 + 单元 + UI + Release 构建 + 发布门禁
+scripts/run-acceptance.sh --static-only   # 只跑静态部分，秒级
+scripts/run-acceptance.sh --unit-only     # 静态 + 单元/集成
+scripts/run-acceptance.sh --skip-ui       # UI 需要可交互图形会话
+```
+
+脚本逐项记录 exit code，把每个 stage 的 PASS/FAIL、耗时与结果包路径打成一张表；任何一项失败都以非 0 退出，`--report <path>` 额外输出 Markdown 结论，`--keep` 保留派生数据以便排查。单个用例的排查仍按 §3 的定向命令进行。
+
+需要完全自定义路径时，手写矩阵如下（每项都必须单独检查 exit code）：
 
 ```bash
 # 每轮矩阵使用唯一 ID；后续每一项都必须单独检查 exit code。
@@ -51,6 +64,48 @@ git diff --check
 ```
 
 NP-801 最终基线是 866 项 Swift Testing 测试和 37 项 XCUITest 通过。数量会随后续任务变化；验收看当次矩阵的 Unit/UI result bundle 组合，不要把“单一全绿”误解为两个 target 必须写入同一 bundle，也不用文档中的旧数字反推成功。
+
+## 1.1 本机可运行性：Debug 与 Release 的签名差异
+
+仓库没有配置 `DEVELOPMENT_TEAM`，也没有描述文件，构建走 **ad-hoc 签名**。在这种签名下同时开启 App Sandbox，应用会在启动瞬间以 SIGTRAP 退出（exit 133），test runner 根本无法建立连接——这是本套测试长期“从未在本机跑过”的根因。因此两类配置从 2026-11-16 起明确分工：
+
+| 设置 | Debug（app target） | Release（app target） |
+|---|---|---|
+| `CODE_SIGN_ENTITLEMENTS` | `ImageGallery/ImageGallery-Debug.entitlements`（无 app-sandbox） | `ImageGallery/ImageGallery.entitlements`（含 app-sandbox） |
+| `ENABLE_APP_SANDBOX` | `NO` | `YES` |
+| `ENABLE_HARDENED_RUNTIME` | `NO` | `YES` |
+| `CODE_SIGN_INJECT_BASE_ENTITLEMENTS` | `YES`（注入 `get-task-allow`，否则测试包注入被拒） | `NO` |
+
+规则：
+
+1. **只有 Release 产物需要沙盒与硬化运行时**。`scripts/release-gate.rb` 的 C1/C2 只校验 Release 侧；把这两项在 Debug 打开会立刻让本地测试失效。
+2. Safari 扩展 target 两侧都保持 sandbox + hardened runtime，它由 Safari 加载，不参与测试宿主注入。
+3. 若将来配置了正式开发团队与描述文件，可以把 Debug 恢复为沙盒 + 硬化运行时、删除 `ImageGallery-Debug.entitlements`，同时把 C1/C2 改回双侧校验。
+4. `get-task-allow` 只出现在 Debug 签名里。验证方法：`codesign -d --entitlements - --xml <app>` 应能看到该键。
+
+### 启动即退出的另一种可能：旧 schema 的 SwiftData store
+
+如果应用（非测试宿主）启动后立刻退出，先看 stderr 是否出现：
+
+```
+CoreData: error: Cannot use staged migration with an unknown model version.
+URL: file:///Users/<user>/Library/Application Support/default.store
+```
+
+这说明默认图库的 store 是旧 schema，当前 `ImageGallerySchema` 不接受这种 staged migration。**不要直接删除 store**：先备份 `default.store`（含 `-wal` / `-shm`）再决定是迁移还是重建。单元测试宿主使用内存库（`isUnitTesting()` → `ModelConfiguration(isStoredInMemoryOnly: true)`），不受该问题影响。
+
+## 1.2 runner 起不来时的排查顺序
+
+按报错原文对号入座，不要凭“测试挂了”去改产品代码：
+
+| 报错 | 含义 | 处理 |
+|---|---|---|
+| `hung before establishing connection`（约 6 分钟后） | 测试会话容器创建被拒，runner 一直等握手 | 检查 `~/Library/Daemon Containers` 是否可写；沙盒化的终端/自动化环境（包括 Agent 会话）里必然失败，换普通终端 |
+| `exited with code 0 before establishing connection` | 宿主 app 启动后立刻退出 | 直接运行 `.app/Contents/MacOS/ImageGallery` 看 stderr，先排除 §1.1 的签名与 store 问题 |
+| 结果包 `total=0` | 没有测试记录，runner 未执行 | `scripts/summarize-xcresult.py` 会报 `EMPTY`，按上两行排查 |
+| 编译期 `external macro implementation type 'ObservationMacros...' could not be found` | 宏插件服务器被沙盒拒绝 | 加 `--disable-swift-sandbox`（等价于 `OTHER_SWIFT_FLAGS=-disable-sandbox`），普通终端不要开 |
+
+任何一项失败都用 `--keep` 重跑一次保留现场，再按 §3 与 §7 做定向复跑与归因；不要用“重跑一次就绿”收尾。
 
 ## 2. 分层
 

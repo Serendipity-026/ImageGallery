@@ -37,49 +37,84 @@ def add_check(checks, **kwargs, &block)
   checks << Check.new(**kwargs, block: block)
 end
 
-# ---- Gate 1: App Sandbox 启用 ----
+# ---- pbxproj 配置解析 ----
+#
+# 门禁只对 Release 侧提要求。Debug 允许关掉 App Sandbox 与 Hardened Runtime：
+# 本仓库没有开发团队描述文件，构建走 ad-hoc 签名，而 ad-hoc + App Sandbox 会让
+# app 启动即 SIGTRAP，测试宿主也注入不进去——那是本地完全跑不了测试的根因。
+# 真正需要沙盒与硬化的，是要公证、要上架的那份 Release 产物。
+def build_configurations(content)
+  content
+    .scan(%r{/\* (Debug|Release) \*/ = \{\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = \{(.*?)\n\t\t\t\};}m)
+    .map { |name, body| [name, body] }
+end
+
+def release_configurations(content)
+  build_configurations(content).select { |name, _| name == "Release" }
+end
+
+def setting(config_body, key)
+  config_body[/^\s*#{Regexp.escape(key)} = ([^;]+);/, 1]
+end
+
+# ---- Gate 1: App Sandbox 启用（Release） ----
 add_check(checks,
   id: "C1-sandbox-enabled",
-  title: "App Sandbox 启用 (pbxproj ENABLE_APP_SANDBOX = YES)",
+  title: "App Sandbox 启用 (Release ENABLE_APP_SANDBOX = YES)",
   why: "App Sandbox 关闭 = 裸跑, Mac App Store 上架必拒, 公证后 Gatekeeper 仍可能误判",
-  fix: "pbxproj 把 ENABLE_APP_SANDBOX = NO 改成 YES, 并加 ImageGallery.entitlements"
+  fix: "Release 配置 ENABLE_APP_SANDBOX = YES, 并让 Release 的 entitlements 文件含 com.apple.security.app-sandbox"
 ) do
   if !PBXPROJ.exist?
     findings << "  缺失文件: #{PBXPROJ.relative_path_from(REPO_ROOT)}"
     next
   end
   content = PBXPROJ.read
-  # scan 返回 [['NO'], ['NO']]; flatten 后是 ['NO', 'NO']
-  app_targets = content.scan(/ENABLE_APP_SANDBOX\s*=\s*(YES|NO);/).flatten
-  if app_targets.empty?
-    findings << "  pbxproj 中无 ENABLE_APP_SANDBOX 字段"
-  elsif app_targets.size < 2
-    findings << "  ENABLE_APP_SANDBOX 仅配置 #{app_targets.size} 处 (Debug/Release 至少各一处)"
-  elsif app_targets.any? { |v| v != "YES" }
-    findings << "  pbxproj 仍有 ENABLE_APP_SANDBOX = NO 的配置 (target count=#{app_targets.size})"
+  sandbox_configs = release_configurations(content).select { |_, body| body.include?("ENABLE_APP_SANDBOX") }
+  if sandbox_configs.empty?
+    findings << "  Release 配置中无 ENABLE_APP_SANDBOX 字段 (默认 NO, Mac App Store 必拒)"
+  else
+    sandbox_configs.each do |_, body|
+      value = setting(body, "ENABLE_APP_SANDBOX")
+      findings << "  Release 配置 ENABLE_APP_SANDBOX = #{value} (上架产物必须为 YES)" unless value == "YES"
+    end
+  end
+
+  release_entitlements = release_configurations(content)
+    .map { |_, body| setting(body, "CODE_SIGN_ENTITLEMENTS") }
+    .compact
+    .map { |path| REPO_ROOT.join(path) }
+    .select(&:exist?)
+  if release_entitlements.empty?
+    findings << "  Release 未配置有效的 CODE_SIGN_ENTITLEMENTS (沙盒声明必须来自 entitlements 文件)"
+  else
+    release_entitlements.each do |file|
+      next if file.read.include?("com.apple.security.app-sandbox")
+
+      findings << "  #{file.relative_path_from(REPO_ROOT)} 缺少 com.apple.security.app-sandbox"
+    end
   end
 end
 
-# ---- Gate 2: Hardened Runtime 启用 ----
+# ---- Gate 2: Hardened Runtime 启用（Release） ----
 add_check(checks,
   id: "C2-hardened-runtime-enabled",
-  title: "Hardened Runtime 启用 (pbxproj ENABLE_HARDENED_RUNTIME = YES)",
+  title: "Hardened Runtime 启用 (Release ENABLE_HARDENED_RUNTIME = YES)",
   why: "Hardened Runtime 是公证前提条件 - xcrun notarytool submit 在 NO 时拒收",
-  fix: "pbxproj 加 ENABLE_HARDENED_RUNTIME = YES (ImageGallery target, Debug + Release)"
+  fix: "Release 配置 ENABLE_HARDENED_RUNTIME = YES (Debug 可关, 否则测试包无法注入)"
 ) do
   if !PBXPROJ.exist?
     findings << "  缺失文件: #{PBXPROJ.relative_path_from(REPO_ROOT)}"
     next
   end
   content = PBXPROJ.read
-  # 跟 C1 同样的 flatten 处理
-  hr_targets = content.scan(/ENABLE_HARDENED_RUNTIME\s*=\s*(YES|NO);/).flatten
-  if hr_targets.empty?
-    findings << "  pbxproj 中无 ENABLE_HARDENED_RUNTIME 字段 (默认 NO, 公证必拒)"
-  elsif hr_targets.size < 2
-    findings << "  ENABLE_HARDENED_RUNTIME 仅配置 #{hr_targets.size} 处 (Debug/Release 至少各一处)"
-  elsif hr_targets.any? { |v| v != "YES" }
-    findings << "  pbxproj 仍有 ENABLE_HARDENED_RUNTIME = NO (target count=#{hr_targets.size})"
+  hardening_configs = release_configurations(content).select { |_, body| body.include?("ENABLE_HARDENED_RUNTIME") }
+  if hardening_configs.empty?
+    findings << "  Release 配置中无 ENABLE_HARDENED_RUNTIME 字段 (默认 NO, 公证必拒)"
+  else
+    hardening_configs.each do |_, body|
+      value = setting(body, "ENABLE_HARDENED_RUNTIME")
+      findings << "  Release 配置 ENABLE_HARDENED_RUNTIME = #{value} (公证产物必须为 YES)" unless value == "YES"
+    end
   end
 end
 

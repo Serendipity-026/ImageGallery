@@ -37,6 +37,16 @@ upload photos and has no telemetry, analytics, auto-update or cloud sync. It is
 sandboxed with hardened runtime and has zero third-party dependencies.
 `PrivacyInfo.xcprivacy` declares no tracking and no collected data types.
 
+That posture applies to **Release builds, which are the only distributable
+artifacts**. Debug builds intentionally run without App Sandbox and without
+hardened runtime: the repository signs ad-hoc (no development team or
+provisioning profile), and an ad-hoc signed sandboxed app traps at launch, which
+makes the test host unusable and blocks the entire test suite locally. Debug
+builds also carry `com.apple.security.get-task-allow` so the XCTest bundle can be
+injected. `scripts/release-gate.rb` enforces sandbox and hardened runtime on the
+Release configuration only, and `TESTING.md` §1.1 documents the split. Never ship
+a Debug build.
+
 ### Outbound network
 
 The app makes **exactly one kind of outbound request**: after the user confirms
