@@ -24,10 +24,6 @@ struct PhotosMainContentView: View {
         let isViewerPresented = mode.contentMode == .viewer
         let hidesBrowsingContent = isViewerPresented || isLibraryEmptyStatePresented
         VStack(spacing: 0) {
-            if !isViewerPresented {
-                contextualWorkspaceBars
-            }
-
             ZStack {
                 // Keep the native collection/list instance mounted while Viewer is
                 // presented. Recreating NSCollectionView on dismissal first drew
@@ -180,13 +176,6 @@ struct PhotosMainContentView: View {
         }
     }
 
-    @ViewBuilder
-    private var contextualWorkspaceBars: some View {
-        if model.filterState.isActive {
-            activeFiltersBar()
-        }
-    }
-
     @ToolbarContentBuilder
     private var triageToolbar: some ToolbarContent {
         if mode.contentMode != .viewer, model.sidebarSelection == .unfiled {
@@ -230,22 +219,6 @@ struct PhotosMainContentView: View {
         guard status.total > 0 else { return Copy.triageWorkspaceTitle }
         guard status.remaining > 0 else { return Copy.triageWorkspaceComplete }
         return "\(Copy.triageWorkspaceProgress(completed: status.completed, total: status.total)) · \(Copy.triageWorkspaceRemaining(status.remaining))"
-    }
-
-    private func activeFiltersBar(showsDivider: Bool = true) -> some View {
-        ActiveFiltersBar(
-            filterState: Binding(
-                get: { model.filterState },
-                set: { model.setFilterState($0) }
-            ),
-            folders: model.grid.folders,
-            tags: model.grid.allTags,
-            onCreateSmartFolder: {
-                model.grid.pendingSmartFolderFilter = model.filterState
-                model.grid.showingNewSmartFolderSheet = true
-            },
-            showsDivider: showsDivider
-        )
     }
 
     private var gridView: some View {

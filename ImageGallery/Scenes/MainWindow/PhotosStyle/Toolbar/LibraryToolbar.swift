@@ -11,6 +11,7 @@ struct LibraryToolbar: ToolbarContent {
 
     let folders: [Folder]
     let tags: [Tag]
+    let onCreateSmartFolder: () -> Void
     @Binding var searchText: String
     @Binding var isSearchFocused: Bool
     let onSearchSubmit: () -> Void
@@ -26,6 +27,7 @@ struct LibraryToolbar: ToolbarContent {
             showingFilter: $showingFilter,
             folders: folders,
             tags: tags,
+            onCreateSmartFolder: onCreateSmartFolder,
             searchText: $searchText,
             isSearchFocused: $isSearchFocused,
             onSearchSubmit: onSearchSubmit,

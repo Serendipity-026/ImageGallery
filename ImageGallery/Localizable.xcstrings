@@ -1877,30 +1877,6 @@
         }
       }
     },
-    "activeFilterChip" : {
-      "comment" : "V6.12.19: Copy.activeFilterChip(label:count:) → %@ · %lld (ActiveFiltersBar grouped filter chip)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %lld"
-          }
-        }
-      }
-    },
     "activeFiltersClear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6149,30 +6125,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最低評分"
-          }
-        }
-      }
-    },
-    "filterPopoverClear" : {
-      "comment" : "V6.37.6: Copy.filterPopoverClear → 清除",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除"
           }
         }
       }

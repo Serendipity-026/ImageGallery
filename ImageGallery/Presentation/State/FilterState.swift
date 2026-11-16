@@ -54,7 +54,7 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         folders.count + tags.count + shapes.count + (minRating > 0 ? 1 : 0) + (favoritesOnly ? 1 : 0)
     }
 
-    /// 单 chip 维度枚举（用于 ActiveFiltersBar × 删除）
+    /// 单 chip 维度枚举（用于 FilterPanelView 当前筛选区逐个移除）
     enum Dimension: Equatable, Hashable {
         case folder(UUID)
         case tag(UUID)

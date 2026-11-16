@@ -197,6 +197,11 @@ struct PhotosMainWindowView: View {
                     showingFilter: $showingFilter,
                     folders: folders,
                     tags: tags,
+                    onCreateSmartFolder: {
+                        model.grid.pendingSmartFolderFilter = model.filterState
+                        model.grid.showingNewSmartFolderSheet = true
+                        showingFilter = false
+                    },
                     searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
                     isSearchFocused: $isSearchFocused,
                     onSearchSubmit: {

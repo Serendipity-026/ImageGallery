@@ -4,13 +4,13 @@
 //
 //  FilterPanelView text constants.
 //      - Filter dimensions: filterCategoryFolder / filterCategoryShape / filterCategoryRating
-//      - Header action: filterPopoverClear
+//      - Header action: activeFiltersClear (复用 Copy+Storage)
 //      - rating segment: filterPopoverMinRating (1 func, 含 %lld 插值 "≥N 星")
 //    Reuses Copy.tagLabel, Copy.filter, and Copy.sidebarAll.
 //
 //  关联字段:
 //    - Copy enum (Models/UI/Copy.swift)
-//    - FilterPanelView — filterCategoryXxx / filterPopoverClear / filterPopoverMinRating
+//    - FilterPanelView — filterCategoryXxx / filterPopoverMinRating / activeFiltersClear
 //
 
 import Foundation
@@ -22,8 +22,7 @@ extension Copy {
     static let filterCategoryFolder = String(localized: "filterCategoryFolder", defaultValue: "文件夹")
     static let filterCategoryShape = String(localized: "filterCategoryShape", defaultValue: "形状")
     static let filterCategoryRating = String(localized: "filterCategoryRating", defaultValue: "评分")
-    // FilterPanelView — header + clear button
-    static let filterPopoverClear = String(localized: "filterPopoverClear", defaultValue: "清除")
+    // FilterPanelView — header + rating controls
     static let filterMinimumRating = String(localized: "filterMinimumRating", defaultValue: "最低评分")
     static let filterShowAllRatings = String(localized: "filterShowAllRatings", defaultValue: "显示全部评分")
     static let shapeLandscape = String(localized: "shapeLandscape", defaultValue: "横向")

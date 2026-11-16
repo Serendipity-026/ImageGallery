@@ -345,6 +345,16 @@ class NativeSurfaceContractTests(unittest.TestCase):
                     offenders.append(f"{path.relative_to(REPO_ROOT)}: {symbol}")
         self.assertEqual(offenders, [], "retired custom popover must stay removed")
 
+    def test_content_filter_bar_stays_retired(self) -> None:
+        """Filter chips live in the toolbar popover, not a content bar."""
+        offenders: list[str] = []
+        for path in sorted(REPO_ROOT.rglob("*.swift")):
+            if "build" in path.parts or ".workbuddy" in path.parts:
+                continue
+            if "ActiveFiltersBar" in path.read_text(encoding="utf-8"):
+                offenders.append(str(path.relative_to(REPO_ROOT)))
+        self.assertEqual(offenders, [], "content filter bar must stay removed")
+
 
 if __name__ == "__main__":
     unittest.main()

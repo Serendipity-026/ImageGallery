@@ -190,6 +190,25 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 全 PASS；全量 `build-for-testing` exit 0、零错误零告警。运行时 UI 仍需普通终端确认
 工具栏项在窄窗下的溢出顺序。
 
+### 3.10 2026-11-16 工具栏下方信息整合 · 第二批（筛选）
+
+- **筛选状态常显**：`NativePhotosToolbarFilterControl` 在激活时用系统 `.badge` 显示
+  `FilterState.activeCount`；保留填充图标、accent 着色与 `activeFilterBadge` 的 help/AX value，
+  按钮新增 `libraryToolbarFilter` identifier。
+- **明细并入 popover**：`FilterPanelView` 顶部新增「当前筛选」区，逐个 chip 复用
+  `FilterState.remove(_:)`；底部提供「创建智能文件夹」。原筛选条的
+  `activeFiltersClearAll` / `activeFiltersCreateSmartFolder` AX identifier 保留。
+- **调用链**：`PhotosMainWindowView` → `LibraryToolbar` → `NativePhotosToolbar` →
+  筛选控件 → `FilterPanelView` 传递创建智能文件夹闭包；触发后立即关闭 popover，
+  避免筛选面板与新建 sheet 叠在一起。
+- **死代码清理**：删除 `ActiveFiltersBar.swift`、`activeFilterChip` 与 `filterPopoverClear`
+  两个失效文案及其三语条目、`PhotosChromeRhythm.compactContextBarMinimumHeight`；
+  新增静态契约断言，禁止 `ActiveFiltersBar` 回到 Swift 源码。
+
+验证：22 项契约测试（新增筛选条缺席断言）、静态分析、11 项发布门禁、bug-scan、
+本地化审计、`git diff --check` 全 PASS；全量 `build-for-testing` exit 0、零错误零告警。
+本机 test runner 仍不可用，角标在真实工具栏上的渲染与 popover 尺寸需在普通终端 UI 确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

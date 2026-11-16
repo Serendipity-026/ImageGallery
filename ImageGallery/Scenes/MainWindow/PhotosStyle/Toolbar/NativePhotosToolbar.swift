@@ -10,6 +10,7 @@ struct NativePhotosToolbar: ToolbarContent {
 
     let folders: [Folder]
     let tags: [Tag]
+    let onCreateSmartFolder: () -> Void
     @Binding var searchText: String
     @Binding var isSearchFocused: Bool
     let onSearchSubmit: () -> Void
@@ -49,7 +50,8 @@ struct NativePhotosToolbar: ToolbarContent {
                     filterState: $filterState,
                     showingFilter: $showingFilter,
                     folders: folders,
-                    tags: tags
+                    tags: tags,
+                    onCreateSmartFolder: onCreateSmartFolder
                 )
                 .photosToolbarClusterControl()
                 NativePhotosToolbarSortMenu(sortOption: $sortOption)

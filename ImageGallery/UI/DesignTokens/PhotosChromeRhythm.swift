@@ -5,7 +5,6 @@ import SwiftUI
 /// spacing should feel like one native window rather than separate screens.
 nonisolated enum PhotosChromeRhythm {
     static let horizontalInset: CGFloat = 16
-    static let compactContextBarMinimumHeight: CGFloat = 40
     static let viewerBottomStackSpacing: CGFloat = 8
     static let viewerBottomInset: CGFloat = 24
     static let viewerBottomInteractionHeight: CGFloat = 80

@@ -115,18 +115,11 @@ extension Copy {
     static func exportQualityPercent(_ value: Int) -> String {
         String.localizedStringWithFormat(String(localized: "exportQualityPercent", defaultValue: "%lld%%"), value)
     }
-    /// ActiveFiltersBar 分组 filter chip 文本 — `label · count`
-    static func activeFilterChip(label: String, count: Int) -> String {
-        String.localizedStringWithFormat(
-            String(localized: "activeFilterChip", defaultValue: "%@ · %lld"),
-            label, count
-        )
-    }
     /// 详情面板评分星按钮 help — 当前已设的星 (点击清除)
     static func ratingCurrent(_ n: Int) -> String { String.localizedStringWithFormat(String(localized: "ratingCurrent", defaultValue: "当前 %lld 星（点击清除）"), n) }
     /// 详情面板评分星按钮 help — hover 时设的星
     static func ratingSetTo(_ n: Int) -> String { String.localizedStringWithFormat(String(localized: "ratingSetTo", defaultValue: "设为 %lld 星"), n) }
-    // ActiveFiltersBar — chip tooltip
+    // FilterPanelView — active filter chip tooltip
     static let activeFiltersClearAllTooltip = String(localized: "activeFiltersClearAllTooltip", defaultValue: "清除所有筛选条件")
     static let activeFiltersRemoveFilterTooltip = String(localized: "activeFiltersRemoveFilterTooltip", defaultValue: "移除此筛选")
     // ContentViewModel — titlebar 右上角 ⓘ 按钮
