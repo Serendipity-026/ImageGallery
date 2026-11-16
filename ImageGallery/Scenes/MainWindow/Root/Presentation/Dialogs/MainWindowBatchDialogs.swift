@@ -18,6 +18,7 @@ extension View {
             .renameFolderAlert(configuration)
             .newTagAlert(configuration)
             .renameTagAlert(configuration)
+            .renameSmartFolderAlert(configuration)
             .permanentDeleteAlert(configuration)
             .emptyTrashAlert(configuration)
             .duplicateImportAlert(configuration)
@@ -104,6 +105,20 @@ private extension View {
                 Button(Copy.cancel, role: .cancel) {}
             } message: {
                 Text(Copy.emptyRecycleBinConfirm)
+            }
+    }
+
+    func renameSmartFolderAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
+        self
+            .alert(Copy.renameSmartFolder, isPresented: configuration.showingRenameSmartFolder) {
+                TextField(Copy.smartFolderNamePlaceholder, text: configuration.renameSmartFolderName)
+                Button(Copy.cancel, role: .cancel) {
+                    configuration.renameSmartFolderName.wrappedValue = ""
+                }
+                Button(Copy.rename) {
+                    configuration.confirmRenameSmartFolder()
+                    configuration.renameSmartFolderName.wrappedValue = ""
+                }
             }
     }
 

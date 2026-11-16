@@ -146,6 +146,29 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 验证：`git diff --check`、契约测试、静态/发布/缺陷门禁与 `build-for-testing` 全通过；
 运行时 UI 截图仍受本机 test runner 限制，需普通终端确认。
 
+### 3.8 2026-11-16 原生化第三轮：退役自绘弹层 / 语义色 / 智能文件夹管理
+
+- **退役自绘 option-list 弹层**：`OptionListPopoverController`、`PopoverItemFactory`、
+  `PopoverChrome`、`OptionListItem`、`PopoverStyle` 及其测试在生产中零引用，是唯一
+  一处用 CALayer 高亮点选态 + 0.15s 延时关闭模拟 `NSMenu` 的实现，随 15 个文件一并删除。
+  连带的 `ClosureButton`（只为已消失的 filter popover 服务）与其专属测试也删除。
+  编译验证发现漏网测试 `ClosureButtonHoverTests` 仍引用该类型，已修正。
+- **字体 token 收口**：删除零引用的硬编码 12pt 文字 token `captionPlus`；
+  `thumbnailPreview` 更名 `thumbnailPreviewIcon`。契约测试改为「所有
+  `Font.system(size:)` token 名必须以 Icon / IconLarge / Count / Chevron 结尾」，
+  从根上堵住新文字 token 绕过 Dynamic Type。
+- **状态色统一**：新增 `Surface.success` / `Surface.error`，Toast、导入横幅、库健康检查
+  不再写 `Color.green` / `Color.orange`；契约测试禁止生产代码出现这些固定色字面量。
+- **智能文件夹行补齐原生管理入口**：侧栏行新增右键「重命名 / 删除」，与相册、标签一致。
+  重命名走系统 alert（`GridViewModel` 新状态 + `MainWindowDialogConfiguration` 新绑定），
+  删除只移除保存的筛选条件、不动匹配照片，选中项被删后回到「全部照片」。
+  新增 3 个 `SmartFolderCreateTests` 用例覆盖重命名持久化、删除重置选择与照片不受影响。
+  三语言 catalog 新增 `smartFolderRename` / `renameSmartFolder` / `deleteSmartFolder`。
+
+验证：21 项契约测试、静态分析、11 项发布门禁、bug-scan、本地化审计、`git diff --check`
+全 PASS；全量 `build-for-testing` exit 0（无错误无告警）。本机 test runner 仍无法启动，
+运行时 UI 需普通终端跑完整测试并确认智能文件夹右键菜单的视觉与手感。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

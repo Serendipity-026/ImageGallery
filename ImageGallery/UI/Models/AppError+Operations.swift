@@ -42,6 +42,7 @@ enum TagOperation: String, Equatable {
 enum SmartFolderOperation: String, Equatable {
     case create
     case delete
+    case rename
 }
 
 // MARK: - Photo Metadata

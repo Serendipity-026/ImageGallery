@@ -71,6 +71,9 @@ extension Copy {
     /// Section: 筛选条件
     static let smartFolderFilterSection = String(localized: "smartFolderFilterSection", defaultValue: "筛选条件")
     static let smartFolderEmptyFilterHint = String(localized: "smartFolderEmptyFilterHint", defaultValue: "当前工具栏无筛选条件 (智能文件夹将匹配全部图库照片)")
+    /// Sidebar row context menu — mirrors the album/tag management actions.
+    static let renameSmartFolder = String(localized: "renameSmartFolder", defaultValue: "重命名智能文件夹")
+    static let deleteSmartFolder = String(localized: "deleteSmartFolder", defaultValue: "删除智能文件夹")
     /// currentViewTitle fallback (smart folder 已删, 但 sidebarSelection 还在)
     static let smartFolderFallback = String(localized: "smartFolderFallback", defaultValue: "智能文件夹")
 }

@@ -151,6 +151,69 @@ struct SmartFolderCreateTests {
         #expect(sf?.decodedFilter == filter, "filter 应通过 JSON 持久化")
     }
 
+    // MARK: - Smart-folder rename / delete (sidebar context menu actions)
+
+    @Test func renameSmartFolder_updatesPersistedName() throws {
+        let container = try Self.isolatedContainer()
+        let model = Self.isolatedModel()
+        model.modelContext = container.mainContext
+
+        let sf = SmartFolder(name: "Old", iconName: "star.fill", filterState: .empty)
+        container.mainContext.insert(sf)
+        try container.mainContext.save()
+        model.grid.smartFoldersCache = [sf]
+
+        model.prepareRenameSmartFolder(sf)
+        #expect(model.grid.showingRenameSmartFolderAlert)
+        #expect(model.grid.renameSmartFolderName == "Old")
+        model.grid.renameSmartFolderName = "  New Name  "
+        model.confirmRenameSmartFolder()
+
+        let fetched = try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first
+        #expect(fetched?.name == "New Name")
+        #expect(model.grid.renameSmartFolderID == nil)
+        #expect(model.grid.renameSmartFolderName.isEmpty)
+    }
+
+    @Test func deleteSmartFolder_removesSavedFilterAndResetsSelection() throws {
+        let container = try Self.isolatedContainer()
+        let model = Self.isolatedModel()
+        model.modelContext = container.mainContext
+
+        model.createSmartFolder(name: "Temp", iconName: "star.fill", filterState: .empty)
+        let sf = try #require(try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first)
+        model.grid.smartFoldersCache = [sf]
+
+        model.deleteSmartFolder(sf)
+
+        let remaining = try container.mainContext.fetch(FetchDescriptor<SmartFolder>())
+        #expect(remaining.isEmpty)
+        #expect(model.grid.smartFoldersCache.isEmpty)
+        #expect(model.sidebarSelection == .all, "删除当前选中项后回到全部照片")
+    }
+
+    @Test func deleteSmartFolder_keepsFilteredPhotos() throws {
+        let container = try Self.isolatedContainer()
+        let model = Self.isolatedModel()
+        model.modelContext = container.mainContext
+
+        let photo = Photo(
+            filename: "p.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/SFC_delete_\(UUID().uuidString).jpg"),
+            fileSize: 100, width: 100, height: 100
+        )
+        container.mainContext.insert(photo)
+        let sf = SmartFolder(name: "Everything", iconName: "star.fill", filterState: .empty)
+        container.mainContext.insert(sf)
+        try container.mainContext.save()
+        model.grid.smartFoldersCache = [sf]
+
+        model.deleteSmartFolder(sf)
+
+        let photos = try container.mainContext.fetch(FetchDescriptor<Photo>())
+        #expect(photos.count == 1, "智能文件夹只存筛选条件，删除不得触碰照片")
+    }
+
     // MARK: - currentSmartFolder
 
     @Test func currentSmartFolder_returnsFetchedEntity() throws {

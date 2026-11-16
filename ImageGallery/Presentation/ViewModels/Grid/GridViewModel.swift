@@ -156,6 +156,10 @@ final class GridViewModel {
     var showingRenameTagAlert = false
     var renameTagName = ""
     var renameTagID: UUID?
+    /// Smart-folder rename alert, mirroring the native album/tag rename flow.
+    var showingRenameSmartFolderAlert = false
+    var renameSmartFolderName = ""
+    var renameSmartFolderID: UUID?
     /// 沉浸式大图状态；UUID 可作为 NavigationStack path element。
     var immersivePhotoID: UUID? = nil
     /// The sequence currently used by Viewer navigation follows the visible

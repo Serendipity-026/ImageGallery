@@ -65,6 +65,48 @@ extension ContentViewModel {
         return true
     }
 
+    /// Smart folders only own their saved filter, so deleting one never
+    /// touches the photos that happened to match it.
+    func deleteSmartFolder(_ smartFolder: SmartFolder) {
+        guard let modelContext else { return }
+        let deletedID = smartFolder.id
+        modelContext.delete(smartFolder)
+        let saved = modelContext.saveWithLog(onError: { [weak self] error in
+            self?.present(GalleryError.smartFolderOperationFailed(operation: .delete, underlying: error))
+        })
+        guard saved else { return }
+
+        grid.smartFoldersCache.removeAll { $0.id == deletedID }
+        if sidebarSelection == .smartFolder(deletedID) {
+            sidebarSelection = .all
+        }
+        Logger.app.info("deleteSmartFolder \(deletedID.uuidString, privacy: .public)")
+    }
+
+    /// Opens the native rename alert seeded with the current smart-folder name.
+    func prepareRenameSmartFolder(_ smartFolder: SmartFolder) {
+        grid.renameSmartFolderID = smartFolder.id
+        grid.renameSmartFolderName = smartFolder.name
+        grid.showingRenameSmartFolderAlert = true
+    }
+
+    func confirmRenameSmartFolder() {
+        let trimmed = grid.renameSmartFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let id = grid.renameSmartFolderID else { return }
+        guard let smartFolder = grid.smartFoldersCache.first(where: { $0.id == id }) else { return }
+        guard smartFolder.name != trimmed else { return }
+
+        smartFolder.name = trimmed
+        let saved = modelContext?.saveWithLog(onError: { [weak self] error in
+            self?.present(GalleryError.smartFolderOperationFailed(operation: .rename, underlying: error))
+        }) ?? false
+        guard saved else { return }
+
+        grid.renameSmartFolderID = nil
+        grid.renameSmartFolderName = ""
+        Logger.app.info("renameSmartFolder \(id.uuidString, privacy: .public) — \(trimmed, privacy: .private)")
+    }
+
     func deleteFolder(_ folder: Folder) {
         guard let modelContext else { return }
         let deletedID = folder.id

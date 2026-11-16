@@ -181,6 +181,12 @@ struct PhotosMainSplitView: View {
             onDeleteTag: { tag in
                 model.deleteTag(tag)
             },
+            onRenameSmartFolder: { smartFolder in
+                model.prepareRenameSmartFolder(smartFolder)
+            },
+            onDeleteSmartFolder: { smartFolder in
+                model.deleteSmartFolder(smartFolder)
+            },
             onEmptyTrash: {
                 model.grid.showingEmptyTrashConfirm = true
             },

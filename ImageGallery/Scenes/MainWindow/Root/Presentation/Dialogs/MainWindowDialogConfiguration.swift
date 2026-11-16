@@ -20,6 +20,10 @@ struct MainWindowDialogConfiguration {
     let renameTagName: Binding<String>
     let confirmRenameTag: () -> Void
 
+    let showingRenameSmartFolder: Binding<Bool>
+    let renameSmartFolderName: Binding<String>
+    let confirmRenameSmartFolder: () -> Void
+
     let showingEmptyTrash: Binding<Bool>
     let confirmEmptyTrash: () -> Void
     let showingPermanentDelete: Binding<Bool>
@@ -71,6 +75,9 @@ extension MainWindowDialogConfiguration {
             showingRenameTag: bindableGrid.showingRenameTagAlert,
             renameTagName: bindableGrid.renameTagName,
             confirmRenameTag: { model.confirmRenameTag() },
+            showingRenameSmartFolder: bindableGrid.showingRenameSmartFolderAlert,
+            renameSmartFolderName: bindableGrid.renameSmartFolderName,
+            confirmRenameSmartFolder: { model.confirmRenameSmartFolder() },
             showingEmptyTrash: bindableGrid.showingEmptyTrashConfirm,
             confirmEmptyTrash: bodyActions.onEmptyTrash,
             showingPermanentDelete: bindableGrid.showingPermanentDeleteConfirm,

@@ -32,6 +32,8 @@ struct PhotosSidebar: View {
     let onRenameTag: (Tag) -> Void
     let onDeleteAlbum: (Folder) -> Void
     let onDeleteTag: (Tag) -> Void
+    let onRenameSmartFolder: (SmartFolder) -> Void
+    let onDeleteSmartFolder: (SmartFolder) -> Void
     let onEmptyTrash: () -> Void
     let onDropToAlbum: ([URL], Folder) -> Bool
     let onDropToTag: ([URL], Tag) -> Bool
@@ -79,6 +81,23 @@ struct PhotosSidebar: View {
                 Section(isExpanded: $isSmartFoldersExpanded) {
                     ForEach(smartFolders) { smartFolder in
                         row(smartFolder.name, systemImage: smartFolder.iconName, count: nil, tag: .smartFolder(smartFolder.id))
+                            .accessibilityIdentifier("smartFolder-\(smartFolder.id.uuidString)")
+                            // Smart folders are manageable sidebar objects just
+                            // like albums and tags, so they get the same native
+                            // context menu instead of a create-only row.
+                            .contextMenu {
+                                Button {
+                                    onRenameSmartFolder(smartFolder)
+                                } label: {
+                                    Label(Copy.renameSmartFolder, systemImage: "pencil")
+                                }
+
+                                Button(role: .destructive) {
+                                    onDeleteSmartFolder(smartFolder)
+                                } label: {
+                                    Label(Copy.deleteSmartFolder, systemImage: "trash")
+                                }
+                            }
                     }
                 } header: {
                     PhotosSidebarSectionHeader(Copy.sidebarSectionSmartFolders)
