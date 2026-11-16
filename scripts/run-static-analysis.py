@@ -9,8 +9,8 @@ Current classification:
 - localization-catalog-audit: gate (all production references have three values)
 
 Every per-source scanner runs on the app target AND on each extra source root
-(the Safari extension by default), so new extension code cannot bypass the
-gate. Repo-wide checks run exactly once.
+(the Safari extension and shared security code by default), so new extension
+code cannot bypass the gate. Repo-wide checks run exactly once.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_EXTRA_ROOTS = [Path("ImageGallerySafariExtension")]
+DEFAULT_EXTRA_ROOTS = [Path("ImageGallerySafariExtension"), Path("Shared")]
 
 
 def run_scanner(

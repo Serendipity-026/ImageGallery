@@ -7,6 +7,7 @@ import Foundation
 import Testing
 @testable import ImageGallery
 
+@MainActor
 @Suite("Main window presentation mode")
 struct MainWindowModeTests {
     @Test func libraryModeDrivesContentTitleAndToolbar() {

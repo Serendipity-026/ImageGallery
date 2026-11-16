@@ -76,8 +76,9 @@ Controls on that path:
 | Safari Web Extension | `com.apple.Safari.web-extension` | sends `imageURL` / `pageURL` to the host app |
 
 The URL scheme and the extension are **not cryptographically authenticated**:
-the extension is a separate target with no shared App Group, and any local
-process can construct the same URL. This is why `web-import` never executes
+the two binaries now compile the same host-policy source, but they have no
+shared App Group or secret, and any local process can construct the same URL.
+This is why `web-import` never executes
 directly — `AppDelegate` posts a pending request, and the main window shows the
 source host and requires an explicit **Download and Import** click before any
 network request or library write occurs. User confirmation is the trust
@@ -139,12 +140,10 @@ When adding a new code path that touches:
 
 - **Files imported from user** → validate file extension, check magic bytes
   with `CGImageSourceCreateWithURL`, never use `try!` on the read
-- **Network** → only `WebImageDownloadService` may call `URLSession`. Any new
-  host/redirect rule must be mirrored in **both**
-  `RemoteImageHostPolicy.swift` (app target) and
-  `SafariWebExtensionHandler.swift` (extension target), because the two targets
-  do not share source files. Never remove or bypass the web-import confirmation
-  prompt.
+- **Network** → only `WebImageDownloadService` may call `URLSession`. Host and
+  redirect rules live in `Shared/RemoteImageHostPolicy.swift`, which is compiled
+  into both the app and Safari extension targets; change it once and both sides
+  update together. Never remove or bypass the web-import confirmation prompt.
 - **URL scheme / AppleScript** → reject unknown, duplicate and oversized
   parameters; do not add destructive commands to the externally reachable
   command enum

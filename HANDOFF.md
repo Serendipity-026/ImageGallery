@@ -106,6 +106,18 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 
 验证：全量编译（生产 + 测试 target，`build-for-testing`）EXIT=0、零错误零警告；静态门禁、发布门禁、契约测试、bug-scan、本地化、diff-check 全 PASS；新增阈值策略 7 个用例独立编译运行全通过。运行时 UI 测试仍受本机 test runner 限制，需在普通终端确认「从缩略图拖动框选」的实际手感。
 
+### 3.5 2026-11-16 遗留：统一 Web 主机策略源码
+
+复核安全遗留时发现 `RemoteImageHostPolicy`（app）与 `SafariWebExtensionHandler.WebCollectionURL`（扩展）已经漂移：扩展端缺少 `instance-data*` 主机名拦截，也没有非法字符校验，接受面比宿主更宽。已改为单一权威实现：
+
+- 将 `RemoteImageHostPolicy.swift` 移到顶层 `Shared/`，通过工程文件的 synchronized root group 同时编入 app 与 Safari 扩展 target；扩展的 `WebCollectionURL.isSupportedRemoteURL` 只剩一层委托，不再复制规则。
+- `run-static-analysis.py` 默认把 `Shared/` 纳入与扩展相同的门禁；契约测试新增默认 Roots 断言，防止以后漏扫共享安全代码。
+- `SECURITY.md`、`ARCHITECTURE.md` 更新为“共享源码编译进两个 target”，不再要求手工同步。
+- `RemoteImageHostPolicyTests` 补入 `instance-data`、非法字符等扩展端原先漏掉的拦截用例。
+- 编译验证还发现 `MainWindowModeTests` 未标注 `@MainActor`，在默认 MainActor 隔离下产生 Swift 6 告警；已补齐标注。
+
+验证：16 项 scanner 契约测试、静态分析（app / 扩展 / Shared）、发布门禁、bug-scan、`git diff --check` 全 PASS；`build-for-testing` EXIT=0、零错误零告警。运行时 `test-without-building` 仍在本机 150s 内 `BUILD INTERRUPTED`（exit 124），确认是测试 runner 环境限制，不是编译或用例失败；需在普通终端跑完整测试。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
@@ -176,6 +188,8 @@ xcodebuild test -quiet \
 ```
 
 Xcode 可能输出 `DebuggerLLDB.DebuggerVersionStore.StoreError` / `no debugger version`。若测试最终通过，这是本机 Xcode 环境警告；不要仅凭该行判定产品失败。
+
+本机当前限制：`xcodebuild test` 与 `test-without-building` 即使只选一个 Swift Testing suite，也会在 test runner 启动阶段卡住（`BUILD INTERRUPTED`）。编译验证必须注入 `OTHER_SWIFT_FLAGS="-disable-sandbox"` 并使用全新 derived data；这不等同于运行时测试通过，最终仍需在普通终端执行上面的完整测试命令。
 
 ## 7. 新会话接手步骤
 

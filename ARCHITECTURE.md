@@ -131,7 +131,7 @@ Safari 扩展只把 `imageURL` / `pageURL` 通过 `imagegallery://web-import` �
 2. 主窗口 `ImageGalleryApp` 展示来源主机并要求用户显式确认，确认后才下发 `.importWebImage`。
 3. `RemoteImageHostPolicy` 与 `WebImageDownloadService` 负责主机白名单、逐跳重定向校验、超时、大小与 `Content-Type` 校验；下载落在 App 私有 Caches 目录，再由 `ImageContentValidator` 校验字节后才进入托管存储。
 
-App target 与 Safari 扩展 target 不共享源码，`RemoteImageHostPolicy.swift` 与 `SafariWebExtensionHandler.WebCollectionURL` 两条规则必须同步维护。完整威胁模型与残余风险见 `SECURITY.md`。
+App target 与 Safari 扩展 target 现在共同编译 `Shared/RemoteImageHostPolicy.swift`，不再有两份需要手工同步的主机规则；扩展只保留 URL 组装与消息校验。完整威胁模型与残余风险见 `SECURITY.md`。
 
 ## 7. Viewer
 

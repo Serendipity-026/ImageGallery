@@ -234,6 +234,20 @@ class StaticScanContractTests(unittest.TestCase):
         self.assertIn("source root does not exist", result.stdout)
         self.assertIn("Static analysis gate: FAIL", result.stdout)
 
+    def test_shared_security_source_is_covered_by_default(self) -> None:
+        module_path = REPO_ROOT / "scripts" / "run-static-analysis.py"
+        spec = spec_from_file_location("run_static_analysis", module_path)
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        self.assertEqual(
+            module.DEFAULT_EXTRA_ROOTS,
+            [Path("ImageGallerySafariExtension"), Path("Shared")],
+        )
+        self.assertTrue((REPO_ROOT / "Shared" / "RemoteImageHostPolicy.swift").is_file())
+
     def test_runner_normalizes_signal_termination_to_infrastructure_failure(self) -> None:
         module_path = REPO_ROOT / "scripts" / "run-static-analysis.py"
         spec = spec_from_file_location("run_static_analysis", module_path)

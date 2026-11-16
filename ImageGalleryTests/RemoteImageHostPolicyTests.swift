@@ -24,6 +24,9 @@ struct RemoteImageHostPolicyTests {
             "https://localhost/a.jpg",
             "https://printer.local/a.jpg",
             "https://metadata.google.internal/a.jpg",
+            "https://instance-data/latest/meta-data",
+            "https://instance-data.ec2.internal/latest/meta-data",
+            "https://foo_bar.example.com/a.jpg",
             "https://[::1]/a.jpg"
         ] {
             let url = try #require(URL(string: value))

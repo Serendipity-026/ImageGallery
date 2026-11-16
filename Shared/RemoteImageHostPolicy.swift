@@ -1,7 +1,8 @@
 import Foundation
 
-/// Pure-string validation for every remote image URL. Run when a request is
-/// constructed, before each download, and on every redirect hop.
+/// Pure-string validation for every remote image URL. Compiled into both the
+/// app and Safari extension targets, then run when a request is constructed,
+/// before each download, and on every redirect hop.
 ///
 /// This deliberately blocks all IP-literal hosts (including integer, octal and
 /// hexadecimal forms), non-default ports, embedded credentials and reserved

@@ -1,4 +1,5 @@
 import AppKit
+import Foundation
 import SafariServices
 
 /// Receives explicit image-collection requests from the Safari extension and
@@ -42,28 +43,10 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
 }
 
 private enum WebCollectionURL {
-    /// Mirrors `RemoteImageHostPolicy` in the app target. The extension is a
-    /// separate build target, so the two rules must be kept in sync by hand.
+    /// The policy source is compiled into both targets, so the extension and
+    /// the app cannot drift apart on host, port, scheme or URL-length rules.
     static func isSupportedRemoteURL(_ url: URL) -> Bool {
-        guard url.absoluteString.utf8.count <= 2_048,
-              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              components.scheme?.lowercased() == "https",
-              components.user == nil,
-              components.password == nil,
-              var host = components.host?.lowercased(),
-              !host.isEmpty else { return false }
-        if host.hasSuffix(".") { host.removeLast() }
-        if let port = components.port, port != 443 { return false }
-        let blockedHosts: Set<String> = ["localhost", "metadata.google.internal", "metadata.goog"]
-        let blockedSuffixes = [
-            ".localhost", ".local", ".internal", ".home.arpa",
-            ".onion", ".test", ".example", ".invalid"
-        ]
-        if blockedHosts.contains(host)
-            || blockedSuffixes.contains(where: { host.hasSuffix($0) }) { return false }
-        let numeric = Set("0123456789.")
-        // Reject every IP literal, including integer/hex/octal encodings.
-        return !host.contains("0x") && !host.allSatisfy { numeric.contains($0) }
+        RemoteImageHostPolicy.isAllowed(url)
     }
 
     static func importURL(imageURL: URL, pageURL: URL?) -> URL? {
