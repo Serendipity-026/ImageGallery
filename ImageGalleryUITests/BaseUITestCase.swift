@@ -71,27 +71,49 @@ class BaseUITestCase: XCTestCase {
     // MARK: - Helpers
 
     private func makeUITestRoot() -> URL {
-        // The UI-test runner itself is sandboxed under
-        // `com.iridescent.ImageGalleryUITests.xctrunner`. Its home directory is
-        // therefore not the target app's container. Xcode can also run the
-        // runner with the regular user home, so derive the shared
-        // `Library/Containers` parent from either form instead of assuming a
-        // fixed number of path components.
+        // The runner itself can be sandboxed under
+        // `com.iridescent.ImageGalleryUITests.xctrunner`, so its home is not
+        // necessarily the target app's home. Xcode can also run the runner
+        // with the regular user home, so derive the user home from either
+        // form instead of assuming a fixed number of path components.
+        //
+        // Which base the target app accepts depends on whether that build is
+        // sandboxed: a sandboxed app reads Application Support inside its
+        // container, an unsandboxed ad-hoc Debug build reads the real user
+        // home. Probe both and keep the first one this runner can create. A
+        // root the app cannot create makes it fall back to the developer's
+        // real library, which exits at launch and only shows up 60s later as
+        // "Application has not loaded accessibility".
         let runnerHome = FileManager.default.homeDirectoryForCurrentUser
         let runnerHomePath = runnerHome.standardizedFileURL.path
-        let containersDirectory: URL
+        let userHome: URL
         if let containerRange = runnerHomePath.range(of: "/Library/Containers/") {
-            let userHomePath = String(runnerHomePath[..<containerRange.lowerBound])
-            containersDirectory = URL(fileURLWithPath: userHomePath, isDirectory: true)
-                .appendingPathComponent("Library/Containers", isDirectory: true)
+            userHome = URL(
+                fileURLWithPath: String(runnerHomePath[..<containerRange.lowerBound]),
+                isDirectory: true
+            )
         } else {
-            containersDirectory = runnerHome
-                .appendingPathComponent("Library/Containers", isDirectory: true)
+            userHome = runnerHome
         }
-        return containersDirectory
-            .appendingPathComponent("com.iridescent.ImageGallery/Data", isDirectory: true)
-            .appendingPathComponent("Library/Application Support/ImageGallery/UITestRuns", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+
+        let candidates = [
+            userHome.appendingPathComponent(
+                "Library/Application Support/ImageGallery/UITestRuns",
+                isDirectory: true
+            ),
+            userHome
+                .appendingPathComponent("Library/Containers/com.iridescent.ImageGallery/Data", isDirectory: true)
+                .appendingPathComponent("Library/Application Support/ImageGallery/UITestRuns", isDirectory: true),
+        ]
+
+        for base in candidates {
+            let root = base.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            if (try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)) != nil {
+                return root
+            }
+        }
+        XCTFail("无法创建 UI 测试隔离目录，检查目标 app 的沙盒设置与 Application Support 可写性")
+        return candidates[0].appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
 
     /// Transfers a small image through launch arguments. The target app writes

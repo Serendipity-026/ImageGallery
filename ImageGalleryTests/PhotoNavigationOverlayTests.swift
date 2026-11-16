@@ -13,7 +13,11 @@ struct PhotoNavigationOverlayTests {
     }
 
     @Test func restingAndHoveredPresentationHaveClearVisualHierarchy() {
-        #expect(PhotoNavigationOverlayMetrics.idleChevronOpacity >= 0.8)
+        // Resting chrome stays quiet so it does not compete with the photo;
+        // hover is what supplies the explicit affordance. The floor only
+        // guards discoverability, not prominence.
+        #expect(PhotoNavigationOverlayMetrics.idleChevronOpacity >= 0.5)
+        #expect(PhotoNavigationOverlayMetrics.idleChevronOpacity < 0.7)
         #expect(PhotoNavigationOverlayMetrics.idlePlateOpacity > 0)
         #expect(PhotoNavigationOverlayMetrics.emphasizedChevronOpacity > PhotoNavigationOverlayMetrics.idleChevronOpacity)
         #expect(PhotoNavigationOverlayMetrics.emphasizedPlateOpacity > PhotoNavigationOverlayMetrics.idlePlateOpacity)

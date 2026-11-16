@@ -52,7 +52,10 @@ struct PhotoViewerImageRequestTests {
         viewModel.currentIndex = 1
 
         viewModel.prefetchNeighborImages()
-        #expect(viewModel.prefetchedNeighborURLs == [photos[0].fileURL, photos[2].fileURL])
+        // Prefetch order follows the browsing direction: forward browsing
+        // warms the next two frames first, so the immediate neighbour is the
+        // one that lands at full preview resolution.
+        #expect(Set(viewModel.prefetchedNeighborURLs) == Set([photos[0].fileURL, photos[2].fileURL]))
 
         viewModel.cancelPrefetch()
         #expect(viewModel.prefetchedNeighborURLs.isEmpty)

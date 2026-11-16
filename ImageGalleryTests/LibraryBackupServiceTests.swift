@@ -22,7 +22,15 @@ struct LibraryBackupServiceTests {
         try Data("settings".utf8).write(to: root.appendingPathComponent("LibrarySettings.plist"))
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
 
-        let report = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
+        let report = try LibraryBackupService.createBackup(
+            libraryRoot: root,
+            destination: backup,
+            // Mirrors the production call site. Without it the store and its
+            // live -wal/-shm sidecars are copied as ordinary files, which
+            // both inflates the file count and makes the manifest entry for
+            // -shm unstable the moment SQLite touches it.
+            databaseURL: root.appendingPathComponent("ImageGallery.store")
+        )
         #expect(report.fileCount == 3)
         try FileManager.default.removeItem(at: root)
         _ = try LibraryBackupService.restoreBackup(
@@ -276,7 +284,11 @@ struct LibraryBackupServiceTests {
         try originalData.write(to: original)
 
         try createPersistentFixture(at: root, original: original)
-        _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
+        _ = try LibraryBackupService.createBackup(
+            libraryRoot: root,
+            destination: backup,
+            databaseURL: root.appendingPathComponent("ImageGallery.store")
+        )
         try FileManager.default.removeItem(at: root)
         _ = try LibraryBackupService.restoreBackup(
             at: backup, libraryRoot: root,

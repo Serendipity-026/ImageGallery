@@ -30,6 +30,51 @@ struct DuplicateCleanupServiceTests {
         return photo
     }
 
+    private func temporaryDirectory() throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("np905-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// Materializes one real file per photo and returns the content hash that
+    /// cleanup recomputes. The service verifies provenance against the bytes
+    /// on disk before recycling anything, so a literal placeholder hash can
+    /// never match and would fail long before the injected seam is reached.
+    private func makeDuplicatePair(
+        in root: URL,
+        keeperName: String,
+        donorName: String,
+        keeperRating: Int = 0,
+        donorRating: Int = 0
+    ) throws -> (keeper: Photo, donor: Photo, hash: String) {
+        let content = Data([0x01, 0x02, 0x03, 0x04])
+        let keeperURL = root.appendingPathComponent(keeperName)
+        let donorURL = root.appendingPathComponent(donorName)
+        try content.write(to: keeperURL)
+        try content.write(to: donorURL)
+        let hash = try PhotoFileIdentity.read(at: keeperURL, readsEXIF: false).sha256
+        let keeper = Photo(
+            filename: keeperName,
+            fileURL: keeperURL,
+            fileSize: 100,
+            width: 10,
+            height: 10
+        )
+        keeper.fileHash = hash
+        keeper.rating = keeperRating
+        let donor = Photo(
+            filename: donorName,
+            fileURL: donorURL,
+            fileSize: 100,
+            width: 10,
+            height: 10
+        )
+        donor.fileHash = hash
+        donor.rating = donorRating
+        return (keeper, donor, hash)
+    }
+
     @Test func recommendationPrefersAvailableRicherRatedCopy() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("np905-\(UUID().uuidString)", isDirectory: true)
@@ -58,8 +103,17 @@ struct DuplicateCleanupServiceTests {
     @Test func cleanupMergesDetailsAndMovesOnlyDonorsToRecentlyDeleted() async throws {
         let container = try makeContainer()
         let context = container.mainContext
-        let keeper = makePhoto("keeper.jpg", hash: "same", rating: 1)
-        let donor = makePhoto("donor.jpg", hash: "same", rating: 5)
+        let files = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: files) }
+        let pair = try makeDuplicatePair(
+            in: files,
+            keeperName: "keeper.jpg",
+            donorName: "donor.jpg",
+            keeperRating: 1,
+            donorRating: 5
+        )
+        let keeper = pair.keeper
+        let donor = pair.donor
         donor.note = "donor note"
         let tag = Tag(name: "精选")
         donor.tags = [tag]
@@ -87,7 +141,7 @@ struct DuplicateCleanupServiceTests {
         try context.save()
 
         let result = try await DuplicateCleanupService.clean(
-            keeping: ["same": keeper.id],
+            keeping: [pair.hash: keeper.id],
             in: container
         )
         context.rollback()
@@ -121,8 +175,16 @@ struct DuplicateCleanupServiceTests {
     @Test func cleanupFailureLeavesEveryPhotoAndMetadataUntouched() async throws {
         let container = try makeContainer()
         let context = container.mainContext
-        let keeper = makePhoto("keeper.jpg", hash: "same")
-        let donor = makePhoto("donor.jpg", hash: "same", rating: 5)
+        let files = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: files) }
+        let pair = try makeDuplicatePair(
+            in: files,
+            keeperName: "keeper.jpg",
+            donorName: "donor.jpg",
+            donorRating: 5
+        )
+        let keeper = pair.keeper
+        let donor = pair.donor
         donor.note = "must not merge"
         context.insert(keeper)
         context.insert(donor)
@@ -130,7 +192,7 @@ struct DuplicateCleanupServiceTests {
 
         await #expect(throws: InjectedFailure.beforeSave) {
             try await DuplicateCleanupService.clean(
-                keeping: ["same": keeper.id],
+                keeping: [pair.hash: keeper.id],
                 in: container,
                 beforeSave: { throw InjectedFailure.beforeSave }
             )

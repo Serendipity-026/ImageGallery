@@ -108,6 +108,10 @@ extension GridViewModel {
             coalesceId: "rate"
         )
         let undoAction = undoManager.undoActionForCurrentEntry()
+        // A single photo's rating is already visible in the grid and the
+        // inspector, so a success toast would only add noise. Batch changes
+        // stay toasted because the affected photos may be scrolled away.
+        guard photosToRate.count > 1 else { return }
         dependencies.actions.enqueueToast(
             Copy.toastRated(photosToRate.count, rating: rating),
             .success,

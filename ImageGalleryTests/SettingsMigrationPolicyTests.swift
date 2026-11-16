@@ -10,19 +10,23 @@ import Testing
 @MainActor
 struct SettingsMigrationPolicyTests {
     @Test func historicalSizesMigrateToTheNearestSupportedTier() {
-        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(30) == 50)
-        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(49) == 50)
-        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(50) == 50)
-        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(70) == 70)
+        // The supported scale is 110 / 200 / 240. Sizes written by releases
+        // that offered 50 / 70 / 110 / 200 / 240 must land on a tier that
+        // still exists, or the grid would render a density nobody can select.
+        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(30) == 110)
+        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(49) == 110)
+        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(50) == 110)
+        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(70) == 110)
         #expect(SettingsMigrationPolicy.normalizedThumbnailSize(100) == 110)
+        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(110) == 110)
         #expect(SettingsMigrationPolicy.normalizedThumbnailSize(200) == 200)
         #expect(SettingsMigrationPolicy.normalizedThumbnailSize(240) == 240)
         #expect(SettingsMigrationPolicy.normalizedThumbnailSize(360) == 240)
     }
 
     @Test func outOfRangeSizesClampToSupportedBounds() {
-        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(-1) == 50)
-        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(49.999) == 50)
+        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(-1) == 110)
+        #expect(SettingsMigrationPolicy.normalizedThumbnailSize(49.999) == 110)
         #expect(SettingsMigrationPolicy.normalizedThumbnailSize(240.001) == 240)
         #expect(SettingsMigrationPolicy.normalizedThumbnailSize(.greatestFiniteMagnitude) == 240)
     }
@@ -38,12 +42,12 @@ struct SettingsMigrationPolicyTests {
         defaults.set(20.0, forKey: UserDefaultsKeys.thumbnailSize)
 
         let firstLaunch = UserSettings(defaults: defaults)
-        #expect(firstLaunch.thumbnailSize == 50)
-        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 50)
+        #expect(firstLaunch.thumbnailSize == 110)
+        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 110)
 
         let secondLaunch = UserSettings(defaults: defaults)
-        #expect(secondLaunch.thumbnailSize == 50)
-        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 50)
+        #expect(secondLaunch.thumbnailSize == 110)
+        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 110)
     }
 
     @Test func settingsInitializationNormalizesNonFinitePersistedSize() {

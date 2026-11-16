@@ -78,8 +78,10 @@ struct GridViewModelCacheTests {
         model.grid.allPhotos = [p1, p2]
         let all = model.grid.visiblePhotos
         #expect(all.count == 2)
-        // 改 searchText → cache miss → 重算
-        model.grid.searchText = "alpha"
+        // 改 searchText → cache miss → 重算。Typing goes through the debounced
+        // scheduleSearchPresentation(); this test asserts the derivation
+        // itself, so it takes the immediate entry point.
+        model.grid.setSearchTextImmediately("alpha")
         let filtered = model.grid.visiblePhotos
         #expect(filtered.count == 1)
         #expect(filtered.first?.filename == "alpha.jpg")

@@ -60,11 +60,11 @@ struct PhotoMetadataTruthSourceTests {
 
     @Test func searchUsesPersistedCameraISOAndCaptureDate() throws {
         let (model, container, photos, _) = try makeModel()
-        model.grid.searchText = "Canon"
+        model.grid.setSearchTextImmediately("Canon")
         #expect(model.grid.visiblePhotos.map(\.id) == [photos[0].id])
-        model.grid.searchText = "400"
+        model.grid.setSearchTextImmediately("400")
         #expect(model.grid.visiblePhotos.map(\.id) == [photos[0].id])
-        model.grid.searchText = "2026-07-02"
+        model.grid.setSearchTextImmediately("2026-07-02")
         #expect(model.grid.visiblePhotos.map(\.id) == [photos[0].id])
         withExtendedLifetime(container) {}
     }

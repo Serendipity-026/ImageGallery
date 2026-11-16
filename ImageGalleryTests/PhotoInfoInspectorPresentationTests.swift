@@ -28,8 +28,8 @@ struct PhotoInfoInspectorPresentationTests {
         #expect(PhotoInfoInspectorMetrics.panelMinimumHeight == 480)
         #expect(PhotoInfoInspectorMetrics.panelIdealHeight == 620)
         #expect(PhotoInfoInspectorMetrics.labelWidth == 72)
-        #expect(PhotoInfoInspectorMetrics.rowSpacing == 7)
-        #expect(PhotoInfoInspectorMetrics.sectionSpacing == 14)
+        #expect(PhotoInfoInspectorMetrics.rowSpacing == 8)
+        #expect(PhotoInfoInspectorMetrics.sectionSpacing == 16)
         #expect(PhotoInfoInspectorMetrics.minimumWidth < PhotoInfoInspectorMetrics.idealWidth)
         #expect(PhotoInfoInspectorMetrics.idealWidth < PhotoInfoInspectorMetrics.maximumWidth)
     }

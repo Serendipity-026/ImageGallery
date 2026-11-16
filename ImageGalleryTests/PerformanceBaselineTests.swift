@@ -41,7 +41,7 @@ final class PerformanceBaselineTests: XCTestCase {
         let model = ContentViewModel(settings: UserSettings(defaults: defaults))
         let photos = makePhotos(count: 50_000)
         model.grid.replaceAllPhotos(photos)
-        model.grid.searchText = "performance-49995 rating:>=4"
+        model.grid.setSearchTextImmediately("performance-49995 rating:>=4")
 
         measure(metrics: performanceMetrics, options: measurementOptions) {
             model.grid.invalidatePhotoData()

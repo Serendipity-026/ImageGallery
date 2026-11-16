@@ -80,7 +80,12 @@ struct GridViewModelDirectionalMoveTests {
         #expect(model.grid.selection.selectedPhotoID == visible[visible.count - 1].id)
 
         model.grid.moveSelection(.left)
-        #expect(model.grid.selection.selectedPhotoID == visible[visible.count - 1].id)
+        #expect(model.grid.selection.selectedPhotoID == visible[visible.count - 2].id)
+
+        // At the first column the move clamps instead of wrapping onto the
+        // previous row's last item.
+        model.grid.moveSelection(.left)
+        #expect(model.grid.selection.selectedPhotoID == visible[visible.count - 2].id)
     }
 
     @Test func singleColumnLayoutDegradesToSequentialSteps() {

@@ -61,7 +61,8 @@ struct MainWindowModeTests {
         ))
         #expect(mode.contentMode == .viewer)
         #expect(mode.title == "2026年7月16日 · 3 / 7")
-        #expect(mode.toolbarMode == .viewer)
+        // A viewer opened from the recycle bin keeps its own toolbar subset.
+        #expect(mode.toolbarMode == .recycleBinViewer)
     }
 
     @Test func viewerModeNormalizesInvalidCountsForStableChrome() {

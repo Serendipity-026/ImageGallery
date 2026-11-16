@@ -82,7 +82,11 @@ struct SecurityScopedBookmarkTests {
             bodyReceivedPath = url.path
             return "ok-\(url.lastPathComponent)"
         }
-        #expect(bodyReceivedPath == tmpDir.path, "body 内 URL 路径应正确")
+        #expect(
+            URL(fileURLWithPath: try #require(bodyReceivedPath)).resolvingSymlinksInPath()
+                == tmpDir.resolvingSymlinksInPath(),
+            "body 内 URL 路径应与原 URL 一致（/var 与 /private/var 归一后）"
+        )
         #expect(result.hasPrefix("ok-c24-withAccess-"), "body 返回值应透传")
     }
 

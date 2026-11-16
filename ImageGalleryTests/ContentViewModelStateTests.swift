@@ -96,9 +96,13 @@ struct ContentViewModelStateTests {
 
     @Test func thumbnailSize_canBeAdjusted() {
         let model = Self.isolatedModel()
-        model.grid.thumbnailSize = 50
-        #expect(model.grid.thumbnailSize == 50)
         model.grid.thumbnailSize = 110
+        #expect(model.grid.thumbnailSize == 110)
+        model.grid.thumbnailSize = 240
+        #expect(model.grid.thumbnailSize == 240)
+        // Values from the retired 50 / 70 scale must land on a live tier
+        // instead of being stored verbatim.
+        model.grid.thumbnailSize = 50
         #expect(model.grid.thumbnailSize == 110)
     }
 
