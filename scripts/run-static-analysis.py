@@ -22,7 +22,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_EXTRA_ROOTS = [Path("ImageGallerySafariExtension"), Path("Shared")]
+DEFAULT_EXTRA_ROOTS = [Path("ImageGallerySafariExtension"), Path("Shared"), Path("NativeHost")]
 
 
 def run_scanner(
@@ -69,7 +69,7 @@ def per_root_scans(source_root: Path) -> list[tuple[str, str, list[str]]]:
         (
             "private-accessor",
             "gate",
-            [python, str(REPO_ROOT / "private-accessor-scan.py"), "--root", str(source_root), "--check"],
+            [python, str(REPO_ROOT / "scripts" / "scans" / "private-accessor-scan.py"), "--root", str(source_root), "--check"],
         ),
         (
             "log-privacy",
@@ -79,7 +79,7 @@ def per_root_scans(source_root: Path) -> list[tuple[str, str, list[str]]]:
         (
             "i18n",
             "advisory",
-            [python, str(REPO_ROOT / "toolbar-i18n-scan.py"), "--root", str(source_root)],
+            [python, str(REPO_ROOT / "scripts" / "scans" / "toolbar-i18n-scan.py"), "--root", str(source_root)],
         ),
         (
             "localization-catalog",

@@ -139,7 +139,29 @@ App target 与 Safari 扩展 target 共同编译 `Shared/RemoteImageHostPolicy.s
 
 扩展只保留 URL 组装与消息校验，不申请 `host_permissions`、不使用 App Group、不在页面上下文中发起网络请求。覆盖 `data:` / `blob:` / 登录态图片的字节传输属于后续阶段：它需要为 App 与扩展开启同一 App Group（共享暂存目录 + 一次性 token），并要求在 Apple Developer 后台以真实 Team ID 注册 group；在具备该签名配置与可编译验证环境前不落地。完整威胁模型与残余风险见 `SECURITY.md`。
 
-扩展注入到页面里的界面不能读取 App 的 String Catalog，因此 `picker.js` 与 `background.js` 各自带一张 `copy` 表（`en` / `zh-Hans` / `zh-Hant`），按 `browser.i18n.getUILanguage()` 优先、`navigator.language` 兜底解析语言，未知语言回落到英文；占位符统一写成 `{0}` 形式以便各语言调整语序。契约要求表外不得残留任何面向用户的中文硬编码，且三张表的键集合与占位符集合必须一致，由 `scripts/tests/web_extension_i18n_test.mjs` 在沙箱中真执行校验。`manifest.json` 的名称与描述仍保持静态，避免在 `_locales` 资源未能随扩展打包时把 `__MSG_*__` 原样显示给用户；启用 `_locales` 前需先能构建并确认资源目录被完整打包。
+扩展注入到页面里的界面不能读取 App 的 String Catalog，因此 `picker.js` 与 `background.js` 各自带一张 `copy` 表（`en` / `zh-Hans` / `zh-Hant`），按 `api.i18n.getUILanguage()` 优先、`navigator.language` 兜底解析语言，未知语言回落到英文；`api` 在脚本入口一次性解析为 Safari 的 `browser` 或 Chromium 的 `chrome`（见 6.4）。占位符统一写成 `{0}` 形式以便各语言调整语序。契约要求表外不得残留任何面向用户的中文硬编码，且三张表的键集合与占位符集合必须一致，由 `scripts/tests/web_extension_i18n_test.mjs` 在沙箱中真执行校验。`manifest.json` 的名称与描述仍保持静态，避免在 `_locales` 资源未能随扩展打包时把 `__MSG_*__` 原样显示给用户；启用 `_locales` 前需先能构建并确认资源目录被完整打包。
+
+### 6.4 Chromium 移植（Chrome / Edge / Brave）
+
+Chromium 系浏览器不能承载 Safari 的原生消息处理器，需要一条独立的 stdio 宿主，因此移植只新增了「传输方式」，没有新增信任边界。
+
+- **扩展**：`BrowserExtensions/Chrome/` 中只有 `manifest.json` 是独立文件（Chromium 用 `background.service_worker`，Safari 用 `background.scripts`）；`background.js` / `picker.js` / `picker.css` 与 `ImageGallerySafariExtension/Resources/` 下的同名文件**逐字节一致**，由 `scripts/sync-browser-extensions.sh` 从 Safari 源同步，`scripts/tests/test_browser_extension_contracts.py` 在漂移时失败。两个浏览器共用一份脚本，靠入口处 `typeof browser !== "undefined" ? browser : globalThis.chrome` 解析命名空间；消息类型、键与批量语义与 Safari 完全相同，因此 App 侧解析逻辑不需要分支。
+- **原生宿主**：`NativeHost/ChromeNativeHost/` 实现 Chromium 的 stdio 协议（4 字节小端长度前缀 + UTF-8 JSON），逐帧校验 `imageURL` / `pageURL` / `batchId` 后组装 `imagegallery://web-import` 交给 LaunchServices。宿主**没有下载能力**（不含 `URLSession` / `URLRequest`）、不申请 `host_permissions`、不使用 App Group、不监听端口。主机策略直接编译 `Shared/RemoteImageHostPolicy.swift`，键白名单与 `SafariWebExtensionHandler` 及 `AppDelegate.webImageImportRequest` 三方一致，由契约测试断言。
+- **注册**：`scripts/install-chrome-native-host.py` 从 `background.js` 读取主机名（避免两处常量漂移），按未打包扩展规则（绝对路径 SHA-256 前 32 个 hex 位、0–f 映射 a–p）推导扩展 ID，写入各浏览器 `~/Library/Application Support/<vendor>/NativeMessagingHosts/<name>.json` 的 `allowed_origins`；`--extension-id` 可覆盖，`--dry-run` / `--uninstall` 便于回退。
+- **验证**：宿主是独立可执行文件，`scripts/build-native-host.sh` 用 `swiftc` 直接编译，不依赖 Xcode 工程、DerivedData 或签名身份，因此本机构建受限时仍可编译运行。`scripts/tests/native_host_runtime_test.py` 编译协议源码并用真实帧驱动：接受/拒绝矩阵（协议、凭据、端口、IP 字面量、保留后缀、超长、非 ASCII 编码膨胀、非法 `batchId`、未知键、畸形 JSON）、单流多帧顺序，以及产品二进制在 EOF、拒绝帧、超长前缀、截断帧下的行为。测试用 stub 替代最后的 `NSWorkspace.open`，避免唤起 App；该调用是唯一未被执行的分支。
+- **分发前置**：本地调试从 `build/NativeHost/` 运行；正式构建应签名宿主并放入 `ImageGallery.app/Contents/Helpers/`，由 App 首次启动时注册清单；上架商店后 `allowed_origins` 需改用商店分配的固定 ID，此时不再依赖路径推导。
+
+详细安装步骤与已知限制见 `BrowserExtensions/README.md`。
+
+### 6.5 安装入口（设置 → 浏览器）
+
+设置里有一个「浏览器」分类，把「怎么装扩展」收敛到 App 内一个入口。这里能自动化的范围由 Apple 与 Chromium 的安全模型决定，代码按该边界分层，不做超出边界的承诺：
+
+- **Safari**：扩展随 App 内嵌在 `Contents/PlugIns/ImageGallerySafariExtension.appex`，安装已经完成，剩下只有启用。启用开关必须由用户本人打开，因此 App 只做两件事：`SFSafariExtensionManager` 读真实状态，`SFSafariApplication.showPreferencesForExtension(withIdentifier:)` 把用户送到 Safari 的扩展面板。设置项据此显示「已启用 / 未启用 / 状态未知」，并在 App 重新激活时重新查询——最常见路径正是「去 Safari 打开开关再回来」。查询失败与查询未完成都归为 `unknown`，不猜测、不乐观显示。
+- **Chromium**：浏览器拒绝由其它进程安装扩展，「加载已解压的扩展程序」只能由用户在自己的扩展页面点。App 侧能自动的部分是探测已安装的 Chrome / Edge / Brave / Vivaldi / Chromium，以 `chrome://extensions/` 作为启动参数把用户带到扩展页（该 scheme 未注册到 Launch Services，只能由浏览器自己打开），以及把扩展目录交到手上：`BrowserExtensions/Chrome` 以 folder reference 打进 `ImageGallery.app/Contents/Resources/Chrome`，设置页可直接「在 Finder 中显示」或复制路径。
+- **仍缺的一环**：Chromium 还需要原生消息宿主（见 6.4）。宿主清单必须写进 `~/Library/Application Support/<vendor>/NativeMessagingHosts/`，而 App 是沙盒进程，写不进去，所以设置页不提供「一键安装宿主」，只如实说明这一点。补齐它需要把宿主做成独立 target 打进 `Contents/Helpers/`，并通过一次用户目录授权写入清单。
+
+`BrowserExtensionIntegration` 是这条链路的唯一实现点：状态映射与浏览器探测都是可注入的纯函数，`ImageGalleryTests/BrowserExtensionIntegrationTests.swift` 因此不需要机器上真的装有 Safari 或 Chrome。`chromiumExtensionFolder` 的测试同时充当资源回归守卫——目录没打进 bundle 时会直接失败。
 
 ## 7. Viewer
 
@@ -178,7 +200,7 @@ Settings 是独立 utility scene，不共用主窗口 frame/restoration 身份�
 
 - `ImageGalleryTests`：Swift Testing 单元/集成套件。
 - `ImageGalleryUITests`：真实 App 启动、隔离 store/storage/defaults 的端到端流程。
-- `scripts/run-static-analysis.py`：private-accessor、log-privacy、document-status、Localization Catalog 为 gate，i18n 为 advisory；默认同时扫描 `ImageGallery/` 与 `ImageGallerySafariExtension/`，新增源码目录需通过 `--extra-source-root` 纳入。访问控制判定以编译器与 private-accessor gate 为准。
+- `scripts/run-static-analysis.py`：private-accessor、log-privacy、document-status、Localization Catalog 为 gate，i18n 为 advisory；默认同时扫描 `ImageGallery/`、`ImageGallerySafariExtension/`、`Shared/` 与 `NativeHost/`，新增源码目录需通过 `--extra-source-root` 纳入。访问控制判定以编译器与 private-accessor gate 为准。
 - `scripts/release-gate.rb`：sandbox、hardened runtime、entitlements、privacy manifest、CI 与 project 结构。
 - Release archive、签名、公证和安装验证不得由 Debug 测试代替。
 

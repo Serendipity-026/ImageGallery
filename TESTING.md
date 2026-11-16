@@ -130,6 +130,8 @@ xcodebuild \
 
 每次使用独立 `-derivedDataPath` 和 `-resultBundlePath`，防止旧结果或并行 runner 干扰归因。Xcode 要求 result bundle 目标不存在；重跑时使用新名称，不覆盖用于归因的旧 bundle。
 
+这条规则每次运行会留下约 500 MB 的派生数据。**跑完一轮后执行 `scripts/clean-build-caches.sh`（默认干跑，加 `--apply` 才删）**，只保留最新的 1 个目录。不要等到磁盘告警才清理：磁盘紧张时 `xcodebuild` 会以不直观的方式失败，容易把环境问题误判成测试失败。
+
 ## 4. 测试隔离规则
 
 1. 不使用生产 `UserDefaults.standard` 作为测试状态。

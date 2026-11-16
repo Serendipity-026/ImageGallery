@@ -9,7 +9,7 @@ A.10 业务打磨阶段工具. 扫 5 维度 (跟 V6.206 TimeConstants + V6.162 S
   3. line_width_literal (LOW) — .stroke(lineWidth: N) / .overlay(...lineWidth: N) 字面量
                                 替代: 新 BorderWidth 范式 (尚未定义, 留作 polish 候选)
   4. time_magic (HIGH) — 86400 / 3600 / 60 / 1_000_000_000 硬编码
-                         替代: TimeConstants.secondsPerDay / secondsPerHour 等 (V6.206 范式)
+                         替代: TimeConstants.secondsPerDay 等 (V6.206 范式)
   5. animation_duration_literal (LOW) — .easeInOut(duration: N) / .spring(response: N, ...) 字面量
                                         替代: Animations.standard / Animations.quick 等 token (V3.6.11 范式)
 
@@ -109,7 +109,7 @@ for dirpath, _, files in os.walk(ROOT):
                     continue  # 60/1 太常见
                 findings['time_magic'].append((
                     fpath, i, value, m.group(0),
-                    f"时间常量 {value} 字面量 — 考虑用 TimeConstants.secondsPerDay (86400) / secondsPerHour (3600)"
+                    f"时间常量 {value} 字面量 — 考虑用 TimeConstants.secondsPerDay (86400)"
                 ))
             # 5. animation duration literal
             for m in ANIM_DURATION_PATTERN.finditer(stripped):

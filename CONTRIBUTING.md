@@ -52,16 +52,21 @@ disagree on technical merits, never on people.
 ImageGallery/
 ├── ImageGallery.xcodeproj/        # Xcode project
 ├── ImageGallery/                  # Production source — DO NOT mix test code in here
-│   ├── ImageGalleryApp.swift      # @main
-│   ├── Services/                  # PhotoStorage, RecycleBinService, CrashReporter
-│   ├── Models/                    # @Model entities + ViewModels + stats
-│   ├── Views/                     # SwiftUI views (broken into extension files)
-│   ├── DesignTokens.swift         # 7 token families — keep this file authoritative
+│   ├── App/                       # Entry point (@main), delegates, runtime environment
+│   ├── Domain/                    # @Model entities, stats, and pure domain rules
+│   ├── Presentation/              # ViewModels and shared observable state
+│   ├── Services/                  # Photo storage, recycle bin, backup, recovery journals
+│   ├── Features/                  # Self-contained feature slices (Import, PhotoViewer, Sheet…)
+│   ├── UI/                        # Design tokens, reusable components, Copy, Accessibility
+│   │   └── DesignTokens/          # Spacing / Radius / Typography / IconNames — authoritative
+│   ├── Scenes/                    # Window and Settings scenes, app-level composition
 │   └── Localizable.xcstrings      # translations
 ├── ImageGalleryTests/             # Pure Swift Testing unit tests
 ├── ImageGalleryUITests/           # XCUITest (one base class + 4 smoke flows)
 ├── bug-scan.py                    # Python static gate — keep at 0 findings
-├── docs/                          # bug-scan baseline + per-version audit notes
+├── scripts/                       # Static analysis, localization audit, release gate
+│   └── scans/                     # One-off audit scanners (not part of the CI gate)
+├── docs/                          # bug-scan baseline, audits, ADRs, design notes
 └── .github/workflows/test.yml     # CI: bug-scan → build → test → uitest
 ```
 

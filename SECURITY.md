@@ -1,7 +1,8 @@
 # Security Policy
 
-> Updated: 2026-11-15 — reflects the Safari web-image collection extension,
-> web import, and URL scheme in the current work tree.
+> Updated: 2026-11-16 — reflects the Safari and Chromium web-image collection
+> extensions, web import, the stdio native messaging host, and the URL scheme in
+> the current work tree.
 
 ## Supported versions
 
@@ -74,6 +75,7 @@ Controls on that path:
 | `imagegallery://web-import?...` | `CFBundleURLTypes` | **confirmation prompt only** |
 | AppleScript (`.sdef`, 7 commands) | `NSAppleScriptEnabled` | import / search / create folder / add tag / set rating |
 | Safari Web Extension | `com.apple.Safari.web-extension` | sends `imageURL` / `pageURL` / optional `batchId` to the host app |
+| Chromium native messaging host | browser-started stdio process | same three keys, same policy; only opens `imagegallery://web-import` |
 
 The URL scheme and the extension are **not cryptographically authenticated**:
 the two binaries now compile the same host-policy source, but they have no
@@ -104,6 +106,14 @@ user-authorized channel.
   same-origin frames), never calls `fetch`, and never injects into subframes;
   every candidate URL is rechecked by the background script and again by the
   native host policy before any download is considered.
+- The Chromium native messaging host adds a process, not a capability. It reads
+  length-prefixed frames from stdin, applies the same host policy and key
+  allow-list as the Safari handler, and calls `NSWorkspace.open` on the
+  reconstructed route. It contains no download code, opens no port, and holds no
+  secret, so invoking it by hand grants nothing beyond `open imagegallery://…`,
+  which any local process can already do. Chromium only starts it for the
+  extension origins listed in `allowed_origins`; the host likewise rejects
+  unknown keys before touching LaunchServices.
 - A malicious image file remains the main file-parser attack surface; report
   any path that bypasses `ImageContentValidator`.
 
@@ -148,8 +158,10 @@ When adding a new code path that touches:
   with `CGImageSourceCreateWithURL`, never use `try!` on the read
 - **Network** → only `WebImageDownloadService` may call `URLSession`. Host and
   redirect rules live in `Shared/RemoteImageHostPolicy.swift`, which is compiled
-  into both the app and Safari extension targets; change it once and both sides
-  update together. Never remove or bypass the web-import confirmation prompt.
+  into the app, the Safari extension and the Chromium native messaging host;
+  change it once and all three processes update together. The Chromium host must
+  stay free of download code — it only rebuilds and opens the `web-import`
+  route. Never remove or bypass the web-import confirmation prompt.
 - **URL scheme / AppleScript** → reject unknown, duplicate and oversized
   parameters; do not add destructive commands to the externally reachable
   command enum

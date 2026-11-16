@@ -16,8 +16,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 class StaticScanContractTests(unittest.TestCase):
     def run_script(self, script: str, *arguments: str) -> subprocess.CompletedProcess[str]:
+        # Gate scanners live at the repo root; one-off audit scanners live in
+        # scripts/scans/. Resolve either location so a scanner can move between
+        # the two without rewriting every contract.
+        path = REPO_ROOT / script
+        if not path.exists():
+            path = REPO_ROOT / "scripts" / "scans" / script
         return subprocess.run(
-            [sys.executable, str(REPO_ROOT / script), *arguments],
+            [sys.executable, str(path), *arguments],
             cwd=REPO_ROOT,
             text=True,
             stdout=subprocess.PIPE,
@@ -243,11 +249,14 @@ class StaticScanContractTests(unittest.TestCase):
         module = module_from_spec(spec)
         spec.loader.exec_module(module)
 
+        # Every target that compiles the shared host policy must be scanned by
+        # default, otherwise a rule violation in that process goes unnoticed.
         self.assertEqual(
             module.DEFAULT_EXTRA_ROOTS,
-            [Path("ImageGallerySafariExtension"), Path("Shared")],
+            [Path("ImageGallerySafariExtension"), Path("Shared"), Path("NativeHost")],
         )
         self.assertTrue((REPO_ROOT / "Shared" / "RemoteImageHostPolicy.swift").is_file())
+        self.assertTrue((REPO_ROOT / "NativeHost" / "ChromeNativeHost").is_dir())
 
     def test_runner_normalizes_signal_termination_to_infrastructure_failure(self) -> None:
         module_path = REPO_ROOT / "scripts" / "run-static-analysis.py"
@@ -288,6 +297,29 @@ class NativeTypographyContractTests(unittest.TestCase):
         self.assertIn(".monospacedDigit()", token)
         self.assertNotIn("Font.system(size", token)
 
+    def test_production_text_uses_typography_tokens(self) -> None:
+        """View fonts must resolve through Typography, not raw system fonts.
+
+        Only the two token definition files may declare fixed-size fonts;
+        every call site uses a semantic token so Dynamic Type stays intact.
+        Remaining fixed-size call sites are decorative icons (button glyph,
+        dynamic geometry) or the hidden 1pt UI-test accessibility anchor.
+        """
+        token_files = {"Typography.swift", "Typography+ChromeOverlay.swift"}
+        allowed_decoration = re.compile(
+            r"PhotoNavigationOverlayMetrics\.iconSize|min\(34, size"
+            r"|system\(size: 13, weight: \.medium\)|system\(size: 1\)"
+        )
+        raw_font = re.compile(r"\.font\(\.(?:system\(size:|caption2|caption|headline|subheadline|title3|body)")
+        offenders: list[str] = []
+        for path in sorted((REPO_ROOT / "ImageGallery").rglob("*.swift")):
+            if path.name in token_files:
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if raw_font.search(line) and not allowed_decoration.search(line):
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}:{number}")
+        self.assertEqual(offenders, [], "view fonts must use Typography tokens")
+
     def test_fixed_size_fonts_are_decorative_icons_only(self) -> None:
         """Every hardcoded font size must be a named decorative icon token.
 
@@ -324,6 +356,21 @@ class NativeSurfaceContractTests(unittest.TestCase):
             if fixed_color.search(path.read_text(encoding="utf-8"))
         ]
         self.assertEqual(offenders, [], "status tints must use Surface tokens")
+
+    def test_shape_style_status_colors_come_from_surface_tokens(self) -> None:
+        """ShapeStyle shorthand must not bypass the Surface color contract.
+
+        `.foregroundStyle(.orange)` ignores Increase Contrast just like
+        `Color.orange`; status tints have to resolve through Surface tokens.
+        """
+        fixed_style = re.compile(r"\.foregroundStyle\(\.(?:green|red|orange)\)")
+        offenders = [
+            f"{path.relative_to(REPO_ROOT)}:{number}"
+            for path in self.production_sources()
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            if fixed_style.search(line)
+        ]
+        self.assertEqual(offenders, [], "status ShapeStyle tints must use Surface tokens")
 
     def test_no_hand_rolled_option_list_popover(self) -> None:
         """AppKit popovers that imitate NSMenu were retired in favor of system menus."""
@@ -375,11 +422,44 @@ class NativeSurfaceContractTests(unittest.TestCase):
                     offenders.append(f"{path.relative_to(REPO_ROOT)}:{number}")
         self.assertEqual(offenders, [], "settings fonts must use Typography tokens")
 
+    def test_settings_spacing_uses_design_tokens(self) -> None:
+        """Settings layout must share the Spacing scale with the rest of the app."""
+        exact_token_values = ("2", "4", "6", "8", "12", "16", "20", "24")
+        raw_spacing = re.compile(
+            r"spacing:\s*(?:" + "|".join(exact_token_values) + r")\s*\)"
+        )
+        raw_padding = re.compile(
+            r"\.padding\((?:" + "|".join(exact_token_values) + r")\)"
+        )
+        offenders: list[str] = []
+        for path in sorted((self.production_root / "Scenes" / "Settings").rglob("*.swift")):
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if raw_spacing.search(line) or raw_padding.search(line):
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}:{number}")
+        self.assertEqual(offenders, [], "settings spacing must use Spacing tokens")
+
     def test_settings_secondary_buttons_keep_system_label_color(self) -> None:
         """Gray-tinting a bordered control makes it read as disabled."""
         source = (self.production_root / "Scenes" / "Settings" / "Views" /
                   "SettingsView+Components+SettingRow.swift").read_text(encoding="utf-8")
         self.assertNotIn(".tint(.secondary)", source)
+
+    def test_shadow_colors_come_from_elevation_tokens(self) -> None:
+        """Hardcoded black shadows ignore dark mode; use Elevation tokens."""
+        fixed_shadow = re.compile(r"\.shadow\(\s*color:\s*\.black")
+        offenders = [
+            f"{path.relative_to(REPO_ROOT)}:{number}"
+            for path in self.production_sources()
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            if fixed_shadow.search(line)
+        ]
+        self.assertEqual(offenders, [], "shadow colors must use Elevation tokens")
+
+    def test_empty_state_reveal_has_no_decorative_scale(self) -> None:
+        """Empty states fade in quietly; decorative scale bounces are not native."""
+        source = (self.production_root / "UI" / "Components" /
+                  "EmptyStateView+Body.swift").read_text(encoding="utf-8")
+        self.assertNotIn(".scaleEffect(", source)
 
     def test_live_thumbnail_preview_stays_removed(self) -> None:
         """The settings page no longer renders an inline size swatch."""
@@ -409,6 +489,252 @@ class NativeSurfaceContractTests(unittest.TestCase):
                    "ThumbnailDensity.swift").read_text(encoding="utf-8")
         self.assertNotIn("case minimum", density)
         self.assertNotIn("case compact", density)
+
+
+class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
+    """Lock the Finder-style directional navigation in the native grid."""
+
+    production_root = REPO_ROOT / "ImageGallery"
+    grid_root = production_root / "Scenes" / "MainWindow" / "PhotosStyle" / "Grid"
+    policies_path = grid_root / "NativePhotoGridInteractionPolicies.swift"
+
+    def test_directional_policy_replaces_range_edge_fallback(self) -> None:
+        policies = self.policies_path.read_text(encoding="utf-8")
+        self.assertIn("NativePhotoGridKeyboardNavigationPolicy", policies)
+        self.assertIn("func targetIndex(", policies)
+        self.assertIn("columnCount:", policies)
+        collection = (self.grid_root /
+                      "NativePhotoCollectionView.swift").read_text(encoding="utf-8")
+        # The view stays a responder-chain boundary: no inline focus fallback.
+        self.assertNotIn("NativePhotoGridKeyboardFocusPolicy", collection)
+        self.assertNotIn("nonisolated enum NativePhotoGridKeyboardNavigationPolicy",
+                         collection)
+
+    def test_key_events_are_delegated_to_the_coordinator(self) -> None:
+        collection = (self.grid_root /
+                      "NativePhotoCollectionView.swift").read_text(encoding="utf-8")
+        self.assertIn("onNavigateKey", collection)
+        grid = (self.grid_root /
+                "NativePhotosCollectionGrid.swift").read_text(encoding="utf-8")
+        self.assertIn("collectionView.onNavigateKey", grid)
+        self.assertIn("navigateWithArrowKey", grid)
+        self.assertIn("layout?.resolvedColumnCount", grid)
+
+    def test_repo_root_keeps_only_the_gate_scanner(self) -> None:
+        """The repository root is an entry surface, not a script dump. Only the
+        gate scanner that CI invokes by name stays here; one-off audit scanners
+        live under scripts/scans/ so the root stays readable."""
+        root_scripts = sorted(p.name for p in REPO_ROOT.glob("*.py"))
+        self.assertEqual(root_scripts, ["bug-scan.py"])
+        self.assertTrue((REPO_ROOT / "scripts" / "scans").is_dir())
+        for scanner in ("private-accessor-scan.py", "toolbar-i18n-scan.py",
+                        "swift6-mode-scan.py", "magic-number-scan.py"):
+            self.assertTrue(
+                (REPO_ROOT / "scripts" / "scans" / scanner).is_file(),
+                f"{scanner} should live in scripts/scans/",
+            )
+        # Docs belong in the documentation tree, not inside the source folder.
+        self.assertFalse((REPO_ROOT / "ImageGallery" / "Docs").exists())
+
+    def test_dead_design_token_files_stay_deleted(self) -> None:
+        """Elevation, WindowModeMetrics, and WindowChrome were removed once their
+        last call sites moved to native SwiftUI chrome. Re-adding a token family
+        with no call sites is what this contract prevents."""
+        tokens = REPO_ROOT / "ImageGallery" / "UI" / "DesignTokens"
+        for removed in ("Layout+WindowModeMetrics.swift", "Visual+WindowChrome.swift"):
+            self.assertFalse((tokens / removed).exists())
+
+    def test_marquee_is_neutral_not_accent(self) -> None:
+        """The rubber-band rectangle reads as a highlight over photos. Borrowing
+        the accent blue made a live drag look like a committed selection, so the
+        overlay resolves a neutral colour per appearance instead."""
+        collection = (self.grid_root /
+                      "NativePhotoCollectionView.swift").read_text(encoding="utf-8")
+        marquee = collection.split("NativePhotoMarqueeOverlayView")[1]
+        marquee = marquee.split("final class NativePhotoCollectionView")[0]
+        self.assertNotIn("controlAccentColor", marquee)
+        self.assertIn("NativePhotoGridMarqueeStyle", marquee)
+        # A white rectangle is invisible on a light canvas.
+        self.assertIn("bestMatch(from: [.aqua, .darkAqua])", marquee)
+        policies = self.policies_path.read_text(encoding="utf-8")
+        self.assertIn("static func color(isDarkAppearance: Bool) -> NSColor", policies)
+        self.assertIn("isDarkAppearance ? .white : .black", policies)
+
+    def test_selection_ring_shares_the_neutral_highlight(self) -> None:
+        """A marquee-selected photo and a clicked photo must look identical:
+        one neutral ring, resolved by the same policy as the live marquee."""
+        item = (self.grid_root /
+                "NativePhotoCollectionItem.swift").read_text(encoding="utf-8")
+        self.assertNotIn("controlAccentColor", item)
+        self.assertIn("NativePhotoGridHighlightStyle.color(", item)
+        self.assertIn("bestMatch(from: [.aqua, .darkAqua])", item)
+        # Focus on a selected cell must contrast with the ring, not repeat it.
+        self.assertNotIn("selectedControlTextColor", item)
+        self.assertIn("focusContrastColor(", item)
+        policies = self.policies_path.read_text(encoding="utf-8")
+        self.assertIn("nonisolated enum NativePhotoGridHighlightStyle", policies)
+        self.assertIn("static func focusContrastColor(", policies)
+        support = (self.grid_root /
+                   "NativePhotoCollectionItemSupport.swift").read_text(encoding="utf-8")
+        self.assertIn("viewDidChangeEffectiveAppearance", support)
+
+    def test_end_key_uses_the_real_end_keycode(self) -> None:
+        """116 is PageUp; End must stay 119 so paging keeps AppKit's handling."""
+        policies = self.policies_path.read_text(encoding="utf-8")
+        self.assertIn("static let keyEnd: UInt16 = 119", policies)
+        self.assertNotIn("static let keyEnd: UInt16 = 116", policies)
+
+    def test_modified_arrows_are_left_to_appkit(self) -> None:
+        """Shift extends the native selection; Command/Option keep their meaning."""
+        policies = self.policies_path.read_text(encoding="utf-8")
+        self.assertIn("func shouldNavigate(", policies)
+        self.assertIn("[.shift, .control, .option, .command]", policies)
+        collection = (self.grid_root /
+                      "NativePhotoCollectionView.swift").read_text(encoding="utf-8")
+        self.assertIn(
+            "keyCode: event.keyCode,\n            modifiers: event.modifierFlags",
+            collection,
+        )
+        self.assertNotIn(
+            "if NativePhotoGridKeyboardNavigationPolicy.isDirectional(event.keyCode),",
+            collection,
+        )
+
+    def test_window_level_arrows_reuse_the_grid_movement_rules(self) -> None:
+        """The window fallback must not swallow arrows without moving."""
+        modifiers = (REPO_ROOT / "ImageGallery" / "Scenes" / "MainWindow" / "Root" /
+                     "Input" / "MainWindowGridInputModifiers.swift").read_text(encoding="utf-8")
+        for key in (".leftArrow", ".rightArrow", ".upArrow", ".downArrow"):
+            self.assertIn(f".onKeyPress({key})", modifiers)
+        self.assertIn("MainWindowGridKeyDispatch.move", modifiers)
+        # The old linear fallback returned .handled even when it could not move,
+        # which silently ate the key press.
+        self.assertNotIn("if actions.canPrev { actions.prev() }", modifiers)
+        self.assertNotIn("if actions.canNext { actions.next() }", modifiers)
+        # One movement entry point shared by both surfaces.
+        operations = (REPO_ROOT / "ImageGallery" / "Presentation" / "ViewModels" /
+                      "Grid" / "GridViewModel+Operations.swift").read_text(encoding="utf-8")
+        self.assertIn("func moveSelection(", operations)
+        self.assertIn("gridColumnCount", operations)
+        view_model = (REPO_ROOT / "ImageGallery" / "Presentation" / "ViewModels" /
+                      "Grid" / "GridViewModel.swift").read_text(encoding="utf-8")
+        self.assertIn("var gridColumnCount", view_model)
+        self.assertIn("nativeGridLayoutState.columnCount", view_model)
+
+
+class NativeWindowChromeContractTests(unittest.TestCase):
+    """The title area stays a single status line and the toolbars share one
+    grammar. Both regress easily — a page-specific sentence in the subtitle
+    reads as a second information bar, and a page-local picker/button style
+    makes one sidebar item look like a different app."""
+
+    production_root = REPO_ROOT / "ImageGallery"
+    photos_style = production_root / "Scenes" / "MainWindow" / "PhotosStyle"
+
+    def test_window_subtitle_is_count_only(self) -> None:
+        body = (self.production_root / "Scenes" / "MainWindow" / "Root" /
+                "ContentView+BodyContent.swift").read_text(encoding="utf-8")
+        self.assertIn("WorkspaceSubtitlePolicy.subtitle", body)
+        # A descriptive line in the title area turns into an information bar
+        # below the toolbar; no page may add one.
+        self.assertNotIn("tagOverviewSubtitle", body)
+        policy = (self.production_root / "Scenes" / "MainWindow" / "Root" /
+                  "Presentation" / "WorkspaceSubtitlePolicy.swift").read_text(encoding="utf-8")
+        self.assertIn("Copy.selectedCount(", policy)
+        self.assertIn("Copy.workspacePhotoCount(", policy)
+
+    def test_overview_pages_contribute_no_subtitle(self) -> None:
+        """Albums and Tags list collections, not photos. A photo tally there
+        described a scope that was not on screen and rendered as an information
+        bar under the toolbar, which the window chrome must never carry."""
+        body = (self.production_root / "Scenes" / "MainWindow" / "Root" /
+                "ContentView+BodyContent.swift").read_text(encoding="utf-8")
+        self.assertIn("for: model.sidebarSelection", body)
+        policy = (self.production_root / "Scenes" / "MainWindow" / "Root" /
+                  "Presentation" / "WorkspaceSubtitlePolicy.swift").read_text(encoding="utf-8")
+        self.assertIn("static func isCollectionOverview(", policy)
+        self.assertIn("case .albums?, .tags?:", policy)
+        # An overview page returns an empty subtitle instead of a count.
+        self.assertIn("guard !isCollectionOverview(selection) else { return \"\" }", policy)
+
+    def test_legacy_swiftui_thumbnail_cell_stays_deleted(self) -> None:
+        """The AppKit `NativePhotoCollectionItem` is the only grid cell. The
+        old SwiftUI cell still painted an accent-blue selection ring and was
+        unreferenced, so it was removed instead of being left as a trap."""
+        grid = self.photos_style / "Grid"
+        self.assertFalse((grid / "PhotosThumbnailCell.swift").exists())
+        self.assertFalse((grid / "PhotosThumbnailContextMenu.swift").exists())
+        for path in self.production_root.rglob("*.swift"):
+            source = path.read_text(encoding="utf-8")
+            self.assertNotIn("PhotosThumbnailCell(", source, str(path))
+
+    def test_library_toolbar_exposes_document_actions(self) -> None:
+        window = (self.photos_style / "Shell" /
+                  "PhotosMainWindowView.swift").read_text(encoding="utf-8")
+        self.assertIn('id: "library.documentActions"', window)
+        self.assertIn("PhotosToolbarDocumentActions(", window)
+        actions = (self.photos_style / "Toolbar" /
+                   "PhotosToolbarDocumentActions.swift").read_text(encoding="utf-8")
+        self.assertIn("IconNames.squareAndArrowDown", actions)
+        self.assertIn("IconNames.squareAndArrowUp", actions)
+        # Export describes the selection; Import never depends on it.
+        self.assertIn("disabled(!hasSelection)", actions)
+
+    def test_library_delete_keeps_its_own_toolbar_item(self) -> None:
+        """A destructive action must not read as a third import/export step."""
+        window = (self.photos_style / "Shell" /
+                  "PhotosMainWindowView.swift").read_text(encoding="utf-8")
+        self.assertIn('id: "library.delete"', window)
+        self.assertIn("PhotosToolbarDeleteAction(", window)
+        delete = (self.photos_style / "Toolbar" /
+                  "PhotosToolbarDeleteAction.swift").read_text(encoding="utf-8")
+        self.assertIn("IconNames.trash", delete)
+        self.assertIn("role: .destructive", delete)
+        self.assertIn("disabled(!hasSelection)", delete)
+        # A bare toolbar button joins the shared background run of its
+        # neighbour, which merged Delete into the search field's pill. The
+        # button keeps its own single-control cluster instead.
+        self.assertIn("PhotosToolbarCluster {", delete)
+        self.assertIn("photosToolbarClusterControl()", delete)
+        # The import/export pair must not swallow Delete again.
+        actions = (self.photos_style / "Toolbar" /
+                   "PhotosToolbarDocumentActions.swift").read_text(encoding="utf-8")
+        self.assertNotIn("IconNames.trash", actions)
+        self.assertNotIn("onDelete", actions)
+
+    def test_library_selection_cluster_is_always_mounted(self) -> None:
+        """The selection buttons keep their positions instead of appearing only
+        after the first click, mirroring how native toolbars disable actions."""
+        window = (self.photos_style / "Shell" /
+                  "PhotosMainWindowView.swift").read_text(encoding="utf-8")
+        self.assertIn('id: "library.selection"', window)
+        self.assertNotIn("if selectedCount > 0", window)
+        controls = (self.photos_style / "Toolbar" /
+                    "NativePhotosToolbarSelectionControls.swift").read_text(encoding="utf-8")
+        self.assertIn("PhotosToolbarCluster", controls)
+        # Disable, never unmount, while the selection is empty.
+        self.assertIn("disabled(!isEnabled)", controls)
+        self.assertNotIn("Text(Copy.toolbarSelectionRequired)", controls)
+
+    def test_overview_toolbars_use_the_native_cluster_language(self) -> None:
+        for name in ("AlbumOverviewView.swift", "TagOverviewView.swift"):
+            source = (self.photos_style / "Shell" / name).read_text(encoding="utf-8")
+            self.assertIn("PhotosToolbarGroupItem", source, name)
+            self.assertIn("PhotosToolbarCluster", source, name)
+            self.assertIn("photosToolbarButtonControl()", source, name)
+            # Page-local control styling breaks the shared toolbar grammar.
+            self.assertNotIn(".borderedProminent", source, name)
+            self.assertNotIn(".menuStyle(.borderedButton)", source, name)
+
+        album = (self.photos_style / "Shell" /
+                 "AlbumOverviewView.swift").read_text(encoding="utf-8")
+        # A text picker in the toolbar competes with the search field and
+        # reflows as soon as the localized label grows. The folder manager
+        # sheet keeps its own in-sheet picker, so only the toolbar helpers are
+        # asserted here.
+        for retired in ("sortPicker", "headerActions", "compactHeaderActions"):
+            self.assertNotIn(f"private var {retired}", album, retired)
+        self.assertNotIn("ViewThatFits", album)
 
 
 if __name__ == "__main__":
