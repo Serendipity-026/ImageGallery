@@ -15,18 +15,27 @@ extension ContentView {
             mainLayout(mode: mode)
             .environment(\.dynamicTypeSize, (FontScale(rawValue: model.settings.fontScale) ?? .default).dynamicTypeSize)
             .navigationTitle(mode.title)
-            .navigationSubtitle(
-                // The Viewer title already identifies the current image and
-                // its position. Repeating a one-photo selection count there
-                // competes with that information and makes the chrome feel
-                // heavier than the media canvas.
-                mode.contentMode == .viewer || model.grid.selection.selectedIDs.isEmpty
-                    ? ""
-                    : Copy.selectedCount(model.grid.selection.selectedIDs.count)
-            )
+            .navigationSubtitle(workspaceSubtitle(mode: mode))
             .toolbarTitleDisplayMode(.inline)
             .contentBodyModifiers(makeMainWindowModifierConfiguration())
         }
+    }
+
+    /// One status lane for window chrome. Viewer already names the photo in
+    /// its title, selection is the next most actionable state, and the tag
+    /// overview keeps its scope hint here instead of in a content header.
+    private func workspaceSubtitle(mode: MainWindowMode) -> String {
+        guard mode.contentMode != .viewer else { return "" }
+        if !model.grid.selection.selectedIDs.isEmpty {
+            return Copy.selectedCount(model.grid.selection.selectedIDs.count)
+        }
+        if case .library = mode, model.sidebarSelection == .tags {
+            return String(
+                localized: "tagOverviewSubtitle",
+                defaultValue: "常用标签优先显示；未使用标签可在这里清理。"
+            )
+        }
+        return ""
     }
 
     var mainWindowMode: MainWindowMode {

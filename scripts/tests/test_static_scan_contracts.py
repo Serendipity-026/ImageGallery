@@ -355,6 +355,16 @@ class NativeSurfaceContractTests(unittest.TestCase):
                 offenders.append(str(path.relative_to(REPO_ROOT)))
         self.assertEqual(offenders, [], "content filter bar must stay removed")
 
+    def test_content_overview_header_stays_retired(self) -> None:
+        """Albums and Tags own their search and actions in the toolbar."""
+        offenders: list[str] = []
+        for path in sorted(REPO_ROOT.rglob("*.swift")):
+            if "build" in path.parts or ".workbuddy" in path.parts:
+                continue
+            if "CollectionOverviewHeader" in path.read_text(encoding="utf-8"):
+                offenders.append(str(path.relative_to(REPO_ROOT)))
+        self.assertEqual(offenders, [], "content overview header must stay removed")
+
 
 if __name__ == "__main__":
     unittest.main()

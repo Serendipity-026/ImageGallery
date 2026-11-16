@@ -26,6 +26,7 @@ struct TagOverviewView: View {
     let onDeleteTag: (Tag) -> Void
     let onMergeTag: (Tag, Tag) -> Void
     @State private var searchText = ""
+    @State private var isSearchFocused = false
     @State private var mergeSource: Tag?
 
     private var matchingTags: [Tag] {
@@ -45,28 +46,6 @@ struct TagOverviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: CollectionOverviewLayout.sectionSpacing) {
-                CollectionOverviewHeader(
-                    title: Copy.allTagsTitle,
-                    showsTitle: false,
-                    subtitle: String(localized: "tagOverviewSubtitle", defaultValue: "常用标签优先显示；未使用标签可在这里清理。")
-                ) {
-                    Button(action: onCreateTag) {
-                        Label(Copy.newTag, systemImage: "plus")
-                    }
-                    // Match Albums: creation is the only direct primary
-                    // action on this overview, while editing remains in the
-                    // tag context menu.
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .accessibilityIdentifier("tagOverviewCreate")
-                }
-
-                CollectionOverviewSearchField(
-                    prompt: String(localized: "tagOverviewSearch", defaultValue: "搜索标签"),
-                    accessibilityIdentifier: "tagOverviewSearch",
-                    text: $searchText
-                )
-
                 if matchingTags.isEmpty {
                     EmptyStateView(
                         icon: "tag",
@@ -97,12 +76,39 @@ struct TagOverviewView: View {
             .padding(CollectionOverviewLayout.contentInset)
         }
         .accessibilityIdentifier("tagOverview")
+        .toolbar {
+            overviewToolbar
+        }
         .sheet(item: $mergeSource) { source in
             TagMergeSheet(
                 source: source,
                 destinations: tags.filter { $0.id != source.id },
                 onMerge: { destination in onMergeTag(source, destination) }
             )
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var overviewToolbar: some ToolbarContent {
+        let prompt = String(localized: "tagOverviewSearch", defaultValue: "搜索标签")
+        ToolbarItem(id: "workspace.tagSearch", placement: .primaryAction) {
+            ToolbarSearchField(
+                text: $searchText,
+                isFocused: $isSearchFocused,
+                onSubmit: {},
+                prompt: prompt,
+                identifier: "tagOverviewSearch",
+                accessibilityLabel: prompt,
+                accessibilityHelp: prompt
+            )
+        }
+        ToolbarItem(id: "workspace.tagActions", placement: .primaryAction) {
+            Button(action: onCreateTag) {
+                Label(Copy.newTag, systemImage: "plus")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .accessibilityIdentifier("tagOverviewCreate")
         }
     }
 

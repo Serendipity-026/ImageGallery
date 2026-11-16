@@ -209,6 +209,22 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 本地化审计、`git diff --check` 全 PASS；全量 `build-for-testing` exit 0、零错误零告警。
 本机 test runner 仍不可用，角标在真实工具栏上的渲染与 popover 尺寸需在普通终端 UI 确认。
 
+### 3.11 2026-11-16 工具栏下方信息整合 · 第三批（相簿 / 标签）
+
+- **页面工具项**：相簿与标签页各自就地挂工具栏，含独立作用域搜索框与新建按钮；
+  相簿另有排序与文件夹管理菜单（沿用原 `headerActions` 的紧凑回退）。
+- **搜索标识隔离**：`ToolbarSearchField` 增加 `prompt` / `identifier` / AX label / help
+  参数，默认仍为 `libraryToolbarSearch`；页面分别用 `albumOverviewSearch` 与
+  `tagOverviewSearch`，不复用图库标识符，回收站「无图库搜索框」断言保持成立。
+- **说明文字归位**：`ContentView+BodyContent` 的 `navigationSubtitle` 改为单一优先级：
+  Viewer > 选中数 > 标签页说明；相簿/标签的窗口标题仍由 `MainWindowMode` 提供。
+- **死代码清理**：`CollectionOverviewHeader.swift` 退役，仅保留布局度量的
+  `CollectionOverviewLayout.swift`；新增静态契约禁止页面头部组件回归。
+
+验证：23 项契约测试、静态分析、11 项发布门禁、bug-scan、本地化审计、`git diff --check`
+全 PASS；全量 `build-for-testing` exit 0、零错误零告警。本机 test runner 仍不可用，
+相簿/标签工具栏搜索的焦点与窄窗溢出需在普通终端 UI 确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

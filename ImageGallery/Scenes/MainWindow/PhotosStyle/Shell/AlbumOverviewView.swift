@@ -23,6 +23,7 @@ struct AlbumOverviewView: View {
     @State private var isManualOrderEditorPresented = false
     @State private var isFolderManagerPresented = false
     @State private var searchText = ""
+    @State private var isSearchFocused = false
 
     private var sortMode: AlbumSortMode {
         AlbumSortMode(rawValue: settings.albumSortMode) ?? .manual
@@ -51,20 +52,6 @@ struct AlbumOverviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: CollectionOverviewLayout.sectionSpacing) {
-                CollectionOverviewHeader(title: Copy.allAlbumsTitle, showsTitle: false) {
-                    headerActions
-                }
-
-                CollectionOverviewSearchField(
-                    // Match the explicit page scope used by Tags. A generic
-                    // “Search” field beside album cards can otherwise read
-                    // as though it searches the photo library instead of
-                    // this management surface.
-                    prompt: String(localized: "albumOverviewSearch", defaultValue: "搜索相簿"),
-                    accessibilityIdentifier: "albumOverviewSearch",
-                    text: $searchText
-                )
-
                 if matchingAlbums.isEmpty {
                     EmptyStateView(
                         icon: "rectangle.stack",
@@ -94,6 +81,9 @@ struct AlbumOverviewView: View {
             .padding(CollectionOverviewLayout.contentInset)
         }
         .accessibilityIdentifier("albumOverview")
+        .toolbar {
+            overviewToolbar
+        }
         .sheet(isPresented: $isManualOrderEditorPresented) {
             AlbumManualOrderSheet(
                 albums: orderedAlbums,
@@ -297,6 +287,25 @@ struct AlbumOverviewView: View {
         update(&state)
         state.normalize(for: albums)
         settings.albumFolderStateData = state.encodedData()
+    }
+
+    @ToolbarContentBuilder
+    private var overviewToolbar: some ToolbarContent {
+        let prompt = String(localized: "albumOverviewSearch", defaultValue: "搜索相簿")
+        ToolbarItem(id: "workspace.albumSearch", placement: .primaryAction) {
+            ToolbarSearchField(
+                text: $searchText,
+                isFocused: $isSearchFocused,
+                onSubmit: {},
+                prompt: prompt,
+                identifier: "albumOverviewSearch",
+                accessibilityLabel: prompt,
+                accessibilityHelp: prompt
+            )
+        }
+        ToolbarItem(id: "workspace.albumActions", placement: .primaryAction) {
+            headerActions
+        }
     }
 
     private var headerActions: some View {

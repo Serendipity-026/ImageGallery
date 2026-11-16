@@ -81,15 +81,37 @@ struct ToolbarSearchField: NSViewRepresentable {
     @Binding var text: String
     @Binding var isFocused: Bool
     let onSubmit: () -> Void
+    let prompt: String
+    let identifier: String
+    let fieldAccessibilityLabel: String
+    let fieldAccessibilityHelp: String
+
+    init(
+        text: Binding<String>,
+        isFocused: Binding<Bool>,
+        onSubmit: @escaping () -> Void,
+        prompt: String = Copy.searchHint,
+        identifier: String = "libraryToolbarSearch",
+        accessibilityLabel: String = Copy.search,
+        accessibilityHelp: String = Copy.searchHelpSyntax
+    ) {
+        self._text = text
+        self._isFocused = isFocused
+        self.onSubmit = onSubmit
+        self.prompt = prompt
+        self.identifier = identifier
+        self.fieldAccessibilityLabel = accessibilityLabel
+        self.fieldAccessibilityHelp = accessibilityHelp
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSSearchField {
         let field = ToolbarNativeSearchField()
-        field.setAccessibilityIdentifier("libraryToolbarSearch")
-        field.setAccessibilityLabel(Copy.search)
-        field.setAccessibilityHelp(Copy.searchHelpSyntax)
-        field.placeholderString = Copy.searchHint
+        field.setAccessibilityIdentifier(identifier)
+        field.setAccessibilityLabel(fieldAccessibilityLabel)
+        field.setAccessibilityHelp(fieldAccessibilityHelp)
+        field.placeholderString = prompt
         field.stringValue = text
         field.target = context.coordinator
         field.action = #selector(Coordinator.submit)
@@ -106,9 +128,9 @@ struct ToolbarSearchField: NSViewRepresentable {
 
     func updateNSView(_ field: NSSearchField, context: Context) {
         context.coordinator.parent = self
-        field.placeholderString = Copy.searchHint
-        field.setAccessibilityLabel(Copy.search)
-        field.setAccessibilityHelp(Copy.searchHelpSyntax)
+        field.placeholderString = prompt
+        field.setAccessibilityLabel(fieldAccessibilityLabel)
+        field.setAccessibilityHelp(fieldAccessibilityHelp)
         if field.stringValue != text { field.stringValue = text }
         guard isFocused,
               field.window?.firstResponder !== field.currentEditor() else { return }
