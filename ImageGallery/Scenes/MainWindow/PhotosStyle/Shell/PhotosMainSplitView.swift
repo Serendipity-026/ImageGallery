@@ -181,6 +181,9 @@ struct PhotosMainSplitView: View {
             onDeleteTag: { tag in
                 model.deleteTag(tag)
             },
+            onEmptyTrash: {
+                model.grid.showingEmptyTrashConfirm = true
+            },
             onDropToAlbum: { urls, album in
                 model.grid.addDroppedPhotos(urls, to: album)
             },

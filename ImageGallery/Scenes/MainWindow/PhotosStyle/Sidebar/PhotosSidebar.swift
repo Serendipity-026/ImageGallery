@@ -32,6 +32,7 @@ struct PhotosSidebar: View {
     let onRenameTag: (Tag) -> Void
     let onDeleteAlbum: (Folder) -> Void
     let onDeleteTag: (Tag) -> Void
+    let onEmptyTrash: () -> Void
     let onDropToAlbum: ([URL], Folder) -> Bool
     let onDropToTag: ([URL], Tag) -> Bool
     let albumDropPreviewCount: (Folder) -> Int
@@ -59,6 +60,17 @@ struct PhotosSidebar: View {
                     .accessibilityIdentifier("sidebar-duplicates")
                 row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
                     .accessibilityIdentifier("sidebar-recycleBin")
+                    // Match albums/tags: the recycle bin is also a manageable
+                    // sidebar object, so it gets a native context menu. The
+                    // action routes through the existing destructive confirm.
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            onEmptyTrash()
+                        } label: {
+                            Label(Copy.settingsEmptyTrashTitle, systemImage: "trash.slash")
+                        }
+                        .disabled(stats.trashedCount == 0)
+                    }
             } header: {
                 PhotosSidebarSectionHeader(Copy.sidebarSectionOrganize)
             }
