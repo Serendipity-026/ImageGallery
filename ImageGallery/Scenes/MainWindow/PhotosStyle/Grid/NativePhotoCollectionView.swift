@@ -34,6 +34,11 @@ final class NativePhotoCollectionView: NSCollectionView {
     /// reports whether the key was consumed so PageUp/PageDown can keep
     /// flowing to AppKit's native responder handling.
     var onNavigateKey: ((UInt16) -> Bool)?
+    /// Delete/Forward Delete are handled here rather than left to the SwiftUI
+    /// `.onDeleteCommand` on the ancestor surface: the collection becomes first
+    /// responder on click, so AppKit resolves `deleteBackward:` inside this
+    /// view and the command never travels far enough to reach SwiftUI.
+    var onDeleteKey: (() -> Bool)?
     private var pendingPointerSelectionIndexPath: IndexPath?
     private var pointerSelectionAnchorIndexPath: IndexPath?
     /// Where the current press began, regardless of whether it landed on an
@@ -229,6 +234,16 @@ final class NativePhotoCollectionView: NSCollectionView {
     }
 
     override func keyDown(with event: NSEvent) {
+        // Delete is a selection command, not a browsing key. Resolve it here so
+        // ⌫ behaves identically whether the responder chain stops at the grid
+        // or continues to the SwiftUI surface behind it.
+        if NativePhotoGridDeleteKeyPolicy.shouldDelete(
+            keyCode: event.keyCode,
+            modifiers: event.modifierFlags
+        ),
+           onDeleteKey?() == true {
+            return
+        }
         // Return and Space open the current photo in every browsing
         // presentation. Keep modifier variants available to the responder
         // chain for commands.

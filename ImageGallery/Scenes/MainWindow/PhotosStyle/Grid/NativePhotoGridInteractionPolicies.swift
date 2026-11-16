@@ -20,6 +20,22 @@ nonisolated enum NativePhotoGridKeyboardActivationPolicy {
     }
 }
 
+/// Decides when a key press means "delete the current photo selection".
+/// The collection view is first responder after a click, so ⌫ never reaches
+/// the SwiftUI `.onDeleteCommand` handler on the ancestor surface: AppKit
+/// sends `deleteBackward:` to the collection view and, without a handler
+/// here, the command dies at the end of the responder chain.
+nonisolated enum NativePhotoGridDeleteKeyPolicy {
+    /// 51 is Delete (⌫), 117 is Forward Delete (⌦).
+    static let deleteKeyCodes: Set<UInt16> = [51, 117]
+
+    static func shouldDelete(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+        let meaningful = modifiers.intersection(.deviceIndependentFlagsMask)
+            .subtracting([.numericPad, .function])
+        return meaningful.isEmpty && deleteKeyCodes.contains(keyCode)
+    }
+}
+
 nonisolated enum NativePhotoGridMarqueeSelectionPolicy {
     static func selection<Element: Hashable>(
         initial: Set<Element>,

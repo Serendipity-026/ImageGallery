@@ -243,6 +243,7 @@ struct PhotosMainContentView: View {
                     visiblePhotosRevision: model.grid.visiblePhotosRevision,
                     unavailablePhotoIDs: model.unavailablePhotoIDs,
                     keyboardFocusedPhotoID: model.grid.keyboardFocusedPhotoID,
+                    onDeleteCommand: { model.grid.handleDelete() },
                     scrollAnchorPhotoID: model.grid.scrollAnchorPhotoID,
                     onScrollAnchorChange: { id in
                         guard let id else { return }

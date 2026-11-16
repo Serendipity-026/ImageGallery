@@ -351,4 +351,25 @@ struct NativePhotoGridInteractionPolicyTests {
         #expect(NativePhotoGridHighlightStyle.focusContrastColor(isDarkAppearance: true) == .black)
         #expect(NativePhotoGridHighlightStyle.focusContrastColor(isDarkAppearance: false) == .white)
     }
+
+    @Test func deleteKeyResolvesToTheGridSelectionCommand() {
+        // ⌫ and ⌦ carry the delete command. The grid owns the responder chain
+        // after a click, so these two key codes must be recognised here or the
+        // confirmation dialog never opens.
+        #expect(NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 51, modifiers: []))
+        #expect(NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 117, modifiers: []))
+        // Function/numeric-pad bits come along with the forward-delete key on
+        // full-size keyboards and must not disqualify the command.
+        #expect(
+            NativePhotoGridDeleteKeyPolicy.shouldDelete(
+                keyCode: 117,
+                modifiers: [.function, .numericPad]
+            )
+        )
+        // Every other chord stays on the normal responder path.
+        #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 51, modifiers: [.command]))
+        #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 51, modifiers: [.option]))
+        #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 36, modifiers: []))
+        #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 49, modifiers: []))
+    }
 }

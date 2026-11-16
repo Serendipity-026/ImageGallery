@@ -19,6 +19,9 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
     let visiblePhotosRevision: UInt
     let unavailablePhotoIDs: Set<UUID>
     let keyboardFocusedPhotoID: UUID?
+    /// Delete commands resolve inside the grid because it becomes first
+    /// responder on click; see `NativePhotoCollectionView.onDeleteKey`.
+    let onDeleteCommand: () -> Void
     /// Shared browsing anchor. It permits a grid restored after Viewer or a
     /// presentation switch to reveal the user's current photo without
     /// recreating the collection view or changing its selection.
@@ -110,6 +113,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         private var onKeyboardFocusChange: ((UUID?) -> Void)?
         private var onScrollAnchorChange: ((UUID?) -> Void)?
         private var onDoubleTap: ((Photo) -> Void)?
+        private var onDeleteCommand: (() -> Void)?
         private var onDrop: (([NSItemProvider]) -> Bool)?
         private var isDropTargeted: Binding<Bool>?
         private var prefetchTasks: [UUID: Task<Void, Never>] = [:]
@@ -162,6 +166,9 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 collectionView.onNavigateKey = { [weak self] keyCode in
                     self?.navigateWithArrowKey(keyCode) ?? false
                 }
+                collectionView.onDeleteKey = { [weak self] in
+                    self?.handleDeleteKey() ?? false
+                }
             }
 
             dataSource = NSCollectionViewDiffableDataSource<Section, UUID>(collectionView: collectionView) { [weak self] collectionView, indexPath, identifier in
@@ -188,6 +195,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             onKeyboardFocusChange = view.onKeyboardFocusChange
             onScrollAnchorChange = view.onScrollAnchorChange
             onDoubleTap = view.onDoubleTap
+            onDeleteCommand = view.onDeleteCommand
             onDrop = view.onDrop
             isDropTargeted = view.$isDropTargeted
             selectedIDs = view.selection.selectedIDs
@@ -641,6 +649,15 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 guard let item = item as? NativePhotoCollectionItem else { continue }
                 item.setKeyboardFocused(item.representedPhotoID == keyboardFocusedID)
             }
+        }
+
+        /// Consumes ⌫ only when there is something to delete. Returning false
+        /// leaves the key on AppKit's normal responder path so an empty grid
+        /// never swallows a system beep or a host shortcut.
+        private func handleDeleteKey() -> Bool {
+            guard !selectedIDs.isEmpty, let onDeleteCommand else { return false }
+            onDeleteCommand()
+            return true
         }
 
         /// Applies Finder-style directional navigation. The AppKit collection
