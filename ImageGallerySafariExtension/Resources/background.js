@@ -1,3 +1,9 @@
+// Safari exposes `browser`; Chromium exposes `chrome`. This file is loaded by
+// both extensions (the Chromium copy is byte-identical, enforced by
+// scripts/tests/test_browser_extension_contracts.py), so resolve the namespace
+// once instead of keeping two drifting implementations.
+const api = typeof browser !== "undefined" ? browser : globalThis.chrome;
+
 const nativeHost = "com.iridescent.ImageGallery.WebCollectionExtension";
 const menuID = "save-image-to-imagegallery";
 const pickerMessageType = "imagegallery:selection";
@@ -49,7 +55,7 @@ const copy = {
 function uiLanguage() {
     let tag = "";
     try {
-        tag = browser.i18n?.getUILanguage?.() || "";
+        tag = api.i18n?.getUILanguage?.() || "";
     } catch {
         tag = "";
     }
@@ -115,7 +121,7 @@ async function sendImageURLs(message) {
         }
         seen.add(imageURL);
         try {
-            await browser.runtime.sendNativeMessage(nativeHost, {
+            await api.runtime.sendNativeMessage(nativeHost, {
                 imageURL,
                 pageURL,
                 batchID: message.batchID
@@ -129,23 +135,23 @@ async function sendImageURLs(message) {
     return result;
 }
 
-browser.runtime.onInstalled.addListener(() => {
-    browser.contextMenus.create({
+api.runtime.onInstalled.addListener(() => {
+    api.contextMenus.create({
         id: menuID,
         title: text.menuTitle,
         contexts: ["image"]
     });
     // The manifest keeps a static title; align it with the UI language here.
-    browser.action?.setTitle?.({ title: text.actionTitle })?.catch?.(() => {});
+    api.action?.setTitle?.({ title: text.actionTitle })?.catch?.(() => {});
 });
 
 // onStartup is not available in every Safari version; registering behind
 // optional chaining keeps the background script loadable there.
-browser.runtime.onStartup?.addListener?.(() => {
-    browser.action?.setTitle?.({ title: text.actionTitle })?.catch?.(() => {});
+api.runtime.onStartup?.addListener?.(() => {
+    api.action?.setTitle?.({ title: text.actionTitle })?.catch?.(() => {});
 });
 
-browser.contextMenus.onClicked.addListener(async (info, tab) => {
+api.contextMenus.onClicked.addListener(async (info, tab) => {
     if (info.menuItemId !== menuID || typeof info.srcUrl !== "string") {
         return;
     }
@@ -158,7 +164,7 @@ browser.contextMenus.onClicked.addListener(async (info, tab) => {
         }
 
         // A single right-click keeps its immediate, single-image confirmation.
-        await browser.runtime.sendNativeMessage(nativeHost, {
+        await api.runtime.sendNativeMessage(nativeHost, {
             imageURL,
             pageURL: normalizeRemoteURL(rawPageURL)
         });
@@ -167,19 +173,19 @@ browser.contextMenus.onClicked.addListener(async (info, tab) => {
     }
 });
 
-browser.action.onClicked.addListener(async (tab) => {
+api.action.onClicked.addListener(async (tab) => {
     if (typeof tab?.id !== "number") return;
     const target = { tabId: tab.id };
     try {
-        await browser.scripting.insertCSS({ target, files: ["picker.css"] });
-        await browser.scripting.executeScript({ target, files: ["picker.js"] });
+        await api.scripting.insertCSS({ target, files: ["picker.css"] });
+        await api.scripting.executeScript({ target, files: ["picker.js"] });
     } catch {
         // Restricted pages (store, about:, PDF viewers) reject injection.
         // Restore the default title shortly after so the feedback is temporary.
         try {
-            await browser.action.setTitle({ tabId: tab.id, title: text.restrictedTitle });
+            await api.action.setTitle({ tabId: tab.id, title: text.restrictedTitle });
             setTimeout(() => {
-                browser.action.setTitle({ tabId: tab.id, title: text.actionTitle }).catch(() => {});
+                api.action.setTitle({ tabId: tab.id, title: text.actionTitle }).catch(() => {});
             }, 2500);
         } catch {
             // setTitle is best-effort feedback only.
@@ -187,7 +193,13 @@ browser.action.onClicked.addListener(async (tab) => {
     }
 });
 
-browser.runtime.onMessage.addListener((message) => {
+// The listener answers through `sendResponse` and returns true to keep the
+// message channel open. Returning a Promise from this listener is only honoured
+// by recent Chromium builds, and the picker reads the reply to distinguish
+// "rejected by policy" from "app not running", so the callback form is what
+// makes the same file correct on every supported browser.
+api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || message.type !== pickerMessageType) return false;
-    return sendImageURLs(message).then((result) => result);
+    sendImageURLs(message).then(sendResponse);
+    return true;
 });

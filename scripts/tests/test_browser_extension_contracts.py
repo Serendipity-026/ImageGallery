@@ -1,0 +1,281 @@
+"""Contracts for the Chromium port: manifest, mirrored sources, native host.
+
+The Chromium extension reuses the Safari picker and background service worker
+verbatim, and the native host reuses Shared/RemoteImageHostPolicy.swift. Those
+sharing decisions are only safe if drift fails the build, which is what this
+module checks. Behaviour itself is executed by
+scripts/tests/native_host_runtime_test.py and the two Node harnesses.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SAFARI_RESOURCES = REPO_ROOT / "ImageGallerySafariExtension" / "Resources"
+CHROMIUM_EXTENSION = REPO_ROOT / "BrowserExtensions" / "Chrome"
+HOST_DIR = REPO_ROOT / "NativeHost" / "ChromeNativeHost"
+SHARED_POLICY = REPO_ROOT / "Shared" / "RemoteImageHostPolicy.swift"
+INSTALLER = REPO_ROOT / "scripts" / "install-chrome-native-host.py"
+SYNC_SCRIPT = REPO_ROOT / "scripts" / "sync-browser-extensions.sh"
+BUILD_SCRIPT = REPO_ROOT / "scripts" / "build-native-host.sh"
+SAFARI_HANDLER = REPO_ROOT / "ImageGallerySafariExtension" / "SafariWebExtensionHandler.swift"
+URL_ROUTE = REPO_ROOT / "ImageGallery" / "App" / "AppDelegate+URLScheme.swift"
+
+SHARED_FILES = ["background.js", "picker.js", "picker.css"]
+
+
+def quoted_strings(fragment: str) -> list[str]:
+    return re.findall(r'"([^"]+)"', fragment)
+
+
+def load_installer():
+    spec = importlib.util.spec_from_file_location("install_chrome_native_host", INSTALLER)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class ChromiumManifestTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.manifest = json.loads((CHROMIUM_EXTENSION / "manifest.json").read_text(encoding="utf-8"))
+        self.safari = json.loads((SAFARI_RESOURCES / "manifest.json").read_text(encoding="utf-8"))
+
+    def test_declares_a_service_worker_and_the_same_permissions(self) -> None:
+        self.assertEqual(self.manifest["manifest_version"], 3)
+        self.assertEqual(self.manifest["background"], {"service_worker": "background.js"})
+        self.assertEqual(set(self.manifest["permissions"]), set(self.safari["permissions"]))
+        self.assertIn("action", self.manifest)
+
+    def test_keeps_the_permission_set_minimal(self) -> None:
+        # Page injection stays gesture-scoped: no host permissions, no
+        # install-time content scripts, no optional wildcard.
+        self.assertNotIn("host_permissions", self.manifest)
+        self.assertNotIn("optional_host_permissions", self.manifest)
+        self.assertNotIn("content_scripts", self.manifest)
+        self.assertNotIn("<all_urls>", json.dumps(self.manifest))
+
+    def test_does_not_pin_a_signing_key(self) -> None:
+        # A pinned `key` would make the ID independent of the install path, which
+        # the installer and its documentation do not assume. Adding one means
+        # changing how allowed_origins is produced.
+        self.assertNotIn("key", self.manifest)
+
+    def test_has_no_unresolved_locale_placeholders(self) -> None:
+        for key in ("name", "description"):
+            with self.subTest(key=key):
+                self.assertNotIn("__MSG_", self.manifest[key])
+
+    def test_states_a_minimum_chromium_version(self) -> None:
+        version = self.manifest["minimum_chrome_version"]
+        self.assertTrue(version.isdigit(), version)
+        # The scripting API and MV3 service workers both require 88 or newer.
+        self.assertGreaterEqual(int(version), 88)
+
+    def test_tracks_the_safari_version(self) -> None:
+        self.assertEqual(self.manifest["version"], self.safari["version"])
+
+
+class MirroredSourceTests(unittest.TestCase):
+    def test_shared_files_are_byte_identical_to_the_safari_sources(self) -> None:
+        for name in SHARED_FILES:
+            with self.subTest(name=name):
+                source = (SAFARI_RESOURCES / name).read_bytes()
+                mirror = (CHROMIUM_EXTENSION / name).read_bytes()
+                self.assertEqual(
+                    source,
+                    mirror,
+                    f"{name} drifted; run scripts/sync-browser-extensions.sh",
+                )
+
+    def test_the_sync_script_covers_exactly_the_mirrored_files(self) -> None:
+        script = SYNC_SCRIPT.read_text(encoding="utf-8")
+        declaration = re.search(r"SHARED_FILES=\(([^)]*)\)", script)
+        self.assertIsNotNone(declaration)
+        self.assertEqual(sorted(quoted_strings(declaration.group(1))), sorted(SHARED_FILES))
+        self.assertIn("BrowserExtensions/Chrome", script.replace("$ROOT/", ""))
+
+    def test_background_resolves_a_single_namespace(self) -> None:
+        background = (CHROMIUM_EXTENSION / "background.js").read_text(encoding="utf-8")
+        self.assertIn('typeof browser !== "undefined" ? browser : globalThis.chrome', background)
+        # No call may bypass the resolved namespace.
+        self.assertIsNone(re.search(r"\bbrowser\.(runtime|action|contextMenus|scripting)\b", background))
+        self.assertIsNone(re.search(r"\bchrome\.(runtime|action|contextMenus|scripting)\b", background))
+
+    def test_picker_resolves_a_single_namespace(self) -> None:
+        picker = (CHROMIUM_EXTENSION / "picker.js").read_text(encoding="utf-8")
+        self.assertIn('typeof browser !== "undefined" ? browser : globalThis.chrome', picker)
+        self.assertIsNone(re.search(r"\bbrowser\.(runtime|i18n)\b", picker))
+        self.assertIsNone(re.search(r"\bchrome\.(runtime|i18n)\b", picker))
+
+    def test_message_reply_uses_the_form_every_chromium_supports(self) -> None:
+        # A listener that returns a Promise is only honoured by recent builds;
+        # the picker reads the reply to distinguish a policy rejection from a
+        # missing app, so the callback form is required for the version floor in
+        # manifest.json to mean anything.
+        background = (CHROMIUM_EXTENSION / "background.js").read_text(encoding="utf-8")
+        listener = re.search(r"api\.runtime\.onMessage\.addListener\((.*?)\n\}\);", background, re.S)
+        self.assertIsNotNone(listener)
+        self.assertIn("sendResponse", listener.group(1))
+        self.assertIn("return true;", listener.group(1))
+        self.assertIsNone(re.search(r"return sendImageURLs\(", listener.group(1)))
+
+        picker = (CHROMIUM_EXTENSION / "picker.js").read_text(encoding="utf-8")
+        self.assertIn("api.runtime.sendMessage(message, finish)", picker)
+
+
+class NativeHostSourceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.sources = "\n".join(
+            (HOST_DIR / name).read_text(encoding="utf-8")
+            for name in ("main.swift", "WebImportMessageHandler.swift", "NativeMessageFraming.swift")
+        )
+
+    def test_accepts_exactly_the_keys_the_app_accepts(self) -> None:
+        host_keys = re.search(r"allowedKeys: Set<String> = \[(.*?)\]", self.sources, re.S)
+        safari_keys = re.search(r"isSubset\(of: \[(.*?)\]\)", SAFARI_HANDLER.read_text(encoding="utf-8"), re.S)
+        app_keys = re.search(
+            r"let allowedKeys: Set<String> = \[(.*?)\]",
+            URL_ROUTE.read_text(encoding="utf-8"),
+            re.S,
+        )
+        self.assertIsNotNone(host_keys)
+        self.assertIsNotNone(safari_keys)
+        self.assertIsNotNone(app_keys)
+        expected = sorted(quoted_strings(app_keys.group(1)))
+        self.assertEqual(sorted(quoted_strings(safari_keys.group(1))), expected)
+        self.assertEqual(sorted(quoted_strings(host_keys.group(1))), expected)
+
+    def test_reuses_the_shared_host_policy(self) -> None:
+        self.assertIn("RemoteImageHostPolicy.isAllowed", self.sources)
+        self.assertIn("RemoteImageHostPolicy.maximumURLLength", self.sources)
+        # A second copy of the blocklist is exactly the drift this file prevents.
+        for host in ("localhost", "metadata.google.internal", "instance-data"):
+            with self.subTest(host=host):
+                self.assertNotIn(host, self.sources)
+
+    def test_cannot_download_anything(self) -> None:
+        for token in ("URLSession", "URLRequest", "dataTask", "fetch("):
+            with self.subTest(token=token):
+                self.assertNotIn(token, self.sources)
+
+    def test_hands_over_the_existing_url_route(self) -> None:
+        self.assertIn('components.scheme = "imagegallery"', self.sources)
+        self.assertIn('components.host = "web-import"', self.sources)
+        self.assertIn("NSWorkspace.shared.open", self.sources)
+
+    def test_stays_a_plain_stdio_tool(self) -> None:
+        # No Safari-only framework, no listener, no privileged helper.
+        self.assertNotIn("SafariServices", self.sources)
+        self.assertNotIn("NWListener", self.sources)
+        self.assertNotIn("SFSafariApplication", self.sources)
+
+    def test_framing_matches_the_documented_protocol(self) -> None:
+        framing = (HOST_DIR / "NativeMessageFraming.swift").read_text(encoding="utf-8")
+        self.assertIn("static let lengthPrefixSize = 4", framing)
+        self.assertIn("maximumInboundLength", framing)
+        self.assertIn("maximumOutboundLength", framing)
+        # Explicit little-endian assembly rather than aliasing host memory.
+        for shift in ("<< 8", "<< 16", "<< 24"):
+            with self.subTest(shift=shift):
+                self.assertIn(shift, framing)
+
+    def test_bounds_the_work_of_a_long_lived_port(self) -> None:
+        main = (HOST_DIR / "main.swift").read_text(encoding="utf-8")
+        self.assertIn("maximumMessagesPerProcess", main)
+        self.assertIn("exit(0)", main)
+
+    def test_build_script_compiles_the_same_sources(self) -> None:
+        script = BUILD_SCRIPT.read_text(encoding="utf-8")
+        for name in ("RemoteImageHostPolicy.swift", "NativeMessageFraming.swift", "WebImportMessageHandler.swift", "main.swift"):
+            with self.subTest(name=name):
+                self.assertIn(name, script)
+        self.assertNotIn("xcodebuild", script)
+
+
+class NativeHostInstallationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.installer = load_installer()
+
+    def test_reads_the_host_name_from_the_extension(self) -> None:
+        background = (CHROMIUM_EXTENSION / "background.js").read_text(encoding="utf-8")
+        name = re.search(r'const nativeHost = "([^"]+)"', background)
+        self.assertIsNotNone(name)
+        self.assertEqual(self.installer.host_name(), name.group(1))
+
+    def test_derives_the_documented_extension_id(self) -> None:
+        # Golden value produced independently with:
+        # printf '/tmp/example-extension' | openssl dgst -sha256 -binary |
+        #   xxd -p -c 64 | cut -c1-32 | tr 0-9a-f a-p
+        self.assertEqual(
+            self.installer.extension_id_for_path(Path("/tmp/example-extension")),
+            "jbbaimdpleknejhajmecgbfeekoffpij",
+        )
+
+    def test_extension_ids_are_stable_and_alphabetical(self) -> None:
+        first = self.installer.extension_id_for_path(Path("/tmp/example-extension"))
+        self.assertEqual(first, self.installer.extension_id_for_path(Path("/tmp/example-extension")))
+        self.assertRegex(first, r"^[a-p]{32}$")
+        self.assertNotEqual(first, self.installer.extension_id_for_path(Path("/tmp/other-extension")))
+
+    @unittest.skipUnless(shutil.which("openssl") and shutil.which("xxd"), "needs openssl and xxd")
+    def test_agrees_with_openssl_on_the_repository_path(self) -> None:
+        path = str(CHROMIUM_EXTENSION.resolve())
+        digest = subprocess.run(
+            ["openssl", "dgst", "-sha256", "-binary"],
+            input=path.encode("utf-8"),
+            capture_output=True,
+            check=True,
+        ).stdout
+        expected = "".join(chr(ord("a") + int(digit, 16)) for digit in digest.hex()[:32])
+        self.assertEqual(self.installer.extension_id_for_path(CHROMIUM_EXTENSION.resolve()), expected)
+
+    def test_writes_a_host_manifest_chromium_accepts(self) -> None:
+        manifest = self.installer.host_manifest(
+            "com.iridescent.ImageGallery.WebCollectionExtension",
+            Path("/Applications/ImageGallery.app/Contents/Helpers/ImageGalleryNativeHost"),
+            "a" * 32,
+        )
+        self.assertEqual(manifest["type"], "stdio")
+        self.assertTrue(manifest["path"].startswith("/"))
+        self.assertEqual(manifest["allowed_origins"], ["chrome-extension://" + "a" * 32 + "/"])
+        self.assertEqual(set(manifest), {"name", "description", "path", "type", "allowed_origins"})
+
+    def test_registers_every_supported_browser_under_its_own_folder(self) -> None:
+        paths = self.installer.manifest_paths(["chrome", "edge", "brave", "chromium"])
+        self.assertEqual(len(paths), 4)
+        for path in paths:
+            with self.subTest(path=str(path)):
+                self.assertEqual(path.name, self.installer.host_name() + ".json")
+                self.assertEqual(path.parent.name, "NativeMessagingHosts")
+                self.assertTrue(str(path).startswith(str(Path.home())))
+
+
+class NativeHostRuntimeTests(unittest.TestCase):
+    """Executes the host; static checks cannot verify framing or validation."""
+
+    def test_protocol_and_validation_matrix_passes(self) -> None:
+        script = Path(__file__).with_name("native_host_runtime_test.py")
+        result = subprocess.run(
+            ["python3", str(script)],
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"native host test failed:\n{result.stdout}\n{result.stderr}",
+        )
+        self.assertIn("native host checks passed", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -55,16 +55,19 @@ class WebExtensionScriptTests(unittest.TestCase):
 
     def test_background_relays_batched_urls_without_arbitrary_fetch(self) -> None:
         for token in (
-            "browser.action.onClicked",
+            "api.action.onClicked",
             "scripting.executeScript",
             "scripting.insertCSS",
-            "browser.runtime.sendNativeMessage",
+            "api.runtime.sendNativeMessage",
             "batchID",
             "maximumBatchSize",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, self.background)
         self.assertNotIn("fetch(", self.background)
+        # Safari and Chromium publish different globals; the script must resolve
+        # one namespace instead of hardcoding either of them.
+        self.assertIn('typeof browser !== "undefined" ? browser : globalThis.chrome', self.background)
 
     def test_picker_selects_images_without_page_network_access(self) -> None:
         for token in (
@@ -78,7 +81,7 @@ class WebExtensionScriptTests(unittest.TestCase):
             "aria-pressed",
             "Escape",
             "maximumImages",
-            "browser.runtime.sendMessage",
+            "api.runtime.sendMessage",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, self.picker)

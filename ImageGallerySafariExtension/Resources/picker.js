@@ -1,6 +1,34 @@
 (() => {
     "use strict";
 
+    // Safari exposes `browser`; Chromium exposes `chrome`. The same file is
+    // loaded by both extensions, so resolve the namespace once instead of
+    // keeping two drifting copies of the picker.
+    const api = typeof browser !== "undefined" ? browser : globalThis.chrome;
+
+    // Chromium only resolves `runtime.sendMessage` to a Promise in recent
+    // builds, while the callback form works on every supported version. Bridge
+    // both so the overlay can still tell "rejected by policy" apart from
+    // "app not running" instead of failing silently.
+    function sendToBackground(message) {
+        return new Promise((resolve) => {
+            let settled = false;
+            const finish = (response) => {
+                if (settled) return;
+                settled = true;
+                resolve(response);
+            };
+            try {
+                const pending = api.runtime.sendMessage(message, finish);
+                if (pending && typeof pending.then === "function") {
+                    pending.then(finish, () => finish(undefined));
+                }
+            } catch {
+                finish(undefined);
+            }
+        });
+    }
+
     const rootID = "imagegallery-picker-root";
     const teardownEvent = "imagegallery:teardown";
     const messageType = "imagegallery:selection";
@@ -110,8 +138,8 @@
     function uiLanguage() {
         let tag = "";
         try {
-            if (typeof browser !== "undefined" && browser.i18n?.getUILanguage) {
-                tag = browser.i18n.getUILanguage() || "";
+            if (api?.i18n?.getUILanguage) {
+                tag = api.i18n.getUILanguage() || "";
             }
         } catch {
             tag = "";
@@ -576,7 +604,7 @@
         if (selected.length === 0) return;
         saveButton.disabled = true;
         try {
-            const response = await browser.runtime.sendMessage({
+            const response = await sendToBackground({
                 type: messageType,
                 batchID: makeBatchID(),
                 pageURL: location.href,

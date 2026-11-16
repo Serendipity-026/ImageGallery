@@ -9,6 +9,7 @@
 //    旧: general / appearance / library / language / about
 //    新: general / library / `import` / thumbnail / advanced (V6.300 重构, 跟功能 1-1 映射)
 //  V6.318: 5 → 4 cases — import 并入 library, thumbnail 改为 viewing
+//  浏览器扩展设置: 3 → 4 cases — 新增 .browser (Safari 扩展状态 + Chromium 加载入口)
 //
 
 import Testing
@@ -18,24 +19,26 @@ import Foundation
 @MainActor
 struct SettingsCategoryTests {
 
-    @Test func allCases_containsThreeCases() {
-        #expect(SettingsCategory.allCases.count == 3)
+    @Test func allCases_containsFourCases() {
+        #expect(SettingsCategory.allCases.count == 4)
     }
 
     @Test func allCases_includesAllExpectedCategories() {
         #expect(SettingsCategory.allCases.contains(.general))
         #expect(SettingsCategory.allCases.contains(.library))
         #expect(SettingsCategory.allCases.contains(.viewing))
+        #expect(SettingsCategory.allCases.contains(.browser))
     }
 
-    @Test func viewing_isLastCase() {
-        #expect(SettingsCategory.allCases.last == .viewing)
+    @Test func browser_isLastCase() {
+        #expect(SettingsCategory.allCases.last == .browser)
     }
 
     @Test func title_returnsChineseLabel() {
         #expect(SettingsCategory.general.title == "通用")
         #expect(SettingsCategory.library.title == "图库")
         #expect(SettingsCategory.viewing.title == "查看")
+        #expect(SettingsCategory.browser.title == "浏览器")
     }
 
     @Test func normalized_mapsRemovedCategoriesToMergedDestinations() {

@@ -33,6 +33,10 @@ extension SettingsView {
                 .tabItem { Label(SettingsCategory.viewing.title, systemImage: SettingsCategory.viewing.icon) }
                 .tag(SettingsCategory.viewing)
 
+            BrowserSettingsView()
+                .tabItem { Label(SettingsCategory.browser.title, systemImage: SettingsCategory.browser.icon) }
+                .tag(SettingsCategory.browser)
+
         }
         // The scene declares the default 740x480 size; the content only sets a
         // floor so the window can grow with the display instead of being pinned

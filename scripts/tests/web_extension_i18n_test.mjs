@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
 const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const RESOURCES = path.resolve(TESTS_DIR, "..", "..", "ImageGallerySafariExtension", "Resources");
 const END_MARKER = "const text = copy[uiLanguage()] || copy.en;";
+// The localization block reads the browser API namespace, so the slice has to
+// start at the namespace resolution rather than at the table itself.
+const NAMESPACE_PATTERN = /^.*\bconst api = .*$/m;
 
 const checks = [];
 let failures = 0;
@@ -28,20 +31,20 @@ function check(name, fn) {
 
 function localizationBlock(file) {
     const source = fs.readFileSync(file, "utf8");
-    const start = source.indexOf("const copy = {");
+    const namespace = NAMESPACE_PATTERN.exec(source);
+    assert.ok(namespace, `namespace resolution missing in ${path.basename(file)}`);
+    const start = namespace.index;
     const end = source.indexOf(END_MARKER);
-    assert.ok(start >= 0, `localization table missing in ${path.basename(file)}`);
     assert.ok(end > start, `localization block is not terminated in ${path.basename(file)}`);
     return source.slice(start, end + END_MARKER.length);
 }
 
-function loadLocalization(file, { language = "en-US", uiLanguage = "" } = {}) {
-    const sandbox = {
-        navigator: { language },
-        console,
-        // An empty getUILanguage mirrors a browser without i18n support.
-        browser: uiLanguage ? { i18n: { getUILanguage: () => uiLanguage } } : undefined
-    };
+function loadLocalization(file, { language = "en-US", uiLanguage = "", namespace = "browser" } = {}) {
+    const sandbox = { navigator: { language }, console };
+    // An empty object mirrors a browser namespace without i18n support.
+    const api = uiLanguage ? { i18n: { getUILanguage: () => uiLanguage } } : {};
+    if (namespace === "chrome") sandbox.chrome = api;
+    else sandbox.browser = api;
     const context = vm.createContext(sandbox);
     vm.runInContext(localizationBlock(file), context);
     const extracted = vm.runInContext(
@@ -76,9 +79,24 @@ check("picker resolves Traditional Chinese for zh-TW and zh-HK", () => {
     }
 });
 
-check("browser UI language wins over navigator.language", () => {
+check("uiLanguage prefers the namespace over navigator.language", () => {
     const { text } = loadLocalization(PICKER, { language: "en-US", uiLanguage: "zh-Hant" });
     assert.equal(text.save, "儲存選取圖片");
+});
+
+check("a Chromium-only namespace resolves the same table", () => {
+    const traditional = loadLocalization(PICKER, {
+        language: "en-US",
+        uiLanguage: "zh-Hant",
+        namespace: "chrome"
+    });
+    assert.equal(traditional.text.save, "儲存選取圖片");
+    const simplified = loadLocalization(BACKGROUND, {
+        language: "en-US",
+        uiLanguage: "zh-CN",
+        namespace: "chrome"
+    });
+    assert.equal(simplified.text.actionTitle, "选择网页图片");
 });
 
 check("unsupported languages fall back to English", () => {
@@ -109,7 +127,7 @@ check("placeholders match across locales", () => {
 
 check("fill renders positional placeholders", () => {
     const { text } = loadLocalization(PICKER, { language: "zh-CN" });
-    const sandbox = { navigator: { language: "zh-CN" }, browser: undefined, console };
+    const sandbox = { navigator: { language: "zh-CN" }, browser: {}, console };
     const context = vm.createContext(sandbox);
     vm.runInContext(localizationBlock(PICKER), context);
     const render = vm.runInContext("fill", context);

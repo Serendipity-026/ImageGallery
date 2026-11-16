@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "ImageGallery 网页收集",
+  "description": "将你明确选择的网页图片保存到 ImageGallery。",
+  "version": "1.1",
+  "minimum_chrome_version": "88",
+  "action": {
+    "default_title": "选择网页图片"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["contextMenus", "nativeMessaging", "activeTab", "scripting"]
+}

@@ -235,7 +235,13 @@ function image(doc, { src, currentSrc, width = 640, height = 480, rect, attrs = 
     return element;
 }
 
-function runPicker({ build, language = "en-US", sendMessage } = {}) {
+function runPicker({
+    build,
+    language = "en-US",
+    sendMessage,
+    replyStyle = "callback",
+    namespace = "browser"
+} = {}) {
     const window = { innerWidth: 1280, innerHeight: 800 };
     const doc = new StubDocument(window);
     window.document = doc;
@@ -265,6 +271,20 @@ function runPicker({ build, language = "en-US", sendMessage } = {}) {
     window.cancelAnimationFrame = () => {};
 
     const sent = [];
+    const respond = (message) =>
+        (sendMessage || (() => ({ sent: message.images.length, rejected: 0, failed: 0 })))(message);
+    const runtimeAPI = {
+        // Chromium replies through the callback and returns undefined; Safari
+        // also resolves a promise. replyStyle pins either shape so both paths
+        // are covered instead of only the one the mock happens to model.
+        sendMessage: (message, callback) => {
+            sent.push(message);
+            const reply = Promise.resolve(respond(message));
+            if (replyStyle === "promise") return reply;
+            reply.then(callback);
+            return undefined;
+        }
+    };
     const sandbox = {
         document: doc,
         window,
@@ -288,14 +308,9 @@ function runPicker({ build, language = "en-US", sendMessage } = {}) {
                 this.type = type;
             }
         },
-        browser: {
-            runtime: {
-                sendMessage: async (message) => {
-                    sent.push(message);
-                    return (sendMessage || (() => ({ sent: message.images.length, rejected: 0, failed: 0 })))(message);
-                }
-            }
-        },
+        // Only the requested namespace exists, mirroring a browser that
+        // publishes `chrome` without a `browser` alias.
+        [namespace]: { runtime: runtimeAPI },
         console
     };
     sandbox.globalThis = sandbox;
@@ -551,6 +566,42 @@ await check("reports transport failures without leaving the overlay stuck", asyn
     await save.dispatch("click", { preventDefault() {} });
     assert.match(result.bar.children[0].textContent, /did not open/);
     assert.equal(save.disabled, false);
+});
+
+await check("reads a promise reply as well as a callback reply", async () => {
+    const result = runPicker({
+        replyStyle: "promise",
+        sendMessage: () => ({ sent: 3, rejected: 1, failed: 0 }),
+        build: ({ doc }) => {
+            const container = doc.createElement("div");
+            doc.documentElement.appendChild(container);
+            container.appendChild(image(doc, { src: "https://cdn.example.com/a.jpg" }));
+        }
+    });
+    result.clickBox(0);
+    await result.bar.children[3].dispatch("click", { preventDefault() {} });
+    // A promise-only mock would leave the overlay stuck at "Sending…" if the
+    // picker had hardcoded the callback form, and vice versa.
+    assert.match(result.bar.children[0].textContent, /Sent 3/);
+    assert.equal(result.sent.length, 1);
+});
+
+await check("runs when only the chrome namespace exists", async () => {
+    const result = runPicker({
+        namespace: "chrome",
+        build: ({ doc }) => {
+            const container = doc.createElement("div");
+            doc.documentElement.appendChild(container);
+            container.appendChild(image(doc, { src: "https://cdn.example.com/a.jpg" }));
+            container.appendChild(image(doc, { src: "https://cdn.example.com/b.jpg" }));
+        }
+    });
+    assert.equal(result.boxes.length, 2);
+    result.clickBox(0);
+    await result.bar.children[3].dispatch("click", { preventDefault() {} });
+    assert.equal(result.sent.length, 1);
+    assert.equal(result.sent[0].batchID, BATCH_ID);
+    assert.equal(result.sent[0].type, "imagegallery:selection");
 });
 
 await check("Escape tears the overlay down and unbinds global listeners", () => {

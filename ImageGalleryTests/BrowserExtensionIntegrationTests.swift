@@ -1,0 +1,105 @@
+//
+//  BrowserExtensionIntegrationTests.swift
+//  ImageGalleryTests
+//
+//  Covers the two decisions the Browser settings page makes on its own: how a
+//  Safari state query maps onto a displayable state, and which Chromium
+//  browsers get a row. Both are pure functions over injected input, so the
+//  tests never need Safari or Chrome to be installed.
+//
+
+import Testing
+import Foundation
+@testable import ImageGallery
+
+@MainActor
+struct BrowserExtensionIntegrationTests {
+
+    // MARK: Safari state
+
+    @Test func safariEnablement_mapsQueryResult() {
+        #expect(SafariExtensionEnablement(isEnabled: true) == .enabled)
+        #expect(SafariExtensionEnablement(isEnabled: false) == .disabled)
+    }
+
+    @Test func safariEnablement_nilIsUnknown() {
+        // A failed or unfinished query must never be reported as either
+        // "enabled" or "disabled": the row would then claim something Safari
+        // never said.
+        #expect(SafariExtensionEnablement(isEnabled: nil) == .unknown)
+    }
+
+    @Test func safariEnablement_onlyEnabledCountsAsEnabled() {
+        #expect(SafariExtensionEnablement.enabled.isEnabled)
+        #expect(!SafariExtensionEnablement.disabled.isEnabled)
+        #expect(!SafariExtensionEnablement.unknown.isEnabled)
+    }
+
+    @Test func safariExtensionIdentifier_matchesExtensionTarget() {
+        #expect(
+            BrowserExtensionIntegration.safariExtensionIdentifier
+                == "com.iridescent.ImageGallery.WebCollectionExtension"
+        )
+    }
+
+    // MARK: Chromium detection
+
+    @Test func chromiumInstalled_keepsCandidateOrder() {
+        // Chrome and Brave are present, Edge is not. The result must follow the
+        // declared order, not the lookup order, so the page is stable across
+        // machines with the same browsers installed.
+        let present: Set<String> = ["com.brave.Browser", "com.google.Chrome"]
+        let browsers = ChromiumBrowser.installed { identifier in
+            present.contains(identifier)
+                ? URL(fileURLWithPath: "/Applications/\(identifier).app")
+                : nil
+        }
+
+        #expect(browsers.map(\.id) == ["com.google.Chrome", "com.brave.Browser"])
+        #expect(browsers.first?.displayName == "Google Chrome")
+    }
+
+    @Test func chromiumInstalled_isEmptyWhenNothingResolves() {
+        #expect(ChromiumBrowser.installed { _ in nil }.isEmpty)
+    }
+
+    @Test func chromiumInstalled_fallsBackToBundleIdentifierForUnknownName() {
+        let browsers = ChromiumBrowser.installed { identifier in
+            URL(fileURLWithPath: "/Applications/\(identifier).app")
+        }
+        // Every candidate has a display name, so the fallback must not trigger.
+        #expect(browsers.allSatisfy { $0.displayName != $0.id })
+    }
+
+    @Test func chromiumDisplayNames_coverEveryCandidate() {
+        for identifier in ChromiumBrowser.candidateBundleIdentifiers {
+            #expect(
+                ChromiumBrowser.displayNames[identifier] != nil,
+                "\(identifier) 缺少展示名"
+            )
+        }
+    }
+
+    @Test func chromiumCandidates_haveNoDuplicates() {
+        let identifiers = ChromiumBrowser.candidateBundleIdentifiers
+        #expect(Set(identifiers).count == identifiers.count)
+    }
+
+    // MARK: Bundled folder
+
+    @Test func chromiumExtensionFolder_isCarriedInTheAppBundle() throws {
+        // The settings page can only hand over a folder that actually shipped.
+        // A missing folder here means the pbxproj resource reference regressed,
+        // not that the user did something wrong.
+        let folder = try #require(
+            BrowserExtensionIntegration.chromiumExtensionFolder,
+            "App bundle 内缺少 Chrome 扩展目录"
+        )
+        #expect(FileManager.default.fileExists(
+            atPath: folder.appendingPathComponent("manifest.json").path
+        ))
+        #expect(FileManager.default.fileExists(
+            atPath: folder.appendingPathComponent("background.js").path
+        ))
+    }
+}
