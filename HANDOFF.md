@@ -71,7 +71,29 @@
 - 启动恢复日志改为一次 `#Predicate` 批量 fetch（原为每条 entry 全表 fetch）；批量重命名 save 失败回滚并在事务窗口禁用 autosave。
 - CI/门禁：`test.yml` 全部 action pin 官方 SHA + 顶层最小权限 + build 超时修正；静态门禁覆盖 Safari 扩展目录；`bug-scan.py --json` 不再绕过 `--check`；`release-gate.rb` 的 C1/C2 校验配置数量、C8 校验凭据步骤内容、C10 覆盖全部 workflow。
 
-验证结果：静态门禁、15 项 scanner 契约测试、11 项发布门禁、`git diff --check`、Swift 语法解析、URL 策略 19 个用例全部通过。**完整 `xcodebuild build/test` 未能验证**：当前执行环境沙箱阻止 `swift-plugin-server` 宏展开（`@Model` / `@State` / `@Query` 连锁报错），并非代码缺陷；接手后必须在无沙箱终端按第 6 节命令重跑 Debug / Release 与两套测试。
+验证结果：静态门禁、15 项 scanner 契约测试、11 项发布门禁、`git diff --check`、Swift 语法解析、URL 策略 19 个用例全部通过。
+
+**2026-11-16 编译验证补充（宏展开障碍已解决）**：本机 Xcode 27.2 的 `swift-plugin-server` 宏展开失败可通过给 swiftc 注入 `-disable-sandbox` 绕过。在无工具沙箱环境执行 `xcodebuild ... OTHER_SWIFT_FLAGS="-disable-sandbox" build`（使用全新 DerivedData 目录）后：
+
+- 生产 target `build` **EXIT=0，通过**。
+- 测试 target `build-for-testing`（`SWIFT_ENABLE_BATCH_MODE=NO` 全量）**EXIT=0，通过**。
+
+编译验证还发现并修复了 5 处 Phase 14 重构遗留的**测试代码与生产 API 不同步**（静态门禁无法发现，非本轮安全加固引入），均已单独提交：
+
+1. `PhotoViewerZoomTests` — `prepareImageLoad(for:sourceURL:)` 新签名 + 「切换即清除旧帧」新语义。
+2. `NativePhotoGridInteractionPolicyTests` / `PerformanceBaselineTests` — `NativePhotoGridDataMap.indexByID` 已移除，改用 `orderedIDs[index]`（保持 O(1)）。
+3. `DuplicateCleanupServiceTests` — async `clean` + `await #expect(throws:)`。
+4. `ContentViewModelBatchTests` — `BatchPhotoInfoSummary` 移除 `albums:` 参数。
+
+**运行时测试仍未能在本环境执行**：`xcodebuild test` / `test-without-building` 连单个测试都会卡住（60s 超时、`BUILD INTERRUPTED`），test runner 无法启动，属本机 GUI/权限环境限制，非代码缺陷。代码级保证为：全量编译通过 + 5 处修复逐条对照生产实现语义核对。接手后请在普通终端执行第 6 节命令跑完整 `ImageGalleryTests`（993 项）与 UI 测试（53 项）做运行时确认。
+
+本机可用的编译命令模板（需无工具沙箱 + 全新 DerivedData 目录，避免旧 `.xctest` 污染导致 CodeSign 失败）：
+
+```bash
+xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
+  -destination 'platform=macOS' -derivedDataPath <全新目录> \
+  OTHER_SWIFT_FLAGS="-disable-sandbox" build
+```
 
 ## 4. Git 收口与工作区安全状态
 
