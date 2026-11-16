@@ -9,10 +9,6 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-enum SettingsMetrics {
-    static let titleSubtitleGap: CGFloat = Spacing.xs
-}
-
 enum SettingsControlAvailability {
     static func gridThumbnailControlsEnabled(for viewMode: ViewMode) -> Bool {
         viewMode == .grid
