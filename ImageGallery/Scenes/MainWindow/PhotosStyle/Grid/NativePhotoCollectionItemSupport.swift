@@ -49,38 +49,6 @@ struct NativePhotoCellRenderedState: Equatable {
     }
 }
 
-/// A narrow AppKit boundary for exporting one existing photo to Finder.
-/// Publishing only `public.file-url` lets the destination perform the copy;
-/// this object never receives a destination URL and cannot move the source.
-@MainActor
-final class NativePhotoFileDragWriter: NSObject, NSPasteboardWriting {
-    let fileURL: URL
-
-    private init(fileURL: URL) {
-        self.fileURL = fileURL.standardizedFileURL
-    }
-
-    static func make(
-        fileURL: URL,
-        isUnavailable: Bool,
-        fileExists: (String) -> Bool = FileManager.default.fileExists(atPath:)
-    ) -> NativePhotoFileDragWriter? {
-        guard fileURL.isFileURL,
-              !isUnavailable,
-              fileExists(fileURL.path) else { return nil }
-        return NativePhotoFileDragWriter(fileURL: fileURL)
-    }
-
-    func writableTypes(for pasteboard: NSPasteboard) -> [NSPasteboard.PasteboardType] {
-        [.fileURL]
-    }
-
-    func pasteboardPropertyList(forType type: NSPasteboard.PasteboardType) -> Any? {
-        guard type == .fileURL else { return nil }
-        return fileURL.absoluteString
-    }
-}
-
 struct NativePhotoCellAccessibilityMetadata: Equatable {
     let label: String
     let value: String

@@ -26,6 +26,13 @@ final class NativePhotoCollectionView: NSCollectionView {
     var onSelectionCommitted: ((IndexPath?) -> Void)?
     private var pendingPointerSelectionIndexPath: IndexPath?
     private var pointerSelectionAnchorIndexPath: IndexPath?
+    /// Where the current press began, regardless of whether it landed on an
+    /// item or empty space. A press on an item starts as a click (so single
+    /// click selection, double click open and Shift/Cmd selection still work)
+    /// and upgrades to a marquee only after the pointer travels past the slop
+    /// threshold. This lets a drag from *anywhere* box-select, including from
+    /// a thumbnail, without ever starting a system drag of the photo.
+    private var pendingDragStartPoint: NSPoint?
     private var marqueeStartPoint: NSPoint?
     private var marqueeSelectionAtStart: Set<IndexPath> = []
     private var marqueeExtendsSelection = false
@@ -84,6 +91,7 @@ final class NativePhotoCollectionView: NSCollectionView {
         }
         onKeyboardFocusChanged?(nil)
         let point = convert(event.locationInWindow, from: nil)
+        pendingDragStartPoint = point
         pendingPointerSelectionIndexPath = indexPathForItem(at: point)
         guard let clickedIndexPath = pendingPointerSelectionIndexPath else {
             pointerSelectionAnchorIndexPath = nil
@@ -115,16 +123,27 @@ final class NativePhotoCollectionView: NSCollectionView {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        let currentPoint = convert(event.locationInWindow, from: nil)
+        if marqueeStartPoint == nil,
+           let start = pendingDragStartPoint,
+           NativePhotoGridDragStartPolicy.shouldStartMarquee(
+               from: start, to: currentPoint
+           ) {
+            // The press began on a thumbnail and has now travelled far enough
+            // to be a drag. Convert it into a marquee so it box-selects rather
+            // than being left to AppKit (which no longer has a drag source).
+            beginMarquee(at: start, event: event)
+        }
         guard let marqueeStartPoint else {
             super.mouseDragged(with: event)
             return
         }
         autoscroll(with: event)
-        let currentPoint = convert(event.locationInWindow, from: nil)
         updateMarquee(from: marqueeStartPoint, to: currentPoint)
     }
 
     override func mouseUp(with event: NSEvent) {
+        defer { pendingDragStartPoint = nil }
         guard marqueeStartPoint != nil else {
             super.mouseUp(with: event)
             return
@@ -256,6 +275,22 @@ nonisolated enum NativePhotoGridMarqueeSelectionPolicy {
         extendsSelection: Bool
     ) -> Set<Element> {
         extendsSelection ? initial.union(hits) : hits
+    }
+}
+
+/// Decides when a press that began on a thumbnail becomes a marquee drag.
+/// Keeping this pure and nonisolated makes the click-vs-drag boundary testable
+/// without driving AppKit events.
+nonisolated enum NativePhotoGridDragStartPolicy {
+    /// Pointer travel (in points) that turns a click into a box-select,
+    /// matching AppKit's conventional drag slop so ordinary clicks and
+    /// double-clicks are never mistaken for a marquee.
+    static let dragThreshold: CGFloat = 4
+
+    static func shouldStartMarquee(from start: NSPoint, to current: NSPoint) -> Bool {
+        let dx = current.x - start.x
+        let dy = current.y - start.y
+        return dx * dx + dy * dy >= dragThreshold * dragThreshold
     }
 }
 

@@ -48,9 +48,12 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         collectionView.isSelectable = true
         collectionView.allowsMultipleSelection = true
         collectionView.register(NativePhotoCollectionItem.self, forItemWithIdentifier: NativePhotoCollectionItem.identifier)
-        // Exported photos are references to existing files. Finder must copy
-        // them; a drag must never mutate or move the library's source files.
-        collectionView.setDraggingSourceOperationMask(.copy, forLocal: false)
+        // Dragging is reserved for marquee selection. This collection is a
+        // drop target for *incoming* file URLs (import) only — it is not a
+        // drag source. Without a dragging source mask and pasteboard writer,
+        // AppKit never starts a drag when the pointer leaves a thumbnail, so
+        // the same gesture always box-selects instead of exporting a photo.
+        // Export/reveal remains available from the context menu.
         collectionView.registerForDraggedTypes([.fileURL])
 
         let scrollView = NativePhotoGridScrollView()
@@ -648,17 +651,9 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             publishNativeSelection(preferredIndexPath: nil)
         }
 
-        func collectionView(
-            _ collectionView: NSCollectionView,
-            pasteboardWriterForItemAt indexPath: IndexPath
-        ) -> NSPasteboardWriting? {
-            guard orderedIDs.indices.contains(indexPath.item),
-                  let photo = photosByID[orderedIDs[indexPath.item]] else { return nil }
-            return NativePhotoFileDragWriter.make(
-                fileURL: photo.fileURL,
-                isUnavailable: presentation.unavailablePhotoIDs.contains(photo.id)
-            )
-        }
+        // No `pasteboardWriterForItemAt`: thumbnails are not a drag source.
+        // Any drag in this view is handled by NativePhotoCollectionView's
+        // marquee logic, so photos can never be dragged out of the library.
 
         func collectionView(
             _ collectionView: NSCollectionView,

@@ -11822,25 +11822,25 @@
       }
     },
     "selectAPhotoHint" : {
-      "comment" : "V6.12.17: V Copy.selectAPhotoHint → ← → 切换 · ⌘+点击 多选 · ⌥+拖动 框选",
+      "comment" : "Copy.selectAPhotoHint → ← → 切换 · ⌘+点击 多选 · 拖动 框选",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "← → navigate · ⌘+click multi-select · ⌥+drag box-select"
+            "value" : "← → navigate · ⌘+click multi-select · drag box-select"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "← → 切换 · ⌘+点击 多选 · ⌥+拖动 框选"
+            "value" : "← → 切换 · ⌘+点击 多选 · 拖动 框选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "← → 切換 · ⌘+點擊 多選 · ⌥+拖曳 框選"
+            "value" : "← → 切換 · ⌘+點擊 多選 · 拖曳 框選"
           }
         }
       }

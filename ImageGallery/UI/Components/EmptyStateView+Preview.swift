@@ -11,7 +11,7 @@ import SwiftUI
     EmptyStateView(
         icon: "photo",
         title: "选择一张图片",
-        subtitle: "← → 切换 · ⌘+点击 多选 · ⌥+拖动 框选"
+        subtitle: "← → 切换 · ⌘+点击 多选 · 拖动 框选"
     )
     .frame(width: SheetMetrics.compactWidth, height: SheetMetrics.compactHeight)
 }

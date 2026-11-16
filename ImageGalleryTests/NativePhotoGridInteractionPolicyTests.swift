@@ -233,4 +233,41 @@ struct NativePhotoGridInteractionPolicyTests {
             ) == nil
         )
     }
+
+    @Test func dragFromThumbnailStartsMarqueeOnlyPastSlopThreshold() {
+        let origin = NSPoint(x: 100, y: 100)
+        let threshold = NativePhotoGridDragStartPolicy.dragThreshold
+
+        // Sub-threshold movement stays a click (single/double click intact).
+        #expect(!NativePhotoGridDragStartPolicy.shouldStartMarquee(
+            from: origin, to: NSPoint(x: 100, y: 100)
+        ))
+        #expect(!NativePhotoGridDragStartPolicy.shouldStartMarquee(
+            from: origin, to: NSPoint(x: 100 + threshold - 0.5, y: 100)
+        ))
+
+        // Reaching the threshold in any direction becomes a marquee drag.
+        #expect(NativePhotoGridDragStartPolicy.shouldStartMarquee(
+            from: origin, to: NSPoint(x: 100 + threshold, y: 100)
+        ))
+        #expect(NativePhotoGridDragStartPolicy.shouldStartMarquee(
+            from: origin, to: NSPoint(x: 100 - threshold, y: 100)
+        ))
+        #expect(NativePhotoGridDragStartPolicy.shouldStartMarquee(
+            from: origin, to: NSPoint(x: 100, y: 100 + threshold)
+        ))
+    }
+
+    @Test func dragThresholdUsesEuclideanDistanceNotSingleAxis() {
+        let origin = NSPoint(x: 0, y: 0)
+        let threshold = NativePhotoGridDragStartPolicy.dragThreshold
+        // Neither axis alone reaches the threshold, but the diagonal does.
+        let axis = threshold * 0.8
+        #expect(!NativePhotoGridDragStartPolicy.shouldStartMarquee(
+            from: origin, to: NSPoint(x: axis, y: 0)
+        ))
+        #expect(NativePhotoGridDragStartPolicy.shouldStartMarquee(
+            from: origin, to: NSPoint(x: axis, y: axis)
+        ))
+    }
 }
