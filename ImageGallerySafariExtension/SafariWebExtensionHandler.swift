@@ -10,9 +10,9 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let message = request?.userInfo?[SFExtensionMessageKey] as? [String: Any]
         let response = NSExtensionItem()
 
-        // Only the two documented keys may reach the native host.
+        // Only the three documented keys may reach the native host.
         guard let message,
-              Set(message.keys).isSubset(of: ["imageURL", "pageURL"]),
+              Set(message.keys).isSubset(of: ["imageURL", "pageURL", "batchId"]),
               let imageURLString = message["imageURL"] as? String,
               imageURLString.utf8.count <= 2_048,
               let imageURL = URL(string: imageURLString),
@@ -20,6 +20,15 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             response.userInfo = [SFExtensionMessageKey: ["accepted": false]]
             context.completeRequest(returningItems: [response], completionHandler: nil)
             return
+        }
+
+        let batchID = message["batchId"] as? String
+        if let batchID = batchID {
+            guard batchID.utf8.count <= 64, UUID(uuidString: batchID) != nil else {
+                response.userInfo = [SFExtensionMessageKey: ["accepted": false]]
+                context.completeRequest(returningItems: [response], completionHandler: nil)
+                return
+            }
         }
 
         let pageURLString = message["pageURL"] as? String
@@ -30,7 +39,11 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         }
         let pageURL = pageURLString.flatMap(URL.init(string:))
         guard pageURL.map(WebCollectionURL.isSupportedRemoteURL) ?? true,
-              let destination = WebCollectionURL.importURL(imageURL: imageURL, pageURL: pageURL) else {
+              let destination = WebCollectionURL.importURL(
+                  imageURL: imageURL,
+                  pageURL: pageURL,
+                  batchID: batchID
+              ) else {
             response.userInfo = [SFExtensionMessageKey: ["accepted": false]]
             context.completeRequest(returningItems: [response], completionHandler: nil)
             return
@@ -49,13 +62,16 @@ private enum WebCollectionURL {
         RemoteImageHostPolicy.isAllowed(url)
     }
 
-    static func importURL(imageURL: URL, pageURL: URL?) -> URL? {
+    static func importURL(imageURL: URL, pageURL: URL?, batchID: String?) -> URL? {
         var components = URLComponents()
         components.scheme = "imagegallery"
         components.host = "web-import"
         components.queryItems = [URLQueryItem(name: "imageURL", value: imageURL.absoluteString)]
         if let pageURL {
             components.queryItems?.append(URLQueryItem(name: "pageURL", value: pageURL.absoluteString))
+        }
+        if let batchID {
+            components.queryItems?.append(URLQueryItem(name: "batchId", value: batchID))
         }
         return components.url
     }

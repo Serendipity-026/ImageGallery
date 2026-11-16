@@ -2,10 +2,13 @@
   "manifest_version": 3,
   "name": "ImageGallery 网页收集",
   "description": "将你明确选择的网页图片保存到 ImageGallery。",
-  "version": "1.0",
+  "version": "1.1",
+  "action": {
+    "default_title": "选择网页图片"
+  },
   "background": {
     "scripts": ["background.js"],
     "type": "module"
   },
-  "permissions": ["contextMenus", "nativeMessaging"]
+  "permissions": ["contextMenus", "nativeMessaging", "activeTab", "scripting"]
 }
