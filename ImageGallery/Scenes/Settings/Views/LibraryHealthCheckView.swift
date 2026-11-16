@@ -19,7 +19,7 @@ struct LibraryHealthCheckView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
             header
 
             Group {
@@ -51,7 +51,7 @@ struct LibraryHealthCheckView: View {
             Divider()
             footer
         }
-        .padding(20)
+        .padding(Spacing.xl)
         .frame(width: 520, height: 340)
         .onDisappear { operationTask?.cancel() }
         .onChange(of: statusMessage) { _, message in
@@ -86,7 +86,7 @@ struct LibraryHealthCheckView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(Copy.libraryHealthTitle)
                 .font(Typography.title)
             Text(Copy.libraryHealthSubtitle)
@@ -95,7 +95,7 @@ struct LibraryHealthCheckView: View {
     }
 
     private var progress: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.md) {
             ProgressView()
                 .controlSize(.large)
             Text(isRepairing ? Copy.libraryHealthRepairing : Copy.libraryHealthScanning)

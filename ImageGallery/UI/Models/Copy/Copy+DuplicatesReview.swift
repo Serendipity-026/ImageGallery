@@ -2,6 +2,11 @@ import Foundation
 
 extension Copy {
     static let duplicateReviewTitle = String(localized: "duplicateReviewTitle", defaultValue: "重复照片")
+    /// Short toolbar label that survives AppKit item compression.
+    static let duplicateReviewShortLabel = String(
+        localized: "duplicateReviewShortLabel",
+        defaultValue: "重复组"
+    )
     static func duplicateReviewSubtitle(_ groups: Int, photos: Int) -> String {
         String.localizedStringWithFormat(
             String(localized: "duplicateReviewSubtitle", defaultValue: "%lld 组 · %lld 张照片"),

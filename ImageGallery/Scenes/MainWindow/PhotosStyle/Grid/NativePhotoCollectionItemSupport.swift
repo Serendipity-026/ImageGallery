@@ -126,9 +126,18 @@ class NativePhotoContextMenuHostingView: NSView {
 @MainActor
 final class NativePhotoCollectionItemView: NativePhotoContextMenuHostingView {
     var onHoverChanged: ((Bool) -> Void)?
+    /// Selection and marquee highlights resolve per appearance, so the cell has
+    /// to repaint when the window switches between Aqua and Dark Aqua instead of
+    /// keeping the previous polarity.
+    var onEffectiveAppearanceChanged: (() -> Void)?
     private var trackingArea: NSTrackingArea?
 
     override var isFlipped: Bool { true }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        onEffectiveAppearanceChanged?()
+    }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()

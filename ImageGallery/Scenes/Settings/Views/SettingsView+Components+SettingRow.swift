@@ -194,7 +194,7 @@ struct SettingsRow<Trailing: View>: View {
             )
             .layoutPriority(1)
 
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.sm) {
                 trailing()
             }
             .frame(
@@ -250,7 +250,7 @@ struct SettingsActionRow<Content: View>: View {
             )
             .layoutPriority(1)
 
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.sm) {
                 content()
             }
             .frame(

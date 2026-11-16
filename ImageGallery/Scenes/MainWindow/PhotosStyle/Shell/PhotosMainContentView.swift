@@ -183,14 +183,12 @@ struct PhotosMainContentView: View {
                 let status = triageStatus
                 let text = triageStatusText(status)
                 HStack(spacing: Spacing.sm) {
-                    Text(text)
-                        .font(Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .help(text)
-                        .accessibilityIdentifier("triageWorkspaceStatus")
-                        .accessibilityLabel(Copy.triageWorkspaceTitle)
-                        .accessibilityValue(text)
+                    WorkspaceStatusBadge(
+                        label: Copy.workspaceProgressLabel,
+                        value: "\(status.completed)/\(status.total)",
+                        detail: text,
+                        accessibilityIdentifier: "triageWorkspaceStatus"
+                    )
 
                     if status.remaining > 0 {
                         Button(status.completed == 0 ? Copy.triageWorkspaceStart : Copy.triageWorkspaceContinue) {
@@ -280,29 +278,17 @@ struct PhotosMainContentView: View {
     /// the group for batch organization.
     private var photoContextMenuActions: NativePhotoContextMenuActions {
         let toolbarActions = NativePhotosToolbarActions.make(for: model)
-        let membership = contextMenuSelectionMembership
+        let selected = model.grid.selectedPhotosInVisible
         return NativePhotoContextMenuActions(
-            albums: model.grid.folders.map { album in
-                return NativePhotoContextMenuAlbum(
-                    id: album.id,
-                    name: album.name,
-                    iconName: album.icon,
-                    membershipState: .resolve(
-                        memberCount: membership.albumMemberCounts[album.id, default: 0],
-                        selectionCount: membership.selectionCount
-                    )
-                )
-            },
-            tags: model.grid.allTags.map { tag in
-                return NativePhotoContextMenuTag(
-                    id: tag.id,
-                    name: tag.name,
-                    membershipState: .resolve(
-                        memberCount: membership.tagMemberCounts[tag.id, default: 0],
-                        selectionCount: membership.selectionCount
-                    )
-                )
-            },
+            albums: PhotoSelectionContextPresentation.albums(
+                folders: model.grid.folders,
+                albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+                selected: selected
+            ),
+            tags: PhotoSelectionContextPresentation.tags(
+                allTags: model.grid.allTags,
+                selected: selected
+            ),
             prepareSelection: { photo in
                 guard !model.grid.selection.selectedIDs.contains(photo.id) else { return }
                 model.grid.selection = model.grid.selection.selectingSingle(photo.id)
@@ -359,35 +345,6 @@ struct PhotosMainContentView: View {
             isPhotoUnavailable: { model.unavailablePhotoIDs.contains($0.id) },
             relinkPhoto: { model.relinkUnavailablePhoto($0) },
             deleteSelection: toolbarActions.deleteSelection
-        )
-    }
-
-    /// Contextual menus show the same membership state beside every album and
-    /// tag.  Derive it in one pass over the selection instead of scanning all
-    /// selected photos once for each menu row; a broad selection otherwise
-    /// makes unrelated SwiftUI updates visibly interrupt scrolling.
-    private var contextMenuSelectionMembership: PhotoContextMenuSelectionMembership {
-        let selected = model.grid.selectedPhotosInVisible
-        guard !selected.isEmpty else { return .empty }
-
-        var albumMemberCounts: [UUID: Int] = [:]
-        var tagMemberCounts: [UUID: Int] = [:]
-        albumMemberCounts.reserveCapacity(model.grid.folders.count)
-        tagMemberCounts.reserveCapacity(model.grid.allTags.count)
-
-        for photo in selected {
-            for albumID in model.grid.albumIDsByPhotoID[photo.id, default: []] {
-                albumMemberCounts[albumID, default: 0] += 1
-            }
-            for tag in photo.tags {
-                tagMemberCounts[tag.id, default: 0] += 1
-            }
-        }
-
-        return PhotoContextMenuSelectionMembership(
-            selectionCount: selected.count,
-            albumMemberCounts: albumMemberCounts,
-            tagMemberCounts: tagMemberCounts
         )
     }
 
@@ -549,14 +506,6 @@ struct PhotosMainContentView: View {
         triageResumePhotoID = photo.id.uuidString
         model.grid.enterImmersive(photo)
     }
-}
-
-private struct PhotoContextMenuSelectionMembership {
-    let selectionCount: Int
-    let albumMemberCounts: [UUID: Int]
-    let tagMemberCounts: [UUID: Int]
-
-    static let empty = Self(selectionCount: 0, albumMemberCounts: [:], tagMemberCounts: [:])
 }
 
 private struct TriageStatus {

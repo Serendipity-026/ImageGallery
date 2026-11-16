@@ -59,12 +59,12 @@ struct StorageErrorBanner: View {
 
     private var errorIcon: some View {
         Image(systemName: IconNames.exclamationmarkTriangleFill)
-            .foregroundStyle(.red)
+            .foregroundStyle(Surface.error)
             .font(Typography.title3)
     }
 
     private var messageContent: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text(Copy.storageUnavailableTitle)
                 .font(Typography.body.weight(.semibold))
                 .foregroundStyle(.primary)

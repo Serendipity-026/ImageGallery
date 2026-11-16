@@ -4,7 +4,7 @@
 //
 //  Layout token entry point.
 //  Concrete metric groups live in sibling files:
-//  LayoutMetrics, SheetMetrics, PopoverMetrics, and WindowModeMetrics.
+//  LayoutMetrics, SheetMetrics, and PopoverMetrics.
 //
 
 import SwiftUI

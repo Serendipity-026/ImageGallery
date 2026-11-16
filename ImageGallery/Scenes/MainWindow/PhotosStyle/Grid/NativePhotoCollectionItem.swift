@@ -93,6 +93,9 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         rootView.onHoverChanged = { [weak self] isHovered in
             self?.setHovered(isHovered)
         }
+        rootView.onEffectiveAppearanceChanged = { [weak self] in
+            self?.updateSelectionAppearance()
+        }
         let menuProvider = { [weak self] in self?.makeContextMenu() }
         // The photo image is the actual hit-tested subview. Keep the same
         // provider on the root and canvas so a right click works anywhere in
@@ -281,11 +284,16 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             isUnavailable: configuration.isUnavailable,
             prefersIncreasedContrast: increaseContrastOverride
         )
+        // Selection and the live marquee paint the same neutral highlight, so
+        // the ring also follows the window appearance instead of the system
+        // accent tint.
+        let isDarkAppearance = view.effectiveAppearance
+            .bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         CATransaction.begin()
         CATransaction.setDisableActions(reduceMotionOverride)
         CATransaction.setAnimationDuration(Animations.selectionFeedbackDuration)
         thumbnailView.layer?.borderColor = state.isSelected
-            ? NSColor.controlAccentColor.cgColor
+            ? NativePhotoGridHighlightStyle.color(isDarkAppearance: isDarkAppearance).cgColor
             : NSColor.separatorColor.withAlphaComponent(0.72).cgColor
         thumbnailView.layer?.borderWidth = state.thumbnailBorderWidth
         thumbnailView.alphaValue = state.imageAlpha
@@ -300,7 +308,8 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         case .selectedInnerContrastRing:
             focusRingView.isHidden = false
             focusRingView.layer?.borderWidth = state.focusBorderWidth
-            focusRingView.layer?.borderColor = NSColor.selectedControlTextColor.cgColor
+            focusRingView.layer?.borderColor = NativePhotoGridHighlightStyle
+                .focusContrastColor(isDarkAppearance: isDarkAppearance).cgColor
         }
         CATransaction.commit()
     }

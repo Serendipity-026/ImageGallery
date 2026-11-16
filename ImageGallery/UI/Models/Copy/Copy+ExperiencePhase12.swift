@@ -38,6 +38,11 @@ extension Copy {
             count
         )
     }
+    /// Short toolbar label that stays legible when AppKit compresses items.
+    static let workspaceProgressLabel = String(
+        localized: "workspaceProgressLabel",
+        defaultValue: "已整理"
+    )
 
     // MARK: - NP-1202 导入收件箱
 

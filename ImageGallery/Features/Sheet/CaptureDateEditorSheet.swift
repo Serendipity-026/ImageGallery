@@ -19,7 +19,7 @@ struct CaptureDateEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             Text(Copy.captureDateEditorTitle)
-                .font(.title2.weight(.semibold))
+                .font(Typography.title)
             Text(Copy.captureDateEditorCount(count))
                 .foregroundStyle(.secondary)
 

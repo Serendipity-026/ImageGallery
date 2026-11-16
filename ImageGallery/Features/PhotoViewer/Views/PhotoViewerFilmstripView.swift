@@ -106,7 +106,7 @@ struct PhotoViewerFilmstripView: View {
         .overlay(alignment: .topTrailing) {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
-                    .font(.caption2.weight(.semibold))
+                    .font(Typography.caption2.weight(.semibold))
                     .frame(width: 22, height: 22)
                     .background {
                         Circle().fill(filmstripControlSurfaceStyle)
@@ -120,7 +120,7 @@ struct PhotoViewerFilmstripView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.primary)
-            .padding(4)
+            .padding(Spacing.xs)
             // Mouse users get a quiet hover affordance. VoiceOver users need
             // the same hide action to remain visible and reachable without a
             // pointer hover.
@@ -137,12 +137,12 @@ struct PhotoViewerFilmstripView: View {
         .overlay(alignment: .topLeading) {
             if let previewIndex {
                 Text(Copy.a11yViewerFilmstripPreview(current: previewIndex + 1, total: photos.count))
-                    .font(.caption2.weight(.medium))
+                    .font(Typography.caption2.weight(.medium))
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
                     .viewerChromeCapsuleSurface()
-                    .padding(4)
+                    .padding(Spacing.xs)
                     .transition(.opacity.combined(with: .offset(y: -4)))
                     .accessibilityLabel(
                         Copy.a11yViewerFilmstripPreview(current: previewIndex + 1, total: photos.count)
@@ -309,7 +309,7 @@ private struct PhotoViewerFilmstripEdgeHint: View {
         .frame(width: PhotoViewerFilmstripMetrics.edgeHintWidth)
         .overlay(alignment: isLeading ? .leading : .trailing) {
             Image(systemName: isLeading ? "chevron.left" : "chevron.right")
-                .font(.caption2.weight(.semibold))
+                .font(Typography.caption2.weight(.semibold))
                 .foregroundStyle(.white.opacity(chevronOpacity))
                 .padding(.horizontal, 6)
         }

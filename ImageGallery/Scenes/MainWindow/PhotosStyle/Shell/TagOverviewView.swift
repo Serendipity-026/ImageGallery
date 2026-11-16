@@ -102,13 +102,20 @@ struct TagOverviewView: View {
                 accessibilityHelp: prompt
             )
         }
-        ToolbarItem(id: "workspace.tagActions", placement: .primaryAction) {
-            Button(action: onCreateTag) {
-                Label(Copy.newTag, systemImage: "plus")
+        // Same toolbar grammar as the Library and Albums overview: one search
+        // field, then one semantic icon cluster.
+        PhotosToolbarGroupItem(id: "workspace.tagActions") {
+            PhotosToolbarCluster {
+                Button(action: onCreateTag) {
+                    Label(Copy.newTag, systemImage: "plus")
+                        .photosToolbarSymbol()
+                }
+                .photosToolbarButtonControl()
+                .photosToolbarClusterControl()
+                .help(Copy.newTag)
+                .accessibilityLabel(Copy.newTag)
+                .accessibilityIdentifier("tagOverviewCreate")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .accessibilityIdentifier("tagOverviewCreate")
         }
     }
 
@@ -117,7 +124,7 @@ struct TagOverviewView: View {
         if !tags.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 Text(title)
-                    .font(.headline)
+                    .font(Typography.headline)
                 LazyVGrid(
                     columns: [GridItem(
                         .adaptive(
@@ -146,7 +153,7 @@ struct TagOverviewView: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
                 Text(activePhotoCountByTagID[tag.id, default: 0], format: .number)
-                    .font(.caption)
+                    .font(Typography.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
@@ -183,9 +190,9 @@ private struct TagMergeSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             Text(String(localized: "tagMergeTitle", defaultValue: "合并标签"))
-                .font(.title3.weight(.semibold))
+                .font(Typography.title3.weight(.semibold))
             Text(String(localized: "tagMergeMessage", defaultValue: "“\(source.name)”关联的照片会保留并添加到目标标签，原标签随后会被删除。"))
-                .font(.subheadline)
+                .font(Typography.subheadline)
                 .foregroundStyle(.secondary)
             Picker(String(localized: "tagMergeDestination", defaultValue: "合并到"), selection: $destinationID) {
                 Text(String(localized: "tagMergeChoose", defaultValue: "选择目标标签")).tag(UUID?.none)

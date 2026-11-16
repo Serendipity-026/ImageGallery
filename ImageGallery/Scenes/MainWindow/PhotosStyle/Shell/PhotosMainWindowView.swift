@@ -189,6 +189,26 @@ struct PhotosMainWindowView: View {
         switch mode.toolbarMode {
         case .library:
             if !usesContextWorkspaceToolbar {
+                // Document actions lead the toolbar so importing is reachable
+                // without opening a menu, matching how a photo library is
+                // driven. Delete keeps its own item beside the pair: a
+                // destructive action should not read as a third step of
+                // import/export.
+                PhotosToolbarGroupItem(id: "library.documentActions") {
+                    PhotosToolbarDocumentActions(
+                        hasSelection: !model.grid.selectedPhotosInVisible.isEmpty,
+                        onImport: { model.importVM.startImport() },
+                        onExport: { model.grid.batchExport() }
+                    )
+                }
+
+                PhotosToolbarGroupItem(id: "library.delete") {
+                    PhotosToolbarDeleteAction(
+                        hasSelection: !model.grid.selectedPhotosInVisible.isEmpty,
+                        onDelete: { model.grid.handleDelete() }
+                    )
+                }
+
                 LibraryToolbar(
                     thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
                     sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
@@ -211,6 +231,31 @@ struct PhotosMainWindowView: View {
                     zoomIn: { model.grid.zoomIn() },
                     zoomOut: { model.grid.zoomOut() }
                 )
+
+                // Batch edits follow the live selection, as they do in the
+                // right-click menu. The cluster stays mounted in every state
+                // so the toolbar keeps the same buttons — and the same item
+                // positions — before and after the first selection.
+                let selectedCount = model.grid.selectedPhotosInVisible.count
+                ToolbarItem(id: "library.selection", placement: .primaryAction) {
+                    NativePhotosToolbarSelectionControls(
+                        actions: .make(for: model) {
+                            photoDetailCommands.openBatchInspector += 1
+                        },
+                        selectedCount: selectedCount,
+                        isSelectionFavorited: model.grid.selectedPhotosInVisible.allSatisfy(\.isFavoriteComputed),
+                        isInDuplicatesMode: model.sidebarSelection == .duplicates,
+                        albums: PhotoSelectionContextPresentation.albums(
+                            folders: model.grid.folders,
+                            albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+                            selected: model.grid.selectedPhotosInVisible
+                        ),
+                        tags: PhotoSelectionContextPresentation.tags(
+                            allTags: model.grid.allTags,
+                            selected: model.grid.selectedPhotosInVisible
+                        )
+                    )
+                }
             }
         case .viewer:
             let photo = model.grid.immersivePhoto
@@ -261,8 +306,8 @@ struct PhotosMainWindowView: View {
     }
 
     /// Album, tag, and duplicate-review destinations own their search and
-    /// actions in the content header. Leaving the photo-browser toolbar in
-    /// place there created two searches with different scopes and exposed
+    /// actions in their own toolbar items. Leaving the photo-browser toolbar
+    /// in place there created two searches with different scopes and exposed
     /// filters, view modes, and sorting that did not describe the page.
     private var usesContextWorkspaceToolbar: Bool {
         switch model.sidebarSelection {

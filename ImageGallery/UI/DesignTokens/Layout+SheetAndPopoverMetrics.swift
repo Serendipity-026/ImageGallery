@@ -13,8 +13,8 @@ import SwiftUI
 // - 单文件用一次的保留字面量 (低频 token 收口 ROI 低)
 // - 用 static let width/height 而非 enum case (类型 CGFloat, 直接作 .frame 参数)
 //
-// 4 个高频 sheet 尺寸 (frequency >= 3)：
-//   600×400 (preview) / 320×480 (preview) / 320×600 / 220×600 (SidebarView preview)
+// 2 个高频 sheet 尺寸：
+//   600×400 (preview) / 320×480 (preview)
 //
 
 enum SheetMetrics {
@@ -28,16 +28,6 @@ enum SheetMetrics {
     ///   - EmptyStateView preview
     static let compactWidth: CGFloat = 320
     static let compactHeight: CGFloat = 480
-
-    /// 垂直 sheet 内容尺寸 — 320 × 600
-    ///   - reserved for tall sheet previews and future batch sheets
-    static let tallWidth: CGFloat = 320
-    static let tallHeight: CGFloat = 600
-
-    /// 侧栏 preview 尺寸 — 220 × 600
-    ///   - SidebarView preview (1 处)
-    static let sidebarPreviewWidth: CGFloat = 220
-    static let sidebarPreviewHeight: CGFloat = 600
 }
 
 // MARK: - Popover metrics
@@ -48,6 +38,4 @@ enum SheetMetrics {
 enum PopoverMetrics {
     /// 12pt — popover 内容区外 padding (跟 Spacing.md 一致)
     static let padding: CGFloat = 12
-    /// 28pt — popover row 高度 (跟 macOS 真版 NSPopover row 一致)
-    static let rowHeight: CGFloat = 28
 }

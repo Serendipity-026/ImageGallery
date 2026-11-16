@@ -45,18 +45,15 @@ struct DesignTokensP5Tests {
         #expect(IconNames.squareAndArrowUp == "square.and.arrow.up")
         #expect(IconNames.checkmark == "checkmark")
         #expect(IconNames.arrowClockwise == "arrow.clockwise")
-        #expect(IconNames.plusCircle == "plus.circle")
         #expect(IconNames.sparkles == "sparkles")
         #expect(IconNames.photo == "photo")
-        #expect(IconNames.xmarkCircleFill == "xmark.circle.fill")
-        #expect(IconNames.checkmarkCircleFill == "checkmark.circle.fill")
         #expect(IconNames.exclamationmarkTriangle == "exclamationmark.triangle")
     }
 
     // MARK: - P5.4 SheetMetrics 收口
 
     @Test func sheetMetricsStandardIs600x400() {
-        // V6.63 (P5.4): 4 个 sheet 尺寸 token 锁定
+        // V6.63 (P5.4): sheet 尺寸 token 锁定
         #expect(SheetMetrics.standardWidth == 600)
         #expect(SheetMetrics.standardHeight == 400)
     }
@@ -64,15 +61,5 @@ struct DesignTokensP5Tests {
     @Test func sheetMetricsCompactIs320x480() {
         #expect(SheetMetrics.compactWidth == 320)
         #expect(SheetMetrics.compactHeight == 480)
-    }
-
-    @Test func sheetMetricsTallIs320x600() {
-        #expect(SheetMetrics.tallWidth == 320)
-        #expect(SheetMetrics.tallHeight == 600)
-    }
-
-    @Test func sheetMetricsSidebarPreviewIs220x600() {
-        #expect(SheetMetrics.sidebarPreviewWidth == 220)
-        #expect(SheetMetrics.sidebarPreviewHeight == 600)
     }
 }

@@ -1,14 +1,12 @@
 import Foundation
 
 struct MainWindowInputActions {
-    let canPrev: Bool
-    let canNext: Bool
+    let canMoveSelection: Bool
     let hasSelection: Bool
     let hasSelectedPhoto: Bool
 
     let delete: () -> Void
-    let prev: () -> Void
-    let next: () -> Void
+    let moveSelection: (GridSelectionMove) -> Void
     let escape: () -> Void
     let selectAll: () -> Void
     let zoomIn: () -> Void
@@ -40,13 +38,11 @@ extension MainWindowInputActions {
         bodyActions: MainWindowBodyActions
     ) -> Self {
         Self(
-            canPrev: model.grid.canPrev,
-            canNext: model.grid.canNext,
+            canMoveSelection: !model.grid.visiblePhotos.isEmpty,
             hasSelection: !selection.isEmpty,
             hasSelectedPhoto: model.grid.singleSelectedPhoto != nil,
             delete: bodyActions.onDelete,
-            prev: bodyActions.onPrev,
-            next: bodyActions.onNext,
+            moveSelection: { model.grid.moveSelection($0) },
             escape: {
                 if model.grid.immersivePhotoID != nil {
                     model.grid.exitImmersive()

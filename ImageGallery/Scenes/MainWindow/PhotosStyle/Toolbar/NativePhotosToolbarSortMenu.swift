@@ -20,8 +20,10 @@ struct NativePhotosToolbarSortMenu: View {
             Label(Copy.sort, systemImage: "arrow.up.arrow.down")
                 .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.dense)
         }
-        .photosToolbarMenuControl()
-        .help(Copy.sort)
+        // A non-default sort is an active state, matching the filter control's
+        // accent treatment so the current ordering is visible at a glance.
+        .photosToolbarMenuControl(isActive: sortOption != .defaultValue)
+        .help(Copy.sortHelp(sortOption.label))
         .accessibilityLabel(Copy.a11yToolbarSortOptions)
         .accessibilityValue(sortOption.label)
     }

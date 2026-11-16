@@ -50,8 +50,6 @@ enum Surface {
     static func dropTarget(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? dropTargetDark : dropTargetLight
     }
-    /// 半饱和 accent, 用于空状态 icon、缩略图拖拽预览描边等装饰性场景.
-    static let accentEmphasis = Color.accentColor.opacity(0.6)
 
     // ─── 分隔线 ───
     // ─── 文本层级 ───
@@ -85,9 +83,6 @@ enum Surface {
     }
 
     // ─── 卡片 ───
-    static let cardBackground = Color(NSColor.controlBackgroundColor)
-    // NSColor.separatorColor 系统色自动适配亮/暗.
-    static let cardBorder = Color(nsColor: .separatorColor)
     /// 缩略图解码前或失败时的中性占位表面.
     static let thumbnailPlaceholder = Color(nsColor: .quaternaryLabelColor)
 

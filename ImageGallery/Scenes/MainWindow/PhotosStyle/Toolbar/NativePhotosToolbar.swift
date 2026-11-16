@@ -71,6 +71,11 @@ struct NativePhotosToolbar: ToolbarContent {
                         zoomOut: zoomOut
                     )
                 }
+                // State the scope and current density so this magnifier group
+                // is not mistaken for the Viewer's image zoom.
+                .help(Copy.thumbnailDensityHelp)
+                .accessibilityLabel(Copy.thumbnailDensityHelp)
+                .accessibilityValue(ThumbnailDensity.nearest(to: thumbnailSize).label)
             }
         }
 

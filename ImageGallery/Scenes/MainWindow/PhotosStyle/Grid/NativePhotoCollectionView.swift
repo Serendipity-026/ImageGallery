@@ -8,11 +8,16 @@ private final class NativePhotoMarqueeOverlayView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         guard !bounds.isEmpty else { return }
-        NSColor.controlAccentColor.withAlphaComponent(0.12).setFill()
+        // White reads as a highlight over dark photo thumbnails; a light
+        // appearance falls back to the label colour. Accent blue stays reserved
+        // for committed selection.
+        let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let marqueeColor = NativePhotoGridMarqueeStyle.color(isDarkAppearance: isDark)
+        marqueeColor.withAlphaComponent(NativePhotoGridMarqueeStyle.fillAlpha).setFill()
         bounds.fill()
-        NSColor.controlAccentColor.withAlphaComponent(0.85).setStroke()
+        marqueeColor.withAlphaComponent(NativePhotoGridMarqueeStyle.strokeAlpha).setStroke()
         let outline = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))
-        outline.lineWidth = 1
+        outline.lineWidth = NativePhotoGridMarqueeStyle.strokeWidth
         outline.stroke()
     }
 }
@@ -24,6 +29,11 @@ final class NativePhotoCollectionView: NSCollectionView {
     var onDoubleClick: ((IndexPath) -> Void)?
     var onKeyboardFocusChanged: ((IndexPath?) -> Void)?
     var onSelectionCommitted: ((IndexPath?) -> Void)?
+    /// Directional keyboard navigation is resolved by the coordinator, which
+    /// owns the ordered IDs, column count and focus anchor. The return value
+    /// reports whether the key was consumed so PageUp/PageDown can keep
+    /// flowing to AppKit's native responder handling.
+    var onNavigateKey: ((UInt16) -> Bool)?
     private var pendingPointerSelectionIndexPath: IndexPath?
     private var pointerSelectionAnchorIndexPath: IndexPath?
     /// Where the current press began, regardless of whether it landed on an
@@ -230,22 +240,20 @@ final class NativePhotoCollectionView: NSCollectionView {
             onDoubleClick?(indexPath)
             return
         }
-        let navigationKeyCodes: Set<UInt16> = [115, 116, 119, 121, 123, 124, 125, 126]
-        let isNavigation = navigationKeyCodes.contains(event.keyCode)
-        super.keyDown(with: event)
-        guard isNavigation else { return }
-        // AppKit may publish its native selection delegate callbacks after
-        // `keyDown` returns. Resolve the final selected item on the next main
-        // actor turn so the focus marker is not overwritten by that update.
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let focusedIndexPath = NativePhotoGridKeyboardFocusPolicy.focusedIndexPath(
-                after: event.keyCode,
-                selectedIndexPaths: selectionIndexPaths
-            )
-            onKeyboardFocusChanged?(focusedIndexPath)
-            onSelectionCommitted?(focusedIndexPath)
+        // Arrow keys and Home/End use directional navigation so Up/Down move
+        // by a full row, matching Finder's icon view. The coordinator owns the
+        // ordered IDs and column count needed to resolve the target item.
+        if NativePhotoGridKeyboardNavigationPolicy.shouldNavigate(
+            keyCode: event.keyCode,
+            modifiers: event.modifierFlags
+        ),
+           onNavigateKey?(event.keyCode) == true {
+            return
         }
+        // PageUp/PageDown and all other keys keep AppKit's native handling;
+        // their selection callbacks still refresh the focus ring through the
+        // collection view delegate.
+        super.keyDown(with: event)
     }
 
     override func resignFirstResponder() -> Bool {
@@ -254,59 +262,5 @@ final class NativePhotoCollectionView: NSCollectionView {
             onKeyboardFocusChanged?(nil)
         }
         return resigned
-    }
-}
-
-/// Keeps native key-code handling small and testable while leaving the
-/// collection view responsible only for responder-chain dispatch.
-nonisolated enum NativePhotoGridKeyboardActivationPolicy {
-    static func shouldOpen(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
-        let isPlainActivation = modifiers
-            .intersection(.deviceIndependentFlagsMask)
-            .isEmpty
-        return isPlainActivation && (keyCode == 36 || keyCode == 49)
-    }
-}
-
-nonisolated enum NativePhotoGridMarqueeSelectionPolicy {
-    static func selection<Element: Hashable>(
-        initial: Set<Element>,
-        hits: Set<Element>,
-        extendsSelection: Bool
-    ) -> Set<Element> {
-        extendsSelection ? initial.union(hits) : hits
-    }
-}
-
-/// Decides when a press that began on a thumbnail becomes a marquee drag.
-/// Keeping this pure and nonisolated makes the click-vs-drag boundary testable
-/// without driving AppKit events.
-nonisolated enum NativePhotoGridDragStartPolicy {
-    /// Pointer travel (in points) that turns a click into a box-select,
-    /// matching AppKit's conventional drag slop so ordinary clicks and
-    /// double-clicks are never mistaken for a marquee.
-    static let dragThreshold: CGFloat = 4
-
-    static func shouldStartMarquee(from start: NSPoint, to current: NSPoint) -> Bool {
-        let dx = current.x - start.x
-        let dy = current.y - start.y
-        return dx * dx + dy * dy >= dragThreshold * dragThreshold
-    }
-}
-
-nonisolated enum NativePhotoGridKeyboardFocusPolicy {
-    static func focusedIndexPath(
-        after keyCode: UInt16,
-        selectedIndexPaths: Set<IndexPath>
-    ) -> IndexPath? {
-        guard !selectedIndexPaths.isEmpty else { return nil }
-        switch keyCode {
-        case 123, 126, 115, 116:
-            return selectedIndexPaths.min { $0.item < $1.item }
-        case 124, 125, 119, 121:
-            return selectedIndexPaths.max { $0.item < $1.item }
-        default:
-            return selectedIndexPaths.first
-        }
     }
 }

@@ -322,7 +322,7 @@ struct PhotosSidebar: View {
                     .lineLimit(1)
 
                 Text(subtitle)
-                    .font(.caption2)
+                    .font(Typography.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }

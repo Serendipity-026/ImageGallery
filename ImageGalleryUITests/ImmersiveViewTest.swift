@@ -365,12 +365,21 @@ final class ImmersiveViewTest: BaseUITestCase {
         }
     }
 
+    /// The probe locks the toolbar identity that must survive every Viewer
+    /// round trip: the four controls that are actual toolbar buttons. Share is
+    /// deliberately *not* one of them — it lives in the selection "More" menu
+    /// so the toolbar does not carry two outward arrows next to Export. The
+    /// menu itself stays mounted in every selection state, which is what this
+    /// asserts instead of a button that no longer exists.
     private func assertLibraryToolbarSemantics() {
         XCTAssertEqual(app.buttons["libraryToolbarZoomOut"].label, "缩小缩略图")
         XCTAssertEqual(app.buttons["libraryToolbarZoomIn"].label, "放大缩略图")
         XCTAssertEqual(app.buttons["libraryToolbarFavorite"].label, "收藏")
-        XCTAssertEqual(app.buttons["libraryToolbarShare"].label, "分享")
         XCTAssertEqual(app.buttons["libraryToolbarDelete"].label, "移到最近删除")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["libraryToolbarSelectionActions"].exists,
+            "The selection actions menu should stay mounted so Share remains reachable"
+        )
     }
 
     /// The test-only auto-open route can create the Viewer before SwiftUI

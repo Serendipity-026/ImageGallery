@@ -67,7 +67,6 @@ extension EmptyStateView {
             }
         }
         .padding(Spacing.xxl)
-        .scaleEffect(appeared || reduceMotion ? 1 : 0.98)
         .opacity(appeared ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {

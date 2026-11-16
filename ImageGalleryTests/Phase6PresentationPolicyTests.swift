@@ -103,9 +103,6 @@ struct Phase6PresentationPolicyTests {
         #expect(Animations.transientPresentation == nil)
         #expect(Animations.emptyStateReveal == nil)
         #expect(Animations.zoomSnap == nil)
-        #expect(Animations.standard == nil)
-        #expect(Animations.toolbarHover == nil)
-        #expect(Animations.springGentle == nil)
     }
 
     @Test(arguments: ["zh-Hans", "zh-Hant", "en"])

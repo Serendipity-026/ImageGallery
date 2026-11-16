@@ -37,25 +37,39 @@ extension PhotoStats {
         albumIDsByPhotoID: [UUID: Set<UUID>] = [:],
         albumNamesByPhotoID: [UUID: [String]] = [:]
     ) -> [Photo] {
-        var result = photos
+        // Every dimension below is an independent AND predicate, so it can be
+        // evaluated in one pass instead of one full array traversal (plus one
+        // intermediate allocation) per dimension. Duplicate detection stays a
+        // separate stage because its group counts depend on the already
+        // filtered candidate set.
+        let cutoff = filterRecent7Days
+            ? Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
+            : nil
 
-        if let folder {
-            result = result.filter {
-                albumIDsByPhotoID[$0.id]?.contains(folder.id) ?? ($0.folder?.id == folder.id)
+        // Leading dimensions must be applied before duplicate counting.
+        let matchesLeading: (Photo) -> Bool = { photo in
+            if let folder {
+                if let albumIDs = albumIDsByPhotoID[photo.id] {
+                    guard albumIDs.contains(folder.id) else { return false }
+                } else {
+                    guard photo.folder?.id == folder.id else { return false }
+                }
             }
-        }
-        if let tag {
-            result = result.filter { photo in photo.tags.contains { $0.id == tag.id } }
-        }
-        if filterUnfiled {
-            // '待整理' 不显示回收站内照片, 保持 sidebar 数字与列表内容一致.
-            result = result.filter {
-                (albumIDsByPhotoID[$0.id]?.isEmpty ?? ($0.folder == nil)) && !$0.isInTrash
+            if let tag {
+                guard photo.tags.contains(where: { $0.id == tag.id }) else { return false }
             }
+            if filterUnfiled {
+                // '待整理' 不显示回收站内照片, 保持 sidebar 数字与列表内容一致.
+                let isUnfiled = albumIDsByPhotoID[photo.id]?.isEmpty ?? (photo.folder == nil)
+                guard isUnfiled, !photo.isInTrash else { return false }
+            }
+            if filterFavorites, !photo.isFavorite { return false }
+            return true
         }
-        if filterFavorites {
-            result = favoriteFilter(result)
-        }
+
+        let hasLeadingDimension = folder != nil || tag != nil || filterUnfiled || filterFavorites
+        var result = hasLeadingDimension ? photos.filter(matchesLeading) : photos
+
         if filterDuplicates {
             // Duplicate counts are scoped to the already-filtered result.
             let hashCounts = Dictionary(grouping: result) { $0.fileHash }.mapValues { $0.count }
@@ -64,40 +78,57 @@ extension PhotoStats {
                 return (hashCounts[hash] ?? 0) > 1
             }
         }
-        if filterRecent7Days {
-            let cutoff = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
-            result = result.filter {
-                (metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt) > cutoff
+
+        // The trash dimension always applies, so this pass is unconditional.
+        let matchesTrailing: (Photo) -> Bool = { photo in
+            if let cutoff {
+                let captured = metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt
+                guard captured > cutoff else { return false }
             }
-        }
-        if filterLargeFiles {
-            result = result.filter { $0.fileSize > 5_000_000 }
-        }
-        if filterInTrash {
-            result = result.filter { $0.trashedAt != nil }
-        } else {
-            // 非回收站视图：永远排除已删项
-            result = result.filter { $0.trashedAt == nil }
-        }
-        // 工具栏筛选按钮 4 维: AND 串联, 空集短路.
-        if !selectedFolderIDs.isEmpty {
-            result = folderFilter(result, ids: selectedFolderIDs, albumIDsByPhotoID: albumIDsByPhotoID)
-        }
-        if !selectedTagIDs.isEmpty { result = tagFilter(result, ids: selectedTagIDs) }
-        if !selectedShapes.isEmpty { result = shapeFilter(result, shapes: selectedShapes) }
-        if minRating > 0 { result = ratingFilter(result, minRating: minRating) }
-        if favoritesOnly { result = favoriteFilter(result) }
-        // Smart folder filter 来自 sidebarSelection, 跟 toolbar filter 独立 AND 应用.
-        // nil = no smart folder active; .empty (isActive=false) = 跳过 no-op.
-        if let sff = smartFolderFilter, sff.isActive {
-            if !sff.folders.isEmpty {
-                result = folderFilter(result, ids: sff.folders, albumIDsByPhotoID: albumIDsByPhotoID)
+            if filterLargeFiles, !(photo.fileSize > 5_000_000) { return false }
+            if filterInTrash {
+                guard photo.trashedAt != nil else { return false }
+            } else {
+                // 非回收站视图：永远排除已删项
+                guard photo.trashedAt == nil else { return false }
             }
-            if !sff.tags.isEmpty { result = tagFilter(result, ids: sff.tags) }
-            if !sff.shapes.isEmpty { result = shapeFilter(result, shapes: sff.shapes) }
-            if sff.minRating > 0 { result = ratingFilter(result, minRating: sff.minRating) }
-            if sff.favoritesOnly { result = favoriteFilter(result) }
+            // 工具栏筛选按钮 4 维: AND 串联, 空集短路.
+            if !selectedFolderIDs.isEmpty,
+               !Self.matchesFolderSelection(photo, ids: selectedFolderIDs, albumIDsByPhotoID: albumIDsByPhotoID) {
+                return false
+            }
+            if !selectedTagIDs.isEmpty,
+               !photo.tags.contains(where: { selectedTagIDs.contains($0.id) }) {
+                return false
+            }
+            if !selectedShapes.isEmpty,
+               !selectedShapes.contains(PhotoShape.from(width: photo.width, height: photo.height)) {
+                return false
+            }
+            if minRating > 0, photo.rating < minRating { return false }
+            if favoritesOnly, !photo.isFavorite { return false }
+            // Smart folder filter 来自 sidebarSelection, 跟 toolbar filter 独立 AND 应用.
+            // nil = no smart folder active; .empty (isActive=false) = 跳过 no-op.
+            if let sff = smartFolderFilter, sff.isActive {
+                if !sff.folders.isEmpty,
+                   !Self.matchesFolderSelection(photo, ids: sff.folders, albumIDsByPhotoID: albumIDsByPhotoID) {
+                    return false
+                }
+                if !sff.tags.isEmpty,
+                   !photo.tags.contains(where: { sff.tags.contains($0.id) }) {
+                    return false
+                }
+                if !sff.shapes.isEmpty,
+                   !sff.shapes.contains(PhotoShape.from(width: photo.width, height: photo.height)) {
+                    return false
+                }
+                if sff.minRating > 0, photo.rating < sff.minRating { return false }
+                if sff.favoritesOnly, !photo.isFavorite { return false }
+            }
+            return true
         }
+
+        result = result.filter(matchesTrailing)
         result = PhotoSearch.filter(
             result,
             query: searchText,
@@ -106,5 +137,20 @@ extension PhotoStats {
             albumNamesByPhotoID: albumNamesByPhotoID
         )
         return sortOption.apply(to: result, metadataByPhotoID: metadataByPhotoID)
+    }
+
+    /// Folder selection semantics shared by the toolbar and smart-folder
+    /// dimensions: membership comes from the album snapshot when present,
+    /// otherwise from the photo's single folder relationship.
+    private static func matchesFolderSelection(
+        _ photo: Photo,
+        ids: Set<UUID>,
+        albumIDsByPhotoID: [UUID: Set<UUID>]
+    ) -> Bool {
+        if let albumIDs = albumIDsByPhotoID[photo.id] {
+            return !albumIDs.isDisjoint(with: ids)
+        }
+        guard let fid = photo.folder?.id else { return false }
+        return ids.contains(fid)
     }
 }

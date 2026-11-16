@@ -5,8 +5,8 @@
 //  V6.78: Dynamic Type 收口验证 — Typography semantic token 自动响应 dynamicTypeSize
 //   - semantic font (`.caption`, `.footnote`, `.callout`) 响应 Dynamic Type
 //   - hardcoded `.system(size:)` 不响应
-//   - V6.78 把 Typography.subheadline/yearTitle 改 semantic (callout/largeTitle.weight)
-//   - 新增 4 token: sidebarSectionHeader/sidebarCount/badge/sidebarIcon — 全 semantic
+//   - V6.78 把 Typography.subheadline 改 semantic (callout)
+//   - sidebarSectionHeader/sidebarCount/badge 均为 semantic
 //
 //  验证: Typography 改 semantic 后, Font 类型正确, 不再是 .system(size:) hardcoded
 //
@@ -29,12 +29,6 @@ struct TypographyDynamicTypeTests {
         _ = font
     }
 
-    @Test func yearTitleUsesLargeTitleBold() {
-        // V6.78: 改前 .system(size: 34, weight: .bold, design: .rounded) → 改后 .largeTitle.weight(.bold).monospacedDigit()
-        let font = Typography.yearTitle
-        _ = font
-    }
-
     @Test func sidebarSectionHeaderUsesFootnoteBold() {
         // V6.78 NEW: sidebarSectionHeader = .footnote.weight(.semibold)
         let font = Typography.sidebarSectionHeader
@@ -53,12 +47,6 @@ struct TypographyDynamicTypeTests {
         _ = font
     }
 
-    @Test func sidebarIconUsesBody() {
-        // V6.78 NEW: sidebarIcon = .body (sidebar row SF Symbol 13pt)
-        let font = Typography.sidebarIcon
-        _ = font
-    }
-
     // MARK: - V6.33.2/3 已 semantic 的 token (回归测试)
 
     @Test func existingSemanticTokensCompile() {
@@ -69,10 +57,6 @@ struct TypographyDynamicTypeTests {
         _ = Typography.body
         _ = Typography.caption
         _ = Typography.captionMono
-        _ = Typography.detailLabel
-        _ = Typography.dateCaption
-        _ = Typography.detailCount
-        _ = Typography.immersiveIndexMono
         _ = Typography.formTitle
         _ = Typography.bodyMono
     }
@@ -80,15 +64,10 @@ struct TypographyDynamicTypeTests {
     // MARK: - 装饰性 token (保留 .system, 不响应 Dynamic Type)
 
     @Test func decorativeTokensKeepSystemSize() {
-        // 装饰性 icon (emptyStateIcon/heroIcon/sectionIcon) 保留 .system(size:)
+        // 装饰性 icon (emptyStateIcon/sectionIcon) 保留 .system(size:)
         //   它们是 macOS 整页大 icon (60-100pt), Photos 真版同样不响应 Dynamic Type
         //   但代码仍编译 (作为 Font 存在)
-        _ = Typography.emptyStateIcon
-        _ = Typography.emptyStateIconLarge
-        _ = Typography.heroIcon
         _ = Typography.sectionIcon
         _ = Typography.heroBackdropIcon
-        _ = Typography.immersiveCount
-        _ = Typography.yearTitle  // 已改 semantic, 也测
     }
 }

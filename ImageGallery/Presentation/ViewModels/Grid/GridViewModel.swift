@@ -45,6 +45,13 @@ final class GridViewModel {
     @ObservationIgnored var searchPresentationTask: Task<Void, Never>?
     @ObservationIgnored let rotationCoordinator = PhotoRotationCoordinator()
 
+    /// Column count actually rendered by the AppKit grid. The flow layout is
+    /// the only source of truth, and it already publishes the resolved count
+    /// to the shared layout state — so window-level keyboard navigation can
+    /// move by a full row without duplicating the column arithmetic. Falls
+    /// back to one column before the first layout pass resolves.
+    var gridColumnCount: Int { max(1, nativeGridLayoutState.columnCount ?? 1) }
+
     // MARK: - Grid 业务字段
 
     /// 多选状态；派生 selectedPhotos / selectionCount。

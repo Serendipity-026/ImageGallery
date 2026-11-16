@@ -13,22 +13,52 @@ struct NativePhotosToolbarSelectionControls: View {
         BatchInfoPresentationPolicy.isAvailable(forSelectionCount: selectedCount)
     }
 
+    /// The selection cluster stays mounted in every selection state. Native
+    /// macOS toolbars keep their actions visible and disable them instead of
+    /// unmounting, so the toolbar never reflows on the first click and the
+    /// available actions stay discoverable while the selection is empty.
     var body: some View {
-        Menu {
-            if isEnabled {
-                selectionActions
-            } else {
-                Text(Copy.toolbarSelectionRequired)
-            }
-        } label: {
-            Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
+        PhotosToolbarCluster {
+            Button(action: actions.favoriteSelection) {
+                Label(
+                    favoriteTitle,
+                    systemImage: LibrarySelectionFavoritePresentation.iconName(
+                        isFavorite: isSelectionFavorited
+                    )
+                )
                 .photosToolbarSymbol()
+            }
+            .photosToolbarButtonControl(isActive: isEnabled && isSelectionFavorited)
+            .photosToolbarClusterControl()
+            .disabled(!isEnabled)
+            .help(favoriteTitle)
+            .accessibilityLabel(favoriteTitle)
+            .accessibilityIdentifier("libraryToolbarFavorite")
+
+            Button(action: actions.showSelectionInfo) {
+                Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
+                    .photosToolbarSymbol()
+            }
+            .photosToolbarButtonControl()
+            .photosToolbarClusterControl()
+            .disabled(!isBatchInfoEnabled)
+            .help(Copy.contextMenuShowInfo)
+            .accessibilityLabel(Copy.contextMenuShowInfo)
+            .accessibilityIdentifier("libraryToolbarSelectionInfo")
+
+            Menu {
+                selectionActions
+                    .disabled(!isEnabled)
+            } label: {
+                Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
+                    .photosToolbarSymbol()
+            }
+            .photosToolbarMenuControl()
+            .photosToolbarClusterControl()
+            .accessibilityIdentifier("libraryToolbarSelectionActions")
+            .accessibilityLabel(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarMoreLabel)
+            .help(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarSelectionRequired)
         }
-        .photosToolbarMenuControl()
-        .photosToolbarClusterControl()
-        .accessibilityIdentifier("libraryToolbarSelectionActions")
-        .accessibilityLabel(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarMoreLabel)
-        .help(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarSelectionRequired)
     }
 
     @ViewBuilder
@@ -88,8 +118,11 @@ struct NativePhotosToolbarSelectionControls: View {
         }
     }
 
+    /// An empty selection must not report "favorited": `allSatisfy` is
+    /// vacuously true for an empty collection, which would flip the heart to
+    /// its cancel-favorite wording before anything is selected.
     private var favoriteTitle: String {
-        Copy.favoriteActionTitle(isFavorite: isSelectionFavorited)
+        Copy.favoriteActionTitle(isFavorite: isEnabled && isSelectionFavorited)
     }
 
 }

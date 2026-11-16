@@ -108,7 +108,7 @@ struct BatchRenameSheet: View {
                         systemImage: IconNames.exclamationmarkTriangleFill
                     )
                     .font(Typography.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Surface.warningOrange)
                 }
             }
 
@@ -147,7 +147,7 @@ struct BatchRenameSheet: View {
                     systemImage: IconNames.exclamationmarkTriangleFill
                 )
                 .font(Typography.caption)
-                .foregroundStyle(.orange)
+                .foregroundStyle(Surface.warningOrange)
             }
 
                 }

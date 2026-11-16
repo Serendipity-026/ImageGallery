@@ -118,7 +118,7 @@ struct AlbumOverviewView: View {
     private func albumFolderSection(_ folder: AlbumFolder, depth: Int) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: Spacing.md) {
             Label(folder.name, systemImage: "folder.fill")
-                .font(.title3.weight(.semibold))
+                .font(Typography.title3.weight(.semibold))
                 .padding(.leading, CGFloat(depth) * Spacing.lg)
 
             albumGrid(
@@ -168,23 +168,23 @@ struct AlbumOverviewView: View {
                     .overlay(alignment: .topTrailing) {
                         if isPinned {
                             Image(systemName: "pin.fill")
-                                .font(.caption.weight(.semibold))
-                                .padding(6)
+                                .font(Typography.caption.weight(.semibold))
+                                .padding(Spacing.xsPlus)
                                 .photoThumbnailBadgeSurface(Circle())
-                                .padding(6)
+                                .padding(Spacing.xsPlus)
                         }
                     }
 
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                     Text(album.name)
-                        .font(.body.weight(.medium))
+                        .font(Typography.body.weight(.medium))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .layoutPriority(1)
 
                     Text(photoIDsByAlbumID[album.id]?.count ?? 0, format: .number)
-                        .font(.caption)
+                        .font(Typography.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .fixedSize()
@@ -289,6 +289,10 @@ struct AlbumOverviewView: View {
         settings.albumFolderStateData = state.encodedData()
     }
 
+    /// The overview adopts the Library's toolbar language exactly: one search
+    /// field followed by one semantic icon cluster. Text-labeled pickers and a
+    /// prominent capsule button made this page look like a different app and
+    /// pushed the search field aside whenever a label grew with localization.
     @ToolbarContentBuilder
     private var overviewToolbar: some ToolbarContent {
         let prompt = String(localized: "albumOverviewSearch", defaultValue: "搜索相簿")
@@ -303,80 +307,49 @@ struct AlbumOverviewView: View {
                 accessibilityHelp: prompt
             )
         }
-        ToolbarItem(id: "workspace.albumActions", placement: .primaryAction) {
-            headerActions
+        PhotosToolbarGroupItem(id: "workspace.albumActions") {
+            PhotosToolbarCluster {
+                sortMenu
+                createAlbumButton
+                managementMenu
+            }
         }
     }
 
-    private var headerActions: some View {
-        ViewThatFits(in: .horizontal) {
-            fullHeaderActions
-                // The wide treatment keeps sorting directly visible. Once
-                // the three controls no longer fit comfortably, retain the
-                // page's single primary action and collapse the supporting
-                // controls into a native menu rather than shrinking labels.
-                .fixedSize(horizontal: true, vertical: false)
-            compactHeaderActions
-        }
-    }
-
-    private var fullHeaderActions: some View {
-        HStack(spacing: Spacing.sm) {
-            sortPicker
-            createAlbumButton
-            managementMenu
-        }
-    }
-
-    private var compactHeaderActions: some View {
-        HStack(spacing: Spacing.sm) {
-            createAlbumButton
-            Menu {
-                Menu(String(localized: "albumSort", defaultValue: "排序")) {
-                    ForEach(AlbumSortMode.allCases) { mode in
-                        Button {
-                            settings.albumSortMode = mode.rawValue
-                        } label: {
-                            if sortMode == mode {
-                                Label(mode.title, systemImage: "checkmark")
-                            } else {
-                                Text(mode.title)
-                            }
-                        }
+    private var sortMenu: some View {
+        Menu {
+            ForEach(AlbumSortMode.allCases) { mode in
+                Button {
+                    settings.albumSortMode = mode.rawValue
+                } label: {
+                    if sortMode == mode {
+                        Label(mode.title, systemImage: "checkmark")
+                    } else {
+                        Text(mode.title)
                     }
                 }
-                Divider()
-                managementMenuItems
-            } label: {
-                Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
             }
-            .menuStyle(.borderedButton)
-            .controlSize(.small)
-            .accessibilityIdentifier("albumOverviewCompactActions")
+        } label: {
+            Label(Copy.sort, systemImage: "arrow.up.arrow.down")
+                .photosToolbarSymbol()
         }
-    }
-
-    private var sortPicker: some View {
-        Picker(
-            String(localized: "albumSort", defaultValue: "排序"),
-            selection: $settings.albumSortMode
-        ) {
-            ForEach(AlbumSortMode.allCases) { mode in
-                Text(mode.title).tag(mode.rawValue)
-            }
-        }
-        .pickerStyle(.menu)
-        .frame(maxWidth: 150)
+        .photosToolbarMenuControl()
+        .photosToolbarClusterControl()
+        .help(Copy.sort)
+        .accessibilityLabel(Copy.sort)
+        .accessibilityValue(sortMode.title)
         .accessibilityIdentifier("albumOverviewSort")
     }
 
     private var createAlbumButton: some View {
         Button(action: onCreateAlbum) {
             Label(Copy.newAlbum, systemImage: "plus")
+                .photosToolbarSymbol()
         }
-        // Creating an album is the page's one direct primary action.
-        .buttonStyle(.borderedProminent)
-        .controlSize(.small)
+        .photosToolbarButtonControl()
+        .photosToolbarClusterControl()
+        .help(Copy.newAlbum)
+        .accessibilityLabel(Copy.newAlbum)
         .accessibilityIdentifier("albumOverviewCreate")
     }
 
@@ -385,9 +358,12 @@ struct AlbumOverviewView: View {
             managementMenuItems
         } label: {
             Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
+                .photosToolbarSymbol()
         }
-        .menuStyle(.borderedButton)
-        .controlSize(.small)
+        .photosToolbarMenuControl()
+        .photosToolbarClusterControl()
+        .help(Copy.toolbarMoreLabel)
+        .accessibilityLabel(Copy.toolbarMoreLabel)
         .accessibilityIdentifier("albumOverviewMoreActions")
     }
 
@@ -427,9 +403,9 @@ private struct AlbumManualOrderSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             Text(String(localized: "albumAdjustOrder", defaultValue: "调整顺序"))
-                .font(.title3.weight(.semibold))
+                .font(Typography.title3.weight(.semibold))
             Text(String(localized: "albumAdjustOrderHint", defaultValue: "拖动相簿到理想位置。置顶相簿仍会优先显示。"))
-                .font(.subheadline)
+                .font(Typography.subheadline)
                 .foregroundStyle(.secondary)
             List {
                 ForEach(orderedAlbums) { album in
@@ -498,9 +474,9 @@ private struct AlbumFolderManagerSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             Text(String(localized: "albumFolderManagerTitle", defaultValue: "管理相簿文件夹"))
-                .font(.title3.weight(.semibold))
+                .font(Typography.title3.weight(.semibold))
             Text(String(localized: "albumFolderManageHint", defaultValue: "文件夹只整理相簿的显示层级，不会移动或删除其中的照片。"))
-                .font(.subheadline)
+                .font(Typography.subheadline)
                 .foregroundStyle(.secondary)
 
             HStack(spacing: Spacing.sm) {
@@ -606,7 +582,7 @@ private struct AlbumCoverImage: View {
             } else {
                 Color(nsColor: .controlBackgroundColor)
                 Image(systemName: "photo.on.rectangle.angled")
-                    .font(.system(size: 28))
+                    .font(Typography.sectionIcon)
                     .foregroundStyle(.tertiary)
             }
         }

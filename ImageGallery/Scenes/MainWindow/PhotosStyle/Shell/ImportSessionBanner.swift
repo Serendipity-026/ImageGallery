@@ -58,9 +58,9 @@ struct ImportSessionBanner: View {
     private var summaryContent: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text(Copy.importInboxTitle)
-                .font(.headline)
+                .font(Typography.headline)
             Text(summary)
-                .font(.caption)
+                .font(Typography.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -115,7 +115,7 @@ struct ImportSessionBanner: View {
     private var detailsPopover: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             Text(Copy.importInboxTitle)
-                .font(.headline)
+                .font(Typography.headline)
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
@@ -130,11 +130,11 @@ struct ImportSessionBanner: View {
                                     .truncationMode(.middle)
                                     .help(entry.filename)
                                 Text(label(for: entry.outcome))
-                                    .font(.caption)
+                                    .font(Typography.caption)
                                     .foregroundStyle(.secondary)
                                 if let reason = entry.reason, !reason.isEmpty {
                                     Text(reason)
-                                        .font(.caption)
+                                        .font(Typography.caption)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(2)
                                         .help(reason)
@@ -239,10 +239,10 @@ struct ImportProgressBanner: View {
     private var progressContent: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text(progress.isCancelling ? Copy.importProgressCancelling : progress.title)
-                .font(.headline)
+                .font(Typography.headline)
             if let filename = progress.currentFilename, !filename.isEmpty {
                 Text(filename)
-                    .font(.caption)
+                    .font(Typography.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)

@@ -99,6 +99,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         private var mappedVisiblePhotosRevision: UInt?
         private var presentation = Presentation()
         private var selectedIDs: Set<UUID> = []
+        private var selectionAnchorID: UUID?
         private var keyboardFocusedID: UUID?
         private var lastNativeFocusRequestID: UUID?
         private var scrollAnchorID: UUID?
@@ -158,6 +159,9 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 collectionView.onSelectionCommitted = { [weak self] indexPath in
                     self?.publishNativeSelection(preferredIndexPath: indexPath)
                 }
+                collectionView.onNavigateKey = { [weak self] keyCode in
+                    self?.navigateWithArrowKey(keyCode) ?? false
+                }
             }
 
             dataSource = NSCollectionViewDiffableDataSource<Section, UUID>(collectionView: collectionView) { [weak self] collectionView, indexPath, identifier in
@@ -187,6 +191,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             onDrop = view.onDrop
             isDropTargeted = view.$isDropTargeted
             selectedIDs = view.selection.selectedIDs
+            selectionAnchorID = view.selection.lastSelectedID ?? view.selection.selectedPhotoID
             let keyboardFocusChanged = keyboardFocusedID != view.keyboardFocusedPhotoID
             keyboardFocusedID = view.keyboardFocusedPhotoID
             scrollAnchorID = view.scrollAnchorPhotoID.flatMap(UUID.init(uuidString:))
@@ -636,6 +641,54 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 guard let item = item as? NativePhotoCollectionItem else { continue }
                 item.setKeyboardFocused(item.representedPhotoID == keyboardFocusedID)
             }
+        }
+
+        /// Applies Finder-style directional navigation. The AppKit collection
+        /// view only steps linearly and cannot move a full row, so the pure
+        /// policy resolves the destination and this method commits it to both
+        /// the native selection and the SwiftUI-owned state. Returns whether a
+        /// destination existed, so unsupported keys can fall back to AppKit.
+        private func navigateWithArrowKey(_ keyCode: UInt16) -> Bool {
+            guard let collectionView,
+                  NativePhotoGridKeyboardNavigationPolicy.isDirectional(keyCode),
+                  let columns = layout?.resolvedColumnCount else { return false }
+
+            // A missing (or stale) anchor lets the policy enter at an edge
+            // rather than swallowing the first key press.
+            let anchorID = keyboardFocusedID ?? selectionAnchorID ?? selectedIDs.first
+            let current = anchorID.flatMap { index(for: $0) }
+            guard let target = NativePhotoGridKeyboardNavigationPolicy.targetIndex(
+                from: current,
+                keyCode: keyCode,
+                columnCount: columns,
+                itemCount: orderedIDs.count
+            ) else { return false }
+
+            let targetPath = IndexPath(item: target, section: 0)
+            let targetID = orderedIDs[target]
+            let targetPaths: Set<IndexPath> = [targetPath]
+
+            // Keep native selection, focus marker, SwiftUI selection and the
+            // scroll position in agreement without re-entering the delegate
+            // callbacks that would otherwise republish each change separately.
+            isSynchronizingSelection = true
+            collectionView.selectionIndexPaths = targetPaths
+            isSynchronizingSelection = false
+            collectionView.scrollToItems(at: targetPaths, scrollPosition: .nearestVerticalEdge)
+            lastScrolledAnchorID = targetID
+
+            keyboardFocusedID = targetID
+            onKeyboardFocusChange?(targetID)
+            for item in collectionView.visibleItems() {
+                guard let item = item as? NativePhotoCollectionItem else { continue }
+                item.setKeyboardFocused(item.representedPhotoID == targetID)
+            }
+            onSelectionChange?(SelectionState(
+                selectedIDs: [targetID],
+                lastSelectedID: targetID,
+                selectedPhotoID: targetID
+            ))
+            return true
         }
 
         func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {

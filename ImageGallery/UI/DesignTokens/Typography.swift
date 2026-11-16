@@ -8,7 +8,7 @@
 //  - 正文与标题用系统 SF Pro，贴合 macOS 原生观感
 //  - 所有文字 token 使用系统 SF Pro 语义字体；不用 .rounded
 //  - 数字用 .monospacedDigit()，宽度稳定不抖
-//  - 按"场景"扩展 token, 保证每个视觉场景都有专用 token
+//  - 只为有真实调用点的场景保留 token；装饰性大图标是唯一允许硬编码尺寸处
 //
 
 import SwiftUI
@@ -42,65 +42,31 @@ enum Typography {
     static let title3 = Font.title3
     /// macOS caption2 默认 11pt regular — 进度百分比 / 小 badge 用
     static let caption2 = Font.caption2
-    /// macOS largeTitle 默认 26pt regular — 大标题备用
-    static let largeTitle = Font.largeTitle
-    /// 空状态大图标（详情面板 Empty/MultiSelect 的大号 SF Symbol）
-    ///   60pt 是装饰性 icon size, 不响应 Dynamic Type (图标不缩放)
-    static let emptyStateIcon = Font.system(size: 60, weight: .light)
 
-    // 场景化 display token.
+    // MARK: - 装饰性图标（不响应 Dynamic Type）
 
-    /// 整页空态 icon——比 emptyStateIcon 大 1.33x
-    ///   - MainSplitView 整 sidebar 空 / ImmersivePhotoView 沉浸式空
-    ///   - 区别于 emptyStateIcon (60pt) 卡片内空态——80pt 视觉上"整页都没东西"
-    static let emptyStateIconLarge = Font.system(size: 80, weight: .light)
-
-    /// 沉浸式大数字 (ImmersivePhotoView "1 / 5" 计数)
-    ///   - 等宽数字——翻页时不抖
-
-    /// 年份大标题 — semantic font
-    ///   Photos.app "Years" 视图风格 — 年份是最大视觉锤
-    ///   .largeTitle + bold + 等宽数字 (翻页时不抖), 自动响应 Dynamic Type
-    static let yearTitle = Font.largeTitle.weight(.bold).monospacedDigit()
-
-    /// 详情面板小标签 (DetailView "标签"/"删除" 等字段标题)
-    static let detailLabel = Font.caption.weight(.bold)
-
-    /// 日期 caption (cell 下方拍摄日期, masonry 模式)
-    static let dateCaption = Font.body
-
-    /// 详情面板计数 (DetailView "1 / 5" 切换计数)
-    static let detailCount = Font.title2
-
-    /// 沉浸式视图索引计数 (ImmersivePhotoView "1 / 5")
-    ///   - 20pt (title3) + monospacedDigit()——翻页时数字宽度不抖
-    ///   - 区别于 immersiveCount (44pt) 的"翻页箭头"图标——这里专用于小一号索引数字
-
-    // 装饰性 icon + form title.
-    /// Onboarding 3-card 主图标 — 比 emptyStateIcon (60) 略大
     /// Section 顶部装饰 icon (MarqueeHintView / SmartFolderCreateSheet 等)
-    ///   32pt 介于 icon (13-15) 和 hero (64) 之间, 视觉层级清晰
+    ///   32pt 介于普通 icon (13-15) 和 hero (64) 之间, 视觉层级清晰
     static let sectionIcon = Font.system(size: 32, weight: .light)
+    /// EmptyStateView 圆形 backdrop 内 icon
+    ///   48pt + light weight — 在 100pt 圆形内居中, Photos.app Sonoma+ 风格空状态视觉锤
+    static let heroBackdropIcon = Font.system(size: 48, weight: .light)
+
+    // MARK: - 场景化排版
+
     /// 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
     ///   - 11pt semibold + .textCase(.uppercase).tracking(0.8) 调用处加
     ///   - Photos 真版 sidebar section header 风格
     static let sidebarSectionHeader = Font.caption2.weight(.semibold)
-    /// 沉浸式视图索引计数 (ImmersivePhotoView "1 / 5") 配套小号等宽数字
-    ///   - 22pt (跟 detailCount 同号) + monospacedDigit()——翻页数字不抖
-    ///   - 区别于 immersiveCount (44pt) 的"翻页箭头"图标
-    static let immersiveIndexMono = Font.title2.monospacedDigit()
-    /// 沉浸式视图"翻页箭头"图标 — 44pt
-    ///   - 区别于 immersiveIndexMono (22pt) 数字
-    static let immersiveCount = Font.system(size: 44, weight: .light)
-    /// 整页 hero icon (Onboarding 3-card 主图标) — 64pt
-    ///   - 比 emptyStateIcon (60) 略大
-    static let heroIcon = Font.system(size: 64, weight: .light)
     /// Form/sheet 标题 (SmartFolderCreateSheet "新建智能文件夹" 等)
     ///   用 .title2（22pt macOS 默认）替代写死的 20pt——响应 Dynamic Type
     static let formTitle = Font.title2
     /// Monospaced body — 文件名预览 (BatchRenameSheet) 等需要等宽的场景
     ///   跟 captionMono 区别: captionMono 是 11pt 等宽数字, bodyMono 是 13pt 等宽文字
     static let bodyMono = Font.system(.body, design: .monospaced)
+    /// 段头折叠 chevron (12x12 折叠按钮)
+    ///   9pt semibold — 段头最小视觉元素, 不抢 label/count 视觉权重
+    static let sectionChevron = Font.system(size: 9, weight: .semibold)
 
     // MARK: - Settings form
 
@@ -111,13 +77,4 @@ enum Typography {
     static let settingsRowTitle = Font.body
     /// Supporting explanation for a form row; kept one level below the label.
     static let settingsRowDescription = Font.caption
-
-    /// EmptyStateView 圆形 backdrop 内 icon
-    ///   48pt + light weight — 在 100pt 圆形内居中, Photos.app Sonoma+ 风格空状态视觉锤
-    ///   跟 heroIcon (64) 同族但更紧凑 (跟圆形 backdrop 大小匹配)
-    static let heroBackdropIcon = Font.system(size: 48, weight: .light)
-    /// 段头折叠 chevron (12x12 折叠按钮)
-    ///   9pt semibold — 段头最小视觉元素, 不抢 label/count 视觉权重
-    ///   跟 section header 11pt semibold (sidebarSectionHeader) 形成 2pt 字号差, 视觉层级清晰
-    static let sectionChevron = Font.system(size: 9, weight: .semibold)
 }

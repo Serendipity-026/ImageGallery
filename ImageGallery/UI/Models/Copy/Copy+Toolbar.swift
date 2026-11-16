@@ -35,6 +35,15 @@ extension Copy {
     static func undoWithAction(_ action: String) -> String { String.localizedStringWithFormat(String(localized: "undoWithAction", defaultValue: "撤销 %@"), action) }
     static func redoWithAction(_ action: String) -> String { String.localizedStringWithFormat(String(localized: "redoWithAction", defaultValue: "重做 %@"), action) }
 
+    // MARK: - 窗口副标题
+    /// 标题下的范围计数。未选中时说明当前范围内有多少照片。
+    static func workspacePhotoCount(_ count: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "workspacePhotoCount", defaultValue: "共 %lld 张照片"),
+            count
+        )
+    }
+
     // MARK: - 工具栏
     /// NSToolbar accessibility label + tooltip
     static let toolbarToggleSidebar = String(localized: "toolbarToggleSidebar", defaultValue: "切换侧边栏")

@@ -33,8 +33,6 @@ struct MainWindowBodyActions: @unchecked Sendable {
     // MARK: - Photo Action
     var onSetRating: (Int) -> Void
     var onDelete: () -> Void
-    var onPrev: () -> Void
-    var onNext: () -> Void
     var onSelectAll: () -> Void
 
     // MARK: - Zoom

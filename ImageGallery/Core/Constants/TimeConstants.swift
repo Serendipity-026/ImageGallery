@@ -13,12 +13,6 @@ import Foundation
 
 /// 时间常量集中化。
 enum TimeConstants {
-    /// 一分钟的秒数
-    static let secondsPerMinute: TimeInterval = 60
-    /// 一小时的秒数
-    static let secondsPerHour: TimeInterval = 3_600
     /// 一天的秒数 (24h × 60min × 60s = 86_400)
     static let secondsPerDay: TimeInterval = 86_400
-    /// 一秒的纳秒数，供 Task.sleep 等待使用。
-    static let nanosecondsPerSecond: UInt64 = 1_000_000_000
 }

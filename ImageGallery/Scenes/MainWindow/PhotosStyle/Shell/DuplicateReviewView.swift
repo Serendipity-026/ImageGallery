@@ -82,14 +82,12 @@ struct DuplicateReviewView: View {
                     ? Copy.libraryHealthScanning
                     : Copy.duplicateReviewSubtitle(groups.count, photos: duplicatePhotoCount(groups))
                 HStack(spacing: Spacing.sm) {
-                    Text(text)
-                        .font(Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .help(text)
-                        .accessibilityIdentifier("duplicateReviewStatus")
-                        .accessibilityLabel(text)
-                        .accessibilityValue(text)
+                    WorkspaceStatusBadge(
+                        label: Copy.duplicateReviewShortLabel,
+                        value: inFlight ? "…" : "\(groups.count)",
+                        detail: text,
+                        accessibilityIdentifier: "duplicateReviewStatus"
+                    )
 
                     if inFlight {
                         Button(Copy.cancel) {
@@ -118,9 +116,9 @@ struct DuplicateReviewView: View {
         return VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text(Copy.duplicateGroupTitle(index + 1))
-                    .font(.headline)
+                    .font(Typography.headline)
                 Text(Copy.duplicateGroupPhotoCount(group.count))
-                    .font(.caption)
+                    .font(Typography.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
                 if let recommendation {
@@ -128,7 +126,7 @@ struct DuplicateReviewView: View {
                         Copy.duplicateRecommendationSummary(recommendation.reasons),
                         systemImage: "sparkles"
                     )
-                    .font(.caption)
+                    .font(Typography.caption)
                     .foregroundStyle(.secondary)
                 }
             }
@@ -200,29 +198,29 @@ private struct DuplicateCandidateCard: View {
 
     var body: some View {
         Button(action: onChoose) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 ZStack(alignment: .topTrailing) {
                     thumbnail
                     if isRecommended {
                         Text(Copy.duplicateRecommendedBadge)
-                            .font(.caption2.weight(.semibold))
+                            .font(Typography.caption2.weight(.semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
                             .photoThumbnailBadgeSurface(Capsule())
-                            .padding(6)
+                            .padding(Spacing.xsPlus)
                     }
                 }
                 Text(photo.filename)
                     .font(.callout.weight(.medium))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.sm) {
                     Label("\(photo.width) × \(photo.height)", systemImage: "rectangle")
                     Text(ByteCountFormatter.string(fromByteCount: photo.fileSize, countStyle: .file))
                 }
-                .font(.caption)
+                .font(Typography.caption)
                 .foregroundStyle(.secondary)
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.sm) {
                     if photo.rating > 0 {
                         Label("\(photo.rating)", systemImage: "star.fill")
                     }
@@ -236,13 +234,13 @@ private struct DuplicateCandidateCard: View {
                         Image(systemName: "camera")
                     }
                 }
-                .font(.caption)
+                .font(Typography.caption)
                 .foregroundStyle(.secondary)
                 Label(
                     isKeeper ? Copy.duplicateKeepThisCopy : Copy.duplicateChooseAsKeeper,
                     systemImage: isKeeper ? "checkmark.circle.fill" : "circle"
                 )
-                .font(.caption.weight(.medium))
+                .font(Typography.caption.weight(.medium))
                 .foregroundStyle(isKeeper ? Color.accentColor : Color.secondary)
             }
             .padding(10)
@@ -282,7 +280,7 @@ private struct DuplicateCandidateCard: View {
             ZStack {
                 Color.secondary.opacity(0.08)
                 Image(systemName: "photo")
-                    .font(.title)
+                    .font(Typography.title2)
                     .foregroundStyle(.tertiary)
             }
             .frame(width: 176, height: 112)

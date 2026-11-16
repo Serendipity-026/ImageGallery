@@ -17,8 +17,4 @@ extension Typography {
     /// Toolbar badge 数字 (ⓘ 红点 / filter active badge 等)
     /// Uses macOS semantic caption2 sizing so small badges remain adaptive.
     static let badge = Font.caption2
-
-    /// Sidebar row icon (SF Symbol icon)
-    /// Uses macOS semantic body sizing to match sidebar row labels.
-    static let sidebarIcon = Font.body
 }

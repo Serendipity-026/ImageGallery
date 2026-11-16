@@ -139,7 +139,6 @@ extension Copy {
     static let toolbarMoreLabel = String(localized: "toolbarMoreLabel", defaultValue: "更多")
     static let viewerToolbarBackLabel = String(localized: "viewerToolbarBackLabel", defaultValue: "返回图库")
     static let viewerToolbarRotateLabel = String(localized: "viewerToolbarRotateLabel", defaultValue: "旋转")
-    static let toolbarMoreHelp = String(localized: "toolbarMoreHelp", defaultValue: "更多操作")
     static let toolbarSelectionRequired = String(localized: "toolbarSelectionRequired", defaultValue: "请先选择一张或多张照片")
     static let toolbarMoveToRecycleBin = String(localized: "toolbarMoveToRecycleBin", defaultValue: "移到最近删除")
     static let toolbarMoveSelectionToRecycleBinHelp = String(localized: "toolbarMoveSelectionToRecycleBinHelp", defaultValue: "将选中的照片移到最近删除")
@@ -154,7 +153,14 @@ extension Copy {
     static let toolbarFilterLabel = String(localized: "toolbarFilterLabel", defaultValue: "筛选")
     static let toolbarSortLabel = String(localized: "toolbarSortLabel", defaultValue: "排序")
     static let toolbarSortHelp = String(localized: "toolbarSortHelp", defaultValue: "排序 (⇧⌘S 切换方向)")
+    static func sortHelp(_ current: String) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "sortHelp", defaultValue: "排序：%@ (⇧⌘S 切换方向)"),
+            current
+        )
+    }
     static let toolbarViewModeHelp = String(localized: "toolbarViewModeHelp", defaultValue: "视图模式")
+    static let thumbnailDensityHelp = String(localized: "thumbnailDensityHelp", defaultValue: "缩略图大小")
 
     // MARK: - Photo detail toolbar
     static let toolbarZoomHelp = String(localized: "toolbarZoomHelp", defaultValue: "缩放 (⌘+ / ⌘- / Z / 双击)")

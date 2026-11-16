@@ -1,6 +1,15 @@
 import Foundation
 import SwiftUI
 
+/// Directional selection movement shared by the window-level keyboard
+/// fallback and the AppKit grid's own directional navigation.
+nonisolated enum GridSelectionMove: Sendable {
+    case left
+    case right
+    case up
+    case down
+}
+
 extension GridViewModel {
 
     // MARK: - 单张操作
@@ -115,6 +124,33 @@ extension GridViewModel {
         guard let idx = activeNavigationIndex, idx < photos.count - 1 else { return }
         let newID = photos[idx + 1].id
         navigate(to: newID)
+    }
+
+    /// Direction-aware movement for the window-level keyboard fallback. It
+    /// mirrors the AppKit grid's own arrow handling so both surfaces behave
+    /// identically: Left/Right step by one item, Up/Down step by a full row,
+    /// a missing anchor enters at the first item, and every move is clamped
+    /// instead of wrapping.
+    func moveSelection(_ direction: GridSelectionMove) {
+        let photos = activeNavigationPhotos
+        guard !photos.isEmpty else { return }
+        guard let index = activeNavigationIndex else {
+            // Match the grid: the first arrow press enters the collection
+            // rather than being swallowed when nothing is focused yet.
+            navigate(to: photos[0].id)
+            return
+        }
+        let columns = gridColumnCount
+        let step: Int
+        switch direction {
+        case .left: step = -1
+        case .right: step = 1
+        case .up: step = -columns
+        case .down: step = columns
+        }
+        let target = min(max(index + step, 0), photos.count - 1)
+        guard target != index else { return }
+        navigate(to: photos[target].id)
     }
 
     private var activeNavigationIndex: Int? {

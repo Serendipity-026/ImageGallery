@@ -21,21 +21,20 @@ extension ContentView {
         }
     }
 
-    /// One status lane for window chrome. Viewer already names the photo in
-    /// its title, selection is the next most actionable state, and the tag
-    /// overview keeps its scope hint here instead of in a content header.
+    /// One status lane for window chrome. Viewer already names the photo and
+    /// its position in the title, so it contributes nothing here; the Albums
+    /// and Tags overviews list collections rather than photos, so they
+    /// contribute nothing either. Every other page reports the same pair —
+    /// selection while one exists, scope size otherwise — and never a
+    /// page-specific sentence: a descriptive line in the title area reads as a
+    /// second information bar below the toolbar.
     private func workspaceSubtitle(mode: MainWindowMode) -> String {
         guard mode.contentMode != .viewer else { return "" }
-        if !model.grid.selection.selectedIDs.isEmpty {
-            return Copy.selectedCount(model.grid.selection.selectedIDs.count)
-        }
-        if case .library = mode, model.sidebarSelection == .tags {
-            return String(
-                localized: "tagOverviewSubtitle",
-                defaultValue: "常用标签优先显示；未使用标签可在这里清理。"
-            )
-        }
-        return ""
+        return WorkspaceSubtitlePolicy.subtitle(
+            for: model.sidebarSelection,
+            selectedCount: model.grid.selection.selectedIDs.count,
+            totalCount: model.grid.visiblePhotos.count
+        )
     }
 
     var mainWindowMode: MainWindowMode {

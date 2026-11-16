@@ -204,34 +204,83 @@ struct NativePhotoGridInteractionPolicyTests {
         )
     }
 
-    @Test func keyboardFocusUsesDirectionalRangeEdge() {
-        let selected: Set<IndexPath> = [
-            IndexPath(item: 3, section: 0),
-            IndexPath(item: 4, section: 0),
-            IndexPath(item: 5, section: 0),
-        ]
-
-        #expect(
-            NativePhotoGridKeyboardFocusPolicy.focusedIndexPath(
-                after: 123,
-                selectedIndexPaths: selected
-            )?.item == 3
-        )
-        #expect(
-            NativePhotoGridKeyboardFocusPolicy.focusedIndexPath(
-                after: 125,
-                selectedIndexPaths: selected
-            )?.item == 5
-        )
+    @Test func keyboardNavigationStepsHorizontallyByOneItem() {
+        let policy = NativePhotoGridKeyboardNavigationPolicy.self
+        #expect(policy.targetIndex(from: 4, keyCode: policy.keyLeft,
+                                   columnCount: 4, itemCount: 20) == 3)
+        #expect(policy.targetIndex(from: 4, keyCode: policy.keyRight,
+                                   columnCount: 4, itemCount: 20) == 5)
     }
 
-    @Test func keyboardFocusIsNilForEmptySelection() {
-        #expect(
-            NativePhotoGridKeyboardFocusPolicy.focusedIndexPath(
-                after: 124,
-                selectedIndexPaths: []
-            ) == nil
-        )
+    @Test func keyboardNavigationStepsVerticallyByOneRow() {
+        let policy = NativePhotoGridKeyboardNavigationPolicy.self
+        #expect(policy.targetIndex(from: 5, keyCode: policy.keyUp,
+                                   columnCount: 4, itemCount: 20) == 1)
+        #expect(policy.targetIndex(from: 5, keyCode: policy.keyDown,
+                                   columnCount: 4, itemCount: 20) == 9)
+    }
+
+    @Test func keyboardNavigationJumpsToEdgesAndClampsAtBounds() {
+        let policy = NativePhotoGridKeyboardNavigationPolicy.self
+        #expect(policy.targetIndex(from: 7, keyCode: policy.keyHome,
+                                   columnCount: 4, itemCount: 20) == 0)
+        #expect(policy.targetIndex(from: 7, keyCode: policy.keyEnd,
+                                   columnCount: 4, itemCount: 20) == 19)
+        // Clamped, never wrapped or escaping the collection.
+        #expect(policy.targetIndex(from: 0, keyCode: policy.keyLeft,
+                                   columnCount: 4, itemCount: 20) == 0)
+        #expect(policy.targetIndex(from: 19, keyCode: policy.keyRight,
+                                   columnCount: 4, itemCount: 20) == 19)
+        #expect(policy.targetIndex(from: 1, keyCode: policy.keyUp,
+                                   columnCount: 4, itemCount: 20) == 0)
+        #expect(policy.targetIndex(from: 18, keyCode: policy.keyDown,
+                                   columnCount: 4, itemCount: 20) == 19)
+    }
+
+    @Test func keyboardNavigationEntersAtAnEdgeWithoutAnchor() {
+        let policy = NativePhotoGridKeyboardNavigationPolicy.self
+        // Empty focus and empty selection: the first press enters at the first
+        // item, matching the list, rather than being swallowed.
+        #expect(policy.targetIndex(from: nil, keyCode: policy.keyRight,
+                                   columnCount: 4, itemCount: 20) == 0)
+        #expect(policy.targetIndex(from: nil, keyCode: policy.keyDown,
+                                   columnCount: 4, itemCount: 20) == 0)
+        #expect(policy.targetIndex(from: nil, keyCode: policy.keyEnd,
+                                   columnCount: 4, itemCount: 20) == 19)
+        // A stale out-of-range anchor re-enters instead of trapping input.
+        #expect(policy.targetIndex(from: 20, keyCode: policy.keyRight,
+                                   columnCount: 4, itemCount: 20) == 0)
+    }
+
+    @Test func keyboardNavigationIgnoresUnknownKeysAndEmptyCollection() {
+        let policy = NativePhotoGridKeyboardNavigationPolicy.self
+        #expect(policy.targetIndex(from: 3, keyCode: 121,
+                                   columnCount: 4, itemCount: 20) == nil)
+        #expect(policy.targetIndex(from: 3, keyCode: policy.keyRight,
+                                   columnCount: 4, itemCount: 0) == nil)
+        // PageUp (116) and PageDown (121) keep AppKit's native paging.
+        #expect(!policy.isDirectional(116))
+        #expect(!policy.isDirectional(121))
+        #expect(policy.isDirectional(policy.keyDown))
+        #expect(policy.isDirectional(policy.keyEnd))
+    }
+
+    @Test func directionalNavigationBacksOffWhenModifiersAreHeld() {
+        let policy = NativePhotoGridKeyboardNavigationPolicy.self
+        #expect(policy.shouldNavigate(keyCode: policy.keyRight, modifiers: []))
+        // Shift+Arrow is AppKit's native range extension.
+        #expect(!policy.shouldNavigate(keyCode: policy.keyRight, modifiers: [.shift]))
+        #expect(!policy.shouldNavigate(keyCode: policy.keyDown, modifiers: [.command]))
+        #expect(!policy.shouldNavigate(keyCode: policy.keyDown, modifiers: [.option]))
+        #expect(!policy.shouldNavigate(keyCode: policy.keyUp, modifiers: [.control]))
+        #expect(!policy.shouldNavigate(keyCode: policy.keyLeft, modifiers: [.shift, .command]))
+        // Fn+Left/Fn+Right arrive as Home/End carrying .function/.numericPad;
+        // those must still drive grid navigation.
+        #expect(policy.shouldNavigate(keyCode: policy.keyHome, modifiers: [.function]))
+        #expect(policy.shouldNavigate(keyCode: policy.keyEnd, modifiers: [.function, .numericPad]))
+        // Non-directional keys never belong to this policy.
+        #expect(!policy.shouldNavigate(keyCode: 49, modifiers: []))
+        #expect(!policy.shouldNavigate(keyCode: 116, modifiers: []))
     }
 
     @Test func dragFromThumbnailStartsMarqueeOnlyPastSlopThreshold() {
@@ -269,5 +318,37 @@ struct NativePhotoGridInteractionPolicyTests {
         #expect(NativePhotoGridDragStartPolicy.shouldStartMarquee(
             from: origin, to: NSPoint(x: axis, y: axis)
         ))
+    }
+
+    @Test func marqueeIsWhiteInDarkAppearanceAndLabelInLight() {
+        // The live drag box is a neutral highlight so an in-progress gesture
+        // never reads as a different state than the photos it selects.
+        #expect(NativePhotoGridMarqueeStyle.color(isDarkAppearance: true) == .white)
+        #expect(NativePhotoGridMarqueeStyle.color(isDarkAppearance: false) == .black)
+        #expect(NativePhotoGridMarqueeStyle.fillAlpha > 0)
+        #expect(NativePhotoGridMarqueeStyle.fillAlpha < NativePhotoGridMarqueeStyle.strokeAlpha)
+        #expect(NativePhotoGridMarqueeStyle.strokeAlpha <= 1)
+    }
+
+    @Test func selectionRingReusesTheMarqueeHighlight() {
+        // A marquee-selected photo and a clicked photo must carry the same
+        // border: one neutral highlight, not accent blue for one and white for
+        // the other.
+        #expect(NativePhotoGridHighlightStyle.color(isDarkAppearance: true) == .white)
+        #expect(NativePhotoGridHighlightStyle.color(isDarkAppearance: false) == .black)
+        #expect(
+            NativePhotoGridHighlightStyle.color(isDarkAppearance: true) ==
+                NativePhotoGridMarqueeStyle.color(isDarkAppearance: true)
+        )
+        #expect(
+            NativePhotoGridHighlightStyle.color(isDarkAppearance: false) ==
+                NativePhotoGridMarqueeStyle.color(isDarkAppearance: false)
+        )
+    }
+
+    @Test func focusContrastRingInvertsTheHighlightPolarity() {
+        // A white focus ring inside a white selection ring would be invisible.
+        #expect(NativePhotoGridHighlightStyle.focusContrastColor(isDarkAppearance: true) == .black)
+        #expect(NativePhotoGridHighlightStyle.focusContrastColor(isDarkAppearance: false) == .white)
     }
 }

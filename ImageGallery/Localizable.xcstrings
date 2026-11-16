@@ -5133,6 +5133,28 @@
         }
       }
     },
+    "duplicateReviewShortLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groups"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重复组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重複組"
+          }
+        }
+      }
+    },
     "duplicateReviewTitle" : {
       "localizations" : {
         "en" : {
@@ -18260,6 +18282,29 @@
         }
       }
     },
+    "sortHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort: %@ (⇧⌘S to reverse)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排序：%@ (⇧⌘S 切换方向)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排序：%@ (⇧⌘S 切換方向)"
+          }
+        }
+      }
+    },
     "sortImportedDesc" : {
       "comment" : "V6.12.17: V Copy.sortImportedDesc → 导入时间 ↓",
       "extractionState" : "manual",
@@ -19033,28 +19078,6 @@
         }
       }
     },
-    "tagOverviewSubtitle" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-"en" : {
-  "stringUnit" : {
-    "state" : "translated",
-    "value" : "Frequently used tags appear first; unused tags can be cleaned up here."
-  }
-},
-"zh-Hant" : {
-  "stringUnit" : {
-    "state" : "translated",
-    "value" : "常用標籤會優先顯示；未使用標籤可在此清理。"
-  }
-},        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "常用标签优先显示；未使用标签可在这里清理。"
-          }
-        }
-      }
-    },
     "tagOverviewUnused" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -19246,6 +19269,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按一下切換選中, 雙擊進入沉浸式檢視, 右鍵顯示更多操作"
+          }
+        }
+      }
+    },
+    "thumbnailDensityHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thumbnail size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩略图大小"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "縮圖大小"
           }
         }
       }
@@ -20501,29 +20546,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留每組最新一張, 其餘移到垃圾桶"
-          }
-        }
-      }
-    },
-    "toolbarMoreHelp" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More Actions"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "更多操作"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更多操作"
           }
         }
       }
@@ -22217,6 +22239,52 @@
         }
       }
     },
+    "workspaceProgressLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organized"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已整理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已整理"
+          }
+        }
+      }
+    },
+    "workspacePhotoCount" : {
+      "comment" : "Window subtitle while nothing is selected: size of the current scope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld photos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 %lld 张照片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 %lld 張照片"
+          }
+        }
+      }
+    },
     "zoomPopoverActualSize" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -22442,6 +22510,206 @@
         "en" : { "stringUnit" : { "state" : "translated", "value" : "A library backup is already in progress." } },
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已有图库备份正在进行中。" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已有圖庫備份正在進行中。" } }
+      }
+    },
+    "settingsCategoryBrowser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Browser" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "浏览器" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "瀏覽器" } }
+      }
+    },
+    "settingsCategoryBrowserSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save images from the web straight to your library" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "把网页里的图片直接收进图库" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "把網頁裡的圖片直接收進圖庫" } }
+      }
+    },
+    "settingsGroupSafariIntegration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Safari" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Safari" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "Safari" } }
+      }
+    },
+    "settingsBrowserSafariTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Safari Extension" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Safari 扩展" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "Safari 擴充功能" } }
+      }
+    },
+    "settingsBrowserSafariDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not enabled yet. Once it is on, you can pick images from the toolbar while browsing and save them to your library." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未启用。开启后浏览网页时可以从工具栏选取图片，保存到图库。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "尚未啟用。開啟後瀏覽網頁時可以從工具列選取圖片，儲存到圖庫。" } }
+      }
+    },
+    "settingsBrowserSafariEnabledDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enabled. You can pick images from the toolbar while browsing and save them to your library." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已启用。浏览网页时可以从工具栏选取图片，保存到图库。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已啟用。瀏覽網頁時可以從工具列選取圖片，儲存到圖庫。" } }
+      }
+    },
+    "settingsBrowserSafariUnknownDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Safari's extension state could not be read. Check the Extensions pane in Safari settings." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法读取 Safari 的扩展状态，可在 Safari 设置的“扩展”面板中确认。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法讀取 Safari 的擴充功能狀態，可在 Safari 設定的「擴充功能」面板中確認。" } }
+      }
+    },
+    "settingsBrowserSafariStatusEnabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enabled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已启用" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已啟用" } }
+      }
+    },
+    "settingsBrowserSafariStatusDisabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not Enabled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未启用" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "未啟用" } }
+      }
+    },
+    "settingsBrowserSafariStatusUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unknown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "状态未知" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "狀態未知" } }
+      }
+    },
+    "settingsBrowserSafariEnableAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enable in Safari" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在 Safari 中启用" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在 Safari 中啟用" } }
+      }
+    },
+    "settingsBrowserSafariManageAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Safari Settings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开 Safari 设置" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "開啟 Safari 設定" } }
+      }
+    },
+    "settingsBrowserSafariManualNotice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Safari requires you to confirm the extension yourself; ImageGallery cannot flip that switch for you." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Safari 要求由你本人确认启用扩展，ImageGallery 不能代为打开这个开关。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "Safari 要求由你本人確認啟用擴充功能，ImageGallery 不能代為開啟這個開關。" } }
+      }
+    },
+    "settingsBrowserSafariOpenFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Safari settings could not be opened automatically. Enable ImageGallery in Safari's Settings > Extensions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法自动打开 Safari 设置，请在 Safari 的“设置 > 扩展”中启用 ImageGallery。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法自動開啟 Safari 設定，請在 Safari 的「設定 > 擴充功能」中啟用 ImageGallery。" } }
+      }
+    },
+    "settingsGroupChromiumIntegration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Chrome, Edge, and Brave" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Chrome、Edge 与 Brave" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "Chrome、Edge 與 Brave" } }
+      }
+    },
+    "settingsBrowserChromiumFolderTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Extension Folder" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "扩展文件夹" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "擴充功能資料夾" } }
+      }
+    },
+    "settingsBrowserChromiumFolderDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Turn on Developer mode on the browser's extension page, choose Load unpacked, and point it at this folder." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在浏览器的扩展页面打开“开发者模式”，选择“加载已解压的扩展程序”，指向这个文件夹。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在瀏覽器的擴充功能頁面開啟「開發人員模式」，選擇「載入未封裝項目」，指向這個資料夾。" } }
+      }
+    },
+    "settingsBrowserChromiumRevealAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show in Finder" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在 Finder 中显示" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在 Finder 中顯示" } }
+      }
+    },
+    "settingsBrowserChromiumCopyPathAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Copy Path" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复制路径" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "複製路徑" } }
+      }
+    },
+    "settingsBrowserChromiumOpenAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Extensions Page" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开扩展页面" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "開啟擴充功能頁面" } }
+      }
+    },
+    "settingsBrowserChromiumPathCopied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The extension folder path was copied." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "扩展文件夹路径已复制。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "擴充功能資料夾路徑已複製。" } }
+      }
+    },
+    "settingsBrowserChromiumMissingFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This build does not include the Chromium extension folder, so it cannot be loaded from here." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前构建未内置 Chromium 扩展文件夹，无法从这里加载。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "目前組建未內建 Chromium 擴充功能資料夾，無法從這裡載入。" } }
+      }
+    },
+    "settingsBrowserChromiumOpenFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The extensions page could not be opened automatically. Type chrome://extensions in the address bar." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法自动打开扩展页面，请在地址栏输入 chrome://extensions。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法自動開啟擴充功能頁面，請在位址欄輸入 chrome://extensions。" } }
+      }
+    },
+    "settingsBrowserChromiumNoBrowser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No Chrome, Edge, or Brave installation was found. Once one is installed, its entry appears here." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未检测到 Chrome、Edge 或 Brave。安装其中之一后，这里会显示对应的入口。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "未偵測到 Chrome、Edge 或 Brave。安裝其中之一後，這裡會顯示對應的入口。" } }
+      }
+    },
+    "settingsBrowserChromiumHostNotice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Chromium browsers also need the native messaging host before they can hand images to ImageGallery; the app does not install that host automatically." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Chromium 浏览器还需要原生消息宿主才能把图片交给 ImageGallery；宿主不会随 App 自动安装。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "Chromium 瀏覽器還需要原生訊息主機才能把圖片交給 ImageGallery；主機不會隨 App 自動安裝。" } }
       }
     }
   },

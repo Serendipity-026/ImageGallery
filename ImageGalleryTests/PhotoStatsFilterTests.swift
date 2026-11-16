@@ -209,13 +209,120 @@ struct PhotoStatsFilterTests {
         #expect(result.map(\.id) == [favorite.id])
     }
 
+    // MARK: - filtered: single-pass composition stays equivalent to AND chaining
+
+    @Test func filteredCombinesDimensionsWithAnd() {
+        let folder = makeFolder()
+        let tag = makeTag()
+        let match = makePhoto(rating: 5)
+        match.folder = folder
+        match.tags.append(tag)
+        let wrongRating = makePhoto(rating: 1)
+        wrongRating.folder = folder
+        wrongRating.tags.append(tag)
+        let wrongTag = makePhoto(rating: 5)
+        wrongTag.folder = folder
+
+        let result = PhotoStats.filtered(
+            [match, wrongRating, wrongTag],
+            folder: folder,
+            tag: tag,
+            searchText: "",
+            sortOption: .filenameAsc,
+            filterUnfiled: false,
+            filterDuplicates: false,
+            filterRecent7Days: false,
+            filterLargeFiles: false,
+            filterInTrash: false,
+            minRating: 4
+        )
+        #expect(result.count == 1)
+        #expect(result.first?.id == match.id)
+    }
+
+    @Test func filteredExcludesTrashedOutsideTheRecycleBin() {
+        let active = makePhoto()
+        let trashed = makePhoto()
+        trashed.trashedAt = Date()
+
+        let library = PhotoStats.filtered(
+            [active, trashed], folder: nil, tag: nil, searchText: "",
+            sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false,
+            filterRecent7Days: false, filterLargeFiles: false, filterInTrash: false
+        )
+        #expect(library.count == 1)
+        #expect(library.first?.id == active.id)
+
+        let recycleBin = PhotoStats.filtered(
+            [active, trashed], folder: nil, tag: nil, searchText: "",
+            sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false,
+            filterRecent7Days: false, filterLargeFiles: false, filterInTrash: true
+        )
+        #expect(recycleBin.count == 1)
+        #expect(recycleBin.first?.id == trashed.id)
+    }
+
+    @Test func filteredDuplicateCountsAreScopedToTheFilteredCandidateSet() {
+        let first = makePhoto()
+        let second = makePhoto()
+        first.fileHash = "shared-hash"
+        second.fileHash = "shared-hash"
+        let unique = makePhoto()
+        unique.fileHash = "unique-hash"
+
+        let result = PhotoStats.filtered(
+            [first, second, unique], folder: nil, tag: nil, searchText: "",
+            sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: true,
+            filterRecent7Days: false, filterLargeFiles: false, filterInTrash: false
+        )
+        #expect(Set(result.map(\.id)) == Set([first.id, second.id]))
+    }
+
+    @Test func filteredLargeFileDimensionUsesStrictThreshold() {
+        let large = makePhoto(fileSize: 6_000_000)
+        let boundary = makePhoto(fileSize: 5_000_000)
+
+        let result = PhotoStats.filtered(
+            [large, boundary], folder: nil, tag: nil, searchText: "",
+            sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false,
+            filterRecent7Days: false, filterLargeFiles: true, filterInTrash: false
+        )
+        #expect(result.count == 1)
+        #expect(result.first?.id == large.id)
+    }
+
+    @Test func filteredFavoritesOnlyIgnoresRating() {
+        let fiveStar = makePhoto(rating: 5)
+        let favorite = makePhoto(rating: 0)
+        favorite.isFavorite = true
+
+        let result = PhotoStats.filtered(
+            [fiveStar, favorite], folder: nil, tag: nil, searchText: "",
+            sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false,
+            filterRecent7Days: false, filterLargeFiles: false, filterInTrash: false,
+            favoritesOnly: true
+        )
+        #expect(result.count == 1)
+        #expect(result.first?.id == favorite.id)
+    }
+
     // MARK: - helpers
 
-    private func makePhoto(width: Int = 1000, height: Int = 1000, rating: Int = 0) -> Photo {
+    private func makePhoto(
+        width: Int = 1000,
+        height: Int = 1000,
+        rating: Int = 0,
+        fileSize: Int64 = 0
+    ) -> Photo {
         let p = Photo(
             filename: "t.jpg",
             fileURL: URL(fileURLWithPath: "/tmp/PhotoStatsFilterTest_\(UUID().uuidString).jpg"),
-            fileSize: 0,
+            fileSize: fileSize,
             width: width,
             height: height
         )

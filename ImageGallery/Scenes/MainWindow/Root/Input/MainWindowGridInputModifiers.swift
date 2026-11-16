@@ -20,16 +20,10 @@ extension View {
             .onCommand(#selector(NSText.copy(_:)), perform: actions.copy)
             .onCommand(#selector(NSText.selectAll(_:)), perform: actions.selectAll)
             .focusable()
-            .onKeyPress(.leftArrow) {
-                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
-                if actions.canPrev { actions.prev() }
-                return .handled
-            }
-            .onKeyPress(.rightArrow) {
-                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
-                if actions.canNext { actions.next() }
-                return .handled
-            }
+            .onKeyPress(.leftArrow) { MainWindowGridKeyDispatch.move(.left, actions: actions) }
+            .onKeyPress(.rightArrow) { MainWindowGridKeyDispatch.move(.right, actions: actions) }
+            .onKeyPress(.upArrow) { MainWindowGridKeyDispatch.move(.up, actions: actions) }
+            .onKeyPress(.downArrow) { MainWindowGridKeyDispatch.move(.down, actions: actions) }
             .onKeyPress(.escape) {
                 guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 if actions.hasSelection {
@@ -52,5 +46,22 @@ extension View {
                 actions.returnKey()
                 return .handled
             }
+    }
+}
+
+/// Window-level directional keys reuse the grid's own movement rules. Stated
+/// once so the text-input guard and the "nothing to navigate" case cannot
+/// drift between the four arrows, and so Up/Down move by a full row here too
+/// instead of doing nothing.
+@MainActor
+enum MainWindowGridKeyDispatch {
+    static func move(
+        _ direction: GridSelectionMove,
+        actions: MainWindowInputActions
+    ) -> KeyPress.Result {
+        guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
+        guard actions.canMoveSelection else { return .ignored }
+        actions.moveSelection(direction)
+        return .handled
     }
 }

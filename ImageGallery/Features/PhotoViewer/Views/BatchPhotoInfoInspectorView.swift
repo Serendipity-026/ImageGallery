@@ -99,7 +99,7 @@ struct BatchPhotoInfoInspectorView: View {
 
     private var header: some View {
         HStack(spacing: Spacing.sm) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(Copy.batchInfoTitle)
                     .font(PhotoInfoInspectorTypography.headerTitle)
                 Text(Copy.selectedCount(photos.count))

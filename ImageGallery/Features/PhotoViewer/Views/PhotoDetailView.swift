@@ -559,7 +559,12 @@ struct PhotoDetailView: View {
                         lineWidth: floatingInspectorBorderWidth
                     )
             }
-            .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+            .shadow(
+                color: Elevation.elevated.color,
+                radius: Elevation.elevated.radius,
+                x: Elevation.elevated.x,
+                y: Elevation.elevated.y
+            )
             .padding(Spacing.md)
             .frame(width: PhotoInfoInspectorMetrics.floatingDrawerWidth)
             .frame(maxHeight: .infinity)

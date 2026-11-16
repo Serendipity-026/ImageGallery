@@ -63,7 +63,6 @@ enum Animations {
 
     /// AppKit-backed grid cells use the same durations while changing CALayer
     /// properties, keeping native and SwiftUI thumbnail feedback in step.
-    static var hoverFeedbackDuration: TimeInterval { reduceMotionOverride ? 0 : 0.09 }
     static var selectionFeedbackDuration: TimeInterval { reduceMotionOverride ? 0 : 0.12 }
 
     // MARK: Content and chrome
@@ -95,19 +94,6 @@ enum Animations {
     static var zoomSnap: Animation? {
         reduceMotionOverride ? nil : .spring(response: 0.20, dampingFraction: 1.0, blendDuration: 0)
     }
-
-    // MARK: Compatibility aliases
-
-    /// Compatibility aliases keep older call sites restrained while features
-    /// migrate to the semantic tokens above.
-    static var quick: Animation? { selectionFeedback }
-    static var standard: Animation? { chromeVisibility }
-    static var medium: Animation? { emptyStateReveal }
-    static var interactive: Animation? { transientPresentation }
-    static var springGentle: Animation? { transientPresentation }
-    static var fadeIn: Animation? { imageReveal }
-    static var toolbarHover: Animation? { hoverFeedback }
-    static var toolbarPress: Animation? { press }
 }
 
 enum MotionTransitions {

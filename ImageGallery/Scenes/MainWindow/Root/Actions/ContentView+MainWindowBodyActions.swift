@@ -32,8 +32,6 @@ extension ContentView {
             },
             onSetRating: { model.grid.batchSetRating($0) },
             onDelete: { model.grid.handleDelete() },
-            onPrev: { model.grid.goPrev() },
-            onNext: { model.grid.goNext() },
             onSelectAll: { model.grid.selection = model.grid.selection.settingAll(in: model.grid.visiblePhotos) },
             onZoomIn: { model.grid.zoomIn() },
             onZoomOut: { model.grid.zoomOut() },

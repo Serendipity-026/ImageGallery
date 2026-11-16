@@ -278,7 +278,7 @@ struct ZoomablePhotoView: View {
     private var failureView: some View {
         VStack(spacing: Spacing.md) {
             Image(systemName: IconNames.exclamationmarkTriangle)
-                .font(.system(size: 48))
+                .font(Typography.heroBackdropIcon)
                 .foregroundStyle(.secondary)
             Text(Copy.detailLoadFailed)
                 .font(Typography.body)
@@ -287,7 +287,7 @@ struct ZoomablePhotoView: View {
             Button {
                 onRetry()
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: Spacing.xsPlus) {
                     Image(systemName: IconNames.arrowClockwise)
                         .font(.system(size: 13, weight: .medium))
                     Text(Copy.immersiveRetry)
