@@ -78,6 +78,10 @@ final class PhotoDetailViewModel {
     var navTransitionRemovalEdge: Edge = .trailing
     /// Trackpad swipe NSEvent monitor.
     var navSwipeMonitor: Any? = nil
+    /// One trackpad swipe is a *stream* of scroll-wheel events. Commit a single
+    /// navigation per gesture, and re-arm only after the wheel has been quiet.
+    var isSwipeCooling = false
+    var swipeRearmTask: Task<Void, Never>?
 
     // MARK: - UI 状态
     /// Main chrome visibility.
@@ -477,20 +481,43 @@ extension PhotoDetailViewModel {
             // deltaX 正负判断方向 (macOS: 右滑 = 正)
             let deltaX = event.scrollingDeltaX
             let deltaY = event.scrollingDeltaY
-            if abs(deltaX) > swipeThreshold,
-               abs(deltaX) > abs(deltaY),
-               self?.zoomState.mode == .fit {
-                Task { @MainActor in
-                    if deltaX > 0 {
-                        onPrevious()
-                    } else {
-                        onNext()
-                    }
-                }
+            guard abs(deltaX) > swipeThreshold,
+                  abs(deltaX) > abs(deltaY) else { return event }
+            Task { @MainActor in
+                self?.consumeSwipe(
+                    deltaX: deltaX,
+                    onPrevious: onPrevious,
+                    onNext: onNext
+                )
             }
             return event
         }
         navSwipeMonitor = monitor
+    }
+
+    /// A single gesture must move exactly one photo. Every wheel event extends
+    /// the quiet timer, so a continuous two-finger swipe (or one synthesized
+    /// scroll split into begin/end phases) cannot skip several photos.
+    @MainActor
+    private func consumeSwipe(
+        deltaX: CGFloat,
+        onPrevious: @escaping @MainActor () -> Void,
+        onNext: @escaping @MainActor () -> Void
+    ) {
+        swipeRearmTask?.cancel()
+        swipeRearmTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled else { return }
+            self?.isSwipeCooling = false
+            self?.swipeRearmTask = nil
+        }
+        guard !isSwipeCooling, zoomState.mode == .fit else { return }
+        isSwipeCooling = true
+        if deltaX > 0 {
+            onPrevious()
+        } else {
+            onNext()
+        }
     }
 
     /// 拆除 swipe monitor
@@ -499,5 +526,8 @@ extension PhotoDetailViewModel {
             NSEvent.removeMonitor(monitor)
             navSwipeMonitor = nil
         }
+        swipeRearmTask?.cancel()
+        swipeRearmTask = nil
+        isSwipeCooling = false
     }
 }

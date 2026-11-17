@@ -28,6 +28,7 @@
 
 import AppKit
 import SwiftUI
+import os
 
 /// 大图查看页主入口。
 struct PhotoDetailView: View {
@@ -266,6 +267,9 @@ struct PhotoDetailView: View {
                     .onEnded { value in
                         // 水平方向主导: |horizontal| > |vertical| 才算 swipe
                         guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                        Logger.app.notice(
+                            "viewerSwipe dx=\(value.translation.width) dy=\(value.translation.height) fit=\(viewModel.zoomState.mode == .fit) index=\(viewModel.currentIndex)"
+                        )
                         if viewModel.zoomState.mode == .fit {
                             if value.translation.width < 0 {
                                 goNext()  // 右滑 → 下一张
