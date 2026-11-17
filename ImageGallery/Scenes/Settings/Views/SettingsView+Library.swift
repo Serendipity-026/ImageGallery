@@ -33,7 +33,7 @@ struct LibrarySettingsView: View {
                         .foregroundStyle(Surface.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                        .frame(width: 174, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                         .help(Self.dataFolderPath())
                     SettingsActionButton(
@@ -41,6 +41,7 @@ struct LibrarySettingsView: View {
                         emphasis: .secondary,
                         action: maintenance.revealDataFolder
                     )
+                    .fixedSize()
                     .accessibilityIdentifier("settingsRevealDataFolderButton")
                 }
 
@@ -53,7 +54,7 @@ struct LibrarySettingsView: View {
                         .foregroundStyle(Surface.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                        .frame(maxWidth: 160, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     SettingsActionButton(
                         Copy.settingsImportLocationChooseButton,
                         // Choosing a source only opens the system picker; it
@@ -64,6 +65,7 @@ struct LibrarySettingsView: View {
                     ) {
                         showingImportLocationPanel = true
                     }
+                    .fixedSize()
                     .accessibilityIdentifier("settingsChooseImportFolderButton")
                     if settings.importLocationResolvedPath != nil || settings.importLocationBookmark != nil || settings.defaultImportLocation != nil {
                         SettingsActionButton(
@@ -74,6 +76,7 @@ struct LibrarySettingsView: View {
                             settings.importLocationResolvedPath = nil
                             settings.defaultImportLocation = nil
                         }
+                        .fixedSize()
                         .accessibilityIdentifier("settingsClearImportFolderButton")
                     }
                 }

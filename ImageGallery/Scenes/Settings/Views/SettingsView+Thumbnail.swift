@@ -203,7 +203,7 @@ struct ThumbnailSettingsView: View {
             description: description
         ) {
             Slider(value: value, in: range, step: 1)
-                .frame(width: 200)
+                .frame(maxWidth: .infinity)
                 .accessibilityLabel(title)
                 .accessibilityValue("\(Int(value.wrappedValue))pt")
                 .accessibilityIdentifier(accessibilityIdentifier)

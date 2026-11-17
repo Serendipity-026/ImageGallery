@@ -22,37 +22,42 @@ struct LibraryBackupSettingsSection: View {
             HStack {
                 if let progress = maintenance.backupProgress {
                     ProgressView(value: progress)
-                        .frame(width: 90)
+                        .frame(maxWidth: .infinity)
                         .accessibilityLabel(Copy.settingsBackupTitle)
                         .accessibilityValue(progressText(progress))
                     Text(progressText(progress))
                         .font(Typography.captionMono)
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
+                        .fixedSize()
                     SettingsActionButton(
                         Copy.settingsCancelBackup,
                         emphasis: .secondary,
                         action: maintenance.cancelBackup
                     )
+                    .fixedSize()
                     .accessibilityIdentifier("settingsCancelLibraryBackup")
                 } else if let progress = maintenance.restoreProgress {
                     VStack(alignment: .trailing, spacing: 5) {
                         HStack {
                             ProgressView(value: progress)
-                                .frame(width: 90)
+                                .frame(maxWidth: .infinity)
                                 .accessibilityLabel(Copy.settingsRestoreVerifying)
                                 .accessibilityValue(progressText(progress))
                             Text(progressText(progress))
                                 .font(Typography.captionMono)
                                 .foregroundStyle(.secondary)
                                 .accessibilityHidden(true)
+                                .fixedSize()
                             SettingsActionButton(
                                 Copy.settingsCancelBackup,
                                 emphasis: .secondary,
                                 action: maintenance.cancelRestoreValidation
                             )
+                            .fixedSize()
                             .accessibilityIdentifier("settingsCancelLibraryRestore")
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         Text(Copy.settingsRestoreVerifying)
                             .font(Typography.caption2)
                             .foregroundStyle(.secondary)

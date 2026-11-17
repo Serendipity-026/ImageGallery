@@ -130,6 +130,10 @@ struct SettingsRow<Trailing: View>: View {
             HStack(spacing: Spacing.sm) {
                 trailing()
             }
+            // Fill the control column so flexible children (path labels,
+            // sliders, progress bars) size against the form instead of a
+            // fitting HStack, which collapses maxWidth to its minimum.
+            .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)

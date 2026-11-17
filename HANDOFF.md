@@ -359,6 +359,22 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
   （`test runner exited with code 0 before establishing connection`），需在普通
   终端跑 `scripts/run-acceptance.sh` 确认真实浮层与焦点时序。
 
+### 3.18 2026-11-17 设置页硬编码宽度清零
+
+- **用户拍板**：本轮只清硬编码宽度，不动 TabView 形态（macOS `Settings` scene 配
+  `TabView` 是 Apple 官方标准做法，顶部标签栏本身原生；侧边栏是产品风格取舍而非缺陷）。
+- **改动**：`SettingsView+Thumbnail` Slider `width:200` → `maxWidth:.infinity`；
+  `SettingsView+Library` 数据路径 `width:174` / 导入路径 `maxWidth:160` → 弹性；
+  `SettingsView+Advanced` 两处备份进度条 `width:90` → 弹性。至此 3.15 之后设置页残留的
+  4 处固定 pt 全部交给系统自适应。
+- **布局链路**：`SettingsRow` trailing HStack 补 `.frame(maxWidth:.infinity,
+  alignment:.leading)`，否则 fitting HStack 会把子视图的 `maxWidth` 塌缩到最小值；
+  固定项（按钮、百分比文字）加 `.fixedSize()` 防止被弹性邻居挤压。Toggle/Picker 等
+  固定控件维持 leading 位置，视觉不变。
+- **验证**：契约 45 项 OK、静态分析 PASS、release-gate 11 项 PASS（含 C6 SwiftUI
+  View 复杂度）、`build-for-testing` SUCCEEDED、`git diff --check` clean。本机 runner
+  仍秒退；弹性宽度在无 GUI 环境的实际观感需普通终端截图确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
