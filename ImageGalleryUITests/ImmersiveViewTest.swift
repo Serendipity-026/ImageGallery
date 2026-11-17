@@ -22,6 +22,11 @@
 import XCTest
 
 final class ImmersiveViewTest: BaseUITestCase {
+    /// Synthetic horizontal wheel deltas are not sign-stable across macOS
+    /// versions. The first swipe calibrates it once at a viewer edge, where a
+    /// wrong-direction event is clamped and cannot drift the state.
+    private var swipeDeltaSign: Int32 = 1
+
     override class var requiresUITestImportFixture: Bool { true }
     override class var uiTestImportFixtureCount: Int { 3 }
     override class var uiTestAutoOpensFixtureViewer: Bool { true }
@@ -272,13 +277,13 @@ final class ImmersiveViewTest: BaseUITestCase {
                       "The view-mode menu should offer the list presentation")
         listMode.click()
 
-        // The list renderer is a macOS `Table`, which publishes each photo as a
-        // row whose label starts with the filename.
-        let list = app.tables.firstMatch
+        // The list renderer is a macOS `Table`; AppKit publishes it as an
+        // outline whose rows carry each photo's column cells as static text.
+        let list = app.outlines["照片列表"]
         XCTAssertTrue(list.waitForExistence(timeout: 3),
-                      "The list presentation should mount a native table")
-        let listRow = list.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS 'import-fixture-2.png'"))
+                      "The list presentation should mount the native photo table")
+        let listRow = list.staticTexts
+            .matching(NSPredicate(format: "value BEGINSWITH 'import-fixture-2'"))
             .firstMatch
         XCTAssertTrue(listRow.waitForExistence(timeout: 3),
                       "The list presentation should expose every photo as a table row")
@@ -436,10 +441,11 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertFalse(app.buttons["viewerNextPhoto"].exists,
                        "The last photo must not expose a misleading next action")
 
-        // A trackpad swipe cannot be synthesized, so drive the same gesture the
-        // viewer exposes to a mouse drag: a slow horizontal pan across the
-        // canvas while the photo is at fit scale.
-        drag(viewer, fromX: 0.35, toX: 0.65)
+        // A two-finger trackpad swipe reaches the app as horizontal scroll
+        // travel, and the viewer observes exactly that event. XCTest can
+        // synthesize it faithfully, whereas a mouse drag has to reproduce the
+        // press-then-travel sequence SwiftUI's DragGesture expects.
+        swipeViewer(viewer, deltaX: 60, expecting: "2 / 3")
         XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"),
                       "Swipe navigation must update the shared viewer state; title=\(viewer.title)")
 
@@ -457,10 +463,12 @@ final class ImmersiveViewTest: BaseUITestCase {
         app.buttons["viewerPreviousPhoto"].click()
         XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"))
 
-        drag(viewer, fromX: 0.65, toX: 0.35)
-        XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"))
-        drag(viewer, fromX: 0.35, toX: 0.65)
-        XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"))
+        swipeViewer(viewer, deltaX: -60, expecting: "3 / 3")
+        XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"),
+                      "A leftward swipe must advance to the next photo; title=\(viewer.title)")
+        swipeViewer(viewer, deltaX: 60, expecting: "2 / 3")
+        XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"),
+                      "A rightward swipe must return to the previous photo; title=\(viewer.title)")
 
         app.buttons["viewerToolbarBack"].click()
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 5))
@@ -490,6 +498,29 @@ final class ImmersiveViewTest: BaseUITestCase {
                       "Arrow navigation must expose a keyboard-focus AX state")
     }
 
+    /// A two-finger horizontal swipe reaches the app as a scroll-wheel event
+    /// delivered to the window under the pointer. Park the pointer over the
+    /// viewer before XCTest synthesizes the wheel event, and calibrate the
+    /// delta sign once from a viewer edge.
+    private func swipeViewer(_ viewer: XCUIElement, deltaX: Int32, expecting title: String) {
+        let before = viewer.title
+        let delta = deltaX * swipeDeltaSign
+        if attemptSwipe(viewer, deltaX: delta, expecting: title) { return }
+        // Only retry when nothing moved at all; otherwise an inverted retry
+        // would navigate a second time instead of correcting the direction.
+        guard viewer.title == before else { return }
+        if attemptSwipe(viewer, deltaX: -delta, expecting: title) {
+            swipeDeltaSign *= -1
+        }
+    }
+
+    private func attemptSwipe(_ viewer: XCUIElement, deltaX: Int32, expecting title: String) -> Bool {
+        app.activate()
+        viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).hover()
+        viewer.scroll(byDeltaX: CGFloat(deltaX), deltaY: 0)
+        return waitForTitle(viewer, containing: title, timeout: 2.5)
+    }
+
     private func waitForTitle(
         _ element: XCUIElement,
         containing text: String,
@@ -498,14 +529,6 @@ final class ImmersiveViewTest: BaseUITestCase {
         let predicate = NSPredicate(format: "title CONTAINS %@", text)
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
-    }
-
-    private func drag(_ element: XCUIElement, fromX: CGFloat, toX: CGFloat) {
-        let start = element.coordinate(withNormalizedOffset: CGVector(dx: fromX, dy: 0.55))
-        let end = element.coordinate(withNormalizedOffset: CGVector(dx: toX, dy: 0.55))
-        // Hold before and after the travel: SwiftUI's DragGesture only sees a
-        // translation once AppKit has delivered intermediate drag events.
-        start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
 }

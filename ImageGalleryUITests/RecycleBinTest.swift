@@ -65,6 +65,19 @@ final class RecycleBinTest: BaseUITestCase {
         XCTAssertTrue(deleteButton.waitForExistence(timeout: 3))
         deleteButton.click()
 
+        // Permanent deletion is destructive: the toolbar only requests it and
+        // the app presents the same native confirmation as Empty Trash.
+        guard let confirmDelete = destructiveConfirmButton(
+            identifier: "confirmPermanentDelete",
+            titles: ["删除"]
+        ) else {
+            XCTFail("Permanent Delete must ask for confirmation. \(confirmationDiagnostics())")
+            return
+        }
+        XCTAssertTrue(trashCell.exists,
+                      "Opening the confirmation must not delete the photo")
+        confirmDelete.click()
+
         XCTAssertFalse(trashCell.waitForExistence(timeout: 3),
                        "Permanent Delete should remove the selected photo")
         openAllPhotos()
@@ -79,9 +92,13 @@ final class RecycleBinTest: BaseUITestCase {
 
         emptyButton.click()
 
-        let confirmEmpty = app.buttons["confirmEmptyTrash"]
-        XCTAssertTrue(confirmEmpty.waitForExistence(timeout: 3),
-                      "Empty Trash should present the existing destructive confirmation")
+        guard let confirmEmpty = destructiveConfirmButton(
+            identifier: "confirmEmptyTrash",
+            titles: ["清空"]
+        ) else {
+            XCTFail("Empty Trash should present the existing destructive confirmation. \(confirmationDiagnostics())")
+            return
+        }
         XCTAssertTrue(trashCell.exists,
                       "Opening the confirmation must not delete photos")
         confirmEmpty.click()
@@ -93,14 +110,18 @@ final class RecycleBinTest: BaseUITestCase {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10),
                       "Cell should appear after import + thumbnail warmup")
-        cell.tap()
-        cell.tap()
+        cell.click()
+        XCTAssertTrue(cell.isSelected, "A click must select the photo before ⌫ can delete it")
         app.typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
 
-        let confirmButton = app.buttons["confirmRecycleDelete"]
-        XCTAssertTrue(confirmButton.waitForExistence(timeout: 3),
-                      "Delete confirmation should appear")
-        confirmButton.tap()
+        guard let confirmButton = destructiveConfirmButton(
+            identifier: "confirmRecycleDelete",
+            titles: ["删除"]
+        ) else {
+            XCTFail("Delete confirmation should appear. \(confirmationDiagnostics())")
+            return cell
+        }
+        confirmButton.click()
 
         let trashRow = app.descendants(matching: .any)
             .matching(identifier: "sidebar-recycleBin")

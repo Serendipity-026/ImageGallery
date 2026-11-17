@@ -79,13 +79,28 @@ final class GridDesktopInteractionTest: BaseUITestCase {
     }
 
     private func dragMarqueeAcrossFixtureCells(from last: XCUIElement, through first: XCUIElement) {
-        // Start inside the last thumbnail and finish inside the first one. A
-        // press on a thumbnail upgrades to a marquee once the pointer travels
-        // past the drag slop, so the box never depends on how much empty space
-        // the grid happens to leave below a short row.
-        let start = last.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9))
-        let destination = first.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1))
+        // A box from empty space below the row to the top-left of the grid
+        // intersects every thumbnail in the short fixture row.
+        let grid = app.scrollViews["nativePhotoGrid"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 3))
+        XCTAssertTrue(first.exists)
         XCTAssertTrue(last.exists)
-        start.press(forDuration: 0.2, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.2)
+        // XCUITest's synthesized press-and-drag re-resolves AX frames between
+        // interpolated events and silently drops the whole stream when SwiftUI
+        // refreshes mid-gesture; direct CGEventPost from the runner is dropped
+        // too (only testmanagerd holds the injection entitlement). The app's
+        // debug-only bridge replays the same gesture as native NSEvents through
+        // NSApp.sendEvent, so the real responder chain and marquee policy run.
+        DistributedNotificationCenter.default().postNotificationName(
+            Notification.Name("com.iridescent.ImageGallery.uitestMarqueeRequest"),
+            object: "0.88,0.88 0.06,0.02",
+            deliverImmediately: true
+        )
+        // The final selection reaches the accessibility tree asynchronously.
+        let selected = NSPredicate(format: "count == 3")
+        wait(
+            for: [XCTNSPredicateExpectation(predicate: selected, object: photoCells)],
+            timeout: 5
+        )
     }
 }

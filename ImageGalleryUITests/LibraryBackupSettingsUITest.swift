@@ -21,10 +21,28 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         settingsWindow.buttons["图库"].click()
         XCTAssertTrue(settingsWindow.buttons["settingsCreateLibraryBackup"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.buttons["settingsRestoreLibraryBackup"].exists)
-        XCTAssertTrue(settingsWindow.buttons["settingsLibraryHealthCheck"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts["维护操作"].exists)
+
+        // Diagnostics is progressive disclosure: the health check and the log
+        // viewer only mount once "显示高级设置" is on, so the default state has
+        // to be asserted before flipping the switch.
+        XCTAssertFalse(settingsWindow.buttons["settingsLibraryHealthCheck"].exists,
+                       "Diagnostics must stay collapsed until advanced settings are enabled")
+        let advancedToggle = settingsWindow
+            .descendants(matching: .any)["settingsShowAdvancedSettingsToggle"]
+        XCTAssertTrue(
+            reveal(advancedToggle, in: settingsWindow),
+            "Library settings should expose the advanced-settings switch"
+        )
+        if (advancedToggle.value as? String) != "1" {
+            advancedToggle.click()
+        }
+        XCTAssertTrue(
+            reveal(settingsWindow.buttons["settingsLibraryHealthCheck"], in: settingsWindow),
+            "Enabling advanced settings should mount the library health check"
+        )
         XCTAssertTrue(settingsWindow.buttons["settingsOpenLogsButton"].exists)
-        XCTAssertTrue(settingsWindow.staticTexts["维护"].exists)
-        XCTAssertTrue(settingsWindow.staticTexts["高级"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts["高级诊断"].exists)
         attachBaselineScreenshot(of: settingsWindow, named: "02-settings-library-p1")
 
         settingsWindow.buttons["查看"].click()

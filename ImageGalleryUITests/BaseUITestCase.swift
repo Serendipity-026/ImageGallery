@@ -77,13 +77,68 @@ class BaseUITestCase: XCTestCase {
 
     private func waitForForegroundLaunch() {
         let deadline = Date().addingTimeInterval(30)
+        var lastActivation = Date.distantPast
         while app.state != .runningForeground, Date() < deadline {
+            // macOS can leave focus on the terminal (or another app) while the
+            // runner finishes setup. Keep asking for the foreground instead of
+            // only observing: a background window silently swallows every
+            // synthesized click, which then fails far away from the real cause.
+            if Date().timeIntervalSince(lastActivation) > 1 {
+                lastActivation = Date()
+                app.activate()
+            }
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         }
         XCTAssertTrue(
             app.state == .runningForeground,
             "目标应用未进入前台（state=\(app.state.rawValue)）；隔离根 \(uiTestRoot.path) 可能未被接受"
         )
+    }
+
+    /// The delete confirmation is a SwiftUI alert. Its buttons are AppKit
+    /// buttons built from the alert's actions, so the identifier declared on
+    /// the SwiftUI `Button` is not guaranteed to survive the bridge. Resolve
+    /// the action by identifier first and fall back to its localized title
+    /// inside whichever container macOS actually presented.
+    func destructiveConfirmButton(
+        identifier: String,
+        titles: [String],
+        timeout: TimeInterval = 5
+    ) -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            let containers = [
+                app.dialogs.firstMatch,
+                app.sheets.firstMatch,
+                app.windows
+                    .matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow"))
+                    .firstMatch,
+            ]
+            for container in containers where container.exists {
+                let byIdentifier = container.buttons[identifier]
+                if byIdentifier.exists { return byIdentifier }
+                for title in titles {
+                    let byTitle = container.buttons[title]
+                    if byTitle.exists { return byTitle }
+                }
+            }
+            let global = app.buttons[identifier]
+            if global.exists { return global }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return nil
+    }
+
+    /// Diagnose a missing confirmation without dumping the whole hierarchy.
+    func confirmationDiagnostics() -> String {
+        let dialogLabels = app.dialogs.firstMatch.exists
+            ? app.dialogs.firstMatch.buttons.allElementsBoundByIndex.map(\.label)
+            : []
+        let sheetLabels = app.sheets.firstMatch.exists
+            ? app.sheets.firstMatch.buttons.allElementsBoundByIndex.map(\.label)
+            : []
+        return "dialogs=\(app.dialogs.count) sheets=\(app.sheets.count) "
+            + "dialogButtons=\(dialogLabels) sheetButtons=\(sheetLabels)"
     }
 
     private func makeUITestRoot() -> URL {

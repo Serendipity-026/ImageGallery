@@ -23,17 +23,28 @@ final class SelectionAndDeleteTest: BaseUITestCase {
         // V6.22.10: 点 cell 选中
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10), "Cell should appear")
         let cell = firstPhotoCell()
-        cell.tap()
+        // macOS XCUITest `tap()` can resolve to the cell's AX press action,
+        // which opens the photo instead of selecting it. A native click goes
+        // through the collection view's pointer-selection path.
+        cell.click()
+        XCTAssertTrue(
+            cell.isSelected,
+            "A click on a thumbnail must select it, otherwise ⌫ has nothing to delete"
+        )
 
-        // V6.22.10: 按 ⌫ 触发 delete (forward delete = XCUIKeyboardKey.delete)
-        cell.tap()  // 第二次 tap 确保选中 (cell.tap 可能 toggle selection)
         app.typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
 
-        // 用稳定 identifier，避免本地化的 destructive button 文案影响测试。
-        let confirmButton = app.buttons["confirmRecycleDelete"]
-        XCTAssertTrue(confirmButton.waitForExistence(timeout: 3),
-                      "Delete confirmation dialog should appear")
-        confirmButton.tap()
+        // The destructive action is looked up by identifier first and by its
+        // localized title as a fallback: SwiftUI alerts bridge their buttons
+        // through AppKit, which does not always keep the identifier.
+        guard let confirmButton = destructiveConfirmButton(
+            identifier: "confirmRecycleDelete",
+            titles: ["删除"]
+        ) else {
+            XCTFail("Delete confirmation dialog should appear. \(confirmationDiagnostics())")
+            return
+        }
+        confirmButton.click()
 
         // V6.22.10: grid 空 + sidebar "回收站" count 应增加 (从 0 → 1)
         XCTAssertEqual(photoCellCount(), 0,

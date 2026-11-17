@@ -21,21 +21,25 @@ final class UndoTest: BaseUITestCase {
         // V6.22.10: 选中 + delete
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10), "Cell should appear")
         let cell = firstPhotoCell()
-        cell.tap()
-        cell.tap()  // Mirror the delete-flow test so selection is settled before Delete.
+        cell.click()
+        XCTAssertTrue(cell.isSelected, "A click must select the photo before ⌫ can delete it")
         app.typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
 
-        let confirmButton = app.buttons["confirmRecycleDelete"]
-        XCTAssertTrue(confirmButton.waitForExistence(timeout: 3),
-                      "Delete confirmation should appear")
-        confirmButton.tap()
+        guard let confirmButton = destructiveConfirmButton(
+            identifier: "confirmRecycleDelete",
+            titles: ["删除"]
+        ) else {
+            XCTFail("Delete confirmation should appear. \(confirmationDiagnostics())")
+            return
+        }
+        confirmButton.click()
 
         // V6.22.10: 验证 grid 空 (delete 成功)
         XCTAssertEqual(photoCellCount(), 0, "Grid empty after delete")
 
         let undoButton = app.buttons["toastUndoAction"]
         XCTAssertTrue(undoButton.waitForExistence(timeout: 3), "Undo action should be offered after delete")
-        undoButton.tap()
+        undoButton.click()
 
         // Photo should be restored and the grid should render its cell again.
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),

@@ -41,6 +41,9 @@ extension AppDelegate {
             }
         }
 
+        // Debug-only UI-test gesture bridge (see UITestMarqueeBridge.swift).
+        UITestMarqueeBridge.installIfNeeded()
+
     }
 
     func refreshAccessibilityDisplayPreferences(
@@ -68,6 +71,8 @@ extension AppDelegate {
             DistributedNotificationCenter.default().removeObserver(token)
             accessibilityObserverToken = nil
         }
+
+        UITestMarqueeBridge.teardown()
 
         // UI-test storage is a validated UUID child of an app-owned directory.
         // The test runner cannot access this sandbox, so the target app cleans

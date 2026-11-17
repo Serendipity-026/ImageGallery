@@ -36,10 +36,7 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
             "The batch drawer must reserve space instead of covering the Library grid"
         )
 
-        let attachment = XCTAttachment(screenshot: inspector.screenshot())
-        attachment.name = "batch-info-inspector-multi-selection"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachBaselineScreenshot(of: inspector, named: "batch-info-inspector-multi-selection")
     }
 
     func test_escapeClearsTheCurrentBatchWithoutShowingAContextBar() throws {
