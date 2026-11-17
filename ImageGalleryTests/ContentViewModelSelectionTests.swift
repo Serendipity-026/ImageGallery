@@ -316,12 +316,12 @@ struct ContentViewModelSelectionTests {
 
     @Test func resetThumbnailSize_restoresStoredDefault() {
         // V6.79: 简化 thumbnailSize — 删 liveThumbnailSize 中间层 (V6.14.8 设计)
-        //   ⌘0 resetThumbnailSize() 设回 ThumbnailDensity.medium.size (200)
+        //   ⌘0 resetThumbnailSize() 设回 ThumbnailDensity.medium.size (175)
         //   不再需要 stored/live 分离 — toolbar slider 改 stored (持久化), Settings 入口已删
         let model = Self.isolatedModel()
         model.grid.thumbnailSize = 50
         model.grid.resetThumbnailSize()
-        #expect(model.grid.thumbnailSize == 200, "⌘0 应设回 ThumbnailDensity.medium.size (200)")
+        #expect(model.grid.thumbnailSize == 175, "⌘0 应设回 ThumbnailDensity.medium.size (175)")
     }
 
     @Test func zoomIn_doesNotPolluteStoredDefault() {

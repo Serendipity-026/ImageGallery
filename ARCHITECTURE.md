@@ -79,11 +79,11 @@ ImageGalleryApp
 
 | 档位 | pt |
 |---|---:|
-| minimum | 50 |
-| compact | 70 |
-| small | 110 |
-| medium（默认） | 200 |
-| large | 240 |
+| extraSmall | 110 |
+| small | 142 |
+| medium（默认） | 175 |
+| large | 207 |
+| extraLarge | 240 |
 
 用户缩放只在五档之间移动。`NativePhotoGridColumnPolicy` 用 nominal tier、可用宽度、间距和 inset 初次推导目标列数，再计算当前 effective cell width。侧边栏显示/隐藏和连续 resize 优先保留目标列数、调整 effective width；只在极窄窗口临时降低有效列数，不将其写回用户目标。
 

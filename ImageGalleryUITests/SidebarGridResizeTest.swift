@@ -16,10 +16,10 @@ final class SidebarGridResizeTest: BaseUITestCase {
 
         var photoCell = firstPhotoCell()
         XCTAssertTrue(photoCell.waitForExistence(timeout: 5))
-        // ThumbnailDensity is a three-step ladder (110 / 200 / 240pt), so ⌘-
-        // can only descend so far. Zoom out until the ladder stops yielding a
-        // smaller cell and treat that as the minimum preset instead of
-        // assuming a fixed number of steps.
+        // ThumbnailDensity is a five-step ladder (110 / 142 / 175 / 207 /
+        // 240pt), so ⌘- can only descend so far. Zoom out until the ladder
+        // stops yielding a smaller cell and treat that as the minimum preset
+        // instead of assuming a fixed number of steps.
         var zoomOutSteps = 0
         while zoomOutSteps < 4 {
             let previousWidth = photoCell.frame.width

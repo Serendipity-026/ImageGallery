@@ -13,13 +13,13 @@ struct ThumbnailSizingPolicyTests {
     @Test func exposesOneStableSizingContract() {
         #expect(ThumbnailSizingPolicy.minimum == 110)
         #expect(ThumbnailSizingPolicy.maximum == 240)
-        #expect(ThumbnailSizingPolicy.defaultSize == 200)
+        #expect(ThumbnailSizingPolicy.defaultSize == 175)
     }
 
     @Test func everyPresetIsUniqueOrderedAndWithinBounds() {
         let sizes = ThumbnailDensity.allCases.map(ThumbnailSizingPolicy.presetSize)
 
-        #expect(sizes == [110, 200, 240])
+        #expect(sizes == [110, 142, 175, 207, 240])
         #expect(Set(sizes).count == sizes.count)
         #expect(sizes.allSatisfy {
             $0 >= ThumbnailSizingPolicy.minimum && $0 <= ThumbnailSizingPolicy.maximum
@@ -32,15 +32,15 @@ struct ThumbnailSizingPolicyTests {
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(50)) == 110)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(70)) == 110)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(100)) == 110)
-        #expect(ThumbnailSizingPolicy.clamp(CGFloat(180)) == 200)
+        #expect(ThumbnailSizingPolicy.clamp(CGFloat(180)) == 175)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(240)) == 240)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(500)) == 240)
     }
 
     @Test func clampNormalizesNonFiniteValuesToDefault() {
-        #expect(ThumbnailSizingPolicy.clamp(CGFloat.nan) == 200)
-        #expect(ThumbnailSizingPolicy.clamp(CGFloat.infinity) == 200)
-        #expect(ThumbnailSizingPolicy.clamp(-CGFloat.infinity) == 200)
+        #expect(ThumbnailSizingPolicy.clamp(CGFloat.nan) == 175)
+        #expect(ThumbnailSizingPolicy.clamp(CGFloat.infinity) == 175)
+        #expect(ThumbnailSizingPolicy.clamp(-CGFloat.infinity) == 175)
     }
 
     @Test func settingsClampAndPersistDirectWrites() {

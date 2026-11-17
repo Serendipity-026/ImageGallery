@@ -280,6 +280,22 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
   `scripts/run-acceptance.sh`（该通道测试宿主正常）。`run-acceptance.sh` 结束时
   自动清理派生数据；单测总数 1019 → 1015 为删除 4 个过时 zoom 机制测试。
 
+### 3.14 2026-11-17 缩略图离散预设扩为 5 档
+
+- **用户拍板**：坚持离散预设，110–240pt 区间分 5 档（等差 32.5pt 取整）：
+  110 / 142 / 175 / 207 / 240。`ThumbnailDensity` 由 small/medium/large 三档扩为
+  extraSmall/small/medium/large/extraLarge 五档，`ThumbnailSizingPolicy.presetSizes`
+  同步；`defaultSize`（⌘0 重置）由 200 改为 medium = 175。
+- **图标与文案**：五档图标点阵 9→6→4→2→1（`square.grid.3x3` / `3x2` / `2x2` /
+  `rectangle.grid.1x2` / `square`），新增 `thumbnailDensityExtraSmall`/`ExtraLarge`
+  三语键（最小 / 最大）。
+- **迁移**：`SettingsMigrationPolicy.normalizedThumbnailSize` 继续走 clamp，老用户
+  200 自动吸附到 207（最近档），NaN / ±Infinity 回落 175。rawValue small/medium/large
+  保持不变，新增 extraSmall/extraLarge。
+- **测试同步**：`ThumbnailDensityTests` 3→5 档断言，`ThumbnailSizingPolicyTests` /
+  `SettingsMigrationPolicyTests` / `UserSettingsTests` / `ContentViewModelInitTests` /
+  `ContentViewModelSelectionTests` 数值同步；`ARCHITECTURE.md` §3.3 档位表校正为新五档。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

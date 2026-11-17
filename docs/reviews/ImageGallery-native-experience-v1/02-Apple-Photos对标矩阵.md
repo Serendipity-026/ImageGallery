@@ -19,7 +19,7 @@
 | Item ID 稳定 | 与内容加载状态分离、排序/过滤后对应正确资产 | ✅ | `PhotoFileIdentity` + 轻量刷新版本号（`NativePhotosCollectionGrid` 只在集合 revision 变化时重建 ID/map） |
 | 列数/间距/行高一致 | 窗口变化一致、无大面积重算 | ✅ | `NativePhotoGridFlowLayout` 固定 spacing/inset + `shouldInvalidateLayout(forBoundsChange:)` 仅宽度变化触发 |
 | Cell 复用与资源释放 | 复用机制、离屏释放高成本资源 | ✅ | `NativePhotoCollectionItem: NSCollectionViewItem`（原生复用） |
-| 缩略图尺寸滑块 | 连续调整、细粒度拖动 | ❌ | **已移除连续 Slider**，改为三档离散（`ThumbnailDensity.swift` 注释）；见 REQ-02 分歧 |
+| 缩略图尺寸滑块 | 连续调整、细粒度拖动 | ❌ | **已移除连续 Slider**，改为五档离散（`ThumbnailDensity.swift` 注释）；见 REQ-02 分歧 |
 | 调整尺寸保持锚点 | 不重置到顶部、保持视觉锚点 | ⏳ | 离散档位切换的重排锚点待实测 |
 | 改尺寸不丢选中/焦点/过滤/相册 | 状态保持 | ⏳ | `SelectionState` 独立建模，理论可保；实际切换档位的保持待实测 |
 | 缩略图质量/缓存键 | 按目标尺寸/显示缩放/颜色/方向 | ✅ | `ThumbnailRenderConfiguration` + 缓存键含目标像素尺寸 |
@@ -93,5 +93,5 @@
 | ID | 结论 | 建议 |
 |---|---|---|
 | REQ-01 侧边栏按钮联动 | ◐ 依赖系统布局，理论满足；「无闪跳/无硬编码」待录屏 | 运行时录屏确认 |
-| REQ-02 连续滑块 | ❌ 已被三档离散替代（有意移除） | **需用户拍板**：接受离散（更贴近 Photos），或恢复连续滑块 |
+| REQ-02 连续滑块 | ❌ 已被离散替代（有意移除）；2026-11-17 扩为 5 档 110/142/175/207/240 | ✅ 已拍板：接受离散（更贴近 Photos） |
 | REQ-03 单选/⌘/Shift/框选 | ◐ 核心机制已实现并有 UI 测试；边界语义待完整矩阵实测 | 补充选择矩阵实测 |

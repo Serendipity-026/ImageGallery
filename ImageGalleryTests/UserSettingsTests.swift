@@ -66,7 +66,7 @@ struct UserSettingsTests {
         #expect(settings.accentColorID == AccentColor.system.rawValue)
         #expect(settings.trashRetentionDays == TrashRetentionDays.defaultValue.rawValue)
         #expect(settings.appearanceMode == AppearanceMode.defaultValue.rawValue)
-        #expect(settings.thumbnailSize == 200.0)
+        #expect(settings.thumbnailSize == 175.0)
         #expect(settings.sidebarSelection == "all")
         #expect(settings.sortOption == SortOption.filenameAsc.rawValue)
         #expect(settings.sidebarColumnWidth == 220.0)
@@ -89,7 +89,7 @@ struct UserSettingsTests {
         #expect(settings.showSidebar == false, "showSidebar 应读 UserDefaults")
         #expect(settings.showDetail == true, "showDetail 应读 UserDefaults")
         #expect(settings.accentColorID == AccentColor.purple.rawValue, "accentColorID 应读 UserDefaults")
-        #expect(settings.thumbnailSize == 110.0, "历史 thumbnailSize 应迁移到最近的支持档位")
+        #expect(settings.thumbnailSize == 142.0, "历史 thumbnailSize 应迁移到最近的支持档位")
         #expect(settings.scrollAnchorPhotoID == "uuid-12345", "scrollAnchorPhotoID 应读 UserDefaults")
     }
 
@@ -163,7 +163,7 @@ struct UserSettingsTests {
         #expect(settings.accentColorID == AccentColor.system.rawValue)
         #expect(settings.trashRetentionDays == TrashRetentionDays.defaultValue.rawValue)
         #expect(settings.appearanceMode == AppearanceMode.defaultValue.rawValue)
-        #expect(settings.thumbnailSize == 200.0)
+        #expect(settings.thumbnailSize == 175.0)
         #expect(settings.sidebarSelection == "all")
         #expect(settings.sortOption == SortOption.filenameAsc.rawValue)
         #expect(settings.sidebarColumnWidth == 220.0)
@@ -190,7 +190,7 @@ struct UserSettingsTests {
 
         // 验证 reset() 内部赋值也走 didSet → UserDefaults 同步回滚
         #expect(Self.isolatedDefaults.string(forKey: "viewModeRaw") == ViewMode.grid.rawValue)
-        #expect(Self.isolatedDefaults.double(forKey: "thumbnailSize") == 200.0)
+        #expect(Self.isolatedDefaults.double(forKey: "thumbnailSize") == 175.0)
     }
 
     // MARK: - V6.39.0: 默认导入位置

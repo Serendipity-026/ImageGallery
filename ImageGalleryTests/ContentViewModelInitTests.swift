@@ -57,7 +57,7 @@ struct ContentViewModelInitTests {
         let model = Self.isolatedModel()  // 无参 → fallback UserSettings()
         // 不是 nil 也不是 default arg——是新 UserSettings 实例
         #expect(model.settings.viewModeRaw == ViewMode.grid.rawValue)
-        #expect(model.settings.thumbnailSize == 200.0)
+        #expect(model.settings.thumbnailSize == 175.0)
         #expect(model.settings.scrollAnchorPhotoID == nil)
     }
 
@@ -72,7 +72,7 @@ struct ContentViewModelInitTests {
         // model.settings 引用 === sharedSettings (同实例, 非拷贝)
         #expect(model.settings.viewModeRaw == ViewMode.list.rawValue,
                 "model.settings 应读 sharedSettings 写入的 viewModeRaw")
-        #expect(model.settings.thumbnailSize == 110.0,
+        #expect(model.settings.thumbnailSize == 142.0,
                 "model.settings 应读 sharedSettings 规范化后的 thumbnailSize")
     }
 

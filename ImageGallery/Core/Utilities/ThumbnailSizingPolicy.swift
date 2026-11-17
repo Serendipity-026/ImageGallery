@@ -13,13 +13,15 @@ nonisolated enum ThumbnailSizingPolicy {
     static let maximum: CGFloat = 240
 
     static let presetSizes: [ThumbnailDensity: CGFloat] = [
-        .small: 110,
-        .medium: 200,
-        .large: 240,
+        .extraSmall: 110,
+        .small: 142,
+        .medium: 175,
+        .large: 207,
+        .extraLarge: 240,
     ]
 
     static var defaultSize: CGFloat {
-        presetSizes[.medium] ?? 200
+        presetSizes[.medium] ?? 175
     }
 
     static func presetSize(for density: ThumbnailDensity) -> CGFloat {

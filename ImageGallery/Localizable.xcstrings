@@ -19295,6 +19295,54 @@
         }
       }
     },
+    "thumbnailDensityExtraLarge" : {
+      "comment" : "Copy.thumbnailDensityExtraLarge → 最大",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra Large"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大"
+          }
+        }
+      }
+    },
+    "thumbnailDensityExtraSmall" : {
+      "comment" : "Copy.thumbnailDensityExtraSmall → 最小",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra Small"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最小"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最小"
+          }
+        }
+      }
+    },
     "thumbnailDensityLarge" : {
       "comment" : "V6.37.1: Copy.thumbnailDensityLarge → 大",
       "extractionState" : "manual",
