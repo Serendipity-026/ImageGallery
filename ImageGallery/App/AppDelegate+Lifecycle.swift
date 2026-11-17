@@ -42,7 +42,9 @@ extension AppDelegate {
         }
 
         // Debug-only UI-test gesture bridge (see UITestMarqueeBridge.swift).
+        #if DEBUG
         UITestMarqueeBridge.installIfNeeded()
+        #endif
 
     }
 
@@ -72,7 +74,9 @@ extension AppDelegate {
             accessibilityObserverToken = nil
         }
 
+        #if DEBUG
         UITestMarqueeBridge.teardown()
+        #endif
 
         // UI-test storage is a validated UUID child of an app-owned directory.
         // The test runner cannot access this sandbox, so the target app cleans
