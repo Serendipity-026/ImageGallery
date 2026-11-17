@@ -22,8 +22,25 @@ final class QuickLookController: NSObject, QLPreviewPanelDataSource, QLPreviewPa
         super.init()
     }
 
+    /// 空格键的唯一入口：面板可见则关闭，否则在给定选中项上打开。
+    /// 三处空格路由（网格 / 列表 / 窗口级）都调用它，语义与 Finder 的
+    /// 「再按空格收起」一致。判定抽到 `QuickLookTogglePolicy` 以便单测。
+    func toggle(fileURLs: [URL], at index: Int) {
+        switch QuickLookTogglePolicy.action(
+            isPanelVisible: isVisible,
+            hasPreviewItems: !fileURLs.isEmpty
+        ) {
+        case .dismiss:
+            dismissIfVisible()
+        case .present:
+            present(fileURLs: fileURLs, at: index)
+        case .ignore:
+            break
+        }
+    }
+
     /// 展示 Quick Look。传入有序的照片文件 URL 与起始索引（0-based）。
-    /// 面板已可见时直接刷新内容，让空格键的再次触发不必先关闭再打开。
+    /// 面板已可见时直接刷新内容，让内容变更（如换选区）无需先关闭再打开。
     func present(fileURLs: [URL], at index: Int) {
         guard !fileURLs.isEmpty else { return }
         items = fileURLs.map(QuickLookItem.init(fileURL:))

@@ -58,8 +58,9 @@ extension ContentView {
                         ?? selection.selectedPhotoID
                         ?? selection.selectedIDs.first
                 )
-                guard !preview.fileURLs.isEmpty else { return }
-                QuickLookController.shared.present(
+                // Pass straight to toggle so Space also closes an already
+                // visible panel when the selection emptied during preview.
+                QuickLookController.shared.toggle(
                     fileURLs: preview.fileURLs,
                     at: preview.startIndex
                 )

@@ -147,10 +147,16 @@ struct PhotoListView: View {
         guard PhotoBrowsingActivationPolicy.shouldOpen(modifiers: keyPress.modifiers) else {
             return .ignored
         }
-        guard let id = selection.singleSelectedID,
-              let photo = photos.first(where: { $0.id == id })
-        else { return .ignored }
-        QuickLookController.shared.present(fileURLs: [photo.fileURL], at: 0)
+        let fileURLs: [URL]
+        if let id = selection.singleSelectedID,
+           let photo = photos.first(where: { $0.id == id }) {
+            fileURLs = [photo.fileURL]
+        } else {
+            fileURLs = []
+        }
+        // An empty list still reaches toggle: Space closes an already visible
+        // panel even if the selection was cleared during preview.
+        QuickLookController.shared.toggle(fileURLs: fileURLs, at: 0)
         return .handled
     }
 

@@ -38,7 +38,7 @@
 | 拖拽框选 | 跟手矩形、命中实时更新 | ✅ | 原生 marquee；UI 测试经 `UITestMarqueeBridge` 已验证命中计数 |
 | 边缘自动滚动 | 平滑、可控制 | ⏳ | 待实测 |
 | 方向键 | 视觉布局移动焦点 | ◐ | `NativePhotoCollectionView` 键盘转发；离屏/选中一致性待实测 |
-| Enter/Space/⌘A/Esc | 进入预览/全选/退出 | ✅ | `MainWindowFocusedActions` 统一路由；Space 在网格 / 列表 / 窗口级三层入口统一走 Quick Look（2026-11-17，共享 `QuickLookSelectionResolver`），Return/双击打开 viewer；⌘A/Esc 待完整矩阵实测 |
+| Enter/Space/⌘A/Esc | 进入预览/全选/退出 | ✅ | `MainWindowFocusedActions` 统一路由；Space 在网格 / 列表 / 窗口级三层入口统一走 Quick Look（2026-11-17，共享 `QuickLookSelectionResolver`），且已接成 toggle（可见→关闭，共享 `QuickLookTogglePolicy`）；Return/双击打开 viewer；⌘A/Esc 待完整矩阵实测 |
 
 **强制检查（选中/焦点/锚点/排序四者独立建模）**：✅ `SelectionState` 为独立 `nonisolated struct`
 （`Presentation/State/SelectionState.swift:30`），不依赖 cell 局部布尔。

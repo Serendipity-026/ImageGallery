@@ -690,8 +690,10 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 selectedIDs: Set(orderedSelected),
                 anchorID: anchorID
             )
-            guard !preview.fileURLs.isEmpty else { return }
-            QuickLookController.shared.present(
+            // Pass the resolved list straight to toggle: when the panel is
+            // already visible, Space must close it even if the selection was
+            // cleared while previewing (empty URLs → the policy still dismisses).
+            QuickLookController.shared.toggle(
                 fileURLs: preview.fileURLs,
                 at: preview.startIndex
             )

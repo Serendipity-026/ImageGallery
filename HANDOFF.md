@@ -375,6 +375,26 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
   View 复杂度）、`build-for-testing` SUCCEEDED、`git diff --check` clean。本机 runner
   仍秒退；弹性宽度在无 GUI 环境的实际观感需普通终端截图确认。
 
+### 3.19 2026-11-17 Quick Look 空格键接成 toggle
+
+- **发现的缺口**：3.16/3.17 把三处空格入口都接到 `present()`，面板已可见时再按空格
+  只会 `reloadData` + 保持在前面（`becomesKeyOnlyIfNeeded = true` 下面板未必是 key
+  window，空格事件仍到主窗口入口），不会关闭。`QuickLookController.dismissIfVisible()`
+  定义了却没有任何调用点——Finder 的空格是 toggle（再按收起），这里少了关的一半。
+- **纯策略**：新增 `QuickLookTogglePolicy.action(isPanelVisible:hasPreviewItems:)` →
+  `.present / .dismiss / .ignore`。关闭优先：面板可见时一律 dismiss，即使选中集在预览
+  期间被清空；不可见且有项才 present，否则 ignore（保留空选中空格无操作）。
+- **controller**：新增 `toggle(fileURLs:at:)` 走策略，`dismissIfVisible()` 从此真正被调用。
+  网格 / 窗口级 `onSpace` 去掉 `guard !empty`（否则空选中时空格到不了 toggle，关不掉面板），
+  把空数组直接交给策略；列表 `quickLookSelectedPhoto` 同理，无选中也走 toggle。
+- **不做的事**：未在关闭后手动恢复 first responder——`becomesKeyOnlyIfNeeded` 下 AppKit
+  关闭面板时会把 key window / 焦点交还主窗口，手动干预属本机无法验证的副作用。
+- **单测**：新增 `QuickLookTogglePolicyTests` 4 例（可见→关含空选中、不可见有项→开、
+  不可见无项→忽略、四态穷举）。
+- **验证**：契约 45 项 OK、静态分析 PASS、release-gate 11 项 PASS、
+  `build-for-testing` SUCCEEDED、`git diff --check` clean。本机 runner 仍秒退；
+  「空格弹→再按空格收起→焦点回网格」的完整时序需普通终端 UI 实测确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
