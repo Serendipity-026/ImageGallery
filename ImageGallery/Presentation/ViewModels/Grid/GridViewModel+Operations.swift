@@ -177,7 +177,6 @@ extension GridViewModel {
     /// ⌘+ 放大
     func zoomIn() {
         if let next = ThumbnailDensity.larger(than: thumbnailSize) {
-            nativeGridLayoutState.requestZoom(.in, targetWidth: next.size)
             settings.thumbnailSize = Double(next.size)
         }
     }
@@ -185,7 +184,6 @@ extension GridViewModel {
     /// ⌘- 缩小
     func zoomOut() {
         if let prev = ThumbnailDensity.smaller(than: thumbnailSize) {
-            nativeGridLayoutState.requestZoom(.out, targetWidth: prev.size)
             settings.thumbnailSize = Double(prev.size)
         }
     }

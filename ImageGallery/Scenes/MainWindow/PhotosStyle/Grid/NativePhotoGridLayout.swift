@@ -60,16 +60,6 @@ nonisolated struct NativePhotoGridColumnPolicy: Equatable, Sendable {
         columnCount = nil
     }
 
-    mutating func applyUserZoom(_ direction: NativePhotoGridZoomDirection) {
-        guard columnCount != nil else { return }
-        applyUserZoomColumnDelta(direction.columnDelta)
-    }
-
-    mutating func applyUserZoomColumnDelta(_ delta: Int) {
-        guard let columnCount else { return }
-        self.columnCount = max(1, columnCount + delta)
-    }
-
     mutating func resolve(
         availableWidth: CGFloat,
         preferredCellWidth: CGFloat,
@@ -113,37 +103,6 @@ nonisolated struct NativePhotoGridColumnPolicy: Equatable, Sendable {
 final class NativePhotoGridLayoutState {
     var columnCount: Int?
     var preferredCellWidth: CGFloat?
-    private var pendingZoomColumnDelta = 0
-    private var pendingZoomTargetWidth: CGFloat?
-
-    func requestZoom(_ direction: NativePhotoGridZoomDirection, targetWidth: CGFloat) {
-        pendingZoomColumnDelta += direction.columnDelta
-        pendingZoomTargetWidth = targetWidth
-    }
-
-    func consumeZoomColumnDelta(for targetWidth: CGFloat) -> Int? {
-        defer { discardPendingZoom() }
-        guard pendingZoomColumnDelta != 0,
-              pendingZoomTargetWidth == targetWidth else { return nil }
-        return pendingZoomColumnDelta
-    }
-
-    func discardPendingZoom() {
-        pendingZoomColumnDelta = 0
-        pendingZoomTargetWidth = nil
-    }
-}
-
-nonisolated enum NativePhotoGridZoomDirection: Sendable {
-    case `in`
-    case out
-
-    var columnDelta: Int {
-        switch self {
-        case .in: -1
-        case .out: 1
-        }
-    }
 }
 
 /// Geometry shared by the photo content, its selection ring and badges.
@@ -180,10 +139,6 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
     private var minimumCellWidth: CGFloat = ThumbnailSizingPolicy.minimum
     private var labelHeight: CGFloat = 0
     private var effectiveColumnCount: Int?
-    /// Set when a toolbar zoom step owns the column count for the next pass.
-    /// One preset step must move exactly one column, even when the retained
-    /// cells sit just outside the new preset's expansion budget.
-    private var userZoomOwnsColumnCount = false
     private var itemCount = 0
     private var preparedItemCount = 0
     private var preparedViewportSize = NSSize(width: 1, height: 1)
@@ -234,14 +189,13 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         self.sectionInset = sectionInset
         let userChangedThumbnailSize = layoutState?.preferredCellWidth.map { $0 != preferredCellWidth } ?? false
         if userChangedThumbnailSize {
-            if let zoomColumnDelta = layoutState?.consumeZoomColumnDelta(for: preferredCellWidth) {
-                policy.applyUserZoomColumnDelta(zoomColumnDelta)
-                layoutState?.columnCount = policy.columnCount
-                userZoomOwnsColumnCount = true
-            } else {
-                policy.reset()
-                layoutState?.columnCount = nil
-            }
+            // A thumbnail zoom step (toolbar ⌘± or a preset change) owns the
+            // thumbnail size; the column count is derived from the new
+            // preset's natural fit. This matches the direct-manipulation
+            // contract of native photo apps: zooming to a density always
+            // yields that density, never a preserved neighbor count.
+            policy.reset()
+            layoutState?.columnCount = nil
         } else if let restoredCount = layoutState?.columnCount,
                   policy.columnCount != restoredCount {
             policy = NativePhotoGridColumnPolicy(columnCount: restoredCount)
@@ -375,8 +329,6 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         // re-balance after a material expansion, keeping ordinary resize and
         // sidebar transitions visually calm.
         if let columnCount = policy.columnCount {
-            let zoomOwnsCount = userZoomOwnsColumnCount
-            userZoomOwnsColumnCount = false
             let fittedWidth = fittedCellWidth(
                 for: columnCount,
                 viewportWidth: viewportWidth,
@@ -388,13 +340,8 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
             // lower bound uses the resize-safe width calculated for the
             // supported sidebar range, so shrinking a previously very wide
             // window cannot leave a row of thumbnail-sized slivers.
-            //
-            // A zoom step owns the count for this pass: pressing one preset
-            // step should move one column, not jump to whatever the new
-            // preset resolves to naturally. Slivers still lose, because the
-            // lower bound remains in force.
             if fittedWidth < minimumCellWidth
-                || (!zoomOwnsCount && fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion) {
+                || fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion {
                 policy.reset()
                 layoutState?.columnCount = nil
             }

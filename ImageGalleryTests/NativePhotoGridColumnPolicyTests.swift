@@ -217,48 +217,6 @@ struct NativePhotoGridColumnPolicyTests {
         #expect(largerThumbnails?.columnCount == 4)
     }
 
-    @Test func explicitZoomAlwaysChangesAResolvedColumnCountByOne() {
-        var policy = NativePhotoGridColumnPolicy(columnCount: 4)
-
-        policy.applyUserZoom(.in)
-        #expect(policy.columnCount == 3)
-
-        policy.applyUserZoom(.out)
-        #expect(policy.columnCount == 4)
-
-        policy.applyUserZoom(.out)
-        #expect(policy.columnCount == 5)
-    }
-
-    @Test func zoomInStopsAtOneColumn() {
-        var policy = NativePhotoGridColumnPolicy(columnCount: 1)
-        policy.applyUserZoom(.in)
-        #expect(policy.columnCount == 1)
-    }
-
-    @MainActor
-    @Test func rapidZoomRequestsAccumulateBeforeTheNextLayoutPass() {
-        let state = NativePhotoGridLayoutState()
-        state.requestZoom(.out, targetWidth: 70)
-        state.requestZoom(.out, targetWidth: 50)
-
-        #expect(state.consumeZoomColumnDelta(for: 50) == 2)
-        #expect(state.consumeZoomColumnDelta(for: 50) == nil)
-    }
-
-    @MainActor
-    @Test func nonZoomSizeChangeDiscardsCoalescedZoomIntent() {
-        let state = NativePhotoGridLayoutState()
-        state.requestZoom(.in, targetWidth: 110)
-
-        #expect(state.consumeZoomColumnDelta(for: 70) == nil)
-
-        state.requestZoom(.in, targetWidth: 110)
-        state.discardPendingZoom()
-        state.requestZoom(.in, targetWidth: 110)
-        #expect(state.consumeZoomColumnDelta(for: 110) == -1)
-    }
-
     @Test func aspectFitGeometryTracksLandscapePhotoPixels() {
         let rect = NativePhotoContentGeometry.fittedRect(
             imageSize: CGSize(width: 400, height: 200),
@@ -438,22 +396,27 @@ struct NativePhotoGridColumnPolicyTests {
         #expect(recreatedLayout.itemSize.width > initialLayout.itemSize.width)
     }
     @MainActor
-    @Test func toolbarZoomChangesOneColumnAcrossEveryPresetStep() {
+    @Test func toolbarZoomResolvesToThePresetNaturalColumnCount() {
+        // ⌘± owns the thumbnail size; the column count is derived from the
+        // new preset's natural fit. Zooming must therefore land on the same
+        // layout a fresh window at that preset would choose, and zooming
+        // back must restore the original geometry exactly.
         let state = NativePhotoGridLayoutState()
         let layout = NativePhotoGridFlowLayout()
         layout.attach(state: state)
         layout.updateGridMetrics(
-            preferredCellWidth: 70,
-            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
+            preferredCellWidth: 200,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 200),
             labelHeight: 0,
             spacing: 8,
             sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
         )
         layout.updateItemSize(forViewportWidth: 1_000)
         let initialWidth = layout.itemSize.width
-        #expect(layout.resolvedColumnCount == 12)
+        #expect(layout.resolvedColumnCount == 4)
 
-        state.requestZoom(.in, targetWidth: 110)
+        // Zoom out one preset step (200 -> 110): the count must follow the
+        // new preset's natural fit for the viewport, not stay near 4.
         layout.updateGridMetrics(
             preferredCellWidth: 110,
             minimumCellWidth: emergencyMinimumCellWidth(for: 110),
@@ -463,34 +426,22 @@ struct NativePhotoGridColumnPolicyTests {
         )
         layout.updateItemSize(forViewportWidth: 1_000)
 
-        #expect(layout.resolvedColumnCount == 11)
-        #expect(layout.itemSize.width > initialWidth)
-
-        state.requestZoom(.out, targetWidth: 70)
-        layout.updateGridMetrics(
-            preferredCellWidth: 70,
-            minimumCellWidth: emergencyMinimumCellWidth(for: 70),
-            labelHeight: 0,
-            spacing: 8,
-            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
-        )
-        layout.updateItemSize(forViewportWidth: 1_000)
-
-        #expect(layout.resolvedColumnCount == 12)
-        #expect(layout.itemSize.width < initialWidth + 1)
-
-        state.requestZoom(.out, targetWidth: 50)
-        layout.updateGridMetrics(
-            preferredCellWidth: 50,
-            minimumCellWidth: emergencyMinimumCellWidth(for: 50),
-            labelHeight: 0,
-            spacing: 8,
-            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
-        )
-        layout.updateItemSize(forViewportWidth: 1_000)
-
-        #expect(layout.resolvedColumnCount == 13)
+        #expect(layout.resolvedColumnCount == 8)
         #expect(layout.itemSize.width < initialWidth)
+
+        // Zoom back in (110 -> 200): the original count and cell width
+        // return, proving zoom owns the size while columns stay derived.
+        layout.updateGridMetrics(
+            preferredCellWidth: 200,
+            minimumCellWidth: emergencyMinimumCellWidth(for: 200),
+            labelHeight: 0,
+            spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        )
+        layout.updateItemSize(forViewportWidth: 1_000)
+
+        #expect(layout.resolvedColumnCount == 4)
+        #expect(abs(layout.itemSize.width - initialWidth) < 0.5)
     }
 
     private func emergencyMinimumCellWidth(

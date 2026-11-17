@@ -42,7 +42,6 @@ extension GridViewModel {
     var thumbnailSize: CGFloat {
         get { ThumbnailSizingPolicy.clamp(CGFloat(settings.thumbnailSize)) }
         set {
-            nativeGridLayoutState.discardPendingZoom()
             settings.thumbnailSize = Double(ThumbnailSizingPolicy.clamp(newValue))
         }
     }
