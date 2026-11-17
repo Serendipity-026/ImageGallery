@@ -23,7 +23,7 @@ struct LibrarySettingsView: View {
 
     var body: some View {
         SettingsPane {
-            SettingsGroup(title: Copy.settingsGroupFileLocations) {
+            Section(Copy.settingsGroupFileLocations) {
                 SettingsRow(
                     title: Copy.settingsDataLocationTitle,
                     description: Copy.settingsDataLocationSubtitle,
@@ -79,13 +79,13 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            SettingsGroup(title: Copy.settingsGroupMaintenance) {
+            Section(Copy.settingsGroupMaintenance) {
                 LibraryBackupSettingsSection(
                     maintenance: maintenance
                 )
             }
 
-            SettingsGroup(title: Copy.settingsCategoryAdvancedDiagnostics) {
+            Section(Copy.settingsCategoryAdvancedDiagnostics) {
                 SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
 
                 if settings.showsAdvancedSettings {
@@ -96,8 +96,8 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            SettingsGroup(title: Copy.settingsCategoryRecovery) {
-                SettingsFooterActionRow(
+            Section(Copy.settingsCategoryRecovery) {
+                SettingsRow(
                     title: Copy.settingsResetLibraryLabel,
                     description: Copy.settingsResetLibraryDescription
                 ) {

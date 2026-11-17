@@ -4,37 +4,13 @@ import Testing
 
 @MainActor
 struct Phase6PresentationPolicyTests {
-    @Test func settingsUsesWideGroupedDesktopMetrics() {
+    @Test func settingsKeepsAStableUtilityWindowSize() {
+        // The window frame stays fixed across category switches; the Form
+        // inside scrolls its own content. Row metrics are now owned by AppKit.
         #expect(SettingsLayoutMetrics.minimumContentWidth == 680)
         #expect(SettingsLayoutMetrics.minimumContentHeight == 440)
         #expect(SettingsLayoutMetrics.contentWidth == 740)
         #expect(SettingsLayoutMetrics.contentHeight == 480)
-        #expect(SettingsLayoutMetrics.formWidth == 684)
-        #expect(SettingsLayoutMetrics.segmentedControlWidth == 276)
-        #expect(SettingsLayoutMetrics.sliderWidth == 220)
-        #expect(SettingsLayoutMetrics.textColumnWidth == 292)
-        #expect(SettingsLayoutMetrics.controlColumnWidth == 304)
-        #expect(SettingsLayoutMetrics.minimumTextColumnWidth == 200)
-        #expect(SettingsLayoutMetrics.minimumControlColumnWidth == 220)
-        #expect(SettingsLayoutMetrics.descriptionMaxWidth == 292)
-        #expect(SettingsLayoutMetrics.groupTitleLeadingPadding == 14)
-        #expect(SettingsLayoutMetrics.groupTitleLeadingPadding == SettingsLayoutMetrics.groupHorizontalPadding)
-        #expect(SettingsLayoutMetrics.paneTopPadding == 16)
-        #expect(SettingsLayoutMetrics.paneBottomPadding == 20)
-        #expect(SettingsLayoutMetrics.rowVerticalPadding == 8)
-        #expect(SettingsLayoutMetrics.groupSpacing == 20)
-        #expect(SettingsLayoutMetrics.groupTitleSpacing == 10)
-        #expect(SettingsLayoutMetrics.rowSpacing == 5)
-    }
-
-    @Test func settingsColumnsFitTheMinimumWindowWithoutClipping() {
-        let availableWidth = SettingsLayoutMetrics.minimumContentWidth
-            - SettingsLayoutMetrics.paneHorizontalPadding * 2
-            - SettingsLayoutMetrics.groupHorizontalPadding * 2
-        let minimumColumns = SettingsLayoutMetrics.minimumTextColumnWidth
-            + SettingsLayoutMetrics.labelToControlSpacing
-            + SettingsLayoutMetrics.minimumControlColumnWidth
-        #expect(availableWidth >= minimumColumns)
     }
 
     @Test func toolbarSearchCanCompressWithoutBecomingUnusable() {
@@ -152,7 +128,7 @@ struct Phase6PresentationPolicyTests {
     }
 
     @Test func thumbnailDensityMenuExposesEveryNamedPreset() {
-        #expect(ThumbnailDensity.allCases.count == 3)
+        #expect(ThumbnailDensity.allCases.count == 5)
         #expect(ThumbnailDensity.allCases.allSatisfy { !$0.label.isEmpty })
     }
 }

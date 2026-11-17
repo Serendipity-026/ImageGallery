@@ -296,6 +296,29 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
   `SettingsMigrationPolicyTests` / `UserSettingsTests` / `ContentViewModelInitTests` /
   `ContentViewModelSelectionTests` 数值同步；`ARCHITECTURE.md` §3.3 档位表校正为新五档。
 
+### 3.15 2026-11-17 设置页表单骨架换系统 Form + Section
+
+- **用户拍板**：专项审查 REQ-02 已定（坚持离散、5 档）；设置页原生感改造走
+  「换系统 Form + Section」路线，P1 三细节（header 字重对齐系统、去滑块常驻读数、
+  分段控件自适应宽）一并纳入。
+- **自绘骨架 → 系统 Form**：`SettingsPane` 改为 `Form { }.formStyle(.columns)`；
+  删除 `SettingsGroup` / `SettingsActionRow` / `SettingsFooterActionRow`，统一用
+  `Section(title)` + `SettingsRow`（基于 `LabeledContent`，label 左、control 右由
+  AppKit 对齐）。删除 17 个硬编码 pt 常量（formWidth / textColumnWidth /
+  controlColumnWidth / segmentedControlWidth / sliderWidth 等），
+  `SettingsLayoutMetrics` 只保留窗口尺寸 5 个 + toast 边距。
+- **删除死 token**：`Typography.settingsSectionTitle`（subheadline semibold）随
+  自绘 header 一并移除，Section header 交给系统样式（caption + secondary）。
+- **P1 细节**：`General` / `Thumbnail` 的 segmented Picker 去掉固定 276pt 宽；
+  缩略图 Slider 去掉常驻 `Text("Npt")` 读数，改 `.frame(width: 200)`。
+- **契约兼容**：新骨架继续用 Typography / Spacing token，`test_settings_views_use_
+  typography_tokens_only` 与 `test_settings_spacing_uses_design_tokens` 无需改动即
+  通过；仅重写 `Phase6PresentationPolicyTests` 中对已删常量的断言（2 测试 → 1）。
+- **验证**：契约测试 45 项 OK、静态分析 PASS、`build-for-testing` SUCCEEDED、
+  `git diff --check` clean。所有 accessibilityIdentifier 保留；`SettingsWindowIsolationTest`
+  只依赖窗口标识，不受 Form 结构影响。设置页真实视觉（LabeledContent 两栏对齐、
+  Section header 样式、Slider 宽度）需普通终端跑 UI 截图确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

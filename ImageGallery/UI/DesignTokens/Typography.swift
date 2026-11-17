@@ -70,9 +70,6 @@ enum Typography {
 
     // MARK: - Settings form
 
-    /// Native settings section heading: same optical size as a row label,
-    /// semibold for grouping. macOS System Settings uses 13pt semibold here.
-    static let settingsSectionTitle = Font.subheadline.weight(.semibold)
     /// Primary form label shared by settings rows and inspector fields.
     static let settingsRowTitle = Font.body
     /// Supporting explanation for a form row; kept one level below the label.

@@ -33,8 +33,8 @@ struct ThumbnailSettingsView: View {
                 viewerControls
             }
 
-            SettingsGroup(title: Copy.settingsCategoryRecovery) {
-                SettingsFooterActionRow(
+            Section(Copy.settingsCategoryRecovery) {
+                SettingsRow(
                     title: Copy.settingsResetViewingLabel,
                     description: Copy.settingsResetViewingDescription
                 ) {
@@ -50,7 +50,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var thumbnailControls: some View {
-        SettingsGroup(title: Copy.settingsGroupThumbnails) {
+        Section(Copy.settingsGroupThumbnails) {
             SettingsRow(
                 title: Copy.settingsThumbnailRowHeightTitle,
                 // The page-level notice already explains when grid-only
@@ -95,7 +95,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var displayControls: some View {
-        SettingsGroup(title: Copy.settingsGroupDisplay) {
+        Section(Copy.settingsGroupDisplay) {
             SettingsRow(
                 title: Copy.settingsThumbnailShowFilenameTitle,
                 description: Copy.settingsThumbnailShowFilenameSubtitle
@@ -125,7 +125,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var advancedControls: some View {
-        SettingsGroup(title: Copy.settingsCategoryAdvancedPerformance) {
+        Section(Copy.settingsCategoryAdvancedPerformance) {
             SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
 
             if settings.showsAdvancedSettings {
@@ -149,7 +149,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var viewerControls: some View {
-        SettingsGroup(title: String(localized: "viewerSettingsGroup", defaultValue: "大图查看")) {
+        Section(String(localized: "viewerSettingsGroup", defaultValue: "大图查看")) {
             SettingsRow(
                 title: String(localized: "viewerFilmstripVisibilityTitle", defaultValue: "默认显示胶片带"),
                 description: String(localized: "viewerFilmstripVisibilitySubtitle", defaultValue: "可在大图页按 T 随时显示或隐藏")
@@ -185,7 +185,6 @@ struct ThumbnailSettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: SettingsLayoutMetrics.segmentedControlWidth)
                 .accessibilityLabel(String(localized: "viewerFilmstripDensityTitle", defaultValue: "胶片带密度"))
                 .accessibilityIdentifier("settingsViewerFilmstripDensityPicker")
             }
@@ -203,17 +202,11 @@ struct ThumbnailSettingsView: View {
             title: title,
             description: description
         ) {
-            HStack(spacing: Spacing.sm) {
-                Slider(value: value, in: range, step: 1)
-                    .frame(width: SettingsLayoutMetrics.sliderWidth)
-                    .accessibilityLabel(title)
-                    .accessibilityValue("\(Int(value.wrappedValue))pt")
-                    .accessibilityIdentifier(accessibilityIdentifier)
-                Text("\(Int(value.wrappedValue))pt")
-                    .font(Typography.captionMono)
-                    .foregroundStyle(Surface.textSecondary)
-                    .frame(width: 42, alignment: .trailing)
-            }
+            Slider(value: value, in: range, step: 1)
+                .frame(width: 200)
+                .accessibilityLabel(title)
+                .accessibilityValue("\(Int(value.wrappedValue))pt")
+                .accessibilityIdentifier(accessibilityIdentifier)
         }
     }
 

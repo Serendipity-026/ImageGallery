@@ -13,7 +13,7 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         SettingsPane {
-            SettingsGroup(title: Copy.settingsGroupInterface) {
+            Section(Copy.settingsGroupInterface) {
                 SettingsRow(
                     title: Copy.settingsLanguageTitle,
                     description: Copy.settingsLanguageSubtitle,
@@ -41,13 +41,12 @@ struct GeneralSettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: SettingsLayoutMetrics.segmentedControlWidth)
                     .accessibilityLabel(Copy.settingsAppearanceLabel)
                     .accessibilityIdentifier("settingsAppearancePicker")
                 }
             }
 
-            SettingsGroup(title: Copy.settingsGroupDefaultBehavior) {
+            Section(Copy.settingsGroupDefaultBehavior) {
                 SettingsRow(
                     title: Copy.settingsThumbnailModeTitle,
                     description: Copy.settingsThumbnailModeSubtitle,
@@ -81,8 +80,8 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            SettingsGroup(title: Copy.settingsCategoryRecovery) {
-                SettingsFooterActionRow(
+            Section(Copy.settingsCategoryRecovery) {
+                SettingsRow(
                     title: Copy.settingsResetAllLabel,
                     description: Copy.settingsResetConfirmMessage
                 ) {

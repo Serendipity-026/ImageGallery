@@ -17,7 +17,7 @@ struct BrowserSettingsView: View {
 
     var body: some View {
         SettingsPane {
-            SettingsGroup(title: Copy.settingsGroupSafariIntegration) {
+            Section(Copy.settingsGroupSafariIntegration) {
                 SettingsRow(
                     title: Copy.settingsBrowserSafariTitle,
                     description: safariDescription
@@ -40,7 +40,7 @@ struct BrowserSettingsView: View {
                 )
             }
 
-            SettingsGroup(title: Copy.settingsGroupChromiumIntegration) {
+            Section(Copy.settingsGroupChromiumIntegration) {
                 SettingsRow(
                     title: Copy.settingsBrowserChromiumFolderTitle,
                     description: Copy.settingsBrowserChromiumFolderDescription
@@ -157,8 +157,6 @@ private struct BrowserExtensionNoticeRow: View {
             .font(Typography.settingsRowDescription)
             .foregroundStyle(notice.isWarning ? Color(nsColor: .systemOrange) : Surface.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
             .accessibilityIdentifier("settingsBrowserExtensionNotice")
     }
 }

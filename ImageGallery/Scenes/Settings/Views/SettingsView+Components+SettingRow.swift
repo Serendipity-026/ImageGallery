@@ -2,7 +2,7 @@
 //  SettingsView+Components+SettingRow.swift
 //  ImageGallery
 //
-//  Native macOS labeled setting row.
+//  Native macOS setting row built on LabeledContent inside a Form.
 //
 
 import SwiftUI
@@ -92,178 +92,56 @@ extension View {
     }
 }
 
+/// Native macOS settings pane: a system Form in the traditional two-column
+/// `.columns` style. The window surface stays flat — no card stack — while
+/// AppKit owns row metrics, separators, and section headers.
 struct SettingsPane<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: SettingsLayoutMetrics.groupSpacing) {
-                content()
-            }
-            // Grow with a resized window but keep the two-column axis aligned
-            // to a readable maximum instead of pinning a rigid 684pt frame.
-            .frame(maxWidth: SettingsLayoutMetrics.formWidth, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.horizontal, SettingsLayoutMetrics.paneHorizontalPadding)
-            .padding(.top, SettingsLayoutMetrics.paneTopPadding)
-            .padding(.bottom, SettingsLayoutMetrics.paneBottomPadding)
+        Form {
+            content()
         }
-        // When a category is longer than the shared content area, make the
-        // native content scroll affordance visible instead of clipping groups.
-        .scrollIndicators(.automatic)
-        .scrollBounceBehavior(.basedOnSize)
+        .formStyle(.columns)
         .accessibilityIdentifier("settingsContentScroll")
     }
 }
 
-struct SettingsGroup<Content: View>: View {
-    let title: String?
-    @ViewBuilder let content: () -> Content
-
-    init(
-        title: String? = nil,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.title = title
-        self.content = content
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: SettingsLayoutMetrics.groupTitleSpacing) {
-            if let title {
-                Text(title)
-                    .font(Typography.settingsSectionTitle)
-                    .foregroundStyle(Surface.textSecondary)
-                    .padding(.leading, SettingsLayoutMetrics.groupTitleLeadingPadding)
-                    // Mirror the semantics a native Form Section header gets
-                    // for free, so VoiceOver can navigate settings by group.
-                    .accessibilityAddTraits(.isHeader)
-            }
-
-            VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
-                content()
-            }
-            // Section titles and generous whitespace create the hierarchy.
-            // Keeping the content on the native window surface avoids both
-            // spreadsheet-like rules and a stack of heavy dark cards.
-        }
-    }
-}
-
+/// A two-column setting row: title (and optional description) on the left,
+/// control on the right. `LabeledContent` inside a Form keeps every row on the
+/// same system-computed label axis instead of hand-tuned pt widths.
 struct SettingsRow<Trailing: View>: View {
     let title: String
     let description: String?
-    let textColumnWidth: CGFloat
-    let controlColumnWidth: CGFloat
     @ViewBuilder let trailing: () -> Trailing
 
     init(
         title: String,
         description: String? = nil,
-        textColumnWidth: CGFloat = SettingsLayoutMetrics.textColumnWidth,
-        controlColumnWidth: CGFloat = SettingsLayoutMetrics.controlColumnWidth,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.title = title
         self.description = description
-        self.textColumnWidth = textColumnWidth
-        self.controlColumnWidth = controlColumnWidth
         self.trailing = trailing
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(Typography.settingsRowTitle)
-                    .foregroundStyle(Surface.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if let description {
-                    Text(description)
-                        .font(Typography.settingsRowDescription)
-                        .foregroundStyle(Surface.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
-                }
-            }
-            .frame(
-                minWidth: SettingsLayoutMetrics.minimumTextColumnWidth,
-                maxWidth: textColumnWidth,
-                alignment: .leading
-            )
-            .layoutPriority(1)
-
+        LabeledContent {
             HStack(spacing: Spacing.sm) {
                 trailing()
             }
-            .frame(
-                minWidth: SettingsLayoutMetrics.minimumControlColumnWidth,
-                maxWidth: controlColumnWidth,
-                alignment: .trailing
-            )
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(minHeight: SettingsLayoutMetrics.mainRowMinHeight)
-        .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
-        .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
-        .accessibilityElement(children: .contain)
-    }
-}
-
-/// Full-width operation row for actions that are not preference values.
-struct SettingsActionRow<Content: View>: View {
-    let title: String
-    let description: String?
-    @ViewBuilder let content: () -> Content
-
-    init(
-        title: String,
-        description: String? = nil,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.title = title
-        self.description = description
-        self.content = content
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
-            VStack(alignment: .leading, spacing: 3) {
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
                     .font(Typography.settingsRowTitle)
-                    .foregroundStyle(Surface.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-
                 if let description {
                     Text(description)
                         .font(Typography.settingsRowDescription)
                         .foregroundStyle(Surface.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: SettingsLayoutMetrics.descriptionMaxWidth, alignment: .leading)
                 }
             }
-            .frame(
-                minWidth: SettingsLayoutMetrics.minimumTextColumnWidth,
-                maxWidth: SettingsLayoutMetrics.textColumnWidth,
-                alignment: .leading
-            )
-            .layoutPriority(1)
-
-            HStack(spacing: Spacing.sm) {
-                content()
-            }
-            .frame(
-                minWidth: SettingsLayoutMetrics.minimumControlColumnWidth,
-                maxWidth: SettingsLayoutMetrics.controlColumnWidth,
-                alignment: .trailing
-            )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(minHeight: SettingsLayoutMetrics.mainRowMinHeight)
-        .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
-        .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
-        .accessibilityElement(children: .contain)
     }
 }
 
@@ -306,52 +184,6 @@ struct SettingsAvailabilityNotice: View {
         Label(message, systemImage: "info.circle")
             .font(Typography.settingsRowDescription)
             .foregroundStyle(Surface.textSecondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
             .accessibilityIdentifier(accessibilityIdentifier)
-    }
-}
-
-struct SettingsFooterActionRow<Content: View>: View {
-    let title: String?
-    let description: String?
-    @ViewBuilder let content: () -> Content
-
-    init(
-        title: String? = nil,
-        description: String? = nil,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.title = title
-        self.description = description
-        self.content = content
-    }
-
-    var body: some View {
-        VStack(spacing: SettingsLayoutMetrics.groupTitleSpacing) {
-            HStack(alignment: .center, spacing: SettingsLayoutMetrics.labelToControlSpacing) {
-                if let title {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title)
-                            .font(Typography.settingsRowTitle)
-                            .foregroundStyle(Surface.textPrimary)
-
-                        if let description {
-                            Text(description)
-                                .font(Typography.settingsRowDescription)
-                                .foregroundStyle(Surface.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .frame(maxWidth: SettingsLayoutMetrics.textColumnWidth, alignment: .leading)
-                }
-
-                Spacer()
-                content()
-            }
-        }
-        .padding(.horizontal, SettingsLayoutMetrics.groupHorizontalPadding)
-        .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
-        .accessibilityElement(children: .contain)
     }
 }

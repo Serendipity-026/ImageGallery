@@ -15,7 +15,7 @@ struct LibraryBackupSettingsSection: View {
     let maintenance: LibraryMaintenanceCoordinator
 
     var body: some View {
-        SettingsActionRow(
+        SettingsRow(
             title: Copy.settingsBackupTitle,
             description: Copy.settingsBackupSubtitle
         ) {
@@ -99,7 +99,7 @@ struct LibraryDiagnosticsSettingsSection: View {
     let maintenance: LibraryMaintenanceCoordinator
 
     var body: some View {
-        SettingsActionRow(
+        SettingsRow(
             title: Copy.settingsCategoryAdvancedSubtitle,
             description: Copy.settingsAdvancedOpenLogsSubtitle
         ) {

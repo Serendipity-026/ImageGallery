@@ -154,36 +154,12 @@ enum SettingsResetScope: Hashable {
 }
 
 nonisolated enum SettingsLayoutMetrics {
-    /// A focused utility-window width that keeps the shared form axis stable
-    /// across all three categories.
+    /// A focused utility-window size. The window frame stays fixed across
+    /// category switches; the Form inside scrolls its own content instead.
     static let contentWidth: CGFloat = 740
-    /// Fixed across categories so switching tabs never resizes or bounces the
-    /// settings window. Short forms no longer carry a large empty lower area;
-    /// longer forms scroll inside their content pane instead of being clipped.
     static let contentHeight: CGFloat = 480
     static let minimumContentWidth: CGFloat = 680
     static let minimumContentHeight: CGFloat = 440
-    static let formWidth: CGFloat = 684
-    static let paneHorizontalPadding: CGFloat = 28
-    static let paneTopPadding: CGFloat = 16
-    static let paneBottomPadding: CGFloat = 20
-    static let groupHorizontalPadding: CGFloat = 14
-    static let rowVerticalPadding: CGFloat = 8
-    static let groupTitleLeadingPadding: CGFloat = 14
-    static let textColumnWidth: CGFloat = 292
-    static let controlColumnWidth: CGFloat = 304
-    /// Lower bounds used when the window is resized to its minimum. Keeping
-    /// these explicit makes the two-column form testable without launching a
-    /// real settings window.
-    static let minimumTextColumnWidth: CGFloat = 200
-    static let minimumControlColumnWidth: CGFloat = 220
-    static let descriptionMaxWidth: CGFloat = 292
-    static let mainRowMinHeight: CGFloat = 28
-    static let groupSpacing: CGFloat = 20
-    static let groupTitleSpacing: CGFloat = 10
-    static let rowSpacing: CGFloat = 5
-    static let labelToControlSpacing: CGFloat = 20
-    static let segmentedControlWidth: CGFloat = 276
-    static let sliderWidth: CGFloat = 220
+    /// Inset for the transient reset-confirmation toast, kept above the Form.
     static let resetFeedbackBottomPadding: CGFloat = 14
 }
