@@ -138,7 +138,7 @@ flowchart LR
 | Phase 14 | Pending | 恢复可信基线后，依次收口桌面交互、工具栏、页面布局、Viewer/最近删除、Settings、性能与全量验收 |
 | 正式发布 | Blocked | 需要 Developer ID 与 Apple 公证凭据；本地发布链路已验证 |
 
-Phase 13 已由 **NP-1216 最终验收**正式关闭。2026-09-12 的增量复核发现当前工作区存在本地化、搜索正确性、布局合同和跨页面一致性缺口，因此 Phase 14 已设为当前升级阶段。NP-1401 已完成可信基线恢复，NP-1402 已完成交互合同统一，NP-1403 已完成工具栏与上下文动作收口，NP-1404 已完成浏览与整理页面布局统一，NP-1405 已完成 Viewer、Inspector 与最近删除收口，NP-1406 已完成 Settings 紧凑布局合同，NP-1407 已完成大图库性能与运行稳定性收口；当前唯一产品任务是 **NP-1408 辅助功能与三语言验收**，状态为 In Progress。详细合同见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](../audit/DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。NP-805 仍等待 Developer ID 与 Apple 公证凭据；NP-1204–NP-1205、NP-1207–NP-1209 继续按产品优先级暂缓。
+Phase 13 已由 **NP-1216 最终验收**正式关闭。2026-09-12 的增量复核发现当前工作区存在本地化、搜索正确性、布局合同和跨页面一致性缺口，因此 Phase 14 已设为当前升级阶段。NP-1401 已完成可信基线恢复，NP-1402 已完成交互合同统一，NP-1403 已完成工具栏与上下文动作收口，NP-1404 已完成浏览与整理页面布局统一，NP-1405 已完成 Viewer、Inspector 与最近删除收口，NP-1406 已完成 Settings 紧凑布局合同，NP-1407 已完成大图库性能与运行稳定性收口，NP-1409 的自动化 Gate 已全部闭环；NP-1408 辅助功能与三语言验收由用户决定取消（2026-11-17），Phase 14 随之关闭。当前唯一产品任务是 **NP-805 正式签名、公证与发布候选**，状态为 Blocked。详细合同见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](../audit/DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。NP-805 仍等待 Developer ID 与 Apple 公证凭据；NP-1204–NP-1205、NP-1207–NP-1209 继续按产品优先级暂缓。
 
 ## 9. 设计决策与验收方式
 
