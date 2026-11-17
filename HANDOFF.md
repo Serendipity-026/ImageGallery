@@ -1,6 +1,6 @@
 # ImageGallery 新会话交接
 
-> 更新日期：2026-11-15
+> 更新日期：2026-11-17
 > 适用位置：`/Users/iridescent/Desktop/软件设计/ImageGallery/ImageGallery`
 > 分支：`codex/worktree-consolidated-2026-07-20`
 > 基线提交：`888205f8 Archive Phase 13 audits and visual evidence`
@@ -248,6 +248,36 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 验证：27 项契约测试、静态分析、11 项发布门禁、bug-scan（仅 1 个既有 MED）、三语本地化
 审计、`git diff --check` 全 PASS；全量 `build-for-testing` exit 0、零错误零告警。
 本机 test runner 仍不可用，设置页视觉与三档 Picker 手感需普通终端 UI 确认。
+
+### 3.13 2026-11-17 验收闭环 + ⌘± 缩放改回自然列数
+
+- **验收闭环两次全绿**：`accept-20261117-110303`（基线收口，UI 57/57 首次全绿）与
+  `accept-20261117-115924`（缩放改造后，8/8 PASS）。单测 1015/1015（1 skip）、
+  UI 57/57、Release 构建与发布门禁全部通过。证据：
+  [`docs/evidence/acceptance-20261117.md`](docs/evidence/acceptance-20261117.md)、
+  [`docs/evidence/acceptance-20261117-zoom.md`](docs/evidence/acceptance-20261117-zoom.md)。
+- **框选/滑动修复**（`8bf2cc78`、`2170e048`、`9d139e90`）：
+  - 网格指针选择加固 + 删除键转发到 SwiftUI（`deleteBackward:` 转发、
+    `acceptsFirstMouse`、label `hitTest -> nil`）。
+  - 一次触控板滑动手势合并为一次翻页（`PhotoDetailViewModel.consumeSwipe`
+    + 350ms 冷却），修复连续滑动跳图。
+  - 新增 Debug-only `UITestMarqueeBridge`：DistributedNotificationCenter 接收
+    归一化坐标 → app 进程内 `NSEvent` 合成 → `NSApp.sendEvent` 走真实响应链。
+    背景：XCUITest `press(thenDragTo:)` 在 macOS 26 因 AX frame 重解析死局零投递，
+    runner 自发 CGEvent 无注入权限。调用点必须与类型同步包 `#if DEBUG`
+    （Release 编译曾因此失败，`05fb1a3a` 修复）。
+- **⌘± 缩放契约改回自然列数**（`f9474741`）：zoom 只拥有缩略图尺寸，列数由
+  preset 自然派生（对齐 Apple 直接操纵模型）。删除 `userZoomOwnsColumnCount` 及
+  整套 pending-zoom 合并机制（requestZoom/consumeZoomColumnDelta/discardPendingZoom/
+  NativePhotoGridZoomDirection/applyUserZoom*），zoom 时 `policy.reset()` 自然解析。
+  修复两个真实缺口：⌘- 到底永远到不了 110pt preset 的自然最大密度；工具栏缩放与
+  设置面板同档布局不一致。sidebar/窗口 resize 的列数稳定契约与 sliver 下限不变；
+  `SidebarGridResizeTest` 零改动兼容。契约测试改写为
+  `toolbarZoomResolvesToThePresetNaturalColumnCount`（200→110→200，列数 4→8→4）。
+- **本机 runner 限制确认**：普通终端直跑 `xcodebuild test` 测试宿主秒退
+  （exited with code 0 before establishing connection）；验证一律走
+  `scripts/run-acceptance.sh`（该通道测试宿主正常）。`run-acceptance.sh` 结束时
+  自动清理派生数据；单测总数 1019 → 1015 为删除 4 个过时 zoom 机制测试。
 
 ## 4. Git 收口与工作区安全状态
 
