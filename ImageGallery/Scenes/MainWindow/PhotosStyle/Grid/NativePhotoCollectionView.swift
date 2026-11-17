@@ -39,6 +39,9 @@ final class NativePhotoCollectionView: NSCollectionView {
     /// responder on click, so AppKit resolves `deleteBackward:` inside this
     /// view and the command never travels far enough to reach SwiftUI.
     var onDeleteKey: (() -> Bool)?
+    /// Lets the coordinator hold off SwiftUI selection snapshots until the
+    /// pointer is released and the final rectangle has been published.
+    var onMarqueeStateChanged: ((Bool) -> Void)?
     private var pendingPointerSelectionIndexPath: IndexPath?
     private var pointerSelectionAnchorIndexPath: IndexPath?
     /// Where the current press began, regardless of whether it landed on an
@@ -49,9 +52,14 @@ final class NativePhotoCollectionView: NSCollectionView {
     /// a thumbnail, without ever starting a system drag of the photo.
     private var pendingDragStartPoint: NSPoint?
     private var marqueeStartPoint: NSPoint?
+    /// True while the pointer owns the selection through a marquee rectangle.
+    /// The coordinator must not apply its SwiftUI selection snapshot now, or
+    /// the live rectangle would be erased on the next update pass.
+    var isTrackingMarquee: Bool { marqueeStartPoint != nil }
     private var marqueeSelectionAtStart: Set<IndexPath> = []
     private var marqueeExtendsSelection = false
     private var marqueeRect: NSRect?
+    private var marqueeDragEvents = 0
     private lazy var marqueeOverlayView: NativePhotoMarqueeOverlayView = {
         let overlay = NativePhotoMarqueeOverlayView(frame: .zero)
         overlay.isHidden = true
@@ -94,6 +102,13 @@ final class NativePhotoCollectionView: NSCollectionView {
             return
         }
         NSMenu.popUpContextMenu(menu, with: event, for: self)
+    }
+
+    /// Finder and Photos select the clicked photo even when the window is not
+    /// key yet. Without this, the first click on an inactive window is spent
+    /// on activation and the selection command is silently dropped.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -159,10 +174,18 @@ final class NativePhotoCollectionView: NSCollectionView {
 
     override func mouseUp(with event: NSEvent) {
         defer { pendingDragStartPoint = nil }
-        guard marqueeStartPoint != nil else {
+        guard let marqueeStartPoint else {
             super.mouseUp(with: event)
             return
         }
+        // Resolve the rectangle from the release position as well. A very fast
+        // drag — and any synthesized one — can deliver the release without a
+        // usable sequence of intermediate drags, and the final rectangle is
+        // the one the user is actually asking for.
+        updateMarquee(
+            from: marqueeStartPoint,
+            to: convert(event.locationInWindow, from: nil)
+        )
         let preferredIndexPath = selectionIndexPaths.max { $0.item < $1.item }
         pointerSelectionAnchorIndexPath = preferredIndexPath
         onSelectionCommitted?(preferredIndexPath)
@@ -174,6 +197,8 @@ final class NativePhotoCollectionView: NSCollectionView {
             addSubview(marqueeOverlayView, positioned: .above, relativeTo: nil)
         }
         marqueeStartPoint = point
+        marqueeDragEvents = 0
+        onMarqueeStateChanged?(true)
         marqueeSelectionAtStart = selectionIndexPaths
         marqueeExtendsSelection = event.modifierFlags.contains(.command)
         marqueeRect = NSRect(origin: point, size: .zero)
@@ -193,6 +218,7 @@ final class NativePhotoCollectionView: NSCollectionView {
             height: abs(current.y - start.y)
         )
         marqueeRect = rect
+        marqueeDragEvents += 1
         if previousRect != rect {
             marqueeOverlayView.frame = rect
             marqueeOverlayView.isHidden = rect.width < 1 || rect.height < 1
@@ -216,6 +242,7 @@ final class NativePhotoCollectionView: NSCollectionView {
     }
 
     private func endMarquee() {
+        onMarqueeStateChanged?(false)
         marqueeOverlayView.isHidden = true
         marqueeOverlayView.frame = .zero
         marqueeStartPoint = nil
@@ -269,6 +296,15 @@ final class NativePhotoCollectionView: NSCollectionView {
         // their selection callbacks still refresh the focus ring through the
         // collection view delegate.
         super.keyDown(with: event)
+    }
+
+    /// ⌫ and the menu's Delete command converge on `deleteBackward:` through
+    /// `interpretKeyEvents`, which resolves the receiver along the responder
+    /// chain. That makes this a steadier entry than `keyDown`, which only fires
+    /// when this view happens to hold first responder.
+    override func deleteBackward(_ sender: Any?) {
+        if onDeleteKey?() == true { return }
+        super.deleteBackward(sender)
     }
 
     override func resignFirstResponder() -> Bool {

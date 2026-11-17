@@ -30,9 +30,13 @@ nonisolated enum NativePhotoGridDeleteKeyPolicy {
     static let deleteKeyCodes: Set<UInt16> = [51, 117]
 
     static func shouldDelete(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
-        let meaningful = modifiers.intersection(.deviceIndependentFlagsMask)
-            .subtracting([.numericPad, .function])
-        return meaningful.isEmpty && deleteKeyCodes.contains(keyCode)
+        guard deleteKeyCodes.contains(keyCode) else { return false }
+        // Only chords that belong to a menu or a system command opt out.
+        // Shift-Delete is still a delete in Finder, and synthesized events
+        // routinely arrive carrying `.function`, `.numericPad`, or `.capsLock`,
+        // so requiring an empty modifier set would drop real key presses.
+        let reserved: NSEvent.ModifierFlags = [.command, .control, .option]
+        return modifiers.intersection(reserved).isEmpty
     }
 }
 

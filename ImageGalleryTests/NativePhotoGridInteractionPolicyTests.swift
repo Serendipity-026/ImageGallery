@@ -369,7 +369,13 @@ struct NativePhotoGridInteractionPolicyTests {
         // Every other chord stays on the normal responder path.
         #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 51, modifiers: [.command]))
         #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 51, modifiers: [.option]))
+        #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 51, modifiers: [.control]))
         #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 36, modifiers: []))
         #expect(!NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 49, modifiers: []))
+        // Shift-Delete still deletes, and synthesized events routinely carry
+        // caps lock or the function bit, so neither may disqualify the key.
+        #expect(NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 51, modifiers: [.shift]))
+        #expect(NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 51, modifiers: [.capsLock]))
+        #expect(NativePhotoGridDeleteKeyPolicy.shouldDelete(keyCode: 117, modifiers: [.numericPad]))
     }
 }

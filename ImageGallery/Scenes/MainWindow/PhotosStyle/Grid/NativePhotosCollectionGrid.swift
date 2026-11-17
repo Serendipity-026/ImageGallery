@@ -109,6 +109,10 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         private var lastScrolledAnchorID: UUID?
         private var lastReportedScrollAnchorID: UUID?
         private var isSynchronizingSelection = false
+        /// A marquee publishes a transient empty selection on press and a final
+        /// one on release. SwiftUI can deliver the transient update *after* the
+        /// release, so snapshot synchronization must stay paused for one turn.
+        private var isMarqueeSettling = false
         private var onSelectionChange: ((SelectionState) -> Void)?
         private var onKeyboardFocusChange: ((UUID?) -> Void)?
         private var onScrollAnchorChange: ((UUID?) -> Void)?
@@ -168,6 +172,9 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 }
                 collectionView.onDeleteKey = { [weak self] in
                     self?.handleDeleteKey() ?? false
+                }
+                collectionView.onMarqueeStateChanged = { [weak self] isActive in
+                    self?.handleMarqueeStateChange(isActive: isActive)
                 }
             }
 
@@ -602,8 +609,28 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             }
         }
 
+        private func handleMarqueeStateChange(isActive: Bool) {
+            if isActive {
+                isMarqueeSettling = true
+                return
+            }
+            // The final selection is published before `endMarquee`. Let any
+            // in-flight SwiftUI update from the transient empty selection pass
+            // by, then resume normal synchronization on the next turn.
+            DispatchQueue.main.async { [weak self] in
+                self?.isMarqueeSettling = false
+            }
+        }
+
         private func synchronizeSelection() {
             guard let collectionView else { return }
+            // While the pointer is down the marquee owns the selection. This
+            // snapshot still describes the pre-drag state, so applying it now
+            // would clear the rectangle the user is drawing.
+            if (collectionView as? NativePhotoCollectionView)?.isTrackingMarquee == true
+                || isMarqueeSettling {
+                return
+            }
             let indexPaths = Set(indices(for: selectedIDs).map { IndexPath(item: $0, section: 0) })
             if collectionView.selectionIndexPaths != indexPaths {
                 isSynchronizingSelection = true
@@ -654,8 +681,13 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         /// Consumes ⌫ only when there is something to delete. Returning false
         /// leaves the key on AppKit's normal responder path so an empty grid
         /// never swallows a system beep or a host shortcut.
+        /// Forwards unconditionally. `GridViewModel.handleDelete()` already
+        /// decides whether there is anything to delete using the SwiftUI-owned
+        /// selection, which is the single source of truth; `selectedIDs` here is
+        /// a cache filled on the previous `update(from:)`, so testing it first
+        /// dropped key presses whenever the two were one pass out of step.
         private func handleDeleteKey() -> Bool {
-            guard !selectedIDs.isEmpty, let onDeleteCommand else { return false }
+            guard let onDeleteCommand else { return false }
             onDeleteCommand()
             return true
         }

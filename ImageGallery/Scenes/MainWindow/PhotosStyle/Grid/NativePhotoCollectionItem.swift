@@ -18,7 +18,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
 
     private let thumbnailCanvasView = NativePhotoThumbnailCanvasView()
     private let thumbnailView = NSImageView()
-    private let filenameLabel = NSTextField(labelWithString: "")
+    private let filenameLabel = NativePhotoCellLabel(labelWithString: "")
     private let badgeLabel = NSTextField(labelWithString: "")
     private let focusRingView = NativePhotoStateOverlayView()
     private var imageTask: Task<Void, Never>?

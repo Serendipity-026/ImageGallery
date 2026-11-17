@@ -93,6 +93,43 @@ class NativePhotoContextMenuHostingView: NSView {
         menuProvider?()
     }
 
+    /// Finder and Photos act on the first click even while the window is still
+    /// inactive. Without this, AppKit spends that click on activation and never
+    /// delivers `mouseDown`, so the selection command is silently dropped and
+    /// the following ⌫ has nothing to delete.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    // AppKit delivers the whole press–drag–release sequence to the view that
+    // was hit, and a cell is built from plain display views. Forwarding all
+    // three keeps the collection view the single owner of selection, click and
+    // marquee state instead of leaving a click on a thumbnail inert and a drag
+    // from a thumbnail unable to upgrade into a marquee.
+    override func mouseDown(with event: NSEvent) {
+        guard let collectionView = nearestPhotoCollectionView else {
+            super.mouseDown(with: event)
+            return
+        }
+        collectionView.mouseDown(with: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let collectionView = nearestPhotoCollectionView else {
+            super.mouseDragged(with: event)
+            return
+        }
+        collectionView.mouseDragged(with: event)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard let collectionView = nearestPhotoCollectionView else {
+            super.mouseUp(with: event)
+            return
+        }
+        collectionView.mouseUp(with: event)
+    }
+
     override func rightMouseDown(with event: NSEvent) {
         if let collectionView = nearestPhotoCollectionView {
             // Let the collection view own selection changes before presenting
@@ -179,5 +216,13 @@ final class NativePhotoThumbnailCanvasView: NativePhotoContextMenuHostingView {
 @MainActor
 final class NativePhotoStateOverlayView: NSView {
     override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// The filename under a thumbnail is display-only. Left clicks have to reach
+/// the collection view (selection, marquee, click-to-activate) instead of being
+/// swallowed by an `NSTextField` that has nothing to do with them.
+@MainActor
+final class NativePhotoCellLabel: NSTextField {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
