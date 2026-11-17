@@ -15657,19 +15657,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Three thumbnail sizes, 110–240 pt"
+            "value" : "Five thumbnail sizes, 110–240 pt"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "三档缩略图大小，范围 110–240 pt"
+            "value" : "五档缩略图大小，范围 110–240 pt"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "三檔縮略圖大小，範圍 110–240 pt"
+            "value" : "五檔縮略圖大小，範圍 110–240 pt"
           }
         }
       }

@@ -50,7 +50,7 @@ private struct SettingsPrimaryActionModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .controlSize(.regular)
             .tint(.accentColor)
     }
 }
@@ -65,7 +65,7 @@ private struct SettingsSecondaryActionModifier: ViewModifier {
             // label color: tinting a bordered button .secondary grays out its
             // text, which reads disabled and breaks the native control look.
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .controlSize(.regular)
     }
 }
 
@@ -92,9 +92,18 @@ extension View {
     }
 }
 
-/// Native macOS settings pane: a system Form in the traditional two-column
-/// `.columns` style. The window surface stays flat — no card stack — while
-/// AppKit owns row metrics, separators, and section headers.
+/// Native macOS settings pane.
+///
+/// `.grouped` is the layout macOS 13+ Settings uses: section headers sit on the
+/// content axis, each section is a rounded card, and every row keeps the label
+/// on the leading edge with its control in the trailing column. It also gives
+/// AppKit ownership of row metrics, separators, and card insets, which keeps the
+/// page stable at any window width.
+///
+/// `.columns` was tried first and rejected: its label column width is derived
+/// from the widest label in the form, so one long description widened the whole
+/// column, pushed the control column toward the middle of the window, and left
+/// the right half empty — and long labels broke the right-aligned label axis.
 struct SettingsPane<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
@@ -102,7 +111,7 @@ struct SettingsPane<Content: View>: View {
         Form {
             content()
         }
-        .formStyle(.columns)
+        .formStyle(.grouped)
         .accessibilityIdentifier("settingsContentScroll")
     }
 }

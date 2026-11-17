@@ -15,8 +15,7 @@ extension Copy {
     static let settingsTitle = String(localized: "settingsTitle", defaultValue: "设置")
     static let settingsCategoryViewing = String(localized: "settingsCategoryViewing", defaultValue: "查看")
     static let settingsCategoryViewingSubtitle = String(localized: "settingsCategoryViewingSubtitle", defaultValue: "缩略图、网格密度与显示偏好")
-    static let settingsCategoryAdvancedPerformance = String(localized: "settingsCategoryAdvancedPerformance", defaultValue: "高级性能")
-    static let settingsCategoryAdvancedDiagnostics = String(localized: "settingsCategoryAdvancedDiagnostics", defaultValue: "高级诊断")
+    static let settingsCategoryAdvanced = String(localized: "settingsCategoryAdvanced", defaultValue: "高级")
     static let settingsCategoryRecovery = String(localized: "settingsCategoryRecovery", defaultValue: "恢复设置")
     static let settingsCategoryAdvancedSubtitle = String(localized: "settingsCategoryAdvancedSubtitle", defaultValue: "日志与诊断工具")
     static let settingsGroupInterface = String(localized: "settingsGroupInterface", defaultValue: "日常偏好")
@@ -31,7 +30,7 @@ extension Copy {
     static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "在网格与列表之间切换；更改会立即反映在主窗口")
     static let settingsGridOnlyNote = String(localized: "settingsGridOnlyNote", defaultValue: "以下缩略图选项仅在网格显示方式下生效")
     static let settingsThumbnailRowHeightTitle = String(localized: "settingsThumbnailRowHeightTitle", defaultValue: "默认缩略图大小")
-    static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "三档缩略图大小，范围 110–240 pt")
+    static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "五档缩略图大小，范围 110–240 pt")
     static let settingsThumbnailSpacingTitle = String(localized: "settingsThumbnailSpacingTitle", defaultValue: "图片间距")
     static let settingsThumbnailSpacingSubtitle = String(localized: "settingsThumbnailSpacingSubtitle", defaultValue: "缩略图之间的间距，范围 2–16 pt")
     static let settingsThumbnailCornerRadiusTitle = String(localized: "settingsThumbnailCornerRadiusTitle", defaultValue: "照片圆角")
@@ -49,6 +48,15 @@ extension Copy {
     static let settingsThumbnailCacheQualityLow = String(localized: "settingsThumbnailCacheQualityLow", defaultValue: "低")
     static let settingsThumbnailCacheQualityMedium = String(localized: "settingsThumbnailCacheQualityMedium", defaultValue: "中")
     static let settingsThumbnailCacheQualityHigh = String(localized: "settingsThumbnailCacheQualityHigh", defaultValue: "高")
+
+    // MARK: - 大图查看设置项
+    static let settingsViewerSettingsGroup = String(localized: "viewerSettingsGroup", defaultValue: "大图查看")
+    static let settingsViewerFilmstripVisibilityTitle = String(localized: "viewerFilmstripVisibilityTitle", defaultValue: "默认显示胶片带")
+    static let settingsViewerFilmstripVisibilitySubtitle = String(localized: "viewerFilmstripVisibilitySubtitle", defaultValue: "可在大图页按 T 随时显示或隐藏")
+    static let settingsViewerStartsFocusedTitle = String(localized: "viewerStartsFocusedTitle", defaultValue: "进入大图时隐藏侧栏")
+    static let settingsViewerStartsFocusedSubtitle = String(localized: "viewerStartsFocusedSubtitle", defaultValue: "优先留出照片画布；仍可通过窗口左上角的侧栏按钮随时显示导航")
+    static let settingsViewerFilmstripDensityTitle = String(localized: "viewerFilmstripDensityTitle", defaultValue: "胶片带密度")
+    static let settingsViewerFilmstripDensitySubtitle = String(localized: "viewerFilmstripDensitySubtitle", defaultValue: "按住 Shift 可临时切换到舒展显示")
 
     // MARK: - 导入设置项
     static let settingsImportReadEXIFTitle = String(localized: "settingsImportReadEXIFTitle", defaultValue: "读取 EXIF")

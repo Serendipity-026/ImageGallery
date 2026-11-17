@@ -13,25 +13,10 @@ struct ThumbnailSettingsView: View {
 
     var body: some View {
         SettingsPane {
-            if !isGridMode {
-                // Keep the currently useful viewer preferences at the top of
-                // this category. A disabled grid form should not dominate the
-                // first screen simply because it appears earlier in the file.
-                viewerControls
-                SettingsAvailabilityNotice(
-                    Copy.settingsGridOnlyNote,
-                    accessibilityIdentifier: "settingsGridOnlyNotice"
-                )
-                thumbnailControls
-                displayControls
-                advancedControls
-            } else {
-                thumbnailControls
-
-                displayControls
-                advancedControls
-                viewerControls
-            }
+            thumbnailControls
+            displayControls
+            advancedControls
+            viewerControls
 
             Section(Copy.settingsCategoryRecovery) {
                 SettingsRow(
@@ -50,7 +35,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var thumbnailControls: some View {
-        Section(Copy.settingsGroupThumbnails) {
+        Section {
             SettingsRow(
                 title: Copy.settingsThumbnailRowHeightTitle,
                 // The page-level notice already explains when grid-only
@@ -86,6 +71,15 @@ struct ThumbnailSettingsView: View {
                 range: 0...16,
                 accessibilityIdentifier: "settingsThumbnailCornerRadiusSlider"
             )
+        } header: {
+            Text(Copy.settingsGroupThumbnails)
+        } footer: {
+            if !isGridMode {
+                SettingsAvailabilityNotice(
+                    Copy.settingsGridOnlyNote,
+                    accessibilityIdentifier: "settingsGridOnlyNotice"
+                )
+            }
         }
         // These preferences are inert while the library is displayed as a
         // list, but they remain useful to configure in advance. Disabling
@@ -125,7 +119,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var advancedControls: some View {
-        Section(Copy.settingsCategoryAdvancedPerformance) {
+        Section(Copy.settingsCategoryAdvanced) {
             SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
 
             if settings.showsAdvancedSettings {
@@ -149,34 +143,34 @@ struct ThumbnailSettingsView: View {
     }
 
     private var viewerControls: some View {
-        Section(String(localized: "viewerSettingsGroup", defaultValue: "大图查看")) {
+        Section(Copy.settingsViewerSettingsGroup) {
             SettingsRow(
-                title: String(localized: "viewerFilmstripVisibilityTitle", defaultValue: "默认显示胶片带"),
-                description: String(localized: "viewerFilmstripVisibilitySubtitle", defaultValue: "可在大图页按 T 随时显示或隐藏")
+                title: Copy.settingsViewerFilmstripVisibilityTitle,
+                description: Copy.settingsViewerFilmstripVisibilitySubtitle
             ) {
                 Toggle("", isOn: $settings.viewerFilmstripVisible)
                     .toggleStyle(.switch)
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(String(localized: "viewerFilmstripVisibilityTitle", defaultValue: "默认显示胶片带"))
+                    .accessibilityLabel(Copy.settingsViewerFilmstripVisibilityTitle)
                     .accessibilityIdentifier("settingsViewerFilmstripVisibleToggle")
             }
 
             SettingsRow(
-                title: String(localized: "viewerStartsFocusedTitle", defaultValue: "进入大图时隐藏侧栏"),
-                description: String(localized: "viewerStartsFocusedSubtitle", defaultValue: "优先留出照片画布；仍可通过窗口左上角的侧栏按钮随时显示导航")
+                title: Copy.settingsViewerStartsFocusedTitle,
+                description: Copy.settingsViewerStartsFocusedSubtitle
             ) {
                 Toggle("", isOn: $settings.viewerStartsFocused)
                     .toggleStyle(.switch)
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(String(localized: "viewerStartsFocusedTitle", defaultValue: "进入大图时隐藏侧栏"))
+                    .accessibilityLabel(Copy.settingsViewerStartsFocusedTitle)
                     .accessibilityIdentifier("settingsViewerStartsFocusedToggle")
             }
 
             SettingsRow(
-                title: String(localized: "viewerFilmstripDensityTitle", defaultValue: "胶片带密度"),
-                description: String(localized: "viewerFilmstripDensitySubtitle", defaultValue: "按住 Shift 可临时切换到舒展显示")
+                title: Copy.settingsViewerFilmstripDensityTitle,
+                description: Copy.settingsViewerFilmstripDensitySubtitle
             ) {
                 Picker("", selection: $settings.viewerFilmstripDensity) {
                     ForEach(FilmstripDensity.allCases) { density in
@@ -185,7 +179,7 @@ struct ThumbnailSettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .accessibilityLabel(String(localized: "viewerFilmstripDensityTitle", defaultValue: "胶片带密度"))
+                .accessibilityLabel(Copy.settingsViewerFilmstripDensityTitle)
                 .accessibilityIdentifier("settingsViewerFilmstripDensityPicker")
             }
         }

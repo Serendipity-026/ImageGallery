@@ -50,7 +50,7 @@ struct LibrarySettingsView: View {
                     description: Copy.settingsLibrarySaveLocationSubtitle,
                 ) {
                     Text(currentImportLocationDisplay)
-                        .font(Typography.caption)
+                        .font(Typography.captionMono)
                         .foregroundStyle(Surface.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -88,7 +88,7 @@ struct LibrarySettingsView: View {
                 )
             }
 
-            Section(Copy.settingsCategoryAdvancedDiagnostics) {
+            Section(Copy.settingsCategoryAdvanced) {
                 SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
 
                 if settings.showsAdvancedSettings {
