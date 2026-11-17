@@ -341,6 +341,24 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
   `git diff --check` clean。`import Quartz` 与 `QLPreviewPanel` API 已通过编译；
   真实浮层视觉与「再按空格关闭」的焦点时序需普通终端 UI 实测确认。
 
+### 3.17 2026-11-17 空格 Quick Look 三层入口统一
+
+- **发现的缺口**：3.16 只改了 AppKit 网格 `keyDown` 与列表 `.onKeyPress` 两层。
+  第三层窗口级 SwiftUI surface（`gridInputHandling` 挂在整个 content body）的
+  `.onKeyPress(.space)` 仍指向 `onSpace: enterImmersiveFromSelection()` —— 焦点
+  一旦离开 collection view（点过工具栏 / 空白区 / 切换视图），空格就打开 viewer，
+  与 Quick Look 分层冲突。这正是「焦点不同、空格行为不同」的根源。
+- **共享规则**：新增纯策略 `QuickLookSelectionResolver`（泛型、`nonisolated`），
+  按显示序筛出「已选中且文件存在」的项，返回有序 `fileURLs` 与锚点起始索引；
+  缺失文件被跳过时索引不错位。网格 `handleQuickLook` 与窗口级 `onSpace` 都接入，
+  三层空格从此共用一套顺序规则；`onReturn` 保持打开 viewer 不变。
+- **单测**：新增 `QuickLookSelectionResolverTests` 6 例（显示序、锚点、回落、
+  缺文件不错位、空选中）。
+- **验证**：契约 45 项 OK、静态分析 PASS、release-gate 11 项 PASS、
+  `build-for-testing` SUCCEEDED、`git diff --check` clean。本机 runner 仍秒退
+  （`test runner exited with code 0 before establishing connection`），需在普通
+  终端跑 `scripts/run-acceptance.sh` 确认真实浮层与焦点时序。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

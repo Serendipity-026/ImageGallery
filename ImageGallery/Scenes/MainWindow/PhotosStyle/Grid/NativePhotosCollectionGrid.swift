@@ -671,26 +671,30 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
 
         /// Space raises Quick Look over the current selection. All selected
         /// photos are previewed in their on-screen order so the panel's
-        /// left/right stepping follows the same sequence the user sees.
+        /// left/right stepping follows the same sequence the user sees. The
+        /// shared resolver keeps this rule identical to the window-level
+        /// Space fallback, so focus location never changes what gets previewed.
         private func handleQuickLook() {
             guard let collectionView else { return }
-            let selectedPaths = collectionView.selectionIndexPaths
+            // Convert AppKit's live selection index paths into stable IDs,
+            // preserving display order for the fallback anchor.
+            let orderedSelected = collectionView.selectionIndexPaths
                 .sorted { $0.item < $1.item }
-            guard !selectedPaths.isEmpty else { return }
-            let fileURLs = selectedPaths.compactMap { path -> URL? in
-                guard orderedIDs.indices.contains(path.item) else { return nil }
-                return photosByID[orderedIDs[path.item]]?.fileURL
-            }
-            guard !fileURLs.isEmpty else { return }
-
-            // Start on the most recently focused photo when it is part of the
-            // selection; otherwise fall back to the first selected item.
-            let anchorID = selectionAnchorID ?? keyboardFocusedID ?? selectedIDs.first
-            let anchorIndex = anchorID.flatMap { index(for: $0) }
-            let relativeIndex = anchorIndex.flatMap { anchor in
-                selectedPaths.firstIndex { $0.item == anchor }
-            } ?? 0
-            QuickLookController.shared.present(fileURLs: fileURLs, at: relativeIndex)
+                .compactMap { path -> UUID? in
+                    orderedIDs.indices.contains(path.item) ? orderedIDs[path.item] : nil
+                }
+            let anchorID = selectionAnchorID ?? keyboardFocusedID ?? orderedSelected.first
+            let preview = QuickLookSelectionResolver.resolve(
+                orderedIDs: orderedIDs,
+                fileURLsByID: photosByID.mapValues(\.fileURL),
+                selectedIDs: Set(orderedSelected),
+                anchorID: anchorID
+            )
+            guard !preview.fileURLs.isEmpty else { return }
+            QuickLookController.shared.present(
+                fileURLs: preview.fileURLs,
+                at: preview.startIndex
+            )
         }
 
         private func handleKeyboardFocusChange(at indexPath: IndexPath?) {
