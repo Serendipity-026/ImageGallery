@@ -11,12 +11,24 @@ import AppKit
 
 /// Keeps native key-code handling small and testable while leaving the
 /// collection view responsible only for responder-chain dispatch.
+///
+/// Return and Space are deliberately split: Return opens the full viewer,
+/// while Space raises the system Quick Look panel — the same layering as
+/// Finder and Photos. Both require a plain key press with no device-
+/// independent modifiers.
 nonisolated enum NativePhotoGridKeyboardActivationPolicy {
+    /// 36 is Return. A plain Return opens the photo in the full viewer.
     static func shouldOpen(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
-        let isPlainActivation = modifiers
-            .intersection(.deviceIndependentFlagsMask)
-            .isEmpty
-        return isPlainActivation && (keyCode == 36 || keyCode == 49)
+        isPlainActivation(modifiers) && keyCode == 36
+    }
+
+    /// 49 is Space. A plain Space raises Quick Look instead of opening.
+    static func shouldQuickLook(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+        isPlainActivation(modifiers) && keyCode == 49
+    }
+
+    private static func isPlainActivation(_ modifiers: NSEvent.ModifierFlags) -> Bool {
+        modifiers.intersection(.deviceIndependentFlagsMask).isEmpty
     }
 }
 

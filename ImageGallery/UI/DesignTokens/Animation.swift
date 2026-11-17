@@ -54,8 +54,6 @@ enum Animations {
 
     // MARK: Direct manipulation
 
-    /// Native button presses are nearly immediate and never scale the control.
-    static var press: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.05) }
     /// Pointer hover should settle quickly without spring overshoot.
     static var hoverFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.09) }
     /// Selection and focus rings change without moving photo content.

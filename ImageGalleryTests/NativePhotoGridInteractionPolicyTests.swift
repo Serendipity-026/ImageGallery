@@ -283,6 +283,29 @@ struct NativePhotoGridInteractionPolicyTests {
         #expect(!policy.shouldNavigate(keyCode: 116, modifiers: []))
     }
 
+    @Test func returnOpensViewerWhileSpaceRaisesQuickLook() {
+        let policy = NativePhotoGridKeyboardActivationPolicy.self
+        // 36 = Return opens the full viewer; 49 = Space raises Quick Look.
+        #expect(policy.shouldOpen(keyCode: 36, modifiers: []))
+        #expect(!policy.shouldOpen(keyCode: 49, modifiers: []))
+        #expect(policy.shouldQuickLook(keyCode: 49, modifiers: []))
+        #expect(!policy.shouldQuickLook(keyCode: 36, modifiers: []))
+        // Neither activation fires for unrelated keys.
+        #expect(!policy.shouldOpen(keyCode: 51, modifiers: []))
+        #expect(!policy.shouldQuickLook(keyCode: 51, modifiers: []))
+    }
+
+    @Test func activationBacksOffWhenModifiersAreHeld() {
+        let policy = NativePhotoGridKeyboardActivationPolicy.self
+        // Modified chords stay on the responder chain for menu commands.
+        #expect(!policy.shouldOpen(keyCode: 36, modifiers: [.command]))
+        #expect(!policy.shouldOpen(keyCode: 36, modifiers: [.shift]))
+        #expect(!policy.shouldOpen(keyCode: 36, modifiers: [.control]))
+        #expect(!policy.shouldOpen(keyCode: 36, modifiers: [.option]))
+        #expect(!policy.shouldQuickLook(keyCode: 49, modifiers: [.command]))
+        #expect(!policy.shouldQuickLook(keyCode: 49, modifiers: [.shift]))
+    }
+
     @Test func dragFromThumbnailStartsMarqueeOnlyPastSlopThreshold() {
         let origin = NSPoint(x: 100, y: 100)
         let threshold = NativePhotoGridDragStartPolicy.dragThreshold

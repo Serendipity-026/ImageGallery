@@ -106,7 +106,7 @@ struct PhotoListView: View {
             openSelectedPhoto(for: keyPress)
         }
         .onKeyPress(keys: [.space]) { keyPress in
-            openSelectedPhoto(for: keyPress)
+            quickLookSelectedPhoto(for: keyPress)
         }
         .task {
             // The view-mode menu can restore the removed grid as responder
@@ -138,6 +138,19 @@ struct PhotoListView: View {
               let photo = photos.first(where: { $0.id == id })
         else { return .ignored }
         onDoubleTap(photo)
+        return .handled
+    }
+
+    /// Space raises Quick Look over the single selected photo, matching the
+    /// grid and Finder/Photos layering. Return keeps opening the full viewer.
+    private func quickLookSelectedPhoto(for keyPress: KeyPress) -> KeyPress.Result {
+        guard PhotoBrowsingActivationPolicy.shouldOpen(modifiers: keyPress.modifiers) else {
+            return .ignored
+        }
+        guard let id = selection.singleSelectedID,
+              let photo = photos.first(where: { $0.id == id })
+        else { return .ignored }
+        QuickLookController.shared.present(fileURLs: [photo.fileURL], at: 0)
         return .handled
     }
 

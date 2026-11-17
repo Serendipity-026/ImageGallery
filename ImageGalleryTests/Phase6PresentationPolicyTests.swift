@@ -70,7 +70,6 @@ struct Phase6PresentationPolicyTests {
         #expect(Animations.resolved(Animations.zoomSnap, reduceMotion: true) == nil)
 
         reduceMotionOverride = true
-        #expect(Animations.press == nil)
         #expect(Animations.hoverFeedback == nil)
         #expect(Animations.selectionFeedback == nil)
         #expect(Animations.imageReveal == nil)

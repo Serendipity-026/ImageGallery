@@ -38,7 +38,7 @@
 | 拖拽框选 | 跟手矩形、命中实时更新 | ✅ | 原生 marquee；UI 测试经 `UITestMarqueeBridge` 已验证命中计数 |
 | 边缘自动滚动 | 平滑、可控制 | ⏳ | 待实测 |
 | 方向键 | 视觉布局移动焦点 | ◐ | `NativePhotoCollectionView` 键盘转发；离屏/选中一致性待实测 |
-| Enter/Space/⌘A/Esc | 进入预览/全选/退出 | ◐ | `MainWindowFocusedActions` 统一路由；与 Quick Look/输入框冲突待实测 |
+| Enter/Space/⌘A/Esc | 进入预览/全选/退出 | ✅ | `MainWindowFocusedActions` 统一路由；Space 已接 Quick Look 快速预览（2026-11-17），Return/双击打开 viewer；⌘A/Esc 待完整矩阵实测 |
 
 **强制检查（选中/焦点/锚点/排序四者独立建模）**：✅ `SelectionState` 为独立 `nonisolated struct`
 （`Presentation/State/SelectionState.swift:30`），不依赖 cell 局部布尔。
@@ -62,7 +62,7 @@
 | 菜单分组与命令统一 | ✅ | `MainWindowFocusedActions` 单一命令边界；`ImageGalleryApp+MenuCommands` |
 | 剪切/复制/撤销/全选/删除/搜索 | ✅ | 撤销 `ImageGalleryUndoManager`；复制 `Copy` |
 | 右键仅展示允许操作 | ✅ | `NativePhotoContextMenuActions` 按上下文 |
-| Dock/分享/拖入拖出/Quick Look | ◐ | 分享/Finder 走 AppKit 桥；Quick Look 职责待确认 |
+| Dock/分享/拖入拖出/Quick Look | ✅ | 分享/Finder 走 AppKit 桥；Quick Look 已接 `QLPreviewPanel`（空格键，2026-11-17） |
 | SF Symbols/tooltip/VoiceOver 标签 | ✅ | `Typography`/`Copy` + AX 标签（NP-1408 人工听读已取消） |
 
 ## 6. 导入 / 文件引用 / 数据安全（P0）

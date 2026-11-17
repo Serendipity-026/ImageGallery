@@ -161,6 +161,9 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 collectionView.onDoubleClick = { [weak self] indexPath in
                     self?.handleDoubleClick(at: indexPath)
                 }
+                collectionView.onQuickLook = { [weak self] in
+                    self?.handleQuickLook()
+                }
                 collectionView.onKeyboardFocusChanged = { [weak self] indexPath in
                     self?.handleKeyboardFocusChange(at: indexPath)
                 }
@@ -664,6 +667,30 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 return
             }
             onDoubleTap?(photo)
+        }
+
+        /// Space raises Quick Look over the current selection. All selected
+        /// photos are previewed in their on-screen order so the panel's
+        /// left/right stepping follows the same sequence the user sees.
+        private func handleQuickLook() {
+            guard let collectionView else { return }
+            let selectedPaths = collectionView.selectionIndexPaths
+                .sorted { $0.item < $1.item }
+            guard !selectedPaths.isEmpty else { return }
+            let fileURLs = selectedPaths.compactMap { path -> URL? in
+                guard orderedIDs.indices.contains(path.item) else { return nil }
+                return photosByID[orderedIDs[path.item]]?.fileURL
+            }
+            guard !fileURLs.isEmpty else { return }
+
+            // Start on the most recently focused photo when it is part of the
+            // selection; otherwise fall back to the first selected item.
+            let anchorID = selectionAnchorID ?? keyboardFocusedID ?? selectedIDs.first
+            let anchorIndex = anchorID.flatMap { index(for: $0) }
+            let relativeIndex = anchorIndex.flatMap { anchor in
+                selectedPaths.firstIndex { $0.item == anchor }
+            } ?? 0
+            QuickLookController.shared.present(fileURLs: fileURLs, at: relativeIndex)
         }
 
         private func handleKeyboardFocusChange(at indexPath: IndexPath?) {

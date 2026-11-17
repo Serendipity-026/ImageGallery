@@ -319,6 +319,28 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
   只依赖窗口标识，不受 Form 结构影响。设置页真实视觉（LabeledContent 两栏对齐、
   Section header 样式、Slider 宽度）需普通终端跑 UI 截图确认。
 
+### 3.16 2026-11-17 空格键接 Quick Look 快速预览
+
+- **用户拍板**：交互方式原生感改造的主攻方向是「空格键 Quick Look」，动效仅清理死
+  token。目标对齐 Finder / Photos 的「空格快速预览、回车完整打开」分层。
+- **策略拆分**：`NativePhotoGridKeyboardActivationPolicy.shouldOpen` 拆为
+  `shouldOpen`（仅 Return=36）+ `shouldQuickLook`（仅 Space=49），`isPlainActivation`
+  逻辑不变（无 device-independent 修饰键才触发）。
+- **QuickLookController**（新增 `Scenes/MainWindow/PhotosStyle/QuickLook/`）：
+  `QLPreviewPanelDataSource/Delegate` 单例，`present(fileURLs:at:)` 展示系统面板，
+  `becomesKeyOnlyIfNeeded = true`（点击主窗口即关，对齐 Finder）。`QuickLookItem`
+  用文件名填 `previewItemTitle`。
+- **Grid 集成**：`NativePhotoCollectionView` 新增 `onQuickLook` 回调；coordinator
+  `handleQuickLook()` 按选中集的有序 IndexPath 收集 `fileURL`，起始项优先
+  `selectionAnchorID ?? keyboardFocusedID ?? selectedIDs.first`。
+- **列表一致性**：`PhotoListView` 的 `.onKeyPress(.space)` 改为 `quickLookSelectedPhoto`
+  （单张 Quick Look），`.return` 保持 `openSelectedPhoto`。
+- **动效死 token**：删除未使用的 `Animations.press`（0.05s 按压），同步
+  `Phase6PresentationPolicyTests.reduceMotionDisablesSharedAnimationTokens` 断言。
+- **验证**：契约测试 45 项 OK、静态分析 PASS、`build-for-testing` SUCCEEDED、
+  `git diff --check` clean。`import Quartz` 与 `QLPreviewPanel` API 已通过编译；
+  真实浮层视觉与「再按空格关闭」的焦点时序需普通终端 UI 实测确认。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
