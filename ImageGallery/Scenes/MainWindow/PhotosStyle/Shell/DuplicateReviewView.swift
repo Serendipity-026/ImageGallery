@@ -204,8 +204,8 @@ private struct DuplicateCandidateCard: View {
                     if isRecommended {
                         Text(Copy.duplicateRecommendedBadge)
                             .font(Typography.caption2.weight(.semibold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, Spacing.xsPlus)
+                            .padding(.vertical, Spacing.xs)
                             .photoThumbnailBadgeSurface(Capsule())
                             .padding(Spacing.xsPlus)
                     }
@@ -243,7 +243,7 @@ private struct DuplicateCandidateCard: View {
                 .font(Typography.caption.weight(.medium))
                 .foregroundStyle(isKeeper ? Color.accentColor : Color.secondary)
             }
-            .padding(10)
+            .padding(Spacing.md)
             .frame(width: 196, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)

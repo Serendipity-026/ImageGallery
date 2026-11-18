@@ -45,7 +45,7 @@ struct ThumbnailSettingsView: View {
             ) {
                 Picker("", selection: thumbnailDensity) {
                     ForEach(ThumbnailDensity.allCases) { density in
-                        Text("\(density.label) \(Int(density.size))pt").tag(density)
+                        Text(density.label).tag(density)
                     }
                 }
                 .pickerStyle(.menu)

@@ -139,10 +139,12 @@ struct SettingsRow<Trailing: View>: View {
             HStack(spacing: Spacing.sm) {
                 trailing()
             }
-            // Fill the control column so flexible children (path labels,
-            // sliders, progress bars) size against the form instead of a
-            // fitting HStack, which collapses maxWidth to its minimum.
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // Grouped forms right-align the control column by default, so a
+            // lone button or switch sits on the trailing edge like System
+            // Settings. Flexible children (sliders, path labels, progress
+            // bars) expand through their own maxWidth frame; forcing the
+            // HStack to leading alignment would drag those controls toward
+            // the middle of the window instead.
         } label: {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
@@ -194,7 +196,10 @@ struct SettingsAvailabilityNotice: View {
     }
 
     var body: some View {
-        Label(message, systemImage: "info.circle")
+        // System Settings renders section footers as plain secondary text,
+        // not as an info-glyph banner. Keeping it a bare Text makes the note
+        // read as a footnote of the card it belongs to.
+        Text(message)
             .font(Typography.settingsRowDescription)
             .foregroundStyle(Surface.textSecondary)
             .accessibilityIdentifier(accessibilityIdentifier)

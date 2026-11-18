@@ -38,7 +38,7 @@ struct LibraryBackupSettingsSection: View {
                     .fixedSize()
                     .accessibilityIdentifier("settingsCancelLibraryBackup")
                 } else if let progress = maintenance.restoreProgress {
-                    VStack(alignment: .trailing, spacing: 5) {
+                    VStack(alignment: .trailing, spacing: Spacing.xsPlus) {
                         HStack {
                             ProgressView(value: progress)
                                 .frame(maxWidth: .infinity)
@@ -57,7 +57,6 @@ struct LibraryBackupSettingsSection: View {
                             .fixedSize()
                             .accessibilityIdentifier("settingsCancelLibraryRestore")
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                         Text(Copy.settingsRestoreVerifying)
                             .font(Typography.caption2)
                             .foregroundStyle(.secondary)

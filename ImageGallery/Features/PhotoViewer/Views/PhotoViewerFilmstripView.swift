@@ -139,8 +139,8 @@ struct PhotoViewerFilmstripView: View {
                 Text(Copy.a11yViewerFilmstripPreview(current: previewIndex + 1, total: photos.count))
                     .font(Typography.caption2.weight(.medium))
                     .foregroundStyle(.primary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, Spacing.xs)
                     .viewerChromeCapsuleSurface()
                     .padding(Spacing.xs)
                     .transition(.opacity.combined(with: .offset(y: -4)))
@@ -311,7 +311,7 @@ private struct PhotoViewerFilmstripEdgeHint: View {
             Image(systemName: isLeading ? "chevron.left" : "chevron.right")
                 .font(Typography.caption2.weight(.semibold))
                 .foregroundStyle(.white.opacity(chevronOpacity))
-                .padding(.horizontal, 6)
+                .padding(.horizontal, Spacing.xsPlus)
         }
         .opacity(isVisible ? 1 : 0)
         .animation(

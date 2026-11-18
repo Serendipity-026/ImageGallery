@@ -98,8 +98,7 @@ struct ToastView: View {
             }
         }
         .padding(.horizontal, Spacing.lg)
-        // Toast uses a compact vertical inset distinct from general spacing tokens.
-        .padding(.vertical, 10)
+        .padding(.vertical, Spacing.md)
         .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth, alignment: .leading)
         .feedbackSurface(tone: type.feedbackSurfaceTone)
         .accessibilityElement(children: .contain)
