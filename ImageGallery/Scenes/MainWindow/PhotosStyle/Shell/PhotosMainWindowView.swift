@@ -401,13 +401,18 @@ struct PhotosMainWindowView: View {
 
     @ViewBuilder
     private var exportFeedback: some View {
-        if mode.contentMode == .library {
-            if let progress = model.grid.exportProgress {
-                ExportProgressBanner(
-                    progress: progress,
-                    onCancel: { model.grid.cancelExport() }
-                )
-                .transition(MotionTransitions.bottomStatus)
+        // The `Group` is load-bearing: modifiers cannot be chained onto a bare
+        // `if` statement inside a ViewBuilder — `.animation` attached to one has
+        // no contextual type and fails to compile.
+        Group {
+            if mode.contentMode == .library {
+                if let progress = model.grid.exportProgress {
+                    ExportProgressBanner(
+                        progress: progress,
+                        onCancel: { model.grid.cancelExport() }
+                    )
+                    .transition(MotionTransitions.bottomStatus)
+                }
             }
         }
         .animation(

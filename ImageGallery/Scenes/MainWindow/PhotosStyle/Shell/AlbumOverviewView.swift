@@ -571,7 +571,9 @@ private struct AlbumCoverImage: View {
     /// Cover thumbnails render at one fixed pixel size. The overview card is
     /// small and square, so a dedicated size keeps the cache key stable across
     /// card reuse instead of varying with the adaptive grid column width.
-    private static let coverPixelSize = 440
+    /// `CGFloat`, matching both `ThumbnailCache.bestAvailablePreview` and
+    /// `ImageLoader.loadImageAsync` — as `Int` it rejected every call site.
+    private static let coverPixelSize: CGFloat = 440
 
     let photo: Photo?
     @State private var image: NSImage?
