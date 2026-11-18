@@ -175,6 +175,16 @@ class MirroredSourceTests(unittest.TestCase):
         self.assertIsNone(re.search(r"\bbrowser\.(runtime|i18n)\b", picker))
         self.assertIsNone(re.search(r"\bchrome\.(runtime|i18n)\b", picker))
 
+    def test_reuses_one_host_process_for_the_whole_batch(self) -> None:
+        background = (CHROMIUM_EXTENSION / "background.js").read_text(encoding="utf-8")
+        # `sendNativeMessage` starts one process per call, so a full selection
+        # paid one launch per image. The port carries the batch instead, and the
+        # per-message call stays as the fallback for browsers without ports.
+        self.assertIn("api.runtime.connectNative", background)
+        self.assertIn("api.runtime.sendNativeMessage", background)
+        self.assertIn("port?.close()", background)
+        self.assertIn("nativeReplyDeadline", background)
+
     def test_message_reply_uses_the_form_every_chromium_supports(self) -> None:
         # A listener that returns a Promise is only honoured by recent builds;
         # the picker reads the reply to distinguish a policy rejection from a
@@ -251,6 +261,18 @@ class NativeHostSourceTests(unittest.TestCase):
         main = (HOST_DIR / "main.swift").read_text(encoding="utf-8")
         self.assertIn("maximumMessagesPerProcess", main)
         self.assertIn("exit(0)", main)
+
+    def test_a_full_batch_fits_inside_one_host_process(self) -> None:
+        # The port now carries the whole batch through a single process, so the
+        # extension's cap has to stay within the host's own bound; exceeding it
+        # would truncate a selection mid-way with no error to report.
+        background = (CHROMIUM_EXTENSION / "background.js").read_text(encoding="utf-8")
+        main = (HOST_DIR / "main.swift").read_text(encoding="utf-8")
+        batch = re.search(r"const maximumBatchSize = (\d+);", background)
+        limit = re.search(r"let maximumMessagesPerProcess = (\d+)", main)
+        self.assertIsNotNone(batch)
+        self.assertIsNotNone(limit)
+        self.assertLessEqual(int(batch.group(1)), int(limit.group(1)))
 
     def test_build_script_compiles_the_same_sources(self) -> None:
         script = BUILD_SCRIPT.read_text(encoding="utf-8")

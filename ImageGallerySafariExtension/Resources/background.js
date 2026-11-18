@@ -117,6 +117,110 @@ function transportFailureReason(error) {
     return "hostUnreachable";
 }
 
+// One host reply may not take longer than this. A port bypasses the timeout
+// `sendNativeMessage` applies internally, so without a deadline a stuck host
+// would hold the overlay's save button until the picker's own timer fired.
+const nativeReplyDeadline = 15000;
+
+/// A single host process shared by a whole batch.
+///
+/// `sendNativeMessage` starts one process per message, so a full 20-image
+/// selection paid 20 launches and waited for each in turn. The host already
+/// reads frames in a loop until EOF (`maximumMessagesPerProcess`), so a port
+/// carries the same framing across many messages.
+///
+/// Returns null when ports are unavailable, which is a real difference between
+/// browsers rather than an error: the caller then sends one message at a time.
+function openNativePort() {
+    const connect = api.runtime.connectNative;
+    // Safari exposes native messaging on older versions without ports.
+    if (typeof connect !== "function") return null;
+
+    let port;
+    try {
+        port = connect.call(api.runtime, nativeHost);
+    } catch {
+        return null;
+    }
+    if (!port || typeof port.postMessage !== "function") return null;
+
+    // Replies arrive in the order the host handled the frames, and the loop
+    // awaits each send, so a queue is enough to pair them up.
+    const waiters = [];
+    let failure = null;
+
+    const stop = (error) => {
+        if (failure) return;
+        const message = String(error?.message ?? error ?? "native port closed");
+        failure = { message, reason: transportFailureReason(message) };
+        while (waiters.length > 0) {
+            waiters.shift().reject(new Error(message));
+        }
+        try {
+            port.disconnect();
+        } catch {
+            // Already gone.
+        }
+    };
+
+    port.onMessage.addListener((response) => {
+        const waiter = waiters.shift();
+        if (waiter) waiter.resolve(response);
+    });
+
+    // Chromium resolves `connectNative` before it knows whether the host
+    // exists, so a missing or forbidden host surfaces here, not at connect.
+    port.onDisconnect.addListener(() => {
+        stop(api.runtime.lastError ?? new Error("native port closed"));
+    });
+
+    let timer = null;
+    const stopTimer = () => {
+        if (timer !== null) clearTimeout(timer);
+        timer = null;
+    };
+
+    return {
+        send(payload) {
+            if (failure) return Promise.reject(new Error(failure.message));
+            return new Promise((resolve, reject) => {
+                waiters.push({ resolve, reject });
+                stopTimer();
+                timer = setTimeout(
+                    () => stop(new Error("native host did not answer")),
+                    nativeReplyDeadline
+                );
+                try {
+                    port.postMessage(payload);
+                } catch (error) {
+                    waiters.pop();
+                    stopTimer();
+                    reject(error);
+                }
+            }).then(
+                (response) => {
+                    stopTimer();
+                    return response;
+                },
+                (error) => {
+                    stopTimer();
+                    throw error;
+                }
+            );
+        },
+        close() {
+            stopTimer();
+            if (failure) return;
+            failure = { message: "native port closed", reason: "hostUnreachable" };
+            try {
+                port.disconnect();
+            } catch {
+                // Best effort.
+            }
+        }
+    };
+}
+
 async function sendImageURLs(message) {
     const result = { sent: 0, rejected: 0, failed: 0 };
     if (!message || message.type !== pickerMessageType) return result;
@@ -128,46 +232,55 @@ async function sendImageURLs(message) {
 
     const images = Array.isArray(message.images) ? message.images : [];
     const seen = new Set();
-    for (const image of images) {
-        if (result.sent >= maximumBatchSize) break;
-        const candidate = typeof image === "string" ? image : image?.url;
-        const imageURL = normalizeRemoteURL(candidate);
-        if (!imageURL || seen.has(imageURL)) {
-            result.rejected += 1;
-            continue;
-        }
-        seen.add(imageURL);
+    // One process for the whole batch where ports exist. `sendNativeMessage`
+    // stays the fallback, and the only option for the single right-click path.
+    const port = openNativePort();
+    try {
+        for (const image of images) {
+            if (result.sent >= maximumBatchSize) break;
+            const candidate = typeof image === "string" ? image : image?.url;
+            const imageURL = normalizeRemoteURL(candidate);
+            if (!imageURL || seen.has(imageURL)) {
+                result.rejected += 1;
+                continue;
+            }
+            seen.add(imageURL);
 
-        // Only the keys `WebImportMessageHandler.allowedKeys` lists may cross
-        // into the host. `batchID` was a long-standing mismatch: the host
-        // rejected the whole batch as `unknown-key` and the loop counted it as
-        // sent, so the picker reported success while nothing arrived.
-        // `pageURL` is omitted rather than sent as null, which the host also
-        // rejects.
-        const payload = { imageURL, batchId: message.batchID };
-        if (pageURL) payload.pageURL = pageURL;
+            // Only the keys `WebImportMessageHandler.allowedKeys` lists may
+            // cross into the host. `batchID` was a long-standing mismatch: the
+            // host rejected the whole batch as `unknown-key` and the loop
+            // counted it as sent, so the picker reported success while nothing
+            // arrived. `pageURL` is omitted rather than sent as null, which the
+            // host also rejects.
+            const payload = { imageURL, batchId: message.batchID };
+            if (pageURL) payload.pageURL = pageURL;
 
-        let response;
-        try {
-            response = await api.runtime.sendNativeMessage(nativeHost, payload);
-        } catch (error) {
-            // One unreachable host fails every remaining image identically, so
-            // stop instead of paying a process launch per picture. Everything
-            // still unsent counts as undelivered, so the picker cannot report
-            // "1 failed" while seven more were never attempted.
-            result.failed = images.length - result.sent - result.rejected;
-            if (result.failed <= 0) result.failed = 1;
-            result.reason = transportFailureReason(error);
-            break;
+            let response;
+            try {
+                response = port
+                    ? await port.send(payload)
+                    : await api.runtime.sendNativeMessage(nativeHost, payload);
+            } catch (error) {
+                // One unreachable host fails every remaining image identically,
+                // so stop instead of paying another round trip per picture.
+                // Everything still unsent counts as undelivered, so the picker
+                // cannot report "1 failed" while seven more were never tried.
+                result.failed = images.length - result.sent - result.rejected;
+                if (result.failed <= 0) result.failed = 1;
+                result.reason = transportFailureReason(error);
+                break;
+            }
+            // The host answers rejections with `accepted: false` instead of
+            // throwing, so only an explicit acceptance proves delivery.
+            if (response?.accepted === true) {
+                result.sent += 1;
+            } else {
+                result.rejected += 1;
+                result.reason = typeof response?.reason === "string" ? response.reason : "rejected";
+            }
         }
-        // The host answers rejections with `accepted: false` instead of
-        // throwing, so only an explicit acceptance proves delivery.
-        if (response?.accepted === true) {
-            result.sent += 1;
-        } else {
-            result.rejected += 1;
-            result.reason = typeof response?.reason === "string" ? response.reason : "rejected";
-        }
+    } finally {
+        port?.close();
     }
     return result;
 }

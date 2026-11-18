@@ -17,28 +17,75 @@ const backgroundSource = readFileSync(
     "utf8"
 );
 
-function loadBackground(namespace = "browser") {
+function loadBackground(namespace = "browser", { usePort = true } = {}) {
     const sent = [];
     const failFor = new Set();
     // URLs the stub host answers with `accepted: false` and this reason.
     const rejectFor = new Map();
     const listeners = { onMessage: [], onClicked: [] };
+    let portsOpened = 0;
+    let lastError = null;
+
+    // One stub decision shared by both transports, so a case cannot pass on
+    // the port path and fail on the per-message one.
+    const answer = (message) => {
+        if (failFor.has(message.imageURL)) return { disconnect: true };
+        const reason = rejectFor.get(message.imageURL);
+        return reason ? { accepted: false, reason } : { accepted: true };
+    };
+
+    const makePort = () => {
+        const messageListeners = [];
+        const disconnectListeners = [];
+        const fanOut = (list) => Promise.resolve().then(() => list.slice().forEach((fn) => fn()));
+        return {
+            onMessage: { addListener(fn) { messageListeners.push(fn); } },
+            // Chromium reports a missing or forbidden host here rather than
+            // from `connectNative`, which resolves before it can know.
+            onDisconnect: { addListener(fn) { disconnectListeners.push(fn); } },
+            postMessage(message) {
+                sent.push(message);
+                const reply = answer(message);
+                if (reply.disconnect) {
+                    lastError = new Error("Specified native messaging host not found.");
+                    fanOut(disconnectListeners);
+                    return;
+                }
+                Promise.resolve().then(() =>
+                    messageListeners.slice().forEach((fn) => fn(reply))
+                );
+            },
+            disconnect() {
+                fanOut(disconnectListeners);
+            }
+        };
+    };
+
+    const runtime = {
+        onInstalled: { addListener() {} },
+        onStartup: { addListener() {} },
+        onMessage: {
+            addListener(fn) { listeners.onMessage.push(fn); }
+        },
+        // `lastError` is only meaningful inside the disconnect handler, which
+        // is exactly how the background script reads it.
+        get lastError() { return lastError; },
+        sendNativeMessage: async (_host, message) => {
+            sent.push(message);
+            const reply = answer(message);
+            if (reply.disconnect) throw new Error("Specified native messaging host not found.");
+            return reply;
+        }
+    };
+    if (usePort) {
+        runtime.connectNative = () => {
+            portsOpened += 1;
+            return makePort();
+        };
+    }
 
     const extensionAPI = {
-        runtime: {
-            onInstalled: { addListener() {} },
-            onStartup: { addListener() {} },
-            onMessage: {
-                addListener(fn) { listeners.onMessage.push(fn); }
-            },
-            sendNativeMessage: async (_host, message) => {
-                sent.push(message);
-                if (failFor.has(message.imageURL)) throw new Error("Specified native messaging host not found.");
-                const reason = rejectFor.get(message.imageURL);
-                if (reason) return { accepted: false, reason };
-                return { accepted: true };
-            }
-        },
+        runtime,
         contextMenus: {
             create() {},
             onClicked: {
@@ -62,13 +109,22 @@ function loadBackground(namespace = "browser") {
         URL,
         Set,
         console,
-        setTimeout
+        setTimeout,
+        clearTimeout
     });
     // Expose the two pure helpers for direct assertions. They are top-level
     // function declarations, so they attach to the sandbox global.
     vm.runInContext(backgroundSource, context, { filename: "background.js" });
 
-    return { context, extensionAPI, sent, failFor, rejectFor, listeners };
+    return {
+        context,
+        extensionAPI,
+        sent,
+        failFor,
+        rejectFor,
+        listeners,
+        portsOpened: () => portsOpened
+    };
 }
 
 let passed = 0;
@@ -140,8 +196,8 @@ const plain = (result) => {
     return copy;
 };
 
-async function runSend(namespace = "browser") {
-    const loaded = loadBackground(namespace);
+async function runSend(namespace = "browser", options) {
+    const loaded = loadBackground(namespace, options);
     const rawSend = vm.runInContext("sendImageURLs", loaded.context);
     const send = async (message) => plain(await rawSend(message));
     return { ...loaded, send };
@@ -284,6 +340,76 @@ await checkAsync("caps a batch at the configured maximum", async () => {
     // Remaining images are neither sent nor counted once the cap is reached.
     assert.equal(result.rejected, 0);
     assert.equal(result.failed, 0);
+});
+
+console.log("native port reuse");
+
+await checkAsync("uses one host process for the whole batch", async () => {
+    // `sendNativeMessage` starts a process per message, so a full selection
+    // paid one launch per image and waited for each in series.
+    const { send, sent, portsOpened } = await runSend();
+    const images = Array.from({ length: 20 }, (_, i) => ({ url: `https://example.com/${i}.jpg` }));
+    const result = await send({
+        type: "imagegallery:selection",
+        batchID: uuid,
+        pageURL: "https://example.com/page",
+        images
+    });
+    assert.deepEqual(result, { sent: 20, rejected: 0, failed: 0 });
+    assert.equal(sent.length, 20);
+    assert.equal(portsOpened(), 1);
+});
+
+await checkAsync("falls back to one message per process without ports", async () => {
+    // A browser that predates `connectNative` must still deliver the batch;
+    // the port is an optimisation, never a requirement.
+    const { send, sent, portsOpened } = await runSend("browser", { usePort: false });
+    const result = await send({
+        type: "imagegallery:selection",
+        batchID: uuid,
+        pageURL: "https://example.com/page",
+        images: [
+            { url: "https://example.com/1.jpg" },
+            { url: "https://example.com/2.jpg" }
+        ]
+    });
+    assert.deepEqual(result, { sent: 2, rejected: 0, failed: 0 });
+    assert.equal(sent.length, 2);
+    assert.equal(portsOpened(), 0);
+});
+
+await checkAsync("treats a port disconnect as one failure for the batch", async () => {
+    // A disconnect is the port's form of a thrown send: the host is gone, so
+    // every remaining image fails the same way and none is retried.
+    const { send, sent, failFor, portsOpened } = await runSend();
+    failFor.add("https://example.com/bad.jpg");
+    const result = await send({
+        type: "imagegallery:selection",
+        batchID: uuid,
+        pageURL: "https://example.com/page",
+        images: [
+            { url: "https://example.com/bad.jpg" },
+            { url: "https://example.com/good.jpg" }
+        ]
+    });
+    assert.equal(result.reason, "hostMissing");
+    assert.equal(result.sent, 0);
+    assert.equal(result.failed, 2);
+    assert.equal(sent.length, 1);
+    assert.equal(portsOpened(), 1);
+});
+
+check("classifies the three transport causes apart", () => {
+    const classify = vm.runInContext("transportFailureReason", context);
+    assert.equal(
+        classify(new Error("Specified native messaging host not found.")),
+        "hostMissing"
+    );
+    assert.equal(
+        classify(new Error("Access to the specified native messaging host is forbidden.")),
+        "hostForbidden"
+    );
+    assert.equal(classify(new Error("pipe closed")), "hostUnreachable");
 });
 
 console.log("chromium namespace");

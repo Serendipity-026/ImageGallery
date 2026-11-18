@@ -157,10 +157,16 @@ The only keys that may cross the process boundary are the three the handlers
 whitelist — `imageURL`, `pageURL`, `batchId`. The handler rejects the whole
 message on an unknown key, and `runtime.sendNativeMessage` resolves with that
 rejection instead of throwing, so a key-name typo looks like success unless the
-caller checks `accepted`. `scripts/tests/test_web_extension_contracts.py` reads
+caller checks `accepted`. A batch goes through one `runtime.connectNative` port
+instead of one process per image, which keeps a 20-image pick to a single host
+launch; the per-message call remains as the fallback for browsers without
+ports, and for the single right-click path. The host answers every frame, so a
+disconnect is the port's form of a thrown send and fails the rest of the batch
+at once. `nativeReplyDeadline` bounds a stuck host, because a port has no
+timeout of its own. `scripts/tests/test_web_extension_contracts.py` reads
 both the script and the handlers to keep that pair aligned; the runtime harness
-additionally pins `accepted: false` as "not sent" and `pageURL` as omitted (not
-`null`) when a page exposes no routable address.
+additionally pins `accepted: false` as "not sent", `pageURL` as omitted (not
+`null`) when a page exposes no routable address, and one port per batch.
 - Chromium starts the host only for extensions listed in `allowed_origins`, and
   the host is a plain stdio tool with no listener and no privileged helper.
   Launching it by hand grants no capability beyond `open imagegallery://…`,
