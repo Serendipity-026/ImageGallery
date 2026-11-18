@@ -50,8 +50,16 @@ extension ImageImporter {
 
         Logger.importer.debug("展开后共 \(allFiles.count, privacy: .public) 个文件")
 
-        let total = allFiles.count
-        onProgress?(0, total, 0, 0, allFiles.first)
+        // 1a. 识别同名 RAW+JPEG 配对。配对 RAW 作为主 JPEG 的存档，不独立建 Photo。
+        let (rawPairs, pairedRAWURLs) = Self.detectRawJPEGPairs(in: allFiles)
+        let rawByJPEG: [URL: URL] = Dictionary(uniqueKeysWithValues: rawPairs.map { ($0.jpegURL, $0.rawURL) })
+        let primaryFiles = allFiles.filter { !pairedRAWURLs.contains($0) }
+        if !rawPairs.isEmpty {
+            Logger.importer.debug("检测到 \(rawPairs.count, privacy: .public) 组 RAW+JPEG 配对")
+        }
+
+        let total = primaryFiles.count
+        onProgress?(0, total, 0, 0, primaryFiles.first)
 
         let journal: ImportOperationJournal
         do {
@@ -79,6 +87,16 @@ extension ImageImporter {
             let fileHash: String?
             let fileCreatedAt: Date?
             let exif: PhotoEXIF
+            /// 配对 RAW 在 Photos/ 里的存档路径（nil = 无配对）。
+            let rawDestURL: URL?
+
+            /// 本导入单元在 Photos/ 占用的所有文件（主文件 + 可选配对 RAW）。
+            /// 用于取消/失败时的统一补偿删除。
+            var allManagedFileURLs: [URL] {
+                var urls = [destURL]
+                if let rawDestURL { urls.append(rawDestURL) }
+                return urls
+            }
         }
         let supportedExts = supportedExtensions  // capture for detached closure
         let shouldReadEXIF = readsEXIF
@@ -87,11 +105,11 @@ extension ImageImporter {
         // 返回 (index, prep, url, error)，index 保留 allFiles 顺序。
         var prepared: [(Int, PreparedImport?, URL, Error?)] = []
         // stride 模式: 0, 8, 16, ... 每批 8 张，drain 完才进下一批。
-        for batchStart in stride(from: 0, to: allFiles.count, by: batchSize) {
-            let batchEnd = min(batchStart + batchSize, allFiles.count)
+        for batchStart in stride(from: 0, to: primaryFiles.count, by: batchSize) {
+            let batchEnd = min(batchStart + batchSize, primaryFiles.count)
             let batchResults: [(Int, PreparedImport?, URL, Error?)] = await withTaskGroup(of: (Int, PreparedImport?, URL, Error?).self) { group in
                 for index in batchStart..<batchEnd {
-                    let url = allFiles[index]
+                    let url = primaryFiles[index]
                     // index 是 allFiles 全局 index。
                     group.addTask {
                         guard !Task.isCancelled else {
@@ -120,8 +138,21 @@ extension ImageImporter {
                         } catch {
                             return (index, nil, url, error)
                         }
+                        // 1b') 配对 RAW 存档复制。RAW 复制失败不阻断主 JPEG，配对降级为纯 JPEG。
+                        var rawDestURL: URL? = nil
+                        if let rawSource = rawByJPEG[url] {
+                            do {
+                                let rawDest = try storage.makeImportDestination(for: rawSource)
+                                try await journal.recordPlannedDestination(rawDest)
+                                try storage.copyImportFile(from: rawSource, to: rawDest)
+                                rawDestURL = rawDest
+                            } catch {
+                                backgroundImporterLogger.error("ImageImporter.importURLs: 配对 RAW 复制失败, 降级为纯 JPEG url=\(rawSource.lastPathComponent, privacy: .private) error=\(error.localizedDescription, privacy: .private)")
+                            }
+                        }
                         guard !Task.isCancelled else {
                             try? storage.delete(photoURL: destURL)
+                            if let rawDestURL { try? storage.delete(photoURL: rawDestURL) }
                             return (index, nil, url, CancellationError())
                         }
                         // 1c) read size (同步, ImageIO)
@@ -144,6 +175,7 @@ extension ImageImporter {
                         let fileHash = await Self.computeFileHashAsync(at: destURL)
                         guard !Task.isCancelled else {
                             try? storage.delete(photoURL: destURL)
+                            if let rawDestURL { try? storage.delete(photoURL: rawDestURL) }
                             return (index, nil, url, CancellationError())
                         }
                         return (
@@ -156,7 +188,8 @@ extension ImageImporter {
                                 height: height,
                                 fileHash: fileHash,
                                 fileCreatedAt: fileCreatedAt,
-                                exif: exif
+                                exif: exif,
+                                rawDestURL: rawDestURL
                             ),
                             url,
                             nil
@@ -183,9 +216,11 @@ extension ImageImporter {
         if Task.isCancelled {
             for (_, prep, _, _) in prepared {
                 if let prep {
-                    do { try storage.delete(photoURL: prep.destURL) }
-                    catch {
-                        Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                    for fileURL in prep.allManagedFileURLs {
+                        do { try storage.delete(photoURL: fileURL) }
+                        catch {
+                            Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                        }
                     }
                 }
             }
@@ -210,9 +245,11 @@ extension ImageImporter {
                 let cancelled = prepared[preparedIndex...]
                 for (_, prep, _, _) in cancelled {
                     if let prep {
-                        do { try storage.delete(photoURL: prep.destURL) }
-                        catch {
-                            Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                        for fileURL in prep.allManagedFileURLs {
+                            do { try storage.delete(photoURL: fileURL) }
+                            catch {
+                                Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                            }
                         }
                     }
                 }
@@ -233,9 +270,11 @@ extension ImageImporter {
                     let cancelled = prepared[preparedIndex...]
                     for (_, futurePrep, _, _) in cancelled {
                         if let futurePrep {
-                            do { try storage.delete(photoURL: futurePrep.destURL) }
-                            catch {
-                                Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                            for fileURL in futurePrep.allManagedFileURLs {
+                                do { try storage.delete(photoURL: fileURL) }
+                                catch {
+                                    Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                                }
                             }
                         }
                     }
@@ -263,6 +302,7 @@ extension ImageImporter {
                 )
                 photo.folder = folder
                 photo.fileHash = prep.fileHash
+                photo.rawFileURL = prep.rawDestURL
                 let metadataDraft = PhotoMetadataResolver.resolve(
                     exif: prep.exif,
                     fileCreatedAt: prep.fileCreatedAt,
@@ -310,11 +350,13 @@ extension ImageImporter {
                     if let albumMembership {
                         modelContext.delete(albumMembership)
                     }
-                    do {
-                        try storage.delete(photoURL: prep.destURL)
-                    } catch {
-                        requiresStartupRecovery = true
-                        Logger.importer.error("保存失败后的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                    for fileURL in prep.allManagedFileURLs {
+                        do {
+                            try storage.delete(photoURL: fileURL)
+                        } catch {
+                            requiresStartupRecovery = true
+                            Logger.importer.error("保存失败后的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                        }
                     }
                     failures.append((url, error))
                 }

@@ -12,9 +12,9 @@ import os
 
 extension ImportViewModel {
     /// 拖入时支持的图像扩展名。
-    nonisolated static let supportedImageExtensions: Set<String> = [
-        "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp"
-    ]
+    /// Reuses the importer's whitelist so drag-and-drop stays in sync with the
+    /// core import pipeline (including RAW formats).
+    nonisolated static let supportedImageExtensions: Set<String> = ImageImporter.supportedImageExtensions
 
     /// Finder 拖拽导入
     func handleDrop(providers: [NSItemProvider]) -> Bool {

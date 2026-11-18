@@ -227,8 +227,11 @@ struct ContentViewModelImportTests {
         #expect(exts.contains("heic"))
         #expect(exts.contains("webp"))
         #expect(exts.contains("gif"))
-        // 共 10 个（V4.49.0 列表）
-        #expect(exts.count == 10)
+        // 10 个常规格式 + 16 个 RAW 格式（RAW 白名单随 V6.x 纳入）
+        #expect(exts.count == 26)
+        #expect(exts.contains("cr2"))
+        #expect(exts.contains("nef"))
+        #expect(exts.contains("dng"))
     }
 
     @Test func expandFolders_emptyInput_returnsEmpty() {

@@ -147,14 +147,28 @@ final class RecycleBinService {
             }
             // Several records can reference one managed original (including
             // path aliases). Only stage files with no surviving record, once.
+            // A RAW-paired photo also owns its archived RAW; both are staged.
             let allPhotos = try deletionContext.fetch(FetchDescriptor<Photo>())
             let survivingPaths = Set(allPhotos.filter { !selectedIDs.contains($0.id) }
-                .map { PhotoFileReferenceIndex.path(for: $0.fileURL) })
+                .flatMap { photo in
+                    var paths = [PhotoFileReferenceIndex.path(for: photo.fileURL)]
+                    if let rawURL = photo.rawFileURL {
+                        paths.append(PhotoFileReferenceIndex.path(for: rawURL))
+                    }
+                    return paths
+                })
             var stagedPaths = Set<String>()
-            candidates = storedPhotos.compactMap { photo in
-                let path = PhotoFileReferenceIndex.path(for: photo.fileURL)
-                guard !survivingPaths.contains(path), stagedPaths.insert(path).inserted else { return nil }
-                return PermanentDeletionFileTransaction.Candidate(photoID: photo.id, originalURL: photo.fileURL)
+            candidates = storedPhotos.flatMap { photo in
+                var photoCandidates: [PermanentDeletionFileTransaction.Candidate] = []
+                let managedFileURLs = [photo.fileURL] + (photo.rawFileURL.map { [$0] } ?? [])
+                for fileURL in managedFileURLs {
+                    let path = PhotoFileReferenceIndex.path(for: fileURL)
+                    guard !survivingPaths.contains(path), stagedPaths.insert(path).inserted else { continue }
+                    photoCandidates.append(
+                        PermanentDeletionFileTransaction.Candidate(photoID: photo.id, originalURL: fileURL)
+                    )
+                }
+                return photoCandidates
             }
         } catch {
             reportPermanentDeletionPreflightFailure(error)

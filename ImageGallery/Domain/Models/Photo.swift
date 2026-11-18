@@ -67,6 +67,12 @@ final class Photo {
     /// 显示时跟原图合成: MarkupService.compose(image:with:)
     var markupData: Data?
 
+    // ─── RAW+JPEG 配对 ───
+    /// 配对 RAW 原件路径（JPEG 为主时）。nil = 无配对 RAW。
+    /// RAW 作为存档保留在 Photos/，随主文件一起软删除/永久删除/备份。
+    /// SwiftData 轻量级自动迁移（新增 Optional 属性）
+    var rawFileURL: URL?
+
     /// Compatibility name for existing UI callers; unlike the prior model it
     /// now reads the independent persisted favorite state.
     var isFavoriteComputed: Bool { isFavorite }

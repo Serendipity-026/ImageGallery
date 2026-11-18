@@ -8,7 +8,7 @@
 //    - isInTrash trashedAt nil → false
 //    - isInTrash trashedAt non-nil → true
 //    - isUnsupportedFormat 已知扩展名 (jpg/png/heic) → false (V6.95.36)
-//    - isUnsupportedFormat 视频/RAW 扩展名 (mov/mp4/arw) → true
+//    - isUnsupportedFormat 视频扩展名 (mov/mp4) → true；RAW 已纳入白名单 → false
 //    - init defaults: isFavorite=false / isFavoriteComputed=false / isInTrash=false /
 //                     note="" / rating=0 / sortOrder > 0
 //  Color(hex:) 6/8/畸形/带 # 解析 (V6.10) 由 TagTests.swift 已覆盖 19 funcs (V6.95.1 加)
@@ -73,14 +73,20 @@ struct DomainModelTests {
         #expect(heicPhoto.isUnsupportedFormat == false)
     }
 
-    @Test func photoIsUnsupportedFormat_videoOrRawExtension_isTrue() {
-        // V6.95.36: 视频 (.mov/.mp4) + RAW (.arw/.cr2/.nef/.dng) 视为 unsupported
+    @Test func photoIsUnsupportedFormat_videoExtension_isTrue() {
+        // 视频 (.mov/.mp4) 视为 unsupported。
         let movPhoto = makePhoto(filename: "test.mov")
         #expect(movPhoto.isUnsupportedFormat == true)
         let mp4Photo = makePhoto(filename: "test.mp4")
         #expect(mp4Photo.isUnsupportedFormat == true)
+    }
+
+    @Test func photoIsUnsupportedFormat_rawExtension_isFalse() {
+        // RAW (.arw/.cr2/.nef/.dng) 已纳入导入白名单，不再视为 unsupported。
         let rawPhoto = makePhoto(filename: "test.arw")
-        #expect(rawPhoto.isUnsupportedFormat == true)
+        #expect(rawPhoto.isUnsupportedFormat == false)
+        let cr2Photo = makePhoto(filename: "test.cr2")
+        #expect(cr2Photo.isUnsupportedFormat == false)
     }
 
     // MARK: - Photo init defaults (V6.75 + V3.5.D + V4.36.x)

@@ -91,7 +91,7 @@ nonisolated enum ImageGallerySchemaContract {
             storedProperties: [
                 "id", "filename", "fileURL", "importedAt", "fileSize", "width", "height",
                 "isFavorite", "note", "folder", "tags", "fileHash", "sortOrder", "rating",
-                "trashedAt", "markupData"
+                "trashedAt", "markupData", "rawFileURL"
             ]
         ),
         Entity(
