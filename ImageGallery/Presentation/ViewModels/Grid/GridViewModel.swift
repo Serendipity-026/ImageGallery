@@ -68,6 +68,10 @@ final class GridViewModel {
             }
         }
     }
+    /// 批量导出进行中的进度；非 nil 时主窗口展示导出进度 banner。
+    var exportProgress: ExportProgress? = nil
+    /// 当前导出任务；用于取消，不参与观察。
+    @ObservationIgnored var exportTask: Task<Void, Never>? = nil
     /// Library keyboard target, separate from persistent selection.
     var keyboardFocusedPhotoID: UUID? = nil
     /// 搜索框文本；toolbar 和过滤逻辑共同使用。

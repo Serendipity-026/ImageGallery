@@ -5987,6 +5987,52 @@
         }
       }
     },
+    "exportProgressCancelling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canceling Export"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消导出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取消匯出"
+          }
+        }
+      }
+    },
+    "exportProgressSummary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporting %1$lld of %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导出 %1$lld / %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在匯出 %1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "exportQualityPercent" : {
       "comment" : "V6.12.19: Copy.exportQualityPercent(_:) → %lld%% (SettingsView export quality slider)",
       "extractionState" : "manual",

@@ -323,6 +323,7 @@ struct PhotosMainWindowView: View {
             statusFeedback
             Spacer(minLength: 0)
             importSessionFeedback
+            exportFeedback
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.lg)
@@ -395,6 +396,23 @@ struct PhotosMainWindowView: View {
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: model.importVM.lastImportReport?.id
+        )
+    }
+
+    @ViewBuilder
+    private var exportFeedback: some View {
+        if mode.contentMode == .library {
+            if let progress = model.grid.exportProgress {
+                ExportProgressBanner(
+                    progress: progress,
+                    onCancel: { model.grid.cancelExport() }
+                )
+                .transition(MotionTransitions.bottomStatus)
+            }
+        }
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: model.grid.exportProgress != nil
         )
     }
 

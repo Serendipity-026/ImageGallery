@@ -19,6 +19,15 @@ extension Copy {
     // Export / Import panel titles
     static let exportPanelTitle = String(localized: "exportPanelTitle", defaultValue: "Choose Export Location")
     static let exportPanelPrompt = String(localized: "exportPanelPrompt", defaultValue: "导出")
+    // Export progress
+    static let exportProgressCancelling = String(localized: "exportProgressCancelling", defaultValue: "正在取消导出")
+    static func exportProgressSummary(current: Int, total: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "exportProgressSummary", defaultValue: "正在导出 %1$lld / %2$lld"),
+            current,
+            total
+        )
+    }
     static let importPanelTitle = String(localized: "importPanelTitle", defaultValue: "Choose Photos or Folder")
     // restore / moved toast
     static func toastRestored(_ count: Int) -> String {
