@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct PhotoMetadataMigrationTests {
-    @Test func v2StoreMigratesToV3AndBackfillsDeterministicLegacyDates() throws {
+    @Test func v2StoreMigratesToCurrentSchemaAndBackfillsDeterministicLegacyDates() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("np9022-v2-v3-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -20,7 +20,9 @@ struct PhotoMetadataMigrationTests {
                 migrationPlan: ImageGalleryMigrationPlan.self,
                 configurations: ModelConfiguration(url: storeURL)
             )
-            let photo = Photo(
+            // V2 owns a frozen model snapshot; historical rows are written with
+            // that snapshot, never with the live V5 classes.
+            let photo = ImageGallerySchemaV4.Photo(
                 filename: "legacy.jpg",
                 fileURL: root.appendingPathComponent("legacy.jpg"),
                 fileSize: 42,
@@ -35,12 +37,12 @@ struct PhotoMetadataMigrationTests {
             try v2Container.mainContext.save()
         }
 
-        let v3Container = try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV3.self),
+        let currentContainer = try ModelContainer(
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             migrationPlan: ImageGalleryMigrationPlan.self,
             configurations: ModelConfiguration(url: storeURL)
         )
-        let context = v3Container.mainContext
+        let context = currentContainer.mainContext
         let migratedPhotos = try context.fetch(FetchDescriptor<Photo>())
         let migrated = try #require(migratedPhotos.first)
         #expect(migrated.id == photoID)

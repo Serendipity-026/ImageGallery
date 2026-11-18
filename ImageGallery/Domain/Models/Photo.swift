@@ -71,11 +71,9 @@ final class Photo {
     /// 配对 RAW 原件路径（JPEG 为主时）。nil = 无配对 RAW。
     /// RAW 作为存档保留在 Photos/，随主文件一起软删除/永久删除/备份。
     ///
-    /// TEMP（数据恢复用）：这个字段曾以持久化属性加入 V4，而 V1–V4 共用同一批顶层
-    /// 模型类，于是四个版本的实体哈希被同时改掉，9/2 写下的库变成
-    /// `unknownDataStoreSchema` 打不开。暂时用 @Transient 把它排除出持久化模型，
-    /// 让库重新可打开；持久化要等 V4 冻结快照 + V5 迁移落地后再恢复。
-    @Transient
+    /// 加入于 V5（新增可空列，V4 → V5 轻量迁移）。注意：这个类现在是 V5 的实时模型，
+    /// 任何新增持久化字段都必须先冻结 V5 快照并开 V6，否则会重演 2026-11-18 的
+    /// `unknownDataStoreSchema` 事故。
     var rawFileURL: URL?
 
     /// Compatibility name for existing UI callers; unlike the prior model it

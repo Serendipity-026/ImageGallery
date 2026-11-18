@@ -12,7 +12,7 @@ struct DuplicateCleanupServiceTests {
 
     private func makeContainer() throws -> ModelContainer {
         try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             migrationPlan: ImageGalleryMigrationPlan.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )

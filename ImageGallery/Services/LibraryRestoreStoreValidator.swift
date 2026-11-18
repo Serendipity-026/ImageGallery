@@ -25,7 +25,7 @@ enum LibraryRestoreStoreValidator {
                 url: storeURL, allowsSave: true, cloudKitDatabase: .none
             )
             let container = try ModelContainer(
-                for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+                for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
                 migrationPlan: ImageGalleryMigrationPlan.self,
                 configurations: configuration
             )
@@ -50,6 +50,18 @@ enum LibraryRestoreStoreValidator {
                 )
                 let photos = try context.fetch(FetchDescriptor<Photo>())
                 for photo in photos { photo.fileURL = try relocator.relocate(photo.fileURL) }
+                // V5 persists the RAW pairing path, so a restore has to move it
+                // out of the staging root as well. When the package does not
+                // carry the RAW file the pairing is dropped, because a path that
+                // still points into the staging directory would fail later in
+                // RecycleBinService and on every RAW reveal.
+                for photo in photos {
+                    guard let raw = photo.rawFileURL else { continue }
+                    let relocatedRaw = try relocator.relocate(raw)
+                    let stagedRaw = try relocator.stagedURL(for: relocatedRaw)
+                    photo.rawFileURL = FileManager.default.fileExists(atPath: stagedRaw.path)
+                        ? relocatedRaw : nil
+                }
                 let pairs = try FileOperationRecoveryJournal.relocateForRestore(
                     directory: stagingStorage.appendingPathComponent("FileOperations"),
                     relocate: { try relocator.relocate($0, directory: $1) }

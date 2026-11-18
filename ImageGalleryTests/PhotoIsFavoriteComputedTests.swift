@@ -59,15 +59,16 @@ struct PhotoIsFavoriteComputedTests {
 
     @Test func migrationPlanSchemaOrderAscending() {
         let schemas = ImageGalleryMigrationPlan.schemas
-        #expect(schemas.count == 4)
+        #expect(schemas.count == 5)
         #expect(schemas[0] == ImageGallerySchemaV1.self)
         #expect(schemas[1] == ImageGallerySchemaV2.self)
         #expect(schemas[2] == ImageGallerySchemaV3.self)
         #expect(schemas[3] == ImageGallerySchemaV4.self)
+        #expect(schemas[4] == ImageGalleryCurrentSchema.self)
     }
 
     @Test func migrationPlanStagesLightweightOnly() {
-        #expect(ImageGalleryMigrationPlan.stages.count == 3)
+        #expect(ImageGalleryMigrationPlan.stages.count == 4)
     }
 
     private func makePhoto(rating: Int = 0) -> Photo {

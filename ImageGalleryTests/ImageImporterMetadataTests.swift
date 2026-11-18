@@ -21,7 +21,7 @@ struct ImageImporterMetadataTests {
         )
 
         let container = try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV3.self),
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         var importer = ImageImporter(
@@ -56,7 +56,7 @@ struct ImageImporterMetadataTests {
         try writeJPEGWithEXIF(to: source)
 
         let container = try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV3.self),
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         var importer = ImageImporter(

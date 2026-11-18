@@ -8,7 +8,7 @@ import Testing
 struct ImageGalleryStartupArchitectureTests {
     @Test func startupMigrationsAreIdempotentAcrossV3AndV4Backfills() throws {
         let container = try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             migrationPlan: ImageGalleryMigrationPlan.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )

@@ -9,7 +9,7 @@ struct PhotoMetadataTruthSourceTests {
 
     private func makeModel(photoCount: Int = 2) throws -> (ContentViewModel, ModelContainer, [Photo], [PhotoMetadata]) {
         let container = try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV3.self),
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let model = ContentViewModel(

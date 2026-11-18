@@ -202,10 +202,15 @@ delete history unless removing dead code.
 
 ### SwiftData
 
-- New `@Model` field → add a new schema version (`V<x+1>` in
-  `Models/ImageGallerySchema.swift`) and a `lightweight` stage in
-  `Models/ImageGalleryMigrationPlan.swift`. **Do not** edit the existing
-  schema in place — production upgrades will crash.
+- New `@Model` field → **freeze the shipped schema first**, then add a new
+  version and a `lightweight` stage in `Models/ImageGalleryMigrationPlan.swift`.
+  See `docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md`.
+- A `VersionedSchema` may only list its **own** model snapshot. Listing a live
+  top-level class (e.g. `Photo.self`) means any edit to that class rewrites the
+  version's checksum: on 2026-11-18 that made the store unreadable with
+  `unknownDataStoreSchema`. V1–V4 use the frozen snapshot in
+  `Models/ImageGallerySchemaV4.swift`; only `ImageGalleryCurrentSchema` (V5) may
+  point at the live classes.
 - Use `modelContext.saveWithLog()` and `modelContext.fetchFirst(…)` —
   never raw `try? modelContext.save()` (silent data loss).
 

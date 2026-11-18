@@ -269,7 +269,7 @@ struct LibraryBackupServiceTests {
         #expect(report.restored)
         #expect(report.preferencesRestored)
         let restoredContainer = try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             migrationPlan: ImageGalleryMigrationPlan.self,
             configurations: ModelConfiguration(
                 url: currentRoot.appendingPathComponent(AppRuntimeEnvironment.persistentStoreURL().lastPathComponent)
@@ -357,7 +357,7 @@ struct LibraryBackupServiceTests {
     @MainActor
     private func createPersistentStore(at root: URL, filename: String) throws {
         let container = try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             migrationPlan: ImageGalleryMigrationPlan.self,
             configurations: ModelConfiguration(url: root.appendingPathComponent(filename))
         )
@@ -394,7 +394,7 @@ struct LibraryBackupServiceTests {
 
     private func persistentContainer(at root: URL) throws -> ModelContainer {
         try ModelContainer(
-            for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+            for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             migrationPlan: ImageGalleryMigrationPlan.self,
             configurations: ModelConfiguration(url: root.appendingPathComponent("ImageGallery.store"))
         )

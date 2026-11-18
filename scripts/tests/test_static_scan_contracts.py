@@ -737,5 +737,74 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         self.assertNotIn("ViewThatFits", album)
 
 
+class SchemaSnapshotContractTests(unittest.TestCase):
+    """Keep released schema versions pinned to their own model snapshots.
+
+    SwiftData hashes an entity from its class shape, so a version that points at
+    a live domain model silently changes checksum whenever that model is edited.
+    That is exactly how the 2026-11-18 store became unreadable: V1–V4 all listed
+    the same top-level classes, and one new field broke every version at once.
+    """
+
+    schema_root = REPO_ROOT / "ImageGallery" / "UI" / "Models"
+    domain_root = REPO_ROOT / "ImageGallery" / "Domain" / "Models"
+
+    def read_schema(self, filename: str) -> str:
+        return (self.schema_root / filename).read_text(encoding="utf-8")
+
+    def test_snapshot_file_exists_and_stays_at_the_v4_shape(self) -> None:
+        snapshot = self.read_schema("ImageGallerySchemaV4.swift")
+        self.assertIn("enum ImageGallerySchemaV4: VersionedSchema", snapshot)
+        self.assertIn("Schema.Version(4, 0, 0)", snapshot)
+        # V5 introduces the RAW pairing column; the frozen V4 shape must not
+        # grow it retroactively.
+        self.assertNotIn("var rawFileURL", snapshot)
+        for entity in ("Photo", "Folder", "Tag", "SmartFolder", "PhotoMetadata",
+                       "PhotoAlbumMembership"):
+            self.assertRegex(snapshot, rf"final class {entity}\b")
+
+    def test_released_versions_never_reference_live_domain_models(self) -> None:
+        schema = self.read_schema("ImageGallerySchema.swift")
+        for version in ("V1", "V2", "V3"):
+            block = self.version_block(schema, version)
+            for live_model in ("Photo", "Folder", "Tag", "SmartFolder",
+                               "PhotoMetadata", "PhotoAlbumMembership"):
+                with self.subTest(version=version, model=live_model):
+                    # `ImageGallerySchemaV4.Photo.self` is the pinned snapshot;
+                    # a bare `Photo.self` would point at the live V5 class.
+                    self.assertNotRegex(block, rf"(?<![\w.]){live_model}\.self")
+            self.assertIn("ImageGallerySchemaV4.", block)
+
+    def test_current_schema_is_the_live_model_owner(self) -> None:
+        schema = self.read_schema("ImageGallerySchema.swift")
+        block = self.version_block(schema, "V5")
+        self.assertIn("Photo.self", block)
+        self.assertIn("typealias ImageGalleryCurrentSchema = ImageGallerySchemaV5", schema)
+        self.assertIn("static let latestVersion = Schema.Version(5, 0, 0)", schema)
+
+    def test_migration_plan_tracks_every_declared_version(self) -> None:
+        plan = self.read_schema("ImageGalleryMigrationPlan.swift")
+        for version in ("V1", "V2", "V3", "V4", "V5"):
+            self.assertIn(f"ImageGallerySchema{version}.self", plan)
+        self.assertIn("toVersion: ImageGallerySchemaV5.self", plan)
+
+    def test_raw_pairing_column_is_persisted_not_transient(self) -> None:
+        photo = (self.domain_root / "Photo.swift").read_text(encoding="utf-8")
+        declaration = re.search(
+            r"((?:@\w+[^\n]*\n\s*)*)var rawFileURL: URL\?", photo
+        )
+        self.assertIsNotNone(declaration, "Photo.rawFileURL must stay declared")
+        self.assertNotIn("@Transient", declaration.group(1))
+
+    def version_block(self, schema: str, version: str) -> str:
+        match = re.search(
+            rf"enum ImageGallerySchema{version}: VersionedSchema \{{(.*?)\n\}}",
+            schema,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(match, f"ImageGallerySchema{version} declaration missing")
+        return match.group(1)
+
+
 if __name__ == "__main__":
     unittest.main()

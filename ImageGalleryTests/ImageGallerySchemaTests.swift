@@ -29,9 +29,9 @@ struct ImageGallerySchemaTests {
 
     @Test func v1ModelsContainsAllExpected() {
         let models = ImageGallerySchemaV1.models
-        #expect(models.contains(where: { $0 == Photo.self }))
-        #expect(models.contains(where: { $0 == Folder.self }))
-        #expect(models.contains(where: { $0 == ImageGallery.Tag.self }))
+        #expect(models.contains(where: { $0 == ImageGallerySchemaV4.Photo.self }))
+        #expect(models.contains(where: { $0 == ImageGallerySchemaV4.Folder.self }))
+        #expect(models.contains(where: { $0 == ImageGallerySchemaV4.Tag.self }))
     }
 
     @Test func v1ModelsCountIsThree() {
@@ -88,13 +88,57 @@ struct ImageGallerySchemaTests {
     }
 
     @Test func v4AddsOnlyTheAlbumMembershipEntity() {
-        #expect(ImageGallerySchemaV4.versionIdentifier == ImageGallerySchemaContract.latestVersion)
-        #expect(ImageGalleryLibraryFormat.currentSchemaVersion == "4.0.0")
-        #expect(LibraryBackupService.currentSchemaVersion == "4.0.0")
+        #expect(ImageGallerySchemaV4.versionIdentifier == Schema.Version(4, 0, 0))
         #expect(ImageGallerySchemaContract.v4Entities.dropLast() == ImageGallerySchemaContract.v3Entities[...])
         let membership = ImageGallerySchemaContract.v4Entities.last
         #expect(membership?.name == "PhotoAlbumMembership")
         #expect(membership?.storedProperties == ["id", "photoID", "albumID", "createdAt"])
+    }
+
+    @Test func v5IsTheShippedSchemaAndAddsOnlyTheRawPairingColumn() throws {
+        #expect(ImageGallerySchemaV5.versionIdentifier == ImageGallerySchemaContract.latestVersion)
+        #expect(ImageGallerySchemaContract.latestVersion == Schema.Version(5, 0, 0))
+        #expect(ImageGalleryLibraryFormat.currentSchemaVersion == "5.0.0")
+        #expect(LibraryBackupService.currentSchemaVersion == "5.0.0")
+        // Upgrading must not reject backup packages written by the V4 app.
+        #expect(ImageGalleryLibraryFormat.readableBackupSchemaVersions.contains("4.0.0"))
+
+        let v4Photo = try #require(ImageGallerySchemaContract.v4Entities.first { $0.name == "Photo" })
+        let v5Photo = try #require(ImageGallerySchemaContract.v5Entities.first { $0.name == "Photo" })
+        #expect(!v4Photo.storedProperties.contains("rawFileURL"))
+        #expect(v5Photo.storedProperties == v4Photo.storedProperties + ["rawFileURL"])
+        // Every other entity is untouched by the V5 stage.
+        #expect(ImageGallerySchemaContract.v5Entities.filter { $0.name != "Photo" }
+            == ImageGallerySchemaContract.v4Entities.filter { $0.name != "Photo" })
+    }
+
+    /// The 2026-11-18 regression guard: V1–V4 must point at their own snapshot
+    /// types, so editing a live domain model can never rewrite their checksums.
+    @Test func legacyVersionsArePinnedToTheFrozenSnapshot() {
+        #expect(ObjectIdentifier(ImageGallerySchemaV4.Photo.self) != ObjectIdentifier(Photo.self))
+        #expect(ObjectIdentifier(ImageGallerySchemaV4.Folder.self) != ObjectIdentifier(Folder.self))
+
+        for models in [
+            ImageGallerySchemaV1.models,
+            ImageGallerySchemaV2.models,
+            ImageGallerySchemaV3.models,
+            ImageGallerySchemaV4.models
+        ] {
+            #expect(!models.contains(where: { $0 == Photo.self }))
+            #expect(!models.contains(where: { $0 == Folder.self }))
+            #expect(!models.contains(where: { $0 == ImageGallery.Tag.self }))
+        }
+        // Entity names stay the plain class names; only the Swift type differs.
+        #expect(Schema(versionedSchema: ImageGallerySchemaV4.self).entities.map(\.name).sorted()
+            == ImageGallerySchemaContract.v4Entities.map(\.name).sorted())
+    }
+
+    @Test func v5ModelsAreTheLiveDomainClasses() {
+        let models = ImageGallerySchemaV5.models
+        #expect(models.contains(where: { $0 == Photo.self }))
+        #expect(models.contains(where: { $0 == Folder.self }))
+        #expect(models.contains(where: { $0 == ImageGallery.Tag.self }))
+        #expect(models.count == ImageGallerySchemaContract.v5Entities.count)
     }
 
     @Test func v2ContractCapturesCurrentStoredFieldsNotComputedFields() throws {
@@ -105,8 +149,8 @@ struct ImageGallerySchemaTests {
         #expect(!photo.storedProperties.contains("isInTrash"))
     }
 
-    @Test func migrationPlanCanOpenTheCurrentV4Schema() throws {
-        let schema = Schema(versionedSchema: ImageGallerySchemaV4.self)
+    @Test func migrationPlanCanOpenTheCurrentSchema() throws {
+        let schema = Schema(versionedSchema: ImageGalleryCurrentSchema.self)
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
             for: schema,
@@ -116,13 +160,25 @@ struct ImageGallerySchemaTests {
         let _: Any = container
     }
 
+    @Test func migrationPlanChainsEveryVersionUpToTheCurrentOne() {
+        let versions = ImageGalleryMigrationPlan.schemas.map { $0.versionIdentifier }
+        #expect(versions == [
+            Schema.Version(1, 0, 0),
+            Schema.Version(2, 0, 0),
+            Schema.Version(3, 0, 0),
+            Schema.Version(4, 0, 0),
+            ImageGallerySchemaContract.latestVersion
+        ])
+        #expect(ImageGalleryMigrationPlan.stages.count == ImageGalleryMigrationPlan.schemas.count - 1)
+    }
+
     @Test func nextVersionPolicyRequiresSnapshotAndFixtureCoverage() {
-        #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.count == 4)
+        #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.count == 7)
         #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.contains {
-            $0.contains("distinct V5 VersionedSchema snapshot")
+            $0.contains("distinct V6 VersionedSchema")
         })
         #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.contains {
-            $0.contains("persistent V4 store fixture")
+            $0.contains("persistent V5 store fixture")
         })
     }
 }

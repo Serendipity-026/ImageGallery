@@ -58,7 +58,7 @@ enum PersistentStoreBootstrap {
 
     /// Never resets, moves, or deletes a store merely because opening failed.
     static func openCurrentStore() -> ModelContainer {
-        let schema = Schema(versionedSchema: ImageGallerySchemaV4.self)
+        let schema = Schema(versionedSchema: ImageGalleryCurrentSchema.self)
         let configuration = AppRuntimeEnvironment.modelConfiguration()
         while true {
             do {
