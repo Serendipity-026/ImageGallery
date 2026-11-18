@@ -142,18 +142,6 @@ enum ChromiumHostManifest {
         let identifier = rest.hasSuffix("/") ? String(rest.dropLast()) : String(rest)
         return identifier.isEmpty ? nil : identifier
     }
-
-    /// Whether a manifest still describes *this* app and *this* extension.
-    /// Both halves can go stale independently: the app moves, or the extension
-    /// is loaded from somewhere new and gets a different ID.
-    static func isCurrent(
-        _ data: Data,
-        pointsAtHost hostPath: String,
-        admitting extensionIdentifier: String
-    ) -> Bool {
-        self.hostPath(in: data) == hostPath
-            && originIdentifier(in: data) == extensionIdentifier
-    }
 }
 
 // MARK: - Installer
@@ -163,16 +151,25 @@ enum ChromiumHostManifest {
 @MainActor
 @Observable
 final class ChromiumHostInstaller {
+    /// Why a present manifest is no longer usable. The two causes need
+    /// different instructions: a moved app only needs re-registering, while a
+    /// changed extension identity also needs the person to reload the extension
+    /// in the browser so it starts reporting the new ID.
+    enum OutdatedReason: Hashable {
+        case hostPathMoved
+        case extensionIdentityChanged
+    }
+
     enum State: Hashable {
         /// The app bundle is missing the host binary or the extension folder,
         /// so there is nothing to register.
         case unavailable(reason: String)
         case notInstalled
         case installed(manifestPath: String)
-        /// A manifest exists but points at a copy of the app that has since
-        /// moved or been replaced. Chromium keeps the stale path verbatim and
-        /// the host silently fails to start, so this is not "installed".
-        case outdated(manifestPath: String)
+        /// A manifest exists but no longer describes this app or this
+        /// extension. Chromium keeps both values verbatim and the host then
+        /// silently fails to start, so this is not "installed".
+        case outdated(manifestPath: String, reason: OutdatedReason)
         /// A grant exists but no longer resolves; the person has to pick the
         /// folder again. Usually means the browser was reinstalled or moved.
         case needsPermission
@@ -240,14 +237,14 @@ final class ChromiumHostInstaller {
                 guard let folder = Self.extensionFolder() else {
                     return .notInstalled
                 }
+                if ChromiumHostManifest.hostPath(in: data) != hostURL.path {
+                    return .outdated(manifestPath: url.path, reason: .hostPathMoved)
+                }
                 let expected = ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)
-                return ChromiumHostManifest.isCurrent(
-                    data,
-                    pointsAtHost: hostURL.path,
-                    admitting: expected
-                )
-                    ? .installed(manifestPath: url.path)
-                    : .outdated(manifestPath: url.path)
+                guard ChromiumHostManifest.originIdentifier(in: data) == expected else {
+                    return .outdated(manifestPath: url.path, reason: .extensionIdentityChanged)
+                }
+                return .installed(manifestPath: url.path)
             }
         } catch SecurityScopedBookmarkError.stale {
             return .notInstalled

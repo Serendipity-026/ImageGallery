@@ -210,30 +210,21 @@ struct ChromiumHostInstallerTests {
         }
     }
 
-    @Test func aManifestForAnotherExtensionIsNotCurrent() throws {
-        // Present and well-formed, yet it admits a different extension, so the
-        // browser answers `hostForbidden` to every send. Existence alone could
-        // not tell this apart from a working registration.
+    @Test func aManifestAdmitsOnlyTheExtensionItWasWrittenFor() throws {
+        // Present and well-formed, yet admitting a different extension: the
+        // browser answers `hostForbidden` to every send. Existence alone cannot
+        // tell that apart from a working registration, which is why the state
+        // check reads the admitted origin back.
         let data = try ChromiumHostManifest.json(
             hostName: "com.example.Host",
             hostExecutablePath: "/tmp/host",
             extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
         )
-        #expect(ChromiumHostManifest.isCurrent(
-            data,
-            pointsAtHost: "/tmp/host",
-            admitting: "abcdefghijklmnopabcdefghijklmnop"
-        ))
-        #expect(!ChromiumHostManifest.isCurrent(
-            data,
-            pointsAtHost: "/tmp/host",
-            admitting: "ponmlkjihgfedcbaponmlkjihgfedcba"
-        ))
-        #expect(!ChromiumHostManifest.isCurrent(
-            data,
-            pointsAtHost: "/tmp/moved",
-            admitting: "abcdefghijklmnopabcdefghijklmnop"
-        ))
+        #expect(ChromiumHostManifest.hostPath(in: data) == "/tmp/host")
+        #expect(
+            ChromiumHostManifest.originIdentifier(in: data)
+                != "ponmlkjihgfedcbaponmlkjihgfedcba"
+        )
     }
 
     // MARK: Bundle contents

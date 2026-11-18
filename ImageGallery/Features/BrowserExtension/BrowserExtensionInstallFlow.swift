@@ -296,8 +296,14 @@ final class BrowserExtensionInstallFlow {
             return .done(Copy.settingsBrowserInstallHostDoneShort)
         case .notInstalled:
             return .needsUser(Copy.settingsBrowserInstallHostMissing)
-        case .outdated:
-            return .needsUser(Copy.settingsBrowserInstallHostOutdated)
+        case .outdated(_, let reason):
+            // A moved app only needs re-registering. A changed extension ID also
+            // needs the person to reload the extension in the browser, or the
+            // browser keeps presenting the old ID and the fresh manifest is
+            // still refused.
+            return .needsUser(reason == .extensionIdentityChanged
+                ? Copy.settingsBrowserInstallHostReidentified
+                : Copy.settingsBrowserInstallHostOutdated)
         case .needsPermission:
             return .needsUser(Copy.settingsBrowserInstallHostNeedsGrant)
         case .unavailable(let reason):

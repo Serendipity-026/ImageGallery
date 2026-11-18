@@ -90,6 +90,10 @@ extension Copy {
         localized: "settingsBrowserInstallHostOutdated",
         defaultValue: "已登记的宿主与当前 App 或浏览器中加载的扩展不再匹配（App 被移动、重建，或扩展换了加载位置）。重新登记即可修复。"
     )
+    static let settingsBrowserInstallHostReidentified = String(
+        localized: "settingsBrowserInstallHostReidentified",
+        defaultValue: "浏览器中的扩展身份已变化（App 更新或移动后重新加载过扩展），现有登记对不上。请先到扩展页面点一次“重新加载”，再回到这里登记。"
+    )
     static let settingsBrowserInstallHostNeedsGrant = String(
         localized: "settingsBrowserInstallHostNeedsGrant",
         defaultValue: "之前的文件夹授权已失效，需要重新选择一次。"

@@ -23058,6 +23058,14 @@
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已登記的主機與目前的 App 或瀏覽器中載入的擴充功能不再相符（App 被移動、重建，或擴充功能換了載入位置）。重新登記即可修復。" } }
       }
     },
+    "settingsBrowserInstallHostReidentified" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The extension's identity in the browser has changed since it was reloaded after an app update or move, so the current registration no longer matches. Click Reload on the extension page, then register it again here." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "浏览器中的扩展身份已变化（App 更新或移动后重新加载过扩展），现有登记对不上。请先到扩展页面点一次“重新加载”，再回到这里登记。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "瀏覽器中的擴充功能身分已改變（App 更新或移動後重新載入過擴充功能），目前的登記對不上。請先到擴充功能頁面點一次「重新載入」，再回到這裡登記。" } }
+      }
+    },
     "settingsBrowserInstallIntro" : {
       "extractionState" : "manual",
       "localizations" : {
