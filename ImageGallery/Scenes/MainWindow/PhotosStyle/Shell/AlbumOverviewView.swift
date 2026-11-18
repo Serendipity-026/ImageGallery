@@ -56,10 +56,10 @@ struct AlbumOverviewView: View {
                     EmptyStateView(
                         icon: "rectangle.stack",
                         title: orderedAlbums.isEmpty
-                            ? String(localized: "albumOverviewEmptyTitle", defaultValue: "还没有相簿")
+                            ? Copy.albumOverviewEmptyTitle
                             : Copy.emptyNoMatchSearch,
                         subtitle: orderedAlbums.isEmpty
-                            ? String(localized: "albumOverviewEmptyMessage", defaultValue: "创建相簿后，它会显示在这里。")
+                            ? Copy.albumOverviewEmptyMessage
                             : Copy.hintSearchOther,
                         style: .neutral,
                         primaryAction: orderedAlbums.isEmpty
@@ -211,13 +211,13 @@ struct AlbumOverviewView: View {
             } label: {
                 Label(
                     isPinned
-                        ? String(localized: "albumUnpin", defaultValue: "取消置顶")
-                        : String(localized: "albumPin", defaultValue: "置顶相簿"),
+                        ? Copy.albumUnpin
+                        : Copy.albumPin,
                     systemImage: isPinned ? "pin.slash" : "pin"
                 )
             }
             Menu {
-                Button(String(localized: "albumFolderNone", defaultValue: "不放入文件夹")) {
+                Button(Copy.albumFolderNone) {
                     updateFolderState { $0.assign(albumID: album.id, to: nil) }
                 }
                 Divider()
@@ -227,13 +227,13 @@ struct AlbumOverviewView: View {
                     }
                 }
             } label: {
-                Label(String(localized: "albumMoveToFolder", defaultValue: "移到相簿文件夹"), systemImage: "folder")
+                Label(Copy.albumMoveToFolder, systemImage: "folder")
             }
             if settings.albumCoverPhotoIDs[album.id.uuidString] != nil {
                 Button {
                     settings.albumCoverPhotoIDs.removeValue(forKey: album.id.uuidString)
                 } label: {
-                    Label(String(localized: "albumResetCover", defaultValue: "恢复自动封面"), systemImage: "arrow.counterclockwise")
+                    Label(Copy.albumResetCover, systemImage: "arrow.counterclockwise")
                 }
             }
         }
@@ -295,7 +295,7 @@ struct AlbumOverviewView: View {
     /// pushed the search field aside whenever a label grew with localization.
     @ToolbarContentBuilder
     private var overviewToolbar: some ToolbarContent {
-        let prompt = String(localized: "albumOverviewSearch", defaultValue: "搜索相簿")
+        let prompt = Copy.albumOverviewSearch
         ToolbarItem(id: "workspace.albumSearch", placement: .primaryAction) {
             ToolbarSearchField(
                 text: $searchText,
@@ -373,7 +373,7 @@ struct AlbumOverviewView: View {
             Button {
                 isManualOrderEditorPresented = true
             } label: {
-                Label(String(localized: "albumAdjustOrder", defaultValue: "调整顺序"), systemImage: "arrow.up.arrow.down")
+                Label(Copy.albumAdjustOrder, systemImage: "arrow.up.arrow.down")
             }
             .accessibilityIdentifier("albumOverviewAdjustOrder")
         }
@@ -381,7 +381,7 @@ struct AlbumOverviewView: View {
         Button {
             isFolderManagerPresented = true
         } label: {
-            Label(String(localized: "albumFolderManage", defaultValue: "管理文件夹"), systemImage: "folder.badge.gearshape")
+            Label(Copy.albumFolderManage, systemImage: "folder.badge.gearshape")
         }
         .accessibilityIdentifier("albumOverviewManageFolders")
     }
@@ -402,9 +402,9 @@ private struct AlbumManualOrderSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text(String(localized: "albumAdjustOrder", defaultValue: "调整顺序"))
+            Text(Copy.albumAdjustOrder)
                 .font(Typography.title3.weight(.semibold))
-            Text(String(localized: "albumAdjustOrderHint", defaultValue: "拖动相簿到理想位置。置顶相簿仍会优先显示。"))
+            Text(Copy.albumAdjustOrderHint)
                 .font(Typography.subheadline)
                 .foregroundStyle(.secondary)
             List {
@@ -422,7 +422,7 @@ private struct AlbumManualOrderSheet: View {
                 Button(Copy.cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-                Button(String(localized: "save", defaultValue: "保存")) {
+                Button(Copy.albumSheetSave) {
                     if let failure = onSave(orderedAlbums) {
                         saveFailureMessage = failure
                     } else {
@@ -435,7 +435,7 @@ private struct AlbumManualOrderSheet: View {
         }
         .padding(Spacing.xl)
         .alert(
-            String(localized: "albumAdjustOrder", defaultValue: "调整顺序"),
+            Copy.albumAdjustOrder,
             isPresented: Binding(
                 get: { saveFailureMessage != nil },
                 set: { if !$0 { saveFailureMessage = nil } }
@@ -473,24 +473,24 @@ private struct AlbumFolderManagerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text(String(localized: "albumFolderManagerTitle", defaultValue: "管理相簿文件夹"))
+            Text(Copy.albumFolderManagerTitle)
                 .font(Typography.title3.weight(.semibold))
-            Text(String(localized: "albumFolderManageHint", defaultValue: "文件夹只整理相簿的显示层级，不会移动或删除其中的照片。"))
+            Text(Copy.albumFolderManageHint)
                 .font(Typography.subheadline)
                 .foregroundStyle(.secondary)
 
             HStack(spacing: Spacing.sm) {
-                TextField(String(localized: "albumFolderName", defaultValue: "文件夹名称"), text: $newFolderName)
+                TextField(Copy.albumFolderName, text: $newFolderName)
                     .onSubmit(addRootFolder)
-                Button(String(localized: "add", defaultValue: "添加"), action: addRootFolder)
+                Button(Copy.albumFolderAdd, action: addRootFolder)
                     .disabled(newFolderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
 
             if state.folders.isEmpty {
                 ContentUnavailableView(
-                    String(localized: "albumFolderEmptyTitle", defaultValue: "还没有相簿文件夹"),
+                    Copy.albumFolderEmptyTitle,
                     systemImage: "folder",
-                    description: Text(String(localized: "albumFolderEmptyMessage", defaultValue: "创建文件夹后，可在相簿菜单中将相簿放入其中。"))
+                    description: Text(Copy.albumFolderEmptyMessage)
                 )
                 .frame(minHeight: 210)
             } else {
@@ -500,7 +500,7 @@ private struct AlbumFolderManagerSheet: View {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "folder.fill")
                                     .foregroundStyle(.secondary)
-                                TextField(String(localized: "albumFolderName", defaultValue: "文件夹名称"), text: $folder.name)
+                                TextField(Copy.albumFolderName, text: $folder.name)
                                 Spacer()
                                 Button(role: .destructive) {
                                     state.removeFolder(id: folder.id)
@@ -508,13 +508,12 @@ private struct AlbumFolderManagerSheet: View {
                                     Image(systemName: "trash")
                                 }
                                 .buttonStyle(.borderless)
-                                .help(String(localized: "albumFolderDeleteHint", defaultValue: "删除文件夹；其中相簿会保留。"))
+                                .help(Copy.albumFolderDeleteHint)
                                 .accessibilityLabel(Copy.a11yDeleteAlbumFolder)
-                                .help(String(localized: "albumFolderDeleteHint", defaultValue: "删除文件夹；其中相簿会保留。"))
                             }
 
-                            Picker(String(localized: "albumFolderParent", defaultValue: "上级文件夹"), selection: $folder.parentID) {
-                                Text(String(localized: "albumFolderTopLevel", defaultValue: "顶层"))
+                            Picker(Copy.albumFolderParent, selection: $folder.parentID) {
+                                Text(Copy.albumFolderTopLevel)
                                     .tag(nil as UUID?)
                                 ForEach(availableParents(for: folder)) { candidate in
                                     Text(state.displayPath(for: candidate)).tag(candidate.id as UUID?)
@@ -534,7 +533,7 @@ private struct AlbumFolderManagerSheet: View {
                 Button(Copy.cancel) { dismiss() }
                     .sheetSecondaryActionStyle()
                     .keyboardShortcut(.cancelAction)
-                Button(String(localized: "save", defaultValue: "保存")) {
+                Button(Copy.albumSheetSave) {
                     state.normalize(for: albums)
                     onSave(state)
                     dismiss()
@@ -569,6 +568,11 @@ private struct AlbumFolderManagerSheet: View {
 }
 
 private struct AlbumCoverImage: View {
+    /// Cover thumbnails render at one fixed pixel size. The overview card is
+    /// small and square, so a dedicated size keeps the cache key stable across
+    /// card reuse instead of varying with the adaptive grid column width.
+    private static let coverPixelSize = 440
+
     let photo: Photo?
     @State private var image: NSImage?
     @State private var renderedSource: AlbumCoverImageSource?
@@ -599,11 +603,11 @@ private struct AlbumCoverImage: View {
             // prior album's image while the next decode is still in flight.
             let preview = ThumbnailCache.shared.bestAvailablePreview(
                 url: photo.fileURL,
-                targetPixelSize: 440
+                targetPixelSize: Self.coverPixelSize
             )
             renderedSource = source
             image = preview
-            let loaded = await ImageLoader.loadImageAsync(at: photo.fileURL, maxPixelSize: 440)
+            let loaded = await ImageLoader.loadImageAsync(at: photo.fileURL, maxPixelSize: Self.coverPixelSize)
             guard !Task.isCancelled, renderedSource == source else { return }
             image = loaded
         }
@@ -620,7 +624,7 @@ private struct AlbumCoverImage: View {
         // neutral placeholder keeps the card's subject truthful.
         return ThumbnailCache.shared.bestAvailablePreview(
             url: photo.fileURL,
-            targetPixelSize: 440
+            targetPixelSize: Self.coverPixelSize
         )
     }
 

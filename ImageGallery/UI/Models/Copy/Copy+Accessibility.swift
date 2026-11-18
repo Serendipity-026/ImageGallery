@@ -53,6 +53,10 @@ extension Copy {
     static let a11yViewerFilmstripHide = String(localized: "a11yViewerFilmstripHide", defaultValue: "隐藏胶片带")
     static let viewerFilmstripHide = String(localized: "viewerFilmstripHide", defaultValue: "隐藏胶片带（T）")
     static let viewerFilmstripShow = String(localized: "viewerFilmstripShow", defaultValue: "显示胶片带（T）")
+    static let viewerFilmstrip = String(localized: "viewerFilmstrip", defaultValue: "照片胶片带")
+    static let viewerFilmstripShortcut = String(localized: "viewerFilmstripShortcut", defaultValue: "按 T 显示或隐藏胶片带")
+    static let viewerFilmstripExpandHint = String(localized: "viewerFilmstripExpandHint", defaultValue: "按住 Shift 临时放大胶片带")
+    static let viewerFilmstripThumbnailHint = String(localized: "viewerFilmstripThumbnailHint", defaultValue: "点击查看这张照片")
     static let a11yDeleteAlbumFolder = String(localized: "a11yDeleteAlbumFolder", defaultValue: "删除相簿文件夹")
     static func a11yViewerPhotoChanged(_ filename: String, current: Int, total: Int) -> String {
         String.localizedStringWithFormat(

@@ -1971,28 +1971,6 @@
         }
       }
     },
-    "add" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-"en" : {
-  "stringUnit" : {
-    "state" : "translated",
-    "value" : "Add"
-  }
-},
-"zh-Hant" : {
-  "stringUnit" : {
-    "state" : "translated",
-    "value" : "新增"
-  }
-},        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "添加"
-          }
-        }
-      }
-    },
     "addTag" : {
       "comment" : "V6.12.17: V Copy.addTag → 添加标签",
       "extractionState" : "manual",
@@ -2151,6 +2129,29 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "拖动相簿到理想位置。置顶相簿仍会优先显示。"
+          }
+        }
+      }
+    },
+    "albumFolderAdd" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增"
           }
         }
       }
@@ -2551,6 +2552,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設為相簿封面"
+          }
+        }
+      }
+    },
+    "albumSheetSave" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存"
           }
         }
       }
@@ -11671,28 +11695,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Finder 中顯示"
-          }
-        }
-      }
-    },
-    "save" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-"en" : {
-  "stringUnit" : {
-    "state" : "translated",
-    "value" : "Save"
-  }
-},
-"zh-Hant" : {
-  "stringUnit" : {
-    "state" : "translated",
-    "value" : "儲存"
-  }
-},        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "保存"
           }
         }
       }

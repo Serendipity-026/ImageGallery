@@ -179,9 +179,9 @@ struct PhotoViewerFilmstripView: View {
         .onHover { isHovering = $0 }
         .onDisappear { previewIndex = nil }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "viewerFilmstrip", defaultValue: "照片胶片带"))
-        .accessibilityHint(String(localized: "viewerFilmstripShortcut", defaultValue: "按 T 显示或隐藏胶片带"))
-        .help(String(localized: "viewerFilmstripExpandHint", defaultValue: "按住 Shift 临时放大胶片带"))
+        .accessibilityLabel(Copy.viewerFilmstrip)
+        .accessibilityHint(Copy.viewerFilmstripShortcut)
+        .help(Copy.viewerFilmstripExpandHint)
     }
 
     private var currentPhotoID: UUID? {
@@ -404,7 +404,7 @@ private struct PhotoViewerFilmstripThumbnail: View {
         .help(photo.filename)
         .accessibilityLabel(photo.filename)
         .accessibilityHint(
-            String(localized: "viewerFilmstripThumbnailHint", defaultValue: "点击查看这张照片")
+            Copy.viewerFilmstripThumbnailHint
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         // A stable photo ID is not enough here: a rename, relink, or repair

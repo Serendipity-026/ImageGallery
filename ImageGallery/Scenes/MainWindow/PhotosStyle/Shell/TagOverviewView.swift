@@ -50,11 +50,11 @@ struct TagOverviewView: View {
                     EmptyStateView(
                         icon: "tag",
                         title: searchText.isEmpty
-                            ? String(localized: "tagOverviewEmptyTitle", defaultValue: "还没有标签")
-                            : String(localized: "tagOverviewNoResults", defaultValue: "没有匹配的标签"),
+                            ? Copy.tagOverviewEmptyTitle
+                            : Copy.tagOverviewNoResults,
                         subtitle: searchText.isEmpty
-                            ? String(localized: "tagOverviewEmptyMessage", defaultValue: "创建标签后，可用它快速筛选和整理照片。")
-                            : String(localized: "tagOverviewNoResultsMessage", defaultValue: "换一个关键词试试。"),
+                            ? Copy.tagOverviewEmptyMessage
+                            : Copy.tagOverviewNoResultsMessage,
                         style: .neutral,
                         primaryAction: searchText.isEmpty
                             ? .init(label: Copy.newTag, systemImage: "plus", onTap: onCreateTag)
@@ -67,9 +67,9 @@ struct TagOverviewView: View {
                     )
                     .accessibilityIdentifier("tagOverviewEmpty")
                 } else {
-                    tagSection(String(localized: "tagOverviewFrequent", defaultValue: "常用标签"), tags: usedTags)
+                    tagSection(Copy.tagOverviewFrequent, tags: usedTags)
                     if !unusedTags.isEmpty {
-                        tagSection(String(localized: "tagOverviewUnused", defaultValue: "未使用标签"), tags: unusedTags, isUnused: true)
+                        tagSection(Copy.tagOverviewUnused, tags: unusedTags, isUnused: true)
                     }
                 }
             }
@@ -90,7 +90,7 @@ struct TagOverviewView: View {
 
     @ToolbarContentBuilder
     private var overviewToolbar: some ToolbarContent {
-        let prompt = String(localized: "tagOverviewSearch", defaultValue: "搜索标签")
+        let prompt = Copy.tagOverviewSearch
         ToolbarItem(id: "workspace.tagSearch", placement: .primaryAction) {
             ToolbarSearchField(
                 text: $searchText,
@@ -171,7 +171,7 @@ struct TagOverviewView: View {
             Button { onRenameTag(tag) } label: { Label(Copy.renameTag, systemImage: "pencil") }
             if tags.count > 1 {
                 Button { mergeSource = tag } label: {
-                    Label(String(localized: "tagMergeInto", defaultValue: "合并到…"), systemImage: "arrow.triangle.merge")
+                    Label(Copy.tagMergeInto, systemImage: "arrow.triangle.merge")
                 }
             }
             Button(role: .destructive) { onDeleteTag(tag) } label: { Label(Copy.deleteTag, systemImage: "trash") }
@@ -189,13 +189,13 @@ private struct TagMergeSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text(String(localized: "tagMergeTitle", defaultValue: "合并标签"))
+            Text(Copy.tagMergeTitle)
                 .font(Typography.title3.weight(.semibold))
-            Text(String(localized: "tagMergeMessage", defaultValue: "“\(source.name)”关联的照片会保留并添加到目标标签，原标签随后会被删除。"))
+            Text(Copy.tagMergeMessage(source.name))
                 .font(Typography.subheadline)
                 .foregroundStyle(.secondary)
-            Picker(String(localized: "tagMergeDestination", defaultValue: "合并到"), selection: $destinationID) {
-                Text(String(localized: "tagMergeChoose", defaultValue: "选择目标标签")).tag(UUID?.none)
+            Picker(Copy.tagMergeDestination, selection: $destinationID) {
+                Text(Copy.tagMergeChoose).tag(UUID?.none)
                 ForEach(destinations) { tag in
                     Text(tag.name).tag(Optional(tag.id))
                 }
@@ -208,7 +208,7 @@ private struct TagMergeSheet: View {
                     .sheetSecondaryActionStyle()
                     .keyboardShortcut(.cancelAction)
                 Button(
-                    String(localized: "tagMergeConfirm", defaultValue: "合并"),
+                    Copy.tagMergeConfirm,
                     role: .destructive
                 ) {
                     guard let destinationID,

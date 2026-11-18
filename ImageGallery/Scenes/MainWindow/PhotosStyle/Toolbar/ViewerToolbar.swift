@@ -164,7 +164,7 @@ struct ViewerToolbar: ToolbarContent {
                 }
                 Divider()
                 Button(action: actions.toggleSlideshow) {
-                    Label(String(localized: "viewerToggleSlideshow", defaultValue: "开始或停止幻灯片"), systemImage: "play.rectangle")
+                    Label(Copy.viewerToggleSlideshow, systemImage: "play.rectangle")
                 }
                 Divider()
                 Button(action: actions.toggleFilmstrip) {

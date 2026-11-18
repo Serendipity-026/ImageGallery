@@ -72,5 +72,7 @@ extension Copy {
     /// 筛选 badge——"筛选 (3)" 表示激活 3 个筛选条件
     static func filterWithCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "filterWithCount", defaultValue: "筛选 (%lld)"), count) }
 
+    /// 查看器工具栏「幻灯片」菜单项
+    static let viewerToggleSlideshow = String(localized: "viewerToggleSlideshow", defaultValue: "开始或停止幻灯片")
 
 }
