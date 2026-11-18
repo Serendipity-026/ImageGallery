@@ -32,13 +32,12 @@ extension View {
                 }
                 return .ignored
             }
+            // Space used to raise the system Quick Look panel. That binding is
+            // gone, so claim the key here and do nothing: letting it fall
+            // through would end in AppKit's unhandled-key alert.
             .onKeyPress(.space) {
                 guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
-                if actions.hasSelectedPhoto {
-                    actions.space()
-                    return .handled
-                }
-                return .ignored
+                return .handled
             }
             .onKeyPress(.return) {
                 guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }

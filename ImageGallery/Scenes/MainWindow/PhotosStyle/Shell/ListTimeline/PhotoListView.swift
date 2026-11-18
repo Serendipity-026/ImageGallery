@@ -105,9 +105,6 @@ struct PhotoListView: View {
         .onKeyPress(keys: [.return]) { keyPress in
             openSelectedPhoto(for: keyPress)
         }
-        .onKeyPress(keys: [.space]) { keyPress in
-            quickLookSelectedPhoto(for: keyPress)
-        }
         .task {
             // The view-mode menu can restore the removed grid as responder
             // after Table's synchronous appearance callback. Wait for that
@@ -141,25 +138,8 @@ struct PhotoListView: View {
         return .handled
     }
 
-    /// Space raises Quick Look over the single selected photo, matching the
-    /// grid and Finder/Photos layering. Return keeps opening the full viewer.
-    private func quickLookSelectedPhoto(for keyPress: KeyPress) -> KeyPress.Result {
-        guard PhotoBrowsingActivationPolicy.shouldOpen(modifiers: keyPress.modifiers) else {
-            return .ignored
-        }
-        let fileURLs: [URL]
-        if let id = selection.singleSelectedID,
-           let photo = photos.first(where: { $0.id == id }) {
-            fileURLs = [photo.fileURL]
-        } else {
-            fileURLs = []
-        }
-        // An empty list still reaches toggle: Space closes an already visible
-        // panel even if the selection was cleared during preview.
-        QuickLookController.shared.toggle(fileURLs: fileURLs, at: 0)
-        return .handled
-    }
-
+    /// Space deliberately has no binding here: the Quick Look panel is no
+    /// longer reachable from the list. Return keeps opening the full viewer.
     private func restoreKeyboardFocusIfNeeded() {
         guard let keyboardFocusRestoreID,
               keyboardFocusRestoreID == selection.singleSelectedID else { return }

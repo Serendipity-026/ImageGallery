@@ -40,10 +40,9 @@ struct MainWindowBodyActions: @unchecked Sendable {
     var onZoomOut: () -> Void
     var onResetZoom: () -> Void
 
-    // MARK: - Export / Return / Space
+    // MARK: - Export / Return
     var onExport: () -> Void
     var onReturn: () -> Void
-    var onSpace: () -> Void
 
     // MARK: - Batch / Trash
     var onBatchDelete: () -> Void

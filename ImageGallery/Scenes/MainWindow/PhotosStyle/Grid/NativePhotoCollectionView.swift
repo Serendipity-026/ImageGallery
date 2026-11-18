@@ -27,9 +27,6 @@ private final class NativePhotoMarqueeOverlayView: NSView {
 @MainActor
 final class NativePhotoCollectionView: NSCollectionView {
     var onDoubleClick: ((IndexPath) -> Void)?
-    /// Space raises the system Quick Look panel for the current selection
-    /// instead of opening the full viewer, matching Finder and Photos.
-    var onQuickLook: (() -> Void)?
     var onKeyboardFocusChanged: ((IndexPath?) -> Void)?
     var onSelectionCommitted: ((IndexPath?) -> Void)?
     /// Directional keyboard navigation is resolved by the coordinator, which
@@ -274,16 +271,16 @@ final class NativePhotoCollectionView: NSCollectionView {
            onDeleteKey?() == true {
             return
         }
-        // Space raises Quick Look for the current selection; Return opens the
-        // full viewer. Keep modifier variants available to the responder
-        // chain for commands.
-        if NativePhotoGridKeyboardActivationPolicy.shouldQuickLook(
+        // Space has no browsing action any more. Consume it so the press does
+        // not travel up the responder chain and end in AppKit's alert beep.
+        if NativePhotoGridKeyboardActivationPolicy.shouldSwallow(
             keyCode: event.keyCode,
             modifiers: event.modifierFlags
         ) {
-            onQuickLook?()
             return
         }
+        // Return opens the full viewer. Modifier variants stay on the
+        // responder chain for menu commands.
         if NativePhotoGridKeyboardActivationPolicy.shouldOpen(
             keyCode: event.keyCode,
             modifiers: event.modifierFlags

@@ -520,6 +520,28 @@ class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
         self.assertIn("navigateWithArrowKey", grid)
         self.assertIn("layout?.resolvedColumnCount", grid)
 
+    def test_space_no_longer_raises_quick_look(self) -> None:
+        """Space was unbound from Quick Look at the user's request. The grid
+        still claims the key so AppKit does not ring its unhandled-key alert,
+        but nothing in the app may construct a preview panel again."""
+        collection = (self.grid_root /
+                      "NativePhotoCollectionView.swift").read_text(encoding="utf-8")
+        self.assertIn("shouldSwallow", collection)
+        self.assertNotIn("onQuickLook", collection)
+        policies = self.policies_path.read_text(encoding="utf-8")
+        self.assertIn("static func shouldSwallow", policies)
+        self.assertNotIn("shouldQuickLook", policies)
+        # The whole bridge stays deleted: a re-added controller would be the
+        # only thing able to bring the panel back, and no caller would be left.
+        bridge = self.production_root / "Scenes" / "MainWindow" / "PhotosStyle" / "QuickLook"
+        self.assertFalse(bridge.exists(), "Quick Look bridge must stay removed")
+        for source in self.production_root.rglob("*.swift"):
+            text = source.read_text(encoding="utf-8")
+            self.assertNotIn(
+                "QLPreviewPanel", text,
+                f"{source} must not construct a Quick Look panel",
+            )
+
     def test_repo_root_keeps_only_the_gate_scanner(self) -> None:
         """The repository root is an entry surface, not a script dump. Only the
         gate scanner that CI invokes by name stays here; one-off audit scanners

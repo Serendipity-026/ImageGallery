@@ -3,7 +3,6 @@ import Foundation
 struct MainWindowInputActions {
     let canMoveSelection: Bool
     let hasSelection: Bool
-    let hasSelectedPhoto: Bool
 
     let delete: () -> Void
     let moveSelection: (GridSelectionMove) -> Void
@@ -14,7 +13,6 @@ struct MainWindowInputActions {
     let resetZoom: () -> Void
     let export: () -> Void
     let returnKey: () -> Void
-    let space: () -> Void
 
     let copy: () -> Void
 }
@@ -40,7 +38,6 @@ extension MainWindowInputActions {
         Self(
             canMoveSelection: !model.grid.visiblePhotos.isEmpty,
             hasSelection: !selection.isEmpty,
-            hasSelectedPhoto: model.grid.singleSelectedPhoto != nil,
             delete: bodyActions.onDelete,
             moveSelection: { model.grid.moveSelection($0) },
             escape: {
@@ -56,7 +53,6 @@ extension MainWindowInputActions {
             resetZoom: bodyActions.onResetZoom,
             export: bodyActions.onExport,
             returnKey: bodyActions.onReturn,
-            space: bodyActions.onSpace,
             copy: bodyActions.onCopy
         )
     }

@@ -2,6 +2,12 @@
 
 日期：2026-11-17 · 状态：已实现并验证（编译通过）；同日补「三层空格统一」 · 未推送远端
 
+> **2026-11-18 已撤销**：用户要求取消「按空格打开预览」。三处空格入口（网格
+> `keyDown`、列表 `.onKeyPress`、窗口级 `gridInputHandling`）与
+> `QuickLookController` / `QuickLookTogglePolicy` / `QuickLookSelectionResolver`
+> 全部删除；空格改为被网格吞掉，避免 AppKit 对无人处理的按键发提示音。本文保留
+> 为实现过程的历史记录，不再描述当前行为。
+
 ## 目标
 
 对齐 Finder / Apple Photos 的键盘分层：**空格 = Quick Look 快速预览浮层，回车 / 双击 = 完整打开 viewer**。

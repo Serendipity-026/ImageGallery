@@ -161,9 +161,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 collectionView.onDoubleClick = { [weak self] indexPath in
                     self?.handleDoubleClick(at: indexPath)
                 }
-                collectionView.onQuickLook = { [weak self] in
-                    self?.handleQuickLook()
-                }
                 collectionView.onKeyboardFocusChanged = { [weak self] indexPath in
                     self?.handleKeyboardFocusChange(at: indexPath)
                 }
@@ -667,36 +664,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 return
             }
             onDoubleTap?(photo)
-        }
-
-        /// Space raises Quick Look over the current selection. All selected
-        /// photos are previewed in their on-screen order so the panel's
-        /// left/right stepping follows the same sequence the user sees. The
-        /// shared resolver keeps this rule identical to the window-level
-        /// Space fallback, so focus location never changes what gets previewed.
-        private func handleQuickLook() {
-            guard let collectionView else { return }
-            // Convert AppKit's live selection index paths into stable IDs,
-            // preserving display order for the fallback anchor.
-            let orderedSelected = collectionView.selectionIndexPaths
-                .sorted { $0.item < $1.item }
-                .compactMap { path -> UUID? in
-                    orderedIDs.indices.contains(path.item) ? orderedIDs[path.item] : nil
-                }
-            let anchorID = selectionAnchorID ?? keyboardFocusedID ?? orderedSelected.first
-            let preview = QuickLookSelectionResolver.resolve(
-                orderedIDs: orderedIDs,
-                fileURLsByID: photosByID.mapValues(\.fileURL),
-                selectedIDs: Set(orderedSelected),
-                anchorID: anchorID
-            )
-            // Pass the resolved list straight to toggle: when the panel is
-            // already visible, Space must close it even if the selection was
-            // cleared while previewing (empty URLs → the policy still dismisses).
-            QuickLookController.shared.toggle(
-                fileURLs: preview.fileURLs,
-                at: preview.startIndex
-            )
         }
 
         private func handleKeyboardFocusChange(at indexPath: IndexPath?) {

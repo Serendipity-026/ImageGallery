@@ -2,6 +2,9 @@
 
 日期：2026-11-17 · 状态：已实现并验证（编译通过） · 未推送远端
 
+> **2026-11-18 已撤销**：空格不再打开 Quick Look，`QuickLookTogglePolicy` 连同
+> 控制器一并删除。本文仅作历史记录。
+
 ## 问题
 
 3.16/3.17 把三处空格入口（AppKit 网格 `keyDown`、SwiftUI 列表 `.onKeyPress`、

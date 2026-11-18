@@ -283,16 +283,16 @@ struct NativePhotoGridInteractionPolicyTests {
         #expect(!policy.shouldNavigate(keyCode: 116, modifiers: []))
     }
 
-    @Test func returnOpensViewerWhileSpaceRaisesQuickLook() {
+    @Test func returnOpensViewerAndSpaceDoesNothing() {
         let policy = NativePhotoGridKeyboardActivationPolicy.self
-        // 36 = Return opens the full viewer; 49 = Space raises Quick Look.
+        // 36 = Return opens the full viewer; 49 = Space has no action left.
         #expect(policy.shouldOpen(keyCode: 36, modifiers: []))
         #expect(!policy.shouldOpen(keyCode: 49, modifiers: []))
-        #expect(policy.shouldQuickLook(keyCode: 49, modifiers: []))
-        #expect(!policy.shouldQuickLook(keyCode: 36, modifiers: []))
-        // Neither activation fires for unrelated keys.
+        #expect(policy.shouldSwallow(keyCode: 49, modifiers: []))
+        #expect(!policy.shouldSwallow(keyCode: 36, modifiers: []))
+        // Swallowing space must never be read as an activation.
         #expect(!policy.shouldOpen(keyCode: 51, modifiers: []))
-        #expect(!policy.shouldQuickLook(keyCode: 51, modifiers: []))
+        #expect(!policy.shouldSwallow(keyCode: 51, modifiers: []))
     }
 
     @Test func activationBacksOffWhenModifiersAreHeld() {
@@ -302,8 +302,9 @@ struct NativePhotoGridInteractionPolicyTests {
         #expect(!policy.shouldOpen(keyCode: 36, modifiers: [.shift]))
         #expect(!policy.shouldOpen(keyCode: 36, modifiers: [.control]))
         #expect(!policy.shouldOpen(keyCode: 36, modifiers: [.option]))
-        #expect(!policy.shouldQuickLook(keyCode: 49, modifiers: [.command]))
-        #expect(!policy.shouldQuickLook(keyCode: 49, modifiers: [.shift]))
+        // Space is only swallowed bare; a chord keeps its own meaning.
+        #expect(!policy.shouldSwallow(keyCode: 49, modifiers: [.command]))
+        #expect(!policy.shouldSwallow(keyCode: 49, modifiers: [.shift]))
     }
 
     @Test func dragFromThumbnailStartsMarqueeOnlyPastSlopThreshold() {

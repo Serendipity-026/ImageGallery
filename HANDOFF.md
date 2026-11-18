@@ -395,6 +395,26 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
   `build-for-testing` SUCCEEDED、`git diff --check` clean。本机 runner 仍秒退；
   「空格弹→再按空格收起→焦点回网格」的完整时序需普通终端 UI 实测确认。
 
+### 3.20 2026-11-18 取消空格打开预览（撤销 3.16–3.19）
+
+- **用户拍板**：取消「按空格打开预览」。Quick Look 浮层不再由空格唤出。
+- **删除的入口**：AppKit 网格 `NativePhotoCollectionView.keyDown` 的
+  `shouldQuickLook` 分支与 `onQuickLook` 回调；SwiftUI 列表的 `.onKeyPress(.space)`
+  与 `quickLookSelectedPhoto`；窗口级 `gridInputHandling` 的 `.onKeyPress(.space)`
+  动作链（`MainWindowInputActions.space` / `MainWindowBodyActions.onSpace` 一并移除）。
+- **删除的实现**：`QuickLookController`、`QuickLookTogglePolicy`、
+  `QuickLookSelectionResolver` 三个文件及其两组单测。整个工程不再有 `QLPreviewPanel`
+  引用，二进制里也检索不到该符号。
+- **保留的行为**：回车打开查看器（`shouldOpen`），方向键导航、⌫ 删除不变；查看器内
+  空格仍是「下一张」，与本次撤销无关。
+- **空格改为吞掉**：`NativePhotoGridKeyboardActivationPolicy.shouldSwallow` 让网格
+  消费裸空格（带 ⌘/⌃/⌥ 的除外），避免按键沿响应链走到 AppKit 后触发系统提示音。
+- **可访问性文案**：`a11yOpenPhotoHint` 三语同步去掉「空格」。
+- **静态契约**：`test_space_no_longer_raises_quick_look` 锁死——`QuickLook` 目录不得
+  重建、生产源码不得出现 `QLPreviewPanel`、策略层不得再有 `shouldQuickLook`。
+- **验证**：Release 与 `build-for-testing` 均 SUCCEEDED；契约 109 OK、静态分析 PASS、
+  `0 missing production localization values`。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：

@@ -16,7 +16,7 @@ extension Copy {
     static let a11yPhotoUnavailable = String(localized: "a11yPhotoUnavailable", defaultValue: "原片不可用")
     static let a11yPhotoKeyboardFocused = String(localized: "a11yPhotoKeyboardFocused", defaultValue: "键盘焦点")
     static let a11yFilterPanel = String(localized: "a11yFilterPanel", defaultValue: "筛选面板")
-    static let a11yOpenPhotoHint = String(localized: "a11yOpenPhotoHint", defaultValue: "按 Return、空格或双击打开照片")
+    static let a11yOpenPhotoHint = String(localized: "a11yOpenPhotoHint", defaultValue: "按 Return 或双击打开照片")
     static let a11yPhotoList = String(localized: "a11yPhotoList", defaultValue: "照片列表")
     static let a11yBatchRenamePanel = String(localized: "a11yBatchRenamePanel", defaultValue: "批量重命名面板")
     static let a11yKeyboardShortcuts = String(localized: "a11yKeyboardShortcuts", defaultValue: "键盘快捷键")

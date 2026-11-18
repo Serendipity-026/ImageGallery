@@ -451,19 +451,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Press Return or Space, or double-click to open the photo"
+            "value" : "Press Return or double-click to open the photo"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 Return、空格或双击打开照片"
+            "value" : "按 Return 或双击打开照片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 Return、空白鍵或按兩下來打開照片"
+            "value" : "按 Return 或按兩下來打開照片"
           }
         }
       }

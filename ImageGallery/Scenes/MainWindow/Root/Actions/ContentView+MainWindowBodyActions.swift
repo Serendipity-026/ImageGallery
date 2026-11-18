@@ -38,33 +38,6 @@ extension ContentView {
             onResetZoom: { model.grid.resetThumbnailSize() },
             onExport: { model.grid.batchExport() },
             onReturn: { model.grid.enterImmersiveFromSelection() },
-            // Space is Quick Look on every browsing surface (Finder/Photos
-            // layering). The window-level SwiftUI surface receives the key
-            // whenever focus is off the AppKit collection view — after a
-            // toolbar click or an empty-area click — so it must resolve the
-            // same ordered selection as the grid instead of opening viewer.
-            onSpace: {
-                let photos = model.grid.visiblePhotos
-                let fileURLsByID = Dictionary(
-                    photos.map { ($0.id, $0.fileURL) },
-                    uniquingKeysWith: { first, _ in first }
-                )
-                let selection = model.grid.selection
-                let preview = QuickLookSelectionResolver.resolve(
-                    orderedIDs: photos.map(\.id),
-                    fileURLsByID: fileURLsByID,
-                    selectedIDs: selection.selectedIDs,
-                    anchorID: selection.lastSelectedID
-                        ?? selection.selectedPhotoID
-                        ?? selection.selectedIDs.first
-                )
-                // Pass straight to toggle so Space also closes an already
-                // visible panel when the selection emptied during preview.
-                QuickLookController.shared.toggle(
-                    fileURLs: preview.fileURLs,
-                    at: preview.startIndex
-                )
-            },
             onBatchDelete: { model.grid.batchDelete() },
             onEmptyTrash: {
                 Task { @MainActor in await model.grid.emptyTrash() }
