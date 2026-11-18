@@ -10,14 +10,25 @@
     // builds, while the callback form works on every supported version. Bridge
     // both so the overlay can still tell "rejected by policy" apart from
     // "app not running" instead of failing silently.
+    //
+    // A Manifest V3 service worker can be stopped between the click and the
+    // reply, which leaves the callback form pending forever; the deadline is
+    // what turns that into a retryable message instead of a permanently
+    // disabled button.
+    const sendTimeoutMilliseconds = 20000;
+    const timedOut = Symbol("timedOut");
+
     function sendToBackground(message) {
         return new Promise((resolve) => {
             let settled = false;
+            let timer = 0;
             const finish = (response) => {
                 if (settled) return;
                 settled = true;
+                if (timer) clearTimeout(timer);
                 resolve(response);
             };
+            timer = setTimeout(() => finish(timedOut), sendTimeoutMilliseconds);
             try {
                 const pending = api.runtime.sendMessage(message, finish);
                 if (pending && typeof pending.then === "function") {
@@ -62,7 +73,14 @@
             selected: "Selected {0} of {1}",
             sent: "Sent {0}. Confirm in ImageGallery.",
             sentSkipped: "Sent {0}, skipped {1} unsupported. Confirm in ImageGallery.",
+            sentPartial: "Sent {0}; {1} could not be delivered.",
             failedStart: "ImageGallery did not open. Make sure the app is installed.",
+            reasonHostMissing: "ImageGallery's native host is not registered. Open Settings → Browser in ImageGallery and install the extension again.",
+            reasonHostForbidden: "The browser refused the connection: the extension moved after it was registered. Re-register it in Settings → Browser.",
+            reasonHostUnreachable: "Could not reach ImageGallery. Start the app and try again.",
+            reasonContractMismatch: "The extension and the app disagree on the message format. Reinstall the extension from Settings → Browser.",
+            reasonRejected: "ImageGallery declined these images. Check the prompt in the app.",
+            reasonTimeout: "The connection to the extension background timed out. Try again.",
             allRejected: "No selected image passed the source check; nothing was sent.",
             sendError: "Sending failed. Please try again.",
             infoHeadline: "{0} more images on this page could not be listed:",
@@ -91,7 +109,14 @@
             selected: "已选择 {0} / {1} 张",
             sent: "已发送 {0} 张，请在 ImageGallery 中确认",
             sentSkipped: "已发送 {0} 张，{1} 张来源不受支持被跳过，请在 ImageGallery 中确认",
+            sentPartial: "已发送 {0} 张，{1} 张未能送达",
             failedStart: "未能启动 ImageGallery，请确认应用已安装",
+            reasonHostMissing: "未找到 ImageGallery 的原生消息宿主。请在 ImageGallery 的「设置 → 浏览器」中重新安装插件。",
+            reasonHostForbidden: "浏览器拒绝了连接：扩展的安装位置在登记后发生过变化。请在「设置 → 浏览器」中重新登记。",
+            reasonHostUnreachable: "无法连接 ImageGallery。请先启动应用再试一次。",
+            reasonContractMismatch: "插件与应用的消息格式不一致。请在「设置 → 浏览器」中重新安装插件。",
+            reasonRejected: "ImageGallery 拒绝了这批图片，请在应用内查看提示。",
+            reasonTimeout: "与插件后台的连接超时，请重试。",
             allRejected: "所选图片均未通过来源校验，未发送",
             sendError: "发送失败，请重试",
             infoHeadline: "本页另有 {0} 张图片未能列入选择：",
@@ -120,7 +145,14 @@
             selected: "已選取 {0} / {1} 張",
             sent: "已傳送 {0} 張，請在 ImageGallery 中確認",
             sentSkipped: "已傳送 {0} 張，{1} 張來源不受支援已略過，請在 ImageGallery 中確認",
+            sentPartial: "已傳送 {0} 張，{1} 張未能送達",
             failedStart: "無法啟動 ImageGallery，請確認應用程式已安裝",
+            reasonHostMissing: "找不到 ImageGallery 的原生訊息主機。請在 ImageGallery 的「設定 → 瀏覽器」中重新安裝擴充功能。",
+            reasonHostForbidden: "瀏覽器拒絕了連線：擴充功能的安裝位置在登記後曾變動。請在「設定 → 瀏覽器」中重新登記。",
+            reasonHostUnreachable: "無法連線 ImageGallery。請先啟動應用程式再試一次。",
+            reasonContractMismatch: "擴充功能與應用程式的訊息格式不一致。請在「設定 → 瀏覽器」中重新安裝擴充功能。",
+            reasonRejected: "ImageGallery 拒絕了這批圖片，請在應用程式內查看提示。",
+            reasonTimeout: "與擴充功能背景的連線逾時，請再試一次。",
             allRejected: "選取的圖片皆未通過來源檢查，未傳送",
             sendError: "傳送失敗，請再試一次",
             infoHeadline: "本頁另有 {0} 張圖片未能列入選取：",
@@ -550,13 +582,18 @@
     function syncRects() {
         animationFrame = 0;
         if (!root.isConnected) return;
-        for (const entry of buttonEntries) {
-            const rect = viewportRect(entry.candidate.element);
-            entry.button.style.left = `${Math.max(0, rect.left)}px`;
-            entry.button.style.top = `${Math.max(0, rect.top)}px`;
-            entry.button.style.width = `${Math.max(0, rect.width)}px`;
-            entry.button.style.height = `${Math.max(0, rect.height)}px`;
-            entry.button.hidden = rect.width < minimumImageSize || rect.height < minimumImageSize ||
+        // Two passes: measuring after a style write forces a synchronous layout
+        // for every entry, which is what made scrolling stutter on image-heavy
+        // pages. Read all rects first, then write.
+        const rects = buttonEntries.map((entry) => viewportRect(entry.candidate.element));
+        for (let index = 0; index < buttonEntries.length; index += 1) {
+            const rect = rects[index];
+            const button = buttonEntries[index].button;
+            button.style.left = `${Math.max(0, rect.left)}px`;
+            button.style.top = `${Math.max(0, rect.top)}px`;
+            button.style.width = `${Math.max(0, rect.width)}px`;
+            button.style.height = `${Math.max(0, rect.height)}px`;
+            button.hidden = rect.width < minimumImageSize || rect.height < minimumImageSize ||
                 rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth;
         }
     }
@@ -598,6 +635,32 @@
         root.remove();
     }
 
+    // The host answers a rejection with a stable reason code, and the
+    // background script classifies transport failures the same way. Naming the
+    // cause is the difference between "reinstall the app" and "the app is
+    // already open, register the host again".
+    function failureText(reason) {
+        switch (reason) {
+            case "hostMissing":
+                return text.reasonHostMissing;
+            case "hostForbidden":
+                return text.reasonHostForbidden;
+            case "hostUnreachable":
+                return text.reasonHostUnreachable;
+            case "unknown-key":
+            case "malformed-message":
+            case "invalid-batch-id":
+                return text.reasonContractMismatch;
+            case "unsupported-image-url":
+            case "unsupported-page-url":
+            case "unroutable-request":
+            case "rejected":
+                return text.reasonRejected;
+            default:
+                return text.failedStart;
+        }
+    }
+
     saveButton.addEventListener("click", async (event) => {
         event.preventDefault();
         const selected = buttonEntries.filter((entry) => entry.selected).slice(0, maximumImages);
@@ -614,19 +677,31 @@
                         : entry.candidate.url
                 }))
             });
+            if (response === timedOut) {
+                countLabel.textContent = text.reasonTimeout;
+                saveButton.disabled = false;
+                return;
+            }
             const sent = response?.sent ?? 0;
             const rejected = response?.rejected ?? 0;
             const failed = response?.failed ?? 0;
-            if (sent > 0) {
+            if (sent > 0 && failed === 0) {
                 countLabel.textContent = rejected > 0
                     ? fill(text.sentSkipped, sent, rejected)
                     : fill(text.sent, sent);
                 setTimeout(teardown, 600);
-            } else if (failed > 0) {
-                countLabel.textContent = text.failedStart;
+            } else if (sent > 0) {
+                // Partial delivery: never round up to a success message.
+                countLabel.textContent = fill(text.sentPartial, sent, failed);
+                saveButton.disabled = false;
+            } else if (failed > 0 || response?.reason) {
+                countLabel.textContent = failureText(response?.reason);
+                saveButton.disabled = false;
+            } else if (rejected > 0) {
+                countLabel.textContent = text.allRejected;
                 saveButton.disabled = false;
             } else {
-                countLabel.textContent = text.allRejected;
+                countLabel.textContent = text.sendError;
                 saveButton.disabled = false;
             }
         } catch {

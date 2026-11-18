@@ -106,7 +106,12 @@ class WebExtensionScriptTests(unittest.TestCase):
     def test_background_reports_rejection_and_failure_counts(self) -> None:
         self.assertIn("const result = { sent: 0, rejected: 0, failed: 0 };", self.background)
         self.assertIn("result.rejected += 1", self.background)
-        self.assertIn("result.failed += 1", self.background)
+        # Delivery is proven by the host's `accepted` flag, not by the promise
+        # resolving: a rejection resolves normally.
+        self.assertIn("if (response?.accepted === true)", self.background)
+        # A transport failure carries a reason and stops the loop; silently
+        # looping on would spend one process launch per remaining image.
+        self.assertIn("result.reason = transportFailureReason(error)", self.background)
         self.assertIn("此页面不支持图片选择", self.background)
 
     def test_srcset_with_embedded_data_is_ignored(self) -> None:
@@ -154,6 +159,52 @@ class NativeBatchRouteTests(unittest.TestCase):
         self.assertIn('["imageURL", "pageURL", "batchId"]', route)
         self.assertIn("UUID(uuidString: batchID)", handler)
         self.assertIn("WebImageImportBatch", route)
+
+    def test_the_script_speaks_the_handler_key_names(self) -> None:
+        """A key-name typo rejects the whole batch, and nothing reported it.
+
+        `background.js` used to send `batchID` where every native handler reads
+        `batchId`, so `WebImportMessageHandler` answered `unknown-key` to every
+        multi-select send. `sendNativeMessage` resolves with that rejection
+        instead of throwing, and the loop counted it as sent — the picker said
+        "sent" while the app received nothing.
+
+        The static token tests and the runtime harness both missed it because
+        each side was only checked against itself; this test is the one place
+        that reads both.
+        """
+        script = (EXTENSION / "background.js").read_text(encoding="utf-8")
+        # The Safari handler inlines the list in its subset check while the
+        # Chromium host names it, so pull the literal out of both the same way.
+        def documented_keys(source: str) -> set[str]:
+            match = re.search(r'\[("imageURL"[^\]]*)\]', source)
+            self.assertIsNotNone(match, "documented key list not found")
+            return set(re.findall(r'"([^"]+)"', match.group(1)))
+
+        safari = documented_keys(HANDLER.read_text(encoding="utf-8"))
+        chromium = documented_keys(
+            (REPO_ROOT / "NativeHost" / "ChromeNativeHost" / "WebImportMessageHandler.swift")
+            .read_text(encoding="utf-8")
+        )
+
+        self.assertEqual(safari, {"imageURL", "pageURL", "batchId"})
+        self.assertEqual(chromium, safari)
+
+        # The payload literal carries the host-facing key, and the picker-side
+        # field keeps its own name, so only the colon form is forbidden.
+        self.assertIn("batchId: message.batchID", script)
+        self.assertNotIn("batchID:", script)
+        self.assertIn("imageURL,", script)
+        # Optional: sent only when the page exposes a routable address.
+        self.assertIn("payload.pageURL", script)
+
+    def test_a_null_page_url_is_omitted_not_sent(self) -> None:
+        # The host rejects `pageURL: null` with `unsupported-page-url`, which
+        # used to fail the entire right-click path on pages without a routable
+        # address.
+        script = (EXTENSION / "background.js").read_text(encoding="utf-8")
+        self.assertNotIn("pageURL: null", script)
+        self.assertNotIn("pageURL: normalizeRemoteURL", script)
 
 
 class WebImportStateMachineTests(unittest.TestCase):

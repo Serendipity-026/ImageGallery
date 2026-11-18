@@ -20,17 +20,22 @@ const backgroundSource = readFileSync(
 function loadBackground(namespace = "browser") {
     const sent = [];
     const failFor = new Set();
+    // URLs the stub host answers with `accepted: false` and this reason.
+    const rejectFor = new Map();
     const listeners = { onMessage: [], onClicked: [] };
 
     const extensionAPI = {
         runtime: {
             onInstalled: { addListener() {} },
+            onStartup: { addListener() {} },
             onMessage: {
                 addListener(fn) { listeners.onMessage.push(fn); }
             },
             sendNativeMessage: async (_host, message) => {
                 sent.push(message);
-                if (failFor.has(message.imageURL)) throw new Error("native host unavailable");
+                if (failFor.has(message.imageURL)) throw new Error("Specified native messaging host not found.");
+                const reason = rejectFor.get(message.imageURL);
+                if (reason) return { accepted: false, reason };
                 return { accepted: true };
             }
         },
@@ -63,7 +68,7 @@ function loadBackground(namespace = "browser") {
     // function declarations, so they attach to the sandbox global.
     vm.runInContext(backgroundSource, context, { filename: "background.js" });
 
-    return { context, extensionAPI, sent, failFor, listeners };
+    return { context, extensionAPI, sent, failFor, rejectFor, listeners };
 }
 
 let passed = 0;
@@ -129,7 +134,11 @@ const uuid = "11111111-2222-3333-4444-555555555555";
 
 // Results cross the vm realm boundary; copy fields into a local object so
 // deepStrictEqual sees the same prototype.
-const plain = (result) => ({ sent: result.sent, rejected: result.rejected, failed: result.failed });
+const plain = (result) => {
+    const copy = { sent: result.sent, rejected: result.rejected, failed: result.failed };
+    if (result.reason !== undefined) copy.reason = result.reason;
+    return copy;
+};
 
 async function runSend(namespace = "browser") {
     const loaded = loadBackground(namespace);
@@ -160,6 +169,70 @@ await checkAsync("counts sent and deduplicates repeated URLs", async () => {
     assert.equal(sent.length, 2);
 });
 
+await checkAsync("speaks the host's documented key names", async () => {
+    // `WebImportMessageHandler.allowedKeys` accepts `batchId`, not `batchID`.
+    // The mismatch made the host reject every batch as `unknown-key` while the
+    // loop counted it as sent, so the picker reported success and the app
+    // received nothing.
+    const { send, sent } = await runSend();
+    await send({
+        type: "imagegallery:selection",
+        batchID: uuid,
+        pageURL: "https://example.com/page",
+        images: [{ url: "https://example.com/1.jpg" }]
+    });
+    assert.deepEqual(Object.keys(sent[0]).sort(), ["batchId", "imageURL", "pageURL"]);
+    assert.equal(sent[0].batchId, uuid);
+    assert.equal(sent[0].batchID, undefined);
+});
+
+await checkAsync("omits pageURL instead of sending null", async () => {
+    // The host rejects `pageURL: null` as `unsupported-page-url`, which used to
+    // fail the whole right-click path when a tab exposed no address.
+    const { send, sent } = await runSend();
+    const result = await send({
+        type: "imagegallery:selection",
+        batchID: uuid,
+        images: [{ url: "https://example.com/1.jpg" }]
+    });
+    assert.deepEqual(result, { sent: 1, rejected: 0, failed: 0 });
+    assert.equal("pageURL" in sent[0], false);
+});
+
+await checkAsync("does not count a host rejection as sent", async () => {
+    const { send, sent, rejectFor } = await runSend();
+    rejectFor.set("https://example.com/1.jpg", "unsupported-image-url");
+    const result = await send({
+        type: "imagegallery:selection",
+        batchID: uuid,
+        pageURL: "https://example.com/page",
+        images: [{ url: "https://example.com/1.jpg" }]
+    });
+    assert.deepEqual(result, { sent: 0, rejected: 1, failed: 0, reason: "unsupported-image-url" });
+    assert.equal(sent.length, 1);
+});
+
+await checkAsync("classifies a missing native host", async () => {
+    const { send, failFor, sent } = await runSend();
+    failFor.add("https://example.com/bad.jpg");
+    const result = await send({
+        type: "imagegallery:selection",
+        batchID: uuid,
+        pageURL: "https://example.com/page",
+        images: [
+            { url: "https://example.com/bad.jpg" },
+            { url: "https://example.com/good.jpg" }
+        ]
+    });
+    assert.equal(result.reason, "hostMissing");
+    assert.equal(result.sent, 0);
+    // Both images are undelivered: one was attempted, one was never reached.
+    assert.equal(result.failed, 2);
+    // Fail-fast: one unreachable host fails the rest identically, so the second
+    // image must not pay another process launch.
+    assert.equal(sent.length, 1);
+});
+
 await checkAsync("counts rejected URLs from a disallowed scheme", async () => {
     const { send } = await runSend();
     const result = await send({
@@ -171,21 +244,6 @@ await checkAsync("counts rejected URLs from a disallowed scheme", async () => {
     assert.equal(result.sent, 0);
     assert.equal(result.rejected, 2);
     assert.equal(result.failed, 0);
-});
-
-await checkAsync("counts native host failures separately", async () => {
-    const { send, failFor } = await runSend();
-    failFor.add("https://example.com/bad.jpg");
-    const result = await send({
-        type: "imagegallery:selection",
-        batchID: uuid,
-        pageURL: "https://example.com/page",
-        images: [
-            { url: "https://example.com/bad.jpg" },
-            { url: "https://example.com/good.jpg" }
-        ]
-    });
-    assert.deepEqual(result, { sent: 1, rejected: 0, failed: 1 });
 });
 
 await checkAsync("rejects a malformed batchID", async () => {
@@ -243,7 +301,7 @@ await checkAsync("runs unchanged when only the chrome global exists", async () =
     });
     assert.deepEqual(result, { sent: 1, rejected: 1, failed: 0 });
     assert.equal(sent.length, 1);
-    assert.equal(sent[0].batchID, uuid);
+    assert.equal(sent[0].batchId, uuid);
 });
 
 console.log(`\n${passed} runtime checks passed`);
