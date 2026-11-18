@@ -80,7 +80,7 @@ extension Copy {
     )
     static let settingsBrowserChromiumFolderDescription = String(
         localized: "settingsBrowserChromiumFolderDescription",
-        defaultValue: "在浏览器的扩展页面打开“开发者模式”，选择“加载已解压的扩展程序”，指向这个文件夹。"
+        defaultValue: "在扩展页面开启“开发者模式”，选择“加载已解压的扩展程序”，指向上面“复制路径”得到的上一级目录中的“Chrome”文件夹。"
     )
     static let settingsBrowserChromiumRevealAction = String(
         localized: "settingsBrowserChromiumRevealAction",
@@ -96,7 +96,7 @@ extension Copy {
     )
     static let settingsBrowserChromiumPathCopied = String(
         localized: "settingsBrowserChromiumPathCopied",
-        defaultValue: "扩展文件夹路径已复制。"
+        defaultValue: "已复制上一级路径，请在浏览器的选择窗口中选中其中的“%@”文件夹。"
     )
     static let settingsBrowserChromiumMissingFolder = String(
         localized: "settingsBrowserChromiumMissingFolder",

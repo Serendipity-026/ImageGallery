@@ -116,7 +116,7 @@ extension Copy {
     )
     static let settingsBrowserInstallGrantMessage = String(
         localized: "settingsBrowserInstallGrantMessage",
-        defaultValue: "选择 %@ 的数据文件夹。系统要求由你授权一次，之后 ImageGallery 才能在这里登记原生消息宿主。"
+        defaultValue: "请在窗口中选中“%@”文件夹，再点“授权”。系统只要求授权一次，之后 ImageGallery 才能在这里登记原生消息宿主。"
     )
     static let settingsBrowserInstallGrantAction = String(
         localized: "settingsBrowserInstallGrantAction",
@@ -124,7 +124,11 @@ extension Copy {
     )
     static let settingsBrowserInstallWrongFolder = String(
         localized: "settingsBrowserInstallWrongFolder",
-        defaultValue: "请选择浏览器自己的数据文件夹，名称应为“%@”。"
+        defaultValue: "选中的不是浏览器的数据文件夹。请选择“%@”。"
+    )
+    static let settingsBrowserInstallWriteFailed = String(
+        localized: "settingsBrowserInstallWriteFailed",
+        defaultValue: "无法写入宿主清单：%@。请确认该文件夹可写，或重新授权。"
     )
 
     // MARK: - 加载扩展
@@ -134,7 +138,7 @@ extension Copy {
     )
     static let settingsBrowserInstallLoadDetail = String(
         localized: "settingsBrowserInstallLoadDetail",
-        defaultValue: "浏览器只允许你本人加载扩展：打开扩展页面，开启“开发者模式”，选择“加载已解压的扩展程序”，再粘贴已复制的路径。"
+        defaultValue: "浏览器只允许你本人加载扩展：打开扩展页面，开启“开发者模式”，点“加载已解压的扩展程序”，粘贴已复制的上一级路径，再选中其中的“%@”文件夹。"
     )
     static let settingsBrowserInstallLoadAction = String(
         localized: "settingsBrowserInstallLoadAction",
@@ -142,7 +146,11 @@ extension Copy {
     )
     static let settingsBrowserInstallPathCopiedDetail = String(
         localized: "settingsBrowserInstallPathCopiedDetail",
-        defaultValue: "扩展路径已复制：%@"
+        defaultValue: "已复制上一级路径：%@。在浏览器的选择窗口中选中其中的扩展文件夹即可。"
+    )
+    static let settingsBrowserInstallReloadHint = String(
+        localized: "settingsBrowserInstallReloadHint",
+        defaultValue: "宿主已登记。如果扩展此前已经加载过，请重启 %@ 一次，让它读到新的宿主清单。"
     )
 
     // MARK: - Safari 启用
@@ -161,18 +169,6 @@ extension Copy {
     static let settingsBrowserInstallEnableAction = String(
         localized: "settingsBrowserInstallEnableAction",
         defaultValue: "打开 Safari 设置"
-    )
-    static let settingsBrowserInstallStepVerify = String(
-        localized: "settingsBrowserInstallStepVerify",
-        defaultValue: "复查状态"
-    )
-    static let settingsBrowserInstallVerifyDone = String(
-        localized: "settingsBrowserInstallVerifyDone",
-        defaultValue: "确认可用。"
-    )
-    static let settingsBrowserInstallVerifyPending = String(
-        localized: "settingsBrowserInstallVerifyPending",
-        defaultValue: "启用后回到这个窗口会自动复查。"
     )
 
     // MARK: - 结果

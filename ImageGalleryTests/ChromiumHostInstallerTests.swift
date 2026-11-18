@@ -185,4 +185,49 @@ struct ChromiumHostInstallerTests {
         #expect(root.lastPathComponent == "Chrome")
         #expect(root.path.hasSuffix("Library/Application Support/Google/Chrome"))
     }
+
+    // MARK: Grant panel geometry
+
+    @Test func grantPanel_opensOnTheParentSoTheFolderIsClickable() {
+        // A directory chooser cannot select the folder it is displaying: the
+        // confirm button stays disabled and only the folder's children can be
+        // clicked. Opening on `…/Google/Chrome` therefore made the required
+        // choice unselectable — the reported "cannot pick the target folder".
+        let browser = ChromiumBrowser(
+            id: "com.google.Chrome",
+            displayName: "Google Chrome",
+            applicationURL: URL(fileURLWithPath: "/Applications/Google Chrome.app")
+        )
+        let directory = ChromiumHostInstaller.grantPanelDirectory(for: browser.applicationSupportRoot)
+        #expect(directory.lastPathComponent == "Google")
+        #expect(directory.path.hasSuffix("Library/Application Support/Google"))
+    }
+
+    @Test func vendorRoot_acceptsOnlyTheExactPath() {
+        let browser = ChromiumBrowser(
+            id: "com.google.Chrome",
+            displayName: "Google Chrome",
+            applicationURL: URL(fileURLWithPath: "/Applications/Google Chrome.app")
+        )
+        #expect(ChromiumHostInstaller.isVendorRoot(browser.applicationSupportRoot, for: browser))
+
+        // A folder with the right name in the wrong place used to pass the
+        // `lastPathComponent` check and produce a manifest no browser reads.
+        let decoy = URL(fileURLWithPath: "/tmp/Chrome")
+        #expect(!ChromiumHostInstaller.isVendorRoot(decoy, for: browser))
+
+        // A profile inside the right folder is not the folder.
+        let profile = browser.applicationSupportRoot.appendingPathComponent("Default", isDirectory: true)
+        #expect(!ChromiumHostInstaller.isVendorRoot(profile, for: browser))
+    }
+
+    @Test func handoffPath_isTheParentNotTheFolder() {
+        // Pasting the folder into Chromium's picker walks the panel *into* it,
+        // leaving nothing selected and the confirm button disabled — the same
+        // trap as above, on the browser's side.
+        let folder = URL(fileURLWithPath: "/Applications/ImageGallery.app/Contents/Resources/Chrome")
+        let handoff = BrowserExtensionIntegration.handoffDirectory(for: folder)
+        #expect(handoff.lastPathComponent == "Resources")
+        #expect(handoff.path == "/Applications/ImageGallery.app/Contents/Resources")
+    }
 }

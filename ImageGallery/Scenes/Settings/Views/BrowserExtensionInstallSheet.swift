@@ -47,11 +47,19 @@ struct BrowserExtensionInstallSheet: View {
             Divider()
 
             VStack(alignment: .leading, spacing: Spacing.md) {
-                ForEach(flow.steps) { step in
+                ForEach(visibleSteps) { step in
                     stepRow(step)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let hint = flow.restartHint {
+                Label(hint, systemImage: "arrow.clockwise")
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(Surface.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settingsBrowserInstallRestartHint")
+            }
 
             if let notice = flow.notice {
                 Text(notice)
@@ -99,6 +107,14 @@ struct BrowserExtensionInstallSheet: View {
     }
 
     // MARK: Rows
+
+    /// The bundle step is a build-time fact: once it passes there is nothing
+    /// left to read or do, and a permanently green row only pushes the steps
+    /// that need the person further down the sheet. It still appears when it
+    /// fails, because then it is the whole story.
+    private var visibleSteps: [BrowserExtensionInstallFlow.Step] {
+        flow.steps.filter { $0.kind != .bundle || !$0.state.isDone }
+    }
 
     private var outcomeIcon: String {
         switch flow.outcome {
@@ -193,7 +209,7 @@ struct BrowserExtensionInstallSheet: View {
             return Copy.settingsBrowserInstallLoadAction
         case .enable:
             return Copy.settingsBrowserInstallEnableAction
-        case .bundle, .verify:
+        case .bundle:
             return nil
         }
     }
@@ -204,6 +220,11 @@ struct BrowserExtensionInstallSheet: View {
 extension BrowserExtensionInstallFlow.StepState {
     var isNeedsUser: Bool {
         if case .needsUser = self { return true }
+        return false
+    }
+
+    var isDone: Bool {
+        if case .done = self { return true }
         return false
     }
 }

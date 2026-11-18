@@ -264,12 +264,13 @@ final class ChromiumHostInstaller {
         browser: ChromiumBrowser
     ) throws -> URL {
         // A grant on the wrong folder would produce a manifest the browser
-        // never reads, while still looking installed. Reject it and let the
-        // person pick again; the panel already opens on the right folder.
-        if root.lastPathComponent != browser.applicationSupportRoot.lastPathComponent {
+        // never reads, while still looking installed. Compare whole paths, not
+        // names: any folder called "Chrome" used to pass this check, so a
+        // manifest could be written somewhere no browser ever looks.
+        guard Self.isVendorRoot(root, for: browser) else {
             throw InstallError(message: String(
                 format: Copy.settingsBrowserInstallWrongFolder,
-                browser.applicationSupportRoot.lastPathComponent
+                browser.applicationSupportRoot.path
             ))
         }
 
@@ -278,32 +279,80 @@ final class ChromiumHostInstaller {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
         let destination = directory.appendingPathComponent("\(hostName).json", isDirectory: false)
-        try payload.write(to: destination, options: .atomic)
+        do {
+            try payload.write(to: destination, options: .atomic)
+        } catch {
+            // The raw Cocoa error names neither the file nor the fix, and this
+            // is the one write in the app that happens outside the container.
+            throw InstallError(message: String(
+                format: Copy.settingsBrowserInstallWriteFailed,
+                destination.path
+            ))
+        }
         return destination
     }
 
     // MARK: Grant panel
 
-    /// Points the panel at the browser's own data folder so the person only has
-    /// to confirm the already-highlighted location instead of navigating to a
-    /// hidden directory themselves.
+    /// The panel has to open on the **parent** of the folder the person must
+    /// pick, and this is the whole bug behind "the target folder cannot be
+    /// selected".
+    ///
+    /// A directory chooser cannot select the folder it is currently displaying:
+    /// with nothing selected the confirm button stays disabled, and the only
+    /// rows that can be clicked are that folder's own children (`Default`,
+    /// `ShaderCache`, …). Pointing the panel at `…/Google/Chrome` therefore
+    /// made the one correct answer unselectable, and every answer that *was*
+    /// selectable got rejected afterwards. Landing on the parent leaves the
+    /// folder visible and one click away.
+    static func grantPanelDirectory(for vendorRoot: URL) -> URL {
+        vendorRoot.deletingLastPathComponent()
+    }
+
+    /// Whole-path comparison rather than a name comparison: `lastPathComponent`
+    /// accepted any folder called "Chrome", including one the browser never
+    /// reads.
+    static func isVendorRoot(_ candidate: URL, for browser: ChromiumBrowser) -> Bool {
+        candidate.standardizedFileURL.path == browser.applicationSupportRoot.standardizedFileURL.path
+    }
+
+    /// Asks for the browser's own data folder, once.
+    ///
+    /// Re-prompts instead of dead-ending: the panel is the only way to fix a
+    /// wrong choice, so closing it on the first mistake left the person with an
+    /// error and no way forward.
     private func requestVendorRoot(for browser: ChromiumBrowser) -> URL? {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.canCreateDirectories = false
-        panel.prompt = Copy.settingsBrowserInstallGrantAction
-        panel.message = String(
-            format: Copy.settingsBrowserInstallGrantMessage,
-            browser.displayName
-        )
-        // No existence check first: inside the sandbox that probe is denied and
-        // would silently fall back to a parent folder. The panel resolves the
-        // path outside the sandbox and lands on the nearest existing ancestor
-        // if the browser has never been launched.
-        panel.directoryURL = browser.applicationSupportRoot
-        guard panel.runModal() == .OK, let url = panel.url else { return nil }
-        return url
+        let expected = browser.applicationSupportRoot
+        var rejected: String?
+        while true {
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.allowsMultipleSelection = false
+            // Chrome creates `…/Google/Chrome` on its first launch. Before
+            // that there is nothing to select, so "New Folder" is the only way
+            // through and it must stay enabled.
+            panel.canCreateDirectories = true
+            // When the vendor folder does not exist the panel falls back to the
+            // nearest ancestor, which is inside `~/Library` — invisible unless
+            // hidden files are shown.
+            panel.showsHiddenFiles = true
+            panel.prompt = Copy.settingsBrowserInstallGrantAction
+            panel.message = [
+                String(format: Copy.settingsBrowserInstallGrantMessage, expected.lastPathComponent),
+                rejected
+            ]
+            .compactMap { $0 }
+            .joined(separator: "\n\n")
+            // No existence check first: inside the sandbox that probe is denied
+            // and would silently fall back to a parent folder. The panel
+            // resolves the path outside the sandbox and lands on the nearest
+            // existing ancestor if the browser has never been launched.
+            panel.directoryURL = Self.grantPanelDirectory(for: expected)
+
+            guard panel.runModal() == .OK, let url = panel.url else { return nil }
+            if Self.isVendorRoot(url, for: browser) { return url }
+            rejected = String(format: Copy.settingsBrowserInstallWrongFolder, expected.path)
+        }
     }
 }

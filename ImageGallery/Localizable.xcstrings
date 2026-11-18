@@ -22877,9 +22877,9 @@
     "settingsBrowserChromiumFolderDescription" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Turn on Developer mode on the browser's extension page, choose Load unpacked, and point it at this folder." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在浏览器的扩展页面打开“开发者模式”，选择“加载已解压的扩展程序”，指向这个文件夹。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在瀏覽器的擴充功能頁面開啟「開發人員模式」，選擇「載入未封裝項目」，指向這個資料夾。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Turn on Developer mode on the browser's extension page, choose Load unpacked, then pick the “Chrome” folder inside the parent directory that Copy Path hands you." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在扩展页面开启“开发者模式”，选择“加载已解压的扩展程序”，指向上面“复制路径”得到的上一级目录中的“Chrome”文件夹。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在擴充功能頁面開啟「開發人員模式」，選擇「載入未封裝項目」，指向上面「複製路徑」取得的上一層目錄中的「Chrome」資料夾。" } }
       }
     },
     "settingsBrowserChromiumRevealAction" : {
@@ -22909,9 +22909,9 @@
     "settingsBrowserChromiumPathCopied" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The extension folder path was copied." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "扩展文件夹路径已复制。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "擴充功能資料夾路徑已複製。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Copied the parent folder. In the browser's picker, select the “%@” folder inside it." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已复制上一级路径，请在浏览器的选择窗口中选中其中的“%@”文件夹。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已複製上一層路徑，請在瀏覽器的選擇視窗中選取其中的「%@」資料夾。" } }
       }
     },
     "settingsBrowserChromiumMissingFolder" : {
@@ -23005,9 +23005,9 @@
     "settingsBrowserInstallGrantMessage" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the %@ data folder. macOS requires you to grant this once before ImageGallery can register the native host there." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择 %@ 的数据文件夹。系统要求由你授权一次，之后 ImageGallery 才能在这里登记原生消息宿主。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "選擇 %@ 的資料夾。系統要求由你授權一次，之後 ImageGallery 才能在這裡登記原生訊息主機。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Select the “%@” folder in the window, then click Grant. macOS asks for this once, and ImageGallery can register the native host there from then on." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请在窗口中选中“%@”文件夹，再点“授权”。系统只要求授权一次，之后 ImageGallery 才能在这里登记原生消息宿主。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "請在視窗中選取「%@」資料夾，再按「授權」。系統只要求授權一次，之後 ImageGallery 才能在這裡登記原生訊息主機。" } }
       }
     },
     "settingsBrowserInstallHostCancelled" : {
@@ -23077,9 +23077,9 @@
     "settingsBrowserInstallLoadDetail" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The browser only lets you load an extension: open its extensions page, turn on Developer mode, choose Load unpacked, and paste the copied path." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "浏览器只允许你本人加载扩展：打开扩展页面，开启“开发者模式”，选择“加载已解压的扩展程序”，再粘贴已复制的路径。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "瀏覽器只允許你本人載入擴充功能：開啟擴充功能頁面，開啟「開發人員模式」，選擇「載入未封裝項目」，再貼上已複製的路徑。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The browser only lets you load an extension: open its extensions page, turn on Developer mode, click Load unpacked, paste the copied parent path, then select the “%@” folder inside it." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "浏览器只允许你本人加载扩展：打开扩展页面，开启“开发者模式”，点“加载已解压的扩展程序”，粘贴已复制的上一级路径，再选中其中的“%@”文件夹。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "瀏覽器只允許你本人載入擴充功能：開啟擴充功能頁面，開啟「開發人員模式」，按「載入未封裝項目」，貼上已複製的上一層路徑，再選取其中的「%@」資料夾。" } }
       }
     },
     "settingsBrowserInstallMissingExtension" : {
@@ -23109,9 +23109,9 @@
     "settingsBrowserInstallPathCopiedDetail" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Extension path copied: %@" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "扩展路径已复制：%@" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "擴充功能路徑已複製：%@" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Copied the parent path: %@. Select the extension folder inside it in the browser's picker." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已复制上一级路径：%@。在浏览器的选择窗口中选中其中的扩展文件夹即可。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已複製上一層路徑：%@。在瀏覽器的選擇視窗中選取其中的擴充功能資料夾即可。" } }
       }
     },
     "settingsBrowserInstallRegisterAction" : {
@@ -23128,6 +23128,14 @@
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorize Again" } },
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新授权" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重新授權" } }
+      }
+    },
+    "settingsBrowserInstallReloadHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Host registered. If the extension was already loaded before, restart %@ once so it picks up the new host manifest." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "宿主已登记。如果扩展此前已经加载过，请重启 %@ 一次，让它读到新的宿主清单。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "主機已登記。如果擴充功能先前已經載入過，請重新啟動 %@ 一次，讓它讀到新的主機清單。" } }
       }
     },
     "settingsBrowserInstallResultChecking" : {
@@ -23250,14 +23258,6 @@
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "登記原生訊息主機" } }
       }
     },
-    "settingsBrowserInstallStepVerify" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recheck" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复查状态" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "複查狀態" } }
-      }
-    },
     "settingsBrowserInstallTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23266,28 +23266,20 @@
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "安裝瀏覽器擴充功能" } }
       }
     },
-    "settingsBrowserInstallVerifyDone" : {
+    "settingsBrowserInstallWriteFailed" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirmed working." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认可用。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "確認可用。" } }
-      }
-    },
-    "settingsBrowserInstallVerifyPending" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Come back to this window after enabling it and the state is rechecked automatically." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启用后回到这个窗口会自动复查。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "啟用後回到這個視窗會自動複查。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not write the host manifest: %@. Make sure the folder is writable, or authorize it again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法写入宿主清单：%@。请确认该文件夹可写，或重新授权。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法寫入主機清單：%@。請確認該資料夾可寫入，或重新授權。" } }
       }
     },
     "settingsBrowserInstallWrongFolder" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the browser's own data folder; its name should be “%@”." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请选择浏览器自己的数据文件夹，名称应为“%@”。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "請選擇瀏覽器自己的資料夾，名稱應為「%@」。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "That is not the browser's data folder. Select “%@”." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选中的不是浏览器的数据文件夹。请选择“%@”。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "選取的不是瀏覽器的資料夾。請選取「%@」。" } }
       }
     },
     "settingsBrowserInstalledBadge" : {

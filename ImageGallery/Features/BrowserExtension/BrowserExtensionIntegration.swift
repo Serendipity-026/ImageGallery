@@ -306,14 +306,31 @@ final class BrowserExtensionIntegration {
         }
     }
 
+    /// The folder the browser's own picker must be pointed at, via its parent.
+    ///
+    /// Chromium's "Load unpacked" panel is an `NSOpenPanel` in directory mode,
+    /// and a pasted directory path navigates *into* that directory: the panel
+    /// then shows `manifest.json`, `background.js`, … with nothing selected and
+    /// the confirm button disabled. The folder the person needs is therefore the
+    /// one thing they cannot click — the same trap as pointing our own grant
+    /// panel at the folder instead of its parent. Copying the parent leaves the
+    /// folder visible and one click away.
+    static func handoffDirectory(for extensionFolder: URL) -> URL {
+        extensionFolder.deletingLastPathComponent()
+    }
+
     func copyExtensionFolderPath() {
         guard let folder = Self.chromiumExtensionFolder else {
             showNotice(Copy.settingsBrowserChromiumMissingFolder, kind: .warning)
             return
         }
+        let directory = Self.handoffDirectory(for: folder)
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(folder.path, forType: .string)
-        showNotice(Copy.settingsBrowserChromiumPathCopied, kind: .confirmation)
+        NSPasteboard.general.setString(directory.path, forType: .string)
+        showNotice(
+            String(format: Copy.settingsBrowserChromiumPathCopied, folder.lastPathComponent),
+            kind: .confirmation
+        )
     }
 
     /// Selects the folder in Finder so it can be dragged straight into the

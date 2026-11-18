@@ -51,7 +51,6 @@ final class BrowserExtensionInstallFlow {
             case registerHost
             case loadExtension
             case enable
-            case verify
         }
 
         let kind: Kind
@@ -76,6 +75,10 @@ final class BrowserExtensionInstallFlow {
     private(set) var steps: [Step] = []
     private(set) var isBusy = false
     private(set) var notice: String?
+    /// Set only when this session actually wrote the manifest. The restart hint
+    /// hangs off it because an already-registered host is not news on the next
+    /// visit, and repeating it there would nag about a working setup.
+    private(set) var didRegisterHost = false
 
     init(
         target: Target,
@@ -136,11 +139,21 @@ final class BrowserExtensionInstallFlow {
         }
     }
 
+    /// A host written while the browser is running is not always picked up by
+    /// an extension that already tried to reach it: Chromium resolves the
+    /// manifest on connect and can keep answering "not found" for a session.
+    /// One restart is the cure, and saying so beats letting the first import
+    /// fail and look like a broken install.
+    var restartHint: String? {
+        guard didRegisterHost, case .chromium = target else { return nil }
+        return String(format: Copy.settingsBrowserInstallReloadHint, target.displayName)
+    }
+
     // MARK: Lifecycle
 
     private static func initialSteps(for target: Target) -> [Step] {
         let kinds: [Step.Kind] = switch target {
-        case .safari: [.bundle, .enable, .verify]
+        case .safari: [.bundle, .enable]
         case .chromium: [.bundle, .registerHost, .loadExtension]
         }
         return kinds.map { kind in
@@ -154,7 +167,6 @@ final class BrowserExtensionInstallFlow {
         case .registerHost: Copy.settingsBrowserInstallStepRegisterHost
         case .loadExtension: Copy.settingsBrowserInstallStepLoad
         case .enable: Copy.settingsBrowserInstallStepEnable
-        case .verify: Copy.settingsBrowserInstallStepVerify
         }
     }
 
@@ -170,7 +182,6 @@ final class BrowserExtensionInstallFlow {
                 safariExtensionBundle: safariExtensionBundle
             ))
             setState(.enable, to: safariEnableState())
-            setState(.verify, to: safariVerifyState())
         case .chromium(let browser):
             setState(.bundle, to: Self.bundleState(
                 for: target,
@@ -180,8 +191,19 @@ final class BrowserExtensionInstallFlow {
             setState(.registerHost, to: hostState(for: browser))
             // Chromium reports nothing about an unpacked extension, so this
             // step stays a person's job and is never guessed at.
-            setState(.loadExtension, to: .needsUser(Copy.settingsBrowserInstallLoadDetail))
+            setState(.loadExtension, to: .needsUser(loadDetail()))
         }
+    }
+
+    /// The step text names the folder the browser's picker has to end up on.
+    /// Without the name the instruction "paste the copied path and select the
+    /// folder" is ambiguous at exactly the moment it matters.
+    private func loadDetail() -> String {
+        // Annotated so the `%@` contract checker can prove this is a String;
+        // a bare `let` of an optional chain is "unknown" to it, and unknown
+        // arguments are rejected rather than trusted.
+        let name: String = chromiumExtensionFolder()?.lastPathComponent ?? "Chrome"
+        return String(format: Copy.settingsBrowserInstallLoadDetail, name)
     }
 
     // MARK: Actions
@@ -198,7 +220,7 @@ final class BrowserExtensionInstallFlow {
         case .loadExtension:
             guard case .chromium(let browser) = target else { return }
             await openExtensionManagerAndCopyPath(for: browser)
-        case .bundle, .verify:
+        case .bundle:
             await refresh()
         }
     }
@@ -214,6 +236,7 @@ final class BrowserExtensionInstallFlow {
             let manifestURL = try hostInstaller.install(for: browser)
             notice = String(format: Copy.settingsBrowserInstallHostDone, manifestURL.lastPathComponent)
             setState(.registerHost, to: .done(Copy.settingsBrowserInstallHostDoneShort))
+            didRegisterHost = true
         } catch is CancellationError {
             notice = Copy.settingsBrowserInstallHostCancelled
             setState(.registerHost, to: hostState(for: browser))
@@ -226,10 +249,12 @@ final class BrowserExtensionInstallFlow {
     private func openExtensionManagerAndCopyPath(for browser: ChromiumBrowser) async {
         integration.copyExtensionFolderPath()
         await integration.openExtensionManager(for: browser)
-        // Copying is the part that makes the browser's own panel a two-click
-        // job, so report it rather than leaving the clipboard change silent.
-        if let folder = ChromiumHostInstaller.extensionFolder() {
-            notice = String(format: Copy.settingsBrowserInstallPathCopiedDetail, folder.path)
+        // Reports the *parent* path, which is what the browser's picker needs:
+        // pasting the folder itself makes the panel walk into it and leave the
+        // confirm button disabled.
+        if let folder = chromiumExtensionFolder() {
+            let directory = BrowserExtensionIntegration.handoffDirectory(for: folder)
+            notice = String(format: Copy.settingsBrowserInstallPathCopiedDetail, directory.path)
         }
     }
 
@@ -263,13 +288,6 @@ final class BrowserExtensionInstallFlow {
         integration.safariEnablement.isEnabled
             ? .done(Copy.settingsBrowserInstallEnableDone)
             : .needsUser(Copy.settingsBrowserInstallEnableDetail)
-    }
-
-    private func safariVerifyState() -> StepState {
-        switch integration.safariEnablement {
-        case .enabled: .done(Copy.settingsBrowserInstallVerifyDone)
-        case .disabled, .unknown: .needsUser(Copy.settingsBrowserInstallVerifyPending)
-        }
     }
 
     private func hostState(for browser: ChromiumBrowser) -> StepState {

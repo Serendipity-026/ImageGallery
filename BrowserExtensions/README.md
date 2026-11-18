@@ -49,7 +49,7 @@ What the panel actually automates:
   extension pane (`SFSafariApplication.showPreferencesForExtension`). Apple
   requires the person to flip that switch; the app never tries to.
 - **Chromium** — the extension folder ships as
-  `Contents/Resources/Chrome`, so the panel reveals it in Finder, copies its
+  `Contents/Resources/Chrome`, so the panel reveals it in Finder, copies the
   path, and opens `chrome://extensions/` in each detected browser (Chrome, Edge,
   Brave, Vivaldi, Chromium).
 - **Native host** — the panel can register `NativeMessagingHosts/<host>.json`
@@ -59,6 +59,22 @@ What the panel actually automates:
   keeps a security-scoped bookmark for later repairs. The host binary itself is
   built as a real Xcode target (`ImageGalleryNativeHost`) and copied into
   `Contents/Helpers/`, so there is nothing to compile by hand.
+
+### Why both hand-offs copy the *parent* path
+
+A macOS directory chooser — ours and Chromium's "Load unpacked" panel alike —
+cannot select the folder it is currently showing: with nothing selected the
+confirm button stays disabled, and the only rows that respond are that folder's
+children. Pointing either panel at the folder itself therefore makes the one
+correct answer unclickable, which is what "cannot choose the target folder"
+looks like from the outside.
+
+So the grant panel opens on `…/Application Support/Google` (with hidden files
+shown, since `~/Library` is hidden, and with "New Folder" enabled for a browser
+that has never been launched), and the copied hand-off path is the extension
+folder's parent. A selection that is still wrong re-opens the panel with the
+exact expected path in the message instead of ending the flow.
+
 
 What stays manual, and why:
 

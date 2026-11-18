@@ -41,13 +41,13 @@ struct BrowserExtensionInstallFlowTests {
         #expect(flow.steps.map(\.kind) == [.bundle, .registerHost, .loadExtension])
     }
 
-    @Test func safariSteps_runBundleEnableThenVerify() {
+    @Test func safariSteps_runBundleThenEnable() {
         let flow = BrowserExtensionInstallFlow(
             target: .safari,
             integration: BrowserExtensionIntegration(),
             hostInstaller: makeInstaller()
         )
-        #expect(flow.steps.map(\.kind) == [.bundle, .enable, .verify])
+        #expect(flow.steps.map(\.kind) == [.bundle, .enable])
     }
 
     // MARK: Footer verdict
@@ -146,5 +146,39 @@ struct BrowserExtensionInstallFlowTests {
             safariExtensionBundle: { URL(fileURLWithPath: "/tmp/ImageGallerySafariExtension.appex") }
         )
         #expect(state == .failed(Copy.settingsBrowserInstallMissingExtension))
+    }
+
+    // MARK: Load step
+
+    @Test func loadStep_namesTheFolderThePickerNeeds() async {
+        // "Paste the copied path" is ambiguous at the exact moment it matters:
+        // the browser's picker needs the parent path plus the folder name, or
+        // the person lands inside the folder with nothing selectable.
+        let flow = BrowserExtensionInstallFlow(
+            target: .chromium(makeChromiumBrowser()),
+            integration: BrowserExtensionIntegration(),
+            hostInstaller: makeInstaller(),
+            chromiumExtensionFolder: { URL(fileURLWithPath: "/tmp/Resources/Chrome") }
+        )
+        await flow.refresh()
+        let state = flow.steps.first { $0.kind == .loadExtension }?.state
+        guard case .needsUser(let detail) = state else {
+            Issue.record("加载步骤应当等待用户操作，实际为 \(String(describing: state))")
+            return
+        }
+        #expect(detail.contains("Chrome"))
+        #expect(!detail.contains("%@"), "占位符没有被替换：\(detail)")
+    }
+
+    @Test func restartHint_onlyAppearsAfterAWrite() async {
+        // An already-registered host is not news on the next visit; repeating
+        // the hint there would nag about a setup that works.
+        let flow = BrowserExtensionInstallFlow(
+            target: .chromium(makeChromiumBrowser()),
+            integration: BrowserExtensionIntegration(),
+            hostInstaller: makeInstaller()
+        )
+        await flow.refresh()
+        #expect(flow.restartHint == nil)
     }
 }

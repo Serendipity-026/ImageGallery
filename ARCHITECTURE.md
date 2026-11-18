@@ -165,15 +165,17 @@ Chromium 系浏览器不能承载 Safari 的原生消息处理器，需要一条
 | 原生宿主登记 | 不需要 | 写 `NativeMessagingHosts/<host>.json` | 是，一次目录授权 |
 | 加载扩展 | 已随 App 安装 | 浏览器扩展页「加载已解压」 | 是，一次点击 |
 | 启用 | Safari 设置里的开关 | 加载即启用 | 是，一次点击 |
-| 复查 | `SFSafariExtensionManager` | 无法查询，如实不展示 | 否 |
 
 实现要点：
 
 - **状态读取**：`SFSafariExtensionManager.getStateOfSafariExtension` 是唯一可信来源，查询失败与未完成都归 `unknown`，绝不回落到"看起来已启用"。面板在打开时、以及 App 重新激活时重读——最常见的路径就是"去 Safari 打开开关再回来"。
 - **宿主打包**：`ImageGalleryNativeHost` 是独立 target（`com.apple.product-type.tool`），由 Xcode 编译并签名，再经 Copy Files 阶段落到 `Contents/Helpers/`。**不用 Run Script 编译**：`ENABLE_USER_SCRIPT_SANDBOXING` 会拦住 `swiftc` 的宏插件缓存目录（`~/.swiftpm/security`），脚本阶段必然失败。宿主是发布产物的一部分，就该由构建系统负责编译与签名。
-- **清单写入**：Chromium 只从 `~/Library/Application Support/<vendor>/NativeMessagingHosts/` 读宿主清单，而 App 是沙盒进程，写不进去。唯一合法路径是让用户在 `NSOpenPanel` 里授权一次该目录（面板预设到浏览器自己的数据目录，用户点一下"授权"即可），随后写入清单并保存 security-scoped bookmark 供后续复用。授权失效（浏览器重装、目录搬迁）会退回 `needsPermission` 并给出"重新授权"。
+- **清单写入**：Chromium 只从 `~/Library/Application Support/<vendor>/NativeMessagingHosts/` 读宿主清单，而 App 是沙盒进程，写不进去。唯一合法路径是让用户在 `NSOpenPanel` 里授权一次该目录，随后写入清单并保存 security-scoped bookmark 供后续复用。授权失效（浏览器重装、目录搬迁）会退回 `needsPermission` 并给出"重新授权"。
+- **目录选择器的几何**：`NSOpenPanel` 不能选中"它当前正在显示的目录"——没有选中项时确认按钮保持禁用，能点到的只有该目录的子项。因此面板预设到目标目录的**上一级**（`ChromiumHostInstaller.grantPanelDirectory`），并打开 `showsHiddenFiles`（`~/Library` 默认隐藏，浏览器从未启动时面板会回落到这里）与 `canCreateDirectories`（Chrome 首次启动前 `…/Google/Chrome` 并不存在）。选错时重新弹面板并在说明里给出完整期望路径，而不是让流程停在错误上。
+- **交接路径**：Chromium 的「加载已解压」同样是目录选择器，粘贴目标目录本身会让面板进入该目录、留下"无可选、按钮禁用"——这正是"选不了目标文件夹"的另一种表现。因此复制的始终是扩展目录的上一级（`BrowserExtensionIntegration.handoffDirectory`），步骤文案再点出要选中的文件夹名。
 - **扩展 ID**：由 App 自己按 Chromium 的规则推导（绝对路径 SHA-256 前 32 个 hex、0–f 映射 a–p），路径取 App bundle 内的扩展目录，因此与用户「加载已解压」时选中的是同一个目录，ID 自洽。`scripts/install-chrome-native-host.py` 保留为仓库内的等价实现，两者常量与推导方式由契约测试对齐。
-- **失败回退**：每一步独立持有结果。用户在授权面板点取消 → `CancellationError`，步骤回到"需要你操作"而不是"失败"；路径选错（对着目录名校验）→ 拒绝写入并说明原因，避免生成一份浏览器读不到却显示"已安装"的清单；某一步失败不影响其它步骤的结论，面板底部汇总剩余项。
+- **失败回退**：每一步独立持有结果。用户在授权面板点取消 → `CancellationError`，步骤回到"需要你操作"而不是"失败"；路径不符（按**完整路径**比对，不再只看目录名）→ 拒绝写入并给出完整期望路径，避免生成一份浏览器读不到却显示"已安装"的清单；写入失败 → 报出清单路径而不是底层 Cocoa 错误；某一步失败不影响其它步骤的结论，面板底部汇总剩余项。
+- **步骤收敛**：构建内已就位的"扩展文件"步骤在通过后不显示——它是构建期事实，一行永远绿的说明只会把真正需要人的步骤往下推；Safari 不再单独列出"复查"，因为 `enable` 步骤读的就是 `SFSafariExtensionManager` 的实时状态，两行同源即冗余。宿主登记成功后追加一次"重启浏览器"的提示，避免扩展已加载时首次导入报"找不到宿主"而看起来像装坏了。
 - **清单漂移**：清单里的 `path` 是绝对路径，Chromium 原样保存且从不修正。App 被移动或替换后，清单仍然存在、但宿主已无法启动——只看"文件在不在"会得出错误结论。`state(for:)` 因此会读回清单并比对当前 `hostExecutableURL.path`，不一致归 `outdated` 并提示重新登记（重登记即重写，Bookmark 仍可复用，不需要再授权）。
 
 `BrowserExtensionIntegration`、`ChromiumHostInstaller`、`BrowserExtensionInstallFlow` 三层职责清晰：状态与浏览器探测 → 清单读写与授权 → 步骤编排。前两层的判定逻辑都是可注入的纯函数，`ImageGalleryTests/BrowserExtensionIntegrationTests.swift` 与 `ChromiumHostInstallerTests.swift` 因此不需要机器上真的装有 Safari 或 Chrome；`chromiumExtensionFolder` 与 `hostExecutableURL` 的断言同时充当产物回归守卫。
