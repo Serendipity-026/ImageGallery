@@ -120,6 +120,21 @@ struct ChromiumBrowser: Identifiable, Hashable, Sendable {
             .appendingPathComponent(relative, isDirectory: true)
     }
 
+    /// The browser's own extension page.
+    ///
+    /// Each fork answers to its own internal scheme; Chromium's is the only one
+    /// that is guaranteed to exist elsewhere, so a fork that is not listed here
+    /// still gets a URL rather than nothing. Passing a URL the browser does not
+    /// recognise opens a blank tab instead of the page the person needs.
+    var extensionManagerURL: String {
+        switch id {
+        case "com.microsoft.edgemac": "edge://extensions/"
+        case "com.brave.Browser": "brave://extensions/"
+        case "com.vivaldi.Vivaldi": "vivaldi://extensions/"
+        default: "chrome://extensions/"
+        }
+    }
+
     /// Resolves the candidates that are actually installed.
     ///
     /// The lookup is injected so the ordering and the name mapping can be
@@ -263,14 +278,14 @@ final class BrowserExtensionIntegration {
 
     // MARK: Chromium actions
 
-    /// Opens the browser's extension manager. Chromium browsers accept a
-    /// `chrome://` URL as a launch argument and hand it to the running
-    /// instance, which is the only way to reach an internal page from here:
-    /// the scheme is not registered with Launch Services.
+    /// Opens the browser's extension manager. Chromium browsers accept their
+    /// internal URL as a launch argument and hand it to the running instance,
+    /// which is the only way to reach an internal page from here: the scheme is
+    /// not registered with Launch Services.
     func openExtensionManager(for browser: ChromiumBrowser) async {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
-        configuration.arguments = ["chrome://extensions/"]
+        configuration.arguments = [browser.extensionManagerURL]
         let didOpen = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             NSWorkspace.shared.openApplication(
                 at: browser.applicationURL,

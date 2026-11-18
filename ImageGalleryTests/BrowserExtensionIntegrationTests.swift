@@ -103,6 +103,42 @@ struct BrowserExtensionIntegrationTests {
         ))
     }
 
+    // MARK: Extension page
+
+    @Test func extensionPageUsesTheForkOwnScheme() {
+        // Each fork answers to its own internal scheme. Handing Edge a
+        // `chrome://` URL lands on a blank tab, which reads as "the button is
+        // broken" rather than "the page did not load".
+        let expected = [
+            "com.google.Chrome": "chrome://extensions/",
+            "com.microsoft.edgemac": "edge://extensions/",
+            "com.brave.Browser": "brave://extensions/",
+            "com.vivaldi.Vivaldi": "vivaldi://extensions/",
+            "org.chromium.Chromium": "chrome://extensions/"
+        ]
+        for (identifier, url) in expected {
+            let browser = ChromiumBrowser(
+                id: identifier,
+                displayName: identifier,
+                applicationURL: URL(fileURLWithPath: "/Applications/X.app")
+            )
+            #expect(browser.extensionManagerURL == url, "\(identifier)")
+        }
+    }
+
+    @Test func everyCandidateHasAnExtensionPage() {
+        // An unlisted identifier must still get a URL instead of an empty
+        // argument array, which opens the browser at whatever it last showed.
+        for identifier in ChromiumBrowser.candidateBundleIdentifiers {
+            let browser = ChromiumBrowser(
+                id: identifier,
+                displayName: identifier,
+                applicationURL: URL(fileURLWithPath: "/Applications/X.app")
+            )
+            #expect(browser.extensionManagerURL.hasSuffix("://extensions/"), "\(identifier)")
+        }
+    }
+
     // MARK: Safari appex
 
     @Test func safariExtensionBundle_isResolvedByBundleIdentifier() throws {
