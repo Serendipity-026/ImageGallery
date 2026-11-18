@@ -134,6 +134,21 @@ moved or rebuilt app keeps working. Both the app
 `scripts/install-chrome-native-host.py` read the key out of the manifest and
 reproduce the derivation; a contract test pins the golden value on both sides.
 
+### The store identity, when it differs
+
+`ChromiumHostManifest.storeIdentifier` — mirrored by `STORE_EXTENSION_ID` in
+`scripts/install-chrome-native-host.py`, with a contract test keeping the two
+equal — stays empty while no listing exists. A store build keeps the `key`
+shipped in the package, so the store ID is normally the same string and the host
+manifest needs nothing extra.
+
+Fill it in only when the item's dashboard reports a different ID. The host then
+admits both identities in one `allowed_origins` list, because Chromium keeps a
+single registration per browser and the store build and an unpacked build of the
+same extension have to share it. An existing manifest that admits only one of
+them is reported as outdated until it is rewritten, instead of failing every
+send with `hostForbidden`.
+
 The matching private key is **not** in the repository — unpacked loading never
 needs it. Keep it somewhere safe before publishing a `.crx` or a store build
 that reuses this identity; without it, signing produces a different ID and every
@@ -183,8 +198,8 @@ Local testing runs the host from `build/NativeHost/`. A shipped build should:
   writes the manifest for the browsers the user actually has;
 - publish the extension to the Chrome Web Store, which signs it with the store's
   own key. The pinned `key` keeps the ID stable for unpacked loads; a store
-  build must either reuse the same key pair or the installer's
-  `allowed_origins` has to be updated at release time.
+  build must either reuse the same key pair or record the listing's ID in
+  `storeIdentifier` so the host admits it (see above).
 
 ## Verification
 

@@ -335,12 +335,44 @@ class NativeHostInstallationTests(unittest.TestCase):
         manifest = self.installer.host_manifest(
             "com.iridescent.ImageGallery.WebCollectionExtension",
             Path("/Applications/ImageGallery.app/Contents/Helpers/ImageGalleryNativeHost"),
-            "a" * 32,
+            ["a" * 32],
         )
         self.assertEqual(manifest["type"], "stdio")
         self.assertTrue(manifest["path"].startswith("/"))
         self.assertEqual(manifest["allowed_origins"], ["chrome-extension://" + "a" * 32 + "/"])
         self.assertEqual(set(manifest), {"name", "description", "path", "type", "allowed_origins"})
+
+    def test_admits_a_store_identity_alongside_the_derived_one(self) -> None:
+        # Chromium keeps one host registration per browser, so the store build
+        # and an unpacked build of the same extension share it. Both ids must be
+        # enumerated; a manifest listing only the local one answers
+        # `hostForbidden` to every store install.
+        manifest = self.installer.host_manifest(
+            "com.iridescent.ImageGallery.WebCollectionExtension",
+            Path("/Applications/ImageGallery.app/Contents/Helpers/ImageGalleryNativeHost"),
+            ["a" * 32, "b" * 32],
+        )
+        self.assertEqual(
+            manifest["allowed_origins"],
+            ["chrome-extension://" + "a" * 32 + "/", "chrome-extension://" + "b" * 32 + "/"],
+        )
+        # Still never a wildcard: every entry stays one fully-qualified origin.
+        for origin in manifest["allowed_origins"]:
+            with self.subTest(origin=origin):
+                self.assertTrue(origin.startswith("chrome-extension://"))
+                self.assertTrue(origin.endswith("/"))
+
+    def test_store_identity_matches_the_app(self) -> None:
+        # Two implementations write this manifest; a store id filled into one
+        # side only would make the app and the script disagree about who may
+        # drive the host.
+        swift = (
+            REPO_ROOT / "ImageGallery" / "Features" / "BrowserExtension" / "ChromiumHostInstaller.swift"
+        ).read_text(encoding="utf-8")
+        declared = re.search(r"static let storeIdentifier: String\? = (nil|\"([a-p]{32})\")", swift)
+        self.assertIsNotNone(declared, "cannot find ChromiumHostManifest.storeIdentifier")
+        expected = None if declared.group(1) == "nil" else declared.group(2)
+        self.assertEqual(self.installer.STORE_EXTENSION_ID, expected)
 
     def test_registers_every_supported_browser_under_its_own_folder(self) -> None:
         paths = self.installer.manifest_paths(["chrome", "edge", "brave", "chromium"])

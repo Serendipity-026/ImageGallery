@@ -47,6 +47,15 @@ DEFAULT_BROWSERS = ["chrome"]
 EXTENSION_ID_PATTERN = re.compile(r"^[a-p]{32}$")
 HOST_NAME_PATTERN = re.compile(r'^const nativeHost = "([^"]+)";$', re.M)
 
+# Mirrors `ChromiumHostManifest.storeIdentifier` in
+# ImageGallery/Features/BrowserExtension/ChromiumHostInstaller.swift. A store
+# build keeps the `key` shipped in the package, so both identities are normally
+# the same string and this stays empty. Set it only when the item's dashboard
+# reports a different id, otherwise store installs get `hostForbidden` while
+# everything looks correctly installed. A contract test keeps the two sides
+# equal.
+STORE_EXTENSION_ID: str | None = None
+
 
 def host_name() -> str:
     """Read the single host name used by the extension and this installer."""
@@ -87,7 +96,14 @@ def pinned_key() -> str | None:
     return key if isinstance(key, str) and key else None
 
 
-def host_manifest(name: str, binary: Path, extension_id: str) -> dict:
+def host_manifest(name: str, binary: Path, extension_ids: list[str]) -> dict:
+    """The host manifest, admitting every extension id it is given.
+
+    Chromium keeps one host registration per browser, so the store build and an
+    unpacked build of the same extension have to share it. The list is always
+    enumerated — never a wildcard, which would let any extension on the machine
+    drive the host.
+    """
     return {
         "name": name,
         "description": (
@@ -96,7 +112,7 @@ def host_manifest(name: str, binary: Path, extension_id: str) -> dict:
         ),
         "path": str(binary),
         "type": "stdio",
-        "allowed_origins": [f"chrome-extension://{extension_id}/"],
+        "allowed_origins": [f"chrome-extension://{identifier}/" for identifier in extension_ids if identifier],
     }
 
 
@@ -123,6 +139,10 @@ def main(argv: list[str] | None = None) -> int:
         help="browser to register (repeatable). Defaults to chrome.",
     )
     parser.add_argument("--extension-id", help="override the derived unpacked-extension ID")
+    parser.add_argument(
+        "--store-extension-id",
+        help="additional ID to admit alongside the derived one (the Web Store listing's ID)",
+    )
     parser.add_argument("--binary", type=Path, help="host executable to register")
     parser.add_argument("--no-build", action="store_true", help="reuse an existing binary")
     parser.add_argument("--dry-run", action="store_true", help="print what would be written")
@@ -140,8 +160,14 @@ def main(argv: list[str] | None = None) -> int:
         extension_id = extension_id_for_key(key)
     else:
         extension_id = extension_id_for_path(EXTENSION_DIR)
-    if not EXTENSION_ID_PATTERN.match(extension_id):
-        raise SystemExit(f"not a valid extension ID: {extension_id}")
+
+    identifiers = [extension_id]
+    store_identifier = (args.store_extension_id or STORE_EXTENSION_ID or "").lower()
+    if store_identifier and store_identifier not in identifiers:
+        identifiers.append(store_identifier)
+    for candidate in identifiers:
+        if not EXTENSION_ID_PATTERN.match(candidate):
+            raise SystemExit(f"not a valid extension ID: {candidate}")
 
     targets = manifest_paths(browsers)
 
@@ -163,12 +189,14 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"native host is not executable: {binary}")
     binary = binary.resolve()
 
-    manifest = host_manifest(name, binary, extension_id)
+    manifest = host_manifest(name, binary, identifiers)
     body = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
 
     print(f"extension id : {extension_id}")
     source = "the pinned key in manifest.json" if pinned_key() else f"the path of {EXTENSION_DIR}"
     print(f"  (derived from {source} — confirm it on chrome://extensions)")
+    if len(identifiers) > 1:
+        print(f"store id     : {identifiers[1]}")
     print(f"host binary  : {binary}")
 
     for target in targets:

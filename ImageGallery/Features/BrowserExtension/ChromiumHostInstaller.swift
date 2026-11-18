@@ -66,6 +66,38 @@ enum ChromiumHostManifest {
         return chromeIdentifier(for: Data(extensionFolder.path.utf8))
     }
 
+    /// The Chrome Web Store identity, when it is not the one the bundled key
+    /// derives.
+    ///
+    /// Leave `nil` until the listing exists. A store build keeps the `key`
+    /// shipped in the package, so the two identities are normally the same
+    /// string and this stays empty. Fill it in only when the item's dashboard
+    /// shows a different ID: a host that admits just the local identity answers
+    /// `hostForbidden` to every store install, which looks exactly like a
+    /// working registration from the outside.
+    ///
+    /// `scripts/install-chrome-native-host.py` carries the same value, and a
+    /// contract test fails when the two drift.
+    static let storeIdentifier: String? = nil
+
+    /// Every extension identity the host manifest has to admit.
+    ///
+    /// One identity comes from the extension folder, the other from the store.
+    /// They have to live in a single manifest because Chromium keeps one host
+    /// registration per browser: the store build and an unpacked build of the
+    /// same extension can be installed side by side, and both must reach the
+    /// host. Listing both keeps either one working.
+    static func acceptedIdentifiers(
+        extensionFolder: URL,
+        storeIdentifier: String? = ChromiumHostManifest.storeIdentifier
+    ) -> [String] {
+        var identifiers = [extensionIdentifier(extensionFolder: extensionFolder)]
+        if let storeIdentifier, !storeIdentifier.isEmpty, !identifiers.contains(storeIdentifier) {
+            identifiers.append(storeIdentifier)
+        }
+        return identifiers
+    }
+
     /// Reads the `key` field from the extension's own manifest.
     ///
     /// Read rather than hard-coded so the ID always matches whatever the
@@ -100,19 +132,38 @@ enum ChromiumHostManifest {
     static func json(
         hostName: String,
         hostExecutablePath: String,
-        extensionIdentifier: String
+        extensionIdentifiers: [String]
     ) throws -> Data {
+        // Enumerated, never wildcarded: an origin list that admits "any
+        // extension" would let anything on the machine drive the host. Every
+        // entry stays a fully-qualified `chrome-extension://<id>/` URL.
+        let origins = extensionIdentifiers
+            .filter { !$0.isEmpty }
+            .map { "chrome-extension://\($0)/" }
         let manifest: [String: Any] = [
             "name": hostName,
             "description": "Hands ImageGallery web image collection requests from the browser extension to the ImageGallery app.",
             "path": hostExecutablePath,
             "type": "stdio",
-            "allowed_origins": ["chrome-extension://\(extensionIdentifier)/"]
+            "allowed_origins": origins
         ]
         return try JSONSerialization.data(
             withJSONObject: manifest,
             options: [.prettyPrinted, .sortedKeys]
         )
+    }
+
+    /// True when a manifest already admits every identity the extension can
+    /// appear under.
+    ///
+    /// Extra origins are ignored: they only ever name extensions this app
+    /// registered. A missing one is the case that has to be caught, because the
+    /// browser answers `hostForbidden` to whichever build is not listed while
+    /// the registration still looks healthy from the outside.
+    static func admits(_ data: Data, identifiers: [String]) -> Bool {
+        guard !identifiers.isEmpty else { return false }
+        let admitted = originIdentifiers(in: data)
+        return identifiers.allSatisfy(admitted.contains)
     }
 
     /// The host path a manifest currently points at, so a manifest written by a
@@ -125,22 +176,25 @@ enum ChromiumHostManifest {
         return object["path"] as? String
     }
 
-    /// The extension ID a manifest admits.
+    /// Every extension ID a manifest admits.
     ///
     /// Read back for the same reason as `hostPath`: a manifest that admits a
     /// different extension is present and valid, yet the browser answers
     /// `hostForbidden` on every send. Existence alone cannot tell those apart.
-    static func originIdentifier(in data: Data) -> String? {
+    /// Malformed entries are dropped rather than repaired — a hand-edited
+    /// manifest must not resolve into a plausible-looking ID.
+    static func originIdentifiers(in data: Data) -> [String] {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let origins = object["allowed_origins"] as? [String],
-              let origin = origins.first else {
-            return nil
+              let origins = object["allowed_origins"] as? [String] else {
+            return []
         }
         let prefix = "chrome-extension://"
-        guard origin.hasPrefix(prefix) else { return nil }
-        let rest = origin.dropFirst(prefix.count)
-        let identifier = rest.hasSuffix("/") ? String(rest.dropLast()) : String(rest)
-        return identifier.isEmpty ? nil : identifier
+        return origins.compactMap { origin in
+            guard origin.hasPrefix(prefix) else { return nil }
+            let rest = origin.dropFirst(prefix.count)
+            let identifier = rest.hasSuffix("/") ? String(rest.dropLast()) : String(rest)
+            return identifier.isEmpty ? nil : identifier
+        }
     }
 }
 
@@ -240,8 +294,12 @@ final class ChromiumHostInstaller {
                 if ChromiumHostManifest.hostPath(in: data) != hostURL.path {
                     return .outdated(manifestPath: url.path, reason: .hostPathMoved)
                 }
-                let expected = ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)
-                guard ChromiumHostManifest.originIdentifier(in: data) == expected else {
+                // Every identity the extension can appear under has to be
+                // admitted, not just the first one: a manifest written before
+                // the store identity was known admits the local build and
+                // silently rejects the installed one.
+                let expected = ChromiumHostManifest.acceptedIdentifiers(extensionFolder: folder)
+                guard ChromiumHostManifest.admits(data, identifiers: expected) else {
                     return .outdated(manifestPath: url.path, reason: .extensionIdentityChanged)
                 }
                 return .installed(manifestPath: url.path)
@@ -273,7 +331,7 @@ final class ChromiumHostInstaller {
         let payload = try ChromiumHostManifest.json(
             hostName: hostName,
             hostExecutablePath: hostURL.path,
-            extensionIdentifier: ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)
+            extensionIdentifiers: ChromiumHostManifest.acceptedIdentifiers(extensionFolder: folder)
         )
 
         // Reuse an existing grant before bothering the person again.

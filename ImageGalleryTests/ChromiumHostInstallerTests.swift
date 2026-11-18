@@ -121,7 +121,7 @@ struct ChromiumHostInstallerTests {
         let data = try ChromiumHostManifest.json(
             hostName: "com.example.Host",
             hostExecutablePath: "/Applications/ImageGallery.app/Contents/Helpers/ImageGalleryNativeHost",
-            extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
+            extensionIdentifiers: ["abcdefghijklmnopabcdefghijklmnop"]
         )
         let object = try #require(
             try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -137,17 +137,23 @@ struct ChromiumHostInstallerTests {
         #expect(origins == ["chrome-extension://abcdefghijklmnopabcdefghijklmnop/"])
     }
 
-    @Test func manifest_onlyAllowsTheSingleCallingExtension() throws {
+    @Test func manifest_admitsExactlyTheIdentitiesItIsGiven() throws {
         let data = try ChromiumHostManifest.json(
             hostName: "com.example.Host",
             hostExecutablePath: "/tmp/host",
-            extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
+            extensionIdentifiers: [
+                "abcdefghijklmnopabcdefghijklmnop",
+                "ponmlkjihgfedcbaponmlkjihgfedcba"
+            ]
         )
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let origins = try #require(object["allowed_origins"] as? [String])
         // Wildcards or a bare origin would let any extension on the machine
-        // drive the host; the list must stay exactly one fully-qualified URL.
-        #expect(origins.count == 1)
+        // drive the host, so the list stays enumerated and fully qualified.
+        #expect(origins == [
+            "chrome-extension://abcdefghijklmnopabcdefghijklmnop/",
+            "chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba/"
+        ])
         #expect(origins.allSatisfy { $0.hasPrefix("chrome-extension://") && $0.hasSuffix("/") })
     }
 
@@ -157,7 +163,7 @@ struct ChromiumHostInstallerTests {
         let data = try ChromiumHostManifest.json(
             hostName: "com.example.Host",
             hostExecutablePath: "/Applications/ImageGallery.app/Contents/Helpers/ImageGalleryNativeHost",
-            extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
+            extensionIdentifiers: ["abcdefghijklmnopabcdefghijklmnop"]
         )
         #expect(
             ChromiumHostManifest.hostPath(in: data)
@@ -178,27 +184,27 @@ struct ChromiumHostInstallerTests {
         let original = try ChromiumHostManifest.json(
             hostName: "com.example.Host",
             hostExecutablePath: "/Applications/ImageGallery.app/Contents/Helpers/ImageGalleryNativeHost",
-            extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
+            extensionIdentifiers: ["abcdefghijklmnopabcdefghijklmnop"]
         )
         let moved = "/Users/someone/Desktop/ImageGallery.app/Contents/Helpers/ImageGalleryNativeHost"
         #expect(ChromiumHostManifest.hostPath(in: original) != moved)
     }
 
-    @Test func originIdentifier_readsTheAdmittedExtension() throws {
+    @Test func originIdentifiers_readsEveryAdmittedExtension() throws {
         let data = try ChromiumHostManifest.json(
             hostName: "com.example.Host",
             hostExecutablePath: "/tmp/host",
-            extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
+            extensionIdentifiers: ["abcdefghijklmnopabcdefghijklmnop"]
         )
         #expect(
-            ChromiumHostManifest.originIdentifier(in: data)
-                == "abcdefghijklmnopabcdefghijklmnop"
+            ChromiumHostManifest.originIdentifiers(in: data)
+                == ["abcdefghijklmnopabcdefghijklmnop"]
         )
     }
 
-    @Test func originIdentifier_isNilForOriginsItCannotRead() {
+    @Test func originIdentifiers_skipsEntriesItCannotRead() {
         // A manifest written by hand or by another tool must not be parsed into
-        // a plausible-looking ID.
+        // a plausible-looking ID, and one bad entry must not hide a good one.
         let raws = [
             "{}",
             #"{"allowed_origins": []}"#,
@@ -206,25 +212,93 @@ struct ChromiumHostInstallerTests {
             #"{"allowed_origins": ["chrome-extension://"]}"#
         ]
         for raw in raws {
-            #expect(ChromiumHostManifest.originIdentifier(in: Data(raw.utf8)) == nil, "\(raw)")
+            #expect(ChromiumHostManifest.originIdentifiers(in: Data(raw.utf8)).isEmpty, "\(raw)")
         }
+        let mixed = #"{"allowed_origins": ["https://example.com/", "chrome-extension://abcdefghijklmnopabcdefghijklmnop/"]}"#
+        #expect(
+            ChromiumHostManifest.originIdentifiers(in: Data(mixed.utf8))
+                == ["abcdefghijklmnopabcdefghijklmnop"]
+        )
     }
 
     @Test func aManifestAdmitsOnlyTheExtensionItWasWrittenFor() throws {
         // Present and well-formed, yet admitting a different extension: the
         // browser answers `hostForbidden` to every send. Existence alone cannot
         // tell that apart from a working registration, which is why the state
-        // check reads the admitted origin back.
+        // check reads the admitted origins back.
         let data = try ChromiumHostManifest.json(
             hostName: "com.example.Host",
             hostExecutablePath: "/tmp/host",
-            extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
+            extensionIdentifiers: ["abcdefghijklmnopabcdefghijklmnop"]
         )
         #expect(ChromiumHostManifest.hostPath(in: data) == "/tmp/host")
         #expect(
-            ChromiumHostManifest.originIdentifier(in: data)
-                != "ponmlkjihgfedcbaponmlkjihgfedcba"
+            !ChromiumHostManifest.originIdentifiers(in: data)
+                .contains("ponmlkjihgfedcbaponmlkjihgfedcba")
         )
+    }
+
+    // MARK: Accepted identities
+
+    @Test func acceptedIdentifiers_isTheBundledKeyAloneUntilAStoreIdentityIsKnown() throws {
+        let folder = try #require(ChromiumHostInstaller.extensionFolder())
+        let identifiers = ChromiumHostManifest.acceptedIdentifiers(
+            extensionFolder: folder,
+            storeIdentifier: nil
+        )
+        #expect(identifiers == [ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)])
+    }
+
+    @Test func acceptedIdentifiers_appendsTheStoreIdentityOnce() throws {
+        let folder = try #require(ChromiumHostInstaller.extensionFolder())
+        let derived = ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)
+        let store = "ponmlkjihgfedcbaponmlkjihgfedcba"
+
+        #expect(
+            ChromiumHostManifest.acceptedIdentifiers(
+                extensionFolder: folder,
+                storeIdentifier: store
+            ) == [derived, store]
+        )
+        // A store listing that keeps the bundled key reports the same ID; it
+        // must not be admitted twice.
+        #expect(
+            ChromiumHostManifest.acceptedIdentifiers(
+                extensionFolder: folder,
+                storeIdentifier: derived
+            ) == [derived]
+        )
+        // Empty means "not configured", not "admit an empty identity".
+        #expect(
+            ChromiumHostManifest.acceptedIdentifiers(
+                extensionFolder: folder,
+                storeIdentifier: ""
+            ) == [derived]
+        )
+    }
+
+    @Test func aManifestThatMissesOneIdentityIsStale() throws {
+        // The case this exists for: a registration written before the store ID
+        // was known admits the unpacked build and rejects the installed one.
+        let local = "abcdefghijklmnopabcdefghijklmnop"
+        let store = "ponmlkjihgfedcbaponmlkjihgfedcba"
+        let localOnly = try ChromiumHostManifest.json(
+            hostName: "com.example.Host",
+            hostExecutablePath: "/tmp/host",
+            extensionIdentifiers: [local]
+        )
+        #expect(ChromiumHostManifest.admits(localOnly, identifiers: [local]))
+        #expect(!ChromiumHostManifest.admits(localOnly, identifiers: [local, store]))
+
+        let both = try ChromiumHostManifest.json(
+            hostName: "com.example.Host",
+            hostExecutablePath: "/tmp/host",
+            extensionIdentifiers: [local, store]
+        )
+        #expect(ChromiumHostManifest.admits(both, identifiers: [local, store]))
+        #expect(ChromiumHostManifest.admits(both, identifiers: [store]))
+        // Nothing to check must never read as "admitted".
+        #expect(!ChromiumHostManifest.admits(both, identifiers: []))
     }
 
     // MARK: Bundle contents
