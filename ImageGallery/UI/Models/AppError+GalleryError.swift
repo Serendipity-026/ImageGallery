@@ -82,12 +82,10 @@ enum GalleryError: AppError {
     }
 
     var recovery: ErrorRecovery? {
-        switch self {
-        case .storageUnavailable:
-            return .retry({})  // 实际 retry closure 由 caller present 时提供 — 这里占位
-        default:
-            return nil  // toast 自动消失 = 用户 dismiss
-        }
+        // `.persistent` errors surface through the storage banner, whose retry is
+        // wired by the hosting view to ContentViewModel.checkStorage(). `.retry`
+        // is reserved for `.fatal` errors presented via MainWindowFatalAlert.
+        return nil
     }
 
     var technicalDetail: String? {
