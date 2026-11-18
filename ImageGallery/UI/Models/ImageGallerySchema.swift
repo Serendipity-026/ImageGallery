@@ -14,6 +14,15 @@
 //  The next persistent-model change must introduce a distinct V5 snapshot and
 //  a tested V4 -> V5 migration.
 //
+//  ⚠️ 2026-11-18 事故：V1–V4 都引用**同一批顶层模型类**（Photo/Folder/Tag/…），
+//  因此给 `Photo` 加一个 `rawFileURL` 会把四个版本的实体哈希**同时**改掉。
+//  9 月 2 日写下的库于是与任何一版都对不上，启动即
+//  `SwiftDataError.unknownDataStoreSchema`（错误 1），数据打不开。
+//  临时处置：`Photo.rawFileURL` 标 `@Transient` 排除出持久化模型，让库恢复可打开。
+//  代价是 RAW+JPEG 配对路径不落库（重开应用即丢）。真正的修法是给 V4 建立
+//  **冻结的模型快照**（每个版本各自一套同名嵌套类），再以 V5 承载 `rawFileURL`，
+//  用 V4 → V5 的轻量迁移补列。在那之前，不要再往 Photo 上加持久化字段。
+//
 
 import Foundation
 import SwiftData
@@ -91,7 +100,7 @@ nonisolated enum ImageGallerySchemaContract {
             storedProperties: [
                 "id", "filename", "fileURL", "importedAt", "fileSize", "width", "height",
                 "isFavorite", "note", "folder", "tags", "fileHash", "sortOrder", "rating",
-                "trashedAt", "markupData", "rawFileURL"
+                "trashedAt", "markupData"
             ]
         ),
         Entity(
@@ -130,8 +139,11 @@ nonisolated enum ImageGallerySchemaContract {
     /// gate: no migration work should begin by editing V1 or V2 in place.
     static let requiredStepsForNextVersion = [
         "Add a distinct V5 VersionedSchema snapshot without mutating V1 through V4.",
+        "Freeze V4 as its own nested model types; V1–V4 currently share top-level classes,",
+        "so editing any model silently rewrites every version's entity hash.",
         "Append exactly one migration stage from the previous version.",
         "Add a persistent V4 store fixture created before the V5 model change.",
-        "Verify upgrade and downgrade/recovery behavior before release."
+        "Verify upgrade and downgrade/recovery behavior before release.",
+        "Restore Photo.rawFileURL as a real stored property in V5 (it is @Transient today)."
     ]
 }
