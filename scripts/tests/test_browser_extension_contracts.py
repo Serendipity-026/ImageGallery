@@ -403,5 +403,29 @@ class NativeHostRuntimeTests(unittest.TestCase):
         self.assertIn("native host checks passed", result.stdout)
 
 
+class StorePackagingTests(unittest.TestCase):
+    """An upload is only as correct as the folder it is built from."""
+
+    def test_the_shipped_extension_passes_the_store_checks(self) -> None:
+        # Guards the four rejections that only surface after a review cycle: a
+        # manifest outside the archive root, a non-MV3 manifest, an icon that is
+        # not the size it declares, and a missing `key` — which would change the
+        # extension ID at upload time and strand every host manifest.
+        script = REPO_ROOT / "scripts" / "package-chrome-extension.sh"
+        self.assertTrue(script.exists(), "missing scripts/package-chrome-extension.sh")
+        result = subprocess.run(
+            ["/bin/bash", str(script), "--verify"],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"store packaging check failed:\n{result.stdout}\n{result.stderr}",
+        )
+        self.assertIn("verified", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

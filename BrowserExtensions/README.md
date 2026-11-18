@@ -201,6 +201,11 @@ Local testing runs the host from `build/NativeHost/`. A shipped build should:
   build must either reuse the same key pair or record the listing's ID in
   `storeIdentifier` so the host admits it (see above).
 
+`scripts/package-chrome-extension.sh` builds the upload and refuses the four
+rejections that only surface after a review cycle. The listing copy, permission
+justifications, privacy-policy text and the post-upload ID check live in
+`docs/store/`.
+
 ## Verification
 
 ```sh
