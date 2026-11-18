@@ -38,23 +38,38 @@ native-message payload the app already parses.
 
 ## In-app entry point
 
-**Settings → Browser** carries the parts of installation the app can perform
-itself, so somebody who never opens a terminal still has a path:
+**Settings → Browser** has one **Install Extension** button per browser, which
+opens a step-by-step install panel. Every step the app can finish alone runs as
+soon as the panel opens; the rest say exactly what is left for you.
 
-- **Safari** — the extension already sits inside the app bundle, so the page
-  only reports its real state (read through `SFSafariExtensionManager`) and
-  opens the Safari extension pane
-  (`SFSafariApplication.showPreferencesForExtension`). Apple requires the person
-  to flip that switch; the app never tries to.
-- **Chromium** — this folder is copied into the app bundle verbatim as
-  `Contents/Resources/Chrome`, so the page can reveal it in Finder, copy its
-  path, and open `chrome://extensions/` in each detected browser (Chrome, Edge,
+What the panel actually automates:
+
+- **Safari** — the extension already sits in the app bundle, so the panel only
+  reports its real state (`SFSafariExtensionManager`) and opens the Safari
+  extension pane (`SFSafariApplication.showPreferencesForExtension`). Apple
+  requires the person to flip that switch; the app never tries to.
+- **Chromium** — the extension folder ships as
+  `Contents/Resources/Chrome`, so the panel reveals it in Finder, copies its
+  path, and opens `chrome://extensions/` in each detected browser (Chrome, Edge,
   Brave, Vivaldi, Chromium).
+- **Native host** — the panel can register `NativeMessagingHosts/<host>.json`
+  itself, after one authorization: the manifest lives under
+  `~/Library/Application Support/<vendor>/`, which a sandboxed app cannot write
+  on its own, so the person picks that folder once in a system panel and the app
+  keeps a security-scoped bookmark for later repairs. The host binary itself is
+  built as a real Xcode target (`ImageGalleryNativeHost`) and copied into
+  `Contents/Helpers/`, so there is nothing to compile by hand.
 
-What the page deliberately does *not* do is install the native messaging host.
-The manifest has to be written into
-`~/Library/Application Support/<vendor>/NativeMessagingHosts/`, and the app is
-sandboxed, so it cannot. That half stays with the installer below.
+What stays manual, and why:
+
+| Step | Why the app cannot do it |
+|---|---|
+| Turn the Safari extension on | Safari only accepts the switch from the person |
+| "Load unpacked" in a Chromium browser | Browsers refuse out-of-process extension installs |
+| Authorize the host folder once | Sandbox denies writes to `~/Library/Application Support` |
+
+The installer below remains the scriptable equivalent for CI or for a checkout
+where the app was never launched.
 
 ## Install for local testing
 

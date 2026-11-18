@@ -1,0 +1,209 @@
+//
+//  BrowserExtensionInstallSheet.swift
+//  ImageGallery
+//
+//  The one-click install surface. Every step the app can finish alone runs as
+//  soon as the sheet opens; the remaining steps say exactly what the person has
+//  to do and offer the button that gets them there.
+//
+
+import Combine
+import SwiftUI
+import AppKit
+
+struct BrowserExtensionInstallSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var flow: BrowserExtensionInstallFlow
+
+    private let integration: BrowserExtensionIntegration
+
+    init(
+        target: BrowserExtensionInstallFlow.Target,
+        integration: BrowserExtensionIntegration,
+        hostInstaller: ChromiumHostInstaller
+    ) {
+        self.integration = integration
+        _flow = State(initialValue: BrowserExtensionInstallFlow(
+            target: target,
+            integration: integration,
+            hostInstaller: hostInstaller
+        ))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(Copy.settingsBrowserInstallTitle)
+                    .font(Typography.title3)
+                Text(flow.target.displayName)
+                    .font(Typography.subheadline)
+                    .foregroundStyle(Surface.textSecondary)
+                Text(Copy.settingsBrowserInstallIntro)
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(Surface.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                ForEach(flow.steps) { step in
+                    stepRow(step)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let notice = flow.notice {
+                Text(notice)
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(Surface.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("settingsBrowserInstallNotice")
+            }
+
+            Divider()
+
+            HStack(spacing: Spacing.sm) {
+                Label(flow.resultMessage, systemImage: outcomeIcon)
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(outcomeTint)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: Spacing.md)
+
+                if case .chromium = flow.target {
+                    Button(Copy.settingsBrowserInstallRevealAction) {
+                        integration.revealExtensionFolder()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("settingsBrowserInstallRevealButton")
+                }
+
+                Button(Copy.settingsBrowserInstallCloseAction) { dismiss() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("settingsBrowserInstallDoneButton")
+            }
+        }
+        .padding(Spacing.xl)
+        .frame(width: 560)
+        .task { await flow.refresh() }
+        // Safari is the one target where the person leaves the sheet to finish,
+        // so the state has to be re-read when they come back.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await flow.refresh() }
+        }
+    }
+
+    // MARK: Rows
+
+    private var outcomeIcon: String {
+        switch flow.outcome {
+        case .failed: "exclamationmark.triangle"
+        case .checking: "circle.dotted"
+        case .complete: "checkmark.circle"
+        case .needsUser: "hand.raised"
+        }
+    }
+
+    private var outcomeTint: Color {
+        switch flow.outcome {
+        case .failed: Color(nsColor: .systemRed)
+        case .checking, .complete, .needsUser: Surface.textSecondary
+        }
+    }
+
+    @ViewBuilder
+    private func stepRow(_ step: BrowserExtensionInstallFlow.Step) -> some View {
+        HStack(alignment: .top, spacing: Spacing.md) {
+            statusIcon(for: step.state)
+
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(step.title)
+                    .font(Typography.body)
+                Text(detail(for: step.state))
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(Surface.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: Spacing.md)
+
+            if let actionTitle = actionTitle(for: step) {
+                Button(actionTitle) {
+                    Task { await flow.perform(step.kind) }
+                }
+                // A step only offers a button when it is blocked on the
+                // person, so it is always the prominent action in the sheet.
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(flow.isBusy)
+                .accessibilityIdentifier("settingsBrowserInstallStepAction")
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settingsBrowserInstallStep")
+    }
+
+    @ViewBuilder
+    private func statusIcon(for state: BrowserExtensionInstallFlow.StepState) -> some View {
+        switch state {
+        case .pending:
+            Image(systemName: "circle")
+                .foregroundStyle(Surface.textSecondary)
+                .frame(width: 16)
+        case .running:
+            ProgressView()
+                .controlSize(.small)
+                .frame(width: 16)
+        case .done:
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(Color(nsColor: .systemGreen))
+                .frame(width: 16)
+        case .needsUser:
+            Image(systemName: "hand.raised.circle")
+                .foregroundStyle(Color(nsColor: .systemOrange))
+                .frame(width: 16)
+        case .failed:
+            Image(systemName: "exclamationmark.octagon")
+                .foregroundStyle(Color(nsColor: .systemRed))
+                .frame(width: 16)
+        }
+    }
+
+    private func detail(for state: BrowserExtensionInstallFlow.StepState) -> String {
+        switch state {
+        case .pending: Copy.settingsBrowserInstallStatePending
+        case .running: Copy.settingsBrowserInstallStateRunning
+        case .done(let detail): detail
+        case .needsUser(let detail): detail
+        case .failed(let detail): detail
+        }
+    }
+
+    private func actionTitle(for step: BrowserExtensionInstallFlow.Step) -> String? {
+        guard step.state.isNeedsUser else { return nil }
+        switch step.kind {
+        case .registerHost:
+            return Copy.settingsBrowserInstallRegisterAction
+        case .loadExtension:
+            return Copy.settingsBrowserInstallLoadAction
+        case .enable:
+            return Copy.settingsBrowserInstallEnableAction
+        case .bundle, .verify:
+            return nil
+        }
+    }
+}
+
+// MARK: - Small helpers
+
+extension BrowserExtensionInstallFlow.StepState {
+    var isNeedsUser: Bool {
+        if case .needsUser = self { return true }
+        return false
+    }
+}

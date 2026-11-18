@@ -84,6 +84,42 @@ struct ChromiumBrowser: Identifiable, Hashable, Sendable {
         "org.chromium.Chromium": "Chromium"
     ]
 
+    /// Where the browser keeps its data under `~/Library/Application Support`.
+    /// Chromium reads native-messaging host manifests from a folder inside this
+    /// directory, so the installer needs the exact spelling. Kept in lockstep
+    /// with `BROWSER_DIRECTORIES` in `scripts/install-chrome-native-host.py`.
+    static let applicationSupportPaths: [String: String] = [
+        "com.google.Chrome": "Google/Chrome",
+        "com.microsoft.edgemac": "Microsoft Edge",
+        "com.brave.Browser": "BraveSoftware/Brave-Browser",
+        "com.google.Chrome.beta": "Google/Chrome Beta",
+        "com.google.Chrome.canary": "Google/Chrome Canary",
+        "com.vivaldi.Vivaldi": "Vivaldi",
+        "org.chromium.Chromium": "Chromium"
+    ]
+
+    /// The real home directory, not the sandbox container.
+    ///
+    /// Inside a sandbox `NSHomeDirectory()` and
+    /// `FileManager.urls(for:in:)` both point at
+    /// `~/Library/Containers/<bundle-id>/Data`, which is not where a browser
+    /// reads its host manifests. Only the path is built here — it is handed to
+    /// an open panel, which runs outside the sandbox, and never read directly.
+    static var realHomeDirectory: URL {
+        if let entry = getpwuid(getuid()), let directory = entry.pointee.pw_dir {
+            return URL(fileURLWithPath: String(cString: directory), isDirectory: true)
+        }
+        return URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+    }
+
+    /// `~/Library/Application Support/<vendor>` for this browser.
+    var applicationSupportRoot: URL {
+        let relative = Self.applicationSupportPaths[id] ?? id
+        return Self.realHomeDirectory
+            .appendingPathComponent("Library/Application Support", isDirectory: true)
+            .appendingPathComponent(relative, isDirectory: true)
+    }
+
     /// Resolves the candidates that are actually installed.
     ///
     /// The lookup is injected so the ordering and the name mapping can be
@@ -144,6 +180,35 @@ final class BrowserExtensionIntegration {
     }
 
     var hasChromiumExtensionFolder: Bool { Self.chromiumExtensionFolder != nil }
+
+    /// The Safari app extension embedded in this bundle.
+    ///
+    /// The two halves ship very differently: the Chromium folder is copied out
+    /// and loaded by the browser, while the Safari half is compiled into
+    /// `Contents/PlugIns` and needs no install step at all. Checking the
+    /// Chromium folder for the Safari target — which the flow used to do —
+    /// reported "extension missing" for a browser that was never involved.
+    ///
+    /// Matches on bundle identifier rather than on the file name so a renamed
+    /// product still resolves.
+    static var safariExtensionBundleURL: URL? {
+        safariExtensionBundleURL(in: Bundle.main.builtInPlugInsURL)
+    }
+
+    static func safariExtensionBundleURL(in pluginsDirectory: URL?) -> URL? {
+        guard let pluginsDirectory,
+              let contents = try? FileManager.default.contentsOfDirectory(
+                  at: pluginsDirectory,
+                  includingPropertiesForKeys: nil,
+                  options: [.skipsHiddenFiles]
+              ) else {
+            return nil
+        }
+        return contents.first { url in
+            url.pathExtension == "appex"
+                && Bundle(url: url)?.bundleIdentifier == safariExtensionIdentifier
+        }
+    }
 
     // MARK: Refresh
 

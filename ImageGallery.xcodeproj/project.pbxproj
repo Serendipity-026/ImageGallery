@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		E86FF1012FD4039900FCCE60 /* ImageGallerySafariExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = E86FF1002FD4039900FCCE60 /* ImageGallerySafariExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B4E7C0DE00000000000000A2 /* Chrome in Resources */ = {isa = PBXBuildFile; fileRef = B4E7C0DE00000000000000A1 /* Chrome */; };
+		B4E7C0DE00000000000000BC /* ImageGalleryNativeHost in Embed Helpers */ = {isa = PBXBuildFile; fileRef = B4E7C0DE00000000000000B7 /* ImageGalleryNativeHost */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,9 +34,27 @@
 			remoteGlobalIDString = E86FF1032FD4039900FCCE60;
 			remoteInfo = ImageGallerySafariExtension;
 		};
+		B4E7C0DE00000000000000BA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2005DDA72FD19A4A00557F69 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B4E7C0DE00000000000000B1;
+			remoteInfo = ImageGalleryNativeHost;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		B4E7C0DE00000000000000BB /* Embed Helpers */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "Contents/Helpers";
+			dstSubfolderSpec = 1;
+			files = (
+				B4E7C0DE00000000000000BC /* ImageGalleryNativeHost in Embed Helpers */,
+			);
+			name = "Embed Helpers";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E86FF10A2FD4039900FCCE60 /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -56,6 +75,7 @@
 		AB12CD34EF56AB12CD34EF07 /* ImageGalleryUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageGalleryUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E86FF1002FD4039900FCCE60 /* ImageGallerySafariExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ImageGallerySafariExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B4E7C0DE00000000000000A1 /* Chrome */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Chrome; path = BrowserExtensions/Chrome; sourceTree = "<group>"; };
+		B4E7C0DE00000000000000B7 /* ImageGalleryNativeHost */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ImageGalleryNativeHost; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -97,6 +117,11 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		B4E7C0DE00000000000000B8 /* NativeHost */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = NativeHost;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -128,6 +153,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B4E7C0DE00000000000000B6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -139,6 +171,7 @@
 				20FC9EF92FD4039900FCCE60 /* ImageGalleryTests */,
 				AB12CD34EF56AB12CD34EF08 /* ImageGalleryUITests */,
 				E86FF1042FD4039900FCCE60 /* ImageGallerySafariExtension */,
+				B4E7C0DE00000000000000B8 /* NativeHost */,
 				F1A2B3C4D5E6F708192A3B4C /* Shared */,
 				B4E7C0DE00000000000000A1 /* Chrome */,
 				2005DDB02FD19A4A00557F69 /* Products */,
@@ -152,6 +185,7 @@
 				20FC9EF82FD4039900FCCE60 /* ImageGalleryTests.xctest */,
 				AB12CD34EF56AB12CD34EF07 /* ImageGalleryUITests.xctest */,
 				E86FF1002FD4039900FCCE60 /* ImageGallerySafariExtension.appex */,
+				B4E7C0DE00000000000000B7 /* ImageGalleryNativeHost */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -166,12 +200,14 @@
 				2005DDAB2FD19A4A00557F69 /* Sources */,
 				2005DDAC2FD19A4A00557F69 /* Frameworks */,
 				2005DDAD2FD19A4A00557F69 /* Resources */,
+				B4E7C0DE00000000000000BB /* Embed Helpers */,
 				E86FF10A2FD4039900FCCE60 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				E86FF1092FD4039900FCCE60 /* PBXTargetDependency */,
+				B4E7C0DE00000000000000B9 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				2005DDB12FD19A4A00557F69 /* ImageGallery */,
@@ -253,6 +289,26 @@
 			productReference = E86FF1002FD4039900FCCE60 /* ImageGallerySafariExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		B4E7C0DE00000000000000B1 /* ImageGalleryNativeHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B4E7C0DE00000000000000B2;
+			buildPhases = (
+				B4E7C0DE00000000000000B5 /* Sources */,
+				B4E7C0DE00000000000000B6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B4E7C0DE00000000000000B8 /* NativeHost */,
+				F1A2B3C4D5E6F708192A3B4C /* Shared */,
+			);
+			name = ImageGalleryNativeHost;
+			productName = ImageGalleryNativeHost;
+			productReference = B4E7C0DE00000000000000B7 /* ImageGalleryNativeHost */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -293,6 +349,7 @@
 				20FC9EF72FD4039900FCCE60 /* ImageGalleryTests */,
 				AB12CD34EF56AB12CD34EF01 /* ImageGalleryUITests */,
 				E86FF1032FD4039900FCCE60 /* ImageGallerySafariExtension */,
+				B4E7C0DE00000000000000B1 /* ImageGalleryNativeHost */,
 			);
 		};
 /* End PBXProject section */
@@ -358,6 +415,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B4E7C0DE00000000000000B5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -375,6 +439,11 @@
 			isa = PBXTargetDependency;
 			target = E86FF1032FD4039900FCCE60 /* ImageGallerySafariExtension */;
 			targetProxy = E86FF1022FD4039900FCCE60 /* PBXContainerItemProxy */;
+		};
+		B4E7C0DE00000000000000B9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B4E7C0DE00000000000000B1 /* ImageGalleryNativeHost */;
+			targetProxy = B4E7C0DE00000000000000BA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -710,6 +779,30 @@
 			};
 			name = Release;
 		};
+		B4E7C0DE00000000000000B3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.5;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		B4E7C0DE00000000000000B4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.5;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -754,6 +847,15 @@
 			buildConfigurations = (
 				AB12CD34EF56AB12CD34EF03 /* Debug */,
 				AB12CD34EF56AB12CD34EF04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B4E7C0DE00000000000000B2 /* Build configuration list for PBXNativeTarget "ImageGalleryNativeHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B4E7C0DE00000000000000B3 /* Debug */,
+				B4E7C0DE00000000000000B4 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

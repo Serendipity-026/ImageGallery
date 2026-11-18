@@ -22945,6 +22945,366 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Chromium 浏览器还需要原生消息宿主才能把图片交给 ImageGallery；宿主不会随 App 自动安装。" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "Chromium 瀏覽器還需要原生訊息主機才能把圖片交給 ImageGallery；主機不會隨 App 自動安裝。" } }
       }
+    },
+    "settingsBrowserInstallBundleReady" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Already inside ImageGallery; nothing to download." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已内置于 ImageGallery，无需单独下载。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已內建於 ImageGallery，無需單獨下載。" } }
+      }
+    },
+    "settingsBrowserInstallCloseAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Done" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "完成" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "完成" } }
+      }
+    },
+    "settingsBrowserInstallEnableAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Safari Settings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开 Safari 设置" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "開啟 Safari 設定" } }
+      }
+    },
+    "settingsBrowserInstallEnableDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Safari requires you to turn this on yourself; ImageGallery cannot check that box." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Safari 要求由你本人打开这个开关，ImageGallery 不能代为勾选。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "Safari 要求由你本人開啟這個開關，ImageGallery 不能代為勾選。" } }
+      }
+    },
+    "settingsBrowserInstallEnableDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enabled." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已启用。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已啟用。" } }
+      }
+    },
+    "settingsBrowserInstallEntryAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Install Extension" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "安装插件" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "安裝擴充功能" } }
+      }
+    },
+    "settingsBrowserInstallGrantAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorize" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "授权" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "授權" } }
+      }
+    },
+    "settingsBrowserInstallGrantMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the %@ data folder. macOS requires you to grant this once before ImageGallery can register the native host there." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择 %@ 的数据文件夹。系统要求由你授权一次，之后 ImageGallery 才能在这里登记原生消息宿主。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "選擇 %@ 的資料夾。系統要求由你授權一次，之後 ImageGallery 才能在這裡登記原生訊息主機。" } }
+      }
+    },
+    "settingsBrowserInstallHostCancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorization was cancelled, so the host is still not registered." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已取消授权，宿主仍未登记。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已取消授權，主機仍未登記。" } }
+      }
+    },
+    "settingsBrowserInstallHostDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Wrote the host manifest %@." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已写入宿主清单 %@。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已寫入主機清單 %@。" } }
+      }
+    },
+    "settingsBrowserInstallHostDoneShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Registered." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已登记。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已登記。" } }
+      }
+    },
+    "settingsBrowserInstallHostMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not registered yet. Until it is, the browser cannot hand over the images you pick." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未登记。登记后浏览器才能把选中的图片交进来。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "尚未登記。登記後瀏覽器才能把選取的圖片交進來。" } }
+      }
+    },
+    "settingsBrowserInstallHostNeedsGrant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The previous folder grant no longer works; pick the folder once more." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "之前的文件夹授权已失效，需要重新选择一次。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "之前的資料夾授權已失效，需要重新選擇一次。" } }
+      }
+    },
+    "settingsBrowserInstallHostOutdated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The registered host still points at the app's previous location, so it can no longer launch. Registering it again fixes this." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已登记的宿主仍指向 App 的旧位置（App 被移动或替换过），现在启动不了。重新登记即可修复。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已登記的主機仍指向 App 的舊位置（App 被移動或替換過），現在啟動不了。重新登記即可修復。" } }
+      }
+    },
+    "settingsBrowserInstallIntro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Steps that can run automatically do so straight away; anything macOS or the browser insists you confirm is called out on its own." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "能自动完成的步骤会直接执行；系统强制要求由你确认的地方会单独标出来。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "能自動完成的步驟會直接執行；系統強制要求由你確認的地方會單獨標出來。" } }
+      }
+    },
+    "settingsBrowserInstallLoadAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Extensions Page" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开扩展页面" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "開啟擴充功能頁面" } }
+      }
+    },
+    "settingsBrowserInstallLoadDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The browser only lets you load an extension: open its extensions page, turn on Developer mode, choose Load unpacked, and paste the copied path." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "浏览器只允许你本人加载扩展：打开扩展页面，开启“开发者模式”，选择“加载已解压的扩展程序”，再粘贴已复制的路径。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "瀏覽器只允許你本人載入擴充功能：開啟擴充功能頁面，開啟「開發人員模式」，選擇「載入未封裝項目」，再貼上已複製的路徑。" } }
+      }
+    },
+    "settingsBrowserInstallMissingExtension" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This build does not include the Chromium extension files." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前构建未包含 Chromium 扩展文件。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "目前組建未包含 Chromium 擴充功能檔案。" } }
+      }
+    },
+    "settingsBrowserInstallMissingHost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This build does not include the native messaging host, so it cannot be registered." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前构建未包含原生消息宿主，无法登记。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "目前組建未包含原生訊息主機，無法登記。" } }
+      }
+    },
+    "settingsBrowserInstallMissingSafariExtension" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This build does not include the Safari extension." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前构建未包含 Safari 扩展组件。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "目前組建未包含 Safari 擴充功能元件。" } }
+      }
+    },
+    "settingsBrowserInstallPathCopiedDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Extension path copied: %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "扩展路径已复制：%@" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "擴充功能路徑已複製：%@" } }
+      }
+    },
+    "settingsBrowserInstallRegisterAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorize and Register" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "授权并登记" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "授權並登記" } }
+      }
+    },
+    "settingsBrowserInstallRegrantAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorize Again" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新授权" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重新授權" } }
+      }
+    },
+    "settingsBrowserInstallResultChecking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking each step…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在检查各项状态…" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "正在檢查各項狀態…" } }
+      }
+    },
+    "settingsBrowserInstallResultComplete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Installation is complete — you can start collecting images from the web." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "安装完成，可以开始收集网页图片。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "安裝完成，可以開始收集網頁圖片。" } }
+      }
+    },
+    "settingsBrowserInstallResultFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A step could not be completed; the reason is shown on that step." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "有步骤未能完成，原因见上方各步骤。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "有步驟未能完成，原因見上方各步驟。" } }
+      }
+    },
+    "settingsBrowserInstallResultPending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld steps still need you." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "还有 %ld 个步骤需要你操作。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "還有 %ld 個步驟需要你操作。" } }
+      }
+    },
+    "settingsBrowserInstallRetryAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Try Again" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重试" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重試" } }
+      }
+    },
+    "settingsBrowserInstallRevealAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show in Finder" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在 Finder 中显示" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在 Finder 中顯示" } }
+      }
+    },
+    "settingsBrowserInstallStateDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Done" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已完成" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已完成" } }
+      }
+    },
+    "settingsBrowserInstallStateFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not Completed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未完成" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "未完成" } }
+      }
+    },
+    "settingsBrowserInstallStateNeedsUser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Needs You" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "需要你操作" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "需要你操作" } }
+      }
+    },
+    "settingsBrowserInstallStatePending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待检查" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "等待檢查" } }
+      }
+    },
+    "settingsBrowserInstallStateRunning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Working" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "处理中" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "處理中" } }
+      }
+    },
+    "settingsBrowserInstallStepBundle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Extension Files" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "扩展文件" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "擴充功能檔案" } }
+      }
+    },
+    "settingsBrowserInstallStepEnable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enable in Safari" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在 Safari 中启用" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在 Safari 中啟用" } }
+      }
+    },
+    "settingsBrowserInstallStepLoad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Load the Extension in the Browser" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在浏览器中加载扩展" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在瀏覽器中載入擴充功能" } }
+      }
+    },
+    "settingsBrowserInstallStepRegisterHost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Register the Native Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "登记原生消息宿主" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "登記原生訊息主機" } }
+      }
+    },
+    "settingsBrowserInstallStepVerify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recheck" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复查状态" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "複查狀態" } }
+      }
+    },
+    "settingsBrowserInstallTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Install Browser Extension" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "安装浏览器插件" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "安裝瀏覽器擴充功能" } }
+      }
+    },
+    "settingsBrowserInstallVerifyDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirmed working." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认可用。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "確認可用。" } }
+      }
+    },
+    "settingsBrowserInstallVerifyPending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Come back to this window after enabling it and the state is rechecked automatically." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启用后回到这个窗口会自动复查。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "啟用後回到這個視窗會自動複查。" } }
+      }
+    },
+    "settingsBrowserInstallWrongFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the browser's own data folder; its name should be “%@”." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请选择浏览器自己的数据文件夹，名称应为“%@”。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "請選擇瀏覽器自己的資料夾，名稱應為「%@」。" } }
+      }
+    },
+    "settingsBrowserInstalledBadge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Installed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已安装" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已安裝" } }
+      }
+    },
+    "settingsBrowserNeedsAttentionBadge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Action Needed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "待完成" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "待完成" } }
+      }
     }
   },
   "version" : "1.0"

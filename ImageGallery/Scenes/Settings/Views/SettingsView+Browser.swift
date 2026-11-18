@@ -2,8 +2,9 @@
 //  SettingsView+Browser.swift
 //  ImageGallery
 //
-//  Browser settings: the Safari extension the app already ships, and the
-//  Chromium folder the app can hand to a browser's "load unpacked" flow.
+//  Browser settings: one entry point per browser that runs the install flow,
+//  plus the folder hand-off that makes the browser's own "load unpacked" panel
+//  a two-click job.
 //
 
 import Combine
@@ -14,33 +15,39 @@ import AppKit
 struct BrowserSettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var integration = BrowserExtensionIntegration()
+    @State private var hostInstaller = ChromiumHostInstaller()
+    @State private var installTarget: BrowserExtensionInstallFlow.Target?
+    @State private var hostStates: [String: ChromiumHostInstaller.State] = [:]
 
     var body: some View {
         SettingsPane {
-            Section(Copy.settingsGroupSafariIntegration) {
+            Section {
                 SettingsRow(
                     title: Copy.settingsBrowserSafariTitle,
                     description: safariDescription
                 ) {
                     SafariStatusLabel(enablement: integration.safariEnablement)
                     SettingsActionButton(
-                        integration.safariEnablement.isEnabled
-                            ? Copy.settingsBrowserSafariManageAction
-                            : Copy.settingsBrowserSafariEnableAction,
+                        Copy.settingsBrowserInstallEntryAction,
                         emphasis: .primary
                     ) {
-                        Task { await integration.revealSafariExtensionSettings() }
+                        installTarget = .safari
                     }
-                    .accessibilityIdentifier("settingsEnableSafariExtensionButton")
+                    .accessibilityIdentifier("settingsInstallSafariExtensionButton")
                 }
-
+            } header: {
+                Text(Copy.settingsGroupSafariIntegration)
+            } footer: {
+                // Footnotes belong to the section, not to a row: a bare notice
+                // row renders inside the control column, leaving the label
+                // column blank and making the text look detached from the card.
                 SettingsAvailabilityNotice(
                     Copy.settingsBrowserSafariManualNotice,
                     accessibilityIdentifier: "settingsSafariManualEnableNotice"
                 )
             }
 
-            Section(Copy.settingsGroupChromiumIntegration) {
+            Section {
                 SettingsRow(
                     title: Copy.settingsBrowserChromiumFolderTitle,
                     description: Copy.settingsBrowserChromiumFolderDescription
@@ -62,44 +69,58 @@ struct BrowserSettingsView: View {
 
                 ForEach(integration.chromiumBrowsers) { browser in
                     SettingsRow(title: browser.displayName) {
+                        ChromiumHostBadge(state: hostStates[browser.id])
                         SettingsActionButton(
-                            Copy.settingsBrowserChromiumOpenAction,
+                            Copy.settingsBrowserInstallEntryAction,
                             emphasis: .secondary
                         ) {
-                            Task { await integration.openExtensionManager(for: browser) }
+                            installTarget = .chromium(browser)
                         }
-                        .accessibilityIdentifier("settingsOpenChromiumExtensionsButton")
+                        .accessibilityIdentifier("settingsInstallChromiumExtensionButton")
                     }
                 }
-
-                if integration.chromiumBrowsers.isEmpty {
+            } header: {
+                Text(Copy.settingsGroupChromiumIntegration)
+            } footer: {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    if integration.chromiumBrowsers.isEmpty {
+                        SettingsAvailabilityNotice(
+                            Copy.settingsBrowserChromiumNoBrowser,
+                            accessibilityIdentifier: "settingsChromiumBrowserMissingNotice"
+                        )
+                    }
                     SettingsAvailabilityNotice(
-                        Copy.settingsBrowserChromiumNoBrowser,
-                        accessibilityIdentifier: "settingsChromiumBrowserMissingNotice"
+                        Copy.settingsBrowserChromiumHostNotice,
+                        accessibilityIdentifier: "settingsChromiumHostNotice"
                     )
                 }
-
-                SettingsAvailabilityNotice(
-                    Copy.settingsBrowserChromiumHostNotice,
-                    accessibilityIdentifier: "settingsChromiumHostNotice"
-                )
             }
 
             if let notice = integration.notice {
                 BrowserExtensionNoticeRow(notice: notice)
-                    .transition(.opacity)
             }
         }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: integration.notice?.id
         )
-        .task { await integration.refresh() }
+        .sheet(item: $installTarget, onDismiss: refreshHostStates) { target in
+            BrowserExtensionInstallSheet(
+                target: target,
+                integration: integration,
+                hostInstaller: hostInstaller
+            )
+        }
+        .task {
+            await integration.refresh()
+            refreshHostStates()
+        }
         // The usual sequence is "leave for Safari, switch the extension on,
         // come back", so re-reading the state on activation is what keeps the
         // row from showing a stale answer.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await integration.refreshSafariEnablement() }
+            refreshHostStates()
         }
     }
 
@@ -109,6 +130,17 @@ struct BrowserSettingsView: View {
         case .disabled: Copy.settingsBrowserSafariDescription
         case .unknown: Copy.settingsBrowserSafariUnknownDescription
         }
+    }
+
+    /// `state(for:)` reads the file system through a security-scoped bookmark,
+    /// which is too expensive to run on every body evaluation. Snapshot it when
+    /// the page appears, when the app activates, and after the sheet closes.
+    private func refreshHostStates() {
+        var snapshot: [String: ChromiumHostInstaller.State] = [:]
+        for browser in integration.chromiumBrowsers {
+            snapshot[browser.id] = hostInstaller.state(for: browser)
+        }
+        hostStates = snapshot
     }
 }
 
@@ -149,6 +181,27 @@ private struct SafariStatusLabel: View {
     }
 }
 
+private struct ChromiumHostBadge: View {
+    let state: ChromiumHostInstaller.State?
+
+    var body: some View {
+        if let text {
+            Text(text)
+                .font(Typography.caption)
+                .foregroundStyle(state?.isInstalled == true ? Color(nsColor: .systemGreen) : Surface.textSecondary)
+                .accessibilityIdentifier("settingsChromiumHostBadge")
+        }
+    }
+
+    private var text: String? {
+        switch state {
+        case .installed: Copy.settingsBrowserInstalledBadge
+        case .notInstalled, .needsPermission, .outdated: Copy.settingsBrowserNeedsAttentionBadge
+        case .unavailable, .none: nil
+        }
+    }
+}
+
 private struct BrowserExtensionNoticeRow: View {
     let notice: BrowserExtensionIntegration.Notice
 
@@ -158,5 +211,12 @@ private struct BrowserExtensionNoticeRow: View {
             .foregroundStyle(notice.isWarning ? Color(nsColor: .systemOrange) : Surface.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("settingsBrowserExtensionNotice")
+    }
+}
+
+extension ChromiumHostInstaller.State {
+    var isInstalled: Bool {
+        if case .installed = self { return true }
+        return false
     }
 }

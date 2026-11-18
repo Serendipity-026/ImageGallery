@@ -102,4 +102,35 @@ struct BrowserExtensionIntegrationTests {
             atPath: folder.appendingPathComponent("background.js").path
         ))
     }
+
+    // MARK: Safari appex
+
+    @Test func safariExtensionBundle_isResolvedByBundleIdentifier() throws {
+        // The Safari half lives in Contents/PlugIns and is matched by bundle
+        // identifier, so a renamed product still resolves.
+        let bundle = try #require(
+            BrowserExtensionIntegration.safariExtensionBundleURL,
+            "App bundle 内缺少 Safari 扩展（Contents/PlugIns）"
+        )
+        #expect(bundle.pathExtension == "appex")
+        #expect(Bundle(url: bundle)?.bundleIdentifier == BrowserExtensionIntegration.safariExtensionIdentifier)
+    }
+
+    @Test func safariExtensionBundle_isNilWithoutAPlugInsDirectory() {
+        #expect(BrowserExtensionIntegration.safariExtensionBundleURL(in: nil) == nil)
+    }
+
+    @Test func safariExtensionBundle_ignoresUnrelatedEntries() throws {
+        // A PlugIns folder holding something that is not this extension must
+        // not be reported as the Safari half.
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ig.tests.plugins.\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(
+            at: directory.appendingPathComponent("Unrelated.appex", isDirectory: true),
+            withIntermediateDirectories: true
+        )
+        #expect(BrowserExtensionIntegration.safariExtensionBundleURL(in: directory) == nil)
+    }
 }

@@ -153,15 +153,32 @@ Chromium 系浏览器不能承载 Safari 的原生消息处理器，需要一条
 
 详细安装步骤与已知限制见 `BrowserExtensions/README.md`。
 
-### 6.5 安装入口（设置 → 浏览器）
+### 6.5 一键安装（设置 → 浏览器）
 
-设置里有一个「浏览器」分类，把「怎么装扩展」收敛到 App 内一个入口。这里能自动化的范围由 Apple 与 Chromium 的安全模型决定，代码按该边界分层，不做超出边界的承诺：
+设置里有一个「浏览器」分类，每个浏览器一行、一个「安装插件」按钮；点开是一个安装面板（`BrowserExtensionInstallSheet`），面板把这次安装拆成步骤逐条给出结果。能自动跑完的步骤在面板打开时就跑完，剩下的步骤明确写出"需要你做什么"，并给出直达按钮。
 
-- **Safari**：扩展随 App 内嵌在 `Contents/PlugIns/ImageGallerySafariExtension.appex`，安装已经完成，剩下只有启用。启用开关必须由用户本人打开，因此 App 只做两件事：`SFSafariExtensionManager` 读真实状态，`SFSafariApplication.showPreferencesForExtension(withIdentifier:)` 把用户送到 Safari 的扩展面板。设置项据此显示「已启用 / 未启用 / 状态未知」，并在 App 重新激活时重新查询——最常见路径正是「去 Safari 打开开关再回来」。查询失败与查询未完成都归为 `unknown`，不猜测、不乐观显示。
-- **Chromium**：浏览器拒绝由其它进程安装扩展，「加载已解压的扩展程序」只能由用户在自己的扩展页面点。App 侧能自动的部分是探测已安装的 Chrome / Edge / Brave / Vivaldi / Chromium，以 `chrome://extensions/` 作为启动参数把用户带到扩展页（该 scheme 未注册到 Launch Services，只能由浏览器自己打开），以及把扩展目录交到手上：`BrowserExtensions/Chrome` 以 folder reference 打进 `ImageGallery.app/Contents/Resources/Chrome`，设置页可直接「在 Finder 中显示」或复制路径。
-- **仍缺的一环**：Chromium 还需要原生消息宿主（见 6.4）。宿主清单必须写进 `~/Library/Application Support/<vendor>/NativeMessagingHosts/`，而 App 是沙盒进程，写不进去，所以设置页不提供「一键安装宿主」，只如实说明这一点。补齐它需要把宿主做成独立 target 打进 `Contents/Helpers/`，并通过一次用户目录授权写入清单。
+可以自动化的范围由 Apple 与 Chromium 的安全模型决定，代码按这个边界分层，不做超出边界的承诺：
 
-`BrowserExtensionIntegration` 是这条链路的唯一实现点：状态映射与浏览器探测都是可注入的纯函数，`ImageGalleryTests/BrowserExtensionIntegrationTests.swift` 因此不需要机器上真的装有 Safari 或 Chrome。`chromiumExtensionFolder` 的测试同时充当资源回归守卫——目录没打进 bundle 时会直接失败。
+| 步骤 | Safari | Chromium | 必须由人做？ |
+|---|---|---|---|
+| 扩展文件就位 | 内嵌 `Contents/PlugIns/…appex` | 内嵌 `Contents/Resources/Chrome` | 否 |
+| 原生宿主登记 | 不需要 | 写 `NativeMessagingHosts/<host>.json` | 是，一次目录授权 |
+| 加载扩展 | 已随 App 安装 | 浏览器扩展页「加载已解压」 | 是，一次点击 |
+| 启用 | Safari 设置里的开关 | 加载即启用 | 是，一次点击 |
+| 复查 | `SFSafariExtensionManager` | 无法查询，如实不展示 | 否 |
+
+实现要点：
+
+- **状态读取**：`SFSafariExtensionManager.getStateOfSafariExtension` 是唯一可信来源，查询失败与未完成都归 `unknown`，绝不回落到"看起来已启用"。面板在打开时、以及 App 重新激活时重读——最常见的路径就是"去 Safari 打开开关再回来"。
+- **宿主打包**：`ImageGalleryNativeHost` 是独立 target（`com.apple.product-type.tool`），由 Xcode 编译并签名，再经 Copy Files 阶段落到 `Contents/Helpers/`。**不用 Run Script 编译**：`ENABLE_USER_SCRIPT_SANDBOXING` 会拦住 `swiftc` 的宏插件缓存目录（`~/.swiftpm/security`），脚本阶段必然失败。宿主是发布产物的一部分，就该由构建系统负责编译与签名。
+- **清单写入**：Chromium 只从 `~/Library/Application Support/<vendor>/NativeMessagingHosts/` 读宿主清单，而 App 是沙盒进程，写不进去。唯一合法路径是让用户在 `NSOpenPanel` 里授权一次该目录（面板预设到浏览器自己的数据目录，用户点一下"授权"即可），随后写入清单并保存 security-scoped bookmark 供后续复用。授权失效（浏览器重装、目录搬迁）会退回 `needsPermission` 并给出"重新授权"。
+- **扩展 ID**：由 App 自己按 Chromium 的规则推导（绝对路径 SHA-256 前 32 个 hex、0–f 映射 a–p），路径取 App bundle 内的扩展目录，因此与用户「加载已解压」时选中的是同一个目录，ID 自洽。`scripts/install-chrome-native-host.py` 保留为仓库内的等价实现，两者常量与推导方式由契约测试对齐。
+- **失败回退**：每一步独立持有结果。用户在授权面板点取消 → `CancellationError`，步骤回到"需要你操作"而不是"失败"；路径选错（对着目录名校验）→ 拒绝写入并说明原因，避免生成一份浏览器读不到却显示"已安装"的清单；某一步失败不影响其它步骤的结论，面板底部汇总剩余项。
+- **清单漂移**：清单里的 `path` 是绝对路径，Chromium 原样保存且从不修正。App 被移动或替换后，清单仍然存在、但宿主已无法启动——只看"文件在不在"会得出错误结论。`state(for:)` 因此会读回清单并比对当前 `hostExecutableURL.path`，不一致归 `outdated` 并提示重新登记（重登记即重写，Bookmark 仍可复用，不需要再授权）。
+
+`BrowserExtensionIntegration`、`ChromiumHostInstaller`、`BrowserExtensionInstallFlow` 三层职责清晰：状态与浏览器探测 → 清单读写与授权 → 步骤编排。前两层的判定逻辑都是可注入的纯函数，`ImageGalleryTests/BrowserExtensionIntegrationTests.swift` 与 `ChromiumHostInstallerTests.swift` 因此不需要机器上真的装有 Safari 或 Chrome；`chromiumExtensionFolder` 与 `hostExecutableURL` 的断言同时充当产物回归守卫。
+
+面板底部的结论只由一个 `Outcome` 表示（检查中 / 待你操作 / 已完成 / 有失败），图标与句子同源，不会出现"打勾 + 仍在检查"。计数文案用 `%ld`：`String(format:)` 接受任何 `CVarArg`，把 `Int` 交给 `%@` 会让 CFStringAppendFormat 把整数当对象指针解引用，表现为打开面板即 SIGSEGV。`scripts/tests/test_localized_format_contracts.py` 扫描全部 `String(format: Copy.*, …)` 调用点，按目录逐语言比对占位符数量与实参数量，并禁止 `%@` 接收无法判定为字符串的表达式。
 
 ## 7. Viewer
 
