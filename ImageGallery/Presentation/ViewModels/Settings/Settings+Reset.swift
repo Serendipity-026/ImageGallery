@@ -55,6 +55,7 @@ extension UserSettings {
         viewerFilmstripVisible = true
         viewerFilmstripDensityRaw = FilmstripDensity.defaultValue.rawValue
         viewerStartsFocused = false
+        slideshowIntervalRaw = SlideshowInterval.defaultValue.rawValue
         showsAdvancedSettings = false
     }
 

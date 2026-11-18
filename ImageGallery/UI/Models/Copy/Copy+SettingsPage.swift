@@ -57,6 +57,12 @@ extension Copy {
     static let settingsViewerStartsFocusedSubtitle = String(localized: "viewerStartsFocusedSubtitle", defaultValue: "优先留出照片画布；仍可通过窗口左上角的侧栏按钮随时显示导航")
     static let settingsViewerFilmstripDensityTitle = String(localized: "viewerFilmstripDensityTitle", defaultValue: "胶片带密度")
     static let settingsViewerFilmstripDensitySubtitle = String(localized: "viewerFilmstripDensitySubtitle", defaultValue: "按住 Shift 可临时切换到舒展显示")
+    static let settingsSlideshowIntervalTitle = String(localized: "slideshowIntervalTitle", defaultValue: "幻灯片间隔")
+    static let settingsSlideshowIntervalSubtitle = String(localized: "slideshowIntervalSubtitle", defaultValue: "自动播放时每张照片停留的时间")
+    static let slideshowIntervalOneSecond = String(localized: "slideshowIntervalOneSecond", defaultValue: "1 秒")
+    static let slideshowIntervalThreeSeconds = String(localized: "slideshowIntervalThreeSeconds", defaultValue: "3 秒")
+    static let slideshowIntervalFiveSeconds = String(localized: "slideshowIntervalFiveSeconds", defaultValue: "5 秒")
+    static let slideshowIntervalTenSeconds = String(localized: "slideshowIntervalTenSeconds", defaultValue: "10 秒")
 
     // MARK: - 导入设置项
     static let settingsImportReadEXIFTitle = String(localized: "settingsImportReadEXIFTitle", defaultValue: "读取 EXIF")

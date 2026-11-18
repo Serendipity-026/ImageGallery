@@ -60,6 +60,7 @@ struct PhotoDetailView: View {
     @State private var isSlideshowPlaying = false
     @AppStorage(UserDefaultsKeys.viewerFilmstripVisible) private var isFilmstripVisible = true
     @AppStorage(UserDefaultsKeys.viewerFilmstripDensity) private var filmstripDensityRaw = FilmstripDensity.defaultValue.rawValue
+    @AppStorage(UserDefaultsKeys.slideshowInterval) private var slideshowIntervalRaw = SlideshowInterval.defaultValue.rawValue
     @State private var isFilmstripExpanded = false
     @State private var filmstripPreviewIndex: Int?
     /// The trailing drawer needs room for both the photo canvas and its
@@ -676,9 +677,10 @@ struct PhotoDetailView: View {
 
     private func runSlideshow() async {
         guard isSlideshowPlaying else { return }
+        let interval = SlideshowInterval(rawValue: slideshowIntervalRaw) ?? .defaultValue
         while isSlideshowPlaying {
             if Task.isCancelled { return }
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            try? await Task.sleep(nanoseconds: interval.nanoseconds)
             if Task.isCancelled || !isSlideshowPlaying { return }
             if viewModel.canNext {
                 goNext()

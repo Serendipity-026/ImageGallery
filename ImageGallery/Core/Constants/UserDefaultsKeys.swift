@@ -94,6 +94,8 @@ nonisolated enum UserDefaultsKeys {
     /// Whether Viewer starts with its library sidebar hidden, preserving the
     /// content-first choice without changing the Library's own sidebar state.
     static let viewerStartsFocused = "viewerStartsFocused"
+    /// Slideshow advance interval, stored as `SlideshowInterval.rawValue` (seconds).
+    static let slideshowInterval = "slideshowInterval"
 
     // MARK: - Recent photos
     static let recentPhotosPaths = "recentPhotos.paths"

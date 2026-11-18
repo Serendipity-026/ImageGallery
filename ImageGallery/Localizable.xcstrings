@@ -21807,6 +21807,144 @@
     }
   }
 },
+"slideshowIntervalFiveSeconds" : {
+  "extractionState" : "manual",
+  "localizations" : {
+    "en" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "5 seconds"
+      }
+    },
+    "zh-Hans" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "5 秒"
+      }
+    },
+    "zh-Hant" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "5 秒"
+      }
+    }
+  }
+},
+"slideshowIntervalOneSecond" : {
+  "extractionState" : "manual",
+  "localizations" : {
+    "en" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "1 second"
+      }
+    },
+    "zh-Hans" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "1 秒"
+      }
+    },
+    "zh-Hant" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "1 秒"
+      }
+    }
+  }
+},
+"slideshowIntervalSubtitle" : {
+  "extractionState" : "manual",
+  "localizations" : {
+    "en" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "How long each photo stays on screen during slideshow playback"
+      }
+    },
+    "zh-Hans" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "自动播放时每张照片停留的时间"
+      }
+    },
+    "zh-Hant" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "自動播放時每張照片停留的時間"
+      }
+    }
+  }
+},
+"slideshowIntervalTenSeconds" : {
+  "extractionState" : "manual",
+  "localizations" : {
+    "en" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "10 seconds"
+      }
+    },
+    "zh-Hans" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "10 秒"
+      }
+    },
+    "zh-Hant" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "10 秒"
+      }
+    }
+  }
+},
+"slideshowIntervalThreeSeconds" : {
+  "extractionState" : "manual",
+  "localizations" : {
+    "en" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "3 seconds"
+      }
+    },
+    "zh-Hans" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "3 秒"
+      }
+    },
+    "zh-Hant" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "3 秒"
+      }
+    }
+  }
+},
+"slideshowIntervalTitle" : {
+  "extractionState" : "manual",
+  "localizations" : {
+    "en" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "Slideshow Interval"
+      }
+    },
+    "zh-Hans" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "幻灯片间隔"
+      }
+    },
+    "zh-Hant" : {
+      "stringUnit" : {
+        "state" : "translated",
+        "value" : "幻燈片間隔"
+      }
+    }
+  }
+},
 "viewerFilmstripHide" : {
   "extractionState" : "extracted_with_value",
   "localizations" : {

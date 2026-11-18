@@ -54,7 +54,7 @@ for dirpath, _, files in os.walk(ROOT):
             continue
         fpath = os.path.join(dirpath, f)
         # 跳过 DesignTokens (自身定义 token)
-        if 'DesignTokens' in fpath or 'Config/TimeConstants' in fpath:
+        if 'DesignTokens' in fpath or 'TimeConstants' in fpath:
             continue
         try:
             text = open(fpath).read()

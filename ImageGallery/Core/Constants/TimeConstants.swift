@@ -15,4 +15,6 @@ import Foundation
 enum TimeConstants {
     /// 一天的秒数 (24h × 60min × 60s = 86_400)
     static let secondsPerDay: TimeInterval = 86_400
+    /// 1 秒的纳秒数，供 `Task.sleep(nanoseconds:)` 换算使用。
+    static let nanosecondsPerSecond: UInt64 = 1_000_000_000
 }

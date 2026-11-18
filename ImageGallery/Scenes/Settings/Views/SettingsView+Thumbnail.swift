@@ -182,6 +182,22 @@ struct ThumbnailSettingsView: View {
                 .accessibilityLabel(Copy.settingsViewerFilmstripDensityTitle)
                 .accessibilityIdentifier("settingsViewerFilmstripDensityPicker")
             }
+
+            SettingsRow(
+                title: Copy.settingsSlideshowIntervalTitle,
+                description: Copy.settingsSlideshowIntervalSubtitle
+            ) {
+                Picker("", selection: $settings.slideshowInterval) {
+                    ForEach(SlideshowInterval.allCases) { interval in
+                        Text(interval.label).tag(interval)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
+                .accessibilityLabel(Copy.settingsSlideshowIntervalTitle)
+                .accessibilityIdentifier("settingsSlideshowIntervalPicker")
+            }
         }
     }
 

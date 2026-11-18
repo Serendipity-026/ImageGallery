@@ -53,4 +53,9 @@ extension UserSettings {
         get { FilmstripDensity(rawValue: viewerFilmstripDensityRaw) ?? .defaultValue }
         set { viewerFilmstripDensityRaw = newValue.rawValue }
     }
+
+    var slideshowInterval: SlideshowInterval {
+        get { SlideshowInterval(rawValue: slideshowIntervalRaw) ?? .defaultValue }
+        set { slideshowIntervalRaw = newValue.rawValue }
+    }
 }

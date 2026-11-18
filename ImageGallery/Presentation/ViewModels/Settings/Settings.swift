@@ -262,6 +262,12 @@ final class UserSettings {
         didSet { defaults.set(viewerStartsFocused, forKey: UserDefaultsKeys.viewerStartsFocused) }
     }
 
+    /// Raw storage for the slideshow advance interval. Use
+    /// `slideshowInterval` for a normalized typed value.
+    var slideshowIntervalRaw: Int = SlideshowInterval.defaultValue.rawValue {
+        didSet { defaults.set(slideshowIntervalRaw, forKey: UserDefaultsKeys.slideshowInterval) }
+    }
+
     // MARK: - Init
 
     /// Loads persisted values when present; missing or invalid values keep field defaults.
@@ -424,6 +430,13 @@ final class UserSettings {
         }
         if defaults.object(forKey: UserDefaultsKeys.viewerStartsFocused) != nil {
             self.viewerStartsFocused = defaults.bool(forKey: UserDefaultsKeys.viewerStartsFocused)
+        }
+        if let stored = defaults.object(forKey: UserDefaultsKeys.slideshowInterval) as? Int {
+            let normalized = SlideshowInterval(rawValue: stored)?.rawValue ?? SlideshowInterval.defaultValue.rawValue
+            self.slideshowIntervalRaw = normalized
+            if normalized != stored {
+                defaults.set(normalized, forKey: UserDefaultsKeys.slideshowInterval)
+            }
         }
 
         SettingsMigrationPolicy.removeDeprecatedPreferences(from: defaults)
