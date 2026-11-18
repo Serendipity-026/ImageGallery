@@ -311,9 +311,13 @@ final class ChromiumHostInstaller {
 
     /// Whole-path comparison rather than a name comparison: `lastPathComponent`
     /// accepted any folder called "Chrome", including one the browser never
-    /// reads.
+    /// reads. Symlinks are resolved first so a home directory that is itself a
+    /// link does not reject the folder the person just picked correctly.
     static func isVendorRoot(_ candidate: URL, for browser: ChromiumBrowser) -> Bool {
-        candidate.standardizedFileURL.path == browser.applicationSupportRoot.standardizedFileURL.path
+        func canonical(_ url: URL) -> String {
+            url.resolvingSymlinksInPath().standardizedFileURL.path
+        }
+        return canonical(candidate) == canonical(browser.applicationSupportRoot)
     }
 
     /// Asks for the browser's own data folder, once.
