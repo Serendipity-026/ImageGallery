@@ -147,9 +147,9 @@ Chromium 系浏览器不能承载 Safari 的原生消息处理器，需要一条
 
 - **扩展**：`BrowserExtensions/Chrome/` 中只有 `manifest.json` 是独立文件（Chromium 用 `background.service_worker`，Safari 用 `background.scripts`）；`background.js` / `picker.js` / `picker.css` 与 `ImageGallerySafariExtension/Resources/` 下的同名文件**逐字节一致**，由 `scripts/sync-browser-extensions.sh` 从 Safari 源同步，`scripts/tests/test_browser_extension_contracts.py` 在漂移时失败。两个浏览器共用一份脚本，靠入口处 `typeof browser !== "undefined" ? browser : globalThis.chrome` 解析命名空间；消息类型、键与批量语义与 Safari 完全相同，因此 App 侧解析逻辑不需要分支。
 - **原生宿主**：`NativeHost/ChromeNativeHost/` 实现 Chromium 的 stdio 协议（4 字节小端长度前缀 + UTF-8 JSON），逐帧校验 `imageURL` / `pageURL` / `batchId` 后组装 `imagegallery://web-import` 交给 LaunchServices。宿主**没有下载能力**（不含 `URLSession` / `URLRequest`）、不申请 `host_permissions`、不使用 App Group、不监听端口。主机策略直接编译 `Shared/RemoteImageHostPolicy.swift`，键白名单与 `SafariWebExtensionHandler` 及 `AppDelegate.webImageImportRequest` 三方一致，由契约测试断言。
-- **注册**：`scripts/install-chrome-native-host.py` 从 `background.js` 读取主机名（避免两处常量漂移），按未打包扩展规则（绝对路径 SHA-256 前 32 个 hex 位、0–f 映射 a–p）推导扩展 ID，写入各浏览器 `~/Library/Application Support/<vendor>/NativeMessagingHosts/<name>.json` 的 `allowed_origins`；`--extension-id` 可覆盖，`--dry-run` / `--uninstall` 便于回退。
+- **注册**：`scripts/install-chrome-native-host.py` 从 `background.js` 读取主机名（避免两处常量漂移），优先读 `manifest.json` 里钉住的公钥 `key`，按 Chromium 规则派生扩展 ID（公钥 DER 的 SHA-256 前 32 个 hex 位、0–f 映射 a–p）；没有 `key` 时才回退到未打包扩展的路径规则。结果写入各浏览器 `~/Library/Application Support/<vendor>/NativeMessagingHosts/<name>.json` 的 `allowed_origins`；`--extension-id` 可覆盖，`--dry-run` / `--uninstall` 便于回退。
 - **验证**：宿主是独立可执行文件，`scripts/build-native-host.sh` 用 `swiftc` 直接编译，不依赖 Xcode 工程、DerivedData 或签名身份，因此本机构建受限时仍可编译运行。`scripts/tests/native_host_runtime_test.py` 编译协议源码并用真实帧驱动：接受/拒绝矩阵（协议、凭据、端口、IP 字面量、保留后缀、超长、非 ASCII 编码膨胀、非法 `batchId`、未知键、畸形 JSON）、单流多帧顺序，以及产品二进制在 EOF、拒绝帧、超长前缀、截断帧下的行为。测试用 stub 替代最后的 `NSWorkspace.open`，避免唤起 App；该调用是唯一未被执行的分支。
-- **分发前置**：本地调试从 `build/NativeHost/` 运行；正式构建应签名宿主并放入 `ImageGallery.app/Contents/Helpers/`，由 App 首次启动时注册清单；上架商店后 `allowed_origins` 需改用商店分配的固定 ID，此时不再依赖路径推导。
+- **分发前置**：本地调试从 `build/NativeHost/` 运行；正式构建应签名宿主并放入 `ImageGallery.app/Contents/Helpers/`，由 App 首次启动时注册清单；上架商店后需沿用同一对密钥，或改用商店分配的固定 ID 重写 `allowed_origins`。
 
 详细安装步骤与已知限制见 `BrowserExtensions/README.md`。
 
@@ -173,10 +173,10 @@ Chromium 系浏览器不能承载 Safari 的原生消息处理器，需要一条
 - **清单写入**：Chromium 只从 `~/Library/Application Support/<vendor>/NativeMessagingHosts/` 读宿主清单，而 App 是沙盒进程，写不进去。唯一合法路径是让用户在 `NSOpenPanel` 里授权一次该目录，随后写入清单并保存 security-scoped bookmark 供后续复用。授权失效（浏览器重装、目录搬迁）会退回 `needsPermission` 并给出"重新授权"。
 - **目录选择器的几何**：`NSOpenPanel` 不能选中"它当前正在显示的目录"——没有选中项时确认按钮保持禁用，能点到的只有该目录的子项。因此面板预设到目标目录的**上一级**（`ChromiumHostInstaller.grantPanelDirectory`），并打开 `showsHiddenFiles`（`~/Library` 默认隐藏，浏览器从未启动时面板会回落到这里）与 `canCreateDirectories`（Chrome 首次启动前 `…/Google/Chrome` 并不存在）。选错时重新弹面板并在说明里给出完整期望路径，而不是让流程停在错误上。
 - **交接路径**：Chromium 的「加载已解压」同样是目录选择器，粘贴目标目录本身会让面板进入该目录、留下"无可选、按钮禁用"——这正是"选不了目标文件夹"的另一种表现。因此复制的始终是扩展目录的上一级（`BrowserExtensionIntegration.handoffDirectory`），步骤文案再点出要选中的文件夹名。
-- **扩展 ID**：由 App 自己按 Chromium 的规则推导（绝对路径 SHA-256 前 32 个 hex、0–f 映射 a–p），路径取 App bundle 内的扩展目录，因此与用户「加载已解压」时选中的是同一个目录，ID 自洽。`scripts/install-chrome-native-host.py` 保留为仓库内的等价实现，两者常量与推导方式由契约测试对齐。
+- **扩展 ID**：`manifest.json` 钉住一对 RSA 公钥（`key`），ID 由公钥 DER 的 SHA-256 派生（前 32 个 hex 位、0–f 映射 a–p），与扩展放在哪个目录无关。此前按未打包扩展的路径规则推导：App 每次重建到新的 DerivedData、或用户拖动过 `.app`，ID 就会变，已写入各浏览器的 `allowed_origins` 随之失效——浏览器只回 `hostForbidden`，而界面仍显示"已安装"。没有 `key` 的扩展（旧构建）仍走路径回退，因此两条规则都保留并各有测试。私钥不入库，unpacked 加载不需要；若要发布 `.crx` 或商店版本并沿用同一 ID，须自行保存与 `key` 对应的私钥。`scripts/install-chrome-native-host.py` 是仓库内的等价实现，golden ID 由两侧契约测试共同固定。
 - **失败回退**：每一步独立持有结果。用户在授权面板点取消 → `CancellationError`，步骤回到"需要你操作"而不是"失败"；路径不符（按**完整路径**比对，不再只看目录名）→ 拒绝写入并给出完整期望路径，避免生成一份浏览器读不到却显示"已安装"的清单；写入失败 → 报出清单路径而不是底层 Cocoa 错误；某一步失败不影响其它步骤的结论，面板底部汇总剩余项。
 - **步骤收敛**：构建内已就位的"扩展文件"步骤在通过后不显示——它是构建期事实，一行永远绿的说明只会把真正需要人的步骤往下推；Safari 不再单独列出"复查"，因为 `enable` 步骤读的就是 `SFSafariExtensionManager` 的实时状态，两行同源即冗余。宿主登记成功后追加一次"重启浏览器"的提示，避免扩展已加载时首次导入报"找不到宿主"而看起来像装坏了。
-- **清单漂移**：清单里的 `path` 是绝对路径，Chromium 原样保存且从不修正。App 被移动或替换后，清单仍然存在、但宿主已无法启动——只看"文件在不在"会得出错误结论。`state(for:)` 因此会读回清单并比对当前 `hostExecutableURL.path`，不一致归 `outdated` 并提示重新登记（重登记即重写，Bookmark 仍可复用，不需要再授权）。
+- **清单漂移**：清单里的 `path` 是绝对路径，Chromium 原样保存且从不修正。App 被移动或替换后，清单仍然存在、但宿主已无法启动——只看"文件在不在"会得出错误结论。`state(for:)` 因此会读回清单并比对两项：当前 `hostExecutableURL.path`，以及 `allowed_origins` 里的 ID 是否等于按当前扩展算出的 ID。任一不符归 `outdated` 并提示重新登记（重登记即重写，Bookmark 仍可复用，不需要再授权）。只比 `path` 会漏掉扩展身份这一半——清单存在且路径正确，浏览器仍会拒绝每一次发送。
 
 `BrowserExtensionIntegration`、`ChromiumHostInstaller`、`BrowserExtensionInstallFlow` 三层职责清晰：状态与浏览器探测 → 清单读写与授权 → 步骤编排。前两层的判定逻辑都是可注入的纯函数，`ImageGalleryTests/BrowserExtensionIntegrationTests.swift` 与 `ChromiumHostInstallerTests.swift` 因此不需要机器上真的装有 Safari 或 Chrome；`chromiumExtensionFolder` 与 `hostExecutableURL` 的断言同时充当产物回归守卫。
 

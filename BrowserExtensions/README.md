@@ -101,10 +101,12 @@ Then load the extension:
 
 1. Open `chrome://extensions`, enable **Developer mode**.
 2. **Load unpacked** → select `BrowserExtensions/Chrome`.
-3. Copy the 32-character ID shown on the card and compare it with the
-   `chrome-extension://…` value in the host manifest printed by the installer.
+3. The card should show `hfmapfigicjgmgaahobaiipdmlcdipfl`, the ID the installer
+   registered. It is derived from the pinned key, so it does not depend on where
+   the folder sits.
 
-If the IDs differ, register the shown ID and reload the extension:
+If the card shows a different ID, the manifest's `key` is missing or unreadable;
+register whatever the card shows to unblock the current session:
 
 ```sh
 scripts/install-chrome-native-host.py --extension-id <id-on-card>
@@ -114,14 +116,28 @@ scripts/install-chrome-native-host.py --extension-id <id-on-card>
 `edge`, `brave`, or `all`. `--dry-run` prints the manifests without writing
 them; `--uninstall` removes them.
 
-### Why the ID has to be confirmed
+### Why the ID is stable now
 
-An unpacked extension has no signing key, so Chromium derives its ID from the
-SHA-256 of the absolute extension path (first 32 hex digits, nibbles mapped
-0-9a-f → a-p). The installer reproduces that derivation, but the result changes
-if the folder moves — for example after a fresh clone into a different
-directory. `chrome://extensions` is authoritative; `--extension-id` exists so a
-moved checkout takes one flag instead of a code change.
+An unpacked extension with no signing key is identified by the SHA-256 of its
+absolute path (first 32 hex digits, nibbles mapped 0-9a-f → a-p). That made the
+ID a function of where the app happened to live: every rebuild into a new
+DerivedData folder, or any drag of `ImageGallery.app`, produced a new ID and
+silently invalidated the `allowed_origins` already written into each browser's
+host manifest — the extension then failed with `hostForbidden` while everything
+looked installed.
+
+`manifest.json` therefore pins a public `key`, and Chromium derives the ID from
+that key instead of the path. The ID is now
+`hfmapfigicjgmgaahobaiipdmlcdipfl` wherever the extension is loaded from, so a
+moved or rebuilt app keeps working. Both the app
+(`ChromiumHostManifest.extensionIdentifier`) and
+`scripts/install-chrome-native-host.py` read the key out of the manifest and
+reproduce the derivation; a contract test pins the golden value on both sides.
+
+The matching private key is **not** in the repository — unpacked loading never
+needs it. Keep it somewhere safe before publishing a `.crx` or a store build
+that reuses this identity; without it, signing produces a different ID and every
+`allowed_origins` entry must be rewritten.
 
 ## Security posture
 
@@ -159,10 +175,10 @@ Local testing runs the host from `build/NativeHost/`. A shipped build should:
   points at a stable, notarized path instead of a build directory;
 - register the host from the app on first launch, or ship an installer that
   writes the manifest for the browsers the user actually has;
-- publish the extension to the Chrome Web Store, which replaces the
-  path-derived ID with the store-assigned one — the installer then needs that
-  fixed ID, so `allowed_origins` is updated at release time rather than derived
-  from a folder path.
+- publish the extension to the Chrome Web Store, which signs it with the store's
+  own key. The pinned `key` keeps the ID stable for unpacked loads; a store
+  build must either reuse the same key pair or the installer's
+  `allowed_origins` has to be updated at release time.
 
 ## Verification
 

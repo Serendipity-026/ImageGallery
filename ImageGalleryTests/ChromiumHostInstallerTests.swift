@@ -16,10 +16,21 @@ struct ChromiumHostInstallerTests {
 
     // MARK: Extension identifier
 
-    @Test func extensionIdentifier_matchesChromiumDerivation() {
+    /// The bundled extension, found through this file's real location rather
+    /// than through `Bundle.main`: the test bundle carries a copy, and the
+    /// point of these cases is what ships in the repository.
+    private static var repositoryExtensionFolder: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("BrowserExtensions/Chrome", isDirectory: true)
+    }
+
+    @Test func extensionIdentifier_withoutAKeyFallsBackToThePath() {
         // Reference value computed independently with the same rule Chromium
         // uses: SHA-256 of the absolute path, first 32 hex digits, nibbles
-        // 0-f mapped onto a-p.
+        // 0-f mapped onto a-p. Kept because an extension that pins no key is
+        // still identified this way, and the fallback must stay correct.
         let folder = URL(fileURLWithPath: "/Applications/ImageGallery.app/Contents/Resources/Chrome")
         #expect(
             ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)
@@ -27,25 +38,63 @@ struct ChromiumHostInstallerTests {
         )
     }
 
-    @Test func extensionIdentifier_isStableForTheSamePath() {
-        let folder = URL(fileURLWithPath: "/tmp/Chrome")
-        let first = ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)
-        let second = ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)
-        #expect(first == second)
-        #expect(first.count == 32)
-        #expect(first.allSatisfy { ("a"..."p").contains($0) })
+    @Test func extensionIdentifier_withAKeyIgnoresTheFolder() throws {
+        // The defect this replaces: the ID was the hash of the install path, so
+        // every rebuild into a new DerivedData folder — or any drag of the app
+        // — changed it and silently invalidated the `allowed_origins` already
+        // written to each browser. The same golden value is asserted by
+        // scripts/tests/test_browser_extension_contracts.py.
+        let source = Self.repositoryExtensionFolder
+        let first = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ext-\(UUID().uuidString)", isDirectory: true)
+        let second = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ext-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.copyItem(at: source, to: first)
+        try FileManager.default.copyItem(at: source, to: second)
+        defer {
+            try? FileManager.default.removeItem(at: first)
+            try? FileManager.default.removeItem(at: second)
+        }
+
+        #expect(ChromiumHostManifest.hasPinnedIdentity(extensionFolder: first))
+        let a = ChromiumHostManifest.extensionIdentifier(extensionFolder: first)
+        let b = ChromiumHostManifest.extensionIdentifier(extensionFolder: second)
+        #expect(a == b)
+        #expect(a == "hfmapfigicjgmgaahobaiipdmlcdipfl")
     }
 
-    @Test func extensionIdentifier_changesWithThePath() {
-        // Chromium derives the ID from the folder, so a moved checkout really
-        // does get a new ID. The manifest has to follow the folder it ships in.
-        let first = ChromiumHostManifest.extensionIdentifier(
-            extensionFolder: URL(fileURLWithPath: "/tmp/a/Chrome")
+    @Test func extensionIdentifier_withoutAKeyStillFollowsThePath() throws {
+        // The fallback has to keep working for an extension someone installed
+        // from an older build: same content, different folder, different ID.
+        let manifest = Data(#"{"manifest_version": 3, "name": "x", "version": "1"}"#.utf8)
+        let first = FileManager.default.temporaryDirectory
+            .appendingPathComponent("bare-\(UUID().uuidString)", isDirectory: true)
+        let second = FileManager.default.temporaryDirectory
+            .appendingPathComponent("bare-\(UUID().uuidString)", isDirectory: true)
+        for folder in [first, second] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try manifest.write(to: folder.appendingPathComponent("manifest.json"))
+        }
+        defer {
+            try? FileManager.default.removeItem(at: first)
+            try? FileManager.default.removeItem(at: second)
+        }
+
+        #expect(!ChromiumHostManifest.hasPinnedIdentity(extensionFolder: first))
+        #expect(
+            ChromiumHostManifest.extensionIdentifier(extensionFolder: first)
+                != ChromiumHostManifest.extensionIdentifier(extensionFolder: second)
         )
-        let second = ChromiumHostManifest.extensionIdentifier(
-            extensionFolder: URL(fileURLWithPath: "/tmp/b/Chrome")
-        )
-        #expect(first != second)
+    }
+
+    @Test func pinnedKey_isNilWhenTheManifestHasNone() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nokey-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(#"{"manifest_version": 3}"#.utf8)
+            .write(to: folder.appendingPathComponent("manifest.json"))
+        #expect(ChromiumHostManifest.pinnedKey(inExtensionFolder: folder) == nil)
     }
 
     // MARK: Host name
@@ -133,6 +182,58 @@ struct ChromiumHostInstallerTests {
         )
         let moved = "/Users/someone/Desktop/ImageGallery.app/Contents/Helpers/ImageGalleryNativeHost"
         #expect(ChromiumHostManifest.hostPath(in: original) != moved)
+    }
+
+    @Test func originIdentifier_readsTheAdmittedExtension() throws {
+        let data = try ChromiumHostManifest.json(
+            hostName: "com.example.Host",
+            hostExecutablePath: "/tmp/host",
+            extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
+        )
+        #expect(
+            ChromiumHostManifest.originIdentifier(in: data)
+                == "abcdefghijklmnopabcdefghijklmnop"
+        )
+    }
+
+    @Test func originIdentifier_isNilForOriginsItCannotRead() {
+        // A manifest written by hand or by another tool must not be parsed into
+        // a plausible-looking ID.
+        let raws = [
+            "{}",
+            #"{"allowed_origins": []}"#,
+            #"{"allowed_origins": ["https://example.com/"]}"#,
+            #"{"allowed_origins": ["chrome-extension://"]}"#
+        ]
+        for raw in raws {
+            #expect(ChromiumHostManifest.originIdentifier(in: Data(raw.utf8)) == nil, "\(raw)")
+        }
+    }
+
+    @Test func aManifestForAnotherExtensionIsNotCurrent() throws {
+        // Present and well-formed, yet it admits a different extension, so the
+        // browser answers `hostForbidden` to every send. Existence alone could
+        // not tell this apart from a working registration.
+        let data = try ChromiumHostManifest.json(
+            hostName: "com.example.Host",
+            hostExecutablePath: "/tmp/host",
+            extensionIdentifier: "abcdefghijklmnopabcdefghijklmnop"
+        )
+        #expect(ChromiumHostManifest.isCurrent(
+            data,
+            pointsAtHost: "/tmp/host",
+            admitting: "abcdefghijklmnopabcdefghijklmnop"
+        ))
+        #expect(!ChromiumHostManifest.isCurrent(
+            data,
+            pointsAtHost: "/tmp/host",
+            admitting: "ponmlkjihgfedcbaponmlkjihgfedcba"
+        ))
+        #expect(!ChromiumHostManifest.isCurrent(
+            data,
+            pointsAtHost: "/tmp/moved",
+            admitting: "abcdefghijklmnopabcdefghijklmnop"
+        ))
     }
 
     // MARK: Bundle contents

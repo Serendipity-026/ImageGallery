@@ -48,10 +48,47 @@ enum ChromiumHostManifest {
         return String(literal[literal.index(after: opening)..<closing])
     }
 
-    /// Reproduces Chromium's unpacked-extension ID: SHA-256 of the absolute
-    /// folder path, first 32 hex digits, every nibble mapped 0-f onto a-p.
+    /// Chromium's extension ID: SHA-256, first 32 hex digits, every nibble
+    /// mapped 0-f onto a-p so an ID can never read as an IP address.
+    ///
+    /// The input differs by case, and that is the point. An unpacked extension
+    /// with no `key` is identified by its absolute path, so moving the app —
+    /// every rebuild into a new DerivedData folder, every drag to a new
+    /// location — yields a new ID and silently invalidates the
+    /// `allowed_origins` we already registered. The bundled manifest therefore
+    /// pins a public key, and the ID is derived from that key instead: it
+    /// follows the extension, not its address on disk.
     static func extensionIdentifier(extensionFolder: URL) -> String {
-        let digest = SHA256.hash(data: Data(extensionFolder.path.utf8))
+        if let key = pinnedKey(inExtensionFolder: extensionFolder),
+           let der = Data(base64Encoded: key) {
+            return chromeIdentifier(for: der)
+        }
+        return chromeIdentifier(for: Data(extensionFolder.path.utf8))
+    }
+
+    /// Reads the `key` field from the extension's own manifest.
+    ///
+    /// Read rather than hard-coded so the ID always matches whatever the
+    /// browser loads — the same rule this installer applies to the host name.
+    static func pinnedKey(inExtensionFolder folder: URL) -> String? {
+        let url = folder.appendingPathComponent("manifest.json")
+        guard let data = try? Data(contentsOf: url),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let key = object["key"] as? String,
+              !key.isEmpty else {
+            return nil
+        }
+        return key
+    }
+
+    /// True when the ID comes from the pinned key rather than the install path,
+    /// which is what makes it survive an app move.
+    static func hasPinnedIdentity(extensionFolder: URL) -> Bool {
+        pinnedKey(inExtensionFolder: extensionFolder) != nil
+    }
+
+    private static func chromeIdentifier(for data: Data) -> String {
+        let digest = SHA256.hash(data: data)
         let hex = digest.map { String(format: "%02x", $0) }.joined().prefix(32)
         let mapped = hex.compactMap { character -> Character? in
             guard let digit = character.hexDigitValue else { return nil }
@@ -86,6 +123,36 @@ enum ChromiumHostManifest {
             return nil
         }
         return object["path"] as? String
+    }
+
+    /// The extension ID a manifest admits.
+    ///
+    /// Read back for the same reason as `hostPath`: a manifest that admits a
+    /// different extension is present and valid, yet the browser answers
+    /// `hostForbidden` on every send. Existence alone cannot tell those apart.
+    static func originIdentifier(in data: Data) -> String? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let origins = object["allowed_origins"] as? [String],
+              let origin = origins.first else {
+            return nil
+        }
+        let prefix = "chrome-extension://"
+        guard origin.hasPrefix(prefix) else { return nil }
+        let rest = origin.dropFirst(prefix.count)
+        let identifier = rest.hasSuffix("/") ? String(rest.dropLast()) : String(rest)
+        return identifier.isEmpty ? nil : identifier
+    }
+
+    /// Whether a manifest still describes *this* app and *this* extension.
+    /// Both halves can go stale independently: the app moves, or the extension
+    /// is loaded from somewhere new and gets a different ID.
+    static func isCurrent(
+        _ data: Data,
+        pointsAtHost hostPath: String,
+        admitting extensionIdentifier: String
+    ) -> Bool {
+        self.hostPath(in: data) == hostPath
+            && originIdentifier(in: data) == extensionIdentifier
     }
 }
 
@@ -167,8 +234,18 @@ final class ChromiumHostInstaller {
                     return .unavailable(reason: Copy.settingsBrowserInstallMissingHost)
                 }
                 // A manifest that survived an app move still exists, so
-                // existence alone would report a host that cannot start.
-                return ChromiumHostManifest.hostPath(in: data) == hostURL.path
+                // existence alone would report a host that cannot start. The
+                // extension's own identity is checked the same way: a stale ID
+                // makes the browser refuse every send with `hostForbidden`.
+                guard let folder = Self.extensionFolder() else {
+                    return .notInstalled
+                }
+                let expected = ChromiumHostManifest.extensionIdentifier(extensionFolder: folder)
+                return ChromiumHostManifest.isCurrent(
+                    data,
+                    pointsAtHost: hostURL.path,
+                    admitting: expected
+                )
                     ? .installed(manifestPath: url.path)
                     : .outdated(manifestPath: url.path)
             }

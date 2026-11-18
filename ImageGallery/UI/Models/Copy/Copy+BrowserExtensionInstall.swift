@@ -88,7 +88,7 @@ extension Copy {
     )
     static let settingsBrowserInstallHostOutdated = String(
         localized: "settingsBrowserInstallHostOutdated",
-        defaultValue: "已登记的宿主仍指向 App 的旧位置（App 被移动或替换过），现在启动不了。重新登记即可修复。"
+        defaultValue: "已登记的宿主与当前 App 或浏览器中加载的扩展不再匹配（App 被移动、重建，或扩展换了加载位置）。重新登记即可修复。"
     )
     static let settingsBrowserInstallHostNeedsGrant = String(
         localized: "settingsBrowserInstallHostNeedsGrant",

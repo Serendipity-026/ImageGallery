@@ -23053,9 +23053,9 @@
     "settingsBrowserInstallHostOutdated" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The registered host still points at the app's previous location, so it can no longer launch. Registering it again fixes this." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已登记的宿主仍指向 App 的旧位置（App 被移动或替换过），现在启动不了。重新登记即可修复。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已登記的主機仍指向 App 的舊位置（App 被移動或替換過），現在啟動不了。重新登記即可修復。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The registered host no longer matches this app or the extension the browser has loaded — the app may have moved or been rebuilt, or the extension may be loaded from a new location. Registering it again fixes this." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已登记的宿主与当前 App 或浏览器中加载的扩展不再匹配（App 被移动、重建，或扩展换了加载位置）。重新登记即可修复。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已登記的主機與目前的 App 或瀏覽器中載入的擴充功能不再相符（App 被移動、重建，或擴充功能換了載入位置）。重新登記即可修復。" } }
       }
     },
     "settingsBrowserInstallIntro" : {

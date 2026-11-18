@@ -9,6 +9,7 @@ scripts/tests/native_host_runtime_test.py and the two Node harnesses.
 
 from __future__ import annotations
 
+import base64
 import importlib.util
 import json
 import re
@@ -33,6 +34,19 @@ SHARED_FILES = ["background.js", "picker.js", "picker.css"]
 
 def quoted_strings(fragment: str) -> list[str]:
     return re.findall(r'"([^"]+)"', fragment)
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    """Reads width and height straight out of IHDR.
+
+    The extension ships raster icons because Chromium does not accept SVG for
+    them, and a wrong-sized icon fails silently — the toolbar just shows a
+    generic mark — so the declared and actual sizes are compared here.
+    """
+    header = path.read_bytes()[:24]
+    if header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+        raise ValueError(f"{path} is not a PNG")
+    return int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")
 
 
 def load_installer():
@@ -62,11 +76,24 @@ class ChromiumManifestTests(unittest.TestCase):
         self.assertNotIn("content_scripts", self.manifest)
         self.assertNotIn("<all_urls>", json.dumps(self.manifest))
 
-    def test_does_not_pin_a_signing_key(self) -> None:
-        # A pinned `key` would make the ID independent of the install path, which
-        # the installer and its documentation do not assume. Adding one means
-        # changing how allowed_origins is produced.
-        self.assertNotIn("key", self.manifest)
+    def test_pins_a_public_key_so_the_id_survives_a_move(self) -> None:
+        # Without a key an unpacked extension is identified by its absolute
+        # path, so every rebuild into a new DerivedData folder — or any drag of
+        # the app — produced a new ID and silently invalidated the
+        # `allowed_origins` already written into each browser's host manifest.
+        # The key pins identity to the extension, not to its address on disk.
+        key = self.manifest.get("key")
+        self.assertIsInstance(key, str)
+        # base64 SPKI DER always starts with a SEQUENCE tag.
+        self.assertEqual(base64.b64decode(key, validate=True)[:1], b"\x30")
+
+    def test_the_pinned_key_yields_the_registered_extension_id(self) -> None:
+        # Golden value, also asserted by ImageGalleryTests so the app and this
+        # installer cannot derive different IDs from the same key.
+        self.assertEqual(
+            load_installer().extension_id_for_key(self.manifest["key"]),
+            "hfmapfigicjgmgaahobaiipdmlcdipfl",
+        )
 
     def test_has_no_unresolved_locale_placeholders(self) -> None:
         for key in ("name", "description"):
@@ -81,6 +108,39 @@ class ChromiumManifestTests(unittest.TestCase):
 
     def test_tracks_the_safari_version(self) -> None:
         self.assertEqual(self.manifest["version"], self.safari["version"])
+
+
+class ExtensionIconTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.manifest = json.loads((CHROMIUM_EXTENSION / "manifest.json").read_text(encoding="utf-8"))
+
+    def test_declares_icons_for_the_toolbar_and_the_management_card(self) -> None:
+        # Without `icons` Chromium renders a generic puzzle piece in the
+        # toolbar and on the management card, which reads as "unfinished
+        # extension" rather than "saved images".
+        self.assertEqual(sorted(self.manifest["icons"]), ["128", "16", "32", "48"])
+        self.assertIn("default_icon", self.manifest["action"])
+
+    def test_every_declared_icon_exists_at_its_declared_size(self) -> None:
+        declared = {**self.manifest["icons"], **self.manifest["action"]["default_icon"]}
+        for size, relative in declared.items():
+            with self.subTest(size=size):
+                self.assertEqual(png_size(CHROMIUM_EXTENSION / relative), (int(size), int(size)))
+
+    def test_icons_come_from_the_app_icon(self) -> None:
+        # Two sources of truth for the same mark would drift; these three are
+        # byte copies of the appiconset and 48 is the only resampled one.
+        source = REPO_ROOT / "ImageGallery" / "Assets.xcassets" / "AppIcon.appiconset"
+        for app_icon, generated in (
+            ("AppIcon-16.png", "icon-16.png"),
+            ("AppIcon-32.png", "icon-32.png"),
+            ("AppIcon-128.png", "icon-128.png"),
+        ):
+            with self.subTest(icon=generated):
+                self.assertEqual(
+                    (source / app_icon).read_bytes(),
+                    (CHROMIUM_EXTENSION / "icons" / generated).read_bytes(),
+                )
 
 
 class MirroredSourceTests(unittest.TestCase):
@@ -224,6 +284,18 @@ class NativeHostInstallationTests(unittest.TestCase):
         self.assertEqual(first, self.installer.extension_id_for_path(Path("/tmp/example-extension")))
         self.assertRegex(first, r"^[a-p]{32}$")
         self.assertNotEqual(first, self.installer.extension_id_for_path(Path("/tmp/other-extension")))
+
+    def test_a_keyed_identity_ignores_the_install_path(self) -> None:
+        # The property that matters: whatever folder the app ends up in, the ID
+        # the browser reports is the one already written to every host
+        # manifest. Path derivation is kept only for extensions without a key.
+        key = json.loads((CHROMIUM_EXTENSION / "manifest.json").read_text(encoding="utf-8"))["key"]
+        keyed = self.installer.extension_id_for_key(key)
+        self.assertRegex(keyed, r"^[a-p]{32}$")
+        self.assertEqual(keyed, self.installer.extension_id_for_key(key))
+        for path in (CHROMIUM_EXTENSION, Path("/tmp/ImageGallery.app/Contents/Resources/Chrome")):
+            with self.subTest(path=str(path)):
+                self.assertNotEqual(keyed, self.installer.extension_id_for_path(path))
 
     @unittest.skipUnless(shutil.which("openssl") and shutil.which("xxd"), "needs openssl and xxd")
     def test_agrees_with_openssl_on_the_repository_path(self) -> None:

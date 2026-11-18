@@ -5,8 +5,8 @@ Chromium looks for a *host manifest* in a per-browser folder and refuses to
 start the host unless the calling extension's origin is listed in
 `allowed_origins`. Both facts live here so the two halves cannot fall out of
 sync: the host name is read from the extension's own background script, and the
-extension ID is derived from the extension folder exactly the way Chromium
-derives it for an unpacked extension.
+extension ID is reproduced the way Chromium derives it — from the `key` the
+manifest pins, or from the folder path for an extension that pins none.
 
 Usage:
     scripts/install-chrome-native-host.py                 # build + install (Chrome)
@@ -18,6 +18,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -56,15 +57,34 @@ def host_name() -> str:
 
 
 def extension_id_for_path(path: Path) -> str:
-    """Reproduce Chromium's unpacked-extension ID.
+    """Reproduce Chromium's ID for an unpacked extension without a `key`.
 
     Chromium hashes the absolute path bytes with SHA-256, keeps the first 32 hex
     digits and maps every nibble 0-f onto a-p, so an ID can never look like an
-    IP address. The ID therefore changes if the folder moves, which is why
-    --extension-id is offered for a fixed install location.
+    IP address. Such an ID changes whenever the folder moves, which is exactly
+    why the bundled manifest pins a key instead.
     """
-    digest = hashlib.sha256(str(path).encode("utf-8")).hexdigest()[:32]
-    return "".join(chr(ord("a") + int(digit, 16)) for digit in digest)
+    return identifier_for(hashlib.sha256(str(path).encode("utf-8")).digest())
+
+
+def extension_id_for_key(key: str) -> str:
+    """The ID Chromium derives from a manifest `key` (base64 SPKI DER).
+
+    Keyed IDs follow the extension rather than its address on disk, so moving
+    or rebuilding the app no longer invalidates `allowed_origins`.
+    """
+    return identifier_for(hashlib.sha256(base64.b64decode(key, validate=True)).digest())
+
+
+def identifier_for(digest: bytes) -> str:
+    return "".join(chr(ord("a") + int(digit, 16)) for digit in digest.hex()[:32])
+
+
+def pinned_key() -> str | None:
+    """The public key the extension manifest pins, if any."""
+    manifest = json.loads((EXTENSION_DIR / "manifest.json").read_text(encoding="utf-8"))
+    key = manifest.get("key")
+    return key if isinstance(key, str) and key else None
 
 
 def host_manifest(name: str, binary: Path, extension_id: str) -> dict:
@@ -114,7 +134,12 @@ def main(argv: list[str] | None = None) -> int:
         browsers = sorted(BROWSER_DIRECTORIES)
 
     name = host_name()
-    extension_id = (args.extension_id or extension_id_for_path(EXTENSION_DIR)).lower()
+    if args.extension_id:
+        extension_id = args.extension_id.lower()
+    elif (key := pinned_key()) is not None:
+        extension_id = extension_id_for_key(key)
+    else:
+        extension_id = extension_id_for_path(EXTENSION_DIR)
     if not EXTENSION_ID_PATTERN.match(extension_id):
         raise SystemExit(f"not a valid extension ID: {extension_id}")
 
@@ -142,7 +167,8 @@ def main(argv: list[str] | None = None) -> int:
     body = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
 
     print(f"extension id : {extension_id}")
-    print(f"  (derived from {EXTENSION_DIR} — confirm it on chrome://extensions)")
+    source = "the pinned key in manifest.json" if pinned_key() else f"the path of {EXTENSION_DIR}"
+    print(f"  (derived from {source} — confirm it on chrome://extensions)")
     print(f"host binary  : {binary}")
 
     for target in targets:
