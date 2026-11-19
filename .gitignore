@@ -38,6 +38,7 @@ xcuserdata/
 *.dSYM
 __pycache__/
 *.py[cod]
+dist/
 
 # Swift Package Manager
 .build/

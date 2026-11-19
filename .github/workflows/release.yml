@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       artifact_name: ${{ steps.release_input.outputs.artifact_name }}
+      signed: ${{ steps.check_team.outputs.signed }}
 
     steps:
       - name: Checkout
@@ -80,6 +81,11 @@ jobs:
 
       - name: Verify release credentials
         id: check_team
+        # 三态，而不是「缺凭据就失败」：
+        #   6 项齐全 → signed=true，走 Developer ID + 公证
+        #   一项没有 → signed=false，产出 ad-hoc 包，发行说明里写明首次打开步骤
+        #   部分存在 → 配置错误，直接失败（这种状态八成是漏传了一个 secret，
+        #              静默降级会让人以为签名生效了）
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -88,26 +94,43 @@ jobs:
           APPLE_CERT_P12_PASSWORD: ${{ secrets.APPLE_CERT_P12_PASSWORD }}
           APP_SIGNING_IDENTITY: ${{ secrets.APP_SIGNING_IDENTITY }}
         run: |
-          missing=0
+          present=0
+          missing=""
           for name in APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD APPLE_CERT_P12_BASE64 APPLE_CERT_P12_PASSWORD APP_SIGNING_IDENTITY; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Required release secret $name is missing"
-              missing=1
+            if [ -n "${!name}" ]; then
+              present=$((present + 1))
+            else
+              missing="$missing $name"
             fi
           done
-          if [ "$missing" -ne 0 ]; then
+
+          if [ "$present" -eq 0 ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signing credentials configured. Building an ad-hoc signed app: it runs, but every download has to clear the quarantine attribute before macOS will open it."
+            exit 0
+          fi
+
+          if [ "$present" -ne 6 ]; then
+            echo "::error::Partial signing credentials — missing:$missing. Configure all six or none of them."
             exit 1
           fi
+
           if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
             echo "::error::APPLE_TEAM_ID must contain exactly 10 uppercase letters or digits"
             exit 1
           fi
+          if ! [[ "$APP_SIGNING_IDENTITY" == Developer\ ID\ Application:* ]]; then
+            echo "::error::APP_SIGNING_IDENTITY must be a 'Developer ID Application: …' identity; ad-hoc and Apple Development certificates cannot be notarized"
+            exit 1
+          fi
+          echo "signed=true" >> "$GITHUB_OUTPUT"
           echo "team=$APPLE_TEAM_ID" >> "$GITHUB_OUTPUT"
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
 
       - name: Import signing certificate
+        if: steps.check_team.outputs.signed == 'true'
         env:
           APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
           APPLE_CERT_P12_PASSWORD: ${{ secrets.APPLE_CERT_P12_PASSWORD }}
@@ -126,66 +149,103 @@ jobs:
 
       - name: Archive
         env:
+          SIGNED: ${{ steps.check_team.outputs.signed }}
           APP_SIGNING_IDENTITY: ${{ secrets.APP_SIGNING_IDENTITY }}
+          TEAM: ${{ steps.check_team.outputs.team }}
         run: |
-          xcodebuild \
-            -project ImageGallery.xcodeproj \
-            -scheme ImageGallery \
-            -configuration Release \
-            -archivePath build/ImageGallery.xcarchive \
-            CODE_SIGN_IDENTITY="$APP_SIGNING_IDENTITY" \
-            CODE_SIGN_STYLE=Manual \
-            DEVELOPMENT_TEAM="${{ steps.check_team.outputs.team }}" \
-            clean archive
+          if [ "$SIGNED" = "true" ]; then
+            xcodebuild \
+              -project ImageGallery.xcodeproj \
+              -scheme ImageGallery \
+              -configuration Release \
+              -archivePath build/ImageGallery.xcarchive \
+              CODE_SIGN_IDENTITY="$APP_SIGNING_IDENTITY" \
+              CODE_SIGN_STYLE=Manual \
+              DEVELOPMENT_TEAM="$TEAM" \
+              clean archive
+          else
+            # Ad-hoc: still a real signature, so the hardened runtime and the
+            # sandbox entitlements stay attached. Unsigned arm64 bundles do not
+            # launch at all, so falling back to "skip signing" is not an option.
+            xcodebuild \
+              -project ImageGallery.xcodeproj \
+              -scheme ImageGallery \
+              -configuration Release \
+              -archivePath build/ImageGallery.xcarchive \
+              CODE_SIGN_IDENTITY="-" \
+              CODE_SIGN_STYLE=Manual \
+              clean archive
+          fi
 
       - name: Verify archived signature
         run: |
           APP_PATH=build/ImageGallery.xcarchive/Products/Applications/ImageGallery.app
           codesign --verify --deep --strict --verbose=2 "$APP_PATH"
           codesign -dv --verbose=4 "$APP_PATH"
+          # 只出 arm64 的话 Intel 用户下载后根本打不开, 而本机(arm64)上完全看不出来
+          archs=$(lipo -archs "$APP_PATH/Contents/MacOS/ImageGallery")
+          echo "architectures: $archs"
+          case "$archs" in
+            *arm64*x86_64*|*x86_64*arm64*) ;;
+            *) echo "::error::Expected a universal binary, got: $archs"; exit 1 ;;
+          esac
+          # 发行说明里让用户从包内加载扩展、注册宿主, 两者都不能缺
+          test -d "$APP_PATH/Contents/Resources/Chrome" \
+            || { echo "::error::Chrome extension folder missing from the app bundle"; exit 1; }
+          test -x "$APP_PATH/Contents/Helpers/ImageGalleryNativeHost" \
+            || { echo "::error::Native host helper missing from the app bundle"; exit 1; }
 
       - name: Export .app
-        # 把 .app 从 .xcarchive 复制出来, 后面 zip + notarize
-        env:
-          RELEASE_ARTIFACT_NAME: ${{ steps.release_input.outputs.artifact_name }}
+        # 把 .app 从 .xcarchive 复制出来; 公证与打包都以这一份为准
         run: |
           mkdir -p dist
           cp -R build/ImageGallery.xcarchive/Products/Applications/ImageGallery.app dist/
-          # 打 dmg
-          create-dmg \
-            --volname "ImageGallery" \
-            --window-pos 200 120 \
-            --window-size 600 400 \
-            --icon-size 100 \
-            --icon "ImageGallery.app" 175 190 \
-            --app-drop-link 425 190 \
-            --no-internet-enable \
-            "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg" \
-            "dist/ImageGallery.app" \
-          || hdiutil create -volname "ImageGallery" -srcfolder dist/ImageGallery.app \
-            -ov -format UDZO "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg"
-          # 备一份 zip (有些用户偏好 zip)
-          cd dist && zip -r "ImageGallery-${RELEASE_ARTIFACT_NAME}.zip" ImageGallery.app
 
-      - name: Notarize .dmg
+      - name: Notarize .app
         id: notarize
+        # 先公证 .app 并 staple 回 bundle, 再打 dmg / zip。反过来做的话,
+        # 发行包里的 app 没有票据, 离线首次打开仍会被拦。
+        if: steps.check_team.outputs.signed == 'true' && github.event.inputs.dry_run != 'true'
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
-          RELEASE_DRY_RUN: ${{ inputs.dry_run }}
-          RELEASE_ARTIFACT_NAME: ${{ steps.release_input.outputs.artifact_name }}
         run: |
-          if [ "$RELEASE_DRY_RUN" = "true" ]; then
-            echo "Dry run — skipping notarytool submit"
-            exit 0
-          fi
-          xcrun notarytool submit "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg" \
+          ditto -c -k --keepParent dist/ImageGallery.app dist/notarize.zip
+          xcrun notarytool submit dist/notarize.zip \
             --apple-id "$APPLE_ID" \
             --password "$APPLE_ID_PASSWORD" \
             --team-id "$APPLE_TEAM_ID" \
             --wait
-          xcrun stapler staple "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg"
+          rm dist/notarize.zip
+          xcrun stapler staple dist/ImageGallery.app
+          xcrun stapler validate dist/ImageGallery.app
+          spctl -a -vvv -t exec dist/ImageGallery.app
+
+      - name: Create disk image and archive
+        env:
+          RELEASE_ARTIFACT_NAME: ${{ steps.release_input.outputs.artifact_name }}
+        run: |
+          # 自己搭暂存目录, 不依赖 create-dmg: runner 上默认没有这个工具,
+          # 而它一旦缺席, 退化成裸 hdiutil 打出来的 DMG 就没有「拖进应用程序」
+          # 的快捷方式, 用户得自己找目录。
+          mkdir -p dist/staging
+          cp -R dist/ImageGallery.app dist/staging/
+          ln -s /Applications dist/staging/Applications
+          hdiutil create -volname "ImageGallery" -srcfolder dist/staging \
+            -ov -format UDZO "dist/ImageGallery-${RELEASE_ARTIFACT_NAME}.dmg"
+          rm -rf dist/staging
+          # 备一份 zip (有些用户偏好 zip, 也方便脚本解包)
+          cd dist && ditto -c -k --sequesterRsrc --keepParent ImageGallery.app \
+            "ImageGallery-${RELEASE_ARTIFACT_NAME}.zip"
+
+      - name: Package the browser extension
+        # Chrome 用户下载 app 后可以直接把这个 zip 解压、加载已解压的扩展程序
+        run: |
+          rm -rf build/store
+          ./scripts/package-chrome-extension.sh
+          cp build/store/*.zip dist/ImageGallery-Chrome-Extension.zip
+          ls -l dist/
 
       - name: Upload release assets
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -212,13 +272,64 @@ jobs:
           name: release-assets
           path: dist
 
+      - name: Compose release body
+        # 发行说明的第一屏必须是「下载哪个、怎么装」。自动生成的变更列表
+        # 是给回来的人看的, 第一次来的人需要的是安装步骤。
+        env:
+          SIGNED: ${{ needs.release.outputs.signed }}
+          ARTIFACT: ${{ needs.release.outputs.artifact_name }}
+        run: |
+          cat > dist/body.md <<MD
+          ## 下载
+
+          | 文件 | 用途 |
+          |---|---|
+          | \`ImageGallery-${ARTIFACT}.dmg\` | 推荐。打开后把 ImageGallery 拖进「应用程序」 |
+          | \`ImageGallery-${ARTIFACT}.zip\` | 偏好 zip 或需要写脚本时使用 |
+          | \`ImageGallery-Chrome-Extension.zip\` | 浏览器导入扩展（可选，需先装 app） |
+
+          系统要求：macOS 15.5 或更高，Apple Silicon 与 Intel 均可。
+
+          ## 浏览器扩展（可选）
+
+          1. 打开 \`chrome://extensions\`，在右上角开启「开发者模式」
+          2. 点「加载已解压的扩展程序」，选择 \`/Applications/ImageGallery.app/Contents/Resources/Chrome\`
+          3. 回到 ImageGallery → 设置 → 浏览器 → 注册
+
+          详细步骤见 [docs/install.md](https://github.com/fighter-99/ImageGalleryXcode/blob/master/docs/install.md)。
+          MD
+
+          if [ "$SIGNED" = "true" ]; then
+            cat >> dist/body.md <<'MD'
+
+          ## 签名
+
+          已使用 Developer ID 签名并通过 Apple 公证，下载后可直接打开。
+          MD
+          else
+            cat >> dist/body.md <<'MD'
+
+          ## 首次打开
+
+          这个版本没有使用 Developer ID 签名，也没有公证，macOS 会在第一次启动时拦截。
+          任选一种方式：
+
+          1. 在 Finder 里**右键**点 ImageGallery.app → **打开** → 再点一次**打开**
+          2. 终端执行 `xattr -dr com.apple.quarantine /Applications/ImageGallery.app`
+
+          如果提示「ImageGallery 已损坏，无法打开」，用第 2 种方式。
+          原因是没有付费 Apple 开发者账号的签名证书，与包本身是否完整无关。
+          MD
+          fi
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: ${{ github.ref_name }}
+          body_path: dist/body.md
           generate_release_notes: true
           files: |
-            dist/ImageGallery-${{ needs.release.outputs.artifact_name }}.dmg
-            dist/ImageGallery-${{ needs.release.outputs.artifact_name }}.zip
+            dist/*.dmg
+            dist/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

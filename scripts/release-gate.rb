@@ -205,7 +205,14 @@ add_check(checks,
   if credentials_step.nil?
     findings << "  release.yml 缺少 Verify release credentials 步骤"
   else
-    findings << "  凭据校验步骤未逐个检查空值" unless credentials_step.include?('if [ -z "${!name}" ]')
+    # 逐个判空。两种写法都接受：缺一项就失败（旧的），或整组缺席时降级成
+    # ad-hoc 发布、部分缺失则失败（新的）。共同点必须是循环里逐个检查
+    # ${!name}，而不是只抽查一两个变量。
+    emptiness_checked = ['if [ -z "${!name}" ]', 'if [ -n "${!name}" ]'].any? do |pattern|
+      credentials_step.include?(pattern)
+    end
+    findings << "  凭据校验步骤未逐个检查空值" unless emptiness_checked
+    findings << "  凭据校验步骤缺少失败路径" unless credentials_step.include?("exit 1")
     required_secrets.each do |secret|
       findings << "  凭据校验步骤未列出 secret: #{secret}" unless credentials_step.include?(secret)
     end

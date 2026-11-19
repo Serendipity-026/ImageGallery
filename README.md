@@ -2,7 +2,13 @@
 
 ImageGallery 是一款 macOS 原生个人照片管理应用。它将导入照片复制到应用托管存储，使用 SwiftData 管理索引，并提供接近 Photos 的侧边栏、网格、Viewer 和工具栏交互。
 
-> 状态：发布前收口。当前任务和验收以 [`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) 为唯一事实源。
+## 下载与安装
+
+- **下载**：[Releases](https://github.com/fighter-99/ImageGalleryXcode/releases) 里最新的 `ImageGallery-x.y.z.dmg`
+- **要求**：macOS 15.5 或更高，Apple Silicon 与 Intel 均可
+- **安装**：双击 DMG → 把 ImageGallery 拖进「应用程序」→ 双击启动
+
+首次打开被 macOS 拦下怎么办、浏览器扩展怎么加载、图库数据存在哪里、怎么干净卸载，都在 [`docs/install.md`](docs/install.md)。
 
 ## 当前功能
 
@@ -133,6 +139,7 @@ ImageGallery/
 
 ## 文档入口
 
+- [`docs/install.md`](docs/install.md)：面向下载用户的安装、首次打开、扩展与数据位置。
 - [`ARCHITECTURE.md`](ARCHITECTURE.md)：当前生产架构。
 - [`docs/design/PROJECT-DESIGN-BOOK-2026-08-01.md`](docs/design/PROJECT-DESIGN-BOOK-2026-08-01.md)：项目设计总册；产品定位、体验原则、信息架构、数据边界与能力地图。
 - [`TESTING.md`](TESTING.md)：测试分层、隔离和常用命令。
