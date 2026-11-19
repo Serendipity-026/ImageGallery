@@ -12961,6 +12961,12 @@
             "state" : "new",
             "value" : "回收站"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "垃圾桶"
+          }
         }
       }
     },

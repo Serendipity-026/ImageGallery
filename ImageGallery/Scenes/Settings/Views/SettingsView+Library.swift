@@ -82,6 +82,26 @@ struct LibrarySettingsView: View {
                 }
             }
 
+            // 保留时长此前只存在于设置模型和持久化里，界面上没有入口：
+            // 用户看到「30 天后自动清除」，却没有任何地方能改这个 30。
+            Section(Copy.settingsCategoryTrash) {
+                SettingsRow(
+                    title: Copy.settingsRetentionTitle,
+                    description: Copy.settingsRetentionSubtitle
+                ) {
+                    Picker("", selection: $settings.appTrashRetentionDays) {
+                        ForEach(TrashRetentionDays.allCases) { days in
+                            Text(days.displayName).tag(days)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityLabel(Copy.settingsRetentionTitle)
+                    .accessibilityIdentifier("settingsTrashRetentionPicker")
+                }
+            }
+
             Section(Copy.settingsGroupMaintenance) {
                 LibraryBackupSettingsSection(
                     maintenance: maintenance

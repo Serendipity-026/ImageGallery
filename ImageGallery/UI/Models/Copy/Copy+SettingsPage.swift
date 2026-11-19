@@ -16,6 +16,7 @@ extension Copy {
     static let settingsCategoryViewing = String(localized: "settingsCategoryViewing", defaultValue: "查看")
     static let settingsCategoryViewingSubtitle = String(localized: "settingsCategoryViewingSubtitle", defaultValue: "缩略图、网格密度与显示偏好")
     static let settingsCategoryAdvanced = String(localized: "settingsCategoryAdvanced", defaultValue: "高级")
+    static let settingsCategoryTrash = String(localized: "settingsCategoryTrash", defaultValue: "回收站")
     static let settingsCategoryRecovery = String(localized: "settingsCategoryRecovery", defaultValue: "恢复设置")
     static let settingsCategoryAdvancedSubtitle = String(localized: "settingsCategoryAdvancedSubtitle", defaultValue: "日志与诊断工具")
     static let settingsGroupInterface = String(localized: "settingsGroupInterface", defaultValue: "日常偏好")

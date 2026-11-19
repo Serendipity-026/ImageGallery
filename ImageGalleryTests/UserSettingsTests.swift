@@ -228,6 +228,24 @@ struct UserSettingsTests {
         #expect(settings.viewModeRaw == ViewMode.list.rawValue)
     }
 
+    @Test func appTrashRetentionDays_typedWrapperRoundtripsThroughRawValue() {
+        let settings = Self.isolatedSettings()
+        settings.appTrashRetentionDays = .sevenDays
+        #expect(settings.trashRetentionDays == 7)
+        #expect(Self.isolatedDefaults.integer(forKey: "trashRetentionDays") == 7)
+        #expect(settings.appTrashRetentionDays == .sevenDays)
+    }
+
+    @Test func appTrashRetentionDays_normalizesAValueThatIsNotAnOption() {
+        // The picker binds the enum, but the stored value is an Int written by
+        // an older build, a defaults edit, or a migration. Without the fallback
+        // the window would show no selection at all, and every "N 天后自动
+        // 清除" string would format a number no option offers.
+        Self.isolatedDefaults.set(5, forKey: "trashRetentionDays")
+        let settings = UserSettings(defaults: Self.isolatedDefaults)
+        #expect(settings.appTrashRetentionDays == TrashRetentionDays.defaultValue)
+    }
+
     @Test func reset_clearsNewFields() {
         let settings = Self.isolatedSettings()
         settings.defaultImportLocation = "file:///tmp/x"
