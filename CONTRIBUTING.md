@@ -42,7 +42,7 @@ disagree on technical merits, never on people.
 - **Read [TESTING.md](./TESTING.md)** to understand the 3-layer test strategy
   (Swift Testing unit / XCUITest / bug-scan).
 - Make sure you can build and run the existing test suite locally before
-  changing anything (see [README.md](./README.md#build--run)).
+  changing anything (see [README.md](./README.md#从源码构建)).
 
 ---
 

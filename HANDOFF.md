@@ -1,7 +1,7 @@
 # ImageGallery 新会话交接
 
 > 更新日期：2026-11-17
-> 适用位置：`/Users/iridescent/Desktop/软件设计/ImageGallery/ImageGallery`
+> 适用位置：仓库根目录
 > 分支：`codex/worktree-consolidated-2026-07-20`
 > 基线提交：`888205f8 Archive Phase 13 audits and visual evidence`
 > 交接原则：以当前分支提交序列为权威基线；不要回退到 2026-08-01 的旧 HEAD。
@@ -51,7 +51,7 @@
 
 用户要求“整理未归档照片”和“重复照片”两块提示统一，包括占用高度。已完成：
 
-- 新增共享 [`ContextWorkspaceHeader`](ImageGallery/Scenes/MainWindow/PhotosStyle/Shell/ContextWorkspaceHeader.swift)。
+- 新增共享 `ContextWorkspaceHeader`（后续在「重复项清理条迁工具栏」时退役）。
 - 两页统一为 52pt 布局合同、`.headline` 标题、`.caption` 摘要、16pt 横向内边距、小号强调按钮、`.bar` 背景和单一底部分隔线。
 - 待整理保留进度条；重复图保留清理动作。业务、文案含义和数据行为没有改变。
 - 删除重复图页面原先的第二条 Divider，空状态不再出现双分隔线。

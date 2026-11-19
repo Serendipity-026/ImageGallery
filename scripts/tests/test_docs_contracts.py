@@ -1,0 +1,107 @@
+"""Contracts that keep the published documentation true.
+
+Documentation rots in two ways that no reviewer catches by reading a diff: a
+link keeps its text while its target is renamed, and a path or account detail
+from one machine ends up in a file the whole world can read. Both are checked
+here so they fail the build instead of shipping.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+LINK_CHECKER = REPO_ROOT / "scripts" / "check-docs-links.py"
+
+# 面向使用者的六篇文档：缺一篇、改名、或从索引里消失都会让入口失效
+REQUIRED_DOCUMENTS = [
+    "README.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "docs/README.md",
+    "docs/install.md",
+    "docs/features.md",
+    "docs/usage.md",
+    "docs/configuration.md",
+    "docs/faq.md",
+]
+
+# 本机路径、开发者团队标识、真实姓名。文档是公开的，这些都不该出现。
+SENSITIVE_PATTERNS = [
+    re.compile(r"/Users/[A-Za-z0-9._-]+/"),
+    re.compile(r"/home/[A-Za-z0-9._-]+/"),
+    re.compile(r"\b[A-Z0-9]{10}\b(?=\s*(?:\)|$))"),  # Apple Team ID
+]
+
+def all_documents() -> list[Path]:
+    try:
+        output = subprocess.run(
+            ["git", "ls-files", "*.md", "LICENSE"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        paths = [REPO_ROOT / line for line in output.splitlines() if line.strip()]
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        paths = list(REPO_ROOT.rglob("*.md"))
+
+    return [
+        path
+        for path in paths
+        if path.is_file() and "build" not in path.relative_to(REPO_ROOT).parts
+    ]
+
+
+class DocumentationEntryPointTests(unittest.TestCase):
+    def test_every_document_the_index_promises_exists(self) -> None:
+        for relative in REQUIRED_DOCUMENTS:
+            with self.subTest(document=relative):
+                self.assertTrue(
+                    (REPO_ROOT / relative).is_file(),
+                    f"missing {relative}; the doc index points at it",
+                )
+
+    def test_the_index_lists_each_reader_facing_document(self) -> None:
+        index = (REPO_ROOT / "docs" / "README.md").read_text(encoding="utf-8")
+        for name in ("install.md", "features.md", "usage.md", "configuration.md", "faq.md"):
+            with self.subTest(document=name):
+                self.assertIn(name, index, f"docs/README.md does not link {name}")
+
+
+class DocumentationLinkTests(unittest.TestCase):
+    def test_every_relative_link_resolves(self) -> None:
+        self.assertTrue(LINK_CHECKER.is_file(), "missing scripts/check-docs-links.py")
+        result = subprocess.run(
+            [sys.executable, str(LINK_CHECKER), "--quiet"],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"broken documentation links:\n{result.stdout}\n{result.stderr}",
+        )
+
+
+class DocumentationPrivacyTests(unittest.TestCase):
+    def test_maintained_documents_carry_no_local_paths_or_account_ids(self) -> None:
+        # 一个本机路径在 issue 里出现无所谓，出现在仓库首页就是长期泄露
+        findings: list[str] = []
+        for path in all_documents():
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for pattern in SENSITIVE_PATTERNS:
+                for match in pattern.finditer(text):
+                    findings.append(f"{path.relative_to(REPO_ROOT)}: {match.group(0)}")
+
+        self.assertEqual(findings, [], "sensitive data in published docs:\n" + "\n".join(findings))
+
+
+if __name__ == "__main__":
+    unittest.main()

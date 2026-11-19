@@ -3,7 +3,7 @@
 ## Target
 
 - Selected direction: option 2, “wide grouped preferences”
-- Reference: `/Users/iridescent/.codex/generated_images/019fad90-e72f-7692-afd5-b40d77c9340a/call_QRuwHj3nKqYgm50x4ieVPum8.png`
+- Reference: 本地设计参考图（未纳入仓库）
 - Implementation state: dark appearance, General tab, Simplified Chinese
 - Comparison: `docs/audit/evidence/SETTINGS-WIDE-GROUPED-POLISH-2026-07-31/reference-vs-implementation.png`
 - Consistency polish evidence: `docs/audit/evidence/SETTINGS-CONSISTENCY-POLISH-2026-07-31/`
