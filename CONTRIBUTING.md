@@ -398,8 +398,11 @@ Add these GitHub Actions secrets at
 | `APPLE_CERT_P12_PASSWORD` | Password you set when exporting the `.p12` |
 | `APP_SIGNING_IDENTITY` | e.g. `Developer ID Application: Your Name (TEAMID)` |
 
-The workflow validates all six secrets before archiving and passes
-`APPLE_TEAM_ID` to Xcode as `DEVELOPMENT_TEAM`. The repository therefore keeps
+The workflow reads credentials in three states: **all six present** signs with
+`Developer ID Application` and notarizes; **none present** produces an ad-hoc
+build whose release notes carry the first-launch steps; **a partial set fails
+the run**, because a half-filled secret list is someone forgetting one, and a
+silent downgrade would make an unsigned build look signed. The repository keeps
 the project-level team empty and does not require a developer-specific Team ID
 in source control. Its temporary keychain uses a per-run generated password.
 
@@ -415,11 +418,12 @@ in source control. Its temporary keychain uses a per-run generated password.
 5. **GitHub Actions takes over**:
    - `ruby scripts/release-gate.rb` (must pass)
    - `xcodebuild ... archive` (Release config, signed with `APP_SIGNING_IDENTITY`)
-   - `xcrun notarytool submit --wait` (≈ 2–10 minutes)
-   - `xcrun stapler staple` (attaches the notarization ticket to the .dmg)
-   - `softprops/action-gh-release@v2` uploads `.dmg` + `.zip` to a new
-     GitHub Release at `v1.x.y` with auto-generated notes.
-6. **Manual dry runs**: trigger via *Run workflow* on `main` and tick
+   - `xcrun notarytool submit --wait` on the archived `.app` (≈ 2–10 minutes)
+   - `xcrun stapler staple` on the `.app`, **before** the dmg and zip are built,
+     so both packages carry the ticket offline
+   - `softprops/action-gh-release@v2` uploads `.dmg` + `.zip` + the browser
+     extension zip to a new GitHub Release at `v1.x.y` with auto-generated notes.
+6. **Manual dry runs**: trigger via *Run workflow* on `master` and tick
    *dry_run* to skip the `notarytool submit` step — useful for verifying
    archive + signing before burning an actual notarization attempt. Dry runs
    do not create a GitHub Release.
@@ -427,6 +431,18 @@ in source control. Its temporary keychain uses a per-run generated password.
 After release, bump `MARKETING_VERSION` to the next `.0` placeholder
 (e.g. `1.0` → `1.1` after `1.0.0` ships) so local builds have a
 distinct version.
+
+### Before a Developer ID certificate exists
+
+A tag still produces a download. The build is ad-hoc signed: the signature is
+valid, so the app is not "damaged", but there is no notarization ticket, so
+every download carries the quarantine flag and macOS blocks the first launch.
+The workflow writes both ways around it into the release notes, and
+`docs/install.md` repeats them for people who arrive at the repository instead
+of the release page.
+
+Adding the six secrets later needs no code change — the next tag is signed and
+notarized. Reuse of the same version number is not an option, so bump it.
 
 ---
 
