@@ -63,7 +63,7 @@ struct KeyboardShortcutsSheet: View {
                         items: [
                             .init(icon: IconNames.squareGrid2x2, label: Copy.shortcutsViewGrid, keys: "⌥1"),
                             .init(icon: IconNames.listBullet, label: Copy.shortcutsViewList, keys: "⌥2"),
-                            .init(icon: IconNames.arrowUpLeftArrowDownRight, label: Copy.shortcutsImmersive, keys: "空格 / ↩")
+                            .init(icon: IconNames.arrowUpLeftArrowDownRight, label: Copy.shortcutsImmersive, keys: "↩")
                         ]
                     )
                     shortcutsSection(

@@ -39,8 +39,9 @@ Build:        <Debug / Release, App Store / standalone .dmg>
 
 ## Crash log (if applicable)
 
-<!-- Drag the latest ~/Library/Logs/ImageGallery/crash-<timestamp>.log file here. -->
-<!-- If you can't reproduce the crash, run `ls -t ~/Library/Logs/ImageGallery/ | head -3` and paste. -->
+<!-- Crash logs live outside the sandbox container's visible path for most people.
+     Use ImageGallery > 设置 > 图库 > 打开日志目录, then drag the newest file here. -->
+<!-- If you can't reach the menu (the app won't start), say so and skip this. -->
 
 <details>
 <summary>crash log (click to expand)</summary>
@@ -69,5 +70,3 @@ Build:        <Debug / Release, App Store / standalone .dmg>
 <!-- Links to related issues, PRs, or external resources. -->
 
 - …
-PR_EOF
-echo "bug_report.md created:" && wc -l /Users/iridescent/Desktop/软件设计/ImageGallery/ImageGallery/.github/ISSUE_TEMPLATE/bug_report.md

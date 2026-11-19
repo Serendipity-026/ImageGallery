@@ -51,5 +51,3 @@ assignees: []
 - [ ] I'd like to implement this myself
 - [ ] I can help test
 - [ ] I can help with design
-PR_EOF
-echo "feature_request.md created:" && wc -l /Users/iridescent/Desktop/软件设计/ImageGallery/ImageGallery/.github/ISSUE_TEMPLATE/feature_request.md
