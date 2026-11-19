@@ -57,6 +57,34 @@ enum PhotoViewerTransitionGeometry {
     }
 }
 
+/// 列表视图的起点登记表。
+///
+/// 网格可以按 `NSCollectionView` 的可见 item 直接查，列表不行：行由 SwiftUI
+/// `Table` 自己创建和复用，没有哪个对象可以被问"这张照片现在在哪"。所以让
+/// 每个缩略图在布局和画面变化时主动登记，打开与关闭都按 photoID 取。
+@Observable
+final class PhotoListTransitionSources {
+    private var entries: [UUID: PhotoViewerTransitionSource] = [:]
+
+    func update(_ source: PhotoViewerTransitionSource) {
+        entries[source.photoID] = source
+    }
+
+    /// 行离场就该被忘掉。留下过期矩形，关闭时会飞向一个已经不显示这张
+    /// 照片的位置 —— 那比没有动画更像出错。
+    func remove(_ photoID: UUID) {
+        entries[photoID] = nil
+    }
+
+    func removeAll() {
+        entries.removeAll()
+    }
+
+    func source(for photoID: UUID) -> PhotoViewerTransitionSource? {
+        entries[photoID]
+    }
+}
+
 /// 转场状态。走环境下发：大图 Image 在 `PhotoDetailView` 内部很深的位置，
 /// 逐层传参会污染十几层初始化签名。
 @Observable
@@ -102,10 +130,33 @@ final class PhotoViewerTransitionState {
         opacity = 1
     }
 
+    /// 没有可用落点时退出（缩略图已经滚出可见区、照片被删掉、或者换了照片）：
+    /// 图留在原地淡出。硬飞回一个不存在的位置，会落在别的格子上，比直接
+    /// 淡出更像是出错了。
+    func prepareDissolve() {
+        isFlying = false
+        isReversing = false
+        opacity = 1
+    }
+
     /// 同一张照片只接受第一次发布；之后窗口尺寸变化不再触发飞行。
     func publishDestination(_ rect: CGRect, photoID: UUID) {
-        guard let source, source.photoID == photoID, destinationGlobalRect == nil else { return }
+        guard let source, source.photoID == photoID else { return }
+        // 飞行途中不接受第二次：半路改道比终点差几个点更显眼。
+        // 落位之后却必须继续接受 —— 窗口缩放、工具栏显隐都会改变这个矩形，
+        // 而关闭时要按变化后的位置起飞，否则图会从它已经不在的地方飞回来。
+        if isFlying, destinationGlobalRect != nil { return }
         destinationGlobalRect = rect
+    }
+
+    /// 关闭前重新量目标缩略图。
+    ///
+    /// 打开那一刻记下的屏幕矩形只是当时的位置：查看器开着的时候网格可能被
+    /// 滚动、窗口可能被缩放、侧栏可能收放。用旧矩形飞回去，图会落在别的
+    /// 格子身上 —— 所以关闭时以网格当前的状态为准。
+    func retarget(_ updated: PhotoViewerTransitionSource) {
+        guard let source, source.photoID == updated.photoID else { return }
+        self.source = updated
     }
 
     /// 照片在查看器里换了（翻页、胶片带），本次转场立刻作废，
@@ -200,7 +251,7 @@ struct PhotoViewerSharedTransitionOverlay: View {
 
 /// 报告宿主 NSView 的屏幕矩形。SwiftUI 的 `.global` 以窗口内某个原点为准，
 /// 各系统版本的窗口装饰不同，所以不拿它当跨系统基准。
-private struct ScreenRectReader: NSViewRepresentable {
+struct ScreenRectReader: NSViewRepresentable {
     let onChange: (CGRect) -> Void
 
     func makeNSView(context: Context) -> NSView {

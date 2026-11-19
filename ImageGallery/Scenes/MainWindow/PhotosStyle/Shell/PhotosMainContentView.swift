@@ -22,6 +22,11 @@ struct PhotosMainContentView: View {
 
     @State private var sharedTransition = PhotoViewerTransitionState()
     @State private var sharedTransitionTask: Task<Void, Never>?
+    /// 列表没有可查询的可见行，由每一行自己登记位置。
+    @State private var listTransitionSources = PhotoListTransitionSources()
+    /// 本次关闭是否已经由 `exitViewer()` 决策。`onChange` 的兜底路径靠它
+    /// 让开，避免把已经选好的方向（淡出）翻回飞回旧位置。
+    @State private var isExitPrepared = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,7 +56,11 @@ struct PhotosMainContentView: View {
             }
         }
         .onChange(of: model.grid.immersivePhotoID) { _, photoID in
-            // 翻页或点胶片带：上一张的飞行图必须立刻退场，否则会盖在新照片上
+            // 翻页或点胶片带：上一张的飞行图必须立刻退场，否则会盖在新照片上。
+            //
+            // 退出时这里也会变成 nil，但那是关闭流程，不是换照片 —— 此时
+            // 反向飞行刚刚准备好，把状态清掉等于让退出动画消失。
+            guard let photoID else { return }
             sharedTransition.invalidate(ifNot: photoID)
         }
         .onAppear {
@@ -61,6 +70,12 @@ struct PhotosMainContentView: View {
         .onChange(of: model.sidebarSelection) { _, newSelection in
             synchronizeTriageSession()
             restoreBrowsingAnchor(for: newSelection)
+            // 反向飞行途中换了侧栏：那一格已经被别的照片占据，继续飞过去
+            // 会落在别人身上。
+            if sharedTransition.isReversing {
+                sharedTransitionTask?.cancel()
+                sharedTransition.reset()
+            }
         }
         .onChange(of: model.grid.visiblePhotos.count) { _, _ in
             synchronizeTriageSession()
@@ -86,8 +101,9 @@ struct PhotosMainContentView: View {
                 // mounted for a smooth return, but remove it from pointer,
                 // keyboard and VoiceOver traversal while its visible
                 // replacement owns the page.
-                .allowsHitTesting(!hidesBrowsingContent)
+                .allowsHitTesting(!hidesBrowsingContent && !sharedTransition.isReversing)
                 .accessibilityHidden(hidesBrowsingContent)
+                .environment(listTransitionSources)
 
             if isLibraryEmptyStatePresented {
                 libraryEmptyState
@@ -148,6 +164,9 @@ struct PhotosMainContentView: View {
                     model.grid.selection = model.grid.selection.selectingSingle(photo.id)
                     model.grid.requestPermanentDeleteSelected()
                 } else {
+                    // 照片被删掉了，没有可以飞回去的格子。
+                    sharedTransitionTask?.cancel()
+                    sharedTransition.reset()
                     model.immersiveDelete(photo: photo)
                     model.grid.exitImmersive()
                 }
@@ -567,8 +586,9 @@ struct PhotosMainContentView: View {
     /// 取起点。拿不到（列表视图、缩略图不在可见区、开了减少动态效果）
     /// 就清空状态，退回原来的一帧切换——不猜一个起点出来。
     private func primeSharedTransition(for photo: Photo) {
+        isExitPrepared = false
         guard !reduceMotion,
-              let source = gridLayoutState.gridView?.sharedTransitionSource(for: photo.id)
+              let source = transitionSource(for: photo.id)
         else {
             sharedTransition.reset()
             return
@@ -582,11 +602,12 @@ struct PhotosMainContentView: View {
     private func beginSharedElementTransition() {
         guard !reduceMotion else { return }
         guard let photoID = model.grid.immersivePhotoID else { return }
+        isExitPrepared = false
 
         // 双击路径已经在 openPhoto 里备好起点；其余入口（Return、菜单、
         // 胶片带、状态恢复）在这里补，代价是晚一帧。
         if sharedTransition.source?.photoID != photoID {
-            guard let source = gridLayoutState.gridView?.sharedTransitionSource(for: photoID)
+            guard let source = transitionSource(for: photoID)
             else {
                 sharedTransition.reset()
                 return
@@ -630,33 +651,88 @@ struct PhotosMainContentView: View {
     /// 关闭大图。反向方向也要在卸载**之前**定下来：查看器一旦从视图树
     /// 里消失，那一帧就只剩网格，等 `onChange` 再回过头问"要不要飞回去"
     /// 已经晚了一帧，看到的就是硬切。
+    ///
+    /// 退出只在这里决策一次。`onChange` 那条兜底路径会看到同一个状态变化，
+    /// 但它不该再改主意 —— 否则刚决定"淡出"的会被翻回"飞回旧位置"。
     private func exitViewer() {
-        if !reduceMotion, sharedTransition.hasDestination {
-            sharedTransition.reverse()
-        }
-        model.grid.exitImmersive()
-    }
+        defer { model.grid.exitImmersive() }
+        isExitPrepared = true
 
-    private func cancelSharedElementTransition() {
-        sharedTransitionTask?.cancel()
-        // 进来时两端都量过，退出就飞回同一张缩略图；否则说明这次打开本来
-        // 就没有动画，直接清掉即可。
         guard !reduceMotion, sharedTransition.hasDestination else {
-            sharedTransitionTask = nil
+            // 开场就没有飞行（从列表或菜单打开、缩略图不在可见区）：
+            // 原样交接，不留图层。
+            sharedTransitionTask?.cancel()
             sharedTransition.reset()
             return
         }
-        sharedTransition.reverse()
+
+        if let photoID = model.grid.immersivePhotoID,
+           let target = transitionSource(for: photoID) {
+            // 用网格**当前**的位置，而不是打开那一刻记下的矩形。
+            sharedTransition.retarget(target)
+            sharedTransition.reverse()
+            startReverseTask()
+            return
+        }
+
+        // 开场飞进来了，但现在找不到落点：查看器里换了照片、缩略图被滚出
+        // 可见区、或者照片已经被删。飞向上一帧的位置会落在别人身上，
+        // 所以留在原地淡出。
+        startDissolveTask()
+    }
+
+    private func startReverseTask() {
+        sharedTransitionTask?.cancel()
         sharedTransitionTask = Task { @MainActor in
             try? await Task.sleep(
                 nanoseconds: UInt64(PhotoViewerTransitionState.duration * 1_000_000_000)
             )
             guard !Task.isCancelled else { return }
             sharedTransition.finish()
-            try? await Task.sleep(nanoseconds: 120_000_000)
+            try? await Task.sleep(nanoseconds: 160_000_000)
             guard !Task.isCancelled else { return }
             sharedTransition.settle()
         }
+    }
+
+    private func startDissolveTask() {
+        sharedTransitionTask?.cancel()
+        sharedTransition.prepareDissolve()
+        sharedTransitionTask = Task { @MainActor in
+            // 让第一帧把不透明度落定，下一帧再淡出，否则 1 和 0 落在同一个
+            // 事务里，等于直接消失。
+            try? await Task.sleep(nanoseconds: 16_000_000)
+            guard !Task.isCancelled else { return }
+            sharedTransition.finish()
+            try? await Task.sleep(nanoseconds: 160_000_000)
+            guard !Task.isCancelled else { return }
+            sharedTransition.settle()
+        }
+    }
+
+    /// 打开和关闭共用同一个查询：两边必须指向同一份像素、同一个矩形，
+    /// 否则反向会落到和正向不同的地方。
+    ///
+    /// 网格优先（`NSCollectionView` 的可见 item 是权威位置）；网格查不到时
+    /// 走列表登记表。两者不会同时命中 —— 同一时刻只有一个浏览视图在屏幕上。
+    private func transitionSource(for photoID: UUID) -> PhotoViewerTransitionSource? {
+        if let gridSource = gridLayoutState.gridView?.sharedTransitionSource(for: photoID) {
+            return gridSource
+        }
+        return listTransitionSources.source(for: photoID)
+    }
+
+    /// 查看器消失后的兜底。正常退出由 `exitViewer()` 决定并已经安排好动画，
+    /// 这里只负责清理；走到这里说明退出不是从查看器发起的（切换浏览视图、
+    /// 数据被清空、照片被删），没有可以飞回去的落点。
+    private func cancelSharedElementTransition() {
+        if isExitPrepared {
+            isExitPrepared = false
+            return
+        }
+        sharedTransitionTask?.cancel()
+        sharedTransitionTask = nil
+        sharedTransition.reset()
     }
 }
 

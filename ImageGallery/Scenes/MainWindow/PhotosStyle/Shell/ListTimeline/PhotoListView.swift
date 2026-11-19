@@ -30,6 +30,7 @@ struct PhotoListView: View {
     let onDoubleTap: (Photo) -> Void
 
     @FocusState private var isTableFocused: Bool
+    @Environment(PhotoListTransitionSources.self) private var transitionSources: PhotoListTransitionSources?
 
     var body: some View {
         Table(photos, selection: tableSelection) {
@@ -116,6 +117,10 @@ struct PhotoListView: View {
         .onChange(of: keyboardFocusRestoreID) { _, _ in
             restoreKeyboardFocusIfNeeded()
         }
+        .onDisappear {
+            // 整个列表被换掉（切成网格、清空筛选）时，登记的行都已经不在屏幕上了。
+            transitionSources?.removeAll()
+        }
     }
 
     private var tableSelection: Binding<Set<UUID>> {
@@ -173,6 +178,11 @@ private extension View {
 private struct PhotoTableThumbnail: View {
     let photo: Photo
 
+    /// 列表没有可查询的可见行，缩略图自己把位置和位图登记上来，
+    /// 转场的两端都用这一份，反向才落得回原处。
+    @Environment(PhotoListTransitionSources.self) private var transitionSources: PhotoListTransitionSources?
+    @State private var lastScreenRect: CGRect = .zero
+
     private struct Source: Hashable {
         let photoID: UUID
         let url: URL
@@ -200,7 +210,22 @@ private struct PhotoTableThumbnail: View {
         }
         .frame(width: LayoutMetrics.tableThumbnail, height: LayoutMetrics.tableThumbnail)
         .clipShape(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous))
+        .background {
+            ScreenRectReader { rect in
+                lastScreenRect = rect
+                publishTransitionSource()
+            }
+        }
         .accessibilityHidden(true)
+        .onChange(of: displayedImage) { _, _ in
+            // 位图晚于布局到位时，位置已经有了，图还是占位符：补报一次。
+            publishTransitionSource()
+        }
+        .onDisappear {
+            // 行滚走或视图重建：过期矩形必须作废，否则关闭时会飞向
+            // 一个已经不显示这张照片的格子。
+            transitionSources?.remove(photo.id)
+        }
         .task(id: source) {
             let requestedSource = source
             let maxPixelSize = LayoutMetrics.tableThumbnail * 2
@@ -217,6 +242,22 @@ private struct PhotoTableThumbnail: View {
             guard !Task.isCancelled, renderedSource == requestedSource, source == requestedSource else { return }
             if let exactImage { image = exactImage }
         }
+    }
+
+    private func publishTransitionSource() {
+        guard let transitionSources,
+              let image = displayedImage,
+              lastScreenRect.width >= 1,
+              lastScreenRect.height >= 1
+        else { return }
+        transitionSources.update(
+            PhotoViewerTransitionSource(
+                photoID: photo.id,
+                image: image,
+                screenRect: lastScreenRect,
+                cornerRadius: Radius.thumb
+            )
+        )
     }
 
     /// A Table host may recycle this SwiftUI view before its next `.task`

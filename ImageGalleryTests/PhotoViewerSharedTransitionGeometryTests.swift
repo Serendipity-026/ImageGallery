@@ -68,11 +68,19 @@ struct PhotoViewerSharedTransitionGeometryTests {
 @MainActor
 struct PhotoViewerSharedTransitionStateTests {
     private func source(photoID: UUID) -> PhotoViewerTransitionSource {
+        source(photoID: photoID, rect: CGRect(x: 10, y: 20, width: 40, height: 30))
+    }
+
+    private func source(
+        photoID: UUID,
+        rect: CGRect,
+        cornerRadius: CGFloat = 6
+    ) -> PhotoViewerTransitionSource {
         PhotoViewerTransitionSource(
             photoID: photoID,
             image: NSImage(size: CGSize(width: 40, height: 30)),
-            screenRect: CGRect(x: 10, y: 20, width: 40, height: 30),
-            cornerRadius: 6
+            screenRect: rect,
+            cornerRadius: cornerRadius
         )
     }
 
@@ -172,5 +180,57 @@ struct PhotoViewerSharedTransitionStateTests {
         #expect(!state.hasDestination)
         #expect(!state.isReversing)
         #expect(state.viewerOpacity == 1)
+    }
+
+    @Test func retargetFollowsTheThumbnailToItsCurrentPosition() {
+        // 查看器开着的时候网格可能被滚动。用打开那一刻的矩形飞回去，
+        // 图会落在别的格子上。
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+        state.publishDestination(CGRect(x: 100, y: 100, width: 400, height: 300), photoID: photoID)
+        state.settle()
+
+        let moved = source(photoID: photoID, rect: CGRect(x: 300, y: 60, width: 40, height: 30))
+        state.retarget(moved)
+        #expect(state.source?.screenRect == moved.screenRect)
+
+        // 别的照片无权改写这次转场的落点
+        let other = source(photoID: UUID(), rect: CGRect(x: 0, y: 0, width: 1, height: 1))
+        state.retarget(other)
+        #expect(state.source?.screenRect == moved.screenRect)
+    }
+
+    @Test func theViewerMayRepublishAfterLandingButNotMidFlight() {
+        // 起飞后窗口被缩放，大图矩形会变，关闭时要按变化后的位置起飞；
+        // 但飞行途中改道比终点差几个点更显眼，所以那时不接受。
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+
+        let first = CGRect(x: 100, y: 100, width: 400, height: 300)
+        state.publishDestination(first, photoID: photoID)
+
+        let resized = CGRect(x: 120, y: 90, width: 520, height: 380)
+        state.publishDestination(resized, photoID: photoID)
+        #expect(state.destinationGlobalRect == first)
+
+        state.settle()
+        state.publishDestination(resized, photoID: photoID)
+        #expect(state.destinationGlobalRect == resized)
+    }
+
+    @Test func dissolveLeavesTheImageWhereItIs() {
+        // 找不到落点时不能假装还能飞回去：留在原地淡出。
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: photoID)
+        state.settle()
+
+        state.prepareDissolve()
+        #expect(state.opacity == 1)
+        #expect(!state.isReversing)
+        #expect(!state.isFlying)
     }
 }
