@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > Each commit is tagged with a `V<x.y[.z]>` comment in the message so the git
 > log maps 1:1 to this changelog.
 
+> **这份文件是工程侧变更记录**：按时间**倒序**（最新在最上面），条目标题里的
+> `V<x.y>` 是开发期的内部编号，与对外版本号并行使用，两者不一一对应。
+>
+> 面向使用者的发行说明在 [Releases](https://github.com/fighter-99/ImageGalleryXcode/releases)，
+> 那里只写能感知到的变化，不带任务编号；本文更多是给维护者查「某次改动是为什么」。
+
+## 最近发布
+
+| 版本 | 内容 | 说明 |
+|---|---|---|
+| [v1.0.0](https://github.com/fighter-99/ImageGalleryXcode/releases) | 首个公开版本 | 图库与导入、相簿/标签/评分、智能文件夹、大图查看、重复清理、浏览器扩展 |
+
+历史条目从 2026-07 起记录较完整；更早的版本按阶段归档在下方 `Version history` 与 `Pre-V3.5 history` 两节。
+
 ---
 
 ### V6.461 (目录大重构 + P0 收口, 2026-07-09) — 5 模块重组 + ~50 段 P0 patch 一次性收口 (~300 file, +~8000/-~7000)
