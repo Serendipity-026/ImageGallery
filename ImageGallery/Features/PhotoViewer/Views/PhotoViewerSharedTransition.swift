@@ -135,10 +135,17 @@ final class PhotoViewerTransitionState {
     /// 只有两端都量过（进得来）才反向，否则直接淡出。
     func reverse() {
         guard source != nil, destinationGlobalRect != nil else { return }
-        isReversing = true
         // 打开结束后覆盖层一直是透明的，这里要立刻接上，不能淡入：
         // 那一帧查看器正在消失，淡入会让中间空一下。
         opacity = 1
+        // 反向缩放必须放进显式动画事务。之前只靠覆盖层 `.animation(value: rect)`
+        // 的隐式插值：settle 后 opacity 归零、rect 停在终点，反向那一刻 opacity
+        // 瞬时回 1 且 rect 跳到起点，两个变化跨事务叠在一起，SwiftUI 直接落位，
+        // 缩回动画整个丢失。把 `isReversing` 的变化放进 withAnimation，rect 从
+        // 终点到起点的过渡就有明确可插值的旧值。
+        withAnimation(.easeInOut(duration: Self.duration)) {
+            isReversing = true
+        }
     }
 
     /// 没有可用落点时退出（缩略图已经滚出可见区、照片被删掉、或者换了照片）：
@@ -268,6 +275,10 @@ struct PhotoViewerSharedTransitionOverlay: View {
                     )
                     .position(x: rect.midX, y: rect.midY)
                     .opacity(state.opacity)
+                    .animation(
+                        .easeInOut(duration: PhotoViewerTransitionState.duration),
+                        value: state.isReversing
+                    )
                     .animation(
                         .easeInOut(duration: PhotoViewerTransitionState.duration),
                         value: rect

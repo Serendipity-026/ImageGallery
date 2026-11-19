@@ -123,6 +123,11 @@ struct PhotosMainContentView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Surface.viewerCanvas)
                     .opacity(sharedTransition.viewerOpacity)
+                    // 显式声明动画：交接那一刻 viewerOpacity 0→1 与覆盖层
+                    // opacity 1→0 必须同速交叉淡化。靠 finish 里的 withAnimation
+                    // 传播 @Observable 计算属性，跨事务时不保证插值；这里直接
+                    // 绑定，任何导致 viewerOpacity 变化的路径都平滑过渡。
+                    .animation(.easeOut(duration: 0.12), value: sharedTransition.viewerOpacity)
                     .allowsHitTesting(!sharedTransition.isFlying)
                     .zIndex(2)
             }
