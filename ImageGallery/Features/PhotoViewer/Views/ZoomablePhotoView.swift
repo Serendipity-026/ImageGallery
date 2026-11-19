@@ -104,16 +104,32 @@ struct ZoomablePhotoView: View {
                 width: imageLayoutSize.width,
                 height: imageLayoutSize.height
             )
-            // 共享元素转场的终点：这个 Image 落位后的真实矩形。
-            // 放在缩放修饰器之前，量到的是 fit 状态的画面，正好是转场结束时
-            // 用户看到的那一格。
+            // 共享元素转场的终点：这个 Image 落位后的**画面**矩形。
+            //
+            // 不能直接拿 `.frame` 的矩形：外框是
+            // `min(width, container)` × `min(height, container)`，并不保持
+            // 原图比例，而 `.aspectRatio(.fit)` 会在里面再缩一次并居中。
+            // 超宽、超高或非标准比例的照片，外框比画面大一圈，图会飞到一个
+            // 偏大的矩形里，落地时再缩一下。这里按 fit 后的真实尺寸居中取。
             .background {
                 GeometryReader { imageProxy in
+                    let frameRect = imageProxy.frame(in: .global)
+                    let displayed = ZoomController.displayedImageSize(
+                        intrinsicSize: intrinsicSize,
+                        containerSize: imageLayoutSize,
+                        displayScale: 1
+                    )
+                    let pictureRect = CGRect(
+                        x: frameRect.midX - displayed.width / 2,
+                        y: frameRect.midY - displayed.height / 2,
+                        width: displayed.width,
+                        height: displayed.height
+                    )
                     Color.clear
                         .onAppear {
-                            publishTransitionDestination(imageProxy.frame(in: .global))
+                            publishTransitionDestination(pictureRect)
                         }
-                        .onChange(of: imageProxy.frame(in: .global)) { _, rect in
+                        .onChange(of: pictureRect) { _, rect in
                             publishTransitionDestination(rect)
                         }
                 }

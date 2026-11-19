@@ -24,7 +24,6 @@ struct PhotosMainContentView: View {
     @State private var sharedTransitionTask: Task<Void, Never>?
 
     var body: some View {
-        let isViewerPresented = mode.contentMode == .viewer
         VStack(spacing: 0) {
             // 拆成两层：ZStack 本身已经够复杂，再叠 overlay/environment
             // 会让类型检查超时，也会顶到视图复杂度门禁。
@@ -97,21 +96,36 @@ struct PhotosMainContentView: View {
             }
 
             if isViewerPresented {
+                // 背景单独一层：飞行期间查看器内容要让位给覆盖层，但画布不能
+                // 跟着一起透明，否则缩略图会飞在网格上，背景消失得很突兀。
+                Surface.viewerCanvas
+                    .zIndex(1)
+
+                // 飞行期间为 0：此刻屏幕上只能有覆盖层那一份像素。否则看到的
+                // 是「大图已经画好，另有一张小图叠在上面飞」——两个东西。
                 immersivePhotoStack
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Surface.viewerCanvas)
-                    .zIndex(1)
+                    .opacity(sharedTransition.viewerOpacity)
+                    .allowsHitTesting(!sharedTransition.isFlying)
+                    .zIndex(2)
             }
         }
     }
 
     /// 飞行中的那张图盖在查看器之上：它是从缩略图带过来的同一份像素，
     /// 用来遮住查看器自己的加载态和落位，避免「白一下」。
-    @ViewBuilder
+    ///
+    /// 常驻挂载而不是按需插入：`ScreenRectReader` 要等一次 layout 才量得出
+    /// 容器屏幕矩形，按需插入时第一帧量到的是 `.zero`，图会从窗口左上角
+    /// 飞进来。常驻之后，打开的那一瞬间它已经知道自己在哪里。
     private var sharedTransitionOverlay: some View {
-        if sharedTransition.isActive {
-            PhotoViewerSharedTransitionOverlay(state: sharedTransition)
-        }
+        PhotoViewerSharedTransitionOverlay(
+            state: sharedTransition,
+            // 双击时已经算好的起点，在查看器挂载之前不能画，
+            // 否则图会孤零零浮在网格上。
+            isVisible: isViewerPresented || sharedTransition.isReversing
+        )
     }
 
     private var immersivePhotoStack: some View {
@@ -126,7 +140,7 @@ struct PhotosMainContentView: View {
             commandTokens: photoDetailCommands,
             isInspectorPresented: $isViewerInspectorPresented,
             presentationContext: model.sidebarSelection == .recentlyDeleted ? .recentlyDeleted : .library,
-            onDismiss: { model.grid.exitImmersive() },
+            onDismiss: { exitViewer() },
             onPrevious: { model.grid.goPrev() },
             onNext: { model.grid.goNext() },
             onDelete: { photo in
@@ -286,10 +300,7 @@ struct PhotosMainContentView: View {
                     isDropTargeted: $isDropTargeted,
                     onDrop: onDrop,
                     onDoubleTap: { photo in
-                        if model.sidebarSelection == .unfiled {
-                            triageResumePhotoID = photo.id.uuidString
-                        }
-                        onPhotoDoubleTap(photo)
+                        openPhoto(photo)
                     },
                     contextMenuActions: photoContextMenuActions,
                     onRelink: { photo in
@@ -507,10 +518,7 @@ struct PhotosMainContentView: View {
             keyboardFocusRestoreID: model.grid.keyboardFocusedPhotoID,
             contextMenuActions: photoContextMenuActions,
             onDoubleTap: { photo in
-                if model.sidebarSelection == .unfiled {
-                    triageResumePhotoID = photo.id.uuidString
-                }
-                onPhotoDoubleTap(photo)
+                openPhoto(photo)
             }
         )
     }
@@ -545,16 +553,50 @@ struct PhotosMainContentView: View {
 
     /// 缩略图 → 大图：同一份位图从它在网格里的位置连续放大到查看器的落位。
     ///
+    /// 双击打开。起点在切模式**之前**备好，于是查看器挂载的那一帧
+    /// 已经处于"让位"状态（`viewerOpacity == 0`），屏幕上直接就是
+    /// 那张正在飞的图，不会先闪一帧画好的大图。
+    private func openPhoto(_ photo: Photo) {
+        if model.sidebarSelection == .unfiled {
+            triageResumePhotoID = photo.id.uuidString
+        }
+        primeSharedTransition(for: photo)
+        onPhotoDoubleTap(photo)
+    }
+
+    /// 取起点。拿不到（列表视图、缩略图不在可见区、开了减少动态效果）
+    /// 就清空状态，退回原来的一帧切换——不猜一个起点出来。
+    private func primeSharedTransition(for photo: Photo) {
+        guard !reduceMotion,
+              let source = gridLayoutState.gridView?.sharedTransitionSource(for: photo.id)
+        else {
+            sharedTransition.reset()
+            return
+        }
+        sharedTransition.begin(source)
+    }
+
     /// 两端都拿到才飞行：起点来自网格（可见 cell 的屏幕矩形 + 当前位图），
     /// 终点来自查看器首帧后量出的 Image 矩形。任一端缺失（照片不在可见范围、
     /// 查看器长期没布局出来）就保持原有的一帧切换，绝不留下孤儿图层。
     private func beginSharedElementTransition() {
         guard !reduceMotion else { return }
-        guard let photoID = model.grid.immersivePhotoID,
-              let source = gridLayoutState.gridView?.sharedTransitionSource(for: photoID)
-        else { return }
+        guard let photoID = model.grid.immersivePhotoID else { return }
 
-        sharedTransition.begin(source)
+        // 双击路径已经在 openPhoto 里备好起点；其余入口（Return、菜单、
+        // 胶片带、状态恢复）在这里补，代价是晚一帧。
+        if sharedTransition.source?.photoID != photoID {
+            guard let source = gridLayoutState.gridView?.sharedTransitionSource(for: photoID)
+            else {
+                sharedTransition.reset()
+                return
+            }
+            sharedTransition.begin(source)
+        }
+        startFlightTask()
+    }
+
+    private func startFlightTask() {
         sharedTransitionTask?.cancel()
         sharedTransitionTask = Task { @MainActor in
             // 查看器下一帧才量得出大图矩形；约 0.5s 还没出现就放弃
@@ -580,8 +622,19 @@ struct PhotosMainContentView: View {
             sharedTransition.finish()
             try? await Task.sleep(nanoseconds: 160_000_000)
             guard !Task.isCancelled else { return }
-            sharedTransition.reset()
+            // settle 而不是 reset：两端几何要留给关闭时飞回去用。
+            sharedTransition.settle()
         }
+    }
+
+    /// 关闭大图。反向方向也要在卸载**之前**定下来：查看器一旦从视图树
+    /// 里消失，那一帧就只剩网格，等 `onChange` 再回过头问"要不要飞回去"
+    /// 已经晚了一帧，看到的就是硬切。
+    private func exitViewer() {
+        if !reduceMotion, sharedTransition.hasDestination {
+            sharedTransition.reverse()
+        }
+        model.grid.exitImmersive()
     }
 
     private func cancelSharedElementTransition() {
@@ -602,7 +655,7 @@ struct PhotosMainContentView: View {
             sharedTransition.finish()
             try? await Task.sleep(nanoseconds: 120_000_000)
             guard !Task.isCancelled else { return }
-            sharedTransition.reset()
+            sharedTransition.settle()
         }
     }
 }

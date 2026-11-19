@@ -125,4 +125,52 @@ struct PhotoViewerSharedTransitionStateTests {
         state.reverse()
         #expect(state.isReversing)
     }
+
+    @Test func theViewerYieldsToTheOverlayWhileFlying() {
+        // 查看器在打开的那一刻就已经画好了整张大图。如果它同时可见，
+        // 看到的就是「大图已经出现 + 一张小图叠在上面飞」——两个东西。
+        let state = PhotoViewerTransitionState()
+        #expect(state.viewerOpacity == 1)
+
+        state.begin(source(photoID: UUID()))
+        #expect(state.viewerOpacity == 0)
+
+        state.finish()
+        #expect(state.viewerOpacity == 1)
+    }
+
+    @Test func settleKeepsGeometrySoDismissCanFlyBack() {
+        // 打开动画结束后如果连几何一起清掉，关闭时 `hasDestination` 就是 false，
+        // 反向飞行永远不会启动 —— 之前正是这样，退出一直是硬切。
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        let destination = CGRect(x: 100, y: 100, width: 500, height: 400)
+        state.begin(source(photoID: photoID))
+        state.publishDestination(destination, photoID: photoID)
+
+        state.settle()
+        #expect(state.hasDestination)
+        #expect(state.destinationGlobalRect == destination)
+        #expect(state.opacity == 0)
+        #expect(state.viewerOpacity == 1)
+
+        state.reverse()
+        #expect(state.isReversing)
+        // 从不可见接上时不能淡入，否则查看器消失的那一帧会空一下
+        #expect(state.opacity == 1)
+    }
+
+    @Test func resetDiscardsGeometry() {
+        // 换了照片或打开失败：留着旧矩形会让下一次飞行朝上一张的位置飞
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: photoID)
+
+        state.reset()
+        #expect(!state.isActive)
+        #expect(!state.hasDestination)
+        #expect(!state.isReversing)
+        #expect(state.viewerOpacity == 1)
+    }
 }

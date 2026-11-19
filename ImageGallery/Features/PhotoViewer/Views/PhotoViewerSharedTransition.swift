@@ -67,6 +67,13 @@ final class PhotoViewerTransitionState {
     private(set) var opacity: Double = 0
     /// 关闭大图时飞回缩略图。终点被清空前先置位，覆盖层才知道该往起点走。
     private(set) var isReversing = false
+    /// 覆盖层正在替查看器画这张图。
+    ///
+    /// 查看器是立刻挂载并立刻画出整张大图的。若此时仍让它可见，看到的就是
+    /// 「大图已经出现，另有一张小图叠在上面飞过来」——两个东西，而不是同一
+    /// 张图在移动。所以飞行期间查看器内容必须让位：屏幕上只有覆盖层那一份
+    /// 像素，落位后再交回去。
+    private(set) var isFlying = false
 
     static let duration: TimeInterval = 0.28
 
@@ -74,10 +81,14 @@ final class PhotoViewerTransitionState {
 
     var isActive: Bool { source != nil }
 
+    /// 查看器内容的可见度。封面由覆盖层负责，内容在此期间为 0。
+    var viewerOpacity: Double { isFlying ? 0 : 1 }
+
     func begin(_ source: PhotoViewerTransitionSource) {
         self.source = source
         destinationGlobalRect = nil
         isReversing = false
+        isFlying = true
         opacity = 1
     }
 
@@ -86,6 +97,9 @@ final class PhotoViewerTransitionState {
     func reverse() {
         guard source != nil, destinationGlobalRect != nil else { return }
         isReversing = true
+        // 打开结束后覆盖层一直是透明的，这里要立刻接上，不能淡入：
+        // 那一帧查看器正在消失，淡入会让中间空一下。
+        opacity = 1
     }
 
     /// 同一张照片只接受第一次发布；之后窗口尺寸变化不再触发飞行。
@@ -102,29 +116,52 @@ final class PhotoViewerTransitionState {
     }
 
     func finish() {
+        // 交接与淡出必须同一帧：此刻覆盖层和查看器的图占着同一个矩形，
+        // 一边出现一边消失看不出接缝，只有极短的交叉淡化。
+        isFlying = false
         withAnimation(.easeOut(duration: 0.12)) {
             opacity = 0
         }
     }
 
+    /// 一次飞行结束。两端几何**留着**：关闭大图时要按原路飞回去，
+    /// 而位图本来就是网格正在显示的那一份，不额外占内存。
+    /// 之前在这里把几何一起清掉，导致 `hasDestination` 永远是 false，
+    /// 反向飞行从来没有真正跑起来过。
+    func settle() {
+        isReversing = false
+        isFlying = false
+        opacity = 0
+    }
+
+    /// 作废整次转场（换了照片、打开失败）。几何一起清，
+    /// 否则下一次会拿上一张的矩形去飞。
     func reset() {
+        settle()
         source = nil
         destinationGlobalRect = nil
-        isReversing = false
-        opacity = 0
     }
 }
 
 /// 只负责画那一张正在飞行的图。图像来自缩略图 cell，不解码、不请求。
 struct PhotoViewerSharedTransitionOverlay: View {
     let state: PhotoViewerTransitionState
+    /// 起点可能早于查看器就绪（双击时先算好），那一刻还不该画：
+    /// 否则图会孤零零浮在网格上等查看器出现。
+    var isVisible: Bool = true
     /// 覆盖层自己的屏幕矩形；窗口移动、缩放都会跟着更新。
     @State private var containerScreenRect: CGRect = .zero
 
     var body: some View {
         GeometryReader { proxy in
             let origin = proxy.frame(in: .global).origin
-            if let source = state.source {
+            // 容器矩形要等到第一次 layout 才量得出来。在那之前 `localRect`
+            // 会算出 (0,0,0,0)，画出来就等于让图从窗口左上角飞进来 ——
+            // 所以宁可这一帧什么都不画。
+            //
+            // `opacity > 0` 让静止期间的覆盖层彻底不参与合成：一次飞行结束后
+            // 几何还要留着（关闭时飞回去用），但图本身不该一直挂在最上层。
+            if isVisible, state.opacity > 0, let source = state.source, containerScreenRect != .zero {
                 let start = PhotoViewerTransitionGeometry.localRect(
                     for: source.screenRect,
                     inside: containerScreenRect
