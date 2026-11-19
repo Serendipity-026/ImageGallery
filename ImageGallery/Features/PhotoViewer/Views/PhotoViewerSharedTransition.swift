@@ -92,6 +92,13 @@ final class PhotoViewerTransitionState {
     private(set) var source: PhotoViewerTransitionSource?
     /// 终点由查看器测量后发布，global 坐标。
     private(set) var destinationGlobalRect: CGRect?
+    /// 查看器为这张照片解码出来的位图。
+    ///
+    /// 覆盖层不能一直用缩略图：它是两百来像素的东西，放大到满屏就是糊的，
+    /// 而落位那一刻查看器交回的是原图 —— 位置没变，内容却从糊变清，
+    /// 看起来正好像「闪了一下」。所以一旦查看器解码完成，覆盖层就换成
+    /// 它那份，让飞行全程和两端都是同一份像素。
+    private(set) var destinationImage: NSImage?
     private(set) var opacity: Double = 0
     /// 关闭大图时飞回缩略图。终点被清空前先置位，覆盖层才知道该往起点走。
     private(set) var isReversing = false
@@ -112,9 +119,13 @@ final class PhotoViewerTransitionState {
     /// 查看器内容的可见度。封面由覆盖层负责，内容在此期间为 0。
     var viewerOpacity: Double { isFlying ? 0 : 1 }
 
+    /// 覆盖层该画哪一份位图。查看器那份一到手就用它。
+    var displayedImage: NSImage? { destinationImage ?? source?.image }
+
     func begin(_ source: PhotoViewerTransitionSource) {
         self.source = source
         destinationGlobalRect = nil
+        destinationImage = nil
         isReversing = false
         isFlying = true
         opacity = 1
@@ -140,13 +151,18 @@ final class PhotoViewerTransitionState {
     }
 
     /// 同一张照片只接受第一次发布；之后窗口尺寸变化不再触发飞行。
-    func publishDestination(_ rect: CGRect, photoID: UUID) {
+    func publishDestination(_ rect: CGRect, image: NSImage?, photoID: UUID) {
         guard let source, source.photoID == photoID else { return }
         // 飞行途中不接受第二次：半路改道比终点差几个点更显眼。
         // 落位之后却必须继续接受 —— 窗口缩放、工具栏显隐都会改变这个矩形，
         // 而关闭时要按变化后的位置起飞，否则图会从它已经不在的地方飞回来。
         if isFlying, destinationGlobalRect != nil { return }
         destinationGlobalRect = rect
+        if let image {
+            // 位图和矩形一起换。只换框不换图会让放大后的缩略图继续糊着，
+            // 只换图不换框则会让画面和位置错开。
+            destinationImage = image
+        }
     }
 
     /// 关闭前重新量目标缩略图。
@@ -191,6 +207,7 @@ final class PhotoViewerTransitionState {
         settle()
         source = nil
         destinationGlobalRect = nil
+        destinationImage = nil
     }
 }
 
@@ -202,6 +219,11 @@ struct PhotoViewerSharedTransitionOverlay: View {
     var isVisible: Bool = true
     /// 覆盖层自己的屏幕矩形；窗口移动、缩放都会跟着更新。
     @State private var containerScreenRect: CGRect = .zero
+    /// 起点是否已经单独占用过一帧。
+    ///
+    /// 查看器的图可能同步就绪，终点在覆盖层第一次出现的**同一帧**就发布了。
+    /// 直接采信它，图像会从终点尺寸开始 —— 看到的是瞬移而不是飞行。
+    @State private var hasSettledStartFrame = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -220,10 +242,14 @@ struct PhotoViewerSharedTransitionOverlay: View {
                 let target = state.destinationGlobalRect.map {
                     PhotoViewerTransitionGeometry.localRect(forGlobal: $0, origin: origin)
                 }
-                let rect = state.isReversing ? start : (target ?? start)
-                let cornerRadius = (state.isReversing || target == nil) ? source.cornerRadius : 0
+                let holdsStart = state.isReversing || !hasSettledStartFrame
+                let rect = holdsStart ? start : (target ?? start)
+                let cornerRadius = (holdsStart || target == nil) ? source.cornerRadius : 0
+                // 位图优先用查看器解码出来的那份：缩略图放大到满屏是糊的，
+                // 落位那一下会从糊变清，像是内容跳了一下。
+                let image = state.displayedImage ?? source.image
 
-                Image(nsImage: source.image)
+                Image(nsImage: image)
                     .resizable()
                     // 与网格一致：铺满裁切，飞行的图和缩略图是同一份像素
                     .aspectRatio(contentMode: .fill)
@@ -244,6 +270,12 @@ struct PhotoViewerSharedTransitionOverlay: View {
             }
         }
         .background(ScreenRectReader { containerScreenRect = $0 })
+        .task(id: state.source?.photoID) {
+            hasSettledStartFrame = false
+            // 一帧的时间，够起点先画出来；终点若已经就绪，下一帧再交棒。
+            try? await Task.sleep(nanoseconds: 16_000_000)
+            hasSettledStartFrame = true
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

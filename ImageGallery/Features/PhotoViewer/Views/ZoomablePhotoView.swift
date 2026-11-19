@@ -33,9 +33,11 @@ struct ZoomablePhotoView: View {
     /// 转场整体不参与，不影响查看器本身的显示。
     @Environment(PhotoViewerTransitionState.self) private var sharedTransition: PhotoViewerTransitionState?
 
-    private func publishTransitionDestination(_ rect: CGRect) {
+    private func publishTransitionDestination(_ rect: CGRect, image: NSImage) {
         guard let photoID = viewModel.currentPhotoID else { return }
-        sharedTransition?.publishDestination(rect, photoID: photoID)
+        // 位图一起交出去：覆盖层用它替换缩略图，飞行全程和落位后是同一份像素，
+        // 不会在交接那一下从糊变清。
+        sharedTransition?.publishDestination(rect, image: image, photoID: photoID)
     }
 
     var body: some View {
@@ -127,10 +129,10 @@ struct ZoomablePhotoView: View {
                     )
                     Color.clear
                         .onAppear {
-                            publishTransitionDestination(pictureRect)
+                            publishTransitionDestination(pictureRect, image: image)
                         }
                         .onChange(of: pictureRect) { _, rect in
-                            publishTransitionDestination(rect)
+                            publishTransitionDestination(rect, image: image)
                         }
                 }
             }

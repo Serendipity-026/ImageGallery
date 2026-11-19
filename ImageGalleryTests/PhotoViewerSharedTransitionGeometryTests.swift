@@ -92,16 +92,16 @@ struct PhotoViewerSharedTransitionStateTests {
         #expect(!state.hasDestination)
 
         let first = CGRect(x: 100, y: 100, width: 500, height: 400)
-        state.publishDestination(first, photoID: photoID)
+        state.publishDestination(first, image: nil, photoID: photoID)
         #expect(state.destinationGlobalRect == first)
 
         // 同一张照片的第二次发布（窗口尺寸抖动）不应该改写终点，
         // 否则飞机会在半路改道
-        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: photoID)
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), image: nil, photoID: photoID)
         #expect(state.destinationGlobalRect == first)
 
         // 别的照片发布终点，与当前转场无关
-        state.publishDestination(CGRect(x: 1, y: 1, width: 2, height: 2), photoID: UUID())
+        state.publishDestination(CGRect(x: 1, y: 1, width: 2, height: 2), image: nil, photoID: UUID())
         #expect(state.destinationGlobalRect == first)
     }
 
@@ -110,7 +110,7 @@ struct PhotoViewerSharedTransitionStateTests {
         let state = PhotoViewerTransitionState()
         let first = UUID()
         state.begin(source(photoID: first))
-        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: first)
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), image: nil, photoID: first)
 
         state.invalidate(ifNot: first)
         #expect(state.isActive)
@@ -129,7 +129,7 @@ struct PhotoViewerSharedTransitionStateTests {
         state.reverse()
         #expect(!state.isReversing)
 
-        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: photoID)
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), image: nil, photoID: photoID)
         state.reverse()
         #expect(state.isReversing)
     }
@@ -154,7 +154,7 @@ struct PhotoViewerSharedTransitionStateTests {
         let photoID = UUID()
         let destination = CGRect(x: 100, y: 100, width: 500, height: 400)
         state.begin(source(photoID: photoID))
-        state.publishDestination(destination, photoID: photoID)
+        state.publishDestination(destination, image: nil, photoID: photoID)
 
         state.settle()
         #expect(state.hasDestination)
@@ -173,7 +173,7 @@ struct PhotoViewerSharedTransitionStateTests {
         let state = PhotoViewerTransitionState()
         let photoID = UUID()
         state.begin(source(photoID: photoID))
-        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: photoID)
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), image: nil, photoID: photoID)
 
         state.reset()
         #expect(!state.isActive)
@@ -188,7 +188,7 @@ struct PhotoViewerSharedTransitionStateTests {
         let state = PhotoViewerTransitionState()
         let photoID = UUID()
         state.begin(source(photoID: photoID))
-        state.publishDestination(CGRect(x: 100, y: 100, width: 400, height: 300), photoID: photoID)
+        state.publishDestination(CGRect(x: 100, y: 100, width: 400, height: 300), image: nil, photoID: photoID)
         state.settle()
 
         let moved = source(photoID: photoID, rect: CGRect(x: 300, y: 60, width: 40, height: 30))
@@ -209,14 +209,14 @@ struct PhotoViewerSharedTransitionStateTests {
         state.begin(source(photoID: photoID))
 
         let first = CGRect(x: 100, y: 100, width: 400, height: 300)
-        state.publishDestination(first, photoID: photoID)
+        state.publishDestination(first, image: nil, photoID: photoID)
 
         let resized = CGRect(x: 120, y: 90, width: 520, height: 380)
-        state.publishDestination(resized, photoID: photoID)
+        state.publishDestination(resized, image: nil, photoID: photoID)
         #expect(state.destinationGlobalRect == first)
 
         state.settle()
-        state.publishDestination(resized, photoID: photoID)
+        state.publishDestination(resized, image: nil, photoID: photoID)
         #expect(state.destinationGlobalRect == resized)
     }
 
@@ -225,12 +225,61 @@ struct PhotoViewerSharedTransitionStateTests {
         let state = PhotoViewerTransitionState()
         let photoID = UUID()
         state.begin(source(photoID: photoID))
-        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: photoID)
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), image: nil, photoID: photoID)
         state.settle()
 
         state.prepareDissolve()
         #expect(state.opacity == 1)
         #expect(!state.isReversing)
         #expect(!state.isFlying)
+    }
+
+    @Test func theOverlayPrefersTheViewerBitmapOnceItIsPublished() {
+        // 覆盖层先画缩略图位图（约 200px），查看器解码完成后换成它那份原图。
+        // 一直用缩略图，放大到满屏是糊的，落位那一刻会从糊变清，像内容闪了一下。
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+        #expect(state.displayedImage === state.source?.image)
+
+        let sharp = NSImage(size: CGSize(width: 4000, height: 3000))
+        state.publishDestination(
+            CGRect(x: 100, y: 100, width: 500, height: 400),
+            image: sharp,
+            photoID: photoID
+        )
+        #expect(state.displayedImage === sharp)
+        // 缩略图仍留在 source 里，反向飞行时若查看器位图不可用还能退回
+        #expect(state.source?.image !== sharp)
+    }
+
+    @Test func theViewerBitmapIsNotAcceptedForAnotherPhoto() {
+        // 别的照片解码出来的位图，不许染指这次转场：否则会看到 A 的图落在 B 的框里
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+        state.publishDestination(
+            CGRect(x: 0, y: 0, width: 10, height: 10),
+            image: NSImage(size: CGSize(width: 5, height: 5)),
+            photoID: UUID()
+        )
+        #expect(state.destinationImage == nil)
+        #expect(state.destinationGlobalRect == nil)
+    }
+
+    @Test func resetClearsTheViewerBitmap() {
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+        state.publishDestination(
+            CGRect(x: 0, y: 0, width: 10, height: 10),
+            image: NSImage(size: CGSize(width: 5, height: 5)),
+            photoID: photoID
+        )
+        #expect(state.destinationImage != nil)
+
+        state.reset()
+        #expect(state.destinationImage == nil)
+        #expect(state.displayedImage == nil)
     }
 }
