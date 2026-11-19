@@ -183,10 +183,13 @@ final class PhotoViewerTransitionState {
     }
 
     func finish() {
-        // 交接与淡出必须同一帧：此刻覆盖层和查看器的图占着同一个矩形，
-        // 一边出现一边消失看不出接缝，只有极短的交叉淡化。
-        isFlying = false
+        // 交接与淡出必须同一帧、同一个动画：此刻覆盖层和查看器的图占着
+        // 同一个矩形，一边出现一边消失看不出接缝。之前把它们分开写——
+        // 先瞬时切 `viewerOpacity` 再动画淡出覆盖层——会在中间某一帧让
+        // 查看器已经可见而覆盖层还没退场，两套像素短暂叠加，边缘的
+        // fill/fit 差异就露出来，读作「闪一下」。同步交叉淡化才无缝。
         withAnimation(.easeOut(duration: 0.12)) {
+            isFlying = false
             opacity = 0
         }
     }
@@ -232,9 +235,12 @@ struct PhotoViewerSharedTransitionOverlay: View {
             // 会算出 (0,0,0,0)，画出来就等于让图从窗口左上角飞进来 ——
             // 所以宁可这一帧什么都不画。
             //
-            // `opacity > 0` 让静止期间的覆盖层彻底不参与合成：一次飞行结束后
-            // 几何还要留着（关闭时飞回去用），但图本身不该一直挂在最上层。
-            if isVisible, state.opacity > 0, let source = state.source, containerScreenRect != .zero {
+            // 注意这里**不能**用 `opacity > 0` 作为是否画图的条件：打开结束后
+            // `settle` 会把 opacity 归零，若因此把 Image 移出视图树，反向飞行时
+            // 它重新插入，`rect` 直接落在缩略图位置，中间没有可插值的旧值，
+            // 「大图 → 缩略图」的动画就整个没了。让 Image 常驻、用 opacity 控制
+            // 可见性，反向才能从 target 平滑缩回 start。
+            if isVisible, let source = state.source, containerScreenRect != .zero {
                 let start = PhotoViewerTransitionGeometry.localRect(
                     for: source.screenRect,
                     inside: containerScreenRect
@@ -251,8 +257,11 @@ struct PhotoViewerSharedTransitionOverlay: View {
 
                 Image(nsImage: image)
                     .resizable()
-                    // 与网格一致：铺满裁切，飞行的图和缩略图是同一份像素
-                    .aspectRatio(contentMode: .fill)
+                    // 与查看器一致：等比缩放（fit）。fill 会在飞行途中把图
+                    // 放大裁切——两端 rect 都是图片比例，但线性插值的中间帧
+                    // 比例会偏离，fill 就裁掉边缘；落位时查看器是 fit 的完整
+                    // 图，边缘内容突然多出来，读作「闪」。fit 全程不裁切。
+                    .aspectRatio(contentMode: .fit)
                     .frame(width: max(rect.width, 0), height: max(rect.height, 0))
                     .clipShape(
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
