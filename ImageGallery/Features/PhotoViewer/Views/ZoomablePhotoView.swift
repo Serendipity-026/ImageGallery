@@ -29,6 +29,14 @@ struct ZoomablePhotoView: View {
     /// the pointer instead of always expanding from the image centre.
     @State private var latestPointerLocation: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 共享元素转场状态。没有宿主时（例如预览或其他入口）保持 nil，
+    /// 转场整体不参与，不影响查看器本身的显示。
+    @Environment(PhotoViewerTransitionState.self) private var sharedTransition: PhotoViewerTransitionState?
+
+    private func publishTransitionDestination(_ rect: CGRect) {
+        guard let photoID = viewModel.currentPhotoID else { return }
+        sharedTransition?.publishDestination(rect, photoID: photoID)
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -96,6 +104,20 @@ struct ZoomablePhotoView: View {
                 width: imageLayoutSize.width,
                 height: imageLayoutSize.height
             )
+            // 共享元素转场的终点：这个 Image 落位后的真实矩形。
+            // 放在缩放修饰器之前，量到的是 fit 状态的画面，正好是转场结束时
+            // 用户看到的那一格。
+            .background {
+                GeometryReader { imageProxy in
+                    Color.clear
+                        .onAppear {
+                            publishTransitionDestination(imageProxy.frame(in: .global))
+                        }
+                        .onChange(of: imageProxy.frame(in: .global)) { _, rect in
+                            publishTransitionDestination(rect)
+                        }
+                }
+            }
             .modifier(ZoomScaleModifier(
                 scale: ZoomController.renderScale(
                     for: viewModel.zoomState,

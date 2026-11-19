@@ -46,6 +46,9 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         layout.attach(state: layoutState)
 
         let collectionView = NativePhotoCollectionView()
+        // 转场起点要从网格里现取（cell 的屏幕矩形与当前位图），
+        // 所以共享状态持有它；weak 避免 AppKit 视图被 SwiftUI 状态拖住。
+        layoutState.gridView = collectionView
         collectionView.collectionViewLayout = layout
         collectionView.autoresizingMask = [.width]
         collectionView.isSelectable = true

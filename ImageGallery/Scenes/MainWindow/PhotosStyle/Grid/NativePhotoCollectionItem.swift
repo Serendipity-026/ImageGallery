@@ -30,6 +30,21 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     private var isHovered = false
 
     var representedPhotoID: UUID? { photo?.id }
+
+    /// 缩略图此刻显示的那份位图。占位符阶段返回 nil：把通用占位图标
+    /// 放大成整屏大图，比不做转场更糟。
+    var displayedThumbnailImage: NSImage? {
+        isShowingPlaceholder ? nil : thumbnailView.image
+    }
+
+    /// 该位图在屏幕上的矩形。用 image view 而不是 cell：cell 还包含文件名、
+    /// 角标和间距，照着 cell 飞会在起点就多出一圈留白。
+    func thumbnailScreenRect() -> CGRect? {
+        guard displayedThumbnailImage != nil, let window = view.window else { return nil }
+        return window.convertToScreen(thumbnailView.convert(thumbnailView.bounds, to: nil))
+    }
+
+    var thumbnailCornerRadius: CGFloat { configuration?.cornerRadius ?? 0 }
     // NSCollectionView asks its item controller for the label of the automatic
     // item AX group. Supplying that label here lets the root view stay ignored.
     @objc var accessibilityLabel: String? { photo?.filename }

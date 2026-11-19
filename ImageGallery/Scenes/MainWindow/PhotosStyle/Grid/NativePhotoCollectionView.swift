@@ -70,6 +70,26 @@ final class NativePhotoCollectionView: NSCollectionView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    /// 共享元素转场的起点：屏幕上正在显示的那张缩略图。
+    ///
+    /// 只查可见 item：照片不在可见范围内（例如从胶片带或菜单打开），
+    /// 没有真实的起点矩形可用，宁可返回 nil 让调用方退化成淡入。
+    func sharedTransitionSource(for photoID: UUID) -> PhotoViewerTransitionSource? {
+        guard let item = visibleItems()
+            .compactMap({ $0 as? NativePhotoCollectionItem })
+            .first(where: { $0.representedPhotoID == photoID }),
+            let image = item.displayedThumbnailImage,
+            let screenRect = item.thumbnailScreenRect()
+        else { return nil }
+
+        return PhotoViewerTransitionSource(
+            photoID: photoID,
+            image: image,
+            screenRect: screenRect,
+            cornerRadius: item.thumbnailCornerRadius
+        )
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
         guard let indexPath = indexPathForItem(at: point),

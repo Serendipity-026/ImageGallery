@@ -1,0 +1,128 @@
+//
+//  PhotoViewerSharedTransitionGeometryTests.swift
+//  ImageGalleryTests
+//
+//  共享元素转场的几何与状态机。转场本身要在真机上才看得见，但这两件事是纯逻辑：
+//  坐标换算错了会飞偏，状态机错了会让上一张的图盖在新照片上。
+//
+
+import AppKit
+import CoreGraphics
+import Foundation
+import Testing
+@testable import ImageGallery
+
+struct PhotoViewerSharedTransitionGeometryTests {
+    @Test func localRectFlipsScreenCoordinatesIntoTopLeftOrigin() {
+        // 屏幕坐标原点在左下、y 向上；覆盖层的局部坐标原点在左上、y 向下。
+        let container = CGRect(x: 100, y: 200, width: 800, height: 600)
+        let source = CGRect(x: 140, y: 500, width: 120, height: 90)
+
+        let local = PhotoViewerTransitionGeometry.localRect(for: source, inside: container)
+
+        #expect(local.minX == 40)
+        // 容器顶边在屏幕 y = 800，缩略图顶边在 590，差值就是离容器顶的距离
+        #expect(local.minY == 210)
+        #expect(local.width == 120)
+        #expect(local.height == 90)
+    }
+
+    @Test func localRectIsZeroWithoutAMeasuredContainer() {
+        // 覆盖层还没量出屏幕矩形时（首帧），宁可不出图，也不要飞到 (0,0)
+        let local = PhotoViewerTransitionGeometry.localRect(
+            for: CGRect(x: 10, y: 10, width: 20, height: 20),
+            inside: .zero
+        )
+        #expect(local == .zero)
+    }
+
+    @Test func globalRectBecomesLocalBySubtractingTheOrigin() {
+        let origin = CGPoint(x: 320, y: 140)
+        let destination = CGRect(x: 400, y: 200, width: 600, height: 400)
+
+        let local = PhotoViewerTransitionGeometry.localRect(forGlobal: destination, origin: origin)
+
+        #expect(local.origin == CGPoint(x: 80, y: 60))
+        #expect(local.size == CGSize(width: 600, height: 400))
+    }
+
+    @Test func aThumbnailOutsideTheViewerIsNotWorthAnimating() {
+        let container = CGRect(x: 0, y: 0, width: 800, height: 600)
+        // 滚出可视区域的缩略图：飞进来会从屏幕外划一道
+        #expect(!PhotoViewerTransitionGeometry.isAnimatable(
+            from: CGRect(x: 0, y: 900, width: 120, height: 90),
+            inside: container
+        ))
+        // 还没有位图的空 cell
+        #expect(!PhotoViewerTransitionGeometry.isAnimatable(
+            from: CGRect(x: 0, y: 0, width: 0, height: 0),
+            inside: container
+        ))
+        #expect(PhotoViewerTransitionGeometry.isAnimatable(
+            from: CGRect(x: 40, y: 40, width: 120, height: 90),
+            inside: container
+        ))
+    }
+}
+
+@MainActor
+struct PhotoViewerSharedTransitionStateTests {
+    private func source(photoID: UUID) -> PhotoViewerTransitionSource {
+        PhotoViewerTransitionSource(
+            photoID: photoID,
+            image: NSImage(size: CGSize(width: 40, height: 30)),
+            screenRect: CGRect(x: 10, y: 20, width: 40, height: 30),
+            cornerRadius: 6
+        )
+    }
+
+    @Test func destinationIsAcceptedOnceAndOnlyForTheSamePhoto() {
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+        #expect(state.isActive)
+        #expect(!state.hasDestination)
+
+        let first = CGRect(x: 100, y: 100, width: 500, height: 400)
+        state.publishDestination(first, photoID: photoID)
+        #expect(state.destinationGlobalRect == first)
+
+        // 同一张照片的第二次发布（窗口尺寸抖动）不应该改写终点，
+        // 否则飞机会在半路改道
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: photoID)
+        #expect(state.destinationGlobalRect == first)
+
+        // 别的照片发布终点，与当前转场无关
+        state.publishDestination(CGRect(x: 1, y: 1, width: 2, height: 2), photoID: UUID())
+        #expect(state.destinationGlobalRect == first)
+    }
+
+    @Test func anotherPhotoInvalidatesTheFlight() {
+        // 查看器里翻页：上一张的位图必须立刻退场，不然会压在新照片上
+        let state = PhotoViewerTransitionState()
+        let first = UUID()
+        state.begin(source(photoID: first))
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: first)
+
+        state.invalidate(ifNot: first)
+        #expect(state.isActive)
+        #expect(state.hasDestination)
+
+        state.invalidate(ifNot: UUID())
+        #expect(!state.isActive)
+        #expect(!state.hasDestination)
+    }
+
+    @Test func reverseNeedsBothEndsMeasured() {
+        let state = PhotoViewerTransitionState()
+        let photoID = UUID()
+        state.begin(source(photoID: photoID))
+        // 终点还没量出来：退回不了，只能淡出
+        state.reverse()
+        #expect(!state.isReversing)
+
+        state.publishDestination(CGRect(x: 0, y: 0, width: 10, height: 10), photoID: photoID)
+        state.reverse()
+        #expect(state.isReversing)
+    }
+}

@@ -20,37 +20,17 @@ struct PhotosMainContentView: View {
     /// a window is hidden, reopened, or the user returns from Viewer.
     @SceneStorage("photosMain.scrollAnchorsByContext") private var storedScrollAnchors = ""
 
+    @State private var sharedTransition = PhotoViewerTransitionState()
+    @State private var sharedTransitionTask: Task<Void, Never>?
+
     var body: some View {
         let isViewerPresented = mode.contentMode == .viewer
-        let hidesBrowsingContent = isViewerPresented || isLibraryEmptyStatePresented
         VStack(spacing: 0) {
-            ZStack {
-                // Keep the native collection/list instance mounted while Viewer is
-                // presented. Recreating NSCollectionView on dismissal first drew
-                // its default offset and then scrolled the selected item into view,
-                // which caused both the flash and the apparent thumbnail jump.
-                contentModeView
-                    // An empty-state presentation replaces browsing content
-                    // just as completely as Viewer does. Keep the retained
-                    // grid/list mounted for a smooth return, but remove it
-                    // from pointer, keyboard and VoiceOver traversal while
-                    // its visible replacement owns the page.
-                    .allowsHitTesting(!hidesBrowsingContent)
-                    .accessibilityHidden(hidesBrowsingContent)
-
-                if isLibraryEmptyStatePresented {
-                    libraryEmptyState
-                        .transition(.opacity)
-                        .zIndex(1)
-                }
-
-                if isViewerPresented {
-                    immersivePhotoStack
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Surface.viewerCanvas)
-                        .zIndex(1)
-                }
-            }
+            // 拆成两层：ZStack 本身已经够复杂，再叠 overlay/environment
+            // 会让类型检查超时，也会顶到视图复杂度门禁。
+            browsingLayer(isViewerPresented: isViewerPresented)
+                .overlay { sharedTransitionOverlay }
+                .environment(sharedTransition)
         }
         .background {
             if isViewerPresented {
@@ -64,6 +44,17 @@ struct PhotosMainContentView: View {
             Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion),
             value: isLibraryEmptyStatePresented
         )
+        .onChange(of: isViewerPresented) { _, presented in
+            if presented {
+                beginSharedElementTransition()
+            } else {
+                cancelSharedElementTransition()
+            }
+        }
+        .onChange(of: model.grid.immersivePhotoID) { _, photoID in
+            // 翻页或点胶片带：上一张的飞行图必须立刻退场，否则会盖在新照片上
+            sharedTransition.invalidate(ifNot: photoID)
+        }
         .onAppear {
             restoreBrowsingAnchorIfNeeded()
             synchronizeTriageSession()
@@ -78,6 +69,48 @@ struct PhotosMainContentView: View {
         .onChange(of: model.grid.scrollAnchorPhotoID) { _, newValue in
             guard let newValue else { return }
             storeBrowsingAnchor(newValue, for: model.sidebarSelection)
+        }
+    }
+
+    /// 网格/列表与查看器的叠放关系。查看器是覆盖层，底层浏览内容保持挂载，
+    /// 返回时不需要重建 NSCollectionView。
+    private func browsingLayer(isViewerPresented: Bool) -> some View {
+        let hidesBrowsingContent = isViewerPresented || isLibraryEmptyStatePresented
+        return ZStack {
+            // Keep the native collection/list instance mounted while Viewer is
+            // presented. Recreating NSCollectionView on dismissal first drew
+            // its default offset and then scrolled the selected item into view,
+            // which caused both the flash and the apparent thumbnail jump.
+            contentModeView
+                // An empty-state presentation replaces browsing content just
+                // as completely as Viewer does. Keep the retained grid/list
+                // mounted for a smooth return, but remove it from pointer,
+                // keyboard and VoiceOver traversal while its visible
+                // replacement owns the page.
+                .allowsHitTesting(!hidesBrowsingContent)
+                .accessibilityHidden(hidesBrowsingContent)
+
+            if isLibraryEmptyStatePresented {
+                libraryEmptyState
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+
+            if isViewerPresented {
+                immersivePhotoStack
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Surface.viewerCanvas)
+                    .zIndex(1)
+            }
+        }
+    }
+
+    /// 飞行中的那张图盖在查看器之上：它是从缩略图带过来的同一份像素，
+    /// 用来遮住查看器自己的加载态和落位，避免「白一下」。
+    @ViewBuilder
+    private var sharedTransitionOverlay: some View {
+        if sharedTransition.isActive {
+            PhotoViewerSharedTransitionOverlay(state: sharedTransition)
         }
     }
 
@@ -506,6 +539,71 @@ struct PhotosMainContentView: View {
         guard let photo else { return }
         triageResumePhotoID = photo.id.uuidString
         model.grid.enterImmersive(photo)
+    }
+
+    // MARK: - 共享元素转场
+
+    /// 缩略图 → 大图：同一份位图从它在网格里的位置连续放大到查看器的落位。
+    ///
+    /// 两端都拿到才飞行：起点来自网格（可见 cell 的屏幕矩形 + 当前位图），
+    /// 终点来自查看器首帧后量出的 Image 矩形。任一端缺失（照片不在可见范围、
+    /// 查看器长期没布局出来）就保持原有的一帧切换，绝不留下孤儿图层。
+    private func beginSharedElementTransition() {
+        guard !reduceMotion else { return }
+        guard let photoID = model.grid.immersivePhotoID,
+              let source = gridLayoutState.gridView?.sharedTransitionSource(for: photoID)
+        else { return }
+
+        sharedTransition.begin(source)
+        sharedTransitionTask?.cancel()
+        sharedTransitionTask = Task { @MainActor in
+            // 查看器下一帧才量得出大图矩形；约 0.5s 还没出现就放弃
+            var waited = 0
+            while !sharedTransition.hasDestination, waited < 30 {
+                try? await Task.sleep(nanoseconds: 16_000_000)
+                waited += 1
+            }
+            guard sharedTransition.hasDestination, !Task.isCancelled else {
+                // 查看器迟迟没把大图排出来（例如 RAW 解码慢）：不要硬消失，
+                // 那等于在缩略图位置闪一下。淡出，让下面的加载态自然接手。
+                sharedTransition.finish()
+                try? await Task.sleep(nanoseconds: 120_000_000)
+                sharedTransition.reset()
+                return
+            }
+            try? await Task.sleep(
+                nanoseconds: UInt64(PhotoViewerTransitionState.duration * 1_000_000_000)
+            )
+            guard !Task.isCancelled else { return }
+            // 落位后短暂淡出，让下面已经画好的大图接手；两步分开是为了
+            // 避免"飞到位然后整块消失"的硬边。
+            sharedTransition.finish()
+            try? await Task.sleep(nanoseconds: 160_000_000)
+            guard !Task.isCancelled else { return }
+            sharedTransition.reset()
+        }
+    }
+
+    private func cancelSharedElementTransition() {
+        sharedTransitionTask?.cancel()
+        // 进来时两端都量过，退出就飞回同一张缩略图；否则说明这次打开本来
+        // 就没有动画，直接清掉即可。
+        guard !reduceMotion, sharedTransition.hasDestination else {
+            sharedTransitionTask = nil
+            sharedTransition.reset()
+            return
+        }
+        sharedTransition.reverse()
+        sharedTransitionTask = Task { @MainActor in
+            try? await Task.sleep(
+                nanoseconds: UInt64(PhotoViewerTransitionState.duration * 1_000_000_000)
+            )
+            guard !Task.isCancelled else { return }
+            sharedTransition.finish()
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            guard !Task.isCancelled else { return }
+            sharedTransition.reset()
+        }
     }
 }
 
