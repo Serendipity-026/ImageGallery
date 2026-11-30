@@ -327,12 +327,18 @@ add_check(checks,
     findings << "  缺失文件: scripts/swiftui-builder-lint.py"
     next
   end
-  lint_output = `python3 #{lint_script.to_s} 2>&1`
+  # 只把 lint 的 stdout 当作 findings；stderr 里的 Python SyntaxWarning
+  # 不是 SwiftUI 复杂度问题，混进来会虚增失败数、掩盖真实条数。
+  lint_output = `python3 #{lint_script.to_s} 2>/dev/null`
   lint_status = $?.exitstatus
   if lint_status != 0
-    lint_output.each_line do |line|
-      line = line.chomp
-      findings << "  #{line}" unless line.empty?
+    if lint_output.strip.empty?
+      findings << "  swiftui-builder-lint.py 退出码 #{lint_status} 但没有 stdout 输出，请直接运行脚本排查"
+    else
+      lint_output.each_line do |line|
+        line = line.chomp
+        findings << "  #{line}" unless line.empty?
+      end
     end
   end
 end

@@ -21,6 +21,21 @@ actor ImportOperationJournal {
         let recoveredOperations: Int
         let deletedOrphanFiles: Int
         let retainedOperations: Int
+        /// The journal directory exists but could not be listed, so an
+        /// unresolved import may be hidden from this run's recovery.
+        let journalDirectoryUnreadable: Bool
+
+        init(
+            recoveredOperations: Int,
+            deletedOrphanFiles: Int,
+            retainedOperations: Int,
+            journalDirectoryUnreadable: Bool = false
+        ) {
+            self.recoveredOperations = recoveredOperations
+            self.deletedOrphanFiles = deletedOrphanFiles
+            self.retainedOperations = retainedOperations
+            self.journalDirectoryUnreadable = journalDirectoryUnreadable
+        }
     }
 
     private struct Record: Codable {
@@ -76,12 +91,30 @@ actor ImportOperationJournal {
         modelContext: ModelContext
     ) -> RecoveryResult {
         let directory = journalDirectory(for: storage)
-        guard let journalURLs = try? FileManager.default.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        ) else {
-            return RecoveryResult(recoveredOperations: 0, deletedOrphanFiles: 0, retainedOperations: 0)
+        let journalURLs: [URL]
+        if FileManager.default.fileExists(atPath: directory.path) {
+            do {
+                journalURLs = try FileManager.default.contentsOfDirectory(
+                    at: directory,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+                )
+            } catch {
+                // A missing directory is normal (nothing pending). A directory
+                // we cannot list is not: report it instead of silently
+                // pretending the recovery pass was complete.
+                Logger.importer.fault(
+                    "导入恢复日志目录无法读取，本次启动可能漏检未完成的导入: \(error.localizedDescription, privacy: .private)"
+                )
+                return RecoveryResult(
+                    recoveredOperations: 0,
+                    deletedOrphanFiles: 0,
+                    retainedOperations: 0,
+                    journalDirectoryUnreadable: true
+                )
+            }
+        } else {
+            journalURLs = []
         }
 
         var recoveredOperations = 0

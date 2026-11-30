@@ -65,4 +65,26 @@ struct ImportOperationJournalTests {
         #expect(result.deletedOrphanFiles == 0)
         #expect(result.recoveredOperations == 1)
     }
+
+    @Test func unreadableJournalDirectoryIsReportedInsteadOfSilentlySkipped() throws {
+        let (storage, root) = makeStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
+        // A regular file where the journal directory belongs makes
+        // contentsOfDirectory fail. That must not look like "nothing pending".
+        let journalDirectory = storage.photosDirectory.deletingLastPathComponent()
+            .appendingPathComponent("ImportOperations", isDirectory: true)
+        try Data("blocked".utf8).write(to: journalDirectory)
+        let container = try makeContainer()
+
+        let result = withExtendedLifetime(container) {
+            ImportOperationJournal.recoverIncompleteOperations(
+                storage: storage,
+                modelContext: container.mainContext
+            )
+        }
+
+        #expect(result.journalDirectoryUnreadable)
+        #expect(result.recoveredOperations == 0)
+        #expect(result.deletedOrphanFiles == 0)
+    }
 }

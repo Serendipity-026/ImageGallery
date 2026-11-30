@@ -191,4 +191,24 @@ struct FileOperationRecoveryJournalTests {
         let url = directory.appendingPathComponent("restored-malicious.json")
         try JSONSerialization.data(withJSONObject: record).write(to: url)
     }
+
+    @Test func unreadableJournalDirectoryIsReportedInsteadOfSilentlySkipped() throws {
+        let (storage, root) = makeStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
+        // A regular file where the journal directory belongs makes
+        // contentsOfDirectory fail. That must not look like "nothing pending".
+        let journalDirectory = storage.photosDirectory.deletingLastPathComponent()
+            .appendingPathComponent("FileOperations", isDirectory: true)
+        try Data("blocked".utf8).write(to: journalDirectory)
+        let container = try makeContainer()
+        let context = container.mainContext
+
+        let result = withExtendedLifetime(container) {
+            FileOperationRecoveryJournal.recoverIncompleteOperations(storage: storage, modelContext: context)
+        }
+
+        #expect(result.journalDirectoryUnreadable)
+        #expect(result.recoveredOperations == 0)
+        #expect(result.retainedOperations == 0)
+    }
 }

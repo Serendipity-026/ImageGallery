@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""
+r"""
 SwiftUI View 复杂度检查.
 
 4 个 lint:
@@ -310,7 +310,7 @@ def count_view_complexity_in_file(filepath):
 #   範圍: 只在 `extension View {` 內統計 (AppleScriptCommands.swift / 其他 service 文件 OSLogMessage 用途不同)
 # ---------------------------------------------------------------------------
 def count_oslog_interpolation_in_file(filepath):
-    """Count `Logger.app.info/error` with `\(name, privacy: .public)` interpolation inside `extension View {` blocks.
+    r"""Count `Logger.app.info/error` with `\(name, privacy: .public)` interpolation inside `extension View {` blocks.
     Warn if > 5 (5 是 hotfix #13 場景閾值: appleScriptNotificationHandlers 5 個 AppleScript closure)."""
     issues = []
     try:
@@ -355,7 +355,7 @@ def count_oslog_interpolation_in_file(filepath):
                 if first_line_no is None:
                     first_line_no = k + 1
     if count > 5:
-        issues.append(f"  {filepath}:{first_line_no} extension View {{ 內 Logger.app.info/error(...\(name, privacy: .public)...) 字符串插值 出現 {count} 次 (限 ≤ 5, 防止 OSLogMessage type-check 累计超时, 拆到 private static func)")
+        issues.append(f"  {filepath}:{first_line_no} extension View {{ 內 Logger.app.info/error(...\\(name, privacy: .public)...) 字符串插值 出現 {count} 次 (限 ≤ 5, 防止 OSLogMessage type-check 累计超时, 拆到 private static func)")
     return issues
 
 def main():

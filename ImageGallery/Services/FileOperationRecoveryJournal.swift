@@ -18,6 +18,15 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
     nonisolated struct RecoveryResult: Sendable, Equatable {
         let recoveredOperations: Int
         let retainedOperations: Int
+        /// The journal directory exists but could not be listed, so an
+        /// unresolved operation may be hidden from this run's recovery.
+        let journalDirectoryUnreadable: Bool
+
+        init(recoveredOperations: Int, retainedOperations: Int, journalDirectoryUnreadable: Bool = false) {
+            self.recoveredOperations = recoveredOperations
+            self.retainedOperations = retainedOperations
+            self.journalDirectoryUnreadable = journalDirectoryUnreadable
+        }
     }
 
     nonisolated struct RenameEntry: Sendable {
@@ -142,10 +151,27 @@ nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
         modelContext: ModelContext
     ) -> RecoveryResult {
         let directory = journalDirectory(for: storage)
-        guard let urls = try? FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
-        ) else {
-            return RecoveryResult(recoveredOperations: 0, retainedOperations: 0)
+        let urls: [URL]
+        if FileManager.default.fileExists(atPath: directory.path) {
+            do {
+                urls = try FileManager.default.contentsOfDirectory(
+                    at: directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
+                )
+            } catch {
+                // A missing directory is normal (nothing pending). A directory
+                // we cannot list is not: report it instead of silently
+                // pretending the recovery pass was complete.
+                Logger.swiftData.fault(
+                    "文件操作恢复日志目录无法读取，本次启动可能漏检待恢复操作: \(error.localizedDescription, privacy: .private)"
+                )
+                return RecoveryResult(
+                    recoveredOperations: 0,
+                    retainedOperations: 0,
+                    journalDirectoryUnreadable: true
+                )
+            }
+        } else {
+            urls = []
         }
 
         var recovered = 0
