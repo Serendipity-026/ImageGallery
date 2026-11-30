@@ -2,6 +2,7 @@
 
 > 定位：只读分析 + 执行手册，不修改任何生产代码。生成时间 2026-11-30 20:15（Asia/Shanghai），数据源为 git status / git diff --numstat 实时快照。
 > 上游问题清单：docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md；本文回答“切成哪些提交、按什么顺序、每步怎么验”。
+> **执行记录（2026-11-30 21:35）**：检查点已按方案 A 提交 `98746172`（219 文件，+7,261/−2,353），下文 221 路径为提交前基线；后续以 F1–F5 修复批次推进，证据见 docs/evidence/closure-checkpoint-2026-11-30.md。
 
 ## 0. 结论（TL;DR）
 

@@ -1,8 +1,9 @@
 # 多媒体统一图库改造：工作树收口清单
 
-日期：2026-11-30 · HEAD `f63df929` · 分支 `codex/worktree-consolidated-2026-07-20`（未推送）
+日期：2026-11-30 · HEAD `98746172`（检查点）· 分支 `codex/worktree-consolidated-2026-07-20`（未推送）
 状态：改造在途（用户确认改造继续）。本清单只记录改造停笔后的收口顺序，不是第二份任务队列；任务状态仍以 `docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md` 为唯一事实源。
 执行地图：提交单元、顺序、门禁矩阵与 221 个路径的归属见 `docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-COMMIT-MAP-2026-11-30.md`。
+进度：2026-11-30 21:35 已提交检查点 `98746172`（219 文件），收口第一阶段完成；剩余 F1–F5 修复批次，证据见 `docs/evidence/closure-checkpoint-2026-11-30.md`。
 
 ## 0. 收口前必须知道的两条事实
 
