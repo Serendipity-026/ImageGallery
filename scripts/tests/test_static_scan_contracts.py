@@ -743,17 +743,19 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         self.assertNotIn("Text(Copy.toolbarSelectionRequired)", controls)
 
     def test_overview_toolbars_use_the_native_cluster_language(self) -> None:
-        for name in ("AlbumOverviewView.swift", "TagOverviewView.swift"):
-            source = (self.photos_style / "Shell" / name).read_text(encoding="utf-8")
-            self.assertIn("PhotosToolbarGroupItem", source, name)
-            self.assertIn("PhotosToolbarCluster", source, name)
-            self.assertIn("photosToolbarButtonControl()", source, name)
+        albums = (self.photos_style / "Shell" / "AlbumOverview" /
+                  "AlbumOverviewView.swift")
+        for path in (albums, self.photos_style / "Shell" / "TagOverviewView.swift"):
+            source = path.read_text(encoding="utf-8")
+            label = str(path)
+            self.assertIn("PhotosToolbarGroupItem", source, label)
+            self.assertIn("PhotosToolbarCluster", source, label)
+            self.assertIn("photosToolbarButtonControl()", source, label)
             # Page-local control styling breaks the shared toolbar grammar.
-            self.assertNotIn(".borderedProminent", source, name)
-            self.assertNotIn(".menuStyle(.borderedButton)", source, name)
+            self.assertNotIn(".borderedProminent", source, label)
+            self.assertNotIn(".menuStyle(.borderedButton)", source, label)
 
-        album = (self.photos_style / "Shell" /
-                 "AlbumOverviewView.swift").read_text(encoding="utf-8")
+        album = albums.read_text(encoding="utf-8")
         # A text picker in the toolbar competes with the search field and
         # reflows as soon as the localized label grows. The folder manager
         # sheet keeps its own in-sheet picker, so only the toolbar helpers are
