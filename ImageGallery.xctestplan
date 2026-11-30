@@ -10,7 +10,9 @@
             "key" : "IMAGE_GALLERY_RUN_PERFORMANCE_BASELINES",
             "value" : "1"
           }
-        ]
+        ],
+        "language" : "zh-Hans",
+        "region" : "CN"
       }
     }
   ],
