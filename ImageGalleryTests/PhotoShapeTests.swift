@@ -34,6 +34,31 @@ struct PhotoShapeTests {
         #expect(PhotoShape.from(width: 500, height: 500) == .square)
     }
 
+    @Test func mediaWithoutPixelsHasNoShape() {
+        // 视频/音频/文档存 0×0，不能被当作正方形参与筛选
+        let video = Photo(
+            filename: "clip.mp4",
+            fileURL: URL(fileURLWithPath: "/tmp/clip.mp4"),
+            fileSize: 10, width: 0, height: 0
+        )
+        #expect(PhotoShape.from(video) == nil)
+    }
+
+    @Test func shapeFilterExcludesMediaWithoutPixels() {
+        let image = Photo(
+            filename: "image.jpg",
+            fileURL: URL(fileURLWithPath: "/tmp/image.jpg"),
+            fileSize: 10, width: 1920, height: 1080
+        )
+        let video = Photo(
+            filename: "clip.mp4",
+            fileURL: URL(fileURLWithPath: "/tmp/clip.mp4"),
+            fileSize: 10, width: 0, height: 0
+        )
+        let filtered = PhotoStats.shapeFilter([image, video], shapes: [.landscape])
+        #expect(filtered.map(\.id) == [image.id])
+    }
+
     @Test func allCasesHasThree() {
         // CaseIterable 完整性守护
         #expect(PhotoShape.allCases.count == 3)

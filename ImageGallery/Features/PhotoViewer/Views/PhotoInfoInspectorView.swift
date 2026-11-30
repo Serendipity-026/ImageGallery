@@ -151,7 +151,11 @@ struct PhotoInfoInspectorView: View {
                             }
                         }
                         inspectorRow(label: Copy.inspectorLabelDimensions,
-                                     value: photo.map { Copy.imageDimensions(width: $0.width, height: $0.height) } ?? "—")
+                                     value: photo.map { photo in
+                                         photo.width > 0 && photo.height > 0
+                                             ? Copy.imageDimensions(width: photo.width, height: photo.height)
+                                             : "—"
+                                     } ?? "—")
                         inspectorRow(label: String(localized: "inspectorAspectRatio", defaultValue: "比例"),
                                      value: photo.map { PhotoInfoInspectorLocation.aspectRatio(width: $0.width, height: $0.height) } ?? "—")
                         inspectorRow(label: Copy.inspectorLabelFileSize,

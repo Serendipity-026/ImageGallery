@@ -285,7 +285,13 @@ struct BatchPhotoInfoSummary: Equatable {
         colorLabel = PhotoSelectionColorLabel.from(photos.map(\.colorLabel))
         let dates = Set(photos.map { metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt })
         captureDate = dates.count == 1 ? dates.first : nil
-        let dimensions = Set(photos.map { Copy.imageDimensions(width: $0.width, height: $0.height) })
+        // Pixel-less media would read "0 × 0"; show the same placeholder the
+        // single-photo inspector uses instead.
+        let dimensions = Set(photos.map { photo in
+            photo.width > 0 && photo.height > 0
+                ? Copy.imageDimensions(width: photo.width, height: photo.height)
+                : "—"
+        })
         dimensionsText = dimensions.count == 1 ? dimensions.first ?? "—" : Copy.batchInfoMixedValue
         totalSizeText = ByteCountFormatter.string(
             fromByteCount: photos.reduce(0) { $0 + $1.fileSize },

@@ -24,6 +24,13 @@ enum PhotoShape: String, CaseIterable, Identifiable, Hashable, Codable {
         return .square
     }
 
+    /// Media without pixels (video, audio, documents, web links) has no shape.
+    /// Returning nil keeps 0x0 from being reported as square.
+    static func from(_ photo: Photo) -> PhotoShape? {
+        guard photo.width > 0, photo.height > 0 else { return nil }
+        return from(width: photo.width, height: photo.height)
+    }
+
     /// Filled shape icon matching the derived orientation.
     var icon: String {
         switch self {

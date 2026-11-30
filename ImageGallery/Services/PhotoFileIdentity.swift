@@ -59,11 +59,17 @@ nonisolated struct PhotoFileIdentity: Sendable {
             hash.update(data: chunk)
             count += Int64(chunk.count)
         }
-        let validation = try ImageContentValidator.validate(
-            at: url, supportedExtensions: [url.pathExtension.lowercased()]
-        )
+        // Video, audio, and documents keep their bytes as identity but carry no
+        // pixel size or EXIF; only image bytes go through ImageIO validation.
+        let mediaKind = LibraryMediaKind.candidate(for: url)
+        let isImage = mediaKind == nil || mediaKind == .image
+        let validation = isImage
+            ? try ImageContentValidator.validate(
+                at: url, supportedExtensions: [url.pathExtension.lowercased()]
+            )
+            : nil
         var exif = PhotoEXIF()
-        if readsEXIF {
+        if readsEXIF && isImage {
             guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
                   let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else {
                 throw ReadError.unreadableImage
@@ -80,7 +86,7 @@ nonisolated struct PhotoFileIdentity: Sendable {
         }
         return Self(
             url: url, sha256: hash.finalize().map { String(format: "%02x", $0) }.joined(),
-            byteCount: count, width: validation.width, height: validation.height,
+            byteCount: count, width: validation?.width ?? 0, height: validation?.height ?? 0,
             exif: exif, fileCreatedAt: createdAt, revision: initial
         )
     }

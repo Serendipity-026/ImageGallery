@@ -20,7 +20,9 @@ extension ContentViewModel {
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [.image]
+        // Match the picker to the photo's media kind: a video cannot be
+        // replaced by an image, and vice versa.
+        panel.allowedContentTypes = LibraryMediaKind.candidate(for: photo.fileURL) == .image ? [.image] : []
         guard panel.runModal() == .OK, let sourceURL = panel.url else { return }
 
         Task { @MainActor [weak self] in
@@ -34,7 +36,17 @@ extension ContentViewModel {
         do {
             let result = try await PhotoRelinkingService.replace(
                 photoID: photo.id, expectedURL: previousURL, sourceURL: sourceURL,
-                supportedExtensions: ImageImporter.supportedImageExtensions,
+                validate: { sourceURL in
+                    switch LibraryMediaKind.candidate(for: sourceURL) {
+                    case .image?, nil:
+                        return try ImageContentValidator.validate(
+                            at: sourceURL, supportedExtensions: ImageImporter.supportedImageExtensions
+                        ).preferredExtension
+                    case .video?, .audio?, .document?, .webLink?:
+                        _ = try await MediaFileValidator.validate(at: sourceURL)
+                        return sourceURL.pathExtension.lowercased()
+                    }
+                },
                 storage: photoStorage, container: modelContext.container,
                 preferredTimeSource: DefaultTimeSource(rawValue: settings.defaultTimeSource) ?? .defaultValue,
                 readsEXIF: settings.readEXIF,

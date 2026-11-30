@@ -29,7 +29,10 @@ enum PhotoRelinkingService {
         photoID: UUID,
         expectedURL: URL,
         sourceURL: URL,
-        supportedExtensions: Set<String>,
+        /// Validates the replacement and returns the extension implied by its
+        /// bytes (nil keeps the source name). Images and other media use
+        /// different validators, so the caller owns the dispatch.
+        validate: @escaping @Sendable (URL) async throws -> String?,
         storage: PhotoStorage,
         container: ModelContainer,
         preferredTimeSource: DefaultTimeSource,
@@ -37,7 +40,28 @@ enum PhotoRelinkingService {
         beforeSave: () throws -> Void = {},
         didCommit: (Result) -> Void = { _ in }
     ) async throws -> Result {
-        let destination = try storage.makeImportDestination(for: sourceURL)
+        let validation = Task.detached(priority: .userInitiated) {
+            let accessed = sourceURL.startAccessingSecurityScopedResource()
+            defer { if accessed { sourceURL.stopAccessingSecurityScopedResource() } }
+            try Task.checkCancellation()
+            return try await validate(sourceURL)
+        }
+        let canonicalExtension = try await withTaskCancellationHandler {
+            try await validation.value
+        } onCancel: {
+            validation.cancel()
+        }
+        let filename: String
+        if let canonicalExtension, !canonicalExtension.isEmpty {
+            filename = sourceURL.deletingPathExtension().lastPathComponent
+                + "." + canonicalExtension.lowercased()
+        } else {
+            filename = sourceURL.lastPathComponent
+        }
+        // Book the journaled destination only after the final name is known.
+        let destination = try storage.makeImportDestination(
+            for: sourceURL, filenameExtension: canonicalExtension
+        )
         let journal = try ImportOperationJournal(storage: storage)
         do {
             try await journal.recordPlannedDestination(destination)
@@ -45,7 +69,6 @@ enum PhotoRelinkingService {
                 let accessed = sourceURL.startAccessingSecurityScopedResource()
                 defer { if accessed { sourceURL.stopAccessingSecurityScopedResource() } }
                 try Task.checkCancellation()
-                _ = try ImageContentValidator.validate(at: sourceURL, supportedExtensions: supportedExtensions)
                 try storage.copyImportFile(from: sourceURL, to: destination)
                 return try PhotoFileIdentity.read(at: destination, readsEXIF: readsEXIF)
             }
@@ -57,7 +80,7 @@ enum PhotoRelinkingService {
             try Task.checkCancellation()
             let result = try commit(
                 photoID: photoID, expectedURL: expectedURL, identity: identity,
-                filename: sourceURL.lastPathComponent, storage: storage,
+                filename: filename, storage: storage,
                 container: container, preferredTimeSource: preferredTimeSource,
                 readsEXIF: readsEXIF, beforeSave: beforeSave
             )

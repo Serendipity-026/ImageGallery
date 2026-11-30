@@ -80,6 +80,8 @@ extension ImageImporter {
         //   每张图产出: (url, destURL, fileSize, width, height, fileHash) 跟 (optional error)
         struct PreparedImport: Sendable {
             let url: URL
+            /// Display name with the extension implied by the decoded bytes.
+            let filename: String
             let destURL: URL
             let fileSize: Int64
             let width: Int
@@ -122,11 +124,17 @@ extension ImageImporter {
                         let width: Int
                         let height: Int
                         let isImage = Self.supportedImageExtensions.contains(url.pathExtension.lowercased())
+                        var canonicalExtension: String?
+                        var filename = url.lastPathComponent
                         do {
                             if isImage {
                                 let validation = try ImageContentValidator.validate(at: url, supportedExtensions: Self.supportedImageExtensions)
                                 width = validation.width
                                 height = validation.height
+                                canonicalExtension = validation.preferredExtension
+                                if let canonicalExtension {
+                                    filename = url.deletingPathExtension().lastPathComponent + "." + canonicalExtension
+                                }
                             } else {
                                 _ = try await MediaFileValidator.validate(at: url)
                                 // Existing grid records retain their image dimension fields;
@@ -141,7 +149,7 @@ extension ImageImporter {
                         // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
                         let destURL: URL
                         do {
-                            destURL = try storage.makeImportDestination(for: url)
+                            destURL = try storage.makeImportDestination(for: url, filenameExtension: canonicalExtension)
                             try await journal.recordPlannedDestination(destURL)
                             try storage.copyImportFile(from: url, to: destURL)
                         } catch {
@@ -189,6 +197,7 @@ extension ImageImporter {
                             index,
                             PreparedImport(
                                 url: url,
+                                filename: filename,
                                 destURL: destURL,
                                 fileSize: fileSize,
                                 width: width,
@@ -301,7 +310,7 @@ extension ImageImporter {
             } else if let prep = prep {
                 // IO 准备成功，插入 photo 并保存。
                 let photo = Photo(
-                    filename: webSources[url]?.importedFilename(downloadedURL: url) ?? url.lastPathComponent,
+                    filename: webSources[url]?.importedFilename(downloadedURL: url) ?? prep.filename,
                     fileURL: prep.destURL,
                     fileSize: prep.fileSize,
                     width: prep.width,

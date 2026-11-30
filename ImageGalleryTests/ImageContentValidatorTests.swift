@@ -13,6 +13,7 @@ struct ImageContentValidatorTests {
         let result = try ImageContentValidator.validate(at: url, supportedExtensions: supportedExtensions)
         #expect(result.width == 1)
         #expect(result.height == 1)
+        #expect(result.preferredExtension == "gif")
     }
 
     @Test func rejectsUnreadableFileBeforeItCanBeImported() throws {
@@ -31,6 +32,8 @@ struct ImageContentValidatorTests {
         let result = try ImageContentValidator.validate(at: url, supportedExtensions: supportedExtensions)
         #expect(result.width == 1)
         #expect(result.height == 1)
+        // The stored name follows the bytes, not the misleading source name.
+        #expect(result.preferredExtension == "gif")
     }
 
     private var validGIFData: Data {

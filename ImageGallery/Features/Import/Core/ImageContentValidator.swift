@@ -12,6 +12,10 @@ import UniformTypeIdentifiers
 nonisolated struct ImageFileValidation: Sendable, Equatable {
     let width: Int
     let height: Int
+    /// Extension implied by the decoded bytes, never by the source filename.
+    /// A "fake .jpg" that is really WebP imports as .webp so the stored name,
+    /// the Finder name, and the export name all agree.
+    let preferredExtension: String?
 }
 
 nonisolated enum ImageContentValidator {
@@ -56,6 +60,10 @@ nonisolated enum ImageContentValidator {
             throw ValidationError.unreadableImage(url)
         }
 
-        return ImageFileValidation(width: width, height: height)
+        return ImageFileValidation(
+            width: width,
+            height: height,
+            preferredExtension: decodedType.preferredFilenameExtension
+        )
     }
 }

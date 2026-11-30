@@ -4,7 +4,11 @@ extension GridViewModel {
     /// Freeze this command's targets; file work and result-aware history are
     /// owned by the window's coordinator, shared by every rotation entry point.
     func rotateSelected(clockwise: Bool) {
-        let ids = selectedPhotosInVisible.map(\.id)
+        // Video, audio, and documents have no pixels; selecting only those is
+        // not a rotation request, and a mixed selection rotates the images.
+        let ids = selectedPhotosInVisible
+            .filter { LibraryMediaKind.candidate(for: $0.fileURL) == .image }
+            .map(\.id)
         guard !ids.isEmpty else {
             dependencies.actions.enqueueToast(Copy.toastSelectRotateFirst, .info, .normal, nil)
             return

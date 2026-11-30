@@ -98,9 +98,9 @@ extension PhotoStats {
                !photo.tags.contains(where: { selectedTagIDs.contains($0.id) }) {
                 return false
             }
-            if !selectedShapes.isEmpty,
-               !selectedShapes.contains(PhotoShape.from(width: photo.width, height: photo.height)) {
-                return false
+            if !selectedShapes.isEmpty {
+                guard let shape = PhotoShape.from(photo),
+                      selectedShapes.contains(shape) else { return false }
             }
             if minRating > 0, photo.rating < minRating { return false }
             // Smart folder filter 来自 sidebarSelection, 跟 toolbar filter 独立 AND 应用.
@@ -114,9 +114,9 @@ extension PhotoStats {
                    !photo.tags.contains(where: { sff.tags.contains($0.id) }) {
                     return false
                 }
-                if !sff.shapes.isEmpty,
-                   !sff.shapes.contains(PhotoShape.from(width: photo.width, height: photo.height)) {
-                    return false
+                if !sff.shapes.isEmpty {
+                    guard let shape = PhotoShape.from(photo),
+                          sff.shapes.contains(shape) else { return false }
                 }
                 if sff.minRating > 0, photo.rating < sff.minRating { return false }
             }

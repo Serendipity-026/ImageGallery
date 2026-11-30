@@ -79,11 +79,23 @@ nonisolated final class PhotoStorage: Sendable {
     /// journals this path before the copy begins, so a process crash cannot
     /// leave an untracked managed file behind.
     func makeImportDestination(for sourceURL: URL) throws -> URL {
+        try makeImportDestination(for: sourceURL, filenameExtension: nil)
+    }
+
+    /// As above, but the managed copy may carry a different extension than the
+    /// source when its bytes disagree with the source name.
+    func makeImportDestination(for sourceURL: URL, filenameExtension: String?) throws -> URL {
         try ensureInitialized()
         try FileManager.default.createDirectory(
             at: photosDirectory, withIntermediateDirectories: true
         )
-        let uniqueName = "\(UUID().uuidString)_\(sourceURL.lastPathComponent)"
+        let name: String
+        if let ext = filenameExtension?.lowercased(), !ext.isEmpty {
+            name = sourceURL.deletingPathExtension().lastPathComponent + "." + ext
+        } else {
+            name = sourceURL.lastPathComponent
+        }
+        let uniqueName = "\(UUID().uuidString)_\(name)"
         return photosDirectory.appendingPathComponent(uniqueName)
     }
 

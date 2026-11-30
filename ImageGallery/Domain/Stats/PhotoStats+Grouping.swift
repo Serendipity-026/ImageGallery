@@ -47,7 +47,7 @@ extension PhotoStats {
             guard photo.tags.contains(where: { filter.tags.contains($0.id) }) else { return false }
         }
         if !filter.shapes.isEmpty {
-            guard filter.shapes.contains(PhotoShape.from(width: photo.width, height: photo.height)) else { return false }
+            guard let shape = PhotoShape.from(photo), filter.shapes.contains(shape) else { return false }
         }
         if filter.minRating > 0 {
             guard photo.rating >= filter.minRating else { return false }
@@ -85,7 +85,8 @@ extension PhotoStats {
     /// 形状从 width/height 派生（PhotoShape.from；等号归 square）
     static func shapeFilter(_ photos: [Photo], shapes: Set<PhotoShape>) -> [Photo] {
         photos.filter { photo in
-            shapes.contains(PhotoShape.from(width: photo.width, height: photo.height))
+            guard let shape = PhotoShape.from(photo) else { return false }
+            return shapes.contains(shape)
         }
     }
 

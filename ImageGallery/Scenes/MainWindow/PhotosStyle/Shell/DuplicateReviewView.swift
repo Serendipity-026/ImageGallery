@@ -205,7 +205,11 @@ private struct DuplicateCandidateCard: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                 HStack(spacing: Spacing.sm) {
-                    Label("\(photo.width) × \(photo.height)", systemImage: "rectangle")
+                    // Video and audio have no pixel size; omit rather than
+                    // promising "0 × 0".
+                    if photo.width > 0, photo.height > 0 {
+                        Label("\(photo.width) × \(photo.height)", systemImage: "rectangle")
+                    }
                     Text(ByteCountFormatter.string(fromByteCount: photo.fileSize, countStyle: .file))
                 }
                 .font(Typography.caption)

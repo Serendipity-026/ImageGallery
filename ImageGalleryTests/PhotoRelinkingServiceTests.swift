@@ -42,7 +42,9 @@ struct PhotoRelinkingServiceTests {
                 photoID: UUID(),
                 expectedURL: storage.photosDirectory.appendingPathComponent("missing.png"),
                 sourceURL: source,
-                supportedExtensions: ["png"],
+                validate: { url in
+                    try ImageContentValidator.validate(at: url, supportedExtensions: ["png"]).preferredExtension
+                },
                 storage: storage,
                 container: container,
                 preferredTimeSource: .importedAt,
@@ -78,7 +80,9 @@ struct PhotoRelinkingServiceTests {
                 photoID: photo.id,
                 expectedURL: original,
                 sourceURL: source,
-                supportedExtensions: ["png"],
+                validate: { url in
+                    try ImageContentValidator.validate(at: url, supportedExtensions: ["png"]).preferredExtension
+                },
                 storage: storage,
                 container: container,
                 preferredTimeSource: .importedAt,
@@ -111,7 +115,9 @@ struct PhotoRelinkingServiceTests {
                 photoID: photo.id,
                 expectedURL: missing,
                 sourceURL: source,
-                supportedExtensions: ["png"],
+                validate: { url in
+                    try ImageContentValidator.validate(at: url, supportedExtensions: ["png"]).preferredExtension
+                },
                 storage: storage,
                 container: container,
                 preferredTimeSource: .importedAt,
@@ -156,7 +162,9 @@ struct PhotoRelinkingServiceTests {
             photoID: photoID,
             expectedURL: missing,
             sourceURL: source,
-            supportedExtensions: ["png"],
+            validate: { url in
+                try ImageContentValidator.validate(at: url, supportedExtensions: ["png"]).preferredExtension
+            },
             storage: storage,
             container: container,
             preferredTimeSource: .importedAt,
@@ -182,5 +190,19 @@ struct PhotoRelinkingServiceTests {
         #expect(journals.isEmpty)
         let photos = try FileManager.default.contentsOfDirectory(at: storage.photosDirectory, includingPropertiesForKeys: nil)
         #expect(photos.count == 1)
+    }
+
+    @Test func nonImageBytesKeepIdentityWithoutPixelSizeOrEXIF() throws {
+        // A relinked video must not be rejected by ImageIO: identity hashes the
+        // bytes and leaves pixel fields at zero.
+        let base = try temporaryBase(); defer { try? FileManager.default.removeItem(at: base) }
+        let url = base.appendingPathComponent("clip.mp4")
+        let data = Data("placeholder video bytes".utf8)
+        try data.write(to: url)
+
+        let identity = try PhotoFileIdentity.read(at: url, readsEXIF: true)
+        #expect(identity.width == 0 && identity.height == 0)
+        #expect(identity.byteCount == Int64(data.count))
+        #expect(identity.sha256.count == 64)
     }
 }

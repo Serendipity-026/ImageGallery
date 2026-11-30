@@ -53,6 +53,9 @@ final class PhotoRotationCoordinator {
         let protection = LibraryMutationPublication.beginDraft(affecting: Set(ids), in: context)
         defer { protection.end() }
         var changes: [PhotoRotationTransaction.Change] = []
+        // Only image targets count as requested; media that opens in another
+        // app was never rotatable, so it is not a failure.
+        var requestCount = 0
         for id in ids {
             if Task.isCancelled { break }
             do {
@@ -63,6 +66,7 @@ final class PhotoRotationCoordinator {
                 )).first
                 guard let current,
                       LibraryMediaKind.candidate(for: current.fileURL) == .image else { continue }
+                requestCount += 1
                 let change = try await PhotoRotationTransaction.rotate(
                     photoID: id, expectedURL: current.fileURL, clockwise: clockwise,
                     storage: storage, container: context.container,
@@ -96,7 +100,7 @@ final class PhotoRotationCoordinator {
                 }
             )
         }
-        didFinish(Outcome(requestedCount: ids.count, rotatedCount: changes.count))
+        didFinish(Outcome(requestedCount: requestCount, rotatedCount: changes.count))
     }
 
     private func switchVersions(
