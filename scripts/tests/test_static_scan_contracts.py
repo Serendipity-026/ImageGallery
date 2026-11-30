@@ -772,7 +772,7 @@ class SchemaSnapshotContractTests(unittest.TestCase):
     being kept as unreachable code; this contract keeps them from creeping back.
     """
 
-    schema_root = REPO_ROOT / "ImageGallery" / "UI" / "Models"
+    schema_root = REPO_ROOT / "ImageGallery" / "Data" / "Persistence"
     domain_root = REPO_ROOT / "ImageGallery" / "Domain" / "Models"
 
     def read_schema(self, filename: str) -> str:

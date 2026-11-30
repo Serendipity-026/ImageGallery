@@ -3,7 +3,7 @@
 - 状态：已决定（2026-11-30，用户确认）
 - 影响范围：SwiftData schema、迁移计划、备份格式版本、发布说明、首启失败处理
 - 决策人：项目负责人
-- 关联：`docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md`、`ImageGallery/UI/Models/ImageGalleryMigrationPlan.swift`、`ImageGallery/Core/Constants/ImageGalleryLibraryFormat.swift`
+- 关联：`docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md`、`ImageGallery/Data/Persistence/ImageGalleryMigrationPlan.swift`、`ImageGallery/Core/Constants/ImageGalleryLibraryFormat.swift`
 
 ## 决定
 
