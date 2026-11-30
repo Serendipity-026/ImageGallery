@@ -103,16 +103,18 @@
 ## 5. 文档与治理
 
 - 已修（2026-11-30）：`HANDOFF.md` 的「运行时测试无法执行」结论与基线数字、`CHANGELOG.md` 的开发期说明与「v1.0.0 未发布」事实、`docs/v1.0-release-checklist.md` 的 6 Secrets 预检与门禁现状。
-- 收口后更新：`docs/README.md` 索引（M）、`docs/ROADMAP.md`（M）、`ARCHITECTURE.md:114`、`docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md`（M）。
-- 治理现状：分支未推送、无 git tag、1054+ 未推送提交；Release 依赖 6 个 GitHub Secrets（见 `docs/v1.0-release-checklist.md` 第 2 / 2.1 节）。
+- 已修（2026-11-30，F4）：`docs/ROADMAP.md` 阶段描述、`ARCHITECTURE.md` 6.1、`CONTRIBUTING.md` SwiftData 一节、`docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md` 重写、`docs/design/SCHEMA-COMPATIBILITY-DECISION-2026-11-30.md` 打勾。
+- CI 接线（2026-11-30，F5）：`.github/workflows/test.yml` 新增 `extension-tests` job，跑 `scripts/tests/picker_dom_test.mjs`、`safari_popup_test.mjs`、`web_extension_i18n_test.mjs`、`web_extension_runtime_test.mjs`（纯 Node stdlib，ubuntu runner 自带 Node，无需 setup-node）；`docs-links` 已进 static-analysis 编排。
+- 仍待收口后更新：`docs/README.md` 索引（M）。
+- 治理现状：分支未推送、无 git tag、1056+ 未推送提交；Release 依赖 6 个 GitHub Secrets（见 `docs/v1.0-release-checklist.md` 第 2 / 2.1 节）。
 
 ## 6. 推荐收口顺序
 
-1. 改造 agent 停笔，确认 `git status` 稳定。
-2. 全量 `build-for-testing` + 单元 target（伪终端方式，见 `docs/evidence/unit-test-baseline-2026-11-30.md`）。
-3. 修 2 个滞后断言 + 7 个 Python 契约 + 2 处 C6。
-4. 按逻辑边界分批提交（pathspec 排除无关暂存项）。
-5. schema 简化（第 3 节）与文档校正。
-6. 重跑 `run-static-analysis.py`、`release-gate.rb`、Python 契约、`.mjs` 与 UI 测试。
+1. [x] 改造暂停 → 检查点提交 `98746172` / 证据 `8ca070fb`。
+2. [x] 全量 `build-for-testing` + 单元 target（伪终端方式，见 `docs/evidence/unit-test-baseline-2026-11-30.md`）。
+3. [x] 2 个滞后断言 + 7 个 Python 契约 + 2 处 C6：F1 `e5953c6`、F2 `54d6d231`；`release-gate.rb` 11/11、Python 契约 116 OK。
+4. [x] 按逻辑边界分批提交（pathspec 排除无关暂存项）。
+5. [x] schema 简化（第 3 节）与文档校正：F4 `bb7b09c`。
+6. [ ] 重跑 `run-static-analysis.py`、`release-gate.rb`、Python 契约、`.mjs` 与 UI 测试（F5 已把 `.mjs` 接入 CI；UI 测试仍需真实终端）。
 7. 更新主计划、设计总册与证据。
 8. 配 6 个 Secrets → dry_run → 打 tag 发布。

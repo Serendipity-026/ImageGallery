@@ -74,6 +74,29 @@ jobs:
           path: ${{ runner.temp }}/static-analysis
           retention-days: 7
 
+  extension-tests:
+    name: Browser Extension Tests
+    # 2026-11-30: Chrome/Safari 扩展的 DOM 与本地化契约测试此前只在本地手动跑，
+    #   CI 只发现 *.py，导致 picker/scanner 的契约回归没有门禁。ubuntu-latest
+    #   自带 Node（runner 镜像预装，无需 setup-node），这四个脚本是纯 Node
+    #   stdlib + 手工 DOM 桩，不依赖 npm 包，几秒内跑完。
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Show Node version
+        run: node --version
+
+      - name: Run extension contract suites
+        run: |
+          node scripts/tests/picker_dom_test.mjs
+          node scripts/tests/safari_popup_test.mjs
+          node scripts/tests/web_extension_i18n_test.mjs
+          node scripts/tests/web_extension_runtime_test.mjs
+
   bug-scan:
     name: Bug Pattern Scan
     # V6.22.4: 静态扫描门禁——HIGH > 0 fail PR, 防 debug print / fatalError / 空 catch 等

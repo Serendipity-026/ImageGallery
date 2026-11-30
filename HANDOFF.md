@@ -94,7 +94,7 @@ script -q /dev/null xcodebuild test-without-building -scheme ImageGallery \
   OTHER_SWIFT_FLAGS="-disable-sandbox" -only-testing:ImageGalleryTests
 ```
 
-实测（2026-11-30，HEAD `478da353` 的工作树）：`ImageGalleryTests` 共 1156 tests / 135 suites 可真正运行，其中 9 个新套件 44 tests 全过；只有 2 个既有断言因在途改造而滞后（详见第 6 节）。UI 测试（XCUITest）仍需普通终端 / GUI 会话执行，本轮未跑。
+实测（2026-11-30）：`ImageGalleryTests` 可真正运行，9 个新套件 44 tests 全过；收口 F1–F4 之后为 1151 tests / 135 suites 全过（V1–V7 快照迁移测试已删除并替换为当前基线重开测试）。UI 测试（XCUITest）仍需普通终端 / GUI 会话执行，本轮未跑。
 
 本机可用的编译命令模板（需无工具沙箱 + 全新 DerivedData 目录，避免旧 `.xctest` 污染导致 CodeSign 失败）：
 
@@ -442,7 +442,9 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 
 **2026-11-15 现状更新**：当前工作树有约 252 个未提交路径（176 修改 / 69 未跟踪 / 7 删除），主要来自 Safari 扩展、Web 图片导入、iOS 边界文档以及本轮审查修复。它们不是上述三个提交的残留，请勿 reset / clean / checkout 或按旧基线覆盖。安全模型以 `SECURITY.md` 为准，网页导入架构以 `ARCHITECTURE.md` 第 6.3 节为准。
 
-**2026-11-30 实测**：220 个未提交路径（191 修改 / 28 已暂存新增 / 1 删除）。其中 28 个已暂存文件是构建必需的在途改造文件（schema V5/V6/V7 快照、多媒体模型、外部打开与测试等）；收口时若只提交其中一部分，必须用 pathspec 提交并显式排除其余暂存项，否则 HEAD 会因 `ImageGallerySchemaV5` 重复定义（工作树里旧的实时 V5 定义已删除、但该删除尚未提交）而编译失败。完整收口顺序见 `docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md`；数量以 `git status` 实时结果为准。
+**2026-11-30 收口更新**：此前的 220 个未提交路径已在检查点提交 `98746172`（证据 `8ca070fb`）按逻辑边界归位。之后依次完成 F1 拆 `.task` 与滞后断言 `e5953c6`、F2 契约对齐 `54d6d231`、F3 媒体 P1 `af50cae2`、F4 单版本 schema `bb7b09c`；工作树恢复 clean。完整收口顺序与剩余项见 `docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md`；状态以 `git status` / `git log` 实时结果为准。
+
+注意：如果在改造方继续开发后又出现新的未提交面，提交时必须用 pathspec 显式选择路径，不要 `git add -A`；一次性全提会把构建必需的 schema 改动与无关 WIP 混在一起。
 
 ## 5. 当前架构摘要
 
@@ -450,7 +452,7 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 - `ContentViewModel` 是窗口级业务门面，组合 `GridViewModel`、`ImportViewModel`、设置和窗口级 navigation/lifecycle/feedback/availability 状态。
 - `MainWindowMode` 统一选择 Library、Viewer、Recycle Bin 的内容、标题和工具栏。
 - 原生网格已拆为 collection view、item、layout、context menu 和 support 文件；不要重新塞回单个巨型 bridge。
-- SwiftData V1–V4 是已发布历史；新增持久字段必须从独立 V5 schema 和相邻迁移阶段开始。
+- SwiftData 当前只发布 V8 单版本（`ImageGalleryCurrentSchema`），migration plan 无 stage；旧开发期 store 明确不兼容（loud fail，不自动删库）。新增持久字段必须先把 V8 冻结为独立快照，再新增 V9 与唯一相邻 stage。
 - 原片进入应用托管存储；重命名、导入、永久删除和恢复继续保留 journal、staging、校验和补偿事务。
 - 设置页图库维护由窗口级协调器承接；视图不应重新拥有面板、备份 Task、恢复调度和退出流程。
 - 新 UI 文案进入 `Copy` / `Term` 与 `Localizable.xcstrings`，不要在 View 中加入生产裸字符串。
@@ -509,7 +511,7 @@ UI 测试（XCUITest）仍需普通终端 / GUI 会话。编译验证同样必�
 ## 7. 新会话接手步骤
 
 1. 读取本文件和主计划第 1 节，确认 NP-805 仍为唯一当前任务且为 Blocked。
-2. 执行只读 `git status --short`；**当前基线不为空**（约 220 个未提交路径，2026-11-30 实测，见第 4 节；以 `git status` 实时结果为准），全部视为交接后的进行中工作，不要直接清理。
+2. 执行只读 `git status --short`；收口检查点与 F1–F4 提交后工作树应为 clean（2026-11-30，见第 4 节）。若又不为空，全部视为进行中工作，不要直接清理；提交用 pathspec，不要 `git add -A`。
 3. 根据用户的新请求定位最小文件集合，先阅读相邻现有组件和测试。
 4. 如果请求涉及 UI，使用当前构建的签名 Debug App 做修改前/后的真实界面检查；不要只凭 SwiftUI 代码判断视觉结果。
 5. 只运行与修改风险相称的定向门禁；声称完整基线时必须确实重跑完整套件。
