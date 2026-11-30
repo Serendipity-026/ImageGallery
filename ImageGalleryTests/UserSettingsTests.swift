@@ -44,7 +44,7 @@ struct UserSettingsTests {
         "defaultImportLocation", "fontScale",
         "language", "lastSettingsCategory", "floatingToolbar",
         "thumbnailSpacing", "thumbnailCornerRadius", "showFilename",
-        "showFavoriteBadge", "asyncThumbnailCache", "thumbnailCacheQuality",
+        "asyncThumbnailCache", "thumbnailCacheQuality",
         "readEXIF", "defaultTimeSource", "copyOnImport", "keepOriginalPath",
         "detectMissingFiles"
     ]

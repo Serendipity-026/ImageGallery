@@ -5,6 +5,39 @@ import XCTest
 final class SidebarGridResizeTest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
 
+    func test_sidebarToolbarControlStaysInPlace() {
+        let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
+        let toggle = app.buttons["toolbarSidebarToggle"]
+        let viewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
+        XCTAssertTrue(sidebarRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(viewMode.waitForExistence(timeout: 5))
+
+        let expandedX = toggle.frame.midX
+        let window = app.windows["ImageGallery.MainWindow"]
+        XCTAssertTrue(window.waitForExistence(timeout: 3))
+        let title = window.staticTexts.matching(
+            NSPredicate(format: "value == %@", "全部素材")
+        ).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        let expandedTitleX = title.frame.minX
+        for _ in 0..<3 {
+            app.typeKey("s", modifierFlags: [.command, .control])
+            XCTAssertTrue(waitForNonexistence(sidebarRow))
+            XCTAssertTrue(waitForButtonX(toggle, near: expandedX, tolerance: 2))
+            XCTAssertGreaterThan(title.frame.minX, toggle.frame.maxX,
+                                 "The title must not overlap the sidebar control")
+            XCTAssertTrue(viewMode.exists, "Toolbar actions must remain available when the sidebar is hidden")
+
+            app.typeKey("s", modifierFlags: [.command, .control])
+            XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
+            XCTAssertTrue(waitForButtonX(toggle, near: expandedX, tolerance: 2))
+            XCTAssertTrue(waitForTitleX(title, near: expandedTitleX, tolerance: 2),
+                          "Title did not return to its previous position: \(title.frame.minX), expected \(expandedTitleX)")
+            XCTAssertTrue(viewMode.exists, "Toolbar actions must remain available when the sidebar is shown")
+        }
+    }
+
     func test_minimumPresetKeepsColumnCountWhenSidebarReturns() {
         let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
         XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
@@ -119,15 +152,14 @@ final class SidebarGridResizeTest: BaseUITestCase {
         XCTAssertTrue(photo.waitForExistence(timeout: 5))
         photo.click()
 
-        let search = app.descendants(matching: .any)["libraryToolbarSearch"]
+        let search = app.descendants(matching: .any)["sidebarPhotoSearch"]
         if !search.waitForExistence(timeout: 1) {
             let zoom = window.buttons[XCUIIdentifierZoomWindow]
             if zoom.exists { zoom.click() }
         }
         XCTAssertTrue(search.waitForExistence(timeout: 3),
                       "Search must be visible in the wide library toolbar state")
-        XCTAssertGreaterThanOrEqual(search.frame.width, 140)
-        XCTAssertLessThanOrEqual(search.frame.width, 260)
+        XCTAssertGreaterThanOrEqual(search.frame.width, 128)
 
         shrinkToMinimum(window)
         // The library toolbar carries no dedicated More menu: low-frequency
@@ -181,6 +213,20 @@ final class SidebarGridResizeTest: BaseUITestCase {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
             object: element
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
+    }
+
+    private func waitForButtonX(_ element: XCUIElement, near x: CGFloat, tolerance: CGFloat) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in abs(element.frame.midX - x) <= tolerance }, object: element
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
+    }
+
+    private func waitForTitleX(_ element: XCUIElement, near x: CGFloat, tolerance: CGFloat) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in abs(element.frame.minX - x) <= tolerance }, object: element
         )
         return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
     }

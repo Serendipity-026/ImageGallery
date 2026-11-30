@@ -1,9 +1,10 @@
 import SwiftUI
 
 struct NativePhotosToolbarSelectionControls: View {
+    enum Control { case info, more }
+    let control: Control
     let actions: NativePhotosToolbarActions
     let selectedCount: Int
-    let isSelectionFavorited: Bool
     let isInDuplicatesMode: Bool
     let albums: [NativePhotoContextMenuAlbum]
     let tags: [NativePhotoContextMenuTag]
@@ -19,22 +20,7 @@ struct NativePhotosToolbarSelectionControls: View {
     /// available actions stay discoverable while the selection is empty.
     var body: some View {
         PhotosToolbarCluster {
-            Button(action: actions.favoriteSelection) {
-                Label(
-                    favoriteTitle,
-                    systemImage: LibrarySelectionFavoritePresentation.iconName(
-                        isFavorite: isSelectionFavorited
-                    )
-                )
-                .photosToolbarSymbol()
-            }
-            .photosToolbarButtonControl(isActive: isEnabled && isSelectionFavorited)
-            .photosToolbarClusterControl()
-            .disabled(!isEnabled)
-            .help(favoriteTitle)
-            .accessibilityLabel(favoriteTitle)
-            .accessibilityIdentifier("libraryToolbarFavorite")
-
+            if control == .info {
             Button(action: actions.showSelectionInfo) {
                 Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
                     .photosToolbarSymbol()
@@ -46,6 +32,7 @@ struct NativePhotosToolbarSelectionControls: View {
             .accessibilityLabel(Copy.contextMenuShowInfo)
             .accessibilityIdentifier("libraryToolbarSelectionInfo")
 
+            } else {
             Menu {
                 selectionActions
                     .disabled(!isEnabled)
@@ -58,14 +45,12 @@ struct NativePhotosToolbarSelectionControls: View {
             .accessibilityIdentifier("libraryToolbarSelectionActions")
             .accessibilityLabel(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarMoreLabel)
             .help(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarSelectionRequired)
+            }
         }
     }
 
     @ViewBuilder
     private var selectionActions: some View {
-        Button(action: actions.favoriteSelection) {
-            Label(favoriteTitle, systemImage: LibrarySelectionFavoritePresentation.iconName(isFavorite: isSelectionFavorited))
-        }
         Button(action: actions.shareSelection) {
             Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
         }
@@ -118,19 +103,7 @@ struct NativePhotosToolbarSelectionControls: View {
         }
     }
 
-    /// An empty selection must not report "favorited": `allSatisfy` is
-    /// vacuously true for an empty collection, which would flip the heart to
-    /// its cancel-favorite wording before anything is selected.
-    private var favoriteTitle: String {
-        Copy.favoriteActionTitle(isFavorite: isEnabled && isSelectionFavorited)
-    }
 
-}
-
-nonisolated enum LibrarySelectionFavoritePresentation {
-    static func iconName(isFavorite: Bool) -> String {
-        isFavorite ? "heart.fill" : "heart"
-    }
 }
 
 nonisolated enum BatchInfoPresentationPolicy {

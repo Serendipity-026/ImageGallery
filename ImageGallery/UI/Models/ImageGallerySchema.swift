@@ -9,9 +9,14 @@
 //  - V3 = adds PhotoMetadata without mutating the released Photo entity
 //  - V4 = adds additive PhotoAlbumMembership records
 //  - V5 = restores Photo.rawFileURL as a real column (RAW+JPEG pairing)
+//  - V6 = adds Photo.colorLabel
+//  - V7 = adds webpage and image source URLs
+//  - V8 = adds project parent identifiers
 //
+//  Note: favorite fields were removed from all snapshots; existing stores are unsupported.
 //  Every version owns a *snapshot* of its model classes. V1–V4 use the frozen
-//  copies nested in `ImageGallerySchemaV4`; V5 uses the live top-level domain
+//  copies nested in `ImageGallerySchemaV4`; V5 has its own frozen snapshot;
+//  V6 and V7 have frozen snapshots; V8 uses the live top-level domain
 //  models. A persistent-model change therefore has to introduce a new snapshot
 //  instead of silently rewriting old ones.
 //
@@ -65,28 +70,18 @@ enum ImageGallerySchemaV3: VersionedSchema {
     }
 }
 
-/// V5 carries `Photo.rawFileURL` as a stored column so RAW+JPEG pairings
-/// survive relaunch. It is the first version built on the live domain models
-/// instead of a snapshot; the next persistent change must freeze these classes
-/// into a V5 snapshot and add a V6.
-enum ImageGallerySchemaV5: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(5, 0, 0) }
-
-    static var models: [any PersistentModel.Type] {
-        [Photo.self as any PersistentModel.Type,
-         Folder.self as any PersistentModel.Type,
-         Tag.self as any PersistentModel.Type,
-         SmartFolder.self as any PersistentModel.Type,
-         PhotoMetadata.self as any PersistentModel.Type,
-         PhotoAlbumMembership.self as any PersistentModel.Type]
-    }
-}
-
 /// The schema the app opens, writes, and validates backups against.
 ///
 /// Call sites should use this alias instead of naming a version directly, so a
 /// future bump touches the schema files and tests only.
-typealias ImageGalleryCurrentSchema = ImageGallerySchemaV5
+enum ImageGallerySchemaV8: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(8, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+        [Photo.self, Folder.self, Tag.self, SmartFolder.self, PhotoMetadata.self, PhotoAlbumMembership.self]
+    }
+}
+
+typealias ImageGalleryCurrentSchema = ImageGallerySchemaV8
 
 /// The reviewable contract for the currently shipped SwiftData schema.
 ///
@@ -95,7 +90,7 @@ typealias ImageGalleryCurrentSchema = ImageGallerySchemaV5
 /// to a domain model. The lists describe stored fields only; computed Swift
 /// properties never belong here.
 nonisolated enum ImageGallerySchemaContract {
-    static let latestVersion = Schema.Version(5, 0, 0)
+    static let latestVersion = Schema.Version(8, 0, 0)
 
     struct Entity: Equatable, Sendable {
         let name: String
@@ -107,7 +102,7 @@ nonisolated enum ImageGallerySchemaContract {
             name: "Photo",
             storedProperties: [
                 "id", "filename", "fileURL", "importedAt", "fileSize", "width", "height",
-                "isFavorite", "note", "folder", "tags", "fileHash", "sortOrder", "rating",
+                "note", "folder", "tags", "fileHash", "sortOrder", "rating",
                 "trashedAt", "markupData"
             ]
         ),
@@ -152,15 +147,30 @@ nonisolated enum ImageGallerySchemaContract {
         )
     }
 
-    /// A persistent-property change starts here. It is a deliberately narrow
-    /// gate: no migration work should begin by editing V5 in place.
+    static let v6Entities: [Entity] = v5Entities.map { entity in
+        guard entity.name == "Photo" else { return entity }
+        return Entity(name: entity.name, storedProperties: entity.storedProperties + ["colorLabel"])
+    }
+
+    static let v7Entities: [Entity] = v6Entities.map { entity in
+        guard entity.name == "Photo" else { return entity }
+        return Entity(name: entity.name, storedProperties: entity.storedProperties + ["sourcePageURL", "sourceImageURL"])
+    }
+
+
+    static let v8Entities: [Entity] = v7Entities.map { entity in
+        guard entity.name == "Folder" else { return entity }
+        return Entity(name: entity.name, storedProperties: entity.storedProperties + ["parentID"])
+    }
+
+    /// A persistent-property change starts by freezing the current schema.
     static let requiredStepsForNextVersion = [
-        "Freeze V5 as its own nested model snapshot before editing any domain model.",
-        "V5 currently points at the live top-level classes; editing Photo/Folder/Tag",
-        "now would rewrite V5's checksum and break every store written since the V5 upgrade.",
-        "Add a distinct V6 VersionedSchema on top of the frozen V5 snapshot.",
-        "Append exactly one migration stage from V5.",
-        "Add a persistent V5 store fixture created before the V6 model change.",
-        "Verify upgrade and downgrade/recovery behavior before release."
+        "Freeze V8 as its own nested model snapshot before editing any domain model.",
+        "Preserve the released V8 entity checksums.",
+        "Add a distinct V9 VersionedSchema on top of the frozen V8 snapshot.",
+        "Append exactly one migration stage from V8.",
+        "Add a persistent V8 store fixture created before the V9 model change.",
+        "Verify upgrade and downgrade/recovery behavior before release.",
+        "Update backup compatibility and schema contracts."
     ]
 }

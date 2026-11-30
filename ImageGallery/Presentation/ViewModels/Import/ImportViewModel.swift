@@ -63,6 +63,8 @@ final class ImportViewModel {
     /// App-managed originals storage supplied by the owning window model.
     @ObservationIgnored let photoStorage: PhotoStorage
 
+    @ObservationIgnored var webDownload: @Sendable (WebImageImportRequest) async throws -> URL = WebImageDownloadService.download
+
     /// Window-scoped operation state. Public compatibility bridges below keep
     /// views and callers independent from this container's implementation.
     let sessionState = ImportSessionState()

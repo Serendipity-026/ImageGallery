@@ -9,36 +9,23 @@ import SwiftUI
 
 extension SettingsView {
     var bodyContent: some View {
-        TabView(selection: selectedCategory) {
-            GeneralSettingsView(
-                settings: settings,
-                onRequestResetAll: { pendingResetScope = .all }
-            )
-            .tabItem { Label(SettingsCategory.general.title, systemImage: SettingsCategory.general.icon) }
-            .tag(SettingsCategory.general)
-
-            LibrarySettingsView(
-                settings: settings,
-                modelContainer: modelContainer,
-                maintenance: libraryMaintenance,
-                onRequestResetLibrary: { pendingResetScope = .library }
-            )
-                .tabItem { Label(SettingsCategory.library.title, systemImage: SettingsCategory.library.icon) }
-                .tag(SettingsCategory.library)
-
-            ThumbnailSettingsView(
-                settings: settings,
-                onRequestResetViewing: { pendingResetScope = .viewing }
-            )
-                .tabItem { Label(SettingsCategory.viewing.title, systemImage: SettingsCategory.viewing.icon) }
-                .tag(SettingsCategory.viewing)
-
-            BrowserSettingsView()
-                .tabItem { Label(SettingsCategory.browser.title, systemImage: SettingsCategory.browser.icon) }
-                .tag(SettingsCategory.browser)
-
+        HStack(spacing: 0) {
+            SettingsSidebar(selection: selectedCategory)
+            Group {
+                switch selectedCategory.wrappedValue {
+                case .general:
+                    GeneralSettingsView(settings: settings, onRequestResetAll: { pendingResetScope = .all })
+                case .library:
+                    LibrarySettingsView(settings: settings, modelContainer: modelContainer, maintenance: libraryMaintenance, onRequestResetLibrary: { pendingResetScope = .library })
+                case .viewing:
+                    ThumbnailSettingsView(settings: settings, onRequestResetViewing: { pendingResetScope = .viewing })
+                case .browser:
+                    BrowserSettingsView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        // The scene declares the default 740x480 size; the content only sets a
+        // The scene declares the default window size; the content only sets a
         // floor so the window can grow with the display instead of being pinned
         // to a rigid frame. Tab switches never change these minimums, so the
         // window frame stays stable across category changes.
@@ -46,7 +33,6 @@ extension SettingsView {
             minWidth: SettingsLayoutMetrics.minimumContentWidth,
             minHeight: SettingsLayoutMetrics.minimumContentHeight
         )
-        .tabViewStyle(.automatic)
         .navigationTitle(Copy.settingsTitle)
         .overlay(alignment: .bottom) {
             if let completedResetScope {
@@ -155,11 +141,18 @@ enum SettingsResetScope: Hashable {
 
 nonisolated enum SettingsLayoutMetrics {
     /// A focused utility-window size. The window frame stays fixed across
-    /// category switches; the Form inside scrolls its own content instead.
-    static let contentWidth: CGFloat = 740
-    static let contentHeight: CGFloat = 480
-    static let minimumContentWidth: CGFloat = 680
-    static let minimumContentHeight: CGFloat = 440
+    /// category switches; the content pane scrolls independently instead.
+    static let contentWidth: CGFloat = 820
+    static let contentHeight: CGFloat = 600
+    static let minimumContentWidth: CGFloat = 720
+    static let minimumContentHeight: CGFloat = 480
+    static let sidebarWidth: CGFloat = 190
+    static let navigationRowHeight: CGFloat = 34
+    static let navigationRadius: CGFloat = 8
+    static let contentInset: CGFloat = 32
+    static let sectionSpacing: CGFloat = 32
+    static let rowSpacing: CGFloat = 16
+    static let rowMinimumHeight: CGFloat = 40
     /// Inset for the transient reset-confirmation toast, kept above the Form.
     static let resetFeedbackBottomPadding: CGFloat = 14
 }

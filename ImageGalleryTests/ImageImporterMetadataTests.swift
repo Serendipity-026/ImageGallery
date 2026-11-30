@@ -8,6 +8,26 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct ImageImporterMetadataTests {
+    @Test func webSourcesStayAssociatedWithTheirImages() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = root.appendingPathComponent("first.jpg")
+        let second = root.appendingPathComponent("second.jpg")
+        try writeJPEGWithEXIF(to: first)
+        try writeJPEGWithEXIF(to: second)
+        let firstRequest = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/first.jpg")!, sourcePageURL: URL(string: "https://example.com/first")!))
+        let secondRequest = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.org/second.jpg")!, sourcePageURL: URL(string: "https://example.org/second")!))
+        let container = try ModelContainer(for: Schema(versionedSchema: ImageGalleryCurrentSchema.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        var importer = ImageImporter(modelContext: container.mainContext, folder: nil)
+        importer.storage = PhotoStorage(rootDirectory: root.appendingPathComponent("library"))
+        importer.webSources = [first: firstRequest, second: secondRequest]
+        let result = await importer.importURLs([first, second])
+        #expect(result.inserted == 2)
+        let photos = try container.mainContext.fetch(FetchDescriptor<Photo>())
+        #expect(photos.first { $0.filename == "first.jpg" }?.sourcePageURL == firstRequest.sourcePageURL)
+        #expect(photos.first { $0.filename == "second.jpg" }?.sourceImageURL == secondRequest.imageURL)
+    }
     @Test func importPersistsPhotoAndMetadataInTheSameSave() async throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("np9022-import-\(UUID().uuidString)", isDirectory: true)

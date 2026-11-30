@@ -27,6 +27,7 @@ struct TagOverviewView: View {
     let onMergeTag: (Tag, Tag) -> Void
     @State private var searchText = ""
     @State private var isSearchFocused = false
+    @State private var isSearchExpanded = false
     @State private var mergeSource: Tag?
 
     private var matchingTags: [Tag] {
@@ -91,19 +92,6 @@ struct TagOverviewView: View {
     @ToolbarContentBuilder
     private var overviewToolbar: some ToolbarContent {
         let prompt = Copy.tagOverviewSearch
-        ToolbarItem(id: "workspace.tagSearch", placement: .primaryAction) {
-            ToolbarSearchField(
-                text: $searchText,
-                isFocused: $isSearchFocused,
-                onSubmit: {},
-                prompt: prompt,
-                identifier: "tagOverviewSearch",
-                accessibilityLabel: prompt,
-                accessibilityHelp: prompt
-            )
-        }
-        // Same toolbar grammar as the Library and Albums overview: one search
-        // field, then one semantic icon cluster.
         PhotosToolbarGroupItem(id: "workspace.tagActions") {
             PhotosToolbarCluster {
                 Button(action: onCreateTag) {
@@ -116,6 +104,18 @@ struct TagOverviewView: View {
                 .accessibilityLabel(Copy.newTag)
                 .accessibilityIdentifier("tagOverviewCreate")
             }
+        }
+        PhotosToolbarGroupItem(id: "workspace.tagSearch") {
+            ExpandableToolbarSearch(
+                text: $searchText,
+                isFocused: $isSearchFocused,
+                isExpanded: $isSearchExpanded,
+                onSubmit: {},
+                prompt: prompt,
+                identifier: "tagOverviewSearch",
+                accessibilityLabel: prompt,
+                accessibilityHelp: prompt
+            )
         }
     }
 

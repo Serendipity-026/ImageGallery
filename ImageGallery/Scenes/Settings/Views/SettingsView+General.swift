@@ -12,8 +12,8 @@ struct GeneralSettingsView: View {
     let onRequestResetAll: () -> Void
 
     var body: some View {
-        SettingsPane {
-            Section(Copy.settingsGroupInterface) {
+        SettingsPane(title: SettingsCategory.general.title) {
+            SettingsSection(Copy.settingsGroupInterface) {
                 SettingsRow(
                     title: Copy.settingsLanguageTitle,
                     description: Copy.settingsLanguageSubtitle,
@@ -23,7 +23,7 @@ struct GeneralSettingsView: View {
                             Text(language.displayName).tag(language)
                         }
                     }
-                    .pickerStyle(.menu)
+                    .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityLabel(Copy.settingsLanguageTitle)
@@ -46,7 +46,7 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            Section(Copy.settingsGroupDefaultBehavior) {
+            SettingsSection(Copy.settingsGroupDefaultBehavior) {
                 SettingsRow(
                     title: Copy.settingsThumbnailModeTitle,
                     description: Copy.settingsThumbnailModeSubtitle,
@@ -56,7 +56,7 @@ struct GeneralSettingsView: View {
                             Label(mode.label, systemImage: mode.icon).tag(mode)
                         }
                     }
-                    .pickerStyle(.menu)
+                    .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityLabel(Copy.settingsThumbnailModeTitle)
@@ -72,7 +72,7 @@ struct GeneralSettingsView: View {
                             Text(option.label).tag(option.rawValue)
                         }
                     }
-                    .pickerStyle(.menu)
+                    .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityLabel(Copy.settingsDefaultSortTitle)
@@ -80,7 +80,7 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            Section(Copy.settingsCategoryRecovery) {
+            SettingsSection(Copy.settingsCategoryRecovery) {
                 SettingsRow(
                     title: Copy.settingsResetAllLabel,
                     description: Copy.settingsResetConfirmMessage

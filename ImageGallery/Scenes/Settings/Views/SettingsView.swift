@@ -42,5 +42,19 @@ struct SettingsView: View {
         )
     }
 
-    var body: some View { bodyContent }
+    var body: some View {
+        bodyContent
+            .accentColor(SettingsColors.accent)
+            .tint(SettingsColors.accent)
+    }
+}
+
+/// A warm, muted accent scoped to Settings; the surrounding UI keeps its own theme.
+enum SettingsColors {
+    static let accent = Color(nsColor: NSColor(name: nil) { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return dark
+            ? NSColor(srgbRed: 0.90, green: 0.55, blue: 0.40, alpha: 1)
+            : NSColor(srgbRed: 0.67, green: 0.29, blue: 0.18, alpha: 1)
+    })
 }

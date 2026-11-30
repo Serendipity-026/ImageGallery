@@ -158,6 +158,7 @@ final class GridViewModel {
     /// 新建文件夹 alert。
     var showingNewFolderAlert = false
     var newFolderName = ""
+    var newFolderParentID: UUID? = nil
     var showingRenameFolderAlert = false
     var renameFolderName = ""
     var renameFolderID: UUID?
@@ -175,8 +176,11 @@ final class GridViewModel {
     var immersivePhotoID: UUID? = nil
     /// The sequence currently used by Viewer navigation follows the visible
     /// collection order, so browsing remains consistent across grid and list.
+    /// Non-image media open in their default app instead of the viewer, so they
+    /// are excluded here; otherwise browsing past an image would strand the
+    /// viewer on a file that ImageLoader can never decode.
     var immersivePhotos: [Photo] {
-        visiblePhotos
+        visiblePhotos.filter { LibraryMediaKind.isRenderableInViewer($0.fileURL) }
     }
     /// 从 immersivePhotoID + 当前查看器顺序派生当前沉浸式照片。
     var immersivePhoto: Photo? {

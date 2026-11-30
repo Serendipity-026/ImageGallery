@@ -9,6 +9,8 @@ struct Phase2InfrastructureTests {
         #expect(DiskThumbnailCache.bucket(for: 256) == 256)
         #expect(DiskThumbnailCache.bucket(for: 257) == 512)
         #expect(DiskThumbnailCache.bucket(for: 900) == 1024)
+        #expect(DiskThumbnailCache.bucket(for: 2048) == 2048)
+        #expect(DiskThumbnailCache.bucket(for: 2304) == 2304)
     }
 
     @Test func diskCacheRoundTripsAndClearsImage() throws {

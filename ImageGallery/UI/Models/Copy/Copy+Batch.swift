@@ -38,7 +38,7 @@ extension Copy {
     }
     // folder unfiled fallback
     static let folderNameUnfiledFallback = String(localized: "folderNameUnfiledFallback", defaultValue: "未整理")
-    static let allAlbumsTitle = String(localized: "allAlbumsTitle", defaultValue: "全部相簿")
+    static let allAlbumsTitle = String(localized: "allAlbumsTitle", defaultValue: "全部项目")
     static let allTagsTitle = String(localized: "allTagsTitle", defaultValue: "全部标签")
     // undo description for batch move (%lld + %@)
     static func undoMoveToFolder(_ count: Int, folderName: String) -> String {
@@ -49,8 +49,8 @@ extension Copy {
     }
     static func toastAlbumMembership(_ count: Int, albumName: String, isAdded: Bool) -> String {
         let format = isAdded
-            ? String(localized: "toastAddedToAlbum", defaultValue: "已将 %lld 张照片加入相簿 %@")
-            : String(localized: "toastRemovedFromAlbum", defaultValue: "已将 %lld 张照片移出相簿 %@")
+            ? String(localized: "toastAddedToAlbum", defaultValue: "已将 %lld 项素材加入项目 %@")
+            : String(localized: "toastRemovedFromAlbum", defaultValue: "已将 %lld 项素材移出项目 %@")
         return String.localizedStringWithFormat(format, count, albumName)
     }
     static func toastTagMembership(_ count: Int, tagName: String, isAdded: Bool) -> String {
@@ -59,14 +59,17 @@ extension Copy {
             : String(localized: "toastRemovedTag", defaultValue: "已从 %lld 张照片移除标签 %@")
         return String.localizedStringWithFormat(format, count, tagName)
     }
-    static func toastFavorite(_ count: Int, isFavorite: Bool) -> String {
-        let format = isFavorite
-            ? String(localized: "toastFavorited", defaultValue: "已收藏 %lld 张照片")
-            : String(localized: "toastUnfavorited", defaultValue: "已取消收藏 %lld 张照片")
-        return String.localizedStringWithFormat(format, count)
-    }
     static func toastRated(_ count: Int, rating: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "toastRated", defaultValue: "已将 %lld 张照片评为 %lld 星"), count, rating)
+        if rating == 0 {
+            return String.localizedStringWithFormat(String(localized: "toastRatingCleared", defaultValue: "已清除 %lld 张照片的评级"), count)
+        }
+        return String.localizedStringWithFormat(String(localized: "toastRated", defaultValue: "已将 %lld 张照片评为 %lld 星"), count, rating)
+    }
+    static func toastColorLabel(_ count: Int, colorName: String?) -> String {
+        if let colorName {
+            return String.localizedStringWithFormat(String(localized: "toastColorLabelSet", defaultValue: "已将 %lld 张照片的色标设为 %@"), count, colorName)
+        }
+        return String.localizedStringWithFormat(String(localized: "toastColorLabelCleared", defaultValue: "已清除 %lld 张照片的色标"), count)
     }
     static func dropPreviewApply(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "dropPreviewApply", defaultValue: "松开整理 %lld 张"), count)
@@ -96,6 +99,7 @@ extension Copy {
     }
     // batch rating undo description
     static func undoRate(_ rating: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "undoRate", defaultValue: "评分 %lld 星"), rating)
+        if rating == 0 { return String(localized: "undoClearRating", defaultValue: "清除评级") }
+        return String.localizedStringWithFormat(String(localized: "undoRate", defaultValue: "评分 %lld 星"), rating)
     }
 }

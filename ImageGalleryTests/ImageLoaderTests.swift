@@ -13,6 +13,19 @@ import AppKit
 @testable import ImageGallery
 
 struct ImageLoaderTests {
+    @Test func sufficientPreviewUsesSmallestQualifyingRendition() {
+        let cache = ThumbnailCache(observesMemoryPressure: false)
+        let url = URL(fileURLWithPath: "/tmp/preview-\(UUID()).jpg")
+        let small = NSImage(size: NSSize(width: 10, height: 10))
+        let medium = NSImage(size: NSSize(width: 20, height: 20))
+        let large = NSImage(size: NSSize(width: 30, height: 30))
+        cache.set(small, url: url, maxPixelSize: 512, cost: 100)
+        cache.set(medium, url: url, maxPixelSize: 2048, cost: 100)
+        cache.set(large, url: url, maxPixelSize: 4096, cost: 100)
+        #expect(cache.sufficientPreview(url: url, targetPixelSize: 1024) === medium)
+        #expect(cache.sufficientPreview(url: url, targetPixelSize: 3000) === large)
+        #expect(cache.sufficientPreview(url: url, targetPixelSize: 4097) == nil)
+    }
     // MARK: - ThumbnailCache key 行为
 
     @Test func thumbnailCacheKeyIncludesPixelSize() {

@@ -21,18 +21,6 @@ struct NativePhotosToolbarFilterControl: View {
                 ? Text("\(filterState.activeCount)").font(Typography.caption2.monospacedDigit())
                 : nil
         )
-        .popover(isPresented: $showingFilter) {
-            FilterPanelView(
-                filterState: $filterState,
-                folders: folders,
-                tags: tags,
-                onCreateSmartFolder: {
-                    onCreateSmartFolder()
-                    showingFilter = false
-                },
-                onClose: { showingFilter = false }
-            )
-        }
         .help(filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.filter)
         .accessibilityIdentifier("libraryToolbarFilter")
         .accessibilityLabel(Copy.a11yToolbarFilter)

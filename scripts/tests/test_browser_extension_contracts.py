@@ -15,6 +15,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -29,7 +30,7 @@ BUILD_SCRIPT = REPO_ROOT / "scripts" / "build-native-host.sh"
 SAFARI_HANDLER = REPO_ROOT / "ImageGallerySafariExtension" / "SafariWebExtensionHandler.swift"
 URL_ROUTE = REPO_ROOT / "ImageGallery" / "App" / "AppDelegate+URLScheme.swift"
 
-SHARED_FILES = ["background.js", "picker.js", "picker.css"]
+SHARED_FILES = ["background.js", "picker.js", "picker.css", "popup.html", "popup.css", "popup.js", "scanner.js"]
 
 
 def quoted_strings(fragment: str) -> list[str]:
@@ -106,8 +107,10 @@ class ChromiumManifestTests(unittest.TestCase):
         # The scripting API and MV3 service workers both require 88 or newer.
         self.assertGreaterEqual(int(version), 88)
 
-    def test_tracks_the_safari_version(self) -> None:
-        self.assertEqual(self.manifest["version"], self.safari["version"])
+    def test_popup_is_shared_by_both_browsers(self) -> None:
+        # Releases can advance independently when behavior differs by browser.
+        self.assertEqual(self.safari["action"].get("default_popup"), "popup.html")
+        self.assertEqual(self.manifest["action"].get("default_popup"), "popup.html")
 
 
 class ExtensionIconTests(unittest.TestCase):
@@ -288,9 +291,10 @@ class NativeHostInstallationTests(unittest.TestCase):
 
     def test_reads_the_host_name_from_the_extension(self) -> None:
         background = (CHROMIUM_EXTENSION / "background.js").read_text(encoding="utf-8")
-        name = re.search(r'const nativeHost = "([^"]+)"', background)
+        name = re.search(r'const chromiumNativeHost = "([^"]+)"', background)
         self.assertIsNotNone(name)
         self.assertEqual(self.installer.host_name(), name.group(1))
+        self.assertRegex(name.group(1), r"^[a-z0-9_]+(?:\.[a-z0-9_]+)+$")
 
     def test_derives_the_documented_extension_id(self) -> None:
         # Golden value produced independently with:
@@ -387,6 +391,14 @@ class NativeHostInstallationTests(unittest.TestCase):
 class NativeHostRuntimeTests(unittest.TestCase):
     """Executes the host; static checks cannot verify framing or validation."""
 
+    # The stub is built with `xcrun swiftc`, so this only has evidence to offer
+    # on a macOS runner. The ubuntu static-analysis job still runs every other
+    # contract check in this module; skipping here keeps the job honest instead
+    # of red on every push for a toolchain the runner does not have.
+    @unittest.skipUnless(
+        sys.platform == "darwin" and shutil.which("xcrun"),
+        "native host stub needs the macOS Swift toolchain (xcrun swiftc)",
+    )
     def test_protocol_and_validation_matrix_passes(self) -> None:
         script = Path(__file__).with_name("native_host_runtime_test.py")
         result = subprocess.run(

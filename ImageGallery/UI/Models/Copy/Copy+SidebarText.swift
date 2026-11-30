@@ -37,7 +37,7 @@ extension Copy {
     static let smartFolderIconFlame = String(localized: "smartFolderIconFlame", defaultValue: "热门")
     static let smartFolderIconLeaf = String(localized: "smartFolderIconLeaf", defaultValue: "自然")
     static let smartFolderIconStarCircle = String(localized: "smartFolderIconStarCircle", defaultValue: "精选")
-    static let smartFolderIconHeartCircle = String(localized: "smartFolderIconHeartCircle", defaultValue: "收藏")
+    static let smartFolderIconHeartCircle = String(localized: "smartFolderIconHeartCircle", defaultValue: "爱心")
     static let smartFolderIconBookmark = String(localized: "smartFolderIconBookmark", defaultValue: "书签")
     static let smartFolderIconTag = String(localized: "smartFolderIconTag", defaultValue: "标签")
     static let smartFolderIconFolder = String(localized: "smartFolderIconFolder", defaultValue: "文件夹")

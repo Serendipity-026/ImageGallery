@@ -41,6 +41,12 @@ struct BrowserExtensionInstallFlowTests {
         #expect(flow.steps.map(\.kind) == [.bundle, .registerHost, .loadExtension])
     }
 
+    @Test func safariUnknownStateIsNotReportedAsDisabled() {
+        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .unknown) == .needsUser(Copy.settingsBrowserSafariUnknownDescription))
+        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .disabled) == .needsUser(Copy.settingsBrowserInstallEnableDetail))
+        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .enabled) == .done(Copy.settingsBrowserInstallEnableDone))
+    }
+
     @Test func safariSteps_runBundleThenEnable() {
         let flow = BrowserExtensionInstallFlow(
             target: .safari,

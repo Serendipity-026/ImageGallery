@@ -20,8 +20,8 @@ struct BrowserSettingsView: View {
     @State private var hostStates: [String: ChromiumHostInstaller.State] = [:]
 
     var body: some View {
-        SettingsPane {
-            Section {
+        SettingsPane(title: SettingsCategory.browser.title) {
+            SettingsSection {
                 SettingsRow(
                     title: Copy.settingsBrowserSafariTitle,
                     description: safariDescription
@@ -47,7 +47,7 @@ struct BrowserSettingsView: View {
                 )
             }
 
-            Section {
+            SettingsSection {
                 SettingsRow(
                     title: Copy.settingsBrowserChromiumFolderTitle,
                     description: Copy.settingsBrowserChromiumFolderDescription
@@ -92,6 +92,10 @@ struct BrowserSettingsView: View {
                     SettingsAvailabilityNotice(
                         Copy.settingsBrowserChromiumHostNotice,
                         accessibilityIdentifier: "settingsChromiumHostNotice"
+                    )
+                    SettingsAvailabilityNotice(
+                        String(localized: "settingsChromiumExtensionUnverified", defaultValue: "浏览器扩展的加载和连接状态无法在此自动确认。请按安装指引加载扩展，再尝试收集图片。"),
+                        accessibilityIdentifier: "settingsChromiumExtensionUnverifiedNotice"
                     )
                 }
             }
@@ -195,9 +199,12 @@ private struct ChromiumHostBadge: View {
 
     private var text: String? {
         switch state {
-        case .installed: Copy.settingsBrowserInstalledBadge
-        case .notInstalled, .needsPermission, .outdated: Copy.settingsBrowserNeedsAttentionBadge
-        case .unavailable, .none: nil
+        case .installed: String(localized: "settingsChromiumHostInstalled", defaultValue: "通信组件已登记")
+        case .notInstalled: String(localized: "settingsChromiumHostNotInstalled", defaultValue: "通信组件未登记")
+        case .needsPermission: String(localized: "settingsChromiumHostNeedsPermission", defaultValue: "通信组件需要重新授权")
+        case .outdated: String(localized: "settingsChromiumHostOutdated", defaultValue: "通信组件需要更新")
+        case .unavailable: String(localized: "settingsChromiumHostUnavailable", defaultValue: "通信组件不可用")
+        case .none: String(localized: "settingsChromiumHostChecking", defaultValue: "正在检查通信组件…")
         }
     }
 }

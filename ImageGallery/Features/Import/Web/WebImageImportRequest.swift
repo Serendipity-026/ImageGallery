@@ -27,6 +27,18 @@ nonisolated struct WebImageImportRequest: Equatable, Sendable {
         return filename
     }
 
+    /// The downloaded file's extension comes from the validated response, not
+    /// the remote URL. Keep that extension even when the URL has a misleading one.
+    func importedFilename(downloadedURL: URL) -> String {
+        let original = (suggestedFilename as NSString).deletingPathExtension
+        let invalid = CharacterSet.controlCharacters.union(CharacterSet(charactersIn: "/\\:"))
+        let cleaned = String(original.unicodeScalars.map { invalid.contains($0) ? "_" : Character($0) })
+            .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+        let stem = cleaned.isEmpty ? "web-image" : String(cleaned.prefix(100))
+        let ext = downloadedURL.pathExtension.lowercased()
+        return ext.isEmpty ? stem : "\(stem).\(ext)"
+    }
+
     /// Delegates to the shared host policy so request construction and the
     /// download layer apply exactly the same allow rules.
     static func isSupportedRemoteURL(_ url: URL) -> Bool {
@@ -46,5 +58,9 @@ nonisolated struct WebImageImportBatch: Equatable, Sendable {
 
     var sourceHost: String {
         requests.first?.sourceHost ?? ""
+    }
+
+    var hasMultipleSourceHosts: Bool {
+        Set(requests.map { $0.sourceHost.lowercased() }).count > 1
     }
 }

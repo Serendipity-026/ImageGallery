@@ -30,38 +30,43 @@ struct PhotoListView: View {
     let onDoubleTap: (Photo) -> Void
 
     @FocusState private var isTableFocused: Bool
+    @State private var hoverWarmupTask: Task<Void, Never>?
     @Environment(PhotoListTransitionSources.self) private var transitionSources: PhotoListTransitionSources?
 
     var body: some View {
         Table(photos, selection: tableSelection) {
-            TableColumn(Copy.tableColumnPhoto) { photo in
+            TableColumn(String(localized: "tableColumnName", defaultValue: "名称")) { photo in
                 HStack(spacing: Spacing.sm) {
                     PhotoTableThumbnail(photo: photo)
                     HighlightedText(text: photo.filename, query: searchText)
                         .lineLimit(1)
                         .truncationMode(.middle)
+
                 }
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { onDoubleTap(photo) }
+                .onHover { hovering in
+                    hoverWarmupTask?.cancel()
+                    guard hovering, LibraryMediaKind.candidate(for: photo.fileURL) == .image else { return }
+                    let url = photo.fileURL
+                    hoverWarmupTask = Task {
+                        try? await Task.sleep(nanoseconds: 600_000_000)
+                        guard !Task.isCancelled else { return }
+                        _ = await ImageLoader.loadImageAsync(at: url,
+                            maxPixelSize: PhotoViewerImageRequest.maxPixelSize, priority: .prefetch)
+                    }
+                }
                 .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
                 .accessibilityLabel(
                     Copy.accessibilityPhotoLabel(
                         photo.filename,
                         rating: photo.rating,
                         selected: selection.contains(photo.id)
-                    )
+                    ) + "，" + PhotoColorLabelPresentation.name(for: photo.colorLabel)
                 )
                 .accessibilityHint(Copy.a11yOpenPhotoHint)
             }
             .width(min: LayoutMetrics.tableNameColumnMin, ideal: LayoutMetrics.tableNameColumnIdeal)
-
-            TableColumn(Copy.tableColumnDimensions) { photo in
-                Text(Copy.imageDimensions(width: photo.width, height: photo.height))
-                    .font(Typography.captionMono)
-                    .foregroundStyle(Surface.textSecondary)
-                    .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
-            }
-            .width(LayoutMetrics.tableDimensionsColumn)
 
             TableColumn(Copy.tableColumnSize) { photo in
                 Text(FileSizeFormatter.format(photo.fileSize))
@@ -71,7 +76,7 @@ struct PhotoListView: View {
             }
             .width(LayoutMetrics.tableSizeColumn)
 
-            TableColumn(Copy.tableColumnImportedAt) { photo in
+            TableColumn(String(localized: "tableColumnDate", defaultValue: "日期")) { photo in
                 Text(DateFormatters.listDateTime.string(
                     from: metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt
                 ))
@@ -82,20 +87,51 @@ struct PhotoListView: View {
             .width(LayoutMetrics.tableDateColumn)
 
             TableColumn(Copy.tableColumnRating) { photo in
-                if photo.rating > 0 {
-                    Label("\(photo.rating)", systemImage: "star.fill")
-                        .font(Typography.caption)
-                        .foregroundStyle(Surface.ratingFilled)
-                        .accessibilityLabel(Copy.ratingStarsAccessibility(photo.rating))
-                        .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
-                } else {
-                    Text("—")
-                        .foregroundStyle(Surface.textTertiary)
-                        .accessibilityLabel(Copy.detailNoRating)
-                        .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
+                HStack(spacing: 0) {
+                    ForEach(1...5, id: \.self) { star in
+                        let filled = star <= photo.rating
+                        let clearsRating = star == photo.rating
+                        Button {
+                            contextMenuActions.prepareSelection(photo)
+                            contextMenuActions.setSelectionRating(clearsRating ? 0 : star)
+                        } label: {
+                            Image(systemName: filled ? "star.fill" : "circle.fill")
+                                .font(.system(size: filled ? 11 : 4))
+                                .foregroundStyle(filled ? Color.primary : Color.secondary)
+                                .frame(width: 16, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(clearsRating
+                            ? String(localized: "photoRatingClearHint", defaultValue: "清除评级")
+                            : String(format: String(localized: "photoRatingSetHint", defaultValue: "设为 %ld 星"), star))
+                        .accessibilityLabel(clearsRating
+                            ? String(format: String(localized: "photoRatingClearLabel", defaultValue: "清除 %@ 的评级"), photo.filename)
+                            : String(format: String(localized: "photoRatingSetLabel", defaultValue: "%@ 设为 %ld 星"), photo.filename, star))
+                        .accessibilityIdentifier("listPhotoRating-\(photo.id.uuidString)-\(star)")
+                    }
                 }
+                .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
-            .width(LayoutMetrics.tableRatingColumn)
+            .width(88)
+
+            TableColumn(String(localized: "tableColumnColorLabel", defaultValue: "色标")) { photo in
+                ListColorLabelButton(photo: photo, actions: contextMenuActions)
+                    .frame(width: 24, height: 24)
+                .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
+            }
+            .width(60)
+
+            TableColumn(String(localized: "tableColumnFileType", defaultValue: "文件类型")) { photo in
+                Text(photo.fileURL.pathExtension.isEmpty ? "—" : photo.fileURL.pathExtension.uppercased())
+                    .font(Typography.captionMono)
+                    .foregroundStyle(Surface.textSecondary)
+                    .accessibilityLabel(photo.fileURL.pathExtension.isEmpty
+                        ? String(localized: "tableFileTypeUnknown", defaultValue: "未知文件类型")
+                        : photo.fileURL.pathExtension.uppercased())
+                    .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
+            }
+            .width(88)
         }
         .tableStyle(.inset)
         .scrollPosition(id: $scrollAnchorPhotoID, anchor: .top)
@@ -118,6 +154,7 @@ struct PhotoListView: View {
             restoreKeyboardFocusIfNeeded()
         }
         .onDisappear {
+            hoverWarmupTask?.cancel()
             // 整个列表被换掉（切成网格、清空筛选）时，登记的行都已经不在屏幕上了。
             transitionSources?.removeAll()
         }
@@ -163,13 +200,69 @@ struct PhotoListView: View {
     }
 }
 
+/// Uses an AppKit menu so selection is prepared before the menu opens.
+private struct ListColorLabelButton: NSViewRepresentable {
+    let photo: Photo
+    let actions: NativePhotoContextMenuActions
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeNSView(context: Context) -> NSButton {
+        let button = NSButton(frame: NSRect(x: 0, y: 0, width: 24, height: 24))
+        button.isBordered = false
+        button.imagePosition = .imageOnly
+        button.target = context.coordinator
+        button.action = #selector(Coordinator.openMenu(_:))
+        return button
+    }
+    func updateNSView(_ button: NSButton, context: Context) {
+        context.coordinator.photo = photo
+        context.coordinator.actions = actions
+        button.image = PhotoColorLabelPresentation.swatch(for: photo.colorLabel)
+        button.setAccessibilityLabel(String(localized: "colorLabel", defaultValue: "色标"))
+        button.setAccessibilityValue(PhotoColorLabelPresentation.name(for: photo.colorLabel))
+        button.setAccessibilityIdentifier("listPhotoColorLabel-\(photo.id.uuidString)")
+    }
+    final class Coordinator: NSObject {
+        var photo: Photo?
+        var actions: NativePhotoContextMenuActions?
+        @objc func openMenu(_ button: NSButton) {
+            guard let photo, let actions else { return }
+            actions.prepareSelection(photo)
+            let menu = NSMenu()
+            let options: [(String?, String)] = [(nil, PhotoColorLabelPresentation.name(for: nil))]
+                + PhotoColorLabelPresentation.colors.map { (Optional($0.0), $0.1) }
+            for (value, title) in options {
+                let item = NSMenuItem(title: title, action: #selector(selectColor(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = value
+                item.state = photo.colorLabel == value ? .on : .off
+                let attachment = NSTextAttachment()
+                attachment.image = PhotoColorLabelPresentation.swatch(for: value)
+                attachment.bounds = NSRect(x: 0, y: -1, width: 12, height: 12)
+                let label = NSMutableAttributedString(attachment: attachment)
+                label.append(NSAttributedString(string: "  " + title))
+                item.attributedTitle = label
+                menu.addItem(item)
+            }
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY), in: button)
+        }
+        @objc private func selectColor(_ item: NSMenuItem) {
+            guard let photo, let actions else { return }
+            let selected = item.representedObject as? String
+            actions.setSelectionColorLabel(selected == photo.colorLabel ? nil : selected)
+        }
+    }
+}
+
 private extension View {
     func photoContextMenu(
         _ photo: Photo,
         actions: NativePhotoContextMenuActions,
         onOpen: @escaping (Photo) -> Void
     ) -> some View {
-        contextMenu {
+        frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .contextMenu {
             PhotoContextMenu(photo: photo, actions: actions, onOpen: onOpen)
         }
     }
@@ -202,7 +295,7 @@ private struct PhotoTableThumbnail: View {
                 RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous)
                     .fill(Surface.thumbnailPlaceholder)
                     .overlay {
-                        Image(systemName: IconNames.photo)
+                        Image(systemName: mediaSymbol)
                             .foregroundStyle(Surface.textSecondary)
                             .font(Typography.caption)
                     }
@@ -229,6 +322,20 @@ private struct PhotoTableThumbnail: View {
         .task(id: source) {
             let requestedSource = source
             let maxPixelSize = LayoutMetrics.tableThumbnail * 2
+            let kind = LibraryMediaKind.candidate(for: requestedSource.url)
+            if kind == .video {
+                renderedSource = requestedSource
+                image = nil
+                let frame = await VideoThumbnailGenerator.image(at: requestedSource.url, maxPixelSize: maxPixelSize)
+                guard !Task.isCancelled, renderedSource == requestedSource, source == requestedSource else { return }
+                image = frame
+                return
+            }
+            if kind != .image {
+                renderedSource = requestedSource
+                image = nil
+                return
+            }
             let preview = ThumbnailCache.shared.bestAvailablePreview(
                 url: requestedSource.url,
                 targetPixelSize: maxPixelSize
@@ -244,8 +351,18 @@ private struct PhotoTableThumbnail: View {
         }
     }
 
+    private var mediaSymbol: String {
+        switch LibraryMediaKind.candidate(for: photo.fileURL) {
+        case .video: return "film"
+        case .audio: return "waveform"
+        case .document: return "doc.text"
+        default: return IconNames.photo
+        }
+    }
+
     private func publishTransitionSource() {
-        guard let transitionSources,
+        guard LibraryMediaKind.candidate(for: photo.fileURL) == .image,
+              let transitionSources,
               let image = displayedImage,
               lastScreenRect.width >= 1,
               lastScreenRect.height >= 1
@@ -255,8 +372,9 @@ private struct PhotoTableThumbnail: View {
                 photoID: photo.id,
                 image: image,
                 screenRect: lastScreenRect,
-                cornerRadius: Radius.thumb
-            )
+                cornerRadius: Radius.thumb,
+                fillsFrame: true
+            ), url: photo.fileURL
         )
     }
 

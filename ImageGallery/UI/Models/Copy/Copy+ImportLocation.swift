@@ -62,7 +62,7 @@ extension Copy {
     // defaultImportLocation 用过 / 未设置 时 NSOpenPanel 的 fallback title (跟原 importPanelTitle 一致)
     static let importLocationMissingTitle = String(localized: "importLocationMissingTitle", defaultValue: "默认导入位置不存在")
     static let importLocationMissingMessage = String(localized: "importLocationMissingMessage", defaultValue: "之前选择的文件夹已被移动或删除, 请重新选择。")
-    static let importNoImagesFound = String(localized: "importNoImagesFound", defaultValue: "未找到可导入的图片（支持 JPG / PNG / HEIC / TIFF / GIF / BMP / WebP）")
+    static let importNoImagesFound = String(localized: "importNoImagesFound", defaultValue: "未找到可导入的图片、视频、音频或文档")
     static let importCancelled = String(localized: "importCancelled", defaultValue: "导入已取消")
     static let importLocationPermissionDeniedMessage = String(localized: "importLocationPermissionDeniedMessage", defaultValue: "无法访问默认导入位置, 请在系统设置中允许 ImageGallery 访问该文件夹。")
 

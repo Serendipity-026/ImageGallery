@@ -25,8 +25,9 @@ struct ImmersivePhotoStackWrapper: View {
     let onDelete: (Photo) -> Void
     let onRestore: (Photo) -> Void
     let onError: (String) -> Void
-    let onFavorite: (Photo) -> Void
+    let onRename: (Photo) -> Void
     let onRating: (Photo, Int) -> Void
+    let onSetColorLabel: (Photo, String?) -> Void
     let onUpdateNote: (Photo, String) -> Bool
     let onUpdateCaptureDate: (Photo, Date) -> Bool
     let onSetTagMembership: (Photo, Tag, Bool) -> Void
@@ -49,8 +50,9 @@ struct ImmersivePhotoStackWrapper: View {
         onDelete: @escaping (Photo) -> Void,
         onRestore: @escaping (Photo) -> Void = { _ in },
         onError: @escaping (String) -> Void,
-        onFavorite: @escaping (Photo) -> Void,
+        onRename: @escaping (Photo) -> Void = { _ in },
         onRating: @escaping (Photo, Int) -> Void,
+        onSetColorLabel: @escaping (Photo, String?) -> Void = { _, _ in },
         onUpdateNote: @escaping (Photo, String) -> Bool,
         onUpdateCaptureDate: @escaping (Photo, Date) -> Bool = { _, _ in false },
         onSetTagMembership: @escaping (Photo, Tag, Bool) -> Void = { _, _, _ in },
@@ -72,8 +74,9 @@ struct ImmersivePhotoStackWrapper: View {
         self.onDelete = onDelete
         self.onRestore = onRestore
         self.onError = onError
-        self.onFavorite = onFavorite
+        self.onRename = onRename
         self.onRating = onRating
+        self.onSetColorLabel = onSetColorLabel
         self.onUpdateNote = onUpdateNote
         self.onUpdateCaptureDate = onUpdateCaptureDate
         self.onSetTagMembership = onSetTagMembership
@@ -108,8 +111,9 @@ struct ImmersivePhotoStackWrapper: View {
                 onDelete: onDelete,
                 onRestore: onRestore,
                 onError: onError,
-                onFavorite: onFavorite,
+                onRename: onRename,
                 onRating: onRating,
+                onSetColorLabel: onSetColorLabel,
                 onUpdateNote: onUpdateNote,
                 onUpdateCaptureDate: onUpdateCaptureDate,
                 onSetTagMembership: onSetTagMembership,

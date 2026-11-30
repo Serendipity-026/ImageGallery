@@ -51,7 +51,6 @@ struct NativePhotoContextMenuTests {
             actions: actions(
                 albums: [.init(id: albumID, name: "旅行", iconName: "folder", membershipState: .all)],
                 prepareSelection: { preparedPhotoID = $0.id },
-                isSelectionFavorited: { true },
                 commonSelectionRating: { 3 }
             )
         )
@@ -59,7 +58,8 @@ struct NativePhotoContextMenuTests {
         let menu = try #require(item.makeContextMenu())
         #expect(preparedPhotoID == photo.id)
         #expect(menu.items.map(\.title).contains(Copy.contextMenuOpen))
-        #expect(menu.items.map(\.title).contains(Copy.contextMenuUnfavorite))
+        #expect(!menu.items.map(\.title).contains("取消收藏"))
+        #expect(!menu.items.map(\.title).contains("收藏"))
         #expect(menu.items.map(\.title).contains(Copy.contextMenuRotateSubmenu))
         #expect(menu.items.map(\.title).contains(Copy.contextMenuShare))
         #expect(menu.items.map(\.title).contains(Copy.addToAlbum))
@@ -77,17 +77,11 @@ struct NativePhotoContextMenuTests {
         #expect(travelItem.state == .on)
     }
 
-    @Test func favoriteMenuSymbolReflectsTheCurrentFavoriteState() {
-        #expect(NativePhotoContextMenuFavoritePresentation.symbolName(isFavorite: false) == "heart")
-        #expect(NativePhotoContextMenuFavoritePresentation.symbolName(isFavorite: true) == "heart.fill")
-    }
-
     @Test func menuItemsDispatchThroughSharedActionClosures() throws {
         let albumID = UUID()
         var events: [String] = []
         let (item, _) = makeItem(actions: actions(
             albums: [.init(id: albumID, name: "旅行", iconName: "folder", membershipState: .none)],
-            favoriteSelection: { events.append("favorite") },
             setSelectionRating: { events.append("rating:\($0)") },
             rotateSelectionLeft: { events.append("left") },
             shareSelection: { events.append("share") },
@@ -99,7 +93,6 @@ struct NativePhotoContextMenuTests {
         ))
         let menu = try #require(item.makeContextMenu())
 
-        perform(menu.items.first { $0.title == Copy.contextMenuFavorite })
         perform(menu.items.first { $0.title == Copy.ratingCategory }?.submenu?.items.first { $0.tag == 4 })
         perform(menu.items.first { $0.title == Copy.contextMenuRotateSubmenu }?.submenu?.items.first)
         perform(menu.items.first { $0.title == Copy.contextMenuShare })
@@ -110,8 +103,40 @@ struct NativePhotoContextMenuTests {
         perform(menu.items.first { $0.title == Copy.delete })
 
         #expect(events == [
-            "favorite", "rating:4", "left", "share", "album:\(albumID.uuidString):true", "date", "info", "finder", "delete",
+            "rating:4", "left", "share", "album:\(albumID.uuidString):true", "date", "info", "finder", "delete",
         ])
+    }
+
+    @Test func colorLabelMenuReflectsSelectionAndDispatchesToggle() throws {
+        var values: [String?] = []
+        let (item, _) = makeItem(actions: actions(
+            commonSelectionColorLabel: { .shared("red") },
+            setSelectionColorLabel: { values.append($0) }
+        ))
+        let menu = try #require(item.makeContextMenu())
+        let colorMenu = try #require(menu.items.first(where: {
+            $0.title == String(localized: "colorLabel", defaultValue: "色标")
+        })?.submenu)
+        let red = try #require(colorMenu.items.first(where: { ($0.representedObject as? String) == "red" }))
+        let blue = try #require(colorMenu.items.first(where: { ($0.representedObject as? String) == "blue" }))
+        #expect(colorMenu.items.count == 8)
+        #expect(red.state == .on)
+        #expect(blue.state == .off)
+        #expect(red.attributedTitle?.attribute(.attachment, at: 0, effectiveRange: nil) is NSTextAttachment)
+        perform(red)
+        perform(blue)
+        #expect(values.count == 2)
+        #expect(values[0] == nil)
+        #expect(values[1] == "blue")
+    }
+
+    @Test func colorLabelSelectionDistinguishesNoneFromMixed() {
+        #expect(PhotoSelectionColorLabel.from([]) == .mixed)
+        #expect(PhotoSelectionColorLabel.from([nil, nil]) == .shared(nil))
+        #expect(PhotoSelectionColorLabel.from(["red", nil]) == .mixed)
+        #expect(PhotoSelectionColorLabel.from(["red", "red"]) == .shared("red"))
+        #expect(PhotoSelectionColorLabel.mixed.selecting("red") == "red")
+        #expect(PhotoSelectionColorLabel.shared("red").selecting("red") == nil)
     }
 
     private func perform(_ menuItem: NSMenuItem?) {
@@ -135,7 +160,6 @@ struct NativePhotoContextMenuTests {
             configuration: .init(
                 cornerRadius: 8,
                 showFilename: true,
-                showRatingBadge: true,
                 thumbnailCacheQuality: .defaultValue,
                 thumbnailRefreshToken: 0,
                 isUnavailable: false,
@@ -150,10 +174,10 @@ struct NativePhotoContextMenuTests {
     private func actions(
         albums: [NativePhotoContextMenuAlbum] = [],
         prepareSelection: @escaping (Photo) -> Void = { _ in },
-        isSelectionFavorited: @escaping () -> Bool = { false },
         commonSelectionRating: @escaping () -> Int? = { nil },
-        favoriteSelection: @escaping () -> Void = {},
+        commonSelectionColorLabel: @escaping () -> PhotoSelectionColorLabel = { .mixed },
         setSelectionRating: @escaping (Int) -> Void = { _ in },
+        setSelectionColorLabel: @escaping (String?) -> Void = { _ in },
         rotateSelectionLeft: @escaping () -> Void = {},
         rotateSelectionRight: @escaping () -> Void = {},
         shareSelection: @escaping () -> Void = {},
@@ -166,10 +190,10 @@ struct NativePhotoContextMenuTests {
         .init(
             albums: albums,
             prepareSelection: prepareSelection,
-            isSelectionFavorited: isSelectionFavorited,
             commonSelectionRating: commonSelectionRating,
-            favoriteSelection: favoriteSelection,
+            commonSelectionColorLabel: commonSelectionColorLabel,
             setSelectionRating: setSelectionRating,
+            setSelectionColorLabel: setSelectionColorLabel,
             rotateSelectionLeft: rotateSelectionLeft,
             rotateSelectionRight: rotateSelectionRight,
             shareSelection: shareSelection,

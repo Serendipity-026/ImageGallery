@@ -3,6 +3,15 @@ import Testing
 @testable import ImageGallery
 
 struct NativePhotoGridInteractionPolicyTests {
+    @Test func metadataFollowsTheActualPhotoAndKeepsFilenameBelowStars() {
+        let image = CGRect(x: 15, y: 40, width: 180, height: 90)
+        let rated = NativePhotoContentGeometry.metadataFrames(imageFrame: image, showsRating: true)
+        #expect(rated.rating.minY == image.maxY + 3)
+        #expect(rated.filename.minY == rated.rating.maxY)
+        #expect(rated.filename.midX == image.midX)
+        let unrated = NativePhotoContentGeometry.metadataFrames(imageFrame: image, showsRating: false)
+        #expect(unrated.filename.minY == image.maxY + 3)
+    }
     @MainActor
     @Test func renderedCellStateTracksOnlyVisiblePhotoContent() {
         let photo = Photo(
@@ -15,7 +24,6 @@ struct NativePhotoGridInteractionPolicyTests {
         let configuration = NativePhotoCollectionItem.Configuration(
             cornerRadius: 8,
             showFilename: false,
-            showRatingBadge: true,
             thumbnailCacheQuality: .medium,
             thumbnailRefreshToken: 0,
             isUnavailable: false,
@@ -46,7 +54,6 @@ struct NativePhotoGridInteractionPolicyTests {
         let baseline = NativePhotoGridVisibleItemPresentation(
             cornerRadius: 8,
             showFilename: false,
-            showRatingBadge: true,
             thumbnailCacheQuality: .medium,
             thumbnailRefreshRevision: 0,
             unavailablePhotoIDs: [],
@@ -55,7 +62,6 @@ struct NativePhotoGridInteractionPolicyTests {
         let unchanged = NativePhotoGridVisibleItemPresentation(
             cornerRadius: 8,
             showFilename: false,
-            showRatingBadge: true,
             thumbnailCacheQuality: .medium,
             thumbnailRefreshRevision: 0,
             unavailablePhotoIDs: [],
@@ -64,7 +70,6 @@ struct NativePhotoGridInteractionPolicyTests {
         let refreshedPhoto = NativePhotoGridVisibleItemPresentation(
             cornerRadius: 8,
             showFilename: false,
-            showRatingBadge: true,
             thumbnailCacheQuality: .medium,
             thumbnailRefreshRevision: 1,
             unavailablePhotoIDs: [],

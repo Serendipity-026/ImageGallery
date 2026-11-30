@@ -21,9 +21,9 @@ extension ContentViewModel {
         guard let selection = selection else { return "all" }
         switch selection {
         case .all: return "all"
-        case .favorites: return "favorites"
         case .unfiled: return "unfiled"
         case .duplicates: return "duplicates"
+        case .media(let kind): return "media:\(kind.rawValue)"
         case .recent7Days: return "recent7Days"
         case .largeFiles: return "largeFiles"
         case .albums: return "albums"
@@ -43,7 +43,6 @@ extension ContentViewModel {
         guard modelContext != nil else { return nil }
         switch key {
         case "all": return .all
-        case "favorites": return .favorites
         case "unfiled": return .unfiled
         case "duplicates": return .duplicates
         case "recent7Days": return .recent7Days
@@ -52,6 +51,9 @@ extension ContentViewModel {
         case "tags": return .tags
         case "recentlyDeleted": return .recentlyDeleted
         default:
+            if key.hasPrefix("media:"), let kind = LibraryMediaKind(rawValue: String(key.dropFirst(6))), kind != .webLink {
+                return .media(kind)
+            }
             if key.hasPrefix("folder:") {
                 let uuidStr = String(key.dropFirst(7))
                 if let uuid = UUID(uuidString: uuidStr) {

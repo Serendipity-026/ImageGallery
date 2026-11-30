@@ -46,6 +46,28 @@ nonisolated enum WebImageDownloadService {
 
     static let maximumFileSize = 50 * 1_024 * 1_024
 
+    /// Never expose URLSession's full error text: it can contain a private URL.
+    static func failureReason(for error: Error) -> String {
+        if let downloadError = error as? DownloadError {
+            switch downloadError {
+            case .fileTooLarge:
+                return String(localized: "webDownloadTooLarge", defaultValue: "图片超过 50 MB 的大小限制。")
+            case .unexpectedContentType:
+                return String(localized: "webDownloadNotImage", defaultValue: "网站返回的内容不是受支持的图片。")
+            case .unsafeRedirect, .tooManyRedirects:
+                return String(localized: "webDownloadRedirect", defaultValue: "图片地址跳转过多或跳转至不受支持的地址。")
+            case .unsafeTemporaryDirectory, .cannotCreateDestination:
+                return String(localized: "webDownloadStorage", defaultValue: "无法保存下载的临时文件。")
+            case .invalidResponse, .unacceptableStatusCode:
+                return String(localized: "webDownloadResponse", defaultValue: "网站未返回可用的图片，请检查链接或网站访问权限。")
+            }
+        }
+        if (error as? URLError)?.code == .timedOut {
+            return String(localized: "webDownloadTimeout", defaultValue: "下载超时，请检查网络后重试。")
+        }
+        return String(localized: "webDownloadFailed", defaultValue: "无法下载图片，请检查网络和图片地址。")
+    }
+
     static func download(_ request: WebImageImportRequest) async throws -> URL {
         guard RemoteImageHostPolicy.isAllowed(request.imageURL) else {
             throw DownloadError.unsafeRedirect

@@ -50,8 +50,8 @@ enum SmartFolderOperation: String, Equatable {
 enum PhotoMetadataOperation: String, Equatable {
     case setNote         // Viewer Inspector 单张备注编辑 / undo / redo
     case setCaptureDate  // Inspector / batch capture-date editing
-    case setFavorite     // 收藏 / 取消收藏
     case setRating       // CellContextMenuModifier 1-5 星
+    case setColorLabel   // 照片色标
     case clearRating     // CellContextMenuModifier 清除评分
     case addTag          // PhotoThumbnailView+Body toggleTag, GridViewModel+BatchOps
     case removeTag       // 跟 addTag 区分

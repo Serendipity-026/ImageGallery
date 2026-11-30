@@ -10,17 +10,13 @@ final class DuplicateReviewUITest: BaseUITestCase {
         let unfiled = app.descendants(matching: .any)["sidebar-unfiled"]
         XCTAssertTrue(unfiled.waitForExistence(timeout: 3))
         unfiled.click()
-        XCTAssertTrue(
-            app.descendants(matching: .any)["triageWorkspaceStatus"].waitForExistence(timeout: 3)
-        )
-        XCTAssertTrue(app.buttons["triageWorkspaceContinue"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.descendants(matching: .any)["triageWorkspaceStatus"].exists)
+        XCTAssertFalse(app.buttons["triageWorkspaceContinue"].exists)
 
         let duplicates = app.descendants(matching: .any)["sidebar-duplicates"]
         XCTAssertTrue(duplicates.waitForExistence(timeout: 3))
         duplicates.click()
-        XCTAssertTrue(
-            app.descendants(matching: .any)["duplicateReviewStatus"].waitForExistence(timeout: 3)
-        )
+        XCTAssertFalse(app.descendants(matching: .any)["duplicateReviewStatus"].exists)
         XCTAssertTrue(app.buttons["duplicateReviewCleanButton"].waitForExistence(timeout: 3))
 
         let attachment = XCTAttachment(screenshot: app.windows["ImageGallery.MainWindow"].screenshot())

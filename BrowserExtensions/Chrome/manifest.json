@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ImageGallery 网页收集",
   "description": "将你明确选择的网页图片保存到 ImageGallery。",
-  "version": "1.1",
+  "version": "1.2",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp47gj5zS2HTcZT0zsvjFnm7DlmCTKK3+6TK5uEctd0Zx1JGuth/ehsbey/uxzkzTR558ePklc27Dh6rTKF6sjHV/JkRUNYg8QychMPBfeMjtvUIlCdACxfB0QD6lileB43D9qR2GUlIbfn4t9FsJpMKchgIeYULgbscMi3SDPue5KwpaGRb0Z1rSm+/4PDaGtnuAtJo9snLbQBDvBcvoi9GdBNHXcKYisCFAhfs+d9sjXqmdbZeiUnCwmTNULfOQC441N0ERy6F9VUMDXE3WP7+3G2O3fc76OvUq0YpaLkGaG0NXYD5fGvELunhr13jIadkTviLwlk616wZVXV8oWwIDAQAB",
   "minimum_chrome_version": "88",
   "icons": {
@@ -16,10 +16,16 @@
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"
-    }
+    },
+    "default_popup": "popup.html"
   },
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["contextMenus", "nativeMessaging", "activeTab", "scripting"]
+  "permissions": [
+    "contextMenus",
+    "nativeMessaging",
+    "activeTab",
+    "scripting"
+  ]
 }

@@ -96,10 +96,11 @@ struct ImageGallerySchemaTests {
     }
 
     @Test func v5IsTheShippedSchemaAndAddsOnlyTheRawPairingColumn() throws {
-        #expect(ImageGallerySchemaV5.versionIdentifier == ImageGallerySchemaContract.latestVersion)
-        #expect(ImageGallerySchemaContract.latestVersion == Schema.Version(5, 0, 0))
-        #expect(ImageGalleryLibraryFormat.currentSchemaVersion == "5.0.0")
-        #expect(LibraryBackupService.currentSchemaVersion == "5.0.0")
+        #expect(ImageGallerySchemaV5.versionIdentifier == Schema.Version(5, 0, 0))
+        #expect(ImageGallerySchemaContract.latestVersion == Schema.Version(8, 0, 0))
+        #expect(ImageGalleryLibraryFormat.currentSchemaVersion == "7.0.0")
+        #expect(LibraryBackupService.currentSchemaVersion == "7.0.0")
+        #expect(ImageGalleryLibraryFormat.readableBackupSchemaVersions.contains("5.0.0"))
         // Upgrading must not reject backup packages written by the V4 app.
         #expect(ImageGalleryLibraryFormat.readableBackupSchemaVersions.contains("4.0.0"))
 
@@ -133,12 +134,14 @@ struct ImageGallerySchemaTests {
             == ImageGallerySchemaContract.v4Entities.map(\.name).sorted())
     }
 
-    @Test func v5ModelsAreTheLiveDomainClasses() {
-        let models = ImageGallerySchemaV5.models
+    @Test func v8ModelsAreTheLiveDomainClasses() {
+        let models = ImageGallerySchemaV8.models
         #expect(models.contains(where: { $0 == Photo.self }))
         #expect(models.contains(where: { $0 == Folder.self }))
         #expect(models.contains(where: { $0 == ImageGallery.Tag.self }))
-        #expect(models.count == ImageGallerySchemaContract.v5Entities.count)
+        #expect(models.count == ImageGallerySchemaContract.v8Entities.count)
+        #expect(!ImageGallerySchemaV6.models.contains(where: { $0 == Photo.self }))
+        #expect(!ImageGallerySchemaV5.models.contains(where: { $0 == Photo.self }))
     }
 
     @Test func v2ContractCapturesCurrentStoredFieldsNotComputedFields() throws {
@@ -167,6 +170,9 @@ struct ImageGallerySchemaTests {
             Schema.Version(2, 0, 0),
             Schema.Version(3, 0, 0),
             Schema.Version(4, 0, 0),
+            Schema.Version(5, 0, 0),
+            Schema.Version(6, 0, 0),
+            Schema.Version(7, 0, 0),
             ImageGallerySchemaContract.latestVersion
         ])
         #expect(ImageGalleryMigrationPlan.stages.count == ImageGalleryMigrationPlan.schemas.count - 1)
@@ -175,10 +181,10 @@ struct ImageGallerySchemaTests {
     @Test func nextVersionPolicyRequiresSnapshotAndFixtureCoverage() {
         #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.count == 7)
         #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.contains {
-            $0.contains("distinct V6 VersionedSchema")
+            $0.contains("distinct V9 VersionedSchema")
         })
         #expect(ImageGallerySchemaContract.requiredStepsForNextVersion.contains {
-            $0.contains("persistent V5 store fixture")
+            $0.contains("persistent V8 store fixture")
         })
     }
 }

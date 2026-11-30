@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+  <title>ImageGallery 网页收集</title>
+</head>
+<body>
+  <header class="header">
+    <div class="heading">
+      <span class="eyebrow">IMAGEGALLERY <span aria-hidden="true">/</span> COLLECT</span>
+      <h1>收集网页图片</h1>
+      <p id="subtitle">正在查找图片…</p>
+    </div>
+    <button id="refresh" class="refresh" type="button" title="重新扫描" aria-label="重新扫描">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 8a7.5 7.5 0 1 0 .4 7M19 4.5V8h-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </header>
+  <main>
+    <div class="section-heading"><span>图片预览</span><span id="count" aria-live="polite"></span></div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <div id="images" class="images" aria-label="图片列表"></div>
+  </main>
+  <footer>
+    <div class="controls">
+      <button id="select-all" class="text-button" type="button">全选</button>
+      <label class="original"><input id="original" type="checkbox" checked><span>优先较大图片</span></label>
+    </div>
+    <button id="save" class="save" type="button" disabled>保存到 ImageGallery <span aria-hidden="true">↗</span></button>
+    <p class="footnote">图片将发送至 ImageGallery</p>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>

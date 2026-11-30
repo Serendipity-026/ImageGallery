@@ -78,17 +78,7 @@ struct DuplicateReviewView: View {
         if !groups.isEmpty {
             ToolbarItem(id: "workspace.duplicates", placement: .primaryAction) {
                 let inFlight = model.grid.duplicateCleanupInFlight
-                let text = inFlight
-                    ? Copy.libraryHealthScanning
-                    : Copy.duplicateReviewSubtitle(groups.count, photos: duplicatePhotoCount(groups))
                 HStack(spacing: Spacing.sm) {
-                    WorkspaceStatusBadge(
-                        label: Copy.duplicateReviewShortLabel,
-                        value: inFlight ? "…" : "\(groups.count)",
-                        detail: text,
-                        accessibilityIdentifier: "duplicateReviewStatus"
-                    )
-
                     if inFlight {
                         Button(Copy.cancel) {
                             cleanupTask?.cancel()
@@ -97,7 +87,7 @@ struct DuplicateReviewView: View {
                         .controlSize(.small)
                         .accessibilityIdentifier("duplicateReviewCleanButton")
                     } else {
-                        Button(Copy.duplicateCleanupAction) {
+                        Button(String(localized: "duplicateKeepSelectedAction", defaultValue: "保留所选，移除其余…")) {
                             showingConfirmation = true
                         }
                         .buttonStyle(.bordered)
@@ -263,7 +253,16 @@ private struct DuplicateCandidateCard: View {
         // the chosen keeper from other candidates in a duplicate group.
         .accessibilityAddTraits(isKeeper ? .isSelected : [])
         .task(id: photo.fileURL) {
-            image = await ImageLoader.loadImageAsync(at: photo.fileURL, maxPixelSize: 360)
+            let url = photo.fileURL
+            image = nil
+            let loaded: NSImage?
+            switch LibraryMediaKind.candidate(for: url) {
+            case .image: loaded = await ImageLoader.loadImageAsync(at: url, maxPixelSize: 360)
+            case .video: loaded = await VideoThumbnailGenerator.image(at: url, maxPixelSize: 360)
+            default: loaded = nil
+            }
+            guard !Task.isCancelled, photo.fileURL == url else { return }
+            image = loaded
         }
     }
 
@@ -279,7 +278,7 @@ private struct DuplicateCandidateCard: View {
         } else {
             ZStack {
                 Color.secondary.opacity(0.08)
-                Image(systemName: "photo")
+                Image(systemName: LibraryMediaKind.candidate(for: photo.fileURL) == .video ? "film" : (LibraryMediaKind.candidate(for: photo.fileURL) == .audio ? "waveform" : "photo"))
                     .font(Typography.title2)
                     .foregroundStyle(.tertiary)
             }

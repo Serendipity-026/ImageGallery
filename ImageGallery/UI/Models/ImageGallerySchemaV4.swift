@@ -67,7 +67,6 @@ enum ImageGallerySchemaV4: VersionedSchema {
         var fileSize: Int64
         var width: Int
         var height: Int
-        var isFavorite: Bool = false
         var note: String
         var folder: Folder?
         @Relationship(deleteRule: .nullify)

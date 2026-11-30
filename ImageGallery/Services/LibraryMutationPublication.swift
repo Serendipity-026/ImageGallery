@@ -227,7 +227,6 @@ enum LibraryMutationPublication {
         let tags: [Endpoint]
         let note: String
         let rating: Int
-        let favorite: Bool
         let trashedAt: Date?
         let importedAt: Date
         let sortOrder: Int
@@ -238,7 +237,7 @@ enum LibraryMutationPublication {
             folder = photo.folder.map(Endpoint.init)
             // Tag membership is a set, not a user-editable relationship order.
             tags = photo.tags.map(Endpoint.init).sorted { $0.id.uuidString < $1.id.uuidString }
-            note = photo.note; rating = photo.rating; favorite = photo.isFavorite
+            note = photo.note; rating = photo.rating
             trashedAt = photo.trashedAt; importedAt = photo.importedAt
             sortOrder = photo.sortOrder; markup = photo.markupData
         }
@@ -257,7 +256,6 @@ enum LibraryMutationPublication {
             if let old {
                 if note != old.note && photo.note == old.note { photo.note = note }
                 if rating != old.rating && photo.rating == old.rating { photo.rating = rating }
-                if favorite != old.favorite && photo.isFavorite == old.favorite { photo.isFavorite = favorite }
                 if importedAt != old.importedAt && photo.importedAt == old.importedAt { photo.importedAt = importedAt }
                 if sortOrder != old.sortOrder && photo.sortOrder == old.sortOrder { photo.sortOrder = sortOrder }
                 if markup != old.markup && photo.markupData == old.markup { photo.markupData = markup }

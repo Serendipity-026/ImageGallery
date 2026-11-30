@@ -19,7 +19,7 @@ extension Copy {
         String.localizedStringWithFormat(String(localized: "gridTitleSearch", defaultValue: "搜索: %@"), query)
     }
     static let gridTitleRecent7Days = String(localized: "gridTitleRecent7Days", defaultValue: "最近 7 天")
-    static let gridTitleLargeFiles = String(localized: "gridTitleLargeFiles", defaultValue: "大图(>5MB)")
+    static let gridTitleLargeFiles = String(localized: "gridTitleLargeFiles", defaultValue: "大文件（>5MB）")
 
     // MARK: - 空态 + 圈选提示 + 批量重命名 + TrashDetail hint
     static func hintTrashAutoPurge(days: Int) -> String {

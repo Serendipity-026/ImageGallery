@@ -78,10 +78,9 @@ extension AppDelegate {
         UITestMarqueeBridge.teardown()
         #endif
 
-        // UI-test storage is a validated UUID child of an app-owned directory.
-        // The test runner cannot access this sandbox, so the target app cleans
-        // it up on normal termination instead.
-        if AppRuntimeEnvironment.isUITesting(),
+        // Automated test roots are cleaned up by the app. Manual review may
+        // explicitly retain its validated isolated root for restart checks.
+        if AppRuntimeEnvironment.shouldRemoveTestStorageOnTermination(),
            let testStorageRoot = AppRuntimeEnvironment.storageRoot() {
             try? FileManager.default.removeItem(at: testStorageRoot)
         }

@@ -164,7 +164,7 @@ extension Copy {
     )
     static let settingsBrowserInstallEnableDetail = String(
         localized: "settingsBrowserInstallEnableDetail",
-        defaultValue: "Safari 要求由你本人打开这个开关，ImageGallery 不能代为勾选。"
+        defaultValue: "打开 Safari 设置，在“扩展”中勾选“ImageGallery 网页收集”，然后返回这里。"
     )
     static let settingsBrowserInstallEnableDone = String(
         localized: "settingsBrowserInstallEnableDone",
@@ -196,7 +196,7 @@ extension Copy {
     // MARK: - 设置页入口
     static let settingsBrowserInstallEntryAction = String(
         localized: "settingsBrowserInstallEntryAction",
-        defaultValue: "安装插件"
+        defaultValue: "安装指引"
     )
     static let settingsBrowserInstalledBadge = String(
         localized: "settingsBrowserInstalledBadge",

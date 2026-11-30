@@ -4,7 +4,8 @@
 // once instead of keeping two drifting implementations.
 const api = typeof browser !== "undefined" ? browser : globalThis.chrome;
 
-const nativeHost = "com.iridescent.ImageGallery.WebCollectionExtension";
+const chromiumNativeHost = "com.iridescent.imagegallery.webcollection";
+const safariNativeHost = "com.iridescent.ImageGallery.WebCollectionExtension";
 const menuID = "save-image-to-imagegallery";
 const pickerMessageType = "imagegallery:selection";
 
@@ -74,6 +75,10 @@ function uiLanguage() {
 }
 
 const text = copy[uiLanguage()] || copy.en;
+// Read the namespace API lazily so the localization block above can run in a
+// sandbox that only provides navigator, without a runtime object.
+const nativeHost = Array.isArray(api.runtime.getManifest?.().background?.scripts)
+    ? safariNativeHost : chromiumNativeHost;
 
 function normalizeRemoteURL(value) {
     if (typeof value !== "string" || value.length === 0) {
@@ -223,6 +228,7 @@ function openNativePort() {
 
 async function sendImageURLs(message) {
     const result = { sent: 0, rejected: 0, failed: 0 };
+    result.acceptedIndexes = [];
     if (!message || message.type !== pickerMessageType) return result;
     if (typeof message.batchID !== "string" || !batchIDPattern.test(message.batchID)) return result;
 
@@ -234,9 +240,13 @@ async function sendImageURLs(message) {
     const seen = new Set();
     // One process for the whole batch where ports exist. `sendNativeMessage`
     // stays the fallback, and the only option for the single right-click path.
-    const port = openNativePort();
+    // Safari's native port is for app-to-extension dispatch, whereas the
+    // request/response handler uses sendNativeMessage. Chromium's host uses a
+    // long-lived port. The bundled manifests identify the transport reliably.
+    const isSafari = Array.isArray(api.runtime.getManifest?.().background?.scripts);
+    const port = isSafari ? null : openNativePort();
     try {
-        for (const image of images) {
+        for (const [index, image] of images.entries()) {
             if (result.sent >= maximumBatchSize) break;
             const candidate = typeof image === "string" ? image : image?.url;
             const imageURL = normalizeRemoteURL(candidate);
@@ -272,11 +282,12 @@ async function sendImageURLs(message) {
             }
             // The host answers rejections with `accepted: false` instead of
             // throwing, so only an explicit acceptance proves delivery.
-            if (response?.accepted === true) {
+            if (response?.accepted === true && response?.opened !== false) {
                 result.sent += 1;
+                result.acceptedIndexes.push(index);
             } else {
                 result.rejected += 1;
-                result.reason = typeof response?.reason === "string" ? response.reason : "rejected";
+                result.reason = response?.opened === false ? "open-failed" : (typeof response?.reason === "string" ? response.reason : "rejected");
             }
         }
     } finally {
@@ -356,7 +367,7 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
         const response = await api.runtime.sendNativeMessage(nativeHost, payload);
         // `sendNativeMessage` resolves with the host's rejection payload, so a
         // silent no-op looked like success until the response was checked.
-        if (response?.accepted !== true) {
+        if (response?.accepted !== true || response?.opened === false) {
             flashActionTitle(tab?.id, text.saveFailedTitle);
         }
     } catch {

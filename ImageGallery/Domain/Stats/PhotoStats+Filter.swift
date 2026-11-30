@@ -19,7 +19,6 @@ extension PhotoStats {
         searchText: String,
         sortOption: SortOption,
         filterUnfiled: Bool,
-        filterFavorites: Bool = false,
         filterDuplicates: Bool,
         filterRecent7Days: Bool,
         filterLargeFiles: Bool,
@@ -29,7 +28,6 @@ extension PhotoStats {
         selectedTagIDs: Set<UUID> = [],
         selectedShapes: Set<PhotoShape> = [],
         minRating: Int = 0,
-        favoritesOnly: Bool = false,
         // 智能文件夹 filter 跟工具栏 4 维使用相同匹配语义.
         smartFolderFilter: FilterState? = nil,
         metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
@@ -63,11 +61,10 @@ extension PhotoStats {
                 let isUnfiled = albumIDsByPhotoID[photo.id]?.isEmpty ?? (photo.folder == nil)
                 guard isUnfiled, !photo.isInTrash else { return false }
             }
-            if filterFavorites, !photo.isFavorite { return false }
             return true
         }
 
-        let hasLeadingDimension = folder != nil || tag != nil || filterUnfiled || filterFavorites
+        let hasLeadingDimension = folder != nil || tag != nil || filterUnfiled
         var result = hasLeadingDimension ? photos.filter(matchesLeading) : photos
 
         if filterDuplicates {
@@ -106,7 +103,6 @@ extension PhotoStats {
                 return false
             }
             if minRating > 0, photo.rating < minRating { return false }
-            if favoritesOnly, !photo.isFavorite { return false }
             // Smart folder filter 来自 sidebarSelection, 跟 toolbar filter 独立 AND 应用.
             // nil = no smart folder active; .empty (isActive=false) = 跳过 no-op.
             if let sff = smartFolderFilter, sff.isActive {
@@ -123,7 +119,6 @@ extension PhotoStats {
                     return false
                 }
                 if sff.minRating > 0, photo.rating < sff.minRating { return false }
-                if sff.favoritesOnly, !photo.isFavorite { return false }
             }
             return true
         }

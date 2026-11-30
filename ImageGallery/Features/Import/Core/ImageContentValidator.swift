@@ -17,14 +17,11 @@ nonisolated struct ImageFileValidation: Sendable, Equatable {
 nonisolated enum ImageContentValidator {
     enum ValidationError: LocalizedError, Equatable {
         case unreadableImage(URL)
-        case unexpectedImageType(URL)
 
         var errorDescription: String? {
             switch self {
             case let .unreadableImage(url):
                 return "无法读取图片内容: \(url.lastPathComponent)"
-            case let .unexpectedImageType(url):
-                return "图片内容与文件类型不匹配: \(url.lastPathComponent)"
             }
         }
     }
@@ -44,15 +41,19 @@ nonisolated enum ImageContentValidator {
             throw ValidationError.unreadableImage(url)
         }
 
-        // Accept aliases such as .jpg/.jpeg and .tif/.tiff, but reject an
-        // otherwise-decodable image whose bytes disagree with its extension.
-        guard decodedType.conforms(to: declaredType) || declaredType.conforms(to: decodedType),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+        // The filename extension is only a collection hint, never the admission
+        // decision. Web downloads routinely arrive as a "fake .jpg" — WebP/PNG/
+        // GIF bytes sitting under a .jpg name. Rejecting an otherwise-decodable
+        // image just because its bytes disagree with the extension is
+        // user-hostile and contradicts the hint-only contract above. Accept it
+        // as long as ImageIO can decode it as a real image with a positive
+        // pixel size.
+        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int,
               width > 0,
               height > 0 else {
-            throw ValidationError.unexpectedImageType(url)
+            throw ValidationError.unreadableImage(url)
         }
 
         return ImageFileValidation(width: width, height: height)

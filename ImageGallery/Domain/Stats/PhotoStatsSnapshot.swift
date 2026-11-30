@@ -17,14 +17,17 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
     var trashedCount: Int = 0
     /// 待整理：图库中 + folder == nil
     var unfiledCount: Int = 0
-    /// 收藏：图库中 + 用户明确收藏
-    var favoriteCount: Int = 0
     /// 最近 7 天：图库中 + 有效拍摄时间 > cutoff
     var recent7DaysCount: Int = 0
     /// 大图：图库中 + fileSize > 5MB
     var largeFilesCount: Int = 0
     /// 重复图照片数：图库中 + 在某 fileHash 重复组（≥2 张）里
     var duplicatePhotoCount: Int = 0
+
+    var imageCount: Int = 0
+    var videoCount: Int = 0
+    var audioCount: Int = 0
+    var documentCount: Int = 0
 
     static let zero = PhotoStatsSnapshot()
 
@@ -56,8 +59,12 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
                 snapshot.trashedCount += 1
             } else {
                 snapshot.inLibraryCount += 1
-                if photo.isFavorite {
-                    snapshot.favoriteCount += 1
+                switch LibraryMediaKind.candidate(for: photo.fileURL) {
+                case .image: snapshot.imageCount += 1
+                case .video: snapshot.videoCount += 1
+                case .audio: snapshot.audioCount += 1
+                case .document: snapshot.documentCount += 1
+                default: break
                 }
                 if albumIDsByPhotoID[photo.id]?.isEmpty ?? (photo.folder == nil) {
                     snapshot.unfiledCount += 1

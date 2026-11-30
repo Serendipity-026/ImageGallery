@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// SwiftUI filter panel for folder, tag, shape, rating, and favorite filters.
+/// SwiftUI filter panel for folder, tag, shape, and rating filters.
 struct FilterPanelView: View {
     @Binding var filterState: FilterState
     let folders: [Folder]
     let tags: [Tag]
     let onCreateSmartFolder: () -> Void
     let onClose: () -> Void
+    var isSidebar: Bool = false
 
     private var panelHeight: CGFloat {
         let base = min(CGFloat(52 + folders.count * 24 + tags.count * 24 + 150), 340)
@@ -25,7 +26,6 @@ struct FilterPanelView: View {
                     foldersSection
                     tagsSection
                     shapesSection
-                    favoritesSection
                     ratingSection
                 }
             }
@@ -34,7 +34,7 @@ struct FilterPanelView: View {
             // readable measure.
             .scrollIndicators(.automatic)
             .scrollBounceBehavior(.basedOnSize)
-            .frame(width: 240, height: panelHeight)
+            .frame(maxWidth: .infinity, maxHeight: isSidebar ? .infinity : panelHeight)
 
             if filterState.isActive {
                 Button {
@@ -50,8 +50,10 @@ struct FilterPanelView: View {
             }
         }
         .padding(PopoverMetrics.padding)
-        .frame(width: 270)
+        .frame(minWidth: 250, maxWidth: isSidebar ? .infinity : 270, maxHeight: isSidebar ? .infinity : nil, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.a11yFilterPanel)
+        .accessibilityIdentifier("libraryFilterInspector")
     }
 
     private var titleBar: some View {
@@ -148,15 +150,6 @@ struct FilterPanelView: View {
                 )
             )
         }
-        if filterState.favoritesOnly {
-            chips.append(
-                FilterChip(
-                    id: "favorite",
-                    title: Copy.sidebarFavorites,
-                    dimension: .favorite
-                )
-            )
-        }
         return chips
     }
 
@@ -232,16 +225,6 @@ struct FilterPanelView: View {
                     .accessibilityAddTraits(filterState.minRating == rating ? .isSelected : [])
                 }
             }
-        }
-    }
-
-    private var favoritesSection: some View {
-        Group {
-            sectionHeader(Copy.sidebarFavorites)
-            filterRow(Copy.sidebarFavorites, isSelected: filterState.favoritesOnly) { on in
-                filterState.favoritesOnly = on
-            }
-            Divider()
         }
     }
 

@@ -29,10 +29,6 @@ extension MainWindowFocusedActions {
             thumbnailSize: model.grid.thumbnailSize,
             isViewer: model.grid.immersivePhotoID != nil
         )
-        let favoriteScope = model.grid.immersivePhoto.map { [$0] } ?? model.grid.selectedPhotosInVisible
-        let favoriteActionTitle = Copy.favoriteActionTitle(
-            isFavorite: !favoriteScope.isEmpty && favoriteScope.allSatisfy(\.isFavorite)
-        )
         return Self(
             importPhotos: actions.onImport,
             exportPhotos: actions.onExport,
@@ -69,13 +65,6 @@ extension MainWindowFocusedActions {
                 }
                 let urls = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos).map(\.fileURL)
                 PhotosFinderRevealAction.reveal(urls)
-            },
-            favoritePhotos: {
-                if model.grid.immersivePhotoID != nil {
-                    photoDetailCommands.wrappedValue.favorite += 1
-                    return
-                }
-                model.grid.batchToggleFavorite()
             },
             setAlbumMembership: { folderID, shouldBelong in
                 guard let targetFolder = folders.first(where: { $0.id == folderID }) else { return }
@@ -144,8 +133,6 @@ extension MainWindowFocusedActions {
             canToggleInspector: model.grid.immersivePhotoID != nil,
             canRotate: !model.grid.selectedPhotosInVisible.isEmpty,
             canRevealInFinder: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
-            canFavorite: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
-            favoriteActionTitle: favoriteActionTitle,
             canAddToAlbum: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
             canZoomIn: zoomAvailability.zoomIn,
             canZoomOut: zoomAvailability.zoomOut,

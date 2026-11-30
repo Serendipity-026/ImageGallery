@@ -149,20 +149,3 @@ struct RatingMenuItems: View {
         rating == 0 ? Copy.clearRating : "\(rating)"
     }
 }
-
-/// Keeps the menu-bar favorite command in sync with the toolbar and context
-/// menu: a fully favorited selection offers "Unfavorite" instead of a vague
-/// toggle label.
-struct FavoriteMenuItem: View {
-    @FocusedValue(\.mainWindowActions) private var actions
-
-    var body: some View {
-        Button(actions?.favoriteActionTitle ?? Copy.contextMenuFavorite) {
-            actions?.favoritePhotos()
-        }
-        // Unmodified F belongs to the Viewer's local handler. Registering it
-        // at the scene menu layer steals a normal letter from search and note
-        // fields before AppKit can insert it.
-        .disabled(actions?.canFavorite != true)
-    }
-}

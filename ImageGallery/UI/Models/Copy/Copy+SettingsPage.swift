@@ -28,7 +28,7 @@ extension Copy {
 
     // MARK: - 缩略图设置项
     static let settingsThumbnailModeTitle = String(localized: "settingsThumbnailModeTitle", defaultValue: "图库显示方式")
-    static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "在网格与列表之间切换；更改会立即反映在主窗口")
+    static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "更改立即应用于图库。")
     static let settingsGridOnlyNote = String(localized: "settingsGridOnlyNote", defaultValue: "以下缩略图选项仅在网格显示方式下生效")
     static let settingsThumbnailRowHeightTitle = String(localized: "settingsThumbnailRowHeightTitle", defaultValue: "默认缩略图大小")
     static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "五档缩略图大小，范围 110–240 pt")
@@ -38,8 +38,6 @@ extension Copy {
     static let settingsThumbnailCornerRadiusSubtitle = String(localized: "settingsThumbnailCornerRadiusSubtitle", defaultValue: "调整照片内容的圆角，不改变 cell 尺寸或点击区域")
     static let settingsThumbnailShowFilenameTitle = String(localized: "settingsThumbnailShowFilenameTitle", defaultValue: "显示文件名")
     static let settingsThumbnailShowFilenameSubtitle = String(localized: "settingsThumbnailShowFilenameSubtitle", defaultValue: "在缩略图底部显示图片文件名")
-    static let settingsThumbnailShowFavoriteBadgeTitle = String(localized: "settingsThumbnailShowFavoriteBadgeTitle", defaultValue: "显示收藏与评分角标")
-    static let settingsThumbnailShowFavoriteBadgeSubtitle = String(localized: "settingsThumbnailShowFavoriteBadgeSubtitle", defaultValue: "在缩略图右上角显示收藏或星级评分")
     static let settingsThumbnailAsyncCacheTitle = String(localized: "settingsThumbnailAsyncCacheTitle", defaultValue: "异步缩略图缓存")
     static let settingsThumbnailAsyncCacheSubtitle = String(localized: "settingsThumbnailAsyncCacheSubtitle", defaultValue: "启用后缩略图异步生成, 滚动更流畅; 关闭后立即同步生成 (旧设备可能更稳定)")
     static let settingsShowAdvancedSettingsTitle = String(localized: "settingsShowAdvancedSettingsTitle", defaultValue: "显示高级设置")
@@ -123,7 +121,7 @@ extension Copy {
 
     // GeneralSettingsView — 默认排序 + 字体大小 + 默认视图
     static let settingsDefaultSortTitle = String(localized: "settingsDefaultSortTitle", defaultValue: "默认排序")
-    static let settingsDefaultSortSubtitle = String(localized: "settingsDefaultSortSubtitle", defaultValue: "图片按以下规则排序；更改会立即反映在主窗口")
+    static let settingsDefaultSortSubtitle = String(localized: "settingsDefaultSortSubtitle", defaultValue: "更改立即应用于图库。")
     static let settingsFontSizeTitle = String(localized: "settingsFontSizeTitle", defaultValue: "字体大小")
     static let settingsFontSizeSubtitle = String(localized: "settingsFontSizeSubtitle", defaultValue: "调整 app 内所有文字大小。macOS 没系统级 Dynamic Type 设置, 这是 in-app 入口。")
     static let settingsFontSizeInterfaceLabel = String(localized: "settingsFontSizeInterfaceLabel", defaultValue: "界面文字")
@@ -133,7 +131,7 @@ extension Copy {
     static let settingsLanguageSubtitle = String(localized: "settingsLanguageSubtitle", defaultValue: "保存后在下次启动时生效，确保主窗口、设置和菜单使用同一语言。")
     // AppearanceSettingsView — 外观 + 导入 + 导出
     static let settingsAppearanceTitle = String(localized: "settingsAppearanceTitle", defaultValue: "外观")
-    static let settingsAppearanceSubtitle = String(localized: "settingsAppearanceSubtitle", defaultValue: "应用整体外观。\u{201C}跟随系统\u{201D} 会随 macOS 切换自动调整。")
+    static let settingsAppearanceSubtitle = String(localized: "settingsAppearanceSubtitle", defaultValue: "\u{201C}跟随系统\u{201D}会随 macOS 自动切换。")
     static let settingsImportTitle = String(localized: "settingsImportTitle", defaultValue: "导入")
     static let settingsImportSubtitle = String(localized: "settingsImportSubtitle", defaultValue: "拖入或选择文件夹导入图片时的默认行为。")
     static let settingsExportTitle = String(localized: "settingsExportTitle", defaultValue: "导出")

@@ -6,6 +6,7 @@
 
 import AppKit
 import os
+import Observation
 
 extension Notification.Name {
     /// A batch of web-import requests waiting for one explicit confirmation.
@@ -13,6 +14,50 @@ extension Notification.Name {
     static let pendingWebImageImport = Notification.Name(
         "com.iridescent.ImageGallery.pendingWebImageImport"
     )
+    static let webImageImportFinished = Notification.Name("com.iridescent.ImageGallery.webImageImportFinished")
+}
+
+/// Serializes confirmation and the subsequent import as one operation.
+@MainActor @Observable
+final class WebImportConfirmationQueue {
+    private(set) var current: WebImageImportBatch?
+    private(set) var waiting: [WebImageImportBatch] = []
+    private(set) var importing = false
+    private var awaitingDismissal = false
+
+    func enqueue(_ batch: WebImageImportBatch) {
+        waiting.append(batch)
+        presentNextIfPossible()
+    }
+
+    func confirm() -> WebImageImportBatch? {
+        guard let batch = current else { return nil }
+        current = nil
+        importing = true
+        awaitingDismissal = true
+        return batch
+    }
+
+    func cancel() {
+        guard current != nil else { return }
+        current = nil
+        awaitingDismissal = true
+    }
+
+    func importFinished() {
+        importing = false
+        presentNextIfPossible()
+    }
+
+    func confirmationDismissed() {
+        awaitingDismissal = false
+        presentNextIfPossible()
+    }
+
+    func presentNextIfPossible() {
+        guard current == nil, !importing, !awaitingDismissal, !waiting.isEmpty else { return }
+        current = waiting.removeFirst()
+    }
 }
 
 /// Coalesces the individual URLs delivered by one picker session into a single
@@ -27,6 +72,13 @@ final class PendingWebImportCoordinator {
 
     private var groups: [String: [WebImageImportRequest]] = [:]
     private var flushTasks: [String: Task<Void, Never>] = [:]
+    private let publishBatch: @MainActor (WebImageImportBatch) -> Void
+
+    init(publishBatch: @escaping @MainActor (WebImageImportBatch) -> Void = {
+        NotificationCenter.default.post(name: .pendingWebImageImport, object: $0)
+    }) {
+        self.publishBatch = publishBatch
+    }
 
     func enqueue(_ request: WebImageImportRequest) {
         guard let batchID = request.batchID else {
@@ -53,7 +105,7 @@ final class PendingWebImportCoordinator {
     }
 
     private func publish(_ batch: WebImageImportBatch) {
-        NotificationCenter.default.post(name: .pendingWebImageImport, object: batch)
+        publishBatch(batch)
     }
 }
 
@@ -95,6 +147,7 @@ extension AppDelegate {
         guard let imageURLString = values["imageURL"],
               let imageURL = URL(string: imageURLString) else { return nil }
         let pageURL = values["pageURL"].flatMap(URL.init(string:))
+        guard values["pageURL"] == nil || pageURL != nil else { return nil }
         return WebImageImportRequest(
             imageURL: imageURL,
             sourcePageURL: pageURL,

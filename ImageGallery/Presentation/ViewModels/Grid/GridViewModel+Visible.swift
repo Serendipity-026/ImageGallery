@@ -33,14 +33,19 @@ extension GridViewModel {
         // idempotent. Duplicate detection is intentionally excluded because
         // its group counts depend on the complete pre-search candidate set.
         let sourcePhotos = canReuseSearchResult ? photoCache.progressiveSearchResult : allPhotos
+        let scopedPhotos: [Photo]
+        if case .media(let kind) = dependencies.state.browsing.sidebarSelection() {
+            scopedPhotos = sourcePhotos.filter { LibraryMediaKind.candidate(for: $0.fileURL) == kind }
+        } else {
+            scopedPhotos = sourcePhotos
+        }
         let computed = PhotoStats.filtered(
-            sourcePhotos,
+            scopedPhotos,
             folder: currentFolder,
             tag: currentTag,
             searchText: searchQuery,
             sortOption: sortOption,
             filterUnfiled: filterUnfiled,
-            filterFavorites: filterFavorites,
             filterDuplicates: filterDuplicates,
             filterRecent7Days: filterRecent7Days,
             filterLargeFiles: filterLargeFiles,
@@ -49,7 +54,6 @@ extension GridViewModel {
             selectedTagIDs: filter.tags,
             selectedShapes: filter.shapes,
             minRating: filter.minRating,
-            favoritesOnly: filter.favoritesOnly,
             // Smart-folder filter and toolbar filter are applied independently with AND semantics.
             smartFolderFilter: smartFolderFilter,
             metadataByPhotoID: metadataByPhotoID,
@@ -83,8 +87,8 @@ extension GridViewModel {
             hasher.combine(presentedSearchText)
         }
         hasher.combine(sortOption.rawValue)
+        hasher.combine(dependencies.state.browsing.sidebarSelection())
         hasher.combine(filterUnfiled)
-        hasher.combine(filterFavorites)
         hasher.combine(filterDuplicates)
         hasher.combine(filterRecent7Days)
         hasher.combine(filterLargeFiles)
@@ -94,7 +98,6 @@ extension GridViewModel {
         hasher.combine(filter.tags)
         hasher.combine(filter.shapes)
         hasher.combine(filter.minRating)
-        hasher.combine(filter.favoritesOnly)
         // Include viewMode defensively in case future modes affect filtering output.
         hasher.combine(dependencies.state.browsing.viewMode().rawValue)
         return hasher.finalize()

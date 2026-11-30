@@ -24,13 +24,13 @@ struct ImageContentValidatorTests {
         }
     }
 
-    @Test func rejectsDecodableImageWhoseBytesDisagreeWithExtension() throws {
+    @Test func acceptsDecodableImageWhoseBytesDisagreeWithExtension() throws {
         let url = try writeFixture(named: "actually-a-gif.jpg", data: validGIFData)
         defer { try? FileManager.default.removeItem(at: url) }
 
-        #expect(throws: ImageContentValidator.ValidationError.unexpectedImageType(url)) {
-            _ = try ImageContentValidator.validate(at: url, supportedExtensions: supportedExtensions)
-        }
+        let result = try ImageContentValidator.validate(at: url, supportedExtensions: supportedExtensions)
+        #expect(result.width == 1)
+        #expect(result.height == 1)
     }
 
     private var validGIFData: Data {

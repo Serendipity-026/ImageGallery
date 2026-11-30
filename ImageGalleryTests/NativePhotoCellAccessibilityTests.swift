@@ -5,13 +5,13 @@ import Testing
 
 @MainActor
 struct NativePhotoCellAccessibilityTests {
-    @Test func metadataIncludesSelectionFavoriteRatingDimensionsAndAvailability() {
+    @Test func metadataIncludesSelectionRatingColorDimensionsAndAvailability() {
         let metadata = NativePhotoCellAccessibilityMetadata(
             filename: "IMG_501.jpg",
             width: 4032,
             height: 3024,
             rating: 5,
-            isFavorite: true,
+            colorLabel: "red",
             isSelected: true,
             isKeyboardFocused: true,
             isUnavailable: true
@@ -20,13 +20,33 @@ struct NativePhotoCellAccessibilityTests {
         #expect(metadata.label == "IMG_501.jpg")
         #expect(metadata.isSelected)
         #expect(metadata.value.contains(Copy.accessibilitySelected))
-        #expect(metadata.value.contains(Copy.a11yPhotoFavorite))
         #expect(metadata.value.contains(Copy.ratingStars(5)))
+        #expect(metadata.value.contains(PhotoColorLabelPresentation.name(for: "red")))
         #expect(metadata.value.contains(Copy.a11yPhotoKeyboardFocused))
         #expect(metadata.value.contains(Copy.a11yPhotoUnavailable))
         #expect(metadata.help.contains("4032 × 3024"))
         #expect(metadata.help.contains(Copy.a11yPhotoUnavailable))
         #expect(metadata.help.contains(Copy.a11yThumbnailCellHint))
+    }
+
+    @Test func audioAndVideoDoNotAnnounceImageDimensions() {
+        for kind in [LibraryMediaKind.audio, .video] {
+            let metadata = NativePhotoCellAccessibilityMetadata(
+                filename: "media", width: 0, height: 0, rating: 0,
+                colorLabel: nil, isSelected: false, isKeyboardFocused: false,
+                isUnavailable: false, mediaKind: kind
+            )
+            #expect(!metadata.help.contains("0 × 0"))
+            #expect(metadata.help.contains(String(localized: "mediaOpenExternalHint", defaultValue: "按下在默认应用中打开")))
+        }
+    }
+
+    @Test func metadataReportsNoColorLabelAfterClearing() {
+        let metadata = NativePhotoCellAccessibilityMetadata(
+            filename: "photo.jpg", width: 100, height: 100, rating: 0,
+            colorLabel: nil, isSelected: false, isKeyboardFocused: false, isUnavailable: false
+        )
+        #expect(metadata.value.contains(PhotoColorLabelPresentation.name(for: nil)))
     }
 
     @Test func collectionItemUpdatesSelectionAndPerformsAccessibilityPress() {
@@ -45,7 +65,6 @@ struct NativePhotoCellAccessibilityTests {
             configuration: .init(
                 cornerRadius: 8,
                 showFilename: true,
-                showRatingBadge: true,
                 thumbnailCacheQuality: .defaultValue,
                 thumbnailRefreshToken: 0,
                 isUnavailable: false,

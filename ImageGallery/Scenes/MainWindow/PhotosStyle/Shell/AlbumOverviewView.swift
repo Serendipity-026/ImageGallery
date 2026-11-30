@@ -24,6 +24,7 @@ struct AlbumOverviewView: View {
     @State private var isFolderManagerPresented = false
     @State private var searchText = ""
     @State private var isSearchFocused = false
+    @State private var isSearchExpanded = false
 
     private var sortMode: AlbumSortMode {
         AlbumSortMode(rawValue: settings.albumSortMode) ?? .manual
@@ -289,30 +290,28 @@ struct AlbumOverviewView: View {
         settings.albumFolderStateData = state.encodedData()
     }
 
-    /// The overview adopts the Library's toolbar language exactly: one search
-    /// field followed by one semantic icon cluster. Text-labeled pickers and a
-    /// prominent capsule button made this page look like a different app and
-    /// pushed the search field aside whenever a label grew with localization.
+    /// Keep collection actions together and place search at the trailing edge.
     @ToolbarContentBuilder
     private var overviewToolbar: some ToolbarContent {
         let prompt = Copy.albumOverviewSearch
-        ToolbarItem(id: "workspace.albumSearch", placement: .primaryAction) {
-            ToolbarSearchField(
-                text: $searchText,
-                isFocused: $isSearchFocused,
-                onSubmit: {},
-                prompt: prompt,
-                identifier: "albumOverviewSearch",
-                accessibilityLabel: prompt,
-                accessibilityHelp: prompt
-            )
-        }
         PhotosToolbarGroupItem(id: "workspace.albumActions") {
             PhotosToolbarCluster {
                 sortMenu
                 createAlbumButton
                 managementMenu
             }
+        }
+        PhotosToolbarGroupItem(id: "workspace.albumSearch") {
+            ExpandableToolbarSearch(
+                text: $searchText,
+                isFocused: $isSearchFocused,
+                isExpanded: $isSearchExpanded,
+                onSubmit: {},
+                prompt: prompt,
+                identifier: "albumOverviewSearch",
+                accessibilityLabel: prompt,
+                accessibilityHelp: prompt
+            )
         }
     }
 
@@ -587,7 +586,7 @@ private struct AlbumCoverImage: View {
                     .scaledToFill()
             } else {
                 Color(nsColor: .controlBackgroundColor)
-                Image(systemName: "photo.on.rectangle.angled")
+                Image(systemName: coverSymbol)
                     .font(Typography.sectionIcon)
                     .foregroundStyle(.tertiary)
             }
@@ -600,6 +599,20 @@ private struct AlbumCoverImage: View {
                 return
             }
             let source = AlbumCoverImageSource(photo: photo)
+            let kind = LibraryMediaKind.candidate(for: photo.fileURL)
+            if kind == .video {
+                renderedSource = source
+                image = nil
+                let frame = await VideoThumbnailGenerator.image(at: photo.fileURL, maxPixelSize: Self.coverPixelSize)
+                guard !Task.isCancelled, renderedSource == source else { return }
+                image = frame
+                return
+            }
+            if kind != .image {
+                renderedSource = source
+                image = nil
+                return
+            }
             // A card may retain its view state while its cover changes. Show
             // only a rendition that belongs to the incoming cover, never the
             // prior album's image while the next decode is still in flight.
@@ -614,6 +627,16 @@ private struct AlbumCoverImage: View {
             image = loaded
         }
         .accessibilityHidden(true)
+    }
+
+    private var coverSymbol: String {
+        guard let photo else { return "photo.on.rectangle.angled" }
+        switch LibraryMediaKind.candidate(for: photo.fileURL) {
+        case .video: return "film"
+        case .audio: return "waveform"
+        case .document: return "doc.text"
+        default: return "photo.on.rectangle.angled"
+        }
     }
 
     private var displayedImage: NSImage? {

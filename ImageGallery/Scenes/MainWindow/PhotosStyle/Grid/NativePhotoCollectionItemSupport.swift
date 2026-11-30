@@ -1,5 +1,36 @@
 import AppKit
 
+@MainActor
+enum PhotoColorLabelPresentation {
+    static let colors: [(String, String, NSColor)] = [
+        ("red", String(localized: "colorLabelRed", defaultValue: "红色"), .systemRed),
+        ("orange", String(localized: "colorLabelOrange", defaultValue: "橙色"), .systemOrange),
+        ("yellow", String(localized: "colorLabelYellow", defaultValue: "黄色"), .systemYellow),
+        ("green", String(localized: "colorLabelGreen", defaultValue: "绿色"), .systemGreen),
+        ("blue", String(localized: "colorLabelBlue", defaultValue: "蓝色"), .systemBlue),
+        ("pink", String(localized: "colorLabelPink", defaultValue: "粉红色"), .systemPink),
+        ("purple", String(localized: "colorLabelPurple", defaultValue: "紫色"), .systemPurple)
+    ]
+
+    static func name(for value: String?) -> String {
+        colors.first(where: { $0.0 == value })?.1
+            ?? String(localized: "colorLabelNone", defaultValue: "无色标")
+    }
+
+    static func swatch(for value: String?) -> NSImage {
+        let color = colors.first(where: { $0.0 == value })?.2 ?? .white
+        let image = NSImage(size: NSSize(width: 12, height: 12))
+        image.lockFocus()
+        color.setFill()
+        NSRect(x: 1, y: 1, width: 10, height: 10).fill()
+        NSColor.separatorColor.setStroke()
+        NSBezierPath(rect: NSRect(x: 1.5, y: 1.5, width: 9, height: 9)).stroke()
+        image.unlockFocus()
+        image.isTemplate = false
+        return image
+    }
+}
+
 /// Value snapshot for the parts of a photo collection item that are actually
 /// rendered. `Photo` is a mutable SwiftData reference, so comparing the model
 /// instance itself cannot tell an AppKit cell whether its pixels changed.
@@ -17,10 +48,9 @@ struct NativePhotoCellRenderedState: Equatable {
     let width: Int
     let height: Int
     let rating: Int
-    let isFavorite: Bool
+    let colorLabel: String?
     let cornerRadius: CGFloat
     let showFilename: Bool
-    let showRatingBadge: Bool
     let isUnavailable: Bool
     /// Display preferences are part of the rendered contract. The grid may
     /// keep the same photos and thumbnail requests while macOS changes
@@ -34,10 +64,9 @@ struct NativePhotoCellRenderedState: Equatable {
         width = photo.width
         height = photo.height
         rating = photo.rating
-        isFavorite = photo.isFavorite
+        colorLabel = photo.colorLabel
         cornerRadius = configuration.cornerRadius
         showFilename = configuration.showFilename
-        showRatingBadge = configuration.showRatingBadge
         isUnavailable = configuration.isUnavailable
         prefersIncreasedContrast = increaseContrastOverride
         thumbnailRequestIdentity = ThumbnailRequestIdentity(
@@ -49,6 +78,7 @@ struct NativePhotoCellRenderedState: Equatable {
     }
 }
 
+@MainActor
 struct NativePhotoCellAccessibilityMetadata: Equatable {
     let label: String
     let value: String
@@ -60,27 +90,40 @@ struct NativePhotoCellAccessibilityMetadata: Equatable {
         width: Int,
         height: Int,
         rating: Int,
-        isFavorite: Bool,
+        colorLabel: String?,
         isSelected: Bool,
         isKeyboardFocused: Bool,
-        isUnavailable: Bool
+        isUnavailable: Bool,
+        mediaKind: LibraryMediaKind? = nil
     ) {
         label = filename
         self.isSelected = isSelected
         var valueParts = [
             isSelected ? Copy.accessibilitySelected : Copy.accessibilityUnselected,
-            isFavorite ? Copy.a11yPhotoFavorite : Copy.a11yPhotoNotFavorite,
             rating > 0 ? Copy.ratingStars(rating) : Copy.detailNoRating,
+            colorLabel == nil
+                ? PhotoColorLabelPresentation.name(for: nil)
+                : "\(String(localized: "colorLabel", defaultValue: "色标")): \(PhotoColorLabelPresentation.name(for: colorLabel))",
         ]
         if isKeyboardFocused { valueParts.append(Copy.a11yPhotoKeyboardFocused) }
         if isUnavailable { valueParts.append(Copy.a11yPhotoUnavailable) }
         value = valueParts.joined(separator: "，")
 
-        var details = ["\(width) × \(height)"]
+        var details: [String]
+        switch mediaKind {
+        case .video: details = [String(localized: "mediaKindVideo", defaultValue: "视频")]
+        case .audio: details = [String(localized: "mediaKindAudio", defaultValue: "音频")]
+        case .document: details = [LibraryMediaKind.document.sidebarTitle]
+        default: details = ["\(width) × \(height)"]
+        }
         if isUnavailable {
             details.append(Copy.a11yPhotoUnavailable)
         }
-        details.append(Copy.a11yThumbnailCellHint)
+        if mediaKind == .video || mediaKind == .audio || mediaKind == .document {
+            details.append(String(localized: "mediaOpenExternalHint", defaultValue: "按下在默认应用中打开"))
+        } else {
+            details.append(Copy.a11yThumbnailCellHint)
+        }
         help = details.joined(separator: "，")
     }
 }

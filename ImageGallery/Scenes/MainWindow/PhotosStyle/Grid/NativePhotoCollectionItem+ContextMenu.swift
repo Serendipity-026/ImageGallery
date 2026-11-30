@@ -9,23 +9,21 @@ extension NativePhotoCollectionItem {
         let menu = NSMenu()
         menu.addItem(menuItem(Copy.contextMenuOpen, symbol: "arrow.up.forward.app", action: #selector(openPhoto(_:))))
 
-        let isSelectionFavorited = actions.isSelectionFavorited()
-        let favoriteTitle = isSelectionFavorited ? Copy.contextMenuUnfavorite : Copy.contextMenuFavorite
-        menu.addItem(menuItem(
-            favoriteTitle,
-            symbol: NativePhotoContextMenuFavoritePresentation.symbolName(isFavorite: isSelectionFavorited),
-            action: #selector(toggleFavorite(_:))
-        ))
+        menu.addItem(menuItem(Copy.renamePhotoTitle, symbol: "pencil", action: #selector(renamePhoto(_:))))
         menu.addItem(ratingMenuItem(selectedRating: actions.commonSelectionRating()))
+        menu.addItem(colorLabelMenuItem(selection: actions.commonSelectionColorLabel()))
         menu.addItem(.separator())
 
-        menu.addItem(rotateMenuItem())
+        let kind = LibraryMediaKind.candidate(for: photo.fileURL)
+        if kind == .image {
+            menu.addItem(rotateMenuItem())
+        }
         menu.addItem(menuItem(Copy.contextMenuShare, symbol: "square.and.arrow.up", action: #selector(sharePhoto(_:))))
         menu.addItem(albumMenuItem(albums: actions.albums))
         menu.addItem(tagMenuItem(tags: actions.tags))
         if actions.canSetSelectionAsAlbumCover() {
             menu.addItem(menuItem(
-                String(localized: "albumSetCustomCover", defaultValue: "设为相簿封面"),
+                String(localized: "albumSetCustomCover", defaultValue: "设为项目封面"),
                 symbol: "photo.on.rectangle.angled",
                 action: #selector(setAsAlbumCover(_:))
             ))
@@ -33,7 +31,9 @@ extension NativePhotoCollectionItem {
         menu.addItem(.separator())
 
         menu.addItem(menuItem(Copy.adjustCaptureDate, symbol: "calendar.badge.clock", action: #selector(adjustCaptureDate(_:))))
-        menu.addItem(menuItem(Copy.contextMenuShowInfo, symbol: "info.circle", action: #selector(showInfo(_:))))
+        if kind == .image {
+            menu.addItem(menuItem(Copy.contextMenuShowInfo, symbol: "info.circle", action: #selector(showInfo(_:))))
+        }
         menu.addItem(menuItem(Copy.revealInFinder, symbol: "folder", action: #selector(revealInFinder(_:))))
         if configuration.isUnavailable {
             menu.addItem(menuItem(Copy.relinkOriginalPhoto, symbol: "arrow.triangle.2.circlepath", action: #selector(relinkPhoto(_:))))
@@ -72,6 +72,29 @@ extension NativePhotoCollectionItem {
         submenu.addItem(menuItem(Copy.contextMenuRotateRight, symbol: "rotate.right", action: #selector(rotateRight(_:))))
         parent.submenu = submenu
         return parent
+    }
+
+    private func colorLabelMenuItem(selection: PhotoSelectionColorLabel) -> NSMenuItem {
+        let title = String(localized: "colorLabel", defaultValue: "色标")
+        let parent = menuItem(title, symbol: "square.fill", action: #selector(ignoreMenuAction(_:)))
+        let submenu = NSMenu(title: title)
+        let options: [(String?, String, NSColor)] = [(nil, PhotoColorLabelPresentation.name(for: nil), .white)]
+            + PhotoColorLabelPresentation.colors.map { ($0.0, $0.1, $0.2) }
+        for (value, name, color) in options {
+            let item = NSMenuItem(title: name, action: #selector(setContextColorLabel(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = value
+            item.state = selection == .shared(value) ? .on : .off
+            item.attributedTitle = colorMenuTitle(name, color: color)
+            submenu.addItem(item)
+        }
+        parent.submenu = submenu
+        return parent
+    }
+
+    @objc private func setContextColorLabel(_ sender: NSMenuItem) {
+        let value = sender.representedObject as? String
+        configuration?.contextMenuActions.setSelectionColorLabel(sender.state == .on ? nil : value)
     }
 
     private func albumMenuItem(albums: [NativePhotoContextMenuAlbum]) -> NSMenuItem {
@@ -115,8 +138,9 @@ extension NativePhotoCollectionItem {
         configuration?.onOpen(photo)
     }
 
-    @objc private func toggleFavorite(_ sender: Any?) {
-        configuration?.contextMenuActions.favoriteSelection()
+    @objc private func renamePhoto(_ sender: Any?) {
+        guard let photo else { return }
+        configuration?.contextMenuActions.renamePhoto(photo)
     }
 
     @objc private func setRating(_ sender: NSMenuItem) {
@@ -172,11 +196,5 @@ extension NativePhotoCollectionItem {
 
     @objc private func deletePhoto(_ sender: Any?) {
         configuration?.contextMenuActions.deleteSelection()
-    }
-}
-
-nonisolated enum NativePhotoContextMenuFavoritePresentation {
-    static func symbolName(isFavorite: Bool) -> String {
-        isFavorite ? "heart.fill" : "heart"
     }
 }

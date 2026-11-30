@@ -18,12 +18,7 @@ extension Copy {
     static let deleteFolder = String(localized: "deleteFolder", defaultValue: "删除文件夹")
     /// 通用 action label
     static let contextMenuOpen = String(localized: "contextMenuOpen", defaultValue: "打开")
-    static let contextMenuFavorite = String(localized: "contextMenuFavorite", defaultValue: "收藏")
-    static let contextMenuUnfavorite = String(localized: "contextMenuUnfavorite", defaultValue: "取消收藏")
-    static func favoriteActionTitle(isFavorite: Bool) -> String {
-        isFavorite ? contextMenuUnfavorite : contextMenuFavorite
-    }
-    static let addToAlbum = String(localized: "addToAlbum", defaultValue: "加入相簿")
+    static let addToAlbum = String(localized: "addToAlbum", defaultValue: "加入项目")
     static let contextMenuShowInfo = String(localized: "contextMenuShowInfo", defaultValue: "显示信息")
     static let copyAction = String(localized: "copyAction", defaultValue: "复制")
     static let copyFilename = String(localized: "copyFilename", defaultValue: "复制文件名")

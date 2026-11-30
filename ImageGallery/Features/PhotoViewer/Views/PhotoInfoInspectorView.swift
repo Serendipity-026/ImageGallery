@@ -15,7 +15,7 @@
 //   - 可编辑信息: note
 //   - 基础信息: filename / capture date / dimensions / fileSize
 //   - 文件位置: fileURL.path / parent folder name (如果有)
-//   - 整理: tags / albums / rating / favorite are directly actionable
+//   - 整理: tags / albums / rating are directly actionable
 //
 
 import AppKit
@@ -32,8 +32,9 @@ struct PhotoInfoInspectorView: View {
     var tags: [Tag] = []
     var showsHeader: Bool = true
     @Binding var isEditingText: Bool
-    var onFavorite: (Photo) -> Void = { _ in }
+    var onRename: (Photo) -> Void = { _ in }
     var onSetRating: (Photo, Int) -> Void = { _, _ in }
+    var onSetColorLabel: (Photo, String?) -> Void = { _, _ in }
     let onUpdateNote: (Photo, String) -> Bool
     var onUpdateCaptureDate: (Photo, Date) -> Bool = { _, _ in false }
     var onSetTagMembership: (Photo, Tag, Bool) -> Void = { _, _, _ in }
@@ -109,9 +110,19 @@ struct PhotoInfoInspectorView: View {
                     }
 
                     inspectorSection(title: Copy.inspectorSectionBasic) {
-                        inspectorRow(label: Copy.inspectorLabelFilename,
-                                     value: photo?.filename ?? "—",
-                                     maximumLines: 2)
+                        if let photo {
+                            inspectorControlRow(label: Copy.inspectorLabelFilename) {
+                                Button { onRename(photo) } label: {
+                                    Text(photo.filename).lineLimit(2).truncationMode(.middle)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .buttonStyle(.plain)
+                                .help(Copy.renamePhotoTitle)
+                                .accessibilityIdentifier("photoInfoRename")
+                            }
+                        } else {
+                            inspectorRow(label: Copy.inspectorLabelFilename, value: "—")
+                        }
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelTakenAt) {
                                 DatePicker(
@@ -141,6 +152,8 @@ struct PhotoInfoInspectorView: View {
                         }
                         inspectorRow(label: Copy.inspectorLabelDimensions,
                                      value: photo.map { Copy.imageDimensions(width: $0.width, height: $0.height) } ?? "—")
+                        inspectorRow(label: String(localized: "inspectorAspectRatio", defaultValue: "比例"),
+                                     value: photo.map { PhotoInfoInspectorLocation.aspectRatio(width: $0.width, height: $0.height) } ?? "—")
                         inspectorRow(label: Copy.inspectorLabelFileSize,
                                      value: photo.map { ByteCountFormatter.string(fromByteCount: $0.fileSize, countStyle: .file) } ?? "—")
                     }
@@ -152,11 +165,16 @@ struct PhotoInfoInspectorView: View {
                             tagMenu(for: photo)
                             albumMenu(for: photo)
                             ratingMenu(for: photo)
-                            favoriteControl(for: photo)
+                            inspectorControlRow(label: String(localized: "colorLabel", defaultValue: "色标")) {
+                                InspectorColorLabelMenu(selection: .shared(photo.colorLabel), identifier: "photoInfoColorLabel") { value in
+                                    onSetColorLabel(photo, value)
+                                }
+                            }
                         } else {
                             inspectorRow(label: Copy.inspectorLabelTags, value: Copy.inspectorNoTags)
                             inspectorRow(label: Copy.addToAlbum, value: Copy.batchInfoNoneValue)
                             inspectorRow(label: Copy.inspectorLabelRating, value: Copy.detailNoRating)
+                            inspectorRow(label: String(localized: "colorLabel", defaultValue: "色标"), value: PhotoColorLabelPresentation.name(for: nil))
                         }
                     }
 
@@ -167,18 +185,27 @@ struct PhotoInfoInspectorView: View {
                         inspectorRow(label: Copy.inspectorLabelPath,
                                      value: photo?.fileURL.path ?? "—",
                                      maximumLines: 2)
-                        if let photo,
-                           let folderName = PhotoInfoInspectorLocation.folderName(for: photo.fileURL) {
-                            inspectorRow(label: Copy.inspectorLabelFolder, value: folderName)
-                        }
                         if let photo {
-                            Button {
-                                NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
-                            } label: {
-                                Label(Copy.revealInFinder, systemImage: IconNames.folder)
+                            inspectorControlRow(label: Copy.inspectorLabelFolder) {
+                                Button(Copy.revealInFinder) {
+                                    NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                                }
+                                .buttonStyle(.link)
+                                .accessibilityIdentifier("photoInfoRevealInFinder")
                             }
-                            .controlSize(.small)
-                            .accessibilityIdentifier("photoInfoRevealInFinder")
+                        }
+
+                    }
+
+                    if let photo, [photo.sourcePageURL, photo.sourceImageURL].compactMap({ $0 }).contains(where: WebImageImportRequest.isSupportedRemoteURL) {
+                        Divider()
+                        inspectorSection(title: String(localized: "webSourceSection", defaultValue: "网页来源")) {
+                            if let source = photo.sourcePageURL, WebImageImportRequest.isSupportedRemoteURL(source) {
+                                webSourceRow(label: String(localized: "webSourcePage", defaultValue: "来源网页"), url: source, identifier: "photoInfoWebSource")
+                            }
+                            if let source = photo.sourceImageURL, WebImageImportRequest.isSupportedRemoteURL(source) {
+                                webSourceRow(label: String(localized: "webSourceImage", defaultValue: "图片地址"), url: source, identifier: "photoInfoWebImageSource")
+                            }
                         }
                     }
 
@@ -266,6 +293,23 @@ struct PhotoInfoInspectorView: View {
                 .font(PhotoInfoInspectorTypography.sectionTitle)
                 .foregroundStyle(.secondary)
             content()
+        }
+    }
+
+    private func webSourceRow(label: String, url: URL, identifier: String) -> some View {
+        inspectorControlRow(label: label) {
+            HStack {
+                Link(url.host ?? url.absoluteString, destination: url)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(url.absoluteString)
+                    .accessibilityIdentifier(identifier)
+                Spacer(minLength: 0)
+                Button(Copy.copyAction) { copyToPasteboard(url.absoluteString) }
+                    .controlSize(.small)
+                    .accessibilityLabel("\(Copy.copyAction) \(label)")
+                    .accessibilityIdentifier(identifier + "Copy")
+            }
         }
     }
 
@@ -367,10 +411,11 @@ struct PhotoInfoInspectorView: View {
                     Button {
                         onSetRating(photo, rating)
                     } label: {
-                        Label(
-                            rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating),
-                            systemImage: photo.rating == rating ? "checkmark" : ""
-                        )
+                        if photo.rating == rating {
+                            Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: "checkmark")
+                        } else {
+                            Text(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating))
+                        }
                     }
                 }
             } label: {
@@ -380,25 +425,6 @@ struct PhotoInfoInspectorView: View {
             }
             .menuStyle(.borderlessButton)
             .accessibilityIdentifier("photoInfoRating")
-        }
-    }
-
-    private func favoriteControl(for photo: Photo) -> some View {
-        inspectorControlRow(label: Copy.inspectorLabelFavorite) {
-            Button {
-                onFavorite(photo)
-            } label: {
-                Label(
-                    Copy.favoriteActionTitle(isFavorite: photo.isFavoriteComputed),
-                    systemImage: photo.isFavoriteComputed ? "heart.fill" : IconNames.heart
-                )
-                .font(PhotoInfoInspectorTypography.fieldValue)
-                .foregroundStyle(photo.isFavoriteComputed ? Color.accentColor : Color.primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .help(Copy.favoriteActionTitle(isFavorite: photo.isFavoriteComputed))
-            .accessibilityIdentifier("photoInfoFavorite")
         }
     }
 
@@ -425,10 +451,83 @@ struct PhotoInfoInspectorView: View {
     }
 }
 
+struct InspectorColorLabelMenu: View {
+    let selection: PhotoSelectionColorLabel
+    let identifier: String
+    let onSet: (String?) -> Void
+
+    var body: some View {
+        Menu {
+            PhotoColorLabelMenuOptions(selection: selection, onSet: onSet)
+        } label: {
+            if case let .shared(value) = selection {
+                Label {
+                    Text(summary)
+                } icon: {
+                    Image(nsImage: PhotoColorLabelPresentation.swatch(for: value))
+                        .renderingMode(.original)
+                }
+                .font(PhotoInfoInspectorTypography.fieldValue)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(summary)
+                    .font(PhotoInfoInspectorTypography.fieldValue)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .menuStyle(.borderlessButton)
+        .accessibilityLabel(String(localized: "colorLabel", defaultValue: "色标"))
+        .accessibilityValue(summary)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var summary: String {
+        switch selection {
+        case .mixed: Copy.batchInfoMixedValue
+        case let .shared(value): PhotoColorLabelPresentation.name(for: value)
+        }
+    }
+
+}
+
+struct PhotoColorLabelMenuOptions: View {
+    let selection: PhotoSelectionColorLabel
+    let onSet: (String?) -> Void
+
+    var body: some View {
+        option(nil)
+        ForEach(PhotoColorLabelPresentation.colors, id: \.0) { value, _, _ in
+            option(value)
+        }
+    }
+
+    private func option(_ value: String?) -> some View {
+        Toggle(isOn: Binding(
+            get: { selection == .shared(value) },
+            set: { _ in onSet(selection.selecting(value)) }
+        )) {
+            Label {
+                Text(PhotoColorLabelPresentation.name(for: value))
+            } icon: {
+                Image(nsImage: PhotoColorLabelPresentation.swatch(for: value))
+                    .renderingMode(.original)
+            }
+        }
+    }
+}
+
 /// File location belongs to the image on disk. Album membership is displayed
 /// separately in the organization section and must not be presented as a
 /// physical folder.
 nonisolated enum PhotoInfoInspectorLocation {
+    static func aspectRatio(width: Int, height: Int) -> String {
+        guard width > 0, height > 0 else { return "—" }
+        var a = width
+        var b = height
+        while b != 0 { (a, b) = (b, a % b) }
+        return "\(width / a):\(height / a)"
+    }
+
     static func folderName(for fileURL: URL) -> String? {
         let folderName = fileURL.deletingLastPathComponent().lastPathComponent
         return folderName.isEmpty ? nil : folderName

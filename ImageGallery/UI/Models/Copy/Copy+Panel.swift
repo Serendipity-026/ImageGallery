@@ -51,7 +51,6 @@ extension Copy {
     static let inspectorLabelFolder = String(localized: "inspectorLabelFolder", defaultValue: "文件夹")
     static let inspectorLabelTags = String(localized: "inspectorLabelTags", defaultValue: "标签")
     static let inspectorLabelRating = String(localized: "inspectorLabelRating", defaultValue: "评分")
-    static let inspectorLabelFavorite = String(localized: "inspectorLabelFavorite", defaultValue: "收藏")
     static let inspectorLabelOrientation = String(localized: "inspectorLabelOrientation", defaultValue: "方向")
     static let inspectorSectionEXIF = String(localized: "inspectorSectionEXIF", defaultValue: "EXIF")
     static let inspectorLabelCamera = String(localized: "inspectorLabelCamera", defaultValue: "相机")

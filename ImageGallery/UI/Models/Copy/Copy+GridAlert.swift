@@ -8,7 +8,7 @@
 import Foundation
 
 extension Copy {
-    static let gridViewTitleAll = String(localized: "gridViewTitleAll", defaultValue: "全部照片")
+    static let gridViewTitleAll = String(localized: "gridViewTitleAll", defaultValue: "全部素材")
     // status: "X 张 · Y" (%lld + %@) + " · 已筛选 (X)" suffix
     static func statusCountAndSize(_ count: Int, size: String) -> String {
         String.localizedStringWithFormat(String(localized: "statusCountAndSize", defaultValue: "%lld 张 · %@"), count, size)

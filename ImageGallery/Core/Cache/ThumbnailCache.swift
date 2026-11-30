@@ -101,6 +101,19 @@ nonisolated final class ThumbnailCache: @unchecked Sendable {
         return nil
     }
 
+    /// Reuse a rendition that meets the requested resolution, preferring the
+    /// smallest sufficient one to avoid another viewer-sized decode.
+    func sufficientPreview(url: URL, targetPixelSize: CGFloat) -> NSImage? {
+        let target = Int(targetPixelSize.rounded(.up))
+        let sizes = sizeIndexLock.withLock { $0[url] ?? [] }
+        for size in sizes.filter({ $0 >= target }).sorted() {
+            if let image = cache.object(forKey: makeKey(url: url, maxPixelSize: CGFloat(size))) {
+                return image
+            }
+        }
+        return nil
+    }
+
     /// 存储图片到缓存
     /// caller 可传实际 cgImage cost；未传时 fallback 到 maxPixelSize² 估算。
     /// 同步记录 size 到索引，invalidate(url:) 按索引清。

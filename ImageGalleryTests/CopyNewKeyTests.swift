@@ -45,20 +45,4 @@ extension CopyNewKeyTests {
         #expect(msg.contains("照片") || msg.contains("photo"))
     }
 
-    @Test func favoriteToolbarHelpDoesNotConflateFavoriteWithRating() {
-        let help = Copy.toolbarFavoriteHelp
-        #expect(!help.localizedCaseInsensitiveContains("rating"))
-        #expect(!help.contains("评分"))
-        #expect(!help.contains("評分"))
-    }
-
-    @Test func favoriteActionTitleDescribesTheNextAction() {
-        #expect(Copy.favoriteActionTitle(isFavorite: false) == Copy.contextMenuFavorite)
-        #expect(Copy.favoriteActionTitle(isFavorite: true) == Copy.contextMenuUnfavorite)
-    }
-
-    @Test func favoritePresentationShowsTheCurrentFavoriteState() {
-        #expect(LibrarySelectionFavoritePresentation.iconName(isFavorite: false) == "heart")
-        #expect(LibrarySelectionFavoritePresentation.iconName(isFavorite: true) == "heart.fill")
-    }
 }

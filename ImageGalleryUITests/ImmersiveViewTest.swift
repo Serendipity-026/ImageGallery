@@ -79,8 +79,7 @@ final class ImmersiveViewTest: BaseUITestCase {
                        "Viewer should not duplicate the window's date and position in a principal item")
         XCTAssertTrue(app.buttons["viewerToolbarShare"].waitForExistence(timeout: 3),
                       "Viewer toolbar should expose Share as a primary action")
-        XCTAssertTrue(app.buttons["viewerToolbarFavorite"].waitForExistence(timeout: 3),
-                      "Viewer toolbar should expose Favorite as a primary action")
+        XCTAssertFalse(app.buttons["viewerToolbarFavorite"].exists)
         // Rotation is an edit command, so it lives inside the Viewer's More
         // menu instead of holding a permanent toolbar slot.
         let viewerMore = app.menuButtons["viewerToolbarMore"]
@@ -377,7 +376,7 @@ final class ImmersiveViewTest: BaseUITestCase {
                           "Viewer should be ready for round trip \(transition)")
             app.buttons["viewerToolbarBack"].click()
 
-            XCTAssertTrue(app.searchFields["libraryToolbarSearch"].waitForExistence(timeout: 3),
+            XCTAssertTrue(app.descendants(matching: .any)["libraryToolbarViewMode"].waitForExistence(timeout: 3),
                           "Library toolbar should return on round trip \(transition)")
             assertLibraryToolbarSemantics()
 
@@ -394,7 +393,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     private func assertLibraryToolbarSemantics() {
         XCTAssertEqual(app.buttons["libraryToolbarZoomOut"].label, "缩小缩略图")
         XCTAssertEqual(app.buttons["libraryToolbarZoomIn"].label, "放大缩略图")
-        XCTAssertEqual(app.buttons["libraryToolbarFavorite"].label, "收藏")
+        XCTAssertFalse(app.buttons["libraryToolbarFavorite"].exists)
         XCTAssertEqual(app.buttons["libraryToolbarDelete"].label, "移到最近删除")
         XCTAssertTrue(
             app.descendants(matching: .any)["libraryToolbarSelectionActions"].exists,

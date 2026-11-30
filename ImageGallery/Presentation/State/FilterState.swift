@@ -4,7 +4,7 @@
 //
 //  工具栏筛选按钮的 5 维筛选配置
 //  - folders / tags / shapes（多选 Set）
-//  - minRating（单值 0-5；0 = 无筛选，1-5 = ≥N 星）与 favoritesOnly
+//  - minRating（单值 0-5；0 = 无筛选，1-5 = ≥N 星）
 //
 //  筛选语义：
 //  - 维度内 OR（如 folder=[A,B] → A 或 B）
@@ -24,34 +24,30 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
     var shapes: Set<PhotoShape> = []
     /// 0 = 无评分筛选；1-5 = ≥N 星
     var minRating: Int = 0
-    /// 仅显示收藏；与评分完全独立。
-    var favoritesOnly: Bool = false
 
     init(
         folders: Set<UUID> = [],
         tags: Set<UUID> = [],
         shapes: Set<PhotoShape> = [],
-        minRating: Int = 0,
-        favoritesOnly: Bool = false
+        minRating: Int = 0
     ) {
         self.folders = folders
         self.tags = tags
         self.shapes = shapes
         self.minRating = minRating
-        self.favoritesOnly = favoritesOnly
     }
 
     static let empty = FilterState()
 
     /// 任一维度非空
     var isActive: Bool {
-        !folders.isEmpty || !tags.isEmpty || !shapes.isEmpty || minRating > 0 || favoritesOnly
+        !folders.isEmpty || !tags.isEmpty || !shapes.isEmpty || minRating > 0
     }
 
     /// chip 数 = 工具栏角标数
     /// rating 是单值所以 +0 或 +1
     var activeCount: Int {
-        folders.count + tags.count + shapes.count + (minRating > 0 ? 1 : 0) + (favoritesOnly ? 1 : 0)
+        folders.count + tags.count + shapes.count + (minRating > 0 ? 1 : 0)
     }
 
     /// 单 chip 维度枚举（用于 FilterPanelView 当前筛选区逐个移除）
@@ -60,7 +56,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         case tag(UUID)
         case shape(PhotoShape)
         case rating  // 单值；× 直接清 0
-        case favorite
     }
 
     /// 反向删除单 chip
@@ -70,7 +65,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         case .tag(let id): tags.remove(id)
         case .shape(let s): shapes.remove(s)
         case .rating: minRating = 0
-        case .favorite: favoritesOnly = false
         // 未来 Dimension 加新 case 时保持 no-op 兜底。
         @unknown default: break
         }
@@ -82,7 +76,7 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case folders, tags, shapes, minRating, favoritesOnly
+        case folders, tags, shapes, minRating
     }
 
     init(from decoder: Decoder) throws {
@@ -91,7 +85,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         tags = try values.decodeIfPresent(Set<UUID>.self, forKey: .tags) ?? []
         shapes = try values.decodeIfPresent(Set<PhotoShape>.self, forKey: .shapes) ?? []
         minRating = try values.decodeIfPresent(Int.self, forKey: .minRating) ?? 0
-        favoritesOnly = try values.decodeIfPresent(Bool.self, forKey: .favoritesOnly) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -100,6 +93,5 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         try values.encode(tags, forKey: .tags)
         try values.encode(shapes, forKey: .shapes)
         try values.encode(minRating, forKey: .minRating)
-        try values.encode(favoritesOnly, forKey: .favoritesOnly)
     }
 }

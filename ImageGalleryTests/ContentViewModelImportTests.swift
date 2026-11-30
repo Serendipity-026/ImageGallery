@@ -17,6 +17,22 @@ import SwiftData
 @Suite(.serialized)  // V5.55: 强制串行——避免 Swift Testing runner 跟 ModelContainer 并行创建冲突
 struct ContentViewModelImportTests {
 
+    @Test func importMessagesKeepRecentReportsAndUnreadState() {
+        let state = ImportSessionState()
+        var reports: [ImportReport] = []
+        for _ in 0..<51 {
+            let report = ImportReport(startedAt: .now, entries: [.init(filename: "test.jpg", outcome: .imported)])
+            reports.append(report)
+            state.lastReport = report
+        }
+        #expect(state.reports.count == 50)
+        #expect(state.reports.first?.id == reports.last?.id)
+        #expect(!state.unreadReportIDs.contains(reports[0].id))
+        #expect(state.unreadReportIDs.count == 50)
+        state.lastReport = nil
+        #expect(state.reports.count == 50)
+    }
+
     // V6.12.20: 共享 suite + cleanup pattern (避开 UserDefaults.standard 跨 test 污染)
     //   跟 ContentViewModelStateTests.isolatedModel 同源——共享 1 个 suite, 每个 test cleanup
     //   避免每次 UUID 新 suite 给 cfprefsd 压力 (memory: swift-testing-userdefaults-parallel-crash)
@@ -158,6 +174,161 @@ struct ContentViewModelImportTests {
 
         #expect(model.importVM.lastImportReport?.cancelledCount == 2)
         #expect(model.importVM.importProgress == nil)
+    }
+
+    @Test func webDownloadFailuresSurviveSkippingDuplicates() throws {
+        let model = Self.isolatedModel()
+        let duplicate = URL(fileURLWithPath: "/tmp/duplicate-web-image.jpg")
+        model.importVM.beginImportSession(for: [duplicate])
+        model.importVM.sessionState.isWebImport = true
+        let source = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/original.jpg")!))
+        let batch = WebImageImportBatch(requests: [source])
+        let queue = WebImportConfirmationQueue()
+        queue.enqueue(batch)
+        _ = queue.confirm()
+        queue.confirmationDismissed()
+        queue.enqueue(batch)
+        let observer = NotificationCenter.default.addObserver(forName: .webImageImportFinished, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { queue.importFinished() }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        model.importVM.sessionState.webSources[duplicate] = source
+        model.importVM.sessionState.downloadFailures = [.init(filename: "failed.jpg", outcome: .failed)]
+        model.importVM.pendingImportURLs = [duplicate]
+        model.importVM.importDuplicateCheck = .init(existing: [duplicate], newCount: 0, totalCount: 1)
+
+        model.importVM.confirmSkipDuplicates()
+
+        queue.presentNextIfPossible()
+        #expect(queue.current == batch)
+
+        #expect(model.importVM.lastImportReport?.failedCount == 1)
+        #expect(model.importVM.lastImportReport?.skippedCount == 1)
+        #expect(model.importVM.lastImportReport?.isWebImport == true)
+        #expect(model.importVM.lastImportReport?.entries.first { $0.outcome == .skipped }?.filename == "original.jpg")
+        #expect(model.importVM.sessionState.downloadFailures.isEmpty)
+    }
+
+    @Test func onlyFailedWebEntriesOfferRetry() throws {
+        let request = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/image.jpg")!))
+        let failed = ImportReport.Entry(filename: "image.jpg", outcome: .failed, retryRequest: request)
+        let imported = ImportReport.Entry(filename: "image.jpg", outcome: .imported, retryRequest: request)
+        #expect(failed.retryRequest == request)
+        #expect(imported.retryRequest == nil)
+    }
+
+    @Test func mixedWebBatchKeepsSuccessAndFailure() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("download.png")
+        // Keep the fixture in the test host: reading a Desktop source path can
+        // stall on macOS privacy authorization before the test even starts.
+        let png = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"))
+        try png.write(to: source)
+        let container = try ModelContainer(for: Schema(versionedSchema: ImageGalleryCurrentSchema.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let dependencies = ImportViewModel.Dependencies(context: .init(modelContext: { container.mainContext }, currentFolder: { nil }), feedback: .disconnected)
+        let model = ImportViewModel(settings: UserSettings(defaults: FakeUserDefaults()), photoStorage: PhotoStorage(rootDirectory: root.appendingPathComponent("library")), dependencies: dependencies)
+        let good = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/good.png")!, sourcePageURL: URL(string: "https://example.com/page")!))
+        let bad = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/bad.png")!))
+        model.webDownload = { request in
+            if request.imageURL == bad.imageURL { throw WebImageDownloadService.DownloadError.fileTooLarge }
+            return source
+        }
+        model.importWebImages([good, bad])
+        for _ in 0..<500 {
+            if model.currentImportTask == nil || model.importDuplicateCheck != nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        defer { model.stopForWindowTeardown() }
+        #expect(model.currentImportTask == nil, "Import did not complete")
+        let report = try #require(model.lastImportReport)
+        #expect(report.importedCount == 1)
+        #expect(report.failedCount == 1)
+        #expect(report.entries.first { $0.outcome == .failed }?.retryRequest == bad)
+        let photo = try #require(container.mainContext.fetch(FetchDescriptor<Photo>()).first)
+        #expect(photo.sourcePageURL == good.sourcePageURL)
+        #expect(photo.filename == "good.png")
+
+        // Collect the same bytes again: skipping the duplicate must not create
+        // another photo, and the report must retain the original web filename.
+        model.importWebImage(good)
+        for _ in 0..<500 {
+            if model.importDuplicateCheck != nil || model.currentImportTask == nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(model.importDuplicateCheck != nil)
+        model.confirmSkipDuplicates()
+        let duplicateReport = try #require(model.lastImportReport)
+        #expect(duplicateReport.skippedCount == 1)
+        #expect(duplicateReport.entries.first?.filename == "good.png")
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<Photo>()) == 1)
+    }
+
+    @Test func cancellingWebBatchRetainsEarlierDownloadFailure() async throws {
+        let model = ImportViewModel(settings: UserSettings(defaults: FakeUserDefaults()))
+        let failed = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/failed.png")!))
+        let pending = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/pending.png")!))
+        model.webDownload = { request in
+            if request.imageURL == failed.imageURL { throw WebImageDownloadService.DownloadError.fileTooLarge }
+            try await Task.sleep(for: .seconds(30))
+            throw CancellationError()
+        }
+        model.importWebImages([failed, pending])
+        for _ in 0..<500 {
+            if model.importProgress?.current == 2 { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(model.importProgress?.current == 2)
+        model.cancelImport()
+        for _ in 0..<500 {
+            if model.currentImportTask == nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        defer { model.stopForWindowTeardown() }
+        let report = try #require(model.lastImportReport)
+        #expect(report.failedCount == 1)
+        #expect(report.cancelledCount == 1)
+        #expect(report.entries.first { $0.outcome == .failed }?.retryRequest == failed)
+        #expect(report.entries.first { $0.outcome == .cancelled }?.filename == "pending.png")
+    }
+
+    @Test func failedWebBatchReleasesNextConfirmation() async throws {
+        let model = ImportViewModel(settings: UserSettings(defaults: FakeUserDefaults()))
+        let firstRequest = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/first.png")!))
+        let secondRequest = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/second.png")!))
+        let first = WebImageImportBatch(requests: [firstRequest])
+        let second = WebImageImportBatch(requests: [secondRequest])
+        let queue = WebImportConfirmationQueue()
+        queue.enqueue(first)
+        queue.enqueue(second)
+        _ = queue.confirm()
+        queue.confirmationDismissed()
+        let observer = NotificationCenter.default.addObserver(forName: .webImageImportFinished, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { queue.importFinished() }
+        }
+        defer { NotificationCenter.default.removeObserver(observer); model.stopForWindowTeardown() }
+        model.webDownload = { _ in throw WebImageDownloadService.DownloadError.fileTooLarge }
+        model.importWebImage(firstRequest)
+        for _ in 0..<500 {
+            if model.currentImportTask == nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(model.lastImportReport?.failedCount == 1)
+        #expect(model.lastImportReport?.entries.first?.retryRequest == firstRequest)
+        #expect(queue.current == second)
+    }
+
+    @Test func webDownloadFailuresSurviveCancellationAndDoNotLeakToNextSession() throws {
+        let model = Self.isolatedModel()
+        let url = URL(fileURLWithPath: "/tmp/web-image.jpg")
+        model.importVM.beginImportSession(for: [url])
+        model.importVM.sessionState.downloadFailures = [.init(filename: "failed.jpg", outcome: .failed)]
+        model.importVM.cancelDuplicateImport()
+        #expect(model.importVM.lastImportReport?.failedCount == 1)
+        #expect(model.importVM.lastImportReport?.cancelledCount == 1)
+        model.importVM.beginImportSession(for: [url])
+        #expect(model.importVM.sessionState.downloadFailures.isEmpty)
     }
 
     @Test func stoppingWindowLifecycleCancelsWindowOwnedImportSilently() throws {
@@ -319,6 +490,24 @@ struct ContentViewModelImportTests {
 
         #expect(model.importVM.dependencies.context.modelContext() === context)
         #expect(model.importVM.dependencies.context.currentFolder()?.id == folder.id)
+    }
+
+    @Test func importDestinationRemainsFixedAcrossDuplicateConfirmation() throws {
+        let container = try ModelContainer(for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let first = Folder(name: "First")
+        let second = Folder(name: "Second")
+        container.mainContext.insert(first)
+        container.mainContext.insert(second)
+        let model = Self.isolatedModel()
+        model.modelContext = container.mainContext
+        model.sidebarSelection = .folder(first.id)
+        model.importVM.beginImportSession(for: [URL(fileURLWithPath: "/tmp/photo.jpg")])
+        model.sidebarSelection = .folder(second.id)
+        model.importVM.beginImportSession(for: [URL(fileURLWithPath: "/tmp/photo.jpg")], preservingDownloadFailures: true)
+        #expect(model.importVM.sessionState.destinationFolder?.id == first.id)
+        model.importVM.clearImportSessionContext()
+        #expect(model.importVM.sessionState.destinationFolder == nil)
     }
 
     @Test func importVM_dependencyPresentsErrorsThroughContentBoundary() {

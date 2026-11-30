@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct PhotosSidebar: View {
     private enum DropTarget: Hashable {
@@ -27,6 +28,8 @@ struct PhotosSidebar: View {
     let smartFolders: [SmartFolder]
     let albumCount: (UUID) -> Int
     let onCreateAlbum: () -> Void
+    let onCreateChildAlbum: (Folder) -> Void
+    let onMoveAlbum: (Folder, UUID?) -> Void
     let onCreateTag: () -> Void
     let onRenameAlbum: (Folder) -> Void
     let onRenameTag: (Tag) -> Void
@@ -45,14 +48,25 @@ struct PhotosSidebar: View {
     var body: some View {
         List(selection: $selection) {
             Section(isExpanded: $isBrowseExpanded) {
-                row(Copy.sidebarAll, systemImage: "photo.fill", count: stats.inLibraryCount, tag: .all)
+                row(String(localized: "sidebarAllMedia", defaultValue: "全部素材"), systemImage: "square.stack.3d.up", count: stats.inLibraryCount, tag: .all)
                     .accessibilityIdentifier("sidebar-allPhotos")
-                row(Copy.sidebarFavorites, systemImage: "heart", count: stats.favoriteCount, tag: .favorites)
-                    .accessibilityIdentifier("sidebar-favorites")
                 row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
                 row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
             } header: {
                 PhotosSidebarSectionHeader(Copy.sidebarSectionBrowse)
+            }
+
+            Section {
+                row(LibraryMediaKind.image.sidebarTitle, systemImage: "photo", count: stats.imageCount, tag: .media(.image))
+                    .accessibilityIdentifier("sidebar-media-image")
+                row(LibraryMediaKind.video.sidebarTitle, systemImage: "film", count: stats.videoCount, tag: .media(.video))
+                    .accessibilityIdentifier("sidebar-media-video")
+                row(LibraryMediaKind.audio.sidebarTitle, systemImage: "waveform", count: stats.audioCount, tag: .media(.audio))
+                    .accessibilityIdentifier("sidebar-media-audio")
+                row(LibraryMediaKind.document.sidebarTitle, systemImage: "doc.text", count: stats.documentCount, tag: .media(.document))
+                    .accessibilityIdentifier("sidebar-media-document")
+            } header: {
+                PhotosSidebarSectionHeader(String(localized: "sidebarMediaTypes", defaultValue: "文件类型"))
             }
 
             Section(isExpanded: $isOrganizeExpanded) {
@@ -75,6 +89,22 @@ struct PhotosSidebar: View {
                     }
             } header: {
                 PhotosSidebarSectionHeader(Copy.sidebarSectionOrganize)
+            }
+
+            Section(isExpanded: $isAlbumsExpanded) {
+                row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
+                    .accessibilityIdentifier("sidebar-allAlbums")
+
+                albumFolderRows(parentID: nil)
+                albumRows(in: nil)
+            } header: {
+                PhotosSidebarSectionHeader(
+                    Copy.sidebarSectionAlbums,
+                    roleHint: Copy.sidebarAlbumRoleHint,
+                    help: Copy.newAlbum,
+                    createAccessibilityIdentifier: "sidebar-add-album",
+                    action: onCreateAlbum
+                )
             }
 
             if !smartFolders.isEmpty {
@@ -102,22 +132,6 @@ struct PhotosSidebar: View {
                 } header: {
                     PhotosSidebarSectionHeader(Copy.sidebarSectionSmartFolders)
                 }
-            }
-
-            Section(isExpanded: $isAlbumsExpanded) {
-                row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
-                    .accessibilityIdentifier("sidebar-allAlbums")
-
-                albumFolderRows(parentID: nil)
-                albumRows(in: nil)
-            } header: {
-                PhotosSidebarSectionHeader(
-                    Copy.sidebarSectionAlbums,
-                    roleHint: Copy.sidebarAlbumRoleHint,
-                    help: Copy.newAlbum,
-                    createAccessibilityIdentifier: "sidebar-add-album",
-                    action: onCreateAlbum
-                )
             }
 
             Section(isExpanded: $isTagsExpanded) {
@@ -156,6 +170,10 @@ struct PhotosSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .background(SidebarSelectionHighlightSuppression())
+        .tint(SidebarAccent.color)
+        .accentColor(SidebarAccent.color)
     }
 
     private func albumFolderRows(parentID: UUID?) -> AnyView {
@@ -175,27 +193,69 @@ struct PhotosSidebar: View {
 
     @ViewBuilder
     private func albumRows(in albumFolderID: UUID?) -> some View {
-        ForEach(folders.filter { albumFolderState.albumFolderID(for: $0.id) == albumFolderID }) { folder in
-            organizationDropRow(
-                row(folder.name, systemImage: "folder", count: albumCount(folder.id), tag: .folder(folder.id)),
-                target: .album(folder.id),
-                previewCount: { albumDropPreviewCount(folder) },
-                onDrop: { onDropToAlbum($0, folder) }
-            )
-            .contextMenu {
-                Button {
-                    onRenameAlbum(folder)
-                } label: {
-                    Label(Copy.renameAlbum, systemImage: "pencil")
-                }
+        ForEach(folders.filter { $0.parentID == nil && albumFolderState.albumFolderID(for: $0.id) == albumFolderID }) { folder in
+            projectRow(folder, ancestors: [])
+        }
+    }
 
-                Button(role: .destructive) {
-                    onDeleteAlbum(folder)
+    private func projectRow(_ folder: Folder, ancestors: Set<UUID>) -> AnyView {
+        let path = ancestors.union([folder.id])
+        let children = folders.filter { $0.parentID == folder.id && !path.contains($0.id) }
+        return AnyView(Group {
+            if children.isEmpty {
+                projectLabel(folder)
+            } else {
+                DisclosureGroup(isExpanded: expansionBinding(for: folder.id)) {
+                    ForEach(children) { child in
+                        projectRow(child, ancestors: path)
+                    }
                 } label: {
-                    Label(Copy.deleteAlbum, systemImage: "trash")
+                    projectLabel(folder)
                 }
             }
+        })
+    }
+
+    private func projectLabel(_ folder: Folder) -> some View {
+        organizationDropRow(
+            row(folder.name, systemImage: "folder", count: albumCount(folder.id), tag: .folder(folder.id)),
+            target: .album(folder.id),
+            previewCount: { albumDropPreviewCount(folder) },
+            onDrop: { onDropToAlbum($0, folder) }
+        )
+        .contextMenu {
+            Button {
+                expandedAlbumFolderIDs.insert(folder.id)
+                onCreateChildAlbum(folder)
+            } label: {
+                Label("新建子项目", systemImage: "folder.badge.plus")
+            }
+            Menu("移动项目至") {
+                Button("顶层") { onMoveAlbum(folder, nil) }
+                ForEach(folders.filter { canMove(folder, under: $0) }) { parent in
+                    Button(parent.name) {
+                        expandedAlbumFolderIDs.insert(parent.id)
+                        onMoveAlbum(folder, parent.id)
+                    }
+                }
+            }
+            Button { onRenameAlbum(folder) } label: {
+                Label(Copy.renameAlbum, systemImage: "pencil")
+            }
+            Button(role: .destructive) { onDeleteAlbum(folder) } label: {
+                Label(Copy.deleteAlbum, systemImage: "trash")
+            }
         }
+    }
+
+    private func canMove(_ folder: Folder, under candidate: Folder) -> Bool {
+        var current: UUID? = candidate.id
+        var visited: Set<UUID> = []
+        while let id = current {
+            guard visited.insert(id).inserted, id != folder.id else { return false }
+            current = folders.first(where: { $0.id == id })?.parentID
+        }
+        return true
     }
 
     private func expansionBinding(for id: UUID) -> Binding<Bool> {
@@ -277,8 +337,17 @@ struct PhotosSidebar: View {
                 title,
                 systemImage: systemImage,
                 count: count,
-                subtitle: subtitle
+                subtitle: subtitle,
+                isSelected: selection == tag
             )
+            .background {
+                if selection == tag {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(SidebarAccent.selection)
+                        .padding(.horizontal, -8)
+                        .padding(.vertical, -5)
+                }
+            }
         }
     }
 
@@ -286,16 +355,18 @@ struct PhotosSidebar: View {
         _ title: String,
         systemImage: String,
         count: Int?,
-        subtitle: String?
+        subtitle: String?,
+        isSelected: Bool
     ) -> some View {
         HStack(spacing: Spacing.sm) {
             Label {
                 sidebarRowTitle(title, subtitle: subtitle)
             } icon: {
                 Image(systemName: systemImage)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
+                    .symbolRenderingMode(.monochrome)
+                    .foregroundStyle(isSelected ? Color.white : Color.secondary)
                     .imageScale(.medium)
+                    .frame(width: 18)
             }
             .labelStyle(.titleAndIcon)
 
@@ -304,12 +375,13 @@ struct PhotosSidebar: View {
             if let count {
                 Text(count, format: .number)
                     .font(Typography.sidebarCount)
-                    .foregroundStyle(Surface.textSecondary)
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.8) : Surface.textSecondary)
                     .monospacedDigit()
                     .lineLimit(1)
             }
         }
-        .font(Typography.body)
+        .font(Typography.callout)
+        .foregroundStyle(isSelected ? Color.white : Color.primary)
         .lineLimit(1)
         .frame(minHeight: LayoutMetrics.sidebarRowMinHeight, alignment: .center)
     }
@@ -386,8 +458,8 @@ private struct PhotosSidebarSectionHeader: View {
                             height: LayoutMetrics.sidebarCreateButton
                         )
                         .background {
-                            Circle()
-                                .fill(.primary.opacity(isHovered ? 0.14 : 0))
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(.primary.opacity(isHovered ? 0.10 : 0))
                         }
                         .contentShape(Rectangle())
                 }
@@ -415,5 +487,79 @@ private struct PhotosSidebarSectionHeader: View {
 
     private var isCreateControlVisible: Bool {
         isHovered || isCreateFocused || isVoiceOverEnabled
+    }
+}
+
+/// A warm sidebar accent that stays legible in either system appearance.
+private enum SidebarAccent {
+    static let selection = Color(red: 0.67, green: 0.29, blue: 0.18)
+    static let color = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.90, green: 0.55, blue: 0.40, alpha: 1)
+            : NSColor(srgbRed: 0.67, green: 0.29, blue: 0.18, alpha: 1)
+    })
+}
+
+/// Keep the sidebar's native selection and keyboard behavior while allowing
+/// its orange selection treatment to be the only painted highlight.
+private struct SidebarSelectionHighlightSuppression: NSViewRepresentable {
+    func makeNSView(context: Context) -> SidebarSelectionHighlightObserver {
+        SidebarSelectionHighlightObserver()
+    }
+    func updateNSView(_ view: SidebarSelectionHighlightObserver, context: Context) {
+        view.scheduleUpdate()
+    }
+    static func dismantleNSView(_ view: SidebarSelectionHighlightObserver, coordinator: ()) {
+        view.restoreHighlight()
+    }
+}
+
+private final class SidebarSelectionHighlightObserver: NSView {
+    private weak var outlineView: NSOutlineView?
+    private var originalHighlightStyle: NSTableView.SelectionHighlightStyle?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { restoreHighlight() }
+        else { scheduleUpdate() }
+    }
+
+    func scheduleUpdate() {
+        DispatchQueue.main.async { [weak self] in self?.updateHighlight() }
+    }
+
+    private func updateHighlight() {
+        // The representable is a background of this List. Search its nearest
+        // hosting ancestors first, and never search the entire window.
+        var ancestor = superview
+        for _ in 0..<5 {
+            guard let host = ancestor else { break }
+            if let outline = findOutline(in: host) {
+                if outlineView !== outline {
+                    restoreHighlight()
+                    outlineView = outline
+                    originalHighlightStyle = outline.selectionHighlightStyle
+                }
+                outline.selectionHighlightStyle = .none
+                return
+            }
+            ancestor = host.superview
+        }
+    }
+
+    private func findOutline(in view: NSView) -> NSOutlineView? {
+        if let outline = view as? NSOutlineView { return outline }
+        for child in view.subviews {
+            if let result = findOutline(in: child) { return result }
+        }
+        return nil
+    }
+
+    func restoreHighlight() {
+        if let outlineView, let originalHighlightStyle {
+            outlineView.selectionHighlightStyle = originalHighlightStyle
+        }
+        outlineView = nil
+        originalHighlightStyle = nil
     }
 }

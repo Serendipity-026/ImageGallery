@@ -95,6 +95,10 @@ class StubElement {
         return node === this.ownerDocument.documentElement || node === this.ownerDocument;
     }
 
+    get parentElement() {
+        return this.parentNode?.nodeType === 1 ? this.parentNode : null;
+    }
+
     setAttribute(name, value) {
         this.attributes.set(name, String(value));
     }
@@ -142,6 +146,13 @@ class StubElement {
         return { ...this.rect };
     }
 
+    contains(other) {
+        for (let node = other; node; node = node.parentNode) {
+            if (node === this) return true;
+        }
+        return false;
+    }
+
     closest(selector) {
         let node = this;
         while (node && node.nodeType === 1) {
@@ -169,6 +180,10 @@ class StubElement {
 function matches(element, selector) {
     for (const compound of selector.split(",").map((part) => part.trim())) {
         if (!compound) continue;
+        if (compound.startsWith(".")) {
+            if (element.classList.contains(compound.slice(1))) return true;
+            continue;
+        }
         const exclusions = [];
         const withoutNot = compound.replace(/:not\(([^)]+)\)/g, (_, inner) => {
             exclusions.push(inner.trim().toLowerCase());
@@ -240,7 +255,9 @@ function runPicker({
     language = "en-US",
     sendMessage,
     replyStyle = "callback",
-    namespace = "browser"
+    namespace = "browser",
+    pageURL = "https://example.com/articles/post.html?ref=home#top",
+    scanOnly = false
 } = {}) {
     const window = { innerWidth: 1280, innerHeight: 800 };
     const doc = new StubDocument(window);
@@ -289,7 +306,7 @@ function runPicker({
         document: doc,
         window,
         navigator: { language },
-        location: { href: "https://example.com/articles/post.html?ref=home#top" },
+        location: { href: pageURL },
         innerWidth: window.innerWidth,
         innerHeight: window.innerHeight,
         getComputedStyle: window.getComputedStyle,
@@ -317,7 +334,7 @@ function runPicker({
 
     if (build) build({ doc, window });
     vm.createContext(sandbox);
-    vm.runInContext(SOURCE, sandbox, { filename: "picker.js" });
+    const scanResult = vm.runInContext(scanOnly ? fs.readFileSync(path.join(RESOURCES, "scanner.js"), "utf8") : SOURCE, sandbox, { filename: scanOnly ? "scanner.js" : "picker.js" });
 
     const root = doc.getElementById("imagegallery-picker-root");
     const boxes = root ? root.children[0].children : [];
@@ -325,6 +342,7 @@ function runPicker({
     return {
         doc,
         window,
+        scanResult,
         root,
         boxes,
         bar,
@@ -362,6 +380,97 @@ async function check(name, fn) {
     }
 }
 
+await check("popup scanner returns post images without modifying the page or including avatars", async () => {
+    const result = runPicker({
+        scanOnly: true,
+        pageURL: "https://www.xiaohongshu.com/explore/example",
+        build: ({ doc }) => {
+            doc.documentElement.appendChild(image(doc, { src: "https://cdn.example.com/avatar.jpg" }));
+            const slider = doc.createElement("div"); slider.className = "note-slider"; doc.documentElement.appendChild(slider);
+            for (const [index, duplicate] of [[0, false], [1, false], [1, true]]) {
+                const slide = doc.createElement("div"); slide.className = duplicate ? "swiper-slide swiper-slide-duplicate" : "swiper-slide";
+                slide.setAttribute("data-swiper-slide-index", String(index));
+                slide.appendChild(image(doc, { src: `https://cdn.example.com/${index}.jpg` })); slider.appendChild(slide);
+            }
+        }
+    });
+    assert.equal(result.root, null);
+    assert.equal(result.scanResult.postMode, true);
+    assert.deepEqual(plain(result.scanResult.candidates.map((item) => item.url)), ["https://cdn.example.com/0.jpg", "https://cdn.example.com/1.jpg"]);
+});
+
+await check("collects the post carousel without avatars or duplicate slides", async () => {
+    const result = runPicker({
+        pageURL: "https://www.xiaohongshu.com/explore/example",
+        build: ({ doc }) => {
+            const avatar = image(doc, { src: "https://cdn.example.com/avatar.jpg" });
+            doc.documentElement.appendChild(avatar);
+            const slider = doc.createElement("div");
+            slider.className = "note-slider";
+            doc.documentElement.appendChild(slider);
+            for (const [index, duplicate] of [[0, false], [1, false], [1, true]]) {
+                const slide = doc.createElement("div");
+                slide.className = duplicate ? "swiper-slide swiper-slide-duplicate" : "swiper-slide";
+                slide.setAttribute("data-swiper-slide-index", String(index));
+                slide.appendChild(image(doc, { src: `https://cdn.example.com/${index}.jpg` }));
+                slider.appendChild(slide);
+            }
+        }
+    });
+    assert.equal(result.boxes.length, 2);
+    assert.equal(result.root.children[0].hidden, true);
+    assert.match(result.bar.children[0].textContent, /2/);
+    const preview = result.bar.children[6];
+    assert.equal(preview.children.length, 2);
+    assert.equal(preview.children[0].getAttribute("aria-pressed"), "true");
+    await preview.children[1].dispatch("click", { preventDefault() {} });
+    await result.bar.children[3].dispatch("click", { preventDefault() {} });
+    assert.deepEqual(plain(result.sent[0].images), [{ url: "https://cdn.example.com/0.jpg" }]);
+});
+
+await check("post picker shows the real total and batch limit", async () => {
+    const result = runPicker({
+        pageURL: "https://www.xiaohongshu.com/explore/example",
+        language: "zh-CN",
+        build: ({ doc }) => {
+            const slider = doc.createElement("div"); slider.className = "note-slider";
+            doc.documentElement.appendChild(slider);
+            for (let index = 0; index < 22; index += 1) {
+                const slide = doc.createElement("div"); slide.className = "swiper-slide";
+                slide.setAttribute("data-swiper-slide-index", String(index));
+                slide.appendChild(image(doc, { src: `https://cdn.example.com/${index}.jpg` }));
+                slider.appendChild(slide);
+            }
+        }
+    });
+    assert.match(result.bar.children[0].textContent, /20 \/ 22/);
+    assert.match(result.bar.children[0].textContent, /每次最多保存 20/);
+    const preview = result.bar.children[6];
+    assert.equal(preview.children.length, 22);
+    assert.equal(preview.children[20].getAttribute("aria-pressed"), "false");
+    await preview.children[0].dispatch("click", { preventDefault() {} });
+    await preview.children[20].dispatch("click", { preventDefault() {} });
+    assert.equal(result.bar.children[6].children[20].getAttribute("aria-pressed"), "true");
+});
+
+await check("post picker reports missing slides and accepts lazy image sources", () => {
+    const result = runPicker({
+        pageURL: "https://www.xiaohongshu.com/explore/example",
+        language: "zh-CN",
+        build: ({ doc }) => {
+            const slider = doc.createElement("div"); slider.className = "note-slider";
+            doc.documentElement.appendChild(slider);
+            const slide = doc.createElement("div"); slide.className = "swiper-slide";
+            slide.setAttribute("data-swiper-slide-index", "0");
+            slide.appendChild(image(doc, { src: "data:image/png;base64,AA", attrs: { "data-src": "https://cdn.example.com/lazy.jpg" } }));
+            slider.appendChild(slide);
+            for (let i = 0; i < 3; i += 1) { const bullet = doc.createElement("div"); bullet.className = "swiper-pagination-bullet"; slider.appendChild(bullet); }
+        }
+    });
+    assert.equal(result.boxes.length, 1);
+    assert.match(result.bar.children[0].textContent, /2 张未加载/);
+});
+
 await check("builds one overlay box per distinct visible image", () => {
     const result = runPicker({
         build: ({ doc }) => {
@@ -373,6 +482,58 @@ await check("builds one overlay box per distinct visible image", () => {
     });
     assert.equal(result.boxes.length, 2);
     assert.match(result.bar.children[0].textContent, /Selected 0 of 2/);
+});
+
+await check("excludes a photo covered by an unrelated modal", () => {
+    const result = runPicker({
+        build: ({ doc }) => {
+            const behind = image(doc, { src: "https://cdn.example.com/behind.jpg" });
+            const shown = image(doc, { src: "https://cdn.example.com/shown.jpg" });
+            doc.documentElement.append(behind, shown);
+            doc.elementFromPoint = () => shown;
+        }
+    });
+    assert.equal(result.boxes.length, 1);
+    result.clickBox(0);
+    const preview = result.bar.children[6];
+    assert.equal(preview.hidden, false);
+    assert.equal(preview.children[0].src, "https://cdn.example.com/shown.jpg");
+    result.clickBox(0);
+    assert.equal(preview.hidden, true);
+});
+
+await check("rejects ancestor hits and clips offscreen carousel slides", () => {
+    const result = runPicker({
+        build: ({ doc }) => {
+            const carousel = doc.createElement("div");
+            carousel.rect = { left: 0, top: 0, right: 300, bottom: 300, width: 300, height: 300 };
+            carousel.computed.overflowX = "hidden";
+            carousel.computed.overflowY = "hidden";
+            const hidden = image(doc, { src: "https://cdn.example.com/hidden.jpg", rect: { left: 310, top: 0, width: 200, height: 200 } });
+            const behind = image(doc, { src: "https://cdn.example.com/behind.jpg", rect: { left: 0, top: 0, width: 200, height: 200 } });
+            carousel.append(hidden, behind);
+            doc.documentElement.appendChild(carousel);
+            // An ancestor receiving pointer events is not proof its child is visible.
+            doc.elementFromPoint = () => carousel;
+        }
+    });
+    assert.equal(result.boxes.length, 0);
+});
+
+await check("clips highlight to the visible carousel frame", () => {
+    const result = runPicker({
+        build: ({ doc }) => {
+            const carousel = doc.createElement("div");
+            carousel.rect = { left: 0, top: 0, right: 300, bottom: 300, width: 300, height: 300 };
+            carousel.computed.overflowX = "hidden";
+            const photo = image(doc, { src: "https://cdn.example.com/photo.jpg", rect: { left: 200, top: 0, width: 200, height: 200 } });
+            carousel.appendChild(photo);
+            doc.documentElement.appendChild(carousel);
+            doc.elementFromPoint = () => photo;
+        }
+    });
+    assert.equal(result.boxes.length, 1);
+    assert.equal(result.boxes[0].style.width, "100px");
 });
 
 await check("deduplicates images that share one URL", () => {
@@ -512,6 +673,11 @@ await check("caps selection at twenty and blocks further toggles", () => {
     const pressed = result.boxes.filter((box) => box.getAttribute("aria-pressed") === "true");
     assert.equal(pressed.length, 20);
     assert.match(result.bar.children[0].textContent, /Selected 20 of 20/);
+    assert.match(result.bar.children[0].textContent, /Deselect an image/);
+    assert.equal(result.bar.children[0].getAttribute("aria-live"), "polite");
+    result.clickBox(0);
+    result.clickBox(20);
+    assert.equal(result.boxes[20].getAttribute("aria-pressed"), "true");
 });
 
 await check("sends the selected URLs with a batch id and page URL", async () => {
@@ -566,6 +732,29 @@ await check("reports transport failures without leaving the overlay stuck", asyn
     await save.dispatch("click", { preventDefault() {} });
     assert.match(result.bar.children[0].textContent, /did not open/);
     assert.equal(save.disabled, false);
+});
+
+await check("partial delivery retries only images not accepted by the host", async () => {
+    let calls = 0;
+    const result = runPicker({
+        sendMessage: () => ++calls === 1
+            ? { sent: 1, rejected: 0, failed: 1, acceptedIndexes: [0] }
+            : { sent: 1, rejected: 0, failed: 0, acceptedIndexes: [0] },
+        build: ({ doc }) => {
+            const container = doc.createElement("div");
+            doc.documentElement.appendChild(container);
+            container.appendChild(image(doc, { src: "https://cdn.example.com/a.jpg" }));
+            container.appendChild(image(doc, { src: "https://cdn.example.com/b.jpg" }));
+        }
+    });
+    result.clickBox(0);
+    result.clickBox(1);
+    const save = result.bar.children[3];
+    await save.dispatch("click", { preventDefault() {} });
+    assert.equal(result.boxes[0].getAttribute("aria-pressed"), "false");
+    assert.equal(result.boxes[1].getAttribute("aria-pressed"), "true");
+    await save.dispatch("click", { preventDefault() {} });
+    assert.deepEqual(plain(result.sent[1].images), [{ url: "https://cdn.example.com/b.jpg" }]);
 });
 
 await check("reads a promise reply as well as a callback reply", async () => {
@@ -712,7 +901,7 @@ await check("diagnostics count every skipped source", () => {
     });
     const infoButton = result.bar.children[1];
     infoButton.dispatch("click", { preventDefault() {} });
-    const panel = result.root.children[2];
+    const panel = result.bar.children[5];
     assert.equal(panel.hidden, false);
     const text = panel.textContent;
     assert.match(text, /3 more images/);
@@ -730,7 +919,7 @@ await check("Escape closes the diagnostics panel before the overlay", () => {
     });
     const infoButton = result.bar.children[1];
     infoButton.dispatch("click", { preventDefault() {} });
-    const panel = result.root.children[2];
+    const panel = result.bar.children[5];
     assert.equal(panel.hidden, false);
     result.pressEscape();
     assert.equal(panel.hidden, true);

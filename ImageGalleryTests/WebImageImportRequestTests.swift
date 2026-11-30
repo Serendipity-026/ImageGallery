@@ -3,6 +3,79 @@ import Testing
 @testable import ImageGallery
 
 struct WebImageImportRequestTests {
+    @Test func batchDistinguishesMultipleSourceHosts() throws {
+        let first = try #require(WebImageImportRequest(imageURL: URL(string: "https://images.example.com/one.png")!, sourcePageURL: URL(string: "https://example.com/page")!))
+        let samePage = try #require(WebImageImportRequest(imageURL: URL(string: "https://cdn.example.net/two.png")!, sourcePageURL: URL(string: "https://example.com/other")!))
+        let different = try #require(WebImageImportRequest(imageURL: URL(string: "https://other.example.org/three.png")!))
+        #expect(!WebImageImportBatch(requests: [first, samePage]).hasMultipleSourceHosts)
+        #expect(WebImageImportBatch(requests: [first, different]).hasMultipleSourceHosts)
+    }
+    @MainActor @Test func pickerRequestsAreCoalescedBeforeConfirmation() async throws {
+        var batches: [WebImageImportBatch] = []
+        let coordinator = PendingWebImportCoordinator { batches.append($0) }
+        let batchID = UUID().uuidString
+        let first = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/first.png")!, batchID: batchID))
+        let second = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/second.png")!, batchID: batchID))
+        coordinator.enqueue(first)
+        coordinator.enqueue(second)
+        #expect(batches.isEmpty)
+        for _ in 0..<100 {
+            if !batches.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(batches.count == 1)
+        #expect(batches.first?.requests == [first, second])
+    }
+    @MainActor @Test func confirmationsWaitForPriorImportAndDismissal() throws {
+        let first = WebImageImportBatch(requests: [try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/1.png")!))])
+        let second = WebImageImportBatch(requests: [try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/2.png")!))])
+        let queue = WebImportConfirmationQueue()
+        queue.enqueue(first)
+        queue.enqueue(second)
+        #expect(queue.current == first)
+        #expect(queue.waiting.count == 1)
+        #expect(queue.confirm() == first)
+        queue.confirmationDismissed()
+        #expect(queue.current == nil)
+        queue.importFinished()
+        queue.presentNextIfPossible()
+        #expect(queue.current == second)
+        #expect(queue.waiting.isEmpty)
+        queue.cancel()
+        queue.enqueue(first)
+        #expect(queue.current == nil)
+        queue.confirmationDismissed()
+        #expect(queue.current == first)
+    }
+
+    @MainActor @Test func fastImportWaitsForConfirmationDismissal() throws {
+        let request = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/image.png")!))
+        let batch = WebImageImportBatch(requests: [request])
+        let queue = WebImportConfirmationQueue()
+        queue.enqueue(batch)
+        queue.enqueue(batch)
+        _ = queue.confirm()
+        queue.importFinished()
+        #expect(queue.current == nil)
+        queue.confirmationDismissed()
+        #expect(queue.current == batch)
+    }
+    @Test func downloadFailureReasonsAreSpecificAndDoNotExposeURLs() {
+        let size = WebImageDownloadService.failureReason(for: WebImageDownloadService.DownloadError.fileTooLarge)
+        let format = WebImageDownloadService.failureReason(for: WebImageDownloadService.DownloadError.unexpectedContentType)
+        #expect(size != format)
+        let error = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost,
+                            userInfo: [NSURLErrorFailingURLStringErrorKey: "https://example.com/private?token=secret"])
+        let reason = WebImageDownloadService.failureReason(for: error)
+        #expect(!reason.contains("secret"))
+        #expect(!reason.contains("example.com"))
+    }
+    @Test func importedNameUsesValidatedFileExtension() throws {
+        let request = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/flower.exe")!))
+        #expect(request.importedFilename(downloadedURL: URL(fileURLWithPath: "/tmp/random.png")) == "flower.png")
+        let extensionless = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/photo")!))
+        #expect(extensionless.importedFilename(downloadedURL: URL(fileURLWithPath: "/tmp/random.jpg")) == "photo.jpg")
+    }
     @Test func acceptsSecureImageAndOptionalPageURLs() throws {
         let imageURL = try #require(URL(string: "https://images.example.com/photo.jpg"))
         let pageURL = try #require(URL(string: "https://www.example.com/post"))

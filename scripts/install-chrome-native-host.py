@@ -45,7 +45,7 @@ BROWSER_DIRECTORIES = {
 DEFAULT_BROWSERS = ["chrome"]
 
 EXTENSION_ID_PATTERN = re.compile(r"^[a-p]{32}$")
-HOST_NAME_PATTERN = re.compile(r'^const nativeHost = "([^"]+)";$', re.M)
+HOST_NAME_PATTERN = re.compile(r'^const chromiumNativeHost = "([^"]+)";$', re.M)
 
 # Mirrors `ChromiumHostManifest.storeIdentifier` in
 # ImageGallery/Features/BrowserExtension/ChromiumHostInstaller.swift. A store

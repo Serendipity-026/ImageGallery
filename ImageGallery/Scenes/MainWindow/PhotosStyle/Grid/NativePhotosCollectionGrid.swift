@@ -12,7 +12,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
     let spacing: Double
     let cornerRadius: Double
     let showFilename: Bool
-    let showRatingBadge: Bool
     let thumbnailCacheQuality: ThumbnailCacheQuality
     let thumbnailRefreshTokens: [UUID: UInt]
     let thumbnailRefreshRevision: UInt
@@ -132,11 +131,13 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         private weak var observedClipView: NSClipView?
         private var lastScrollOriginY: CGFloat?
         private var pageTransitionTask: Task<Void, Never>?
+        private var viewerWarmupTask: Task<Void, Never>?
         private var pendingTransitionRevision: UInt?
 
         deinit {
             prefetchTasks.values.forEach { $0.cancel() }
             pageTransitionTask?.cancel()
+            viewerWarmupTask?.cancel()
             if let observedClipView {
                 NotificationCenter.default.removeObserver(
                     self,
@@ -242,7 +243,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                             spacing: CGFloat(view.spacing),
                             cornerRadius: CGFloat(view.cornerRadius),
                             showFilename: view.showFilename,
-                            showRatingBadge: view.showRatingBadge,
                             thumbnailCacheQuality: view.thumbnailCacheQuality,
                             thumbnailRefreshTokens: view.thumbnailRefreshTokens,
                             thumbnailRefreshRevision: view.thumbnailRefreshRevision,
@@ -268,7 +268,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 spacing: CGFloat(view.spacing),
                 cornerRadius: CGFloat(view.cornerRadius),
                 showFilename: view.showFilename,
-                showRatingBadge: view.showRatingBadge,
                 thumbnailCacheQuality: view.thumbnailCacheQuality,
                 thumbnailRefreshTokens: view.thumbnailRefreshTokens,
                 thumbnailRefreshRevision: view.thumbnailRefreshRevision,
@@ -445,7 +444,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             guard let layout else { return }
             let cellSize = ThumbnailSizingPolicy.clamp(presentation.thumbnailSize)
             let spacing = max(2, min(18, presentation.spacing))
-            let labelHeight: CGFloat = presentation.showFilename ? 21 : 0
+            let labelHeight: CGFloat = 27 + (presentation.showFilename ? 20 : 0)
             let sectionInset = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
             let emergencyMinimumCellWidth = NativePhotoGridMetrics.emergencyMinimumCellWidth(
                 preferredCellWidth: cellSize,
@@ -472,6 +471,26 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 item.apply(photo: photo, configuration: itemConfiguration(for: photo))
                 item.setKeyboardFocused(photoID == keyboardFocusedID)
             }
+            scheduleViewerWarmup()
+        }
+
+        private func scheduleViewerWarmup() {
+            viewerWarmupTask?.cancel()
+            viewerWarmupTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                guard !Task.isCancelled, let self, let collectionView = self.collectionView else { return }
+                let urls = collectionView.visibleItems().compactMap { item -> URL? in
+                    guard let item = item as? NativePhotoCollectionItem,
+                          let id = item.representedPhotoID else { return nil }
+                    return self.photosByID[id]?.fileURL
+                }
+                await ImageLoader.prefetchThumbnails(
+                    urls: Array(urls.prefix(8)),
+                    maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
+                    priority: .warmup,
+                    maximumConcurrentRequests: 1
+                )
+            }
         }
 
         @objc private func accessibilityDisplayPreferencesDidChange() {
@@ -482,7 +501,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             NativePhotoCollectionItem.Configuration(
                 cornerRadius: presentation.cornerRadius,
                 showFilename: presentation.showFilename,
-                showRatingBadge: presentation.showRatingBadge,
                 thumbnailCacheQuality: presentation.thumbnailCacheQuality,
                 thumbnailRefreshToken: presentation.thumbnailRefreshTokens[photo.id, default: 0],
                 isUnavailable: presentation.unavailablePhotoIDs.contains(photo.id),
@@ -557,6 +575,8 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             defer { lastScrollOriginY = originY }
             guard let previousY = lastScrollOriginY,
                   abs(originY - previousY) > 2 else { return }
+
+            scheduleViewerWarmup()
 
             let visibleIndices = collectionView.visibleItems().compactMap { item -> Int? in
                 collectionView.indexPath(for: item)?.item
@@ -829,7 +849,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             var spacing: CGFloat = 8
             var cornerRadius: CGFloat = 8
             var showFilename = false
-            var showRatingBadge = true
             var thumbnailCacheQuality: ThumbnailCacheQuality = .defaultValue
             var thumbnailRefreshTokens: [UUID: UInt] = [:]
             var thumbnailRefreshRevision: UInt = 0
@@ -845,7 +864,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 NativePhotoGridVisibleItemPresentation(
                     cornerRadius: cornerRadius,
                     showFilename: showFilename,
-                    showRatingBadge: showRatingBadge,
                     thumbnailCacheQuality: thumbnailCacheQuality,
                     thumbnailRefreshRevision: thumbnailRefreshRevision,
                     unavailablePhotoIDs: unavailablePhotoIDs,
@@ -863,7 +881,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
 struct NativePhotoGridVisibleItemPresentation: Equatable {
     let cornerRadius: CGFloat
     let showFilename: Bool
-    let showRatingBadge: Bool
     let thumbnailCacheQuality: ThumbnailCacheQuality
     let thumbnailRefreshRevision: UInt
     let unavailablePhotoIDs: Set<UUID>

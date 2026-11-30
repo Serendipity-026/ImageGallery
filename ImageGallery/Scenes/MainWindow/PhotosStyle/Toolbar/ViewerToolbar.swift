@@ -3,7 +3,6 @@ import SwiftUI
 struct ViewerToolbarActions {
     let dismiss: () -> Void
     let share: () -> Void
-    let favorite: () -> Void
     let rotateLeft: () -> Void
     let rotateRight: () -> Void
     let setRating: (Int) -> Void
@@ -28,7 +27,6 @@ struct ViewerToolbarActions {
         Self(
             dismiss: dismiss,
             share: share,
-            favorite: { commandTokens.wrappedValue.favorite += 1 },
             rotateLeft: rotateLeft,
             rotateRight: rotateRight,
             setRating: { rating in
@@ -49,7 +47,6 @@ struct ViewerToolbarActions {
 }
 
 struct ViewerToolbarContext: Equatable {
-    let isFavorite: Bool
     let rating: Int
     let isInspectorPresented: Bool
     let isFilmstripVisible: Bool
@@ -57,14 +54,14 @@ struct ViewerToolbarContext: Equatable {
 
 /// Viewer-specific window toolbar. Its controls target PhotoDetailView through
 /// the same command tokens used by menu and focused-command routing.
-struct ViewerToolbar: ToolbarContent {
+struct ViewerToolbar: CustomizableToolbarContent {
     let actions: ViewerToolbarActions
     let context: ViewerToolbarContext
     let isEnabled: Bool
     let albums: [Folder]
     let isTriageSession: Bool
 
-    var body: some ToolbarContent {
+    var body: some CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.back", placement: .navigation) {
             PhotosToolbarCluster {
                 Button(action: actions.dismiss) {
@@ -115,18 +112,6 @@ struct ViewerToolbar: ToolbarContent {
                 .help(Copy.toolbarShareHelp)
                 .accessibilityIdentifier("viewerToolbarShare")
 
-                Button(action: actions.favorite) {
-                    Label(
-                        Copy.favoriteActionTitle(isFavorite: context.isFavorite),
-                        systemImage: context.isFavorite ? "heart.fill" : IconNames.heart
-                    )
-                    .photosToolbarSymbol()
-                }
-                .photosToolbarButtonControl(isActive: context.isFavorite)
-                .photosToolbarClusterControl()
-                .help(context.isFavorite ? Copy.contextMenuUnfavorite : Copy.toolbarFavoriteHelp)
-                .accessibilityValue(context.isFavorite ? Copy.a11yPhotoFavorite : Copy.a11yPhotoNotFavorite)
-                .accessibilityIdentifier("viewerToolbarFavorite")
             }
             .disabled(!isEnabled)
         }

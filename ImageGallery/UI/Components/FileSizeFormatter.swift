@@ -12,12 +12,13 @@ enum FileSizeFormatter {
     /// Cached formatter avoids recreating locale-aware ByteCountFormatter instances.
     private static let byteFormatter: ByteCountFormatter = {
         let f = ByteCountFormatter()
-        f.allowedUnits = [.useMB, .useKB]
+        f.allowedUnits = [.useBytes, .useKB, .useMB, .useGB, .useTB]
+        f.zeroPadsFractionDigits = false
         f.countStyle = .file
         return f
     }()
 
-    /// Returns a localized KB/MB file-size string.
+    /// Returns a localized byte count with a unit appropriate to its size.
     static func format(_ size: Int64) -> String {
         byteFormatter.string(fromByteCount: size)
     }

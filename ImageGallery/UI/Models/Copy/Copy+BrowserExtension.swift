@@ -80,7 +80,7 @@ extension Copy {
     )
     static let settingsBrowserChromiumFolderDescription = String(
         localized: "settingsBrowserChromiumFolderDescription",
-        defaultValue: "在扩展页面开启“开发者模式”，选择“加载已解压的扩展程序”，指向上面“复制路径”得到的上一级目录中的“Chrome”文件夹。"
+        defaultValue: "在浏览器的扩展页面开启“开发者模式”，选择“加载已解压的扩展程序”，再选择复制路径中的“Chrome”文件夹。"
     )
     static let settingsBrowserChromiumRevealAction = String(
         localized: "settingsBrowserChromiumRevealAction",
@@ -112,6 +112,6 @@ extension Copy {
     )
     static let settingsBrowserChromiumHostNotice = String(
         localized: "settingsBrowserChromiumHostNotice",
-        defaultValue: "Chromium 浏览器还需要原生消息宿主才能把图片交给 ImageGallery；宿主不会随 App 自动安装。"
+        defaultValue: "浏览器需要通信组件才能将图片发送到 ImageGallery；请按照安装指引登记。"
     )
 }

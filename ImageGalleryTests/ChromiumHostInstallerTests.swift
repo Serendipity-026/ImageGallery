@@ -104,7 +104,7 @@ struct ChromiumHostInstallerTests {
         let name = try #require(
             ChromiumHostManifest.hostName(backgroundScript: folder.appendingPathComponent("background.js"))
         )
-        #expect(name == "com.iridescent.ImageGallery.WebCollectionExtension")
+        #expect(name == "com.iridescent.imagegallery.webcollection")
     }
 
     @Test func hostName_isNilWhenTheConstantIsMissing() throws {

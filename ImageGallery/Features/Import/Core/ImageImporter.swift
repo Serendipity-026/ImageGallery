@@ -32,6 +32,7 @@ struct ImageImporter: @unchecked Sendable {
     /// Import metadata policy captured from UserSettings when the operation starts.
     var readsEXIF: Bool = true
     var preferredTimeSource: DefaultTimeSource = .defaultValue
+    var webSources: [URL: WebImageImportRequest] = [:]
 
     /// 进度回调签名 (current, total, inserted, failureCount, currentURL)。
     /// current/total 跟踪文件索引（包含 unsupported skip），inserted/failureCount 跟踪结果数。
@@ -50,7 +51,9 @@ struct ImageImporter: @unchecked Sendable {
         "jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "gif", "bmp", "webp"
     ]).union(supportedRAWExtensions)
 
-    let supportedExtensions = Self.supportedImageExtensions
+    nonisolated static let supportedMediaExtensions: Set<String> = ["mov", "mp4", "m4v", "mp3", "m4a", "wav", "aif", "aiff", "aac"]
+    nonisolated static let supportedFileExtensions = supportedImageExtensions.union(supportedMediaExtensions).union(["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "md", "markdown"])
+    let supportedExtensions = Self.supportedFileExtensions
 
     /// Injected storage keeps imports scoped to the owning library.
     var storage: PhotoStorage

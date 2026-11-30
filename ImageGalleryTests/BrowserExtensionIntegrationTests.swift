@@ -15,6 +15,22 @@ import Foundation
 @MainActor
 struct BrowserExtensionIntegrationTests {
 
+    @Test func newerSafariQueryWinsWhenResultsArriveOutOfOrder() async {
+        var continuations: [CheckedContinuation<Bool?, Never>] = []
+        let integration = BrowserExtensionIntegration {
+            await withCheckedContinuation { continuations.append($0) }
+        }
+        let first = Task { await integration.refreshSafariEnablement() }
+        while continuations.count < 1 { await Task.yield() }
+        let second = Task { await integration.refreshSafariEnablement() }
+        while continuations.count < 2 { await Task.yield() }
+        continuations[1].resume(returning: true)
+        await second.value
+        continuations[0].resume(returning: false)
+        await first.value
+        #expect(integration.safariEnablement == .enabled)
+    }
+
     // MARK: Safari state
 
     @Test func safariEnablement_mapsQueryResult() {

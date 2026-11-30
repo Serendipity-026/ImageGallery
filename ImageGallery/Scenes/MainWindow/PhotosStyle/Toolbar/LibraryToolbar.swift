@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Library-only toolbar surface. Keeping this adapter explicit prevents grid
 /// controls from leaking into viewer and recycle-bin window modes.
-struct LibraryToolbar: ToolbarContent {
+struct LibraryToolbar: CustomizableToolbarContent {
     @Binding var thumbnailSize: Double
     @Binding var sortOption: SortOption
     @Binding var viewMode: ViewMode
@@ -12,13 +12,10 @@ struct LibraryToolbar: ToolbarContent {
     let folders: [Folder]
     let tags: [Tag]
     let onCreateSmartFolder: () -> Void
-    @Binding var searchText: String
-    @Binding var isSearchFocused: Bool
-    let onSearchSubmit: () -> Void
     let zoomIn: () -> Void
     let zoomOut: () -> Void
 
-    var body: some ToolbarContent {
+    var body: some CustomizableToolbarContent {
         NativePhotosToolbar(
             thumbnailSize: $thumbnailSize,
             sortOption: $sortOption,
@@ -28,9 +25,6 @@ struct LibraryToolbar: ToolbarContent {
             folders: folders,
             tags: tags,
             onCreateSmartFolder: onCreateSmartFolder,
-            searchText: $searchText,
-            isSearchFocused: $isSearchFocused,
-            onSearchSubmit: onSearchSubmit,
             zoomIn: zoomIn,
             zoomOut: zoomOut
         )

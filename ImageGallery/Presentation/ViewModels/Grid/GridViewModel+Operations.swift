@@ -15,13 +15,24 @@ extension GridViewModel {
     // MARK: - 单张操作
 
     /// 进入沉浸式查看；`immersivePhotoID` 是单一真相源。
-    func enterImmersive(_ photo: Photo) {
-        guard visiblePhotos.contains(where: { $0.id == photo.id }) else { return }
+    @discardableResult
+    func enterImmersive(_ photo: Photo) -> Bool {
+        guard visiblePhotos.contains(where: { $0.id == photo.id }) else { return false }
+        if let kind = LibraryMediaKind.candidate(for: photo.fileURL), kind == .video || kind == .audio || kind == .document {
+            selection = selection.selectingSingle(photo.id)
+            switch ExternalMediaOpener().openFile(at: photo.fileURL) {
+            case .success: return true
+            case .failure:
+                dependencies.actions.presentError(GalleryError.externalMediaOpenFailed(filename: photo.filename))
+                return false
+            }
+        }
         PerformanceSignposts.viewerRequested()
         keyboardFocusedPhotoID = nil
         selection = selection.selectingSingle(photo.id)
         scrollAnchorPhotoID = photo.id.uuidString
         immersivePhotoID = photo.id
+        return true
     }
 
     /// 退出沉浸式查看。
@@ -68,8 +79,7 @@ extension GridViewModel {
         dependencies.actions.navigation.setFilterState(.empty)
         dependencies.actions.navigation.setSidebarSelection(photo.isInTrash ? .recentlyDeleted : .all)
         selection = selection.selectingSingle(photo.id)
-        enterImmersive(photo)
-        return immersivePhotoID == photo.id
+        return enterImmersive(photo)
     }
 
     /// 清除所有筛选。

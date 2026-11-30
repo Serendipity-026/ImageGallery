@@ -39,14 +39,11 @@ extension ImportViewModel {
 
         group.notify(queue: .main) {
             let snapshotURLs = collector.urls.withLock { $0 }
-            let imageURLs = snapshotURLs.filter { Self.supportedImageExtensions.contains($0.pathExtension.lowercased()) }
+            let imageURLs = snapshotURLs.filter { ImageImporter.supportedFileExtensions.contains($0.pathExtension.lowercased()) }
             guard !imageURLs.isEmpty else {
-                self.dependencies.feedback.enqueueToast(
-                    Copy.importNoImagesFound,
-                    .info,
-                    .normal,
-                    nil
-                )
+                self.lastImportReport = ImportReport(startedAt: .now, entries: [
+                    .init(filename: "导入", outcome: .failed, reason: Copy.importNoImagesFound)
+                ])
                 return
             }
             self.runImportWithDuplicateCheck(urls: imageURLs)

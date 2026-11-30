@@ -13,6 +13,7 @@ final class Folder {
     @Attribute(.unique) var id: UUID
     var name: String               // 文件夹名
     var createdAt: Date            // 创建时间
+    var parentID: UUID?
     var icon: String               // SF Symbol 图标
     // sidebar 拖拽排序，越小越前；createdAt 用作兜底排序。
     var order: Int = 0             // sidebar 显示顺序 (排序主键, createdAt 兜底)

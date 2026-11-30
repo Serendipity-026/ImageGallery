@@ -7,7 +7,7 @@ extension Copy {
     )
     static let libraryHealthSubtitle = String(
         localized: "libraryHealthSubtitle",
-        defaultValue: "检查原始文件、元数据和相簿关系，不会在扫描时修改图库。"
+        defaultValue: "检查原始文件、元数据和项目关系，不会在扫描时修改图库。"
     )
     static let libraryHealthScan = String(localized: "libraryHealthScan", defaultValue: "开始扫描")
     static let libraryHealthScanning = String(localized: "libraryHealthScanning", defaultValue: "正在扫描…")
@@ -76,7 +76,7 @@ extension Copy {
         case .orphanMetadata:
             return String(localized: "libraryHealthOrphanMetadata", defaultValue: "孤立的元数据记录")
         case .orphanAlbumMembership:
-            return String(localized: "libraryHealthOrphanMembership", defaultValue: "失效的相簿关系")
+            return String(localized: "libraryHealthOrphanMembership", defaultValue: "失效的项目关系")
         case .invalidCaptureDateSource:
             return String(localized: "libraryHealthInvalidCaptureSource", defaultValue: "无效的拍摄时间来源")
         case .invalidRating:

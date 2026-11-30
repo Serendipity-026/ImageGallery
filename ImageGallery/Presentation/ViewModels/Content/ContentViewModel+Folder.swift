@@ -18,6 +18,8 @@ extension ContentViewModel {
         guard !trimmed.isEmpty, let modelContext else { return }
         let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
         let folder = Folder(name: trimmed, order: nextOrder)
+        folder.parentID = grid.newFolderParentID.flatMap { id in grid.folders.contains(where: { $0.id == id }) ? id : nil }
+        grid.newFolderParentID = nil
         modelContext.insert(folder)
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
             self?.present(GalleryError.folderOperationFailed(operation: .create, underlying: error))
@@ -125,6 +127,10 @@ extension ContentViewModel {
         for membership in memberships {
             modelContext.delete(membership)
         }
+        // Removing a project preserves its children and their media.
+        for child in grid.folders where child.parentID == deletedID {
+            child.parentID = folder.parentID
+        }
         modelContext.delete(folder)
         let saved = modelContext.saveWithLog(onError: { [weak self] error in
             self?.present(GalleryError.folderOperationFailed(operation: .delete, underlying: error))
@@ -139,6 +145,24 @@ extension ContentViewModel {
             sidebarSelection = .all
         }
         Logger.app.info("deleteFolder \(deletedID.uuidString, privacy: .public)")
+    }
+
+    /// Reparenting moves the project itself; memberships and files remain untouched.
+    func moveFolder(_ folder: Folder, to parentID: UUID?) {
+        guard let modelContext, parentID != folder.id else { return }
+        var ancestor = parentID
+        var visited: Set<UUID> = []
+        while let id = ancestor {
+            guard visited.insert(id).inserted, id != folder.id,
+                  let parent = grid.folders.first(where: { $0.id == id }) else { return }
+            ancestor = parent.parentID
+        }
+        guard folder.parentID != parentID else { return }
+        folder.parentID = parentID
+        guard modelContext.saveWithLog(onError: { [weak self] error in
+            self?.present(GalleryError.folderOperationFailed(operation: .rename, underlying: error))
+        }) else { modelContext.rollback(); return }
+        grid.replaceFolders(grid.folders)
     }
 
     func prepareRenameFolder(_ folder: Folder) {

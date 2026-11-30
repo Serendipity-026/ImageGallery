@@ -8,11 +8,11 @@ struct RecycleBinViewerToolbarActions {
     let requestPermanentDelete: () -> Void
 }
 
-struct RecycleBinViewerToolbar: ToolbarContent {
+struct RecycleBinViewerToolbar: CustomizableToolbarContent {
     let actions: RecycleBinViewerToolbarActions
     let isEnabled: Bool
 
-    var body: some ToolbarContent {
+    var body: some CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "recycleBinViewer.back", placement: .navigation) {
             PhotosToolbarCluster {
                 Button(action: actions.dismiss) {

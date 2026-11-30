@@ -65,6 +65,7 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     }
 
     func image(for sourceURL: URL, maxPixelSize: CGFloat) -> NSImage? {
+        guard maxPixelSize <= 1024 || maxPixelSize >= 2048 else { return nil }
         let signpost = PerformanceSignposts.beginDiskThumbnailRead()
         defer { PerformanceSignposts.endDiskThumbnailRead(signpost) }
         let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
@@ -163,7 +164,9 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     static func bucket(for size: CGFloat) -> Int {
         if size <= 256 { return 256 }
         if size <= 512 { return 512 }
-        return 1024
+        if size <= 1024 { return 1024 }
+        if size <= 2048 { return 2048 }
+        return Int(ceil(size / 256) * 256)
     }
 
     private func trimIfNeededThrottled() {

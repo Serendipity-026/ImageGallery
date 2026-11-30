@@ -2,7 +2,7 @@
 
 The Safari extension is the reference implementation. This folder carries the
 Chromium build of the same feature set: right-click a single image, or use the
-toolbar button to pick several images on the page and send them to ImageGallery
+toolbar popup to select several images on the page and send them to ImageGallery
 for one confirmation.
 
 ```
@@ -19,7 +19,7 @@ NativeHost/ChromeNativeHost/
 
 ## Why the extension files are mirrored
 
-`picker.js`, `picker.css` and `background.js` are byte-identical to the Safari
+`picker.js`, `picker.css`, `background.js`, `popup.html`, `popup.css`, `popup.js` and `scanner.js` are byte-identical to the Safari
 copies and are not edited here. Edit
 `ImageGallerySafariExtension/Resources/<file>`, then re-run:
 

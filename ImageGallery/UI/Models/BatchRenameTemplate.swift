@@ -151,7 +151,7 @@ enum BatchRenameTemplate {
     /// FileManager accepts separators inside an appended component. Templates
     /// are names, rather than relative paths, so reject traversal, separators,
     /// and control characters before any file operation starts.
-    private static func isSafeFilenameComponent(_ value: String) -> Bool {
+    static func isSafeFilenameComponent(_ value: String) -> Bool {
         guard !value.isEmpty, value != ".", value != ".." else { return false }
         guard !value.contains("/"), !value.contains(":"), !value.contains("\\") else { return false }
         return !value.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }

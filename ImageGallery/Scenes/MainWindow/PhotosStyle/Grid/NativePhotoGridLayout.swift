@@ -80,14 +80,13 @@ nonisolated struct NativePhotoGridColumnPolicy: Equatable, Sendable {
         // the count. Sidebar and window resizing redistribute the available
         // width across the same columns.
         let count = columnCount ?? 1
-        // Flow layout evaluates wrapping in device-aligned coordinates. Leave
-        // a sub-point safety margin by rounding down so floating-point error
-        // can never push the final item onto a new row.
-        let fittedWidth = floor(cellWidth(
+        // Preserve fractional movement as the sidebar animates. A tiny margin
+        // prevents accumulated floating-point error at the trailing edge.
+        let fittedWidth = cellWidth(
             for: count,
             usableWidth: usableWidth,
             spacing: spacing
-        ))
+        ) - 0.001
         return (count, max(1, fittedWidth))
     }
 
@@ -103,6 +102,23 @@ nonisolated struct NativePhotoGridColumnPolicy: Equatable, Sendable {
 final class NativePhotoGridLayoutState {
     var columnCount: Int?
     var preferredCellWidth: CGFloat?
+    private(set) var sidebarTransitionActive = false
+    private var sidebarSettleTask: Task<Void, Never>?
+
+    func beginSidebarTransition() {
+        sidebarTransitionActive = true
+        noteSidebarLayoutChange()
+    }
+
+    func noteSidebarLayoutChange() {
+        guard sidebarTransitionActive else { return }
+        sidebarSettleTask?.cancel()
+        sidebarSettleTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
+            self?.sidebarTransitionActive = false
+        }
+    }
     /// 网格本体。查看器打开时要向它索取缩略图的屏幕矩形，作为转场起点。
     /// weak：layoutState 的生命周期属于 SwiftUI，网格由 AppKit 持有。
     weak var gridView: NativePhotoCollectionView?
@@ -112,6 +128,16 @@ final class NativePhotoGridLayoutState {
 /// The collection item remains the interaction target; this rect describes
 /// only the pixels that are visibly occupied by an aspect-fit photo.
 nonisolated enum NativePhotoContentGeometry {
+    static func metadataFrames(imageFrame: CGRect, showsRating: Bool) -> (rating: CGRect, filename: CGRect) {
+        let rowHeight: CGFloat = 24
+        let top = imageFrame.maxY + 3
+        return (
+            CGRect(x: imageFrame.minX, y: top, width: imageFrame.width, height: rowHeight),
+            CGRect(x: imageFrame.minX, y: top + (showsRating ? rowHeight : 0),
+                   width: imageFrame.width, height: 17)
+        )
+    }
+
     static func fittedRect(imageSize: CGSize, in bounds: CGRect) -> CGRect {
         guard imageSize.width.isFinite,
               imageSize.height.isFinite,
@@ -123,11 +149,11 @@ nonisolated enum NativePhotoContentGeometry {
         }
 
         let scale = min(bounds.width / imageSize.width, bounds.height / imageSize.height)
-        let width = floor(imageSize.width * scale)
-        let height = floor(imageSize.height * scale)
+        let width = imageSize.width * scale
+        let height = imageSize.height * scale
         return CGRect(
-            x: floor(bounds.midX - width / 2),
-            y: floor(bounds.midY - height / 2),
+            x: bounds.midX - width / 2,
+            y: bounds.midY - height / 2,
             width: width,
             height: height
         )
@@ -266,7 +292,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         let contentWidth = max(0, preparedViewportSize.width - sectionInset.left - sectionInset.right)
         let groupWidth = CGFloat(preparedItemCount) * itemSize.width
             + CGFloat(max(0, preparedItemCount - 1)) * minimumInteritemSpacing
-        return sectionInset.left + max(0, floor((contentWidth - groupWidth) / 2))
+        return sectionInset.left + max(0, (contentWidth - groupWidth) / 2)
     }
 
     override func layoutAttributesForElements(in rect: NSRect) -> [NSCollectionViewLayoutAttributes] {
@@ -314,6 +340,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
 
     @discardableResult
     func updateItemSize(forViewportWidth viewportWidth: CGFloat) -> Bool {
+        layoutState?.noteSidebarLayoutChange()
         // AppKit may briefly report a near-zero clip-view width while a
         // NavigationSplitView rebuilds (for example, after an appearance
         // change). Resolving the persistent column policy at that instant
@@ -331,7 +358,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         // count stretches a 240 pt thumbnail across most of the screen. Only
         // re-balance after a material expansion, keeping ordinary resize and
         // sidebar transitions visually calm.
-        if let columnCount = policy.columnCount {
+        if layoutState?.sidebarTransitionActive != true, let columnCount = policy.columnCount {
             let fittedWidth = fittedCellWidth(
                 for: columnCount,
                 viewportWidth: viewportWidth,

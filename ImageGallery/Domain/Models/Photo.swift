@@ -4,8 +4,7 @@
 //
 //  图片数据模型。用 SwiftData 持久化。
 //
-//  `isFavorite` is the independent user-controlled favorite state. Rating is
-//  deliberately separate and remains a 0–5 metadata value.
+//  Rating is a 0–5 metadata value.
 //
 
 import Foundation
@@ -29,7 +28,6 @@ final class Photo {
     var height: Int
 
     // ─── 用户标记 ───
-    var isFavorite: Bool = false
     var note: String
 
     // ─── 所属文件夹（nil = 未整理） ───
@@ -71,14 +69,17 @@ final class Photo {
     /// 配对 RAW 原件路径（JPEG 为主时）。nil = 无配对 RAW。
     /// RAW 作为存档保留在 Photos/，随主文件一起软删除/永久删除/备份。
     ///
-    /// 加入于 V5（新增可空列，V4 → V5 轻量迁移）。注意：这个类现在是 V5 的实时模型，
-    /// 任何新增持久化字段都必须先冻结 V5 快照并开 V6，否则会重演 2026-11-18 的
+    /// 加入于 V5（新增可空列，V4 → V5 轻量迁移）。这个类现在是 V7 的实时模型，
+    /// 任何新增持久化字段都必须先冻结 V7 快照并开 V8，否则会重演 2026-11-18 的
     /// `unknownDataStoreSchema` 事故。
     var rawFileURL: URL?
 
-    /// Compatibility name for existing UI callers; unlike the prior model it
-    /// now reads the independent persisted favorite state.
-    var isFavoriteComputed: Bool { isFavorite }
+    /// 用户选择的色标；nil 表示无色标。
+    var colorLabel: String?
+
+    /// Original public webpage and image URL for browser imports.
+    var sourcePageURL: URL?
+    var sourceImageURL: URL?
 
     /// 是否在回收站（等价于 `trashedAt != nil`）
     /// 唯一真相源仍是 `trashedAt`；这是只读 computed property，不引入存储冗余

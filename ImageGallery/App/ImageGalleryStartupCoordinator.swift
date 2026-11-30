@@ -10,11 +10,17 @@ struct ImageGalleryStartupState {
 }
 
 enum ImageGalleryStartupCoordinator {
+    static func rejectsInvalidTestIsolation(testRequested: Bool, reviewRequested: Bool, isolationValidated: Bool) -> Bool {
+        (testRequested || reviewRequested) && !isolationValidated
+    }
+
     static func prepare() -> ImageGalleryStartupState {
         AppRuntimeEnvironment.resetUnitTestUserDefaults()
-        guard !(AppRuntimeEnvironment.isUITestLaunchRequested()
-                || AppRuntimeEnvironment.isIsolatedReviewLaunchRequested())
-                || AppRuntimeEnvironment.isUITesting() else {
+        guard !rejectsInvalidTestIsolation(
+            testRequested: AppRuntimeEnvironment.isUITestLaunchRequested(),
+            reviewRequested: AppRuntimeEnvironment.isIsolatedReviewLaunchRequested(),
+            isolationValidated: AppRuntimeEnvironment.isUITesting()
+        ) else {
             Logger.app.critical(
                 "拒绝使用无效的 UI 测试存储配置，以保护默认图库: \(AppRuntimeEnvironment.uiTestConfigurationSummary(), privacy: .public)"
             )

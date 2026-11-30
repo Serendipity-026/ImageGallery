@@ -9,6 +9,7 @@ struct BatchPhotoInfoInspectorView: View {
     let albumIDsByPhotoID: [UUID: Set<UUID>]
     let tags: [Tag]
     let onSetRating: (Int) -> Void
+    let onSetColorLabel: (String?) -> Void
     let onSetCaptureDate: @MainActor @Sendable (Date) -> Void
     let onSetTagMembership: (Tag, Bool) -> Void
     let onSetAlbumMembership: (Folder, Bool) -> Void
@@ -75,6 +76,13 @@ struct BatchPhotoInfoInspectorView: View {
                             }
                         )
                         ratingMenu(summary: summary)
+                        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                            Text(String(localized: "colorLabel", defaultValue: "色标"))
+                                .font(PhotoInfoInspectorTypography.fieldLabel)
+                                .foregroundStyle(.secondary)
+                                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
+                            InspectorColorLabelMenu(selection: summary.colorLabel, identifier: "batchPhotoInfoColorLabel", onSet: onSetColorLabel)
+                        }
                     }
 
                     Divider()
@@ -134,10 +142,11 @@ struct BatchPhotoInfoInspectorView: View {
                     Button {
                         onSetRating(rating)
                     } label: {
-                        Label(
-                            rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating),
-                            systemImage: summary.rating == rating ? "checkmark" : ""
-                        )
+                        if summary.rating == rating {
+                            Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: "checkmark")
+                        } else {
+                            Text(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating))
+                        }
                     }
                 }
             } label: {
@@ -256,6 +265,7 @@ enum BatchPhotoInfoMembershipState: Equatable {
 struct BatchPhotoInfoSummary: Equatable {
     let count: Int
     let rating: Int?
+    let colorLabel: PhotoSelectionColorLabel
     let captureDate: Date?
     let dimensionsText: String
     let totalSizeText: String
@@ -272,6 +282,7 @@ struct BatchPhotoInfoSummary: Equatable {
         count = photos.count
         let ratings = Set(photos.map(\.rating))
         rating = ratings.count == 1 ? ratings.first : nil
+        colorLabel = PhotoSelectionColorLabel.from(photos.map(\.colorLabel))
         let dates = Set(photos.map { metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt })
         captureDate = dates.count == 1 ? dates.first : nil
         let dimensions = Set(photos.map { Copy.imageDimensions(width: $0.width, height: $0.height) })

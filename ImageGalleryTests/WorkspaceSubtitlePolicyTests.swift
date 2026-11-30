@@ -66,7 +66,7 @@ struct WorkspaceSubtitlePolicyTests {
 
     @Test func photoScopesKeepTheirCount() {
         let photoScopes: [SidebarSelection] = [
-            .all, .favorites, .unfiled, .duplicates, .recent7Days, .largeFiles,
+            .all, .unfiled, .duplicates, .recent7Days, .largeFiles,
             .folder(UUID()), .tag(UUID()), .recentlyDeleted, .smartFolder(UUID()),
         ]
         for selection in photoScopes {

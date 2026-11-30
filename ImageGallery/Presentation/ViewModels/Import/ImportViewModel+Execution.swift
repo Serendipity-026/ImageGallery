@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftData
 import os
 
 extension ImportViewModel {
@@ -20,9 +21,11 @@ extension ImportViewModel {
             finishImportForMissingContext(operationID: operationID)
             return
         }
-        let importer = ImageImporter(
+        var importer = ImageImporter(
             modelContext: modelContext,
-            folder: dependencies.context.currentFolder(),
+            folder: operationID == nil
+                ? dependencies.context.currentFolder()
+                : sessionState.destinationFolder.flatMap { $0.modelContext === modelContext ? $0 : nil },
             readsEXIF: settings.readEXIF,
             preferredTimeSource: DefaultTimeSource(rawValue: settings.defaultTimeSource) ?? .defaultValue,
             storage: photoStorage
@@ -34,9 +37,10 @@ extension ImportViewModel {
                 inserted: inserted,
                 failureCount: failureCount,
                 isImporting: true,
-                currentFilename: currentURL?.lastPathComponent
+                currentFilename: currentURL.map { self.sessionState.webSources[$0]?.suggestedFilename ?? $0.lastPathComponent }
             )
         }
+        importer.webSources = sessionState.webSources
         let result = await importer.importURLs(urls)
         guard isCurrentImportOperation(operationID) else { return }
         let failuresByURL = result.failures.reduce(into: [URL: String]()) {
@@ -45,37 +49,28 @@ extension ImportViewModel {
         let importedURLs = Set(result.importedURLs)
         let knownSkipped = Set(knownSkippedURLs)
         let entries = (urls + knownSkippedURLs).map { url -> ImportReport.Entry in
+            let filename = sessionState.webSources[url]?.suggestedFilename ?? url.lastPathComponent
             if knownSkipped.contains(url) {
-                return .init(filename: url.lastPathComponent, outcome: .skipped)
+                return .init(filename: filename, outcome: .skipped)
             }
             if let reason = failuresByURL[url] {
-                return .init(filename: url.lastPathComponent, outcome: .failed, reason: reason)
+                return .init(filename: filename, outcome: .failed, reason: reason, retryRequest: sessionState.webSources[url])
             }
             if importedURLs.contains(url) {
-                return .init(filename: url.lastPathComponent, outcome: .imported)
+                return .init(filename: filename, outcome: .imported)
             }
             if result.cancelledURLs.contains(url) {
-                return .init(filename: url.lastPathComponent, outcome: .cancelled)
+                return .init(filename: filename, outcome: .cancelled)
             }
-            return .init(filename: url.lastPathComponent, outcome: .skipped)
+            return .init(filename: filename, outcome: .skipped)
         }
-        lastImportReport = ImportReport(startedAt: startedAt, entries: entries)
+        lastImportReport = ImportReport(startedAt: startedAt, entries: sessionState.downloadFailures + entries, isWebImport: sessionState.isWebImport)
         importProgress = nil
         clearImportSessionContext()
         if result.wasCancelled || Task.isCancelled { return }
         Logger.importer.info(
             "Import session completed: imported=\(result.inserted, privacy: .public) skipped=\(result.skippedURLs.count, privacy: .public) failed=\(result.failureCount, privacy: .public)"
         )
-        if result.inserted > 0 && result.hasFailures {
-            dependencies.feedback.enqueueToast(
-                Copy.importedPartial(inserted: result.inserted, failed: result.failureCount),
-                .warning,
-                .long,
-                nil
-            )
-        }
-        for (url, _) in result.failures where result.inserted == 0 {
-            dependencies.feedback.presentError(GalleryError.importFailed(filename: url.lastPathComponent))
-        }
+
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 struct MainWindowInputActions {
     let canMoveSelection: Bool
@@ -25,7 +26,8 @@ extension MainWindowInputActions {
         make(
             model: configuration.core.model,
             selection: configuration.state.selection,
-            bodyActions: configuration.actions
+            bodyActions: configuration.actions,
+            photoDetailCommands: configuration.presentation.photoDetailCommands
         )
     }
 
@@ -33,7 +35,8 @@ extension MainWindowInputActions {
     static func make(
         model: ContentViewModel,
         selection: SelectionState,
-        bodyActions: MainWindowBodyActions
+        bodyActions: MainWindowBodyActions,
+        photoDetailCommands: Binding<PhotoDetailCommandTokens>
     ) -> Self {
         Self(
             canMoveSelection: !model.grid.visiblePhotos.isEmpty,
@@ -42,7 +45,9 @@ extension MainWindowInputActions {
             moveSelection: { model.grid.moveSelection($0) },
             escape: {
                 if model.grid.immersivePhotoID != nil {
-                    model.grid.exitImmersive()
+                    // 走 commandTokens.dismiss → PhotoDetailView.onDismiss → exitViewer，
+                    // 触发共享元素反向转场；直接 exitImmersive 会绕过转场，瞬切。
+                    photoDetailCommands.wrappedValue.dismiss += 1
                 } else {
                     bodyActions.onSelectionEscape()
                 }

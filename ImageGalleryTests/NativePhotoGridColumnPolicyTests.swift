@@ -4,6 +4,42 @@ import Testing
 @testable import ImageGallery
 
 struct NativePhotoGridColumnPolicyTests {
+    @Test func sidebarWidthChangesProduceContinuousCellSizes() throws {
+        var policy = NativePhotoGridColumnPolicy()
+        let firstResult = policy.resolve(availableWidth: 1200, preferredCellWidth: 200,
+            minimumCellWidth: 70, spacing: 8, horizontalInsets: 32)
+        let nextResult = policy.resolve(availableWidth: 1201, preferredCellWidth: 200,
+            minimumCellWidth: 70, spacing: 8, horizontalInsets: 32)
+        let first = try #require(firstResult)
+        let next = try #require(nextResult)
+        #expect(next.columnCount == first.columnCount)
+        #expect(abs((next.cellWidth - first.cellWidth) - 0.2) < 0.001)
+    }
+    @MainActor
+    @Test func sidebarTransitionKeepsColumnsAcrossExpansionThreshold() {
+        let state = NativePhotoGridLayoutState()
+        let layout = NativePhotoGridFlowLayout()
+        layout.attach(state: state)
+        layout.updateGridMetrics(preferredCellWidth: 200, minimumCellWidth: 70,
+            labelHeight: 0, spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
+        layout.updateItemSize(forViewportWidth: 1200)
+        let columns = layout.resolvedColumnCount
+        state.beginSidebarTransition()
+        for width in stride(from: 1200, through: 1450, by: 10) {
+            layout.updateItemSize(forViewportWidth: CGFloat(width))
+            #expect(layout.resolvedColumnCount == columns)
+        }
+    }
+
+    @MainActor
+    @Test func sidebarLockEndsAfterLayoutSettles() async throws {
+        let state = NativePhotoGridLayoutState()
+        state.beginSidebarTransition()
+        #expect(state.sidebarTransitionActive)
+        try await Task.sleep(nanoseconds: 450_000_000)
+        #expect(!state.sidebarTransitionActive)
+    }
     @Test func allPresetSizesPreserveTargetAcrossEverySupportedSidebarWidth() {
         let sidebarWidths = [
             PhotosSidebarWidthPolicy.minimum,

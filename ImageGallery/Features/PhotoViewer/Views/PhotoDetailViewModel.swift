@@ -317,7 +317,7 @@ extension PhotoDetailViewModel {
 
     /// Refreshes the caller's photo snapshot without disturbing the current
     /// frame when it still represents the same photo. Metadata changes such
-    /// as a favorite or tag update should not reset a user's zoomed position.
+    /// as a tag update should not reset a user's zoomed position.
     func updatePhotosSnapshot(_ newPhotos: [Photo]) {
         let previousPhotoID = currentPhotoID
         let previousSourceURL = currentPhoto?.fileURL
@@ -395,7 +395,7 @@ extension PhotoDetailViewModel {
             at: url,
             maxPixelSize: maxPixelSize,
             priority: priority,
-            usesDiskCache: false
+            usesDiskCache: maxPixelSize <= PhotoViewerImageRequest.maxPixelSize
         )
         guard !Task.isCancelled, let image else { return (nil, false) }
         onProgress(0.5)
@@ -450,7 +450,7 @@ extension PhotoDetailViewModel {
             ImageLoader.cancelThumbnailPrefetch(
                 at: request.url,
                 maxPixelSize: request.pixelSize,
-                usesDiskCache: false
+                usesDiskCache: request.pixelSize <= PhotoViewerImageRequest.maxPixelSize
             )
         }
     }
@@ -463,7 +463,7 @@ extension PhotoDetailViewModel {
         ImageLoader.cancelVisibleThumbnailRequest(
             at: url,
             maxPixelSize: pixelSize,
-            usesDiskCache: false
+            usesDiskCache: pixelSize <= PhotoViewerImageRequest.maxPixelSize
         )
     }
 }

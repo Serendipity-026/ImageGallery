@@ -16,10 +16,24 @@ final class ImportSessionState {
     var progress: ImportProgress?
     var duplicateCheck: ImageImporter.DuplicateCheckResult?
     var pendingURLs: [URL] = []
-    var lastReport: ImportReport?
+    var reports: [ImportReport] = []
+    var unreadReportIDs: Set<UUID> = []
+    var lastReport: ImportReport? {
+        didSet {
+            guard let report = lastReport, oldValue?.id != report.id else { return }
+            reports.insert(report, at: 0)
+            if reports.count > 50 { reports.removeLast(reports.count - 50) }
+            unreadReportIDs.insert(report.id)
+            unreadReportIDs.formIntersection(Set(reports.map(\.id)))
+        }
+    }
 
     @ObservationIgnored var sourceURLs: [URL] = []
     @ObservationIgnored var startedAt: Date?
+    @ObservationIgnored var destinationFolder: Folder?
+    @ObservationIgnored var downloadFailures: [ImportReport.Entry] = []
+    @ObservationIgnored var webSources: [URL: WebImageImportRequest] = [:]
+    @ObservationIgnored var isWebImport = false
 
     @ObservationIgnored var task: Task<Void, Never>?
     @ObservationIgnored var activeOperationID: UUID?

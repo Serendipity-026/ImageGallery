@@ -6,6 +6,7 @@ struct PhotosMainSplitView: View {
     let gridLayoutState: NativePhotoGridLayoutState
     @Binding var isDropTargeted: Bool
     @Binding var showSidebar: Bool
+    @Binding var isSearchFocused: Bool
     @Binding var isViewerSidebarPresented: Bool
 
     let folders: [Folder]
@@ -18,10 +19,33 @@ struct PhotosMainSplitView: View {
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var availableWidth: CGFloat = .infinity
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            sidebar
+            VStack(spacing: 0) {
+                if mode.contentMode == .library && model.sidebarSelection != .recentlyDeleted {
+                    ToolbarSearchField(
+                        text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
+                        isFocused: $isSearchFocused,
+                        onSubmit: {
+                            model.grid.setSearchTextImmediately(model.grid.searchText)
+                            model.grid.recordRecentSearch(model.grid.searchText)
+                        },
+                        identifier: "sidebarPhotoSearch"
+                    )
+                    .frame(height: 25)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1))
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.bottom, Spacing.sm)
+                }
+                sidebar
+            }
+                .background {
+                    Surface.canvas.overlay(Color.primary.opacity(0.045))
+                }
                 .background {
                     GeometryReader { proxy in
                         Color.clear.preference(
@@ -75,13 +99,16 @@ struct PhotosMainSplitView: View {
         }
         .onChange(of: showSidebar) { _, isVisible in
             guard mode.contentMode == .library else { return }
-            setColumnVisibility(sidebarIsVisible: isVisible)
+            setColumnVisibility(sidebarIsVisible: isVisible, animated: true)
         }
         .onChange(of: isViewerSidebarPresented) { _, isVisible in
             guard mode.contentMode == .viewer else { return }
-            setColumnVisibility(sidebarIsVisible: isVisible)
+            setColumnVisibility(sidebarIsVisible: isVisible, animated: true)
         }
         .onChange(of: columnVisibility) { _, visibility in
+            if mode.contentMode == .library {
+                gridLayoutState.beginSidebarTransition()
+            }
             let isVisible = visibility != .detailOnly
             switch mode.contentMode {
             case .viewer:
@@ -145,10 +172,20 @@ struct PhotosMainSplitView: View {
         setColumnVisibility(sidebarIsVisible: false)
     }
 
-    private func setColumnVisibility(sidebarIsVisible: Bool) {
+    private func setColumnVisibility(sidebarIsVisible: Bool, animated: Bool = false) {
         let target: NavigationSplitViewVisibility = sidebarIsVisible ? .all : .detailOnly
         guard columnVisibility != target else { return }
-        columnVisibility = target
+        if animated && mode.contentMode == .library {
+            // Freeze the grid's column count before the first width change.
+            gridLayoutState.beginSidebarTransition()
+        }
+        if animated {
+            withAnimation(Animations.resolved(Animations.sidebarTransition, reduceMotion: reduceMotion)) {
+                columnVisibility = target
+            }
+        } else {
+            columnVisibility = target
+        }
     }
 
     private var sidebar: some View {
@@ -163,8 +200,15 @@ struct PhotosMainSplitView: View {
             albumCount: { model.grid.inLibraryCount(for: $0) },
             onCreateAlbum: {
                 model.grid.newFolderName = ""
+                model.grid.newFolderParentID = nil
                 model.grid.showingNewFolderAlert = true
             },
+            onCreateChildAlbum: { parent in
+                model.grid.newFolderName = ""
+                model.grid.newFolderParentID = parent.id
+                model.grid.showingNewFolderAlert = true
+            },
+            onMoveAlbum: { folder, parentID in model.moveFolder(folder, to: parentID) },
             onCreateTag: {
                 model.grid.newTagName = ""
                 model.grid.showingNewTagAlert = true

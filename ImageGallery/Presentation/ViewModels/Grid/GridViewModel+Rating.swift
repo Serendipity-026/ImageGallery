@@ -10,59 +10,54 @@ import SwiftUI
 import SwiftData
 
 extension GridViewModel {
-    func batchToggleFavorite() {
+    func batchSetColorLabel(_ color: String?) {
         let photos = selectedPhotosInVisible
         guard !photos.isEmpty, let context = dependencies.state.library.modelContext() else { return }
-        let shouldFavorite = !photos.allSatisfy(\.isFavorite)
-        let previous = photos.map(\.isFavorite)
-        let updated = Array(repeating: shouldFavorite, count: photos.count)
-
-        func apply(_ values: [Bool]) -> Bool {
-            for (photo, value) in zip(photos, values) { photo.isFavorite = value }
+        let previous = photos.map(\.colorLabel)
+        guard previous.contains(where: { $0 != color }) else { return }
+        let updated = Array(repeating: color, count: photos.count)
+        func apply(_ values: [String?]) -> Bool {
+            for (photo, value) in zip(photos, values) { photo.colorLabel = value }
             guard context.saveWithLog(onError: { [weak self] error in
                 self?.dependencies.actions.presentError(
-                    GalleryError.photoMetadataUpdateFailed(operation: .setFavorite, underlying: error)
+                    GalleryError.photoMetadataUpdateFailed(operation: .setColorLabel, underlying: error)
                 )
             }) else { return false }
             self.invalidatePhotoData()
             self.reconcileSelectionToVisiblePhotos()
             return true
         }
-
         guard apply(updated) else {
-            for (photo, value) in zip(photos, previous) { photo.isFavorite = value }
+            for (photo, value) in zip(photos, previous) { photo.colorLabel = value }
             return
         }
-
-        let description = shouldFavorite ? Copy.contextMenuFavorite : Copy.contextMenuUnfavorite
         undoManager.registerUndoOnlyResult(
-            description: description,
+            description: String(localized: "colorLabelUndo", defaultValue: "设置色标"),
             affectedPhotoIDs: Set(photos.map(\.id)),
             undo: {
                 guard apply(previous) else {
-                    for (photo, value) in zip(photos, updated) { photo.isFavorite = value }
+                    for (photo, value) in zip(photos, updated) { photo.colorLabel = value }
                     return false
                 }
                 return true
             },
             redo: {
                 guard apply(updated) else {
-                    for (photo, value) in zip(photos, previous) { photo.isFavorite = value }
+                    for (photo, value) in zip(photos, previous) { photo.colorLabel = value }
                     return false
                 }
                 return true
             }
         )
-        let undoAction = undoManager.undoActionForCurrentEntry()
+        guard photos.count > 1 else { return }
         dependencies.actions.enqueueToast(
-            Copy.toastFavorite(photos.count, isFavorite: shouldFavorite),
+            Copy.toastColorLabel(photos.count, colorName: color.map { PhotoColorLabelPresentation.name(for: $0) }),
             .success,
             .normal,
-            undoAction,
-            coalescingKey: "batch.favorite"
+            undoManager.undoActionForCurrentEntry(),
+            coalescingKey: "batch.colorLabel"
         )
     }
-
     /// 批量评分完成后提供可恢复失败的撤销与重做。
     func batchSetRating(_ rating: Int) {
         let photosToRate = selectedPhotosInVisible

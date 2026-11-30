@@ -57,7 +57,7 @@ enum Typography {
     /// 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
     ///   - 11pt semibold + .textCase(.uppercase).tracking(0.8) 调用处加
     ///   - Photos 真版 sidebar section header 风格
-    static let sidebarSectionHeader = Font.caption2.weight(.semibold)
+    static let sidebarSectionHeader = Font.caption.weight(.medium)
     /// Form/sheet 标题 (SmartFolderCreateSheet "新建智能文件夹" 等)
     ///   用 .title2（22pt macOS 默认）替代写死的 20pt——响应 Dynamic Type
     static let formTitle = Font.title2

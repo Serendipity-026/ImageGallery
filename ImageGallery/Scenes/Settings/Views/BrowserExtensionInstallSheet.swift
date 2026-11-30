@@ -53,6 +53,19 @@ struct BrowserExtensionInstallSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
+            #if DEBUG
+            if case .safari = flow.target, integration.safariEnablement != .enabled {
+                Label(
+                    String(localized: "safariUnsignedDebugHelp", defaultValue: "如果测试版扩展未出现，请先运行 ImageGallery。未签名的开发构建：在 Safari“设置 > 高级”中打开“显示供网页开发者使用的功能”，再到“开发者”中勾选“允许未签名的扩展”。退出 Safari 后需重新勾选。"),
+                    systemImage: "info.circle"
+                )
+                .font(Typography.settingsRowDescription)
+                .foregroundStyle(Surface.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("settingsSafariDebugHelp")
+            }
+            #endif
+
             if let hint = flow.restartHint {
                 Label(hint, systemImage: "arrow.clockwise")
                     .font(Typography.settingsRowDescription)
@@ -70,6 +83,14 @@ struct BrowserExtensionInstallSheet: View {
                     .accessibilityIdentifier("settingsBrowserInstallNotice")
             }
 
+            if case .safari = flow.target, let notice = integration.notice, notice.isWarning {
+                Text(notice.text)
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(Color(nsColor: .systemRed))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settingsSafariInstallWarning")
+            }
+
             Divider()
 
             HStack(spacing: Spacing.sm) {
@@ -79,6 +100,16 @@ struct BrowserExtensionInstallSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: Spacing.md)
+
+                if case .safari = flow.target {
+                    Button(String(localized: "safariInstallRecheck", defaultValue: "重新检查")) {
+                        Task { await flow.recheckSafari() }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(flow.isBusy || flow.outcome == .checking)
+                    .accessibilityIdentifier("settingsSafariInstallRecheck")
+                }
 
                 if case .chromium = flow.target {
                     Button(Copy.settingsBrowserInstallRevealAction) {
@@ -98,7 +129,10 @@ struct BrowserExtensionInstallSheet: View {
         }
         .padding(Spacing.xl)
         .frame(width: 560)
-        .task { await flow.refresh() }
+        .task {
+            integration.clearNotice()
+            await flow.refresh()
+        }
         // Safari is the one target where the person leaves the sheet to finish,
         // so the state has to be re-read when they come back.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

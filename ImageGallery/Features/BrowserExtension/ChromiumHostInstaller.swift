@@ -35,7 +35,7 @@ enum ChromiumHostManifest {
         guard let source = try? String(contentsOf: backgroundScript, encoding: .utf8) else {
             return nil
         }
-        let pattern = #"const nativeHost = "([^"]+)";"#
+        let pattern = #"const chromiumNativeHost = "([^"]+)";"#
         guard let match = source.range(of: pattern, options: .regularExpression) else {
             return nil
         }

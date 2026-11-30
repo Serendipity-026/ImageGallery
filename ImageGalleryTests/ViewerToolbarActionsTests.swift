@@ -28,7 +28,6 @@ struct ViewerToolbarActionsTests {
 
         actions.dismiss()
         actions.share()
-        actions.favorite()
         actions.rotateLeft()
         actions.rotateRight()
         actions.setRating(4)
@@ -44,7 +43,6 @@ struct ViewerToolbarActionsTests {
         #expect(shared == 1)
         #expect(rotatedLeft == 1)
         #expect(rotatedRight == 1)
-        #expect(tokens.favorite == 1)
         #expect(tokens.rating == 1)
         #expect(tokens.ratingValue == 4)
         #expect(tokens.revealInFinder == 1)
@@ -58,24 +56,20 @@ struct ViewerToolbarActionsTests {
 
     @Test func contextKeepsCurrentToolbarState() {
         #expect(ViewerToolbarContext(
-            isFavorite: true,
             rating: 4,
             isInspectorPresented: true,
             isFilmstripVisible: true
         ) == ViewerToolbarContext(
-            isFavorite: true,
             rating: 4,
             isInspectorPresented: true,
             isFilmstripVisible: true
         ))
         #expect(ViewerToolbarContext(
-            isFavorite: false,
             rating: 0,
             isInspectorPresented: false,
             isFilmstripVisible: false
         ) != ViewerToolbarContext(
-            isFavorite: true,
-            rating: 0,
+            rating: 1,
             isInspectorPresented: false,
             isFilmstripVisible: false
         ))

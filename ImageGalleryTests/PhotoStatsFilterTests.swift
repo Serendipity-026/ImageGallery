@@ -200,15 +200,6 @@ struct PhotoStatsFilterTests {
         #expect(result[0].id == five.id)
     }
 
-    @Test func favoriteFilterDoesNotUseRating() {
-        let fiveStar = makePhoto(rating: 5)
-        let favorite = makePhoto(rating: 0)
-        favorite.isFavorite = true
-
-        let result = PhotoStats.favoriteFilter([fiveStar, favorite])
-        #expect(result.map(\.id) == [favorite.id])
-    }
-
     // MARK: - filtered: single-pass composition stays equivalent to AND chaining
 
     @Test func filteredCombinesDimensionsWithAnd() {
@@ -295,22 +286,6 @@ struct PhotoStatsFilterTests {
         #expect(result.first?.id == large.id)
     }
 
-    @Test func filteredFavoritesOnlyIgnoresRating() {
-        let fiveStar = makePhoto(rating: 5)
-        let favorite = makePhoto(rating: 0)
-        favorite.isFavorite = true
-
-        let result = PhotoStats.filtered(
-            [fiveStar, favorite], folder: nil, tag: nil, searchText: "",
-            sortOption: .filenameAsc,
-            filterUnfiled: false, filterDuplicates: false,
-            filterRecent7Days: false, filterLargeFiles: false, filterInTrash: false,
-            favoritesOnly: true
-        )
-        #expect(result.count == 1)
-        #expect(result.first?.id == favorite.id)
-    }
-
     // MARK: - helpers
 
     private func makePhoto(
@@ -377,12 +352,4 @@ struct PhotoStatsFilterTests {
         #expect(count == 1, "rating >= 4 应该是 p2")
     }
 
-    @Test func smartFolderCount_favoriteFilterDoesNotUseRating() {
-        let fiveStar = makePhoto(rating: 5)
-        let favorite = makePhoto(rating: 0)
-        favorite.isFavorite = true
-        let filter = FilterState(favoritesOnly: true)
-
-        #expect(PhotoStats.smartFolderCount([fiveStar, favorite], smartFolderFilter: filter) == 1)
-    }
 }

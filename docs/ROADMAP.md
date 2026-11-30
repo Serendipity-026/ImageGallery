@@ -19,6 +19,10 @@
 
 项目已完成 Phase 13，当前进入 Phase 14“桌面体验与质量收口”。当前任务、下一任务和队列不在本文复制；请直接读取主计划第 1–2 节。Phase 14 的详细范围和验收合同见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](audit/DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。正式发布任务 NP-805 仍等待 Developer ID 与 Apple 公证凭据。
 
+## 下一阶段产品计划
+
+用户于 2026-11-24 要求制定的[下一阶段优化计划](design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md)已建立，状态为 Pending。按 B → C → A → D 依次覆盖 Safari/Chrome 收集、基础检索、可靠性与性能基线、整理与导出效率；E–F 为后续候选。本文新增入口不改变历史 NP 状态，也不表示已经开始阶段验收。
+
 ## 暂不纳入当前增强阶段的候选
 
 以下仍只是产品方向，尚未取得任务编号，不得跳过主计划当前队列直接实施：

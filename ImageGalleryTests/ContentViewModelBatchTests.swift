@@ -16,6 +16,37 @@ import SwiftData
 @MainActor
 @Suite(.serialized)  // V5.55: 强制串行——避免 Swift Testing runner 跟 ModelContainer 并行创建冲突
 struct ContentViewModelBatchTests {
+    @Test func colorLabelsApplyClearAndUndoAcrossSelection() throws {
+        let container = try ModelContainer(for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let model = Self.isolatedModel()
+        model.modelContext = container.mainContext
+        let first = Photo(filename: "a.jpg", fileURL: URL(fileURLWithPath: "/tmp/a.jpg"), fileSize: 1, width: 1, height: 1)
+        let second = Photo(filename: "b.jpg", fileURL: URL(fileURLWithPath: "/tmp/b.jpg"), fileSize: 1, width: 1, height: 1)
+        first.colorLabel = "blue"
+        container.mainContext.insert(first)
+        container.mainContext.insert(second)
+        try container.mainContext.save()
+        model.grid.allPhotos = [first, second]
+        model.grid.selection = .empty.settingAll(in: [first, second])
+        model.grid.batchSetColorLabel("red")
+        #expect(first.colorLabel == "red" && second.colorLabel == "red")
+        #expect(model.toastQueue.first?.message == Copy.toastColorLabel(2, colorName: PhotoColorLabelPresentation.name(for: "red")))
+        #expect(model.toastQueue.first?.coalescingKey == "batch.colorLabel")
+        #expect(model.toastQueue.first?.undoAction != nil)
+        model.undoManager.undo()
+        #expect(first.colorLabel == "blue" && second.colorLabel == nil)
+        model.undoManager.redo()
+        #expect(first.colorLabel == "red" && second.colorLabel == "red")
+        model.grid.batchSetColorLabel(nil)
+        #expect(first.colorLabel == nil && second.colorLabel == nil)
+        #expect(model.toastQueue.first?.message == Copy.toastColorLabel(2, colorName: nil))
+        model.toastQueue = []
+        model.grid.selection = model.grid.selection.selectingSingle(first.id)
+        model.grid.batchSetColorLabel("green")
+        #expect(first.colorLabel == "green")
+        #expect(model.toastQueue.isEmpty)
+    }
 
     // V6.12.20: 共享 suite + cleanup pattern (避开 UserDefaults.standard 跨 test 污染)
     //   跟 ContentViewModelStateTests.isolatedModel 同源——共享 1 个 suite, 每个 test cleanup
@@ -160,6 +191,12 @@ struct ContentViewModelBatchTests {
         #expect(p2.rating == 4)
         #expect(model.toastQueue.first?.coalescingKey == "batch.rating")
         #expect(model.toastQueue.first?.undoAction != nil)
+        model.grid.batchSetRating(0)
+        #expect(p1.rating == 0 && p2.rating == 0)
+        #expect(model.toastQueue.first?.message == Copy.toastRated(2, rating: 0))
+        #expect(Copy.undoRate(0) != Copy.undoRate(1))
+        model.undoManager.undo()
+        #expect(p1.rating == 4 && p2.rating == 4)
     }
 
     @Test func batchSetRating_zero_clearsRating() throws {
@@ -220,6 +257,32 @@ struct ContentViewModelBatchTests {
         let dir = PhotoStorage.shared.photosDirectory.appendingPathComponent("v422_batchrename_\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
+    }
+
+    @Test func singleRenamePreservesExtensionRejectsCollisionsAndCanUndo() throws {
+        let container = try ModelContainer(for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let model = Self.isolatedModel()
+        model.modelContext = context
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let original = dir.appendingPathComponent("original.jpg")
+        try Data().write(to: original)
+        try Data().write(to: dir.appendingPathComponent("occupied.jpg"))
+        let photo = Photo(filename: original.lastPathComponent, fileURL: original, fileSize: 0, width: 10, height: 10)
+        context.insert(photo)
+        try context.save()
+        model.grid.allPhotos = [photo]
+        #expect(!model.grid.renamePhoto(photo, baseName: "occupied"))
+        #expect(!model.grid.renamePhoto(photo, baseName: "../bad"))
+        #expect(photo.fileURL == original)
+        #expect(model.grid.renamePhoto(photo, baseName: "new-name"))
+        #expect(photo.filename == "new-name.jpg")
+        #expect(FileManager.default.fileExists(atPath: photo.fileURL.path))
+        model.undoManager.undo()
+        #expect(photo.fileURL == original)
+        #expect(FileManager.default.fileExists(atPath: original.path))
     }
 
     @Test func batchRename_basicSequence() throws {
@@ -694,6 +757,7 @@ struct ContentViewModelBatchTests {
         p1.tags = [tag]
         p1.rating = 4
         p2.rating = 2
+        p1.colorLabel = "red"
 
         let summary = BatchPhotoInfoSummary(
             photos: [p1, p2],
@@ -706,10 +770,14 @@ struct ContentViewModelBatchTests {
 
         #expect(summary.rating == nil)
         #expect(summary.ratingText == Copy.batchInfoMixedValue)
+        #expect(summary.colorLabel == .mixed)
         #expect(summary.captureDate == nil)
         #expect(summary.dimensionsText == Copy.batchInfoMixedValue)
         #expect(summary.tagState(for: tag) == .some)
         #expect(summary.albumState(for: album) == .some)
+        p2.colorLabel = "red"
+        let shared = BatchPhotoInfoSummary(photos: [p1, p2], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
+        #expect(shared.colorLabel == .shared("red"))
     }
 
     @Test func batchSetTagMembership_updatesAllPhotosAndCanUndo() throws {

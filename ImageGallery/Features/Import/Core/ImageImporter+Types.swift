@@ -39,12 +39,14 @@ struct ImportReport: Identifiable, Equatable, Sendable {
         let filename: String
         let outcome: Outcome
         let reason: String?
+        let retryRequest: WebImageImportRequest?
 
-        init(filename: String, outcome: Outcome, reason: String? = nil) {
+        init(filename: String, outcome: Outcome, reason: String? = nil, retryRequest: WebImageImportRequest? = nil) {
             id = UUID()
             self.filename = filename
             self.outcome = outcome
             self.reason = reason
+            self.retryRequest = outcome == .failed ? retryRequest : nil
         }
     }
 
@@ -52,12 +54,14 @@ struct ImportReport: Identifiable, Equatable, Sendable {
     let startedAt: Date
     let finishedAt: Date
     let entries: [Entry]
+    let isWebImport: Bool
 
-    init(startedAt: Date, finishedAt: Date = Date(), entries: [Entry]) {
+    init(startedAt: Date, finishedAt: Date = Date(), entries: [Entry], isWebImport: Bool = false) {
         id = UUID()
         self.startedAt = startedAt
         self.finishedAt = finishedAt
         self.entries = entries
+        self.isWebImport = isWebImport
     }
 
     var importedCount: Int { entries.count { $0.outcome == .imported } }

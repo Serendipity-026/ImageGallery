@@ -1,12 +1,15 @@
 import SwiftUI
 
 struct NativePhotosToolbarZoomControls: View {
+    enum Direction { case out, `in` }
+    let direction: Direction
     let thumbnailSize: Double
     let zoomIn: () -> Void
     let zoomOut: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
+            if direction == .out {
             Button {
                 zoomOut()
             } label: {
@@ -20,6 +23,7 @@ struct NativePhotosToolbarZoomControls: View {
             .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
             .help(Copy.a11yToolbarZoomOut)
 
+            } else {
             Button {
                 zoomIn()
             } label: {
@@ -32,6 +36,7 @@ struct NativePhotosToolbarZoomControls: View {
             .accessibilityLabel(Copy.a11yToolbarZoomIn)
             .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
             .help(Copy.a11yToolbarZoomIn)
+            }
         }
     }
 }

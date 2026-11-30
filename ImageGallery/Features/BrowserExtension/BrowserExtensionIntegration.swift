@@ -183,6 +183,12 @@ final class BrowserExtensionIntegration {
     private(set) var safariEnablement: SafariExtensionEnablement = .unknown
     private(set) var chromiumBrowsers: [ChromiumBrowser] = []
     private(set) var notice: Notice?
+    @ObservationIgnored private var safariQueryGeneration = 0
+    @ObservationIgnored private let safariStateQuery: @MainActor () async -> Bool?
+
+    init(safariStateQuery: @escaping @MainActor () async -> Bool? = BrowserExtensionIntegration.querySafariState) {
+        self.safariStateQuery = safariStateQuery
+    }
 
     /// The folder the Chromium "load unpacked" step points at. Resolved from
     /// the app bundle so a distributed build hands over a real, signed copy
@@ -236,10 +242,18 @@ final class BrowserExtensionIntegration {
     }
 
     func refreshSafariEnablement() async {
+        safariQueryGeneration += 1
+        let generation = safariQueryGeneration
+        let isEnabled = await safariStateQuery()
+        guard generation == safariQueryGeneration else { return }
+        safariEnablement = SafariExtensionEnablement(isEnabled: isEnabled)
+    }
+
+    private static func querySafariState() async -> Bool? {
         let identifier = Self.safariExtensionIdentifier
         // Only the Bool crosses the continuation: `SFSafariExtensionState` and
         // `any Error` are not Sendable, and the page needs neither.
-        let isEnabled = await withCheckedContinuation { (continuation: CheckedContinuation<Bool?, Never>) in
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool?, Never>) in
             SFSafariExtensionManager.getStateOfSafariExtension(withIdentifier: identifier) { state, error in
                 if let error {
                     Logger.app.error(
@@ -249,7 +263,6 @@ final class BrowserExtensionIntegration {
                 continuation.resume(returning: state?.isEnabled)
             }
         }
-        safariEnablement = SafariExtensionEnablement(isEnabled: isEnabled)
     }
 
     // MARK: Safari actions

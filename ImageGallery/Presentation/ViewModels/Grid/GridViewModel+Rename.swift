@@ -11,6 +11,21 @@ import SwiftData
 import os
 
 extension GridViewModel {
+    @discardableResult
+    func renamePhoto(_ photo: Photo, baseName: String) -> Bool {
+        let name = baseName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard BatchRenameTemplate.isSafeFilenameComponent(name),
+              let context = dependencies.state.library.modelContext(), photo.modelContext === context else { return false }
+        let oldURL = photo.fileURL
+        if name == oldURL.deletingPathExtension().lastPathComponent { return true }
+        let destination = oldURL.deletingLastPathComponent().appendingPathComponent(name)
+            .appendingPathExtension(oldURL.pathExtension)
+        guard !FileManager.default.fileExists(atPath: destination.path) else { return false }
+        let plan = RenamePlan(photo: photo, oldURL: oldURL, oldFilename: photo.filename,
+                              newBase: name, newExt: oldURL.pathExtension)
+        return executeRenamePlans(plans: [plan], collisionCount: 0, modelContext: context)
+    }
+
     // MARK: - 批量重命名
     /// 模板: {n} {n:N} {originalName} (见 BatchRenameTemplate)
     /// - 规划步骤: prepareRenamePlans 渲染 + 去重 (within-batch + on-disk 双层)

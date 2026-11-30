@@ -22,8 +22,8 @@ struct LibrarySettingsView: View {
     @State private var importLocationErrorMessage: String?
 
     var body: some View {
-        SettingsPane {
-            Section(Copy.settingsGroupFileLocations) {
+        SettingsPane(title: SettingsCategory.library.title) {
+            SettingsSection(Copy.settingsGroupFileLocations) {
                 SettingsRow(
                     title: Copy.settingsDataLocationTitle,
                     description: Copy.settingsDataLocationSubtitle,
@@ -84,7 +84,7 @@ struct LibrarySettingsView: View {
 
             // 保留时长此前只存在于设置模型和持久化里，界面上没有入口：
             // 用户看到「30 天后自动清除」，却没有任何地方能改这个 30。
-            Section(Copy.settingsCategoryTrash) {
+            SettingsSection(Copy.settingsCategoryTrash) {
                 SettingsRow(
                     title: Copy.settingsRetentionTitle,
                     description: Copy.settingsRetentionSubtitle
@@ -94,7 +94,7 @@ struct LibrarySettingsView: View {
                             Text(days.displayName).tag(days)
                         }
                     }
-                    .pickerStyle(.menu)
+                    .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityLabel(Copy.settingsRetentionTitle)
@@ -102,13 +102,13 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            Section(Copy.settingsGroupMaintenance) {
+            SettingsSection(Copy.settingsGroupMaintenance) {
                 LibraryBackupSettingsSection(
                     maintenance: maintenance
                 )
             }
 
-            Section(Copy.settingsCategoryAdvanced) {
+            SettingsSection(Copy.settingsCategoryAdvanced) {
                 SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
 
                 if settings.showsAdvancedSettings {
@@ -119,7 +119,7 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            Section(Copy.settingsCategoryRecovery) {
+            SettingsSection(Copy.settingsCategoryRecovery) {
                 SettingsRow(
                     title: Copy.settingsResetLibraryLabel,
                     description: Copy.settingsResetLibraryDescription

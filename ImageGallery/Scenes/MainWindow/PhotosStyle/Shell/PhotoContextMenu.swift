@@ -15,13 +15,8 @@ struct PhotoContextMenu: View {
             Label(Copy.contextMenuOpen, systemImage: "arrow.up.forward.app")
         }
 
-        Button {
-            perform(actions.favoriteSelection)
-        } label: {
-            Label(
-                isFavorited ? Copy.contextMenuUnfavorite : Copy.contextMenuFavorite,
-                systemImage: NativePhotoContextMenuFavoritePresentation.symbolName(isFavorite: isFavorited)
-            )
+        Button { perform { actions.renamePhoto(photo) } } label: {
+            Label(Copy.renamePhotoTitle, systemImage: "pencil")
         }
 
         Menu {
@@ -29,28 +24,38 @@ struct PhotoContextMenu: View {
                 Button {
                     perform { actions.setSelectionRating(rating) }
                 } label: {
-                    Label(
-                        rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating),
-                        systemImage: rating == 0 ? "star.slash" : "star"
-                    )
+                    if commonRating == rating {
+                        Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: "checkmark")
+                    } else {
+                        Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: rating == 0 ? "star.slash" : "star")
+                    }
                 }
-                .disabled(commonRating == rating)
             }
         } label: {
             Label(Copy.ratingCategory, systemImage: "star")
         }
 
-        Divider()
-
         Menu {
-            Button { perform(actions.rotateSelectionLeft) } label: {
-                Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left")
-            }
-            Button { perform(actions.rotateSelectionRight) } label: {
-                Label(Copy.contextMenuRotateRight, systemImage: "rotate.right")
+            PhotoColorLabelMenuOptions(selection: commonColorLabel) { value in
+                perform { actions.setSelectionColorLabel(value) }
             }
         } label: {
-            Label(Copy.contextMenuRotateSubmenu, systemImage: "rotate.right")
+            Label(String(localized: "colorLabel", defaultValue: "色标"), systemImage: "square.fill")
+        }
+
+        Divider()
+
+        if LibraryMediaKind.candidate(for: photo.fileURL) == .image {
+            Menu {
+                Button { perform(actions.rotateSelectionLeft) } label: {
+                    Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left")
+                }
+                Button { perform(actions.rotateSelectionRight) } label: {
+                    Label(Copy.contextMenuRotateRight, systemImage: "rotate.right")
+                }
+            } label: {
+                Label(Copy.contextMenuRotateSubmenu, systemImage: "rotate.right")
+            }
         }
 
         Button { perform(actions.shareSelection) } label: {
@@ -103,7 +108,7 @@ struct PhotoContextMenu: View {
             Button {
                 perform { actions.setSelectionAsAlbumCover(photo) }
             } label: {
-                Label(String(localized: "albumSetCustomCover", defaultValue: "设为相簿封面"), systemImage: "photo.on.rectangle.angled")
+                Label(String(localized: "albumSetCustomCover", defaultValue: "设为项目封面"), systemImage: "photo.on.rectangle.angled")
             }
         }
 
@@ -112,8 +117,10 @@ struct PhotoContextMenu: View {
         Button { perform(actions.adjustCaptureDate) } label: {
             Label(Copy.adjustCaptureDate, systemImage: "calendar.badge.clock")
         }
-        Button { perform { actions.showInfo(photo) } } label: {
-            Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
+        if LibraryMediaKind.candidate(for: photo.fileURL) == .image {
+            Button { perform { actions.showInfo(photo) } } label: {
+                Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
+            }
         }
         Button { perform(actions.revealSelectionInFinder) } label: {
             Label(Copy.revealInFinder, systemImage: "folder")
@@ -133,12 +140,12 @@ struct PhotoContextMenu: View {
 
     private var isCurrentSelection: Bool { actions.selectionContainsPhoto(photo) }
 
-    private var isFavorited: Bool {
-        isCurrentSelection ? actions.isSelectionFavorited() : photo.isFavoriteComputed
-    }
-
     private var commonRating: Int? {
         isCurrentSelection ? actions.commonSelectionRating() : photo.rating
+    }
+
+    private var commonColorLabel: PhotoSelectionColorLabel {
+        isCurrentSelection ? actions.commonSelectionColorLabel() : .shared(photo.colorLabel)
     }
 
     private func albumState(_ album: NativePhotoContextMenuAlbum) -> PhotoSelectionMembershipState {

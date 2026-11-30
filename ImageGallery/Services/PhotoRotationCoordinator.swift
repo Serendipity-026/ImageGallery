@@ -61,7 +61,8 @@ final class PhotoRotationCoordinator {
                 let current = try ModelContext(context.container).fetch(FetchDescriptor<Photo>(
                     predicate: #Predicate { $0.id == id }
                 )).first
-                guard let current else { continue }
+                guard let current,
+                      LibraryMediaKind.candidate(for: current.fileURL) == .image else { continue }
                 let change = try await PhotoRotationTransaction.rotate(
                     photoID: id, expectedURL: current.fileURL, clockwise: clockwise,
                     storage: storage, container: context.container,

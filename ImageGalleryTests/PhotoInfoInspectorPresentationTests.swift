@@ -7,6 +7,12 @@ import Testing
 @Suite("Native photo information inspector")
 @MainActor
 struct PhotoInfoInspectorPresentationTests {
+    @Test func dimensionsAreReducedToAspectRatio() {
+        #expect(PhotoInfoInspectorLocation.aspectRatio(width: 1080, height: 1920) == "9:16")
+        #expect(PhotoInfoInspectorLocation.aspectRatio(width: 3024, height: 4032) == "3:4")
+        #expect(PhotoInfoInspectorLocation.aspectRatio(width: 0, height: 100) == "—")
+    }
+
     @Test func batchInfoRequiresAtLeastTwoSelectedPhotos() {
         #expect(!BatchInfoPresentationPolicy.isAvailable(forSelectionCount: 0))
         #expect(!BatchInfoPresentationPolicy.isAvailable(forSelectionCount: 1))

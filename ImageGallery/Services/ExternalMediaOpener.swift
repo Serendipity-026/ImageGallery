@@ -1,0 +1,20 @@
+import AppKit
+import Foundation
+
+/// Opens managed audio/video files through the user's default application.
+@MainActor
+struct ExternalMediaOpener {
+    enum Failure: Error, Equatable {
+        case missingFile
+        case noApplication
+    }
+
+    var exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
+    var open: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+
+    func openFile(at url: URL) -> Result<Void, Failure> {
+        guard url.isFileURL, exists(url) else { return .failure(.missingFile) }
+        guard open(url) else { return .failure(.noApplication) }
+        return .success(())
+    }
+}

@@ -178,11 +178,6 @@ final class UserSettings {
         didSet { defaults.set(showFilename, forKey: UserDefaultsKeys.showFilename) }
     }
 
-    /// 是否显示收藏角标 (cell 右上角心形 icon)
-    var showFavoriteBadge: Bool = true {
-        didSet { defaults.set(showFavoriteBadge, forKey: UserDefaultsKeys.showFavoriteBadge) }
-    }
-
     /// Legacy preference retained only so existing UserDefaults values remain
     /// readable. Thumbnail decoding is always asynchronous to protect scroll
     /// performance, and the setting is no longer exposed in Settings.
@@ -371,9 +366,6 @@ final class UserSettings {
         }
         if defaults.object(forKey: UserDefaultsKeys.showFilename) != nil {
             self.showFilename = defaults.bool(forKey: UserDefaultsKeys.showFilename)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showFavoriteBadge) != nil {
-            self.showFavoriteBadge = defaults.bool(forKey: UserDefaultsKeys.showFavoriteBadge)
         }
         if defaults.object(forKey: UserDefaultsKeys.asyncThumbnailCache) != nil {
             self.asyncThumbnailCache = defaults.bool(forKey: UserDefaultsKeys.asyncThumbnailCache)

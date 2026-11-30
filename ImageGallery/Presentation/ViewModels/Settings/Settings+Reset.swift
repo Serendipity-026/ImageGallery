@@ -49,7 +49,6 @@ extension UserSettings {
         thumbnailSpacing = 4
         thumbnailCornerRadius = 4
         showFilename = false
-        showFavoriteBadge = true
         asyncThumbnailCache = true
         thumbnailCacheQuality = ThumbnailCacheQuality.defaultValue.rawValue
         viewerFilmstripVisible = true

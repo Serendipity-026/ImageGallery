@@ -48,9 +48,6 @@ struct LargeLibraryFixtureTests {
         #expect(photos.filter { $0.folderIndex == nil }.count == 2_500)
         #expect(photos.filter { !$0.tagIndices.isEmpty }.count == 6_666)
         #expect(photos.filter { $0.fileHash.hasPrefix("duplicate-") }.count == 400)
-        #expect(photos.filter(\.isFavorite).count == 910)
-        #expect(photos.contains { $0.rating == 5 && !$0.isFavorite })
-        #expect(photos.contains { $0.rating == 0 && $0.isFavorite })
         #expect(Set(photos.map(\.id)).count == photos.count)
         #expect(Set(photos.map(\.filename)).count == photos.count)
     }

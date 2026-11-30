@@ -4,6 +4,45 @@ import Testing
 
 @MainActor
 struct WebImageImportURLTests {
+    @Test func incomingLinkWaitsForConfirmationAndPreservesSource() throws {
+        let queue = WebImportConfirmationQueue()
+        let observer = NotificationCenter.default.addObserver(forName: .pendingWebImageImport, object: nil, queue: nil) { notification in
+            guard let batch = notification.object as? WebImageImportBatch else { return }
+            MainActor.assumeIsolated { queue.enqueue(batch) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        var components = URLComponents()
+        components.scheme = "imagegallery"
+        components.host = "web-import"
+        components.queryItems = [
+            URLQueryItem(name: "imageURL", value: "https://example.com/image.png"),
+            URLQueryItem(name: "pageURL", value: "https://example.com/inspiration")
+        ]
+        AppDelegate.handleOpenURL(try #require(components.url))
+
+        let batch = try #require(queue.current)
+        #expect(batch.requests.count == 1)
+        #expect(batch.requests[0].sourcePageURL?.absoluteString == "https://example.com/inspiration")
+        #expect(!queue.importing)
+        queue.cancel()
+        queue.confirmationDismissed()
+        #expect(queue.current == nil)
+    }
+    @Test func builtApplicationDeclaresWebImportScheme() throws {
+        let types = try #require(Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
+        #expect(types.contains { ($0["CFBundleURLSchemes"] as? [String])?.contains("imagegallery") == true })
+    }
+    @Test func rejectsMalformedSourcePageInsteadOfDroppingIt() throws {
+        var components = URLComponents()
+        components.scheme = "imagegallery"
+        components.host = "web-import"
+        components.queryItems = [
+            URLQueryItem(name: "imageURL", value: "https://example.com/photo.jpg"),
+            URLQueryItem(name: "pageURL", value: "https://[")
+        ]
+        #expect(AppDelegate.webImageImportRequest(from: try #require(components.url)) == nil)
+    }
     @Test func acceptsOnlyTheScopedWebImportRoute() throws {
         let imageURL = "https://images.example.com/photo.jpg"
         let pageURL = "https://www.example.com/article"

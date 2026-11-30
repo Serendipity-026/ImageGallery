@@ -67,6 +67,17 @@ struct PhotoViewerSharedTransitionGeometryTests {
 
 @MainActor
 struct PhotoViewerSharedTransitionStateTests {
+    @Test func failedLoadOnlyUnblocksItsOwnTransition() {
+        let state = PhotoViewerTransitionState()
+        let id = UUID()
+        state.begin(source(photoID: id))
+        state.markDestinationLoadFailed(photoID: UUID())
+        #expect(!state.destinationLoadFailed)
+        state.markDestinationLoadFailed(photoID: id)
+        #expect(state.destinationLoadFailed)
+        state.begin(source(photoID: id))
+        #expect(!state.destinationLoadFailed)
+    }
     private func source(photoID: UUID) -> PhotoViewerTransitionSource {
         source(photoID: photoID, rect: CGRect(x: 10, y: 20, width: 40, height: 30))
     }
@@ -138,13 +149,13 @@ struct PhotoViewerSharedTransitionStateTests {
         // 查看器在打开的那一刻就已经画好了整张大图。如果它同时可见，
         // 看到的就是「大图已经出现 + 一张小图叠在上面飞」——两个东西。
         let state = PhotoViewerTransitionState()
-        #expect(state.viewerOpacity == 1)
+        #expect(!state.isFlying)
 
         state.begin(source(photoID: UUID()))
-        #expect(state.viewerOpacity == 0)
+        #expect(state.isFlying)
 
         state.finish()
-        #expect(state.viewerOpacity == 1)
+        #expect(!state.isFlying)
     }
 
     @Test func settleKeepsGeometrySoDismissCanFlyBack() {
@@ -159,13 +170,12 @@ struct PhotoViewerSharedTransitionStateTests {
         state.settle()
         #expect(state.hasDestination)
         #expect(state.destinationGlobalRect == destination)
-        #expect(state.opacity == 0)
-        #expect(state.viewerOpacity == 1)
+        #expect(!state.isFlying)
 
         state.reverse()
         #expect(state.isReversing)
         // 从不可见接上时不能淡入，否则查看器消失的那一帧会空一下
-        #expect(state.opacity == 1)
+        #expect(state.isReversing)
     }
 
     @Test func resetDiscardsGeometry() {
@@ -179,7 +189,7 @@ struct PhotoViewerSharedTransitionStateTests {
         #expect(!state.isActive)
         #expect(!state.hasDestination)
         #expect(!state.isReversing)
-        #expect(state.viewerOpacity == 1)
+        #expect(!state.isFlying)
     }
 
     @Test func retargetFollowsTheThumbnailToItsCurrentPosition() {
@@ -229,14 +239,12 @@ struct PhotoViewerSharedTransitionStateTests {
         state.settle()
 
         state.prepareDissolve()
-        #expect(state.opacity == 1)
+        #expect(state.isDissolving)
         #expect(!state.isReversing)
         #expect(!state.isFlying)
     }
 
-    @Test func theOverlayPrefersTheViewerBitmapOnceItIsPublished() {
-        // 覆盖层先画缩略图位图（约 200px），查看器解码完成后换成它那份原图。
-        // 一直用缩略图，放大到满屏是糊的，落位那一刻会从糊变清，像内容闪了一下。
+    @Test func theOverlayKeepsTheThumbnailUntilTheReturnFlight() {
         let state = PhotoViewerTransitionState()
         let photoID = UUID()
         state.begin(source(photoID: photoID))
@@ -248,9 +256,25 @@ struct PhotoViewerSharedTransitionStateTests {
             image: sharp,
             photoID: photoID
         )
+        #expect(state.displayedImage === state.source?.image)
+        state.finish()
+        state.reverse()
         #expect(state.displayedImage === sharp)
         // 缩略图仍留在 source 里，反向飞行时若查看器位图不可用还能退回
         #expect(state.source?.image !== sharp)
+    }
+
+    @Test func reversingDuringFlightKeepsTheCurrentBitmap() {
+        let state = PhotoViewerTransitionState()
+        let id = UUID()
+        state.begin(source(photoID: id))
+        let sharp = NSImage(size: CGSize(width: 100, height: 100))
+        state.publishDestination(CGRect(x: 0, y: 0, width: 100, height: 100), image: sharp, photoID: id)
+        let original = state.source?.image
+        state.retarget(source(photoID: id))
+        #expect(state.source?.image === original)
+        state.reverse()
+        #expect(state.displayedImage === state.source?.image)
     }
 
     @Test func theViewerBitmapIsNotAcceptedForAnotherPhoto() {

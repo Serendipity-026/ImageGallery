@@ -23,6 +23,8 @@
 | [architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md](architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md) | schema 版本与冻结快照规则 |
 | [adr/](adr/) | 架构决策记录：发布流水线、零依赖、xcconfig |
 | [../SECURITY.md](../SECURITY.md) | 安全边界与漏洞报告 |
+| [design/BROWSER-EXTENSION-INTERNAL-TEST-PLAN-2026-11-20.md](design/BROWSER-EXTENSION-INTERNAL-TEST-PLAN-2026-11-20.md) | Safari 与 Chrome 扩展内部测试版实施计划 |
+| [design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md](design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md) | 下一阶段产品优化顺序、范围与验收标准 |
 | [../CHANGELOG.md](../CHANGELOG.md) | 逐版本变更 |
 
 ## 目录结构

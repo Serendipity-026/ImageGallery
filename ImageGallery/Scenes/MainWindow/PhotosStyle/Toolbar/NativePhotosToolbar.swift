@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-struct NativePhotosToolbar: ToolbarContent {
+struct NativePhotosToolbar: CustomizableToolbarContent {
     @Binding var thumbnailSize: Double
     @Binding var sortOption: SortOption
     @Binding var viewMode: ViewMode
@@ -11,29 +11,10 @@ struct NativePhotosToolbar: ToolbarContent {
     let folders: [Folder]
     let tags: [Tag]
     let onCreateSmartFolder: () -> Void
-    @Binding var searchText: String
-    @Binding var isSearchFocused: Bool
-    let onSearchSubmit: () -> Void
     let zoomIn: () -> Void
     let zoomOut: () -> Void
 
-    var body: some ToolbarContent {
-        // Search stays prominent, but it deliberately yields width before the
-        // browse controls disappear. This keeps the toolbar useful in a
-        // compact window instead of turning into one oversized field plus an
-        // overflow menu.
-        // Search changes the current browsing scope; it is not a window-level
-        // confirmation action. Keeping it in the normal primary-action lane
-        // lets AppKit compress its low-resistance field before it overflows
-        // navigation and collection controls in a narrow window.
-        ToolbarItem(id: "library.search", placement: .primaryAction) {
-            ToolbarSearchField(
-                text: $searchText,
-                isFocused: $isSearchFocused,
-                onSubmit: onSearchSubmit
-            )
-        }
-
+    var body: some CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "library.viewMode") {
             PhotosToolbarCluster {
                 NativePhotosToolbarViewModeMenu(viewMode: $viewMode)
@@ -44,41 +25,68 @@ struct NativePhotosToolbar: ToolbarContent {
         // Filtering and sorting describe the current collection. Keep them
         // closer to the view selector than density controls, which only apply
         // to the grid and are therefore lower-priority in a tight toolbar.
-        PhotosToolbarGroupItem(id: "library.browseActions") {
-            PhotosToolbarCluster {
-                NativePhotosToolbarFilterControl(
-                    filterState: $filterState,
-                    showingFilter: $showingFilter,
-                    folders: folders,
-                    tags: tags,
-                    onCreateSmartFolder: onCreateSmartFolder
-                )
+        PhotosToolbarGroupItem(id: "library.filter") {
+            NativePhotosToolbarFilterControl(
+                filterState: $filterState, showingFilter: $showingFilter,
+                folders: folders, tags: tags, onCreateSmartFolder: onCreateSmartFolder
+            ).photosToolbarClusterControl()
+        }
+        PhotosToolbarGroupItem(id: "library.sort") {
+            NativePhotosToolbarSortMenu(sortOption: $sortOption)
                 .photosToolbarClusterControl()
-                NativePhotosToolbarSortMenu(sortOption: $sortOption)
-                    .photosToolbarClusterControl()
-            }
         }
 
-        // Thumbnail density does not affect the list. Omitting this
-        // group outside Grid leaves room for collection navigation and avoids
-        // presenting an irrelevant pair of controls.
-        if viewMode == .grid {
-            PhotosToolbarGroupItem(id: "library.thumbnailZoom") {
-                PhotosToolbarCluster {
-                    NativePhotosToolbarZoomControls(
-                        thumbnailSize: thumbnailSize,
-                        zoomIn: zoomIn,
-                        zoomOut: zoomOut
-                    )
+        // Keep each customizable item registered in both view modes so the
+        // system does not discard its position when switching to the list.
+        PhotosToolbarGroupItem(id: "library.thumbnailZoomOut") {
+            NativePhotosToolbarZoomControls(direction: .out, thumbnailSize: thumbnailSize, zoomIn: zoomIn, zoomOut: zoomOut)
+                .disabled(viewMode != .grid)
+        }
+        PhotosToolbarGroupItem(id: "library.thumbnailZoomIn") {
+            NativePhotosToolbarZoomControls(direction: .in, thumbnailSize: thumbnailSize, zoomIn: zoomIn, zoomOut: zoomOut)
+                .disabled(viewMode != .grid)
+        }
+
+    }
+}
+
+struct ExpandableToolbarSearch: View {
+    @Binding var text: String
+    @Binding var isFocused: Bool
+    @Binding var isExpanded: Bool
+    let onSubmit: () -> Void
+    var prompt: String = Copy.searchHint
+    var identifier: String = "libraryToolbarSearch"
+    var accessibilityLabel: String = Copy.search
+    var accessibilityHelp: String = Copy.searchHelpSyntax
+
+    var body: some View {
+        Group {
+            if isExpanded || !text.isEmpty {
+                ToolbarSearchField(text: $text, isFocused: $isFocused, onSubmit: onSubmit,
+                                   prompt: prompt, identifier: identifier,
+                                   accessibilityLabel: accessibilityLabel, accessibilityHelp: accessibilityHelp,
+                                   onCancelEmpty: { isExpanded = false })
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1))
+            } else {
+                Button {
+                    isExpanded = true
+                    isFocused = true
+                } label: {
+                    Label(accessibilityLabel, systemImage: "magnifyingglass").photosToolbarSymbol()
                 }
-                // State the scope and current density so this magnifier group
-                // is not mistaken for the Viewer's image zoom.
-                .help(Copy.thumbnailDensityHelp)
-                .accessibilityLabel(Copy.thumbnailDensityHelp)
-                .accessibilityValue(ThumbnailDensity.nearest(to: thumbnailSize).label)
+                .photosToolbarButtonControl()
+                .photosToolbarClusterControl()
+                .help(accessibilityLabel)
+                .accessibilityLabel(accessibilityLabel)
+                .accessibilityIdentifier(identifier + "Button")
             }
         }
-
+        .onChange(of: isFocused) { _, focused in
+            if focused { isExpanded = true }
+        }
     }
 }
 
@@ -90,6 +98,7 @@ struct ToolbarSearchField: NSViewRepresentable {
     let identifier: String
     let fieldAccessibilityLabel: String
     let fieldAccessibilityHelp: String
+    let onCancelEmpty: () -> Void
 
     init(
         text: Binding<String>,
@@ -98,7 +107,8 @@ struct ToolbarSearchField: NSViewRepresentable {
         prompt: String = Copy.searchHint,
         identifier: String = "libraryToolbarSearch",
         accessibilityLabel: String = Copy.search,
-        accessibilityHelp: String = Copy.searchHelpSyntax
+        accessibilityHelp: String = Copy.searchHelpSyntax,
+        onCancelEmpty: @escaping () -> Void = {}
     ) {
         self._text = text
         self._isFocused = isFocused
@@ -107,12 +117,15 @@ struct ToolbarSearchField: NSViewRepresentable {
         self.identifier = identifier
         self.fieldAccessibilityLabel = accessibilityLabel
         self.fieldAccessibilityHelp = accessibilityHelp
+        self.onCancelEmpty = onCancelEmpty
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSSearchField {
         let field = ToolbarNativeSearchField()
+        field.isBezeled = false
+        field.drawsBackground = false
         field.setAccessibilityIdentifier(identifier)
         field.setAccessibilityLabel(fieldAccessibilityLabel)
         field.setAccessibilityHelp(fieldAccessibilityHelp)
@@ -174,6 +187,7 @@ struct ToolbarSearchField: NSViewRepresentable {
             } else {
                 parent.isFocused = false
                 field.window?.makeFirstResponder(nil)
+                parent.onCancelEmpty()
             }
             return true
         }

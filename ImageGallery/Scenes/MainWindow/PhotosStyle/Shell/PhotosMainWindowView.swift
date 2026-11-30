@@ -17,6 +17,7 @@ struct PhotosMainWindowView: View {
     let onRetryStorage: () -> Void
     let onDismissStorageError: () -> Void
 
+    @State private var showingMessages = false
     @State private var showingFilter = false
     @State private var isViewerInspectorPresented = false
     @State private var isBatchInspectorPresented = false
@@ -28,6 +29,7 @@ struct PhotosMainWindowView: View {
     /// presentation modes as soon as macOS changes them.
     @State private var accessibilityDisplayPreferencesRevision = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         // The revision is intentionally read here so grid/list children
@@ -43,6 +45,19 @@ struct PhotosMainWindowView: View {
             model.grid.reconcileSelectionToVisiblePhotos()
             model.grid.reconcileBrowsingAnchorToVisiblePhotos()
         }
+        .onChange(of: isSearchFocused) { _, focused in
+            if focused && mode.contentMode == .library && !showSidebar {
+                showSidebar = true
+                model.settings.showSidebar = true
+            }
+        }
+        .onChange(of: showingFilter) { _, isPresented in
+            model.grid.nativeGridLayoutState.beginSidebarTransition()
+            if isPresented {
+                isBatchInspectorPresented = false
+                isBatchInspectorDrawerPresented = nil
+            }
+        }
         .onChange(of: model.filterState) { _, _ in
             model.grid.reconcileSelectionToVisiblePhotos()
             model.grid.reconcileBrowsingAnchorToVisiblePhotos()
@@ -57,21 +72,15 @@ struct PhotosMainWindowView: View {
             guard model.grid.selectedPhotosInVisible.count > 1 else { return }
             isBatchInspectorPresented = true
         }
-        .onChange(of: isBatchInspectorPresented) { _, _ in
+        .onChange(of: isBatchInspectorPresented) { _, isPresented in
+            if isPresented { showingFilter = false }
             synchronizeBatchInspectorPresentation()
-        }
-        // Import results belong to the collection context in which the import
-        // completed. Do not carry a bottom banner into another sidebar page,
-        // especially an empty Recycle Bin where it competes with the state.
-        .onChange(of: model.sidebarSelection) { oldSelection, newSelection in
-            guard oldSelection != newSelection else { return }
-            dismissImportSessionBanner()
         }
         .onChange(of: mode.contentMode) { _, contentMode in
             if contentMode != .library {
+                showingFilter = false
                 isBatchInspectorPresented = false
                 isBatchInspectorDrawerPresented = nil
-                dismissImportSessionBanner()
             }
         }
         .onReceive(
@@ -104,6 +113,7 @@ struct PhotosMainWindowView: View {
             gridLayoutState: model.grid.nativeGridLayoutState,
             isDropTargeted: $isDropTargeted,
             showSidebar: $showSidebar,
+            isSearchFocused: $isSearchFocused,
             isViewerSidebarPresented: $isViewerSidebarPresented,
             folders: folders,
             tags: tags,
@@ -121,9 +131,71 @@ struct PhotosMainWindowView: View {
     /// and occasionally leaving a stale collection element after round trips.
     private var toolbarRoutedContent: some View {
         workspaceContent
+            .toolbarBackground(Surface.canvas, for: .windowToolbar)
+            .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+            .background(SidebarToolbarReplacement(isVisible: isCurrentSidebarVisible) {
+                if mode.contentMode == .viewer {
+                    isViewerSidebarPresented.toggle()
+                } else {
+                    showSidebar.toggle()
+                    model.settings.showSidebar = showSidebar
+                }
+            })
+            // The title reservation is separate from the customizable actions.
             .toolbar {
-                routedToolbar
+                if #available(macOS 26.0, *) {
+                    ToolbarItem(id: "sidebar.titleSpacing", placement: .navigation) {
+                        Color.clear.frame(width: SidebarToolbarMetrics.titleReservation, height: 1)
+                            .accessibilityHidden(true)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                    .customizationBehavior(.disabled)
+                } else {
+                    ToolbarItem(id: "sidebar.titleSpacing", placement: .navigation) {
+                        Color.clear.frame(width: SidebarToolbarMetrics.titleReservation, height: 1)
+                            .accessibilityHidden(true)
+                    }
+                    .customizationBehavior(.disabled)
+                }
             }
+            .toolbar(id: "imageGallery.mainToolbar") {
+                routedToolbar
+                if mode.toolbarMode != .library || usesContextWorkspaceToolbar {
+                    importMessagesToolbarItem
+                }
+            }
+    }
+
+    private var isCurrentSidebarVisible: Bool {
+        mode.contentMode == .viewer ? isViewerSidebarPresented : showSidebar
+    }
+
+    private var importMessagesToolbarItem: some CustomizableToolbarContent {
+        PhotosToolbarGroupItem(id: "import.messages") {
+            PhotosToolbarCluster {
+                Button { showingMessages.toggle() } label: {
+                    Label("消息", systemImage: "bell")
+                        .photosToolbarSymbol()
+                        .overlay(alignment: .topTrailing) {
+                            let count = model.importVM.sessionState.unreadReportIDs.count
+                            if count > 0 {
+                                Text(count > 99 ? "99+" : "\(count)")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 4).padding(.vertical, 2)
+                                    .background(.red, in: Capsule())
+                                    .offset(x: 8, y: -7)
+                            }
+                        }
+                    }
+                .photosToolbarButtonControl()
+                .photosToolbarClusterControl()
+                .accessibilityLabel("消息")
+                .help("导入消息")
+                .accessibilityIdentifier("importMessagesButton")
+                .popover(isPresented: $showingMessages) { importMessages }
+            }
+        }
     }
 
     /// The inspector belongs to the same task surface as the selection it
@@ -134,7 +206,10 @@ struct PhotosMainWindowView: View {
             mainSplitView
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if shouldUseBatchInspectorDrawer {
+            if showingFilter && mode.contentMode == .library {
+                filterInspectorDrawer
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else if shouldUseBatchInspectorDrawer {
                 batchInspectorDrawer
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
@@ -162,6 +237,40 @@ struct PhotosMainWindowView: View {
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: isBatchInspectorPresented
         )
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: showingFilter
+        )
+    }
+
+    /// Reserves the same trailing space and visual treatment as Viewer details.
+    private var filterInspectorDrawer: some View {
+        FilterPanelView(
+            filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
+            folders: folders,
+            tags: tags,
+            onCreateSmartFolder: {
+                model.grid.pendingSmartFolderFilter = model.filterState
+                model.grid.showingNewSmartFolderSheet = true
+                showingFilter = false
+            },
+            onClose: { showingFilter = false },
+            isSidebar: true
+        )
+        .frame(width: PhotoInfoInspectorMetrics.idealWidth)
+        .frame(maxHeight: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                .fill(reduceTransparency ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor)) : AnyShapeStyle(.regularMaterial))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                .strokeBorder(.primary.opacity(increaseContrastOverride ? 0.9 : 0.12), lineWidth: increaseContrastOverride ? BorderWidth.standard : 1)
+        }
+        .shadow(color: Elevation.elevated.color, radius: Elevation.elevated.radius, x: Elevation.elevated.x, y: Elevation.elevated.y)
+        .padding(Spacing.md)
+        .frame(width: PhotoInfoInspectorMetrics.floatingDrawerWidth)
+        .frame(maxHeight: .infinity)
     }
 
     /// Batch edits use the same edge-attached inspector treatment as Viewer
@@ -185,21 +294,27 @@ struct PhotosMainWindowView: View {
     }
 
     @ToolbarContentBuilder
-    private var routedToolbar: some ToolbarContent {
+    private var routedToolbar: some CustomizableToolbarContent {
         switch mode.toolbarMode {
         case .library:
             if !usesContextWorkspaceToolbar {
-                // Document actions lead the toolbar so importing is reachable
-                // without opening a menu, matching how a photo library is
-                // driven. Delete keeps its own item beside the pair: a
-                // destructive action should not read as a third step of
-                // import/export.
-                PhotosToolbarGroupItem(id: "library.documentActions") {
-                    PhotosToolbarDocumentActions(
-                        hasSelection: !model.grid.selectedPhotosInVisible.isEmpty,
-                        onImport: { model.importVM.startImport() },
-                        onExport: { model.grid.batchExport() }
-                    )
+                // Each action is its own customizable toolbar item.
+                PhotosToolbarGroupItem(id: "library.import") {
+                    Button(action: { model.importVM.startImport() }) {
+                        Label(Copy.toolbarImport, systemImage: IconNames.squareAndArrowDown).photosToolbarSymbol()
+                    }
+                    .photosToolbarButtonControl().photosToolbarClusterControl()
+                    .help(Copy.toolbarImport).accessibilityLabel(Copy.toolbarImport)
+                    .accessibilityIdentifier("libraryToolbarImport")
+                }
+                PhotosToolbarGroupItem(id: "library.export") {
+                    Button(action: { model.grid.batchExport() }) {
+                        Label(Copy.toolbarExport, systemImage: IconNames.squareAndArrowUp).photosToolbarSymbol()
+                    }
+                    .photosToolbarButtonControl().photosToolbarClusterControl()
+                    .disabled(model.grid.selectedPhotosInVisible.isEmpty)
+                    .help(Copy.toolbarExport).accessibilityLabel(Copy.toolbarExport)
+                    .accessibilityIdentifier("libraryToolbarExport")
                 }
 
                 PhotosToolbarGroupItem(id: "library.delete") {
@@ -208,6 +323,8 @@ struct PhotosMainWindowView: View {
                         onDelete: { model.grid.handleDelete() }
                     )
                 }
+
+                importMessagesToolbarItem
 
                 LibraryToolbar(
                     thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
@@ -222,28 +339,38 @@ struct PhotosMainWindowView: View {
                         model.grid.showingNewSmartFolderSheet = true
                         showingFilter = false
                     },
-                    searchText: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
-                    isSearchFocused: $isSearchFocused,
-                    onSearchSubmit: {
-                        model.grid.setSearchTextImmediately(model.grid.searchText)
-                        model.grid.recordRecentSearch(model.grid.searchText)
-                    },
                     zoomIn: { model.grid.zoomIn() },
                     zoomOut: { model.grid.zoomOut() }
                 )
 
-                // Batch edits follow the live selection, as they do in the
-                // right-click menu. The cluster stays mounted in every state
-                // so the toolbar keeps the same buttons — and the same item
-                // positions — before and after the first selection.
+                // Selection actions stay mounted while their enabled state changes.
                 let selectedCount = model.grid.selectedPhotosInVisible.count
-                ToolbarItem(id: "library.selection", placement: .primaryAction) {
+                PhotosToolbarGroupItem(id: "library.selectionInfo") {
                     NativePhotosToolbarSelectionControls(
+                        control: .info,
                         actions: .make(for: model) {
                             photoDetailCommands.openBatchInspector += 1
                         },
                         selectedCount: selectedCount,
-                        isSelectionFavorited: model.grid.selectedPhotosInVisible.allSatisfy(\.isFavoriteComputed),
+                        isInDuplicatesMode: model.sidebarSelection == .duplicates,
+                        albums: PhotoSelectionContextPresentation.albums(
+                            folders: model.grid.folders,
+                            albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+                            selected: model.grid.selectedPhotosInVisible
+                        ),
+                        tags: PhotoSelectionContextPresentation.tags(
+                            allTags: model.grid.allTags,
+                            selected: model.grid.selectedPhotosInVisible
+                        )
+                    )
+                }
+                PhotosToolbarGroupItem(id: "library.selectionMore") {
+                    NativePhotosToolbarSelectionControls(
+                        control: .more,
+                        actions: .make(for: model) {
+                            photoDetailCommands.openBatchInspector += 1
+                        },
+                        selectedCount: selectedCount,
                         isInDuplicatesMode: model.sidebarSelection == .duplicates,
                         albums: PhotoSelectionContextPresentation.albums(
                             folders: model.grid.folders,
@@ -262,7 +389,7 @@ struct PhotosMainWindowView: View {
             ViewerToolbar(
                 actions: .make(
                     commandTokens: $photoDetailCommands,
-                    dismiss: { model.grid.exitImmersive() },
+                    dismiss: { photoDetailCommands.dismiss += 1 },
                     share: {
                         guard !model.grid.shouldThrottleShareRequest() else { return }
                         let urls = model.grid.shareSelectedURLs()
@@ -274,7 +401,6 @@ struct PhotosMainWindowView: View {
                     addToAlbum: addCurrentTriagePhoto(to:)
                 ),
                 context: ViewerToolbarContext(
-                    isFavorite: photo?.isFavoriteComputed ?? false,
                     rating: photo?.rating ?? 0,
                     isInspectorPresented: isViewerInspectorPresented,
                     isFilmstripVisible: isViewerFilmstripVisible
@@ -286,7 +412,7 @@ struct PhotosMainWindowView: View {
         case .recycleBinViewer:
             RecycleBinViewerToolbar(
                 actions: RecycleBinViewerToolbarActions(
-                    dismiss: { model.grid.exitImmersive() },
+                    dismiss: { photoDetailCommands.dismiss += 1 },
                     restore: { model.grid.restoreSelectedFromTrash() },
                     requestPermanentDelete: { model.grid.requestPermanentDeleteSelected() }
                 ),
@@ -375,15 +501,6 @@ struct PhotosMainWindowView: View {
                         onCancel: { model.importVM.cancelImport() }
                     )
                     .transition(MotionTransitions.bottomStatus)
-                } else if let report = model.importVM.lastImportReport, report.failedCount > 0 {
-                    ImportSessionBanner(
-                        report: report,
-                        onContinueOrganizing: report.importedCount > 0
-                            ? { model.sidebarSelection = .unfiled }
-                            : nil,
-                        onDismiss: dismissImportSessionBanner
-                    )
-                    .transition(MotionTransitions.bottomStatus)
                 }
             }
         }
@@ -392,10 +509,6 @@ struct PhotosMainWindowView: View {
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: model.importVM.importProgress != nil
-        )
-        .animation(
-            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
-            value: model.importVM.lastImportReport?.id
         )
     }
 
@@ -421,8 +534,97 @@ struct PhotosMainWindowView: View {
         )
     }
 
-    private func dismissImportSessionBanner() {
-        model.importVM.lastImportReport = nil
+    private var importMessages: some View {
+        let state = model.importVM.sessionState
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("导入消息").font(.headline)
+                Spacer()
+                Button("全部清除") { state.reports.removeAll(); state.unreadReportIDs.removeAll() }
+                    .disabled(state.reports.isEmpty)
+            }
+            if state.reports.isEmpty {
+                Text("暂无消息").foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 70)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(state.reports) { report in
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text(importMessageSummary(report))
+                                        .accessibilityIdentifier("importMessageSummary")
+                                    Spacer()
+                                    Button { state.reports.removeAll { $0.id == report.id }; state.unreadReportIDs.remove(report.id) } label: { Image(systemName: "xmark") }
+                                        .buttonStyle(.plain).help("清除此消息").accessibilityLabel("清除此消息")
+                                }
+                                Text(report.finishedAt, format: .dateTime.year().month().day().hour().minute())
+                                    .font(.caption).foregroundStyle(.secondary)
+                                if report.failedCount > 0 {
+                                    DisclosureGroup("查看失败详情（\(report.failedCount)）") {
+                                        VStack(alignment: .leading, spacing: 8) {
+                                            ForEach(report.entries.filter { $0.outcome == .failed }) { entry in
+                                                VStack(alignment: .leading, spacing: 4) {
+                                                    Text(entry.filename).font(.caption.weight(.medium)).textSelection(.enabled)
+                                                    Text(entry.reason ?? "导入失败").font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                                                    if let request = entry.retryRequest {
+                                                        Button("重试此图片") {
+                                                            showingMessages = false
+                                                            NotificationCenter.default.post(
+                                                                name: .pendingWebImageImport,
+                                                                object: WebImageImportBatch(requests: [request])
+                                                            )
+                                                        }
+                                                        .disabled(state.progress != nil || state.duplicateCheck != nil)
+                                                        .accessibilityIdentifier("importMessageRetry")
+                                                    }
+                                                }.frame(maxWidth: .infinity, alignment: .leading)
+                                            }
+                                            if report.entries.contains(where: { $0.outcome == .failed && $0.retryRequest == nil }) {
+                                                Button("重新选择文件导入…") {
+                                                    showingMessages = false
+                                                    model.importVM.startImport()
+                                                }
+                                                .disabled(state.progress != nil || state.duplicateCheck != nil)
+                                                .help("重新选择需要导入的文件")
+                                                .accessibilityIdentifier("importMessageSelectFiles")
+                                            }
+                                            if state.progress != nil || state.duplicateCheck != nil {
+                                                Text(String(localized: "importRetryBusy", defaultValue: "请先完成或取消当前导入，再重试失败的图片。"))
+                                                    .font(.caption)
+                                                    .foregroundStyle(.secondary)
+                                            }
+                                        }.padding(.top, 6)
+                                    }
+                                }
+                            }
+                            Divider()
+                        }
+                    }
+                }.frame(maxHeight: 360)
+            }
+        }
+        .padding().frame(width: 360)
+        .onAppear { state.unreadReportIDs.removeAll() }
+        .onChange(of: state.reports.first?.id) { _, _ in
+            if showingMessages { state.unreadReportIDs.removeAll() }
+        }
+    }
+
+    private func importMessageSummary(_ report: ImportReport) -> String {
+        var parts: [String] = []
+        if report.importedCount > 0 {
+            parts.append(String.localizedStringWithFormat(String(localized: "importMessageImported", defaultValue: "已导入 %lld 张"), report.importedCount))
+        }
+        if report.failedCount > 0 {
+            parts.append(String.localizedStringWithFormat(String(localized: "importMessageFailed", defaultValue: "%lld 张失败"), report.failedCount))
+        }
+        if report.skippedCount > 0 {
+            parts.append(String.localizedStringWithFormat(String(localized: "importMessageSkipped", defaultValue: "跳过 %lld 张"), report.skippedCount))
+        }
+        if report.cancelledCount > 0 {
+            parts.append(String.localizedStringWithFormat(String(localized: "importMessageCancelled", defaultValue: "取消 %lld 张"), report.cancelledCount))
+        }
+        return parts.isEmpty ? String(localized: "importMessageEmptyResult", defaultValue: "没有图片需要导入") : parts.joined(separator: " · ")
     }
 
     private var shouldUseBatchInspectorDrawer: Bool {
@@ -476,6 +678,7 @@ struct PhotosMainWindowView: View {
             albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
             tags: model.grid.allTags,
             onSetRating: { model.grid.batchSetRating($0) },
+            onSetColorLabel: { model.grid.batchSetColorLabel($0) },
             onSetCaptureDate: { date in
                 _ = model.grid.updateCaptureDate(for: model.grid.selectedPhotosInVisible, to: date)
             },

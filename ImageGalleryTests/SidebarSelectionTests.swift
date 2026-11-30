@@ -22,11 +22,6 @@ struct SidebarSelectionTests {
         #expect(serialized == "all")
     }
 
-    @Test func favoritesCaseRoundTripsCorrectly() {
-        let serialized = serializeSelectionForTesting(.favorites)
-        #expect(serialized == "favorites")
-    }
-
     @Test func unfiledCaseRoundTripsCorrectly() {
         let serialized = serializeSelectionForTesting(.unfiled)
         #expect(serialized == "unfiled")
@@ -59,8 +54,8 @@ struct SidebarSelectionTests {
         // 防止以后删 case 时漏改其他 switch
         // (编译期 exhaustive switch 也会强制检查)
         // V3.6: 加 .recentlyDeleted
-        let simple: [SidebarSelection] = [.all, .favorites, .unfiled, .duplicates, .recent7Days, .largeFiles, .recentlyDeleted]
-        #expect(simple.count == 7)
+        let simple: [SidebarSelection] = [.all, .unfiled, .duplicates, .recent7Days, .largeFiles, .recentlyDeleted]
+        #expect(simple.count == 6)
     }
 
     // MARK: - 测试辅助函数(模拟 ContentView 中的逻辑)
@@ -70,9 +65,9 @@ struct SidebarSelectionTests {
     private func serializeSelectionForTesting(_ selection: SidebarSelection) -> String {
         switch selection {
         case .all: return "all"
-        case .favorites: return "favorites"
         case .unfiled: return "unfiled"
         case .duplicates: return "duplicates"
+        case .media(let kind): return "media:\(kind.rawValue)"
         case .recent7Days: return "recent7Days"
         case .largeFiles: return "largeFiles"
         case .folder: return "folder:skip"  // 简化

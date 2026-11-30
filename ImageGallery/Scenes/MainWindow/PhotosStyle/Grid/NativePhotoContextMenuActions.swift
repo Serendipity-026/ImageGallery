@@ -1,5 +1,19 @@
 import Foundation
 
+enum PhotoSelectionColorLabel: Equatable {
+    case mixed
+    case shared(String?)
+
+    static func from(_ labels: [String?]) -> Self {
+        guard let first = labels.first, labels.allSatisfy({ $0 == first }) else { return .mixed }
+        return .shared(first)
+    }
+
+    func selecting(_ value: String?) -> String? {
+        self == .shared(value) ? nil : value
+    }
+}
+
 struct NativePhotoContextMenuAlbum: Equatable {
     typealias MembershipState = PhotoSelectionMembershipState
 
@@ -27,10 +41,11 @@ struct NativePhotoContextMenuActions {
     let selectionContainsPhoto: (Photo) -> Bool
     let photoIsInAlbum: (Photo, UUID) -> Bool
     let photoHasTag: (Photo, UUID) -> Bool
-    let isSelectionFavorited: () -> Bool
+    let renamePhoto: (Photo) -> Void
     let commonSelectionRating: () -> Int?
-    let favoriteSelection: () -> Void
+    let commonSelectionColorLabel: () -> PhotoSelectionColorLabel
     let setSelectionRating: (Int) -> Void
+    let setSelectionColorLabel: (String?) -> Void
     let rotateSelectionLeft: () -> Void
     let rotateSelectionRight: () -> Void
     let shareSelection: () -> Void
@@ -52,10 +67,11 @@ struct NativePhotoContextMenuActions {
         selectionContainsPhoto: @escaping (Photo) -> Bool = { _ in false },
         photoIsInAlbum: @escaping (Photo, UUID) -> Bool = { _, _ in false },
         photoHasTag: @escaping (Photo, UUID) -> Bool = { _, _ in false },
-        isSelectionFavorited: @escaping () -> Bool,
+        renamePhoto: @escaping (Photo) -> Void = { _ in },
         commonSelectionRating: @escaping () -> Int?,
-        favoriteSelection: @escaping () -> Void,
+        commonSelectionColorLabel: @escaping () -> PhotoSelectionColorLabel = { .mixed },
         setSelectionRating: @escaping (Int) -> Void,
+        setSelectionColorLabel: @escaping (String?) -> Void = { _ in },
         rotateSelectionLeft: @escaping () -> Void,
         rotateSelectionRight: @escaping () -> Void,
         shareSelection: @escaping () -> Void,
@@ -76,10 +92,11 @@ struct NativePhotoContextMenuActions {
         self.selectionContainsPhoto = selectionContainsPhoto
         self.photoIsInAlbum = photoIsInAlbum
         self.photoHasTag = photoHasTag
-        self.isSelectionFavorited = isSelectionFavorited
+        self.renamePhoto = renamePhoto
         self.commonSelectionRating = commonSelectionRating
-        self.favoriteSelection = favoriteSelection
+        self.commonSelectionColorLabel = commonSelectionColorLabel
         self.setSelectionRating = setSelectionRating
+        self.setSelectionColorLabel = setSelectionColorLabel
         self.rotateSelectionLeft = rotateSelectionLeft
         self.rotateSelectionRight = rotateSelectionRight
         self.shareSelection = shareSelection
@@ -102,9 +119,7 @@ struct NativePhotoContextMenuActions {
         selectionContainsPhoto: { _ in false },
         photoIsInAlbum: { _, _ in false },
         photoHasTag: { _, _ in false },
-        isSelectionFavorited: { false },
         commonSelectionRating: { nil },
-        favoriteSelection: {},
         setSelectionRating: { _ in },
         rotateSelectionLeft: {},
         rotateSelectionRight: {},

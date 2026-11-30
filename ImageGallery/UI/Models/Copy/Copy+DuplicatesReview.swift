@@ -27,7 +27,7 @@ extension Copy {
         String.localizedStringWithFormat(
             String(
                 localized: "duplicateCleanupConfirmMessage",
-                defaultValue: "将所选保留项合并评分、备注、标签、相簿和拍摄信息，其余 %lld 张照片移到最近删除。"
+                defaultValue: "将所选保留项合并评分、备注、标签、项目和拍摄信息，其余 %lld 项素材移到最近删除。"
             ),
             count
         )

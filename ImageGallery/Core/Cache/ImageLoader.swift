@@ -45,10 +45,9 @@ enum ImageLoader {
             maxPixelSize: maxPixelSize,
             cost: decoded.cost
         )
-        // Persistent thumbnails are intentionally capped at the grid-quality
-        // range. Writing 4K viewer previews as PNG would create large disk
-        // churn without improving the normal grid cache.
-        if maxPixelSize <= 1024 {
+        // Only the exact viewer tier may populate its disk bucket; a smaller
+        // rendition must never be mistaken for a 2048 px preview.
+        if maxPixelSize <= 1024 || maxPixelSize == 2048 {
             DiskThumbnailCache.shared.store(decoded.image, for: url, maxPixelSize: maxPixelSize)
         }
         return decoded.image

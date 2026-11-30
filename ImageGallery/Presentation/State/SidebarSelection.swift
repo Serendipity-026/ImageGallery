@@ -12,9 +12,9 @@ import Foundation
 /// 侧边栏选中项类型
 enum SidebarSelection: Hashable {
     case all
-    case favorites
     case unfiled
     case duplicates
+    case media(LibraryMediaKind)
 
     // 内置智能文件夹。
     case recent7Days       // 最近 7 天导入
@@ -38,9 +38,9 @@ extension SidebarSelection {
     var browsingRestorationKey: String {
         switch self {
         case .all: "all"
-        case .favorites: "favorites"
         case .unfiled: "unfiled"
         case .duplicates: "duplicates"
+        case .media(let kind): "media-\(kind.rawValue)"
         case .recent7Days: "recent7Days"
         case .largeFiles: "largeFiles"
         case .folder(let id): "folder-\(id.uuidString)"

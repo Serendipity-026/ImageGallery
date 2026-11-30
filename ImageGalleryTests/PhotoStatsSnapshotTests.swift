@@ -13,6 +13,18 @@ import Foundation
 @testable import ImageGallery
 
 struct PhotoStatsSnapshotTests {
+    @Test func mediaCountsExcludeTrash() {
+        func item(_ name: String, trashed: Bool = false) -> Photo {
+            let photo = Photo(filename: name, fileURL: URL(fileURLWithPath: "/tmp/" + name), fileSize: 1, width: 0, height: 0)
+            if trashed { photo.trashedAt = .now }
+            return photo
+        }
+        let result = PhotoStatsSnapshot.compute([item("a.jpg"), item("b.mp4"), item("c.wav"), item("d.mp4", trashed: true)])
+        #expect(result.imageCount == 1)
+        #expect(result.videoCount == 1)
+        #expect(result.audioCount == 1)
+        #expect(result.trashedCount == 1)
+    }
 
     @Test func recentCountUsesPersistedCaptureDateWhenAvailable() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -57,19 +69,6 @@ struct PhotoStatsSnapshotTests {
         let snapshot = PhotoStatsSnapshot.compute(photos)
         #expect(snapshot.inLibraryCount == 3)
         #expect(snapshot.trashedCount == 2)
-    }
-
-    @Test func favoriteCountUsesStoredFavoriteStateAndExcludesTrash() {
-        let photos = makePhotos(
-            trashFlags: [false, false, true],
-            folderNilFlags: [true, true, true]
-        )
-        photos[0].rating = 5
-        photos[1].isFavorite = true
-        photos[2].isFavorite = true
-
-        let snapshot = PhotoStatsSnapshot.compute(photos)
-        #expect(snapshot.favoriteCount == 1)
     }
 
     // MARK: - unfiled = 非 trash + folder == nil

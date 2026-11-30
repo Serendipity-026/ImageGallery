@@ -11,8 +11,6 @@ extension Copy {
     // MARK: - VoiceOver / a11y 标签
     static let accessibilitySelected = String(localized: "accessibilitySelected", defaultValue: "已选中")
     static let accessibilityUnselected = String(localized: "accessibilityUnselected", defaultValue: "未选中")
-    static let a11yPhotoFavorite = String(localized: "a11yPhotoFavorite", defaultValue: "已收藏")
-    static let a11yPhotoNotFavorite = String(localized: "a11yPhotoNotFavorite", defaultValue: "未收藏")
     static let a11yPhotoUnavailable = String(localized: "a11yPhotoUnavailable", defaultValue: "原片不可用")
     static let a11yPhotoKeyboardFocused = String(localized: "a11yPhotoKeyboardFocused", defaultValue: "键盘焦点")
     static let a11yFilterPanel = String(localized: "a11yFilterPanel", defaultValue: "筛选面板")
@@ -57,7 +55,7 @@ extension Copy {
     static let viewerFilmstripShortcut = String(localized: "viewerFilmstripShortcut", defaultValue: "按 T 显示或隐藏胶片带")
     static let viewerFilmstripExpandHint = String(localized: "viewerFilmstripExpandHint", defaultValue: "按住 Shift 临时放大胶片带")
     static let viewerFilmstripThumbnailHint = String(localized: "viewerFilmstripThumbnailHint", defaultValue: "点击查看这张照片")
-    static let a11yDeleteAlbumFolder = String(localized: "a11yDeleteAlbumFolder", defaultValue: "删除相簿文件夹")
+    static let a11yDeleteAlbumFolder = String(localized: "a11yDeleteAlbumFolder", defaultValue: "删除项目文件夹")
     static func a11yViewerPhotoChanged(_ filename: String, current: Int, total: Int) -> String {
         String.localizedStringWithFormat(
             String(localized: "a11yViewerPhotoChanged", defaultValue: "%@，第 %lld 张，共 %lld 张"),
@@ -107,7 +105,6 @@ extension Copy {
     static let a11yToolbarZoomInHint = String(localized: "a11yToolbarZoomInHint", defaultValue: "增大缩略图尺寸")
     static let a11yToolbarThumbnailSize = String(localized: "a11yToolbarThumbnailSize", defaultValue: "缩略图大小")
     static let a11yToolbarShare = String(localized: "a11yToolbarShare", defaultValue: "分享")
-    static let a11yToolbarFavorite = String(localized: "a11yToolbarFavorite", defaultValue: "收藏")
     static let a11yToolbarCancelImport = String(localized: "a11yToolbarCancelImport", defaultValue: "取消导入")
     static let a11yToolbarImport = String(localized: "a11yToolbarImport", defaultValue: "导入")
     static let a11yToolbarMore = String(localized: "a11yToolbarMore", defaultValue: "更多")
@@ -131,8 +128,6 @@ extension Copy {
     // MARK: - Toolbar labels and help
     static let toolbarShareLabel = String(localized: "toolbarShareLabel", defaultValue: "分享")
     static let toolbarShareHelp = String(localized: "toolbarShareHelp", defaultValue: "分享选中照片 (⌘⇧E)")
-    static let toolbarFavoriteLabel = String(localized: "toolbarFavoriteLabel", defaultValue: "收藏")
-    static let toolbarFavoriteHelp = String(localized: "toolbarFavoriteHelp", defaultValue: "收藏或取消收藏所选照片")
     static let toolbarCancelImportLabel = String(localized: "toolbarCancelImportLabel", defaultValue: "取消导入")
     static let toolbarCancelImportHelp = String(localized: "toolbarCancelImportHelp", defaultValue: "取消导入 (⌘.)")
     static let toolbarImportLabel = String(localized: "toolbarImportLabel", defaultValue: "导入")

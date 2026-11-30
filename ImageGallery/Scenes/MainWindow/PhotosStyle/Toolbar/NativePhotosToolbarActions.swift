@@ -2,7 +2,6 @@ import Foundation
 
 struct NativePhotosToolbarActions {
     let mergeDuplicates: () -> Void
-    let favoriteSelection: () -> Void
     let setSelectionRating: (Int) -> Void
     let setSelectionAlbumMembership: (UUID, Bool) -> Void
     let setSelectionTagMembership: (UUID, Bool) -> Void
@@ -23,9 +22,6 @@ extension NativePhotosToolbarActions {
     ) -> Self {
         Self(
             mergeDuplicates: { model.sidebarSelection = .duplicates },
-            favoriteSelection: {
-                model.grid.batchToggleFavorite()
-            },
             setSelectionRating: { model.grid.batchSetRating($0) },
             setSelectionAlbumMembership: { folderID, shouldBelong in
                 guard let folder = model.grid.folders.first(where: { $0.id == folderID }) else { return }

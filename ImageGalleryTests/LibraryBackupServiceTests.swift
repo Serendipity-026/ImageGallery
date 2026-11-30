@@ -55,7 +55,7 @@ struct LibraryBackupServiceTests {
     }
 
     @MainActor
-    @Test func manifestUsesV4AndStillAcceptsLegacyBackupStamp() throws {
+    @Test func manifestUsesCurrentSchemaAndStillAcceptsLegacyBackupStamp() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -64,7 +64,7 @@ struct LibraryBackupServiceTests {
 
         _ = try LibraryBackupService.createBackup(libraryRoot: root, destination: backup)
         let current = try LibraryBackupService.verifyPackage(at: backup)
-        #expect(current.schemaVersion == "4.0.0")
+        #expect(current.schemaVersion == ImageGalleryLibraryFormat.currentSchemaVersion)
 
         let legacy = LibraryBackupService.Manifest(
             formatVersion: current.formatVersion,

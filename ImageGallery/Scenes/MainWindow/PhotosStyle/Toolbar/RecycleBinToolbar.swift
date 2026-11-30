@@ -7,13 +7,13 @@ struct RecycleBinToolbarActions {
 }
 
 /// Destructive and recovery actions scoped to Recently Deleted. Library-only
-/// favorite, rating, filter, sort, and search controls are intentionally absent.
-struct RecycleBinToolbar: ToolbarContent {
+/// rating, filter, sort, and search controls are intentionally absent.
+struct RecycleBinToolbar: CustomizableToolbarContent {
     let selectedCount: Int
     let trashedCount: Int
     let actions: RecycleBinToolbarActions
 
-    var body: some ToolbarContent {
+    var body: some CustomizableToolbarContent {
         if selectedCount > 0 {
             // These two actions describe the current selection. Keep them in
             // one native control group so they read as a local choice, while

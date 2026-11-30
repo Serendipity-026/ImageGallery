@@ -64,7 +64,7 @@ extension Copy {
     static let settingsResetAllLabel = String(localized: "settingsResetAllLabel", defaultValue: "所有偏好设置")
     static let settingsResetAllTooltip = String(localized: "settingsResetAllTooltip", defaultValue: "恢复全部设置为默认")
     static let settingsResetConfirmTitle = String(localized: "settingsResetConfirmTitle", defaultValue: "恢复全部为默认？")
-    static let settingsResetConfirmMessage = String(localized: "settingsResetConfirmMessage", defaultValue: "这将清空你所有的偏好设置（默认排序、视图模式、缩略图大小、外观模式等）。")
+    static let settingsResetConfirmMessage = String(localized: "settingsResetConfirmMessage", defaultValue: "将所有偏好设置恢复为默认值，不会删除照片和图库数据。")
     static let settingsResetConfirmAction = String(localized: "settingsResetConfirmAction", defaultValue: "恢复默认")
     static let settingsResetAllComplete = String(localized: "settingsResetAllComplete", defaultValue: "已恢复全部偏好设置")
     static let settingsResetViewingLabel = String(localized: "settingsResetViewingLabel", defaultValue: "查看设置")

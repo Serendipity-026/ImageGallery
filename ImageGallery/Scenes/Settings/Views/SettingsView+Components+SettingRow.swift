@@ -51,7 +51,6 @@ private struct SettingsPrimaryActionModifier: ViewModifier {
         content
             .buttonStyle(.borderedProminent)
             .controlSize(.regular)
-            .tint(.accentColor)
     }
 }
 
@@ -81,6 +80,12 @@ extension View {
         }
     }
 
+    /// Menu pickers keep their native appearance with adaptive neutral text.
+    func settingsMenuPickerStyle() -> some View {
+        pickerStyle(.menu)
+            .tint(.primary)
+    }
+
     /// Uses the system's single emphasized action treatment for a settings row.
     func settingsPrimaryActionStyle() -> some View {
         modifier(SettingsPrimaryActionModifier())
@@ -92,33 +97,62 @@ extension View {
     }
 }
 
-/// Native macOS settings pane.
-///
-/// `.grouped` is the layout macOS 13+ Settings uses: section headers sit on the
-/// content axis, each section is a rounded card, and every row keeps the label
-/// on the leading edge with its control in the trailing column. It also gives
-/// AppKit ownership of row metrics, separators, and card insets, which keeps the
-/// page stable at any window width.
-///
-/// `.columns` was tried first and rejected: its label column width is derived
-/// from the widest label in the form, so one long description widened the whole
-/// column, pushed the control column toward the middle of the window, and left
-/// the right half empty — and long labels broke the right-aligned label axis.
+/// Shared flat, independently scrolling settings content.
 struct SettingsPane<Content: View>: View {
+    let title: String
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        Form {
-            content()
+        ScrollView {
+            VStack(alignment: .leading, spacing: SettingsLayoutMetrics.sectionSpacing) {
+                Text(title)
+                    .font(.system(size: 24, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                content()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(SettingsLayoutMetrics.contentInset)
         }
-        .formStyle(.grouped)
         .accessibilityIdentifier("settingsContentScroll")
     }
 }
 
+/// A flat section keeps its rows close together while the page separates groups.
+struct SettingsSection<Content: View, Header: View, Footer: View>: View {
+    private let content: Content
+    private let header: Header
+    private let footer: Footer
+
+    init(
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder header: () -> Header,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.content = content()
+        self.header = header()
+        self.footer = footer()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
+            header
+                .font(.system(size: 15, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            content
+            footer
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension SettingsSection where Header == Text, Footer == EmptyView {
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { Text(title) }, footer: { EmptyView() })
+    }
+}
+
 /// A two-column setting row: title (and optional description) on the left,
-/// control on the right. `LabeledContent` inside a Form keeps every row on the
-/// same system-computed label axis instead of hand-tuned pt widths.
+/// control on the right.
 struct SettingsRow<Trailing: View>: View {
     let title: String
     let description: String?
@@ -135,20 +169,9 @@ struct SettingsRow<Trailing: View>: View {
     }
 
     var body: some View {
-        LabeledContent {
-            HStack(spacing: Spacing.sm) {
-                trailing()
-            }
-            // Grouped forms right-align the control column by default, so a
-            // lone button or switch sits on the trailing edge like System
-            // Settings. Flexible children (sliders, path labels, progress
-            // bars) expand through their own maxWidth frame; forcing the
-            // HStack to leading alignment would drag those controls toward
-            // the middle of the window instead.
-        } label: {
+        HStack(alignment: .center, spacing: 20) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title)
-                    .font(Typography.settingsRowTitle)
+                Text(title).font(Typography.settingsRowTitle)
                 if let description {
                     Text(description)
                         .font(Typography.settingsRowDescription)
@@ -156,7 +179,10 @@ struct SettingsRow<Trailing: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing()
         }
+        .frame(maxWidth: .infinity, minHeight: SettingsLayoutMetrics.rowMinimumHeight, alignment: .leading)
     }
 }
 

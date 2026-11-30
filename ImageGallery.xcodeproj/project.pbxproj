@@ -586,7 +586,7 @@
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleURLTypes = "(\n\t\t\t\t\t{\n\t\t\t\t\t\tCFBundleURLName = \"com.iridescent.ImageGallery\";\n\t\t\t\t\t\tCFBundleURLSchemes = (\n\t\t\t\t\t\t\timagegallery,\n\t\t\t\t\t\t);\n\t\t\t\t\t},\n\t\t\t\t)";
+				INFOPLIST_FILE = ImageGalleryInfo.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "ImageGallery uses AppleScript to allow automation of photo import, rating, search, and folder management.";
 				INFOPLIST_KEY_NSAppleScriptEnabled = YES;
@@ -627,7 +627,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleURLTypes = "(\n\t\t\t\t\t{\n\t\t\t\t\t\tCFBundleURLName = \"com.iridescent.ImageGallery\";\n\t\t\t\t\t\tCFBundleURLSchemes = (\n\t\t\t\t\t\t\timagegallery,\n\t\t\t\t\t\t);\n\t\t\t\t\t},\n\t\t\t\t)";
+				INFOPLIST_FILE = ImageGalleryInfo.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "ImageGallery uses AppleScript to allow automation of photo import, rating, search, and folder management.";
 				INFOPLIST_KEY_NSAppleScriptEnabled = YES;

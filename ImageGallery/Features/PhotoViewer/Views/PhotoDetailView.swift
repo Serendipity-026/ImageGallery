@@ -11,7 +11,6 @@
 //     onDismiss: @escaping () -> Void,
 //     onDelete: @escaping (Photo) -> Void,
 //     onError: @escaping (String) -> Void,
-//     onFavorite: @escaping (Photo) -> Void,
 //     onRating: @escaping (Photo, Int) -> Void,
 //     onUpdateNote: @escaping (Photo, String) -> Bool
 //   )
@@ -48,8 +47,9 @@ struct PhotoDetailView: View {
     let onDelete: (Photo) -> Void
     let onRestore: (Photo) -> Void
     let onError: (String) -> Void
-    let onFavorite: (Photo) -> Void
+    let onRename: (Photo) -> Void
     let onRating: (Photo, Int) -> Void
+    let onSetColorLabel: (Photo, String?) -> Void
     let onUpdateNote: (Photo, String) -> Bool
     let onUpdateCaptureDate: (Photo, Date) -> Bool
     let onSetTagMembership: (Photo, Tag, Bool) -> Void
@@ -91,8 +91,9 @@ struct PhotoDetailView: View {
         onDelete: @escaping (Photo) -> Void,
         onRestore: @escaping (Photo) -> Void = { _ in },
         onError: @escaping (String) -> Void,
-        onFavorite: @escaping (Photo) -> Void,
+        onRename: @escaping (Photo) -> Void = { _ in },
         onRating: @escaping (Photo, Int) -> Void,
+        onSetColorLabel: @escaping (Photo, String?) -> Void = { _, _ in },
         onUpdateNote: @escaping (Photo, String) -> Bool,
         onUpdateCaptureDate: @escaping (Photo, Date) -> Bool = { _, _ in false },
         onSetTagMembership: @escaping (Photo, Tag, Bool) -> Void = { _, _, _ in },
@@ -114,8 +115,9 @@ struct PhotoDetailView: View {
         self.onDelete = onDelete
         self.onRestore = onRestore
         self.onError = onError
-        self.onFavorite = onFavorite
+        self.onRename = onRename
         self.onRating = onRating
+        self.onSetColorLabel = onSetColorLabel
         self.onUpdateNote = onUpdateNote
         self.onUpdateCaptureDate = onUpdateCaptureDate
         self.onSetTagMembership = onSetTagMembership
@@ -134,9 +136,6 @@ struct PhotoDetailView: View {
         content
             .onAppear {
                 PerformanceSignposts.viewerPresented()
-            }
-            .onChange(of: commandTokens.favorite) { _, _ in
-                handleFavorite()
             }
             .onChange(of: commandTokens.rating) { _, _ in
                 handleRating(commandTokens.ratingValue)
@@ -346,7 +345,6 @@ struct PhotoDetailView: View {
                 },
                 onDismiss: dismissInspectorOrViewer,
                 onDelete: handleDelete,
-                onFavorite: presentationContext.permitsMetadataActions ? handleFavorite : {},
                 onToggleInspector: {
                     guard presentationContext.permitsMetadataActions else { return }
                     viewModel.toggleInspector()
@@ -399,19 +397,6 @@ struct PhotoDetailView: View {
             }
 
             Divider()
-
-            Button {
-                handleFavorite()
-            } label: {
-                Label(
-                    Copy.favoriteActionTitle(
-                        isFavorite: viewModel.currentPhoto?.isFavoriteComputed ?? false
-                    ),
-                    systemImage: viewModel.currentPhoto?.isFavoriteComputed == true
-                        ? "heart.fill"
-                        : IconNames.heart
-                )
-            }
 
             Button {
                 viewModel.toggleInspector()
@@ -599,8 +584,9 @@ struct PhotoDetailView: View {
             tags: tags,
             showsHeader: showsHeader,
             isEditingText: $isInspectorTextEditing,
-            onFavorite: onFavorite,
+            onRename: onRename,
             onSetRating: onRating,
+            onSetColorLabel: onSetColorLabel,
             onUpdateNote: onUpdateNote,
             onUpdateCaptureDate: onUpdateCaptureDate,
             onSetTagMembership: onSetTagMembership,
@@ -699,11 +685,6 @@ struct PhotoDetailView: View {
         } else {
             onDismiss()
         }
-    }
-
-    private func handleFavorite() {
-        guard let photo = viewModel.currentPhoto else { return }
-        onFavorite(photo)
     }
 
     private func handleRating(_ rating: Int) {

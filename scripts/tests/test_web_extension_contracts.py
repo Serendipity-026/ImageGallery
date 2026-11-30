@@ -218,14 +218,14 @@ class WebImportStateMachineTests(unittest.TestCase):
         for token in (
             "catch is CancellationError",
             "self.finishCancelledImport(operationID: operationID)",
-            "guard self.isCurrentImportOperation(operationID) else { return }",
+            "guard self.isCurrentImportOperation(operationID) else {",
             "(error as? URLError)?.code == .cancelled",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, body)
         # The ownership guard must precede any shared-state mutation in the
         # generic catch branch.
-        guard = body.index("guard self.isCurrentImportOperation(operationID) else { return }")
+        guard = body.index("guard self.isCurrentImportOperation(operationID) else {")
         clear = body.index("self.clearImportSessionContext()")
         self.assertLess(guard, clear)
 

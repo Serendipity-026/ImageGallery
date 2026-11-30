@@ -68,6 +68,23 @@ enum AppRuntimeEnvironment {
         isUnitTesting() || isUITesting()
     }
 
+    /// Manual review can retain its validated isolated library across launches.
+    /// Automated UI tests always clean up, even if the flag is accidentally set.
+    nonisolated static func shouldRemoveTestStorageOnTermination() -> Bool {
+        shouldRemoveTestStorageOnTermination(
+            isUITesting: isUITesting(),
+            isAutomatedTest: isUITestLaunchRequested(),
+            isReview: isIsolatedReviewLaunchRequested(),
+            preserveRequested: ProcessInfo.processInfo.arguments.contains("-isolated-review-preserve-storage")
+        )
+    }
+
+    nonisolated static func shouldRemoveTestStorageOnTermination(
+        isUITesting: Bool, isAutomatedTest: Bool, isReview: Bool, preserveRequested: Bool
+    ) -> Bool {
+        isUITesting && (isAutomatedTest || !isReview || !preserveRequested)
+    }
+
     nonisolated static func isPerformanceFixtureLaunch() -> Bool {
         ProcessInfo.processInfo.environment["IMAGEGALLERY_PERFORMANCE_FIXTURE"] == "1" &&
             validPerformanceStorageRoot() != nil &&

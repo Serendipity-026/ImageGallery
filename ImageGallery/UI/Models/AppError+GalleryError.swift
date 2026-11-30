@@ -25,6 +25,8 @@ enum GalleryError: AppError {
     case importLocationUnavailable(reason: ImportLocationIssue)
     /// Export failed for a specific file.
     case exportFailed(filename: String)
+    /// An audio or video file could not be opened in its default app.
+    case externalMediaOpenFailed(filename: String)
     /// Folder create, delete, rename, or reorder failed.
     case folderOperationFailed(operation: FolderOperation, underlying: Error)
     /// Tag create, delete, rename, or reorder failed.
@@ -55,6 +57,8 @@ enum GalleryError: AppError {
             return Copy.importLocationUnavailable(reason)
         case .exportFailed(let filename):
             return Copy.exportFailed(filename)
+        case .externalMediaOpenFailed(let filename):
+            return String(format: String(localized: "externalMediaOpenFailed", defaultValue: "无法打开“%@”。请检查文件是否存在以及是否安装了可打开它的应用。"), filename)
         case .folderOperationFailed(let operation, let underlying):
             return Copy.folderOperationFailed(operation, underlying.localizedDescription)
         case .tagOperationFailed(let operation, let underlying):
@@ -71,7 +75,7 @@ enum GalleryError: AppError {
 
     var severity: ErrorSeverity {
         switch self {
-        case .markupSaveFailed, .recycleBinFailed, .batchRenameFailed, .importFailed, .exportFailed, .importLocationUnavailable:
+        case .markupSaveFailed, .recycleBinFailed, .batchRenameFailed, .importFailed, .exportFailed, .externalMediaOpenFailed, .importLocationUnavailable:
             return .transient  // 自动消失 toast；导入位置问题沿用 toast 呈现。
         case .storageUnavailable:
             return .persistent  // banner 不自动消失 — 真正"持续不可用"问题
@@ -104,6 +108,8 @@ enum GalleryError: AppError {
             return "ImportViewModel 检测到导入位置失效: \(reason.rawValue)"
         case .exportFailed(let filename):
             return "ExportService 失败: \(filename)"
+        case .externalMediaOpenFailed(let filename):
+            return "External media open failed: \(filename)"
         case .folderOperationFailed(let operation, let underlying):
             return "SidebarView+CRUD folder \(operation.rawValue) 失败: \(underlying.localizedDescription)"
         case .tagOperationFailed(let operation, let underlying):

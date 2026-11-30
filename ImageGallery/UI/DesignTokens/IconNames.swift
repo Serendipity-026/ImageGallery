@@ -61,7 +61,7 @@ nonisolated enum IconNames {
     static let plusMagnifyingglass = "plus.magnifyingglass"
     static let minusMagnifyingglass = "minus.magnifyingglass"
 
-    // MARK: Rating and favorites
+    // MARK: Rating
     static let star = "star"
     static let starFill = "star.fill"
     static let heart = "heart"

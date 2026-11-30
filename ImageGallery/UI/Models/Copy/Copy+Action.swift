@@ -86,8 +86,8 @@ extension Copy {
         switch operation {
         case .setNote: opStr = String(localized: "photoSetNote", defaultValue: "保存备注")
         case .setCaptureDate: opStr = String(localized: "photoSetCaptureDate", defaultValue: "设置拍摄时间")
-        case .setFavorite: opStr = String(localized: "photoSetFavorite", defaultValue: "更新收藏")
         case .setRating: opStr = String(localized: "photoSetRating", defaultValue: "设置评分")
+        case .setColorLabel: opStr = String(localized: "colorLabelUndo", defaultValue: "设置色标")
         case .clearRating: opStr = String(localized: "photoClearRating", defaultValue: "清除评分")
         case .addTag: opStr = String(localized: "photoAddTag", defaultValue: "添加标签")
         case .removeTag: opStr = String(localized: "photoRemoveTag", defaultValue: "移除标签")

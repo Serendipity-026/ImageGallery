@@ -119,12 +119,21 @@ extension ImageImporter {
                         guard supportedExts.contains(url.pathExtension.lowercased()) else {
                             return (index, nil, url, nil)  // 不支持格式 = 跳过
                         }
-                        let validation: ImageFileValidation
+                        let width: Int
+                        let height: Int
+                        let isImage = Self.supportedImageExtensions.contains(url.pathExtension.lowercased())
                         do {
-                            validation = try ImageContentValidator.validate(
-                                at: url,
-                                supportedExtensions: supportedExts
-                            )
+                            if isImage {
+                                let validation = try ImageContentValidator.validate(at: url, supportedExtensions: Self.supportedImageExtensions)
+                                width = validation.width
+                                height = validation.height
+                            } else {
+                                _ = try await MediaFileValidator.validate(at: url)
+                                // Existing grid records retain their image dimension fields;
+                                // zero denotes dimensions not applicable to this media.
+                                width = 0
+                                height = 0
+                            }
                         } catch {
                             return (index, nil, url, error)
                         }
@@ -157,15 +166,13 @@ extension ImageImporter {
                         }
                         // 1c) read size (同步, ImageIO)
                         let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
-                        let width = validation.width
-                        let height = validation.height
                         var exif = PhotoEXIF()
-                        if let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
+                        if isImage, let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
                            let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
                             if shouldReadEXIF {
                                 exif = PhotoEXIFReader.parse(properties)
                             }
-                        } else {
+                        } else if isImage {
                             // The source was already validated before copy.
                             // Keep the import valid if a second metadata-only
                             // decode fails, while retaining its dimensions.
@@ -294,7 +301,7 @@ extension ImageImporter {
             } else if let prep = prep {
                 // IO 准备成功，插入 photo 并保存。
                 let photo = Photo(
-                    filename: url.lastPathComponent,
+                    filename: webSources[url]?.importedFilename(downloadedURL: url) ?? url.lastPathComponent,
                     fileURL: prep.destURL,
                     fileSize: prep.fileSize,
                     width: prep.width,
@@ -303,6 +310,8 @@ extension ImageImporter {
                 photo.folder = folder
                 photo.fileHash = prep.fileHash
                 photo.rawFileURL = prep.rawDestURL
+                photo.sourcePageURL = webSources[url]?.sourcePageURL
+                photo.sourceImageURL = webSources[url]?.imageURL
                 let metadataDraft = PhotoMetadataResolver.resolve(
                     exif: prep.exif,
                     fileCreatedAt: prep.fileCreatedAt,
@@ -370,7 +379,7 @@ extension ImageImporter {
         // 记录到最近导入，供 File > Open Recent 菜单显示。
         RecentPhotosStore.shared.recordImports(recentPhotoURLs)
         if !recentPhotoURLs.isEmpty {
-            let thumbnailURLs = recentPhotoURLs
+            let thumbnailURLs = recentPhotoURLs.filter { Self.supportedImageExtensions.contains($0.pathExtension.lowercased()) }
             Task.detached(priority: .utility) {
                 await ImageLoader.generateImportedThumbnailRenditions(urls: thumbnailURLs)
             }

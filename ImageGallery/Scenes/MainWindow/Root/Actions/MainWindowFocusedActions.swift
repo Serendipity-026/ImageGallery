@@ -44,7 +44,6 @@ struct MainWindowFocusedActions: Sendable {
     var rotateLeft: () -> Void
     var rotateRight: () -> Void
     var revealInFinder: () -> Void
-    var favoritePhotos: () -> Void
     var setAlbumMembership: (UUID, Bool) -> Void
     var zoomIn: () -> Void
     var zoomOut: () -> Void
@@ -69,8 +68,6 @@ struct MainWindowFocusedActions: Sendable {
     var canToggleInspector: Bool
     var canRotate: Bool
     var canRevealInFinder: Bool
-    var canFavorite: Bool
-    var favoriteActionTitle: String
     var canAddToAlbum: Bool
     var canZoomIn: Bool
     var canZoomOut: Bool

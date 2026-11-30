@@ -13,6 +13,7 @@ import XCTest
 final class ImportTest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
 
+
     func test_importPhotoViaLaunchArg() throws {
         // 每个测试使用独立 SwiftData/PhotoStorage 根目录，不会读取或清理默认图库。
         // V6.94.0: 加 timeout 3s → 10s — import + thumbnail generation 实际需 5-8s
@@ -26,13 +27,38 @@ final class ImportTest: BaseUITestCase {
                        "Grid should have exactly 1 cell after import")
         XCTAssertEqual(cell.label, "import-fixture.png",
                        "The single photo AX group should keep its filename label")
-        XCTAssertEqual(cell.value as? String, "未选中，未收藏，未评分",
-                       "The photo AX group should expose selection, favorite, and rating state")
+        XCTAssertEqual(cell.value as? String, "未选中，未评分，无色标",
+                       "The photo AX group should expose selection and rating state")
         cell.click()
         XCTAssertTrue(cell.isSelected,
                       "Selecting a photo should update the native AX selected attribute")
-        XCTAssertEqual(cell.value as? String, "已选中，未收藏，未评分",
+        XCTAssertEqual(cell.value as? String, "已选中，未评分，无色标",
                        "The AX value should refresh when selection changes")
+    }
+
+    func test_listContextMenuOpensFromEmptyPartOfPhotoColumn() throws {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        let viewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
+        viewMode.click()
+        app.menuItems["列表"].click()
+        let row = app.outlines["照片列表"].descendants(matching: .tableRow).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        // The filename occupies the left edge; this point is empty space in
+        // the same wide photo column, rather than another metadata column.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.40, dy: 0.5)).rightClick()
+        XCTAssertTrue(app.menuItems["色标"].waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    func test_importMessageCanBeOpenedAndCleared() throws {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        let button = app.buttons["importMessagesButton"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.click()
+        XCTAssertTrue(app.staticTexts["导入消息"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["importMessageSummary"].waitForExistence(timeout: 10))
+        app.buttons["全部清除"].click()
+        XCTAssertTrue(app.staticTexts["暂无消息"].waitForExistence(timeout: 3))
     }
 
     func test_importCompletionDoesNotShowABottomResultBanner() throws {
@@ -59,7 +85,7 @@ final class ImportTest: BaseUITestCase {
             cell.click()
             cell.rightClick()
         }
-        let expectedTitles = ["打开", "收藏", "评分", "旋转", "分享", "加入相簿", "显示信息", "在 Finder 中显示", "删除"]
+        let expectedTitles = ["打开", "评分", "旋转", "分享", "加入相簿", "显示信息", "在 Finder 中显示", "删除"]
         for title in expectedTitles {
             XCTAssertTrue(
                 contextMenuItems[title].waitForExistence(timeout: 2),
@@ -67,42 +93,9 @@ final class ImportTest: BaseUITestCase {
             )
         }
 
-        contextMenuItems["收藏"].click()
-        let favorited = NSPredicate(format: "value CONTAINS '已收藏' AND value CONTAINS '未评分'")
-        expectation(for: favorited, evaluatedWith: cell)
-        waitForExpectations(timeout: 3)
-
-        let favoritesSidebar = app.descendants(matching: .any)["sidebar-favorites"]
-        XCTAssertTrue(favoritesSidebar.waitForExistence(timeout: 3),
-                      "Sidebar should expose an independent Favorites collection")
-        favoritesSidebar.click()
-        XCTAssertTrue(cell.waitForExistence(timeout: 3),
-                      "A favorited but unrated photo should remain visible in Favorites")
-
-        cell.rightClick()
-        XCTAssertTrue(contextMenuItems["取消收藏"].waitForExistence(timeout: 3),
-                      "Favorite action should become Unfavorite without changing the rating")
+        XCTAssertFalse(contextMenuItems["收藏"].exists)
         app.typeKey(.escape, modifierFlags: [])
-    }
-
-    func test_imageMenuReflectsTheCurrentFavoriteAction() throws {
-        let cell = firstPhotoCell()
-        XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
-
-        cell.rightClick()
-        let contextMenuItems = app.windows["ImageGallery.MainWindow"].menuItems
-        XCTAssertTrue(contextMenuItems["收藏"].waitForExistence(timeout: 3))
-        contextMenuItems["收藏"].click()
-
-        app.menuBars.menuBarItems["图像"].click()
-        let unfavorite = app.menuItems["取消收藏"]
-        XCTAssertTrue(unfavorite.waitForExistence(timeout: 3),
-                      "The Image menu should use the same favorite state as the context menu and toolbar")
-        unfavorite.click()
-
-        let unfavorited = NSPredicate(format: "value CONTAINS '未收藏'")
-        expectation(for: unfavorited, evaluatedWith: cell)
-        waitForExpectations(timeout: 3)
+        XCTAssertFalse(app.descendants(matching: .any)["sidebar-favorites"].exists)
     }
 
     func test_batchCaptureDateEditorIsAvailableFromPhotoContextMenu() throws {

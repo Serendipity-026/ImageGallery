@@ -21,6 +21,14 @@ import SwiftData
 import AppKit
 
 extension ImageGalleryApp {
+    private func scheduleNextWebConfirmation() {
+        Task { @MainActor in
+            // Allow the current native alert to dismiss before presenting another.
+            try? await Task.sleep(for: .milliseconds(250))
+            webImportQueue.confirmationDismissed()
+        }
+    }
+
     @SceneBuilder var bodyContent: some Scene {
         // The library owns shared navigation/model state, so expose one native
         // singleton Window. openWindow(id:) displays or focuses this same scene.
@@ -33,7 +41,10 @@ extension ImageGalleryApp {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .pendingWebImageImport)) { notification in
                     guard let batch = notification.object as? WebImageImportBatch else { return }
-                    pendingWebImportBatch = batch
+                    webImportQueue.enqueue(batch)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .webImageImportFinished)) { _ in
+                    webImportQueue.importFinished()
                 }
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
@@ -60,27 +71,39 @@ extension ImageGalleryApp {
                 .alert(
                     Copy.webImportConfirmTitle,
                     isPresented: Binding(
-                        get: { pendingWebImportBatch != nil },
-                        set: { if !$0 { pendingWebImportBatch = nil } }
+                        get: { webImportQueue.current != nil },
+                        set: { if !$0, webImportQueue.current != nil { webImportQueue.cancel(); scheduleNextWebConfirmation() } }
                     )
                 ) {
                     Button(Copy.webImportConfirmAction) {
-                        guard let batch = pendingWebImportBatch else { return }
-                        pendingWebImportBatch = nil
+                        guard let batch = webImportQueue.confirm() else { return }
+                        scheduleNextWebConfirmation()
                         ExternalCommandBridge.post(.importWebImages(batch.requests))
                     }
                     Button(Copy.cancel, role: .cancel) {
-                        pendingWebImportBatch = nil
+                        webImportQueue.cancel()
+                        scheduleNextWebConfirmation()
                     }
                 } message: {
-                    if let batch = pendingWebImportBatch {
+                    if let batch = webImportQueue.current {
                         if batch.requests.count == 1 {
                             Text(String(format: Copy.webImportConfirmMessage, batch.sourceHost))
+                        } else if batch.hasMultipleSourceHosts {
+                            Text(String.localizedStringWithFormat(
+                                String(localized: "webImportMultipleSourcesConfirm", defaultValue: "%lld 张来自不同网站的图片请求保存到图库。确认后才会开始下载。"),
+                                batch.requests.count
+                            ))
                         } else {
                             Text(String(
                                 format: Copy.webImportBatchConfirmMessage,
                                 String(batch.requests.count),
                                 batch.sourceHost
+                            ))
+                        }
+                        if !webImportQueue.waiting.isEmpty {
+                            Text(String.localizedStringWithFormat(
+                                String(localized: "webImportQueuedBatches", defaultValue: "另有 %lld 批图片等待处理。"),
+                                webImportQueue.waiting.count
                             ))
                         }
                     }
@@ -274,7 +297,6 @@ extension ImageGalleryApp {
                 }
             }
             CommandMenu(Copy.menuImage) {
-                FavoriteMenuItem()
                 RatingMenuItems()
                 AddToAlbumMenuItems()
                 Divider()

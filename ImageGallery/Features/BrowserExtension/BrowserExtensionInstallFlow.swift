@@ -208,6 +208,13 @@ final class BrowserExtensionInstallFlow {
 
     // MARK: Actions
 
+    func recheckSafari() async {
+        guard !isBusy, case .safari = target else { return }
+        isBusy = true
+        defer { isBusy = false }
+        await refresh()
+    }
+
     func perform(_ kind: Step.Kind) async {
         guard !isBusy else { return }
         switch kind {
@@ -285,9 +292,15 @@ final class BrowserExtensionInstallFlow {
     }
 
     private func safariEnableState() -> StepState {
-        integration.safariEnablement.isEnabled
-            ? .done(Copy.settingsBrowserInstallEnableDone)
-            : .needsUser(Copy.settingsBrowserInstallEnableDetail)
+        Self.safariEnableState(for: integration.safariEnablement)
+    }
+
+    static func safariEnableState(for enablement: SafariExtensionEnablement) -> StepState {
+        switch enablement {
+        case .enabled: .done(Copy.settingsBrowserInstallEnableDone)
+        case .disabled: .needsUser(Copy.settingsBrowserInstallEnableDetail)
+        case .unknown: .needsUser(Copy.settingsBrowserSafariUnknownDescription)
+        }
     }
 
     private func hostState(for browser: ChromiumBrowser) -> StepState {

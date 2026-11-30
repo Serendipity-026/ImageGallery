@@ -29,21 +29,6 @@ struct DomainModelTests {
 
     // MARK: - Photo.isFavoriteComputed
 
-    @Test func photoIsFavoriteComputed_doesNotFollowRating() {
-        // 评分与收藏是两个独立维度；五星并不自动成为收藏。
-        let photo0 = makePhoto(rating: 0)
-        #expect(photo0.isFavoriteComputed == false)
-        let photo3 = makePhoto(rating: 3)
-        #expect(photo3.isFavoriteComputed == false)
-        let photo4 = makePhoto(rating: 4)
-        #expect(photo4.isFavoriteComputed == false)
-        let photo5 = makePhoto(rating: 5)
-        #expect(photo5.isFavoriteComputed == false)
-
-        photo5.isFavorite = true
-        #expect(photo5.isFavoriteComputed == true)
-    }
-
     // MARK: - Photo.isInTrash (V3.6 convenience: trashedAt != nil)
 
     @Test func photoIsInTrash_trashedAtNil_isFalse() {
@@ -97,8 +82,6 @@ struct DomainModelTests {
         // V4.36.x: rating 默认 0 (未评分)
         // init 后: isFavoriteComputed==false, isInTrash==false, rating==0, sortOrder>0
         let photo = makePhoto()
-        #expect(photo.isFavorite == false, "V6.75: stored isFavorite default false")
-        #expect(photo.isFavoriteComputed == false, "V6.75: computed isFavoriteComputed default false")
         #expect(photo.isInTrash == false, "trashedAt 默认 nil")
         #expect(photo.note == "", "note 默认空字符串")
         #expect(photo.rating == 0, "V4.36.x: rating 默认 0 (未评分)")

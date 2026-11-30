@@ -84,7 +84,12 @@ else:
 
 # Anything else in the folder ships to every user and has to be justified during
 # review, so it is reported rather than silently packed.
-allowed = {"manifest.json", "background.js", "picker.js", "picker.css"}
+popup = manifest.get("action", {}).get("default_popup")
+for relative in (popup, "popup.css", "popup.js", "scanner.js"):
+    if not isinstance(relative, str) or not (source / relative).is_file():
+        problems.append(f"required popup file {relative!r} does not exist")
+
+allowed = {"manifest.json", "background.js", "picker.js", "picker.css", "popup.html", "popup.css", "popup.js", "scanner.js"}
 unexpected = sorted(
     path.name
     for path in source.iterdir()

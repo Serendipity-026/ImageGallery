@@ -10,7 +10,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SOURCE="$ROOT/ImageGallerySafariExtension/Resources"
-SHARED_FILES=("background.js" "picker.js" "picker.css")
+SHARED_FILES=("background.js" "picker.js" "picker.css" "popup.html" "popup.css" "popup.js" "scanner.js")
 
 TARGETS=("$ROOT/BrowserExtensions/Chrome")
 

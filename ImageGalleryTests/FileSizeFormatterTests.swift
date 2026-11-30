@@ -37,14 +37,13 @@ struct FileSizeFormatterTests {
 
     // MARK: - KB / MB 边界 (allowedUnits = [.useMB, .useKB])
 
-    @Test func formatSmallFile_below1KB_roundsToZeroOrKB() {
-        // V6.146: 小于 1 KB 的文件 (< 1024 bytes) 走 .useKB unit
-        //   500 bytes → "500 bytes" 或 "0 KB" (视 ByteCountFormatter 行为)
-        let result = FileSizeFormatter.format(500)
-        #expect(!result.isEmpty)
-        // 含 "KB" / "bytes" / "0" 之一 (跟系统 locale 有关)
-        let hasUnit = result.contains("KB") || result.contains("bytes") || result.contains("0")
-        #expect(hasUnit, "500 bytes 应显示 KB/bytes/0 之一, 实际: \(result)")
+    @Test func formatSmallFile_displaysActualByteCount() {
+        let result = FileSizeFormatter.format(74)
+        #expect(result.contains("74"))
+    }
+
+    @Test func formatGigabytes_usesAppropriateUnit() {
+        #expect(FileSizeFormatter.format(2_000_000_000).contains("GB"))
     }
 
     @Test func formatExact1KB_roundsUp() {

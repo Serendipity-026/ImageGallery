@@ -83,6 +83,10 @@ enum Animations {
     static var chromeVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.14) }
     /// Toasts and persistent status banners use a small translation with no bounce.
     static var transientPresentation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.17) }
+    /// Keep sidebar changes restrained and predictable.
+    static var sidebarTransition: Animation? {
+        reduceMotionOverride ? nil : .easeOut(duration: SidebarToolbarMetrics.transitionDuration)
+    }
     /// Empty-state content enters gently without an iOS-style pop.
     static var emptyStateReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.16) }
 

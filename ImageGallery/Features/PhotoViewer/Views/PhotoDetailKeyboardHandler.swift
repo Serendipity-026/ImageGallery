@@ -13,7 +13,6 @@
 //   - I: 显示 / 隐藏 Inspector
 //   - T: 显示 / 隐藏胶片带
 //   - 按住 Shift: 临时放大胶片带
-//   - F: 收藏 / 取消收藏
 //   - Delete: 删除或移到回收站
 //   - Esc: 先关闭详情面板，再退出大图查看
 //
@@ -41,7 +40,6 @@ struct PhotoDetailKeyboardHandler: View {
     let onToggleZoom: () -> Void
     let onDismiss: () -> Void
     let onDelete: () -> Void
-    let onFavorite: () -> Void
     let onToggleInspector: () -> Void
     let onToggleSlideshow: () -> Void
     let onToggleFilmstrip: () -> Void
@@ -154,11 +152,6 @@ struct PhotoDetailKeyboardHandler: View {
                 onToggleFilmstrip()
                 return .handled
             }
-            .onKeyPress("f", phases: .down) { _ in
-                guard canHandleViewerShortcut else { return .ignored }
-                onFavorite()
-                return .handled
-            }
             .onKeyPress("p", phases: .down) { _ in
                 guard canHandleViewerShortcut else { return .ignored }
                 onToggleSlideshow()
@@ -201,7 +194,6 @@ struct PhotoDetailKeyboardHandler: View {
             case "z": onToggleZoom()
             case "i": onToggleInspector()
             case "t": onToggleFilmstrip()
-            case "f": onFavorite()
             case "p": onToggleSlideshow()
             default: return event
             }

@@ -12,13 +12,13 @@ struct ThumbnailSettingsView: View {
     let onRequestResetViewing: () -> Void
 
     var body: some View {
-        SettingsPane {
+        SettingsPane(title: SettingsCategory.viewing.title) {
             thumbnailControls
             displayControls
             advancedControls
             viewerControls
 
-            Section(Copy.settingsCategoryRecovery) {
+            SettingsSection(Copy.settingsCategoryRecovery) {
                 SettingsRow(
                     title: Copy.settingsResetViewingLabel,
                     description: Copy.settingsResetViewingDescription
@@ -35,7 +35,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var thumbnailControls: some View {
-        Section {
+        SettingsSection {
             SettingsRow(
                 title: Copy.settingsThumbnailRowHeightTitle,
                 // The page-level notice already explains when grid-only
@@ -48,7 +48,7 @@ struct ThumbnailSettingsView: View {
                         Text(density.label).tag(density)
                     }
                 }
-                .pickerStyle(.menu)
+                .settingsMenuPickerStyle()
                 .labelsHidden()
                 .fixedSize()
                 .accessibilityLabel(Copy.settingsThumbnailRowHeightTitle)
@@ -89,7 +89,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var displayControls: some View {
-        Section(Copy.settingsGroupDisplay) {
+        SettingsSection(Copy.settingsGroupDisplay) {
             SettingsRow(
                 title: Copy.settingsThumbnailShowFilenameTitle,
                 description: Copy.settingsThumbnailShowFilenameSubtitle
@@ -101,17 +101,6 @@ struct ThumbnailSettingsView: View {
                     .accessibilityLabel(Copy.settingsThumbnailShowFilenameTitle)
                     .accessibilityIdentifier("settingsShowFilenameToggle")
             }
-            SettingsRow(
-                title: Copy.settingsThumbnailShowFavoriteBadgeTitle,
-                description: Copy.settingsThumbnailShowFavoriteBadgeSubtitle
-            ) {
-                Toggle("", isOn: $settings.showFavoriteBadge)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel(Copy.settingsThumbnailShowFavoriteBadgeTitle)
-                    .accessibilityIdentifier("settingsShowFavoriteBadgeToggle")
-            }
         }
         // Filename and badge choices follow the same contract as grid
         // geometry: preserve them as editable preferences even when their
@@ -119,7 +108,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var advancedControls: some View {
-        Section(Copy.settingsCategoryAdvanced) {
+        SettingsSection(Copy.settingsCategoryAdvanced) {
             SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
 
             if settings.showsAdvancedSettings {
@@ -132,7 +121,7 @@ struct ThumbnailSettingsView: View {
                             Text(quality.displayName).tag(quality.rawValue)
                         }
                     }
-                    .pickerStyle(.menu)
+                    .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityLabel(Copy.settingsThumbnailCacheQualityTitle)
@@ -143,7 +132,7 @@ struct ThumbnailSettingsView: View {
     }
 
     private var viewerControls: some View {
-        Section(Copy.settingsViewerSettingsGroup) {
+        SettingsSection(Copy.settingsViewerSettingsGroup) {
             SettingsRow(
                 title: Copy.settingsViewerFilmstripVisibilityTitle,
                 description: Copy.settingsViewerFilmstripVisibilitySubtitle
@@ -192,7 +181,7 @@ struct ThumbnailSettingsView: View {
                         Text(interval.label).tag(interval)
                     }
                 }
-                .pickerStyle(.menu)
+                .settingsMenuPickerStyle()
                 .labelsHidden()
                 .fixedSize()
                 .accessibilityLabel(Copy.settingsSlideshowIntervalTitle)

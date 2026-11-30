@@ -30,7 +30,6 @@ nonisolated enum LibraryBackupPreferences {
         UserDefaultsKeys.thumbnailSpacing,
         UserDefaultsKeys.thumbnailCornerRadius,
         UserDefaultsKeys.showFilename,
-        UserDefaultsKeys.showFavoriteBadge,
         UserDefaultsKeys.asyncThumbnailCache,
         UserDefaultsKeys.thumbnailCacheQuality,
         UserDefaultsKeys.readEXIF,

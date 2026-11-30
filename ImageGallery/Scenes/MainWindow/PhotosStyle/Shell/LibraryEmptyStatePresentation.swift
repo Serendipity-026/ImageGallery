@@ -64,13 +64,6 @@ enum LibraryEmptyStateResolver {
         }
 
         switch sidebarSelection {
-        case .favorites:
-            return .init(
-                icon: "heart",
-                title: Copy.emptyFavorites,
-                subtitle: Copy.hintAddFavorite,
-                action: .showAll
-            )
         case .unfiled:
             return .init(
                 icon: IconNames.folder,
@@ -106,7 +99,7 @@ enum LibraryEmptyStateResolver {
                 subtitle: Copy.hintLargeFiles,
                 action: .showAll
             )
-        case .smartFolder:
+        case .smartFolder, .media:
             return scopedNoResults()
         case .all, .albums, .tags, .duplicates, .recentlyDeleted, .none:
             return .init(

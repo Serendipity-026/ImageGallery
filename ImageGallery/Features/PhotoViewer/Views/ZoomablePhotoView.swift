@@ -33,11 +33,50 @@ struct ZoomablePhotoView: View {
     /// 转场整体不参与，不影响查看器本身的显示。
     @Environment(PhotoViewerTransitionState.self) private var sharedTransition: PhotoViewerTransitionState?
 
+    /// 最终图（viewer 尺寸的解码结果）是否就绪。
+    ///
+    /// `installCachedPreview` 会先装一张网格缓存图进 `loadedImage`
+    /// （`loadProgress` 仅 0.15），随后 `loadImageWithProgress` 解码完成才把
+    /// 最终图赋给 `loadedImage` 并把 `loadProgress` 顶到 1.0。只有后者才能
+    /// 拿来和查看器交叉淡化交接——否则交接那一刻覆盖层和查看器都还是低分辨率
+    /// 缓存图，最终图随后瞬时替换上来，那次糊→清就是用户看到的「闪」。
+    private var hasFinalImage: Bool {
+        viewModel.loadProgress >= 1.0
+    }
+
     private func publishTransitionDestination(_ rect: CGRect, image: NSImage) {
         guard let photoID = viewModel.currentPhotoID else { return }
-        // 位图一起交出去：覆盖层用它替换缩略图，飞行全程和落位后是同一份像素，
-        // 不会在交接那一下从糊变清。
-        sharedTransition?.publishDestination(rect, image: image, photoID: photoID)
+        // 只交最终图。缓存预览（installCachedPreview 装上的网格图）不交：
+        // 飞行途中覆盖层退回用缩略图占位（糊但不闪），等最终图就绪再交接，
+        // 覆盖层和查看器在同一时刻都是最终图，交叉淡化才无缝。
+        sharedTransition?.publishDestination(rect, image: hasFinalImage ? image : nil, photoID: photoID)
+    }
+
+    /// 发布终点矩形，**不依赖图片解码**。用 `Photo` 持久化的像素尺寸 + 容器
+    /// 尺寸即可算出 fit 后的画面矩形，查看器一挂载就发布——覆盖层不必等解码
+    /// 完成才能飞向大图位置。位图（`loadedImage`）此刻可能还是 nil，解码完成
+    /// 后由 `photoImageView` 里的发布补上。
+    private func publishDestinationRect(containerSize: CGSize, frameInGlobal: CGRect) {
+        guard let photo = viewModel.currentPhoto else { return }
+        let intrinsic = CGSize(width: CGFloat(photo.width), height: CGFloat(photo.height))
+        guard intrinsic.width > 0, intrinsic.height > 0 else { return }
+        // 与 photoImageView 一致的 fit 逻辑：frame 尺寸 = min(原图, 容器)。
+        let imageLayoutSize = CGSize(
+            width: min(intrinsic.width, containerSize.width),
+            height: min(intrinsic.height, containerSize.height)
+        )
+        let displayed = ZoomController.displayedImageSize(
+            intrinsicSize: intrinsic,
+            containerSize: imageLayoutSize,
+            displayScale: 1
+        )
+        let pictureRect = CGRect(
+            x: frameInGlobal.midX - displayed.width / 2,
+            y: frameInGlobal.midY - displayed.height / 2,
+            width: displayed.width,
+            height: displayed.height
+        )
+        sharedTransition?.publishDestination(pictureRect, image: hasFinalImage ? viewModel.loadedImage : nil, photoID: photo.id)
     }
 
     var body: some View {
@@ -61,6 +100,36 @@ struct ZoomablePhotoView: View {
             }
             .contentShape(Rectangle())  // 让空白区也接收手势
             .clipped()
+            // 终点矩形：查看器一挂载就发布，不依赖图片解码，让覆盖层能立刻
+            // 飞向大图位置（而不是等解码完成才飞，导致几秒后跳一下）。
+            .background {
+                GeometryReader { containerProxy in
+                    let frameInGlobal = containerProxy.frame(in: .global)
+                    Color.clear
+                        .onAppear {
+                            publishDestinationRect(
+                                containerSize: containerProxy.size,
+                                frameInGlobal: frameInGlobal
+                            )
+                        }
+                        .onChange(of: frameInGlobal) { _, newFrame in
+                            publishDestinationRect(
+                                containerSize: newFrame.size,
+                                frameInGlobal: newFrame
+                            )
+                        }
+                        // 最终图就绪时，即使容器 frame 没变也要重新发布位图——
+                        // 否则覆盖层拿不到最终图，交接时仍用缩略图，查看器随后
+                        // 把缓存图换成最终图那一下就是「闪」。
+                        .onChange(of: viewModel.loadProgress) { _, progress in
+                            guard progress >= 1.0 else { return }
+                            publishDestinationRect(
+                                containerSize: containerProxy.size,
+                                frameInGlobal: frameInGlobal
+                            )
+                        }
+                }
+            }
             .onAppear {
                 viewModel.imageGlobalFrame = proxy.frame(in: .global)
                 viewModel.updateViewportSize(proxy.size)
@@ -440,13 +509,18 @@ struct ZoomablePhotoView: View {
         await MainActor.run {
             viewModel.registerVisibleImageRequest(at: url, maxPixelSize: previewPixelSize)
         }
-        let result = await viewModel.loadImageWithProgress(
-            at: url,
-            maxPixelSize: previewPixelSize,
-            onProgress: { @MainActor progress in
-                viewModel.loadProgress = progress
-            }
-        )
+        let result: (NSImage?, Bool)
+        if let sufficient = ThumbnailCache.shared.sufficientPreview(url: url, targetPixelSize: previewPixelSize) {
+            result = (sufficient, true)
+        } else {
+            result = await viewModel.loadImageWithProgress(
+                at: url,
+                maxPixelSize: previewPixelSize,
+                onProgress: { @MainActor progress in
+                    viewModel.loadProgress = progress
+                }
+            )
+        }
 
         // `.task(id:)` cancels stale work, but a shared decode can still
         // finish after that cancellation. Never publish an image for a photo
@@ -460,7 +534,9 @@ struct ZoomablePhotoView: View {
                 let revealAnimation = viewModel.initialAppear
                     ? Animations.imageReveal
                     : Animations.photoNavigation
-                withAnimation(Animations.resolved(revealAnimation, reduceMotion: reduceMotion)) {
+                let animation = sharedTransition?.isFlying == true
+                    ? nil : Animations.resolved(revealAnimation, reduceMotion: reduceMotion)
+                withAnimation(animation) {
                     // A higher-resolution replacement for the same photo
                     // should retain the user's zoom and pan. New selections
                     // still reset in the same transition that swaps bitmaps.
@@ -473,6 +549,7 @@ struct ZoomablePhotoView: View {
                     viewModel.loadProgress = 1.0
                 }
             } else {
+                sharedTransition?.markDestinationLoadFailed(photoID: photo.id)
                 // A usable cached rendition is a better fallback than an
                 // empty failure canvas. Only show the retry state when this
                 // photo has no visible pixels at all.

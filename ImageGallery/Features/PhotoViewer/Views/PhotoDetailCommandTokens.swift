@@ -9,7 +9,6 @@ import Foundation
 
 // swift6-mode-scan: ignore sendable_struct_missing Sendable 标注已加 (Int value fields, compiler-derived true Sendable)
 struct PhotoDetailCommandTokens: Equatable, Sendable {
-    var favorite = 0
     var rating = 0
     var ratingValue = 0
     var revealInFinder = 0

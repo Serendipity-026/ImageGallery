@@ -13,15 +13,23 @@ struct PhotosMainContentView: View {
     let onDrop: ([NSItemProvider]) -> Bool
     let onPhotoDoubleTap: (Photo) -> Void
 
-    @SceneStorage("triageWorkspace.baselineCount") private var triageBaselineCount = 0
-    @SceneStorage("triageWorkspace.resumePhotoID") private var triageResumePhotoID: String?
     /// Each sidebar scope owns its own return point. Keeping this scene-local
     /// avoids changing the library schema while still restoring places after
     /// a window is hidden, reopened, or the user returns from Viewer.
     @SceneStorage("photosMain.scrollAnchorsByContext") private var storedScrollAnchors = ""
 
+    @State private var renameTarget: Photo?
+    @State private var renameDraft = ""
+    @State private var showingRename = false
     @State private var sharedTransition = PhotoViewerTransitionState()
     @State private var sharedTransitionTask: Task<Void, Never>?
+    /// 飞行进度（0=缩略图，1=大图）与覆盖层透明度，由宿主用 driveProgress
+    /// 手动逐帧驱动（每 16ms 直接设值）。不用隐式动画——它们在 @Observable +
+    /// 覆盖层跨层结构里值直接落位，是历次「闪 / 瞬切」的根源。
+    @State private var flightProgress: CGFloat = 0
+    @State private var overlayOpacity: Double = 0
+    /// 飞行期间隐藏查看器；落位后先完整显示，再让上方覆盖层淡出。
+    @State private var viewerOpacity: Double = 1
     /// 列表没有可查询的可见行，由每一行自己登记位置。
     @State private var listTransitionSources = PhotoListTransitionSources()
     /// 本次关闭是否已经由 `exitViewer()` 决策。`onChange` 的兜底路径靠它
@@ -36,13 +44,22 @@ struct PhotosMainContentView: View {
                 .overlay { sharedTransitionOverlay }
                 .environment(sharedTransition)
         }
+        .alert(Copy.renamePhotoTitle, isPresented: $showingRename) {
+            TextField(Copy.inspectorLabelFilename, text: $renameDraft)
+            Button(Copy.cancel, role: .cancel) { renameTarget = nil }
+            Button(Copy.rename) {
+                if let photo = renameTarget, !model.grid.renamePhoto(photo, baseName: renameDraft) {
+                    model.showToast(String(localized: "photoRenameInvalidOrExists", defaultValue: "名称无效、文件已存在或重命名失败"), type: .error)
+                }
+                renameTarget = nil
+            }
+        } message: {
+            Text(String(localized: "photoRenamePreservesExtension", defaultValue: "输入新名称，文件扩展名将保持不变。"))
+        }
         .background {
             if isViewerPresented {
                 Surface.viewerCanvas
             }
-        }
-        .toolbar {
-            triageToolbar
         }
         .animation(
             Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion),
@@ -61,29 +78,44 @@ struct PhotosMainContentView: View {
             // 退出时这里也会变成 nil，但那是关闭流程，不是换照片 —— 此时
             // 反向飞行刚刚准备好，把状态清掉等于让退出动画消失。
             guard let photoID else { return }
+            if let sourceID = sharedTransition.source?.photoID, sourceID != photoID {
+                sharedTransitionTask?.cancel()
+                resetTransitionAnimation()
+            }
             sharedTransition.invalidate(ifNot: photoID)
         }
         .onAppear {
             restoreBrowsingAnchorIfNeeded()
-            synchronizeTriageSession()
         }
         .onChange(of: model.sidebarSelection) { _, newSelection in
-            synchronizeTriageSession()
             restoreBrowsingAnchor(for: newSelection)
             // 反向飞行途中换了侧栏：那一格已经被别的照片占据，继续飞过去
             // 会落在别人身上。
             if sharedTransition.isReversing {
                 sharedTransitionTask?.cancel()
                 sharedTransition.reset()
+                resetTransitionAnimation()
             }
         }
-        .onChange(of: model.grid.visiblePhotos.count) { _, _ in
-            synchronizeTriageSession()
+        .task(id: model.grid.selection.singleSelectedID) {
+            guard let id = model.grid.selection.singleSelectedID,
+                  let photo = model.grid.visiblePhotos.first(where: { $0.id == id }) else { return }
+            let url = photo.fileURL
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard !Task.isCancelled else { return }
+            _ = await ImageLoader.loadImageAsync(at: url,
+                maxPixelSize: PhotoViewerImageRequest.maxPixelSize, priority: .prefetch)
         }
         .onChange(of: model.grid.scrollAnchorPhotoID) { _, newValue in
             guard let newValue else { return }
             storeBrowsingAnchor(newValue, for: model.sidebarSelection)
         }
+    }
+
+    private func requestRename(_ photo: Photo) {
+        renameTarget = photo
+        renameDraft = photo.fileURL.deletingPathExtension().lastPathComponent
+        showingRename = true
     }
 
     /// 网格/列表与查看器的叠放关系。查看器是覆盖层，底层浏览内容保持挂载，
@@ -122,12 +154,7 @@ struct PhotosMainContentView: View {
                 immersivePhotoStack
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Surface.viewerCanvas)
-                    .opacity(sharedTransition.viewerOpacity)
-                    // 显式声明动画：交接那一刻 viewerOpacity 0→1 与覆盖层
-                    // opacity 1→0 必须同速交叉淡化。靠 finish 里的 withAnimation
-                    // 传播 @Observable 计算属性，跨事务时不保证插值；这里直接
-                    // 绑定，任何导致 viewerOpacity 变化的路径都平滑过渡。
-                    .animation(.easeOut(duration: 0.12), value: sharedTransition.viewerOpacity)
+                    .opacity(viewerOpacity)
                     .allowsHitTesting(!sharedTransition.isFlying)
                     .zIndex(2)
             }
@@ -145,7 +172,9 @@ struct PhotosMainContentView: View {
             state: sharedTransition,
             // 双击时已经算好的起点，在查看器挂载之前不能画，
             // 否则图会孤零零浮在网格上。
-            isVisible: isViewerPresented || sharedTransition.isReversing
+            isVisible: isViewerPresented || sharedTransition.isReversing || sharedTransition.isDissolving,
+            flightProgress: flightProgress,
+            overlayOpacity: overlayOpacity
         )
     }
 
@@ -172,6 +201,7 @@ struct PhotosMainContentView: View {
                     // 照片被删掉了，没有可以飞回去的格子。
                     sharedTransitionTask?.cancel()
                     sharedTransition.reset()
+                    resetTransitionAnimation()
                     model.immersiveDelete(photo: photo)
                     model.grid.exitImmersive()
                 }
@@ -181,13 +211,14 @@ struct PhotosMainContentView: View {
                 model.grid.restoreSelectedFromTrash()
             },
             onError: { message in model.showToast(message, type: .error) },
-            onFavorite: { photo in
-                model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                model.grid.batchToggleFavorite()
-            },
+            onRename: { requestRename($0) },
             onRating: { photo, rating in
                 model.grid.selection = model.grid.selection.selectingSingle(photo.id)
                 model.grid.batchSetRating(rating)
+            },
+            onSetColorLabel: { photo, color in
+                model.grid.selection = model.grid.selection.selectingSingle(photo.id)
+                model.grid.batchSetColorLabel(color)
             },
             onUpdateNote: { photo, note in
                 model.grid.updateNote(for: photo, to: note)
@@ -218,6 +249,7 @@ struct PhotosMainContentView: View {
                 onOpenAlbum: { model.sidebarSelection = .folder($0) },
                 onCreateAlbum: {
                     model.grid.newFolderName = ""
+                    model.grid.newFolderParentID = nil
                     model.grid.showingNewFolderAlert = true
                 },
                 onRenameAlbum: { model.prepareRenameFolder($0) }
@@ -247,49 +279,6 @@ struct PhotosMainContentView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private var triageToolbar: some ToolbarContent {
-        if mode.contentMode != .viewer, model.sidebarSelection == .unfiled {
-            ToolbarItem(id: "workspace.triage", placement: .primaryAction) {
-                let status = triageStatus
-                let text = triageStatusText(status)
-                HStack(spacing: Spacing.sm) {
-                    WorkspaceStatusBadge(
-                        label: Copy.workspaceProgressLabel,
-                        value: "\(status.completed)/\(status.total)",
-                        detail: text,
-                        accessibilityIdentifier: "triageWorkspaceStatus"
-                    )
-
-                    if status.remaining > 0 {
-                        Button(status.completed == 0 ? Copy.triageWorkspaceStart : Copy.triageWorkspaceContinue) {
-                            continueTriageSession()
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .accessibilityIdentifier("triageWorkspaceContinue")
-                    }
-                }
-            }
-        }
-    }
-
-    private var triageStatus: TriageStatus {
-        let remaining = model.grid.visiblePhotos.count
-        let total = max(triageBaselineCount, remaining)
-        return TriageStatus(
-            completed: max(0, total - remaining),
-            total: total,
-            remaining: remaining
-        )
-    }
-
-    private func triageStatusText(_ status: TriageStatus) -> String {
-        guard status.total > 0 else { return Copy.triageWorkspaceTitle }
-        guard status.remaining > 0 else { return Copy.triageWorkspaceComplete }
-        return "\(Copy.triageWorkspaceProgress(completed: status.completed, total: status.total)) · \(Copy.triageWorkspaceRemaining(status.remaining))"
-    }
-
     private var gridView: some View {
         let photos = model.grid.visiblePhotos
         return ZStack {
@@ -307,7 +296,6 @@ struct PhotosMainContentView: View {
                     spacing: model.settings.thumbnailSpacing,
                     cornerRadius: model.settings.thumbnailCornerRadius,
                     showFilename: model.settings.showFilename,
-                    showRatingBadge: model.settings.showFavoriteBadge,
                     thumbnailCacheQuality: ThumbnailCacheQuality(rawValue: model.settings.thumbnailCacheQuality) ?? .defaultValue,
                     thumbnailRefreshTokens: model.grid.thumbnailRefreshTokens,
                     thumbnailRefreshRevision: model.grid.thumbnailRefreshRevision,
@@ -369,16 +357,16 @@ struct PhotosMainContentView: View {
             photoHasTag: { photo, tagID in
                 photo.tags.contains(where: { $0.id == tagID })
             },
-            isSelectionFavorited: {
-                let selected = model.grid.selectedPhotosInVisible
-                return !selected.isEmpty && selected.allSatisfy(\.isFavoriteComputed)
-            },
+            renamePhoto: { requestRename($0) },
             commonSelectionRating: {
                 let ratings = Set(model.grid.selectedPhotosInVisible.map(\.rating))
                 return ratings.count == 1 ? ratings.first : nil
             },
-            favoriteSelection: toolbarActions.favoriteSelection,
+            commonSelectionColorLabel: {
+                PhotoSelectionColorLabel.from(model.grid.selectedPhotosInVisible.map(\.colorLabel))
+            },
             setSelectionRating: toolbarActions.setSelectionRating,
+            setSelectionColorLabel: { model.grid.batchSetColorLabel($0) },
             rotateSelectionLeft: toolbarActions.rotateSelectionLeft,
             rotateSelectionRight: toolbarActions.rotateSelectionRight,
             shareSelection: toolbarActions.shareSelection,
@@ -403,6 +391,7 @@ struct PhotosMainContentView: View {
                 model.settings.albumCoverPhotoIDs[album.id.uuidString] = photo.id.uuidString
             },
             showInfo: { photo in
+                guard LibraryMediaKind.candidate(for: photo.fileURL) == .image else { return }
                 if model.grid.selectedPhotosInVisible.count > 1 {
                     photoDetailCommands.openBatchInspector += 1
                 } else {
@@ -547,32 +536,6 @@ struct PhotosMainContentView: View {
         )
     }
 
-    private func synchronizeTriageSession() {
-        guard model.sidebarSelection == .unfiled else { return }
-        let remaining = model.grid.visiblePhotos.count
-        if triageBaselineCount == 0 || remaining > triageBaselineCount {
-            triageBaselineCount = remaining
-        }
-        if let resumeID = triageResumePhotoID.flatMap(UUID.init(uuidString:)),
-           model.grid.visiblePhotos.contains(where: { $0.id == resumeID }) {
-            return
-        }
-        triageResumePhotoID = model.grid.visiblePhotos.first?.id.uuidString
-    }
-
-    private func continueTriageSession() {
-        let photos = model.grid.visiblePhotos
-        guard !photos.isEmpty else { return }
-        let selectedID = model.grid.selection.selectedIDs.first
-        let resumeID = triageResumePhotoID.flatMap(UUID.init(uuidString:))
-        let photo = photos.first(where: { $0.id == selectedID })
-            ?? photos.first(where: { $0.id == resumeID })
-            ?? photos.first
-        guard let photo else { return }
-        triageResumePhotoID = photo.id.uuidString
-        model.grid.enterImmersive(photo)
-    }
-
     // MARK: - 共享元素转场
 
     /// 缩略图 → 大图：同一份位图从它在网格里的位置连续放大到查看器的落位。
@@ -581,8 +544,9 @@ struct PhotosMainContentView: View {
     /// 已经处于"让位"状态（`viewerOpacity == 0`），屏幕上直接就是
     /// 那张正在飞的图，不会先闪一帧画好的大图。
     private func openPhoto(_ photo: Photo) {
-        if model.sidebarSelection == .unfiled {
-            triageResumePhotoID = photo.id.uuidString
+        if let kind = LibraryMediaKind.candidate(for: photo.fileURL), kind == .video || kind == .audio || kind == .document {
+            onPhotoDoubleTap(photo)
+            return
         }
         primeSharedTransition(for: photo)
         onPhotoDoubleTap(photo)
@@ -593,12 +557,20 @@ struct PhotosMainContentView: View {
     private func primeSharedTransition(for photo: Photo) {
         isExitPrepared = false
         guard !reduceMotion,
-              let source = transitionSource(for: photo.id)
+              var source = transitionSource(for: photo.id)
         else {
             sharedTransition.reset()
+            resetTransitionAnimation()
             return
         }
+        if let preview = ThumbnailCache.shared.sufficientPreview(
+            url: photo.fileURL, targetPixelSize: PhotoViewerImageRequest.maxPixelSize
+        ) {
+            source = PhotoViewerTransitionSource(photoID: source.photoID, image: preview,
+                screenRect: source.screenRect, cornerRadius: source.cornerRadius, fillsFrame: source.fillsFrame)
+        }
         sharedTransition.begin(source)
+        beginTransitionAnimation()
     }
 
     /// 两端都拿到才飞行：起点来自网格（可见 cell 的屏幕矩形 + 当前位图），
@@ -615,9 +587,11 @@ struct PhotosMainContentView: View {
             guard let source = transitionSource(for: photoID)
             else {
                 sharedTransition.reset()
+                resetTransitionAnimation()
                 return
             }
             sharedTransition.begin(source)
+            beginTransitionAnimation()
         }
         startFlightTask()
     }
@@ -625,29 +599,50 @@ struct PhotosMainContentView: View {
     private func startFlightTask() {
         sharedTransitionTask?.cancel()
         sharedTransitionTask = Task { @MainActor in
-            // 查看器下一帧才量得出大图矩形；约 0.5s 还没出现就放弃
+            // 1. 等终点矩形。它由查看器容器一挂载就发布（用持久化像素尺寸，
+            //    不依赖解码）；迟迟不来（查看器没排出来）就淡出让加载态接手。
             var waited = 0
             while !sharedTransition.hasDestination, waited < 30 {
+                guard !Task.isCancelled else { return }
                 try? await Task.sleep(nanoseconds: 16_000_000)
                 waited += 1
             }
-            guard sharedTransition.hasDestination, !Task.isCancelled else {
-                // 查看器迟迟没把大图排出来（例如 RAW 解码慢）：不要硬消失，
-                // 那等于在缩略图位置闪一下。淡出，让下面的加载态自然接手。
+            guard !Task.isCancelled else { return }
+            guard sharedTransition.hasDestination else {
                 sharedTransition.finish()
+                overlayOpacity = 0
+                viewerOpacity = 1
                 try? await Task.sleep(nanoseconds: 120_000_000)
                 sharedTransition.reset()
+                resetTransitionAnimation()
                 return
             }
-            try? await Task.sleep(
-                nanoseconds: UInt64(PhotoViewerTransitionState.duration * 1_000_000_000)
-            )
+            // 2. 飞行：手动逐帧驱动 flightProgress 0→1。
+            await driveProgress(duration: PhotoViewerTransitionState.duration) { t in
+                flightProgress = t
+            }
             guard !Task.isCancelled else { return }
-            // 落位后短暂淡出，让下面已经画好的大图接手；两步分开是为了
-            // 避免"飞到位然后整块消失"的硬边。
+            // 3. 等最终图（destinationImage 只在最终图就绪时发布）。飞行到位但
+            //    图还没好时，覆盖层继续用缩略图占位（糊但不跳），不急着交接。
+            var waitedImage = 0
+            while sharedTransition.destinationImage == nil,
+                  !sharedTransition.destinationLoadFailed, waitedImage < 1875 {
+                guard !Task.isCancelled else { return }
+                try? await Task.sleep(nanoseconds: 16_000_000)
+                waitedImage += 1
+            }
+            guard !Task.isCancelled else { return }
+            // 4. 先让查看器在覆盖层下完整绘制，下一帧再淡出覆盖层。
+            // 两层同时降低不透明度会让画布透出，产生亮度闪烁。
             sharedTransition.finish()
-            try? await Task.sleep(nanoseconds: 160_000_000)
+            viewerOpacity = 1
+            try? await Task.sleep(nanoseconds: 32_000_000)
             guard !Task.isCancelled else { return }
+            await driveProgress(duration: 0.22) { t in
+                overlayOpacity = 1 - t
+            }
+            guard !Task.isCancelled else { return }
+            overlayOpacity = 0
             // settle 而不是 reset：两端几何要留给关闭时飞回去用。
             sharedTransition.settle()
         }
@@ -668,6 +663,7 @@ struct PhotosMainContentView: View {
             // 原样交接，不留图层。
             sharedTransitionTask?.cancel()
             sharedTransition.reset()
+            resetTransitionAnimation()
             return
         }
 
@@ -676,6 +672,8 @@ struct PhotosMainContentView: View {
             // 用网格**当前**的位置，而不是打开那一刻记下的矩形。
             sharedTransition.retarget(target)
             sharedTransition.reverse()
+            // 覆盖层立刻在终点画好大图（瞬时），查看器卸载后无缝接管。
+            overlayOpacity = 1
             startReverseTask()
             return
         }
@@ -688,14 +686,19 @@ struct PhotosMainContentView: View {
 
     private func startReverseTask() {
         sharedTransitionTask?.cancel()
+        let startingProgress = flightProgress
         sharedTransitionTask = Task { @MainActor in
-            try? await Task.sleep(
-                nanoseconds: UInt64(PhotoViewerTransitionState.duration * 1_000_000_000)
-            )
+            // 反向飞行：手动逐帧驱动 flightProgress 1→0，覆盖层从大图缩回缩略图。
+            await driveProgress(duration: PhotoViewerTransitionState.duration) { t in
+                flightProgress = startingProgress * (1 - t)
+            }
             guard !Task.isCancelled else { return }
             sharedTransition.finish()
-            try? await Task.sleep(nanoseconds: 160_000_000)
-            guard !Task.isCancelled else { return }
+            // 覆盖层已缩到缩略图位置，淡出后露出网格里同一张缩略图，无缝。
+            await driveProgress(duration: 0.15) { t in
+                overlayOpacity = 1 - t
+            }
+            overlayOpacity = 0
             sharedTransition.settle()
         }
     }
@@ -703,15 +706,52 @@ struct PhotosMainContentView: View {
     private func startDissolveTask() {
         sharedTransitionTask?.cancel()
         sharedTransition.prepareDissolve()
+        overlayOpacity = 1
+        viewerOpacity = 0
         sharedTransitionTask = Task { @MainActor in
-            // 让第一帧把不透明度落定，下一帧再淡出，否则 1 和 0 落在同一个
-            // 事务里，等于直接消失。
-            try? await Task.sleep(nanoseconds: 16_000_000)
-            guard !Task.isCancelled else { return }
-            sharedTransition.finish()
-            try? await Task.sleep(nanoseconds: 160_000_000)
-            guard !Task.isCancelled else { return }
+            // 覆盖层显示大图（isDissolving），原地淡出，露出网格。
+            await driveProgress(duration: 0.18) { t in
+                overlayOpacity = 1 - t
+            }
+            overlayOpacity = 0
+            viewerOpacity = 1
             sharedTransition.settle()
+        }
+    }
+
+    /// 开始一次转场的动画状态：飞行进度归零、覆盖层立即显示（画缩略图）。
+    private func beginTransitionAnimation() {
+        flightProgress = 0
+        overlayOpacity = 1
+        viewerOpacity = 0
+    }
+
+    /// 作废一次转场后，把动画进度与透明度一并归零，避免残留到下一次。
+    private func resetTransitionAnimation() {
+        flightProgress = 0
+        overlayOpacity = 0
+        viewerOpacity = 1
+    }
+
+    /// 逐帧手动驱动一段 0→1 的进度，每 16ms 直接设置 @State，由 SwiftUI 逐帧
+    /// 渲染成动画。弃用 `withAnimation` / `.animation(value:)`——它们在
+    /// @Observable + 覆盖层跨层结构里多次失效（值直接落位、跨事务不插值），
+    /// 是历次「闪 / 瞬切」的根源。手动插值保证平滑，且能在同一个循环里同步
+    /// 驱动位置与覆盖层透明度。
+    @MainActor
+    private func driveProgress(
+        duration: TimeInterval,
+        onFrame: (CGFloat) -> Void
+    ) async {
+        let frameInterval = 1.0 / 60.0
+        let steps = max(1, Int((duration / frameInterval).rounded()))
+        for step in 0...steps {
+            if Task.isCancelled { return }
+            let t = CGFloat(step) / CGFloat(steps)
+            // easeInOutQuad：起止慢、中段快，观感和系统转场一致。
+            let eased = t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
+            onFrame(eased)
+            try? await Task.sleep(nanoseconds: UInt64(frameInterval * 1_000_000_000))
         }
     }
 
@@ -738,6 +778,7 @@ struct PhotosMainContentView: View {
         sharedTransitionTask?.cancel()
         sharedTransitionTask = nil
         sharedTransition.reset()
+        resetTransitionAnimation()
     }
 }
 

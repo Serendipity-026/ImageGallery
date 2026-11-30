@@ -17,11 +17,12 @@ const backgroundSource = readFileSync(
     "utf8"
 );
 
-function loadBackground(namespace = "browser", { usePort = true } = {}) {
+function loadBackground(namespace = "browser", { usePort = true, safari = false } = {}) {
     const sent = [];
     const failFor = new Set();
     // URLs the stub host answers with `accepted: false` and this reason.
     const rejectFor = new Map();
+    const openFailedFor = new Set();
     const listeners = { onMessage: [], onClicked: [] };
     let portsOpened = 0;
     let lastError = null;
@@ -30,6 +31,7 @@ function loadBackground(namespace = "browser", { usePort = true } = {}) {
     // the port path and fail on the per-message one.
     const answer = (message) => {
         if (failFor.has(message.imageURL)) return { disconnect: true };
+        if (openFailedFor.has(message.imageURL)) return { accepted: true, opened: false };
         const reason = rejectFor.get(message.imageURL);
         return reason ? { accepted: false, reason } : { accepted: true };
     };
@@ -62,6 +64,7 @@ function loadBackground(namespace = "browser", { usePort = true } = {}) {
     };
 
     const runtime = {
+        getManifest: () => ({ background: safari ? { scripts: ["background.js"] } : { service_worker: "background.js" } }),
         onInstalled: { addListener() {} },
         onStartup: { addListener() {} },
         onMessage: {
@@ -122,6 +125,7 @@ function loadBackground(namespace = "browser", { usePort = true } = {}) {
         sent,
         failFor,
         rejectFor,
+        openFailedFor,
         listeners,
         portsOpened: () => portsOpened
     };
@@ -223,6 +227,40 @@ await checkAsync("counts sent and deduplicates repeated URLs", async () => {
     });
     assert.deepEqual(result, { sent: 2, rejected: 1, failed: 0 });
     assert.equal(sent.length, 2);
+});
+
+await checkAsync("Safari uses request-response messages instead of the native port", async () => {
+    const { send, sent, portsOpened } = await runSend("browser", { safari: true });
+    const result = await send({ type: "imagegallery:selection", batchID: uuid,
+        pageURL: "https://example.com/page", images: [
+            { url: "https://example.com/1.jpg" }, { url: "https://example.com/2.jpg" }
+        ] });
+    assert.deepEqual(result, { sent: 2, rejected: 0, failed: 0 });
+    assert.equal(sent.length, 2);
+    assert.equal(portsOpened(), 0);
+});
+
+await checkAsync("failed application handoff is not counted as sent", async () => {
+    const loaded = loadBackground("browser");
+    loaded.openFailedFor.add("https://example.com/failure.jpg");
+    const send = vm.runInContext("sendImageURLs", loaded.context);
+    const result = await send({ type: "imagegallery:selection", batchID: uuid,
+        pageURL: "https://example.com/page", images: [{ url: "https://example.com/failure.jpg" }] });
+    assert.equal(result.sent, 0);
+    assert.equal(result.rejected, 1);
+    assert.equal(result.reason, "open-failed");
+});
+
+await checkAsync("reports original indexes of accepted images", async () => {
+    const loaded = loadBackground("browser");
+    const send = vm.runInContext("sendImageURLs", loaded.context);
+    const result = await send({ type: "imagegallery:selection", batchID: uuid,
+        pageURL: "https://example.com/page", images: [
+            { url: "https://example.com/1.jpg" },
+            { url: "https://example.com/1.jpg" },
+            { url: "https://example.com/2.jpg" }
+        ] });
+    assert.deepEqual(Array.from(result.acceptedIndexes), [0, 2]);
 });
 
 await checkAsync("speaks the host's documented key names", async () => {
