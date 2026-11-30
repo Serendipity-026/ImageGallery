@@ -319,36 +319,40 @@ private struct PhotoTableThumbnail: View {
             // 一个已经不显示这张照片的格子。
             transitionSources?.remove(photo.id)
         }
-        .task(id: source) {
-            let requestedSource = source
-            let maxPixelSize = LayoutMetrics.tableThumbnail * 2
-            let kind = LibraryMediaKind.candidate(for: requestedSource.url)
-            if kind == .video {
-                renderedSource = requestedSource
-                image = nil
-                let frame = await VideoThumbnailGenerator.image(at: requestedSource.url, maxPixelSize: maxPixelSize)
-                guard !Task.isCancelled, renderedSource == requestedSource, source == requestedSource else { return }
-                image = frame
-                return
-            }
-            if kind != .image {
-                renderedSource = requestedSource
-                image = nil
-                return
-            }
-            let preview = ThumbnailCache.shared.bestAvailablePreview(
-                url: requestedSource.url,
-                targetPixelSize: maxPixelSize
-            )
+        .task(id: source) { await loadThumbnail() }
+    }
+
+    /// Resolves the row thumbnail for the current source. The `.task` body is a
+    /// one-line entry point so the builder modifiers stay under the lint limit.
+    private func loadThumbnail() async {
+        let requestedSource = source
+        let maxPixelSize = LayoutMetrics.tableThumbnail * 2
+        let kind = LibraryMediaKind.candidate(for: requestedSource.url)
+        if kind == .video {
             renderedSource = requestedSource
-            image = preview
-            let exactImage = await ImageLoader.loadImageAsync(
-                at: requestedSource.url,
-                maxPixelSize: maxPixelSize
-            )
+            image = nil
+            let frame = await VideoThumbnailGenerator.image(at: requestedSource.url, maxPixelSize: maxPixelSize)
             guard !Task.isCancelled, renderedSource == requestedSource, source == requestedSource else { return }
-            if let exactImage { image = exactImage }
+            image = frame
+            return
         }
+        if kind != .image {
+            renderedSource = requestedSource
+            image = nil
+            return
+        }
+        let preview = ThumbnailCache.shared.bestAvailablePreview(
+            url: requestedSource.url,
+            targetPixelSize: maxPixelSize
+        )
+        renderedSource = requestedSource
+        image = preview
+        let exactImage = await ImageLoader.loadImageAsync(
+            at: requestedSource.url,
+            maxPixelSize: maxPixelSize
+        )
+        guard !Task.isCancelled, renderedSource == requestedSource, source == requestedSource else { return }
+        if let exactImage { image = exactImage }
     }
 
     private var mediaSymbol: String {

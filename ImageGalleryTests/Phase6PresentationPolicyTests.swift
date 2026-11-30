@@ -7,10 +7,10 @@ struct Phase6PresentationPolicyTests {
     @Test func settingsKeepsAStableUtilityWindowSize() {
         // The window frame stays fixed across category switches; the Form
         // inside scrolls its own content. Row metrics are now owned by AppKit.
-        #expect(SettingsLayoutMetrics.minimumContentWidth == 680)
-        #expect(SettingsLayoutMetrics.minimumContentHeight == 440)
-        #expect(SettingsLayoutMetrics.contentWidth == 740)
-        #expect(SettingsLayoutMetrics.contentHeight == 480)
+        #expect(SettingsLayoutMetrics.minimumContentWidth == 720)
+        #expect(SettingsLayoutMetrics.minimumContentHeight == 480)
+        #expect(SettingsLayoutMetrics.contentWidth == 820)
+        #expect(SettingsLayoutMetrics.contentHeight == 600)
     }
 
     @Test func toolbarSearchCanCompressWithoutBecomingUnusable() {

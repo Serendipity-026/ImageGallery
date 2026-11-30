@@ -592,41 +592,46 @@ private struct AlbumCoverImage: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .task(id: source) {
-            guard let photo else {
-                renderedSource = nil
-                image = nil
-                return
-            }
-            let source = AlbumCoverImageSource(photo: photo)
-            let kind = LibraryMediaKind.candidate(for: photo.fileURL)
-            if kind == .video {
-                renderedSource = source
-                image = nil
-                let frame = await VideoThumbnailGenerator.image(at: photo.fileURL, maxPixelSize: Self.coverPixelSize)
-                guard !Task.isCancelled, renderedSource == source else { return }
-                image = frame
-                return
-            }
-            if kind != .image {
-                renderedSource = source
-                image = nil
-                return
-            }
-            // A card may retain its view state while its cover changes. Show
-            // only a rendition that belongs to the incoming cover, never the
-            // prior album's image while the next decode is still in flight.
-            let preview = ThumbnailCache.shared.bestAvailablePreview(
-                url: photo.fileURL,
-                targetPixelSize: Self.coverPixelSize
-            )
-            renderedSource = source
-            image = preview
-            let loaded = await ImageLoader.loadImageAsync(at: photo.fileURL, maxPixelSize: Self.coverPixelSize)
-            guard !Task.isCancelled, renderedSource == source else { return }
-            image = loaded
-        }
+        .task(id: source) { await loadCover() }
         .accessibilityHidden(true)
+    }
+
+    /// Loads the cover rendition for the current source. Extracted from the
+    /// view builder so the `.task` closure stays a single statement and the
+    /// loading rules stay readable.
+    private func loadCover() async {
+        guard let photo else {
+            renderedSource = nil
+            image = nil
+            return
+        }
+        let source = AlbumCoverImageSource(photo: photo)
+        let kind = LibraryMediaKind.candidate(for: photo.fileURL)
+        if kind == .video {
+            renderedSource = source
+            image = nil
+            let frame = await VideoThumbnailGenerator.image(at: photo.fileURL, maxPixelSize: Self.coverPixelSize)
+            guard !Task.isCancelled, renderedSource == source else { return }
+            image = frame
+            return
+        }
+        if kind != .image {
+            renderedSource = source
+            image = nil
+            return
+        }
+        // A card may retain its view state while its cover changes. Show
+        // only a rendition that belongs to the incoming cover, never the
+        // prior album's image while the next decode is still in flight.
+        let preview = ThumbnailCache.shared.bestAvailablePreview(
+            url: photo.fileURL,
+            targetPixelSize: Self.coverPixelSize
+        )
+        renderedSource = source
+        image = preview
+        let loaded = await ImageLoader.loadImageAsync(at: photo.fileURL, maxPixelSize: Self.coverPixelSize)
+        guard !Task.isCancelled, renderedSource == source else { return }
+        image = loaded
     }
 
     private var coverSymbol: String {
