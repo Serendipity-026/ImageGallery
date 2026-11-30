@@ -2,58 +2,24 @@
 //  MarkupService.swift
 //  ImageGallery
 //
-//  Markup persistence and image composition service.
+//  Markup image composition service.
 //
 //  macOS PencilKit 只有 PKDrawing (PKCanvasView 是 iOS-only),
 //  所以用 NSBezierPath-based 自绘 (MarkupSheet.swift) + plist 序列化.
 //
 //  设计：
-//  - applyMarkup: 写 photo.markupData + register undo + save context
+//  - 持久化 (写 photo.markupData + register undo + save context) 由
+//    Data/Persistence/MarkupPersistence.save 负责, 本服务不做 SwiftData 访问
 //  - compose: 显示时跟原图合成 (NSImage + NSBezierPath → NSImage)
 //  - 不改原图文件 (PhotoStorage 路径), 标注独立存 SwiftData
 //  - undo coalesceId="markup" (1s 窗内连续标注合并, 跟 rotate 模式一致)
+//    由 MarkupPersistence.save 注册
 //
 
 import Foundation
-import SwiftUI
 import AppKit
-import SwiftData
-import os
 
 enum MarkupService {
-    @MainActor
-    /// Saves markup data and reports save failures through the optional callback.
-    /// The in-memory value is restored when persistence fails.
-    @discardableResult
-    static func applyMarkup(
-        _ data: Data,
-        to photo: Photo,
-        in context: ModelContext,
-        undoManager: ImageGalleryUndoManager? = nil,
-        onError: ((Error) -> Void)? = nil
-    ) -> Bool {
-        let oldData = photo.markupData
-        photo.markupData = data
-        do {
-            try context.save()
-            undoManager?.registerUndoOnly(
-                description: Copy.undoMarkup(1),
-                affectedPhotoIDs: [photo.id],
-                undo: {
-                    photo.markupData = oldData
-                    try? context.save()
-                },
-                coalesceId: "markup"
-            )
-            return true
-        } catch {
-            photo.markupData = oldData
-            Logger.swiftData.error("failed to save markupData: \(error.localizedDescription, privacy: .private)")
-            onError?(error)
-            return false
-        }
-    }
-
     // 合成原图 + 标注: 用 NSBezierPath 反序列化 plist
     //   markupData 是 plist 序列化的 MarkupPath 数组
     //

@@ -34,7 +34,7 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 | `Domain/` | 模型与统计规则：Photo、Folder、Tag、SmartFolder，过滤、分组、形状 | 无（Foundation / SwiftData） |
 | `Data/` | SwiftData `VersionedSchema`、迁移计划与持久化边界类型（`Persistence/`） | Domain、Core（SwiftData） |
 
-已知偏差（在 [`docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md`](docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md) 跟踪，不在本表重复）：`MarkupService` 仍持 `ModelContext`（现位于 `Features/Markup/`，随 Markup 功能收口后再抽离）。下表描述目标边界，不是对当前每个文件的背书。
+下表描述目标边界，不是对当前每个文件的背书。发现越界时优先调整归属或抽离边界类型，而不是放宽规则；`MarkupService` 的 `ModelContext` 使用已抽到 `Data/Persistence/MarkupPersistence.swift`。
 
 ### 1.2 依赖方向与目录规则
 

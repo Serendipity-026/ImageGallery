@@ -221,7 +221,7 @@ struct MarkupSheet: View {
         }
         // Save errors route through the shared GalleryError presenter.
         let saved = session.apply { photos in
-            MarkupService.applyMarkup(
+            MarkupPersistence.save(
                 data,
                 to: photos[0],
                 in: photos[0].modelContext ?? modelContext,

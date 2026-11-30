@@ -95,7 +95,7 @@ enum GalleryError: AppError {
     var technicalDetail: String? {
         switch self {
         case .markupSaveFailed(let underlying):
-            return "MarkupService.applyMarkup save 失败: \(underlying.localizedDescription)"
+            return "MarkupPersistence.save 失败: \(underlying.localizedDescription)"
         case .recycleBinFailed(let operation, let underlying):
             return "RecycleBinService.\(operation.rawValue) 失败: \(underlying.localizedDescription)"
         case .batchRenameFailed(let underlying):
