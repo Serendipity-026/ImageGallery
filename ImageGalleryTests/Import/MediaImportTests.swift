@@ -52,8 +52,7 @@ struct MediaImportTests {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/tiny-video.mp4")
+        let source = TestPaths.fixtures.appendingPathComponent("tiny-video.mp4")
         let container = try ModelContainer(for: Schema(versionedSchema: ImageGalleryCurrentSchema.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let importer = ImageImporter(modelContext: container.mainContext, folder: nil,
             storage: PhotoStorage(rootDirectory: root.appendingPathComponent("library")))

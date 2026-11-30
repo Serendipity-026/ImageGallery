@@ -20,10 +20,7 @@ struct ChromiumHostInstallerTests {
     /// than through `Bundle.main`: the test bundle carries a copy, and the
     /// point of these cases is what ships in the repository.
     private static var repositoryExtensionFolder: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appendingPathComponent("BrowserExtensions/Chrome", isDirectory: true)
+        TestPaths.repositoryRoot.appendingPathComponent("BrowserExtensions/Chrome", isDirectory: true)
     }
 
     @Test func extensionIdentifier_withoutAKeyFallsBackToThePath() {

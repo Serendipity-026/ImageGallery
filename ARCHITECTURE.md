@@ -46,7 +46,7 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 2. **粒度阈值。** 单目录 3–15 个文件，单文件 ≤400 行；超出时按职责拆子目录或拆文件，不要继续在单个文件里堆叠（当前 `NativePhotosCollectionGrid.swift` 909 行等 8 个 >600 行文件是已知债务，见收口清单）。
 3. **命名。** 同一类型的分区扩展用 `Xxx+Area.swift`；一个文件一个主要类型；Feature 内 View 与 ViewModel 成对出现，不把 ViewModel 放进 `Views/`。
 4. **修改边界。** 新业务先找已有 action/ViewModel/service 边界，不在 View 内建第二份逻辑；与第 11 节一致。
-5. **测试布局（目标）。** `ImageGalleryTests/` 按 `Support / Persistence / Services / ViewModels / UI` 分组，与源码层对应；当前仍为平铺，收口后迁移。
+5. **测试布局。** `ImageGalleryTests/` 按层与功能分组：`Support/`（测试基座与路径）、`Domain/`、`Persistence/`、`Services/`（含 `Library/`、`Imaging/`）、`Import/`、`BrowserExtension/`、`Presentation/`（含 `Content/`、`Grid/`、`Settings/`、`Viewer/`）、`UI/`（含 `Grid/`、`Chrome/`）、`Performance/`；跨层资源通过 `Support/TestPaths.swift` 解析，不按固定父目录层级拼路径。
 
 ## 2. 运行时组合
 
@@ -210,7 +210,7 @@ Chromium 系浏览器不能承载 Safari 的原生消息处理器，需要一条
 - **步骤收敛**：构建内已就位的"扩展文件"步骤在通过后不显示——它是构建期事实，一行永远绿的说明只会把真正需要人的步骤往下推；Safari 不再单独列出"复查"，因为 `enable` 步骤读的就是 `SFSafariExtensionManager` 的实时状态，两行同源即冗余。宿主登记成功后追加一次"重启浏览器"的提示，避免扩展已加载时首次导入报"找不到宿主"而看起来像装坏了。
 - **清单漂移**：清单里的 `path` 是绝对路径，Chromium 原样保存且从不修正。App 被移动或替换后，清单仍然存在、但宿主已无法启动——只看"文件在不在"会得出错误结论。`state(for:)` 因此会读回清单并比对两项：当前 `hostExecutableURL.path`，以及 `allowed_origins` 里的 ID 是否等于按当前扩展算出的 ID。任一不符归 `outdated` 并提示重新登记（重登记即重写，Bookmark 仍可复用，不需要再授权）。只比 `path` 会漏掉扩展身份这一半——清单存在且路径正确，浏览器仍会拒绝每一次发送。两种原因分开建模（`OutdatedReason`）是因为补救动作不同：`hostPathMoved` 只需重登记，`extensionIdentityChanged` 还必须先在扩展页面点一次「重新加载」，否则浏览器仍以旧 ID 发起请求，新写的清单照样被拒。
 
-`BrowserExtensionIntegration`、`ChromiumHostInstaller`、`BrowserExtensionInstallFlow` 三层职责清晰：状态与浏览器探测 → 清单读写与授权 → 步骤编排。前两层的判定逻辑都是可注入的纯函数，`ImageGalleryTests/BrowserExtensionIntegrationTests.swift` 与 `ChromiumHostInstallerTests.swift` 因此不需要机器上真的装有 Safari 或 Chrome；`chromiumExtensionFolder` 与 `hostExecutableURL` 的断言同时充当产物回归守卫。
+`BrowserExtensionIntegration`、`ChromiumHostInstaller`、`BrowserExtensionInstallFlow` 三层职责清晰：状态与浏览器探测 → 清单读写与授权 → 步骤编排。前两层的判定逻辑都是可注入的纯函数，`ImageGalleryTests/BrowserExtension/BrowserExtensionIntegrationTests.swift` 与 `ChromiumHostInstallerTests.swift` 因此不需要机器上真的装有 Safari 或 Chrome；`chromiumExtensionFolder` 与 `hostExecutableURL` 的断言同时充当产物回归守卫。
 
 面板底部的结论只由一个 `Outcome` 表示（检查中 / 待你操作 / 已完成 / 有失败），图标与句子同源，不会出现"打勾 + 仍在检查"。计数文案用 `%ld`：`String(format:)` 接受任何 `CVarArg`，把 `Int` 交给 `%@` 会让 CFStringAppendFormat 把整数当对象指针解引用，表现为打开面板即 SIGSEGV。`scripts/tests/test_localized_format_contracts.py` 扫描全部 `String(format: Copy.*, …)` 调用点，按目录逐语言比对占位符数量与实参数量，并禁止 `%@` 接收无法判定为字符串的表达式。
 
