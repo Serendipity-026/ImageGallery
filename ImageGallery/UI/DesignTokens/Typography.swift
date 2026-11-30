@@ -67,6 +67,10 @@ enum Typography {
     /// 段头折叠 chevron (12x12 折叠按钮)
     ///   9pt semibold — 段头最小视觉元素, 不抢 label/count 视觉权重
     static let sectionChevron = Font.system(size: 9, weight: .semibold)
+    /// 表格评分列的星形字形（装饰性几何，不随 Dynamic Type）
+    static let tableRatingFilledIcon = Font.system(size: 11)
+    /// 表格评分列的未选圆点（装饰性几何，不随 Dynamic Type）
+    static let tableRatingEmptyIcon = Font.system(size: 4)
 
     // MARK: - Settings form
 

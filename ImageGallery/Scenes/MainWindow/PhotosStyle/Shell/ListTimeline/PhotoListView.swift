@@ -96,7 +96,7 @@ struct PhotoListView: View {
                             contextMenuActions.setSelectionRating(clearsRating ? 0 : star)
                         } label: {
                             Image(systemName: filled ? "star.fill" : "circle.fill")
-                                .font(.system(size: filled ? 11 : 4))
+                                .font(filled ? Typography.tableRatingFilledIcon : Typography.tableRatingEmptyIcon)
                                 .foregroundStyle(filled ? Color.primary : Color.secondary)
                                 .frame(width: 16, height: 24)
                                 .contentShape(Rectangle())

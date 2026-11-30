@@ -6,7 +6,7 @@ struct SettingsSidebar: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 2) {
+            VStack(spacing: Spacing.xxs) {
                 ForEach(SettingsCategory.allCases) { category in
                     SettingsNavigationItem(category: category, isSelected: selection == category) {
                         selection = category
@@ -38,7 +38,7 @@ private struct SettingsNavigationItem: View {
                     .foregroundStyle(.primary)
                 Spacer(minLength: 0)
             }
-            .font(.system(size: 13))
+            .font(Typography.body)
             .padding(.horizontal, 10)
             .frame(height: SettingsLayoutMetrics.navigationRowHeight)
             .contentShape(Rectangle())

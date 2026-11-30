@@ -180,7 +180,7 @@ struct PhotosMainWindowView: View {
                             let count = model.importVM.sessionState.unreadReportIDs.count
                             if count > 0 {
                                 Text(count > 99 ? "99+" : "\(count)")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(Typography.caption2.weight(.bold))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 4).padding(.vertical, 2)
                                     .background(.red, in: Capsule())
@@ -538,7 +538,7 @@ struct PhotosMainWindowView: View {
         let state = model.importVM.sessionState
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("导入消息").font(.headline)
+                Text("导入消息").font(Typography.headline)
                 Spacer()
                 Button("全部清除") { state.reports.removeAll(); state.unreadReportIDs.removeAll() }
                     .disabled(state.reports.isEmpty)
@@ -558,14 +558,14 @@ struct PhotosMainWindowView: View {
                                         .buttonStyle(.plain).help("清除此消息").accessibilityLabel("清除此消息")
                                 }
                                 Text(report.finishedAt, format: .dateTime.year().month().day().hour().minute())
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(Typography.caption).foregroundStyle(.secondary)
                                 if report.failedCount > 0 {
                                     DisclosureGroup("查看失败详情（\(report.failedCount)）") {
                                         VStack(alignment: .leading, spacing: 8) {
                                             ForEach(report.entries.filter { $0.outcome == .failed }) { entry in
                                                 VStack(alignment: .leading, spacing: 4) {
-                                                    Text(entry.filename).font(.caption.weight(.medium)).textSelection(.enabled)
-                                                    Text(entry.reason ?? "导入失败").font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                                                    Text(entry.filename).font(Typography.caption.weight(.medium)).textSelection(.enabled)
+                                                    Text(entry.reason ?? "导入失败").font(Typography.caption).foregroundStyle(.secondary).textSelection(.enabled)
                                                     if let request = entry.retryRequest {
                                                         Button("重试此图片") {
                                                             showingMessages = false
@@ -590,7 +590,7 @@ struct PhotosMainWindowView: View {
                                             }
                                             if state.progress != nil || state.duplicateCheck != nil {
                                                 Text(String(localized: "importRetryBusy", defaultValue: "请先完成或取消当前导入，再重试失败的图片。"))
-                                                    .font(.caption)
+                                                    .font(Typography.caption)
                                                     .foregroundStyle(.secondary)
                                             }
                                         }.padding(.top, 6)

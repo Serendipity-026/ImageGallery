@@ -691,16 +691,18 @@ class NativeWindowChromeContractTests(unittest.TestCase):
             self.assertNotIn("PhotosThumbnailCell(", source, str(path))
 
     def test_library_toolbar_exposes_document_actions(self) -> None:
+        """Import and Export are separate customizable items, so the user can
+        move them and the pair never hides behind one menu."""
         window = (self.photos_style / "Shell" /
                   "PhotosMainWindowView.swift").read_text(encoding="utf-8")
-        self.assertIn('id: "library.documentActions"', window)
-        self.assertIn("PhotosToolbarDocumentActions(", window)
-        actions = (self.photos_style / "Toolbar" /
-                   "PhotosToolbarDocumentActions.swift").read_text(encoding="utf-8")
-        self.assertIn("IconNames.squareAndArrowDown", actions)
-        self.assertIn("IconNames.squareAndArrowUp", actions)
-        # Export describes the selection; Import never depends on it.
-        self.assertIn("disabled(!hasSelection)", actions)
+        self.assertIn('id: "library.import"', window)
+        self.assertIn('id: "library.export"', window)
+        self.assertIn("IconNames.squareAndArrowDown", window)
+        self.assertIn("IconNames.squareAndArrowUp", window)
+        # Import never depends on the selection; Export describes it.
+        self.assertIn(".disabled(model.grid.selectedPhotosInVisible.isEmpty)", window)
+        self.assertIn('accessibilityIdentifier("libraryToolbarImport")', window)
+        self.assertIn('accessibilityIdentifier("libraryToolbarExport")', window)
 
     def test_library_delete_keeps_its_own_toolbar_item(self) -> None:
         """A destructive action must not read as a third import/export step."""
@@ -718,18 +720,20 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         # button keeps its own single-control cluster instead.
         self.assertIn("PhotosToolbarCluster {", delete)
         self.assertIn("photosToolbarClusterControl()", delete)
-        # The import/export pair must not swallow Delete again.
-        actions = (self.photos_style / "Toolbar" /
-                   "PhotosToolbarDocumentActions.swift").read_text(encoding="utf-8")
-        self.assertNotIn("IconNames.trash", actions)
-        self.assertNotIn("onDelete", actions)
+        # The import/export pair must not swallow Delete again: each stays its
+        # own item and Delete keeps its own cluster.
+        self.assertIn('id: "library.import"', window)
+        self.assertIn('id: "library.export"', window)
+        self.assertLess(window.index('id: "library.export"'),
+                        window.index('id: "library.delete"'))
 
     def test_library_selection_cluster_is_always_mounted(self) -> None:
         """The selection buttons keep their positions instead of appearing only
         after the first click, mirroring how native toolbars disable actions."""
         window = (self.photos_style / "Shell" /
                   "PhotosMainWindowView.swift").read_text(encoding="utf-8")
-        self.assertIn('id: "library.selection"', window)
+        self.assertIn('id: "library.selectionInfo"', window)
+        self.assertIn('id: "library.selectionMore"', window)
         self.assertNotIn("if selectedCount > 0", window)
         controls = (self.photos_style / "Toolbar" /
                     "NativePhotosToolbarSelectionControls.swift").read_text(encoding="utf-8")
@@ -799,10 +803,10 @@ class SchemaSnapshotContractTests(unittest.TestCase):
 
     def test_current_schema_is_the_live_model_owner(self) -> None:
         schema = self.read_schema("ImageGallerySchema.swift")
-        block = self.version_block(schema, "V5")
+        block = self.version_block(schema, "V8")
         self.assertIn("Photo.self", block)
-        self.assertIn("typealias ImageGalleryCurrentSchema = ImageGallerySchemaV5", schema)
-        self.assertIn("static let latestVersion = Schema.Version(5, 0, 0)", schema)
+        self.assertIn("typealias ImageGalleryCurrentSchema = ImageGallerySchemaV8", schema)
+        self.assertIn("static let latestVersion = Schema.Version(8, 0, 0)", schema)
 
     def test_migration_plan_tracks_every_declared_version(self) -> None:
         plan = self.read_schema("ImageGalleryMigrationPlan.swift")

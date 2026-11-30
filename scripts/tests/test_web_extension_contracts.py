@@ -106,9 +106,10 @@ class WebExtensionScriptTests(unittest.TestCase):
     def test_background_reports_rejection_and_failure_counts(self) -> None:
         self.assertIn("const result = { sent: 0, rejected: 0, failed: 0 };", self.background)
         self.assertIn("result.rejected += 1", self.background)
-        # Delivery is proven by the host's `accepted` flag, not by the promise
-        # resolving: a rejection resolves normally.
-        self.assertIn("if (response?.accepted === true)", self.background)
+        # Delivery is proven by the host's `accepted` flag plus `opened`: the
+        # "open" button reports acceptance with opened=false.
+        self.assertIn("if (response?.accepted === true && response?.opened !== false)", self.background)
+        self.assertIn('result.reason = response?.opened === false ? "open-failed"', self.background)
         # A transport failure carries a reason and stops the loop; silently
         # looping on would spend one process launch per remaining image.
         self.assertIn("result.reason = transportFailureReason(error)", self.background)

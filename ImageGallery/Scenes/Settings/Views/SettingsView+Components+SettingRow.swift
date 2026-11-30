@@ -106,7 +106,7 @@ struct SettingsPane<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: SettingsLayoutMetrics.sectionSpacing) {
                 Text(title)
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(Typography.formTitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 content()
             }
@@ -136,7 +136,7 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
             header
-                .font(.system(size: 15, weight: .semibold))
+                .font(Typography.title)
                 .accessibilityAddTraits(.isHeader)
             content
             footer
@@ -169,7 +169,7 @@ struct SettingsRow<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 20) {
+        HStack(alignment: .center, spacing: Spacing.xl) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title).font(Typography.settingsRowTitle)
                 if let description {
