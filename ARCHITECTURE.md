@@ -43,7 +43,7 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 目录规则：
 
 1. **一个目录只放一类东西。** `Root/` 只做组合与 modifier 管线，不写业务；`UI/` 不放 `ModelContext`、文件操作或恢复逻辑。
-2. **粒度阈值。** 单目录 3–15 个文件，单文件 ≤400 行；超出时按职责拆子目录或拆文件，不要继续在单个文件里堆叠（当前 `NativePhotosCollectionGrid.swift` 909 行等 8 个 >600 行文件是已知债务，见收口清单）。
+2. **粒度阈值。** 单目录 3–15 个文件，单文件 ≤400 行；超出时按职责拆子目录或拆文件，不要继续在单个文件里堆叠。2026-11-30 已拆完全部 8 个 >600 行文件（AlbumOverview 677、PhotoInfoInspector 674、RecycleBin 634、PhotosMainWindow 750、NativePhotosCollectionGrid 909、PhotosMainContentView 789、PhotoDetailView 700、ZoomablePhotoView 606）；当前最大文件 `PhotosSidebar.swift` 565 行，`Features/PhotoViewer/Views/` 仍有 19 个条目，是下一批目录收敛的对象。
 3. **命名。** 同一类型的分区扩展用 `Xxx+Area.swift`；一个文件一个主要类型；Feature 内 View 与 ViewModel 成对出现，不把 ViewModel 放进 `Views/`。
 4. **修改边界。** 新业务先找已有 action/ViewModel/service 边界，不在 View 内建第二份逻辑；与第 11 节一致。
 5. **测试布局。** `ImageGalleryTests/` 按层与功能分组：`Support/`（测试基座与路径）、`Domain/`、`Persistence/`、`Services/`（含 `Library/`、`Imaging/`）、`Import/`、`BrowserExtension/`、`Presentation/`（含 `Content/`、`Grid/`、`Settings/`、`Viewer/`）、`UI/`（含 `Grid/`、`Chrome/`）、`Performance/`；跨层资源通过 `Support/TestPaths.swift` 解析，不按固定父目录层级拼路径。
