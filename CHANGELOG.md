@@ -20,11 +20,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 | 版本 | 内容 | 说明 |
 |---|---|---|
-| [v1.0.0](https://github.com/fighter-99/ImageGalleryXcode/releases) | 首个公开版本 | 图库与导入、相簿/标签/评分、智能文件夹、大图查看、重复清理、浏览器扩展 |
+| v1.0.0（未发布） | 首个公开版本 | 图库与导入、相簿/标签/评分、智能文件夹、大图查看、重复清理、浏览器扩展。NP-805 因 Developer ID / 公证凭据 Blocked，仓库当前没有 git tag，尚未对外发布 |
 
 历史条目从 2026-07 起记录较完整；更早的版本按阶段归档在下方 `Version history` 与 `Pre-V3.5 history` 两节。
 
 ---
+
+### 开发期说明 (2026-07-10 → 2026-11-30，未逐条记录)
+
+**为什么这里没有逐条条目**：V6.461（2026-07-09）之后，工程侧改动未再逐条登记本文件。这段时期的权威记录是 `HANDOFF.md`、`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`、`docs/reviews/`、`docs/evidence/` 以及 git 历史本身。补记时只列可核对的主题范围，不虚构提交级细节。
+
+- **UI 原生感与照片体验打磨**（Phase 0–14）：导航/工具栏/网格/查看器/设置页对齐 macOS 原生约定，缩略图缓存、性能预算、共享元素转场、键盘与辅助功能。
+- **浏览器扩展网页图片收集**：Safari / Chromium 双侧 popup、scanner、共享 native host 与 URL 策略；契约测试与基线证据见 `docs/evidence/browser-extension-baseline-2026-11-24/`。
+- **数据安全与恢复**：文件操作与导入恢复 journal、回收站、备份/恢复事务、实例锁、原始稿保留、删除墓碑与重定位。
+- **多媒体统一图库（在途）**：图片/视频/音频/文档/网页统一纳入，非图片用系统默认应用打开；当前仍是临时模型，未收口。
+- **schema V1 → V8 演进**：各版本冻结快照与 lightweight 迁移；开发期不承诺旧图库兼容，决策见 `docs/design/SCHEMA-COMPATIBILITY-DECISION-2026-11-30.md`。
+- **测试与门禁**：Swift Testing 基线（2026-11-30：1156 tests / 135 suites 可运行）、静态分析、release-gate、Python 契约测试与 .mjs DOM 测试；单元测试基线证据见 `docs/evidence/unit-test-baseline-2026-11-30.md`。
 
 ### V6.461 (目录大重构 + P0 收口, 2026-07-09) — 5 模块重组 + ~50 段 P0 patch 一次性收口 (~300 file, +~8000/-~7000)
 

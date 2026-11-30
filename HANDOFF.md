@@ -86,7 +86,15 @@
 3. `DuplicateCleanupServiceTests` — async `clean` + `await #expect(throws:)`。
 4. `ContentViewModelBatchTests` — `BatchPhotoInfoSummary` 移除 `albums:` 参数。
 
-**运行时测试仍未能在本环境执行**：`xcodebuild test` / `test-without-building` 连单个测试都会卡住（60s 超时、`BUILD INTERRUPTED`），test runner 无法启动，属本机 GUI/权限环境限制，非代码缺陷。代码级保证为：全量编译通过 + 5 处修复逐条对照生产实现语义核对。接手后请在普通终端执行第 6 节命令跑完整 `ImageGalleryTests`（993 项）与 UI 测试（53 项）做运行时确认。
+**运行时测试（2026-11-30 更正）**：此前记录的本机无法执行运行时测试结论有误，根因不是 GUI 或签名缺陷。`xcodebuild test` / `test-without-building` 在 test runner 启动阶段卡住（`BUILD INTERRUPTED` / `Pseudo Terminal Setup Error`），是因为 XCTest 测试宿主需要分配伪终端，而无 TTY 的沙箱会拒绝 `openpty`（`openpty: Operation not permitted`）。外层套一个伪终端并允许其分配即可正常启动测试宿主：
+
+```bash
+script -q /dev/null xcodebuild test-without-building -scheme ImageGallery \
+  -destination 'platform=macOS' -derivedDataPath <全新 DerivedData> \
+  OTHER_SWIFT_FLAGS="-disable-sandbox" -only-testing:ImageGalleryTests
+```
+
+实测（2026-11-30，HEAD `478da353` 的工作树）：`ImageGalleryTests` 共 1156 tests / 135 suites 可真正运行，其中 9 个新套件 44 tests 全过；只有 2 个既有断言因在途改造而滞后（详见第 6 节）。UI 测试（XCUITest）仍需普通终端 / GUI 会话执行，本轮未跑。
 
 本机可用的编译命令模板（需无工具沙箱 + 全新 DerivedData 目录，避免旧 `.xctest` 污染导致 CodeSign 失败）：
 
@@ -434,6 +442,8 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 
 **2026-11-15 现状更新**：当前工作树有约 252 个未提交路径（176 修改 / 69 未跟踪 / 7 删除），主要来自 Safari 扩展、Web 图片导入、iOS 边界文档以及本轮审查修复。它们不是上述三个提交的残留，请勿 reset / clean / checkout 或按旧基线覆盖。安全模型以 `SECURITY.md` 为准，网页导入架构以 `ARCHITECTURE.md` 第 6.3 节为准。
 
+**2026-11-30 实测**：220 个未提交路径（191 修改 / 28 已暂存新增 / 1 删除）。其中 28 个已暂存文件是构建必需的在途改造文件（schema V5/V6/V7 快照、多媒体模型、外部打开与测试等）；收口时若只提交其中一部分，必须用 pathspec 提交并显式排除其余暂存项，否则 HEAD 会因 `ImageGallerySchemaV5` 重复定义（工作树里旧的实时 V5 定义已删除、但该删除尚未提交）而编译失败。完整收口顺序见 `docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md`；数量以 `git status` 实时结果为准。
+
 ## 5. 当前架构摘要
 
 - SwiftUI 负责 Scene、组合和主要视图；AppKit 只用于原生网格、窗口、responder chain、Finder/分享等桌面边界。
@@ -486,12 +496,20 @@ xcodebuild test -quiet \
 
 Xcode 可能输出 `DebuggerLLDB.DebuggerVersionStore.StoreError` / `no debugger version`。若测试最终通过，这是本机 Xcode 环境警告；不要仅凭该行判定产品失败。
 
-本机当前限制：`xcodebuild test` 与 `test-without-building` 即使只选一个 Swift Testing suite，也会在 test runner 启动阶段卡住（`BUILD INTERRUPTED`）。编译验证必须注入 `OTHER_SWIFT_FLAGS="-disable-sandbox"` 并使用全新 derived data；这不等同于运行时测试通过，最终仍需在普通终端执行上面的完整测试命令。
+本机注意（2026-11-30 更正）：在无 TTY 的沙箱里直接跑 `xcodebuild test` / `test-without-building`，test runner 会在启动阶段卡住（`BUILD INTERRUPTED`），根因是 XCTest 宿主分配伪终端被拒（`Pseudo Terminal Setup Error` / `openpty: Operation not permitted`）。用 `script` 包一层并允许伪终端分配即可执行单元测试：
+
+```bash
+script -q /dev/null xcodebuild test-without-building -scheme ImageGallery \
+  -destination 'platform=macOS' -derivedDataPath <全新目录> \
+  OTHER_SWIFT_FLAGS="-disable-sandbox" -only-testing:ImageGalleryTests
+```
+
+UI 测试（XCUITest）仍需普通终端 / GUI 会话。编译验证同样必须注入 `OTHER_SWIFT_FLAGS="-disable-sandbox"` 并使用全新 derived data。
 
 ## 7. 新会话接手步骤
 
 1. 读取本文件和主计划第 1 节，确认 NP-805 仍为唯一当前任务且为 Blocked。
-2. 执行只读 `git status --short`；**当前基线不为空**（约 252 个未提交路径，见第 4 节），全部视为交接后的进行中工作，不要直接清理。
+2. 执行只读 `git status --short`；**当前基线不为空**（约 220 个未提交路径，2026-11-30 实测，见第 4 节；以 `git status` 实时结果为准），全部视为交接后的进行中工作，不要直接清理。
 3. 根据用户的新请求定位最小文件集合，先阅读相邻现有组件和测试。
 4. 如果请求涉及 UI，使用当前构建的签名 Debug App 做修改前/后的真实界面检查；不要只凭 SwiftUI 代码判断视觉结果。
 5. 只运行与修改风险相称的定向门禁；声称完整基线时必须确实重跑完整套件。
