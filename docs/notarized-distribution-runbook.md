@@ -7,7 +7,7 @@
 
 | 项 | 状态 |
 |---|---|
-| 本机签名身份 | 仅 Apple Development: 8613484685178 (GHJ456FF2D)；**无 Developer ID Application，当前不能公证** |
+| 本机签名身份 | 仅 Apple Development 证书；**无 Developer ID Application，当前不能公证** |
 | 工具链 | Xcode 27.2、notarytool 1.1.4、ruby 2.6.10 |
 | git 分支 | codex/worktree-consolidated-2026-07-20，无 upstream、无 tag、1056 提交未推送（origin/master = db9bff7） |
 | 远端 | github.com/fighter-99/ImageGalleryXcode |
@@ -22,7 +22,7 @@
 | 组织 | 再加 D-U-N-S 编号、法人信息 | 1-2 周 | 公司名 |
 
 - 年费 99 USD；只有付费成员才能在门户创建 Developer ID Application 证书。
-- 已有 Apple Development 证书（本机 GHJ456FF2D）不代表已付费入会：到 developer.apple.com/account 看 Membership 状态。
+- 已有 Apple Development 证书不代表已付费入会：到 developer.apple.com/account 看 Membership 状态。
 - 证书里显示的名称用户可见（系统设置、公证记录），个人/公司先定好。
 
 ## 2. 创建 Developer ID Application 证书
