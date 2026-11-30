@@ -514,8 +514,15 @@ class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
         collection = (self.grid_root /
                       "NativePhotoCollectionView.swift").read_text(encoding="utf-8")
         self.assertIn("onNavigateKey", collection)
-        grid = (self.grid_root /
-                "NativePhotosCollectionGrid.swift").read_text(encoding="utf-8")
+        # The keyboard bridge is installed by the grid's core file while the
+        # navigation commit lives in the coordinator's selection extension.
+        grid = "".join(
+            (self.grid_root / name).read_text(encoding="utf-8")
+            for name in (
+                "NativePhotosCollectionGrid.swift",
+                "NativePhotosCollectionGrid+CoordinatorSelection.swift",
+            )
+        )
         self.assertIn("collectionView.onNavigateKey", grid)
         self.assertIn("navigateWithArrowKey", grid)
         self.assertIn("layout?.resolvedColumnCount", grid)
