@@ -1,6 +1,6 @@
 # ImageGallery 当前架构
 
-> 更新日期：2026-07-19
+> 更新日期：2026-11-30
 > 适用版本：当前工作树
 > 任务与发布状态以 [`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) 为准。
 
@@ -15,6 +15,37 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 - SwiftData 保存 `Photo`、`Folder`、`Tag` 和 `SmartFolder`。
 - 原片由 `PhotoStorage` 复制到应用托管目录；文件操作通过恢复日志与 staging 保护数据一致性。
 - 应用不上传照片或遥测数据。
+
+当前规模约 400 个 Swift 文件、48,000 行（2026-11-30 实测）。
+
+### 1.1 源码布局
+
+`ImageGallery/ImageGallery/` 下是 8 个顶层目录。Xcode 工程使用 file-system synchronized group，**目录结构就是 Xcode 导航器分组**，新增文件不需要改 `project.pbxproj`；因此目录本身要承担可导航性，而不只是物理分类。
+
+| 目录 | 职责 | 允许依赖 |
+|---|---|---|
+| `App/` | 入口、AppDelegate、启动协调、持久化启动与维护 | 全部 |
+| `Scenes/` | 窗口与场景组合：`Root/`（组合、modifier 管线、focused actions）、`PhotosStyle/`（Shell、Grid、ListTimeline、Toolbar、Sidebar）、`Settings/` | Features、Presentation、UI、Services |
+| `Features/` | 可独立描述的功能：PhotoViewer、Import、BrowserExtension、Sheet；一个功能把自己的 View、ViewModel、命令、模型放在同一目录 | Presentation、UI、Services、Domain |
+| `Presentation/` | ViewModel 与状态：Content、Grid、Import、Settings | Services、Domain、Core |
+| `UI/` | 设计 token、通用组件、错误与 toast 类型、本地化文案；不含业务规则 | Domain、Core |
+| `Services/` | 系统与数据服务：文件、恢复、备份、回收站、重链接、AppleScript、扩展桥接 | Domain、Core |
+| `Core/` | 无业务的技术设施：缓存、日志、undo、性能 fixture、常量 | 无（Foundation / os / ImageIO 等） |
+| `Domain/` | 模型与统计规则：Photo、Folder、Tag、SmartFolder，过滤、分组、形状 | 无（Foundation / SwiftData） |
+
+已知偏差（在 [`docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md`](docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md) 跟踪，不在本表重复）：SwiftData schema 快照与迁移计划仍放在 `UI/Models/`，`MarkupService` 也持 ModelContext；收口后迁到数据层。下表描述目标边界，不是对当前每个文件的背书。
+
+### 1.2 依赖方向与目录规则
+
+依赖单向向下：`App → Scenes → Features → Presentation → UI/Services → Domain/Core`。下层不得反向引用上层；`Domain/` 与 `Core/` 不 import SwiftUI/AppKit（图像缓存等窄例外需在代码注释写明原因）。
+
+目录规则：
+
+1. **一个目录只放一类东西。** `Root/` 只做组合与 modifier 管线，不写业务；`UI/` 不放 `ModelContext`、文件操作或恢复逻辑。
+2. **粒度阈值。** 单目录 3–15 个文件，单文件 ≤400 行；超出时按职责拆子目录或拆文件，不要继续在单个文件里堆叠（当前 `NativePhotosCollectionGrid.swift` 909 行等 8 个 >600 行文件是已知债务，见收口清单）。
+3. **命名。** 同一类型的分区扩展用 `Xxx+Area.swift`；一个文件一个主要类型；Feature 内 View 与 ViewModel 成对出现，不把 ViewModel 放进 `Views/`。
+4. **修改边界。** 新业务先找已有 action/ViewModel/service 边界，不在 View 内建第二份逻辑；与第 11 节一致。
+5. **测试布局（目标）。** `ImageGalleryTests/` 按 `Support / Persistence / Services / ViewModels / UI` 分组，与源码层对应；当前仍为平铺，收口后迁移。
 
 ## 2. 运行时组合
 
