@@ -690,11 +690,20 @@ class NativeWindowChromeContractTests(unittest.TestCase):
             source = path.read_text(encoding="utf-8")
             self.assertNotIn("PhotosThumbnailCell(", source, str(path))
 
+    def window_toolbar_source(self) -> str:
+        """The window body and the toolbar items it mounts live in separate
+        files so neither grows into a god view; contracts read them as one
+        surface."""
+        shell = self.photos_style / "Shell"
+        names = ("PhotosMainWindowView.swift",
+                 "PhotosMainWindowView+Toolbar.swift")
+        return "".join((shell / name).read_text(encoding="utf-8")
+                       for name in names)
+
     def test_library_toolbar_exposes_document_actions(self) -> None:
         """Import and Export are separate customizable items, so the user can
         move them and the pair never hides behind one menu."""
-        window = (self.photos_style / "Shell" /
-                  "PhotosMainWindowView.swift").read_text(encoding="utf-8")
+        window = self.window_toolbar_source()
         self.assertIn('id: "library.import"', window)
         self.assertIn('id: "library.export"', window)
         self.assertIn("IconNames.squareAndArrowDown", window)
@@ -706,8 +715,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
 
     def test_library_delete_keeps_its_own_toolbar_item(self) -> None:
         """A destructive action must not read as a third import/export step."""
-        window = (self.photos_style / "Shell" /
-                  "PhotosMainWindowView.swift").read_text(encoding="utf-8")
+        window = self.window_toolbar_source()
         self.assertIn('id: "library.delete"', window)
         self.assertIn("PhotosToolbarDeleteAction(", window)
         delete = (self.photos_style / "Toolbar" /
@@ -730,8 +738,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
     def test_library_selection_cluster_is_always_mounted(self) -> None:
         """The selection buttons keep their positions instead of appearing only
         after the first click, mirroring how native toolbars disable actions."""
-        window = (self.photos_style / "Shell" /
-                  "PhotosMainWindowView.swift").read_text(encoding="utf-8")
+        window = self.window_toolbar_source()
         self.assertIn('id: "library.selectionInfo"', window)
         self.assertIn('id: "library.selectionMore"', window)
         self.assertNotIn("if selectedCount > 0", window)
