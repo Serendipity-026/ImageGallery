@@ -1,0 +1,250 @@
+import Foundation
+import SwiftUI
+
+extension PhotosMainContentView {
+    // MARK: - 共享元素转场
+
+    /// 缩略图 → 大图：同一份位图从它在网格里的位置连续放大到查看器的落位。
+    ///
+    /// 双击打开。起点在切模式**之前**备好，于是查看器挂载的那一帧
+    /// 已经处于"让位"状态（`viewerOpacity == 0`），屏幕上直接就是
+    /// 那张正在飞的图，不会先闪一帧画好的大图。
+    func openPhoto(_ photo: Photo) {
+        if let kind = LibraryMediaKind.candidate(for: photo.fileURL), kind == .video || kind == .audio || kind == .document {
+            onPhotoDoubleTap(photo)
+            return
+        }
+        primeSharedTransition(for: photo)
+        onPhotoDoubleTap(photo)
+    }
+
+    /// 取起点。拿不到（列表视图、缩略图不在可见区、开了减少动态效果）
+    /// 就清空状态，退回原来的一帧切换——不猜一个起点出来。
+    func primeSharedTransition(for photo: Photo) {
+        isExitPrepared = false
+        guard !reduceMotion,
+              var source = transitionSource(for: photo.id)
+        else {
+            sharedTransition.reset()
+            resetTransitionAnimation()
+            return
+        }
+        if let preview = ThumbnailCache.shared.sufficientPreview(
+            url: photo.fileURL, targetPixelSize: PhotoViewerImageRequest.maxPixelSize
+        ) {
+            source = PhotoViewerTransitionSource(photoID: source.photoID, image: preview,
+                screenRect: source.screenRect, cornerRadius: source.cornerRadius, fillsFrame: source.fillsFrame)
+        }
+        sharedTransition.begin(source)
+        beginTransitionAnimation()
+    }
+
+    /// 两端都拿到才飞行：起点来自网格（可见 cell 的屏幕矩形 + 当前位图），
+    /// 终点来自查看器首帧后量出的 Image 矩形。任一端缺失（照片不在可见范围、
+    /// 查看器长期没布局出来）就保持原有的一帧切换，绝不留下孤儿图层。
+    func beginSharedElementTransition() {
+        guard !reduceMotion else { return }
+        guard let photoID = model.grid.immersivePhotoID else { return }
+        isExitPrepared = false
+
+        // 双击路径已经在 openPhoto 里备好起点；其余入口（Return、菜单、
+        // 胶片带、状态恢复）在这里补，代价是晚一帧。
+        if sharedTransition.source?.photoID != photoID {
+            guard let source = transitionSource(for: photoID)
+            else {
+                sharedTransition.reset()
+                resetTransitionAnimation()
+                return
+            }
+            sharedTransition.begin(source)
+            beginTransitionAnimation()
+        }
+        startFlightTask()
+    }
+
+    func startFlightTask() {
+        sharedTransitionTask?.cancel()
+        sharedTransitionTask = Task { @MainActor in
+            // 1. 等终点矩形。它由查看器容器一挂载就发布（用持久化像素尺寸，
+            //    不依赖解码）；迟迟不来（查看器没排出来）就淡出让加载态接手。
+            var waited = 0
+            while !sharedTransition.hasDestination, waited < 30 {
+                guard !Task.isCancelled else { return }
+                try? await Task.sleep(nanoseconds: 16_000_000)
+                waited += 1
+            }
+            guard !Task.isCancelled else { return }
+            guard sharedTransition.hasDestination else {
+                sharedTransition.finish()
+                overlayOpacity = 0
+                viewerOpacity = 1
+                try? await Task.sleep(nanoseconds: 120_000_000)
+                sharedTransition.reset()
+                resetTransitionAnimation()
+                return
+            }
+            // 2. 飞行：手动逐帧驱动 flightProgress 0→1。
+            await driveProgress(duration: PhotoViewerTransitionState.duration) { t in
+                flightProgress = t
+            }
+            guard !Task.isCancelled else { return }
+            // 3. 等最终图（destinationImage 只在最终图就绪时发布）。飞行到位但
+            //    图还没好时，覆盖层继续用缩略图占位（糊但不跳），不急着交接。
+            var waitedImage = 0
+            while sharedTransition.destinationImage == nil,
+                  !sharedTransition.destinationLoadFailed, waitedImage < 1875 {
+                guard !Task.isCancelled else { return }
+                try? await Task.sleep(nanoseconds: 16_000_000)
+                waitedImage += 1
+            }
+            guard !Task.isCancelled else { return }
+            // 4. 先让查看器在覆盖层下完整绘制，下一帧再淡出覆盖层。
+            // 两层同时降低不透明度会让画布透出，产生亮度闪烁。
+            sharedTransition.finish()
+            viewerOpacity = 1
+            try? await Task.sleep(nanoseconds: 32_000_000)
+            guard !Task.isCancelled else { return }
+            await driveProgress(duration: 0.22) { t in
+                overlayOpacity = 1 - t
+            }
+            guard !Task.isCancelled else { return }
+            overlayOpacity = 0
+            // settle 而不是 reset：两端几何要留给关闭时飞回去用。
+            sharedTransition.settle()
+        }
+    }
+
+    /// 关闭大图。反向方向也要在卸载**之前**定下来：查看器一旦从视图树
+    /// 里消失，那一帧就只剩网格，等 `onChange` 再回过头问"要不要飞回去"
+    /// 已经晚了一帧，看到的就是硬切。
+    ///
+    /// 退出只在这里决策一次。`onChange` 那条兜底路径会看到同一个状态变化，
+    /// 但它不该再改主意 —— 否则刚决定"淡出"的会被翻回"飞回旧位置"。
+    func exitViewer() {
+        defer { model.grid.exitImmersive() }
+        isExitPrepared = true
+
+        guard !reduceMotion, sharedTransition.hasDestination else {
+            // 开场就没有飞行（从列表或菜单打开、缩略图不在可见区）：
+            // 原样交接，不留图层。
+            sharedTransitionTask?.cancel()
+            sharedTransition.reset()
+            resetTransitionAnimation()
+            return
+        }
+
+        if let photoID = model.grid.immersivePhotoID,
+           let target = transitionSource(for: photoID) {
+            // 用网格**当前**的位置，而不是打开那一刻记下的矩形。
+            sharedTransition.retarget(target)
+            sharedTransition.reverse()
+            // 覆盖层立刻在终点画好大图（瞬时），查看器卸载后无缝接管。
+            overlayOpacity = 1
+            startReverseTask()
+            return
+        }
+
+        // 开场飞进来了，但现在找不到落点：查看器里换了照片、缩略图被滚出
+        // 可见区、或者照片已经被删。飞向上一帧的位置会落在别人身上，
+        // 所以留在原地淡出。
+        startDissolveTask()
+    }
+
+    func startReverseTask() {
+        sharedTransitionTask?.cancel()
+        let startingProgress = flightProgress
+        sharedTransitionTask = Task { @MainActor in
+            // 反向飞行：手动逐帧驱动 flightProgress 1→0，覆盖层从大图缩回缩略图。
+            await driveProgress(duration: PhotoViewerTransitionState.duration) { t in
+                flightProgress = startingProgress * (1 - t)
+            }
+            guard !Task.isCancelled else { return }
+            sharedTransition.finish()
+            // 覆盖层已缩到缩略图位置，淡出后露出网格里同一张缩略图，无缝。
+            await driveProgress(duration: 0.15) { t in
+                overlayOpacity = 1 - t
+            }
+            overlayOpacity = 0
+            sharedTransition.settle()
+        }
+    }
+
+    func startDissolveTask() {
+        sharedTransitionTask?.cancel()
+        sharedTransition.prepareDissolve()
+        overlayOpacity = 1
+        viewerOpacity = 0
+        sharedTransitionTask = Task { @MainActor in
+            // 覆盖层显示大图（isDissolving），原地淡出，露出网格。
+            await driveProgress(duration: 0.18) { t in
+                overlayOpacity = 1 - t
+            }
+            overlayOpacity = 0
+            viewerOpacity = 1
+            sharedTransition.settle()
+        }
+    }
+
+    /// 开始一次转场的动画状态：飞行进度归零、覆盖层立即显示（画缩略图）。
+    func beginTransitionAnimation() {
+        flightProgress = 0
+        overlayOpacity = 1
+        viewerOpacity = 0
+    }
+
+    /// 作废一次转场后，把动画进度与透明度一并归零，避免残留到下一次。
+    func resetTransitionAnimation() {
+        flightProgress = 0
+        overlayOpacity = 0
+        viewerOpacity = 1
+    }
+
+    /// 逐帧手动驱动一段 0→1 的进度，每 16ms 直接设置 @State，由 SwiftUI 逐帧
+    /// 渲染成动画。弃用 `withAnimation` / `.animation(value:)`——它们在
+    /// @Observable + 覆盖层跨层结构里多次失效（值直接落位、跨事务不插值），
+    /// 是历次「闪 / 瞬切」的根源。手动插值保证平滑，且能在同一个循环里同步
+    /// 驱动位置与覆盖层透明度。
+    @MainActor
+    func driveProgress(
+        duration: TimeInterval,
+        onFrame: (CGFloat) -> Void
+    ) async {
+        let frameInterval = 1.0 / 60.0
+        let steps = max(1, Int((duration / frameInterval).rounded()))
+        for step in 0...steps {
+            if Task.isCancelled { return }
+            let t = CGFloat(step) / CGFloat(steps)
+            // easeInOutQuad：起止慢、中段快，观感和系统转场一致。
+            let eased = t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
+            onFrame(eased)
+            try? await Task.sleep(nanoseconds: UInt64(frameInterval * 1_000_000_000))
+        }
+    }
+
+    /// 打开和关闭共用同一个查询：两边必须指向同一份像素、同一个矩形，
+    /// 否则反向会落到和正向不同的地方。
+    ///
+    /// 网格优先（`NSCollectionView` 的可见 item 是权威位置）；网格查不到时
+    /// 走列表登记表。两者不会同时命中 —— 同一时刻只有一个浏览视图在屏幕上。
+    func transitionSource(for photoID: UUID) -> PhotoViewerTransitionSource? {
+        if let gridSource = gridLayoutState.gridView?.sharedTransitionSource(for: photoID) {
+            return gridSource
+        }
+        return listTransitionSources.source(for: photoID)
+    }
+
+    /// 查看器消失后的兜底。正常退出由 `exitViewer()` 决定并已经安排好动画，
+    /// 这里只负责清理；走到这里说明退出不是从查看器发起的（切换浏览视图、
+    /// 数据被清空、照片被删），没有可以飞回去的落点。
+    func cancelSharedElementTransition() {
+        if isExitPrepared {
+            isExitPrepared = false
+            return
+        }
+        sharedTransitionTask?.cancel()
+        sharedTransitionTask = nil
+        sharedTransition.reset()
+        resetTransitionAnimation()
+    }
+}
+

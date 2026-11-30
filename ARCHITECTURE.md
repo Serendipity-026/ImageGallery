@@ -97,7 +97,7 @@ ImageGalleryApp
 
 - `Sidebar/PhotosSidebar.swift`：图库、相簿和标签导航。
 - `Shell/PhotosMainWindowView.swift`：主窗口 shell。
-- `Shell/PhotosMainContentView.swift`：Grid/List/Timeline 分流。
+- `Shell/PhotosMainContent/`：Grid/List/Timeline 分流、空状态、浏览锚点与共享元素转场。主 View 只留属性、`body` 与叠放骨架；`+Grid`、`+ListView`、`+EmptyState`、`+BrowsingAnchors`、`+SharedTransition` 各管一块。
 - `Grid/NativePhotosCollectionGrid.swift`：AppKit collection view 桥接，识别 NSCollectionView 原生选择、键盘焦点、拖拽和框选事件，再通过 bridge callback 交给 SwiftUI/业务 action。
 - `Grid/PhotosThumbnailCell.swift`：缩略图视觉和 AX 状态。
 - `Shell/ListTimeline/`：列表与时间线渲染器。
