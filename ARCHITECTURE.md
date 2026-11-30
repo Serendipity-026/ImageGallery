@@ -142,8 +142,8 @@ ImageGalleryApp
 
 ### 6.1 SwiftData
 
-- `ImageGallerySchema` / `ImageGalleryMigrationPlan` 管理版本模型；当前版本是 V5，入口别名 `ImageGalleryCurrentSchema`。
-- 每个 `VersionedSchema` 必须绑定自己的模型快照：V1–V4 用 `ImageGallerySchemaV4.swift` 的冻结嵌套类，只有当前版本可指向实时顶层类。指向实时类会让该版本的实体哈希随类的改动漂移，2026-11-18 的 `unknownDataStoreSchema` 事故即由此而来。
+- `ImageGallerySchema` / `ImageGalleryMigrationPlan` 管理版本模型。当前只发布一个版本：V8（`ImageGalleryCurrentSchema`），直接绑定实时顶层类；migration plan 无 stage，旧开发期 store 明确不兼容（loud fail，不自动删库）。
+- 下一个持久化字段变更必须先把 V8 冻结为独立快照，再新增 V9 与唯一一个 V8 → V9 stage。历史 V1–V7 快照已于 2026-11-30 删除，见 `docs/design/SCHEMA-COMPATIBILITY-DECISION-2026-11-30.md`。
 - schema 修改必须先更新 [`docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md`](docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md)对应的测试与迁移规则。
 - 正常运行不会为规避错误主动删除用户 store 或 macOS saved state。
 

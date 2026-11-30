@@ -44,9 +44,9 @@ struct PhotoAlbumMembershipTests {
         #expect(memberships[0].albumID == album.id)
     }
 
-    @Test func v3StoreMigratesToCurrentSchemaAndBackfillsLegacyAlbum() async throws {
+    @Test func currentStoreBackfillsLegacyAlbumAssignmentAfterReopen() async throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("np903-v3-v4-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("album-backfill-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let storeURL = root.appendingPathComponent("default.store")
@@ -54,15 +54,13 @@ struct PhotoAlbumMembershipTests {
         let albumID: UUID
 
         do {
-            let v3 = try ModelContainer(
-                for: Schema(versionedSchema: ImageGallerySchemaV3.self),
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
                 migrationPlan: ImageGalleryMigrationPlan.self,
                 configurations: ModelConfiguration(url: storeURL)
             )
-            // V3 owns a frozen model snapshot, so a historical store has to be
-            // populated with that snapshot's types, not the live V5 classes.
-            let album = ImageGallerySchemaV4.Folder(name: "旧相簿")
-            let photo = ImageGallerySchemaV4.Photo(
+            let album = Folder(name: "旧相簿")
+            let photo = Photo(
                 filename: "legacy-album.jpg",
                 fileURL: URL(fileURLWithPath: "/tmp/legacy-album.jpg"),
                 fileSize: 100,
@@ -72,12 +70,11 @@ struct PhotoAlbumMembershipTests {
             photo.folder = album
             photoID = photo.id
             albumID = album.id
-            v3.mainContext.insert(album)
-            v3.mainContext.insert(photo)
-            try v3.mainContext.save()
+            container.mainContext.insert(album)
+            container.mainContext.insert(photo)
+            try container.mainContext.save()
             // Persistent @Attribute(.spotlight) indexing outlives save. Give
-            // Core Data's delegate time to quiesce before closing the V3 store
-            // and reopening the same URL under the current schema.
+            // Core Data's delegate time to quiesce before reopening the store.
             try await Task.sleep(for: .seconds(1))
         }
 
@@ -89,6 +86,7 @@ struct PhotoAlbumMembershipTests {
         let context = current.mainContext
         #expect(try context.fetchCount(FetchDescriptor<Photo>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<Folder>()) == 1)
+        // The legacy folder relationship stays authoritative until backfill runs.
         #expect(try context.fetchCount(FetchDescriptor<PhotoAlbumMembership>()) == 0)
 
         #expect(try PhotoAlbumMembershipService.backfillLegacyAssignments(in: context).inserted == 1)
@@ -99,46 +97,31 @@ struct PhotoAlbumMembershipTests {
         #expect(membership.albumID == albumID)
     }
 
-    /// The V4 -> V5 upgrade must keep every row, add the nullable RAW column,
-    /// and persist a value written after the upgrade across a relaunch.
-    @Test @MainActor func v4StoreMigratesToV5AndPersistsRawPairing() async throws {
+    /// The nullable RAW pairing column must survive a relaunch once written.
+    @Test @MainActor func currentStorePersistsRawPairingAcrossReopen() async throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("v4-v5-raw-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("raw-pairing-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let storeURL = root.appendingPathComponent("default.store")
+        let rawURL = URL(fileURLWithPath: "/tmp/paired.CR3")
 
         do {
-            let v4 = try ModelContainer(
-                for: Schema(versionedSchema: ImageGallerySchemaV4.self),
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
                 migrationPlan: ImageGalleryMigrationPlan.self,
                 configurations: ModelConfiguration(url: storeURL)
             )
-            let photo = ImageGallerySchemaV4.Photo(
+            let photo = Photo(
                 filename: "paired.jpg",
                 fileURL: URL(fileURLWithPath: "/tmp/paired.jpg"),
                 fileSize: 42,
                 width: 4,
                 height: 4
             )
-            v4.mainContext.insert(photo)
-            try v4.mainContext.save()
-            try await Task.sleep(for: .seconds(1))
-        }
-
-        let rawURL = URL(fileURLWithPath: "/tmp/paired.CR3")
-        do {
-            let v5 = try ModelContainer(
-                for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
-                migrationPlan: ImageGalleryMigrationPlan.self,
-                configurations: ModelConfiguration(url: storeURL)
-            )
-            let photos = try v5.mainContext.fetch(FetchDescriptor<Photo>())
-            #expect(photos.count == 1)
-            // A column added by a lightweight stage starts empty for old rows.
-            #expect(photos.first?.rawFileURL == nil)
-            photos.first?.rawFileURL = rawURL
-            try v5.mainContext.save()
+            photo.rawFileURL = rawURL
+            container.mainContext.insert(photo)
+            try container.mainContext.save()
             try await Task.sleep(for: .seconds(1))
         }
 

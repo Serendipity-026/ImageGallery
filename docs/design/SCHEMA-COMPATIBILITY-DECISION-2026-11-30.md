@@ -22,14 +22,14 @@
 3. 开发期若提供"重置图库"便利入口，必须由用户显式确认，且默认只在 DEBUG 构建中出现；Release 构建不提供自动重置。
 4. 删列/改 checksum 之后，旧库处理方式要在代码注释里**一句话说清**，不允许同时存在"intentionally breaks compatibility"与"preserve released checksums"这类互相矛盾的注释。
 
-## 待执行清单（等改造停笔后一次做完）
+## 待执行清单（2026-11-30 已全部完成）
 
-- [ ] `ImageGalleryMigrationPlan.swift`：移除已不可达的 V1→V7 迁移段（只保留当前基线→下一版的相邻段），并删除"intentionally breaks compatibility"与"7 段全 lightweight"并存的注释矛盾。
-- [ ] 历史快照文件（V4/V5/V6/V7 与 V1–V3 的嵌套实体）：要么冻结保留并在头注释标明"历史参考，不受支持打开"，要么删除；不允许留着当兼容承诺。
-- [ ] `ImageGalleryLibraryFormat.swift:10`：`currentSchemaVersion` 改为 `8.0.0`；`readableBackupSchemaVersions` 只含当前基线；同步 `ImageGalleryTests/ImageGallerySchemaTests.swift:101-102` 的 `"7.0.0"` 断言。
-- [ ] 迁移测试改造：不再"用工作树里被改过的旧快照新建 store"来自证；改为测"当前 schema 建库 → 关闭 → 重开 → 关键字段保留"，必要时提交一个当前基线 fixture store。
-- [ ] `docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md`：按本决定重写版本表与"不修改历史快照"条款。
-- [ ] `ARCHITECTURE.md:114`（当前写 V5）与 `docs/ROADMAP.md` 的过期表述一并校正。
+- [x] `ImageGalleryMigrationPlan.swift`：只保留 `[ImageGallerySchemaV8.self]`，`stages` 为空；注释改为单一基线 + loud fail 说明。
+- [x] 历史快照文件 V4/V5/V6/V7 与 `ImageGallerySchema.swift` 中的 V1–V3 定义全部删除；`ImageGallerySchemaContract` 收敛为 `currentEntities`。
+- [x] `ImageGalleryLibraryFormat.swift`：`currentSchemaVersion = "8.0.0"`，`readableBackupSchemaVersions` 只含当前基线；`ImageGallerySchemaTests` 断言同步。
+- [x] 迁移测试改造：`PhotoMetadataBackfillTests`、`PhotoColorLabelPersistenceTests`、`ProjectHierarchyPersistenceTests` 与 `PhotoAlbumMembershipTests` 改为"当前 schema 建库 → 关闭 → 重开 → 字段/关系保留"。
+- [x] `docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md` 按本决定重写。
+- [x] `ARCHITECTURE.md` 第 6.1 节、`CONTRIBUTING.md` SwiftData 一节、`docs/ROADMAP.md` 阶段描述一并校正；`scripts/tests/test_static_scan_contracts.py` 的 SchemaSnapshotContractTests 改为"只允许 V8、快照不得回归"。
 
 ## 理由
 

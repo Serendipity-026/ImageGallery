@@ -75,15 +75,15 @@
 
 用户已确认项目仍处开发阶段、不需要旧图库兼容。决策记录：`docs/design/SCHEMA-COMPATIBILITY-DECISION-2026-11-30.md`（已暂存）。
 
-待办（收口时一次做完，涉及改造方文件）：
+**状态：2026-11-30 全部完成（F4）**
 
-1. 删除 V1→V7 死迁移段：`ImageGallery/UI/Models/ImageGalleryMigrationPlan.swift:44-50` 当前仍保留 7 段 `.lightweight`，但 V1–V7 已无任何可达起点。
-2. 历史快照 `ImageGallerySchemaV5/V6/V7.swift` 标注为历史参考或删除；当前基线只保留 V8（`ImageGallerySchema.swift` 的 `ImageGallerySchema`）。
-3. `ImageGallery/Core/Constants/ImageGalleryLibraryFormat.swift:10`：`currentSchemaVersion = "7.0.0"` → `"8.0.0"`；同步 `:5` 注释与 `:11` `readableBackupSchemaVersions`（只含 `"8.0.0"`）。
-4. `ImageGalleryTests/ImageGallerySchemaTests.swift:101-105` 的 `"7.0.0"` 断言同步为 `"8.0.0"`。
-5. 迁移测试改为「当前 schema 建库 → 关闭 → 重开」基线测试（`PhotoColorLabelMigrationTests`、`ProjectHierarchyMigrationTests` 目前用工作树旧快照新建库，快照一改测试就自洽，拦不住真实回归）。
-6. 重写 `docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md`（当前 M，禁止并发写）：删掉「V5 绑定快照/V6 实时类、不修改 V1–V5」等过期表述，写明开发期不兼容与 loud-fail 策略。
-7. 校正 `ARCHITECTURE.md:114`（仍写 V5）与 `docs/ROADMAP.md`（M，相位描述过期）。
+1. [x] 删除 V1→V7 死迁移段：`ImageGalleryMigrationPlan.swift` 只保留 `[ImageGallerySchemaV8.self]`、`stages` 为空。
+2. [x] 历史快照 `ImageGallerySchemaV4/V5/V6/V7.swift` 与 `ImageGallerySchema.swift` 的 V1–V3 定义全部删除；`ImageGallerySchemaContract` 收敛为 `currentEntities`。
+3. [x] `ImageGalleryLibraryFormat.swift`：`currentSchemaVersion = "8.0.0"`，`readableBackupSchemaVersions` 只含当前基线。
+4. [x] `ImageGallerySchemaTests.swift` 重写为当前基线契约（版本、实体、plan、备份版本、下一版策略）。
+5. [x] 迁移测试改为「当前 schema 建库 → 关闭 → 重开」基线测试：新增 `PhotoMetadataBackfillTests`、`PhotoColorLabelPersistenceTests`、`ProjectHierarchyPersistenceTests`，并改写 `PhotoAlbumMembershipTests` 中两个旧版 store 用例。
+6. [x] 重写 `docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md`（单版本基线、旧库不支持、loud fail、V8→V9 流程）。
+7. [x] 校正 `ARCHITECTURE.md` 6.1、`CONTRIBUTING.md` SwiftData 一节、`docs/ROADMAP.md` 阶段描述；`scripts/tests/test_static_scan_contracts.py` 的 `SchemaSnapshotContractTests` 改为守护「只允许 V8」。
 
 必须保持的安全契约：旧库打不开时不得自动删除/移动/重建，只弹 critical alert（`ImageGallery/App/.../PersistentStoreBootstrap.swift`，注释 `Never resets, moves, or deletes a store merely because opening failed`）；DEBUG 才可提供需用户二次确认的重置入口。
 
@@ -91,13 +91,13 @@
 
 - `Photo` 没有 `mediaKind` 列，媒体类型由文件地址推导（`LibraryMediaKind.candidate(for:)`）；非图片宽高固定写 0×0。
 - 已修：查看器与幻灯片过滤非图片（`LibraryMediaKind.isRenderableInViewer` + `GridViewModel.immersivePhotos`）。
-- 剩余 P1（来自 A 类只读评审，供后续批次）：
-  - 「重新定位原片」未按类型分派，视频/音频/文档选原片必失败（`ContentViewModel+FileRelinking.swift:35-48`）。
-  - 非图片 0×0 被当作 `.square` 参与形状筛选/智能文件夹（`PhotoStats+Filter.swift:101-104`）。
-  - 视频缩略图失败没有负缓存、每帧重试（`VideoThumbnailGenerator.swift:31`）。
-  - 审计 / 重复审查界面把 0×0 显示成「0 × 0」（`BatchPhotoInfoInspectorView.swift:288-289`、`DuplicateReviewView.swift:208`）。
-  - 混合选择旋转把跳过的非图片计入失败。
-  - 放宽 `ImageContentValidator` 后，扩展名与真实类型可能不一致（filename/导出/外开按错后缀）。
+- [x] 2026-11-30（F3）已修 P1：
+  - 「重新定位原片」按 `LibraryMediaKind` 分派，视频/音频/文档走 `MediaFileValidator`。
+  - 非图片 0×0 不再参与形状筛选/分组（`PhotoShape.from(_:)` 返回 nil）。
+  - 视频缩略图失败有 600s 负缓存 + 0.1s 回退取帧 + 日志。
+  - 审计 / 重复审查界面对 0×0 显示「—」。
+  - 混合选择旋转只统计图片目标，全非图片时提示先选图片。
+  - 导入按解码出的真实类型改写扩展名（假 `.jpg` 实为 WebP 时落库为 `.webp`），重新定位同样处理。
 - 媒体类型 badge、`webLink` 死分支、`durationSeconds` 算出即丢属后续功能，不在收口范围。
 
 ## 5. 文档与治理

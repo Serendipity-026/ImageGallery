@@ -17,7 +17,7 @@
 
 ## 当前阶段
 
-项目已完成 Phase 13，当前进入 Phase 14“桌面体验与质量收口”。当前任务、下一任务和队列不在本文复制；请直接读取主计划第 1–2 节。Phase 14 的详细范围和验收合同见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](audit/DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。正式发布任务 NP-805 仍等待 Developer ID 与 Apple 公证凭据。
+Phase 0–14 均已关闭（Phase 14 的 NP-1408 由用户取消）。当前唯一未完成任务是 NP-805 正式签名 / 公证 / 发布，阻塞于 Developer ID 与公证凭据。当前任务、下一任务和队列不在本文复制；请直接读取主计划第 1–2 节（[`PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)）。
 
 ## 下一阶段产品计划
 

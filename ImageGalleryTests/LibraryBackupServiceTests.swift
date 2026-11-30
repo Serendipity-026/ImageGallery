@@ -55,7 +55,7 @@ struct LibraryBackupServiceTests {
     }
 
     @MainActor
-    @Test func manifestUsesCurrentSchemaAndStillAcceptsLegacyBackupStamp() throws {
+    @Test func manifestUsesCurrentSchemaAndRejectsRetiredBackupStamp() throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Current", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -80,7 +80,11 @@ struct LibraryBackupServiceTests {
             to: backup.appendingPathComponent("manifest.json"),
             options: .atomic
         )
-        #expect(try LibraryBackupService.verifyPackage(at: backup).schemaVersion == "2.0.0")
+        // Retired development-era schemas are not restorable: validation fails
+        // before any payload is copied into the current library.
+        #expect(throws: LibraryBackupService.ServiceError.unsupportedSchemaVersion("2.0.0")) {
+            _ = try LibraryBackupService.verifyPackage(at: backup)
+        }
     }
 
     @MainActor
