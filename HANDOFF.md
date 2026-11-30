@@ -423,6 +423,16 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 - **验证**：Release 与 `build-for-testing` 均 SUCCEEDED；契约 109 OK、静态分析 PASS、
   `0 missing production localization values`。
 
+### 3.21 2026-12-01 远端 CI 首次全链路验证与作用域收窄
+
+为验证 1000+ 个只在本地存在的提交，分支推送到 `Serendipity-026/ImageGallery` 并运行 GitHub Actions。过程结论：
+
+- macOS 验证收敛成**单个 Intel job**（`Build and Test`，`runs-on: macos-26-intel`）。拆成多个 macOS job 时曾反复因 arm64 runner 容量不足被取消（`The job was not acquired by Runner of type hosted`）。
+- 必须用 **macOS 26** 镜像：工程 pbxproj 是 objectVersion 77，`macos-15` 的 Xcode 16.4 打不开；`sharedBackgroundVisibility` 等 API 也只有 Xcode 26 SDK 提供。
+- 单测在远端一次通过（1153 tests / 136 suites）。前提是 `ImageGallery.xctestplan` 固定 `language = zh-Hans`、`region = CN`：runner 系统语言是 en-US，而大量断言比对中文文案（先在本机用 plan 切 en/US 复现了同样的 32 处失败，再切回 zh-Hans 全过）。
+- UI 测试**不放 push 门禁**：hosted runner 没有可交互桌面会话，XCUITest 快照查询超时（一次实测 17 过 / 27 败，大量 `Failed to get matching snapshots: Timed out while evaluating UI query`，单测 60–105s，整套撞 60 分钟上限）。改为 `workflow_dispatch` 的 `ui_tests=true` 手动触发；本地普通终端仍是 UI 门禁。
+- 日志与证据：CI 默认只跑 4 个 Linux job + 1 个 macOS job（build + 单测），约 10 分钟内完成。
+
 ## 4. Git 收口与工作区安全状态
 
 此前累计的约 146 个已修改文件与 26 个未跟踪路径已按边界收口为三个本地提交：
@@ -445,6 +455,8 @@ xcodebuild -quiet -project ImageGallery.xcodeproj -scheme ImageGallery \
 **2026-11-30 收口更新**：此前的 220 个未提交路径已在检查点提交 `98746172`（证据 `8ca070fb`）按逻辑边界归位。之后依次完成 F1 拆 `.task` 与滞后断言 `e5953c6`、F2 契约对齐 `54d6d231`、F3 媒体 P1 `af50cae2`、F4 单版本 schema `bb7b09c`；工作树恢复 clean。完整收口顺序与剩余项见 `docs/audit/MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md`；状态以 `git status` / `git log` 实时结果为准。
 
 注意：如果在改造方继续开发后又出现新的未提交面，提交时必须用 pathspec 显式选择路径，不要 `git add -A`；一次性全提会把构建必需的 schema 改动与无关 WIP 混在一起。
+
+**远端状态（2026-12-01）**：`origin` = `https://github.com/Serendipity-026/ImageGallery.git`（公开仓库，当前默认分支即 `codex/worktree-consolidated-2026-07-20`）；原 `fighter-99/ImageGalleryXcode` 保留为 `upstream`，只作历史参考，不再推送。网络需走本机代理（`git -c http.proxy=http://127.0.0.1:7890`）。
 
 ## 5. 当前架构摘要
 
@@ -507,6 +519,10 @@ script -q /dev/null xcodebuild test-without-building -scheme ImageGallery \
 ```
 
 UI 测试（XCUITest）仍需普通终端 / GUI 会话。编译验证同样必须注入 `OTHER_SWIFT_FLAGS="-disable-sandbox"` 并使用全新 derived data。
+
+本机注意（2026-12-01 新增）：仓库位于 `~/Desktop`（受 macOS TCC 保护），未沙盒的 Debug 测试宿主首次读取工程文件会触发「访问桌面文件」授权弹窗；若弹窗无法显示或无人确认，`FileManager.copyItem` 会阻塞在 `open()` 上，表现为整套单测无限挂起（本机实测 15+ 分钟无进展）。**本地跑全量单测请从 `/tmp` 等非 TCC 受保护目录的 clone 运行**，或给终端完整磁盘访问权限；不要在 Desktop 工作副本上判定门禁超时是测试缺陷。
+
+远端 CI 与本地判定的分工（2026-12-01）：push/PR 只跑 Linux 静态门禁 + macOS 单 job 的 build 与 `-only-testing:ImageGalleryTests`；UI 测试通过 `workflow_dispatch` 输入 `ui_tests=true` 手动运行，或在本机 GUI 终端执行。CI 语言由 `ImageGallery.xctestplan` 固定为 zh-Hans/CN，避免 runner 系统语言导致中文文案断言失败。
 
 ## 7. 新会话接手步骤
 
