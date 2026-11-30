@@ -7,6 +7,7 @@ Current classification:
 - document-status-audit: gate (active NP task is consistent across project records)
 - toolbar-i18n-scan: advisory (existing localization debt)
 - localization-catalog-audit: gate (all production references have three values)
+- docs-links: gate (documentation links resolve to existing files and headings)
 
 Every per-source scanner runs on the app target AND on each extra source root
 (the Safari extension and shared security code by default), so new extension
@@ -101,6 +102,15 @@ def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
             "document-status",
             "gate",
             [sys.executable, str(REPO_ROOT / "scripts" / "document-status-audit.py")],
+        ),
+        # A link that points at a renamed file is worse than no link: the reader
+        # trusts it, clicks it, and lands on a 404 instead of the answer. This
+        # gate joined the CI contract in 2026-11-30 after the check ran out of
+        # band (89 links) while the gate set still let stale links through.
+        (
+            "docs-links",
+            "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "check-docs-links.py"), "--quiet"],
         ),
     ]
 
