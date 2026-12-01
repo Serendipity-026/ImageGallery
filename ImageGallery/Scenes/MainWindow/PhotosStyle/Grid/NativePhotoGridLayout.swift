@@ -271,7 +271,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         let column = indexPath.item % columns
         let attributes = NSCollectionViewLayoutAttributes(forItemWith: indexPath)
         attributes.frame = NSRect(
-            x: rowOriginX(row: row, columns: columns)
+            x: sectionInset.left
                 + CGFloat(column) * (itemSize.width + minimumInteritemSpacing),
             y: sectionInset.top
                 + CGFloat(row) * (itemSize.height + minimumLineSpacing),
@@ -279,20 +279,6 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
             height: itemSize.height
         )
         return attributes
-    }
-
-    /// A lone, small result set should not look stranded at the leading edge
-    /// of a wide library canvas. Keep normal grids and their final partial row
-    /// leading-aligned for predictable scan order; only center a collection
-    /// that cannot fill its first row.
-    private func rowOriginX(row: Int, columns: Int) -> CGFloat {
-        guard row == 0, preparedItemCount > 0, preparedItemCount < columns else {
-            return sectionInset.left
-        }
-        let contentWidth = max(0, preparedViewportSize.width - sectionInset.left - sectionInset.right)
-        let groupWidth = CGFloat(preparedItemCount) * itemSize.width
-            + CGFloat(max(0, preparedItemCount - 1)) * minimumInteritemSpacing
-        return sectionInset.left + max(0, (contentWidth - groupWidth) / 2)
     }
 
     override func layoutAttributesForElements(in rect: NSRect) -> [NSCollectionViewLayoutAttributes] {

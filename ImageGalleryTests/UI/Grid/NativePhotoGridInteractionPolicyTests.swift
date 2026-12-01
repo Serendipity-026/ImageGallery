@@ -102,7 +102,7 @@ struct NativePhotoGridInteractionPolicyTests {
     }
 
     @MainActor
-    @Test func sparseFirstRowIsCenteredWithoutChangingItsColumnPolicy() throws {
+    @Test func sparseFirstRowStaysLeadingAlignedWithoutChangingItsColumnPolicy() throws {
         let layout = NativePhotoGridFlowLayout()
         let collectionView = NSCollectionView(
             frame: NSRect(x: 0, y: 0, width: 960, height: 500)
@@ -126,7 +126,10 @@ struct NativePhotoGridInteractionPolicyTests {
         ).frame
 
         #expect(layout.resolvedColumnCount ?? 0 > 2)
-        #expect(abs((first.minX + second.maxX) / 2 - collectionView.bounds.midX) < 1)
+        // A short library keeps the same left edge as a full one: scan order
+        // starts at the leading inset and never re-centers the first row.
+        #expect(abs(first.minX - 16) < 0.5)
+        #expect(abs(second.minX - (first.minX + layout.itemSize.width + 8)) < 0.5)
     }
 
     @MainActor
