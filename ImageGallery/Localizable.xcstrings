@@ -1,6 +1,11 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "recentSearches" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Recent Searches" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近搜索" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "最近搜尋" } }
+    } },
     "webImportQueuedBatches" : { "localizations" : {
       "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld more batches are waiting." } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "另有 %lld 批图片等待处理。" } },
@@ -23367,6 +23372,16 @@
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Press to open in the default app" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按下在默认应用中打开" } },
       "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "按下以在預設應用程式中開啟" } }
+    } },
+    "mediaOpenPreviewHint" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Press to open the preview" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按下打开预览" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "按下開啟預覽" } }
+    } },
+    "openInDefaultApp" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Open in Default App" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在默认应用中打开" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "在預設應用程式中開啟" } }
     } },
     "photoRenameInvalidOrExists" : { "localizations" : {
       "en" : { "stringUnit" : { "state" : "translated", "value" : "The name is invalid, the file already exists, or renaming failed." } },

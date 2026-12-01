@@ -123,12 +123,18 @@ extension PhotoDetailViewModel {
     /// 后台预加载相邻大图进 ThumbnailCache。只保留一个可取消任务，避免快速切图时堆积解码。
     func prefetchNeighborImages() {
         cancelPrefetch()
+        // Neighbours of a document are decoded by Quick Look, not by the image
+        // loader, and the document itself has no photo rendition to prefetch.
+        guard let current = currentPhoto,
+              LibraryMediaKind.candidate(for: current.fileURL) != .document
+        else { return }
         let offsets = neighborPrefetchDirection < 0
             ? [-1, -2, 1, 2]
             : [1, 2, -1, -2]
         let candidates = offsets
             .map { currentIndex + $0 }
             .filter { photos.indices.contains($0) }
+            .filter { LibraryMediaKind.candidate(for: photos[$0].fileURL) != .document }
             .map { photos[$0].fileURL }
         guard !candidates.isEmpty else {
             return

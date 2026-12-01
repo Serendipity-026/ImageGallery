@@ -325,6 +325,17 @@ private struct PhotoTableThumbnail: View {
             image = frame
             return
         }
+        if kind == .document {
+            renderedSource = requestedSource
+            image = nil
+            let thumbnail = await DocumentThumbnailGenerator.image(
+                at: requestedSource.url,
+                maxPixelSize: maxPixelSize
+            )
+            guard !Task.isCancelled, renderedSource == requestedSource, source == requestedSource else { return }
+            image = thumbnail
+            return
+        }
         if kind != .image {
             renderedSource = requestedSource
             image = nil

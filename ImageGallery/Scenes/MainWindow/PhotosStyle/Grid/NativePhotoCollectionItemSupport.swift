@@ -88,8 +88,10 @@ struct NativePhotoCellAccessibilityMetadata: Equatable {
         if isUnavailable {
             details.append(Copy.a11yPhotoUnavailable)
         }
-        if mediaKind == .video || mediaKind == .audio || mediaKind == .document {
+        if mediaKind == .video || mediaKind == .audio {
             details.append(String(localized: "mediaOpenExternalHint", defaultValue: "按下在默认应用中打开"))
+        } else if mediaKind == .document {
+            details.append(String(localized: "mediaOpenPreviewHint", defaultValue: "按下打开预览"))
         } else {
             details.append(Copy.a11yThumbnailCellHint)
         }

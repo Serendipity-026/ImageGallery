@@ -18,6 +18,7 @@ extension Copy {
     static let deleteFolder = String(localized: "deleteFolder", defaultValue: "删除文件夹")
     /// 通用 action label
     static let contextMenuOpen = String(localized: "contextMenuOpen", defaultValue: "打开")
+    static let openInDefaultApp = String(localized: "openInDefaultApp", defaultValue: "在默认应用中打开")
     static let addToAlbum = String(localized: "addToAlbum", defaultValue: "加入项目")
     static let contextMenuShowInfo = String(localized: "contextMenuShowInfo", defaultValue: "显示信息")
     static let copyAction = String(localized: "copyAction", defaultValue: "复制")

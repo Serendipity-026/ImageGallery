@@ -24,6 +24,7 @@ nonisolated enum IconNames {
     // MARK: Transfer
     static let squareAndArrowDown = "square.and.arrow.down"
     static let squareAndArrowUp = "square.and.arrow.up"
+    static let arrowUpForwardApp = "arrow.up.forward.app"
 
     // MARK: Confirmation and dismissal
     static let checkmark = "checkmark"

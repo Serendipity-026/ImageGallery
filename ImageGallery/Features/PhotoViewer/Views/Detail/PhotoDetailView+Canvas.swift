@@ -3,19 +3,28 @@ import SwiftUI
 import os
 
 extension PhotoDetailView {
-    // MARK: - Main Canvas
+    // MARK: - Media Dispatch
 
-    /// The canvas owns all image gestures and chrome. The trailing details
-    /// drawer reserves its own space, which moves the photo and navigation
-    /// controls left instead of covering either one.
-    var imageStack: some View {
-        ZStack {
-            // 1. 当前 frame 的图库同款深灰背景 — 适配 HStack 右侧宽度
-            //   不再 .ignoresSafeArea, 让父 ZStack/MainLayoutView 决定 safe area 处理
-            Surface.viewerCanvas
+    /// A document is presented by Quick Look inside the same viewer. Its
+    /// toolbar, filmstrip, inspector, and navigation stay those of a photo;
+    /// only the canvas content differs.
+    var documentURL: URL? {
+        guard let photo = viewModel.currentPhoto,
+              LibraryMediaKind.candidate(for: photo.fileURL) == .document
+        else { return nil }
+        return photo.fileURL
+    }
+
+    var isDocument: Bool {
+        documentURL != nil
+    }
+
+    @ViewBuilder
+    var mediaCanvas: some View {
+        if let documentURL {
+            DocumentPreviewView(url: documentURL)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            // 2. 大图 + 手势 (占 current frame)
+        } else {
             ZoomablePhotoView(
                 viewModel: viewModel,
                 onRetry: { viewModel.retryNonce &+= 1 }
@@ -38,6 +47,37 @@ extension PhotoDetailView {
                         }
                     }
             )
+        }
+    }
+
+    /// Opens the current document in its default application. Embedded Quick
+    /// Look covers reading and searching; exporting or editing stays with the
+    /// application that owns the format.
+    func openCurrentDocumentExternally() {
+        guard let documentURL,
+              let photo = viewModel.currentPhoto
+        else { return }
+        if case .failure = ExternalMediaOpener().openFile(at: documentURL) {
+            onError(
+                GalleryError.externalMediaOpenFailed(filename: photo.filename).userMessage
+            )
+        }
+    }
+
+    // MARK: - Main Canvas
+
+    /// The canvas owns all image gestures and chrome. The trailing details
+    /// drawer reserves its own space, which moves the photo and navigation
+    /// controls left instead of covering either one.
+    var imageStack: some View {
+        ZStack {
+            // 1. 当前 frame 的图库同款深灰背景 — 适配 HStack 右侧宽度
+            //   不再 .ignoresSafeArea, 让父 ZStack/MainLayoutView 决定 safe area 处理
+            Surface.viewerCanvas
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // 2. 内容按媒体类型分派：图片是缩放画布，文档是内嵌预览。
+            mediaCanvas
 
             // 3. 左右 chevron (hover 显隐)
             PhotoNavigationOverlay(
@@ -127,6 +167,34 @@ extension PhotoDetailView {
                     handleDelete()
                 } label: {
                     Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
+                }
+            } else if isDocument {
+                Button {
+                    openCurrentDocumentExternally()
+                } label: {
+                    Label(Copy.openInDefaultApp, systemImage: IconNames.arrowUpForwardApp)
+                }
+
+                Divider()
+
+                Button {
+                    viewModel.toggleInspector()
+                } label: {
+                    Label(Copy.contextMenuShowInfo, systemImage: IconNames.infoCircle)
+                }
+
+                Button {
+                    handleRevealInFinder()
+                } label: {
+                    Label(Copy.revealInFinder, systemImage: IconNames.folder)
+                }
+
+                Divider()
+
+                Button(role: .destructive) {
+                    handleDelete()
+                } label: {
+                    Label(Copy.delete, systemImage: IconNames.trash)
                 }
             } else {
             Button {

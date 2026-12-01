@@ -148,7 +148,8 @@ extension PhotosMainWindowView {
                 context: ViewerToolbarContext(
                     rating: photo?.rating ?? 0,
                     isInspectorPresented: isViewerInspectorPresented,
-                    isFilmstripVisible: isViewerFilmstripVisible
+                    isFilmstripVisible: isViewerFilmstripVisible,
+                    isDocument: photo.flatMap { LibraryMediaKind.candidate(for: $0.fileURL) } == .document
                 ),
                 isEnabled: photo != nil,
                 albums: folders,

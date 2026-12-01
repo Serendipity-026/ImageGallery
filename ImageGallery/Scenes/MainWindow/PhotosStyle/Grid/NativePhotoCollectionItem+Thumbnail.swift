@@ -10,10 +10,21 @@ extension NativePhotoCollectionItem {
         let maxPixelSize = ThumbnailRenderConfiguration.cachePixelSize(quality: configuration.thumbnailCacheQuality)
 
         if let kind = LibraryMediaKind.candidate(for: url), kind == .video || kind == .audio || kind == .document {
+            // Reused cells restore an already-rendered video or document
+            // thumbnail synchronously, exactly like photographs, so scrolling
+            // a mixed library does not flash the generic symbol.
+            if let cachedImage = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
+                thumbnailView.image = cachedImage
+                isShowingPlaceholder = false
+                layoutPhotoContent()
+                imageTask = nil
+                return
+            }
             thumbnailView.image = NSImage(systemSymbolName: kind == .video ? "film" : (kind == .audio ? "waveform" : "doc.text"), accessibilityDescription: nil)
             isShowingPlaceholder = true
             layoutPhotoContent()
-            if kind == .video {
+            switch kind {
+            case .video:
                 imageTask = Task { [weak self] in
                     let image = await VideoThumbnailGenerator.image(at: url, maxPixelSize: maxPixelSize)
                     guard !Task.isCancelled, self?.photo?.id == photoID, let image else { return }
@@ -21,7 +32,15 @@ extension NativePhotoCollectionItem {
                     self?.isShowingPlaceholder = false
                     self?.layoutPhotoContent()
                 }
-            } else {
+            case .document:
+                imageTask = Task { [weak self] in
+                    let image = await DocumentThumbnailGenerator.image(at: url, maxPixelSize: maxPixelSize)
+                    guard !Task.isCancelled, self?.photo?.id == photoID, let image else { return }
+                    self?.thumbnailView.image = image
+                    self?.isShowingPlaceholder = false
+                    self?.layoutPhotoContent()
+                }
+            default:
                 imageTask = nil
             }
             return

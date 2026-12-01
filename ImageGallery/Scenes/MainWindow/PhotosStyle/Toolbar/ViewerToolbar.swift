@@ -50,6 +50,9 @@ struct ViewerToolbarContext: Equatable {
     let rating: Int
     let isInspectorPresented: Bool
     let isFilmstripVisible: Bool
+    /// Documents render in an embedded Quick Look preview: zoom and rotation
+    /// have no meaning and their groups are hidden.
+    let isDocument: Bool
 }
 
 /// Viewer-specific window toolbar. Its controls target PhotoDetailView through
@@ -75,6 +78,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
             }
         }
 
+        if !context.isDocument {
         PhotosToolbarGroupItem(id: "viewer.zoom") {
             PhotosToolbarCluster {
                 Button(action: actions.zoomOut) {
@@ -99,6 +103,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
             }
             .help(Copy.toolbarZoomHelp)
             .disabled(!isEnabled)
+        }
         }
 
         PhotosToolbarGroupItem(id: "viewer.primaryActions") {
@@ -139,19 +144,21 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 // Rotation is an edit command rather than a navigation or
                 // browsing control. Keep it available without permanently
                 // claiming a toolbar slot needed by the Viewer essentials.
-                Menu(Copy.viewerToolbarRotateLabel) {
-                    Button(action: actions.rotateLeft) {
-                        Label(Copy.toolbarRotateLeftLabel, systemImage: "rotate.left")
+                if !context.isDocument {
+                    Menu(Copy.viewerToolbarRotateLabel) {
+                        Button(action: actions.rotateLeft) {
+                            Label(Copy.toolbarRotateLeftLabel, systemImage: "rotate.left")
+                        }
+                        Button(action: actions.rotateRight) {
+                            Label(Copy.toolbarRotateRightLabel, systemImage: "rotate.right")
+                        }
                     }
-                    Button(action: actions.rotateRight) {
-                        Label(Copy.toolbarRotateRightLabel, systemImage: "rotate.right")
+                    Divider()
+                    Button(action: actions.toggleSlideshow) {
+                        Label(Copy.viewerToggleSlideshow, systemImage: "play.rectangle")
                     }
+                    Divider()
                 }
-                Divider()
-                Button(action: actions.toggleSlideshow) {
-                    Label(Copy.viewerToggleSlideshow, systemImage: "play.rectangle")
-                }
-                Divider()
                 Button(action: actions.toggleFilmstrip) {
                     Label(
                         context.isFilmstripVisible ? Copy.viewerFilmstripHide : Copy.viewerFilmstripShow,
@@ -159,12 +166,14 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     )
                 }
                 Divider()
-                Menu(Copy.zoomPopoverTitle) {
-                    Button(action: actions.resetZoom) {
-                        Label(Copy.zoomPopoverFit, systemImage: "arrow.down.right.and.arrow.up.left")
-                    }
-                    Button(action: actions.actualSize) {
-                        Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
+                if !context.isDocument {
+                    Menu(Copy.zoomPopoverTitle) {
+                        Button(action: actions.resetZoom) {
+                            Label(Copy.zoomPopoverFit, systemImage: "arrow.down.right.and.arrow.up.left")
+                        }
+                        Button(action: actions.actualSize) {
+                            Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
+                        }
                     }
                 }
                 Menu(Copy.ratingCategory) {

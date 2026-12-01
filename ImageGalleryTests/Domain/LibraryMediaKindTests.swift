@@ -17,12 +17,14 @@ struct LibraryMediaKindTests {
         }
     }
 
-    @Test func viewerExcludesMediaThatOpensInAnotherApp() {
+    @Test func viewerPresentsImagesAndDocumentsButExcludesExternalMedia() {
         #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/photo.heic")))
         #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/scan.dng")))
         #expect(!LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/clip.mov")))
         #expect(!LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/sound.mp3")))
-        #expect(!LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/report.pdf")))
+        // Documents open in the embedded Quick Look canvas of the same viewer.
+        #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/report.pdf")))
+        #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/notes.md")))
         // Unknown extensions stay visible: the image loader, not the name, decides.
         #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/no-extension")))
     }

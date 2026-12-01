@@ -18,7 +18,7 @@ extension GridViewModel {
     @discardableResult
     func enterImmersive(_ photo: Photo) -> Bool {
         guard visiblePhotos.contains(where: { $0.id == photo.id }) else { return false }
-        if let kind = LibraryMediaKind.candidate(for: photo.fileURL), kind == .video || kind == .audio || kind == .document {
+        if let kind = LibraryMediaKind.candidate(for: photo.fileURL), kind == .video || kind == .audio {
             selection = selection.selectingSingle(photo.id)
             switch ExternalMediaOpener().openFile(at: photo.fileURL) {
             case .success: return true

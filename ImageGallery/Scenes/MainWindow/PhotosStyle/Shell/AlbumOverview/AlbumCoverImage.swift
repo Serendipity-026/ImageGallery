@@ -65,6 +65,17 @@ struct AlbumCoverImage: View {
             image = frame
             return
         }
+        if kind == .document {
+            renderedSource = source
+            image = nil
+            let thumbnail = await DocumentThumbnailGenerator.image(
+                at: photo.fileURL,
+                maxPixelSize: Self.coverPixelSize
+            )
+            guard !Task.isCancelled, renderedSource == source else { return }
+            image = thumbnail
+            return
+        }
         if kind != .image {
             renderedSource = source
             image = nil

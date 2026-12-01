@@ -44,6 +44,18 @@ extension PhotosMainContentView {
     /// 查看器长期没布局出来）就保持原有的一帧切换，绝不留下孤儿图层。
     func beginSharedElementTransition() {
         guard !reduceMotion else { return }
+        // A document has no photograph to fly: its viewer destination is a live
+        // Quick Look preview, so there is never a destination image to hand the
+        // flight over to. Entering one is the same one-frame switch as a photo
+        // opened from the list, and waiting for a landing would leave the
+        // thumbnail overlay covering the viewer for its whole timeout.
+        if let document = model.grid.immersivePhoto,
+           LibraryMediaKind.candidate(for: document.fileURL) == .document {
+            sharedTransitionTask?.cancel()
+            sharedTransition.reset()
+            resetTransitionAnimation()
+            return
+        }
         guard let photoID = model.grid.immersivePhotoID else { return }
         isExitPrepared = false
 

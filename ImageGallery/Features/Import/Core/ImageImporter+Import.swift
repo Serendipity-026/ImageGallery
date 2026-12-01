@@ -389,8 +389,14 @@ extension ImageImporter {
         RecentPhotosStore.shared.recordImports(recentPhotoURLs)
         if !recentPhotoURLs.isEmpty {
             let thumbnailURLs = recentPhotoURLs.filter { Self.supportedImageExtensions.contains($0.pathExtension.lowercased()) }
+            let documentURLs = recentPhotoURLs.filter { LibraryMediaKind.candidate(for: $0) == .document }
             Task.detached(priority: .utility) {
                 await ImageLoader.generateImportedThumbnailRenditions(urls: thumbnailURLs)
+            }
+            if !documentURLs.isEmpty {
+                Task.detached(priority: .utility) {
+                    await DocumentThumbnailGenerator.prefetch(urls: documentURLs)
+                }
             }
         }
 

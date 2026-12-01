@@ -413,9 +413,19 @@ private struct PhotoViewerFilmstripThumbnail: View {
         // never briefly represents an old file.
         .task(id: photo.fileURL) {
             image = nil
+            let pixelSize = PhotoViewerFilmstripMetrics.previewPixelSize
+            if LibraryMediaKind.candidate(for: photo.fileURL) == .document {
+                let thumbnail = await DocumentThumbnailGenerator.image(
+                    at: photo.fileURL,
+                    maxPixelSize: pixelSize
+                )
+                guard !Task.isCancelled else { return }
+                image = thumbnail
+                return
+            }
             let loadedImage = await ImageLoader.loadImageAsync(
                 at: photo.fileURL,
-                maxPixelSize: PhotoViewerFilmstripMetrics.previewPixelSize,
+                maxPixelSize: pixelSize,
                 priority: .prefetch
             )
             guard !Task.isCancelled else { return }

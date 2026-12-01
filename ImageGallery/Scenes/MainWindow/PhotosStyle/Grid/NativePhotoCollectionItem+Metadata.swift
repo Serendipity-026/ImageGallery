@@ -9,8 +9,9 @@ extension NativePhotoCollectionItem {
             badgeLabel.stringValue = " ⚠ "
             applyBadgeAppearance(backgroundColor: .systemOrange)
             badgeLabel.isHidden = false
-        } else if LibraryMediaKind.candidate(for: photo.fileURL) == .video {
-            badgeLabel.stringValue = "  \(LibraryMediaKind.video.sidebarTitle)  "
+        } else if let kind = LibraryMediaKind.candidate(for: photo.fileURL),
+                  kind == .video || kind == .document {
+            badgeLabel.stringValue = "  \(kind.sidebarTitle)  "
             applyBadgeAppearance(backgroundColor: NSColor.black.withAlphaComponent(0.68))
             badgeLabel.isHidden = false
         } else {

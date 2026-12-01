@@ -58,20 +58,35 @@ struct ViewerToolbarActionsTests {
         #expect(ViewerToolbarContext(
             rating: 4,
             isInspectorPresented: true,
-            isFilmstripVisible: true
+            isFilmstripVisible: true,
+            isDocument: false
         ) == ViewerToolbarContext(
             rating: 4,
             isInspectorPresented: true,
-            isFilmstripVisible: true
+            isFilmstripVisible: true,
+            isDocument: false
         ))
         #expect(ViewerToolbarContext(
             rating: 0,
             isInspectorPresented: false,
-            isFilmstripVisible: false
+            isFilmstripVisible: false,
+            isDocument: false
         ) != ViewerToolbarContext(
             rating: 1,
             isInspectorPresented: false,
-            isFilmstripVisible: false
+            isFilmstripVisible: false,
+            isDocument: false
+        ))
+        #expect(ViewerToolbarContext(
+            rating: 0,
+            isInspectorPresented: false,
+            isFilmstripVisible: false,
+            isDocument: false
+        ) != ViewerToolbarContext(
+            rating: 0,
+            isInspectorPresented: false,
+            isFilmstripVisible: false,
+            isDocument: true
         ))
     }
 }
