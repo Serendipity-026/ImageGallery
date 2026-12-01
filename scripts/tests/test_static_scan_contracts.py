@@ -592,8 +592,11 @@ class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
     def test_selection_ring_shares_the_neutral_highlight(self) -> None:
         """A marquee-selected photo and a clicked photo must look identical:
         one neutral ring, resolved by the same policy as the live marquee."""
-        item = (self.grid_root /
-                "NativePhotoCollectionItem.swift").read_text(encoding="utf-8")
+        item = "".join(
+            (self.grid_root / name).read_text(encoding="utf-8")
+            for name in ("NativePhotoCollectionItem.swift",
+                         "NativePhotoCollectionItem+Layout.swift")
+        )
         self.assertNotIn("controlAccentColor", item)
         self.assertIn("NativePhotoGridHighlightStyle.color(", item)
         self.assertIn("bestMatch(from: [.aqua, .darkAqua])", item)
