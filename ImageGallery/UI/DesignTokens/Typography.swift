@@ -64,6 +64,18 @@ enum Typography {
     /// Monospaced body — 文件名预览 (BatchRenameSheet) 等需要等宽的场景
     ///   跟 captionMono 区别: captionMono 是 11pt 等宽数字, bodyMono 是 13pt 等宽文字
     static let bodyMono = Font.system(.body, design: .monospaced)
+    // MARK: - Document paper (Markdown rendering)
+
+    /// Document title inside the paper page (Markdown H1).
+    static let documentTitle = Font.largeTitle.weight(.semibold)
+    /// Document heading (Markdown H2).
+    static let documentHeading = Font.title2.weight(.semibold)
+    /// Document subheading (Markdown H3).
+    static let documentSubheading = Font.title3.weight(.semibold)
+    /// Document minor heading (Markdown H4-H6).
+    static let documentMinorHeading = Font.headline
+    /// Document code block and inline code.
+    static let documentCode = Font.system(.body, design: .monospaced)
     /// 段头折叠 chevron (12x12 折叠按钮)
     ///   9pt semibold — 段头最小视觉元素, 不抢 label/count 视觉权重
     static let sectionChevron = Font.system(size: 9, weight: .semibold)

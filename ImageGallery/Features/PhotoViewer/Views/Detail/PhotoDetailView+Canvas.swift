@@ -25,16 +25,25 @@ extension PhotoDetailView {
         documentURL?.pathExtension.lowercased() == "pdf"
     }
 
+    /// Markdown is typeset by the app on the shared paper page; every other
+    /// non-PDF document stays with Quick Look.
+    var isMarkdownDocument: Bool {
+        guard let ext = documentURL?.pathExtension.lowercased() else { return false }
+        return ext == "md" || ext == "markdown"
+    }
+
     @ViewBuilder
     var mediaCanvas: some View {
         if let documentURL {
-            // A PDF is read in the platform reader; other documents stay in
-            // the Quick Look paper canvas until they get their own renderer.
+            // A PDF is read in the platform reader, Markdown is typeset in the
+            // app, and the remaining formats stay in the Quick Look page.
             if documentURL.pathExtension.lowercased() == "pdf" {
                 PDFDocumentCanvas(url: documentURL) { newPosition in
                     pdfPagePosition = newPosition
                     pdfPagePositionURL = documentURL
                 }
+            } else if isMarkdownDocument {
+                MarkdownPaperView(url: documentURL)
             } else {
                 DocumentCanvas(url: documentURL)
             }

@@ -14,34 +14,9 @@ import SwiftUI
 struct DocumentCanvas: View {
     let url: URL
 
-    /// Margins around the paper. The bottom one keeps the page clear of the
-    /// position chip and the filmstrip that hover over the canvas.
-    private let canvasInsets = EdgeInsets(top: 24, leading: 40, bottom: 56, trailing: 40)
-
     var body: some View {
-        GeometryReader { proxy in
-            let available = CGSize(
-                width: proxy.size.width - canvasInsets.leading - canvasInsets.trailing,
-                height: proxy.size.height - canvasInsets.top - canvasInsets.bottom
-            )
-            let paper = DocumentPageMetrics.fittedPaperSize(
-                in: available,
-                aspect: DocumentPaperAspect.aspect(for: url)
-            )
-
-            ZStack {
-                DocumentPreviewView(url: url)
-                    .frame(width: paper.width, height: paper.height)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
-                    .shadow(
-                        color: Elevation.elevated.color,
-                        radius: Elevation.elevated.radius,
-                        x: Elevation.elevated.x,
-                        y: Elevation.elevated.y
-                    )
-            }
-            .frame(width: max(proxy.size.width, 1), height: max(proxy.size.height, 1))
+        DocumentPaperPage(aspect: DocumentPaperAspect.aspect(for: url)) {
+            DocumentPreviewView(url: url)
         }
-        .accessibilityElement(children: .contain)
     }
 }
