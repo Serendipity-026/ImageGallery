@@ -19,12 +19,17 @@ enum PhotoCaptureDateSource: String, Codable, CaseIterable, Sendable {
 
 @Model  // swift6-mode-scan: ignore mainactor_inferred_unsafe SwiftData @Model macro implicit @MainActor
 final class PhotoMetadata {
+    // Capture-date sorting and range filters keep a real SQLite index.
+    // Do not use SwiftData's Spotlight indexing attribute here; see Photo.swift
+    // for the CI crash caused by asynchronous Spotlight import tracking.
+    #Index<PhotoMetadata>([\.capturedAt])
+
     /// Stable foreign key to `Photo.id`. A relationship is intentionally not
     /// added because that would mutate the released Photo entity checksum.
     @Attribute(.unique) var photoID: UUID
 
     /// Effective date used by sorting, search, and Inspector.
-    @Attribute(.spotlight) var capturedAt: Date
+    var capturedAt: Date
     var captureDateSourceRawValue: String
 
     /// Original file-system creation date, when available.

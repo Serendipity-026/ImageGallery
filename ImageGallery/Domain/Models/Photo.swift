@@ -12,15 +12,22 @@ import SwiftData
 
 @Model  // swift6-mode-scan: ignore mainactor_inferred_unsafe SwiftData @Model macro 隐式 @MainActor
 final class Photo {
+    // ─── 查询索引 ───
+    // Filename search and import-date sorting keep real SQLite indexes.
+    // Do not switch these to SwiftData's Spotlight indexing attribute:
+    // import tracking runs asynchronously against store lifecycle and crashed
+    // the unit-test host when temporary ModelContainers were released
+    // (2026-12-01 CI: EXC_BAD_ACCESS in NSCoreDataCoreSpotlightDelegate).
+    // Index metadata is not part of the entity checksum, so V8 stores still open.
+    #Index<Photo>([\.filename], [\.importedAt])
+
     // ─── 唯一标识 ───
     @Attribute(.unique) var id: UUID
 
     // ─── 文件信息 ───
-    // Spotlight indexes filename search.
-    @Attribute(.spotlight) var filename: String
+    var filename: String
     var fileURL: URL
-    // Spotlight indexes importedAt sorting.
-    @Attribute(.spotlight) var importedAt: Date
+    var importedAt: Date
 
     // ─── 图片属性 ───
     var fileSize: Int64

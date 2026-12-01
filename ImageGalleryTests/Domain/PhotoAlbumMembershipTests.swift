@@ -44,7 +44,7 @@ struct PhotoAlbumMembershipTests {
         #expect(memberships[0].albumID == album.id)
     }
 
-    @Test func currentStoreBackfillsLegacyAlbumAssignmentAfterReopen() async throws {
+    @Test func currentStoreBackfillsLegacyAlbumAssignmentAfterReopen() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("album-backfill-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -73,9 +73,6 @@ struct PhotoAlbumMembershipTests {
             container.mainContext.insert(album)
             container.mainContext.insert(photo)
             try container.mainContext.save()
-            // Persistent @Attribute(.spotlight) indexing outlives save. Give
-            // Core Data's delegate time to quiesce before reopening the store.
-            try await Task.sleep(for: .seconds(1))
         }
 
         let current = try ModelContainer(
@@ -98,7 +95,7 @@ struct PhotoAlbumMembershipTests {
     }
 
     /// The nullable RAW pairing column must survive a relaunch once written.
-    @Test @MainActor func currentStorePersistsRawPairingAcrossReopen() async throws {
+    @Test @MainActor func currentStorePersistsRawPairingAcrossReopen() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("raw-pairing-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -122,7 +119,6 @@ struct PhotoAlbumMembershipTests {
             photo.rawFileURL = rawURL
             container.mainContext.insert(photo)
             try container.mainContext.save()
-            try await Task.sleep(for: .seconds(1))
         }
 
         let reopened = try ModelContainer(

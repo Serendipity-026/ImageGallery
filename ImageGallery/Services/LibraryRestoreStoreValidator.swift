@@ -30,7 +30,7 @@ enum LibraryRestoreStoreValidator {
                 configurations: configuration
             )
             // A worker exits without teardown after save. Keeping the store
-            // alive prevents its asynchronous Spotlight exporter outliving it.
+            // alive prevents its asynchronous store work outliving it.
             if retainUntilProcessExit { workerContainer = container }
             let context = ModelContext(container)
             context.autosaveEnabled = false

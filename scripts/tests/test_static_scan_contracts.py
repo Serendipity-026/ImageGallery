@@ -841,6 +841,22 @@ class SchemaSnapshotContractTests(unittest.TestCase):
         self.assertIsNotNone(declaration, "Photo.rawFileURL must stay declared")
         self.assertNotIn("@Transient", declaration.group(1))
 
+    def test_domain_models_keep_spotlight_attributes_out(self) -> None:
+        # 2026-12-01: @Attribute(.spotlight) made Core Data's Spotlight
+        # reindexing race temporary ModelContainers and crash the CI unit-test
+        # host (EXC_BAD_ACCESS in NSCoreDataCoreSpotlightDelegate). The query
+        # indexes moved to SwiftData's #Index macro, which is plain SQLite
+        # metadata and does not change entity checksums.
+        domain_sources = {
+            path.name: path.read_text(encoding="utf-8")
+            for path in self.domain_root.glob("*.swift")
+        }
+        for name, source in domain_sources.items():
+            with self.subTest(file=name):
+                self.assertNotIn("@Attribute(.spotlight)", source)
+        self.assertIn("#Index<Photo>(", domain_sources["Photo.swift"])
+        self.assertIn("#Index<PhotoMetadata>(", domain_sources["PhotoMetadata.swift"])
+
     def version_block(self, schema: str, version: str) -> str:
         match = re.search(
             rf"enum ImageGallerySchema{version}: VersionedSchema \{{(.*?)\n\}}",

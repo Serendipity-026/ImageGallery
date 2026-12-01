@@ -1,7 +1,8 @@
 import Foundation
 
-/// SwiftData can keep Spotlight work alive after a temporary ModelContainer
-/// is released. Finish that entire process before moving its database path.
+/// SwiftData can keep asynchronous store work alive after a temporary
+/// ModelContainer is released. Finish that entire process before moving its
+/// database path, so no coordinator can outlive the file it was opened against.
 @MainActor
 enum LibraryRestoreValidationProcess {
     private static let argument = "--imagegallery-restore-preflight"
@@ -45,7 +46,7 @@ enum LibraryRestoreValidationProcess {
                 retainUntilProcessExit: true
             )
             // save() has returned. Do not run destructors while CoreData's
-            // asynchronous indexer is still using its coordinator.
+            // asynchronous store work may still be using its coordinator.
             Darwin._exit(0)
         } catch {
             Darwin._exit(65)
