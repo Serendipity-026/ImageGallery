@@ -17,7 +17,7 @@ IMPORT_VM = (
     / "Presentation"
     / "ViewModels"
     / "Import"
-    / "ImportViewModel+Core.swift"
+    / "ImportViewModel+WebImport.swift"
 )
 
 
