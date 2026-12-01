@@ -48,44 +48,32 @@ struct MarkupPersistenceTests {
     }
 
     @Test func failedSaveRestoresPreviousMarkup() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let store = root.appendingPathComponent("markup.store")
-        let oldData = Data([9, 9])
-        var photoID = UUID()
-
-        do {
-            let writable = try ModelContainer(
-                for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
-                configurations: ModelConfiguration(url: store)
-            )
-            let photo = makePhoto()
-            photo.markupData = oldData
-            photoID = photo.id
-            writable.mainContext.insert(photo)
-            try writable.mainContext.save()
-        }
-
-        // Reopening the store read-only makes the next context.save() fail.
-        let readOnly = try ModelContainer(
+        // A read-only store (allowsSave: false) crashed the macOS test host on
+        // CI, so the save failure is injected through the saveContext seam.
+        let container = try ModelContainer(
             for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
-            configurations: ModelConfiguration(url: store, allowsSave: false)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
-        let context = readOnly.mainContext
-        let descriptor = FetchDescriptor<Photo>(predicate: #Predicate { $0.id == photoID })
-        let photo = try #require(try context.fetch(descriptor).first)
+        let context = container.mainContext
+        let photo = makePhoto()
+        let oldData = Data([9, 9])
+        photo.markupData = oldData
+        context.insert(photo)
+        try context.save()
 
+        let saveError = NSError(domain: "MarkupPersistenceTests", code: 1)
         var errors: [Error] = []
         let saved = MarkupPersistence.save(
             Data([7, 7]),
             to: photo,
             in: context,
-            onError: { errors.append($0) }
+            onError: { errors.append($0) },
+            saveContext: { throw saveError }
         )
 
         #expect(!saved)
         #expect(photo.markupData == oldData)
         #expect(errors.count == 1)
+        #expect((errors.first as NSError?)?.domain == "MarkupPersistenceTests")
     }
 }
