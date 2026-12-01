@@ -77,18 +77,11 @@ extension NativePhotoCollectionItem {
     private func colorLabelMenuItem(selection: PhotoSelectionColorLabel) -> NSMenuItem {
         let title = String(localized: "colorLabel", defaultValue: "色标")
         let parent = menuItem(title, symbol: "square.fill", action: #selector(ignoreMenuAction(_:)))
-        let submenu = NSMenu(title: title)
-        let options: [(String?, String, NSColor)] = [(nil, PhotoColorLabelPresentation.name(for: nil), .white)]
-            + PhotoColorLabelPresentation.colors.map { ($0.0, $0.1, $0.2) }
-        for (value, name, color) in options {
-            let item = NSMenuItem(title: name, action: #selector(setContextColorLabel(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = value
-            item.state = selection == .shared(value) ? .on : .off
-            item.attributedTitle = colorMenuTitle(name, color: color)
-            submenu.addItem(item)
-        }
-        parent.submenu = submenu
+        parent.submenu = PhotoColorLabelMenu.makeMenu(
+            selection: selection,
+            target: self,
+            action: #selector(setContextColorLabel(_:))
+        )
         return parent
     }
 

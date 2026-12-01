@@ -1,19 +1,5 @@
 import Foundation
 
-enum PhotoSelectionColorLabel: Equatable {
-    case mixed
-    case shared(String?)
-
-    static func from(_ labels: [String?]) -> Self {
-        guard let first = labels.first, labels.allSatisfy({ $0 == first }) else { return .mixed }
-        return .shared(first)
-    }
-
-    func selecting(_ value: String?) -> String? {
-        self == .shared(value) ? nil : value
-    }
-}
-
 struct NativePhotoContextMenuAlbum: Equatable {
     typealias MembershipState = PhotoSelectionMembershipState
 

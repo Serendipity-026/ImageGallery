@@ -65,9 +65,8 @@ struct PhotoColorLabelMenuOptions: View {
     let onSet: (String?) -> Void
 
     var body: some View {
-        option(nil)
-        ForEach(PhotoColorLabelPresentation.colors, id: \.0) { value, _, _ in
-            option(value)
+        ForEach(PhotoColorLabelPresentation.labels) { label in
+            option(label.value)
         }
     }
 

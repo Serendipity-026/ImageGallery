@@ -228,22 +228,11 @@ private struct ListColorLabelButton: NSViewRepresentable {
         @objc func openMenu(_ button: NSButton) {
             guard let photo, let actions else { return }
             actions.prepareSelection(photo)
-            let menu = NSMenu()
-            let options: [(String?, String)] = [(nil, PhotoColorLabelPresentation.name(for: nil))]
-                + PhotoColorLabelPresentation.colors.map { (Optional($0.0), $0.1) }
-            for (value, title) in options {
-                let item = NSMenuItem(title: title, action: #selector(selectColor(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = value
-                item.state = photo.colorLabel == value ? .on : .off
-                let attachment = NSTextAttachment()
-                attachment.image = PhotoColorLabelPresentation.swatch(for: value)
-                attachment.bounds = NSRect(x: 0, y: -1, width: 12, height: 12)
-                let label = NSMutableAttributedString(attachment: attachment)
-                label.append(NSAttributedString(string: "  " + title))
-                item.attributedTitle = label
-                menu.addItem(item)
-            }
+            let menu = PhotoColorLabelMenu.makeMenu(
+                selection: .shared(photo.colorLabel),
+                target: self,
+                action: #selector(selectColor(_:))
+            )
             menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY), in: button)
         }
         @objc private func selectColor(_ item: NSMenuItem) {
