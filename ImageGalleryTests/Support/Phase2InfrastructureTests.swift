@@ -4,13 +4,13 @@ import Testing
 @testable import ImageGallery
 
 struct Phase2InfrastructureTests {
-    @Test func diskCacheUsesStableSizeBuckets() {
-        #expect(DiskThumbnailCache.bucket(for: 100) == 256)
-        #expect(DiskThumbnailCache.bucket(for: 256) == 256)
-        #expect(DiskThumbnailCache.bucket(for: 257) == 512)
-        #expect(DiskThumbnailCache.bucket(for: 900) == 1024)
-        #expect(DiskThumbnailCache.bucket(for: 2048) == 2048)
-        #expect(DiskThumbnailCache.bucket(for: 2304) == 2304)
+    @Test func pixelTierBucketsStayStable() {
+        #expect(ThumbnailPixelTiers.bucket(for: 100) == 256)
+        #expect(ThumbnailPixelTiers.bucket(for: 256) == 256)
+        #expect(ThumbnailPixelTiers.bucket(for: 257) == 512)
+        #expect(ThumbnailPixelTiers.bucket(for: 900) == 1024)
+        #expect(ThumbnailPixelTiers.bucket(for: 2048) == 2048)
+        #expect(ThumbnailPixelTiers.bucket(for: 2304) == 2304)
     }
 
     @Test func diskCacheRoundTripsAndClearsImage() throws {

@@ -36,10 +36,10 @@ enum ThumbnailCacheQuality: Int, CaseIterable, Identifiable, Hashable {
     /// 缓存像素边长 (pt)，PhotoStorage / ThumbnailLoader 使用。
     var pixelSize: Int {
         switch self {
-        case .low:    return 256
-        case .medium: return 512
-        case .high:   return 1024
-        @unknown default: return 512
+        case .low:    return Int(ThumbnailPixelTiers.small)
+        case .medium: return Int(ThumbnailPixelTiers.medium)
+        case .high:   return Int(ThumbnailPixelTiers.large)
+        @unknown default: return Int(ThumbnailPixelTiers.medium)
         }
     }
 }

@@ -9,7 +9,7 @@ enum ThumbnailRenderConfiguration {
         quality: ThumbnailCacheQuality,
         displayScale: CGFloat = 2
     ) -> CGFloat {
-        let retinaRequirement = max(256, ceil(displaySize * displayScale))
+        let retinaRequirement = max(ThumbnailPixelTiers.small, ceil(displaySize * displayScale))
         return min(CGFloat(quality.pixelSize), retinaRequirement)
     }
 

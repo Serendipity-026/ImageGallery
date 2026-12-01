@@ -45,11 +45,10 @@ enum ImageLoader {
             maxPixelSize: maxPixelSize,
             cost: decoded.cost
         )
-        // Only the exact viewer tier may populate its disk bucket; a smaller
-        // rendition must never be mistaken for a 2048 px preview.
-        if maxPixelSize <= 1024 || maxPixelSize == 2048 {
-            DiskThumbnailCache.shared.store(decoded.image, for: url, maxPixelSize: maxPixelSize)
-        }
+        // Disk persistence is a cache-policy decision owned by the cache:
+        // grid tiers and the exact viewer preview are stored, arbitrary zoom
+        // renditions are decoded on demand only.
+        DiskThumbnailCache.shared.store(decoded.image, for: url, maxPixelSize: maxPixelSize)
         return decoded.image
     }
 
@@ -122,7 +121,7 @@ enum ImageLoader {
     /// the persistent cache instead of drawing a generic placeholder.
     nonisolated static func generateImportedThumbnailRenditions(urls: [URL]) async {
         let uniqueURLs = Array(Set(urls.map(\.standardizedFileURL)))
-        for size in [CGFloat(256), CGFloat(512)] {
+        for size in [ThumbnailPixelTiers.small, ThumbnailPixelTiers.medium] {
             guard !Task.isCancelled else { return }
             await prefetchThumbnails(
                 urls: uniqueURLs,

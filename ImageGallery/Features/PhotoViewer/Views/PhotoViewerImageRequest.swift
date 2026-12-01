@@ -8,12 +8,12 @@ import CoreGraphics
 enum PhotoViewerImageRequest {
     /// Browsing is deliberately preview-first: 2048 px keeps a normal macOS
     /// window sharp without decoding a camera original into memory.
-    static let maxPixelSize: CGFloat = 2_048
+    static let maxPixelSize: CGFloat = ThumbnailPixelTiers.preview
     /// Resize events arrive in point-sized increments, while ImageIO previews
     /// do not benefit from a separate decode for every few source pixels.
     /// Keeping requests on coarse, Retina-friendly tiers prevents a live
     /// window drag from repeatedly cancelling and restarting the same image.
-    private static let previewPixelBucket: CGFloat = 256
+    private static let previewPixelBucket: CGFloat = ThumbnailPixelTiers.small
 
     /// Requests enough pixels for a Retina-sized viewer without ever decoding
     /// a camera original. A wider window can therefore stay crisp on first

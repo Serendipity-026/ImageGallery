@@ -65,7 +65,7 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     }
 
     func image(for sourceURL: URL, maxPixelSize: CGFloat) -> NSImage? {
-        guard maxPixelSize <= 1024 || maxPixelSize >= 2048 else { return nil }
+        guard ThumbnailPixelTiers.isDiskCacheable(maxPixelSize) else { return nil }
         let signpost = PerformanceSignposts.beginDiskThumbnailRead()
         defer { PerformanceSignposts.endDiskThumbnailRead(signpost) }
         let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
@@ -80,6 +80,7 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     }
 
     func store(_ image: NSImage, for sourceURL: URL, maxPixelSize: CGFloat) {
+        guard ThumbnailPixelTiers.isDiskCacheable(maxPixelSize) else { return }
         let signpost = PerformanceSignposts.beginDiskThumbnailWrite()
         defer { PerformanceSignposts.endDiskThumbnailWrite(signpost) }
         guard let tiff = image.tiffRepresentation,
@@ -147,7 +148,7 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     }
 
     private func cacheURL(for sourceURL: URL, maxPixelSize: CGFloat) -> URL {
-        let bucket = Self.bucket(for: maxPixelSize)
+        let bucket = ThumbnailPixelTiers.bucket(for: maxPixelSize)
         return rootDirectory
             .appendingPathComponent("\(bucket)", isDirectory: true)
             .appendingPathComponent("\(sourceKey(sourceURL))-\(bucket).png")
@@ -159,14 +160,6 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         let size = attributes?[.size] as? NSNumber
         let input = "\(url.standardizedFileURL.path)|\(modified)|\(size?.int64Value ?? 0)"
         return SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
-    }
-
-    static func bucket(for size: CGFloat) -> Int {
-        if size <= 256 { return 256 }
-        if size <= 512 { return 512 }
-        if size <= 1024 { return 1024 }
-        if size <= 2048 { return 2048 }
-        return Int(ceil(size / 256) * 256)
     }
 
     private func trimIfNeededThrottled() {
