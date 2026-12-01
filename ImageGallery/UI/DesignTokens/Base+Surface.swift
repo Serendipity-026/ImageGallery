@@ -17,10 +17,21 @@ import AppKit
 
 enum Surface {
     // ─── 画布层级（从底到顶） ───
+    /// Window chrome: the native window background used by the toolbar and as
+    /// the sidebar base. Content must always read as a layer below this.
     static let canvas = Color(NSColor.windowBackgroundColor)
-    /// Photo-viewer canvas. Match the native collection surface used by the
-    /// Library so switching modes preserves one continuous window background.
-    static let viewerCanvas = Color(NSColor.underPageBackgroundColor)
+    /// Shared content canvas for every library surface (grid, list, overviews,
+    /// duplicate review, empty state) and every viewer (image, PDF, document).
+    ///
+    /// One matte keeps the toolbar visibly above the content in every mode.
+    /// Do not derive this from underPageBackgroundColor: on macOS 27 that
+    /// color sits within a few percent of windowBackgroundColor
+    /// (dark 0.157 vs 0.118, light 0.965 vs 1.0), so it no longer reads as a
+    /// separate surface from the window toolbar, and its elevation even flips
+    /// between appearances.
+    static let contentCanvas = Color(nsColor: ContentCanvasPalette.dynamicColor)
+    /// AppKit bridge for the same content canvas (for example PDFView).
+    static let contentCanvasNSColor = ContentCanvasPalette.dynamicColor
     static let panel = Color(NSColor.controlBackgroundColor)
     static let elevated = Color(NSColor.controlBackgroundColor)
 

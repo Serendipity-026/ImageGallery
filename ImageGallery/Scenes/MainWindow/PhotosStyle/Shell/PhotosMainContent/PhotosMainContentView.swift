@@ -56,11 +56,10 @@ struct PhotosMainContentView: View {
         } message: {
             Text(String(localized: "photoRenamePreservesExtension", defaultValue: "输入新名称，文件扩展名将保持不变。"))
         }
-        .background {
-            if isViewerPresented {
-                Surface.viewerCanvas
-            }
-        }
+        // One content canvas for the whole page: the library surfaces and the
+        // viewer share the same matte so the window toolbar always reads as a
+        // separate, lighter layer above the content.
+        .background(Surface.contentCanvas)
         .animation(
             Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion),
             value: isLibraryEmptyStatePresented
@@ -146,14 +145,14 @@ struct PhotosMainContentView: View {
             if isViewerPresented {
                 // 背景单独一层：飞行期间查看器内容要让位给覆盖层，但画布不能
                 // 跟着一起透明，否则缩略图会飞在网格上，背景消失得很突兀。
-                Surface.viewerCanvas
+                Surface.contentCanvas
                     .zIndex(1)
 
                 // 飞行期间为 0：此刻屏幕上只能有覆盖层那一份像素。否则看到的
                 // 是「大图已经画好，另有一张小图叠在上面飞」——两个东西。
                 immersivePhotoStack
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Surface.viewerCanvas)
+                    .background(Surface.contentCanvas)
                     .opacity(viewerOpacity)
                     .allowsHitTesting(!sharedTransition.isFlying)
                     .zIndex(2)

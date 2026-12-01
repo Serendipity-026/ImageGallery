@@ -28,6 +28,14 @@ extension Copy {
         )
     }
     // MARK: - 详情面板
+    /// Page position inside a PDF document opened in the viewer.
+    static func viewerPDFPagePosition(current: Int, total: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "viewerPDFPagePosition", defaultValue: "第 %lld 页 / 共 %lld 页"),
+            current,
+            total
+        )
+    }
     // DetailView 顶部导航按钮 .help tooltip
     static let detailPrevHelp = String(localized: "detailPrevHelp", defaultValue: "上一张 (←)")
     static let detailNextHelp = String(localized: "detailNextHelp", defaultValue: "下一张 (→)")

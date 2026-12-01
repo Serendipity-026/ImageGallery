@@ -19,11 +19,25 @@ extension PhotoDetailView {
         documentURL != nil
     }
 
+    /// PDFs get the native reading column and their own page counter; other
+    /// documents keep the Quick Look paper canvas and the item counter.
+    var isPDFDocument: Bool {
+        documentURL?.pathExtension.lowercased() == "pdf"
+    }
+
     @ViewBuilder
     var mediaCanvas: some View {
         if let documentURL {
-            DocumentPreviewView(url: documentURL)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // A PDF is read in the platform reader; other documents stay in
+            // the Quick Look paper canvas until they get their own renderer.
+            if documentURL.pathExtension.lowercased() == "pdf" {
+                PDFDocumentCanvas(url: documentURL) { newPosition in
+                    pdfPagePosition = newPosition
+                    pdfPagePositionURL = documentURL
+                }
+            } else {
+                DocumentCanvas(url: documentURL)
+            }
         } else {
             ZoomablePhotoView(
                 viewModel: viewModel,
@@ -64,6 +78,29 @@ extension PhotoDetailView {
         }
     }
 
+    /// 查看器底部的位置指示。PDF 页码是阅读状态，常驻显示；图片沿用
+    /// 悬停出现的素材计数（含缩放手势反馈）。
+    @ViewBuilder
+    var viewerCounter: some View {
+        if isPDFDocument {
+            if pdfPagePositionURL == documentURL, pdfPagePosition.isKnown {
+                PDFPageCounterView(position: pdfPagePosition)
+            }
+        } else {
+            Group {
+                if let zoomFeedbackText = viewModel.zoomFeedbackText {
+                    PhotoViewerZoomFeedbackView(text: zoomFeedbackText)
+                } else {
+                    PhotoBottomCounterView(
+                        currentIndex: filmstripPreviewIndex ?? viewModel.currentIndex,
+                        total: photos.count,
+                        isVisible: viewModel.isBottomVisible
+                    )
+                }
+            }
+        }
+    }
+
     // MARK: - Main Canvas
 
     /// The canvas owns all image gestures and chrome. The trailing details
@@ -73,7 +110,7 @@ extension PhotoDetailView {
         ZStack {
             // 1. 当前 frame 的图库同款深灰背景 — 适配 HStack 右侧宽度
             //   不再 .ignoresSafeArea, 让父 ZStack/MainLayoutView 决定 safe area 处理
-            Surface.viewerCanvas
+            Surface.contentCanvas
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             // 2. 内容按媒体类型分派：图片是缩放画布，文档是内嵌预览。
@@ -103,24 +140,21 @@ extension PhotoDetailView {
                     )
                     .transition(filmstripTransition)
                 }
-                Group {
-                    if let zoomFeedbackText = viewModel.zoomFeedbackText {
-                        PhotoViewerZoomFeedbackView(text: zoomFeedbackText)
-                    } else {
-                        PhotoBottomCounterView(
-                            currentIndex: filmstripPreviewIndex ?? viewModel.currentIndex,
-                            total: photos.count,
-                            isVisible: viewModel.isBottomVisible
-                        )
-                    }
-                }
-                .padding(.bottom, PhotosChromeRhythm.viewerBottomInset)
+                viewerCounter
+                    .padding(.bottom, PhotosChromeRhythm.viewerBottomInset)
             }
             .padding(.horizontal, PhotosChromeRhythm.horizontalInset)
             .animation(
                 Animations.resolved(Animations.filmstripVisibility, reduceMotion: reduceMotion),
                 value: isFilmstripVisible
             )
+            // 阅读位置属于查看器 chrome：PDF 页码常驻底部居中（与图片计数
+            // 同一位置），图片仍使用悬停显示的素材计数。
+            .onChange(of: documentURL) { _, newURL in
+                guard newURL != pdfPagePositionURL else { return }
+                pdfPagePosition = PDFPagePosition(pageIndex: 0, pageCount: 0)
+                pdfPagePositionURL = nil
+            }
             // Keep the hover sensor behind the controls. An overlay here
             // intercepts the native filmstrip scroller's thumb drag.
             .background(alignment: .bottom) {

@@ -16,7 +16,7 @@
 //   )
 //
 //  页面分层 (photoViewerCanvas ZStack 7 层):
-//   1. Surface.viewerCanvas 全屏背景
+//   1. Surface.contentCanvas 全屏背景
 //   2. ZoomablePhotoView (大图 + 手势)
 //   3. PhotoNavigationOverlay (左右 chevron)
 //   4. PhotoDetailToolbarView (顶部 macOS toolbar)
@@ -63,6 +63,11 @@ struct PhotoDetailView: View {
     @AppStorage(UserDefaultsKeys.slideshowInterval) var slideshowIntervalRaw = SlideshowInterval.defaultValue.rawValue
     @State var isFilmstripExpanded = false
     @State var filmstripPreviewIndex: Int?
+    /// PDF 阅读位置。页码属于查看器底部 chrome（与图片计数同一位置），
+    /// 所以状态留在查看器，阅读画布只负责上报。
+    @State var pdfPagePosition = PDFPagePosition(pageIndex: 0, pageCount: 0)
+    /// 当前阅读位置所属的 PDF；切换素材时先隐藏旧页码，等新文档上报后再显示。
+    @State var pdfPagePositionURL: URL?
     /// The trailing drawer needs room for both the photo canvas and its
     /// metadata controls. Keep the current width in SwiftUI so the narrow
     /// alternative can remain available instead of silently dismissing.

@@ -61,15 +61,23 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         // Export/reveal remains available from the context menu.
         collectionView.registerForDraggedTypes([.fileURL])
 
+        // NSCollectionView installs its own opaque control-background fill as soon
+        // as it becomes a scroll view's document view, and AppKit re-enables the
+        // enclosing scroll view's background at the same time. Both would cover the
+        // page's content canvas matte, so the grid must stay transparent and let the
+        // SwiftUI page background show through. The background settings are applied
+        // after `documentView` for that reason.
+        collectionView.backgroundColors = [NSColor.clear]
+
         let scrollView = NativePhotoGridScrollView()
         scrollView.setAccessibilityIdentifier("nativePhotoGrid")
-        scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
         scrollView.hasHorizontalScroller = false
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = NSScroller.preferredScrollerStyle == .overlay
         scrollView.scrollerStyle = NSScroller.preferredScrollerStyle
         scrollView.documentView = collectionView
+        scrollView.drawsBackground = false
 
         context.coordinator.install(on: collectionView, layout: layout)
         context.coordinator.update(from: self)

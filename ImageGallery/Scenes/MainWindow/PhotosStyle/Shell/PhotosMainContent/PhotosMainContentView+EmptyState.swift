@@ -31,7 +31,7 @@ extension PhotosMainContentView {
         // empty state is a full page replacement. Give it the same native
         // canvas as the Library so thumbnails cannot show through around the
         // centered ContentUnavailableView during or after its transition.
-        .background(Surface.canvas)
+        .background(Surface.contentCanvas)
         .accessibilityIdentifier("libraryEmptyState")
     }
 

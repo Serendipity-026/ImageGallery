@@ -123,7 +123,7 @@ struct ImmersivePhotoStackWrapper: View {
             // Keep the detail pane opaque while the invalid viewer state is
             // reconciled. A transparent fallback would expose the window
             // background for one frame before Library mode is restored.
-            Surface.viewerCanvas
+            Surface.contentCanvas
                 .task {
                     onDismiss()
                 }

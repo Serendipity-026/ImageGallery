@@ -6,10 +6,15 @@ import os
 /// Versioned, size-bucketed thumbnail cache stored in the user's Caches folder.
 /// The cache is disposable: failures are treated as misses and corrupt entries
 /// are removed automatically.
+///
+/// The directory version changes whenever the bytes a rendition would contain
+/// change for the same file and pixel size. v2 normalizes document thumbnails
+/// to their page shape; v1 entries were square Markdown sheets and would keep
+/// winning over the normalized rendition.
 nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     static let shared = DiskThumbnailCache(
         rootDirectory: AppRuntimeEnvironment.storageRoot()?
-            .appendingPathComponent("Caches/Thumbnails/v1", isDirectory: true)
+            .appendingPathComponent("Caches/Thumbnails/v2", isDirectory: true)
     )
 
     struct Metrics: Sendable, Equatable {
@@ -60,7 +65,7 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? fileManager.temporaryDirectory
         self.rootDirectory = rootDirectory
-            ?? caches.appendingPathComponent("ImageGallery/Thumbnails/v1", isDirectory: true)
+            ?? caches.appendingPathComponent("ImageGallery/Thumbnails/v2", isDirectory: true)
         try? fileManager.createDirectory(at: self.rootDirectory, withIntermediateDirectories: true)
     }
 

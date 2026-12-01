@@ -71,6 +71,13 @@ extension Copy {
             total
         )
     }
+    static func a11yViewerPDFPagePosition(current: Int, total: Int) -> String {
+        String.localizedStringWithFormat(
+            String(localized: "a11yViewerPDFPagePosition", defaultValue: "第 %lld 页，共 %lld 页"),
+            current,
+            total
+        )
+    }
     static func a11yViewerFilmstripPreview(current: Int, total: Int) -> String {
         String.localizedStringWithFormat(
             String(localized: "a11yViewerFilmstripPreview", defaultValue: "松手切换至第 %lld 张，共 %lld 张"),

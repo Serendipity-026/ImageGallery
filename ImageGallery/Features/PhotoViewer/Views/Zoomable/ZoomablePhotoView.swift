@@ -10,7 +10,7 @@ import SwiftUI
 
 /// 单图显示组件
 /// 渲染层级 (ZStack):
-///   1. Surface.viewerCanvas 背景
+///   1. Surface.contentCanvas 背景
 ///   2. 大图 (if loadedImage != nil) + 手势
 ///   3. 加载占位 (if loadedImage == nil && !loadFailed) — spinner + progress
 ///   4. 失败 retry (if loadFailed)
@@ -82,7 +82,7 @@ struct ZoomablePhotoView: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                Surface.viewerCanvas
+                Surface.contentCanvas
 
                 if let image = viewModel.loadedImage {
                     photoImageView(image: image, containerSize: proxy.size)

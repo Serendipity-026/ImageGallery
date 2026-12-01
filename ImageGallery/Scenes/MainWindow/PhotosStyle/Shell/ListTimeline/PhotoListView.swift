@@ -134,6 +134,11 @@ struct PhotoListView: View {
             .width(88)
         }
         .tableStyle(.inset)
+        // The list shares the content canvas with the grid and the viewer:
+        // hide the native table background so the page matte shows through,
+        // and keep the toolbar above it a separate layer.
+        .scrollContentBackground(.hidden)
+        .background(Surface.contentCanvas)
         .scrollPosition(id: $scrollAnchorPhotoID, anchor: .top)
         .focused($isTableFocused)
         .accessibilityElement(children: .contain)

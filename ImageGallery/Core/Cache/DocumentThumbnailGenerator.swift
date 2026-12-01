@@ -79,6 +79,12 @@ enum DocumentThumbnailGenerator {
             return nil
         }
 
+        // Quick Look decides the rendition shape per format (Markdown comes
+        // back square, office formats include their margins). Cells lay a
+        // thumbnail out at its intrinsic aspect, so normalize to the page shape
+        // the viewer already uses; otherwise a row of documents is ragged.
+        let pageAspect = DocumentPaperAspect.aspect(for: url)
+
         await DocumentThumbnailLimiter.shared.acquire()
         guard !Task.isCancelled else {
             await DocumentThumbnailLimiter.shared.release()
@@ -109,15 +115,20 @@ enum DocumentThumbnailGenerator {
         }
 
         failures[key] = nil
+        let rendition = DocumentPageThumbnailComposer.compose(
+            cgImage,
+            aspect: pageAspect,
+            longestEdge: tier
+        )
         let image = NSImage(
-            cgImage: cgImage,
-            size: NSSize(width: cgImage.width, height: cgImage.height)
+            cgImage: rendition,
+            size: NSSize(width: rendition.width, height: rendition.height)
         )
         ThumbnailCache.shared.set(
             image,
             url: url,
             maxPixelSize: tier,
-            cost: cgImage.bytesPerRow * cgImage.height
+            cost: rendition.bytesPerRow * rendition.height
         )
         DiskThumbnailCache.shared.store(image, for: url, maxPixelSize: tier)
         return image

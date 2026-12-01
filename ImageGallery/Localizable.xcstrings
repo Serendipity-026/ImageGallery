@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "viewerPDFPagePosition" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Page %lld / %lld" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "第 %lld 页 / 共 %lld 页" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "第 %lld 頁 / 共 %lld 頁" } }
+    } },
+    "a11yViewerPDFPagePosition" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Page %lld of %lld" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "第 %lld 页，共 %lld 页" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "第 %lld 頁，共 %lld 頁" } }
+    } },
     "recentSearches" : { "localizations" : {
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Recent Searches" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近搜索" } },

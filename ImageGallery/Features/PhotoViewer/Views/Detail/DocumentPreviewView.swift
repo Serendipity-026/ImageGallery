@@ -32,6 +32,10 @@ struct DocumentPreviewView: NSViewRepresentable {
         }
         preview.autostarts = true
         preview.shouldCloseWithWindow = false
+        // A document page is paper: it stays light on the dark viewer canvas
+        // instead of following the app's dark appearance, the way Preview
+        // keeps its pages white in dark mode.
+        preview.appearance = NSAppearance(named: .aqua)
         preview.previewItem = url as NSURL
         context.coordinator.preview = preview
         context.coordinator.loadedURL = url
