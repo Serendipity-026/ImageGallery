@@ -31,8 +31,14 @@ enum LayoutMetrics {
     static let tableRatingColumn: CGFloat = 72
 
     // MARK: - Photos sidebar
-    static let sidebarRowMinHeight: CGFloat = 22
-    static let sidebarSectionHeaderMinHeight: CGFloat = 21
+    /// 28pt keeps custom rows on the same comfortable rhythm as a native
+    /// macOS source list; the previous 22pt read as a compact table.
+    static let sidebarRowMinHeight: CGFloat = 28
+    /// Vertical air between neighbouring sidebar rows.
+    static let sidebarRowSpacing: CGFloat = 4
+    /// Vertical air between sidebar sections.
+    static let sidebarSectionSpacing: CGFloat = 16
+    static let sidebarSectionHeaderMinHeight: CGFloat = 24
     static let sidebarCreateButton: CGFloat = 20
 
     // MARK: - Main window content

@@ -85,7 +85,7 @@ enum Animations {
     static var transientPresentation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.17) }
     /// Keep sidebar changes restrained and predictable.
     static var sidebarTransition: Animation? {
-        reduceMotionOverride ? nil : .easeOut(duration: SidebarToolbarMetrics.transitionDuration)
+        reduceMotionOverride ? nil : .easeOut(duration: 0.17)
     }
     /// Empty-state content enters gently without an iOS-style pop.
     static var emptyStateReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.16) }

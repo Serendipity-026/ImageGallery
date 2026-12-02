@@ -1,0 +1,108 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import ImageGallery
+
+struct SidebarStyleTests {
+    private let darkChrome = NSColor(srgbRed: 0.182, green: 0.182, blue: 0.178, alpha: 1)
+    private let lightChrome = NSColor(srgbRed: 0.984, green: 0.984, blue: 0.981, alpha: 1)
+    private let darkAccent = NSColor(srgbRed: 0.784, green: 0.532, blue: 0.394, alpha: 1)
+    private let lightAccent = NSColor(srgbRed: 0.717, green: 0.453, blue: 0.320, alpha: 1)
+    private let ink = NSColor(srgbRed: 0.082, green: 0.078, blue: 0.074, alpha: 1)
+
+    @Test func productAccentUsesTheExactBrandRGB() {
+        let light = SidebarAccent.lightNSColor.usingColorSpace(.sRGB)
+        let dark = SidebarAccent.darkNSColor.usingColorSpace(.sRGB)
+        #expect(abs((light?.redComponent ?? 0) - 0.717) < 0.0001)
+        #expect(abs((dark?.redComponent ?? 0) - 0.784) < 0.0001)
+    }
+
+    @Test func activeLightSelectionKeepsInkAboveFourPointFiveToOne() {
+        #expect(contrastRatio(ink, over: lightAccent) >= 4.5)
+    }
+
+    @Test func activeDarkSelectionKeepsInkAboveFourPointFiveToOne() {
+        #expect(contrastRatio(ink, over: darkAccent) >= 4.5)
+    }
+
+    @Test func activeCountKeepsItsContrastOnBothAccents() {
+        #expect(contrastRatio(selectedCount, over: lightAccent) >= 4.5)
+        #expect(contrastRatio(selectedCount, over: darkAccent) >= 4.5)
+    }
+
+    @Test func inactiveDarkSelectionKeepsWhiteLabelAboveFourPointFiveToOne() {
+        let background = composited(inactiveFill(darkAccent), over: darkChrome)
+        #expect(contrastRatio(.white, over: background) >= 4.5)
+    }
+
+    @Test func inactiveLightSelectionUsesADarkLabelAboveFourPointFiveToOne() {
+        let background = composited(inactiveFill(lightAccent), over: lightChrome)
+        #expect(contrastRatio(lightPrimary, over: background) >= 4.5)
+    }
+
+    @Test func inactiveSelectionKeepsCountsAndSubtitlesLegible() {
+        let lightBackground = composited(inactiveFill(lightAccent), over: lightChrome)
+        let darkBackground = composited(inactiveFill(darkAccent), over: darkChrome)
+        #expect(contrastRatio(lightPrimary.withAlphaComponent(0.92), over: lightBackground) >= 4.5)
+        #expect(contrastRatio(.white.withAlphaComponent(0.92), over: darkBackground) >= 4.5)
+    }
+
+    @Test func inactiveSelectionIsSofterThanTheActiveOne() {
+        #expect(SidebarStyle.inactiveSelectionOpacity < 1)
+    }
+
+    @Test func increaseContrastAddsABorderAroundTheSelection() {
+        let border = SidebarStyle.rowBorder(
+            isSelected: true,
+            isInactive: false,
+            colorSchemeContrast: .increased
+        )
+        #expect(border != nil)
+    }
+
+    // MARK: - Color probes
+
+    private var selectedCount: NSColor {
+        ink.withAlphaComponent(0.92)
+    }
+
+    private var lightPrimary: NSColor {
+        NSColor(srgbRed: 0.09, green: 0.09, blue: 0.10, alpha: 1)
+    }
+
+    private func inactiveFill(_ accent: NSColor) -> NSColor {
+        accent.withAlphaComponent(SidebarStyle.inactiveSelectionOpacity)
+    }
+
+    private func composited(_ color: NSColor, over background: NSColor) -> NSColor {
+        guard
+            let foreground = color.usingColorSpace(.sRGB),
+            let backdrop = background.usingColorSpace(.sRGB)
+        else { return color }
+        let alpha = foreground.alphaComponent
+        return NSColor(
+            srgbRed: foreground.redComponent * alpha + backdrop.redComponent * (1 - alpha),
+            green: foreground.greenComponent * alpha + backdrop.greenComponent * (1 - alpha),
+            blue: foreground.blueComponent * alpha + backdrop.blueComponent * (1 - alpha),
+            alpha: 1
+        )
+    }
+
+    private func contrastRatio(_ foreground: NSColor, over background: NSColor) -> CGFloat {
+        let foregroundLuminance = relativeLuminance(composited(foreground, over: background))
+        let backgroundLuminance = relativeLuminance(background)
+        let lighter = max(foregroundLuminance, backgroundLuminance)
+        let darker = min(foregroundLuminance, backgroundLuminance)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private func relativeLuminance(_ color: NSColor) -> CGFloat {
+        guard let resolved = color.usingColorSpace(.sRGB) else { return 0 }
+        func linear(_ value: CGFloat) -> CGFloat {
+            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(resolved.redComponent)
+            + 0.7152 * linear(resolved.greenComponent)
+            + 0.0722 * linear(resolved.blueComponent)
+    }
+}

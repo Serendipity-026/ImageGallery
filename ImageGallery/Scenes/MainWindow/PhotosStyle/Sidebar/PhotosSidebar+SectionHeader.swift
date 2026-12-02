@@ -4,55 +4,61 @@ struct PhotosSidebarSectionHeader: View {
     @State private var isHovered = false
     @FocusState private var isCreateFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let title: String
     private let roleHint: String?
     private let help: String?
     private let createAccessibilityIdentifier: String?
     private let action: (() -> Void)?
+    private let isExpanded: Bool?
+    private let onToggle: (() -> Void)?
 
     init(
         _ title: String,
         roleHint: String? = nil,
         help: String? = nil,
         createAccessibilityIdentifier: String? = nil,
-        action: (() -> Void)? = nil
+        action: (() -> Void)? = nil,
+        isExpanded: Bool? = nil,
+        onToggle: (() -> Void)? = nil
     ) {
         self.title = title
         self.roleHint = roleHint
         self.help = help
         self.createAccessibilityIdentifier = createAccessibilityIdentifier
         self.action = action
+        self.isExpanded = isExpanded
+        self.onToggle = onToggle
     }
 
     var body: some View {
         HStack(spacing: Spacing.xsPlus) {
-            // Section descriptions help VoiceOver users distinguish albums
-            // from tags, but showing them permanently turns compact sidebar
-            // navigation into a second explanatory column. Keep that context
-            // as an accessibility hint and preserve the native one-line
-            // header rhythm for sighted navigation.
-            Text(title)
-                .font(Typography.sidebarSectionHeader)
-                .foregroundStyle(.secondary)
-                .textCase(nil)
-                .accessibilityHint(roleHint ?? "")
-            .contentShape(Rectangle())
-
-            Spacer(minLength: Spacing.xsPlus)
+            if let onToggle, let isExpanded {
+                Button(action: onToggle) {
+                    headerLabel
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+                .accessibilityValue(Text(isExpanded ? Copy.a11ySectionExpanded : Copy.a11ySectionCollapsed))
+                .accessibilityHint(isExpanded ? Copy.a11ySectionExpandHint : Copy.a11ySectionCollapseHint)
+            } else {
+                headerLabel
+                    .accessibilityHint(roleHint ?? "")
+            }
 
             if let action {
                 Button(action: action) {
                     Image(systemName: "plus")
                         .font(Typography.sectionChevron)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(InkPalette.primary)
                         .frame(
                             width: LayoutMetrics.sidebarCreateButton,
                             height: LayoutMetrics.sidebarCreateButton
                         )
                         .background {
                             RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .fill(.primary.opacity(isHovered ? 0.10 : 0))
+                                .fill(InkPalette.primary.opacity(isHovered ? 0.10 : 0))
                         }
                         .contentShape(Rectangle())
                 }
@@ -61,9 +67,6 @@ struct PhotosSidebarSectionHeader: View {
                 .focused($isCreateFocused)
                 // The add affordance stays quiet for pointer browsing, but
                 // must be visible and reachable when VoiceOver is active.
-                // Disabling hit testing while hidden also prevents an
-                // invisible click target from competing with the section
-                // disclosure control.
                 .opacity(isCreateControlVisible ? 1 : 0)
                 .allowsHitTesting(isCreateControlVisible)
                 .accessibilityHidden(!isCreateControlVisible)
@@ -76,6 +79,35 @@ struct PhotosSidebarSectionHeader: View {
         .padding(.trailing, action == nil ? 0 : Spacing.sm)
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
+    }
+
+    private var headerLabel: some View {
+        HStack(spacing: Spacing.xsPlus) {
+            if let isExpanded {
+                Image(systemName: "chevron.right")
+                    .font(Typography.sectionChevron)
+                    .foregroundStyle(InkPalette.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .frame(width: 10)
+                    .animation(
+                        Animations.resolved(Animations.sidebarTransition, reduceMotion: reduceMotion),
+                        value: isExpanded
+                    )
+            }
+
+            // Section descriptions help VoiceOver users distinguish albums
+            // from tags, but showing them permanently turns compact sidebar
+            // navigation into a second explanatory column. Keep that context
+            // as an accessibility hint and preserve the native one-line
+            // header rhythm for sighted navigation.
+            Text(title)
+                .font(Typography.sidebarSectionHeader)
+                .foregroundStyle(InkPalette.secondary)
+                .textCase(nil)
+
+            Spacer(minLength: Spacing.xsPlus)
+        }
+        .contentShape(Rectangle())
     }
 
     private var isCreateControlVisible: Bool {

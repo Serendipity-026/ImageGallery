@@ -24,27 +24,20 @@ struct PhotosMainSplitView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
-                if mode.contentMode == .library && model.sidebarSelection != .recentlyDeleted {
-                    ToolbarSearchField(
-                        text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
-                        isFocused: $isSearchFocused,
-                        onSubmit: {
-                            model.grid.setSearchTextImmediately(model.grid.searchText)
-                            model.grid.recordRecentSearch(model.grid.searchText)
-                        },
-                        identifier: "sidebarPhotoSearch"
-                    )
-                    .frame(height: 25)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1))
-                    .padding(.horizontal, Spacing.md)
-                    .padding(.bottom, Spacing.sm)
-                }
                 sidebar
             }
-                .background {
-                    Surface.canvas.overlay(Color.primary.opacity(0.045))
+                .background(Surface.chrome)
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(Surface.separator)
+                        .frame(height: 1)
+                        .accessibilityHidden(true)
+                }
+                .overlay(alignment: .trailing) {
+                    Rectangle()
+                        .fill(Surface.separator)
+                        .frame(width: 1)
+                        .accessibilityHidden(true)
                 }
                 .background {
                     GeometryReader { proxy in

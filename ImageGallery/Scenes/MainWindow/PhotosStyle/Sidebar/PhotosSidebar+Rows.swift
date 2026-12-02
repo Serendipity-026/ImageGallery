@@ -1,8 +1,45 @@
 import SwiftUI
 
-/// Row content, selection treatment, and organization drop targets for the
-/// photos sidebar.
+/// Section chrome, row construction, and organization drop targets for the
+/// custom photos sidebar.
 extension PhotosSidebar {
+    @ViewBuilder
+    func sidebarSection<Content: View>(
+        title: String,
+        isExpanded: Binding<Bool>? = nil,
+        roleHint: String? = nil,
+        help: String? = nil,
+        createAccessibilityIdentifier: String? = nil,
+        onCreate: (() -> Void)? = nil,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let toggle: (() -> Void)? = isExpanded.map { binding in
+            {
+                withAnimation(Animations.resolved(Animations.sidebarTransition, reduceMotion: reduceMotion)) {
+                    binding.wrappedValue.toggle()
+                }
+            }
+        }
+
+        VStack(alignment: .leading, spacing: LayoutMetrics.sidebarRowSpacing) {
+            PhotosSidebarSectionHeader(
+                title,
+                roleHint: roleHint,
+                help: help,
+                createAccessibilityIdentifier: createAccessibilityIdentifier,
+                action: onCreate,
+                isExpanded: isExpanded?.wrappedValue,
+                onToggle: toggle
+            )
+
+            if isExpanded?.wrappedValue ?? true {
+                VStack(alignment: .leading, spacing: LayoutMetrics.sidebarRowSpacing) {
+                    content()
+                }
+            }
+        }
+    }
+
     func organizationDropRow<Content: View>(
         _ content: Content,
         target: DropTarget,
@@ -19,11 +56,11 @@ extension PhotosSidebar {
             }
             .background {
                 if activeDropTarget == target {
-                    RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                        .fill(.tint.opacity(0.16))
+                    RoundedRectangle(cornerRadius: SidebarStyle.cornerRadius, style: .continuous)
+                        .fill(SidebarAccent.selection.opacity(0.16))
                         .overlay {
-                            RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                                .strokeBorder(.tint, lineWidth: 1)
+                            RoundedRectangle(cornerRadius: SidebarStyle.cornerRadius, style: .continuous)
+                                .strokeBorder(SidebarAccent.selection, lineWidth: 1)
                         }
                         .padding(.horizontal, Spacing.xxs)
                 }
@@ -45,13 +82,13 @@ extension PhotosSidebar {
         if count > 0 {
             Text(Copy.dropPreviewApply(count))
                 .font(Typography.caption)
-                .foregroundStyle(.tint)
+                .foregroundStyle(SidebarAccent.selection)
                 .lineLimit(1)
                 .accessibilityHidden(true)
         } else {
             Text(Copy.dropPreviewNoChange)
                 .font(Typography.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .lineLimit(1)
                 .accessibilityHidden(true)
         }
@@ -64,77 +101,17 @@ extension PhotosSidebar {
         subtitle: String? = nil,
         tag: SidebarSelection
     ) -> some View {
-        NavigationLink(value: tag) {
-            rowContent(
-                title,
-                systemImage: systemImage,
-                count: count,
-                subtitle: subtitle,
-                isSelected: selection == tag
-            )
-            .background {
-                if selection == tag {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(SidebarAccent.selection)
-                        .padding(.horizontal, -8)
-                        .padding(.vertical, -5)
-                }
-            }
+        SidebarSelectableRow(
+            systemImage: systemImage,
+            title: title,
+            subtitle: subtitle,
+            count: count,
+            isSelected: selection == tag,
+            minHeight: LayoutMetrics.sidebarRowMinHeight,
+            titleFont: Typography.callout
+        ) {
+            selectSidebar(tag)
         }
-    }
-
-    func rowContent(
-        _ title: String,
-        systemImage: String,
-        count: Int?,
-        subtitle: String?,
-        isSelected: Bool
-    ) -> some View {
-        HStack(spacing: Spacing.sm) {
-            Label {
-                sidebarRowTitle(title, subtitle: subtitle)
-            } icon: {
-                Image(systemName: systemImage)
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(isSelected ? Color.white : Color.secondary)
-                    .imageScale(.medium)
-                    .frame(width: 18)
-            }
-            .labelStyle(.titleAndIcon)
-
-            Spacer(minLength: Spacing.sm)
-
-            if let count {
-                Text(count, format: .number)
-                    .font(Typography.sidebarCount)
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.8) : Surface.textSecondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-            }
-        }
-        .font(Typography.callout)
-        .foregroundStyle(isSelected ? Color.white : Color.primary)
-        .lineLimit(1)
-        .frame(minHeight: LayoutMetrics.sidebarRowMinHeight, alignment: .center)
-    }
-
-    @ViewBuilder
-    func sidebarRowTitle(_ title: String, subtitle: String?) -> some View {
-        if let subtitle {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title)
-                    .lineLimit(1)
-
-                Text(subtitle)
-                    .font(Typography.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        } else {
-            Text(title)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .help(title)
-        }
+        .id(tag)
     }
 }

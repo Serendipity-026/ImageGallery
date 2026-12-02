@@ -9,15 +9,15 @@ struct PhotosSidebar: View {
     @Binding var selection: SidebarSelection?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
-    @SceneStorage("photosSidebar.browseExpanded") private var isBrowseExpanded = true
-    @SceneStorage("photosSidebar.organizeExpanded") private var isOrganizeExpanded = true
-    @SceneStorage("photosSidebar.smartFoldersExpanded") private var isSmartFoldersExpanded = true
+    @SceneStorage("photosSidebar.browseExpanded") var isBrowseExpanded = true
+    @SceneStorage("photosSidebar.organizeExpanded") var isOrganizeExpanded = true
+    @SceneStorage("photosSidebar.smartFoldersExpanded") var isSmartFoldersExpanded = true
     // The task-oriented collections remain immediately available. Albums are
     // also the primary navigation hierarchy, while the usually shorter tag
     // list starts collapsed to keep the first-run sidebar scannable at common
     // notebook heights. Both choices remain per-window and user-controlled.
-    @SceneStorage("photosSidebar.albumsExpanded") private var isAlbumsExpanded = true
-    @SceneStorage("photosSidebar.tagsExpanded") private var isTagsExpanded = false
+    @SceneStorage("photosSidebar.albumsExpanded") var isAlbumsExpanded = true
+    @SceneStorage("photosSidebar.tagsExpanded") var isTagsExpanded = false
 
     let stats: PhotoStatsSnapshot
     let folders: [Folder]
@@ -43,135 +43,156 @@ struct PhotosSidebar: View {
     let tagDropPreviewCount: (Tag) -> Int
     @State var activeDropTarget: DropTarget?
     @State var expandedAlbumFolderIDs: Set<UUID> = []
+    @FocusState private var isSidebarFocused: Bool
 
     var body: some View {
-        List(selection: $selection) {
-            Section(isExpanded: $isBrowseExpanded) {
-                row(String(localized: "sidebarAllMedia", defaultValue: "全部素材"), systemImage: "square.stack.3d.up", count: stats.inLibraryCount, tag: .all)
-                    .accessibilityIdentifier("sidebar-allPhotos")
-                row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
-                row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
-            } header: {
-                PhotosSidebarSectionHeader(Copy.sidebarSectionBrowse)
-            }
-
-            Section {
-                row(LibraryMediaKind.image.sidebarTitle, systemImage: "photo", count: stats.imageCount, tag: .media(.image))
-                    .accessibilityIdentifier("sidebar-media-image")
-                row(LibraryMediaKind.video.sidebarTitle, systemImage: "film", count: stats.videoCount, tag: .media(.video))
-                    .accessibilityIdentifier("sidebar-media-video")
-                row(LibraryMediaKind.audio.sidebarTitle, systemImage: "waveform", count: stats.audioCount, tag: .media(.audio))
-                    .accessibilityIdentifier("sidebar-media-audio")
-                row(LibraryMediaKind.document.sidebarTitle, systemImage: "doc.text", count: stats.documentCount, tag: .media(.document))
-                    .accessibilityIdentifier("sidebar-media-document")
-            } header: {
-                PhotosSidebarSectionHeader(String(localized: "sidebarMediaTypes", defaultValue: "文件类型"))
-            }
-
-            Section(isExpanded: $isOrganizeExpanded) {
-                row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
-                    .accessibilityIdentifier("sidebar-unfiled")
-                row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
-                    .accessibilityIdentifier("sidebar-duplicates")
-                row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
-                    .accessibilityIdentifier("sidebar-recycleBin")
-                    // Match albums/tags: the recycle bin is also a manageable
-                    // sidebar object, so it gets a native context menu. The
-                    // action routes through the existing destructive confirm.
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            onEmptyTrash()
-                        } label: {
-                            Label(Copy.settingsEmptyTrashTitle, systemImage: "trash.slash")
-                        }
-                        .disabled(stats.trashedCount == 0)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: LayoutMetrics.sidebarSectionSpacing) {
+                    sidebarSection(
+                        title: Copy.sidebarSectionBrowse,
+                        isExpanded: $isBrowseExpanded
+                    ) {
+                        row(String(localized: "sidebarAllMedia", defaultValue: "全部素材"), systemImage: "square.stack.3d.up", count: stats.inLibraryCount, tag: .all)
+                            .accessibilityIdentifier("sidebar-allPhotos")
+                        row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
+                        row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
                     }
-            } header: {
-                PhotosSidebarSectionHeader(Copy.sidebarSectionOrganize)
-            }
 
-            Section(isExpanded: $isAlbumsExpanded) {
-                row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
-                    .accessibilityIdentifier("sidebar-allAlbums")
+                    sidebarSection(title: String(localized: "sidebarMediaTypes", defaultValue: "文件类型")) {
+                        row(LibraryMediaKind.image.sidebarTitle, systemImage: "photo", count: stats.imageCount, tag: .media(.image))
+                            .accessibilityIdentifier("sidebar-media-image")
+                        row(LibraryMediaKind.video.sidebarTitle, systemImage: "film", count: stats.videoCount, tag: .media(.video))
+                            .accessibilityIdentifier("sidebar-media-video")
+                        row(LibraryMediaKind.audio.sidebarTitle, systemImage: "waveform", count: stats.audioCount, tag: .media(.audio))
+                            .accessibilityIdentifier("sidebar-media-audio")
+                        row(LibraryMediaKind.document.sidebarTitle, systemImage: "doc.text", count: stats.documentCount, tag: .media(.document))
+                            .accessibilityIdentifier("sidebar-media-document")
+                    }
 
-                albumFolderRows(parentID: nil)
-                albumRows(in: nil)
-            } header: {
-                PhotosSidebarSectionHeader(
-                    Copy.sidebarSectionAlbums,
-                    roleHint: Copy.sidebarAlbumRoleHint,
-                    help: Copy.newAlbum,
-                    createAccessibilityIdentifier: "sidebar-add-album",
-                    action: onCreateAlbum
-                )
-            }
-
-            if !smartFolders.isEmpty {
-                Section(isExpanded: $isSmartFoldersExpanded) {
-                    ForEach(smartFolders) { smartFolder in
-                        row(smartFolder.name, systemImage: smartFolder.iconName, count: nil, tag: .smartFolder(smartFolder.id))
-                            .accessibilityIdentifier("smartFolder-\(smartFolder.id.uuidString)")
-                            // Smart folders are manageable sidebar objects just
-                            // like albums and tags, so they get the same native
-                            // context menu instead of a create-only row.
+                    sidebarSection(
+                        title: Copy.sidebarSectionOrganize,
+                        isExpanded: $isOrganizeExpanded
+                    ) {
+                        row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
+                            .accessibilityIdentifier("sidebar-unfiled")
+                        row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
+                            .accessibilityIdentifier("sidebar-duplicates")
+                        row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
+                            .accessibilityIdentifier("sidebar-recycleBin")
+                            // Match albums/tags: the recycle bin is also a manageable
+                            // sidebar object, so it gets a native context menu. The
+                            // action routes through the existing destructive confirm.
                             .contextMenu {
-                                Button {
-                                    onRenameSmartFolder(smartFolder)
-                                } label: {
-                                    Label(Copy.renameSmartFolder, systemImage: "pencil")
-                                }
-
                                 Button(role: .destructive) {
-                                    onDeleteSmartFolder(smartFolder)
+                                    onEmptyTrash()
                                 } label: {
-                                    Label(Copy.deleteSmartFolder, systemImage: "trash")
+                                    Label(Copy.settingsEmptyTrashTitle, systemImage: "trash.slash")
                                 }
+                                .disabled(stats.trashedCount == 0)
                             }
                     }
-                } header: {
-                    PhotosSidebarSectionHeader(Copy.sidebarSectionSmartFolders)
-                }
-            }
 
-            Section(isExpanded: $isTagsExpanded) {
-                row(Copy.sidebarAllTags, systemImage: "tag", count: tags.count, tag: .tags)
-                    .accessibilityIdentifier("sidebar-allTags")
+                    sidebarSection(
+                        title: Copy.sidebarSectionAlbums,
+                        isExpanded: $isAlbumsExpanded,
+                        roleHint: Copy.sidebarAlbumRoleHint,
+                        help: Copy.newAlbum,
+                        createAccessibilityIdentifier: "sidebar-add-album",
+                        onCreate: onCreateAlbum
+                    ) {
+                        row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
+                            .accessibilityIdentifier("sidebar-allAlbums")
 
-                ForEach(tags) { tag in
-                    organizationDropRow(
-                        row(tag.name, systemImage: "tag", count: activePhotoCountByTagID[tag.id, default: 0], tag: .tag(tag.id)),
-                        target: .tag(tag.id),
-                        previewCount: { tagDropPreviewCount(tag) },
-                        onDrop: { onDropToTag($0, tag) }
-                    )
-                        .contextMenu {
-                            Button {
-                                onRenameTag(tag)
-                            } label: {
-                                Label(Copy.renameTag, systemImage: "pencil")
-                            }
+                        albumFolderRows(parentID: nil)
+                        albumRows(in: nil)
+                    }
 
-                            Button(role: .destructive) {
-                                onDeleteTag(tag)
-                            } label: {
-                                Label(Copy.deleteTag, systemImage: "trash")
+                    if !smartFolders.isEmpty {
+                        sidebarSection(
+                            title: Copy.sidebarSectionSmartFolders,
+                            isExpanded: $isSmartFoldersExpanded
+                        ) {
+                            ForEach(smartFolders) { smartFolder in
+                                row(smartFolder.name, systemImage: smartFolder.iconName, count: nil, tag: .smartFolder(smartFolder.id))
+                                    .accessibilityIdentifier("smartFolder-\(smartFolder.id.uuidString)")
+                                    // Smart folders are manageable sidebar objects just
+                                    // like albums and tags, so they get the same native
+                                    // context menu instead of a create-only row.
+                                    .contextMenu {
+                                        Button {
+                                            onRenameSmartFolder(smartFolder)
+                                        } label: {
+                                            Label(Copy.renameSmartFolder, systemImage: "pencil")
+                                        }
+
+                                        Button(role: .destructive) {
+                                            onDeleteSmartFolder(smartFolder)
+                                        } label: {
+                                            Label(Copy.deleteSmartFolder, systemImage: "trash")
+                                        }
+                                    }
                             }
                         }
+                    }
+
+                    sidebarSection(
+                        title: Copy.sidebarSectionTags,
+                        isExpanded: $isTagsExpanded,
+                        roleHint: Copy.sidebarTagRoleHint,
+                        help: Copy.newTag,
+                        createAccessibilityIdentifier: "sidebar-add-tag",
+                        onCreate: onCreateTag
+                    ) {
+                        row(Copy.sidebarAllTags, systemImage: "tag", count: tags.count, tag: .tags)
+                            .accessibilityIdentifier("sidebar-allTags")
+
+                        ForEach(tags) { tag in
+                            organizationDropRow(
+                                row(tag.name, systemImage: "tag", count: activePhotoCountByTagID[tag.id, default: 0], tag: .tag(tag.id)),
+                                target: .tag(tag.id),
+                                previewCount: { tagDropPreviewCount(tag) },
+                                onDrop: { onDropToTag($0, tag) }
+                            )
+                                .contextMenu {
+                                    Button {
+                                        onRenameTag(tag)
+                                    } label: {
+                                        Label(Copy.renameTag, systemImage: "pencil")
+                                    }
+
+                                    Button(role: .destructive) {
+                                        onDeleteTag(tag)
+                                    } label: {
+                                        Label(Copy.deleteTag, systemImage: "trash")
+                                    }
+                                }
+                        }
+                    }
                 }
-            } header: {
-                PhotosSidebarSectionHeader(
-                    Copy.sidebarSectionTags,
-                    roleHint: Copy.sidebarTagRoleHint,
-                    help: Copy.newTag,
-                    createAccessibilityIdentifier: "sidebar-add-tag",
-                    action: onCreateTag
-                )
+                .padding(.horizontal, Spacing.sm)
+                .padding(.top, Spacing.lg)
+                .padding(.bottom, Spacing.lg)
             }
+            .onAppear { scrollToCurrentSelection(using: proxy) }
+            .onChange(of: selection) { _, _ in scrollToCurrentSelection(using: proxy) }
         }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-        .background(SidebarSelectionHighlightSuppression())
-        .tint(SidebarAccent.color)
-        .accentColor(SidebarAccent.color)
+        .modifier(SidebarKeyboardNavigation(
+            selection: $selection,
+            order: sidebarKeyboardOrder,
+            focus: $isSidebarFocused
+        ))
+    }
+
+    func selectSidebar(_ tag: SidebarSelection) {
+        selection = tag
+        isSidebarFocused = true
+    }
+
+    private func scrollToCurrentSelection(using proxy: ScrollViewProxy) {
+        guard let selection else { return }
+        withAnimation(Animations.resolved(Animations.sidebarTransition, reduceMotion: reduceMotion)) {
+            proxy.scrollTo(selection, anchor: .center)
+        }
     }
 }
