@@ -22,17 +22,14 @@ extension PhotosMainWindowView {
         )
         .frame(width: PhotoInfoInspectorMetrics.idealWidth)
         .frame(maxHeight: .infinity)
-        .background {
-            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                .fill(reduceTransparency ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor)) : AnyShapeStyle(.regularMaterial))
+        .background(Surface.chrome)
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(Surface.separator)
+                .frame(width: 1)
+                .accessibilityHidden(true)
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                .strokeBorder(.primary.opacity(increaseContrastOverride ? 0.9 : 0.12), lineWidth: increaseContrastOverride ? BorderWidth.standard : 1)
-        }
-        .shadow(color: Elevation.elevated.color, radius: Elevation.elevated.radius, x: Elevation.elevated.x, y: Elevation.elevated.y)
-        .padding(Spacing.md)
-        .frame(width: PhotoInfoInspectorMetrics.floatingDrawerWidth)
+        .frame(width: PhotoInfoInspectorMetrics.idealWidth)
         .frame(maxHeight: .infinity)
     }
 
@@ -48,27 +45,19 @@ extension PhotosMainWindowView {
                 maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
                 maxHeight: .infinity
             )
-            .background(.regularMaterial)
+            .background(Surface.chrome)
             .overlay(alignment: .leading) {
-                Divider()
+                Rectangle()
+                    .fill(Surface.separator)
+                    .frame(width: 1)
+                    .accessibilityHidden(true)
             }
             .frame(width: PhotoInfoInspectorMetrics.idealWidth)
             .frame(maxHeight: .infinity)
     }
 
     var shouldUseBatchInspectorDrawer: Bool {
-        guard isBatchInspectorPresented, mode.contentMode == .library else { return false }
-        if let isBatchInspectorDrawerPresented {
-            return isBatchInspectorDrawerPresented
-        }
-        return LibraryInspectorPresentationPolicy.shouldShowDrawer(
-            availableWidth: availableWorkspaceWidth,
-            isRequested: true
-        )
-    }
-
-    var shouldPresentFloatingBatchInspector: Bool {
-        isBatchInspectorPresented && mode.contentMode == .library && !shouldUseBatchInspectorDrawer
+        isBatchInspectorPresented && mode.contentMode == .library
     }
 
     func updateAvailableWorkspaceWidth(_ width: CGFloat) {

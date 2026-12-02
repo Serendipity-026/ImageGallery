@@ -37,15 +37,19 @@ extension PhotoDetailView {
         if let documentURL {
             // A PDF is read in the platform reader, Markdown is typeset in the
             // app, and the remaining formats stay in the Quick Look page.
+            // The document's ID lets each paper page publish its screen rect to
+            // the shared-element transition, so opening a document flies its
+            // grid thumbnail into the page instead of hard-cutting.
+            let photoID = viewModel.currentPhoto?.id
             if documentURL.pathExtension.lowercased() == "pdf" {
-                PDFDocumentCanvas(url: documentURL) { newPosition in
+                PDFDocumentCanvas(url: documentURL, photoID: photoID) { newPosition in
                     pdfPagePosition = newPosition
                     pdfPagePositionURL = documentURL
                 }
             } else if isMarkdownDocument {
-                MarkdownPaperView(url: documentURL)
+                MarkdownPaperView(url: documentURL, photoID: photoID)
             } else {
-                DocumentCanvas(url: documentURL)
+                DocumentCanvas(url: documentURL, photoID: photoID)
             }
         } else {
             ZoomablePhotoView(
@@ -308,23 +312,6 @@ extension PhotoDetailView {
                 updateAvailableViewerWidth(width)
             }
         }
-        // A compact Viewer cannot reserve a second in-window column without
-        // making the photo too small. Reuse the existing native child panel
-        // as the responsive inspector presentation, keeping the same SwiftUI
-        // source of truth and detail controls available at every width.
-        .background {
-            PhotoInfoInspectorPanelHost(
-                isPresented: shouldPresentFloatingInspector,
-                configuration: .viewer,
-                // A native utility panel already provides its own title bar
-                // and close control. Keeping the drawer header there would
-                // duplicate the same hierarchy inside a compact window.
-                content: { photoInspectorContent(showsHeader: false) },
-                onDismiss: { viewModel.isInspectorOpen = false }
-            )
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
-        }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: viewModel.isInspectorOpen
@@ -340,4 +327,3 @@ extension PhotoDetailView {
         )
     }
 }
-

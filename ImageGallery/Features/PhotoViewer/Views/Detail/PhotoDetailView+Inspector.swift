@@ -6,18 +6,8 @@ extension PhotoDetailView {
     }
 
     func shouldUseInspectorDrawer(for width: CGFloat) -> Bool {
-        // Once a route has been selected, render from that stable decision.
-        // The synchronizer updates it on normal resize events; keeping the
-        // value here avoids a GeometryReader update bypassing the editing
-        // guard and moving a focused text field to another presentation.
-        if let isInspectorDrawerPresented {
-            return isInspectorDrawerPresented
-        }
-        return ViewerPresentationPolicy.shouldShowInspector(
-            availableWidth: width,
-            isRequested: shouldShowInspector,
-            isCurrentlyShown: nil
-        )
+        // Details are part of the viewer column, never a floating panel.
+        shouldShowInspector
     }
 
     func updateAvailableViewerWidth(_ width: CGFloat) {
@@ -52,10 +42,6 @@ extension PhotoDetailView {
         isInspectorDrawerPresented = shouldUseDrawer
     }
 
-    var shouldPresentFloatingInspector: Bool {
-        shouldShowInspector && !shouldUseInspectorDrawer(for: availableViewerWidth)
-    }
-
     /// The wide viewer keeps metadata in a restrained floating card rather
     /// than turning it into a second window column. It still reserves space
     /// in the HStack, so the photo and navigation controls never sit beneath
@@ -69,25 +55,14 @@ extension PhotoDetailView {
                 maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
                 maxHeight: .infinity
             )
-            .background {
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .fill(floatingInspectorSurfaceStyle)
+            .background(Surface.chrome)
+            .overlay(alignment: .leading) {
+                Rectangle()
+                    .fill(Surface.separator)
+                    .frame(width: 1)
+                    .accessibilityHidden(true)
             }
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .strokeBorder(
-                        .primary.opacity(floatingInspectorBorderOpacity),
-                        lineWidth: floatingInspectorBorderWidth
-                    )
-            }
-            .shadow(
-                color: Elevation.elevated.color,
-                radius: Elevation.elevated.radius,
-                x: Elevation.elevated.x,
-                y: Elevation.elevated.y
-            )
-            .padding(Spacing.md)
-            .frame(width: PhotoInfoInspectorMetrics.floatingDrawerWidth)
+            .frame(width: PhotoInfoInspectorMetrics.idealWidth)
             .frame(maxHeight: .infinity)
     }
 

@@ -49,7 +49,8 @@ struct FilterPanelView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .padding(PopoverMetrics.padding)
+        .padding(.horizontal, isSidebar ? Spacing.lg : PopoverMetrics.padding)
+        .padding(.vertical, isSidebar ? Spacing.md : PopoverMetrics.padding)
         .frame(minWidth: 250, maxWidth: isSidebar ? .infinity : 270, maxHeight: isSidebar ? .infinity : nil, alignment: .topLeading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.a11yFilterPanel)
@@ -81,7 +82,7 @@ struct FilterPanelView: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(Copy.activeFiltersTitle)
                 .font(Typography.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.xs) {
@@ -229,7 +230,7 @@ struct FilterPanelView: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title).font(Typography.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        Text(title).font(Typography.subheadline.weight(.semibold)).foregroundStyle(Surface.textSecondary)
     }
 
     private func photoShapeName(_ shape: PhotoShape) -> String {
