@@ -56,9 +56,11 @@ struct PhotosToolbarCluster<Content: View>: View {
 enum ToolbarIconStyle {
     /// Photos keeps every toolbar image on one native metric. Optical scale
     /// compensates only for differences in individual SF Symbol bounds.
-    static let symbolSize: CGFloat = 13
-    static let canvasSize: CGFloat = 15
-    static let clusterControlSize: CGFloat = 28
+    static let symbolSize: CGFloat = 14
+    static let canvasSize: CGFloat = 16
+    static let clusterControlSize: CGFloat = 32
+    /// Both toolbar zoom sliders share this track width.
+    static let zoomSliderWidth: CGFloat = 80
 
     enum OpticalScale {
         static let standard: CGFloat = 1

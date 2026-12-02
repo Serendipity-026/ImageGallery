@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 
 /// Value snapshot for the parts of a photo collection item that are actually
 /// rendered. `Photo` is a mutable SwiftData reference, so comparing the model
@@ -20,6 +21,8 @@ struct NativePhotoCellRenderedState: Equatable {
     let colorLabel: String?
     let cornerRadius: CGFloat
     let showFilename: Bool
+    let showKindBadges: Bool
+    let showImageKindBadges: Bool
     let isUnavailable: Bool
     /// Display preferences are part of the rendered contract. The grid may
     /// keep the same photos and thumbnail requests while macOS changes
@@ -36,6 +39,8 @@ struct NativePhotoCellRenderedState: Equatable {
         colorLabel = photo.colorLabel
         cornerRadius = configuration.cornerRadius
         showFilename = configuration.showFilename
+        showKindBadges = configuration.showKindBadges
+        showImageKindBadges = configuration.showImageKindBadges
         isUnavailable = configuration.isUnavailable
         prefersIncreasedContrast = increaseContrastOverride
         thumbnailRequestIdentity = ThumbnailRequestIdentity(
@@ -83,12 +88,13 @@ struct NativePhotoCellAccessibilityMetadata: Equatable {
         case .video: details = [String(localized: "mediaKindVideo", defaultValue: "视频")]
         case .audio: details = [String(localized: "mediaKindAudio", defaultValue: "音频")]
         case .document: details = [LibraryMediaKind.document.sidebarTitle]
+        case .webLink: details = [LibraryMediaKind.webLink.sidebarTitle]
         default: details = ["\(width) × \(height)"]
         }
         if isUnavailable {
             details.append(Copy.a11yPhotoUnavailable)
         }
-        if mediaKind == .video || mediaKind == .audio {
+        if mediaKind == .video || mediaKind == .audio || mediaKind == .webLink {
             details.append(String(localized: "mediaOpenExternalHint", defaultValue: "按下在默认应用中打开"))
         } else if mediaKind == .document {
             details.append(String(localized: "mediaOpenPreviewHint", defaultValue: "按下打开预览"))
@@ -238,5 +244,33 @@ final class NativePhotoStateOverlayView: NSView {
 /// swallowed by an `NSTextField` that has nothing to do with them.
 @MainActor
 final class NativePhotoCellLabel: NSTextField {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// Hover caption layer for the AppKit grid. It is display-only: the filename
+/// already exists on the item's accessibility label, so the caption is hidden
+/// from AX and never becomes a second click target.
+@MainActor
+final class NativePhotoHoverCaptionView: NSView {
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// A bottom-weighted scrim so the white filename stays legible over a bright
+/// photograph without putting a solid bar across the whole thumbnail.
+@MainActor
+final class NativePhotoHoverScrimView: NSView {
+    override func makeBackingLayer() -> CALayer {
+        let gradient = CAGradientLayer()
+        gradient.colors = [
+            NSColor.clear.cgColor,
+            NSColor.black.withAlphaComponent(0.62).cgColor,
+        ]
+        gradient.locations = [0.35, 1]
+        gradient.startPoint = CGPoint(x: 0.5, y: 1)
+        gradient.endPoint = CGPoint(x: 0.5, y: 0)
+        return gradient
+    }
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

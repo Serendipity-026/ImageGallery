@@ -33,6 +33,20 @@ enum WebImportMessageHandler {
     }
 
     static func outcome(for message: [String: Any]) -> Outcome {
+        if message["type"] as? String == "webpage" {
+            guard Set(message.keys).isSubset(of: ["type", "pageURL", "title", "coverURL"]),
+                  let raw = message["pageURL"] as? String, let page = URL(string: raw), RemoteImageHostPolicy.isAllowed(page),
+                  let title = message["title"] as? String, title.utf8.count <= 512 else { return rejection("unsupported-page-url") }
+            var items = [URLQueryItem(name: "pageURL", value: raw), URLQueryItem(name: "title", value: title)]
+            if let value = message["coverURL"] {
+                guard let rawCover = value as? String, let cover = URL(string: rawCover), RemoteImageHostPolicy.isAllowed(cover) else { return rejection("unsupported-image-url") }
+                items.append(URLQueryItem(name: "coverURL", value: rawCover))
+            }
+            var components = URLComponents()
+            components.scheme = "imagegallery"; components.host = "web-page-import"; components.queryItems = items
+            guard let destination = components.url else { return rejection("unroutable-request") }
+            return Outcome(payload: ["accepted": true, "destination": destination.absoluteString], destination: destination)
+        }
         guard Set(message.keys).isSubset(of: allowedKeys) else {
             return rejection("unknown-key")
         }

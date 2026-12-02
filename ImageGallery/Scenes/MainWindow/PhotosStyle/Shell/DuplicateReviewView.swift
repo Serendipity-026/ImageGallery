@@ -4,15 +4,13 @@ import SwiftUI
 struct DuplicateReviewView: View {
     @Bindable var model: ContentViewModel
 
-    @State private var keeperByHash: [String: UUID] = [:]
-    @State private var recommendationByHash: [String: DuplicateKeepRecommendation] = [:]
-    @State private var showingConfirmation = false
-    @State private var cleanupTask: Task<Void, Never>?
+    @Environment(WorkspaceToolbarState.self) private var workspaceToolbarState
 
     var body: some View {
         // The Grid view model owns the full-library derived snapshot. Reading
         // it here keeps local confirmation and selection state inexpensive
         // when SwiftUI refreshes this review surface.
+        @Bindable var workspaceToolbarState = workspaceToolbarState
         let groups = model.grid.duplicateGroups
         VStack(spacing: 0) {
             if groups.isEmpty {
@@ -49,20 +47,25 @@ struct DuplicateReviewView: View {
         .task(id: groupSignature(groups)) {
             prepareRecommendations(groups)
         }
-        .toolbar {
-            duplicateToolbar(groups)
-        }
         .confirmationDialog(
             Copy.duplicateCleanupConfirmTitle,
-            isPresented: $showingConfirmation
+            isPresented: $workspaceToolbarState.showingDuplicateConfirmation
         ) {
             Button(Copy.duplicateCleanupConfirmAction, role: .destructive) {
-                let request = keeperByHash
-                cleanupTask = Task { @MainActor in
-                    defer { cleanupTask = nil }
+                let request = workspaceToolbarState.duplicateKeepers
+                let token = UUID()
+                workspaceToolbarState.duplicateCleanupToken = token
+                workspaceToolbarState.duplicateCleanupTask = Task { @MainActor in
+                    defer {
+                        if workspaceToolbarState.duplicateCleanupToken == token {
+                            workspaceToolbarState.duplicateCleanupTask = nil
+                            workspaceToolbarState.duplicateCleanupToken = nil
+                        }
+                    }
                     guard await model.grid.cleanDuplicateGroups(keeping: request) != nil else { return }
-                    keeperByHash = [:]
-                    recommendationByHash = [:]
+                    guard workspaceToolbarState.duplicateCleanupToken == token else { return }
+                    workspaceToolbarState.duplicateKeepers = [:]
+                    workspaceToolbarState.duplicateRecommendations = [:]
                 }
             }
             .disabled(model.grid.duplicateCleanupInFlight)
@@ -70,46 +73,26 @@ struct DuplicateReviewView: View {
         } message: {
             Text(Copy.duplicateCleanupConfirmMessage(cleanableCount(groups)))
         }
-        .onDisappear { cleanupTask?.cancel() }
-    }
-
-    @ToolbarContentBuilder
-    private func duplicateToolbar(_ groups: [[Photo]]) -> some ToolbarContent {
-        if !groups.isEmpty {
-            ToolbarItem(id: "workspace.duplicates", placement: .primaryAction) {
-                let inFlight = model.grid.duplicateCleanupInFlight
-                HStack(spacing: Spacing.sm) {
-                    if inFlight {
-                        Button(Copy.cancel) {
-                            cleanupTask?.cancel()
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .accessibilityIdentifier("duplicateReviewCleanButton")
-                    } else {
-                        Button(String(localized: "duplicateKeepSelectedAction", defaultValue: "保留所选，移除其余…")) {
-                            showingConfirmation = true
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(keeperByHash.count != groups.count)
-                        .accessibilityIdentifier("duplicateReviewCleanButton")
-                    }
-                }
-            }
+        .onDisappear {
+            workspaceToolbarState.duplicateCleanupTask?.cancel()
+            workspaceToolbarState.duplicateCleanupTask = nil
+            workspaceToolbarState.duplicateCleanupToken = nil
+            workspaceToolbarState.duplicateKeepers = [:]
+            workspaceToolbarState.duplicateRecommendations = [:]
+            workspaceToolbarState.showingDuplicateConfirmation = false
         }
     }
 
     private func groupSection(_ group: [Photo], index: Int) -> some View {
         let hash = group.first?.fileHash ?? ""
-        let recommendation = recommendationByHash[hash]
+        let recommendation = workspaceToolbarState.duplicateRecommendations[hash]
         return VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text(Copy.duplicateGroupTitle(index + 1))
                     .font(Typography.headline)
                 Text(Copy.duplicateGroupPhotoCount(group.count))
                     .font(Typography.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                 Spacer()
                 if let recommendation {
                     Label(
@@ -117,7 +100,7 @@ struct DuplicateReviewView: View {
                         systemImage: "sparkles"
                     )
                     .font(Typography.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                 }
             }
 
@@ -128,9 +111,9 @@ struct DuplicateReviewView: View {
                             photo: photo,
                             metadata: model.grid.metadataByPhotoID[photo.id],
                             albumCount: model.grid.albumIDsByPhotoID[photo.id]?.count ?? 0,
-                            isKeeper: keeperByHash[hash] == photo.id,
+                            isKeeper: workspaceToolbarState.duplicateKeepers[hash] == photo.id,
                             isRecommended: recommendation?.photoID == photo.id,
-                            onChoose: { keeperByHash[hash] = photo.id }
+                            onChoose: { workspaceToolbarState.duplicateKeepers[hash] = photo.id }
                         )
                     }
                 }
@@ -168,11 +151,11 @@ struct DuplicateReviewView: View {
                     metadataByPhotoID: model.grid.metadataByPhotoID,
                     albumIDsByPhotoID: model.grid.albumIDsByPhotoID
                   ) else { continue }
-            keepers[hash] = keeperByHash[hash] ?? recommendation.photoID
+            keepers[hash] = workspaceToolbarState.duplicateKeepers[hash] ?? recommendation.photoID
             recommendations[hash] = recommendation
         }
-        keeperByHash = keepers
-        recommendationByHash = recommendations
+        workspaceToolbarState.duplicateKeepers = keepers
+        workspaceToolbarState.duplicateRecommendations = recommendations
     }
 }
 
@@ -213,7 +196,7 @@ private struct DuplicateCandidateCard: View {
                     Text(ByteCountFormatter.string(fromByteCount: photo.fileSize, countStyle: .file))
                 }
                 .font(Typography.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 HStack(spacing: Spacing.sm) {
                     if photo.rating > 0 {
                         Label("\(photo.rating)", systemImage: "star.fill")
@@ -229,13 +212,13 @@ private struct DuplicateCandidateCard: View {
                     }
                 }
                 .font(Typography.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 Label(
                     isKeeper ? Copy.duplicateKeepThisCopy : Copy.duplicateChooseAsKeeper,
                     systemImage: isKeeper ? "checkmark.circle.fill" : "circle"
                 )
                 .font(Typography.caption.weight(.medium))
-                .foregroundStyle(isKeeper ? Color.accentColor : Color.secondary)
+                .foregroundStyle(isKeeper ? Color.accentColor : Surface.textSecondary)
             }
             .padding(Spacing.md)
             .frame(width: 196, alignment: .leading)
@@ -245,7 +228,7 @@ private struct DuplicateCandidateCard: View {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                    .stroke(isKeeper ? Color.accentColor : Color.secondary.opacity(0.18), lineWidth: isKeeper ? 2 : 1)
+                    .stroke(isKeeper ? Color.accentColor : Surface.textSecondary.opacity(0.18), lineWidth: isKeeper ? 2 : 1)
             }
         }
         .buttonStyle(.plain)
@@ -281,7 +264,7 @@ private struct DuplicateCandidateCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
         } else {
             ZStack {
-                Color.secondary.opacity(0.08)
+                Surface.textSecondary.opacity(0.08)
                 Image(systemName: LibraryMediaKind.candidate(for: photo.fileURL) == .video ? "film" : (LibraryMediaKind.candidate(for: photo.fileURL) == .audio ? "waveform" : "photo"))
                     .font(Typography.title2)
                     .foregroundStyle(.tertiary)

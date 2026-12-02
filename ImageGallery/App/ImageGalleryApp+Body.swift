@@ -21,6 +21,16 @@ import SwiftData
 import AppKit
 
 extension ImageGalleryApp {
+    private func dismissWebPageConfirmation() {
+        guard pendingWebPage != nil else { return }
+        pendingWebPage = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard pendingWebPage == nil, !webPageImportInProgress, !queuedWebPages.isEmpty else { return }
+            pendingWebPage = queuedWebPages.removeFirst()
+        }
+    }
+
     private func scheduleNextWebConfirmation() {
         Task { @MainActor in
             // Allow the current native alert to dismiss before presenting another.
@@ -43,8 +53,29 @@ extension ImageGalleryApp {
                     guard let batch = notification.object as? WebImageImportBatch else { return }
                     webImportQueue.enqueue(batch)
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .pendingWebPageImport)) { notification in
+                    guard let request = notification.object as? WebPageImportRequest else { return }
+                    if pendingWebPage == nil && queuedWebPages.isEmpty && !webPageImportInProgress { pendingWebPage = request }
+                    else { queuedWebPages.append(request) }
+                }
+                .alert("保存网页", isPresented: Binding(get: { pendingWebPage != nil }, set: { if !$0 { dismissWebPageConfirmation() } })) {
+                    Button("保存") {
+                        webPageImportInProgress = true
+                        if let request = pendingWebPage { ExternalCommandBridge.post(.importWebPage(request)) }
+                        dismissWebPageConfirmation()
+                    }
+                    Button(Copy.cancel, role: .cancel) { dismissWebPageConfirmation() }
+                } message: {
+                    if let request = pendingWebPage {
+                        Text("保存“\(request.title.isEmpty ? (request.pageURL.host ?? "网页") : request.title)”及网页链接。确认后将尝试下载公开封面。")
+                    }
+                }
                 .onReceive(NotificationCenter.default.publisher(for: .webImageImportFinished)) { _ in
                     webImportQueue.importFinished()
+                    webPageImportInProgress = false
+                    if pendingWebPage == nil, !queuedWebPages.isEmpty {
+                        pendingWebPage = queuedWebPages.removeFirst()
+                    }
                 }
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
@@ -143,6 +174,10 @@ extension ImageGalleryApp {
         )
         .restorationBehavior(.disabled)
         .windowResizability(.contentMinSize)
+        // Settings is a two-column surface, not a document window: hide the
+        // title bar so only the sidebar and the content pane define the
+        // window chrome.
+        .windowStyle(.hiddenTitleBar)
         .commands {
             MainWindowReopenCommands()
             // Let SwiftUI/AppKit own the standard View > Show/Hide Sidebar

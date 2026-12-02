@@ -11,19 +11,26 @@
 import XCTest
 
 final class SearchTest: BaseUITestCase {
-    func test_searchField_existsInSidebar() throws {
-        let searchField = app.searchFields["sidebarPhotoSearch"]
+    func test_searchField_opensFromToolbar() throws {
+        let button = app.buttons["libraryToolbarSearchButton"]
+        XCTAssertTrue(button.waitForExistence(timeout: 3))
+        button.click()
+        let searchField = app.searchFields["libraryToolbarSearch"]
         XCTAssertTrue(searchField.waitForExistence(timeout: 3),
-                      "Sidebar should have search field")
+                      "Toolbar search should open a search panel")
+        let window = app.windows["ImageGallery.MainWindow"]
+        let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
+        XCTAssertEqual(searchField.frame.midX, (sidebar.frame.maxX + window.frame.maxX) / 2,
+                       accuracy: 20, "Search should be centered in the content area")
     }
 
     /// NP-003 / NP-104: Find hands first responder to the native search field;
     /// Escape clears the query first and leaves the field on the second press.
     func test_commandF_focusesToolbarSearchField() throws {
-        let searchField = app.searchFields["sidebarPhotoSearch"]
+        let searchField = app.searchFields["libraryToolbarSearch"]
         app.typeKey("f", modifierFlags: .command)
         XCTAssertTrue(searchField.waitForExistence(timeout: 3),
-                      "Command-F should focus the sidebar search field")
+                      "Command-F should open and focus the search panel")
         app.typeText("104")
         XCTAssertEqual(searchField.value as? String, "104",
                        "Command-F should focus the toolbar search field")
@@ -41,7 +48,10 @@ final class SearchTest: BaseUITestCase {
     /// NP-103: native text editing commands must win over photo commands while
     /// the toolbar search field owns first responder.
     func test_textEditingCommandsAreNotInterceptedByPhotoShortcuts() throws {
-        let searchField = app.searchFields["sidebarPhotoSearch"]
+        let button = app.buttons["libraryToolbarSearchButton"]
+        XCTAssertTrue(button.waitForExistence(timeout: 3))
+        button.click()
+        let searchField = app.searchFields["libraryToolbarSearch"]
         XCTAssertTrue(searchField.waitForExistence(timeout: 3))
         searchField.click()
         // Plain shortcut letters must remain text while the native field owns

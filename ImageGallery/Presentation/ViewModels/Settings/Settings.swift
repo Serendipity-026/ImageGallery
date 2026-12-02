@@ -178,6 +178,17 @@ final class UserSettings {
         didSet { defaults.set(showFilename, forKey: UserDefaultsKeys.showFilename) }
     }
 
+    /// 是否在缩略图右上角显示素材类型（图片/视频/音频/文档/网页）
+    var showKindBadges: Bool = true {
+        didSet { defaults.set(showKindBadges, forKey: UserDefaultsKeys.showKindBadges) }
+    }
+
+    /// 图片是否也显示「图片」角标。默认关闭：图片本身已足够明确，
+    /// 一屏十几张照片全挂上同一个标签只会增加噪音。
+    var showImageKindBadges: Bool = false {
+        didSet { defaults.set(showImageKindBadges, forKey: UserDefaultsKeys.showImageKindBadges) }
+    }
+
     /// Legacy preference retained only so existing UserDefaults values remain
     /// readable. Thumbnail decoding is always asynchronous to protect scroll
     /// performance, and the setting is no longer exposed in Settings.
@@ -366,6 +377,12 @@ final class UserSettings {
         }
         if defaults.object(forKey: UserDefaultsKeys.showFilename) != nil {
             self.showFilename = defaults.bool(forKey: UserDefaultsKeys.showFilename)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.showKindBadges) != nil {
+            self.showKindBadges = defaults.bool(forKey: UserDefaultsKeys.showKindBadges)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.showImageKindBadges) != nil {
+            self.showImageKindBadges = defaults.bool(forKey: UserDefaultsKeys.showImageKindBadges)
         }
         if defaults.object(forKey: UserDefaultsKeys.asyncThumbnailCache) != nil {
             self.asyncThumbnailCache = defaults.bool(forKey: UserDefaultsKeys.asyncThumbnailCache)

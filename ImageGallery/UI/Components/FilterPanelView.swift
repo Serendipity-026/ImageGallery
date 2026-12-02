@@ -62,18 +62,26 @@ struct FilterPanelView: View {
             Text(Copy.filter).font(Typography.headline)
             Spacer()
             if filterState.isActive {
-                Button(Copy.activeFiltersClear) { filterState.removeAll() }
-                    // Clearing is a reversible panel action, not a web link.
-                    // Use the same compact system control language as Done
-                    // and other reset affordances throughout the app.
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .help(Copy.activeFiltersClearAllTooltip)
-                    .accessibilityIdentifier("activeFiltersClearAll")
+                Button {
+                    filterState.removeAll()
+                } label: {
+                    Text(Copy.activeFiltersClear)
+                        .font(Typography.supportingText.weight(.medium))
+                        .foregroundStyle(Surface.textSecondary)
+                        .padding(.horizontal, Spacing.xxs)
+                        .frame(minHeight: 24)
+                        .contentShape(Rectangle())
+                }
+                // Clear is a tertiary, reversible action. Keeping it plain
+                // leaves Done as the only bordered control in the panel header.
+                .buttonStyle(.plain)
+                .help(Copy.activeFiltersClearAllTooltip)
+                .accessibilityIdentifier("activeFiltersClearAll")
             }
             Button(Copy.done, action: onClose)
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                .controlSize(.regular)
+                .tint(InkPalette.link)
         }
         .padding(.bottom, Spacing.xs)
     }
@@ -81,7 +89,7 @@ struct FilterPanelView: View {
     private var activeFiltersSection: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(Copy.activeFiltersTitle)
-                .font(Typography.caption.weight(.semibold))
+                .font(Typography.panelSectionTitle)
                 .foregroundStyle(Surface.textSecondary)
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -206,7 +214,10 @@ struct FilterPanelView: View {
                 } label: {
                     Text(Copy.ratingAny)
                         .font(Typography.caption)
-                        .foregroundStyle(filterState.minRating == 0 ? Color.accentColor : .secondary)
+                        // 强调色在浅色面板上只有 3.65:1，当正文不合格；选中态用墨色。
+                        .foregroundStyle(filterState.minRating == 0 ? Surface.textPrimary : .secondary)
+                        .frame(minHeight: 24)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help(Copy.filterShowAllRatings)
@@ -218,7 +229,10 @@ struct FilterPanelView: View {
                         filterState.minRating = filterState.minRating == rating ? 0 : rating
                     } label: {
                         Image(systemName: rating <= filterState.minRating ? IconNames.starFill : "star")
-                            .foregroundStyle(rating <= filterState.minRating ? .yellow : .secondary)
+                            // 已评星级与网格/列表统一为墨色实心星：黄星配浅画布只有 1.38:1。
+                            .foregroundStyle(rating <= filterState.minRating ? Surface.textPrimary : .secondary)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help(Copy.filterShowMinimumRating(rating))
@@ -230,7 +244,7 @@ struct FilterPanelView: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title).font(Typography.subheadline.weight(.semibold)).foregroundStyle(Surface.textSecondary)
+        Text(title).font(Typography.panelSectionTitle).foregroundStyle(Surface.textSecondary)
     }
 
     private func photoShapeName(_ shape: PhotoShape) -> String {

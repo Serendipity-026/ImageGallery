@@ -24,6 +24,8 @@ struct NativePhotoGridInteractionPolicyTests {
         let configuration = NativePhotoCollectionItem.Configuration(
             cornerRadius: 8,
             showFilename: false,
+            showKindBadges: true,
+            showImageKindBadges: false,
             thumbnailCacheQuality: .medium,
             thumbnailRefreshToken: 0,
             isUnavailable: false,
@@ -54,6 +56,8 @@ struct NativePhotoGridInteractionPolicyTests {
         let baseline = NativePhotoGridVisibleItemPresentation(
             cornerRadius: 8,
             showFilename: false,
+            showKindBadges: true,
+            showImageKindBadges: false,
             thumbnailCacheQuality: .medium,
             thumbnailRefreshRevision: 0,
             unavailablePhotoIDs: [],
@@ -62,6 +66,8 @@ struct NativePhotoGridInteractionPolicyTests {
         let unchanged = NativePhotoGridVisibleItemPresentation(
             cornerRadius: 8,
             showFilename: false,
+            showKindBadges: true,
+            showImageKindBadges: false,
             thumbnailCacheQuality: .medium,
             thumbnailRefreshRevision: 0,
             unavailablePhotoIDs: [],
@@ -70,6 +76,8 @@ struct NativePhotoGridInteractionPolicyTests {
         let refreshedPhoto = NativePhotoGridVisibleItemPresentation(
             cornerRadius: 8,
             showFilename: false,
+            showKindBadges: true,
+            showImageKindBadges: false,
             thumbnailCacheQuality: .medium,
             thumbnailRefreshRevision: 1,
             unavailablePhotoIDs: [],

@@ -27,7 +27,7 @@ struct AlbumManualOrderSheet: View {
                 .font(Typography.title3.weight(.semibold))
             Text(Copy.albumAdjustOrderHint)
                 .font(Typography.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
             List {
                 ForEach(orderedAlbums) { album in
                     Label(album.name, systemImage: album.icon)
@@ -92,7 +92,7 @@ struct AlbumFolderManagerSheet: View {
                 .font(Typography.title3.weight(.semibold))
             Text(Copy.albumFolderManageHint)
                 .font(Typography.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
 
             HStack(spacing: Spacing.sm) {
                 TextField(Copy.albumFolderName, text: $newFolderName)
@@ -114,7 +114,7 @@ struct AlbumFolderManagerSheet: View {
                         VStack(alignment: .leading, spacing: Spacing.sm) {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "folder.fill")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Surface.textSecondary)
                                 TextField(Copy.albumFolderName, text: $folder.name)
                                 Spacer()
                                 Button(role: .destructive) {

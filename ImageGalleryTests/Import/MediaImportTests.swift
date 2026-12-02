@@ -6,6 +6,27 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct MediaImportTests {
+    @Test func importsWebLocationAndRejectsUnsafeLink() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("网页标题.webloc")
+        let bad = root.appendingPathComponent("unsafe.webloc")
+        let cover = Data([1, 2, 3])
+        try PropertyListSerialization.data(fromPropertyList: ["URL": "https://example.com/article", "ImageGalleryCover": cover], format: .xml, options: 0).write(to: source)
+        try PropertyListSerialization.data(fromPropertyList: ["URL": "file:///tmp/private"], format: .xml, options: 0).write(to: bad)
+        let container = try ModelContainer(for: Schema(versionedSchema: ImageGalleryCurrentSchema.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let importer = ImageImporter(modelContext: container.mainContext, folder: nil, storage: PhotoStorage(rootDirectory: root.appendingPathComponent("library")))
+        let result = await importer.importURLs([source, bad])
+        #expect(result.inserted == 1)
+        #expect(result.failures.count == 1)
+        let item = try #require(try container.mainContext.fetch(FetchDescriptor<Photo>()).first)
+        #expect(item.filename == "网页标题.webloc")
+        #expect(item.fileURL != source)
+        #expect(LibraryMediaKind.candidate(for: item.fileURL) == .webLink)
+        #expect(try MediaFileValidator.webLinkURL(at: item.fileURL).absoluteString == "https://example.com/article")
+        #expect(MediaFileValidator.webLinkCoverData(at: item.fileURL) == cover)
+    }
     @Test func importsAudioAndRejectsInvalidFile() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

@@ -52,7 +52,7 @@ struct ImageImporter: @unchecked Sendable {
     ]).union(supportedRAWExtensions)
 
     nonisolated static let supportedMediaExtensions: Set<String> = ["mov", "mp4", "m4v", "mp3", "m4a", "wav", "aif", "aiff", "aac"]
-    nonisolated static let supportedFileExtensions = supportedImageExtensions.union(supportedMediaExtensions).union(["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "md", "markdown"])
+    nonisolated static let supportedFileExtensions = supportedImageExtensions.union(supportedMediaExtensions).union(["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "md", "markdown", "webloc"])
     let supportedExtensions = Self.supportedFileExtensions
 
     /// Injected storage keeps imports scoped to the owning library.

@@ -78,6 +78,7 @@ struct PhotoDetailView: View {
     @State var isInspectorDrawerPresented: Bool?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.accessibilityReduceTransparency) var reduceTransparency
+    @Environment(\.viewerZoomBridge) var viewerZoomBridge
 
     init(
         photos: [Photo],
@@ -187,6 +188,10 @@ struct PhotoDetailView: View {
                 isInspectorPresented = viewModel.isInspectorOpen
                 viewModel.setupSwipeMonitor(onPrevious: goPrev, onNext: goNext)
                 announceCurrentPhoto()
+                viewerZoomBridge?.applyScale = { newScale in
+                    viewModel.setZoomScale(CGFloat(newScale))
+                }
+                viewerZoomBridge?.scale = Double(viewModel.chromeZoomScale)
             }
             .onDisappear {
                 isInspectorPresented = false
@@ -194,6 +199,13 @@ struct PhotoDetailView: View {
                 viewModel.cancelBottomChromeTask()
                 viewModel.cancelZoomFeedbackTask()
                 viewModel.cancelViewerImageRequests()
+                viewerZoomBridge?.applyScale = nil
+                viewerZoomBridge?.scale = 1
+            }
+            // Wheel, pinch, keyboard and menu zoom all land in ZoomState;
+            // mirror them back so the toolbar slider never drifts.
+            .onChange(of: viewModel.zoomState) { _, _ in
+                viewerZoomBridge?.scale = Double(viewModel.chromeZoomScale)
             }
             .onChange(of: currentIndex) { _, newValue in
                 filmstripPreviewIndex = nil

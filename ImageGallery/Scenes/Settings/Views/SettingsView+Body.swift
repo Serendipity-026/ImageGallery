@@ -161,9 +161,9 @@ nonisolated enum SettingsLayoutMetrics {
     static let sidebarTopInset: CGFloat = 16
     static let navigationRowHeight: CGFloat = 34
     static let navigationRadius: CGFloat = 8
-    static let contentInset: CGFloat = 32
-    static let sectionSpacing: CGFloat = 32
-    static let rowSpacing: CGFloat = 16
+    static let contentInset: CGFloat = 28
+    static let sectionSpacing: CGFloat = 24
+    static let rowSpacing: CGFloat = 12
     static let rowMinimumHeight: CGFloat = 40
     /// Inset for the transient reset-confirmation toast, kept above the Form.
     static let resetFeedbackBottomPadding: CGFloat = 14

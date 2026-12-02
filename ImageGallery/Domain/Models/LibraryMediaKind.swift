@@ -32,6 +32,7 @@ nonisolated enum LibraryMediaKind: String, CaseIterable, Sendable {
 
     static func candidate(for url: URL) -> Self? {
         if url.isFileURL {
+            if url.pathExtension.lowercased() == "webloc" { return .webLink }
             if ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "md", "markdown"].contains(url.pathExtension.lowercased()) { return .document }
             guard !url.pathExtension.isEmpty,
                   let type = UTType(filenameExtension: url.pathExtension.lowercased()) else { return nil }

@@ -67,6 +67,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         let mainWindow = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 3))
         let librarySearch = app.searchFields["libraryToolbarSearch"]
+        let librarySearchButton = app.buttons["libraryToolbarSearchButton"]
         let libraryViewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
         let libraryFilter = app.buttons["line.3.horizontal.decrease.circle"]
         let librarySort = app.menuButtons["arrow.up.arrow.down"]
@@ -163,13 +164,15 @@ final class ImmersiveViewTest: BaseUITestCase {
         viewerBack.click()
         XCTAssertTrue(inspector.waitForNonExistence(timeout: 3),
                       "Leaving the viewer should also hide its in-window inspector")
-        XCTAssertTrue(librarySearch.waitForExistence(timeout: 3),
-                      "Returning from the viewer should restore the library toolbar")
+        XCTAssertTrue(librarySearchButton.waitForExistence(timeout: 3),
+                      "Returning from the viewer should restore the search button")
         XCTAssertTrue(app.descendants(matching: .any)["sidebar-allPhotos"].waitForExistence(timeout: 3),
                       "Returning from the viewer should restore the prior Library sidebar state")
         XCTAssertTrue(libraryViewMode.waitForExistence(timeout: 3),
                       "Returning from the viewer should restore view-mode controls")
         assertLibraryToolbarSemantics()
+        librarySearchButton.click()
+        XCTAssertTrue(librarySearch.waitForExistence(timeout: 3))
         librarySearch.click()
         librarySearch.typeText("NP9021")
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 3),

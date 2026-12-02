@@ -20,6 +20,8 @@ extension PhotosMainContentView {
                     spacing: model.settings.thumbnailSpacing,
                     cornerRadius: model.settings.thumbnailCornerRadius,
                     showFilename: model.settings.showFilename,
+                    showKindBadges: model.settings.showKindBadges,
+                    showImageKindBadges: model.settings.showImageKindBadges,
                     thumbnailCacheQuality: ThumbnailCacheQuality(rawValue: model.settings.thumbnailCacheQuality) ?? .defaultValue,
                     thumbnailRefreshTokens: model.grid.thumbnailRefreshTokens,
                     thumbnailRefreshRevision: model.grid.thumbnailRefreshRevision,

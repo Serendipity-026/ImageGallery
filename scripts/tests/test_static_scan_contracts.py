@@ -787,26 +787,40 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         self.assertNotIn("Text(Copy.toolbarSelectionRequired)", controls)
 
     def test_overview_toolbars_use_the_native_cluster_language(self) -> None:
-        albums = (self.photos_style / "Shell" / "AlbumOverview" /
-                  "AlbumOverviewView.swift")
-        for path in (albums, self.photos_style / "Shell" / "TagOverviewView.swift"):
-            source = path.read_text(encoding="utf-8")
-            label = str(path)
-            self.assertIn("PhotosToolbarGroupItem", source, label)
-            self.assertIn("PhotosToolbarCluster", source, label)
-            self.assertIn("photosToolbarButtonControl()", source, label)
-            # Page-local control styling breaks the shared toolbar grammar.
-            self.assertNotIn(".borderedProminent", source, label)
-            self.assertNotIn(".menuStyle(.borderedButton)", source, label)
+        """Album and Tag actions ride the window toolbar, not page-local chrome.
 
-        album = albums.read_text(encoding="utf-8")
-        # A text picker in the toolbar competes with the search field and
-        # reflows as soon as the localized label grows. The folder manager
-        # sheet keeps its own in-sheet picker, so only the toolbar helpers are
-        # asserted here.
+        On 2026-12-01 the overview pages stopped mounting their own toolbars:
+        the window routes one shared cluster per destination into its
+        customizable toolbar, so the cluster grammar lives in the toolbar
+        extension while the overview views only render content.
+        """
+        window = self.window_toolbar_source()
+        names = ("tagOverviewToolbar", "albumOverviewToolbar",
+                 "duplicateReviewToolbar")
+        starts = sorted((window.index(f"private var {name}"), name)
+                        for name in names)
+        sections = {}
+        for index, (position, name) in enumerate(starts):
+            end = starts[index + 1][0] if index + 1 < len(starts) else len(window)
+            sections[name] = window[position:end]
+
+        for name in ("tagOverviewToolbar", "albumOverviewToolbar"):
+            source = sections[name]
+            self.assertIn("PhotosToolbarGroupItem", source, name)
+            self.assertIn("PhotosToolbarCluster", source, name)
+            self.assertIn("photosToolbarButtonControl()", source, name)
+            # Page-local control styling breaks the shared toolbar grammar.
+            self.assertNotIn(".borderedProminent", source, name)
+            self.assertNotIn(".menuStyle(.borderedButton)", source, name)
+
+        album_path = (self.photos_style / "Shell" / "AlbumOverview" /
+                      "AlbumOverviewView.swift")
+        album = album_path.read_text(encoding="utf-8")
+        # The view keeps no page-local toolbar, sort picker, or reflow helper.
         for retired in ("sortPicker", "headerActions", "compactHeaderActions"):
             self.assertNotIn(f"private var {retired}", album, retired)
         self.assertNotIn("ViewThatFits", album)
+        self.assertNotIn("private var overviewToolbar", album)
 
 
 class SchemaSnapshotContractTests(unittest.TestCase):

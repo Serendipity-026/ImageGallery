@@ -9,7 +9,16 @@ extension NativePhotoCollectionItem {
         let url = photo.fileURL
         let maxPixelSize = ThumbnailRenderConfiguration.cachePixelSize(quality: configuration.thumbnailCacheQuality)
 
-        if let kind = LibraryMediaKind.candidate(for: url), kind == .video || kind == .audio || kind == .document {
+        if let kind = LibraryMediaKind.candidate(for: url), kind != .image {
+            if kind == .webLink,
+               let cover = MediaFileValidator.webLinkCoverData(at: url),
+               let image = NSImage(data: cover) {
+                thumbnailView.image = image
+                isShowingPlaceholder = false
+                layoutPhotoContent()
+                imageTask = nil
+                return
+            }
             // Reused cells restore an already-rendered video or document
             // thumbnail synchronously, exactly like photographs, so scrolling
             // a mixed library does not flash the generic symbol.
@@ -20,7 +29,8 @@ extension NativePhotoCollectionItem {
                 imageTask = nil
                 return
             }
-            thumbnailView.image = NSImage(systemSymbolName: kind == .video ? "film" : (kind == .audio ? "waveform" : "doc.text"), accessibilityDescription: nil)
+            let symbol = kind == .video ? "film" : (kind == .audio ? "waveform" : (kind == .webLink ? "globe" : "doc.text"))
+            thumbnailView.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             isShowingPlaceholder = true
             layoutPhotoContent()
             switch kind {
@@ -86,6 +96,7 @@ extension NativePhotoCollectionItem {
         guard isHovered != hovered else { return }
         isHovered = hovered
         updateSelectionAppearance()
+        updateHoverPresentation(animated: true)
         hoverWarmupTask?.cancel()
         guard hovered, let url = photo?.fileURL,
               LibraryMediaKind.candidate(for: url) == .image else { return }

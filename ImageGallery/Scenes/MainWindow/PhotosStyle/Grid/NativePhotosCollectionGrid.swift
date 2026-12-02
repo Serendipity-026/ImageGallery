@@ -12,6 +12,8 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
     let spacing: Double
     let cornerRadius: Double
     let showFilename: Bool
+    let showKindBadges: Bool
+    let showImageKindBadges: Bool
     let thumbnailCacheQuality: ThumbnailCacheQuality
     let thumbnailRefreshTokens: [UUID: UInt]
     let thumbnailRefreshRevision: UInt
@@ -251,6 +253,8 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                             spacing: CGFloat(view.spacing),
                             cornerRadius: CGFloat(view.cornerRadius),
                             showFilename: view.showFilename,
+                            showKindBadges: view.showKindBadges,
+                            showImageKindBadges: view.showImageKindBadges,
                             thumbnailCacheQuality: view.thumbnailCacheQuality,
                             thumbnailRefreshTokens: view.thumbnailRefreshTokens,
                             thumbnailRefreshRevision: view.thumbnailRefreshRevision,
@@ -276,6 +280,8 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                 spacing: CGFloat(view.spacing),
                 cornerRadius: CGFloat(view.cornerRadius),
                 showFilename: view.showFilename,
+                showKindBadges: view.showKindBadges,
+                showImageKindBadges: view.showImageKindBadges,
                 thumbnailCacheQuality: view.thumbnailCacheQuality,
                 thumbnailRefreshTokens: view.thumbnailRefreshTokens,
                 thumbnailRefreshRevision: view.thumbnailRefreshRevision,
@@ -373,6 +379,8 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             NativePhotoCollectionItem.Configuration(
                 cornerRadius: presentation.cornerRadius,
                 showFilename: presentation.showFilename,
+                showKindBadges: presentation.showKindBadges,
+                showImageKindBadges: presentation.showImageKindBadges,
                 thumbnailCacheQuality: presentation.thumbnailCacheQuality,
                 thumbnailRefreshToken: presentation.thumbnailRefreshTokens[photo.id, default: 0],
                 isUnavailable: presentation.unavailablePhotoIDs.contains(photo.id),

@@ -6,17 +6,6 @@
 import SwiftUI
 
 extension PhotosMainWindowView {
-    var feedbackOverlay: some View {
-        VStack(spacing: 0) {
-            statusFeedback
-            Spacer(minLength: 0)
-            importSessionFeedback
-            exportFeedback
-        }
-        .padding(.horizontal, Spacing.xl)
-        .padding(.vertical, Spacing.lg)
-    }
-
     @ViewBuilder
     var statusFeedback: some View {
         VStack(spacing: Spacing.sm) {
@@ -100,11 +89,14 @@ extension PhotosMainWindowView {
         let state = model.importVM.sessionState
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("导入消息").font(Typography.headline)
+                Text("消息").font(Typography.headline)
                 Spacer()
                 Button("全部清除") { state.reports.removeAll(); state.unreadReportIDs.removeAll() }
                     .disabled(state.reports.isEmpty)
             }
+            statusFeedback
+            importSessionFeedback
+            exportFeedback
             if state.reports.isEmpty {
                 Text("暂无消息").foregroundStyle(Surface.textSecondary).frame(maxWidth: .infinity, minHeight: 70)
             } else {

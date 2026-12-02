@@ -31,6 +31,59 @@ final class TagTest: BaseUITestCase {
                       "Sidebar should expose the tags section")
     }
 
+    func test_tagOverviewToolbarSearchAndNavigation() throws {
+        let section = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "标签")).firstMatch
+        XCTAssertTrue(section.waitForExistence(timeout: 5))
+        let allTags = app.descendants(matching: .any)["sidebar-allTags"]
+        if !allTags.exists { section.click() }
+        XCTAssertTrue(allTags.waitForExistence(timeout: 3))
+        allTags.click()
+        XCTAssertTrue(app.descendants(matching: .any)["tagOverviewEmpty"].waitForExistence(timeout: 5))
+        let container = app.descendants(matching: .any)["tagOverview"]
+        XCTAssertTrue(container.waitForExistence(timeout: 3))
+        let emptyBounds = app.descendants(matching: .any).matching(identifier: "tagOverviewEmpty")
+            .allElementsBoundByIndex.map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        XCTAssertEqual(emptyBounds.midY, container.frame.midY, accuracy: 50,
+                       "The tag empty state should be centered in the content area")
+        XCTAssertTrue(app.buttons["tagOverviewCreate"].waitForExistence(timeout: 3))
+        app.buttons["tagOverviewCreate"].click()
+        let name = app.textFields["标签名称"]
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.typeText("SampleTag")
+        name.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "SampleTag")
+        ).firstMatch.waitForExistence(timeout: 5))
+        allTags.click()
+        XCTAssertTrue(app.buttons["tagOverviewCreate"].waitForExistence(timeout: 3))
+        let tagCard = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "tagCard-")).firstMatch
+        XCTAssertTrue(tagCard.waitForExistence(timeout: 3))
+        let tagOverview = app.descendants(matching: .any)["tagOverview"]
+        XCTAssertLessThan(tagCard.frame.minY - tagOverview.frame.minY, 120,
+                          "Existing tags should start near the top, not float in the center")
+        XCTAssertFalse(app.buttons["tagOverviewSearchButton"].exists)
+        let searchButton = app.buttons["libraryToolbarSearchButton"]
+        XCTAssertTrue(searchButton.waitForExistence(timeout: 3))
+        searchButton.click()
+        let search = app.searchFields["libraryToolbarSearch"]
+        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        search.click()
+        search.typeText("unmatched")
+        XCTAssertEqual(search.value as? String, "unmatched")
+        XCTAssertTrue(app.descendants(matching: .any)["tagOverviewEmpty"].waitForExistence(timeout: 3),
+                      "A nonmatching query should filter the tag overview")
+
+        app.descendants(matching: .any)["sidebar-allPhotos"].click()
+        XCTAssertTrue(app.descendants(matching: .any)["libraryToolbarViewMode"].waitForExistence(timeout: 3))
+        allTags.click()
+        XCTAssertTrue(searchButton.waitForExistence(timeout: 3))
+        searchButton.click()
+        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        XCTAssertEqual(search.value as? String, "unmatched", "The search query should remain shared across pages")
+    }
+
     func test_newTagFileMenu_opensCreateAlert() throws {
         let fileMenu = app.menuBars.menuBarItems["文件"]
         XCTAssertTrue(fileMenu.waitForExistence(timeout: 3))

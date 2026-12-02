@@ -3,6 +3,24 @@ import Testing
 @testable import ImageGallery
 
 struct MediaFileValidatorTests {
+    @Test func validatesWebLocationFilesWithoutLoadingThePage() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("link.webloc")
+        func write(_ value: String) throws {
+            let data = try PropertyListSerialization.data(fromPropertyList: ["URL": value], format: .xml, options: 0)
+            try data.write(to: file)
+        }
+        try write("https://example.com/page?x=1#section")
+        #expect(try await MediaFileValidator.validate(at: file).kind == .webLink)
+        for invalid in ["file:///tmp/private", "javascript:alert(1)", "https://user:secret@example.com/"] {
+            try write(invalid)
+            await #expect(throws: (any Error).self) { try await MediaFileValidator.validate(at: file) }
+        }
+        try Data(repeating: 65, count: 65_537).write(to: file)
+        await #expect(throws: (any Error).self) { try await MediaFileValidator.validate(at: file) }
+    }
     @Test func acceptsMarkdownAndRejectsDisguisedOfficeFiles() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

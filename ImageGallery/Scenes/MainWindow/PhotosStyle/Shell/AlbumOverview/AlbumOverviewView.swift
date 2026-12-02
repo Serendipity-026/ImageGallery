@@ -16,15 +16,12 @@ struct AlbumOverviewView: View {
     let photosByID: [UUID: Photo]
     let photoIDsByAlbumID: [UUID: Set<UUID>]
     @Bindable var settings: UserSettings
+    let searchText: String
     let onOpenAlbum: (UUID) -> Void
     let onCreateAlbum: () -> Void
     let onRenameAlbum: (Folder) -> Void
     @Environment(\.modelContext) private var modelContext
-    @State private var isManualOrderEditorPresented = false
-    @State private var isFolderManagerPresented = false
-    @State private var searchText = ""
-    @State private var isSearchFocused = false
-    @State private var isSearchExpanded = false
+    @Environment(WorkspaceToolbarState.self) private var workspaceToolbarState
 
     private var sortMode: AlbumSortMode {
         AlbumSortMode(rawValue: settings.albumSortMode) ?? .manual
@@ -51,6 +48,8 @@ struct AlbumOverviewView: View {
     }
 
     var body: some View {
+        @Bindable var workspaceToolbarState = workspaceToolbarState
+        GeometryReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: CollectionOverviewLayout.sectionSpacing) {
                 if matchingAlbums.isEmpty {
@@ -80,18 +79,18 @@ struct AlbumOverviewView: View {
                 }
             }
             .padding(CollectionOverviewLayout.contentInset)
+            .frame(maxWidth: .infinity, minHeight: matchingAlbums.isEmpty ? proxy.size.height : 0,
+                   alignment: matchingAlbums.isEmpty ? .center : .topLeading)
+        }
         }
         .accessibilityIdentifier("albumOverview")
-        .toolbar {
-            overviewToolbar
-        }
-        .sheet(isPresented: $isManualOrderEditorPresented) {
+        .sheet(isPresented: $workspaceToolbarState.isManualOrderEditorPresented) {
             AlbumManualOrderSheet(
                 albums: orderedAlbums,
                 onSave: saveManualOrder
             )
         }
-        .sheet(isPresented: $isFolderManagerPresented) {
+        .sheet(isPresented: $workspaceToolbarState.isFolderManagerPresented) {
             AlbumFolderManagerSheet(
                 initialState: folderState,
                 albums: albums,
@@ -179,7 +178,7 @@ struct AlbumOverviewView: View {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                     Text(album.name)
                         .font(Typography.body.weight(.medium))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Surface.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .layoutPriority(1)
@@ -187,7 +186,7 @@ struct AlbumOverviewView: View {
                     Text(photoIDsByAlbumID[album.id]?.count ?? 0, format: .number)
                         .font(Typography.caption)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Surface.textSecondary)
                         .fixedSize()
                 }
                     .frame(
@@ -290,98 +289,4 @@ struct AlbumOverviewView: View {
         settings.albumFolderStateData = state.encodedData()
     }
 
-    /// Keep collection actions together and place search at the trailing edge.
-    @ToolbarContentBuilder
-    private var overviewToolbar: some ToolbarContent {
-        let prompt = Copy.albumOverviewSearch
-        PhotosToolbarGroupItem(id: "workspace.albumActions") {
-            PhotosToolbarCluster {
-                sortMenu
-                createAlbumButton
-                managementMenu
-            }
-        }
-        PhotosToolbarGroupItem(id: "workspace.albumSearch") {
-            ExpandableToolbarSearch(
-                text: $searchText,
-                isFocused: $isSearchFocused,
-                isExpanded: $isSearchExpanded,
-                onSubmit: {},
-                prompt: prompt,
-                identifier: "albumOverviewSearch",
-                accessibilityLabel: prompt,
-                accessibilityHelp: prompt
-            )
-        }
-    }
-
-    private var sortMenu: some View {
-        Menu {
-            ForEach(AlbumSortMode.allCases) { mode in
-                Button {
-                    settings.albumSortMode = mode.rawValue
-                } label: {
-                    if sortMode == mode {
-                        Label(mode.title, systemImage: "checkmark")
-                    } else {
-                        Text(mode.title)
-                    }
-                }
-            }
-        } label: {
-            Label(Copy.sort, systemImage: "arrow.up.arrow.down")
-                .photosToolbarSymbol()
-        }
-        .photosToolbarMenuControl()
-        .photosToolbarClusterControl()
-        .help(Copy.sort)
-        .accessibilityLabel(Copy.sort)
-        .accessibilityValue(sortMode.title)
-        .accessibilityIdentifier("albumOverviewSort")
-    }
-
-    private var createAlbumButton: some View {
-        Button(action: onCreateAlbum) {
-            Label(Copy.newAlbum, systemImage: "plus")
-                .photosToolbarSymbol()
-        }
-        .photosToolbarButtonControl()
-        .photosToolbarClusterControl()
-        .help(Copy.newAlbum)
-        .accessibilityLabel(Copy.newAlbum)
-        .accessibilityIdentifier("albumOverviewCreate")
-    }
-
-    private var managementMenu: some View {
-        Menu {
-            managementMenuItems
-        } label: {
-            Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
-                .photosToolbarSymbol()
-        }
-        .photosToolbarMenuControl()
-        .photosToolbarClusterControl()
-        .help(Copy.toolbarMoreLabel)
-        .accessibilityLabel(Copy.toolbarMoreLabel)
-        .accessibilityIdentifier("albumOverviewMoreActions")
-    }
-
-    @ViewBuilder
-    private var managementMenuItems: some View {
-        if sortMode == .manual, orderedAlbums.count > 1 {
-            Button {
-                isManualOrderEditorPresented = true
-            } label: {
-                Label(Copy.albumAdjustOrder, systemImage: "arrow.up.arrow.down")
-            }
-            .accessibilityIdentifier("albumOverviewAdjustOrder")
-        }
-
-        Button {
-            isFolderManagerPresented = true
-        } label: {
-            Label(Copy.albumFolderManage, systemImage: "folder.badge.gearshape")
-        }
-        .accessibilityIdentifier("albumOverviewManageFolders")
-    }
 }

@@ -89,7 +89,7 @@ struct UserSettingsTests {
         #expect(settings.showSidebar == false, "showSidebar 应读 UserDefaults")
         #expect(settings.showDetail == true, "showDetail 应读 UserDefaults")
         #expect(settings.accentColorID == AccentColor.purple.rawValue, "accentColorID 应读 UserDefaults")
-        #expect(settings.thumbnailSize == 142.0, "历史 thumbnailSize 应迁移到最近的支持档位")
+        #expect(settings.thumbnailSize == 150.0, "有效的连续缩略图尺寸应保留")
         #expect(settings.scrollAnchorPhotoID == "uuid-12345", "scrollAnchorPhotoID 应读 UserDefaults")
     }
 

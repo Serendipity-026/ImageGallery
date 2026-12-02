@@ -30,6 +30,8 @@ struct LibraryMediaKindTests {
     }
 
     @Test func onlyClassifiesHttpAndHttpsAsWebLinks() {
+        #expect(LibraryMediaKind.candidate(for: URL(fileURLWithPath: "/tmp/page.WEBLOC")) == .webLink)
+        #expect(!LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/page.webloc")))
         #expect(LibraryMediaKind.candidate(for: URL(string: "https://example.com/picture.jpg")!) == .webLink)
         #expect(LibraryMediaKind.candidate(for: URL(string: "http://example.com/")!) == .webLink)
         #expect(LibraryMediaKind.candidate(for: URL(string: "mailto:hello@example.com")!) == nil)

@@ -60,6 +60,8 @@ nonisolated enum UserDefaultsKeys {
     static let thumbnailSpacing     = "thumbnailSpacing"
     static let thumbnailCornerRadius = "thumbnailCornerRadius"
     static let showFilename          = "showFilename"
+    static let showKindBadges        = "showKindBadges"
+    static let showImageKindBadges   = "showImageKindBadges"
     static let asyncThumbnailCache   = "asyncThumbnailCache"
     static let thumbnailCacheQuality = "thumbnailCacheQuality"
 

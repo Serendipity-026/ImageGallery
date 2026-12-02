@@ -32,9 +32,21 @@ struct ThumbnailSizingPolicyTests {
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(50)) == 110)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(70)) == 110)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(100)) == 110)
-        #expect(ThumbnailSizingPolicy.clamp(CGFloat(180)) == 175)
+        #expect(ThumbnailSizingPolicy.clamp(CGFloat(180)) == 180)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(240)) == 240)
         #expect(ThumbnailSizingPolicy.clamp(CGFloat(500)) == 240)
+    }
+
+    @Test func sliderSnapsOnlyNearPresets() {
+        #expect(ThumbnailSizingPolicy.snapped(173) == 175)
+        #expect(ThumbnailSizingPolicy.snapped(179) == 175)
+        #expect(ThumbnailSizingPolicy.snapped(180) == 180)
+        #expect(ThumbnailSizingPolicy.snapped(140) == 142)
+        #expect(ThumbnailSizingPolicy.snapped(10) == 110)
+        #expect(ThumbnailSizingPolicy.snapped(500) == 240)
+        #expect(ThumbnailSizingPolicy.snapped(.nan) == 175)
+        #expect(ThumbnailDensity.larger(than: 230) == .extraLarge)
+        #expect(ThumbnailDensity.smaller(than: 120) == .extraSmall)
     }
 
     @Test func clampNormalizesNonFiniteValuesToDefault() {

@@ -15,6 +15,7 @@ extension Notification.Name {
         "com.iridescent.ImageGallery.pendingWebImageImport"
     )
     static let webImageImportFinished = Notification.Name("com.iridescent.ImageGallery.webImageImportFinished")
+    static let pendingWebPageImport = Notification.Name("com.iridescent.ImageGallery.pendingWebPageImport")
 }
 
 /// Serializes confirmation and the subsequent import as one operation.
@@ -119,11 +120,30 @@ extension AppDelegate {
             PendingPhotoOpenRequestStore.save(.photoID(id))
             ExternalCommandBridge.post(.selectPhoto(id))
             Logger.app.info("imagegallery://open?photoId=\(photoId, privacy: .public) — pending")
+        } else if let request = webPageImportRequest(from: url) {
+            NotificationCenter.default.post(name: .pendingWebPageImport, object: request)
         } else if let request = webImageImportRequest(from: url) {
             // Any local process can open this URL scheme. Never start a
             // download or write to the library without explicit confirmation.
             PendingWebImportCoordinator.shared.enqueue(request)
         }
+    }
+
+    static func webPageImportRequest(from url: URL) -> WebPageImportRequest? {
+        guard url.scheme == "imagegallery", url.host == "web-page-import",
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.path.isEmpty, components.fragment == nil,
+              let items = components.queryItems else { return nil }
+        var values: [String: String] = [:]
+        for item in items {
+            guard ["pageURL", "title", "coverURL"].contains(item.name), values[item.name] == nil,
+                  let value = item.value, value.utf8.count <= 2_048 else { return nil }
+            values[item.name] = value
+        }
+        guard let raw = values["pageURL"], let page = URL(string: raw), let title = values["title"] else { return nil }
+        let cover = values["coverURL"].flatMap(URL.init(string:))
+        guard values["coverURL"] == nil || cover != nil else { return nil }
+        return WebPageImportRequest(pageURL: page, title: title, coverURL: cover)
     }
 
     static func webImageImportRequest(from url: URL) -> WebImageImportRequest? {

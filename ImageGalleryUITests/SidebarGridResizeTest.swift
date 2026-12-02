@@ -157,14 +157,17 @@ final class SidebarGridResizeTest: BaseUITestCase {
         XCTAssertTrue(photo.waitForExistence(timeout: 5))
         photo.click()
 
-        let search = app.descendants(matching: .any)["sidebarPhotoSearch"]
-        if !search.waitForExistence(timeout: 1) {
+        let searchButton = app.buttons["libraryToolbarSearchButton"]
+        if !searchButton.waitForExistence(timeout: 1) {
             let zoom = window.buttons[XCUIIdentifierZoomWindow]
             if zoom.exists { zoom.click() }
         }
-        XCTAssertTrue(search.waitForExistence(timeout: 3),
+        XCTAssertTrue(searchButton.waitForExistence(timeout: 3),
                       "Search must be visible in the wide library toolbar state")
-        XCTAssertGreaterThanOrEqual(search.frame.width, 128)
+        searchButton.click()
+        let search = app.searchFields["libraryToolbarSearch"]
+        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
 
         shrinkToMinimum(window)
         // The library toolbar carries no dedicated More menu: low-frequency
@@ -185,11 +188,8 @@ final class SidebarGridResizeTest: BaseUITestCase {
             )
             app.typeKey(.escape, modifierFlags: [])
         }
-        XCTAssertTrue(search.exists, "Search must remain present at the minimum supported width")
-        XCTAssertGreaterThanOrEqual(search.frame.width, 140)
-        XCTAssertLessThanOrEqual(search.frame.width, 260)
-        XCTAssertFalse(search.frame.intersects(firstPhotoCell().frame),
-                       "Toolbar content must not cover the photo grid")
+        XCTAssertTrue(searchButton.exists || nativeOverflow.exists,
+                      "Search must remain available in the toolbar or its overflow")
     }
 
     private func shrinkToMinimum(_ window: XCUIElement) {
@@ -218,20 +218,6 @@ final class SidebarGridResizeTest: BaseUITestCase {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
             object: element
-        )
-        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
-    }
-
-    private func waitForButtonX(_ element: XCUIElement, near x: CGFloat, tolerance: CGFloat) -> Bool {
-        let expectation = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in abs(element.frame.midX - x) <= tolerance }, object: element
-        )
-        return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
-    }
-
-    private func waitForTitleX(_ element: XCUIElement, near x: CGFloat, tolerance: CGFloat) -> Bool {
-        let expectation = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in abs(element.frame.minX - x) <= tolerance }, object: element
         )
         return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
     }

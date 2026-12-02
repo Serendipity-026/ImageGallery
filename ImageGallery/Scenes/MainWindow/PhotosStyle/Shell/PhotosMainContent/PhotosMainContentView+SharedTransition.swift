@@ -10,6 +10,7 @@ extension PhotosMainContentView {
     /// 已经处于"让位"状态（`viewerOpacity == 0`），屏幕上直接就是
     /// 那张正在飞的图，不会先闪一帧画好的大图。
     func openPhoto(_ photo: Photo) {
+        prewarmDocument(for: photo)
         if let kind = LibraryMediaKind.candidate(for: photo.fileURL),
            kind != .image, kind != .document {
             onPhotoDoubleTap(photo)
@@ -47,6 +48,16 @@ extension PhotosMainContentView {
         return LibraryMediaKind.candidate(for: photo.fileURL) == .document
     }
 
+    /// Markdown 的纸面是打开后才解析、排版的。解析如果等到查看器挂载
+    /// 才开始，飞行的这一两秒里页面还是空白，落位时会先看到加载态。
+    /// 打开前就把解析排上队，落地时通常已经有内容可画。
+    func prewarmDocument(for photo: Photo) {
+        guard LibraryMediaKind.candidate(for: photo.fileURL) == .document else { return }
+        let ext = photo.fileURL.pathExtension.lowercased()
+        guard ext == "md" || ext == "markdown" else { return }
+        Task { _ = await MarkdownDocumentStore.shared.document(for: photo.fileURL) }
+    }
+
     /// 两端都拿到才飞行：起点来自网格（可见 cell 的屏幕矩形 + 当前位图），
     /// 终点来自查看器首帧后量出的 Image 矩形。任一端缺失（照片不在可见范围、
     /// 查看器长期没布局出来）就保持原有的一帧切换，绝不留下孤儿图层。
@@ -64,6 +75,7 @@ extension PhotosMainContentView {
             resetTransitionAnimation()
             return
         }
+        if let media = model.grid.immersivePhoto { prewarmDocument(for: media) }
         guard let photoID = model.grid.immersivePhotoID else { return }
         isExitPrepared = false
 

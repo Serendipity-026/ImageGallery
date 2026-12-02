@@ -132,6 +132,11 @@ nonisolated enum WebImageDownloadService {
     static func removeTemporaryFiles(in urls: [URL]) {
         for url in urls where isTemporaryWebImportFile(url) {
             try? FileManager.default.removeItem(at: url)
+            let parent = url.deletingLastPathComponent()
+            if parent.deletingLastPathComponent().standardizedFileURL == temporaryDirectory().standardizedFileURL,
+               UUID(uuidString: parent.lastPathComponent) != nil {
+                try? FileManager.default.removeItem(at: parent)
+            }
         }
     }
 
@@ -179,7 +184,7 @@ nonisolated enum WebImageDownloadService {
 
     /// Downloads live in the app's own Caches container, not the shared system
     /// temporary directory, and the directory is created with 0700.
-    private static func prepareTemporaryDirectory() throws -> URL {
+    static func prepareTemporaryDirectory() throws -> URL {
         let fileManager = FileManager.default
         let directory = temporaryDirectory()
         if (try? fileManager.destinationOfSymbolicLink(atPath: directory.path)) != nil {

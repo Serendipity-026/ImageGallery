@@ -9,6 +9,8 @@ struct NativePhotoGridPresentation {
     var spacing: CGFloat = 8
     var cornerRadius: CGFloat = 8
     var showFilename = false
+    var showKindBadges = true
+    var showImageKindBadges = false
     var thumbnailCacheQuality: ThumbnailCacheQuality = .defaultValue
     var thumbnailRefreshTokens: [UUID: UInt] = [:]
     var thumbnailRefreshRevision: UInt = 0
@@ -24,6 +26,8 @@ struct NativePhotoGridPresentation {
         NativePhotoGridVisibleItemPresentation(
             cornerRadius: cornerRadius,
             showFilename: showFilename,
+            showKindBadges: showKindBadges,
+            showImageKindBadges: showImageKindBadges,
             thumbnailCacheQuality: thumbnailCacheQuality,
             thumbnailRefreshRevision: thumbnailRefreshRevision,
             unavailablePhotoIDs: unavailablePhotoIDs,
@@ -39,6 +43,8 @@ struct NativePhotoGridPresentation {
 struct NativePhotoGridVisibleItemPresentation: Equatable {
     let cornerRadius: CGFloat
     let showFilename: Bool
+    let showKindBadges: Bool
+    let showImageKindBadges: Bool
     let thumbnailCacheQuality: ThumbnailCacheQuality
     let thumbnailRefreshRevision: UInt
     let unavailablePhotoIDs: Set<UUID>

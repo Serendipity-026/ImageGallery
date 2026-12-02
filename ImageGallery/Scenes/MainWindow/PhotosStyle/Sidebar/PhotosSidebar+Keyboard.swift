@@ -15,6 +15,7 @@ extension PhotosSidebar {
             .media(.video),
             .media(.audio),
             .media(.document),
+            .media(.webLink),
         ]
 
         if isOrganizeExpanded {

@@ -103,6 +103,7 @@ struct PhotosSidebarSectionHeader: View {
             Text(title)
                 .font(Typography.sidebarSectionHeader)
                 .foregroundStyle(InkPalette.secondary)
+                .tracking(0.25)
                 .textCase(nil)
 
             Spacer(minLength: Spacing.xsPlus)

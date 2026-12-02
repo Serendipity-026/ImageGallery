@@ -94,7 +94,8 @@ struct ThumbnailSettingsView: View {
         SettingsSection(Copy.settingsGroupDisplay) {
             SettingsRow(
                 title: Copy.settingsThumbnailShowFilenameTitle,
-                description: Copy.settingsThumbnailShowFilenameSubtitle
+                description: Copy.settingsThumbnailShowFilenameSubtitle,
+                showsDivider: true
             ) {
                 Toggle("", isOn: $settings.showFilename)
                     .toggleStyle(.switch)
@@ -102,6 +103,33 @@ struct ThumbnailSettingsView: View {
                     .fixedSize()
                     .accessibilityLabel(Copy.settingsThumbnailShowFilenameTitle)
                     .accessibilityIdentifier("settingsShowFilenameToggle")
+            }
+
+            SettingsRow(
+                title: Copy.settingsThumbnailShowKindBadgesTitle,
+                description: Copy.settingsThumbnailShowKindBadgesSubtitle,
+                showsDivider: settings.showKindBadges
+            ) {
+                Toggle("", isOn: $settings.showKindBadges)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityLabel(Copy.settingsThumbnailShowKindBadgesTitle)
+                    .accessibilityIdentifier("settingsShowKindBadgesToggle")
+            }
+
+            if settings.showKindBadges {
+                SettingsRow(
+                    title: Copy.settingsThumbnailShowImageKindBadgesTitle,
+                    description: Copy.settingsThumbnailShowImageKindBadgesSubtitle
+                ) {
+                    Toggle("", isOn: $settings.showImageKindBadges)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .fixedSize()
+                        .accessibilityLabel(Copy.settingsThumbnailShowImageKindBadgesTitle)
+                        .accessibilityIdentifier("settingsShowImageKindBadgesToggle")
+                }
             }
         }
         // Filename and badge choices follow the same contract as grid

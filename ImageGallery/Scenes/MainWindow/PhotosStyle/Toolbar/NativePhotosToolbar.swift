@@ -45,12 +45,12 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
                 value: thumbnailSize,
                 range: Double(ThumbnailSizingPolicy.minimum)...Double(ThumbnailSizingPolicy.maximum),
                 step: 1,
-                width: 64,
+                width: ToolbarIconStyle.zoomSliderWidth,
                 accessibilityLabel: "缩略图大小",
                 accessibilityValue: "\(Int(thumbnailSize.rounded())) pt",
                 accessibilityIdentifier: "libraryThumbnailZoomSlider",
                 help: "调整缩略图大小"
-            ) { thumbnailSize = ThumbnailSizingPolicy.clamp($0) }
+            ) { thumbnailSize = ThumbnailSizingPolicy.snapped($0) }
             .disabled(viewMode != .grid)
             Button(action: zoomIn) {
                 Image(systemName: "plus").photosToolbarSymbol()
@@ -63,46 +63,6 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
             }
         }
 
-    }
-}
-
-struct ExpandableToolbarSearch: View {
-    @Binding var text: String
-    @Binding var isFocused: Bool
-    @Binding var isExpanded: Bool
-    let onSubmit: () -> Void
-    var prompt: String = Copy.searchHint
-    var identifier: String = "libraryToolbarSearch"
-    var accessibilityLabel: String = Copy.search
-    var accessibilityHelp: String = Copy.searchHelpSyntax
-
-    var body: some View {
-        Group {
-            if isExpanded || !text.isEmpty {
-                ToolbarSearchField(text: $text, isFocused: $isFocused, onSubmit: onSubmit,
-                                   prompt: prompt, identifier: identifier,
-                                   accessibilityLabel: accessibilityLabel, accessibilityHelp: accessibilityHelp,
-                                   onCancelEmpty: { isExpanded = false })
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1))
-            } else {
-                Button {
-                    isExpanded = true
-                    isFocused = true
-                } label: {
-                    Label(accessibilityLabel, systemImage: "magnifyingglass").photosToolbarSymbol()
-                }
-                .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
-                .help(accessibilityLabel)
-                .accessibilityLabel(accessibilityLabel)
-                .accessibilityIdentifier(identifier + "Button")
-            }
-        }
-        .onChange(of: isFocused) { _, focused in
-            if focused { isExpanded = true }
-        }
     }
 }
 
@@ -166,8 +126,8 @@ struct ToolbarSearchField: NSViewRepresentable {
         field.setAccessibilityLabel(fieldAccessibilityLabel)
         field.setAccessibilityHelp(fieldAccessibilityHelp)
         if field.stringValue != text { field.stringValue = text }
-        guard isFocused,
-              field.window?.firstResponder !== field.currentEditor() else { return }
+        guard isFocused else { return }
+        if let editor = field.currentEditor(), field.window?.firstResponder === editor { return }
         // Toolbar views can be installed before their NSWindow is available.
         // Defer one run-loop turn, then move first responder through AppKit.
         DispatchQueue.main.async { [weak field] in

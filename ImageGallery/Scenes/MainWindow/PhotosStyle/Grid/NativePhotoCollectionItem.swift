@@ -7,6 +7,8 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     struct Configuration {
         let cornerRadius: CGFloat
         let showFilename: Bool
+        let showKindBadges: Bool
+        let showImageKindBadges: Bool
         let thumbnailCacheQuality: ThumbnailCacheQuality
         let thumbnailRefreshToken: UInt
         let isUnavailable: Bool
@@ -19,8 +21,13 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     let thumbnailView = NSImageView()
     let filenameLabel = NativePhotoCellLabel(labelWithString: "")
     var ratingButtons: [NSButton] = []
+    /// 窄格（缩略图 ≤ 138pt）时替代五颗星的紧凑评分入口：显示「3★」并弹出评分菜单。
+    let ratingCompactButton = NSButton()
     let colorLabelButton = NSButton()
-    let badgeLabel = NSTextField(labelWithString: "")
+    let badgeView = NativePhotoBadgeView()
+    let hoverCaptionContainer = NativePhotoHoverCaptionView()
+    let hoverScrimView = NativePhotoHoverScrimView()
+    let hoverCaptionLabel = NativePhotoCellLabel(labelWithString: "")
     let focusRingView = NativePhotoStateOverlayView()
     var imageTask: Task<Void, Never>?
     var hoverWarmupTask: Task<Void, Never>?
@@ -99,6 +106,12 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             button.action = #selector(selectRating(_:))
             ratingButtons.append(button)
         }
+        ratingCompactButton.isBordered = false
+        ratingCompactButton.imagePosition = .noImage
+        ratingCompactButton.alignment = .center
+        ratingCompactButton.target = self
+        ratingCompactButton.action = #selector(showRatingMenu(_:))
+        ratingCompactButton.isHidden = true
         colorLabelButton.isBordered = false
         colorLabelButton.imagePosition = .imageOnly
         colorLabelButton.target = self
@@ -111,19 +124,34 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         imageView = thumbnailView
         textField = filenameLabel
 
-        badgeLabel.alignment = .right
-        badgeLabel.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
-        badgeLabel.textColor = .white
-        badgeLabel.wantsLayer = true
-        badgeLabel.layer?.cornerRadius = 8
-        badgeLabel.isHidden = true
+        badgeView.isHidden = true
+        badgeView.setAccessibilityElement(false)
+
+        thumbnailCanvasView.wantsLayer = true
+        hoverCaptionContainer.wantsLayer = true
+        hoverCaptionContainer.layer?.masksToBounds = true
+        hoverCaptionContainer.setAccessibilityElement(false)
+        hoverCaptionContainer.isHidden = true
+        hoverScrimView.wantsLayer = true
+        hoverScrimView.setAccessibilityElement(false)
+        hoverCaptionLabel.font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        hoverCaptionLabel.textColor = .white
+        hoverCaptionLabel.lineBreakMode = .byTruncatingMiddle
+        hoverCaptionLabel.maximumNumberOfLines = 1
+        hoverCaptionLabel.cell?.truncatesLastVisibleLine = true
+        hoverCaptionLabel.setAccessibilityElement(false)
+        hoverCaptionLabel.isHidden = true
+        hoverCaptionContainer.addSubview(hoverScrimView)
+        hoverCaptionContainer.addSubview(hoverCaptionLabel)
 
         rootView.addSubview(thumbnailCanvasView)
         thumbnailCanvasView.addSubview(thumbnailView)
+        thumbnailCanvasView.addSubview(hoverCaptionContainer)
         thumbnailCanvasView.addSubview(focusRingView)
-        thumbnailCanvasView.addSubview(badgeLabel)
+        thumbnailCanvasView.addSubview(badgeView)
         rootView.addSubview(filenameLabel)
         ratingButtons.forEach { rootView.addSubview($0) }
+        rootView.addSubview(ratingCompactButton)
         rootView.addSubview(colorLabelButton)
         rootView.onHoverChanged = { [weak self] isHovered in
             self?.setHovered(isHovered)
@@ -168,8 +196,18 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         isKeyboardFocused = false
         isHovered = false
         isShowingPlaceholder = true
-        badgeLabel.isHidden = true
+        thumbnailCanvasView.layer?.removeAnimation(forKey: "hoverLift")
+        thumbnailCanvasView.layer?.transform = CATransform3DIdentity
+        hoverCaptionContainer.layer?.removeAnimation(forKey: "hoverCaptionOpacity")
+        hoverCaptionContainer.layer?.removeAnimation(forKey: "hoverCaptionTransform")
+        hoverCaptionContainer.alphaValue = 0
+        hoverCaptionContainer.layer?.transform = CATransform3DIdentity
+        hoverCaptionContainer.isHidden = true
+        hoverCaptionLabel.stringValue = ""
+        badgeView.isHidden = true
         colorLabelButton.image = nil
+        ratingCompactButton.attributedTitle = NSAttributedString(string: "")
+        ratingCompactButton.isHidden = true
         if let rootView = view as? NativePhotoCollectionItemView {
             rootView.setAccessibilityIdentifier(nil)
             rootView.setAccessibilityLabel(nil)
@@ -206,12 +244,15 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         }
         filenameLabel.stringValue = configuration.showFilename ? photo.filename : ""
         filenameLabel.isHidden = !configuration.showFilename
+        hoverCaptionLabel.stringValue = photo.filename
         filenameLabel.setAccessibilityIdentifier("photoFilename-\(photo.id.uuidString)")
         colorLabelButton.setAccessibilityIdentifier("photoColorLabel-\(photo.id.uuidString)")
         updateRatingButtons(photo)
+        updateCompactRating(photo)
         updateColorLabelImage(photo.colorLabel)
         updateBadge()
         updateSelectionAppearance()
+        updateHoverPresentation(animated: false)
         updateAccessibilityMetadata()
 
         guard imageRequestChanged else { return }

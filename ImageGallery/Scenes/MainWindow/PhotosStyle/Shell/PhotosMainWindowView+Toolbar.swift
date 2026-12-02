@@ -6,6 +6,9 @@
 import SwiftUI
 
 extension PhotosMainWindowView {
+    /// Library and Viewer keep separate sidebar state so closing one never
+    /// overwrites the other's preference. The native `NavigationSplitView`
+    /// still animates the column through its existing onChange handlers.
     func toggleSidebar() {
         PerformanceSignposts.sidebarToggleRequested()
         if mode.contentMode == .viewer {
@@ -16,6 +19,19 @@ extension PhotosMainWindowView {
         }
     }
 
+    var searchToolbarItem: some CustomizableToolbarContent {
+        PhotosToolbarGroupItem(id: "library.search") {
+            Button {
+                showingSearch.toggle()
+            } label: {
+                Label(Copy.search, systemImage: "magnifyingglass").photosToolbarSymbol()
+            }
+            .photosToolbarButtonControl().photosToolbarClusterControl()
+            .help(Copy.search).accessibilityLabel(Copy.search)
+            .accessibilityIdentifier("libraryToolbarSearchButton")
+
+        }
+    }
     var importMessagesToolbarItem: some CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "import.messages") {
             PhotosToolbarCluster { messagesToolbarButton }
@@ -31,10 +47,13 @@ extension PhotosMainWindowView {
                     if count > 0 {
                         Text(count > 99 ? "99+" : "\(count)")
                             .font(Typography.caption2.weight(.bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Surface.inkOnAccent)
                             .padding(.horizontal, 4).padding(.vertical, 2)
-                            .background(.red, in: Capsule())
+                            .background(Surface.destructive, in: Capsule())
                             .offset(x: 8, y: -7)
+                    } else if model.storageErrorMessage != nil || !model.toastQueue.isEmpty || model.importVM.importProgress != nil || model.grid.exportProgress != nil {
+                        Circle().fill(Surface.destructive).frame(width: 6, height: 6)
+                            .offset(x: 4, y: -4)
                     }
                 }
         }
@@ -54,7 +73,13 @@ extension PhotosMainWindowView {
     var routedToolbar: some CustomizableToolbarContent {
         switch mode.toolbarMode {
         case .library:
-            if !usesContextWorkspaceToolbar {
+            if model.sidebarSelection == .tags {
+                tagOverviewToolbar
+            } else if model.sidebarSelection == .albums {
+                albumOverviewToolbar
+            } else if model.sidebarSelection == .duplicates {
+                duplicateReviewToolbar
+            } else if !usesContextWorkspaceToolbar {
                 libraryToolbar
             }
         case .viewer:
@@ -81,7 +106,12 @@ extension PhotosMainWindowView {
                 ),
                 isEnabled: photo != nil,
                 albums: folders,
-                isTriageSession: model.sidebarSelection == .unfiled
+                isTriageSession: model.sidebarSelection == .unfiled,
+                zoomScale: viewerZoom.scale,
+                onZoomScaleChange: { newScale in
+                    viewerZoom.scale = newScale
+                    viewerZoom.applyScale?(newScale)
+                }
             )
         case .recycleBinViewer:
             RecycleBinViewerToolbar(
@@ -104,11 +134,6 @@ extension PhotosMainWindowView {
             )
         }
     }
-
-    /// Album, tag, and duplicate-review destinations own their search and
-    /// actions in their own toolbar items. Leaving the photo-browser toolbar
-    /// in place there created two searches with different scopes and exposed
-    /// filters, view modes, and sorting that did not describe the page.
 
     @ToolbarContentBuilder
     private var libraryToolbar: some CustomizableToolbarContent {
@@ -199,6 +224,110 @@ extension PhotosMainWindowView {
                         selected: model.grid.selectedPhotosInVisible
                     )
                 )
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var tagOverviewToolbar: some CustomizableToolbarContent {
+        PhotosToolbarGroupItem(id: "workspace.tagActions") {
+            PhotosToolbarCluster {
+                Button {
+                    model.grid.newTagName = ""
+                    model.grid.showingNewTagAlert = true
+                } label: {
+                    Label(Copy.newTag, systemImage: "plus").photosToolbarSymbol()
+                }
+                .photosToolbarButtonControl()
+                .photosToolbarClusterControl()
+                .help(Copy.newTag)
+                .accessibilityLabel(Copy.newTag)
+                .accessibilityIdentifier("tagOverviewCreate")
+            }
+        }
+
+    }
+
+    @ToolbarContentBuilder
+    private var albumOverviewToolbar: some CustomizableToolbarContent {
+        PhotosToolbarGroupItem(id: "workspace.albumActions") {
+            PhotosToolbarCluster {
+                Menu {
+                    ForEach(AlbumSortMode.allCases) { mode in
+                        Button {
+                            model.settings.albumSortMode = mode.rawValue
+                        } label: {
+                            if (AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual) == mode {
+                                Label(mode.title, systemImage: "checkmark")
+                            } else {
+                                Text(mode.title)
+                            }
+                        }
+                    }
+                } label: {
+                    Label(Copy.sort, systemImage: "arrow.up.arrow.down").photosToolbarSymbol()
+                }
+                .photosToolbarMenuControl().photosToolbarClusterControl()
+                .help(Copy.sort).accessibilityLabel(Copy.sort)
+                .accessibilityValue((AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual).title)
+                .accessibilityIdentifier("albumOverviewSort")
+
+                Button {
+                    model.grid.newFolderName = ""
+                    model.grid.newFolderParentID = nil
+                    model.grid.showingNewFolderAlert = true
+                } label: {
+                    Label(Copy.newAlbum, systemImage: "plus").photosToolbarSymbol()
+                }
+                .photosToolbarButtonControl().photosToolbarClusterControl()
+                .help(Copy.newAlbum).accessibilityLabel(Copy.newAlbum)
+                .accessibilityIdentifier("albumOverviewCreate")
+
+                Menu {
+                    if (AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual) == .manual,
+                       folders.count > 1 {
+                        Button {
+                            workspaceToolbarState.isManualOrderEditorPresented = true
+                        } label: {
+                            Label(Copy.albumAdjustOrder, systemImage: "arrow.up.arrow.down")
+                        }
+                        .accessibilityIdentifier("albumOverviewAdjustOrder")
+                    }
+                    Button {
+                        workspaceToolbarState.isFolderManagerPresented = true
+                    } label: {
+                        Label(Copy.albumFolderManage, systemImage: "folder.badge.gearshape")
+                    }
+                    .accessibilityIdentifier("albumOverviewManageFolders")
+                } label: {
+                    Label(Copy.toolbarMoreLabel, systemImage: "ellipsis").photosToolbarSymbol()
+                }
+                .photosToolbarMenuControl().photosToolbarClusterControl()
+                .help(Copy.toolbarMoreLabel).accessibilityLabel(Copy.toolbarMoreLabel)
+                .accessibilityIdentifier("albumOverviewMoreActions")
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var duplicateReviewToolbar: some CustomizableToolbarContent {
+        let groups = model.grid.duplicateGroups
+        if !groups.isEmpty {
+            ToolbarItem(id: "workspace.duplicates", placement: .primaryAction) {
+                if model.grid.duplicateCleanupInFlight {
+                    Button(Copy.cancel) {
+                        workspaceToolbarState.duplicateCleanupTask?.cancel()
+                    }
+                    .buttonStyle(.bordered).controlSize(.small)
+                    .accessibilityIdentifier("duplicateReviewCleanButton")
+                } else {
+                    Button(String(localized: "duplicateKeepSelectedAction", defaultValue: "保留所选，移除其余…")) {
+                        workspaceToolbarState.showingDuplicateConfirmation = true
+                    }
+                    .buttonStyle(.bordered).controlSize(.small)
+                    .disabled(workspaceToolbarState.duplicateKeepers.count != groups.count)
+                    .accessibilityIdentifier("duplicateReviewCleanButton")
+                }
             }
         }
     }

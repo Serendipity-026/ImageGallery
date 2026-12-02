@@ -6,6 +6,9 @@ struct PhotosMainContentView: View {
     let mode: MainWindowMode
     let gridLayoutState: NativePhotoGridLayoutState
     @Binding var isDropTargeted: Bool
+    @Binding var showingSearch: Bool
+    @Binding var isSearchFocused: Bool
+    @FocusState private var isCreationFocused: Bool
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     @Binding var photoDetailCommands: PhotoDetailCommandTokens
@@ -36,12 +39,119 @@ struct PhotosMainContentView: View {
     /// 让开，避免把已经选好的方向（淡出）翻回飞回旧位置。
     @State var isExitPrepared = false
 
+    @ViewBuilder
+    private var centeredWorkspacePanel: some View {
+        if model.grid.showingNewFolderAlert || model.grid.showingNewTagAlert || showingSearch {
+            ZStack {
+                Color.black.opacity(0.12)
+                    .contentShape(Rectangle())
+                    .onTapGesture { dismissWorkspacePanel() }
+                VStack(alignment: .leading, spacing: 12) {
+                    if model.grid.showingNewFolderAlert {
+                        Text(Copy.newFolder).font(Typography.headline)
+                        Text(Copy.newFolderPrompt).font(Typography.caption).foregroundStyle(Surface.textSecondary)
+                        TextField(Copy.folderNamePlaceholder, text: Binding(
+                            get: { model.grid.newFolderName }, set: { model.grid.newFolderName = $0 }
+                        ))
+                        .focused($isCreationFocused)
+                        .onSubmit { confirmWorkspaceCreation() }
+                        creationButtons
+                    } else if model.grid.showingNewTagAlert {
+                        Text(Copy.newTag).font(Typography.headline)
+                        TextField(Copy.tagNamePlaceholder, text: Binding(
+                            get: { model.grid.newTagName }, set: { model.grid.newTagName = $0 }
+                        ))
+                        .focused($isCreationFocused)
+                        .onSubmit { confirmWorkspaceCreation() }
+                        creationButtons
+                    } else {
+                        Text(Copy.search).font(Typography.headline)
+                        ToolbarSearchField(
+                            text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
+                            isFocused: $isSearchFocused,
+                            onSubmit: {
+                                model.grid.setSearchTextImmediately(model.grid.searchText)
+                                model.grid.recordRecentSearch(model.grid.searchText)
+                            },
+                            identifier: "libraryToolbarSearch"
+                        )
+                        .frame(width: 260, height: 28).padding(.horizontal, 7)
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Surface.textSecondary.opacity(0.3)))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        Text(Copy.searchHelpSyntax).font(Typography.caption).foregroundStyle(Surface.textSecondary)
+                        if !model.grid.recentSearches.isEmpty {
+                            Text(String(localized: "recentSearches", defaultValue: "最近搜索"))
+                                .font(Typography.caption.weight(.semibold))
+                            ForEach(Array(model.grid.recentSearches.prefix(5)), id: \.self) { query in
+                                Button(query) {
+                                    model.grid.setSearchTextImmediately(query)
+                                    model.grid.recordRecentSearch(query)
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                .padding(20)
+                .frame(width: 360, alignment: .leading)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .shadow(color: Elevation.elevated.color, radius: Elevation.elevated.radius, x: Elevation.elevated.x, y: Elevation.elevated.y)
+                .task {
+                    await Task.yield()
+                    if model.grid.showingNewFolderAlert || model.grid.showingNewTagAlert {
+                        isCreationFocused = true
+                    } else {
+                        isSearchFocused = true
+                    }
+                }
+                .onCommand(Selector(("undo:"))) {
+                    (NSApp.keyWindow?.firstResponder as? NSTextView)?.undoManager?.undo()
+                }
+                .onCommand(Selector(("redo:"))) {
+                    (NSApp.keyWindow?.firstResponder as? NSTextView)?.undoManager?.redo()
+                }
+                .onExitCommand { dismissWorkspacePanel() }
+            }
+        }
+    }
+
+    private var creationButtons: some View {
+        HStack {
+            Spacer()
+            Button(Copy.cancel) { dismissWorkspacePanel() }
+                .keyboardShortcut(.cancelAction)
+            Button(Copy.create) { confirmWorkspaceCreation() }
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+
+    private func dismissWorkspacePanel() {
+        model.grid.showingNewFolderAlert = false
+        model.grid.showingNewTagAlert = false
+        model.grid.newFolderName = ""
+        model.grid.newTagName = ""
+        isSearchFocused = false
+        showingSearch = false
+    }
+
+    private func confirmWorkspaceCreation() {
+        if model.grid.showingNewFolderAlert {
+            model.grid.showingNewFolderAlert = false
+            model.createFolderFromAlert()
+            model.grid.newFolderName = ""
+        } else if model.grid.showingNewTagAlert {
+            model.grid.showingNewTagAlert = false
+            model.createTagFromAlert()
+            model.grid.newTagName = ""
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // 拆成两层：ZStack 本身已经够复杂，再叠 overlay/environment
             // 会让类型检查超时，也会顶到视图复杂度门禁。
             browsingLayer(isViewerPresented: isViewerPresented)
                 .overlay { sharedTransitionOverlay }
+                .overlay { centeredWorkspacePanel }
                 .environment(sharedTransition)
         }
         .alert(Copy.renamePhotoTitle, isPresented: $showingRename) {
@@ -76,6 +186,12 @@ struct PhotosMainContentView: View {
             } else {
                 cancelSharedElementTransition()
             }
+        }
+        .onChange(of: model.grid.showingNewFolderAlert) { _, isPresented in
+            if isPresented { isSearchFocused = false; showingSearch = false; isCreationFocused = true }
+        }
+        .onChange(of: model.grid.showingNewTagAlert) { _, isPresented in
+            if isPresented { isSearchFocused = false; showingSearch = false; isCreationFocused = true }
         }
         .onChange(of: model.grid.immersivePhotoID) { _, photoID in
             // 翻页或点胶片带：上一张的飞行图必须立刻退场，否则会盖在新照片上。
@@ -251,6 +367,7 @@ struct PhotosMainContentView: View {
                 photosByID: model.grid.overviewPhotosByID,
                 photoIDsByAlbumID: model.grid.photoIDsByAlbumID,
                 settings: model.settings,
+                searchText: model.grid.searchText,
                 onOpenAlbum: { model.sidebarSelection = .folder($0) },
                 onCreateAlbum: {
                     model.grid.newFolderName = ""
@@ -270,7 +387,8 @@ struct PhotosMainContentView: View {
                 },
                 onRenameTag: { model.prepareRenameTag($0) },
                 onDeleteTag: { model.deleteTag($0) },
-                onMergeTag: { model.mergeTag($0, into: $1) }
+                onMergeTag: { model.mergeTag($0, into: $1) },
+                searchText: model.grid.searchText
             )
         } else {
             switch model.viewMode {

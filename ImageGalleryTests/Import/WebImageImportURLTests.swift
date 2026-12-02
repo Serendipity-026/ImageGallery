@@ -4,6 +4,19 @@ import Testing
 
 @MainActor
 struct WebImageImportURLTests {
+    @Test func webPageRouteValidatesMetadataAndDoesNotImportBeforeConfirmation() throws {
+        var components = URLComponents()
+        components.scheme = "imagegallery"; components.host = "web-page-import"
+        components.queryItems = [URLQueryItem(name: "pageURL", value: "https://example.com/article"), URLQueryItem(name: "title", value: "网页标题"), URLQueryItem(name: "coverURL", value: "https://example.com/cover.jpg")]
+        let route = try #require(components.url)
+        let request = try #require(AppDelegate.webPageImportRequest(from: route))
+        #expect(request.title == "网页标题")
+        #expect(request.coverURL?.absoluteString == "https://example.com/cover.jpg")
+        components.queryItems?.append(URLQueryItem(name: "title", value: "duplicate"))
+        #expect(AppDelegate.webPageImportRequest(from: try #require(components.url)) == nil)
+        components.queryItems = [URLQueryItem(name: "pageURL", value: "https://example.com"), URLQueryItem(name: "title", value: "test"), URLQueryItem(name: "coverURL", value: "http://localhost/image")]
+        #expect(AppDelegate.webPageImportRequest(from: try #require(components.url)) == nil)
+    }
     @Test func incomingLinkWaitsForConfirmationAndPreservesSource() throws {
         let queue = WebImportConfirmationQueue()
         let observer = NotificationCenter.default.addObserver(forName: .pendingWebImageImport, object: nil, queue: nil) { notification in

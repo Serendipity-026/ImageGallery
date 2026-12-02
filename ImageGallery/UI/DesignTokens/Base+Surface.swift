@@ -83,6 +83,12 @@ enum Surface {
     // palette values (.yellow/.red/.orange) do not. Keep the semantic names
     // so call sites stay stable while the resolved color follows the system.
     static let destructive = Color(nsColor: .systemRed)
+    /// Fixed near-black for text sitting on a saturated accent fill (the unread
+    /// badge). White on systemRed is 3.55:1; ink on the same red is 5.19:1 and
+    /// does not flip with the appearance.
+    static let inkOnAccent = Color(nsColor: NSColor(
+        srgbRed: 0.082, green: 0.078, blue: 0.074, alpha: 1
+    ))
     /// Error/status tint. Same system source as `destructive`, but kept as a
     /// separate semantic token so feedback states can diverge from buttons.
     static let error = Color(nsColor: .systemRed)

@@ -1,5 +1,20 @@
 import Foundation
 
+/// Metadata supplied by the active browser tab. No network access occurs until confirmation.
+nonisolated struct WebPageImportRequest: Equatable, Sendable {
+    let pageURL: URL
+    let title: String
+    let coverURL: URL?
+
+    init?(pageURL: URL, title: String, coverURL: URL?) {
+        guard RemoteImageHostPolicy.isAllowed(pageURL), title.utf8.count <= 512,
+              coverURL.map(RemoteImageHostPolicy.isAllowed) ?? true else { return nil }
+        self.pageURL = pageURL
+        self.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.coverURL = coverURL
+    }
+}
+
 /// A user-initiated request to save one public web image into the local library.
 /// The browser supplies only URLs; ImageGallery owns downloading, validation,
 /// deduplication, and managed-storage import.

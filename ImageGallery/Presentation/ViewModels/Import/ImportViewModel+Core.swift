@@ -79,7 +79,7 @@ extension ImportViewModel {
         panel.canChooseFiles = true
         // 同时允许图片文件与文件夹：只写 [.image] 会让 public.folder 不 conform，
         // 文件夹在面板里变灰、选不中——这正是「选择文件夹导入失败」的根因。
-        panel.allowedContentTypes = [.image, .movie, .audio, .folder] + ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "md", "markdown"].compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = [.image, .movie, .audio, .folder] + ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "md", "markdown", "webloc"].compactMap { UTType(filenameExtension: $0) }
 
         guard panel.runModal() == .OK else { return }
 

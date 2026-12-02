@@ -160,6 +160,8 @@ struct NativePhotoContextMenuTests {
             configuration: .init(
                 cornerRadius: 8,
                 showFilename: true,
+                showKindBadges: true,
+                showImageKindBadges: false,
                 thumbnailCacheQuality: .defaultValue,
                 thumbnailRefreshToken: 0,
                 isUnavailable: false,

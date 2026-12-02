@@ -40,7 +40,7 @@ nonisolated enum InkPalette {
         }
         return increaseContrast
             ? (0.330, 0.327, 0.320)
-            : (0.483, 0.479, 0.469)
+            : (0.420, 0.416, 0.408)
     }
 
     static func color(isDark: Bool, increaseContrast: Bool, secondary: Bool) -> NSColor {
@@ -75,11 +75,33 @@ nonisolated enum InkPalette {
         dynamicColor(name: "ImageGalleryInkSecondary", secondary: true)
     }
 
+    /// Link/action text color. Deeper than the sidebar accent so link text
+    /// clears 4.5:1 on both chrome and canvas in light, and lighter in dark.
+    /// Components pair it with an underline so the affordance never relies on
+    /// color alone.
+    static func linkRGB(isDark: Bool) -> (red: CGFloat, green: CGFloat, blue: CGFloat) {
+        isDark
+            ? (0.784, 0.532, 0.394)
+            : (0.541, 0.353, 0.235)
+    }
+
+    /// Appearance-aware link/action color.
+    static var linkNSColor: NSColor {
+        NSColor(name: "ImageGalleryInkLink") { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            let rgb = linkRGB(isDark: isDark)
+            return NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
+        }
+    }
+
     /// SwiftUI bridge for primary text and glyphs.
     static var primary: Color { Color(nsColor: primaryNSColor) }
 
     /// SwiftUI bridge for secondary text and glyphs.
     static var secondary: Color { Color(nsColor: secondaryNSColor) }
+
+    /// SwiftUI bridge for link and inline action text.
+    static var link: Color { Color(nsColor: linkNSColor) }
 
     /// Resolved red/green/blue components for tests and AppKit bridges.
     static func currentRGB(

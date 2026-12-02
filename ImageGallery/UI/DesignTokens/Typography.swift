@@ -34,13 +34,19 @@ enum Typography {
     static let captionMono = Font.caption.weight(.medium).monospacedDigit()
 
     // 常用 semantic font token.
-    /// macOS subheadline 默认 12pt regular — FilterPanelView / BatchRenameSheet 等用
+    /// macOS subheadline 默认 11pt — FilterPanelView / BatchRenameSheet 等用
     static let subheadline = Font.subheadline.weight(.medium)
+    /// 面板内分组标题 — 12pt semibold。比侧栏 10pt 分组标签高一级，
+    /// 让筛选/详情面板的「标签 / 形状 / 最低评分」成为可扫描的分组，而不是正文。
+    static let panelSectionTitle = Font.callout.weight(.semibold)
     /// macOS callout 默认 12pt regular — SettingsView 描述 / ToastView 文本用
     static let callout = Font.callout.weight(.medium)
+    /// 说明文字 — 12pt regular。用于设置项、安装页等「解释一句」的位置；
+    /// 与 10pt 等宽元数据（大小/日期）和 13pt 行标题拉开层级。
+    static let supportingText = Font.callout
     /// macOS title3 默认 20pt regular — Settings 顶部 title 备用
     static let title3 = Font.title3.weight(.medium)
-    /// macOS caption2 默认 11pt regular — 进度百分比 / 小 badge 用
+    /// macOS caption2 默认 10pt regular — 进度百分比 / 小 badge 用
     static let caption2 = Font.caption2.weight(.medium)
 
     // MARK: - 装饰性图标（不响应 Dynamic Type）
@@ -81,13 +87,15 @@ enum Typography {
     static let sectionChevron = Font.system(size: 9, weight: .semibold)
     /// 表格评分列的星形字形（装饰性几何，不随 Dynamic Type）
     static let tableRatingFilledIcon = Font.system(size: 11)
-    /// 表格评分列的未选圆点（装饰性几何，不随 Dynamic Type）
-    static let tableRatingEmptyIcon = Font.system(size: 4)
+    /// 表格评分列的未选圆点（装饰性几何，不随 Dynamic Type）。
+    /// 7pt：4pt 的实心点在画布上只剩一个像素噪点，看不清也无法判读。
+    static let tableRatingEmptyIcon = Font.system(size: 7)
 
     // MARK: - Settings form
 
     /// Primary form label shared by settings rows and inspector fields.
     static let settingsRowTitle = Font.body.weight(.medium)
     /// Supporting explanation for a form row; kept one level below the label.
-    static let settingsRowDescription = Font.caption.weight(.medium)
+    /// 12pt regular：旧的 10pt 会和列表元数据混成同一层，13pt 又会和标题打架。
+    static let settingsRowDescription = supportingText
 }

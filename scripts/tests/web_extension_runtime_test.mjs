@@ -468,4 +468,14 @@ await checkAsync("runs unchanged when only the chrome global exists", async () =
     assert.equal(sent[0].batchId, uuid);
 });
 
+await checkAsync("sends a webpage through each browser namespace", async () => {
+    for (const namespace of ["browser", "chrome"]) {
+        const { listeners, sent } = loadBackground(namespace);
+        const reply = await new Promise((resolve) => listeners.onMessage[0]({ type: "imagegallery:webpage", pageURL: "https://example.com/post", title: "页面", coverURL: "https://cdn.example.com/cover.jpg" }, {}, resolve));
+        assert.equal(reply.accepted, true);
+        assert.equal(sent[0].type, "webpage");
+        assert.equal(sent[0].pageURL, "https://example.com/post");
+        assert.equal(sent[0].coverURL, "https://cdn.example.com/cover.jpg");
+    }
+});
 console.log(`\n${passed} runtime checks passed`);

@@ -68,6 +68,8 @@ struct PhotosSidebar: View {
                             .accessibilityIdentifier("sidebar-media-audio")
                         row(LibraryMediaKind.document.sidebarTitle, systemImage: "doc.text", count: stats.documentCount, tag: .media(.document))
                             .accessibilityIdentifier("sidebar-media-document")
+                        row(LibraryMediaKind.webLink.sidebarTitle, systemImage: "globe", count: stats.webLinkCount, tag: .media(.webLink))
+                            .accessibilityIdentifier("sidebar-media-web")
                     }
 
                     sidebarSection(

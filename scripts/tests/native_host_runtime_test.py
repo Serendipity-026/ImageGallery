@@ -189,6 +189,15 @@ def main() -> int:
         assert query["pageURL"] == ["https://example.com/post"], query
         assert query["batchId"] == [BATCH_ID], query
 
+    def accepts_webpage_metadata():
+        payload = accepted(respond(stub, {"type": "webpage", "pageURL": "https://example.com/post", "title": "网页标题", "coverURL": "https://cdn.example.com/cover.jpg"}))
+        parts = urlsplit(payload["destination"])
+        assert parts.netloc == "web-page-import"
+        assert parse_qs(parts.query) == {"pageURL": ["https://example.com/post"], "title": ["网页标题"], "coverURL": ["https://cdn.example.com/cover.jpg"]}
+
+    def rejects_webpage_unsafe_cover():
+        rejected(respond(stub, {"type": "webpage", "pageURL": "https://example.com/", "title": "test", "coverURL": "http://localhost/private"}), "unsupported-image-url")
+
     def accepts_a_right_click_request():
         # The context menu sends no batch id; the app then confirms immediately.
         query = query_of(accepted(respond(stub, {"imageURL": "https://cdn.example.com/a.jpg"})))
@@ -298,6 +307,8 @@ def main() -> int:
         assert "private" not in json.dumps(payload)
 
     for name, case in [
+        ("accepts webpage metadata", accepts_webpage_metadata),
+        ("rejects an unsafe webpage cover", rejects_webpage_unsafe_cover),
         ("accepts a picker batch item and rebuilds the app route", accepts_a_full_request),
         ("accepts a right-click request without a batch id", accepts_a_right_click_request),
         ("preserves query strings and fragments", preserves_query_and_fragment),

@@ -156,16 +156,18 @@ struct PhotoNavigationOverlay: View {
 nonisolated enum PhotoNavigationOverlayMetrics {
     static let controlSize: CGFloat = 36
     static let iconSize: CGFloat = 13
-    /// Keep the edge controls discoverable without letting persistent chrome
-    /// compete with the photograph. Hover supplies the explicit affordance.
-    static let idleChevronOpacity = 0.58
+    /// The idle plate must stay legible over a white photograph: at 46% black
+    /// the white chevron reaches about 3.3:1, while still reading as quiet
+    /// chrome on dark images. Hover darkens the plate instead of relying on
+    /// the chevron alone.
+    static let idleChevronOpacity = 0.96
     static let emphasizedChevronOpacity = 1.0
-    static let idlePlateOpacity = 0.14
-    static let emphasizedPlateOpacity = 0.5
-    static let idleBorderOpacity = 0.08
+    static let idlePlateOpacity = 0.46
+    static let emphasizedPlateOpacity = 0.64
+    static let idleBorderOpacity = 0.18
     static let idleBorderWidth: CGFloat = 1
-    static let increasedContrastIdlePlateOpacity = 0.64
-    static let increasedContrastEmphasizedPlateOpacity = 0.78
+    static let increasedContrastIdlePlateOpacity = 0.72
+    static let increasedContrastEmphasizedPlateOpacity = 0.86
     static let increasedContrastBorderOpacity = 0.9
     static let canvasEdgeInset: CGFloat = 24
 }

@@ -13,18 +13,33 @@
         selectAll.disabled = busy || entries.length === 0;
         selectAll.textContent = selected.size === Math.min(entries.length, limit) && selected.size > 0 ? "取消全选" : "全选";
         for (const button of images.children) {
-            const checked = selected.has(Number(button.dataset.index));
+            const index = Number(button.dataset.index);
+            const checked = selected.has(index);
             button.setAttribute("aria-pressed", String(checked));
+            button.setAttribute("aria-label", accessibleName(button.dataset.name, index, checked));
             button.querySelector(".mark").textContent = checked ? "✓" : "";
             button.disabled = busy;
         }
+    }
+    function accessibleName(name, index, checked) {
+        const state = checked ? "已选" : "未选";
+        return `${name || `图片 ${index + 1}`} · 第 ${index + 1} 张 · ${state}`;
+    }
+    function imageName(entry, index) {
+        try {
+            const url = new URL(entry.url);
+            if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+            const last = decodeURIComponent(url.pathname.split("/").filter(Boolean).pop() || "");
+            return last.length > 0 && last.length <= 60 ? last : "";
+        } catch { return ""; }
     }
     function draw() {
         images.replaceChildren();
         entries.forEach((entry, index) => {
             const button = document.createElement("button");
             button.type = "button"; button.className = "image"; button.dataset.index = String(index);
-            button.setAttribute("aria-label", `图片 ${index + 1}`);
+            button.dataset.name = imageName(entry, index);
+            button.setAttribute("aria-label", accessibleName(button.dataset.name, index, false));
             const img = document.createElement("img"); img.src = entry.url; img.alt = ""; img.loading = "lazy";
             const fallback = document.createElement("span"); fallback.className = "fallback"; fallback.textContent = "预览不可用"; fallback.hidden = true;
             img.addEventListener("error", () => { img.hidden = true; fallback.hidden = false; });
@@ -95,6 +110,25 @@
             }
         } catch { message.textContent = "连接失败，请确认 ImageGallery 已打开后重试。"; }
         finally { clearTimeout(timer); busy = false; update(); }
+    });
+    $("save-page").addEventListener("click", async () => {
+        if (busy) return;
+        busy = true; $("save-page").disabled = true; message.textContent = "正在发送网页…"; update();
+        try {
+            const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+            if (!tab?.id || !tab.url) throw new Error("no-tab");
+            let coverURL;
+            try {
+                const result = await api.scripting.executeScript({ target: { tabId: tab.id }, func: () => {
+                    const meta = document.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
+                    try { return meta?.content ? new URL(meta.content, document.baseURI).href : null; } catch { return null; }
+                }});
+                coverURL = result?.[0]?.result;
+            } catch { /* A page can still be saved without a cover. */ }
+            const response = await api.runtime.sendMessage({ type: "imagegallery:webpage", pageURL: tab.url, title: tab.title || "", coverURL });
+            message.textContent = response?.accepted && response?.opened !== false ? "网页已发送，请在 ImageGallery 中确认保存。" : failureMessage(response?.reason);
+        } catch { message.textContent = "连接失败，请确认 ImageGallery 已打开后重试。"; }
+        finally { busy = false; $("save-page").disabled = false; update(); }
     });
     scan();
 })();

@@ -213,17 +213,17 @@ class NativeHostSourceTests(unittest.TestCase):
 
     def test_accepts_exactly_the_keys_the_app_accepts(self) -> None:
         host_keys = re.search(r"allowedKeys: Set<String> = \[(.*?)\]", self.sources, re.S)
-        safari_keys = re.search(r"isSubset\(of: \[(.*?)\]\)", SAFARI_HANDLER.read_text(encoding="utf-8"), re.S)
+        safari_key_sets = re.findall(r"isSubset\(of: \[(.*?)\]\)", SAFARI_HANDLER.read_text(encoding="utf-8"), re.S)
         app_keys = re.search(
             r"let allowedKeys: Set<String> = \[(.*?)\]",
             URL_ROUTE.read_text(encoding="utf-8"),
             re.S,
         )
         self.assertIsNotNone(host_keys)
-        self.assertIsNotNone(safari_keys)
+        self.assertTrue(safari_key_sets)
         self.assertIsNotNone(app_keys)
         expected = sorted(quoted_strings(app_keys.group(1)))
-        self.assertEqual(sorted(quoted_strings(safari_keys.group(1))), expected)
+        self.assertIn(expected, [sorted(quoted_strings(keys)) for keys in safari_key_sets])
         self.assertEqual(sorted(quoted_strings(host_keys.group(1))), expected)
 
     def test_reuses_the_shared_host_policy(self) -> None:

@@ -38,19 +38,27 @@ enum PhotoColorLabelPresentation {
 
     /// 网格单元里的色块更接近缩略图，使用 14 pt 与 `secondaryLabelColor` 描边；
     /// 菜单和检查器统一用 12 pt 与 `separatorColor`。
+    /// `showsEmptyFill: false` 时「无色标」只画空心方框（网格与列表共用），
+    /// 填白会在浅色画布上变成一块抢眼的白色小方块。
     static func swatch(
         for value: String?,
         dimension: CGFloat = 12,
-        border: NSColor = .separatorColor
+        border: NSColor = .separatorColor,
+        borderWidth: CGFloat = 1,
+        showsEmptyFill: Bool = true
     ) -> NSImage {
         let color = labels.first(where: { $0.value == value })?.color ?? .white
         let image = NSImage(size: NSSize(width: dimension, height: dimension))
         image.lockFocus()
-        color.setFill()
         let fillRect = NSRect(x: 1, y: 1, width: dimension - 2, height: dimension - 2)
-        fillRect.fill()
+        if value != nil || showsEmptyFill {
+            color.setFill()
+            fillRect.fill()
+        }
         border.setStroke()
-        NSBezierPath(rect: fillRect.insetBy(dx: 0.5, dy: 0.5)).stroke()
+        let path = NSBezierPath(rect: fillRect.insetBy(dx: borderWidth / 2, dy: borderWidth / 2))
+        path.lineWidth = borderWidth
+        path.stroke()
         image.unlockFocus()
         image.isTemplate = false
         return image

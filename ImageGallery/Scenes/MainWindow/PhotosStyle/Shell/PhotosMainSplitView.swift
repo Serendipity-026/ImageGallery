@@ -7,6 +7,7 @@ struct PhotosMainSplitView: View {
     @Binding var isDropTargeted: Bool
     @Binding var showSidebar: Bool
     @Binding var isSearchFocused: Bool
+    @Binding var showingSearch: Bool
     @Binding var isViewerSidebarPresented: Bool
 
     let folders: [Folder]
@@ -64,6 +65,8 @@ struct PhotosMainSplitView: View {
                 mode: mode,
                 gridLayoutState: gridLayoutState,
                 isDropTargeted: $isDropTargeted,
+                showingSearch: $showingSearch,
+                isSearchFocused: $isSearchFocused,
                 photoDetailCommands: $photoDetailCommands,
                 isViewerInspectorPresented: $isViewerInspectorPresented,
                 onDrop: onDrop,

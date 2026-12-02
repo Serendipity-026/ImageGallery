@@ -6,25 +6,34 @@ extension NativePhotoCollectionItem {
     func updateBadge() {
         guard let photo, let configuration else { return }
         if configuration.isUnavailable {
-            badgeLabel.stringValue = " ⚠ "
+            // The missing-file warning is a health signal, not a kind badge;
+            // keep it visible even when kind badges are turned off.
+            badgeView.text = "⚠"
             applyBadgeAppearance(backgroundColor: .systemOrange)
-            badgeLabel.isHidden = false
-        } else if let kind = LibraryMediaKind.candidate(for: photo.fileURL),
-                  kind == .video || kind == .document {
-            badgeLabel.stringValue = "  \(kind.sidebarTitle)  "
+            badgeView.isHidden = false
+        } else if !configuration.showKindBadges {
+            badgeView.isHidden = true
+        } else if let kind = LibraryMediaKind.candidate(for: photo.fileURL), configuration.showImageKindBadges || kind != .image {
+            // 图片默认不挂「图片」标签：缩略图本身已经说明了类型，一屏十几张
+            // 重复标签只会增加噪音。视频/音频/文档/网页仍然保留角标。
+            badgeView.text = kind.sidebarTitle
             applyBadgeAppearance(backgroundColor: NSColor.black.withAlphaComponent(0.68))
-            badgeLabel.isHidden = false
+            badgeView.isHidden = false
         } else {
-            badgeLabel.isHidden = true
+            badgeView.isHidden = true
         }
         layoutPhotoContent()
     }
 
     func updateColorLabelImage(_ value: String?) {
+        // 未设色标只画空心方框，描边用与次级文字/未评分圆点同一档灰；
+        // 列表的同一格也走这套参数，两个视图看起来才一致。
         colorLabelButton.image = PhotoColorLabelPresentation.swatch(
             for: value,
             dimension: 14,
-            border: .secondaryLabelColor
+            border: InkPalette.secondaryNSColor,
+            borderWidth: 1.5,
+            showsEmptyFill: false
         )
         colorLabelButton.setAccessibilityValue(PhotoColorLabelPresentation.name(for: value))
     }
@@ -49,7 +58,8 @@ extension NativePhotoCollectionItem {
         let rating = max(0, min(photo.rating, 5))
         for button in ratingButtons {
             let filled = button.tag <= rating
-            let config = NSImage.SymbolConfiguration(pointSize: filled ? 11 : 4, weight: .regular)
+            // 未评仍是实心点（产品语言），但 4pt 在画布上不可见，放大到 7pt。
+            let config = NSImage.SymbolConfiguration(pointSize: filled ? 11 : 7, weight: .regular)
             button.image = NSImage(systemSymbolName: filled ? "star.fill" : "circle.fill", accessibilityDescription: nil)?
                 .withSymbolConfiguration(config)
             button.contentTintColor = filled ? .labelColor : .secondaryLabelColor
@@ -66,6 +76,62 @@ extension NativePhotoCollectionItem {
         }
     }
 
+    /// 窄格紧凑态：标题显示当前星级，「未评」时为灰字。
+    func updateCompactRating(_ photo: Photo) {
+        let rating = max(0, min(photo.rating, 5))
+        let title = rating == 0
+            ? String(localized: "photoRatingNoneShort", defaultValue: "未评")
+            : "\(rating)★"
+        let color: NSColor = rating == 0 ? .secondaryLabelColor : .labelColor
+        ratingCompactButton.attributedTitle = NSAttributedString(
+            string: title,
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 11, weight: .medium),
+                .foregroundColor: color
+            ]
+        )
+        ratingCompactButton.setAccessibilityIdentifier("photoRatingCompact-\(photo.id.uuidString)")
+        ratingCompactButton.setAccessibilityLabel(String(localized: "photoRatingCompactLabel", defaultValue: "评分"))
+        ratingCompactButton.setAccessibilityValue(
+            rating == 0
+                ? String(localized: "photoRatingUnrated", defaultValue: "未评分")
+                : String(format: String(localized: "photoRatingValueFormat", defaultValue: "%ld 星"), rating)
+        )
+        ratingCompactButton.setAccessibilityHelp(String(localized: "photoRatingCompactHint", defaultValue: "选择评分"))
+        ratingCompactButton.toolTip = String(localized: "photoRatingCompactHint", defaultValue: "选择评分")
+    }
+
+    @objc func showRatingMenu(_ sender: NSButton) {
+        guard let photo, let actions = configuration?.contextMenuActions else { return }
+        actions.prepareSelection(photo)
+        let menu = NSMenu()
+        let none = NSMenuItem(
+            title: Copy.detailNoRating,
+            action: #selector(selectCompactRating(_:)),
+            keyEquivalent: ""
+        )
+        none.tag = 0
+        none.target = self
+        none.state = photo.rating == 0 ? .on : .off
+        menu.addItem(none)
+        for value in 1...5 {
+            let item = NSMenuItem(
+                title: Copy.ratingStars(value),
+                action: #selector(selectCompactRating(_:)),
+                keyEquivalent: ""
+            )
+            item.tag = value
+            item.target = self
+            item.state = photo.rating == value ? .on : .off
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY), in: sender)
+    }
+
+    @objc private func selectCompactRating(_ sender: NSMenuItem) {
+        configuration?.contextMenuActions.setSelectionRating(sender.tag)
+    }
+
     @objc func selectRating(_ sender: NSButton) {
         guard let photo, let actions = configuration?.contextMenuActions else { return }
         let rating = photo.rating == sender.tag ? 0 : sender.tag
@@ -74,10 +140,11 @@ extension NativePhotoCollectionItem {
     }
 
     private func applyBadgeAppearance(backgroundColor: NSColor) {
-        badgeLabel.layer?.backgroundColor = backgroundColor.cgColor
-        badgeLabel.layer?.borderColor = increaseContrastOverride
-            ? NSColor.white.withAlphaComponent(0.9).cgColor
-            : NSColor.clear.cgColor
-        badgeLabel.layer?.borderWidth = increaseContrastOverride ? BorderWidth.standard : 0
+        badgeView.fillColor = backgroundColor
+        // A fixed light rim keeps the capsule legible on dark thumbnails;
+        // without it the translucent fill disappears and the label floats.
+        badgeView.borderColor = increaseContrastOverride
+            ? NSColor.white.withAlphaComponent(0.9)
+            : NSColor.white.withAlphaComponent(0.28)
     }
 }

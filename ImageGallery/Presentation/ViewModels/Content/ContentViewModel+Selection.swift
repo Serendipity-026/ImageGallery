@@ -51,7 +51,7 @@ extension ContentViewModel {
         case "tags": return .tags
         case "recentlyDeleted": return .recentlyDeleted
         default:
-            if key.hasPrefix("media:"), let kind = LibraryMediaKind(rawValue: String(key.dropFirst(6))), kind != .webLink {
+            if key.hasPrefix("media:"), let kind = LibraryMediaKind(rawValue: String(key.dropFirst(6))) {
                 return .media(kind)
             }
             if key.hasPrefix("folder:") {

@@ -28,6 +28,7 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
     var videoCount: Int = 0
     var audioCount: Int = 0
     var documentCount: Int = 0
+    var webLinkCount: Int = 0
 
     static let zero = PhotoStatsSnapshot()
 
@@ -64,6 +65,7 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
                 case .video: snapshot.videoCount += 1
                 case .audio: snapshot.audioCount += 1
                 case .document: snapshot.documentCount += 1
+                case .webLink: snapshot.webLinkCount += 1
                 default: break
                 }
                 if albumIDsByPhotoID[photo.id]?.isEmpty ?? (photo.folder == nil) {

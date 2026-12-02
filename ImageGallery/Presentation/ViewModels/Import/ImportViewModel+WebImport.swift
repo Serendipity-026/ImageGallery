@@ -8,8 +8,65 @@
 
 import Foundation
 import SwiftData
+import ImageIO
+import UniformTypeIdentifiers
 
 extension ImportViewModel {
+    func importWebPage(_ request: WebPageImportRequest) {
+        beginImportSession(for: [request.pageURL])
+        sessionState.isWebImport = true
+        replaceImportTask { [weak self] operationID in
+            guard let self else { return }
+            var cover: Data?
+            if let coverURL = request.coverURL, let imageRequest = WebImageImportRequest(imageURL: coverURL) {
+                do {
+                    let downloaded = try await self.webDownload(imageRequest)
+                    defer { WebImageDownloadService.removeTemporaryFiles(in: [downloaded]) }
+                    cover = Self.webCoverData(at: downloaded)
+                } catch is CancellationError {
+                    self.finishCancelledImport(operationID: operationID); return
+                } catch {
+                    // A restricted or unavailable cover must not prevent saving the link.
+                }
+            }
+            guard self.isCurrentImportOperation(operationID), !Task.isCancelled else {
+                self.finishCancelledImport(operationID: operationID); return
+            }
+            do {
+                let base = try WebImageDownloadService.prepareTemporaryDirectory()
+                let directory = base.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+                let invalid = CharacterSet.controlCharacters.union(CharacterSet(charactersIn: "/\\:"))
+                let cleaned = String(request.title.unicodeScalars.map { invalid.contains($0) ? "_" : Character($0) }).trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+                let filename = String((cleaned.isEmpty ? (request.pageURL.host ?? "网页") : cleaned).prefix(100))
+                let file = directory.appendingPathComponent(filename).appendingPathExtension("webloc")
+                self.importSessionSourceURLs = [file]
+                var plist: [String: Any] = ["URL": request.pageURL.absoluteString]
+                if let cover { plist["ImageGalleryCover"] = cover }
+                let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
+                try data.write(to: file, options: .atomic)
+                guard let context = self.dependencies.context.modelContext() else {
+                    self.finishImportForMissingContext(operationID: operationID); return
+                }
+                await self.runDuplicateCheckAndImport(modelContext: context, urls: [file], operationID: operationID)
+            } catch {
+                guard self.isCurrentImportOperation(operationID) else { return }
+                self.lastImportReport = ImportReport(startedAt: self.importSessionStartedAt ?? .now, entries: [.init(filename: request.title, outcome: .failed, reason: "无法保存网页链接。")], isWebImport: true)
+                self.importProgress = nil
+                self.clearImportSessionContext()
+            }
+        }
+    }
+
+    private static func webCoverData(at url: URL) -> Data? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 256] as CFDictionary) else { return nil }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.6] as CFDictionary)
+        guard CGImageDestinationFinalize(destination), data.length <= 48_000 else { return nil }
+        return data as Data
+    }
     /// Imports one image explicitly chosen in a browser. The download is kept
     /// outside managed storage until the existing import validator accepts it.
     func importWebImage(_ request: WebImageImportRequest) {

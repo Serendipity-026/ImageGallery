@@ -136,8 +136,12 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
+            // A settings section is a group label, not a second page title.
+            // Keeping it at body size keeps the page title dominant, while
+            // primary ink and semibold weight keep it from reading as a
+            // caption above the row titles.
             header
-                .font(Typography.title)
+                .font(Typography.body.weight(.semibold))
                 .foregroundStyle(Surface.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             content
@@ -186,6 +190,7 @@ struct SettingsRow<Trailing: View>: View {
                     Text(description)
                         .font(Typography.settingsRowDescription)
                         .foregroundStyle(Surface.textSecondary)
+                        .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -247,6 +252,7 @@ struct SettingsAvailabilityNotice: View {
         Text(message)
             .font(Typography.settingsRowDescription)
             .foregroundStyle(Surface.textSecondary)
+            .lineSpacing(2)
             .accessibilityIdentifier(accessibilityIdentifier)
     }
 }

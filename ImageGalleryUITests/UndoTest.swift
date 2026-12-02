@@ -37,6 +37,8 @@ final class UndoTest: BaseUITestCase {
         // V6.22.10: 验证 grid 空 (delete 成功)
         XCTAssertEqual(photoCellCount(), 0, "Grid empty after delete")
 
+        XCTAssertFalse(app.buttons["toastUndoAction"].exists, "Undo feedback should not cover the content area")
+        app.buttons["importMessagesButton"].click()
         let undoButton = app.buttons["toastUndoAction"]
         XCTAssertTrue(undoButton.waitForExistence(timeout: 3), "Undo action should be offered after delete")
         undoButton.click()

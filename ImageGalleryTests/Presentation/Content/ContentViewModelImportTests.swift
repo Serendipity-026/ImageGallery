@@ -17,6 +17,37 @@ import SwiftData
 @Suite(.serialized)  // V5.55: 强制串行——避免 Swift Testing runner 跟 ModelContainer 并行创建冲突
 struct ContentViewModelImportTests {
 
+    @Test func importsConfirmedWebPageWithCoverAndFallsBackWhenUnavailable() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cover = root.appendingPathComponent("cover.png")
+        let png = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aX8AAAAASUVORK5CYII="))
+        try png.write(to: cover)
+        let container = try ModelContainer(for: Schema(versionedSchema: ImageGalleryCurrentSchema.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let model = ContentViewModel(settings: UserSettings(defaults: FakeUserDefaults()), modelContext: container.mainContext, photoStorage: PhotoStorage(rootDirectory: root.appendingPathComponent("library")))
+        model.importVM.webDownload = { _ in cover }
+        let pageURL = try #require(URL(string: "https://example.com/page"))
+        let coverURL = try #require(URL(string: "https://example.com/cover.png"))
+        let page = try #require(WebPageImportRequest(pageURL: pageURL, title: "页面标题", coverURL: coverURL))
+        model.importVM.importWebPage(page)
+        await model.importVM.currentImportTask?.value
+        let first = try #require(try container.mainContext.fetch(FetchDescriptor<Photo>()).first)
+        #expect(first.filename == "页面标题.webloc")
+        #expect(try MediaFileValidator.webLinkURL(at: first.fileURL) == page.pageURL)
+        #expect(MediaFileValidator.webLinkCoverData(at: first.fileURL) != nil)
+
+        model.importVM.webDownload = { _ in throw URLError(.notConnectedToInternet) }
+        let fallbackURL = try #require(URL(string: "https://example.com/other"))
+        let fallback = try #require(WebPageImportRequest(pageURL: fallbackURL, title: "无封面", coverURL: coverURL))
+        model.importVM.importWebPage(fallback)
+        await model.importVM.currentImportTask?.value
+        let items = try container.mainContext.fetch(FetchDescriptor<Photo>())
+        let second = try #require(items.first { $0.filename == "无封面.webloc" })
+        #expect(MediaFileValidator.webLinkCoverData(at: second.fileURL) == nil)
+        #expect(try MediaFileValidator.webLinkURL(at: second.fileURL) == fallback.pageURL)
+    }
+
     @Test func importMessagesKeepRecentReportsAndUnreadState() {
         let state = ImportSessionState()
         var reports: [ImportReport] = []

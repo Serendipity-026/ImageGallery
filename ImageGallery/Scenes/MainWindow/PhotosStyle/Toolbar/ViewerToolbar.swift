@@ -63,6 +63,15 @@ struct ViewerToolbar: CustomizableToolbarContent {
     let isEnabled: Bool
     let albums: [Folder]
     let isTriageSession: Bool
+    /// Current viewer zoom (1×–8×), mirrored from PhotoDetailViewModel.
+    var zoomScale: Double = 1
+    var onZoomScaleChange: (Double) -> Void = { _ in }
+
+    /// Keyboard focus for the whole zoom cluster. Mouse dragging never turns
+    /// this on; arrow keys or Tab do, so the ring can wrap −, slider and ＋.
+    @State private var zoomKeyboardFocusVisible = false
+    @State private var lastSliderChange = Date.distantPast
+    @State private var ringHideTask: Task<Void, Never>?
 
     var body: some CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.back", placement: .navigation) {
@@ -82,8 +91,8 @@ struct ViewerToolbar: CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.zoom") {
             PhotosToolbarCluster {
                 Button(action: actions.zoomOut) {
-                    Label(Copy.zoomPopoverZoomOut, systemImage: IconNames.minusMagnifyingglass)
-                        .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.magnifyingGlass)
+                    Label(Copy.zoomPopoverZoomOut, systemImage: "minus")
+                        .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
                 .photosToolbarClusterControl()
@@ -91,9 +100,27 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 .accessibilityLabel(Copy.zoomPopoverZoomOut)
                 .accessibilityIdentifier("viewerToolbarZoomOut")
 
+                ChromeSlider(
+                    value: zoomScale,
+                    range: Double(ZoomController.minScale)...Double(ZoomController.maxScale),
+                    step: 0.05,
+                    width: ToolbarIconStyle.zoomSliderWidth,
+                    accessibilityLabel: "缩放比例",
+                    accessibilityValue: "\(Int((zoomScale * 100).rounded()))%",
+                    accessibilityIdentifier: "viewerToolbarZoomSlider",
+                    help: Copy.toolbarZoomHelp,
+                    drawsFocusRing: false,
+                    keyboardFocus: $zoomKeyboardFocusVisible
+                ) {
+                    lastSliderChange = Date()
+                    zoomKeyboardFocusVisible = false
+                    onZoomScaleChange($0)
+                }
+                .disabled(!isEnabled)
+
                 Button(action: actions.zoomIn) {
-                    Label(Copy.zoomPopoverZoomIn, systemImage: IconNames.plusMagnifyingglass)
-                        .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.magnifyingGlass)
+                    Label(Copy.zoomPopoverZoomIn, systemImage: "plus")
+                        .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
                 .photosToolbarClusterControl()
@@ -101,8 +128,35 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 .accessibilityLabel(Copy.zoomPopoverZoomIn)
                 .accessibilityIdentifier("viewerToolbarZoomIn")
             }
+            .overlay {
+                if zoomKeyboardFocusVisible {
+                    // The ring belongs to the whole zoom cluster: mouse drags
+                    // hide it, keyboard focus reveals it around −, slider, ＋.
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(InkPalette.link, lineWidth: 2)
+                        .padding(-4)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .help(Copy.toolbarZoomHelp)
             .disabled(!isEnabled)
+            .onChange(of: zoomScale) { _, _ in
+                // A pointer drag owns its own feedback and never shows the
+                // cluster ring. Menu/keyboard zoom does, briefly.
+                guard Date().timeIntervalSince(lastSliderChange) > 0.25 else { return }
+                zoomKeyboardFocusVisible = true
+                ringHideTask?.cancel()
+                ringHideTask = Task {
+                    try? await Task.sleep(for: .seconds(1.2))
+                    guard !Task.isCancelled else { return }
+                    zoomKeyboardFocusVisible = false
+                }
+            }
+            .onDisappear {
+                ringHideTask?.cancel()
+                ringHideTask = nil
+            }
         }
         }
 

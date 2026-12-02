@@ -58,7 +58,7 @@ nonisolated enum PhotoInfoInspectorMetrics {
 /// quiet, field labels recede, and values remain comfortably readable.
 enum PhotoInfoInspectorTypography {
     static let headerTitle = Typography.headline
-    static let sectionTitle = Typography.subheadline.weight(.semibold)
+    static let sectionTitle = Typography.panelSectionTitle
     static let fieldLabel = Typography.caption
     static let fieldValue = Typography.body.monospacedDigit()
 }

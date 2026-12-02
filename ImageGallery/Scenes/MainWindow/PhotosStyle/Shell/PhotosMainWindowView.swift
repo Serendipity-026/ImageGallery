@@ -1,5 +1,17 @@
 import SwiftUI
 
+@Observable
+@MainActor
+final class WorkspaceToolbarState {
+    var isManualOrderEditorPresented = false
+    var isFolderManagerPresented = false
+    var duplicateKeepers: [String: UUID] = [:]
+    var duplicateRecommendations: [String: DuplicateKeepRecommendation] = [:]
+    var showingDuplicateConfirmation = false
+    var duplicateCleanupTask: Task<Void, Never>?
+    var duplicateCleanupToken: UUID?
+}
+
 struct PhotosMainWindowView: View {
     @Bindable var model: ContentViewModel
     let mode: MainWindowMode
@@ -19,11 +31,14 @@ struct PhotosMainWindowView: View {
 
     @State var showingMessages = false
     @State var showingFilter = false
+    @State var showingSearch = false
     @State var isViewerInspectorPresented = false
     @State var isBatchInspectorPresented = false
     @State var isBatchInspectorDrawerPresented: Bool?
     @State var availableWorkspaceWidth: CGFloat = .zero
     @State var isViewerSidebarPresented = false
+    @State var workspaceToolbarState = WorkspaceToolbarState()
+    @StateObject var viewerZoom = ViewerZoomBridge()
     @AppStorage(UserDefaultsKeys.viewerFilmstripVisible) var isViewerFilmstripVisible = true
     /// Makes custom AppKit accessibility preferences observable to SwiftUI
     /// presentation modes as soon as macOS changes them.
@@ -36,6 +51,9 @@ struct PhotosMainWindowView: View {
         // recompute their contrast and motion tokens after the AppDelegate
         // receives macOS's accessibility display preference notification.
         let _ = accessibilityDisplayPreferencesRevision
+        // Observe the viewer zoom so the toolbar slider follows wheel/pinch
+        // zoom, not just its own drags.
+        let _ = viewerZoom.scale
 
         toolbarRoutedContent
         // The result snapshot is intentionally delayed while the user types.
@@ -46,10 +64,7 @@ struct PhotosMainWindowView: View {
             model.grid.reconcileBrowsingAnchorToVisiblePhotos()
         }
         .onChange(of: isSearchFocused) { _, focused in
-            if focused && mode.contentMode == .library && !showSidebar {
-                showSidebar = true
-                model.settings.showSidebar = true
-            }
+            if focused && mode.contentMode == .library { showingSearch = true }
         }
         .onChange(of: showingFilter) { _, isPresented in
             model.grid.nativeGridLayoutState.beginSidebarTransition()
@@ -78,9 +93,19 @@ struct PhotosMainWindowView: View {
         }
         .onChange(of: mode.contentMode) { _, contentMode in
             if contentMode != .library {
+                showingSearch = false
+                isSearchFocused = false
                 showingFilter = false
                 isBatchInspectorPresented = false
                 isBatchInspectorDrawerPresented = nil
+            }
+        }
+        .onChange(of: model.sidebarSelection) { _, selection in
+            showingSearch = false
+            isSearchFocused = false
+            if selection != .albums {
+                workspaceToolbarState.isManualOrderEditorPresented = false
+                workspaceToolbarState.isFolderManagerPresented = false
             }
         }
         .onReceive(
@@ -89,9 +114,6 @@ struct PhotosMainWindowView: View {
             )
         ) { _ in
             accessibilityDisplayPreferencesRevision &+= 1
-        }
-        .overlay {
-            feedbackOverlay
         }
         .overlay(alignment: .bottomTrailing) {
             if AppRuntimeEnvironment.isUITesting() {
@@ -114,6 +136,7 @@ struct PhotosMainWindowView: View {
             isDropTargeted: $isDropTargeted,
             showSidebar: $showSidebar,
             isSearchFocused: $isSearchFocused,
+            showingSearch: $showingSearch,
             isViewerSidebarPresented: $isViewerSidebarPresented,
             folders: folders,
             tags: tags,
@@ -131,6 +154,8 @@ struct PhotosMainWindowView: View {
     /// and occasionally leaving a stale collection element after round trips.
     private var toolbarRoutedContent: some View {
         workspaceContent
+            .environment(\.viewerZoomBridge, viewerZoom)
+            .environment(workspaceToolbarState)
             .background {
                 WindowToolbarSidebarToggleStyler(onToggle: toggleSidebar)
                     .frame(width: 0, height: 0)
@@ -141,16 +166,15 @@ struct PhotosMainWindowView: View {
             // Versioned identifier: bump whenever the item set changes so a stale
             // NSToolbar customization is not replayed against a different default
             // item list (macOS 27 traps inside AppKitToolbarStrategy).
-            .toolbar(id: "imageGallery.mainToolbar.v5") {
+            .toolbar(id: "imageGallery.mainToolbar.v6") {
                 routedToolbar
                 if mode.toolbarMode != .library || usesContextWorkspaceToolbar {
                     importMessagesToolbarItem
                 }
+                if mode.contentMode == .library && model.sidebarSelection != .recentlyDeleted {
+                    searchToolbarItem
+                }
             }
-    }
-
-    private var isCurrentSidebarVisible: Bool {
-        mode.contentMode == .viewer ? isViewerSidebarPresented : showSidebar
     }
 
     private var workspaceContent: some View {

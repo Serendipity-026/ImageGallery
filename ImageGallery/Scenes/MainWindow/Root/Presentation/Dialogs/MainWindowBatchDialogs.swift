@@ -14,9 +14,7 @@ extension View {
     ) -> some View {
         self
             .batchDeleteAlert(configuration)
-            .newFolderAlert(configuration)
             .renameFolderAlert(configuration)
-            .newTagAlert(configuration)
             .renameTagAlert(configuration)
             .renameSmartFolderAlert(configuration)
             .permanentDeleteAlert(configuration)
@@ -37,32 +35,6 @@ private extension View {
                 Button(Copy.cancel, role: .cancel) {}
             } message: {
                 Text(Copy.deletePhotosConfirm(retentionDays: configuration.retentionDays))
-            }
-    }
-
-    func newFolderAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
-        self
-            .alert(Copy.newFolder, isPresented: configuration.showingNewFolder) {
-                TextField(Copy.folderNamePlaceholder, text: configuration.newFolderName)
-                Button(Copy.cancel, role: .cancel) { configuration.newFolderName.wrappedValue = "" }
-                Button(Copy.create) {
-                    configuration.confirmNewFolder()
-                    configuration.newFolderName.wrappedValue = ""
-                }
-            } message: {
-                Text(Copy.newFolderPrompt)
-            }
-    }
-
-    func newTagAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
-        self
-            .alert(Copy.newTag, isPresented: configuration.showingNewTag) {
-                TextField(Copy.tagNamePlaceholder, text: configuration.newTagName)
-                Button(Copy.cancel, role: .cancel) { configuration.newTagName.wrappedValue = "" }
-                Button(Copy.create) {
-                    configuration.confirmNewTag()
-                    configuration.newTagName.wrappedValue = ""
-                }
             }
     }
 

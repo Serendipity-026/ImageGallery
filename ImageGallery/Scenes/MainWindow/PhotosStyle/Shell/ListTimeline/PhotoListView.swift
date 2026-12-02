@@ -30,6 +30,8 @@ struct PhotoListView: View {
     let onDoubleTap: (Photo) -> Void
 
     @FocusState private var isTableFocused: Bool
+    /// 窗口失焦时 AppKit 把 Table 的选中底换成浅灰；此时白字会消失，需要退回墨色。
+    @Environment(\.controlActiveState) private var controlActiveState
     @State private var hoverWarmupTask: Task<Void, Never>?
     @Environment(PhotoListTransitionSources.self) private var transitionSources: PhotoListTransitionSources?
 
@@ -41,6 +43,7 @@ struct PhotoListView: View {
                     HighlightedText(text: photo.filename, query: searchText)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .foregroundStyle(selectionForeground(photo) ?? Surface.textPrimary)
 
                 }
                 .contentShape(Rectangle())
@@ -69,9 +72,11 @@ struct PhotoListView: View {
             .width(min: LayoutMetrics.tableNameColumnMin, ideal: LayoutMetrics.tableNameColumnIdeal)
 
             TableColumn(Copy.tableColumnSize) { photo in
+                // 选中行整行落在强调色底上：灰字在棕底上只有 1.5:1，会直接消失。
+                // 选中态改用白字，层级交给字号/字重，而不是把灰调亮。
                 Text(FileSizeFormatter.format(photo.fileSize))
                     .font(Typography.captionMono)
-                    .foregroundStyle(Surface.textSecondary)
+                    .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
                     .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
             .width(LayoutMetrics.tableSizeColumn)
@@ -81,12 +86,15 @@ struct PhotoListView: View {
                     from: metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt
                 ))
                     .font(Typography.captionMono)
-                    .foregroundStyle(Surface.textSecondary)
+                    .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
                     .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
             .width(LayoutMetrics.tableDateColumn)
 
             TableColumn(Copy.tableColumnRating) { photo in
+                // 选中行整行落在强调色底上：墨色星只有 2.3:1、灰点是 1.5:1，和灰字一样会消失。
+                // 选中态统一转白，空点用 0.8 白保留「未评」与「已评」的层级差。
+                let isSelected = selection.contains(photo.id)
                 HStack(spacing: 0) {
                     ForEach(1...5, id: \.self) { star in
                         let filled = star <= photo.rating
@@ -97,8 +105,12 @@ struct PhotoListView: View {
                         } label: {
                             Image(systemName: filled ? "star.fill" : "circle.fill")
                                 .font(filled ? Typography.tableRatingFilledIcon : Typography.tableRatingEmptyIcon)
-                                .foregroundStyle(filled ? Color.primary : Color.secondary)
-                                .frame(width: 16, height: 24)
+                                .foregroundStyle(filled
+                                    ? (isSelected ? (controlActiveState == .key ? Color.white : Surface.textPrimary) : Surface.textPrimary)
+                                    : (isSelected ? (controlActiveState == .key ? Color.white.opacity(0.8) : Surface.textSecondary) : Surface.textSecondary))
+                                // 18pt 节奏紧排，5 颗共 90pt；高度仍是 24pt。
+                                // 横向低于 24pt 基线是按产品要求做的密度取舍（指针环境）。
+                                .frame(width: 18, height: 24)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -113,10 +125,17 @@ struct PhotoListView: View {
                 }
                 .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
-            .width(88)
+            .width(LayoutMetrics.tableRatingColumn)
 
             TableColumn(String(localized: "tableColumnColorLabel", defaultValue: "色标")) { photo in
-                ListColorLabelButton(photo: photo, actions: contextMenuActions)
+                // 无色标只在网格与列表里画空心方框，描边颜色跟评分点的前景走；
+                // 已上色标仍用系统分隔线描边，避免给色块再套一圈彩色轮廓。
+                let chipBorder: NSColor = photo.colorLabel == nil
+                    ? (selection.contains(photo.id)
+                        ? (controlActiveState == .key ? .white : InkPalette.primaryNSColor)
+                        : InkPalette.secondaryNSColor)
+                    : .separatorColor
+                ListColorLabelButton(photo: photo, actions: contextMenuActions, borderColor: chipBorder)
                     .frame(width: 24, height: 24)
                 .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
@@ -125,7 +144,7 @@ struct PhotoListView: View {
             TableColumn(String(localized: "tableColumnFileType", defaultValue: "文件类型")) { photo in
                 Text(photo.fileURL.pathExtension.isEmpty ? "—" : photo.fileURL.pathExtension.uppercased())
                     .font(Typography.captionMono)
-                    .foregroundStyle(Surface.textSecondary)
+                    .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
                     .accessibilityLabel(photo.fileURL.pathExtension.isEmpty
                         ? String(localized: "tableFileTypeUnknown", defaultValue: "未知文件类型")
                         : photo.fileURL.pathExtension.uppercased())
@@ -163,6 +182,13 @@ struct PhotoListView: View {
             // 整个列表被换掉（切成网格、清空筛选）时，登记的行都已经不在屏幕上了。
             transitionSources?.removeAll()
         }
+    }
+
+    /// 选中行的前景色。窗口是 key 时系统把强调色压暗，白字达标；
+    /// 窗口失焦时选中底变成浅灰，白字会消失，于是退回墨色。
+    private func selectionForeground(_ photo: Photo) -> Color? {
+        guard selection.contains(photo.id) else { return nil }
+        return controlActiveState == .key ? .white : Surface.textPrimary
     }
 
     private var tableSelection: Binding<Set<UUID>> {
@@ -209,6 +235,7 @@ struct PhotoListView: View {
 private struct ListColorLabelButton: NSViewRepresentable {
     let photo: Photo
     let actions: NativePhotoContextMenuActions
+    let borderColor: NSColor
 
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> NSButton {
@@ -222,7 +249,13 @@ private struct ListColorLabelButton: NSViewRepresentable {
     func updateNSView(_ button: NSButton, context: Context) {
         context.coordinator.photo = photo
         context.coordinator.actions = actions
-        button.image = PhotoColorLabelPresentation.swatch(for: photo.colorLabel)
+        button.image = PhotoColorLabelPresentation.swatch(
+            for: photo.colorLabel,
+            dimension: 14,
+            border: borderColor,
+            borderWidth: 1.5,
+            showsEmptyFill: false
+        )
         button.setAccessibilityLabel(String(localized: "colorLabel", defaultValue: "色标"))
         button.setAccessibilityValue(PhotoColorLabelPresentation.name(for: photo.colorLabel))
         button.setAccessibilityIdentifier("listPhotoColorLabel-\(photo.id.uuidString)")
@@ -322,6 +355,11 @@ private struct PhotoTableThumbnail: View {
         let requestedSource = source
         let maxPixelSize = LayoutMetrics.tableThumbnail * 2
         let kind = LibraryMediaKind.candidate(for: requestedSource.url)
+        if kind == .webLink {
+            renderedSource = requestedSource
+            image = MediaFileValidator.webLinkCoverData(at: requestedSource.url).flatMap(NSImage.init(data:))
+            return
+        }
         if kind == .video {
             renderedSource = requestedSource
             image = nil
@@ -365,12 +403,16 @@ private struct PhotoTableThumbnail: View {
         case .video: return "film"
         case .audio: return "waveform"
         case .document: return "doc.text"
+        case .webLink: return "globe"
         default: return IconNames.photo
         }
     }
 
     private func publishTransitionSource() {
-        guard LibraryMediaKind.candidate(for: photo.fileURL) == .image,
+        // 文档也要登记：列表缩略图已经是页面形状的位图，飞行期间由它
+        // 承载画面，落到查看器的实时纸张上才不会硬切。
+        let kind = LibraryMediaKind.candidate(for: photo.fileURL)
+        guard kind == .image || kind == .document,
               let transitionSources,
               let image = displayedImage,
               lastScreenRect.width >= 1,

@@ -25,9 +25,7 @@ struct TagOverviewView: View {
     let onRenameTag: (Tag) -> Void
     let onDeleteTag: (Tag) -> Void
     let onMergeTag: (Tag, Tag) -> Void
-    @State private var searchText = ""
-    @State private var isSearchFocused = false
-    @State private var isSearchExpanded = false
+    let searchText: String
     @State private var mergeSource: Tag?
 
     private var matchingTags: [Tag] {
@@ -45,6 +43,7 @@ struct TagOverviewView: View {
     private var unusedTags: [Tag] { matchingTags.filter { activePhotoCountByTagID[$0.id, default: 0] == 0 } }
 
     var body: some View {
+        GeometryReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: CollectionOverviewLayout.sectionSpacing) {
                 if matchingTags.isEmpty {
@@ -75,46 +74,16 @@ struct TagOverviewView: View {
                 }
             }
             .padding(CollectionOverviewLayout.contentInset)
+            .frame(maxWidth: .infinity, minHeight: matchingTags.isEmpty ? proxy.size.height : 0,
+                   alignment: matchingTags.isEmpty ? .center : .topLeading)
+        }
         }
         .accessibilityIdentifier("tagOverview")
-        .toolbar {
-            overviewToolbar
-        }
         .sheet(item: $mergeSource) { source in
             TagMergeSheet(
                 source: source,
                 destinations: tags.filter { $0.id != source.id },
                 onMerge: { destination in onMergeTag(source, destination) }
-            )
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var overviewToolbar: some ToolbarContent {
-        let prompt = Copy.tagOverviewSearch
-        PhotosToolbarGroupItem(id: "workspace.tagActions") {
-            PhotosToolbarCluster {
-                Button(action: onCreateTag) {
-                    Label(Copy.newTag, systemImage: "plus")
-                        .photosToolbarSymbol()
-                }
-                .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
-                .help(Copy.newTag)
-                .accessibilityLabel(Copy.newTag)
-                .accessibilityIdentifier("tagOverviewCreate")
-            }
-        }
-        PhotosToolbarGroupItem(id: "workspace.tagSearch") {
-            ExpandableToolbarSearch(
-                text: $searchText,
-                isFocused: $isSearchFocused,
-                isExpanded: $isSearchExpanded,
-                onSubmit: {},
-                prompt: prompt,
-                identifier: "tagOverviewSearch",
-                accessibilityLabel: prompt,
-                accessibilityHelp: prompt
             )
         }
     }
@@ -155,7 +124,7 @@ struct TagOverviewView: View {
                 Text(activePhotoCountByTagID[tag.id, default: 0], format: .number)
                     .font(Typography.caption)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
             }
             .frame(minHeight: 24, alignment: .leading)
             .contentShape(Rectangle())
@@ -193,7 +162,7 @@ private struct TagMergeSheet: View {
                 .font(Typography.title3.weight(.semibold))
             Text(Copy.tagMergeMessage(source.name))
                 .font(Typography.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
             Picker(Copy.tagMergeDestination, selection: $destinationID) {
                 Text(Copy.tagMergeChoose).tag(UUID?.none)
                 ForEach(destinations) { tag in

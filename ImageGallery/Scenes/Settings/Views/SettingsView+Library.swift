@@ -55,7 +55,10 @@ struct LibrarySettingsView: View {
                         .foregroundStyle(Surface.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        // A short value such as 未设置 must sit next to the
+                        // button, not float in the middle of the row. A long
+                        // saved path still truncates inside this column.
+                        .frame(maxWidth: 200, alignment: .trailing)
                     SettingsActionButton(
                         Copy.settingsImportLocationChooseButton,
                         // Choosing a source only opens the system picker; it

@@ -76,6 +76,18 @@ extension PhotoDetailViewModel {
         presentZoomFeedback()
     }
 
+    /// 工具栏滑轨的直接设置入口。连续拖动时不弹百分比浮层，
+    /// 避免每 0.05 步都打断一次。
+    func setZoomScale(_ scale: CGFloat) {
+        let clamped = min(max(scale, ZoomController.minScale), ZoomController.maxScale)
+        if clamped <= ZoomController.minScale + 0.01 {
+            ZoomController.setMode(.fit, state: &zoomState)
+        } else {
+            ZoomController.setMode(.custom, state: &zoomState, customScale: clamped)
+            zoomState.lastScale = zoomState.scale
+        }
+    }
+
     /// 切到预览图的 1:1 显示倍率；不会请求相机原图。
     func actualSize() {
         ZoomController.setMode(.actualSize, state: &zoomState)
@@ -111,6 +123,11 @@ extension PhotoDetailViewModel {
             guard !Task.isCancelled else { return }
             self?.zoomFeedbackText = nil
         }
+    }
+
+    /// 工具栏滑轨读取的当前倍率，已夹在 1×–8× 之间。
+    var chromeZoomScale: CGFloat {
+        min(max(currentDisplayScale, ZoomController.minScale), ZoomController.maxScale)
     }
 
     private var currentDisplayScale: CGFloat {

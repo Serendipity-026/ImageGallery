@@ -191,10 +191,16 @@ struct PhotoInfoInspectorView: View {
                                      maximumLines: 2)
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelFolder) {
-                                Button(Copy.revealInFinder) {
+                                Button {
                                     NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
+                                } label: {
+                                    Text(Copy.revealInFinder)
+                                        .underline()
+                                        .foregroundStyle(InkPalette.link)
+                                        .frame(minHeight: 24, alignment: .leading)
+                                        .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.link)
+                                .buttonStyle(.plain)
                                 .accessibilityIdentifier("photoInfoRevealInFinder")
                             }
                         }

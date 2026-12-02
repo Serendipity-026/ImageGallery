@@ -28,7 +28,8 @@ enum LayoutMetrics {
     static let tableDimensionsColumn: CGFloat = 104
     static let tableSizeColumn: CGFloat = 76
     static let tableDateColumn: CGFloat = 128
-    static let tableRatingColumn: CGFloat = 72
+    /// 5 颗 24pt 命中格 = 120pt（WCAG 2.5.8 目标尺寸）
+    static let tableRatingColumn: CGFloat = 90
 
     // MARK: - Photos sidebar
     /// 28pt keeps custom rows on the same comfortable rhythm as a native

@@ -10,6 +10,29 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let message = request?.userInfo?[SFExtensionMessageKey] as? [String: Any]
         let response = NSExtensionItem()
 
+        if let message, message["type"] as? String == "webpage" {
+            guard Set(message.keys).isSubset(of: ["type", "pageURL", "title", "coverURL"]),
+                  let raw = message["pageURL"] as? String, let page = URL(string: raw), WebCollectionURL.isSupportedRemoteURL(page),
+                  let title = message["title"] as? String, title.utf8.count <= 512 else {
+                response.userInfo = [SFExtensionMessageKey: ["accepted": false, "reason": "unsupported-page-url"]]
+                context.completeRequest(returningItems: [response], completionHandler: nil); return
+            }
+            var items = [URLQueryItem(name: "pageURL", value: raw), URLQueryItem(name: "title", value: title)]
+            if let value = message["coverURL"] {
+                guard let rawCover = value as? String, let cover = URL(string: rawCover), WebCollectionURL.isSupportedRemoteURL(cover) else {
+                    response.userInfo = [SFExtensionMessageKey: ["accepted": false, "reason": "unsupported-image-url"]]
+                    context.completeRequest(returningItems: [response], completionHandler: nil); return
+                }
+                items.append(URLQueryItem(name: "coverURL", value: rawCover))
+            }
+            var components = URLComponents()
+            components.scheme = "imagegallery"; components.host = "web-page-import"; components.queryItems = items
+            let opened = components.url.map { NSWorkspace.shared.open($0) } ?? false
+            let result: [String: Any] = opened ? ["accepted": true] : ["accepted": false, "reason": "open-failed"]
+            response.userInfo = [SFExtensionMessageKey: result]
+            context.completeRequest(returningItems: [response], completionHandler: nil); return
+        }
+
         // Only the three documented keys may reach the native host.
         guard let message,
               Set(message.keys).isSubset(of: ["imageURL", "pageURL", "batchId"]),

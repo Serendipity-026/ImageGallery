@@ -91,26 +91,18 @@ extension PhotoDetailView {
         }
     }
 
-    /// 查看器底部的位置指示。PDF 页码是阅读状态，常驻显示；图片沿用
-    /// 悬停出现的素材计数（含缩放手势反馈）。
+    /// 查看器底部只保留 PDF 阅读页码。图片素材的序号计数会与
+    /// 工具栏标题、胶片带重复，因此不再常驻或随 hover 出现。
     @ViewBuilder
     var viewerCounter: some View {
-        if isPDFDocument {
-            if pdfPagePositionURL == documentURL, pdfPagePosition.isKnown {
-                PDFPageCounterView(position: pdfPagePosition)
-            }
-        } else {
-            Group {
-                if let zoomFeedbackText = viewModel.zoomFeedbackText {
-                    PhotoViewerZoomFeedbackView(text: zoomFeedbackText)
-                } else {
-                    PhotoBottomCounterView(
-                        currentIndex: filmstripPreviewIndex ?? viewModel.currentIndex,
-                        total: photos.count,
-                        isVisible: viewModel.isBottomVisible
-                    )
-                }
-            }
+        if let zoomFeedbackText = viewModel.zoomFeedbackText {
+            PhotoViewerZoomFeedbackView(text: zoomFeedbackText)
+                .padding(.bottom, PhotosChromeRhythm.viewerBottomInset)
+        } else if isPDFDocument,
+                  pdfPagePositionURL == documentURL,
+                  pdfPagePosition.isKnown {
+            PDFPageCounterView(position: pdfPagePosition)
+                .padding(.bottom, PhotosChromeRhythm.viewerBottomInset)
         }
     }
 
@@ -136,7 +128,7 @@ extension PhotoDetailView {
                 onNext: goNext
             )
 
-            // 4. 可选胶片带 + 底部 "3/47" chip
+            // 4. 可选胶片带 + PDF 页码；图片不再显示底部序号条。
             VStack(spacing: PhotosChromeRhythm.viewerBottomStackSpacing) {
                 Spacer()
                 if isFilmstripVisible {
@@ -154,31 +146,16 @@ extension PhotoDetailView {
                     .transition(filmstripTransition)
                 }
                 viewerCounter
-                    .padding(.bottom, PhotosChromeRhythm.viewerBottomInset)
             }
             .padding(.horizontal, PhotosChromeRhythm.horizontalInset)
             .animation(
                 Animations.resolved(Animations.filmstripVisibility, reduceMotion: reduceMotion),
                 value: isFilmstripVisible
             )
-            // 阅读位置属于查看器 chrome：PDF 页码常驻底部居中（与图片计数
-            // 同一位置），图片仍使用悬停显示的素材计数。
             .onChange(of: documentURL) { _, newURL in
                 guard newURL != pdfPagePositionURL else { return }
                 pdfPagePosition = PDFPagePosition(pageIndex: 0, pageCount: 0)
                 pdfPagePositionURL = nil
-            }
-            // Keep the hover sensor behind the controls. An overlay here
-            // intercepts the native filmstrip scroller's thumb drag.
-            .background(alignment: .bottom) {
-                Rectangle()
-                    .fill(Color.clear)
-                    .frame(height: PhotosChromeRhythm.viewerBottomInteractionHeight)
-                    .contentShape(Rectangle())
-                    .onHover { hovering in
-                        viewModel.isBottomVisibleDueToHover = hovering
-                        viewModel.isBottomVisible = hovering
-                    }
             }
 
             // 7. 键盘焦点宿主

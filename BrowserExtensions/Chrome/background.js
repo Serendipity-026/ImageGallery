@@ -396,6 +396,15 @@ api.action.onClicked.addListener(async (tab) => {
 // "rejected by policy" from "app not running", so the callback form is what
 // makes the same file correct on every supported browser.
 api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type === "imagegallery:webpage") {
+        const pageURL = normalizeRemoteURL(message.pageURL);
+        if (!pageURL || typeof message.title !== "string") { sendResponse({ accepted: false, reason: "unsupported-page-url" }); return false; }
+        const payload = { type: "webpage", pageURL, title: Array.from(message.title).slice(0, 100).join("") };
+        const coverURL = normalizeRemoteURL(message.coverURL);
+        if (coverURL) payload.coverURL = coverURL;
+        api.runtime.sendNativeMessage(nativeHost, payload).then(sendResponse).catch((error) => sendResponse({ accepted: false, reason: transportFailureReason(error) }));
+        return true;
+    }
     if (!message || message.type !== pickerMessageType) return false;
     sendImageURLs(message).then(sendResponse);
     return true;

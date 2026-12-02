@@ -15760,6 +15760,98 @@
         }
       }
     },
+    "settingsThumbnailShowImageKindBadgesSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off by default: only video, audio, document, and web items are tagged. Turn this on to label photos as well."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "默认只标注视频、音频、文档和网页；打开后图片右上角也会显示「图片」。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設只標註影片、音訊、文件與網頁；開啟後圖片右上角也會顯示「圖片」。"
+          }
+        }
+      }
+    },
+    "settingsThumbnailShowImageKindBadgesTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Photo Type Badges"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "图片也显示类型角标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圖片也顯示類型角標"
+          }
+        }
+      }
+    },
+    "settingsThumbnailShowKindBadgesSubtitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show a type badge (video, audio, document, or web) at the top-right of grid thumbnails. Turn off to hide all type badges."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "在网格缩略图右上角显示视频、音频、文档或网页类型；关闭后全部隐藏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在格狀縮圖右上角顯示影片、音訊、文件或網頁類型；關閉後全部隱藏。"
+          }
+        }
+      }
+    },
+    "settingsThumbnailShowKindBadgesTitle" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Type Badges"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "显示类型角标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示類型角標"
+          }
+        }
+      }
+    },
     "settingsThumbnailSizeLarge" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

@@ -11,6 +11,41 @@
 import XCTest
 
 final class FolderTest: BaseUITestCase {
+    func test_projectOverviewUsesSidebarSearchAndSharedToolbar() {
+        let overview = app.descendants(matching: .any)["sidebar-allAlbums"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 5))
+        overview.click()
+        XCTAssertTrue(app.descendants(matching: .any)["albumOverviewEmpty"].waitForExistence(timeout: 5))
+        let container = app.descendants(matching: .any)["albumOverview"]
+        XCTAssertTrue(container.waitForExistence(timeout: 3))
+        let emptyBounds = app.descendants(matching: .any).matching(identifier: "albumOverviewEmpty")
+            .allElementsBoundByIndex.map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        XCTAssertEqual(emptyBounds.midY, container.frame.midY, accuracy: 50,
+                       "The project empty state should be centered in the content area")
+        XCTAssertTrue(app.buttons["albumOverviewCreate"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.menuButtons["albumOverviewSort"].exists)
+        XCTAssertFalse(app.buttons["albumOverviewSearchButton"].exists)
+        XCTAssertTrue(app.buttons["libraryToolbarSearchButton"].exists)
+        app.buttons["albumOverviewCreate"].click()
+        let name = app.textFields["文件夹名称"]
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        let window = app.windows["ImageGallery.MainWindow"]
+        let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
+        XCTAssertEqual(name.frame.midX, (sidebar.frame.maxX + window.frame.maxX) / 2,
+                       accuracy: 20, "Creation should be centered in the content area")
+        name.typeText("Sample Project")
+        name.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "Sample Project")
+        ).firstMatch.waitForExistence(timeout: 5))
+        overview.click()
+        let card = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "albumCard-")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        XCTAssertLessThan(card.frame.minY - container.frame.minY, 120,
+                          "Existing projects should start near the top, not float in the center")
+    }
+
     func test_albumsSection_existsInSidebar() throws {
         let albumsSection = albumsDisclosure
         XCTAssertTrue(albumsSection.waitForExistence(timeout: 3),

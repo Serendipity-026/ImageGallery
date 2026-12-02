@@ -57,8 +57,42 @@ nonisolated enum MediaFileValidator {
         return names.contains("[Content_Types].xml") && names.contains(required)
     }
 
+    static func webLinkURL(at url: URL) throws -> URL {
+        guard url.isFileURL, url.pathExtension.lowercased() == "webloc" else { throw ValidationError.unsupportedFile }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: 65_537) ?? Data()
+        guard data.count <= 65_536,
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
+              let dictionary = plist as? [String: Any],
+              let raw = dictionary["URL"] as? String,
+              raw.utf8.count <= 8_192,
+              let components = URLComponents(string: raw),
+              let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = components.host, !host.isEmpty,
+              components.user == nil, components.password == nil,
+              let destination = components.url else {
+            throw ValidationError.unreadableMedia
+        }
+        return destination
+    }
+
+    static func webLinkCoverData(at url: URL) -> Data? {
+        guard url.isFileURL, url.pathExtension.lowercased() == "webloc",
+              let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: 65_537), data.count <= 65_536,
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let cover = plist["ImageGalleryCover"] as? Data, cover.count <= 48_000 else { return nil }
+        return cover
+    }
+
     static func validate(at url: URL) async throws -> Result {
         guard url.isFileURL, let kind = LibraryMediaKind.candidate(for: url) else { throw ValidationError.unsupportedFile }
+        if kind == .webLink {
+            _ = try webLinkURL(at: url)
+            return Result(kind: kind, durationSeconds: nil)
+        }
         if kind == .document {
             let handle = try FileHandle(forReadingFrom: url)
             defer { try? handle.close() }

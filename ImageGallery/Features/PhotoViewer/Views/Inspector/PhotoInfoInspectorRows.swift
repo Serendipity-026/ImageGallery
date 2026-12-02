@@ -40,11 +40,17 @@ extension PhotoInfoInspectorView {
     func webSourceRow(label: String, url: URL, identifier: String) -> some View {
         inspectorControlRow(label: label) {
             HStack {
-                Link(url.host ?? url.absoluteString, destination: url)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(url.absoluteString)
-                    .accessibilityIdentifier(identifier)
+                Link(destination: url) {
+                    Text(url.host ?? url.absoluteString)
+                        .underline()
+                        .foregroundStyle(InkPalette.link)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(minHeight: 24, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .help(url.absoluteString)
+                .accessibilityIdentifier(identifier)
                 Spacer(minLength: 0)
                 Button(Copy.copyAction) { copyToPasteboard(url.absoluteString) }
                     .controlSize(.small)
