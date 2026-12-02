@@ -131,34 +131,17 @@ struct PhotosMainWindowView: View {
     /// and occasionally leaving a stale collection element after round trips.
     private var toolbarRoutedContent: some View {
         workspaceContent
-            .toolbarBackground(Surface.canvas, for: .windowToolbar)
-            .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
-            .background(SidebarToolbarReplacement(isVisible: isCurrentSidebarVisible) {
-                if mode.contentMode == .viewer {
-                    isViewerSidebarPresented.toggle()
-                } else {
-                    showSidebar.toggle()
-                    model.settings.showSidebar = showSidebar
-                }
-            })
-            // The title reservation is separate from the customizable actions.
-            .toolbar {
-                if #available(macOS 26.0, *) {
-                    ToolbarItem(id: "sidebar.titleSpacing", placement: .navigation) {
-                        Color.clear.frame(width: SidebarToolbarMetrics.titleReservation, height: 1)
-                            .accessibilityHidden(true)
-                    }
-                    .sharedBackgroundVisibility(.hidden)
-                    .customizationBehavior(.disabled)
-                } else {
-                    ToolbarItem(id: "sidebar.titleSpacing", placement: .navigation) {
-                        Color.clear.frame(width: SidebarToolbarMetrics.titleReservation, height: 1)
-                            .accessibilityHidden(true)
-                    }
-                    .customizationBehavior(.disabled)
-                }
+            .background {
+                WindowToolbarSidebarToggleStyler(onToggle: toggleSidebar)
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
             }
-            .toolbar(id: "imageGallery.mainToolbar") {
+            .toolbarBackground(Surface.chrome, for: .windowToolbar)
+            .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+            // Versioned identifier: bump whenever the item set changes so a stale
+            // NSToolbar customization is not replayed against a different default
+            // item list (macOS 27 traps inside AppKitToolbarStrategy).
+            .toolbar(id: "imageGallery.mainToolbar.v5") {
                 routedToolbar
                 if mode.toolbarMode != .library || usesContextWorkspaceToolbar {
                     importMessagesToolbarItem
@@ -191,16 +174,6 @@ struct PhotosMainWindowView: View {
                         updateAvailableWorkspaceWidth(width)
                     }
             }
-        }
-        .background {
-            PhotoInfoInspectorPanelHost(
-                isPresented: shouldPresentFloatingBatchInspector,
-                configuration: .batch,
-                content: { batchInspectorContent(showsHeader: false) },
-                onDismiss: { isBatchInspectorPresented = false }
-            )
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
         }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),

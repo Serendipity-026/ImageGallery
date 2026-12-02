@@ -60,6 +60,12 @@ struct PhotosMainContentView: View {
         // viewer share the same matte so the window toolbar always reads as a
         // separate, lighter layer above the content.
         .background(Surface.contentCanvas)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Surface.separator)
+                .frame(height: 1)
+                .accessibilityHidden(true)
+        }
         .animation(
             Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion),
             value: isLibraryEmptyStatePresented

@@ -15,36 +15,52 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
     let zoomOut: () -> Void
 
     var body: some CustomizableToolbarContent {
-        PhotosToolbarGroupItem(id: "library.viewMode") {
+        // View, filter, and sort describe the same collection and share one
+        // system slot. Keeping them as three ToolbarItems added 72pt of slot
+        // padding that made the library bar feel much wider than its controls.
+        PhotosToolbarGroupItem(id: "library.browseControls") {
             PhotosToolbarCluster {
                 NativePhotosToolbarViewModeMenu(viewMode: $viewMode)
+                    .photosToolbarClusterControl()
+                NativePhotosToolbarFilterControl(
+                    filterState: $filterState, showingFilter: $showingFilter,
+                    folders: folders, tags: tags, onCreateSmartFolder: onCreateSmartFolder
+                ).photosToolbarClusterControl()
+                NativePhotosToolbarSortMenu(sortOption: $sortOption)
                     .photosToolbarClusterControl()
             }
         }
 
-        // Filtering and sorting describe the current collection. Keep them
-        // closer to the view selector than density controls, which only apply
-        // to the grid and are therefore lower-priority in a tight toolbar.
-        PhotosToolbarGroupItem(id: "library.filter") {
-            NativePhotosToolbarFilterControl(
-                filterState: $filterState, showingFilter: $showingFilter,
-                folders: folders, tags: tags, onCreateSmartFolder: onCreateSmartFolder
-            ).photosToolbarClusterControl()
-        }
-        PhotosToolbarGroupItem(id: "library.sort") {
-            NativePhotosToolbarSortMenu(sortOption: $sortOption)
-                .photosToolbarClusterControl()
-        }
-
-        // Keep each customizable item registered in both view modes so the
-        // system does not discard its position when switching to the list.
-        PhotosToolbarGroupItem(id: "library.thumbnailZoomOut") {
-            NativePhotosToolbarZoomControls(direction: .out, thumbnailSize: thumbnailSize, zoomIn: zoomIn, zoomOut: zoomOut)
-                .disabled(viewMode != .grid)
-        }
-        PhotosToolbarGroupItem(id: "library.thumbnailZoomIn") {
-            NativePhotosToolbarZoomControls(direction: .in, thumbnailSize: thumbnailSize, zoomIn: zoomIn, zoomOut: zoomOut)
-                .disabled(viewMode != .grid)
+        PhotosToolbarGroupItem(id: "library.thumbnailZoom") {
+            HStack(spacing: 2) {
+            Button(action: zoomOut) {
+                Image(systemName: "minus").photosToolbarSymbol()
+            }
+            .photosToolbarButtonControl().photosToolbarClusterControl()
+            .accessibilityLabel(Copy.a11yToolbarZoomOut)
+            .accessibilityIdentifier("libraryToolbarZoomOut")
+            .help(Copy.a11yToolbarZoomOut)
+            .disabled(viewMode != .grid || ThumbnailDensity.smaller(than: thumbnailSize) == nil)
+            ChromeSlider(
+                value: thumbnailSize,
+                range: Double(ThumbnailSizingPolicy.minimum)...Double(ThumbnailSizingPolicy.maximum),
+                step: 1,
+                width: 64,
+                accessibilityLabel: "缩略图大小",
+                accessibilityValue: "\(Int(thumbnailSize.rounded())) pt",
+                accessibilityIdentifier: "libraryThumbnailZoomSlider",
+                help: "调整缩略图大小"
+            ) { thumbnailSize = ThumbnailSizingPolicy.clamp($0) }
+            .disabled(viewMode != .grid)
+            Button(action: zoomIn) {
+                Image(systemName: "plus").photosToolbarSymbol()
+            }
+            .photosToolbarButtonControl().photosToolbarClusterControl()
+            .accessibilityLabel(Copy.a11yToolbarZoomIn)
+            .accessibilityIdentifier("libraryToolbarZoomIn")
+            .help(Copy.a11yToolbarZoomIn)
+            .disabled(viewMode != .grid || ThumbnailDensity.larger(than: thumbnailSize) == nil)
+            }
         }
 
     }
