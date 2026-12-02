@@ -106,7 +106,7 @@ extension PhotosMainWindowView {
                     .disabled(state.reports.isEmpty)
             }
             if state.reports.isEmpty {
-                Text("暂无消息").foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 70)
+                Text("暂无消息").foregroundStyle(Surface.textSecondary).frame(maxWidth: .infinity, minHeight: 70)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
@@ -120,14 +120,14 @@ extension PhotosMainWindowView {
                                         .buttonStyle(.plain).help("清除此消息").accessibilityLabel("清除此消息")
                                 }
                                 Text(report.finishedAt, format: .dateTime.year().month().day().hour().minute())
-                                    .font(Typography.caption).foregroundStyle(.secondary)
+                                    .font(Typography.caption).foregroundStyle(Surface.textSecondary)
                                 if report.failedCount > 0 {
                                     DisclosureGroup("查看失败详情（\(report.failedCount)）") {
                                         VStack(alignment: .leading, spacing: 8) {
                                             ForEach(report.entries.filter { $0.outcome == .failed }) { entry in
                                                 VStack(alignment: .leading, spacing: 4) {
                                                     Text(entry.filename).font(Typography.caption.weight(.medium)).textSelection(.enabled)
-                                                    Text(entry.reason ?? "导入失败").font(Typography.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                                                    Text(entry.reason ?? "导入失败").font(Typography.caption).foregroundStyle(Surface.textSecondary).textSelection(.enabled)
                                                     if let request = entry.retryRequest {
                                                         Button("重试此图片") {
                                                             showingMessages = false
@@ -153,7 +153,7 @@ extension PhotosMainWindowView {
                                             if state.progress != nil || state.duplicateCheck != nil {
                                                 Text(String(localized: "importRetryBusy", defaultValue: "请先完成或取消当前导入，再重试失败的图片。"))
                                                     .font(Typography.caption)
-                                                    .foregroundStyle(.secondary)
+                                                    .foregroundStyle(Surface.textSecondary)
                                             }
                                         }.padding(.top, 6)
                                     }

@@ -20,7 +20,7 @@ struct PhotoBottomCounterView: View {
         HStack(spacing: Spacing.xs) {
             Text("\(currentIndex + 1) / \(total)")
                 .font(Typography.chromeIndex)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Surface.textPrimary)
                 // A numeric roll is useful position feedback in the default
                 // presentation, but remains motion. Disable the transition
                 // itself (rather than only its surrounding animation) when

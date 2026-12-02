@@ -19,7 +19,7 @@ extension ZoomablePhotoView {
         let normalizedProgress = min(max(viewModel.loadProgress, 0), 1)
         VStack(spacing: Spacing.md) {
             RoundedRectangle(cornerRadius: Radius.md)
-                .fill(Color.secondary.opacity(0.08))
+                .fill(Surface.textSecondary.opacity(0.08))
                 .frame(width: previewWidth, height: previewHeight)
                 .overlay {
                     if normalizedProgress > 0 {
@@ -35,7 +35,7 @@ extension ZoomablePhotoView {
                 }
             Text(Copy.viewerPreviewLoading)
                 .font(Typography.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
             if normalizedProgress > 0 {
                 Text(normalizedProgress, format: .percent.precision(.fractionLength(0)))
                     .font(Typography.caption)
@@ -55,10 +55,10 @@ extension ZoomablePhotoView {
         VStack(spacing: Spacing.md) {
             Image(systemName: IconNames.exclamationmarkTriangle)
                 .font(Typography.heroBackdropIcon)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
             Text(Copy.detailLoadFailed)
                 .font(Typography.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .multilineTextAlignment(.center)
             Button {
                 onRetry()

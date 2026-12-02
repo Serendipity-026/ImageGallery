@@ -14,12 +14,12 @@ struct WorkspaceStatusBadge: View {
         HStack(spacing: Spacing.xs) {
             Text(label)
                 .font(Typography.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(InkPalette.secondary)
                 .lineLimit(1)
             Text(value)
                 .font(Typography.caption)
                 .monospacedDigit()
-                .foregroundStyle(.primary)
+                .foregroundStyle(InkPalette.primary)
                 .lineLimit(1)
         }
         .help(detail)

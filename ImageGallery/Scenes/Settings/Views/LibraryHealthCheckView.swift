@@ -44,7 +44,7 @@ struct LibraryHealthCheckView: View {
             if let statusMessage {
                 Label(statusMessage, systemImage: "info.circle")
                     .font(Typography.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                     .accessibilityIdentifier("libraryHealthStatus")
             }
 
@@ -90,7 +90,7 @@ struct LibraryHealthCheckView: View {
             Text(Copy.libraryHealthTitle)
                 .font(Typography.title)
             Text(Copy.libraryHealthSubtitle)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
         }
     }
 
@@ -99,7 +99,7 @@ struct LibraryHealthCheckView: View {
             ProgressView()
                 .controlSize(.large)
             Text(isRepairing ? Copy.libraryHealthRepairing : Copy.libraryHealthScanning)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
@@ -121,13 +121,13 @@ struct LibraryHealthCheckView: View {
                 List(report.issues) { issue in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: issue.kind.isRepairable ? "wrench.and.screwdriver" : "exclamationmark.triangle")
-                            .foregroundStyle(issue.kind.isRepairable ? Color.secondary : Surface.warningOrange)
+                            .foregroundStyle(issue.kind.isRepairable ? Surface.textSecondary : Surface.warningOrange)
                             .frame(width: 18)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(Copy.libraryHealthIssueTitle(issue.kind))
                             Text(issue.kind.isRepairable ? Copy.libraryHealthSafeRepair : Copy.libraryHealthManualAction)
                                 .font(Typography.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Surface.textSecondary)
                             if let example = issue.examples.first {
                                 Text(example)
                                     .font(Typography.captionMono)
@@ -138,7 +138,7 @@ struct LibraryHealthCheckView: View {
                         }
                         Spacer()
                         Text(issue.count, format: .number)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Surface.textSecondary)
                             .monospacedDigit()
                     }
                     .accessibilityElement(children: .combine)
@@ -150,7 +150,7 @@ struct LibraryHealthCheckView: View {
             if report.repairableIssueCount > 0 {
                 Text(Copy.libraryHealthRollbackNote)
                     .font(Typography.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
             }
         }
     }
@@ -164,7 +164,7 @@ struct LibraryHealthCheckView: View {
                 .font(Typography.headline)
             Text(message)
                 .font(Typography.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
                 // The fixed-height maintenance sheet keeps its recovery
@@ -186,7 +186,7 @@ struct LibraryHealthCheckView: View {
         HStack {
             Text(Copy.libraryHealthReadOnlyNote)
                 .font(Typography.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .lineLimit(2)
             Spacer()
             if operationTask != nil {

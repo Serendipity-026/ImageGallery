@@ -61,7 +61,7 @@ struct PhotoInfoInspectorView: View {
                         if let photo {
                             Text(photo.filename)
                                 .font(Typography.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Surface.textSecondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                                 .accessibilityIdentifier("photoInfoInspectorFilename")
@@ -75,7 +75,7 @@ struct PhotoInfoInspectorView: View {
                     } label: {
                         Image(systemName: IconNames.xmark)
                             .font(Typography.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Surface.textSecondary)
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
                     }
@@ -96,7 +96,7 @@ struct PhotoInfoInspectorView: View {
                         inspectorSection(title: Copy.inspectorSectionEditable) {
                             Text(Copy.inspectorLabelNote)
                                 .font(PhotoInfoInspectorTypography.fieldLabel)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Surface.textSecondary)
 
                             PhotoNoteEditor(
                                 photo: photo,
@@ -242,7 +242,7 @@ struct PhotoInfoInspectorView: View {
                             HStack {
                                 Text(Copy.inspectorSectionEXIF)
                                     .font(Typography.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Surface.textSecondary)
                             }
                         }
                         .accessibilityIdentifier("photoInfoEXIFDisclosure")

@@ -75,7 +75,7 @@ struct SmartFolderCreateSheet: View {
             VStack(alignment: .leading, spacing: Spacing.xsPlus) {
                 Text(Copy.smartFolderIconSection)
                     .font(Typography.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                 LazyVGrid(columns: columns, spacing: Spacing.md) {
                     ForEach(SmartFolderIcon.allCases) { icon in
                         IconCell(
@@ -92,14 +92,14 @@ struct SmartFolderCreateSheet: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.smartFolderFilterSection)
                     .font(Typography.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                 if initialFilter.isActive {
                     Text(filterSummaryParts.joined(separator: " · "))
                         .font(Typography.callout)
                 } else {
                     Text(Copy.smartFolderEmptyFilterHint)
                         .font(Typography.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Surface.textSecondary)
                 }
             }
 
@@ -157,7 +157,7 @@ private struct IconCell: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
                         .stroke(
-                            isSelected ? Color.accentColor : Color.secondary.opacity(0.3),
+                            isSelected ? Color.accentColor : Surface.textSecondary.opacity(0.3),
                             lineWidth: isSelected ? 1.5 : 1
                         )
                 )

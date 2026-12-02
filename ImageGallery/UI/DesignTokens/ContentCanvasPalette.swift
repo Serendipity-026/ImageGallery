@@ -7,26 +7,31 @@
 
 import AppKit
 
-/// Explicit grayscale values for the content canvas.
+/// Explicit RGB values for the content canvas.
 ///
 /// Every content surface - library grid, list, album/tag overviews, duplicate
 /// review, empty state, and the image/PDF/document viewer - sits on this one
-/// matte while the window toolbar keeps the native window background. The
-/// matte must therefore stay visibly below the chrome in both appearances:
-/// dark chrome is 0.118 (windowBackgroundColor), light chrome is 1.0, so the
-/// default mattes are 0.05 (dark) and 0.90 (light). Increase Contrast pushes
-/// the matte farther away from the chrome.
+/// matte while the toolbar and sidebar use ChromePalette. The two values are
+/// deliberately close: the panel divider, not a large luminance step, carries
+/// the edge. Increase Contrast still pushes the matte away from the chrome.
 nonisolated enum ContentCanvasPalette {
-    static func gray(isDark: Bool, increaseContrast: Bool) -> CGFloat {
+    static func rgb(
+        isDark: Bool,
+        increaseContrast: Bool
+    ) -> (red: CGFloat, green: CGFloat, blue: CGFloat) {
         if isDark {
-            return increaseContrast ? 0.0 : 0.05
+            return increaseContrast
+                ? (0.090, 0.090, 0.086)
+                : (0.141, 0.141, 0.136)
         }
-        return increaseContrast ? 0.82 : 0.90
+        return increaseContrast
+            ? (0.900, 0.900, 0.895)
+            : (0.959, 0.959, 0.954)
     }
 
     static func color(isDark: Bool, increaseContrast: Bool) -> NSColor {
-        let value = gray(isDark: isDark, increaseContrast: increaseContrast)
-        return NSColor(srgbRed: value, green: value, blue: value, alpha: 1)
+        let rgb = rgb(isDark: isDark, increaseContrast: increaseContrast)
+        return NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
     }
 
     static func color(for appearance: NSAppearance, increaseContrast: Bool) -> NSColor {
@@ -46,12 +51,21 @@ nonisolated enum ContentCanvasPalette {
         }
     }
 
-    /// Resolved grayscale for the given appearance. Keeps the separation
-    /// policy inspectable in tests instead of relying on the dynamic NSColor
+    /// Resolved red/green/blue components for the given appearance. Keeps the
+    /// palette inspectable in tests instead of relying on the dynamic NSColor
     /// alone.
-    static func currentGray(for appearance: NSAppearance) -> CGFloat? {
-        color(for: appearance, increaseContrast: false)
-            .usingColorSpace(.sRGB)?
-            .redComponent
+    static func currentRGB(
+        for appearance: NSAppearance
+    ) -> (red: CGFloat, green: CGFloat, blue: CGFloat)? {
+        var resolved: (red: CGFloat, green: CGFloat, blue: CGFloat)?
+        appearance.performAsCurrentDrawingAppearance {
+            guard let color = dynamicColor.usingColorSpace(.sRGB) else { return }
+            resolved = (
+                red: color.redComponent,
+                green: color.greenComponent,
+                blue: color.blueComponent
+            )
+        }
+        return resolved
     }
 }

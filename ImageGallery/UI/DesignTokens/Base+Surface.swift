@@ -17,28 +17,36 @@ import AppKit
 
 enum Surface {
     // ─── 画布层级（从底到顶） ───
-    /// Window chrome: the native window background used by the toolbar and as
-    /// the sidebar base. Content must always read as a layer below this.
-    static let canvas = Color(NSColor.windowBackgroundColor)
+    /// Window chrome used by the toolbar and both sidebars. The exact warm
+    /// neutral comes from the product palette, not from the system's adaptive
+    /// window background, so the toolbar and navigation panes match in both
+    /// appearances.
+    static let chrome = Color(nsColor: ChromePalette.dynamicColor)
+    /// AppKit bridge for the chrome color (toolbar backgrounds, panels).
+    static let chromeNSColor = ChromePalette.dynamicColor
+    /// Backwards-compatible name for the chrome surface. New code should use
+    /// Surface.chrome; Surface.canvas remains for older toolbar/presentation
+    /// call sites that mean "window chrome".
+    static let canvas = chrome
     /// Shared content canvas for every library surface (grid, list, overviews,
     /// duplicate review, empty state) and every viewer (image, PDF, document).
     ///
-    /// One matte keeps the toolbar visibly above the content in every mode.
-    /// Do not derive this from underPageBackgroundColor: on macOS 27 that
-    /// color sits within a few percent of windowBackgroundColor
-    /// (dark 0.157 vs 0.118, light 0.965 vs 1.0), so it no longer reads as a
-    /// separate surface from the window toolbar, and its elevation even flips
-    /// between appearances.
+    /// One matte keeps the content pane distinct from the chrome in every
+    /// mode. The panel divider carries the edge; the two colors are close by
+    /// design.
     static let contentCanvas = Color(nsColor: ContentCanvasPalette.dynamicColor)
     /// AppKit bridge for the same content canvas (for example PDFView).
     static let contentCanvasNSColor = ContentCanvasPalette.dynamicColor
+    /// Panel separator between sidebar/chrome and content. System semantic so
+    /// it follows Increase Contrast and appearance automatically.
+    static let separator = Color(nsColor: .separatorColor)
     static let panel = Color(NSColor.controlBackgroundColor)
     static let elevated = Color(NSColor.controlBackgroundColor)
 
     // ─── 交互态 ───
     /// hover 时的微妙高亮（两种模式下都自然）
     /// macOS 原生 hover 高亮约 0.06–0.08 opacity——0.04 太微妙，提升可见度
-    static let hover = Color.primary.opacity(0.06)
+    static let hover = Surface.textPrimary.opacity(0.06)
     /// Light mode 选中态, 使用克制 accent tint, 避免抢图视觉主导.
     static let selectedLight = Color.accentColor.opacity(0.10)
     /// Dark mode 选中态, 比 light mode 略强以适配暗色背景.
@@ -64,10 +72,11 @@ enum Surface {
 
     // ─── 分隔线 ───
     // ─── 文本层级 ───
-    static let textPrimary = Color.primary
-    static let textSecondary = Color.secondary
-    /// 用 NSColor.tertiaryLabelColor 替代 secondary.opacity(0.7)——系统色自动适配暗色
-    static let textTertiary = Color(nsColor: .tertiaryLabelColor)
+    static let textPrimary = InkPalette.primary
+    static let textSecondary = InkPalette.secondary
+    /// Secondary ink with a little more distance; still product-neutral rather
+    /// than the system's slightly blue tertiary label color.
+    static let textTertiary = InkPalette.secondary.opacity(0.72)
 
     // ─── 状态色 ───
     // System semantic colors adapt to Increase Contrast / appearance; fixed
@@ -84,8 +93,8 @@ enum Surface {
     /// 评分已点亮色 (rating stars 实心)
     static let ratingFilled = Color(nsColor: .systemYellow)
     /// 评分未点亮色 (rating stars 空心).
-    static let ratingUnfilledLight = Color.secondary.opacity(0.5)
-    static let ratingUnfilledDark = Color.secondary.opacity(0.65)
+    static let ratingUnfilledLight = Surface.textSecondary.opacity(0.5)
+    static let ratingUnfilledDark = Surface.textSecondary.opacity(0.65)
     /// ColorScheme-aware 评分未点亮色.
     static func ratingUnfilled(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? ratingUnfilledDark : ratingUnfilledLight

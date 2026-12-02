@@ -97,7 +97,7 @@ struct ProgressBanner: View {
             if let filename = content.currentFilename, !filename.isEmpty {
                 Text(filename)
                     .font(Typography.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .help(filename)

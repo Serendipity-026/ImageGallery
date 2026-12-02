@@ -51,7 +51,17 @@ private final class WindowIdentityNSView: NSView {
     }
 
     func applyIdentifier() {
-        window?.identifier = windowIdentifier
+        guard let window else { return }
+        window.identifier = windowIdentifier
+        guard windowIdentifier == SettingsWindowScenePolicy.windowIdentifier else { return }
+        // Settings is a two-column surface without a navigation bar. The
+        // scene-level .windowStyle(.hiddenTitleBar) keeps the window's
+        // full-size content mask but macOS still draws the scene title and a
+        // titlebar separator. Hide both so the columns run to the top edge;
+        // the traffic lights remain as the only window chrome.
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
     }
 }
 

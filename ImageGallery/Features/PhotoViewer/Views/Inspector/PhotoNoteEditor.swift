@@ -64,7 +64,7 @@ struct PhotoNoteEditor: View {
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
                     .strokeBorder(
-                        isFocused ? Color.accentColor.opacity(0.9) : Color.primary.opacity(0.12),
+                        isFocused ? Color.accentColor.opacity(0.9) : Surface.textPrimary.opacity(0.12),
                         lineWidth: isFocused ? 1.5 : 1
                     )
             }

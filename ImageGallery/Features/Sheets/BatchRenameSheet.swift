@@ -93,7 +93,7 @@ struct BatchRenameSheet: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.batchRenameTemplateTitle)
                     .font(Typography.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                 TextField(Copy.batchRenameTemplatePlaceholder, text: $template)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit {
@@ -101,7 +101,7 @@ struct BatchRenameSheet: View {
                     }
                 Text(Copy.batchRenameTokenHint)
                     .font(Typography.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                 if isValid, !isTemplateRenderable {
                     Label(
                         Copy.batchRenameTemplateInvalid,
@@ -118,18 +118,18 @@ struct BatchRenameSheet: View {
                     HStack(spacing: Spacing.xs) {
                         Text(Copy.batchRenamePreviewTitle)
                             .font(Typography.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Surface.textSecondary)
                         if photos.count > 3 {
                             Text(Copy.batchRenamePreviewSuffix(photos.count))
                                 .font(Typography.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Surface.textSecondary)
                         }
                     }
                     ForEach(previews, id: \.index) { item in
                         HStack(spacing: Spacing.xsPlus) {
                             Text("\(item.index).")
                                 .font(Typography.bodyMono)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Surface.textSecondary)
                                 .frame(width: 24, alignment: .trailing)
                             Text(item.name)
                                 .font(Typography.bodyMono)

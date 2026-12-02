@@ -67,10 +67,10 @@ struct StorageErrorBanner: View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text(Copy.storageUnavailableTitle)
                 .font(Typography.body.weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Surface.textPrimary)
             Text(message)
                 .font(Typography.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -100,7 +100,7 @@ struct StorageErrorBanner: View {
         // Keep the escape affordance visually quiet and consistent with the
         // transient toast and import-result feedback surfaces.
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Surface.textSecondary)
         .help(Copy.toastCloseHelp)
         .accessibilityIdentifier("storageErrorDismiss")
         .accessibilityLabel(Copy.toastCloseHelp)

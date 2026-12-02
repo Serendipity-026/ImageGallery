@@ -147,7 +147,7 @@ struct ToastView: View {
     private var messageText: some View {
         Text(message)
             .font(Typography.callout)
-            .foregroundStyle(.primary)
+            .foregroundStyle(Surface.textPrimary)
             .lineLimit(2)
             // Feedback lives above content, so a long localized error must
             // wrap within the shared readable measure instead of widening
@@ -203,7 +203,7 @@ struct ToastView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Surface.textSecondary)
             .help(Copy.toastCloseHelp)
             .accessibilityIdentifier("toastDismiss")
             .accessibilityLabel(Copy.toastCloseHelp)

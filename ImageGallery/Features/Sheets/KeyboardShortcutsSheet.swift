@@ -130,7 +130,7 @@ private struct ShortcutRow: View {
         HStack {
             Image(systemName: item.icon)
                 .frame(width: 20)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .accessibilityHidden(true)
             Text(item.label)
                 .font(Typography.body)
@@ -140,7 +140,7 @@ private struct ShortcutRow: View {
             // 单格 monospace Text 模拟 kbd chip。
             Text(item.keys)
                 .font(Typography.captionMono)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xxs)
                 .background(

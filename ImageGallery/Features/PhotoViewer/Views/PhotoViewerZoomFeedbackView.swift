@@ -8,7 +8,7 @@ struct PhotoViewerZoomFeedbackView: View {
     var body: some View {
         Text(text)
             .font(Typography.chromeIndex)
-            .foregroundStyle(.primary)
+            .foregroundStyle(Surface.textPrimary)
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.sm)
             .viewerChromeCapsuleSurface()

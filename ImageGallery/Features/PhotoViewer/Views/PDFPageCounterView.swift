@@ -23,7 +23,7 @@ struct PDFPageCounterView: View {
             )
         )
         .font(Typography.chromeIndex)
-        .foregroundStyle(.primary)
+        .foregroundStyle(Surface.textPrimary)
         // 页码变化与图片计数一样是位置反馈，不带动画时仍然是状态。
         .contentTransition(reduceMotion ? .identity : .numericText())
         .animation(

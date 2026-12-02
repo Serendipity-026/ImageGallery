@@ -119,7 +119,7 @@ struct PhotoViewerFilmstripView: View {
                     }
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.primary)
+            .foregroundStyle(Surface.textPrimary)
             .padding(Spacing.xs)
             // Mouse users get a quiet hover affordance. VoiceOver users need
             // the same hide action to remain visible and reachable without a
@@ -138,7 +138,7 @@ struct PhotoViewerFilmstripView: View {
             if let previewIndex {
                 Text(Copy.a11yViewerFilmstripPreview(current: previewIndex + 1, total: photos.count))
                     .font(Typography.caption2.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Surface.textPrimary)
                     .padding(.horizontal, Spacing.sm)
                     .padding(.vertical, Spacing.xs)
                     .viewerChromeCapsuleSurface()
@@ -367,7 +367,7 @@ private struct PhotoViewerFilmstripThumbnail: View {
             .overlay {
                     RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
                     .strokeBorder(
-                        isPreviewTarget ? Color.primary : (isSelected ? Color.accentColor : idleBorderColor),
+                        isPreviewTarget ? Surface.textPrimary : (isSelected ? Color.accentColor : idleBorderColor),
                         lineWidth: isPreviewTarget || isSelected ? 2 : 1
                     )
             }
@@ -377,7 +377,7 @@ private struct PhotoViewerFilmstripThumbnail: View {
             // it reads as a mobile-card effect and produces visual jitter
             // while scrubbing quickly with a trackpad.
             .shadow(
-                color: isPreviewTarget ? Color.primary.opacity(0.42) : (isSelected ? Color.accentColor.opacity(0.55) : .clear),
+                color: isPreviewTarget ? Surface.textPrimary.opacity(0.42) : (isSelected ? Color.accentColor.opacity(0.55) : .clear),
                 radius: isPreviewTarget || isSelected ? 5 : 0
             )
             .zIndex(isPreviewTarget || isSelected ? 1 : 0)

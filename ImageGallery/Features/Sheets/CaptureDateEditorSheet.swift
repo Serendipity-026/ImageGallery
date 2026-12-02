@@ -21,7 +21,7 @@ struct CaptureDateEditorSheet: View {
             Text(Copy.captureDateEditorTitle)
                 .font(Typography.title)
             Text(Copy.captureDateEditorCount(count))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
 
             DatePicker(
                 Copy.inspectorLabelTakenAt,

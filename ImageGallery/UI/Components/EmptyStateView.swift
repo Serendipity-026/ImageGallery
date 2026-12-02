@@ -62,10 +62,10 @@ struct EmptyStateView: View {
     var backdropFill: Color {
         switch style {
         case .accent:       return Color.accentColor.opacity(0.12)
-        case .neutral:      return Color.primary.opacity(0.06)
+        case .neutral:      return Surface.textPrimary.opacity(0.06)
         case .warning:      return Surface.warningOrange.opacity(0.12)
         case .destructive:  return Surface.destructive.opacity(0.12)
-        @unknown default:    return Color.primary.opacity(0.06)
+        @unknown default:    return Surface.textPrimary.opacity(0.06)
         }
     }
 

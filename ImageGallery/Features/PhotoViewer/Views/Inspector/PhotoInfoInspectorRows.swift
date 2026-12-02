@@ -32,7 +32,7 @@ extension PhotoInfoInspectorView {
         VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
             Text(title)
                 .font(PhotoInfoInspectorTypography.sectionTitle)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
             content()
         }
     }
@@ -63,7 +63,7 @@ extension PhotoInfoInspectorView {
         inspectorControlRow(label: label) {
             Text(value)
                 .font(PhotoInfoInspectorTypography.fieldValue)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Surface.textPrimary)
                 .lineLimit(maximumLines)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,7 +87,7 @@ extension PhotoInfoInspectorView {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(label)
                 .font(PhotoInfoInspectorTypography.fieldLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             content()
         }

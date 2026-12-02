@@ -2,22 +2,19 @@
 //  PhotosToolbarDeleteAction.swift
 //  ImageGallery
 //
-//  The Library's destructive action keeps its own toolbar item.
+//  The Library's destructive action inside the primary-actions cluster.
 //
 
 import SwiftUI
 
-/// A destructive action must never read as a step of the import/export pair,
-/// so it lives in its own toolbar item instead of inside a shared control
-/// group. The item stays mounted while the selection is empty — the button
-/// disables rather than disappearing, so the toolbar's item positions are
-/// stable whether or not photos are selected.
+/// Marks the destructive action as its own hover target while sharing the
+/// primary-actions toolbar slot. The button stays mounted while the selection
+/// is empty — it disables rather than disappearing, so the cluster's control
+/// positions remain stable whether or not photos are selected.
 ///
-/// The button carries its own single-control cluster. A bare toolbar button
-/// joins the shared background run of whatever sits next to it, which merged
-/// Delete into the search field's pill and made a destructive action look like
-/// a search accessory. Wrapping it in `PhotosToolbarCluster` gives it exactly
-/// the standalone capsule the view-mode control uses.
+/// The nested single-control cluster preserves Delete's standalone hit cell
+/// and hover shape; without it the destructive glyph reads as an ungrouped
+/// accessory of the adjacent import/export buttons.
 struct PhotosToolbarDeleteAction: View {
     let hasSelection: Bool
     let onDelete: () -> Void

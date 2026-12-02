@@ -79,7 +79,7 @@ struct BatchPhotoInfoInspectorView: View {
                         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                             Text(String(localized: "colorLabel", defaultValue: "色标"))
                                 .font(PhotoInfoInspectorTypography.fieldLabel)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Surface.textSecondary)
                                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
                             InspectorColorLabelMenu(selection: summary.colorLabel, identifier: "batchPhotoInfoColorLabel", onSet: onSetColorLabel)
                         }
@@ -91,7 +91,7 @@ struct BatchPhotoInfoInspectorView: View {
                         dateEditor(summary: summary)
                         Text(summary.captureDateHint)
                             .font(PhotoInfoInspectorTypography.fieldLabel)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Surface.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -118,7 +118,7 @@ struct BatchPhotoInfoInspectorView: View {
             Button(action: onClose) {
                 Image(systemName: IconNames.xmark)
                     .font(Typography.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.textSecondary)
                     .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
@@ -135,7 +135,7 @@ struct BatchPhotoInfoInspectorView: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(Copy.inspectorLabelRating)
                 .font(PhotoInfoInspectorTypography.fieldLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             Menu {
                 ForEach(0...5, id: \.self) { rating in
@@ -163,7 +163,7 @@ struct BatchPhotoInfoInspectorView: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(Copy.inspectorLabelTakenAt)
                 .font(PhotoInfoInspectorTypography.fieldLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             DatePicker(
                 Copy.inspectorLabelTakenAt,
@@ -189,7 +189,7 @@ struct BatchPhotoInfoInspectorView: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(title)
                 .font(PhotoInfoInspectorTypography.fieldLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             Menu {
                 if items.isEmpty {
@@ -225,7 +225,7 @@ struct BatchPhotoInfoInspectorView: View {
         VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
             Text(title)
                 .font(PhotoInfoInspectorTypography.sectionTitle)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
             content()
         }
     }
@@ -234,7 +234,7 @@ struct BatchPhotoInfoInspectorView: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(label)
                 .font(PhotoInfoInspectorTypography.fieldLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             Text(value)
                 .font(PhotoInfoInspectorTypography.fieldValue)
