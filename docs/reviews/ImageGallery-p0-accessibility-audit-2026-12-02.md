@@ -840,3 +840,52 @@ xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery -configuration D
 
 验证完成后已把“显示文件名”恢复为开；当前应用是浅色、网格、47 项，文件名常驻，hover caption 不显示（符合条件逻辑）。工作树未提交，临时审查钩子为 0。
 
+
+## 14. P1-7 文档缩略图同源：Markdown 纸页与缩略图共用一套排版
+
+### 14.1 问题
+
+原文反馈（m02831）：文档查看的共享元素转场「并不是缩略图平滑放大的感觉，而是转场放大时缩略图的文档被替换」。根因不在转场曲线：网格/列表的文档缩略图来自 Quick Look 的文本方页，查看器里的 Markdown 则是 app 自己用 MarkdownBlocksView 排版的纸页。两者字形、行宽、页边距不同，转场落地时必然读作「换了一份文档」。
+
+### 14.2 做法
+
+| 文件:行号 | 改动 |
+| --- | --- |
+| ImageGallery/Features/PhotoViewer/Views/Detail/Markdown/MarkdownPageThumbnailRenderer.swift:14-75 | 新增 MarkdownPaperLayout（pageWidth 512、pageHeight 按 portraitAspect、insets 48/52/48/52）与 MarkdownPageThumbnailRenderer；用 MarkdownBlocksView 渲染同一纸页，ImageRenderer 2–4× 后交给 DocumentPageThumbnailComposer |
+| ImageGallery/Core/Cache/DocumentThumbnailGenerator.swift:82-92 | Markdown 在 Quick Look 之前先走 MarkdownPageThumbnailRenderer，成功则直接缓存并返回；失败才回退 QL |
+| ImageGallery/Core/Cache/DocumentThumbnailGenerator.swift:135-168 | 抽出 cache(_:for:tier:cost:)；QL 与 Markdown 结果统一写入 ThumbnailCache + DiskThumbnailCache，cost 缺省按像素×4 估算 |
+| ImageGallery/Core/Document/MarkdownDocumentStore.swift:21-26 | 新增 cachedDocument(for:)，同步读取已解析文档 |
+| ImageGallery/Features/PhotoViewer/Views/Detail/Markdown/MarkdownPaperView.swift:15-24、37-42、61-77 | 新增 initialDocument；首帧用 document ?? initialDocument；load() 先取 cachedDocument，未命中才异步解析 |
+| ImageGallery/Features/PhotoViewer/Views/Detail/PhotoDetailView+Canvas.swift:49-54 | 创建 MarkdownPaperView 时传入 MarkdownDocumentStore.shared.cachedDocument(for:) |
+| ImageGallery/Features/PhotoViewer/Views/Detail/Markdown/MarkdownBlockView.swift:29-57 | MarkdownBlocksView 新增 usesLazyStack（默认 false）；查看器传 true，缩略图保持 eager VStack，避免 ImageRenderer 只画视口 |
+| ImageGallery/Core/Cache/DiskThumbnailCache.swift:10-18、68 | 缓存目录 v2→v3；v2 的 Quick Look 方页不再命中，首次滚动会重新生成同源页 |
+
+### 14.3 验证
+
+构建：xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery -configuration Debug -derivedDataPath /tmp/ig-review-dd CODE_SIGNING_ALLOWED=NO OTHER_SWIFT_FLAGS='-disable-sandbox' -quiet build → EXIT:0。
+
+缓存：~/Library/Caches/ImageGallery/Thumbnails/v3/256 有 52 个文件；其中两张文档缩略图已是 app 排版的纸页，尺寸分别约 106×210、130×172，不是 Quick Look 的统一方页。说明 MarkdownPageThumbnailRenderer 成功，不是回退路径。
+
+逐帧：/tmp/lzm 的 14 帧序列（窗口截图）里，f05 仍是约 40×56 的缩略图，f06 出现小页面，f07 中等页面，f08 接近满页，f09/f10 满页并淡出 overlay，f11 稳定。页面内容与列表缩略图同源，不再出现「缩略图 → 另一份文档」的替换。
+
+主线程：sample 11008 2 后，主线程共 1519 样本，NSHostingView.layout 只有约 16 个样本；此前同类样本 296/296 都在 layout，MarkdownInlineText/文本布局不再主导。usesLazyStack 把查看器的首屏布局成本压下来了。
+
+证据：
+
+- p17-document-thumbnails-list.png：列表视图，四份文档的缩略图均为 app 排版的纸页。
+- p17-document-thumbnails-viewer.png：同一 Markdown 在查看器中的完整纸页。
+- p17-document-thumbnail-compare.png：左侧列表缩略图 7×，右侧同一文件查看器页；标题、文档编号灰条、正文层级一致。
+- p17-document-transition-scale.png：转场中段的较小页面，说明页面是在从缩略图放大，而不是先空着再硬切。
+
+限制：窗口截图调用本身耗时约 0.2–0.6 秒，系统负载还会让某一帧的采集被推迟，因此截帧时间只能证明顺序（缩略图 → 小页 → 中页 → 满页），不能当作精确动画时长。可以确认的是不再出现「缩略图静止一帧后整页硬切」的单帧跳变；首屏仍有约 1 秒量级的过渡，这与 0.28 秒飞行、目标位布局发布和窗口截图本身的开销叠加有关，后续可用 signpost 再精测。
+
+### 14.4 取舍
+
+- 缩略图在固定 512pt 页宽排版，再缩到 tier 像素；查看器纸页按窗口可用宽度重新 fit。两者共用 MarkdownBlocksView、排版 token 和页边距，但不是像素级同一张图——行宽会随查看器纸页宽度略有差异。这是「同源」而不是「同一张连续位图」。
+- 缩略图渲染器保持 eager VStack。ImageRenderer 只绘制布局后的页面；如果这里也用 LazyVStack，离屏渲染只会得到视口内的几块，纸页会是空的。
+- cachedDocument 只在缩略图生成已经解析过这个文件时命中。若单元格直接命中 v3 磁盘缓存、本次会话从未解析过该文件，查看器仍会走异步解析；这条路径不会回退到 Quick Look，但可能先看到一帧 ProgressView。后续可在读取磁盘缩略图时顺带预热文档解析，本轮没有做。
+- bump v3 会让旧的 Quick Look 文档缩略图全部失效，首次进入图库会重新生成文档缩略图；这是为了让旧 Quick Look 方页不继续压过同源页。
+
+### 14.5 现场
+
+最终运行态：浅色、列表、47 项；查看器第 4/47 项 Markdown，纸页完整。临时日志已移除，工作树待提交。
