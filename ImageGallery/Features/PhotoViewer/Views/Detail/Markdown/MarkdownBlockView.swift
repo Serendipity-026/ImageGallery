@@ -28,14 +28,31 @@ enum MarkdownInlineText {
 
 struct MarkdownBlocksView: View {
     let document: MarkdownDocument
+    /// The viewer scrolls a long document, so it only needs the blocks that are
+    /// on screen. The thumbnail renderer still uses an eager stack: ImageRenderer
+    /// measures the whole page and a lazy stack would only draw the viewport.
+    var usesLazyStack: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(document.blocks.enumerated()), id: \.offset) { _, block in
-                MarkdownBlockView(block: block)
+        Group {
+            if usesLazyStack {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    blocks
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 14) {
+                    blocks
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var blocks: some View {
+        ForEach(Array(document.blocks.enumerated()), id: \.offset) { _, block in
+            MarkdownBlockView(block: block)
+        }
     }
 }
 

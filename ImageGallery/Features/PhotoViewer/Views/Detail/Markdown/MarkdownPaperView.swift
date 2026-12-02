@@ -12,9 +12,16 @@ import SwiftUI
 struct MarkdownPaperView: View {
     let url: URL
     var photoID: UUID? = nil
+    /// A document already parsed by the thumbnail pass. Starting from it keeps
+    /// the first viewer frame on the page instead of a spinner.
+    var initialDocument: MarkdownDocument? = nil
 
     @State private var document: MarkdownDocument?
     @State private var didFail = false
+
+    private var displayedDocument: MarkdownDocument? {
+        document ?? initialDocument
+    }
 
     var body: some View {
         DocumentPaperPage(aspect: DocumentPageMetrics.portraitAspect, photoID: photoID) {
@@ -27,10 +34,10 @@ struct MarkdownPaperView: View {
 
     @ViewBuilder
     private var paper: some View {
-        if let document {
+        if let displayedDocument {
             ScrollView(.vertical) {
-                MarkdownBlocksView(document: document)
-                    .padding(EdgeInsets(top: 48, leading: 52, bottom: 48, trailing: 52))
+                MarkdownBlocksView(document: displayedDocument, usesLazyStack: true)
+                    .padding(MarkdownPaperLayout.insets)
                     .textSelection(.enabled)
             }
             .scrollIndicators(.automatic)
@@ -52,8 +59,17 @@ struct MarkdownPaperView: View {
     }
 
     private func load() async {
-        didFail = false
         document = nil
+        didFail = false
+
+        // The grid thumbnail already parsed this file. Adopt that document
+        // before the first paint so the transition lands on the laid-out page,
+        // not a progress indicator.
+        if let cached = MarkdownDocumentStore.shared.cachedDocument(for: url) {
+            document = cached
+            return
+        }
+
         let loaded = await MarkdownDocumentStore.shared.document(for: url)
         guard !Task.isCancelled else { return }
         document = loaded

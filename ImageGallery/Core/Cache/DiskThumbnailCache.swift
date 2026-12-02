@@ -8,13 +8,13 @@ import os
 /// are removed automatically.
 ///
 /// The directory version changes whenever the bytes a rendition would contain
-/// change for the same file and pixel size. v2 normalizes document thumbnails
-/// to their page shape; v1 entries were square Markdown sheets and would keep
-/// winning over the normalized rendition.
+/// change for the same file and pixel size. v3 typesets Markdown with the
+/// viewer's block renderer; v2 entries are Quick Look sheets and would keep
+/// winning over the same-source page.
 nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     static let shared = DiskThumbnailCache(
         rootDirectory: AppRuntimeEnvironment.storageRoot()?
-            .appendingPathComponent("Caches/Thumbnails/v2", isDirectory: true)
+            .appendingPathComponent("Caches/Thumbnails/v3", isDirectory: true)
     )
 
     struct Metrics: Sendable, Equatable {
@@ -65,7 +65,7 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? fileManager.temporaryDirectory
         self.rootDirectory = rootDirectory
-            ?? caches.appendingPathComponent("ImageGallery/Thumbnails/v2", isDirectory: true)
+            ?? caches.appendingPathComponent("ImageGallery/Thumbnails/v3", isDirectory: true)
         try? fileManager.createDirectory(at: self.rootDirectory, withIntermediateDirectories: true)
     }
 

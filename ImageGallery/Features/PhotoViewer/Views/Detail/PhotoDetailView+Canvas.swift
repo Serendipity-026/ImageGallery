@@ -47,7 +47,11 @@ extension PhotoDetailView {
                     pdfPagePositionURL = documentURL
                 }
             } else if isMarkdownDocument {
-                MarkdownPaperView(url: documentURL, photoID: photoID)
+                MarkdownPaperView(
+                    url: documentURL,
+                    photoID: photoID,
+                    initialDocument: MarkdownDocumentStore.shared.cachedDocument(for: documentURL)
+                )
             } else {
                 DocumentCanvas(url: documentURL, photoID: photoID)
             }

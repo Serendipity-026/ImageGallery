@@ -79,6 +79,17 @@ enum DocumentThumbnailGenerator {
             return nil
         }
 
+        // Markdown is typeset by the app in the viewer. Render its first page
+        // with the same block view here, so the thumbnail and the page the
+        // transition lands on are the same layout rather than Quick Look's
+        // sheet being replaced by the app's page.
+        if isMarkdown(url),
+           let rendered = await MarkdownPageThumbnailRenderer.image(at: url, maxPixelSize: tier) {
+            guard !Task.isCancelled else { return nil }
+            cache(rendered, for: url, tier: tier)
+            return rendered
+        }
+
         // Quick Look decides the rendition shape per format (Markdown comes
         // back square, office formats include their margins). Cells lay a
         // thumbnail out at its intrinsic aspect, so normalize to the page shape
@@ -124,14 +135,36 @@ enum DocumentThumbnailGenerator {
             cgImage: rendition,
             size: NSSize(width: rendition.width, height: rendition.height)
         )
+        cache(
+            image,
+            for: url,
+            tier: tier,
+            cost: rendition.bytesPerRow * rendition.height
+        )
+        return image
+    }
+
+    private static func isMarkdown(_ url: URL) -> Bool {
+        let ext = url.pathExtension.lowercased()
+        return ext == "md" || ext == "markdown"
+    }
+
+    private static func cache(
+        _ image: NSImage,
+        for url: URL,
+        tier: CGFloat,
+        cost: Int? = nil
+    ) {
+        let estimatedCost = cost ?? image.representations.reduce(0) { total, representation in
+            total + representation.pixelsWide * representation.pixelsHigh * 4
+        }
         ThumbnailCache.shared.set(
             image,
             url: url,
             maxPixelSize: tier,
-            cost: rendition.bytesPerRow * rendition.height
+            cost: estimatedCost
         )
         DiskThumbnailCache.shared.store(image, for: url, maxPixelSize: tier)
-        return image
     }
 
     /// Warms the small tier for a freshly imported batch.

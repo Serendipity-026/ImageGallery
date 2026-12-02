@@ -18,6 +18,13 @@ final class MarkdownDocumentStore {
 
     private init() {}
 
+    /// Synchronous cache peek for the first paint. Thumbnail generation has
+    /// usually parsed the document already; using that value avoids a spinner
+    /// frame at the end of the shared-element transition.
+    func cachedDocument(for url: URL) -> MarkdownDocument? {
+        documents[url]
+    }
+
     func document(for url: URL) async -> MarkdownDocument? {
         if let document = documents[url] { return document }
         if failures.contains(url) { return nil }
