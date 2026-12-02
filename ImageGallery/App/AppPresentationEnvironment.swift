@@ -12,6 +12,10 @@ private struct AppPresentationEnvironmentModifier: ViewModifier {
             // process. Persist the new language and apply it on next launch.
             .environment(\.locale, Locale(identifier: launchLanguage.localeId))
             .preferredColorScheme(settings.appAppearanceMode.colorScheme)
+            // `preferredColorScheme(nil)` does not clear an explicit window
+            // appearance that was set by an earlier forced mode, so the
+            // returned "follow system" state needs one AppKit-level reset.
+            .appliesAppAppearance(settings.appAppearanceMode)
             .tint(settings.appAccentColor.color)
             .environment(\.appAccent, settings.appAccentColor.color)
     }

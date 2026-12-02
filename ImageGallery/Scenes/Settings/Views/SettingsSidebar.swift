@@ -1,9 +1,39 @@
+import AppKit
+import Combine
 import SwiftUI
+
+/// Tracks whether the last interaction was a key press or a pointer click, so
+/// the custom sidebar focus indicator only appears for keyboard navigation.
+private final class SettingsFocusModality: ObservableObject {
+    static let shared = SettingsFocusModality()
+
+    @Published private(set) var isKeyboard = false
+
+    private var monitors: [Any] = []
+
+    private init() {
+        if let key = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
+            self?.isKeyboard = true
+            return event
+        }) {
+            monitors.append(key)
+        }
+        let pointerEvents: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseUp, .rightMouseDown]
+        if let mouse = NSEvent.addLocalMonitorForEvents(matching: pointerEvents, handler: { [weak self] event in
+            self?.isKeyboard = false
+            return event
+        }) {
+            monitors.append(mouse)
+        }
+    }
+}
 
 /// Window-local navigation; the binding remains the settings selection source.
 struct SettingsSidebar: View {
     @Binding var selection: SettingsCategory
     @FocusState private var isSidebarFocused: Bool
+    @Environment(\.controlActiveState) private var controlActiveState
+    @ObservedObject private var focusModality = SettingsFocusModality.shared
 
     var body: some View {
         ScrollView {
@@ -21,6 +51,24 @@ struct SettingsSidebar: View {
                     ) {
                         selection = category
                         isSidebarFocused = true
+                    }
+                    .overlay(alignment: .leading) {
+                        if isSidebarFocused,
+                           focusModality.isKeyboard,
+                           controlActiveState != .inactive,
+                           selection == category {
+                            Capsule()
+                                // Primary ink stays distinct from both the
+                                // lighter selection pill and the chrome in
+                                // each appearance; the link ink collapses into
+                                // the dark-mode pill.
+                                .fill(InkPalette.primary)
+                                .frame(width: 2)
+                                .padding(.vertical, Spacing.xsPlus)
+                                .offset(x: -Spacing.xs)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
                     }
                     .accessibilityIdentifier("settingsNavigation-\(category.rawValue)")
                 }

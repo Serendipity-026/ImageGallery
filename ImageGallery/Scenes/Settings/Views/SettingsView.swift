@@ -44,7 +44,11 @@ struct SettingsView: View {
 
     var body: some View {
         bodyContent
-            .accentColor(SidebarAccent.color)
-            .tint(SidebarAccent.color)
+            // Primary buttons keep white labels on a deeper fill so they
+            // clear 4.5:1. Segmented controls and switches use their own
+            // neutral surfaces; the sidebar keeps the lighter brand accent
+            // with near-black labels.
+            .accentColor(Surface.controlAccent)
+            .tint(Surface.controlAccent)
     }
 }

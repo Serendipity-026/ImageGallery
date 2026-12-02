@@ -89,6 +89,19 @@ enum Surface {
     static let inkOnAccent = Color(nsColor: NSColor(
         srgbRed: 0.082, green: 0.078, blue: 0.074, alpha: 1
     ))
+    /// Deeper warm fill for controls whose labels stay white. The lighter
+    /// sidebar accent only reaches 3.73:1 against white in light and 2.96:1 in
+    /// dark, so primary buttons and selected segments use this fixed fill:
+    /// white clears 5.16:1 in both appearances. The sidebar keeps the lighter
+    /// brand accent and near-black labels.
+    static let controlAccentNSColor = NSColor(
+        srgbRed: 0.541,
+        green: 0.353,
+        blue: 0.235,
+        alpha: 1
+    )
+    /// SwiftUI bridge for `controlAccentNSColor`.
+    static let controlAccent = Color(nsColor: controlAccentNSColor)
     /// Error/status tint. Same system source as `destructive`, but kept as a
     /// separate semantic token so feedback states can diverge from buttons.
     static let error = Color(nsColor: .systemRed)

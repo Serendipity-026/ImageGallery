@@ -35,15 +35,14 @@ struct GeneralSettingsView: View {
                     title: Copy.settingsAppearanceLabel,
                     description: Copy.settingsAppearanceSubtitle,
                 ) {
-                    Picker("", selection: $settings.appAppearanceMode) {
-                        ForEach(AppearanceMode.allCases) { mode in
-                            Text(mode.displayName).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityLabel(Copy.settingsAppearanceLabel)
-                    .accessibilityIdentifier("settingsAppearancePicker")
+                    SettingsSegmentedControl(
+                        options: AppearanceMode.allCases,
+                        selection: $settings.appAppearanceMode,
+                        label: { $0.displayName },
+                        accessibilityLabel: Copy.settingsAppearanceLabel,
+                        accessibilityIdentifier: "settingsAppearancePicker",
+                        totalWidth: 252
+                    )
                 }
             }
 

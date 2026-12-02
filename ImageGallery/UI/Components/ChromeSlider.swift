@@ -69,13 +69,17 @@ struct ChromeSlider: View {
 
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(InkPalette.secondary.opacity(0.42))
+                    .fill(InkPalette.secondary.opacity(0.24))
                     .frame(height: trackHeight)
                 Capsule()
-                    .fill(InkPalette.primary)
+                    .fill(sliderAccent)
                     .frame(width: centerX, height: trackHeight)
                 Circle()
-                    .fill(InkPalette.primary)
+                    .fill(Color.white)
+                    .overlay {
+                        Circle()
+                            .strokeBorder(sliderAccent, lineWidth: 1.5)
+                    }
                     .frame(width: thumbDiameter, height: thumbDiameter)
                     .offset(x: centerX - thumbDiameter / 2)
             }
@@ -139,6 +143,13 @@ struct ChromeSlider: View {
             .accessibilityIdentifier(accessibilityIdentifier)
         }
         .help(help ?? "")
+    }
+
+    /// Warm action ink, not the primary text ink. In dark mode primary is
+    /// near-white, which would erase the white thumb core; the link ink is the
+    /// same deep brown in light and a lighter warm tone in dark.
+    private var sliderAccent: Color {
+        InkPalette.link
     }
 
     private var normalizedProgress: Double {

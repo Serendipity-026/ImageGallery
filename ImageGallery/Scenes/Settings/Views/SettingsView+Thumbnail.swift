@@ -194,15 +194,14 @@ struct ThumbnailSettingsView: View {
                 description: Copy.settingsViewerFilmstripDensitySubtitle,
                 showsDivider: true
             ) {
-                Picker("", selection: $settings.viewerFilmstripDensity) {
-                    ForEach(FilmstripDensity.allCases) { density in
-                        Text(density.displayName).tag(density)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .accessibilityLabel(Copy.settingsViewerFilmstripDensityTitle)
-                .accessibilityIdentifier("settingsViewerFilmstripDensityPicker")
+                SettingsSegmentedControl(
+                    options: FilmstripDensity.allCases,
+                    selection: $settings.viewerFilmstripDensity,
+                    label: { $0.displayName },
+                    accessibilityLabel: Copy.settingsViewerFilmstripDensityTitle,
+                    accessibilityIdentifier: "settingsViewerFilmstripDensityPicker",
+                    totalWidth: 168
+                )
             }
 
             SettingsRow(

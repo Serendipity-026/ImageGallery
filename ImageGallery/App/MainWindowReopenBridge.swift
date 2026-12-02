@@ -34,6 +34,7 @@ private struct WindowIdentityView: NSViewRepresentable {
 
 private final class WindowIdentityNSView: NSView {
     var windowIdentifier: NSUserInterfaceItemIdentifier
+    private var titlebarTimer: Timer?
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         self.windowIdentifier = identifier
@@ -47,6 +48,10 @@ private final class WindowIdentityNSView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        if window == nil {
+            titlebarTimer?.invalidate()
+            titlebarTimer = nil
+        }
         applyIdentifier()
     }
 
@@ -62,6 +67,57 @@ private final class WindowIdentityNSView: NSView {
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
+        // macOS 26 recreates the titlebar backing after the window is
+        // ordered in, which resets titlebarAppearsTransparent to false and
+        // reintroduces the hover-tinted strip. Re-apply after layout settles,
+        // and hide the backing views themselves if AppKit still draws them.
+        window.backgroundColor = ContentCanvasPalette.dynamicColor
+        for delay in [0.1, 0.3, 0.6, 1.0, 1.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, let window = self.window else { return }
+                window.titleVisibility = .hidden
+                window.titlebarAppearsTransparent = true
+                window.titlebarSeparatorStyle = .none
+                self.hideTitlebarBacking(in: window)
+            }
+        }
+        // AppKit re-applies its hover tint whenever the pointer enters the
+        // titlebar, so keep the settings chrome clear for as long as the
+        // window is alive. Only one settings window exists, and the tick is
+        // a handful of property writes.
+        titlebarTimer?.invalidate()
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+            guard let self, let window = self.window else {
+                self?.titlebarTimer?.invalidate()
+                self?.titlebarTimer = nil
+                return
+            }
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.titlebarSeparatorStyle = .none
+            self.hideTitlebarBacking(in: window)
+        }
+        titlebarTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    /// AppKit can keep drawing `NSTitlebarBackgroundView` even after
+    /// `titlebarAppearsTransparent` is set. Hide only the backing layers;
+    /// the traffic-light widgets live in `NSTitlebarView` and stay visible.
+    private func hideTitlebarBacking(in window: NSWindow) {
+        guard let frame = window.contentView?.superview else { return }
+        for view in frame.subviews {
+            let name = String(describing: type(of: view))
+            if name == "NSTitlebarBackgroundView" || name == "_NSTitlebarDecorationView" {
+                view.isHidden = true
+            }
+            for sub in view.subviews {
+                let subName = String(describing: type(of: sub))
+                if subName == "NSTitlebarBackgroundView" || subName == "_NSTitlebarDecorationView" {
+                    sub.isHidden = true
+                }
+            }
+        }
     }
 }
 

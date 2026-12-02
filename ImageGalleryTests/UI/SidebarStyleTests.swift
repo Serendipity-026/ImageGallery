@@ -30,6 +30,13 @@ struct SidebarStyleTests {
         #expect(contrastRatio(selectedCount, over: darkAccent) >= 4.5)
     }
 
+    @Test func settingsControlAccentKeepsWhiteLabelsAboveFourPointFiveToOne() {
+        // Primary buttons and selected segments keep the native white label;
+        // their fill is deeper than the sidebar accent so it clears AA in
+        // both appearances.
+        #expect(contrastRatio(.white, over: Surface.controlAccentNSColor) >= 4.5)
+    }
+
     @Test func inactiveDarkSelectionKeepsWhiteLabelAboveFourPointFiveToOne() {
         let background = composited(inactiveFill(darkAccent), over: darkChrome)
         #expect(contrastRatio(.white, over: background) >= 4.5)

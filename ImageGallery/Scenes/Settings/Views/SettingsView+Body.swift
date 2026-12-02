@@ -14,6 +14,9 @@ extension SettingsView {
             Rectangle()
                 .fill(Surface.separator)
                 .frame(width: 1)
+                // The window uses a hidden titlebar. The HStack already begins
+                // below the titlebar safe area, so the divider starts there and
+                // never crosses the traffic-light band.
                 .accessibilityHidden(true)
             Group {
                 switch selectedCategory.wrappedValue {
@@ -28,7 +31,11 @@ extension SettingsView {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Surface.contentCanvas)
+            // Paint the content canvas through the titlebar safe area. The
+            // settings window hides its titlebar; without this the native
+            // titlebar strip remains exposed above the right column and
+            // changes tone when the pointer enters it.
+            .background(Surface.contentCanvas.ignoresSafeArea(edges: .top))
         }
         // The settings window has no navigation bar: the two columns run to
         // the window edge and only the vertical divider separates them.

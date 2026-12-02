@@ -29,14 +29,10 @@ struct LibrarySettingsView: View {
                     description: Copy.settingsDataLocationSubtitle,
                     showsDivider: true
                 ) {
-                    Text(Self.dataFolderDisplayPath())
-                        .font(Typography.captionMono)
-                        .foregroundStyle(Surface.textSecondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                        .help(Self.dataFolderPath())
+                    LibraryPathValue(
+                        display: Self.dataFolderDisplayPath(),
+                        fullPath: Self.dataFolderPath()
+                    )
                     SettingsActionButton(
                         Copy.settingsShowInFinder,
                         emphasis: .secondary,
@@ -50,15 +46,10 @@ struct LibrarySettingsView: View {
                     title: Copy.settingsLibrarySaveLocationTitle,
                     description: Copy.settingsLibrarySaveLocationSubtitle,
                 ) {
-                    Text(currentImportLocationDisplay)
-                        .font(Typography.captionMono)
-                        .foregroundStyle(Surface.textSecondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        // A short value such as 未设置 must sit next to the
-                        // button, not float in the middle of the row. A long
-                        // saved path still truncates inside this column.
-                        .frame(maxWidth: 200, alignment: .trailing)
+                    LibraryPathValue(
+                        display: currentImportLocationDisplay,
+                        fullPath: currentImportLocationHelp
+                    )
                     SettingsActionButton(
                         Copy.settingsImportLocationChooseButton,
                         // Choosing a source only opens the system picker; it
@@ -181,14 +172,42 @@ struct LibrarySettingsView: View {
         return Copy.settingsImportLocationEmpty
     }
 
+    private var currentImportLocationHelp: String {
+        if let resolved = settings.importLocationResolvedPath, !resolved.isEmpty {
+            return resolved
+        }
+        if let urlString = settings.defaultImportLocation,
+           let url = URL(string: urlString) {
+            return url.path
+        }
+        return Copy.settingsImportLocationEmpty
+    }
+
     private static func dataFolderPath() -> String {
         AppRuntimeEnvironment.libraryBackupRoot().path
     }
 
     private static func dataFolderDisplayPath() -> String {
         let folder = URL(fileURLWithPath: dataFolderPath(), isDirectory: true)
-        let parentName = folder.deletingLastPathComponent().lastPathComponent
-        guard !parentName.isEmpty else { return folder.lastPathComponent }
-        return "\(parentName)/\(folder.lastPathComponent)"
+        return folder.lastPathComponent
+    }
+}
+
+/// One path column for both storage rows. Keeping the width and alignment in
+/// one component prevents a long data path from pushing the reveal button out
+/// of line with the import-source row.
+private struct LibraryPathValue: View {
+    let display: String
+    let fullPath: String
+
+    var body: some View {
+        Text(display)
+            .font(Typography.captionMono)
+            .foregroundStyle(Surface.textSecondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .frame(width: 200, alignment: .trailing)
+            .textSelection(.enabled)
+            .help(fullPath)
     }
 }

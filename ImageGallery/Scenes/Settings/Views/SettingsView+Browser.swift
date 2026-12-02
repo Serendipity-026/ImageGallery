@@ -158,11 +158,16 @@ private struct SafariStatusLabel: View {
     let enablement: SafariExtensionEnablement
 
     var body: some View {
-        Label(text, systemImage: icon)
-            .font(Typography.caption)
-            .foregroundStyle(tint)
-            .labelStyle(.titleAndIcon)
-            .accessibilityIdentifier("settingsSafariExtensionStatus")
+        HStack(spacing: Spacing.xsPlus) {
+            Image(systemName: icon)
+                .foregroundStyle(iconTint)
+                .accessibilityHidden(true)
+            Text(text)
+                .foregroundStyle(textTint)
+        }
+        .font(Typography.caption)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settingsSafariExtensionStatus")
     }
 
     private var text: String {
@@ -181,11 +186,16 @@ private struct SafariStatusLabel: View {
         }
     }
 
-    private var tint: Color {
-        // Green is the system's own "active" affordance in Settings-style
-        // panes; the other two states stay at secondary weight so the enabled
-        // state is the only one that draws the eye.
+    private var iconTint: Color {
+        // The icon keeps the system's "active" green as a small semantic
+        // accent, but the status word stays in product ink: system green as
+        // 11pt text is too light on the paper canvas. The other states remain
+        // secondary so the enabled state is the only one that draws the eye.
         enablement.isEnabled ? Color(nsColor: .systemGreen) : Surface.textSecondary
+    }
+
+    private var textTint: Color {
+        enablement.isEnabled ? Surface.textPrimary : Surface.textSecondary
     }
 }
 
@@ -196,7 +206,9 @@ private struct ChromiumHostBadge: View {
         if let text {
             Text(text)
                 .font(Typography.caption)
-                .foregroundStyle(state?.isInstalled == true ? Color(nsColor: .systemGreen) : Surface.textSecondary)
+                // The words already carry the state; keep them in product ink
+                // instead of small green text that misses 4.5:1.
+                .foregroundStyle(state?.isInstalled == true ? Surface.textPrimary : Surface.textSecondary)
                 .accessibilityIdentifier("settingsChromiumHostBadge")
         }
     }
@@ -217,11 +229,17 @@ private struct BrowserExtensionNoticeRow: View {
     let notice: BrowserExtensionIntegration.Notice
 
     var body: some View {
-        Label(notice.text, systemImage: notice.isWarning ? "exclamationmark.triangle" : "checkmark.circle")
-            .font(Typography.settingsRowDescription)
-            .foregroundStyle(notice.isWarning ? Color(nsColor: .systemOrange) : Surface.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("settingsBrowserExtensionNotice")
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xsPlus) {
+            Image(systemName: notice.isWarning ? "exclamationmark.triangle" : "checkmark.circle")
+                .foregroundStyle(notice.isWarning ? Surface.warningOrange : Surface.textSecondary)
+                .accessibilityHidden(true)
+            Text(notice.text)
+                .foregroundStyle(notice.isWarning ? Surface.textPrimary : Surface.textSecondary)
+        }
+        .font(Typography.settingsRowDescription)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settingsBrowserExtensionNotice")
     }
 }
 
