@@ -11,6 +11,10 @@ extension SettingsView {
     var bodyContent: some View {
         HStack(spacing: 0) {
             SettingsSidebar(selection: selectedCategory)
+            Rectangle()
+                .fill(Surface.separator)
+                .frame(width: 1)
+                .accessibilityHidden(true)
             Group {
                 switch selectedCategory.wrappedValue {
                 case .general:
@@ -24,7 +28,11 @@ extension SettingsView {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Surface.contentCanvas)
         }
+        // The settings window has no navigation bar: the two columns run to
+        // the window edge and only the vertical divider separates them.
+        .foregroundStyle(Surface.textPrimary)
         // The scene declares the default window size; the content only sets a
         // floor so the window can grow with the display instead of being pinned
         // to a rigid frame. Tab switches never change these minimums, so the
@@ -33,7 +41,6 @@ extension SettingsView {
             minWidth: SettingsLayoutMetrics.minimumContentWidth,
             minHeight: SettingsLayoutMetrics.minimumContentHeight
         )
-        .navigationTitle(Copy.settingsTitle)
         .overlay(alignment: .bottom) {
             if let completedResetScope {
                 ToastView(
@@ -147,6 +154,11 @@ nonisolated enum SettingsLayoutMetrics {
     static let minimumContentWidth: CGFloat = 720
     static let minimumContentHeight: CGFloat = 480
     static let sidebarWidth: CGFloat = 190
+    /// Clears the floating traffic lights once the scene hides its title bar.
+    /// The traffic-light cluster ends well above this inset, so the first
+    /// navigation row starts directly under the window chrome instead of
+    /// leaving a visible band of empty sidebar.
+    static let sidebarTopInset: CGFloat = 16
     static let navigationRowHeight: CGFloat = 34
     static let navigationRadius: CGFloat = 8
     static let contentInset: CGFloat = 32

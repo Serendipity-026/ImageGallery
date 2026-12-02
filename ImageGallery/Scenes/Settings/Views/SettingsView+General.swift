@@ -17,6 +17,7 @@ struct GeneralSettingsView: View {
                 SettingsRow(
                     title: Copy.settingsLanguageTitle,
                     description: Copy.settingsLanguageSubtitle,
+                    showsDivider: true
                 ) {
                     Picker("", selection: $settings.appLanguage) {
                         ForEach(Language.allCases) { language in
@@ -50,6 +51,7 @@ struct GeneralSettingsView: View {
                 SettingsRow(
                     title: Copy.settingsThumbnailModeTitle,
                     description: Copy.settingsThumbnailModeSubtitle,
+                    showsDivider: true
                 ) {
                     Picker("", selection: $settings.appViewMode) {
                         ForEach(ViewMode.allCases) { mode in

@@ -50,7 +50,8 @@ struct BrowserSettingsView: View {
             SettingsSection {
                 SettingsRow(
                     title: Copy.settingsBrowserChromiumFolderTitle,
-                    description: Copy.settingsBrowserChromiumFolderDescription
+                    description: Copy.settingsBrowserChromiumFolderDescription,
+                    showsDivider: !integration.chromiumBrowsers.isEmpty
                 ) {
                     SettingsActionButton(
                         Copy.settingsBrowserChromiumRevealAction,
@@ -67,8 +68,11 @@ struct BrowserSettingsView: View {
                     .accessibilityIdentifier("settingsCopyChromiumExtensionPathButton")
                 }
 
-                ForEach(integration.chromiumBrowsers) { browser in
-                    SettingsRow(title: browser.displayName) {
+                ForEach(Array(integration.chromiumBrowsers.enumerated()), id: \.element.id) { index, browser in
+                    SettingsRow(
+                        title: browser.displayName,
+                        showsDivider: index < integration.chromiumBrowsers.count - 1
+                    ) {
                         ChromiumHostBadge(state: hostStates[browser.id])
                         SettingsActionButton(
                             Copy.settingsBrowserInstallEntryAction,

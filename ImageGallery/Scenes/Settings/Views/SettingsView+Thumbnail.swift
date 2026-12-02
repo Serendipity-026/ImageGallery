@@ -41,7 +41,8 @@ struct ThumbnailSettingsView: View {
                 // The page-level notice already explains when grid-only
                 // preferences take effect. Keep the row description focused
                 // on what this individual control changes.
-                description: Copy.settingsThumbnailRowHeightSubtitle
+                description: Copy.settingsThumbnailRowHeightSubtitle,
+                showsDivider: true
             ) {
                 Picker("", selection: thumbnailDensity) {
                     ForEach(ThumbnailDensity.allCases) { density in
@@ -61,6 +62,7 @@ struct ThumbnailSettingsView: View {
                 description: Copy.settingsThumbnailSpacingSubtitle,
                 value: $settings.thumbnailSpacing,
                 range: 2...16,
+                showsDivider: true,
                 accessibilityIdentifier: "settingsThumbnailSpacingSlider"
             )
 
@@ -135,7 +137,8 @@ struct ThumbnailSettingsView: View {
         SettingsSection(Copy.settingsViewerSettingsGroup) {
             SettingsRow(
                 title: Copy.settingsViewerFilmstripVisibilityTitle,
-                description: Copy.settingsViewerFilmstripVisibilitySubtitle
+                description: Copy.settingsViewerFilmstripVisibilitySubtitle,
+                showsDivider: true
             ) {
                 Toggle("", isOn: $settings.viewerFilmstripVisible)
                     .toggleStyle(.switch)
@@ -147,7 +150,8 @@ struct ThumbnailSettingsView: View {
 
             SettingsRow(
                 title: Copy.settingsViewerStartsFocusedTitle,
-                description: Copy.settingsViewerStartsFocusedSubtitle
+                description: Copy.settingsViewerStartsFocusedSubtitle,
+                showsDivider: true
             ) {
                 Toggle("", isOn: $settings.viewerStartsFocused)
                     .toggleStyle(.switch)
@@ -159,7 +163,8 @@ struct ThumbnailSettingsView: View {
 
             SettingsRow(
                 title: Copy.settingsViewerFilmstripDensityTitle,
-                description: Copy.settingsViewerFilmstripDensitySubtitle
+                description: Copy.settingsViewerFilmstripDensitySubtitle,
+                showsDivider: true
             ) {
                 Picker("", selection: $settings.viewerFilmstripDensity) {
                     ForEach(FilmstripDensity.allCases) { density in
@@ -195,17 +200,23 @@ struct ThumbnailSettingsView: View {
         description: String,
         value: Binding<Double>,
         range: ClosedRange<Double>,
+        showsDivider: Bool = false,
         accessibilityIdentifier: String
     ) -> some View {
         SettingsRow(
             title: title,
-            description: description
+            description: description,
+            showsDivider: showsDivider
         ) {
-            Slider(value: value, in: range, step: 1)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(title)
-                .accessibilityValue("\(Int(value.wrappedValue))pt")
-                .accessibilityIdentifier(accessibilityIdentifier)
+            ChromeSlider(
+                value: value.wrappedValue,
+                range: range,
+                step: 1,
+                width: 220,
+                accessibilityLabel: title,
+                accessibilityValue: "\(Int(value.wrappedValue))pt",
+                accessibilityIdentifier: accessibilityIdentifier
+            ) { value.wrappedValue = $0 }
         }
     }
 

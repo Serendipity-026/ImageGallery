@@ -107,6 +107,7 @@ struct SettingsPane<Content: View>: View {
             VStack(alignment: .leading, spacing: SettingsLayoutMetrics.sectionSpacing) {
                 Text(title)
                     .font(Typography.formTitle.weight(.semibold))
+                    .foregroundStyle(Surface.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 content()
             }
@@ -137,6 +138,7 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
         VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
             header
                 .font(Typography.title)
+                .foregroundStyle(Surface.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             content
             footer
@@ -156,22 +158,30 @@ extension SettingsSection where Header == Text, Footer == EmptyView {
 struct SettingsRow<Trailing: View>: View {
     let title: String
     let description: String?
+    /// Draws a hairline in the gap below this row. Multi-row groups enable it
+    /// on every row except the last, so options read as one list rather than
+    /// as separate floating labels.
+    let showsDivider: Bool
     @ViewBuilder let trailing: () -> Trailing
 
     init(
         title: String,
         description: String? = nil,
+        showsDivider: Bool = false,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.title = title
         self.description = description
+        self.showsDivider = showsDivider
         self.trailing = trailing
     }
 
     var body: some View {
         HStack(alignment: .center, spacing: Spacing.xl) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title).font(Typography.settingsRowTitle)
+                Text(title)
+                    .font(Typography.settingsRowTitle)
+                    .foregroundStyle(Surface.textPrimary)
                 if let description {
                     Text(description)
                         .font(Typography.settingsRowDescription)
@@ -183,6 +193,15 @@ struct SettingsRow<Trailing: View>: View {
             trailing()
         }
         .frame(maxWidth: .infinity, minHeight: SettingsLayoutMetrics.rowMinimumHeight, alignment: .leading)
+        .overlay(alignment: .bottom) {
+            if showsDivider {
+                Rectangle()
+                    .fill(Surface.separator)
+                    .frame(height: 1)
+                    .offset(y: SettingsLayoutMetrics.rowSpacing / 2)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 

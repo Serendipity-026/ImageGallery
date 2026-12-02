@@ -27,7 +27,7 @@ struct LibraryBackupSettingsSection: View {
                         .accessibilityValue(progressText(progress))
                     Text(progressText(progress))
                         .font(Typography.captionMono)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Surface.textSecondary)
                         .accessibilityHidden(true)
                         .fixedSize()
                     SettingsActionButton(
@@ -46,7 +46,7 @@ struct LibraryBackupSettingsSection: View {
                                 .accessibilityValue(progressText(progress))
                             Text(progressText(progress))
                                 .font(Typography.captionMono)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Surface.textSecondary)
                                 .accessibilityHidden(true)
                                 .fixedSize()
                             SettingsActionButton(
@@ -59,7 +59,7 @@ struct LibraryBackupSettingsSection: View {
                         }
                         Text(Copy.settingsRestoreVerifying)
                             .font(Typography.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Surface.textSecondary)
                     }
                 } else {
                     SettingsActionButton(

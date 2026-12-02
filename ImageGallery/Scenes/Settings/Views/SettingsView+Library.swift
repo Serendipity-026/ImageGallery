@@ -27,6 +27,7 @@ struct LibrarySettingsView: View {
                 SettingsRow(
                     title: Copy.settingsDataLocationTitle,
                     description: Copy.settingsDataLocationSubtitle,
+                    showsDivider: true
                 ) {
                     Text(Self.dataFolderDisplayPath())
                         .font(Typography.captionMono)
