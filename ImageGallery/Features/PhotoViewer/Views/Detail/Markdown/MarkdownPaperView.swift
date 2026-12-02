@@ -11,12 +11,13 @@ import SwiftUI
 
 struct MarkdownPaperView: View {
     let url: URL
+    var photoID: UUID? = nil
 
     @State private var document: MarkdownDocument?
     @State private var didFail = false
 
     var body: some View {
-        DocumentPaperPage(aspect: DocumentPageMetrics.portraitAspect) {
+        DocumentPaperPage(aspect: DocumentPageMetrics.portraitAspect, photoID: photoID) {
             paper
         }
         .task(id: url) {

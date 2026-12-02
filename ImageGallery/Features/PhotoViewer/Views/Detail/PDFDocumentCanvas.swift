@@ -41,6 +41,7 @@ nonisolated struct PDFPagePosition: Equatable {
 /// renders it as bottom chrome; this view does not own the page counter.
 struct PDFDocumentCanvas: View {
     let url: URL
+    var photoID: UUID? = nil
     let onPositionChange: (PDFPagePosition) -> Void
 
     /// Paper margins around the page column. The bottom margin keeps the page
@@ -56,9 +57,17 @@ struct PDFDocumentCanvas: View {
                 max(availableWidth, 1),
                 DocumentPageMetrics.maximumPaperWidth
             )
+            let paperAspect = max(DocumentPaperAspect.aspect(for: url), 0.1)
+            let paperHeight = min(max(availableHeight, 1), columnWidth / paperAspect)
 
             PDFDocumentView(url: url, onPositionChange: onPositionChange)
                 .frame(width: columnWidth, height: max(availableHeight, 1))
+                .overlay(alignment: .top) {
+                    if let photoID {
+                        DocumentViewerTransitionDestination(photoID: photoID)
+                            .frame(width: columnWidth, height: paperHeight)
+                    }
+                }
                 .frame(width: max(proxy.size.width, 1), height: max(proxy.size.height, 1))
         }
         .background(Surface.contentCanvas)

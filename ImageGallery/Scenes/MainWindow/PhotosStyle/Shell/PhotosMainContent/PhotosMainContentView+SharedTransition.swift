@@ -10,7 +10,8 @@ extension PhotosMainContentView {
     /// 已经处于"让位"状态（`viewerOpacity == 0`），屏幕上直接就是
     /// 那张正在飞的图，不会先闪一帧画好的大图。
     func openPhoto(_ photo: Photo) {
-        if let kind = LibraryMediaKind.candidate(for: photo.fileURL), kind == .video || kind == .audio || kind == .document {
+        if let kind = LibraryMediaKind.candidate(for: photo.fileURL),
+           kind != .image, kind != .document {
             onPhotoDoubleTap(photo)
             return
         }
@@ -39,18 +40,25 @@ extension PhotosMainContentView {
         beginTransitionAnimation()
     }
 
+    /// 当前查看器是否正在展示文档。文档的落位是实时视图，没有最终位图，
+    /// 正向飞行结束后走"直接揭示"分支。
+    var isImmersiveDocument: Bool {
+        guard let photo = model.grid.immersivePhoto else { return false }
+        return LibraryMediaKind.candidate(for: photo.fileURL) == .document
+    }
+
     /// 两端都拿到才飞行：起点来自网格（可见 cell 的屏幕矩形 + 当前位图），
     /// 终点来自查看器首帧后量出的 Image 矩形。任一端缺失（照片不在可见范围、
     /// 查看器长期没布局出来）就保持原有的一帧切换，绝不留下孤儿图层。
     func beginSharedElementTransition() {
         guard !reduceMotion else { return }
-        // A document has no photograph to fly: its viewer destination is a live
-        // Quick Look preview, so there is never a destination image to hand the
-        // flight over to. Entering one is the same one-frame switch as a photo
-        // opened from the list, and waiting for a landing would leave the
-        // thumbnail overlay covering the viewer for its whole timeout.
-        if let document = model.grid.immersivePhoto,
-           LibraryMediaKind.candidate(for: document.fileURL) == .document {
+        // Documents do fly: their page rectangle is published by the paper
+        // canvas, and the thumbnail carries the flight until the live preview
+        // is ready. Only media without a stable still page (video, audio, web)
+        // keep the plain one-frame switch.
+        if let media = model.grid.immersivePhoto,
+           let kind = LibraryMediaKind.candidate(for: media.fileURL),
+           kind != .image, kind != .document {
             sharedTransitionTask?.cancel()
             sharedTransition.reset()
             resetTransitionAnimation()
@@ -100,6 +108,24 @@ extension PhotosMainContentView {
                 flightProgress = t
             }
             guard !Task.isCancelled else { return }
+            // 2b. 文档没有"最终位图"：落位就是纸面本身，飞行结束后直接揭示
+            //    实时 Quick Look / PDFKit / Markdown 页面，再淡出缩略图。
+            //    否则 destinationImage 永远为 nil，覆盖层会盖住查看器直到超时。
+            //    缩略图来自 Quick Look，和 app 内页面排版不完全一致；文档用
+            //    更短的交叉淡出，减少两层文字同时可见的重影时间。
+            if isImmersiveDocument {
+                sharedTransition.finish()
+                viewerOpacity = 1
+                try? await Task.sleep(nanoseconds: 32_000_000)
+                guard !Task.isCancelled else { return }
+                await driveProgress(duration: 0.10) { t in
+                    overlayOpacity = 1 - t
+                }
+                guard !Task.isCancelled else { return }
+                overlayOpacity = 0
+                sharedTransition.settle()
+                return
+            }
             // 3. 等最终图（destinationImage 只在最终图就绪时发布）。飞行到位但
             //    图还没好时，覆盖层继续用缩略图占位（糊但不跳），不急着交接。
             var waitedImage = 0
@@ -259,4 +285,3 @@ extension PhotosMainContentView {
         resetTransitionAnimation()
     }
 }
-

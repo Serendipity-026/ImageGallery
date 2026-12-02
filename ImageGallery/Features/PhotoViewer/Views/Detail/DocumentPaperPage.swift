@@ -20,6 +20,10 @@ nonisolated enum DocumentPaperPalette {
 
 struct DocumentPaperPage<Content: View>: View {
     let aspect: CGFloat
+    /// When set, the paper reports its on-screen rectangle to the shared
+    /// viewer transition so opening the document can fly its thumbnail page
+    /// into place instead of cross-fading.
+    let photoID: UUID?
     private let content: Content
 
     /// Margins around the paper. The bottom one keeps the page clear of the
@@ -28,8 +32,9 @@ struct DocumentPaperPage<Content: View>: View {
         EdgeInsets(top: 24, leading: 40, bottom: 56, trailing: 40)
     }
 
-    init(aspect: CGFloat, @ViewBuilder content: () -> Content) {
+    init(aspect: CGFloat, photoID: UUID? = nil, @ViewBuilder content: () -> Content) {
         self.aspect = aspect
+        self.photoID = photoID
         self.content = content()
     }
 
@@ -52,6 +57,11 @@ struct DocumentPaperPage<Content: View>: View {
                     x: Elevation.elevated.x,
                     y: Elevation.elevated.y
                 )
+                .overlay {
+                    if let photoID {
+                        DocumentViewerTransitionDestination(photoID: photoID)
+                    }
+                }
                 .frame(width: max(proxy.size.width, 1), height: max(proxy.size.height, 1))
         }
         .accessibilityElement(children: .contain)

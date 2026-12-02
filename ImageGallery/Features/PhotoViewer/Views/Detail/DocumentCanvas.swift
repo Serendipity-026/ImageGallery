@@ -13,9 +13,10 @@ import SwiftUI
 
 struct DocumentCanvas: View {
     let url: URL
+    var photoID: UUID? = nil
 
     var body: some View {
-        DocumentPaperPage(aspect: DocumentPaperAspect.aspect(for: url)) {
+        DocumentPaperPage(aspect: DocumentPaperAspect.aspect(for: url), photoID: photoID) {
             DocumentPreviewView(url: url)
         }
     }
