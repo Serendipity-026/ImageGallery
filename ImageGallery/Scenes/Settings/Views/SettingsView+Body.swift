@@ -14,9 +14,11 @@ extension SettingsView {
             Rectangle()
                 .fill(Surface.separator)
                 .frame(width: 1)
-                // The window uses a hidden titlebar. The HStack already begins
-                // below the titlebar safe area, so the divider starts there and
-                // never crosses the traffic-light band.
+                // The columns run edge-to-edge under a hidden titlebar; the
+                // divider must span the full window too. Negative padding
+                // extends it through the titlebar safe area without moving
+                // either column.
+                .padding(.top, -SettingsLayoutMetrics.dividerTopOverflow)
                 .accessibilityHidden(true)
             Group {
                 switch selectedCategory.wrappedValue {
@@ -166,6 +168,8 @@ nonisolated enum SettingsLayoutMetrics {
     /// navigation row starts directly under the window chrome instead of
     /// leaving a visible band of empty sidebar.
     static let sidebarTopInset: CGFloat = 16
+    /// Height of the hidden-titlebar safe area above the settings columns.
+    static let dividerTopOverflow: CGFloat = 32
     static let navigationRowHeight: CGFloat = 34
     static let navigationRadius: CGFloat = 8
     static let contentInset: CGFloat = 28

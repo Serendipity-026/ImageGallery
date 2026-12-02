@@ -70,7 +70,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
     /// Keyboard focus for the whole zoom cluster. Mouse dragging never turns
     /// this on; arrow keys or Tab do, so the ring can wrap −, slider and ＋.
     @State private var zoomKeyboardFocusVisible = false
-    @State private var lastSliderChange = Date.distantPast
+    @State private var lastPointerZoomInteraction = Date.distantPast
     @State private var ringHideTask: Task<Void, Never>?
 
     var body: some CustomizableToolbarContent {
@@ -112,7 +112,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     drawsFocusRing: false,
                     keyboardFocus: $zoomKeyboardFocusVisible
                 ) {
-                    lastSliderChange = Date()
+                    lastPointerZoomInteraction = Date()
                     zoomKeyboardFocusVisible = false
                     onZoomScaleChange($0)
                 }
@@ -128,6 +128,15 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 .accessibilityLabel(Copy.zoomPopoverZoomIn)
                 .accessibilityIdentifier("viewerToolbarZoomIn")
             }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        // Any pointer press inside the cluster suppresses the
+                        // keyboard ring, including clicks on − and ＋.
+                        lastPointerZoomInteraction = Date()
+                        zoomKeyboardFocusVisible = false
+                    }
+            )
             .overlay {
                 if zoomKeyboardFocusVisible {
                     // The ring belongs to the whole zoom cluster: mouse drags
@@ -144,7 +153,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
             .onChange(of: zoomScale) { _, _ in
                 // A pointer drag owns its own feedback and never shows the
                 // cluster ring. Menu/keyboard zoom does, briefly.
-                guard Date().timeIntervalSince(lastSliderChange) > 0.25 else { return }
+                guard Date().timeIntervalSince(lastPointerZoomInteraction) > 0.25 else { return }
                 zoomKeyboardFocusVisible = true
                 ringHideTask?.cancel()
                 ringHideTask = Task {

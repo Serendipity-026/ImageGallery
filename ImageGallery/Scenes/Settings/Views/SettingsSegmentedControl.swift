@@ -19,6 +19,8 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isFocused: Bool
+    @State private var showsFocusRing = false
+    @State private var suppressFocusRing = false
 
     private let controlHeight: CGFloat = 28
     private let controlRadius: CGFloat = 7
@@ -46,10 +48,29 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
         .focusable()
         .focused($isFocused)
         .focusEffectDisabled()
-        .onKeyPress(.leftArrow) { moveSelection(by: -1); return .handled }
-        .onKeyPress(.rightArrow) { moveSelection(by: 1); return .handled }
+        // Pointer clicks focus this group too, but only keyboard focus should
+        // paint the accent ring. A zero-distance drag marks a pointer press
+        // before the button action runs and suppresses the ring until the
+        // next keyboard selection.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    suppressFocusRing = true
+                    showsFocusRing = false
+                }
+        )
+        .onChange(of: isFocused) { _, focused in
+            if focused {
+                showsFocusRing = !suppressFocusRing
+            } else {
+                showsFocusRing = false
+                suppressFocusRing = false
+            }
+        }
+        .onKeyPress(.leftArrow) { noteKeyboardSelection(); moveSelection(by: -1); return .handled }
+        .onKeyPress(.rightArrow) { noteKeyboardSelection(); moveSelection(by: 1); return .handled }
         .overlay {
-            if isFocused {
+            if showsFocusRing {
                 RoundedRectangle(cornerRadius: controlRadius + 2)
                     .stroke(InkPalette.link, lineWidth: 2)
                     .padding(-4)
@@ -102,6 +123,11 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
         colorScheme == .dark
             ? Color.white.opacity(0.10)
             : Color.black.opacity(0.08)
+    }
+
+    private func noteKeyboardSelection() {
+        suppressFocusRing = false
+        showsFocusRing = true
     }
 
     private func moveSelection(by delta: Int) {
