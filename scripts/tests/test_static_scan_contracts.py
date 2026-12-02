@@ -711,22 +711,40 @@ class NativeWindowChromeContractTests(unittest.TestCase):
                        for name in names)
 
     def test_library_toolbar_exposes_document_actions(self) -> None:
-        """Import and Export are separate customizable items, so the user can
-        move them and the pair never hides behind one menu."""
+        """Import and Export stay individually addressable while sharing the
+        primary-actions slot. Each separate ToolbarItem reserves a 36pt system
+        slot even when its control is narrower, so only merging the controls
+        into one cluster actually narrows the bar."""
         window = self.window_toolbar_source()
-        self.assertIn('id: "library.import"', window)
-        self.assertIn('id: "library.export"', window)
+        self.assertIn('id: "library.primaryActions"', window)
+        # The old standalone items would add the empty chrome this design
+        # removed; regressing to them would undo the toolbar compaction.
+        self.assertNotIn('id: "library.import"', window)
+        self.assertNotIn('id: "library.export"', window)
         self.assertIn("IconNames.squareAndArrowDown", window)
         self.assertIn("IconNames.squareAndArrowUp", window)
         # Import never depends on the selection; Export describes it.
         self.assertIn(".disabled(model.grid.selectedPhotosInVisible.isEmpty)", window)
         self.assertIn('accessibilityIdentifier("libraryToolbarImport")', window)
         self.assertIn('accessibilityIdentifier("libraryToolbarExport")', window)
+        # Both controls live inside the shared primary-actions group so the
+        # narrow toolbar still exposes each action.
+        start = window.index('id: "library.primaryActions"')
+        end = window.index("LibraryToolbar(", start)
+        group = window[start:end]
+        self.assertIn('accessibilityIdentifier("libraryToolbarImport")', group)
+        self.assertIn('accessibilityIdentifier("libraryToolbarExport")', group)
 
-    def test_library_delete_keeps_its_own_toolbar_item(self) -> None:
-        """A destructive action must not read as a third import/export step."""
+    def test_library_delete_keeps_its_own_hit_cell(self) -> None:
+        """A destructive action must not read as a third import/export step.
+
+        The primary actions share one system toolbar slot to keep the bar
+        narrow, so Delete no longer owns a top-level item. It still owns a
+        nested single-control cluster: that preserves its standalone hit cell,
+        hover shape, and destructive semantics inside the shared slot.
+        """
         window = self.window_toolbar_source()
-        self.assertIn('id: "library.delete"', window)
+        self.assertIn('id: "library.primaryActions"', window)
         self.assertIn("PhotosToolbarDeleteAction(", window)
         delete = (self.photos_style / "Toolbar" /
                   "PhotosToolbarDeleteAction.swift").read_text(encoding="utf-8")
@@ -738,19 +756,28 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         # button keeps its own single-control cluster instead.
         self.assertIn("PhotosToolbarCluster {", delete)
         self.assertIn("photosToolbarClusterControl()", delete)
-        # The import/export pair must not swallow Delete again: each stays its
-        # own item and Delete keeps its own cluster.
-        self.assertIn('id: "library.import"', window)
-        self.assertIn('id: "library.export"', window)
-        self.assertLess(window.index('id: "library.export"'),
-                        window.index('id: "library.delete"'))
+        # Delete sits between Export and Messages inside the shared cluster, so
+        # the order still reads as the destructive extension of the pair.
+        start = window.index('id: "library.primaryActions"')
+        end = window.index("LibraryToolbar(", start)
+        group = window[start:end]
+        self.assertLess(group.index('accessibilityIdentifier("libraryToolbarExport")'),
+                        group.index("PhotosToolbarDeleteAction("))
+        self.assertLess(group.index("PhotosToolbarDeleteAction("),
+                        group.index("messagesToolbarButton"))
 
     def test_library_selection_cluster_is_always_mounted(self) -> None:
         """The selection buttons keep their positions instead of appearing only
-        after the first click, mirroring how native toolbars disable actions."""
+        after the first click, mirroring how native toolbars disable actions.
+
+        Info and More share one system toolbar slot for width, but both
+        controls are mounted unconditionally inside it.
+        """
         window = self.window_toolbar_source()
-        self.assertIn('id: "library.selectionInfo"', window)
-        self.assertIn('id: "library.selectionMore"', window)
+        self.assertIn('id: "library.selectionActions"', window)
+        self.assertIn("NativePhotosToolbarSelectionControls(", window)
+        self.assertIn("control: .info", window)
+        self.assertIn("control: .more", window)
         self.assertNotIn("if selectedCount > 0", window)
         controls = (self.photos_style / "Toolbar" /
                     "NativePhotosToolbarSelectionControls.swift").read_text(encoding="utf-8")

@@ -30,7 +30,7 @@ final class SettingsWindowIsolationTest: BaseUITestCase {
 
         settingsWindow.click()
         app.menuBars.menuBarItems["文件"].click()
-        let importCommand = app.menuItems["导入图片…"]
+        let importCommand = app.menuItems["导入媒体…"]
         XCTAssertTrue(importCommand.waitForExistence(timeout: 3))
         XCTAssertFalse(importCommand.isEnabled,
                        "Settings focus must not inherit main-window focused actions")

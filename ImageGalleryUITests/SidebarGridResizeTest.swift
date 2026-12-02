@@ -5,37 +5,42 @@ import XCTest
 final class SidebarGridResizeTest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
 
-    func test_sidebarToolbarControlStaysInPlace() {
+    func test_thumbnailZoomButtonsMoveBetweenPresets() {
+        let slider = app.sliders["libraryThumbnailZoomSlider"]
+        let zoomOut = app.buttons["libraryToolbarZoomOut"]
+        let zoomIn = app.buttons["libraryToolbarZoomIn"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        XCTAssertTrue(zoomIn.waitForExistence(timeout: 3))
+        let initial = String(describing: slider.value)
+        zoomIn.click()
+        XCTAssertNotEqual(String(describing: slider.value), initial)
+        zoomOut.click()
+        XCTAssertEqual(String(describing: slider.value), initial)
+    }
+
+    func test_sidebarToolbarButtonTogglesSidebar() {
         let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
-        let toggle = app.buttons["toolbarSidebarToggle"]
+        let sidebarToggle = app.buttons["mainSidebarToggleButton"]
         let viewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
         XCTAssertTrue(sidebarRow.waitForExistence(timeout: 5))
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(sidebarToggle.waitForExistence(timeout: 5),
+                      "The custom sidebar toolbar button should be present")
         XCTAssertTrue(viewMode.waitForExistence(timeout: 5))
 
-        let expandedX = toggle.frame.midX
-        let window = app.windows["ImageGallery.MainWindow"]
-        XCTAssertTrue(window.waitForExistence(timeout: 3))
-        let title = window.staticTexts.matching(
-            NSPredicate(format: "value == %@", "全部素材")
-        ).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 3))
-        let expandedTitleX = title.frame.minX
         for _ in 0..<3 {
-            app.typeKey("s", modifierFlags: [.command, .control])
+            sidebarToggle.click()
             XCTAssertTrue(waitForNonexistence(sidebarRow))
-            XCTAssertTrue(waitForButtonX(toggle, near: expandedX, tolerance: 2))
-            XCTAssertGreaterThan(title.frame.minX, toggle.frame.maxX,
-                                 "The title must not overlap the sidebar control")
+            XCTAssertTrue(sidebarToggle.waitForExistence(timeout: 3),
+                          "The sidebar button must stay available while the sidebar is hidden")
             XCTAssertTrue(viewMode.exists, "Toolbar actions must remain available when the sidebar is hidden")
-
-            app.typeKey("s", modifierFlags: [.command, .control])
+            sidebarToggle.click()
             XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
-            XCTAssertTrue(waitForButtonX(toggle, near: expandedX, tolerance: 2))
-            XCTAssertTrue(waitForTitleX(title, near: expandedTitleX, tolerance: 2),
-                          "Title did not return to its previous position: \(title.frame.minX), expected \(expandedTitleX)")
+            XCTAssertTrue(sidebarToggle.waitForExistence(timeout: 3))
             XCTAssertTrue(viewMode.exists, "Toolbar actions must remain available when the sidebar is shown")
         }
+
+        XCTAssertEqual(app.buttons.matching(identifier: "mainSidebarToggleButton").count, 1,
+                       "Exactly one custom sidebar toggle should be present")
     }
 
     func test_minimumPresetKeepsColumnCountWhenSidebarReturns() {

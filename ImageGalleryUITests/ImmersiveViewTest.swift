@@ -137,7 +137,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         let noteEditor = app.textFields["photoInfoNoteEditor"]
         XCTAssertTrue(noteEditor.waitForExistence(timeout: 3),
                       "The Inspector should expose an editable, VoiceOver-addressable note field")
-        XCTAssertTrue(app.buttons["photoInfoRevealInFinder"].waitForExistence(timeout: 3),
+        XCTAssertTrue(app.descendants(matching: .any)["photoInfoRevealInFinder"].waitForExistence(timeout: 3),
                       "The Inspector should expose a direct Finder action")
         XCTAssertTrue(app.datePickers["photoCaptureDateEditor"].exists,
                       "Capture date should have one editable source of truth")
@@ -303,7 +303,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertTrue(String(describing: returnAnchor.value).contains("已选中"))
     }
 
-    func test_systemSidebarToggleWorksInViewer() throws {
+    func test_sidebarToggleWorksInViewer() throws {
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
         let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
         XCTAssertTrue(
@@ -311,28 +311,22 @@ final class ImmersiveViewTest: BaseUITestCase {
             "Viewer should inherit the Library's visible sidebar"
         )
 
-        let systemToggle = app.buttons.matching(
-            NSPredicate(
-                format: "label CONTAINS[c] %@ OR label CONTAINS %@",
-                "sidebar",
-                "边栏"
-            )
-        ).firstMatch
+        let sidebarToggle = app.buttons["mainSidebarToggleButton"]
         XCTAssertTrue(
-            systemToggle.waitForExistence(timeout: 3),
-            "Viewer should retain the system-generated sidebar toggle"
+            sidebarToggle.waitForExistence(timeout: 3),
+            "Viewer should expose the custom sidebar toolbar toggle"
         )
 
-        systemToggle.click()
+        sidebarToggle.click()
         XCTAssertTrue(
             sidebar.waitForNonExistence(timeout: 3),
-            "The system-generated button should hide the sidebar in Viewer"
+            "The toolbar button should hide the sidebar in Viewer"
         )
 
-        systemToggle.click()
+        sidebarToggle.click()
         XCTAssertTrue(
             sidebar.waitForExistence(timeout: 3),
-            "The system-generated button should reveal the sidebar again"
+            "The toolbar button should reveal the sidebar again"
         )
     }
 
@@ -344,15 +338,9 @@ final class ImmersiveViewTest: BaseUITestCase {
         let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
         XCTAssertTrue(sidebar.waitForExistence(timeout: 3))
 
-        let systemToggle = app.buttons.matching(
-            NSPredicate(
-                format: "label CONTAINS[c] %@ OR label CONTAINS %@",
-                "sidebar",
-                "边栏"
-            )
-        ).firstMatch
-        XCTAssertTrue(systemToggle.waitForExistence(timeout: 3))
-        systemToggle.click()
+        let sidebarToggle = app.buttons["mainSidebarToggleButton"]
+        XCTAssertTrue(sidebarToggle.waitForExistence(timeout: 3))
+        sidebarToggle.click()
         XCTAssertTrue(sidebar.waitForNonExistence(timeout: 3))
 
         let cell = firstPhotoCell()
@@ -391,8 +379,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     /// menu itself stays mounted in every selection state, which is what this
     /// asserts instead of a button that no longer exists.
     private func assertLibraryToolbarSemantics() {
-        XCTAssertEqual(app.buttons["libraryToolbarZoomOut"].label, "缩小缩略图")
-        XCTAssertEqual(app.buttons["libraryToolbarZoomIn"].label, "放大缩略图")
+        XCTAssertTrue(app.sliders["libraryThumbnailZoomSlider"].exists)
         XCTAssertFalse(app.buttons["libraryToolbarFavorite"].exists)
         XCTAssertEqual(app.buttons["libraryToolbarDelete"].label, "移到最近删除")
         XCTAssertTrue(
