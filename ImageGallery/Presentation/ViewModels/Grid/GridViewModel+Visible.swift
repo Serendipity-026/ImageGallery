@@ -53,7 +53,6 @@ extension GridViewModel {
             selectedFolderIDs: filter.folders,
             selectedTagIDs: filter.tags,
             selectedTagMatchMode: filter.tagMatchMode,
-            selectedShapes: filter.shapes,
             minRating: filter.minRating,
             unratedOnly: filter.unratedOnly,
             selectedMediaKinds: filter.mediaKinds,
@@ -107,7 +106,6 @@ extension GridViewModel {
         hasher.combine(filter.folders)
         hasher.combine(filter.tags)
         hasher.combine(filter.tagMatchMode)
-        hasher.combine(filter.shapes)
         hasher.combine(filter.minRating)
         hasher.combine(filter.unratedOnly)
         hasher.combine(filter.mediaKinds)

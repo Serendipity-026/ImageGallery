@@ -23,11 +23,10 @@ extension PhotoStats {
         filterRecent7Days: Bool,
         filterLargeFiles: Bool,
         filterInTrash: Bool,
-        // 工具栏筛选按钮 5 维: 空集短路, 维度内 OR, 维度间 AND.
+        // 工具栏筛选按钮多维: 空集短路, 维度内 OR, 维度间 AND.
         selectedFolderIDs: Set<UUID> = [],
         selectedTagIDs: Set<UUID> = [],
         selectedTagMatchMode: TagMatchMode = .any,
-        selectedShapes: Set<PhotoShape> = [],
         minRating: Int = 0,
         unratedOnly: Bool = false,
         selectedMediaKind: LibraryMediaKind? = nil,
@@ -100,17 +99,13 @@ extension PhotoStats {
                 // 非回收站视图：永远排除已删项
                 guard photo.trashedAt == nil else { return false }
             }
-            // 工具栏筛选按钮 4 维: AND 串联, 空集短路.
+            // 工具栏筛选按钮: AND 串联, 空集短路.
             if !selectedFolderIDs.isEmpty,
                !Self.matchesFolderSelection(photo, ids: selectedFolderIDs, albumIDsByPhotoID: albumIDsByPhotoID) {
                 return false
             }
             if !matchesTagSelection(photo, ids: selectedTagIDs, mode: selectedTagMatchMode) {
                 return false
-            }
-            if !selectedShapes.isEmpty {
-                guard let shape = PhotoShape.from(photo),
-                      selectedShapes.contains(shape) else { return false }
             }
             if minRating > 0, photo.rating < minRating { return false }
             if unratedOnly, photo.rating != 0 { return false }
@@ -131,10 +126,6 @@ extension PhotoStats {
                 }
                 if !matchesTagSelection(photo, ids: sff.tags, mode: sff.tagMatchMode) {
                     return false
-                }
-                if !sff.shapes.isEmpty {
-                    guard let shape = PhotoShape.from(photo),
-                          sff.shapes.contains(shape) else { return false }
                 }
                 if sff.minRating > 0, photo.rating < sff.minRating { return false }
                 if sff.unratedOnly, photo.rating != 0 { return false }

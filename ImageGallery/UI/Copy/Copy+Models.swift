@@ -25,11 +25,6 @@ extension Copy {
     static let appearanceModeLight = String(localized: "appearanceModeLight", defaultValue: "浅色")
     static let appearanceModeDark = String(localized: "appearanceModeDark", defaultValue: "深色")
 
-    // PhotoShape — 形状 3 个 case (filter popover / sidebar)
-    static let photoShapeLandscape = String(localized: "photoShapeLandscape", defaultValue: "横图")
-    static let photoShapePortrait = String(localized: "photoShapePortrait", defaultValue: "竖图")
-    static let photoShapeSquare = String(localized: "photoShapeSquare", defaultValue: "方形")
-
     // FontScale — 字体大小 4 档
     static let fontScaleCompact = String(localized: "fontScaleCompact", defaultValue: "紧凑")
     static let fontScaleDefault = String(localized: "fontScaleDefault", defaultValue: "默认")

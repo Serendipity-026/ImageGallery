@@ -85,7 +85,7 @@ struct ContentViewModelSelectionTests {
         // 预设一堆 dirty state
         model.sidebarSelection = .recent7Days
         model.grid.searchText = "query"
-        model.filterState = FilterState(folders: [UUID()], tags: [], shapes: [.square], minRating: 5)
+        model.filterState = FilterState(folders: [UUID()], tags: [], minRating: 5)
         // 改 default sort/thumbnail（resetFilters 不应清这些——只清 filters）
         model.grid.sortOption = .fileSizeDesc
         model.grid.thumbnailSize = 110

@@ -48,7 +48,6 @@ struct SmartFolderCreateSheet: View {
         if !f.folders.isEmpty { parts.append(Copy.smartFolderFolderCount(f.folders.count)) }
         if !f.tags.isEmpty { parts.append(Copy.smartFolderTagCount(f.tags.count)) }
         if f.tags.count > 1 && f.tagMatchMode == .all { parts.append(String(localized: "filterTagModeAll", defaultValue: "标签：全部匹配")) }
-        if !f.shapes.isEmpty { parts.append(Copy.smartFolderShapeCount(f.shapes.count)) }
         if f.minRating > 0 { parts.append(Copy.smartFolderMinRating(f.minRating)) }
         if f.unratedOnly { parts.append(String(localized: "filterUnrated", defaultValue: "未评分")) }
         if !f.mediaKinds.isEmpty { parts.append(LibraryMediaKind.allCases.filter { f.mediaKinds.contains($0) }.map(\.sidebarTitle).joined(separator: "、")) }

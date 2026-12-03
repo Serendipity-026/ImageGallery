@@ -4,7 +4,7 @@
 //
 //  V4.36.x: 4 维筛选状态单元测试
 //  - isActive / activeCount 计算属性
-//  - remove(.folder/tag/shape/rating) 单 chip 删除
+//  - remove(.folder/tag/rating) 单条件删除
 //  - removeAll 清空
 //  - Equatable + Hashable
 //
@@ -195,14 +195,14 @@ struct FilterStateTests {
     }
 
     @Test func legacyFilterDataDecodesWithoutFavoriteKey() throws {
-        let data = Data("{\"folders\":[],\"tags\":[],\"shapes\":[],\"minRating\":5}".utf8)
+        let data = Data("{\"folders\":[],\"tags\":[],\"minRating\":5}".utf8)
         let state = try JSONDecoder().decode(FilterState.self, from: data)
         #expect(state.minRating == 5)
         #expect(state.tagMatchMode == .any)
     }
 
     @Test func legacyFavoriteFilterIsIgnoredOnDecode() throws {
-        let data = Data("{\"folders\":[],\"tags\":[],\"shapes\":[],\"minRating\":3,\"favoritesOnly\":true}".utf8)
+        let data = Data("{\"folders\":[],\"tags\":[],\"minRating\":3,\"favoritesOnly\":true}".utf8)
         let state = try JSONDecoder().decode(FilterState.self, from: data)
         #expect(state.minRating == 3)
     }
@@ -226,13 +226,6 @@ struct FilterStateTests {
         #expect(s.tags.isEmpty)
     }
 
-    @Test func removeShape() {
-        var s = FilterState.empty
-        s.shapes.insert(.landscape)
-        s.remove(.shape(.landscape))
-        #expect(s.shapes.isEmpty)
-    }
-
     @Test func removeRatingResetsToZero() {
         var s = FilterState.empty
         s.minRating = 4
@@ -246,7 +239,6 @@ struct FilterStateTests {
         var s = FilterState(
             folders: [UUID(), UUID()],
             tags: [UUID()],
-            shapes: [.landscape, .square],
             minRating: 3
         )
         s.removeAll()
@@ -256,14 +248,13 @@ struct FilterStateTests {
     // MARK: - 混合计数
 
     @Test func mixedDimensionsCountCorrectly() {
-        // 2 folders + 3 tags + 1 shape + rating=5 → 7
+        // 2 folders + 3 tags + rating=5 → 6
         let s = FilterState(
             folders: [UUID(), UUID()],
             tags: [UUID(), UUID(), UUID()],
-            shapes: [.portrait],
             minRating: 5
         )
-        #expect(s.activeCount == 7)
+        #expect(s.activeCount == 6)
     }
 
     // MARK: - Equatable + Hashable

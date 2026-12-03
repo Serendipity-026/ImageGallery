@@ -5,7 +5,6 @@
 //  V4.36.x: 4 个纯函数 helper 的单元测试
 //  - folderFilter (OR 语义；folder=nil 排除)
 //  - tagFilter (OR 语义；无 tag 排除)
-//  - shapeFilter (OR 语义；从 width/height 派生)
 //  - ratingFilter (≥N 星；等于也算过)
 //
 //  设计：纯函数 + 直接构造 Photo，零 SwiftData 依赖
@@ -52,7 +51,7 @@ struct PhotoStatsFilterTests {
         let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
             filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false, filterInTrash: false,
             selectedFolderIDs: restored.folders, selectedTagIDs: restored.tags, selectedTagMatchMode: restored.tagMatchMode,
-            selectedShapes: restored.shapes, minRating: restored.minRating, unratedOnly: restored.unratedOnly,
+            minRating: restored.minRating, unratedOnly: restored.unratedOnly,
             selectedMediaKinds: restored.mediaKinds, selectedColorLabels: restored.colorLabels, selectedSizeRange: restored.sizeRange,
             selectedDocumentFormats: restored.documentFormats, importedFrom: restored.importedFrom, importedBefore: restored.importedBefore,
             albumIDsByPhotoID: memberships)
@@ -391,46 +390,6 @@ struct PhotoStatsFilterTests {
         #expect(result.count == 1)  // OR 语义：A 命中即过
     }
 
-    // MARK: - shapeFilter (5)
-
-    @Test func shapeFilterEmptyShapesReturnsEmpty() {
-        // helper 本身：shapes=[] 时 `shapes.contains(anyShape)` 永远 false → 返回空
-        let p1 = makePhoto(width: 1920, height: 1080)
-        let p2 = makePhoto(width: 1080, height: 1920)
-        #expect(PhotoStats.shapeFilter([p1, p2], shapes: []).isEmpty)
-    }
-
-    @Test func shapeFilterKeepsLandscape() {
-        let p = makePhoto(width: 1920, height: 1080)
-        let result = PhotoStats.shapeFilter([p], shapes: [.landscape])
-        #expect(result.count == 1)
-    }
-
-    @Test func shapeFilterKeepsPortrait() {
-        let p = makePhoto(width: 1080, height: 1920)
-        let result = PhotoStats.shapeFilter([p], shapes: [.portrait])
-        #expect(result.count == 1)
-    }
-
-    @Test func shapeFilterKeepsSquare() {
-        // 1000×1000 + .square → 命中
-        let p = makePhoto(width: 1000, height: 1000)
-        let result = PhotoStats.shapeFilter([p], shapes: [.square])
-        #expect(result.count == 1)
-    }
-
-    @Test func shapeFilterMultiShape() {
-        // OR 验证：[.landscape, .square] → 两种都过
-        let landscape = makePhoto(width: 1920, height: 1080)
-        let portrait = makePhoto(width: 1080, height: 1920)
-        let square = makePhoto(width: 1000, height: 1000)
-        let result = PhotoStats.shapeFilter(
-            [landscape, portrait, square],
-            shapes: [.landscape, .square]
-        )
-        #expect(result.count == 2)  // portrait 排除
-    }
-
     // MARK: - ratingFilter (5)
 
     @Test func ratingFilterZeroIsNoOp() {
@@ -602,26 +561,16 @@ struct PhotoStatsFilterTests {
         // filter: rating>=4 (让 isActive=true) — 4 non-trashed 命中, 1 trashed 排除
         let photos = (0..<5).map { _ in makePhoto(rating: 5) }
         photos[0].trashedAt = Date()  // trashed
-        let filter = FilterState(folders: [], tags: [], shapes: [], minRating: 4)
+        let filter = FilterState(folders: [], tags: [], minRating: 4)
         let count = PhotoStats.smartFolderCount(photos, smartFolderFilter: filter)
         #expect(count == 4, "5 photos 总, 1 trashed, filter rating>=4 → 4 命中")
-    }
-
-    @Test func smartFolderCount_shapeFilter_appliesOnlyShape() {
-        // V6.59: 4 维 AND, 但 shapes 过滤独立工作
-        let p1 = makePhoto(width: 4000, height: 3000)  // landscape
-        let p2 = makePhoto(width: 3000, height: 4000)  // portrait
-        let p3 = makePhoto(width: 1000, height: 1000)  // square
-        let filter = FilterState(folders: [], tags: [], shapes: [.landscape], minRating: 0)
-        let count = PhotoStats.smartFolderCount([p1, p2, p3], smartFolderFilter: filter)
-        #expect(count == 1)
     }
 
     @Test func smartFolderCount_ratingFilter_appliesOnlyMinRating() {
         let p1 = makePhoto(rating: 3)
         let p2 = makePhoto(rating: 5)
         let p3 = makePhoto(rating: 0)
-        let filter = FilterState(folders: [], tags: [], shapes: [], minRating: 4)
+        let filter = FilterState(folders: [], tags: [], minRating: 4)
         let count = PhotoStats.smartFolderCount([p1, p2, p3], smartFolderFilter: filter)
         #expect(count == 1, "rating >= 4 应该是 p2")
     }

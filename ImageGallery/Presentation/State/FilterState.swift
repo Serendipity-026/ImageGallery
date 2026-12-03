@@ -2,13 +2,13 @@
 //  FilterState.swift
 //  ImageGallery
 //
-//  工具栏筛选按钮的 5 维筛选配置
-//  - folders / tags / shapes（多选 Set）
+//  工具栏筛选按钮的多维筛选配置
+//  - folders / tags / mediaKinds / colorLabels / documentFormats（多选 Set）
 //  - minRating（单值 0-5；0 = 无筛选，1-5 = ≥N 星）
 //
 //  筛选语义：
 //  - 维度内 OR（如 folder=[A,B] → A 或 B）
-//  - 维度间 AND（folder A + tag #x + 横图 + ≥4 星 → 必须全部满足）
+//  - 维度间 AND（folder A + tag #x + 图片 + ≥4 星 → 必须全部满足）
 //
 //  持久化：session-only，不写 UserDefaults / SwiftData
 //  关闭 app 后清空——本次会话内保留
@@ -74,7 +74,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
     var folders: Set<UUID> = []
     var tags: Set<UUID> = []
     var tagMatchMode: TagMatchMode = .any
-    var shapes: Set<PhotoShape> = []
     /// 0 = 无评分筛选；1-5 = ≥N 星
     var minRating: Int = 0
     var unratedOnly: Bool = false
@@ -104,7 +103,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
     init(
         folders: Set<UUID> = [],
         tags: Set<UUID> = [],
-        shapes: Set<PhotoShape> = [],
         minRating: Int = 0,
         mediaKind: LibraryMediaKind? = nil,
         colorLabel: String? = nil,
@@ -118,7 +116,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         self.folders = folders
         self.tags = tags
         self.tagMatchMode = tagMatchMode
-        self.shapes = shapes
         self.minRating = unratedOnly ? 0 : minRating
         self.unratedOnly = unratedOnly
         self.mediaKinds = mediaKind.map { [$0] } ?? []
@@ -142,20 +139,19 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
 
     /// 任一维度非空
     var isActive: Bool {
-        !folders.isEmpty || !tags.isEmpty || !shapes.isEmpty || minRating > 0 || unratedOnly || !mediaKinds.isEmpty || !colorLabels.isEmpty || sizeRange != nil || !documentFormats.isEmpty || importedFrom != nil || importedBefore != nil
+        !folders.isEmpty || !tags.isEmpty || minRating > 0 || unratedOnly || !mediaKinds.isEmpty || !colorLabels.isEmpty || sizeRange != nil || !documentFormats.isEmpty || importedFrom != nil || importedBefore != nil
     }
 
     /// chip 数 = 工具栏角标数
     /// rating 是单值所以 +0 或 +1
     var activeCount: Int {
-        folders.count + tags.count + shapes.count + (minRating > 0 || unratedOnly ? 1 : 0) + mediaKinds.count + colorLabels.count + (sizeRange == nil ? 0 : 1) + documentFormats.count + (importedFrom == nil && importedBefore == nil ? 0 : 1)
+        folders.count + tags.count + (minRating > 0 || unratedOnly ? 1 : 0) + mediaKinds.count + colorLabels.count + (sizeRange == nil ? 0 : 1) + documentFormats.count + (importedFrom == nil && importedBefore == nil ? 0 : 1)
     }
 
     /// 单 chip 维度枚举（用于 FilterPanelView 当前筛选区逐个移除）
     enum Dimension: Equatable, Hashable {
         case folder(UUID)
         case tag(UUID)
-        case shape(PhotoShape)
         case rating  // 单值；× 直接清 0
         case mediaKind
         case mediaKindOption(LibraryMediaKind)
@@ -173,7 +169,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         switch dim {
         case .folder(let id): folders.remove(id)
         case .tag(let id): tags.remove(id)
-        case .shape(let s): shapes.remove(s)
         case .rating: minRating = 0; unratedOnly = false
         case .mediaKind: setMediaKind(nil)
         case .mediaKindOption(let kind): setMediaKindOption(kind, selected: false)
@@ -248,7 +243,7 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case folders, tags, shapes, minRating, unratedOnly, mediaKind, mediaKinds, colorLabel, colorLabels, sizeRange, documentFormat, documentFormats, importedFrom, importedBefore, tagMatchMode
+        case folders, tags, minRating, unratedOnly, mediaKind, mediaKinds, colorLabel, colorLabels, sizeRange, documentFormat, documentFormats, importedFrom, importedBefore, tagMatchMode
     }
 
     init(from decoder: Decoder) throws {
@@ -256,7 +251,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         folders = try values.decodeIfPresent(Set<UUID>.self, forKey: .folders) ?? []
         tags = try values.decodeIfPresent(Set<UUID>.self, forKey: .tags) ?? []
         tagMatchMode = try values.decodeIfPresent(TagMatchMode.self, forKey: .tagMatchMode) ?? .any
-        shapes = try values.decodeIfPresent(Set<PhotoShape>.self, forKey: .shapes) ?? []
         minRating = try values.decodeIfPresent(Int.self, forKey: .minRating) ?? 0
         unratedOnly = try values.decodeIfPresent(Bool.self, forKey: .unratedOnly) ?? false
         if unratedOnly { minRating = 0 }
@@ -285,7 +279,6 @@ nonisolated struct FilterState: Equatable, Hashable, Codable, Sendable {
         try values.encode(folders, forKey: .folders)
         try values.encode(tags, forKey: .tags)
         try values.encode(tagMatchMode, forKey: .tagMatchMode)
-        try values.encode(shapes, forKey: .shapes)
         try values.encode(minRating, forKey: .minRating)
         try values.encode(unratedOnly, forKey: .unratedOnly)
         try values.encode(mediaKinds, forKey: .mediaKinds)

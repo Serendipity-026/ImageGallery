@@ -123,7 +123,7 @@ struct ContentViewModelInitTests {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let model = Self.isolatedModel()
-        let filter = FilterState(folders: [], tags: [], shapes: [.square], minRating: 3)
+        let filter = FilterState(folders: [], tags: [], minRating: 3)
         let duplicateCheck = ImageImporter.DuplicateCheckResult(
             existing: [URL(fileURLWithPath: "/tmp/existing.jpg")],
             newCount: 2,
@@ -152,10 +152,10 @@ struct ContentViewModelInitTests {
 
         model.grid.dependencies.actions.navigation.setSidebarSelection(.recentlyDeleted)
         model.grid.dependencies.actions.navigation.setFilterState(
-            FilterState(folders: [], tags: [], shapes: [.portrait], minRating: 2)
+            FilterState(folders: [], tags: [], minRating: 2)
         )
         #expect(model.sidebarSelection == .recentlyDeleted)
-        #expect(model.filterState.shapes == [.portrait])
+        #expect(model.filterState.minRating == 2)
 
         model.grid.dependencies.actions.navigation.recoverSidebarSelection(.all)
         #expect(model.sidebarSelection == .all)

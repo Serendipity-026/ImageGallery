@@ -71,11 +71,11 @@ struct ContentViewModelStateTests {
 
     @Test func filterState_canBeReplacedWithEmpty() {
         let model = Self.isolatedModel()
-        // 4 维 dirty: 1 folder + 0 tag + 1 shape + rating>0
-        // activeCount = 1 + 0 + 1 + 1 = 3 (per FilterState.activeCount 公式)
-        let dirty = FilterState(folders: [UUID()], tags: [], shapes: [.square], minRating: 5)
+        // 3 维 dirty: 1 folder + 0 tag + rating>0
+        // activeCount = 1 + 0 + 1 = 2 (per FilterState.activeCount 公式)
+        let dirty = FilterState(folders: [UUID()], tags: [], minRating: 5)
         model.filterState = dirty
-        #expect(model.filterState.activeCount == 3, "activeCount = folders.count + tags.count + shapes.count + (minRating>0 ? 1 : 0)")
+        #expect(model.filterState.activeCount == 2, "activeCount = folders.count + tags.count + (minRating>0 ? 1 : 0)")
         model.filterState = .empty
         #expect(model.filterState.activeCount == 0)
         #expect(model.filterState.isActive == false)

@@ -101,7 +101,7 @@ struct SmartFolderCreateTests {
         let folderID = UUID()
         let tagID = UUID()
         let filter = FilterState(
-            folders: [folderID], tags: [tagID], shapes: [.square], minRating: 4
+            folders: [folderID], tags: [tagID], minRating: 4
         )
         let sf = SmartFolder(name: "Best Squares", iconName: "star.fill", filterState: filter)
         #expect(sf.decodedFilter == filter, "JSON encode → decode round-trip 必须保留 filter")
@@ -198,7 +198,7 @@ struct SmartFolderCreateTests {
         let model = Self.isolatedModel()
         model.modelContext = container.mainContext
 
-        let filter = FilterState(shapes: [.landscape], minRating: 3)
+        let filter = FilterState(minRating: 3)
         model.createSmartFolder(name: "Landscape 3+", iconName: "photo.stack.fill", filterState: filter)
 
         let sf = try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first
@@ -306,7 +306,7 @@ struct SmartFolderCreateTests {
         let model = Self.isolatedModel()
         model.modelContext = container.mainContext
 
-        let filter = FilterState(shapes: [.square], minRating: 4)
+        let filter = FilterState(minRating: 4)
         let sf = SmartFolder(name: "Best Squares", iconName: "star.fill", filterState: filter)
         container.mainContext.insert(sf)
         try container.mainContext.save()
@@ -454,7 +454,7 @@ struct SmartFolderCreateTests {
             filterUnfiled: false, filterDuplicates: false,
             filterRecent7Days: false, filterLargeFiles: false, filterInTrash: false,
             selectedFolderIDs: [], selectedTagIDs: [],
-            selectedShapes: [], minRating: 4,
+            minRating: 4,
             smartFolderFilter: sff
         )
         #expect(result.count == 1)

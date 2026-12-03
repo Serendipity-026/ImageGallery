@@ -259,7 +259,7 @@ struct GridViewModelCacheTests {
         let all = model.grid.visiblePhotos
         #expect(all.count == 2)
         // 加 minRating filter → cache miss
-        model.filterState = FilterState(folders: [], tags: [], shapes: [], minRating: 2)
+        model.filterState = FilterState(folders: [], tags: [], minRating: 2)
         let highRated = model.grid.visiblePhotos
         #expect(highRated.count == 1)
         #expect(highRated.first?.filename == "b.jpg")
@@ -284,7 +284,7 @@ struct GridViewModelCacheTests {
         let model = Self.isolatedModel()
         let photo = makePhoto(filename: "rating.jpg", rating: 1)
         model.grid.allPhotos = [photo]
-        model.filterState = FilterState(folders: [], tags: [], shapes: [], minRating: 4)
+        model.filterState = FilterState(folders: [], tags: [], minRating: 4)
         #expect(model.grid.visiblePhotos.isEmpty)
 
         // SwiftData keeps the same Photo reference after a field edit. The
@@ -438,7 +438,7 @@ struct GridViewModelCacheTests {
         let p1 = makePhoto(filename: "a.jpg", rating: 5)
         model.grid.allPhotos = [p1]
         // activeCount = minRating > 0 → 1
-        model.filterState = FilterState(folders: [], tags: [], shapes: [], minRating: 3)
+        model.filterState = FilterState(folders: [], tags: [], minRating: 3)
         let subtitle = model.grid.currentViewSubtitle
         // V4.36.x: filter active 时追加 "· 已筛选 (N)" 后缀
         #expect(subtitle.contains("已筛选") || subtitle.contains("筛选"))
@@ -486,7 +486,7 @@ struct GridViewModelCacheTests {
         let initial = model.grid.selectedPhotosInVisible
         #expect(initial.count == 1)
         // filter 变化 → visiblePhotos 变化 → cache miss → 重算
-        model.filterState = FilterState(folders: [], tags: [], shapes: [], minRating: 3)
+        model.filterState = FilterState(folders: [], tags: [], minRating: 3)
         let filtered = model.grid.selectedPhotosInVisible
         #expect(filtered.count == 1)
         #expect(filtered.first?.id == p1.id)  // p2 被 minRating 过滤掉, selected = p1
@@ -554,7 +554,7 @@ struct GridViewModelCacheTests {
         #expect(before?.photo.id == p1.id)
         // 改 filter: minRating=3 → p1.rating=1 被过滤, visiblePhotos 只剩 p2
         //   selection 仍 p1 → resolvedSingle 找不到 p1 → nil
-        model.filterState = FilterState(folders: [], tags: [], shapes: [], minRating: 3)
+        model.filterState = FilterState(folders: [], tags: [], minRating: 3)
         let after = model.grid.resolvedSingle
         #expect(after == nil)
     }

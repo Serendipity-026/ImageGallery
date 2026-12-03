@@ -1,9 +1,8 @@
 import XCTest
 
-/// R1 guardrail for the filter inspector: the panel header must expose the
-/// same quiet close affordance as the other inspectors, Escape must dismiss
-/// the panel in both inline and compact presentations, and filtering must
-/// still round-trip through the existing state model.
+/// Guardrail for the compact filter inspector: filters apply live without a
+/// chip row, the header exposes the shared inspector close affordance, and
+/// Escape dismisses the panel in both inline and compact presentations.
 final class FilterPanelUITest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
 
@@ -20,21 +19,17 @@ final class FilterPanelUITest: BaseUITestCase {
 
         XCTAssertFalse(
             panel.buttons["完成"].exists,
-            "R1 replaces the Done button with the shared inspector close control"
+            "The filter inspector uses the shared close control instead of Done"
         )
 
         let minimumOneStar = panel.buttons["filterRating-1"]
         XCTAssertTrue(minimumOneStar.waitForExistence(timeout: 3))
         minimumOneStar.click()
 
-        let activeChip = panel.descendants(matching: .any)["filterActiveChip-rating"]
-        XCTAssertTrue(activeChip.waitForExistence(timeout: 3))
-
         let clearAll = panel.buttons["activeFiltersClearAll"]
         XCTAssertTrue(clearAll.waitForExistence(timeout: 3))
         clearAll.click()
         XCTAssertTrue(clearAll.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(activeChip.waitForNonExistence(timeout: 3))
 
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(
@@ -48,7 +43,7 @@ final class FilterPanelUITest: BaseUITestCase {
         let closeButton = panel.buttons["libraryFilterClose"]
         XCTAssertTrue(closeButton.waitForExistence(timeout: 3))
         XCTAssertEqual(closeButton.label, "关闭筛选")
-        attachBaselineScreenshot(of: panel, named: "filter-panel-r1")
+        attachBaselineScreenshot(of: panel, named: "filter-panel-v2")
         closeButton.click()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
     }

@@ -25,9 +25,6 @@ extension Copy {
     static func smartFolderTagCount(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "smartFolderTagCount", defaultValue: "%lld 标签"), count)
     }
-    static func smartFolderShapeCount(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "smartFolderShapeCount", defaultValue: "%lld 形状"), count)
-    }
     static func smartFolderMinRating(_ rating: Int) -> String {
         String.localizedStringWithFormat(String(localized: "smartFolderMinRating", defaultValue: "≥%lld 星"), rating)
     }

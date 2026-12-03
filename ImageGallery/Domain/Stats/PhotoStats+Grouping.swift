@@ -29,7 +29,7 @@ extension PhotoStats {
     }
 
     /// 单 photo 命中 smart folder filter 判定。
-    /// 仅应用 smart folder 的 folder/tag/shape/minRating 维度。
+    /// 仅应用 smart folder 的 folder/tag/media/rating 维度。
     private static func matchesSmartFolderFilter(
         _ photo: Photo,
         filter: FilterState,
@@ -45,9 +45,6 @@ extension PhotoStats {
             }
         }
         guard matchesTagSelection(photo, ids: filter.tags, mode: filter.tagMatchMode) else { return false }
-        if !filter.shapes.isEmpty {
-            guard let shape = PhotoShape.from(photo), filter.shapes.contains(shape) else { return false }
-        }
         if filter.minRating > 0 {
             guard photo.rating >= filter.minRating else { return false }
         }
@@ -61,7 +58,7 @@ extension PhotoStats {
         return true
     }
 
-    // MARK: - 4 个纯函数 helper
+    // MARK: - 纯函数 helper
 
     /// 文件夹多选：photo.folder.id 在 ids 集合内即过
     /// folder == nil 的照片不在任何 folder id 集合内 → 自动排除
@@ -84,15 +81,6 @@ extension PhotoStats {
     static func tagFilter(_ photos: [Photo], ids: Set<UUID>) -> [Photo] {
         photos.filter { photo in
             photo.tags.contains { ids.contains($0.id) }
-        }
-    }
-
-    /// 形状多选：photo 形状在 shapes 集合内即过
-    /// 形状从 width/height 派生（PhotoShape.from；等号归 square）
-    static func shapeFilter(_ photos: [Photo], shapes: Set<PhotoShape>) -> [Photo] {
-        photos.filter { photo in
-            guard let shape = PhotoShape.from(photo) else { return false }
-            return shapes.contains(shape)
         }
     }
 

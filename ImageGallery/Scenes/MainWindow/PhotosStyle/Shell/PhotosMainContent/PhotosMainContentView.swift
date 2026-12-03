@@ -387,9 +387,6 @@ struct PhotosMainContentView: View {
                 if model.filterState.unratedOnly {
                     searchCondition(String(localized: "filterUnrated", defaultValue: "未评分")) { var filter = model.filterState; filter.remove(.rating); model.setFilterState(filter) }
                 }
-                ForEach(PhotoShape.allCases.filter { model.filterState.shapes.contains($0) }) { shape in
-                    searchCondition(shape.label) { var filter = model.filterState; filter.shapes.remove(shape); model.setFilterState(filter) }
-                }
                 ForEach(LibraryMediaKind.allCases.filter { model.filterState.mediaKinds.contains($0) }, id: \.rawValue) { kind in
                     searchCondition(kind.sidebarTitle) { var filter = model.filterState; filter.setMediaKindOption(kind, selected: false); model.setFilterState(filter) }
                 }
