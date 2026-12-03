@@ -3,6 +3,7 @@
 //  ImageGallery
 //
 
+import AppKit
 import SwiftUI
 
 extension PhotosMainWindowView {
@@ -39,6 +40,27 @@ extension PhotosMainWindowView {
         }
         .frame(width: width)
         .frame(maxHeight: .infinity)
+        // Both the inline drawer and the compact overlay reuse this view, so
+        // focus and Escape live here instead of only on the overlay wrapper.
+        .focusable()
+        .focused($isFilterOverlayFocused)
+        .focusEffectDisabled()
+        .onExitCommand { showingFilter = false }
+        .onAppear {
+            if filterOverlayPreviousResponder == nil {
+                filterOverlayPreviousResponder = NSApp.keyWindow?.firstResponder
+            }
+            Task { @MainActor in
+                isFilterOverlayFocused = true
+            }
+        }
+        .onDisappear {
+            if let responder = filterOverlayPreviousResponder {
+                NSApp.keyWindow?.makeFirstResponder(responder)
+            }
+            filterOverlayPreviousResponder = nil
+            isFilterOverlayFocused = false
+        }
     }
 
     /// Batch edits use the same edge-attached inspector treatment as Viewer

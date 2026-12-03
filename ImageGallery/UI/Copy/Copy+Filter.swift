@@ -24,6 +24,7 @@ extension Copy {
     static let filterCategoryRating = String(localized: "filterCategoryRating", defaultValue: "评分")
     // FilterPanelView — header + rating controls
     static let filterMinimumRating = String(localized: "filterMinimumRating", defaultValue: "最低评分")
+    static let filterCloseLabel = String(localized: "filterCloseLabel", defaultValue: "关闭筛选")
     static let filterShowAllRatings = String(localized: "filterShowAllRatings", defaultValue: "显示全部评分")
     static let shapeLandscape = String(localized: "shapeLandscape", defaultValue: "横向")
     static let shapePortrait = String(localized: "shapePortrait", defaultValue: "竖向")

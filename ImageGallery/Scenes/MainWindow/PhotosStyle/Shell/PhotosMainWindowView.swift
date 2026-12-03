@@ -259,23 +259,6 @@ struct PhotosMainWindowView: View {
                 .frame(maxHeight: .infinity)
                 .background(Surface.chrome)
                 .shadow(color: Elevation.inspectorOverlay.color, radius: Elevation.inspectorOverlay.radius, x: Elevation.inspectorOverlay.x, y: Elevation.inspectorOverlay.y)
-                .focusable()
-                .focused($isFilterOverlayFocused)
-                .focusEffectDisabled()
-                .onExitCommand { showingFilter = false }
-                .onAppear {
-                    filterOverlayPreviousResponder = NSApp.keyWindow?.firstResponder
-                    Task { @MainActor in
-                        isFilterOverlayFocused = true
-                    }
-                }
-                .onDisappear {
-                    if let responder = filterOverlayPreviousResponder {
-                        NSApp.keyWindow?.makeFirstResponder(responder)
-                    }
-                    filterOverlayPreviousResponder = nil
-                    isFilterOverlayFocused = false
-                }
         }
     }
 

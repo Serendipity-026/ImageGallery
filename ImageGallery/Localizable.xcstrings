@@ -6280,6 +6280,30 @@
         }
       }
     },
+    "filterCloseLabel" : {
+      "comment" : "FilterPanelView title-bar close button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Filter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭筛选"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉篩選"
+          }
+        }
+      }
+    },
     "filterMinimumRating" : {
       "localizations" : {
         "en" : {
