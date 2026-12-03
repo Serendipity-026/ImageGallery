@@ -33,8 +33,6 @@ struct PhotoListView: View {
     /// 窗口失焦时 AppKit 把 Table 的选中底换成浅灰；此时白字会消失，需要退回墨色。
     @Environment(\.controlActiveState) private var controlActiveState
     @State private var hoverWarmupTask: Task<Void, Never>?
-    @State private var hoveredPhotoID: UUID?
-    @State private var hoverClearTask: Task<Void, Never>?
     @Environment(PhotoListTransitionSources.self) private var transitionSources: PhotoListTransitionSources?
 
     var body: some View {
@@ -52,7 +50,6 @@ struct PhotoListView: View {
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { onDoubleTap(photo) }
                 .onHover { hovering in
-                    updateHoveredPhoto(photo.id, hovering: hovering)
                     hoverWarmupTask?.cancel()
                     guard hovering, LibraryMediaKind.candidate(for: photo.fileURL) == .image else { return }
                     let url = photo.fileURL
@@ -99,9 +96,6 @@ struct PhotoListView: View {
                 // 选中行整行落在强调色底上：墨色星只有 2.3:1、灰点是 1.5:1，和灰字一样会消失。
                 // 选中态统一转白，空点用 0.8 白保留「未评」与「已评」的层级差。
                 let isSelected = selection.contains(photo.id)
-                let showsRatingMetadata = photo.rating > 0
-                    || isSelected
-                    || hoveredPhotoID == photo.id
                 HStack(spacing: 0) {
                     ForEach(1...5, id: \.self) { star in
                         let filled = star <= photo.rating
@@ -130,10 +124,6 @@ struct PhotoListView: View {
                         .accessibilityIdentifier("listPhotoRating-\(photo.id.uuidString)-\(star)")
                     }
                 }
-                .onHover { updateHoveredPhoto(photo.id, hovering: $0) }
-                .opacity(showsRatingMetadata ? 1 : 0)
-                .disabled(!showsRatingMetadata)
-                .accessibilityHidden(!showsRatingMetadata)
                 .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
             .width(LayoutMetrics.tableRatingColumn)
@@ -141,21 +131,13 @@ struct PhotoListView: View {
             TableColumn(String(localized: "tableColumnColorLabel", defaultValue: "色标")) { photo in
                 // 无色标只在网格与列表里画空心方框，描边颜色跟评分点的前景走；
                 // 已上色标仍用系统分隔线描边，避免给色块再套一圈彩色轮廓。
-                let isSelected = selection.contains(photo.id)
-                let showsColorMetadata = photo.colorLabel != nil
-                    || isSelected
-                    || hoveredPhotoID == photo.id
                 let chipBorder: NSColor = photo.colorLabel == nil
-                    ? (isSelected
+                    ? (selection.contains(photo.id)
                         ? (controlActiveState == .key ? .white : InkPalette.primaryNSColor)
                         : InkPalette.secondaryNSColor)
                     : .separatorColor
                 ListColorLabelButton(photo: photo, actions: contextMenuActions, borderColor: chipBorder)
                     .frame(width: 24, height: 24)
-                    .onHover { updateHoveredPhoto(photo.id, hovering: $0) }
-                    .opacity(showsColorMetadata ? 1 : 0)
-                    .disabled(!showsColorMetadata)
-                    .accessibilityHidden(!showsColorMetadata)
                     .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
             .width(60)
@@ -188,26 +170,8 @@ struct PhotoListView: View {
         }
         .onDisappear {
             hoverWarmupTask?.cancel()
-            hoverClearTask?.cancel()
             // 整个列表被换掉（切成网格、清空筛选）时，登记的行都已经不在屏幕上了。
             transitionSources?.removeAll()
-        }
-    }
-
-    /// 列表的评分/色标只在有值、悬停或选中时出现；离开后延迟清除，
-    /// 让指针从名称列移到评分列时元数据不会先闪掉。
-    private func updateHoveredPhoto(_ id: UUID, hovering: Bool) {
-        if hovering {
-            hoverClearTask?.cancel()
-            hoverClearTask = nil
-            hoveredPhotoID = id
-            return
-        }
-        hoverClearTask?.cancel()
-        hoverClearTask = Task {
-            try? await Task.sleep(nanoseconds: 140_000_000)
-            guard !Task.isCancelled, hoveredPhotoID == id else { return }
-            hoveredPhotoID = nil
         }
     }
 

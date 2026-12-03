@@ -3,16 +3,16 @@
 - 日期：2026-12-03
 - 范围：主窗口网格 / 列表 / 筛选抽屉 / 空状态 / 工具栏 + Chrome 扩展 popup。设置页已单独审过，不在本轮。
 - 方式：真实运行截图逐张描述 → 源码定位到行 → ui-ux-pro-max + modern-web-guidance 检索 → 按 P0/P1/P2 出方案。
-- 状态：**审查结论 + P1/P2 实施记录。** 2026-12-03 已按 P1-A → P1-B → P1-C → P2 完成施工；每档均停下构建并实拍确认。实施期间补记 1 条 popup 深色对比度问题（P0 补记，已修）。
+- 状态：**审查结论 + P1/P2 实施记录。** 2026-12-03 已按 P1-A → P1-B → P1-C → P2 完成施工；P1-3 后按用户要求回退。每档均停下构建并实拍确认。实施期间补记 1 条 popup 深色对比度问题（P0 补记，已修）。
 
 ---
 
 ## 0. 先给结论
 
 - **P0 本轮新增 0 条。** 上一轮 P0 已收口；18×24 的评分横向节奏是按你要求的密度取舍，旧报告 §8.4 已明确记录，只在指针环境成立。侧栏焦点环是按你的要求移除的已知取舍。两项都不在本轮重开。
-- **P1 6 条，P2 3 条，均已实施并构建通过。**
+- **P1 6 条：5 条落地，P1-3 按用户要求回退；P2 3 条均已实施并构建通过。**
 - **P0 补记 1 条（已修）**：popup 深色主按钮白字 on `#C88764` 实测 2.96:1，低于 4.5；改为近黑字 `#1C1C1B` 后 5.77:1。这是 P2-3 深色模式落地后才暴露的问题。
-- 一句话：**现在像「暖纸皮肤的文件夹管理器」——照片是内容，但每张卡下面挂着一排占位符，右侧筛选还会把工作区挤窄；应该像「一张暖纸上的相册工作台」——照片独占视觉重音，元数据在需要时出现，筛选浮在内容之上而不是把内容推走。**
+- 一句话：**现在像「暖纸皮肤的文件夹管理器」——照片是内容，但每张卡下面挂着一排占位符，右侧筛选还会把工作区挤窄；应该像「一张暖纸上的相册工作台」——照片独占视觉重音，元数据作为稳定入口保留，筛选浮在内容之上而不是把内容推走。**
 
 三件容易误判的事，先排除：
 
@@ -68,7 +68,7 @@
 
 | 维度 | 现在 | 应该 |
 |---|---|---|
-| 视觉重心 | 照片 + 每卡固定元数据占位，两套重音 | **照片是唯一重音**；评分/色标有值才常驻，无值在 hover/focus 出现 |
+| 视觉重心 | 照片 + 每卡固定元数据占位，两套重音 | **照片是唯一重音**；评分/色标始终常驻，作为稳定可点入口 |
 | 筛选 | 固定 320pt 并排，挤压网格 | 宽窗常驻 300–320；窄窗改成覆盖式抽屉/popover，不改变网格列数 |
 | 空状态 | 所有 scoped empty 都说「筛选下没有匹配」 | 音频说音频、视频说视频；只有真的开了筛选才说筛选 |
 | 长文件名 | 中间截断，无全文入口 | 截断 + tooltip / 悬停全文 / 选中后状态栏，三选一 |
@@ -195,12 +195,14 @@ ui-ux-pro-max 的 product 库搜 `macOS photo library manager professional`、`p
 
 这是**产品语言**，不是 bug；但它在静止态把「未设置」画得和「已设置」一样响。47 项里大多数未评分时，整屏是 282 个灰点 + 47 个空框，像骨架屏或省略号；照片的视觉重量被拉平。它也违背了「一屏一个视觉重音」——现在照片和元数据在抢。
 
-**建议做法（二选一，推荐 A）**
+**处理结果（2026-12-03）：已取消。**
 
-- **A. 有值常驻，无值按需出现。** 已评分/有色标的卡保持现状；未评分/无色标的卡静止时不画这 6 个符号。鼠标 hover、键盘 focus 或选中时，再显示 5 个评分点 + 空色标，保留点阵语言和 24pt 命中格。列表行同理：未评分行静止不画点，hover/选中时出现。
-- **B. 收成一个摘要符号。** 未评分只显示一个很淡的「—」或「未评」，不再排 5 个点；hover 展开 5 个可点目标。色标空框只在 hover 出现。
+按用户要求，保留原有固定 5 点 + 空色标方框，不采用按需显隐；网格/列表的评分、色标入口在静止态始终可见。以下建议仅保留为审查记录。
 
-无论 A/B，都不要把评分功能藏掉：hover/focus 后必须能直接点，键盘可达，AX label 保留。
+**原建议（未采用，二选一）**
+
+- **A. 有值常驻，无值按需出现。**
+- **B. 收成一个摘要符号。**
 
 **依据**
 
@@ -210,7 +212,7 @@ ui-ux-pro-max 的 product 库搜 `macOS photo library manager professional`、`p
 
 **预计改动量**：M（网格 + 列表 + hover/focus 状态 + 截图对比）。
 
-**验收**
+**原验收（已不再适用，保留记录）**
 
 - 静止网格：未评分卡不再出现 5 个点；已评分卡仍能看到星级。
 - hover 未评分卡：出现 5 个可点目标，点击可评分；移开消失。
@@ -404,7 +406,7 @@ popup 是冷蓝 + 暖白；主应用是暖棕 `InkPalette`（选中 `#AD7758`、
 |---|---|---|---|---|---|---|
 | P1 | `PhotosMainWindowView.swift:180-192`；`PhotosMainWindowView+Presentation.swift:10-34`；`:147-167` | 筛选抽屉固定 320pt，与主内容并排；1140 窗口下网格 3 列，长名截到 4–5 字 | 次级筛选改变主工作面几何，照片排列和文件名可读性一起丢失；无宽度断点/Esc/焦点返回 | 宽窗常驻 300–320；窄窗改覆盖式抽屉/popover + scrim；复用 `LibraryInspectorPresentationPolicy`；Esc 关闭、焦点回到筛选按钮 | responsive-design；navigation-drawer；dialog；drawer-usage；data-density | M |
 | P1 | `LibraryEmptyStatePresentation.swift:102-103`、`:114-121`；`PhotosMainContentView+EmptyState.swift:13-31` | 音频/视频/文档/网页 0 项且无筛选，仍显示「当前筛选下没有匹配」+「调整侧边栏筛选」 | 把「范围为空」错误归因成「筛选无匹配」，用户会去找不存在的筛选 | 按 scope 生成标题/说明；只有 `hasActiveFilters` 才用筛选文案；动作保留「查看全部」/「导入…」 | Empty States；frontend-design 具体语境 | S |
-| P1 | `NativePhotoCollectionItem+Metadata.swift:28-39`、`:57-77`；`NativePhotoCollectionItem+Layout.swift:71-102`；`PhotoListView.swift:94-142` | 每卡固定 5 个 7pt 灰点 + 14pt 空心方框；已评/未评都占位 | 47 项=282 个点+47 个空框，像骨架/省略号；照片不再是唯一重音 | A：有值常驻，无值 hover/focus/选中出现；B：未评收成一个「—」，hover 展开五颗。保留 24pt 命中与点阵语言 | visual-hierarchy；data-density；whitespace-balance；frontend-design 单一重音 | M |
+| P1 | `NativePhotoCollectionItem+Metadata.swift:28-39`、`:57-77`；`NativePhotoCollectionItem+Layout.swift:71-102`；`PhotoListView.swift:94-142` | 每卡固定 5 个 7pt 灰点 + 14pt 空心方框；已评/未评都占位 | 47 项=282 个点+47 个空框，像骨架/省略号；照片不再是唯一重音 | **已取消（按用户要求回退）**：保留固定 5 点 + 空框常驻；原建议 A/B 不再采用 | visual-hierarchy；data-density；whitespace-balance；frontend-design 单一重音 | M |
 | P1 | `NativePhotoCollectionItem.swift:96-99`、`:245-248`；`NativePhotoCollectionItem+Layout.swift:187-191`；`PhotoListView.swift:40-72` | 网格/列表中间截断；网格 hover caption 只在文件名关闭时出现；无 tooltip | 长文档名只剩 4–5 个汉字，尾部区分信息丢失；视力用户无全文入口 | 网格 `filenameLabel.toolTip = photo.filename`；列表 `.help(photo.filename)`；或 hover caption 在截断时也显示；保留 AX label | responsive-table；truncation-strategy；macOS tooltip | S |
 | P1 | `popup.css:1-9`、`:30`、`:34`、`:43`、`:48` | 冷蓝 `#385d80`/`#324e63` + 暖白；主应用暖棕 | 扩展像另一个产品，打断「暖纸相册」品牌记忆 | 聚焦色/选中/主按钮改暖棕（`#8A5A3C` / `#AD7758`），白字/近黑字实测 4.5/3:1 | frontend-design 单一强调色；color；visual-hierarchy | S |
 | P1 | `popup.html:26,31`；`popup.css:43-46` | 两个 42px 全宽深蓝按钮同权重 | 两个 primary CTA 抢注意力，目标动作失去唯一性 | 只保留一个 filled（推荐「保存到 ImageGallery」）；另一个描边/文字；分组加分隔 | primary-action；frontend-design；color | S |
@@ -419,7 +421,7 @@ popup 是冷蓝 + 暖白；主应用是暖棕 `InkPalette`（选中 `#AD7758`、
 | P0 补记 | 已修 | popup 深色主按钮原白字 on `#C88764` 为 2.96:1；`--on-accent:#1C1C1B` 后 5.77:1；浅色白字 on `#8A5A3C` 保持 5.82:1 |
 | P1-1 | 已完成 | 新增 `FilterInspectorPresentationPolicy`（5 列、8pt 间距、32pt 边距）；`shouldPresentInline` 决定并排或右对齐 overlay；overlay 带 scrim、focusable、Esc；主内容 `.disabled` + `.accessibilityHidden`；关闭后还原 previous responder |
 | P1-2 | 已完成 | `LibraryEmptyStatePresentation.resolve` 按 scope 生成标题/图标/提示；智能文件夹带名字；新增 3 个单测；证据 `docs/evidence/p1a-empty-state-2026-12-03/` |
-| P1-3 | 已完成 | 网格/列表的空评分、空色标只在 hover / focus / selected 时出现；有值常驻；列表 hover 用 140ms 延迟清除；保留既有命中区与点阵语言 |
+| P1-3 | 已取消（按用户要求回退） | 网格/列表恢复固定 5 点 + 空色标方框常驻；不采用 hover / focus / selected 按需显隐。评分与色标入口在静止态始终可见 |
 | P1-4 | 已完成 | 网格 `filenameLabel.toolTip = photo.filename`；列表 `.help(photo.filename)`；中间截断保留，但全文可查 |
 | P1-5 | 已完成 | popup 冷蓝改为暖棕 token；主按钮浅色 `#8A5A3C` 白字 5.82:1，深色 `#C88764` 近黑字 5.77:1；Chrome / Safari 同步 |
 | P1-6 | 已完成 | 只保留一个 filled 主操作「保存到 ImageGallery」；「保存当前网页」改 `.save-secondary` 描边次要按钮 |
@@ -439,15 +441,15 @@ popup 是冷蓝 + 暖白；主应用是暖棕 `InkPalette`（选中 `#AD7758`、
 以下顺序已按 P1-A → P1-B → P1-C → P2 执行；每批构建并实拍确认后再进入下一批。
 
 1. **P1-A 低风险文案/入口**：P1-2 空状态 + P1-4 文件名 tooltip。改动小，先验证构建和截图流程。
-2. **P1-B 网格主体性**：P1-3 元数据按需出现 + P1-1 筛选抽屉响应式。这两条会改变主界面观感，放在一起看整体。
+2. **P1-B 网格主体性**：P1-1 筛选抽屉响应式；P1-3 元数据按需显隐原计划同批，后按用户要求回退。
 3. **P1-C 扩展一致性**：P1-5 暖棕品牌 + P1-6 单一主按钮。一个 CSS 文件，浅色截图 + 对比度实测。
 4. **P2**：P2-1 列表类型列 → P2-2 工具栏节奏 → P2-3 扩展深色。
 
 ### 6.2 验收截图（原计划清单）
 
-- `main-1140-grid-rest.png`：静止网格，未评分卡不再有 5 个点。
-- `main-1140-grid-hover.png`：hover 未评分卡，出现 5 个可点目标。
-- `main-1140-list.png`：列表未评分行干净；名称列变宽。
+- `main-1140-grid-rest.png`：网格评分/色标常驻（P1-3 已回退）。
+- `main-1140-grid-hover.png`：hover 仍可直接评分，不依赖元数据出现/消失。
+- `main-1140-list.png`：列表评分/色标常驻；名称列变宽。
 - `filter-open-1140.png`：筛选打开后网格仍 5 列/文件名可读。
 - `filter-open-900.png`：窄窗覆盖式抽屉 + scrim；Esc 后焦点回到筛选按钮。
 - `empty-audio.png` / `empty-docs.png`：范围文案正确；有筛选时仍是筛选文案。
@@ -471,7 +473,7 @@ popup 是冷蓝 + 暖白；主应用是暖棕 `InkPalette`（选中 `#AD7758`、
 2. **工具栏「没分组」**：已经有 `library.primaryActions` / `library.browseControls` / `library.thumbnailZoom` / `library.selectionActions` 四个系统 slot；只做 P2 组内节奏。
 3. **列表 inset 白底圆角行**：原生 `Table` 呈现；不改。
 4. **评分 18×24 横向命中区**：上一轮 P0-3 的已知产品取舍，旧报告 §8.4 明确记录；本轮不重开 P0。若未来要回 AA，改回 24pt pitch + 120 列宽即可。
-5. **空色标方框**：是产品语言，不是 bug；P1-3 只建议「无值时按需出现」，不删功能。
+5. **空色标方框**：是产品语言，不是 bug；P1-3 曾建议「无值时按需出现」，但已按用户要求回退，空框保持常驻。
 6. **文档筛选 4 项下方大空白**：网格自然左对齐，不是布局错误；本轮不列。
 7. **popup 42px 高按钮**：桌面指针环境，不按 44pt 触摸硬线判 P0。
 8. **动效**：现有 hover lift 0.12s、文档转场 0.28s 已尊重 reduceMotion；本轮没有发现需要新列的动效问题。检索过 `motion`，但不硬造问题。
@@ -512,4 +514,4 @@ popup 是冷蓝 + 暖白；主应用是暖棕 `InkPalette`（选中 `#AD7758`、
 
 ---
 
-**实施状态：P0 原审查 0 条 + 补记 1 条已修；P1 6 条、P2 3 条全部完成。** 构建通过，扩展契约通过；详见 §5.1。
+**实施状态：P0 原审查 0 条 + 补记 1 条已修；P1 5 条完成、P1-3 按用户要求回退；P2 3 条完成。** 构建通过，扩展契约通过；详见 §5.1。

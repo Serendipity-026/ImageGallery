@@ -255,7 +255,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         updateSelectionAppearance()
         updateHoverPresentation(animated: false)
         updateAccessibilityMetadata()
-        layoutPhotoContent()
 
         guard imageRequestChanged else { return }
         loadThumbnail(photo: photo, configuration: configuration)
@@ -265,7 +264,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         didSet {
             updateSelectionAppearance()
             updateAccessibilityMetadata()
-            layoutPhotoContent()
         }
     }
 

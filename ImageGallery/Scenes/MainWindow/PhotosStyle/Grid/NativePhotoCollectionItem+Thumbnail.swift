@@ -96,7 +96,6 @@ extension NativePhotoCollectionItem {
         guard isHovered != hovered else { return }
         isHovered = hovered
         updateSelectionAppearance()
-        layoutPhotoContent()
         updateHoverPresentation(animated: true)
         hoverWarmupTask?.cancel()
         guard hovered, let url = photo?.fileURL,

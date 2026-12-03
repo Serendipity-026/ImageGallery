@@ -87,6 +87,8 @@ extension NativePhotoCollectionItem {
         let availableRatingWidth = max(0, metadataWidth - colorLabelWidth)
         let usesCompactRating = availableRatingWidth < 5 * ratingPitch
         let ratingWidth = ratingPitch
+        ratingCompactButton.isHidden = !usesCompactRating
+        ratingButtons.forEach { $0.isHidden = usesCompactRating }
         if usesCompactRating {
             let compactWidth = min(46, max(ratingPitch, metadataWidth - colorLabelWidth))
             ratingCompactButton.frame = CGRect(x: metadataX + metadataWidth - compactWidth,
@@ -97,23 +99,6 @@ extension NativePhotoCollectionItem {
                 button.frame = CGRect(x: ratingX + CGFloat(index) * ratingWidth,
                     y: metadataTop, width: ratingWidth, height: metadataHeight)
             }
-        }
-
-        // Empty rating dots and the empty colour swatch are affordances, not
-        // content: at rest they read as five ellipsis dots plus a checkbox on
-        // every cell. Show populated values always, and reveal empty ones only
-        // while the cell is hovered, keyboard-focused, or selected.
-        let showsRatingMetadata = (photo?.rating ?? 0) > 0
-            || isHovered || isKeyboardFocused || isSelected
-        let showsColorMetadata = photo?.colorLabel != nil
-            || isHovered || isKeyboardFocused || isSelected
-        colorLabelButton.isHidden = !showsColorMetadata
-        if usesCompactRating {
-            ratingCompactButton.isHidden = !showsRatingMetadata
-            ratingButtons.forEach { $0.isHidden = true }
-        } else {
-            ratingCompactButton.isHidden = true
-            ratingButtons.forEach { $0.isHidden = !showsRatingMetadata }
         }
         filenameLabel.frame = CGRect(x: canvasBounds.minX, y: metadataFrames.filename.minY,
             width: canvasBounds.width, height: 20)
