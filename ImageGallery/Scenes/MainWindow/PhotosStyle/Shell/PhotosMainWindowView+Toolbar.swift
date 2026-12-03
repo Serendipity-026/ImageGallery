@@ -158,6 +158,13 @@ extension PhotosMainWindowView {
                 .help(Copy.toolbarExport).accessibilityLabel(Copy.toolbarExport)
                 .accessibilityIdentifier("libraryToolbarExport")
 
+                // 导入/导出是文件操作，删除/通知是对象与消息操作：
+                // 在两组之间留一条 16pt 分隔线，不缩小任何命中格。
+                Divider()
+                    .frame(height: 16)
+                    .padding(.horizontal, 4)
+                    .accessibilityHidden(true)
+
                 PhotosToolbarDeleteAction(
                     hasSelection: !model.grid.selectedPhotosInVisible.isEmpty,
                     onDelete: { model.grid.handleDelete() }

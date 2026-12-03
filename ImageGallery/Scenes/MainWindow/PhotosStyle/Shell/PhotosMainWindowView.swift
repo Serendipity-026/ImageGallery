@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 @Observable
@@ -36,6 +37,8 @@ struct PhotosMainWindowView: View {
     @State var isBatchInspectorPresented = false
     @State var isBatchInspectorDrawerPresented: Bool?
     @State var availableWorkspaceWidth: CGFloat = .zero
+    @State var filterOverlayPreviousResponder: NSResponder?
+    @FocusState var isFilterOverlayFocused: Bool
     @State var isViewerSidebarPresented = false
     @State var workspaceToolbarState = WorkspaceToolbarState()
     @StateObject var viewerZoom = ViewerZoomBridge()
@@ -181,9 +184,11 @@ struct PhotosMainWindowView: View {
         HStack(spacing: 0) {
             mainSplitView
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .disabled(isFilterOverlayPresented)
+                .accessibilityHidden(isFilterOverlayPresented)
 
-            if showingFilter && mode.contentMode == .library {
-                filterInspectorDrawer
+            if showingFilter && mode.contentMode == .library && filterDrawerInline {
+                filterInspectorDrawer(width: FilterInspectorPresentationPolicy.drawerWidth)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             } else if shouldUseBatchInspectorDrawer {
                 batchInspectorDrawer
@@ -199,6 +204,12 @@ struct PhotosMainWindowView: View {
                     }
             }
         }
+        .overlay(alignment: .trailing) {
+            if isFilterOverlayPresented {
+                filterInspectorOverlay
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: isBatchInspectorPresented
@@ -207,6 +218,65 @@ struct PhotosMainWindowView: View {
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: showingFilter
         )
+        .animation(
+            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            value: filterDrawerInline
+        )
+    }
+
+    /// The filter panel only takes width away from the collection when the
+    /// detail area can still hold the default five-column rhythm. Below that
+    /// measure it floats above the canvas instead of compressing it.
+    private var filterBaseDetailWidth: CGFloat {
+        guard availableWorkspaceWidth > 0 else { return 0 }
+        let sidebarWidth = showSidebar
+            ? PhotosSidebarWidthPolicy.clamp(model.sidebarColumnWidth)
+            : 0
+        return max(0, availableWorkspaceWidth - sidebarWidth)
+    }
+
+    private var filterDrawerInline: Bool {
+        FilterInspectorPresentationPolicy.shouldPresentInline(
+            availableDetailWidth: filterBaseDetailWidth,
+            thumbnailSize: model.grid.thumbnailSize
+        )
+    }
+
+    private var isFilterOverlayPresented: Bool {
+        showingFilter && mode.contentMode == .library && !filterDrawerInline
+    }
+
+    private var filterInspectorOverlay: some View {
+        ZStack(alignment: .trailing) {
+            Rectangle()
+                .fill(Color.black.opacity(reduceTransparency ? 0.32 : 0.18))
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { showingFilter = false }
+                .accessibilityHidden(true)
+
+            filterInspectorDrawer(width: FilterInspectorPresentationPolicy.drawerWidth)
+                .frame(maxHeight: .infinity)
+                .background(Surface.chrome)
+                .shadow(color: .black.opacity(0.20), radius: 18, x: -6, y: 0)
+                .focusable()
+                .focused($isFilterOverlayFocused)
+                .focusEffectDisabled()
+                .onExitCommand { showingFilter = false }
+                .onAppear {
+                    filterOverlayPreviousResponder = NSApp.keyWindow?.firstResponder
+                    Task { @MainActor in
+                        isFilterOverlayFocused = true
+                    }
+                }
+                .onDisappear {
+                    if let responder = filterOverlayPreviousResponder {
+                        NSApp.keyWindow?.makeFirstResponder(responder)
+                    }
+                    filterOverlayPreviousResponder = nil
+                    isFilterOverlayFocused = false
+                }
+        }
     }
 
     var usesContextWorkspaceToolbar: Bool {

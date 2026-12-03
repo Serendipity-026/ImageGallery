@@ -243,6 +243,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             rootView.setAccessibilityLabel(photo.filename)
         }
         filenameLabel.stringValue = configuration.showFilename ? photo.filename : ""
+        filenameLabel.toolTip = photo.filename
         filenameLabel.isHidden = !configuration.showFilename
         hoverCaptionLabel.stringValue = photo.filename
         filenameLabel.setAccessibilityIdentifier("photoFilename-\(photo.id.uuidString)")
@@ -254,6 +255,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         updateSelectionAppearance()
         updateHoverPresentation(animated: false)
         updateAccessibilityMetadata()
+        layoutPhotoContent()
 
         guard imageRequestChanged else { return }
         loadThumbnail(photo: photo, configuration: configuration)
@@ -263,6 +265,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         didSet {
             updateSelectionAppearance()
             updateAccessibilityMetadata()
+            layoutPhotoContent()
         }
     }
 

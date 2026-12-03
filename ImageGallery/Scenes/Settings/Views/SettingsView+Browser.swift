@@ -107,6 +107,8 @@ struct BrowserSettingsView: View {
             if let notice = integration.notice {
                 BrowserExtensionNoticeRow(notice: notice)
             }
+
+            SettingsBrowserHelpLinks()
         }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
@@ -153,6 +155,30 @@ struct BrowserSettingsView: View {
 }
 
 // MARK: - Rows
+
+/// A quiet closing row for the browser pane: the install flow handles the
+/// mechanics, while these links answer "what is this?" and "it broke".
+private struct SettingsBrowserHelpLinks: View {
+    var body: some View {
+        HStack(spacing: Spacing.lg) {
+            if let docsURL = URL(string: SettingsLinks.helpDocs) {
+                Link(destination: docsURL) {
+                    Text(Copy.settingsHelpDocs).underline()
+                }
+                .accessibilityIdentifier("settingsHelpDocsLink")
+            }
+            if let issuesURL = URL(string: SettingsLinks.issueTracker) {
+                Link(destination: issuesURL) {
+                    Text(Copy.settingsIssueTracker).underline()
+                }
+                .accessibilityIdentifier("settingsIssueTrackerLink")
+            }
+        }
+        .font(Typography.supportingText)
+        .foregroundStyle(InkPalette.link)
+        .tint(InkPalette.link)
+    }
+}
 
 private struct SafariStatusLabel: View {
     let enablement: SafariExtensionEnablement

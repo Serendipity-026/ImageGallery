@@ -124,6 +124,11 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
     private let header: Header
     private let footer: Footer
 
+    /// One point above the 13pt row label, scaled with the body text style.
+    /// The page title owns 22pt; this keeps the group label in the form
+    /// hierarchy instead of letting it collapse into the row label.
+    @ScaledMetric(relativeTo: .body) private var headerSize: CGFloat = 14
+
     init(
         @ViewBuilder content: () -> Content,
         @ViewBuilder header: () -> Header,
@@ -137,11 +142,10 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
             // A settings section is a group label, not a second page title.
-            // Keeping it at body size keeps the page title dominant, while
-            // primary ink and semibold weight keep it from reading as a
-            // caption above the row titles.
+            // 14pt keeps the page title dominant while separating the group
+            // label from the 13pt row label by more than weight alone.
             header
-                .font(Typography.body.weight(.semibold))
+                .font(.system(size: headerSize, weight: .semibold))
                 .foregroundStyle(Surface.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             content
@@ -181,7 +185,7 @@ struct SettingsRow<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: Spacing.xl) {
+        HStack(alignment: rowAlignment, spacing: Spacing.xl) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
                     .font(Typography.settingsRowTitle)
@@ -207,6 +211,13 @@ struct SettingsRow<Trailing: View>: View {
                     .accessibilityHidden(true)
             }
         }
+    }
+
+    /// A one-line row keeps its control optically centered. A row with a
+    /// description aligns the control to the title line; centering it on the
+    /// whole text block leaves buttons floating between two lines.
+    private var rowAlignment: VerticalAlignment {
+        description == nil ? .center : .top
     }
 }
 

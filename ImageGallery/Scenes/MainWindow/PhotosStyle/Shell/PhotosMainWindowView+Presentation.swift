@@ -7,7 +7,9 @@ import SwiftUI
 
 extension PhotosMainWindowView {
     /// Reserves the same trailing space and visual treatment as Viewer details.
-    var filterInspectorDrawer: some View {
+    /// The width is injected so the compact route can reuse the exact same
+    /// panel inside an overlay instead of rebuilding its content.
+    func filterInspectorDrawer(width: CGFloat = PhotoInfoInspectorMetrics.idealWidth) -> some View {
         FilterPanelView(
             filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
             folders: folders,
@@ -20,7 +22,7 @@ extension PhotosMainWindowView {
             onClose: { showingFilter = false },
             isSidebar: true
         )
-        .frame(width: PhotoInfoInspectorMetrics.idealWidth)
+        .frame(width: width)
         .frame(maxHeight: .infinity)
         .background(Surface.chrome)
         .overlay(alignment: .leading) {
@@ -29,7 +31,7 @@ extension PhotosMainWindowView {
                 .frame(width: 1)
                 .accessibilityHidden(true)
         }
-        .frame(width: PhotoInfoInspectorMetrics.idealWidth)
+        .frame(width: width)
         .frame(maxHeight: .infinity)
     }
 
@@ -144,6 +146,36 @@ extension PhotosMainWindowView {
 /// a compact main window. The drawer uses the same 320pt readable measure as
 /// the Viewer inspector, but yields before the Library's 500pt detail area is
 /// compressed below its own minimum.
+/// Keeps the Library's default five-column rhythm intact before the filter
+/// panel is allowed to take width away from the collection. In a compact
+/// window the panel floats above the canvas instead of compressing it.
+nonisolated enum FilterInspectorPresentationPolicy {
+    static let drawerWidth = PhotoInfoInspectorMetrics.idealWidth
+    static let preferredColumnCount = 5
+    /// Mirrors `NativePhotoGridPresentation.spacing` and the collection view's
+    /// 16pt leading/trailing section insets. They are intentionally local here
+    /// so the policy can be evaluated without constructing a layout context.
+    static let gridSpacing: CGFloat = 8
+    static let gridHorizontalInsets: CGFloat = 32
+
+    static func inlineMinimumDetailWidth(thumbnailSize: CGFloat) -> CGFloat {
+        let columns = CGFloat(preferredColumnCount)
+        let gridWidth = columns * thumbnailSize
+            + (columns - 1) * gridSpacing
+            + gridHorizontalInsets
+        return drawerWidth + gridWidth
+    }
+
+    static func shouldPresentInline(
+        availableDetailWidth: CGFloat,
+        thumbnailSize: CGFloat
+    ) -> Bool {
+        guard availableDetailWidth.isFinite, availableDetailWidth > 0,
+              thumbnailSize.isFinite, thumbnailSize > 0 else { return false }
+        return availableDetailWidth >= inlineMinimumDetailWidth(thumbnailSize: thumbnailSize)
+    }
+}
+
 nonisolated enum LibraryInspectorPresentationPolicy {
     static let drawerCollapseWidth = LayoutMetrics.mainContentMinWidth + PhotoInfoInspectorMetrics.idealWidth
     static let presentationHysteresis: CGFloat = 24

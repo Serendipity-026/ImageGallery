@@ -3,7 +3,7 @@
 - 日期：2026-12-02
 - 审查对象：设置窗口，820×600，通用 / 图库 / 查看 / 浏览器四栏；浅色与深色
 - 代码基线：`9043f5e2`（表中行号按此基线；P0 落地后部分行号已后移）
-- 约束：先出方案；P0 已按方案落地，P1/P2 尚未改动；报告另存 docs/reviews
+- 约束：先出方案；P0/P1/P2 均已按方案落地；报告另存 docs/reviews
 - 路径：下文文件路径均相对于 ImageGallery/ 应用仓库根目录
 - 方法：`frontend-design` 判断调性，`ui-ux-pro-max` 检索具体规则；以实际截图为证据，不以读代码想象画面
 
@@ -115,6 +115,21 @@
 - 行为核对：键盘 Left 在分段内切换且选中面跟随；Tab 后焦点环消失并回到侧栏，确认整组一个停靠点。滑块值保持 8 / 12。
 - 代码未提交；工作树保留 P0+P1 改动、本方案与两套证据目录。
 
+### P2 实施记录（2026-12-03）
+
+已按本方案落地 P2 三项：
+
+- 分组标题：`SettingsSection` 的 header 从 `Typography.body.weight(.semibold)`（13pt）改为 `@ScaledMetric` 14pt semibold，行标题保持 13pt；只提一级，不改页面标题。
+- 行垂直对齐：`SettingsRow` 的 `HStack` 改为 `.top`（有 description 时）/ `.center`（无 description）；多行说明行的 trailing 控件对齐标题首行，单行行仍居中。
+- 浏览器帮助：`SettingsView+Browser.swift` 末尾新增 `SettingsBrowserHelpLinks()`，用 `Link` 渲染 `SettingsLinks.helpDocs` 与 `issueTracker`；`settingsHelpDocsLink` / `settingsIssueTrackerLink` 可被 AX 识别。
+
+验证与证据：
+- `xcodebuild -project ImageGallery/ImageGallery.xcodeproj -scheme ImageGallery -configuration Debug -derivedDataPath /tmp/ig-p2-dd build CODE_SIGNING_ALLOWED=NO OTHER_SWIFT_FLAGS='-disable-sandbox'` → BUILD SUCCEEDED，exit 0。
+- 实拍：`docs/evidence/p2-settings-2026-12-03/p2-general-{light,dark}.webp`、`p2-viewing-{light,dark}.webp`、`p2-viewing-bottom-{light,dark}.webp`、`p2-browser-{light,dark}.webp`。
+- 对比：通用/查看的 P2 前同页见 `docs/evidence/p1-settings-2026-12-02/`；浏览器页见 `docs/evidence/p0-settings-2026-12-02/settings-browser-{light,dark}.webp`。
+- 未改 `Form` / `Section` 结构；仍保留手写 `VStack` + `SettingsRow`。
+- P2 的 Swift/报告改动与证据未提交；当前工作树只剩本轮 P2 改动、报告和证据目录。
+
 ### 第一档：P0（先修，客观可验证）
 1. 改 Accent 相关的两个文字对比：主按钮 + 分段选中；浅色/深色都截一张对比图。
 2. 加侧栏焦点提示：Tab 进侧栏、Home/方向键切换，截一张有焦点的图。
@@ -154,8 +169,8 @@ P0 已确定：
 3. **结构**：本轮保留手写 VStack，只修 SettingsRow；SwiftUI Form/Section 另开任务评估，不在 P0/P1 里夹带重写。
 
 下一步：
-- P1 已完成并停档，等待确认；确认后再动 P2。
-- P2：分组标题字级、行垂直对齐、浏览器帮助链接。
+- P2 已完成并停档，P0/P1/P2 三档收口。
+- 若后续继续加设置项，再评估 `Form`/`Section` 结构或固定双列 `SettingsRow`；另开任务，不夹带进本轮。
 - 每档改完停一次，给浅色/深色截图。
 
 ## 环境备注

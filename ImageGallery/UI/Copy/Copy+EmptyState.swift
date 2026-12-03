@@ -62,6 +62,16 @@ extension Copy {
     static func emptyTagInName(_ tagName: String) -> String {
         String.localizedStringWithFormat(String(localized: "emptyTagInName", defaultValue: "还没有带「#%@」标签的照片"), tagName)
     }
+    /// 媒体类型 / 智能文件夹的范围空状态：不要把「范围为空」说成「筛选无匹配」。
+    static func emptyScopedInName(_ name: String) -> String {
+        String.localizedStringWithFormat(String(localized: "emptyScopedInName", defaultValue: "「%@」中暂无项目"), name)
+    }
+    static let emptySmartFolder = String(localized: "emptySmartFolder", defaultValue: "这个智能文件夹中暂无项目")
+    static func hintScopedImport(_ name: String) -> String {
+        String.localizedStringWithFormat(String(localized: "hintScopedImport", defaultValue: "导入%@后会显示在这里"), name)
+    }
+    static let hintScopedWeb = String(localized: "hintScopedWeb", defaultValue: "从浏览器扩展收藏网页后会显示在这里")
+    static let hintSmartFolderAdjust = String(localized: "hintSmartFolderAdjust", defaultValue: "调整这个智能文件夹的条件，或回到「全部」查看所有照片")
     /// 空状态副提示
     static let hintFilterAdjust = String(localized: "hintFilterAdjust", defaultValue: "调整侧边栏筛选，或回到「全部」查看所有照片")
     static let hintSearchOther = String(localized: "hintSearchOther", defaultValue: "试试搜索其他关键词，或清除搜索查看全部")

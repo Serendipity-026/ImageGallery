@@ -18,6 +18,7 @@ extension PhotosMainContentView {
             sidebarSelection: model.sidebarSelection,
             folderName: model.grid.currentFolder?.name,
             tagName: model.grid.currentTag?.name,
+            smartFolderName: model.grid.currentSmartFolder?.name,
             trashRetentionDays: model.settings.trashRetentionDays
         )
         return EmptyStateView(

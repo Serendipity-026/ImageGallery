@@ -5686,6 +5686,54 @@
         }
       }
     },
+    "emptyScopedInName" : {
+      "comment" : "P1-2: media or smart-folder scoped empty-state title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No items in “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」中暂无项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」中暫無項目"
+          }
+        }
+      }
+    },
+    "emptySmartFolder" : {
+      "comment" : "P1-2: smart-folder scoped empty-state fallback title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No items in this Smart Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个智能文件夹中暂无项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個智慧型資料夾中暫無項目"
+          }
+        }
+      }
+    },
     "emptyRecent7Days" : {
       "comment" : "V6.12.17: V Copy.emptyRecent7Days → 最近 7 天没有新图",
       "extractionState" : "manual",
@@ -6888,6 +6936,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯入新照片後會按時間順序自動出現在這裡"
+          }
+        }
+      }
+    },
+    "hintScopedImport" : {
+      "comment" : "P1-2: media scoped empty-state hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported %@ will appear here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入%@后会显示在这里"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入%@後會顯示在這裡"
+          }
+        }
+      }
+    },
+    "hintScopedWeb" : {
+      "comment" : "P1-2: web scoped empty-state hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web pages saved from the browser extension will appear here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从浏览器扩展收藏网页后会显示在这里"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從瀏覽器擴充功能收藏網頁後會顯示在這裡"
+          }
+        }
+      }
+    },
+    "hintSmartFolderAdjust" : {
+      "comment" : "P1-2: smart-folder scoped empty-state hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjust this Smart Folder’s conditions, or return to All Photos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整这个智能文件夹的条件，或回到「全部」查看所有照片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整這個智慧型資料夾的條件，或回到「全部」檢視所有照片"
           }
         }
       }

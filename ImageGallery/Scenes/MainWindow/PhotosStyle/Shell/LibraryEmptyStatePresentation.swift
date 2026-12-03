@@ -33,6 +33,7 @@ enum LibraryEmptyStateResolver {
         sidebarSelection: SidebarSelection?,
         folderName: String? = nil,
         tagName: String? = nil,
+        smartFolderName: String? = nil,
         trashRetentionDays: Int
     ) -> LibraryEmptyStatePresentation {
         if isRecycleBin {
@@ -99,8 +100,10 @@ enum LibraryEmptyStateResolver {
                 subtitle: Copy.hintLargeFiles,
                 action: .showAll
             )
-        case .smartFolder, .media:
-            return scopedNoResults()
+        case .smartFolder:
+            return smartFolderNoResults(name: smartFolderName)
+        case .media(let kind):
+            return mediaNoResults(kind)
         case .all, .albums, .tags, .duplicates, .recentlyDeleted, .none:
             return .init(
                 icon: IconNames.photoOnRectangleAngled,
@@ -111,12 +114,33 @@ enum LibraryEmptyStateResolver {
         }
     }
 
-    private static func scopedNoResults() -> LibraryEmptyStatePresentation {
+    private static func smartFolderNoResults(name: String?) -> LibraryEmptyStatePresentation {
         .init(
             icon: IconNames.line3HorizontalDecreaseCircle,
-            title: Copy.emptyNoMatchFilter,
-            subtitle: Copy.hintFilterAdjust,
+            title: name.map(Copy.emptyScopedInName) ?? Copy.emptySmartFolder,
+            subtitle: Copy.hintSmartFolderAdjust,
             action: .showAll
         )
+    }
+
+    private static func mediaNoResults(_ kind: LibraryMediaKind) -> LibraryEmptyStatePresentation {
+        .init(
+            icon: mediaIcon(for: kind),
+            title: Copy.emptyScopedInName(kind.sidebarTitle),
+            subtitle: kind == .webLink
+                ? Copy.hintScopedWeb
+                : Copy.hintScopedImport(kind.sidebarTitle),
+            action: .showAll
+        )
+    }
+
+    private static func mediaIcon(for kind: LibraryMediaKind) -> String {
+        switch kind {
+        case .image: IconNames.photo
+        case .video: "film"
+        case .audio: "music.note"
+        case .document: "doc.text"
+        case .webLink: "globe"
+        }
     }
 }
