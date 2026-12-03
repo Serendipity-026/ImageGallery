@@ -10,9 +10,15 @@
 | [ImageGallery-p0-accessibility-audit-2026-12-02.md](ImageGallery-p0-accessibility-audit-2026-12-02.md) | 主窗口、设置、查看器、内嵌面板、浏览器扩展 popup；P0 对比度 / 键盘 / 命中区 | 已实施；P0-6 侧栏焦点环按用户要求取消，属已知取舍；证据见 `docs/evidence/p0-audit-2026-12-02/` |
 | [ImageGallery-settings-polish-plan-2026-12-02.md](ImageGallery-settings-polish-plan-2026-12-02.md) | 设置页四栏；审美、层级、间距、控件对齐 | P0 / P1 / P2 已落地；证据见 `docs/evidence/p0-settings-2026-12-02/`、`p1-settings-2026-12-02/`、`p2-settings-2026-12-03/` |
 | [ImageGallery-mainwindow-polish-plan-2026-12-03.md](ImageGallery-mainwindow-polish-plan-2026-12-03.md) | 主窗口网格 / 列表 / 筛选 / 空状态 / 工具栏 + Chrome popup | P1 5 项完成；P1-3 元数据按需显隐按用户要求回退；P2 3 项完成；证据见 `docs/evidence/p1-popup-2026-12-03/`、`p1a-empty-state-2026-12-03/` |
+
+## 历史审查与专项
+
+| 报告 | 范围 | 状态 |
+|---|---|---|
 | [ImageGallery-comprehensive-audit-2026-11-17.md](ImageGallery-comprehensive-audit-2026-11-17.md) | 功能逻辑、缺失功能、交互、UI 一致性、安全 | 只读审查，历史基线；不代表当前实现 |
 | [ImageGallery-functional-quality-analysis-2026-11-18.md](ImageGallery-functional-quality-analysis-2026-11-18.md) | 功能完整性、代码结构、错误处理、性能、安全、UX | 只读审查，历史基线；不代表当前实现 |
 | [ImageGallery-raw-slideshow-retry-changes-2026-11-18.md](ImageGallery-raw-slideshow-retry-changes-2026-11-18.md) | RAW 导入、幻灯片间隔、retry 修复 | 改动记录，不是审查报告 |
+| [ImageGallery-native-experience-v1](ImageGallery-native-experience-v1/00-README.md) | macOS 原生体验与 Apple Photos 对标专项 V1.0 | S0/S1 完成，性能实测待补；代码基线 `fd441fe2` |
 
 ## 使用约定
 

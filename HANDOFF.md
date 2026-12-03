@@ -23,7 +23,7 @@
 2. [`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)：任务状态的唯一事实源。
 3. [`docs/design/PROJECT-DESIGN-BOOK-2026-08-01.md`](docs/design/PROJECT-DESIGN-BOOK-2026-08-01.md)：稳定的产品和设计决策。
 4. [`ARCHITECTURE.md`](ARCHITECTURE.md)：当前生产路径、状态边界和文件安全规则。
-5. 只有需要追查具体历史时，再进入 `docs/audit/` 和 `docs/audit/evidence/`。
+5. 只有需要追查具体历史时，再进入 `docs/audit/`、`docs/reviews/` 和 `docs/evidence/`。
 
 不要从聊天历史或旧路线图推断当前任务。`docs/ROADMAP.md` 只是入口，主计划才是状态事实源。
 
