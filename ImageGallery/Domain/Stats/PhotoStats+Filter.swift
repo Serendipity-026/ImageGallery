@@ -26,8 +26,19 @@ extension PhotoStats {
         // 工具栏筛选按钮 5 维: 空集短路, 维度内 OR, 维度间 AND.
         selectedFolderIDs: Set<UUID> = [],
         selectedTagIDs: Set<UUID> = [],
+        selectedTagMatchMode: TagMatchMode = .any,
         selectedShapes: Set<PhotoShape> = [],
         minRating: Int = 0,
+        unratedOnly: Bool = false,
+        selectedMediaKind: LibraryMediaKind? = nil,
+        selectedMediaKinds: Set<LibraryMediaKind> = [],
+        selectedColorLabel: String? = nil,
+        selectedColorLabels: Set<String> = [],
+        selectedSizeRange: MaterialSizeRange? = nil,
+        selectedDocumentFormat: DocumentFormat? = nil,
+        selectedDocumentFormats: Set<DocumentFormat> = [],
+        importedFrom: Date? = nil,
+        importedBefore: Date? = nil,
         // 智能文件夹 filter 跟工具栏 4 维使用相同匹配语义.
         smartFolderFilter: FilterState? = nil,
         metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
@@ -94,8 +105,7 @@ extension PhotoStats {
                !Self.matchesFolderSelection(photo, ids: selectedFolderIDs, albumIDsByPhotoID: albumIDsByPhotoID) {
                 return false
             }
-            if !selectedTagIDs.isEmpty,
-               !photo.tags.contains(where: { selectedTagIDs.contains($0.id) }) {
+            if !matchesTagSelection(photo, ids: selectedTagIDs, mode: selectedTagMatchMode) {
                 return false
             }
             if !selectedShapes.isEmpty {
@@ -103,6 +113,15 @@ extension PhotoStats {
                       selectedShapes.contains(shape) else { return false }
             }
             if minRating > 0, photo.rating < minRating { return false }
+            if unratedOnly, photo.rating != 0 { return false }
+            if !matchesMediaDimensions(photo, kind: selectedMediaKind, color: selectedColorLabel) { return false }
+            if !matchesColorLabels(photo, labels: selectedColorLabels) { return false }
+            if !selectedMediaKinds.isEmpty, !(LibraryMediaKind.candidate(for: photo.fileURL).map { selectedMediaKinds.contains($0) } ?? false) { return false }
+            if let selectedSizeRange, !selectedSizeRange.contains(photo.fileSize) { return false }
+            if !matchesDocumentFormat(photo, format: selectedDocumentFormat, kinds: selectedMediaKinds) { return false }
+            if !matchesDocumentFormats(photo, formats: selectedDocumentFormats, kinds: selectedMediaKinds) { return false }
+            if let importedFrom, photo.importedAt < importedFrom { return false }
+            if let importedBefore, photo.importedAt >= importedBefore { return false }
             // Smart folder filter 来自 sidebarSelection, 跟 toolbar filter 独立 AND 应用.
             // nil = no smart folder active; .empty (isActive=false) = 跳过 no-op.
             if let sff = smartFolderFilter, sff.isActive {
@@ -110,8 +129,7 @@ extension PhotoStats {
                    !Self.matchesFolderSelection(photo, ids: sff.folders, albumIDsByPhotoID: albumIDsByPhotoID) {
                     return false
                 }
-                if !sff.tags.isEmpty,
-                   !photo.tags.contains(where: { sff.tags.contains($0.id) }) {
+                if !matchesTagSelection(photo, ids: sff.tags, mode: sff.tagMatchMode) {
                     return false
                 }
                 if !sff.shapes.isEmpty {
@@ -119,6 +137,13 @@ extension PhotoStats {
                           sff.shapes.contains(shape) else { return false }
                 }
                 if sff.minRating > 0, photo.rating < sff.minRating { return false }
+                if sff.unratedOnly, photo.rating != 0 { return false }
+                if !matchesMediaDimensions(photo, kind: sff.mediaKind, color: sff.colorLabel) { return false }
+                if !matchesColorLabels(photo, labels: sff.colorLabels) { return false }
+                if !sff.mediaKinds.isEmpty, !(LibraryMediaKind.candidate(for: photo.fileURL).map { sff.mediaKinds.contains($0) } ?? false) { return false }
+                if let range = sff.sizeRange, !range.contains(photo.fileSize) { return false }
+                if !matchesDocumentFormats(photo, formats: sff.documentFormats, kinds: sff.mediaKinds) { return false }
+                if !sff.matchesImportDate(photo.importedAt) { return false }
             }
             return true
         }
@@ -132,6 +157,37 @@ extension PhotoStats {
             albumNamesByPhotoID: albumNamesByPhotoID
         )
         return sortOption.apply(to: result, metadataByPhotoID: metadataByPhotoID)
+    }
+
+    static func matchesMediaDimensions(_ photo: Photo, kind: LibraryMediaKind?, color: String?) -> Bool {
+        if let kind, LibraryMediaKind.candidate(for: photo.fileURL) != kind { return false }
+        if let color {
+            if color == "none" { return photo.colorLabel == nil }
+            return photo.colorLabel == color
+        }
+        return true
+    }
+
+    static func matchesTagSelection(_ photo: Photo, ids: Set<UUID>, mode: TagMatchMode) -> Bool {
+        guard !ids.isEmpty else { return true }
+        if mode == .any { return photo.tags.contains { ids.contains($0.id) } }
+        return ids.isSubset(of: Set(photo.tags.map(\.id)))
+    }
+
+    static func matchesColorLabels(_ photo: Photo, labels: Set<String>) -> Bool {
+        labels.isEmpty || labels.contains(photo.colorLabel ?? "none")
+    }
+
+    static func matchesDocumentFormat(_ photo: Photo, format: DocumentFormat?, kinds: Set<LibraryMediaKind>) -> Bool {
+        matchesDocumentFormats(photo, formats: format.map { [$0] } ?? [], kinds: kinds)
+    }
+
+    static func matchesDocumentFormats(_ photo: Photo, formats: Set<DocumentFormat>, kinds: Set<LibraryMediaKind>) -> Bool {
+        guard !formats.isEmpty else { return true }
+        if kinds.count > 1, kinds.contains(.document), LibraryMediaKind.candidate(for: photo.fileURL) != .document {
+            return true
+        }
+        return formats.contains { $0.matches(photo.fileURL) }
     }
 
     /// Folder selection semantics shared by the toolbar and smart-folder

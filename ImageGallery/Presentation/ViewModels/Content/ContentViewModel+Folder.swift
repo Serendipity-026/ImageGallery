@@ -67,6 +67,40 @@ extension ContentViewModel {
         return true
     }
 
+    /// Recheck live entities before modifying saved criteria: the sidebar's
+    /// view snapshot may lag behind an import, deletion, or undo.
+    @discardableResult
+    func removeUnavailableConditionsFromCurrentSmartFolder(
+        save: (ModelContext) throws -> Void = { try $0.save() }
+    ) -> Bool {
+        guard let modelContext, let project = grid.currentSmartFolder,
+              project.modelContext === modelContext else { return false }
+        do {
+            let folders = try modelContext.fetch(FetchDescriptor<Folder>())
+            let tags = try modelContext.fetch(FetchDescriptor<Tag>())
+            var filter = project.decodedFilter
+            let before = filter
+            filter.folders.formIntersection(Set(folders.map(\.id)))
+            filter.tags.formIntersection(Set(tags.map(\.id)))
+            guard filter != before else { return false }
+            let previousData = project.filterData
+            project.updateFilter(filter)
+            do {
+                try save(modelContext)
+                grid.invalidatePhotoData()
+                return true
+            } catch {
+                // Restore only this field; rolling back the shared context
+                // would discard unrelated pending user edits.
+                project.filterData = previousData
+                throw error
+            }
+        } catch {
+            present(GalleryError.smartFolderOperationFailed(operation: .update, underlying: error))
+            return false
+        }
+    }
+
     /// Smart folders only own their saved filter, so deleting one never
     /// touches the photos that happened to match it.
     func deleteSmartFolder(_ smartFolder: SmartFolder) {

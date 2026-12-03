@@ -77,6 +77,7 @@ extension Copy {
         case .create: opStr = String(localized: "smartFolderCreate", defaultValue: "创建")
         case .delete: opStr = String(localized: "smartFolderDelete", defaultValue: "删除")
         case .rename: opStr = String(localized: "smartFolderRename", defaultValue: "重命名")
+        case .update: opStr = String(localized: "smartFolderUpdate", defaultValue: "更新条件")
         }
         return String.localizedStringWithFormat(String(localized: "smartFolderOperationFailed", defaultValue: "智能文件夹%@失败：%@"), opStr, error)
     }

@@ -19,6 +19,60 @@ import SwiftData
 @Suite(.serialized)
 struct SmartFolderCreateTests {
 
+    @Test func failedUnavailableConditionCleanupRestoresOnlyProjectFilter() throws {
+        enum InjectedFailure: Error { case failed }
+        let container = try Self.isolatedContainer()
+        let model = Self.isolatedModel()
+        model.modelContext = container.mainContext
+        let folder = Folder(name: "保留")
+        container.mainContext.insert(folder)
+        let original = FilterState(folders: [folder.id, UUID()], minRating: 4, mediaKind: .document)
+        let project = SmartFolder(name: "智能项目", filterState: original)
+        container.mainContext.insert(project)
+        try container.mainContext.save()
+        model.sidebarSelection = .smartFolder(project.id)
+        folder.name = "尚未保存的编辑"
+        let previous = project.filterData
+        #expect(!model.removeUnavailableConditionsFromCurrentSmartFolder(save: { _ in throw InjectedFailure.failed }))
+        #expect(project.filterData == previous)
+        #expect(project.decodedFilter == original)
+        #expect(folder.name == "尚未保存的编辑")
+    }
+
+    @Test func removesOnlyUnavailableSmartConditionsAndRefreshesResults() throws {
+        let container = try Self.isolatedContainer()
+        let model = Self.isolatedModel()
+        model.modelContext = container.mainContext
+        let folder = Folder(name: "有效项目")
+        let tag = ImageGallery.Tag(name: "有效标签", colorHex: "#123456")
+        container.mainContext.insert(folder)
+        container.mainContext.insert(tag)
+        let missingFolder = UUID(), missingTag = UUID()
+        var original = FilterState(folders: [folder.id, missingFolder], tags: [tag.id, missingTag],
+            minRating: 3, mediaKind: .image, colorLabel: "red", tagMatchMode: .all)
+        original.sizeRange = .under1MB
+        let project = SmartFolder(name: "智能项目", filterState: original)
+        container.mainContext.insert(project)
+        let photo = Photo(filename: "image.jpg", fileURL: URL(fileURLWithPath: "/tmp/image.jpg"), fileSize: 10, width: 50, height: 50)
+        photo.folder = folder; photo.tags = [tag]; photo.rating = 4; photo.colorLabel = "red"
+        container.mainContext.insert(photo)
+        try container.mainContext.save()
+        model.grid.allPhotos = [photo]
+        model.sidebarSelection = .smartFolder(project.id)
+        #expect(model.grid.visiblePhotos.isEmpty)
+        // The sidebar snapshot deliberately has no rows: cleanup must consult
+        // live persisted entities rather than incorrectly removing both.
+        model.grid.folders = []
+        model.grid.allTags = []
+        #expect(model.removeUnavailableConditionsFromCurrentSmartFolder())
+        var expected = original
+        expected.folders = [folder.id]; expected.tags = [tag.id]
+        #expect(project.decodedFilter == expected)
+        #expect(model.grid.visiblePhotos.map(\.id) == [photo.id])
+        #expect(try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first?.decodedFilter == expected)
+        #expect(!model.removeUnavailableConditionsFromCurrentSmartFolder())
+    }
+
     // 共享 suite + cleanup (跟 ContentViewModelBatchTests / StateTests 同源)
     @MainActor
     private static let isolatedDefaults: UserDefaults = FakeUserDefaults()

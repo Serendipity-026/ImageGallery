@@ -21,6 +21,11 @@ struct ElevationStyle {
 }
 
 nonisolated enum Elevation {
+    /// Edge-attached inspector on compact windows, cast toward the content.
+    static let inspectorOverlay = ElevationStyle(
+        color: Color(nsColor: .shadowColor).opacity(0.20),
+        radius: 18, x: -6, y: 0
+    )
     /// 极高：popover / sheet / 详情浮层。图库右侧检视抽屉使用该层级。
     static let elevated = ElevationStyle(
         color: Color(nsColor: .shadowColor).opacity(0.20),

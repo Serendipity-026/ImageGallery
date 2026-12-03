@@ -23,6 +23,147 @@ import SwiftData
 @Suite(.serialized)
 struct GridViewModelCacheTests {
 
+    @Test func changingCurrentSmartProjectFilterInvalidatesVisibleResults() throws {
+        let container = try ModelContainer(for: Photo.self, Folder.self, Tag.self, SmartFolder.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let model = Self.isolatedModel()
+        model.modelContext = container.mainContext
+        let photo = makePhoto(filename: "a.jpg", rating: 0)
+        let video = makePhoto(filename: "b.mp4", rating: 5)
+        let project = SmartFolder(name: "智能项目", filterState: FilterState(mediaKind: .image))
+        container.mainContext.insert(project)
+        try container.mainContext.save()
+        model.grid.allPhotos = [photo, video]
+        model.sidebarSelection = .smartFolder(project.id)
+        #expect(model.grid.visiblePhotos.map(\.id) == [photo.id])
+        project.updateFilter(FilterState(mediaKind: .video))
+        #expect(model.grid.visiblePhotos.map(\.id) == [video.id])
+    }
+
+    @Test func changingUnratedFilterInvalidatesVisibleResults() {
+        let model = Self.isolatedModel()
+        let unrated = makePhoto(filename: "a.jpg", rating: 0)
+        let rated = makePhoto(filename: "b.jpg", rating: 4)
+        model.grid.allPhotos = [unrated, rated]
+        #expect(model.grid.visiblePhotos.count == 2)
+        model.filterState.setUnratedOnly()
+        #expect(model.grid.visiblePhotos.map(\.id) == [unrated.id])
+        model.filterState.setRatingFilter(minimum: 4)
+        #expect(model.grid.visiblePhotos.map(\.id) == [rated.id])
+    }
+
+    @Test func addingAndRemovingDocumentFormatsRecomputesResults() {
+        let model = Self.isolatedModel()
+        let pdf = makePhoto(filename: "a.pdf")
+        let word = makePhoto(filename: "b.docx")
+        let excel = makePhoto(filename: "c.xlsx")
+        model.grid.allPhotos = [pdf, word, excel]
+        model.filterState = FilterState(mediaKind: .document, documentFormat: .pdf)
+        #expect(model.grid.visiblePhotos.map(\.id) == [pdf.id])
+        model.filterState.documentFormats.insert(.word)
+        #expect(Set(model.grid.visiblePhotos.map(\.id)) == Set([pdf.id, word.id]))
+        model.filterState.documentFormats.remove(.pdf)
+        #expect(model.grid.visiblePhotos.map(\.id) == [word.id])
+    }
+
+    @Test func changingMultipleColorLabelsInvalidatesResults() {
+        let model = Self.isolatedModel()
+        let red = makePhoto(filename: "a.jpg"); red.colorLabel = "red"
+        let blue = makePhoto(filename: "b.jpg"); blue.colorLabel = "blue"
+        let none = makePhoto(filename: "c.jpg")
+        model.grid.allPhotos = [red, blue, none]
+        model.filterState = FilterState(colorLabel: "red")
+        #expect(model.grid.visiblePhotos.map(\.id) == [red.id])
+        model.filterState.colorLabels.insert("none")
+        #expect(Set(model.grid.visiblePhotos.map(\.id)) == Set([red.id, none.id]))
+        model.filterState.colorLabels.remove("red")
+        #expect(model.grid.visiblePhotos.map(\.id) == [none.id])
+    }
+
+    @Test func addingAndRemovingMediaKindsInvalidatesResults() {
+        let model = Self.isolatedModel()
+        let image = makePhoto(filename: "a.jpg")
+        let video = makePhoto(filename: "b.mp4")
+        let document = makePhoto(filename: "c.pdf")
+        model.grid.allPhotos = [image, video, document]
+        model.filterState = FilterState(mediaKind: .image)
+        #expect(model.grid.visiblePhotos.map(\.id) == [image.id])
+        model.filterState.setMediaKindOption(.video, selected: true)
+        #expect(Set(model.grid.visiblePhotos.map(\.id)) == Set([image.id, video.id]))
+        model.filterState.setMediaKindOption(.image, selected: false)
+        #expect(model.grid.visiblePhotos.map(\.id) == [video.id])
+    }
+
+    @Test func changingTagMatchModeRecomputesVisibleResults() {
+        let model = Self.isolatedModel()
+        let a = ImageGallery.Tag(name: "a", colorHex: "#000000")
+        let b = ImageGallery.Tag(name: "b", colorHex: "#000000")
+        let one = makePhoto(filename: "one.jpg"); one.tags.append(a)
+        let both = makePhoto(filename: "both.jpg"); both.tags.append(a); both.tags.append(b)
+        model.grid.allPhotos = [one, both]
+        model.filterState = FilterState(tags: [a.id, b.id])
+        #expect(model.grid.visiblePhotos.count == 2)
+        model.filterState.tagMatchMode = .all
+        #expect(model.grid.visiblePhotos.map(\.id) == [both.id])
+        model.filterState.tagMatchMode = .any
+        #expect(model.grid.visiblePhotos.count == 2)
+    }
+
+    @Test func changingImportDateBoundsRecomputesVisibleResults() {
+        let model = Self.isolatedModel()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let early = makePhoto(filename: "early.jpg"); early.importedAt = start.addingTimeInterval(-1)
+        let late = makePhoto(filename: "late.pdf"); late.importedAt = start
+        model.grid.allPhotos = [early, late]
+        #expect(model.grid.visiblePhotos.count == 2)
+        model.filterState = FilterState(importedFrom: start)
+        #expect(model.grid.visiblePhotos.map(\.id) == [late.id])
+        model.filterState = FilterState(importedBefore: start)
+        #expect(model.grid.visiblePhotos.map(\.id) == [early.id])
+    }
+
+    @Test func changingDocumentFormatRecomputesVisibleResults() {
+        let model = Self.isolatedModel()
+        let pdf = makePhoto(filename: "a.pdf")
+        let word = makePhoto(filename: "b.docx")
+        model.grid.allPhotos = [pdf, word]
+        model.filterState = FilterState(mediaKind: .document)
+        #expect(model.grid.visiblePhotos.count == 2)
+        model.filterState = FilterState(mediaKind: .document, documentFormat: .word)
+        #expect(model.grid.visiblePhotos.map(\.id) == [word.id])
+        model.filterState = FilterState(mediaKind: .document, documentFormat: .pdf)
+        #expect(model.grid.visiblePhotos.map(\.id) == [pdf.id])
+    }
+
+    @Test func changingFileSizeRangeRecomputesVisibleResults() {
+        let model = Self.isolatedModel()
+        let small = makePhoto(filename: "small.jpg"); small.fileSize = 999_999
+        let large = makePhoto(filename: "large.pdf"); large.fileSize = 10_000_000
+        model.grid.allPhotos = [small, large]
+        #expect(model.grid.visiblePhotos.count == 2)
+        model.filterState = FilterState(sizeRange: .under1MB)
+        #expect(model.grid.visiblePhotos.map(\.id) == [small.id])
+        model.filterState = FilterState(sizeRange: .from10To100MB)
+        #expect(model.grid.visiblePhotos.map(\.id) == [large.id])
+    }
+
+    @Test func mediaAndColorFilterChangesInvalidateCachedResults() {
+        let model = Self.isolatedModel()
+        let image = makePhoto(filename: "a.jpg")
+        image.colorLabel = "red"
+        let document = makePhoto(filename: "b.pdf")
+        model.grid.allPhotos = [image, document]
+        #expect(model.grid.visiblePhotos.count == 2)
+        model.filterState = FilterState(mediaKind: .image)
+        #expect(model.grid.visiblePhotos.map(\.id) == [image.id])
+        model.filterState = FilterState(mediaKind: .image, colorLabel: "none")
+        #expect(model.grid.visiblePhotos.isEmpty)
+        model.filterState = FilterState(mediaKind: .document, colorLabel: "none")
+        #expect(model.grid.visiblePhotos.map(\.id) == [document.id])
+        model.filterState = .empty
+        #expect(model.grid.visiblePhotos.count == 2)
+    }
+
     // V6.12.20: 共享 suite + cleanup pattern——避免 cfprefsd 压力
     @MainActor
     private static let isolatedDefaults: UserDefaults = FakeUserDefaults()

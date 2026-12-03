@@ -43,6 +43,7 @@ enum SmartFolderOperation: String, Equatable {
     case create
     case delete
     case rename
+    case update
 }
 
 // MARK: - Photo Metadata

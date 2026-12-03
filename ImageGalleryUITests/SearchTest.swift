@@ -83,3 +83,32 @@ final class SearchTest: BaseUITestCase {
                        "Command-Z should use the search field's native undo manager")
     }
 }
+
+final class SearchSuggestionTest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+
+    func test_searchSuggestionKeyboardOpensViewerAndShowsEmptyState() throws {
+        let searchButton = app.buttons["libraryToolbarSearchButton"]
+        XCTAssertTrue(searchButton.waitForExistence(timeout: 10))
+        searchButton.click()
+        let field = app.searchFields["libraryToolbarSearch"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("import-fixture")
+        XCTAssertTrue(app.buttons["searchSuggestion-0"].waitForExistence(timeout: 10))
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(searchButton.waitForExistence(timeout: 5))
+        searchButton.click()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("no-such-material-519")
+        XCTAssertTrue(app.staticTexts["searchSuggestionsEmpty"].waitForExistence(timeout: 5))
+        let clearWords = app.buttons["searchClearWords"]
+        XCTAssertTrue(clearWords.waitForExistence(timeout: 2))
+        clearWords.click()
+        XCTAssertEqual(field.value as? String, "")
+    }
+}

@@ -20,6 +20,12 @@ extension PhotosMainWindowView {
                 showingFilter = false
             },
             onClose: { showingFilter = false },
+            scopeTitle: model.grid.currentViewTitle,
+            resultCount: model.grid.visiblePhotos.count,
+            isSearchUpdating: model.grid.searchText != model.grid.presentedSearchText,
+            isDocumentScope: model.sidebarSelection == .media(.document),
+            scopedSmartFilter: model.grid.smartFolderFilter,
+            onRemoveUnavailableSmartConditions: { model.removeUnavailableConditionsFromCurrentSmartFolder() },
             isSidebar: true
         )
         .frame(width: width)

@@ -258,7 +258,7 @@ struct PhotosMainWindowView: View {
             filterInspectorDrawer(width: FilterInspectorPresentationPolicy.drawerWidth)
                 .frame(maxHeight: .infinity)
                 .background(Surface.chrome)
-                .shadow(color: .black.opacity(0.20), radius: 18, x: -6, y: 0)
+                .shadow(color: Elevation.inspectorOverlay.color, radius: Elevation.inspectorOverlay.radius, x: Elevation.inspectorOverlay.x, y: Elevation.inspectorOverlay.y)
                 .focusable()
                 .focused($isFilterOverlayFocused)
                 .focusEffectDisabled()

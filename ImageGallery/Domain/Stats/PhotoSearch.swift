@@ -13,6 +13,24 @@ import Foundation
 /// Stateless photo search helper.
 enum PhotoSearch {
 
+    /// Separate recognized search conditions from words without changing the
+    /// spelling or order of the remaining input. Invalid tokens stay as text.
+    static func removingKeywords(from query: String) -> String {
+        query.split(whereSeparator: \.isWhitespace).filter { raw in
+            guard let token = parseToken(String(raw)) else { return false }
+            if case .keyword = token { return false }
+            return true
+        }.joined(separator: " ")
+    }
+
+    static func removingConditions(from query: String) -> String {
+        query.split(whereSeparator: \.isWhitespace).filter { raw in
+            guard let token = parseToken(String(raw)) else { return true }
+            if case .keyword = token { return true }
+            return false
+        }.joined(separator: " ")
+    }
+
     /// Search token. Multiple tokens are combined with AND semantics.
     enum SearchToken: Equatable {
         /// 普通文本 — substring 匹配 filename/note/tag.name/folder.name
@@ -23,6 +41,8 @@ enum PhotoSearch {
         case folder(String)
         /// 评分比较 (>=, >, <=, <, =)
         case rating(Comparison, Int)
+        case mediaKind(LibraryMediaKind)
+        case colorLabel(String)
     }
 
     /// Rating comparison operator.
@@ -47,6 +67,13 @@ enum PhotoSearch {
     static func parseToken(_ raw: String) -> SearchToken? {
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
+        if trimmed.lowercased().hasPrefix("type:"), let kind = LibraryMediaKind(rawValue: String(trimmed.dropFirst(5))) {
+            return .mediaKind(kind)
+        }
+        if trimmed.lowercased().hasPrefix("color:") {
+            let value = String(trimmed.dropFirst(6)).lowercased()
+            if ["none", "red", "orange", "yellow", "green", "blue", "pink", "purple"].contains(value) { return .colorLabel(value) }
+        }
         // #标签
         if trimmed.hasPrefix("#") {
             let value = String(trimmed.dropFirst())
@@ -173,8 +200,12 @@ enum PhotoSearch {
         case .tag(let name):
             return photo.tags.contains { $0.name.localizedCaseInsensitiveContains(name) }
         case .folder(let name):
-            guard let folder = photo.folder else { return false }
-            return folder.name.localizedCaseInsensitiveContains(name)
+            return (photo.folder?.name.localizedCaseInsensitiveContains(name) ?? false)
+                || albumNames.contains { $0.localizedCaseInsensitiveContains(name) }
+        case .mediaKind(let kind):
+            return LibraryMediaKind.candidate(for: photo.fileURL) == kind
+        case .colorLabel(let value):
+            return value == "none" ? photo.colorLabel == nil : photo.colorLabel == value
         case .rating(let op, let n):
             switch op {
             case .ge: return photo.rating >= n

@@ -18,6 +18,280 @@ import Foundation
 
 struct PhotoStatsFilterTests {
 
+    @Test func emptySmartProjectCountExcludesTrashedMaterials() {
+        let active = makePhoto()
+        let trashed = makePhoto(); trashed.trashedAt = .now
+        let photos = [active, trashed]
+        let visible = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: .empty)
+        #expect(visible.map(\.id) == [active.id])
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: .empty) == visible.count)
+    }
+
+    @Test func combinedMaterialFiltersMatchSavedSmartProjectAndItsCount() throws {
+        let folderA = makeFolder(), folderB = makeFolder()
+        let tagA = makeTag(), tagB = makeTag()
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let image = makePhoto(rating: 0, fileSize: 3_000_000)
+        image.colorLabel = "red"; image.tags = [tagA, tagB]; image.importedAt = date
+        let pdf = Photo(filename: "test.pdf", fileURL: URL(fileURLWithPath: "/tmp/combined.pdf"), fileSize: 3_000_000, width: 0, height: 0)
+        pdf.tags = [tagA, tagB]; pdf.importedAt = date
+        let wrongTag = makePhoto(rating: 0, fileSize: 3_000_000)
+        wrongTag.tags = [tagA]; wrongTag.colorLabel = "red"; wrongTag.importedAt = date
+        let wrongDate = makePhoto(rating: 0, fileSize: 3_000_000)
+        wrongDate.tags = [tagA, tagB]; wrongDate.colorLabel = "red"; wrongDate.importedAt = date.addingTimeInterval(-2)
+        let photos = [image, pdf, wrongTag, wrongDate]
+        let memberships: [UUID: Set<UUID>] = [image.id: [folderA.id], pdf.id: [folderB.id], wrongTag.id: [folderA.id], wrongDate.id: [folderB.id]]
+        var filter = FilterState(folders: [folderA.id, folderB.id], tags: [tagA.id, tagB.id], mediaKind: .document,
+            colorLabel: "red", sizeRange: .from1To10MB, documentFormat: .pdf,
+            importedFrom: date.addingTimeInterval(-1), importedBefore: date.addingTimeInterval(1), tagMatchMode: .all, unratedOnly: true)
+        filter.colorLabels.insert("none")
+        filter.setMediaKindOption(.image, selected: true)
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false, filterInTrash: false,
+            selectedFolderIDs: restored.folders, selectedTagIDs: restored.tags, selectedTagMatchMode: restored.tagMatchMode,
+            selectedShapes: restored.shapes, minRating: restored.minRating, unratedOnly: restored.unratedOnly,
+            selectedMediaKinds: restored.mediaKinds, selectedColorLabels: restored.colorLabels, selectedSizeRange: restored.sizeRange,
+            selectedDocumentFormats: restored.documentFormats, importedFrom: restored.importedFrom, importedBefore: restored.importedBefore,
+            albumIDsByPhotoID: memberships)
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false, filterInTrash: false,
+            smartFolderFilter: restored, albumIDsByPhotoID: memberships)
+        #expect(Set(direct.map(\.id)) == Set([image.id, pdf.id]))
+        #expect(Set(smart.map(\.id)) == Set(direct.map(\.id)))
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored, albumIDsByPhotoID: memberships) == direct.count)
+    }
+
+    @Test func unratedFilteringCombinesWithTypeAndSmartProjects() throws {
+        let unratedImage = makePhoto(rating: 0)
+        let ratedImage = makePhoto(rating: 3)
+        let unratedVideo = Photo(filename: "v.mp4", fileURL: URL(fileURLWithPath: "/tmp/v.mp4"), fileSize: 1, width: 0, height: 0)
+        let photos = [unratedImage, ratedImage, unratedVideo]
+        let filter = FilterState(mediaKind: .image, unratedOnly: true)
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, unratedOnly: true, selectedMediaKinds: restored.mediaKinds)
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: restored)
+        #expect(direct.map(\.id) == [unratedImage.id])
+        #expect(smart.map(\.id) == direct.map(\.id))
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored) == direct.count)
+    }
+
+    @Test func multipleDocumentFormatsPreserveOtherSelectedMedia() throws {
+        let image = makePhoto()
+        let pdf = Photo(filename: "p.pdf", fileURL: URL(fileURLWithPath: "/tmp/p.pdf"), fileSize: 1, width: 0, height: 0)
+        let word = Photo(filename: "w.docx", fileURL: URL(fileURLWithPath: "/tmp/w.docx"), fileSize: 1, width: 0, height: 0)
+        let excel = Photo(filename: "e.xlsx", fileURL: URL(fileURLWithPath: "/tmp/e.xlsx"), fileSize: 1, width: 0, height: 0)
+        let photos = [image, pdf, word, excel]
+        var filter = FilterState(mediaKind: .document, documentFormat: .pdf)
+        filter.documentFormats.insert(.word)
+        filter.setMediaKindOption(.image, selected: true)
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedMediaKinds: restored.mediaKinds, selectedDocumentFormats: restored.documentFormats)
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: restored)
+        #expect(Set(direct.map(\.id)) == Set([image.id, pdf.id, word.id]))
+        #expect(Set(smart.map(\.id)) == Set(direct.map(\.id)))
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored) == direct.count)
+    }
+
+    @Test func documentFormatOnlyConstrainsDocumentsInMixedMediaSelection() throws {
+        let image = makePhoto()
+        let video = Photo(filename: "v.mp4", fileURL: URL(fileURLWithPath: "/tmp/v.mp4"), fileSize: 1, width: 0, height: 0)
+        let pdf = Photo(filename: "p.pdf", fileURL: URL(fileURLWithPath: "/tmp/p.pdf"), fileSize: 1, width: 0, height: 0)
+        let word = Photo(filename: "w.docx", fileURL: URL(fileURLWithPath: "/tmp/w.docx"), fileSize: 1, width: 0, height: 0)
+        let photos = [image, video, pdf, word]
+        var filter = FilterState(mediaKind: .document, documentFormat: .pdf)
+        filter.setMediaKindOption(.image, selected: true)
+        filter.setMediaKindOption(.video, selected: true)
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedMediaKinds: restored.mediaKinds, selectedDocumentFormat: restored.documentFormat)
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: restored)
+        #expect(Set(direct.map(\.id)) == Set([image.id, video.id, pdf.id]))
+        #expect(Set(smart.map(\.id)) == Set(direct.map(\.id)))
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored) == direct.count)
+    }
+
+    @Test func multipleColorsCombineWithMediaKindsAndSmartProjects() throws {
+        let red = makePhoto(); red.colorLabel = "red"
+        let blue = makePhoto(); blue.colorLabel = "blue"
+        let none = makePhoto()
+        let video = Photo(filename: "v.mp4", fileURL: URL(fileURLWithPath: "/tmp/v.mp4"), fileSize: 1, width: 0, height: 0)
+        video.colorLabel = "red"
+        let photos = [red, blue, none, video]
+        var filter = FilterState(mediaKind: .image, colorLabel: "red")
+        filter.colorLabels.insert("none")
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedMediaKinds: restored.mediaKinds, selectedColorLabels: restored.colorLabels)
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: restored)
+        #expect(Set(direct.map(\.id)) == Set([red.id, none.id]))
+        #expect(Set(smart.map(\.id)) == Set(direct.map(\.id)))
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored) == direct.count)
+    }
+
+    @Test func multipleMaterialKindsUseOrAndSmartCountsAgree() throws {
+        let image = makePhoto()
+        let video = Photo(filename: "v.mp4", fileURL: URL(fileURLWithPath: "/tmp/v.mp4"), fileSize: 1, width: 0, height: 0)
+        let document = Photo(filename: "d.pdf", fileURL: URL(fileURLWithPath: "/tmp/d.pdf"), fileSize: 1, width: 0, height: 0)
+        let unknown = Photo(filename: "m.unknownext", fileURL: URL(fileURLWithPath: "/tmp/m.unknownext"), fileSize: 1, width: 0, height: 0)
+        let photos = [image, video, document, unknown]
+        var filter = FilterState(mediaKind: .image)
+        filter.setMediaKindOption(.video, selected: true)
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedMediaKinds: restored.mediaKinds)
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: restored)
+        #expect(Set(direct.map(\.id)) == Set([image.id, video.id]))
+        #expect(Set(smart.map(\.id)) == Set(direct.map(\.id)))
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored) == direct.count)
+    }
+
+    @Test func tagMatchModeAgreesBetweenDirectAndSmartProjectResults() throws {
+        let a = makeTag(), b = makeTag()
+        let one = makePhoto(); one.tags.append(a)
+        let both = makePhoto(); both.tags.append(a); both.tags.append(b)
+        let neither = makePhoto()
+        let photos = [one, both, neither]
+        let ids = Set([a.id, b.id])
+        let filter = FilterState(tags: ids, tagMatchMode: .all)
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let all = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedTagIDs: ids, selectedTagMatchMode: .all)
+        let any = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedTagIDs: ids, selectedTagMatchMode: .any)
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: restored)
+        #expect(all.map(\.id) == [both.id])
+        #expect(Set(any.map(\.id)) == Set([one.id, both.id]))
+        #expect(smart.map(\.id) == all.map(\.id))
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored) == all.count)
+    }
+
+    @Test func importDateMatchesDirectFilteringAndSmartProjectCount() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let end = start.addingTimeInterval(3600)
+        let before = makePhoto(); before.importedAt = start.addingTimeInterval(-1)
+        let inside = makePhoto(); inside.importedAt = start
+        let after = makePhoto(); after.importedAt = end
+        let photos = [before, inside, after]
+        let filter = FilterState(importedFrom: start, importedBefore: end)
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, importedFrom: start, importedBefore: end)
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: filter)
+        #expect(direct.map(\.id) == [inside.id])
+        #expect(smart.map(\.id) == direct.map(\.id))
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: filter) == direct.count)
+    }
+
+    @Test func documentFormatsMatchVariantsAndSmartFolderResults() throws {
+        func file(_ ext: String) -> URL { URL(fileURLWithPath: "/tmp/test.\(ext)") }
+        #expect(DocumentFormat.word.matches(file("DOC")))
+        #expect(DocumentFormat.word.matches(file("docx")))
+        #expect(DocumentFormat.excel.matches(file("xls")))
+        #expect(DocumentFormat.excel.matches(file("xlsx")))
+        #expect(DocumentFormat.powerpoint.matches(file("ppt")))
+        #expect(DocumentFormat.powerpoint.matches(file("pptx")))
+        #expect(DocumentFormat.markdown.matches(file("md")))
+        #expect(DocumentFormat.markdown.matches(file("markdown")))
+        #expect(!DocumentFormat.pdf.matches(file("docx")))
+        let word = Photo(filename: "a.docx", fileURL: file("docx"), fileSize: 2, width: 0, height: 0)
+        let pdf = Photo(filename: "b.pdf", fileURL: file("pdf"), fileSize: 2, width: 0, height: 0)
+        let filter = FilterState(mediaKind: .document, documentFormat: .word)
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let photos = [word, pdf]
+        let smart = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: restored)
+        #expect(smart.map(\.id) == [word.id])
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored) == smart.count)
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedMediaKind: .document, selectedDocumentFormat: .pdf)
+        #expect(direct.map(\.id) == [pdf.id])
+    }
+
+    @Test func materialSizeRangesUseExclusiveUpperBoundsAndMatchSmartFolders() throws {
+        #expect(MaterialSizeRange.under1MB.contains(999_999))
+        #expect(!MaterialSizeRange.under1MB.contains(1_000_000))
+        #expect(MaterialSizeRange.from1To10MB.contains(1_000_000))
+        #expect(!MaterialSizeRange.from1To10MB.contains(10_000_000))
+        #expect(MaterialSizeRange.from10To100MB.contains(10_000_000))
+        #expect(MaterialSizeRange.atLeast100MB.contains(100_000_000))
+        #expect(!MaterialSizeRange.under1MB.contains(-1))
+        let small = makePhoto(fileSize: 999_999)
+        let medium = makePhoto(fileSize: 1_000_000)
+        let filter = FilterState(sizeRange: .from1To10MB)
+        let restored = try JSONDecoder().decode(FilterState.self, from: JSONEncoder().encode(filter))
+        let photos = [small, medium]
+        let result = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: restored)
+        #expect(result.map(\.id) == [medium.id])
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: restored) == result.count)
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedSizeRange: .under1MB)
+        #expect(direct.map(\.id) == [small.id])
+    }
+
+    @Test func combinedFiltersMatchAnyWithinGroupAndAllAcrossGroups() {
+        let projectA = makeFolder(), projectB = makeFolder(), projectC = makeFolder()
+        let tagA = makeTag(), tagB = makeTag()
+        let first = makePhoto(rating: 5); first.tags.append(tagA); first.colorLabel = "red"
+        let second = makePhoto(rating: 4); second.tags.append(tagB); second.colorLabel = "red"
+        let wrongRating = makePhoto(rating: 3); wrongRating.tags.append(tagA); wrongRating.colorLabel = "red"
+        let wrongProject = makePhoto(rating: 5); wrongProject.tags.append(tagB); wrongProject.colorLabel = "red"
+        let wrongColor = makePhoto(rating: 5); wrongColor.tags.append(tagA); wrongColor.colorLabel = "blue"
+        let photos = [first, second, wrongRating, wrongProject, wrongColor]
+        let memberships = [first.id: Set([projectA.id]), second.id: Set([projectB.id]), wrongRating.id: Set([projectA.id]), wrongProject.id: Set([projectC.id]), wrongColor.id: Set([projectB.id])]
+        let actual = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedFolderIDs: [projectA.id, projectB.id], selectedTagIDs: [tagA.id, tagB.id],
+            minRating: 4, selectedMediaKind: .image, selectedColorLabel: "red", albumIDsByPhotoID: memberships)
+        #expect(Set(actual.map(\.id)) == Set([first.id, second.id]))
+    }
+
+    @Test func mediaAndColorAgreeForSmartFoldersAndCounts() {
+        let red = makePhoto(); red.colorLabel = "red"
+        let unlabelled = makePhoto()
+        let filter = FilterState(mediaKind: .image, colorLabel: "red")
+        let photos = [red, unlabelled]
+        let result = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, smartFolderFilter: filter)
+        #expect(result.map(\.id) == [red.id])
+        #expect(PhotoStats.smartFolderCount(photos, smartFolderFilter: filter) == result.count)
+        let direct = PhotoStats.filtered(photos, folder: nil, tag: nil, searchText: "", sortOption: .filenameAsc,
+            filterUnfiled: false, filterDuplicates: false, filterRecent7Days: false, filterLargeFiles: false,
+            filterInTrash: false, selectedMediaKind: .image, selectedColorLabel: "none")
+        #expect(direct.map(\.id) == [unlabelled.id])
+    }
+
     // MARK: - folderFilter (5)
 
     @Test func folderFilterEmptyIDsReturnsEmpty() {

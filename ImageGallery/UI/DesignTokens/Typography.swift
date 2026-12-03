@@ -98,4 +98,14 @@ enum Typography {
     /// Supporting explanation for a form row; kept one level below the label.
     /// 12pt regular：旧的 10pt 会和列表元数据混成同一层，13pt 又会和标题打架。
     static let settingsRowDescription = supportingText
+
+    /// Settings controls supply an @ScaledMetric size so the intended compact
+    /// baseline scales with the system's preferred text size.
+    static func settingsSegment(size: CGFloat, selected: Bool) -> Font {
+        Font.system(size: size, weight: selected ? .medium : .regular)
+    }
+
+    static func settingsSectionTitle(size: CGFloat) -> Font {
+        Font.system(size: size, weight: .semibold)
+    }
 }

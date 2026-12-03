@@ -21,18 +21,19 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
     @FocusState private var isFocused: Bool
     @State private var showsFocusRing = false
     @State private var suppressFocusRing = false
+    @ScaledMetric(relativeTo: .body) private var labelSize: CGFloat = 12
 
     private let controlHeight: CGFloat = 28
     private let controlRadius: CGFloat = 7
     private let segmentRadius: CGFloat = 5
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: Spacing.xxs) {
             ForEach(options, id: \.self) { option in
                 segment(for: option)
             }
         }
-        .padding(2)
+        .padding(Spacing.xxs)
         .frame(width: totalWidth, height: controlHeight)
         .background {
             RoundedRectangle(cornerRadius: controlRadius)
@@ -91,7 +92,7 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
             selection = option
         } label: {
             Text(label(option))
-                .font(.system(size: 12, weight: isSelected ? .medium : .regular))
+                .font(Typography.settingsSegment(size: labelSize, selected: isSelected))
                 .foregroundStyle(isSelected ? Surface.textPrimary : Surface.textSecondary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

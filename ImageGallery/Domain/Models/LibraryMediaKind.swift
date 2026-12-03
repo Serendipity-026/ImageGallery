@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// A candidate's broad media kind. Classification is not content validation:
 /// importers must still verify the actual file or URL before persisting it.
-nonisolated enum LibraryMediaKind: String, CaseIterable, Sendable {
+nonisolated enum LibraryMediaKind: String, CaseIterable, Codable, Sendable {
     case image
     case video
     case audio

@@ -52,8 +52,16 @@ extension GridViewModel {
             filterInTrash: filterInTrash,
             selectedFolderIDs: filter.folders,
             selectedTagIDs: filter.tags,
+            selectedTagMatchMode: filter.tagMatchMode,
             selectedShapes: filter.shapes,
             minRating: filter.minRating,
+            unratedOnly: filter.unratedOnly,
+            selectedMediaKinds: filter.mediaKinds,
+            selectedColorLabels: filter.colorLabels,
+            selectedSizeRange: filter.sizeRange,
+            selectedDocumentFormats: filter.documentFormats,
+            importedFrom: filter.importedFrom,
+            importedBefore: filter.importedBefore,
             // Smart-folder filter and toolbar filter are applied independently with AND semantics.
             smartFolderFilter: smartFolderFilter,
             metadataByPhotoID: metadataByPhotoID,
@@ -83,6 +91,8 @@ extension GridViewModel {
         hasher.combine(currentFolder?.id)
         hasher.combine(currentTag?.id)
         hasher.combine(currentSmartFolder?.id)
+        // A smart project's criteria can change without changing its ID.
+        hasher.combine(currentSmartFolder?.filterData)
         if includingSearchText {
             hasher.combine(presentedSearchText)
         }
@@ -96,8 +106,16 @@ extension GridViewModel {
         let filter = dependencies.state.browsing.filterState()
         hasher.combine(filter.folders)
         hasher.combine(filter.tags)
+        hasher.combine(filter.tagMatchMode)
         hasher.combine(filter.shapes)
         hasher.combine(filter.minRating)
+        hasher.combine(filter.unratedOnly)
+        hasher.combine(filter.mediaKinds)
+        hasher.combine(filter.colorLabels)
+        hasher.combine(filter.sizeRange)
+        hasher.combine(filter.documentFormats)
+        hasher.combine(filter.importedFrom)
+        hasher.combine(filter.importedBefore)
         // Include viewMode defensively in case future modes affect filtering output.
         hasher.combine(dependencies.state.browsing.viewMode().rawValue)
         return hasher.finalize()

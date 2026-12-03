@@ -75,6 +75,7 @@ struct ToolbarSearchField: NSViewRepresentable {
     let fieldAccessibilityLabel: String
     let fieldAccessibilityHelp: String
     let onCancelEmpty: () -> Void
+    let onMoveSuggestion: (Int) -> Bool
 
     init(
         text: Binding<String>,
@@ -84,7 +85,8 @@ struct ToolbarSearchField: NSViewRepresentable {
         identifier: String = "libraryToolbarSearch",
         accessibilityLabel: String = Copy.search,
         accessibilityHelp: String = Copy.searchHelpSyntax,
-        onCancelEmpty: @escaping () -> Void = {}
+        onCancelEmpty: @escaping () -> Void = {},
+        onMoveSuggestion: @escaping (Int) -> Bool = { _ in false }
     ) {
         self._text = text
         self._isFocused = isFocused
@@ -94,6 +96,7 @@ struct ToolbarSearchField: NSViewRepresentable {
         self.fieldAccessibilityLabel = accessibilityLabel
         self.fieldAccessibilityHelp = accessibilityHelp
         self.onCancelEmpty = onCancelEmpty
+        self.onMoveSuggestion = onMoveSuggestion
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -113,10 +116,7 @@ struct ToolbarSearchField: NSViewRepresentable {
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         let minimumWidth = field.widthAnchor.constraint(greaterThanOrEqualToConstant: ToolbarSearchWidthPolicy.minimum)
-        let maximumWidth = field.widthAnchor.constraint(lessThanOrEqualToConstant: ToolbarSearchWidthPolicy.maximum)
-        let idealWidth = field.widthAnchor.constraint(equalToConstant: ToolbarSearchWidthPolicy.ideal)
-        idealWidth.priority = .defaultHigh
-        NSLayoutConstraint.activate([minimumWidth, maximumWidth, idealWidth])
+        minimumWidth.isActive = true
         return field
     }
 
@@ -154,6 +154,8 @@ struct ToolbarSearchField: NSViewRepresentable {
             textView: NSTextView,
             doCommandBy commandSelector: Selector
         ) -> Bool {
+            if commandSelector == #selector(NSResponder.moveDown(_:)) { return parent.onMoveSuggestion(1) }
+            if commandSelector == #selector(NSResponder.moveUp(_:)) { return parent.onMoveSuggestion(-1) }
             guard commandSelector == #selector(NSResponder.cancelOperation(_:)),
                   let field = control as? NSSearchField else { return false }
 

@@ -145,7 +145,7 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
             // 14pt keeps the page title dominant while separating the group
             // label from the 13pt row label by more than weight alone.
             header
-                .font(.system(size: headerSize, weight: .semibold))
+                .font(Typography.settingsSectionTitle(size: headerSize))
                 .foregroundStyle(Surface.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             content

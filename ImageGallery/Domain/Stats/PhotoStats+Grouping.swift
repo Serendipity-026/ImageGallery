@@ -16,8 +16,9 @@ extension PhotoStats {
         smartFolderFilter: FilterState,
         albumIDsByPhotoID: [UUID: Set<UUID>] = [:]
     ) -> Int {
-        // smartFolderFilter.empty (默认) → 所有 photo 命中, count == photos.count, O(n)
-        guard smartFolderFilter.isActive else { return photos.count }
+        // Match the library view even when no filter is active: items in the
+        // recycle bin do not belong to a smart project's visible results.
+        guard smartFolderFilter.isActive else { return photos.lazy.filter { !$0.isInTrash }.count }
         return photos.lazy.filter {
             matchesSmartFolderFilter(
                 $0,
@@ -43,15 +44,20 @@ extension PhotoStats {
                 guard filter.folders.contains(fid) else { return false }
             }
         }
-        if !filter.tags.isEmpty {
-            guard photo.tags.contains(where: { filter.tags.contains($0.id) }) else { return false }
-        }
+        guard matchesTagSelection(photo, ids: filter.tags, mode: filter.tagMatchMode) else { return false }
         if !filter.shapes.isEmpty {
             guard let shape = PhotoShape.from(photo), filter.shapes.contains(shape) else { return false }
         }
         if filter.minRating > 0 {
             guard photo.rating >= filter.minRating else { return false }
         }
+        if filter.unratedOnly, photo.rating != 0 { return false }
+        guard matchesMediaDimensions(photo, kind: filter.mediaKind, color: filter.colorLabel) else { return false }
+        guard matchesColorLabels(photo, labels: filter.colorLabels) else { return false }
+        if !filter.mediaKinds.isEmpty, !(LibraryMediaKind.candidate(for: photo.fileURL).map { filter.mediaKinds.contains($0) } ?? false) { return false }
+        if let range = filter.sizeRange, !range.contains(photo.fileSize) { return false }
+        guard matchesDocumentFormats(photo, formats: filter.documentFormats, kinds: filter.mediaKinds) else { return false }
+        guard filter.matchesImportDate(photo.importedAt) else { return false }
         return true
     }
 

@@ -44,12 +44,19 @@ struct SmartFolderCreateSheet: View {
     /// Human-readable summary of the captured filter dimensions.
     private var filterSummaryParts: [String] {
         let f = initialFilter
-        return [
-            f.folders.isEmpty ? nil : Copy.smartFolderFolderCount(f.folders.count),
-            f.tags.isEmpty ? nil : Copy.smartFolderTagCount(f.tags.count),
-            f.shapes.isEmpty ? nil : Copy.smartFolderShapeCount(f.shapes.count),
-            f.minRating > 0 ? Copy.smartFolderMinRating(f.minRating) : nil
-        ].compactMap { $0 }
+        var parts: [String] = []
+        if !f.folders.isEmpty { parts.append(Copy.smartFolderFolderCount(f.folders.count)) }
+        if !f.tags.isEmpty { parts.append(Copy.smartFolderTagCount(f.tags.count)) }
+        if f.tags.count > 1 && f.tagMatchMode == .all { parts.append(String(localized: "filterTagModeAll", defaultValue: "标签：全部匹配")) }
+        if !f.shapes.isEmpty { parts.append(Copy.smartFolderShapeCount(f.shapes.count)) }
+        if f.minRating > 0 { parts.append(Copy.smartFolderMinRating(f.minRating)) }
+        if f.unratedOnly { parts.append(String(localized: "filterUnrated", defaultValue: "未评分")) }
+        if !f.mediaKinds.isEmpty { parts.append(LibraryMediaKind.allCases.filter { f.mediaKinds.contains($0) }.map(\.sidebarTitle).joined(separator: "、")) }
+        if !f.colorLabels.isEmpty { parts.append(PhotoColorLabelPresentation.labels.filter { f.colorLabels.contains($0.value ?? "none") }.map(\.name).joined(separator: "、")) }
+        if let size = f.sizeRange { parts.append(size.title) }
+        if !f.documentFormats.isEmpty { parts.append(DocumentFormat.allCases.filter { f.documentFormats.contains($0) }.map(\.title).joined(separator: "、")) }
+        if let date = f.importDateDescription { parts.append(String(localized: "filterImportDate", defaultValue: "导入日期") + "：" + date) }
+        return parts
     }
 
     // MARK: - Body

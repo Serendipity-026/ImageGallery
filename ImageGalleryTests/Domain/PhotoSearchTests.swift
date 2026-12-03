@@ -20,6 +20,39 @@ import Foundation
 
 struct PhotoSearchTests {
 
+    @Test func recoveryKeepsOnlyTheRequestedQueryParts() {
+        let query = "旅行  type:image #家庭 rating:>=4 color:red"
+        #expect(PhotoSearch.removingKeywords(from: query) == "type:image #家庭 rating:>=4 color:red")
+        #expect(PhotoSearch.removingConditions(from: query) == "旅行")
+        #expect(PhotoSearch.removingConditions(from: "未完成 # rating:abc") == "未完成 # rating:abc")
+        #expect(PhotoSearch.removingKeywords(from: "未完成 # rating:abc").isEmpty)
+    }
+
+    @Test func suggestionNavigationTracksIdentityAfterResultsReorder() {
+        #expect(SearchSuggestionNavigation.move(current: nil, ids: [], direction: 1) == nil)
+        #expect(SearchSuggestionNavigation.move(current: nil, ids: ["a", "b"], direction: 1) == "a")
+        #expect(SearchSuggestionNavigation.move(current: "b", ids: ["b", "a"], direction: 1) == "a")
+        #expect(SearchSuggestionNavigation.move(current: "b", ids: ["b", "a"], direction: -1) == "b")
+        #expect(SearchSuggestionNavigation.move(current: "removed", ids: ["b", "a"], direction: -1) == "a")
+    }
+
+    @Test func fileTypeAndColorConditionsCombineWithKeywords() {
+        let photo = makePhoto(filename: "旅行.jpg")
+        photo.colorLabel = "red"
+        #expect(PhotoSearch.matches(photo, query: "旅行 type:image color:red"))
+        #expect(!PhotoSearch.matches(photo, query: "旅行 type:document color:red"))
+        #expect(!PhotoSearch.matches(photo, query: "旅行 type:image color:blue"))
+        #expect(!PhotoSearch.matches(photo, query: "color:none"))
+        photo.colorLabel = nil
+        #expect(PhotoSearch.matches(photo, query: "color:none"))
+    }
+
+    @Test func projectTokenMatchesAdditionalMemberships() {
+        let photo = makePhoto()
+        #expect(PhotoSearch.matches(photo, query: "@旅行", albumNames: ["旅行项目"]))
+        #expect(!PhotoSearch.matches(photo, query: "@家庭", albumNames: ["旅行项目"]))
+    }
+
     // MARK: - 空 query
 
     @Test func emptyQueryMatchesAll() {
