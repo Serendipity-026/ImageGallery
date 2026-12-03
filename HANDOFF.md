@@ -1,10 +1,19 @@
 # ImageGallery 新会话交接
 
-> 更新日期：2026-11-17
+> 更新日期：2026-12-03
 > 适用位置：仓库根目录
 > 分支：`codex/worktree-consolidated-2026-07-20`
-> 基线提交：`888205f8 Archive Phase 13 audits and visual evidence`
+> 基线提交：以当前分支 HEAD 为准（2026-12-03 界面打磨与 P1-3 回退已提交）
 > 交接原则：以当前分支提交序列为权威基线；不要回退到 2026-08-01 的旧 HEAD。
+
+## 0. 2026-12-03 当前状态
+
+- 主窗口 / 列表 / 筛选 / 空状态 / 工具栏的 P1 5 项、P2 3 项已完成；P1-3「评分 / 色标按需显隐」已按用户要求回退，**不要再加回 hover/focus 才显示的逻辑**。
+- 设置页 P0 / P1 / P2 已完成；Chrome / Safari popup 已统一暖棕、单一主按钮和深色模式，深色主按钮对比度 5.77:1。
+- 当前工作树仍有筛选 / 搜索 / 智能文件夹相关的未提交改动（25 个源码/测试文件）。这是进行中工作，**不要 `git add -A`，不要 reset/clean**；提交时用明确 pathspec。本次文档整理只改 `docs/`。
+- 最近一次主 App Debug 构建通过；扩展契约在 2026-12-03 通过 `36/36` + `16/16`。XCTest 运行时仍受无 TTY 沙箱限制；需要时用 `script -q /dev/null xcodebuild test-without-building ...`。
+- NP-805（Developer ID / 公证 / 发布）仍是 Blocked，不因为界面打磨完成而改成 Done。
+- 评审与证据入口：[docs/reviews/README.md](docs/reviews/README.md)、[docs/evidence/README.md](docs/evidence/README.md)。
 
 ## 1. 新会话先读这里
 

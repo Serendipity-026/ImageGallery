@@ -1,0 +1,23 @@
+# 评审与打磨方案索引
+
+> 本目录是过程材料：记录某个时间点的判断、方案与落地状态，不保证与当前实现逐行同步。  
+> 需要确认「现在是什么样」时，以当前代码、`docs/README.md` 和最新验收证据为准。
+
+## 2026-12 界面打磨
+
+| 报告 | 范围 | 状态 |
+|---|---|---|
+| [ImageGallery-p0-accessibility-audit-2026-12-02.md](ImageGallery-p0-accessibility-audit-2026-12-02.md) | 主窗口、设置、查看器、内嵌面板、浏览器扩展 popup；P0 对比度 / 键盘 / 命中区 | 已实施；P0-6 侧栏焦点环按用户要求取消，属已知取舍；证据见 `docs/evidence/p0-audit-2026-12-02/` |
+| [ImageGallery-settings-polish-plan-2026-12-02.md](ImageGallery-settings-polish-plan-2026-12-02.md) | 设置页四栏；审美、层级、间距、控件对齐 | P0 / P1 / P2 已落地；证据见 `docs/evidence/p0-settings-2026-12-02/`、`p1-settings-2026-12-02/`、`p2-settings-2026-12-03/` |
+| [ImageGallery-mainwindow-polish-plan-2026-12-03.md](ImageGallery-mainwindow-polish-plan-2026-12-03.md) | 主窗口网格 / 列表 / 筛选 / 空状态 / 工具栏 + Chrome popup | P1 5 项完成；P1-3 元数据按需显隐按用户要求回退；P2 3 项完成；证据见 `docs/evidence/p1-popup-2026-12-03/`、`p1a-empty-state-2026-12-03/` |
+| [ImageGallery-comprehensive-audit-2026-11-17.md](ImageGallery-comprehensive-audit-2026-11-17.md) | 功能逻辑、缺失功能、交互、UI 一致性、安全 | 只读审查，历史基线；不代表当前实现 |
+| [ImageGallery-functional-quality-analysis-2026-11-18.md](ImageGallery-functional-quality-analysis-2026-11-18.md) | 功能完整性、代码结构、错误处理、性能、安全、UX | 只读审查，历史基线；不代表当前实现 |
+| [ImageGallery-raw-slideshow-retry-changes-2026-11-18.md](ImageGallery-raw-slideshow-retry-changes-2026-11-18.md) | RAW 导入、幻灯片间隔、retry 修复 | 改动记录，不是审查报告 |
+
+## 使用约定
+
+- 新报告文件名保持 `ImageGallery-<主题>-<日期>.md`，日期用 `YYYY-MM-DD`。
+- 报告开头写清：范围、方式、代码基线、状态（只读 / 已实施 / 部分回退）。
+- 方案落地后，在报告内追加「落地记录」；不要只改标题，让后来者无法判断哪些结论已经过时。
+- 截图、命令输出等证据放 `docs/evidence/`，报告只链接目录或关键文件。
+- 本索引只做导航，不复制任务队列；当前任务状态仍以 `docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md` 为准。

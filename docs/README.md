@@ -1,6 +1,6 @@
 # 文档索引
 
-本目录是 ImageGallery 的文档入口。面向使用者的六篇文档在 `docs/` 顶层，工程与决策记录在子目录，过程材料单独归档。
+本目录是 ImageGallery 的文档入口。使用文档在 `docs/` 顶层，工程与决策记录在子目录，过程材料按评审、审计和证据分别归档。
 
 ## 面向使用者
 
@@ -26,6 +26,21 @@
 | [design/BROWSER-EXTENSION-INTERNAL-TEST-PLAN-2026-11-20.md](design/BROWSER-EXTENSION-INTERNAL-TEST-PLAN-2026-11-20.md) | Safari 与 Chrome 扩展内部测试版实施计划 |
 | [design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md](design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md) | 下一阶段产品优化顺序、范围与验收标准 |
 | [../CHANGELOG.md](../CHANGELOG.md) | 逐版本变更 |
+| [reviews/README.md](reviews/README.md) | 体验评审、打磨方案与落地状态索引 |
+| [evidence/README.md](evidence/README.md) | 截图与验收证据索引 |
+
+## 2026-12 当前审查与完成记录
+
+2026-12 的主窗口、设置页和浏览器扩展打磨已经收口，详细结论与状态不复制到本索引：
+
+| 主题 | 报告 / 证据 | 当前状态 |
+|---|---|---|
+| 主窗口与 popup | [mainwindow-polish-plan](reviews/ImageGallery-mainwindow-polish-plan-2026-12-03.md)、[p1-popup](evidence/p1-popup-2026-12-03/) | P1 5 项完成，P1-3 按用户要求回退；P2 3 项完成 |
+| 设置页 | [settings-polish-plan](reviews/ImageGallery-settings-polish-plan-2026-12-02.md)、[p2-settings](evidence/p2-settings-2026-12-03/) | P0 / P1 / P2 已落地 |
+| P0 可访问性 | [p0-accessibility-audit](reviews/ImageGallery-p0-accessibility-audit-2026-12-02.md)、[p0-audit](evidence/p0-audit-2026-12-02/) | 已实施；侧栏焦点环为已知取舍 |
+| 范围空状态 | [p1a-empty-state](evidence/p1a-empty-state-2026-12-03/) | 音频 / 视频 / 文档 / 网页按范围给文案 |
+
+> 这些是过程记录，不是任务队列。当前 NP 任务状态仍以 `docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md` 为准。
 
 ## 目录结构
 
@@ -45,8 +60,8 @@ docs/
 │  └─ privacy-policy.md
 ├─ design/                  设计总册与阶段设计稿
 ├─ audit/                   审计与验收记录
-├─ reviews/                 代码与体验评审
-├─ evidence/                验收证据（截图说明、命令输出摘要）
+├─ reviews/                 代码与体验评审（README.md 为索引）
+├─ evidence/                验收证据（README.md 为索引）
 └─ ROADMAP.md               路线入口
 ```
 

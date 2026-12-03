@@ -26,6 +26,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## Unreleased — 2026-12-03
+
+### 主窗口 / 设置 / 浏览器扩展
+
+- 主窗口筛选改为按可用宽度分档：宽窗并排、窄窗浮层 + scrim；Esc 关闭，焦点归还。
+- 范围空状态按音频 / 视频 / 文档 / 网页给专属文案与图标，不再一律归因为「筛选无匹配」。
+- 网格 / 列表文件名补全 tooltip；删除列表重复的「文件类型」列；工具栏导入/导出与删除/通知之间加分隔。
+- **P1-3 未采用**：评分 / 色标保持常驻，不按 hover / focus / selected 显隐。此前试过按需显隐，2026-12-03 已按用户要求回退。
+- 设置页 P2 完成：分组标题 14pt semibold、有说明的行顶部对齐、浏览器帮助链接。
+- Chrome / Safari popup 统一暖棕 + 单一 filled 主操作；新增深色 token，深色主按钮对比度 5.77:1。
+
+### 文档
+
+- 新增 `docs/reviews/README.md`、`docs/evidence/README.md` 索引。
+- 更新 `docs/README.md`、`docs/ROADMAP.md`、`docs/audit/README.md` 与 `HANDOFF.md` 的当前状态。
+- 修正 P0 报告开头仍写「只出方案，未改代码」的过期状态。
+
+### 验证
+
+- 主 App Debug 构建通过；扩展契约 36/36 + 16/16。
+- XCTest 运行时仍受无 TTY 沙箱限制，未把构建结果写成完整单测通过。
+
+---
+
 ### 开发期说明 (2026-07-10 → 2026-11-30，未逐条记录)
 
 **为什么这里没有逐条条目**：V6.461（2026-07-09）之后，工程侧改动未再逐条登记本文件。这段时期的权威记录是 `HANDOFF.md`、`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`、`docs/reviews/`、`docs/evidence/` 以及 git 历史本身。补记时只列可核对的主题范围，不虚构提交级细节。

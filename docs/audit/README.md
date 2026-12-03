@@ -10,6 +10,11 @@
 | [MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md](MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md) | 在途改造的收口清单：提交边界、门禁红灯、schema 简化待办 |
 | [../v1.0-release-checklist.md](../v1.0-release-checklist.md) | v1.0 发布前检查项与凭据要求 |
 
+相关索引：
+
+- [../reviews/README.md](../reviews/README.md)：体验评审、打磨方案与落地状态。
+- [../evidence/README.md](../evidence/README.md)：截图与验收证据目录。
+
 ## 归档
 
 一次性批次报告完成后移入 `archive/`，目录保留批次主题和日期，便于按时间回溯。
@@ -21,6 +26,6 @@
 
 ## 约定
 
-- 新的审计、验收、证据文件放本目录根下，文件名带日期与主题。
+- 新的审计、验收报告放本目录根下，文件名带日期与主题；截图与命令输出等证据放 `../evidence/`。
 - 一次性批次完成后移入 `archive/<年月>-<主题>/`，并在上表补一行；成建制仍有效的计划/清单留在根下。
 - 过程材料不作为发布依据；发布门禁以 `scripts/release-gate.rb`、`scripts/run-static-analysis.py` 与 CI 结果为准。

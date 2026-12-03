@@ -1,6 +1,6 @@
 # ImageGallery Roadmap
 
-> 更新日期：2026-09-12
+> 更新日期：2026-12-03
 
 ## 任务事实源
 
@@ -18,6 +18,15 @@
 ## 当前阶段
 
 Phase 0–14 均已关闭（Phase 14 的 NP-1408 由用户取消）。当前唯一未完成任务是 NP-805 正式签名 / 公证 / 发布，阻塞于 Developer ID 与公证凭据。当前任务、下一任务和队列不在本文复制；请直接读取主计划第 1–2 节（[`PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)）。
+
+## 2026-12 已完成的界面打磨
+
+这轮工作由用户直接提出，不改变 NP 队列，也不把 NP-805 写成完成：
+
+- 主窗口网格 / 列表 / 筛选 / 空状态 / 工具栏：P1 5 项、P2 3 项完成；P1-3「评分 / 色标按需显隐」按用户要求回退，恢复常驻点阵。
+- 设置页：P0 / P1 / P2 三档完成；分组标题、行对齐、帮助链接已收口。
+- Chrome / Safari popup：暖棕品牌、单一主按钮、深色模式；深色主按钮对比度 5.77:1。
+- 证据与报告索引：[docs/reviews/README.md](reviews/README.md)、[docs/evidence/README.md](evidence/README.md)。
 
 ## 下一阶段产品计划
 
