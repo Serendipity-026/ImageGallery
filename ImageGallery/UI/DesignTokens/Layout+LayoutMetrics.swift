@@ -48,5 +48,7 @@ enum LayoutMetrics {
     // policies while a window is being resized; it must not require a main
     // actor hop to calculate responsive breakpoints.
     nonisolated static let mainContentMinWidth: CGFloat = 500
+    /// Keep the inspector inline while retaining a usable collection canvas.
+    nonisolated static let mainContentMinWidthWithInspector: CGFloat = 220
     static let mainContentMinHeight: CGFloat = 340
 }

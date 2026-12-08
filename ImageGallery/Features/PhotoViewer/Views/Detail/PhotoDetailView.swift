@@ -68,16 +68,7 @@ struct PhotoDetailView: View {
     @State var pdfPagePosition = PDFPagePosition(pageIndex: 0, pageCount: 0)
     /// 当前阅读位置所属的 PDF；切换素材时先隐藏旧页码，等新文档上报后再显示。
     @State var pdfPagePositionURL: URL?
-    /// The trailing drawer needs room for both the photo canvas and its
-    /// metadata controls. Keep the current width in SwiftUI so the narrow
-    /// alternative can remain available instead of silently dismissing.
-    @State var availableViewerWidth: CGFloat = 0
-    /// `nil` before a measured, open inspector chooses its initial route.
-    /// Thereafter it carries the current route through the policy's resize
-    /// hysteresis band so a slow resize does not visibly oscillate.
-    @State var isInspectorDrawerPresented: Bool?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) var reduceTransparency
     @Environment(\.viewerZoomBridge) var viewerZoomBridge
 
     init(
@@ -225,16 +216,10 @@ struct PhotoDetailView: View {
             }
             .onChange(of: viewModel.isInspectorOpen) { _, isOpen in
                 isInspectorPresented = isOpen
-                synchronizeInspectorPresentation()
             }
             .onChange(of: isInspectorTextEditing) { _, isEditing in
                 if isEditing {
                     isFilmstripExpanded = false
-                } else {
-                    // A width change while a text field owns focus must not
-                    // re-parent the inspector midway through an edit. Apply
-                    // the latest responsive route once editing ends instead.
-                    synchronizeInspectorPresentation()
                 }
             }
             .task(id: isSlideshowPlaying) {

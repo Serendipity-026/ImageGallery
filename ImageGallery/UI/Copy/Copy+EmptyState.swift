@@ -51,7 +51,7 @@ extension Copy {
     static let emptyNoMatchSearch = String(localized: "emptyNoMatchSearch", defaultValue: "未找到与此搜索匹配的照片")
     static let emptyUnfiled = String(localized: "emptyUnfiled", defaultValue: "还没有未归档的照片")
     static let emptyFolder = String(localized: "emptyFolder", defaultValue: "这个项目还没有素材")
-    static let emptyTag = String(localized: "emptyTag", defaultValue: "还没有带此标签的照片")
+    static let emptyTag = String(localized: "emptyTag", defaultValue: "还没有带此标签的素材")
     static let emptyDuplicates = String(localized: "emptyDuplicates", defaultValue: "还没有发现重复照片")
     static let emptyRecent7Days = String(localized: "emptyRecent7Days", defaultValue: "最近 7 天还没有新照片")
     static let emptyLargeFiles = String(localized: "emptyLargeFiles", defaultValue: "还没有大于 5 MB 的大图")
@@ -60,7 +60,7 @@ extension Copy {
         String.localizedStringWithFormat(String(localized: "emptyFolderInName", defaultValue: "「%@」还没有素材"), name)
     }
     static func emptyTagInName(_ tagName: String) -> String {
-        String.localizedStringWithFormat(String(localized: "emptyTagInName", defaultValue: "还没有带「#%@」标签的照片"), tagName)
+        String.localizedStringWithFormat(String(localized: "emptyTagInName", defaultValue: "还没有带「#%@」标签的素材"), tagName)
     }
     /// 媒体类型 / 智能文件夹的范围空状态：不要把「范围为空」说成「筛选无匹配」。
     static func emptyScopedInName(_ name: String) -> String {
@@ -75,6 +75,7 @@ extension Copy {
     /// 空状态副提示
     static let hintFilterAdjust = String(localized: "hintFilterAdjust", defaultValue: "调整侧边栏筛选，或回到「全部」查看所有照片")
     static let hintSearchOther = String(localized: "hintSearchOther", defaultValue: "试试搜索其他关键词，或清除搜索查看全部")
+    static let hintSearchAndFilterAdjust = String(localized: "hintSearchAndFilterAdjust", defaultValue: "试试其他关键词，或调整筛选条件。")
     static let hintMoveToFolder = String(localized: "hintMoveToFolder", defaultValue: "拖动照片到左侧的文件夹中即可整理")
     static let hintAutoImportToFolder = String(localized: "hintAutoImportToFolder", defaultValue: "将素材加入此项目，即可在这里查看")
     static let hintAddTagInDetail = String(localized: "hintAddTagInDetail", defaultValue: "打开任意照片，在右侧详情中添加此标签")

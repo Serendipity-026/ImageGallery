@@ -27,7 +27,8 @@ struct BatchPhotoInfoInspectorView: View {
             metadataByPhotoID: metadataByPhotoID,
             albumIDsByPhotoID: albumIDsByPhotoID
         )
-        VStack(spacing: 0) {
+        let projectPaths = InspectorProjectPaths(folders: albums)
+        return VStack(spacing: 0) {
             if showsHeader {
                 header
                 Divider()
@@ -35,20 +36,18 @@ struct BatchPhotoInfoInspectorView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
-                    inspectorSection(title: Copy.batchInfoSelectionSection) {
-                        // The attached drawer already states the selection in
-                        // its header. A detached native panel has no subtitle,
-                        // so retain the count in its first content section.
-                        if !showsHeader {
-                            keyValueRow(Copy.batchInfoSelectionCount, value: Copy.selectedCount(photos.count))
-                        }
-                        keyValueRow(Copy.inspectorLabelDimensions, value: summary.dimensionsText)
-                        keyValueRow(Copy.inspectorLabelFileSize, value: summary.totalSizeText)
-                    }
-
-                    Divider()
-
                     inspectorSection(title: Copy.inspectorSectionAlbum) {
+                        Text(String(localized: "inspectorBatchApplyHint", defaultValue: "修改将应用到所有已选素材。"))
+                            .font(Typography.panelSupporting)
+                            .foregroundStyle(Surface.textSecondary)
+                        ratingMenu(summary: summary)
+                        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                            Text(String(localized: "colorLabel", defaultValue: "色标"))
+                                .font(Typography.panelFieldLabel)
+                                .foregroundStyle(Surface.textSecondary)
+                                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
+                            InspectorColorLabelMenu(selection: summary.colorLabel, identifier: "batchPhotoInfoColorLabel", onSet: onSetColorLabel)
+                        }
                         membershipMenu(
                             title: Copy.inspectorLabelTags,
                             symbol: "tag",
@@ -69,28 +68,28 @@ struct BatchPhotoInfoInspectorView: View {
                             items: albums.map { album in
                                 BatchInspectorMenuItem(
                                     id: album.id,
-                                    title: album.name,
+                                    title: projectPaths.path(for: album),
                                     state: summary.albumState(for: album),
                                     action: { shouldContain in onSetAlbumMembership(album, shouldContain) }
                                 )
                             }
                         )
-                        ratingMenu(summary: summary)
-                        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                            Text(String(localized: "colorLabel", defaultValue: "色标"))
-                                .font(PhotoInfoInspectorTypography.fieldLabel)
-                                .foregroundStyle(Surface.textSecondary)
-                                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-                            InspectorColorLabelMenu(selection: summary.colorLabel, identifier: "batchPhotoInfoColorLabel", onSet: onSetColorLabel)
-                        }
                     }
 
-                    Divider()
+                    inspectorSection(title: Copy.batchInfoSelectionSection) {
+                        if !showsHeader {
+                            keyValueRow(Copy.batchInfoSelectionCount, value: selectedMaterialCount)
+                        }
+                        if summary.showsDimensions {
+                            keyValueRow(Copy.inspectorLabelDimensions, value: summary.dimensionsText)
+                        }
+                        keyValueRow(Copy.inspectorLabelFileSize, value: summary.totalSizeText)
+                    }
 
                     inspectorSection(title: Copy.inspectorSectionBasic) {
                         dateEditor(summary: summary)
                         Text(summary.captureDateHint)
-                            .font(PhotoInfoInspectorTypography.fieldLabel)
+                            .font(Typography.panelSupporting)
                             .foregroundStyle(Surface.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -109,9 +108,9 @@ struct BatchPhotoInfoInspectorView: View {
         HStack(spacing: Spacing.sm) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(Copy.batchInfoTitle)
-                    .font(PhotoInfoInspectorTypography.headerTitle)
-                Text(Copy.selectedCount(photos.count))
-                    .font(Typography.captionMono)
+                    .font(Typography.panelTitle)
+                Text(selectedMaterialCount)
+                    .font(Typography.panelSupporting.monospacedDigit())
                     .foregroundStyle(Surface.textSecondary)
             }
             Spacer()
@@ -134,39 +133,21 @@ struct BatchPhotoInfoInspectorView: View {
     private func ratingMenu(summary: BatchPhotoInfoSummary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(Copy.inspectorLabelRating)
-                .font(PhotoInfoInspectorTypography.fieldLabel)
+                .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-            Menu {
-                ForEach(0...5, id: \.self) { rating in
-                    Button {
-                        onSetRating(rating)
-                    } label: {
-                        if summary.rating == rating {
-                            Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: "checkmark")
-                        } else {
-                            Text(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating))
-                        }
-                    }
-                }
-            } label: {
-                Text(summary.ratingText)
-                    .font(PhotoInfoInspectorTypography.fieldValue)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .menuStyle(.borderlessButton)
-            .accessibilityIdentifier("batchPhotoInfoRating")
+            InspectorRatingControl(rating: summary.rating, identifier: "batchPhotoInfoRating", onSet: onSetRating)
         }
     }
 
     private func dateEditor(summary: BatchPhotoInfoSummary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-            Text(Copy.inspectorLabelTakenAt)
-                .font(PhotoInfoInspectorTypography.fieldLabel)
+            Text(String(localized: "inspectorMaterialDate", defaultValue: "素材日期"))
+                .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             DatePicker(
-                Copy.inspectorLabelTakenAt,
+                String(localized: "inspectorMaterialDate", defaultValue: "素材日期"),
                 selection: Binding(
                     get: { summary.captureDate ?? photos.first.map { metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt } ?? .now },
                     set: onSetCaptureDate
@@ -176,6 +157,8 @@ struct BatchPhotoInfoInspectorView: View {
             .labelsHidden()
             .datePickerStyle(.field)
             .controlSize(.small)
+            .accessibilityLabel(String(localized: "inspectorMaterialDate", defaultValue: "素材日期"))
+            .accessibilityHint(summary.captureDateHint)
             .accessibilityIdentifier("batchPhotoInfoCaptureDate")
         }
     }
@@ -188,7 +171,7 @@ struct BatchPhotoInfoInspectorView: View {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(title)
-                .font(PhotoInfoInspectorTypography.fieldLabel)
+                .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             Menu {
@@ -205,26 +188,36 @@ struct BatchPhotoInfoInspectorView: View {
                 }
             } label: {
                 Label(summaryText(for: items), systemImage: symbol)
-                    .font(PhotoInfoInspectorTypography.fieldValue)
+                    .font(Typography.panelFieldValue)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .menuStyle(.borderlessButton)
+            .help(summaryText(for: items))
+            .accessibilityLabel(title)
+            .accessibilityValue(summaryText(for: items))
             .accessibilityIdentifier(title == Copy.inspectorLabelTags ? "batchPhotoInfoTags" : "batchPhotoInfoAlbums")
         }
     }
 
     private func summaryText(for items: [BatchInspectorMenuItem]) -> String {
         let shared = items.filter { $0.state == .all }.map(\.title)
-        if !shared.isEmpty { return shared.joined(separator: ", ") }
+        if !shared.isEmpty {
+            let value = shared.joined(separator: ", ")
+            return items.contains(where: { $0.state == .some }) ? value + " · " + Copy.batchInfoMixedValue : value
+        }
         return items.contains(where: { $0.state == .some }) ? Copy.batchInfoMixedValue : Copy.batchInfoNoneValue
+    }
+
+    private var selectedMaterialCount: String {
+        String.localizedStringWithFormat(String(localized: "inspectorSelectedMaterials", defaultValue: "已选 %lld 项素材"), photos.count)
     }
 
     @ViewBuilder
     private func inspectorSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
             Text(title)
-                .font(PhotoInfoInspectorTypography.sectionTitle)
+                .font(Typography.panelGroupTitle)
                 .foregroundStyle(Surface.textSecondary)
             content()
         }
@@ -233,11 +226,11 @@ struct BatchPhotoInfoInspectorView: View {
     private func keyValueRow(_ label: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(label)
-                .font(PhotoInfoInspectorTypography.fieldLabel)
+                .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             Text(value)
-                .font(PhotoInfoInspectorTypography.fieldValue)
+                .font(Typography.panelFieldValue)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -267,6 +260,7 @@ struct BatchPhotoInfoSummary: Equatable {
     let rating: Int?
     let colorLabel: PhotoSelectionColorLabel
     let captureDate: Date?
+    let showsDimensions: Bool
     let dimensionsText: String
     let totalSizeText: String
     let captureDateHint: String
@@ -285,19 +279,31 @@ struct BatchPhotoInfoSummary: Equatable {
         colorLabel = PhotoSelectionColorLabel.from(photos.map(\.colorLabel))
         let dates = Set(photos.map { metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt })
         captureDate = dates.count == 1 ? dates.first : nil
-        // Pixel-less media would read "0 × 0"; show the same placeholder the
-        // single-photo inspector uses instead.
+        // Only image and video dimensions describe the source material;
+        // document and audio preview sizes are not material dimensions.
+        let dimensionEligibility = photos.map { PhotoInfoInspectorPresentation.showsImageMeasurements(for: $0.fileURL) }
+        showsDimensions = dimensionEligibility.contains(true)
         let dimensions = Set(photos.map { photo in
-            photo.width > 0 && photo.height > 0
+            PhotoInfoInspectorPresentation.showsImageMeasurements(for: photo.fileURL) && photo.width > 0 && photo.height > 0
                 ? Copy.imageDimensions(width: photo.width, height: photo.height)
                 : "—"
         })
-        dimensionsText = dimensions.count == 1 ? dimensions.first ?? "—" : Copy.batchInfoMixedValue
+        dimensionsText = dimensionEligibility.contains(true) && dimensionEligibility.contains(false)
+            ? Copy.batchInfoMixedValue
+            : (dimensions.count == 1 ? dimensions.first ?? "—" : Copy.batchInfoMixedValue)
         totalSizeText = ByteCountFormatter.string(
             fromByteCount: photos.reduce(0) { $0 + $1.fileSize },
             countStyle: .file
         )
-        captureDateHint = captureDate == nil ? Copy.batchInfoApplyDateHint : Copy.batchInfoSharedDateHint
+        let sources = Set(photos.map { metadataByPhotoID[$0.id]?.captureDateSource ?? .importTime })
+        if captureDate == nil {
+            captureDateHint = Copy.batchInfoApplyDateHint
+        } else if sources.count > 1 {
+            captureDateHint = String(localized: "inspectorBatchDateMixedSources", defaultValue: "日期来源不同；修改将应用到所有已选素材。")
+        } else {
+            let provenance = PhotoInfoInspectorPresentation.dateSourceDescription(sources.first)
+            captureDateHint = provenance + " · " + Copy.batchInfoSharedDateHint
+        }
 
         let photoCount = max(1, photos.count)
         // Count each selected relationship once. The previous formulation

@@ -51,8 +51,8 @@ struct TypographyDynamicTypeTests {
 
     @Test func existingSemanticTokensCompile() {
         // V6.33.2 + V6.33.3 + V6.40 + V6.63 加的 11 个 token 全部 valid Font
-        _ = Typography.title2
-        _ = Typography.title
+        _ = Typography.largeTitle
+        _ = Typography.panelHeading
         _ = Typography.headline
         _ = Typography.body
         _ = Typography.caption

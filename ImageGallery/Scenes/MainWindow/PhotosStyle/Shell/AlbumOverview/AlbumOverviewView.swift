@@ -61,11 +61,10 @@ struct AlbumOverviewView: View {
                         subtitle: orderedAlbums.isEmpty
                             ? Copy.albumOverviewEmptyMessage
                             : Copy.hintSearchOther,
-                        style: .neutral,
+
                         primaryAction: orderedAlbums.isEmpty
                             ? .init(label: Copy.newAlbum, systemImage: "plus", onTap: onCreateAlbum)
-                            : nil,
-                        useNativeStyle: true
+                            : nil
                     )
                     .frame(
                         maxWidth: .infinity,
@@ -199,6 +198,7 @@ struct AlbumOverviewView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(album.name)
         .contextMenu {
             Button {
                 onRenameAlbum(album)

@@ -25,10 +25,9 @@ extension PhotosMainContentView {
             icon: presentation.icon,
             title: presentation.title,
             subtitle: presentation.subtitle,
-            style: .neutral,
+
             primaryAction: emptyStateAction(for: presentation.action),
-            secondaryAction: emptyStateAction(for: presentation.secondaryAction),
-            useNativeStyle: true
+            secondaryAction: emptyStateAction(for: presentation.secondaryAction)
         )
         // The retained grid/list remains mounted for a smooth return, but an
         // empty state is a full page replacement. Give it the same native

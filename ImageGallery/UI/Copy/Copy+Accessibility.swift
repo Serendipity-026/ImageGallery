@@ -15,7 +15,7 @@ extension Copy {
     static let a11yPhotoKeyboardFocused = String(localized: "a11yPhotoKeyboardFocused", defaultValue: "键盘焦点")
     static let a11yFilterPanel = String(localized: "a11yFilterPanel", defaultValue: "筛选面板")
     static let a11yOpenPhotoHint = String(localized: "a11yOpenPhotoHint", defaultValue: "按 Return 或双击打开照片")
-    static let a11yPhotoList = String(localized: "a11yPhotoList", defaultValue: "照片列表")
+    static let a11yPhotoList = String(localized: "a11yPhotoList", defaultValue: "素材列表")
     static let a11yBatchRenamePanel = String(localized: "a11yBatchRenamePanel", defaultValue: "批量重命名面板")
     static let a11yKeyboardShortcuts = String(localized: "a11yKeyboardShortcuts", defaultValue: "键盘快捷键")
     static let a11yMarkupEditor = String(localized: "a11yMarkupEditor", defaultValue: "标注编辑")
@@ -35,7 +35,7 @@ extension Copy {
 
     static let a11yGridLabel = String(localized: "a11yGridLabel", defaultValue: "图片网格")
     static func a11yGridPhotoCount(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "a11yGridPhotoCount", defaultValue: "显示 %lld 张照片"), count)
+        String.localizedStringWithFormat(String(localized: "a11yGridPhotoCount", defaultValue: "显示 %lld 项素材"), count)
     }
     static let a11yGridLoading = String(localized: "a11yGridLoading", defaultValue: "加载中, 请稍候")
     static let a11yRenamePhoto = String(localized: "a11yRenamePhoto", defaultValue: "重命名当前照片")

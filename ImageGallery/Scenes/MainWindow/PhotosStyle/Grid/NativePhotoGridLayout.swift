@@ -117,6 +117,16 @@ final class NativePhotoGridLayoutState {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
             self?.sidebarTransitionActive = false
+            // The last resize can arrive while the column lock is still
+            // active. Re-evaluate once after it settles, so a very narrow
+            // inspector canvas does not retain unusably small cells until the
+            // next unrelated window resize.
+            guard let grid = self?.gridView,
+                  let layout = grid.collectionViewLayout as? NativePhotoGridFlowLayout else { return }
+            let width = grid.enclosingScrollView?.contentSize.width ?? grid.bounds.width
+            if layout.updateItemSize(forViewportWidth: width) {
+                layout.invalidateLayout()
+            }
         }
     }
     /// 网格本体。查看器打开时要向它索取缩略图的屏幕矩形，作为转场起点。
@@ -331,9 +341,13 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         // NavigationSplitView rebuilds (for example, after an appearance
         // change). Resolving the persistent column policy at that instant
         // would lock a normal library into one oversized column. A supported
-        // detail pane is at least 500 pt wide, so wait for one intended cell
-        // plus the grid insets before establishing the initial column count.
-        let initialResolutionWidth = preferredCellWidth + sectionInset.left + sectionInset.right
+        // Wait for either one intended cell plus insets, or the supported
+        // compact inspector canvas. The latter can be narrower than a chosen
+        // thumbnail preset and still needs a valid one-column layout.
+        let initialResolutionWidth = min(
+            preferredCellWidth + sectionInset.left + sectionInset.right,
+            LayoutMetrics.mainContentMinWidthWithInspector
+        )
         guard policy.columnCount != nil || viewportWidth >= initialResolutionWidth else {
             return false
         }

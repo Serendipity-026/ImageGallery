@@ -53,7 +53,8 @@ nonisolated enum LibraryRestoreCoordinator {
 
     @MainActor static func consumePendingRestore(
         libraryRoot: URL,
-        defaults: UserDefaults
+        defaults: UserDefaults,
+        removeRequest: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
     ) -> StartupReport? {
         let url = requestURL(for: libraryRoot)
         guard let data = try? Data(contentsOf: url),
@@ -61,7 +62,11 @@ nonisolated enum LibraryRestoreCoordinator {
               request.version == 1 else { return nil }
         // Consume once even on failure, preventing a corrupt package from
         // trapping every subsequent launch in the same restore attempt.
-        try? FileManager.default.removeItem(at: url)
+        do {
+            try removeRequest(url)
+        } catch {
+            return StartupReport(restored: false, preferencesRestored: false, message: error.localizedDescription)
+        }
 
         var stale = false
         let resolved = try? URL(

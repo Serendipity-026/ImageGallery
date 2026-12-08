@@ -4,6 +4,22 @@ import Testing
 @testable import ImageGallery
 
 struct NativePhotoGridColumnPolicyTests {
+    @MainActor
+    @Test func compactInspectorCanvasCanInitializeWithLargeThumbnails() {
+        let layout = NativePhotoGridFlowLayout()
+        let state = NativePhotoGridLayoutState()
+        layout.attach(state: state)
+        layout.updateGridMetrics(preferredCellWidth: 240, minimumCellWidth: 70,
+            labelHeight: 0, spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
+
+        layout.updateItemSize(forViewportWidth: 20)
+        #expect(state.columnCount == nil)
+        layout.updateItemSize(forViewportWidth: LayoutMetrics.mainContentMinWidthWithInspector)
+        #expect(layout.resolvedColumnCount == 1)
+        #expect(layout.itemSize.width > 0)
+        #expect(layout.itemSize.width < 240)
+    }
     @Test func sidebarWidthChangesProduceContinuousCellSizes() throws {
         var policy = NativePhotoGridColumnPolicy()
         let firstResult = policy.resolve(availableWidth: 1200, preferredCellWidth: 200,
@@ -39,6 +55,55 @@ struct NativePhotoGridColumnPolicyTests {
         #expect(state.sidebarTransitionActive)
         try await Task.sleep(nanoseconds: 450_000_000)
         #expect(!state.sidebarTransitionActive)
+    }
+    @MainActor
+    @Test func inspectorTransitionRebalancesOnlyAfterSettling() async throws {
+        let state = NativePhotoGridLayoutState()
+        let layout = NativePhotoGridFlowLayout()
+        let grid = NativePhotoCollectionView(frame: NSRect(x: 0, y: 0, width: 220, height: 400))
+        grid.collectionViewLayout = layout
+        state.gridView = grid
+        layout.attach(state: state)
+        layout.updateGridMetrics(preferredCellWidth: 200, minimumCellWidth: 70,
+            labelHeight: 0, spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
+        layout.updateItemSize(forViewportWidth: 1_200)
+        let originalColumns = layout.resolvedColumnCount
+        state.beginSidebarTransition()
+        layout.updateItemSize(forViewportWidth: 220)
+        #expect(layout.resolvedColumnCount == originalColumns)
+
+        try await Task.sleep(nanoseconds: 450_000_000)
+        #expect(!state.sidebarTransitionActive)
+        #expect(layout.resolvedColumnCount == 1)
+        #expect(layout.itemSize.width >= 70)
+    }
+    @MainActor
+    @Test func interruptedInspectorTransitionKeepsColumnsUntilFinalSizeSettles() async throws {
+        let state = NativePhotoGridLayoutState()
+        let layout = NativePhotoGridFlowLayout()
+        let grid = NativePhotoCollectionView(frame: NSRect(x: 0, y: 0, width: 1_200, height: 400))
+        grid.collectionViewLayout = layout
+        state.gridView = grid
+        layout.attach(state: state)
+        layout.updateGridMetrics(preferredCellWidth: 200, minimumCellWidth: 70,
+            labelHeight: 0, spacing: 8,
+            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
+        layout.updateItemSize(forViewportWidth: 1_200)
+        let initialColumns = layout.resolvedColumnCount
+
+        state.beginSidebarTransition()
+        layout.updateItemSize(forViewportWidth: 220)
+        try await Task.sleep(nanoseconds: 150_000_000)
+        state.beginSidebarTransition()
+        layout.updateItemSize(forViewportWidth: 1_200)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        #expect(state.sidebarTransitionActive)
+        #expect(layout.resolvedColumnCount == initialColumns)
+
+        try await Task.sleep(nanoseconds: 250_000_000)
+        #expect(!state.sidebarTransitionActive)
+        #expect(layout.resolvedColumnCount == initialColumns)
     }
     @Test func allPresetSizesPreserveTargetAcrossEverySupportedSidebarWidth() {
         let sidebarWidths = [

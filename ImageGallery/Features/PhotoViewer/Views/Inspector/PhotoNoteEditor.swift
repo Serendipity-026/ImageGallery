@@ -52,11 +52,11 @@ struct PhotoNoteEditor: View {
             set: { draft = $0; updateDraftProtection() }
         ), axis: .vertical)
             .textFieldStyle(.plain)
-            .font(Typography.body)
-            .lineLimit(3...6)
+            .font(Typography.panelFieldValue)
+            .lineLimit(isFocused ? 3...6 : 1...1)
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.sm)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: isFocused ? 72 : 28, alignment: .topLeading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
                     .fill(Color(nsColor: .textBackgroundColor).opacity(0.55))

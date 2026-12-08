@@ -36,6 +36,7 @@ nonisolated enum UserDefaultsKeys {
     // Keep the spelling centralized so migration/cleanup code can recognize it.
     static let thumbnailLayoutMode   = "thumbnailLayoutMode"
     static let sidebarColumnWidth    = "sidebarColumnWidth"
+    static let filterInspectorWidth  = "filterInspectorWidth"
     static let autoDeduplicate       = "autoDeduplicate"
     static let autoGenerateThumbnails = "autoGenerateThumbnails"
     static let defaultExportFormat   = "defaultExportFormat"

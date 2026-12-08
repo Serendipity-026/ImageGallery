@@ -83,6 +83,11 @@ final class UserSettings {
         didSet { defaults.set(sidebarColumnWidth, forKey: UserDefaultsKeys.sidebarColumnWidth) }
     }
 
+    /// 筛选面板的用户首选宽度；窗口过窄时显示宽度可暂时小于该值。
+    var filterInspectorWidth: Double = 320 {
+        didSet { defaults.set(filterInspectorWidth, forKey: UserDefaultsKeys.filterInspectorWidth) }
+    }
+
     /// 详情面板列宽。
     var detailColumnWidth: Double = 360 {
         didSet { defaults.set(detailColumnWidth, forKey: UserDefaultsKeys.detailColumnWidth) }
@@ -322,6 +327,9 @@ final class UserSettings {
         }
         if defaults.object(forKey: UserDefaultsKeys.sidebarColumnWidth) != nil {
             self.sidebarColumnWidth = defaults.double(forKey: UserDefaultsKeys.sidebarColumnWidth)
+        }
+        if defaults.object(forKey: UserDefaultsKeys.filterInspectorWidth) != nil {
+            self.filterInspectorWidth = defaults.double(forKey: UserDefaultsKeys.filterInspectorWidth)
         }
         if defaults.object(forKey: UserDefaultsKeys.detailColumnWidth) != nil {
             self.detailColumnWidth = defaults.double(forKey: UserDefaultsKeys.detailColumnWidth)

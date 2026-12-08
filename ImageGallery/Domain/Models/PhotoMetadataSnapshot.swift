@@ -11,6 +11,7 @@ import Foundation
 nonisolated struct PhotoMetadataSnapshot: Equatable, Sendable {
     let photoID: UUID
     let capturedAt: Date
+    let captureDateSource: PhotoCaptureDateSource?
     let camera: String?
     let lens: String?
     let focalLengthMM: Double?
@@ -22,6 +23,7 @@ nonisolated struct PhotoMetadataSnapshot: Equatable, Sendable {
     init(
         photoID: UUID,
         capturedAt: Date,
+        captureDateSource: PhotoCaptureDateSource? = nil,
         camera: String? = nil,
         lens: String? = nil,
         focalLengthMM: Double? = nil,
@@ -32,6 +34,7 @@ nonisolated struct PhotoMetadataSnapshot: Equatable, Sendable {
     ) {
         self.photoID = photoID
         self.capturedAt = capturedAt
+        self.captureDateSource = captureDateSource
         self.camera = camera
         self.lens = lens
         self.focalLengthMM = focalLengthMM
@@ -45,6 +48,7 @@ nonisolated struct PhotoMetadataSnapshot: Equatable, Sendable {
         self.init(
             photoID: metadata.photoID,
             capturedAt: metadata.capturedAt,
+            captureDateSource: metadata.captureDateSource,
             camera: metadata.camera,
             lens: metadata.lens,
             focalLengthMM: metadata.focalLengthMM,

@@ -55,11 +55,10 @@ struct TagOverviewView: View {
                         subtitle: searchText.isEmpty
                             ? Copy.tagOverviewEmptyMessage
                             : Copy.tagOverviewNoResultsMessage,
-                        style: .neutral,
+
                         primaryAction: searchText.isEmpty
                             ? .init(label: Copy.newTag, systemImage: "plus", onTap: onCreateTag)
-                            : nil,
-                        useNativeStyle: true
+                            : nil
                     )
                     .frame(
                         maxWidth: .infinity,

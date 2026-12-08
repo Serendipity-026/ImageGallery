@@ -89,6 +89,63 @@ struct PhotoMetadataTruthSourceTests {
         #expect(fetched.allSatisfy { $0.capturedAt == editedDate })
     }
 
+    @Test func unchangedDatePreservesProvenanceAndDoesNotCreateUndo() throws {
+        let (model, container, photos, metadata) = try makeModel(photoCount: 1)
+        let originalUpdateTime = metadata[0].updatedAt
+
+        #expect(model.grid.updateCaptureDate(for: photos, to: metadata[0].capturedAt))
+        #expect(metadata[0].captureDateSource == .exifOriginal)
+        #expect(metadata[0].updatedAt == originalUpdateTime)
+        #expect(!model.undoManager.canUndo)
+        withExtendedLifetime(container) {}
+    }
+
+    @Test func batchDateEditLeavesMatchingMaterialProvenanceUnchanged() throws {
+        let (model, container, photos, metadata) = try makeModel()
+        let firstDate = metadata[0].capturedAt
+        let secondDate = metadata[1].capturedAt
+
+        #expect(model.grid.updateCaptureDate(for: photos, to: firstDate))
+        #expect(metadata[0].captureDateSource == .exifOriginal)
+        #expect(metadata[1].capturedAt == firstDate)
+        #expect(metadata[1].captureDateSource == .userEdited)
+        model.undoManager.undo()
+        #expect(metadata[0].capturedAt == firstDate)
+        #expect(metadata[0].captureDateSource == .exifOriginal)
+        #expect(metadata[1].capturedAt == secondDate)
+        #expect(metadata[1].captureDateSource == .exifOriginal)
+        model.undoManager.redo()
+        #expect(metadata[1].capturedAt == firstDate)
+        #expect(metadata[0].captureDateSource == .exifOriginal)
+        withExtendedLifetime(container) {}
+    }
+
+    @Test func unchangedFallbackDateDoesNotInsertMetadata() throws {
+        let (model, container, photos, metadata) = try makeModel(photoCount: 1)
+        container.mainContext.delete(metadata[0])
+        try container.mainContext.save()
+
+        #expect(model.grid.updateCaptureDate(for: photos, to: photos[0].importedAt))
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<PhotoMetadata>()) == 0)
+        #expect(!container.mainContext.hasChanges)
+        #expect(!model.undoManager.canUndo)
+    }
+
+    @Test func changingFallbackDateCreatesMetadata() throws {
+        let (model, container, photos, metadata) = try makeModel(photoCount: 1)
+        container.mainContext.delete(metadata[0])
+        try container.mainContext.save()
+        let newDate = Date(timeIntervalSince1970: 12345)
+
+        #expect(model.grid.updateCaptureDate(for: photos, to: newDate))
+        let created = try #require(container.mainContext.fetch(FetchDescriptor<PhotoMetadata>()).first)
+        #expect(created.capturedAt == newDate)
+        #expect(created.captureDateSource == .userEdited)
+        model.undoManager.undo()
+        #expect(created.capturedAt == photos[0].importedAt)
+        #expect(created.captureDateSource == .legacyImportTime)
+    }
+
     @Test func dateGroupingUsesCapturedAtInsteadOfImportedAt() throws {
         let (_, container, photos, metadata) = try makeModel(photoCount: 1)
         let capturedDate = ISO8601DateFormatter().date(from: "2026-07-19T12:00:00Z")!

@@ -67,7 +67,6 @@ struct EmptyStateTests {
         #expect(view.subtitle == "← → 切换 · ⌘+点击 多选")
         #expect(view.primaryAction == nil)
         #expect(view.secondaryAction == nil)
-        #expect(view.style == .accent)  // 默认值
     }
 
     @Test func emptyStateWithPrimaryActionOnly() {
@@ -96,7 +95,6 @@ struct EmptyStateTests {
             icon: "exclamationmark.triangle",
             title: "出错了",
             subtitle: "请重试或返回",
-            style: .warning,
             secondaryAction: EmptyStateView.Action(
                 label: "重试",
                 systemImage: "arrow.clockwise"
@@ -105,7 +103,6 @@ struct EmptyStateTests {
         #expect(view.primaryAction == nil)
         #expect(view.secondaryAction != nil)
         #expect(view.secondaryAction?.label == "重试")
-        #expect(view.style == .warning)
         view.secondaryAction?.onTap()
         #expect(tapped == true)
     }
@@ -133,32 +130,6 @@ struct EmptyStateTests {
         #expect(primaryTapped == true)
         view.secondaryAction?.onTap()
         #expect(secondaryTapped == true)
-    }
-
-    // MARK: - Style 定制 (V6.61 取代 iconColor)
-
-    @Test func emptyStateWithCustomStyle() {
-        // 场景: 错误状态用 destructive，警示状态用 warning
-        let errorView = EmptyStateView(
-            icon: "exclamationmark.triangle",
-            title: "权限不足",
-            style: .destructive
-        )
-        #expect(errorView.style == .destructive)
-
-        let warningView = EmptyStateView(
-            icon: "trash",
-            title: "回收站是空的",
-            style: .warning
-        )
-        #expect(warningView.style == .warning)
-
-        let neutralView = EmptyStateView(
-            icon: "tray",
-            title: "未分类文件夹",
-            style: .neutral
-        )
-        #expect(neutralView.style == .neutral)
     }
 
     // MARK: - 6 个空状态场景文档（V4.9.0 覆盖）

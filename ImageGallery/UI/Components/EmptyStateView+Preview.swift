@@ -50,7 +50,7 @@ import SwiftUI
         icon: "trash",
         title: "回收站是空的",
         subtitle: "删除的图片会在 30 天后自动清除",
-        style: .neutral,
+
         primaryAction: EmptyStateView.Action(
             label: "查看全部",
             systemImage: IconNames.photoOnRectangleAngled
@@ -64,7 +64,7 @@ import SwiftUI
         icon: "exclamationmark.triangle",
         title: "无法访问存储",
         subtitle: "请检查磁盘权限或重新连接",
-        style: .destructive,
+
         primaryAction: EmptyStateView.Action(
             label: "重试",
             systemImage: IconNames.arrowClockwise

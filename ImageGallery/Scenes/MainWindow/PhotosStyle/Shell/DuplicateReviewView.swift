@@ -20,14 +20,7 @@ struct DuplicateReviewView: View {
                 EmptyStateView(
                     icon: "checkmark.circle",
                     title: Copy.duplicatesNone,
-                    subtitle: Copy.duplicateReviewEmptyDetail,
-                    style: .neutral,
-                    // Keep the no-duplicates state in the same native
-                    // ContentUnavailableView family as the Library, Albums,
-                    // Tags, and maintenance screens. A successful review
-                    // should feel quiet, not like a separate celebratory
-                    // card inside the window.
-                    useNativeStyle: true
+                    subtitle: Copy.duplicateReviewEmptyDetail
                 )
                 .accessibilityIdentifier("duplicateReviewEmpty")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -266,7 +259,7 @@ private struct DuplicateCandidateCard: View {
             ZStack {
                 Surface.textSecondary.opacity(0.08)
                 Image(systemName: LibraryMediaKind.candidate(for: photo.fileURL) == .video ? "film" : (LibraryMediaKind.candidate(for: photo.fileURL) == .audio ? "waveform" : "photo"))
-                    .font(Typography.title2)
+                    .font(Typography.largeTitle)
                     .foregroundStyle(.tertiary)
             }
             .frame(width: 176, height: 112)

@@ -87,6 +87,13 @@ extension ContentViewModel {
             project.updateFilter(filter)
             do {
                 try save(modelContext)
+                // A newly created smart project can retain the same criteria
+                // as temporary filters. Remove only the matching orphaned IDs
+                // after the saved project has been updated successfully.
+                var temporaryFilter = filterState
+                temporaryFilter.folders.subtract(before.folders.subtracting(filter.folders))
+                temporaryFilter.tags.subtract(before.tags.subtracting(filter.tags))
+                setFilterState(temporaryFilter)
                 grid.invalidatePhotoData()
                 return true
             } catch {

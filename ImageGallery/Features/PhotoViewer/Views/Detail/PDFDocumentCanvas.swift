@@ -75,7 +75,7 @@ struct PDFDocumentCanvas: View {
     }
 }
 
-private struct PDFDocumentView: NSViewRepresentable {
+struct PDFDocumentView: NSViewRepresentable {
     let url: URL
     let onPositionChange: (PDFPagePosition) -> Void
 
@@ -114,6 +114,7 @@ private struct PDFDocumentView: NSViewRepresentable {
 
         private weak var pdfView: PDFView?
         private var loadedURL: URL?
+        private var loadGeneration = 0
 
         init(onPositionChange: @escaping (PDFPagePosition) -> Void) {
             self.onPositionChange = onPositionChange
@@ -132,6 +133,7 @@ private struct PDFDocumentView: NSViewRepresentable {
         func load(_ url: URL, in view: PDFView) {
             guard loadedURL != url else { return }
             loadedURL = url
+            loadGeneration &+= 1
             view.document = PDFDocument(url: url)
             // Reporting synchronously here would mutate SwiftUI state during a
             // view update; let the update finish first.
@@ -141,6 +143,8 @@ private struct PDFDocumentView: NSViewRepresentable {
         func detach() {
             NotificationCenter.default.removeObserver(self)
             pdfView = nil
+            loadedURL = nil
+            loadGeneration &+= 1
         }
 
         @objc private func pageDidChange(_ notification: Notification) {
@@ -148,14 +152,22 @@ private struct PDFDocumentView: NSViewRepresentable {
         }
 
         private func reportPosition() {
-            guard let pdfView, let document = pdfView.document else {
-                onPositionChange(PDFPagePosition(pageIndex: 0, pageCount: 0))
-                return
+            guard let pdfView, let reportedURL = loadedURL else { return }
+            let reportedGeneration = loadGeneration
+            let position: PDFPagePosition
+            if let document = pdfView.document {
+                let index = pdfView.currentPage.map { document.index(for: $0) } ?? 0
+                position = PDFPagePosition(pageIndex: index, pageCount: document.pageCount)
+            } else {
+                position = PDFPagePosition(pageIndex: 0, pageCount: 0)
             }
-            let index = pdfView.currentPage.map { document.index(for: $0) } ?? 0
-            let position = PDFPagePosition(pageIndex: index, pageCount: document.pageCount)
-            Task { @MainActor [onPositionChange] in
-                onPositionChange(position)
+            // A queued report must not outlive its reader or update a newer
+            // document after SwiftUI has reused the coordinator.
+            Task { @MainActor [weak self, weak pdfView] in
+                guard let self, let pdfView,
+                      self.pdfView === pdfView, self.loadedURL == reportedURL,
+                      self.loadGeneration == reportedGeneration else { return }
+                self.onPositionChange(position)
             }
         }
     }

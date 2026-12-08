@@ -11,7 +11,7 @@ extension Copy {
     // MARK: - 标签概览
 
     static let tagOverviewEmptyTitle = String(localized: "tagOverviewEmptyTitle", defaultValue: "还没有标签")
-    static let tagOverviewEmptyMessage = String(localized: "tagOverviewEmptyMessage", defaultValue: "创建标签后，可用它快速筛选和整理照片。")
+    static let tagOverviewEmptyMessage = String(localized: "tagOverviewEmptyMessage", defaultValue: "创建标签后，可用它快速筛选和整理素材。")
     static let tagOverviewNoResults = String(localized: "tagOverviewNoResults", defaultValue: "没有匹配的标签")
     static let tagOverviewNoResultsMessage = String(localized: "tagOverviewNoResultsMessage", defaultValue: "换一个关键词试试。")
     static let tagOverviewFrequent = String(localized: "tagOverviewFrequent", defaultValue: "常用标签")

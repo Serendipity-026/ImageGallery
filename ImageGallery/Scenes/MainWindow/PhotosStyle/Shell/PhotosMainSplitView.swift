@@ -73,7 +73,8 @@ struct PhotosMainSplitView: View {
                 onPhotoDoubleTap: onPhotoDoubleTap
             )
             .frame(
-                minWidth: LayoutMetrics.mainContentMinWidth,
+                minWidth: mode.contentMode == .library
+                    ? LayoutMetrics.mainContentMinWidthWithInspector : LayoutMetrics.mainContentMinWidth,
                 maxWidth: .infinity,
                 minHeight: LayoutMetrics.mainContentMinHeight,
                 maxHeight: .infinity

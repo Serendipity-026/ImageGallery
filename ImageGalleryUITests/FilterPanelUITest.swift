@@ -6,6 +6,35 @@ import XCTest
 final class FilterPanelUITest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
 
+    func test_filterResizeControlAndFilterRemainAvailableAfterReopening() {
+        let photo = firstPhotoCell()
+        XCTAssertTrue(photo.waitForExistence(timeout: 10))
+        let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
+        if sidebar.exists {
+            app.buttons["mainSidebarToggleButton"].click()
+            XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
+        }
+        let filterButton = app.buttons["libraryToolbarFilter"]
+        XCTAssertTrue(filterButton.waitForExistence(timeout: 5))
+        filterButton.click()
+
+        let panel = app.descendants(matching: .any)["libraryFilterInspector"]
+        let handle = app.descendants(matching: .any)["filterInspectorResizeHandle"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        XCTAssertTrue(handle.waitForExistence(timeout: 5))
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.scrollViews["nativePhotoGrid"].frame.intersects(photo.frame))
+
+        panel.buttons["filterMediaKind-image"].click()
+        XCTAssertTrue(panel.buttons["activeFiltersClearAll"].waitForExistence(timeout: 3))
+        panel.buttons["libraryFilterClose"].click()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
+        filterButton.click()
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        XCTAssertTrue(handle.waitForExistence(timeout: 3))
+        XCTAssertTrue(panel.buttons["activeFiltersClearAll"].exists, "Reopening must preserve the filter")
+    }
+
     func test_filterPanelFiltersThenClosesWithEscapeAndCloseButton() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
 

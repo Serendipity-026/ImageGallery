@@ -105,7 +105,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     range: Double(ZoomController.minScale)...Double(ZoomController.maxScale),
                     step: 0.05,
                     width: ToolbarIconStyle.zoomSliderWidth,
-                    accessibilityLabel: "缩放比例",
+                    accessibilityLabel: Copy.zoomPopoverTitle,
                     accessibilityValue: "\(Int((zoomScale * 100).rounded()))%",
                     accessibilityIdentifier: "viewerToolbarZoomSlider",
                     help: Copy.toolbarZoomHelp,

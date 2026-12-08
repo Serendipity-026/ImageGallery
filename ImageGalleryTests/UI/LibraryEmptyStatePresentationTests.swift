@@ -9,6 +9,40 @@ import Testing
 
 @MainActor
 struct LibraryEmptyStatePresentationTests {
+    @Test func emptyRecycleBinExplainsRetentionWithoutAnAction() {
+        let result = LibraryEmptyStateResolver.resolve(
+            isRecycleBin: true, searchText: " \n", hasActiveFilters: false,
+            sidebarSelection: .recentlyDeleted, trashRetentionDays: 14
+        )
+
+        #expect(result.title == Copy.emptyRecycleBin)
+        #expect(result.subtitle == Copy.hintTrashAutoPurge(days: 14))
+        #expect(result.action == nil)
+        #expect(result.secondaryAction == nil)
+    }
+
+    @Test func emptyNamedTagOffersAPathBackToAllItems() {
+        let result = LibraryEmptyStateResolver.resolve(
+            isRecycleBin: false, searchText: "", hasActiveFilters: false,
+            sidebarSelection: .tag(UUID()), tagName: "素材", trashRetentionDays: 30
+        )
+
+        #expect(result.title == Copy.emptyTagInName("素材"))
+        #expect(result.action == .showAll)
+        #expect(result.secondaryAction == nil)
+    }
+
+    @Test func recycleBinSearchDoesNotClaimTheBinIsEmpty() {
+        let result = LibraryEmptyStateResolver.resolve(
+            isRecycleBin: true, searchText: "example", hasActiveFilters: true,
+            sidebarSelection: .recentlyDeleted, trashRetentionDays: 30
+        )
+        #expect(result.title == Copy.emptyNoMatchSearch)
+        #expect(result.subtitle == Copy.hintSearchAndFilterAdjust)
+        #expect(result.action == .clearSearch)
+        #expect(result.secondaryAction == .clearFilters)
+    }
+
     @Test func emptyLibraryOffersImport() {
         let result = LibraryEmptyStateResolver.resolve(
             isRecycleBin: false,
@@ -33,6 +67,7 @@ struct LibraryEmptyStatePresentationTests {
         )
 
         #expect(result.title == Copy.emptyNoMatchSearch)
+        #expect(result.subtitle == Copy.hintSearchOther)
         #expect(result.action == LibraryEmptyStateAction.clearSearch)
     }
 

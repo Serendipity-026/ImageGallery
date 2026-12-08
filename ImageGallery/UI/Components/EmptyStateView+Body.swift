@@ -39,59 +39,6 @@ extension EmptyStateView {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Custom Photos-style empty-state layout.
-    var customBody: some View {
-        VStack(spacing: Spacing.xxl) {
-            backdropIcon
-
-            VStack(spacing: Spacing.xs) {
-                Text(title)
-                    .font(Font.title)
-                    .foregroundStyle(Surface.textPrimary)
-                    .multilineTextAlignment(.center)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(Typography.body)
-                        .foregroundStyle(Surface.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: 400)
-
-            if primaryAction != nil || secondaryAction != nil {
-                // Native and custom empty states deliberately share the same
-                // adaptive action treatment, so switching presentation never
-                // changes the primary/secondary button hierarchy.
-                actionButtons
-            }
-        }
-        .padding(Spacing.xxl)
-        .opacity(appeared ? 1 : 0)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear {
-            withAnimation(Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion)) {
-                appeared = true
-            }
-        }
-    }
-
-    // MARK: - Visual Subviews
-
-    /// Circular backdrop and centered symbol used by the custom layout.
-    private var backdropIcon: some View {
-        ZStack {
-            Circle()
-                .fill(backdropFill)
-                .frame(width: 100, height: 100)
-            Image(systemName: icon)
-                .font(Typography.heroBackdropIcon)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(iconTint)
-        }
-        .accessibilityHidden(true)
-    }
-
     @ViewBuilder
     private func actionLabel(_ action: Action) -> some View {
         if let systemImage = action.systemImage {
@@ -147,12 +94,7 @@ extension EmptyStateView {
                 actionLabel(primaryAction)
             }
             .buttonStyle(.borderedProminent)
-            // ContentUnavailableView already supplies a generous visual
-            // focal point. A regular native control keeps an empty Library,
-            // Album, or Tag page calm instead of adding a second oversized
-            // emphasis layer. The custom empty-state treatment retains its
-            // large CTA for flows that intentionally need stronger guidance.
-            .controlSize(useNativeStyle ? .regular : .large)
+            .controlSize(.regular)
             .modifier(EmptyStateViewPrimaryActionShortcut(shortcut: primaryActionShortcut))
         }
     }

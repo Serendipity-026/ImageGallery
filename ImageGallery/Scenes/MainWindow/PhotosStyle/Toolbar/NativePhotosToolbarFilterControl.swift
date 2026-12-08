@@ -12,18 +12,25 @@ struct NativePhotosToolbarFilterControl: View {
         Button {
             showingFilter.toggle()
         } label: {
-            Label(Copy.filter, systemImage: filterState.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            Image(systemName: filterState.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 .photosToolbarSymbol()
+                .overlay(alignment: .topTrailing) {
+                    if filterState.isActive {
+                        Text("\(filterState.activeCount)")
+                            .font(Typography.toolbarFilterBadge)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 3)
+                            .frame(minWidth: 14, minHeight: 14)
+                            .background(Capsule().fill(Color.accentColor))
+                            .offset(x: 6, y: -6)
+                            .accessibilityHidden(true)
+                    }
+                }
         }
         .photosToolbarButtonControl(isActive: filterState.isActive)
-        .badge(
-            filterState.isActive
-                ? Text("\(filterState.activeCount)").font(Typography.caption2.monospacedDigit())
-                : nil
-        )
         .help(filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.filter)
         .accessibilityIdentifier("libraryToolbarFilter")
-        .accessibilityLabel(Copy.a11yToolbarFilter)
+        .accessibilityLabel(Text(Copy.a11yToolbarFilter))
         .accessibilityValue(
             filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.a11yToolbarNoActiveFilters
         )

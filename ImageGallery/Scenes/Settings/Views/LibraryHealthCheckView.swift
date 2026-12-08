@@ -33,9 +33,7 @@ struct LibraryHealthCheckView: View {
                     EmptyStateView(
                         icon: "stethoscope",
                         title: Copy.libraryHealthTitle,
-                        subtitle: Copy.libraryHealthReadOnlyNote,
-                        style: .neutral,
-                        useNativeStyle: true
+                        subtitle: Copy.libraryHealthReadOnlyNote
                     )
                 }
             }
@@ -88,7 +86,7 @@ struct LibraryHealthCheckView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(Copy.libraryHealthTitle)
-                .font(Typography.title)
+                .font(Typography.panelHeading)
             Text(Copy.libraryHealthSubtitle)
                 .foregroundStyle(Surface.textSecondary)
         }
@@ -112,9 +110,7 @@ struct LibraryHealthCheckView: View {
                 EmptyStateView(
                     icon: "checkmark.circle",
                     title: Copy.libraryHealthHealthy,
-                    subtitle: Copy.libraryHealthHealthyDetail,
-                    style: .neutral,
-                    useNativeStyle: true
+                    subtitle: Copy.libraryHealthHealthyDetail
                 )
                 .accessibilityIdentifier("libraryHealthHealthy")
             } else {

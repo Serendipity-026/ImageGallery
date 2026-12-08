@@ -1,6 +1,56 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "inspectorPDFPages" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Pages" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "页数" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "頁數" } }
+    } },
+    "inspectorPDFPageCount" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld pages" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%lld 页" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "%lld 頁" } }
+    } },
+    "inspectorBatchApplyHint" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Changes apply to all selected items." } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "修改将应用到所有已选素材。" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "修改將套用到所有已選素材。" } }
+    } },
+    "inspectorSelectedMaterials" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld items selected" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已选 %lld 项素材" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已選 %lld 項素材" } }
+    } },
+    "inspectorBatchDateMixedSources" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Date sources differ; changes apply to all selected items." } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日期来源不同；修改将应用到所有已选素材。" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "日期來源不同；修改將套用到所有已選素材。" } }
+    } },
+    "inspectorMaterialDate" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Date" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "素材日期" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "素材日期" } }
+    } },
+    "inspectorDateSourceExif" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Source: capture metadata" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "来源：拍摄元数据" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "來源：拍攝中繼資料" } }
+    } },
+    "inspectorDateSourceFile" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Source: file creation date" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "来源：文件创建时间" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "來源：檔案建立時間" } }
+    } },
+    "inspectorDateSourceImport" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Source: import date" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "来源：导入时间" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "來源：匯入時間" } }
+    } },
+    "inspectorDateSourceEdited" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Source: manually set" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "来源：手动设置" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "來源：手動設定" } }
+    } },
     "viewerPDFPagePosition" : { "localizations" : {
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Page %lld / %lld" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "第 %lld 页 / 共 %lld 页" } },
@@ -349,19 +399,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create Smart Folder"
+            "value" : "Create Smart Project"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "创建智能文件夹"
+            "value" : "创建智能项目"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "建立智慧型檔案夾"
+            "value" : "建立智慧型專案"
           }
         }
       }
@@ -468,8 +518,8 @@
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "显示 %lld 项"
+            "state" : "translated",
+            "value" : "显示 %lld 项素材"
           }
         },
         "zh-Hant" : {
@@ -665,19 +715,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photo list"
+            "value" : "Media list"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "照片列表"
+            "value" : "素材列表"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "照片列表"
+            "value" : "素材列表"
           }
         }
       }
@@ -1963,7 +2013,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld filters"
+            "value" : "Active filters: %lld"
           }
         },
         "zh-Hans" : {
@@ -1975,7 +2025,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 项筛選"
+            "value" : "%lld 項篩選"
           }
         }
       }
@@ -1986,19 +2036,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear All"
+            "value" : "Clear Filters"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全部清除"
+            "value" : "清除筛选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全部清除"
+            "value" : "清除篩選"
           }
         }
       }
@@ -3031,19 +3081,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The capture time differs. Choosing a new time applies it to all selected photos."
+            "value" : "Dates differ; the field shows the first item’s date. Changes apply to all selected items."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当前为混合拍摄时间；选择新时间会应用到全部照片。"
+            "value" : "日期不同，输入框显示首项日期；修改将应用到所有已选素材。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目前為混合拍攝時間；選擇新時間會套用到全部照片。"
+            "value" : "日期不同，輸入框顯示首項日期；修改將套用到所有已選素材。"
           }
         }
       }
@@ -3192,19 +3242,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Changes apply to all selected photos and can be undone from the Edit menu."
+            "value" : "Changes apply to all selected items and can be undone from the Edit menu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修改会应用到全部照片，可从“编辑”菜单撤销。"
+            "value" : "修改会应用到所有已选素材，可从“编辑”菜单撤销。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修改會套用到全部照片，可從「編輯」選單復原。"
+            "value" : "修改會套用到所有已選素材，可從「編輯」選單復原。"
           }
         }
       }
@@ -5575,19 +5625,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No items match the filters"
+            "value" : "No materials match the filters"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当前筛选下没有匹配的项目"
+            "value" : "没有符合条件的素材"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有符合篩選條件的項目"
+            "value" : "沒有符合條件的素材"
           }
         }
       }
@@ -5765,19 +5815,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Photos in Recently Deleted"
+            "value" : "Recently Deleted is Empty"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近删除中没有照片"
+            "value" : "最近删除为空"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近刪除中沒有照片"
+            "value" : "最近刪除為空"
           }
         }
       }
@@ -5909,19 +5959,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No photos with this tag"
+            "value" : "No items with this tag"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没有带此标签的照片"
+            "value" : "还没有带此标签的素材"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有帶此標籤的圖片"
+            "value" : "還沒有帶此標籤的素材"
           }
         }
       }
@@ -5933,19 +5983,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没有带「#%@」标签的照片"
+            "value" : "No items tagged #%@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没有带「#%@」标签的照片"
+            "value" : "还没有带「#%@」标签的素材"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還沒有帶「#%@」標籤的照片"
+            "value" : "還沒有帶「#%@」標籤的素材"
           }
         }
       }
@@ -6280,6 +6330,13 @@
         }
       }
     },
+    "filterResizeLabel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Adjust filter panel width" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "调整筛选面板宽度" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "調整篩選面板寬度" } }
+      }
+    },
     "filterCloseLabel" : {
       "comment" : "FilterPanelView title-bar close button",
       "extractionState" : "manual",
@@ -6377,7 +6434,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show %lld stars and above"
+            "value" : "Show ratings of %lld or higher"
           }
         },
         "zh-Hans" : {
@@ -6875,19 +6932,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try reducing filters or adjusting the sidebar"
+            "value" : "Adjust or clear filters to see materials in the current scope."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "调整侧边栏筛选，或回到「全部」查看所有照片"
+            "value" : "调整或清除筛选条件，查看当前范围内的素材。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尝試减少筛選条件或调整側邊欄"
+            "value" : "調整或清除篩選條件，查看目前範圍內的素材。"
           }
         }
       }
@@ -7036,6 +7093,14 @@
         }
       }
     },
+    "hintSearchAndFilterAdjust" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Try other keywords or adjust the filters." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "试试其他关键词，或调整筛选条件。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "試試其他關鍵字，或調整篩選條件。" } }
+      }
+    },
     "hintSearchOther" : {
       "comment" : "V6.12.17: V Copy.hintSearchOther → 试试其他关键词",
       "extractionState" : "manual",
@@ -7073,37 +7138,37 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拖入图片、视频或音频，或点击导入媒体开始添加"
+            "value" : "拖入图片、视频、音频或文档，或点击导入媒体开始添加"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拖入圖片、影片或音訊，或按一下「匯入媒體」開始加入"
+            "value" : "拖入圖片、影片、音訊或文件，或按一下「匯入媒體」開始加入"
           }
         }
       }
     },
     "hintTrashAutoPurge" : {
-      "comment" : "V6.37.8: Copy.hintTrashAutoPurge → 删除的图片会出现在这里，%lld 天后自动永久清除",
+      "comment" : "Deleted assets appear here until the retention period expires.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photos deleted here are permanently removed after %lld days."
+            "value" : "Deleted assets appear here and are permanently removed after %lld days."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除的图片会出现在这里，%lld 天后自动永久清除"
+            "value" : "删除的素材会出现在这里，%lld 天后自动永久清除"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除的圖片會出現在這裡，%lld 天後自動永久清除"
+            "value" : "刪除的素材會出現在這裡，%lld 天後自動永久清除"
           }
         }
       }
@@ -8451,19 +8516,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notes save automatically and can be used to find this photo in search"
+            "value" : "Notes save automatically and can be used to find this item in search"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备注会自动保存，也可以在搜索中找到这张照片"
+            "value" : "备注会自动保存，也可以通过搜索找到这项素材"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "備註會自動儲存，也可以在搜尋中找到這張照片"
+            "value" : "備註會自動儲存，也可以透過搜尋找到這項素材"
           }
         }
       }
@@ -8496,19 +8561,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Projects and Tags"
+            "value" : "Organize"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "相册标签"
+            "state" : "translated",
+            "value" : "整理"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "项目標籤"
+            "value" : "整理"
           }
         }
       }
@@ -18112,7 +18177,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "智能文件夹名"
+            "value" : "智能项目名称"
           }
         },
         "zh-Hant" : {
@@ -18182,7 +18247,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "新建智能文件夹"
+            "value" : "新建智能项目"
           }
         },
         "zh-Hant" : {
@@ -19186,18 +19251,18 @@
 "en" : {
   "stringUnit" : {
     "state" : "translated",
-    "value" : "Create tags to quickly filter and organize photos."
+    "value" : "Create tags to quickly filter and organize materials."
   }
 },
 "zh-Hant" : {
   "stringUnit" : {
     "state" : "translated",
-    "value" : "建立標籤後，可用它快速篩選和整理照片。"
+    "value" : "建立標籤後，可用它快速篩選和整理素材。"
   }
 },        "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "创建标签后，可用它快速筛选和整理照片。"
+            "value" : "创建标签后，可用它快速筛选和整理素材。"
           }
         }
       }
@@ -23963,6 +24028,36 @@
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Tags" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标签" } },
       "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "標籤" } }
+    } },
+    "filterActiveConditions" : { "extractionState" : "manual", "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Active conditions: %lld" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已选 %lld 项条件" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "已選 %lld 項條件" } }
+    } },
+    "filterMultipleTypesHint" : { "extractionState" : "manual", "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Matches any selected type; other filters also apply." } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "匹配任一已选类型；其他筛选条件同时生效。" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "符合任一所選類型；其他篩選條件同時生效。" } }
+    } },
+    "filterMoreConditionsCount" : { "extractionState" : "manual", "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Active conditions: %lld" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%lld 项已选条件" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "%lld 項已選條件" } }
+    } },
+    "filterRemoveConditionHint" : { "extractionState" : "manual", "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "View or remove individual filter conditions" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看或移除单个筛选条件" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "查看或移除個別篩選條件" } }
+    } },
+    "filterUnavailableProject" : { "extractionState" : "manual", "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Unavailable project" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不可用的项目" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法使用的專案" } }
+    } },
+    "filterUnavailableTag" : { "extractionState" : "manual", "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Unavailable tag" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不可用的标签" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法使用的標籤" } }
     } },
     "smartFolderUpdate" : { "comment" : "Advanced filters baseline", "extractionState" : "manual", "localizations" : {
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Update Conditions" } },

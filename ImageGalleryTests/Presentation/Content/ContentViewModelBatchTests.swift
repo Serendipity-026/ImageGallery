@@ -780,6 +780,41 @@ struct ContentViewModelBatchTests {
         #expect(shared.colorLabel == .shared("red"))
     }
 
+    @Test func batchInfoSummaryReportsDifferentDateSourcesEvenWhenDatesMatch() {
+        let first = Photo(filename: "1.jpg", fileURL: URL(fileURLWithPath: "/tmp/date-source-1.jpg"), fileSize: 100, width: 10, height: 10)
+        let second = Photo(filename: "2.pdf", fileURL: URL(fileURLWithPath: "/tmp/date-source-2.pdf"), fileSize: 100, width: 0, height: 0)
+        let date = Date(timeIntervalSince1970: 1_000)
+        let summary = BatchPhotoInfoSummary(
+            photos: [first, second],
+            metadataByPhotoID: [
+                first.id: PhotoMetadataSnapshot(photoID: first.id, capturedAt: date, captureDateSource: .exifOriginal),
+                second.id: PhotoMetadataSnapshot(photoID: second.id, capturedAt: date, captureDateSource: .fileCreation)
+            ],
+            albumIDsByPhotoID: [:]
+        )
+        #expect(summary.captureDate == date)
+        #expect(summary.captureDateHint == String(localized: "inspectorBatchDateMixedSources", defaultValue: "日期来源不同；修改将应用到所有已选素材。"))
+    }
+
+    @Test func batchInfoDimensionsRespectMaterialTypes() {
+        let image = Photo(filename: "image.jpg", fileURL: URL(fileURLWithPath: "/tmp/image.jpg"), fileSize: 1, width: 100, height: 100)
+        let video = Photo(filename: "clip.mp4", fileURL: URL(fileURLWithPath: "/tmp/clip.mp4"), fileSize: 1, width: 100, height: 100)
+        // A document may have preview dimensions; these are not document dimensions.
+        let document = Photo(filename: "file.pdf", fileURL: URL(fileURLWithPath: "/tmp/file.pdf"), fileSize: 1, width: 100, height: 100)
+        let audio = Photo(filename: "sound.mp3", fileURL: URL(fileURLWithPath: "/tmp/sound.mp3"), fileSize: 1, width: 100, height: 100)
+
+        let visual = BatchPhotoInfoSummary(photos: [image, video], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
+        #expect(visual.showsDimensions)
+        #expect(visual.dimensionsText == Copy.imageDimensions(width: 100, height: 100))
+
+        let nonVisual = BatchPhotoInfoSummary(photos: [document, audio], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
+        #expect(!nonVisual.showsDimensions)
+
+        let mixed = BatchPhotoInfoSummary(photos: [image, document], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
+        #expect(mixed.showsDimensions)
+        #expect(mixed.dimensionsText == Copy.batchInfoMixedValue)
+    }
+
     @Test func batchSetTagMembership_updatesAllPhotosAndCanUndo() throws {
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,

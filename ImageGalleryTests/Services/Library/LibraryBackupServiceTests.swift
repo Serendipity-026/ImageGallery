@@ -265,6 +265,14 @@ struct LibraryBackupServiceTests {
         )
 
         try LibraryRestoreCoordinator.scheduleRestore(packageURL: backup, libraryRoot: currentRoot)
+        let blockedReport = try #require(LibraryRestoreCoordinator.consumePendingRestore(
+            libraryRoot: currentRoot,
+            defaults: restoredDefaults,
+            removeRequest: { _ in throw CocoaError(.fileWriteNoPermission) }
+        ))
+        #expect(!blockedReport.restored)
+        #expect(FileManager.default.fileExists(atPath: LibraryRestoreCoordinator.requestURL(for: currentRoot).path))
+        #expect(restoredDefaults.object(forKey: UserDefaultsKeys.thumbnailSize) == nil)
         let report = try #require(LibraryRestoreCoordinator.consumePendingRestore(
             libraryRoot: currentRoot,
             defaults: restoredDefaults

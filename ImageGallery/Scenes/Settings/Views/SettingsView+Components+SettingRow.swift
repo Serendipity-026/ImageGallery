@@ -171,6 +171,7 @@ struct SettingsRow<Trailing: View>: View {
     /// as separate floating labels.
     let showsDivider: Bool
     @ViewBuilder let trailing: () -> Trailing
+    @ScaledMetric(relativeTo: .body) private var minimumLabelWidth: CGFloat = 150
 
     init(
         title: String,
@@ -185,21 +186,17 @@ struct SettingsRow<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: rowAlignment, spacing: Spacing.xl) {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title)
-                    .font(Typography.settingsRowTitle)
-                    .foregroundStyle(Surface.textPrimary)
-                if let description {
-                    Text(description)
-                        .font(Typography.settingsRowDescription)
-                        .foregroundStyle(Surface.textSecondary)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: rowAlignment, spacing: Spacing.xl) {
+                labelContent
+                    .frame(minWidth: minimumLabelWidth, maxWidth: .infinity, alignment: .leading)
+                trailing()
+            }
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                labelContent
+                trailing()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            trailing()
         }
         .frame(maxWidth: .infinity, minHeight: SettingsLayoutMetrics.rowMinimumHeight, alignment: .leading)
         .overlay(alignment: .bottom) {
@@ -209,6 +206,22 @@ struct SettingsRow<Trailing: View>: View {
                     .frame(height: 1)
                     .offset(y: SettingsLayoutMetrics.rowSpacing / 2)
                     .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var labelContent: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(title)
+                .font(Typography.settingsRowTitle)
+                .foregroundStyle(Surface.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let description {
+                Text(description)
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(Surface.textSecondary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

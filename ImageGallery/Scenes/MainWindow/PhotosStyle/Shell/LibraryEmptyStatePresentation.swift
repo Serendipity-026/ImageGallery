@@ -36,20 +36,11 @@ enum LibraryEmptyStateResolver {
         smartFolderName: String? = nil,
         trashRetentionDays: Int
     ) -> LibraryEmptyStatePresentation {
-        if isRecycleBin {
-            return .init(
-                icon: IconNames.trash,
-                title: Copy.emptyRecycleBin,
-                subtitle: Copy.hintTrashAutoPurge(days: trashRetentionDays),
-                action: nil
-            )
-        }
-
         if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return .init(
                 icon: "magnifyingglass",
                 title: Copy.emptyNoMatchSearch,
-                subtitle: Copy.hintSearchOther,
+                subtitle: hasActiveFilters ? Copy.hintSearchAndFilterAdjust : Copy.hintSearchOther,
                 action: .clearSearch,
                 secondaryAction: hasActiveFilters ? .clearFilters : nil
             )
@@ -61,6 +52,15 @@ enum LibraryEmptyStateResolver {
                 title: Copy.emptyNoMatchFilter,
                 subtitle: Copy.hintFilterAdjust,
                 action: .clearFilters
+            )
+        }
+
+        if isRecycleBin {
+            return .init(
+                icon: IconNames.trash,
+                title: Copy.emptyRecycleBin,
+                subtitle: Copy.hintTrashAutoPurge(days: trashRetentionDays),
+                action: nil
             )
         }
 

@@ -31,7 +31,7 @@ extension PhotoInfoInspectorView {
     ) -> some View {
         VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
             Text(title)
-                .font(PhotoInfoInspectorTypography.sectionTitle)
+                .font(Typography.panelGroupTitle)
                 .foregroundStyle(Surface.textSecondary)
             content()
         }
@@ -42,6 +42,7 @@ extension PhotoInfoInspectorView {
             HStack {
                 Link(destination: url) {
                     Text(url.host ?? url.absoluteString)
+                        .font(Typography.panelFieldValue)
                         .underline()
                         .foregroundStyle(InkPalette.link)
                         .lineLimit(1)
@@ -68,7 +69,7 @@ extension PhotoInfoInspectorView {
     ) -> some View {
         inspectorControlRow(label: label) {
             Text(value)
-                .font(PhotoInfoInspectorTypography.fieldValue)
+                .font(Typography.panelFieldValue)
                 .foregroundStyle(Surface.textPrimary)
                 .lineLimit(maximumLines)
                 .truncationMode(.middle)
@@ -92,7 +93,7 @@ extension PhotoInfoInspectorView {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(label)
-                .font(PhotoInfoInspectorTypography.fieldLabel)
+                .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             content()
@@ -116,17 +117,21 @@ extension PhotoInfoInspectorView {
                 }
             } label: {
                 Text(tagSummary(for: photo))
-                    .font(PhotoInfoInspectorTypography.fieldValue)
+                    .font(Typography.panelFieldValue)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .menuStyle(.borderlessButton)
+            .help(tagSummary(for: photo))
+            .accessibilityLabel(Copy.inspectorLabelTags)
+            .accessibilityValue(tagSummary(for: photo))
             .accessibilityIdentifier("photoInfoTags")
         }
     }
 
     func albumMenu(for photo: Photo) -> some View {
-        inspectorControlRow(label: Copy.addToAlbum) {
+        let paths = InspectorProjectPaths(folders: albums)
+        return inspectorControlRow(label: Copy.addToAlbum) {
             Menu {
                 if albums.isEmpty {
                     Text(Copy.batchInfoNoItems)
@@ -136,42 +141,29 @@ extension PhotoInfoInspectorView {
                         Button {
                             onSetAlbumMembership(photo, album, !contains)
                         } label: {
-                            Label(album.name, systemImage: contains ? "checkmark.circle.fill" : "circle")
+                            Label(paths.path(for: album), systemImage: contains ? "checkmark.circle.fill" : "circle")
                         }
                     }
                 }
             } label: {
                 Text(albumSummary)
-                    .font(PhotoInfoInspectorTypography.fieldValue)
+                    .font(Typography.panelFieldValue)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .menuStyle(.borderlessButton)
+            .help(albumSummary)
+            .accessibilityLabel(Copy.addToAlbum)
+            .accessibilityValue(albumSummary)
             .accessibilityIdentifier("photoInfoAlbums")
         }
     }
 
     func ratingMenu(for photo: Photo) -> some View {
         inspectorControlRow(label: Copy.inspectorLabelRating) {
-            Menu {
-                ForEach(0...5, id: \.self) { rating in
-                    Button {
-                        onSetRating(photo, rating)
-                    } label: {
-                        if photo.rating == rating {
-                            Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: "checkmark")
-                        } else {
-                            Text(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating))
-                        }
-                    }
-                }
-            } label: {
-                Text(photo.rating == 0 ? Copy.detailNoRating : Copy.ratingStars(photo.rating))
-                    .font(PhotoInfoInspectorTypography.fieldValue)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            InspectorRatingControl(rating: photo.rating, identifier: "photoInfoRating") { rating in
+                onSetRating(photo, rating)
             }
-            .menuStyle(.borderlessButton)
-            .accessibilityIdentifier("photoInfoRating")
         }
     }
 
@@ -181,6 +173,9 @@ extension PhotoInfoInspectorView {
     }
 
     var albumSummary: String {
+        let paths = InspectorProjectPaths(folders: albums)
+        let names = albums.filter { albumIDs.contains($0.id) }.map { paths.path(for: $0) }.sorted()
+        if !names.isEmpty { return names.joined(separator: ", ") }
         if !albumNames.isEmpty { return albumNames.joined(separator: ", ") }
         if let fallback = photo?.folder?.name { return fallback }
         return Copy.batchInfoNoneValue

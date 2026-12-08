@@ -25,7 +25,9 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
                 NativePhotosToolbarFilterControl(
                     filterState: $filterState, showingFilter: $showingFilter,
                     folders: folders, tags: tags, onCreateSmartFolder: onCreateSmartFolder
-                ).photosToolbarClusterControl()
+                )
+                .accessibilityElement(children: .contain)
+                .photosToolbarClusterControl()
                 NativePhotosToolbarSortMenu(sortOption: $sortOption)
                     .photosToolbarClusterControl()
             }
@@ -46,10 +48,10 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
                 range: Double(ThumbnailSizingPolicy.minimum)...Double(ThumbnailSizingPolicy.maximum),
                 step: 1,
                 width: ToolbarIconStyle.zoomSliderWidth,
-                accessibilityLabel: "缩略图大小",
+                accessibilityLabel: Copy.a11yToolbarThumbnailSize,
                 accessibilityValue: "\(Int(thumbnailSize.rounded())) pt",
                 accessibilityIdentifier: "libraryThumbnailZoomSlider",
-                help: "调整缩略图大小"
+                help: Copy.thumbnailDensityHelp
             ) { thumbnailSize = ThumbnailSizingPolicy.snapped($0) }
             .disabled(viewMode != .grid)
             Button(action: zoomIn) {

@@ -22,8 +22,9 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
     @State private var showsFocusRing = false
     @State private var suppressFocusRing = false
     @ScaledMetric(relativeTo: .body) private var labelSize: CGFloat = 12
+    @ScaledMetric(relativeTo: .body) private var scaleUnit: CGFloat = 1
 
-    private let controlHeight: CGFloat = 28
+    private var controlHeight: CGFloat { max(28, 28 * scaleUnit) }
     private let controlRadius: CGFloat = 7
     private let segmentRadius: CGFloat = 5
 
@@ -34,7 +35,7 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
             }
         }
         .padding(Spacing.xxs)
-        .frame(width: totalWidth, height: controlHeight)
+        .frame(width: totalWidth * max(1, scaleUnit), height: controlHeight)
         .background {
             RoundedRectangle(cornerRadius: controlRadius)
                 .fill(Surface.textPrimary.opacity(0.035))
@@ -109,6 +110,7 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(label(option))
         .focusable(false)
         .accessibilityLabel(label(option))
         .accessibilityAddTraits(isSelected ? .isSelected : [])

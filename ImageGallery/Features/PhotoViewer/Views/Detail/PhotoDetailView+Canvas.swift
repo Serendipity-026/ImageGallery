@@ -43,6 +43,10 @@ extension PhotoDetailView {
             let photoID = viewModel.currentPhoto?.id
             if documentURL.pathExtension.lowercased() == "pdf" {
                 PDFDocumentCanvas(url: documentURL, photoID: photoID) { newPosition in
+                    // A reader can finish publishing after navigation has moved
+                    // to another document. Ignore that stale update rather than
+                    // replacing the current document's page-count state.
+                    guard viewModel.currentPhoto?.fileURL == documentURL else { return }
                     pdfPagePosition = newPosition
                     pdfPagePositionURL = documentURL
                 }
@@ -279,32 +283,47 @@ extension PhotoDetailView {
     @ViewBuilder
     var photoViewerCanvas: some View {
         GeometryReader { proxy in
-            HStack(spacing: 0) {
-                imageStack
-                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-
-                if shouldUseInspectorDrawer(for: proxy.size.width) {
-                    trailingInspectorDrawer
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
-            }
-            .onAppear { updateAvailableViewerWidth(proxy.size.width) }
-            .onChange(of: proxy.size.width) { _, width in
-                updateAvailableViewerWidth(width)
-            }
+            ViewerInspectorLayout(
+                availableWidth: proxy.size.width,
+                inspectorWidth: shouldShowInspector
+                    ? PhotoInfoInspectorMetrics.idealWidth : 0,
+                canvas: { imageStack },
+                inspector: { trailingInspectorDrawer }
+            )
         }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: viewModel.isInspectorOpen
         )
-        // The route changes only after the responsive policy crosses its
-        // hysteresis band. Animate that one layout decision so a drawer
-        // entering or leaving gives the canvas a short, continuous re-fit
-        // instead of an abrupt width jump. `resolved` keeps the transition
-        // instantaneous when the user asks macOS to reduce motion.
-        .animation(
-            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
-            value: isInspectorDrawerPresented
-        )
+    }
+}
+
+/// Animate the actual width proposed to both children on every frame. This
+/// keeps GeometryReader-based image and document layouts in step with the
+/// inspector instead of animating only their final layout frames.
+private struct ViewerInspectorLayout<Canvas: View, Inspector: View>: View, Animatable {
+    let availableWidth: CGFloat
+    var inspectorWidth: CGFloat
+    @ViewBuilder var canvas: () -> Canvas
+    @ViewBuilder var inspector: () -> Inspector
+
+    var animatableData: CGFloat {
+        get { inspectorWidth }
+        set { inspectorWidth = newValue }
+    }
+
+    var body: some View {
+        let width = max(0, min(inspectorWidth, availableWidth))
+        HStack(spacing: 0) {
+            canvas()
+                .frame(width: max(0, availableWidth - width))
+                .frame(maxHeight: .infinity)
+            if width > 0 {
+                inspector()
+                    .frame(width: PhotoInfoInspectorMetrics.idealWidth)
+                    .frame(width: width, alignment: .trailing)
+                    .clipped()
+            }
+        }
     }
 }

@@ -24,19 +24,47 @@ struct FilterPanelView: View {
             titleBar
             if !scopeTitle.isEmpty || resultCount != nil {
                 HStack {
-                    if !scopeTitle.isEmpty { Text(String(localized: "searchScope", defaultValue: "范围：") + scopeTitle).lineLimit(1) }
+                    if !scopeTitle.isEmpty {
+                        Text(String(localized: "searchScope", defaultValue: "范围：") + scopeTitle)
+                            .lineLimit(1)
+                            .help(scopeTitle)
+                    }
                     Spacer(minLength: 4)
                     if isSearchUpdating {
                         Text(String(localized: "searchUpdating", defaultValue: "正在搜索…")).fixedSize()
                     } else if let resultCount { Text(String.localizedStringWithFormat(String(localized: "searchResultCount", defaultValue: "%lld 项素材"), resultCount)).fixedSize() }
                 }
-                .font(Typography.caption).foregroundStyle(Surface.textSecondary)
+                .font(Typography.panelSupporting).foregroundStyle(Surface.textSecondary)
+            }
+            if filterState.isActive {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Menu {
+                        ForEach(activeConditions, id: \.dimension) { condition in
+                            Button {
+                                filterState.remove(condition.dimension)
+                            } label: {
+                                Label(condition.title, systemImage: "xmark.circle")
+                            }
+                        }
+                    } label: {
+                        Label(String.localizedStringWithFormat(
+                            String(localized: "filterActiveConditions", defaultValue: "已选 %lld 项条件"),
+                            filterState.activeCount
+                        ), systemImage: "line.3.horizontal.decrease.circle")
+                        .font(Typography.panelSupporting)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .help(String(localized: "filterRemoveConditionHint", defaultValue: "查看或移除单个筛选条件"))
+                    .accessibilityIdentifier("filterActiveConditions")
+                }
             }
             Divider()
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
             if hasUnavailableSmartConditions {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(String(localized: "filterSmartProjectUnavailableCleanup", defaultValue: "智能项目引用了不可用的项目或标签。移除这些条件可能增加匹配素材。"))
-                        .font(Typography.caption).foregroundStyle(Surface.textSecondary)
+                        .font(Typography.panelSupporting).foregroundStyle(Surface.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("filterSmartProjectUnavailable")
                     if let onRemoveUnavailableSmartConditions {
@@ -46,16 +74,10 @@ struct FilterPanelView: View {
                     }
                 }
             }
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: Spacing.md) {
                     mediaSection
-                    Divider()
                     tagsSection
-                    Divider()
                     colorSection
-                    Divider()
                     ratingSection
-                    Divider()
                     moreFiltersSection
                 }
             }
@@ -82,9 +104,6 @@ struct FilterPanelView: View {
 
     private var activeFooter: some View {
         VStack(alignment: .trailing, spacing: Spacing.xs) {
-            Text(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
-                .font(Typography.caption).foregroundStyle(Surface.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
             Button {
                 onCreateSmartFolder()
             } label: {
@@ -92,7 +111,8 @@ struct FilterPanelView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .help(Copy.a11yCreateSmartFolder)
+            .help(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
+            .accessibilityHint(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
             .accessibilityIdentifier("activeFiltersCreateSmartFolder")
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -109,7 +129,7 @@ struct FilterPanelView: View {
                     filterState.removeAll()
                 } label: {
                     Text(Copy.activeFiltersClear)
-                        .font(Typography.supportingText.weight(.medium))
+                        .font(Typography.panelAction)
                         .foregroundStyle(Surface.textSecondary)
                         .padding(.horizontal, Spacing.xxs)
                         .frame(minHeight: 24)
@@ -159,6 +179,14 @@ struct FilterPanelView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            if filterState.mediaKinds.count > 1 {
+                Text(String(localized: "filterMultipleTypesHint", defaultValue: "匹配任一已选类型；其他筛选条件同时生效。"))
+                    .font(Typography.panelSupporting)
+                    .foregroundStyle(Surface.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("filterMultipleTypesHint")
+            }
+
             if shouldShowDocumentFormat {
                 menuField(
                     String(localized: "filterDocumentFormat", defaultValue: "文档格式"),
@@ -177,7 +205,7 @@ struct FilterPanelView: View {
                 }
                 if filterState.mediaKinds.count > 1 && !filterState.documentFormats.isEmpty {
                     Text(String(localized: "filterDocumentFormatMixedHint", defaultValue: "文档格式只限制文档，不影响其他已选类型。"))
-                        .font(Typography.caption).foregroundStyle(Surface.textSecondary)
+                        .font(Typography.panelSupporting).foregroundStyle(Surface.textSecondary)
                 }
             }
 
@@ -194,6 +222,12 @@ struct FilterPanelView: View {
                 }
             }
             .help(String(localized: "filterSizeWebHint", defaultValue: "网页素材显示本地链接文件的大小。"))
+            if filterState.sizeRange != nil && (filterState.mediaKinds.isEmpty || filterState.mediaKinds.contains(.webLink)) {
+                Text(String(localized: "filterSizeWebHint", defaultValue: "网页素材显示本地链接文件的大小。"))
+                    .font(Typography.panelSupporting)
+                    .foregroundStyle(Surface.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -205,7 +239,7 @@ struct FilterPanelView: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if tags.isEmpty {
                     Text(Copy.emptyNoTags)
-                        .font(Typography.caption)
+                        .font(Typography.panelSupporting)
                         .foregroundStyle(Surface.textSecondary)
                 } else {
                     FilterFlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xsPlus) {
@@ -213,7 +247,8 @@ struct FilterPanelView: View {
                             choiceChip(
                                 "#\(tag.name)",
                                 isSelected: filterState.tags.contains(tag.id),
-                                identifier: "filterTag-\(tag.id.uuidString)"
+                                identifier: "filterTag-\(tag.id.uuidString)",
+                                wrapsText: true
                             ) {
                                 if filterState.tags.contains(tag.id) { filterState.tags.remove(tag.id) }
                                 else { filterState.tags.insert(tag.id) }
@@ -255,16 +290,38 @@ struct FilterPanelView: View {
     }
 
     private var ratingSection: some View {
-        HStack(spacing: Spacing.sm) {
-            fieldLabel(String(localized: "searchRating", defaultValue: "评分"))
+        HStack(alignment: .top, spacing: Spacing.sm) {
+            fieldLabel(Copy.filterMinimumRating)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-            HStack(spacing: Spacing.xxs) {
-                ForEach(1..<6, id: \.self) { rating in
-                    starButton(rating)
+                .padding(.top, Spacing.xxs)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.xs) {
+                        ratingStars
+                        unratedButton
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        ratingStars
+                        unratedButton
+                    }
+                }
+                if filterState.minRating > 0 {
+                    Text(Copy.filterShowMinimumRating(filterState.minRating))
+                        .font(Typography.panelSupporting)
+                        .foregroundStyle(Surface.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: Spacing.xs)
-            unratedButton
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var ratingStars: some View {
+        HStack(spacing: Spacing.xxs) {
+            ForEach(1..<6, id: \.self) { rating in
+                starButton(rating)
+            }
         }
     }
 
@@ -274,8 +331,8 @@ struct FilterPanelView: View {
                 moreFiltersExpanded.toggle()
             } label: {
                 HStack(spacing: Spacing.xs) {
-                    Text(Copy.filterMoreOptions)
-                        .font(Typography.caption.weight(.medium))
+                    Text(moreFiltersCount > 0 ? "\(Copy.filterMoreOptions) · \(moreFiltersCount)" : Copy.filterMoreOptions)
+                        .font(Typography.panelFieldLabel)
                         .foregroundStyle(Surface.textSecondary)
                     Image(systemName: IconNames.chevronRight)
                         .font(Typography.caption2.weight(.semibold))
@@ -288,6 +345,10 @@ struct FilterPanelView: View {
             .buttonStyle(.plain)
             .help(Copy.filterMoreOptions)
             .accessibilityLabel(Copy.filterMoreOptions)
+            .accessibilityValue(Text(String.localizedStringWithFormat(
+                String(localized: "filterMoreConditionsCount", defaultValue: "%lld 项已选条件"),
+                moreFiltersCount
+            )))
             .accessibilityAddTraits(moreFiltersExpanded ? .isSelected : [])
             .accessibilityIdentifier("filterMoreOptions")
 
@@ -369,7 +430,44 @@ struct FilterPanelView: View {
 
     private var visibleTags: [Tag] {
         let sorted = tags.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        return showAllTags ? sorted : Array(sorted.prefix(8))
+        guard !showAllTags else { return sorted }
+        let selected = sorted.filter { filterState.tags.contains($0.id) }
+        let others = sorted.filter { !filterState.tags.contains($0.id) }
+        return selected + others.prefix(max(0, 8 - selected.count))
+    }
+
+    private var moreFiltersCount: Int {
+        filterState.folders.count + (filterState.importedFrom == nil && filterState.importedBefore == nil ? 0 : 1)
+    }
+
+    private struct ActiveCondition {
+        let dimension: FilterState.Dimension
+        let title: String
+    }
+
+    private var activeConditions: [ActiveCondition] {
+        var items: [ActiveCondition] = []
+        for kind in LibraryMediaKind.allCases where filterState.mediaKinds.contains(kind) {
+            items.append(.init(dimension: .mediaKindOption(kind), title: kind.sidebarTitle))
+        }
+        for format in DocumentFormat.allCases where filterState.documentFormats.contains(format) {
+            items.append(.init(dimension: .documentFormatOption(format), title: format.title))
+        }
+        for id in filterState.folders.sorted(by: { $0.uuidString < $1.uuidString }) {
+            items.append(.init(dimension: .folder(id), title: folders.first(where: { $0.id == id })?.name ?? String(localized: "filterUnavailableProject", defaultValue: "不可用的项目")))
+        }
+        for id in filterState.tags.sorted(by: { $0.uuidString < $1.uuidString }) {
+            items.append(.init(dimension: .tag(id), title: tags.first(where: { $0.id == id }).map { "#\($0.name)" } ?? String(localized: "filterUnavailableTag", defaultValue: "不可用的标签")))
+        }
+        for label in PhotoColorLabelPresentation.labels {
+            let value = label.value ?? "none"
+            if filterState.colorLabels.contains(value) { items.append(.init(dimension: .colorLabelOption(value), title: label.name)) }
+        }
+        if filterState.unratedOnly { items.append(.init(dimension: .rating, title: Copy.detailNoRating)) }
+        else if filterState.minRating > 0 { items.append(.init(dimension: .rating, title: Copy.filterShowMinimumRating(filterState.minRating))) }
+        if let size = filterState.sizeRange { items.append(.init(dimension: .sizeRange, title: size.title)) }
+        if let date = filterState.importDateDescription { items.append(.init(dimension: .importDate, title: date)) }
+        return items
     }
 
     private var shouldShowDocumentFormat: Bool {
@@ -396,7 +494,7 @@ struct FilterPanelView: View {
         let names = FilterProjectOptions.matches(folders, query: "")
             .filter { filterState.folders.contains($0.folder.id) }
             .map { $0.folder.name }
-        return names.isEmpty ? Copy.allAlbumsTitle : names.joined(separator: "、")
+        return names.isEmpty ? String(localized: "filterUnavailableProject", defaultValue: "不可用的项目") : names.joined(separator: "、")
     }
 
     private func projectPathTitle(_ option: FilterProjectOptions.Option) -> String {
@@ -415,13 +513,16 @@ struct FilterPanelView: View {
         _ title: String,
         isSelected: Bool,
         identifier: String,
+        wrapsText: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Typography.caption)
+                .font(Typography.panelFieldValue)
                 .foregroundStyle(Surface.textPrimary)
-                .lineLimit(1)
+                .lineLimit(wrapsText ? nil : 1)
+                .fixedSize(horizontal: false, vertical: wrapsText)
+                .multilineTextAlignment(.leading)
                 .truncationMode(.tail)
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs)
@@ -430,7 +531,7 @@ struct FilterPanelView: View {
                 )
                 .overlay(
                     Capsule().strokeBorder(
-                        isSelected ? Surface.controlAccent.opacity(0.55) : Color.clear,
+                        isSelected ? Surface.controlAccent : Color.clear,
                         lineWidth: 1
                     )
                 )
@@ -456,6 +557,13 @@ struct FilterPanelView: View {
                 border: label.value == nil ? .secondaryLabelColor : .separatorColor,
                 showsEmptyFill: false
             ))
+                .overlay {
+                    if label.value == nil {
+                        Rectangle()
+                            .strokeBorder(Surface.textSecondary, lineWidth: 1)
+                            .frame(width: 14, height: 14)
+                    }
+                }
                 .frame(width: 20, height: 20)
                 .background(
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -498,7 +606,7 @@ struct FilterPanelView: View {
             else { filterState.setUnratedOnly() }
         } label: {
             Text(Copy.detailNoRating)
-                .font(Typography.caption)
+                .font(Typography.panelFieldValue)
                 .foregroundStyle(filterState.unratedOnly ? Surface.textPrimary : Surface.textSecondary)
                 .padding(.horizontal, Spacing.xxs)
                 .frame(minHeight: 24)
@@ -515,7 +623,7 @@ struct FilterPanelView: View {
 
     private func fieldLabel(_ title: String) -> some View {
         Text(title)
-            .font(PhotoInfoInspectorTypography.fieldLabel)
+            .font(Typography.panelFieldLabel)
             .foregroundStyle(Surface.textSecondary)
     }
 
@@ -536,13 +644,14 @@ struct FilterPanelView: View {
                 content()
             } label: {
                 Text(value)
-                    .font(PhotoInfoInspectorTypography.fieldValue)
+                    .font(Typography.panelFieldValue)
                     .foregroundStyle(Surface.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .menuStyle(.borderlessButton)
+            .help(value)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier(identifier)
         }
@@ -550,7 +659,7 @@ struct FilterPanelView: View {
 
     private func showAllButton(isExpanded: Bool, action: @escaping () -> Void) -> some View {
         Button(isExpanded ? String(localized: "filterShowLess", defaultValue: "收起") : String(localized: "filterShowAll", defaultValue: "显示全部"), action: action)
-            .buttonStyle(.plain).font(Typography.caption).foregroundStyle(Surface.textSecondary)
+            .buttonStyle(.plain).font(Typography.panelAction).foregroundStyle(Surface.textSecondary)
     }
 }
 

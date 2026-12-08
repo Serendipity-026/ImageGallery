@@ -19,7 +19,7 @@ struct KeyboardShortcutsSheet: View {
             // Sheet 顶部: 标题 + 关闭按钮
             HStack {
                 Text(Copy.keyboardShortcutsTitle)
-                    .font(Typography.title2)
+                    .font(Typography.largeTitle)
                 Spacer()
                 Button(Copy.done) { dismiss() }
                     .sheetSecondaryActionStyle()

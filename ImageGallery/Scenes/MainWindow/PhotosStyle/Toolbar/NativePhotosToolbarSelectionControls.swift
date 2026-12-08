@@ -43,8 +43,9 @@ struct NativePhotosToolbarSelectionControls: View {
             .photosToolbarMenuControl()
             .photosToolbarClusterControl()
             .accessibilityIdentifier("libraryToolbarSelectionActions")
-            .accessibilityLabel(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarMoreLabel)
-            .help(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarSelectionRequired)
+            .accessibilityLabel(Copy.toolbarMoreLabel)
+            .accessibilityValue(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarSelectionRequired)
+            .help(isEnabled ? Copy.toolbarMoreLabel : Copy.toolbarSelectionRequired)
             }
         }
     }

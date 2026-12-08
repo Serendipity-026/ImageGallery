@@ -31,6 +31,7 @@ extension UserSettings {
         sidebarSelection = "all"
         sortOption = SortOption.filenameAsc.rawValue
         sidebarColumnWidth = 220.0
+        filterInspectorWidth = 320.0
         detailColumnWidth = 360.0
         language = Language.zhHans.rawValue
         defaultExportQuality = 0.9

@@ -15,12 +15,12 @@ import SwiftUI
 
 // MARK: - 字体
 enum Typography {
-    /// 二级标题（多选计数等，比 title 略大）— semantic font
+    /// 大标题（快捷键表、重复项等）— semantic font
     /// 支持 Dynamic Type.
-    static let title2 = Font.title.weight(.semibold)
+    static let largeTitle = Font.title.weight(.semibold)
     /// 面板标题（详情面板、设置面板）— semantic font
     /// Font.title2 默认 17pt semibold, 支持 Dynamic Type.
-    static let title = Font.title2.weight(.semibold)
+    static let panelHeading = Font.title2.weight(.semibold)
     /// 章节小标题 — semantic font
     /// Font.headline 默认 13pt semibold.
     static let headline = Font.headline
@@ -48,6 +48,16 @@ enum Typography {
     static let title3 = Font.title3.weight(.medium)
     /// macOS caption2 默认 10pt regular — 进度百分比 / 小 badge 用
     static let caption2 = Font.caption2.weight(.medium)
+    /// Compact count inside the toolbar filter badge.
+    static let toolbarFilterBadge = Font.caption2.weight(.semibold).monospacedDigit()
+
+    // Shared by filter and information panels.
+    static let panelTitle = Font.headline
+    static let panelGroupTitle = Font.subheadline.weight(.semibold)
+    static let panelFieldLabel = Font.caption
+    static let panelFieldValue = Font.callout
+    static let panelSupporting = Font.caption
+    static let panelAction = Font.callout.weight(.medium)
 
     // MARK: - 装饰性图标（不响应 Dynamic Type）
 

@@ -121,8 +121,8 @@ extension Copy {
     static let batchInfoMixedValue = String(localized: "batchInfoMixedValue", defaultValue: "混合")
     static let batchInfoNoneValue = String(localized: "batchInfoNoneValue", defaultValue: "无")
     static let batchInfoNoItems = String(localized: "batchInfoNoItems", defaultValue: "暂无可用项目")
-    static let batchInfoApplyDateHint = String(localized: "batchInfoApplyDateHint", defaultValue: "当前为混合拍摄时间；选择新时间会应用到全部照片。")
-    static let batchInfoSharedDateHint = String(localized: "batchInfoSharedDateHint", defaultValue: "修改会应用到全部照片，可从“编辑”菜单撤销。")
+    static let batchInfoApplyDateHint = String(localized: "batchInfoApplyDateHint", defaultValue: "日期不同，输入框显示首项日期；修改将应用到所有已选素材。")
+    static let batchInfoSharedDateHint = String(localized: "batchInfoSharedDateHint", defaultValue: "修改会应用到所有已选素材，可从“编辑”菜单撤销。")
     static let batchInfoShowHelp = String(localized: "batchInfoShowHelp", defaultValue: "显示所选照片的信息")
     static let batchInfoSelectionRequired = String(localized: "batchInfoSelectionRequired", defaultValue: "批量信息需要选择至少两张照片")
 

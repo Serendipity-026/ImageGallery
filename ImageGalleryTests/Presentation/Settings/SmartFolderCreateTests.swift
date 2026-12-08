@@ -31,11 +31,13 @@ struct SmartFolderCreateTests {
         container.mainContext.insert(project)
         try container.mainContext.save()
         model.sidebarSelection = .smartFolder(project.id)
+        model.setFilterState(original)
         folder.name = "尚未保存的编辑"
         let previous = project.filterData
         #expect(!model.removeUnavailableConditionsFromCurrentSmartFolder(save: { _ in throw InjectedFailure.failed }))
         #expect(project.filterData == previous)
         #expect(project.decodedFilter == original)
+        #expect(model.filterState == original)
         #expect(folder.name == "尚未保存的编辑")
     }
 
@@ -59,6 +61,8 @@ struct SmartFolderCreateTests {
         try container.mainContext.save()
         model.grid.allPhotos = [photo]
         model.sidebarSelection = .smartFolder(project.id)
+        let otherMissingTag = UUID()
+        model.setFilterState(FilterState(tags: [missingTag, otherMissingTag], minRating: 2))
         #expect(model.grid.visiblePhotos.isEmpty)
         // The sidebar snapshot deliberately has no rows: cleanup must consult
         // live persisted entities rather than incorrectly removing both.
@@ -68,6 +72,11 @@ struct SmartFolderCreateTests {
         var expected = original
         expected.folders = [folder.id]; expected.tags = [tag.id]
         #expect(project.decodedFilter == expected)
+        #expect(model.filterState.tags == [otherMissingTag])
+        #expect(model.filterState.minRating == 2)
+        // Unrelated temporary conditions stay active until explicitly removed.
+        #expect(model.grid.visiblePhotos.isEmpty)
+        model.setFilterState(.empty)
         #expect(model.grid.visiblePhotos.map(\.id) == [photo.id])
         #expect(try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first?.decodedFilter == expected)
         #expect(!model.removeUnavailableConditionsFromCurrentSmartFolder())

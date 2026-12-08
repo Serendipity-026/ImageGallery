@@ -16,6 +16,7 @@ nonisolated enum LibraryBackupPreferences {
         UserDefaultsKeys.sidebarSelection,
         UserDefaultsKeys.sortOption,
         UserDefaultsKeys.sidebarColumnWidth,
+        UserDefaultsKeys.filterInspectorWidth,
         UserDefaultsKeys.detailColumnWidth,
         UserDefaultsKeys.autoDeduplicate,
         UserDefaultsKeys.autoGenerateThumbnails,

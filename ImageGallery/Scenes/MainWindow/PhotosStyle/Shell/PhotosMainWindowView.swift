@@ -37,6 +37,9 @@ struct PhotosMainWindowView: View {
     @State var isBatchInspectorPresented = false
     @State var isBatchInspectorDrawerPresented: Bool?
     @State var availableWorkspaceWidth: CGFloat = .zero
+    @State var filterResizeWidth: CGFloat?
+    @State var filterResizeStartWidth: CGFloat?
+    @State var filterResizeCursorActive = false
     @State var filterOverlayPreviousResponder: NSResponder?
     @FocusState var isFilterOverlayFocused: Bool
     @State var isViewerSidebarPresented = false
@@ -47,7 +50,6 @@ struct PhotosMainWindowView: View {
     /// presentation modes as soon as macOS changes them.
     @State var accessibilityDisplayPreferencesRevision = 0
     @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) var reduceTransparency
 
     var body: some View {
         // The revision is intentionally read here so grid/list children
@@ -184,17 +186,19 @@ struct PhotosMainWindowView: View {
         HStack(spacing: 0) {
             mainSplitView
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .disabled(isFilterOverlayPresented)
-                .accessibilityHidden(isFilterOverlayPresented)
 
-            if showingFilter && mode.contentMode == .library && filterDrawerInline {
-                filterInspectorDrawer(width: FilterInspectorPresentationPolicy.drawerWidth)
+            if showingFilter && mode.contentMode == .library {
+                filterInspectorDrawer(width: resolvedFilterInspectorWidth)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             } else if shouldUseBatchInspectorDrawer {
                 batchInspectorDrawer
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        // Keep the library canvas minimum stable while the inspector animates.
+        // Changing it at the same time as inserting the drawer temporarily
+        // raises the native window's content minimum and expands the window.
+        .frame(minWidth: mode.contentMode == .library ? LayoutMetrics.mainContentMinWidth + PhotosSidebarWidthPolicy.minimum : nil)
         .background {
             GeometryReader { proxy in
                 Color.clear
@@ -202,12 +206,6 @@ struct PhotosMainWindowView: View {
                     .onChange(of: proxy.size.width) { _, width in
                         updateAvailableWorkspaceWidth(width)
                     }
-            }
-        }
-        .overlay(alignment: .trailing) {
-            if isFilterOverlayPresented {
-                filterInspectorOverlay
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
         .animation(
@@ -218,48 +216,6 @@ struct PhotosMainWindowView: View {
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: showingFilter
         )
-        .animation(
-            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
-            value: filterDrawerInline
-        )
-    }
-
-    /// The filter panel only takes width away from the collection when the
-    /// detail area can still hold the default five-column rhythm. Below that
-    /// measure it floats above the canvas instead of compressing it.
-    private var filterBaseDetailWidth: CGFloat {
-        guard availableWorkspaceWidth > 0 else { return 0 }
-        let sidebarWidth = showSidebar
-            ? PhotosSidebarWidthPolicy.clamp(model.sidebarColumnWidth)
-            : 0
-        return max(0, availableWorkspaceWidth - sidebarWidth)
-    }
-
-    private var filterDrawerInline: Bool {
-        FilterInspectorPresentationPolicy.shouldPresentInline(
-            availableDetailWidth: filterBaseDetailWidth,
-            thumbnailSize: model.grid.thumbnailSize
-        )
-    }
-
-    private var isFilterOverlayPresented: Bool {
-        showingFilter && mode.contentMode == .library && !filterDrawerInline
-    }
-
-    private var filterInspectorOverlay: some View {
-        ZStack(alignment: .trailing) {
-            Rectangle()
-                .fill(Color.black.opacity(reduceTransparency ? 0.32 : 0.18))
-                .ignoresSafeArea()
-                .contentShape(Rectangle())
-                .onTapGesture { showingFilter = false }
-                .accessibilityHidden(true)
-
-            filterInspectorDrawer(width: FilterInspectorPresentationPolicy.drawerWidth)
-                .frame(maxHeight: .infinity)
-                .background(Surface.chrome)
-                .shadow(color: Elevation.inspectorOverlay.color, radius: Elevation.inspectorOverlay.radius, x: Elevation.inspectorOverlay.x, y: Elevation.inspectorOverlay.y)
-        }
     }
 
     var usesContextWorkspaceToolbar: Bool {

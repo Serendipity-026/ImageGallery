@@ -142,6 +142,13 @@ struct PhotoListView: View {
             }
             .width(60)
 
+            TableColumn(String(localized: "tableColumnFileType", defaultValue: "文件类型")) { photo in
+                Text(MediaFileTypePresentation.name(for: photo.fileURL))
+                    .font(Typography.caption)
+                    .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
+                    .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
+            }
+            .width(100)
         }
         .tableStyle(.inset)
         // The list shares the content canvas with the grid and the viewer:

@@ -21,7 +21,15 @@ extension GridViewModel {
               records.count == photos.count
         else { return false }
 
-        let previous = records.map {
+        // Preserve original provenance when a material already has the
+        // requested date, and avoid a no-op save and undo entry.
+        let changedRecords = records.filter { $0.capturedAt != newDate }
+        guard !changedRecords.isEmpty else { return true }
+        for record in changedRecords where record.modelContext == nil {
+            context.insert(record)
+        }
+
+        let previous = changedRecords.map {
             CaptureDateState(
                 record: $0,
                 date: $0.capturedAt,
@@ -29,7 +37,7 @@ extension GridViewModel {
                 updatedAt: $0.updatedAt
             )
         }
-        let edited = records.map {
+        let edited = changedRecords.map {
             CaptureDateState(
                 record: $0,
                 date: newDate,
@@ -40,8 +48,8 @@ extension GridViewModel {
         guard persistCaptureDateStates(edited, in: context) else { return false }
 
         undoManager.registerUndoOnlyResult(
-            description: Copy.undoEditCaptureDate(photos.count),
-            affectedPhotoIDs: Set(photos.map(\.id)),
+            description: Copy.undoEditCaptureDate(changedRecords.count),
+            affectedPhotoIDs: Set(changedRecords.map(\.photoID)),
             undo: { [weak self] in
                 guard let self, let context = self.dependencies.state.library.modelContext() else { return false }
                 return self.persistCaptureDateStates(previous, in: context)
@@ -86,7 +94,6 @@ extension GridViewModel {
                 capturedAt: photo.importedAt,
                 captureDateSource: .legacyImportTime
             )
-            context.insert(record)
             recordsByPhotoID[photo.id] = record
             return record
         }

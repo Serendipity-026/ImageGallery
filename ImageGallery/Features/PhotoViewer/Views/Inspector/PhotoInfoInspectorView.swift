@@ -26,6 +26,7 @@ import SwiftData
 struct PhotoInfoInspectorView: View {
     let photo: Photo?
     var metadata: PhotoMetadataSnapshot? = nil
+    var pdfPageCount: Int? = nil
     var albumNames: [String] = []
     var albums: [Folder] = []
     var albumIDs: Set<UUID> = []
@@ -47,6 +48,7 @@ struct PhotoInfoInspectorView: View {
     /// editor. Keep its focus visible to the responsive presentation policy
     /// so a width change cannot re-parent the inspector mid-edit.
     @FocusState private var isCaptureDateFocused: Bool
+    @State private var isNoteEditing = false
     @State private var captureDateDraftProtection: LibraryMutationPublication.DraftToken?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -56,11 +58,11 @@ struct PhotoInfoInspectorView: View {
                 HStack(spacing: Spacing.sm) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(Copy.toolbarInspectorLabel)
-                            .font(PhotoInfoInspectorTypography.headerTitle)
+                            .font(Typography.panelTitle)
 
                         if let photo {
                             Text(photo.filename)
-                                .font(Typography.caption)
+                                .font(Typography.panelSupporting)
                                 .foregroundStyle(Surface.textSecondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -92,28 +94,41 @@ struct PhotoInfoInspectorView: View {
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
-                    if let photo {
-                        inspectorSection(title: Copy.inspectorSectionEditable) {
-                            Text(Copy.inspectorLabelNote)
-                                .font(PhotoInfoInspectorTypography.fieldLabel)
-                                .foregroundStyle(Surface.textSecondary)
+                    inspectorSection(title: Copy.inspectorSectionAlbum) {
+                        if let photo {
+                            ratingMenu(for: photo)
+                            inspectorControlRow(label: String(localized: "colorLabel", defaultValue: "色标")) {
+                                InspectorColorLabelMenu(selection: .shared(photo.colorLabel), identifier: "photoInfoColorLabel") { value in
+                                    onSetColorLabel(photo, value)
+                                }
+                            }
+                            tagMenu(for: photo)
+                            albumMenu(for: photo)
+                        } else {
+                            inspectorRow(label: Copy.inspectorLabelRating, value: Copy.detailNoRating)
+                            inspectorRow(label: String(localized: "colorLabel", defaultValue: "色标"), value: PhotoColorLabelPresentation.name(for: nil))
+                            inspectorRow(label: Copy.inspectorLabelTags, value: Copy.inspectorNoTags)
+                            inspectorRow(label: Copy.addToAlbum, value: Copy.batchInfoNoneValue)
+                        }
+                    }
 
+                    if let photo {
+                        inspectorSection(title: Copy.inspectorLabelNote) {
                             PhotoNoteEditor(
                                 photo: photo,
-                                isEditingText: $isEditingText,
+                                isEditingText: $isNoteEditing,
                                 onCommit: onUpdateNote
                             )
                             .id(photo.id)
                         }
 
-                        Divider()
                     }
 
                     inspectorSection(title: Copy.inspectorSectionBasic) {
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelFilename) {
                                 Button { onRename(photo) } label: {
-                                    Text(photo.filename).lineLimit(2).truncationMode(.middle)
+                                    Text(photo.filename).font(Typography.panelFieldValue).lineLimit(2).truncationMode(.middle)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                                 .buttonStyle(.plain)
@@ -124,66 +139,58 @@ struct PhotoInfoInspectorView: View {
                             inspectorRow(label: Copy.inspectorLabelFilename, value: "—")
                         }
                         if let photo {
-                            inspectorControlRow(label: Copy.inspectorLabelTakenAt) {
-                                DatePicker(
-                                    Copy.inspectorLabelTakenAt,
-                                    selection: Binding(
-                                        get: { metadata?.capturedAt ?? photo.importedAt },
-                                        set: { _ = onUpdateCaptureDate(photo, $0) }
-                                    ),
-                                    displayedComponents: [.date, .hourAndMinute]
-                                )
-                                .labelsHidden()
-                                .datePickerStyle(.field)
-                                .controlSize(.small)
-                                .focused($isCaptureDateFocused)
-                                .onChange(of: isCaptureDateFocused) { _, isFocused in
-                                    isEditingText = isFocused
-                                    captureDateDraftProtection?.end()
-                                    if isFocused, let context = photo.modelContext {
-                                        captureDateDraftProtection = LibraryMutationPublication.beginDraft(affecting: [photo.id], in: context)
-                                    } else {
-                                        captureDateDraftProtection = nil
+                            inspectorRow(label: String(localized: "tableColumnFileType", defaultValue: "文件类型"),
+                                         value: MediaFileTypePresentation.name(for: photo.fileURL))
+                        }
+                        if let pdfPageCount, pdfPageCount > 0 {
+                            inspectorRow(label: String(localized: "inspectorPDFPages", defaultValue: "页数"),
+                                         value: String.localizedStringWithFormat(
+                                            String(localized: "inspectorPDFPageCount", defaultValue: "%lld 页"), pdfPageCount))
+                                .accessibilityIdentifier("photoInfoPDFPageCount")
+                        }
+                        if let photo {
+                            inspectorControlRow(label: String(localized: "inspectorMaterialDate", defaultValue: "素材日期")) {
+                                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                                    DatePicker(
+                                        String(localized: "inspectorMaterialDate", defaultValue: "素材日期"),
+                                        selection: Binding(
+                                            get: { metadata?.capturedAt ?? photo.importedAt },
+                                            set: { _ = onUpdateCaptureDate(photo, $0) }
+                                        ),
+                                        displayedComponents: [.date, .hourAndMinute]
+                                    )
+                                    .labelsHidden()
+                                    .datePickerStyle(.field)
+                                    .controlSize(.small)
+                                    .focused($isCaptureDateFocused)
+                                    .onChange(of: isCaptureDateFocused) { _, isFocused in
+                                        isEditingText = isCaptureDateFocused || isNoteEditing
+                                        captureDateDraftProtection?.end()
+                                        if isFocused, let context = photo.modelContext {
+                                            captureDateDraftProtection = LibraryMutationPublication.beginDraft(affecting: [photo.id], in: context)
+                                        } else {
+                                            captureDateDraftProtection = nil
+                                        }
                                     }
+                                    .accessibilityLabel(String(localized: "inspectorMaterialDate", defaultValue: "素材日期"))
+                                    .accessibilityIdentifier("photoCaptureDateEditor")
+                                    Text(PhotoInfoInspectorPresentation.dateSourceDescription(metadata?.captureDateSource))
+                                        .font(Typography.panelSupporting)
+                                        .foregroundStyle(Surface.textSecondary)
+                                        .accessibilityIdentifier("photoInfoDateSource")
                                 }
-                                .accessibilityLabel(Copy.inspectorLabelTakenAt)
-                                .accessibilityIdentifier("photoCaptureDateEditor")
                             }
                         }
-                        inspectorRow(label: Copy.inspectorLabelDimensions,
-                                     value: photo.map { photo in
-                                         photo.width > 0 && photo.height > 0
-                                             ? Copy.imageDimensions(width: photo.width, height: photo.height)
-                                             : "—"
-                                     } ?? "—")
-                        inspectorRow(label: String(localized: "inspectorAspectRatio", defaultValue: "比例"),
-                                     value: photo.map { PhotoInfoInspectorLocation.aspectRatio(width: $0.width, height: $0.height) } ?? "—")
+                        if let photo, PhotoInfoInspectorPresentation.showsImageMeasurements(for: photo.fileURL) {
+                            inspectorRow(label: Copy.inspectorLabelDimensions,
+                                         value: photo.width > 0 && photo.height > 0
+                                            ? Copy.imageDimensions(width: photo.width, height: photo.height) : "—")
+                            inspectorRow(label: String(localized: "inspectorAspectRatio", defaultValue: "比例"),
+                                         value: PhotoInfoInspectorLocation.aspectRatio(width: photo.width, height: photo.height))
+                        }
                         inspectorRow(label: Copy.inspectorLabelFileSize,
                                      value: photo.map { ByteCountFormatter.string(fromByteCount: $0.fileSize, countStyle: .file) } ?? "—")
                     }
-
-                    Divider()
-
-                    inspectorSection(title: Copy.inspectorSectionAlbum) {
-                        if let photo {
-                            tagMenu(for: photo)
-                            albumMenu(for: photo)
-                            ratingMenu(for: photo)
-                            inspectorControlRow(label: String(localized: "colorLabel", defaultValue: "色标")) {
-                                InspectorColorLabelMenu(selection: .shared(photo.colorLabel), identifier: "photoInfoColorLabel") { value in
-                                    onSetColorLabel(photo, value)
-                                }
-                            }
-                        } else {
-                            inspectorRow(label: Copy.inspectorLabelTags, value: Copy.inspectorNoTags)
-                            inspectorRow(label: Copy.addToAlbum, value: Copy.batchInfoNoneValue)
-                            inspectorRow(label: Copy.inspectorLabelRating, value: Copy.detailNoRating)
-                            inspectorRow(label: String(localized: "colorLabel", defaultValue: "色标"), value: PhotoColorLabelPresentation.name(for: nil))
-                        }
-                    }
-
-
-                    Divider()
 
                     inspectorSection(title: Copy.inspectorSectionLocation) {
                         inspectorRow(label: Copy.inspectorLabelPath,
@@ -195,6 +202,7 @@ struct PhotoInfoInspectorView: View {
                                     NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
                                 } label: {
                                     Text(Copy.revealInFinder)
+                                        .font(Typography.panelFieldValue)
                                         .underline()
                                         .foregroundStyle(InkPalette.link)
                                         .frame(minHeight: 24, alignment: .leading)
@@ -208,7 +216,6 @@ struct PhotoInfoInspectorView: View {
                     }
 
                     if let photo, [photo.sourcePageURL, photo.sourceImageURL].compactMap({ $0 }).contains(where: WebImageImportRequest.isSupportedRemoteURL) {
-                        Divider()
                         inspectorSection(title: String(localized: "webSourceSection", defaultValue: "网页来源")) {
                             if let source = photo.sourcePageURL, WebImageImportRequest.isSupportedRemoteURL(source) {
                                 webSourceRow(label: String(localized: "webSourcePage", defaultValue: "来源网页"), url: source, identifier: "photoInfoWebSource")
@@ -220,8 +227,6 @@ struct PhotoInfoInspectorView: View {
                     }
 
                     if let metadata, metadata.hasEXIFSummary {
-                        Divider()
-
                         DisclosureGroup(isExpanded: $isEXIFExpanded) {
                             VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
                                 if let camera = metadata.camera {
@@ -247,7 +252,7 @@ struct PhotoInfoInspectorView: View {
                         } label: {
                             HStack {
                                 Text(Copy.inspectorSectionEXIF)
-                                    .font(Typography.caption.weight(.semibold))
+                                    .font(Typography.panelGroupTitle)
                                     .foregroundStyle(Surface.textSecondary)
                             }
                         }
@@ -277,10 +282,15 @@ struct PhotoInfoInspectorView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.toolbarInspectorLabel)
         .accessibilityIdentifier("photoInfoInspector")
+        .onChange(of: isNoteEditing) { _, _ in
+            isEditingText = isNoteEditing || isCaptureDateFocused
+        }
         // DatePicker may be removed together with a floating panel before
         // AppKit reports its final focus transition. Always release the
         // shared editing gate when this inspector leaves its presentation.
         .onDisappear {
+            isNoteEditing = false
+            isCaptureDateFocused = false
             isEditingText = false
             captureDateDraftProtection?.end()
             captureDateDraftProtection = nil

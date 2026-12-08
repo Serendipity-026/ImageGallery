@@ -7,9 +7,15 @@ import AppKit
 import SwiftUI
 
 extension PhotosMainWindowView {
+    var resolvedFilterInspectorWidth: CGFloat {
+        FilterInspectorWidthPolicy.resolved(
+            preferred: filterResizeWidth ?? CGFloat(model.settings.filterInspectorWidth),
+            workspaceWidth: availableWorkspaceWidth,
+            sidebarWidth: showSidebar ? PhotosSidebarWidthPolicy.clamp(model.sidebarColumnWidth) : 0
+        )
+    }
+
     /// Reserves the same trailing space and visual treatment as Viewer details.
-    /// The width is injected so the compact route can reuse the exact same
-    /// panel inside an overlay instead of rebuilding its content.
     func filterInspectorDrawer(width: CGFloat = PhotoInfoInspectorMetrics.idealWidth) -> some View {
         FilterPanelView(
             filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
@@ -38,10 +44,12 @@ extension PhotosMainWindowView {
                 .frame(width: 1)
                 .accessibilityHidden(true)
         }
+        .overlay(alignment: .leading) {
+            filterInspectorResizeHandle
+        }
         .frame(width: width)
         .frame(maxHeight: .infinity)
-        // Both the inline drawer and the compact overlay reuse this view, so
-        // focus and Escape live here instead of only on the overlay wrapper.
+        // Focus and Escape belong to the inspector in every window size.
         .focusable()
         .focused($isFilterOverlayFocused)
         .focusEffectDisabled()
@@ -55,12 +63,71 @@ extension PhotosMainWindowView {
             }
         }
         .onDisappear {
+            filterResizeWidth = nil
+            filterResizeStartWidth = nil
+            if filterResizeCursorActive {
+                NSCursor.pop()
+                filterResizeCursorActive = false
+            }
             if let responder = filterOverlayPreviousResponder {
                 NSApp.keyWindow?.makeFirstResponder(responder)
             }
             filterOverlayPreviousResponder = nil
             isFilterOverlayFocused = false
         }
+    }
+
+    private var filterInspectorResizeHandle: some View {
+        Color.clear
+            .frame(width: 10)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                guard hovering != filterResizeCursorActive else { return }
+                filterResizeCursorActive = hovering
+                if hovering { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { value in
+                        if filterResizeStartWidth == nil {
+                            filterResizeStartWidth = resolvedFilterInspectorWidth
+                        }
+                        guard let start = filterResizeStartWidth else { return }
+                        model.grid.nativeGridLayoutState.beginSidebarTransition()
+                        filterResizeWidth = FilterInspectorWidthPolicy.resolved(
+                            preferred: start - value.translation.width,
+                            workspaceWidth: availableWorkspaceWidth,
+                            sidebarWidth: showSidebar ? PhotosSidebarWidthPolicy.clamp(model.sidebarColumnWidth) : 0
+                        )
+                    }
+                    .onEnded { _ in
+                        if let width = filterResizeWidth {
+                            model.settings.filterInspectorWidth = Double(width)
+                        }
+                        filterResizeWidth = nil
+                        filterResizeStartWidth = nil
+                    }
+            )
+            .accessibilityElement()
+            .accessibilityLabel(String(localized: "filterResizeLabel", defaultValue: "调整筛选面板宽度"))
+            .accessibilityIdentifier("filterInspectorResizeHandle")
+            .accessibilityValue(Text("\(Int(resolvedFilterInspectorWidth.rounded())) pt"))
+            .accessibilityAdjustableAction { direction in
+                let delta: CGFloat
+                switch direction {
+                case .increment: delta = 20
+                case .decrement: delta = -20
+                @unknown default: return
+                }
+                model.grid.nativeGridLayoutState.beginSidebarTransition()
+                let width = FilterInspectorWidthPolicy.resolved(
+                    preferred: resolvedFilterInspectorWidth + delta,
+                    workspaceWidth: availableWorkspaceWidth,
+                    sidebarWidth: showSidebar ? PhotosSidebarWidthPolicy.clamp(model.sidebarColumnWidth) : 0
+                )
+                model.settings.filterInspectorWidth = Double(width)
+            }
     }
 
     /// Batch edits use the same edge-attached inspector treatment as Viewer
@@ -170,40 +237,20 @@ extension PhotosMainWindowView {
 
 }
 
-/// Preserves the Library's collection canvas when batch details are opened in
-/// a compact main window. The drawer uses the same 320pt readable measure as
-/// the Viewer inspector, but yields before the Library's 500pt detail area is
-/// compressed below its own minimum.
-/// Keeps the Library's default five-column rhythm intact before the filter
-/// panel is allowed to take width away from the collection. In a compact
-/// window the panel floats above the canvas instead of compressing it.
-nonisolated enum FilterInspectorPresentationPolicy {
-    static let drawerWidth = PhotoInfoInspectorMetrics.idealWidth
-    static let preferredColumnCount = 5
-    /// Mirrors `NativePhotoGridPresentation.spacing` and the collection view's
-    /// 16pt leading/trailing section insets. They are intentionally local here
-    /// so the policy can be evaluated without constructing a layout context.
-    static let gridSpacing: CGFloat = 8
-    static let gridHorizontalInsets: CGFloat = 32
-
-    static func inlineMinimumDetailWidth(thumbnailSize: CGFloat) -> CGFloat {
-        let columns = CGFloat(preferredColumnCount)
-        let gridWidth = columns * thumbnailSize
-            + (columns - 1) * gridSpacing
-            + gridHorizontalInsets
-        return drawerWidth + gridWidth
-    }
-
-    static func shouldPresentInline(
-        availableDetailWidth: CGFloat,
-        thumbnailSize: CGFloat
-    ) -> Bool {
-        guard availableDetailWidth.isFinite, availableDetailWidth > 0,
-              thumbnailSize.isFinite, thumbnailSize > 0 else { return false }
-        return availableDetailWidth >= inlineMinimumDetailWidth(thumbnailSize: thumbnailSize)
+nonisolated enum FilterInspectorWidthPolicy {
+    static func resolved(preferred: CGFloat, workspaceWidth: CGFloat, sidebarWidth: CGFloat) -> CGFloat {
+        let minimum = PhotoInfoInspectorMetrics.minimumWidth
+        let maximum = PhotoInfoInspectorMetrics.maximumWidth
+        let requested = preferred.isFinite ? preferred : PhotoInfoInspectorMetrics.idealWidth
+        guard workspaceWidth.isFinite, workspaceWidth > 0 else {
+            return min(maximum, max(minimum, requested))
+        }
+        let available = workspaceWidth - max(0, sidebarWidth) - LayoutMetrics.mainContentMinWidthWithInspector
+        return min(max(minimum, available), min(maximum, max(minimum, requested)))
     }
 }
 
+/// Preserve the collection canvas when batch details open in a compact window.
 nonisolated enum LibraryInspectorPresentationPolicy {
     static let drawerCollapseWidth = LayoutMetrics.mainContentMinWidth + PhotoInfoInspectorMetrics.idealWidth
     static let presentationHysteresis: CGFloat = 24

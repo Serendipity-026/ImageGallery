@@ -44,7 +44,7 @@ struct MarkdownPaperView: View {
         } else if didFail {
             VStack(spacing: Spacing.sm) {
                 Image(systemName: "doc.text.magnifyingglass")
-                    .font(Typography.title2)
+                    .font(Typography.largeTitle)
                     .foregroundStyle(Surface.textTertiary)
                 Text(Copy.detailLoadFailed)
                     .font(Typography.body)
