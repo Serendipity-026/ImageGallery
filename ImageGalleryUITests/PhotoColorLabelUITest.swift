@@ -4,14 +4,23 @@ final class PhotoColorLabelUITest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    private func colorMenuItem(_ name: String) -> XCUIElement {
+        // AppKit prefixes an attributed title with a swatch. Match the whole
+        // color name so that red cannot also match pink.
+        app.menuItems.matching(NSPredicate(
+            format: "identifier == %@ AND (title == %@ OR title ENDSWITH %@)",
+            "selectColorLabel:", name, " " + name
+        )).firstMatch
+    }
+
     func testColorLabelCanBeSetAndCleared() {
         let button = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'photoColorLabel-'")).firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.click()
-        let red = app.menuItems["红色"]
+        let red = colorMenuItem("红色")
         XCTAssertTrue(red.waitForExistence(timeout: 3))
-        XCTAssertTrue(app.menuItems["橙色"].exists)
-        XCTAssertTrue(app.menuItems["粉红色"].exists)
+        XCTAssertTrue(colorMenuItem("橙色").exists)
+        XCTAssertTrue(colorMenuItem("粉红色").exists)
         red.click()
         XCTAssertEqual(button.value as? String, "红色")
         button.click()
@@ -45,14 +54,14 @@ final class PhotoColorLabelUITest: BaseUITestCase {
         XCTAssertEqual(star(1, 1).value as? String, "未评到此星级")
 
         color(0).click()
-        app.menuItems["红色"].click()
+        colorMenuItem("红色").click()
         XCTAssertEqual(color(0).value as? String, "红色")
         XCTAssertEqual(color(1).value as? String, "红色")
         color(0).click()
-        app.menuItems["蓝色"].click()
+        colorMenuItem("蓝色").click()
         XCTAssertEqual(color(1).value as? String, "蓝色")
         color(0).click()
-        app.menuItems["蓝色"].click()
+        colorMenuItem("蓝色").click()
         XCTAssertEqual(color(1).value as? String, "无色标")
 
         star(2, 2).click()
@@ -65,7 +74,7 @@ final class PhotoColorLabelUITest: BaseUITestCase {
         star(2, 3).click()
         XCTAssertEqual(star(2, 1).value as? String, "未评到此星级")
         color(0).click()
-        app.menuItems["绿色"].click()
+        colorMenuItem("绿色").click()
         XCTAssertTrue(first.isSelected)
         XCTAssertFalse(third.isSelected)
         XCTAssertEqual(color(0).value as? String, "绿色")

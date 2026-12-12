@@ -32,13 +32,27 @@ final class TagTest: BaseUITestCase {
     }
 
     func test_tagOverviewToolbarSearchAndNavigation() throws {
+        // A preceding short-window scenario can leave the disclosure row
+        // below the viewport. Exercise that case even when run in isolation.
+        app.terminate()
+        app.launchArguments.append("-uitest-short-window")
+        app.launch()
+        let sidebar = app.scrollViews.containing(.button, identifier: "sidebar-allAlbums").firstMatch
+        func clickRow(_ row: XCUIElement, line: UInt = #line) {
+            XCTAssertTrue(row.waitForExistence(timeout: 5), line: line)
+            for delta in [CGFloat(500), -500] where !row.isHittable {
+                sidebar.scroll(byDeltaX: 0, deltaY: delta)
+            }
+            XCTAssertTrue(row.isHittable, "Sidebar row should be reachable by scrolling", line: line)
+            row.click()
+        }
         let section = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "标签")).firstMatch
         XCTAssertTrue(section.waitForExistence(timeout: 5))
         let allTags = app.descendants(matching: .any)["sidebar-allTags"]
-        if !allTags.exists { section.click() }
+        if !allTags.exists { clickRow(section) }
         XCTAssertTrue(allTags.waitForExistence(timeout: 3))
-        allTags.click()
+        clickRow(allTags)
         XCTAssertTrue(app.descendants(matching: .any)["tagOverviewEmpty"].waitForExistence(timeout: 5))
         let container = app.descendants(matching: .any)["tagOverview"]
         XCTAssertTrue(container.waitForExistence(timeout: 3))
@@ -55,7 +69,7 @@ final class TagTest: BaseUITestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", "SampleTag")
         ).firstMatch.waitForExistence(timeout: 5))
-        allTags.click()
+        clickRow(allTags)
         XCTAssertTrue(app.buttons["tagOverviewCreate"].waitForExistence(timeout: 3))
         let tagCard = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "tagCard-")).firstMatch
@@ -75,9 +89,9 @@ final class TagTest: BaseUITestCase {
         XCTAssertTrue(app.descendants(matching: .any)["tagOverviewEmpty"].waitForExistence(timeout: 3),
                       "A nonmatching query should filter the tag overview")
 
-        app.descendants(matching: .any)["sidebar-allPhotos"].click()
+        clickRow(app.descendants(matching: .any)["sidebar-allPhotos"])
         XCTAssertTrue(app.descendants(matching: .any)["libraryToolbarViewMode"].waitForExistence(timeout: 3))
-        allTags.click()
+        clickRow(allTags)
         XCTAssertTrue(searchButton.waitForExistence(timeout: 3))
         searchButton.click()
         XCTAssertTrue(search.waitForExistence(timeout: 3))

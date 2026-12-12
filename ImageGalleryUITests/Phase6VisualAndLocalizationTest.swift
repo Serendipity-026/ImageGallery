@@ -3,9 +3,9 @@ import XCTest
 final class Phase6LocalizationSmokeTest: BaseUITestCase {
     func test_mainSceneAndCommandsLaunchInEverySupportedLanguage() {
         let cases: [(language: String, appleLanguages: String, fileMenu: String, emptyHint: String, importAction: String)] = [
-            ("zh-Hans", "(zh-Hans)", "文件", "拖入图片，或点击“导入图片”开始添加", "导入图片"),
-            ("zh-Hant", "(zh-Hant)", "檔案", "拖入圖片，或點擊“匯入圖片”開始添加", "匯入圖片"),
-            ("en", "(en)", "File", "Drag photos here, or click \"Import Photos\" to start", "Import Photos"),
+            ("zh-Hans", "(zh-Hans)", "文件", "拖入图片、视频、音频或文档，或点击导入媒体开始添加", "导入媒体"),
+            ("zh-Hant", "(zh-Hant)", "檔案", "拖入圖片、影片、音訊或文件，或按一下「匯入媒體」開始加入", "匯入媒體"),
+            ("en", "(en)", "File", "Drag in media, or choose Import Media to get started.", "Import media"),
         ]
 
         for testCase in cases {
@@ -62,7 +62,7 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
         let recycleBin = app.descendants(matching: .any)["sidebar-recycleBin"]
         XCTAssertTrue(recycleBin.waitForExistence(timeout: 3))
         recycleBin.click()
-        XCTAssertTrue(app.staticTexts["最近删除中没有照片"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["最近删除为空"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["recycleBinToolbarEmpty"].exists)
         attachBaselineScreenshot(of: mainWindow, named: "06-recently-deleted")
     }
@@ -130,10 +130,10 @@ final class Phase6AppearanceBaselineTest: BaseUITestCase {
 
         let picker = app.descendants(matching: .any)["settingsAppearancePicker"]
         XCTAssertTrue(picker.waitForExistence(timeout: 3))
-        let dark = app.radioButtons["深色"]
+        let dark = picker.buttons["深色"]
         XCTAssertTrue(dark.waitForExistence(timeout: 3))
         dark.click()
-        XCTAssertEqual(dark.value as? Int, 1, "The appearance choice must update immediately")
+        XCTAssertTrue(dark.isSelected, "The appearance choice must update immediately")
 
         let settingsWindow = app.windows
             .matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow"))
@@ -143,10 +143,9 @@ final class Phase6AppearanceBaselineTest: BaseUITestCase {
 
         app.menuBars.menuBarItems["ImageGallery"].click()
         app.menuItems["设置…"].click()
-        XCTAssertTrue(app.radioButtons["深色"].waitForExistence(timeout: 3))
-        XCTAssertEqual(
-            app.radioButtons["深色"].value as? Int,
-            1,
+        XCTAssertTrue(picker.buttons["深色"].waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            dark.isSelected,
             "The appearance choice must persist when Settings reopens"
         )
         settingsWindow.buttons[XCUIIdentifierCloseWindow].click()
@@ -166,12 +165,7 @@ final class Phase6AppearanceBaselineTest: BaseUITestCase {
         removeLaunchArgumentPair("-NSReduceMotion")
         removeLaunchArgumentPair("-uitest-increase-contrast")
         removeLaunchArgumentPair("-uitest-reduce-motion")
-        // BaseUITestCase has already imported the fixture into this test's
-        // isolated store. Re-launching with the payload would create another
-        // copy for every appearance, making the visual matrix non-deterministic.
-        removeLaunchArgumentPair("-uitest-import-data")
-        removeLaunchArgumentPair("-uitest-import-extension")
-        removeLaunchArgumentPair("-uitest-import-count")
+        // Automated app termination removes the store. Reimport on each launch.
         app.launchArguments.append(contentsOf: arguments)
         app.launch()
         let window = app.windows["ImageGallery.MainWindow"]

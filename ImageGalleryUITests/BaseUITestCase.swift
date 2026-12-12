@@ -16,8 +16,8 @@ class BaseUITestCase: XCTestCase {
     private static let maximumLaunchFixtureBytes = 96 * 1_024
 
     var app: XCUIApplication!
-    private var uiTestRoot: URL!
-    private var defaultsSuiteName: String!
+    private var isolation: UITestIsolation!
+    private var uiTestRoot: URL { isolation.root }
 
     /// Tests that need a photo start with a small, in-process fixture payload.
     /// The target app writes it inside its own isolated root before importing.
@@ -32,18 +32,10 @@ class BaseUITestCase: XCTestCase {
         // V6.22.10: 失败立即停 — 防止后续 step 掩盖真因
         continueAfterFailure = false
 
-        uiTestRoot = makeUITestRoot()
-        defaultsSuiteName = "com.iridescent.ImageGallery.UITests.\(UUID().uuidString)"
-
+        isolation = UITestIsolation()
         app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
-        app.launchEnvironment["IMAGEGALLERY_UI_TEST"] = "1"
+        isolation.configure(app)
         app.launchArguments += [
-            // Must be present before AppKit initializes.  On macOS 26 the
-            // test target can otherwise restore a persisted empty scene and
-            // launch only the menu bar, never creating our primary Window.
-            "-ApplePersistenceIgnoreState", "YES",
-            "-uitest-storage-root", uiTestRoot.path,
-            "-uitest-defaults-suite", defaultsSuiteName,
             // Most UI assertions use the project’s Chinese accessibility
             // labels. Pin the language so their labels are deterministic.
             "-AppleLanguages", "(zh-Hans)",
@@ -57,19 +49,13 @@ class BaseUITestCase: XCTestCase {
             XCTAssertTrue(app.launchArguments.contains("-uitest-import-data"), "UI 测试 fixture 参数应已写入启动配置")
         }
         app.launch()
-        // A rejected isolation root makes the app fall back to the developer's
-        // library, where a stale store aborts startup. Report that here with
-        // the root that was handed over, instead of letting the first element
-        // query spin until the accessibility timeout and read like a hang.
+        // The app rejects invalid isolation before opening a persistent store.
         waitForForegroundLaunch()
     }
 
     override func tearDown() {
         app?.terminate()
-        if let defaultsSuiteName,
-           let defaults = UserDefaults(suiteName: defaultsSuiteName) {
-            defaults.removePersistentDomain(forName: defaultsSuiteName)
-        }
+        isolation?.clearDefaults()
         super.tearDown()
     }
 
@@ -139,30 +125,6 @@ class BaseUITestCase: XCTestCase {
             : []
         return "dialogs=\(app.dialogs.count) sheets=\(app.sheets.count) "
             + "dialogButtons=\(dialogLabels) sheetButtons=\(sheetLabels)"
-    }
-
-    private func makeUITestRoot() -> URL {
-        // Only the target app can create directories under its own
-        // Application Support: this runner is sandboxed in
-        // `com.iridescent.ImageGalleryUITests.xctrunner`, so every mkdir it
-        // attempts against either the app's container or the real user home
-        // fails with EPERM. Mint the UUID here and let the app create it —
-        // AppRuntimeEnvironment already does that in modelConfiguration().
-        //
-        // The runner's home is its own container, so recover the real user
-        // home from that path. The app accepts
-        // `<home>/Library/Application Support/ImageGallery/UITestRuns/<UUID>`
-        // and nothing else.
-        let runnerHome = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
-        let userHomePath: String
-        if let containerRange = runnerHome.range(of: "/Library/Containers/") {
-            userHomePath = String(runnerHome[..<containerRange.lowerBound])
-        } else {
-            userHomePath = runnerHome
-        }
-        return URL(fileURLWithPath: userHomePath, isDirectory: true)
-            .appendingPathComponent("Library/Application Support/ImageGallery/UITestRuns", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
 
     /// Transfers a small image through launch arguments. The target app writes

@@ -5,8 +5,7 @@ import XCTest
 final class PerformanceBaselineTests: XCTestCase {
     private static let enabledEnvironmentKey = "IMAGE_GALLERY_RUN_PERFORMANCE_BASELINES"
     private var app: XCUIApplication!
-    private var uiTestRoot: URL!
-    private var defaultsSuiteName: String!
+    private var isolation: UITestIsolation?
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -15,17 +14,11 @@ final class PerformanceBaselineTests: XCTestCase {
             "Performance baselines are opt-in; set \(Self.enabledEnvironmentKey)=1 to run them."
         )
 
-        uiTestRoot = makeUITestRoot()
-        defaultsSuiteName = "com.iridescent.ImageGallery.UITests.Performance.\(UUID().uuidString)"
+        let run = UITestIsolation()
+        isolation = run
         app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
-        app.launchEnvironment["IMAGEGALLERY_UI_TEST"] = "1"
-        app.launchArguments = [
-            // Must be present before AppKit initializes. On macOS the test
-            // runner can otherwise restore a persisted scene instead of
-            // creating the primary Window measured by these baselines.
-            "-ApplePersistenceIgnoreState", "YES",
-            "-uitest-storage-root", uiTestRoot.path,
-            "-uitest-defaults-suite", defaultsSuiteName,
+        run.configure(app)
+        app.launchArguments += [
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US@currency=USD",
         ]
@@ -33,31 +26,8 @@ final class PerformanceBaselineTests: XCTestCase {
 
     override func tearDown() {
         app?.terminate()
-        if let uiTestRoot {
-            try? FileManager.default.removeItem(at: uiTestRoot)
-        }
-        if let defaultsSuiteName,
-           let defaults = UserDefaults(suiteName: defaultsSuiteName) {
-            defaults.removePersistentDomain(forName: defaultsSuiteName)
-        }
+        isolation?.clearDefaults()
         super.tearDown()
-    }
-
-    private func makeUITestRoot() -> URL {
-        // Same contract as BaseUITestCase: the runner cannot create anything
-        // outside its own sandbox container, so it only mints the UUID and
-        // the target app creates the directory under its own Application
-        // Support.
-        let runnerHome = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
-        let userHomePath: String
-        if let containerRange = runnerHome.range(of: "/Library/Containers/") {
-            userHomePath = String(runnerHome[..<containerRange.lowerBound])
-        } else {
-            userHomePath = runnerHome
-        }
-        return URL(fileURLWithPath: userHomePath, isDirectory: true)
-            .appendingPathComponent("Library/Application Support/ImageGallery/UITestRuns", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
 
     func testColdLaunchBaseline() {
