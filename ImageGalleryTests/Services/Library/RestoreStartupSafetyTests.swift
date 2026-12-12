@@ -6,6 +6,29 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct RestoreStartupSafetyTests {
+    @Test func legacyRequestCannotRunWhenDeletionPermissionReturns() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: base) }
+        let root = base.appendingPathComponent("Current")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let request = LibraryRestoreCoordinator.requestURL(for: root)
+        let data = try JSONSerialization.data(withJSONObject: [
+            "version": 1, "packagePath": "legacy", "packageBookmark": Data().base64EncodedString()
+        ])
+        try data.write(to: request)
+        let blocked = LibraryRestoreCoordinator.consumePendingRestore(libraryRoot: root) { _ in
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        #expect(blocked?.restored == false)
+        #expect(fm.fileExists(atPath: request.path))
+        let retired = try #require(LibraryRestoreCoordinator.consumePendingRestore(libraryRoot: root))
+        #expect(!retired.restored)
+        #expect(retired.message == String(localized: "restoreLegacyRequest"))
+        #expect(!fm.fileExists(atPath: request.path))
+        #expect(LibraryRestoreCoordinator.consumePendingRestore(libraryRoot: root) == nil)
+    }
+
     @Test(arguments: [false, true])
     func interruptedRestoreUsesRetentionOfSurvivingLibrary(afterCommit: Bool) async throws {
         let fm = FileManager.default

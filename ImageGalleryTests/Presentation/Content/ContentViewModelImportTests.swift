@@ -17,6 +17,43 @@ import SwiftData
 @Suite(.serialized)  // V5.55: 强制串行——避免 Swift Testing runner 跟 ModelContainer 并行创建冲突
 struct ContentViewModelImportTests {
 
+    @Test func replacedPageAndCancelledBatchFinishOnceWithTheirOwnIDs() async throws {
+        let vm = Self.isolatedModel().importVM
+        let url = try #require(URL(string: "https://example.com/photo.jpg"))
+        let page = try #require(WebPageImportRequest(pageURL: url, title: "Page", coverURL: url))
+        let image = try #require(WebImageImportRequest(imageURL: url))
+        let first = UUID(), second = UUID()
+        var finished: [UUID] = []
+        let observer = NotificationCenter.default.addObserver(
+            forName: .webImageImportFinished, object: nil, queue: nil
+        ) { notification in
+            guard let id = notification.object as? UUID, id == first || id == second else { return }
+            MainActor.assumeIsolated { finished.append(id) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        let (starts, signal) = AsyncStream<Void>.makeStream()
+        var iterator = starts.makeAsyncIterator()
+        vm.webDownload = { _ in
+            signal.yield(())
+            try await Task.sleep(for: .seconds(30))
+            throw URLError(.timedOut)
+        }
+        vm.importWebPage(page, sessionID: first)
+        let previous = try #require(vm.currentImportTask)
+        _ = await iterator.next()
+        vm.importWebImages([image, image], sessionID: second)
+        _ = await iterator.next()
+        await previous.value
+        #expect(finished == [first])
+        #expect(vm.sessionState.webSessionID == second)
+        vm.cancelImport()
+        await vm.currentImportTask?.value
+        vm.stopForWindowTeardown()
+        #expect(finished == [first, second])
+        #expect(vm.sessionState.webSessionID == nil)
+    }
+
     @Test func importsConfirmedWebPageWithCoverAndFallsBackWhenUnavailable() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

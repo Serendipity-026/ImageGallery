@@ -15257,6 +15257,13 @@
         }
       }
     },
+    "restoreLegacyRequest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "An earlier restore request expired. Your library is unchanged. To restore, select the backup again in Settings." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "旧版恢复请求已失效，图库未更改。如需恢复，请在设置中重新选择备份。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "舊版還原要求已失效，圖庫未變更。如需還原，請在設定中重新選擇備份。" } }
+      }
+    },
     "settingsRestoreValidationCancelled" : {
       "localizations" : {
         "en" : {

@@ -56,7 +56,7 @@ nonisolated enum LibraryRestoreCoordinator {
             includingResourceValuesForKeys: nil,
             relativeTo: nil
         )
-        let request = Request(version: 1, packageBookmark: bookmark, packagePath: packageURL.path)
+        let request = Request(version: 2, packageBookmark: bookmark, packagePath: packageURL.path)
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         return PreparedRestore(data: try encoder.encode(request))
     }
@@ -68,13 +68,22 @@ nonisolated enum LibraryRestoreCoordinator {
         let url = requestURL(for: libraryRoot)
         guard let data = try? Data(contentsOf: url),
               let request = try? JSONDecoder().decode(Request.self, from: data),
-              request.version == 1 else { return nil }
+              [1, 2].contains(request.version) else { return nil }
         // Consume once even on failure, preventing a corrupt package from
         // trapping every subsequent launch in the same restore attempt.
         do {
             try removeRequest(url)
         } catch {
             return StartupReport(restored: false, preferencesRestored: false, message: error.localizedDescription)
+        }
+
+        // V1 was persisted before the final cancellation check. Even a valid
+        // bookmark may belong to a cancelled request whose deletion failed.
+        guard request.version == 2 else {
+            return StartupReport(
+                restored: false, preferencesRestored: false,
+                message: String(localized: "restoreLegacyRequest", defaultValue: "旧版恢复请求已失效，图库未更改。如需恢复，请在设置中重新选择备份。")
+            )
         }
 
         var stale = false
