@@ -13,8 +13,9 @@ extension ImportViewModel {
     /// cancellation as understandable as a completed import, while remaining
     /// scoped to this window's view model.
     func beginImportSession(for urls: [URL], preservingDownloadFailures: Bool = false) {
-        if sessionState.isWebImport && !preservingDownloadFailures {
-            NotificationCenter.default.post(name: .webImageImportFinished, object: nil)
+        if !preservingDownloadFailures, let id = sessionState.webSessionID {
+            sessionState.webSessionID = nil
+            NotificationCenter.default.post(name: .webImageImportFinished, object: id)
         }
         // Replacement owns both task cancellation and source retirement.
         // Keep any source reused by the new request (duplicate confirmation
@@ -31,7 +32,6 @@ extension ImportViewModel {
             sessionState.destinationFolder = dependencies.context.currentFolder()
             sessionState.downloadFailures = []
             sessionState.webSources = [:]
-            sessionState.isWebImport = false
         }
         lastImportReport = nil
     }
@@ -57,16 +57,16 @@ extension ImportViewModel {
     }
 
     func clearImportSessionContext() {
-        let wasWebImport = sessionState.isWebImport
+        let webSessionID = sessionState.webSessionID
         WebImageDownloadService.removeTemporaryFiles(in: importSessionSourceURLs)
         importSessionSourceURLs = []
         importSessionStartedAt = nil
         sessionState.destinationFolder = nil
         sessionState.downloadFailures = []
         sessionState.webSources = [:]
-        sessionState.isWebImport = false
-        if wasWebImport {
-            NotificationCenter.default.post(name: .webImageImportFinished, object: nil)
+        sessionState.webSessionID = nil
+        if let id = webSessionID {
+            NotificationCenter.default.post(name: .webImageImportFinished, object: id)
         }
     }
 }

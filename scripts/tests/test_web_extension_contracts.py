@@ -212,7 +212,7 @@ class WebImportStateMachineTests(unittest.TestCase):
     def test_batch_import_guards_cancellation_and_replacement(self) -> None:
         body = swift_method_body(
             IMPORT_VM.read_text(encoding="utf-8"),
-            "func importWebImages(_ requests: [WebImageImportRequest]) {",
+            "func importWebImages(_ requests: [WebImageImportRequest], sessionID: UUID = UUID()) {",
         )
         # A stale operation must never clear shared UI state or report failure
         # for a user cancellation. Mirror the single-image path's guards.

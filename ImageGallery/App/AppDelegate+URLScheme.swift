@@ -21,22 +21,40 @@ extension Notification.Name {
 /// Serializes confirmation and the subsequent import as one operation.
 @MainActor @Observable
 final class WebImportConfirmationQueue {
-    private(set) var current: WebImageImportBatch?
-    private(set) var waiting: [WebImageImportBatch] = []
-    private(set) var importing = false
+    enum Item: Equatable {
+        case images(WebImageImportBatch)
+        case page(WebPageImportRequest)
+    }
+
+    private(set) var current: Item?
+    private(set) var waiting: [Item] = []
+    private var activeID: UUID?
     private var awaitingDismissal = false
 
+    var importing: Bool { activeID != nil }
+    var waitingImageCount: Int {
+        waiting.filter { if case .images = $0 { true } else { false } }.count
+    }
+
     func enqueue(_ batch: WebImageImportBatch) {
-        waiting.append(batch)
+        guard !batch.requests.isEmpty else { return }
+        waiting.append(.images(batch))
         presentNextIfPossible()
     }
 
-    func confirm() -> WebImageImportBatch? {
-        guard let batch = current else { return nil }
+    func enqueue(_ page: WebPageImportRequest) {
+        waiting.append(.page(page))
+        presentNextIfPossible()
+    }
+
+    /// A confirmation can span multiple download and duplicate-check tasks.
+    func confirm() -> UUID? {
+        guard current != nil else { return nil }
+        let id = UUID()
         current = nil
-        importing = true
+        activeID = id
         awaitingDismissal = true
-        return batch
+        return id
     }
 
     func cancel() {
@@ -45,8 +63,9 @@ final class WebImportConfirmationQueue {
         awaitingDismissal = true
     }
 
-    func importFinished() {
-        importing = false
+    func importFinished(id: UUID) {
+        guard activeID == id else { return }
+        activeID = nil
         presentNextIfPossible()
     }
 

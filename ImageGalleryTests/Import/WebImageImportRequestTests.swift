@@ -3,6 +3,36 @@ import Testing
 @testable import ImageGallery
 
 struct WebImageImportRequestTests {
+    @MainActor @Test(arguments: [true, false])
+    func mixedConfirmationsRejectLateAndDuplicateEvents(pageFirst: Bool) throws {
+        let url = try #require(URL(string: "https://example.com/photo.jpg"))
+        let page = try #require(WebPageImportRequest(pageURL: url, title: "Page", coverURL: nil))
+        let image = try #require(WebImageImportRequest(imageURL: url))
+        let batch = WebImageImportBatch(requests: [image, image])
+        let queue = WebImportConfirmationQueue()
+        if pageFirst { queue.enqueue(page) } else { queue.enqueue(batch) }
+        let first = try #require(queue.confirm())
+        #expect(queue.confirm() == nil)
+        queue.confirmationDismissed()
+        if pageFirst { queue.enqueue(batch) } else { queue.enqueue(page) }
+        queue.enqueue(WebImageImportBatch(requests: [image]))
+        queue.importFinished(id: UUID())
+        #expect(queue.current == nil)
+        queue.importFinished(id: first)
+        #expect(queue.current == (pageFirst ? .images(batch) : .page(page)))
+        let second = try #require(queue.confirm())
+        queue.confirmationDismissed()
+        queue.importFinished(id: first)
+        #expect(queue.importing && queue.current == nil)
+        queue.importFinished(id: second)
+        #expect(queue.current == .images(WebImageImportBatch(requests: [image])))
+        queue.cancel()
+        queue.enqueue(page)
+        #expect(queue.current == nil)
+        queue.confirmationDismissed()
+        #expect(queue.current == .page(page))
+    }
+
     @Test func batchDistinguishesMultipleSourceHosts() throws {
         let first = try #require(WebImageImportRequest(imageURL: URL(string: "https://images.example.com/one.png")!, sourcePageURL: URL(string: "https://example.com/page")!))
         let samePage = try #require(WebImageImportRequest(imageURL: URL(string: "https://cdn.example.net/two.png")!, sourcePageURL: URL(string: "https://example.com/other")!))
@@ -32,20 +62,20 @@ struct WebImageImportRequestTests {
         let queue = WebImportConfirmationQueue()
         queue.enqueue(first)
         queue.enqueue(second)
-        #expect(queue.current == first)
+        #expect(queue.current == .images(first))
         #expect(queue.waiting.count == 1)
-        #expect(queue.confirm() == first)
+        let id = try #require(queue.confirm())
         queue.confirmationDismissed()
         #expect(queue.current == nil)
-        queue.importFinished()
+        queue.importFinished(id: id)
         queue.presentNextIfPossible()
-        #expect(queue.current == second)
+        #expect(queue.current == .images(second))
         #expect(queue.waiting.isEmpty)
         queue.cancel()
         queue.enqueue(first)
         #expect(queue.current == nil)
         queue.confirmationDismissed()
-        #expect(queue.current == first)
+        #expect(queue.current == .images(first))
     }
 
     @MainActor @Test func fastImportWaitsForConfirmationDismissal() throws {
@@ -54,11 +84,11 @@ struct WebImageImportRequestTests {
         let queue = WebImportConfirmationQueue()
         queue.enqueue(batch)
         queue.enqueue(batch)
-        _ = queue.confirm()
-        queue.importFinished()
+        let id = try #require(queue.confirm())
+        queue.importFinished(id: id)
         #expect(queue.current == nil)
         queue.confirmationDismissed()
-        #expect(queue.current == batch)
+        #expect(queue.current == .images(batch))
     }
     @Test func downloadFailureReasonsAreSpecificAndDoNotExposeURLs() {
         let size = WebImageDownloadService.failureReason(for: WebImageDownloadService.DownloadError.fileTooLarge)

@@ -12,9 +12,9 @@ import ImageIO
 import UniformTypeIdentifiers
 
 extension ImportViewModel {
-    func importWebPage(_ request: WebPageImportRequest) {
+    func importWebPage(_ request: WebPageImportRequest, sessionID: UUID = UUID()) {
         beginImportSession(for: [request.pageURL])
-        sessionState.isWebImport = true
+        sessionState.webSessionID = sessionID
         replaceImportTask { [weak self] operationID in
             guard let self else { return }
             var cover: Data?
@@ -69,10 +69,10 @@ extension ImportViewModel {
     }
     /// Imports one image explicitly chosen in a browser. The download is kept
     /// outside managed storage until the existing import validator accepts it.
-    func importWebImage(_ request: WebImageImportRequest) {
+    func importWebImage(_ request: WebImageImportRequest, sessionID: UUID = UUID()) {
         // Keep a reportable source even before a local download exists.
         beginImportSession(for: [request.imageURL])
-        sessionState.isWebImport = true
+        sessionState.webSessionID = sessionID
         importProgress = ImportProgress(
             current: 0, total: 0, isImporting: true,
             currentFilename: request.suggestedFilename
@@ -128,15 +128,15 @@ extension ImportViewModel {
     /// Imports one user-confirmed batch in a single operation. Every request
     /// still goes through the same download and validation boundary; the batch
     /// only shares one confirmation and one import task.
-    func importWebImages(_ requests: [WebImageImportRequest]) {
+    func importWebImages(_ requests: [WebImageImportRequest], sessionID: UUID = UUID()) {
         guard !requests.isEmpty else { return }
         guard requests.count > 1 else {
-            importWebImage(requests[0])
+            importWebImage(requests[0], sessionID: sessionID)
             return
         }
 
         beginImportSession(for: requests.map(\.imageURL))
-        sessionState.isWebImport = true
+        sessionState.webSessionID = sessionID
         importProgress = ImportProgress(
             current: 0,
             total: requests.count,

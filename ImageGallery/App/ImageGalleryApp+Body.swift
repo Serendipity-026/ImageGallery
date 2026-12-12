@@ -21,14 +21,9 @@ import SwiftData
 import AppKit
 
 extension ImageGalleryApp {
-    private func dismissWebPageConfirmation() {
-        guard pendingWebPage != nil else { return }
-        pendingWebPage = nil
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(250))
-            guard pendingWebPage == nil, !webPageImportInProgress, !queuedWebPages.isEmpty else { return }
-            pendingWebPage = queuedWebPages.removeFirst()
-        }
+    private var webConfirmationTitle: String {
+        if case .page = webImportQueue.current { return "保存网页" }
+        return Copy.webImportConfirmTitle
     }
 
     private func scheduleNextWebConfirmation() {
@@ -55,27 +50,11 @@ extension ImageGalleryApp {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .pendingWebPageImport)) { notification in
                     guard let request = notification.object as? WebPageImportRequest else { return }
-                    if pendingWebPage == nil && queuedWebPages.isEmpty && !webPageImportInProgress { pendingWebPage = request }
-                    else { queuedWebPages.append(request) }
+                    webImportQueue.enqueue(request)
                 }
-                .alert("保存网页", isPresented: Binding(get: { pendingWebPage != nil }, set: { if !$0 { dismissWebPageConfirmation() } })) {
-                    Button("保存") {
-                        webPageImportInProgress = true
-                        if let request = pendingWebPage { ExternalCommandBridge.post(.importWebPage(request)) }
-                        dismissWebPageConfirmation()
-                    }
-                    Button(Copy.cancel, role: .cancel) { dismissWebPageConfirmation() }
-                } message: {
-                    if let request = pendingWebPage {
-                        Text("保存“\(request.title.isEmpty ? (request.pageURL.host ?? "网页") : request.title)”及网页链接。确认后将尝试下载公开封面。")
-                    }
-                }
-                .onReceive(NotificationCenter.default.publisher(for: .webImageImportFinished)) { _ in
-                    webImportQueue.importFinished()
-                    webPageImportInProgress = false
-                    if pendingWebPage == nil, !queuedWebPages.isEmpty {
-                        pendingWebPage = queuedWebPages.removeFirst()
-                    }
+                .onReceive(NotificationCenter.default.publisher(for: .webImageImportFinished)) { notification in
+                    guard let id = notification.object as? UUID else { return }
+                    webImportQueue.importFinished(id: id)
                 }
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
@@ -100,23 +79,33 @@ extension ImageGalleryApp {
                     }
                 }
                 .alert(
-                    Copy.webImportConfirmTitle,
+                    webConfirmationTitle,
                     isPresented: Binding(
                         get: { webImportQueue.current != nil },
                         set: { if !$0, webImportQueue.current != nil { webImportQueue.cancel(); scheduleNextWebConfirmation() } }
                     )
                 ) {
-                    Button(Copy.webImportConfirmAction) {
-                        guard let batch = webImportQueue.confirm() else { return }
-                        scheduleNextWebConfirmation()
-                        ExternalCommandBridge.post(.importWebImages(batch.requests))
+                    if case .page(let request) = webImportQueue.current {
+                        Button("保存") {
+                            guard let id = webImportQueue.confirm() else { return }
+                            scheduleNextWebConfirmation()
+                            ExternalCommandBridge.post(.importWebPage(request, id: id))
+                        }
+                    } else if case .images(let batch) = webImportQueue.current {
+                        Button(Copy.webImportConfirmAction) {
+                            guard let id = webImportQueue.confirm() else { return }
+                            scheduleNextWebConfirmation()
+                            ExternalCommandBridge.post(.importWebImages(batch.requests, id: id))
+                        }
                     }
                     Button(Copy.cancel, role: .cancel) {
                         webImportQueue.cancel()
                         scheduleNextWebConfirmation()
                     }
                 } message: {
-                    if let batch = webImportQueue.current {
+                    if case .page(let request) = webImportQueue.current {
+                        Text("保存“\(request.title.isEmpty ? (request.pageURL.host ?? "网页") : request.title)”及网页链接。确认后将尝试下载公开封面。")
+                    } else if case .images(let batch) = webImportQueue.current {
                         if batch.requests.count == 1 {
                             Text(String(format: Copy.webImportConfirmMessage, batch.sourceHost))
                         } else if batch.hasMultipleSourceHosts {
@@ -131,10 +120,10 @@ extension ImageGalleryApp {
                                 batch.sourceHost
                             ))
                         }
-                        if !webImportQueue.waiting.isEmpty {
+                        if webImportQueue.waitingImageCount > 0 {
                             Text(String.localizedStringWithFormat(
                                 String(localized: "webImportQueuedBatches", defaultValue: "另有 %lld 批图片等待处理。"),
-                                webImportQueue.waiting.count
+                                webImportQueue.waitingImageCount
                             ))
                         }
                     }

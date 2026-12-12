@@ -33,7 +33,8 @@ final class ImportSessionState {
     @ObservationIgnored var destinationFolder: Folder?
     @ObservationIgnored var downloadFailures: [ImportReport.Entry] = []
     @ObservationIgnored var webSources: [URL: WebImageImportRequest] = [:]
-    @ObservationIgnored var isWebImport = false
+    @ObservationIgnored var webSessionID: UUID?
+    var isWebImport: Bool { webSessionID != nil }
 
     @ObservationIgnored var task: Task<Void, Never>?
     @ObservationIgnored var activeOperationID: UUID?

@@ -34,7 +34,7 @@ struct WebImageImportURLTests {
         ]
         AppDelegate.handleOpenURL(try #require(components.url))
 
-        let batch = try #require(queue.current)
+        guard case .images(let batch) = queue.current else { Issue.record("Missing image confirmation"); return }
         #expect(batch.requests.count == 1)
         #expect(batch.requests[0].sourcePageURL?.absoluteString == "https://example.com/inspiration")
         #expect(!queue.importing)

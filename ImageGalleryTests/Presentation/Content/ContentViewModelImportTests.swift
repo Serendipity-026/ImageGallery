@@ -211,16 +211,16 @@ struct ContentViewModelImportTests {
         let model = Self.isolatedModel()
         let duplicate = URL(fileURLWithPath: "/tmp/duplicate-web-image.jpg")
         model.importVM.beginImportSession(for: [duplicate])
-        model.importVM.sessionState.isWebImport = true
         let source = try #require(WebImageImportRequest(imageURL: URL(string: "https://example.com/original.jpg")!))
         let batch = WebImageImportBatch(requests: [source])
         let queue = WebImportConfirmationQueue()
         queue.enqueue(batch)
-        _ = queue.confirm()
+        model.importVM.sessionState.webSessionID = try #require(queue.confirm())
         queue.confirmationDismissed()
         queue.enqueue(batch)
-        let observer = NotificationCenter.default.addObserver(forName: .webImageImportFinished, object: nil, queue: nil) { _ in
-            MainActor.assumeIsolated { queue.importFinished() }
+        let observer = NotificationCenter.default.addObserver(forName: .webImageImportFinished, object: nil, queue: nil) { notification in
+            guard let id = notification.object as? UUID else { return }
+            MainActor.assumeIsolated { queue.importFinished(id: id) }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
         model.importVM.sessionState.webSources[duplicate] = source
@@ -231,7 +231,7 @@ struct ContentViewModelImportTests {
         model.importVM.confirmSkipDuplicates()
 
         queue.presentNextIfPossible()
-        #expect(queue.current == batch)
+        #expect(queue.current == .images(batch))
 
         #expect(model.importVM.lastImportReport?.failedCount == 1)
         #expect(model.importVM.lastImportReport?.skippedCount == 1)
@@ -333,21 +333,22 @@ struct ContentViewModelImportTests {
         let queue = WebImportConfirmationQueue()
         queue.enqueue(first)
         queue.enqueue(second)
-        _ = queue.confirm()
+        let sessionID = try #require(queue.confirm())
         queue.confirmationDismissed()
-        let observer = NotificationCenter.default.addObserver(forName: .webImageImportFinished, object: nil, queue: nil) { _ in
-            MainActor.assumeIsolated { queue.importFinished() }
+        let observer = NotificationCenter.default.addObserver(forName: .webImageImportFinished, object: nil, queue: nil) { notification in
+            guard let id = notification.object as? UUID else { return }
+            MainActor.assumeIsolated { queue.importFinished(id: id) }
         }
         defer { NotificationCenter.default.removeObserver(observer); model.stopForWindowTeardown() }
         model.webDownload = { _ in throw WebImageDownloadService.DownloadError.fileTooLarge }
-        model.importWebImage(firstRequest)
+        model.importWebImage(firstRequest, sessionID: sessionID)
         for _ in 0..<500 {
             if model.currentImportTask == nil { break }
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(model.lastImportReport?.failedCount == 1)
         #expect(model.lastImportReport?.entries.first?.retryRequest == firstRequest)
-        #expect(queue.current == second)
+        #expect(queue.current == .images(second))
     }
 
     @Test func webDownloadFailuresSurviveCancellationAndDoNotLeakToNextSession() throws {
