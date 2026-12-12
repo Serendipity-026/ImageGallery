@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import SQLite3
+import os
 
 /// Creates and restores self-describing, versioned library packages.
 /// Restore is deliberately performed before SwiftData opens the store.
@@ -238,6 +239,24 @@ nonisolated enum LibraryBackupService {
         }
         try validateManifest(manifest, limits: limits)
         let payload = packageURL.appendingPathComponent(payloadName, isDirectory: true)
+        try verifyFiles(in: payload, manifest: manifest, isCancelled: isCancelled, progress: progress)
+        // A hash-valid directory is not necessarily a library. An empty
+        // library still has a real store; reject missing/ambiguous stores and
+        // non-CoreData SQLite files before offering a destructive restore.
+        let stores = manifest.files.filter {
+            $0.path == "default.store" || $0.path == "ImageGallery.store"
+        }
+        guard stores.count == 1, let store = stores.first else { throw ServiceError.invalidPackage }
+        try validateDatabase(at: payload.appendingPathComponent(store.path))
+        return manifest
+    }
+
+    private static func verifyFiles(
+        in payload: URL, manifest: Manifest,
+        isCancelled: @Sendable () -> Bool,
+        progress: @Sendable (Progress) -> Void
+    ) throws {
+        let limits = try packageLimits(for: manifest.formatVersion)
         let actual = try regularFiles(in: payload, maximumFileCount: limits.maximumFileCount)
         let listed = Set(manifest.files.map(\.path))
         for url in actual {
@@ -261,15 +280,6 @@ nonisolated enum LibraryBackupService {
             progress(.init(phase: .verifying, completedFiles: index + 1, totalFiles: manifest.files.count, completedBytes: completedBytes, totalBytes: manifest.totalByteCount))
         }
         guard completedBytes == manifest.totalByteCount else { throw ServiceError.invalidPackage }
-        // A hash-valid directory is not necessarily a library. An empty
-        // library still has a real store; reject missing/ambiguous stores and
-        // non-CoreData SQLite files before offering a destructive restore.
-        let stores = manifest.files.filter {
-            $0.path == "default.store" || $0.path == "ImageGallery.store"
-        }
-        guard stores.count == 1, let store = stores.first else { throw ServiceError.invalidPackage }
-        try validateDatabase(at: payload.appendingPathComponent(store.path))
-        return manifest
     }
 
     /// Atomically replaces the library root. The current root is retained until
@@ -300,6 +310,9 @@ nonisolated enum LibraryBackupService {
         try LibraryRestoreTransaction.begin(root: libraryRoot, id: transactionID)
         do {
             try fm.copyItem(at: packageURL.appendingPathComponent(payloadName, isDirectory: true), to: replacement)
+            // The package can change on an external volume during the copy.
+            // Check the actual staging tree before SwiftData mutates it.
+            try verifyFiles(in: replacement, manifest: manifest, isCancelled: isCancelled, progress: { _ in })
             try validateReplacement(replacement)
             guard !isCancelled() else { throw ServiceError.cancelled }
             progress(.init(phase: .restoring, completedFiles: manifest.files.count, totalFiles: manifest.files.count, completedBytes: manifest.totalByteCount, totalBytes: manifest.totalByteCount))
@@ -348,9 +361,20 @@ nonisolated enum LibraryBackupService {
     }
 
     private static func regularFiles(in root: URL, maximumFileCount: Int? = nil) throws -> [URL] {
-        guard FileManager.default.fileExists(atPath: root.path) else { return [] }
+        let directory = try root.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard directory.isDirectory == true, directory.isSymbolicLink != true else {
+            throw ServiceError.invalidPath(root.path)
+        }
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey]
-        guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys)) else { return [] }
+        // Without an error handler Foundation can silently skip unreadable subtrees.
+        let failure = OSAllocatedUnfairLock<(any Error)?>(initialState: nil)
+        guard let enumerator = FileManager.default.enumerator(
+            at: root, includingPropertiesForKeys: Array(keys),
+            errorHandler: { _, error in
+                failure.withLock { $0 = error }
+                return false
+            }
+        ) else { throw CocoaError(.fileReadUnknown) }
         var files: [URL] = []
         for case let url as URL in enumerator {
             let values = try url.resourceValues(forKeys: keys)
@@ -362,6 +386,7 @@ nonisolated enum LibraryBackupService {
                 }
             }
         }
+        if let error = failure.withLock({ $0 }) { throw error }
         return files.sorted { $0.path < $1.path }
     }
 
