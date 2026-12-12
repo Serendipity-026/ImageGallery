@@ -103,6 +103,10 @@ final class NativePhotoGridLayoutState {
     var columnCount: Int?
     var preferredCellWidth: CGFloat?
     private(set) var sidebarTransitionActive = false
+    // AppKit can resize the split view before SwiftUI reports its visibility.
+    // Preserve columns for an unchanged host window even on those early frames.
+    var columnWindowWidth: CGFloat?
+    var sidebarViewportWidth: CGFloat?
     private var sidebarSettleTask: Task<Void, Never>?
 
     func beginSidebarTransition() {
@@ -234,6 +238,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
             // contract of native photo apps: zooming to a density always
             // yields that density, never a preserved neighbor count.
             policy.reset()
+            layoutState?.sidebarViewportWidth = nil
             layoutState?.columnCount = nil
         } else if let restoredCount = layoutState?.columnCount,
                   policy.columnCount != restoredCount {
@@ -358,7 +363,15 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         // count stretches a 240 pt thumbnail across most of the screen. Only
         // re-balance after a material expansion, keeping ordinary resize and
         // sidebar transitions visually calm.
-        if layoutState?.sidebarTransitionActive != true, let columnCount = policy.columnCount {
+        let windowWidth = layoutState?.gridView?.window?.frame.width
+        let sameWindowWidth = windowWidth != nil && layoutState?.columnWindowWidth == windowWidth
+        layoutState?.columnWindowWidth = windowWidth
+        if layoutState?.sidebarTransitionActive == true {
+            layoutState?.sidebarViewportWidth = viewportWidth
+        } else if let columnCount = policy.columnCount {
+            if layoutState?.sidebarViewportWidth != viewportWidth {
+                layoutState?.sidebarViewportWidth = nil
+            }
             let fittedWidth = fittedCellWidth(
                 for: columnCount,
                 viewportWidth: viewportWidth,
@@ -371,7 +384,8 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
             // supported sidebar range, so shrinking a previously very wide
             // window cannot leave a row of thumbnail-sized slivers.
             if fittedWidth < minimumCellWidth
-                || fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion {
+                || (!sameWindowWidth && layoutState?.sidebarViewportWidth == nil &&
+                    fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion) {
                 policy.reset()
                 layoutState?.columnCount = nil
             }

@@ -32,7 +32,7 @@ struct NativePhotoGridColumnPolicyTests {
         #expect(abs((next.cellWidth - first.cellWidth) - 0.2) < 0.001)
     }
     @MainActor
-    @Test func sidebarTransitionKeepsColumnsAcrossExpansionThreshold() {
+    @Test func sidebarTransitionKeepsColumnsAcrossExpansionThreshold() async throws {
         let state = NativePhotoGridLayoutState()
         let layout = NativePhotoGridFlowLayout()
         layout.attach(state: state)
@@ -46,6 +46,14 @@ struct NativePhotoGridColumnPolicyTests {
             layout.updateItemSize(forViewportWidth: CGFloat(width))
             #expect(layout.resolvedColumnCount == columns)
         }
+        try await Task.sleep(nanoseconds: 450_000_000)
+        #expect(!state.sidebarTransitionActive)
+        layout.updateItemSize(forViewportWidth: 1450)
+        #expect(layout.resolvedColumnCount == columns)
+        layout.updateItemSize(forViewportWidth: 2000)
+        let expanded = try #require(layout.resolvedColumnCount)
+        let initial = try #require(columns)
+        #expect(expanded > initial)
     }
 
     @MainActor
