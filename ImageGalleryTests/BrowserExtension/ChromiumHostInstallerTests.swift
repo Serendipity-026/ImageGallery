@@ -16,13 +16,6 @@ struct ChromiumHostInstallerTests {
 
     // MARK: Extension identifier
 
-    /// The bundled extension, found through this file's real location rather
-    /// than through `Bundle.main`: the test bundle carries a copy, and the
-    /// point of these cases is what ships in the repository.
-    private static var repositoryExtensionFolder: URL {
-        TestPaths.repositoryRoot.appendingPathComponent("BrowserExtensions/Chrome", isDirectory: true)
-    }
-
     @Test func extensionIdentifier_withoutAKeyFallsBackToThePath() {
         // Reference value computed independently with the same rule Chromium
         // uses: SHA-256 of the absolute path, first 32 hex digits, nibbles
@@ -41,18 +34,23 @@ struct ChromiumHostInstallerTests {
         // — changed it and silently invalidated the `allowed_origins` already
         // written to each browser. The same golden value is asserted by
         // scripts/tests/test_browser_extension_contracts.py.
-        let source = Self.repositoryExtensionFolder
+        // The host must resolve the key actually shipped with the app. The
+        // Python extension contract checks the same identity in source.
+        let source = try #require(ChromiumHostInstaller.extensionFolder())
+        let manifest = try Data(contentsOf: source.appendingPathComponent("manifest.json"))
         let first = FileManager.default.temporaryDirectory
             .appendingPathComponent("ext-\(UUID().uuidString)", isDirectory: true)
         let second = FileManager.default.temporaryDirectory
             .appendingPathComponent("ext-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.copyItem(at: source, to: first)
-        try FileManager.default.copyItem(at: source, to: second)
         defer {
             try? FileManager.default.removeItem(at: first)
             try? FileManager.default.removeItem(at: second)
         }
 
+        for folder in [first, second] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            try manifest.write(to: folder.appendingPathComponent("manifest.json"))
+        }
         #expect(ChromiumHostManifest.hasPinnedIdentity(extensionFolder: first))
         let a = ChromiumHostManifest.extensionIdentifier(extensionFolder: first)
         let b = ChromiumHostManifest.extensionIdentifier(extensionFolder: second)

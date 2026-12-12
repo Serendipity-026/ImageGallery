@@ -5,8 +5,8 @@ import Testing
 
 @MainActor
 struct VideoThumbnailGeneratorTests {
-    @Test func generatesRealVideoFrameAndRejectsMissingFile() async {
-        let url = TestPaths.fixtures.appendingPathComponent("tiny-video.mp4")
+    @Test func generatesRealVideoFrameAndRejectsMissingFile() async throws {
+        let url = try #require(TestPaths.tinyVideo)
         let result = await VideoThumbnailGenerator.image(at: url, maxPixelSize: 64)
         #expect(result != nil)
         #expect(result?.size.width == 32)

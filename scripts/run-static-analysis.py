@@ -99,6 +99,12 @@ def per_root_scans(source_root: Path) -> list[tuple[str, str, list[str]]]:
 def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
     return [
         (
+            "extension-access",
+            "gate",
+            ["swift", "-D", "EXTENSION_ACCESS_SCAN",
+             str(REPO_ROOT / "ImageGalleryTests/BrowserExtension/ExtensionAccessTests.swift")],
+        ),
+        (
             "document-status",
             "gate",
             [sys.executable, str(REPO_ROOT / "scripts" / "document-status-audit.py")],
