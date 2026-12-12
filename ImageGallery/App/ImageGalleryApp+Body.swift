@@ -116,7 +116,7 @@ extension ImageGalleryApp {
                         } else {
                             Text(String(
                                 format: Copy.webImportBatchConfirmMessage,
-                                String(batch.requests.count),
+                                Int64(batch.requests.count),
                                 batch.sourceHost
                             ))
                         }
