@@ -116,9 +116,8 @@ final class LibraryMaintenanceCoordinator {
         restoreProgress = 0
         restoreTask = Task.detached { [weak self] in
             do {
-                try LibraryRestoreCoordinator.scheduleRestore(
+                let prepared = try LibraryRestoreCoordinator.prepareRestore(
                     packageURL: packageURL,
-                    libraryRoot: libraryRoot,
                     isCancelled: { Task.isCancelled },
                     progress: { update in
                         let fraction = update.totalBytes == 0
@@ -127,25 +126,11 @@ final class LibraryMaintenanceCoordinator {
                         Task { @MainActor in self?.restoreProgress = fraction }
                     }
                 )
-                guard !Task.isCancelled else {
-                    LibraryRestoreCoordinator.cancelScheduledRestore(libraryRoot: libraryRoot)
-                    await MainActor.run {
-                        self?.reportMessage = Copy.settingsRestoreValidationCancelled
-                        self?.restoreProgress = nil
-                        self?.restoreTask = nil
-                    }
-                    return
-                }
-                await MainActor.run {
-                    guard !Task.isCancelled else {
-                        LibraryRestoreCoordinator.cancelScheduledRestore(libraryRoot: libraryRoot)
-                        self?.reportMessage = Copy.settingsRestoreValidationCancelled
-                        self?.restoreProgress = nil
-                        self?.restoreTask = nil
-                        return
-                    }
-                    self?.restoreProgress = nil
-                    self?.restoreTask = nil
+                try await MainActor.run {
+                    guard let self else { throw CancellationError() }
+                    try prepared.publish(libraryRoot: libraryRoot)
+                    self.restoreProgress = nil
+                    self.restoreTask = nil
                     NSApp.terminate(nil)
                 }
             } catch LibraryBackupService.ServiceError.cancelled {

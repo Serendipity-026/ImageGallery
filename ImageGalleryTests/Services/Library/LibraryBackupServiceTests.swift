@@ -235,7 +235,7 @@ struct LibraryBackupServiceTests {
     }
 
     @MainActor
-    @Test func scheduledRestoreIsConsumedOnceAndAppliesPreferences() throws {
+    @Test func scheduledRestoreIsConsumedOnceAndAppliesPreferences() async throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
         let sourceRoot = base.appendingPathComponent("Source", isDirectory: true)
         let currentRoot = base.appendingPathComponent("Current", isDirectory: true)
@@ -255,6 +255,8 @@ struct LibraryBackupServiceTests {
             sourceDefaults.removePersistentDomain(forName: suite + ".source")
             restoredDefaults.removePersistentDomain(forName: suite + ".restored")
         }
+        restoredDefaults.set(90, forKey: UserDefaultsKeys.trashRetentionDays)
+        sourceDefaults.set(1, forKey: UserDefaultsKeys.trashRetentionDays)
         sourceDefaults.set(240.0, forKey: UserDefaultsKeys.thumbnailSize)
         let preferences = try LibraryBackupPreferences.encode(from: sourceDefaults)
         let backup = base.appendingPathComponent("Library.imagegallerybackup", isDirectory: true)
@@ -264,22 +266,28 @@ struct LibraryBackupServiceTests {
             preferencesData: preferences
         )
 
-        try LibraryRestoreCoordinator.scheduleRestore(packageURL: backup, libraryRoot: currentRoot)
+        let prepared = try LibraryRestoreCoordinator.prepareRestore(packageURL: backup)
+        let cancelled = Task { @MainActor in
+            try prepared.publish(libraryRoot: currentRoot)
+        }
+        cancelled.cancel()
+        await #expect(throws: CancellationError.self) { try await cancelled.value }
+        #expect(!FileManager.default.fileExists(atPath: LibraryRestoreCoordinator.requestURL(for: currentRoot).path))
+        try prepared.publish(libraryRoot: currentRoot)
         let blockedReport = try #require(LibraryRestoreCoordinator.consumePendingRestore(
             libraryRoot: currentRoot,
-            defaults: restoredDefaults,
             removeRequest: { _ in throw CocoaError(.fileWriteNoPermission) }
         ))
         #expect(!blockedReport.restored)
         #expect(FileManager.default.fileExists(atPath: LibraryRestoreCoordinator.requestURL(for: currentRoot).path))
         #expect(restoredDefaults.object(forKey: UserDefaultsKeys.thumbnailSize) == nil)
         let report = try #require(LibraryRestoreCoordinator.consumePendingRestore(
-            libraryRoot: currentRoot,
-            defaults: restoredDefaults
+            libraryRoot: currentRoot
         ))
 
         #expect(report.restored)
-        #expect(report.preferencesRestored)
+        #expect(restoredDefaults.integer(forKey: UserDefaultsKeys.trashRetentionDays) == 90)
+        #expect(!report.preferencesRestored)
         let restoredContainer = try ModelContainer(
             for: Schema(versionedSchema: ImageGalleryCurrentSchema.self),
             migrationPlan: ImageGalleryMigrationPlan.self,
@@ -288,8 +296,13 @@ struct LibraryBackupServiceTests {
             )
         )
         #expect(try restoredContainer.mainContext.fetch(FetchDescriptor<Photo>()).isEmpty)
+        try LibraryRestoreTransaction.commit(root: currentRoot) {
+            let applied = try LibraryRestoreCoordinator.finishPreferences(root: currentRoot, defaults: restoredDefaults)
+            #expect(applied)
+        }
+        #expect(restoredDefaults.integer(forKey: UserDefaultsKeys.trashRetentionDays) == 1)
         #expect(restoredDefaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 240)
-        #expect(LibraryRestoreCoordinator.consumePendingRestore(libraryRoot: currentRoot, defaults: restoredDefaults) == nil)
+        #expect(LibraryRestoreCoordinator.consumePendingRestore(libraryRoot: currentRoot) == nil)
     }
 
     @MainActor

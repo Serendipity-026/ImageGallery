@@ -68,7 +68,7 @@ nonisolated enum LibraryRestoreTransaction {
     /// Called only after opening the installed store with the actual app schema.
     /// Persist commitment before cleanup so another crash never rolls back a
     /// library that has already been accepted for normal use.
-    static func commit(root: URL) throws {
+    static func commit(root: URL, onCommitted: () throws -> Void = {}) throws {
         guard var record = try read(root: root) else { return }
         guard record.phase == .installed || record.phase == .committed,
               FileManager.default.fileExists(atPath: root.path) else {
@@ -76,18 +76,20 @@ nonisolated enum LibraryRestoreTransaction {
         }
         record.phase = .committed
         try write(record, root: root)
+        try onCommitted()
         try cleanupCommitted(record, root: root)
     }
 
     /// Idempotent across interruptions during rollback itself. Unconfirmed new
     /// data is quarantined, never recursively deleted to make room for old data.
-    static func recover(root: URL) throws {
+    static func recover(root: URL, onCommitted: () throws -> Void = {}) throws {
         guard let record = try read(root: root) else { return }
         let fm = FileManager.default
         if record.phase == .committed {
             guard fm.fileExists(atPath: root.path) else {
                 throw RecoveryError.unresolved(journalURL(for: root))
             }
+            try onCommitted()
             try cleanupCommitted(record, root: root)
             return
         }

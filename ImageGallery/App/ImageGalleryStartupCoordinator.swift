@@ -33,15 +33,16 @@ enum ImageGalleryStartupCoordinator {
             PersistentStoreBootstrap.resolveRestoreTransaction(commit: false)
         }
         let defaults = AppRuntimeEnvironment.userDefaults()
-        let restoreReport = persistentStartup ? LibraryRestoreCoordinator.consumePendingRestore(
-            libraryRoot: AppRuntimeEnvironment.libraryBackupRoot(),
-            defaults: defaults
+        var restoreReport = persistentStartup ? LibraryRestoreCoordinator.consumePendingRestore(
+            libraryRoot: AppRuntimeEnvironment.libraryBackupRoot()
         ) : nil
-        logRestoreReport(restoreReport)
-
-        let settings = makeSettings(defaults: defaults)
         let container = PersistentStoreBootstrap.openCurrentStore()
-        if persistentStartup { PersistentStoreBootstrap.resolveRestoreTransaction(commit: true) }
+        if persistentStartup {
+            let applied = PersistentStoreBootstrap.resolveRestoreTransaction(commit: true)
+            if restoreReport?.restored == true { restoreReport?.preferencesRestored = applied }
+        }
+        logRestoreReport(restoreReport)
+        let settings = makeSettings(defaults: defaults)
         StartupMaintenanceService.runMigrations(in: container)
 
         if let request = AppRuntimeEnvironment.performanceFixtureRequest() {

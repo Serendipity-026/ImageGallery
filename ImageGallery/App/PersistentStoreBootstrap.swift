@@ -34,13 +34,20 @@ enum PersistentStoreBootstrap {
 
     /// Recovery must precede even creation of a new store. On an unresolved
     /// journal, stop normal startup so it cannot hide a displaced library.
-    static func resolveRestoreTransaction(commit: Bool) {
+    @discardableResult
+    static func resolveRestoreTransaction(commit: Bool) -> Bool {
         let root = AppRuntimeEnvironment.libraryBackupRoot()
+        var preferencesRestored = true
+        func finishPreferences() throws {
+            preferencesRestored = try LibraryRestoreCoordinator.finishPreferences(
+                root: root, defaults: AppRuntimeEnvironment.userDefaults()
+            )
+        }
         while true {
             do {
-                if commit { try LibraryRestoreTransaction.commit(root: root) }
-                else { try LibraryRestoreTransaction.recover(root: root) }
-                return
+                if commit { try LibraryRestoreTransaction.commit(root: root, onCommitted: finishPreferences) }
+                else { try LibraryRestoreTransaction.recover(root: root, onCommitted: finishPreferences) }
+                return preferencesRestored
             } catch {
                 Logger.app.error("Restore transaction could not complete: \(error.localizedDescription, privacy: .private)")
                 let alert = NSAlert()

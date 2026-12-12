@@ -11,7 +11,7 @@ nonisolated enum LibraryRestoreCoordinator {
 
     struct StartupReport: Sendable, Equatable {
         let restored: Bool
-        let preferencesRestored: Bool
+        var preferencesRestored: Bool
         let message: String
     }
 
@@ -27,12 +27,22 @@ nonisolated enum LibraryRestoreCoordinator {
         try? FileManager.default.removeItem(at: requestURL(for: libraryRoot))
     }
 
-    static func scheduleRestore(
+    /// A cancellable preflight has no persistent side effects. Publication and
+    /// termination run in one MainActor turn, serialized with the Cancel action.
+    struct PreparedRestore: Sendable {
+        fileprivate let data: Data
+
+        @MainActor func publish(libraryRoot: URL) throws {
+            try Task.checkCancellation()
+            try data.write(to: requestURL(for: libraryRoot), options: .atomic)
+        }
+    }
+
+    static func prepareRestore(
         packageURL: URL,
-        libraryRoot: URL,
         isCancelled: @Sendable () -> Bool = { false },
         progress: @Sendable (LibraryBackupService.Progress) -> Void = { _ in }
-    ) throws {
+    ) throws -> PreparedRestore {
         let accessed = packageURL.startAccessingSecurityScopedResource()
         defer { if accessed { packageURL.stopAccessingSecurityScopedResource() } }
         _ = try LibraryBackupService.verifyPackage(
@@ -48,12 +58,11 @@ nonisolated enum LibraryRestoreCoordinator {
         )
         let request = Request(version: 1, packageBookmark: bookmark, packagePath: packageURL.path)
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
-        try encoder.encode(request).write(to: requestURL(for: libraryRoot), options: .atomic)
+        return PreparedRestore(data: try encoder.encode(request))
     }
 
     @MainActor static func consumePendingRestore(
         libraryRoot: URL,
-        defaults: UserDefaults,
         removeRequest: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
     ) -> StartupReport? {
         let url = requestURL(for: libraryRoot)
@@ -96,29 +105,7 @@ nonisolated enum LibraryRestoreCoordinator {
                 }
             )
             removeTransientSQLiteSharedMemory(in: libraryRoot)
-            let preferencesURL = libraryRoot.appendingPathComponent(LibraryBackupPreferences.fileName)
-            var preferencesRestored = true
-            if FileManager.default.fileExists(atPath: preferencesURL.path) {
-                do {
-                    let preferences = try Data(contentsOf: preferencesURL)
-                    try LibraryBackupPreferences.apply(preferences, to: defaults)
-                } catch {
-                    // The database and files are already installed at this
-                    // point. Preserve that successful outcome and surface a
-                    // partial-success warning instead of reporting the whole
-                    // restore as failed.
-                    preferencesRestored = false
-                }
-                // Preferences are an import artifact, never a runtime source
-                // of truth. Remove an invalid copy too, so it cannot silently
-                // propagate into the next backup.
-                try? FileManager.default.removeItem(at: preferencesURL)
-            }
-            return StartupReport(
-                restored: true,
-                preferencesRestored: preferencesRestored,
-                message: ""
-            )
+            return StartupReport(restored: true, preferencesRestored: false, message: "")
         } catch {
             return StartupReport(
                 restored: false,
@@ -126,6 +113,26 @@ nonisolated enum LibraryRestoreCoordinator {
                 message: error.localizedDescription
             )
         }
+    }
+
+    /// Called only for a durably committed directory swap. Replay is safe if
+    /// startup was interrupted between applying defaults and removing the file.
+    @MainActor static func finishPreferences(root: URL, defaults: UserDefaults) throws -> Bool {
+        let url = root.appendingPathComponent(LibraryBackupPreferences.fileName)
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return true
+        }
+        do {
+            try LibraryBackupPreferences.apply(data, to: defaults)
+        } catch {
+            try FileManager.default.removeItem(at: url)
+            return false
+        }
+        try FileManager.default.removeItem(at: url)
+        return true
     }
 
     private static func removeTransientSQLiteSharedMemory(in root: URL) {
