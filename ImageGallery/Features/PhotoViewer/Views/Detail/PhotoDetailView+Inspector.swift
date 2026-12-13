@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 extension PhotoDetailView {
@@ -47,7 +48,16 @@ extension PhotoDetailView {
             onUpdateCaptureDate: onUpdateCaptureDate,
             onSetTagMembership: onSetTagMembership,
             onSetAlbumMembership: onSetAlbumMembership,
-            onClose: { viewModel.isInspectorOpen = false }
+            onClose: {
+                // End the field editor now, rather than keeping keyboard input
+                // in the invisible drawer until its closing animation ends.
+                if isInspectorTextEditing,
+                   let window = NSApp.keyWindow,
+                   MainWindowKeyboardFocusPolicy.isTextInputResponder(window.firstResponder) {
+                    window.makeFirstResponder(nil)
+                }
+                viewModel.isInspectorOpen = false
+            }
         )
     }
 }

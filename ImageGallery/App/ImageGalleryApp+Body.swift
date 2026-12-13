@@ -21,17 +21,24 @@ import SwiftData
 import AppKit
 
 extension ImageGalleryApp {
-    private var webConfirmationTitle: String {
-        if case .page = webImportQueue.current { return "保存网页" }
-        return Copy.webImportConfirmTitle
-    }
-
-    private func scheduleNextWebConfirmation() {
-        Task { @MainActor in
-            // Allow the current native alert to dismiss before presenting another.
-            try? await Task.sleep(for: .milliseconds(250))
-            webImportQueue.confirmationDismissed()
+    private func webImageConfirmationMessage(_ batch: WebImageImportBatch) -> String {
+        let message: String
+        if batch.requests.count == 1 {
+            message = String(format: Copy.webImportConfirmMessage, batch.sourceHost)
+        } else if batch.hasMultipleSourceHosts {
+            message = String.localizedStringWithFormat(
+                String(localized: "webImportMultipleSourcesConfirm", defaultValue: "%lld 张来自不同网站的图片请求保存到图库。确认后才会开始下载。"),
+                batch.requests.count
+            )
+        } else {
+            message = String(format: Copy.webImportBatchConfirmMessage, Int64(batch.requests.count), batch.sourceHost)
         }
+        guard webImportQueue.waitingImageCount > 0 else { return message }
+        let queued = String.localizedStringWithFormat(
+            String(localized: "webImportQueuedBatches", defaultValue: "另有 %lld 批图片等待处理。"),
+            webImportQueue.waitingImageCount
+        )
+        return "\(message)\n\n\(queued)"
     }
 
     @SceneBuilder var bodyContent: some Scene {
@@ -59,18 +66,47 @@ extension ImageGalleryApp {
                 .sheet(isPresented: $showShortcutsSheet) {
                     KeyboardShortcutsSheet()
                 }
-                .alert(
-                    Copy.settingsBackupTitle,
-                    isPresented: Binding(
+                #if DEBUG
+                .sheet(isPresented: $showDialogLayoutTestFixture) {
+                    if ProcessInfo.processInfo.arguments.contains("-uitest-form-dialog-layout") {
+                        AppFormDialog(title: "A deliberately long form title that needs to wrap across several lines",
+                                      message: "The footer should remain available while the form scrolls.", width: 320, height: 360) {
+                            ForEach(0..<20) { index in
+                                Text("Form row \(index)")
+                            }
+                        } actions: {
+                            Button("Cancel and return to the previous screen") { showDialogLayoutTestFixture = false }
+                                .sheetSecondaryActionStyle()
+                                .keyboardShortcut(.cancelAction)
+                                .accessibilityIdentifier("layoutFixtureCancel")
+                            Button("Continue with the selected operation") { showDialogLayoutTestFixture = false }
+                                .sheetPrimaryActionStyle()
+                                .accessibilityIdentifier("layoutFixtureContinue")
+                        }
+                    } else {
+                        AppDialog(title: "A deliberately long dialog title that needs to wrap across several lines",
+                                  message: "The actions should stay readable when the available width is limited.", width: 320) {
+                            EmptyView()
+                        } actions: {
+                            Button("Cancel and return to the previous screen") { showDialogLayoutTestFixture = false }
+                                .sheetSecondaryActionStyle()
+                                .keyboardShortcut(.cancelAction)
+                                .accessibilityIdentifier("layoutFixtureCancel")
+                            Button("Continue with the selected operation") { showDialogLayoutTestFixture = false }
+                                .sheetPrimaryActionStyle()
+                                .accessibilityIdentifier("layoutFixtureContinue")
+                        }
+                    }
+                }
+                #endif
+                .sheet(isPresented: Binding(
                         get: { startupRestoreReport != nil },
                         set: { if !$0 { startupRestoreReport = nil } }
-                    )
-                ) {
-                    Button(Copy.ok) { startupRestoreReport = nil }
-                } message: {
+                    )) {
                     if let report = startupRestoreReport {
-                        Text(
-                            report.restored
+                        AppInformationDialog(
+                            title: Copy.settingsBackupTitle,
+                            message: report.restored
                                 ? (report.preferencesRestored
                                     ? Copy.settingsRestoreComplete
                                     : Copy.settingsRestoreLibraryOnly)
@@ -78,60 +114,45 @@ extension ImageGalleryApp {
                         )
                     }
                 }
-                .alert(
-                    webConfirmationTitle,
-                    isPresented: Binding(
+                .sheet(isPresented: Binding(
                         get: { webImportQueue.current != nil },
-                        set: { if !$0, webImportQueue.current != nil { webImportQueue.cancel(); scheduleNextWebConfirmation() } }
-                    )
-                ) {
-                    if case .page(let request) = webImportQueue.current {
-                        Button("保存") {
+                        set: { if !$0 { webImportQueue.cancel() } }
+                    ), onDismiss: { webImportQueue.confirmationDismissed() }) {
+                    switch webImportQueue.current {
+                    case .page(let request):
+                        AppConfirmationDialog(
+                            title: Copy.webPageConfirmTitle,
+                            message: String.localizedStringWithFormat(
+                                Copy.webPageConfirmMessage,
+                                request.title.isEmpty ? (request.pageURL.host ?? Copy.webPageFallbackTitle) : request.title
+                            ),
+                            actionTitle: Copy.albumSheetSave,
+                            actionIdentifier: "confirmWebPageImport"
+                        ) {
                             guard let id = webImportQueue.confirm() else { return }
-                            scheduleNextWebConfirmation()
                             ExternalCommandBridge.post(.importWebPage(request, id: id))
                         }
-                    } else if case .images(let batch) = webImportQueue.current {
-                        Button(Copy.webImportConfirmAction) {
+                    case .images(let batch):
+                        AppConfirmationDialog(
+                            title: Copy.webImportConfirmTitle,
+                            message: webImageConfirmationMessage(batch),
+                            actionTitle: Copy.webImportConfirmAction,
+                            actionIdentifier: "confirmWebImageImport"
+                        ) {
                             guard let id = webImportQueue.confirm() else { return }
-                            scheduleNextWebConfirmation()
                             ExternalCommandBridge.post(.importWebImages(batch.requests, id: id))
                         }
-                    }
-                    Button(Copy.cancel, role: .cancel) {
-                        webImportQueue.cancel()
-                        scheduleNextWebConfirmation()
-                    }
-                } message: {
-                    if case .page(let request) = webImportQueue.current {
-                        Text("保存“\(request.title.isEmpty ? (request.pageURL.host ?? "网页") : request.title)”及网页链接。确认后将尝试下载公开封面。")
-                    } else if case .images(let batch) = webImportQueue.current {
-                        if batch.requests.count == 1 {
-                            Text(String(format: Copy.webImportConfirmMessage, batch.sourceHost))
-                        } else if batch.hasMultipleSourceHosts {
-                            Text(String.localizedStringWithFormat(
-                                String(localized: "webImportMultipleSourcesConfirm", defaultValue: "%lld 张来自不同网站的图片请求保存到图库。确认后才会开始下载。"),
-                                batch.requests.count
-                            ))
-                        } else {
-                            Text(String(
-                                format: Copy.webImportBatchConfirmMessage,
-                                Int64(batch.requests.count),
-                                batch.sourceHost
-                            ))
-                        }
-                        if webImportQueue.waitingImageCount > 0 {
-                            Text(String.localizedStringWithFormat(
-                                String(localized: "webImportQueuedBatches", defaultValue: "另有 %lld 批图片等待处理。"),
-                                webImportQueue.waitingImageCount
-                            ))
-                        }
+                    case nil:
+                        EmptyView()
                     }
                 }
                 .appPresentationEnvironment(settings: sharedSettings, launchLanguage: launchLanguage)
                 // 启动时 resolve 一次 bookmark，缓存 path 给 SettingsView 显示。
                 .task {
                     sharedSettings.resolveImportLocationBookmarkIfNeeded()
+                    #if DEBUG
+                    installDialogTestFixtures()
+                    #endif
                 }
                 .registersMainWindowReopenAction()
         }

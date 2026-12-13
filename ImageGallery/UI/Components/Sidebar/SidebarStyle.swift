@@ -35,8 +35,8 @@ enum SidebarStyle {
     static let iconWidth: CGFloat = 18
     static let inactiveSelectionOpacity: CGFloat = 0.62
 
-    static let hoverFill = InkPalette.primary.opacity(0.06)
-    static let pressedFill = InkPalette.primary.opacity(0.10)
+    static let hoverFill = Surface.hover
+    static let pressedFill = Surface.pressed
 
     /// Near-black reads as ink on the warm accent in both appearances. White
     /// labels on the lighter dark-mode accent would only reach about 2.9:1.

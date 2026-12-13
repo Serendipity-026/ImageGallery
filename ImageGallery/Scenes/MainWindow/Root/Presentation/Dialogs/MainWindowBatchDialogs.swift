@@ -26,103 +26,98 @@ extension View {
 private extension View {
     func batchDeleteAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert(
-                configuration.batchDeleteTitle,
-                isPresented: configuration.showingBatchDelete
-            ) {
-                Button(Copy.delete, role: .destructive, action: configuration.confirmBatchDelete)
-                    .accessibilityIdentifier("confirmRecycleDelete")
-                Button(Copy.cancel, role: .cancel) {}
-            } message: {
-                Text(Copy.deletePhotosConfirm(retentionDays: configuration.retentionDays))
+            .sheet(isPresented: configuration.showingBatchDelete) {
+                AppConfirmationDialog(
+                    title: configuration.batchDeleteTitle,
+                    message: Copy.deletePhotosConfirm(retentionDays: configuration.retentionDays),
+                    actionTitle: Copy.delete,
+                    actionIdentifier: "confirmRecycleDelete",
+                    isDestructive: true,
+                    onConfirm: configuration.confirmBatchDelete
+                )
             }
     }
 
     func renameFolderAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert(Copy.renameAlbum, isPresented: configuration.showingRenameFolder) {
-                TextField(Copy.folderNamePlaceholder, text: configuration.renameFolderName)
-                Button(Copy.cancel, role: .cancel) {
-                    configuration.renameFolderName.wrappedValue = ""
-                }
-                Button(Copy.rename) {
-                    configuration.confirmRenameFolder()
-                    configuration.renameFolderName.wrappedValue = ""
-                }
+            .sheet(isPresented: configuration.showingRenameFolder, onDismiss: {
+                configuration.renameFolderName.wrappedValue = ""
+            }) {
+                AppTextEntryDialog(title: Copy.renameAlbum, placeholder: Copy.folderNamePlaceholder,
+                                   text: configuration.renameFolderName, actionTitle: Copy.rename,
+                                   onConfirm: configuration.confirmRenameFolder)
             }
     }
 
     func renameTagAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert(Copy.renameTag, isPresented: configuration.showingRenameTag) {
-                TextField(Copy.tagNamePlaceholder, text: configuration.renameTagName)
-                Button(Copy.cancel, role: .cancel) {
-                    configuration.renameTagName.wrappedValue = ""
-                }
-                Button(Copy.rename) {
-                    configuration.confirmRenameTag()
-                    configuration.renameTagName.wrappedValue = ""
-                }
+            .sheet(isPresented: configuration.showingRenameTag, onDismiss: {
+                configuration.renameTagName.wrappedValue = ""
+            }) {
+                AppTextEntryDialog(title: Copy.renameTag, placeholder: Copy.tagNamePlaceholder,
+                                   text: configuration.renameTagName, actionTitle: Copy.rename,
+                                   onConfirm: configuration.confirmRenameTag)
             }
     }
 
     func emptyTrashAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert(
-                Copy.emptyRecycleBinConfirmTitle,
-                isPresented: configuration.showingEmptyTrash
-            ) {
-                Button(Copy.empty, role: .destructive, action: configuration.confirmEmptyTrash)
-                    .accessibilityIdentifier("confirmEmptyTrash")
-                Button(Copy.cancel, role: .cancel) {}
-            } message: {
-                Text(Copy.emptyRecycleBinConfirm)
+            .sheet(isPresented: configuration.showingEmptyTrash) {
+                AppConfirmationDialog(
+                    title: Copy.emptyRecycleBinConfirmTitle,
+                    message: Copy.emptyRecycleBinConfirm,
+                    actionTitle: Copy.empty,
+                    actionIdentifier: "confirmEmptyTrash",
+                    isDestructive: true,
+                    onConfirm: configuration.confirmEmptyTrash
+                )
             }
     }
 
     func renameSmartFolderAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert(Copy.renameSmartFolder, isPresented: configuration.showingRenameSmartFolder) {
-                TextField(Copy.smartFolderNamePlaceholder, text: configuration.renameSmartFolderName)
-                Button(Copy.cancel, role: .cancel) {
-                    configuration.renameSmartFolderName.wrappedValue = ""
-                }
-                Button(Copy.rename) {
-                    configuration.confirmRenameSmartFolder()
-                    configuration.renameSmartFolderName.wrappedValue = ""
-                }
+            .sheet(isPresented: configuration.showingRenameSmartFolder, onDismiss: {
+                configuration.renameSmartFolderName.wrappedValue = ""
+            }) {
+                AppTextEntryDialog(title: Copy.renameSmartFolder, placeholder: Copy.smartFolderNamePlaceholder,
+                                   text: configuration.renameSmartFolderName, actionTitle: Copy.rename,
+                                   onConfirm: configuration.confirmRenameSmartFolder)
             }
     }
 
     func permanentDeleteAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert(
-                Copy.permanentlyDeleteSelected,
-                isPresented: configuration.showingPermanentDelete
-            ) {
-                Button(Copy.delete, role: .destructive, action: configuration.confirmPermanentDelete)
-                    .accessibilityIdentifier("confirmPermanentDelete")
-                Button(Copy.cancel, role: .cancel) {}
-            } message: {
-                Text(Copy.permanentlyDeleteWarning)
+            .sheet(isPresented: configuration.showingPermanentDelete) {
+                AppConfirmationDialog(
+                    title: Copy.permanentlyDeleteSelected,
+                    message: Copy.permanentlyDeleteWarning,
+                    actionTitle: Copy.delete,
+                    actionIdentifier: "confirmPermanentDelete",
+                    isDestructive: true,
+                    onConfirm: configuration.confirmPermanentDelete
+                )
             }
     }
 
     func duplicateImportAlert(_ configuration: MainWindowDialogConfiguration) -> some View {
         self
-            .alert(
-                configuration.duplicateDialogTitle,
-                isPresented: configuration.showingDuplicateCheck
-            ) {
-                Button(Copy.skipAll, action: configuration.confirmSkipDuplicates)
-                // Importing duplicates can add files, but it does not delete
-                // or overwrite existing data. Keep the native confirmation
-                // action neutral instead of presenting it with destructive
-                // red emphasis.
-                Button(Copy.importAll, action: configuration.confirmImportAllDuplicates)
-                Button(Copy.cancel, role: .cancel, action: configuration.cancelDuplicateImport)
-            } message: {
-                Text(Copy.importDuplicateMessage)
+            .sheet(isPresented: Binding(
+                get: { configuration.showingDuplicateCheck.wrappedValue },
+                set: { if !$0 && configuration.showingDuplicateCheck.wrappedValue {
+                    configuration.cancelDuplicateImport()
+                } }
+            )) {
+                AppDialog(title: configuration.duplicateDialogTitle, message: Copy.importDuplicateMessage) {
+                    EmptyView()
+                } actions: {
+                    Button(Copy.cancel, role: .cancel, action: configuration.cancelDuplicateImport)
+                        .sheetSecondaryActionStyle()
+                        .keyboardShortcut(.cancelAction)
+                    Button(Copy.importAll, action: configuration.confirmImportAllDuplicates)
+                        .sheetSecondaryActionStyle()
+                    Button(Copy.skipAll, action: configuration.confirmSkipDuplicates)
+                        .sheetPrimaryActionStyle()
+                }
             }
     }
 }

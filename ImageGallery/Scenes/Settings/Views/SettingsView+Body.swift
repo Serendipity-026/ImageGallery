@@ -77,22 +77,16 @@ extension SettingsView {
             guard !Task.isCancelled else { return }
             completedResetScope = nil
         }
-        .alert(
-            pendingResetScope?.confirmationTitle ?? Copy.settingsResetConfirmTitle,
-            isPresented: showingResetConfirm
-        ) {
-            if let pendingResetScope {
-                // Restoring preferences is reversible and never removes
-                // photos, library data, backups, or recycle-bin contents.
-                // Keep the native confirmation neutral rather than assigning
-                // the red destructive role reserved for data loss.
-                Button(pendingResetScope.actionTitle) {
-                    applyReset(pendingResetScope)
+        .sheet(isPresented: showingResetConfirm) {
+            if let scope = pendingResetScope {
+                AppConfirmationDialog(
+                    title: scope.confirmationTitle,
+                    message: scope.confirmationMessage,
+                    actionTitle: scope.actionTitle
+                ) {
+                    applyReset(scope)
                 }
             }
-            Button(Copy.cancel, role: .cancel) {}
-        } message: {
-            Text(pendingResetScope?.confirmationMessage ?? Copy.settingsResetConfirmMessage)
         }
     }
 

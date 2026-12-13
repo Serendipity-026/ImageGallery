@@ -41,6 +41,15 @@ struct ContentView: View {
             // This avoids relying on lower modifier-pipeline task scheduling.
             .onAppear {
                 PerformanceSignposts.mainWindowPresented()
+                #if DEBUG
+                if AppRuntimeEnvironment.isUITesting(),
+                   ProcessInfo.processInfo.arguments.contains("-uitest-smart-folder-dialog") {
+                    var testFilter = FilterState.empty
+                    testFilter.minRating = 1
+                    model.grid.pendingSmartFolderFilter = testFilter
+                    model.grid.showingNewSmartFolderSheet = true
+                }
+                #endif
                 Task { @MainActor in
                     await Self.uitestAutoImportIfNeeded(model: model)
                 }

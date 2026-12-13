@@ -217,7 +217,7 @@ private struct SafariStatusLabel: View {
         // accent, but the status word stays in product ink: system green as
         // 11pt text is too light on the paper canvas. The other states remain
         // secondary so the enabled state is the only one that draws the eye.
-        enablement.isEnabled ? Color(nsColor: .systemGreen) : Surface.textSecondary
+        enablement.isEnabled ? Surface.success : Surface.textSecondary
     }
 
     private var textTint: Color {

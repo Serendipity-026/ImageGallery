@@ -1,0 +1,150 @@
+//
+//  ImportTest.swift
+//  ImageGalleryUITests
+//
+//  V6.22.10 (Layer 2 e2e 自动化): Flow 2 — 导入照片 (launch arg bypass NSOpenPanel)
+//   - 验证: 内嵌 fixture launch argument 触发 import flow
+//   - 验证: 1 张测试图 → grid 出现 1 个 thumbnail cell
+//   - 防 regression: 如果 ContentViewModel.startImport launch arg 解析改了 / import 流程断了
+//
+
+import XCTest
+
+final class ImportTest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+
+    func test_selectionToolbarMenuFollowsSelectionAvailability() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        let menu = app.menuButtons["libraryToolbarSelectionActions"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertFalse(menu.isEnabled)
+        cell.click()
+        XCTAssertTrue(menu.isEnabled)
+    }
+
+
+    func test_importPhotoViaLaunchArg() throws {
+        // 每个测试使用独立 SwiftData/PhotoStorage 根目录，不会读取或清理默认图库。
+        // V6.94.0: 加 timeout 3s → 10s — import + thumbnail generation 实际需 5-8s
+        //   (ImageImporter.importPhotos 同步 + ThumbnailCache warmup)
+        //   之前 3s 太短, test 在 cell 还没渲染时就 fail
+        // V6.22.10: dismiss onboarding + import 1 photo
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10),
+                      "Cell should appear after import + thumbnail warmup")
+        XCTAssertEqual(photoCellCount(), 1,
+                       "Grid should have exactly 1 cell after import")
+        XCTAssertEqual(cell.label, "import-fixture.png",
+                       "The single photo AX group should keep its filename label")
+        XCTAssertEqual(cell.value as? String, "未选中，未评分，无色标",
+                       "The photo AX group should expose selection and rating state")
+        cell.click()
+        XCTAssertTrue(cell.isSelected,
+                      "Selecting a photo should update the native AX selected attribute")
+        XCTAssertEqual(cell.value as? String, "已选中，未评分，无色标",
+                       "The AX value should refresh when selection changes")
+    }
+
+    func test_listContextMenuOpensFromEmptyPartOfPhotoColumn() throws {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        let viewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
+        viewMode.click()
+        app.menuItems["列表"].click()
+        let row = app.outlines["素材列表"].descendants(matching: .outlineRow).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        // The filename occupies the left edge; this point is empty space in
+        // the same wide photo column, rather than another metadata column.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.5)).rightClick()
+        XCTAssertTrue(app.menuItems["色标"].waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    func test_importMessageCanBeOpenedAndCleared() throws {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        let button = app.buttons["importMessagesButton"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.click()
+        let heading = app.staticTexts["消息"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        assertMessagesAnchored(to: button)
+        XCTAssertTrue(app.staticTexts["importMessageSummary"].waitForExistence(timeout: 10))
+        app.buttons["清除历史"].click()
+        XCTAssertTrue(app.staticTexts["暂无历史消息"].waitForExistence(timeout: 3))
+        app.buttons["messageCenterClose"].click()
+        XCTAssertTrue(heading.waitForNonExistence(timeout: 3))
+    }
+
+    func test_importCompletionDoesNotShowABottomResultBanner() throws {
+        let inbox = app.descendants(matching: .any)["importInboxBanner"]
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        XCTAssertFalse(inbox.exists,
+                       "A successful import should refresh the grid without adding a bottom result banner")
+    }
+
+    func test_photoContextMenuExposesSharedActionsAndFavoriteState() throws {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
+
+        cell.rightClick()
+        // AppKit presents a contextual menu at the window level, not as a
+        // descendant of the originating collection cell. Scope to the window
+        // so menu-bar commands with identical titles cannot become ambiguous.
+        let contextMenuItems = app.windows["ImageGallery.MainWindow"].menuItems
+        if !contextMenuItems["打开"].waitForExistence(timeout: 2) {
+            // A macOS context-menu event can occasionally be dropped while the
+            // app is still settling after fixture import. Retry the user action
+            // once before checking the active application's popup menu again.
+            app.typeKey(.escape, modifierFlags: [])
+            cell.click()
+            cell.rightClick()
+        }
+        let expectedTitles = ["打开", "评分", "旋转", "分享", "加入项目", "显示信息", "在 Finder 中显示", "删除"]
+        for title in expectedTitles {
+            XCTAssertTrue(
+                contextMenuItems[title].waitForExistence(timeout: 2),
+                "Context menu should expose \(title)"
+            )
+        }
+
+        XCTAssertFalse(contextMenuItems["收藏"].exists)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertFalse(app.descendants(matching: .any)["sidebar-favorites"].exists)
+    }
+
+    func test_batchCaptureDateEditorIsAvailableFromPhotoContextMenu() throws {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
+
+        cell.rightClick()
+        let adjustDate = app.windows["ImageGallery.MainWindow"].menuItems["调整日期与时间…"]
+        XCTAssertTrue(adjustDate.waitForExistence(timeout: 3))
+        adjustDate.click()
+
+        let editor = app.descendants(matching: .any)["batchCaptureDateEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 3))
+        let apply = app.buttons["applyBatchCaptureDate"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 3))
+        captureDesignWindow("date")
+        apply.click()
+        XCTAssertFalse(apply.waitForExistence(timeout: 2))
+    }
+
+    func test_photoRenameDialogSupportsKeyboardConfirmation() throws {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.rightClick()
+        let rename = app.windows["ImageGallery.MainWindow"].menuItems["重命名"]
+        XCTAssertTrue(rename.waitForExistence(timeout: 3))
+        rename.click()
+        let field = app.sheets.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("Renamed fixture")
+        captureDesignWindow("rename-one")
+        field.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(field.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(firstPhotoCell().exists)
+    }
+}

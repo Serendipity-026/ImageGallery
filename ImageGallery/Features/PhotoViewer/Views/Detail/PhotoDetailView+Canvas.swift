@@ -19,6 +19,12 @@ extension PhotoDetailView {
         documentURL != nil
     }
 
+    var isPlayableMedia: Bool {
+        guard let photo = viewModel.currentPhoto,
+              let kind = LibraryMediaKind.candidate(for: photo.fileURL) else { return false }
+        return kind == .video || kind == .audio
+    }
+
     /// PDFs get the native reading column and their own page counter; other
     /// documents keep the Quick Look paper canvas and the item counter.
     var isPDFDocument: Bool {
@@ -34,7 +40,18 @@ extension PhotoDetailView {
 
     @ViewBuilder
     var mediaCanvas: some View {
-        if let documentURL {
+        if isPlayableMedia, let photo = viewModel.currentPhoto {
+            MediaPlaybackCanvas(url: photo.fileURL, title: photo.filename,
+                                isVideo: LibraryMediaKind.candidate(for: photo.fileURL) == .video,
+                                toggleRequest: playbackToggleRequest,
+                                bottomInset: isFilmstripVisible ? PhotoViewerFilmstripPresentation(
+                                    preferredDensity: preferredFilmstripDensity,
+                                    isTemporarilyExpanded: isFilmstripExpanded
+                                ).height + PhotosChromeRhythm.mediaPlaybackBottomInset : PhotosChromeRhythm.mediaPlaybackBottomInset,
+                                onButtonFocusChanged: { playbackFocusState.activate = $0 })
+                .id(photo.fileURL)
+                .id(photo.id)
+        } else if let documentURL {
             // A PDF is read in the platform reader, Markdown is typeset in the
             // app, and the remaining formats stay in the Quick Look page.
             // The document's ID lets each paper page publish its screen rect to
@@ -169,8 +186,10 @@ extension PhotoDetailView {
             // 7. 键盘焦点宿主
             PhotoDetailKeyboardHandler(
                 isTextInputActive: isInspectorTextEditing,
+                playbackFocusState: playbackFocusState,
                 onPrev: goPrev,
                 onNext: goNext,
+                onSpace: { if isPlayableMedia { playbackToggleRequest += 1 } else { goNext() } },
                 onToggleZoom: {
                     performZoomAction { viewModel.toggleZoomFitActualSize() }
                 },
@@ -200,9 +219,15 @@ extension PhotoDetailView {
                 } label: {
                     Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
                 }
-            } else if isDocument {
+            } else if isDocument || isPlayableMedia {
                 Button {
-                    openCurrentDocumentExternally()
+                    if isPlayableMedia, let photo = viewModel.currentPhoto {
+                        if case .failure = ExternalMediaOpener().openFile(at: photo.fileURL) {
+                            onError(GalleryError.externalMediaOpenFailed(filename: photo.filename).userMessage)
+                        }
+                    } else {
+                        openCurrentDocumentExternally()
+                    }
                 } label: {
                     Label(Copy.openInDefaultApp, systemImage: IconNames.arrowUpForwardApp)
                 }
@@ -285,45 +310,65 @@ extension PhotoDetailView {
         GeometryReader { proxy in
             ViewerInspectorLayout(
                 availableWidth: proxy.size.width,
-                inspectorWidth: shouldShowInspector
-                    ? PhotoInfoInspectorMetrics.idealWidth : 0,
-                canvas: { imageStack },
-                inspector: { trailingInspectorDrawer }
-            )
+                availableHeight: proxy.size.height,
+                inspectorWidth: shouldShowInspector ? PhotoInfoInspectorMetrics.idealWidth : 0
+            ) {
+                imageStack
+                if isInspectorMounted {
+                    trailingInspectorDrawer
+                        .allowsHitTesting(shouldShowInspector)
+                        .accessibilityHidden(!shouldShowInspector)
+                }
+            }
+            .clipped()
         }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
             value: viewModel.isInspectorOpen
         )
+        .task(id: shouldShowInspector) {
+            if shouldShowInspector {
+                isInspectorMounted = true
+            } else {
+                // Retain the inspector until its closing animation finishes so
+                // drafts still flush on disappearance and the panel can slide out.
+                if !reduceMotion {
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+                guard !Task.isCancelled else { return }
+                isInspectorMounted = false
+            }
+        }
     }
 }
 
-/// Animate the actual width proposed to both children on every frame. This
-/// keeps GeometryReader-based image and document layouts in step with the
-/// inspector instead of animating only their final layout frames.
-private struct ViewerInspectorLayout<Canvas: View, Inspector: View>: View, Animatable {
+/// Animate placement without rebuilding the photo and inspector view trees on
+/// every frame. The canvas still receives its current width as a proposal.
+private struct ViewerInspectorLayout: Layout {
     let availableWidth: CGFloat
+    let availableHeight: CGFloat
     var inspectorWidth: CGFloat
-    @ViewBuilder var canvas: () -> Canvas
-    @ViewBuilder var inspector: () -> Inspector
 
     var animatableData: CGFloat {
         get { inspectorWidth }
         set { inspectorWidth = newValue }
     }
 
-    var body: some View {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: max(0, availableWidth), height: max(0, availableHeight))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let canvas = subviews.first else { return }
         let width = max(0, min(inspectorWidth, availableWidth))
-        HStack(spacing: 0) {
-            canvas()
-                .frame(width: max(0, availableWidth - width))
-                .frame(maxHeight: .infinity)
-            if width > 0 {
-                inspector()
-                    .frame(width: PhotoInfoInspectorMetrics.idealWidth)
-                    .frame(width: width, alignment: .trailing)
-                    .clipped()
-            }
+        let canvasWidth = max(0, availableWidth - width)
+        canvas.place(at: CGPoint(x: bounds.minX, y: bounds.minY), anchor: .topLeading,
+                     proposal: ProposedViewSize(width: canvasWidth, height: availableHeight))
+        if subviews.count > 1 {
+            // The fixed-width drawer enters from the trailing edge; the
+            // containing layout clips the portion still outside the canvas.
+            subviews[1].place(at: CGPoint(x: bounds.maxX - width, y: bounds.minY), anchor: .topLeading,
+                              proposal: ProposedViewSize(width: PhotoInfoInspectorMetrics.idealWidth, height: availableHeight))
         }
     }
 }

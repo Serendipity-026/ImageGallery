@@ -68,6 +68,21 @@ struct ContentViewModelToastQueueTests {
         #expect(model.lifecycle.toastDismissTask != nil, "第 1 个 toast 入队应 schedule dismiss")
     }
 
+    @Test func actionableAndErrorFeedbackDoesNotExpireUnseen() {
+        let model = Self.isolatedModel()
+        model.enqueueToast("passive")
+        #expect(model.lifecycle.toastDismissTask != nil)
+        model.enqueueToast("undo", undoAction: {})
+        #expect(model.lifecycle.toastDismissTask == nil)
+        #expect(model.toastQueue.first?.undoAction != nil)
+        model.enqueueToast("error", type: .error)
+        #expect(model.lifecycle.toastDismissTask == nil)
+        model.scheduleDismissToast()
+        #expect(model.toastQueue.isEmpty)
+        model.enqueueToast("passive again")
+        #expect(model.lifecycle.toastDismissTask != nil)
+    }
+
     /// scheduleDismissToast 主动 dismiss 移除队首
     /// V6.166.16 (P0 fix): V6.95.37 K.1.1 修后 enqueueToast 总是替换队首, 2 次 enqueue 实际 queue.count == 1
     ///   之前 (bug): 2 次 enqueue 累积 queue.count == 2

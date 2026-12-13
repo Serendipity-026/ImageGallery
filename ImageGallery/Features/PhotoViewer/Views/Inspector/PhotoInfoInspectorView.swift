@@ -4,19 +4,7 @@
 //
 //  Right-side grouped inspector panel for the large-photo viewer.
 //
-//  视觉规范 (macOS Photos 真版):
-//   - Viewer-owned trailing inspector stays inside the main window
-//   - section header: secondary, semibold caption
-//   - key-value row: label (caption) + value (body, monospacedDigit)
-//   - 显隐: Viewer-owned floating-presentation state
-//   - I 键 toggle
-//
-//  分组字段:
-//   - 可编辑信息: note
-//   - 基础信息: filename / capture date / dimensions / fileSize
-//   - 文件位置: fileURL.path / parent folder name (如果有)
-//   - 整理: tags / albums / rating are directly actionable
-//
+//  Panel layout follows the shared ImageGallery inspector components.
 
 import AppKit
 import SwiftUI
@@ -49,6 +37,7 @@ struct PhotoInfoInspectorView: View {
     /// so a width change cannot re-parent the inspector mid-edit.
     @FocusState private var isCaptureDateFocused: Bool
     @State private var isNoteEditing = false
+    @State var showAllInspectorTags = false
     @State private var captureDateDraftProtection: LibraryMutationPublication.DraftToken?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -56,53 +45,33 @@ struct PhotoInfoInspectorView: View {
         VStack(spacing: 0) {
             if showsHeader {
                 HStack(spacing: Spacing.sm) {
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(Copy.toolbarInspectorLabel)
-                            .font(Typography.panelTitle)
-
+                    InspectorHeading(title: Copy.toolbarInspectorLabel) {
                         if let photo {
                             Text(photo.filename)
-                                .font(Typography.panelSupporting)
-                                .foregroundStyle(Surface.textSecondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
+                                .help(photo.filename)
                                 .accessibilityIdentifier("photoInfoInspectorFilename")
                         }
                     }
-
-                    Spacer()
-
-                    Button {
-                        onClose()
-                    } label: {
-                        Image(systemName: IconNames.xmark)
-                            .font(Typography.caption2)
-                            .foregroundStyle(Surface.textSecondary)
-                            .frame(width: 24, height: 24)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(Copy.inspectorCloseLabel)
-                    .accessibilityLabel(Copy.inspectorCloseLabel)
-                    .accessibilityIdentifier("photoInfoInspectorClose")
+                    Spacer(minLength: 0)
+                    InspectorCloseButton(
+                        label: Copy.inspectorCloseLabel, identifier: "photoInfoInspectorClose", action: onClose
+                    )
                 }
-                .padding(.horizontal, Spacing.md)
-                .padding(.vertical, Spacing.sm)
+                .padding(.horizontal, PhotosChromeRhythm.horizontalInset)
+                .padding(.vertical, Spacing.md)
 
                 Divider()
             }
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
-                    inspectorSection(title: Copy.inspectorSectionAlbum) {
+                    InspectorSection(title: Copy.inspectorSectionAlbum) {
                         if let photo {
                             ratingMenu(for: photo)
-                            inspectorControlRow(label: String(localized: "colorLabel", defaultValue: "色标")) {
-                                InspectorColorLabelMenu(selection: .shared(photo.colorLabel), identifier: "photoInfoColorLabel") { value in
-                                    onSetColorLabel(photo, value)
-                                }
-                            }
-                            tagMenu(for: photo)
+                            colorSwatchRow(for: photo)
+                            tagChips(for: photo)
                             albumMenu(for: photo)
                         } else {
                             inspectorRow(label: Copy.inspectorLabelRating, value: Copy.detailNoRating)
@@ -113,7 +82,7 @@ struct PhotoInfoInspectorView: View {
                     }
 
                     if let photo {
-                        inspectorSection(title: Copy.inspectorLabelNote) {
+                        InspectorSection(title: Copy.inspectorLabelNote) {
                             PhotoNoteEditor(
                                 photo: photo,
                                 isEditingText: $isNoteEditing,
@@ -124,12 +93,14 @@ struct PhotoInfoInspectorView: View {
 
                     }
 
-                    inspectorSection(title: Copy.inspectorSectionBasic) {
+                    Divider()
+                    InspectorSection(title: Copy.inspectorSectionBasic) {
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelFilename) {
                                 Button { onRename(photo) } label: {
                                     Text(photo.filename).font(Typography.panelFieldValue).lineLimit(2).truncationMode(.middle)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .multilineTextAlignment(.trailing)
+                                        .frame(maxWidth: .infinity, minHeight: PhotosChromeRhythm.panelActionHeight, alignment: .trailing)
                                 }
                                 .buttonStyle(.plain)
                                 .help(Copy.renamePhotoTitle)
@@ -150,7 +121,7 @@ struct PhotoInfoInspectorView: View {
                         }
                         if let photo {
                             inspectorControlRow(label: String(localized: "inspectorMaterialDate", defaultValue: "素材日期")) {
-                                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                                VStack(alignment: .trailing, spacing: Spacing.xxs) {
                                     DatePicker(
                                         String(localized: "inspectorMaterialDate", defaultValue: "素材日期"),
                                         selection: Binding(
@@ -177,8 +148,10 @@ struct PhotoInfoInspectorView: View {
                                     Text(PhotoInfoInspectorPresentation.dateSourceDescription(metadata?.captureDateSource))
                                         .font(Typography.panelSupporting)
                                         .foregroundStyle(Surface.textSecondary)
+                                        .multilineTextAlignment(.trailing)
                                         .accessibilityIdentifier("photoInfoDateSource")
                                 }
+                                .frame(maxWidth: .infinity, alignment: .trailing)
                             }
                         }
                         if let photo, PhotoInfoInspectorPresentation.showsImageMeasurements(for: photo.fileURL) {
@@ -192,7 +165,8 @@ struct PhotoInfoInspectorView: View {
                                      value: photo.map { ByteCountFormatter.string(fromByteCount: $0.fileSize, countStyle: .file) } ?? "—")
                     }
 
-                    inspectorSection(title: Copy.inspectorSectionLocation) {
+                    Divider()
+                    InspectorSection(title: Copy.inspectorSectionLocation) {
                         inspectorRow(label: Copy.inspectorLabelPath,
                                      value: photo?.fileURL.path ?? "—",
                                      maximumLines: 2)
@@ -216,7 +190,7 @@ struct PhotoInfoInspectorView: View {
                     }
 
                     if let photo, [photo.sourcePageURL, photo.sourceImageURL].compactMap({ $0 }).contains(where: WebImageImportRequest.isSupportedRemoteURL) {
-                        inspectorSection(title: String(localized: "webSourceSection", defaultValue: "网页来源")) {
+                        InspectorSection(title: String(localized: "webSourceSection", defaultValue: "网页来源")) {
                             if let source = photo.sourcePageURL, WebImageImportRequest.isSupportedRemoteURL(source) {
                                 webSourceRow(label: String(localized: "webSourcePage", defaultValue: "来源网页"), url: source, identifier: "photoInfoWebSource")
                             }
@@ -259,7 +233,7 @@ struct PhotoInfoInspectorView: View {
                         .accessibilityIdentifier("photoInfoEXIFDisclosure")
                     }
                 }
-                .padding(Spacing.md)
+                .padding(PhotosChromeRhythm.horizontalInset)
                 // Treat sections as one unit so photo changes cross-fade instead
                 // of row-diffing. Optional UUID is Hashable, and keeping nil
                 // stable avoids creating a fresh identity on every redraw while

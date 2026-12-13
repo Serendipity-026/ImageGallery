@@ -75,11 +75,7 @@ struct ChromeSlider: View {
                     .fill(sliderAccent)
                     .frame(width: centerX, height: trackHeight)
                 Circle()
-                    .fill(Color.white)
-                    .overlay {
-                        Circle()
-                            .strokeBorder(sliderAccent, lineWidth: 1.5)
-                    }
+                    .fill(InkPalette.primary)
                     .frame(width: thumbDiameter, height: thumbDiameter)
                     .offset(x: centerX - thumbDiameter / 2)
             }
@@ -145,9 +141,7 @@ struct ChromeSlider: View {
         .help(help ?? "")
     }
 
-    /// Warm action ink, not the primary text ink. In dark mode primary is
-    /// near-white, which would erase the white thumb core; the link ink is the
-    /// same deep brown in light and a lighter warm tone in dark.
+    /// Warm action ink remains on the filled portion of the track.
     private var sliderAccent: Color {
         InkPalette.link
     }

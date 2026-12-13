@@ -22,6 +22,7 @@ final class LibraryMaintenanceCoordinator {
     var restoreProgress: Double?
     var reportMessage: String?
     var isHealthCheckPresented = false
+    private(set) var pendingRestoreURL: URL?
     private(set) var backupTask: Task<Void, Never>?
     private(set) var restoreTask: Task<Void, Never>?
 
@@ -98,13 +99,21 @@ final class LibraryMaintenanceCoordinator {
         panel.allowsMultipleSelection = false
         panel.prompt = Copy.settingsRestoreBackup
         guard panel.runModal() == .OK, let packageURL = panel.url else { return }
-        let alert = NSAlert()
-        alert.messageText = Copy.settingsRestoreConfirmTitle
-        alert.informativeText = Copy.settingsRestoreConfirmMessage
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: Copy.settingsRestoreAndQuit)
-        alert.addButton(withTitle: Copy.cancel)
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        requestRestoreConfirmation(for: packageURL)
+    }
+
+    func requestRestoreConfirmation(for packageURL: URL) {
+        guard restoreTask == nil else { return }
+        pendingRestoreURL = packageURL
+    }
+
+    func cancelRestoreConfirmation() {
+        pendingRestoreURL = nil
+    }
+
+    func confirmRestore() {
+        guard let packageURL = pendingRestoreURL else { return }
+        pendingRestoreURL = nil
         startRestoreValidation(packageURL: packageURL)
     }
 

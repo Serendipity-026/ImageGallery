@@ -120,7 +120,7 @@ struct MarkupSheet: View {
                 selectedTool = .pen
                 canvas.currentTool = .pen
             } label: {
-                Image(systemName: IconNames.pencilTip).foregroundColor(selectedTool == .pen ? .accentColor : .primary)
+                Image(systemName: IconNames.pencilTip).foregroundColor(selectedTool == .pen ? Surface.activeControl : Surface.textPrimary)
             }
             .buttonStyle(.plain)
             .help(Copy.markupTool("pen"))
@@ -130,7 +130,7 @@ struct MarkupSheet: View {
                 selectedTool = .marker
                 canvas.currentTool = .marker
             } label: {
-                Image(systemName: IconNames.highlighter).foregroundColor(selectedTool == .marker ? .accentColor : .primary)
+                Image(systemName: IconNames.highlighter).foregroundColor(selectedTool == .marker ? Surface.activeControl : Surface.textPrimary)
             }
             .buttonStyle(.plain)
             .help(Copy.markupTool("marker"))
@@ -140,7 +140,7 @@ struct MarkupSheet: View {
                 selectedTool = .eraser
                 canvas.currentTool = .eraser
             } label: {
-                Image(systemName: IconNames.eraser).foregroundColor(selectedTool == .eraser ? .accentColor : .primary)
+                Image(systemName: IconNames.eraser).foregroundColor(selectedTool == .eraser ? Surface.activeControl : Surface.textPrimary)
             }
             .buttonStyle(.plain)
             .help(Copy.markupTool("eraser"))
@@ -188,7 +188,7 @@ struct MarkupSheet: View {
                     Circle().fill(Color(color.nsColor)).frame(width: 16, height: 16)
                         .overlay(
                             Circle().stroke(
-                                selectedColor == color.nsColor ? Color.accentColor : Color.gray.opacity(0.3),
+                                selectedColor == color.nsColor ? Surface.activeControl : Surface.textSecondary.opacity(0.3),
                                 lineWidth: BorderWidth.selected
                             )
                         )
@@ -199,7 +199,7 @@ struct MarkupSheet: View {
                 .accessibilityAddTraits(selectedColor == color.nsColor ? .isSelected : [])
             }
             Spacer()
-            Button(Copy.markupSheetCancel) { session.end(); dismiss() }
+            Button(Copy.markupSheetCancel, role: .cancel) { session.end(); dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
             Button(Copy.markupSheetDone) { save() }

@@ -31,20 +31,11 @@ struct BrowserExtensionInstallSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(Copy.settingsBrowserInstallTitle)
-                    .font(Typography.title3)
-                Text(flow.target.displayName)
-                    .font(Typography.subheadline)
-                    .foregroundStyle(Surface.textSecondary)
-                Text(Copy.settingsBrowserInstallIntro)
-                    .font(Typography.settingsRowDescription)
-                    .foregroundStyle(Surface.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Divider()
+        AppFormDialog(title: Copy.settingsBrowserInstallTitle, message: flow.target.displayName, width: 560, height: 480) {
+            Text(Copy.settingsBrowserInstallIntro)
+                .font(Typography.settingsRowDescription)
+                .foregroundStyle(Surface.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: Spacing.md) {
                 ForEach(visibleSteps) { step in
@@ -86,49 +77,39 @@ struct BrowserExtensionInstallSheet: View {
             if case .safari = flow.target, let notice = integration.notice, notice.isWarning {
                 Text(notice.text)
                     .font(Typography.settingsRowDescription)
-                    .foregroundStyle(Color(nsColor: .systemRed))
+                    .foregroundStyle(Surface.error)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("settingsSafariInstallWarning")
             }
 
-            Divider()
+            Label(flow.resultMessage, systemImage: outcomeIcon)
+                .font(Typography.settingsRowDescription)
+                .foregroundStyle(outcomeTint)
+                .fixedSize(horizontal: false, vertical: true)
+        } actions: {
 
-            HStack(spacing: Spacing.sm) {
-                Label(flow.resultMessage, systemImage: outcomeIcon)
-                    .font(Typography.settingsRowDescription)
-                    .foregroundStyle(outcomeTint)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: Spacing.md)
-
-                if case .safari = flow.target {
-                    Button(String(localized: "safariInstallRecheck", defaultValue: "重新检查")) {
-                        Task { await flow.recheckSafari() }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(flow.isBusy || flow.outcome == .checking)
-                    .accessibilityIdentifier("settingsSafariInstallRecheck")
+            if case .safari = flow.target {
+                Button(String(localized: "safariInstallRecheck", defaultValue: "重新检查")) {
+                    Task { await flow.recheckSafari() }
                 }
-
-                if case .chromium = flow.target {
-                    Button(Copy.settingsBrowserInstallRevealAction) {
-                        integration.revealExtensionFolder()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityIdentifier("settingsBrowserInstallRevealButton")
-                }
-
-                Button(Copy.settingsBrowserInstallCloseAction) { dismiss() }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("settingsBrowserInstallDoneButton")
+                .sheetSecondaryActionStyle()
+                .disabled(flow.isBusy || flow.outcome == .checking)
+                .accessibilityIdentifier("settingsSafariInstallRecheck")
             }
+
+            if case .chromium = flow.target {
+                Button(Copy.settingsBrowserInstallRevealAction) {
+                    integration.revealExtensionFolder()
+                }
+                .sheetSecondaryActionStyle()
+                .accessibilityIdentifier("settingsBrowserInstallRevealButton")
+            }
+
+            Button(Copy.settingsBrowserInstallCloseAction) { dismiss() }
+                .sheetSecondaryActionStyle()
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("settingsBrowserInstallDoneButton")
         }
-        .padding(Spacing.xl)
-        .frame(width: 560)
         .task {
             integration.clearNotice()
             await flow.refresh()
@@ -161,7 +142,7 @@ struct BrowserExtensionInstallSheet: View {
 
     private var outcomeTint: Color {
         switch flow.outcome {
-        case .failed: Color(nsColor: .systemRed)
+        case .failed: Surface.error
         case .checking, .complete, .needsUser: Surface.textSecondary
         }
     }
@@ -211,15 +192,15 @@ struct BrowserExtensionInstallSheet: View {
                 .frame(width: 16)
         case .done:
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(Color(nsColor: .systemGreen))
+                .foregroundStyle(Surface.success)
                 .frame(width: 16)
         case .needsUser:
             Image(systemName: "hand.raised.circle")
-                .foregroundStyle(Color(nsColor: .systemOrange))
+                .foregroundStyle(Surface.warningOrange)
                 .frame(width: 16)
         case .failed:
             Image(systemName: "exclamationmark.octagon")
-                .foregroundStyle(Color(nsColor: .systemRed))
+                .foregroundStyle(Surface.error)
                 .frame(width: 16)
         }
     }

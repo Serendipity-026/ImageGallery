@@ -78,16 +78,24 @@ struct LibraryBackupSettingsSection: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .alert(
-            Copy.settingsBackupTitle,
-            isPresented: Binding(
+        .sheet(isPresented: Binding(
+            get: { maintenance.pendingRestoreURL != nil },
+            set: { if !$0 { maintenance.cancelRestoreConfirmation() } }
+        )) {
+            AppConfirmationDialog(
+                title: Copy.settingsRestoreConfirmTitle,
+                message: Copy.settingsRestoreConfirmMessage,
+                actionTitle: Copy.settingsRestoreAndQuit,
+                actionIdentifier: "confirmRestoreBackup",
+                isDestructive: true,
+                onConfirm: maintenance.confirmRestore
+            )
+        }
+        .sheet(isPresented: Binding(
                 get: { maintenance.reportMessage != nil },
                 set: { if !$0 { maintenance.reportMessage = nil } }
-            )
-        ) {
-            Button(Copy.ok) { maintenance.reportMessage = nil }
-        } message: {
-            Text(maintenance.reportMessage ?? "")
+            )) {
+            AppInformationDialog(title: Copy.settingsBackupTitle, message: maintenance.reportMessage ?? "")
         }
     }
 

@@ -19,38 +19,37 @@ struct LibraryHealthCheckView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            header
+        AppDialogScaffold(title: Copy.libraryHealthTitle, message: Copy.libraryHealthSubtitle, width: 520, height: 400) {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                Group {
+                    if operationTask != nil {
+                        progress
+                    } else if let errorMessage {
+                        failure(errorMessage)
+                    } else if let report {
+                        results(report)
+                    } else {
+                        EmptyStateView(
+                            icon: "stethoscope",
+                            title: Copy.libraryHealthTitle,
+                            subtitle: Copy.libraryHealthReadOnlyNote
+                        )
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            Group {
-                if operationTask != nil {
-                    progress
-                } else if let errorMessage {
-                    failure(errorMessage)
-                } else if let report {
-                    results(report)
-                } else {
-                    EmptyStateView(
-                        icon: "stethoscope",
-                        title: Copy.libraryHealthTitle,
-                        subtitle: Copy.libraryHealthReadOnlyNote
-                    )
+                if let statusMessage {
+                    Label(statusMessage, systemImage: "info.circle")
+                        .font(Typography.caption)
+                        .foregroundStyle(Surface.textSecondary)
+                        .accessibilityIdentifier("libraryHealthStatus")
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            if let statusMessage {
-                Label(statusMessage, systemImage: "info.circle")
-                    .font(Typography.caption)
-                    .foregroundStyle(Surface.textSecondary)
-                    .accessibilityIdentifier("libraryHealthStatus")
-            }
-
-            Divider()
+            .padding(.horizontal, Spacing.xl)
+            .padding(.bottom, Spacing.lg)
+        } footer: {
             footer
         }
-        .padding(Spacing.xl)
-        .frame(width: 520, height: 340)
         .onDisappear { operationTask?.cancel() }
         .onChange(of: statusMessage) { _, message in
             if let message { AccessibilityAnnouncement.post(message) }
@@ -63,13 +62,13 @@ struct LibraryHealthCheckView: View {
                 )
             }
         }
-        .alert(Copy.libraryHealthRepairConfirmTitle, isPresented: showingRepairConfirm) {
-            Button(Copy.libraryHealthRepairConfirmAction) {
-                startRepair()
-            }
-            Button(Copy.cancel, role: .cancel) {}
-        } message: {
-            Text(Copy.libraryHealthRepairConfirmMessage(count: pendingRepairCount ?? 0))
+        .sheet(isPresented: showingRepairConfirm) {
+            AppConfirmationDialog(
+                title: Copy.libraryHealthRepairConfirmTitle,
+                message: Copy.libraryHealthRepairConfirmMessage(count: pendingRepairCount ?? 0),
+                actionTitle: Copy.libraryHealthRepairConfirmAction,
+                onConfirm: startRepair
+            )
         }
     }
 
@@ -81,15 +80,6 @@ struct LibraryHealthCheckView: View {
             get: { pendingRepairCount != nil },
             set: { if !$0 { pendingRepairCount = nil } }
         )
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(Copy.libraryHealthTitle)
-                .font(Typography.panelHeading)
-            Text(Copy.libraryHealthSubtitle)
-                .foregroundStyle(Surface.textSecondary)
-        }
     }
 
     private var progress: some View {
@@ -127,7 +117,7 @@ struct LibraryHealthCheckView: View {
                             if let example = issue.examples.first {
                                 Text(example)
                                     .font(Typography.captionMono)
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(Surface.textTertiary)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                             }
@@ -204,7 +194,7 @@ struct LibraryHealthCheckView: View {
                 Button(Copy.libraryHealthRepairAll) {
                     pendingRepairCount = report.repairableIssueCount
                 }
-                .buttonStyle(.borderedProminent)
+                .sheetPrimaryActionStyle()
                 .accessibilityIdentifier("libraryHealthRepair")
                 doneButton(shortcut: .cancelAction)
             } else if report != nil {
@@ -214,7 +204,7 @@ struct LibraryHealthCheckView: View {
                 doneButton(shortcut: .defaultAction)
             } else {
                 Button(Copy.libraryHealthScan, action: startScan)
-                    .buttonStyle(.borderedProminent)
+                    .sheetPrimaryActionStyle()
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("libraryHealthScan")
                 doneButton(shortcut: .cancelAction)

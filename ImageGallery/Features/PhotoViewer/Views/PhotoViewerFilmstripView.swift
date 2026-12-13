@@ -85,7 +85,7 @@ struct PhotoViewerFilmstripView: View {
         .overlay {
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .strokeBorder(
-                    Color(nsColor: .separatorColor).opacity(filmstripBorderOpacity),
+                    Surface.separator.opacity(filmstripBorderOpacity),
                     lineWidth: filmstripBorderWidth
                 )
         }
@@ -113,7 +113,7 @@ struct PhotoViewerFilmstripView: View {
                     }
                     .overlay {
                         Circle().strokeBorder(
-                            Color(nsColor: .separatorColor).opacity(filmstripBorderOpacity),
+                            Surface.separator.opacity(filmstripBorderOpacity),
                             lineWidth: filmstripBorderWidth
                         )
                     }
@@ -180,6 +180,7 @@ struct PhotoViewerFilmstripView: View {
         .onDisappear { previewIndex = nil }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.viewerFilmstrip)
+        .accessibilityIdentifier("viewerFilmstrip")
         .accessibilityHint(Copy.viewerFilmstripShortcut)
         .help(Copy.viewerFilmstripExpandHint)
     }
@@ -194,15 +195,11 @@ struct PhotoViewerFilmstripView: View {
     }
 
     private var filmstripSurfaceStyle: AnyShapeStyle {
-        reduceTransparency
-            ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor))
-            : AnyShapeStyle(.ultraThinMaterial)
+        Surface.overlayFill(.ultraThinMaterial, reduceTransparency: reduceTransparency)
     }
 
     private var filmstripControlSurfaceStyle: AnyShapeStyle {
-        reduceTransparency
-            ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor))
-            : AnyShapeStyle(.regularMaterial)
+        Surface.overlayFill(.regularMaterial, reduceTransparency: reduceTransparency)
     }
 
     private var filmstripBorderOpacity: Double {
@@ -367,7 +364,7 @@ private struct PhotoViewerFilmstripThumbnail: View {
             .overlay {
                     RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
                     .strokeBorder(
-                        isPreviewTarget ? Surface.textPrimary : (isSelected ? Color.accentColor : idleBorderColor),
+                        isPreviewTarget ? Surface.textPrimary : (isSelected ? Surface.activeControl : idleBorderColor),
                         lineWidth: isPreviewTarget || isSelected ? 2 : 1
                     )
             }
@@ -377,7 +374,7 @@ private struct PhotoViewerFilmstripThumbnail: View {
             // it reads as a mobile-card effect and produces visual jitter
             // while scrubbing quickly with a trackpad.
             .shadow(
-                color: isPreviewTarget ? Surface.textPrimary.opacity(0.42) : (isSelected ? Color.accentColor.opacity(0.55) : .clear),
+                color: isPreviewTarget ? Surface.textPrimary.opacity(0.42) : (isSelected ? Surface.activeControl.opacity(0.55) : .clear),
                 radius: isPreviewTarget || isSelected ? 5 : 0
             )
             .zIndex(isPreviewTarget || isSelected ? 1 : 0)

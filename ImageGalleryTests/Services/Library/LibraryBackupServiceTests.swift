@@ -234,6 +234,16 @@ struct LibraryBackupServiceTests {
         #expect(destination.object(forKey: "IMAGEGALLERY_UI_TEST") == nil)
     }
 
+    @Test func cancelScheduledRestoreRemovesRequestAndIsIdempotent() throws {
+        let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
+        let root = base.appendingPathComponent("Library", isDirectory: true)
+        let request = LibraryRestoreCoordinator.requestURL(for: root)
+        try Data("pending".utf8).write(to: request)
+        try LibraryRestoreCoordinator.cancelScheduledRestore(libraryRoot: root)
+        #expect(!FileManager.default.fileExists(atPath: request.path))
+        try LibraryRestoreCoordinator.cancelScheduledRestore(libraryRoot: root)
+    }
+
     @MainActor
     @Test func scheduledRestoreIsConsumedOnceAndAppliesPreferences() async throws {
         let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
@@ -274,6 +284,12 @@ struct LibraryBackupServiceTests {
         await #expect(throws: CancellationError.self) { try await cancelled.value }
         #expect(!FileManager.default.fileExists(atPath: LibraryRestoreCoordinator.requestURL(for: currentRoot).path))
         try prepared.publish(libraryRoot: currentRoot)
+        #expect(throws: LibraryRestoreCoordinator.CancellationFailure.self) {
+            try LibraryRestoreCoordinator.cancelScheduledRestore(libraryRoot: currentRoot, removeRequest: { _ in
+                throw CocoaError(.fileWriteNoPermission)
+            })
+        }
+        #expect(FileManager.default.fileExists(atPath: LibraryRestoreCoordinator.requestURL(for: currentRoot).path))
         let blockedReport = try #require(LibraryRestoreCoordinator.consumePendingRestore(
             libraryRoot: currentRoot,
             removeRequest: { _ in throw CocoaError(.fileWriteNoPermission) }

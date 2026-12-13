@@ -31,10 +31,50 @@ struct SidebarStyleTests {
     }
 
     @Test func settingsControlAccentKeepsWhiteLabelsAboveFourPointFiveToOne() {
-        // Primary buttons and selected segments keep the native white label;
+        // Primary buttons and count badges keep the native white label;
         // their fill is deeper than the sidebar accent so it clears AA in
         // both appearances.
         #expect(contrastRatio(.white, over: Surface.controlAccentNSColor) >= 4.5)
+    }
+
+    @Test func countBadgeColorsKeepSmallTextLegibleInBothAppearances() throws {
+        for name in [NSAppearance.Name.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua] {
+            let appearance = try #require(NSAppearance(named: name))
+            appearance.performAsCurrentDrawingAppearance {
+                #expect(contrastRatio(Surface.countBadgeForegroundNSColor, over: Surface.countBadgeBackgroundNSColor) >= 4.5)
+            }
+        }
+    }
+
+    @Test func activeControlInkStaysLegibleOnChromeAndCards() throws {
+        for (name, chrome) in [(NSAppearance.Name.aqua, lightChrome), (.darkAqua, darkChrome)] {
+            let appearance = try #require(NSAppearance(named: name))
+            appearance.performAsCurrentDrawingAppearance {
+                let ink = InkPalette.linkNSColor
+                #expect(contrastRatio(ink, over: chrome) >= 4.5)
+                #expect(contrastRatio(ink, over: NSColor.controlBackgroundColor) >= 4.5)
+            }
+        }
+    }
+
+    @Test func compactSelectionSeparatesLabelAndOutlineFromTintedFill() throws {
+        for dark in [false, true] {
+            let appearance = try #require(NSAppearance(named: dark ? .darkAqua : .aqua))
+            let tint = (dark ? darkAccent : lightAccent).withAlphaComponent(CGFloat(Surface.choiceOpacity(isDark: dark)))
+            appearance.performAsCurrentDrawingAppearance {
+                for contrast in [false, true] {
+                    let primary = InkPalette.color(isDark: dark, increaseContrast: contrast, secondary: false)
+                    for background in [
+                        ChromePalette.color(isDark: dark, increaseContrast: contrast),
+                        ContentCanvasPalette.color(isDark: dark, increaseContrast: contrast)
+                    ] {
+                        let fill = composited(tint, over: background)
+                        #expect(contrastRatio(primary, over: fill) >= 4.5)
+                        #expect(contrastRatio(InkPalette.linkNSColor, over: fill) >= 3)
+                    }
+                }
+            }
+        }
     }
 
     @Test func inactiveDarkSelectionKeepsWhiteLabelAboveFourPointFiveToOne() {

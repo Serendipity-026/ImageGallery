@@ -13,16 +13,14 @@ struct ViewerChromeCapsuleSurface: ViewModifier {
             }
             .overlay {
                 Capsule().strokeBorder(
-                    Color(nsColor: .separatorColor).opacity(borderOpacity),
+                    Surface.separator.opacity(borderOpacity),
                     lineWidth: borderWidth
                 )
             }
     }
 
     private var surfaceStyle: AnyShapeStyle {
-        reduceTransparency
-            ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor))
-            : AnyShapeStyle(.thinMaterial)
+        Surface.overlayFill(.thinMaterial, reduceTransparency: reduceTransparency)
     }
 
     private var borderOpacity: Double {

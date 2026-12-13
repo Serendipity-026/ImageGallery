@@ -29,15 +29,18 @@ struct NativePhotoCellAccessibilityTests {
         #expect(metadata.help.contains(Copy.a11yThumbnailCellHint))
     }
 
-    @Test func audioAndVideoDoNotAnnounceImageDimensions() {
-        for kind in [LibraryMediaKind.audio, .video] {
+    @Test func mediaHintsMatchOpenActionWithoutImageDimensions() {
+        for kind in [LibraryMediaKind.audio, .video, .document, .webLink] {
             let metadata = NativePhotoCellAccessibilityMetadata(
                 filename: "media", width: 0, height: 0, rating: 0,
                 colorLabel: nil, isSelected: false, isKeyboardFocused: false,
                 isUnavailable: false, mediaKind: kind
             )
             #expect(!metadata.help.contains("0 × 0"))
-            #expect(metadata.help.contains(String(localized: "mediaOpenExternalHint", defaultValue: "按下在默认应用中打开")))
+            let external = String(localized: "mediaOpenExternalHint", defaultValue: "按下在默认应用中打开")
+            let preview = String(localized: "mediaOpenPreviewHint", defaultValue: "按下打开预览")
+            #expect(metadata.help.contains(preview) == (kind != .webLink))
+            #expect(metadata.help.contains(external) == (kind == .webLink))
         }
     }
 

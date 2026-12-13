@@ -45,14 +45,25 @@ extension ContentViewModel {
                 action: action,
                 coalescingKey: coalescingKey
             )
-            scheduleDismiss(after: resolvedDuration.seconds)
+            scheduleDismissIfNeeded(for: toastQueue[0])
             return
         }
         if !toastQueue.isEmpty {
             toastQueue.removeFirst()
         }
         toastQueue.append(info)
-        scheduleDismiss(after: info.duration.seconds)
+        scheduleDismissIfNeeded(for: info)
+    }
+
+    private func scheduleDismissIfNeeded(for info: ToastInfo) {
+        if OperationFeedbackPolicy.requiresAcknowledgment(
+            type: info.type, hasUndoAction: info.undoAction != nil, hasFollowUpAction: info.action != nil
+        ) {
+            lifecycle.toastDismissTask?.cancel()
+            lifecycle.toastDismissTask = nil
+        } else {
+            scheduleDismiss(after: info.duration.seconds)
+        }
     }
 
     /// Schedules automatic dismissal for the visible toast.

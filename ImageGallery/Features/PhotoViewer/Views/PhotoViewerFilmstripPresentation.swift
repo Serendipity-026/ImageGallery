@@ -8,6 +8,12 @@
 import CoreGraphics
 import Foundation
 
+/// The feature is deliberately archived. Keep the implementation and saved
+/// preferences intact until the product explicitly re-enables it.
+nonisolated enum PhotoViewerFilmstripAvailability {
+    static let isEnabled = false
+}
+
 /// Keeps all size decisions in one place so density changes cannot leave the
 /// scroll stride, hit testing, and visible layout out of sync.
 struct PhotoViewerFilmstripPresentation: Equatable {

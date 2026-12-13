@@ -65,6 +65,16 @@ struct MediaFileValidatorTests {
         let result = try await MediaFileValidator.validate(at: file)
         #expect(result.kind == .audio)
         #expect(abs((result.durationSeconds ?? 0) - 0.1) < 0.01)
+        // A real audio track renamed as video must not be accepted as video.
+        let mismatched = file.deletingPathExtension().appendingPathExtension("mp4")
+        defer { try? FileManager.default.removeItem(at: mismatched) }
+        try data.write(to: mismatched)
+        do {
+            _ = try await MediaFileValidator.validate(at: mismatched)
+            Issue.record("Audio-only data must not be accepted as video")
+        } catch let error as MediaFileValidator.ValidationError {
+            #expect(error == .missingExpectedTrack || error == .unreadableMedia)
+        }
     }
 
     @Test func rejectsFakeAudioAndNonMedia() async throws {

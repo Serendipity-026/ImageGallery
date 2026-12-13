@@ -17,12 +17,7 @@ struct CaptureDateEditorSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text(Copy.captureDateEditorTitle)
-                .font(Typography.panelHeading)
-            Text(Copy.captureDateEditorCount(count))
-                .foregroundStyle(Surface.textSecondary)
-
+        AppDialog(title: Copy.captureDateEditorTitle, message: Copy.captureDateEditorCount(count)) {
             DatePicker(
                 Copy.inspectorLabelTakenAt,
                 selection: $date,
@@ -31,23 +26,19 @@ struct CaptureDateEditorSheet: View {
             .datePickerStyle(.field)
             .accessibilityIdentifier("batchCaptureDateEditor")
 
-            HStack {
-                Spacer()
-                Button(Copy.cancel) { session.end(); dismiss() }
-                    .sheetSecondaryActionStyle()
+        } actions: {
+            Button(Copy.cancel) { session.end(); dismiss() }
+                .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-                Button(Copy.apply) {
-                    if session.apply({ onApply($0, date) }) {
-                        dismiss()
-                    }
+            Button(Copy.apply) {
+                if session.apply({ onApply($0, date) }) {
+                    dismiss()
                 }
-                .sheetPrimaryActionStyle()
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("applyBatchCaptureDate")
             }
+            .sheetPrimaryActionStyle()
+            .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier("applyBatchCaptureDate")
         }
-        .padding(Spacing.xl)
-        .frame(width: 420)
         .onAppear { session.begin() }
         .onDisappear { session.end() }
     }

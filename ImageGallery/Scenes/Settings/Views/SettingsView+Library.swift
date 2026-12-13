@@ -147,16 +147,12 @@ struct LibrarySettingsView: View {
                 importLocationErrorMessage = error.localizedDescription
             }
         }
-        .alert(
-            Copy.importLocationMissingTitle,
-            isPresented: Binding(
+        .sheet(isPresented: Binding(
                 get: { importLocationErrorMessage != nil },
                 set: { if !$0 { importLocationErrorMessage = nil } }
-            )
-        ) {
-            Button(Copy.ok) { importLocationErrorMessage = nil }
-        } message: {
-            Text(importLocationErrorMessage ?? Copy.importLocationMissingMessage)
+            )) {
+            AppInformationDialog(title: Copy.importLocationMissingTitle,
+                                 message: importLocationErrorMessage ?? Copy.importLocationMissingMessage)
         }
     }
 

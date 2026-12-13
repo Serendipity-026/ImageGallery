@@ -332,7 +332,51 @@ struct NativePhotoGridColumnPolicyTests {
             in: CGRect(x: 0, y: 0, width: 200, height: 200)
         )
 
-        #expect(rect == CGRect(x: 0, y: 50, width: 200, height: 100))
+        #expect(rect == CGRect(x: 0, y: 62, width: 200, height: 100))
+    }
+
+    @Test(arguments: [CGFloat(36), 68, 104, 108, 110, 142, 175, 207, 240])
+    func mixedAspectRatiosKeepTheRatingBaselineAndHitAreas(width: CGFloat) {
+        let canvas = CGRect(x: 0, y: 0, width: width, height: width)
+        let row = NativePhotoContentGeometry.metadataFrames(imageFrame: canvas, showsRating: true).rating
+        for ratio: CGFloat in [0.5, 1, 1.5, 2, 10] {
+            let photo = NativePhotoContentGeometry.fittedRect(
+                imageSize: CGSize(width: ratio, height: 1), in: canvas
+            )
+            #expect(photo.contains(CGPoint(x: canvas.midX, y: canvas.midY)))
+            #expect(photo.maxY <= row.minY - 3)
+            #expect(photo.midY - canvas.midY <= 12.001)
+            if ratio > 1 { #expect(photo.midY > canvas.midY) }
+        }
+        let controls = NativePhotoContentGeometry.controlFrames(in: row)
+        #expect(controls.compact == (width < 108))
+        #expect(controls.label.union(controls.rating).midX == row.midX)
+        #expect(row.contains(controls.label) && row.contains(controls.rating))
+        #expect(controls.label.maxX <= controls.rating.minX)
+        #expect(controls.rating.minX - controls.label.maxX <= 4)
+        #expect(controls.rating.width >= 18 && controls.label.width == 18)
+    }
+
+    @MainActor
+    @Test func reusedCellKeepsFilenameAndRatingsAlignedDuringResize() throws {
+        let item = NativePhotoCollectionItem()
+        _ = item.view
+        item.isShowingPlaceholder = false
+        for width: CGFloat in [175, 96, 110, 142, 207, 240] {
+            item.thumbnailCanvasView.frame = CGRect(x: 0, y: 0, width: width, height: width)
+            for size in [CGSize(width: 400, height: 200), CGSize(width: 200, height: 400)] {
+                item.thumbnailView.image = NSImage(size: size)
+                item.layoutPhotoContent()
+                let firstStar = try #require(item.ratingButtons.first)
+                #expect(firstStar.isHidden == (width < 108))
+                #expect(item.ratingCompactButton.isHidden != firstStar.isHidden)
+                let rating = firstStar.isHidden ? item.ratingCompactButton : firstStar
+                #expect(rating.frame.minY == width + 3)
+                #expect(item.colorLabelButton.frame.maxX <= rating.frame.minX)
+                #expect(item.filenameLabel.frame.minY == rating.frame.maxY)
+                #expect(item.hoverCaptionContainer.frame == item.thumbnailView.frame)
+            }
+        }
     }
 
     @Test func aspectFitGeometryTracksPortraitPhotoPixels() {

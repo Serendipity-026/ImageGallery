@@ -46,6 +46,7 @@ final class PhotoDetailViewModel {
     /// The current display needs a sharper preview than the grid, but it is
     /// still bounded so rapidly browsing a large library remains predictable.
     var viewerPreviewPixelSize: CGFloat = PhotoViewerImageRequest.maxPixelSize
+    @ObservationIgnored var previewResizeTask: Task<Void, Never>?
     /// Retry token that forces the loading task to rerun.
     var retryNonce: Int = 0
     @ObservationIgnored var prefetchTask: Task<Void, Never>?

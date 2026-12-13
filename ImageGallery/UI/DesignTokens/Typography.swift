@@ -52,7 +52,7 @@ enum Typography {
     static let toolbarFilterBadge = Font.caption2.weight(.semibold).monospacedDigit()
 
     // Shared by filter and information panels.
-    static let panelTitle = Font.headline
+    static let panelTitle = Font.title3.weight(.semibold)
     static let panelGroupTitle = Font.subheadline.weight(.semibold)
     static let panelFieldLabel = Font.caption
     static let panelFieldValue = Font.callout
@@ -60,6 +60,9 @@ enum Typography {
     static let panelAction = Font.callout.weight(.medium)
 
     // MARK: - 装饰性图标（不响应 Dynamic Type）
+
+    static let audioWaveformIcon = Font.system(size: 42)
+    static let playbackActionIcon = Font.system(size: 17, weight: .semibold)
 
     /// Section 顶部装饰 icon (MarqueeHintView / SmartFolderCreateSheet 等)
     ///   32pt 介于普通 icon (13-15) 和 hero (64) 之间, 视觉层级清晰

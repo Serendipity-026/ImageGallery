@@ -26,14 +26,12 @@ struct PhotoThumbnailBadgeSurface<BadgeShape: InsettableShape>: ViewModifier {
         content
             .background {
                 shape.fill(
-                    reduceTransparency
-                        ? AnyShapeStyle(Color(nsColor: .controlBackgroundColor))
-                        : AnyShapeStyle(.regularMaterial)
+                    Surface.overlayFill(.regularMaterial, reduceTransparency: reduceTransparency)
                 )
             }
             .overlay {
                 shape.strokeBorder(
-                    Color(nsColor: .separatorColor).opacity(borderOpacity),
+                    Surface.separator.opacity(borderOpacity),
                     lineWidth: borderWidth
                 )
             }

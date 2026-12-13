@@ -4,39 +4,13 @@
 //
 //  Right-side grouped inspector panel for the large-photo viewer.
 //
-//  视觉规范 (macOS Photos 真版):
-//   - Viewer-owned trailing inspector stays inside the main window
-//   - section header: secondary, semibold caption
-//   - key-value row: label (caption) + value (body, monospacedDigit)
-//   - 显隐: Viewer-owned floating-presentation state
-//   - I 键 toggle
-//
-//  分组字段:
-//   - 可编辑信息: note
-//   - 基础信息: filename / capture date / dimensions / fileSize
-//   - 文件位置: fileURL.path / parent folder name (如果有)
-//   - 整理: tags / albums / rating are directly actionable
-//
+//  Panel layout follows the shared ImageGallery inspector components.
 
 import SwiftUI
 
 /// Section containers and row builders for the viewer's right-side inspector.
 /// Split from the view so the metadata layout can be read without the body.
 extension PhotoInfoInspectorView {
-    /// section 容器 — header + rows
-    @ViewBuilder
-    func inspectorSection<Content: View>(
-        title: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
-            Text(title)
-                .font(Typography.panelGroupTitle)
-                .foregroundStyle(Surface.textSecondary)
-            content()
-        }
-    }
-
     func webSourceRow(label: String, url: URL, identifier: String) -> some View {
         inspectorControlRow(label: label) {
             HStack {
@@ -68,13 +42,7 @@ extension PhotoInfoInspectorView {
         maximumLines: Int = 1
     ) -> some View {
         inspectorControlRow(label: label) {
-            Text(value)
-                .font(Typography.panelFieldValue)
-                .foregroundStyle(Surface.textPrimary)
-                .lineLimit(maximumLines)
-                .truncationMode(.middle)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: maximumLines > 1)
+            InspectorReadout(value: value, maximumLines: maximumLines)
                 .textSelection(.enabled)
                 .contextMenu {
                     Button(Copy.copyAction) {
@@ -100,38 +68,89 @@ extension PhotoInfoInspectorView {
         }
     }
 
-    func tagMenu(for photo: Photo) -> some View {
-        inspectorControlRow(label: Copy.inspectorLabelTags) {
-            Menu {
+    @ViewBuilder
+    func colorSwatchRow(for photo: Photo) -> some View {
+        let current = photo.colorLabel ?? "none"
+        inspectorChoiceRow(label: String(localized: "colorLabel", defaultValue: "色标")) {
+            ChoiceFlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xsPlus) {
+                ForEach(PhotoColorLabelPresentation.labels) { label in
+                    let value = label.value ?? "none"
+                    let isSelected = current == value
+                    ColorLabelSwatchButton(
+                        label: label,
+                        isSelected: isSelected,
+                        identifier: "photoInfoColor-\(value)"
+                    ) {
+                        onSetColorLabel(photo, isSelected ? nil : label.value)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("photoInfoColorLabel")
+        }
+    }
+
+    @ViewBuilder
+    func tagChips(for photo: Photo) -> some View {
+        let selectedIDs = Set(photo.tags.map(\.id))
+        inspectorChoiceRow(label: Copy.inspectorLabelTags) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 if tags.isEmpty {
-                    Text(Copy.batchInfoNoItems)
+                    Text(Copy.emptyNoTags)
+                        .font(Typography.panelSupporting)
+                        .foregroundStyle(Surface.textSecondary)
                 } else {
-                    ForEach(tags) { tag in
-                        let contains = photo.tags.contains(where: { $0.id == tag.id })
-                        Button {
-                            onSetTagMembership(photo, tag, !contains)
-                        } label: {
-                            Label(tag.name, systemImage: contains ? "checkmark.circle.fill" : "circle")
+                    ChoiceFlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xsPlus) {
+                        ForEach(visibleInspectorTags(selectedIDs: selectedIDs)) { tag in
+                            let contains = selectedIDs.contains(tag.id)
+                            ChoiceChip(
+                                title: "#\(tag.name)",
+                                isSelected: contains,
+                                identifier: "photoInfoTag-\(tag.id.uuidString)",
+                                wrapsText: true
+                            ) {
+                                onSetTagMembership(photo, tag, !contains)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("photoInfoTags")
+                    if tags.count > 8 {
+                        InspectorTagExpansionButton(isExpanded: showAllInspectorTags) {
+                            showAllInspectorTags.toggle()
                         }
                     }
                 }
-            } label: {
-                Text(tagSummary(for: photo))
-                    .font(Typography.panelFieldValue)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .menuStyle(.borderlessButton)
-            .help(tagSummary(for: photo))
-            .accessibilityLabel(Copy.inspectorLabelTags)
-            .accessibilityValue(tagSummary(for: photo))
-            .accessibilityIdentifier("photoInfoTags")
+        }
+    }
+
+    func visibleInspectorTags(selectedIDs: Set<UUID>) -> [Tag] {
+        let sorted = tags.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        guard !showAllInspectorTags else { return sorted }
+        let selected = sorted.filter { selectedIDs.contains($0.id) }
+        let others = sorted.filter { !selectedIDs.contains($0.id) }
+        return selected + others.prefix(max(0, 8 - selected.count))
+    }
+
+    func inspectorChoiceRow<Content: View>(
+        label: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        HStack(alignment: .top, spacing: Spacing.sm) {
+            Text(label)
+                .font(Typography.panelFieldLabel)
+                .foregroundStyle(Surface.textSecondary)
+                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
+                .padding(.top, Spacing.xxs)
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     func albumMenu(for photo: Photo) -> some View {
         let paths = InspectorProjectPaths(folders: albums)
-        return inspectorControlRow(label: Copy.addToAlbum) {
+        return inspectorControlRow(label: Copy.sidebarSectionAlbums) {
             Menu {
                 if albums.isEmpty {
                     Text(Copy.batchInfoNoItems)
@@ -148,12 +167,14 @@ extension PhotoInfoInspectorView {
             } label: {
                 Text(albumSummary)
                     .font(Typography.panelFieldValue)
+                    .foregroundStyle(Surface.textPrimary)
                     .lineLimit(1)
+                    .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .menuStyle(.borderlessButton)
             .help(albumSummary)
-            .accessibilityLabel(Copy.addToAlbum)
+            .accessibilityLabel(Copy.sidebarSectionAlbums)
             .accessibilityValue(albumSummary)
             .accessibilityIdentifier("photoInfoAlbums")
         }
@@ -165,11 +186,6 @@ extension PhotoInfoInspectorView {
                 onSetRating(photo, rating)
             }
         }
-    }
-
-    func tagSummary(for photo: Photo) -> String {
-        let names = photo.tags.map(\.name)
-        return names.isEmpty ? Copy.inspectorNoTags : names.joined(separator: ", ")
     }
 
     var albumSummary: String {

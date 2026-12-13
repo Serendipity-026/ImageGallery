@@ -35,6 +35,9 @@ private struct WindowIdentityView: NSViewRepresentable {
 private final class WindowIdentityNSView: NSView {
     var windowIdentifier: NSUserInterfaceItemIdentifier
     private var titlebarTimer: Timer?
+    #if DEBUG
+    private var appliedUITestWindowSize = false
+    #endif
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         self.windowIdentifier = identifier
@@ -58,6 +61,28 @@ private final class WindowIdentityNSView: NSView {
     func applyIdentifier() {
         guard let window else { return }
         window.identifier = windowIdentifier
+        #if DEBUG
+        if windowIdentifier == MainWindowScenePolicy.windowIdentifier,
+           !appliedUITestWindowSize,
+           AppRuntimeEnvironment.isUITesting(),
+           AppRuntimeEnvironment.isUITestLaunchRequested() {
+            appliedUITestWindowSize = true
+            DispatchQueue.main.async { [weak window] in
+                guard let window, let screen = NSScreen.screens.first else { return }
+                // AppKit remembers the last frame outside the isolated defaults
+                // suite. Reset it per launch, including after a short-window test.
+                // XCTest also crops screenshots against the primary display.
+                let bounds = screen.visibleFrame
+                let short = ProcessInfo.processInfo.arguments.contains("-uitest-short-window")
+                let narrow = ProcessInfo.processInfo.arguments.contains("-uitest-narrow-window")
+                let libraryMinimum = LayoutMetrics.mainContentMinWidth + PhotosSidebarWidthPolicy.minimum
+                let width = min(bounds.width, narrow ? libraryMinimum : 1470)
+                let height = min(bounds.height, short || narrow ? 500 : 923)
+                window.setFrame(NSRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
+                                       width: width, height: height), display: true)
+            }
+        }
+        #endif
         guard windowIdentifier == SettingsWindowScenePolicy.windowIdentifier else { return }
         // Settings is a two-column surface without a navigation bar. The
         // scene-level .windowStyle(.hiddenTitleBar) keeps the window's

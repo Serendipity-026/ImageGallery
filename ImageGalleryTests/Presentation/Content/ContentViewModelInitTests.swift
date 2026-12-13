@@ -72,7 +72,7 @@ struct ContentViewModelInitTests {
         // model.settings 引用 === sharedSettings (同实例, 非拷贝)
         #expect(model.settings.viewModeRaw == ViewMode.list.rawValue,
                 "model.settings 应读 sharedSettings 写入的 viewModeRaw")
-        #expect(model.settings.thumbnailSize == 142.0,
+        #expect(model.settings.thumbnailSize == 150.0,
                 "model.settings 应读 sharedSettings 规范化后的 thumbnailSize")
     }
 

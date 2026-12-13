@@ -47,8 +47,7 @@ struct SidebarSelectableRow: View {
                             .lineLimit(1)
                     }
                 }
-
-                Spacer(minLength: Spacing.sm)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if let count {
                     Text(count, format: .number)
@@ -56,6 +55,7 @@ struct SidebarSelectableRow: View {
                         .foregroundStyle(SidebarStyle.countColor(isSelected: isSelected, isInactive: isInactive))
                         .monospacedDigit()
                         .lineLimit(1)
+                        .layoutPriority(1)
                 }
             }
             .padding(.horizontal, horizontalInset)

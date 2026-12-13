@@ -31,8 +31,8 @@ struct HighlightedText: View {
                 searchStart = range.upperBound
                 continue
             }
-            attrStr[attrRange].foregroundColor = .accentColor
-            attrStr[attrRange].font = Font.body.weight(.semibold)
+            attrStr[attrRange].inlinePresentationIntent = .stronglyEmphasized
+            attrStr[attrRange].underlineStyle = .single
             searchStart = range.upperBound
         }
 

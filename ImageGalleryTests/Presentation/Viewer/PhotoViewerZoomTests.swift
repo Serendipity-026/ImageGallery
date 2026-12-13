@@ -205,6 +205,26 @@ struct PhotoViewerZoomTests {
         #expect(viewModel.zoomState.panOffset.height == -250)
     }
 
+    @Test @MainActor func previewRequestStaysStableWhileViewportShrinksAndGrows() async throws {
+        let viewModel = PhotoDetailViewModel(photos: [])
+        viewModel.updateViewportSize(CGSize(width: 1_280, height: 850))
+        #expect(viewModel.viewerPreviewPixelSize == 2_560)
+        viewModel.loadedImage = NSImage(size: CGSize(width: 2_560, height: 1_700))
+
+        viewModel.updateViewportSize(CGSize(width: 960, height: 850))
+        #expect(viewModel.viewerPreviewPixelSize == 2_560)
+        viewModel.updateViewportSize(CGSize(width: 1_500, height: 850))
+        #expect(viewModel.viewerPreviewPixelSize == 2_560)
+        viewModel.updateViewportSize(CGSize(width: 960, height: 850))
+        try await Task.sleep(for: .milliseconds(350))
+        #expect(viewModel.viewerPreviewPixelSize == 2_560)
+
+        viewModel.updateViewportSize(CGSize(width: 1_500, height: 850))
+        try await Task.sleep(for: .milliseconds(350))
+        #expect(viewModel.viewerPreviewPixelSize == 3_072)
+    }
+
+
     @Test @MainActor func zoomFeedbackAlwaysDescribesTheCurrentViewerScale() {
         let viewModel = PhotoDetailViewModel(photos: [])
         viewModel.zoomIn()

@@ -52,10 +52,26 @@ struct ToolbarSearchFieldCoordinatorTests {
         let handled = coordinator.control(
             field,
             textView: NSTextView(),
-            doCommandBy: #selector(NSText.insertNewline(_:))
+            doCommandBy: #selector(NSResponder.deleteBackward(_:))
         )
         #expect(!handled)
         #expect(text == "query")
         #expect(isFocused)
+    }
+
+    @Test func returnSubmitsExactlyOnce() {
+        var submitted = 0
+        let parent = ToolbarSearchField(
+            text: .constant("query"),
+            isFocused: .constant(true),
+            onSubmit: { submitted += 1 }
+        )
+        let handled = parent.makeCoordinator().control(
+            NSSearchField(),
+            textView: NSTextView(),
+            doCommandBy: #selector(NSResponder.insertNewline(_:))
+        )
+        #expect(handled)
+        #expect(submitted == 1)
     }
 }

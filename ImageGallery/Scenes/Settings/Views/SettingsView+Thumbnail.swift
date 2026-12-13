@@ -163,17 +163,19 @@ struct ThumbnailSettingsView: View {
 
     private var viewerControls: some View {
         SettingsSection(Copy.settingsViewerSettingsGroup) {
-            SettingsRow(
-                title: Copy.settingsViewerFilmstripVisibilityTitle,
-                description: Copy.settingsViewerFilmstripVisibilitySubtitle,
-                showsDivider: true
-            ) {
-                Toggle("", isOn: $settings.viewerFilmstripVisible)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel(Copy.settingsViewerFilmstripVisibilityTitle)
-                    .accessibilityIdentifier("settingsViewerFilmstripVisibleToggle")
+            if PhotoViewerFilmstripAvailability.isEnabled {
+                SettingsRow(
+                    title: Copy.settingsViewerFilmstripVisibilityTitle,
+                    description: Copy.settingsViewerFilmstripVisibilitySubtitle,
+                    showsDivider: true
+                ) {
+                    Toggle("", isOn: $settings.viewerFilmstripVisible)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .fixedSize()
+                        .accessibilityLabel(Copy.settingsViewerFilmstripVisibilityTitle)
+                        .accessibilityIdentifier("settingsViewerFilmstripVisibleToggle")
+                }
             }
 
             SettingsRow(
@@ -189,19 +191,21 @@ struct ThumbnailSettingsView: View {
                     .accessibilityIdentifier("settingsViewerStartsFocusedToggle")
             }
 
-            SettingsRow(
-                title: Copy.settingsViewerFilmstripDensityTitle,
-                description: Copy.settingsViewerFilmstripDensitySubtitle,
-                showsDivider: true
-            ) {
-                SettingsSegmentedControl(
-                    options: FilmstripDensity.allCases,
-                    selection: $settings.viewerFilmstripDensity,
-                    label: { $0.displayName },
-                    accessibilityLabel: Copy.settingsViewerFilmstripDensityTitle,
-                    accessibilityIdentifier: "settingsViewerFilmstripDensityPicker",
-                    totalWidth: 168
-                )
+            if PhotoViewerFilmstripAvailability.isEnabled {
+                SettingsRow(
+                    title: Copy.settingsViewerFilmstripDensityTitle,
+                    description: Copy.settingsViewerFilmstripDensitySubtitle,
+                    showsDivider: true
+                ) {
+                    SettingsSegmentedControl(
+                        options: FilmstripDensity.allCases,
+                        selection: $settings.viewerFilmstripDensity,
+                        label: { $0.displayName },
+                        accessibilityLabel: Copy.settingsViewerFilmstripDensityTitle,
+                        accessibilityIdentifier: "settingsViewerFilmstripDensityPicker",
+                        totalWidth: 168
+                    )
+                }
             }
 
             SettingsRow(

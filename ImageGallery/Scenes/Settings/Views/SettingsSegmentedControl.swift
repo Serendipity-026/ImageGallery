@@ -4,7 +4,7 @@
 //
 //  Neutral, equal-width segmented control for Settings. The system segmented
 //  style always paints its selected segment with the accent color; Settings
-//  needs a quiet raised face so the sidebar remains the only solid brand block.
+//  uses the shared compact choice so the sidebar remains the only solid brand block.
 //
 
 import SwiftUI
@@ -17,7 +17,6 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
     let accessibilityIdentifier: String
     var totalWidth: CGFloat = 252
 
-    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isFocused: Bool
     @State private var showsFocusRing = false
     @State private var suppressFocusRing = false
@@ -25,8 +24,7 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
     @ScaledMetric(relativeTo: .body) private var scaleUnit: CGFloat = 1
 
     private var controlHeight: CGFloat { max(28, 28 * scaleUnit) }
-    private let controlRadius: CGFloat = 7
-    private let segmentRadius: CGFloat = 5
+    private let controlRadius = Radius.md
 
     var body: some View {
         HStack(spacing: Spacing.xxs) {
@@ -97,16 +95,10 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
                 .foregroundStyle(isSelected ? Surface.textPrimary : Surface.textSecondary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    if isSelected {
-                        RoundedRectangle(cornerRadius: segmentRadius)
-                            .fill(selectedFace)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: segmentRadius)
-                                    .strokeBorder(selectedEdge, lineWidth: 1)
-                            }
-                    }
-                }
+                .choiceSurface(
+                    RoundedRectangle(cornerRadius: Radius.sm, style: .continuous),
+                    selected: isSelected
+                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -114,18 +106,6 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
         .focusable(false)
         .accessibilityLabel(label(option))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private var selectedFace: Color {
-        colorScheme == .dark
-            ? Color.white.opacity(0.12)
-            : Color(nsColor: .controlBackgroundColor)
-    }
-
-    private var selectedEdge: Color {
-        colorScheme == .dark
-            ? Color.white.opacity(0.10)
-            : Color.black.opacity(0.08)
     }
 
     private func noteKeyboardSelection() {

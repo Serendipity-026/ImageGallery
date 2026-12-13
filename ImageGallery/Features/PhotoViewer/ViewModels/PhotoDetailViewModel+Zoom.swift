@@ -18,8 +18,21 @@ extension PhotoDetailViewModel {
     func updateViewportSize(_ size: CGSize) {
         containerSize = size
         let requestedPreviewPixelSize = PhotoViewerImageRequest.maxPixelSize(for: size)
-        if viewerPreviewPixelSize != requestedPreviewPixelSize {
+        previewResizeTask?.cancel()
+        previewResizeTask = nil
+        if loadedImage == nil {
+            // Establish the first request immediately, before any photo is visible.
             viewerPreviewPixelSize = requestedPreviewPixelSize
+        } else if requestedPreviewPixelSize > viewerPreviewPixelSize {
+            // Preserve the visible rendition while the inspector or window is
+            // moving. Only upgrade after the viewport has stopped changing.
+            previewResizeTask = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: .milliseconds(250)) }
+                catch { return }
+                guard let self, !Task.isCancelled else { return }
+                self.viewerPreviewPixelSize = requestedPreviewPixelSize
+                self.previewResizeTask = nil
+            }
         }
         guard let loadedImage else {
             if zoomState.mode == .fit {

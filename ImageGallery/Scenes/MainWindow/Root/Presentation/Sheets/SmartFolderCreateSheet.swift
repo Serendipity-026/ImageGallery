@@ -61,13 +61,11 @@ struct SmartFolderCreateSheet: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.lg) {
+        AppFormDialog(title: Copy.smartFolderSheetTitle, width: 480, height: 420) {
             HStack(spacing: Spacing.md) {
                 Image(systemName: selectedIcon.rawValue)
                     .font(Typography.sectionIcon)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Surface.activeControl)
                     .frame(width: 48, height: 48)
                     .background(
                         RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
@@ -75,6 +73,7 @@ struct SmartFolderCreateSheet: View {
                     )
                 TextField(Copy.smartFolderNamePlaceholder, text: $name)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("smartFolderName")
                     .onSubmit { saveIfValid() }
             }
 
@@ -109,28 +108,17 @@ struct SmartFolderCreateSheet: View {
                 }
             }
 
-                }
-                .padding(Spacing.xl)
-            }
-            .scrollIndicators(.automatic)
-            .scrollBounceBehavior(.basedOnSize)
-
-            Divider()
-
-            HStack {
-                Button(Copy.cancel, role: .cancel) { dismiss() }
-                    .sheetSecondaryActionStyle()
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                Button(Copy.create) { saveIfValid() }
-                    .sheetPrimaryActionStyle()
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!isValid)
-            }
-            .padding(.horizontal, Spacing.xl)
-            .padding(.vertical, Spacing.md)
+        } actions: {
+            Button(Copy.cancel, role: .cancel) { dismiss() }
+                .sheetSecondaryActionStyle()
+                .keyboardShortcut(.cancelAction)
+            Button(Copy.create) { saveIfValid() }
+                .sheetPrimaryActionStyle()
+                .keyboardShortcut(.defaultAction)
+                .disabled(!isValid)
+                .accessibilityIdentifier("smartFolderCreate")
         }
-        .frame(width: 480, height: 420)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.a11yCreateSmartFolder)
     }
 
@@ -149,23 +137,15 @@ private struct IconCell: View {
     let isSelected: Bool
     let action: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         Button(action: action) {
             Image(systemName: icon.rawValue)
                 .font(Typography.formTitle)
                 .frame(width: 40, height: 36)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
-                        .fill(isSelected ? Surface.selectedStrong(for: colorScheme) : Color.clear)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
-                        .stroke(
-                            isSelected ? Color.accentColor : Surface.textSecondary.opacity(0.3),
-                            lineWidth: isSelected ? 1.5 : 1
-                        )
+                .choiceSurface(
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous),
+                    selected: isSelected,
+                    idleEdge: Surface.textSecondary.opacity(0.3)
                 )
         }
         // Retain the compact custom option shape while delegating focus,

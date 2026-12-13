@@ -17,11 +17,11 @@ struct LibraryMediaKindTests {
         }
     }
 
-    @Test func viewerPresentsImagesAndDocumentsButExcludesExternalMedia() {
+    @Test func viewerPresentsLocalMedia() {
         #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/photo.heic")))
         #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/scan.dng")))
-        #expect(!LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/clip.mov")))
-        #expect(!LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/sound.mp3")))
+        #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/clip.mov")))
+        #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/sound.mp3")))
         // Documents open in the embedded Quick Look canvas of the same viewer.
         #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/report.pdf")))
         #expect(LibraryMediaKind.isRenderableInViewer(URL(fileURLWithPath: "/tmp/notes.md")))

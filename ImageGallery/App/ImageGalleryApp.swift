@@ -59,6 +59,10 @@ struct ImageGalleryApp: App {
     @State var showShortcutsSheet = false
     @State var startupRestoreReport: LibraryRestoreCoordinator.StartupReport?
     @State var webImportQueue = WebImportConfirmationQueue()
+    #if DEBUG
+    @State var didInstallDialogTestFixtures = false
+    @State var showDialogLayoutTestFixture = false
+    #endif
 
     init() {
         let startup = ImageGalleryStartupCoordinator.prepare()

@@ -145,6 +145,11 @@ final class PhotoViewerTransitionState {
     /// 张图在移动。所以飞行期间查看器内容必须让位：屏幕上只有覆盖层那一份
     /// 像素，落位后再交回去。
     private(set) var isFlying = false
+    #if DEBUG
+    private(set) var uiTestOverlayRendered = false
+    private(set) var uiTestSawIntermediateFrame = false
+    private(set) var uiTestReverseStarted = false
+    #endif
     /// 每次 `begin` 自增一次。覆盖层监听它来把飞行进度归零——用 photoID 做
     /// 监听在「淡出关闭后再次打开同一张照片」时不触发，flightProgress 会残留
     /// 在终点，第二次正向飞行就整个没了。
@@ -171,6 +176,11 @@ final class PhotoViewerTransitionState {
     }
 
     func begin(_ source: PhotoViewerTransitionSource) {
+        #if DEBUG
+        uiTestOverlayRendered = false
+        uiTestSawIntermediateFrame = false
+        uiTestReverseStarted = false
+        #endif
         self.source = source
         destinationGlobalRect = nil
         destinationImage = nil
@@ -186,6 +196,9 @@ final class PhotoViewerTransitionState {
     /// 只有两端都量过（进得来）才反向，否则直接淡出。
     func reverse() {
         guard source != nil, destinationGlobalRect != nil else { return }
+        #if DEBUG
+        if AppRuntimeEnvironment.isUITesting() { uiTestReverseStarted = true }
+        #endif
         // 反向缩放由宿主手动逐帧驱动（flightProgress 1→0），这里只置位意图。
         // 覆盖层的可见度和不透明度由宿主的 @State（overlayOpacity）控制。
         reverseUsesThumbnail = isFlying
@@ -332,6 +345,13 @@ struct PhotoViewerSharedTransitionOverlay: View {
                     )
                     .position(x: rect.midX, y: rect.midY)
                     .opacity(overlayOpacity)
+                    #if DEBUG
+                    .onAppear {
+                        if AppRuntimeEnvironment.isUITesting() {
+                            state.uiTestMarkOverlayRendered()
+                        }
+                    }
+                    #endif
                     // 不挂 .animation：flightProgress 和 overlayOpacity 都由宿主
                     // 手动逐帧驱动（driveProgress），这里只做纯渲染。隐式动画
                     // （withAnimation / .animation(value:)）在 @Observable + 跨层
@@ -344,6 +364,18 @@ struct PhotoViewerSharedTransitionOverlay: View {
         .accessibilityHidden(true)
     }
 }
+
+#if DEBUG
+extension PhotoViewerTransitionState {
+    func uiTestMarkOverlayRendered() {
+        uiTestOverlayRendered = true
+    }
+
+    func uiTestRecordFrame(_ progress: CGFloat) {
+        if progress > 0 && progress < 1 { uiTestSawIntermediateFrame = true }
+    }
+}
+#endif
 
 /// 报告宿主 NSView 的屏幕矩形。SwiftUI 的 `.global` 以窗口内某个原点为准，
 /// 各系统版本的窗口装饰不同，所以不拿它当跨系统基准。

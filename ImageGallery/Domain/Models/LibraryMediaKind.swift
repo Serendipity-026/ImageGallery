@@ -27,7 +27,7 @@ nonisolated enum LibraryMediaKind: String, CaseIterable, Codable, Sendable {
     /// never silently hidden.
     static func isRenderableInViewer(_ url: URL) -> Bool {
         guard let kind = candidate(for: url) else { return true }
-        return kind == .image || kind == .document
+        return kind != .webLink
     }
 
     static func candidate(for url: URL) -> Self? {

@@ -29,9 +29,9 @@ struct InkPaletteTests {
 
     @Test func lightSecondaryUsesProductRGB() {
         let rgb = InkPalette.secondaryRGB(isDark: false, increaseContrast: false)
-        #expect(abs(rgb.red - 0.483) < 0.0001)
-        #expect(abs(rgb.green - 0.479) < 0.0001)
-        #expect(abs(rgb.blue - 0.469) < 0.0001)
+        #expect(abs(rgb.red - 0.420) < 0.0001)
+        #expect(abs(rgb.green - 0.416) < 0.0001)
+        #expect(abs(rgb.blue - 0.408) < 0.0001)
     }
 
     @Test func increaseContrastMovesInkAwayFromTheBackground() {
@@ -62,7 +62,7 @@ struct InkPaletteTests {
         let darkSecondary = try #require(InkPalette.currentRGB(for: dark, secondary: true))
         #expect(abs(lightPrimary.red - 0.146) < 0.0001)
         #expect(abs(darkPrimary.red - 0.940) < 0.0001)
-        #expect(abs(lightSecondary.red - 0.483) < 0.0001)
+        #expect(abs(lightSecondary.red - 0.420) < 0.0001)
         #expect(abs(darkSecondary.red - 0.698) < 0.0001)
         #expect(lightPrimary.red < darkPrimary.red)
     }

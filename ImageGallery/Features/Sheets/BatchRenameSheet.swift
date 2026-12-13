@@ -82,13 +82,7 @@ struct BatchRenameSheet: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.lg) {
-            // 标题
-            Text(Copy.batchRenameSheetTitle(photos.count))
-                .font(Typography.headline)
-
+        AppFormDialog(title: Copy.batchRenameSheetTitle(photos.count), width: 440, height: 360) {
             // 模板输入
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.batchRenameTemplateTitle)
@@ -96,6 +90,7 @@ struct BatchRenameSheet: View {
                     .foregroundStyle(Surface.textSecondary)
                 TextField(Copy.batchRenameTemplatePlaceholder, text: $template)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("batchRenameTemplate")
                     .onSubmit {
                         applyIfValid()
                     }
@@ -150,36 +145,23 @@ struct BatchRenameSheet: View {
                 .foregroundStyle(Surface.warningOrange)
             }
 
-                }
-                .padding(Spacing.xl)
+        } actions: {
+            Button(Copy.cancel, role: .cancel) {
+                session.end()
+                dismiss()
             }
-            .scrollIndicators(.automatic)
-            .scrollBounceBehavior(.basedOnSize)
+            .sheetSecondaryActionStyle()
+            .keyboardShortcut(.cancelAction)
 
-            Divider()
-
-            // 操作栏
-            HStack {
-                Button(Copy.cancel, role: .cancel) {
-                    session.end()
-                    dismiss()
-                }
-                .sheetSecondaryActionStyle()
-                .keyboardShortcut(.cancelAction)
-
-                Spacer()
-
-                Button(Copy.apply) {
-                    applyIfValid()
-                }
-                .sheetPrimaryActionStyle()
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canApply)
+            Button(Copy.apply) {
+                applyIfValid()
             }
-            .padding(.horizontal, Spacing.xl)
-            .padding(.vertical, Spacing.md)
+            .sheetPrimaryActionStyle()
+            .keyboardShortcut(.defaultAction)
+            .disabled(!canApply)
+            .accessibilityIdentifier("batchRenameApply")
         }
-        .frame(width: 440, height: 360)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.a11yBatchRenamePanel)
         .onAppear { session.begin() }
         .onDisappear { session.end() }

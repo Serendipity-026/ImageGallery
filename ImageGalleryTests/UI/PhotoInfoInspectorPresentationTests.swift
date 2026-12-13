@@ -7,6 +7,15 @@ import Testing
 @Suite("Native photo information inspector")
 @MainActor
 struct PhotoInfoInspectorPresentationTests {
+    @Test func mediaChoicesBalanceWithoutOrphaningTheLastType() {
+        for (width, expected) in [(266, 5), (265, 3), (212, 3), (157, 2), (103, 1)] {
+            #expect(BalancedChoiceLayout.columns(
+                count: 5, itemWidth: 50, available: CGFloat(width), spacing: 4
+            ) == expected)
+        }
+        #expect(BalancedChoiceLayout.columns(count: 5, itemWidth: 80, available: .infinity, spacing: 4) == 5)
+    }
+
     @Test func projectPathsDisambiguateNestedNamesAndHandleBrokenHierarchy() {
         let firstRoot = Folder(name: "工作")
         let secondRoot = Folder(name: "个人")

@@ -46,6 +46,12 @@ extension View {
         // nondeterministic for UI tests.
         model.importVM.importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
         await model.importVM.importPhotos(urls: fixtureURLs)
+        if let unavailableURL = AppRuntimeEnvironment.uiTestUnavailableMediaURL(),
+           let context = model.modelContext,
+           let photo = try? context.fetch(FetchDescriptor<Photo>()).first {
+            photo.fileURL = unavailableURL
+            try? context.save()
+        }
     }
 
     /// Fetches recent photo URLs and warms their thumbnails off the critical path.

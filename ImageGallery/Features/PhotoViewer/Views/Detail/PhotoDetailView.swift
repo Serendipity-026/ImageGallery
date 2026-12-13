@@ -57,12 +57,18 @@ struct PhotoDetailView: View {
 
     @State var viewModel: PhotoDetailViewModel
     @State var isInspectorTextEditing = false
+    @State var isInspectorMounted = false
     @State var isSlideshowPlaying = false
-    @AppStorage(UserDefaultsKeys.viewerFilmstripVisible) var isFilmstripVisible = true
+    @AppStorage(UserDefaultsKeys.viewerFilmstripVisible) var filmstripVisibilityPreference = true
+    var isFilmstripVisible: Bool {
+        PhotoViewerFilmstripAvailability.isEnabled && filmstripVisibilityPreference
+    }
     @AppStorage(UserDefaultsKeys.viewerFilmstripDensity) var filmstripDensityRaw = FilmstripDensity.defaultValue.rawValue
     @AppStorage(UserDefaultsKeys.slideshowInterval) var slideshowIntervalRaw = SlideshowInterval.defaultValue.rawValue
     @State var isFilmstripExpanded = false
     @State var filmstripPreviewIndex: Int?
+    @State var playbackToggleRequest = 0
+    @State var playbackFocusState = PlaybackButtonFocusState()
     /// PDF 阅读位置。页码属于查看器底部 chrome（与图片计数同一位置），
     /// 所以状态留在查看器，阅读画布只负责上报。
     @State var pdfPagePosition = PDFPagePosition(pageIndex: 0, pageCount: 0)
@@ -175,6 +181,16 @@ struct PhotoDetailView: View {
         content
             .navigationBarBackButtonHidden(true)
             .onAppear {
+                #if DEBUG
+                if AppRuntimeEnvironment.isUITesting(),
+                   (ProcessInfo.processInfo.arguments.contains("-uitest-narrow-viewer") ||
+                    ProcessInfo.processInfo.arguments.contains("-uitest-compact-viewer")) {
+                    DispatchQueue.main.async {
+                        let height: CGFloat = ProcessInfo.processInfo.arguments.contains("-uitest-compact-viewer") ? 500 : 700
+                        NSApp.keyWindow?.setContentSize(NSSize(width: 760, height: height))
+                    }
+                }
+                #endif
                 viewModel.currentIndex = currentIndex
                 isInspectorPresented = viewModel.isInspectorOpen
                 viewModel.setupSwipeMonitor(onPrevious: goPrev, onNext: goNext)
@@ -211,6 +227,7 @@ struct PhotoDetailView: View {
             }
             // Briefly reveal bottom chrome after photo changes.
             .onChange(of: viewModel.currentPhotoID) { _, _ in
+                if isPlayableMedia || isDocument { isSlideshowPlaying = false }
                 showBottomChromeTransiently()
                 announceCurrentPhoto()
             }

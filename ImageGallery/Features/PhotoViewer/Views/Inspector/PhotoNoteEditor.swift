@@ -59,12 +59,12 @@ struct PhotoNoteEditor: View {
             .frame(maxWidth: .infinity, minHeight: isFocused ? 72 : 28, alignment: .topLeading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                    .fill(Color(nsColor: .textBackgroundColor).opacity(0.55))
+                    .fill(Surface.contentCanvas)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
                     .strokeBorder(
-                        isFocused ? Color.accentColor.opacity(0.9) : Surface.textPrimary.opacity(0.12),
+                        isFocused ? Surface.activeControl : Surface.textPrimary.opacity(0.12),
                         lineWidth: isFocused ? 1.5 : 1
                     )
             }

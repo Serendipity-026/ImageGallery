@@ -1,6 +1,71 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "mediaPlaybackMute" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Mute" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "静音" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "靜音" } }
+    } },
+    "mediaPlaybackUnmute" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Unmute" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消静音" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "取消靜音" } }
+    } },
+    "mediaPlaybackPosition" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Playback position" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "播放进度" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "播放進度" } }
+    } },
+    "mediaPlaybackVolume" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "音量" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "音量" } }
+    } },
+    "mediaPlaybackBuffering" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Buffering…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在缓冲…" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "正在緩衝…" } }
+    } },
+    "mediaPlaybackPlay" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Play" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "播放" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "播放" } }
+    } },
+    "mediaPlaybackPause" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Pause" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂停" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "暫停" } }
+    } },
+    "mediaSeekInterrupted" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Seek interrupted. Current position restored." } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "定位中断，已恢复当前播放位置" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "定位中斷，已恢復目前播放位置" } }
+    } },
+    "mediaPlaybackFailed" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Unable to play this media" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法播放此媒体文件" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法播放此媒體檔案" } }
+    } },
+    "mediaPlaybackRetry" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Retry" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重试" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重試" } }
+    } },
+    "webPageConfirmTitle" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Save Web Page" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存网页" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "儲存網頁" } }
+    } },
+    "webPageConfirmMessage" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Save ‘%@’ and its link. After confirmation, the app will try to download the public cover image." } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存“%@”及网页链接。确认后将尝试下载公开封面。" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "儲存「%@」及網頁連結。確認後將嘗試下載公開封面。" } }
+    } },
+    "webPageFallbackTitle" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Web Page" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网页" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "網頁" } }
+    } },
     "inspectorPDFPages" : { "localizations" : {
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Pages" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "页数" } },
@@ -8722,20 +8787,20 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Keyboard Shortcuts…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keyboard Shortcuts…"
+            "value" : "键盘快捷键…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keyboard Shortcuts…"
+            "value" : "鍵盤快速鍵…"
           }
         }
       }
@@ -8746,20 +8811,20 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Keyboard Shortcuts"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keyboard Shortcuts"
+            "value" : "键盘快捷键"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keyboard Shortcuts"
+            "value" : "鍵盤快速鍵"
           }
         }
       }
@@ -9998,6 +10063,490 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入檔案夾…"
+          }
+        }
+      }
+    },
+    "messageActiveStatus" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有当前操作状态"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operation status available"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有目前操作狀態"
+          }
+        }
+      }
+    },
+    "messageCancelledMaterials" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消 %lld 项"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled %lld items"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消 %lld 項"
+          }
+        }
+      }
+    },
+    "messageCenterHelp" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看操作状态和导入历史"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View operation status and import history"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看操作狀態和匯入記錄"
+          }
+        }
+      }
+    },
+    "messageCenterTitle" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訊息"
+          }
+        }
+      }
+    },
+    "messageClearHistory" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除历史"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear History"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除記錄"
+          }
+        }
+      }
+    },
+    "messageClearHistoryHelp" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除导入历史，不影响当前操作"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear import history without affecting current operations"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除匯入記錄，不影響目前操作"
+          }
+        }
+      }
+    },
+    "messageEmptyImportResult" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有素材需要导入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No items to import"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有素材需要匯入"
+          }
+        }
+      }
+    },
+    "messageFailedMaterials" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项失败"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld failed"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 項失敗"
+          }
+        }
+      }
+    },
+    "messageFailureDetails" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看失败详情（%lld）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View failure details (%lld)"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看失敗詳情（%lld）"
+          }
+        }
+      }
+    },
+    "messageHistoryEmpty" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无历史消息"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No message history"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無歷史訊息"
+          }
+        }
+      }
+    },
+    "messageImportFailed" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入失败"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import failed"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入失敗"
+          }
+        }
+      }
+    },
+    "messageImportedMaterials" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 %lld 项"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %lld items"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯入 %lld 項"
+          }
+        }
+      }
+    },
+    "messageNoUnread" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有未读消息"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No unread messages"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有未讀訊息"
+          }
+        }
+      }
+    },
+    "messageRemove" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除此消息"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this message"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除此訊息"
+          }
+        }
+      }
+    },
+    "messageRetryItem" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试此素材"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry this item"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試此素材"
+          }
+        }
+      }
+    },
+    "messageSelectFiles" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新选择文件导入…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose files to import again…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新選擇檔案匯入…"
+          }
+        }
+      }
+    },
+    "messageSelectFilesHelp" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新选择需要导入的文件"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the files to import again"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新選擇需要匯入的檔案"
+          }
+        }
+      }
+    },
+    "messageSkippedMaterials" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过 %lld 项"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped %lld items"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "略過 %lld 項"
+          }
+        }
+      }
+    },
+    "messageUnreadCount" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条未读消息"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld unread messages"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 則未讀訊息"
+          }
+        }
+      }
+    },
+    "messageCurrentStatus" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前状态"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current status"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前狀態"
+          }
+        }
+      }
+    },
+    "messageImportHistory" : {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入历史"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import history"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入記錄"
+          }
+        }
+      }
+    },
+    "messageClose" : {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Messages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭消息"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉訊息"
           }
         }
       }
@@ -15255,6 +15804,13 @@
             "value" : "圖庫已復原，但部分偏好設定未能復原。"
           }
         }
+      }
+    },
+    "restoreCancellationFailed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not cancel the pending restore. Do not restart the app; check the library folder permissions and try again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法取消待执行的恢复。请勿重新启动应用，检查图库目录权限后重试。" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法取消待執行的還原。請勿重新啟動應用程式，檢查圖庫目錄權限後重試。" } }
       }
     },
     "restoreLegacyRequest" : {

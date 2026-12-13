@@ -94,6 +94,8 @@ extension PhotoDetailViewModel {
     }
 
     func cancelViewerImageRequests() {
+        previewResizeTask?.cancel()
+        previewResizeTask = nil
         cancelVisibleImageRequest()
         cancelPrefetch()
     }
@@ -126,7 +128,7 @@ extension PhotoDetailViewModel {
         // Neighbours of a document are decoded by Quick Look, not by the image
         // loader, and the document itself has no photo rendition to prefetch.
         guard let current = currentPhoto,
-              LibraryMediaKind.candidate(for: current.fileURL) != .document
+              (LibraryMediaKind.candidate(for: current.fileURL) ?? .image) == .image
         else { return }
         let offsets = neighborPrefetchDirection < 0
             ? [-1, -2, 1, 2]
@@ -134,7 +136,7 @@ extension PhotoDetailViewModel {
         let candidates = offsets
             .map { currentIndex + $0 }
             .filter { photos.indices.contains($0) }
-            .filter { LibraryMediaKind.candidate(for: photos[$0].fileURL) != .document }
+            .filter { (LibraryMediaKind.candidate(for: photos[$0].fileURL) ?? .image) == .image }
             .map { photos[$0].fileURL }
         guard !candidates.isEmpty else {
             return

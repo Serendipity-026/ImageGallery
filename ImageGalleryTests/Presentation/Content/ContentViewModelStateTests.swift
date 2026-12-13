@@ -199,7 +199,7 @@ struct ContentViewModelStateTests {
 
     @Test func currentViewSubtitle_empty_returnsZeroPhotos() {
         let model = Self.isolatedModel()
-        #expect(model.grid.currentViewSubtitle.contains("0 张"))
+        #expect(model.grid.currentViewSubtitle == Copy.a11yGridPhotoCount(0))
     }
 
     @Test func filterUnfiled_onlyTrue_whenSidebarIsUnfiled() {
