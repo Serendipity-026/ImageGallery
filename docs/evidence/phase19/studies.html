@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ImageGallery · 工作区排版试验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eae9e6;color:#252523;font:13px -apple-system,BlinkMacSystemFont,sans-serif}
+nav,footer{display:flex;align-items:center;gap:8px;padding:18px 3vw;flex-wrap:wrap}strong{margin-right:auto}
+button,select{color:inherit;font:inherit;border:0;padding:6px 10px;background:#0001;border-radius:6px;cursor:pointer}
+[aria-pressed=true]{background:#292825;color:white}main{margin:0 3vw;overflow:auto;border-radius:12px;box-shadow:0 8px 30px #20190717}
+article{--pane:#fbfbfa;--mat:#f5f5f3;--ink:#252524;--sub:#6b6a68;--warm:#b77452;--edge:#0001;--accent:#8a5a3c;min-width:810px;background:var(--pane);color:var(--ink)}
+.dark{--pane:#2e2e2d;--mat:#242423;--ink:#efefed;--sub:#b2b1ae;--warm:#c88764;--edge:#fff1;--accent:var(--warm)}
+header{height:52px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--edge)}
+header span{font-size:17px;letter-spacing:4px}small,summary{font-size:11px;color:var(--sub)}small{display:block;margin-top:3px;font-weight:400}
+section{display:flex;height:610px}aside{width:190px;flex:none;padding:12px 9px;border-right:1px solid var(--edge)}
+aside small{margin:16px 7px 6px}aside div{padding:7px 10px;border-radius:6px}aside b{float:right;font-size:11px;font-weight:400}
+.active{background:var(--warm);color:#151412}figure{margin:0;flex:1;min-width:0;background:var(--mat);padding:16px;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px 8px}
+.art{aspect-ratio:4/3;border-radius:6px;background:radial-gradient(circle at 50% 46%,#fffd 0 15%,transparent 15.5%),linear-gradient(90deg,#2972bd 50%,#e99049 50%)}
+.meta{height:24px;margin-top:6px;text-align:center;font:12px/24px system-ui;color:var(--sub);letter-spacing:3px}
+.viewer{height:100%;display:grid;place-items:center}.viewer .art{width:min(95%,640px)}
+.panel{width:320px;border:0;border-left:1px solid var(--edge);padding:12px 16px;overflow:auto}
+h2{font-size:15px;margin:0}h2 span{float:right;color:var(--sub);font-weight:400}h3{font-size:12px;margin:16px 0 8px}
+hr{border:0;border-top:1px solid var(--edge);margin:14px 0}
+p{display:flex;align-items:center;min-height:24px;margin:8px 0;font-size:12px;font-variant-numeric:tabular-nums}
+label{width:80px;font-size:11px;color:var(--sub)}p span{margin-left:auto}
+i{display:inline-block;border-radius:2px;width:13px;height:13px;margin-right:11px;border:1px solid var(--edge)}
+.note{background:var(--mat);border:1px solid var(--edge);padding:9px;border-radius:6px;color:var(--sub)}
+.types{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.types button{padding:6px 2px;font-size:12px;background:var(--edge)}
+.types button[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--warm) 16%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+img{display:block;width:100%}[hidden]{display:none!important}footer{color:#58534e}a{color:inherit}
+</style>
+<nav><strong>ImageGallery　/　工作区排版试验</strong><select aria-label="场景"><option>主图库</option><option>素材详情</option><option>筛选面板</option></select><button id="prior">原窗口</button><button id="next">方案</button><button id="theme">深色</button></nav>
+<main><img id="shot" alt="Phase 18 实际窗口"><article>
+<header><span style="width:158px;color:#ae7654">●●●</span><strong id="heading"></strong><span>⇧　⇅　− ━●━ ＋　ⓘ　⋯</span></header>
+<section><aside id="side"></aside><figure></figure><aside class="panel"></aside></section></article></main>
+<footer id="hint"></footer>
+<script>
+const $=s=>document.querySelector(s), scenes=['07-aqua','04-viewer-inspector','filter-panel-v2']
+let before=false
+function draw(){
+ const n=$('select').selectedIndex
+ $('#shot').src='../phase18/after/'+scenes[n]+'.png'
+ $('#shot').hidden=!before;$('article').hidden=before
+ $('#prior').setAttribute('aria-pressed',before);$('#next').setAttribute('aria-pressed',!before)
+ $('#theme').disabled=before
+ $('#heading').innerHTML=n===1?'2026 年 12 月 13 日 · 1 / 12':'全部素材<small>共 12 项</small>'
+ $('#side').innerHTML='<small>素材库</small><div class="active">▧　全部素材<b>12</b></div><div>◷　最近 7 天</div><small>文件类型</small>'+['▧　图片','▤　视频','♫　音频','▱　文档','◎　网页'].map(v=>'<div>'+v+'</div>').join('')+'<small>整理</small><div>◴　待整理</div><div>▣　重复项</div><div>♧　最近删除</div><small>项目</small><div>▢　全部项目</div>'
+ const art='<div class="art"></div>'
+ $('figure').innerHTML=n===1?'<div class="viewer">'+art+'</div>':'<div class="grid">'+('<div>'+art+'<div class="meta">□　• • • • •</div></div>').repeat(12)+'</div>'
+ const colors=['transparent','#e6504e','#ef9246','#e5bd2c','#40ba72','#509afa','#e65895','#b04ee0'].map(c=>'<i style="background:'+c+'"></i>').join('')
+ $('.panel').hidden=!n
+ $('.panel').innerHTML=n===1?'<h2><span>×</span>详情</h2><small>import-fixture-1.png</small><hr><h3>整理</h3><p><label>评分</label>●　●　●　○　○</p><p><label>色标</label>'+colors+'</p><p><label>标签</label>几何　 练习</p><p><label>项目</label>样本　⌄</p><h3>备注</h3><div class="note">添加备注…</div><hr><h3>基础信息</h3><p><label>文件类型</label><span>PNG</span></p><p><label>尺寸</label><span>640 × 480</span></p><p><label>文件大小</label><span>91 KB</span></p>':'<h2><span>×</span>筛选</h2><small>范围：全部素材 · 12 项素材</small><hr><h3>文件类型</h3><div class="types">'+['图片','视频','音频','文档','网页'].map(t=>'<button aria-pressed="false">'+t+'</button>').join('')+'</div><p><label>文件大小</label><span>不限大小　⌄</span></p><hr><p><label>标签</label>还没有标签</p><p><label>色标</label>'+colors+'</p><p><label>最低评分</label>☆　☆　☆　☆　☆</p><hr>更多筛选　›'
+ $('.types')?.querySelectorAll('button').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'))
+ $('#hint').textContent=before?'Phase 18 窗口截取 · 保留采集时的外观及尺寸。':'排版样稿 · 非运行截图。可切换场景与外观，筛选按钮仅演示选中状态。'+['观察横距与评分归属。','观察标题、编辑区与只读数值的层级。','观察五种类型共用整行。'][n]
+}
+$('select').onchange=draw;$('#prior').onclick=()=>{before=true;draw()};$('#next').onclick=()=>{before=false;draw()};$('#theme').onclick=()=>{$('#theme').textContent=$('article').classList.toggle('dark')?'浅色':'深色'};draw()
+</script></html>

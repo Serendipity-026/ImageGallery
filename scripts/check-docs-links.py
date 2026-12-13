@@ -3,7 +3,7 @@
 
 A link that points at a renamed file is worse than no link: the reader trusts
 it, clicks it, and lands on a 404 instead of the answer. This walks every
-tracked Markdown file, resolves each relative target against the file that
+tracked or non-ignored new Markdown file, resolves each relative target against the file that
 contains it, and verifies that the fragment names a heading that exists.
 
 Usage:
@@ -14,61 +14,42 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
-import unicodedata
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 
-SKIP_DIRECTORIES = {
-    ".git",
-    "build",
-    "DerivedData",
-    "node_modules",
-    "__pycache__",
-    ".workbuddy",
-    "docs/Output",
-}
-
-# 过程材料：审计、设计稿、评审、验收证据。它们是某个时间点的记录，冻结不改；
-# 里面的链接指向当时的目录结构，翻修它们只会制造与事实无关的 diff。
-PROCESS_PREFIXES = (
-    "docs/audit/",
-    "docs/design/",
-    "docs/reviews/",
-    "docs/evidence/",
-)
-
 LINK_PATTERN = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 REFERENCE_PATTERN = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(\S+)", re.M)
-FENCE_PATTERN = re.compile(r"^```.*?^```", re.S | re.M)
+FENCE_PATTERN = re.compile(r"^(```|~~~).*?^\1", re.S | re.M)
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.*)$", re.M)
 INLINE_CODE = re.compile(r"`[^`]*`")
 
 
-def tracked_markdown() -> list[Path]:
-    """Files Git knows about, so untracked scratch notes never fail the check."""
-    try:
-        output = subprocess.run(
-            ["git", "ls-files", "*.md"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-        paths = [ROOT / line for line in output.splitlines() if line.strip()]
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        paths = list(ROOT.rglob("*.md"))
+def project_files() -> set[Path]:
+    """Match the files a project snapshot can contain, including new work."""
+    output = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        cwd=ROOT,
+    )
+    return {
+        ROOT / os.fsdecode(name) for name in output.split(b"\0")
+        if name and (ROOT / os.fsdecode(name)).is_file()
+    }
 
-    return [
-        path
-        for path in paths
-        if path.is_file()
-        and not any(part in SKIP_DIRECTORIES for part in path.relative_to(ROOT).parts)
-        and not str(path.relative_to(ROOT)).startswith(PROCESS_PREFIXES)
-    ]
+
+def valid_line_range(path: Path, fragment: str) -> bool:
+    match = re.fullmatch(r"L([1-9]\d*)(?:-L([1-9]\d*))?", fragment)
+    if not match:
+        return False
+    start = int(match[1])
+    end = int(match[2] or start)
+    with path.open("rb") as source:
+        return start <= end <= sum(1 for _ in source)
 
 
 def slugify(heading: str) -> str:
@@ -90,7 +71,8 @@ def slugify(heading: str) -> str:
 
 def anchors_for(path: Path) -> set[str]:
     text = FENCE_PATTERN.sub("", path.read_text(encoding="utf-8", errors="ignore"))
-    return {slugify(match.group(2)) for match in HEADING_PATTERN.finditer(text)}
+    headings = {slugify(match.group(2)) for match in HEADING_PATTERN.finditer(text)}
+    return headings | set(re.findall(r"""<a\b[^>]*\b(?:id|name)=["']([^"']+)["']""", text, re.I))
 
 
 def links_in(path: Path) -> list[str]:
@@ -108,8 +90,9 @@ def is_external(target: str) -> bool:
 
 
 def check() -> tuple[int, list[str]]:
-    files = tracked_markdown()
-    existing = {path.resolve() for path in files}
+    existing = project_files()
+    files = sorted(path for path in existing if path.suffix.lower() in {".md", ".markdown"})
+    directories = {parent for path in existing for parent in path.parents if parent.is_relative_to(ROOT)}
     problems: list[str] = []
     checked = 0
 
@@ -120,32 +103,31 @@ def check() -> tuple[int, list[str]]:
                 continue
 
             path_part, _, fragment = target.partition("#")
-            path_part = path_part.split("?")[0]
+            path_part = unquote(path_part.split("?")[0])
+            fragment = unquote(fragment)
 
             if not path_part:
                 destination = source
             else:
-                destination = (source.parent / path_part).resolve()
+                destination = Path(os.path.abspath(source.parent / path_part))
 
             checked += 1
             relative_source = source.relative_to(ROOT)
 
-            if not destination.exists():
-                problems.append(f"{relative_source}: 目标不存在 {target}")
+            if destination in directories:
                 continue
-
-            if destination.is_dir():
-                # GitHub renders a directory link as its file listing, so a
-                # folder is a valid target even without a README inside.
+            if destination not in existing:
+                problems.append(f"{relative_source}: 目标缺失或不在项目清单中 {target}")
                 continue
-            elif destination.suffix.lower() not in {".md", ".markdown"}:
-                continue  # 指向图片或其他资源，存在即可
-
-            if fragment:
-                if destination not in existing and not destination.is_file():
-                    continue
+            if not fragment:
+                continue
+            if valid_line_range(destination, fragment):
+                continue
+            if destination.suffix.lower() in {".md", ".markdown"}:
                 if fragment not in anchors_for(destination):
                     problems.append(f"{relative_source}: 锚点不存在 {target}")
+            elif re.fullmatch(r"L\d+(?:-L\d+)?", fragment):
+                problems.append(f"{relative_source}: 行号无效 {target}")
 
     return checked, problems
 

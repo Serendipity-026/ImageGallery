@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify that the active NP task has one status across project documents."""
+"""Verify that the active engineering or product task has one status across project documents."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def main() -> int:
         plan = PLAN.read_text(encoding="utf-8")
         design_book = DESIGN_BOOK.read_text(encoding="utf-8")
         active_task = required_match(
-            r"^\| 当前任务 \| \*\*(NP-\d+(?:\.\d+)?) .*\*\* \|$", plan, "plan current task"
+            r"^\| 当前任务 \| \*\*((?:NP-\d+(?:\.\d+)?|FS-\d{3})) .*\*\* \|$", plan, "plan current task"
         ).group(1)
         active_status = required_match(
             r"^\| 当前状态 \| \*\*([A-Za-z ]+)\*\* \|$", plan, "plan current status"
@@ -35,7 +35,7 @@ def main() -> int:
         )
         task_status = task_row.group(1).strip()
         design_task = required_match(
-            r"当前唯一产品任务是 \*\*(NP-\d+(?:\.\d+)?)", design_book, "design book current task"
+            r"当前唯一(?:产品|工程)任务是 \*\*((?:NP-\d+(?:\.\d+)?|FS-\d{3}))", design_book, "design book current task"
         ).group(1)
     except ValueError as error:
         print(f"document status audit: FAIL — {error}")

@@ -1,6 +1,6 @@
 # ImageGallery 当前架构
 
-> 更新日期：2026-11-30
+> 更新日期：2026-12-12
 > 适用版本：当前工作树
 > 任务与发布状态以 [`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) 为准。
 
@@ -25,7 +25,7 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 | 目录 | 职责 | 允许依赖 |
 |---|---|---|
 | `App/` | 入口、AppDelegate、启动协调、持久化启动与维护 | 全部 |
-| `Scenes/` | 窗口与场景组合：`Root/`（组合、modifier 管线、focused actions）、`PhotosStyle/`（Shell、Grid、ListTimeline、Toolbar、Sidebar）、`Settings/` | Features、Presentation、UI、Services |
+| `Scenes/` | 窗口与场景组合：`Root/`（组合、modifier 管线、focused actions）、`Workspace/`（Shell、Grid、ListTimeline、Toolbar、Sidebar）、`Settings/` | Features、Presentation、UI、Services |
 | `Features/` | 可独立描述的功能：PhotoViewer、Import、BrowserExtension、Markup、Sheets；一个功能把自己的 View、ViewModel、命令、模型放在同一目录 | Presentation、UI、Services、Domain |
 | `Presentation/` | ViewModel 与状态：Content、Grid、Import、Settings | Services、Domain、Core |
 | `UI/` | 设计 token、通用组件、错误与 toast 类型、界面模型与 `Copy/` 本地化文案；不含业务规则、`ModelContext` 或文件操作 | Domain、Core |
@@ -43,7 +43,7 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 目录规则：
 
 1. **一个目录只放一类东西。** `Root/` 只做组合与 modifier 管线，不写业务；`UI/` 不放 `ModelContext`、文件操作或恢复逻辑。
-2. **粒度阈值。** 单目录 3–15 个文件，单文件 ≤400 行；超出时按职责拆子目录或拆文件，不要继续在单个文件里堆叠。2026-11-30 已拆完全部 8 个 >600 行文件（AlbumOverview 677、PhotoInfoInspector 674、RecycleBin 634、PhotosMainWindow 750、NativePhotosCollectionGrid 909、PhotosMainContentView 789、PhotoDetailView 700、ZoomablePhotoView 606）；当前最大文件 `PhotosSidebar.swift` 565 行，`Features/PhotoViewer/Views/` 仍有 19 个条目，是下一批目录收敛的对象。
+2. **规模复核。** 目录直接包含超过 15 个 Swift 文件或源文件超过 400 行时按职责评估。优先拆分互相独立的业务，保持事务和状态所有权完整。详见[目录地图与检查](docs/architecture/directory-structure.md)。
 3. **命名。** 同一类型的分区扩展用 `Xxx+Area.swift`；一个文件一个主要类型；Feature 内 View 与 ViewModel 成对出现，不把 ViewModel 放进 `Views/`。
 4. **修改边界。** 新业务先找已有 action/ViewModel/service 边界，不在 View 内建第二份逻辑；与第 11 节一致。
 5. **测试布局。** `ImageGalleryTests/` 按层与功能分组：`Support/`（测试基座与路径）、`Domain/`、`Persistence/`、`Services/`（含 `Library/`、`Imaging/`）、`Import/`、`BrowserExtension/`、`Presentation/`（含 `Content/`、`Grid/`、`Settings/`、`Viewer/`）、`UI/`（含 `Grid/`、`Chrome/`）、`Performance/`；跨层资源通过 `Support/TestPaths.swift` 解析，不按固定父目录层级拼路径。
@@ -93,7 +93,7 @@ ImageGalleryApp
 
 ### 3.2 Photos-style shell
 
-`ImageGallery/Scenes/MainWindow/PhotosStyle/` 包含用户可见的主界面：
+`ImageGallery/Scenes/MainWindow/Workspace/` 包含用户可见的主界面：
 
 - `Sidebar/PhotosSidebar.swift`：图库、相簿和标签导航。
 - `Shell/PhotosMainWindowView.swift`：主窗口 shell。
@@ -139,6 +139,10 @@ ImageGalleryApp
 状态修改必须通过已有 ViewModel/action 边界，并在必要时调用 `invalidatePhotoData()` 刷新可见数据版本。
 
 ## 6. 数据与文件安全
+
+备份恢复分为请求与目录事务两步。可取消的校验阶段只生成内存数据。主线程在最后一次取消检查后原子写入 v2 请求并发起退出。旧版 v1 请求不再执行，需重新选择备份。启动时先处理上次未完成的目录替换，再消费请求、校验暂存库并替换目录。正式数据库打开后才提交目录事务。提交标记持久化后才应用偏好，再清理事务并构造 UserSettings。若提交后中断，恢复流程会重试剩余偏好处理。备份遍历遇到读取错误即失败，恢复在数据库验证前按原清单复核暂存副本。
+
+网页和图片共用 WebImportConfirmationQueue。确认时分配会话 UUID，跨下载和重复项处理保留；仅当前会话的结束通知能释放队列。任务级 ID 继续拦截过期的异步回调。
 
 ### 6.1 SwiftData
 
@@ -223,6 +227,12 @@ Chromium 系浏览器不能承载 Safari 的原生消息处理器，需要一条
 - 图片放大后可平移；页面水平滑动与内部缩放/平移手势同时识别，在可导航时切换上一张/下一张。
 - inspector 占用内容布局区域，不覆盖工具栏。
 - 返回 Library 时定位当前照片。
+
+截至 2026-12-12，新增的 `MediaPlaybackCanvas.swift` 共 613 行，超过第 1 部分列出的 400 行上限。播放会话、原生滑块与图层适配仍在同一文件，后续可按职责拆分。
+
+当前媒体入口按类型分流：图片、文档、视频和音频进入 Viewer，网页链接交给默认浏览器。音视频使用 AVFoundation 的 `AVPlayer`，视频通过 `AVPlayerLayer` 呈现；播放控件由查看器提供，媒体切换或退出时释放播放项。实现范围与待验收项见[查看器内音视频播放方案](docs/design/VIEWER-MEDIA-PLAYBACK-PLAN-2026-12-11.md)。
+
+文档共享转场目前以缩略图画面飞行，再交接实时文档视图；Markdown 在打开和返回时仍存在用户可见的内容替换，用户决定暂缓。图片详情面板性能改动及照片共享转场是后续 Viewer 改动需要保护的回归范围。
 
 ## 8. 设置、外观与本地化
 

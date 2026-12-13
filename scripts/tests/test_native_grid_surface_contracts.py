@@ -7,7 +7,7 @@ GRID_SOURCE = (
     / "ImageGallery"
     / "Scenes"
     / "MainWindow"
-    / "PhotosStyle"
+    / "Workspace"
     / "Grid"
     / "NativePhotosCollectionGrid.swift"
 )

@@ -4,9 +4,10 @@
 Current classification:
 - private-accessor-scan: gate (trusted compiler-error patterns)
 - log-privacy-scan: gate (user-derived OSLog values are private)
-- document-status-audit: gate (active NP task is consistent across project records)
+- document-status-audit: gate (active NP or FS task is consistent across project records)
 - toolbar-i18n-scan: advisory (existing localization debt)
 - localization-catalog-audit: gate (all production references have three values)
+- project-layout: gate (target boundaries, advisory size report)
 - docs-links: gate (documentation links resolve to existing files and headings)
 
 Every per-source scanner runs on the app target AND on each extra source root
@@ -108,6 +109,11 @@ def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
             "document-status",
             "gate",
             [sys.executable, str(REPO_ROOT / "scripts" / "document-status-audit.py")],
+        ),
+        (
+            "project-layout",
+            "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "check-project-layout.py")],
         ),
         # A link that points at a renamed file is worse than no link: the reader
         # trusts it, clicks it, and lands on a 404 instead of the answer. This

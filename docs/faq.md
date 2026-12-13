@@ -47,11 +47,13 @@
 
 ### 数据会同步到 iCloud 吗
 
-不会。图库完全在本机容器内，不上传、不联网。换机器请用 设置 → 图库 的备份与恢复。
+不会。图库保存在本机，应用不会自动上传图库到 iCloud。导入网页图片或下载网页封面时会访问网络。换机器请用 设置 → 图库 的备份与恢复。
 
 ### 支持哪些格式
 
-JPEG、PNG、HEIC/HEIF、TIFF、GIF、BMP、WebP，以及 RAW：CR2、CR3、NEF、NRW、ARW、RAF、ORF、RW2、PEF、DNG、SRW、3FR、ERF、IIQ、DCR、RWL。不支持视频。
+JPEG、PNG、HEIC/HEIF、TIFF、GIF、BMP、WebP，以及 RAW：CR2、CR3、NEF、NRW、ARW、RAF、ORF、RW2、PEF、DNG、SRW、3FR、ERF、IIQ、DCR、RWL。
+
+当前开发版还支持导入部分文档、视频和音频。音视频默认在查看器内打开，能否播放取决于编码和设备。详见[播放说明](usage.md#播放本地视频和音频)。
 
 ## 浏览器扩展
 
@@ -91,7 +93,7 @@ Chrome 对非商店扩展的限制：扩展更新或配置文件重载后可能�
 
 ### 为什么大图里看不见胶片带
 
-按 T 临时切换，或到 设置 → 查看 → 大图 把「默认显示胶片带」打开。
+当前版本停用了胶片带、相关设置和 T 快捷键。旧偏好仍保留。查看照片时可用 ← 和 → 切换。
 
 ## 仍然没解决
 

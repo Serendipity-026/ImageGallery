@@ -1,7 +1,87 @@
 # ImageGallery 测试指南
 
-> 更新日期：2026-11-16
-> 本文只描述当前测试入口。历史数量和旧套件名不作为验收依据。
+> 更新日期：2026-12-13
+> 本指南维护复验步骤。初始问题见[12 月 12 日审查](docs/reviews/2026-12-12-worktree-review.md)，后续复验见[Phase 16 记录](docs/reviews/PHASE16-2026-12-12.md)和[Phase 17 记录](docs/reviews/PHASE17-2026-12-13.md)。
+
+## 本轮回归场景
+
+[产品成熟度提升计划](docs/design/PRODUCT-MATURITY-PLAN-2026-12-12.md)中，恢复和导入场景对应 Phase 15，辅助功能断言对应 Phase 16，播放与焦点对应 Phase 17。视觉复验对应 Phase 18，后续交互、工作流、性能与交付验收见 Phase 19–22。
+
+[Phase 15 记录](docs/reviews/PHASE15-2026-12-12.md)列出已执行的场景和复跑方式。使用独立临时图库、独立偏好域和生成样本，按第 4 节隔离数据。对恢复操作使用测试替身模拟失败，避免更改生产目录权限。
+
+| 场景 | 操作 | 通过条件 |
+|---|---|---|
+| 取消恢复 | 预检完成后取消发布。另写入旧版请求，模拟删除失败、恢复权限后再次启动 | 取消后无可执行文件，旧请求不执行，用户可重新选择原备份 |
+| 恢复回滚 | 原图库保留期设为 90 天，放入已删除 7 天的样本。备份设为 1 天，在目录替换后、正式数据库打开前模拟中断并重启 | 旧图库和 90 天设置一同恢复，启动清理后样本仍在。另测成功提交采用备份设置 |
+| 混合导入 | 延迟图片下载，依次提交网页和第二批图片，再交换顺序。加入取消和迟到的完成通知 | 各批只结束一次，后续确认不打断前一批，旧通知不影响新任务 |
+| 媒体辅助功能 | 检查音视频、文档、网页链接的网格提示及实际打开动作 | 音视频提示预览且不读图片尺寸，网页提示外开，播放器失败后可手动选择外开 |
+| 播放与焦点 | 覆盖不可定位素材、定位中断、快速切换、退出和文件失效。开启键盘导航后双向遍历播放器 | 进度与实际位置一致，仅当前项可发声，滑块在首次调整前已有可见焦点。记录键盘导航和 VoiceOver 实测条件 |
+
+### Phase 19 全局设计复验
+
+依据[十批执行指令](docs/design/PHASE19-POLISH-2026-12-13.md)和[设计系统 2.0](docs/design/DESIGN-SYSTEM-2-2026-12-13.md)，每批选取变更涉及的场景定向复测。最终验收覆盖以下维度，记录实际组合和未覆盖项。只使用隔离图库、独立偏好和有权使用的素材。
+
+|维度|必测场景|检查重点|
+|---|---|---|
+|窗口|690 × 500、1280 × 800、1440 × 900、大显示器和不同显示缩放|窄窗溢出、宽窗行长、缩放、面板显隐和连续拖动|
+|外观与语言|浅色、深色、增强对比度、减少透明度、减少动态效果；简中、繁中、英文|六组样稿均做明暗对照。三语言复核短窗、长标题与弹窗。记录实际前景背景对比度和焦点|
+|摄影|黑白、高调人像、暗调、高饱和、横幅风景、竖幅人像、全景、透明 PNG、设计海报|边缘、偏色、缩略图识别、透明底、横竖混排和评分基线|
+|混合媒体|视频、音频、PDF、Markdown、网页链接及失效文件|控制区避让、读数、焦点、连续切换、外开、恢复和返回位置|
+|图库与交互|空库、少量、大库；单选、多选、编辑、加载、失败、撤销|记录样本数。复测右键、菜单、拖放、触控板、Tab 双向、Esc、快捷键、焦点恢复及标准与减弱动效录屏|
+
+在[证据索引](docs/evidence/phase19/README.md)追加每批记录。截图只保留测试窗口，剔除个人路径和无关桌面信息。对照保持素材、窗口、缩放和选择一致。几何夹具可用于自动化，摄影观感需另行复核。缺少显示器、输入设备或系统设置时，说明跳过原因及复测条件。
+
+每批更新文档后在仓库根目录执行以下检查。
+
+~~~sh
+git diff --check
+python3 scripts/document-status-audit.py
+python3 scripts/check-docs-links.py
+~~~
+
+涉及代码时另跑相关单元与界面测试和 `scripts/run-acceptance.sh --static-only`。NP-1912 在可交互 macOS 会话运行 `scripts/run-acceptance.sh --keep`，归档各阶段日志、跳过项、结果包位置和人工复核结论。全量通过与真实素材观感分开判定。
+
+### Phase 19 定向复跑
+
+[Phase 19 双面板回归](docs/design/PHASE19-POLISH-2026-12-13.md)在默认宽度核对简体中文的五个类型按钮是否等高、同排且可点。英文浅色与繁体深色需验证按钮均位于面板内部、无重叠，长文案可按三加二排列。变窄时继续测换行，保持选择与清除可用。验证短窗页脚、长标签的展开与收起、单选和批量混合值、切换素材时的焦点与备注。与 Phase 18 的结果分开记录。
+
+~~~sh
+xcodebuild test -project ImageGallery.xcodeproj -scheme ImageGallery -destination 'platform=macOS' -parallel-testing-enabled NO \
+  -only-testing:ImageGalleryTests/PhotoInfoInspectorPresentationTests \
+  -only-testing:ImageGalleryTests/SidebarStyleTests \
+  -only-testing:ImageGalleryTests/InkPaletteTests \
+  -only-testing:ImageGalleryUITests/FilterPanelUITest \
+  -only-testing:ImageGalleryUITests/ViewerVisualBaselineScreenshotTest \
+  -only-testing:ImageGalleryUITests/BatchInfoInspectorUITest \
+  -only-testing:ImageGalleryUITests/ShortWindowFilterUITest \
+  -only-testing:ImageGalleryUITests/FormDialogUITest/test_smartFolderFormHasTitleAndCreatesFromFilter \
+  -only-testing:ImageGalleryUITests/TagTest/test_longTagListsExpandInFilterAndPhotoInspector \
+  -only-testing:ImageGalleryUITests/AudioPlaybackUITest/test_audioInspectorNoteDoesNotStartPlayback \
+  -only-testing:ImageGalleryUITests/LocalizedFilterPanelUITest \
+  -only-testing:ImageGalleryTests/ContentViewModelBatchTests \
+  -only-testing:ImageGalleryUITests/MixedViewerSequenceTests/test_forwardPlayingAndBackwardPausedKeepInspectorInSync \
+  -only-testing:ImageGalleryUITests/PhotoColorLabelUITest/testColorLabelCanBeSetAndCleared
+~~~
+
+[Phase 19 网格回归](docs/evidence/phase19/README.md)覆盖 108 点评分阈值、横竖图基线、单元格复用、缩放、侧栏、多选、查看器返回和转场。手动比较时打开文件名，切换默认与 8 点间距，再恢复原设置。检查极宽图的中心点击、星标逐颗点击和窄格的紧凑评分。
+
+~~~sh
+xcodebuild test -project ImageGallery.xcodeproj -scheme ImageGallery -destination 'platform=macOS' -parallel-testing-enabled NO \
+  -only-testing:ImageGalleryTests/NativePhotoGridColumnPolicyTests \
+  -only-testing:ImageGalleryTests/NativePhotoGridInteractionPolicyTests \
+  -only-testing:ImageGalleryTests/NativePhotoCellAccessibilityTests \
+  -only-testing:ImageGalleryUITests/GridDesktopInteractionTest \
+  -only-testing:ImageGalleryUITests/SidebarGridResizeTest \
+  -only-testing:ImageGalleryUITests/ImmersiveViewTest/test_viewerReturnPreservesThumbnailFrame \
+  -only-testing:ImageGalleryUITests/ImmersiveViewTest/test_viewModeRoundTripPreservesViewerReturnAnchor \
+  -only-testing:ImageGalleryUITests/SharedTransitionUITest
+~~~
+
+[Phase 18 设计回归](docs/reviews/PHASE18-2026-12-13.md)使用隔离测试库。运行完整矩阵后用 `xcrun xcresulttool export attachments --path <UI.xcresult> --output-path <新的附件目录>` 导出。按[窗口对照](docs/evidence/phase18/README.md)核对同名附件，保留应用区域并排除菜单栏、个人路径。检查图片与内容是否仍占主导，面板、设置分段和弹窗的选中边界是否一致，长按钮、固定页脚、取消与默认动作是否可达。NarrowLibraryWindowTest 必须实测 690 × 500 点，ShortWindowFilterUITest 仅验证高度。真实窗口拖动的连续性需单独验证。
+
+[Phase 17 播放回归](docs/reviews/PHASE17-2026-12-13.md)使用 MixedViewerSequenceTests 检查 PNG、视频、音频、PDF、Markdown 的双向顺序、信息面板和资源释放。运行前打开 macOS 键盘导航，检查音频、视频和两个失败页键盘用例均执行。对照 volume-tab-focus、timeline-tab-focus 附件，确认方向键调整前已显示焦点环。缓冲、拖动中切换通过会话测试验证，记录时与实际鼠标拖动、网络拥塞分开。
+
+文档改动可先运行 `python3 scripts/document-status-audit.py`，它只比对 NP 编号和计划内状态。随后运行静态矩阵，分别记录静态分析和扫描器自测的退出结果。单元测试按 XCTest 和 Swift Testing 分列，单项多次断言失败只计一个失败用例，跳过项另列。
 
 ## 1. 发布前默认矩阵
 
@@ -112,10 +192,14 @@ URL: file:///Users/<user>/Library/Application Support/default.store
 
 `ImageGalleryUITests-Runner.app` 自身跑在 `com.iridescent.ImageGalleryUITests.xctrunner` 沙盒里，**它在 app 的容器和真实用户目录下都建不了目录**（`EPERM`）。因此：
 
-- runner 只负责生成 UUID 并把它作为 `-uitest-storage-root` 传进去；
+- 普通 UI 与性能基线共用 `UITestIsolation`。每例分配一个 UUID，分别通过 `-uitest-storage-root` 和 `-uitest-defaults-suite` 指定目录与偏好域。同一用例重启沿用参数，结束时清理偏好。
 - 目录由目标 app 在 `AppRuntimeEnvironment.modelConfiguration()` 里创建，位置固定为 `<自己可见的 Application Support>/ImageGallery/UITestRuns/<UUID>`；
 - app 侧 `validTestStorageRoot()` 只接受上述两种基址（真实家目录 / 自己的容器）下的 UUID 子目录，其他路径一律拒绝，所以 Debug 启动参数无法把图库重定向到别处；
-- 每次跑完会留下一个 UUID 根，runner 删不掉，因此 app 在隔离启动时清理 **2 小时前** 的兄弟目录（`purgeStaleUITestRoots`），并发运行不会被误删。
+- 自动化测试正常退出时由应用删除测试目录。重启后仍需样本的场景保留导入参数。异常退出留下的目录由 `purgeStaleUITestRoots` 在后续启动时清理，阈值为 2 小时。
+
+连续运行两次同一组测试，检查空图库启动、导入数量、偏好初值与退出清理。单元测试从测试包读取视频，从应用资源读取扩展清单，仓库清单另由 Python 合同测试核对。不要让测试宿主遍历桌面上的源码目录。
+
+多屏环境下自动化测试使用主屏幕。导出结果包中的 `audio-light` 和 `audio-dark`，确认截到完整窗口，检查波形、播放按钮、时间与进度条是否清晰且未裁切。仅附件生成成功不足以证明外观正确。
 
 早期实现让 runner 自己 `mkdir`，一旦 Debug 去掉 App Sandbox，这一步就必然失败，表现为每个用例空等 60 秒后报 `has not loaded accessibility`。
 
@@ -128,6 +212,8 @@ URL: file:///Users/<user>/Library/Application Support/default.store
 - private accessor 跨文件访问 gate。
 - i18n 扫描 advisory。
 - Localization Catalog 缺失值 gate。
+
+`extension-access` 在静态阶段扫描应用和两个测试目录。宿主内的 ExtensionAccessTests 仅使用临时 Swift 样本，验证合法和非法访问。
 
 旧 `access-scan.py` 基于正则推断 Swift 语义，在已通过编译器与回归的当前代码上仍会产生大量高级别误报，已于 NP-803 移除。访问控制以编译器和 private-accessor gate 为准，其他源码模式使用 `bug-scan.py`。
 

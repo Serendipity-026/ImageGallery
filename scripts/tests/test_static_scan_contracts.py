@@ -458,7 +458,7 @@ class NativeSurfaceContractTests(unittest.TestCase):
     def test_empty_state_reveal_has_no_decorative_scale(self) -> None:
         """Empty states fade in quietly; decorative scale bounces are not native."""
         source = (self.production_root / "UI" / "Components" /
-                  "EmptyStateView+Body.swift").read_text(encoding="utf-8")
+                  "EmptyState" / "EmptyStateView+Body.swift").read_text(encoding="utf-8")
         self.assertNotIn(".scaleEffect(", source)
 
     def test_live_thumbnail_preview_stays_removed(self) -> None:
@@ -495,7 +495,7 @@ class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
     """Lock the Finder-style directional navigation in the native grid."""
 
     production_root = REPO_ROOT / "ImageGallery"
-    grid_root = production_root / "Scenes" / "MainWindow" / "PhotosStyle" / "Grid"
+    grid_root = production_root / "Scenes" / "MainWindow" / "Workspace" / "Grid"
     policies_path = grid_root / "NativePhotoGridInteractionPolicies.swift"
 
     def test_directional_policy_replaces_range_edge_fallback(self) -> None:
@@ -540,7 +540,7 @@ class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
         self.assertNotIn("shouldQuickLook", policies)
         # The whole bridge stays deleted: a re-added controller would be the
         # only thing able to bring the panel back, and no caller would be left.
-        bridge = self.production_root / "Scenes" / "MainWindow" / "PhotosStyle" / "QuickLook"
+        bridge = self.production_root / "Scenes" / "MainWindow" / "Workspace" / "QuickLook"
         self.assertFalse(bridge.exists(), "Quick Look bridge must stay removed")
         for source in self.production_root.rglob("*.swift"):
             text = source.read_text(encoding="utf-8")
@@ -594,8 +594,8 @@ class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
         one neutral ring, resolved by the same policy as the live marquee."""
         item = "".join(
             (self.grid_root / name).read_text(encoding="utf-8")
-            for name in ("NativePhotoCollectionItem.swift",
-                         "NativePhotoCollectionItem+Layout.swift")
+            for name in ("Cell/NativePhotoCollectionItem.swift",
+                         "Cell/NativePhotoCollectionItem+Layout.swift")
         )
         self.assertNotIn("controlAccentColor", item)
         self.assertIn("NativePhotoGridHighlightStyle.color(", item)
@@ -607,7 +607,7 @@ class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
         self.assertIn("nonisolated enum NativePhotoGridHighlightStyle", policies)
         self.assertIn("static func focusContrastColor(", policies)
         support = (self.grid_root /
-                   "NativePhotoCollectionItemSupport.swift").read_text(encoding="utf-8")
+                   "Cell" / "NativePhotoCollectionItemSupport.swift").read_text(encoding="utf-8")
         self.assertIn("viewDidChangeEffectiveAppearance", support)
 
     def test_end_key_uses_the_real_end_keycode(self) -> None:
@@ -661,7 +661,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
     makes one sidebar item look like a different app."""
 
     production_root = REPO_ROOT / "ImageGallery"
-    photos_style = production_root / "Scenes" / "MainWindow" / "PhotosStyle"
+    workspace_root = production_root / "Scenes" / "MainWindow" / "Workspace"
 
     def test_window_subtitle_is_count_only(self) -> None:
         body = (self.production_root / "Scenes" / "MainWindow" / "Root" /
@@ -693,7 +693,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         """The AppKit `NativePhotoCollectionItem` is the only grid cell. The
         old SwiftUI cell still painted an accent-blue selection ring and was
         unreferenced, so it was removed instead of being left as a trap."""
-        grid = self.photos_style / "Grid"
+        grid = self.workspace_root / "Grid"
         self.assertFalse((grid / "PhotosThumbnailCell.swift").exists())
         self.assertFalse((grid / "PhotosThumbnailContextMenu.swift").exists())
         for path in self.production_root.rglob("*.swift"):
@@ -704,7 +704,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         """The window body and the toolbar items it mounts live in separate
         files so neither grows into a god view; contracts read them as one
         surface."""
-        shell = self.photos_style / "Shell"
+        shell = self.workspace_root / "Shell"
         names = ("PhotosMainWindowView.swift",
                  "PhotosMainWindowView+Toolbar.swift")
         return "".join((shell / name).read_text(encoding="utf-8")
@@ -746,7 +746,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         window = self.window_toolbar_source()
         self.assertIn('id: "library.primaryActions"', window)
         self.assertIn("PhotosToolbarDeleteAction(", window)
-        delete = (self.photos_style / "Toolbar" /
+        delete = (self.workspace_root / "Toolbar" /
                   "PhotosToolbarDeleteAction.swift").read_text(encoding="utf-8")
         self.assertIn("IconNames.trash", delete)
         self.assertIn("role: .destructive", delete)
@@ -779,7 +779,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         self.assertIn("control: .info", window)
         self.assertIn("control: .more", window)
         self.assertNotIn("if selectedCount > 0", window)
-        controls = (self.photos_style / "Toolbar" /
+        controls = (self.workspace_root / "Toolbar" /
                     "NativePhotosToolbarSelectionControls.swift").read_text(encoding="utf-8")
         self.assertIn("PhotosToolbarCluster", controls)
         # Disable, never unmount, while the selection is empty.
@@ -813,7 +813,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
             self.assertNotIn(".borderedProminent", source, name)
             self.assertNotIn(".menuStyle(.borderedButton)", source, name)
 
-        album_path = (self.photos_style / "Shell" / "AlbumOverview" /
+        album_path = (self.workspace_root / "Shell" / "AlbumOverview" /
                       "AlbumOverviewView.swift")
         album = album_path.read_text(encoding="utf-8")
         # The view keeps no page-local toolbar, sort picker, or reflow helper.

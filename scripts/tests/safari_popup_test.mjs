@@ -17,13 +17,30 @@ class Element {
     querySelector(selector) { return selector === '.mark' ? this.children[1] : null; }
     async click() { if (!this.disabled) await this.listeners.click?.(); }
 }
-const ids = Object.fromEntries(['images', 'message', 'subtitle', 'count', 'save', 'select-all', 'refresh', 'original'].map(id => [id, new Element()]));
+const popupHTML = fs.readFileSync('ImageGallerySafariExtension/Resources/popup.html', 'utf8');
+function popupElements() {
+    return Object.fromEntries([...popupHTML.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => [id, new Element()]));
+}
+const ids = popupElements();
 const candidates = Array.from({ length: 3 }, (_, i) => ({ url: `https://cdn.example.com/${i}.jpg`, alternateURL: i === 0 ? 'https://cdn.example.com/original.jpg' : null }));
 let request;
 const browser = {
-    tabs: { query: async () => [{ id: 9 }] },
-    scripting: { executeScript: async ({ target, files }) => { assert.equal(target.tabId, 9); assert.equal(files[0], 'scanner.js'); return [{ result: { candidates, postMode: true, missing: 1, pageURL: 'https://example.com/post' } }]; } },
-    runtime: { sendMessage: async value => { request = value; return { sent: 1, failed: 1, rejected: 0, acceptedIndexes: [0] }; } }
+    tabs: { query: async () => [{ id: 9, url: 'https://example.com/post', title: 'Test page' }] },
+    scripting: {
+        executeScript: async ({ target, files, func }) => {
+            assert.equal(target.tabId, 9);
+            if (func) return [{ result: 'https://example.com/cover.png' }];
+            assert.equal(files[0], 'scanner.js');
+            return [{ result: { candidates, postMode: true, missing: 1, pageURL: 'https://example.com/post' } }];
+        }
+    },
+    runtime: {
+        sendMessage: async value => {
+            request = value;
+            if (value.type === 'imagegallery:webpage') return { accepted: true, opened: true };
+            return { sent: 1, failed: 1, rejected: 0, acceptedIndexes: [0] };
+        }
+    }
 };
 const sandbox = { browser, document: { getElementById: id => ids[id], createElement: () => new Element() }, crypto: { randomUUID: () => '11111111-2222-3333-4444-555555555555' }, setTimeout, clearTimeout, console };
 sandbox.globalThis = sandbox;
@@ -46,7 +63,16 @@ assert.equal(ids.count.textContent, '已选 1 / 3');
 assert.match(ids.message.textContent, /已发送 1 张，1 张未确认/);
 console.log('Safari popup scan, selection, handoff and partial delivery checks passed');
 
-const manyIds = Object.fromEntries(['images', 'message', 'subtitle', 'count', 'save', 'select-all', 'refresh', 'original'].map(id => [id, new Element()]));
+await ids['save-page'].click();
+assert.deepEqual(JSON.parse(JSON.stringify(request)), {
+    type: 'imagegallery:webpage', pageURL: 'https://example.com/post',
+    title: 'Test page', coverURL: 'https://example.com/cover.png'
+});
+assert.equal(ids['save-page'].disabled, false);
+assert.equal(ids.count.textContent, '已选 1 / 3');
+assert.match(ids.message.textContent, /网页已发送/);
+
+const manyIds = popupElements();
 const manyCandidates = Array.from({ length: 25 }, (_, i) => ({ url: `https://cdn.example.com/${i}.jpg` }));
 const manyBrowser = { ...browser, scripting: { executeScript: async () => [{ result: { candidates: manyCandidates, postMode: true, pageURL: 'https://example.com/post' } }] } };
 const manySandbox = { ...sandbox, browser: manyBrowser, document: { getElementById: id => manyIds[id], createElement: () => new Element() } };

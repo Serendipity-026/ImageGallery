@@ -15,6 +15,14 @@
 
 ## 面向贡献者
 
+[任务主计划](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) · [工程目录地图](architecture/directory-structure.md) · [工程治理记录](reviews/ENGINEERING-GOVERNANCE-2026-12-13.md) · [工具索引](../scripts/README.md) · [设计入口](design/README.md) · [验收证据](evidence/README.md) · [历史资料](archive/README.md)
+
+[Phase 19 十批执行指令](design/PHASE19-POLISH-2026-12-13.md)与[设计系统 2.0](design/DESIGN-SYSTEM-2-2026-12-13.md)规定六组明暗样稿、组件展示页和逐批验收。前期参考为[三组排版样稿](evidence/phase19/studies.html)。用浏览器打开本地样稿，可切换排版方案与 Phase 18 窗口。
+
+[全局设计语言](design/PHASE18-DESIGN-LANGUAGE-2026-12-13.md)记录界面基准、组件规则和分模块走查结论。
+
+[12 月 12 日工作区审查](reviews/2026-12-12-worktree-review.md)汇总实测结果、未运行项目和待复现风险。本轮进度见[Phase 19 定向验证](evidence/phase19/README.md)，上轮完整结果见[Phase 18 验收](reviews/PHASE18-2026-12-13.md)，复验步骤见[测试指南](../TESTING.md)。
+
 | 文档 | 内容 |
 |---|---|
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | 开发环境、代码规范、提交约定、发布流程 |
@@ -24,14 +32,16 @@
 | [adr/](adr/) | 架构决策记录：发布流水线、零依赖、xcconfig |
 | [../SECURITY.md](../SECURITY.md) | 安全边界与漏洞报告 |
 | [design/BROWSER-EXTENSION-INTERNAL-TEST-PLAN-2026-11-20.md](design/BROWSER-EXTENSION-INTERNAL-TEST-PLAN-2026-11-20.md) | Safari 与 Chrome 扩展内部测试版实施计划 |
-| [design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md](design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md) | 下一阶段产品优化顺序、范围与验收标准 |
+| [Phase 15–22 产品成熟度提升计划](design/PRODUCT-MATURITY-PLAN-2026-12-12.md) | 三轮设计目标、验收场景、工作量估计与范围边界 |
+| [design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md](design/NEXT-STAGE-PRODUCT-OPTIMIZATION-PLAN-2026-11-24.md) | 11 月候选方案，供工作流程优化参考 |
+| [design/VIEWER-MEDIA-PLAYBACK-PLAN-2026-12-11.md](design/VIEWER-MEDIA-PLAYBACK-PLAN-2026-12-11.md) | 查看器内音视频播放现状、播放交互、定向测试与待验收场景 |
 | [../CHANGELOG.md](../CHANGELOG.md) | 逐版本变更 |
 | [reviews/README.md](reviews/README.md) | 体验评审、打磨方案与落地状态索引 |
 | [evidence/README.md](evidence/README.md) | 截图与验收证据索引 |
 
 ## 2026-12 当前审查与完成记录
 
-2026-12 的主窗口、设置页和浏览器扩展打磨已经收口，详细结论与状态不复制到本索引：
+2026-12 的主窗口、设置页和浏览器扩展打磨记录如下；后续工作区仍有未提交改动，不能据此推断全局验收完成：
 
 | 主题 | 报告 / 证据 | 当前状态 |
 |---|---|---|
@@ -40,7 +50,7 @@
 | P0 可访问性 | [p0-accessibility-audit](reviews/ImageGallery-p0-accessibility-audit-2026-12-02.md)、[p0-audit](evidence/p0-audit-2026-12-02/) | 已实施；侧栏焦点环为已知取舍 |
 | 范围空状态 | [p1a-empty-state](evidence/p1a-empty-state-2026-12-03/) | 音频 / 视频 / 文档 / 网页按范围给文案 |
 
-> 这些是过程记录，不是任务队列。当前 NP 任务状态仍以 `docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md` 为准。
+> 这些是过程记录，不是任务队列。当前 FS / NP 任务状态仍以 `docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md` 为准。
 
 ## 目录结构
 
@@ -59,13 +69,14 @@ docs/
 │  ├─ chrome-web-store-submission.md
 │  └─ privacy-policy.md
 ├─ design/                  设计总册与阶段设计稿
+├─ archive/                 历史设计、构建验证与交接快照
 ├─ audit/                   审计与验收记录
 ├─ reviews/                 代码与体验评审（README.md 为索引）
 ├─ evidence/                验收证据（README.md 为索引）
 └─ ROADMAP.md               路线入口
 ```
 
-`design/`、`audit/`、`reviews/`、`evidence/` 是**过程材料**：记录某个时间点的判断和证据，不保证与当前实现同步。需要「现在是什么样」时，以 `features.md` / `configuration.md` / `ARCHITECTURE.md` 为准。
+主计划和设计总册按当前工作持续更新。阶段审查、证据与 archive 中的材料反映当时的状态。功能、配置和架构分别以 features.md、configuration.md 和 ARCHITECTURE.md 为准。
 
 ## 按角色阅读
 

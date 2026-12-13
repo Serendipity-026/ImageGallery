@@ -1,0 +1,16 @@
+# 工程工具入口
+
+从包含 ImageGallery.xcodeproj 的 Git 根运行。保留 CI 与开发环境已有的入口，按职责查找工具。
+
+|职责|入口与约束|
+|---|---|
+|本机启动|本地可选的 script/build_and_run.sh 由 .codex 环境引用，两者均被忽略。独立检出可直接用 Xcode 打开工程，选择 ImageGallery scheme|
+|日常验证|[目录检查](check-project-layout.py)、[静态门禁](run-static-analysis.py)、[验收矩阵](run-acceptance.sh)、[结果摘要](summarize-xcresult.py)、[扫描器测试](tests/)|
+|质量|[根扫描器](../bug-scan.py) 是 CI 固定入口，其他源码扫描放入 [scans](scans/)。[文档状态](document-status-audit.py)、[本地链接](check-docs-links.py)、[本地化](localization-catalog-audit.py) 在此维护|
+|浏览器|[扩展同步](sync-browser-extensions.sh) 从 Safari Resources 单向覆盖 Chrome 的七个镜像。另有 [Chrome 打包](package-chrome-extension.sh)、[宿主构建](build-native-host.sh) 与 [安装](install-chrome-native-host.py)。日常验证只比对，不安装|
+|性能|phase7、record-phase7、summarize-phase7 系列共用[运行环境](phase7-runtime.sh)，对照[性能基准](../PERFORMANCE_BASELINES.md)|
+|发布|[预检](release-preflight.sh)、[发布门禁](release-gate.rb) 与[发布指南](../docs/notarized-distribution-runbook.md)|
+|维护|[缓存脚本](clean-build-caches.sh) 默认仅预览。带 --apply 会删除整个匹配目录，包括日志。先确认无活跃构建并备份测试结果。旧名 ReviewDerivedData 与 BrowserVerification 需单独核对|
+|提交|[提交消息检查](check-commit-msg-noise.sh) 与 [hooks](hooks/) 的相对链接须同时保留|
+
+新增入口先检查 GitHub Actions、脚本间调用、Xcode、文档与 scripts/tests 中的路径约定。只用于本机的输出放在忽略的 build/ 或系统临时目录。每次 Xcode 验证使用新的派生目录，日志与结果包按运行编号归档。

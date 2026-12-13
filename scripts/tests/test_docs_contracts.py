@@ -9,6 +9,8 @@ here so they fail the build instead of shipping.
 from __future__ import annotations
 
 import re
+import runpy
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -41,13 +43,13 @@ SENSITIVE_PATTERNS = [
 def all_documents() -> list[Path]:
     try:
         output = subprocess.run(
-            ["git", "ls-files", "*.md", "LICENSE"],
+            ["git", "ls-files", "-co", "--exclude-standard", "-z", "*.md", "LICENSE"],
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
             check=True,
         ).stdout
-        paths = [REPO_ROOT / line for line in output.splitlines() if line.strip()]
+        paths = [REPO_ROOT / line for line in output.split("\0") if line.strip()]
     except (subprocess.CalledProcessError, FileNotFoundError):
         paths = list(REPO_ROOT.rglob("*.md"))
 
@@ -75,6 +77,28 @@ class DocumentationEntryPointTests(unittest.TestCase):
 
 
 class DocumentationLinkTests(unittest.TestCase):
+    def test_new_documents_and_archive_targets_are_checked(self) -> None:
+        checker = runpy.run_path(str(LINK_CHECKER))["check"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            checker.__globals__["ROOT"] = root
+            folder = root / "docs" / "design"
+            folder.mkdir(parents=True)
+            (root / ".gitignore").write_text("ignored.png\n")
+            (folder / "ignored.png").touch()
+            (folder / "参考.md").write_text('<a id="finding-1"></a>\n')
+            (folder / "新文件.md").write_text(
+                "[anchor](参考.md#finding-1) [line](参考.md#L1)\n"
+                "[bad](参考.md#L2) ![missing](missing.png) ![ignored](ignored.png)\n"
+                "~~~sh\n[example](example.png)\n~~~\n"
+            )
+            count, problems = checker()
+            self.assertEqual(count, 5)
+            self.assertEqual(len(problems), 3)
+            for target in ["#L2", "missing.png", "ignored.png"]:
+                self.assertTrue(any(target in problem for problem in problems))
+
     def test_every_relative_link_resolves(self) -> None:
         self.assertTrue(LINK_CHECKER.is_file(), "missing scripts/check-docs-links.py")
         result = subprocess.run(
