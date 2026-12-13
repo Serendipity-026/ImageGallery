@@ -94,7 +94,7 @@ struct PhotosMainContentView: View {
         #if DEBUG
         .overlay(alignment: .bottomTrailing) {
             if AppRuntimeEnvironment.isUITesting() {
-                Text("source=\(sharedTransition.source != nil),destination=\(sharedTransition.hasDestination),overlay=\(sharedTransition.uiTestOverlayRendered),frame=\(sharedTransition.uiTestSawIntermediateFrame),reverse=\(sharedTransition.uiTestReverseStarted),generation=\(sharedTransition.generation)")
+                Text(verbatim: "source=\(sharedTransition.source != nil),destination=\(sharedTransition.hasDestination),overlay=\(sharedTransition.uiTestOverlayRendered),frame=\(sharedTransition.uiTestSawIntermediateFrame),reverse=\(sharedTransition.uiTestReverseStarted),generation=\(sharedTransition.generation)")
                     .font(.system(size: 1))
                     .opacity(0.01)
                     .accessibilityIdentifier("uiTestSharedTransitionState")

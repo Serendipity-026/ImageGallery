@@ -49,7 +49,7 @@ struct MarkdownTable: Equatable, Sendable {
     var rows: [[AttributedString]]
 }
 
-enum MarkdownTableAlignment: Equatable, Sendable {
+nonisolated enum MarkdownTableAlignment: Equatable, Sendable {
     case leading
     case center
     case trailing

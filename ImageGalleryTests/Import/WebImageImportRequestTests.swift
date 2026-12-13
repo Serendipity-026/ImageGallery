@@ -90,12 +90,13 @@ struct WebImageImportRequestTests {
         queue.confirmationDismissed()
         #expect(queue.current == .images(batch))
     }
-    @Test func downloadFailureReasonsAreSpecificAndDoNotExposeURLs() {
+    @Test func downloadFailureReasonsAreSpecificAndDoNotExposeURLs() throws {
+        let failingURL = try #require(URL(string: "https://example.com/private?token=secret"))
         let size = WebImageDownloadService.failureReason(for: WebImageDownloadService.DownloadError.fileTooLarge)
         let format = WebImageDownloadService.failureReason(for: WebImageDownloadService.DownloadError.unexpectedContentType)
         #expect(size != format)
         let error = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost,
-                            userInfo: [NSURLErrorFailingURLStringErrorKey: "https://example.com/private?token=secret"])
+                            userInfo: [NSURLErrorFailingURLErrorKey: failingURL])
         let reason = WebImageDownloadService.failureReason(for: error)
         #expect(!reason.contains("secret"))
         #expect(!reason.contains("example.com"))

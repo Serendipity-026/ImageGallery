@@ -66,37 +66,7 @@ final class MediaPlaybackSession {
             }
             #endif
             guard !Task.isCancelled, sessionGeneration == generation else { return }
-            // AVPlayer can keep decoding an unlinked file via an open handle.
-            // Observe the containing directory so disappearance of the owned
-            // path stops this session rather than silently continuing playback.
-            let monitor = PhotoLibraryFileMonitor()
-            try monitor.start(directory: url.deletingLastPathComponent()) { [weak self] in
-                guard !FileManager.default.isReadableFile(atPath: url.path) else { return }
-                Task { @MainActor [weak self] in
-                    guard let self, sessionGeneration == generation,
-                          !FileManager.default.isReadableFile(atPath: url.path) else { return }
-                    failPlayback()
-                }
-            }
-            availabilityMonitor = monitor
-            guard FileManager.default.isReadableFile(atPath: url.path) else {
-                failPlayback()
-                return
-            }
-            // A readable path may still have been truncated or overwritten in
-            // place. Stop the old session instead of playing cached stale data.
-            let initialSignature = MediaPlaybackFileSignature.read(url)
-            let fileMonitor = PhotoLibraryFileMonitor()
-            try fileMonitor.start(file: url) { [weak self] in
-                guard MediaPlaybackFileSignature.read(url) != initialSignature else { return }
-                Task { @MainActor [weak self] in
-                    guard let self, sessionGeneration == generation,
-                          MediaPlaybackFileSignature.read(url) != initialSignature else { return }
-                    failPlayback()
-                }
-            }
-            contentMonitor = fileMonitor
-            guard MediaPlaybackFileSignature.read(url) == initialSignature else {
+            guard try installFileMonitors(for: url, generation: generation) else {
                 failPlayback()
                 return
             }
@@ -126,8 +96,7 @@ final class MediaPlaybackSession {
                 }
                 if item.status == .readyToPlay {
                     phase = .ready
-                    let seconds = item.duration.seconds
-                    duration = seconds.isFinite && seconds > 0 ? seconds : 0
+                    duration = MediaPlaybackTime.knownDuration(item.duration.seconds) ?? 0
                     let window = currentWindow(item)
                     if seekWindow != window { seekWindow = window }
                     if !isSeeking {
@@ -143,6 +112,43 @@ final class MediaPlaybackSession {
         } catch {
             if !Task.isCancelled, sessionGeneration == generation { failPlayback() }
         }
+    }
+
+    // The caller tears down both monitors via failPlayback on false or error.
+    private func installFileMonitors(for url: URL, generation: Int) throws -> Bool {
+        // AVPlayer can keep decoding an unlinked file via an open handle.
+        // Observe the containing directory so disappearance of the owned
+        // path stops this session rather than silently continuing playback.
+        let monitor = PhotoLibraryFileMonitor()
+        try monitor.start(directory: url.deletingLastPathComponent()) { [weak self] in
+            guard !FileManager.default.isReadableFile(atPath: url.path) else { return }
+            Task { @MainActor [weak self] in
+                guard let self, sessionGeneration == generation,
+                      !FileManager.default.isReadableFile(atPath: url.path) else { return }
+                failPlayback()
+            }
+        }
+        availabilityMonitor = monitor
+        guard FileManager.default.isReadableFile(atPath: url.path) else {
+            return false
+        }
+        // A readable path may still have been truncated or overwritten in
+        // place. Stop the old session instead of playing cached stale data.
+        let initialSignature = MediaPlaybackFileSignature.read(url)
+        let fileMonitor = PhotoLibraryFileMonitor()
+        try fileMonitor.start(file: url) { [weak self] in
+            guard MediaPlaybackFileSignature.read(url) != initialSignature else { return }
+            Task { @MainActor [weak self] in
+                guard let self, sessionGeneration == generation,
+                      MediaPlaybackFileSignature.read(url) != initialSignature else { return }
+                failPlayback()
+            }
+        }
+        contentMonitor = fileMonitor
+        guard MediaPlaybackFileSignature.read(url) == initialSignature else {
+            return false
+        }
+        return true
     }
 
     func updateActivity(for item: AVPlayerItem, status: AVPlayer.TimeControlStatus, rate: Float) {
@@ -293,14 +299,18 @@ nonisolated enum MediaPlaybackActivity {
 /// Keep elapsed time meaningful even when a stream has no known duration;
 /// the disabled slider still needs a value within its temporary range.
 nonisolated enum MediaPlaybackTime {
+    static func knownDuration(_ seconds: Double) -> Double? {
+        seconds.isFinite && seconds > 0 ? seconds : nil
+    }
+
     static func elapsedPosition(_ position: Double, duration: Double) -> Double {
         guard position.isFinite else { return 0 }
         let elapsed = max(0, position)
-        return duration.isFinite && duration > 0 ? min(elapsed, duration) : elapsed
+        return min(elapsed, knownDuration(duration) ?? elapsed)
     }
 
     static func sliderPosition(_ position: Double, duration: Double) -> Double {
-        let upperBound = duration.isFinite && duration > 0 ? duration : 0.001
+        let upperBound = knownDuration(duration) ?? 0.001
         return min(elapsedPosition(position, duration: duration), upperBound)
     }
 }

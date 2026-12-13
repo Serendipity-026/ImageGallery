@@ -105,8 +105,6 @@ struct WindowToolbarSidebarToggleStyler: NSViewRepresentable {
             item.label = Copy.toolbarToggleSidebar
             item.paletteLabel = Copy.toolbarToggleSidebar
             item.toolTip = Copy.toolbarToggleSidebar
-            item.minSize = NSSize(width: 36, height: 52)
-            item.maxSize = NSSize(width: 36, height: 52)
             removeGlassPlatterChrome(around: hostingView)
         }
 

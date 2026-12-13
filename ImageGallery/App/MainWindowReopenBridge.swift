@@ -111,16 +111,23 @@ private final class WindowIdentityNSView: NSView {
         // window is alive. Only one settings window exists, and the tick is
         // a handful of property writes.
         titlebarTimer?.invalidate()
-        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
-            guard let self, let window = self.window else {
-                self?.titlebarTimer?.invalidate()
-                self?.titlebarTimer = nil
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] timer in
+            guard let self else {
+                timer.invalidate()
                 return
             }
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
-            window.titlebarSeparatorStyle = .none
-            self.hideTitlebarBacking(in: window)
+            // This timer is installed exclusively on RunLoop.main below.
+            MainActor.assumeIsolated {
+                guard let window = self.window else {
+                    self.titlebarTimer?.invalidate()
+                    self.titlebarTimer = nil
+                    return
+                }
+                window.titleVisibility = .hidden
+                window.titlebarAppearsTransparent = true
+                window.titlebarSeparatorStyle = .none
+                self.hideTitlebarBacking(in: window)
+            }
         }
         titlebarTimer = timer
         RunLoop.main.add(timer, forMode: .common)

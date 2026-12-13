@@ -62,7 +62,7 @@ enum ToolbarIconStyle {
     static let clusterControlSize: CGFloat = 32
     /// Both toolbar zoom sliders share this track width.
     static let zoomSliderWidth: CGFloat = 80
-    static let magneticTravel: CGFloat = 1.5
+    nonisolated static let magneticTravel: CGFloat = 1.5
 
     enum OpticalScale {
         static let standard: CGFloat = 1
@@ -169,12 +169,13 @@ private struct PhotosToolbarInteraction: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let offset = effectiveOffset
         content
             // Visual effects do not move the control's layout or hit target.
             .visualEffect { content, _ in
-                content.offset(x: effectiveOffset.width, y: effectiveOffset.height)
+                content.offset(x: offset.width, y: offset.height)
             }
-            .animation(Animations.resolved(Animations.hoverFeedback, reduceMotion: reduceMotion), value: effectiveOffset)
+            .animation(Animations.resolved(Animations.hoverFeedback, reduceMotion: reduceMotion), value: offset)
             .background {
                 if drawsHoverBackground && isHovered && isEnabled {
                     RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)

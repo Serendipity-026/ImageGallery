@@ -19,7 +19,7 @@ import CoreGraphics
 /// 2048 and 4096 px) is decoded on demand and must not be read from or written
 /// to the disk cache, otherwise a smaller rendition could be served where a
 /// larger one was requested.
-enum ThumbnailPixelTiers {
+nonisolated enum ThumbnailPixelTiers {
     /// Smallest grid tier, also used for the imported thumbnail renditions.
     static let small: CGFloat = 256
     /// Default grid quality tier.

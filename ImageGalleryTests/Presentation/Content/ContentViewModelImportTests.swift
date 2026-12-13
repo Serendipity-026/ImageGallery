@@ -252,7 +252,8 @@ struct ContentViewModelImportTests {
         let batch = WebImageImportBatch(requests: [source])
         let queue = WebImportConfirmationQueue()
         queue.enqueue(batch)
-        model.importVM.sessionState.webSessionID = try #require(queue.confirm())
+        let sessionID: UUID = try #require(queue.confirm())
+        model.importVM.sessionState.webSessionID = sessionID
         queue.confirmationDismissed()
         queue.enqueue(batch)
         let observer = NotificationCenter.default.addObserver(forName: .webImageImportFinished, object: nil, queue: nil) { notification in

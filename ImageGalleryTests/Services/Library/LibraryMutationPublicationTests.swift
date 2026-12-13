@@ -29,7 +29,7 @@ struct LibraryMutationPublicationTests {
         let observerContext = ModelContext(container)
         let observerPhoto = try #require(try observerContext.fetch(FetchDescriptor<Photo>()).first)
         var published = false
-        let token = LibraryMutationPublication.observe(observerContext) { published = true }
+        let token = LibraryMutationPublication.observe(observerContext, didPublish: { published = true })
 
         let transaction = LibraryMutationPublication.Transaction(photos: [writerPhoto])
         writerPhoto.rating = 4

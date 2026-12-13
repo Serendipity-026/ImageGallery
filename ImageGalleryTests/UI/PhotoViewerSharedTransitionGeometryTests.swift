@@ -307,3 +307,33 @@ struct PhotoViewerSharedTransitionStateTests {
         #expect(state.displayedImage == nil)
     }
 }
+
+@MainActor
+@Test func screenRectReportsLatestAttachedLayoutAfterUpdate() async {
+    func drainMainQueue() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+    }
+
+    let window = NSWindow(contentRect: CGRect(x: 20, y: 30, width: 300, height: 200),
+                          styleMask: .borderless, backing: .buffered, defer: false)
+    let view = ScreenRectReader.ReportingView(frame: .zero)
+    var frames: [CGRect] = []
+    view.onChange = { frames.append($0) }
+    window.contentView?.addSubview(view)
+    view.report()
+    view.frame = CGRect(x: 10, y: 15, width: 50, height: 60)
+    view.report()
+    #expect(frames.isEmpty)
+    await drainMainQueue()
+    #expect(frames == [window.convertToScreen(view.frame)])
+    view.report()
+    await drainMainQueue()
+    #expect(frames.count == 1)
+    view.frame.origin.x += 2
+    view.report()
+    view.removeFromSuperview()
+    await drainMainQueue()
+    #expect(frames.count == 1)
+}

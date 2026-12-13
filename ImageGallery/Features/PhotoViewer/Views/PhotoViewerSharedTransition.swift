@@ -408,12 +408,22 @@ struct ScreenRectReader: NSViewRepresentable {
             report()
         }
 
+        private var reportPending = false
+
         func report() {
-            guard let window else { return }
-            let onScreen = window.convertToScreen(convert(bounds, to: nil))
-            guard onScreen != lastReported else { return }
-            lastReported = onScreen
-            onChange?(onScreen)
+            // AppKit layout can run inside updateNSView. Publish only the final
+            // attached frame after SwiftUI finishes the current update.
+            guard window != nil, !reportPending else { return }
+            reportPending = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.reportPending = false
+                guard let window = self.window else { return }
+                let frame = window.convertToScreen(self.convert(self.bounds, to: nil))
+                guard frame != self.lastReported else { return }
+                self.lastReported = frame
+                self.onChange?(frame)
+            }
         }
     }
 }

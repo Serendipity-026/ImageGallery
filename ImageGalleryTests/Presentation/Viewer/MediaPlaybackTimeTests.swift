@@ -3,6 +3,15 @@ import Testing
 @testable import ImageGallery
 
 struct MediaPlaybackTimeTests {
+    @Test func invalidDurationDoesNotDiscardElapsedPlayback() {
+        for duration in [Double.nan, .infinity, -.infinity, -1, 0] {
+            #expect(MediaPlaybackTime.knownDuration(duration) == nil)
+            #expect(MediaPlaybackTime.elapsedPosition(12, duration: duration) == 12)
+            #expect(MediaPlaybackTime.sliderPosition(12, duration: duration) == 0.001)
+        }
+        #expect(MediaPlaybackTime.knownDuration(0.0005) == 0.0005)
+    }
+
     @Test func unknownDurationPreservesElapsedTimeAndBoundsSlider() {
         #expect(MediaPlaybackTime.elapsedPosition(42, duration: 0) == 42)
         #expect(MediaPlaybackTime.elapsedPosition(42, duration: .infinity) == 42)

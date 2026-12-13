@@ -15,9 +15,9 @@ struct LibraryRestoreTransactionTests {
         let base = try temporaryBase(); defer { try? FileManager.default.removeItem(at: base) }
         let root = base.appendingPathComponent("Lib", isDirectory: true)
         let id = UUID()
-        #expect(try LibraryRestoreTransaction.journalURL(for: root).path
+        #expect(LibraryRestoreTransaction.journalURL(for: root).path
             == base.appendingPathComponent(".Lib.ImageGalleryRestoreTransaction.json").path)
-        #expect(try LibraryRestoreTransaction.previousURL(for: root, id: id).path
+        #expect(LibraryRestoreTransaction.previousURL(for: root, id: id).path
             == base.appendingPathComponent("." + id.uuidString + ".restore-previous").path)
     }
 
