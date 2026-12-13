@@ -8,7 +8,7 @@
 >
 > 执行阶段：Phase 14
 >
-> 任务状态与领取顺序以 [`PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) 为唯一事实源；本文负责 Phase 14 的范围、验收与证据合同。
+> 任务状态与领取顺序以 [`master-plan.md`](../plans/master-plan.md) 为唯一事实源；本文负责 Phase 14 的范围、验收与证据合同。
 
 ## 1. 目标
 

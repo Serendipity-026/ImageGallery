@@ -2,6 +2,13 @@
 
 本目录是 ImageGallery 的文档入口。使用文档在 `docs/` 顶层，工程与决策记录在子目录，过程材料按评审、审计和证据分别归档。
 
+## 工程维护
+
+先读[主计划](plans/master-plan.md)和[健康报告](quality/engineering-health.md)。[设计总册](design/product-design.md)记录长期方向，[现行规范](design/PHASE18-DESIGN-LANGUAGE-2026-12-13.md)与[候选参数](design/design-system.md)分开维护。
+
+- [目录与依赖](standards/architecture-rules.md) · [Swift 规范](standards/code-style.md) · [命名与迁移表](standards/naming.md)
+- [文档规范](standards/documentation.md) · [八类模板](templates/README.md) · [验证等级](standards/quality-gates.md)
+
 ## 面向使用者
 
 | 文档 | 什么时候读 | 主要读者 |
@@ -15,13 +22,13 @@
 
 ## 面向贡献者
 
-[任务主计划](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) · [工程目录地图](architecture/directory-structure.md) · [工程治理记录](reviews/ENGINEERING-GOVERNANCE-2026-12-13.md) · [工具索引](../scripts/README.md) · [设计入口](design/README.md) · [验收证据](evidence/README.md) · [历史资料](archive/README.md)
+[任务主计划](plans/master-plan.md) · [工程目录地图](architecture/directory-structure.md) · [工程治理记录](reviews/ENGINEERING-GOVERNANCE-2026-12-13.md) · [工具索引](../scripts/README.md) · [设计入口](design/README.md) · [验收证据](evidence/README.md) · [历史资料](archive/README.md)
 
-[Phase 19 十批执行指令](design/PHASE19-POLISH-2026-12-13.md)与[设计系统 2.0](design/DESIGN-SYSTEM-2-2026-12-13.md)规定六组明暗样稿、组件展示页和逐批验收。前期参考为[三组排版样稿](evidence/phase19/studies.html)。用浏览器打开本地样稿，可切换排版方案与 Phase 18 窗口。
+[Phase 19 十批执行指令](design/PHASE19-POLISH-2026-12-13.md)与[设计系统 2.0](design/design-system.md)规定六组明暗样稿、组件展示页和逐批验收。前期参考为[三组排版样稿](evidence/phase19/studies.html)。用浏览器打开本地样稿，可切换排版方案与 Phase 18 窗口。
 
 [全局设计语言](design/PHASE18-DESIGN-LANGUAGE-2026-12-13.md)记录界面基准、组件规则和分模块走查结论。
 
-[12 月 12 日工作区审查](reviews/2026-12-12-worktree-review.md)汇总实测结果、未运行项目和待复现风险。本轮进度见[Phase 19 定向验证](evidence/phase19/README.md)，上轮完整结果见[Phase 18 验收](reviews/PHASE18-2026-12-13.md)，复验步骤见[测试指南](../TESTING.md)。
+[12 月 12 日工作区审查](reviews/2026-12-12-worktree-review.md)汇总实测结果、未运行项目和待复现风险。完整结果见[工程健康验收](quality/engineering-health.md)，视觉基线见[Phase 18 验收](reviews/PHASE18-2026-12-13.md)和[Phase 19 定向验证](evidence/phase19/README.md)，复验步骤见[测试指南](../TESTING.md)。
 
 | 文档 | 内容 |
 |---|---|
@@ -50,7 +57,7 @@
 | P0 可访问性 | [p0-accessibility-audit](reviews/ImageGallery-p0-accessibility-audit-2026-12-02.md)、[p0-audit](evidence/p0-audit-2026-12-02/) | 已实施；侧栏焦点环为已知取舍 |
 | 范围空状态 | [p1a-empty-state](evidence/p1a-empty-state-2026-12-03/) | 音频 / 视频 / 文档 / 网页按范围给文案 |
 
-> 这些是过程记录，不是任务队列。当前 FS / NP 任务状态仍以 `docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md` 为准。
+> 这些是过程记录，不是任务队列。当前 EH / FS / NP 任务状态仍以 `docs/plans/master-plan.md` 为准。
 
 ## 目录结构
 

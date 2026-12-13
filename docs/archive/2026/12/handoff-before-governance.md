@@ -11,7 +11,7 @@
 ## 0. 2026-12-13 接手摘要
 
 - [产品成熟度提升计划](../../../../docs/design/PRODUCT-MATURITY-PLAN-2026-12-12.md)已纳入主计划 §2。[Phase 15 定向验收](../../../../docs/reviews/PHASE15-2026-12-12.md)完成。[Phase 16 完整验收](../../../../docs/reviews/PHASE16-2026-12-12.md)通过，[Phase 17 验收](../../../../docs/reviews/PHASE17-2026-12-13.md)通过。[Phase 18 全局设计专项](../../../../docs/reviews/PHASE18-2026-12-13.md)已完成。[NP-1901–1905 定向验证](../../../../docs/evidence/phase19/README.md)完成。当前为 NP-1906 设计系统与工作区精修。见[专项计划](../../../../docs/design/PHASE19-POLISH-2026-12-13.md)。以[项目设计语言](../../../../docs/design/PHASE18-DESIGN-LANGUAGE-2026-12-13.md)为准。
-- **接续命令**　按[十批执行指令](../../../../docs/design/PHASE19-POLISH-2026-12-13.md)从第 1 批 01 主图库开始。固定隔离图库及视图，先取宽窄窗基线，再按[设计系统 2.0](../../../../docs/design/DESIGN-SYSTEM-2-2026-12-13.md)完成六组明暗样稿和开发组件展示页。原三组 HTML 试验与窄窗修正仅作基线。第 2–4 批依次处理工作区、图库、双面板。每批查[证据索引](../../../../docs/evidence/phase19/README.md)续做，按[测试指南](../../../../TESTING.md)复验，四批通过后再切换到 NP-1907。
+- **接续命令**　按[十批执行指令](../../../../docs/design/PHASE19-POLISH-2026-12-13.md)从第 1 批 01 主图库开始。固定隔离图库及视图，先取宽窄窗基线，再按[设计系统 2.0](../../../design/design-system.md)完成六组明暗样稿和开发组件展示页。原三组 HTML 试验与窄窗修正仅作基线。第 2–4 批依次处理工作区、图库、双面板。每批查[证据索引](../../../../docs/evidence/phase19/README.md)续做，按[测试指南](../../../../TESTING.md)复验，四批通过后再切换到 NP-1907。
 - 先读[工作区审查](../../../../docs/reviews/2026-12-12-worktree-review.md)与[复测场景](../../../../TESTING.md#本轮回归场景)。恢复与混合导入已有隔离回归。网格媒体提示、定位和键盘焦点已复验。
 - 音视频基础播放已进入查看器，胶片带停用。文档共享转场替换问题按要求暂缓。保留未提交的播放器、对话框、测试、媒体样本与文档。
 - 12 月 13 日 ig18-1213 静态、扫描器、Debug、Release 与本地发布检查通过。单元与集成 1,310 通过、1 跳过，UI 163 项全部通过。之后增加窄窗尺寸断言并校正快捷键文案，已定向复测。Time Machine 排除属性需签名版人工验证。下方旧记录只代表对应日期。
@@ -30,8 +30,8 @@
 建议按以下顺序读取，足以恢复当前上下文：
 
 1. 本文件：工作区安全边界、最近结果和接手步骤。
-2. [`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](../../../../docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)：任务状态的唯一事实源。
-3. [`docs/design/PROJECT-DESIGN-BOOK-2026-08-01.md`](../../../../docs/design/PROJECT-DESIGN-BOOK-2026-08-01.md)：稳定的产品和设计决策。
+2. [`docs/plans/master-plan.md`](../../../plans/master-plan.md)：任务状态的唯一事实源。
+3. [`docs/design/product-design.md`](../../../design/product-design.md)：稳定的产品和设计决策。
 4. [`ARCHITECTURE.md`](../../../../ARCHITECTURE.md)：当前生产路径、状态边界和文件安全规则。
 5. 只有需要追查具体历史时，再进入 `docs/audit/`、`docs/reviews/` 和 `docs/evidence/`。
 
@@ -555,5 +555,5 @@ UI 测试（XCUITest）仍需普通终端 / GUI 会话。编译验证同样必�
 ## 8. 可直接粘贴给新会话的开场提示
 
 ```text
-请先阅读仓库根目录 HANDOFF.md，并以 codex/worktree-consolidated-2026-07-20 的当前提交序列为权威基线。不要 reset、checkout、clean、应用旧安全 stash 或改写用户数据。任务状态以 docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md 为唯一事实源；Phase 13、14 已关闭，当前任务见 §1.1，Phase 15–22 验收要点见 §2。NP-805 因 Developer ID / Apple 公证凭据而 Blocked，NP-1204–NP-1205、NP-1207–NP-1209 继续暂停。先只读核对 git status 和与本次请求相关的文件，再按最小范围推进。
+请先阅读仓库根目录 HANDOFF.md，并以 codex/worktree-consolidated-2026-07-20 的当前提交序列为权威基线。不要 reset、checkout、clean、应用旧安全 stash 或改写用户数据。任务状态以 docs/plans/master-plan.md 为唯一事实源；Phase 13、14 已关闭，当前任务见 §1.1，Phase 15–22 验收要点见 §2。NP-805 因 Developer ID / Apple 公证凭据而 Blocked，NP-1204–NP-1205、NP-1207–NP-1209 继续暂停。先只读核对 git status 和与本次请求相关的文件，再按最小范围推进。
 ```

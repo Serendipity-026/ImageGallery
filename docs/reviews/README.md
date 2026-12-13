@@ -36,4 +36,6 @@
 - 报告开头写清：范围、方式、代码基线、状态（只读 / 已实施 / 部分回退）。
 - 方案落地后，在报告内追加「落地记录」；不要只改标题，让后来者无法判断哪些结论已经过时。
 - 截图、命令输出等证据放 `docs/evidence/`，报告只链接目录或关键文件。
-- 本索引只做导航，不复制任务队列；当前任务状态仍以 `docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md` 为准。
+- [工程健康与本轮审查](../quality/engineering-health.md) · [报告模板](../templates/README.md)
+
+- 本索引只做导航，不复制任务队列；当前任务状态仍以 `docs/plans/master-plan.md` 为准。

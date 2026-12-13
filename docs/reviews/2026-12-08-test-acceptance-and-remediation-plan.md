@@ -2,7 +2,7 @@
 
 > 后续复验见 [Phase 16 记录](PHASE16-2026-12-12.md)。下文保留当日基线。
 
-状态：当时待执行的修复计划；不替代 `docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md` 中的项目任务状态。基线：本地提交 `949c8ee1`，分支 `codex/worktree-consolidated-2026-07-20`；验收 ID `accept-20261208-231541`。测试期间工作区无未提交改动。当前分支比本地记录的 origin 跟踪分支领先三个提交，推送结果应另行核实。
+状态：当时待执行的修复计划；不替代 `docs/plans/master-plan.md` 中的项目任务状态。基线：本地提交 `949c8ee1`，分支 `codex/worktree-consolidated-2026-07-20`；验收 ID `accept-20261208-231541`。测试期间工作区无未提交改动。当前分支比本地记录的 origin 跟踪分支领先三个提交，推送结果应另行核实。
 
 ## 1. 验收结论与证据边界
 

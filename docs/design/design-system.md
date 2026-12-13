@@ -1,3 +1,14 @@
+---
+id: DESIGN-SYSTEM
+title: ImageGallery 设计系统 2.0 · 实施规范
+type: design
+status: candidate
+version: 1.0
+created: 2026-12-13
+updated: 2026-12-13
+scope: Phase 19 样稿参数
+---
+
 # ImageGallery 设计系统 2.0 · 实施规范
 
 2026-12-13 · [执行顺序](PHASE19-POLISH-2026-12-13.md) · [现行设计语言](PHASE18-DESIGN-LANGUAGE-2026-12-13.md) · [窗口基线](../evidence/phase19/README.md)

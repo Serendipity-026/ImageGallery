@@ -4,7 +4,7 @@
 Current classification:
 - private-accessor-scan: gate (trusted compiler-error patterns)
 - log-privacy-scan: gate (user-derived OSLog values are private)
-- document-status-audit: gate (active NP or FS task is consistent across project records)
+- document-status-audit: gate (active NP, EH or FS task is consistent across project records)
 - toolbar-i18n-scan: advisory (existing localization debt)
 - localization-catalog-audit: gate (all production references have three values)
 - project-layout: gate (target boundaries, advisory size report)
@@ -104,6 +104,14 @@ def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
             "gate",
             ["swift", "-D", "EXTENSION_ACCESS_SCAN",
              str(REPO_ROOT / "ImageGalleryTests/BrowserExtension/ExtensionAccessTests.swift")],
+        ),
+        (
+            "document-headers", "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "check_documents.py")],
+        ),
+        (
+            "presentation-boundaries", "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "engineering-health.py"), "--check"],
         ),
         (
             "document-status",

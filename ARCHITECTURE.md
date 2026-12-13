@@ -1,8 +1,21 @@
+---
+id: ARCHITECTURE-APP
+title: ImageGallery 当前架构
+type: architecture
+status: active
+version: 1.0
+created: 2026-12-13
+updated: 2026-12-13
+scope: macOS 应用
+---
+
 # ImageGallery 当前架构
 
-> 更新日期：2026-12-12
+> 更新日期：2026-12-13
 > 适用版本：当前工作树
-> 任务与发布状态以 [`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) 为准。
+> 任务与发布状态以 [`docs/plans/master-plan.md`](docs/plans/master-plan.md) 为准。
+
+[依赖边界](docs/standards/architecture-rules.md)与[工程健康报告](docs/quality/engineering-health.md)记录检查方式和遗留风险。
 
 本文只描述当前生产路径。版本演进、已关闭审计项和历史方案保留在 `docs/audit/`、`docs/design/` 和 `CHANGELOG.md`，不在本文重复。
 

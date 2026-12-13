@@ -1,6 +1,17 @@
+---
+id: REVIEW-GOVERNANCE
+title: Phase 18.5 工程结构与文件治理
+type: review
+status: accepted
+version: 1.0
+created: 2026-12-13
+updated: 2026-12-13
+scope: Phase 18.5
+---
+
 # Phase 18.5 工程结构与文件治理
 
-[主计划](../audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) · [目录地图](../architecture/directory-structure.md) · [工具入口](../../scripts/README.md) · [历史资料](../archive/README.md) · [路径对照](../evidence/governance-20261213/swift-paths.tsv)
+[主计划](../plans/master-plan.md) · [目录地图](../architecture/directory-structure.md) · [工具入口](../../scripts/README.md) · [历史资料](../archive/README.md) · [路径对照](../evidence/governance-20261213/swift-paths.tsv)
 
 ## 第一批 FS-001–004 · 恢复点
 

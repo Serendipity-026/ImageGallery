@@ -171,7 +171,7 @@ jobs:
           xcodebuild \
             -project ImageGallery.xcodeproj \
             -scheme ImageGallery \
-            -destination 'platform=macOS' \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -destination 'platform=macOS' \
             build
 
       - name: Unit Tests (full ImageGalleryTests target)
@@ -183,7 +183,7 @@ jobs:
           xcodebuild \
             -project ImageGallery.xcodeproj \
             -scheme ImageGallery \
-            -destination 'platform=macOS' \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -destination 'platform=macOS' \
             -parallel-testing-enabled NO \
             -only-testing:ImageGalleryTests \
             -resultBundlePath "$RUNNER_TEMP/ImageGalleryTests.xcresult" \
@@ -230,7 +230,7 @@ jobs:
           xcodebuild \
             -project ImageGallery.xcodeproj \
             -scheme ImageGallery \
-            -destination 'platform=macOS' \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -destination 'platform=macOS' \
             -parallel-testing-enabled NO \
             -only-testing:ImageGalleryUITests \
             -resultBundlePath "$RUNNER_TEMP/ImageGalleryUITests.xcresult" \

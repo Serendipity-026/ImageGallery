@@ -117,6 +117,7 @@ run_stage() { # run_stage <名称> <命令...>
     TAIL_LINES+=("$log")
     FAILED=1
   fi
+  return "$code"
 }
 
 TAIL_LINES=()
@@ -133,7 +134,7 @@ run_test_stage() { # run_test_stage <名称> <-only-testing 目标> <结果包�
   xcodebuild test-without-building \
     -project ImageGallery.xcodeproj \
     -scheme ImageGallery \
-    -destination 'platform=macOS' \
+    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -destination 'platform=macOS' \
     -parallel-testing-enabled NO \
     -derivedDataPath "$DERIVED_DATA" \
     -only-testing:"$only" \
@@ -192,13 +193,14 @@ if [ "$RUN_UNIT" -eq 1 ] || [ "$RUN_UI" -eq 1 ]; then
     xcodebuild build-for-testing \
       -project ImageGallery.xcodeproj \
       -scheme ImageGallery \
-      -destination 'platform=macOS' \
+      SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -destination 'platform=macOS' \
       -parallel-testing-enabled NO \
       -derivedDataPath "$DERIVED_DATA" \
       ${SWIFT_SANDBOX_FLAGS[@]+"${SWIFT_SANDBOX_FLAGS[@]}"}
 
+  build_status=$?
   if [ "$RUN_UNIT" -eq 1 ]; then
-    if [ -d "$DERIVED_DATA/Build/Products" ]; then
+    if [ "$build_status" -eq 0 ] && [ -d "$DERIVED_DATA/Build/Products" ]; then
       run_test_stage "单元/集成测试: ImageGalleryTests" ImageGalleryTests "$UNIT_BUNDLE"
     else
       printf '▶ 单元/集成测试: ImageGalleryTests … SKIP（测试产物没编出来）\n'
@@ -208,7 +210,7 @@ if [ "$RUN_UNIT" -eq 1 ] || [ "$RUN_UI" -eq 1 ]; then
   fi
 
   if [ "$RUN_UI" -eq 1 ]; then
-    if [ -d "$DERIVED_DATA/Build/Products" ]; then
+    if [ "$build_status" -eq 0 ] && [ -d "$DERIVED_DATA/Build/Products" ]; then
       run_test_stage "UI 测试: ImageGalleryUITests" ImageGalleryUITests "$UI_BUNDLE"
     else
       printf '▶ UI 测试: ImageGalleryUITests … SKIP（测试产物没编出来）\n'
@@ -226,7 +228,7 @@ if [ "$RUN_RELEASE" -eq 1 ]; then
       -project ImageGallery.xcodeproj \
       -scheme ImageGallery \
       -configuration Release \
-      -destination 'platform=macOS' \
+      SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -destination 'platform=macOS' \
       -derivedDataPath "$DERIVED_DATA-release" \
       ${SWIFT_SANDBOX_FLAGS[@]+"${SWIFT_SANDBOX_FLAGS[@]}"}
   run_stage "发布门禁: release-gate.rb" ruby scripts/release-gate.rb --skip-tests

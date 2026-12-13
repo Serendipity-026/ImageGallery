@@ -1,3 +1,14 @@
+---
+id: PLAN-MASTER
+title: ImageGallery macOS 产品优化执行计划
+type: plan
+status: active
+version: 1.0
+created: 2026-07-15
+updated: 2026-12-13
+scope: 任务与交付
+---
+
 # ImageGallery macOS 产品优化执行计划
 
 > 状态：Active
@@ -16,11 +27,11 @@
 
 1. [当前状态](#1-当前状态)：分别核对发布阻塞和当前产品工作。
 2. [活跃路线图](#2-活跃路线图)：查看尚未关闭的任务、交付物和状态。
-3. [最近完成任务](#3-最近完成np-905-重复照片比较与安全清理)：复核刚关闭任务的范围、结果与证据。
+3. 从[工程健康验收](../quality/engineering-health.md)复核本轮范围、结果与证据。
 4. [通用验收门禁](#7-通用验收门禁)：完成任务前执行对应验证。
-5. [项目设计总册](../design/PROJECT-DESIGN-BOOK-2026-08-01.md)：理解产品定位、设计原则、信息架构与稳定边界。
+5. [项目设计总册](../design/product-design.md)：理解产品定位、设计原则、信息架构与稳定边界。
 
-历史阶段与逐日流水已经压缩到[历史摘要与证据索引](#10-历史摘要与证据索引)，不再参与任务路由。若 `HANDOFF.md`、`docs/ROADMAP.md`、历史对话或旧提交说明与本文件冲突，以第 1–3 节为准。
+历史阶段与逐日流水已经压缩到[历史摘要与证据索引](#10-历史摘要与证据索引)，不再参与任务路由。若 `HANDOFF.md`、`docs/ROADMAP.md`、历史对话或旧提交说明与本文件冲突，以第 1–2 节为准。
 
 ## 1. 当前状态
 
@@ -32,8 +43,8 @@
 |---|---|
 | 当前任务 | **NP-1906 设计系统与工作区精修** |
 | 当前状态 | **In Progress** |
-| 最近完成 | [工程治理验收](../reviews/ENGINEERING-GOVERNANCE-2026-12-13.md)（FS-001–028） |
-| 当前产品方向 | Phase 15–22 产品成熟度提升，Phase 18.5 工程治理已完成。接续 Phase 19 第 1 批 01 主图库。原 NP-1204–NP-1205、NP-1207–NP-1209 继续按产品优先级暂缓 |
+| 最近完成 | [工程健康验收](../quality/engineering-health.md)（EH-001–040） |
+| 当前产品方向 | Phase 15–22 产品成熟度提升，Phase 18.5 工程治理已完成。Phase 18.6 已验收，Phase 19 恢复至第 1 批 01 主图库。原 NP-1204–NP-1205、NP-1207–NP-1209 继续按产品优先级暂缓 |
 | 已取消任务 | NP-1408 辅助功能与三语言验收（2026-11-17 用户决定取消） |
 | 发布阻塞 | NP-805（Blocked），等待 Developer ID 与 Apple 公证凭据 |
 
@@ -101,9 +112,56 @@ NP 任务状态仍使用：`Pending`、`In Progress`、`Blocked`、`Done`；上�
 
 ## 2. 活跃路线图
 
+### Phase 18.6　工程健康度与长期可维护性专项
+
+2026-12-13 正式设立并完成验收。执行顺序见下表。专项期间冻结视觉改造和新增产品功能，先保护数据、消除正确性风险，再改结构。按批留存[健康度报告](../quality/engineering-health.md)与可恢复版本。未通过须标明阻塞和复测条件。EH-040 通过前不得激活 NP-1906。
+
+| 编号 | 批次 | 任务 | 优先级 | 验收依据 | 状态 |
+|---|---|---|---|---|---|
+| EH-001 | 01 | 变更清点 | P0 | 核对工作树、忽略范围和原索引 | Done |
+| EH-002 | 01 | 恢复验证 | P0 | 校验两份快照及路径、哈希、文件模式 | Done |
+| EH-003 | 01 | 本地版本收口 | P0 | 按应用测试与工程资料分组，确认树对象一致 | Done |
+| EH-004 | 01 | 独立检出 | P0 | 正式提交克隆构建、单元测试、资源比对 | Done |
+| EH-005 | 02 | 源码地图 | P0 | 统计模块、文件与规模异常 | Done |
+| EH-006 | 02 | 依赖方向 | P0 | 查找反向依赖与跨层环，区分符号和真实调用 | Done |
+| EH-007 | 02 | 核心对象 | P0 | 合并扩展统计类型规模、状态与调用边界 | Done |
+| EH-008 | 02 | 架构整改 | P0 | 落实可验证的解耦并登记剩余风险 | Done |
+| EH-009 | 03 | Swift 规范 | P0 | 统一命名、访问控制、注释和错误处理 | Done |
+| EH-010 | 03 | 复杂度 | P0 | 识别长函数、嵌套、分支及参数异常 | Done |
+| EH-011 | 03 | 重复实现 | P0 | 定位重复片段，核实公共逻辑与必要镜像 | Done |
+| EH-012 | 03 | 遗留实现 | P0 | 复核兼容、隐藏入口和动态调用，禁止猜测删除 | Done |
+| EH-013 | 04 | 警告基线 | P0 | 按配置和文件去重编译与运行警告 | Done |
+| EH-014 | 04 | 并发隔离 | P0 | 修正执行器、闭包和缓存隔离，复编验证 | Done |
+| EH-015 | 04 | 弃用接口 | P0 | 消除工具栏和测试 API 警告，验证布局 | Done |
+| EH-016 | 04 | 运行时诊断 | P0 | 定位状态更新、优先级问题，复测并区分外部日志 | Done |
+| EH-017 | 05 | 文件操作 | P0 | 审查导入、重命名、移动及引用一致性 | Done |
+| EH-018 | 05 | 恢复边界 | P0 | 检查备份、恢复、删除、迁移和补偿测试 | Done |
+| EH-019 | 05 | 状态所有权 | P0 | 核对窗口、选择、过期请求和切换路径 | Done |
+| EH-020 | 05 | 资源释放 | P0 | 检查播放器、Task、观察者、定时器及权限 | Done |
+| EH-021 | 06 | 核心整改顺序 | P1 | 按正确性和测试保护选择重构对象 | Done |
+| EH-022 | 06 | 复杂逻辑提取 | P1 | 抽取可测试的纯逻辑并保留原语义 | Done |
+| EH-023 | 06 | 职责收敛 | P1 | 简化高风险状态或生命周期边界 | Done |
+| EH-024 | 06 | 重构复验 | P1 | 定向回归及改动前后差异分析 | Done |
+| EH-025 | 07 | 文档规范 | P0 | 定义元数据、文档类型与生命周期 | Done |
+| EH-026 | 07 | 通用模板 | P0 | 交付设计、架构、审计、评审、计划、测试、验收、决策模板 | Done |
+| EH-027 | 07 | 命名与入口 | P0 | 稳定路径、历史保留和权威来源约定 | Done |
+| EH-028 | 07 | 机器校验 | P0 | 检查字段、编号唯一性、引用及状态 | Done |
+| EH-029 | 08 | 主计划迁移 | P0 | 稳定主入口，同步脚本和引用 | Done |
+| EH-030 | 08 | 设计规范统一 | P0 | 区分现行设计、候选参数和实施范围 | Done |
+| EH-031 | 08 | 审查与测试文档 | P0 | 统一现行报告结构，保留历史上下文 | Done |
+| EH-032 | 08 | 文档导航 | P0 | 统一索引、交接和检索路径并核查链接 | Done |
+| EH-033 | 09 | 测试有效性 | P1 | 区分行为、契约、快照及关键遗漏 | Done |
+| EH-034 | 09 | 回归补强 | P1 | 为本轮缺陷和边界补充断言 | Done |
+| EH-035 | 09 | 验证分级 | P1 | 交付 Quick、Standard、Full 及升级条件 | Done |
+| EH-036 | 09 | 持续集成 | P1 | 纳入健康检查并防止新增退化 | Done |
+| EH-037 | 10 | 健康度报告 | P0 | 记录实测指标、风险、未测项与版本 | Done |
+| EH-038 | 10 | 独立静态验收 | P0 | 格式、文档、工程工具及扩展检查 | Done |
+| EH-039 | 10 | 全量验证 | P0 | 完整单元、UI、性能、Release 和本地门禁 | Done |
+| EH-040 | 10 | 交付与接续 | P0 | 复核阻塞项、证据与版本，达标后恢复 NP-1906 | Done |
+
 ### Phase 18.5　工程结构与文件治理
 
-已完成[工程治理与迁移报告](../reviews/ENGINEERING-GOVERNANCE-2026-12-13.md) 对应的七批工作，恢复 NP-1906 第 1 批 01 主图库。工程编号 FS 与产品编号 NP 共享同一条执行队列。阶段暂停的产品任务标为 Pending，保留已有成果。
+已完成[工程治理与迁移报告](../reviews/ENGINEERING-GOVERNANCE-2026-12-13.md) 对应的七批工作，原接续位置为 NP-1906 第 1 批 01 主图库。工程编号 FS、EH 与产品编号 NP 共享同一条执行队列。阶段暂停的产品任务标为 Pending，保留已有成果。
 
 | 编号 | 任务 | 优先级 | 验收依据 | 状态 |
 |---|---|---|---|---|
@@ -230,7 +288,7 @@ NP 任务状态仍使用：`Pending`、`In Progress`、`Blocked`、`Done`；上�
 
 目标：不增加照片能力或数据模型，先恢复测试与本地化可信基线，再统一桌面交互、工具栏、页面布局、Viewer/最近删除上下文、Settings 和大图库性能。
 
-详细范围、依赖、验收矩阵和证据合同见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。下表保留 Phase 14 关闭时的任务记录。
+详细范围、依赖、验收矩阵和证据合同见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](../audit/DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。下表保留 Phase 14 关闭时的任务记录。
 
 | ID | 任务 | 核心交付物 | 状态 |
 |---|---|---|---|
@@ -269,10 +327,10 @@ P0 关闭条件：
 
 - NP-1201 已建立“待整理”上下文工作栏、会话进度和开始/继续入口。
 - 从待整理 Viewer 可直接加入相簿；当前照片离开待整理集合后自动进入下一张，末张完成后返回图库。
-- NP-1201 实机确认加入相簿后待整理计数由 752 降至 751、Viewer 自动进入下一张；随后通过撤销恢复验收前数据。视觉和 AX 证据保存在 `evidence/PHASE12-P0-2026-07-31/`，任务关闭。
+- NP-1201 实机确认加入相簿后待整理计数由 752 降至 751、Viewer 自动进入下一张；随后通过撤销恢复验收前数据。视觉和 AX 证据保存在 `../audit/evidence/PHASE12-P0-2026-07-31/`，任务关闭。
 - NP-1202 已接入现有 `ImportReport` 的底部结果栏与明细弹窗，并修正“跳过全部重复照片”没有结果报告的问题。实机使用一张已存在照片完成重复项验收：选择“全部跳过（保留现有）”后显示“导入 0 · 跳过 1 · 失败 0”，明细正确标记“已跳过”；图库数量保持 752，任务关闭。
 - NP-1203 已建立当前筛选条，相簿、标签、形状和最低评分可见并可逐项移除。实机启用“横向”后，内容区持续显示“当前筛选 / 横向”条件条，工具栏同步显示 1 项筛选；执行“全部清除”后条件条消失、完整图库恢复，任务关闭。
-- NP-1202 与 NP-1203 的视觉和 AX 证据保存在 `evidence/PHASE12-P0-2026-07-31/03-np1202-import-inbox.jpeg`、`04-np1202-import-details.jpeg` 与 `05-np1203-active-filters.jpeg`。
+- NP-1202 与 NP-1203 的视觉和 AX 证据保存在 `../audit/evidence/PHASE12-P0-2026-07-31/03-np1202-import-inbox.jpeg`、`04-np1202-import-details.jpeg` 与 `05-np1203-active-filters.jpeg`。
 - Debug 构建和 23 项定向测试通过；NP-1201–NP-1203 全部完成，Phase 12 P0 正式关闭。
 - 2026-08-12：按产品优先级暂停 NP-1204，完成 NP-1202.1 导入流程收紧。实现内容区进度与取消、取消/放弃重复项的结果记录，以及成功导入后的“继续整理”入口；25 项定向单元测试、静态检查与发布门禁通过。真实 macOS UI 回归已确认：导入完成后点击“继续整理”会进入待整理工作区、移除结果横幅，并保留界面快照附件 `import-result-continue-organizing`。
 - 2026-08-12：完成 NP-1206 批量信息面板。多选“显示信息”不再强制进入单张大图，而是打开独立原生检查器；面板清晰显示共有或混合的标签、相簿、评分、尺寸和拍摄时间。评分、拍摄时间、标签与相簿编辑沿用可撤销事务；30 项定向单元测试与真实 macOS UI 回归通过，并保留 `batch-info-inspector-multi-selection` 面板快照。
@@ -383,7 +441,7 @@ Phase 9 关闭条件：
 
 已关闭阶段不会因新的视觉标准被追溯重开；新发现进入 Phase 9、Phase 10 或独立子任务。
 
-## 3. 最近完成：NP-905 重复照片比较与安全清理
+## 3. 历史验收 · NP-905 重复照片比较与安全清理
 
 ### 3.1 最终结果
 
@@ -395,8 +453,8 @@ Phase 9 关闭条件：
 
 最终证据：
 
-- [`NP-905-DUPLICATE-REVIEW-2026-07-30.md`](NP-905-DUPLICATE-REVIEW-2026-07-30.md)
-- [`evidence/NP-905-DUPLICATE-REVIEW-2026-07-30/01-duplicate-review.png`](evidence/NP-905-DUPLICATE-REVIEW-2026-07-30/01-duplicate-review.png)
+- [`NP-905-DUPLICATE-REVIEW-2026-07-30.md`](../audit/NP-905-DUPLICATE-REVIEW-2026-07-30.md)
+- [`../audit/evidence/NP-905-DUPLICATE-REVIEW-2026-07-30/01-duplicate-review.png`](../audit/evidence/NP-905-DUPLICATE-REVIEW-2026-07-30/01-duplicate-review.png)
 
 ## 4. 最近完成：NP-1005 Phase 10 最终 Gate
 
@@ -410,8 +468,8 @@ Phase 9 关闭条件：
 
 最终证据：
 
-- [`NP-1005-FINAL-GATE-2026-07-29.md`](NP-1005-FINAL-GATE-2026-07-29.md)
-- [`evidence/NP-1005-FINAL-GATE-2026-07-29/`](evidence/NP-1005-FINAL-GATE-2026-07-29/)
+- [`NP-1005-FINAL-GATE-2026-07-29.md`](../audit/NP-1005-FINAL-GATE-2026-07-29.md)
+- [`../audit/evidence/NP-1005-FINAL-GATE-2026-07-29/`](../audit/evidence/NP-1005-FINAL-GATE-2026-07-29/)
 
 ## 5. 最近完成：NP-1001 工具栏与最近删除
 
@@ -435,7 +493,7 @@ Phase 9 关闭条件：
 
 最终证据：
 
-- [`NP-1001-TOOLBAR-RECENTLY-DELETED-2026-07-29/01-recently-deleted-empty.png`](evidence/NP-1001-TOOLBAR-RECENTLY-DELETED-2026-07-29/01-recently-deleted-empty.png)
+- [`NP-1001-TOOLBAR-RECENTLY-DELETED-2026-07-29/01-recently-deleted-empty.png`](../audit/evidence/NP-1001-TOOLBAR-RECENTLY-DELETED-2026-07-29/01-recently-deleted-empty.png)
 
 ## 6. 最近完成：NP-1002 Settings
 
@@ -459,9 +517,9 @@ Phase 9 关闭条件：
 
 最终证据：
 
-- [`SETTINGS-SHARED-LAYOUT-2026-07-29/01-general.jpg`](evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/01-general.jpg)
-- [`SETTINGS-SHARED-LAYOUT-2026-07-29/02-library.jpg`](evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/02-library.jpg)
-- [`SETTINGS-SHARED-LAYOUT-2026-07-29/03-viewing.jpg`](evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/03-viewing.jpg)
+- [`SETTINGS-SHARED-LAYOUT-2026-07-29/01-general.jpg`](../audit/evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/01-general.jpg)
+- [`SETTINGS-SHARED-LAYOUT-2026-07-29/02-library.jpg`](../audit/evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/02-library.jpg)
+- [`SETTINGS-SHARED-LAYOUT-2026-07-29/03-viewing.jpg`](../audit/evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/03-viewing.jpg)
 
 后续候选但不属于 NP-1002：缓存占用与清理、原图存储策略、最近备份时间、启动行为、导入后动作和删除确认。只有存在真实可配置快捷键时才新增“快捷键”页；About、更新和诊断不新增为设置标签。
 
@@ -526,28 +584,28 @@ Phase 9 关闭条件：
 
 2026-11-17：NP-1408 辅助功能与三语言验收由用户决定取消，不做该功能。NP-1409 的自动化 Gate 已于 2026-09-18 全部闭环（静态审计、扫描器自测、单元/集成矩阵、完整 UI 矩阵、Release 构建、发布门禁与差异格式检查均通过），Phase 14 随之关闭；VoiceOver 真人听读不再作为发布前置条件。当日另完成两轮 8/8 全绿验收（证据见 `docs/evidence/acceptance-20261117.md` 与 `acceptance-20261117-zoom.md`），并把 ⌘± 缩放契约改为自然列数（`f9474741`）。当前唯一产品任务为 NP-805，等待 Developer ID 与 Apple 公证凭据。
 
-2026-09-18：NP-1407 已完成大图库性能与运行稳定性收口。搜索、快照、滚动、缩放与内存预算已在隔离图库中复核，避免了卡片派生路径随卡片数增加而重复扫描全库；证据见 [`evidence/PHASE14/NP-1407/PERFORMANCE-BASELINE-2026-09-16.md`](evidence/PHASE14/NP-1407/PERFORMANCE-BASELINE-2026-09-16.md)。Phase 14 当前任务为 NP-1408。
+2026-09-18：NP-1407 已完成大图库性能与运行稳定性收口。搜索、快照、滚动、缩放与内存预算已在隔离图库中复核，避免了卡片派生路径随卡片数增加而重复扫描全库；证据见 [`../audit/evidence/PHASE14/NP-1407/PERFORMANCE-BASELINE-2026-09-16.md`](../audit/evidence/PHASE14/NP-1407/PERFORMANCE-BASELINE-2026-09-16.md)。Phase 14 当前任务为 NP-1408。
 
-2026-09-13：NP-1406 已完成 Settings 紧凑布局合同。三页共享 740×480pt 内容区、同一表单轴线和控件对齐；短页去除明显底部空洞，查看页改为仅内容区原生滚动并可见滚动提示，窗口重复切换仍保持尺寸稳定。恢复默认继续仅处理偏好设置，图库维护与诊断仍独立分组。定向策略与真实 macOS UI 回归、Debug 构建和静态门禁均通过。证据见 [`evidence/PHASE14/NP-1406/SETTINGS-COMPACT-LAYOUT-2026-09-13.md`](evidence/PHASE14/NP-1406/SETTINGS-COMPACT-LAYOUT-2026-09-13.md)。Phase 14 下一任务为 NP-1407。
+2026-09-13：NP-1406 已完成 Settings 紧凑布局合同。三页共享 740×480pt 内容区、同一表单轴线和控件对齐；短页去除明显底部空洞，查看页改为仅内容区原生滚动并可见滚动提示，窗口重复切换仍保持尺寸稳定。恢复默认继续仅处理偏好设置，图库维护与诊断仍独立分组。定向策略与真实 macOS UI 回归、Debug 构建和静态门禁均通过。证据见 [`../audit/evidence/PHASE14/NP-1406/SETTINGS-COMPACT-LAYOUT-2026-09-13.md`](../audit/evidence/PHASE14/NP-1406/SETTINGS-COMPACT-LAYOUT-2026-09-13.md)。Phase 14 下一任务为 NP-1407。
 
-2026-09-13：NP-1405 已完成 Viewer、Inspector 与最近删除收口。窄窗口以图片为优先，按侧边栏、检查器的顺序释放空间，返回图库保持原侧边栏偏好；最近删除 Viewer 仅显示返回、恢复和永久删除，永久删除在执行前明确确认且不可伪装为可撤销。11 项定向单元与真实 macOS UI 回归、Debug 构建和静态门禁均通过。证据见 [`evidence/PHASE14/NP-1405/VIEWER-INSPECTOR-RECYCLE-BIN-2026-09-13.md`](evidence/PHASE14/NP-1405/VIEWER-INSPECTOR-RECYCLE-BIN-2026-09-13.md)。Phase 14 下一任务为 NP-1406。
+2026-09-13：NP-1405 已完成 Viewer、Inspector 与最近删除收口。窄窗口以图片为优先，按侧边栏、检查器的顺序释放空间，返回图库保持原侧边栏偏好；最近删除 Viewer 仅显示返回、恢复和永久删除，永久删除在执行前明确确认且不可伪装为可撤销。11 项定向单元与真实 macOS UI 回归、Debug 构建和静态门禁均通过。证据见 [`../audit/evidence/PHASE14/NP-1405/VIEWER-INSPECTOR-RECYCLE-BIN-2026-09-13.md`](../audit/evidence/PHASE14/NP-1405/VIEWER-INSPECTOR-RECYCLE-BIN-2026-09-13.md)。Phase 14 下一任务为 NP-1406。
 
-2026-09-13：NP-1404 已完成浏览与整理页面布局统一。相簿与标签总览共用页面节奏、搜索控件、卡片栅格和原生空状态；窗口标题不再与页面大标题重复；窄窗口下的头部会自动堆叠，侧栏总览入口具备稳定 AX 标识。总览界面回归、Debug 构建和静态门禁均通过。证据见 [`evidence/PHASE14/NP-1404/BROWSING-LAYOUT-2026-09-13.md`](evidence/PHASE14/NP-1404/BROWSING-LAYOUT-2026-09-13.md)。Phase 14 下一任务为 NP-1405。
+2026-09-13：NP-1404 已完成浏览与整理页面布局统一。相簿与标签总览共用页面节奏、搜索控件、卡片栅格和原生空状态；窗口标题不再与页面大标题重复；窄窗口下的头部会自动堆叠，侧栏总览入口具备稳定 AX 标识。总览界面回归、Debug 构建和静态门禁均通过。证据见 [`../audit/evidence/PHASE14/NP-1404/BROWSING-LAYOUT-2026-09-13.md`](../audit/evidence/PHASE14/NP-1404/BROWSING-LAYOUT-2026-09-13.md)。Phase 14 下一任务为 NP-1405。
 
-2026-09-13：NP-1403 已完成工具栏与上下文动作收口。选中数量移至原生窗口标题副标题；工具栏仅保留浏览、搜索与显示动作；批量操作统一由右键菜单和应用菜单提供。标题数量、批量信息抽屉、Escape 清空选择、最小宽度搜索与原生 overflow 的三项界面检查均通过；静态门禁与 Debug 构建通过。证据见 [`evidence/PHASE14/NP-1403/TOOLBAR-CONTEXT-ACTIONS-2026-09-13.md`](evidence/PHASE14/NP-1403/TOOLBAR-CONTEXT-ACTIONS-2026-09-13.md)。Phase 14 下一任务为 NP-1404。
+2026-09-13：NP-1403 已完成工具栏与上下文动作收口。选中数量移至原生窗口标题副标题；工具栏仅保留浏览、搜索与显示动作；批量操作统一由右键菜单和应用菜单提供。标题数量、批量信息抽屉、Escape 清空选择、最小宽度搜索与原生 overflow 的三项界面检查均通过；静态门禁与 Debug 构建通过。证据见 [`../audit/evidence/PHASE14/NP-1403/TOOLBAR-CONTEXT-ACTIONS-2026-09-13.md`](../audit/evidence/PHASE14/NP-1403/TOOLBAR-CONTEXT-ACTIONS-2026-09-13.md)。Phase 14 下一任务为 NP-1404。
 
-2026-09-13：NP-1402 已完成交互合同统一。修复窗口级方向键导航未刷新网格键盘焦点的缺口；交互规则单元测试为 71 通过、0 失败，网格真实界面场景为 1 通过、0 失败，菜单、批量取消和 Viewer 退出界面场景为 4 通过、0 失败。证据见 [`evidence/PHASE14/NP-1402/INTERACTION-CONTRACT-2026-09-13.md`](evidence/PHASE14/NP-1402/INTERACTION-CONTRACT-2026-09-13.md)。Phase 14 的唯一当前任务为 NP-1403；详细判断与验收见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。NP-805 继续受发布凭据阻塞；NP-1204–NP-1205、NP-1207–NP-1209 继续暂缓。
+2026-09-13：NP-1402 已完成交互合同统一。修复窗口级方向键导航未刷新网格键盘焦点的缺口；交互规则单元测试为 71 通过、0 失败，网格真实界面场景为 1 通过、0 失败，菜单、批量取消和 Viewer 退出界面场景为 4 通过、0 失败。证据见 [`../audit/evidence/PHASE14/NP-1402/INTERACTION-CONTRACT-2026-09-13.md`](../audit/evidence/PHASE14/NP-1402/INTERACTION-CONTRACT-2026-09-13.md)。Phase 14 的唯一当前任务为 NP-1403；详细判断与验收见 [`DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md`](../audit/DESKTOP-UX-QUALITY-UPGRADE-PLAN-2026-09-12.md)。NP-805 继续受发布凭据阻塞；NP-1204–NP-1205、NP-1207–NP-1209 继续暂缓。
 
-2026-09-12：NP-1401 已完成本地化、搜索、Settings、Inspector 与时间线选择态的基线恢复。静态门禁通过；完整单元测试为 1,049 通过、1 跳过、0 失败；Debug 构建通过。证据见 [`evidence/PHASE14/NP-1401/BASELINE-RECOVERY-2026-09-12.md`](evidence/PHASE14/NP-1401/BASELINE-RECOVERY-2026-09-12.md)。
+2026-09-12：NP-1401 已完成本地化、搜索、Settings、Inspector 与时间线选择态的基线恢复。静态门禁通过；完整单元测试为 1,049 通过、1 跳过、0 失败；Debug 构建通过。证据见 [`../audit/evidence/PHASE14/NP-1401/BASELINE-RECOVERY-2026-09-12.md`](../audit/evidence/PHASE14/NP-1401/BASELINE-RECOVERY-2026-09-12.md)。
 
 2026-09-02：完成“网页收集”第一阶段。Safari 扩展增加“保存图片到 ImageGallery”右键入口，只会提交用户明确选择的 HTTPS 图片请求；主 App 在临时目录下载后，复用既有的内容校验、去重、恢复日志和托管导入路径。此阶段不引入账户、云同步、浏览历史或新的 SwiftData 字段；网页来源的长期呈现将另行评估。
 
 审计来源：
 
-- [`PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md`](PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md)
-- [`evidence/PRODUCT-DESIGN-MACOS-NATIVE-2026-07-24/`](evidence/PRODUCT-DESIGN-MACOS-NATIVE-2026-07-24/)
-- [`NP-1005-FINAL-GATE-2026-07-29.md`](NP-1005-FINAL-GATE-2026-07-29.md)
-- [`evidence/NP-1005-FINAL-GATE-2026-07-29/`](evidence/NP-1005-FINAL-GATE-2026-07-29/)
+- [`PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md`](../audit/PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md)
+- [`../audit/evidence/PRODUCT-DESIGN-MACOS-NATIVE-2026-07-24/`](../audit/evidence/PRODUCT-DESIGN-MACOS-NATIVE-2026-07-24/)
+- [`NP-1005-FINAL-GATE-2026-07-29.md`](../audit/NP-1005-FINAL-GATE-2026-07-29.md)
+- [`../audit/evidence/NP-1005-FINAL-GATE-2026-07-29/`](../audit/evidence/NP-1005-FINAL-GATE-2026-07-29/)
 
 ## 10. 历史摘要与证据索引
 
@@ -589,24 +647,24 @@ Phase 9 关闭条件：
 
 ### 10.3 长期证据
 
-- [`PHASE7-PERFORMANCE-BASELINE-2026-07-17.md`](PHASE7-PERFORMANCE-BASELINE-2026-07-17.md)
-- [`NP-804-FINAL-PHOTOS-AUDIT-2026-07-19.md`](NP-804-FINAL-PHOTOS-AUDIT-2026-07-19.md)
-- [`NP-805-RELEASE-CANDIDATE-2026-07-19.md`](NP-805-RELEASE-CANDIDATE-2026-07-19.md)
-- [`NP-902.2-50K-PERFORMANCE-2026-07-29.md`](NP-902.2-50K-PERFORMANCE-2026-07-29.md)
-- [`evidence/NP-902.2-50K-PERFORMANCE-2026-07-29/`](evidence/NP-902.2-50K-PERFORMANCE-2026-07-29/)
-- [`NP-903-MULTI-ALBUM-2026-07-29.md`](NP-903-MULTI-ALBUM-2026-07-29.md)
-- [`NP-904-LIBRARY-HEALTH-2026-07-30.md`](NP-904-LIBRARY-HEALTH-2026-07-30.md)
-- [`evidence/NP-904-LIBRARY-HEALTH-2026-07-30/`](evidence/NP-904-LIBRARY-HEALTH-2026-07-30/)
-- [`NP-905-DUPLICATE-REVIEW-2026-07-30.md`](NP-905-DUPLICATE-REVIEW-2026-07-30.md)
-- [`evidence/NP-905-DUPLICATE-REVIEW-2026-07-30/`](evidence/NP-905-DUPLICATE-REVIEW-2026-07-30/)
-- [`PRODUCT-COMPLETENESS-AUDIT-2026-07-19.md`](PRODUCT-COMPLETENESS-AUDIT-2026-07-19.md)
-- [`PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md`](PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md)
-- [`evidence/NP-804/`](evidence/NP-804/)
-- [`evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/`](evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/)
-- [`evidence/NP-1003-VIEWER-FOCUS-2026-07-29/`](evidence/NP-1003-VIEWER-FOCUS-2026-07-29/)
-- [`evidence/NP-1004-SELECTION-ACCESSIBILITY-2026-07-29/`](evidence/NP-1004-SELECTION-ACCESSIBILITY-2026-07-29/)
-- [`evidence/NP-1001-TOOLBAR-RECENTLY-DELETED-2026-07-29/`](evidence/NP-1001-TOOLBAR-RECENTLY-DELETED-2026-07-29/)
-- [`NP-1005-FINAL-GATE-2026-07-29.md`](NP-1005-FINAL-GATE-2026-07-29.md)
-- [`evidence/NP-1005-FINAL-GATE-2026-07-29/`](evidence/NP-1005-FINAL-GATE-2026-07-29/)
+- [`PHASE7-PERFORMANCE-BASELINE-2026-07-17.md`](../audit/PHASE7-PERFORMANCE-BASELINE-2026-07-17.md)
+- [`NP-804-FINAL-PHOTOS-AUDIT-2026-07-19.md`](../audit/NP-804-FINAL-PHOTOS-AUDIT-2026-07-19.md)
+- [`NP-805-RELEASE-CANDIDATE-2026-07-19.md`](../audit/NP-805-RELEASE-CANDIDATE-2026-07-19.md)
+- [`NP-902.2-50K-PERFORMANCE-2026-07-29.md`](../audit/NP-902.2-50K-PERFORMANCE-2026-07-29.md)
+- [`../audit/evidence/NP-902.2-50K-PERFORMANCE-2026-07-29/`](../audit/evidence/NP-902.2-50K-PERFORMANCE-2026-07-29/)
+- [`NP-903-MULTI-ALBUM-2026-07-29.md`](../audit/NP-903-MULTI-ALBUM-2026-07-29.md)
+- [`NP-904-LIBRARY-HEALTH-2026-07-30.md`](../audit/NP-904-LIBRARY-HEALTH-2026-07-30.md)
+- [`../audit/evidence/NP-904-LIBRARY-HEALTH-2026-07-30/`](../audit/evidence/NP-904-LIBRARY-HEALTH-2026-07-30/)
+- [`NP-905-DUPLICATE-REVIEW-2026-07-30.md`](../audit/NP-905-DUPLICATE-REVIEW-2026-07-30.md)
+- [`../audit/evidence/NP-905-DUPLICATE-REVIEW-2026-07-30/`](../audit/evidence/NP-905-DUPLICATE-REVIEW-2026-07-30/)
+- [`PRODUCT-COMPLETENESS-AUDIT-2026-07-19.md`](../audit/PRODUCT-COMPLETENESS-AUDIT-2026-07-19.md)
+- [`PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md`](../audit/PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md)
+- [`../audit/evidence/NP-804/`](../audit/evidence/NP-804/)
+- [`../audit/evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/`](../audit/evidence/SETTINGS-SHARED-LAYOUT-2026-07-29/)
+- [`../audit/evidence/NP-1003-VIEWER-FOCUS-2026-07-29/`](../audit/evidence/NP-1003-VIEWER-FOCUS-2026-07-29/)
+- [`../audit/evidence/NP-1004-SELECTION-ACCESSIBILITY-2026-07-29/`](../audit/evidence/NP-1004-SELECTION-ACCESSIBILITY-2026-07-29/)
+- [`../audit/evidence/NP-1001-TOOLBAR-RECENTLY-DELETED-2026-07-29/`](../audit/evidence/NP-1001-TOOLBAR-RECENTLY-DELETED-2026-07-29/)
+- [`NP-1005-FINAL-GATE-2026-07-29.md`](../audit/NP-1005-FINAL-GATE-2026-07-29.md)
+- [`../audit/evidence/NP-1005-FINAL-GATE-2026-07-29/`](../audit/evidence/NP-1005-FINAL-GATE-2026-07-29/)
 
 详细逐日实现过程仍可通过版本历史和以上审计/证据文件追溯；它们不再复制到主计划中，以避免历史“下一步”与当前执行入口互相冲突。

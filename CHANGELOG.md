@@ -54,7 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 开发期说明 (2026-07-10 → 2026-11-30，未逐条记录)
 
-**为什么这里没有逐条条目**：V6.461（2026-07-09）之后，工程侧改动未再逐条登记本文件。这段时期的权威记录是 `HANDOFF.md`、`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`、`docs/reviews/`、`docs/evidence/` 以及 git 历史本身。补记时只列可核对的主题范围，不虚构提交级细节。
+**为什么这里没有逐条条目**：V6.461（2026-07-09）之后，工程侧改动未再逐条登记本文件。这段时期的权威记录是 `HANDOFF.md`、`docs/plans/master-plan.md`、`docs/reviews/`、`docs/evidence/` 以及 git 历史本身。补记时只列可核对的主题范围，不虚构提交级细节。
 
 - **UI 原生感与照片体验打磨**（Phase 0–14）：导航/工具栏/网格/查看器/设置页对齐 macOS 原生约定，缩略图缓存、性能预算、共享元素转场、键盘与辅助功能。
 - **浏览器扩展网页图片收集**：Safari / Chromium 双侧 popup、scanner、共享 native host 与 URL 策略；契约测试与基线证据见 `docs/evidence/browser-extension-baseline-2026-11-24/`。

@@ -52,7 +52,7 @@ xcodebuild test -project ImageGallery.xcodeproj -scheme ImageGallery -destinatio
 
 ## 十批改造的证据归档
 
-以上记录为[十批执行指令](../../design/PHASE19-POLISH-2026-12-13.md)启动基线。已有三组试验和窄窗截图不计入[六组明暗目标样稿](../../design/DESIGN-SYSTEM-2-2026-12-13.md)。从第 1 批 01 主图库起按场景追加记录。状态以[主计划](../../audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)为准。
+以上记录为[十批执行指令](../../design/PHASE19-POLISH-2026-12-13.md)启动基线。已有三组试验和窄窗截图不计入[六组明暗目标样稿](../../design/design-system.md)。从第 1 批 01 主图库起按场景追加记录。状态以[主计划](../../plans/master-plan.md)为准。
 
 每条记录包含以下内容。
 

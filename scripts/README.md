@@ -2,6 +2,8 @@
 
 从包含 ImageGallery.xcodeproj 的 Git 根运行。保留 CI 与开发环境已有的入口，按职责查找工具。
 
+使用 `scripts/verify.sh quick`、`standard` 或 `full` 运行[分级验证](../docs/standards/quality-gates.md)。`python3 scripts/engineering-health.py` 输出 Swift 统计与待审候选。加 `--check` 仅检查已治理的依赖方向。文档头和主计划分别由 check_documents.py 和 document-status-audit.py 检查。
+
 |职责|入口与约束|
 |---|---|
 |本机启动|本地可选的 script/build_and_run.sh 由 .codex 环境引用，两者均被忽略。独立检出可直接用 Xcode 打开工程，选择 ImageGallery scheme|

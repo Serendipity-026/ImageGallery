@@ -1,3 +1,14 @@
+---
+id: DESIGN-PHASE18
+title: Phase 18 · ImageGallery 全局设计语言
+type: design
+status: active
+version: 1.0
+created: 2026-12-13
+updated: 2026-12-13
+scope: 现行视觉规范
+---
+
 # Phase 18 · ImageGallery 全局设计语言
 
 2026-12-13 定稿。以当前产品内表现稳定的组件为样本。遇到旧版 Photos 对标条目与现有语言冲突时，本专项以本页为准。判断标准是切换任务时能否沿用相同的视觉线索。保留已有窗口行为、键盘路径和内容密度。

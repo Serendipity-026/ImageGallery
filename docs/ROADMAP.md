@@ -6,7 +6,7 @@
 
 当前可执行的路线、任务状态、验收标准和后续顺序只在：
 
-[`docs/audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md`](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)
+[`docs/plans/master-plan.md`](plans/master-plan.md)
 
 开始工作时只读取该文件：
 
@@ -17,9 +17,9 @@
 
 ## 当前阶段
 
-[工程治理](reviews/ENGINEERING-GOVERNANCE-2026-12-13.md)已完成七批验收，接续 Phase 19。以[主计划](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)判断当前执行项。
+[工程治理](reviews/ENGINEERING-GOVERNANCE-2026-12-13.md)已完成七批验收。[Phase 18.6 工程健康度与长期可维护性](quality/engineering-health.md)十批 40 项已验收，恢复 Phase 19。以[主计划](plans/master-plan.md)判断当前执行项。
 
-Phase 0–14 均已关闭（Phase 14 的 NP-1408 由用户取消）。NP-805 正式签名 / 公证 / 发布仍阻塞于 Developer ID 与公证凭据。查看器已实现基础音视频播放，[Phase 15](reviews/PHASE15-2026-12-12.md)定向验收完成，[Phase 16](reviews/PHASE16-2026-12-12.md)已恢复测试基线，[Phase 17](reviews/PHASE17-2026-12-13.md)完成播放与混合导航回归，[Phase 18](reviews/PHASE18-2026-12-13.md)完成全局设计语言统一，[Phase 19](design/PHASE19-POLISH-2026-12-13.md)按 12 项任务、十批交付推进视觉与交互精修，从[六组明暗样稿与组件展示页](design/DESIGN-SYSTEM-2-2026-12-13.md)开始深化。文档共享转场的画面替换暂缓。产品工作和历史 NP 任务状态见[主计划第 1 节](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)。
+Phase 0–14 均已关闭（Phase 14 的 NP-1408 由用户取消）。NP-805 正式签名 / 公证 / 发布仍阻塞于 Developer ID 与公证凭据。查看器已实现基础音视频播放，[Phase 15](reviews/PHASE15-2026-12-12.md)定向验收完成，[Phase 16](reviews/PHASE16-2026-12-12.md)已恢复测试基线，[Phase 17](reviews/PHASE17-2026-12-13.md)完成播放与混合导航回归，[Phase 18](reviews/PHASE18-2026-12-13.md)完成全局设计语言统一，[Phase 19](design/PHASE19-POLISH-2026-12-13.md)按 12 项任务、十批交付推进视觉与交互精修，从[六组明暗样稿与组件展示页](design/design-system.md)开始深化。文档共享转场的画面替换暂缓。产品工作和历史 NP 任务状态见[主计划第 1 节](plans/master-plan.md)。
 
 ## 2026-12 已完成的界面打磨
 
@@ -32,7 +32,7 @@ Phase 0–14 均已关闭（Phase 14 的 NP-1408 由用户取消）。NP-805 正
 
 ## Phase 15–22 产品成熟度提升
 
-[专项设计方案](design/PRODUCT-MATURITY-PLAN-2026-12-12.md)将后续工作分为三轮。第一轮处理数据可靠性与测试基线，第二轮完善查看器、视觉、交互和核心流程，第三轮验证性能、架构与交付。任务状态见[主计划 §2](audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)。
+[专项设计方案](design/PRODUCT-MATURITY-PLAN-2026-12-12.md)将后续工作分为三轮。第一轮处理数据可靠性与测试基线，第二轮完善查看器、视觉、交互和核心流程，第三轮验证性能、架构与交付。任务状态见[主计划 §2](plans/master-plan.md)。
 
 ## 既有计划与专项的关系
 

@@ -6,7 +6,7 @@
 
 | 文档 | 用途 |
 |---|---|
-| [PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md](PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) | 唯一主计划：Phase 状态、当前任务、暂停与取消项 |
+| [master-plan.md](../plans/master-plan.md) | 唯一主计划：Phase 状态、当前任务、暂停与取消项 |
 | [MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md](MULTIMEDIA-REFACTOR-CLOSURE-CHECKLIST-2026-11-30.md) | 在途改造的收口清单：提交边界、门禁红灯、schema 简化待办 |
 | [../v1.0-release-checklist.md](../v1.0-release-checklist.md) | v1.0 发布前检查项与凭据要求 |
 

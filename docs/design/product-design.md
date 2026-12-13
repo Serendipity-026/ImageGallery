@@ -1,9 +1,20 @@
+---
+id: DESIGN-PRODUCT
+title: ImageGallery 项目设计总册
+type: design
+status: active
+version: 1.0
+created: 2026-08-01
+updated: 2026-12-13
+scope: 项目整体
+---
+
 # ImageGallery 项目设计总册
 
 > 更新日期：2026-12-13<br>
 > 状态：Active<br>
 > 用途：产品、设计、工程与验收的共同说明书<br>
-> 任务事实源：[产品优化执行计划](../audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)
+> 任务事实源：[产品优化执行计划](../plans/master-plan.md)
 
 ## 1. 本文档解决什么问题
 
@@ -149,9 +160,9 @@ Markdown 文档在缩略图与查看器间的画面替换仍可见，按用户�
 | Phase 14 | Done | NP-1409 自动化 Gate 已完成；NP-1408 按用户决定取消，不等于完成三语言及辅助功能验收 |
 | 正式发布 | Blocked | 需要 Developer ID 与 Apple 公证凭据；本地发布链路已验证 |
 
-**全局设计执行原则**　作品优先，导航和属性服务当前任务。沿用暖灰、暖棕、深墨、常驻评分与色标，保留用户偏好和键盘路径。[设计系统 2.0](DESIGN-SYSTEM-2-2026-12-13.md)定义六组明暗样稿、候选参数与开发组件展示页。[十批执行指令](PHASE19-POLISH-2026-12-13.md)规定顺序与交付条件。[定向证据](../evidence/phase19/README.md)区分样稿、实际窗口和未验证范围。
+**全局设计执行原则**　作品优先，导航和属性服务当前任务。沿用暖灰、暖棕、深墨、常驻评分与色标，保留用户偏好和键盘路径。[设计系统 2.0](design-system.md)定义六组明暗样稿、候选参数与开发组件展示页。[十批执行指令](PHASE19-POLISH-2026-12-13.md)规定顺序与交付条件。[定向证据](../evidence/phase19/README.md)区分样稿、实际窗口和未验证范围。
 
-Phase 13 和 Phase 14 的历史状态见[主计划](../audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md)。当前唯一产品任务是 **NP-1906 设计系统与工作区精修**。[治理验收](../reviews/ENGINEERING-GOVERNANCE-2026-12-13.md)已完成，按[Phase 19 专项](PHASE19-POLISH-2026-12-13.md)推进。[Phase 18 验收](../reviews/PHASE18-2026-12-13.md)记录已统一的界面规则与窗口对照。[Phase 17 验收](../reviews/PHASE17-2026-12-13.md)已覆盖音视频定位、键盘焦点、失败恢复与混合媒体导航。NP-805 正式签名与公证仍受凭据阻塞。界面统一与图库恢复的检查结果见[工作区审查](../reviews/2026-12-12-worktree-review.md)。
+Phase 13 和 Phase 14 的历史状态见[主计划](../plans/master-plan.md)。当前唯一产品任务是 **NP-1906 设计系统与工作区精修**。[工程健康专项](../quality/engineering-health.md)已验收，恢复 NP-1906。[治理验收](../reviews/ENGINEERING-GOVERNANCE-2026-12-13.md)已完成，按[Phase 19 专项](PHASE19-POLISH-2026-12-13.md)推进。[Phase 18 验收](../reviews/PHASE18-2026-12-13.md)记录已统一的界面规则与窗口对照。[Phase 17 验收](../reviews/PHASE17-2026-12-13.md)已覆盖音视频定位、键盘焦点、失败恢复与混合媒体导航。NP-805 正式签名与公证仍受凭据阻塞。界面统一与图库恢复的检查结果见[工作区审查](../reviews/2026-12-12-worktree-review.md)。
 
 [Phase 15](../reviews/PHASE15-2026-12-12.md)确立三条交互规则。恢复预检可随时取消，确认生效前不产生可执行请求。图库目录提交后才应用备份偏好。来自浏览器的网页和图片共用确认顺序，前一项结束且弹窗关闭后才展示下一项。
 
@@ -182,7 +193,7 @@ Phase 13 和 Phase 14 的历史状态见[主计划](../audit/PHOTOS-NATIVE-POLIS
 
 | 文档 | 角色 |
 | --- | --- |
-| [主计划](../audit/PHOTOS-NATIVE-POLISH-PLAN-2026-07-15.md) | 任务事实源、当前状态、优先级与 Gate |
+| [主计划](../plans/master-plan.md) | 任务事实源、当前状态、优先级与 Gate |
 | [macOS 原生设计审计](../audit/PRODUCT-DESIGN-MACOS-NATIVE-AUDIT-2026-07-24.md) | 原生体验判断、改造原则与视觉证据索引 |
 | [架构说明](../../ARCHITECTURE.md) | 当前生产架构与模块边界 |
 | [Schema 迁移策略](../architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md) | 持久化模型变更与迁移纪律 |

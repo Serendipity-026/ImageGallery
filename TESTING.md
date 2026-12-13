@@ -1,7 +1,22 @@
+---
+id: TEST-GUIDE
+title: ImageGallery 测试指南
+type: test
+status: active
+version: 1.0
+created: 2026-12-13
+updated: 2026-12-13
+scope: 测试与发布验证
+---
+
 # ImageGallery 测试指南
 
 > 更新日期：2026-12-13
 > 本指南维护复验步骤。初始问题见[12 月 12 日审查](docs/reviews/2026-12-12-worktree-review.md)，后续复验见[Phase 16 记录](docs/reviews/PHASE16-2026-12-12.md)和[Phase 17 记录](docs/reviews/PHASE17-2026-12-13.md)。
+
+## 分级验证
+
+见[验证等级](docs/standards/quality-gates.md)与[健康报告](docs/quality/engineering-health.md)。Quick、Standard、Full 分别使用静态、单元、完整矩阵。测试宿主不能稳定读取 Time Machine 排除属性，签名发布版仍需人工核实。
 
 ## 本轮回归场景
 
@@ -19,7 +34,7 @@
 
 ### Phase 19 全局设计复验
 
-依据[十批执行指令](docs/design/PHASE19-POLISH-2026-12-13.md)和[设计系统 2.0](docs/design/DESIGN-SYSTEM-2-2026-12-13.md)，每批选取变更涉及的场景定向复测。最终验收覆盖以下维度，记录实际组合和未覆盖项。只使用隔离图库、独立偏好和有权使用的素材。
+依据[十批执行指令](docs/design/PHASE19-POLISH-2026-12-13.md)和[设计系统 2.0](docs/design/design-system.md)，每批选取变更涉及的场景定向复测。最终验收覆盖以下维度，记录实际组合和未覆盖项。只使用隔离图库、独立偏好和有权使用的素材。
 
 |维度|必测场景|检查重点|
 |---|---|---|
