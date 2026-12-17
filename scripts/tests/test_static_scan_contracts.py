@@ -51,7 +51,7 @@ class StaticScanContractTests(unittest.TestCase):
         self.assertIn("Text_inline_zh", result.stdout)
         self.assertIn("Mode: advisory", result.stdout)
 
-    def test_i18n_check_can_be_used_as_a_future_zero_debt_gate(self) -> None:
+    def test_i18n_check_rejects_inline_strings(self) -> None:
         temporary, root = self.make_source_root({"Probe.swift": 'import SwiftUI\nlet body = Text("硬编码")\n'})
         self.addCleanup(temporary.cleanup)
 

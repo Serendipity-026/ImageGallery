@@ -5,7 +5,7 @@ Current classification:
 - private-accessor-scan: gate (trusted compiler-error patterns)
 - log-privacy-scan: gate (user-derived OSLog values are private)
 - document-status-audit: gate (active NP, EH or FS task is consistent across project records)
-- toolbar-i18n-scan: advisory (existing localization debt)
+- toolbar-i18n-scan: gate (inline Chinese interface strings)
 - localization-catalog-audit: gate (all production references have three values)
 - project-layout: gate (target boundaries, advisory size report)
 - docs-links: gate (documentation links resolve to existing files and headings)
@@ -80,8 +80,8 @@ def per_root_scans(source_root: Path) -> list[tuple[str, str, list[str]]]:
         ),
         (
             "i18n",
-            "advisory",
-            [python, str(REPO_ROOT / "scripts" / "scans" / "toolbar-i18n-scan.py"), "--root", str(source_root)],
+            "gate",
+            [python, str(REPO_ROOT / "scripts" / "scans" / "toolbar-i18n-scan.py"), "--root", str(source_root), "--check"],
         ),
         (
             "localization-catalog",
@@ -110,7 +110,7 @@ def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
             [sys.executable, str(REPO_ROOT / "scripts" / "check_documents.py")],
         ),
         (
-            "presentation-boundaries", "gate",
+            "layer-boundaries", "gate",
             [sys.executable, str(REPO_ROOT / "scripts" / "engineering-health.py"), "--check"],
         ),
         (

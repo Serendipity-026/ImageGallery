@@ -10,7 +10,8 @@ validate = runpy.run_path(str(SCRIPTS / "check_documents.py"))["validate"]
 audit = runpy.run_path(str(SCRIPTS / "document-status-audit.py"))
 queue = audit["validate_queue"]
 design_steps = audit["validate_design_steps"]
-measure = runpy.run_path(str(SCRIPTS / "engineering-health.py"))["measure"]
+health = runpy.run_path(str(SCRIPTS / "engineering-health.py"))
+measure = health["measure"]
 
 
 class EngineeringHealthTests(unittest.TestCase):
@@ -83,6 +84,47 @@ scope: Swift
             self.assertNotIn("Core -> Presentation", measure(root)["edges"])
             core.write_text("private extension Model {}\n")
             self.assertEqual(measure(root)["edges"]["Core -> Presentation"], ["Model"])
+
+    def test_layer_ratchet_reports_new_and_retired_dependencies(self):
+        changes = health["boundary_changes"]
+        known = {"Domain -> Presentation": ["FilterState"]}
+        self.assertEqual(changes(known, known), ([], []))
+        new = {"Domain -> Presentation": ["SelectionState"], "UI -> Presentation": ["Model"]}
+        self.assertEqual(changes(new, known), (
+            [("Domain -> Presentation", "SelectionState"), ("UI -> Presentation", "Model")],
+            [("Domain -> Presentation", "FilterState")],
+        ))
+        with self.assertRaises(ValueError):
+            changes({}, {"Core -> Presentation": ["Model"]})
+
+    def test_health_delta_distinguishes_line_shifts_from_new_or_removed_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app = root / "ImageGallery/Core"
+            app.mkdir(parents=True)
+            block = "".join(f"    let longVariableForTestNumber{i} = {i}\n" for i in range(9))
+            a = app / "A.swift"
+            a.write_text(block)
+            before = measure(root)
+            b = app / "B.swift"
+            b.write_text(block + "func large() {\n" + "    if enabled {}\n" * 12 + "}\n")
+            after = measure(root)
+            delta = health["compare"](before, after)
+            self.assertTrue(delta["added"]["duplicate_windows"])
+            self.assertEqual(delta["added"]["functions"][0][:2], ("Core/B.swift", "large"))
+            self.assertEqual(health["compare"](after, before)["removed"], delta["added"])
+            b.write_text("// shift\n" + b.read_text())
+            self.assertFalse(any(health["compare"](after, measure(root))["added"].values()))
+            with self.assertRaises(ValueError):
+                health["compare"](measure(root / "absent"), after)
+
+    def test_sidebar_menu_strings_have_all_three_translations(self):
+        import json
+        catalog = json.loads((SCRIPTS.parent / "ImageGallery/Localizable.xcstrings").read_text())
+        for key in ("albumFolderTopLevel", "albumMoveToParent", "albumCreateChild"):
+            translations = catalog["strings"][key]["localizations"]
+            for language in ("zh-Hans", "zh-Hant", "en"):
+                self.assertTrue(translations[language]["stringUnit"]["value"].strip())
 
     def test_failed_build_never_runs_stale_test_products(self):
         with tempfile.TemporaryDirectory() as tmp:

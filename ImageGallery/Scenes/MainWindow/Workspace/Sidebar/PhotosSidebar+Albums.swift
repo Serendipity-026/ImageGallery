@@ -54,10 +54,10 @@ extension PhotosSidebar {
                 expandedAlbumFolderIDs.insert(folder.id)
                 onCreateChildAlbum(folder)
             } label: {
-                Label("新建子项目", systemImage: "folder.badge.plus")
+                Label(Copy.albumCreateChild, systemImage: "folder.badge.plus")
             }
-            Menu("移动项目至") {
-                Button("顶层") { onMoveAlbum(folder, nil) }
+            Menu(Copy.albumMoveToParent) {
+                Button(Copy.albumFolderTopLevel) { onMoveAlbum(folder, nil) }
                 ForEach(folders.filter { canMove(folder, under: $0) }) { parent in
                     Button(parent.name) {
                         expandedAlbumFolderIDs.insert(parent.id)

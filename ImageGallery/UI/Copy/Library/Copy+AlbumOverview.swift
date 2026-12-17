@@ -32,6 +32,8 @@ extension Copy {
     static let albumFolderEmptyMessage = String(localized: "albumFolderEmptyMessage", defaultValue: "创建文件夹后，可在项目菜单中将项目放入其中。")
     static let albumFolderDeleteHint = String(localized: "albumFolderDeleteHint", defaultValue: "删除文件夹；其中项目会保留。")
     static let albumFolderParent = String(localized: "albumFolderParent", defaultValue: "上级文件夹")
+    static let albumCreateChild = String(localized: "albumCreateChild", defaultValue: "新建子项目")
+    static let albumMoveToParent = String(localized: "albumMoveToParent", defaultValue: "移动项目至")
     static let albumFolderTopLevel = String(localized: "albumFolderTopLevel", defaultValue: "顶层")
 
     // MARK: - 相簿 sheet 通用动作

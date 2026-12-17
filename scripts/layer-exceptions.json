@@ -1,0 +1,92 @@
+{
+  "Core -> App": [
+    "AppRuntimeEnvironment"
+  ],
+  "Core -> Features": [
+    "MarkdownPageThumbnailRenderer"
+  ],
+  "Core -> UI": [
+    "Copy",
+    "IconNames"
+  ],
+  "Data -> UI": [
+    "Copy"
+  ],
+  "Domain -> Presentation": [
+    "DocumentFormat",
+    "FilterState",
+    "ImportViewModel",
+    "MaterialSizeRange",
+    "SelectionState",
+    "TagMatchMode"
+  ],
+  "Domain -> Services": [
+    "LibraryBackupActivity"
+  ],
+  "Domain -> UI": [
+    "Copy",
+    "IconNames"
+  ],
+  "Presentation -> App": [
+    "AppRuntimeEnvironment",
+    "PendingPhotoOpenRequestStore"
+  ],
+  "Presentation -> Features": [
+    "ImageContentValidator",
+    "ImageImporter",
+    "ImportProgress",
+    "ImportReport",
+    "MediaFileValidator",
+    "WebImageDownloadService",
+    "WebImageImportRequest",
+    "WebPageImportRequest"
+  ],
+  "Presentation -> Scenes": [
+    "NativePhotoGridLayoutState",
+    "SettingsCategory"
+  ],
+  "Presentation -> UI": [
+    "AccentColor",
+    "AppError",
+    "AppearanceMode",
+    "Copy",
+    "ErrorRecovery",
+    "ExportFormat",
+    "ExportProgress",
+    "FontScale",
+    "GalleryError",
+    "GalleryErrorSink",
+    "Language",
+    "OperationFeedbackPolicy",
+    "PhotoColorLabelPresentation",
+    "PhotoMetadataOperation",
+    "RecycleBinOperation",
+    "Term",
+    "ToastAction",
+    "ToastActionSink",
+    "ToastInfo",
+    "ToastSink",
+    "ToastView",
+    "TrashRetentionDays",
+    "ViewMode"
+  ],
+  "Services -> App": [
+    "AppRuntimeEnvironment",
+    "PendingPhotoOpenRequestStore"
+  ],
+  "Services -> Features": [
+    "ImageContentValidator",
+    "MediaFileValidator",
+    "WebImageImportRequest",
+    "WebPageImportRequest"
+  ],
+  "Services -> UI": [
+    "AppVersion",
+    "Copy",
+    "DateFormatters"
+  ],
+  "UI -> Services": [
+    "DuplicateKeepReason",
+    "LibraryHealthIssueKind"
+  ]
+}

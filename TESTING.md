@@ -241,7 +241,7 @@ URL: file:///Users/<user>/Library/Application Support/default.store
 `scripts/run-static-analysis.py` 统一运行：
 
 - private accessor 跨文件访问 gate。
-- i18n 扫描 advisory。
+- 静态门禁以 `--check` 扫描 SwiftUI 中文硬编码。单独运行 `python3 scripts/scans/toolbar-i18n-scan.py` 仅报告候选。
 - Localization Catalog 缺失值 gate。
 
 `extension-access` 在静态阶段扫描应用和两个测试目录。宿主内的 ExtensionAccessTests 仅使用临时 Swift 样本，验证合法和非法访问。

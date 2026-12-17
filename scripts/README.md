@@ -2,7 +2,7 @@
 
 从包含 ImageGallery.xcodeproj 的 Git 根运行。保留 CI 与开发环境已有的入口，按职责查找工具。
 
-使用 `scripts/verify.sh quick`、`standard` 或 `full` 运行[分级验证](../docs/standards/quality-gates.md)。`python3 scripts/engineering-health.py` 输出 Swift 统计与待审候选。加 `--check` 仅检查已治理的依赖方向。文档头和主计划分别由 check_documents.py 和 document-status-audit.py 检查。后者同时核对 NP-1906 的 40 个设计子项、执行顺序和完成证据，并输出首个未完成项。
+使用 `scripts/verify.sh quick`、`standard` 或 `full` 运行[分级验证](../docs/standards/quality-gates.md)。`python3 scripts/engineering-health.py` 输出 Swift 统计与待审候选。加 `--check` 检查受控跨层引用与存量例外。加 `--compare-root <基线检出目录>` 输出前后规模、复杂函数、超长文件与重复窗口的增减 JSON。函数元组依次为路径、名称、行数、分支、嵌套深度及参数数，指标改变时同时记录旧项移除和新项加入。重复片段按规范化内容匹配，位置仅供定位。文档头和主计划分别由 check_documents.py 和 document-status-audit.py 检查。后者同时核对 NP-1906 的 40 个设计子项、执行顺序和完成证据，并输出首个未完成项。
 
 |职责|入口与约束|
 |---|---|

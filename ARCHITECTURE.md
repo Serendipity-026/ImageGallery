@@ -274,7 +274,7 @@ Settings 是独立 utility scene，不共用主窗口 frame/restoration 身份�
 
 - `ImageGalleryTests`：Swift Testing 单元/集成套件。
 - `ImageGalleryUITests`：真实 App 启动、隔离 store/storage/defaults 的端到端流程。
-- `scripts/run-static-analysis.py`：private-accessor、log-privacy、document-status、Localization Catalog 为 gate，i18n 为 advisory；默认同时扫描 `ImageGallery/`、`ImageGallerySafariExtension/`、`Shared/` 与 `NativeHost/`，新增源码目录需通过 `--extra-source-root` 纳入。访问控制判定以编译器与 private-accessor gate 为准。
+- `scripts/run-static-analysis.py`：private-accessor、log-privacy、document-status、Localization Catalog、中文界面硬编码和[跨层增量检查](docs/standards/architecture-rules.md)均为 gate；默认同时扫描 `ImageGallery/`、`ImageGallerySafariExtension/`、`Shared/` 与 `NativeHost/`，新增源码目录需通过 `--extra-source-root` 纳入。访问控制判定以编译器与 private-accessor gate 为准。
 - `scripts/release-gate.rb`：sandbox、hardened runtime、entitlements、privacy manifest、CI 与 project 结构。
 - Release archive、签名、公证和安装验证不得由 Debug 测试代替。
 

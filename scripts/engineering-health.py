@@ -1,5 +1,6 @@
 """Reproducible Swift inventory. Lexical candidates require review, not automatic removal."""
 import argparse
+import hashlib
 from collections import Counter, defaultdict
 from pathlib import Path
 import re
@@ -10,6 +11,29 @@ ROOT = Path(__file__).resolve().parents[1]
 DECL = re.compile(r'^(?:(?:final|public|private|internal|nonisolated|indirect|fileprivate|open)\s+)*(?:class|actor|struct|protocol|enum|extension)\s+([A-Za-z_]\w*)', re.M)
 FUNC = re.compile(r'\bfunc\s+(\w+)\s*(?:<[^>]+>)?\(')
 COMMENTS = re.compile(r'//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"', re.S)
+
+
+# Guard lower layers against new references to orchestration and view types.
+# Existing exceptions are inventoried separately, never inferred at check time.
+GUARDED = {
+    "Core": {"App", "Features", "Presentation", "Scenes", "UI"},
+    "Data": {"App", "Features", "Presentation", "Scenes", "UI"},
+    "Domain": {"App", "Features", "Presentation", "Scenes", "Services", "UI"},
+    "Presentation": {"App", "Features", "Scenes", "UI"},
+    "Services": {"App", "Features", "Presentation", "Scenes", "UI"},
+    "UI": {"App", "Features", "Presentation", "Scenes", "Services"},
+}
+STRICT = {"Core -> Presentation", "Services -> Presentation", "UI -> Presentation"}
+EXCEPTIONS = Path(__file__).with_name("layer-exceptions.json")
+
+
+def boundary_changes(edges, allowed):
+    guarded = {f"{layer} -> {target}" for layer, targets in GUARDED.items() for target in targets}
+    if set(allowed) - (guarded - STRICT):
+        raise ValueError("invalid layer exception, check strict and unguarded edges")
+    current = {(edge, name) for edge in guarded for name in edges.get(edge, [])}
+    known = {(edge, name) for edge, names in allowed.items() for name in names}
+    return sorted(current - known), sorted(known - current)
 
 
 def measure(root):
@@ -66,7 +90,10 @@ def measure(root):
             owners = declarations.get(word, set())
             if len(owners) == 1 and layer not in owners:
                 edges[layer+' -> '+next(iter(owners))].add(word)
-    duplicate = [sorted(v) for v in blocks.values() if len({name for name,_ in v})>1]
+    duplicate = {
+        hashlib.sha256("\n".join(block).encode()).hexdigest(): sorted(locations)
+        for block, locations in blocks.items() if len({name for name, _ in locations}) > 1
+    }
     return dict(files=len(sources), lines=sum(n for _,n in sources.values()),
                 layers=Counter(p.split('/')[0] for p in sources),
                 over400={p:n for p,(_,n) in sources.items() if n>400},
@@ -74,22 +101,53 @@ def measure(root):
                 edges={k:sorted(v) for k,v in sorted(edges.items())},
                 functions=sorted([f for f in functions if f['lines']>60 or f['depth']>4 or f['branches']>10 or f['parameters']>6],
                                  key=lambda f:-f['branches']),
-                duplicate_windows=duplicate)
+                duplicate_windows=list(duplicate.values()), duplicate_ids=list(duplicate))
+
+
+def compare(before, after):
+    """Identify candidates by content or location independent of line offsets."""
+    def summary(data):
+        return dict(files=data["files"], lines=data["lines"], over400=len(data["over400"]),
+                    functions=len(data["functions"]), duplicate_windows=len(data["duplicate_windows"]))
+
+    def difference(old, new):
+        def candidates(data):
+            return Counter((f["path"], f["method"], f["lines"], f["branches"], f["depth"], f["parameters"])
+                           for f in data["functions"])
+        return dict(
+            functions=sorted((candidates(new) - candidates(old)).elements()),
+            over400=sorted(set(new["over400"]) - set(old["over400"])),
+            duplicate_windows=[locations for key, locations in zip(new["duplicate_ids"], new["duplicate_windows"])
+                               if key not in old["duplicate_ids"]],
+        )
+
+    if not before["files"] or not after["files"]:
+        raise ValueError("comparison requires two nonempty application source trees")
+    return dict(before=summary(before), after=summary(after),
+                added=difference(before, after), removed=difference(after, before))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT)
-    parser.add_argument('--check', action='store_true', help='guard reviewed Presentation boundaries')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true', help='guard reviewed layer boundaries')
+    mode.add_argument('--compare-root', type=Path, help='compare with an independent baseline checkout')
     args = parser.parse_args()
     data = measure(args.root)
-    if not args.check:
-        print(json.dumps(data, ensure_ascii=False, indent=2))
-    else:
-        violations = {k: v for k, v in data["edges"].items() if k in {
-            "Core -> Presentation", "Services -> Presentation", "UI -> Presentation"
-        }}
-        if not data["files"] or violations:
-            print(f"Review Swift inventory and layer references: {violations}", file=sys.stderr)
+    if args.compare_root:
+        baseline = measure(args.compare_root)
+        if not baseline["files"] or not data["files"]:
+            parser.error("comparison requires two nonempty application source trees")
+        print(json.dumps(compare(baseline, data), ensure_ascii=False, indent=2))
+    elif args.check:
+        added, retired = boundary_changes(data["edges"], json.loads(EXCEPTIONS.read_text()))
+        for edge, symbol in added:
+            print(f"new dependency: {edge}: {symbol}", file=sys.stderr)
+        for edge, symbol in retired:
+            print(f"remove stale exception: {edge}: {symbol}", file=sys.stderr)
+        if not data["files"] or added or retired:
             sys.exit(1)
-        print(f"Presentation boundary check passed for {data['files']} files")
+        print(f"Layer boundary check passed for {data['files']} files")
+    else:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
