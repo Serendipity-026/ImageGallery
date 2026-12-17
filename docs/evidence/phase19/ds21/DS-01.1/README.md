@@ -7,7 +7,7 @@
 | 区域 | 明暗实窗 | 观察与实际来源 |
 |---|---|---|
 | 主图库 | [浅](surface-library-light.png) · [深](surface-library-dark.png) | [原生网格](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Grid/NativePhotosCollectionGrid.swift)背景透明，露出 L1。首项选中，文件名[遮罩](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItemSupport.swift)从透明渐变到黑色 62% |
-| 双面板 | [浅](surface-panels-light.png) · [深](surface-panels-dark.png) | [左侧栏](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainSplitView.swift)及[右筛选](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainWindowView+Presentation.swift)使用 L2，系统分隔色划界。面板主体和外壳都绘制 chrome |
+| 双面板 | [浅](surface-panels-light.png) · [深](surface-panels-dark.png) | [左侧栏](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainSplitView.swift)及[右筛选](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainWindowView+Presentation.swift)使用 L2，系统分隔色划界。外壳绘制 chrome，内部另一次填充限于激活筛选后的固定操作区（DS-01.2 复核更正） |
 | 查看器 | [浅](surface-viewer-light.png) · [深](surface-viewer-dark.png) | [查看器与图库共用 L1](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/PhotosMainContentView.swift)。[翻页箭头](../../../../../ImageGallery/Features/PhotoViewer/Views/Navigation/PhotoNavigationOverlay.swift)白色 96%，黑色底片默认 46%、强调 64%，增强对比时底片 72% / 86% |
 | 设置 | [浅](surface-settings-light.png) · [深](surface-settings-dark.png) | 正文使用 L1。[侧栏](../../../../../ImageGallery/Scenes/Settings/Views/SettingsSidebar.swift)普通模式单独用 #EFEEE9 / #222221，浅色选中叠加品牌色 21%，增强对比度回到 chrome。[分段控件](../../../../../ImageGallery/Scenes/Settings/Views/SettingsSegmentedControl.swift)底色与描边使用主文字色 3.5% / 14% |
 | 批量重命名 | [浅](surface-dialog-light.png) · [深](surface-dialog-dark.png) | [表单容器](../../../../../ImageGallery/UI/Components/Dialogs/AppDialog.swift)正文使用 L1，底部居中操作区使用 L2。[输入框](../../../../../ImageGallery/UI/Components/FormField.swift)填充 L1，靠焦点线区分。窗口遮暗和投影由系统 sheet 合成 |
@@ -23,7 +23,7 @@
 
 ## 下一项实验
 
-DS-01.2 以本组同场景图为 A，比较保留设置侧栏独立色和统一到 chrome 的两个方案。另将筛选外壳和内层同色填充分开验证，检查动画和滚动露底。固定作品、偏好及选择，不以增加底色种类为目标。
+DS-01.2 以本组同场景图为 A，比较保留设置侧栏独立色和统一到 chrome 的两个方案。[后续复核](../DS-01.2/README.md)保留固定操作区底色并检查短窗滚动。固定作品、偏好及选择，不以增加底色种类为目标。
 
 ## 实窗复跑
 

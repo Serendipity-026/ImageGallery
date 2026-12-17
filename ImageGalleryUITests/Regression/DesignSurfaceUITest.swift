@@ -62,3 +62,51 @@ final class DarkDesignSurfaceUITest: DesignSurfaceTestCase {
     override class var appearance: String { "dark" }
     func test_darkSurfaces() { captureSurfaces() }
 }
+
+/// Match the Phase 19 photography reference in both appearances.
+class ArtworkSurfaceTestCase: DesignSurfaceTestCase {
+    override class var uiTestImportFixtureCount: Int { 1 }
+    override class var uiTestImportPayload: (Data, String)? {
+        guard let url = findTestImageURL(named: "apollo.jpg"),
+              let data = try? Data(contentsOf: url), data.count <= 96 * 1024 else {
+            XCTFail("The Phase 19 Apollo reference must fit the isolated import payload")
+            return nil
+        }
+        return (data, "jpg")
+    }
+
+    func captureArtwork() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        let mode = type(of: self).appearance
+        app.buttons["libraryToolbarFilter"].click()
+        let panel = app.descendants(matching: .any)["libraryFilterInspector"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        panel.buttons["filterMediaKind-image"].click()
+        let save = panel.buttons["activeFiltersCreateSmartFolder"]
+        XCTAssertTrue(save.waitForExistence(timeout: 4))
+        XCTAssertTrue(save.isHittable)
+        XCTAssertTrue(panel.frame.contains(save.frame))
+        captureDesignWindow("active-" + mode)
+        app.buttons["libraryFilterClose"].click()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+        app.typeKey("f", modifierFlags: .command)
+        let search = app.searchFields["libraryToolbarSearch"]
+        XCTAssertTrue(search.waitForExistence(timeout: 4))
+        captureDesignWindow("overlay-" + mode)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(search.waitForNonExistence(timeout: 4))
+        cell.doubleClick()
+        XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
+        captureDesignWindow("artwork-" + mode)
+    }
+}
+
+final class LightArtworkSurfaceUITest: ArtworkSurfaceTestCase {
+    func test_lightArtwork() { captureArtwork() }
+}
+
+final class DarkArtworkSurfaceUITest: ArtworkSurfaceTestCase {
+    override class var appearance: String { "dark" }
+    func test_darkArtwork() { captureArtwork() }
+}

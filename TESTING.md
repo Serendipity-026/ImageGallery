@@ -13,6 +13,8 @@ scope: 测试与发布验证
 
 ## Design System 2.1 验证流程
 
+共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选固定操作区、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。
+
 按[主计划子项](docs/plans/master-plan.md#ds21)选择受影响的正式页面，沿用下方 Phase 19 矩阵。按[证据索引](docs/evidence/phase19/README.md)记录复现条件。检查文字合成对比度至少 4.5∶1，必要边界与焦点至少 3∶1。涉及布局时对照宽窗、窄窗与短窗，涉及文案时覆盖简中、繁中及英文，涉及动效时验证中断和减少动态效果。区分进程内模拟与系统实测。
 
 运行 `python3 scripts/document-status-audit.py` 和 `python3 scripts/check-docs-links.py` 检查子项顺序、证据及链接。变更展示页时运行 `./scripts/design_gallery.sh --verify-release` 核对发布边界。

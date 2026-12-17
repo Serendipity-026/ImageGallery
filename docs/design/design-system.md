@@ -41,11 +41,13 @@ scope: Phase 19 设计系统 2.0 实窗基线与 2.1 精修方法
 | 密度与文案 | 紧凑、标准、宽松仅作实验。术语、错误和撤销对照三语与真实行为 | 保留已有缩放偏好，暂不新增密度设置 |
 | 展示与治理 | 组件库复用实际样式，标注样例、正式采用和未验证状态 | 展示页仅供开发。独立样例不能替代正式页面复测 |
 
-### 首项工作底稿
+### 明度分层采用记录
 
-[DS-01.1 实窗记录](../evidence/phase19/ds21/DS-01.1/README.md)已归档。现有六个层级可以复用底色。图库、查看器及弹窗正文共享内容画布，设置侧栏使用独立颜色。
+[DS-01.1 基线](../evidence/phase19/ds21/DS-01.1/README.md)记录了设置侧栏原有的独立底色。[DS-01.2 明暗对照](../evidence/phase19/ds21/DS-01.2/README.md)采用 C 组。六层分别承担空间职责，其中两层提供共享的不透明底色。
 
-DS-01.1 先沿 [Surface](../../ImageGallery/UI/DesignTokens/Colors/Base+Surface.swift)、[InkPalette](../../ImageGallery/UI/DesignTokens/Colors/InkPalette.swift) 和 [FeedbackSurface](../../ImageGallery/UI/Components/Feedback/FeedbackSurface.swift) 追踪基础色、叠加色及材质回退，再检查页面覆盖。对照图库、双面板、查看器、设置与弹窗。记录每一层的实际颜色来源、透明度、前景配对、明暗截图和偏差。此项先建立基线，下一项再比较候选明度。
+- L0 由窗口宿主绘制。L1 使用 [contentCanvas](../../ImageGallery/UI/DesignTokens/Colors/ContentCanvasPalette.swift)，浅色 #F2F1EE、深色 #222221。图库、查看器、设置正文和表单正文共用。
+- L2 使用 [chrome](../../ImageGallery/UI/DesignTokens/Colors/ChromePalette.swift)，浅色 #FBFBFA、深色 #2E2E2D。工具栏、导航、筛选、设置侧栏与弹窗底部操作区共用。两种外观下均略亮于 L1。增强对比度沿用两套色板已有分支。
+- L3 保留 [Surface](../../ImageGallery/UI/DesignTokens/Colors/Base+Surface.swift) 的局部状态叠色。L4 保留[反馈材质与不透明回退](../../ImageGallery/UI/Components/Feedback/FeedbackSurface.swift)。L5 由系统 sheet 承担遮罩和投影，内部沿用 L1/L2。作品边缘不额外描边。
 
 ## 六组目标样稿
 
@@ -63,6 +65,8 @@ DS-01.1 先沿 [Surface](../../ImageGallery/UI/DesignTokens/Colors/Base+Surface.
 [原三组排版试验](../evidence/phase19/studies.html)供比较布局。六组目标样稿需有真实内容。素材授权不足时记录缺口并先验证布局，摄影观感留待有权使用的素材复验。中性灰查看背景、额外沉浸模式和新字段仅作探索，未经验证不增加产品功能。
 
 ## 色彩角色
+
+下表保留探索值，实际采用值见上方明度分层记录及下方前景配对记录。
 
 |角色|深色候选|浅色候选|
 |---|---|---|

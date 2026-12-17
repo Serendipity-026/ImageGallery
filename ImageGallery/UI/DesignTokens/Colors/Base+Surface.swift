@@ -40,12 +40,6 @@ enum Surface {
     /// Panel separator between sidebar/chrome and content. System semantic so
     /// it follows Increase Contrast and appearance automatically.
     static let separator = Color(nsColor: .separatorColor)
-    static let settingsSidebar = Color(nsColor: NSColor(name: "ImageGallerySettingsSidebar") { appearance in
-        if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-            return NSColor(srgbRed: 0.133, green: 0.133, blue: 0.129, alpha: 1)
-        }
-        return NSColor(srgbRed: 0.937, green: 0.933, blue: 0.914, alpha: 1)
-    })
     static let panel = Color(NSColor.controlBackgroundColor)
     static let elevated = Color(NSColor.controlBackgroundColor)
 

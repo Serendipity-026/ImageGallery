@@ -22,11 +22,11 @@ nonisolated enum ContentCanvasPalette {
         if isDark {
             return increaseContrast
                 ? (0.090, 0.090, 0.086)
-                : (0.141, 0.141, 0.136)
+                : (0.133, 0.133, 0.129)
         }
         return increaseContrast
             ? (0.900, 0.900, 0.895)
-            : (0.959, 0.959, 0.954)
+            : (0.949, 0.945, 0.933)
     }
 
     static func color(isDark: Bool, increaseContrast: Bool) -> NSColor {

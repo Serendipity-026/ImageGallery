@@ -8,16 +8,16 @@ import Testing
 struct ContentCanvasPaletteTests {
     @Test func darkCanvasUsesProductRGB() {
         let rgb = ContentCanvasPalette.rgb(isDark: true, increaseContrast: false)
-        #expect(abs(rgb.red - 0.141) < 0.0001)
-        #expect(abs(rgb.green - 0.141) < 0.0001)
-        #expect(abs(rgb.blue - 0.136) < 0.0001)
+        #expect(abs(rgb.red - 0.133) < 0.0001)
+        #expect(abs(rgb.green - 0.133) < 0.0001)
+        #expect(abs(rgb.blue - 0.129) < 0.0001)
     }
 
     @Test func lightCanvasUsesProductRGB() {
         let rgb = ContentCanvasPalette.rgb(isDark: false, increaseContrast: false)
-        #expect(abs(rgb.red - 0.959) < 0.0001)
-        #expect(abs(rgb.green - 0.959) < 0.0001)
-        #expect(abs(rgb.blue - 0.954) < 0.0001)
+        #expect(abs(rgb.red - 0.949) < 0.0001)
+        #expect(abs(rgb.green - 0.945) < 0.0001)
+        #expect(abs(rgb.blue - 0.933) < 0.0001)
     }
 
     @Test func darkChromeUsesProductRGB() {
@@ -58,8 +58,11 @@ struct ContentCanvasPaletteTests {
         let dark = try #require(NSAppearance(named: .darkAqua))
         let lightRGB = try #require(ContentCanvasPalette.currentRGB(for: light))
         let darkRGB = try #require(ContentCanvasPalette.currentRGB(for: dark))
-        #expect(abs(lightRGB.red - 0.959) < 0.0001)
-        #expect(abs(darkRGB.red - 0.141) < 0.0001)
+        let increased = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        let expectedLight = ContentCanvasPalette.rgb(isDark: false, increaseContrast: increased)
+        let expectedDark = ContentCanvasPalette.rgb(isDark: true, increaseContrast: increased)
+        #expect(abs(lightRGB.red - expectedLight.red) < 0.0001)
+        #expect(abs(darkRGB.red - expectedDark.red) < 0.0001)
         #expect(lightRGB.red > darkRGB.red)
     }
 
@@ -68,17 +71,25 @@ struct ContentCanvasPaletteTests {
         let dark = try #require(NSAppearance(named: .darkAqua))
         let lightRGB = try #require(ChromePalette.currentRGB(for: light))
         let darkRGB = try #require(ChromePalette.currentRGB(for: dark))
-        #expect(abs(lightRGB.red - 0.984) < 0.0001)
-        #expect(abs(darkRGB.red - 0.182) < 0.0001)
+        let increased = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        let expectedLight = ChromePalette.rgb(isDark: false, increaseContrast: increased)
+        let expectedDark = ChromePalette.rgb(isDark: true, increaseContrast: increased)
+        #expect(abs(lightRGB.red - expectedLight.red) < 0.0001)
+        #expect(abs(darkRGB.red - expectedDark.red) < 0.0001)
         #expect(lightRGB.red > darkRGB.red)
     }
 
-    @Test func chromeAndCanvasStayCloseEnoughForASeparatorToCarryTheEdge() {
-        let darkChrome = ChromePalette.rgb(isDark: true, increaseContrast: false)
-        let darkCanvas = ContentCanvasPalette.rgb(isDark: true, increaseContrast: false)
-        let lightChrome = ChromePalette.rgb(isDark: false, increaseContrast: false)
-        let lightCanvas = ContentCanvasPalette.rgb(isDark: false, increaseContrast: false)
-        #expect(abs(darkChrome.red - darkCanvas.red) <= 0.05)
-        #expect(abs(lightChrome.red - lightCanvas.red) <= 0.05)
+    @Test(arguments: [false, true])
+    func chromeStaysSlightlyBrighterThanCanvas(isDark: Bool) {
+        func gap(increased: Bool) -> CGFloat {
+            let chrome = ChromePalette.rgb(isDark: isDark, increaseContrast: increased)
+            let canvas = ContentCanvasPalette.rgb(isDark: isDark, increaseContrast: increased)
+            return 0.2126 * (chrome.red - canvas.red)
+                + 0.7152 * (chrome.green - canvas.green)
+                + 0.0722 * (chrome.blue - canvas.blue)
+        }
+        let normal = gap(increased: false)
+        #expect((0.03...0.05).contains(normal))
+        #expect(gap(increased: true) > normal)
     }
 }

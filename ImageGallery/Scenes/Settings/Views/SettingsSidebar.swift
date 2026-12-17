@@ -31,7 +31,6 @@ private final class SettingsFocusModality: ObservableObject {
 /// Window-local navigation; the binding remains the settings selection source.
 struct SettingsSidebar: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
     @Binding var selection: SettingsCategory
     @FocusState private var isSidebarFocused: Bool
     @Environment(\.controlActiveState) private var controlActiveState
@@ -81,7 +80,7 @@ struct SettingsSidebar: View {
             .padding(.bottom, Spacing.lg)
         }
         .frame(width: SettingsLayoutMetrics.sidebarWidth)
-        .background(contrast == .increased ? Surface.chrome : Surface.settingsSidebar)
+        .background(Surface.chrome)
         .modifier(SidebarKeyboardNavigation(
             selection: optionalSelection,
             order: SettingsCategory.allCases,
