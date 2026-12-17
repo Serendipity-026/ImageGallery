@@ -16,7 +16,7 @@ extension Copy {
     static let dropSupportedTypes = String(localized: "dropSupportedTypes", defaultValue: "支持图片文件 / 文件夹")
 
     // MARK: - Confirm 对话框
-    static func deletePhotosConfirm(retentionDays: Int) -> String { String.localizedStringWithFormat(String(localized: "deletePhotosConfirm", defaultValue: "选中的图片会移到回收站，%lld 天后自动永久清除。可在回收站中恢复。"), retentionDays) }
+    static func deletePhotosConfirm(retentionDays: Int) -> String { String.localizedStringWithFormat(String(localized: "deletePhotosConfirm", defaultValue: "可在 %lld 天内从回收站恢复，之后将永久删除。"), retentionDays) }
     static let newFolderPrompt = String(localized: "newFolderPrompt", defaultValue: "为新文件夹命名")
     static let newFolderHint = String(localized: "newFolderHint", defaultValue: "选\"跳过\"避免重复导入。")
     static let importDuplicateMessage = String(localized: "importDuplicateMessage", defaultValue: "已在图库中的图片可以选择跳过或仍要导入。")

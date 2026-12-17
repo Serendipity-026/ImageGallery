@@ -42,7 +42,7 @@ struct InspectorRatingControl: View {
                         .frame(width: 22, height: 26)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.xs)))
                 .help(clears ? String(localized: "photoRatingClearHint", defaultValue: "清除评级") : Copy.ratingStars(star))
                 .accessibilityLabel(clears ? String(localized: "photoRatingClearHint", defaultValue: "清除评级") : Copy.ratingStars(star))
                 .accessibilityIdentifier("\(identifier)-\(star)")

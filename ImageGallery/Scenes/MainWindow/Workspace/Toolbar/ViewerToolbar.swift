@@ -143,9 +143,9 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 if zoomKeyboardFocusVisible {
                     // The ring belongs to the whole zoom cluster: mouse drags
                     // hide it, keyboard focus reveals it around −, slider, ＋.
-                    RoundedRectangle(cornerRadius: 10)
+                    RoundedRectangle(cornerRadius: Radius.sm + Spacing.xs)
                         .stroke(InkPalette.link, lineWidth: 2)
-                        .padding(-4)
+                        .padding(-Spacing.xs)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }

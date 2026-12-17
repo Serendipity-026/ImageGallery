@@ -1,6 +1,8 @@
 # ImageGallery
 
-macOS 原生个人照片管理应用。导入的照片会复制进应用托管的图库，索引由 SwiftData 管理，交互按 Photos 的手感做：侧边栏、网格、大图、工具栏、右键菜单和键盘导航都是原生控件。
+macOS 原生个人照片管理应用。导入的照片会复制进应用托管的图库，索引由 SwiftData 管理，界面采用 SwiftUI 与 AppKit，延续暖灰画布、暖棕导航和深墨文字的设计语言。
+
+[设计系统与采用记录](docs/design/design-system.md) · [Design System 2.1 开发计划](docs/plans/master-plan.md#ds21) · [正式窗口验收](docs/evidence/phase19/README.md)
 
 [![Tests](https://github.com/fighter-99/ImageGalleryXcode/actions/workflows/test.yml/badge.svg)](https://github.com/fighter-99/ImageGalleryXcode/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

@@ -48,7 +48,8 @@ extension SettingsView {
         // window frame stays stable across category changes.
         .frame(
             minWidth: SettingsLayoutMetrics.minimumContentWidth,
-            minHeight: SettingsLayoutMetrics.minimumContentHeight
+            // AppKit adds the hidden title bar above the proposed content.
+            minHeight: SettingsLayoutMetrics.minimumContentHeight - SettingsLayoutMetrics.dividerTopOverflow
         )
         .overlay(alignment: .bottom) {
             if let completedResetScope {
@@ -62,7 +63,7 @@ extension SettingsView {
                 )
                 .padding(.bottom, SettingsLayoutMetrics.resetFeedbackBottomPadding)
                 .accessibilityIdentifier("settingsResetCompletionFeedback")
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .transition(MotionTransitions.bottomStatus)
             }
         }
         // Match the rest of the application: completion feedback should be
@@ -164,11 +165,17 @@ nonisolated enum SettingsLayoutMetrics {
     static let sidebarTopInset: CGFloat = 16
     /// Height of the hidden-titlebar safe area above the settings columns.
     static let dividerTopOverflow: CGFloat = 32
-    static let navigationRowHeight: CGFloat = 34
+    static let navigationRowHeight = LayoutMetrics.navigationHeight
     static let navigationRadius: CGFloat = 8
-    static let contentInset: CGFloat = 28
-    static let sectionSpacing: CGFloat = 24
-    static let rowSpacing: CGFloat = 12
+    static let contentInset: CGFloat = 26
+    static let titleBottomInset: CGFloat = 14
+    static let sectionSpacing = Spacing.xl
+    static let recoverySpacing: CGFloat = 30
+    static let valueWidth: CGFloat = 206
+    static let columnGap: CGFloat = 22
+    static let controlHeight = LayoutMetrics.controlHeight
+    static let descriptionWidth: CGFloat = 336
+    static let rowSpacing = Spacing.md
     static let rowMinimumHeight: CGFloat = 40
     /// Inset for the transient reset-confirmation toast, kept above the Form.
     static let resetFeedbackBottomPadding: CGFloat = 14

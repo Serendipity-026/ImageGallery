@@ -2908,27 +2908,35 @@
       }
     },
     "alertDeleteNPhotos" : {
-      "comment" : "V6.37.9: Copy.alertDeleteNPhotos → %lld 张图片",
+      "comment" : "Move selected media to the app recycle bin. Count includes all media types.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld items"
+            "value" : "Move %lld items to Recently Deleted?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 项"
+            "value" : "将 %lld 项移到回收站？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 項"
+            "value" : "將 %lld 項移到垃圾桶？"
           }
         }
+      }
+    },
+    "alertDeleteSingleItem" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Move 1 item to Recently Deleted?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将 1 项移到回收站？" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "將 1 項移到垃圾桶？" } }
       }
     },
     "allAlbumsTitle" : {
@@ -4707,19 +4715,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selected items will move to Recently Deleted and be permanently deleted after %lld days. You can restore them before then."
+            "value" : "You can restore these items for %lld days before they are permanently deleted."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的项目会移到回收站，%lld 天后自动永久清除。可在回收站中恢复。"
+            "value" : "可在 %lld 天内从回收站恢复，之后将永久删除。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選中的項目會移到垃圾桶，%lld 天後自動永久清除。可在垃圾桶中恢復。"
+            "value" : "可在 %lld 天內從垃圾桶復原，之後將永久刪除。"
           }
         }
       }
@@ -13265,24 +13273,112 @@
         }
       }
     },
-    "settingsBackupSubtitle" : {
+    "settingsBrowserHelpTitle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create a verified full-library backup, or safely restore one after restarting."
+            "value" : "Help and feedback"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "创建可校验的整库备份，或在重启后安全恢复图库"
+            "value" : "使用与反馈"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "建立可驗證的完整圖庫備份，或在重新啟動後安全復原圖庫"
+            "value" : "使用與回饋"
+          }
+        }
+      }
+    },
+    "settingsBrowserHelpDetail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review installation steps or report a problem."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看安装步骤或报告问题。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看安裝步驟或回報問題。"
+          }
+        }
+      }
+    },
+    "settingsBackupRowTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建备份"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立備份"
+          }
+        }
+      }
+    },
+    "settingsRestoreRowTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore library from backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从备份恢复图库"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從備份復原圖庫"
+          }
+        }
+      }
+    },
+    "settingsBackupSubtitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and verify a complete copy of this library."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存当前图库的完整副本并校验。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存目前圖庫的完整副本並驗證。"
           }
         }
       }
@@ -13599,7 +13695,7 @@
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "图库"
           }
         },
@@ -15556,7 +15652,7 @@
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "恢复默认"
           }
         },
@@ -15579,7 +15675,7 @@
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "将所有偏好设置恢复为默认值，不会删除照片和图库数据。"
           }
         },
@@ -15602,7 +15698,7 @@
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "恢复全部为默认？"
           }
         },

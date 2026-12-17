@@ -51,24 +51,8 @@ struct PhotoNoteEditor: View {
             get: { draft },
             set: { draft = $0; updateDraftProtection() }
         ), axis: .vertical)
-            .textFieldStyle(.plain)
-            .font(Typography.panelFieldValue)
             .lineLimit(isFocused ? 3...6 : 1...1)
-            .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, Spacing.sm)
-            .frame(maxWidth: .infinity, minHeight: isFocused ? 72 : 28, alignment: .topLeading)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                    .fill(Surface.contentCanvas)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                    .strokeBorder(
-                        isFocused ? Surface.activeControl : Surface.textPrimary.opacity(0.12),
-                        lineWidth: isFocused ? 1.5 : 1
-                    )
-            }
-            .focused($isFocused)
+            .formField(focus: $isFocused, expanded: isFocused)
             .accessibilityLabel(Copy.inspectorLabelNote)
             .accessibilityHint(Copy.inspectorNoteAccessibilityHint)
             .accessibilityIdentifier("photoInfoNoteEditor")

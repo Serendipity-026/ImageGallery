@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03　图库与筛选</title>
+<style>
+*{box-sizing:border-box}
+body{font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#191918;color:#f0efec;margin:0;padding:20px}
+main{max-width:1440px;margin:auto}
+header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:18px;font-weight:560;margin:0 auto 0 0}
+button,a{font:inherit;color:inherit;background:#33322f;border:1px solid #494844;border-radius:6px;padding:7px 12px;text-decoration:none;cursor:pointer}
+button[aria-pressed=true],a{background:#ebd8c7;color:#35271c}
+figure{margin:18px auto 14px;width:100%;overflow:hidden;border-radius:10px;box-shadow:0 8px 24px #0003}
+iframe,img{display:block;width:100%;border:none}
+[hidden]{display:none}
+iframe{height:min(900px,calc(100vh - 185px));min-height:450px;background:#2d2c2b}
+nav{justify-content:center;margin-top:16px}
+p{text-align:center;color:#bdbab5;line-height:1.6}
+</style>
+<main>
+<header><h1>03　图库与筛选</h1>
+<button id="dark" aria-pressed="false">深色</button>
+<button id="narrow" aria-pressed="false">窄窗</button>
+<a id="live" target="_blank" rel="noopener" href="../01/library.html?filter">单独试用 ↗</a></header>
+<nav aria-label="查看场景">
+<button data-view="default">应用 · 初始</button><button data-view="active">应用 · 组合条件</button>
+<button data-view="target">样稿 · 图库筛选</button><button data-view="demo">交互试用</button>
+</nav>
+<figure><img id="shot" alt=""><iframe hidden title="图库与筛选面板交互样稿"></iframe></figure>
+<p id="hint"></p>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const on=id=>get(id).getAttribute('aria-pressed')==='true';
+const modes=[...document.querySelectorAll('[data-view]')];
+const frame=document.querySelector('iframe');
+const hints={
+ default:'当前应用 · 六张照片，未启用条件。',
+ active:'当前应用 · 选择图片、视频和未评分。对照条件摘要和底部保存入口。',
+ target:'候选方案 · 同一组条件。标题下显示匹配数，面板正文独立滚动。',
+ demo:'点击星级查看空结果，按 Esc 收起筛选。保存仅在本次页面内有效。用图库工具栏的圆形按钮切换明暗可保留试用状态。'
+};
+let view='target';
+function update(){
+ const narrow=on('narrow'),theme=on('dark')?'dark':'light';
+ const demo=view==='demo';
+ const url='../01/library.html?filter&theme='+theme;
+ document.querySelector('figure').style.maxWidth=narrow?'690px':'1440px';
+ get('shot').hidden=demo;
+ frame.hidden=!demo;
+ if(demo){
+  frame.style.height=narrow?'500px':'';
+  if(frame.getAttribute('src')!==url)frame.src=url;
+ }else{
+  get('shot').src='03-'+(narrow?'narrow-':'')+theme+'-'+view+'.png';
+  get('shot').alt=hints[view];
+ }
+ get('live').href=url;
+ get('hint').textContent=hints[view];
+ for(const button of modes)button.setAttribute('aria-pressed',button.dataset.view===view);
+}
+for(const id of ['dark','narrow'])get(id).onclick=()=>{get(id).setAttribute('aria-pressed',String(!on(id)));update()};
+for(const button of modes)button.onclick=()=>{view=button.dataset.view;update()};
+update();
+</script>
+</html>

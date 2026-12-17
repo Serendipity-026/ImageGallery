@@ -422,6 +422,25 @@ class NativeSurfaceContractTests(unittest.TestCase):
                     offenders.append(f"{path.relative_to(REPO_ROOT)}:{number}")
         self.assertEqual(offenders, [], "settings fonts must use Typography tokens")
 
+    def test_shared_view_styles_across_scenes_and_features(self) -> None:
+        """Report local overrides of shared controls, spacing and motion."""
+        rules = {
+            "action": r"\.buttonStyle\(\s*\.bordered(?:Prominent)?\s*\)",
+            "ink": r"\.foregroundStyle\(\s*\.(?:primary|secondary|tertiary)\s*\)",
+            "motion": r"(?:\.animation|withAnimation)\(\s*\.(?:ease|spring|linear|default|smooth)",
+            "spacing": r"(?:spacing:\s*|\.padding\((?:\.\w+,\s*)?)(?:2|4|6|8|12|16|20|24)\s*\)",
+        }
+        offenders = []
+        for folder in ("Scenes", "Features", "UI/Components"):
+            for path in sorted((self.production_root / folder).rglob("*.swift")):
+                for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    if line.lstrip().startswith("//"):
+                        continue
+                    for role, pattern in rules.items():
+                        if re.search(pattern, line):
+                            offenders.append(f"{path.relative_to(REPO_ROOT)}:{number} {role}")
+        self.assertEqual(offenders, [], "use shared semantic styles and timing")
+
     def test_settings_spacing_uses_design_tokens(self) -> None:
         """Settings layout must share the Spacing scale with the rest of the app."""
         exact_token_values = ("2", "4", "6", "8", "12", "16", "20", "24")

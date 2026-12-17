@@ -10,6 +10,41 @@ struct SidebarStyleTests {
     private let lightAccent = NSColor(srgbRed: 0.717, green: 0.453, blue: 0.320, alpha: 1)
     private let ink = NSColor(srgbRed: 0.082, green: 0.078, blue: 0.074, alpha: 1)
 
+    @Test func textRolesRemainReadableOnChromeAndCanvas() {
+        for dark in [false, true] {
+            for contrast in [false, true] {
+                let surfaces = [
+                    ChromePalette.color(isDark: dark, increaseContrast: contrast),
+                    ContentCanvasPalette.color(isDark: dark, increaseContrast: contrast)
+                ]
+                let rgb = InkPalette.linkRGB(isDark: dark)
+                let link = NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
+                let commitText: NSColor = dark ? .black : .white
+                #expect(contrastRatio(commitText, over: link) >= 4.5)
+                let primary = InkPalette.color(isDark: dark, increaseContrast: contrast, secondary: false)
+                let accent = dark ? SidebarAccent.darkNSColor : SidebarAccent.lightNSColor
+                let overlays = [
+                    primary.withAlphaComponent(Surface.hoverOpacity),
+                    primary.withAlphaComponent(Surface.pressedOpacity),
+                    accent.withAlphaComponent(Surface.selectionOpacity(isDark: dark)),
+                    accent.withAlphaComponent(Surface.choiceOpacity(isDark: dark))
+                ]
+                for background in surfaces {
+                    #expect(contrastRatio(link, over: background) >= 4.5)
+                    for overlay in overlays {
+                        let state = composited(overlay, over: background)
+                        #expect(contrastRatio(link, over: state) >= 4.5)
+                    }
+                    #expect(contrastRatio(InkPalette.replacementColor(isDark: dark), over: background) >= 4.5)
+                    for secondary in [false, true] {
+                        let ink = InkPalette.color(isDark: dark, increaseContrast: contrast, secondary: secondary)
+                        #expect(contrastRatio(ink, over: background) >= 4.5)
+                    }
+                }
+            }
+        }
+    }
+
     @Test func productAccentUsesTheExactBrandRGB() {
         let light = SidebarAccent.lightNSColor.usingColorSpace(.sRGB)
         let dark = SidebarAccent.darkNSColor.usingColorSpace(.sRGB)

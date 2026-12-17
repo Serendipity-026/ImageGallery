@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 主图库布局研究</title>
+<style>
+*{box-sizing:border-box}
+body{--mat:#f2f1ee;--bar:#f7f6f3;--panel:#f0efeb;--line:#dedcd6;--ink:#282724;--sub:#66635e;--accent:#825034;--current:#ead8c9;--side:202px;margin:0;background:var(--mat);color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+body.dark{--mat:#222221;--bar:#272726;--panel:#2d2c2b;--line:#464441;--ink:#f0efec;--sub:#b9b6b1;--accent:#c98c65;--current:#c98c65;color-scheme:dark}
+header,section,nav,aside div{display:flex;align-items:center}
+header{height:54px;background:var(--bar);border-bottom:1px solid var(--line);padding-right:14px;gap:16px}
+section{width:var(--side);padding:0 16px;justify-content:space-between;flex:none}
+i{height:12px;width:12px;display:block;border-radius:100%;background:#ff6059;box-shadow:20px 0 #ffbd44,40px 0 #28c840}
+button{background:none;color:inherit;border:0;font:inherit;cursor:pointer;padding:0}
+nav{gap:14px;margin-left:auto;color:var(--sub)}
+nav button,section button{height:30px;min-width:28px;border-radius:6px;display:grid;place-items:center}
+nav button:disabled{opacity:.45;cursor:default}
+nav button:enabled:hover,section button:hover{background:var(--line)}
+svg{width:17px;height:17px;display:block}
+small{color:var(--sub);font-size:11px;display:block;margin-top:2px}
+em{height:16px;border-left:1px solid var(--line)}
+input{width:90px;accent-color:var(--accent)}
+main{display:flex;height:calc(100vh - 54px)}
+aside{width:var(--side);flex:none;background:var(--panel);border-right:1px solid var(--line);padding:0 9px;overflow:auto}
+h2{font-size:11px;font-weight:550;color:var(--sub);margin:20px 10px 6px}
+aside div{white-space:nowrap;height:32px;border-radius:6px;padding:0 10px;gap:9px}
+aside span{margin-left:auto;font-size:12px;color:var(--sub)}
+aside .active{background:var(--current);color:#29231f;font-weight:600}
+.active span{color:inherit}
+body:not(.dark) .active{color:var(--accent)}
+article{flex:1;display:grid;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--size,175px)),1fr));gap:16px 8px;padding:24px 16px;overflow:auto}
+article button{min-width:0;border-radius:5px}
+.picture{position:relative;height:var(--size,175px);display:flex;align-items:center;justify-content:center}
+.picture svg{width:auto;height:auto;max-width:100%;max-height:100%;border-radius:4px}
+[aria-pressed=true] .picture svg{outline:2px solid var(--accent);outline-offset:2px}
+strong{display:block;position:absolute;bottom:7px;background:#1c1916df;color:white;border-radius:4px;padding:4px 7px;font-size:11px;font-weight:500}
+footer{display:flex;align-items:center;justify-content:center;gap:11px;height:30px;margin-top:4px}
+footer span{width:6px;height:6px;border-radius:50%;border:1px solid var(--sub)}
+footer .rated{background:var(--ink);border-color:var(--ink)}
+footer b{width:11px;height:11px;border:1px solid var(--sub);margin-right:4px}
+button:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+.hide{--side:104px}
+.hide aside{display:none}
+@media(max-width:900px){body:not(.hide){--side:190px}aside div{padding:0 7px;gap:6px}nav{gap:6px}nav .extra{display:none}header{gap:10px;padding-right:8px}article{padding:16px 12px}input{width:68px}}
+@media(max-width:630px){nav input,nav em{display:none}body{--side:104px}aside{display:none}}
+/* A quiet inner edge keeps black frames visible on the charcoal canvas. */
+.print{display:grid;position:relative;max-width:100%;border-radius:4px}
+.print img{display:block;max-width:100%;max-height:var(--size);border-radius:inherit}
+.print::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0002}
+.dark .print::after{box-shadow:inset 0 0 0 1px #ffffff35}
+[aria-pressed=true] .print{outline:2px solid var(--accent);outline-offset:2px}
+.print strong{bottom:0;left:0;right:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:0 0 4px 4px;text-align:left;padding:16px 7px 6px;background:linear-gradient(transparent,#101010e8)}
+.photos article{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--size)),1fr))}
+.photos footer{gap:10px}
+.photos button:enabled:hover .print::after{box-shadow:inset 0 0 0 1px var(--sub)}
+</style>
+<header>
+<section><i></i><button id="sidebar" aria-label="显示或隐藏侧栏"></button></section>
+<div><b>全部素材</b><small>已选 1 张</small></div>
+<nav>
+<svg class="extra" data-icon="import"></svg><svg class="extra" data-icon="share"></svg><em class="extra"></em>
+<svg data-icon="grid"></svg><svg data-icon="filter"></svg><svg class="extra" data-icon="sort"></svg><em></em>
+<button id="minus" aria-label="缩小">−</button><input type="range" aria-label="缩略图档位" min="0" max="4" value="2"><button id="plus" aria-label="放大">＋</button><em></em>
+<button id="theme" aria-label="切换样稿明暗" title="切换样稿明暗"></button><svg data-icon="more"></svg><svg data-icon="search"></svg>
+</nav></header>
+<main><aside></aside><article aria-label="素材"></article></main>
+<script>
+const icons={
+ sidebar:'M2 4H22V20H2Z M9 4V20',theme:'M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M12 2V22',
+ import:'M12 2V15M7 10L12 15L17 10M4 9H2V21H22V9H20',share:'M12 15V2M7 7L12 2L17 7M5 10H3V21H21V10H19',
+ grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
+ filter:'M3 6H21M6 12H18M9 18H15',sort:'M6 21V3L2 7M6 3L10 7M18 3V21L14 17M18 21L22 17',
+ more:'M4 12h1M11 12h1M18 12h1',search:'M16 16L22 22M10 2A8 8 0 1 0 10 18A8 8 0 1 0 10 2',
+ layers:'M2 8L12 3L22 8L12 13ZM2 12L12 17L22 12M2 16L12 21L22 16',
+ photo:'M2 4H22V20H2ZM2 17L9 10L15 16L18 13L22 17M16 8h1',
+ clock:'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3M12 7V12L16 14',
+ folder:'M2 5H10L13 8H22V20H2Z',bin:'M3 6H21M9 3H15M6 6L7 21H17L18 6M10 10V17M14 10V17',
+ video:'M2 5H16V19H2ZM16 10L22 6V18L16 14',audio:'M3 10V14M8 6V18M13 3V21M18 7V17M22 10V14',
+ doc:'M5 2H14L19 7V22H5ZM14 2V7H19M9 12H15M9 16H15',tag:'M2 3H12L22 13L13 22L2 11ZM7 8h1'
+};
+function icon(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[name]+'"/></svg>'}
+if(new URLSearchParams(location.search).has('filter')){
+ document.querySelector('[data-icon="filter"]').outerHTML='<button id="filterToggle" aria-label="筛选">'+icon('filter')+'</button>';
+}
+document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon).replace('<svg ', '<svg class="'+el.classList.value+'" '));
+const $=s=>document.querySelector(s), params=new URLSearchParams(location.search);
+for(const id of ['theme','sidebar']) $('#'+id).innerHTML=icon(id);
+document.body.classList.toggle('dark',params.get('theme')==='dark');
+$('#theme').onclick=()=>document.body.classList.toggle('dark');
+$('#sidebar').onclick=()=>document.body.classList.toggle('hide');
+const usePhotos=params.has('viewer') || params.has('photos') || params.has('details') || params.has('filter');
+document.body.classList.toggle('photos',usePhotos);
+const photos=['apollo.jpg','chelsea.png','coffee.png','grass.png','gravel.png','rocket.jpg'];
+const groups=[
+ ['素材库',['layers','全部素材',24],['clock','最近 7 天',12],['folder','大文件（>5MB）',6]],
+ ['文件类型',['photo','图片',24],['video','视频',0],['audio','音频',0],['doc','文档',0],['search','网页',0]],
+ ['整理',['folder','待整理',8],['layers','重复项',0],['bin','最近删除',0]],
+ ['项目',['folder','全部项目',2],['folder','山海之间',14],['folder','光影习作',10]],
+ ['标签',['tag','印刷',5],['tag','灵感',12]]
+];
+if(usePhotos){
+ groups[0][2][2]=5;
+ groups[0][1][2]=groups[1][1][2]=groups[2][1][2]=photos.length;
+ groups[0][3][2]=0;
+ groups[3]=['项目',['folder','全部项目',0]];
+ groups[4]=['标签'];
+}
+$('aside').innerHTML=groups.map(([title,...rows])=>'<h2>'+title+'</h2>'+rows.map(([key,name,count])=>'<div class="'+(key==='layers'&&count?'active':'')+'">'+icon(key)+name+'<span>'+count+'</span></div>').join('')).join('');
+const palettes=['e7d2b3 b4a486 837663 3b4641','172933 456068 1e3a48 08181e','b6cac6 749396 435f69 203944','ecc897 cd875f 9f5236 673c31','d4d0c5 a29f91 706b60 363733','314654 273949 182631 10151b','c4c7a6 74866e 405849 24352e'];
+function printStudy(n){
+ const [sky,haze,hill,ink]=palettes[(n*3+2)%7].split(' ').map(c=>'#'+c);
+ const [w,h]=[[240,162],[150,220],[200,200],[240,160],[155,218],[240,140]][n%6];
+ let art='<rect width="100%" height="100%" fill="'+sky+'"/><circle cx="'+w*(.24+.12*(n%5))+'" cy="'+h*(.23+.05*(n%4))+'" r="'+(11+n%5*4)+'" fill="#ffdfa5"/>';
+ for(let k=0;k<3;k++){
+   let path='M0 '+h;
+   for(let x=0;x<=w;x+=2) path+=' L'+x+' '+(h*(.45+k*.18+.11*Math.sin(x/42+n+k)+.045*Math.cos(x/17+n*4-k)+.012*Math.sin(x*3))).toFixed(1);
+   art+='<path fill="'+[haze,hill,ink][k]+'" d="'+path+' L'+w+' '+h+'Z"/>';
+ }
+ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+art+'</svg>';
+}
+const grid=$('article');
+for(let n=0;n<(usePhotos?photos.length:24);n++){
+ const cell=document.createElement('button');
+ const label=usePhotos?photos[n]:'山海 · '+String(n+1).padStart(2,'0');
+ cell.setAttribute('aria-label',label);
+ cell.setAttribute('aria-pressed','false');
+ cell.innerHTML='<div class="picture">'+printStudy(n)+'</div><footer><b style="background:'+['#af654d','transparent','#769580','transparent'][n%4]+'"></b>'+Array.from({length:5},(_,k)=>'<span class="'+(k<(n*5+3)%6?'rated':'')+'"></span>').join('')+'</footer>';
+ if(usePhotos){
+  cell.firstChild.innerHTML='<div class="print"><img src="photos/'+label+'" alt=""></div>';
+  cell.querySelector('footer b').style.background='transparent';
+  cell.querySelectorAll('.rated').forEach(dot=>dot.classList.remove('rated'));
+ }
+ cell.onclick=()=>{
+  grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+  grid.querySelector('strong')?.remove();
+  cell.setAttribute('aria-pressed','true');
+  const caption=document.createElement('strong');caption.textContent=label;
+  (cell.querySelector('.print') || cell.firstChild).append(caption);
+ };
+ grid.append(cell);
+}
+grid.children[1].click();
+const zoom=$('input');
+if(params.has('step')) zoom.value=params.get('step');
+function resize(delta){
+ zoom.value=Number(zoom.value)+delta;
+ const size=[110,142,175,207,240][zoom.value];
+ grid.style.setProperty('--size',size+'px');
+ zoom.setAttribute('aria-valuetext',size+' pt');
+ $('#minus').disabled=zoom.value==='0';$('#plus').disabled=zoom.value==='4';
+}
+zoom.oninput=()=>resize(0);$('#minus').onclick=()=>resize(-1);$('#plus').onclick=()=>resize(1);resize(0);
+if(params.has('viewer') || params.has('filter') || params.has('details')){
+ const script=document.createElement('script');
+ script.src=params.has('viewer')?'../04/viewer.js':params.has('filter')?'../03/filter.js':'../02/inspector.js';
+ document.head.append(script);
+}
+</script>
+</html>

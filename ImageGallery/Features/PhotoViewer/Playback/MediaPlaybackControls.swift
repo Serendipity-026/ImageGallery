@@ -7,7 +7,7 @@ struct MediaPlaybackControls: View {
     @FocusState.Binding var focusedButton: PlaybackButton?
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Spacing.sm) {
             if session.seekInterrupted {
                 Text(String(localized: "mediaSeekInterrupted", defaultValue: "定位中断，已恢复当前播放位置"))
                     .font(Typography.caption)
@@ -27,14 +27,16 @@ struct MediaPlaybackControls: View {
             .frame(height: 20)
             .disabled(session.phase != .ready || session.seekWindow.bounds == nil)
 
-            HStack(spacing: 16) {
-                HStack(spacing: 6) {
+            HStack(spacing: Spacing.lg) {
+                HStack(spacing: Spacing.xsPlus) {
                     Button {
                         session.toggleMute()
                     } label: {
                         Image(systemName: session.isMuted || session.volume == 0 ? "speaker.slash" : "speaker.wave.2")
+                            .frame(width: LayoutMetrics.compactControlHeight, height: LayoutMetrics.compactControlHeight)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(InspectorButtonStyle(shape: Circle()))
                     .focused($focusedButton, equals: .mute)
                     .accessibilityLabel(Text(session.isMuted
                         ? String(localized: "mediaPlaybackUnmute", defaultValue: "取消静音")
@@ -66,7 +68,7 @@ struct MediaPlaybackControls: View {
                 .accessibilityIdentifier("mediaPlaybackToggle")
 
                 Text(verbatim: timeLabel)
-                    .font(Typography.caption.monospacedDigit())
+                    .font(Typography.captionMono)
                     .foregroundStyle(Surface.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .accessibilityLabel(Text(verbatim: timeLabel))

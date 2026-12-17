@@ -117,7 +117,7 @@ struct AlbumOverviewView: View {
     private func albumFolderSection(_ folder: AlbumFolder, depth: Int) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: Spacing.md) {
             Label(folder.name, systemImage: "folder.fill")
-                .font(Typography.title3.weight(.semibold))
+                .font(Typography.panelSectionTitle)
                 .padding(.leading, CGFloat(depth) * Spacing.lg)
 
             albumGrid(
@@ -176,15 +176,14 @@ struct AlbumOverviewView: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                     Text(album.name)
-                        .font(Typography.body.weight(.medium))
+                        .font(Typography.body)
                         .foregroundStyle(Surface.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .layoutPriority(1)
 
                     Text(photoIDsByAlbumID[album.id]?.count ?? 0, format: .number)
-                        .font(Typography.caption)
-                        .monospacedDigit()
+                        .font(Typography.captionMono)
                         .foregroundStyle(Surface.textSecondary)
                         .fixedSize()
                 }
@@ -197,7 +196,7 @@ struct AlbumOverviewView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OverviewItemButtonStyle(cornerRadius: Radius.md))
         .help(album.name)
         .contextMenu {
             Button {

@@ -30,6 +30,8 @@ private final class SettingsFocusModality: ObservableObject {
 
 /// Window-local navigation; the binding remains the settings selection source.
 struct SettingsSidebar: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Binding var selection: SettingsCategory
     @FocusState private var isSidebarFocused: Bool
     @Environment(\.controlActiveState) private var controlActiveState
@@ -47,7 +49,8 @@ struct SettingsSidebar: View {
                         iconWidth: 18,
                         horizontalInset: 10,
                         cornerRadius: SettingsLayoutMetrics.navigationRadius,
-                        titleFont: Typography.body
+                        titleFont: selection == category ? Typography.body.weight(.semibold) : Typography.body,
+                        selectionBackground: scheme == .light ? SidebarAccent.selection.opacity(0.21) : nil
                     ) {
                         selection = category
                         isSidebarFocused = true
@@ -78,7 +81,7 @@ struct SettingsSidebar: View {
             .padding(.bottom, Spacing.lg)
         }
         .frame(width: SettingsLayoutMetrics.sidebarWidth)
-        .background(Surface.chrome)
+        .background(contrast == .increased ? Surface.chrome : Surface.settingsSidebar)
         .modifier(SidebarKeyboardNavigation(
             selection: optionalSelection,
             order: SettingsCategory.allCases,

@@ -72,7 +72,7 @@ struct SmartFolderCreateSheet: View {
                             .fill(Surface.selected(for: colorScheme))
                     )
                 TextField(Copy.smartFolderNamePlaceholder, text: $name)
-                    .textFieldStyle(.roundedBorder)
+                    .formField()
                     .accessibilityIdentifier("smartFolderName")
                     .onSubmit { saveIfValid() }
             }

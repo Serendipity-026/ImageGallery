@@ -56,3 +56,30 @@ final class MarkdownTransitionUITest: BaseUITestCase {
         waitForExpectations(timeout: 5)
     }
 }
+
+final class ReducedMotionTransitionUITest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "YES"] }
+
+    func test_repeatedViewerAndPanelRoundTripsSkipFlight() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        let origin = cell.frame
+        let back = app.buttons["viewerToolbarBack"]
+        let state = app.staticTexts["uiTestSharedTransitionState"]
+        for _ in 0..<2 {
+            cell.doubleClick()
+            XCTAssertTrue(back.waitForExistence(timeout: 5))
+            XCTAssertTrue((state.value as? String)?.contains("overlay=false,frame=false,reverse=false") == true)
+            back.click()
+            XCTAssertTrue(cell.waitForExistence(timeout: 5))
+            app.buttons["libraryToolbarFilter"].click()
+            let close = app.buttons["libraryFilterClose"]
+            XCTAssertTrue(close.waitForExistence(timeout: 3))
+            close.click()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+            XCTAssertEqual(cell.frame.midX, origin.midX, accuracy: 2)
+            XCTAssertEqual(cell.frame.midY, origin.midY, accuracy: 2)
+        }
+    }
+}

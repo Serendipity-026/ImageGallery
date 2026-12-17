@@ -10,7 +10,7 @@ import SwiftUI
 
 // MARK: - 间距系统（4 的倍数）
 
-enum Spacing {
+nonisolated enum Spacing {
     static let xxs: CGFloat = 2     // 极紧：icon 描边 inset / checkmark 背景
     static let xs: CGFloat = 4      // 紧凑：chip 内边距
     static let sm: CGFloat = 8      // 小：元素间

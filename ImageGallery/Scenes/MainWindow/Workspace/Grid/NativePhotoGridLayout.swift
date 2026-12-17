@@ -106,6 +106,7 @@ final class NativePhotoGridLayoutState {
     // AppKit can resize the split view before SwiftUI reports its visibility.
     // Preserve columns for an unchanged host window even on those early frames.
     var columnWindowWidth: CGFloat?
+    var resolvedViewportWidth: CGFloat?
     var sidebarViewportWidth: CGFloat?
     private var sidebarSettleTask: Task<Void, Never>?
 
@@ -403,14 +404,20 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
             // lower bound uses the resize-safe width calculated for the
             // supported sidebar range, so shrinking a previously very wide
             // window cannot leave a row of thumbnail-sized slivers.
+            // At relaunch AppKit can report the final window frame before
+            // the clip view leaves its restored narrow width. A change larger
+            // than the entire sidebar cannot be a sidebar toggle alone.
+            let growth = viewportWidth - (layoutState?.resolvedViewportWidth ?? viewportWidth)
+            let canRebalance = growth > PhotosSidebarWidthPolicy.maximum
+                || (!sameWindowWidth && layoutState?.sidebarViewportWidth == nil)
             if fittedWidth < minimumCellWidth
-                || (!sameWindowWidth && layoutState?.sidebarViewportWidth == nil &&
-                    fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion) {
+                || (canRebalance && fittedWidth > preferredCellWidth * NativePhotoGridMetrics.maximumPreferredCellExpansion) {
                 policy.reset()
                 layoutState?.columnCount = nil
             }
         }
 
+        let choosingColumns = policy.columnCount == nil
         guard let resolved = policy.resolve(
             availableWidth: viewportWidth,
             preferredCellWidth: preferredCellWidth,
@@ -418,6 +425,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
             spacing: minimumInteritemSpacing,
             horizontalInsets: sectionInset.left + sectionInset.right
         ) else { return false }
+        if choosingColumns { layoutState?.resolvedViewportWidth = viewportWidth }
         effectiveColumnCount = resolved.columnCount
         layoutState?.columnCount = policy.columnCount
 

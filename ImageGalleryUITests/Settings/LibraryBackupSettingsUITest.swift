@@ -100,6 +100,8 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
 
         let scanButton = app.buttons["libraryHealthScan"]
         XCTAssertTrue(scanButton.waitForExistence(timeout: 3))
+        let actions = scanButton.frame.union(app.buttons["libraryHealthDone"].frame)
+        XCTAssertEqual(actions.midX, settingsWindow.frame.midX, accuracy: 2)
         scanButton.click()
         let healthy = app.descendants(matching: .any)["libraryHealthHealthy"]
         let issues = app.descendants(matching: .any)["libraryHealthIssueList"]
@@ -134,6 +136,19 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 3))
     }
 
+    func test_resetConfirmationCanBeCancelledWithoutApplyingPreferences() {
+        app.typeKey(",", modifierFlags: .command)
+        let reset = app.buttons["settingsResetAllButton"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        reset.click()
+        let prompt = app.staticTexts["恢复全部为默认？"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(prompt.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(reset.isHittable)
+        XCTAssertFalse(app.descendants(matching: .any)["settingsResetCompletionFeedback"].exists)
+    }
+
     func test_backupAndRestoreActionsAreAvailableInLibrarySettings() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         let settingsCommand = app.menuItems["设置…"]
@@ -149,7 +164,14 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         library.click()
 
         XCTAssertTrue(settingsWindow.buttons["settingsCreateLibraryBackup"].waitForExistence(timeout: 3))
-        XCTAssertTrue(settingsWindow.buttons["settingsRestoreLibraryBackup"].waitForExistence(timeout: 3))
+        let create = settingsWindow.buttons["settingsCreateLibraryBackup"]
+        let preferences = settingsWindow.buttons["settingsResetLibraryButton"]
+        let restore = settingsWindow.buttons["settingsRestoreLibraryBackup"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 3))
+        XCTAssertTrue(preferences.exists)
+        XCTAssertLessThan(create.frame.maxY, preferences.frame.minY)
+        XCTAssertLessThan(preferences.frame.maxY, restore.frame.minY)
+        XCTAssertEqual(preferences.frame.maxX, restore.frame.maxX, accuracy: 1)
     }
 
     func test_settingsWindowFrameStaysStableAcrossRepeatedTabChanges() {

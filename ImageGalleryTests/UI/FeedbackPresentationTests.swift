@@ -1,0 +1,34 @@
+import Foundation
+import Testing
+@testable import ImageGallery
+
+@MainActor
+struct FeedbackPresentationTests {
+    private func banner(_ fraction: Double?, filename: String?, cancelling: Bool = false) -> ProgressBannerContent {
+        ProgressBannerContent(title: "Import", cancellingTitle: "Cancelling", cancelTitle: "Cancel",
+                              currentFilename: filename, fraction: fraction, isCancelling: cancelling,
+                              accessibilityIdentifier: "banner", cancelAccessibilityIdentifier: "cancel")
+    }
+
+    @Test func progressIncludesPercentageAndFilenameWithoutInventingAnEstimate() {
+        let percent = 0.62.formatted(.percent.precision(.fractionLength(0)))
+        #expect(banner(0.62, filename: "lake.dng").accessibilityValue == percent + " · lake.dng")
+        #expect(banner(0.62, filename: "").accessibilityValue == percent)
+        #expect(banner(nil, filename: "lake.dng").accessibilityValue == "lake.dng")
+        #expect(banner(nil, filename: nil).accessibilityValue.isEmpty)
+        #expect(banner(nil, filename: nil, cancelling: true).displayTitle == "Cancelling")
+    }
+
+    @Test func criticalSurfaceAndDismissalFollowSeverity() {
+        #expect(ToastView.ToastType.error.feedbackSurfaceTone == .critical)
+        #expect(ToastView.ToastType.warning.feedbackSurfaceTone == .neutral)
+        #expect(OperationFeedbackPolicy.requiresAcknowledgment(type: .error, hasUndoAction: false, hasFollowUpAction: false))
+        #expect(OperationFeedbackPolicy.requiresAcknowledgment(type: .info, hasUndoAction: true, hasFollowUpAction: false))
+        #expect(!OperationFeedbackPolicy.requiresAcknowledgment(type: .success, hasUndoAction: false, hasFollowUpAction: false))
+    }
+
+    @Test func deletionTitleIncludesSelectionCount() {
+        #expect(Copy.alertDeleteNPhotos(1).contains("1"))
+        #expect(Copy.alertDeleteNPhotos(23).contains("23"))
+    }
+}

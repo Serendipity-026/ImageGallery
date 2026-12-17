@@ -14,6 +14,7 @@ struct SidebarSelectableRow: View {
     var horizontalInset: CGFloat = SidebarStyle.horizontalInset
     var cornerRadius: CGFloat = SidebarStyle.cornerRadius
     var titleFont: Font = Typography.body
+    var selectionBackground: Color? = nil
     let action: () -> Void
 
     @State private var isHovered = false
@@ -64,6 +65,7 @@ struct SidebarSelectableRow: View {
         }
         .buttonStyle(SidebarRowButtonStyle(
             isSelected: isSelected,
+            selectionBackground: selectionBackground,
             isHovered: isHovered,
             isInactive: isInactive,
             colorSchemeContrast: colorSchemeContrast,
@@ -88,17 +90,20 @@ struct SidebarSelectableRow: View {
 
 private struct SidebarRowButtonStyle: ButtonStyle {
     let isSelected: Bool
+    let selectionBackground: Color?
     let isHovered: Bool
     let isInactive: Bool
     let colorSchemeContrast: ColorSchemeContrast
     let cornerRadius: CGFloat
     let reduceMotion: Bool
+    @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let fill = SidebarStyle.rowFill(
+        let preferred = isSelected && !isInactive && colorSchemeContrast == .standard ? selectionBackground : nil
+        let fill = preferred ?? SidebarStyle.rowFill(
             isSelected: isSelected,
-            isHovered: isHovered,
-            isPressed: configuration.isPressed,
+            isHovered: enabled && isHovered,
+            isPressed: enabled && configuration.isPressed,
             isInactive: isInactive
         )
         let border = SidebarStyle.rowBorder(
@@ -120,8 +125,9 @@ private struct SidebarRowButtonStyle: ButtonStyle {
                         .strokeBorder(border, lineWidth: 1)
                 }
             }
+            .controlMotion(hovered: isHovered, pressed: configuration.isPressed)
             .animation(
-                Animations.resolved(Animations.sidebarTransition, reduceMotion: reduceMotion),
+                Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
                 value: isSelected
             )
     }

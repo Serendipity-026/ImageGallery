@@ -15,7 +15,7 @@ extension PhotosMainContentView {
                         TextField(Copy.folderNamePlaceholder, text: Binding(
                             get: { model.grid.newFolderName }, set: { model.grid.newFolderName = $0 }
                         ))
-                        .focused($isCreationFocused)
+                        .formField(focus: $isCreationFocused)
                         .onSubmit { confirmWorkspaceCreation() }
                         creationButtons
                     } else if model.grid.showingNewTagAlert {
@@ -23,7 +23,7 @@ extension PhotosMainContentView {
                         TextField(Copy.tagNamePlaceholder, text: Binding(
                             get: { model.grid.newTagName }, set: { model.grid.newTagName = $0 }
                         ))
-                        .focused($isCreationFocused)
+                        .formField(focus: $isCreationFocused)
                         .onSubmit { confirmWorkspaceCreation() }
                         creationButtons
                     } else {
@@ -32,16 +32,7 @@ extension PhotosMainContentView {
                 }
                 .padding(Spacing.xl)
                 .frame(width: showingSearch ? 460 : 360, alignment: .leading)
-                .background(
-                    Surface.overlayFill(.regularMaterial, reduceTransparency: reduceTransparency),
-                    in: RoundedRectangle(cornerRadius: Radius.floating, style: .continuous)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.floating, style: .continuous)
-                        .strokeBorder(Surface.separator, lineWidth: increaseContrastOverride ? BorderWidth.standard : BorderWidth.hairline)
-                        .allowsHitTesting(false)
-                }
-                .shadow(color: Elevation.elevated.color, radius: Elevation.elevated.radius, x: Elevation.elevated.x, y: Elevation.elevated.y)
+                .modifier(FeedbackSurface(tone: .neutral, isPanel: true))
                 .task {
                     await Task.yield()
                     if model.grid.showingNewFolderAlert || model.grid.showingNewTagAlert {
@@ -62,11 +53,12 @@ extension PhotosMainContentView {
     }
 
     private var creationButtons: some View {
-        HStack {
-            Spacer()
+        AppDialogActions {
             Button(Copy.cancel) { dismissWorkspacePanel() }
+                .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
             Button(Copy.create) { confirmWorkspaceCreation() }
+                .sheetPrimaryActionStyle()
                 .keyboardShortcut(.defaultAction)
         }
     }

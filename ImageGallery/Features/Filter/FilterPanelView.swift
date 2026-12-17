@@ -54,7 +54,7 @@ struct FilterPanelView: View {
                                 .accessibilityIdentifier("filterSmartProjectUnavailable")
                             if let onRemoveUnavailableSmartConditions {
                                 Button(String(localized: "filterRemoveUnavailableSmartConditions", defaultValue: "移除不可用条件"), action: onRemoveUnavailableSmartConditions)
-                                    .controlSize(.small)
+                                    .sheetSecondaryActionStyle()
                                     .accessibilityIdentifier("filterRemoveUnavailableSmartConditions")
                             }
                         }
@@ -90,8 +90,7 @@ struct FilterPanelView: View {
             } label: {
                 Label(Copy.a11yCreateSmartFolder, systemImage: "folder.badge.plus")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .sheetSecondaryActionStyle()
             .help(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
             .accessibilityHint(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
             .accessibilityIdentifier("activeFiltersCreateSmartFolder")

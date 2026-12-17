@@ -77,8 +77,10 @@ struct AlbumFolderManagerSheet: View {
         AppDialog(title: Copy.albumFolderManagerTitle, message: Copy.albumFolderManageHint, width: 510) {
             HStack(spacing: Spacing.sm) {
                 TextField(Copy.albumFolderName, text: $newFolderName)
+                    .formField()
                     .onSubmit(addRootFolder)
                 Button(Copy.albumFolderAdd, action: addRootFolder)
+                    .sheetSecondaryActionStyle()
                     .disabled(newFolderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
 
@@ -97,6 +99,7 @@ struct AlbumFolderManagerSheet: View {
                                 Image(systemName: "folder.fill")
                                     .foregroundStyle(Surface.textSecondary)
                                 TextField(Copy.albumFolderName, text: $folder.name)
+                                    .formField()
                                 Spacer()
                                 Button(role: .destructive) {
                                     state.removeFolder(id: folder.id)

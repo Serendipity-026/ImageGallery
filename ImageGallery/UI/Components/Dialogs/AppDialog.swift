@@ -9,14 +9,17 @@ struct AppDialog<Content: View, Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            AppDialogHeader(title: title, message: message)
-            content
-            AppDialogActions { actions }
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                AppDialogHeader(title: title, message: message)
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.xl)
+            DialogFooter { AppDialogActions { actions } }
         }
-        .padding(Spacing.xl)
         .frame(width: width)
-        .background(Surface.chrome)
+        .background(Surface.contentCanvas)
     }
 }
 
@@ -34,6 +37,7 @@ private struct AppDialogHeader: View {
                 .accessibilityIdentifier("appDialogTitle")
             if let message {
                 Text(message)
+                    .font(Typography.body)
                     .foregroundStyle(Surface.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -41,22 +45,21 @@ private struct AppDialogHeader: View {
     }
 }
 
-/// Keeps long localized actions readable when they no longer fit side by side.
-private struct AppDialogActions<Actions: View>: View {
+/// Center the group as a unit, or center each action when labels need separate rows.
+struct AppDialogActions<Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack {
-                Spacer(minLength: 0)
+            HStack(spacing: Spacing.sm) {
                 actions
             }
             .fixedSize(horizontal: true, vertical: false)
-            VStack(alignment: .trailing, spacing: Spacing.sm) {
+            VStack(alignment: .center, spacing: Spacing.sm) {
                 actions
             }
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -71,12 +74,7 @@ struct AppFormDialog<Content: View, Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        VStack(spacing: 0) {
-            AppDialogHeader(title: title, message: message)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.xl)
-                .padding(.top, Spacing.xl)
-                .padding(.bottom, Spacing.lg)
+        AppDialogScaffold(title: title, message: message, width: width, height: height) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     content
@@ -87,15 +85,24 @@ struct AppFormDialog<Content: View, Actions: View>: View {
             }
             .scrollIndicators(.automatic)
             .scrollBounceBehavior(.basedOnSize)
-            Divider()
+        } footer: {
             AppDialogActions { actions }
+        }
+    }
+}
+
+private struct DialogFooter<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            content
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.md)
                 .frame(maxWidth: .infinity)
                 .background(Surface.chrome)
         }
-        .frame(width: width, height: height)
-        .background(Surface.contentCanvas)
     }
 }
 
@@ -117,12 +124,7 @@ struct AppDialogScaffold<Content: View, Footer: View>: View {
                 .padding(.top, Spacing.xl)
                 .padding(.bottom, Spacing.lg)
             content
-            Divider()
-            footer
-                .padding(.horizontal, Spacing.xl)
-                .padding(.vertical, Spacing.md)
-                .frame(maxWidth: .infinity)
-                .background(Surface.chrome)
+            DialogFooter { footer }
         }
         .frame(width: width, height: height)
         .background(Surface.contentCanvas)
@@ -177,8 +179,7 @@ struct AppTextEntryDialog: View {
     var body: some View {
         AppDialog(title: title, message: message) {
             TextField(placeholder, text: $text)
-                .textFieldStyle(.roundedBorder)
-                .focused($isFocused)
+                .formField(focus: $isFocused)
         } actions: {
             Button(Copy.cancel, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()

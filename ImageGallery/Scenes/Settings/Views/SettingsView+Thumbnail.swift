@@ -18,12 +18,12 @@ struct ThumbnailSettingsView: View {
             advancedControls
             viewerControls
 
-            SettingsSection(Copy.settingsCategoryRecovery) {
+            SettingsSection(Copy.settingsCategoryRecovery, recovery: true) {
                 SettingsRow(
                     title: Copy.settingsResetViewingLabel,
                     description: Copy.settingsResetViewingDescription
                 ) {
-                    SettingsActionButton(
+                    FormActionButton(
                         Copy.settingsResetViewingAction,
                         emphasis: .secondary,
                         action: onRequestResetViewing
@@ -243,11 +243,15 @@ struct ThumbnailSettingsView: View {
                 value: value.wrappedValue,
                 range: range,
                 step: 1,
-                width: 220,
+                width: 148,
                 accessibilityLabel: title,
                 accessibilityValue: "\(Int(value.wrappedValue))pt",
                 accessibilityIdentifier: accessibilityIdentifier
             ) { value.wrappedValue = $0 }
+            Text("\(Int(value.wrappedValue)) pt")
+                .monospacedDigit()
+                .frame(width: 50, alignment: .trailing)
+                .accessibilityHidden(true)
         }
     }
 

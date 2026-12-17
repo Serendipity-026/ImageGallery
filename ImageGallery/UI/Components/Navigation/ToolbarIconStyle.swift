@@ -113,11 +113,10 @@ extension View {
             .modifier(PhotosToolbarInteraction())
     }
 
-    /// A labeled toolbar action keeps its native border and flexible width.
+    /// Keep labeled actions aligned with the toolbar cluster.
     func photosToolbarTextControl() -> some View {
         self
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
+            .sheetSecondaryActionStyle()
             .frame(minHeight: ToolbarIconStyle.clusterControlSize)
             .contentShape(Rectangle())
             .modifier(PhotosToolbarInteraction(drawsHoverBackground: false))
@@ -182,6 +181,7 @@ private struct PhotosToolbarInteraction: ViewModifier {
                         .fill(Surface.hover)
                 }
             }
+            .controlMotion(hovered: isHovered)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { controlSize = $0 }
             .onContinuousHover { phase in
                 switch phase {

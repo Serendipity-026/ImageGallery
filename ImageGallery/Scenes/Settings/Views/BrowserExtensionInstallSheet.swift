@@ -169,8 +169,7 @@ struct BrowserExtensionInstallSheet: View {
                 }
                 // A step only offers a button when it is blocked on the
                 // person, so it is always the prominent action in the sheet.
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .sheetPrimaryActionStyle()
                 .disabled(flow.isBusy)
                 .accessibilityIdentifier("settingsBrowserInstallStepAction")
             }

@@ -23,7 +23,8 @@ struct PhotosMainContentView: View {
     @Binding var isSearchFocused: Bool
     @FocusState var isCreationFocused: Bool
     @Environment(\.accessibilityReduceTransparency) var reduceTransparency
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var environmentReduceMotion
+    var reduceMotion: Bool { environmentReduceMotion || reduceMotionOverride }
 
     @Binding var photoDetailCommands: PhotoDetailCommandTokens
     @Binding var isViewerInspectorPresented: Bool
@@ -60,7 +61,12 @@ struct PhotosMainContentView: View {
             // 会让类型检查超时，也会顶到视图复杂度门禁。
             browsingLayer(isViewerPresented: isViewerPresented)
                 .overlay { sharedTransitionOverlay }
-                .overlay { centeredWorkspacePanel }
+                .overlay {
+                    centeredWorkspacePanel
+                        .transition(.opacity)
+                        .animation(Animations.resolved(Animations.chromeVisibility, reduceMotion: reduceMotion),
+                                   value: showingSearch || model.grid.showingNewFolderAlert || model.grid.showingNewTagAlert)
+                }
                 .environment(sharedTransition)
         }
         .sheet(isPresented: $showingRename, onDismiss: { renameTarget = nil }) {
@@ -101,6 +107,13 @@ struct PhotosMainContentView: View {
             }
         }
         #endif
+        .onChange(of: reduceMotion) { _, reduced in
+            guard reduced else { return }
+            sharedTransitionTask?.cancel()
+            sharedTransitionTask = nil
+            sharedTransition.reset()
+            resetTransitionAnimation()
+        }
         .onChange(of: isViewerPresented) { _, presented in
             if presented {
                 beginSharedElementTransition()

@@ -95,7 +95,7 @@ struct LibraryHealthCheckView: View {
     }
 
     private func results(_ report: LibraryHealthReport) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             if report.issues.isEmpty {
                 EmptyStateView(
                     icon: "checkmark.circle",
@@ -105,11 +105,11 @@ struct LibraryHealthCheckView: View {
                 .accessibilityIdentifier("libraryHealthHealthy")
             } else {
                 List(report.issues) { issue in
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(alignment: .top, spacing: Spacing.md) {
                         Image(systemName: issue.kind.isRepairable ? "wrench.and.screwdriver" : "exclamationmark.triangle")
                             .foregroundStyle(issue.kind.isRepairable ? Surface.textSecondary : Surface.warningOrange)
                             .frame(width: 18)
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
                             Text(Copy.libraryHealthIssueTitle(issue.kind))
                             Text(issue.kind.isRepairable ? Copy.libraryHealthSafeRepair : Copy.libraryHealthManualAction)
                                 .font(Typography.caption)
@@ -142,7 +142,7 @@ struct LibraryHealthCheckView: View {
     }
 
     private func failure(_ message: String) -> some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Spacing.md) {
             Image(systemName: "exclamationmark.triangle")
                 .font(Typography.sectionIcon)
                 .foregroundStyle(Surface.warningOrange)
@@ -159,8 +159,7 @@ struct LibraryHealthCheckView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .help(message)
             Button(Copy.libraryHealthRetry, action: retryFailedOperation)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .sheetPrimaryActionStyle()
                 .accessibilityIdentifier("libraryHealthRetry")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -169,45 +168,47 @@ struct LibraryHealthCheckView: View {
     }
 
     private var footer: some View {
-        HStack {
+        VStack(spacing: Spacing.sm) {
             Text(Copy.libraryHealthReadOnlyNote)
                 .font(Typography.caption)
                 .foregroundStyle(Surface.textSecondary)
-                .lineLimit(2)
-            Spacer()
-            if operationTask != nil {
-                Button(Copy.cancel) { operationTask?.cancel() }
-                    .sheetSecondaryActionStyle()
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("libraryHealthCancel")
-            } else if errorMessage != nil {
-                // The failure view already owns the visible retry action.
-                // Do not repeat a competing "Scan" control in the footer.
-                doneButton(shortcut: .cancelAction)
-            } else if let report, report.repairableIssueCount > 0 {
-                Button(Copy.libraryHealthScan, action: startScan)
-                    .sheetSecondaryActionStyle()
-                    .accessibilityIdentifier("libraryHealthScan")
-                // No .defaultAction: an accidental Return must never trigger
-                // an irreversible repair. The confirmation alert owns the
-                // explicit second step instead.
-                Button(Copy.libraryHealthRepairAll) {
-                    pendingRepairCount = report.repairableIssueCount
-                }
-                .sheetPrimaryActionStyle()
-                .accessibilityIdentifier("libraryHealthRepair")
-                doneButton(shortcut: .cancelAction)
-            } else if report != nil {
-                Button(Copy.libraryHealthScan, action: startScan)
-                    .sheetSecondaryActionStyle()
-                    .accessibilityIdentifier("libraryHealthScan")
-                doneButton(shortcut: .defaultAction)
-            } else {
-                Button(Copy.libraryHealthScan, action: startScan)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            AppDialogActions {
+                if operationTask != nil {
+                    Button(Copy.cancel) { operationTask?.cancel() }
+                        .sheetSecondaryActionStyle()
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("libraryHealthCancel")
+                } else if errorMessage != nil {
+                    // The failure view already owns the visible retry action.
+                    // Do not repeat a competing "Scan" control in the footer.
+                    doneButton(shortcut: .cancelAction)
+                } else if let report, report.repairableIssueCount > 0 {
+                    Button(Copy.libraryHealthScan, action: startScan)
+                        .sheetSecondaryActionStyle()
+                        .accessibilityIdentifier("libraryHealthScan")
+                    // No .defaultAction: an accidental Return must never trigger
+                    // an irreversible repair. The confirmation alert owns the
+                    // explicit second step instead.
+                    Button(Copy.libraryHealthRepairAll) {
+                        pendingRepairCount = report.repairableIssueCount
+                    }
                     .sheetPrimaryActionStyle()
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("libraryHealthScan")
-                doneButton(shortcut: .cancelAction)
+                    .accessibilityIdentifier("libraryHealthRepair")
+                    doneButton(shortcut: .cancelAction)
+                } else if report != nil {
+                    Button(Copy.libraryHealthScan, action: startScan)
+                        .sheetSecondaryActionStyle()
+                        .accessibilityIdentifier("libraryHealthScan")
+                    doneButton(shortcut: .defaultAction)
+                } else {
+                    Button(Copy.libraryHealthScan, action: startScan)
+                        .sheetPrimaryActionStyle()
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("libraryHealthScan")
+                    doneButton(shortcut: .cancelAction)
+                }
             }
         }
     }

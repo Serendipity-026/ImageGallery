@@ -82,8 +82,7 @@ extension EmptyStateView {
             Button(action: secondaryAction.onTap) {
                 actionLabel(secondaryAction)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
+            .sheetSecondaryActionStyle()
         }
     }
 
@@ -93,8 +92,7 @@ extension EmptyStateView {
             Button(action: primaryAction.onTap) {
                 actionLabel(primaryAction)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.regular)
+            .sheetPrimaryActionStyle()
             .modifier(EmptyStateViewPrimaryActionShortcut(shortcut: primaryActionShortcut))
         }
     }

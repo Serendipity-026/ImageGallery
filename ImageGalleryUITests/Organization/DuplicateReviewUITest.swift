@@ -41,6 +41,7 @@ final class DuplicateReviewUITest: BaseUITestCase {
 
         let clean = app.buttons["duplicateReviewCleanButton"]
         XCTAssertTrue(clean.waitForExistence(timeout: 3))
+        captureDesignWindow("duplicate-candidates")
         let attachment = XCTAttachment(screenshot: app.windows["ImageGallery.MainWindow"].screenshot())
         attachment.name = "np905-duplicate-review"
         attachment.lifetime = .keepAlways

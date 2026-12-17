@@ -49,7 +49,7 @@ extension PhotosMainWindowView {
                         Text(count > 99 ? "99+" : "\(count)")
                             .font(Typography.caption2.weight(.bold))
                             .foregroundStyle(Surface.inkOnAccent)
-                            .padding(.horizontal, 4).padding(.vertical, 2)
+                            .padding(.horizontal, Spacing.xs).padding(.vertical, Spacing.xxs)
                             .background(Surface.destructive, in: Capsule())
                             .offset(x: 8, y: -7)
                     } else if model.storageErrorMessage != nil || !model.toastQueue.isEmpty || model.importVM.importProgress != nil || model.grid.exportProgress != nil {
@@ -183,7 +183,7 @@ extension PhotosMainWindowView {
                 // 在两组之间留一条 16pt 分隔线，不缩小任何命中格。
                 Divider()
                     .frame(height: 16)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Spacing.xs)
                     .accessibilityHidden(true)
 
                 PhotosToolbarDeleteAction(

@@ -111,10 +111,10 @@ struct PhotoListView: View {
                                     : (isSelected ? (controlActiveState == .key ? Color.white.opacity(0.8) : Surface.textSecondary) : Surface.textSecondary))
                                 // 18pt 节奏紧排，5 颗共 90pt；高度仍是 24pt。
                                 // 横向低于 24pt 基线是按产品要求做的密度取舍（指针环境）。
-                                .frame(width: 18, height: 24)
+                                .frame(width: 18, height: LayoutMetrics.compactControlHeight)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.xs)))
                         .help(clearsRating
                             ? String(localized: "photoRatingClearHint", defaultValue: "清除评级")
                             : String(format: String(localized: "photoRatingSetHint", defaultValue: "设为 %ld 星"), star))

@@ -155,7 +155,7 @@ final class PhotoViewerTransitionState {
     /// 在终点，第二次正向飞行就整个没了。
     private(set) var generation = 0
 
-    static let duration: TimeInterval = 0.28
+    static let duration: TimeInterval = MotionTiming.viewer
 
     var hasDestination: Bool { destinationGlobalRect != nil }
 

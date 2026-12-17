@@ -14,7 +14,7 @@ struct TagOverviewView: View {
         /// compact controls instead of inheriting the larger album-card grid.
         /// A bounded adaptive width still lets long localized names wrap into
         /// another column naturally on wider windows.
-        static let minimumTagButtonWidth: CGFloat = 118
+        static let minimumTagButtonWidth: CGFloat = 152
         static let maximumTagButtonWidth: CGFloat = 196
     }
 
@@ -92,7 +92,7 @@ struct TagOverviewView: View {
         if !tags.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 Text(title)
-                    .font(Typography.headline)
+                    .font(Typography.panelSectionTitle)
                 LazyVGrid(
                     columns: [GridItem(
                         .adaptive(
@@ -117,23 +117,19 @@ struct TagOverviewView: View {
                 Image(systemName: "tag.fill")
                     .foregroundStyle(isUnused ? Surface.textTertiary : Surface.activeControl)
                 Text(tag.name)
+                    .font(Typography.panelAction)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
                 Text(activePhotoCountByTagID[tag.id, default: 0], format: .number)
-                    .font(Typography.caption)
-                    .monospacedDigit()
+                    .font(Typography.captionMono)
+                    .fixedSize()
                     .foregroundStyle(Surface.textSecondary)
             }
-            .frame(minHeight: 24, alignment: .leading)
+            .frame(minHeight: LayoutMetrics.compactControlHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
-        // Tags are navigational controls, not decorative cards. The native
-        // bordered style supplies the same hover, press, focus, and contrast
-        // treatment as other macOS controls without adding another custom
-        // surface language to the overview.
-        .buttonStyle(.bordered)
-        .controlSize(.small)
+        .sheetSecondaryActionStyle()
         .help(tag.name)
         .contextMenu {
             Button { onRenameTag(tag) } label: { Label(Copy.renameTag, systemImage: "pencil") }

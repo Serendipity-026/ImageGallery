@@ -35,6 +35,40 @@ def validate_queue(plan: str, active_task: str) -> None:
             raise ValueError(f"{key} expected {expected}, got {status}")
 
 
+def validate_design_steps(plan: str, active_task: str) -> str:
+    """DS steps belong to NP-1906 and never compete with the product queue."""
+    counts = (4, 4, 4, 5, 3, 4, 5, 3, 4, 4)
+    expected = [
+        f"DS-{group:02}.{step}"
+        for group, count in enumerate(counts, 1)
+        for step in range(1, count + 1)
+    ]
+    rows = [
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in plan.splitlines() if line.startswith("| DS-")
+    ]
+    if [row[0] for row in rows] != expected:
+        raise ValueError("expected all 40 ordered DS steps from DS-01.1 to DS-10.4")
+
+    current = None
+    for row in rows:
+        if len(row) != 7 or not all(row):
+            raise ValueError(f"{row[0]} requires seven populated columns")
+        key, _, priority, _, _, status, evidence = row
+        if priority not in {"P0", "P1"} or status not in {"Pending", "In Progress", "Blocked", "Done"}:
+            raise ValueError(f"{key} invalid priority or status")
+        if current and status != "Pending":
+            raise ValueError(f"{key} must wait for {current}")
+        if status == "Done":
+            if not re.search(r"\[[^\]]+\]\(\.\./evidence/phase19/[^)\s]+\)", evidence):
+                raise ValueError(f"{key} missing Phase 19 evidence link")
+        elif current is None:
+            if status == "In Progress" and active_task != "NP-1906":
+                raise ValueError(f"{key} requires active NP-1906")
+            current = f"{key} ({status})"
+    return current or "all 40 done"
+
+
 def main() -> int:
     try:
         plan = PLAN.read_text(encoding="utf-8")
@@ -43,6 +77,7 @@ def main() -> int:
             r"^\| 当前任务 \| \*\*((?:NP-\d+(?:\.\d+)?|(?:FS|EH)-\d{3})) .*\*\* \|$", plan, "plan current task"
         ).group(1)
         validate_queue(plan, active_task)
+        design_step = validate_design_steps(plan, active_task)
         active_status = required_match(
             r"^\| 当前状态 \| \*\*([A-Za-z ]+)\*\* \|$", plan, "plan current status"
         ).group(1).strip()
@@ -58,6 +93,8 @@ def main() -> int:
         print(f"document status audit: FAIL — {error}")
         return 1
 
+    if active_task == "NP-1906":
+        print(f"Design System 2.1: {design_step}")
     if task_status != active_status:
         print(
             "document status audit: FAIL — "

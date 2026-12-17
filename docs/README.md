@@ -24,7 +24,7 @@
 
 [任务主计划](plans/master-plan.md) · [工程目录地图](architecture/directory-structure.md) · [工程治理记录](reviews/ENGINEERING-GOVERNANCE-2026-12-13.md) · [工具索引](../scripts/README.md) · [设计入口](design/README.md) · [验收证据](evidence/README.md) · [历史资料](archive/README.md)
 
-[Phase 19 十批执行指令](design/PHASE19-POLISH-2026-12-13.md)与[设计系统 2.0](design/design-system.md)规定六组明暗样稿、组件展示页和逐批验收。前期参考为[三组排版样稿](evidence/phase19/studies.html)。用浏览器打开本地样稿，可切换排版方案与 Phase 18 窗口。
+[Phase 19 十批执行指令](design/PHASE19-POLISH-2026-12-13.md)与[设计规范](design/design-system.md)规定六组明暗样稿、组件展示页和逐批验收。[设计系统 2.1](plans/master-plan.md#ds21)在 2.0 定向验收与页面 06 之间执行。前期参考为[三组排版样稿](evidence/phase19/studies.html)。用浏览器打开本地样稿，可切换排版方案与 Phase 18 窗口。
 
 [全局设计语言](design/PHASE18-DESIGN-LANGUAGE-2026-12-13.md)记录界面基准、组件规则和分模块走查结论。
 

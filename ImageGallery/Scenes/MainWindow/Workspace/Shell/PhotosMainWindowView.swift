@@ -45,6 +45,7 @@ struct PhotosMainWindowView: View {
     @FocusState var isFilterOverlayFocused: Bool
     @FocusState var isMessagesFocused: Bool
     @State var isViewerSidebarPresented = false
+    @State private var libraryMinimumActive = true
     @State var workspaceToolbarState = WorkspaceToolbarState()
     @StateObject var viewerZoom = ViewerZoomBridge()
     @AppStorage(UserDefaultsKeys.viewerFilmstripVisible) var isViewerFilmstripVisible = true
@@ -212,10 +213,20 @@ struct PhotosMainWindowView: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        // Keep the library canvas minimum stable while the inspector animates.
-        // Changing it at the same time as inserting the drawer temporarily
-        // raises the native window's content minimum and expands the window.
-        .frame(minWidth: mode.contentMode == .library ? LayoutMetrics.mainContentMinWidth + PhotosSidebarWidthPolicy.minimum : nil)
+        // Restore the sidebar before enforcing the combined Library minimum.
+        // Otherwise AppKit treats the 690 pt minimum as the detail width and
+        // adds the sidebar width again when returning from a focused Viewer.
+        .frame(minWidth: mode.contentMode == .library && libraryMinimumActive
+            ? LayoutMetrics.mainContentMinWidth + PhotosSidebarWidthPolicy.minimum : nil)
+        .task(id: mode.contentMode) {
+            if mode.contentMode == .viewer {
+                libraryMinimumActive = false
+            } else if !libraryMinimumActive {
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                libraryMinimumActive = true
+            }
+        }
         .background {
             GeometryReader { proxy in
                 Color.clear
@@ -226,11 +237,11 @@ struct PhotosMainWindowView: View {
             }
         }
         .animation(
-            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            Animations.resolved(Animations.panelTransition, reduceMotion: reduceMotion),
             value: isBatchInspectorPresented
         )
         .animation(
-            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+            Animations.resolved(Animations.panelTransition, reduceMotion: reduceMotion),
             value: showingFilter
         )
     }

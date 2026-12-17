@@ -89,22 +89,14 @@ struct BatchRenameSheet: View {
                     .font(Typography.subheadline)
                     .foregroundStyle(Surface.textSecondary)
                 TextField(Copy.batchRenameTemplatePlaceholder, text: $template)
-                    .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("batchRenameTemplate")
+                    .formField(error: isValid && !isTemplateRenderable ? Copy.batchRenameTemplateInvalid : nil)
                     .onSubmit {
                         applyIfValid()
                     }
                 Text(Copy.batchRenameTokenHint)
                     .font(Typography.caption)
                     .foregroundStyle(Surface.textSecondary)
-                if isValid, !isTemplateRenderable {
-                    Label(
-                        Copy.batchRenameTemplateInvalid,
-                        systemImage: IconNames.exclamationmarkTriangleFill
-                    )
-                    .font(Typography.caption)
-                    .foregroundStyle(Surface.warningOrange)
-                }
             }
 
             // Preview 区

@@ -104,7 +104,10 @@ final class FilterPanelUITest: BaseUITestCase {
 
 final class LocalizedFilterPanelUITest: BaseUITestCase {
     func test_typeChoicesStayReachableAcrossLanguagesAndAppearances() throws {
-        for (language, appearance) in [("en", "light"), ("zh-Hant", "dark")] {
+        for (language, appearance) in [
+            ("en", "light"), ("zh-Hant", "dark"), ("zh-Hans", "light"),
+            ("en", "dark"), ("zh-Hant", "light"), ("zh-Hans", "dark")
+        ] {
             app.terminate()
             for (key, value) in [
                 ("-AppleLanguages", "(\(language))"), ("-uitest-language", language),
@@ -133,7 +136,7 @@ final class LocalizedFilterPanelUITest: BaseUITestCase {
             }
             let rows = Dictionary(grouping: frames) { Int($0.midY.rounded()) }
             XCTAssertTrue([[5], [2, 3]].contains(rows.values.map(\.count).sorted()))
-            captureDesignWindow("filter-" + language)
+            captureDesignWindow("filter-" + language + "-" + appearance)
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
         }

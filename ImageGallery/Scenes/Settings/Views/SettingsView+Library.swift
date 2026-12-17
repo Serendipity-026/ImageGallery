@@ -27,13 +27,10 @@ struct LibrarySettingsView: View {
                 SettingsRow(
                     title: Copy.settingsDataLocationTitle,
                     description: Copy.settingsDataLocationSubtitle,
+                    path: Self.dataFolderPath(),
                     showsDivider: true
                 ) {
-                    LibraryPathValue(
-                        display: Self.dataFolderDisplayPath(),
-                        fullPath: Self.dataFolderPath()
-                    )
-                    SettingsActionButton(
+                    FormActionButton(
                         Copy.settingsShowInFinder,
                         emphasis: .secondary,
                         action: maintenance.revealDataFolder
@@ -45,12 +42,9 @@ struct LibrarySettingsView: View {
                 SettingsRow(
                     title: Copy.settingsLibrarySaveLocationTitle,
                     description: Copy.settingsLibrarySaveLocationSubtitle,
+                    path: currentImportLocationHelp
                 ) {
-                    LibraryPathValue(
-                        display: currentImportLocationDisplay,
-                        fullPath: currentImportLocationHelp
-                    )
-                    SettingsActionButton(
+                    FormActionButton(
                         Copy.settingsImportLocationChooseButton,
                         // Choosing a source only opens the system picker; it
                         // is not the page's immediate commitment. Keep the
@@ -63,7 +57,7 @@ struct LibrarySettingsView: View {
                     .fixedSize()
                     .accessibilityIdentifier("settingsChooseImportFolderButton")
                     if settings.importLocationResolvedPath != nil || settings.importLocationBookmark != nil || settings.defaultImportLocation != nil {
-                        SettingsActionButton(
+                        FormActionButton(
                             Copy.settingsImportLocationClearButton,
                             emphasis: .secondary
                         ) {
@@ -114,18 +108,20 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            SettingsSection(Copy.settingsCategoryRecovery) {
+            SettingsSection(Copy.settingsCategoryRecovery, recovery: true) {
                 SettingsRow(
                     title: Copy.settingsResetLibraryLabel,
-                    description: Copy.settingsResetLibraryDescription
+                    description: Copy.settingsResetLibraryDescription,
+                    showsDivider: true
                 ) {
-                    SettingsActionButton(
+                    FormActionButton(
                         Copy.settingsResetLibraryAction,
                         emphasis: .secondary,
                         action: onRequestResetLibrary
                     )
                     .accessibilityIdentifier("settingsResetLibraryButton")
                 }
+                LibraryRestoreSettingsRow(maintenance: maintenance)
             }
         }
         .fileImporter(
@@ -157,17 +153,6 @@ struct LibrarySettingsView: View {
     }
 
     // 显示优先级: resolvedPath > 旧 string > 空
-    private var currentImportLocationDisplay: String {
-        if let resolved = settings.importLocationResolvedPath, !resolved.isEmpty {
-            return (resolved as NSString).lastPathComponent.isEmpty ? resolved : (resolved as NSString).lastPathComponent
-        }
-        if let urlString = settings.defaultImportLocation,
-           let url = URL(string: urlString) {
-            return url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
-        }
-        return Copy.settingsImportLocationEmpty
-    }
-
     private var currentImportLocationHelp: String {
         if let resolved = settings.importLocationResolvedPath, !resolved.isEmpty {
             return resolved
@@ -181,29 +166,5 @@ struct LibrarySettingsView: View {
 
     private static func dataFolderPath() -> String {
         AppRuntimeEnvironment.libraryBackupRoot().path
-    }
-
-    private static func dataFolderDisplayPath() -> String {
-        let folder = URL(fileURLWithPath: dataFolderPath(), isDirectory: true)
-        return folder.lastPathComponent
-    }
-}
-
-/// One path column for both storage rows. Keeping the width and alignment in
-/// one component prevents a long data path from pushing the reveal button out
-/// of line with the import-source row.
-private struct LibraryPathValue: View {
-    let display: String
-    let fullPath: String
-
-    var body: some View {
-        Text(display)
-            .font(Typography.captionMono)
-            .foregroundStyle(Surface.textSecondary)
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .frame(width: 200, alignment: .trailing)
-            .textSelection(.enabled)
-            .help(fullPath)
     }
 }

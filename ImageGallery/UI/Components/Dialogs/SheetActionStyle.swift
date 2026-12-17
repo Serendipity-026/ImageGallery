@@ -1,51 +1,44 @@
-//
-//  SheetActionStyle.swift
-//  ImageGallery
-//
-//  Shared native hierarchy for the action row at the bottom of app sheets.
-//
-
 import SwiftUI
 
-private struct SheetPrimaryActionModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .buttonStyle(.borderedProminent)
-            .controlSize(.regular)
-    }
-}
+/// Preserve the Button role and keyboard shortcut supplied by the dialog.
+private struct CommitButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var hovered = false
 
-private struct SheetSecondaryActionModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
-    }
-}
-
-private struct SheetDestructiveActionModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .buttonStyle(.borderedProminent)
-            .controlSize(.regular)
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+        let foreground: Color = scheme == .dark ? .black : .white
+        let strong = contrast == .increased || increaseContrastOverride
+        configuration.label
+            .font(Typography.body.weight(.medium))
+            .foregroundStyle(foreground)
+            .padding(.horizontal, Spacing.md)
+            .frame(minHeight: LayoutMetrics.controlHeight)
+            .background(InkPalette.link, in: shape)
+            .overlay {
+                shape.strokeBorder(configuration.isPressed ? foreground : (strong || (enabled && hovered) ? Surface.textPrimary : .clear),
+                                   lineWidth: configuration.isPressed ? 2 : 1)
+                    .allowsHitTesting(false)
+            }
+            .contentShape(shape)
+            .onHover { hovered = $0 }
+            .controlMotion(hovered: hovered, pressed: configuration.isPressed)
+            .opacity(enabled ? 1 : 0.5)
     }
 }
 
 extension View {
-    /// The one non-destructive committing action in a sheet.
     func sheetPrimaryActionStyle() -> some View {
-        modifier(SheetPrimaryActionModifier())
-            .tint(Surface.controlAccent)
+        buttonStyle(CommitButtonStyle())
     }
 
-    /// A neutral dismiss or supporting action in a sheet footer.
     func sheetSecondaryActionStyle() -> some View {
-        modifier(SheetSecondaryActionModifier())
+        buttonStyle(FormActionButtonStyle(emphasis: .primary))
     }
 
-    /// A destructive commit in a sheet. Pair this with `.destructive` so
-    /// macOS preserves the semantic warning treatment for the action.
     func sheetDestructiveActionStyle() -> some View {
-        modifier(SheetDestructiveActionModifier())
+        buttonStyle(FormActionButtonStyle(emphasis: .replacement))
     }
 }

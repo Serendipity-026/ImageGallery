@@ -1,4 +1,5 @@
 import Foundation
+import QuartzCore
 import SwiftUI
 
 extension PhotosMainContentView {
@@ -23,6 +24,7 @@ extension PhotosMainContentView {
     /// 取起点。拿不到（列表视图、缩略图不在可见区、开了减少动态效果）
     /// 就清空状态，退回原来的一帧切换——不猜一个起点出来。
     func primeSharedTransition(for photo: Photo) {
+        sharedTransitionTask?.cancel()
         isExitPrepared = false
         guard !reduceMotion,
               var source = transitionSource(for: photo.id)
@@ -114,6 +116,7 @@ extension PhotosMainContentView {
                 overlayOpacity = 0
                 viewerOpacity = 1
                 try? await Task.sleep(nanoseconds: 120_000_000)
+                guard !Task.isCancelled else { return }
                 sharedTransition.reset()
                 resetTransitionAnimation()
                 return
@@ -136,7 +139,7 @@ extension PhotosMainContentView {
                 viewerOpacity = 1
                 try? await Task.sleep(nanoseconds: 32_000_000)
                 guard !Task.isCancelled else { return }
-                await driveProgress(duration: 0.10) { t in
+                await driveProgress(duration: MotionTiming.documentHandoff) { t in
                     overlayOpacity = 1 - t
                 }
                 guard !Task.isCancelled else { return }
@@ -160,7 +163,7 @@ extension PhotosMainContentView {
             viewerOpacity = 1
             try? await Task.sleep(nanoseconds: 32_000_000)
             guard !Task.isCancelled else { return }
-            await driveProgress(duration: 0.22) { t in
+            await driveProgress(duration: MotionTiming.imageHandoff) { t in
                 overlayOpacity = 1 - t
             }
             guard !Task.isCancelled else { return }
@@ -217,9 +220,10 @@ extension PhotosMainContentView {
             guard !Task.isCancelled else { return }
             sharedTransition.finish()
             // 覆盖层已缩到缩略图位置，淡出后露出网格里同一张缩略图，无缝。
-            await driveProgress(duration: 0.15) { t in
+            await driveProgress(duration: MotionTiming.returnFade) { t in
                 overlayOpacity = 1 - t
             }
+            guard !Task.isCancelled else { return }
             overlayOpacity = 0
             sharedTransition.settle()
         }
@@ -232,9 +236,10 @@ extension PhotosMainContentView {
         viewerOpacity = 0
         sharedTransitionTask = Task { @MainActor in
             // 覆盖层显示大图（isDissolving），原地淡出，露出网格。
-            await driveProgress(duration: 0.18) { t in
+            await driveProgress(duration: MotionTiming.dissolve) { t in
                 overlayOpacity = 1 - t
             }
+            guard !Task.isCancelled else { return }
             overlayOpacity = 0
             viewerOpacity = 1
             sharedTransition.settle()
@@ -255,25 +260,16 @@ extension PhotosMainContentView {
         viewerOpacity = 1
     }
 
-    /// 逐帧手动驱动一段 0→1 的进度，每 16ms 直接设置 @State，由 SwiftUI 逐帧
-    /// 渲染成动画。弃用 `withAnimation` / `.animation(value:)`——它们在
-    /// @Observable + 覆盖层跨层结构里多次失效（值直接落位、跨事务不插值），
-    /// 是历次「闪 / 瞬切」的根源。手动插值保证平滑，且能在同一个循环里同步
-    /// 驱动位置与覆盖层透明度。
+    /// Advance by monotonic elapsed time. A busy frame skips ahead instead of
+    /// extending the transition or replaying outdated geometry.
     @MainActor
-    func driveProgress(
-        duration: TimeInterval,
-        onFrame: (CGFloat) -> Void
-    ) async {
-        let frameInterval = 1.0 / 60.0
-        let steps = max(1, Int((duration / frameInterval).rounded()))
-        for step in 0...steps {
-            if Task.isCancelled { return }
-            let t = CGFloat(step) / CGFloat(steps)
-            // easeInOutQuad：起止慢、中段快，观感和系统转场一致。
-            let eased = t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
-            onFrame(eased)
-            try? await Task.sleep(nanoseconds: UInt64(frameInterval * 1_000_000_000))
+    func driveProgress(duration: TimeInterval, onFrame: (CGFloat) -> Void) async {
+        let start = CACurrentMediaTime()
+        while !Task.isCancelled {
+            let progress = MotionTiming.easedProgress(elapsed: CACurrentMediaTime() - start, duration: duration)
+            onFrame(progress)
+            if progress >= 1 { return }
+            do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
         }
     }
 

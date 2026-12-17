@@ -51,6 +51,7 @@ struct InspectorButtonStyle<S: Shape>: ButtonStyle {
             .background(active ? (configuration.isPressed ? Surface.pressed : Surface.hover) : Color.clear, in: shape)
             .opacity(enabled ? 1 : 0.5)
             .onHover { hovered = $0 }
+            .controlMotion(hovered: hovered, pressed: configuration.isPressed)
     }
 }
 
@@ -81,6 +82,7 @@ struct InspectorReadout: View {
             .truncationMode(.middle)
             .fixedSize(horizontal: false, vertical: maximumLines > 1)
             .frame(maxWidth: .infinity, alignment: maximumLines > 1 ? .leading : .trailing)
+            .textSelection(.enabled)
             .help(value)
     }
 }

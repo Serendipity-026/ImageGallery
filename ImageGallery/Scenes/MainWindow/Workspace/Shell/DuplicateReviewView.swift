@@ -84,7 +84,7 @@ struct DuplicateReviewView: View {
         return VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text(Copy.duplicateGroupTitle(index + 1))
-                    .font(Typography.headline)
+                    .font(Typography.panelSectionTitle)
                 Text(Copy.duplicateGroupPhotoCount(group.count))
                     .font(Typography.caption)
                     .foregroundStyle(Surface.textSecondary)
@@ -212,8 +212,8 @@ private struct DuplicateCandidateCard: View {
                     isKeeper ? Copy.duplicateKeepThisCopy : Copy.duplicateChooseAsKeeper,
                     systemImage: isKeeper ? "checkmark.circle.fill" : "circle"
                 )
-                .font(Typography.caption.weight(.medium))
-                .foregroundStyle(isKeeper ? Surface.activeControl : Surface.textSecondary)
+                .font(Typography.caption)
+                .foregroundStyle(isKeeper ? InkPalette.link : Surface.textSecondary)
             }
             .padding(Spacing.md)
             .frame(width: 196, alignment: .leading)
@@ -226,7 +226,7 @@ private struct DuplicateCandidateCard: View {
                     .strokeBorder(isKeeper ? Surface.activeControl : Surface.textSecondary.opacity(0.18), lineWidth: isKeeper ? 2 : 1)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OverviewItemButtonStyle(cornerRadius: Radius.lg))
         .accessibilityIdentifier("duplicateCandidate-\(photo.id.uuidString)")
         .accessibilityLabel(photo.filename)
         .accessibilityValue(isKeeper ? Copy.duplicateKeepThisCopy : Copy.duplicateChooseAsKeeper)
@@ -262,7 +262,7 @@ private struct DuplicateCandidateCard: View {
                 Surface.textSecondary.opacity(0.08)
                 Image(systemName: LibraryMediaKind.candidate(for: photo.fileURL) == .video ? "film" : (LibraryMediaKind.candidate(for: photo.fileURL) == .audio ? "waveform" : "photo"))
                     .font(Typography.largeTitle)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Surface.textSecondary)
             }
             .frame(width: 176, height: 112)
             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))

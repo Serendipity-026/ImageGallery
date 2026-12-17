@@ -11,6 +11,9 @@ final class DialogLayoutUITest: BaseUITestCase {
         XCTAssertTrue(cancel.isHittable)
         XCTAssertTrue(proceed.isHittable)
         XCTAssertGreaterThan(proceed.frame.minY, cancel.frame.maxY)
+        let center = app.windows["ImageGallery.MainWindow"].frame.midX
+        XCTAssertEqual(cancel.frame.midX, center, accuracy: 2)
+        XCTAssertEqual(proceed.frame.midX, center, accuracy: 2)
         XCTAssertGreaterThan(cancel.frame.width, 200)
         XCTAssertGreaterThan(proceed.frame.width, 200)
         captureDesignWindow("long")
@@ -29,6 +32,9 @@ final class FormDialogLayoutUITest: BaseUITestCase {
         XCTAssertTrue(proceed.isHittable)
         XCTAssertTrue(cancel.isHittable)
         XCTAssertGreaterThan(proceed.frame.minY, cancel.frame.maxY)
+        let center = app.windows["ImageGallery.MainWindow"].frame.midX
+        XCTAssertEqual(cancel.frame.midX, center, accuracy: 2)
+        XCTAssertEqual(proceed.frame.midX, center, accuracy: 2)
         let initialFrame = proceed.frame
         captureDesignWindow("scroll")
         app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -250)

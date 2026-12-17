@@ -7,11 +7,35 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 validate = runpy.run_path(str(SCRIPTS / "check_documents.py"))["validate"]
-queue = runpy.run_path(str(SCRIPTS / "document-status-audit.py"))["validate_queue"]
+audit = runpy.run_path(str(SCRIPTS / "document-status-audit.py"))
+queue = audit["validate_queue"]
+design_steps = audit["validate_design_steps"]
 measure = runpy.run_path(str(SCRIPTS / "engineering-health.py"))["measure"]
 
 
 class EngineeringHealthTests(unittest.TestCase):
+    def test_design_steps_require_order_and_evidence(self):
+        rows = [
+            f"| DS-{group:02}.{step} | group | P0 | title | check | Pending | — |"
+            for group, count in enumerate((4, 4, 4, 5, 3, 4, 5, 3, 4, 4), 1)
+            for step in range(1, count + 1)
+        ]
+        plan = "\n".join(rows)
+        self.assertEqual(design_steps(plan, "NP-1906"), "DS-01.1 (Pending)")
+        for invalid in (rows[:-1], rows[::-1], rows + rows[:1]):
+            with self.assertRaisesRegex(ValueError, "40 ordered"):
+                design_steps("\n".join(invalid), "NP-1906")
+        with self.assertRaisesRegex(ValueError, "evidence"):
+            design_steps(plan.replace("Pending", "Done", 1), "NP-1906")
+        with self.assertRaisesRegex(ValueError, "must wait"):
+            design_steps(plan.replace("Pending", "In Progress", 2), "NP-1906")
+        with self.assertRaisesRegex(ValueError, "active NP-1906"):
+            design_steps(plan.replace("Pending", "In Progress", 1), "NP-1907")
+        done = "Done | [report](../evidence/phase19/ds21/report.md)"
+        partial = plan.replace("Pending | —", done, 1).replace("Pending", "Blocked", 1)
+        self.assertEqual(design_steps(partial, "NP-1906"), "DS-01.2 (Blocked)")
+        self.assertEqual(design_steps(plan.replace("Pending | —", done), "NP-1906"), "all 40 done")
+
     def test_header_detects_invalid_and_duplicate_documents(self):
         source = """---
 id: STANDARD-SWIFT

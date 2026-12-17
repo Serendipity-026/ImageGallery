@@ -40,23 +40,32 @@ enum Surface {
     /// Panel separator between sidebar/chrome and content. System semantic so
     /// it follows Increase Contrast and appearance automatically.
     static let separator = Color(nsColor: .separatorColor)
+    static let settingsSidebar = Color(nsColor: NSColor(name: "ImageGallerySettingsSidebar") { appearance in
+        if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
+            return NSColor(srgbRed: 0.133, green: 0.133, blue: 0.129, alpha: 1)
+        }
+        return NSColor(srgbRed: 0.937, green: 0.933, blue: 0.914, alpha: 1)
+    })
     static let panel = Color(NSColor.controlBackgroundColor)
     static let elevated = Color(NSColor.controlBackgroundColor)
 
     // ─── 交互态 ───
     /// hover 时的微妙高亮（两种模式下都自然）
     /// macOS 原生 hover 高亮约 0.06–0.08 opacity——0.04 太微妙，提升可见度
-    static let hover = Surface.textPrimary.opacity(0.06)
-    static let pressed = Surface.textPrimary.opacity(0.10)
+    static let hoverOpacity = 0.06
+    static let pressedOpacity = 0.10
+    static let hover = Surface.textPrimary.opacity(hoverOpacity)
+    static let pressed = Surface.textPrimary.opacity(pressedOpacity)
 
     /// Artwork overlays keep the same warm neutral when transparency is off.
     static func overlayFill(_ material: Material, reduceTransparency: Bool) -> AnyShapeStyle {
         reduceTransparency ? AnyShapeStyle(chrome) : AnyShapeStyle(material)
     }
+    static func selectionOpacity(isDark: Bool) -> Double { isDark ? 0.12 : 0.10 }
     /// Light mode 选中态, 使用克制 accent tint, 避免抢图视觉主导.
-    static let selectedLight = SidebarAccent.selection.opacity(0.10)
+    static let selectedLight = SidebarAccent.selection.opacity(selectionOpacity(isDark: false))
     /// Dark mode 选中态, 比 light mode 略强以适配暗色背景.
-    static let selectedDark = SidebarAccent.selection.opacity(0.12)
+    static let selectedDark = SidebarAccent.selection.opacity(selectionOpacity(isDark: true))
     /// 选中态, 调用方传 environment(\.colorScheme) 拿到的 ColorScheme.
     static func selected(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? selectedDark : selectedLight

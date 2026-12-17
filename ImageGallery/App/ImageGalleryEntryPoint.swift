@@ -5,6 +5,12 @@ import SwiftUI
 enum ImageGalleryEntryPoint {
     @MainActor static func main() {
         LibraryRestoreValidationProcess.runIfRequested()
+        #if DEBUG
+        if CommandLine.arguments.contains("--design-gallery") {
+            DesignGalleryApp.main()
+            return
+        }
+        #endif
         ImageGalleryApp.main()
     }
 }

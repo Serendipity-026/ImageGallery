@@ -153,14 +153,14 @@ extension NativePhotoCollectionItem {
         let target = shouldLift
             ? CATransform3DMakeTranslation(0, -2, 0)
             : CATransform3DIdentity
-        guard !CATransform3DEqualToTransform(layer.transform, target) else { return }
 
-        let duration: TimeInterval = animated && !reduceMotionOverride ? 0.12 : 0
+        let duration: TimeInterval = animated ? Animations.hoverFeedbackDuration : 0
         guard duration > 0 else {
             layer.removeAnimation(forKey: "hoverLift")
             layer.transform = target
             return
         }
+        guard !CATransform3DEqualToTransform(layer.transform, target) else { return }
         let animation = CABasicAnimation(keyPath: "transform")
         animation.fromValue = NSValue(caTransform3D: layer.presentation()?.transform ?? layer.transform)
         animation.toValue = NSValue(caTransform3D: target)
@@ -181,7 +181,7 @@ extension NativePhotoCollectionItem {
         let targetTransform = shouldShow
             ? CATransform3DIdentity
             : CATransform3DMakeTranslation(0, -6, 0)
-        let duration: TimeInterval = animated && !reduceMotionOverride ? 0.12 : 0
+        let duration: TimeInterval = animated ? Animations.hoverFeedbackDuration : 0
 
         guard duration > 0 else {
             layer.removeAnimation(forKey: "hoverCaptionOpacity")

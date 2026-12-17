@@ -44,6 +44,8 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         let failure = app.descendants(matching: .any)["mediaPlaybackError"]
         XCTAssertTrue(failure.waitForExistence(timeout: 8))
         XCTAssertFalse(toggle.isEnabled)
+        XCTAssertLessThanOrEqual(failure.frame.width, 521, "The recovery panel should keep its readable width")
+        captureDesignWindow("playback-retry")
         app.buttons["重试"].click()
         let retried = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [retried], timeout: 10), .completed)
@@ -1204,6 +1206,11 @@ class NarrowMediaPlaybackUITestBase: MediaPlaybackUITestBase {
         XCTAssertTrue(progress.isHittable)
         XCTAssertFalse(toggle.frame.intersects(time.frame))
         XCTAssertFalse(toggle.frame.intersects(volume.frame))
+        let mute = app.buttons["mediaPlaybackMute"]
+        XCTAssertTrue(mute.isHittable)
+        XCTAssertGreaterThanOrEqual(mute.frame.width, 24)
+        XCTAssertFalse(mute.frame.intersects(volume.frame))
+        captureDesignWindow("playback-compact")
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
         toggle.click()

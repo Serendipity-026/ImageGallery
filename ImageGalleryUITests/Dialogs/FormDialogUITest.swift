@@ -27,6 +27,10 @@ final class FormDialogUITest: BaseUITestCase {
         // The native sheet focuses its first text field on presentation.
         // Avoid clicking it again: macOS may expose the transient focus view
         // as an interrupting dialog while XCTest is collecting its snapshot.
+        app.typeText("/")
+        XCTAssertFalse(apply.isEnabled)
+        captureDesignWindow("rename-invalid")
+        app.typeKey(.delete, modifierFlags: [])
         app.typeText("photo_{n}")
         XCTAssertEqual(field.value as? String, "photo_{n}")
         XCTAssertTrue(apply.isEnabled)

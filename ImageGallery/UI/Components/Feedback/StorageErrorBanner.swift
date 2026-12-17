@@ -11,6 +11,8 @@ struct StorageErrorBanner: View {
     let message: String
     let onRetry: () -> Void
     let onDismiss: () -> Void
+    var title = Copy.storageUnavailableTitle
+    var retryTitle = Copy.storageRetry
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -22,10 +24,11 @@ struct StorageErrorBanner: View {
             stackedContent
         }
         .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
+        .padding(.vertical, Spacing.md)
+        .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth, alignment: .leading)
         .feedbackSurface(tone: .critical)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.storageUnavailableTitle)
+        .accessibilityLabel(title)
         .accessibilityValue(message)
     }
 
@@ -34,8 +37,7 @@ struct StorageErrorBanner: View {
             errorIcon
             messageContent
             // Keep the cause readable before the banner yields width to its
-            // trailing controls. The retry action remains a native compact
-            // button and does not become an ambiguous wrapped text link.
+            // trailing controls.
             .layoutPriority(1)
             Spacer(minLength: Spacing.sm)
             retryControl
@@ -59,19 +61,21 @@ struct StorageErrorBanner: View {
 
     private var errorIcon: some View {
         Image(systemName: IconNames.exclamationmarkTriangleFill)
-            .foregroundStyle(Surface.error)
+            .foregroundStyle(InkPalette.errorInk)
             .font(Typography.title3)
     }
 
     private var messageContent: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text(Copy.storageUnavailableTitle)
+            Text(title)
                 .font(Typography.body.weight(.semibold))
                 .foregroundStyle(Surface.textPrimary)
             Text(message)
                 .font(Typography.caption)
                 .foregroundStyle(Surface.textSecondary)
-                .lineLimit(2)
+                .lineLimit(3)
+                .help(message)
+                .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -80,29 +84,15 @@ struct StorageErrorBanner: View {
         Button {
             onRetry()
         } label: {
-            Label(Copy.storageRetry, systemImage: IconNames.arrowClockwise)
+            Label(retryTitle, systemImage: IconNames.arrowClockwise)
                 .font(Typography.caption.weight(.medium))
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .help(Copy.storageRetry)
+        .sheetSecondaryActionStyle()
+        .help(retryTitle)
+        .accessibilityIdentifier("storageErrorRetry")
     }
 
     private var dismissControl: some View {
-        Button {
-            onDismiss()
-        } label: {
-            Image(systemName: IconNames.xmark)
-                .font(Typography.caption.weight(.semibold))
-                .frame(width: 20, height: 20)
-                .contentShape(Rectangle())
-        }
-        // Keep the escape affordance visually quiet and consistent with the
-        // transient toast and import-result feedback surfaces.
-        .buttonStyle(.plain)
-        .foregroundStyle(Surface.textSecondary)
-        .help(Copy.toastCloseHelp)
-        .accessibilityIdentifier("storageErrorDismiss")
-        .accessibilityLabel(Copy.toastCloseHelp)
+        FeedbackCloseButton(identifier: "storageErrorDismiss", action: onDismiss)
     }
 }

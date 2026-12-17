@@ -6,14 +6,10 @@ extension PhotosMainContentView {
             HStack {
                 Text(Copy.search).font(Typography.panelHeading)
                 Spacer()
-                Button { dismissWorkspacePanel() } label: {
-                    Image(systemName: "xmark")
-                        .foregroundStyle(Surface.textSecondary)
-                        .frame(width: PhotosChromeRhythm.panelActionHeight, height: PhotosChromeRhythm.panelActionHeight)
-                        .contentShape(Rectangle())
-                }
-                    .buttonStyle(.plain).help(String(localized: "searchClose", defaultValue: "关闭搜索"))
-                    .accessibilityLabel(String(localized: "searchClose", defaultValue: "关闭搜索"))
+                InspectorCloseButton(
+                    label: String(localized: "searchClose", defaultValue: "关闭搜索"),
+                    identifier: "searchClose", action: dismissWorkspacePanel
+                )
             }
             ToolbarSearchField(
                 text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
@@ -24,8 +20,8 @@ extension PhotosMainContentView {
                 onCancelEmpty: { dismissWorkspacePanel() },
                 onMoveSuggestion: { moveSearchSuggestion($0) }
             )
-            .frame(maxWidth: .infinity).frame(height: 34).padding(.horizontal, Spacing.sm)
-            .overlay(RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(isSearchFocused ? Surface.activeControl : Surface.separator))
+            .frame(maxWidth: .infinity).frame(height: LayoutMetrics.navigationHeight).padding(.horizontal, Spacing.sm)
+            .modifier(FieldSurface(focused: isSearchFocused))
             HStack {
                 Text(String(localized: "searchScope", defaultValue: "范围：") + model.grid.currentViewTitle)
                 Spacer()
@@ -36,7 +32,7 @@ extension PhotosMainContentView {
                 }
             }.font(Typography.caption).foregroundStyle(Surface.textSecondary)
             if model.sidebarSelection != .albums && model.sidebarSelection != .tags {
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.sm) {
                 Menu(String(localized: "searchFileType", defaultValue: "文件类型")) {
                     Button(String(localized: "searchAllTypes", defaultValue: "全部类型")) { var filter = model.filterState; filter.setMediaKind(nil); model.setFilterState(filter) }
                     ForEach(LibraryMediaKind.allCases, id: \.rawValue) { kind in
@@ -47,7 +43,7 @@ extension PhotosMainContentView {
                 }
                 Menu(String(localized: "searchProjects", defaultValue: "项目")) {
                     if model.grid.folders.isEmpty { Text(String(localized: "searchNoProjects", defaultValue: "没有项目")) }
-                    ForEach(model.grid.folders) { folder in
+                    ForEach(model.grid.folders, id: \.id) { folder in
                         Button { var filter = model.filterState; if !filter.folders.insert(folder.id).inserted { filter.folders.remove(folder.id) }; model.setFilterState(filter) } label: {
                             Label(folder.name, systemImage: model.filterState.folders.contains(folder.id) ? "checkmark.circle.fill" : "circle")
                         }
@@ -55,7 +51,7 @@ extension PhotosMainContentView {
                 }
                 Menu(String(localized: "searchTags", defaultValue: "标签")) {
                     if model.grid.allTags.isEmpty { Text(String(localized: "searchNoTags", defaultValue: "没有标签")) }
-                    ForEach(model.grid.allTags) { tag in
+                    ForEach(model.grid.allTags, id: \.id) { tag in
                         Button { var filter = model.filterState; if !filter.tags.insert(tag.id).inserted { filter.tags.remove(tag.id) }; model.setFilterState(filter) } label: {
                             Label(tag.name, systemImage: model.filterState.tags.contains(tag.id) ? "checkmark.circle.fill" : "circle")
                         }
@@ -173,11 +169,13 @@ extension PhotosMainContentView {
         if model.grid.searchText != model.grid.presentedSearchText {
             EmptyView()
         } else if searchSuggestionItems.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "searchNoSuggestions", defaultValue: "没有匹配结果。试试其他关键词或移除筛选条件。"))
-                    .font(Typography.caption).foregroundStyle(Surface.textSecondary)
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                FeedbackPlaceholder(
+                    title: String(localized: "searchNoSuggestions", defaultValue: "没有匹配结果。试试其他关键词或移除筛选条件。"),
+                    symbol: "magnifyingglass"
+                )
                     .accessibilityIdentifier("searchSuggestionsEmpty")
-                HStack(spacing: 12) {
+                HStack(spacing: Spacing.md) {
                     if isSearchingMedia ? !PhotoSearch.removingConditions(from: model.grid.searchText).isEmpty : !model.grid.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Button(String(localized: "searchClearWords", defaultValue: "清除搜索词")) {
                             let text = isSearchingMedia ? PhotoSearch.removingKeywords(from: model.grid.searchText) : ""
@@ -193,28 +191,29 @@ extension PhotosMainContentView {
                             isSearchFocused = true
                         }.accessibilityIdentifier("searchClearConditions")
                     }
-                }.controlSize(.small)
+                }.buttonStyle(FormActionButtonStyle(emphasis: .secondary))
             }
         } else {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(String(localized: "searchSuggestions", defaultValue: "匹配结果"))
                     .font(Typography.caption.weight(.semibold)).foregroundStyle(Surface.textSecondary)
-                    .padding(.bottom, 4)
+                    .padding(.bottom, Spacing.xs)
                 ForEach(Array(searchSuggestionItems.enumerated()), id: \.element.id) { index, suggestion in
                     Button { openSearchSuggestion(suggestion) } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: Spacing.sm) {
                             Image(systemName: suggestion.symbol).frame(width: 22)
-                            Text(suggestion.title).lineLimit(1).truncationMode(.middle)
+                            Text(suggestion.title).foregroundStyle(Surface.textPrimary).lineLimit(1).truncationMode(.middle)
                             Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                        .padding(.horizontal, Spacing.sm).frame(maxWidth: .infinity, minHeight: LayoutMetrics.navigationHeight, alignment: .leading)
                         .choiceSurface(RoundedRectangle(cornerRadius: Radius.sm), selected: selectedSuggestionID == suggestion.id)
                         .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                     .accessibilityLabel("\(suggestion.typeName)，\(suggestion.title)")
-                     .accessibilityValue(selectedSuggestionID == suggestion.id ? String(localized: "searchSuggestionSelected", defaultValue: "已选中") : "")
-                     .accessibilityHint(String(localized: "searchSuggestionOpenHint", defaultValue: "按下打开"))
-                     .accessibilityIdentifier("searchSuggestion-\(index)")
+                    }
+                    .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.sm)))
+                    .accessibilityLabel("\(suggestion.typeName)，\(suggestion.title)")
+                    .accessibilityValue(selectedSuggestionID == suggestion.id ? String(localized: "searchSuggestionSelected", defaultValue: "已选中") : "")
+                    .accessibilityHint(String(localized: "searchSuggestionOpenHint", defaultValue: "按下打开"))
+                    .accessibilityIdentifier("searchSuggestion-\(index)")
                 }
             }
         }
@@ -271,14 +270,14 @@ extension PhotosMainContentView {
 
     private var searchActiveConditions: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(model.grid.folders.filter { model.filterState.folders.contains($0.id) }) { folder in
+            HStack(spacing: Spacing.xsPlus) {
+                ForEach(model.grid.folders.filter { model.filterState.folders.contains($0.id) }, id: \.id) { folder in
                     searchCondition(folder.name) { var filter = model.filterState; filter.folders.remove(folder.id); model.setFilterState(filter) }
                 }
                 ForEach(Array(model.filterState.missingProjectIDs(available: Set(model.grid.folders.map(\.id))).enumerated()), id: \.element) { index, id in
                     searchCondition(String.localizedStringWithFormat(String(localized: "filterMissingProjectNumber", defaultValue: "不可用项目 %lld"), index + 1)) { var filter = model.filterState; filter.folders.remove(id); model.setFilterState(filter) }
                 }
-                ForEach(model.grid.allTags.filter { model.filterState.tags.contains($0.id) }) { tag in
+                ForEach(model.grid.allTags.filter { model.filterState.tags.contains($0.id) }, id: \.id) { tag in
                     searchCondition("#" + tag.name) { var filter = model.filterState; filter.tags.remove(tag.id); model.setFilterState(filter) }
                 }
                 ForEach(Array(model.filterState.missingTagIDs(available: Set(model.grid.allTags.map(\.id))).enumerated()), id: \.element) { index, id in
@@ -323,7 +322,7 @@ extension PhotosMainContentView {
 
     private func searchCondition(_ title: String, remove: @escaping () -> Void) -> some View {
         Button(action: remove) { Label(title, systemImage: "xmark.circle.fill").font(Typography.caption).padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs).background(Surface.hover, in: Capsule()) }
-            .buttonStyle(.plain).help(String(localized: "searchRemoveCondition", defaultValue: "移除此条件"))
+            .buttonStyle(InspectorButtonStyle(shape: Capsule())).help(String(localized: "searchRemoveCondition", defaultValue: "移除此条件"))
     }
 
     private func setSearchToken(prefix: String, value: String?) {

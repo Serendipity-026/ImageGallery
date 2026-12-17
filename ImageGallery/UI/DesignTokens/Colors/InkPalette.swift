@@ -75,14 +75,12 @@ nonisolated enum InkPalette {
         dynamicColor(name: "ImageGalleryInkSecondary", secondary: true)
     }
 
-    /// Link/action text color. Deeper than the sidebar accent so link text
-    /// clears 4.5:1 on both chrome and canvas in light, and lighter in dark.
-    /// Components pair it with an underline so the affordance never relies on
-    /// color alone.
+    /// Warm action ink keeps 4.5:1 on chrome and canvas, including
+    /// high-contrast surfaces under the pressed overlay.
     static func linkRGB(isDark: Bool) -> (red: CGFloat, green: CGFloat, blue: CGFloat) {
         isDark
-            ? (0.784, 0.532, 0.394)
-            : (0.541, 0.353, 0.235)
+            ? (0.930, 0.710, 0.570)
+            : (0.480, 0.290, 0.180)
     }
 
     /// Appearance-aware link/action color.
@@ -93,6 +91,24 @@ nonisolated enum InkPalette {
             return NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
         }
     }
+
+    /// Foreground for actions that replace library data. Never used for user color labels.
+    static func replacementColor(isDark: Bool) -> NSColor {
+        isDark
+            ? NSColor(srgbRed: 0.937, green: 0.592, blue: 0.518, alpha: 1)
+            : NSColor(srgbRed: 0.635, green: 0.251, blue: 0.196, alpha: 1)
+    }
+
+    static var replacementNSColor: NSColor {
+        NSColor(name: "ImageGalleryReplacementInk") { appearance in
+            replacementColor(isDark: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+        }
+    }
+
+    // Validation and replacement share ink, independently of user-defined color labels.
+    static var errorInk: Color { Color(nsColor: replacementNSColor) }
+
+    static var replacement: Color { Color(nsColor: replacementNSColor) }
 
     /// SwiftUI bridge for primary text and glyphs.
     static var primary: Color { Color(nsColor: primaryNSColor) }

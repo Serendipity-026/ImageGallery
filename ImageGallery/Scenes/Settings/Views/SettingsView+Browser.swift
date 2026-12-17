@@ -27,7 +27,7 @@ struct BrowserSettingsView: View {
                     description: safariDescription
                 ) {
                     SafariStatusLabel(enablement: integration.safariEnablement)
-                    SettingsActionButton(
+                    FormActionButton(
                         Copy.settingsBrowserInstallEntryAction,
                         emphasis: .primary
                     ) {
@@ -53,14 +53,14 @@ struct BrowserSettingsView: View {
                     description: Copy.settingsBrowserChromiumFolderDescription,
                     showsDivider: !integration.chromiumBrowsers.isEmpty
                 ) {
-                    SettingsActionButton(
+                    FormActionButton(
                         Copy.settingsBrowserChromiumRevealAction,
                         emphasis: .secondary,
                         action: integration.revealExtensionFolder
                     )
                     .accessibilityIdentifier("settingsRevealChromiumExtensionButton")
 
-                    SettingsActionButton(
+                    FormActionButton(
                         Copy.settingsBrowserChromiumCopyPathAction,
                         emphasis: .secondary,
                         action: integration.copyExtensionFolderPath
@@ -74,7 +74,7 @@ struct BrowserSettingsView: View {
                         showsDivider: index < integration.chromiumBrowsers.count - 1
                     ) {
                         ChromiumHostBadge(state: hostStates[browser.id])
-                        SettingsActionButton(
+                        FormActionButton(
                             Copy.settingsBrowserInstallEntryAction,
                             emphasis: .secondary
                         ) {
@@ -108,7 +108,11 @@ struct BrowserSettingsView: View {
                 BrowserExtensionNoticeRow(notice: notice)
             }
 
-            SettingsBrowserHelpLinks()
+            SettingsSection(Copy.settingsHelpLabel) {
+                SettingsRow(title: Copy.settingsBrowserHelpTitle, description: Copy.settingsBrowserHelpDetail) {
+                    SettingsBrowserHelpLinks()
+                }
+            }
         }
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
@@ -160,23 +164,16 @@ struct BrowserSettingsView: View {
 /// mechanics, while these links answer "what is this?" and "it broke".
 private struct SettingsBrowserHelpLinks: View {
     var body: some View {
-        HStack(spacing: Spacing.lg) {
-            if let docsURL = URL(string: SettingsLinks.helpDocs) {
-                Link(destination: docsURL) {
-                    Text(Copy.settingsHelpDocs).underline()
-                }
+        if let docsURL = URL(string: SettingsLinks.helpDocs) {
+            Link(Copy.settingsHelpDocs, destination: docsURL)
+                .buttonStyle(FormActionButtonStyle(emphasis: .secondary))
                 .accessibilityIdentifier("settingsHelpDocsLink")
-            }
-            if let issuesURL = URL(string: SettingsLinks.issueTracker) {
-                Link(destination: issuesURL) {
-                    Text(Copy.settingsIssueTracker).underline()
-                }
-                .accessibilityIdentifier("settingsIssueTrackerLink")
-            }
         }
-        .font(Typography.supportingText)
-        .foregroundStyle(InkPalette.link)
-        .tint(InkPalette.link)
+        if let issuesURL = URL(string: SettingsLinks.issueTracker) {
+            Link(Copy.settingsIssueTracker, destination: issuesURL)
+                .buttonStyle(FormActionButtonStyle(emphasis: .secondary))
+                .accessibilityIdentifier("settingsIssueTrackerLink")
+        }
     }
 }
 

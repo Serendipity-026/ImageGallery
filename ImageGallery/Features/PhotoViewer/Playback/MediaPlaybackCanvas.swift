@@ -19,19 +19,19 @@ struct MediaPlaybackCanvas: View {
     @State private var externalOpenError: String?
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.md) {
             ZStack {
                 if isVideo {
                     MediaPlayerLayerView(player: session.player)
                         .accessibilityLabel(Text(title))
                 } else {
-                    VStack(spacing: 12) {
+                    VStack(spacing: Spacing.md) {
                         Image(systemName: "waveform")
                             .font(Typography.audioWaveformIcon)
                             .foregroundStyle(Surface.textSecondary)
                         Text(title).font(Typography.headline).lineLimit(2)
                     }
-                    .padding()
+                    .padding(Spacing.lg)
                 }
                 if session.phase == .loading || (session.phase == .ready && session.isWaitingForPlayback) {
                     ProgressView()
@@ -48,7 +48,7 @@ struct MediaPlaybackCanvas: View {
             MediaPlaybackControls(session: session, focusedButton: $focusedButton)
         }
         .padding(.horizontal, PhotosChromeRhythm.horizontalInset)
-        .padding(.top, 16)
+        .padding(.top, Spacing.lg)
         .padding(.bottom, bottomInset)
         .task(id: retryID) {
             externalOpenError = nil
@@ -78,20 +78,25 @@ struct MediaPlaybackCanvas: View {
 
     private var failureView: some View {
         VStack(spacing: Spacing.md) {
-            Image(systemName: "exclamationmark.triangle")
+            Image(systemName: IconNames.exclamationmarkTriangleFill)
+                .foregroundStyle(InkPalette.errorInk)
                 .font(Typography.title3)
             Text(externalOpenError ?? String(localized: "mediaPlaybackFailed", defaultValue: "无法播放此媒体文件"))
                 .multilineTextAlignment(.center)
                 .font(Typography.body)
-            HStack {
+            AppDialogActions {
                 Button(String(localized: "mediaPlaybackRetry", defaultValue: "重试")) { retryID += 1 }
+                    .sheetPrimaryActionStyle()
                     .focused($focusedButton, equals: .retry)
                 Button(Copy.openInDefaultApp, action: openExternally)
+                    .sheetSecondaryActionStyle()
                     .focused($focusedButton, equals: .external)
             }
         }
         .padding(Spacing.xl)
+        .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth)
         .feedbackSurface(tone: .critical)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mediaPlaybackError")
         .task {
             await Task.yield()

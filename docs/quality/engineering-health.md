@@ -86,4 +86,4 @@ Domain 与 Presentation 仍有双向类型引用。SmartFolder 编码 FilterStat
 
 ## 验收结论
 
-EH-001 至 EH-040 的工程交付条件已满足。保留上述性能风险、签名复验和跨层依赖待办。恢复 NP-1906 第 1 批 01 主图库，按[专项设计](../design/PHASE19-POLISH-2026-12-13.md)验证明暗样稿，候选值尚未进入生产界面。
+EH-001 至 EH-040 的工程交付条件已满足。保留上述性能风险、签名复验和跨层依赖待办。验收当时从 NP-1906 第 1 批 01 主图库接续。当前设计进度以[主计划](../plans/master-plan.md)和[正式窗口证据](../evidence/phase19/README.md)为准。

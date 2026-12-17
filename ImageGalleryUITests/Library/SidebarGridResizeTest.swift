@@ -5,6 +5,36 @@ import XCTest
 final class SidebarGridResizeTest: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
 
+    func test_wideGridRecoversAfterNarrowRelaunch() throws {
+        let arguments = app.launchArguments
+        let window = app.windows["ImageGallery.MainWindow"]
+        let grid = app.scrollViews["nativePhotoGrid"]
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 8))
+        let wideWidth = window.frame.width
+        try XCTSkipIf(wideWidth < 1000, "Needs room for a wide reference window")
+        let reference = cell.frame.width
+        let columns = estimatedColumnCount(grid: grid, cell: cell)
+        captureDesignWindow("wide-before")
+
+        app.terminate()
+        app.launchArguments = arguments + ["-uitest-narrow-window", "1"]
+        app.launch()
+        XCTAssertTrue(cell.waitForExistence(timeout: 8))
+        XCTAssertEqual(window.frame.width, 690, accuracy: 2)
+        XCTAssertLessThan(estimatedColumnCount(grid: grid, cell: cell), columns)
+        captureDesignWindow("narrow-between")
+
+        app.terminate()
+        app.launchArguments = arguments
+        app.launch()
+        XCTAssertTrue(cell.waitForExistence(timeout: 8))
+        XCTAssertEqual(window.frame.width, wideWidth, accuracy: 2)
+        XCTAssertTrue(waitForCellWidth(cell, near: reference, tolerance: 1))
+        XCTAssertEqual(estimatedColumnCount(grid: grid, cell: cell), columns)
+        captureDesignWindow("wide-after")
+    }
+
     func test_thumbnailZoomButtonsMoveBetweenPresets() {
         let slider = app.sliders["libraryThumbnailZoomSlider"]
         let zoomOut = app.buttons["libraryToolbarZoomOut"]
@@ -232,6 +262,48 @@ final class NarrowLibraryWindowTest: BaseUITestCase {
         assertNarrow(window)
         assertUsableGrid(grid, context: "sidebar hidden")
         captureDesignWindow("narrow-hidden")
+    }
+
+    func test_returnFromViewerDetailsRestoresNarrowLibraryGeometry() throws {
+        let window = app.windows["ImageGallery.MainWindow"]
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 8))
+        cell.click()
+        assertNarrow(window)
+        let original = cell.frame
+        let identifier = cell.identifier
+        cell.doubleClick()
+        let info = app.buttons["viewerToolbarInspector"]
+        XCTAssertTrue(info.waitForExistence(timeout: 5))
+        info.click()
+        let details = app.descendants(matching: .any)["photoInfoInspector"]
+        XCTAssertTrue(details.waitForExistence(timeout: 4))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(details.waitForNonExistence(timeout: 3))
+        let back = app.buttons["viewerToolbarBack"]
+        XCTAssertTrue(back.exists)
+        back.click()
+
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+        // Resolve a fresh hierarchy after SwiftUI replaces the Viewer.
+        // A cached XCUIElement can still point at the detached grid view.
+        XCTAssertTrue(app.descendants(matching: .any)["sidebar-allPhotos"].waitForExistence(timeout: 3))
+        let snapshot = try window.snapshot()
+        func thumbnail(in element: XCUIElementSnapshot) -> XCUIElementSnapshot? {
+            if element.identifier == identifier && !element.frame.isEmpty { return element }
+            for child in element.children {
+                if let match = thumbnail(in: child) { return match }
+            }
+            return nil
+        }
+        let returned = try XCTUnwrap(thumbnail(in: snapshot))
+        XCTAssertTrue(returned.isSelected)
+
+        assertNarrow(window)
+        XCTAssertEqual(returned.frame.minX, original.minX, accuracy: 1)
+        XCTAssertEqual(returned.frame.minY, original.minY, accuracy: 1)
+        XCTAssertEqual(returned.frame.width, original.width, accuracy: 1)
+        XCTAssertEqual(returned.frame.height, original.height, accuracy: 1)
     }
 
     func test_toolbarSearchAndMoreRemainUsableAcrossMinimumWidth() {

@@ -39,7 +39,7 @@ extension ZoomablePhotoView {
             if normalizedProgress > 0 {
                 Text(normalizedProgress, format: .percent.precision(.fractionLength(0)))
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Surface.textSecondary)
                     .monospacedDigit()
                     // Loading progress can update frequently. Under Reduce
                     // Motion, update the value directly instead of making
@@ -65,12 +65,12 @@ extension ZoomablePhotoView {
             } label: {
                 HStack(spacing: Spacing.xsPlus) {
                     Image(systemName: IconNames.arrowClockwise)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(Typography.body)
                     Text(Copy.immersiveRetry)
                         .font(Typography.body)
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .sheetPrimaryActionStyle()
             .keyboardShortcut("r", modifiers: [])
             .help(Copy.viewerPreviewRetryHelp)
         }

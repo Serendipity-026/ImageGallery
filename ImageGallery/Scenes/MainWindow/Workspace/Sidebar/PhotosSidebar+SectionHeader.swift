@@ -57,7 +57,7 @@ struct PhotosSidebarSectionHeader: View {
                             height: LayoutMetrics.sidebarCreateButton
                         )
                         .background {
-                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
                                 .fill(InkPalette.primary.opacity(isHovered ? 0.10 : 0))
                         }
                         .contentShape(Rectangle())
@@ -68,6 +68,7 @@ struct PhotosSidebarSectionHeader: View {
                 // The add affordance stays quiet for pointer browsing, but
                 // must be visible and reachable when VoiceOver is active.
                 .opacity(isCreateControlVisible ? 1 : 0)
+                .controlMotion(hovered: isHovered)
                 .allowsHitTesting(isCreateControlVisible)
                 .accessibilityHidden(!isCreateControlVisible)
                 .help(help ?? title)

@@ -43,7 +43,6 @@ extension PhotoInfoInspectorView {
     ) -> some View {
         inspectorControlRow(label: label) {
             InspectorReadout(value: value, maximumLines: maximumLines)
-                .textSelection(.enabled)
                 .contextMenu {
                     Button(Copy.copyAction) {
                         copyToPasteboard(value)

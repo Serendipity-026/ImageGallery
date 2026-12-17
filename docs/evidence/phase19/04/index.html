@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04　沉浸查看</title>
+<style>
+*{box-sizing:border-box}
+body{font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#191918;color:#f0efec;margin:0;padding:20px}
+main{max-width:1440px;margin:auto}
+header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:18px;font-weight:560;margin:0 auto 0 0}
+button,a{font:inherit;color:inherit;background:#33322f;border:1px solid #494844;border-radius:6px;padding:7px 12px;text-decoration:none;cursor:pointer}
+button[aria-pressed=true],a{background:#ebd8c7;color:#35271c}
+figure{margin:18px auto 14px;width:100%;overflow:hidden;border-radius:10px;box-shadow:0 8px 24px #0003}
+iframe,img{display:block;width:100%;border:none}
+[hidden]{display:none}
+iframe{height:min(900px,calc(100vh - 185px));min-height:450px;background:#2d2c2b}
+nav{justify-content:center;margin-top:16px}
+p{text-align:center;color:#bdbab5;line-height:1.6}
+</style>
+<main>
+<header><h1>04　沉浸查看</h1>
+<button id="dark" aria-pressed="false">深色</button>
+<button id="narrow" aria-pressed="false">窄窗</button>
+<a id="live" target="_blank" rel="noopener" href="../01/library.html?viewer">单独试用 ↗</a></header>
+<nav aria-label="查看场景">
+<button data-view="fit">应用 · 适应</button><button data-view="zoom">应用 · 放大</button><button data-view="return">应用 · 返回</button>
+<button data-view="target">样稿 · 暖灰</button><button data-view="neutral">样稿 · 中性灰</button>
+<button data-view="feedback">样稿 · 放大</button><button data-view="quiet">样稿 · 隐退</button><button data-view="demo">交互试用</button>
+</nav>
+<figure><img id="shot" alt=""><iframe hidden title="沉浸查看交互样稿"></iframe></figure>
+<p id="hint"></p>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const on=id=>get(id).getAttribute('aria-pressed')==='true';
+const modes=[...document.querySelectorAll('[data-view]')];
+const frame=document.querySelector('iframe');
+const hints={
+ fit:'当前应用 · 第二张照片，适应窗口。',
+ zoom:'当前应用 · 首次放大至 125%。检查缩放读数和作品边缘。',
+ return:'当前应用 · 从放大状态返回图库。核对第二张的位置与选择。',
+ target:'暖灰 · 保留图库的暖色倾向，降低浅色画布亮度。点击中性灰对照毛发与白色高光。',
+ neutral:'中性灰 · 保持画面尺寸和近似明度，仅比较背景色偏。',
+ feedback:'相对适应尺寸放大至 125%，读数位于画面下方，1.2 秒后隐去。',
+ quiet:'静置 2.2 秒后工具栏隐退。移动指针或键盘操作恢复，作品位置固定。',
+ demo:'方向键切图，＋／− 缩放，拖动看细节，0 适应。Esc 返回，双击缩略图或按回车重新打开。'
+};
+let view='target';
+function update(){
+ const narrow=on('narrow'),theme=on('dark')?'dark':'light';
+ const demo=view==='demo';
+ const url='../01/library.html?viewer&theme='+theme;
+ document.querySelector('figure').style.maxWidth=narrow?'690px':'1440px';
+ get('shot').hidden=demo;
+ frame.hidden=!demo;
+ if(demo){
+  frame.style.height=narrow?'500px':'';
+  if(frame.getAttribute('src')!==url)frame.src=url;
+ }else{
+  get('shot').src='04-'+(narrow?'narrow-':'')+theme+'-'+view+'.png';
+  get('shot').alt=hints[view];
+ }
+ get('live').href=url;
+ get('hint').textContent=hints[view];
+ for(const button of modes)button.setAttribute('aria-pressed',button.dataset.view===view);
+}
+for(const id of ['dark','narrow'])get(id).onclick=()=>{get(id).setAttribute('aria-pressed',String(!on(id)));update()};
+for(const button of modes)button.onclick=()=>{view=button.dataset.view;update()};
+update();
+</script>
+</html>

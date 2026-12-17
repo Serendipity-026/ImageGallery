@@ -28,7 +28,16 @@ final class RecycleBinTest: BaseUITestCase {
             return
         }
         XCTAssertTrue(confirmation.exists)
+        let heading = app.staticTexts["appDialogTitle"]
+        let title = "将 1 项移到回收站？"
+        XCTAssertTrue(heading.label == title || heading.value as? String == title)
+        let cancel = app.buttons["取消"]
+        let group = cancel.frame.union(confirmation.frame)
+        XCTAssertLessThan(cancel.frame.midX, confirmation.frame.midX)
+        XCTAssertEqual(group.midX, app.windows["ImageGallery.MainWindow"].frame.midX, accuracy: 2)
         captureDesignWindow("delete")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(confirmation.exists, "Return must not confirm deletion by default")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertFalse(confirmation.waitForExistence(timeout: 2))
         XCTAssertTrue(cell.exists, "Cancelling must leave the photo in the library")

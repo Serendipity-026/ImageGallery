@@ -170,8 +170,7 @@ struct ToastView: View {
                 // Use the same compact bordered treatment as the import and
                 // storage-feedback surfaces so its hit target and hierarchy
                 // remain clear on visually busy photo content.
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .sheetSecondaryActionStyle()
                 .accessibilityIdentifier(action.accessibilityIdentifier)
             }
             if let undoAction {
@@ -182,8 +181,7 @@ struct ToastView: View {
                     Text(Copy.undo)
                         .font(Typography.callout.weight(.semibold))
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .sheetSecondaryActionStyle()
                 .help(Copy.toastUndoHelp)
                 // Undo button exposes a stable action label because toast messages come from many workflows.
                 .accessibilityIdentifier("toastUndoAction")
@@ -196,17 +194,7 @@ struct ToastView: View {
     @ViewBuilder
     private var dismissControl: some View {
         if isDismissible {
-            Button(action: onDismiss) {
-                Image(systemName: IconNames.xmark)
-                    .font(Typography.caption.weight(.semibold))
-                    .frame(width: 20, height: 20)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Surface.textSecondary)
-            .help(Copy.toastCloseHelp)
-            .accessibilityIdentifier("toastDismiss")
-            .accessibilityLabel(Copy.toastCloseHelp)
+            FeedbackCloseButton(identifier: "toastDismiss", action: onDismiss)
         }
     }
 

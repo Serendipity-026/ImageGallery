@@ -34,7 +34,7 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
         }
 
         PhotosToolbarGroupItem(id: "library.thumbnailZoom") {
-            HStack(spacing: 2) {
+            HStack(spacing: Spacing.xxs) {
             Button(action: zoomOut) {
                 Image(systemName: "minus").photosToolbarSymbol()
             }

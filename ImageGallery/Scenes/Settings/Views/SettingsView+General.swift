@@ -41,7 +41,7 @@ struct GeneralSettingsView: View {
                         label: { $0.displayName },
                         accessibilityLabel: Copy.settingsAppearanceLabel,
                         accessibilityIdentifier: "settingsAppearancePicker",
-                        totalWidth: 252
+                        totalWidth: SettingsLayoutMetrics.valueWidth
                     )
                 }
             }
@@ -81,7 +81,7 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            SettingsSection(Copy.settingsCategoryRecovery) {
+            SettingsSection(Copy.settingsCategoryRecovery, recovery: true) {
                 SettingsRow(
                     title: Copy.settingsResetAllLabel,
                     description: Copy.settingsResetConfirmMessage
@@ -89,7 +89,7 @@ struct GeneralSettingsView: View {
                     // This resets preferences only. Reserve destructive red for
                     // actions that remove photos or user data; confirmation stays
                     // in the alert below.
-                    SettingsActionButton(
+                    FormActionButton(
                         Copy.settingsResetAll,
                         emphasis: .secondary,
                         action: onRequestResetAll

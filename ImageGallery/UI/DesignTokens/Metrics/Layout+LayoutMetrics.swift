@@ -16,7 +16,12 @@ import SwiftUI
 //   - 高频字面量 (跨 3+ 文件) 才收 token, 单文件用 1 次保留字面量
 //   - 跟 Photos.app 真版尺寸对齐 (16/20/24/28 + 28/32/36/44 button + 96 thumb drag)
 
-enum LayoutMetrics {
+nonisolated enum LayoutMetrics {
+    // Shared minimum hit heights. Larger text can expand these controls.
+    static let compactControlHeight: CGFloat = 24
+    static let controlHeight: CGFloat = 28
+    static let navigationHeight: CGFloat = 32
+
     // MARK: - Toolbar 尺寸
     /// 15pt — Photos-style toolbar SF Symbol size.
     static let toolbarIcon: CGFloat = 15
@@ -34,7 +39,7 @@ enum LayoutMetrics {
     // MARK: - Photos sidebar
     /// 28pt keeps custom rows on the same comfortable rhythm as a native
     /// macOS source list; the previous 22pt read as a compact table.
-    static let sidebarRowMinHeight: CGFloat = 28
+    static let sidebarRowMinHeight = controlHeight
     /// Vertical air between neighbouring sidebar rows.
     static let sidebarRowSpacing: CGFloat = 4
     /// Vertical air between sidebar sections.

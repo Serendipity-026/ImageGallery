@@ -1,0 +1,96 @@
+#if DEBUG
+import XCTest
+
+final class DesignGalleryUITest: XCTestCase {
+    func test_isolatedComponentsAndKeyboard() {
+        continueAfterFailure = false
+        let run = UITestIsolation()
+        let app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
+        run.configure(app)
+        app.launchArguments += ["--design-gallery", "--gallery-capture", "-AppleLanguages", "(zh-Hans)"]
+        app.launch()
+        defer { app.terminate(); run.clearDefaults() }
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.windows["ImageGallery.MainWindow"].exists)
+        let all = window.descendants(matching: .any)
+        let note = all["galleryNote"]
+        XCTAssertTrue(note.waitForExistence(timeout: 3))
+        func capture(_ name: String) {
+            let item = XCTAttachment(screenshot: window.screenshot())
+            item.name = "gallery-" + name
+            item.lifetime = .keepAlways
+            add(item)
+        }
+        capture("light")
+        note.click()
+        app.typeText("Field")
+        capture("focus")
+        app.typeKey(.tab, modifierFlags: [])
+        app.typeKey(.tab, modifierFlags: [.shift])
+        app.typeText("2")
+        XCTAssertTrue((note.value as? String)?.contains("2") == true)
+        let template = app.textFields["galleryTemplate"]
+        template.click()
+        app.typeText("/")
+        let invalid = window.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "模板不能", "模板不能")).firstMatch
+        XCTAssertTrue(invalid.waitForExistence(timeout: 3))
+        app.typeKey(.tab, modifierFlags: [])
+        XCTAssertTrue(invalid.exists)
+        capture("invalid")
+        app.typeKey(.tab, modifierFlags: [.shift])
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("Alpine_{n}")
+        XCTAssertEqual(template.value as? String, "Alpine_{n}")
+        XCTAssertTrue(invalid.waitForNonExistence(timeout: 3))
+        // Leave the editor before clicking through the transient macOS input-source indicator.
+        app.typeKey(.tab, modifierFlags: [])
+        window.buttons["galleryRating-4"].click()
+        window.buttons["galleryColor-red"].click()
+        let chip = window.buttons["galleryTag-35 mm"]
+        chip.click()
+        XCTAssertTrue(chip.isSelected)
+        let dialog = window.buttons["galleryDialog"]
+        all["galleryDisabled"].click()
+        XCTAssertFalse(dialog.isEnabled)
+        XCTAssertFalse(template.isEnabled)
+        capture("disabled")
+        all["galleryDisabled"].click()
+        dialog.click()
+        let cancel = app.buttons["galleryCancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 3))
+        capture("dialog")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(chip.isSelected)
+        all["galleryDark"].click()
+        capture("dark")
+        all["galleryContrast"].click()
+        all["galleryCompact"].click()
+        all["galleryReduceMotion"].click()
+        window.buttons["galleryProgress"].click()
+        XCTAssertTrue(all["galleryLoading"].waitForExistence(timeout: 3))
+        capture("progress")
+        window.buttons["galleryCancelProgress"].click()
+        XCTAssertTrue(all["galleryIdle"].waitForExistence(timeout: 3))
+        window.buttons["galleryError"].click()
+        XCTAssertTrue(all["galleryFailure"].waitForExistence(timeout: 3))
+        capture("contrast")
+        all["galleryLanguage"].click()
+        app.menuItems["English"].firstMatch.click()
+        XCTAssertTrue(window.staticTexts["Filter"].waitForExistence(timeout: 3))
+        capture("english")
+        all["galleryLanguage"].click()
+        app.menuItems["繁體中文"].firstMatch.click()
+        XCTAssertTrue(window.staticTexts["篩選"].waitForExistence(timeout: 3))
+        capture("traditional")
+        window.buttons["storageErrorDismiss"].click()
+        XCTAssertTrue(all["galleryIdle"].waitForExistence(timeout: 3))
+        window.buttons["galleryError"].click()
+        window.buttons["storageErrorRetry"].click()
+        XCTAssertTrue(all["galleryRecovered"].waitForExistence(timeout: 3))
+        capture("recovered")
+        XCTAssertTrue(all["galleryIdle"].waitForExistence(timeout: 5))
+    }
+}
+#endif

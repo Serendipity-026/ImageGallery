@@ -5,13 +5,27 @@ type: test
 status: active
 version: 1.0
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-17
 scope: 测试与发布验证
 ---
 
 # ImageGallery 测试指南
 
-> 更新日期：2026-12-13
+## Design System 2.1 验证流程
+
+按[主计划子项](docs/plans/master-plan.md#ds21)选择受影响的正式页面，沿用下方 Phase 19 矩阵。按[证据索引](docs/evidence/phase19/README.md)记录复现条件。检查文字合成对比度至少 4.5∶1，必要边界与焦点至少 3∶1。涉及布局时对照宽窗、窄窗与短窗，涉及文案时覆盖简中、繁中及英文，涉及动效时验证中断和减少动态效果。区分进程内模拟与系统实测。
+
+运行 `python3 scripts/document-status-audit.py` 和 `python3 scripts/check-docs-links.py` 检查子项顺序、证据及链接。变更展示页时运行 `./scripts/design_gallery.sh --verify-release` 核对发布边界。
+
+## 既有基线与验证入口
+
+[设计系统 2.0 全局视觉验收](docs/evidence/phase19/visual-acceptance/README.md)包含三语明暗筛选、窗口重启、辅助功能、转场和动作色对比度的复跑范围。
+
+[正式页面组件迁移检查](docs/evidence/phase19/component-migration/README.md)列出静态检查、逐页回归和保留的例外。
+
+[设计系统 2.0 定向测试](docs/evidence/phase19/design-gallery/README.md)包含独立启动、焦点往返、重命名校验、搜索键盘路由、备注保存、弹窗长文案、删除保护、消息撤销、错误恢复、动效与减少动态效果、配色验证和发布入口检查。
+
+> 更新日期：2026-12-17
 > 本指南维护复验步骤。初始问题见[12 月 12 日审查](docs/reviews/2026-12-12-worktree-review.md)，后续复验见[Phase 16 记录](docs/reviews/PHASE16-2026-12-12.md)和[Phase 17 记录](docs/reviews/PHASE17-2026-12-13.md)。
 
 ## 分级验证
@@ -34,7 +48,7 @@ scope: 测试与发布验证
 
 ### Phase 19 全局设计复验
 
-依据[十批执行指令](docs/design/PHASE19-POLISH-2026-12-13.md)和[设计系统 2.0](docs/design/design-system.md)，每批选取变更涉及的场景定向复测。最终验收覆盖以下维度，记录实际组合和未覆盖项。只使用隔离图库、独立偏好和有权使用的素材。
+依据[十批执行指令](docs/design/PHASE19-POLISH-2026-12-13.md)和[设计系统实施规范](docs/design/design-system.md)，每批选取变更涉及的场景定向复测。最终验收覆盖以下维度，记录实际组合和未覆盖项。只使用隔离图库、独立偏好和有权使用的素材。
 
 |维度|必测场景|检查重点|
 |---|---|---|
@@ -77,6 +91,8 @@ xcodebuild test -project ImageGallery.xcodeproj -scheme ImageGallery -destinatio
   -only-testing:ImageGalleryUITests/MixedViewerSequenceTests/test_forwardPlayingAndBackwardPausedKeepInspectorInSync \
   -only-testing:ImageGalleryUITests/PhotoColorLabelUITest/testColorLabelCanBeSetAndCleared
 ~~~
+
+[图库与详情复测](docs/evidence/phase19/02/README.md)使用同一组照片核对宽窄窗口与两种外观。定向执行 `ImageGalleryUITests/NarrowLibraryWindowTest/test_returnFromViewerDetailsRestoresNarrowLibraryGeometry`，验证 Esc 先关详情、返回后恢复侧栏、原窗口尺寸与选中缩略图位置。按素材 ID 比对窗口快照，位置和尺寸误差均不超过 1 点。
 
 [Phase 19 网格回归](docs/evidence/phase19/README.md)覆盖 108 点评分阈值、横竖图基线、单元格复用、缩放、侧栏、多选、查看器返回和转场。手动比较时打开文件名，切换默认与 8 点间距，再恢复原设置。检查极宽图的中心点击、星标逐颗点击和窄格的紧凑评分。
 

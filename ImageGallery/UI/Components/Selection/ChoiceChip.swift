@@ -56,7 +56,7 @@ struct InspectorTagExpansionButton: View {
                 .frame(minHeight: PhotosChromeRhythm.panelActionHeight)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.xs)))
     }
 }
 
@@ -69,6 +69,7 @@ private struct ChoiceSurface<S: InsettableShape>: ViewModifier {
     let idleEdge: Color
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -80,6 +81,7 @@ private struct ChoiceSurface<S: InsettableShape>: ViewModifier {
                 )
                 .allowsHitTesting(false)
             }
+            .animation(Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion), value: selected)
     }
 }
 

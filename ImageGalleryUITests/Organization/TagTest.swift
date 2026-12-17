@@ -118,6 +118,8 @@ final class TagTest: BaseUITestCase {
         let tagCard = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "tagCard-")).firstMatch
         XCTAssertTrue(tagCard.waitForExistence(timeout: 3))
+        XCTAssertGreaterThanOrEqual(tagCard.frame.width, 150, "Reserve room for the name, icon and count")
+        captureDesignWindow("tag-content")
         let tagOverview = app.descendants(matching: .any)["tagOverview"]
         XCTAssertLessThan(tagCard.frame.minY - tagOverview.frame.minY, 120,
                           "Existing tags should start near the top, not float in the center")

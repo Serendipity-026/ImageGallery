@@ -28,6 +28,11 @@ struct ProgressBannerContent: Equatable {
     /// Cancel button accessibility identifier, retained per flow for UI tests.
     let cancelAccessibilityIdentifier: String
 
+    var accessibilityValue: String {
+        let percentage = fraction.map { $0.formatted(.percent.precision(.fractionLength(0))) }
+        return [percentage, currentFilename].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
     var displayTitle: String {
         isCancelling ? cancellingTitle : title
     }
@@ -48,11 +53,12 @@ struct ProgressBanner: View {
             stackedContent
         }
         .padding(.horizontal, Spacing.lg)
-        .padding(.vertical, Spacing.sm)
+        .padding(.vertical, Spacing.md)
+        .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth, alignment: .leading)
         .feedbackSurface()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(content.displayTitle)
-        .accessibilityValue(content.currentFilename ?? "")
+        .accessibilityValue(content.accessibilityValue)
         .accessibilityIdentifier(content.accessibilityIdentifier)
         .onChange(of: content.isCancelling) { _, isCancelling in
             if isCancelling {
@@ -93,7 +99,8 @@ struct ProgressBanner: View {
     private var progressContent: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text(content.displayTitle)
-                .font(Typography.headline)
+                .font(Typography.body.weight(.semibold))
+                .foregroundStyle(Surface.textPrimary)
             if let filename = content.currentFilename, !filename.isEmpty {
                 Text(filename)
                     .font(Typography.caption)
@@ -109,8 +116,7 @@ struct ProgressBanner: View {
     private var cancelControl: some View {
         if !content.isCancelling {
             Button(content.cancelTitle, action: onCancel)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .sheetSecondaryActionStyle()
                 .accessibilityIdentifier(content.cancelAccessibilityIdentifier)
         }
     }

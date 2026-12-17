@@ -1,79 +1,75 @@
-//
-//  FeedbackSurface.swift
-//  ImageGallery
-//
-//  Shared visual treatment for transient operation feedback. Keeping this
-//  separate from each banner prevents small differences in radius, borders,
-//  and elevation from accumulating across the library.
-//
-
 import SwiftUI
 
 enum FeedbackSurfaceTone {
     case neutral
     case critical
 
-    var tint: Color? {
-        switch self {
-        case .neutral: return nil
-        case .critical: return Surface.error
-        }
-    }
+    var tint: Color? { self == .critical ? InkPalette.errorInk : nil }
 }
 
 enum FeedbackPresentationMetrics {
-    /// One readable measure for every transient result, regardless of whether
-    /// it contains a short toast or an import summary with actions.
     static let maximumWidth: CGFloat = 520
 }
 
 struct FeedbackSurface: ViewModifier {
     let tone: FeedbackSurfaceTone
+    var isPanel = false
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private var usesIncreasedContrast: Bool { increaseContrastOverride }
-    private var borderOpacity: Double {
-        switch tone {
-        case .neutral: usesIncreasedContrast ? 0.9 : 0.6
-        case .critical: usesIncreasedContrast ? 0.65 : 0.35
-        }
-    }
-    private var borderWidth: CGFloat {
-        usesIncreasedContrast ? BorderWidth.standard : BorderWidth.hairline
-    }
-
     func body(content: Content) -> some View {
-        content
+        let strong = contrast == .increased || increaseContrastOverride
+        let shape = RoundedRectangle(cornerRadius: isPanel ? Radius.floating : Radius.popover, style: .continuous)
+        let shadow = isPanel ? Elevation.elevated : Elevation.toast(for: colorScheme)
+        let border = strong ? Surface.textSecondary : Surface.separator
+        return content
             .background {
-                RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
-                    .fill(Surface.overlayFill(.regularMaterial, reduceTransparency: reduceTransparency))
-            }
-            .background {
-                if let tint = tone.tint {
-                    RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
-                        .fill(tint.opacity(0.08))
-                }
+                shape.fill(Surface.overlayFill(.regularMaterial, reduceTransparency: reduceTransparency || strong))
+                    .overlay { shape.fill((tone.tint ?? .clear).opacity(0.06)) }
             }
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.popover, style: .continuous)
-                    .strokeBorder(
-                        (tone.tint ?? Surface.separator).opacity(borderOpacity),
-                        lineWidth: borderWidth
-                    )
+                shape.strokeBorder(tone.tint ?? border, lineWidth: strong ? BorderWidth.standard : BorderWidth.hairline)
+                    .allowsHitTesting(false)
             }
-            .shadow(
-                color: Elevation.toast(for: colorScheme).color,
-                radius: Elevation.toast(for: colorScheme).radius,
-                y: Elevation.toast(for: colorScheme).y
-            )
+            .shadow(color: shadow.color, radius: shadow.radius, x: shadow.x, y: shadow.y)
     }
 }
 
 extension View {
-    /// Use the same material, edge treatment, and elevation for feedback that
-    /// floats above library content: results, progress, and safe next steps.
     func feedbackSurface(tone: FeedbackSurfaceTone = .neutral) -> some View {
         modifier(FeedbackSurface(tone: tone))
+    }
+}
+
+struct FeedbackPlaceholder: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .font(Typography.supportingText)
+            .foregroundStyle(Surface.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+    }
+}
+
+struct FeedbackCloseButton: View {
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: IconNames.xmark)
+                .font(Typography.caption.weight(.semibold))
+                .frame(width: LayoutMetrics.compactControlHeight, height: LayoutMetrics.compactControlHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Surface.textSecondary)
+        .help(Copy.toastCloseHelp)
+        .accessibilityIdentifier(identifier)
+        .accessibilityLabel(Copy.toastCloseHelp)
     }
 }

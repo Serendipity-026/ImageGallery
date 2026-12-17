@@ -4,13 +4,13 @@ import SwiftUI
 /// Content density can differ by purpose, but the edges and repeated control
 /// spacing should feel like one native window rather than separate screens.
 nonisolated enum PhotosChromeRhythm {
-    static let horizontalInset: CGFloat = 16
+    static let horizontalInset = Spacing.lg
     static let viewerBottomStackSpacing: CGFloat = 8
     static let viewerBottomInset: CGFloat = 24
     static let mediaPlaybackBottomInset: CGFloat = 16
     static let viewerBottomInteractionHeight: CGFloat = 80
     static let filmstripSurfaceInset: CGFloat = 6
-    static let panelActionHeight: CGFloat = 24
-    static let inspectorRowSpacing: CGFloat = 8
-    static let inspectorSectionSpacing: CGFloat = 16
+    static let panelActionHeight = LayoutMetrics.compactControlHeight
+    static let inspectorRowSpacing = Spacing.sm
+    static let inspectorSectionSpacing = Spacing.lg
 }

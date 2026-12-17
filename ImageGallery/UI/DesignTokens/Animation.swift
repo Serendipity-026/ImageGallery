@@ -39,6 +39,52 @@ extension Notification.Name {
     )
 }
 
+/// Times shared by SwiftUI, AppKit layers and the viewer's manual interpolation.
+nonisolated enum MotionTiming {
+    static let press = 0.075
+    static let hover = 0.10
+    static let selection = 0.13
+    static let overlay = 0.16
+    static let feedback = 0.17
+    static let panel = 0.20
+    static let navigation = 0.20
+    static let viewer = 0.28
+    static let filmstrip = 0.18
+    static let reveal = 0.10
+    static let zoom = 0.20
+    static let imageHandoff = 0.22
+    static let documentHandoff = 0.10
+    static let returnFade = 0.15
+    static let dissolve = 0.18
+
+    static func easedProgress(elapsed: TimeInterval, duration: TimeInterval) -> Double {
+        guard duration > 0 else { return 1 }
+        let t = min(1, max(0, elapsed / duration))
+        return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)
+    }
+}
+
+private struct ControlMotion: ViewModifier {
+    let hovered: Bool
+    let pressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+
+    func body(content: Content) -> some View {
+        content
+            .animation(enabled ? Animations.resolved(Animations.pressFeedback, reduceMotion: reduceMotion) : nil,
+                       value: pressed)
+            .animation(enabled ? Animations.resolved(Animations.hoverFeedback, reduceMotion: reduceMotion) : nil,
+                       value: hovered)
+    }
+}
+
+extension View {
+    func controlMotion(hovered: Bool, pressed: Bool = false) -> some View {
+        modifier(ControlMotion(hovered: hovered, pressed: pressed))
+    }
+}
+
 enum Animations {
     /// Resolves an animation against both SwiftUI's environment value and the
     /// shared AppKit accessibility preference mirrored by AppDelegate.
@@ -54,47 +100,45 @@ enum Animations {
 
     // MARK: Direct manipulation
 
-    /// Pointer hover should settle quickly without spring overshoot.
-    static var hoverFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.09) }
-    /// Selection and focus rings change without moving photo content.
-    static var selectionFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.12) }
-
-    /// AppKit-backed grid cells use the same durations while changing CALayer
-    /// properties, keeping native and SwiftUI thumbnail feedback in step.
-    static var selectionFeedbackDuration: TimeInterval { reduceMotionOverride ? 0 : 0.12 }
+    static var pressFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.press) }
+    static var hoverFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.hover) }
+    static var selectionFeedback: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.selection) }
+    static var hoverFeedbackDuration: TimeInterval { reduceMotionOverride ? 0 : MotionTiming.hover }
+    static var selectionFeedbackDuration: TimeInterval { reduceMotionOverride ? 0 : MotionTiming.selection }
 
     // MARK: Content and chrome
 
     /// Loaded image and viewer-content reveal.
-    static var imageReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.10) }
+    static var imageReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.reveal) }
     /// Directional photo navigation: enough time for a new frame to travel
     /// in from its edge, without feeling like a page transition.
-    static var photoNavigation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.20) }
+    static var photoNavigation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.navigation) }
     /// The contextual filmstrip settles a little more gently than photo
     /// navigation because it also makes room for the bottom counter.
-    static var filmstripVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.18) }
+    static var filmstripVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.filmstrip) }
     /// Density changes reflow thumbnails and therefore use the same restrained
     /// pacing as filmstrip visibility.
-    static var filmstripLayout: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.18) }
+    static var filmstripLayout: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.filmstrip) }
     /// Preview target and edge hints are chrome feedback, not content motion.
     static var filmstripPreview: Animation? { selectionFeedback }
-    static var filmstripEdgeHint: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.12) }
+    static var filmstripEdgeHint: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.selection) }
     /// Bottom counters and other transient viewer chrome.
-    static var chromeVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.14) }
+    static var chromeVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.overlay) }
     /// Toasts and persistent status banners use a small translation with no bounce.
-    static var transientPresentation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.17) }
+    static var transientPresentation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.feedback) }
     /// Keep sidebar changes restrained and predictable.
-    static var sidebarTransition: Animation? {
-        reduceMotionOverride ? nil : .easeOut(duration: 0.17)
+    static var panelTransition: Animation? {
+        reduceMotionOverride ? nil : .easeInOut(duration: MotionTiming.panel)
     }
+    static var sidebarTransition: Animation? { panelTransition }
     /// Empty-state content enters gently without an iOS-style pop.
-    static var emptyStateReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: 0.16) }
+    static var emptyStateReveal: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.overlay) }
 
     // MARK: Spatial continuity
 
     /// Zoom snaps are critically damped: spatial continuity without overshoot.
     static var zoomSnap: Animation? {
-        reduceMotionOverride ? nil : .spring(response: 0.20, dampingFraction: 1.0, blendDuration: 0)
+        reduceMotionOverride ? nil : .spring(response: MotionTiming.zoom, dampingFraction: 1.0, blendDuration: 0)
     }
 }
 

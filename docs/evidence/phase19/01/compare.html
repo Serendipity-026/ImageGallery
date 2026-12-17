@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主图库 · 设计对照</title>
+<style>
+*{box-sizing:border-box}
+body{font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#191918;color:#f0efec;margin:0;padding:24px}
+main{max-width:1440px;margin:auto}
+header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+h1{font-size:18px;font-weight:560;margin:0 auto 0 0}
+button,a{font:inherit;color:inherit;background:#33322f;border:1px solid #494844;border-radius:6px;padding:7px 12px;text-decoration:none}
+button{cursor:pointer}
+button[aria-pressed=true]{background:#ebd8c7;color:#35271c}
+figure{margin:22px auto 14px;position:relative;width:100%;overflow:hidden;border-radius:10px;box-shadow:0 8px 24px #0003}
+img{width:100%;display:block}
+#after{position:absolute;inset:0}
+#rule{position:absolute;top:0;bottom:0;width:2px;background:#fcf8ed;box-shadow:0 0 4px #0009;pointer-events:none}
+nav{justify-content:center;color:#dbd8d3}
+input{flex:1;max-width:680px;accent-color:#d39c73}
+p{text-align:center;color:#bdbab5;line-height:1.6}
+</style>
+<main>
+<header><h1>01　主图库对照</h1>
+<button id="tone" aria-pressed="false">深色</button><button id="width" aria-pressed="false">窄窗</button>
+<a id="live" href="library.html?photos">试用五档缩放 ↗</a>
+</header>
+<figure><img id="before" alt="当前应用窗口"><img id="after" alt="候选布局"><div id="rule"></div></figure>
+<nav><button id="left">应用基线</button><input type="range" min="0" max="100" value="50" aria-label="应用基线所占比例"><button id="right">目标样稿</button></nav>
+<p>左侧是隔离图库截图，右侧是浏览器样稿。拖动滑杆比较，点击两端查看整幅。<br>固定选中第二张 chelsea.png，关注照片边缘、评分位置和工具栏折叠。</p>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const range=document.querySelector('input');
+const on=id=>get(id).getAttribute('aria-pressed')==='true';
+function compare(){
+ const pct=range.value+'%';
+ get('after').style.clipPath='inset(0 0 0 '+pct+')';
+ get('rule').style.left=pct;
+ get('rule').hidden=['0','100'].includes(range.value);
+}
+function load(){
+ const narrow=on('width'),theme=on('tone')?'dark':'light';
+ const name='01-'+(narrow?'narrow-':'')+theme;
+ document.querySelector('figure').style.maxWidth=narrow?'690px':'1440px';
+ get('before').src=name+'-before.png';
+ get('after').src=name+'-target.png';
+ get('live').href='library.html?photos&theme='+theme;
+ compare();
+}
+for(const id of ['tone','width'])get(id).onclick=()=>{get(id).setAttribute('aria-pressed',String(!on(id)));load()};
+range.oninput=compare;
+get('left').onclick=()=>{range.value=100;compare()};
+get('right').onclick=()=>{range.value=0;compare()};
+load();
+</script>
+</html>

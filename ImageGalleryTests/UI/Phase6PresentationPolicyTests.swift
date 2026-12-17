@@ -4,6 +4,18 @@ import Testing
 
 @MainActor
 struct Phase6PresentationPolicyTests {
+    @Test func motionTimingAndInterruptedFrames() {
+        #expect(MotionTiming.press < MotionTiming.hover)
+        #expect(MotionTiming.hover < MotionTiming.selection)
+        #expect(MotionTiming.selection < MotionTiming.overlay)
+        #expect(MotionTiming.overlay < MotionTiming.panel)
+        #expect(MotionTiming.panel < MotionTiming.viewer)
+        #expect(MotionTiming.easedProgress(elapsed: -0.01, duration: 0.2) == 0)
+        #expect(MotionTiming.easedProgress(elapsed: 0.1, duration: 0.2) == 0.5)
+        #expect(MotionTiming.easedProgress(elapsed: 0.35, duration: 0.2) == 1)
+        #expect(MotionTiming.easedProgress(elapsed: 0, duration: 0) == 1)
+    }
+
     @Test func settingsKeepsAStableUtilityWindowSize() {
         // The window frame stays fixed across category switches; the Form
         // inside scrolls its own content. Row metrics are now owned by AppKit.
@@ -70,6 +82,10 @@ struct Phase6PresentationPolicyTests {
         #expect(Animations.resolved(Animations.zoomSnap, reduceMotion: true) == nil)
 
         reduceMotionOverride = true
+        #expect(Animations.pressFeedback == nil)
+        #expect(Animations.hoverFeedbackDuration == 0)
+        #expect(Animations.selectionFeedbackDuration == 0)
+        #expect(Animations.panelTransition == nil)
         #expect(Animations.hoverFeedback == nil)
         #expect(Animations.selectionFeedback == nil)
         #expect(Animations.imageReveal == nil)
