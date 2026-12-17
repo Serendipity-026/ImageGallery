@@ -24,14 +24,7 @@ extension View {
             .onKeyPress(.rightArrow) { MainWindowGridKeyDispatch.move(.right, actions: actions) }
             .onKeyPress(.upArrow) { MainWindowGridKeyDispatch.move(.up, actions: actions) }
             .onKeyPress(.downArrow) { MainWindowGridKeyDispatch.move(.down, actions: actions) }
-            .onKeyPress(.escape) {
-                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
-                if actions.hasSelection {
-                    actions.escape()
-                    return .handled
-                }
-                return .ignored
-            }
+            .modifier(GridEscapeHandler(actions: actions))
             // Space used to raise the system Quick Look panel. That binding is
             // gone, so claim the key here and do nothing: letting it fall
             // through would end in AppKit's unhandled-key alert.
@@ -43,6 +36,30 @@ extension View {
                 guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 guard actions.hasSelection else { return .ignored }
                 actions.returnKey()
+                return .handled
+            }
+    }
+}
+
+struct FilterInspectorPresentedKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+private struct GridEscapeHandler: ViewModifier {
+    let actions: MainWindowInputActions
+    @State private var filterPresented = false
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(FilterInspectorPresentedKey.self) { filterPresented = $0 }
+            .onKeyPress(.escape) {
+                // Defer to the inspector's cancel action even with selected photos.
+                guard !filterPresented, actions.hasSelection,
+                      !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
+                actions.escape()
                 return .handled
             }
     }

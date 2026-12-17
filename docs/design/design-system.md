@@ -43,6 +43,8 @@ scope: Phase 19 设计系统 2.0 实窗基线与 2.1 精修方法
 
 ### 首项工作底稿
 
+[DS-01.1 实窗记录](../evidence/phase19/ds21/DS-01.1/README.md)已归档。现有六个层级可以复用底色。图库、查看器及弹窗正文共享内容画布，设置侧栏使用独立颜色。
+
 DS-01.1 先沿 [Surface](../../ImageGallery/UI/DesignTokens/Colors/Base+Surface.swift)、[InkPalette](../../ImageGallery/UI/DesignTokens/Colors/InkPalette.swift) 和 [FeedbackSurface](../../ImageGallery/UI/Components/Feedback/FeedbackSurface.swift) 追踪基础色、叠加色及材质回退，再检查页面覆盖。对照图库、双面板、查看器、设置与弹窗。记录每一层的实际颜色来源、透明度、前景配对、明暗截图和偏差。此项先建立基线，下一项再比较候选明度。
 
 ## 六组目标样稿

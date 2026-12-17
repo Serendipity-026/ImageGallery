@@ -4,7 +4,7 @@
 
 ## 继续工作
 
-1. 读取[主计划 §1–2](docs/plans/master-plan.md)。[Phase 18.6 十批 40 项](docs/quality/engineering-health.md)已验收，Phase 19 改造前后的[轻量复核](docs/quality/engineering-health.md)记录了恢复点 646c79ca 与增量检查。
+1. 读取[主计划 §1–2](docs/plans/master-plan.md)。[Phase 18.6 十批 40 项](docs/quality/engineering-health.md)已验收，[轻量复核](docs/quality/engineering-health.md)已完成，恢复点 646c79ca，工程复核提交 9437e025。
 2. [工程治理记录](docs/reviews/ENGINEERING-GOVERNANCE-2026-12-13.md)包含迁移和恢复边界。旧路径从[目录地图](docs/architecture/directory-structure.md)查找。运行[工具索引](scripts/README.md)及[测试指南](TESTING.md)中的对应检查。
 3. 按 [NP-1906 内的 Design System 2.1 清单](docs/plans/master-plan.md#ds21)取首个未完成子项。先读[设计规范](docs/design/design-system.md)并核对正式窗口。40 项验收后恢复 06 列表与批量整理。
 

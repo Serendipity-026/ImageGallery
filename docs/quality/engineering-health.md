@@ -36,6 +36,12 @@ python3 scripts/engineering-health.py --compare-root "$baseline"
 python3 scripts/engineering-health.py --check
 ```
 
+### DS-01.1 后续回归
+
+筛选面板 Esc 修正后，应用 500 文件、55,508 行。对比恢复点，filterInspectorDrawer 增加一行，复杂候选、超长文件和重复窗口总数不变。严格 Release 构建通过。明暗实窗、筛选关闭、批量取消选择、退出查看器和取消删除共 6 项界面测试通过。
+
+单元回归首次在 speculativeDecodesLeaveCapacityForANewlyVisiblePhoto 的固定 15 ms 观察点失败。改用有超时的解码启动同步和实际顺序断言，绕开磁盘缓存，不改生产调度器。完整复跑 1,320 项通过、0 失败、1 跳过。缩略图管线 9 项再连续运行 5 轮通过。
+
 ## Phase 18.6 历史验收 · 2026-12-13
 
 ## 01 版本基线

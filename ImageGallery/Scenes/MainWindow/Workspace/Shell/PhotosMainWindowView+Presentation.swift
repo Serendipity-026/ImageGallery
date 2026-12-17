@@ -56,6 +56,7 @@ extension PhotosMainWindowView {
         .focusable()
         .focused($isFilterOverlayFocused)
         .focusEffectDisabled()
+        .preference(key: FilterInspectorPresentedKey.self, value: true)
         .onExitCommand { showingFilter = false }
         .onAppear {
             if filterOverlayPreviousResponder == nil {

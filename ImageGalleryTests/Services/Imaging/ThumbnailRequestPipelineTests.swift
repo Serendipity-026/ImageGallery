@@ -243,42 +243,51 @@ struct ThumbnailRequestPipelineTests {
     }
 
     @Test func speculativeDecodesLeaveCapacityForANewlyVisiblePhoto() async {
-        let started = OSAllocatedUnfairLock(initialState: Set<URL>())
-        let pipeline = ThumbnailRequestPipeline(
-            decode: { url, _ in
-                _ = started.withLock { $0.insert(url) }
-                Thread.sleep(forTimeInterval: 0.08)
-                return NSImage(size: NSSize(width: 12, height: 12))
-            },
-            maximumConcurrentDecodes: 2
-        )
         let unique = UUID().uuidString
         let firstPrefetch = URL(fileURLWithPath: "/tmp/1-prefetch-\(unique).jpg")
         let secondPrefetch = URL(fileURLWithPath: "/tmp/2-prefetch-\(unique).jpg")
         let visibleURL = URL(fileURLWithPath: "/tmp/3-visible-\(unique).jpg")
 
-        let first = Task {
-            await pipeline.image(for: firstPrefetch, maxPixelSize: 256, priority: .prefetch)
+        // Hold the first decode until the visible request starts. A fixed
+        // sleep cannot guarantee that either task has run on a busy host.
+        let started = OSAllocatedUnfairLock(initialState: [URL]())
+        let releaseFirst = DispatchSemaphore(value: 0)
+        let pipeline = ThumbnailRequestPipeline(
+            decode: { url, _ in
+                let first = started.withLock { order in
+                    order.append(url)
+                    return order.count == 1
+                }
+                if first {
+                    #expect(releaseFirst.wait(timeout: .now() + 5) == .success)
+                }
+                return NSImage(size: NSSize(width: 12, height: 12))
+            },
+            maximumConcurrentDecodes: 2
+        )
+        func waitForStart(_ url: URL? = nil) async {
+            let deadline = ContinuousClock.now + .seconds(2)
+            while ContinuousClock.now < deadline {
+                if started.withLock({ order in url.map { order.contains($0) } ?? !order.isEmpty }) { return }
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+            Issue.record("Timed out waiting for thumbnail decode")
         }
-        let second = Task {
-            await pipeline.image(for: secondPrefetch, maxPixelSize: 256, priority: .prefetch)
+        let prefetches = [firstPrefetch, secondPrefetch].map { url in
+            Task { await pipeline.image(for: url, maxPixelSize: 256, priority: .prefetch, usesDiskCache: false) }
         }
-        try? await Task.sleep(for: .milliseconds(15))
-        let initiallyStarted = started.withLock { $0 }
-        // Task scheduling does not guarantee which of two equally-prioritized
-        // prefetches begins first. The contract is that exactly one runs while
-        // the other slot remains reserved for a visible request.
-        #expect(initiallyStarted.count == 1)
-        #expect(initiallyStarted.isSubset(of: Set([firstPrefetch, secondPrefetch])))
-
+        await waitForStart()
+        #expect(started.withLock { $0.count } == 1)
         let visible = Task {
-            await pipeline.image(for: visibleURL, maxPixelSize: 256, priority: .visible)
+            await pipeline.image(for: visibleURL, maxPixelSize: 256, priority: .visible, usesDiskCache: false)
         }
-        try? await Task.sleep(for: .milliseconds(15))
-        #expect(started.withLock { $0 }.contains(visibleURL))
-
-        _ = await first.value
-        _ = await second.value
+        await waitForStart(visibleURL)
+        releaseFirst.signal()
         _ = await visible.value
+        for prefetch in prefetches { _ = await prefetch.value }
+        let order = started.withLock { $0 }
+        #expect(order.count == 3)
+        #expect(order.dropFirst().first == visibleURL)
+        #expect(Set(order) == Set([firstPrefetch, secondPrefetch, visibleURL]))
     }
 }
