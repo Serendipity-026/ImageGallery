@@ -4,31 +4,16 @@ import SwiftUI
 /// It keeps position and zoom feedback readable over photos while respecting
 /// macOS transparency and contrast preferences.
 struct ViewerChromeCapsuleSurface: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private var preferences = OverlayPreferences()
 
     func body(content: Content) -> some View {
+        let style = preferences.rendering
         content
-            .background {
-                Capsule().fill(surfaceStyle)
-            }
+            .background { Capsule().fill(style.fill(.thinMaterial)) }
             .overlay {
-                Capsule().strokeBorder(
-                    Surface.separator.opacity(borderOpacity),
-                    lineWidth: borderWidth
-                )
+                Capsule().strokeBorder(style.border, lineWidth: style.lineWidth)
+                    .allowsHitTesting(false)
             }
-    }
-
-    private var surfaceStyle: AnyShapeStyle {
-        Surface.overlayFill(.thinMaterial, reduceTransparency: reduceTransparency)
-    }
-
-    private var borderOpacity: Double {
-        increaseContrastOverride ? 0.9 : 0.5
-    }
-
-    private var borderWidth: CGFloat {
-        increaseContrastOverride ? BorderWidth.standard : BorderWidth.hairline
     }
 }
 

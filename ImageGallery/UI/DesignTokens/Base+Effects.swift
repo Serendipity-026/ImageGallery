@@ -53,3 +53,55 @@ nonisolated enum Elevation {
         colorScheme == .dark ? toastDark : toastLight
     }
 }
+
+#if DEBUG
+extension EnvironmentValues {
+    @Entry var simulateReducedTransparency = false
+}
+#endif
+
+/// Contrast takes precedence when macOS enables both display preferences.
+enum OverlayRendering {
+    case material, opaque, highContrast
+
+    static func resolve(reduceTransparency: Bool, increaseContrast: Bool) -> Self {
+        if increaseContrast { return .highContrast }
+        return reduceTransparency ? .opaque : .material
+    }
+
+    func fill(_ material: Material) -> AnyShapeStyle {
+        self == .material ? AnyShapeStyle(material) : AnyShapeStyle(Surface.chrome)
+    }
+
+    var border: Color {
+        switch self {
+        case .material: Surface.separator
+        case .opaque: Surface.textSecondary.opacity(0.55)
+        case .highContrast: Surface.textSecondary
+        }
+    }
+
+    var lineWidth: CGFloat {
+        switch self {
+        case .material: BorderWidth.hairline
+        case .opaque: 1
+        case .highContrast: BorderWidth.standard
+        }
+    }
+}
+
+struct OverlayPreferences: DynamicProperty {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    #if DEBUG
+    @Environment(\.simulateReducedTransparency) private var simulated
+    #endif
+
+    var rendering: OverlayRendering {
+        var opaque = reduceTransparency
+        #if DEBUG
+        opaque = opaque || simulated
+        #endif
+        return .resolve(reduceTransparency: opaque, increaseContrast: contrast == .increased || increaseContrastOverride)
+    }
+}

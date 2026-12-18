@@ -30,7 +30,7 @@ extension AppDelegate {
         // overrides are accepted only inside the isolated Debug UI-test launch.
         refreshAccessibilityDisplayPreferences()
         // 保存 observer token，applicationWillTerminate 时释放。
-        accessibilityObserverToken = DistributedNotificationCenter.default().addObserver(
+        accessibilityObserverToken = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
             object: nil,
             queue: .main
@@ -68,9 +68,9 @@ extension AppDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         PerformanceMetricsRecorder.shared.flush()
 
-        // 释放 DistributedNotificationCenter observer。
+        // 释放工作区显示偏好观察者。
         if let token = accessibilityObserverToken {
-            DistributedNotificationCenter.default().removeObserver(token)
+            NSWorkspace.shared.notificationCenter.removeObserver(token)
             accessibilityObserverToken = nil
         }
 

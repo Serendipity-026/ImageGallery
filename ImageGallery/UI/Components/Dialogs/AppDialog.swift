@@ -94,9 +94,14 @@ struct AppFormDialog<Content: View, Actions: View>: View {
 private struct DialogFooter<Content: View>: View {
     @ViewBuilder let content: Content
 
+    private var preferences = OverlayPreferences()
+
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
+            Rectangle()
+                .fill(preferences.rendering.border)
+                .frame(height: preferences.rendering.lineWidth)
+                .accessibilityHidden(true)
             content
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.md)

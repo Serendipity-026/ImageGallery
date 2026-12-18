@@ -28,7 +28,7 @@ struct PhotoViewerFilmstripView: View {
     @State private var isHovering = false
     @State private var viewportSize: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private var preferences = OverlayPreferences()
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
 
     var body: some View {
@@ -80,13 +80,13 @@ struct PhotoViewerFilmstripView: View {
         .coordinateSpace(name: photoViewerFilmstripCoordinateSpace)
         .background {
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                .fill(filmstripSurfaceStyle)
+                .fill(preferences.rendering.fill(.ultraThinMaterial))
         }
         .overlay {
             RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                 .strokeBorder(
-                    Surface.separator.opacity(filmstripBorderOpacity),
-                    lineWidth: filmstripBorderWidth
+                    preferences.rendering.border,
+                    lineWidth: preferences.rendering.lineWidth
                 )
         }
         .overlay {
@@ -109,12 +109,12 @@ struct PhotoViewerFilmstripView: View {
                     .font(Typography.caption2.weight(.semibold))
                     .frame(width: 22, height: 22)
                     .background {
-                        Circle().fill(filmstripControlSurfaceStyle)
+                        Circle().fill(preferences.rendering.fill(.regularMaterial))
                     }
                     .overlay {
                         Circle().strokeBorder(
-                            Surface.separator.opacity(filmstripBorderOpacity),
-                            lineWidth: filmstripBorderWidth
+                            preferences.rendering.border,
+                            lineWidth: preferences.rendering.lineWidth
                         )
                     }
             }
@@ -192,22 +192,6 @@ struct PhotoViewerFilmstripView: View {
 
     private var isHideControlVisible: Bool {
         isHovering || isVoiceOverEnabled
-    }
-
-    private var filmstripSurfaceStyle: AnyShapeStyle {
-        Surface.overlayFill(.ultraThinMaterial, reduceTransparency: reduceTransparency)
-    }
-
-    private var filmstripControlSurfaceStyle: AnyShapeStyle {
-        Surface.overlayFill(.regularMaterial, reduceTransparency: reduceTransparency)
-    }
-
-    private var filmstripBorderOpacity: Double {
-        increaseContrastOverride ? 0.9 : 0.5
-    }
-
-    private var filmstripBorderWidth: CGFloat {
-        increaseContrastOverride ? BorderWidth.standard : BorderWidth.hairline
     }
 
     private func updateViewportSize(_ size: CGSize) {

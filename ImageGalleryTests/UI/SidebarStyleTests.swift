@@ -48,6 +48,20 @@ struct SidebarStyleTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func feedbackTextStaysLegibleOverLightAndDarkArtwork(dark: Bool) {
+        let chrome = ChromePalette.color(isDark: dark, increaseContrast: false)
+        let risk = InkPalette.replacementColor(isDark: dark, increaseContrast: false)
+        let secondary = InkPalette.color(isDark: dark, increaseContrast: false, secondary: true)
+        let backing = chrome.withAlphaComponent(FeedbackSurfaceTone.neutralBackingOpacity)
+        for artwork in [NSColor.white, NSColor.black] {
+            #expect(contrastRatio(secondary, over: composited(backing, over: artwork)) >= 4.5)
+        }
+        let critical = composited(risk.withAlphaComponent(FeedbackSurfaceTone.criticalTintOpacity), over: chrome)
+        #expect(contrastRatio(secondary, over: critical) >= 4.5)
+        #expect(contrastRatio(risk, over: critical) >= 4.5)
+    }
+
     @Test func productAccentUsesTheExactBrandRGB() {
         let light = SidebarAccent.lightNSColor.usingColorSpace(.sRGB)
         let dark = SidebarAccent.darkNSColor.usingColorSpace(.sRGB)

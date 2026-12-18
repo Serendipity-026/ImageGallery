@@ -4,6 +4,9 @@ enum FeedbackSurfaceTone {
     case neutral
     case critical
 
+    static let neutralBackingOpacity = 0.96
+    static let criticalTintOpacity = 0.06
+
     var tint: Color? { self == .critical ? InkPalette.errorInk : nil }
 }
 
@@ -15,24 +18,30 @@ struct FeedbackSurface: ViewModifier {
     let tone: FeedbackSurfaceTone
     var isPanel = false
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private var preferences = OverlayPreferences()
 
     func body(content: Content) -> some View {
-        let strong = contrast == .increased || increaseContrastOverride
+        let style = preferences.rendering
+        let backing: OverlayRendering = tone == .critical && style == .material ? .opaque : style
         let shape = RoundedRectangle(cornerRadius: isPanel ? Radius.floating : Radius.popover, style: .continuous)
         let shadow = isPanel ? Elevation.elevated : Elevation.toast(for: colorScheme)
-        let border = strong ? Surface.textSecondary : Surface.separator
-        return content
+        content
             .background {
-                shape.fill(Surface.overlayFill(.regularMaterial, reduceTransparency: reduceTransparency || strong))
-                    .overlay { shape.fill((tone.tint ?? .clear).opacity(0.06)) }
+                shape.fill(backing.fill(.regularMaterial))
+                    .overlay {
+                        // Keep text over photographs close to its calibrated background.
+                        if backing == .material {
+                            shape.fill(Surface.chrome.opacity(FeedbackSurfaceTone.neutralBackingOpacity))
+                        }
+                        if let tint = tone.tint { shape.fill(tint.opacity(FeedbackSurfaceTone.criticalTintOpacity)) }
+                    }
+                    .shadow(color: style == .material ? shadow.color : .clear,
+                            radius: shadow.radius, x: shadow.x, y: shadow.y)
             }
             .overlay {
-                shape.strokeBorder(tone.tint ?? border, lineWidth: strong ? BorderWidth.standard : BorderWidth.hairline)
+                shape.strokeBorder(tone.tint ?? style.border, lineWidth: style.lineWidth)
                     .allowsHitTesting(false)
             }
-            .shadow(color: shadow.color, radius: shadow.radius, x: shadow.x, y: shadow.y)
     }
 }
 

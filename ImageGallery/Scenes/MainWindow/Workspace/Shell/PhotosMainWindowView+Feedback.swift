@@ -194,6 +194,9 @@ extension PhotosMainWindowView {
             .frame(maxHeight: 360)
         }
         .padding(Spacing.lg).frame(width: 360)
+        .background(overlayPreferences.rendering == .material ? Color.clear : Surface.chrome)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("messageCenterSurface")
         .focusable()
         .focused($isMessagesFocused)
         .onExitCommand { showingMessages = false }

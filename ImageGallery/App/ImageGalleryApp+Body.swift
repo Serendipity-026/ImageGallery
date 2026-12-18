@@ -47,6 +47,9 @@ extension ImageGalleryApp {
         Window(Term.library, id: MainWindowScenePolicy.sceneID) {
             // init 中直接传 ModelContext，避免依赖 .task 后续注入。
             ContentView(settings: sharedSettings, modelContext: modelContainer.mainContext)
+                #if DEBUG
+                .environment(\.simulateReducedTransparency, AppRuntimeEnvironment.uiTestReduceTransparencyOverride() == true)
+                #endif
                 // imagegallery:// URL scheme: 解析 URL 后存 pending photo ID，ContentView onAppear 消费。
                 .onOpenURL { url in
                     AppDelegate.handleOpenURL(url)

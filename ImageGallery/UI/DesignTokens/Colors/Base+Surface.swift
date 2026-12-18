@@ -51,10 +51,6 @@ enum Surface {
     static let hover = Surface.textPrimary.opacity(hoverOpacity)
     static let pressed = Surface.textPrimary.opacity(pressedOpacity)
 
-    /// Artwork overlays keep the same warm neutral when transparency is off.
-    static func overlayFill(_ material: Material, reduceTransparency: Bool) -> AnyShapeStyle {
-        reduceTransparency ? AnyShapeStyle(chrome) : AnyShapeStyle(material)
-    }
     static func selectionOpacity(isDark: Bool) -> Double { isDark ? 0.12 : 0.10 }
     /// Light mode 选中态, 使用克制 accent tint, 避免抢图视觉主导.
     static let selectedLight = SidebarAccent.selection.opacity(selectionOpacity(isDark: false))

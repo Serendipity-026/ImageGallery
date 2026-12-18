@@ -12,28 +12,15 @@ import SwiftUI
 struct PhotoThumbnailBadgeSurface<BadgeShape: InsettableShape>: ViewModifier {
     let shape: BadgeShape
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    private var borderOpacity: Double {
-        increaseContrastOverride ? 0.9 : 0.5
-    }
-
-    private var borderWidth: CGFloat {
-        increaseContrastOverride ? BorderWidth.standard : BorderWidth.hairline
-    }
+    private var preferences = OverlayPreferences()
 
     func body(content: Content) -> some View {
+        let style = preferences.rendering
         content
-            .background {
-                shape.fill(
-                    Surface.overlayFill(.regularMaterial, reduceTransparency: reduceTransparency)
-                )
-            }
+            .background { shape.fill(style.fill(.regularMaterial)) }
             .overlay {
-                shape.strokeBorder(
-                    Surface.separator.opacity(borderOpacity),
-                    lineWidth: borderWidth
-                )
+                shape.strokeBorder(style.border, lineWidth: style.lineWidth)
+                    .allowsHitTesting(false)
             }
     }
 }

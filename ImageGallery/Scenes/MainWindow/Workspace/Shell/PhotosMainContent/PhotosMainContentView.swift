@@ -22,7 +22,6 @@ struct PhotosMainContentView: View {
     @Binding var showingSearch: Bool
     @Binding var isSearchFocused: Bool
     @FocusState var isCreationFocused: Bool
-    @Environment(\.accessibilityReduceTransparency) var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var environmentReduceMotion
     var reduceMotion: Bool { environmentReduceMotion || reduceMotionOverride }
 

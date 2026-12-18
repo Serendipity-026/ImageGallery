@@ -30,6 +30,7 @@ struct PhotosMainWindowView: View {
     let onRetryStorage: () -> Void
     let onDismissStorageError: () -> Void
 
+    var overlayPreferences = OverlayPreferences()
     @State var showingMessages = false
     @State var messagesAnchorX: CGFloat?
     @State var showingFilter = false

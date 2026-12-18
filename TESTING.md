@@ -13,6 +13,8 @@ scope: 测试与发布验证
 
 ## Design System 2.1 验证流程
 
+调整材质、透明度、通知背景和分隔线时，复跑 [DS-01.4 材质矩阵](docs/evidence/phase19/ds21/DS-01.4/README.md)。使用独立测试库，分别覆盖普通、减少透明度及增强对比度。确认搜索浮层覆盖彩色素材，检查弹窗操作区、消息中心撤销和缩放提示。进程内参数只验证应用绘制分支，系统实时切换需另行记录。
+
 状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。按[精修记录](docs/evidence/phase19/ds21/DS-01.3/refinement/README.md)检查鼠标与键盘焦点切换、辅助显示勾号、重命名高度和工具栏计数。
 
 共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选条件行保存入口、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。

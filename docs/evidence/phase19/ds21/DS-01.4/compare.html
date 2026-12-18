@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS‑01.4 · 材质回退对照</title>
+<style>
+:root {color-scheme:light dark; font:15px system-ui; background:light-dark(#f2f1ee,#222221); color:light-dark(#252524,#efefed)}
+body {margin:0 auto; max-width:1600px}
+header {display:flex; flex-wrap:wrap; align-items:center; gap:18px; padding:18px 24px}
+header strong {margin-right:auto}
+select,button {font:inherit; color:inherit; background:transparent; border:1px solid #94887899; border-radius:7px; padding:6px 10px}
+button {cursor:pointer}
+button[aria-pressed=true] {color:#191513; background:#c88864}
+main {padding:0 20px; text-align:center}
+img {display:block; margin:auto; max-width:100%; max-height:74vh}
+p {color:light-dark(#605a54,#c4c0bb); line-height:1.65}
+@media(max-width:700px){header{gap:10px;padding:12px}main{padding:0 6px}}
+</style>
+<header>
+<strong>DS‑01.4　材质回退</strong>
+<select id="scene" aria-label="查看场景">
+<option value="search">搜索浮层 · 彩色背景</option>
+<option value="dialog">确认弹窗</option>
+<option value="messages">消息与撤销</option>
+<option value="viewer">查看器缩放提示</option>
+</select>
+<select id="theme" aria-label="外观"><option value="light">浅色</option><option value="dark">深色</option></select>
+<div role="group" aria-label="显示偏好">
+<button data-mode="material">普通</button>
+<button data-mode="opaque">减少透明度</button>
+<button data-mode="contrast">增强对比度</button>
+</div>
+</header>
+<main>
+<a id="full"><img id="shot" alt=""></a>
+<p id="caption" aria-live="polite"></p>
+<p>点击窗口查看原图。辅助功能使用隔离应用进程内的显示偏好，系统设置保持原样。</p>
+</main>
+<script>
+const scene = document.querySelector('#scene')
+const theme = document.querySelector('#theme')
+const buttons = document.querySelectorAll('button')
+const shot = document.querySelector('#shot')
+const notes = {
+  search:'观察搜索标题周围的底色、输入框与外边界。',
+  dialog:'正文和操作区保持不透明，分隔线随显示偏好变化。',
+  messages:'观察撤销提示与消息面板的边界，以及下方的历史记录。',
+  viewer:'观察作品下方的缩放读数与轮廓。'
+}
+let mode = buttons[0]
+function update(){
+  const file = [theme.value, mode.dataset.mode, scene.value].join('-')+'.png'
+  document.documentElement.style.colorScheme = theme.value
+  for(const b of buttons) b.setAttribute('aria-pressed',String(mode===b))
+  shot.alt = [theme.selectedOptions[0].text, mode.textContent, scene.selectedOptions[0].text].join(' · ')
+  shot.src = file
+  document.querySelector('#full').href = file
+  document.querySelector('#caption').textContent = shot.alt+'　'+notes[scene.value]
+}
+for(const b of buttons) b.onclick = () => {mode=b;update()}
+scene.onchange=theme.onchange=update
+update()
+</script>
+</html>

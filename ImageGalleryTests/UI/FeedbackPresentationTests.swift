@@ -19,6 +19,16 @@ struct FeedbackPresentationTests {
         #expect(banner(nil, filename: nil, cancelling: true).displayTitle == "Cancelling")
     }
 
+    @Test func overlayRenderingPrioritizesContrastAndNeverBlursWhenReduced() {
+        #expect(OverlayRendering.resolve(reduceTransparency: false, increaseContrast: false) == .material)
+        #expect(OverlayRendering.resolve(reduceTransparency: true, increaseContrast: false) == .opaque)
+        for reduced in [true, false] {
+            #expect(OverlayRendering.resolve(reduceTransparency: reduced, increaseContrast: true) == .highContrast)
+        }
+        #expect(OverlayRendering.material.lineWidth < OverlayRendering.opaque.lineWidth)
+        #expect(OverlayRendering.opaque.lineWidth < OverlayRendering.highContrast.lineWidth)
+    }
+
     @Test func criticalSurfaceAndDismissalFollowSeverity() {
         #expect(ToastView.ToastType.error.feedbackSurfaceTone == .critical)
         #expect(ToastView.ToastType.warning.feedbackSurfaceTone == .neutral)

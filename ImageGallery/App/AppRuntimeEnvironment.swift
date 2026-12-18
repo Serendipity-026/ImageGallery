@@ -134,6 +134,10 @@ enum AppRuntimeEnvironment {
         uiTestBooleanOverride(for: "-uitest-reduce-motion")
     }
 
+    nonisolated static func uiTestReduceTransparencyOverride() -> Bool? {
+        uiTestBooleanOverride(for: "-uitest-reduce-transparency")
+    }
+
     nonisolated static func uiTestIncreaseContrastOverride() -> Bool? {
         uiTestBooleanOverride(for: "-uitest-increase-contrast")
     }
