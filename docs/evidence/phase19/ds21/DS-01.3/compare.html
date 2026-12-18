@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DS‑01.3 · 灰阶检查</title>
+<style>
+body{margin:0;background:#242423;color:#fafaf9;font:15px system-ui;text-align:center}
+header{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:18px;padding:18px}
+select,button{font:inherit;color:inherit;background:#383837;border:1px solid #888;border-radius:6px;padding:6px}
+img{max-width:98%;max-height:80vh}
+body:has(:checked#gray) img{filter:grayscale(1)}
+</style>
+<header>
+<strong>DS‑01.3　状态辨识</strong>
+<select aria-label="场景" id="scene">
+<option value="return">设置 · 焦点与悬停分离</option>
+<option value="hover">设置 · 仅悬停</option>
+<option value="focus">设置 · 键盘移动</option>
+<option value="library">主图库 · 选中</option>
+<option value="navigation">主图库 · 键盘移动</option>
+<option value="dialog">重命名 · 输入焦点</option>
+</select>
+<select aria-label="外观" id="mode"><option value="light">浅色</option><option value="dark">深色</option></select>
+<label><input type="checkbox" id="gray" checked> 灰阶预览</label>
+</header>
+<img alt="正式应用窗口">
+<p>勾号标记当前选择，左侧竖线指示键盘焦点。灰阶由浏览器模拟。</p>
+<script>
+const scene=document.querySelector('#scene')
+const mode=document.querySelector('#mode')
+function render(){
+  const image=document.querySelector('img')
+  image.src=scene.value+'-'+mode.value+'.png'
+  image.alt=scene.selectedOptions[0].text+' · '+mode.selectedOptions[0].text
+}
+scene.onchange=mode.onchange=render
+render()
+</script>
+</html>

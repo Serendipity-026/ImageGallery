@@ -82,7 +82,7 @@ extension PhotosSidebar {
         if count > 0 {
             Text(Copy.dropPreviewApply(count))
                 .font(Typography.caption)
-                .foregroundStyle(SidebarAccent.selection)
+                .foregroundStyle(InkPalette.link)
                 .lineLimit(1)
                 .accessibilityHidden(true)
         } else {

@@ -5,7 +5,7 @@ type: design
 status: active
 version: 2.1
 created: 2026-12-13
-updated: 2026-12-17
+updated: 2026-12-18
 scope: Phase 19 设计系统 2.0 实窗基线与 2.1 精修方法
 ---
 
@@ -48,6 +48,18 @@ scope: Phase 19 设计系统 2.0 实窗基线与 2.1 精修方法
 - L0 由窗口宿主绘制。L1 使用 [contentCanvas](../../ImageGallery/UI/DesignTokens/Colors/ContentCanvasPalette.swift)，浅色 #F2F1EE、深色 #222221。图库、查看器、设置正文和表单正文共用。
 - L2 使用 [chrome](../../ImageGallery/UI/DesignTokens/Colors/ChromePalette.swift)，浅色 #FBFBFA、深色 #2E2E2D。工具栏、导航、筛选、设置侧栏与弹窗底部操作区共用。两种外观下均略亮于 L1。增强对比度沿用两套色板已有分支。
 - L3 保留 [Surface](../../ImageGallery/UI/DesignTokens/Colors/Base+Surface.swift) 的局部状态叠色。L4 保留[反馈材质与不透明回退](../../ImageGallery/UI/Components/Feedback/FeedbackSurface.swift)。L5 由系统 sheet 承担遮罩和投影，内部沿用 L1/L2。作品边缘不额外描边。
+
+### 强调与状态色采用记录
+
+[DS-01.3 明暗与灰阶复核](../evidence/phase19/ds21/DS-01.3/README.md)保留暖棕品牌色，按用途区分实底与文字。
+
+| 用途 | 规则 |
+|---|---|
+| 导航选中 | 浅色 #B77452，深色 #C88864，实底配近黑前景。设置浅色保留 21% 叠色。当前行带勾号，失焦底色为品牌色 50% |
+| 悬停与按下 | 普通行分别叠主文字色 6% 和 10%。悬停时计数和副标题使用主文字，选中行保留勾号和选中底色 |
+| 键盘焦点 | 侧栏整列一个焦点停靠点，当前行外侧 2 pt 竖线。切回鼠标或窗口失活后隐藏竖线，勾号保留。输入框沿用 2 pt 动作色描边，增强对比度下 3 pt |
+| 链接和拖放提示 | 使用动作文字 #7A4A2E / #EDB591，紧凑选中项使用同色轮廓 |
+| 风险和错误 | 替换、输入校验、错误提示使用 #A24032 / #EF9784，增强对比度使用 #802B21 / #FFBDA8。未读徽标、用户色标与评分单独处理 |
 
 ## 六组目标样稿
 

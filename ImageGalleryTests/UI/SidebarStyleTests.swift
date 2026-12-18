@@ -23,6 +23,7 @@ struct SidebarStyleTests {
                 #expect(contrastRatio(commitText, over: link) >= 4.5)
                 let primary = InkPalette.color(isDark: dark, increaseContrast: contrast, secondary: false)
                 let accent = dark ? SidebarAccent.darkNSColor : SidebarAccent.lightNSColor
+                let risk = InkPalette.replacementColor(isDark: dark, increaseContrast: contrast)
                 let overlays = [
                     primary.withAlphaComponent(Surface.hoverOpacity),
                     primary.withAlphaComponent(Surface.pressedOpacity),
@@ -34,8 +35,10 @@ struct SidebarStyleTests {
                     for overlay in overlays {
                         let state = composited(overlay, over: background)
                         #expect(contrastRatio(link, over: state) >= 4.5)
+                        #expect(contrastRatio(risk, over: state) >= 4.5)
+                        #expect(contrastRatio(primary, over: state) >= 4.5)
                     }
-                    #expect(contrastRatio(InkPalette.replacementColor(isDark: dark), over: background) >= 4.5)
+                    #expect(contrastRatio(risk, over: background) >= 4.5)
                     for secondary in [false, true] {
                         let ink = InkPalette.color(isDark: dark, increaseContrast: contrast, secondary: secondary)
                         #expect(contrastRatio(ink, over: background) >= 4.5)
@@ -112,21 +115,20 @@ struct SidebarStyleTests {
         }
     }
 
-    @Test func inactiveDarkSelectionKeepsWhiteLabelAboveFourPointFiveToOne() {
-        let background = composited(inactiveFill(darkAccent), over: darkChrome)
-        #expect(contrastRatio(.white, over: background) >= 4.5)
-    }
-
-    @Test func inactiveLightSelectionUsesADarkLabelAboveFourPointFiveToOne() {
-        let background = composited(inactiveFill(lightAccent), over: lightChrome)
-        #expect(contrastRatio(lightPrimary, over: background) >= 4.5)
-    }
-
-    @Test func inactiveSelectionKeepsCountsAndSubtitlesLegible() {
-        let lightBackground = composited(inactiveFill(lightAccent), over: lightChrome)
-        let darkBackground = composited(inactiveFill(darkAccent), over: darkChrome)
-        #expect(contrastRatio(lightPrimary.withAlphaComponent(0.92), over: lightBackground) >= 4.5)
-        #expect(contrastRatio(.white.withAlphaComponent(0.92), over: darkBackground) >= 4.5)
+    @Test(arguments: [false, true])
+    func inactiveSelectionUsesActualTitleAndDetailInk(dark: Bool) {
+        let accent = dark ? SidebarAccent.darkNSColor : SidebarAccent.lightNSColor
+        for increased in [false, true] {
+            let chrome = ChromePalette.color(isDark: dark, increaseContrast: increased)
+            let primary = InkPalette.color(isDark: dark, increaseContrast: increased, secondary: false)
+            let background = composited(inactiveFill(accent), over: chrome)
+            #expect(contrastRatio(primary, over: background) >= 4.5)
+            let detail = primary.withAlphaComponent(SidebarStyle.detailOpacity)
+            #expect(contrastRatio(detail, over: background) >= 4.5)
+            // The keyboard marker sits outside the selection, on the chrome.
+            #expect(contrastRatio(primary, over: chrome) >= 3)
+            #expect(contrastRatio(SidebarStyle.selectedForegroundNSColor, over: accent) >= 4.5)
+        }
     }
 
     @Test func inactiveSelectionIsSofterThanTheActiveOne() {
@@ -145,11 +147,7 @@ struct SidebarStyleTests {
     // MARK: - Color probes
 
     private var selectedCount: NSColor {
-        ink.withAlphaComponent(0.92)
-    }
-
-    private var lightPrimary: NSColor {
-        NSColor(srgbRed: 0.09, green: 0.09, blue: 0.10, alpha: 1)
+        ink.withAlphaComponent(SidebarStyle.detailOpacity)
     }
 
     private func inactiveFill(_ accent: NSColor) -> NSColor {

@@ -122,9 +122,8 @@ enum Surface {
     static let countBadgeForegroundNSColor = NSColor.white
     static let countBadgeBackground = Color(nsColor: countBadgeBackgroundNSColor)
     static let countBadgeForeground = Color(nsColor: countBadgeForegroundNSColor)
-    /// Error/status tint. Same system source as `destructive`, but kept as a
-    /// separate semantic token so feedback states can diverge from buttons.
-    static let error = Color(nsColor: .systemRed)
+    /// Readable error ink for text and icons. Badges have a separate fill.
+    static let error = InkPalette.errorInk
     /// Success/status tint for import results and completion feedback.
     static let success = Color(nsColor: .systemGreen)
     // 警告色: 回收站 badge / drop target 高亮 / 待人工处理的问题.

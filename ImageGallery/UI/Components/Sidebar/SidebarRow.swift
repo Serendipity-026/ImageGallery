@@ -17,12 +17,18 @@ struct SidebarSelectableRow: View {
     var selectionBackground: Color? = nil
     let action: () -> Void
 
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.sidebarKeyboardFocused) private var keyboardFocused
     @State private var isHovered = false
     @Environment(\.controlActiveState) private var controlActiveState
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isInactive: Bool { controlActiveState == .inactive }
+
+    private var detailInk: Color {
+        SidebarStyle.detailColor(isSelected: isSelected, isInactive: isInactive, isHovered: isEnabled && isHovered)
+    }
 
     var body: some View {
         Button(action: action) {
@@ -44,16 +50,23 @@ struct SidebarSelectableRow: View {
                     if let subtitle {
                         Text(subtitle)
                             .font(Typography.caption2)
-                            .foregroundStyle(SidebarStyle.subtitleColor(isSelected: isSelected, isInactive: isInactive))
+                            .foregroundStyle(detailInk)
                             .lineLimit(1)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(Typography.caption.weight(.semibold))
+                        .foregroundStyle(SidebarStyle.titleColor(isSelected: true, isInactive: isInactive))
+                        .accessibilityHidden(true)
+                }
+
                 if let count {
                     Text(count, format: .number)
                         .font(Typography.sidebarCount)
-                        .foregroundStyle(SidebarStyle.countColor(isSelected: isSelected, isInactive: isInactive))
+                        .foregroundStyle(detailInk)
                         .monospacedDigit()
                         .lineLimit(1)
                         .layoutPriority(1)
@@ -72,6 +85,17 @@ struct SidebarSelectableRow: View {
             cornerRadius: cornerRadius,
             reduceMotion: reduceMotion
         ))
+        .overlay(alignment: .leading) {
+            if keyboardFocused && isSelected && !isInactive {
+                Capsule()
+                    .fill(InkPalette.primary)
+                    .frame(width: 2)
+                    .padding(.vertical, Spacing.xsPlus)
+                    .offset(x: -Spacing.xs)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .onHover { isHovered = $0 }
         .focusable(false)
         .accessibilityElement(children: .ignore)

@@ -37,8 +37,6 @@ struct ToastView: View {
         var tint: Color {
             switch self {
             case .info: return Surface.activeControl
-            // Surface status tokens resolve to NSColor system semantics, so
-            // they follow Increase Contrast and appearance settings.
             case .success: return Surface.success
             case .error: return Surface.error
             case .warning: return Surface.warningOrange

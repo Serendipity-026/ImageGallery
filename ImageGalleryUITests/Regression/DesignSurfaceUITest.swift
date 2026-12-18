@@ -46,11 +46,31 @@ class DesignSurfaceTestCase: BaseUITestCase {
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(field.waitForNonExistence(timeout: 4))
 
+        main.descendants(matching: .any)["sidebar-media-image"].click()
+        XCTAssertTrue(cell.waitForExistence(timeout: 4))
+        app.typeKey(.downArrow, modifierFlags: [])
+        XCTAssertTrue(cell.waitForNonExistence(timeout: 4))
+        capture("navigation", in: main)
+        app.typeKey(.upArrow, modifierFlags: [])
+        XCTAssertTrue(cell.waitForExistence(timeout: 4))
+        main.descendants(matching: .any)["sidebar-allPhotos"].click()
+
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows.matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow")).firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         XCTAssertTrue(settings.buttons["settingsResetAllButton"].waitForExistence(timeout: 5))
         capture("settings", in: settings)
+        let general = settings.buttons["通用"]
+        let library = settings.buttons["图库"]
+        general.click()
+        library.hover()
+        capture("hover", in: settings)
+        app.typeKey(.downArrow, modifierFlags: [])
+        XCTAssertTrue(settings.buttons["settingsCreateLibraryBackup"].waitForExistence(timeout: 4))
+        capture("focus", in: settings)
+        app.typeKey(.upArrow, modifierFlags: [])
+        XCTAssertTrue(settings.buttons["settingsResetAllButton"].waitForExistence(timeout: 4))
+        capture("return", in: settings)
     }
 }
 

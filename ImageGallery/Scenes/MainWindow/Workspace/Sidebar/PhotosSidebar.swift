@@ -178,12 +178,12 @@ struct PhotosSidebar: View {
             }
             .onAppear { scrollToCurrentSelection(using: proxy) }
             .onChange(of: selection) { _, _ in scrollToCurrentSelection(using: proxy) }
+            .modifier(SidebarKeyboardNavigation(
+                selection: $selection,
+                order: sidebarKeyboardOrder,
+                focus: $isSidebarFocused
+            ))
         }
-        .modifier(SidebarKeyboardNavigation(
-            selection: $selection,
-            order: sidebarKeyboardOrder,
-            focus: $isSidebarFocused
-        ))
     }
 
     func selectSidebar(_ tag: SidebarSelection) {

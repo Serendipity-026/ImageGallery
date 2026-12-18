@@ -22,8 +22,7 @@ extension View {
             .focusable()
             .onKeyPress(.leftArrow) { MainWindowGridKeyDispatch.move(.left, actions: actions) }
             .onKeyPress(.rightArrow) { MainWindowGridKeyDispatch.move(.right, actions: actions) }
-            .onKeyPress(.upArrow) { MainWindowGridKeyDispatch.move(.up, actions: actions) }
-            .onKeyPress(.downArrow) { MainWindowGridKeyDispatch.move(.down, actions: actions) }
+            .modifier(VerticalNavigationHandler(actions: actions))
             .modifier(GridEscapeHandler(actions: actions))
             // Space used to raise the system Quick Look panel. That binding is
             // gone, so claim the key here and do nothing: letting it fall
@@ -38,6 +37,27 @@ extension View {
                 actions.returnKey()
                 return .handled
             }
+    }
+}
+
+/// The outer grid handler can receive arrows before the focused sidebar.
+private struct VerticalNavigationHandler: ViewModifier {
+    let actions: MainWindowInputActions
+    @FocusedValue(\.sidebarMove) private var moveSidebar
+
+    func body(content: Content) -> some View {
+        content
+            .onKeyPress(.upArrow) { move(-1) }
+            .onKeyPress(.downArrow) { move(1) }
+    }
+
+    private func move(_ offset: Int) -> KeyPress.Result {
+        guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
+        if let moveSidebar {
+            moveSidebar(offset)
+            return .handled
+        }
+        return MainWindowGridKeyDispatch.move(offset < 0 ? .up : .down, actions: actions)
     }
 }
 

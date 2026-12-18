@@ -187,7 +187,11 @@ struct PhotosMainSplitView: View {
 
     private var sidebar: some View {
         PhotosSidebar(
-            selection: Binding(get: { model.sidebarSelection }, set: { model.sidebarSelection = $0 }),
+            selection: Binding(get: { model.sidebarSelection }, set: { destination in
+                // A pending viewer return must not reclaim focus from sidebar navigation.
+                model.grid.keyboardFocusedPhotoID = nil
+                model.sidebarSelection = destination
+            }),
             stats: model.grid.libraryStats,
             folders: orderedSidebarAlbums,
             albumFolderState: AlbumFolderState(data: model.settings.albumFolderStateData),

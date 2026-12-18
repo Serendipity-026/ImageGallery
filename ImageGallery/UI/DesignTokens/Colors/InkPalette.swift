@@ -93,15 +93,23 @@ nonisolated enum InkPalette {
     }
 
     /// Foreground for actions that replace library data. Never used for user color labels.
-    static func replacementColor(isDark: Bool) -> NSColor {
-        isDark
+    static func replacementColor(isDark: Bool, increaseContrast: Bool) -> NSColor {
+        if increaseContrast {
+            return isDark
+                ? NSColor(srgbRed: 1, green: 0.74, blue: 0.66, alpha: 1)
+                : NSColor(srgbRed: 0.50, green: 0.17, blue: 0.13, alpha: 1)
+        }
+        return isDark
             ? NSColor(srgbRed: 0.937, green: 0.592, blue: 0.518, alpha: 1)
             : NSColor(srgbRed: 0.635, green: 0.251, blue: 0.196, alpha: 1)
     }
 
     static var replacementNSColor: NSColor {
         NSColor(name: "ImageGalleryReplacementInk") { appearance in
-            replacementColor(isDark: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+            replacementColor(
+                isDark: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua,
+                increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+            )
         }
     }
 

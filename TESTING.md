@@ -5,13 +5,15 @@ type: test
 status: active
 version: 1.0
 created: 2026-12-13
-updated: 2026-12-17
+updated: 2026-12-18
 scope: 测试与发布验证
 ---
 
 # ImageGallery 测试指南
 
 ## Design System 2.1 验证流程
+
+状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。比较勾号、键盘焦点竖线和输入框轮廓，保留灰阶检查依据。
 
 共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选固定操作区、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。
 

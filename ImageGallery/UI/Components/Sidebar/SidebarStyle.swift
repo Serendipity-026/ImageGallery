@@ -33,7 +33,7 @@ enum SidebarStyle {
     static let cornerRadius = Radius.sm
     static let horizontalInset = Spacing.sm
     static let iconWidth: CGFloat = 18
-    static let inactiveSelectionOpacity: CGFloat = 0.62
+    static let inactiveSelectionOpacity: CGFloat = 0.50
 
     static let hoverFill = Surface.hover
     static let pressedFill = Surface.pressed
@@ -49,8 +49,7 @@ enum SidebarStyle {
     static let selectedForeground = Color(nsColor: selectedForegroundNSColor)
     static let selectedTitle = selectedForeground
     static let selectedIcon = selectedForeground
-    static let selectedCount = selectedForeground.opacity(0.92)
-    static let selectedSubtitle = selectedForeground.opacity(0.92)
+    static let detailOpacity: CGFloat = 0.92
 
     static func selectionFill(isInactive: Bool) -> Color {
         isInactive
@@ -83,14 +82,9 @@ enum SidebarStyle {
         return isInactive ? InkPalette.primary.opacity(0.85) : selectedIcon
     }
 
-    static func countColor(isSelected: Bool, isInactive: Bool) -> Color {
-        guard isSelected else { return InkPalette.secondary }
-        return isInactive ? InkPalette.primary.opacity(0.92) : selectedCount
-    }
-
-    static func subtitleColor(isSelected: Bool, isInactive: Bool) -> Color {
-        guard isSelected else { return InkPalette.secondary }
-        return isInactive ? InkPalette.primary.opacity(0.92) : selectedSubtitle
+    static func detailColor(isSelected: Bool, isInactive: Bool, isHovered: Bool) -> Color {
+        guard isSelected else { return isHovered ? InkPalette.primary : InkPalette.secondary }
+        return titleColor(isSelected: true, isInactive: isInactive).opacity(detailOpacity)
     }
 
     /// Increase Contrast adds a hairline around the warm selection so it
