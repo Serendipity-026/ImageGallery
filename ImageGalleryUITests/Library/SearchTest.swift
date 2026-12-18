@@ -20,6 +20,7 @@ final class SearchTest: BaseUITestCase {
                       "Toolbar search should open a search panel")
         let window = app.windows["ImageGallery.MainWindow"]
         let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
+        captureDesignWindow("search-initial")
         XCTAssertEqual(searchField.frame.midX, (sidebar.frame.maxX + window.frame.maxX) / 2,
                        accuracy: 20, "Search should be centered in the content area")
     }
@@ -112,6 +113,7 @@ final class SearchSuggestionTest: BaseUITestCase {
         captureDesignWindow("search")
         let clearWords = app.buttons["searchClearWords"]
         XCTAssertTrue(clearWords.waitForExistence(timeout: 2))
+        XCTAssertEqual(clearWords.frame.midY, field.frame.midY, accuracy: 5)
         clearWords.click()
         XCTAssertEqual(field.value as? String, "")
     }

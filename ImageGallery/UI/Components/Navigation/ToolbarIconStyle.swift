@@ -195,3 +195,22 @@ private struct PhotosToolbarInteraction: ViewModifier {
             }
     }
 }
+
+extension View {
+    func toolbarCountBadge(_ count: Int) -> some View {
+        overlay(alignment: .topTrailing) {
+            if count > 0 {
+                Text(verbatim: count > 99 ? "99+" : String(count))
+                    .font(Typography.toolbarCountBadge)
+                    .foregroundStyle(Surface.countBadgeForeground)
+                    .padding(.horizontal, Spacing.xs)
+                    .frame(minWidth: 14, minHeight: 14)
+                    .fixedSize()
+                    .background(Surface.countBadgeBackground, in: Capsule())
+                    .offset(x: 6, y: -6)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}

@@ -48,8 +48,8 @@ enum Typography {
     static let title3 = Font.title3.weight(.medium)
     /// macOS caption2 默认 10pt regular — 进度百分比 / 小 badge 用
     static let caption2 = Font.caption2.weight(.medium)
-    /// Compact count inside the toolbar filter badge.
-    static let toolbarFilterBadge = Font.caption2.weight(.semibold).monospacedDigit()
+    /// Compact count for toolbar filters and unread messages.
+    static let toolbarCountBadge = Font.caption2.weight(.semibold).monospacedDigit()
 
     // Shared by filter and information panels.
     static let panelTitle = Font.title3.weight(.semibold)

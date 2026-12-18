@@ -13,9 +13,9 @@ scope: 测试与发布验证
 
 ## Design System 2.1 验证流程
 
-状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。比较勾号、键盘焦点竖线和输入框轮廓，保留灰阶检查依据。
+状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。按[精修记录](docs/evidence/phase19/ds21/DS-01.3/refinement/README.md)检查鼠标与键盘焦点切换、辅助显示勾号、重命名高度和工具栏计数。
 
-共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选固定操作区、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。
+共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选条件行保存入口、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。
 
 按[主计划子项](docs/plans/master-plan.md#ds21)选择受影响的正式页面，沿用下方 Phase 19 矩阵。按[证据索引](docs/evidence/phase19/README.md)记录复现条件。检查文字合成对比度至少 4.5∶1，必要边界与焦点至少 3∶1。涉及布局时对照宽窗、窄窗与短窗，涉及文案时覆盖简中、繁中及英文，涉及动效时验证中断和减少动态效果。区分进程内模拟与系统实测。
 

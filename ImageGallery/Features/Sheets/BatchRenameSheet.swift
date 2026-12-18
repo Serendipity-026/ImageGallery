@@ -82,7 +82,7 @@ struct BatchRenameSheet: View {
     // MARK: - Body
 
     var body: some View {
-        AppFormDialog(title: Copy.batchRenameSheetTitle(photos.count), width: 440, height: 360) {
+        AppDialog(title: Copy.batchRenameSheetTitle(photos.count), width: 440) {
             // 模板输入
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.batchRenameTemplateTitle)

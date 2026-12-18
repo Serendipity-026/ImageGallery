@@ -108,7 +108,7 @@ extension PhotosSidebar {
             count: count,
             isSelected: selection == tag,
             minHeight: LayoutMetrics.sidebarRowMinHeight,
-            titleFont: Typography.callout
+            titleFont: selection == tag ? Typography.callout.weight(.semibold) : Typography.callout
         ) {
             selectSidebar(tag)
         }

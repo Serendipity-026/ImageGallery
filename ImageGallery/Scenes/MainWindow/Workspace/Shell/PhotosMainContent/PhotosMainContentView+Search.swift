@@ -11,17 +11,7 @@ extension PhotosMainContentView {
                     identifier: "searchClose", action: dismissWorkspacePanel
                 )
             }
-            ToolbarSearchField(
-                text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
-                isFocused: $isSearchFocused,
-                onSubmit: { submitSearch() },
-                prompt: String(localized: "searchMediaPlaceholder", defaultValue: "搜索素材名称、备注、项目或标签"),
-                identifier: "libraryToolbarSearch",
-                onCancelEmpty: { dismissWorkspacePanel() },
-                onMoveSuggestion: { moveSearchSuggestion($0) }
-            )
-            .frame(maxWidth: .infinity).frame(height: LayoutMetrics.navigationHeight).padding(.horizontal, Spacing.sm)
-            .modifier(FieldSurface(focused: isSearchFocused))
+            searchInput
             HStack {
                 Text(String(localized: "searchScope", defaultValue: "范围：") + model.grid.currentViewTitle)
                 Spacer()
@@ -78,7 +68,22 @@ extension PhotosMainContentView {
                     }
                 }
             }.controlSize(.small)
-            searchActiveConditions
+            if model.filterState.isActive || !PhotoSearch.removingKeywords(from: model.grid.searchText).isEmpty {
+                HStack(spacing: Spacing.sm) {
+                    searchActiveConditions
+                    Button(String(localized: "searchClearConditions", defaultValue: "清除筛选条件")) {
+                        let text = PhotoSearch.removingConditions(from: model.grid.searchText)
+                        model.setFilterState(.empty)
+                        model.grid.setSearchTextImmediately(text)
+                        isSearchFocused = true
+                    }
+                    .buttonStyle(.plain)
+                    .font(Typography.caption)
+                    .foregroundStyle(Surface.activeControl)
+                    .fixedSize()
+                    .accessibilityIdentifier("searchClearConditions")
+                }
+            }
             }
             if !model.grid.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (isSearchingMedia && model.filterState.isActive) {
                 searchSuggestions
@@ -86,7 +91,17 @@ extension PhotosMainContentView {
                 HStack {
                     Text(String(localized: "recentSearches", defaultValue: "最近搜索")).font(Typography.caption.weight(.semibold))
                     Spacer()
-                    Button(String(localized: "clearRecentSearches", defaultValue: "清空最近搜索")) { model.grid.recentSearches.removeAll() }.buttonStyle(.plain).foregroundStyle(Surface.textSecondary)
+                    Menu {
+                        Button(String(localized: "clearRecentSearches", defaultValue: "清空最近搜索")) {
+                            model.grid.recentSearches.removeAll()
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .accessibilityLabel(String(localized: "recentSearches", defaultValue: "最近搜索"))
                 }.font(Typography.caption)
                 ForEach(Array(model.grid.recentSearches.prefix(5)), id: \.self) { query in
                     HStack {
@@ -107,6 +122,42 @@ extension PhotosMainContentView {
         .onChange(of: model.grid.searchText) { _, _ in selectedSuggestionID = nil }
         .onChange(of: model.filterState) { _, _ in selectedSuggestionID = nil }
         .onChange(of: model.sidebarSelection) { _, _ in selectedSuggestionID = nil }
+    }
+
+    private var searchInput: some View {
+        HStack(spacing: Spacing.sm) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Surface.textSecondary)
+                .accessibilityHidden(true)
+            ToolbarSearchField(
+                text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
+                isFocused: $isSearchFocused,
+                onSubmit: { submitSearch() },
+                prompt: String(localized: "searchMediaPlaceholder", defaultValue: "搜索素材名称、备注、项目或标签"),
+                identifier: "libraryToolbarSearch",
+                onCancelEmpty: { dismissWorkspacePanel() },
+                onMoveSuggestion: { moveSearchSuggestion($0) }
+            )
+            if !model.grid.searchText.isEmpty {
+                Button {
+                    let query = model.grid.searchText
+                    let conditions = isSearchingMedia ? PhotoSearch.removingKeywords(from: query) : ""
+                    model.grid.setSearchTextImmediately(conditions == query ? "" : conditions)
+                    isSearchFocused = true
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Surface.textSecondary)
+                        .frame(width: LayoutMetrics.controlHeight, height: LayoutMetrics.controlHeight)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Copy.clearSearch)
+                .accessibilityIdentifier("searchClearWords")
+                .help(Copy.clearSearch)
+            }
+        }
+        .frame(maxWidth: .infinity).frame(height: LayoutMetrics.navigationHeight).padding(.horizontal, Spacing.sm)
+        .modifier(FieldSurface(focused: isSearchFocused))
     }
 
     private var isSearchingMedia: Bool {
@@ -175,23 +226,6 @@ extension PhotosMainContentView {
                     symbol: "magnifyingglass"
                 )
                     .accessibilityIdentifier("searchSuggestionsEmpty")
-                HStack(spacing: Spacing.md) {
-                    if isSearchingMedia ? !PhotoSearch.removingConditions(from: model.grid.searchText).isEmpty : !model.grid.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Button(String(localized: "searchClearWords", defaultValue: "清除搜索词")) {
-                            let text = isSearchingMedia ? PhotoSearch.removingKeywords(from: model.grid.searchText) : ""
-                            model.grid.setSearchTextImmediately(text)
-                            isSearchFocused = true
-                        }.accessibilityIdentifier("searchClearWords")
-                    }
-                    if isSearchingMedia && (model.filterState.isActive || !PhotoSearch.removingKeywords(from: model.grid.searchText).isEmpty) {
-                        Button(String(localized: "searchClearConditions", defaultValue: "清除筛选条件")) {
-                            let text = PhotoSearch.removingConditions(from: model.grid.searchText)
-                            model.setFilterState(.empty)
-                            model.grid.setSearchTextImmediately(text)
-                            isSearchFocused = true
-                        }.accessibilityIdentifier("searchClearConditions")
-                    }
-                }.buttonStyle(FormActionButtonStyle(emphasis: .secondary))
             }
         } else {
             VStack(alignment: .leading, spacing: Spacing.xxs) {

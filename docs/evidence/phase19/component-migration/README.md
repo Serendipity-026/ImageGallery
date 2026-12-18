@@ -51,7 +51,7 @@ xcodebuild test -project ImageGallery.xcodeproj -scheme ImageGallery \
   -only-testing:ImageGalleryUITests/LibraryBackupSettingsUITest/test_browserInstallationDialogKeepsActionsAccessible \
   -only-testing:ImageGalleryUITests/LibraryBackupSettingsUITest/test_libraryHealthCheckPresentsReadOnlyScanFlow \
   -only-testing:ImageGalleryUITests/SearchSuggestionTest \
-  -only-testing:ImageGalleryUITests/ShortWindowFilterUITest/test_filterFooterStaysVisibleAndClickableWhileScrolling \
+  -only-testing:ImageGalleryUITests/ShortWindowFilterUITest/test_filterSaveStaysVisibleAndClickableWhileScrolling \
   -only-testing:ImageGalleryUITests/FilterPanelUITest/test_mediaKindsFitOneRowAndSupportMultipleChoices \
   -only-testing:ImageGalleryUITests/TagTest/test_tagOverviewToolbarSearchAndNavigation \
   -only-testing:ImageGalleryUITests/TagTest/test_longTagListsExpandInFilterAndPhotoInspector \

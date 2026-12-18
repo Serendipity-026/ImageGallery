@@ -22,7 +22,7 @@ struct FilterPanelView: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             titleBar
             if filterState.isActive {
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                HStack(spacing: Spacing.sm) {
                     Menu {
                         ForEach(activeConditions, id: \.dimension) { condition in
                             Button {
@@ -41,6 +41,18 @@ struct FilterPanelView: View {
                     .menuStyle(.borderlessButton)
                     .help(String(localized: "filterRemoveConditionHint", defaultValue: "查看或移除单个筛选条件"))
                     .accessibilityIdentifier("filterActiveConditions")
+                    Spacer(minLength: 0)
+                    Button(action: onCreateSmartFolder) {
+                        Image(systemName: "folder.badge.plus")
+                            .foregroundStyle(Surface.activeControl)
+                            .frame(width: PhotosChromeRhythm.panelActionHeight, height: PhotosChromeRhythm.panelActionHeight)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Copy.a11yCreateSmartFolder)
+                    .help(Copy.a11yCreateSmartFolder)
+                    .accessibilityHint(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
+                    .accessibilityIdentifier("activeFiltersCreateSmartFolder")
                 }
             }
             Divider()
@@ -70,10 +82,6 @@ struct FilterPanelView: View {
             .scrollIndicators(.automatic)
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if filterState.isActive {
-                activeFooter
-                    .layoutPriority(1)
-            }
         }
         .padding(.horizontal, isSidebar ? PhotosChromeRhythm.horizontalInset : PopoverMetrics.padding)
         .padding(.vertical, isSidebar ? Spacing.md : PopoverMetrics.padding)
@@ -81,23 +89,6 @@ struct FilterPanelView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.a11yFilterPanel)
         .accessibilityIdentifier("libraryFilterInspector")
-    }
-
-    private var activeFooter: some View {
-        VStack(alignment: .trailing, spacing: Spacing.xs) {
-            Button {
-                onCreateSmartFolder()
-            } label: {
-                Label(Copy.a11yCreateSmartFolder, systemImage: "folder.badge.plus")
-            }
-            .sheetSecondaryActionStyle()
-            .help(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
-            .accessibilityHint(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
-            .accessibilityIdentifier("activeFiltersCreateSmartFolder")
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.top, Spacing.sm)
-        .background(Surface.chrome)
     }
 
     private var titleBar: some View {

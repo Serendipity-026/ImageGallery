@@ -2,6 +2,8 @@
 
 2026-12-18 · [主计划](../../../../plans/master-plan.md#ds21) · [设计规范](../../../../design/design-system.md) · [灰阶与彩色切换](compare.html)
 
+[后续精修与当前实窗](refinement/README.md)记录常规勾号调整、弹窗尺寸与工具栏更新。下文保留首轮验收结果。
+
 从 267eb13c 的[设置](../DS-01.2/C-settings-light.png)与[主图库](../DS-01.2/C-library-dark.png)出发。macOS 27.3 arm64，Debug 正式窗口，隔离图库导入三张几何测试图，简中，键盘导航开启。主窗 1470 × 923 pt，设置 820 × 600 pt，2×。不改变用户系统显示选项。
 
 ## 候选与采用

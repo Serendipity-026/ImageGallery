@@ -48,7 +48,7 @@ xcodebuild test -project ImageGallery.xcodeproj -scheme ImageGallery \
   -only-testing:ImageGalleryUITests/DarkDesignSurfaceUITest \
   -only-testing:ImageGalleryUITests/LightArtworkSurfaceUITest \
   -only-testing:ImageGalleryUITests/DarkArtworkSurfaceUITest \
-  -only-testing:ImageGalleryUITests/ShortWindowFilterUITest/test_filterFooterStaysVisibleAndClickableWhileScrolling \
+  -only-testing:ImageGalleryUITests/ShortWindowFilterUITest/test_filterSaveStaysVisibleAndClickableWhileScrolling \
   -only-testing:ImageGalleryUITests/LibraryBackupSettingsUITest/test_settingsInformationArchitectureKeepsEachTabFocused
 ```
 

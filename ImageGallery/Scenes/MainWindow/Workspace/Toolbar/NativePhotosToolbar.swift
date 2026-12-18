@@ -109,6 +109,12 @@ struct ToolbarSearchField: NSViewRepresentable {
         // accent-colored focus ring so the search field matches the toolbar.
         field.focusRingType = .none
         field.isBezeled = false
+        // The borderless cell can paint its icon over the field editor.
+        // The surrounding stack reserves independent slots for both controls.
+        if let cell = field.cell as? NSSearchFieldCell {
+            cell.searchButtonCell = nil
+            cell.cancelButtonCell = nil
+        }
         field.drawsBackground = false
         // Suggestions update from the delegate while typing. NSSearchField's
         // delayed search action otherwise submits and closes the panel after

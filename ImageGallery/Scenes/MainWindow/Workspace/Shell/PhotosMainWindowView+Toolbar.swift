@@ -43,16 +43,10 @@ extension PhotosMainWindowView {
         Button { showingMessages.toggle() } label: {
             Label(String(localized: "messageCenterTitle", defaultValue: "消息"), systemImage: "bell")
                 .photosToolbarSymbol()
+                .toolbarCountBadge(model.importVM.sessionState.unreadReportIDs.count)
                 .overlay(alignment: .topTrailing) {
-                    let count = model.importVM.sessionState.unreadReportIDs.count
-                    if count > 0 {
-                        Text(count > 99 ? "99+" : "\(count)")
-                            .font(Typography.caption2.weight(.bold))
-                            .foregroundStyle(Surface.inkOnAccent)
-                            .padding(.horizontal, Spacing.xs).padding(.vertical, Spacing.xxs)
-                            .background(Surface.destructive, in: Capsule())
-                            .offset(x: 8, y: -7)
-                    } else if model.storageErrorMessage != nil || !model.toastQueue.isEmpty || model.importVM.importProgress != nil || model.grid.exportProgress != nil {
+                    if model.importVM.sessionState.unreadReportIDs.isEmpty,
+                       model.storageErrorMessage != nil || !model.toastQueue.isEmpty || model.importVM.importProgress != nil || model.grid.exportProgress != nil {
                         Circle().fill(Surface.destructive).frame(width: 6, height: 6)
                             .offset(x: 4, y: -4)
                     }

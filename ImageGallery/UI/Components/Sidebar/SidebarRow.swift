@@ -17,6 +17,7 @@ struct SidebarSelectableRow: View {
     var selectionBackground: Color? = nil
     let action: () -> Void
 
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.sidebarKeyboardFocused) private var keyboardFocused
     @State private var isHovered = false
@@ -56,7 +57,7 @@ struct SidebarSelectableRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                if isSelected {
+                if isSelected && (differentiateWithoutColor || colorSchemeContrast == .increased) {
                     Image(systemName: "checkmark")
                         .font(Typography.caption.weight(.semibold))
                         .foregroundStyle(SidebarStyle.titleColor(isSelected: true, isInactive: isInactive))
