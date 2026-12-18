@@ -85,6 +85,7 @@ final class ImmersiveViewTest: BaseUITestCase {
             app.descendants(matching: .any)["photoInfoInspectorFilename"].waitForExistence(timeout: 2),
             "The details drawer header should identify the photo before its metadata sections"
         )
+        captureDesignWindow("type-detail")
         XCTAssertFalse(app.dialogs["ImageGallery.PhotoInspector"].exists,
                        "The Inspector must remain inside the Viewer window")
         XCTAssertTrue(zoomIn.isHittable,

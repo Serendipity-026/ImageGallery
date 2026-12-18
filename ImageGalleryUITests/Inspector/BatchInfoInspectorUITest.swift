@@ -36,6 +36,7 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
             "The batch drawer must reserve space instead of covering the Library grid"
         )
 
+        captureDesignWindow("type-batch")
         attachBaselineScreenshot(of: inspector, named: "batch-info-inspector-multi-selection")
     }
 

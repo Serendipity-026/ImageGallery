@@ -53,6 +53,7 @@ final class ImportTest: BaseUITestCase {
         app.menuItems["列表"].click()
         let row = app.outlines["素材列表"].descendants(matching: .outlineRow).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
+        captureDesignWindow("type-list")
         // The filename occupies the left edge; this point is empty space in
         // the same wide photo column, rather than another metadata column.
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.5)).rightClick()

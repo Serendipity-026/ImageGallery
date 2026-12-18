@@ -4,49 +4,38 @@
 //
 //  语义化字体层级: caption/body/title plus scene-specific display tokens.
 //
-//  设计原则：
-//  - 正文与标题用系统 SF Pro，贴合 macOS 原生观感
-//  - 所有文字 token 使用系统 SF Pro 语义字体；不用 .rounded
-//  - 数字用 .monospacedDigit()，宽度稳定不抖
-//  - 只为有真实调用点的场景保留 token；装饰性大图标是唯一允许硬编码尺寸处
-//
+//  默认字阶与用途见 docs/evidence/phase19/ds21/DS-02.1。
+//  语义字体按当前环境解析。固定图标尺寸单独记录。
 
 import SwiftUI
 
 // MARK: - 字体
 enum Typography {
-    /// 大标题（快捷键表、重复项等）— semantic font
-    /// 支持 Dynamic Type.
+    /// 文档加载失败和重复项预览的图标。
     static let largeTitle = Font.title.weight(.semibold)
-    /// 面板标题（详情面板、设置面板）— semantic font
-    /// Font.title2 默认 17pt semibold, 支持 Dynamic Type.
+    /// 弹窗、搜索和消息标题。详情与筛选使用 panelTitle。
     static let panelHeading = Font.title2.weight(.semibold)
-    /// 章节小标题 — semantic font
-    /// Font.headline 默认 13pt semibold.
+    /// 强调标题。系统 headline 由环境解析字重。
     static let headline = Font.headline
-    /// 正文 — semantic font
-    /// Font.body 默认 13pt.
+    /// 通用正文及表单按钮使用 medium。
     static let body = Font.body.weight(.medium)
-    /// 辅助说明 — semantic font
-    /// Font.caption 默认 11pt.
+    /// 紧凑说明。面板辅助文字使用 panelSupporting。
     static let caption = Font.caption.weight(.medium)
     /// 数字/计数（等宽）— semantic font + monospacedDigit
     static let captionMono = Font.caption.weight(.medium).monospacedDigit()
 
     // 常用 semantic font token.
-    /// macOS subheadline 默认 11pt — FilterPanelView / BatchRenameSheet 等用
+    /// 重命名模板标签及预览标题。
     static let subheadline = Font.subheadline.weight(.medium)
-    /// 面板内分组标题 — 12pt semibold。比侧栏 10pt 分组标签高一级，
-    /// 让筛选/详情面板的「标签 / 形状 / 最低评分」成为可扫描的分组，而不是正文。
+    /// 项目、标签和重复项分组。
     static let panelSectionTitle = Font.callout.weight(.semibold)
-    /// macOS callout 默认 12pt regular — SettingsView 描述 / ToastView 文本用
+    /// 导航和消息正文。
     static let callout = Font.callout.weight(.medium)
-    /// 说明文字 — 12pt regular。用于设置项、安装页等「解释一句」的位置；
-    /// 与 10pt 等宽元数据（大小/日期）和 13pt 行标题拉开层级。
+    /// 设置说明与占位文案，使用 regular。
     static let supportingText = Font.callout
-    /// macOS title3 默认 20pt regular — Settings 顶部 title 备用
+    /// 存储和播放错误图标。
     static let title3 = Font.title3.weight(.medium)
-    /// macOS caption2 默认 10pt regular — 进度百分比 / 小 badge 用
+    /// 紧凑状态、进度与侧栏副标题。
     static let caption2 = Font.caption2.weight(.medium)
     /// Compact count for toolbar filters and unread messages.
     static let toolbarCountBadge = Font.caption2.weight(.semibold).monospacedDigit()
@@ -73,15 +62,11 @@ enum Typography {
 
     // MARK: - 场景化排版
 
-    /// 侧边栏 section header (SidebarView "LIBRARY" / "SMART FOLDERS" 等分类标题)
-    ///   - 11pt semibold + .textCase(.uppercase).tracking(0.8) 调用处加
-    ///   - Photos 真版 sidebar section header 风格
+    /// 侧栏分组标签。
     static let sidebarSectionHeader = Font.caption.weight(.semibold)
-    /// Form/sheet 标题 (SmartFolderCreateSheet "新建智能文件夹" 等)
-    ///   用 .title2（22pt macOS 默认）替代写死的 20pt——响应 Dynamic Type
+    /// 智能项目图标选择器中的符号。
     static let formTitle = Font.title2
-    /// Monospaced body — 文件名预览 (BatchRenameSheet) 等需要等宽的场景
-    ///   跟 captionMono 区别: captionMono 是 11pt 等宽数字, bodyMono 是 13pt 等宽文字
+    /// 重命名预览等宽文字。captionMono 只对数字使用等宽。
     static let bodyMono = Font.system(.body, design: .monospaced).weight(.medium)
     // MARK: - Document paper (Markdown rendering)
 
@@ -106,10 +91,9 @@ enum Typography {
 
     // MARK: - Settings form
 
-    /// Primary form label shared by settings rows and inspector fields.
+    /// 设置行标题。详情字段使用 panelFieldLabel 和 panelFieldValue。
     static let settingsRowTitle = Font.body.weight(.medium)
-    /// Supporting explanation for a form row; kept one level below the label.
-    /// 12pt regular：旧的 10pt 会和列表元数据混成同一层，13pt 又会和标题打架。
+    /// 设置说明使用 regular，与行标题区分。
     static let settingsRowDescription = supportingText
 
     /// Settings controls supply an @ScaledMetric size so the intended compact

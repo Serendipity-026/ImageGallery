@@ -12,6 +12,7 @@
 - [DS-01.2 明度分层](ds21/DS-01.2/README.md)包含[实窗对照页](ds21/DS-01.2/compare.html)、六层取舍和摄影作品边缘采样。
 - [DS-01.3 强调与状态色](ds21/DS-01.3/README.md)包含[灰阶预览](ds21/DS-01.3/compare.html)、失焦对比度和键盘路径。
 - [DS-01.4 材质回退](ds21/DS-01.4/README.md)提供[四个场景的明暗及辅助显示对照](ds21/DS-01.4/compare.html)。
+- [DS-02.1 字阶映射](ds21/DS-02.1/README.md)提供六张正式窗口截图及[字体与引用索引](ds21/DS-02.1/roles.md)。
 
 ## NP-1906 · 设计系统 2.0
 
