@@ -17,6 +17,8 @@ scope: 测试与发布验证
 
 调整字体时，按 [DS-02.1 字阶映射](docs/evidence/phase19/ds21/DS-02.1/README.md)复测。运行 TypographyDynamicTypeTests 和四项窗口用例，用 `python3 scripts/scans/typography-audit.py` 比较默认字阶、局部字重和 AppKit 测宽。系统字体解析与实际多语言排版分开验收。
 
+简体中文排版按 [DS-02.2](docs/evidence/phase19/ds21/DS-02.2/README.md)复测。运行 TypographyBaselineUITest 测量 9 组标签和控件，检查拼音输入法标记、模板提示和重名预览。用 TypographyDynamicTypeTests 比较标准和窄窗下的长说明行高。
+
 状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。按[精修记录](docs/evidence/phase19/ds21/DS-01.3/refinement/README.md)检查鼠标与键盘焦点切换、辅助显示勾号、重命名高度和工具栏计数。
 
 共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选条件行保存入口、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。

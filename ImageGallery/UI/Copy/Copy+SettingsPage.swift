@@ -136,7 +136,7 @@ extension Copy {
     static let settingsDefaultViewTitle = String(localized: "settingsDefaultViewTitle", defaultValue: "默认视图")
     static let settingsDefaultViewSubtitle = String(localized: "settingsDefaultViewSubtitle", defaultValue: "启动应用时的图库显示方式。网格和列表可通过“视图”菜单或 ⌥1/⌥2 快捷键切换。")
     static let settingsLanguageTitle = String(localized: "settingsLanguageTitle", defaultValue: "语言 / Language")
-    static let settingsLanguageSubtitle = String(localized: "settingsLanguageSubtitle", defaultValue: "保存后在下次启动时生效，确保主窗口、设置和菜单使用同一语言。")
+    static let settingsLanguageSubtitle = String(localized: "settingsLanguageSubtitle", defaultValue: "下次启动时，所有窗口和菜单将使用所选语言。")
     // AppearanceSettingsView — 外观 + 导入 + 导出
     static let settingsAppearanceTitle = String(localized: "settingsAppearanceTitle", defaultValue: "外观")
     static let settingsAppearanceSubtitle = String(localized: "settingsAppearanceSubtitle", defaultValue: "\u{201C}跟随系统\u{201D}会随 macOS 自动切换。")

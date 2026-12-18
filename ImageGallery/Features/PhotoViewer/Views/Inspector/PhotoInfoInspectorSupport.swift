@@ -108,7 +108,7 @@ nonisolated enum PhotoInfoInspectorMetrics {
     static let floatingDrawerWidth: CGFloat = idealWidth + 24
     static let panelMinimumHeight: CGFloat = 480
     static let panelIdealHeight: CGFloat = 620
-    static let labelWidth: CGFloat = 72
+    static let labelWidth = PhotosChromeRhythm.inspectorLabelWidth
     static let rowSpacing: CGFloat = PhotosChromeRhythm.inspectorRowSpacing
     static let sectionSpacing: CGFloat = PhotosChromeRhythm.inspectorSectionSpacing
 }

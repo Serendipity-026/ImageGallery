@@ -29,6 +29,6 @@ extension Copy {
     static let batchRenameTemplateTitle = String(localized: "batchRenameTemplateTitle", defaultValue: "模板")
     static let batchRenamePreviewTitle = String(localized: "batchRenamePreviewTitle", defaultValue: "预览")
     static func batchRenameCollisionWarning(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "batchRenameCollisionWarning", defaultValue: "模板会产生 %lld 个重名 — Apply 时会自动加 _1 _2 后缀"), count)
+        String.localizedStringWithFormat(String(localized: "batchRenameCollisionWarning", defaultValue: "预览中有 %lld 个重名文件，应用时会自动添加 _1、_2 等后缀。"), count)
     }
 }

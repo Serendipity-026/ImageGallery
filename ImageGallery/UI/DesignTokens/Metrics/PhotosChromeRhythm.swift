@@ -10,6 +10,7 @@ nonisolated enum PhotosChromeRhythm {
     static let mediaPlaybackBottomInset: CGFloat = 16
     static let viewerBottomInteractionHeight: CGFloat = 80
     static let filmstripSurfaceInset: CGFloat = 6
+    static let inspectorLabelWidth: CGFloat = 72
     static let panelActionHeight = LayoutMetrics.compactControlHeight
     static let inspectorRowSpacing = Spacing.sm
     static let inspectorSectionSpacing = Spacing.lg

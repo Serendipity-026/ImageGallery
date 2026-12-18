@@ -60,6 +60,7 @@ private struct FormFieldStyle: ViewModifier {
                 Label(error, systemImage: IconNames.exclamationmarkTriangleFill)
                     .font(Typography.caption)
                     .foregroundStyle(InkPalette.errorInk)
+                    .lineSpacing(Spacing.xxs)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

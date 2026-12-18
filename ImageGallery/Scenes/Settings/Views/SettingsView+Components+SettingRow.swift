@@ -150,7 +150,7 @@ struct SettingsRow<Trailing: View>: View {
                 Text(description)
                     .font(Typography.settingsRowDescription)
                     .foregroundStyle(Surface.textSecondary)
-                    .lineSpacing(2)
+                    .lineSpacing(Spacing.xxs)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let path {
@@ -208,7 +208,7 @@ struct SettingsAvailabilityNotice: View {
         Text(message)
             .font(Typography.settingsRowDescription)
             .foregroundStyle(Surface.textSecondary)
-            .lineSpacing(2)
+            .lineSpacing(Spacing.xxs)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: SettingsLayoutMetrics.descriptionWidth, alignment: .leading)
             .accessibilityIdentifier(accessibilityIdentifier)

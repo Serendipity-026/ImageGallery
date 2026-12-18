@@ -56,9 +56,10 @@ extension PhotoInfoInspectorView {
     @ViewBuilder
     func inspectorControlRow<Content: View>(
         label: String,
+        alignment: VerticalAlignment = .firstTextBaseline,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+        HStack(alignment: alignment, spacing: Spacing.sm) {
             Text(label)
                 .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)
@@ -70,7 +71,7 @@ extension PhotoInfoInspectorView {
     @ViewBuilder
     func colorSwatchRow(for photo: Photo) -> some View {
         let current = photo.colorLabel ?? "none"
-        inspectorChoiceRow(label: String(localized: "colorLabel", defaultValue: "色标")) {
+        InspectorChoiceRow(label: String(localized: "colorLabel", defaultValue: "色标")) {
             ChoiceFlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xsPlus) {
                 ForEach(PhotoColorLabelPresentation.labels) { label in
                     let value = label.value ?? "none"
@@ -85,6 +86,7 @@ extension PhotoInfoInspectorView {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("photoInfoColorLabel")
         }
     }
@@ -92,7 +94,7 @@ extension PhotoInfoInspectorView {
     @ViewBuilder
     func tagChips(for photo: Photo) -> some View {
         let selectedIDs = Set(photo.tags.map(\.id))
-        inspectorChoiceRow(label: Copy.inspectorLabelTags) {
+        InspectorChoiceRow(label: Copy.inspectorLabelTags) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if tags.isEmpty {
                     Text(Copy.emptyNoTags)
@@ -113,6 +115,7 @@ extension PhotoInfoInspectorView {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("photoInfoTags")
                     if tags.count > 8 {
                         InspectorTagExpansionButton(isExpanded: showAllInspectorTags) {
@@ -130,21 +133,6 @@ extension PhotoInfoInspectorView {
         let selected = sorted.filter { selectedIDs.contains($0.id) }
         let others = sorted.filter { !selectedIDs.contains($0.id) }
         return selected + others.prefix(max(0, 8 - selected.count))
-    }
-
-    func inspectorChoiceRow<Content: View>(
-        label: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack(alignment: .top, spacing: Spacing.sm) {
-            Text(label)
-                .font(Typography.panelFieldLabel)
-                .foregroundStyle(Surface.textSecondary)
-                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-                .padding(.top, Spacing.xxs)
-            content()
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
     }
 
     func albumMenu(for photo: Photo) -> some View {
@@ -180,7 +168,7 @@ extension PhotoInfoInspectorView {
     }
 
     func ratingMenu(for photo: Photo) -> some View {
-        inspectorControlRow(label: Copy.inspectorLabelRating) {
+        inspectorControlRow(label: Copy.inspectorLabelRating, alignment: .center) {
             InspectorRatingControl(rating: photo.rating, identifier: "photoInfoRating") { rating in
                 onSetRating(photo, rating)
             }

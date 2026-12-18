@@ -3449,7 +3449,7 @@
       }
     },
     "batchRenameCollisionWarning" : {
-      "comment" : "V6.37.8: Copy.batchRenameCollisionWarning → 模板会产生 %lld 个重名 — Apply 时会自动加 _1 _2 后缀",
+      "comment" : "V6.37.8: Copy.batchRenameCollisionWarning → 预览中有 %lld 个重名文件，应用时会自动添加 _1、_2 等后缀。",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3461,7 +3461,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "模板会产生 %lld 个重名 — Apply 时会自动加 _1 _2 后缀"
+            "value" : "预览中有 %lld 个重名文件，应用时会自动添加 _1、_2 等后缀。"
           }
         },
         "zh-Hant" : {
@@ -15186,7 +15186,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存后在下次启动时生效，确保主窗口、设置和菜单使用同一语言。"
+            "value" : "下次启动时，所有窗口和菜单将使用所选语言。"
           }
         },
         "zh-Hant" : {

@@ -70,6 +70,26 @@ struct InspectorSection<Content: View>: View {
     }
 }
 
+/// Align the label with the first row of swatches or chips even when choices wrap.
+/// Text-only values share the same minimum height as a compact control.
+struct InspectorChoiceRow<Content: View>: View {
+    let label: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.sm) {
+            Text(label)
+                .font(Typography.panelFieldLabel)
+                .foregroundStyle(Surface.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: PhotosChromeRhythm.inspectorLabelWidth, alignment: .leading)
+                .frame(minHeight: PhotosChromeRhythm.panelActionHeight, alignment: .leading)
+            content()
+                .frame(maxWidth: .infinity, minHeight: PhotosChromeRhythm.panelActionHeight, alignment: .leading)
+        }
+    }
+}
+
 struct InspectorReadout: View {
     let value: String
     var maximumLines: Int = 1

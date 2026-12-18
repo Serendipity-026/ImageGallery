@@ -79,10 +79,7 @@ extension FilterPanelView {
     }
 
     var tagsSection: some View {
-        HStack(alignment: .top, spacing: Spacing.sm) {
-            fieldLabel(Copy.tagLabel)
-                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-                .padding(.top, Spacing.xxs)
+        InspectorChoiceRow(label: Copy.tagLabel) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if tags.isEmpty {
                     Text(Copy.emptyNoTags)
@@ -118,15 +115,11 @@ extension FilterPanelView {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     var colorSection: some View {
-        HStack(alignment: .top, spacing: Spacing.sm) {
-            fieldLabel(String(localized: "searchColor", defaultValue: "色标"))
-                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-                .padding(.top, Spacing.xxs)
+        InspectorChoiceRow(label: String(localized: "searchColor", defaultValue: "色标")) {
             ChoiceFlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xsPlus) {
                 ForEach(PhotoColorLabelPresentation.labels) { label in
                     let value = label.value ?? "none"
@@ -140,15 +133,11 @@ extension FilterPanelView {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     var ratingSection: some View {
-        HStack(alignment: .top, spacing: Spacing.sm) {
-            fieldLabel(Copy.filterMinimumRating)
-                .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-                .padding(.top, Spacing.xxs)
+        InspectorChoiceRow(label: Copy.filterMinimumRating) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Spacing.xs) {
@@ -168,7 +157,6 @@ extension FilterPanelView {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

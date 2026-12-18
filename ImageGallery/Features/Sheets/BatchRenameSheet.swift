@@ -88,15 +88,18 @@ struct BatchRenameSheet: View {
                 Text(Copy.batchRenameTemplateTitle)
                     .font(Typography.subheadline)
                     .foregroundStyle(Surface.textSecondary)
+                Text(Copy.batchRenameTokenHint)
+                    .font(Typography.caption)
+                    .foregroundStyle(Surface.textSecondary)
+                    .lineSpacing(Spacing.xxs)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("batchRenameHint")
                 TextField(Copy.batchRenameTemplatePlaceholder, text: $template)
                     .accessibilityIdentifier("batchRenameTemplate")
                     .formField(error: isValid && !isTemplateRenderable ? Copy.batchRenameTemplateInvalid : nil)
                     .onSubmit {
                         applyIfValid()
                     }
-                Text(Copy.batchRenameTokenHint)
-                    .font(Typography.caption)
-                    .foregroundStyle(Surface.textSecondary)
             }
 
             // Preview 区

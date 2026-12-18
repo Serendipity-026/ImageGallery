@@ -1,0 +1,69 @@
+import XCTest
+
+final class TypographyBaselineUITest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "light"] }
+
+    func test_simplifiedChineseRowsAndWrapping() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.click()
+        app.buttons["libraryToolbarFilter"].click()
+        let panel = app.descendants(matching: .any)["libraryFilterInspector"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        captureDesignWindow("filter-zh-Hans")
+        assertRow(panel.staticTexts["标签"], panel.staticTexts["还没有标签"])
+        assertRow(panel.staticTexts["色标"], panel.buttons["filterColor-none"])
+        assertRow(panel.staticTexts["最低评分"], panel.buttons["filterRating-1"])
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
+
+        app.typeKey("r", modifierFlags: [.command, .shift])
+        let field = app.textFields["batchRenameTemplate"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        captureDesignWindow("rename-zh-Hans")
+        let hint = app.staticTexts["batchRenameHint"]
+        XCTAssertTrue(hint.exists)
+        XCTAssertLessThan(hint.frame.maxY, field.frame.minY)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+
+        cell.doubleClick()
+        let info = app.buttons["viewerToolbarInspector"]
+        XCTAssertTrue(info.waitForExistence(timeout: 5))
+        info.click()
+        let detail = app.descendants(matching: .any)["photoInfoInspector"]
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        captureDesignWindow("detail-zh-Hans")
+        assertRow(detail.staticTexts["评分"], detail.buttons["photoInfoRating-1"])
+        assertRow(detail.staticTexts["色标"], detail.buttons["photoInfoColor-none"])
+        assertRow(detail.staticTexts["标签"], detail.staticTexts["还没有标签"])
+
+        app.typeKey(",", modifierFlags: .command)
+        let settings = app.windows.matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow")).firstMatch
+        XCTAssertTrue(settings.buttons["settingsResetAllButton"].waitForExistence(timeout: 5))
+        let item = XCTAttachment(screenshot: settings.screenshot())
+        item.name = "settings-zh-Hans"
+        item.lifetime = .keepAlways
+        add(item)
+        let language = settings.staticTexts["语言 / Language"]
+        let explanation = settings.staticTexts["下次启动时，所有窗口和菜单将使用所选语言。"]
+        XCTAssertTrue(explanation.exists)
+        XCTAssertLessThan(language.frame.maxY, explanation.frame.minY)
+        XCTAssertLessThan(explanation.frame.maxY, settings.staticTexts["外观"].frame.minY)
+        XCTAssertLessThanOrEqual(explanation.frame.height, language.frame.height + 1)
+        assertRow(language, settings.descendants(matching: .any)["settingsLanguagePicker"])
+        assertRow(settings.staticTexts["外观"], settings.descendants(matching: .any)["settingsAppearancePicker"])
+        assertRow(settings.staticTexts["所有偏好设置"], settings.buttons["settingsResetAllButton"])
+    }
+
+    private func assertRow(_ label: XCUIElement, _ value: XCUIElement, line: UInt = #line) {
+        XCTAssertTrue(label.exists, line: line)
+        XCTAssertTrue(value.exists, line: line)
+        let left = label.frame
+        let right = value.frame
+        print("DS-02.2", label.value as? String ?? label.label, left, right)
+        XCTAssertLessThan(left.maxX, right.minX, line: line)
+        XCTAssertEqual(left.midY, right.midY, accuracy: 1, line: line)
+    }
+}

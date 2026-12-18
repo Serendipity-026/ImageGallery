@@ -39,6 +39,7 @@ private struct AppDialogHeader: View {
                 Text(message)
                     .font(Typography.body)
                     .foregroundStyle(Surface.textSecondary)
+                    .lineSpacing(Spacing.xxs)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

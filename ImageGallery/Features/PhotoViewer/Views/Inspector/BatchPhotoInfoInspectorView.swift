@@ -120,7 +120,7 @@ struct BatchPhotoInfoInspectorView: View {
     }
 
     private func ratingMenu(summary: BatchPhotoInfoSummary) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+        HStack(alignment: .center, spacing: Spacing.sm) {
             Text(Copy.inspectorLabelRating)
                 .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)

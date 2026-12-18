@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import Testing
 @testable import ImageGallery
@@ -52,6 +53,23 @@ struct TypographyDynamicTypeTests {
         #expect(title.weight == semibold.weight)
         #expect(value.weight == regular.weight)
         #expect(title.weight != value.weight)
+    }
+
+    @Test func simplifiedChineseDescriptionsGrowAtNarrowWidths() {
+        let insets = SettingsLayoutMetrics.sidebarWidth + 2 * SettingsLayoutMetrics.contentInset
+        func rowHeight(_ description: String, window: CGFloat) -> CGFloat {
+            let row = SettingsRow(title: "语言", description: description) {
+                Text("简体中文").frame(width: SettingsLayoutMetrics.valueWidth)
+            }
+            .frame(width: window - insets)
+            return NSHostingView(rootView: row).fittingSize.height
+        }
+        let short = "下次启动时生效。"
+        let long = String(repeating: "主窗口、设置和菜单将在下次启动时使用所选语言。", count: 3)
+        let narrow = SettingsLayoutMetrics.minimumContentWidth
+        let standard = SettingsLayoutMetrics.contentWidth
+        #expect(rowHeight(long, window: standard) > rowHeight(short, window: standard))
+        #expect(rowHeight(long, window: narrow) > rowHeight(long, window: standard))
     }
 
     @Test func decorativeTokensKeepSystemSize() {
