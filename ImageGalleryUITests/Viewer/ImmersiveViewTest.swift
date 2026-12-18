@@ -472,6 +472,9 @@ final class ImmersiveViewTest: BaseUITestCase {
         let viewer = app.windows.firstMatch
         XCTAssertTrue(viewer.waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["viewerToolbarContext"].exists)
+        let inspector = app.buttons["viewerToolbarInspector"]
+        XCTAssertTrue(inspector.waitForExistence(timeout: 3))
+        let inspectorX = inspector.frame.midX
         XCTAssertTrue(viewer.title.contains("1 / 3"),
                       "Viewer should start at the first fixture; actual title: \(viewer.title)")
         XCTAssertFalse(app.buttons["viewerPreviousPhoto"].exists,
@@ -484,6 +487,7 @@ final class ImmersiveViewTest: BaseUITestCase {
 
         app.buttons["viewerNextPhoto"].click()
         XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"))
+        XCTAssertEqual(inspector.frame.midX, inspectorX, accuracy: 1)
         XCTAssertFalse(app.buttons["viewerNextPhoto"].exists,
                        "The last photo must not expose a misleading next action")
 
@@ -501,11 +505,13 @@ final class ImmersiveViewTest: BaseUITestCase {
         // stale XCUITest elements rather than meaningful product pressure.
         app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
         XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"))
+        XCTAssertEqual(inspector.frame.midX, inspectorX, accuracy: 1)
         app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
         XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"))
 
         app.buttons["viewerNextPhoto"].click()
         XCTAssertTrue(waitForTitle(viewer, containing: "3 / 3"))
+        XCTAssertEqual(inspector.frame.midX, inspectorX, accuracy: 1)
         app.buttons["viewerPreviousPhoto"].click()
         XCTAssertTrue(waitForTitle(viewer, containing: "2 / 3"))
 

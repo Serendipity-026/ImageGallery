@@ -24,6 +24,9 @@ enum Typography {
     /// 数字/计数（等宽）— semantic font + monospacedDigit
     static let captionMono = Font.caption.weight(.medium).monospacedDigit()
 
+    /// 列表中需要逐行比较的文件大小与日期。紧凑提示仍用 captionMono。
+    static let tableMetadata = Font.subheadline.monospacedDigit()
+
     // 常用 semantic font token.
     /// 重命名模板标签及预览标题。
     static let subheadline = Font.subheadline.weight(.medium)
@@ -45,6 +48,7 @@ enum Typography {
     static let panelGroupTitle = Font.subheadline.weight(.semibold)
     static let panelFieldLabel = Font.caption
     static let panelFieldValue = Font.callout
+    static let panelReadout = panelFieldValue.monospacedDigit()
     static let panelSupporting = Font.caption
     static let panelAction = Font.callout.weight(.medium)
 

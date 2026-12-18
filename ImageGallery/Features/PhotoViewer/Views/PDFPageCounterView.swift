@@ -9,27 +9,29 @@ import SwiftUI
 
 /// 底部 "第 3 页 / 共 12 页" 阅读位置 chip。
 ///
-/// 与图片查看器的 `PhotoBottomCounterView` 使用同一位置（底部居中）与视觉，
-/// 但阅读页码属于持续状态，所以常驻显示、不依赖鼠标悬停。
+/// 图片序号显示在窗口标题中。PDF 页码是持续阅读状态，常驻底部。
 struct PDFPageCounterView: View {
     let position: PDFPagePosition
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Text(
-            Copy.viewerPDFPagePosition(
-                current: position.currentPageNumber,
-                total: position.pageCount
-            )
-        )
+        let total = position.pageCount
+        ZStack(alignment: .trailing) {
+            // Reserve the final page's width so the separator stays still across 9 → 10.
+            Text(Copy.viewerPDFPagePosition(current: total, total: total))
+                .hidden()
+                .accessibilityHidden(true)
+            Text(Copy.viewerPDFPagePosition(current: position.currentPageNumber, total: total))
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .animation(
+                    Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
+                    value: position.currentPageNumber
+                )
+        }
         .font(Typography.chromeIndex)
         .foregroundStyle(Surface.textPrimary)
-        // 页码变化与图片计数一样是位置反馈，不带动画时仍然是状态。
-        .contentTransition(reduceMotion ? .identity : .numericText())
-        .animation(
-            Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
-            value: position.currentPageNumber
-        )
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
         .viewerChromeCapsuleSurface()

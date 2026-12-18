@@ -96,7 +96,7 @@ struct InspectorReadout: View {
 
     var body: some View {
         Text(value)
-            .font(Typography.panelFieldValue.monospacedDigit())
+            .font(Typography.panelReadout)
             .foregroundStyle(Surface.textPrimary)
             .lineLimit(maximumLines)
             .truncationMode(.middle)

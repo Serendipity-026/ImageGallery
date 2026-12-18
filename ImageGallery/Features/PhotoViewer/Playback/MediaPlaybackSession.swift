@@ -299,6 +299,24 @@ nonisolated enum MediaPlaybackActivity {
 /// Keep elapsed time meaningful even when a stream has no known duration;
 /// the disabled slider still needs a value within its temporary range.
 nonisolated enum MediaPlaybackTime {
+    /// Reserve the same hour field on both sides from the first frame.
+    static func label(position: Double, duration: Double) -> String {
+        func wholeSeconds(_ value: Double) -> Int? {
+            Int(exactly: value.rounded(.down))
+        }
+
+        let total = knownDuration(duration).flatMap(wholeSeconds)
+        let elapsed = wholeSeconds(elapsedPosition(position, duration: duration)) ?? 0
+        let hours = (total ?? elapsed) / 3600
+        func clock(_ seconds: Int) -> String {
+            let minutesAndSeconds = String(format: "%02d:%02d", seconds / 60 % 60, seconds % 60)
+            guard hours > 0 else { return minutesAndSeconds }
+            let hour = String(seconds / 3600)
+            return String(repeating: "0", count: max(0, String(hours).count - hour.count)) + hour + ":" + minutesAndSeconds
+        }
+        return "\(clock(elapsed)) / \(total.map(clock) ?? "--:--")"
+    }
+
     static func knownDuration(_ seconds: Double) -> Double? {
         seconds.isFinite && seconds > 0 ? seconds : nil
     }

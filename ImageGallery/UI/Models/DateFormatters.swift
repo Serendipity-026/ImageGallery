@@ -4,9 +4,16 @@ import Foundation
 /// DateFormatter setup is relatively expensive, so views and services reuse
 /// these process-wide lazy singletons.
 enum DateFormatters {
-    /// short date + short time (PhotoListView 行显示)
-    ///   跟系统 locale 走, en "1/15/25, 3:30 PM" / zh "2025/1/15 15:30"
-    static let listDateTime: DateFormatter = {
+    /// Keep the time column aligned across single- and double-digit months and days.
+    static func listDateTime(_ date: Date, locale: Locale) -> String {
+        guard locale.language.languageCode == "zh", locale.language.script == "Hans" else {
+            return shortDateTime.string(from: date)
+        }
+        return date.formatted(.dateTime.year().month(.twoDigits).day(.twoDigits)
+            .hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(locale))
+    }
+
+    private static let shortDateTime: DateFormatter = {
         let f = DateFormatter()
         f.dateStyle = .short
         f.timeStyle = .short

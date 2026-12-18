@@ -29,6 +29,7 @@ struct PhotoListView: View {
     let contextMenuActions: NativePhotoContextMenuActions
     let onDoubleTap: (Photo) -> Void
 
+    @Environment(\.locale) private var locale
     @FocusState private var isTableFocused: Bool
     /// 窗口失焦时 AppKit 把 Table 的选中底换成浅灰；此时白字会消失，需要退回墨色。
     @Environment(\.controlActiveState) private var controlActiveState
@@ -76,17 +77,22 @@ struct PhotoListView: View {
                 // 选中行整行落在强调色底上：灰字在棕底上只有 1.5:1，会直接消失。
                 // 选中态改用白字，层级交给字号/字重，而不是把灰调亮。
                 Text(FileSizeFormatter.format(photo.fileSize))
-                    .font(Typography.captionMono)
+                    .font(Typography.tableMetadata)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("listFileSize")
                     .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
-                    .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
+                    .photoContextMenu(photo, actions: contextMenuActions, alignment: .trailing, onOpen: onDoubleTap)
             }
             .width(LayoutMetrics.tableSizeColumn)
+            .alignment(.trailing)
 
             TableColumn(String(localized: "tableColumnDate", defaultValue: "日期")) { photo in
-                Text(DateFormatters.listDateTime.string(
-                    from: metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt
+                Text(verbatim: DateFormatters.listDateTime(
+                    metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt, locale: locale
                 ))
-                    .font(Typography.captionMono)
+                    .font(Typography.tableMetadata)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("listFileDate")
                     .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
                     .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
             }
@@ -283,9 +289,10 @@ private extension View {
     func photoContextMenu(
         _ photo: Photo,
         actions: NativePhotoContextMenuActions,
+        alignment: Alignment = .leading,
         onOpen: @escaping (Photo) -> Void
     ) -> some View {
-        frame(maxWidth: .infinity, alignment: .leading)
+        frame(maxWidth: .infinity, alignment: alignment)
         .contentShape(Rectangle())
         .contextMenu {
             PhotoContextMenu(photo: photo, actions: actions, onOpen: onOpen)

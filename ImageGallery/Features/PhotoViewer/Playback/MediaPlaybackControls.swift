@@ -69,6 +69,8 @@ struct MediaPlaybackControls: View {
 
                 Text(verbatim: timeLabel)
                     .font(Typography.captionMono)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .foregroundStyle(Surface.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .accessibilityLabel(Text(verbatim: timeLabel))
@@ -78,13 +80,6 @@ struct MediaPlaybackControls: View {
     }
 
     private var timeLabel: String {
-        "\(formatted(session.time)) / \(session.duration > 0 ? formatted(session.duration) : "--:--")"
-    }
-
-    private func formatted(_ seconds: Double) -> String {
-        let value = seconds.isFinite ? max(0, Int(seconds)) : 0
-        return value >= 3600
-            ? String(format: "%d:%02d:%02d", value / 3600, value / 60 % 60, value % 60)
-            : String(format: "%02d:%02d", value / 60, value % 60)
+        MediaPlaybackTime.label(position: session.time, duration: session.duration)
     }
 }

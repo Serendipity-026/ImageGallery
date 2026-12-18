@@ -91,6 +91,9 @@ struct BatchPhotoInfoInspectorView: View {
                         dateEditor(summary: summary)
                         Text(summary.captureDateHint)
                             .font(Typography.panelSupporting)
+                            .lineSpacing(Spacing.xxs)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
                             .foregroundStyle(Surface.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -270,10 +273,7 @@ struct BatchPhotoInfoSummary: Equatable {
         dimensionsText = dimensionEligibility.contains(true) && dimensionEligibility.contains(false)
             ? Copy.batchInfoMixedValue
             : (dimensions.count == 1 ? dimensions.first ?? "—" : Copy.batchInfoMixedValue)
-        totalSizeText = ByteCountFormatter.string(
-            fromByteCount: photos.reduce(0) { $0 + $1.fileSize },
-            countStyle: .file
-        )
+        totalSizeText = FileSizeFormatter.format(photos.reduce(0) { $0 + $1.fileSize })
         let sources = Set(photos.map { metadataByPhotoID[$0.id]?.captureDateSource ?? .importTime })
         if captureDate == nil {
             captureDateHint = Copy.batchInfoApplyDateHint

@@ -148,6 +148,8 @@ struct PhotoInfoInspectorView: View {
                                     Text(PhotoInfoInspectorPresentation.dateSourceDescription(metadata?.captureDateSource))
                                         .font(Typography.panelSupporting)
                                         .foregroundStyle(Surface.textSecondary)
+                                        .lineSpacing(Spacing.xxs)
+                                        .fixedSize(horizontal: false, vertical: true)
                                         .multilineTextAlignment(.trailing)
                                         .accessibilityIdentifier("photoInfoDateSource")
                                 }
@@ -162,7 +164,7 @@ struct PhotoInfoInspectorView: View {
                                          value: PhotoInfoInspectorLocation.aspectRatio(width: photo.width, height: photo.height))
                         }
                         inspectorRow(label: Copy.inspectorLabelFileSize,
-                                     value: photo.map { ByteCountFormatter.string(fromByteCount: $0.fileSize, countStyle: .file) } ?? "—")
+                                     value: photo.map { FileSizeFormatter.format($0.fileSize) } ?? "—")
                     }
 
                     Divider()

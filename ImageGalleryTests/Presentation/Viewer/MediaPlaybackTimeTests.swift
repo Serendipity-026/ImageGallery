@@ -3,6 +3,17 @@ import Testing
 @testable import ImageGallery
 
 struct MediaPlaybackTimeTests {
+    @Test func timecodeReservesHoursFromTheStart() {
+        #expect(MediaPlaybackTime.label(position: 59.9, duration: 61) == "00:59 / 01:01")
+        #expect(MediaPlaybackTime.label(position: 3599, duration: 3601) == "0:59:59 / 1:00:01")
+        #expect(MediaPlaybackTime.label(position: 3600, duration: 3601) == "1:00:00 / 1:00:01")
+        #expect(MediaPlaybackTime.label(position: 0, duration: 36000) == "00:00:00 / 10:00:00")
+        #expect(MediaPlaybackTime.label(position: 80, duration: 60) == "01:00 / 01:00")
+        #expect(MediaPlaybackTime.label(position: 65, duration: .nan) == "01:05 / --:--")
+        #expect(MediaPlaybackTime.label(position: .infinity, duration: 0) == "00:00 / --:--")
+        #expect(MediaPlaybackTime.label(position: .greatestFiniteMagnitude, duration: .infinity) == "00:00 / --:--")
+    }
+
     @Test func invalidDurationDoesNotDiscardElapsedPlayback() {
         for duration in [Double.nan, .infinity, -.infinity, -1, 0] {
             #expect(MediaPlaybackTime.knownDuration(duration) == nil)

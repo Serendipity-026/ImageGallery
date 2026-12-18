@@ -21,6 +21,28 @@ final class MixedViewerSequenceTests: MixedVideoNavigationUITestBase {
         return ["-uitest-sequence-pdf", data.base64EncodedString()]
     }
 
+    func test_listMetadataColumnsStayAlignedAcrossMedia() throws {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
+        app.descendants(matching: .any)["libraryToolbarViewMode"].click()
+        app.menuItems["列表"].click()
+        let table = app.outlines["素材列表"]
+        let rows = table.descendants(matching: .outlineRow)
+        XCTAssertTrue(rows.element(boundBy: 4).waitForExistence(timeout: 8))
+        captureDesignWindow("numeric-list")
+        let sizes = table.staticTexts.matching(identifier: "listFileSize").allElementsBoundByIndex.map(\.frame)
+        let dates = table.staticTexts.matching(identifier: "listFileDate").allElementsBoundByIndex.map(\.frame)
+        XCTAssertEqual(sizes.count, 5)
+        XCTAssertEqual(dates.count, 5)
+        let sizeEdge = try XCTUnwrap(sizes.first).maxX
+        let dateEdge = try XCTUnwrap(dates.first).minX
+        for (size, date) in zip(sizes, dates) {
+            XCTAssertEqual(size.maxX, sizeEdge, accuracy: 1)
+            XCTAssertEqual(date.minX, dateEdge, accuracy: 1)
+            XCTAssertLessThan(size.maxX, date.minX)
+            XCTAssertEqual(size.midY, date.midY, accuracy: 1)
+        }
+    }
+
     func test_failedVideoDoesNotDisableNextAudioOrReopenedVideo() {
         let video = app.groups.matching(NSPredicate(format: "label == %@", "import-fixture.mp4")).firstMatch
         XCTAssertTrue(video.waitForExistence(timeout: 15))

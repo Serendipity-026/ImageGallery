@@ -7,7 +7,7 @@ import Testing
 struct TypographyDynamicTypeTests {
     @Test func navigationUsesDistinctWeightForHeadersAndCounts() {
         #expect(Typography.sidebarSectionHeader == Font.caption.weight(.semibold))
-        #expect(Typography.sidebarCount == Font.caption)
+        #expect(Typography.sidebarCount == Font.caption.monospacedDigit())
         #expect(Typography.toolbarCountBadge == Font.caption2.weight(.semibold).monospacedDigit())
     }
 

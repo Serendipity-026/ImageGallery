@@ -171,6 +171,8 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         let position = app.staticTexts["mediaPlaybackTime"]
         XCTAssertTrue(position.waitForExistence(timeout: 3))
         let initialTime = position.value as? String ?? position.label
+        let initialFrame = position.frame
+        let playCenter = toggle.frame.midX
         toggle.click()
         expectation(for: NSPredicate(format: "label == %@", "暂停"), evaluatedWith: toggle)
         waitForExpectations(timeout: 5)
@@ -182,6 +184,10 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         let progress = app.sliders["mediaPlaybackPosition"]
         XCTAssertTrue(progress.isEnabled)
         let pausedTime = position.value as? String ?? ""
+        XCTAssertEqual(position.frame.width, initialFrame.width, accuracy: 0.5)
+        XCTAssertEqual(position.frame.maxX, initialFrame.maxX, accuracy: 0.5)
+        XCTAssertEqual(toggle.frame.midX, playCenter, accuracy: 0.5)
+        captureDesignWindow("numeric-playback")
         progress.adjust(toNormalizedSliderPosition: 0.7)
         expectation(for: NSPredicate(format: "value != %@", pausedTime), evaluatedWith: position)
         waitForExpectations(timeout: 5)

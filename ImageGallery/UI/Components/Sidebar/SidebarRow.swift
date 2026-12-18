@@ -68,7 +68,6 @@ struct SidebarSelectableRow: View {
                     Text(count, format: .number)
                         .font(Typography.sidebarCount)
                         .foregroundStyle(detailInk)
-                        .monospacedDigit()
                         .lineLimit(1)
                         .layoutPriority(1)
                 }
