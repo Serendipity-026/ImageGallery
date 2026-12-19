@@ -47,7 +47,7 @@ struct PhotoNoteEditor: View {
     }
 
     var body: some View {
-        TextField(Copy.inspectorNotePlaceholder, text: Binding(
+        TextField(formPrompt: Copy.inspectorNotePlaceholder, text: Binding(
             get: { draft },
             set: { draft = $0; updateDraftProtection() }
         ), axis: .vertical)

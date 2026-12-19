@@ -22,71 +22,29 @@ extension PhotosMainContentView {
                 }
             }.font(Typography.caption).foregroundStyle(Surface.textSecondary)
             if model.sidebarSelection != .albums && model.sidebarSelection != .tags {
-            HStack(spacing: Spacing.sm) {
-                Menu(String(localized: "searchFileType", defaultValue: "文件类型")) {
-                    Button(String(localized: "searchAllTypes", defaultValue: "全部类型")) { var filter = model.filterState; filter.setMediaKind(nil); model.setFilterState(filter) }
-                    ForEach(LibraryMediaKind.allCases, id: \.rawValue) { kind in
-                        Button { var filter = model.filterState; filter.setMediaKindOption(kind, selected: !filter.mediaKinds.contains(kind)); model.setFilterState(filter) } label: {
-                            if model.filterState.mediaKinds.contains(kind) { Label(kind.sidebarTitle, systemImage: "checkmark") } else { Text(kind.sidebarTitle) }
+                searchFilterMenus
+                if model.filterState.isActive || !PhotoSearch.removingKeywords(from: model.grid.searchText).isEmpty {
+                    HStack(spacing: Spacing.sm) {
+                        searchActiveConditions
+                            .disabled(isSearchComposing)
+                        Button(String(localized: "searchClearConditions", defaultValue: "清除筛选条件")) {
+                            let text = PhotoSearch.removingConditions(from: model.grid.searchText)
+                            model.setFilterState(.empty)
+                            model.grid.setSearchTextImmediately(text)
+                            isSearchFocused = true
                         }
+                        .buttonStyle(.plain)
+                        .font(Typography.caption)
+                        .foregroundStyle(Surface.activeControl)
+                        .fixedSize()
+                        .disabled(isSearchComposing)
+                        .accessibilityIdentifier("searchClearConditions")
                     }
                 }
-                Menu(String(localized: "searchProjects", defaultValue: "项目")) {
-                    if model.grid.folders.isEmpty { Text(String(localized: "searchNoProjects", defaultValue: "没有项目")) }
-                    ForEach(model.grid.folders, id: \.id) { folder in
-                        Button { var filter = model.filterState; if !filter.folders.insert(folder.id).inserted { filter.folders.remove(folder.id) }; model.setFilterState(filter) } label: {
-                            Label(folder.name, systemImage: model.filterState.folders.contains(folder.id) ? "checkmark.circle.fill" : "circle")
-                        }
-                    }
-                }
-                Menu(String(localized: "searchTags", defaultValue: "标签")) {
-                    if model.grid.allTags.isEmpty { Text(String(localized: "searchNoTags", defaultValue: "没有标签")) }
-                    ForEach(model.grid.allTags, id: \.id) { tag in
-                        Button { var filter = model.filterState; if !filter.tags.insert(tag.id).inserted { filter.tags.remove(tag.id) }; model.setFilterState(filter) } label: {
-                            Label(tag.name, systemImage: model.filterState.tags.contains(tag.id) ? "checkmark.circle.fill" : "circle")
-                        }
-                    }
-                }
-                Menu(String(localized: "searchRating", defaultValue: "评分")) {
-                    Button(String(localized: "searchAnyRating", defaultValue: "不限评分")) { var filter = model.filterState; filter.setRatingFilter(minimum: 0); model.setFilterState(filter) }
-                    Button(String(localized: "filterUnrated", defaultValue: "未评分")) { var filter = model.filterState; filter.setUnratedOnly(); model.setFilterState(filter) }
-                    ForEach(1...5, id: \.self) { rating in
-                        Button("\(rating) ★ 及以上") { var filter = model.filterState; filter.setRatingFilter(minimum: rating); model.setFilterState(filter) }
-                    }
-                }
-                Menu(String(localized: "searchColor", defaultValue: "色标")) {
-                    Button(String(localized: "searchAnyColor", defaultValue: "不限色标")) { var filter = model.filterState; filter.colorLabel = nil; model.setFilterState(filter) }
-                    ForEach(PhotoColorLabelPresentation.labels) { label in
-                        Button {
-                            var filter = model.filterState
-                            let value = label.value ?? "none"
-                            if !filter.colorLabels.insert(value).inserted { filter.colorLabels.remove(value) }
-                            model.setFilterState(filter)
-                        } label: {
-                            if model.filterState.colorLabels.contains(label.value ?? "none") { Label(label.name, systemImage: "checkmark") } else { Text(label.name) }
-                        }
-                    }
-                }
-            }.controlSize(.small)
-            if model.filterState.isActive || !PhotoSearch.removingKeywords(from: model.grid.searchText).isEmpty {
-                HStack(spacing: Spacing.sm) {
-                    searchActiveConditions
-                    Button(String(localized: "searchClearConditions", defaultValue: "清除筛选条件")) {
-                        let text = PhotoSearch.removingConditions(from: model.grid.searchText)
-                        model.setFilterState(.empty)
-                        model.grid.setSearchTextImmediately(text)
-                        isSearchFocused = true
-                    }
-                    .buttonStyle(.plain)
-                    .font(Typography.caption)
-                    .foregroundStyle(Surface.activeControl)
-                    .fixedSize()
-                    .accessibilityIdentifier("searchClearConditions")
-                }
-            }
             }
             if !model.grid.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (isSearchingMedia && model.filterState.isActive) {
                 searchSuggestions
+                    .disabled(isSearchComposing)
             } else if !model.grid.recentSearches.isEmpty {
                 HStack {
                     Text(String(localized: "recentSearches", defaultValue: "最近搜索")).font(Typography.caption.weight(.semibold))
@@ -116,6 +74,7 @@ extension PhotosMainContentView {
                             }
                             .buttonStyle(.plain).help(String(localized: "searchRemoveRecent", defaultValue: "移除最近搜索"))
                     }.font(Typography.caption)
+                    .disabled(isSearchComposing)
                 }
             }
         }
@@ -132,6 +91,7 @@ extension PhotosMainContentView {
             ToolbarSearchField(
                 text: Binding(get: { model.grid.searchText }, set: { model.grid.searchText = $0 }),
                 isFocused: $isSearchFocused,
+                isComposing: $isSearchComposing,
                 onSubmit: { submitSearch() },
                 prompt: String(localized: "searchMediaPlaceholder", defaultValue: "搜索素材名称、备注、项目或标签"),
                 identifier: "libraryToolbarSearch",
@@ -151,6 +111,7 @@ extension PhotosMainContentView {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(isSearchComposing)
                 .accessibilityLabel(Copy.clearSearch)
                 .accessibilityIdentifier("searchClearWords")
                 .help(Copy.clearSearch)
@@ -158,6 +119,7 @@ extension PhotosMainContentView {
         }
         .frame(maxWidth: .infinity).frame(height: LayoutMetrics.navigationHeight).padding(.horizontal, Spacing.sm)
         .modifier(FieldSurface(focused: isSearchFocused))
+        .onDisappear { isSearchComposing = false }
     }
 
     private var isSearchingMedia: Bool {

@@ -94,7 +94,7 @@ struct BatchRenameSheet: View {
                     .lineSpacing(Spacing.xxs)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("batchRenameHint")
-                TextField(Copy.batchRenameTemplatePlaceholder, text: $template)
+                TextField(formPrompt: Copy.batchRenameTemplatePlaceholder, text: $template)
                     .accessibilityIdentifier("batchRenameTemplate")
                     .formField(error: isValid && !isTemplateRenderable ? Copy.batchRenameTemplateInvalid : nil)
                     .onSubmit {

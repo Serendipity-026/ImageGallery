@@ -76,7 +76,7 @@ struct AlbumFolderManagerSheet: View {
     var body: some View {
         AppDialog(title: Copy.albumFolderManagerTitle, message: Copy.albumFolderManageHint, width: 510) {
             HStack(spacing: Spacing.sm) {
-                TextField(Copy.albumFolderName, text: $newFolderName)
+                TextField(formPrompt: Copy.albumFolderName, text: $newFolderName)
                     .formField()
                     .onSubmit(addRootFolder)
                 Button(Copy.albumFolderAdd, action: addRootFolder)
@@ -98,7 +98,7 @@ struct AlbumFolderManagerSheet: View {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "folder.fill")
                                     .foregroundStyle(Surface.textSecondary)
-                                TextField(Copy.albumFolderName, text: $folder.name)
+                                TextField(formPrompt: Copy.albumFolderName, text: $folder.name)
                                     .formField()
                                 Spacer()
                                 Button(role: .destructive) {

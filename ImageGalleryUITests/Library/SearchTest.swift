@@ -20,9 +20,51 @@ final class SearchTest: BaseUITestCase {
                       "Toolbar search should open a search panel")
         let window = app.windows["ImageGallery.MainWindow"]
         let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
+        XCTAssertFalse(app.buttons["searchClearWords"].exists)
+        XCTAssertFalse((searchField.placeholderValue ?? "").isEmpty)
         captureDesignWindow("search-initial")
         XCTAssertEqual(searchField.frame.midX, (sidebar.frame.maxX + window.frame.maxX) / 2,
                        accuracy: 20, "Search should be centered in the content area")
+    }
+
+    func test_clearWordsRetainsConditionsAndEditingFocus() {
+        app.typeKey("f", modifierFlags: .command)
+        let field = app.searchFields["libraryToolbarSearch"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        app.typeText("trip type:image")
+        let clear = app.buttons["searchClearWords"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 3))
+        clear.click()
+        XCTAssertEqual(field.value as? String, "type:image")
+        let conditions = app.buttons["searchClearConditions"]
+        XCTAssertTrue(conditions.waitForExistence(timeout: 3))
+        conditions.click()
+        XCTAssertEqual(field.value as? String, "")
+        XCTAssertFalse(clear.exists)
+        app.typeText("next")
+        XCTAssertEqual(field.value as? String, "next")
+    }
+
+    func test_ratingMenuSelectsAndResetsWithoutEditingQuery() {
+        app.typeKey("f", modifierFlags: .command)
+        let field = app.searchFields["libraryToolbarSearch"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        app.typeText("trip")
+        let rating = app.descendants(matching: .any)["searchMenuRating"].firstMatch
+        XCTAssertTrue(rating.waitForExistence(timeout: 3))
+        rating.click()
+        let unrated = app.menuItems["未评分"].firstMatch
+        XCTAssertTrue(unrated.waitForExistence(timeout: 3))
+        unrated.click()
+        let conditions = app.buttons["searchClearConditions"]
+        XCTAssertTrue(conditions.waitForExistence(timeout: 3))
+        rating.click()
+        let reset = app.menuItems["不限评分"].firstMatch
+        XCTAssertTrue(reset.waitForExistence(timeout: 3))
+        captureDesignWindow("search-rating")
+        reset.click()
+        XCTAssertTrue(conditions.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(field.value as? String, "trip")
     }
 
     /// NP-003 / NP-104: Find hands first responder to the native search field;

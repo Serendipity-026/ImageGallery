@@ -69,6 +69,7 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
 struct ToolbarSearchField: NSViewRepresentable {
     @Binding var text: String
     @Binding var isFocused: Bool
+    @Binding var isComposing: Bool
     let onSubmit: () -> Void
     let prompt: String
     let identifier: String
@@ -80,6 +81,7 @@ struct ToolbarSearchField: NSViewRepresentable {
     init(
         text: Binding<String>,
         isFocused: Binding<Bool>,
+        isComposing: Binding<Bool>,
         onSubmit: @escaping () -> Void,
         prompt: String = Copy.searchHint,
         identifier: String = "libraryToolbarSearch",
@@ -90,6 +92,7 @@ struct ToolbarSearchField: NSViewRepresentable {
     ) {
         self._text = text
         self._isFocused = isFocused
+        self._isComposing = isComposing
         self.onSubmit = onSubmit
         self.prompt = prompt
         self.identifier = identifier
@@ -97,6 +100,10 @@ struct ToolbarSearchField: NSViewRepresentable {
         self.fieldAccessibilityHelp = accessibilityHelp
         self.onCancelEmpty = onCancelEmpty
         self.onMoveSuggestion = onMoveSuggestion
+    }
+
+    private var attributedPrompt: NSAttributedString {
+        NSAttributedString(string: prompt, attributes: [.foregroundColor: InkPalette.secondaryNSColor])
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -121,7 +128,8 @@ struct ToolbarSearchField: NSViewRepresentable {
         field.setAccessibilityIdentifier(identifier)
         field.setAccessibilityLabel(fieldAccessibilityLabel)
         field.setAccessibilityHelp(fieldAccessibilityHelp)
-        field.placeholderString = prompt
+        field.textColor = InkPalette.primaryNSColor
+        field.placeholderAttributedString = attributedPrompt
         field.stringValue = text
         field.delegate = context.coordinator
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -133,10 +141,9 @@ struct ToolbarSearchField: NSViewRepresentable {
 
     func updateNSView(_ field: NSSearchField, context: Context) {
         context.coordinator.parent = self
-        field.placeholderString = prompt
+        context.coordinator.synchronize(field)
         field.setAccessibilityLabel(fieldAccessibilityLabel)
         field.setAccessibilityHelp(fieldAccessibilityHelp)
-        if field.stringValue != text { field.stringValue = text }
         guard isFocused else { return }
         if let editor = field.currentEditor(), field.window?.firstResponder === editor { return }
         // Toolbar views can be installed before their NSWindow is available.
@@ -150,14 +157,33 @@ struct ToolbarSearchField: NSViewRepresentable {
     final class Coordinator: NSObject, NSSearchFieldDelegate {
         var parent: ToolbarSearchField
         init(_ parent: ToolbarSearchField) { self.parent = parent }
+
+        // The field editor owns the marked range and selection until conversion ends.
+        func synchronize(_ field: NSSearchField) {
+            guard !parent.isComposing, (field.currentEditor() as? NSTextView)?.hasMarkedText() != true else { return }
+            if field.placeholderAttributedString?.string != parent.prompt {
+                field.placeholderAttributedString = parent.attributedPrompt
+            }
+            if field.stringValue != parent.text { field.stringValue = parent.text }
+        }
+
         func controlTextDidChange(_ notification: Notification) {
             guard let field = notification.object as? NSSearchField else { return }
-            parent.text = field.stringValue
+            let editor = field.currentEditor() as? NSTextView
+            let marked = editor?.hasMarkedText() == true
+            if parent.isComposing != marked { parent.isComposing = marked }
+            guard !marked else { return }
+            let value = editor?.string ?? field.stringValue
+            if parent.text != value { parent.text = value }
         }
         func controlTextDidBeginEditing(_ notification: Notification) {
             parent.isFocused = true
         }
         func controlTextDidEndEditing(_ notification: Notification) {
+            if parent.isComposing {
+                parent.isComposing = false
+                if let field = notification.object as? NSSearchField { parent.text = field.stringValue }
+            }
             parent.isFocused = false
         }
         func control(
@@ -165,6 +191,7 @@ struct ToolbarSearchField: NSViewRepresentable {
             textView: NSTextView,
             doCommandBy commandSelector: Selector
         ) -> Bool {
+            guard !textView.hasMarkedText() else { return false }
             if commandSelector == #selector(NSResponder.moveDown(_:)) { return parent.onMoveSuggestion(1) }
             if commandSelector == #selector(NSResponder.moveUp(_:)) { return parent.onMoveSuggestion(-1) }
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {

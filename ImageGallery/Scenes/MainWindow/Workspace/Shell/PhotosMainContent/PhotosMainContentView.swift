@@ -38,6 +38,7 @@ struct PhotosMainContentView: View {
     @State private var renameTarget: Photo?
     @State private var renameDraft = ""
     @State private var showingRename = false
+    @State var isSearchComposing = false
     @State var selectedSuggestionID: String?
     @State var sharedTransition = PhotoViewerTransitionState()
     @State var sharedTransitionTask: Task<Void, Never>?

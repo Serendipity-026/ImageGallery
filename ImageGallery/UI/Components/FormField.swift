@@ -1,5 +1,12 @@
 import SwiftUI
 
+extension TextField where Label == Text {
+    /// Keep the native placeholder and accessibility title in sync.
+    init(formPrompt title: String, text: Binding<String>, axis: Axis = .horizontal) {
+        self.init(title, text: text, prompt: Text(title).foregroundColor(Surface.textSecondary), axis: axis)
+    }
+}
+
 extension View {
     /// Pass the owner's focus binding when editing also controls shortcuts or commits.
     func formField(focus: FocusState<Bool>.Binding? = nil, expanded: Bool = false,
@@ -21,7 +28,7 @@ struct FieldSurface: ViewModifier {
         let strong = contrast == .increased || increaseContrastOverride
         let shape = RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
         let idle = strong || (enabled && hovered) ? Surface.textPrimary : Surface.textSecondary
-        let edge = invalid ? InkPalette.errorInk : (active ? InkPalette.link : idle)
+        let edge = enabled && invalid ? InkPalette.errorInk : (active ? InkPalette.link : idle)
         return content
             .background(Surface.contentCanvas, in: shape)
             .overlay {
@@ -62,7 +69,11 @@ private struct FormFieldStyle: ViewModifier {
                     .foregroundStyle(InkPalette.errorInk)
                     .lineSpacing(Spacing.xxs)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
             }
+        }
+        .onChange(of: error) { _, message in
+            if enabled, let message { AccessibilityAnnouncement.post(message) }
         }
     }
 }

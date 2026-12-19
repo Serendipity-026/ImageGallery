@@ -205,7 +205,7 @@ struct AppTextEntryDialog: View {
 
     var body: some View {
         AppDialog(title: title, message: message) {
-            TextField(placeholder, text: $text)
+            TextField(formPrompt: placeholder, text: $text)
                 .formField(focus: $isFocused)
         } actions: {
             Button(Copy.cancel, role: .cancel) { dismiss() }

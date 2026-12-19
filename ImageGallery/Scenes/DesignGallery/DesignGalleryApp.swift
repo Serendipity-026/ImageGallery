@@ -205,7 +205,7 @@ private struct DesignGallery: View {
         SidebarSelectableRow(systemImage: "folder", title: "Alpine Lake",
                              count: 8, isSelected: selected == 1) { selected = 1 }
         InspectorSection(title: text("inspectorLabelNote")) {
-            TextField(text("inspectorLabelNote"), text: $note)
+            TextField(formPrompt: text("inspectorLabelNote"), text: $note)
                 .accessibilityIdentifier("galleryNote")
                 .formField()
             InspectorReadout(value: "Alpine Lake · DSC_000042.dng")
@@ -227,7 +227,7 @@ private struct DesignGallery: View {
 
     @ViewBuilder private var filters: some View {
         InspectorSection(title: text("batchRenameTemplateTitle")) {
-            TextField(text("batchRenameTemplatePlaceholder"), text: $template)
+            TextField(formPrompt: text("batchRenameTemplatePlaceholder"), text: $template)
                 .accessibilityIdentifier("galleryTemplate")
                 .formField(error: templateError)
         }

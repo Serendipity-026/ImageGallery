@@ -12,7 +12,7 @@ extension PhotosMainContentView {
                     if model.grid.showingNewFolderAlert {
                         Text(Copy.newFolder).font(Typography.panelHeading)
                         Text(Copy.newFolderPrompt).font(Typography.caption).foregroundStyle(Surface.textSecondary)
-                        TextField(Copy.folderNamePlaceholder, text: Binding(
+                        TextField(formPrompt: Copy.folderNamePlaceholder, text: Binding(
                             get: { model.grid.newFolderName }, set: { model.grid.newFolderName = $0 }
                         ))
                         .formField(focus: $isCreationFocused)
@@ -20,7 +20,7 @@ extension PhotosMainContentView {
                         creationButtons
                     } else if model.grid.showingNewTagAlert {
                         Text(Copy.newTag).font(Typography.panelHeading)
-                        TextField(Copy.tagNamePlaceholder, text: Binding(
+                        TextField(formPrompt: Copy.tagNamePlaceholder, text: Binding(
                             get: { model.grid.newTagName }, set: { model.grid.newTagName = $0 }
                         ))
                         .formField(focus: $isCreationFocused)

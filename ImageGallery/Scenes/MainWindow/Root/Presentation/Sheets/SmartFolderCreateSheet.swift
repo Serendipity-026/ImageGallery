@@ -71,7 +71,7 @@ struct SmartFolderCreateSheet: View {
                         RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
                             .fill(Surface.selected(for: colorScheme))
                     )
-                TextField(Copy.smartFolderNamePlaceholder, text: $name)
+                TextField(formPrompt: Copy.smartFolderNamePlaceholder, text: $name)
                     .formField()
                     .accessibilityIdentifier("smartFolderName")
                     .onSubmit { saveIfValid() }
