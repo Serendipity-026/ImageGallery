@@ -99,7 +99,19 @@ class ArtworkSurfaceTestCase: DesignSurfaceTestCase {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         let mode = type(of: self).appearance
-        app.buttons["libraryToolbarFilter"].click()
+        let filter = app.buttons["libraryToolbarFilter"]
+        let messages = app.buttons["importMessagesButton"]
+        let sidebar = app.descendants(matching: .any)["sidebar-allPhotos"]
+        let initial = filter.frame
+        let window = app.windows["ImageGallery.MainWindow"]
+        print("DS-03.3", window.frame, sidebar.frame, messages.frame, initial)
+        captureDesignWindow("optical-" + mode)
+        XCTAssertEqual(initial.size, CGSize(width: 32, height: 32))
+        XCTAssertEqual(messages.frame.size, initial.size)
+        XCTAssertEqual(initial.midY, messages.frame.midY, accuracy: 1)
+        XCTAssertEqual(sidebar.frame.height, 28, accuracy: 1)
+        // Outside the 16 pt symbol, inside the leading edge of the label.
+        filter.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).click()
         let panel = app.descendants(matching: .any)["libraryFilterInspector"]
         XCTAssertTrue(panel.waitForExistence(timeout: 5))
         panel.buttons["filterMediaKind-image"].click()
@@ -107,12 +119,16 @@ class ArtworkSurfaceTestCase: DesignSurfaceTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 4))
         XCTAssertTrue(save.isHittable)
         XCTAssertTrue(panel.frame.contains(save.frame))
+        XCTAssertEqual(filter.frame, initial)
+        XCTAssertEqual(messages.frame.size, initial.size)
+        XCTAssertTrue(filter.isHittable)
         captureDesignWindow("active-" + mode)
         app.buttons["libraryFilterClose"].click()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
         app.typeKey("f", modifierFlags: .command)
         let search = app.searchFields["libraryToolbarSearch"]
         XCTAssertTrue(search.waitForExistence(timeout: 4))
+        print("DS-03.3 search", search.frame)
         captureDesignWindow("overlay-" + mode)
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(search.waitForNonExistence(timeout: 4))

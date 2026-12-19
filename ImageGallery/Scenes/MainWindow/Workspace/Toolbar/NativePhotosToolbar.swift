@@ -26,8 +26,6 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
                     filterState: $filterState, showingFilter: $showingFilter,
                     folders: folders, tags: tags, onCreateSmartFolder: onCreateSmartFolder
                 )
-                .accessibilityElement(children: .contain)
-                .photosToolbarClusterControl()
                 NativePhotosToolbarSortMenu(sortOption: $sortOption)
                     .photosToolbarClusterControl()
             }

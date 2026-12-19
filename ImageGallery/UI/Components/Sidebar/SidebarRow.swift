@@ -39,6 +39,8 @@ struct SidebarSelectableRow: View {
                     .imageScale(.medium)
                     .foregroundStyle(SidebarStyle.iconColor(isSelected: isSelected, isInactive: isInactive))
                     .frame(width: iconWidth)
+                    // The stack’s lower layers extend 1 pt below the row center.
+                    .offset(y: systemImage == "square.stack.3d.up" ? -1 : 0)
 
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(title)

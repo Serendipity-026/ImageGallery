@@ -64,6 +64,15 @@ enum ToolbarIconStyle {
     static let zoomSliderWidth: CGFloat = 80
     nonisolated static let magneticTravel: CGFloat = 1.5
 
+    enum CountBadge {
+        static let minimumSize: CGFloat = 14
+        // Leave 1 pt inside the trailing edge of the 32 pt control.
+        static let trailing = (clusterControlSize - canvasSize) / 2 - 1
+        static let top = -(clusterControlSize - canvasSize) / 2
+        // The monospaced 1 has a heavier leading flag than trailing stem.
+        static let oneAdjustment: CGFloat = 0.5
+    }
+
     enum OpticalScale {
         static let standard: CGFloat = 1
         static let dense: CGFloat = 0.90
@@ -204,10 +213,11 @@ extension View {
                     .font(Typography.toolbarCountBadge)
                     .foregroundStyle(Surface.countBadgeForeground)
                     .padding(.horizontal, Spacing.xs)
-                    .frame(minWidth: 14, minHeight: 14)
+                    .frame(minWidth: ToolbarIconStyle.CountBadge.minimumSize, minHeight: ToolbarIconStyle.CountBadge.minimumSize)
+                    .offset(x: count == 1 ? ToolbarIconStyle.CountBadge.oneAdjustment : 0)
                     .fixedSize()
                     .background(Surface.countBadgeBackground, in: Capsule())
-                    .offset(x: 6, y: -6)
+                    .offset(x: ToolbarIconStyle.CountBadge.trailing, y: ToolbarIconStyle.CountBadge.top)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

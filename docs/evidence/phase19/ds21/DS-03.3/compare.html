@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-03.3 · 光学居中</title>
+<style>
+:root{color-scheme:light dark;accent-color:#ae7047;font:14px system-ui}
+body{max-width:920px;margin:auto;padding:24px}
+h1{font-size:21px;margin:0}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:20px 0}
+select{font:inherit}
+main{position:relative;overflow:hidden;border-radius:10px}
+img,#guides{position:absolute;pointer-events:none}
+#guides{inset:0}
+i{position:absolute;box-sizing:border-box;border:1px dashed #1babb5}
+b{position:absolute;left:0;right:0;border-top:1px dashed #d7528e}
+p{line-height:1.7}
+</style>
+<h1>DS-03.3 · 光学居中</h1>
+<header>
+<label>局部 <select id="scene"><option value="toolbar">工具栏徽标</option><option value="sidebar">侧栏</option><option value="search">搜索</option></select></label>
+<label>外观 <select id="mode"><option value="light">浅色</option><option value="dark">深色</option></select></label>
+<label><input type="checkbox" id="lines" checked> 显示参考线</label>
+<label id="mix">改造前 <input id="ratio" type="range" min="0" max="100" value="100" aria-label="改造后占比"> 改造后</label>
+</header>
+<main id="preview"><img id="current" alt="正式窗口局部"><img id="old" alt=""><div id="guides"></div></main>
+<p id="caption"></p>
+<p>参考线固定在调整后的坐标。浅色可拖动滑块对照改造前后，深色展示调整后的实窗。单位为 pt。</p>
+<script>
+const el=id=>document.getElementById(id)
+const scenes={
+ toolbar:[1058,0,156,52,[17,26],'青框标记消息和筛选的 32 × 32 点击区域。两条横线分别穿过徽标和图标中心。'],
+ sidebar:[0,90,190,101,[110,142,174],'横线穿过每行中心。仅调整“全部素材”的堆叠图标，文字和计数保持原位。'],
+ search:[610,393,440,76,[429.25],'放大镜与占位文字的可见边界中心均为 429.25，无需额外偏移。']
+}
+function draw(){
+ const scene=el('scene').value,mode=el('mode').value
+ const [x,y,w,h,axes,caption]=scenes[scene]
+ const name=scene==='search'?'overlay':'active'
+ el('preview').style.aspectRatio=w+'/'+h
+ for(const id of ['old','current']){
+  const img=el(id)
+  img.src=name+'-'+(id==='old'?'before':mode)+'.png'
+  Object.assign(img.style,{width:1470/w*100+'%',left:-x/w*100+'%',top:-y/h*100+'%'})
+ }
+ el('mix').hidden=el('old').hidden=mode==='dark'
+ el('old').style.opacity=1-el('ratio').value/100
+ el('guides').hidden=!el('lines').checked
+ el('guides').innerHTML=axes.map(a=>'<b style="top:'+(a-y)/h*100+'%"></b>').join('')+
+ (scene==='toolbar'?[1090,1154].map(a=>'<i style="left:'+(a-x)/w*100+'%;top:'+10/h*100+'%;width:'+32/w*100+'%;height:'+32/h*100+'%"></i>').join(''):'')
+ el('caption').textContent=caption
+}
+document.addEventListener('input',draw)
+draw()
+</script>
+</html>
