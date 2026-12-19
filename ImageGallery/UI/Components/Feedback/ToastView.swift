@@ -146,7 +146,9 @@ struct ToastView: View {
         Text(message)
             .font(Typography.callout)
             .foregroundStyle(Surface.textPrimary)
+            .lineSpacing(Spacing.xxs)
             .lineLimit(2)
+            .help(message)
             // Feedback lives above content, so a long localized error must
             // wrap within the shared readable measure instead of widening
             // the floating surface beyond the current window.

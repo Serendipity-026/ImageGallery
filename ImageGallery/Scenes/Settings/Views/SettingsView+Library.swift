@@ -27,7 +27,7 @@ struct LibrarySettingsView: View {
                 SettingsRow(
                     title: Copy.settingsDataLocationTitle,
                     description: Copy.settingsDataLocationSubtitle,
-                    path: Self.dataFolderPath(),
+                    location: (Self.dataFolderPath(), "settingsDataPath"),
                     showsDivider: true
                 ) {
                     FormActionButton(
@@ -42,7 +42,7 @@ struct LibrarySettingsView: View {
                 SettingsRow(
                     title: Copy.settingsLibrarySaveLocationTitle,
                     description: Copy.settingsLibrarySaveLocationSubtitle,
-                    path: currentImportLocationHelp
+                    location: (currentImportLocation, "settingsImportPath")
                 ) {
                     FormActionButton(
                         Copy.settingsImportLocationChooseButton,
@@ -153,7 +153,7 @@ struct LibrarySettingsView: View {
     }
 
     // 显示优先级: resolvedPath > 旧 string > 空
-    private var currentImportLocationHelp: String {
+    private var currentImportLocation: String? {
         if let resolved = settings.importLocationResolvedPath, !resolved.isEmpty {
             return resolved
         }
@@ -161,7 +161,7 @@ struct LibrarySettingsView: View {
            let url = URL(string: urlString) {
             return url.path
         }
-        return Copy.settingsImportLocationEmpty
+        return nil
     }
 
     private static func dataFolderPath() -> String {

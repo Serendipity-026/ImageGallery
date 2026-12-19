@@ -38,11 +38,10 @@ extension PhotoInfoInspectorView {
     @ViewBuilder
     func inspectorRow(
         label: String,
-        value: String,
-        maximumLines: Int = 1
+        value: String
     ) -> some View {
         inspectorControlRow(label: label) {
-            InspectorReadout(value: value, maximumLines: maximumLines)
+            InspectorReadout(value: value)
                 .contextMenu {
                     Button(Copy.copyAction) {
                         copyToPasteboard(value)

@@ -98,12 +98,17 @@ struct PhotoInfoInspectorView: View {
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelFilename) {
                                 Button { onRename(photo) } label: {
-                                    Text(photo.filename).font(Typography.panelFieldValue).lineLimit(2).truncationMode(.middle)
+                                    Text(verbatim: photo.filename)
+                                        .font(Typography.panelFieldValue)
+                                        .lineLimit(2)
+                                        .truncationMode(.middle)
+                                        .lineSpacing(Spacing.xxs)
+                                        .fixedSize(horizontal: false, vertical: true)
                                         .multilineTextAlignment(.trailing)
                                         .frame(maxWidth: .infinity, minHeight: PhotosChromeRhythm.panelActionHeight, alignment: .trailing)
                                 }
                                 .buttonStyle(.plain)
-                                .help(Copy.renamePhotoTitle)
+                                .help("\(Copy.renamePhotoTitle)\n\(photo.filename)")
                                 .accessibilityIdentifier("photoInfoRename")
                             }
                         } else {
@@ -169,10 +174,12 @@ struct PhotoInfoInspectorView: View {
 
                     Divider()
                     InspectorSection(title: Copy.inspectorSectionLocation) {
-                        inspectorRow(label: Copy.inspectorLabelPath,
-                                     value: photo?.fileURL.path ?? "—",
-                                     maximumLines: 2)
                         if let photo {
+                            inspectorControlRow(label: Copy.inspectorLabelPath) {
+                                FilePathReadout(path: photo.fileURL.path, label: Copy.inspectorLabelPath, identifier: "photoInfoPath")
+                                    .font(Typography.panelFieldValue)
+                                    .foregroundStyle(Surface.textPrimary)
+                            }
                             inspectorControlRow(label: Copy.inspectorLabelFolder) {
                                 Button {
                                     NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])

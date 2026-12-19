@@ -182,6 +182,7 @@ private struct DuplicateCandidateCard: View {
                     .font(Typography.panelAction)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .help(photo.filename)
                 HStack(spacing: Spacing.sm) {
                     // Video and audio have no pixel size; omit rather than
                     // promising "0 × 0".

@@ -95,7 +95,7 @@ extension SettingsSection where Header == Text, Footer == EmptyView {
 struct SettingsRow<Trailing: View>: View {
     let title: String
     let description: String?
-    let path: String?
+    let location: (path: String?, identifier: String)?
     /// Draws a hairline in the gap below this row. Multi-row groups enable it
     /// on every row except the last, so options read as one list rather than
     /// as separate floating labels.
@@ -105,13 +105,13 @@ struct SettingsRow<Trailing: View>: View {
     init(
         title: String,
         description: String? = nil,
-        path: String? = nil,
+        location: (path: String?, identifier: String)? = nil,
         showsDivider: Bool = false,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.title = title
         self.description = description
-        self.path = path
+        self.location = location
         self.showsDivider = showsDivider
         self.trailing = trailing
     }
@@ -153,13 +153,16 @@ struct SettingsRow<Trailing: View>: View {
                     .lineSpacing(Spacing.xxs)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let path {
-                Text(verbatim: path)
-                    .font(Typography.captionMono)
-                    .foregroundStyle(Surface.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                    .help(path)
+            if let location {
+                Group {
+                    if let path = location.path, !path.isEmpty {
+                        FilePathReadout(path: path, label: title, identifier: location.identifier)
+                    } else {
+                        Text(Copy.settingsImportLocationEmpty)
+                    }
+                }
+                .font(Typography.settingsRowDescription)
+                .foregroundStyle(Surface.textSecondary)
             }
         }
         .frame(maxWidth: SettingsLayoutMetrics.descriptionWidth, alignment: .leading)

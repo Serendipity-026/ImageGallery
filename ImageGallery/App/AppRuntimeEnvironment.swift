@@ -305,7 +305,9 @@ enum AppRuntimeEnvironment {
             try FileManager.default.createDirectory(at: fixtureDirectory, withIntermediateDirectories: true)
             var urls = try (1...count).map { index in
                 let basename = count == 1 ? "import-fixture" : "import-fixture-\(index)"
-                let fixtureURL = fixtureDirectory.appendingPathComponent("\(basename).\(fileExtension)")
+                let longName = isUITesting() && ProcessInfo.processInfo.arguments.contains("-uitest-long-filename")
+                let prefix = longName ? String(repeating: "秋日摄影作品集_2026.12_精选版本_", count: 4) : ""
+                let fixtureURL = fixtureDirectory.appendingPathComponent("\(prefix)\(basename).\(fileExtension)")
                 try data.write(to: fixtureURL, options: .atomic)
                 return fixtureURL
             }

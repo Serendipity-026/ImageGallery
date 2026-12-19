@@ -29,7 +29,12 @@ struct MediaPlaybackCanvas: View {
                         Image(systemName: "waveform")
                             .font(Typography.audioWaveformIcon)
                             .foregroundStyle(Surface.textSecondary)
-                        Text(title).font(Typography.headline).lineLimit(2)
+                        Text(verbatim: title)
+                            .font(Typography.headline)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                            .multilineTextAlignment(.center)
+                            .help(title)
                     }
                     .padding(Spacing.lg)
                 }

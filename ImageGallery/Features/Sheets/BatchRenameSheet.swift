@@ -125,6 +125,7 @@ struct BatchRenameSheet: View {
                                 .font(Typography.bodyMono)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
+                                .help(item.name)
                         }
                     }
                 }

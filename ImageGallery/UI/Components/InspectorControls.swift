@@ -92,16 +92,14 @@ struct InspectorChoiceRow<Content: View>: View {
 
 struct InspectorReadout: View {
     let value: String
-    var maximumLines: Int = 1
 
     var body: some View {
         Text(value)
             .font(Typography.panelReadout)
             .foregroundStyle(Surface.textPrimary)
-            .lineLimit(maximumLines)
+            .lineLimit(1)
             .truncationMode(.middle)
-            .fixedSize(horizontal: false, vertical: maximumLines > 1)
-            .frame(maxWidth: .infinity, alignment: maximumLines > 1 ? .leading : .trailing)
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .textSelection(.enabled)
             .help(value)
     }

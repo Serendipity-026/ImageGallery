@@ -120,6 +120,7 @@ struct LibraryHealthCheckView: View {
                                     .foregroundStyle(Surface.textTertiary)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
+                                    .help(example)
                             }
                         }
                         Spacer()
