@@ -25,6 +25,8 @@ scope: 测试与发布验证
 
 按 [DS-03.1 横向锚点](docs/evidence/phase19/ds21/DS-03.1/README.md)复跑 HorizontalAnchorUITest、DarkHorizontalAnchorUITest、NarrowLibraryWindowTest 和 SidebarGridResizeTest。先检查元素边界，再检查标题字形、首列与分组文字的实际位置。
 
+按 [DS-03.2 纵向节奏](docs/evidence/phase19/ds21/DS-03.2/README.md)复跑 VerticalRhythmUITest 与 DarkVerticalRhythmUITest，检查设置标题、首行、说明、恢复区和单项详情备注前后间距。配合 HorizontalAnchorUITest、DarkHorizontalAnchorUITest 的批量详情截图，核对分隔线位置。用 TypographyBaselineUITest 与 LongTextUITest 复核基线和展开长路径。
+
 状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。按[精修记录](docs/evidence/phase19/ds21/DS-01.3/refinement/README.md)检查鼠标与键盘焦点切换、辅助显示勾号、重命名高度和工具栏计数。
 
 共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选条件行保存入口、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。

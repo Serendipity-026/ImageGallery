@@ -57,6 +57,7 @@ struct InspectorButtonStyle<S: Shape>: ButtonStyle {
 
 struct InspectorSection<Content: View>: View {
     let title: String
+    var divided = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -67,6 +68,11 @@ struct InspectorSection<Content: View>: View {
                 .accessibilityAddTraits(.isHeader)
             content
         }
+        .sectionDivider(
+            visible: divided,
+            stackSpacing: PhotosChromeRhythm.inspectorSectionSpacing,
+            gap: PhotosChromeRhythm.inspectorDividedSpacing
+        )
     }
 }
 

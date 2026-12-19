@@ -168,9 +168,10 @@ nonisolated enum SettingsLayoutMetrics {
     static let navigationRowHeight = LayoutMetrics.navigationHeight
     static let navigationRadius: CGFloat = 8
     static let contentInset: CGFloat = 26
-    static let titleBottomInset: CGFloat = 14
+    static let titleBottomInset = Spacing.lg
+    static let headingSpacing = Spacing.sm
     static let sectionSpacing = Spacing.xl
-    static let recoverySpacing: CGFloat = 30
+    static let recoverySpacing = 2 * Spacing.lg
     static let valueWidth: CGFloat = 206
     static let columnGap: CGFloat = 22
     static let controlHeight = LayoutMetrics.controlHeight

@@ -37,7 +37,6 @@ struct SettingsPane<Content: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, SettingsLayoutMetrics.contentInset)
-                .padding(.top, Spacing.xs)
                 .padding(.bottom, Spacing.xl)
             }
             .accessibilityIdentifier("settingsContentScroll")
@@ -67,20 +66,22 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
-            if recovery {
-                Rectangle().fill(Surface.separator).frame(height: 1)
-                    .padding(.top, SettingsLayoutMetrics.recoverySpacing - SettingsLayoutMetrics.sectionSpacing)
-                    .accessibilityHidden(true)
-            }
+        VStack(alignment: .leading, spacing: SettingsLayoutMetrics.headingSpacing) {
             header
                 .font(Typography.settingsSectionTitle(size: headerSize))
                 .foregroundStyle(recovery ? Surface.textPrimary : InkPalette.link)
                 .accessibilityAddTraits(.isHeader)
-            content
+            VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
+                content
+            }
             footer
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sectionDivider(
+            visible: recovery,
+            stackSpacing: SettingsLayoutMetrics.sectionSpacing,
+            gap: SettingsLayoutMetrics.recoverySpacing
+        )
     }
 }
 

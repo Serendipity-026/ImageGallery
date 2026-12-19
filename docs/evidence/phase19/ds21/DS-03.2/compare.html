@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-03.2 · 纵向节奏</title>
+<style>
+:root{color-scheme:light dark;accent-color:#ae7047;font:14px system-ui}
+body{max-width:960px;margin:auto;padding:24px}
+h1{font-size:21px;margin:0}
+header,footer{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:16px 0}
+select{font:inherit}
+main{position:relative;overflow:hidden;margin:auto;border-radius:8px}
+img{display:block;width:100%}
+main.panel img{width:459.375%;margin-left:-359.375%}
+#old,#guides{position:absolute;inset:0;pointer-events:none}
+i{position:absolute;left:0;right:0;border-top:1px dashed #d68631}
+[hidden]{display:none}
+</style>
+<h1>DS-03.2 · 纵向节奏</h1>
+<header>
+<label>窗口 <select id="scene"><option value="settings">通用设置</option><option value="detail">单项详情</option><option value="panel">批量详情</option></select></label>
+<label>外观 <select id="mode"><option value="light">浅色</option><option value="dark">深色</option></select></label>
+<label><input type="checkbox" id="lines" checked> 标出分隔线</label>
+<label id="mix">改造前 <input id="ratio" type="range" min="0" max="100" value="100" aria-label="改造后占比"> 改造后</label>
+</header>
+<main id="preview"><img id="current" alt="改造后的实窗"><img id="old" alt=""><div id="guides"></div></main>
+<footer id="caption"></footer>
+<p>参考线标记改造后的分隔线，坐标从窗口顶部起算。浅色可拖动滑块叠加改造前截图。详情仅显示窗口右侧的 320 pt。</p>
+<script>
+const el=id=>document.getElementById(id)
+const rules={settings:[143,289,357],detail:[342,547],panel:[285]}
+function draw(){
+ const scene=el('scene').value, mode=el('mode').value
+ const settings=scene==='settings'
+ el('preview').className=settings?'':'panel'
+ el('preview').style.maxWidth=settings?'820px':'320px'
+ el('current').src=scene+'-'+mode+'.png'
+ el('old').src=scene+'-before.png'
+ el('mix').hidden=el('old').hidden=mode==='dark'
+ el('old').style.opacity=1-el('ratio').value/100
+ el('guides').hidden=!el('lines').checked
+ el('guides').innerHTML=rules[scene].map(y=>'<i style="top:'+y/(settings?600:923)*100+'%"></i>').join('')
+ el('caption').textContent='分隔线位置 · '+rules[scene].join(' / ')+' pt'
+}
+document.addEventListener('input',draw)
+draw()
+</script>
+</html>

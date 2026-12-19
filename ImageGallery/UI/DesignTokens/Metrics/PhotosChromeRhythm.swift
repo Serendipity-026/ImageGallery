@@ -17,4 +17,5 @@ nonisolated enum PhotosChromeRhythm {
     static let panelActionHeight = LayoutMetrics.compactControlHeight
     static let inspectorRowSpacing = Spacing.sm
     static let inspectorSectionSpacing = Spacing.lg
+    static let inspectorDividedSpacing = Spacing.xxl
 }

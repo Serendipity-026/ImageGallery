@@ -93,8 +93,7 @@ struct PhotoInfoInspectorView: View {
 
                     }
 
-                    Divider()
-                    InspectorSection(title: Copy.inspectorSectionBasic) {
+                    InspectorSection(title: Copy.inspectorSectionBasic, divided: true) {
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelFilename) {
                                 Button { onRename(photo) } label: {
@@ -172,8 +171,7 @@ struct PhotoInfoInspectorView: View {
                                      value: photo.map { FileSizeFormatter.format($0.fileSize) } ?? "—")
                     }
 
-                    Divider()
-                    InspectorSection(title: Copy.inspectorSectionLocation) {
+                    InspectorSection(title: Copy.inspectorSectionLocation, divided: true) {
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelPath) {
                                 FilePathReadout(path: photo.fileURL.path, label: Copy.inspectorLabelPath, identifier: "photoInfoPath")

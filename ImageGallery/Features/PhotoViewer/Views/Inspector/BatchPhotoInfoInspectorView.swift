@@ -76,8 +76,7 @@ struct BatchPhotoInfoInspectorView: View {
                         )
                     }
 
-                    Divider()
-                    InspectorSection(title: Copy.batchInfoSelectionSection) {
+                    InspectorSection(title: Copy.batchInfoSelectionSection, divided: true) {
                         if !showsHeader {
                             keyValueRow(Copy.batchInfoSelectionCount, value: selectedMaterialCount)
                         }
