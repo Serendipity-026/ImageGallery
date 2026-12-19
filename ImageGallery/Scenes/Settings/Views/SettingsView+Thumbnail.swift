@@ -98,10 +98,7 @@ struct ThumbnailSettingsView: View {
                 showsDivider: true
             ) {
                 Toggle("", isOn: $settings.showFilename)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel(Copy.settingsThumbnailShowFilenameTitle)
+                    .settingsSwitch(Copy.settingsThumbnailShowFilenameTitle)
                     .accessibilityIdentifier("settingsShowFilenameToggle")
             }
 
@@ -111,10 +108,7 @@ struct ThumbnailSettingsView: View {
                 showsDivider: settings.showKindBadges
             ) {
                 Toggle("", isOn: $settings.showKindBadges)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel(Copy.settingsThumbnailShowKindBadgesTitle)
+                    .settingsSwitch(Copy.settingsThumbnailShowKindBadgesTitle)
                     .accessibilityIdentifier("settingsShowKindBadgesToggle")
             }
 
@@ -124,10 +118,7 @@ struct ThumbnailSettingsView: View {
                     description: Copy.settingsThumbnailShowImageKindBadgesSubtitle
                 ) {
                     Toggle("", isOn: $settings.showImageKindBadges)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsThumbnailShowImageKindBadgesTitle)
+                        .settingsSwitch(Copy.settingsThumbnailShowImageKindBadgesTitle)
                         .accessibilityIdentifier("settingsShowImageKindBadgesToggle")
                 }
             }
@@ -170,10 +161,7 @@ struct ThumbnailSettingsView: View {
                     showsDivider: true
                 ) {
                     Toggle("", isOn: $settings.viewerFilmstripVisible)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(Copy.settingsViewerFilmstripVisibilityTitle)
+                        .settingsSwitch(Copy.settingsViewerFilmstripVisibilityTitle)
                         .accessibilityIdentifier("settingsViewerFilmstripVisibleToggle")
                 }
             }
@@ -184,10 +172,7 @@ struct ThumbnailSettingsView: View {
                 showsDivider: true
             ) {
                 Toggle("", isOn: $settings.viewerStartsFocused)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-                    .fixedSize()
-                    .accessibilityLabel(Copy.settingsViewerStartsFocusedTitle)
+                    .settingsSwitch(Copy.settingsViewerStartsFocusedTitle)
                     .accessibilityIdentifier("settingsViewerStartsFocusedToggle")
             }
 

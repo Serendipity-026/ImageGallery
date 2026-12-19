@@ -8,6 +8,15 @@
 import SwiftUI
 
 extension View {
+    func settingsSwitch(_ label: String) -> some View {
+        toggleStyle(.switch)
+            .labelsHidden()
+            .tint(InkPalette.link)
+            .fixedSize()
+            .frame(minHeight: SettingsLayoutMetrics.controlHeight)
+            .accessibilityLabel(label)
+    }
+
     func settingsMenuPickerStyle() -> some View {
         pickerStyle(.menu)
             .tint(Surface.textPrimary)
@@ -182,10 +191,7 @@ struct SettingsAdvancedVisibilityRow: View {
             description: Copy.settingsShowAdvancedSettingsSubtitle
         ) {
             Toggle("", isOn: $isEnabled)
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .fixedSize()
-                .accessibilityLabel(Copy.settingsShowAdvancedSettingsTitle)
+                .settingsSwitch(Copy.settingsShowAdvancedSettingsTitle)
                 .accessibilityIdentifier("settingsShowAdvancedSettingsToggle")
         }
     }

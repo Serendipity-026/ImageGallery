@@ -16,6 +16,13 @@ import SwiftData
 @MainActor
 @Suite(.serialized)  // V5.55: 强制串行——避免 Swift Testing runner 跟 ModelContainer 并行创建冲突
 struct ContentViewModelBatchTests {
+    @Test func membershipDistinguishesPartialSelectionAndCompletesItFirst() {
+        let states: [BatchPhotoInfoMembershipState] = [.none, .some, .all]
+        #expect(states.map(\.nextMembership) == [true, true, false])
+        #expect(states.map(\.accessibilityValue) == [Copy.accessibilityUnselected, Copy.batchInfoMixedValue, Copy.accessibilitySelected])
+        #expect(Set(states.map(\.symbolName)).count == 3)
+    }
+
     @Test func colorLabelsApplyClearAndUndoAcrossSelection() throws {
         let container = try ModelContainer(for: Photo.self, Folder.self, Tag.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true))

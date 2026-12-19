@@ -33,6 +33,8 @@ scope: 测试与发布验证
 
 按 [DS-04.1 按钮族](docs/evidence/phase19/ds21/DS-04.1/README.md)复跑 ActionButtonLayoutTests、DesignGalleryUITest、FilterPanelUITest、LightArtworkSurfaceUITest、DarkArtworkSurfaceUITest。核对禁用、加载与恢复前后的按钮边界，检查关闭与工具栏按钮的边缘点击。
 
+按 [DS-04.2 选择控件](docs/evidence/phase19/ds21/DS-04.2/README.md)复跑 SelectionControlsUITest、DesignGalleryUITest、ContentViewModelBatchTests 和 BatchInfoInspectorUITest。核对双标签互斥、起止日期独立开关、键盘焦点边界、禁用恢复与批量混合状态。
+
 状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。按[精修记录](docs/evidence/phase19/ds21/DS-01.3/refinement/README.md)检查鼠标与键盘焦点切换、辅助显示勾号、重命名高度和工具栏计数。
 
 共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选条件行保存入口、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。

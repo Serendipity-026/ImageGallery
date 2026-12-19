@@ -2,6 +2,39 @@
 import XCTest
 
 final class DesignGalleryUITest: XCTestCase {
+    func test_disabledChoicesKeepSelectionAndGeometry() {
+        continueAfterFailure = false
+        let run = UITestIsolation()
+        let app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
+        run.configure(app)
+        app.launchArguments += ["--design-gallery", "--gallery-capture", "-AppleLanguages", "(zh-Hans)"]
+        app.launch()
+        defer { app.terminate(); run.clearDefaults() }
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 6))
+        let all = window.descendants(matching: .any)
+        window.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 900)
+        let controls = [all["gallerySwitch"], all["galleryCheckbox"], window.radioButtons["任一标签"],
+                        all["gallerySegments"].buttons["浅色"]]
+        for control in controls { XCTAssertTrue(control.isEnabled) }
+        let frames = controls.map(\.frame)
+        let values = controls.map { $0.value as? NSNumber }
+        XCTAssertTrue(controls[3].isSelected)
+        all["galleryDisabled"].click()
+        for (index, control) in controls.enumerated() {
+            XCTAssertFalse(control.isEnabled)
+            XCTAssertEqual(control.frame, frames[index])
+            XCTAssertEqual(control.value as? NSNumber, values[index])
+        }
+        XCTAssertTrue(controls[3].isSelected)
+        let item = XCTAttachment(screenshot: window.screenshot())
+        item.name = "design-selection-disabled"
+        item.lifetime = .keepAlways
+        add(item)
+        all["galleryDisabled"].click()
+        for control in controls { XCTAssertTrue(control.isEnabled) }
+    }
+
     func test_isolatedComponentsAndKeyboard() {
         continueAfterFailure = false
         let run = UITestIsolation()

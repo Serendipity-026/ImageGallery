@@ -172,10 +172,11 @@ struct BatchPhotoInfoInspectorView: View {
                 } else {
                     ForEach(items) { item in
                         Button {
-                            item.action(item.state != .all)
+                            item.action(item.state.nextMembership)
                         } label: {
                             Label(item.title, systemImage: item.state.symbolName)
                         }
+                        .accessibilityValue(item.state.accessibilityValue)
                     }
                 }
             } label: {
@@ -225,14 +226,26 @@ private struct BatchInspectorMenuItem: Identifiable {
 }
 
 enum BatchPhotoInfoMembershipState: Equatable {
-        case none, some, all
-        var symbolName: String {
-            switch self {
-            case .none: "circle"
-            case .some: "minus.circle"
-            case .all: "checkmark.circle.fill"
-            }
+    case none, some, all
+
+    // A mixed selection adds only missing memberships on the next click.
+    var nextMembership: Bool { self != .all }
+
+    var symbolName: String {
+        switch self {
+        case .none: "circle"
+        case .some: "minus.circle"
+        case .all: "checkmark.circle.fill"
         }
+    }
+
+    var accessibilityValue: String {
+        switch self {
+        case .none: Copy.accessibilityUnselected
+        case .some: Copy.batchInfoMixedValue
+        case .all: Copy.accessibilitySelected
+        }
+    }
 }
 
 @MainActor

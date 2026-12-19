@@ -17,13 +17,16 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
     let accessibilityIdentifier: String
     var totalWidth: CGFloat = 252
 
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var hovered: Option?
     @FocusState private var isFocused: Bool
     @State private var showsFocusRing = false
     @State private var suppressFocusRing = false
     @ScaledMetric(relativeTo: .body) private var labelSize: CGFloat = 12
     @ScaledMetric(relativeTo: .body) private var scaleUnit: CGFloat = 1
 
-    private var controlHeight: CGFloat { max(28, 28 * scaleUnit) }
+    private var controlHeight: CGFloat { LayoutMetrics.controlHeight * max(1, scaleUnit) }
     private let controlRadius = Radius.md
 
     var body: some View {
@@ -35,17 +38,19 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
         .padding(Spacing.xxs)
         .frame(width: totalWidth * max(1, scaleUnit), height: controlHeight)
         .background {
-            RoundedRectangle(cornerRadius: controlRadius)
+            RoundedRectangle(cornerRadius: controlRadius, style: .continuous)
                 .fill(Surface.textPrimary.opacity(0.035))
         }
         .overlay {
-            RoundedRectangle(cornerRadius: controlRadius)
-                .strokeBorder(Surface.textPrimary.opacity(0.14), lineWidth: 1)
+            let strong = contrast == .increased || increaseContrastOverride
+            RoundedRectangle(cornerRadius: controlRadius, style: .continuous)
+                .strokeBorder(strong ? Surface.textSecondary : Surface.textPrimary.opacity(0.14), lineWidth: 1)
+                .allowsHitTesting(false)
         }
         .contentShape(Rectangle())
         // One tab stop for the whole control, matching NSSegmentedControl.
         // Left/right arrows change the selection while the group has focus.
-        .focusable()
+        .focusable(enabled)
         .focused($isFocused)
         .focusEffectDisabled()
         // Pointer clicks focus this group too, but only keyboard focus should
@@ -67,13 +72,20 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
                 suppressFocusRing = false
             }
         }
-        .onKeyPress(.leftArrow) { noteKeyboardSelection(); moveSelection(by: -1); return .handled }
-        .onKeyPress(.rightArrow) { noteKeyboardSelection(); moveSelection(by: 1); return .handled }
+        .onKeyPress(.leftArrow) { moveSelection(by: -1) }
+        .onKeyPress(.rightArrow) { moveSelection(by: 1) }
+        .onChange(of: enabled) { _, active in
+            if !active {
+                isFocused = false
+                showsFocusRing = false
+                suppressFocusRing = false
+                hovered = nil
+            }
+        }
         .overlay {
-            if showsFocusRing {
-                RoundedRectangle(cornerRadius: controlRadius + 2)
-                    .stroke(InkPalette.link, lineWidth: 2)
-                    .padding(-4)
+            if enabled && isFocused && showsFocusRing {
+                RoundedRectangle(cornerRadius: controlRadius, style: .continuous)
+                    .strokeBorder(InkPalette.link, lineWidth: 2)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -88,6 +100,7 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
         let isSelected = option == selection
 
         return Button {
+            isFocused = true
             selection = option
         } label: {
             Text(label(option))
@@ -97,26 +110,29 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .choiceSurface(
                     RoundedRectangle(cornerRadius: Radius.sm, style: .continuous),
-                    selected: isSelected
+                    selected: isSelected,
+                    idleFill: enabled && hovered == option ? Surface.hover : .clear
                 )
                 .contentShape(Rectangle())
         }
+        // Plain buttons already dim their labels and selection marks when disabled.
         .buttonStyle(.plain)
+        .onHover { inside in
+            if inside && enabled { hovered = option }
+            else if hovered == option { hovered = nil }
+        }
+        .controlMotion(hovered: hovered == option)
         .help(label(option))
         .focusable(false)
         .accessibilityLabel(label(option))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func noteKeyboardSelection() {
+    private func moveSelection(by delta: Int) -> KeyPress.Result {
+        guard enabled, let current = options.firstIndex(of: selection) else { return .ignored }
         suppressFocusRing = false
         showsFocusRing = true
-    }
-
-    private func moveSelection(by delta: Int) {
-        guard !options.isEmpty,
-              let current = options.firstIndex(of: selection) else { return }
-        let next = (current + delta + options.count) % options.count
-        selection = options[next]
+        selection = options[(current + delta + options.count) % options.count]
+        return .handled
     }
 }

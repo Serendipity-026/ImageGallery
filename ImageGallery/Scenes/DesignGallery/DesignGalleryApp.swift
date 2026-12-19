@@ -96,6 +96,7 @@ private struct DesignGallery: View {
                             .font(Typography.captionMono)
                     }
                     .foregroundStyle(Surface.textSecondary)
+                    SelectionSamples().disabled(disabled)
                 }
                 .frame(maxWidth: compact ? 620 : 870)
                 .padding(Spacing.xl)
@@ -312,6 +313,29 @@ private struct DesignGallery: View {
             : (dark ? .darkAqua : .aqua)
         increaseContrastOverride = contrast
         NSApp.appearance = NSAppearance(named: name)
+    }
+}
+private struct SelectionSamples: View {
+    @State private var mode = TagMatchMode.any
+    @State private var appearance = AppearanceMode.light
+    @State private var filename = true
+    @State private var startDate = true
+
+    var body: some View {
+        HStack(spacing: Spacing.lg) {
+            Toggle("", isOn: $filename)
+                .settingsSwitch(Copy.settingsThumbnailShowFilenameTitle)
+                .accessibilityIdentifier("gallerySwitch")
+            Toggle(String(localized: "filterStartDate", defaultValue: "起始日期"), isOn: $startDate)
+                .filterCheckbox()
+                .accessibilityIdentifier("galleryCheckbox")
+            TagMatchPicker(mode: $mode)
+            SettingsSegmentedControl(
+                options: AppearanceMode.allCases, selection: $appearance,
+                label: { $0.displayName }, accessibilityLabel: Copy.settingsAppearanceLabel,
+                accessibilityIdentifier: "gallerySegments", totalWidth: SettingsLayoutMetrics.valueWidth
+            )
+        }
     }
 }
 #endif

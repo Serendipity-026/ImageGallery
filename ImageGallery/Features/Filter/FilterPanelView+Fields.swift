@@ -104,14 +104,8 @@ extension FilterPanelView {
                         InspectorTagExpansionButton(isExpanded: showAllTags) { showAllTags.toggle() }
                     }
                     if filterState.tags.count > 1 {
-                        Picker("", selection: $filterState.tagMatchMode) {
-                            Text(String(localized: "filterTagMatchAny", defaultValue: "任一标签")).tag(TagMatchMode.any)
-                            Text(String(localized: "filterTagMatchAll", defaultValue: "全部标签")).tag(TagMatchMode.all)
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.segmented).controlSize(.small)
-                        .accessibilityLabel(String(localized: "filterTagMatchMode", defaultValue: "标签匹配方式"))
-                        .accessibilityIdentifier("filterTagMatchMode")
+                        TagMatchPicker(mode: $filterState.tagMatchMode)
+                            .padding(.top, Spacing.xs)
                     }
                 }
             }
@@ -237,7 +231,9 @@ extension FilterPanelView {
                         if enabled { filterState.setImportedFromDay(Date()) }
                         else { filterState.importedFrom = nil }
                     }
-                )).toggleStyle(.checkbox).controlSize(.small)
+                ))
+                .filterCheckbox()
+                .accessibilityIdentifier("filterImportStartEnabled")
                 if let start = filterState.importedFrom {
                     DatePicker(String(localized: "filterStartDate", defaultValue: "起始日期"), selection: Binding(
                         get: { filterState.importedFrom ?? start },
@@ -253,7 +249,9 @@ extension FilterPanelView {
                         if enabled { filterState.setImportedThroughDay(Date()) }
                         else { filterState.importedBefore = nil }
                     }
-                )).toggleStyle(.checkbox).controlSize(.small)
+                ))
+                .filterCheckbox()
+                .accessibilityIdentifier("filterImportEndEnabled")
                 if let end = filterState.importedBefore {
                     DatePicker(String(localized: "filterEndDate", defaultValue: "结束日期"), selection: Binding(
                         get: { (filterState.importedBefore ?? end).addingTimeInterval(-1) },
