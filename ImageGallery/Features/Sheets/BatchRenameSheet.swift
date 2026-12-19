@@ -138,6 +138,7 @@ struct BatchRenameSheet: View {
                     systemImage: IconNames.exclamationmarkTriangleFill
                 )
                 .font(Typography.caption)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Surface.warningOrange)
             }
 

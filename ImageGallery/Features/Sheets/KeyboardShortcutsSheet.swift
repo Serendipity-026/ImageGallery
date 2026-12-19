@@ -15,7 +15,7 @@ struct KeyboardShortcutsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        AppFormDialog(title: Copy.keyboardShortcutsTitle, width: 540, height: 480) {
+        AppFormDialog(title: Copy.keyboardShortcutsTitle, width: 540, height: DialogMetrics.maximumHeight) {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 shortcutsSection(
                     title: Copy.shortcutsSectionFile,
@@ -81,6 +81,7 @@ struct KeyboardShortcutsSheet: View {
             Button(Copy.done, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("shortcutsDone")
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.a11yKeyboardShortcuts)

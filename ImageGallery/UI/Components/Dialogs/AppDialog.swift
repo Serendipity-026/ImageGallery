@@ -1,5 +1,13 @@
 import SwiftUI
 
+enum DialogMetrics {
+    // A 500 pt window leaves 448 pt beneath the unified toolbar.
+    static let maximumHeight: CGFloat = 420
+    static let messageLimit: CGFloat = 180
+    static let headingGap = Spacing.md
+    static let bodyBottom = Spacing.lg
+}
+
 /// Shared layout for short, app-owned modal tasks and confirmations.
 struct AppDialog<Content: View, Actions: View>: View {
     let title: String
@@ -10,15 +18,17 @@ struct AppDialog<Content: View, Actions: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
+            VStack(alignment: .leading, spacing: DialogMetrics.headingGap) {
                 AppDialogHeader(title: title, message: message)
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.xl)
+            .padding([.horizontal, .top], Spacing.xl)
+            .padding(.bottom, DialogMetrics.bodyBottom)
             DialogFooter { AppDialogActions { actions } }
         }
         .frame(width: width)
+        .frame(maxHeight: DialogMetrics.maximumHeight)
         .background(Surface.contentCanvas)
     }
 }
@@ -36,11 +46,19 @@ private struct AppDialogHeader: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("appDialogTitle")
             if let message {
-                Text(message)
+                let text = Text(verbatim: message)
                     .font(Typography.body)
                     .foregroundStyle(Surface.textSecondary)
                     .lineSpacing(Spacing.xxs)
                     .fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .vertical) {
+                    text
+                    ScrollView {
+                        text.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("dialogMessageScroll")
+                }
+                .frame(maxHeight: DialogMetrics.messageLimit, alignment: .topLeading)
             }
         }
     }
@@ -82,8 +100,9 @@ struct AppFormDialog<Content: View, Actions: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Spacing.xl)
-                .padding(.bottom, Spacing.xl)
+                .padding(.bottom, DialogMetrics.bodyBottom)
             }
+            .accessibilityIdentifier("dialogFormScroll")
             .scrollIndicators(.automatic)
             .scrollBounceBehavior(.basedOnSize)
         } footer: {
@@ -109,6 +128,7 @@ private struct DialogFooter<Content: View>: View {
                 .frame(maxWidth: .infinity)
                 .background(Surface.chrome)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -125,14 +145,15 @@ struct AppDialogScaffold<Content: View, Footer: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             AppDialogHeader(title: title, message: message)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Spacing.xl)
                 .padding(.top, Spacing.xl)
-                .padding(.bottom, Spacing.lg)
+                .padding(.bottom, DialogMetrics.headingGap)
             content
             DialogFooter { footer }
         }
-        .frame(width: width, height: height)
+        .frame(width: width, height: min(height, DialogMetrics.maximumHeight))
         .background(Surface.contentCanvas)
     }
 }

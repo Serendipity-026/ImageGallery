@@ -61,7 +61,7 @@ struct SmartFolderCreateSheet: View {
     // MARK: - Body
 
     var body: some View {
-        AppFormDialog(title: Copy.smartFolderSheetTitle, width: 480, height: 420) {
+        AppFormDialog(title: Copy.smartFolderSheetTitle, width: 480, height: 400) {
             HStack(spacing: Spacing.md) {
                 Image(systemName: selectedIcon.rawValue)
                     .font(Typography.sectionIcon)
@@ -92,8 +92,6 @@ struct SmartFolderCreateSheet: View {
                 }
             }
 
-            Divider()
-
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(Copy.smartFolderFilterSection)
                     .font(Typography.subheadline)
@@ -107,7 +105,7 @@ struct SmartFolderCreateSheet: View {
                         .foregroundStyle(Surface.textSecondary)
                 }
             }
-
+            .sectionDivider(visible: true, stackSpacing: Spacing.lg, gap: Spacing.xxl)
         } actions: {
             Button(Copy.cancel, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()

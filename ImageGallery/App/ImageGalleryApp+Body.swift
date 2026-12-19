@@ -88,7 +88,7 @@ extension ImageGalleryApp {
                         }
                     } else {
                         AppDialog(title: "A deliberately long dialog title that needs to wrap across several lines",
-                                  message: "The actions should stay readable when the available width is limited.", width: 320) {
+                                  message: (1...24).map { "第 \($0) 项 · 请检查项目名称和素材保存位置。" }.joined(separator: "\n"), width: 320) {
                             EmptyView()
                         } actions: {
                             Button("Cancel and return to the previous screen") { showDialogLayoutTestFixture = false }

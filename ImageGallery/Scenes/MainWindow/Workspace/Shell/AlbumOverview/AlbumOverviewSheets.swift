@@ -31,7 +31,7 @@ struct AlbumManualOrderSheet: View {
                     orderedAlbums.move(fromOffsets: source, toOffset: destination)
                 }
             }
-            .frame(minWidth: 330, minHeight: 280)
+            .frame(minWidth: 330, minHeight: 140, idealHeight: 280, maxHeight: 280)
 
         } actions: {
             Button(Copy.cancel, role: .cancel) { dismiss() }
@@ -124,7 +124,7 @@ struct AlbumFolderManagerSheet: View {
                         .padding(.vertical, Spacing.xxs)
                     }
                 }
-                .frame(minWidth: 460, minHeight: 280)
+                .frame(minWidth: 460, minHeight: 140, idealHeight: 280, maxHeight: 280)
             }
 
         } actions: {

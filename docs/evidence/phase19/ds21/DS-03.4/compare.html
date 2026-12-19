@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-03.4 · 弹窗比例</title>
+<style>
+:root{color-scheme:light dark;accent-color:#ae7047;font:14px system-ui}
+body{max-width:920px;margin:32px auto;padding:0 20px}
+h1{font-size:21px} header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:20px 0}
+select{font:inherit} main{position:relative;overflow:hidden;border-radius:10px}
+img{display:block;width:100%} #old{position:absolute;inset:0} [hidden]{display:none}
+p{line-height:1.7}
+</style>
+<h1>DS-03.4 · 弹窗比例</h1>
+<header>
+<label>场景 <select id="scene">
+<option value="shortcuts">键盘快捷键</option><option value="smart">新建智能文件夹</option>
+<option value="web-image">导入确认</option><option value="rename-invalid">重命名错误</option>
+<option value="long">长正文</option><option value="scroll">长表单</option>
+</select></label>
+<label id="mix">前 <input id="ratio" type="range" min="0" max="100" value="100" aria-label="后图占比"> 后</label>
+</header>
+<main><img id="current" alt="调整后或滚动至末尾"><img id="old" alt="调整前或滚动前"></main>
+<p id="caption"></p>
+<script>
+const el=id=>document.getElementById(id)
+const notes={
+ shortcuts:'高度从 480 pt 收至 420 pt，完成按钮完整显示。窗口下缘留出 28 pt。',
+ smart:'高度从 420 pt 收至 400 pt，筛选条件上方的分隔线占用组间留白。',
+ 'web-image':'短说明自然换行，取消和主操作整组居中。',
+ 'rename-invalid':'错误说明紧随输入框，应用保持禁用。窗口为 1470 × 500 pt。',
+ long:'正文滚动到第 24 项，标题和两行按钮保持原位。',
+ scroll:'表单滚动到最后一行，底部操作仍可点击。'
+}
+function draw(){
+ const name=el('scene').value
+ const scrolling=['long','scroll'].includes(name)
+ el('current').src=name+(scrolling?'-end':'')+'.png'
+ el('old').src=name+(scrolling?'':'-before')+'.png'
+ el('old').style.opacity=1-el('ratio').value/100
+ el('caption').textContent=(scrolling?'滚动前后':'调整前后')+' · '+notes[name]
+}
+document.addEventListener('input',draw)
+draw()
+</script>
+</html>

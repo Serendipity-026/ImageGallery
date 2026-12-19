@@ -1,6 +1,7 @@
 import XCTest
 
 final class FormDialogUITest: BaseUITestCase {
+    override class var additionalLaunchArguments: [String] { ["-uitest-short-window", "1", "-uitest-appearance", "light"] }
     override class var requiresUITestImportFixture: Bool { true }
 
     func test_shortcutsDialogOpensAndClosesWithEscape() {
@@ -24,17 +25,28 @@ final class FormDialogUITest: BaseUITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let apply = app.buttons["batchRenameApply"]
         XCTAssertFalse(apply.isEnabled)
+        assertDialogBounds(apply)
+        let emptyHeight = app.sheets.firstMatch.frame.height
+        XCTAssertLessThan(emptyHeight, 200)
+        captureDesignWindow("rename-empty")
         XCTAssertLessThan(apply.frame.minY - field.frame.maxY, 90)
         // The native sheet focuses its first text field on presentation.
         // Avoid clicking it again: macOS may expose the transient focus view
         // as an interrupting dialog while XCTest is collecting its snapshot.
         app.typeText("/")
         XCTAssertFalse(apply.isEnabled)
+        assertDialogBounds(apply)
+        let error = app.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "模板不能包含", "模板不能包含")).firstMatch
+        XCTAssertTrue(error.exists)
+        XCTAssertLessThan(field.frame.maxY, error.frame.minY)
+        XCTAssertLessThan(error.frame.maxY, apply.frame.minY)
+        XCTAssertGreaterThan(app.sheets.firstMatch.frame.height, emptyHeight)
         captureDesignWindow("rename-invalid")
         app.typeKey(.delete, modifierFlags: [])
         app.typeText("photo_{n}")
         XCTAssertEqual(field.value as? String, "photo_{n}")
         XCTAssertTrue(apply.isEnabled)
+        assertDialogBounds(apply)
         captureDesignWindow("rename")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(field.waitForNonExistence(timeout: 3))
@@ -149,6 +161,7 @@ final class ShortWindowFilterUITest: BaseUITestCase {
 }
 
 final class RenamePreviewUITest: BaseUITestCase {
+    override class var additionalLaunchArguments: [String] { ["-uitest-narrow-window", "1", "-uitest-appearance", "dark"] }
     override class var requiresUITestImportFixture: Bool { true }
     override class var uiTestImportFixtureCount: Int { 3 }
 
@@ -168,6 +181,7 @@ final class RenamePreviewUITest: BaseUITestCase {
         XCTAssertTrue(app.staticTexts["预览"].waitForExistence(timeout: 4))
         XCTAssertGreaterThan(apply.frame.minY - field.frame.maxY, initialGap + 60)
         XCTAssertTrue(apply.isHittable)
+        assertDialogBounds(apply)
         captureDesignWindow("rename-collision")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(field.waitForNonExistence(timeout: 4))
