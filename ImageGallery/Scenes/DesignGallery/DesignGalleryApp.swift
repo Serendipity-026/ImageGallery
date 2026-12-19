@@ -260,7 +260,11 @@ private struct DesignGallery: View {
                 FormActionButton(text("settingsRestoreBackup"), emphasis: .replacement) { feedback = .failure }
                     .accessibilityIdentifier("galleryError")
                 Spacer()
-                FormActionButton(text("settingsCreateBackup"), emphasis: .primary) { feedback = .progress }
+                FormActionButton(
+                    text("settingsCreateBackup"),
+                    emphasis: .primary,
+                    loadingDescription: feedback == .progress ? text("a11yGridLoading") : nil
+                ) { feedback = .progress }
                     .accessibilityIdentifier("galleryProgress")
             }
             Group {

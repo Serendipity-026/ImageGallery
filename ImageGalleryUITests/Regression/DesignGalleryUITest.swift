@@ -51,7 +51,10 @@ final class DesignGalleryUITest: XCTestCase {
         chip.click()
         XCTAssertTrue(chip.isSelected)
         let dialog = window.buttons["galleryDialog"]
+        let original = dialog.frame
+        XCTAssertGreaterThanOrEqual(original.height, 28)
         all["galleryDisabled"].click()
+        XCTAssertEqual(dialog.frame, original)
         XCTAssertFalse(dialog.isEnabled)
         XCTAssertFalse(template.isEnabled)
         capture("disabled")
@@ -68,12 +71,22 @@ final class DesignGalleryUITest: XCTestCase {
         all["galleryContrast"].click()
         all["galleryCompact"].click()
         all["galleryReduceMotion"].click()
-        window.buttons["galleryProgress"].click()
+        let start = window.buttons["galleryProgress"]
+        let risk = window.buttons["galleryError"]
+        let idleFrame = start.frame
+        let riskFrame = risk.frame
+        XCTAssertEqual(riskFrame.midY, idleFrame.midY, accuracy: 1)
+        start.click()
         XCTAssertTrue(all["galleryLoading"].waitForExistence(timeout: 3))
+        XCTAssertFalse(start.isEnabled)
+        XCTAssertEqual(start.frame, idleFrame)
+        XCTAssertEqual(risk.frame, riskFrame)
         capture("progress")
         window.buttons["galleryCancelProgress"].click()
         XCTAssertTrue(all["galleryIdle"].waitForExistence(timeout: 3))
-        window.buttons["galleryError"].click()
+        XCTAssertTrue(start.isEnabled)
+        XCTAssertEqual(start.frame, idleFrame)
+        risk.click()
         XCTAssertTrue(all["galleryFailure"].waitForExistence(timeout: 3))
         capture("contrast")
         all["galleryLanguage"].click()
@@ -86,7 +99,7 @@ final class DesignGalleryUITest: XCTestCase {
         capture("traditional")
         window.buttons["storageErrorDismiss"].click()
         XCTAssertTrue(all["galleryIdle"].waitForExistence(timeout: 3))
-        window.buttons["galleryError"].click()
+        risk.click()
         window.buttons["storageErrorRetry"].click()
         XCTAssertTrue(all["galleryRecovered"].waitForExistence(timeout: 3))
         capture("recovered")

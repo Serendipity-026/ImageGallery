@@ -89,11 +89,14 @@ struct BrowserExtensionInstallSheet: View {
         } actions: {
 
             if case .safari = flow.target {
-                Button(String(localized: "safariInstallRecheck", defaultValue: "重新检查")) {
+                FormActionButton(
+                    String(localized: "safariInstallRecheck", defaultValue: "重新检查"),
+                    emphasis: .primary,
+                    loadingDescription: flow.isBusy || flow.outcome == .checking
+                        ? Copy.settingsBrowserInstallResultChecking : nil
+                ) {
                     Task { await flow.recheckSafari() }
                 }
-                .sheetSecondaryActionStyle()
-                .disabled(flow.isBusy || flow.outcome == .checking)
                 .accessibilityIdentifier("settingsSafariInstallRecheck")
             }
 

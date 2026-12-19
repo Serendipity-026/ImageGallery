@@ -96,6 +96,8 @@ final class FilterPanelUITest: BaseUITestCase {
         let closeButton = panel.buttons["libraryFilterClose"]
         XCTAssertTrue(closeButton.waitForExistence(timeout: 3))
         XCTAssertEqual(closeButton.label, "关闭筛选")
+        XCTAssertEqual(closeButton.frame.size, CGSize(width: 24, height: 24))
+        XCTAssertTrue(closeButton.isHittable)
         attachBaselineScreenshot(of: panel, named: "filter-panel-v2")
         closeButton.click()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
