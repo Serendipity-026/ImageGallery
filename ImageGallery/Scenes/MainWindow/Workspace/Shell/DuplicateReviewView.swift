@@ -31,7 +31,8 @@ struct DuplicateReviewView: View {
                             groupSection(group, index: index)
                         }
                     }
-                    .padding(Spacing.xxl)
+                    .padding(.horizontal, PhotosChromeRhythm.workspaceInset)
+                    .padding(.vertical, Spacing.xxl)
                 }
                 .accessibilityIdentifier("duplicateReviewList")
                 .disabled(model.grid.duplicateCleanupInFlight)

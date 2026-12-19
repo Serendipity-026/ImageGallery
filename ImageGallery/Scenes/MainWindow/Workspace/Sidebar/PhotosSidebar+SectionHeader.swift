@@ -82,6 +82,8 @@ struct PhotosSidebarSectionHeader: View {
         .onHover { isHovered = $0 }
     }
 
+    private let disclosureWidth: CGFloat = 10
+
     private var headerLabel: some View {
         HStack(spacing: Spacing.xsPlus) {
             if let isExpanded {
@@ -89,7 +91,7 @@ struct PhotosSidebarSectionHeader: View {
                     .font(Typography.sectionChevron)
                     .foregroundStyle(InkPalette.secondary)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    .frame(width: 10)
+                    .frame(width: disclosureWidth)
                     .animation(
                         Animations.resolved(Animations.sidebarTransition, reduceMotion: reduceMotion),
                         value: isExpanded
@@ -106,6 +108,8 @@ struct PhotosSidebarSectionHeader: View {
                 .foregroundStyle(InkPalette.secondary)
                 .tracking(0.25)
                 .textCase(nil)
+                // Non-collapsible groups share the title axis without a dummy control.
+                .padding(.leading, isExpanded == nil ? disclosureWidth + Spacing.xsPlus : 0)
 
             Spacer(minLength: Spacing.xsPlus)
         }

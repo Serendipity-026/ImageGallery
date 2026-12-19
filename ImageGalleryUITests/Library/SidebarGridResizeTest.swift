@@ -233,7 +233,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
 
     private func estimatedColumnCount(grid: XCUIElement, cell: XCUIElement) -> Int {
         let spacing: CGFloat = 4
-        let horizontalInsets: CGFloat = 32
+        let horizontalInsets: CGFloat = 2 * 20
         let usableWidth = max(1, grid.frame.width - horizontalInsets)
         return max(1, Int(round((usableWidth + spacing) / (cell.frame.width + spacing))))
     }

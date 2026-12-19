@@ -121,7 +121,7 @@ struct NativePhotoGridInteractionPolicyTests {
             minimumCellWidth: 80,
             labelHeight: 0,
             spacing: 8,
-            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+            sectionInset: NativePhotoGridMetrics.sectionInset
         )
         layout.updateItemCount(2)
         layout.prepare()
@@ -136,7 +136,9 @@ struct NativePhotoGridInteractionPolicyTests {
         #expect(layout.resolvedColumnCount ?? 0 > 2)
         // A short library keeps the same left edge as a full one: scan order
         // starts at the leading inset and never re-centers the first row.
-        #expect(abs(first.minX - 16) < 0.5)
+        #expect(abs(first.minX - 20) < 0.5)
+        #expect(first.minX == CollectionOverviewLayout.contentInset)
+        #expect(layout.sectionInset.right == first.minX)
         #expect(abs(second.minX - (first.minX + layout.itemSize.width + 8)) < 0.5)
     }
 
@@ -152,7 +154,7 @@ struct NativePhotoGridInteractionPolicyTests {
             minimumCellWidth: 80,
             labelHeight: 0,
             spacing: 8,
-            sectionInset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+            sectionInset: NativePhotoGridMetrics.sectionInset
         )
         layout.updateItemCount(15)
         layout.prepare()

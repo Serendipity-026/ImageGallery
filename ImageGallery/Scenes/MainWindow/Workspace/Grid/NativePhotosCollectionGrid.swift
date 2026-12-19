@@ -327,7 +327,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             let cellSize = ThumbnailSizingPolicy.clamp(presentation.thumbnailSize)
             let spacing = max(2, min(18, presentation.spacing))
             let labelHeight: CGFloat = 27 + (presentation.showFilename ? 20 : 0)
-            let sectionInset = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+            let sectionInset = NativePhotoGridMetrics.sectionInset
             let emergencyMinimumCellWidth = NativePhotoGridMetrics.emergencyMinimumCellWidth(
                 preferredCellWidth: cellSize,
                 spacing: spacing,

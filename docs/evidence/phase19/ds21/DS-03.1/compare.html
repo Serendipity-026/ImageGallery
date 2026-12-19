@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-03.1 · 横向锚点</title>
+<style>
+:root{color-scheme:light dark;accent-color:#ae7047;font:14px system-ui}
+body{max-width:1470px;margin:auto;padding:24px}
+h1{font-size:21px;margin:0 0 16px}
+header,footer{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin:16px 0}
+select{font:inherit}
+main{position:relative;isolation:isolate}
+img{display:block;width:100%;border-radius:9px}
+#old,#guides{position:absolute;inset:0;pointer-events:none}
+i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--ink)}
+span{border-left:3px solid var(--ink);padding-left:6px}
+[hidden]{display:none}
+</style>
+<h1>DS-03.1 · 横向锚点</h1>
+<header>
+<label>窗口 <select id="scene"><option value="panel">批量详情</option><option value="grid">图库</option></select></label>
+<label>外观 <select id="mode"><option value="light">浅色</option><option value="dark">深色</option></select></label>
+<label><input type="checkbox" id="lines" checked> 显示参考线</label>
+<label id="mix">改造前 <input id="ratio" type="range" min="0" max="100" value="100" aria-label="改造后占比"> 改造后</label>
+</header>
+<main><img id="current" alt="改造后的正式窗口"><img id="old" alt=""><div id="guides"></div></main>
+<footer></footer>
+<p>坐标以窗口左侧为原点，单位为 pt。拖动滑块叠加同尺寸浅色原图。深色仅采集改造后窗口。参考线标出目标位置。</p>
+<script>
+const el=id=>document.getElementById(id)
+function draw(){
+ const scene=el('scene').value, mode=el('mode').value
+ const panel=scene==='panel'
+ el('current').src=scene+'-'+mode+'.png'
+ el('old').src=scene+'-before.png'
+ el('mix').hidden=el('old').hidden=mode==='dark'
+ el('old').style.opacity=1-el('ratio').value/100
+ el('guides').hidden=!el('lines').checked
+ const axes=[[24,'分组标题','#d05298'],[190,'侧栏边界','#109ea7'],[210,'标题与首列','#db6a24']]
+ if(panel)axes.push([1150,'详情边界','#109ea7'],[1166,'标题与字段','#db6a24'],[1382,'详情按钮中心','#9470ed'],[1454,'属性右端','#d05298'])
+ el('guides').innerHTML=axes.map(([x,_,c])=>'<i style="left:'+x/1470*100+'%;--ink:'+c+'"></i>').join('')
+ document.querySelector('footer').innerHTML=axes.map(([x,t,c])=>'<span style="--ink:'+c+'">'+t+' · '+x+'</span>').join('')
+}
+document.addEventListener('input',draw)
+draw()
+</script>
+</html>

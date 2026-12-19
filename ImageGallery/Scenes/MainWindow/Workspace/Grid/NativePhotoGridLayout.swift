@@ -5,6 +5,11 @@ import AppKit
 /// width changes resize the cells inside that count instead of allowing the
 /// flow layout to drop or add a whole column at any threshold.
 nonisolated enum NativePhotoGridMetrics {
+    static var sectionInset: NSEdgeInsets {
+        let margin = PhotosChromeRhythm.workspaceInset
+        return NSEdgeInsets(top: 14, left: margin, bottom: 14, right: margin)
+    }
+
     /// A preserved column count may be correct while the sidebar animates,
     /// but it must not turn a grid into one enormous cell after a user grows
     /// the window. This leaves a little visual breathing room before a
@@ -213,7 +218,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
     )
     private(set) var minimumInteritemSpacing: CGFloat = 8
     private(set) var minimumLineSpacing: CGFloat = 8
-    private(set) var sectionInset = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+    private(set) var sectionInset = NativePhotoGridMetrics.sectionInset
     var resolvedColumnCount: Int? { effectiveColumnCount }
 
     func attach(state: NativePhotoGridLayoutState) {

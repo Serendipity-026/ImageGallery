@@ -2,7 +2,7 @@ import SwiftUI
 
 @MainActor
 enum CollectionOverviewLayout {
-    static let contentInset: CGFloat = Spacing.xl
+    static let contentInset = PhotosChromeRhythm.workspaceInset
     static let sectionSpacing: CGFloat = Spacing.xl
     /// Albums and Tags share the same empty-state measure so sidebar
     /// navigation does not make the page's visual center jump.
