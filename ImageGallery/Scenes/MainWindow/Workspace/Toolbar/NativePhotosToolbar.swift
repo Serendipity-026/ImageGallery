@@ -42,15 +42,16 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
             .help(Copy.a11yToolbarZoomOut)
             .disabled(viewMode != .grid || ThumbnailDensity.smaller(than: thumbnailSize) == nil)
             ChromeSlider(
-                value: thumbnailSize,
+                value: $thumbnailSize,
                 range: Double(ThumbnailSizingPolicy.minimum)...Double(ThumbnailSizingPolicy.maximum),
                 step: 1,
                 width: ToolbarIconStyle.zoomSliderWidth,
                 accessibilityLabel: Copy.a11yToolbarThumbnailSize,
                 accessibilityValue: "\(Int(thumbnailSize.rounded())) pt",
                 accessibilityIdentifier: "libraryThumbnailZoomSlider",
-                help: Copy.thumbnailDensityHelp
-            ) { thumbnailSize = ThumbnailSizingPolicy.snapped($0) }
+                help: Copy.thumbnailDensityHelp,
+                pointerValue: { ThumbnailSizingPolicy.snapped($0) }
+            )
             .disabled(viewMode != .grid)
             Button(action: zoomIn) {
                 Image(systemName: "plus").photosToolbarSymbol()

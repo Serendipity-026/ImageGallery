@@ -261,6 +261,10 @@ final class VideoPlaybackUITest: MediaPlaybackUITestBase {
         let expectedTime = String(format: "00:%02d /", expectedSeconds)
         expectation(for: NSPredicate(format: "value BEGINSWITH %@", expectedTime), evaluatedWith: position)
         waitForExpectations(timeout: 5)
+        captureDesignWindow("slider-position")
+        app.typeKey(.home, modifierFlags: [])
+        expectation(for: NSPredicate(format: "value == 0"), evaluatedWith: slider)
+        waitForExpectations(timeout: 5)
     }
 
     func test_progressAccessibilityExposesTimeAndRemainsAdjustable() { verifyProgressAccessibility() }
@@ -370,6 +374,12 @@ final class AudioPlaybackUITest: MediaPlaybackUITestBase {
         app.typeKey(.leftArrow, modifierFlags: [])
         expectation(for: NSPredicate(format: "value != %@", clickedValue), evaluatedWith: slider)
         waitForExpectations(timeout: 4)
+        XCTAssertEqual((slider.value as? NSNumber)?.doubleValue ?? -1, clickedValue.doubleValue - 0.05, accuracy: 0.001)
+        app.typeKey(.home, modifierFlags: [])
+        XCTAssertEqual((slider.value as? NSNumber)?.doubleValue, 0)
+        app.typeKey(.end, modifierFlags: [])
+        XCTAssertEqual((slider.value as? NSNumber)?.doubleValue, 1)
+        captureDesignWindow("slider-volume")
         let mute = app.buttons["mediaPlaybackMute"]
         mute.click()
         XCTAssertEqual(mute.label, "取消静音")

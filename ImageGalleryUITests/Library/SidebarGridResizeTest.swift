@@ -35,6 +35,52 @@ final class SidebarGridResizeTest: BaseUITestCase {
         captureDesignWindow("wide-after")
     }
 
+    func test_settingsSlidersDragAndStep() throws {
+        app.typeKey(",", modifierFlags: .command)
+        let window = app.windows["ImageGallery.SettingsWindow"]
+        XCTAssertTrue(window.buttons["查看"].waitForExistence(timeout: 5))
+        window.buttons["查看"].click()
+        let spacing = window.sliders["settingsThumbnailSpacingSlider"]
+        XCTAssertTrue(spacing.waitForExistence(timeout: 4))
+        let radius = window.sliders["settingsThumbnailCornerRadiusSlider"]
+        XCTAssertTrue(spacing.isEnabled)
+        let start = spacing.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.click()
+        XCTAssertEqual((spacing.value as? NSNumber)?.doubleValue, 9)
+        start.click(forDuration: 0.15, thenDragTo: spacing.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)))
+        XCTAssertEqual((spacing.value as? NSNumber)?.doubleValue, 16)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertEqual((spacing.value as? NSNumber)?.doubleValue, 15)
+        radius.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        app.typeKey(.home, modifierFlags: [])
+        XCTAssertEqual((radius.value as? NSNumber)?.doubleValue, 0)
+        XCTAssertEqual(spacing.frame.height, radius.frame.height)
+        XCTAssertEqual(spacing.frame.minX, radius.frame.minX, accuracy: 1)
+        let attachment = XCTAttachment(screenshot: window.screenshot())
+        attachment.name = "design-slider-settings"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func test_thumbnailSliderStepsOutOfPresetAndStopsAtEndpoints() throws {
+        let slider = app.sliders["libraryThumbnailZoomSlider"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        func size() throws -> Double { try XCTUnwrap(slider.value as? NSNumber).doubleValue }
+        XCTAssertEqual(try size(), 175)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        captureDesignWindow("slider-library")
+        XCTAssertEqual(try size(), 176)
+        app.typeKey(.end, modifierFlags: [])
+        app.typeKey(.upArrow, modifierFlags: [])
+        XCTAssertEqual(try size(), 240)
+        XCTAssertFalse(app.buttons["libraryToolbarZoomIn"].isEnabled)
+        app.typeKey(.home, modifierFlags: [])
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertEqual(try size(), 110)
+        XCTAssertFalse(app.buttons["libraryToolbarZoomOut"].isEnabled)
+    }
+
     func test_thumbnailZoomButtonsMoveBetweenPresets() {
         let slider = app.sliders["libraryThumbnailZoomSlider"]
         let zoomOut = app.buttons["libraryToolbarZoomOut"]

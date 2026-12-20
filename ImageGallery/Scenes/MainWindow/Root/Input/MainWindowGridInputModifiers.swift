@@ -52,7 +52,7 @@ private struct VerticalNavigationHandler: ViewModifier {
     }
 
     private func move(_ offset: Int) -> KeyPress.Result {
-        guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
+        guard !MainWindowKeyboardFocusPolicy.controlOwnsArrowKeys else { return .ignored }
         if let moveSidebar {
             moveSidebar(offset)
             return .handled
@@ -95,7 +95,7 @@ enum MainWindowGridKeyDispatch {
         _ direction: GridSelectionMove,
         actions: MainWindowInputActions
     ) -> KeyPress.Result {
-        guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
+        guard !MainWindowKeyboardFocusPolicy.controlOwnsArrowKeys else { return .ignored }
         guard actions.canMoveSelection else { return .ignored }
         actions.moveSelection(direction)
         return .handled

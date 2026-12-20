@@ -4,12 +4,6 @@ import Testing
 
 @MainActor
 struct MediaPlaybackSessionTests {
-    @Test func reduceMotionPreservesThumbSizeDuringTracking() {
-        let normal = RoundPlaybackSlider.thumbDiameter(pressed: false, reduceMotion: false)
-        #expect(RoundPlaybackSlider.thumbDiameter(pressed: true, reduceMotion: true) == normal)
-        #expect(RoundPlaybackSlider.thumbDiameter(pressed: true, reduceMotion: false) > normal)
-    }
-
     @Test func switchingDuringScrubDiscardsTheOldEdit() async throws {
         let session = MediaPlaybackSession()
         let url = try #require(TestPaths.tinyVideo)

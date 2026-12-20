@@ -37,6 +37,8 @@ scope: 测试与发布验证
 
 按 [DS-04.3 输入与编辑](docs/evidence/phase19/ds21/DS-04.3/README.md)复跑 ToolbarSearchFieldCoordinatorTests、SearchTest、SearchSuggestionTest、FormDialogUITest 和音视频备注测试。人工补验时使用简体拼音，在已有文字中间组词，方向键换候选，Escape 取消组合，确认候选后再按回车提交。核对错误提示只在变化时播报。
 
+按 [DS-04.4 连续调节](docs/evidence/phase19/ds21/DS-04.4/README.md)复跑 ContinuousSliderTests 和 SidebarGridResizeTest、ImmersiveViewTest、VideoPlaybackUITest、AudioPlaybackUITest、VideoAudioNavigationUITest 中的滑块用例。核对拖动到端点、脱离预设微调、播放与暂停定位、方向键不切换素材。用 macOS 鼠标点击拖动复测设置值。
+
 状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。按[精修记录](docs/evidence/phase19/ds21/DS-01.3/refinement/README.md)检查鼠标与键盘焦点切换、辅助显示勾号、重命名高度和工具栏计数。
 
 共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选条件行保存入口、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。

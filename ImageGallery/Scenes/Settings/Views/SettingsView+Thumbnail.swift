@@ -225,14 +225,14 @@ struct ThumbnailSettingsView: View {
             showsDivider: showsDivider
         ) {
             ChromeSlider(
-                value: value.wrappedValue,
+                value: value,
                 range: range,
                 step: 1,
                 width: 148,
                 accessibilityLabel: title,
                 accessibilityValue: "\(Int(value.wrappedValue))pt",
                 accessibilityIdentifier: accessibilityIdentifier
-            ) { value.wrappedValue = $0 }
+            )
             Text("\(Int(value.wrappedValue)) pt")
                 .monospacedDigit()
                 .frame(width: 50, alignment: .trailing)

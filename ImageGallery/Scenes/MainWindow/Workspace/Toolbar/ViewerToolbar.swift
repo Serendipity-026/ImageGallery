@@ -70,9 +70,6 @@ struct ViewerToolbar: CustomizableToolbarContent {
     /// Keyboard focus for the whole zoom cluster. Mouse dragging never turns
     /// this on; arrow keys or Tab do, so the ring can wrap −, slider and ＋.
     @State private var zoomKeyboardFocusVisible = false
-    @State private var lastPointerZoomInteraction = Date.distantPast
-    @State private var ringHideTask: Task<Void, Never>?
-
     var body: some CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.back", placement: .navigation) {
             PhotosToolbarCluster {
@@ -102,7 +99,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 .disabled(zoomScale <= Double(ZoomController.minScale))
 
                 ChromeSlider(
-                    value: zoomScale,
+                    value: Binding(get: { zoomScale }, set: onZoomScaleChange),
                     range: Double(ZoomController.minScale)...Double(ZoomController.maxScale),
                     step: 0.05,
                     width: ToolbarIconStyle.zoomSliderWidth,
@@ -110,13 +107,8 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     accessibilityValue: "\(Int((zoomScale * 100).rounded()))%",
                     accessibilityIdentifier: "viewerToolbarZoomSlider",
                     help: Copy.toolbarZoomHelp,
-                    drawsFocusRing: false,
                     keyboardFocus: $zoomKeyboardFocusVisible
-                ) {
-                    lastPointerZoomInteraction = Date()
-                    zoomKeyboardFocusVisible = false
-                    onZoomScaleChange($0)
-                }
+                )
                 .disabled(!isEnabled)
 
                 Button(action: actions.zoomIn) {
@@ -130,15 +122,6 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 .accessibilityIdentifier("viewerToolbarZoomIn")
                 .disabled(zoomScale >= Double(ZoomController.maxScale))
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        // Any pointer press inside the cluster suppresses the
-                        // keyboard ring, including clicks on − and ＋.
-                        lastPointerZoomInteraction = Date()
-                        zoomKeyboardFocusVisible = false
-                    }
-            )
             .overlay {
                 if zoomKeyboardFocusVisible {
                     // The ring belongs to the whole zoom cluster: mouse drags
@@ -152,22 +135,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
             }
             .help(Copy.toolbarZoomHelp)
             .disabled(!isEnabled)
-            .onChange(of: zoomScale) { _, _ in
-                // A pointer drag owns its own feedback and never shows the
-                // cluster ring. Menu/keyboard zoom does, briefly.
-                guard Date().timeIntervalSince(lastPointerZoomInteraction) > 0.25 else { return }
-                zoomKeyboardFocusVisible = true
-                ringHideTask?.cancel()
-                ringHideTask = Task {
-                    try? await Task.sleep(for: .seconds(1.2))
-                    guard !Task.isCancelled else { return }
-                    zoomKeyboardFocusVisible = false
-                }
-            }
-            .onDisappear {
-                ringHideTask?.cancel()
-                ringHideTask = nil
-            }
+            .onDisappear { zoomKeyboardFocusVisible = false }
         }
         }
 

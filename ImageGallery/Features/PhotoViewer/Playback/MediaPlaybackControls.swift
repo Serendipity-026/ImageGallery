@@ -13,18 +13,18 @@ struct MediaPlaybackControls: View {
                     .font(Typography.caption)
                     .accessibilityIdentifier("mediaSeekInterrupted")
             }
-            PlaybackSlider(
+            ContinuousSlider(
                 value: Binding(
                     get: { MediaPlaybackTime.sliderPosition(session.time, duration: session.duration) },
                     set: { session.updatePreview($0) }
                 ),
                 range: session.seekWindow.bounds ?? 0...max(session.duration, 0.001),
+                step: 1,
                 label: "\(String(localized: "mediaPlaybackPosition", defaultValue: "播放进度")), \(timeLabel)",
-                identifier: "mediaPlaybackPosition"
-            ) { editing in
-                session.editPosition(editing)
-            }
-            .frame(height: 20)
+                identifier: "mediaPlaybackPosition",
+                onEditingChanged: { session.editPosition($0) }
+            )
+            .frame(height: LayoutMetrics.compactControlHeight)
             .disabled(session.phase != .ready || session.seekWindow.bounds == nil)
 
             HStack(spacing: Spacing.lg) {
@@ -42,13 +42,15 @@ struct MediaPlaybackControls: View {
                         ? String(localized: "mediaPlaybackUnmute", defaultValue: "取消静音")
                         : String(localized: "mediaPlaybackMute", defaultValue: "静音")))
                     .accessibilityIdentifier("mediaPlaybackMute")
-                    PlaybackSlider(
+                    ContinuousSlider(
                         value: $session.volume,
                         range: 0...1,
+                        step: 0.05,
                         label: String(localized: "mediaPlaybackVolume", defaultValue: "音量"),
-                        identifier: "mediaPlaybackVolume"
+                        identifier: "mediaPlaybackVolume",
+                        valueDescription: "\(Int((session.volume * 100).rounded()))%"
                     )
-                    .frame(width: 80, height: 20)
+                    .frame(width: 80, height: LayoutMetrics.compactControlHeight)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 

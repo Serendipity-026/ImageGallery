@@ -16,6 +16,12 @@ enum MainWindowKeyboardFocusPolicy {
         isTextInputResponder(NSApp.keyWindow?.firstResponder)
     }
 
+    /// The outer grid can receive arrow events before a toolbar slider.
+    static var controlOwnsArrowKeys: Bool {
+        let responder = NSApp.keyWindow?.firstResponder
+        return isTextInputResponder(responder) || responder is ContinuousSliderControl
+    }
+
     static func isTextInputResponder(_ responder: NSResponder?) -> Bool {
         responder is NSTextView || responder is NSTextField
     }

@@ -64,6 +64,21 @@ final class ImmersiveViewTest: BaseUITestCase {
         assertMessagesAnchored(to: button)
     }
 
+    func test_zoomSliderKeyboardBoundaries() throws {
+        let slider = app.sliders["viewerToolbarZoomSlider"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        func scale() throws -> Double { try XCTUnwrap(slider.value as? NSNumber).doubleValue }
+        app.typeKey(.home, modifierFlags: [])
+        XCTAssertEqual(try scale(), 1)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertEqual(try scale(), 1.05, accuracy: 0.001)
+        captureDesignWindow("slider-viewer")
+        app.typeKey(.end, modifierFlags: [])
+        XCTAssertEqual(try scale(), 8)
+        XCTAssertFalse(app.buttons["viewerToolbarZoomIn"].isEnabled)
+    }
+
     func test_firstZoomStepShowsFeedbackAndInspectorKeepsViewerAvailable() throws {
         let zoomIn = app.buttons["viewerToolbarZoomIn"]
         let zoomOut = app.buttons["viewerToolbarZoomOut"]

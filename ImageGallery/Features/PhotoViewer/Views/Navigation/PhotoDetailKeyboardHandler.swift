@@ -178,8 +178,8 @@ struct PhotoDetailKeyboardHandler: View {
 
     private func handleWindowKeyEvent(_ event: NSEvent) -> NSEvent? {
         if eventMonitor.accepts(event.window),
-           let slider = event.window?.firstResponder as? PlaybackSliderKeyboardHandling,
-           slider.handlePlaybackSliderKey(event) {
+           let slider = event.window?.firstResponder as? ContinuousSliderControl,
+           slider.handleSliderKey(event) {
             return nil
         }
         guard canHandleViewerShortcut,

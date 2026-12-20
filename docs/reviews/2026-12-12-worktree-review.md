@@ -35,6 +35,6 @@
 | P1 | [启动流程](../../ImageGallery/App/ImageGalleryStartupCoordinator.swift#L36)在打开正式数据库和提交事务前已[写入偏好](../../ImageGallery/Services/Library/Restore/LibraryRestoreCoordinator.swift#L118) | 若随后启动失败，旧图库回滚时可能沿用备份的较短保留期，导致[启动清理](../../ImageGallery/Presentation/ViewModels/Content/ContentViewModel+Recycle.swift#L60)提前删除项目 |
 | P2 | [网页和图片确认](../../ImageGallery/App/ImageGalleryApp+Body.swift#L68)各自排队，共用[导入会话](../../ImageGallery/Presentation/ViewModels/Import/ImportViewModel+Session.swift#L15)及无请求标识的结束通知 | 交错确认可能取消上一批下载，旧通知也可能提早放行下一批 |
 | P2 | [进度条](../../ImageGallery/Features/PhotoViewer/Playback/MediaPlaybackCanvas.swift#L112)仅判断就绪和时长，定位回调忽略是否成功 | 时长已知但不可定位时，拖动后可能跳回 |
-| P2 | [滑块焦点](../../ImageGallery/Features/PhotoViewer/Playback/PlaybackSlider.swift)（原审查位于 MediaPlaybackCanvas 第 492 行，后已拆分）在处理调整键后才显示自绘焦点环 | 仅用 Tab 进入时可能看不出焦点位置 |
+| P2 | [滑块焦点](../../ImageGallery/UI/Components/ContinuousSlider.swift)（原审查位于 MediaPlaybackCanvas 第 492 行，DS-04.4 迁入共享组件）审查时在处理调整键后才显示自绘焦点环 | 仅用 Tab 进入时可能看不出焦点位置 |
 
 复现方法与预期见[测试指南](../../TESTING.md#本轮回归场景)。键盘导航及历史定向 UI 证据见[播放方案](../design/VIEWER-MEDIA-PLAYBACK-PLAN-2026-12-11.md)。
