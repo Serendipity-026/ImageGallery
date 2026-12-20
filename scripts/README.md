@@ -9,6 +9,7 @@
 |本机启动|本地可选的 script/build_and_run.sh 由 .codex 环境引用，两者均被忽略。独立检出可直接用 Xcode 打开工程，选择 ImageGallery scheme|
 |日常验证|[目录检查](check-project-layout.py)、[静态门禁](run-static-analysis.py)、[验收矩阵](run-acceptance.sh)、[结果摘要](summarize-xcresult.py)、[扫描器测试](tests/)|
 |质量|[根扫描器](../bug-scan.py) 是 CI 固定入口，其他源码扫描放入 [scans](scans/)。[文档状态](document-status-audit.py)、[本地链接](check-docs-links.py)、[本地化](localization-catalog-audit.py) 在此维护|
+|图标|[符号清册](scans/symbol-inventory.sh)使用 Xcode 自带的 SwiftSyntax 和 AppKit，复跑方式见 [DS-05.1](../docs/evidence/phase19/ds21/DS-05.1/README.md)|
 |浏览器|[扩展同步](sync-browser-extensions.sh) 从 Safari Resources 单向覆盖 Chrome 的七个镜像。另有 [Chrome 打包](package-chrome-extension.sh)、[宿主构建](build-native-host.sh) 与 [安装](install-chrome-native-host.py)。日常验证只比对，不安装|
 |性能|phase7、record-phase7、summarize-phase7 系列共用[运行环境](phase7-runtime.sh)，对照[性能基准](../PERFORMANCE_BASELINES.md)|
 |发布|[预检](release-preflight.sh)、[发布门禁](release-gate.rb) 与[发布指南](../docs/notarized-distribution-runbook.md)|

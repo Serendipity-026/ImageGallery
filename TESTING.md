@@ -41,6 +41,8 @@ scope: 测试与发布验证
 
 按 [DS-04.5 素材控件](docs/evidence/phase19/ds21/DS-04.5/README.md)复跑 RatingChoiceTests、PhotoInfoInspectorPresentationTests、FeedbackPresentationTests、PhotoColorLabelUITest、TagTest、SelectionControlsUITest 和 DesignGalleryUITest。核对详情修改、图库回显、列表清除、混合值、色标换行、标签切换与进度取消。
 
+按 [DS-05.1 符号清册](docs/evidence/phase19/ds21/DS-05.1/README.md)用 `bash scripts/scans/symbol-inventory.sh --check` 比较基线，并运行 SymbolInventoryUITest 和 DarkSymbolInventoryUITest。查看 DS05| 快照中 label 和 title 两列。图库缩放还须手工比对加减号名称与实际方向，记录重复名称和出现时机。
+
 状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。按[精修记录](docs/evidence/phase19/ds21/DS-01.3/refinement/README.md)检查鼠标与键盘焦点切换、辅助显示勾号、重命名高度和工具栏计数。
 
 共享底色变动时，运行 ContentCanvasPaletteTests 和 [DS-01.2 四组配对窗口测试](docs/evidence/phase19/ds21/DS-01.2/README.md)。统一素材、缩放与选中项，分别检查画布和面板的明度方向、筛选条件行保存入口、搜索遮罩及作品边缘。测试素材 apollo.jpg 与 [NASA 原图引用](docs/evidence/phase19/01/README.md)对应的归档副本保持一致。
