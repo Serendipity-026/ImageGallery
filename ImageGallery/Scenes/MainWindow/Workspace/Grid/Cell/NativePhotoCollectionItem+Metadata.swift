@@ -57,19 +57,19 @@ extension NativePhotoCollectionItem {
     func updateRatingButtons(_ photo: Photo) {
         let rating = max(0, min(photo.rating, 5))
         for button in ratingButtons {
-            let filled = button.tag <= rating
+            let choice = RatingChoice(current: rating, star: button.tag)
             // 未评仍是实心点（产品语言），但 4pt 在画布上不可见，放大到 7pt。
-            let config = NSImage.SymbolConfiguration(pointSize: filled ? 11 : 7, weight: .regular)
-            button.image = NSImage(systemSymbolName: filled ? "star.fill" : "circle.fill", accessibilityDescription: nil)?
+            let config = NSImage.SymbolConfiguration(pointSize: choice.filled ? 11 : 7, weight: .regular)
+            button.image = NSImage(systemSymbolName: choice.symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(config)
-            button.contentTintColor = filled ? .labelColor : .secondaryLabelColor
+            button.contentTintColor = choice.filled ? InkPalette.primaryNSColor : InkPalette.secondaryNSColor
             button.setAccessibilityIdentifier("photoRating-\(photo.id.uuidString)-\(button.tag)")
-            let accessibilityLabel = button.tag == rating
+            let accessibilityLabel = choice.clears
                 ? String(format: String(localized: "photoRatingClearLabel", defaultValue: "清除 %@ 的评级"), photo.filename)
                 : String(format: String(localized: "photoRatingSetLabel", defaultValue: "%@ 设为 %ld 星"), photo.filename, button.tag)
             button.setAccessibilityLabel(accessibilityLabel)
-            button.setAccessibilityValue(filled ? String(localized: "photoRatingSelected", defaultValue: "已评到此星级") : String(localized: "photoRatingUnselected", defaultValue: "未评到此星级"))
-            button.toolTip = button.tag == rating
+            button.setAccessibilityValue(choice.filled ? String(localized: "photoRatingSelected", defaultValue: "已评到此星级") : String(localized: "photoRatingUnselected", defaultValue: "未评到此星级"))
+            button.toolTip = choice.clears
                 ? String(localized: "photoRatingClearHint", defaultValue: "清除评级")
                 : String(format: String(localized: "photoRatingSetHint", defaultValue: "设为 %ld 星"), button.tag)
             button.setAccessibilityHelp(button.toolTip)
@@ -82,7 +82,7 @@ extension NativePhotoCollectionItem {
         let title = rating == 0
             ? String(localized: "photoRatingNoneShort", defaultValue: "未评")
             : "\(rating)★"
-        let color: NSColor = rating == 0 ? .secondaryLabelColor : .labelColor
+        let color: NSColor = rating == 0 ? InkPalette.secondaryNSColor : InkPalette.primaryNSColor
         ratingCompactButton.attributedTitle = NSAttributedString(
             string: title,
             attributes: [
@@ -120,6 +120,7 @@ extension NativePhotoCollectionItem {
                 action: #selector(selectCompactRating(_:)),
                 keyEquivalent: ""
             )
+            if value == photo.rating { item.title = Copy.ratingStars(value) + " · " + String(localized: "photoRatingClearHint", defaultValue: "清除评级") }
             item.tag = value
             item.target = self
             item.state = photo.rating == value ? .on : .off
@@ -129,12 +130,14 @@ extension NativePhotoCollectionItem {
     }
 
     @objc private func selectCompactRating(_ sender: NSMenuItem) {
-        configuration?.contextMenuActions.setSelectionRating(sender.tag)
+        guard let photo else { return }
+        let choice = RatingChoice(current: photo.rating, star: sender.tag)
+        configuration?.contextMenuActions.setSelectionRating(choice.next)
     }
 
     @objc func selectRating(_ sender: NSButton) {
         guard let photo, let actions = configuration?.contextMenuActions else { return }
-        let rating = photo.rating == sender.tag ? 0 : sender.tag
+        let rating = RatingChoice(current: photo.rating, star: sender.tag).next
         actions.prepareSelection(photo)
         actions.setSelectionRating(rating)
     }

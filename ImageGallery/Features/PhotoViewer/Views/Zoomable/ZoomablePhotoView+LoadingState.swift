@@ -16,15 +16,14 @@ extension ZoomablePhotoView {
             min(240, max(0, containerSize.height - verticalMargin)),
             previewWidth * 2 / 3
         )
-        let normalizedProgress = min(max(viewModel.loadProgress, 0), 1)
+        let normalizedProgress = MaterialProgressTrack.normalized(viewModel.loadProgress) ?? 0
         VStack(spacing: Spacing.md) {
             RoundedRectangle(cornerRadius: Radius.md)
                 .fill(Surface.textSecondary.opacity(0.08))
                 .frame(width: previewWidth, height: previewHeight)
                 .overlay {
                     if normalizedProgress > 0 {
-                        ProgressView(value: normalizedProgress)
-                            .progressViewStyle(.linear)
+                        MaterialProgressTrack(fraction: normalizedProgress)
                             .frame(width: min(180, previewWidth * 0.6))
                             .accessibilityLabel(Copy.viewerPreviewLoading)
                     } else {

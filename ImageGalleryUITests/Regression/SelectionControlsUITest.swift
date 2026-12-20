@@ -68,7 +68,11 @@ final class SelectionControlsUITest: BaseUITestCase {
         app.descendants(matching: .any)["sidebar-allPhotos"].click()
         app.buttons["libraryToolbarFilter"].click()
         let panel = app.descendants(matching: .any)["libraryFilterInspector"]
-        panel.buttons["#Blue"].click()
+        let blue = panel.buttons["#Blue"]
+        let originalSize = blue.frame.size
+        blue.click()
+        XCTAssertTrue(blue.isSelected)
+        XCTAssertEqual(blue.frame.size, originalSize)
         panel.buttons["#Red"].click()
         let any = panel.radioButtons["任一标签"]
         let all = panel.radioButtons["全部标签"]

@@ -16,6 +16,16 @@ struct PhotoInfoInspectorPresentationTests {
         #expect(BalancedChoiceLayout.columns(count: 5, itemWidth: 80, available: .infinity, spacing: 4) == 5)
     }
 
+    @Test func swatchesFitDefaultInspectorAndBalanceAtMinimumWidth() {
+        for (width, expected) in [(PhotoInfoInspectorMetrics.idealWidth, 8), (PhotoInfoInspectorMetrics.minimumWidth, 4)] {
+            let available = width - 2 * PhotosChromeRhythm.horizontalInset - PhotosChromeRhythm.inspectorLabelWidth - Spacing.sm
+            #expect(BalancedChoiceLayout.columns(
+                count: PhotoColorLabelPresentation.labels.count,
+                itemWidth: LayoutMetrics.compactControlHeight, available: available, spacing: Spacing.xxs
+            ) == expected)
+        }
+    }
+
     @Test func projectPathsDisambiguateNestedNamesAndHandleBrokenHierarchy() {
         let firstRoot = Folder(name: "工作")
         let secondRoot = Folder(name: "个人")

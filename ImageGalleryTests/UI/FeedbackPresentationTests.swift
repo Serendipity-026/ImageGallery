@@ -19,6 +19,14 @@ struct FeedbackPresentationTests {
         #expect(banner(nil, filename: nil, cancelling: true).displayTitle == "Cancelling")
     }
 
+    @Test func progressClampsEndpointsAndRejectsInvalidEstimates() {
+        #expect(MaterialProgressTrack.normalized(-0.01) == 0)
+        #expect(MaterialProgressTrack.normalized(1.02) == 1)
+        #expect(MaterialProgressTrack.normalized(0.62) == 0.62)
+        #expect(MaterialProgressTrack.normalized(.nan) == nil)
+        #expect(banner(.infinity, filename: "lake.dng").accessibilityValue == "lake.dng")
+    }
+
     @Test func overlayRenderingPrioritizesContrastAndNeverBlursWhenReduced() {
         #expect(OverlayRendering.resolve(reduceTransparency: false, increaseContrast: false) == .material)
         #expect(OverlayRendering.resolve(reduceTransparency: true, increaseContrast: false) == .opaque)

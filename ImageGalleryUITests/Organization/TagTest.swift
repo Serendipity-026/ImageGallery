@@ -43,18 +43,28 @@ final class TagTest: BaseUITestCase {
         let inspector = app.descendants(matching: .any)["photoInfoInspector"]
         XCTAssertTrue(inspector.waitForExistence(timeout: 5))
         assertTagExpansion(in: inspector)
+        let tag = inspector.buttons["#TestTag01"]
+        let originalSize = tag.frame.size
+        tag.click()
+        XCTAssertTrue(tag.isSelected)
+        XCTAssertEqual(tag.frame.size, originalSize)
+        captureDesignWindow("asset-tags")
+        tag.click()
+        XCTAssertFalse(tag.isSelected)
     }
 
     private func assertTagExpansion(in panel: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        let more = panel.buttons["显示全部"]
+        let more = panel.buttons["inspectorTagExpansion"]
         let lastTag = panel.buttons["#TestTag09"]
         XCTAssertTrue(more.waitForExistence(timeout: 5), file: file, line: line)
         XCTAssertGreaterThanOrEqual(more.frame.height, 24, file: file, line: line)
         XCTAssertFalse(lastTag.exists, file: file, line: line)
+        XCTAssertEqual(more.label, "显示全部", file: file, line: line)
         more.click()
         XCTAssertTrue(lastTag.waitForExistence(timeout: 3), file: file, line: line)
-        let less = panel.buttons["收起"]
+        let less = panel.buttons["inspectorTagExpansion"]
         XCTAssertTrue(less.waitForExistence(timeout: 3), file: file, line: line)
+        XCTAssertEqual(less.label, "收起", file: file, line: line)
         less.click()
         XCTAssertTrue(lastTag.waitForNonExistence(timeout: 3), file: file, line: line)
     }

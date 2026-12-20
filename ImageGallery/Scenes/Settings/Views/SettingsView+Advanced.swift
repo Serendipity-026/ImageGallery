@@ -20,7 +20,7 @@ struct LibraryBackupSettingsSection: View {
             description: Copy.settingsBackupSubtitle
         ) {
             if let progress = maintenance.backupProgress {
-                ProgressView(value: progress)
+                MaterialProgressTrack(fraction: progress)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(Copy.settingsBackupTitle)
                     .accessibilityValue(progressText(progress))
@@ -66,7 +66,7 @@ struct LibraryRestoreSettingsRow: View {
             if let progress = maintenance.restoreProgress {
                 VStack(alignment: .trailing, spacing: Spacing.xsPlus) {
                     HStack {
-                        ProgressView(value: progress)
+                        MaterialProgressTrack(fraction: progress)
                             .frame(maxWidth: .infinity)
                             .accessibilityLabel(Copy.settingsRestoreVerifying)
                             .accessibilityValue(progressText(progress))
@@ -114,7 +114,7 @@ struct LibraryRestoreSettingsRow: View {
 }
 
 private func progressText(_ progress: Double) -> String {
-    min(max(progress, 0), 1).formatted(.percent.precision(.fractionLength(0)))
+    MaterialProgressTrack.normalized(progress)?.formatted(.percent.precision(.fractionLength(0))) ?? ""
 }
 
 struct LibraryDiagnosticsSettingsSection: View {

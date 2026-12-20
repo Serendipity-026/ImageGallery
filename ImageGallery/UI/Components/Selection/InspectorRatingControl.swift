@@ -10,20 +10,20 @@ struct InspectorRatingControl: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(1...5, id: \.self) { star in
-                let filled = star <= (rating ?? 0)
-                let clears = rating == star
+                let choice = RatingChoice(current: rating, star: star)
                 Button {
-                    onSet(clears ? 0 : star)
+                    onSet(choice.next)
                 } label: {
-                    Image(systemName: filled ? "star.fill" : "circle.fill")
-                        .font(filled ? Typography.tableRatingFilledIcon : Typography.tableRatingEmptyIcon)
-                        .foregroundStyle(filled ? Surface.textPrimary : Surface.textSecondary)
-                        .frame(width: 22, height: 26)
+                    Image(systemName: choice.symbol)
+                        .font(choice.filled ? Typography.tableRatingFilledIcon : Typography.tableRatingEmptyIcon)
+                        .foregroundStyle(choice.filled ? Surface.textPrimary : Surface.textSecondary)
+                        .frame(width: LayoutMetrics.compactControlHeight, height: 26)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.xs)))
-                .help(clears ? String(localized: "photoRatingClearHint", defaultValue: "清除评级") : Copy.ratingStars(star))
-                .accessibilityLabel(clears ? String(localized: "photoRatingClearHint", defaultValue: "清除评级") : Copy.ratingStars(star))
+                .accessibilityAddTraits(choice.clears ? .isSelected : [])
+                .help(choice.clears ? String(localized: "photoRatingClearHint", defaultValue: "清除评级") : Copy.ratingStars(star))
+                .accessibilityLabel(choice.clears ? String(localized: "photoRatingClearHint", defaultValue: "清除评级") : Copy.ratingStars(star))
                 .accessibilityIdentifier("\(identifier)-\(star)")
             }
             if rating == nil {

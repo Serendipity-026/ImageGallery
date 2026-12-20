@@ -89,10 +89,10 @@ extension FilterPanelView {
                     ChoiceFlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xsPlus) {
                         ForEach(visibleTags) { tag in
                             ChoiceChip(
-                                title: "#\(tag.name)",
+                                title: tag.name,
                                 isSelected: filterState.tags.contains(tag.id),
                                 identifier: "filterTag-\(tag.id.uuidString)",
-                                wrapsText: true
+                                wrapsText: true, isTag: true
                             ) {
                                 if filterState.tags.contains(tag.id) { filterState.tags.remove(tag.id) }
                                 else { filterState.tags.insert(tag.id) }
@@ -114,7 +114,7 @@ extension FilterPanelView {
 
     var colorSection: some View {
         InspectorChoiceRow(label: String(localized: "searchColor", defaultValue: "色标")) {
-            ChoiceFlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xsPlus) {
+            BalancedChoiceLayout(spacing: Spacing.xxs) {
                 ForEach(PhotoColorLabelPresentation.labels) { label in
                     let value = label.value ?? "none"
                     ColorLabelSwatchButton(

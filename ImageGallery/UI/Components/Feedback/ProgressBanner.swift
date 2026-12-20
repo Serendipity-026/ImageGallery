@@ -29,7 +29,7 @@ struct ProgressBannerContent: Equatable {
     let cancelAccessibilityIdentifier: String
 
     var accessibilityValue: String {
-        let percentage = fraction.map { $0.formatted(.percent.precision(.fractionLength(0))) }
+        let percentage = MaterialProgressTrack.normalized(fraction).map { $0.formatted(.percent.precision(.fractionLength(0))) }
         return [percentage, currentFilename].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
@@ -90,10 +90,17 @@ struct ProgressBanner: View {
     }
 
     private var progressIndicator: some View {
-        ProgressView(value: content.fraction)
-            .controlSize(.small)
-            .frame(width: 92)
-            .accessibilityHidden(true)
+        VStack(spacing: Spacing.xxs) {
+            MaterialProgressTrack(fraction: content.fraction)
+            if let value = MaterialProgressTrack.normalized(content.fraction) {
+                Text(value, format: .percent.precision(.fractionLength(0)))
+                    .font(Typography.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Surface.textSecondary)
+            }
+        }
+        .frame(width: 92)
+        .accessibilityHidden(true)
     }
 
     private var progressContent: some View {

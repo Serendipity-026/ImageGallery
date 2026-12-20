@@ -36,8 +36,7 @@ enum PhotoColorLabelPresentation {
         labels.first(where: { $0.value == value })?.name ?? labels[0].name
     }
 
-    /// 网格单元里的色块更接近缩略图，使用 14 pt 与 `secondaryLabelColor` 描边；
-    /// 菜单和检查器统一用 12 pt 与 `separatorColor`。
+    /// 网格、列表和可点击的色标使用 14 pt，菜单附件使用 12 pt。
     /// `showsEmptyFill: false` 时「无色标」只画空心方框（网格与列表共用），
     /// 填白会在浅色画布上变成一块抢眼的白色小方块。
     static func swatch(

@@ -71,7 +71,7 @@ extension PhotoInfoInspectorView {
     func colorSwatchRow(for photo: Photo) -> some View {
         let current = photo.colorLabel ?? "none"
         InspectorChoiceRow(label: String(localized: "colorLabel", defaultValue: "色标")) {
-            ChoiceFlowLayout(spacing: Spacing.xs, lineSpacing: Spacing.xsPlus) {
+            BalancedChoiceLayout(spacing: Spacing.xxs) {
                 ForEach(PhotoColorLabelPresentation.labels) { label in
                     let value = label.value ?? "none"
                     let isSelected = current == value
@@ -104,10 +104,10 @@ extension PhotoInfoInspectorView {
                         ForEach(visibleInspectorTags(selectedIDs: selectedIDs)) { tag in
                             let contains = selectedIDs.contains(tag.id)
                             ChoiceChip(
-                                title: "#\(tag.name)",
+                                title: tag.name,
                                 isSelected: contains,
                                 identifier: "photoInfoTag-\(tag.id.uuidString)",
-                                wrapsText: true
+                                wrapsText: true, isTag: true
                             ) {
                                 onSetTagMembership(photo, tag, !contains)
                             }
@@ -181,12 +181,6 @@ extension PhotoInfoInspectorView {
         if !albumNames.isEmpty { return albumNames.joined(separator: ", ") }
         if let fallback = photo?.folder?.name { return fallback }
         return Copy.batchInfoNoneValue
-    }
-
-    /// 评分星 — 0-5
-    func ratingText(_ rating: Int) -> String {
-        guard rating > 0 else { return "—" }
-        return String(repeating: "★", count: rating)
     }
 
     func copyToPasteboard(_ value: String) {

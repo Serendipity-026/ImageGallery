@@ -20,17 +20,22 @@ struct ColorLabelSwatchButton: View {
             Image(nsImage: PhotoColorLabelPresentation.swatch(
                 for: label.value,
                 dimension: 14,
-                border: label.value == nil ? .secondaryLabelColor : .separatorColor,
+                border: label.value == nil ? InkPalette.secondaryNSColor : .separatorColor,
+                borderWidth: label.value == nil ? 1.5 : 1,
                 showsEmptyFill: false
             ))
             .overlay {
-                if label.value == nil {
-                    Rectangle()
-                        .strokeBorder(Surface.textSecondary, lineWidth: 1)
-                        .frame(width: 14, height: 14)
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(Typography.colorSwatchCheckmarkIcon)
+                        .foregroundStyle(Surface.textPrimary)
+                        .frame(width: 12, height: 12)
+                        .background(Surface.contentCanvas, in: Circle())
+                        .offset(x: 5, y: 5)
+                        .accessibilityHidden(true)
                 }
             }
-            .frame(width: 20, height: PhotosChromeRhythm.panelActionHeight)
+            .frame(width: LayoutMetrics.compactControlHeight, height: PhotosChromeRhythm.panelActionHeight)
             .choiceSurface(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous), selected: isSelected)
             .contentShape(Rectangle())
         }

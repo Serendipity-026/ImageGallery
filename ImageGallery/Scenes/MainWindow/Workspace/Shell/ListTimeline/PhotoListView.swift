@@ -104,13 +104,13 @@ struct PhotoListView: View {
                 let isSelected = selection.contains(photo.id)
                 HStack(spacing: 0) {
                     ForEach(1...5, id: \.self) { star in
-                        let filled = star <= photo.rating
-                        let clearsRating = star == photo.rating
+                        let choice = RatingChoice(current: photo.rating, star: star)
+                        let filled = choice.filled
                         Button {
                             contextMenuActions.prepareSelection(photo)
-                            contextMenuActions.setSelectionRating(clearsRating ? 0 : star)
+                            contextMenuActions.setSelectionRating(choice.next)
                         } label: {
-                            Image(systemName: filled ? "star.fill" : "circle.fill")
+                            Image(systemName: choice.symbol)
                                 .font(filled ? Typography.tableRatingFilledIcon : Typography.tableRatingEmptyIcon)
                                 .foregroundStyle(filled
                                     ? (isSelected ? (controlActiveState == .key ? Color.white : Surface.textPrimary) : Surface.textPrimary)
@@ -121,10 +121,11 @@ struct PhotoListView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.xs)))
-                        .help(clearsRating
+                        .accessibilityAddTraits(choice.clears ? .isSelected : [])
+                        .help(choice.clears
                             ? String(localized: "photoRatingClearHint", defaultValue: "清除评级")
                             : String(format: String(localized: "photoRatingSetHint", defaultValue: "设为 %ld 星"), star))
-                        .accessibilityLabel(clearsRating
+                        .accessibilityLabel(choice.clears
                             ? String(format: String(localized: "photoRatingClearLabel", defaultValue: "清除 %@ 的评级"), photo.filename)
                             : String(format: String(localized: "photoRatingSetLabel", defaultValue: "%@ 设为 %ld 星"), photo.filename, star))
                         .accessibilityIdentifier("listPhotoRating-\(photo.id.uuidString)-\(star)")

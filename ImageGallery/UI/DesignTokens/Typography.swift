@@ -92,6 +92,7 @@ enum Typography {
     /// 表格评分列的未选圆点（装饰性几何，不随 Dynamic Type）。
     /// 7pt：4pt 的实心点在画布上只剩一个像素噪点，看不清也无法判读。
     static let tableRatingEmptyIcon = Font.system(size: 7)
+    static let colorSwatchCheckmarkIcon = Font.system(size: 8, weight: .bold)
 
     // MARK: - Settings form
 

@@ -235,17 +235,17 @@ private struct DesignGallery: View {
             InspectorRatingControl(rating: rating, identifier: "galleryRating") { rating = $0 }
         }
         InspectorSection(title: text("searchColor")) {
-            HStack(spacing: Spacing.xs) {
+            BalancedChoiceLayout(spacing: Spacing.xxs) {
                 ForEach(PhotoColorLabelPresentation.labels) { label in
                     ColorLabelSwatchButton(label: label, isSelected: color == label.value,
-                                           identifier: "galleryColor-" + label.id) { color = label.value }
+                                           identifier: "galleryColor-" + label.id) { color = color == label.value ? nil : label.value }
                 }
             }
         }
         InspectorSection(title: text("tagLabel")) {
             HStack(spacing: Spacing.sm) {
                 ForEach(["RAW", "35 mm", "ISO 100"], id: \.self) { tag in
-                    ChoiceChip(title: tag, isSelected: tags.contains(tag), identifier: "galleryTag-" + tag) {
+                    ChoiceChip(title: tag, isSelected: tags.contains(tag), identifier: "galleryTag-" + tag, isTag: true) {
                         if !tags.insert(tag).inserted { tags.remove(tag) }
                     }
                 }

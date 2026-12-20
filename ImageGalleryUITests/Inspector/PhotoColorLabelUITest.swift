@@ -13,6 +13,50 @@ final class PhotoColorLabelUITest: BaseUITestCase {
         )).firstMatch
     }
 
+    func testViewerRatingAndColorRoundTripToGrid() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        let id = String(cell.identifier.dropFirst("photoCell-".count))
+        cell.doubleClick()
+        let info = app.buttons["viewerToolbarInspector"]
+        XCTAssertTrue(info.waitForExistence(timeout: 5))
+        info.click()
+        let star = app.buttons["photoInfoRating-3"]
+        let blue = app.buttons["photoInfoColor-blue"]
+        let none = app.buttons["photoInfoColor-none"]
+        XCTAssertTrue(star.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(star.frame.width, 24)
+        XCTAssertGreaterThanOrEqual(blue.frame.width, 24)
+        let bounds = blue.frame
+        star.click()
+        XCTAssertTrue(star.isSelected)
+        star.click()
+        XCTAssertFalse(star.isSelected)
+        star.click()
+        blue.click()
+        XCTAssertTrue(blue.isSelected)
+        XCTAssertEqual(blue.frame, bounds)
+        blue.click()
+        XCTAssertTrue(none.isSelected)
+        blue.click()
+        captureDesignWindow("asset-inspector")
+        app.buttons["viewerToolbarBack"].click()
+        let gridStar = app.buttons["photoRating-\(id)-3"]
+        XCTAssertTrue(gridStar.waitForExistence(timeout: 5))
+        XCTAssertEqual(gridStar.value as? String, "已评到此星级")
+        XCTAssertEqual(app.buttons["photoColorLabel-\(id)"].value as? String, "蓝色")
+        captureDesignWindow("asset-grid")
+        app.descendants(matching: .any)["libraryToolbarViewMode"].click()
+        app.menuItems["列表"].click()
+        let listStar = app.buttons["listPhotoRating-\(id)-3"]
+        XCTAssertTrue(listStar.waitForExistence(timeout: 5))
+        XCTAssertTrue(listStar.isSelected)
+        XCTAssertEqual(app.buttons["listPhotoColorLabel-\(id)"].value as? String, "蓝色")
+        captureDesignWindow("asset-list")
+        listStar.click()
+        XCTAssertFalse(listStar.isSelected)
+    }
+
     func testColorLabelCanBeSetAndCleared() {
         let button = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'photoColorLabel-'")).firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 10))

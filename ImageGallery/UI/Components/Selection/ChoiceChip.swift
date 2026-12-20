@@ -15,26 +15,36 @@ struct ChoiceChip: View {
     let identifier: String
     var fillsColumn: Bool = false
     var wrapsText: Bool = false
+    var isTag = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(Typography.panelFieldValue)
-                .foregroundStyle(Surface.textPrimary)
-                .lineLimit(wrapsText ? nil : 1)
-                .fixedSize(horizontal: false, vertical: wrapsText)
-                .multilineTextAlignment(.leading)
-                .truncationMode(.tail)
-                .padding(.horizontal, Spacing.sm)
-                .padding(.vertical, Spacing.xs)
-                .frame(maxWidth: fillsColumn ? .infinity : nil, minHeight: PhotosChromeRhythm.panelActionHeight)
-                .choiceSurface(Capsule(), selected: isSelected, idleFill: Surface.hover)
-                .contentShape(Capsule())
+            HStack(spacing: Spacing.xxs) {
+                if isTag {
+                    Image(systemName: isSelected ? "checkmark" : "number")
+                        .font(Typography.caption.weight(.semibold))
+                        .foregroundStyle(isSelected ? Surface.activeControl : Surface.textSecondary)
+                        .frame(width: 12)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(Typography.panelFieldValue)
+                    .foregroundStyle(Surface.textPrimary)
+                    .lineLimit(wrapsText ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: wrapsText)
+                    .multilineTextAlignment(.leading)
+                    .truncationMode(.tail)
+            }
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.xs)
+            .frame(maxWidth: fillsColumn ? .infinity : nil, minHeight: PhotosChromeRhythm.panelActionHeight)
+            .choiceSurface(Capsule(), selected: isSelected, idleFill: Surface.hover)
+            .contentShape(Capsule())
         }
         .buttonStyle(InspectorButtonStyle(shape: Capsule()))
-        .help(title)
-        .accessibilityLabel(title)
+        .help(isTag ? "#" + title : title)
+        .accessibilityLabel(isTag ? "#" + title : title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier(identifier)
     }
@@ -57,6 +67,7 @@ struct InspectorTagExpansionButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.xs)))
+        .accessibilityIdentifier("inspectorTagExpansion")
     }
 }
 
