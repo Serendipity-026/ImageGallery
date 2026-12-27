@@ -48,7 +48,7 @@ extension ContentViewModel {
         }
         undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
         enqueueToast(
-            Copy.movedToRecycleBin(1, retentionDays: settings.trashRetentionDays),
+            Copy.movedToRecycleBin(retentionDays: settings.trashRetentionDays),
             type: .info,
             duration: .normal,
             // Toast 与 ⌘Z 走同一个 undo stack，避免恢复后仍显示可撤销。

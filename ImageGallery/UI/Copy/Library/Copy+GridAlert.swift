@@ -16,12 +16,21 @@ extension Copy {
     static func statusFilteredSuffix(_ activeCount: Int) -> String {
         String.localizedStringWithFormat(String(localized: "statusFilteredSuffix", defaultValue: " · 已筛选 (%lld)"), activeCount)
     }
-    static func alertDeleteNPhotos(_ n: Int) -> String {
-        if n == 1 {
-            return String(localized: "alertDeleteSingleItem", defaultValue: "将 1 项移到回收站？")
+    static func confirmPermanentDeletion(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "confirmPermanentSingle", defaultValue: "永久删除选中的 1 项素材？")
         }
         return String.localizedStringWithFormat(
-            String(localized: "alertDeleteNPhotos", defaultValue: "将 %lld 项移到回收站？"), n
+            String(localized: "confirmPermanentMany", defaultValue: "永久删除选中的 %lld 项素材？"), count
+        )
+    }
+
+    static func alertDeleteNPhotos(_ n: Int) -> String {
+        if n == 1 {
+            return String(localized: "alertDeleteSingleItem", defaultValue: "将 1 项移到「最近删除」？")
+        }
+        return String.localizedStringWithFormat(
+            String(localized: "alertDeleteNPhotos", defaultValue: "将 %lld 项移到「最近删除」？"), n
         )
     }
     // duplicates alert: "发现 X 张已存在 / Y 张新文件" (%lld + %lld)

@@ -12,7 +12,7 @@ let properties = Set(["icon", "iconName", "outcomeIcon", "symbol", "symbolName",
 let styles = Set(["font", "fontWeight", "frame", "imageScale", "scaleEffect", "symbolRenderingMode",
                   "photosToolbarSymbol", "photosToolbarClusterControl", "photosToolbarTextControl",
                   "rotationEffect", "offset", "labelStyle", "controlSize", "toolbarCountBadge",
-                  "photosToolbarButtonControl", "photosToolbarMenuControl"])
+                  "photosToolbarButtonControl", "photosToolbarMenuControl", "activeToolMark"])
 let accessibility = Set(["accessibilityLabel", "accessibilityValue", "accessibilityIdentifier",
                          "accessibilityHidden", "help", "accessibilityHint", "accessibilityAddTraits"])
 
@@ -35,7 +35,9 @@ let tokens = Dictionary(uniqueKeysWithValues: tokenSource.matches(of: /static le
 // Only inspect literals and IconNames references inside symbol expressions.
 func names(_ expression: String) -> [String] {
     let literals = expression.matches(of: /"([a-z0-9.]+)"/).map { String($0.1) }
-    let refs = expression.matches(of: /IconNames\.(\w+)/).map { match -> String in
+    let refs = expression.matches(of: /IconNames\.(\w+)/).compactMap { match -> String? in
+        // Resolver branches are recorded once at their definition below.
+        if expression[match.range.upperBound...].first == "(" { return nil }
         guard let value = tokens[String(match.1)] else { fatalError("Unknown token: " + String(match.1)) }
         return value
     }
@@ -82,6 +84,9 @@ final class Inventory: SyntaxVisitor {
 
     override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
         if node.name.text == "mediaIcon" { record(node, kind: "mediaIcon", expression: compact(node)) }
+        if path.hasSuffix("/IconNames.swift"), let body = node.body {
+            record(node, kind: node.name.text, expression: compact(body))
+        }
         return .visitChildren
     }
 

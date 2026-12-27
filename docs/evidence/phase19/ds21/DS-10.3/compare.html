@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实窗对照 · ImageGallery</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#292724,#f0efec);--muted:light-dark(#67635c,#c5bdb6);--accent:light-dark(#894524,#efb08b);--line:light-dark(#d7d3cc,#524f4b);font:15px/1.6 system-ui;background:light-dark(#f7f6f3,#222221);color:var(--ink);accent-color:var(--accent)}
+body{margin:auto;max-width:1580px;padding:clamp(16px,3vw,48px)}
+header,nav,figcaption,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:18px}
+h1{font-size:22px;margin:0}small,output{color:var(--accent);font:600 13px ui-monospace,monospace}
+button,select{font:inherit;color:inherit;background:light-dark(white,#343330);border:1px solid var(--line);padding:5px 12px;border-radius:7px;cursor:pointer}
+button:enabled:hover,button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+figure{margin:0;min-width:0}
+figcaption{justify-content:space-between;margin:12px 0;font-weight:600}
+a{color:var(--accent);font-size:14px;font-weight:500}
+img,video{display:block;width:100%;border-radius:7px;box-shadow:0 0 0 1px var(--line)}
+p{margin:18px 0;color:var(--muted)}
+footer{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+footer a{margin-left:auto}
+body.solo main{grid-template-columns:1fr;max-width:1180px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:1fr}nav{gap:6px}}
+</style>
+<header><div><small>IMAGEGALLERY　/　DS-10.3</small><h1>实窗对照</h1></div>
+<nav aria-label="对照项目"><output id="position"></output><button id="prev">上一项</button><select id="items" aria-label="选择样本"></select><button id="next">下一项</button></nav></header>
+<p id="note" aria-live="polite"></p>
+<nav id="modes" aria-label="查看方式"><button>实窗并排</button><button>样本与实窗</button><button>单看左图</button><button>单看右图</button></nav>
+<main></main>
+<footer><a id="sample">打开展示样本</a><a href="README.md">证据目录与范围</a></footer>
+<script>
+const rows = [
+  ["rating", "操作", "评分与色标", "gallery-dark.png", "未评分", "asset-inspector-before.png", "三星与蓝色", "asset-inspector.png", "查看右侧详情。第三颗星和蓝色均可再次点击清除，重新选中后返回网格与列表仍保留。"],
+  ["segment", "操作", "外观分段", "../DS-10.2/keyboard.png", "鼠标选浅色", "selection-pointer.png", "方向键选深色", "selection-keyboard.png", "比较通用设置的焦点环与选项位置。分段外框保持原位，外观随选择改变。"],
+  ["switch", "操作", "文件名开关", "../DS-10.2/initial.png", "切换前", "selection-switch-before.png", "切换后", "selection-switch.png", "设置的查看页切换显示文件名。开关尺寸不变，截图后再次点击还原。"],
+  ["date", "操作", "日期复选框", "../DS-10.2/zh-Hans-light.png", "均未勾选", "selection-dates-before.png", "同时勾选", "selection-dates.png", "更多筛选中两个日期选择器独立展开。随后取消起始日期，结束日期仍保留。"],
+  ["tags", "操作", "标签胶囊", "gallery-dark.png", "未选", "selection-tags-before.png", "选中 Blue", "selection-tags-after.png", "比较筛选面板的 Blue 标签，图标改变，按钮尺寸不变。"],
+  ["radio", "操作", "标签匹配", "../DS-10.2/keyboard.png", "任一标签", "selection-radio-before.png", "全部标签", "selection-radio.png", "已选两个标签。点击切换互斥项，随后按上方向键回到任一标签。"],
+  ["invalid", "操作", "输入与校验", "../DS-10.2/invalid.png", "空模板", "rename-empty.png", "输入斜线", "rename-invalid.png", "批量改名输入框下方出现原因，应用按钮保持禁用，弹窗增高。"],
+  ["apply", "操作", "禁用与恢复", "gallery-disabled.png", "非法模板", "rename-invalid.png", "预览可用", "rename.png", "修正后显示文件名预览并启用应用。展示页为整组禁用，实窗按模板有效性控制单个按钮，按 Esc 退出。"],
+  ["palette", "环境", "色板与画布", "../DS-10.1/Colors-light.png", "浅色", "../DS-01.1/surface-library-light.png", "深色", "../DS-01.1/surface-library-dark.png", "检查画布、导航和工具栏分层。两张均为早期基线，候选色仅在展示页可见。"],
+  ["type", "版本", "列表字阶", "../DS-10.1/Type-light.png", "原列表", "../DS-02.1/design-type-list.png", "调整后", "../DS-02.3/list.png", "观察日期和大小列从 10 pt 中等变为 11 pt 常规。素材组合不同，不比较行数。"],
+  ["spacing", "版本", "详情间距", "../DS-10.1/Type-dark-compact.png", "调整前", "../DS-03.2/detail-before.png", "调整后", "../DS-03.2/detail-light.png", "单项详情带分隔线的组间距从 16 + 1 + 16 pt 收到 24 pt，组内仍为 8 pt。"],
+  ["panels", "版本", "双面板与对齐", "gallery-light.png", "调整前", "../DS-03.1/panel-before.png", "调整后", "../DS-03.1/panel-light.png", "检查侧栏、网格和批量详情的水平锚点。展示页把详情和筛选并列，正式窗口按任务显示。"],
+  ["nav", "版本", "导航行与徽标", "gallery-light.png", "调整前", "../DS-03.3/active-before.png", "调整后", "../DS-03.3/active-light.png", "检查全部素材行的图文中心与右上角徽标。侧栏行高保持 28 pt。"],
+  ["icons", "版本", "工具栏图标", "../DS-10.1/Shape-light.png", "调整前", "../DS-03.3/active-before.png", "调整后", "../DS-03.3/active-light.png", "检查筛选按钮与消息按钮对齐。32 pt 命中区由原实点测试验证，截图仅展示可见符号。"],
+  ["hover", "版本", "悬停与移出", "../DS-10.2/hover.png", "调整前录像", "../DS-07/feedback-before.mp4", "调整后录像", "../DS-07/feedback-after.mp4", "两段无声实录。按住筛选按钮移出，观察底色和图标偏移何时复位。矩阵悬停样本使用分段控件。"],
+  ["radius", "版本", "圆角与弹窗", "../DS-10.1/Shape-light.png", "调整前", "../DS-03.4/web-image-before.png", "调整后", "../DS-03.4/web-image.png", "对照导入确认按钮轮廓和居中布局。16 pt 大型模态圆角仍是候选，未在正式窗口采用。"],
+  ["dialog", "版本", "表单与操作组", "gallery-dialog.png", "调整前", "../DS-03.4/smart-before.png", "调整后", "../DS-03.4/smart.png", "智能项目表单高度从 420 pt 收到 400 pt。展示页为重置确认，核对共用布局与操作分级。"],
+  ["shadow", "环境", "阴影与材质", "../DS-10.1/Shape-dark-compact.png", "常规材质", "../DS-01.4/dark-material-search.png", "减少透明度", "../DS-01.4/dark-opaque-search.png", "查看搜索浮层的边界与投影，未覆盖拖拽预览及抽屉的全部阴影。"],
+  ["contrast", "环境", "增强对比度", "../DS-10.2/zh-Hans-both.png", "常规材质", "../DS-01.4/dark-material-messages.png", "增强边界", "../DS-01.4/dark-contrast-messages.png", "对照消息容器底色与边界。系统管理的外部投影不在容器截图内。"],
+  ["density", "实验", "详情密度", "../DS-07/density-dark-compact.png", "紧凑", "../DS-08.2/narrow-compact-details.png", "标准", "../DS-08.2/narrow-standard-details.png", "同一窄窗比较字段和首屏容量。正式保留标准档，紧凑和宽松仅用于实验。"],
+  ["empty", "操作", "空状态与引导", "gallery-light.png", "搜索无结果", "../DS-09.2/guidance-search.png", "清除搜索", "../DS-09.2/guidance-restored.png", "图库恢复原素材与侧栏范围。展示页为空消息，两个场景只比较引导层次。"],
+  ["risk", "版本", "风险操作", "gallery-dialog.png", "原确认", "../DS-04.1/delete.png", "明确操作范围", "../DS-09.3/delete.png", "核对移到最近删除的按钮名称、保留期限与取消路径。展示页重置确认不执行真实删除。"],
+  ["retry", "操作", "失败与加载", "gallery-progress.png", "播放失败", "../DS-09.3/error.png", "重试加载", "../DS-09.3/loading.png", "实窗注入播放错误，重试后播放禁用。展示页模拟 62% 确定进度，实窗为不确定时长。"],
+  ["recovery", "操作", "恢复反馈", "gallery-recovered.png", "加载中", "../DS-09.3/loading.png", "播放就绪", "../DS-09.3/ready.png", "检查播放入口恢复且仍暂停。展示页使用成功提示，未触发真实备份恢复。"],
+  ["grid", "操作", "网格与列表回显", "gallery-dark.png", "返回网格", "asset-grid.png", "切到列表", "asset-list.png", "检查同一素材的三星与蓝色色标。展示页为四星与红色，比较选中表达和回显机制。"],
+  ["english", "环境", "英文长文案", "../DS-10.2/en-both.png", "简中确认", "../DS-09.4/confirmation-zh-Hans.png", "英文确认", "../DS-09.4/confirmation-en.png", "同为两项素材和 30 天期限。比较标题、按钮和正文换行。矩阵应用按钮与正式删除按钮的用途不同。"],
+  ["traditional", "环境", "繁中引导", "../DS-10.2/zh-Hant-light.png", "简中空图库", "../DS-09.4/empty-zh-Hans.png", "繁中空图库", "../DS-09.4/empty-zh-Hant.png", "核对菜单、导入入口和快捷键。开发说明仍为简中，实窗为独立语言启动。"],
+  ["motion", "环境", "减少动态效果", "../DS-10.2/zh-Hans-contrast.png", "默认反馈", "../DS-07/design-async-normal-dialog.png", "减少动态效果", "../DS-07/design-async-reduced-dialog.png", "两组录制参数下归档的落定截图内容相同。仅核对静态布局，动画路径另查 DS-07 的测试记录。"]
+];
+const items = document.querySelector('#items');
+const modes = [...document.querySelectorAll('#modes button')];
+const stage = document.querySelector('main');
+let mode = 0;
+rows.forEach(([key,kind,name])=>items.add(new Option(kind+' · '+name,key)));
+function render(){
+  const index = Math.max(0,rows.findIndex(row=>row[0]===location.hash.slice(1)));
+  const [key,kind,name,sample,left,a,right,b,note]=rows[index];
+  items.value=key;
+  document.title=name+' · 实窗对照';
+  document.querySelector('#note').textContent=note;
+  document.querySelector('#position').textContent=(index+1)+' / '+rows.length;
+  document.querySelector('#prev').disabled=index===0;
+  document.querySelector('#next').disabled=index===rows.length-1;
+  document.querySelector('#sample').href=sample;
+  modes[2].textContent=left;
+  modes[3].textContent=right;
+  modes.forEach((button,i)=>button.setAttribute('aria-pressed',String(mode===i)));
+  document.body.classList.toggle('solo',mode>1);
+  stage.querySelectorAll('video').forEach(v=>v.pause());
+  stage.replaceChildren();
+  const pairs=[['正式窗口 · '+left,a],['正式窗口 · '+right,b]];
+  if(mode===1) pairs[0]=['展示样本 · '+name,sample];
+  for(const [label,url] of mode<2?pairs:[pairs[mode-2]]){
+    const figure=document.createElement('figure');
+    const caption=document.createElement('figcaption');
+    const link=document.createElement('a');
+    const video=url.endsWith('.mp4');
+    const media=document.createElement(video?'video':'img');
+    link.href=url;
+    link.textContent=video?'打开录屏':'打开原图';
+    caption.append(label,link);
+    if(video){media.controls=true;media.preload='metadata';media.setAttribute('aria-label',label)}
+    else media.alt=name+' · '+label;
+    media.src=url;
+    figure.append(caption,media);
+    stage.append(figure);
+  }
+}
+items.onchange=()=>location.hash=items.value;
+document.querySelector('#prev').onclick=()=>location.hash=rows[items.selectedIndex-1][0];
+document.querySelector('#next').onclick=()=>location.hash=rows[items.selectedIndex+1][0];
+modes.forEach((button,i)=>button.onclick=()=>{mode=i;render()});
+window.addEventListener('hashchange',render);
+render();
+</script>
+</html>

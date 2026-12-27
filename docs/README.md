@@ -2,6 +2,8 @@
 
 本目录是 ImageGallery 的文档入口。使用文档在 `docs/` 顶层，工程与决策记录在子目录，过程材料按评审、审计和证据分别归档。
 
+[AI 专项](plans/master-plan.md#ai) · [智能选片设计](design/ai-assistance.md) · [AI-00 实验](evidence/ai/AI-00/README.md) · [AI-01 检测](evidence/ai/AI-01/README.md) · [AI-02 本地分析](evidence/ai/AI-02/README.md)
+
 ## 工程维护
 
 先读[主计划](plans/master-plan.md)和[健康报告](quality/engineering-health.md)。[设计总册](design/product-design.md)记录长期方向，[现行规范](design/PHASE18-DESIGN-LANGUAGE-2026-12-13.md)与[候选参数](design/design-system.md)分开维护。

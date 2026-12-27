@@ -3,6 +3,21 @@ import Testing
 @testable import ImageGallery
 
 struct MediaPlaybackTimeTests {
+    @Test func inspectorMatchesPlayerAndOmitsUnknownAttributes() {
+        for duration in [14.9, 3599, 3601, 36000] {
+            let text = MediaPlaybackTime.durationLabel(duration)
+            #expect(text != nil && MediaPlaybackTime.label(position: 0, duration: duration).hasSuffix(" / " + (text ?? "")))
+        }
+        for duration in [Double.nan, .infinity, 0, -1, .greatestFiniteMagnitude] {
+            #expect(MediaPlaybackTime.durationLabel(duration) == nil)
+        }
+        let url = URL(fileURLWithPath: "/tmp/video.mov")
+        let video = PlaybackFileInfo(url: url, duration: 15, size: CGSize(width: 720, height: 1280))
+        #expect(video.dimensions?.width == 720)
+        #expect(video.dimensions?.height == 1280)
+        #expect(PlaybackFileInfo(url: url, duration: 15, size: .zero).dimensions == nil)
+    }
+
     @Test func timecodeReservesHoursFromTheStart() {
         #expect(MediaPlaybackTime.label(position: 59.9, duration: 61) == "00:59 / 01:01")
         #expect(MediaPlaybackTime.label(position: 3599, duration: 3601) == "0:59:59 / 1:00:01")

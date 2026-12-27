@@ -34,6 +34,10 @@ extension PhotoDetailViewModel {
                 self.previewResizeTask = nil
             }
         }
+        reconcileZoomGeometry()
+    }
+
+    private func reconcileZoomGeometry() {
         guard let loadedImage else {
             if zoomState.mode == .fit {
                 zoomState.panOffset = .zero
@@ -44,18 +48,18 @@ extension PhotoDetailViewModel {
         let displayScale = ZoomController.displayScale(
             for: zoomState,
             intrinsicSize: loadedImage.size,
-            containerSize: size
+            containerSize: containerSize
         )
         let displayedSize = ZoomController.displayedImageSize(
             intrinsicSize: loadedImage.size,
-            containerSize: size,
+            containerSize: containerSize,
             displayScale: displayScale
         )
         imageDisplaySize = displayedSize
         zoomState.panOffset = ZoomController.clampPan(
             offset: zoomState.panOffset,
             imageDisplaySize: displayedSize,
-            containerSize: size,
+            containerSize: containerSize,
             zoomScale: displayScale
         )
     }
@@ -71,21 +75,15 @@ extension PhotoDetailViewModel {
 
     /// 放大一步。
     func zoomIn() {
-        let newScale = min(currentDisplayScale * 1.25, ZoomController.maxScale)
-        ZoomController.setMode(.custom, state: &zoomState, customScale: newScale)
-        zoomState.lastScale = zoomState.scale
+        guard currentDisplayScale < ZoomController.maxScale else { return }
+        setZoomScale(currentDisplayScale * 1.25)
         presentZoomFeedback()
     }
 
     /// 缩小一步, 接近 1x 时回到 fit。
     func zoomOut() {
-        let newScale = max(currentDisplayScale / 1.25, ZoomController.minScale)
-        if newScale <= ZoomController.minScale + 0.01 {
-            ZoomController.setMode(.fit, state: &zoomState)
-        } else {
-            ZoomController.setMode(.custom, state: &zoomState, customScale: newScale)
-            zoomState.lastScale = zoomState.scale
-        }
+        guard currentDisplayScale > ZoomController.minScale else { return }
+        setZoomScale(currentDisplayScale / 1.25)
         presentZoomFeedback()
     }
 
@@ -99,6 +97,7 @@ extension PhotoDetailViewModel {
             ZoomController.setMode(.custom, state: &zoomState, customScale: clamped)
             zoomState.lastScale = zoomState.scale
         }
+        reconcileZoomGeometry()
     }
 
     /// 切到预览图的 1:1 显示倍率；不会请求相机原图。
@@ -125,16 +124,17 @@ extension PhotoDetailViewModel {
     func cancelZoomFeedbackTask() {
         zoomFeedbackTask?.cancel()
         zoomFeedbackTask = nil
-        zoomFeedbackText = nil
+        isZoomFeedbackVisible = false
     }
 
     private func presentZoomFeedback() {
         zoomFeedbackTask?.cancel()
-        zoomFeedbackText = zoomState.percentText
+        isZoomFeedbackVisible = true
         zoomFeedbackTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1.2))
             guard !Task.isCancelled else { return }
-            self?.zoomFeedbackText = nil
+            self?.isZoomFeedbackVisible = false
+            self?.zoomFeedbackTask = nil
         }
     }
 

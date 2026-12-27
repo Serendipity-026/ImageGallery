@@ -23,24 +23,24 @@ enum MainWindowToolbarMode: Equatable {
 
 enum MainWindowMode: Equatable {
     case library(title: String)
-    case viewer(dateText: String, position: Int, total: Int, context: ViewerPresentationContext)
+    case viewer(filename: String, position: Int, total: Int, context: ViewerPresentationContext)
     case recycleBin
 
     static func resolve(
         sidebarSelection: SidebarSelection?,
         libraryTitle: String,
         immersivePhotoID: UUID?,
-        immersiveDateText: String?,
+        viewerFilename: String?,
         immersiveIndex: Int,
-        visiblePhotoCount: Int
+        viewerItemCount: Int
     ) -> Self {
         // Viewer presentation takes precedence over the library subsection it
         // was opened from, including Recently Deleted.
         if immersivePhotoID != nil {
             return .viewer(
-                dateText: immersiveDateText ?? libraryTitle,
-                position: max(0, immersiveIndex) + 1,
-                total: max(0, visiblePhotoCount),
+                filename: viewerFilename ?? libraryTitle,
+                position: (0..<max(0, viewerItemCount)).contains(immersiveIndex) ? immersiveIndex + 1 : 0,
+                total: max(0, viewerItemCount),
                 context: sidebarSelection == .recentlyDeleted ? .recentlyDeleted : .library
             )
         }
@@ -76,8 +76,9 @@ enum MainWindowMode: Equatable {
         switch self {
         case .library(let title):
             return title
-        case .viewer(let dateText, let position, let total, _):
-            return "\(dateText) · \(position) / \(total)"
+        case .viewer(let filename, let position, let total, _):
+            guard position > 0 else { return filename }
+            return "\(filename) · \(position) / \(total)"
         case .recycleBin:
             return Term.recycleBin
         }

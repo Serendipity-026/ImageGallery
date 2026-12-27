@@ -131,6 +131,26 @@ final class PhotoViewerTransitionState {
     ///
     /// 用于判断查看器是否就绪，并在返回时提供清晰的起始画面。
     private(set) var destinationImage: NSImage?
+    @ObservationIgnored private var documentSnapshot: (@MainActor () -> NSImage?)?
+    var documentSnapshotAvailable: Bool { documentSnapshot != nil }
+    private(set) var cropsDocument = false
+    private var snapshotViewport: CGRect?
+    private(set) var documentPainted = false
+
+    func markDocumentPainted(_ id: UUID, generation: Int) {
+        guard self.generation == generation, source?.photoID == id, !isReversing else { return }
+        documentPainted = true
+    }
+
+    func publishDocument(_ rect: CGRect, photoID: UUID, viewport: CGRect? = nil,
+                         snapshot: (@MainActor () -> NSImage?)?) {
+        guard source?.photoID == photoID, !isReversing, !isDissolving else { return }
+        publishDestination(rect, image: nil, photoID: photoID)
+        documentSnapshot = snapshot
+        snapshotViewport = viewport
+        cropsDocument = viewport != nil
+    }
+
     private(set) var destinationLoadFailed = false
     /// 关闭大图时飞回缩略图。终点被清空前先置位，覆盖层才知道该往起点走。
     private(set) var isReversing = false
@@ -148,14 +168,23 @@ final class PhotoViewerTransitionState {
     #if DEBUG
     private(set) var uiTestOverlayRendered = false
     private(set) var uiTestSawIntermediateFrame = false
+    var uiTestReusedPDF = false
+    private(set) var uiTestDocumentCaptured = false
     private(set) var uiTestReverseStarted = false
+    private(set) var uiTestResumed = false
     #endif
     /// 每次 `begin` 自增一次。覆盖层监听它来把飞行进度归零——用 photoID 做
     /// 监听在「淡出关闭后再次打开同一张照片」时不触发，flightProgress 会残留
     /// 在终点，第二次正向飞行就整个没了。
     private(set) var generation = 0
 
-    static let duration: TimeInterval = MotionTiming.viewer
+    static let duration: TimeInterval = {
+        #if DEBUG
+        if AppRuntimeEnvironment.isUITesting(),
+           ProcessInfo.processInfo.arguments.contains("-uitest-slow-viewer-flight") { return 4 }
+        #endif
+        return MotionTiming.viewer
+    }()
 
     var hasDestination: Bool { destinationGlobalRect != nil }
 
@@ -179,17 +208,40 @@ final class PhotoViewerTransitionState {
         #if DEBUG
         uiTestOverlayRendered = false
         uiTestSawIntermediateFrame = false
+        uiTestReusedPDF = false
+        uiTestDocumentCaptured = false
         uiTestReverseStarted = false
+        uiTestResumed = false
         #endif
         self.source = source
         destinationGlobalRect = nil
         destinationImage = nil
+        documentPainted = false
+        snapshotViewport = nil
+        documentSnapshot = nil
+        cropsDocument = false
         destinationLoadFailed = false
         isReversing = false
         reverseUsesThumbnail = false
         isDissolving = false
         isFlying = true
         generation += 1
+    }
+
+    /// Return during dismissal keeps the exact pixels and geometry on screen.
+    /// The remounted viewer must still publish its own decoded image.
+    func resumeOpening(photoID: UUID) -> Bool {
+        guard isReversing, let source, source.photoID == photoID,
+              let rect = destinationGlobalRect, let image = displayedImage else { return false }
+        begin(PhotoViewerTransitionSource(
+            photoID: photoID, image: image, screenRect: source.screenRect,
+            cornerRadius: source.cornerRadius, fillsFrame: source.fillsFrame
+        ))
+        destinationGlobalRect = rect
+        #if DEBUG
+        uiTestResumed = true
+        #endif
+        return true
     }
 
     /// 关闭：让仍在覆盖层上的那张图飞回它来的缩略图。
@@ -201,6 +253,14 @@ final class PhotoViewerTransitionState {
         #endif
         // 反向缩放由宿主手动逐帧驱动（flightProgress 1→0），这里只置位意图。
         // 覆盖层的可见度和不透明度由宿主的 @State（overlayOpacity）控制。
+        if !isFlying, let image = documentSnapshot?() {
+            destinationImage = image
+            destinationGlobalRect = snapshotViewport ?? destinationGlobalRect
+            cropsDocument = false
+            #if DEBUG
+            uiTestDocumentCaptured = true
+            #endif
+        }
         reverseUsesThumbnail = isFlying
         isReversing = true
     }
@@ -217,7 +277,7 @@ final class PhotoViewerTransitionState {
 
     /// 同一张照片只接受第一次发布；之后窗口尺寸变化不再触发飞行。
     func publishDestination(_ rect: CGRect, image: NSImage?, photoID: UUID) {
-        guard let source, source.photoID == photoID else { return }
+        guard !isReversing, !isDissolving, source?.photoID == photoID else { return }
         // 矩形：飞行途中只采信第一次（半路改道比终点差几个点更显眼）；
         // 落位之后继续更新——窗口缩放、工具栏显隐都会改变它，关闭时要按
         // 变化后的位置起飞，否则图会从它已经不在的地方飞回来。
@@ -279,6 +339,10 @@ final class PhotoViewerTransitionState {
         source = nil
         destinationGlobalRect = nil
         destinationImage = nil
+        documentPainted = false
+        snapshotViewport = nil
+        documentSnapshot = nil
+        cropsDocument = false
         destinationLoadFailed = false
     }
 }
@@ -323,14 +387,16 @@ struct PhotoViewerSharedTransitionOverlay: View {
                 let t = min(max(flightProgress, 0), 1)
                 let rect = PhotoViewerTransitionGeometry.lerp(start, target, t)
                 let cornerRadius = source.cornerRadius * (1 - t)
-                // 位图优先用查看器解码出来的那份：缩略图放大到满屏是糊的，
-                // 落位那一下会从糊变清，像是内容跳了一下。
+                // PDF 首屏按实际可见区域由顶部裁切。返回时先保留当前阅读画面。
                 let image = state.displayedImage ?? source.image
                 let imageSize = image.size
                 let fitScale = min(rect.width / max(imageSize.width, 1), rect.height / max(imageSize.height, 1))
                 let fillScale = max(rect.width / max(imageSize.width, 1), rect.height / max(imageSize.height, 1))
-                let scale = source.fillsFrame ? fillScale + (fitScale - fillScale) * t : fitScale
+                let initialScale = source.fillsFrame ? fillScale : fitScale
+                let finalScale = state.cropsDocument ? fillScale : fitScale
+                let scale = initialScale + (finalScale - initialScale) * t
 
+                let returningPage = state.isReversing && state.destinationImage != nil && state.documentSnapshotAvailable
                 Image(nsImage: image)
                     .resizable()
                     // 与查看器一致：等比缩放（fit）。fill 会在飞行途中把图
@@ -339,14 +405,23 @@ struct PhotoViewerSharedTransitionOverlay: View {
                     // 图，边缘内容突然多出来，读作「闪」。fit 全程不裁切。
                     .interpolation(.high)
                     .frame(width: max(imageSize.width * scale, 0), height: max(imageSize.height * scale, 0))
-                    .frame(width: max(rect.width, 0), height: max(rect.height, 0))
+                    .frame(width: max(rect.width, 0), height: max(rect.height, 0),
+                           alignment: state.cropsDocument ? .top : .center)
+                    .overlay {
+                        if returningPage {
+                            Image(nsImage: source.image)
+                                .resizable()
+                                .scaledToFit()
+                                .opacity(min(1, max(0, 1 - t * 3)))
+                        }
+                    }
                     .clipShape(
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     )
                     .position(x: rect.midX, y: rect.midY)
                     .opacity(overlayOpacity)
                     #if DEBUG
-                    .onAppear {
+                    .onChange(of: state.generation, initial: true) { _, _ in
                         if AppRuntimeEnvironment.isUITesting() {
                             state.uiTestMarkOverlayRendered()
                         }

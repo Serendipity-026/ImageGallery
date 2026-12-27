@@ -37,7 +37,14 @@ final class FolderTest: BaseUITestCase {
         XCTAssertEqual(emptyBounds.midY, container.frame.midY, accuracy: 50,
                        "The project empty state should be centered in the content area")
         XCTAssertTrue(app.buttons["albumOverviewCreate"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.menuButtons["albumOverviewSort"].exists)
+        let sort = app.menuButtons["albumOverviewSort"]
+        XCTAssertTrue(sort.exists)
+        sort.click()
+        app.menuItems["最近创建"].click()
+        XCTAssertEqual(sort.value as? String, "最近创建")
+        sort.click()
+        app.menuItems["手动排序"].click()
+        XCTAssertEqual(sort.value as? String, "手动排序")
         XCTAssertFalse(app.buttons["albumOverviewSearchButton"].exists)
         XCTAssertTrue(app.buttons["libraryToolbarSearchButton"].exists)
         app.buttons["albumOverviewCreate"].click()
@@ -58,6 +65,13 @@ final class FolderTest: BaseUITestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 3))
         XCTAssertLessThan(card.frame.minY - container.frame.minY, 120,
                           "Existing projects should start near the top, not float in the center")
+        app.typeKey("f", modifierFlags: .command)
+        XCTAssertTrue(app.searchFields["libraryToolbarSearch"].waitForExistence(timeout: 4))
+        app.typeText("absent-ds092")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["没有搜索结果"].waitForExistence(timeout: 4))
+        app.buttons["清除搜索"].firstMatch.click()
+        XCTAssertTrue(card.waitForExistence(timeout: 4))
     }
 
     func test_albumsSection_existsInSidebar() throws {

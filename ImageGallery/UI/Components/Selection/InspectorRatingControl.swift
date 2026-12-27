@@ -5,12 +5,20 @@ import SwiftUI
 struct InspectorRatingControl: View {
     let rating: Int?
     let identifier: String
+    var bundle = Bundle.main
     let onSet: (Int) -> Void
+
+    private var mixedTitle: String {
+        bundle.localizedString(forKey: "batchInfoMixedValue", value: Copy.batchInfoMixedValue, table: nil)
+    }
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(1...5, id: \.self) { star in
                 let choice = RatingChoice(current: rating, star: star)
+                let title = choice.clears
+                    ? String(localized: "photoRatingClearHint", defaultValue: "清除评分", bundle: bundle)
+                    : Copy.ratingStars(star, bundle: bundle)
                 Button {
                     onSet(choice.next)
                 } label: {
@@ -22,20 +30,23 @@ struct InspectorRatingControl: View {
                 }
                 .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.xs)))
                 .accessibilityAddTraits(choice.clears ? .isSelected : [])
-                .help(choice.clears ? String(localized: "photoRatingClearHint", defaultValue: "清除评级") : Copy.ratingStars(star))
-                .accessibilityLabel(choice.clears ? String(localized: "photoRatingClearHint", defaultValue: "清除评级") : Copy.ratingStars(star))
+                .help(title)
+                .accessibilityLabel(title)
                 .accessibilityIdentifier("\(identifier)-\(star)")
             }
             if rating == nil {
-                Text(Copy.batchInfoMixedValue)
+                Text(mixedTitle)
                     .font(Typography.panelFieldLabel)
                     .foregroundStyle(Surface.textSecondary)
                     .padding(.leading, Spacing.xs)
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.inspectorLabelRating)
-        .accessibilityValue(rating.map { $0 == 0 ? Copy.detailNoRating : Copy.ratingStars($0) } ?? Copy.batchInfoMixedValue)
+        .accessibilityLabel(bundle.localizedString(forKey: "inspectorLabelRating", value: Copy.inspectorLabelRating, table: nil))
+        .accessibilityValue(rating.map {
+            $0 == 0 ? bundle.localizedString(forKey: "detailNoRating", value: Copy.detailNoRating, table: nil)
+                : Copy.ratingStars($0, bundle: bundle)
+        } ?? mixedTitle)
         .accessibilityIdentifier(identifier)
         .transaction { $0.animation = nil }
     }

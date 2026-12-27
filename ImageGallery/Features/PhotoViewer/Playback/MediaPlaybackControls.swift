@@ -32,7 +32,7 @@ struct MediaPlaybackControls: View {
                     Button {
                         session.toggleMute()
                     } label: {
-                        Image(systemName: session.isMuted || session.volume == 0 ? "speaker.slash" : "speaker.wave.2")
+                        Image(systemName: session.isMuted ? "speaker.slash" : (session.volume == 0 ? "speaker" : "speaker.wave.2"))
                             .frame(width: LayoutMetrics.compactControlHeight, height: LayoutMetrics.compactControlHeight)
                             .contentShape(Rectangle())
                     }
@@ -41,6 +41,7 @@ struct MediaPlaybackControls: View {
                     .accessibilityLabel(Text(session.isMuted
                         ? String(localized: "mediaPlaybackUnmute", defaultValue: "取消静音")
                         : String(localized: "mediaPlaybackMute", defaultValue: "静音")))
+                    .accessibilityAddTraits(session.isMuted ? .isSelected : [])
                     .accessibilityIdentifier("mediaPlaybackMute")
                     ContinuousSlider(
                         value: $session.volume,

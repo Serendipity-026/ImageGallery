@@ -23,9 +23,18 @@ def validate_queue(plan: str, active_task: str) -> None:
     rows = re.findall(r"^\| EH-(\d{3}) \| .*? \| ([A-Za-z ]+) \|$", plan, re.MULTILINE)
     if [number for number, _ in rows] != [f"{i:03}" for i in range(1, 41)]:
         raise ValueError("expected ordered EH-001 through EH-040 exactly once")
-    active = re.findall(r"^\| ((?:NP-|FS-|EH-)[\d.]+) \| .*? \| In Progress \|$", plan, re.MULTILINE)
+    active = re.findall(r"^\| ((?:NP-|FS-|EH-|AI-)[\d.]+) \| .*? \| In Progress \|$", plan, re.MULTILINE)
     if active != [active_task]:
         raise ValueError(f"expected one active task, found {active}")
+    ai = re.findall(r"^\| (AI-\d+) \| .*? \| ([A-Za-z ]+) \|$", plan, re.MULTILINE)
+    if ai or active_task.startswith("AI-"):
+        if [key for key, _ in ai] != [f"AI-{n:02}" for n in range(13)]:
+            raise ValueError("expected ordered AI-00 through AI-12 exactly once")
+        if active_task.startswith("AI-"):
+            for key, status in ai:
+                expected = "Done" if key < active_task else "Pending"
+                if key != active_task and status != expected:
+                    raise ValueError(f"{key} expected {expected}, got {status}")
     for number, status in rows:
         key = f"EH-{number}"
         expected = "Done"
@@ -74,7 +83,7 @@ def main() -> int:
         plan = PLAN.read_text(encoding="utf-8")
         design_book = DESIGN_BOOK.read_text(encoding="utf-8")
         active_task = required_match(
-            r"^\| 当前任务 \| \*\*((?:NP-\d+(?:\.\d+)?|(?:FS|EH)-\d{3})) .*\*\* \|$", plan, "plan current task"
+            r"^\| 当前任务 \| \*\*((?:NP-\d+(?:\.\d+)?|(?:FS|EH)-\d{3}|AI-\d{2})) .*\*\* \|$", plan, "plan current task"
         ).group(1)
         validate_queue(plan, active_task)
         design_step = validate_design_steps(plan, active_task)
@@ -87,7 +96,7 @@ def main() -> int:
         )
         task_status = task_row.group(1).strip()
         design_task = required_match(
-            r"当前唯一(?:产品|工程)任务是 \*\*((?:NP-\d+(?:\.\d+)?|(?:FS|EH)-\d{3}))", design_book, "design book current task"
+            r"当前唯一(?:产品|工程)任务是 \*\*((?:NP-\d+(?:\.\d+)?|(?:FS|EH)-\d{3}|AI-\d{2}))", design_book, "design book current task"
         ).group(1)
     except ValueError as error:
         print(f"document status audit: FAIL — {error}")

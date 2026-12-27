@@ -15,6 +15,30 @@ import Testing
 @Suite("Workspace subtitle")
 struct WorkspaceSubtitlePolicyTests {
 
+    @Test(arguments: [0, 1, 2, 100])
+    func localizedCounts(_ count: Int) {
+        for text in [Copy.workspacePhotoCount(count), Copy.a11yGridPhotoCount(count),
+                     Copy.toastMovedToRecycleBinCount(count), Copy.restoredShort(count),
+                     Copy.permanentlyDeleted(count), Copy.undoRestore(count)] {
+            #expect(text.contains(String(count)))
+            #expect(!text.contains("%"))
+            if count == 1 { #expect(!text.contains("1 items")) }
+        }
+    }
+
+    @Test(arguments: [1, 7, 30, 90])
+    func retentionMatchesSettings(_ days: Int) {
+        let duration = Copy.trashRetentionDays(days)
+        #expect(duration.contains(String(days)))
+        if days == 1 { #expect(!duration.contains("1 days")) }
+        for text in [Copy.deletePhotosConfirm(retentionDays: days), Copy.hintTrashAutoPurge(days: days),
+                     Copy.movedToRecycleBin(retentionDays: days), Copy.autoDeleteAfterDays(days),
+                     Copy.duplicatesExplanation(retentionDays: days)] {
+            #expect(text.contains(duration))
+            #expect(!text.contains("%"))
+        }
+    }
+
     @Test func selectionTakesPrecedenceOverScopeSize() {
         let subtitle = WorkspaceSubtitlePolicy.subtitle(selectedCount: 3, totalCount: 480)
         #expect(subtitle == Copy.selectedCount(3))

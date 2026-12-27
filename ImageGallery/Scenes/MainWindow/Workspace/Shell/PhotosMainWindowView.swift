@@ -26,17 +26,28 @@ struct PhotosMainWindowView: View {
     @Binding var photoDetailCommands: PhotoDetailCommandTokens
     let onDrop: ([NSItemProvider]) -> Bool
     let onPhotoDoubleTap: (Photo) -> Void
-    let onToastDismiss: () -> Void
+    let onToastDismiss: (UUID) -> Void
     let onRetryStorage: () -> Void
     let onDismissStorageError: () -> Void
 
     var overlayPreferences = OverlayPreferences()
     @State var showingMessages = false
     @State var messagesAnchorX: CGFloat?
-    @State var showingFilter = false
+    enum Drawer { case filter, batch }
+    @State var libraryDrawer: Drawer?
+    var showingFilter: Bool { libraryDrawer == .filter }
+
+    // A disappearing panel must never close the panel that replaced it.
+    func dismissDrawer(_ drawer: Drawer) {
+        if libraryDrawer == drawer { libraryDrawer = nil }
+    }
+
+    @State var filterScrollMemory = PanelScrollMemory()
+    @State var filterShowsAllTags = false
+    @State var filterMoreExpanded = false
+    @State private var searchStartedInGrid = false
     @State var showingSearch = false
     @State var isViewerInspectorPresented = false
-    @State var isBatchInspectorPresented = false
     @State var isBatchInspectorDrawerPresented: Bool?
     @State var availableWorkspaceWidth: CGFloat = .zero
     @State var filterResizeWidth: CGFloat?
@@ -75,12 +86,39 @@ struct PhotosMainWindowView: View {
         .onChange(of: isSearchFocused) { _, focused in
             if focused && mode.contentMode == .library { showingSearch = true }
         }
-        .onChange(of: showingFilter) { _, isPresented in
-            model.grid.nativeGridLayoutState.beginSidebarTransition()
-            if isPresented {
-                isBatchInspectorPresented = false
-                isBatchInspectorDrawerPresented = nil
+        .onChange(of: showingSearch) { _, presented in
+            let grid = model.grid.nativeGridLayoutState.gridView
+            if presented {
+                searchStartedInGrid = grid != nil && grid?.window?.firstResponder === grid
+                isFilterOverlayFocused = false
+            } else {
+                isSearchFocused = false
+                defer { searchStartedInGrid = false }
+                guard mode.contentMode == .library, !model.grid.showingNewFolderAlert,
+                      !model.grid.showingNewTagAlert else { return }
+                if showingFilter {
+                    isFilterOverlayFocused = true
+                } else if searchStartedInGrid, let grid, let window = grid.window, window.isKeyWindow {
+                    window.makeFirstResponder(grid)
+                }
             }
+        }
+        .onChange(of: libraryDrawer) { _, drawer in
+            model.grid.nativeGridLayoutState.beginSidebarTransition()
+            if drawer != .filter { isFilterOverlayFocused = false }
+            synchronizeBatchInspectorPresentation()
+        }
+        .task(id: libraryDrawer) {
+            // Switching drawer content should not steal focus for the grid.
+            guard libraryDrawer == nil, let responder = filterOverlayPreviousResponder else { return }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            filterOverlayPreviousResponder = nil
+            guard !showingSearch, mode.contentMode == .library,
+                  let view = responder as? NSView, let window = view.window,
+                  window.isKeyWindow, window.attachedSheet == nil, !view.isHiddenOrHasHiddenAncestor,
+                  !MainWindowKeyboardFocusPolicy.isTextInputResponder(window.firstResponder) else { return }
+            window.makeFirstResponder(view)
         }
         .onChange(of: model.filterState) { _, _ in
             model.grid.reconcileSelectionToVisiblePhotos()
@@ -88,28 +126,25 @@ struct PhotosMainWindowView: View {
         }
         .onChange(of: model.grid.selection.selectedIDs) { _, selectedIDs in
             if selectedIDs.count < 2 {
-                isBatchInspectorPresented = false
-                isBatchInspectorDrawerPresented = nil
+                dismissDrawer(.batch)
             }
         }
         .onChange(of: photoDetailCommands.openBatchInspector) { _, _ in
             guard model.grid.selectedPhotosInVisible.count > 1 else { return }
-            isBatchInspectorPresented = true
-        }
-        .onChange(of: isBatchInspectorPresented) { _, isPresented in
-            if isPresented { showingFilter = false }
-            synchronizeBatchInspectorPresentation()
+            libraryDrawer = .batch
         }
         .onChange(of: mode.contentMode) { _, contentMode in
             if contentMode != .library {
                 showingSearch = false
                 isSearchFocused = false
-                showingFilter = false
-                isBatchInspectorPresented = false
-                isBatchInspectorDrawerPresented = nil
+                libraryDrawer = nil
             }
         }
         .onChange(of: model.sidebarSelection) { _, selection in
+            searchStartedInGrid = false
+            filterScrollMemory = PanelScrollMemory()
+            filterShowsAllTags = false
+            filterMoreExpanded = false
             showingSearch = false
             isSearchFocused = false
             if selection != .albums {
@@ -206,12 +241,14 @@ struct PhotosMainWindowView: View {
             mainSplitView
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if showingFilter && mode.contentMode == .library {
-                filterInspectorDrawer(width: resolvedFilterInspectorWidth)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-            } else if shouldUseBatchInspectorDrawer {
-                batchInspectorDrawer
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            if mode.contentMode == .library, let libraryDrawer {
+                ZStack(alignment: .trailing) {
+                    switch libraryDrawer {
+                    case .filter: filterInspectorDrawer(width: resolvedFilterInspectorWidth)
+                    case .batch: batchInspectorDrawer
+                    }
+                }
+                .transition(.move(edge: .trailing))
             }
         }
         // Restore the sidebar before enforcing the combined Library minimum.
@@ -237,13 +274,12 @@ struct PhotosMainWindowView: View {
                     }
             }
         }
+        // Only crossing the edge of the workspace moves the drawer.
+        // Replacing its contents and entering Viewer never replay that motion.
         .animation(
-            Animations.resolved(Animations.panelTransition, reduceMotion: reduceMotion),
-            value: isBatchInspectorPresented
-        )
-        .animation(
-            Animations.resolved(Animations.panelTransition, reduceMotion: reduceMotion),
-            value: showingFilter
+            mode.contentMode == .library
+                ? Animations.resolved(Animations.panelTransition, reduceMotion: reduceMotion) : nil,
+            value: libraryDrawer != nil
         )
     }
 

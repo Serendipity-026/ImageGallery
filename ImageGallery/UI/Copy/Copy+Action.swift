@@ -9,16 +9,46 @@ import Foundation
 
 extension Copy {
     // MARK: - 动作结果
-    static func imported(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "imported", defaultValue: "已导入 %lld 张图片"), count) }
+    static func imported(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "importedOne", defaultValue: "已导入 1 张图片")
+        }
+        return String.localizedStringWithFormat(String(localized: "imported", defaultValue: "已导入 %lld 张图片"), count)
+    }
     static func importedPartial(inserted: Int, failed: Int) -> String { String.localizedStringWithFormat(String(localized: "importedPartial", defaultValue: "已导入 %lld 张，%lld 张失败"), inserted, failed) }
-    static func exported(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "exported", defaultValue: "已导出 %lld 张图片"), count) }
-    static func movedToRecycleBin(_ count: Int, retentionDays: Int) -> String { String.localizedStringWithFormat(String(localized: "movedToRecycleBin", defaultValue: "已移到回收站（%lld 天后永久删除）"), count, retentionDays) }
-    static func movedDuplicates(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "movedDuplicates", defaultValue: "已移到回收站 %lld 张重复图"), count) }
-    static func recycledBinEmptied(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recycledBinEmptied", defaultValue: "已清空回收站（%lld 张）"), count) }
-    static func recordsDeletedPendingCleanup(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recordsDeletedPendingCleanup", defaultValue: "已删除 %lld 条记录，部分文件待清理"), count) }
-    static func permanentlyDeleted(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "permanentlyDeleted", defaultValue: "已永久删除 %lld 张"), count) }
-    static func restoredShort(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "restoredShort", defaultValue: "已恢复 %lld 张"), count) }
-    static func unavailableOriginalsFound(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "unavailableOriginalsFound", defaultValue: "发现 %lld 张原片不可用；文件未被自动移除，可在 Finder 检查后移到回收站。"), count) }
+    static func exported(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "exportedOne", defaultValue: "已导出 1 张图片")
+        }
+        return String.localizedStringWithFormat(String(localized: "exported", defaultValue: "已导出 %lld 张图片"), count)
+    }
+    static func movedToRecycleBin(retentionDays: Int) -> String { String.localizedStringWithFormat(String(localized: "movedToRecycleBin", defaultValue: "已移到「最近删除」（%@后永久删除）"), trashRetentionDays(retentionDays)) }
+    static func movedDuplicates(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "movedDuplicatesOne", defaultValue: "已移到「最近删除」 1 张重复图")
+        }
+        return String.localizedStringWithFormat(String(localized: "movedDuplicates", defaultValue: "已移到「最近删除」 %lld 张重复图"), count)
+    }
+    static func recycledBinEmptied(_ count: Int) -> String { permanentlyDeleted(count) }
+    static func recordsDeletedPendingCleanup(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "recordsDeletedPendingCleanupOne", defaultValue: "已删除 1 条记录，部分文件待清理")
+        }
+        return String.localizedStringWithFormat(String(localized: "recordsDeletedPendingCleanup", defaultValue: "已删除 %lld 条记录，部分文件待清理"), count)
+    }
+    static func permanentlyDeleted(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "permanentlyDeletedOne", defaultValue: "已永久删除 1 项素材")
+        }
+        return String.localizedStringWithFormat(String(localized: "permanentlyDeleted", defaultValue: "已永久删除 %lld 项素材"), count)
+    }
+    static func restoredShort(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "restoredShortOne", defaultValue: "已恢复 1 项素材")
+        }
+        return String.localizedStringWithFormat(String(localized: "restoredShort", defaultValue: "已恢复 %lld 项素材"), count)
+    }
+    static func unavailableOriginalsFound(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "unavailableOriginalsFound", defaultValue: "发现 %lld 张原片不可用；文件未被自动移除，可在 Finder 检查后移到「最近删除」。"), count) }
     static func availableOriginalsRestored(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "availableOriginalsRestored", defaultValue: "%lld 张原片已恢复可用"), count) }
     static let relinkPanelMessage = String(localized: "relinkPanelMessage", defaultValue: "请选择该照片的原片")
     static let relinkPanelPrompt = String(localized: "relinkPanelPrompt", defaultValue: "选择原片")
@@ -41,13 +71,28 @@ extension Copy {
 
     // MARK: - 错误 (3 段式)
     static let storageError = String(localized: "storageError", defaultValue: "无法保存图片到图库。请检查磁盘空间，或在「系统设置 → 隐私与安全 → 完整磁盘访问权限」中授权 ImageGallery，然后重试。")
-    static let pendingPhotoNotFound = String(localized: "pendingPhotoNotFound", defaultValue: "未找到指定照片。可能在回收站或当前筛选外。")
+    static let pendingPhotoNotFound = String(localized: "pendingPhotoNotFound", defaultValue: "未找到指定照片。可能在「最近删除」或当前筛选外。")
     static func importFailed(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "importFailed", defaultValue: "导入失败：%@"), filename) }
     static func exportFailed(_ filename: String) -> String { String.localizedStringWithFormat(String(localized: "exportFailed", defaultValue: "导出失败：%@"), filename) }
-    static func moveToRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "moveToRecycleBinFailed", defaultValue: "移到回收站失败：%@"), error) }
-    static func emptyRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "emptyRecycleBinFailed", defaultValue: "全部删除失败：%@"), error) }
+    static func moveToRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "moveToRecycleBinFailed", defaultValue: "移到「最近删除」失败：%@"), error) }
+    static func emptyRecycleBinFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "emptyRecycleBinFailed", defaultValue: "清空「最近删除」失败：%@"), error) }
     static let batchRatingFailed = String(localized: "batchRatingFailed", defaultValue: "批量评分失败")
-    static func recycleBinOperationFailed(_ error: String) -> String { String.localizedStringWithFormat(String(localized: "recycleBinOperationFailed", defaultValue: "回收站操作失败：%@"), error) }
+    static func recycleBinFailure(_ operation: RecycleBinOperation, reason: String) -> String {
+        let format: String
+        switch operation {
+        case .recycle: return moveToRecycleBinFailed(reason)
+        case .restore: format = String(localized: "restoreItemsFailed", defaultValue: "恢复素材失败：%@")
+        case .purge: format = String(localized: "purgeItemsFailed", defaultValue: "永久删除所选素材失败：%@")
+        case .purgeAll: return emptyRecycleBinFailed(reason)
+        case .purgeExpired: format = String(localized: "purgeExpiredFailed", defaultValue: "清理过期素材失败：%@")
+        case .duplicateCleanup: format = String(localized: "duplicateCleanupFailed", defaultValue: "处理重复项失败：%@")
+        }
+        return String.localizedStringWithFormat(format, reason)
+    }
+
+    static func batchRenameFailure(_ reason: String) -> String {
+        String.localizedStringWithFormat(String(localized: "batchRenameFailure", defaultValue: "批量重命名失败：%@"), reason)
+    }
 
     // MARK: - CRUD operation errors
     static func folderOperationFailed(_ operation: FolderOperation, _ error: String) -> String {
@@ -79,7 +124,7 @@ extension Copy {
         case .rename: opStr = String(localized: "smartFolderRename", defaultValue: "重命名")
         case .update: opStr = String(localized: "smartFolderUpdate", defaultValue: "更新条件")
         }
-        return String.localizedStringWithFormat(String(localized: "smartFolderOperationFailed", defaultValue: "智能文件夹%@失败：%@"), opStr, error)
+        return String.localizedStringWithFormat(String(localized: "smartFolderOperationFailed", defaultValue: "智能项目%@失败：%@"), opStr, error)
     }
     // MARK: - Photo update errors
     static func photoMetadataUpdateFailed(_ operation: PhotoMetadataOperation, _ error: String) -> String {

@@ -42,10 +42,10 @@ extension Copy {
 
     // speak 反馈 (含 filename %@)
     static func speakOnePhoto(_ filename: String) -> String {
-        String.localizedStringWithFormat(String(localized: "speakOnePhoto", defaultValue: "已选 1 张照片，文件名 %@"), filename)
+        String.localizedStringWithFormat(String(localized: "speakOnePhoto", defaultValue: "已选 1 项素材，文件名 %@"), filename)
     }
     static func speakMultiplePhotos(_ count: Int, firstFilename: String) -> String {
-        String.localizedStringWithFormat(String(localized: "speakMultiplePhotos", defaultValue: "已选 %lld 张照片，第一张 %@"), count, firstFilename)
+        String.localizedStringWithFormat(String(localized: "speakMultiplePhotos", defaultValue: "已选 %lld 项素材，第一项 %@"), count, firstFilename)
     }
     // undo descriptions (delete 1/多)
 }

@@ -26,6 +26,7 @@ struct TagOverviewView: View {
     let onDeleteTag: (Tag) -> Void
     let onMergeTag: (Tag, Tag) -> Void
     let searchText: String
+    let onClearSearch: () -> Void
     @State private var mergeSource: Tag?
 
     private var matchingTags: [Tag] {
@@ -47,18 +48,19 @@ struct TagOverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: CollectionOverviewLayout.sectionSpacing) {
                 if matchingTags.isEmpty {
+                    let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     EmptyStateView(
                         icon: "tag",
-                        title: searchText.isEmpty
+                        title: !isSearching
                             ? Copy.tagOverviewEmptyTitle
                             : Copy.tagOverviewNoResults,
-                        subtitle: searchText.isEmpty
+                        subtitle: !isSearching
                             ? Copy.tagOverviewEmptyMessage
-                            : Copy.tagOverviewNoResultsMessage,
+                            : Copy.hintSearchOther,
 
-                        primaryAction: searchText.isEmpty
+                        primaryAction: !isSearching
                             ? .init(label: Copy.newTag, systemImage: "plus", onTap: onCreateTag)
-                            : nil
+                            : .init(label: Copy.clearSearch, systemImage: IconNames.xmarkCircle, onTap: onClearSearch)
                     )
                     .frame(
                         maxWidth: .infinity,

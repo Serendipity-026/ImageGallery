@@ -26,7 +26,8 @@ extension PhotosMainWindowView {
             } label: {
                 Label(Copy.search, systemImage: "magnifyingglass").photosToolbarSymbol()
             }
-            .photosToolbarButtonControl(isActive: showingSearch).photosToolbarClusterControl()
+            .photosToolbarButtonControl(isActive: showingSearch)
+            .activeToolMark(showingSearch)
             .accessibilityAddTraits(showingSearch ? .isSelected : [])
             .help(Copy.search).accessibilityLabel(Copy.search)
             .accessibilityIdentifier("libraryToolbarSearchButton")
@@ -49,11 +50,13 @@ extension PhotosMainWindowView {
                        model.storageErrorMessage != nil || !model.toastQueue.isEmpty || model.importVM.importProgress != nil || model.grid.exportProgress != nil {
                         Circle().fill(Surface.destructive).frame(width: 6, height: 6)
                             .offset(x: 4, y: -4)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
         }
         .photosToolbarButtonControl(isActive: showingMessages)
-        .photosToolbarClusterControl()
+        .activeToolMark(showingMessages)
         .accessibilityAddTraits(showingMessages ? .isSelected : [])
         .background {
             ToolbarPopoverAnchor { x in
@@ -117,7 +120,7 @@ extension PhotosMainWindowView {
                     rating: photo?.rating ?? 0,
                     isInspectorPresented: isViewerInspectorPresented,
                     isFilmstripVisible: isViewerFilmstripVisible,
-                    isDocument: photo.map { (LibraryMediaKind.candidate(for: $0.fileURL) ?? .image) != .image } ?? false
+                    mediaKind: photo.map { LibraryMediaKind.viewerKind(for: $0.fileURL) }
                 ),
                 isEnabled: photo != nil,
                 albums: folders,
@@ -161,14 +164,14 @@ extension PhotosMainWindowView {
                 Button(action: { model.importVM.startImport() }) {
                     Label(Copy.toolbarImport, systemImage: IconNames.squareAndArrowDown).photosToolbarSymbol()
                 }
-                .photosToolbarButtonControl().photosToolbarClusterControl()
+                .photosToolbarButtonControl()
                 .help(Copy.toolbarImport).accessibilityLabel(Copy.toolbarImport)
                 .accessibilityIdentifier("libraryToolbarImport")
 
                 Button(action: { model.grid.batchExport() }) {
                     Label(Copy.toolbarExport, systemImage: IconNames.squareAndArrowUp).photosToolbarSymbol()
                 }
-                .photosToolbarButtonControl().photosToolbarClusterControl()
+                .photosToolbarButtonControl()
                 .disabled(model.grid.selectedPhotosInVisible.isEmpty)
                 .help(Copy.toolbarExport).accessibilityLabel(Copy.toolbarExport)
                 .accessibilityIdentifier("libraryToolbarExport")
@@ -194,13 +197,15 @@ extension PhotosMainWindowView {
             sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
             viewMode: Binding(get: { model.viewMode }, set: { model.viewMode = $0 }),
             filterState: Binding(get: { model.filterState }, set: { model.filterState = $0 }),
-            showingFilter: $showingFilter,
+            showingFilter: Binding(get: { showingFilter }, set: { presented in
+                if presented { libraryDrawer = .filter } else { dismissDrawer(.filter) }
+            }),
             folders: folders,
             tags: tags,
             onCreateSmartFolder: {
                 model.grid.pendingSmartFolderFilter = model.filterState
                 model.grid.showingNewSmartFolderSheet = true
-                showingFilter = false
+                dismissDrawer(.filter)
             },
             zoomIn: { model.grid.zoomIn() },
             zoomOut: { model.grid.zoomOut() }
@@ -209,7 +214,7 @@ extension PhotosMainWindowView {
         // Selection actions share one slot for the same reason as the primary
         // actions: the info button and overflow menu read as one group and a
         // second native toolbar slot would add 36pt of empty chrome.
-        let selectedCount = model.grid.selectedPhotosInVisible.count
+        let selected = model.grid.selectedPhotosInVisible
         PhotosToolbarGroupItem(id: "library.selectionActions") {
             PhotosToolbarCluster {
                 NativePhotosToolbarSelectionControls(
@@ -217,16 +222,17 @@ extension PhotosMainWindowView {
                     actions: .make(for: model) {
                         photoDetailCommands.openBatchInspector += 1
                     },
-                    selectedCount: selectedCount,
+                    selected: selected,
+                    showingInfo: shouldUseBatchInspectorDrawer,
                     isInDuplicatesMode: model.sidebarSelection == .duplicates,
                     albums: PhotoSelectionContextPresentation.albums(
                         folders: model.grid.folders,
                         albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
-                        selected: model.grid.selectedPhotosInVisible
+                        selected: selected
                     ),
                     tags: PhotoSelectionContextPresentation.tags(
                         allTags: model.grid.allTags,
-                        selected: model.grid.selectedPhotosInVisible
+                        selected: selected
                     )
                 )
                 NativePhotosToolbarSelectionControls(
@@ -234,16 +240,17 @@ extension PhotosMainWindowView {
                     actions: .make(for: model) {
                         photoDetailCommands.openBatchInspector += 1
                     },
-                    selectedCount: selectedCount,
+                    selected: selected,
+                    showingInfo: shouldUseBatchInspectorDrawer,
                     isInDuplicatesMode: model.sidebarSelection == .duplicates,
                     albums: PhotoSelectionContextPresentation.albums(
                         folders: model.grid.folders,
                         albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
-                        selected: model.grid.selectedPhotosInVisible
+                        selected: selected
                     ),
                     tags: PhotoSelectionContextPresentation.tags(
                         allTags: model.grid.allTags,
-                        selected: model.grid.selectedPhotosInVisible
+                        selected: selected
                     )
                 )
             }
@@ -261,7 +268,6 @@ extension PhotosMainWindowView {
                     Label(Copy.newTag, systemImage: "plus").photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
                 .help(Copy.newTag)
                 .accessibilityLabel(Copy.newTag)
                 .accessibilityIdentifier("tagOverviewCreate")
@@ -272,27 +278,26 @@ extension PhotosMainWindowView {
 
     @ToolbarContentBuilder
     private var albumOverviewToolbar: some CustomizableToolbarContent {
+        let sort = Binding<AlbumSortMode>(
+            get: { AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual },
+            set: { model.settings.albumSortMode = $0.rawValue }
+        )
         PhotosToolbarGroupItem(id: "workspace.albumActions") {
             PhotosToolbarCluster {
                 Menu {
-                    ForEach(AlbumSortMode.allCases) { mode in
-                        Button {
-                            model.settings.albumSortMode = mode.rawValue
-                        } label: {
-                            if (AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual) == mode {
-                                Label(mode.title, systemImage: "checkmark")
-                            } else {
-                                Text(mode.title)
-                            }
+                    Picker(Copy.sort, selection: sort) {
+                        ForEach(AlbumSortMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
                         }
                     }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 } label: {
                     Label(Copy.sort, systemImage: "arrow.up.arrow.down").photosToolbarSymbol()
                 }
-                .photosToolbarMenuControl(isActive: (AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual) != .manual)
-                .photosToolbarClusterControl()
+                .photosToolbarMenuControl(isActive: sort.wrappedValue != .manual)
                 .help(Copy.sort).accessibilityLabel(Copy.sort)
-                .accessibilityValue((AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual).title)
+                .accessibilityValue(sort.wrappedValue.title)
                 .accessibilityIdentifier("albumOverviewSort")
 
                 Button {
@@ -302,12 +307,12 @@ extension PhotosMainWindowView {
                 } label: {
                     Label(Copy.newAlbum, systemImage: "plus").photosToolbarSymbol()
                 }
-                .photosToolbarButtonControl().photosToolbarClusterControl()
+                .photosToolbarButtonControl()
                 .help(Copy.newAlbum).accessibilityLabel(Copy.newAlbum)
                 .accessibilityIdentifier("albumOverviewCreate")
 
                 Menu {
-                    if (AlbumSortMode(rawValue: model.settings.albumSortMode) ?? .manual) == .manual,
+                    if sort.wrappedValue == .manual,
                        folders.count > 1 {
                         Button {
                             workspaceToolbarState.isManualOrderEditorPresented = true
@@ -325,7 +330,7 @@ extension PhotosMainWindowView {
                 } label: {
                     Label(Copy.toolbarMoreLabel, systemImage: "ellipsis").photosToolbarSymbol()
                 }
-                .photosToolbarMenuControl().photosToolbarClusterControl()
+                .photosToolbarMenuControl()
                 .help(Copy.toolbarMoreLabel).accessibilityLabel(Copy.toolbarMoreLabel)
                 .accessibilityIdentifier("albumOverviewMoreActions")
             }

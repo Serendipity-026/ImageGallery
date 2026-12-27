@@ -20,14 +20,14 @@ nonisolated enum LibraryMediaKind: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Whether the immersive viewer can present this URL. Images render in the
-    /// zoom canvas and documents render as an embedded Quick Look preview inside
-    /// the same viewer; media that open in their default app are excluded.
-    /// Unknown extensions stay in the viewer so an unrecognised image format is
-    /// never silently hidden.
+    /// Unknown extensions retain the image loader's existing fallback.
+    /// Web links alone leave the in-app sequence.
+    static func viewerKind(for url: URL) -> Self {
+        candidate(for: url) ?? .image
+    }
+
     static func isRenderableInViewer(_ url: URL) -> Bool {
-        guard let kind = candidate(for: url) else { return true }
-        return kind != .webLink
+        viewerKind(for: url) != .webLink
     }
 
     static func candidate(for url: URL) -> Self? {

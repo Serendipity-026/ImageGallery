@@ -16,10 +16,19 @@ app="$derived/Build/Products/$configuration/ImageGallery.app"
 binary="$app/Contents/MacOS/ImageGallery"
 [[ -x $binary ]]
 if [[ $configuration == Release ]]; then
-    if LC_ALL=C grep -aEq -- '--design-gallery|DesignGalleryApp|galleryDialog' "$binary"; then
-        echo "Development entry point found in Release" >&2
-        exit 1
-    fi
+    # Check the entry point and any split app implementation, including new sample views.
+    markers='--design-gallery|--gallery-(dark|capture)|DesignGalleryApp|GalleryFoundations|GalleryStateMatrix|GalleryMetricsComparison|gallery(Dialog|Foundations|Matrix|Density)'
+    for image in "$binary" "$app"/Contents/MacOS/*.dylib; do
+        [[ -f "$image" ]] || continue
+        if LC_ALL=C grep -aEq -- "$markers" "$image"; then
+            echo "Development entry point found in ${image##*/}" >&2
+            exit 1
+        else
+            status=$?
+            [[ $status == 1 ]] || exit "$status"
+        fi
+        echo "Checked ${image##*/}"
+    done
     echo "Release excludes Design Gallery"
     exit 0
 fi

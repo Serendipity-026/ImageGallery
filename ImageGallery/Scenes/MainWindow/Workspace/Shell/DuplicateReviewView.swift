@@ -262,7 +262,7 @@ private struct DuplicateCandidateCard: View {
         } else {
             ZStack {
                 Surface.textSecondary.opacity(0.08)
-                Image(systemName: LibraryMediaKind.candidate(for: photo.fileURL) == .video ? "film" : (LibraryMediaKind.candidate(for: photo.fileURL) == .audio ? "waveform" : "photo"))
+                Image(systemName: IconNames.mediaPlaceholder(for: photo.fileURL))
                     .font(Typography.largeTitle)
                     .foregroundStyle(Surface.textSecondary)
             }

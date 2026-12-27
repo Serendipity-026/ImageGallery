@@ -33,7 +33,7 @@ extension PhotoDetailView {
         // Quick Look owns document gestures inside its own view. Ignoring zoom
         // commands here keeps the viewer state from mutating behind a canvas
         // that is not a zoomable photo.
-        guard !isDocument, !isPlayableMedia else { return }
+        guard viewerKind == .image else { return }
         withAnimation(Animations.resolved(Animations.zoomSnap, reduceMotion: reduceMotion)) {
             action()
         }
@@ -52,7 +52,7 @@ extension PhotoDetailView {
     func toggleSlideshow() {
         // A slideshow is a photo-reading mode; a document's own scrolling and
         // page navigation belong to Quick Look.
-        guard !isDocument, !isPlayableMedia, photos.count > 1 else { return }
+        guard viewerKind == .image, photos.count > 1 else { return }
         isSlideshowPlaying.toggle()
     }
 

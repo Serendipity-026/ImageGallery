@@ -5,6 +5,28 @@ import Testing
 
 struct NativePhotoGridColumnPolicyTests {
     @MainActor
+    @Test func hiddenGridIgnoresTemporaryViewerWidths() {
+        let state = NativePhotoGridLayoutState()
+        let layout = NativePhotoGridFlowLayout()
+        layout.attach(state: state)
+        layout.updateGridMetrics(preferredCellWidth: 150, minimumCellWidth: 80,
+            labelHeight: 27, spacing: 8, sectionInset: NativePhotoGridMetrics.sectionInset)
+        layout.updateItemSize(forViewportWidth: 680)
+        let original = layout.itemSize
+        let columns = layout.resolvedColumnCount
+        #expect(columns == 4)
+        state.setViewerPresented(true)
+        for width in [CGFloat(360), 220, 490, 680] {
+            layout.updateItemSize(forViewportWidth: width)
+            #expect(layout.resolvedColumnCount == columns)
+        }
+        state.setViewerPresented(false)
+        layout.updateItemSize(forViewportWidth: 680)
+        #expect(layout.itemSize == original)
+        #expect(state.sidebarTransitionActive)
+    }
+
+    @MainActor
     @Test func compactInspectorCanvasCanInitializeWithLargeThumbnails() {
         let layout = NativePhotoGridFlowLayout()
         let state = NativePhotoGridLayoutState()

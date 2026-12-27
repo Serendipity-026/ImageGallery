@@ -100,7 +100,7 @@ final class ImportTest: BaseUITestCase {
             cell.click()
             cell.rightClick()
         }
-        let expectedTitles = ["打开", "评分", "旋转", "分享", "加入项目", "显示信息", "在 Finder 中显示", "删除"]
+        let expectedTitles = ["打开", "评分", "旋转", "分享", "加入项目", "显示详情", "在 Finder 中显示", "删除"]
         for title in expectedTitles {
             XCTAssertTrue(
                 contextMenuItems[title].waitForExistence(timeout: 2),
@@ -147,5 +147,42 @@ final class ImportTest: BaseUITestCase {
         field.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(field.waitForNonExistence(timeout: 3))
         XCTAssertTrue(firstPhotoCell().exists)
+    }
+}
+
+final class FailedImportRecoveryUITest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var uiTestImportPayload: (Data, String)? { (Data("invalid image".utf8), "png") }
+    override class var uiTestIncludesMixedImage: Bool { true }
+
+    func test_reselectFilesAfterPartialFailure() {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        let messages = app.buttons["importMessagesButton"]
+        messages.click()
+        let summary = app.staticTexts["importMessageSummary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        let text = summary.label + (summary.value as? String ?? "")
+        XCTAssertTrue(text.contains("已导入 1 项") && text.contains("1 项失败"), text)
+        let details = app.descendants(matching: .any)["messageCenterSurface"]
+        let toggle = details.disclosureTriangles["importFailureDetails"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 4), details.debugDescription)
+        toggle.click()
+        let select = app.buttons["importMessageSelectFiles"]
+        XCTAssertTrue(select.waitForExistence(timeout: 4), details.debugDescription)
+        XCTAssertTrue(details.staticTexts["import-fixture.png"].exists)
+        XCTAssertFalse(app.buttons["importMessageRetry"].exists)
+        let shot = XCTAttachment(screenshot: details.screenshot())
+        shot.name = "design-risk-import"
+        shot.lifetime = .keepAlways
+        add(shot)
+        select.click()
+        let cancel = app.buttons["取消"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.click()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(photoCellCount(), 1)
+        messages.click()
+        XCTAssertTrue(summary.waitForExistence(timeout: 4))
+        XCTAssertEqual(app.staticTexts.matching(identifier: "importMessageSummary").count, 1)
     }
 }

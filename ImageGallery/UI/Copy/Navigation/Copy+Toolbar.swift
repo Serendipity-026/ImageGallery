@@ -10,15 +10,15 @@ import Foundation
 extension Copy {
     // MARK: - 排序
     /// 7 个 label (含方向箭头) —— SortOption.label
-    static let sortImportedDesc = String(localized: "sortImportedDesc", defaultValue: "导入时间 ↓")
-    static let sortImportedAsc = String(localized: "sortImportedAsc", defaultValue: "导入时间 ↑")
+    static let sortImportedDesc = String(localized: "sortImportedDesc", defaultValue: "拍摄时间 ↓")
+    static let sortImportedAsc = String(localized: "sortImportedAsc", defaultValue: "拍摄时间 ↑")
     static let sortFilenameAsc = String(localized: "sortFilenameAsc", defaultValue: "文件名 A → Z")
     static let sortFilenameDesc = String(localized: "sortFilenameDesc", defaultValue: "文件名 Z → A")
     static let sortFileSizeDesc = String(localized: "sortFileSizeDesc", defaultValue: "文件大小 ↓")
     static let sortFileSizeAsc = String(localized: "sortFileSizeAsc", defaultValue: "文件大小 ↑")
     static let sortCustomOrder = String(localized: "sortCustomOrder", defaultValue: "自定义顺序")
     /// 4 个 shortLabel (工具栏按钮短名) —— SortOption.shortLabel
-    static let sortCategoryImportTime = String(localized: "sortCategoryImportTime", defaultValue: "导入时间")
+    static let sortCategoryImportTime = String(localized: "sortCategoryImportTime", defaultValue: "拍摄时间")
     static let sortCategoryFilename = String(localized: "sortCategoryFilename", defaultValue: "文件名")
     static let sortCategoryFileSize = String(localized: "sortCategoryFileSize", defaultValue: "文件大小")
     static let sortCategoryCustom = String(localized: "sortCategoryCustom", defaultValue: "自定义")
@@ -38,7 +38,10 @@ extension Copy {
     // MARK: - 窗口副标题
     /// 标题下的范围计数。未选中时说明当前范围内有多少照片。
     static func workspacePhotoCount(_ count: Int) -> String {
-        String.localizedStringWithFormat(
+        if count == 1 {
+            return String(localized: "workspacePhotoCountOne", defaultValue: "共 1 项")
+        }
+        return String.localizedStringWithFormat(
             String(localized: "workspacePhotoCount", defaultValue: "共 %lld 张照片"),
             count
         )

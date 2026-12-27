@@ -97,12 +97,7 @@ struct AlbumCoverImage: View {
 
     private var coverSymbol: String {
         guard let photo else { return "photo.on.rectangle.angled" }
-        switch LibraryMediaKind.candidate(for: photo.fileURL) {
-        case .video: return "film"
-        case .audio: return "waveform"
-        case .document: return "doc.text"
-        default: return "photo.on.rectangle.angled"
-        }
+        return IconNames.mediaPlaceholder(for: photo.fileURL, image: IconNames.photoOnRectangleAngled)
     }
 
     private var displayedImage: NSImage? {

@@ -14,7 +14,7 @@ extension ContentView {
             photoDetailCommands: $photoDetailCommands,
             onDrop: { providers in model.importVM.handleDrop(providers: providers) },
             onPhotoDoubleTap: { handlePhotoDoubleTap($0) },
-            onToastDismiss: { model.scheduleDismissToast() },
+            onToastDismiss: { model.scheduleDismissToast(id: $0) },
             onRetryStorage: { model.checkStorage() },
             onDismissStorageError: { model.storageErrorMessage = nil }
         )

@@ -1,0 +1,21 @@
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.239 (9.294) seconds
+​➜ Test managedPhotosDirectoryIsIncludedInBackups() skipped: "macOS 的 Time Machine 排除属性在 Xcode 测试宿主中不可稳定读取；此契约改由签名发布版本的人工验证覆盖。"
+✔ Test run with 1339 tests in 166 suites passed after 8.034 seconds.
+Test Case '-[ImageGalleryUITests.AsyncFeedbackUITest test_messages]' passed (17.599 seconds).
+Test Case '-[ImageGalleryUITests.AsyncFeedbackUITest test_retry]' passed (12.095 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_densitySamplesKeepCommonWidth]' passed (6.573 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_disabledChoicesKeepSelectionAndGeometry]' passed (5.439 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_foundationsShowBothColumnsAndReturnToComponents]' passed (17.252 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_isolatedComponentsAndKeyboard]' passed (35.254 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_matrixLanguagesAppearanceAndKeyboard]' passed (39.131 seconds).
+Test Case '-[ImageGalleryUITests.FormDialogUITest test_batchRenameValidatesInputAndCancels]' passed (9.683 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_englishConfirmation]' passed (12.426 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_mainSceneAndCommandsLaunchInEverySupportedLanguage]' passed (31.873 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_simplifiedConfirmation]' passed (12.563 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_traditionalConfirmation]' passed (12.521 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testViewerRatingAndColorRoundTripToGrid]' passed (18.457 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' passed (10.456 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_settingsChoiceKeyboardAndSwitch]' passed (9.067 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_tagMatchIsExclusive]' passed (19.243 seconds).
+	 Executed 16 tests, with 0 failures (0 unexpected) in 269.633 (269.651) seconds
+** TEST SUCCEEDED **

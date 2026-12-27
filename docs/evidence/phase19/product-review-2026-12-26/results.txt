@@ -1,0 +1,32 @@
+Test Case '-[ImageGalleryUITests.AISettingsUITest testLocalCheckAndRefresh]' passed (11.808 seconds).
+Test Case '-[ImageGalleryUITests.BatchInfoInspectorUITest test_multipleSelectionOpensAnInWindowBatchInspectorDrawer]' passed (7.508 seconds).
+Test Case '-[ImageGalleryUITests.EmptyImportGuidanceUITest test_importOpensPickerAndCancelKeepsEntry]' passed (7.328 seconds).
+Test Case '-[ImageGalleryUITests.EmptyResultsGuidanceUITest test_clearOnlyTheChosenConstraint]' passed (32.785 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_backupAndRestoreActionsAreAvailableInLibrarySettings]' passed (10.189 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_settingsInformationArchitectureKeepsEachTabFocused]' passed (14.665 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (35.372 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_listMetadataColumnsStayAlignedAcrossMedia]' passed (7.786 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testViewerRatingAndColorRoundTripToGrid]' passed (18.791 seconds).
+Test Case '-[ImageGalleryUITests.RecycleBinTest test_deleteConfirmationEscapeKeepsPhoto]' passed (7.590 seconds).
+Test Case '-[ImageGalleryUITests.RecycleBinTest test_recycleBinRestore_viaSidebar]' passed (28.329 seconds).
+Test Case '-[ImageGalleryUITests.RenamePreviewUITest test_renameExpandsForThreePreviewsAndCollisionWarning]' passed (9.886 seconds).
+** TEST SUCCEEDED **
+	 Executed 21 tests, with 0 failures (0 unexpected) in 8.847 (8.855) seconds
+​➜ Test managedPhotosDirectoryIsIncludedInBackups() skipped: "macOS 的 Time Machine 排除属性在 Xcode 测试宿主中不可稳定读取；此契约改由签名发布版本的人工验证覆盖。"
+✔ Test run with 1339 tests in 166 suites passed after 8.090 seconds.
+SCOPE|color-before|["红色", "蓝色", "无色标"]
+SCOPE|color-after|["无色标", "无色标", "无色标"]
+SCOPE|color-undo|["红色", "蓝色", "无色标"]
+Test Case '-[ImageGalleryUITests.ProductScopeProbe testMixedColor]' passed (17.664 seconds).
+SCOPE|mixed-before|[3, 2, 0]
+SCOPE|action|清除 import-fixture-1.png 的评级
+SCOPE|mixed-grid|[0, 0, 0]
+SCOPE|mixed-undo|[3, 2, 0]
+SCOPE|mixed-batch|[3, 3, 0]
+SCOPE|mixed-list|[0, 0, 0]
+Test Case '-[ImageGalleryUITests.ProductScopeProbe testMixedRating]' passed (18.858 seconds).
+Test Case '-[ImageGalleryUITests.ProductStartProbe testStart]' passed (3.310 seconds).
+** TEST SUCCEEDED **
+Test Case '-[ImageGalleryUITests.ProductMediaProbe testMixedActions]' passed (11.859 seconds).
+Test Case '-[ImageGalleryUITests.ProductPrefsProbe testNavigation]' passed (9.346 seconds).
+** TEST SUCCEEDED **

@@ -120,7 +120,11 @@ struct MarkupSheet: View {
                 selectedTool = .pen
                 canvas.currentTool = .pen
             } label: {
-                Image(systemName: IconNames.pencilTip).foregroundColor(selectedTool == .pen ? Surface.activeControl : Surface.textPrimary)
+                Image(systemName: IconNames.pencilTip)
+                    .foregroundStyle(selectedTool == .pen ? Surface.activeControl : Surface.textPrimary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+                    .activeToolMark(selectedTool == .pen)
             }
             .buttonStyle(.plain)
             .help(Copy.markupTool("pen"))
@@ -130,7 +134,11 @@ struct MarkupSheet: View {
                 selectedTool = .marker
                 canvas.currentTool = .marker
             } label: {
-                Image(systemName: IconNames.highlighter).foregroundColor(selectedTool == .marker ? Surface.activeControl : Surface.textPrimary)
+                Image(systemName: IconNames.highlighter)
+                    .foregroundStyle(selectedTool == .marker ? Surface.activeControl : Surface.textPrimary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+                    .activeToolMark(selectedTool == .marker)
             }
             .buttonStyle(.plain)
             .help(Copy.markupTool("marker"))
@@ -140,7 +148,11 @@ struct MarkupSheet: View {
                 selectedTool = .eraser
                 canvas.currentTool = .eraser
             } label: {
-                Image(systemName: IconNames.eraser).foregroundColor(selectedTool == .eraser ? Surface.activeControl : Surface.textPrimary)
+                Image(systemName: IconNames.eraser)
+                    .foregroundStyle(selectedTool == .eraser ? Surface.activeControl : Surface.textPrimary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+                    .activeToolMark(selectedTool == .eraser)
             }
             .buttonStyle(.plain)
             .help(Copy.markupTool("eraser"))

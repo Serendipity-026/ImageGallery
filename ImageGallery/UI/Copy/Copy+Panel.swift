@@ -16,14 +16,24 @@ extension Copy {
     static let tagLabel = String(localized: "tagLabel", defaultValue: "标签")
     static let addTagHint = String(localized: "addTagHint", defaultValue: "点击 + 添加标签")
     static let deletePhotoConfirm = String(localized: "deletePhotoConfirm", defaultValue: "图片将从图库中移除，文件也会被永久删除。")
-    static let emptyRecycleBinConfirm = String(localized: "emptyRecycleBinConfirm", defaultValue: "最近删除中的所有照片将被永久删除，无法恢复。")
-    static let emptyRecycleBinConfirmTitle = String(localized: "emptyRecycleBinConfirmTitle", defaultValue: "确定要永久删除所有照片吗？")
-    static let permanentlyDeleteWarning = String(localized: "permanentlyDeleteWarning", defaultValue: "所选照片将被永久删除，无法恢复。")
-    static func recycleBinCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "recycleBinCount", defaultValue: "最近删除中有 %lld 张"), count) }
+    static let emptyRecycleBinConfirm = String(localized: "emptyRecycleBinConfirm", defaultValue: "「最近删除」中的所有素材将被永久删除。此操作无法撤销。")
+    static let emptyRecycleBinConfirmTitle = String(localized: "emptyRecycleBinConfirmTitle", defaultValue: "清空「最近删除」？")
+    static let permanentlyDeleteWarning = String(localized: "permanentlyDeleteWarning", defaultValue: "将永久删除所选素材。此操作无法撤销。")
+    static func recycleBinCount(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "recycleBinCountOne", defaultValue: "「最近删除」中有 1 项素材")
+        }
+        return String.localizedStringWithFormat(String(localized: "recycleBinCount", defaultValue: "「最近删除」中有 %lld 项素材"), count)
+    }
 
     // MARK: - 状态栏
-    static func totalCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "totalCount", defaultValue: "%lld 张"), count) }
-    static func selectedCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "selectedCount", defaultValue: "已选 %lld 张"), count) }
+    static func totalCount(_ count: Int) -> String {
+        if count == 1 {
+            return String(localized: "totalCountOne", defaultValue: "1 张")
+        }
+        return String.localizedStringWithFormat(String(localized: "totalCount", defaultValue: "%lld 张"), count)
+    }
+    static func selectedCount(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "selectedCount", defaultValue: "已选 %lld 项"), count) }
     static let statusSeparator = String(localized: "statusSeparator", defaultValue: "·")
     static func daysRemaining(_ days: Int) -> String { String.localizedStringWithFormat(String(localized: "daysRemaining", defaultValue: "%lld"), days) }
 
@@ -61,6 +71,6 @@ extension Copy {
     static let inspectorLabelISO = String(localized: "inspectorLabelISO", defaultValue: "感光度")
     static let inspectorLabelTakenAt = String(localized: "inspectorLabelTakenAt", defaultValue: "拍摄时间")
     static let inspectorNoTags = String(localized: "inspectorNoTags", defaultValue: "无标签")
-    static let inspectorHelpToggle = String(localized: "inspectorHelpToggle", defaultValue: "显示 / 隐藏详情 (I)")
+    static let inspectorHelpToggle = String(localized: "inspectorHelpToggle", defaultValue: "显示 / 隐藏详情面板 (I)")
     static let inspectorCloseLabel = String(localized: "inspectorCloseLabel", defaultValue: "关闭详情面板")
 }

@@ -26,12 +26,30 @@ class SymbolInventoryCase: BaseUITestCase {
         try inspect("zoom", ["libraryToolbarZoomOut", "libraryToolbarZoomIn"])
         app.buttons["libraryToolbarZoomOut"].click()
         XCTAssertEqual(slider.value as? NSNumber, initial)
+        let smaller = app.buttons["libraryToolbarZoomOut"]
+        let largerButton = app.buttons["libraryToolbarZoomIn"]
+        for _ in 0..<6 where smaller.isEnabled { smaller.click() }
+        XCTAssertFalse(smaller.isEnabled)
+        try inspect("minimum", ["libraryToolbarZoomOut", "libraryToolbarZoomIn"])
+        for _ in 0..<6 where largerButton.isEnabled { largerButton.click() }
+        XCTAssertFalse(largerButton.isEnabled)
+        try inspect("maximum", ["libraryToolbarZoomOut", "libraryToolbarZoomIn"])
+        for _ in 0..<6 where (slider.value as? NSNumber)?.doubleValue ?? 0 > initial.doubleValue {
+            smaller.click()
+        }
+        XCTAssertEqual(slider.value as? NSNumber, initial)
         photo.doubleClick()
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
         try inspect("viewer", [
             "viewerToolbarBack", "viewerToolbarZoomOut", "viewerToolbarZoomIn",
             "viewerToolbarShare", "viewerToolbarInspector", "viewerToolbarMore"
         ])
+        let inspector = app.buttons["viewerToolbarInspector"]
+        inspector.click()
+        XCTAssertTrue(inspector.isSelected)
+        try inspect("details", ["viewerToolbarInspector"])
+        inspector.click()
+        XCTAssertFalse(inspector.isSelected)
     }
 
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", appearance] }
@@ -54,6 +72,8 @@ class SymbolInventoryCase: BaseUITestCase {
                           String(control.isEnabled)]
             print("DS05|" + fields.joined(separator: "|"))
             XCTAssertEqual(matches.count, 1, id)
+            if id == "libraryToolbarZoomIn" { XCTAssertEqual(control.label, "放大缩略图") }
+            if id == "libraryToolbarZoomOut" { XCTAssertEqual(control.label, "缩小缩略图") }
             XCTAssertEqual(y, 26, accuracy: 1, id)
             if control.elementType == .menuButton {
                 // This is the menu's AX child, distinct from the toolbar's outer slot.

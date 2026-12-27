@@ -17,6 +17,7 @@ struct AlbumOverviewView: View {
     let photoIDsByAlbumID: [UUID: Set<UUID>]
     @Bindable var settings: UserSettings
     let searchText: String
+    let onClearSearch: () -> Void
     let onOpenAlbum: (UUID) -> Void
     let onCreateAlbum: () -> Void
     let onRenameAlbum: (Folder) -> Void
@@ -53,18 +54,19 @@ struct AlbumOverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: CollectionOverviewLayout.sectionSpacing) {
                 if matchingAlbums.isEmpty {
+                    let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     EmptyStateView(
                         icon: "rectangle.stack",
-                        title: orderedAlbums.isEmpty
+                        title: !isSearching
                             ? Copy.albumOverviewEmptyTitle
                             : Copy.emptyNoMatchSearch,
-                        subtitle: orderedAlbums.isEmpty
+                        subtitle: !isSearching
                             ? Copy.albumOverviewEmptyMessage
                             : Copy.hintSearchOther,
 
-                        primaryAction: orderedAlbums.isEmpty
+                        primaryAction: !isSearching
                             ? .init(label: Copy.newAlbum, systemImage: "plus", onTap: onCreateAlbum)
-                            : nil
+                            : .init(label: Copy.clearSearch, systemImage: IconNames.xmarkCircle, onTap: onClearSearch)
                     )
                     .frame(
                         maxWidth: .infinity,

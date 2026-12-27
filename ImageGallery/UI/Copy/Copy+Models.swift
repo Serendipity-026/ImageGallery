@@ -38,7 +38,10 @@ extension Copy {
 
     // TrashRetentionDays — `\(rawValue) 天` (Int → %lld)
     static func trashRetentionDays(_ days: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "trashRetentionDays", defaultValue: "%lld 天"), days)
+        if days == 1 {
+            return String(localized: "trashRetentionDaysOne", defaultValue: "1 天")
+        }
+        return String.localizedStringWithFormat(String(localized: "trashRetentionDays", defaultValue: "%lld 天"), days)
     }
 
     // ViewMode — 网格/列表显示名

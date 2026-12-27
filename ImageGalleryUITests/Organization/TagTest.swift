@@ -152,6 +152,10 @@ final class TagTest: BaseUITestCase {
         searchButton.click()
         XCTAssertTrue(search.waitForExistence(timeout: 3))
         XCTAssertEqual(search.value as? String, "unmatched", "The search query should remain shared across pages")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(search.waitForNonExistence(timeout: 3))
+        app.buttons["清除搜索"].firstMatch.click()
+        XCTAssertTrue(tagCard.waitForExistence(timeout: 4))
     }
 
     func test_newTagFileMenu_opensCreateAlert() throws {

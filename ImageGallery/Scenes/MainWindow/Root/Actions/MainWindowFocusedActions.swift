@@ -80,9 +80,10 @@ struct MainWindowFocusedActions: Sendable {
 
 enum MainWindowZoomAvailability {
     @MainActor
-    static func resolve(thumbnailSize: CGFloat, isViewer: Bool) -> (zoomIn: Bool, zoomOut: Bool, reset: Bool) {
-        if isViewer {
-            return (true, true, true)
+    static func resolve(thumbnailSize: CGFloat, viewerKind: LibraryMediaKind?) -> (zoomIn: Bool, zoomOut: Bool, reset: Bool) {
+        if let viewerKind {
+            let enabled = viewerKind == .image
+            return (enabled, enabled, enabled)
         }
         return (
             ThumbnailDensity.larger(than: thumbnailSize) != nil,

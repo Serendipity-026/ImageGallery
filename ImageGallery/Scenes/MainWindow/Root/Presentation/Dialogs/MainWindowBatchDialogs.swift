@@ -30,7 +30,7 @@ private extension View {
                 AppConfirmationDialog(
                     title: configuration.batchDeleteTitle,
                     message: Copy.deletePhotosConfirm(retentionDays: configuration.retentionDays),
-                    actionTitle: Copy.delete,
+                    actionTitle: Copy.toolbarMoveToRecycleBin,
                     actionIdentifier: "confirmRecycleDelete",
                     isDestructive: true,
                     onConfirm: configuration.confirmBatchDelete
@@ -66,7 +66,7 @@ private extension View {
                 AppConfirmationDialog(
                     title: Copy.emptyRecycleBinConfirmTitle,
                     message: Copy.emptyRecycleBinConfirm,
-                    actionTitle: Copy.empty,
+                    actionTitle: Copy.settingsEmptyTrashConfirmAction,
                     actionIdentifier: "confirmEmptyTrash",
                     isDestructive: true,
                     onConfirm: configuration.confirmEmptyTrash
@@ -89,9 +89,9 @@ private extension View {
         self
             .sheet(isPresented: configuration.showingPermanentDelete) {
                 AppConfirmationDialog(
-                    title: Copy.permanentlyDeleteSelected,
+                    title: configuration.permanentDeleteTitle(),
                     message: Copy.permanentlyDeleteWarning,
-                    actionTitle: Copy.delete,
+                    actionTitle: Copy.settingsEmptyTrashConfirmAction,
                     actionIdentifier: "confirmPermanentDelete",
                     isDestructive: true,
                     onConfirm: configuration.confirmPermanentDelete

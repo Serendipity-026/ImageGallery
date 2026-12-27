@@ -20,7 +20,6 @@ struct RecycleBinViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
                 .help(Copy.viewerToolbarBackLabel)
                 .accessibilityIdentifier("recycleBinViewerToolbarBack")
             }
@@ -36,7 +35,6 @@ struct RecycleBinViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
                 .help(Copy.restoreSelected)
                 .accessibilityIdentifier("recycleBinViewerToolbarRestore")
                 .disabled(!isEnabled)
@@ -46,7 +44,6 @@ struct RecycleBinViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
                 .help(Copy.permanentlyDeleteSelected)
                 .accessibilityIdentifier("recycleBinViewerToolbarDelete")
                 .disabled(!isEnabled)

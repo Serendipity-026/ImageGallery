@@ -17,9 +17,22 @@ enum MarkdownPaperLayout {
     /// the viewer's paper card; the thumbnail is rendered at this width and
     /// then downsampled to the requested pixel tier.
     static let pageWidth: CGFloat = 512
+    static let blockSpacing: CGFloat = 14
+    // Even zero-height blocks are separated by blockSpacing.
+    static var pageBlockLimit: Int { Int(ceil(pageHeight / blockSpacing)) + 2 }
+
+    static func readingSize(in canvas: CGSize) -> CGSize {
+        let margin = min(40, max(12, (canvas.width - pageWidth) / 2))
+        let width = max(1, canvas.width - 2 * margin)
+        let height = max(1, canvas.height - 80)
+        let paperWidth = min(width, max(pageWidth, height * DocumentPageMetrics.portraitAspect),
+                             DocumentPageMetrics.maximumPaperWidth)
+        return CGSize(width: paperWidth, height: min(height, paperWidth / DocumentPageMetrics.portraitAspect))
+    }
     static var pageHeight: CGFloat {
         pageWidth / DocumentPageMetrics.portraitAspect
     }
+    static var textWidth: CGFloat { pageWidth - insets.leading - insets.trailing }
     static let insets = EdgeInsets(top: 48, leading: 52, bottom: 48, trailing: 52)
 }
 
@@ -59,15 +72,24 @@ enum MarkdownPageThumbnailRenderer {
     }
 }
 
-private struct MarkdownThumbnailPage: View {
+struct MarkdownThumbnailPage: View {
     let document: MarkdownDocument
+    var firstBlock = 0
+    var offset: CGFloat = 0
+    var height = MarkdownPaperLayout.pageHeight
+    var columnWidth = MarkdownPaperLayout.textWidth
+    var leading = MarkdownPaperLayout.insets.leading
 
     var body: some View {
-        MarkdownBlocksView(document: document)
-            .padding(MarkdownPaperLayout.insets)
+        MarkdownBlocksView(document: document, firstBlock: firstBlock)
+            .frame(width: columnWidth, alignment: .leading)
+            .padding(.leading, leading)
+            .padding(.top, MarkdownPaperLayout.insets.top)
+            .fixedSize(horizontal: false, vertical: true)
+            .offset(y: -offset)
             .frame(
-                width: MarkdownPaperLayout.pageWidth,
-                height: MarkdownPaperLayout.pageHeight,
+                width: columnWidth + 2 * leading,
+                height: height,
                 alignment: .topLeading
             )
             .background(DocumentPaperPalette.page)

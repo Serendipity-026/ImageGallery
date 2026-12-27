@@ -59,6 +59,9 @@ private struct DesignGallery: View {
     @State private var dark = CommandLine.arguments.contains("--gallery-dark")
     @State private var contrast = false
     @State private var compact = false
+    private enum Page { case components, foundations, matrix, density }
+    @State private var page = Page.components
+    @State private var opaque = false
     @State private var simulateReducedMotion = false
     @State private var language = "zh-Hans"
     @State private var disabled = false
@@ -79,29 +82,25 @@ private struct DesignGallery: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xl) {
-                    palette
-                    HStack(alignment: .top, spacing: Spacing.lg) {
-                        panel("01", title: text("settingsCategoryLibrary")) { detail }
-                        panel("02", title: text("filter")) { filters }
+                    switch page {
+                    case .components:
+                        palette
+                        componentSamples
+                    case .matrix:
+                        GalleryStateMatrix(text: text, bundle: bundle)
+                    case .density:
+                        palette
+                        GalleryMetricsComparison()
+                    case .foundations:
+                        GalleryFoundations()
                     }
-                    actions
-                    Divider()
-                    HStack(spacing: Spacing.lg) {
-                        Text(verbatim: "Panel").font(Typography.panelTitle)
-                        Text(verbatim: "Group").font(Typography.panelGroupTitle)
-                        Text(verbatim: "Field").font(Typography.panelFieldValue)
-                        Text(verbatim: "Metadata").font(Typography.panelSupporting)
-                        Spacer()
-                        Text(verbatim: "\(Int(LayoutMetrics.compactControlHeight)) / \(Int(LayoutMetrics.controlHeight)) / \(Int(LayoutMetrics.navigationHeight)) pt")
-                            .font(Typography.captionMono)
-                    }
-                    .foregroundStyle(Surface.textSecondary)
-                    SelectionSamples().disabled(disabled)
                 }
                 .frame(maxWidth: compact ? 620 : 870)
                 .padding(Spacing.xl)
                 .frame(maxWidth: .infinity)
             }
+            .environment(\.simulateIncreasedContrast, contrast)
+            .environment(\.simulateReducedTransparency, page == .matrix && opaque)
             .environment(\.locale, Locale(identifier: language))
             .background(Surface.contentCanvas)
         }
@@ -141,26 +140,68 @@ private struct DesignGallery: View {
         }
     }
 
-    private var controls: some View {
-        HStack(spacing: Spacing.md) {
-            // This label identifies the verified component baseline. The 2.1
-            // work plan alone does not change the samples or the app version.
-            Text(verbatim: "ImageGallery  /  2.0").font(Typography.headline)
+    @ViewBuilder private var componentSamples: some View {
+        HStack(alignment: .top, spacing: Spacing.lg) {
+            panel("01", title: text("settingsCategoryLibrary")) { detail }
+            panel("02", title: text("filter")) { filters }
+        }
+        actions
+        Divider()
+        HStack(spacing: Spacing.lg) {
+            Text(verbatim: "Panel").font(Typography.panelTitle)
+            Text(verbatim: "Group").font(Typography.panelGroupTitle)
+            Text(verbatim: "Field").font(Typography.panelFieldValue)
+            Text(verbatim: "Metadata").font(Typography.panelSupporting)
             Spacer()
-            Picker("Language", selection: $language) {
-                Text(verbatim: "简体中文").tag("zh-Hans")
-                Text(verbatim: "繁體中文").tag("zh-Hant")
-                Text(verbatim: "English").tag("en")
+            Text(verbatim: "\(Int(LayoutMetrics.compactControlHeight)) / \(Int(LayoutMetrics.controlHeight)) / \(Int(LayoutMetrics.navigationHeight)) pt")
+                .font(Typography.captionMono)
+        }
+        .foregroundStyle(Surface.textSecondary)
+        SelectionSamples(text: text, bundle: bundle).disabled(disabled)
+    }
+
+    private func pageToggle(_ target: Page, _ label: String, _ identifier: String) -> some View {
+        Toggle(isOn: Binding(get: { page == target }, set: { page = $0 ? target : .components })) {
+            Text(verbatim: label)
+        }
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var controls: some View {
+        HStack(spacing: Spacing.sm) {
+            pageToggle(.components, "组件", "galleryComponents")
+            pageToggle(.foundations, "基础样本", "galleryFoundations")
+            pageToggle(.matrix, "状态矩阵", "galleryMatrix")
+            pageToggle(.density, "密度对照", "galleryDensity")
+            Spacer()
+            if page == .components || page == .matrix {
+                languagePicker
             }
-            .labelsHidden().fixedSize().accessibilityIdentifier("galleryLanguage")
             Toggle("深色", isOn: $dark).accessibilityIdentifier("galleryDark")
-            Toggle("增强对比度", isOn: $contrast).accessibilityIdentifier("galleryContrast")
+            Toggle("增强对比度", isOn: Binding(get: { contrast }, set: { value in
+                increaseContrastOverride = value
+                contrast = value
+            })).accessibilityIdentifier("galleryContrast")
             Toggle("窄版", isOn: $compact).accessibilityIdentifier("galleryCompact")
+            if page == .matrix {
+                Toggle("减少透明度", isOn: $opaque).accessibilityIdentifier("galleryOpaque")
+            }
             Toggle("减少动态效果", isOn: $simulateReducedMotion).accessibilityIdentifier("galleryReduceMotion")
-            Toggle("禁用", isOn: $disabled).accessibilityIdentifier("galleryDisabled")
+            if page == .components {
+                Toggle("禁用", isOn: $disabled).accessibilityIdentifier("galleryDisabled")
+            }
         }
         .toggleStyle(.button)
         .padding(Spacing.lg)
+    }
+
+    private var languagePicker: some View {
+        Picker("Language", selection: $language) {
+            Text(verbatim: "简体中文").tag("zh-Hans")
+            Text(verbatim: "繁體中文").tag("zh-Hant")
+            Text(verbatim: "English").tag("en")
+        }
+        .labelsHidden().fixedSize().accessibilityIdentifier("galleryLanguage")
     }
 
     private var palette: some View {
@@ -232,7 +273,7 @@ private struct DesignGallery: View {
                 .formField(error: templateError)
         }
         InspectorSection(title: text("filterCategoryRating")) {
-            InspectorRatingControl(rating: rating, identifier: "galleryRating") { rating = $0 }
+            InspectorRatingControl(rating: rating, identifier: "galleryRating", bundle: bundle) { rating = $0 }
         }
         InspectorSection(title: text("searchColor")) {
             BalancedChoiceLayout(spacing: Spacing.xxs) {
@@ -302,20 +343,24 @@ private struct DesignGallery: View {
         .disabled(disabled)
     }
 
+    private var bundle: Bundle {
+        Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
+    }
+
     private func text(_ key: String) -> String {
-        let bundle = Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:))
-        return (bundle ?? .main).localizedString(forKey: key, value: nil, table: nil)
+        bundle.localizedString(forKey: key, value: nil, table: nil)
     }
 
     private func applyAppearance() {
         let name: NSAppearance.Name = contrast
             ? (dark ? .accessibilityHighContrastDarkAqua : .accessibilityHighContrastAqua)
             : (dark ? .darkAqua : .aqua)
-        increaseContrastOverride = contrast
         NSApp.appearance = NSAppearance(named: name)
     }
 }
 private struct SelectionSamples: View {
+    let text: (String) -> String
+    let bundle: Bundle
     @State private var mode = TagMatchMode.any
     @State private var appearance = AppearanceMode.light
     @State private var filename = true
@@ -324,15 +369,15 @@ private struct SelectionSamples: View {
     var body: some View {
         HStack(spacing: Spacing.lg) {
             Toggle("", isOn: $filename)
-                .settingsSwitch(Copy.settingsThumbnailShowFilenameTitle)
+                .settingsSwitch(text("settingsThumbnailShowFilenameTitle"))
                 .accessibilityIdentifier("gallerySwitch")
-            Toggle(String(localized: "filterStartDate", defaultValue: "起始日期"), isOn: $startDate)
+            Toggle(text("filterStartDate"), isOn: $startDate)
                 .filterCheckbox()
                 .accessibilityIdentifier("galleryCheckbox")
-            TagMatchPicker(mode: $mode)
+            TagMatchPicker(mode: $mode, bundle: bundle)
             SettingsSegmentedControl(
                 options: AppearanceMode.allCases, selection: $appearance,
-                label: { $0.displayName }, accessibilityLabel: Copy.settingsAppearanceLabel,
+                label: { galleryAppearanceTitle($0, text) }, accessibilityLabel: text("settingsAppearanceLabel"),
                 accessibilityIdentifier: "gallerySegments", totalWidth: SettingsLayoutMetrics.valueWidth
             )
         }

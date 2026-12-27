@@ -73,6 +73,16 @@ scope: Swift
             with self.assertRaises(ValueError):
                 queue("\n".join(invalid), "NP-1906")
 
+    def test_ai_queue_preserves_one_active_task_and_order(self):
+        health = [f"| EH-{n:03} | task | Done |" for n in range(1, 41)]
+        ai = ["| AI-00 | probe | Done |", "| AI-01 | engines | In Progress |"]
+        ai.extend(f"| AI-{n:02} | task | Pending |" for n in range(2, 13))
+        queue("\n".join(health + ai), "AI-01")
+        for invalid in (ai[1:], ai + [ai[-1]], ai + ["| NP-1906 | UI | In Progress |"],
+                        [ai[0].replace("Done", "Pending"), *ai[1:]]):
+            with self.assertRaises(ValueError):
+                queue("\n".join(health + invalid), "AI-01")
+
     def test_inventory_ignores_comments_strings_and_extensions_as_owners(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

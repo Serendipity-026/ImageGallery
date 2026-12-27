@@ -5,8 +5,8 @@
 //  V6.161 (R-18 follow-up: C21 错误处理统一): AppError + GalleryError 6 @Test funcs
 //   范围: 6 @Test funcs 验证 AppError protocol 4 字段 + GalleryError 6 case userMessage/severity 路由
 //   - GalleryError.markupSaveFailed: userMessage = Copy.markupSaveFailed, severity = .transient
-//   - GalleryError.recycleBinFailed: userMessage = Copy.recycleBinOperationFailed, severity = .transient
-//   - GalleryError.batchRenameFailed: 同 recycleBinFailed 文案格式
+//   - GalleryError.recycleBinFailed: userMessage names the failed operation, severity = .transient
+//   - GalleryError.batchRenameFailed: 独立的批量重命名失败文案
 //   - GalleryError.storageUnavailable: userMessage = Copy.storageError, severity = .persistent
 //   - GalleryError.importFailed: userMessage = Copy.importFailed(filename), severity = .transient
 //   - GalleryError.exportFailed: userMessage = Copy.exportFailed(filename), severity = .transient
@@ -69,11 +69,12 @@ struct AppErrorTests {
 
     @Test
     func recycleBinFailed_userMessage_includesUnderlyingDescription() {
-        // V6.161: userMessage 走 Copy.recycleBinOperationFailed(error.localizedDescription)
-        //   类似 SwiftUI .alert 显示 "回收站操作失败: <错误描述>"
-        let stub = TestError.stub
-        let err = GalleryError.recycleBinFailed(operation: .recycle, underlying: stub)
-        #expect(err.userMessage == Copy.recycleBinOperationFailed(stub.localizedDescription))
+        let operations: [RecycleBinOperation] = [.recycle, .restore, .purge, .purgeAll, .purgeExpired, .duplicateCleanup]
+        let messages = operations.map { GalleryError.recycleBinFailed(operation: $0, underlying: TestError.stub).userMessage }
+        #expect(Set(messages).count == operations.count)
+        #expect(messages.allSatisfy { $0.contains(TestError.stub.localizedDescription) })
+        #expect(messages.first == Copy.moveToRecycleBinFailed(TestError.stub.localizedDescription))
+        #expect(messages[3] == Copy.emptyRecycleBinFailed(TestError.stub.localizedDescription))
     }
 
     @Test
@@ -231,10 +232,10 @@ extension AppErrorTests {
     func batchRenameFailed_userMessage_includesUnderlyingDescription() {
         // V6.165: GridViewModel+BatchRename.executeRenamePlans 2 catch 块 (action + undo) 采集 firstError
         //   最后 present(GalleryError.batchRenameFailed(underlying: firstError)) 1 次
-        //   館跟 V6.161 recycleBinFailed 同 formatter (包含 Error.localizedDescription)
         let stub = TestError.stub
         let err = GalleryError.batchRenameFailed(underlying: stub)
-        #expect(err.userMessage == Copy.recycleBinOperationFailed(stub.localizedDescription))
+        #expect(err.userMessage == Copy.batchRenameFailure(stub.localizedDescription))
+        #expect(err.userMessage.contains(stub.localizedDescription))
     }
 
     @Test

@@ -14,33 +14,39 @@ import SwiftUI
 /// onto a token (monospaced body).
 enum MarkdownInlineText {
     static func text(_ attributed: AttributedString, font: Font) -> Text {
-        var result = Text("")
+        var result = AttributedString()
         for run in attributed.runs {
             var piece = AttributedString(attributed[run.range])
             if run.inlinePresentationIntent?.contains(.code) == true {
                 piece.font = Typography.documentCode
             }
-            result = result + Text(piece)
+            if let link = run.link {
+                if MarkdownLink.canOpen(link) || link.relativeString.hasPrefix("#") {
+                    piece.underlineStyle = .single
+                } else {
+                    piece.link = nil
+                }
+            }
+            result.append(piece)
         }
-        return result.font(font)
+        return Text(result).font(font)
     }
 }
 
 struct MarkdownBlocksView: View {
     let document: MarkdownDocument
-    /// The viewer scrolls a long document, so it only needs the blocks that are
-    /// on screen. The thumbnail renderer still uses an eager stack: ImageRenderer
-    /// measures the whole page and a lazy stack would only draw the viewport.
-    var usesLazyStack: Bool = false
+    var viewport: MarkdownViewport?
+    var firstBlock = 0
 
     var body: some View {
         Group {
-            if usesLazyStack {
-                LazyVStack(alignment: .leading, spacing: 14) {
+            if viewport != nil {
+                LazyVStack(alignment: .leading, spacing: MarkdownPaperLayout.blockSpacing) {
                     blocks
                 }
+                .scrollTargetLayout()
             } else {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: MarkdownPaperLayout.blockSpacing) {
                     blocks
                 }
             }
@@ -50,14 +56,25 @@ struct MarkdownBlocksView: View {
 
     @ViewBuilder
     private var blocks: some View {
-        ForEach(Array(document.blocks.enumerated()), id: \.offset) { _, block in
-            MarkdownBlockView(block: block)
+        let end = viewport == nil ? min(document.blocks.count, firstBlock + MarkdownPaperLayout.pageBlockLimit)
+            : document.blocks.count
+        ForEach(firstBlock..<end, id: \.self) { index in
+            if let viewport {
+                MarkdownBlockView(block: document.blocks[index], reading: true)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("markdown-viewport")) } action: {
+                        viewport.frames[index] = $0
+                    }
+                    .onDisappear { viewport.frames[index] = nil }
+            } else {
+                MarkdownBlockView(block: document.blocks[index])
+            }
         }
     }
 }
 
 struct MarkdownBlockView: View {
     let block: MarkdownBlock
+    var reading = false
 
     var body: some View {
         switch block {
@@ -75,7 +92,7 @@ struct MarkdownBlockView: View {
                 .frame(height: 1)
                 .padding(.vertical, Spacing.xs)
         case let .table(table):
-            MarkdownTableView(table: table)
+            overflow { MarkdownTableView(table: table) }
         case let .list(list):
             MarkdownListView(list: list)
         }
@@ -100,8 +117,8 @@ struct MarkdownBlockView: View {
     }
 
     private func paragraph(_ text: AttributedString) -> some View {
-        MarkdownInlineText.text(text, font: Typography.body)
-            .font(Typography.body)
+        MarkdownInlineText.text(text, font: Typography.documentBody)
+            .font(Typography.documentBody)
             .lineSpacing(3)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -109,16 +126,23 @@ struct MarkdownBlockView: View {
 
     private func codeBlock(code: String, language: String?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            if let language, !language.isEmpty {
-                Text(language.uppercased())
-                    .font(Typography.caption2)
-                    .foregroundStyle(Surface.textSecondary)
+            HStack {
+                if let language, !language.isEmpty {
+                    Text(verbatim: language.uppercased()).lineLimit(1)
+                }
+                Spacer(minLength: Spacing.sm)
+                if reading { CopyCodeButton(code: code) }
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(code)
+            .font(Typography.caption)
+            .foregroundStyle(Surface.textSecondary)
+            .frame(height: Spacing.lg)
+            .padding(.horizontal, Spacing.md)
+            .padding(.top, Spacing.sm)
+            .textSelection(.disabled)
+            overflow {
+                Text(verbatim: code)
                     .font(Typography.documentCode)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .fixedSize(horizontal: true, vertical: true)
                     .padding(Spacing.md)
             }
         }
@@ -127,13 +151,31 @@ struct MarkdownBlockView: View {
         .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
     }
 
+    // Keep native scrolling local to overflowing blocks. Static renderers
+    // cannot draw an NSScrollView, so thumbnails clip the same leading slice.
+    @ViewBuilder
+    private func overflow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if reading {
+            ViewThatFits(in: .horizontal) {
+                content().fixedSize(horizontal: true, vertical: true)
+                ScrollView(.horizontal) { content() }
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            content()
+                .fixedSize(horizontal: true, vertical: true)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
+        }
+    }
+
     private func quote(_ text: AttributedString) -> some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Rectangle()
                 .fill(DocumentPaperPalette.rule)
                 .frame(width: 3)
-            MarkdownInlineText.text(text, font: Typography.body)
-                .font(Typography.body)
+            MarkdownInlineText.text(text, font: Typography.documentBody)
+                .font(Typography.documentBody)
                 .foregroundStyle(Surface.textSecondary)
                 .lineSpacing(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -159,8 +201,8 @@ private struct MarkdownListView: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             marker(item)
                 .frame(width: 22, alignment: .trailing)
-            MarkdownInlineText.text(item.text, font: Typography.body)
-                .font(Typography.body)
+            MarkdownInlineText.text(item.text, font: Typography.documentBody)
+                .font(Typography.documentBody)
                 .lineSpacing(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -172,7 +214,7 @@ private struct MarkdownListView: View {
     private func marker(_ item: MarkdownListItem) -> some View {
         if let checked = item.checkbox {
             Image(systemName: checked ? "checkmark.square.fill" : "square")
-                .font(Typography.body)
+                .font(Typography.documentBody)
                 .foregroundStyle(Surface.textSecondary)
         } else if list.isOrdered {
             Text(orderedMarker(item))
@@ -180,7 +222,7 @@ private struct MarkdownListView: View {
                 .foregroundStyle(Surface.textSecondary)
         } else {
             Text("\u{2022}")
-                .font(Typography.body)
+                .font(Typography.documentBody)
                 .foregroundStyle(Surface.textSecondary)
         }
     }
@@ -200,6 +242,7 @@ private struct MarkdownTableView: View {
                 ForEach(Array(table.header.enumerated()), id: \.offset) { index, cell in
                     MarkdownInlineText.text(cell, font: Typography.headline)
                         .font(Typography.headline)
+                        .frame(maxWidth: MarkdownPaperLayout.textWidth * 0.6, alignment: Alignment(horizontal: columnAlignment(index), vertical: .top))
                         .gridColumnAlignment(columnAlignment(index))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -210,8 +253,9 @@ private struct MarkdownTableView: View {
             ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
                 GridRow {
                     ForEach(Array(row.enumerated()), id: \.offset) { index, cell in
-                        MarkdownInlineText.text(cell, font: Typography.body)
-                            .font(Typography.body)
+                        MarkdownInlineText.text(cell, font: Typography.documentBody)
+                            .font(Typography.documentBody)
+                            .frame(maxWidth: MarkdownPaperLayout.textWidth * 0.6, alignment: Alignment(horizontal: columnAlignment(index), vertical: .top))
                             .gridColumnAlignment(columnAlignment(index))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -227,6 +271,25 @@ private struct MarkdownTableView: View {
         case .leading: return .leading
         case .center: return .center
         case .trailing: return .trailing
+        }
+    }
+}
+private struct CopyCodeButton: View {
+    let code: String
+    @State private var receipt: UUID?
+
+    var body: some View {
+        Button(receipt == nil ? Copy.copyCode : Copy.codeCopied) {
+            let board = NSPasteboard.general
+            board.clearContents()
+            if board.setString(code, forType: .string) { receipt = UUID() }
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .task(id: receipt) {
+            guard receipt != nil else { return }
+            try? await Task.sleep(for: .seconds(1.4))
+            if !Task.isCancelled { receipt = nil }
         }
     }
 }

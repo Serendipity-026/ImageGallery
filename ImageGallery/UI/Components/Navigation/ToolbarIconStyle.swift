@@ -111,6 +111,20 @@ extension View {
             .scaleEffect(opticalScale)
     }
 
+    /// A persistent underline survives grayscale and remains distinct from hover.
+    func activeToolMark(_ active: Bool) -> some View {
+        overlay {
+            if active {
+                Capsule()
+                    .fill(Surface.activeControl)
+                    .frame(width: 10, height: 2)
+                    .offset(y: 11)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
     /// Uniform hit cell with a background only while the pointer is over it.
     func photosToolbarClusterControl() -> some View {
         self
@@ -137,7 +151,7 @@ extension View {
         self
             .labelStyle(.iconOnly)
             .controlSize(.regular)
-            .buttonStyle(.plain)
+            .buttonStyle(PhotosToolbarButtonStyle())
             .symbolRenderingMode(ToolbarIconStyle.renderingMode)
             .foregroundStyle(isActive ? Surface.activeControl : InkPalette.primary)
     }
@@ -154,12 +168,32 @@ extension View {
             .foregroundStyle(isActive ? Surface.activeControl : InkPalette.primary)
             .tint(isActive ? Surface.activeControl : InkPalette.primary)
             .menuIndicator(.hidden)
+            .photosToolbarClusterControl()
+            // The menu glyph follows the pointer. Keep the state mark centered.
+            .activeToolMark(isActive)
+    }
+}
+
+/// Put the hit shape inside Button so the margin tracks the same press as the glyph.
+private struct PhotosToolbarButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: ToolbarIconStyle.clusterControlSize, height: ToolbarIconStyle.clusterControlSize)
+            .contentShape(Rectangle())
+            .contentShape(.focusEffect, RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+            .opacity(enabled ? 1 : 0.5)
+            .modifier(PhotosToolbarInteraction(pressed: configuration.isPressed))
     }
 }
 
 private struct PhotosToolbarInteraction: ViewModifier {
+    var pressed = false
+    @Environment(\.controlActiveState) private var windowState
+    private var interactive: Bool { isEnabled && windowState != .inactive }
     var drawsHoverBackground = true
-    @State private var isHovered = false
+    private var isHovered: Bool { pointerLocation != nil }
     @State private var pointerLocation: CGPoint?
     @State private var controlSize = CGSize(width: ToolbarIconStyle.clusterControlSize, height: ToolbarIconStyle.clusterControlSize)
     @Environment(\.isEnabled) private var isEnabled
@@ -167,9 +201,9 @@ private struct PhotosToolbarInteraction: ViewModifier {
 
     private var effectiveOffset: CGSize {
         ToolbarMagnetism.offset(
-            location: isHovered ? pointerLocation : nil,
+            location: pointerLocation,
             size: controlSize,
-            isEnabled: isEnabled,
+            isEnabled: interactive,
             reduceMotion: AccessibilityDisplayPreferencePolicy.shouldReduceMotion(
                 environmentValue: reduceMotion, sharedValue: reduceMotionOverride
             )
@@ -185,23 +219,34 @@ private struct PhotosToolbarInteraction: ViewModifier {
             }
             .animation(Animations.resolved(Animations.hoverFeedback, reduceMotion: reduceMotion), value: offset)
             .background {
-                if drawsHoverBackground && isHovered && isEnabled {
+                if drawsHoverBackground && interactive && (pressed || isHovered) {
                     RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                        .fill(Surface.hover)
+                        .fill(pressed ? Surface.pressed : Surface.hover)
                 }
             }
-            .controlMotion(hovered: isHovered)
+            .controlMotion(hovered: interactive && isHovered, pressed: interactive && pressed)
+            .onChange(of: interactive) { _, active in
+                if !active { pointerLocation = nil }
+            }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { controlSize = $0 }
+            .onDisappear { pointerLocation = nil }
             .onContinuousHover { phase in
                 switch phase {
-                case .active(let location):
-                    isHovered = true
-                    pointerLocation = location
-                case .ended:
-                    isHovered = false
-                    pointerLocation = nil
+                case .active(let location): updateDragLocation(location)
+                case .ended: pointerLocation = nil
                 }
             }
+            // macOS can defer hover exit until mouse-up during button tracking.
+            // Observe the drag without taking over the button's activation.
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 3, coordinateSpace: .local)
+                    .onChanged { updateDragLocation($0.location) }
+                    .onEnded { updateDragLocation($0.location) }
+            )
+    }
+
+    private func updateDragLocation(_ point: CGPoint) {
+        pointerLocation = interactive && CGRect(origin: .zero, size: controlSize).contains(point) ? point : nil
     }
 }
 

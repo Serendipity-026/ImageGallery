@@ -16,35 +16,18 @@ extension ZoomablePhotoView {
             min(240, max(0, containerSize.height - verticalMargin)),
             previewWidth * 2 / 3
         )
-        let normalizedProgress = MaterialProgressTrack.normalized(viewModel.loadProgress) ?? 0
         VStack(spacing: Spacing.md) {
             RoundedRectangle(cornerRadius: Radius.md)
                 .fill(Surface.textSecondary.opacity(0.08))
                 .frame(width: previewWidth, height: previewHeight)
                 .overlay {
-                    if normalizedProgress > 0 {
-                        MaterialProgressTrack(fraction: normalizedProgress)
-                            .frame(width: min(180, previewWidth * 0.6))
-                            .accessibilityLabel(Copy.viewerPreviewLoading)
-                    } else {
-                        ProgressView()
-                            .controlSize(.small)
-                            .accessibilityLabel(Copy.viewerPreviewLoading)
-                    }
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityHidden(true)
                 }
             Text(Copy.viewerPreviewLoading)
                 .font(Typography.body)
                 .foregroundStyle(Surface.textSecondary)
-            if normalizedProgress > 0 {
-                Text(normalizedProgress, format: .percent.precision(.fractionLength(0)))
-                    .font(Typography.caption)
-                    .foregroundStyle(Surface.textSecondary)
-                    .monospacedDigit()
-                    // Loading progress can update frequently. Under Reduce
-                    // Motion, update the value directly instead of making
-                    // every percentage tick roll through the text glyphs.
-                    .contentTransition(reduceMotion ? .identity : .numericText())
-            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -78,3 +61,28 @@ extension ZoomablePhotoView {
     }
 }
 
+
+/// Owned only by a missing preview. A cache hit, failure or navigation
+/// removes this view and cancels its pending indicator independently of decode.
+struct DeferredPreviewIndicator<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    @State private var visible = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if visible {
+                content()
+                    .accessibilityIdentifier("viewerPreviewLoading")
+                    .transition(.opacity)
+            }
+        }
+        .task {
+            try? await Task.sleep(for: MotionTiming.previewIndicatorDelay)
+            guard !Task.isCancelled else { return }
+            withAnimation(Animations.resolved(Animations.imageReveal, reduceMotion: reduceMotion)) {
+                visible = true
+            }
+        }
+    }
+}

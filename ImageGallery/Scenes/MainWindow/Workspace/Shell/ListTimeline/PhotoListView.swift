@@ -30,7 +30,10 @@ struct PhotoListView: View {
     let onDoubleTap: (Photo) -> Void
 
     @Environment(\.locale) private var locale
+    @Environment(\.appAccent) private var accent
+    @Environment(\.colorSchemeContrast) private var contrast
     @FocusState private var isTableFocused: Bool
+    @State private var rowsToFillViewport = Int.max
     /// 窗口失焦时 AppKit 把 Table 的选中底换成浅灰；此时白字会消失，需要退回墨色。
     @Environment(\.controlActiveState) private var controlActiveState
     @State private var hoverWarmupTask: Task<Void, Never>?
@@ -41,12 +44,20 @@ struct PhotoListView: View {
             TableColumn(String(localized: "tableColumnName", defaultValue: "名称")) { photo in
                 HStack(spacing: Spacing.sm) {
                     PhotoTableThumbnail(photo: photo)
+                        .padding(.vertical, LayoutMetrics.tableRowInset)
                     HighlightedText(text: photo.filename, query: searchText)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .foregroundStyle(selectionForeground(photo) ?? Surface.textPrimary)
                         .help(photo.filename)
 
+                }
+                .background {
+                    if usesBatchFill && selection.contains(photo.id) {
+                        BatchRowBackground(active: controlActiveState == .key, accent: accent)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { onDoubleTap(photo) }
@@ -62,6 +73,7 @@ struct PhotoListView: View {
                     }
                 }
                 .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
+                .simultaneousGesture(singleSelectionTap(photo))
                 .accessibilityLabel(
                     Copy.accessibilityPhotoLabel(
                         photo.filename,
@@ -74,14 +86,13 @@ struct PhotoListView: View {
             .width(min: LayoutMetrics.tableNameColumnMin, ideal: LayoutMetrics.tableNameColumnIdeal)
 
             TableColumn(Copy.tableColumnSize) { photo in
-                // 选中行整行落在强调色底上：灰字在棕底上只有 1.5:1，会直接消失。
-                // 选中态改用白字，层级交给字号/字重，而不是把灰调亮。
                 Text(FileSizeFormatter.format(photo.fileSize))
                     .font(Typography.tableMetadata)
                     .lineLimit(1)
                     .accessibilityIdentifier("listFileSize")
                     .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
                     .photoContextMenu(photo, actions: contextMenuActions, alignment: .trailing, onOpen: onDoubleTap)
+                    .simultaneousGesture(singleSelectionTap(photo))
             }
             .width(LayoutMetrics.tableSizeColumn)
             .alignment(.trailing)
@@ -95,26 +106,25 @@ struct PhotoListView: View {
                     .accessibilityIdentifier("listFileDate")
                     .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
                     .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
+                    .simultaneousGesture(singleSelectionTap(photo))
             }
             .width(LayoutMetrics.tableDateColumn)
 
             TableColumn(Copy.tableColumnRating) { photo in
-                // 选中行整行落在强调色底上：墨色星只有 2.3:1、灰点是 1.5:1，和灰字一样会消失。
-                // 选中态统一转白，空点用 0.8 白保留「未评」与「已评」的层级差。
-                let isSelected = selection.contains(photo.id)
+                let selectedInk = selectionForeground(photo)
+                let scope = contextMenuActions.scope(for: photo)
                 HStack(spacing: 0) {
                     ForEach(1...5, id: \.self) { star in
                         let choice = RatingChoice(current: photo.rating, star: star)
                         let filled = choice.filled
                         Button {
-                            contextMenuActions.prepareSelection(photo)
-                            contextMenuActions.setSelectionRating(choice.next)
+                            contextMenuActions.toggleStar(star, on: photo)
                         } label: {
                             Image(systemName: choice.symbol)
                                 .font(filled ? Typography.tableRatingFilledIcon : Typography.tableRatingEmptyIcon)
                                 .foregroundStyle(filled
-                                    ? (isSelected ? (controlActiveState == .key ? Color.white : Surface.textPrimary) : Surface.textPrimary)
-                                    : (isSelected ? (controlActiveState == .key ? Color.white.opacity(0.8) : Surface.textSecondary) : Surface.textSecondary))
+                                    ? (selectedInk ?? Surface.textPrimary)
+                                    : (selectedInk?.opacity(0.8) ?? Surface.textSecondary))
                                 // 18pt 节奏紧排，5 颗共 90pt；高度仍是 24pt。
                                 // 横向低于 24pt 基线是按产品要求做的密度取舍（指针环境）。
                                 .frame(width: 18, height: LayoutMetrics.compactControlHeight)
@@ -122,12 +132,12 @@ struct PhotoListView: View {
                         }
                         .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.xs)))
                         .accessibilityAddTraits(choice.clears ? .isSelected : [])
-                        .help(choice.clears
-                            ? String(localized: "photoRatingClearHint", defaultValue: "清除评级")
-                            : String(format: String(localized: "photoRatingSetHint", defaultValue: "设为 %ld 星"), star))
-                        .accessibilityLabel(choice.clears
-                            ? String(format: String(localized: "photoRatingClearLabel", defaultValue: "清除 %@ 的评级"), photo.filename)
-                            : String(format: String(localized: "photoRatingSetLabel", defaultValue: "%@ 设为 %ld 星"), photo.filename, star))
+                        .help(scope?.label(for: star) ?? (choice.clears
+                            ? String(localized: "photoRatingClearHint", defaultValue: "清除评分")
+                            : String(format: String(localized: "photoRatingSetHint", defaultValue: "设为 %ld 星"), star)))
+                        .accessibilityLabel(scope?.label(for: star) ?? (choice.clears
+                            ? String(format: String(localized: "photoRatingClearLabel", defaultValue: "清除 %@ 的评分"), photo.filename)
+                            : String(format: String(localized: "photoRatingSetLabel", defaultValue: "%@ 设为 %ld 星"), photo.filename, star)))
                         .accessibilityIdentifier("listPhotoRating-\(photo.id.uuidString)-\(star)")
                     }
                 }
@@ -140,7 +150,7 @@ struct PhotoListView: View {
                 // 已上色标仍用系统分隔线描边，避免给色块再套一圈彩色轮廓。
                 let chipBorder: NSColor = photo.colorLabel == nil
                     ? (selection.contains(photo.id)
-                        ? (controlActiveState == .key ? .white : InkPalette.primaryNSColor)
+                        ? (usesWhiteInk ? .white : InkPalette.primaryNSColor)
                         : InkPalette.secondaryNSColor)
                     : .separatorColor
                 ListColorLabelButton(photo: photo, actions: contextMenuActions, borderColor: chipBorder)
@@ -154,10 +164,18 @@ struct PhotoListView: View {
                     .font(Typography.caption)
                     .foregroundStyle(selectionForeground(photo) ?? Surface.textSecondary)
                     .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
+                    .simultaneousGesture(singleSelectionTap(photo))
             }
             .width(100)
         }
         .tableStyle(.inset)
+        .environment(\.defaultMinListRowHeight, LayoutMetrics.tableRowMinimum)
+        // The native table stripes empty rows too. Use the padded preview as a
+        // conservative lower bound for row height before enabling stripes.
+        .alternatingRowBackgrounds(photos.count >= rowsToFillViewport ? .enabled : .disabled)
+        .onGeometryChange(for: Int.self) { proxy in
+            Int(ceil(proxy.size.height / LayoutMetrics.tableRowMinimum))
+        } action: { rowsToFillViewport = $0 }
         // The list shares the content canvas with the grid and the viewer:
         // hide the native table background so the page matte shows through,
         // and keep the toolbar above it a separate layer.
@@ -189,11 +207,29 @@ struct PhotoListView: View {
         }
     }
 
-    /// 选中行的前景色。窗口是 key 时系统把强调色压暗，白字达标；
-    /// 窗口失焦时选中底变成浅灰，白字会消失，于是退回墨色。
+    /// After a drawer closes, AppKit can consume a click just to focus
+    /// the table. Collapse a batch only on plain taps in read-only cells.
+    private func singleSelectionTap(_ photo: Photo) -> some Gesture {
+        TapGesture().onEnded {
+            let flags = NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
+            guard flags.intersection([.command, .shift, .control, .option]).isEmpty else { return }
+            // Let AppKit finish its mouse-up selection transaction first.
+            Task { @MainActor in
+                guard selection.singleSelectedID != photo.id else { return }
+                selection = selection.selectingSingle(photo.id)
+            }
+        }
+    }
+
+    private var usesBatchFill: Bool {
+        selection.selectedIDs.count > 1 && contrast == .standard && !increaseContrastOverride
+    }
+
+    private var usesWhiteInk: Bool { !usesBatchFill && controlActiveState == .key }
+
     private func selectionForeground(_ photo: Photo) -> Color? {
         guard selection.contains(photo.id) else { return nil }
-        return controlActiveState == .key ? .white : Surface.textPrimary
+        return usesWhiteInk ? .white : Surface.textPrimary
     }
 
     private var tableSelection: Binding<Set<UUID>> {
@@ -262,6 +298,8 @@ private struct ListColorLabelButton: NSViewRepresentable {
             showsEmptyFill: false
         )
         button.setAccessibilityLabel(String(localized: "colorLabel", defaultValue: "色标"))
+        button.toolTip = actions.scope(for: photo)?.selectionLabel
+        button.setAccessibilityHelp(button.toolTip)
         button.setAccessibilityValue(PhotoColorLabelPresentation.name(for: photo.colorLabel))
         button.setAccessibilityIdentifier("listPhotoColorLabel-\(photo.id.uuidString)")
     }
@@ -272,16 +310,16 @@ private struct ListColorLabelButton: NSViewRepresentable {
             guard let photo, let actions else { return }
             actions.prepareSelection(photo)
             let menu = PhotoColorLabelMenu.makeMenu(
-                selection: .shared(photo.colorLabel),
+                selection: actions.commonSelectionColorLabel(),
                 target: self,
                 action: #selector(selectColor(_:))
             )
             menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY), in: button)
         }
         @objc private func selectColor(_ item: NSMenuItem) {
-            guard let photo, let actions else { return }
+            guard let actions else { return }
             let selected = item.representedObject as? String
-            actions.setSelectionColorLabel(selected == photo.colorLabel ? nil : selected)
+            actions.setSelectionColorLabel(item.state == .on ? nil : selected)
         }
     }
 }

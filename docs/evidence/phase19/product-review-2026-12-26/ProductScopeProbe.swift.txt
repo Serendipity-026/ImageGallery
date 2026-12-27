@@ -1,0 +1,85 @@
+import XCTest
+
+// Diagnostic only. Record both outcomes without locking an inconsistent behavior into a regression test.
+final class ProductScopeProbe: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var uiTestImportFixtureCount: Int { 3 }
+
+    func testMixedColor() {
+        let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
+        let items = (1...3).map { cells.matching(NSPredicate(format: "label == %@", "import-fixture-\($0).png")).firstMatch }
+        for item in items { XCTAssertTrue(item.waitForExistence(timeout: 10)) }
+        let ids = items.map { String($0.identifier.dropFirst("photoCell-".count)) }
+        func color(_ index: Int) -> XCUIElement { app.buttons["photoColorLabel-\(ids[index])"] }
+        func set(_ index: Int, _ label: String) {
+            color(index).click()
+            let menu = app.menuItems.matching(NSPredicate(format: "identifier == %@ AND (title == %@ OR title ENDSWITH %@)", "selectColorLabel:", label, " " + label)).firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 3))
+            menu.click()
+        }
+        func record(_ name: String) {
+            let colors = ids.indices.map { color($0).value as? String ?? "?" }
+            print("SCOPE|\(name)|\(colors)")
+            captureDesignWindow(name)
+        }
+        set(0, "红色")
+        set(1, "蓝色")
+        XCUIElement.perform(withKeyModifiers: [.command]) { items[0].click() }
+        XCTAssertTrue(items[0].isSelected && items[1].isSelected && !items[2].isSelected)
+        record("color-before")
+        set(0, "红色")
+        record("color-after")
+        app.typeKey("z", modifierFlags: .command)
+        record("color-undo")
+    }
+
+    func testMixedRating() {
+        let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
+        let items = (1...3).map { cells.matching(NSPredicate(format: "label == %@", "import-fixture-\($0).png")).firstMatch }
+        for item in items { XCTAssertTrue(item.waitForExistence(timeout: 10)) }
+        let ids = items.map { String($0.identifier.dropFirst("photoCell-".count)) }
+        func star(_ index: Int, _ value: Int) -> XCUIElement { app.buttons["photoRating-\(ids[index])-\(value)"] }
+        func record(_ name: String) {
+            let ratings = ids.indices.map { index in
+                (1...3).reversed().first { star(index, $0).value as? String == "已评到此星级" } ?? 0
+            }
+            print("SCOPE|\(name)|\(ratings)")
+            captureDesignWindow(name)
+        }
+        star(0, 3).click()
+        star(1, 2).click()
+        XCUIElement.perform(withKeyModifiers: [.command]) { items[0].click() }
+        XCTAssertTrue(items[0].isSelected && items[1].isSelected && !items[2].isSelected)
+        record("mixed-before")
+        print("SCOPE|action|\(star(0, 3).label)")
+        star(0, 3).click()
+        record("mixed-grid")
+        app.typeKey("z", modifierFlags: .command)
+        record("mixed-undo")
+        app.buttons["libraryToolbarSelectionInfo"].click()
+        let target = app.buttons["batchPhotoInfoRating-3"]
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        captureDesignWindow("mixed-panel")
+        target.click()
+        record("mixed-batch")
+        app.typeKey("z", modifierFlags: .command)
+        app.descendants(matching: .any)["libraryToolbarViewMode"].click()
+        app.menuItems["列表"].click()
+        let listStar = app.buttons["listPhotoRating-\(ids[0])-3"]
+        XCTAssertTrue(listStar.waitForExistence(timeout: 5))
+        captureDesignWindow("mixed-list-before")
+        listStar.click()
+        captureDesignWindow("mixed-list-after")
+        let result = ids.indices.map { i in
+            (1...3).reversed().first { app.buttons["listPhotoRating-\(ids[i])-\($0)"].isSelected } ?? 0
+        }
+        print("SCOPE|mixed-list|\(result)")
+    }
+}
+
+final class ProductStartProbe: BaseUITestCase {
+    func testStart() {
+        XCTAssertTrue(app.buttons["导入媒体"].waitForExistence(timeout: 6))
+        captureDesignWindow("start")
+    }
+}

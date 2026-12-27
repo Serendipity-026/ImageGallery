@@ -21,7 +21,8 @@ extension PhotosSidebar {
             }
         }
 
-        VStack(alignment: .leading, spacing: LayoutMetrics.sidebarRowSpacing) {
+        let gap = AppRuntimeEnvironment.densitySample?.browser ?? LayoutMetrics.sidebarRowSpacing
+        VStack(alignment: .leading, spacing: gap) {
             PhotosSidebarSectionHeader(
                 title,
                 roleHint: roleHint,
@@ -33,7 +34,7 @@ extension PhotosSidebar {
             )
 
             if isExpanded?.wrappedValue ?? true {
-                VStack(alignment: .leading, spacing: LayoutMetrics.sidebarRowSpacing) {
+                VStack(alignment: .leading, spacing: gap) {
                     content()
                 }
             }

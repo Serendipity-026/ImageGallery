@@ -1,0 +1,21 @@
+✔ Test run with 6 tests in 2 suites passed after 0.005 seconds.
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_densitySamplesKeepCommonWidth]' passed (7.044 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_disabledChoicesKeepSelectionAndGeometry]' passed (5.788 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_foundationsShowBothColumnsAndReturnToComponents]' passed (17.883 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_isolatedComponentsAndKeyboard]' passed (36.116 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_matrixLanguagesAppearanceAndKeyboard]' passed (41.544 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testRatingAndColorRespectMultiSelectionAndClear]' passed (20.754 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' passed (8.224 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_settingsChoiceKeyboardAndSwitch]' passed (9.313 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_tagMatchIsExclusive]' passed (18.707 seconds).
+** TEST SUCCEEDED **
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' started (Iteration 1 of 3).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' passed (11.019 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' started (Iteration 2 of 3).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' passed (10.978 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' started (Iteration 3 of 3).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' passed (10.649 seconds).
+** TEST SUCCEEDED **
+✅ 0 issue (517 Swift files scanned)
+catalog and compiled strings: 1338 keys x 3 languages, 0 errors
+0 missing production localization values

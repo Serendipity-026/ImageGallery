@@ -83,11 +83,14 @@ extension ZoomablePhotoView {
             .gesture(
                 MagnificationGesture()
                     .onChanged { value in
-                        if magnificationStartScale == nil {
-                            magnificationStartScale = displayScale
+                        // Magnification is cumulative. Reuse the original pan and anchor
+                        // so intermediate events never compound the previous offset.
+                        if pinchStart == nil {
+                            pinchStart = (displayScale, viewModel.zoomState.panOffset, latestPointerLocation)
                         }
+                        guard let start = pinchStart else { return }
                         let newScale = min(
-                            max((magnificationStartScale ?? displayScale) * value, ZoomController.minScale),
+                            max((start.scale) * value, ZoomController.minScale),
                             ZoomController.maxScale
                         )
                         let displayedSize = ZoomController.displayedImageSize(
@@ -95,13 +98,13 @@ extension ZoomablePhotoView {
                             containerSize: containerSize,
                             displayScale: newScale
                         )
-                        if let latestPointerLocation {
+                        if let pointer = start.pointer {
                             viewModel.zoomState.panOffset = ZoomController.anchoredPanOffset(
-                                oldZoom: magnificationStartScale ?? displayScale,
+                                oldZoom: start.scale,
                                 newZoom: newScale,
-                                localLocation: latestPointerLocation,
+                                localLocation: pointer,
                                 localSize: imageLayoutSize,
-                                currentPanOffset: viewModel.zoomState.panOffset,
+                                currentPanOffset: start.pan,
                                 imageDisplaySize: displayedSize,
                                 containerSize: containerSize
                             )
@@ -110,7 +113,7 @@ extension ZoomablePhotoView {
                         viewModel.zoomState.mode = newScale > 1.01 ? .custom : .fit
                     }
                     .onEnded { _ in
-                        magnificationStartScale = nil
+                        pinchStart = nil
                         let finalDisplayScale = ZoomController.displayScale(
                             for: viewModel.zoomState,
                             intrinsicSize: intrinsicSize,

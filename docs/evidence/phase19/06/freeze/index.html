@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImageGallery · 设计冻结对照</title>
+<style>
+:root { color-scheme:light dark; --line:light-dark(#dcd9d4,#494744); --secondary:light-dark(#625f5a,#bfbbb6); --accent:light-dark(#894723,#edb18c); }
+* { box-sizing:border-box }
+body { font:14px/1.55 -apple-system,BlinkMacSystemFont,sans-serif; margin:auto; max-width:1488px; padding:clamp(14px,3vw,40px); background:light-dark(#f5f4f2,#1f1e1d); color:light-dark(#232220,#f6f5f3) }
+header,form,footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+header { border-bottom:1px solid var(--line); padding-bottom:16px }
+h1 { margin:0; font-size:21px; letter-spacing:-.4px }
+form { padding:16px 0 }
+label,footer,small { color:var(--secondary); font-size:13px }
+select { font:inherit; margin-left:6px; padding:4px 9px; color:CanvasText; max-width:100% }
+figure { margin:0; text-align:center }
+img { display:block; max-width:100%; max-height:72vh; width:auto; height:auto; margin:auto; border-radius:9px; box-shadow:0 2px 10px #0001 }
+figcaption { margin:16px 0; text-wrap:balance }
+footer { padding-top:14px; border-top:1px solid var(--line) }
+a { color:var(--accent); text-underline-offset:3px }
+</style>
+<header><h1>ImageGallery　实窗对照</h1><small>设计系统 2.1　 /　2026.12.27</small></header>
+<form>
+<label>场景<select id="scene">
+<option value="list">列表与批量整理</option><option value="flow">查看与返回</option>
+<option value="filter">筛选</option><option value="batch">批量详情</option>
+<option value="details">单项详情</option><option value="general">通用设置</option>
+</select></label>
+<label>状态<select id="state"></select></label>
+<label id="tone">外观<select id="theme"><option value="light">浅色</option><option value="dark">深色</option></select></label>
+</form>
+<figure><a id="source" href="list-light-mixed.png"><img id="shot" alt="列表与批量整理，混合选择" src="list-light-mixed.png"></a>
+<figcaption id="caption" aria-live="polite"></figcaption></figure>
+<footer><span>隔离图库 · 点击实窗查看原图</span><a href="README.md">验收记录</a></footer>
+<script>
+const get = id => document.getElementById(id)
+const scene = get('scene'), state = get('state'), theme = get('theme')
+const locales = [['zh-Hans','简体中文'],['zh-Hant','繁體中文'],['en','English']]
+const options = {
+ list:[['mixed','1　混合选择'],['applied','2　统一评分与色标'],['restored','3　撤销两次']],
+ flow:[['narrow-details','窄窗 · 详情'],['narrow-returned','窄窗 · 返回'],['wide-details','宽窗 · 详情'],['wide-returned','宽窗 · 返回']]
+}
+const hints = {
+ mixed:'第一项三星、红色，第二项二星、蓝色。对照批量详情中的混合值和修改范围。',
+ applied:'选中的两项均为三星、红色。第三项没有加入选区，仍无评分和色标。',
+ restored:'先撤销色标，再撤销评分。对照初始状态，检查两行各自的值和右侧批量摘要。',
+ flow:'在同一窗口宽度下比较详情与返回。检查导航、焦点文件、评分和色标。',
+ filter:'五种类型都应可点。英文分两行，中文保持一行。',
+ batch:'检查数量、覆盖范围提示、关闭按钮和日期来源。',
+ details:'核对窗口文件名、备注、基础信息和文件位置。',
+ general:'默认行为共用一条生效说明，恢复设置保持独立。'
+}
+function render() {
+ const s=scene.value, v=state.value, t=theme.value
+ const path = s==='list' ? 'list-'+t+'-'+v : s==='flow' ? 'workflow-'+v : s==='filter' ? 'filter-'+v+'-'+t : s+'-'+v
+ const image=get('shot')
+ image.alt=[scene,state,...(get('tone').hidden?[]:[theme])].map(el=>el.selectedOptions[0].text).join(' · ')
+ image.src=get('source').href=path+'.png'
+ get('caption').textContent=hints[v] || hints[s]
+}
+function changeScene() {
+ const old=state.value, choices=options[scene.value] || locales
+ state.replaceChildren(...choices.map(([value,text])=>new Option(text,value)))
+ if (choices.some(([value])=>value===old)) state.value=old
+ get('tone').hidden=!['list','filter'].includes(scene.value)
+ render()
+}
+scene.onchange=changeScene
+state.onchange=theme.onchange=render
+changeScene()
+</script>
+</html>

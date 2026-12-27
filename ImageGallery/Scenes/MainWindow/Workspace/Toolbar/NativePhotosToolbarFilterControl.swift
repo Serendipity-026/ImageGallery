@@ -15,10 +15,9 @@ struct NativePhotosToolbarFilterControl: View {
             Image(systemName: filterState.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 .photosToolbarSymbol()
                 .toolbarCountBadge(filterState.activeCount)
-                // Keep the complete label hittable with and without a badge.
-                .photosToolbarClusterControl()
         }
         .photosToolbarButtonControl(isActive: filterState.isActive || showingFilter)
+        .activeToolMark(showingFilter)
         .accessibilityAddTraits(showingFilter ? .isSelected : [])
         .help(filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.filter)
         .accessibilityIdentifier("libraryToolbarFilter")

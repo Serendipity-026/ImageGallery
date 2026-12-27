@@ -5,6 +5,26 @@ import Testing
 
 @MainActor
 struct NativePhotoCellAccessibilityTests {
+    @Test func selectedFocusRingFitsThinContent() {
+        for thickness in [1, 2, 4, 6, 7, 32, 240] {
+            for size in [CGSize(width: thickness, height: 240), CGSize(width: 240, height: thickness)] {
+                let frame = CGRect(origin: .zero, size: size)
+                let inset = NativePhotoContentGeometry.focusInset(in: frame)
+                let ring = frame.insetBy(dx: inset, dy: inset)
+                #expect(frame.contains(ring))
+                #expect(min(ring.width, ring.height) >= 1)
+                if thickness >= 7 { #expect(inset == 3) }
+            }
+        }
+    }
+
+    @Test func mediaFallbackMatchesContent() {
+        for (suffix, expected) in [("pdf", "doc.text"), ("webloc", "globe"), ("m4a", "waveform"),
+                                   ("mov", "film"), ("jpg", "photo")] {
+            #expect(IconNames.mediaPlaceholder(for: URL(fileURLWithPath: "/sample." + suffix)) == expected)
+        }
+    }
+
     @Test func metadataIncludesSelectionRatingColorDimensionsAndAvailability() {
         let metadata = NativePhotoCellAccessibilityMetadata(
             filename: "IMG_501.jpg",

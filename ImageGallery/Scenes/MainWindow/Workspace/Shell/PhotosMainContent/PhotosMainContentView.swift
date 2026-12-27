@@ -40,6 +40,7 @@ struct PhotosMainContentView: View {
     @State private var showingRename = false
     @State var isSearchComposing = false
     @State var selectedSuggestionID: String?
+    @State var readingSession = DocumentReadingSession()
     @State var sharedTransition = PhotoViewerTransitionState()
     @State var sharedTransitionTask: Task<Void, Never>?
     /// 飞行进度（0=缩略图，1=大图）与覆盖层透明度，由宿主用 driveProgress
@@ -68,6 +69,7 @@ struct PhotosMainContentView: View {
                                    value: showingSearch || model.grid.showingNewFolderAlert || model.grid.showingNewTagAlert)
                 }
                 .environment(sharedTransition)
+                .environment(readingSession)
         }
         .sheet(isPresented: $showingRename, onDismiss: { renameTarget = nil }) {
             AppTextEntryDialog(
@@ -89,18 +91,14 @@ struct PhotosMainContentView: View {
         .background(Surface.contentCanvas)
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(Surface.separator)
+                .fill(Surface.WorkspaceLayer.boundary)
                 .frame(height: 1)
                 .accessibilityHidden(true)
         }
-        .animation(
-            Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion),
-            value: isLibraryEmptyStatePresented
-        )
         #if DEBUG
         .overlay(alignment: .bottomTrailing) {
             if AppRuntimeEnvironment.isUITesting() {
-                Text(verbatim: "source=\(sharedTransition.source != nil),destination=\(sharedTransition.hasDestination),overlay=\(sharedTransition.uiTestOverlayRendered),frame=\(sharedTransition.uiTestSawIntermediateFrame),reverse=\(sharedTransition.uiTestReverseStarted),generation=\(sharedTransition.generation)")
+                Text(verbatim: "source=\(sharedTransition.source != nil),destination=\(sharedTransition.hasDestination),overlay=\(sharedTransition.uiTestOverlayRendered),frame=\(sharedTransition.uiTestSawIntermediateFrame),reverse=\(sharedTransition.uiTestReverseStarted),generation=\(sharedTransition.generation),returning=\(sharedTransition.isReversing),moving=\(flightProgress > 0 && flightProgress < 1),pastHalf=\(flightProgress > 0.5),visible=\(overlayOpacity > 0),resumed=\(sharedTransition.uiTestResumed),captured=\(sharedTransition.uiTestDocumentCaptured),painted=\(sharedTransition.documentPainted),pdfReuse=\(sharedTransition.uiTestReusedPDF)")
                     .font(.system(size: 1))
                     .opacity(0.01)
                     .accessibilityIdentifier("uiTestSharedTransitionState")
@@ -182,7 +180,8 @@ struct PhotosMainContentView: View {
             // presented. Recreating NSCollectionView on dismissal first drew
             // its default offset and then scrolled the selected item into view,
             // which caused both the flash and the apparent thumbnail jump.
-            contentModeView
+            ZStack { contentModeView }
+                .pageReveal(on: model.viewMode.rawValue)
                 // An empty-state presentation replaces browsing content just
                 // as completely as Viewer does. Keep the retained grid/list
                 // mounted for a smooth return, but remove it from pointer,
@@ -192,11 +191,14 @@ struct PhotosMainContentView: View {
                 .accessibilityHidden(hidesBrowsingContent)
                 .environment(listTransitionSources)
 
-            if isLibraryEmptyStatePresented {
-                libraryEmptyState
-                    .transition(.opacity)
-                    .zIndex(1)
+            ZStack {
+                if isLibraryEmptyStatePresented {
+                    libraryEmptyState.transition(.opacity)
+                }
             }
+            .animation(Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion),
+                       value: isLibraryEmptyStatePresented)
+            .zIndex(1)
 
             if isViewerPresented {
                 // 背景单独一层：飞行期间查看器内容要让位给覆盖层，但画布不能
@@ -302,6 +304,7 @@ struct PhotosMainContentView: View {
                 photoIDsByAlbumID: model.grid.photoIDsByAlbumID,
                 settings: model.settings,
                 searchText: model.grid.searchText,
+                onClearSearch: { model.grid.setSearchTextImmediately("") },
                 onOpenAlbum: { model.sidebarSelection = .folder($0) },
                 onCreateAlbum: {
                     model.grid.newFolderName = ""
@@ -322,7 +325,8 @@ struct PhotosMainContentView: View {
                 onRenameTag: { model.prepareRenameTag($0) },
                 onDeleteTag: { model.deleteTag($0) },
                 onMergeTag: { model.mergeTag($0, into: $1) },
-                searchText: model.grid.searchText
+                searchText: model.grid.searchText,
+                onClearSearch: { model.grid.setSearchTextImmediately("") }
             )
         } else {
             switch model.viewMode {

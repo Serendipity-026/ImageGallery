@@ -1,0 +1,15 @@
+2026-12-27 · 文档阅读精修 · 分轮验证
+	 Executed 21 tests, with 0 failures (0 unexpected) in 8.930 (8.988) seconds
+✔ Test shortWindowsCropThePageInsteadOfShrinkingItsText() passed after 0.001 seconds.
+✔ Test snapshotStartsAtTheFirstPartiallyVisibleBlock() passed after 0.001 seconds.
+✔ Test snapshotGeometryChangesWhenThePDFZoomChanges() passed after 0.002 seconds.
+✔ Test run with 1348 tests in 166 suites passed after 8.450 seconds.
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (57.660 seconds).
+Test Case '-[ImageGalleryUITests.PDFTransitionUITest test_scrolledPDFReturnsFromReader]' passed (16.550 seconds).
+Test Case '-[ImageGalleryUITests.LongMarkdownReadingUITest test_scrollAndReturnFromLongDocument]' passed (18.635 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownTransitionUITest test_markdownUsesSharedTransitionInBothDirections]' passed (15.489 seconds).
+Test Case '-[ImageGalleryUITests.NarrowMarkdownTransitionUITest test_narrowMarkdownKeepsPageLayout]' passed (15.064 seconds).
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           40s
+PASS     扫描器自测: scripts/tests                 13s
+Ran 132 tests in 12.418s

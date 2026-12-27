@@ -15,8 +15,9 @@ struct FilterPanelView: View {
     var onRemoveUnavailableSmartConditions: (() -> Void)? = nil
     var isSidebar: Bool = false
 
-    @State var showAllTags = false
-    @State var moreFiltersExpanded = false
+    let scrollMemory: PanelScrollMemory
+    @Binding var showAllTags: Bool
+    @Binding var moreFiltersExpanded: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
@@ -55,7 +56,7 @@ struct FilterPanelView: View {
                     .accessibilityIdentifier("activeFiltersCreateSmartFolder")
                 }
             }
-            Divider()
+            Rectangle().fill(Surface.WorkspaceLayer.rule).frame(height: 1).accessibilityHidden(true)
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     if hasUnavailableSmartConditions {
@@ -72,13 +73,13 @@ struct FilterPanelView: View {
                         }
                     }
                     mediaSection
-                    Divider()
                     tagsSection
                     colorSection
                     ratingSection
                     moreFiltersSection
                 }
             }
+            .modifier(RememberPanelScroll(scrollMemory))
             .scrollIndicators(.automatic)
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -92,7 +93,7 @@ struct FilterPanelView: View {
     }
 
     private var titleBar: some View {
-        HStack {
+        HStack(spacing: Spacing.sm) {
             InspectorHeading(title: Copy.filter) {
                 HStack(spacing: Spacing.xs) {
                     if !scopeTitle.isEmpty {

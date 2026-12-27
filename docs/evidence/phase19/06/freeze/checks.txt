@@ -1,0 +1,39 @@
+2026-12-27 · macOS 27.3.1 · Xcode 27.3 · Debug
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_drawerReplacementMaintainsSelectionAndReturnsGridWidth]' passed (18.824 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_settingsWindowFrameStaysStableAcrossRepeatedTabChanges]' passed (59.038 seconds).
+Test Case '-[ImageGalleryUITests.LocalizedFilterPanelUITest test_typeChoicesStayReachableAcrossLanguagesAndAppearances]' passed (46.260 seconds).
+DS081|narrow|details=(760.0, 346.0, 320.0, 399.0)|fields=["评分", "色标", "标签", "项目", "备注", "文件名", "文件类型", "素材日期", "文件大小"]|colors=(856.0, 422.0, 169.0, 50.0)
+Test Case '-[ImageGalleryUITests.NarrowWorkflowBaselineUITest test_workflow]' passed (28.479 seconds).
+DS081|wide|details=(1150.0, 134.0, 320.0, 822.0)|fields=["评分", "色标", "标签", "项目", "备注", "文件名", "文件类型", "素材日期", "尺寸", "比例", "文件大小", "路径", "文件夹"]|colors=(1246.0, 210.0, 208.0, 24.0)
+Test Case '-[ImageGalleryUITests.WideWorkflowBaselineUITest test_workflow]' passed (28.389 seconds).
+Test Case '-[ImageGalleryUITests.DarkMixedSelectionUITest testMixedSelectionUndo]' passed (28.579 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_englishWorkspace]' passed (16.308 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_simplifiedWorkspace]' passed (16.007 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_traditionalWorkspace]' passed (16.279 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testMixedSelectionUsesCommonValueAndPreservesUnselectedItem]' passed (27.939 seconds).
+Test Case '-[ImageGalleryUITests.ContrastListSelectionUITest testNativeSelection]' passed (21.215 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_disabledChoicesKeepSelectionAndGeometry]' passed (5.867 seconds).
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_zoomAndNavigationStayInSync]' passed (12.628 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (56.034 seconds).
+Test Case '-[ImageGalleryUITests.NarrowLibraryWindowTest test_toolbarSearchAndMoreRemainUsableAcrossMinimumWidth]' passed (6.342 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testFilenameAppearsBelowThePhotoWhenEnabled]' passed (10.840 seconds).
+Test Case '-[ImageGalleryUITests.ReducedAsyncFeedbackUITest test_retry]' passed (13.331 seconds).
+Test Case '-[ImageGalleryUITests.SidebarGridResizeTest test_thumbnailZoomButtonsMoveBetweenPresets]' passed (5.882 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_englishWorkspace]' passed (17.779 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_settingsChoiceKeyboardAndSwitch]' passed (9.564 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.031 (9.038) seconds
+✔ Test run with 1343 tests in 166 suites passed after 8.094 seconds.
+英文复测首次 UI 自动化初始化超时，单独重跑两项通过。
+System regular 42.0 / 66.0 pt
+System medium 44.0 / 66.0 pt
+Light regular 29.0 / 66.0 pt
+Light medium 30.0 / 66.0 pt
+Dark regular 27.0 / 66.0 pt
+Dark medium 28.0 / 66.0 pt
+Ran 132 tests in 10.503s
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           42s
+PASS     扫描器自测: scripts/tests                 11s
+catalog: 1341 keys x 3 languages, 0 errors
+0 missing production localization values
+All 11 release gates PASS

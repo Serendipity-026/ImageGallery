@@ -1,0 +1,9 @@
+✔ Test run with 85 tests in 5 suites passed after 2.064 seconds.
+DS083|compact|size=176.0|spacing=9.0|radius=8.0|gridGap=1.8343333333333476
+DS083|relaxed|size=176.0|spacing=9.0|radius=8.0|gridGap=7.834333333333348
+DS083|standard|size=176.0|spacing=9.0|radius=8.0|gridGap=9.167666666666662
+DS083|normal|size=176.0|spacing=9.0|radius=8.0|gridGap=9.167666666666662
+Test Case '-[ImageGalleryUITests.DensityPreferenceUITest test_samplesLeaveCustomThumbnailPreferencesIntact]' passed (50.417 seconds).
+Test Case '-[ImageGalleryUITests.SidebarGridResizeTest test_thumbnailSliderStepsOutOfPresetAndStopsAtEndpoints]' passed (4.971 seconds).
+Test Case '-[ImageGalleryUITests.SidebarGridResizeTest test_thumbnailZoomButtonsMoveBetweenPresets]' passed (5.757 seconds).
+** TEST SUCCEEDED **

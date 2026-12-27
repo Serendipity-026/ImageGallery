@@ -45,7 +45,7 @@ struct InspectorColorLabelMenu: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .menuStyle(.borderlessButton)
+        .inspectorMenuControl()
         .accessibilityLabel(String(localized: "colorLabel", defaultValue: "色标"))
         .accessibilityValue(summary)
         .accessibilityIdentifier(identifier)

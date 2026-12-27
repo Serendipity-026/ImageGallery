@@ -22,14 +22,14 @@ final class RecycleBinTest: BaseUITestCase {
         cell.click()
         app.typeKey(.delete, modifierFlags: [])
         guard let confirmation = destructiveConfirmButton(
-            identifier: "confirmRecycleDelete", titles: ["删除"]
+            identifier: "confirmRecycleDelete", titles: ["移到最近删除"]
         ) else {
             XCTFail("Delete confirmation should appear. \(confirmationDiagnostics())")
             return
         }
-        XCTAssertTrue(confirmation.exists)
+        XCTAssertEqual(confirmation.label, "移到最近删除")
         let heading = app.staticTexts["appDialogTitle"]
-        let title = "将 1 项移到回收站？"
+        let title = "将 1 项移到「最近删除」？"
         XCTAssertTrue(heading.label == title || heading.value as? String == title)
         let cancel = app.buttons["取消"]
         let group = cancel.frame.union(confirmation.frame)
@@ -103,13 +103,21 @@ final class RecycleBinTest: BaseUITestCase {
         // the app presents the same native confirmation as Empty Trash.
         guard let confirmDelete = destructiveConfirmButton(
             identifier: "confirmPermanentDelete",
-            titles: ["删除"]
+            titles: ["永久删除"]
         ) else {
             XCTFail("Permanent Delete must ask for confirmation. \(confirmationDiagnostics())")
             return
         }
         XCTAssertTrue(trashCell.exists,
                       "Opening the confirmation must not delete the photo")
+        XCTAssertEqual(confirmDelete.label, "永久删除")
+        let heading = app.staticTexts["appDialogTitle"]
+        let title = "永久删除选中的 1 项素材？"
+        XCTAssertTrue(heading.label == title || heading.value as? String == title)
+        XCTAssertTrue(app.staticTexts["将永久删除所选素材。此操作无法撤销。"].exists)
+        captureDesignWindow("risk-selected")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(confirmDelete.exists)
         confirmDelete.click()
 
         XCTAssertFalse(trashCell.waitForExistence(timeout: 3),
@@ -128,13 +136,21 @@ final class RecycleBinTest: BaseUITestCase {
 
         guard let confirmEmpty = destructiveConfirmButton(
             identifier: "confirmEmptyTrash",
-            titles: ["清空"]
+            titles: ["永久删除"]
         ) else {
             XCTFail("Empty Trash should present the existing destructive confirmation. \(confirmationDiagnostics())")
             return
         }
         XCTAssertTrue(trashCell.exists,
                       "Opening the confirmation must not delete photos")
+        XCTAssertEqual(confirmEmpty.label, "永久删除")
+        XCTAssertTrue(app.staticTexts["「最近删除」中的所有素材将被永久删除。此操作无法撤销。"].exists)
+        captureDesignWindow("risk-all")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(confirmEmpty.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(trashCell.exists)
+        emptyButton.click()
+        XCTAssertTrue(confirmEmpty.waitForExistence(timeout: 4))
         confirmEmpty.click()
         XCTAssertFalse(trashCell.waitForExistence(timeout: 3),
                        "Confirming Empty Trash should remove all recycled photos")
@@ -150,7 +166,7 @@ final class RecycleBinTest: BaseUITestCase {
 
         guard let confirmButton = destructiveConfirmButton(
             identifier: "confirmRecycleDelete",
-            titles: ["删除"]
+            titles: ["移到最近删除"]
         ) else {
             XCTFail("Delete confirmation should appear. \(confirmationDiagnostics())")
             return cell

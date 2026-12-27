@@ -176,16 +176,14 @@ final class GridViewModel {
     var immersivePhotoID: UUID? = nil
     /// The sequence currently used by Viewer navigation follows the visible
     /// collection order, so browsing remains consistent across grid and list.
-    /// Non-image media open in their default app instead of the viewer, so they
-    /// are excluded here; otherwise browsing past an image would strand the
-    /// viewer on a file that ImageLoader can never decode.
+    /// Web links open externally. Images, audio, video and documents share navigation.
     var immersivePhotos: [Photo] {
         visiblePhotos.filter { LibraryMediaKind.isRenderableInViewer($0.fileURL) }
     }
     /// 从 immersivePhotoID + 当前查看器顺序派生当前沉浸式照片。
     var immersivePhoto: Photo? {
         guard let id = immersivePhotoID else { return nil }
-        return immersivePhotos.first(where: { $0.id == id })
+        return visiblePhotos.first { $0.id == id && LibraryMediaKind.isRenderableInViewer($0.fileURL) }
     }
     /// 当前沉浸式照片在当前查看器顺序中的位置。
     var immersiveIndex: Int {

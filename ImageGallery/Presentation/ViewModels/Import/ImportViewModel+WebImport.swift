@@ -51,7 +51,7 @@ extension ImportViewModel {
                 await self.runDuplicateCheckAndImport(modelContext: context, urls: [file], operationID: operationID)
             } catch {
                 guard self.isCurrentImportOperation(operationID) else { return }
-                self.lastImportReport = ImportReport(startedAt: self.importSessionStartedAt ?? .now, entries: [.init(filename: request.title, outcome: .failed, reason: "无法保存网页链接。")], isWebImport: true)
+                self.lastImportReport = ImportReport(startedAt: self.importSessionStartedAt ?? .now, entries: [.init(filename: request.title, outcome: .failed, reason: String(localized: "webPageSaveFailed", defaultValue: "无法保存网页链接。请回到浏览器重新收藏此网页。"))], isWebImport: true)
                 self.importProgress = nil
                 self.clearImportSessionContext()
             }

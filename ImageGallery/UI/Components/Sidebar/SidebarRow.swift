@@ -69,6 +69,8 @@ struct SidebarSelectableRow: View {
                 if let count {
                     Text(count, format: .number)
                         .font(Typography.sidebarCount)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                        .monospacedDigit()
                         .foregroundStyle(detailInk)
                         .lineLimit(1)
                         .layoutPriority(1)
@@ -140,20 +142,17 @@ private struct SidebarRowButtonStyle: ButtonStyle {
 
         configuration.label
             .background {
-                if let fill {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(fill)
-                }
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(fill ?? .clear)
             }
             .overlay {
-                if let border {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(border, lineWidth: 1)
-                }
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(border ?? .clear, lineWidth: 1)
+                    .allowsHitTesting(false)
             }
             .controlMotion(hovered: isHovered, pressed: configuration.isPressed)
             .animation(
-                Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
+                isSelected ? Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion) : nil,
                 value: isSelected
             )
     }

@@ -51,6 +51,8 @@ nonisolated enum MotionTiming {
     static let viewer = 0.28
     static let filmstrip = 0.18
     static let reveal = 0.10
+    // Delay only the placeholder. Decode and cached preview lookup start immediately.
+    static let previewIndicatorDelay: Duration = .milliseconds(130)
     static let zoom = 0.20
     static let imageHandoff = 0.22
     static let documentHandoff = 0.10
@@ -82,6 +84,29 @@ private struct ControlMotion: ViewModifier {
 extension View {
     func controlMotion(hovered: Bool, pressed: Bool = false) -> some View {
         modifier(ControlMotion(hovered: hovered, pressed: pressed))
+    }
+}
+
+/// Leave the outgoing page behind immediately, without overlapping two
+/// interactive trees. A shallow reveal on the new page keeps text readable.
+private struct PageReveal: ViewModifier {
+    let value: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let reduced = reduceMotion || reduceMotionOverride
+        content.keyframeAnimator(initialValue: 1.0, trigger: value) { page, opacity in
+            page.opacity(reduced ? 1 : opacity)
+        } keyframes: { _ in
+            MoveKeyframe(reduced ? 1.0 : 0.88)
+            LinearKeyframe(1.0, duration: MotionTiming.reveal)
+        }
+    }
+}
+
+extension View {
+    func pageReveal(on value: String) -> some View {
+        modifier(PageReveal(value: value))
     }
 }
 

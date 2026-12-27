@@ -90,6 +90,40 @@ struct PDFPagePositionTests {
         #expect(reports.isEmpty)
     }
 
+    @Test @MainActor func snapshotGeometryChangesWhenThePDFZoomChanges() throws {
+        let url = try makePDF(pageCount: 3)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 420, height: 520))
+        view.displayMode = .singlePageContinuous
+        view.displayBox = .mediaBox
+        view.document = PDFDocument(url: url)
+        view.layoutDocumentView()
+        let first = try #require(PDFViewport(view))
+        #expect(first == PDFViewport(view))
+        let result = try #require(first.render(document: CGPDFDocument(url as CFURL)))
+        #expect(result.width <= 2048 && result.height <= 2048)
+        view.scaleFactor *= 1.5
+        view.layoutDocumentView()
+        #expect(first != PDFViewport(view))
+    }
+
+    @Test @MainActor func replacingPDFWithShorterFileDiscardsMissingDestination() async throws {
+        let url = try makePDF(pageCount: 1)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let session = DocumentReadingSession()
+        session.remember(.pdf(page: 9, point: .zero, scale: 2), for: url)
+        var latest: PDFPagePosition?
+        let coordinator = PDFDocumentView.Coordinator { latest = $0 }
+        coordinator.session = session
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 420, height: 520))
+        coordinator.attach(to: view)
+        defer { coordinator.detach() }
+        coordinator.load(url, in: view)
+        for _ in 0..<10 { await Task.yield() }
+        #expect(session.bookmark(for: url) == nil)
+        #expect(latest == PDFPagePosition(pageIndex: 0, pageCount: 1))
+    }
+
     private func makePDF(pageCount: Int) throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdf-reports-\(UUID().uuidString).pdf")
@@ -101,5 +135,40 @@ struct PDFPagePositionTests {
         }
         context.closePDF()
         return url
+    }
+}
+
+@MainActor
+struct DocumentReadingSessionTests {
+    @Test func bookmarksAreWindowLocalBoundedAndReplaceable() {
+        let session = DocumentReadingSession()
+        let file = URL(fileURLWithPath: "/first.pdf")
+        session.remember(.pdf(page: 34, point: .zero, scale: 1.3), for: file)
+        #expect(DocumentReadingSession().bookmark(for: file) == nil)
+        session.remember(.pdf(page: 12, point: .zero, scale: 1), for: file)
+        guard case .pdf(12, _, 1) = session.bookmark(for: file) else {
+            Issue.record("Wrong bookmark")
+            return
+        }
+        for index in 0..<64 {
+            session.remember(.pdf(page: index, point: .zero, scale: nil),
+                             for: URL(fileURLWithPath: "/\(index).pdf"))
+        }
+        #expect(session.bookmark(for: file) == nil)
+    }
+
+    @Test func linksOnlyLeaveTheReaderForWebOrEmail() throws {
+        for value in ["https://example.com", "http://example.org", "mailto:a@example.org"] {
+            let url = try #require(URL(string: value))
+            #expect(MarkdownLink.canOpen(url))
+        }
+        for value in ["file:///private/file", "app:open", "javascript:void(0)", "#go", "relative.md"] {
+            let url = try #require(URL(string: value))
+            #expect(!MarkdownLink.canOpen(url))
+        }
+        let document = MarkdownDocumentParser.parse("[jump](#chapter-2)\n\n## Chapter 2\n\n## 说明")
+        #expect(document.headingIndex(for: "chapter-2") == 1)
+        #expect(document.headingIndex(for: "说明") == 2)
+        #expect(document.headingIndex(for: "missing") == nil)
     }
 }

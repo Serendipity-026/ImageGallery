@@ -16,7 +16,7 @@ extension Copy {
     static let settingsCategoryViewing = String(localized: "settingsCategoryViewing", defaultValue: "查看")
     static let settingsCategoryViewingSubtitle = String(localized: "settingsCategoryViewingSubtitle", defaultValue: "缩略图、网格密度与显示偏好")
     static let settingsCategoryAdvanced = String(localized: "settingsCategoryAdvanced", defaultValue: "高级")
-    static let settingsCategoryTrash = String(localized: "settingsCategoryTrash", defaultValue: "回收站")
+    static let settingsCategoryTrash = String(localized: "settingsCategoryTrash", defaultValue: "最近删除")
     static let settingsCategoryRecovery = String(localized: "settingsCategoryRecovery", defaultValue: "恢复设置")
     static let settingsCategoryAdvancedSubtitle = String(localized: "settingsCategoryAdvancedSubtitle", defaultValue: "日志与诊断工具")
     static let settingsGroupInterface = String(localized: "settingsGroupInterface", defaultValue: "日常偏好")
@@ -28,36 +28,35 @@ extension Copy {
 
     // MARK: - 缩略图设置项
     static let settingsThumbnailModeTitle = String(localized: "settingsThumbnailModeTitle", defaultValue: "图库显示方式")
-    static let settingsThumbnailModeSubtitle = String(localized: "settingsThumbnailModeSubtitle", defaultValue: "更改立即应用于图库。")
-    static let settingsGridOnlyNote = String(localized: "settingsGridOnlyNote", defaultValue: "以下缩略图选项仅在网格显示方式下生效")
+    static let settingsGridOnlyNote = String(localized: "settingsGridOnlyNote", defaultValue: "缩略图选项仅在网格视图中生效。")
     static let settingsThumbnailRowHeightTitle = String(localized: "settingsThumbnailRowHeightTitle", defaultValue: "默认缩略图大小")
     static let settingsThumbnailRowHeightSubtitle = String(localized: "settingsThumbnailRowHeightSubtitle", defaultValue: "五档缩略图大小，范围 110–240 pt")
-    static let settingsThumbnailSpacingTitle = String(localized: "settingsThumbnailSpacingTitle", defaultValue: "图片间距")
+    static let settingsThumbnailSpacingTitle = String(localized: "settingsThumbnailSpacingTitle", defaultValue: "缩略图间距")
     static let settingsThumbnailSpacingSubtitle = String(localized: "settingsThumbnailSpacingSubtitle", defaultValue: "缩略图之间的间距，范围 2–16 pt")
-    static let settingsThumbnailCornerRadiusTitle = String(localized: "settingsThumbnailCornerRadiusTitle", defaultValue: "照片圆角")
-    static let settingsThumbnailCornerRadiusSubtitle = String(localized: "settingsThumbnailCornerRadiusSubtitle", defaultValue: "调整照片内容的圆角，不改变 cell 尺寸或点击区域")
+    static let settingsThumbnailCornerRadiusTitle = String(localized: "settingsThumbnailCornerRadiusTitle", defaultValue: "缩略图圆角")
+    static let settingsThumbnailCornerRadiusSubtitle = String(localized: "settingsThumbnailCornerRadiusSubtitle", defaultValue: "调整缩略图圆角，不改变缩略图大小或点击区域。")
     static let settingsThumbnailShowFilenameTitle = String(localized: "settingsThumbnailShowFilenameTitle", defaultValue: "显示文件名")
-    static let settingsThumbnailShowFilenameSubtitle = String(localized: "settingsThumbnailShowFilenameSubtitle", defaultValue: "在缩略图底部显示图片文件名")
+    static let settingsThumbnailShowFilenameSubtitle = String(localized: "settingsThumbnailShowFilenameSubtitle", defaultValue: "关闭后，悬停在缩略图上可查看文件名。")
     static let settingsThumbnailShowKindBadgesTitle = String(localized: "settingsThumbnailShowKindBadgesTitle", defaultValue: "显示类型角标")
-    static let settingsThumbnailShowKindBadgesSubtitle = String(localized: "settingsThumbnailShowKindBadgesSubtitle", defaultValue: "在网格缩略图右上角显示视频、音频、文档或网页类型；关闭后全部隐藏。")
+    static let settingsThumbnailShowKindBadgesSubtitle = String(localized: "settingsThumbnailShowKindBadgesSubtitle", defaultValue: "在缩略图右上角标明视频、音频、文档和网页。")
     static let settingsThumbnailShowImageKindBadgesTitle = String(localized: "settingsThumbnailShowImageKindBadgesTitle", defaultValue: "图片也显示类型角标")
     static let settingsThumbnailShowImageKindBadgesSubtitle = String(localized: "settingsThumbnailShowImageKindBadgesSubtitle", defaultValue: "默认只标注视频、音频、文档和网页；打开后图片右上角也会显示「图片」。")
     static let settingsThumbnailAsyncCacheTitle = String(localized: "settingsThumbnailAsyncCacheTitle", defaultValue: "异步缩略图缓存")
     static let settingsThumbnailAsyncCacheSubtitle = String(localized: "settingsThumbnailAsyncCacheSubtitle", defaultValue: "启用后缩略图异步生成, 滚动更流畅; 关闭后立即同步生成 (旧设备可能更稳定)")
     static let settingsShowAdvancedSettingsTitle = String(localized: "settingsShowAdvancedSettingsTitle", defaultValue: "显示高级设置")
-    static let settingsShowAdvancedSettingsSubtitle = String(localized: "settingsShowAdvancedSettingsSubtitle", defaultValue: "在所有设置分类中显示缓存与诊断控制。它们通常只在排查问题或调整性能时需要。")
+    static let settingsShowAdvancedSettingsSubtitle = String(localized: "settingsShowAdvancedSettingsSubtitle", defaultValue: "在「图库」显示诊断工具，在「查看」显示缓存质量。")
     static let settingsThumbnailCacheQualityTitle = String(localized: "settingsThumbnailCacheQualityTitle", defaultValue: "缓存质量")
     static let settingsThumbnailCacheQualitySubtitle = String(localized: "settingsThumbnailCacheQualitySubtitle", defaultValue: "控制缩略图缓存的像素精度。高质量会占用更多磁盘空间，并可能增加首次显示时的解码开销；日常使用推荐“中”。")
     static let settingsThumbnailCacheQualityLow = String(localized: "settingsThumbnailCacheQualityLow", defaultValue: "低")
     static let settingsThumbnailCacheQualityMedium = String(localized: "settingsThumbnailCacheQualityMedium", defaultValue: "中")
     static let settingsThumbnailCacheQualityHigh = String(localized: "settingsThumbnailCacheQualityHigh", defaultValue: "高")
 
-    // MARK: - 大图查看设置项
-    static let settingsViewerSettingsGroup = String(localized: "viewerSettingsGroup", defaultValue: "大图查看")
+    // MARK: - 查看器设置项
+    static let settingsViewerSettingsGroup = String(localized: "viewerSettingsGroup", defaultValue: "查看器")
     static let settingsViewerFilmstripVisibilityTitle = String(localized: "viewerFilmstripVisibilityTitle", defaultValue: "默认显示胶片带")
     static let settingsViewerFilmstripVisibilitySubtitle = String(localized: "viewerFilmstripVisibilitySubtitle", defaultValue: "可在大图页按 T 随时显示或隐藏")
-    static let settingsViewerStartsFocusedTitle = String(localized: "viewerStartsFocusedTitle", defaultValue: "进入大图时隐藏侧栏")
-    static let settingsViewerStartsFocusedSubtitle = String(localized: "viewerStartsFocusedSubtitle", defaultValue: "优先留出照片画布；仍可通过窗口左上角的侧栏按钮随时显示导航")
+    static let settingsViewerStartsFocusedTitle = String(localized: "viewerStartsFocusedTitle", defaultValue: "打开查看器时隐藏侧栏")
+    static let settingsViewerStartsFocusedSubtitle = String(localized: "viewerStartsFocusedSubtitle", defaultValue: "可用窗口左上角的按钮重新显示侧栏。")
     static let settingsViewerFilmstripDensityTitle = String(localized: "viewerFilmstripDensityTitle", defaultValue: "胶片带密度")
     static let settingsViewerFilmstripDensitySubtitle = String(localized: "viewerFilmstripDensitySubtitle", defaultValue: "按住 Shift 可临时切换到舒展显示")
     static let settingsSlideshowIntervalTitle = String(localized: "slideshowIntervalTitle", defaultValue: "幻灯片间隔")
@@ -119,7 +118,7 @@ extension Copy {
     static let settingsDefaultStartupViewSubtitle = String(localized: "settingsDefaultStartupViewSubtitle", defaultValue: "app 启动时使用的图库显示方式。仍可通过“视图”菜单或 ⌥1/⌥2 切换")
 
     static let settingsLibrarySaveLocationTitle = String(localized: "settingsLibrarySaveLocationTitle", defaultValue: "默认导入文件夹")
-    static let settingsLibrarySaveLocationSubtitle = String(localized: "settingsLibrarySaveLocationSubtitle", defaultValue: "执行导入时优先读取该文件夹；清除后恢复为每次选择文件")
+    static let settingsLibrarySaveLocationSubtitle = String(localized: "settingsLibrarySaveLocationSubtitle", defaultValue: "选择文件时优先打开此目录。清除设置不会删除文件。")
     static let settingsLibraryCopyOnImportTitle = String(localized: "settingsLibraryCopyOnImportTitle", defaultValue: "导入时复制原图")
     static let settingsLibraryCopyOnImportSubtitle = String(localized: "settingsLibraryCopyOnImportSubtitle", defaultValue: "导入时复制原图到 app 图库目录 (推荐)。关闭后只在数据库中引用原路径, 删除/移动原文件会导致图片丢失")
     static let settingsLibraryKeepOriginalPathTitle = String(localized: "settingsLibraryKeepOriginalPathTitle", defaultValue: "保留原始文件路径")
@@ -129,7 +128,7 @@ extension Copy {
 
     // GeneralSettingsView — 默认排序 + 字体大小 + 默认视图
     static let settingsDefaultSortTitle = String(localized: "settingsDefaultSortTitle", defaultValue: "默认排序")
-    static let settingsDefaultSortSubtitle = String(localized: "settingsDefaultSortSubtitle", defaultValue: "更改立即应用于图库。")
+    static let settingsDefaultBehaviorSubtitle = String(localized: "settingsDefaultBehaviorSubtitle", defaultValue: "更改立即应用于图库。")
     static let settingsFontSizeTitle = String(localized: "settingsFontSizeTitle", defaultValue: "字体大小")
     static let settingsFontSizeSubtitle = String(localized: "settingsFontSizeSubtitle", defaultValue: "调整 app 内所有文字大小。macOS 没系统级 Dynamic Type 设置, 这是 in-app 入口。")
     static let settingsFontSizeInterfaceLabel = String(localized: "settingsFontSizeInterfaceLabel", defaultValue: "界面文字")
@@ -146,7 +145,7 @@ extension Copy {
     static let settingsExportSubtitle = String(localized: "settingsExportSubtitle", defaultValue: "导出图片时的默认格式和质量。")
     // LibrarySettingsView — 自动清理
     static let settingsAutoCleanupTitle = String(localized: "settingsAutoCleanupTitle", defaultValue: "自动清理")
-    static let settingsAutoCleanupSubtitle = String(localized: "settingsAutoCleanupSubtitle", defaultValue: "删除的图片会先进入回收站，超过下面设置的天数后会被自动永久删除。")
+    static let settingsAutoCleanupSubtitle = String(localized: "settingsAutoCleanupSubtitle", defaultValue: "移到「最近删除」的素材将在保留期满后自动永久删除。")
     // AccentSettingsView — 强调色
     static let settingsAccentSectionTitle = String(localized: "settingsAccentSectionTitle", defaultValue: "强调色")
     static let settingsAccentSectionSubtitle = String(localized: "settingsAccentSectionSubtitle", defaultValue: "选择应用的主色调，影响按钮、选中状态、链接等。")
@@ -176,7 +175,7 @@ extension Copy {
     static let shortcutsSelectAll = String(localized: "shortcutsSelectAll", defaultValue: "全选当前照片")
     static let shortcutsDeselectAll = String(localized: "shortcutsDeselectAll", defaultValue: "取消选择")
     static let shortcutsSetRating = String(localized: "shortcutsSetRating", defaultValue: "设置评分")
-    static let shortcutsMoveToRecycleBin = String(localized: "shortcutsMoveToRecycleBin", defaultValue: "移到回收站")
+    static let shortcutsMoveToRecycleBin = String(localized: "shortcutsMoveToRecycleBin", defaultValue: "移到「最近删除」")
     static let shortcutsSectionView = String(localized: "shortcutsSectionView", defaultValue: "视图")
     static let shortcutsViewGrid = String(localized: "shortcutsViewGrid", defaultValue: "网格视图")
     static let shortcutsViewList = String(localized: "shortcutsViewList", defaultValue: "列表视图")
@@ -184,7 +183,7 @@ extension Copy {
     static let shortcutsSectionSidebar = String(localized: "shortcutsSectionSidebar", defaultValue: "侧栏 / 详情")
     static let shortcutsToggleSidebar = String(localized: "shortcutsToggleSidebar", defaultValue: "切换侧栏")
     static let shortcutsToggleDetail = String(localized: "shortcutsToggleDetail", defaultValue: "切换详情面板")
-    static let shortcutsToggleInfo = String(localized: "shortcutsToggleInfo", defaultValue: "切换信息面板")
+    static let shortcutsToggleInfo = String(localized: "shortcutsToggleInfo", defaultValue: "切换详情面板")
     static let shortcutsSectionSortFilter = String(localized: "shortcutsSectionSortFilter", defaultValue: "排序 / 筛选")
     static let shortcutsToggleSort = String(localized: "shortcutsToggleSort", defaultValue: "切换排序方向")
     static let shortcutsResetFilter = String(localized: "shortcutsResetFilter", defaultValue: "重置筛选")
@@ -203,6 +202,6 @@ extension Copy {
         defaultValue: "已有图库备份正在进行中。"
     )
     static func a11yActionOnSelectedHint(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "a11yActionOnSelectedHint", defaultValue: "对 %lld 张照片执行操作"), count)
+        String.localizedStringWithFormat(String(localized: "a11yActionOnSelectedHint", defaultValue: "对 %lld 项素材执行操作"), count)
     }
 }

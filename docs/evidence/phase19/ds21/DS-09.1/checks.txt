@@ -1,0 +1,9 @@
+✔ Test run with 51 tests in 3 suites passed after 0.077 seconds.
+Test Case '-[ImageGalleryUITests.FormDialogUITest test_smartFolderFormHasTitleAndCreatesFromFilter]' passed (15.192 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_photoContextMenuExposesSharedActionsAndFavoriteState]' passed (14.318 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_settingsInformationArchitectureKeepsEachTabFocused]' passed (14.641 seconds).
+Test Case '-[ImageGalleryUITests.RecycleBinTest test_recycleBinRestore_viaSidebar]' passed (28.272 seconds).
+Test Case '-[ImageGalleryUITests.SmartFolderTest test_smartFoldersSection_isHiddenWhenEmpty]' passed (2.034 seconds).
+** TEST SUCCEEDED **
+0 missing production localization values
+85 rows, 156 keys, 3 languages, 0 errors

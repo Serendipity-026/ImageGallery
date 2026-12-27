@@ -152,12 +152,12 @@ class BaseUITestCase: XCTestCase {
 
     /// Transfers a small image through launch arguments. The target app writes
     /// it under its own validated test root before importing it.
-    private func configureUIImportFixture() {
+    func configureUIImportFixture() {
         let (data, fileExtension) = type(of: self).uiTestImportPayload ?? Self.resolvedFixturePayload()
         app.launchArguments += [
             "-uitest-import-data", data.base64EncodedString(),
             "-uitest-import-extension", fileExtension,
-            "-uitest-import-count", "\(max(1, min(3, type(of: self).uiTestImportFixtureCount)))",
+            "-uitest-import-count", "\(max(1, min(60, type(of: self).uiTestImportFixtureCount)))",
         ]
         if type(of: self).uiTestIncludesMixedImage {
             app.launchArguments += ["-uitest-import-extra-png", Self.makeFallbackFixturePNG().base64EncodedString()]
@@ -203,12 +203,13 @@ class BaseUITestCase: XCTestCase {
         return (data, fileExtension)
     }
 
-    private class func makeFallbackFixturePNG() -> Data {
-        let size = NSSize(width: 320, height: 240)
+    class func makeFallbackFixturePNG(scale: CGFloat = 1) -> Data {
+        let size = NSSize(width: 320 * scale, height: 240 * scale)
         let image = NSImage(size: size)
         image.lockFocus()
+        NSAffineTransform(transform: AffineTransform(scale: scale)).concat()
         NSColor(calibratedRed: 0.12, green: 0.35, blue: 0.72, alpha: 1).setFill()
-        NSRect(origin: .zero, size: size).fill()
+        NSRect(x: 0, y: 0, width: 320, height: 240).fill()
         NSColor(calibratedRed: 0.88, green: 0.48, blue: 0.24, alpha: 1).setFill()
         NSBezierPath(rect: NSRect(x: 160, y: 0, width: 160, height: 240)).fill()
         NSColor.white.withAlphaComponent(0.82).setFill()
@@ -282,7 +283,7 @@ extension XCTestCase {
     /// screenshots are review artifacts, not assertions; a wider crop is better
     /// than aborting the case.
     func attachBaselineScreenshot(of element: XCUIElement, named name: String) {
-        let screenshot = element.identifier == "ImageGallery.MainWindow"
+        let screenshot = element.elementType == .window
             ? element.screenshot()
             : XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)

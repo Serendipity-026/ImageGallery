@@ -15,6 +15,7 @@ final class MediaPlaybackSession {
     private(set) var phase: Phase = .loading
     private(set) var time: Double = 0
     private(set) var duration: Double = 0
+    private(set) var fileInfo: PlaybackFileInfo?
     var volume: Double = 1 {
         didSet { player.volume = Float(volume) }
     }
@@ -49,11 +50,20 @@ final class MediaPlaybackSession {
         failPlayback()
     }
 
+    /// Consume a failure synchronously, before SwiftUI launches the next task.
+    func beginRetry() -> Bool {
+        guard phase == .failed else { return false }
+        phase = .loading
+        return true
+    }
+
     func loadAndMonitor(url: URL) async {
+        guard !Task.isCancelled else { return }
         stop()
         phase = .loading
         time = 0
         duration = 0
+        fileInfo = nil
         let generation = sessionGeneration
         defer {
             if Task.isCancelled, generation == sessionGeneration { stop() }
@@ -97,6 +107,9 @@ final class MediaPlaybackSession {
                 if item.status == .readyToPlay {
                     phase = .ready
                     duration = MediaPlaybackTime.knownDuration(item.duration.seconds) ?? 0
+                    // The inspector needs stable attributes, never the playback clock.
+                    let info = PlaybackFileInfo(url: url, duration: duration, size: item.presentationSize)
+                    if info != fileInfo { fileInfo = info }
                     let window = currentWindow(item)
                     if seekWindow != window { seekWindow = window }
                     if !isSeeking {
@@ -296,6 +309,21 @@ nonisolated enum MediaPlaybackActivity {
     }
 }
 
+/// Presentation dimensions account for video orientation. Ignore missing,
+/// fractional sub-pixel and non-finite sizes instead of inventing a ratio.
+nonisolated struct PlaybackFileInfo: Equatable, Sendable {
+    let url: URL
+    let duration: Double
+    let size: CGSize
+
+    var dimensions: (width: Int, height: Int)? {
+        guard let width = Int(exactly: size.width.rounded()),
+              let height = Int(exactly: size.height.rounded()),
+              width > 0, height > 0 else { return nil }
+        return (width, height)
+    }
+}
+
 /// Keep elapsed time meaningful even when a stream has no known duration;
 /// the disabled slider still needs a value within its temporary range.
 nonisolated enum MediaPlaybackTime {
@@ -308,13 +336,19 @@ nonisolated enum MediaPlaybackTime {
         let total = knownDuration(duration).flatMap(wholeSeconds)
         let elapsed = wholeSeconds(elapsedPosition(position, duration: duration)) ?? 0
         let hours = (total ?? elapsed) / 3600
-        func clock(_ seconds: Int) -> String {
-            let minutesAndSeconds = String(format: "%02d:%02d", seconds / 60 % 60, seconds % 60)
-            guard hours > 0 else { return minutesAndSeconds }
-            let hour = String(seconds / 3600)
-            return String(repeating: "0", count: max(0, String(hours).count - hour.count)) + hour + ":" + minutesAndSeconds
-        }
-        return "\(clock(elapsed)) / \(total.map(clock) ?? "--:--")"
+        return "\(clock(elapsed, hours: hours)) / \(total.map { clock($0, hours: hours) } ?? "--:--")"
+    }
+
+    static func durationLabel(_ duration: Double) -> String? {
+        guard let valid = knownDuration(duration), let seconds = Int(exactly: valid.rounded(.down)) else { return nil }
+        return clock(seconds, hours: seconds / 3600)
+    }
+
+    private static func clock(_ seconds: Int, hours: Int) -> String {
+        let minutesAndSeconds = String(format: "%02d:%02d", seconds / 60 % 60, seconds % 60)
+        guard hours > 0 else { return minutesAndSeconds }
+        let hour = String(seconds / 3600)
+        return String(repeating: "0", count: max(0, String(hours).count - hour.count)) + hour + ":" + minutesAndSeconds
     }
 
     static func knownDuration(_ seconds: Double) -> Double? {

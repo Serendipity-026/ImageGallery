@@ -1,0 +1,34 @@
+NP-1906 · macOS Debug · 隔离图库 · 2026-12-26
+分批复核，列出各用例最近一次选定的通过记录。试验中的失败及处置见 README。
+xcodebuild test -project ImageGallery.xcodeproj -scheme ImageGallery -destination platform=macOS -parallel-testing-enabled NO
+UI 筛选：-only-testing:ImageGalleryUITests/类名/方法名
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_libraryHealthCheckPresentsReadOnlyScanFlow]' passed (14.197 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_englishConfirmation]' passed (12.617 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_mainSceneAndCommandsLaunchInEverySupportedLanguage]' passed (37.609 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_simplifiedConfirmation]' passed (12.731 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_traditionalConfirmation]' passed (12.841 seconds).
+Test Case '-[ImageGalleryUITests.BatchInfoInspectorUITest test_multipleSelectionOpensAnInWindowBatchInspectorDrawer]' passed (7.391 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests testMixedActions]' passed (11.764 seconds).
+Test Case '-[ImageGalleryUITests.AISettingsUITest testLocalCheckAndRefresh]' passed (15.672 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_resetConfirmationCanBeCancelledWithoutApplyingPreferences]' passed (7.141 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_settingsInformationArchitectureKeepsEachTabFocused]' passed (15.782 seconds).
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testShortList]' passed (18.156 seconds).
+
+catalog and compiled strings: 1341 keys x 3 languages, 0 errors
+0 missing production localization values
+85 rows, 156 keys, 3 languages, 0 errors
+All 11 release gates PASS
+Document headers checked: 25
+Design System 2.1: all 40 done
+document status audit: PASS — NP-1906 is In Progress
+  2003 relative links checked, all resolve
+Static analysis gate: PASS
+最终列表复测与 ImageGalleryTests
+	 Executed 21 tests, with 0 failures (0 unexpected) in 8.987 (9.036) seconds
+✔ Test run with 1340 tests in 166 suites passed after 7.781 seconds.
+Test Case '-[ImageGalleryUITests.DarkListSelectionUITest testDarkList]' passed (26.356 seconds).
+Test Case '-[ImageGalleryUITests.LongListSelectionUITest testLongList]' passed (25.986 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_listMetadataColumnsStayAlignedAcrossMedia]' passed (7.733 seconds).
+Test Case '-[ImageGalleryUITests.NarrowListWorkspaceUITest testListKeepsSearchAvailable]' passed (8.945 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testMixedSelectionUsesCommonValueAndPreservesUnselectedItem]' passed (26.163 seconds).
+** TEST SUCCEEDED **

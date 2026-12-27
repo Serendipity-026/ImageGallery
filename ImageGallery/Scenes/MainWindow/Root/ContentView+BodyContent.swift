@@ -38,13 +38,18 @@ extension ContentView {
     }
 
     var mainWindowMode: MainWindowMode {
-        MainWindowMode.resolve(
+        let grid = model.grid
+        // Web links open outside the viewer. Derive all three title fields
+        // from the same navigable sequence, with one filter pass per update.
+        let items = grid.immersivePhotoID == nil ? [] : grid.immersivePhotos
+        let index = items.firstIndex { $0.id == grid.immersivePhotoID }
+        return MainWindowMode.resolve(
             sidebarSelection: model.sidebarSelection,
             libraryTitle: model.grid.currentViewTitle,
             immersivePhotoID: model.grid.immersivePhotoID,
-            immersiveDateText: model.grid.immersivePhoto.map { model.grid.captureDate(for: $0).formatted(date: .abbreviated, time: .omitted) },
-            immersiveIndex: model.grid.immersiveIndex,
-            visiblePhotoCount: model.grid.visiblePhotos.count
+            viewerFilename: index.map { items[$0].filename },
+            immersiveIndex: index ?? -1,
+            viewerItemCount: items.count
         )
     }
 }

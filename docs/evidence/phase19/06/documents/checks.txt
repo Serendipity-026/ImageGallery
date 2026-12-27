@@ -1,0 +1,16 @@
+2026-12-27 · Markdown 与 PDF  · 分轮测试摘录
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.294 (9.301) seconds
+✔ Test rotatedPDFUsesSameMediaBoxForCoverAndPaper() passed after 0.001 seconds.
+✔ Test documentSnapshotIsDeferredUntilReturnAndScopedToOneFlight() passed after 0.001 seconds.
+✔ Test run with 1345 tests in 166 suites passed after 8.221 seconds.
+Test Case '-[ImageGalleryUITests.InterruptedViewerUITest test_escapeDuringOpeningThenReturnDuringDismissal]' passed (18.102 seconds).
+Test Case '-[ImageGalleryUITests.ReducedMotionTransitionUITest test_repeatedViewerAndPanelRoundTripsSkipFlight]' passed (17.781 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (57.462 seconds).
+Test Case '-[ImageGalleryUITests.SharedTransitionUITest test_openingThumbnailPublishesTransitionEndpoints]' passed (9.346 seconds).
+Test Case '-[ImageGalleryUITests.NarrowMarkdownTransitionUITest test_narrowMarkdownKeepsPageLayout]' passed (15.649 seconds).
+Test Case '-[ImageGalleryUITests.PDFTransitionUITest test_scrolledPDFReturnsFromReader]' passed (16.540 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownTransitionUITest test_markdownUsesSharedTransitionInBothDirections]' passed (14.928 seconds).
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           41s
+PASS     扫描器自测: scripts/tests                 12s
+Ran 132 tests in 11.313s

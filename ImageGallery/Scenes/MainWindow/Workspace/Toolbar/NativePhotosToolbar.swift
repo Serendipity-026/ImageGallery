@@ -21,46 +21,45 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "library.browseControls") {
             PhotosToolbarCluster {
                 NativePhotosToolbarViewModeMenu(viewMode: $viewMode)
-                    .photosToolbarClusterControl()
                 NativePhotosToolbarFilterControl(
                     filterState: $filterState, showingFilter: $showingFilter,
                     folders: folders, tags: tags, onCreateSmartFolder: onCreateSmartFolder
                 )
                 NativePhotosToolbarSortMenu(sortOption: $sortOption)
-                    .photosToolbarClusterControl()
             }
         }
 
-        PhotosToolbarGroupItem(id: "library.thumbnailZoom") {
-            HStack(spacing: Spacing.xxs) {
-            Button(action: zoomOut) {
-                Image(systemName: "minus").photosToolbarSymbol()
-            }
-            .photosToolbarButtonControl().photosToolbarClusterControl()
-            .accessibilityLabel(Copy.a11yToolbarZoomOut)
-            .accessibilityIdentifier("libraryToolbarZoomOut")
-            .help(Copy.a11yToolbarZoomOut)
-            .disabled(viewMode != .grid || ThumbnailDensity.smaller(than: thumbnailSize) == nil)
-            ChromeSlider(
-                value: $thumbnailSize,
-                range: Double(ThumbnailSizingPolicy.minimum)...Double(ThumbnailSizingPolicy.maximum),
-                step: 1,
-                width: ToolbarIconStyle.zoomSliderWidth,
-                accessibilityLabel: Copy.a11yToolbarThumbnailSize,
-                accessibilityValue: "\(Int(thumbnailSize.rounded())) pt",
-                accessibilityIdentifier: "libraryThumbnailZoomSlider",
-                help: Copy.thumbnailDensityHelp,
-                pointerValue: { ThumbnailSizingPolicy.snapped($0) }
-            )
-            .disabled(viewMode != .grid)
-            Button(action: zoomIn) {
-                Image(systemName: "plus").photosToolbarSymbol()
-            }
-            .photosToolbarButtonControl().photosToolbarClusterControl()
-            .accessibilityLabel(Copy.a11yToolbarZoomIn)
-            .accessibilityIdentifier("libraryToolbarZoomIn")
-            .help(Copy.a11yToolbarZoomIn)
-            .disabled(viewMode != .grid || ThumbnailDensity.larger(than: thumbnailSize) == nil)
+        if viewMode == .grid {
+            PhotosToolbarGroupItem(id: "library.thumbnailZoom") {
+                HStack(spacing: Spacing.xxs) {
+                    Button(action: zoomOut) {
+                        Image(systemName: "minus").photosToolbarSymbol()
+                    }
+                    .photosToolbarButtonControl()
+                    .accessibilityLabel(Copy.a11yToolbarZoomOut)
+                    .accessibilityIdentifier("libraryToolbarZoomOut")
+                    .help(Copy.a11yToolbarZoomOut)
+                    .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
+                    ChromeSlider(
+                        value: $thumbnailSize,
+                        range: Double(ThumbnailSizingPolicy.minimum)...Double(ThumbnailSizingPolicy.maximum),
+                        step: 1,
+                        width: ToolbarIconStyle.zoomSliderWidth,
+                        accessibilityLabel: Copy.a11yToolbarThumbnailSize,
+                        accessibilityValue: "\(Int(thumbnailSize.rounded())) pt",
+                        accessibilityIdentifier: "libraryThumbnailZoomSlider",
+                        help: Copy.thumbnailDensityHelp,
+                        pointerValue: { ThumbnailSizingPolicy.snapped($0) }
+                    )
+                    Button(action: zoomIn) {
+                        Image(systemName: "plus").photosToolbarSymbol()
+                    }
+                    .photosToolbarButtonControl()
+                    .accessibilityLabel(Copy.a11yToolbarZoomIn)
+                    .accessibilityIdentifier("libraryToolbarZoomIn")
+                    .help(Copy.a11yToolbarZoomIn)
+                    .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
+                }
             }
         }
 

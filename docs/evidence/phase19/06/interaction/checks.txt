@@ -1,0 +1,20 @@
+2026-12-27 · 文档阅读交互 · 分轮验证
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.407 (9.439) seconds
+✔ Test replacingPDFWithShorterFileDiscardsMissingDestination() passed after 0.001 seconds.
+✔ Test bookmarksAreWindowLocalBoundedAndReplaceable() passed after 0.001 seconds.
+✔ Test linksOnlyLeaveTheReaderForWebOrEmail() passed after 0.001 seconds.
+✔ Test run with 1351 tests in 167 suites passed after 8.417 seconds.
+Test Case '-[ImageGalleryUITests.LongMarkdownReadingUITest test_scrollAndReturnFromLongDocument]' passed (18.238 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_codeSelectionAndLocalLink]' passed (11.363 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_zoomAndResume]' passed (13.324 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownTransitionUITest test_markdownUsesSharedTransitionInBothDirections]' passed (14.930 seconds).
+Test Case '-[ImageGalleryUITests.NarrowMarkdownTransitionUITest test_narrowMarkdownKeepsPageLayout]' passed (14.671 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (58.382 seconds).
+Test Case '-[ImageGalleryUITests.PDFInteractionUITest test_resumeSecondPage]' passed (12.282 seconds).
+Test Case '-[ImageGalleryUITests.PDFTransitionUITest test_scrolledPDFReturnsFromReader]' passed (16.656 seconds).
+| PASS | 扫描器自测: scripts/tests | 11s |  |
+
+总体：**全绿**
+catalog: 1343 keys x 3 languages, 0 errors
+0 missing production localization values
+All 11 release gates PASS

@@ -29,27 +29,32 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsViewModePicker"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.buttons["settingsResetAllButton"].exists)
         XCTAssertTrue(settingsWindow.staticTexts["所有偏好设置"].exists)
+        XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsShowAdvancedSettingsToggle"].exists)
         attachBaselineScreenshot(of: settingsWindow, named: "01-settings-general-p1")
 
         settingsWindow.buttons["图库"].click()
         XCTAssertTrue(settingsWindow.buttons["settingsCreateLibraryBackup"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.buttons["settingsRestoreLibraryBackup"].exists)
         XCTAssertTrue(settingsWindow.staticTexts["维护操作"].exists)
+        XCTAssertFalse(settingsWindow.descendants(matching: .any)["settingsShowAdvancedSettingsToggle"].exists)
 
         // Diagnostics is progressive disclosure: the health check and the log
         // viewer only mount once "显示高级设置" is on, so the default state has
         // to be asserted before flipping the switch.
         XCTAssertFalse(settingsWindow.buttons["settingsLibraryHealthCheck"].exists,
                        "Diagnostics must stay collapsed until advanced settings are enabled")
+        attachBaselineScreenshot(of: settingsWindow, named: "design-library-default")
+        settingsWindow.buttons["通用"].click()
         let advancedToggle = settingsWindow
             .descendants(matching: .any)["settingsShowAdvancedSettingsToggle"]
         XCTAssertTrue(
             reveal(advancedToggle, in: settingsWindow),
-            "Library settings should expose the advanced-settings switch"
+            "General settings should expose the advanced-settings switch"
         )
         if (advancedToggle.value as? String) != "1" {
             advancedToggle.click()
         }
+        settingsWindow.buttons["图库"].click()
         XCTAssertTrue(
             reveal(settingsWindow.buttons["settingsLibraryHealthCheck"], in: settingsWindow),
             "Enabling advanced settings should mount the library health check"
@@ -61,6 +66,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         settingsWindow.buttons["查看"].click()
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailDensityPicker"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailCacheQualityPicker"].exists)
+        XCTAssertFalse(settingsWindow.descendants(matching: .any)["settingsShowAdvancedSettingsToggle"].exists)
         XCTAssertFalse(settingsWindow.staticTexts["显示收藏标记"].exists)
         XCTAssertFalse(settingsWindow.descendants(matching: .any)["settingsViewModePicker"].exists)
         attachBaselineScreenshot(of: settingsWindow, named: "03-settings-viewing-p1")
@@ -76,20 +82,20 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
             .matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow"))
             .firstMatch
         XCTAssertTrue(settingsWindow.waitForExistence(timeout: 3))
-        settingsWindow.buttons["图库"].click()
-
         // Diagnostics is progressive disclosure: the health-check row only
         // mounts once "显示高级设置" is on, so the switch has to be flipped
         // before the button can exist.
+        settingsWindow.buttons["通用"].click()
         let advancedToggle = settingsWindow
             .descendants(matching: .any)["settingsShowAdvancedSettingsToggle"]
         XCTAssertTrue(
             reveal(advancedToggle, in: settingsWindow),
-            "Library settings should expose the advanced-settings switch"
+            "General settings should expose the advanced-settings switch"
         )
         if (advancedToggle.value as? String) != "1" {
             advancedToggle.click()
         }
+        settingsWindow.buttons["图库"].click()
 
         let healthButton = settingsWindow.buttons["settingsLibraryHealthCheck"]
         XCTAssertTrue(

@@ -25,7 +25,6 @@ struct RecycleBinToolbar: CustomizableToolbarContent {
                             .photosToolbarSymbol()
                     }
                     .photosToolbarButtonControl()
-                    .photosToolbarClusterControl()
                     .help(Copy.restoreSelected)
                     .accessibilityIdentifier("recycleBinToolbarRestore")
 
@@ -34,7 +33,6 @@ struct RecycleBinToolbar: CustomizableToolbarContent {
                             .photosToolbarSymbol()
                     }
                     .photosToolbarButtonControl()
-                    .photosToolbarClusterControl()
                     .help(Copy.permanentlyDeleteSelected)
                     .accessibilityIdentifier("recycleBinToolbarDelete")
                 }
@@ -49,7 +47,6 @@ struct RecycleBinToolbar: CustomizableToolbarContent {
                             .photosToolbarSymbol()
                     }
                     .photosToolbarButtonControl()
-                    .photosToolbarClusterControl()
                     .help(Copy.emptyRecycleBinAction)
                     .accessibilityIdentifier("recycleBinToolbarEmpty")
                 }

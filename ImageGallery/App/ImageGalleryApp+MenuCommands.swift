@@ -121,7 +121,7 @@ struct AddToAlbumMenuItems: View {
                 }
             }
         } label: {
-            Label(Copy.addToAlbum, systemImage: IconNames.folder)
+            Label(Copy.addToAlbum, systemImage: IconNames.joinAlbum)
         }
         .disabled(actions?.canAddToAlbum != true)
     }

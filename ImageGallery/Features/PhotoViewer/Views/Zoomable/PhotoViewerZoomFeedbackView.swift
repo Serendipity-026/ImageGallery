@@ -3,23 +3,23 @@ import SwiftUI
 /// Brief, non-interactive feedback for explicit viewer zoom commands.
 struct PhotoViewerZoomFeedbackView: View {
     let text: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Text(text)
-            .font(Typography.chromeIndex)
-            .foregroundStyle(Surface.textPrimary)
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .viewerChromeCapsuleSurface()
-            .accessibilityLabel(Copy.zoomPopoverTitle)
-            .accessibilityValue(text)
-            .accessibilityIdentifier("viewerZoomFeedback")
-            .transition(.opacity)
-            .animation(
-                Animations.resolved(Animations.chromeVisibility, reduceMotion: reduceMotion),
-                value: text
-            )
-            .allowsHitTesting(false)
+        ZStack {
+            // Reserve one three-digit percentage so Fit and 1:1 keep the same capsule.
+            Text(verbatim: "800%").hidden().accessibilityHidden(true)
+            Text(text)
+                .transaction { $0.animation = nil }
+                .accessibilityLabel(Copy.zoomPopoverTitle)
+                .accessibilityValue(text)
+                .accessibilityIdentifier("viewerZoomFeedback")
+        }
+        .font(Typography.chromeIndex)
+        .foregroundStyle(Surface.textPrimary)
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.sm)
+        .viewerChromeCapsuleSurface()
+        .transition(.opacity)
+        .allowsHitTesting(false)
     }
 }

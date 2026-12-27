@@ -35,7 +35,7 @@ extension GridViewModel {
         undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            Copy.movedToRecycleBin(1, retentionDays: settings.trashRetentionDays),
+            Copy.movedToRecycleBin(retentionDays: settings.trashRetentionDays),
             .info,
             .normal,
             undoAction

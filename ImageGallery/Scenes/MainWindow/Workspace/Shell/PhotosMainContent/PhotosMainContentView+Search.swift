@@ -317,7 +317,7 @@ extension PhotosMainContentView {
     }
 
     private func searchCondition(_ title: String, remove: @escaping () -> Void) -> some View {
-        Button(action: remove) { Label(title, systemImage: "xmark.circle.fill").font(Typography.caption).padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs).background(Surface.hover, in: Capsule()) }
+        Button(action: remove) { Label(title, systemImage: "xmark.circle").font(Typography.caption).padding(.horizontal, Spacing.sm).padding(.vertical, Spacing.xs).background(Surface.hover, in: Capsule()) }
             .buttonStyle(InspectorButtonStyle(shape: Capsule())).help(String(localized: "searchRemoveCondition", defaultValue: "移除此条件"))
     }
 

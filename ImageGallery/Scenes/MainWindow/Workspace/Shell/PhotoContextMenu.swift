@@ -80,7 +80,7 @@ struct PhotoContextMenu: View {
                 }
             }
         } label: {
-            Label(Copy.addToAlbum, systemImage: "rectangle.stack.badge.plus")
+            Label(Copy.addToAlbum, systemImage: IconNames.joinAlbum)
         }
 
         Menu {
@@ -117,7 +117,7 @@ struct PhotoContextMenu: View {
         Button { perform(actions.adjustCaptureDate) } label: {
             Label(Copy.adjustCaptureDate, systemImage: "calendar.badge.clock")
         }
-        if LibraryMediaKind.candidate(for: photo.fileURL) == .image {
+        if LibraryMediaKind.isRenderableInViewer(photo.fileURL) {
             Button { perform { actions.showInfo(photo) } } label: {
                 Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
             }

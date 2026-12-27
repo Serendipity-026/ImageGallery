@@ -219,6 +219,8 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             onDeleteCommand = view.onDeleteCommand
             onDrop = view.onDrop
             isDropTargeted = view.$isDropTargeted
+            let scopeChanged = presentation.contextMenuActions.batchScope != view.contextMenuActions.batchScope
+                || (view.contextMenuActions.batchScope != nil && selectedIDs != view.selection.selectedIDs)
             selectedIDs = view.selection.selectedIDs
             selectionAnchorID = view.selection.lastSelectedID ?? view.selection.selectedPhotoID
             let keyboardFocusChanged = keyboardFocusedID != view.keyboardFocusedPhotoID
@@ -300,7 +302,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             guard let dataSource else { return }
             if photosChanged, dataSource.snapshot().itemIdentifiers != orderedIDs {
                 applySnapshot(to: dataSource)
-            } else if photosChanged || visibleItemPresentationChanged || keyboardFocusChanged {
+            } else if photosChanged || visibleItemPresentationChanged || keyboardFocusChanged || scopeChanged {
                 refreshVisibleItems()
             }
             synchronizeSelection()

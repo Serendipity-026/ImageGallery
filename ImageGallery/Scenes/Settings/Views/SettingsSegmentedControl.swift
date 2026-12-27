@@ -19,6 +19,7 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
 
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.controlActiveState) private var windowState
     @State private var hovered: Option?
     @FocusState private var isFocused: Bool
     @State private var showsFocusRing = false
@@ -74,6 +75,9 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
         }
         .onKeyPress(.leftArrow) { moveSelection(by: -1) }
         .onKeyPress(.rightArrow) { moveSelection(by: 1) }
+        .onChange(of: windowState) { _, state in
+            if state != .key { hovered = nil }
+        }
         .onChange(of: enabled) { _, active in
             if !active {
                 isFocused = false
@@ -83,7 +87,7 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
             }
         }
         .overlay {
-            if enabled && isFocused && showsFocusRing {
+            if enabled && windowState == .key && isFocused && showsFocusRing {
                 RoundedRectangle(cornerRadius: controlRadius, style: .continuous)
                     .strokeBorder(InkPalette.link, lineWidth: 2)
                     .allowsHitTesting(false)
@@ -118,7 +122,7 @@ struct SettingsSegmentedControl<Option: Hashable>: View {
         // Plain buttons already dim their labels and selection marks when disabled.
         .buttonStyle(.plain)
         .onHover { inside in
-            if inside && enabled { hovered = option }
+            if inside && enabled && windowState == .key { hovered = option }
             else if hovered == option { hovered = nil }
         }
         .controlMotion(hovered: hovered == option)

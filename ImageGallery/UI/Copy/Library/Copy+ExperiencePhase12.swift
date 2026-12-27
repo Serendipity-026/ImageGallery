@@ -116,15 +116,15 @@ extension Copy {
     // MARK: - NP-1206 批量信息面板
 
     static let batchInfoTitle = String(localized: "batchInfoTitle", defaultValue: "批量信息")
-    static let batchInfoSelectionSection = String(localized: "batchInfoSelectionSection", defaultValue: "已选照片")
+    static let batchInfoSelectionSection = String(localized: "batchInfoSelectionSection", defaultValue: "所选素材")
     static let batchInfoSelectionCount = String(localized: "batchInfoSelectionCount", defaultValue: "数量")
     static let batchInfoMixedValue = String(localized: "batchInfoMixedValue", defaultValue: "混合")
     static let batchInfoNoneValue = String(localized: "batchInfoNoneValue", defaultValue: "无")
     static let batchInfoNoItems = String(localized: "batchInfoNoItems", defaultValue: "暂无可用项目")
-    static let batchInfoApplyDateHint = String(localized: "batchInfoApplyDateHint", defaultValue: "日期不同，输入框显示首项日期；修改将应用到所有已选素材。")
-    static let batchInfoSharedDateHint = String(localized: "batchInfoSharedDateHint", defaultValue: "修改会应用到所有已选素材，可从“编辑”菜单撤销。")
-    static let batchInfoShowHelp = String(localized: "batchInfoShowHelp", defaultValue: "显示所选照片的信息")
-    static let batchInfoSelectionRequired = String(localized: "batchInfoSelectionRequired", defaultValue: "批量信息需要选择至少两张照片")
+    static let batchInfoApplyDateHint = String(localized: "batchInfoApplyDateHint", defaultValue: "日期不同，输入框显示首项日期。")
+    static let batchInfoSharedDateHint = String(localized: "batchInfoSharedDateHint", defaultValue: "可从“编辑”菜单撤销。")
+    static let batchInfoShowHelp = String(localized: "batchInfoShowHelp", defaultValue: "显示所选素材的信息")
+    static let batchInfoSelectionRequired = String(localized: "batchInfoSelectionRequired", defaultValue: "批量信息需要选择至少两项素材")
 
     // MARK: - NP-1203 可视化筛选
 

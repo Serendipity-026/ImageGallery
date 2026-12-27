@@ -30,13 +30,13 @@ struct PhotosMainSplitView: View {
                 .background(Surface.chrome)
                 .overlay(alignment: .top) {
                     Rectangle()
-                        .fill(Surface.separator)
+                        .fill(Surface.WorkspaceLayer.boundary)
                         .frame(height: 1)
                         .accessibilityHidden(true)
                 }
                 .overlay(alignment: .trailing) {
                     Rectangle()
-                        .fill(Surface.separator)
+                        .fill(Surface.WorkspaceLayer.boundary)
                         .frame(width: 1)
                         .accessibilityHidden(true)
                 }
@@ -81,6 +81,7 @@ struct PhotosMainSplitView: View {
             )
         }
         .onAppear {
+            gridLayoutState.setViewerPresented(mode.contentMode == .viewer)
             if mode.contentMode == .viewer {
                 beginViewerSession()
             } else {
@@ -88,6 +89,7 @@ struct PhotosMainSplitView: View {
             }
         }
         .onChange(of: mode.contentMode) { _, contentMode in
+            gridLayoutState.setViewerPresented(contentMode == .viewer)
             if contentMode == .viewer {
                 beginViewerSession()
             } else {

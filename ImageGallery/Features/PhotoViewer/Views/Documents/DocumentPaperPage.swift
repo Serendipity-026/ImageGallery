@@ -24,6 +24,7 @@ struct DocumentPaperPage<Content: View>: View {
     /// viewer transition so opening the document can fly its thumbnail page
     /// into place instead of cross-fading.
     let photoID: UUID?
+    private let readingLayout: Bool
     private let content: Content
 
     /// Margins around the paper. The bottom one keeps the page clear of the
@@ -32,7 +33,8 @@ struct DocumentPaperPage<Content: View>: View {
         EdgeInsets(top: 24, leading: 40, bottom: 56, trailing: 40)
     }
 
-    init(aspect: CGFloat, photoID: UUID? = nil, @ViewBuilder content: () -> Content) {
+    init(aspect: CGFloat, photoID: UUID? = nil, readingLayout: Bool = false, @ViewBuilder content: () -> Content) {
+        self.readingLayout = readingLayout
         self.aspect = aspect
         self.photoID = photoID
         self.content = content()
@@ -44,7 +46,8 @@ struct DocumentPaperPage<Content: View>: View {
                 width: max(proxy.size.width - canvasInsets.leading - canvasInsets.trailing, 1),
                 height: max(proxy.size.height - canvasInsets.top - canvasInsets.bottom, 1)
             )
-            let paper = DocumentPageMetrics.fittedPaperSize(in: available, aspect: aspect)
+            let paper = readingLayout ? MarkdownPaperLayout.readingSize(in: proxy.size)
+                : DocumentPageMetrics.fittedPaperSize(in: available, aspect: aspect)
 
             content
                 .frame(width: paper.width, height: paper.height)

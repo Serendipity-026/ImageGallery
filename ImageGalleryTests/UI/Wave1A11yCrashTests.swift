@@ -23,10 +23,7 @@ struct Wave1A11yCrashTests {
     }
 
     @Test func a11yActionOnSelectedHintIncludesCount() {
-        // "对 5 张照片执行操作" — destructive action VoiceOver hint
-        let hint = Copy.a11yActionOnSelectedHint(5)
-        #expect(hint.contains("5"))
-        #expect(hint.contains("照片"))
+        #expect(Copy.a11yActionOnSelectedHint(5) == "对 5 项素材执行操作")
     }
 
     // MARK: - Copy.helpRevealCrashLogs (V6.64.2)

@@ -37,7 +37,7 @@ struct LibraryEmptyStatePresentationTests {
             isRecycleBin: true, searchText: "example", hasActiveFilters: true,
             sidebarSelection: .recentlyDeleted, trashRetentionDays: 30
         )
-        #expect(result.title == Copy.emptyNoMatchSearch)
+        #expect(result.title == Copy.emptyNoMatchCombined)
         #expect(result.subtitle == Copy.hintSearchAndFilterAdjust)
         #expect(result.action == .clearSearch)
         #expect(result.secondaryAction == .clearFilters)
@@ -53,6 +53,8 @@ struct LibraryEmptyStatePresentationTests {
         )
 
         #expect(result.title == Copy.emptyNoPhotosYet)
+        #expect(result.subtitle == Copy.hintStartImport)
+        #expect(result.secondaryAction == nil)
         #expect(result.action == LibraryEmptyStateAction.importPhotos)
     }
 
@@ -82,6 +84,8 @@ struct LibraryEmptyStatePresentationTests {
         )
 
         #expect(result.title == Copy.emptyNoMatchFilter)
+        #expect(result.subtitle == Copy.hintFilterAdjust)
+        #expect(result.secondaryAction == nil)
         #expect(result.action == LibraryEmptyStateAction.clearFilters)
     }
 

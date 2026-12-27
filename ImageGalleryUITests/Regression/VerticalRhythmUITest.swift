@@ -16,12 +16,18 @@ class VerticalRhythmCase: BaseUITestCase {
         XCTAssertTrue(panel.staticTexts["基础信息"].waitForExistence(timeout: 5))
         captureDesignWindow("rhythm-detail-" + type(of: self).appearance)
         let detail = panel.staticTexts
+        let filename = panel.buttons["photoInfoRename"]
+        XCTAssertTrue(filename.exists)
+        XCTAssertFalse(filename.label.isEmpty)
+        XCTAssertFalse(detail.matching(NSPredicate(format: "value == %@", filename.label)).firstMatch.exists)
         let note = panel.textFields["photoInfoNoteEditor"]
         XCTAssertTrue(note.exists)
         // Accessibility exposes the text inside the 28 pt field. Measure
         // from its center so font metrics do not change the inferred gap.
         let fieldCenter = note.frame.midY
-        XCTAssertEqual(fieldCenter - detail["备注"].frame.maxY, 8 + 14, accuracy: 1)
+        XCTAssertEqual(fieldCenter, detail["备注"].frame.midY, accuracy: 1)
+        XCTAssertEqual(detail["备注"].frame.minX, detail["标签"].frame.minX, accuracy: 1)
+        XCTAssertEqual(fieldCenter - detail["项目"].frame.midY, 12 + 8 + 14, accuracy: 1)
         XCTAssertEqual(detail["基础信息"].frame.minY - fieldCenter, 14 + 24, accuracy: 1)
         XCTAssertEqual(detail["标签"].frame.midY - detail["色标"].frame.midY, 32, accuracy: 1)
         print("DS-03.2", detail["整理"].frame, detail["基础信息"].frame, detail["文件位置"].frame)
@@ -39,8 +45,10 @@ class VerticalRhythmCase: BaseUITestCase {
         assertGap(labels["日常偏好"], labels["语言 / Language"], 8 + 6)
         assertGap(labels["下次启动时，所有窗口和菜单将使用所选语言。"], labels["外观"], 12 + 6)
         assertGap(labels["“跟随系统”会随 macOS 自动切换。"], labels["默认行为"], 20)
-        let lastHint = labels.matching(NSPredicate(format: "value == %@", "更改立即应用于图库。")).element(boundBy: 1)
-        assertGap(lastHint, labels["恢复设置"], 32)
+        let hints = labels.matching(NSPredicate(format: "value == %@", "更改立即应用于图库。"))
+        XCTAssertEqual(hints.count, 1)
+        assertGap(hints.firstMatch, labels["高级"], 20)
+        assertGap(labels["在「图库」显示诊断工具，在「查看」显示缓存质量。"], labels["恢复设置"], 32)
         assertGap(labels["恢复设置"], labels["所有偏好设置"], 8 + 6)
     }
 

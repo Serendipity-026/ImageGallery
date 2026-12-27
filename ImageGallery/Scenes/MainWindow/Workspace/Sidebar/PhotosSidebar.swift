@@ -173,7 +173,7 @@ struct PhotosSidebar: View {
                     }
                 }
                 .padding(.horizontal, Spacing.sm)
-                .padding(.top, Spacing.lg)
+                .padding(.top, Spacing.md)
                 .padding(.bottom, Spacing.lg)
             }
             .onAppear { scrollToCurrentSelection(using: proxy) }
@@ -194,7 +194,8 @@ struct PhotosSidebar: View {
     private func scrollToCurrentSelection(using proxy: ScrollViewProxy) {
         guard let selection else { return }
         withAnimation(Animations.resolved(Animations.sidebarTransition, reduceMotion: reduceMotion)) {
-            proxy.scrollTo(selection, anchor: .center)
+            // Keep visible rows stationary. Scroll just enough for keyboard navigation.
+            proxy.scrollTo(selection)
         }
     }
 }

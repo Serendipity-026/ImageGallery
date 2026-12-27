@@ -2,11 +2,8 @@
 //  DocumentViewerTransitionDestination.swift
 //  ImageGallery
 //
-//  Documents are live views (Quick Look, PDFKit, the Markdown page), not a
-//  decoded still image. There is no "final bitmap" to hand a flight over to,
-//  but the paper page itself still has a measurable rectangle. Publishing that
-//  rectangle lets the shared-element overlay fly the document thumbnail into
-//  the page's exact place, then fade away to reveal the live document.
+//  The opening cover yields after layout and a display pass. A reader
+//  can supply its current viewport on demand when the user returns.
 //
 
 import SwiftUI
@@ -16,13 +13,17 @@ import SwiftUI
 /// only reads its own global frame.
 struct DocumentViewerTransitionDestination: View {
     let photoID: UUID
+    var contentScale: CGFloat = 1
+    var clipsPage = false
+    var snapshot: (@MainActor () -> NSImage?)? = nil
     @Environment(PhotoViewerTransitionState.self) private var transition: PhotoViewerTransitionState?
 
     var body: some View {
         GeometryReader { proxy in
             let frame = proxy.frame(in: .global)
-            Color.clear
+            DocumentPaintReporter(photoID: photoID)
                 .onAppear { publish(frame) }
+                .onChange(of: contentScale) { publish(frame) }
                 .onChange(of: frame) { _, newFrame in publish(newFrame) }
         }
         .allowsHitTesting(false)
@@ -31,6 +32,50 @@ struct DocumentViewerTransitionDestination: View {
 
     private func publish(_ rect: CGRect) {
         guard rect.width > 1, rect.height > 1 else { return }
-        transition?.publishDestination(rect, image: nil, photoID: photoID)
+        transition?.publishDocument(rect, photoID: photoID, viewport: clipsPage ? rect : nil, snapshot: snapshot)
+    }
+}
+
+/// Mount only after the cover has landed. Geometry alone can be available
+/// before the AppKit reader has participated in a display pass.
+struct DocumentPaintReporter: View {
+    let photoID: UUID
+    @Environment(PhotoViewerTransitionState.self) private var transition: PhotoViewerTransitionState?
+
+    var body: some View {
+        if let transition, transition.source?.photoID == photoID,
+           !transition.isFlying, !transition.isReversing, !transition.documentPainted {
+            DisplayProbe { [weak transition, generation = transition.generation] in
+                transition?.markDocumentPainted(photoID, generation: generation)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else {
+            Color.clear.allowsHitTesting(false)
+        }
+    }
+
+    private struct DisplayProbe: NSViewRepresentable {
+        let displayed: @MainActor () -> Void
+
+        func makeNSView(context: Context) -> Probe {
+            let probe = Probe()
+            probe.callback = displayed
+            return probe
+        }
+
+        func updateNSView(_ view: Probe, context: Context) {
+            view.callback = displayed
+            view.needsDisplay = true
+        }
+
+        final class Probe: NSView {
+            var callback: (@MainActor () -> Void)?
+            override func draw(_ dirtyRect: NSRect) {
+                guard let callback else { return }
+                self.callback = nil
+                Task { @MainActor in callback() }
+            }
+        }
     }
 }

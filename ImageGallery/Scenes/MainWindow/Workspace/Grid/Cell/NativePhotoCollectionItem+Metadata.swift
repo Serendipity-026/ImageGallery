@@ -42,7 +42,7 @@ extension NativePhotoCollectionItem {
         guard let photo, let actions = configuration?.contextMenuActions else { return }
         actions.prepareSelection(photo)
         let menu = PhotoColorLabelMenu.makeMenu(
-            selection: .shared(photo.colorLabel),
+            selection: actions.commonSelectionColorLabel(),
             target: self,
             action: #selector(selectColorLabel(_:))
         )
@@ -51,11 +51,14 @@ extension NativePhotoCollectionItem {
 
     @objc private func selectColorLabel(_ sender: NSMenuItem) {
         let chosen = sender.representedObject as? String
-        configuration?.contextMenuActions.setSelectionColorLabel(chosen == photo?.colorLabel ? nil : chosen)
+        configuration?.contextMenuActions.setSelectionColorLabel(sender.state == .on ? nil : chosen)
     }
 
     func updateRatingButtons(_ photo: Photo) {
         let rating = max(0, min(photo.rating, 5))
+        let scope = configuration?.contextMenuActions.scope(for: photo)
+        colorLabelButton.setAccessibilityHelp(scope?.selectionLabel)
+        colorLabelButton.toolTip = scope?.selectionLabel
         for button in ratingButtons {
             let choice = RatingChoice(current: rating, star: button.tag)
             // 未评仍是实心点（产品语言），但 4pt 在画布上不可见，放大到 7pt。
@@ -65,13 +68,14 @@ extension NativePhotoCollectionItem {
             button.contentTintColor = choice.filled ? InkPalette.primaryNSColor : InkPalette.secondaryNSColor
             button.setAccessibilityIdentifier("photoRating-\(photo.id.uuidString)-\(button.tag)")
             let accessibilityLabel = choice.clears
-                ? String(format: String(localized: "photoRatingClearLabel", defaultValue: "清除 %@ 的评级"), photo.filename)
+                ? String(format: String(localized: "photoRatingClearLabel", defaultValue: "清除 %@ 的评分"), photo.filename)
                 : String(format: String(localized: "photoRatingSetLabel", defaultValue: "%@ 设为 %ld 星"), photo.filename, button.tag)
-            button.setAccessibilityLabel(accessibilityLabel)
+            let groupLabel = scope?.label(for: button.tag)
+            button.setAccessibilityLabel(groupLabel ?? accessibilityLabel)
             button.setAccessibilityValue(choice.filled ? String(localized: "photoRatingSelected", defaultValue: "已评到此星级") : String(localized: "photoRatingUnselected", defaultValue: "未评到此星级"))
-            button.toolTip = choice.clears
-                ? String(localized: "photoRatingClearHint", defaultValue: "清除评级")
-                : String(format: String(localized: "photoRatingSetHint", defaultValue: "设为 %ld 星"), button.tag)
+            button.toolTip = groupLabel ?? (choice.clears
+                ? String(localized: "photoRatingClearHint", defaultValue: "清除评分")
+                : String(format: String(localized: "photoRatingSetHint", defaultValue: "设为 %ld 星"), button.tag))
             button.setAccessibilityHelp(button.toolTip)
         }
     }
@@ -97,13 +101,16 @@ extension NativePhotoCollectionItem {
                 ? String(localized: "photoRatingUnrated", defaultValue: "未评分")
                 : String(format: String(localized: "photoRatingValueFormat", defaultValue: "%ld 星"), rating)
         )
-        ratingCompactButton.setAccessibilityHelp(String(localized: "photoRatingCompactHint", defaultValue: "选择评分"))
-        ratingCompactButton.toolTip = String(localized: "photoRatingCompactHint", defaultValue: "选择评分")
+        let hint = configuration?.contextMenuActions.scope(for: photo)?.selectionLabel
+            ?? String(localized: "photoRatingCompactHint", defaultValue: "选择评分")
+        ratingCompactButton.setAccessibilityHelp(hint)
+        ratingCompactButton.toolTip = hint
     }
 
     @objc func showRatingMenu(_ sender: NSButton) {
         guard let photo, let actions = configuration?.contextMenuActions else { return }
         actions.prepareSelection(photo)
+        let current = actions.commonSelectionRating()
         let menu = NSMenu()
         let none = NSMenuItem(
             title: Copy.detailNoRating,
@@ -112,7 +119,7 @@ extension NativePhotoCollectionItem {
         )
         none.tag = 0
         none.target = self
-        none.state = photo.rating == 0 ? .on : .off
+        none.state = current == 0 ? .on : .off
         menu.addItem(none)
         for value in 1...5 {
             let item = NSMenuItem(
@@ -120,7 +127,7 @@ extension NativePhotoCollectionItem {
                 action: #selector(selectCompactRating(_:)),
                 keyEquivalent: ""
             )
-            if value == photo.rating { item.title = Copy.ratingStars(value) + " · " + String(localized: "photoRatingClearHint", defaultValue: "清除评级") }
+            if value == current { item.title = Copy.ratingStars(value) + " · " + String(localized: "photoRatingClearHint", defaultValue: "清除评分") }
             item.tag = value
             item.target = self
             item.state = photo.rating == value ? .on : .off
@@ -131,15 +138,12 @@ extension NativePhotoCollectionItem {
 
     @objc private func selectCompactRating(_ sender: NSMenuItem) {
         guard let photo else { return }
-        let choice = RatingChoice(current: photo.rating, star: sender.tag)
-        configuration?.contextMenuActions.setSelectionRating(choice.next)
+        configuration?.contextMenuActions.toggleStar(sender.tag, on: photo)
     }
 
     @objc func selectRating(_ sender: NSButton) {
         guard let photo, let actions = configuration?.contextMenuActions else { return }
-        let rating = RatingChoice(current: photo.rating, star: sender.tag).next
-        actions.prepareSelection(photo)
-        actions.setSelectionRating(rating)
+        actions.toggleStar(sender.tag, on: photo)
     }
 
     private func applyBadgeAppearance(backgroundColor: NSColor) {

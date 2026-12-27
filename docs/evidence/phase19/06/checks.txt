@@ -1,0 +1,22 @@
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.202 (9.258) seconds
+​➜ Test managedPhotosDirectoryIsIncludedInBackups() skipped: "macOS 的 Time Machine 排除属性在 Xcode 测试宿主中不可稳定读取；此契约改由签名发布版本的人工验证覆盖。"
+✔ Test run with 1339 tests in 166 suites passed after 7.960 seconds.
+Test Case '-[ImageGalleryUITests.BatchInfoInspectorUITest test_multipleSelectionOpensAnInWindowBatchInspectorDrawer]' passed (7.599 seconds).
+Test Case '-[ImageGalleryUITests.FormDialogUITest test_batchRenameValidatesInputAndCancels]' passed (10.175 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_listMetadataColumnsStayAlignedAcrossMedia]' passed (8.123 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests testMixedActions]' passed (11.378 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testColorLabelCanBeSetAndCleared]' passed (9.402 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testFilenameAppearsBelowThePhotoWhenEnabled]' passed (10.735 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testMixedSelectionUsesCommonValueAndPreservesUnselectedItem]' passed (25.774 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testRatingAndColorRespectMultiSelectionAndClear]' passed (20.176 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testViewerRatingAndColorRoundTripToGrid]' passed (18.902 seconds).
+	 Executed 9 tests, with 0 failures (0 unexpected) in 122.264 (122.275) seconds
+** TEST SUCCEEDED **
+Test Case '-[ImageGalleryUITests.LongListSelectionUITest testLongList]' passed (18.118 seconds).
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testShortList]' passed (12.607 seconds).
+** TEST SUCCEEDED **
+catalog and compiled strings: 1341 keys x 3 languages, 0 errors
+0 missing production localization values
+85 rows, 156 keys, 3 languages, 0 errors
+Static analysis gate: PASS
+All 11 release gates PASS

@@ -5,11 +5,19 @@ type: test
 status: active
 version: 1.0
 created: 2026-12-13
-updated: 2026-12-18
+updated: 2026-12-26
 scope: 测试与发布验证
 ---
 
 # ImageGallery 测试指南
+
+## AI 专项验证
+
+[AI-02](docs/evidence/ai/AI-02/README.md) 定向运行 LocalVisionTests 和 LocalVisionUITest。用合成 JPEG 验证方向、尺寸、特征、质量信号、缓存与任务取消，隔离图库验证单张详情分析和清除。同步回归 PhotoColorLabelUITest 的评分与色标操作。
+
+[AI-01](docs/evidence/ai/AI-01/README.md) 定向运行 SettingsCategoryTests、AIEngineDetectionTests、AISettingsUITest 和 SettingsWindowIsolationTest。界面测试要求测试 Mac 可运行 Vision，外部应用无需安装。
+
+在 Mac 上执行 `bash scripts/ai/run.sh 3` 快检，使用 `bash scripts/ai/run.sh 10000` 采集累计基准。仅在信任本机已安装工具时显式追加 `--versions`。按[实验说明](docs/evidence/ai/AI-00/README.md)人工核对发现结果、子进程状态和性能。测试过程中不要修改运行中的脚本。应用集成后另测离线、拒绝、取消、跨库隔离和撤销。
 
 ## Design System 2.1 验证流程
 
@@ -41,7 +49,39 @@ scope: 测试与发布验证
 
 按 [DS-04.5 素材控件](docs/evidence/phase19/ds21/DS-04.5/README.md)复跑 RatingChoiceTests、PhotoInfoInspectorPresentationTests、FeedbackPresentationTests、PhotoColorLabelUITest、TagTest、SelectionControlsUITest 和 DesignGalleryUITest。核对详情修改、图库回显、列表清除、混合值、色标换行、标签切换与进度取消。
 
-按 [DS-05.1 符号清册](docs/evidence/phase19/ds21/DS-05.1/README.md)用 `bash scripts/scans/symbol-inventory.sh --check` 比较基线，并运行 SymbolInventoryUITest 和 DarkSymbolInventoryUITest。查看 DS05| 快照中 label 和 title 两列。图库缩放还须手工比对加减号名称与实际方向，记录重复名称和出现时机。
+按 [DS-10.4 符号清册](docs/evidence/phase19/ds21/DS-10.4/README.md)运行 `bash scripts/scans/symbol-inventory.sh --check`。SymbolInventoryUITest 和 DarkSymbolInventoryUITest 检查缩放按钮准确名称、两端禁用方向和详情选中态。AudioPlaybackUITest 检查静音及零音量恢复。
+
+DS-09.1 按[术语表回归](docs/evidence/phase19/ds21/DS-09.1/README.md)检查菜单、按钮、提示和设置。运行 `python3 scripts/terminology-audit.py` 比对目录与[三语术语表](docs/design/terminology.md)，构建后追加 `--app <ImageGallery.app 路径>` 检查资源是否实际打包。
+
+DS-09.2 按[空状态与引导](docs/evidence/phase19/ds21/DS-09.2/README.md)运行空图库、窄窗、项目和标签总览用例。分别验证清除搜索与清除筛选后另一项仍生效，最后检查原素材可选且侧栏范围保留。
+
+DS-10.3 按[实窗对照](docs/evidence/phase19/ds21/DS-10.3/README.md)重采设置、筛选、改名和评分色标。按附件名配对同轮窗口，分别标注操作、版本、环境与实验。
+
+[DS-10.4 交付核验](docs/evidence/phase19/ds21/DS-10.4/README.md)汇总十组取舍、现行符号清册、定向回归和 Release 展示入口检查。
+
+DS-10.2 按[状态矩阵](docs/evidence/phase19/ds21/DS-10.2/README.md)验证三语、宽窄、明暗与辅助功能组合。复测方向键选择、焦点、禁用同步和加载取消，再运行正式设置、筛选与评分回归。
+
+DS-10.1 按[基础样本](docs/evidence/phase19/ds21/DS-10.1/README.md)运行 DesignGalleryUITest。检查浅色常规和深色窄版的三组样本、两列位置、生产色与候选色、间距与阴影，确认能返回组件页。
+
+DS-09.4 按[本地化复核](docs/evidence/phase19/ds21/DS-09.4/README.md)检查三语主窗口与快捷键。构建前可运行 `python3 scripts/localization-catalog-audit.py --check --all-keys`，构建后用 `--app` 指定应用核对编译值。
+
+DS-09.3 按[风险与恢复](docs/evidence/phase19/ds21/DS-09.3/README.md)串行检查隔离图库。核对选中与全部的范围、Return 与 Esc、部分导入失败时重选取消、播放重试、撤销和永久删除后旧操作失效。
+
+DS-08.3 按[密度取舍](docs/evidence/phase19/ds21/DS-08.3/README.md)运行 DensityPreferenceUITest。复用同一隔离偏好域，逐次核对 DS083 中的工具栏尺寸、设置间距与圆角、图库实测间距。标准档与不传样稿参数时均应恢复自定义间距 9 pt。
+
+DS-08.2 按[密度实验](docs/evidence/phase19/ds21/DS-08.2/README.md)串行运行宽窄窗三档及展示页。核对 DS082 日志中的完整属性、日期来源剩余空间、星级边框交集与实际点击。标准档直接读取默认布局。
+
+DS-08.1 按[工作流基线](docs/evidence/phase19/ds21/DS-08.1/README.md)运行 WideWorkflowBaselineUITest、NarrowWorkflowBaselineUITest。比较 DS081 日志和 design-workflow 截图，按滚动视口区分完整与部分露出。辅助功能树中存在屏外节点，详情字段需连同配套控件一起测量。
+
+DS-07.5 运行 [AsyncFeedbackUITest 与 ReducedAsyncFeedbackUITest](ImageGalleryUITests/Regression/AsyncFeedbackUITest.swift)。对照 design-async 两组截图，检查取消和重新确认、消息重开与撤销、播放失败、重试加载及恢复。延迟与注入只用于隔离样本。另测 UndoTest、DelayedMediaNavigationUITest、VideoPlaybackUITest/test_videoPlaybackFailureAndRetry、RecycleBinTest/test_deleteConfirmationEscapeKeepsPhoto，单元测试覆盖 ContentViewModelToastQueueTests、ToastInfoTests、FeedbackPresentationTests、MediaPlaybackSessionTests、PhotoViewerImageRequestTests 与 PhotoViewerZoomTests。
+
+DS-07.4 运行 PhotoViewerSharedTransitionStateTests、PhotoViewerSharedTransitionGeometryTests 和 [查看器转场实窗用例](ImageGalleryUITests/Viewer/SharedTransitionUITest.swift)中的 SharedTransitionUITest、InterruptedViewerUITest、MarkdownTransitionUITest、ReducedMotionTransitionUITest。另跑 ImmersiveViewTest 的 test_viewerReturnPreservesThumbnailFrame 与 test_dismissViewerWithEscape。查看 DS074 日志，核对返回前后同一缩略图的矩形、选中、键盘焦点和转场轮次。仅 InterruptedViewerUITest 在隔离 Debug 进程中延长飞行时间以便中途按键，不能用它测正式动效时长。
+
+DS-07.3 运行 PhotoViewerZoomTests、PhotoViewerImageRequestTests、ViewerToolbarActionsTests 和 [ImmersiveViewTest](ImageGalleryUITests/Viewer/ImmersiveViewTest.swift) 中的 test_zoomAndNavigationStayInSync、test_firstZoomStepShowsFeedbackAndInspectorKeepsViewerAvailable、test_zoomSliderKeyboardBoundaries、test_immersiveNavigation_arrowsAndDismiss。比较 design-zoom 三张窗口截图，检查计数、按钮边界、提示位置和切图后倍率。触控板另用偏离中心的指针连续捏合再反向，观察锚点是否漂移。
+
+DS-07.2 运行 [PanelContinuityUITest 与 InspectorScrollUITest](ImageGalleryUITests/Regression/PanelContinuityUITest.swift)。前者在隔离窗口使用 60 张小图，依次核对中段、底边、主动滚动、搜索退出及方向键。查看日志中的 DS072 行，比较首个完整行的素材标识、列数和相对纵坐标，关闭误差最多 1 pt。后者用短窗验证筛选展开、详情滚动与备注编辑退出。缩略图使用小尺寸测试样本，主样本副本总量上限为 3 MiB。
+
+按[连续操作记录](docs/evidence/phase19/ds21/DS-07/README.md)运行 ToolbarFeedbackUITest，核对按住筛选后拖离时底色是否立即解除、松手是否取消，点击和 Esc 是否仍然有效。复跑 WideContinuityUITest、NarrowContinuityUITest。用 DesignGalleryUITest/test_densitySamplesKeepCommonWidth 对照三档密度，保留浅色与深色窄窗截图。
 
 状态色变动时复跑 SidebarStyleTests 和 [DS-01.3 窗口测试](docs/evidence/phase19/ds21/DS-01.3/README.md)。使用实际文字色和合成底色检查失焦、悬停、按下与选中。按[精修记录](docs/evidence/phase19/ds21/DS-01.3/refinement/README.md)检查鼠标与键盘焦点切换、辅助显示勾号、重命名高度和工具栏计数。
 

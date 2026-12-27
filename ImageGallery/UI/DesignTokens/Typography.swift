@@ -74,6 +74,7 @@ enum Typography {
     static let bodyMono = Font.system(.body, design: .monospaced).weight(.medium)
     // MARK: - Document paper (Markdown rendering)
 
+    static let documentBody = Font.title3.weight(.regular)
     /// Document title inside the paper page (Markdown H1).
     static let documentTitle = Font.largeTitle.weight(.semibold)
     /// Document heading (Markdown H2).

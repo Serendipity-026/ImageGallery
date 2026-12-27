@@ -129,6 +129,27 @@ class StaticScanContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("0 missing production localization values", result.stdout)
 
+    def test_full_catalog_checks_positions_types_and_translation_state(self) -> None:
+        temporary, root = self.make_source_root({})
+        self.addCleanup(temporary.cleanup)
+        catalog = root / "Localizable.xcstrings"
+
+        def check(english: str, state: str = "translated") -> subprocess.CompletedProcess[str]:
+            translations = {
+                lang: {"stringUnit": {"state": state if lang == "en" else "translated",
+                                      "value": english if lang == "en" else "%@ %lld%%"}}
+                for lang in ("zh-Hans", "zh-Hant", "en")
+            }
+            catalog.write_text(json.dumps({"strings": {"unused": {"localizations": translations}}}))
+            return self.run_script("scripts/localization-catalog-audit.py", "--check", "--all-keys",
+                                   "--source-root", str(root), "--catalog", str(catalog))
+
+        self.assertEqual(check("%2$lld%% %1$@").returncode, 0)
+        self.assertIn("unconfirmed", check("%@ %lld%%", "new").stdout)
+        for invalid in ("%lld%% %@", "%@ %ld%%", "%@ %lld", "%1$@ %1$lld%%", "%1$@ %lld%%", "%@ %"):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(check(invalid).returncode, 1)
+
     def test_private_accessor_gate_ignores_symbol_names_in_strings(self) -> None:
         temporary, root = self.make_source_root(
             {
@@ -774,7 +795,11 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         # neighbour, which merged Delete into the search field's pill. The
         # button keeps its own single-control cluster instead.
         self.assertIn("PhotosToolbarCluster {", delete)
-        self.assertIn("photosToolbarClusterControl()", delete)
+        self.assertIn("photosToolbarButtonControl()", delete)
+        self.assertNotIn("photosToolbarClusterControl()", delete)
+        style = (self.production_root / "UI/Components/Navigation/ToolbarIconStyle.swift").read_text(encoding="utf-8")
+        self.assertIn(".buttonStyle(PhotosToolbarButtonStyle())", style)
+        self.assertIn("PhotosToolbarInteraction(pressed: configuration.isPressed)", style)
         # Delete sits between Export and Messages inside the shared cluster, so
         # the order still reads as the destructive extension of the pair.
         start = window.index('id: "library.primaryActions"')

@@ -158,7 +158,7 @@ extension PhotoInfoInspectorView {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .menuStyle(.borderlessButton)
+            .inspectorMenuControl()
             .help(albumSummary)
             .accessibilityLabel(Copy.sidebarSectionAlbums)
             .accessibilityValue(albumSummary)

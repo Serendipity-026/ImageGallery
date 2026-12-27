@@ -1,0 +1,11 @@
+Test Case '-[ImageGalleryUITests.FormDialogUITest test_batchRenameValidatesInputAndCancels]' passed (10.933 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testViewerRatingAndColorRoundTripToGrid]' passed (19.331 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_dateCheckboxesAreIndependent]' passed (10.918 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_settingsChoiceKeyboardAndSwitch]' passed (9.661 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_tagMatchIsExclusive]' passed (19.773 seconds).
+** TEST SUCCEEDED **
+28 cases {'操作': 12, '环境': 6, '版本': 9, '实验': 1} 73 unique media
+../DS-07/feedback-after.mp4 h264,2892,1818,10.461667
+../DS-07/feedback-before.mp4 h264,2924,1838,10.073333
+Chrome 690 px {'count': 112, 'errors': [], 'images': 84, 'broken': []}
+Chrome 1280 px {'count': 112, 'errors': [], 'images': 84, 'broken': []}

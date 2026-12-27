@@ -1,0 +1,32 @@
+NP-1906 · 2026-12-26 · 空间秩序与阅读节奏
+macOS Debug · ImageGallery · 生成样本 · 关闭并行
+按用例摘录。面板和查看器往返取自同轮早期实窗，行高及长列表取自最终复测。
+DS072 details y 402.0 242.0 242.0
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_detailsRestoreScrollAndReleaseNoteEditor]' passed (15.752 seconds).
+DS072 filter y 695.0 637.0 637.0
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_filterReopensAtExpandedSection]' passed (11.559 seconds).
+DS08 return (600.0, 311.0, 219.49900000000002, 246.49900000000002) -> (600.0, 311.0, 219.49900000000002, 246.49900000000002)
+Test Case '-[ImageGalleryUITests.NarrowContinuityUITest test_grid]' passed (14.936 seconds).
+DS08 return (210.0, 99.0, 203.33233333333334, 230.33233333333328) -> (210.0, 99.0, 203.33233333333334, 230.33233333333328)
+Test Case '-[ImageGalleryUITests.WideContinuityUITest test_grid]' passed (14.638 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.162 (9.170) seconds
+✔ Test run with 1341 tests in 166 suites passed after 8.025 seconds.
+List rhythm dark-list closed 922.0 922.0
+List rhythm dark-list reopened 922.0 922.0
+List rhythm dark-list closed again 922.0 922.0
+Test Case '-[ImageGalleryUITests.DarkListSelectionUITest testDarkList]' passed (65.164 seconds).
+List rhythm long-list closed 922.0 922.0
+List rhythm long-list reopened 922.0 922.0
+List rhythm long-list closed again 922.0 922.0
+Test Case '-[ImageGalleryUITests.LongListSelectionUITest testLongList]' passed (52.919 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_listMetadataColumnsStayAlignedAcrossMedia]' passed (7.785 seconds).
+Test Case '-[ImageGalleryUITests.NarrowListWorkspaceUITest testListKeepsSearchAvailable]' passed (8.965 seconds).
+Test Case '-[ImageGalleryUITests.NarrowListWorkspaceUITest testVisibleSidebarSelectionKeepsItsPosition]' passed (6.518 seconds).
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testShortList]' passed (21.184 seconds).
+** TEST SUCCEEDED **
+Static analysis gate: PASS
+All 11 release gates PASS
+Document headers checked: 25
+Design System 2.1: all 40 done
+document status audit: PASS — NP-1906 is In Progress
+  2045 relative links checked, all resolve

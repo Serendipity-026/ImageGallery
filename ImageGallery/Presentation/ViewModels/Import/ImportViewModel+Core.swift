@@ -72,6 +72,12 @@ extension ImportViewModel {
             dependencies.feedback.presentError(GalleryError.importLocationUnavailable(reason: .missing))
         }
 
+        chooseFilesForImport()
+    }
+
+    /// An explicit re-selection must never re-import the saved default directory.
+    func chooseFilesForImport() {
+        guard importProgress == nil, importDuplicateCheck == nil else { return }
         let panel = NSOpenPanel()
         panel.title = Copy.importPanelTitle
         panel.allowsMultipleSelection = true
@@ -88,7 +94,7 @@ extension ImportViewModel {
         let imageURLs = Self.expandFolders(panel.urls)
             .filter { ImageImporter.supportedFileExtensions.contains($0.pathExtension.lowercased()) }
         guard !imageURLs.isEmpty else {
-            lastImportReport = ImportReport(startedAt: .now, entries: [.init(filename: "导入", outcome: .failed, reason: Copy.importNoImagesFound)])
+            lastImportReport = ImportReport(startedAt: .now, entries: [.init(filename: Copy.toolbarImport, outcome: .failed, reason: Copy.importNoImagesFound)])
             return
         }
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)

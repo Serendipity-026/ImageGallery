@@ -26,7 +26,6 @@ struct PhotosToolbarDeleteAction: View {
                     .photosToolbarSymbol()
             }
             .photosToolbarButtonControl()
-            .photosToolbarClusterControl()
             .disabled(!hasSelection)
             .help(Copy.toolbarMoveToRecycleBin)
             .accessibilityLabel(Copy.toolbarMoveToRecycleBin)

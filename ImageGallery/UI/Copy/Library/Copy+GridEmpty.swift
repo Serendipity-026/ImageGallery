@@ -11,7 +11,10 @@ extension Copy {
     // MARK: - 网格/列表 + 日期分组
     // PhotoThumbnailView — drag 计数 + a11y hint
     static func thumbnailDragCount(_ count: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "thumbnailDragCount", defaultValue: "共 %lld 张"), count)
+        if count == 1 {
+            return String(localized: "thumbnailDragCountOne", defaultValue: "共 1 张")
+        }
+        return String.localizedStringWithFormat(String(localized: "thumbnailDragCount", defaultValue: "共 %lld 张"), count)
     }
     static let thumbnailAccessibilityHint = String(localized: "thumbnailAccessibilityHint", defaultValue: "单击切换选中, 双击进入沉浸式查看, 右键显示更多操作")
     // Main grid titles
@@ -23,7 +26,7 @@ extension Copy {
 
     // MARK: - 空态 + 圈选提示 + 批量重命名 + TrashDetail hint
     static func hintTrashAutoPurge(days: Int) -> String {
-        String.localizedStringWithFormat(String(localized: "hintTrashAutoPurge", defaultValue: "删除的素材会出现在这里，%lld 天后自动永久清除"), days)
+        String.localizedStringWithFormat(String(localized: "hintTrashAutoPurge", defaultValue: "删除的素材会出现在这里，%@后自动永久清除"), trashRetentionDays(days))
     }
     // BatchRenameSheet — 模板 / 预览 section title + 重名 warning (%lld)
     static let batchRenameTemplateTitle = String(localized: "batchRenameTemplateTitle", defaultValue: "模板")

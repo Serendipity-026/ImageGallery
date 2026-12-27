@@ -2,7 +2,7 @@
 //  SettingsView+Components+SettingRow.swift
 //  ImageGallery
 //
-//  Shared layout and actions for the four settings panes.
+//  Shared layout and actions for the settings panes.
 //
 
 import SwiftUI
@@ -60,7 +60,7 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
     private let footer: Footer
 
     private let recovery: Bool
-    @ScaledMetric(relativeTo: .body) private var headerSize: CGFloat = 13
+    @ScaledMetric(relativeTo: .body) private var headerSize: CGFloat = 14
 
     init(
         recovery: Bool = false,
@@ -78,7 +78,7 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
         VStack(alignment: .leading, spacing: SettingsLayoutMetrics.headingSpacing) {
             header
                 .font(Typography.settingsSectionTitle(size: headerSize))
-                .foregroundStyle(recovery ? Surface.textPrimary : InkPalette.link)
+                .foregroundStyle(Surface.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: SettingsLayoutMetrics.rowSpacing) {
                 content
@@ -141,7 +141,7 @@ struct SettingsRow<Trailing: View>: View {
         .overlay(alignment: .bottom) {
             if showsDivider {
                 Rectangle()
-                    .fill(Surface.separator)
+                    .fill(Surface.WorkspaceLayer.rule)
                     .frame(height: 1)
                     .offset(y: SettingsLayoutMetrics.rowSpacing / 2)
                     .accessibilityHidden(true)
@@ -179,9 +179,8 @@ struct SettingsRow<Trailing: View>: View {
     }
 }
 
-/// Shared, persistent opt-in for controls that are useful mainly during
-/// troubleshooting or performance tuning. Keeping this row shared prevents
-/// individual settings categories from drifting in wording or accessibility.
+/// A single General preference controls the visibility of diagnostics
+/// in Library and cache quality in Viewing. Neither page owns the switch.
 struct SettingsAdvancedVisibilityRow: View {
     @Binding var isEnabled: Bool
 

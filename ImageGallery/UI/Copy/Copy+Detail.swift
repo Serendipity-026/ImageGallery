@@ -40,6 +40,8 @@ extension Copy {
     static let detailPrevHelp = String(localized: "detailPrevHelp", defaultValue: "上一张 (←)")
     static let detailNextHelp = String(localized: "detailNextHelp", defaultValue: "下一张 (→)")
     // DetailView bigImageCard 错误态: caption + '在 Finder 中显示' button.
+    static let emptyDocument = String(localized: "emptyDocument", defaultValue: "文档内容为空")
+    static let unreadablePDF = String(localized: "unreadablePDF", defaultValue: "无法显示此 PDF")
     static let detailLoadFailed = String(localized: "detailLoadFailed", defaultValue: "无法读取文件, 可能已被移动或删除")
     static let detailShowInFinder = String(localized: "detailShowInFinder", defaultValue: "在 Finder 中显示")
     // DetailView undo description (含 tag.name / filename 插值, %@)

@@ -1,17 +1,89 @@
 import XCTest
 
-final class PhotoColorLabelUITest: BaseUITestCase {
+class PhotoColorLabelCase: BaseUITestCase {
     override class var requiresUITestImportFixture: Bool { true }
     override class var uiTestImportFixtureCount: Int { 3 }
 
-    private func colorMenuItem(_ name: String) -> XCUIElement {
+    func colorMenuItem(_ name: String) -> XCUIElement {
         // AppKit prefixes an attributed title with a swatch. Match the whole
         // color name so that red cannot also match pink.
         app.menuItems.matching(NSPredicate(
-            format: "identifier == %@ AND (title == %@ OR title ENDSWITH %@)",
+            format: "(identifier == %@ OR identifier == 'selectColor:') AND (title == %@ OR title ENDSWITH %@)",
             "selectColorLabel:", name, " " + name
         )).firstMatch
     }
+
+    func checkMixedSelection(appearance: String) {
+        let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
+        let items = (1...3).map { cells.matching(NSPredicate(format: "label == %@", "import-fixture-\($0).png")).firstMatch }
+        for item in items { XCTAssertTrue(item.waitForExistence(timeout: 10)) }
+        let ids = items.map { String($0.identifier.dropFirst("photoCell-".count)) }
+        func star(_ index: Int, _ value: Int) -> XCUIElement { app.buttons["photoRating-\(ids[index])-\(value)"] }
+        func setColor(_ index: Int, _ label: String) {
+            app.buttons["photoColorLabel-\(ids[index])"].click()
+            colorMenuItem(label).click()
+        }
+        func colors() -> [String] {
+            ids.map { app.buttons["photoColorLabel-\($0)"].value as? String ?? "?" }
+        }
+        star(0, 3).click()
+        setColor(0, "红色")
+        star(1, 2).click()
+        setColor(1, "蓝色")
+        XCUIElement.perform(withKeyModifiers: [.command]) { items[0].click() }
+        XCTAssertTrue(items[0].isSelected && items[1].isSelected && !items[2].isSelected)
+        XCTAssertEqual(star(0, 3).label, "将 2 项素材设为 3 星")
+        setColor(0, "红色")
+        XCTAssertEqual(colors(), ["红色", "红色", "无色标"])
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(colors(), ["红色", "蓝色", "无色标"])
+        star(0, 3).click()
+        XCTAssertEqual(star(0, 3).label, "清除 2 项素材的评分")
+        XCTAssertEqual(star(1, 3).value as? String, "已评到此星级")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(star(1, 3).value as? String, "未评到此星级")
+        app.buttons["libraryToolbarSelectionInfo"].click()
+        let groupStar = app.buttons["batchPhotoInfoRating-3"]
+        XCTAssertTrue(groupStar.waitForExistence(timeout: 5))
+        groupStar.click()
+        XCTAssertEqual(star(1, 3).value as? String, "已评到此星级")
+        app.typeKey("z", modifierFlags: .command)
+        app.descendants(matching: .any)["libraryToolbarViewMode"].click()
+        app.menuItems["列表"].click()
+        let stars = ids.map { app.buttons["listPhotoRating-\($0)-3"] }
+        XCTAssertTrue(stars[0].waitForExistence(timeout: 5))
+        XCTAssertEqual(stars.map(\.isSelected), [true, false, false])
+        captureDesignWindow("list-" + appearance + "-mixed")
+        stars[0].click()
+        XCTAssertEqual(stars.map(\.isSelected), [true, true, false])
+        let chips = ids.map { app.buttons["listPhotoColorLabel-\($0)"] }
+        chips[0].click()
+        colorMenuItem("红色").click()
+        XCTAssertEqual(chips.map { $0.value as? String }, ["红色", "红色", "无色标"])
+        captureDesignWindow("list-" + appearance + "-applied")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(chips.map { $0.value as? String }, ["红色", "蓝色", "无色标"])
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(stars.map(\.isSelected), [true, false, false])
+        XCTAssertTrue(groupStar.exists)
+        captureDesignWindow("list-" + appearance + "-restored")
+        stars[0].click()
+        XCTAssertEqual(stars.map(\.isSelected), [true, true, false])
+        stars[0].click()
+        XCTAssertEqual(stars.map(\.isSelected), [false, false, false])
+    }
+}
+
+final class DarkMixedSelectionUITest: PhotoColorLabelCase {
+    override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "dark"] }
+
+    func testMixedSelectionUndo() {
+        checkMixedSelection(appearance: "dark")
+    }
+}
+
+final class PhotoColorLabelUITest: PhotoColorLabelCase {
+    override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "light"] }
 
     func testViewerRatingAndColorRoundTripToGrid() {
         let cell = firstPhotoCell()
@@ -27,6 +99,9 @@ final class PhotoColorLabelUITest: BaseUITestCase {
         XCTAssertTrue(star.waitForExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(star.frame.width, 24)
         XCTAssertGreaterThanOrEqual(blue.frame.width, 24)
+        XCTAssertFalse(star.isSelected)
+        XCTAssertTrue(none.isSelected)
+        captureDesignWindow("asset-inspector-before")
         let bounds = blue.frame
         star.click()
         XCTAssertTrue(star.isSelected)
@@ -39,6 +114,7 @@ final class PhotoColorLabelUITest: BaseUITestCase {
         blue.click()
         XCTAssertTrue(none.isSelected)
         blue.click()
+        XCTAssertTrue(star.isSelected && blue.isSelected)
         captureDesignWindow("asset-inspector")
         app.buttons["viewerToolbarBack"].click()
         let gridStar = app.buttons["photoRating-\(id)-3"]
@@ -89,8 +165,8 @@ final class PhotoColorLabelUITest: BaseUITestCase {
         XCUIElement.perform(withKeyModifiers: [.command]) { second.click() }
         star(0, 3).click()
         XCTAssertEqual(star(0, 3).value as? String, "已评到此星级")
-        XCTAssertEqual(star(0, 3).label, "清除 import-fixture-1.png 的评级")
-        XCTAssertEqual(star(0, 2).label, "import-fixture-1.png 设为 2 星")
+        XCTAssertEqual(star(0, 3).label, "清除 2 项素材的评分")
+        XCTAssertEqual(star(0, 2).label, "将 2 项素材设为 2 星")
         XCTAssertEqual(star(1, 3).value as? String, "已评到此星级")
         star(0, 2).click()
         XCTAssertEqual(star(1, 3).value as? String, "未评到此星级")
@@ -123,6 +199,10 @@ final class PhotoColorLabelUITest: BaseUITestCase {
         XCTAssertFalse(third.isSelected)
         XCTAssertEqual(color(0).value as? String, "绿色")
         XCTAssertEqual(color(2).value as? String, "无色标")
+    }
+
+    func testMixedSelectionUsesCommonValueAndPreservesUnselectedItem() {
+        checkMixedSelection(appearance: "light")
     }
 
     func testFilenameAppearsBelowThePhotoWhenEnabled() {

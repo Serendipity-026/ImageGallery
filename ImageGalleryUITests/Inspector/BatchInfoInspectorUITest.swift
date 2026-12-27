@@ -36,6 +36,21 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
             "The batch drawer must reserve space instead of covering the Library grid"
         )
 
+        let color = inspector.descendants(matching: .any)["batchPhotoInfoColorLabel"]
+        XCTAssertTrue(color.waitForExistence(timeout: 3))
+        let frame = color.frame
+        XCTAssertEqual(color.value as? String, "无色标")
+        color.hover()
+        captureDesignWindow("feedback-color-hover")
+        color.click()
+        let blue = app.menuItems["蓝色"]
+        XCTAssertTrue(blue.waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(blue.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(infoButton.isSelected)
+        XCTAssertEqual(color.value as? String, "无色标")
+        XCTAssertEqual(color.frame, frame)
+        firstPhotoCell().hover()
         captureDesignWindow("type-batch")
         attachBaselineScreenshot(of: inspector, named: "batch-info-inspector-multi-selection")
     }

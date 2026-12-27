@@ -2,16 +2,17 @@
 //  DocumentThumbnailGenerator.swift
 //  ImageGallery
 //
-//  Quick Look thumbnails for library documents (PDF, Office, Markdown).
+//  Native Markdown and PDF covers, plus Quick Look for other documents.
 //  A document should read as the page it contains, not as a generic symbol.
 //
 
 import AppKit
 import Foundation
 import QuickLookThumbnailing
+import PDFKit
 import os
 
-/// Serializes Quick Look thumbnail requests. Quick Look renders in its own
+/// Bounds PDF and Quick Look thumbnail work. Quick Look renders in its own
 /// service process; keeping two in flight bounds the memory and CPU a fast
 /// scroll through a document folder can create.
 private actor DocumentThumbnailLimiter {
@@ -41,7 +42,7 @@ private actor DocumentThumbnailLimiter {
     }
 }
 
-/// Quick Look thumbnails for documents in the library.
+/// First-page thumbnails for documents in the library.
 ///
 /// Renditions are normalized to a `ThumbnailPixelTiers` bucket so a grid cell,
 /// a list row, a filmstrip thumbnail, and an album cover of the same file share
@@ -59,7 +60,7 @@ enum DocumentThumbnailGenerator {
     private static let failureTTL: TimeInterval = 600
 
     /// Returns a page thumbnail for `url`, or nil when the file is not a
-    /// document or Quick Look cannot render it.
+    /// document or the renderer cannot produce its first page.
     static func image(at url: URL, maxPixelSize: CGFloat) async -> NSImage? {
         guard maxPixelSize > 0,
               LibraryMediaKind.candidate(for: url) == .document
@@ -90,18 +91,28 @@ enum DocumentThumbnailGenerator {
             return rendered
         }
 
-        // Quick Look decides the rendition shape per format (Markdown comes
-        // back square, office formats include their margins). Cells lay a
-        // thumbnail out at its intrinsic aspect, so normalize to the page shape
-        // the viewer already uses; otherwise a row of documents is ragged.
-        let pageAspect = DocumentPaperAspect.aspect(for: url)
-
         await DocumentThumbnailLimiter.shared.acquire()
         guard !Task.isCancelled else {
             await DocumentThumbnailLimiter.shared.release()
             return nil
         }
 
+        if url.pathExtension.lowercased() == "pdf" {
+            let page = await Task.detached(priority: .userInitiated) {
+                pdfCover(at: url, longestEdge: tier)
+            }.value
+            await DocumentThumbnailLimiter.shared.release()
+            guard !Task.isCancelled else { return nil }
+            guard let page else {
+                failures[key] = Date()
+                return nil
+            }
+            let image = NSImage(cgImage: page, size: NSSize(width: page.width, height: page.height))
+            cache(image, for: url, tier: tier)
+            return image
+        }
+
+        let pageAspect = DocumentPaperAspect.aspect(for: url)
         // Quick Look takes points plus a scale; ask for exactly `tier` pixels.
         let request = QLThumbnailGenerator.Request(
             fileAt: url,
@@ -142,6 +153,43 @@ enum DocumentThumbnailGenerator {
             cost: rendition.bytesPerRow * rendition.height
         )
         return image
+    }
+
+    nonisolated static func pdfCover(at url: URL, longestEdge: CGFloat) -> CGImage? {
+        guard longestEdge.isFinite, longestEdge >= 1,
+              let document = PDFDocument(url: url), !document.isLocked,
+              let page = document.page(at: 0), let ref = page.pageRef else { return nil }
+        let box = page.bounds(for: .mediaBox)
+        guard box.width > 0, box.height > 0 else { return nil }
+        let rotated = page.rotation % 180 != 0
+        let scale = longestEdge / max(box.width, box.height)
+        let width = max(1, Int(((rotated ? box.height : box.width) * scale).rounded()))
+        let height = max(1, Int(((rotated ? box.width : box.height) * scale).rounded()))
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: width, height: height)
+        drawPaper(ref, in: rect, context: context)
+        return context.makeImage()
+    }
+
+    nonisolated static func drawPaper(_ ref: CGPDFPage, in rect: CGRect, context: CGContext) {
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.clip(to: rect)
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(rect)
+        // getDrawingTransform can center a small page at 1:1 when the
+        // destination is larger. Apply PDFKit's actual zoom separately.
+        let media = ref.getBoxRect(.mediaBox)
+        let rotated = ref.rotationAngle % 180 != 0
+        let size = rotated ? CGSize(width: media.height, height: media.width) : media.size
+        guard size.width > 0, size.height > 0 else { return }
+        context.translateBy(x: rect.minX, y: rect.minY)
+        context.scaleBy(x: rect.width / size.width, y: rect.height / size.height)
+        context.concatenate(ref.getDrawingTransform(.mediaBox, rect: CGRect(origin: .zero, size: size),
+                                                    rotate: 0, preserveAspectRatio: true))
+        context.drawPDFPage(ref)
     }
 
     private static func isMarkdown(_ url: URL) -> Bool {

@@ -17,7 +17,7 @@ extension PhotosMainContentView {
                         }
                     ),
                     thumbnailSize: model.grid.thumbnailSize,
-                    spacing: model.settings.thumbnailSpacing,
+                    spacing: AppRuntimeEnvironment.densitySample?.browser ?? model.settings.thumbnailSpacing,
                     cornerRadius: model.settings.thumbnailCornerRadius,
                     showFilename: model.settings.showFilename,
                     showKindBadges: model.settings.showKindBadges,
@@ -72,6 +72,10 @@ extension PhotosMainContentView {
                 allTags: model.grid.allTags,
                 selected: selected
             ),
+            batchScope: selected.count > 1 ? BatchRatingScope(
+                count: selected.count,
+                rating: selected.allSatisfy { $0.rating == selected[0].rating } ? selected[0].rating : nil
+            ) : nil,
             prepareSelection: { photo in
                 guard !model.grid.selection.selectedIDs.contains(photo.id) else { return }
                 model.grid.selection = model.grid.selection.selectingSingle(photo.id)
@@ -117,12 +121,13 @@ extension PhotosMainContentView {
                 model.settings.albumCoverPhotoIDs[album.id.uuidString] = photo.id.uuidString
             },
             showInfo: { photo in
-                guard LibraryMediaKind.candidate(for: photo.fileURL) == .image else { return }
+                guard LibraryMediaKind.isRenderableInViewer(photo.fileURL) else { return }
                 if model.grid.selectedPhotosInVisible.count > 1 {
                     photoDetailCommands.openBatchInspector += 1
-                } else {
-                    model.grid.enterImmersive(photo)
-                    photoDetailCommands.toggleInspector += 1
+                } else if model.grid.enterImmersive(photo) {
+                    // The viewer is not mounted yet, so a toggle token would
+                    // become its initial value and never trigger onChange.
+                    isViewerInspectorPresented = true
                 }
             },
             revealSelectionInFinder: toolbarActions.revealSelectionInFinder,

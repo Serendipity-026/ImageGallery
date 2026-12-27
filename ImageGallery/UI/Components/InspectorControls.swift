@@ -6,15 +6,30 @@ struct InspectorHeading<Context: View>: View {
     @ViewBuilder let context: Context
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(title)
-                .font(Typography.panelTitle)
-                .foregroundStyle(Surface.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            context
-                .font(Typography.panelSupporting)
-                .foregroundStyle(Surface.textSecondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                heading
+                detail
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                heading
+                detail
+            }
         }
+    }
+
+    private var heading: some View {
+        Text(title)
+            .font(Typography.panelTitle)
+            .foregroundStyle(Surface.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var detail: some View {
+        context
+            .font(Typography.panelFieldValue)
+            .foregroundStyle(Surface.textSecondary)
     }
 }
 
@@ -26,7 +41,7 @@ struct InspectorCloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: IconNames.xmark)
-                .font(Typography.panelFieldLabel)
+                .font(Typography.panelFieldLabel.weight(.medium))
                 .frame(width: PhotosChromeRhythm.panelActionHeight, height: PhotosChromeRhythm.panelActionHeight)
                 .contentShape(Rectangle())
         }
@@ -42,31 +57,64 @@ struct InspectorCloseButton: View {
 struct InspectorButtonStyle<S: Shape>: ButtonStyle {
     let shape: S
     @Environment(\.isEnabled) private var enabled
-    @State private var hovered = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let active = enabled && (hovered || configuration.isPressed)
         configuration.label
-            .foregroundStyle(active ? Surface.textPrimary : Surface.textSecondary)
-            .background(active ? (configuration.isPressed ? Surface.pressed : Surface.hover) : Color.clear, in: shape)
+            .contentShape(.focusEffect, shape)
+            .modifier(InspectorControlFeedback(shape: shape, pressed: configuration.isPressed, dimsIdleLabel: true))
             .opacity(enabled ? 1 : 0.5)
-            .onHover { hovered = $0 }
-            .controlMotion(hovered: hovered, pressed: configuration.isPressed)
+    }
+}
+
+extension View {
+    func inspectorMenuControl() -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+        return menuStyle(.borderlessButton)
+            .frame(minHeight: PhotosChromeRhythm.panelActionHeight)
+            .contentShape(.focusEffect, shape)
+            .modifier(InspectorControlFeedback(shape: shape, pressed: false, dimsIdleLabel: false))
+    }
+}
+
+/// Native menus own their open/pressed treatment. Only the resting surface is shared.
+private struct InspectorControlFeedback<S: Shape>: ViewModifier {
+    let shape: S
+    let pressed: Bool
+    let dimsIdleLabel: Bool
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.controlActiveState) private var windowState
+    @State private var hovered = false
+
+    func body(content: Content) -> some View {
+        let interactive = enabled && windowState != .inactive
+        let active = interactive && (hovered || pressed)
+        content
+            .foregroundStyle(dimsIdleLabel && !active ? Surface.textSecondary : Surface.textPrimary)
+            .background(active ? (pressed ? Surface.pressed : Surface.hover) : Color.clear, in: shape)
+            .onHover { hovered = interactive && $0 }
+            .onDisappear { hovered = false }
+            .onChange(of: interactive) { _, available in
+                if !available { hovered = false }
+            }
+            .controlMotion(hovered: interactive && hovered, pressed: interactive && pressed)
     }
 }
 
 struct InspectorSection<Content: View>: View {
     let title: String
     var divided = false
+    var rowSpacing = PhotosChromeRhythm.inspectorRowSpacing
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PhotosChromeRhythm.inspectorRowSpacing) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             Text(title)
                 .font(Typography.panelGroupTitle)
                 .foregroundStyle(Surface.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            content
+            VStack(alignment: .leading, spacing: rowSpacing) {
+                content
+            }
         }
         .sectionDivider(
             visible: divided,

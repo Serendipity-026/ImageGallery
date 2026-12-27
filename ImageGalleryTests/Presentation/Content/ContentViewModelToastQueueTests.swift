@@ -2,30 +2,6 @@
 //  ContentViewModelToastQueueTests.swift
 //  ImageGalleryTests
 //
-//  V6.95.37 (comprehensive audit K.1.1): Toast 队列调度 bug 单元测试
-//
-//  ⚠️ 本文件**尚未加入 xctest target** — 需手动加进 ImageGallery.xcodeproj/project.pbxproj
-//     1. 打开 Xcode → ImageGalleryTests group → Add Files to "ImageGalleryTests..."
-//     2. 选 ContentViewModelToastQueueTests.swift
-//     3. 确认 target = ImageGalleryTests
-//     4. xcodebuild test -scheme ImageGallery -destination 'platform=macOS'
-//  sandbox 限制无法跑 xcodebuild, 本文件仅 swiftc -parse 验证语法, 用户需在 Xcode IDE 跑 xctest
-//  验证 red→green: 修复前 3 个 test fail (queue.first ≠ 'b', queue 累积 5 个), 修复后全 pass
-
-//
-//  背景: 审计发现 enqueueToast 在 queue.count == 1 时才 scheduleDismiss,
-//  导致第 2/N 个 toast 入队时, 新 toast 不立即显示, 必须等旧 toast 剩余 duration
-//  (用户感知 "toast 卡住 / 旧 toast 显示太久").
-//
-//  修复方案 (V6.95.37): enqueueToast 总是替换队首 + 重新 scheduleDismiss
-//  - 当前 (bug): if count == 1 schedule (第 2 个入队不 schedule)
-//  - 修复后: 总是 scheduleDismiss, 旧 toast 立即被新 toast 替换
-//
-//  测试设计 (red → green):
-//  - 当前测试应 fail (queue.first 仍是旧 toast, 即便我们入队了新 toast)
-//  - 修复后测试 pass (queue.first 是新 toast, 旧 toast 被替换)
-//
-
 import Testing
 import Foundation
 @testable import ImageGallery
@@ -49,6 +25,22 @@ struct ContentViewModelToastQueueTests {
             isolatedDefaults.removeObject(forKey: key)
         }
         return ContentViewModel(settings: UserSettings(defaults: isolatedDefaults))
+    }
+
+    @Test func dismissingAnActionDoesNotDiscardItsResult() throws {
+        let model = Self.isolatedModel()
+        model.enqueueToast("undo", undoAction: { [weak model] in
+            model?.enqueueToast("retry", type: .error)
+        })
+        let original = try #require(model.toastQueue.first)
+        original.undoAction?()
+        model.scheduleDismissToast(id: original.id)
+        #expect(model.toastQueue.first?.message == "retry")
+        #expect(model.lifecycle.toastDismissTask == nil)
+        model.enqueueToast("done")
+        model.scheduleDismissToast(id: original.id)
+        #expect(model.lifecycle.toastDismissTask != nil)
+        model.scheduleDismissToast()
     }
 
     // MARK: - 已有正确行为 (回归保护)

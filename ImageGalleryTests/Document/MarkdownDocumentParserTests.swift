@@ -6,6 +6,7 @@
 //  keep the parser honest without depending on any renderer snapshot.
 //
 
+import CoreGraphics
 import Foundation
 import Testing
 
@@ -172,5 +173,32 @@ struct MarkdownDocumentParserTests {
         #expect(sawBold)
         #expect(sawCode)
         #expect(sawLink)
+    }
+}
+
+@MainActor
+struct MarkdownRevisionTests {
+    @Test func replacingOrRemovingFileDoesNotReplayCachedText() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".md")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = MarkdownDocumentStore.shared
+        try Data("# Old".utf8).write(to: url)
+        let original = await store.entry(for: url)
+        let old = try #require(original)
+        try Data("# New".utf8).write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: old.revision.modified], ofItemAtPath: url.path)
+        let replaced = await store.entry(for: url)
+        #expect(replaced?.revision != old.revision)
+        #expect(replaced?.document == MarkdownDocumentParser.parse("# New"))
+        try FileManager.default.removeItem(at: url)
+        let missing = await store.entry(for: url)
+        #expect(missing == nil)
+    }
+
+    @Test func tallBlockAnchorIsBoundedAndTracksTheViewport() {
+        let frame = CGRect(x: 0, y: -1200, width: 408, height: 2800)
+        #expect(MarkdownViewport.anchor(for: frame, height: 400) == 0.5)
+        #expect(MarkdownViewport.anchor(for: frame, height: 2800) == 0)
+        #expect(MarkdownViewport.anchor(for: frame.offsetBy(dx: 0, dy: -1500), height: 400) == 1)
     }
 }

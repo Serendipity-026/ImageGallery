@@ -18,6 +18,17 @@ import Foundation
 @MainActor
 @Suite(.serialized)
 struct UserSettingsTests {
+    @Test func advancedVisibilityBelongsToGeneralPreferences() {
+        let defaults = FakeUserDefaults()
+        let settings = UserSettings(defaults: defaults)
+        settings.showsAdvancedSettings = true
+        settings.resetViewingPreferences()
+        settings.resetLibraryPreferences()
+        #expect(UserSettings(defaults: defaults).showsAdvancedSettings)
+        settings.reset()
+        #expect(!UserSettings(defaults: defaults).showsAdvancedSettings)
+    }
+
 
     // V6.14.7: 改 isolatedDefaults pattern (跟 ContentViewModel*Tests 同源)
     //   之前用 UserDefaults.standard + clearUserDefaults helper, 并行 test 互相污染
@@ -72,6 +83,28 @@ struct UserSettingsTests {
         #expect(settings.sidebarColumnWidth == 220.0)
         #expect(settings.detailColumnWidth == 360.0)
         #expect(settings.scrollAnchorPhotoID == nil)
+    }
+
+    @Test func thumbnailPreferencesSurviveReloadBetweenPresets() {
+        let defaults = FakeUserDefaults()
+        let original = UserSettings(defaults: defaults)
+        original.thumbnailSize = 176
+        original.thumbnailSpacing = 9
+        original.thumbnailCornerRadius = 8
+        original.showFilename = true
+        original.showImageKindBadges = true
+        original.showKindBadges = false
+
+        let restored = UserSettings(defaults: defaults)
+        #expect(restored.thumbnailSize == 176)
+        #expect(restored.thumbnailSpacing == 9)
+        #expect(restored.thumbnailCornerRadius == 8)
+        #expect(restored.showFilename)
+        #expect(restored.showImageKindBadges)
+        #expect(!restored.showKindBadges)
+        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailSize) == 176)
+        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailSpacing) == 9)
+        #expect(defaults.double(forKey: UserDefaultsKeys.thumbnailCornerRadius) == 8)
     }
 
     @Test func init_withPopulatedUserDefaults_readsStoredValues() {

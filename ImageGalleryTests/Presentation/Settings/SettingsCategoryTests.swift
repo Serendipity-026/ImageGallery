@@ -19,8 +19,8 @@ import Foundation
 @MainActor
 struct SettingsCategoryTests {
 
-    @Test func allCases_containsFourCases() {
-        #expect(SettingsCategory.allCases.count == 4)
+    @Test func allCases_containsFiveCases() {
+        #expect(SettingsCategory.allCases.count == 5)
     }
 
     @Test func allCases_includesAllExpectedCategories() {
@@ -28,6 +28,7 @@ struct SettingsCategoryTests {
         #expect(SettingsCategory.allCases.contains(.library))
         #expect(SettingsCategory.allCases.contains(.viewing))
         #expect(SettingsCategory.allCases.contains(.browser))
+        #expect(SettingsCategory.allCases.map(\.rawValue).contains("intelligence"))
     }
 
     @Test func browser_isLastCase() {

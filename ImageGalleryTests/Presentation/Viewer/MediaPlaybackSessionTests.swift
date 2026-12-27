@@ -4,6 +4,21 @@ import Testing
 
 @MainActor
 struct MediaPlaybackSessionTests {
+    @Test func retryConsumesOnlyTheCurrentPlaybackFailure() async throws {
+        let session = MediaPlaybackSession()
+        let url = try #require(TestPaths.tinyVideo)
+        let task = Task { await session.loadAndMonitor(url: url) }
+        defer { task.cancel(); session.stop() }
+        try await waitUntilReady(session)
+        #expect(!session.beginRetry())
+        let item = try #require(session.player.currentItem)
+        session.handleFailure(item)
+        #expect(session.beginRetry())
+        #expect(!session.beginRetry())
+        session.handleFailure(item)
+        #expect(session.phase == .loading)
+    }
+
     @Test func switchingDuringScrubDiscardsTheOldEdit() async throws {
         let session = MediaPlaybackSession()
         let url = try #require(TestPaths.tinyVideo)

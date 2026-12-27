@@ -1,8 +1,56 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import ImageGallery
 
 struct PhotoViewerImageRequestTests {
+    @Test @MainActor func onlyOutstandingPreviewShowsAnIndicator() async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 120, height: 90),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        var revealed: [Int] = []
+        func preview(_ id: Int) -> some View {
+            DeferredPreviewIndicator {
+                Color.clear.onAppear { revealed.append(id) }
+            }
+            .id(id)
+            .frame(width: 120, height: 90)
+        }
+
+        let host = NSHostingView(rootView: AnyView(preview(1)))
+        window.contentView = host
+        window.orderFront(nil)
+        host.layoutSubtreeIfNeeded()
+        #expect(revealed.isEmpty)
+        // Rapid navigation removes the first spinner before its deadline.
+        host.rootView = AnyView(preview(2))
+        host.layoutSubtreeIfNeeded()
+        for _ in 0..<40 where revealed.isEmpty {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(revealed == [2])
+        // Loading a new URL must start hidden even after a slow preview.
+        host.rootView = AnyView(preview(3))
+        host.layoutSubtreeIfNeeded()
+        #expect(revealed == [2])
+        host.rootView = AnyView(EmptyView())
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: MotionTiming.previewIndicatorDelay + .milliseconds(40))
+        #expect(revealed == [2])
+    }
+
+    @Test @MainActor func retryConsumesOneFailureAndResetsProgress() {
+        let model = PhotoDetailViewModel(photos: [])
+        model.loadFailed = true
+        model.hasFinalPreview = true
+        model.retryImageLoad()
+        model.retryImageLoad()
+        #expect(model.retryNonce == 1)
+        #expect(!model.loadFailed)
+        #expect(!model.hasFinalPreview)
+    }
+
     @Test @MainActor func viewerUsesBoundedPreviewRegardlessOfSourcePixels() {
         let photo = Photo(
             filename: "camera.heic",

@@ -39,7 +39,7 @@ final class SelectionAndDeleteTest: BaseUITestCase {
         // through AppKit, which does not always keep the identifier.
         guard let confirmButton = destructiveConfirmButton(
             identifier: "confirmRecycleDelete",
-            titles: ["删除"]
+            titles: ["移到最近删除"]
         ) else {
             XCTFail("Delete confirmation dialog should appear. \(confirmationDiagnostics())")
             return

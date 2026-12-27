@@ -1,0 +1,12 @@
+✔ Test run with 48 tests in 4 suites passed after 0.192 seconds.
+Test Case '-[ImageGalleryUITests.FailedImportRecoveryUITest test_reselectFilesAfterPartialFailure]' passed (15.444 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_englishConfirmation]' passed (12.778 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_mainSceneAndCommandsLaunchInEverySupportedLanguage]' passed (28.193 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_simplifiedConfirmation]' passed (12.935 seconds).
+Test Case '-[ImageGalleryUITests.Phase6LocalizationSmokeTest test_traditionalConfirmation]' passed (13.310 seconds).
+** TEST SUCCEEDED **
+catalog and compiled strings: 1338 keys x 3 languages, 0 errors
+0 missing production localization values
+85 rows, 156 keys, 3 languages, 0 errors
+Ran 60 tests in 3.757s
+OK

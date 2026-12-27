@@ -3,9 +3,9 @@ import XCTest
 final class Phase6LocalizationSmokeTest: BaseUITestCase {
     func test_mainSceneAndCommandsLaunchInEverySupportedLanguage() {
         let cases: [(language: String, appleLanguages: String, fileMenu: String, emptyHint: String, importAction: String)] = [
-            ("zh-Hans", "(zh-Hans)", "文件", "拖入图片、视频、音频或文档，或点击导入媒体开始添加", "导入媒体"),
-            ("zh-Hant", "(zh-Hant)", "檔案", "拖入圖片、影片、音訊或文件，或按一下「匯入媒體」開始加入", "匯入媒體"),
-            ("en", "(en)", "File", "Drag in media, or choose Import Media to get started.", "Import media"),
+            ("zh-Hans", "(zh-Hans)", "文件", "拖入文件或按 ⌘O 导入。文件会复制到图库，原文件留在原处。", "导入媒体"),
+            ("zh-Hant", "(zh-Hant)", "檔案", "拖入檔案或按 ⌘O 匯入。檔案會複製到圖庫，原始檔案會留在原處。", "匯入媒體"),
+            ("en", "(en)", "File", "Drag files here or press ⌘O. Files are copied into the library. Originals stay in place.", "Import Media"),
         ]
 
         for testCase in cases {
@@ -21,6 +21,132 @@ final class Phase6LocalizationSmokeTest: BaseUITestCase {
             )
             XCTAssertTrue(app.buttons[testCase.importAction].waitForExistence(timeout: 4))
             captureDesignWindow("empty-" + testCase.language)
+            app.typeKey("o", modifierFlags: .command)
+            let panel = app.dialogs["open-panel"]
+            XCTAssertTrue(panel.waitForExistence(timeout: 5))
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+        }
+    }
+
+    override class var uiTestImportFixtureCount: Int { 2 }
+
+    func test_simplifiedConfirmation() {
+        checkConfirmation("zh-Hans", single: "将 1 项移到「最近删除」？", multiple: "将 2 项移到「最近删除」？",
+                          message: "可在 30 天内从「最近删除」恢复，之后将永久删除。", action: "移到最近删除")
+    }
+
+    func test_traditionalConfirmation() {
+        checkConfirmation("zh-Hant", single: "將 1 項移到「最近刪除」？", multiple: "將 2 項移到「最近刪除」？",
+                          message: "可在 30 天內從「最近刪除」復原，之後將永久刪除。", action: "移到最近刪除")
+    }
+
+    func test_englishConfirmation() {
+        checkConfirmation("en", single: "Move 1 item to Recently Deleted?", multiple: "Move 2 items to Recently Deleted?",
+                          message: "You have 30 days to restore your selection before permanent deletion.",
+                          action: "Move to Recently Deleted")
+    }
+
+    func test_englishWorkspace() {
+        checkWorkspace("en", locale: "en_US", appearance: "light", basic: "Basic Information",
+                       scope: "Changes apply to all selected items.",
+                       hint: "Changes apply immediately to the library window.")
+    }
+
+    func test_traditionalWorkspace() {
+        checkWorkspace("zh-Hant", locale: "zh_TW", appearance: "dark", basic: "基礎資訊",
+                       scope: "修改將套用到所有已選素材。", hint: "變更立即套用至圖庫。")
+    }
+
+    func test_simplifiedWorkspace() {
+        checkWorkspace("zh-Hans", locale: "zh_CN", appearance: "light", basic: "基础信息",
+                       scope: "修改将应用到所有已选素材。", hint: "更改立即应用于图库。")
+    }
+
+    private func checkWorkspace(_ language: String, locale: String, appearance: String,
+                                basic: String, scope: String, hint: String) {
+        app.terminate()
+        replaceLaunchArgument("-AppleLanguages", value: "(" + language + ")")
+        replaceLaunchArgument("-AppleLocale", value: locale)
+        replaceLaunchArgument("-uitest-language", value: language)
+        replaceLaunchArgument("-uitest-appearance", value: appearance)
+        configureUIImportFixture()
+        app.launch()
+
+        let first = firstPhotoCell()
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertEqual(photoCellCount(), 2)
+        let grid = app.scrollViews["nativePhotoGrid"]
+        let originalWidth = grid.frame.width
+        first.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.buttons["libraryToolbarSelectionInfo"].click()
+        let batch = app.descendants(matching: .any)["batchPhotoInfoInspector"]
+        let warning = batch.staticTexts[scope]
+        XCTAssertTrue(warning.waitForExistence(timeout: 4))
+        XCTAssertTrue(batch.frame.contains(warning.frame))
+        let close = batch.buttons["batchPhotoInfoInspectorClose"]
+        XCTAssertTrue(close.isHittable)
+        XCTAssertLessThanOrEqual(close.frame.maxY, warning.frame.minY)
+        captureDesignWindow("batch-" + language)
+        close.click()
+        XCTAssertTrue(batch.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(grid.frame.width, originalWidth, accuracy: 1)
+
+        first.doubleClick()
+        let info = app.buttons["viewerToolbarInspector"]
+        XCTAssertTrue(info.waitForExistence(timeout: 5))
+        info.click()
+        let panel = app.descendants(matching: .any)["photoInfoInspector"]
+        XCTAssertTrue(panel.staticTexts[basic].waitForExistence(timeout: 4))
+        let filename = panel.buttons["photoInfoRename"]
+        XCTAssertTrue(filename.isHittable)
+        XCTAssertTrue(panel.frame.contains(filename.frame))
+        XCTAssertTrue(app.windows["ImageGallery.MainWindow"].title.contains(filename.label))
+        XCTAssertTrue(panel.buttons["photoInfoInspectorClose"].isHittable)
+        captureDesignWindow("details-" + language)
+
+        app.typeKey(",", modifierFlags: .command)
+        let settings = app.windows.matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow")).firstMatch
+        let reset = settings.buttons["settingsResetAllButton"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        let hints = settings.staticTexts.matching(NSPredicate(format: "value == %@", hint))
+        XCTAssertEqual(hints.count, 1)
+        XCTAssertTrue(settings.frame.contains(hints.firstMatch.frame))
+        XCTAssertLessThan(hints.firstMatch.frame.maxY, reset.frame.minY)
+        if language == "en" {
+            let picker = settings.descendants(matching: .any)["settingsAppearancePicker"]
+            let options = ["System", "Light", "Dark"].map { picker.buttons[$0] }
+            for option in options {
+                XCTAssertTrue(option.isHittable)
+                XCTAssertTrue(picker.frame.contains(option.frame))
+            }
+        }
+        attachBaselineScreenshot(of: settings, named: "design-general-" + language)
+    }
+
+    private func checkConfirmation(_ language: String, single: String, multiple: String, message: String, action: String) {
+        app.terminate()
+        replaceLaunchArgument("-AppleLanguages", value: "(" + language + ")")
+        replaceLaunchArgument("-uitest-language", value: language)
+        configureUIImportFixture()
+        app.launch()
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        XCTAssertEqual(photoCellCount(), 2)
+        firstPhotoCell().click()
+        for title in [single, multiple] {
+            if title == multiple { app.typeKey("a", modifierFlags: .command) }
+            app.typeKey(.delete, modifierFlags: [])
+            let button = app.buttons["confirmRecycleDelete"]
+            XCTAssertTrue(button.waitForExistence(timeout: 4))
+            XCTAssertEqual(button.label, action)
+            let heading = app.staticTexts["appDialogTitle"]
+            XCTAssertTrue(heading.label == title || heading.value as? String == title, heading.debugDescription)
+            XCTAssertTrue(app.staticTexts[message].exists)
+            if title == multiple { captureDesignWindow("confirmation-" + language) }
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(button.waitForNonExistence(timeout: 3))
+            XCTAssertEqual(photoCellCount(), 2)
         }
     }
 

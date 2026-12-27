@@ -58,6 +58,7 @@ struct PhotoDetailView: View {
     @State var viewModel: PhotoDetailViewModel
     @State var isInspectorTextEditing = false
     @State var isInspectorMounted = false
+    @State var inspectorScrollMemory = PanelScrollMemory()
     @State var isSlideshowPlaying = false
     @AppStorage(UserDefaultsKeys.viewerFilmstripVisible) var filmstripVisibilityPreference = true
     var isFilmstripVisible: Bool {
@@ -71,9 +72,11 @@ struct PhotoDetailView: View {
     @State var playbackFocusState = PlaybackButtonFocusState()
     /// PDF 阅读位置。页码属于查看器底部 chrome（与图片计数同一位置），
     /// 所以状态留在查看器，阅读画布只负责上报。
+    @Environment(DocumentReadingSession.self) var readingSession: DocumentReadingSession?
     @State var pdfPagePosition = PDFPagePosition(pageIndex: 0, pageCount: 0)
     /// 当前阅读位置所属的 PDF；切换素材时先隐藏旧页码，等新文档上报后再显示。
     @State var pdfPagePositionURL: URL?
+    @State var playbackFileInfo: PlaybackFileInfo?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.viewerZoomBridge) var viewerZoomBridge
 
@@ -147,13 +150,13 @@ struct PhotoDetailView: View {
                 handleRevealInFinder()
             }
             .onChange(of: commandTokens.zoomIn) { _, _ in
-                performZoomAction { viewModel.zoomIn() }
+                zoomViewer(.larger)
             }
             .onChange(of: commandTokens.zoomOut) { _, _ in
-                performZoomAction { viewModel.zoomOut() }
+                zoomViewer(.smaller)
             }
             .onChange(of: commandTokens.resetZoom) { _, _ in
-                performZoomAction { viewModel.resetZoom() }
+                zoomViewer(.fit)
             }
             .onChange(of: commandTokens.actualSize) { _, _ in
                 performZoomAction { viewModel.actualSize() }
@@ -192,6 +195,9 @@ struct PhotoDetailView: View {
                 }
                 #endif
                 viewModel.currentIndex = currentIndex
+                if isInspectorPresented && presentationContext.permitsMetadataActions {
+                    viewModel.openInspector()
+                }
                 isInspectorPresented = viewModel.isInspectorOpen
                 viewModel.setupSwipeMonitor(onPrevious: goPrev, onNext: goNext)
                 announceCurrentPhoto()
@@ -211,8 +217,11 @@ struct PhotoDetailView: View {
             }
             // Wheel, pinch, keyboard and menu zoom all land in ZoomState;
             // mirror them back so the toolbar slider never drifts.
-            .onChange(of: viewModel.zoomState) { _, _ in
-                viewerZoomBridge?.scale = Double(viewModel.chromeZoomScale)
+            // Actual size also changes with the viewport and decoded preview.
+            .onChange(of: viewModel.chromeZoomScale) { _, scale in
+                if viewerZoomBridge?.scale != Double(scale) {
+                    viewerZoomBridge?.scale = Double(scale)
+                }
             }
             .onChange(of: currentIndex) { _, newValue in
                 filmstripPreviewIndex = nil
@@ -227,11 +236,17 @@ struct PhotoDetailView: View {
             }
             // Briefly reveal bottom chrome after photo changes.
             .onChange(of: viewModel.currentPhotoID) { _, _ in
-                if isPlayableMedia || isDocument { isSlideshowPlaying = false }
+                inspectorScrollMemory = PanelScrollMemory()
+                if viewerKind != .image { isSlideshowPlaying = false }
                 showBottomChromeTransiently()
                 announceCurrentPhoto()
             }
             .onChange(of: viewModel.isInspectorOpen) { _, isOpen in
+                if !isOpen, isInspectorTextEditing,
+                   let window = NSApp.keyWindow,
+                   MainWindowKeyboardFocusPolicy.isTextInputResponder(window.firstResponder) {
+                    window.makeFirstResponder(nil)
+                }
                 isInspectorPresented = isOpen
             }
             .onChange(of: isInspectorTextEditing) { _, isEditing in

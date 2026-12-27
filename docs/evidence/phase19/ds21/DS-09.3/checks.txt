@@ -1,0 +1,13 @@
+✔ Test run with 168 tests in 8 suites passed after 0.252 seconds.
+Test Case '-[ImageGalleryUITests.AsyncFeedbackUITest test_messages]' passed (17.584 seconds).
+Test Case '-[ImageGalleryUITests.AsyncFeedbackUITest test_retry]' passed (12.477 seconds).
+Test Case '-[ImageGalleryUITests.FailedImportRecoveryUITest test_reselectFilesAfterPartialFailure]' passed (14.303 seconds).
+Test Case '-[ImageGalleryUITests.RecycleBinTest test_deleteConfirmationEscapeKeepsPhoto]' passed (7.679 seconds).
+Test Case '-[ImageGalleryUITests.RecycleBinTest test_recycleBinEmpty_requiresConfirmation]' passed (18.336 seconds).
+Test Case '-[ImageGalleryUITests.RecycleBinTest test_recycleBinPermanentDelete_viaToolbar]' passed (20.934 seconds).
+Test Case '-[ImageGalleryUITests.RecycleBinTest test_recycleBinRestore_viaSidebar]' passed (28.266 seconds).
+Test Case '-[ImageGalleryUITests.UndoTest test_undoAfterDelete]' passed (16.894 seconds).
+** TEST SUCCEEDED **
+0 missing production localization values
+85 rows, 156 keys, 3 languages, 0 errors
+28 keys x 3 languages

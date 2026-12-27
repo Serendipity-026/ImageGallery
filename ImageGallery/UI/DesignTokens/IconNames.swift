@@ -11,6 +11,19 @@ import SwiftUI
 // MARK: - Icon Names
 
 nonisolated enum IconNames {
+    static let fitWindow = "arrow.up.left.and.down.right.magnifyingglass"
+    static let joinAlbum = "rectangle.stack.badge.plus"
+
+    static func mediaPlaceholder(for url: URL, image: String = photo) -> String {
+        switch LibraryMediaKind.candidate(for: url) {
+        case .video: "film"
+        case .audio: "waveform"
+        case .document: "doc.text"
+        case .webLink: "globe"
+        case .image, nil: image
+        }
+    }
+
     // MARK: Library structure
     static let folder = "folder"
     static let trash = "trash"

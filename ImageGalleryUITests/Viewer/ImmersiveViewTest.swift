@@ -64,6 +64,45 @@ final class ImmersiveViewTest: BaseUITestCase {
         assertMessagesAnchored(to: button)
     }
 
+    func test_zoomAndNavigationStayInSync() throws {
+        let window = app.windows["ImageGallery.MainWindow"]
+        let slider = app.sliders["viewerToolbarZoomSlider"]
+        let plus = app.buttons["viewerToolbarZoomIn"]
+        let minus = app.buttons["viewerToolbarZoomOut"]
+        let hint = app.descendants(matching: .any)["viewerZoomFeedback"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 5))
+        let origin = slider.frame.midX
+        func check(_ scale: Double, _ position: Int) throws {
+            XCTAssertEqual(try XCTUnwrap(slider.value as? NSNumber).doubleValue, scale, accuracy: 0.001)
+            XCTAssertTrue(window.title.contains("\(position) / 3"), window.title)
+            XCTAssertEqual(slider.frame.midX, origin, accuracy: 1)
+            XCTAssertEqual(minus.isEnabled, scale > 1)
+            XCTAssertEqual(plus.isEnabled, scale < 8)
+        }
+
+        plus.click()
+        plus.click()
+        XCTAssertEqual(hint.value as? String, "156%")
+        let hintFrame = hint.frame
+        captureDesignWindow("zoom-156")
+        try check(1.5625, 1)
+        for (key, position) in [(XCUIKeyboardKey.rightArrow, 2), (.rightArrow, 3), (.leftArrow, 2)] {
+            app.typeKey(key, modifierFlags: [])
+            XCTAssertTrue(waitForTitle(window, containing: "\(position) / 3"))
+            try check(1.5625, position)
+            XCTAssertFalse(hint.exists)
+        }
+        captureDesignWindow("zoom-switched")
+        minus.click()
+        minus.click()
+        XCTAssertEqual(hint.value as? String, "Fit")
+        XCTAssertEqual(hint.frame.midY, hintFrame.midY, accuracy: 1)
+        XCTAssertEqual(hint.frame.midX, hintFrame.midX, accuracy: 1)
+        captureDesignWindow("zoom-fit")
+        try check(1, 2)
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 3))
+    }
+
     func test_zoomSliderKeyboardBoundaries() throws {
         let slider = app.sliders["viewerToolbarZoomSlider"]
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
@@ -97,8 +136,8 @@ final class ImmersiveViewTest: BaseUITestCase {
         let inspectorPanel = app.descendants(matching: .any)["photoInfoInspector"]
         XCTAssertTrue(inspectorPanel.waitForExistence(timeout: 3))
         XCTAssertTrue(
-            app.descendants(matching: .any)["photoInfoInspectorFilename"].waitForExistence(timeout: 2),
-            "The details drawer header should identify the photo before its metadata sections"
+            app.buttons["photoInfoRename"].waitForExistence(timeout: 2),
+            "The filename row should identify the current file"
         )
         captureDesignWindow("type-detail")
         XCTAssertFalse(app.dialogs["ImageGallery.PhotoInspector"].exists,

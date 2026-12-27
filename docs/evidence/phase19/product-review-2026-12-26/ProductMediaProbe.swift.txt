@@ -1,0 +1,59 @@
+import AppKit
+import XCTest
+
+final class ProductMediaProbe: MixedVideoNavigationUITestBase {
+    override class var uiTestIncludesMixedImage: Bool { true }
+    override class var uiTestExtraImportPayload: (Data, String)? {
+        guard let url = findTestImageURL(named: "sample-audio.m4a"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return (data, "m4a")
+    }
+
+    override class var additionalLaunchArguments: [String] {
+        let data = NSMutableData()
+        var bounds = CGRect(x: 0, y: 0, width: 200, height: 300)
+        guard let sink = CGDataConsumer(data: data),
+              let pdf = CGContext(consumer: sink, mediaBox: &bounds, nil) else { return [] }
+        pdf.beginPDFPage(nil)
+        pdf.fill(CGRect(x: 20, y: 20, width: 40, height: 60))
+        pdf.endPDFPage()
+        pdf.closePDF()
+        return ["-uitest-sequence-pdf", data.base64EncodedString()]
+    }
+
+    func testMixedActions() {
+        let cell = app.groups.matching(NSPredicate(format: "label == %@", "story.md")).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 12))
+        cell.click()
+        app.typeKey("a", modifierFlags: .command)
+        captureDesignWindow("mixed-formats")
+        app.typeKey("r", modifierFlags: [.command, .shift])
+        XCTAssertTrue(app.textFields["batchRenameTemplate"].waitForExistence(timeout: 5))
+        app.typeText("review-{n}")
+        XCTAssertTrue(app.staticTexts["预览"].waitForExistence(timeout: 4))
+        captureDesignWindow("formats-rename")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.textFields["batchRenameTemplate"].waitForNonExistence(timeout: 4))
+        app.buttons["libraryToolbarSelectionInfo"].click()
+        XCTAssertTrue(app.buttons["batchPhotoInfoRating-3"].waitForExistence(timeout: 5))
+        captureDesignWindow("formats-batch")
+    }
+}
+
+final class ProductPrefsProbe: BaseUITestCase {
+    override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "light"] }
+
+    func testNavigation() {
+        app.menuBars.menuBarItems["ImageGallery"].click()
+        app.menuItems["设置…"].click()
+        let window = app.windows["ImageGallery.SettingsWindow"]
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        for name in ["通用", "图库", "查看", "AI 与智能分析", "浏览器"] {
+            window.buttons[name].click()
+            let attachment = XCTAttachment(screenshot: window.screenshot())
+            attachment.name = "prefs-" + name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+}

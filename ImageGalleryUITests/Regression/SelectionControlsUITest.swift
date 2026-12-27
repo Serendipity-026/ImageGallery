@@ -27,6 +27,7 @@ final class SelectionControlsUITest: BaseUITestCase {
         let value = toggle.value as? NSNumber
         XCTAssertNotNil(value)
         let frame = toggle.frame
+        capture(settings, "switch-before")
         toggle.click()
         XCTAssertNotEqual(toggle.value as? NSNumber, value)
         XCTAssertEqual(toggle.frame, frame)
@@ -38,11 +39,18 @@ final class SelectionControlsUITest: BaseUITestCase {
     func test_dateCheckboxesAreIndependent() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.buttons["libraryToolbarFilter"].click()
-        app.buttons["filterMoreOptions"].click()
         let panel = app.descendants(matching: .any)["libraryFilterInspector"]
+        let more = panel.buttons["filterMoreOptions"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        XCTAssertFalse(more.isSelected)
+        more.click()
+        XCTAssertTrue(more.wait(for: \.isSelected, toEqual: true, timeout: 3))
         let start = panel.checkBoxes["filterImportStartEnabled"]
         let end = panel.checkBoxes["filterImportEndEnabled"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(panel.descendants(matching: .any)["filterImportStartDate"].exists)
+        XCTAssertFalse(panel.descendants(matching: .any)["filterImportEndDate"].exists)
+        captureDesignWindow("selection-dates-before")
         start.click()
         XCTAssertTrue(panel.descendants(matching: .any)["filterImportStartDate"].exists)
         XCTAssertFalse(panel.descendants(matching: .any)["filterImportEndDate"].exists)
@@ -69,10 +77,13 @@ final class SelectionControlsUITest: BaseUITestCase {
         app.buttons["libraryToolbarFilter"].click()
         let panel = app.descendants(matching: .any)["libraryFilterInspector"]
         let blue = panel.buttons["#Blue"]
+        XCTAssertTrue(blue.waitForExistence(timeout: 5))
         let originalSize = blue.frame.size
+        captureDesignWindow("selection-tags-before")
         blue.click()
         XCTAssertTrue(blue.isSelected)
         XCTAssertEqual(blue.frame.size, originalSize)
+        captureDesignWindow("selection-tags-after")
         panel.buttons["#Red"].click()
         let any = panel.radioButtons["任一标签"]
         let all = panel.radioButtons["全部标签"]
@@ -80,6 +91,7 @@ final class SelectionControlsUITest: BaseUITestCase {
         XCTAssertTrue(all.isHittable)
         let before = any.value as? NSNumber
         XCTAssertEqual(before, 1)
+        captureDesignWindow("selection-radio-before")
         all.click()
         XCTAssertEqual(all.value as? NSNumber, before)
         XCTAssertEqual(any.value as? NSNumber, 0)

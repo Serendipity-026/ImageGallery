@@ -48,10 +48,7 @@ extension ContentViewModel {
             scheduleDismissIfNeeded(for: toastQueue[0])
             return
         }
-        if !toastQueue.isEmpty {
-            toastQueue.removeFirst()
-        }
-        toastQueue.append(info)
+        toastQueue = [info]
         scheduleDismissIfNeeded(for: info)
     }
 
@@ -68,6 +65,7 @@ extension ContentViewModel {
 
     /// Schedules automatic dismissal for the visible toast.
     func scheduleDismiss(after seconds: TimeInterval) {
+        guard let id = toastQueue.first?.id else { return }
         lifecycle.toastDismissTask?.cancel()
         lifecycle.toastDismissTask = Task { @MainActor [weak self] in
             // Preserve fractional feedback durations: converting 2.5 to an
@@ -76,23 +74,20 @@ extension ContentViewModel {
             // result messages.
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
-            guard let self else { return }
-            guard !self.toastQueue.isEmpty else { return }
-            self.toastQueue.removeFirst()
-            if let next = self.toastQueue.first {
-                self.scheduleDismiss(after: next.duration.seconds)
-            }
+            self?.scheduleDismissToast(id: id)
         }
     }
 
     /// Dismisses the visible toast after a user action.
-    func scheduleDismissToast() {
+    func scheduleDismissToast(id: UUID? = nil) {
+        // An action can synchronously replace its own message before dismissal.
+        if let id, toastQueue.first?.id != id { return }
         lifecycle.toastDismissTask?.cancel()
         lifecycle.toastDismissTask = nil
         guard !toastQueue.isEmpty else { return }
         toastQueue.removeFirst()
         if let next = toastQueue.first {
-            scheduleDismiss(after: next.duration.seconds)
+            scheduleDismissIfNeeded(for: next)
         }
     }
 

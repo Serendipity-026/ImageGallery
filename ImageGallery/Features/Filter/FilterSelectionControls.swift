@@ -11,6 +11,7 @@ extension View {
 
 struct TagMatchPicker: View {
     @Binding var mode: TagMatchMode
+    var bundle = Bundle.main
     @FocusState private var focused: Bool
     @Environment(\.isEnabled) private var enabled
 
@@ -19,8 +20,8 @@ struct TagMatchPicker: View {
             get: { mode },
             set: { mode = $0; focused = true }
         )) {
-            Text(String(localized: "filterTagMatchAny", defaultValue: "任一标签")).tag(TagMatchMode.any)
-            Text(String(localized: "filterTagMatchAll", defaultValue: "全部标签")).tag(TagMatchMode.all)
+            Text(String(localized: "filterTagMatchAny", defaultValue: "任一标签", bundle: bundle)).tag(TagMatchMode.any)
+            Text(String(localized: "filterTagMatchAll", defaultValue: "全部标签", bundle: bundle)).tag(TagMatchMode.all)
         }
         .labelsHidden()
         .pickerStyle(.radioGroup)
@@ -29,7 +30,7 @@ struct TagMatchPicker: View {
         .focused($focused)
         .onKeyPress(.upArrow) { select(.any) }
         .onKeyPress(.downArrow) { select(.all) }
-        .accessibilityLabel(String(localized: "filterTagMatchMode", defaultValue: "标签匹配方式"))
+        .accessibilityLabel(String(localized: "filterTagMatchMode", defaultValue: "标签匹配方式", bundle: bundle))
         .accessibilityIdentifier("filterTagMatchMode")
     }
 

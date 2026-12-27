@@ -284,6 +284,15 @@ struct ContentViewModelImportTests {
         let imported = ImportReport.Entry(filename: "image.jpg", outcome: .imported, retryRequest: request)
         #expect(failed.retryRequest == request)
         #expect(imported.retryRequest == nil)
+        let cancelled = ImportReport.Entry(filename: "cancelled", outcome: .cancelled, retryRequest: request)
+        let skipped = ImportReport.Entry(filename: "skipped", outcome: .skipped, retryRequest: request)
+        let entries = [failed, imported, cancelled, skipped]
+        #expect(entries.compactMap(\.retryRequest) == [request])
+        #expect(!ImportReport(startedAt: .now, entries: entries, isWebImport: true).offersFileReselection)
+        let local = ImportReport.Entry(filename: "local", outcome: .failed)
+        #expect(ImportReport(startedAt: .now, entries: [local, imported]).offersFileReselection)
+        #expect(!ImportReport(startedAt: .now, entries: [skipped, cancelled, imported]).offersFileReselection)
+        #expect(!ImportReport(startedAt: .now, entries: [local], isWebImport: true).offersFileReselection)
     }
 
     @Test func mixedWebBatchKeepsSuccessAndFailure() async throws {

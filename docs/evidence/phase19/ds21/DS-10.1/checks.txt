@@ -1,0 +1,8 @@
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_densitySamplesKeepCommonWidth]' passed (7.077 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_disabledChoicesKeepSelectionAndGeometry]' passed (5.652 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_foundationsShowBothColumnsAndReturnToComponents]' passed (17.399 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_isolatedComponentsAndKeyboard]' passed (35.732 seconds).
+** TEST SUCCEEDED **
+✅ 0 issue (516 Swift files scanned)
+catalog: 1338 keys x 3 languages, 0 errors
+0 missing production localization values

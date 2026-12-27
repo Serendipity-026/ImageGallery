@@ -23,6 +23,7 @@ extension UserSettings {
         resetLibraryPreferences()
 
         viewModeRaw = ViewMode.grid.rawValue
+        showsAdvancedSettings = false
         showSidebar = true
         showDetail = true
         accentColorID = AccentColor.system.rawValue
@@ -58,7 +59,6 @@ extension UserSettings {
         viewerFilmstripDensityRaw = FilmstripDensity.defaultValue.rawValue
         viewerStartsFocused = false
         slideshowIntervalRaw = SlideshowInterval.defaultValue.rawValue
-        showsAdvancedSettings = false
     }
 
     /// Restores library and import preferences without touching the library's

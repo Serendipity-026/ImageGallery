@@ -67,6 +67,36 @@ struct PhotoViewerSharedTransitionGeometryTests {
 
 @MainActor
 struct PhotoViewerSharedTransitionStateTests {
+    @Test func documentSnapshotIsDeferredUntilReturnAndScopedToOneFlight() {
+        let state = PhotoViewerTransitionState()
+        let id = UUID()
+        let page = CGRect(x: 20, y: 50, width: 620, height: 430)
+        let viewport = page.insetBy(dx: -5, dy: -3)
+        let snapshot = NSImage(size: viewport.size)
+        var captures = 0
+        state.begin(source(photoID: id))
+        let previous = state.generation
+        state.publishDocument(page, photoID: id, viewport: viewport) {
+            captures += 1
+            return snapshot
+        }
+        state.publishDocument(.zero, photoID: UUID()) { nil }
+        #expect(state.destinationGlobalRect == page)
+        #expect(state.cropsDocument)
+        #expect(captures == 0)
+        state.finish()
+        state.reverse()
+        #expect(captures == 1)
+        #expect(state.displayedImage === snapshot)
+        #expect(state.destinationGlobalRect == viewport)
+        #expect(!state.cropsDocument)
+        state.reset()
+        state.begin(source(photoID: id))
+        state.markDocumentPainted(id, generation: previous)
+        #expect(!state.documentPainted)
+        #expect(!state.documentSnapshotAvailable)
+    }
+
     @Test func failedLoadOnlyUnblocksItsOwnTransition() {
         let state = PhotoViewerTransitionState()
         let id = UUID()
@@ -130,6 +160,27 @@ struct PhotoViewerSharedTransitionStateTests {
         state.invalidate(ifNot: UUID())
         #expect(!state.isActive)
         #expect(!state.hasDestination)
+    }
+
+    @Test func reopeningDuringReturnPreservesTheVisibleFrameAndStartsANewDecode() {
+        let state = PhotoViewerTransitionState()
+        let id = UUID()
+        let destination = CGRect(x: 50, y: 100, width: 500, height: 400)
+        let image = NSImage(size: destination.size)
+        state.begin(source(photoID: id))
+        state.publishDestination(destination, image: image, photoID: id)
+        state.settle()
+        state.reverse()
+        state.publishDestination(.zero, image: NSImage(), photoID: id)
+        #expect(!state.resumeOpening(photoID: UUID()))
+        #expect(state.isReversing)
+        #expect(state.resumeOpening(photoID: id))
+        #expect(state.isFlying && !state.isReversing)
+        #expect(state.displayedImage === image)
+        #expect(state.destinationGlobalRect == destination)
+        #expect(state.destinationImage == nil)
+        #expect(state.generation == 2)
+        #expect(!state.resumeOpening(photoID: id))
     }
 
     @Test func reverseNeedsBothEndsMeasured() {

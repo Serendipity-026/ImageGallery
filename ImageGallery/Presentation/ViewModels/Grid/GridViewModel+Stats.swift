@@ -12,11 +12,15 @@ extension GridViewModel {
 
     /// Selected photos that are currently visible, cached for action handlers and status UI.
     var selectedPhotosInVisible: [Photo] {
+        guard !selection.isEmpty else { return [] }
+        // Refresh the visible key before testing the selection cache. A search
+        // can change between confirmation and execution without a grid render.
+        let currentPhotos = visiblePhotos
         let key = selectedInVisibleCacheKey()
         if selectedInVisibleCacheValid && key == cachedSelectedInVisibleKey {
             return cachedSelectedInVisible
         }
-        let computed = selection.selectedPhotos(in: visiblePhotos)
+        let computed = selection.selectedPhotos(in: currentPhotos)
         cachedSelectedInVisible = computed
         cachedSelectedInVisibleKey = key
         selectedInVisibleCacheValid = true

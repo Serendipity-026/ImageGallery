@@ -12,6 +12,13 @@ import Foundation
 
 // MARK: - Image loading
 extension PhotoDetailViewModel {
+    func retryImageLoad() {
+        guard loadFailed else { return }
+        loadFailed = false
+        hasFinalPreview = false
+        retryNonce &+= 1
+    }
+
     /// Starts loading a replacement preview for a new selection.
     ///
     /// The Viewer title, inspector and toolbar move to the selected photo in
@@ -25,7 +32,7 @@ extension PhotoDetailViewModel {
         loadedImagePhotoID = nil
         loadedImageSourceURL = nil
         loadFailed = false
-        loadProgress = 0
+        hasFinalPreview = false
     }
 
     /// Uses an already-decoded grid or list rendition as the first frame
@@ -41,7 +48,7 @@ extension PhotoDetailViewModel {
         loadedImagePhotoID = photoID
         loadedImageSourceURL = sourceURL
         loadFailed = false
-        loadProgress = max(loadProgress, 0.15)
+        hasFinalPreview = false
     }
 
     /// Registers the exact viewer preview request so a rapid selection change
@@ -61,6 +68,7 @@ extension PhotoDetailViewModel {
     /// for that task leaves one render pass where the title has advanced but
     /// the previous photograph can still be visible.
     func beginPhotoChange() {
+        cancelZoomFeedbackTask()
         cancelVisibleImageRequest()
         cancelPrefetch()
 
@@ -69,7 +77,7 @@ extension PhotoDetailViewModel {
             loadedImagePhotoID = nil
             loadedImageSourceURL = nil
             loadFailed = false
-            loadProgress = 0
+            hasFinalPreview = false
             return
         }
         guard let sourceURL = currentPhoto?.fileURL else { return }
@@ -104,22 +112,18 @@ extension PhotoDetailViewModel {
 // MARK: - Loading + Prefetch
 extension PhotoDetailViewModel {
     /// 加载大图。
-    /// - Returns: (NSImage?, Bool) — succeeded=false 时 img 为 nil
-    func loadImageWithProgress(
+    func loadPreview(
         at url: URL,
         maxPixelSize: CGFloat,
-        priority: ThumbnailRequestPriority = .visible,
-        onProgress: @escaping (Double) -> Void
-    ) async -> (NSImage?, Bool) {
+        priority: ThumbnailRequestPriority = .visible
+    ) async -> NSImage? {
         let image = await ImageLoader.loadImageAsync(
             at: url,
             maxPixelSize: maxPixelSize,
             priority: priority,
             usesDiskCache: maxPixelSize <= PhotoViewerImageRequest.maxPixelSize
         )
-        guard !Task.isCancelled, let image else { return (nil, false) }
-        onProgress(0.5)
-        return (image, true)
+        return Task.isCancelled ? nil : image
     }
 
     /// 后台预加载相邻大图进 ThumbnailCache。只保留一个可取消任务，避免快速切图时堆积解码。
@@ -154,11 +158,10 @@ extension PhotoDetailViewModel {
             for request in requests {
                 guard !Task.isCancelled else { return }
                 if ThumbnailCache.shared.get(url: request.url, maxPixelSize: request.pixelSize) != nil { continue }
-                _ = await self.loadImageWithProgress(
+                _ = await self.loadPreview(
                     at: request.url,
                     maxPixelSize: request.pixelSize,
-                    priority: .prefetch,
-                    onProgress: { _ in }
+                    priority: .prefetch
                 )
             }
         }

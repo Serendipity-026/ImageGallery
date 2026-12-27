@@ -26,7 +26,12 @@ extension PhotosMainContentView {
     func primeSharedTransition(for photo: Photo) {
         sharedTransitionTask?.cancel()
         isExitPrepared = false
-        guard !reduceMotion,
+        // The native grid also routes Return through openPhoto. Keep the return
+        // frame until beginSharedElementTransition consumes it on presentation.
+        if !reduceMotion, sharedTransition.isReversing, sharedTransition.source?.photoID == photo.id {
+            return
+        }
+        guard !reduceMotion, readingSession.bookmark(for: photo.fileURL) == nil,
               var source = transitionSource(for: photo.id)
         else {
             sharedTransition.reset()
@@ -74,7 +79,7 @@ extension PhotosMainContentView {
         // keep the plain one-frame switch.
         if let media = model.grid.immersivePhoto,
            let kind = LibraryMediaKind.candidate(for: media.fileURL),
-           kind != .image, kind != .document {
+           (kind != .image && kind != .document) || readingSession.bookmark(for: media.fileURL) != nil {
             sharedTransitionTask?.cancel()
             sharedTransition.reset()
             resetTransitionAnimation()
@@ -86,7 +91,10 @@ extension PhotosMainContentView {
 
         // 双击路径已经在 openPhoto 里备好起点；其余入口（Return、菜单、
         // 胶片带、状态恢复）在这里补，代价是晚一帧。
-        if sharedTransition.source?.photoID != photoID {
+        if sharedTransition.resumeOpening(photoID: photoID) {
+            overlayOpacity = 1
+            viewerOpacity = 0
+        } else if sharedTransition.source?.photoID != photoID || !sharedTransition.isFlying {
             guard let source = transitionSource(for: photoID)
             else {
                 sharedTransition.reset()
@@ -105,7 +113,8 @@ extension PhotosMainContentView {
             // 1. 等终点矩形。它由查看器容器一挂载就发布（用持久化像素尺寸，
             //    不依赖解码）；迟迟不来（查看器没排出来）就淡出让加载态接手。
             var waited = 0
-            while !sharedTransition.hasDestination, waited < 30 {
+            // Empty or unreadable documents have no page to measure.
+            while !sharedTransition.hasDestination, !sharedTransition.destinationLoadFailed, waited < 30 {
                 guard !Task.isCancelled else { return }
                 try? await Task.sleep(nanoseconds: 16_000_000)
                 waited += 1
@@ -121,24 +130,25 @@ extension PhotosMainContentView {
                 resetTransitionAnimation()
                 return
             }
-            // 2. 飞行：手动逐帧驱动 flightProgress 0→1。
-            await driveProgress(duration: PhotoViewerTransitionState.duration) { t in
-                flightProgress = t
+            // A return interrupted by Return continues from the visible frame.
+            let start = flightProgress
+            await driveProgress(duration: PhotoViewerTransitionState.duration * (1 - start)) { t in
+                flightProgress = start + (1 - start) * t
                 #if DEBUG
                 if AppRuntimeEnvironment.isUITesting() { sharedTransition.uiTestRecordFrame(t) }
                 #endif
             }
             guard !Task.isCancelled else { return }
-            // 2b. 文档没有"最终位图"：落位就是纸面本身，飞行结束后直接揭示
-            //    实时 Quick Look / PDFKit / Markdown 页面，再淡出缩略图。
-            //    否则 destinationImage 永远为 nil，覆盖层会盖住查看器直到超时。
-            //    缩略图来自 Quick Look，和 app 内页面排版不完全一致；文档用
-            //    更短的交叉淡出，减少两层文字同时可见的重影时间。
+            // Reveal the mounted reader underneath the cover. Wait for its
+            // display pass, bounded in case a hidden window never paints.
             if isImmersiveDocument {
                 sharedTransition.finish()
                 viewerOpacity = 1
-                try? await Task.sleep(nanoseconds: 32_000_000)
-                guard !Task.isCancelled else { return }
+                for _ in 0..<16 {
+                    if sharedTransition.documentPainted { break }
+                    try? await Task.sleep(for: .milliseconds(16))
+                    guard !Task.isCancelled else { return }
+                }
                 await driveProgress(duration: MotionTiming.documentHandoff) { t in
                     overlayOpacity = 1 - t
                 }
@@ -180,10 +190,12 @@ extension PhotosMainContentView {
     /// 退出只在这里决策一次。`onChange` 那条兜底路径会看到同一个状态变化，
     /// 但它不该再改主意 —— 否则刚决定"淡出"的会被翻回"飞回旧位置"。
     func exitViewer() {
+        guard model.grid.immersivePhotoID != nil else { return }
         defer { model.grid.exitImmersive() }
         isExitPrepared = true
 
-        guard !reduceMotion, sharedTransition.hasDestination else {
+        guard !reduceMotion, sharedTransition.hasDestination,
+              sharedTransition.source?.photoID == model.grid.immersivePhotoID else {
             // 开场就没有飞行（从列表或菜单打开、缩略图不在可见区）：
             // 原样交接，不留图层。
             sharedTransitionTask?.cancel()
@@ -214,7 +226,7 @@ extension PhotosMainContentView {
         let startingProgress = flightProgress
         sharedTransitionTask = Task { @MainActor in
             // 反向飞行：手动逐帧驱动 flightProgress 1→0，覆盖层从大图缩回缩略图。
-            await driveProgress(duration: PhotoViewerTransitionState.duration) { t in
+            await driveProgress(duration: PhotoViewerTransitionState.duration * startingProgress) { t in
                 flightProgress = startingProgress * (1 - t)
             }
             guard !Task.isCancelled else { return }
@@ -224,8 +236,8 @@ extension PhotosMainContentView {
                 overlayOpacity = 1 - t
             }
             guard !Task.isCancelled else { return }
-            overlayOpacity = 0
-            sharedTransition.settle()
+            sharedTransition.reset()
+            resetTransitionAnimation()
         }
     }
 
@@ -240,9 +252,8 @@ extension PhotosMainContentView {
                 overlayOpacity = 1 - t
             }
             guard !Task.isCancelled else { return }
-            overlayOpacity = 0
-            viewerOpacity = 1
-            sharedTransition.settle()
+            sharedTransition.reset()
+            resetTransitionAnimation()
         }
     }
 

@@ -42,7 +42,8 @@ final class PhotoDetailViewModel {
     /// outlive its file URL.
     var loadedImageSourceURL: URL?
     var loadFailed = false
-    var loadProgress: Double = 0
+    /// Only a viewer-sized decode can take over from the shared transition.
+    var hasFinalPreview = false
     /// The current display needs a sharper preview than the grid, but it is
     /// still bounded so rapidly browsing a large library remains predictable.
     var viewerPreviewPixelSize: CGFloat = PhotoViewerImageRequest.maxPixelSize
@@ -97,7 +98,10 @@ final class PhotoDetailViewModel {
     /// Prevents the temporary hide task from dismissing the counter while hovered.
     var isBottomVisibleDueToHover = false
     /// Short-lived scale feedback shown after an explicit zoom action.
-    var zoomFeedbackText: String?
+    var isZoomFeedbackVisible = false
+    var zoomFeedbackText: String? {
+        isZoomFeedbackVisible ? zoomState.percentText : nil
+    }
     @ObservationIgnored var zoomFeedbackTask: Task<Void, Never>?
     /// 左侧 chevron hover
     var isHoveringLeft = false

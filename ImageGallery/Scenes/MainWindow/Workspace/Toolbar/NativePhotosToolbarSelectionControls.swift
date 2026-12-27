@@ -4,7 +4,9 @@ struct NativePhotosToolbarSelectionControls: View {
     enum Control { case info, more }
     let control: Control
     let actions: NativePhotosToolbarActions
-    let selectedCount: Int
+    let selected: [Photo]
+    private var selectedCount: Int { selected.count }
+    let showingInfo: Bool
     let isInDuplicatesMode: Bool
     let albums: [NativePhotoContextMenuAlbum]
     let tags: [NativePhotoContextMenuTag]
@@ -25,8 +27,9 @@ struct NativePhotosToolbarSelectionControls: View {
                 Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
                     .photosToolbarSymbol()
             }
-            .photosToolbarButtonControl()
-            .photosToolbarClusterControl()
+            .photosToolbarButtonControl(isActive: showingInfo)
+            .activeToolMark(showingInfo)
+            .accessibilityAddTraits(showingInfo ? .isSelected : [])
             .disabled(!isBatchInfoEnabled)
             .help(Copy.contextMenuShowInfo)
             .accessibilityLabel(Copy.contextMenuShowInfo)
@@ -41,7 +44,6 @@ struct NativePhotosToolbarSelectionControls: View {
                     .photosToolbarSymbol()
             }
             .photosToolbarMenuControl()
-            .photosToolbarClusterControl()
             .disabled(!isEnabled)
             .accessibilityIdentifier("libraryToolbarSelectionActions")
             .accessibilityLabel(Copy.toolbarMoreLabel)
@@ -91,10 +93,14 @@ struct NativePhotosToolbarSelectionControls: View {
         }
 
         Divider()
-        Button(action: actions.rotateSelectionLeft) { Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left") }
-        Button(action: actions.rotateSelectionRight) { Label(Copy.contextMenuRotateRight, systemImage: "rotate.right") }
+        if selected.contains(where: { LibraryMediaKind.candidate(for: $0.fileURL) == .image }) {
+            Button(action: actions.rotateSelectionLeft) { Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left") }
+            Button(action: actions.rotateSelectionRight) { Label(Copy.contextMenuRotateRight, systemImage: "rotate.right") }
+            if selectedCount == 1 {
+                Button(action: actions.markupSelection) { Label(Copy.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle") }
+            }
+        }
         Button(action: actions.revealSelectionInFinder) { Label(Copy.revealInFinder, systemImage: "folder") }
-        Button(action: actions.markupSelection) { Label(Copy.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle") }
         if LibraryToolbarMoreActionAvailability.shouldShowMergeDuplicates(inDuplicatesMode: isInDuplicatesMode) {
             Button(action: actions.mergeDuplicates) { Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle") }
         }

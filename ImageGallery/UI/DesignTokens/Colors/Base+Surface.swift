@@ -135,3 +135,31 @@ enum Surface {
     // ─── 工具栏专用 ───
     /// 工具栏内分组背景（segments、菜单、搜索）
 }
+
+extension Surface {
+    /// Drawer surfaces sit between the window chrome and the content matte.
+    @MainActor struct WorkspaceLayer: ShapeStyle {
+        private let light: Color
+        private let dark: Color
+        private let increased: Color
+
+        static var inspector: Self {
+            let fill = chrome.mix(with: contentCanvas, by: 0.25)
+            return Self(light: fill, dark: fill, increased: chrome)
+        }
+
+        static var boundary: Self { line(light: 0.13, dark: 0.16) }
+        static var rule: Self { line(light: 0.08, dark: 0.095) }
+
+        private static func line(light: Double, dark: Double) -> Self {
+            Self(light: textPrimary.opacity(light), dark: textPrimary.opacity(dark), increased: Surface.separator)
+        }
+
+        private let strong = increaseContrastOverride
+
+        nonisolated func resolve(in environment: EnvironmentValues) -> Color {
+            if strong || environment.colorSchemeContrast == .increased { return increased }
+            return environment.colorScheme == .dark ? dark : light
+        }
+    }
+}

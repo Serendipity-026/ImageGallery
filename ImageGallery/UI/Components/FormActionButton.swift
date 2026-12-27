@@ -54,6 +54,7 @@ struct FormActionButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.controlActiveState) private var windowState
     @State private var hovered = false
 
     private var increasedContrast: Bool { contrast == .increased || increaseContrastOverride }
@@ -70,13 +71,17 @@ struct FormActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
         let commit = emphasis == .commit
-        let pressed = enabled && configuration.isPressed
-        let highlighted = enabled && hovered
+        let interactive = enabled && windowState != .inactive
+        let pressed = interactive && configuration.isPressed
+        let highlighted = interactive && hovered
         let background = commit ? InkPalette.link : (pressed ? Surface.pressed : Surface.chrome)
-        let edge: Color = if pressed {
+        let pressTint: Color = scheme == .dark ? .white : .black
+        let edge: Color = if pressed && increasedContrast {
             foreground
-        } else if increasedContrast || highlighted {
+        } else if pressed || increasedContrast {
             commit ? Surface.textPrimary : Surface.textSecondary
+        } else if highlighted {
+            (commit ? Surface.textPrimary : Surface.textSecondary).opacity(0.65)
         } else {
             commit ? .clear : Surface.separator
         }
@@ -86,13 +91,21 @@ struct FormActionButtonStyle: ButtonStyle {
             .foregroundStyle(foreground)
             .padding(.horizontal, Spacing.md)
             .frame(minHeight: LayoutMetrics.controlHeight)
-            .background(background, in: shape)
+            .background {
+                shape.fill(background)
+                    .overlay { shape.fill(commit && pressed ? pressTint.opacity(0.12) : Color.clear) }
+            }
             .overlay {
-                shape.strokeBorder(edge, lineWidth: pressed ? 2 : 1)
+                shape.strokeBorder(edge, lineWidth: increasedContrast && pressed ? 2 : 1)
                     .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
-            .onHover { hovered = $0 }
+            .contentShape(.focusEffect, shape)
+            .onHover { hovered = interactive && $0 }
+            .onDisappear { hovered = false }
+            .onChange(of: interactive) { _, available in
+                if !available { hovered = false }
+            }
             .controlMotion(hovered: highlighted, pressed: pressed)
             .opacity(enabled ? 1 : 0.5)
     }

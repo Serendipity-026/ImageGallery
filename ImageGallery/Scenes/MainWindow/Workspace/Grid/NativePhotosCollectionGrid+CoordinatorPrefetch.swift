@@ -91,6 +91,9 @@ extension NativePhotosCollectionGrid.Coordinator {
             guard orderedIDs.indices.contains(index) else { return }
             let id = orderedIDs[index]
             guard lastReportedScrollAnchorID != id else { return }
+            // Publishing a partially visible row is not a request to reveal it.
+            // Echoing the ID back through scrollToItems snaps the row into view.
+            lastScrolledAnchorID = id
             lastReportedScrollAnchorID = id
             onScrollAnchorChange?(id)
         }

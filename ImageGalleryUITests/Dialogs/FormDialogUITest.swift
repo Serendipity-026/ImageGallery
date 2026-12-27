@@ -75,6 +75,7 @@ final class FormDialogUITest: BaseUITestCase {
         }
         let heading = app.staticTexts["appDialogTitle"]
         XCTAssertTrue(heading.exists, "The form should have a visible heading")
+        XCTAssertTrue(heading.label == "新建智能项目" || heading.value as? String == "新建智能项目")
         let create = app.buttons["smartFolderCreate"]
         XCTAssertFalse(create.isEnabled)
         name.click()

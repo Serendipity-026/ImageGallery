@@ -7,7 +7,7 @@ extension View {
         overlay(alignment: .top) {
             if visible {
                 Rectangle()
-                    .fill(Surface.separator)
+                    .fill(Surface.WorkspaceLayer.rule)
                     .frame(height: 1)
                     .offset(y: -gap / 2)
                     .allowsHitTesting(false)

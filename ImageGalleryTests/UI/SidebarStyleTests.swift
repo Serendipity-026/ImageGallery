@@ -10,6 +10,20 @@ struct SidebarStyleTests {
     private let lightAccent = NSColor(srgbRed: 0.717, green: 0.453, blue: 0.320, alpha: 1)
     private let ink = NSColor(srgbRed: 0.082, green: 0.078, blue: 0.074, alpha: 1)
 
+    @Test func batchSelectionKeepsTextAndRangeMarkerLegible() {
+        for dark in [false, true] {
+            let primary = InkPalette.color(isDark: dark, increaseContrast: false, secondary: false)
+            for active in [false, true] {
+                for accent in [lightAccent, darkAccent, .black, .white, .systemYellow, .systemBlue, .systemGray] {
+                    let colors = BatchSelectionPalette(dark: dark, active: active, accent: accent)
+                    #expect(contrastRatio(primary, over: colors.fill) >= 4.5)
+                    let ratio = contrastRatio(colors.mark, over: colors.fill)
+                    #expect(ratio >= 3, "dark=\(dark), active=\(active), accent=\(accent)")
+                }
+            }
+        }
+    }
+
     @Test func textRolesRemainReadableOnChromeAndCanvas() {
         for dark in [false, true] {
             for contrast in [false, true] {

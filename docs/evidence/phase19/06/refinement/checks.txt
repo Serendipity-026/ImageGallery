@@ -1,0 +1,28 @@
+视觉统一与最终减法 · 2026-12-27 · macOS Debug · 隔离图库 · 分轮验证摘录
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_drawerReplacementMaintainsSelectionAndReturnsGridWidth]' passed (18.523 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_settingsInformationArchitectureKeepsEachTabFocused]' passed (16.146 seconds).
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_firstZoomStepShowsFeedbackAndInspectorKeepsViewerAvailable]' passed (12.188 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (56.095 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_showInfoOpensCurrentFileAndEscapeReturnsInTwoSteps]' passed (43.418 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.055 (9.061) seconds
+✔ Test batchInfoDimensionsRespectMaterialTypes() passed after 0.001 seconds.
+✔ Test run with 1343 tests in 166 suites passed after 8.175 seconds.
+Test Case '-[ImageGalleryUITests.AudioPlaybackUITest test_audioInspectorNoteDoesNotStartPlayback]' passed (13.130 seconds).
+Test Case '-[ImageGalleryUITests.DarkVerticalRhythmUITest test_settingsAndInspectorSpacing]' passed (11.676 seconds).
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_detailsRestoreScrollAndReleaseNoteEditor]' passed (16.753 seconds).
+Test Case '-[ImageGalleryUITests.LongTextUITest test_narrowInspectorExpandsAndCollapsesTheOriginalPath]' passed (7.848 seconds).
+Test Case '-[ImageGalleryUITests.NarrowWorkflowBaselineUITest test_workflow]' passed (28.509 seconds).
+Test Case '-[ImageGalleryUITests.VerticalRhythmUITest test_settingsAndInspectorSpacing]' passed (11.017 seconds).
+690 × 500 · 备注合并前与合并后
+DS081|narrow|details=(760.0, 346.0, 320.0, 399.0)|fields=["评分", "色标", "标签", "项目", "备注", "文件名", "文件类型"]|colors=(856.0, 422.0, 169.0, 50.0)
+DS081|narrow|details=(760.0, 346.0, 320.0, 399.0)|fields=["评分", "色标", "标签", "项目", "备注", "文件名", "文件类型", "素材日期", "文件大小"]|colors=(856.0, 422.0, 169.0, 50.0)
+......................................................
+----------------------------------------------------------------------
+Ran 54 tests in 4.206s
+
+OK
+catalog: 1341 keys x 3 languages, 0 errors
+0 missing production localization values
+519 files, 309 sites, 431 sources, 142 names
+All 11 release gates PASS
+Static analysis gate: PASS

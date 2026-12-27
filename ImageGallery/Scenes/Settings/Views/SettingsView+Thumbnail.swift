@@ -114,11 +114,11 @@ struct ThumbnailSettingsView: View {
 
             if settings.showKindBadges {
                 SettingsRow(
-                    title: Copy.settingsThumbnailShowImageKindBadgesTitle,
-                    description: Copy.settingsThumbnailShowImageKindBadgesSubtitle
+                    title: Copy.settingsThumbnailShowImageKindBadgesTitle
                 ) {
                     Toggle("", isOn: $settings.showImageKindBadges)
                         .settingsSwitch(Copy.settingsThumbnailShowImageKindBadgesTitle)
+                        .help(Copy.settingsThumbnailShowImageKindBadgesSubtitle)
                         .accessibilityIdentifier("settingsShowImageKindBadgesToggle")
                 }
             }
@@ -128,11 +128,10 @@ struct ThumbnailSettingsView: View {
         // visual effect is deferred until the user returns to Grid.
     }
 
+    @ViewBuilder
     private var advancedControls: some View {
-        SettingsSection(Copy.settingsCategoryAdvanced) {
-            SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
-
-            if settings.showsAdvancedSettings {
+        if settings.showsAdvancedSettings {
+            SettingsSection(Copy.settingsCategoryAdvanced) {
                 SettingsRow(
                     title: Copy.settingsThumbnailCacheQualityTitle,
                     description: Copy.settingsThumbnailCacheQualitySubtitle

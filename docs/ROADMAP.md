@@ -1,6 +1,6 @@
 # ImageGallery Roadmap
 
-> 更新日期：2026-12-17
+> 更新日期：2026-12-20
 
 ## 任务事实源
 
@@ -17,9 +17,11 @@
 
 ## 当前阶段
 
+恢复 Phase 19，优先完成全局设计精修。[AI 专项](plans/master-plan.md#ai)已完成 AI-02，暂停于 AI-03 之前。
+
 [工程治理](reviews/ENGINEERING-GOVERNANCE-2026-12-13.md)已完成七批验收。[Phase 18.6 工程健康度与长期可维护性](quality/engineering-health.md)十批 40 项已验收，Phase 19 第 1 批纳入 [Design System 2.1｜视觉精修与体验深化](plans/master-plan.md#ds21)，完成后接续 06 列表与批量整理。以[主计划](plans/master-plan.md)判断当前执行项。
 
-原 Phase 18.7 提案并入[Phase 20–22 功能健康度矩阵](plans/functional-health.md)。先完成 Phase 19，再依次进行功能与流程治理、性能验证、候选版复验。
+原 Phase 18.7 提案并入[Phase 20–22 功能健康度矩阵](plans/functional-health.md)。恢复后先完成 Phase 19，再依次进行功能与流程治理、性能验证、候选版复验。
 
 Phase 0–14 均已关闭（Phase 14 的 NP-1408 由用户取消）。NP-805 正式签名 / 公证 / 发布仍阻塞于 Developer ID 与公证凭据。查看器已实现基础音视频播放，[Phase 15](reviews/PHASE15-2026-12-12.md)定向验收完成，[Phase 16](reviews/PHASE16-2026-12-12.md)已恢复测试基线，[Phase 17](reviews/PHASE17-2026-12-13.md)完成播放与混合导航回归，[Phase 18](reviews/PHASE18-2026-12-13.md)完成全局设计语言统一，[Phase 19](design/PHASE19-POLISH-2026-12-13.md)按 12 项任务、十批交付推进视觉与交互精修，从[六组明暗样稿与组件展示页](design/design-system.md)开始深化。文档共享转场的画面替换暂缓。产品工作和历史 NP 任务状态见[主计划第 1 节](plans/master-plan.md)。
 

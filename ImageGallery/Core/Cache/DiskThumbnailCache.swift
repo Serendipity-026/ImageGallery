@@ -163,7 +163,13 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         let attributes = try? fileManager.attributesOfItem(atPath: url.path)
         let modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
         let size = attributes?[.size] as? NSNumber
-        let input = "\(url.standardizedFileURL.path)|\(modified)|\(size?.int64Value ?? 0)"
+        // Invalidate changed document renditions without evicting the photo library.
+        let variant = switch url.pathExtension.lowercased() {
+        case "pdf": "|pdf-media-1"
+        case "md", "markdown": "|markdown-paper-4"
+        default: ""
+        }
+        let input = "\(url.standardizedFileURL.path)|\(modified)|\(size?.int64Value ?? 0)\(variant)"
         return SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 

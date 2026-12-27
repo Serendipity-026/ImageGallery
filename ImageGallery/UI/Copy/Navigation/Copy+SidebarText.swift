@@ -14,10 +14,10 @@ extension Copy {
         String.localizedStringWithFormat(String(localized: "sidebarRowShowLabel", defaultValue: "显示 %@"), name)
     }
     // SidebarView — 智能文件夹 section 菜单 + 列表项
-    static let sidebarNewSmartFolder = String(localized: "sidebarNewSmartFolder", defaultValue: "新建智能文件夹")
+    static let sidebarNewSmartFolder = String(localized: "sidebarNewSmartFolder", defaultValue: "新建智能项目")
     static let sidebarCollapse = String(localized: "sidebarCollapse", defaultValue: "折叠")
     static let sidebarExpand = String(localized: "sidebarExpand", defaultValue: "展开")
-    static let sidebarDeleteSmartFolder = String(localized: "sidebarDeleteSmartFolder", defaultValue: "删除智能文件夹")
+    static let sidebarDeleteSmartFolder = String(localized: "sidebarDeleteSmartFolder", defaultValue: "删除智能项目")
     // SmartFolderCreateSheet — 4 维 filter 摘要 (含 %lld)
     static func smartFolderFolderCount(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "smartFolderFolderCount", defaultValue: "%lld 文件夹"), count)

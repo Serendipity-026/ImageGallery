@@ -67,6 +67,9 @@ struct ImportReport: Identifiable, Equatable, Sendable {
     var importedCount: Int { entries.count { $0.outcome == .imported } }
     var skippedCount: Int { entries.count { $0.outcome == .skipped } }
     var failedCount: Int { entries.count { $0.outcome == .failed } }
+    var offersFileReselection: Bool {
+        !isWebImport && entries.contains { $0.outcome == .failed && $0.retryRequest == nil }
+    }
     var cancelledCount: Int { entries.count { $0.outcome == .cancelled } }
 }
 

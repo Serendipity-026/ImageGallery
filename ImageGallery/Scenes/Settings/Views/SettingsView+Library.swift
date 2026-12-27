@@ -97,10 +97,8 @@ struct LibrarySettingsView: View {
                 )
             }
 
-            SettingsSection(Copy.settingsCategoryAdvanced) {
-                SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
-
-                if settings.showsAdvancedSettings {
+            if settings.showsAdvancedSettings {
+                SettingsSection(Copy.settingsCategoryAdvanced) {
                     LibraryDiagnosticsSettingsSection(
                         modelContainer: modelContainer,
                         maintenance: maintenance

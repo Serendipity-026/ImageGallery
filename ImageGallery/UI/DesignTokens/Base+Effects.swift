@@ -57,6 +57,7 @@ nonisolated enum Elevation {
 #if DEBUG
 extension EnvironmentValues {
     @Entry var simulateReducedTransparency = false
+    @Entry var simulateIncreasedContrast = false
 }
 #endif
 
@@ -95,13 +96,16 @@ struct OverlayPreferences: DynamicProperty {
     @Environment(\.colorSchemeContrast) private var contrast
     #if DEBUG
     @Environment(\.simulateReducedTransparency) private var simulated
+    @Environment(\.simulateIncreasedContrast) private var simulatedContrast
     #endif
 
     var rendering: OverlayRendering {
         var opaque = reduceTransparency
+        var strong = contrast == .increased || increaseContrastOverride
         #if DEBUG
         opaque = opaque || simulated
+        strong = strong || simulatedContrast
         #endif
-        return .resolve(reduceTransparency: opaque, increaseContrast: contrast == .increased || increaseContrastOverride)
+        return .resolve(reduceTransparency: opaque, increaseContrast: strong)
     }
 }

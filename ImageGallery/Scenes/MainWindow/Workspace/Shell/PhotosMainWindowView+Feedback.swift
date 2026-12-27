@@ -22,7 +22,7 @@ extension PhotosMainWindowView {
                     message: toast.message,
                     type: toast.type,
                     duration: toast.duration.seconds,
-                    onDismiss: onToastDismiss,
+                    onDismiss: { onToastDismiss(toast.id) },
                     undoAction: toast.undoAction,
                     action: toast.action
                 )
@@ -32,13 +32,11 @@ extension PhotosMainWindowView {
         }
         .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth)
         .frame(maxWidth: .infinity)
+        // A replacement still gets its own identity for actions and VoiceOver,
+        // but only entering or leaving the status slot moves the surface.
         .animation(
             Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
-            value: model.storageErrorMessage
-        )
-        .animation(
-            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
-            value: model.toastQueue.first?.id
+            value: model.storageErrorMessage != nil || !model.toastQueue.isEmpty
         )
     }
 
@@ -87,6 +85,8 @@ extension PhotosMainWindowView {
 
     var importMessages: some View {
         let state = model.importVM.sessionState
+        let hasCurrentStatus = model.storageErrorMessage != nil || !model.toastQueue.isEmpty
+            || (mode.contentMode == .library && (model.importVM.importProgress != nil || model.grid.exportProgress != nil))
         return VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text(String(localized: "messageCenterTitle", defaultValue: "消息")).font(Typography.panelHeading)
@@ -98,7 +98,7 @@ extension PhotosMainWindowView {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    if model.storageErrorMessage != nil || !model.toastQueue.isEmpty || (mode.contentMode == .library && (model.importVM.importProgress != nil || model.grid.exportProgress != nil)) {
+                    if hasCurrentStatus {
                         Text(String(localized: "messageCurrentStatus", defaultValue: "当前状态"))
                             .font(Typography.panelGroupTitle)
                             .foregroundStyle(Surface.textSecondary)
@@ -165,10 +165,10 @@ extension PhotosMainWindowView {
                                                         }
                                                     }.frame(maxWidth: .infinity, alignment: .leading)
                                                 }
-                                                if report.entries.contains(where: { $0.outcome == .failed && $0.retryRequest == nil }) {
+                                                if report.offersFileReselection {
                                                     Button(String(localized: "messageSelectFiles", defaultValue: "重新选择文件导入…")) {
                                                         showingMessages = false
-                                                        model.importVM.startImport()
+                                                        model.importVM.chooseFilesForImport()
                                                     }
                                                     .sheetSecondaryActionStyle()
                                                     .disabled(state.progress != nil || state.duplicateCheck != nil)
@@ -176,22 +176,29 @@ extension PhotosMainWindowView {
                                                     .accessibilityIdentifier("importMessageSelectFiles")
                                                 }
                                                 if state.progress != nil || state.duplicateCheck != nil {
-                                                    Text(String(localized: "importRetryBusy", defaultValue: "请先完成或取消当前导入，再重试失败的图片。"))
+                                                    Text(String(localized: "importRetryBusy", defaultValue: "请先完成或取消当前导入，再重试失败的素材。"))
                                                         .font(Typography.caption)
                                                         .foregroundStyle(Surface.textSecondary)
                                                 }
                                             }.padding(.top, Spacing.xsPlus)
                                         }
+                                        .disclosureGroupStyle(ImportFailureDisclosureStyle())
                                     }
                                 }
-                                Divider()
+                                if report.id != state.reports.last?.id {
+                                    Divider()
+                                }
                             }
                         }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+                           value: hasCurrentStatus)
             }
-            .frame(maxHeight: 360)
+            // The popover measures collapsed rows at presentation. Reserve
+            // room for the first failed filename, reason and recovery action.
+            .frame(minHeight: (state.reports.first?.failedCount ?? 0) > 0 ? 248 : nil, maxHeight: 360)
         }
         .padding(Spacing.lg).frame(width: 360)
         .background(overlayPreferences.rendering == .material ? Color.clear : Surface.chrome)
@@ -223,4 +230,28 @@ extension PhotosMainWindowView {
         return parts.isEmpty ? String(localized: "messageEmptyImportResult", defaultValue: "没有素材需要导入") : parts.joined(separator: " · ")
     }
 
+}
+
+private struct ImportFailureDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Button {
+                configuration.isExpanded.toggle()
+            } label: {
+                HStack(spacing: Spacing.sm) {
+                    Image(systemName: configuration.isExpanded ? "chevron.down" : "chevron.right")
+                        .font(Typography.caption)
+                        .accessibilityHidden(true)
+                    configuration.label
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: LayoutMetrics.compactControlHeight)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("importFailureDetails")
+            .accessibilityValue(Text(configuration.isExpanded ? Copy.a11ySectionExpanded : Copy.a11ySectionCollapsed))
+            if configuration.isExpanded { configuration.content }
+        }
+    }
 }

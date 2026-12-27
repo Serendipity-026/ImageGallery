@@ -169,22 +169,26 @@ struct ThumbnailDensityTests {
 
     @MainActor
     @Test func commandAvailabilityMatchesFiveTierEndpoints() {
-        let minimum = MainWindowZoomAvailability.resolve(thumbnailSize: 110, isViewer: false)
+        let minimum = MainWindowZoomAvailability.resolve(thumbnailSize: 110, viewerKind: nil)
         #expect(minimum.zoomIn)
         #expect(!minimum.zoomOut)
         #expect(minimum.reset)
 
-        let defaultTier = MainWindowZoomAvailability.resolve(thumbnailSize: 175, isViewer: false)
+        let defaultTier = MainWindowZoomAvailability.resolve(thumbnailSize: 175, viewerKind: nil)
         #expect(defaultTier.zoomIn)
         #expect(defaultTier.zoomOut)
         #expect(!defaultTier.reset)
 
-        let maximum = MainWindowZoomAvailability.resolve(thumbnailSize: 240, isViewer: false)
+        let maximum = MainWindowZoomAvailability.resolve(thumbnailSize: 240, viewerKind: nil)
         #expect(!maximum.zoomIn)
         #expect(maximum.zoomOut)
         #expect(maximum.reset)
 
-        let viewer = MainWindowZoomAvailability.resolve(thumbnailSize: 240, isViewer: true)
+        let viewer = MainWindowZoomAvailability.resolve(thumbnailSize: 240, viewerKind: .image)
         #expect(viewer.zoomIn && viewer.zoomOut && viewer.reset)
+        for kind in [LibraryMediaKind.video, .audio, .document, .webLink] {
+            let other = MainWindowZoomAvailability.resolve(thumbnailSize: 175, viewerKind: kind)
+            #expect(!other.zoomIn && !other.zoomOut && !other.reset)
+        }
     }
 }

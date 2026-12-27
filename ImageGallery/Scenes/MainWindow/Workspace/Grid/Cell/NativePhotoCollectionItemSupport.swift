@@ -18,6 +18,7 @@ struct NativePhotoCellRenderedState: Equatable {
     let width: Int
     let height: Int
     let rating: Int
+    let batchScope: BatchRatingScope?
     let colorLabel: String?
     let cornerRadius: CGFloat
     let showFilename: Bool
@@ -36,6 +37,7 @@ struct NativePhotoCellRenderedState: Equatable {
         width = photo.width
         height = photo.height
         rating = photo.rating
+        batchScope = configuration.contextMenuActions.scope(for: photo)
         colorLabel = photo.colorLabel
         cornerRadius = configuration.cornerRadius
         showFilename = configuration.showFilename

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 host="$(dirname "$(xcrun --find swift)")/../lib/swift/host"
 out="${1:?Provide an output directory or --check}"
-baseline=docs/evidence/phase19/ds21/DS-05.1
+baseline=docs/evidence/phase19/ds21/DS-10.4
 if [[ "$out" == --check ]]; then
     out="$(mktemp -d)"
     trap 'rm -f "$out"/{sites,sources,symbols}.tsv; rmdir "$out"' EXIT

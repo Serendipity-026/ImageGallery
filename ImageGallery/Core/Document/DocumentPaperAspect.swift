@@ -16,7 +16,7 @@ nonisolated enum DocumentPaperAspect {
            let page = document.page(at: 0) {
             let bounds = page.bounds(for: .mediaBox)
             if bounds.width > 0, bounds.height > 0 {
-                return bounds.width / bounds.height
+                return page.rotation % 180 == 0 ? bounds.width / bounds.height : bounds.height / bounds.width
             }
         }
         return DocumentPageMetrics.paperAspect(forExtension: url.pathExtension)

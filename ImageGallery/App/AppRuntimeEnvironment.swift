@@ -120,6 +120,21 @@ enum AppRuntimeEnvironment {
         return candidate
     }
 
+    /// DS-08.2 varies whitespace only in the isolated test process. A normal
+    /// launch (including the standard reference run) reads the original values.
+    nonisolated static let densitySample: (browser: Double, inspector: CGFloat)? = {
+        #if DEBUG
+        guard isUITesting() else { return nil }
+        switch argumentValue(for: "-uitest-density-sample") {
+        case "compact": return (2, 4)
+        case "relaxed": return (8, 12)
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }()
+
     nonisolated static func uiTestAppearanceOverride() -> AppearanceMode? {
         guard isUITesting(),
               let value = argumentValue(for: "-uitest-appearance") else { return nil }
@@ -294,13 +309,15 @@ enum AppRuntimeEnvironment {
               !data.isEmpty,
               data.count <= maximumUITestFixtureSize,
               let fileExtension = argumentValue(for: "-uitest-import-extension")?.lowercased(),
-              ["jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "bmp", "gif", "webp", "md", "mp4", "m4a", "mov", "mp3", "wav", "aiff"].contains(fileExtension) else {
+              ["jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "bmp", "gif", "webp", "md", "pdf", "mp4", "m4a", "mov", "mp3", "wav", "aiff"].contains(fileExtension) else {
             return []
         }
 
         let fixtureDirectory = storageRoot.appendingPathComponent("Fixtures", isDirectory: true)
         let requestedCount = Int(argumentValue(for: "-uitest-import-count") ?? "1") ?? 1
-        let count = max(1, min(3, requestedCount))
+        // Allow a scrollable UI-test library within the original 3 MiB payload budget.
+        let limit = isUITesting() ? min(60, 3 * maximumUITestFixtureSize / data.count) : 3
+        let count = max(1, min(limit, requestedCount))
         do {
             try FileManager.default.createDirectory(at: fixtureDirectory, withIntermediateDirectories: true)
             var urls = try (1...count).map { index in
@@ -361,7 +378,7 @@ enum AppRuntimeEnvironment {
               let scenario = argumentValue(for: "-uitest-unavailable-media"),
               ["missing", "corrupt", "interruptible"].contains(scenario) else { return nil }
         let ext = argumentValue(for: "-uitest-import-extension")?.lowercased() ?? "mp4"
-        guard ["mp4", "m4a"].contains(ext) else { return nil }
+        guard ["mp4", "m4a"].contains(ext) || (ext == "pdf" && scenario == "corrupt") else { return nil }
         let url = root.appendingPathComponent("Fixtures/unavailable-media.\(ext)")
         if scenario == "corrupt" {
             do { try Data("not a media file".utf8).write(to: url, options: .atomic) }

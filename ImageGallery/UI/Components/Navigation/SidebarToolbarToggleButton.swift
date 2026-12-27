@@ -18,7 +18,6 @@ struct SidebarToolbarToggleButton: View {
                 .photosToolbarSymbol()
         }
         .photosToolbarButtonControl()
-        .photosToolbarClusterControl()
         .help(Copy.toolbarToggleSidebar)
         .accessibilityLabel(Copy.toolbarToggleSidebar)
         .accessibilityIdentifier("mainSidebarToggleButton")

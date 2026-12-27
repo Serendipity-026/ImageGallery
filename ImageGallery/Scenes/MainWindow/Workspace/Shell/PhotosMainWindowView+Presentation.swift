@@ -23,27 +23,30 @@ extension PhotosMainWindowView {
             tags: tags,
             onCreateSmartFolder: {
                 model.grid.pendingSmartFolderFilter = model.filterState
-                showingFilter = false
+                dismissDrawer(.filter)
                 Task { @MainActor in
                     await Task.yield()
                     model.grid.showingNewSmartFolderSheet = true
                 }
             },
-            onClose: { showingFilter = false },
+            onClose: { dismissDrawer(.filter) },
             scopeTitle: model.grid.currentViewTitle,
             resultCount: model.grid.visiblePhotos.count,
             isSearchUpdating: model.grid.searchText != model.grid.presentedSearchText,
             isDocumentScope: model.sidebarSelection == .media(.document),
             scopedSmartFilter: model.grid.smartFolderFilter,
             onRemoveUnavailableSmartConditions: { model.removeUnavailableConditionsFromCurrentSmartFolder() },
-            isSidebar: true
+            isSidebar: true,
+            scrollMemory: filterScrollMemory,
+            showAllTags: $filterShowsAllTags,
+            moreFiltersExpanded: $filterMoreExpanded
         )
         .frame(width: width)
         .frame(maxHeight: .infinity)
-        .background(Surface.chrome)
+        .background(Surface.WorkspaceLayer.inspector)
         .overlay(alignment: .leading) {
             Rectangle()
-                .fill(Surface.separator)
+                .fill(Surface.WorkspaceLayer.boundary)
                 .frame(width: 1)
                 .accessibilityHidden(true)
         }
@@ -57,14 +60,16 @@ extension PhotosMainWindowView {
         .focused($isFilterOverlayFocused)
         .focusEffectDisabled()
         .preference(key: FilterInspectorPresentedKey.self, value: true)
-        .onExitCommand { showingFilter = false }
+        .onExitCommand { dismissDrawer(.filter) }
         .onAppear {
             if filterOverlayPreviousResponder == nil {
                 filterOverlayPreviousResponder = NSApp.keyWindow?.firstResponder
             }
-            Task { @MainActor in
-                isFilterOverlayFocused = true
-            }
+        }
+        .task {
+            await Task.yield()
+            guard !Task.isCancelled, showingFilter, !showingSearch else { return }
+            isFilterOverlayFocused = true
         }
         .onDisappear {
             filterResizeWidth = nil
@@ -73,11 +78,6 @@ extension PhotosMainWindowView {
                 NSCursor.pop()
                 filterResizeCursorActive = false
             }
-            if let responder = filterOverlayPreviousResponder {
-                NSApp.keyWindow?.makeFirstResponder(responder)
-            }
-            filterOverlayPreviousResponder = nil
-            isFilterOverlayFocused = false
         }
     }
 
@@ -146,10 +146,10 @@ extension PhotosMainWindowView {
                 maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
                 maxHeight: .infinity
             )
-            .background(Surface.chrome)
+            .background(Surface.WorkspaceLayer.inspector)
             .overlay(alignment: .leading) {
                 Rectangle()
-                    .fill(Surface.separator)
+                    .fill(Surface.WorkspaceLayer.boundary)
                     .frame(width: 1)
                     .accessibilityHidden(true)
             }
@@ -158,7 +158,7 @@ extension PhotosMainWindowView {
     }
 
     var shouldUseBatchInspectorDrawer: Bool {
-        isBatchInspectorPresented && mode.contentMode == .library
+        libraryDrawer == .batch && mode.contentMode == .library
     }
 
     func updateAvailableWorkspaceWidth(_ width: CGFloat) {
@@ -172,7 +172,7 @@ extension PhotosMainWindowView {
     }
 
     func synchronizeBatchInspectorPresentation() {
-        guard isBatchInspectorPresented, mode.contentMode == .library else {
+        guard shouldUseBatchInspectorDrawer else {
             isBatchInspectorDrawerPresented = nil
             return
         }
@@ -208,7 +208,7 @@ extension PhotosMainWindowView {
                 model.grid.batchSetAlbumMembership(album, shouldBelong: shouldContain)
             },
             showsHeader: showsHeader,
-            onClose: { isBatchInspectorPresented = false }
+            onClose: { dismissDrawer(.batch) }
         )
     }
 

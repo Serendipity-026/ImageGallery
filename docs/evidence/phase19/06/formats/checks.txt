@@ -1,0 +1,20 @@
+跨格式体验一致性 · 2026-12-27 · macOS Debug，隔离样本
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_moreMenuKeepsFileActionsAndLimitsImageCommands]' passed (23.558 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_showInfoOpensCurrentFileAndEscapeReturnsInTwoSteps]' passed (44.277 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.288 (9.295) seconds
+✔ Test inspectorMatchesPlayerAndOmitsUnknownAttributes() passed after 0.001 seconds.
+✔ Test run with 1343 tests in 166 suites passed after 8.468 seconds.
+Test Case '-[ImageGalleryUITests.AudioPlaybackUITest test_audioInspectorNoteDoesNotStartPlayback]' passed (13.392 seconds).
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_zoomAndNavigationStayInSync]' passed (13.134 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_failedVideoDoesNotDisableNextAudioOrReopenedVideo]' passed (15.340 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (56.835 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_listShowInfoOpensPDFAndReturnsToTheSameRow]' passed (13.410 seconds).
+Test Case '-[ImageGalleryUITests.VideoPlaybackUITest test_inspectorTogglesKeepVideoPlayingAndResizeCanvas]' passed (18.039 seconds).
+......................................................
+----------------------------------------------------------------------
+Ran 54 tests in 5.162s
+
+OK
+519 files, 309 sites, 431 sources, 142 names
+All 11 release gates PASS
+Static analysis gate: PASS

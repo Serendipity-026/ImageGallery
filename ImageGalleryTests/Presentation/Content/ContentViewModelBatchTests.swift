@@ -800,7 +800,7 @@ struct ContentViewModelBatchTests {
             albumIDsByPhotoID: [:]
         )
         #expect(summary.captureDate == date)
-        #expect(summary.captureDateHint == String(localized: "inspectorBatchDateMixedSources", defaultValue: "日期来源不同；修改将应用到所有已选素材。"))
+        #expect(summary.captureDateHint == String(localized: "inspectorBatchDateMixedSources", defaultValue: "日期来源不同。"))
     }
 
     @Test func batchInfoDimensionsRespectMaterialTypes() {
@@ -814,12 +814,16 @@ struct ContentViewModelBatchTests {
         #expect(visual.showsDimensions)
         #expect(visual.dimensionsText == Copy.imageDimensions(width: 100, height: 100))
 
+        let pending = Photo(filename: "pending.mp4", fileURL: URL(fileURLWithPath: "/tmp/pending.mp4"), fileSize: 1, width: 0, height: 0)
+        let incomplete = BatchPhotoInfoSummary(photos: [image, pending], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
+        #expect(!incomplete.showsDimensions)
+
         let nonVisual = BatchPhotoInfoSummary(photos: [document, audio], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
         #expect(!nonVisual.showsDimensions)
 
         let mixed = BatchPhotoInfoSummary(photos: [image, document], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
-        #expect(mixed.showsDimensions)
-        #expect(mixed.dimensionsText == Copy.batchInfoMixedValue)
+        #expect(!mixed.showsDimensions)
+        #expect(mixed.dimensionsText == "—")
     }
 
     @Test func batchSetTagMembership_updatesAllPhotosAndCanUndo() throws {

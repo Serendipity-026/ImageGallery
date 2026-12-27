@@ -50,9 +50,7 @@ struct ViewerToolbarContext: Equatable {
     let rating: Int
     let isInspectorPresented: Bool
     let isFilmstripVisible: Bool
-    /// Documents render in an embedded Quick Look preview: zoom and rotation
-    /// have no meaning and their groups are hidden.
-    let isDocument: Bool
+    let mediaKind: LibraryMediaKind?
 }
 
 /// Viewer-specific window toolbar. Its controls target PhotoDetailView through
@@ -78,13 +76,12 @@ struct ViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
                 .help(Copy.viewerToolbarBackLabel)
                 .accessibilityIdentifier("viewerToolbarBack")
             }
         }
 
-        if !context.isDocument {
+        if context.mediaKind == .image {
         PhotosToolbarGroupItem(id: "viewer.zoom") {
             PhotosToolbarCluster {
                 Button(action: actions.zoomOut) {
@@ -92,14 +89,13 @@ struct ViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
                 .help(Copy.zoomPopoverZoomOut)
                 .accessibilityLabel(Copy.zoomPopoverZoomOut)
                 .accessibilityIdentifier("viewerToolbarZoomOut")
                 .disabled(zoomScale <= Double(ZoomController.minScale))
 
                 ChromeSlider(
-                    value: Binding(get: { zoomScale }, set: onZoomScaleChange),
+                    value: Binding(get: { zoomScale }, set: { onZoomScaleChange($0) }),
                     range: Double(ZoomController.minScale)...Double(ZoomController.maxScale),
                     step: 0.05,
                     width: ToolbarIconStyle.zoomSliderWidth,
@@ -116,7 +112,6 @@ struct ViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
                 .help(Copy.zoomPopoverZoomIn)
                 .accessibilityLabel(Copy.zoomPopoverZoomIn)
                 .accessibilityIdentifier("viewerToolbarZoomIn")
@@ -146,7 +141,6 @@ struct ViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.share)
                 }
                 .photosToolbarButtonControl()
-                .photosToolbarClusterControl()
                 .help(Copy.toolbarShareHelp)
                 .accessibilityIdentifier("viewerToolbarShare")
 
@@ -161,7 +155,8 @@ struct ViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl(isActive: context.isInspectorPresented)
-                .photosToolbarClusterControl()
+                .activeToolMark(context.isInspectorPresented)
+                .accessibilityAddTraits(context.isInspectorPresented ? .isSelected : [])
                 .help(Copy.toolbarInspectorHelpPhoto)
                 .accessibilityValue(
                     context.isInspectorPresented ? Copy.a11yViewerInspectorShown : Copy.a11yViewerInspectorHidden
@@ -177,7 +172,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 // Rotation is an edit command rather than a navigation or
                 // browsing control. Keep it available without permanently
                 // claiming a toolbar slot needed by the Viewer essentials.
-                if !context.isDocument {
+                if context.mediaKind == .image {
                     Menu(Copy.viewerToolbarRotateLabel) {
                         Button(action: actions.rotateLeft) {
                             Label(Copy.toolbarRotateLeftLabel, systemImage: "rotate.left")
@@ -201,15 +196,16 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     }
                     Divider()
                 }
-                if !context.isDocument {
+                if context.mediaKind == .image {
                     Menu(Copy.zoomPopoverTitle) {
                         Button(action: actions.resetZoom) {
-                            Label(Copy.zoomPopoverFit, systemImage: "arrow.down.right.and.arrow.up.left")
+                            Label(Copy.zoomPopoverFit, systemImage: IconNames.fitWindow)
                         }
                         Button(action: actions.actualSize) {
                             Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
                         }
                     }
+                    .accessibilityIdentifier("viewerImageZoomMenu")
                 }
                 Menu(Copy.ratingCategory) {
                     ForEach(1...5, id: \.self) { value in
@@ -254,7 +250,6 @@ struct ViewerToolbar: CustomizableToolbarContent {
                         .photosToolbarSymbol()
                 }
                 .photosToolbarMenuControl()
-                .photosToolbarClusterControl()
                 .help(Copy.toolbarMoreLabel)
                 .accessibilityIdentifier("viewerToolbarMore")
                 .disabled(!isEnabled)

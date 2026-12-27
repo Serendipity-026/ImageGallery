@@ -15,10 +15,10 @@ extension PhotoDetailView {
                 maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
                 maxHeight: .infinity
             )
-            .background(Surface.chrome)
+            .background(Surface.WorkspaceLayer.inspector)
             .overlay(alignment: .leading) {
                 Rectangle()
-                    .fill(Surface.separator)
+                    .fill(Surface.WorkspaceLayer.boundary)
                     .frame(width: 1)
                     .accessibilityHidden(true)
             }
@@ -29,12 +29,15 @@ extension PhotoDetailView {
     func photoInspectorContent(showsHeader: Bool) -> some View {
         PhotoInfoInspectorView(
             photo: viewModel.currentPhoto,
+            scrollMemory: inspectorScrollMemory,
             metadata: viewModel.currentPhoto.flatMap { metadataByPhotoID[$0.id] },
             pdfPageCount: PhotoInfoInspectorPresentation.pdfPageCount(
                 currentURL: viewModel.currentPhoto?.fileURL,
                 loadedURL: pdfPagePositionURL,
                 position: pdfPagePosition
             ),
+            playbackInfo: isPlayableMedia && playbackFileInfo?.url == viewModel.currentPhoto?.fileURL
+                ? playbackFileInfo : nil,
             albumNames: viewModel.currentPhoto.flatMap { albumNamesByPhotoID[$0.id] } ?? [],
             albums: albums,
             albumIDs: viewModel.currentPhoto.flatMap { albumIDsByPhotoID[$0.id] } ?? [],
@@ -48,17 +51,7 @@ extension PhotoDetailView {
             onUpdateCaptureDate: onUpdateCaptureDate,
             onSetTagMembership: onSetTagMembership,
             onSetAlbumMembership: onSetAlbumMembership,
-            onClose: {
-                // End the field editor now, rather than keeping keyboard input
-                // in the invisible drawer until its closing animation ends.
-                if isInspectorTextEditing,
-                   let window = NSApp.keyWindow,
-                   MainWindowKeyboardFocusPolicy.isTextInputResponder(window.firstResponder) {
-                    window.makeFirstResponder(nil)
-                }
-                viewModel.isInspectorOpen = false
-            }
+            onClose: { viewModel.isInspectorOpen = false }
         )
     }
 }
-

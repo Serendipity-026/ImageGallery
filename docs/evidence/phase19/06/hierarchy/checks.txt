@@ -1,0 +1,22 @@
+NP-1906 · 视觉层级与色彩克制 · 2026-12-26
+macOS Debug / ImageGallery scheme / XCUITest isolated fixtures / serial execution
+分批记录，保留所列用例最近一次通过结果。
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.203 (9.245) seconds
+✔ Test batchSelectionKeepsTextAndRangeMarkerLegible() passed after 0.001 seconds.
+✔ Test run with 1341 tests in 166 suites passed after 8.246 seconds.
+Test Case '-[ImageGalleryUITests.ContrastListSelectionUITest testNativeSelection]' passed (22.538 seconds).
+Test Case '-[ImageGalleryUITests.DarkListSelectionUITest testDarkList]' passed (35.399 seconds).
+Test Case '-[ImageGalleryUITests.LongListSelectionUITest testLongList]' passed (36.846 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testMixedSelectionUsesCommonValueAndPreservesUnselectedItem]' passed (25.954 seconds).
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testShortList]' passed (21.431 seconds).
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testSelectionSurvivesInactiveWindow]' passed (10.795 seconds).
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_detailsRestoreScrollAndReleaseNoteEditor]' passed (16.058 seconds).
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_filterReopensAtExpandedSection]' passed (11.052 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_settingsInformationArchitectureKeepsEachTabFocused]' passed (15.647 seconds).
+Test Case '-[ImageGalleryUITests.NarrowListWorkspaceUITest testListKeepsSearchAvailable]' passed (8.771 seconds).
+Static analysis gate: PASS
+All 11 release gates PASS
+Document headers checked: 25
+Design System 2.1: all 40 done
+document status audit: PASS — NP-1906 is In Progress
+  2024 relative links checked, all resolve

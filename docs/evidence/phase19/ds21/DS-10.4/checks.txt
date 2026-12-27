@@ -1,0 +1,16 @@
+517 files, 315 sites, 437 sources, 142 names
+catalog and compiled strings: 1338 keys x 3 languages, 0 errors
+0 missing production localization values
+85 rows, 156 keys, 3 languages, 0 errors
+Ran 132 tests in 12.043s
+OK
+All 11 release gates PASS
+** BUILD SUCCEEDED **
+
+Checked ImageGallery
+Release excludes Design Gallery
+Static analysis gate: PASS
+Document headers checked: 25
+Design System 2.1: all 40 done
+document status audit: PASS — NP-1906 is In Progress
+  1897 relative links checked, all resolve

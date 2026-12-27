@@ -262,7 +262,10 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
 
     override var isSelected: Bool {
         didSet {
+            guard oldValue != isSelected else { return }
             updateSelectionAppearance()
+            // A focused item changes between outer and inset rings without a resize.
+            if isKeyboardFocused { layoutPhotoContent() }
             updateAccessibilityMetadata()
         }
     }

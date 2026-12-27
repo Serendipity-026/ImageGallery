@@ -35,7 +35,7 @@ extension GridViewModel {
 
     /// Dialog title for batch deletion.
     var batchDeleteTitle: String {
-        let n = selection.selectedIDs.count
+        let n = selection.isEmpty ? 0 : selectedPhotosInVisible.count
         return n == 0 ? Copy.deleteConfirmTitle : Copy.alertDeleteNPhotos(n)
     }
 

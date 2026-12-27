@@ -27,7 +27,7 @@ final class UndoTest: BaseUITestCase {
 
         guard let confirmButton = destructiveConfirmButton(
             identifier: "confirmRecycleDelete",
-            titles: ["删除"]
+            titles: ["移到最近删除"]
         ) else {
             XCTFail("Delete confirmation should appear. \(confirmationDiagnostics())")
             return

@@ -84,6 +84,8 @@ extension NativePhotosCollectionGrid.Coordinator {
         func applySnapshot(
             to dataSource: NSCollectionViewDiffableDataSource<Section, UUID>
         ) {
+            // A new result set can have the same count with different items.
+            (collectionView?.enclosingScrollView as? NativePhotoGridScrollView)?.clearPanelAnchor()
             let buildSignpost = PerformanceSignposts.beginGridSnapshotBuild()
             var snapshot = NSDiffableDataSourceSnapshot<Section, UUID>()
             snapshot.appendSections([.library])

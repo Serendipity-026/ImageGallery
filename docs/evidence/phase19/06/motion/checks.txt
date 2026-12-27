@@ -1,0 +1,41 @@
+NP-1906 · macOS Debug · 2026-12-27 · 隔离样本，按轮摘录
+Test Case '-[ImageGalleryUITests.AsyncFeedbackUITest test_messages]' passed (19.867 seconds).
+Test Case '-[ImageGalleryUITests.AsyncFeedbackUITest test_retry]' passed (12.762 seconds).
+Test Case '-[ImageGalleryUITests.GridDesktopInteractionTest test_gridMatchesDesktopSelectionAndKeyboardConventions]' passed (12.090 seconds).
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_drawerReplacementMaintainsSelectionAndReturnsGridWidth]' passed (18.505 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_settingsWindowFrameStaysStableAcrossRepeatedTabChanges]' passed (58.909 seconds).
+DS072|initial|["import-fixture-1.png", "import-fixture-2.png", "import-fixture-3.png", "import-fixture-4.png", "import-fixture-5.png", "import-fixture-6.png"]|14.0|200.49900000000002
+DS072|scrolled|["import-fixture-13.png", "import-fixture-14.png", "import-fixture-15.png", "import-fixture-16.png", "import-fixture-17.png", "import-fixture-18.png"]|167.0|200.49900000000002
+DS072|filter-1|["import-fixture-13.png", "import-fixture-14.png", "import-fixture-15.png", "import-fixture-16.png", "import-fixture-17.png", "import-fixture-18.png"]|128.5|147.16566666666665
+DS072|closed-1|["import-fixture-13.png", "import-fixture-14.png", "import-fixture-15.png", "import-fixture-16.png", "import-fixture-17.png", "import-fixture-18.png"]|167.0|200.49900000000002
+DS072|filter-2|["import-fixture-13.png", "import-fixture-14.png", "import-fixture-15.png", "import-fixture-16.png", "import-fixture-17.png", "import-fixture-18.png"]|128.5|147.16566666666665
+DS072|closed-2|["import-fixture-13.png", "import-fixture-14.png", "import-fixture-15.png", "import-fixture-16.png", "import-fixture-17.png", "import-fixture-18.png"]|167.0|200.49900000000002
+Test Case '-[ImageGalleryUITests.PanelContinuityUITest test_scrolledLibrarySurvivesPanelCycles]' passed (19.231 seconds).
+Test Case '-[ImageGalleryUITests.SharedTransitionUITest test_switchingPhotosReturnsToTheNewSelectionWithoutOldOverlay]' passed (9.589 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 150.953 (150.964) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 150.953 (150.966) seconds
+第二轮 · 预览、焦点交还、长列表、中断和减少动态效果
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.171 (9.203) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 5.728 (5.730) seconds
+✔ Test onlyOutstandingPreviewShowsAnIndicator() passed after 0.337 seconds.
+✔ Test run with 1342 tests in 166 suites passed after 8.453 seconds.
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_drawerReplacementMaintainsSelectionAndReturnsGridWidth]' passed (19.062 seconds).
+DS074 Optional(source=true,destination=true,overlay=true,frame=true,reverse=false,generation=1,returning=false,moving=true,pastHalf=true,visible=true,resumed=false)
+DS074 Optional(source=true,destination=true,overlay=true,frame=true,reverse=true,generation=1,returning=true,moving=true,pastHalf=false,visible=true,resumed=false)
+DS074 Optional(source=true,destination=true,overlay=true,frame=true,reverse=false,generation=2,returning=false,moving=true,pastHalf=true,visible=true,resumed=true)
+DS074 Optional(source=true,destination=true,overlay=true,frame=true,reverse=false,generation=2,returning=false,moving=false,pastHalf=true,visible=false,resumed=true)
+DS074 Optional(source=false,destination=false,overlay=true,frame=true,reverse=true,generation=2,returning=false,moving=false,pastHalf=false,visible=false,resumed=true)
+Test Case '-[ImageGalleryUITests.InterruptedViewerUITest test_escapeDuringOpeningThenReturnDuringDismissal]' passed (17.731 seconds).
+List rhythm long-list closed 922.0 922.0
+List rhythm long-list reopened 922.0 922.0
+List rhythm long-list closed again 922.0 922.0
+Test Case '-[ImageGalleryUITests.LongListSelectionUITest testLongList]' passed (54.345 seconds).
+Test Case '-[ImageGalleryUITests.PanelContinuityUITest test_searchDismissalReturnsArrowKeysToGrid]' passed (12.158 seconds).
+Test Case '-[ImageGalleryUITests.ReducedAsyncFeedbackUITest test_messages]' passed (17.241 seconds).
+Test Case '-[ImageGalleryUITests.ReducedAsyncFeedbackUITest test_retry]' passed (12.461 seconds).
+Test Case '-[ImageGalleryUITests.ReducedMotionTransitionUITest test_repeatedViewerAndPanelRoundTripsSkipFlight]' passed (18.472 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 151.470 (151.482) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 151.470 (151.483) seconds
+519 files, 312 sites, 434 sources, 142 names
+All 11 release gates PASS
+Static analysis gate: PASS

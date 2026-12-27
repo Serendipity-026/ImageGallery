@@ -5,17 +5,13 @@ struct NativePhotosToolbarViewModeMenu: View {
 
     var body: some View {
         Menu {
-            ForEach(ViewMode.allCases) { mode in
-                Button {
-                    viewMode = mode
-                } label: {
-                    if mode == viewMode {
-                        Label(mode.label, systemImage: "checkmark")
-                    } else {
-                        Text(mode.label)
-                    }
+            Picker(Copy.toolbarViewModeHelp, selection: $viewMode) {
+                ForEach(ViewMode.allCases) { option in
+                    Text(option.label).tag(option)
                 }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
         } label: {
             Label(viewMode.label, systemImage: viewMode.toolbarSymbolName)
                 .photosToolbarSymbol(opticalScale: viewMode.toolbarOpticalScale)

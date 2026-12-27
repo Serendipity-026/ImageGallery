@@ -15,9 +15,9 @@ struct MainWindowModeTests {
             sidebarSelection: .all,
             libraryTitle: "全部照片",
             immersivePhotoID: nil,
-            immersiveDateText: nil,
+            viewerFilename: nil,
             immersiveIndex: 0,
-            visiblePhotoCount: 12
+            viewerItemCount: 12
         )
 
         #expect(mode == .library(title: "全部照片"))
@@ -31,9 +31,9 @@ struct MainWindowModeTests {
             sidebarSelection: .recentlyDeleted,
             libraryTitle: "ignored",
             immersivePhotoID: nil,
-            immersiveDateText: nil,
+            viewerFilename: nil,
             immersiveIndex: 0,
-            visiblePhotoCount: 3
+            viewerItemCount: 3
         )
 
         #expect(mode == .recycleBin)
@@ -48,19 +48,19 @@ struct MainWindowModeTests {
             sidebarSelection: .recentlyDeleted,
             libraryTitle: Term.recycleBin,
             immersivePhotoID: photoID,
-            immersiveDateText: "2026年7月16日",
+            viewerFilename: "现场记录.pdf",
             immersiveIndex: 2,
-            visiblePhotoCount: 7
+            viewerItemCount: 7
         )
 
         #expect(mode == .viewer(
-            dateText: "2026年7月16日",
+            filename: "现场记录.pdf",
             position: 3,
             total: 7,
             context: .recentlyDeleted
         ))
         #expect(mode.contentMode == .viewer)
-        #expect(mode.title == "2026年7月16日 · 3 / 7")
+        #expect(mode.title == "现场记录.pdf · 3 / 7")
         // A viewer opened from the recycle bin keeps its own toolbar subset.
         #expect(mode.toolbarMode == .recycleBinViewer)
     }
@@ -70,17 +70,17 @@ struct MainWindowModeTests {
             sidebarSelection: .all,
             libraryTitle: "全部照片",
             immersivePhotoID: UUID(),
-            immersiveDateText: nil,
+            viewerFilename: nil,
             immersiveIndex: -1,
-            visiblePhotoCount: -1
+            viewerItemCount: -1
         )
 
         #expect(mode == .viewer(
-            dateText: "全部照片",
-            position: 1,
+            filename: "全部照片",
+            position: 0,
             total: 0,
             context: .library
         ))
-        #expect(mode.title == "全部照片 · 1 / 0")
+        #expect(mode.title == "全部照片")
     }
 }

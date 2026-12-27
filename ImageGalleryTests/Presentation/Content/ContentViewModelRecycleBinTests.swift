@@ -18,6 +18,12 @@ import SwiftData
 @Suite(.serialized)
 struct ContentViewModelRecycleBinTests {
 
+    @Test func singleItemNoticeUsesRetentionDays() {
+        for days in [7, 30] {
+            #expect(Copy.movedToRecycleBin(retentionDays: days).contains(String(days)))
+        }
+    }
+
     // V6.12.20: 共享 suite + cleanup pattern (避开 UserDefaults.standard 跨 test 污染)
     //   跟 ContentViewModelStateTests.isolatedModel 同源——共享 1 个 suite, 每个 test cleanup
     //   避免每次 UUID 新 suite 给 cfprefsd 压力 (memory: swift-testing-userdefaults-parallel-crash)
@@ -105,7 +111,13 @@ struct ContentViewModelRecycleBinTests {
         try context.save()
         model.grid.allPhotos = [p1, p2, p3]
         model.grid.selection = .empty.settingAll(in: [p1, p2, p3])
-
+        #expect(model.grid.batchDeleteTitle == Copy.alertDeleteNPhotos(3))
+        #expect(model.grid.selectedPhotosInVisible.count == 3)
+        model.grid.setSearchTextImmediately("1.jpg")
+        #expect(model.grid.batchDeleteTitle == Copy.alertDeleteNPhotos(1))
+        #expect(model.grid.selectedPhotosInVisible.map(\.id) == [p1.id])
+        model.grid.setSearchTextImmediately("")
+        #expect(model.grid.batchDeleteTitle == Copy.alertDeleteNPhotos(3))
         model.grid.batchDelete()
 
         #expect(p1.trashedAt != nil)
@@ -287,7 +299,15 @@ struct ContentViewModelRecycleBinTests {
         model.sidebarSelection = .recentlyDeleted
         model.grid.selection = model.grid.selection.selectingSingle(photo.id)
 
+        let oldUndo = try #require(model.toastQueue.first?.undoAction)
         await model.grid.permanentDeleteSelected()
+        #expect(model.toastQueue.first?.undoAction == nil)
+        #expect(!model.undoManager.canUndo)
+        var unrelatedEditUndone = false
+        model.undoManager.registerUndoOnly(description: "Other edit", undo: { unrelatedEditUndone = true })
+        oldUndo()
+        #expect(!unrelatedEditUndone)
+        #expect(model.undoManager.canUndo)
 
         // photo 应从 context 中 hard delete
         let allPhotos = try context.fetch(FetchDescriptor<Photo>())

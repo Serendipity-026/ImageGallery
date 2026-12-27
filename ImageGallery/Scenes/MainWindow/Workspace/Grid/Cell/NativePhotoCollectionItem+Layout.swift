@@ -19,7 +19,9 @@ extension NativePhotoCollectionItem {
         let isDarkAppearance = view.effectiveAppearance
             .bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         CATransaction.begin()
-        CATransaction.setDisableActions(reduceMotionOverride)
+        // Release the previous ring immediately so fast arrow repeats and
+        // marquee reversals never leave a trail of apparently selected cells.
+        CATransaction.setDisableActions(reduceMotionOverride || !isSelected)
         CATransaction.setAnimationDuration(Animations.selectionFeedbackDuration)
         thumbnailView.layer?.borderColor = state.isSelected
             ? NativePhotoGridHighlightStyle.color(isDarkAppearance: isDarkAppearance).cgColor
@@ -122,7 +124,7 @@ extension NativePhotoCollectionItem {
             focusRingView.frame = imageFrame
             focusRingView.layer?.cornerRadius = effectiveRadius
         case .selectedInnerContrastRing:
-            let inset: CGFloat = 3
+            let inset = NativePhotoContentGeometry.focusInset(in: imageFrame)
             focusRingView.frame = imageFrame.insetBy(dx: inset, dy: inset)
             focusRingView.layer?.cornerRadius = max(0, effectiveRadius - inset)
         }
@@ -192,6 +194,9 @@ extension NativePhotoCollectionItem {
             return
         }
 
+        // Repeated tracking updates must not restart an in-flight fade.
+        guard hoverCaptionContainer.alphaValue != targetAlpha ||
+              !CATransform3DEqualToTransform(layer.transform, targetTransform) else { return }
         let opacity = CABasicAnimation(keyPath: "opacity")
         opacity.fromValue = layer.presentation()?.opacity ?? layer.opacity
         opacity.toValue = Float(targetAlpha)

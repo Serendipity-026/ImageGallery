@@ -45,10 +45,10 @@ enum GalleryError: AppError {
         switch self {
         case .markupSaveFailed:
             return Copy.markupSaveFailed
-        case .recycleBinFailed(_, let underlying):
-            return Copy.recycleBinOperationFailed(underlying.localizedDescription)
+        case .recycleBinFailed(let operation, let underlying):
+            return Copy.recycleBinFailure(operation, reason: underlying.localizedDescription)
         case .batchRenameFailed(let underlying):
-            return Copy.recycleBinOperationFailed(underlying.localizedDescription)
+            return Copy.batchRenameFailure(underlying.localizedDescription)
         case .storageUnavailable:
             return Copy.storageError
         case .importFailed(let filename):

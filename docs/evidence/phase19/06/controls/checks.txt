@@ -1,0 +1,88 @@
+NP-1906 · macOS Debug · 2026-12-26 至 27 · 隔离样本与设置，按轮摘录
+第一轮 · 统一点击区与原生单选
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testSelectionSurvivesInactiveWindow]' passed (12.144 seconds).
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testShortList]' passed (22.158 seconds).
+Test Case '-[ImageGalleryUITests.ToolbarFeedbackUITest test_dragOutsideCancelsPressAndNextClickStillOpensFilter]' passed (12.970 seconds).
+Test Case '-[ImageGalleryUITests.ToolbarFeedbackUITest test_menuEscapePreservesChoiceAndKeyboardReturnsToToolbar]' passed (10.606 seconds).
+第二轮 · 详情、设置与键盘返回
+Test Case '-[ImageGalleryUITests.DarkSymbolInventoryUITest test_toolbarSymbols]' passed (18.577 seconds).
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_detailsRestoreScrollAndReleaseNoteEditor]' passed (16.932 seconds).
+Test Case '-[ImageGalleryUITests.InspectorScrollUITest test_filterReopensAtExpandedSection]' passed (11.783 seconds).
+Test Case '-[ImageGalleryUITests.LibraryBackupSettingsUITest test_resetConfirmationCanBeCancelledWithoutApplyingPreferences]' passed (7.302 seconds).
+Test Case '-[ImageGalleryUITests.PanelContinuityUITest test_searchDismissalReturnsArrowKeysToGrid]' passed (11.769 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_settingsChoiceKeyboardAndSwitch]' passed (9.627 seconds).
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testShortList]' passed (20.483 seconds).
+Test Case '-[ImageGalleryUITests.ToolbarFeedbackUITest test_dragOutsideCancelsPressAndNextClickStillOpensFilter]' passed (12.190 seconds).
+Test Case '-[ImageGalleryUITests.ToolbarFeedbackUITest test_sortMenuEscapePreservesChoiceBeforeAndAfterChange]' passed (10.458 seconds).
+第三轮 · 项目排序、菜单短线与表单按压。批量详情测试最后尝试悬停被子视图覆盖的滚动容器，改用可见素材后另行复测。
+✔ Test run with 1341 tests in 166 suites passed after 8.091 seconds.
+Test Case '-[ImageGalleryUITests.AISettingsUITest testLocalCheckAndRefresh]' passed (16.202 seconds).
+Test Case '-[ImageGalleryUITests.BatchInfoInspectorUITest test_multipleSelectionOpensAnInWindowBatchInspectorDrawer]' failed (15.670 seconds).
+Test Case '-[ImageGalleryUITests.DesignGalleryUITest test_disabledChoicesKeepSelectionAndGeometry]' passed (5.667 seconds).
+Test Case '-[ImageGalleryUITests.FolderTest test_projectOverviewUsesSidebarSearchAndSharedToolbar]' passed (29.279 seconds).
+Test Case '-[ImageGalleryUITests.ShortListSelectionUITest testShortList]' passed (21.447 seconds).
+DS05|light|library|libraryToolbarSearchButton|搜索||36.0|52.0|26.0|true
+DS05|light|library|libraryToolbarFilter|筛选||32.0|32.0|26.0|true
+DS05|light|library|importMessagesButton|消息||32.0|32.0|26.0|true
+DS05|light|library|libraryToolbarSelectionInfo|显示详情||32.0|32.0|26.0|false
+DS05|light|library|libraryToolbarZoomOut|缩小缩略图||32.0|32.0|26.0|true
+DS05|light|library|libraryToolbarZoomIn|放大缩略图||32.0|32.0|26.0|true
+DS05|light|library|libraryToolbarImport|导入||32.0|32.0|26.0|true
+DS05|light|library|libraryToolbarExport|导出||32.0|32.0|26.0|true
+DS05|light|library|libraryToolbarDelete|移到最近删除||32.0|32.0|26.0|true
+DS05|light|zoom|libraryToolbarZoomOut|缩小缩略图||32.0|32.0|26.0|true
+DS05|light|zoom|libraryToolbarZoomIn|放大缩略图||32.0|32.0|26.0|true
+DS05|light|minimum|libraryToolbarZoomOut|缩小缩略图||32.0|32.0|26.0|false
+DS05|light|minimum|libraryToolbarZoomIn|放大缩略图||32.0|32.0|26.0|true
+DS05|light|maximum|libraryToolbarZoomOut|缩小缩略图||32.0|32.0|26.0|true
+DS05|light|maximum|libraryToolbarZoomIn|放大缩略图||32.0|32.0|26.0|false
+DS05|light|viewer|viewerToolbarBack|返回图库||32.0|32.0|26.0|true
+DS05|light|viewer|viewerToolbarZoomOut|缩小||32.0|32.0|26.0|false
+DS05|light|viewer|viewerToolbarZoomIn|放大||32.0|32.0|26.0|true
+DS05|light|viewer|viewerToolbarShare|分享||32.0|32.0|26.0|true
+DS05|light|viewer|viewerToolbarInspector|详情||32.0|32.0|26.0|true
+DS05|light|viewer|viewerToolbarMore||更多|22.0|16.0|26.0|true
+DS05|light|details|viewerToolbarInspector|详情||32.0|32.0|26.0|true
+Test Case '-[ImageGalleryUITests.SymbolInventoryUITest test_toolbarSymbols]' passed (16.437 seconds).
+Test Case '-[ImageGalleryUITests.ToolbarFeedbackUITest test_dragOutsideCancelsPressAndNextClickStillOpensFilter]' passed (12.600 seconds).
+Test Case '-[ImageGalleryUITests.ToolbarFeedbackUITest test_sortMenuEscapePreservesChoiceBeforeAndAfterChange]' passed (10.418 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.296 (9.303) seconds
+第四轮 · 使用可见素材作为指针移出目标，复测批量详情、深色工具栏、键盘与菜单
+Test Case '-[ImageGalleryUITests.BatchInfoInspectorUITest test_escapeClearsTheCurrentBatchWithoutShowingAContextBar]' passed (5.938 seconds).
+Test Case '-[ImageGalleryUITests.BatchInfoInspectorUITest test_multipleSelectionOpensAnInWindowBatchInspectorDrawer]' passed (12.733 seconds).
+DS05|dark|library|libraryToolbarSearchButton|搜索||36.0|52.0|26.0|true
+DS05|dark|library|libraryToolbarFilter|筛选||32.0|32.0|26.0|true
+DS05|dark|library|importMessagesButton|消息||32.0|32.0|26.0|true
+DS05|dark|library|libraryToolbarSelectionInfo|显示详情||32.0|32.0|26.0|false
+DS05|dark|library|libraryToolbarZoomOut|缩小缩略图||32.0|32.0|26.0|true
+DS05|dark|library|libraryToolbarZoomIn|放大缩略图||32.0|32.0|26.0|true
+DS05|dark|library|libraryToolbarImport|导入||32.0|32.0|26.0|true
+DS05|dark|library|libraryToolbarExport|导出||32.0|32.0|26.0|true
+DS05|dark|library|libraryToolbarDelete|移到最近删除||32.0|32.0|26.0|true
+DS05|dark|zoom|libraryToolbarZoomOut|缩小缩略图||32.0|32.0|26.0|true
+DS05|dark|zoom|libraryToolbarZoomIn|放大缩略图||32.0|32.0|26.0|true
+DS05|dark|minimum|libraryToolbarZoomOut|缩小缩略图||32.0|32.0|26.0|false
+DS05|dark|minimum|libraryToolbarZoomIn|放大缩略图||32.0|32.0|26.0|true
+DS05|dark|maximum|libraryToolbarZoomOut|缩小缩略图||32.0|32.0|26.0|true
+DS05|dark|maximum|libraryToolbarZoomIn|放大缩略图||32.0|32.0|26.0|false
+DS05|dark|viewer|viewerToolbarBack|返回图库||32.0|32.0|26.0|true
+DS05|dark|viewer|viewerToolbarZoomOut|缩小||32.0|32.0|26.0|false
+DS05|dark|viewer|viewerToolbarZoomIn|放大||32.0|32.0|26.0|true
+DS05|dark|viewer|viewerToolbarShare|分享||32.0|32.0|26.0|true
+DS05|dark|viewer|viewerToolbarInspector|详情||32.0|32.0|26.0|true
+DS05|dark|viewer|viewerToolbarMore||更多|22.0|16.0|26.0|true
+DS05|dark|details|viewerToolbarInspector|详情||32.0|32.0|26.0|true
+Test Case '-[ImageGalleryUITests.DarkSymbolInventoryUITest test_toolbarSymbols]' passed (17.034 seconds).
+Test Case '-[ImageGalleryUITests.SelectionControlsUITest test_settingsChoiceKeyboardAndSwitch]' passed (9.709 seconds).
+Test Case '-[ImageGalleryUITests.ToolbarFeedbackUITest test_dragOutsideCancelsPressAndNextClickStillOpensFilter]' passed (12.903 seconds).
+Test Case '-[ImageGalleryUITests.ToolbarFeedbackUITest test_sortMenuEscapePreservesChoiceBeforeAndAfterChange]' passed (10.613 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 68.931 (68.943) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 68.931 (68.945) seconds
+519 files, 312 sites, 434 sources, 142 names
+All 11 release gates PASS
+......................................................
+----------------------------------------------------------------------
+Ran 54 tests in 6.245s
+
+OK
+Static analysis gate: PASS

@@ -12,7 +12,7 @@ extension SettingsView {
         HStack(spacing: 0) {
             SettingsSidebar(selection: selectedCategory)
             Rectangle()
-                .fill(Surface.separator)
+                .fill(Surface.WorkspaceLayer.boundary)
                 .frame(width: 1)
                 // The columns run edge-to-edge under a hidden titlebar; the
                 // divider must span the full window too. Negative padding
@@ -20,7 +20,7 @@ extension SettingsView {
                 // either column.
                 .padding(.top, -SettingsLayoutMetrics.dividerTopOverflow)
                 .accessibilityHidden(true)
-            Group {
+            ZStack {
                 switch selectedCategory.wrappedValue {
                 case .general:
                     GeneralSettingsView(settings: settings, onRequestResetAll: { pendingResetScope = .all })
@@ -28,11 +28,14 @@ extension SettingsView {
                     LibrarySettingsView(settings: settings, modelContainer: modelContainer, maintenance: libraryMaintenance, onRequestResetLibrary: { pendingResetScope = .library })
                 case .viewing:
                     ThumbnailSettingsView(settings: settings, onRequestResetViewing: { pendingResetScope = .viewing })
+                case .intelligence:
+                    AISettingsView()
                 case .browser:
                     BrowserSettingsView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .pageReveal(on: selectedCategory.wrappedValue.rawValue)
             // Paint the content canvas through the titlebar safe area. The
             // settings window hides its titlebar; without this the native
             // titlebar strip remains exposed above the right column and
@@ -52,26 +55,26 @@ extension SettingsView {
             minHeight: SettingsLayoutMetrics.minimumContentHeight - SettingsLayoutMetrics.dividerTopOverflow
         )
         .overlay(alignment: .bottom) {
-            if let completedResetScope {
-                ToastView(
-                    message: completedResetScope.completionMessage,
-                    type: .success,
-                    duration: 2.5,
-                    onDismiss: { self.completedResetScope = nil },
-                    undoAction: nil,
-                    action: nil
-                )
-                .padding(.bottom, SettingsLayoutMetrics.resetFeedbackBottomPadding)
-                .accessibilityIdentifier("settingsResetCompletionFeedback")
-                .transition(MotionTransitions.bottomStatus)
+            ZStack {
+                if let completedResetScope {
+                    ToastView(
+                        message: completedResetScope.completionMessage,
+                        type: .success,
+                        duration: 2.5,
+                        onDismiss: { self.completedResetScope = nil },
+                        undoAction: nil,
+                        action: nil
+                    )
+                    .padding(.bottom, SettingsLayoutMetrics.resetFeedbackBottomPadding)
+                    .accessibilityIdentifier("settingsResetCompletionFeedback")
+                    .transition(MotionTransitions.bottomStatus)
+                }
             }
+            .animation(
+                Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
+                value: completedResetScope != nil
+            )
         }
-        // Match the rest of the application: completion feedback should be
-        // quiet, and must not move when the system asks for reduced motion.
-        .animation(
-            Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion),
-            value: completedResetScope
-        )
         .task(id: completedResetScope) {
             guard completedResetScope != nil else { return }
             try? await Task.sleep(nanoseconds: 2_500_000_000)

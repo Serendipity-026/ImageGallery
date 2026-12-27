@@ -5,24 +5,16 @@ import os
 extension PhotoDetailView {
     // MARK: - Media Dispatch
 
-    /// A document is presented by Quick Look inside the same viewer. Its
-    /// toolbar, filmstrip, inspector, and navigation stay those of a photo;
-    /// only the canvas content differs.
-    var documentURL: URL? {
-        guard let photo = viewModel.currentPhoto,
-              LibraryMediaKind.candidate(for: photo.fileURL) == .document
-        else { return nil }
-        return photo.fileURL
+    var viewerKind: LibraryMediaKind? {
+        viewModel.currentPhoto.map { LibraryMediaKind.viewerKind(for: $0.fileURL) }
     }
 
-    var isDocument: Bool {
-        documentURL != nil
+    var documentURL: URL? {
+        viewerKind == .document ? viewModel.currentPhoto?.fileURL : nil
     }
 
     var isPlayableMedia: Bool {
-        guard let photo = viewModel.currentPhoto,
-              let kind = LibraryMediaKind.candidate(for: photo.fileURL) else { return false }
-        return kind == .video || kind == .audio
+        viewerKind == .video || viewerKind == .audio
     }
 
     /// PDFs get the native reading column and their own page counter; other
@@ -38,16 +30,34 @@ extension PhotoDetailView {
         return ext == "md" || ext == "markdown"
     }
 
+    func zoomViewer(_ action: DocumentReadingSession.Zoom) {
+        if let documentURL, DocumentReadingSession.supports(documentURL) {
+            readingSession?.request = .init(url: documentURL, action: action)
+            return
+        }
+        performZoomAction {
+            switch action {
+            case .larger: viewModel.zoomIn()
+            case .smaller: viewModel.zoomOut()
+            case .fit: viewModel.resetZoom()
+            }
+        }
+    }
+
     @ViewBuilder
     var mediaCanvas: some View {
         if isPlayableMedia, let photo = viewModel.currentPhoto {
             MediaPlaybackCanvas(url: photo.fileURL, title: photo.filename,
-                                isVideo: LibraryMediaKind.candidate(for: photo.fileURL) == .video,
+                                isVideo: viewerKind == .video,
                                 toggleRequest: playbackToggleRequest,
                                 bottomInset: isFilmstripVisible ? PhotoViewerFilmstripPresentation(
                                     preferredDensity: preferredFilmstripDensity,
                                     isTemporarilyExpanded: isFilmstripExpanded
                                 ).height + PhotosChromeRhythm.mediaPlaybackBottomInset : PhotosChromeRhythm.mediaPlaybackBottomInset,
+                                onFileInfoChanged: { [id = photo.id, url = photo.fileURL] info in
+                                    guard viewModel.currentPhotoID == id, viewModel.currentPhoto?.fileURL == url else { return }
+                                    playbackFileInfo = info
+                                },
                                 onButtonFocusChanged: { playbackFocusState.activate = $0 })
                 .id(photo.fileURL)
                 .id(photo.id)
@@ -58,7 +68,7 @@ extension PhotoDetailView {
             // the shared-element transition, so opening a document flies its
             // grid thumbnail into the page instead of hard-cutting.
             let photoID = viewModel.currentPhoto?.id
-            if documentURL.pathExtension.lowercased() == "pdf" {
+            if isPDFDocument {
                 PDFDocumentCanvas(url: documentURL, photoID: photoID) { newPosition in
                     // A reader can finish publishing after navigation has moved
                     // to another document. Ignore that stale update rather than
@@ -68,18 +78,15 @@ extension PhotoDetailView {
                     pdfPagePositionURL = documentURL
                 }
             } else if isMarkdownDocument {
-                MarkdownPaperView(
-                    url: documentURL,
-                    photoID: photoID,
-                    initialDocument: MarkdownDocumentStore.shared.cachedDocument(for: documentURL)
-                )
+                MarkdownPaperView(url: documentURL, photoID: photoID)
+                    .id(documentURL)
             } else {
                 DocumentCanvas(url: documentURL, photoID: photoID)
             }
         } else {
             ZoomablePhotoView(
                 viewModel: viewModel,
-                onRetry: { viewModel.retryNonce &+= 1 }
+                onRetry: { viewModel.retryImageLoad() }
             )
             // Trackpad-style horizontal swipe changes photos only while zoom is fit.
             .simultaneousGesture(
@@ -102,17 +109,10 @@ extension PhotoDetailView {
         }
     }
 
-    /// Opens the current document in its default application. Embedded Quick
-    /// Look covers reading and searching; exporting or editing stays with the
-    /// application that owns the format.
-    func openCurrentDocumentExternally() {
-        guard let documentURL,
-              let photo = viewModel.currentPhoto
-        else { return }
-        if case .failure = ExternalMediaOpener().openFile(at: documentURL) {
-            onError(
-                GalleryError.externalMediaOpenFailed(filename: photo.filename).userMessage
-            )
+    func openCurrentFileExternally() {
+        guard let photo = viewModel.currentPhoto else { return }
+        if case .failure = ExternalMediaOpener().openFile(at: photo.fileURL) {
+            onError(GalleryError.externalMediaOpenFailed(filename: photo.filename).userMessage)
         }
     }
 
@@ -120,7 +120,7 @@ extension PhotoDetailView {
     /// 工具栏标题、胶片带重复，因此不再常驻或随 hover 出现。
     @ViewBuilder
     var viewerCounter: some View {
-        if let zoomFeedbackText = viewModel.zoomFeedbackText {
+        if viewerKind == .image, let zoomFeedbackText = viewModel.zoomFeedbackText {
             PhotoViewerZoomFeedbackView(text: zoomFeedbackText)
                 .padding(.bottom, PhotosChromeRhythm.viewerBottomInset)
         } else if isPDFDocument,
@@ -171,6 +171,10 @@ extension PhotoDetailView {
                     .transition(filmstripTransition)
                 }
                 viewerCounter
+                    .animation(
+                        Animations.resolved(Animations.chromeVisibility, reduceMotion: reduceMotion),
+                        value: viewModel.isZoomFeedbackVisible
+                    )
             }
             .padding(.horizontal, PhotosChromeRhythm.horizontalInset)
             .animation(
@@ -219,88 +223,58 @@ extension PhotoDetailView {
                 } label: {
                     Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
                 }
-            } else if isDocument || isPlayableMedia {
-                Button {
-                    if isPlayableMedia, let photo = viewModel.currentPhoto {
-                        if case .failure = ExternalMediaOpener().openFile(at: photo.fileURL) {
-                            onError(GalleryError.externalMediaOpenFailed(filename: photo.filename).userMessage)
-                        }
-                    } else {
-                        openCurrentDocumentExternally()
+            } else {
+                if isPDFDocument || isMarkdownDocument {
+                    Button(Copy.zoomPopoverFit) { zoomViewer(.fit) }
+                    Button(Copy.zoomPopoverZoomIn) { zoomViewer(.larger) }
+                    Button(Copy.zoomPopoverZoomOut) { zoomViewer(.smaller) }
+                    Divider()
+                }
+                if viewerKind == .image {
+                    Button {
+                        performZoomAction { viewModel.resetZoom() }
+                    } label: {
+                        Label(Copy.zoomPopoverFit, systemImage: IconNames.fitWindow)
                     }
-                } label: {
+
+                    Button {
+                        performZoomAction { viewModel.actualSize() }
+                    } label: {
+                        Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
+                    }
+
+                    Divider()
+
+                    Button {
+                        performZoomAction { viewModel.zoomIn() }
+                    } label: {
+                        Label(Copy.zoomPopoverZoomIn, systemImage: IconNames.plusMagnifyingglass)
+                    }
+
+                    Button {
+                        performZoomAction { viewModel.zoomOut() }
+                    } label: {
+                        Label(Copy.zoomPopoverZoomOut, systemImage: IconNames.minusMagnifyingglass)
+                    }
+
+                    Divider()
+                }
+
+                Button(action: openCurrentFileExternally) {
                     Label(Copy.openInDefaultApp, systemImage: IconNames.arrowUpForwardApp)
                 }
-
-                Divider()
-
-                Button {
-                    viewModel.toggleInspector()
-                } label: {
-                    Label(Copy.contextMenuShowInfo, systemImage: IconNames.infoCircle)
-                }
-
-                Button {
-                    handleRevealInFinder()
-                } label: {
+                Button(action: handleRevealInFinder) {
                     Label(Copy.revealInFinder, systemImage: IconNames.folder)
                 }
-
                 Divider()
-
-                Button(role: .destructive) {
-                    handleDelete()
-                } label: {
+                Button { viewModel.toggleInspector() } label: {
+                    Label(viewModel.isInspectorOpen ? Copy.inspectorCloseLabel : Copy.contextMenuShowInfo,
+                          systemImage: IconNames.infoCircle)
+                }
+                Divider()
+                Button(role: .destructive, action: handleDelete) {
                     Label(Copy.delete, systemImage: IconNames.trash)
                 }
-            } else {
-            Button {
-                performZoomAction { viewModel.resetZoom() }
-            } label: {
-                Label(Copy.zoomPopoverFit, systemImage: "arrow.up.left.and.down.right.magnifyingglass")
-            }
-
-            Button {
-                performZoomAction { viewModel.actualSize() }
-            } label: {
-                Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
-            }
-
-            Divider()
-
-            Button {
-                performZoomAction { viewModel.zoomIn() }
-            } label: {
-                Label(Copy.zoomPopoverZoomIn, systemImage: IconNames.plusMagnifyingglass)
-            }
-
-            Button {
-                performZoomAction { viewModel.zoomOut() }
-            } label: {
-                Label(Copy.zoomPopoverZoomOut, systemImage: IconNames.minusMagnifyingglass)
-            }
-
-            Divider()
-
-            Button {
-                viewModel.toggleInspector()
-            } label: {
-                Label(Copy.contextMenuShowInfo, systemImage: IconNames.infoCircle)
-            }
-
-            Button {
-                handleRevealInFinder()
-            } label: {
-                Label(Copy.revealInFinder, systemImage: IconNames.folder)
-            }
-
-            Divider()
-
-            Button(role: .destructive) {
-                handleDelete()
-            } label: {
-                Label(Copy.delete, systemImage: IconNames.trash)
-            }
             }
         }
     }

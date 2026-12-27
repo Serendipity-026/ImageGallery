@@ -25,9 +25,11 @@ extension MainWindowFocusedActions {
         focusSearch: @escaping @MainActor () -> Void,
         actions: MainWindowBodyActions
     ) -> Self {
+        let viewerKind = model.grid.immersivePhoto.map { LibraryMediaKind.viewerKind(for: $0.fileURL) }
+        let readerZoom = model.grid.immersivePhoto.map { DocumentReadingSession.supports($0.fileURL) } ?? false
         let zoomAvailability = MainWindowZoomAvailability.resolve(
             thumbnailSize: model.grid.thumbnailSize,
-            isViewer: model.grid.immersivePhotoID != nil
+            viewerKind: viewerKind
         )
         return Self(
             importPhotos: actions.onImport,
@@ -127,17 +129,21 @@ extension MainWindowFocusedActions {
             canDelete: selection.hasSelection || model.grid.immersivePhotoID != nil,
             canDeselectAll: selection.hasSelection,
             canSpeakSelection: !model.grid.selectedPhotosInVisible.isEmpty,
-            canMarkup: model.grid.resolvedSingle != nil,
+            canMarkup: model.grid.resolvedSingle.map {
+                LibraryMediaKind.candidate(for: $0.photo.fileURL) == .image
+            } == true && (viewerKind == nil || viewerKind == .image),
             canPreviousPhoto: model.grid.canPrev,
             canNextPhoto: model.grid.canNext,
             canToggleInspector: model.grid.immersivePhotoID != nil,
-            canRotate: !model.grid.selectedPhotosInVisible.isEmpty,
+            canRotate: viewerKind.map { $0 == .image } ?? model.grid.selectedPhotosInVisible.contains {
+                LibraryMediaKind.candidate(for: $0.fileURL) == .image
+            },
             canRevealInFinder: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
             canAddToAlbum: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
-            canZoomIn: zoomAvailability.zoomIn,
-            canZoomOut: zoomAvailability.zoomOut,
-            canResetZoom: zoomAvailability.reset,
-            canActualSize: model.grid.immersivePhotoID != nil,
+            canZoomIn: readerZoom || zoomAvailability.zoomIn,
+            canZoomOut: readerZoom || zoomAvailability.zoomOut,
+            canResetZoom: readerZoom || zoomAvailability.reset,
+            canActualSize: viewerKind == .image,
             canSetRating: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
             canClearRating: !model.grid.selectedPhotosInVisible.isEmpty,
             albumMenuItems: folders.map { album in

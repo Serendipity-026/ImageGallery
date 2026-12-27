@@ -18,6 +18,8 @@ struct BatchPhotoInfoInspectorView: View {
     var showsHeader: Bool = true
     let onClose: () -> Void
 
+    private let applyHint = String(localized: "inspectorBatchApplyHint", defaultValue: "修改将应用到所有已选素材。")
+
     var body: some View {
         // This inspector has several subviews that read the same aggregate.
         // Build it once for this render rather than repeating the selected
@@ -31,13 +33,13 @@ struct BatchPhotoInfoInspectorView: View {
         return VStack(spacing: 0) {
             if showsHeader {
                 header
-                Divider()
+                Rectangle().fill(Surface.WorkspaceLayer.rule).frame(height: 1).accessibilityHidden(true)
             }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
                     InspectorSection(title: Copy.inspectorSectionAlbum) {
-                        Text(String(localized: "inspectorBatchApplyHint", defaultValue: "修改将应用到所有已选素材。"))
+                        Text(applyHint)
                             .font(Typography.panelSupporting)
                             .foregroundStyle(Surface.textSecondary)
                         ratingMenu(summary: summary)
@@ -62,7 +64,7 @@ struct BatchPhotoInfoInspectorView: View {
                             }
                         )
                         membershipMenu(
-                            title: Copy.addToAlbum,
+                            title: Copy.sidebarSectionAlbums,
                             symbol: "rectangle.stack",
                             summary: summary,
                             items: albums.map { album in
@@ -80,13 +82,10 @@ struct BatchPhotoInfoInspectorView: View {
                         if !showsHeader {
                             keyValueRow(Copy.batchInfoSelectionCount, value: selectedMaterialCount)
                         }
+                        keyValueRow(Copy.inspectorLabelFileSize, value: summary.totalSizeText)
                         if summary.showsDimensions {
                             keyValueRow(Copy.inspectorLabelDimensions, value: summary.dimensionsText)
                         }
-                        keyValueRow(Copy.inspectorLabelFileSize, value: summary.totalSizeText)
-                    }
-
-                    InspectorSection(title: Copy.inspectorSectionBasic) {
                         dateEditor(summary: summary)
                         Text(summary.captureDateHint)
                             .font(Typography.panelSupporting)
@@ -149,7 +148,7 @@ struct BatchPhotoInfoInspectorView: View {
             .datePickerStyle(.field)
             .controlSize(.small)
             .accessibilityLabel(String(localized: "inspectorMaterialDate", defaultValue: "素材日期"))
-            .accessibilityHint(summary.captureDateHint)
+            .accessibilityHint(applyHint + " " + summary.captureDateHint)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .accessibilityIdentifier("batchPhotoInfoCaptureDate")
         }
@@ -185,7 +184,7 @@ struct BatchPhotoInfoInspectorView: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .menuStyle(.borderlessButton)
+            .inspectorMenuControl()
             .help(summaryText(for: items))
             .accessibilityLabel(title)
             .accessibilityValue(summaryText(for: items))
@@ -275,22 +274,23 @@ struct BatchPhotoInfoSummary: Equatable {
         captureDate = dates.count == 1 ? dates.first : nil
         // Only image and video dimensions describe the source material;
         // document and audio preview sizes are not material dimensions.
-        let dimensionEligibility = photos.map { PhotoInfoInspectorPresentation.showsImageMeasurements(for: $0.fileURL) }
-        showsDimensions = dimensionEligibility.contains(true)
-        let dimensions = Set(photos.map { photo in
-            PhotoInfoInspectorPresentation.showsImageMeasurements(for: photo.fileURL) && photo.width > 0 && photo.height > 0
-                ? Copy.imageDimensions(width: photo.width, height: photo.height)
-                : "—"
-        })
-        dimensionsText = dimensionEligibility.contains(true) && dimensionEligibility.contains(false)
-            ? Copy.batchInfoMixedValue
-            : (dimensions.count == 1 ? dimensions.first ?? "—" : Copy.batchInfoMixedValue)
+        showsDimensions = !photos.isEmpty && photos.allSatisfy {
+            PhotoInfoInspectorPresentation.showsImageMeasurements(for: $0.fileURL) && $0.width > 0 && $0.height > 0
+        }
+        if showsDimensions {
+            let dimensions = Set(photos.map { photo in
+                Copy.imageDimensions(width: photo.width, height: photo.height)
+            })
+            dimensionsText = dimensions.count == 1 ? dimensions.first ?? "—" : Copy.batchInfoMixedValue
+        } else {
+            dimensionsText = "—"
+        }
         totalSizeText = FileSizeFormatter.format(photos.reduce(0) { $0 + $1.fileSize })
         let sources = Set(photos.map { metadataByPhotoID[$0.id]?.captureDateSource ?? .importTime })
         if captureDate == nil {
             captureDateHint = Copy.batchInfoApplyDateHint
         } else if sources.count > 1 {
-            captureDateHint = String(localized: "inspectorBatchDateMixedSources", defaultValue: "日期来源不同；修改将应用到所有已选素材。")
+            captureDateHint = String(localized: "inspectorBatchDateMixedSources", defaultValue: "日期来源不同。")
         } else {
             let provenance = PhotoInfoInspectorPresentation.dateSourceDescription(sources.first)
             captureDateHint = provenance + " · " + Copy.batchInfoSharedDateHint

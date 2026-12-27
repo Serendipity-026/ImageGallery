@@ -154,7 +154,7 @@ struct PhotoViewerZoomTests {
         #expect(viewModel.loadedImagePhotoID == nil)
         #expect(viewModel.loadedImageSourceURL == nil)
         #expect(!viewModel.loadFailed)
-        #expect(viewModel.loadProgress == 0)
+        #expect(!viewModel.hasFinalPreview)
     }
 
     @Test @MainActor func changingPhotosPreservesPanUntilTheReplacementTransition() {
@@ -224,6 +224,38 @@ struct PhotoViewerZoomTests {
         #expect(viewModel.viewerPreviewPixelSize == 3_072)
     }
 
+
+    @Test @MainActor func continuousZoomKeepsFeedbackCurrentUntilSelectionChanges() {
+        let model = PhotoDetailViewModel(photos: [])
+        model.setZoomScale(2)
+        #expect(model.zoomFeedbackText == nil)
+        model.zoomIn()
+        for _ in 0..<50 {
+            model.setZoomScale(8)
+            #expect(model.zoomFeedbackText == "800%")
+            model.setZoomScale(1.05)
+            #expect(model.zoomFeedbackText == "105%")
+        }
+        model.beginPhotoChange()
+        #expect(model.zoomFeedbackText == nil)
+        #expect(model.zoomFeedbackTask == nil)
+        #expect(model.chromeZoomScale == 1.05)
+    }
+
+    @Test @MainActor func zoomingOutBoundsPanAndActualSizeTracksGeometry() {
+        let model = PhotoDetailViewModel(photos: [])
+        model.loadedImage = NSImage(size: intrinsicSize)
+        model.updateViewportSize(containerSize)
+        model.actualSize()
+        #expect(model.chromeZoomScale == 6)
+        model.updateViewportSize(CGSize(width: 1_000, height: 750))
+        #expect(model.chromeZoomScale == 4)
+        model.zoomState.panOffset = CGSize(width: 900, height: -900)
+        model.setZoomScale(1.2)
+        #expect(model.zoomState.panOffset == CGSize(width: 100, height: -75))
+        model.cancelZoomFeedbackTask()
+        model.cancelViewerImageRequests()
+    }
 
     @Test @MainActor func zoomFeedbackAlwaysDescribesTheCurrentViewerScale() {
         let viewModel = PhotoDetailViewModel(photos: [])

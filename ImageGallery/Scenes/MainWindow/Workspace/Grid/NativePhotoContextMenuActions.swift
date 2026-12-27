@@ -19,6 +19,17 @@ struct NativePhotoContextMenuTag: Equatable {
 struct NativePhotoContextMenuActions {
     let albums: [NativePhotoContextMenuAlbum]
     let tags: [NativePhotoContextMenuTag]
+    let batchScope: BatchRatingScope?
+
+    func scope(for photo: Photo) -> BatchRatingScope? {
+        selectionContainsPhoto(photo) ? batchScope : nil
+    }
+
+    func toggleStar(_ star: Int, on photo: Photo) {
+        prepareSelection(photo)
+        setSelectionRating(RatingChoice(current: commonSelectionRating(), star: star).next)
+    }
+
     let prepareSelection: (Photo) -> Void
     /// A menu can be opened from a SwiftUI list row, where macOS
     /// does not update our model selection before building the menu. These
@@ -49,6 +60,7 @@ struct NativePhotoContextMenuActions {
     init(
         albums: [NativePhotoContextMenuAlbum],
         tags: [NativePhotoContextMenuTag] = [],
+        batchScope: BatchRatingScope? = nil,
         prepareSelection: @escaping (Photo) -> Void,
         selectionContainsPhoto: @escaping (Photo) -> Bool = { _ in false },
         photoIsInAlbum: @escaping (Photo, UUID) -> Bool = { _, _ in false },
@@ -72,6 +84,7 @@ struct NativePhotoContextMenuActions {
         relinkPhoto: @escaping (Photo) -> Void = { _ in },
         deleteSelection: @escaping () -> Void
     ) {
+        self.batchScope = batchScope
         self.albums = albums
         self.tags = tags
         self.prepareSelection = prepareSelection

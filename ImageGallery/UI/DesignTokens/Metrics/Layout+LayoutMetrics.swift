@@ -22,14 +22,14 @@ nonisolated enum LayoutMetrics {
     static let controlHeight: CGFloat = 28
     static let navigationHeight: CGFloat = 32
 
-    // MARK: - Toolbar 尺寸
-    /// 15pt — Photos-style toolbar SF Symbol size.
-    static let toolbarIcon: CGFloat = 15
-
     // MARK: - Native table
     static let tableThumbnail: CGFloat = 36
+    static let tableRowInset = Spacing.xxs
+    // Include the native inset style’s 8 pt vertical cell padding in the
+    // offscreen estimate as well as the preview’s own margins.
+    static let tableRowMinimum = tableThumbnail + 2 * tableRowInset + Spacing.sm
     static let tableNameColumnMin: CGFloat = 220
-    static let tableNameColumnIdeal: CGFloat = 360
+    static let tableNameColumnIdeal: CGFloat = 224
     static let tableDimensionsColumn: CGFloat = 104
     static let tableSizeColumn: CGFloat = 76
     static let tableDateColumn: CGFloat = 128
@@ -43,7 +43,7 @@ nonisolated enum LayoutMetrics {
     /// Vertical air between neighbouring sidebar rows.
     static let sidebarRowSpacing: CGFloat = 4
     /// Vertical air between sidebar sections.
-    static let sidebarSectionSpacing: CGFloat = 16
+    static let sidebarSectionSpacing = Spacing.xl
     static let sidebarSectionHeaderMinHeight: CGFloat = 24
     static let sidebarCreateButton: CGFloat = 20
 

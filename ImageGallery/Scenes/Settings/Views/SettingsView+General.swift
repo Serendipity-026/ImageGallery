@@ -46,10 +46,9 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            SettingsSection(Copy.settingsGroupDefaultBehavior) {
+            SettingsSection {
                 SettingsRow(
                     title: Copy.settingsThumbnailModeTitle,
-                    description: Copy.settingsThumbnailModeSubtitle,
                     showsDivider: true
                 ) {
                     Picker("", selection: $settings.appViewMode) {
@@ -65,8 +64,7 @@ struct GeneralSettingsView: View {
                 }
 
                 SettingsRow(
-                    title: Copy.settingsDefaultSortTitle,
-                    description: Copy.settingsDefaultSortSubtitle,
+                    title: Copy.settingsDefaultSortTitle
                 ) {
                     Picker("", selection: $settings.sortOption) {
                         ForEach(SortOption.allCases) { option in
@@ -79,6 +77,17 @@ struct GeneralSettingsView: View {
                     .accessibilityLabel(Copy.settingsDefaultSortTitle)
                     .accessibilityIdentifier("settingsDefaultSortPicker")
                 }
+            } header: {
+                Text(Copy.settingsGroupDefaultBehavior)
+            } footer: {
+                Text(Copy.settingsDefaultBehaviorSubtitle)
+                    .font(Typography.settingsRowDescription)
+                    .foregroundStyle(Surface.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            SettingsSection(Copy.settingsCategoryAdvanced) {
+                SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
             }
 
             SettingsSection(Copy.settingsCategoryRecovery, recovery: true) {

@@ -31,7 +31,7 @@ extension NativePhotoCollectionItem {
         menu.addItem(.separator())
 
         menu.addItem(menuItem(Copy.adjustCaptureDate, symbol: "calendar.badge.clock", action: #selector(adjustCaptureDate(_:))))
-        if kind == .image {
+        if LibraryMediaKind.isRenderableInViewer(photo.fileURL) {
             menu.addItem(menuItem(Copy.contextMenuShowInfo, symbol: "info.circle", action: #selector(showInfo(_:))))
         }
         menu.addItem(menuItem(Copy.revealInFinder, symbol: "folder", action: #selector(revealInFinder(_:))))

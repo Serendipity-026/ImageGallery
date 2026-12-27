@@ -23,7 +23,7 @@ struct ZoomablePhotoView: View {
     /// 拖拽起点 (用于 .offset 增量)
     @State var dragStartOffset: CGSize = .zero
     /// The effective fitted-image scale captured at the beginning of a pinch.
-    @State var magnificationStartScale: CGFloat?
+    @State var pinchStart: (scale: CGFloat, pan: CGSize, pointer: CGPoint?)?
     /// SwiftUI's magnification callback has no location on macOS. Keep the
     /// latest pointer position so a trackpad pinch preserves the point under
     /// the pointer instead of always expanding from the image centre.
@@ -33,23 +33,12 @@ struct ZoomablePhotoView: View {
     /// 转场整体不参与，不影响查看器本身的显示。
     @Environment(PhotoViewerTransitionState.self) var sharedTransition: PhotoViewerTransitionState?
 
-    /// 最终图（viewer 尺寸的解码结果）是否就绪。
-    ///
-    /// `installCachedPreview` 会先装一张网格缓存图进 `loadedImage`
-    /// （`loadProgress` 仅 0.15），随后 `loadImageWithProgress` 解码完成才把
-    /// 最终图赋给 `loadedImage` 并把 `loadProgress` 顶到 1.0。只有后者才能
-    /// 拿来和查看器交叉淡化交接——否则交接那一刻覆盖层和查看器都还是低分辨率
-    /// 缓存图，最终图随后瞬时替换上来，那次糊→清就是用户看到的「闪」。
-    var hasFinalImage: Bool {
-        viewModel.loadProgress >= 1.0
-    }
-
     func publishTransitionDestination(_ rect: CGRect, image: NSImage) {
         guard let photoID = viewModel.currentPhotoID else { return }
         // 只交最终图。缓存预览（installCachedPreview 装上的网格图）不交：
         // 飞行途中覆盖层退回用缩略图占位（糊但不闪），等最终图就绪再交接，
         // 覆盖层和查看器在同一时刻都是最终图，交叉淡化才无缝。
-        sharedTransition?.publishDestination(rect, image: hasFinalImage ? image : nil, photoID: photoID)
+        sharedTransition?.publishDestination(rect, image: viewModel.hasFinalPreview ? image : nil, photoID: photoID)
     }
 
     /// 发布终点矩形，**不依赖图片解码**。用 `Photo` 持久化的像素尺寸 + 容器
@@ -76,7 +65,7 @@ struct ZoomablePhotoView: View {
             width: displayed.width,
             height: displayed.height
         )
-        sharedTransition?.publishDestination(pictureRect, image: hasFinalImage ? viewModel.loadedImage : nil, photoID: photo.id)
+        sharedTransition?.publishDestination(pictureRect, image: viewModel.hasFinalPreview ? viewModel.loadedImage : nil, photoID: photo.id)
     }
 
     var body: some View {
@@ -95,7 +84,13 @@ struct ZoomablePhotoView: View {
                 } else if viewModel.loadFailed {
                     failureView
                 } else {
-                    loadingView(containerSize: proxy.size)
+                    if let photo = viewModel.currentPhoto {
+                        DeferredPreviewIndicator {
+                            loadingView(containerSize: proxy.size)
+                        }
+                        .id(PhotoDetailViewModel.RenderedImageKey(photoID: photo.id, sourceURL: photo.fileURL))
+                        .transition(.identity)
+                    }
                 }
             }
             .contentShape(Rectangle())  // 让空白区也接收手势
@@ -121,8 +116,8 @@ struct ZoomablePhotoView: View {
                         // 最终图就绪时，即使容器 frame 没变也要重新发布位图——
                         // 否则覆盖层拿不到最终图，交接时仍用缩略图，查看器随后
                         // 把缓存图换成最终图那一下就是「闪」。
-                        .onChange(of: viewModel.loadProgress) { _, progress in
-                            guard progress >= 1.0 else { return }
+                        .onChange(of: viewModel.hasFinalPreview) { _, ready in
+                            guard ready else { return }
                             publishDestinationRect(
                                 containerSize: containerProxy.size,
                                 frameInGlobal: frameInGlobal
@@ -133,6 +128,9 @@ struct ZoomablePhotoView: View {
             .onAppear {
                 viewModel.imageGlobalFrame = proxy.frame(in: .global)
                 viewModel.updateViewportSize(proxy.size)
+            }
+            .onChange(of: viewModel.currentPhotoID) { _, _ in
+                pinchStart = nil
             }
             .onChange(of: proxy.size) { _, newSize in
                 viewModel.imageGlobalFrame = proxy.frame(in: .global)

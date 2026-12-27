@@ -115,7 +115,20 @@ final class NativePhotoGridLayoutState {
     var sidebarViewportWidth: CGFloat?
     private var sidebarSettleTask: Task<Void, Never>?
 
-    func beginSidebarTransition() {
+    private(set) var viewerPresented = false
+
+    func setViewerPresented(_ presented: Bool) {
+        guard viewerPresented != presented else { return }
+        viewerPresented = presented
+        // Restore the library sidebar before applying the emergency size limits.
+        // A real window resize while viewing is handled by the settle pass.
+        if !presented { beginSidebarTransition(preserveScroll: false) }
+    }
+
+    func beginSidebarTransition(preserveScroll: Bool = true) {
+        if preserveScroll && !viewerPresented {
+            (gridView?.enclosingScrollView as? NativePhotoGridScrollView)?.capturePanelAnchor()
+        }
         sidebarTransitionActive = true
         noteSidebarLayoutChange()
     }
@@ -127,6 +140,7 @@ final class NativePhotoGridLayoutState {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
             self?.sidebarTransitionActive = false
+            (self?.gridView?.enclosingScrollView as? NativePhotoGridScrollView)?.finishPanelTransition()
             // The last resize can arrive while the column lock is still
             // active. Re-evaluate once after it settles, so a very narrow
             // inspector canvas does not retain unusably small cells until the
@@ -148,6 +162,11 @@ final class NativePhotoGridLayoutState {
 /// The collection item remains the interaction target; this rect describes
 /// only the pixels that are visibly occupied by an aspect-fit photo.
 nonisolated enum NativePhotoContentGeometry {
+    /// Leave at least one point for the ring on panoramic or very thin images.
+    static func focusInset(in frame: CGRect) -> CGFloat {
+        min(3, max(0, (min(frame.width, frame.height) - 1) / 2))
+    }
+
     static let ratingPitch: CGFloat = 18
 
     /// Keep both controls together even when a sidebar compresses the cell.
@@ -258,6 +277,7 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         self.sectionInset = sectionInset
         let userChangedThumbnailSize = layoutState?.preferredCellWidth.map { $0 != preferredCellWidth } ?? false
         if userChangedThumbnailSize {
+            (collectionView?.enclosingScrollView as? NativePhotoGridScrollView)?.clearPanelAnchor()
             // A thumbnail zoom step (toolbar ⌘± or a preset change) owns the
             // thumbnail size; the column count is derived from the new
             // preset's natural fit. This matches the direct-manipulation
@@ -392,9 +412,11 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         let windowWidth = layoutState?.gridView?.window?.frame.width
         let sameWindowWidth = windowWidth != nil && layoutState?.columnWindowWidth == windowWidth
         layoutState?.columnWindowWidth = windowWidth
+        // The mounted grid supplies transition endpoints, but the viewer’s
+        // transient inspector width must not choose a new library density.
         if layoutState?.sidebarTransitionActive == true {
             layoutState?.sidebarViewportWidth = viewportWidth
-        } else if let columnCount = policy.columnCount {
+        } else if layoutState?.viewerPresented != true, let columnCount = policy.columnCount {
             if layoutState?.sidebarViewportWidth != viewportWidth {
                 layoutState?.sidebarViewportWidth = nil
             }
@@ -459,6 +481,34 @@ private extension NSEdgeInsets {
 
 @MainActor
 final class NativePhotoGridScrollView: NSScrollView {
+    private var panelAnchor: NativeGridPanelAnchor?
+    private var trackingPanel = false
+
+    func capturePanelAnchor() {
+        guard let layout = (documentView as? NSCollectionView)?.collectionViewLayout as? NativePhotoGridFlowLayout,
+              let columns = layout.resolvedColumnCount else { return }
+        let y = contentView.bounds.minY
+        let stride = layout.itemSize.height + layout.minimumLineSpacing
+        if panelAnchor?.matches(y: y, columns: columns) != true {
+            panelAnchor = NativeGridPanelAnchor(y: y, inset: layout.sectionInset.top, stride: stride, columns: columns)
+        }
+        trackingPanel = true
+    }
+
+    func finishPanelTransition() {
+        trackingPanel = false
+    }
+
+    func clearPanelAnchor() {
+        panelAnchor = nil
+        trackingPanel = false
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        clearPanelAnchor()
+        super.scrollWheel(with: event)
+    }
+
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
         // Keep resize updates outside `tile()`: invalidating collection layout
@@ -480,5 +530,17 @@ final class NativePhotoGridScrollView: NSScrollView {
         if layout.updateItemSize(forViewportWidth: width) {
             layout.invalidateLayout()
         }
+        // Keep the same fractional row through all frames of the resize.
+        guard trackingPanel, let panelAnchor, panelAnchor.columns == layout.resolvedColumnCount else { return }
+        let stride = layout.itemSize.height + layout.minimumLineSpacing
+        let y = panelAnchor.origin(stride: stride, inset: layout.sectionInset.top)
+        let clip = contentView
+        var bounds = clip.bounds
+        bounds.origin.y = y
+        let point = clip.constrainBoundsRect(bounds).origin
+        self.panelAnchor?.lastOrigin = point.y
+        guard abs(point.y - clip.bounds.minY) >= 0.5 else { return }
+        clip.scroll(to: point)
+        reflectScrolledClipView(clip)
     }
 }

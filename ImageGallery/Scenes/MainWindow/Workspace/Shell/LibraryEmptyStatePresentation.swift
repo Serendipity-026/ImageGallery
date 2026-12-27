@@ -39,7 +39,7 @@ enum LibraryEmptyStateResolver {
         if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return .init(
                 icon: "magnifyingglass",
-                title: Copy.emptyNoMatchSearch,
+                title: hasActiveFilters ? Copy.emptyNoMatchCombined : Copy.emptyNoMatchSearch,
                 subtitle: hasActiveFilters ? Copy.hintSearchAndFilterAdjust : Copy.hintSearchOther,
                 action: .clearSearch,
                 secondaryAction: hasActiveFilters ? .clearFilters : nil
@@ -138,7 +138,7 @@ enum LibraryEmptyStateResolver {
         switch kind {
         case .image: IconNames.photo
         case .video: "film"
-        case .audio: "music.note"
+        case .audio: "waveform"
         case .document: "doc.text"
         case .webLink: "globe"
         }
