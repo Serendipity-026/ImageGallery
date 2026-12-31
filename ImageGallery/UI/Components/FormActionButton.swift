@@ -51,6 +51,7 @@ struct FormActionButton: View {
 
 struct FormActionButtonStyle: ButtonStyle {
     let emphasis: FormActionEmphasis
+    @Environment(\.inMessageCenter) private var inMessageCenter
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -69,12 +70,21 @@ struct FormActionButtonStyle: ButtonStyle {
     }
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+        let compact = inMessageCenter && emphasis == .primary
+        let shape = RoundedRectangle(cornerRadius: compact ? Radius.sm : Radius.md, style: .continuous)
         let commit = emphasis == .commit
         let interactive = enabled && windowState != .inactive
         let pressed = interactive && configuration.isPressed
         let highlighted = interactive && hovered
-        let background = commit ? InkPalette.link : (pressed ? Surface.pressed : Surface.chrome)
+        let background: Color = if commit {
+            InkPalette.link
+        } else if pressed {
+            Surface.pressed
+        } else if compact {
+            highlighted ? Surface.hover : Surface.textPrimary.opacity(0.035)
+        } else {
+            Surface.chrome
+        }
         let pressTint: Color = scheme == .dark ? .white : .black
         let edge: Color = if pressed && increasedContrast {
             foreground
@@ -87,10 +97,10 @@ struct FormActionButtonStyle: ButtonStyle {
         }
 
         configuration.label
-            .font(commit ? Typography.body.weight(.medium) : Typography.body)
+            .font(compact ? Typography.panelAction : Typography.body)
             .foregroundStyle(foreground)
             .padding(.horizontal, Spacing.md)
-            .frame(minHeight: LayoutMetrics.controlHeight)
+            .frame(minHeight: compact ? LayoutMetrics.compactControlHeight : LayoutMetrics.controlHeight)
             .background {
                 shape.fill(background)
                     .overlay { shape.fill(commit && pressed ? pressTint.opacity(0.12) : Color.clear) }
@@ -99,6 +109,8 @@ struct FormActionButtonStyle: ButtonStyle {
                 shape.strokeBorder(edge, lineWidth: increasedContrast && pressed ? 2 : 1)
                     .allowsHitTesting(false)
             }
+            // Keep the full action target around the quieter message-panel bezel.
+            .frame(minWidth: compact ? 48 : nil, minHeight: LayoutMetrics.controlHeight)
             .contentShape(Rectangle())
             .contentShape(.focusEffect, shape)
             .onHover { hovered = interactive && $0 }

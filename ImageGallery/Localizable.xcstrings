@@ -101,6 +101,51 @@
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "1 张" } },
       "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "1 張" } }
     } },
+    "mediaPlaybackBackward" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Back 10 seconds" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "后退 10 秒" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "後退 10 秒" } }
+    } },
+    "mediaPlaybackForward" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Forward 10 seconds" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "前进 10 秒" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "前進 10 秒" } }
+    } },
+    "mediaPlaybackRate" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Playback Speed" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "播放速度" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "播放速度" } }
+    } },
+    "videoRateHelp" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "[ Slower, ] Faster, \\ Normal Speed" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "[ 减速，] 加速，\\ 恢复原速" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "[ 減速，] 加速，\\ 恢復原速" } }
+    } },
+    "videoShortcuts" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Audio and Video Playback" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "音视频播放" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "音訊與影片播放" } }
+    } },
+    "videoPlayPause" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Play or Pause" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "播放或暂停" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "播放或暫停" } }
+    } },
+    "videoJump" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Back or Forward 10 Seconds" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "后退或前进 10 秒" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "後退或前進 10 秒" } }
+    } },
+    "videoToggleMute" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Mute or Unmute" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "静音或取消静音" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "靜音或取消靜音" } }
+    } },
+    "videoChangeRate" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Slower, Faster, Normal Speed" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "减速、加速、恢复原速" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "減速、加速、恢復原速" } }
+    } },
     "mediaPlaybackMute" : { "localizations" : {
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Mute" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "静音" } },
@@ -909,7 +954,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原片不可用"
+            "value" : "原文件不可用"
           }
         },
         "zh-Hant" : {
@@ -3251,7 +3296,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 张原片已恢复可用"
+            "value" : "%lld 个原文件已恢复可用"
           }
         },
         "zh-Hant" : {
@@ -6729,7 +6774,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文件夹名称"
+            "value" : "项目名称"
           }
         },
         "zh-Hant" : {
@@ -7291,7 +7336,7 @@
     "hintStartImport" : {
       "extractionState" : "manual",
       "localizations" : {
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拖入文件或按 ⌘O 导入。文件会复制到图库，原文件留在原处。" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拖入文件或文件夹，也可按 ⌘O 导入。\n图库保存副本，原文件不变。" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "拖入檔案或按 ⌘O 匯入。檔案會複製到圖庫，原始檔案會留在原處。" } },
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Drag files here or press ⌘O. Files are copied into the library. Originals stay in place." } }
       }
@@ -7554,7 +7599,7 @@
     "importAction" : {
       "extractionState" : "manual",
       "localizations" : {
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导入媒体" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导入文件" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "匯入媒體" } },
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Import Media" } }
       }
@@ -7759,7 +7804,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查看结果"
+            "value" : "导入明细"
           }
         },
         "zh-Hant" : {
@@ -7980,7 +8025,7 @@
     "importNoImagesFound" : {
       "extractionState" : "manual",
       "localizations" : {
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未找到可导入的图片、视频、音频或文档" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未找到可导入的文件" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "找不到可匯入的圖片、影片、音訊或文件" } },
         "en" : { "stringUnit" : { "state" : "translated", "value" : "No supported images, videos, audio, or documents found." } }
       }
@@ -7998,7 +8043,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择媒体文件或文件夹"
+            "value" : "选择文件或文件夹"
           }
         },
         "zh-Hant" : {
@@ -8073,6 +8118,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ImageGallery — 匯入中…"
+          }
+        }
+      }
+    },
+    "importProgressChecking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing Import"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查重复文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備匯入"
+          }
+        }
+      }
+    },
+    "importProgressDownloading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing Import"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備匯入"
           }
         }
       }
@@ -10184,6 +10275,29 @@
         }
       }
     },
+    "messageAffectedFiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Results"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "涉及文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢視結果"
+          }
+        }
+      }
+    },
     "messageCenterTitle" : {
       "localizations": {
         "zh-Hans": {
@@ -12137,7 +12251,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新定位原片"
+            "value" : "重新定位原文件"
           }
         },
         "zh-Hant" : {
@@ -12159,7 +12273,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新定位原片…"
+            "value" : "重新定位原文件…"
           }
         },
         "zh-Hant" : {
@@ -12181,7 +12295,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请选择该照片的原片"
+            "value" : "请选择对应的原文件"
           }
         },
         "zh-Hant" : {
@@ -12203,7 +12317,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择原片"
+            "value" : "选择原文件"
           }
         },
         "zh-Hant" : {
@@ -12225,7 +12339,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已重新定位原片"
+            "value" : "已重新定位原文件"
           }
         },
         "zh-Hant" : {
@@ -16622,7 +16736,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在缩略图右上角标明视频、音频、文档和网页。"
+            "value" : "在缩略图上显示音视频时长或文件类型。"
           }
         },
         "zh-Hant" : {
@@ -17028,7 +17142,7 @@
       }
     },
     "shortcutsNextPhoto" : {
-      "comment" : "V6.37.3: Copy.shortcutsNextPhoto → 下一张",
+      "comment" : "V6.37.3: Copy.shortcutsNextPhoto → 下一个文件",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -17040,7 +17154,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下一张"
+            "value" : "下一个文件"
           }
         },
         "zh-Hant" : {
@@ -17076,7 +17190,7 @@
       }
     },
     "shortcutsPrevPhoto" : {
-      "comment" : "V6.37.3: Copy.shortcutsPrevPhoto → 上一张",
+      "comment" : "V6.37.3: Copy.shortcutsPrevPhoto → 上一个文件",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -17088,7 +17202,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上一张"
+            "value" : "上一个文件"
           }
         },
         "zh-Hant" : {
@@ -17524,7 +17638,7 @@
       }
     },
     "shortcutsZoomIn" : {
-      "comment" : "V6.37.3: Copy.shortcutsZoomIn → 放大缩略图",
+      "comment" : "V6.37.3: Copy.shortcutsZoomIn → 放大",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -17536,7 +17650,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "放大缩略图"
+            "value" : "放大"
           }
         },
         "zh-Hant" : {
@@ -17548,7 +17662,7 @@
       }
     },
     "shortcutsZoomOut" : {
-      "comment" : "V6.37.3: Copy.shortcutsZoomOut → 缩小缩略图",
+      "comment" : "V6.37.3: Copy.shortcutsZoomOut → 缩小",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -17560,7 +17674,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缩小缩略图"
+            "value" : "缩小"
           }
         },
         "zh-Hant" : {
@@ -22046,7 +22160,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发现 %lld 张原片不可用；文件未被自动移除，可在 Finder 检查后移到「最近删除」。"
+            "value" : "有 %lld 个原文件不可用，图库记录已保留。请在 Finder 中检查文件位置。"
           }
         },
         "zh-Hant" : {
@@ -24760,6 +24874,151 @@
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Update Conditions" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更新条件" } },
       "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "更新條件" } }
+    } },
+    "diskSidebarSectionTitle" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Folders" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "資料夾" } }
+    } },
+    "diskSidebarAddFolderHelp" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Add a Local Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加本地文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "加入本機資料夾" } }
+    } },
+    "diskSidebarAddFolderFailedTitle" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Unable to Add Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法添加文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法加入資料夾" } }
+    } },
+    "diskFolderChooseMessage" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a folder to browse. Files stay where they are and are not copied into the library." } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择要浏览的文件夹。文件保留在原位置，不会复制到素材库。" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "選擇要瀏覽的資料夾。檔案會留在原來的位置，不會拷貝到素材庫。" } }
+    } },
+    "diskFolderChoosePrompt" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "選擇資料夾" } }
+    } },
+    "diskFolderFallback" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "資料夾" } }
+    } },
+    "diskBrowserUnreadableFolder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Unable to Read Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法读取文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法讀取資料夾" } }
+    } },
+    "diskBrowserReselectFolder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose Folder Again…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新选择文件夹…" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重新選擇資料夾…" } }
+    } },
+    "diskBrowserNoMatchingFiles" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "No Matching Files" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有匹配的文件" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "沒有符合的檔案" } }
+    } },
+    "diskBrowserClearSearchAndFilters" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear Search and Filters" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清除搜索和筛选" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "清除搜尋和篩選" } }
+    } },
+    "diskBrowserEmptyFolder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "This Folder Is Empty" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此文件夹为空" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "此資料夾為空" } }
+    } },
+    "diskBrowserEnclosingFolder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Enclosing Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上一级" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "上一層" } }
+    } },
+    "diskBrowserQuickLook" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Quick Look" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "快速查看" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "快速查看" } }
+    } },
+    "diskBrowserRefresh" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重新整理" } }
+    } },
+    "diskBrowserSearchPlaceholder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Search This Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索当前文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "搜尋此資料夾" } }
+    } },
+    "diskBrowserOpenFolder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "打開資料夾" } }
+    } },
+    "diskBrowserOpenFile" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "View File" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看文件" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "檢視檔案" } }
+    } },
+    "diskBrowserReadFailurePrefix" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the disk connection and folder access permissions." } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请检查磁盘连接和文件夹访问权限。" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "請檢查磁碟連線和資料夾存取權限。" } }
+    } },
+    "diskBrowserKindFolder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "資料夾" } }
+    } },
+    "diskBrowserKindFile" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "File" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "檔案" } }
+    } },
+    "diskViewerBackToFolder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Back to Folder" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "返回文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "返回資料夾" } }
+    } },
+    "diskViewerPreviousItem" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Previous" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上一个" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "上一個" } }
+    } },
+    "diskViewerNextItem" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Next" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "下一个" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "下一個" } }
+    } },
+    "diskViewerZoomToFit" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Zoom to Fit" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "适合窗口" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "符合視窗大小" } }
+    } },
+    "diskTreeCollapse" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Collapse" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "折叠" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "收合" } }
+    } },
+    "diskTreeExpand" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Expand" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "展开" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "展開" } }
+    } },
+    "diskTreeAuthorizeFolder" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorize Folder Access…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "授权访问文件夹…" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "授權存取資料夾…" } }
+    } },
+    "diskTreeAuthorizeFolderHelp" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorize folder access" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "授权访问文件夹" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "授權存取資料夾" } }
+    } },
+    "diskTreeRemoveFromSidebar" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove from Sidebar" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从侧栏移除" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "從側邊欄移除" } }
     } }
   },
   "version" : "1.0"

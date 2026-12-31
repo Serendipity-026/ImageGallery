@@ -48,12 +48,12 @@ extension Copy {
         }
         return String.localizedStringWithFormat(String(localized: "restoredShort", defaultValue: "已恢复 %lld 项素材"), count)
     }
-    static func unavailableOriginalsFound(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "unavailableOriginalsFound", defaultValue: "发现 %lld 张原片不可用；文件未被自动移除，可在 Finder 检查后移到「最近删除」。"), count) }
-    static func availableOriginalsRestored(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "availableOriginalsRestored", defaultValue: "%lld 张原片已恢复可用"), count) }
-    static let relinkPanelMessage = String(localized: "relinkPanelMessage", defaultValue: "请选择该照片的原片")
-    static let relinkPanelPrompt = String(localized: "relinkPanelPrompt", defaultValue: "选择原片")
-    static let relinkSucceeded = String(localized: "relinkSucceeded", defaultValue: "已重新定位原片")
-    static let relinkOperation = String(localized: "relinkOperation", defaultValue: "重新定位原片")
+    static func unavailableOriginalsFound(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "unavailableOriginalsFound", defaultValue: "有 %lld 个原文件不可用，图库记录已保留。请在 Finder 中检查文件位置。"), count) }
+    static func availableOriginalsRestored(_ count: Int) -> String { String.localizedStringWithFormat(String(localized: "availableOriginalsRestored", defaultValue: "%lld 个原文件已恢复可用"), count) }
+    static let relinkPanelMessage = String(localized: "relinkPanelMessage", defaultValue: "请选择对应的原文件")
+    static let relinkPanelPrompt = String(localized: "relinkPanelPrompt", defaultValue: "选择原文件")
+    static let relinkSucceeded = String(localized: "relinkSucceeded", defaultValue: "已重新定位原文件")
+    static let relinkOperation = String(localized: "relinkOperation", defaultValue: "重新定位原文件")
     static let markupStrokeThin = String(localized: "markupStrokeThin", defaultValue: "细")
     static let markupStrokeMedium = String(localized: "markupStrokeMedium", defaultValue: "中")
     static let markupStrokeThick = String(localized: "markupStrokeThick", defaultValue: "粗")
@@ -140,7 +140,7 @@ extension Copy {
         case .rename: opStr = String(localized: "photoRename", defaultValue: "重命名")
         case .batchRename: opStr = String(localized: "photoBatchRename", defaultValue: "批量重命名")
         case .batchRenameUndo: opStr = String(localized: "photoBatchRenameUndo", defaultValue: "撤销批量重命名")
-        case .relink: opStr = relinkOperation
+        case .relink: return "\(relinkOperation)失败：\(error)"
         }
         return String.localizedStringWithFormat(String(localized: "photoMetadataUpdateFailed", defaultValue: "照片%@失败：%@"), opStr, error)
     }

@@ -46,6 +46,8 @@ struct ToastInfo: Equatable, Identifiable {
     /// 撤销动作闭包，用于破坏性操作后的 toast 撤销入口。
     ///   nil = 普通 toast (无撤销入口)
     let undoAction: (() -> Void)?
+    // Error recovery closures belong to the error, independently of edit history.
+    var usesEditHistory: Bool { undoAction != nil && type != .error }
     /// 非破坏性结果动作，例如在 Finder 中显示刚导出的文件。
     let action: ToastAction?
     /// Repeated reversible changes in the same workflow update this toast in

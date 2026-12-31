@@ -14,7 +14,35 @@ struct StorageErrorBanner: View {
     var title = Copy.storageUnavailableTitle
     var retryTitle = Copy.storageRetry
 
+    @Environment(\.inMessageCenter) private var inMessageCenter
+
     var body: some View {
+        Group {
+            if inMessageCenter {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    MessageHeading(type: .error) {
+                        Text(title)
+                    } controls: {
+                        retryControl
+                        dismissControl
+                    }
+                    Text(verbatim: message)
+                        .font(Typography.supportingText)
+                        .foregroundStyle(Surface.textSecondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, FeedbackPresentationMetrics.detailInset)
+                }
+            } else {
+                standaloneBanner
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+        .accessibilityValue(message)
+    }
+
+    private var standaloneBanner: some View {
         ViewThatFits(in: .horizontal) {
             compactContent
                 // A persistent failure may carry an extended filesystem
@@ -27,9 +55,6 @@ struct StorageErrorBanner: View {
         .padding(.vertical, Spacing.md)
         .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth, alignment: .leading)
         .feedbackSurface(tone: .critical)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
-        .accessibilityValue(message)
     }
 
     private var compactContent: some View {

@@ -12,7 +12,7 @@ extension Copy {
     static let newFolder = String(localized: "newFolder", defaultValue: "新建文件夹")
     static let newAlbum = String(localized: "newAlbum", defaultValue: "新建项目")
     static let newTag = String(localized: "newTag", defaultValue: "新建标签")
-    static let folderNamePlaceholder = String(localized: "folderNamePlaceholder", defaultValue: "文件夹名称")
+    static let folderNamePlaceholder = String(localized: "folderNamePlaceholder", defaultValue: "项目名称")
     static let cancel = String(localized: "cancel", defaultValue: "取消")
     static let create = String(localized: "create", defaultValue: "创建")
     static let confirm = String(localized: "confirm", defaultValue: "确定")

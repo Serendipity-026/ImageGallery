@@ -10,8 +10,11 @@ struct ContinuousSlider: NSViewRepresentable {
     let label: String
     let identifier: String
     var valueDescription: String? = nil
+    var acceptsMediaShortcuts = false
     var keyboardFocus: Binding<Bool>? = nil
     var pointerValue: (Double) -> Double = { $0 }
+    var onPointerDrag: (() -> Void)? = nil
+    var onPointerHover: ((CGFloat?) -> Void)? = nil
     var onEditingChanged: (Bool) -> Void = { _ in }
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.isEnabled) private var isEnabled
@@ -34,6 +37,9 @@ struct ContinuousSlider: NSViewRepresentable {
 
     func updateNSView(_ slider: ContinuousSliderControl, context: Context) {
         context.coordinator.parent = self
+        slider.onPointerDrag = onPointerDrag
+        slider.onPointerHover = onPointerHover
+        slider.acceptsMediaShortcuts = acceptsMediaShortcuts
         slider.step = step
         slider.strongContrast = contrast == .increased || increaseContrastOverride
         slider.keyboardFocus = keyboardFocus
@@ -63,10 +69,14 @@ struct ContinuousSlider: NSViewRepresentable {
 }
 
 final class ContinuousSliderControl: NSSlider {
+    var onPointerDrag: (() -> Void)?
+    var onPointerHover: ((CGFloat?) -> Void)?
+    private var hoverArea: NSTrackingArea?
     var onEditingChanged: ((Bool) -> Void)?
     private(set) var isTrackingPointer = false
     var reduceMotion = false
     var strongContrast = false
+    var acceptsMediaShortcuts = false
     var step = 1.0
     var keyboardFocus: Binding<Bool>?
 
@@ -154,6 +164,48 @@ final class ContinuousSliderControl: NSSlider {
         return super.resignFirstResponder()
     }
 
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        hoverArea = nil
+        guard onPointerHover != nil else { return }
+        let area = NSTrackingArea(rect: .zero, options: [.activeInKeyWindow, .inVisibleRect,
+            .mouseEnteredAndExited, .mouseMoved], owner: self, userInfo: nil)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { mouseMoved(with: event) }
+    override func mouseMoved(with event: NSEvent) {
+        onPointerHover?(isEnabled ? convert(event.locationInWindow, from: nil).x : nil)
+        super.mouseMoved(with: event)
+    }
+    override func mouseExited(with event: NSEvent) { onPointerHover?(nil) }
+
+    // Use ordinary responder events for live previews. A modal cell tracking
+    // loop can defer player callbacks and SwiftUI redraws until mouse-up.
+    private func moveThumb(_ event: NSEvent) {
+        let x = convert(event.locationInWindow, from: nil).x
+        let inset = (cell as? NSSliderCell)?.knobRect(flipped: isFlipped).width ?? 14
+        let fraction = min(1, max(0, (x - inset / 2) / max(1, bounds.width - inset)))
+        doubleValue = minValue + fraction * (maxValue - minValue)
+        sendAction(action, to: target)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard isTrackingPointer, let onPointerDrag else { super.mouseDragged(with: event); return }
+        moveThumb(event)
+        onPointerDrag()
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard isTrackingPointer, onPointerDrag != nil else { super.mouseUp(with: event); return }
+        moveThumb(event)
+        let point = convert(event.locationInWindow, from: nil)
+        onPointerHover?(bounds.contains(point) ? point.x : nil)
+        endPointerEdit()
+    }
+
     override func mouseDown(with event: NSEvent) {
         guard isEnabled, let sliderCell = cell as? ContinuousSliderControlCell else { return }
         isTrackingPointer = true
@@ -162,9 +214,17 @@ final class ContinuousSliderControl: NSSlider {
         sliderCell.thumbPressed = true
         onEditingChanged?(true)
         needsDisplay = true
+        if onPointerDrag != nil {
+            moveThumb(event)
+            return
+        }
         super.mouseDown(with: event)
+        endPointerEdit()
+    }
+
+    private func endPointerEdit() {
         isTrackingPointer = false
-        sliderCell.thumbPressed = false
+        (cell as? ContinuousSliderControlCell)?.thumbPressed = false
         needsDisplay = true
         onEditingChanged?(false)
     }

@@ -13,7 +13,6 @@
     "Copy"
   ],
   "Domain -> Presentation": [
-    "DocumentFormat",
     "FilterState",
     "ImportViewModel",
     "MaterialSizeRange",

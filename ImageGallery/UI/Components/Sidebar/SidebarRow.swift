@@ -66,7 +66,7 @@ struct SidebarSelectableRow: View {
                         .accessibilityHidden(true)
                 }
 
-                if let count {
+                if let count, count > 0 {
                     Text(count, format: .number)
                         .font(Typography.sidebarCount)
                         .fontWeight(isSelected ? .semibold : .regular)

@@ -12,7 +12,7 @@ extension Copy {
     /// CTA 主/次按钮
     static let clearSearch = String(localized: "clearSearch", defaultValue: "清除搜索")
     /// 跟 toolbarImport("导入") 区别——空状态 CTA 是完整短语
-    static let importAction = String(localized: "importAction", defaultValue: "导入媒体")
+    static let importAction = String(localized: "importAction", defaultValue: "导入文件")
     static let viewAll = String(localized: "viewAll", defaultValue: "查看全部")
     static let unknownFolder = String(localized: "unknownFolder", defaultValue: "未知文件夹")
     static let unknownTag = String(localized: "unknownTag", defaultValue: "未知标签")
@@ -83,5 +83,5 @@ extension Copy {
     static let hintDuplicatesAuto = String(localized: "hintDuplicatesAuto", defaultValue: "导入相同的照片后，会自动归入这里")
     static let hintRecent7Days = String(localized: "hintRecent7Days", defaultValue: "导入新照片后会按时间顺序自动出现在这里")
     static let hintLargeFiles = String(localized: "hintLargeFiles", defaultValue: "超过 5 MB 的照片会自动归入这里")
-    static let hintStartImport = String(localized: "hintStartImport", defaultValue: "拖入文件或按 ⌘O 导入。文件会复制到图库，原文件留在原处。")
+    static let hintStartImport = String(localized: "hintStartImport", defaultValue: "拖入文件或文件夹，也可按 ⌘O 导入。\n图库保存副本，原文件不变。")
 }

@@ -16,6 +16,12 @@ struct BatchRatingScope: Equatable {
     let count: Int
     let rating: Int?
 
+    @MainActor
+    static func commonRating(_ selected: [Photo]) -> Int? {
+        guard let first = selected.first?.rating else { return nil }
+        return selected.dropFirst().allSatisfy { $0.rating == first } ? first : nil
+    }
+
     var selectionLabel: String {
         String.localizedStringWithFormat(String(localized: "inspectorSelectedMaterials", defaultValue: "已选 %lld 项素材"), count)
     }

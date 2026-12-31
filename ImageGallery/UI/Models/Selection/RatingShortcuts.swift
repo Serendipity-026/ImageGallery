@@ -12,20 +12,20 @@ import SwiftUI
 enum RatingShortcuts {
     /// ⌘0 清除评分 + ⌘1-⌘5 设为 N 星（仿 macOS Photos 标准）
     static let routes: [(key: KeyEquivalent, modifiers: EventModifiers, rating: Int)] = [
-        (KeyEquivalent("0"), .command, 0),
         (KeyEquivalent("1"), .command, 1),
         (KeyEquivalent("2"), .command, 2),
         (KeyEquivalent("3"), .command, 3),
         (KeyEquivalent("4"), .command, 4),
-        (KeyEquivalent("5"), .command, 5)
+        (KeyEquivalent("5"), .command, 5),
+        (KeyEquivalent("0"), .command, 0)
     ]
 }
 
 /// Zoom shortcuts kept beside rating routes so command-key collisions are
-/// testable. Fit/reset intentionally has no command-key shortcut: ⌘0 belongs
-/// to Clear Rating.
+/// testable. Fit adds Option because ⌘0 belongs to Clear Rating.
 enum ZoomShortcuts {
     static let zoomIn = (key: KeyEquivalent("+"), modifiers: EventModifiers.command)
     static let zoomOut = (key: KeyEquivalent("-"), modifiers: EventModifiers.command)
-    static let routes = [zoomIn, zoomOut]
+    static let fit = (key: KeyEquivalent("0"), modifiers: EventModifiers([.command, .option]))
+    static let routes = [zoomIn, zoomOut, fit]
 }

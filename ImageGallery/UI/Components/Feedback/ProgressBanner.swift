@@ -44,7 +44,50 @@ struct ProgressBanner: View {
     let content: ProgressBannerContent
     let onCancel: () -> Void
 
+    @Environment(\.inMessageCenter) private var inMessageCenter
+
     var body: some View {
+        Group {
+            if inMessageCenter {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    MessageHeading(type: .info) {
+                        Text(content.displayTitle)
+                    } controls: {
+                        cancelControl
+                    }
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        MaterialProgressTrack(fraction: content.fraction)
+                        HStack {
+                            if let filename = content.currentFilename, !filename.isEmpty {
+                                Text(verbatim: filename).lineLimit(1).truncationMode(.middle).help(filename)
+                            }
+                            Spacer(minLength: 0)
+                            if let value = MaterialProgressTrack.normalized(content.fraction) {
+                                Text(value, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+                            }
+                        }
+                        .font(Typography.caption)
+                        .foregroundStyle(Surface.textSecondary)
+                    }
+                    .padding(.leading, FeedbackPresentationMetrics.detailInset)
+                    .accessibilityHidden(true)
+                }
+            } else {
+                standaloneBanner
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(content.displayTitle)
+        .accessibilityValue(content.accessibilityValue)
+        .accessibilityIdentifier(content.accessibilityIdentifier)
+        .onChange(of: content.isCancelling) { _, isCancelling in
+            if isCancelling {
+                AccessibilityAnnouncement.post(content.cancellingTitle)
+            }
+        }
+    }
+
+    private var standaloneBanner: some View {
         ViewThatFits(in: .horizontal) {
             compactContent
                 // A long filename is secondary context, but it must not
@@ -56,15 +99,6 @@ struct ProgressBanner: View {
         .padding(.vertical, Spacing.md)
         .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth, alignment: .leading)
         .feedbackSurface()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(content.displayTitle)
-        .accessibilityValue(content.accessibilityValue)
-        .accessibilityIdentifier(content.accessibilityIdentifier)
-        .onChange(of: content.isCancelling) { _, isCancelling in
-            if isCancelling {
-                AccessibilityAnnouncement.post(content.cancellingTitle)
-            }
-        }
     }
 
     private var compactContent: some View {

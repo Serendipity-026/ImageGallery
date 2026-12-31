@@ -22,9 +22,7 @@ nonisolated enum TagMatchMode: String, Codable, Sendable {
     case any, all
 }
 
-nonisolated enum DocumentFormat: String, CaseIterable, Codable, Sendable {
-    case pdf, word, excel, powerpoint, markdown
-
+extension DocumentFormat {
     var title: String {
         switch self {
         case .pdf: "PDF"
@@ -32,17 +30,6 @@ nonisolated enum DocumentFormat: String, CaseIterable, Codable, Sendable {
         case .excel: "Excel"
         case .powerpoint: "PowerPoint"
         case .markdown: "Markdown"
-        }
-    }
-
-    func matches(_ url: URL) -> Bool {
-        let ext = url.pathExtension.lowercased()
-        switch self {
-        case .pdf: return ext == "pdf"
-        case .word: return ["doc", "docx"].contains(ext)
-        case .excel: return ["xls", "xlsx"].contains(ext)
-        case .powerpoint: return ["ppt", "pptx"].contains(ext)
-        case .markdown: return ["md", "markdown"].contains(ext)
         }
     }
 }

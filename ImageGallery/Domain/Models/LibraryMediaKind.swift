@@ -27,12 +27,19 @@ nonisolated enum LibraryMediaKind: String, CaseIterable, Codable, Sendable {
     }
 
     static func isRenderableInViewer(_ url: URL) -> Bool {
-        viewerKind(for: url) != .webLink
+        // Only web links open externally. A viewer sequence can contain
+        // thousands of URLs, so skip UTType resolution for this predicate.
+        if url.isFileURL { return !isWebLocationFile(url) }
+        return candidate(for: url) != .webLink
+    }
+
+    private static func isWebLocationFile(_ url: URL) -> Bool {
+        url.pathExtension.lowercased() == "webloc"
     }
 
     static func candidate(for url: URL) -> Self? {
         if url.isFileURL {
-            if url.pathExtension.lowercased() == "webloc" { return .webLink }
+            if isWebLocationFile(url) { return .webLink }
             if ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "md", "markdown"].contains(url.pathExtension.lowercased()) { return .document }
             guard !url.pathExtension.isEmpty,
                   let type = UTType(filenameExtension: url.pathExtension.lowercased()) else { return nil }

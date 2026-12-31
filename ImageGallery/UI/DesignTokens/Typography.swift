@@ -54,7 +54,10 @@ enum Typography {
 
     // MARK: - 装饰性图标（不响应 Dynamic Type）
 
-    static let audioWaveformIcon = Font.system(size: 42)
+    static let playbackSkipIcon = Font.system(size: 19, weight: .medium)
+    static let playbackVolumeIcon = Font.system(size: 16, weight: .medium)
+    static let playbackClock = Font.title3.weight(.medium).monospacedDigit()
+    static let playbackRate = Font.title3.weight(.semibold).monospacedDigit()
     static let playbackActionIcon = Font.system(size: 17, weight: .semibold)
 
     /// Section 顶部装饰 icon (MarqueeHintView / SmartFolderCreateSheet 等)
@@ -78,11 +81,12 @@ enum Typography {
     /// Document title inside the paper page (Markdown H1).
     static let documentTitle = Font.largeTitle.weight(.semibold)
     /// Document heading (Markdown H2).
-    static let documentHeading = Font.title2.weight(.semibold)
+    static let documentHeading = Font.title.weight(.semibold)
     /// Document subheading (Markdown H3).
-    static let documentSubheading = Font.title3.weight(.semibold)
+    static let documentSubheading = Font.title2.weight(.semibold)
     /// Document minor heading (Markdown H4-H6).
-    static let documentMinorHeading = Font.headline
+    static let documentMinorHeading = Font.title3.weight(.semibold)
+    static let documentTableHeader = Font.title3.weight(.medium)
     /// Document code block and inline code.
     static let documentCode = Font.system(.body, design: .monospaced)
     /// 段头折叠 chevron (12x12 折叠按钮)

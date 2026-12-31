@@ -71,6 +71,9 @@ struct ToastView: View {
     let undoAction: (() -> Void)?
     /// A non-destructive follow-up action for the completed operation.
     let action: ToastAction?
+    // Stack-backed actions dismiss on commit, so a failed undo remains retryable.
+    var tracksUndoTarget = false
+    var undoInProgress = false
 
     private var isDismissible: Bool {
         OperationFeedbackPolicy.isDismissible(
@@ -80,7 +83,34 @@ struct ToastView: View {
         )
     }
 
+    @Environment(\.inMessageCenter) private var inMessageCenter
+
     var body: some View {
+        Group {
+            if inMessageCenter {
+                MessageHeading(type: type) {
+                    Text(verbatim: message).textSelection(.enabled)
+                } controls: {
+                    actionControls
+                    dismissControl
+                }
+            } else {
+                standaloneBanner
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(message)
+        .accessibilityAddTraits((undoAction != nil || action != nil) ? .updatesFrequently : [])
+        .onAppear {
+            AccessibilityAnnouncement.post(
+                message,
+                priority: OperationFeedbackPolicy.announcementPriority(for: type)
+            )
+        }
+        // Dismiss scheduling is owned by ContentViewModel.scheduleDismiss.
+    }
+
+    private var standaloneBanner: some View {
         Group {
             if action != nil || undoAction != nil {
                 ViewThatFits(in: .horizontal) {
@@ -99,16 +129,6 @@ struct ToastView: View {
         .padding(.vertical, Spacing.md)
         .frame(maxWidth: FeedbackPresentationMetrics.maximumWidth, alignment: .leading)
         .feedbackSurface(tone: type.feedbackSurfaceTone)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(message)
-        .accessibilityAddTraits((undoAction != nil || action != nil) ? .updatesFrequently : [])
-        .onAppear {
-            AccessibilityAnnouncement.post(
-                message,
-                priority: OperationFeedbackPolicy.announcementPriority(for: type)
-            )
-        }
-        // Dismiss scheduling is owned by ContentViewModel.scheduleDismiss.
     }
 
     private var compactContent: some View {
@@ -164,7 +184,7 @@ struct ToastView: View {
                     onDismiss()
                 } label: {
                     Text(action.title)
-                        .font(Typography.callout.weight(.semibold))
+                        .font(inMessageCenter ? Typography.panelAction : Typography.callout.weight(.semibold))
                 }
                 // A result's safe next step is an action, not a text link.
                 // Use the same compact bordered treatment as the import and
@@ -176,12 +196,13 @@ struct ToastView: View {
             if let undoAction {
                 Button {
                     undoAction()
-                    onDismiss()
+                    if !tracksUndoTarget { onDismiss() }
                 } label: {
                     Text(Copy.undo)
-                        .font(Typography.callout.weight(.semibold))
+                        .font(inMessageCenter ? Typography.panelAction : Typography.callout.weight(.semibold))
                 }
                 .sheetSecondaryActionStyle()
+                .disabled(undoInProgress)
                 .help(Copy.toastUndoHelp)
                 // Undo button exposes a stable action label because toast messages come from many workflows.
                 .accessibilityIdentifier("toastUndoAction")

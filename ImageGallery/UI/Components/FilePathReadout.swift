@@ -6,42 +6,53 @@ struct FilePathReadout: View {
     let path: String
     let label: String
     let identifier: String
-    @State private var expanded = false
+    var startsCollapsed = false
+    @State private var expandedPath: String?
+    private var expanded: Bool { expandedPath == path }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.xs) {
-                pathText.fixedSize()
-                Spacer(minLength: 0)
-                copyButton
+            if !startsCollapsed {
+                HStack(spacing: Spacing.xs) {
+                    pathText.fixedSize()
+                    Spacer(minLength: 0)
+                    copyButton
+                }
             }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 // Keep both controls above the text so expanding cannot push them offscreen.
                 HStack(spacing: Spacing.xs) {
                     Button {
-                        expanded.toggle()
+                        expandedPath = expanded ? nil : path
                     } label: {
                         Text(expanded
                              ? String(localized: "filterShowLess", defaultValue: "收起")
-                             : String(localized: "filterShowAll", defaultValue: "显示全部"))
+                             : collapsedTitle)
                             .font(Typography.panelAction)
                             .foregroundStyle(InkPalette.link)
                             .frame(minHeight: PhotosChromeRhythm.panelActionHeight)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .help(path)
                     .accessibilityIdentifier(identifier + "Toggle")
                     Spacer(minLength: 0)
                     copyButton
                 }
-                pathText
-                    .lineLimit(expanded ? nil : 2)
-                    .truncationMode(.middle)
-                    .fixedSize(horizontal: false, vertical: true)
+                if expanded || !startsCollapsed {
+                    pathText
+                        .lineLimit(expanded ? nil : 2)
+                        .truncationMode(.middle)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: path) { expanded = false }
+        .onChange(of: path) { expandedPath = nil }
+    }
+
+    private var collapsedTitle: String {
+        startsCollapsed ? Copy.sidebarExpand : String(localized: "filterShowAll", defaultValue: "显示全部")
     }
 
     private var copyButton: some View {

@@ -31,7 +31,7 @@ extension Copy {
             total
         )
     }
-    static let importPanelTitle = String(localized: "importPanelTitle", defaultValue: "选择媒体文件或文件夹")
+    static let importPanelTitle = String(localized: "importPanelTitle", defaultValue: "选择文件或文件夹")
     // restore / moved toast
     static func toastRestored(_ count: Int) -> String { restoredShort(count) }
     static func toastMovedToRecycleBinCount(_ count: Int) -> String {

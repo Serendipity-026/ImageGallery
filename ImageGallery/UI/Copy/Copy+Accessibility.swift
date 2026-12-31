@@ -11,7 +11,7 @@ extension Copy {
     // MARK: - VoiceOver / a11y 标签
     static let accessibilitySelected = String(localized: "accessibilitySelected", defaultValue: "已选中")
     static let accessibilityUnselected = String(localized: "accessibilityUnselected", defaultValue: "未选中")
-    static let a11yPhotoUnavailable = String(localized: "a11yPhotoUnavailable", defaultValue: "原片不可用")
+    static let a11yPhotoUnavailable = String(localized: "a11yPhotoUnavailable", defaultValue: "原文件不可用")
     static let a11yPhotoKeyboardFocused = String(localized: "a11yPhotoKeyboardFocused", defaultValue: "键盘焦点")
     static let a11yFilterPanel = String(localized: "a11yFilterPanel", defaultValue: "筛选面板")
     static let a11yOpenPhotoHint = String(localized: "a11yOpenPhotoHint", defaultValue: "按 Return 或双击打开素材")
