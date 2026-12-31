@@ -4,7 +4,7 @@
 //
 //  Dynamic Type / font size user preference.
 //    macOS 14+ SwiftUI Dynamic Type — 用户可调 4 档 (紧凑/默认/舒适/超大)
-//    应用方式: ContentView body 顶层加 .environment(\.dynamicTypeSize, fontScale.toDynamicTypeSize())
+//    应用方式: ContentView body 顶层加 .environment(\.dynamicTypeSize, fontScale.dynamicTypeSize)
 //    只有用 semantic font (.body/.caption/.title 等) 的 Text 才会响应
 //    只有 semantic font (.body/.caption/.title 等) 的 Text 才会响应
 //
@@ -14,7 +14,7 @@
 //    配合 .dynamicTypeSize 环境值, 已有 semantic font 的 view 立即响应
 //
 
-import SwiftUI
+import Foundation
 
 /// 字体大小 4 档，对应 SwiftUI DynamicTypeSize。
 enum FontScale: String, CaseIterable, Identifiable, Hashable {
@@ -41,23 +41,6 @@ enum FontScale: String, CaseIterable, Identifiable, Hashable {
         case .large:   return Copy.fontScaleLarge
         // Unknown future values fall back to the middle size.
         @unknown default: return Copy.fontScaleDefault
-        }
-    }
-
-    /// SwiftUI DynamicTypeSize — 用于 .environment(\.dynamicTypeSize, ...)
-    ///   4 档映射到 DynamicTypeSize 5 档中的 4 个 (medium 是默认)
-    ///   compact → .small (小 1 档)
-    ///   default → .medium (系统默认)
-    ///   relaxed → .large (大 1 档)
-    ///   large → .xLarge (大 2 档)
-    var dynamicTypeSize: DynamicTypeSize {
-        switch self {
-        case .compact: return .small
-        case .default: return .medium
-        case .relaxed: return .large
-        case .large:   return .xLarge
-        // Unknown future values fall back to the system default size.
-        @unknown default: return .medium
         }
     }
 }

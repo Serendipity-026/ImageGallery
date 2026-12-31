@@ -53,7 +53,7 @@ ImageGallery/
 ├── ImageGallery.xcodeproj/        # Xcode project
 ├── ImageGallery/                  # Production source — DO NOT mix test code in here
 │   ├── App/                       # Entry point (@main), delegates, runtime environment
-│   ├── Domain/                    # @Model entities, stats, Copy/Language/IconNames vocabulary
+│   ├── Domain/                    # @Model entities, stats, preferences and shared vocabulary
 │   ├── Presentation/              # ViewModels and shared observable state
 │   ├── Services/                  # Photo storage, recycle bin, backup, recovery journals
 │   ├── Features/                  # Self-contained feature slices (Import, PhotoViewer, Sheet…)

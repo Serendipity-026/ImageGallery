@@ -4,11 +4,6 @@
     "reviewBy": "2027-06-30",
     "reason": "Markdown page thumbnail renderer needs the feature's document view stack; candidate to move into Features."
   },
-  "Core -> UI": {
-    "owner": "design-system",
-    "reviewBy": "2027-06-30",
-    "reason": "Core runtime reads the appearance preference enum; Language now lives in Domain. Candidate to move AppearanceMode beside it."
-  },
   "Domain -> Services": {
     "owner": "file-safety",
     "reviewBy": "2027-06-30",
@@ -22,7 +17,7 @@
   "Presentation -> UI": {
     "owner": "design-system",
     "reviewBy": "2027-06-30",
-    "reason": "View models expose UI-facing models (Copy, toast, errors, presentation enums); remaining enum vocabulary is planned to sink to Domain."
+    "reason": "View models expose UI-facing error, toast, export and colour-label presentation types; pure preference and view-mode enums now live in Domain."
   },
   "Services -> UI": {
     "owner": "design-system",

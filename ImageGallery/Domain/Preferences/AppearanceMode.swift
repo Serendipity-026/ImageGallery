@@ -7,12 +7,12 @@
 //  - .light:  强制浅色
 //  - .dark:   强制深色
 //
-//  跟 SwiftUI .preferredColorScheme() 集成：
-//  - .system → 传 nil（不覆盖系统）
-//  - .light / .dark → 传对应 ColorScheme
+//  SwiftUI ColorScheme 与 AppKit NSAppearance 的映射留在 UI/App 层
+//  （AppearanceMode+ColorScheme.swift、AppAppearanceBridge.swift），
+//  模型本身不 import SwiftUI。
 //
 
-import SwiftUI
+import Foundation
 
 enum AppearanceMode: Int, CaseIterable, Identifiable {
     case system = 0
@@ -38,17 +38,6 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
         case .dark: return "moon"
         // Unknown future values use the system icon.
         @unknown default: return "circle.lefthalf.filled"
-        }
-    }
-
-    /// 映射到 SwiftUI ColorScheme（.system → nil，让系统决定）
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        // Unknown future values follow the system appearance.
-        @unknown default: return nil
         }
     }
 

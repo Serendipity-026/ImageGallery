@@ -2,9 +2,6 @@
   "Core -> Features": [
     "MarkdownPageThumbnailRenderer"
   ],
-  "Core -> UI": [
-    "AppearanceMode"
-  ],
   "Domain -> Services": [
     "LibraryBackupActivity"
   ],
@@ -12,25 +9,19 @@
     "NativePhotoGridLayoutState"
   ],
   "Presentation -> UI": [
-    "AccentColor",
     "AppError",
-    "AppearanceMode",
     "ErrorRecovery",
     "ExportFormat",
     "ExportProgress",
-    "FontScale",
     "GalleryError",
     "GalleryErrorSink",
     "OperationFeedbackPolicy",
     "PhotoColorLabelPresentation",
-    "Term",
     "ToastAction",
     "ToastActionSink",
     "ToastInfo",
     "ToastSink",
-    "ToastView",
-    "TrashRetentionDays",
-    "ViewMode"
+    "ToastView"
   ],
   "Services -> UI": [
     "AppVersion",

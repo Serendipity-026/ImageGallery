@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import SwiftUI
 
 /// The sole persisted library content mode. This selects the renderer
 /// (Grid/List); thumbnail fitting/cropping is a cell-presentation
