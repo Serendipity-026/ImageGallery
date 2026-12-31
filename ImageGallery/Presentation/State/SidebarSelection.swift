@@ -11,6 +11,7 @@ import Foundation
 
 /// 侧边栏选中项类型
 enum SidebarSelection: Hashable {
+    case diskFolder(UUID, [String] = [])
     case all
     case unfiled
     case duplicates
@@ -35,8 +36,14 @@ extension SidebarSelection {
     /// A stable, window-local key for restoring a browsing position. This is
     /// deliberately separate from the sidebar's display title so renaming an
     /// album or tag never loses the user's place.
+    var isDiskFolder: Bool {
+        if case .diskFolder = self { return true }
+        return false
+    }
+
     var browsingRestorationKey: String {
         switch self {
+        case .diskFolder(let id, let path): "disk-\(id.uuidString)/" + path.joined(separator: "/")
         case .all: "all"
         case .unfiled: "unfiled"
         case .duplicates: "duplicates"

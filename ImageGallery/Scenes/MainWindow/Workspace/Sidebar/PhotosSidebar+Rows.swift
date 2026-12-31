@@ -10,6 +10,7 @@ extension PhotosSidebar {
         roleHint: String? = nil,
         help: String? = nil,
         createAccessibilityIdentifier: String? = nil,
+        alwaysShowCreate: Bool = false,
         onCreate: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
@@ -28,6 +29,7 @@ extension PhotosSidebar {
                 roleHint: roleHint,
                 help: help,
                 createAccessibilityIdentifier: createAccessibilityIdentifier,
+                alwaysShowCreate: alwaysShowCreate,
                 action: onCreate,
                 isExpanded: isExpanded?.wrappedValue,
                 onToggle: toggle

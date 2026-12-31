@@ -25,7 +25,8 @@ struct PhotosMainSplitView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
-                sidebar
+                LibrarySidebar(model: model, folders: folders, tags: tags, smartFolders: smartFolders)
+                    .equatable()
             }
                 .background(Surface.chrome)
                 .overlay(alignment: .top) {
@@ -60,25 +61,35 @@ struct PhotosMainSplitView: View {
                     model.sidebarColumnWidth = PhotosSidebarWidthPolicy.clamp(width)
                 }
         } detail: {
-            PhotosMainContentView(
-                model: model,
-                mode: mode,
-                gridLayoutState: gridLayoutState,
-                isDropTargeted: $isDropTargeted,
-                showingSearch: $showingSearch,
-                isSearchFocused: $isSearchFocused,
-                photoDetailCommands: $photoDetailCommands,
-                isViewerInspectorPresented: $isViewerInspectorPresented,
-                onDrop: onDrop,
-                onPhotoDoubleTap: onPhotoDoubleTap
-            )
-            .frame(
-                minWidth: mode.contentMode == .library
-                    ? LayoutMetrics.mainContentMinWidthWithInspector : LayoutMetrics.mainContentMinWidth,
-                maxWidth: .infinity,
-                minHeight: LayoutMetrics.mainContentMinHeight,
-                maxHeight: .infinity
-            )
+            if case .diskFolder(let id, let path) = model.sidebarSelection, mode.contentMode == .library {
+                if let root = DiskFolders.shared.root(id) {
+                    DiskBrowser(root: root, path: path, model: model, showingSearch: $showingSearch) { model.sidebarSelection = $0 }
+                        .id(model.sidebarSelection)
+                        .id(root)
+                } else {
+                    Color.clear.onAppear { model.sidebarSelection = .all }
+                }
+            } else {
+                PhotosMainContentView(
+                    model: model,
+                    mode: mode,
+                    gridLayoutState: gridLayoutState,
+                    isDropTargeted: $isDropTargeted,
+                    showingSearch: $showingSearch,
+                    isSearchFocused: $isSearchFocused,
+                    photoDetailCommands: $photoDetailCommands,
+                    isViewerInspectorPresented: $isViewerInspectorPresented,
+                    onDrop: onDrop,
+                    onPhotoDoubleTap: onPhotoDoubleTap
+                )
+                .frame(
+                    minWidth: mode.contentMode == .library
+                        ? LayoutMetrics.mainContentMinWidthWithInspector : LayoutMetrics.mainContentMinWidth,
+                    maxWidth: .infinity,
+                    minHeight: LayoutMetrics.mainContentMinHeight,
+                    maxHeight: .infinity
+                )
+            }
         }
         .onAppear {
             gridLayoutState.setViewerPresented(mode.contentMode == .viewer)
@@ -186,8 +197,26 @@ struct PhotosMainSplitView: View {
             columnVisibility = target
         }
     }
+}
 
-    private var sidebar: some View {
+// Viewer width, overlay and toolbar changes should not rebuild sidebar bindings
+// or menus. The body still observes the model, settings and live SwiftData
+// properties. Compare instance identity so replacement objects are never stale.
+private struct LibrarySidebar: View, @MainActor Equatable {
+    let model: ContentViewModel
+    let folders: [Folder]
+    let tags: [Tag]
+    let smartFolders: [SmartFolder]
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.model === rhs.model
+            && lhs.folders.elementsEqual(rhs.folders, by: { $0 === $1 })
+            && lhs.tags.elementsEqual(rhs.tags, by: { $0 === $1 })
+            && lhs.smartFolders.elementsEqual(rhs.smartFolders, by: { $0 === $1 })
+    }
+
+    var body: some View {
+        let _ = PerformanceMetricsRecorder.shared.recordEvent("LibrarySidebarBuild")
         PhotosSidebar(
             selection: Binding(get: { model.sidebarSelection }, set: { destination in
                 // A pending viewer return must not reclaim focus from sidebar navigation.
@@ -202,14 +231,10 @@ struct PhotosMainSplitView: View {
             smartFolders: smartFolders,
             albumCount: { model.grid.inLibraryCount(for: $0) },
             onCreateAlbum: {
-                model.grid.newFolderName = ""
-                model.grid.newFolderParentID = nil
-                model.grid.showingNewFolderAlert = true
+                model.grid.beginProjectCreation()
             },
             onCreateChildAlbum: { parent in
-                model.grid.newFolderName = ""
-                model.grid.newFolderParentID = parent.id
-                model.grid.showingNewFolderAlert = true
+                model.grid.beginProjectCreation(parentID: parent.id)
             },
             onMoveAlbum: { folder, parentID in model.moveFolder(folder, to: parentID) },
             onCreateTag: {

@@ -70,6 +70,7 @@ struct SidebarSelectionTests {
         case .media(let kind): return "media:\(kind.rawValue)"
         case .recent7Days: return "recent7Days"
         case .largeFiles: return "largeFiles"
+        case .diskFolder: return "disk:skip"
         case .folder: return "folder:skip"  // 简化
         case .tag: return "tag:skip"  // 简化
         case .albums: return "albums"

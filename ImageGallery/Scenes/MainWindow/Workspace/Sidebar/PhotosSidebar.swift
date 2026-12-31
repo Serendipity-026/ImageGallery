@@ -6,6 +6,9 @@ struct PhotosSidebar: View {
         case tag(UUID)
     }
 
+    @SceneStorage("sidebar.diskFoldersExpanded") var diskFoldersExpanded = true
+    @State var diskTree = DiskTree()
+    @Bindable var diskFolders = DiskFolders.shared
     @Binding var selection: SidebarSelection?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
@@ -57,6 +60,22 @@ struct PhotosSidebar: View {
                             .accessibilityIdentifier("sidebar-allPhotos")
                         row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
                         row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
+                    }
+
+                    sidebarSection(
+                        title: Copy.diskSidebarSectionTitle, isExpanded: $diskFoldersExpanded,
+                        help: Copy.diskSidebarAddFolderHelp, createAccessibilityIdentifier: "addDiskFolder",
+                        alwaysShowCreate: true,
+                        onCreate: {
+                            diskFolders.choose { id in
+                                diskFoldersExpanded = true
+                                selectSidebar(.diskFolder(id))
+                            }
+                        }
+                    ) {
+                        ForEach(diskTree.rows(diskFolders.sources)) { node in
+                            diskNodeRow(node)
+                        }
                     }
 
                     sidebarSection(title: String(localized: "sidebarMediaTypes", defaultValue: "文件类型")) {
@@ -176,6 +195,17 @@ struct PhotosSidebar: View {
                 .padding(.top, Spacing.md)
                 .padding(.bottom, Spacing.lg)
             }
+            .alert(Copy.diskSidebarAddFolderFailedTitle, isPresented: Binding(
+                get: { diskFolders.error != nil }, set: { if !$0 { diskFolders.error = nil } }
+            )) { Button(Copy.ok) { diskFolders.error = nil } } message: { Text(diskFolders.error ?? "") }
+            .task { await diskFolders.refreshVolumes() }
+            .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
+                Task { await diskFolders.refreshVolumes() }
+            }
+            .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in
+                Task { await diskFolders.refreshVolumes() }
+            }
+            .onChange(of: selection, initial: true) { _, value in diskTree.reveal(value) }
             .onAppear { scrollToCurrentSelection(using: proxy) }
             .onChange(of: selection) { _, _ in scrollToCurrentSelection(using: proxy) }
             .modifier(SidebarKeyboardNavigation(

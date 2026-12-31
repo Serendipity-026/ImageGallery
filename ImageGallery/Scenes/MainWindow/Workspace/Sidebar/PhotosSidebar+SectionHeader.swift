@@ -10,6 +10,7 @@ struct PhotosSidebarSectionHeader: View {
     private let roleHint: String?
     private let help: String?
     private let createAccessibilityIdentifier: String?
+    private let alwaysShowCreate: Bool
     private let action: (() -> Void)?
     private let isExpanded: Bool?
     private let onToggle: (() -> Void)?
@@ -19,6 +20,7 @@ struct PhotosSidebarSectionHeader: View {
         roleHint: String? = nil,
         help: String? = nil,
         createAccessibilityIdentifier: String? = nil,
+        alwaysShowCreate: Bool = false,
         action: (() -> Void)? = nil,
         isExpanded: Bool? = nil,
         onToggle: (() -> Void)? = nil
@@ -27,6 +29,7 @@ struct PhotosSidebarSectionHeader: View {
         self.roleHint = roleHint
         self.help = help
         self.createAccessibilityIdentifier = createAccessibilityIdentifier
+        self.alwaysShowCreate = alwaysShowCreate
         self.action = action
         self.isExpanded = isExpanded
         self.onToggle = onToggle
@@ -117,6 +120,6 @@ struct PhotosSidebarSectionHeader: View {
     }
 
     private var isCreateControlVisible: Bool {
-        isHovered || isCreateFocused || isVoiceOverEnabled
+        alwaysShowCreate || isHovered || isCreateFocused || isVoiceOverEnabled
     }
 }

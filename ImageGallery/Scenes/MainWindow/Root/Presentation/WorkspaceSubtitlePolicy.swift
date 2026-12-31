@@ -40,7 +40,7 @@ enum WorkspaceSubtitlePolicy {
     /// photo browser's default scope and keeps its count.
     static func isCollectionOverview(_ selection: SidebarSelection?) -> Bool {
         switch selection {
-        case .albums?, .tags?:
+        case .diskFolder?, .albums?, .tags?:
             true
         default:
             false

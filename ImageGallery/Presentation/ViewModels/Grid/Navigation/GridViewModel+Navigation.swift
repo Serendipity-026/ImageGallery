@@ -14,6 +14,7 @@ extension GridViewModel {
     /// Navigation title used by the window, accessibility, and current view chrome.
     var currentViewTitle: String {
         switch dependencies.state.browsing.sidebarSelection() {
+        case .diskFolder(let id, let path): return path.last ?? DiskFolders.shared.root(id)?.name ?? Copy.diskFolderFallback
         case .all, .none:           return Copy.gridViewTitleAll
         case .unfiled:              return Copy.sidebarUnfiled
         case .duplicates:           return Copy.sidebarDuplicates

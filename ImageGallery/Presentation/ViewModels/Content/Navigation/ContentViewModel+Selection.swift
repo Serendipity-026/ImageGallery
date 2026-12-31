@@ -20,6 +20,7 @@ extension ContentViewModel {
     func serializeSelection(_ selection: SidebarSelection?) -> String {
         guard let selection = selection else { return "all" }
         switch selection {
+        case .diskFolder(let id, _): return "disk:\(id.uuidString)"
         case .all: return "all"
         case .unfiled: return "unfiled"
         case .duplicates: return "duplicates"
@@ -51,6 +52,8 @@ extension ContentViewModel {
         case "tags": return .tags
         case "recentlyDeleted": return .recentlyDeleted
         default:
+            if key.hasPrefix("disk:"), let id = UUID(uuidString: String(key.dropFirst(5))),
+               DiskFolders.shared.root(id) != nil { return .diskFolder(id) }
             if key.hasPrefix("media:"), let kind = LibraryMediaKind(rawValue: String(key.dropFirst(6))) {
                 return .media(kind)
             }

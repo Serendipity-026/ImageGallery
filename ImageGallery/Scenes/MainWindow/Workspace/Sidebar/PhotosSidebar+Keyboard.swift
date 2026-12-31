@@ -9,6 +9,8 @@ extension PhotosSidebar {
             order += [.all, .recent7Days, .largeFiles]
         }
 
+        if diskFoldersExpanded { order += diskTree.rows(diskFolders.sources).map(\.id) }
+
         // File types have no disclosure state; they are always visible.
         order += [
             .media(.image),

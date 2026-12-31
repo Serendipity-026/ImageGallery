@@ -725,7 +725,9 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         policy = (self.production_root / "Scenes" / "MainWindow" / "Root" /
                   "Presentation" / "WorkspaceSubtitlePolicy.swift").read_text(encoding="utf-8")
         self.assertIn("static func isCollectionOverview(", policy)
-        self.assertIn("case .albums?, .tags?:", policy)
+        # Disk folders, Albums and Tags all list containers the library does not
+        # tally as photos, so none of them contributes a subtitle.
+        self.assertIn("case .diskFolder?, .albums?, .tags?:", policy)
         # An overview page returns an empty subtitle instead of a count.
         self.assertIn("guard !isCollectionOverview(selection) else { return \"\" }", policy)
 
