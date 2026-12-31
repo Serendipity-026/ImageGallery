@@ -68,182 +68,278 @@ enum SettingsLoader {
     static func load(from defaults: UserDefaults) -> SettingsSnapshot {
         var settings = SettingsSnapshot()
 
-        if let stored = defaults.string(forKey: UserDefaultsKeys.viewModeRaw) {
-            let normalized = ViewMode(rawValue: stored)?.rawValue ?? ViewMode.grid.rawValue
-            settings.viewModeRaw = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.viewModeRaw)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showSidebar) != nil {
-            settings.showSidebar = defaults.bool(forKey: UserDefaultsKeys.showSidebar)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showDetail) != nil {
-            settings.showDetail = defaults.bool(forKey: UserDefaultsKeys.showDetail)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.accentColorID) {
-            settings.accentColorID = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.trashRetentionDays) != nil {
-            settings.trashRetentionDays = defaults.integer(forKey: UserDefaultsKeys.trashRetentionDays)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.appearanceMode) != nil {
-            settings.appearanceMode = defaults.integer(forKey: UserDefaultsKeys.appearanceMode)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailSize) != nil {
-            let stored = defaults.double(forKey: UserDefaultsKeys.thumbnailSize)
-            let normalized = SettingsMigrationPolicy.normalizedThumbnailSize(stored)
-            settings.thumbnailSize = normalized
-            if !stored.isFinite || normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.thumbnailSize)
-            }
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.sidebarSelection) {
-            settings.sidebarSelection = stored
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.sortOption) {
-            let normalized = SortOption(rawValue: stored)?.rawValue ?? SortOption.defaultValue.rawValue
-            settings.sortOption = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.sortOption)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.sidebarColumnWidth) != nil {
-            settings.sidebarColumnWidth = defaults.double(forKey: UserDefaultsKeys.sidebarColumnWidth)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.filterInspectorWidth) != nil {
-            settings.filterInspectorWidth = defaults.double(forKey: UserDefaultsKeys.filterInspectorWidth)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.detailColumnWidth) != nil {
-            settings.detailColumnWidth = defaults.double(forKey: UserDefaultsKeys.detailColumnWidth)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.autoDeduplicate) != nil {
-            settings.autoDeduplicate = defaults.bool(forKey: UserDefaultsKeys.autoDeduplicate)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.autoGenerateThumbnails) != nil {
-            settings.autoGenerateThumbnails = defaults.bool(forKey: UserDefaultsKeys.autoGenerateThumbnails)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultExportFormat) {
-            settings.defaultExportFormat = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.defaultExportQuality) != nil {
-            settings.defaultExportQuality = defaults.double(forKey: UserDefaultsKeys.defaultExportQuality)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.scrollAnchorPhotoID), !stored.isEmpty {
-            settings.scrollAnchorPhotoID = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.legacyMigrationFailed) != nil {
-            settings.legacyMigrationFailed = defaults.bool(forKey: UserDefaultsKeys.legacyMigrationFailed)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.language) {
-            settings.language = stored
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.fontScale) {
-            settings.fontScale = stored
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.lastSettingsCategory) {
-            let normalized = SettingsCategory.normalized(rawValue: stored).rawValue
-            settings.lastSettingsCategory = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.lastSettingsCategory)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showsAdvancedSettings) != nil {
-            settings.showsAdvancedSettings = defaults.bool(forKey: UserDefaultsKeys.showsAdvancedSettings)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.importLocationResolvedPath), !stored.isEmpty {
-            settings.importLocationResolvedPath = stored
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultImportLocation), !stored.isEmpty {
-            settings.defaultImportLocation = stored
-        }
-        if let stored = defaults.data(forKey: UserDefaultsKeys.importLocationBookmark) {
-            settings.importLocationBookmark = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailSpacing) != nil {
-            settings.thumbnailSpacing = defaults.double(forKey: UserDefaultsKeys.thumbnailSpacing)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailCornerRadius) != nil {
-            settings.thumbnailCornerRadius = defaults.double(forKey: UserDefaultsKeys.thumbnailCornerRadius)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showFilename) != nil {
-            settings.showFilename = defaults.bool(forKey: UserDefaultsKeys.showFilename)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showKindBadges) != nil {
-            settings.showKindBadges = defaults.bool(forKey: UserDefaultsKeys.showKindBadges)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showImageKindBadges) != nil {
-            settings.showImageKindBadges = defaults.bool(forKey: UserDefaultsKeys.showImageKindBadges)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.asyncThumbnailCache) != nil {
-            settings.asyncThumbnailCache = defaults.bool(forKey: UserDefaultsKeys.asyncThumbnailCache)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailCacheQuality) != nil {
-            let stored = defaults.integer(forKey: UserDefaultsKeys.thumbnailCacheQuality)
-            let normalized = ThumbnailCacheQuality(rawValue: stored)?.rawValue ?? ThumbnailCacheQuality.defaultValue.rawValue
-            settings.thumbnailCacheQuality = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.thumbnailCacheQuality)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.readEXIF) != nil {
-            settings.readEXIF = defaults.bool(forKey: UserDefaultsKeys.readEXIF)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultTimeSource) {
-            let normalized = DefaultTimeSource(rawValue: stored)?.rawValue ?? DefaultTimeSource.defaultValue.rawValue
-            settings.defaultTimeSource = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.defaultTimeSource)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.copyOnImport) != nil {
-            settings.copyOnImport = defaults.bool(forKey: UserDefaultsKeys.copyOnImport)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.keepOriginalPath) != nil {
-            settings.keepOriginalPath = defaults.bool(forKey: UserDefaultsKeys.keepOriginalPath)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.detectMissingFiles) != nil {
-            settings.detectMissingFiles = defaults.bool(forKey: UserDefaultsKeys.detectMissingFiles)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.albumSortMode) {
-            let normalized = AlbumSortMode(rawValue: stored)?.rawValue ?? AlbumSortMode.manual.rawValue
-            settings.albumSortMode = normalized
-            if normalized != stored { defaults.set(normalized, forKey: UserDefaultsKeys.albumSortMode) }
-        }
-        if let stored = defaults.stringArray(forKey: UserDefaultsKeys.albumPinnedIDs) {
-            settings.albumPinnedIDs = stored
-        }
-        if let stored = defaults.dictionary(forKey: UserDefaultsKeys.albumCoverPhotoIDs) as? [String: String] {
-            settings.albumCoverPhotoIDs = stored
-        }
-        settings.albumFolderStateData = defaults.data(forKey: UserDefaultsKeys.albumFolderStateData)
-
-        if defaults.object(forKey: UserDefaultsKeys.viewerFilmstripVisible) != nil {
-            settings.viewerFilmstripVisible = defaults.bool(forKey: UserDefaultsKeys.viewerFilmstripVisible)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.viewerFilmstripDensity) {
-            let normalized = FilmstripDensity(rawValue: stored)?.rawValue ?? FilmstripDensity.defaultValue.rawValue
-            settings.viewerFilmstripDensityRaw = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.viewerFilmstripDensity)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.viewerStartsFocused) != nil {
-            settings.viewerStartsFocused = defaults.bool(forKey: UserDefaultsKeys.viewerStartsFocused)
-        }
-        if let stored = defaults.object(forKey: UserDefaultsKeys.slideshowInterval) as? Int {
-            let normalized = SlideshowInterval(rawValue: stored)?.rawValue ?? SlideshowInterval.defaultValue.rawValue
-            settings.slideshowIntervalRaw = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.slideshowInterval)
-            }
-        }
-
+        loadWindowAndAppearance(&settings, from: defaults)
+        loadBehaviorAndExport(&settings, from: defaults)
+        loadFilesAndThumbnails(&settings, from: defaults)
+        loadLibraryAndAlbums(&settings, from: defaults)
+        loadViewer(&settings, from: defaults)
         SettingsMigrationPolicy.removeDeprecatedPreferences(from: defaults)
         migrateLegacyImportLocationIfNeeded(into: &settings, defaults: defaults)
 
         return settings
     }
+
+    // MARK: - Sections
+
+    /// Window layout, appearance, sidebar selection and sort order.
+    private static func loadWindowAndAppearance(
+        _ settings: inout SettingsSnapshot,
+        from defaults: UserDefaults
+    ) {
+        readNormalizedString(defaults, UserDefaultsKeys.viewModeRaw, into: &settings.viewModeRaw) {
+            ViewMode(rawValue: $0)?.rawValue ?? ViewMode.grid.rawValue
+        }
+        readBool(defaults, UserDefaultsKeys.showSidebar, into: &settings.showSidebar)
+        readBool(defaults, UserDefaultsKeys.showDetail, into: &settings.showDetail)
+        readString(defaults, UserDefaultsKeys.accentColorID, into: &settings.accentColorID)
+        readInt(defaults, UserDefaultsKeys.trashRetentionDays, into: &settings.trashRetentionDays)
+        readInt(defaults, UserDefaultsKeys.appearanceMode, into: &settings.appearanceMode)
+        readNormalizedDouble(
+            defaults,
+            UserDefaultsKeys.thumbnailSize,
+            into: &settings.thumbnailSize,
+            normalize: SettingsMigrationPolicy.normalizedThumbnailSize
+        )
+        readString(defaults, UserDefaultsKeys.sidebarSelection, into: &settings.sidebarSelection)
+        readNormalizedString(defaults, UserDefaultsKeys.sortOption, into: &settings.sortOption) {
+            SortOption(rawValue: $0)?.rawValue ?? SortOption.defaultValue.rawValue
+        }
+        readDouble(defaults, UserDefaultsKeys.sidebarColumnWidth, into: &settings.sidebarColumnWidth)
+        readDouble(defaults, UserDefaultsKeys.filterInspectorWidth, into: &settings.filterInspectorWidth)
+        readDouble(defaults, UserDefaultsKeys.detailColumnWidth, into: &settings.detailColumnWidth)
+    }
+
+    /// Behaviour toggles, export defaults, scroll anchor and settings navigation.
+    private static func loadBehaviorAndExport(
+        _ settings: inout SettingsSnapshot,
+        from defaults: UserDefaults
+    ) {
+        readBool(defaults, UserDefaultsKeys.autoDeduplicate, into: &settings.autoDeduplicate)
+        readBool(defaults, UserDefaultsKeys.autoGenerateThumbnails, into: &settings.autoGenerateThumbnails)
+        readString(defaults, UserDefaultsKeys.defaultExportFormat, into: &settings.defaultExportFormat)
+        readDouble(defaults, UserDefaultsKeys.defaultExportQuality, into: &settings.defaultExportQuality)
+        readNonEmptyString(defaults, UserDefaultsKeys.scrollAnchorPhotoID, into: &settings.scrollAnchorPhotoID)
+        readBool(defaults, UserDefaultsKeys.legacyMigrationFailed, into: &settings.legacyMigrationFailed)
+        readString(defaults, UserDefaultsKeys.language, into: &settings.language)
+        readString(defaults, UserDefaultsKeys.fontScale, into: &settings.fontScale)
+        readNormalizedString(
+            defaults,
+            UserDefaultsKeys.lastSettingsCategory,
+            into: &settings.lastSettingsCategory
+        ) {
+            SettingsCategory.normalized(rawValue: $0).rawValue
+        }
+        readBool(defaults, UserDefaultsKeys.showsAdvancedSettings, into: &settings.showsAdvancedSettings)
+    }
+
+    /// Import location, thumbnail presentation and thumbnail cache preferences.
+    private static func loadFilesAndThumbnails(
+        _ settings: inout SettingsSnapshot,
+        from defaults: UserDefaults
+    ) {
+        readNonEmptyString(
+            defaults,
+            UserDefaultsKeys.importLocationResolvedPath,
+            into: &settings.importLocationResolvedPath
+        )
+        readNonEmptyString(
+            defaults,
+            UserDefaultsKeys.defaultImportLocation,
+            into: &settings.defaultImportLocation
+        )
+        readData(defaults, UserDefaultsKeys.importLocationBookmark, into: &settings.importLocationBookmark)
+        readDouble(defaults, UserDefaultsKeys.thumbnailSpacing, into: &settings.thumbnailSpacing)
+        readDouble(defaults, UserDefaultsKeys.thumbnailCornerRadius, into: &settings.thumbnailCornerRadius)
+        readBool(defaults, UserDefaultsKeys.showFilename, into: &settings.showFilename)
+        readBool(defaults, UserDefaultsKeys.showKindBadges, into: &settings.showKindBadges)
+        readBool(defaults, UserDefaultsKeys.showImageKindBadges, into: &settings.showImageKindBadges)
+        readBool(defaults, UserDefaultsKeys.asyncThumbnailCache, into: &settings.asyncThumbnailCache)
+        readNormalizedInt(
+            defaults,
+            UserDefaultsKeys.thumbnailCacheQuality,
+            into: &settings.thumbnailCacheQuality
+        ) {
+            ThumbnailCacheQuality(rawValue: $0)?.rawValue ?? ThumbnailCacheQuality.defaultValue.rawValue
+        }
+    }
+
+    /// File-handling switches and album metadata.
+    private static func loadLibraryAndAlbums(
+        _ settings: inout SettingsSnapshot,
+        from defaults: UserDefaults
+    ) {
+        readBool(defaults, UserDefaultsKeys.readEXIF, into: &settings.readEXIF)
+        readNormalizedString(
+            defaults,
+            UserDefaultsKeys.defaultTimeSource,
+            into: &settings.defaultTimeSource
+        ) {
+            DefaultTimeSource(rawValue: $0)?.rawValue ?? DefaultTimeSource.defaultValue.rawValue
+        }
+        readBool(defaults, UserDefaultsKeys.copyOnImport, into: &settings.copyOnImport)
+        readBool(defaults, UserDefaultsKeys.keepOriginalPath, into: &settings.keepOriginalPath)
+        readBool(defaults, UserDefaultsKeys.detectMissingFiles, into: &settings.detectMissingFiles)
+        readNormalizedString(defaults, UserDefaultsKeys.albumSortMode, into: &settings.albumSortMode) {
+            AlbumSortMode(rawValue: $0)?.rawValue ?? AlbumSortMode.manual.rawValue
+        }
+        readStringArray(defaults, UserDefaultsKeys.albumPinnedIDs, into: &settings.albumPinnedIDs)
+        readStringDictionary(
+            defaults,
+            UserDefaultsKeys.albumCoverPhotoIDs,
+            into: &settings.albumCoverPhotoIDs
+        )
+        settings.albumFolderStateData = defaults.data(forKey: UserDefaultsKeys.albumFolderStateData)
+    }
+
+    /// Viewer filmstrip and slideshow preferences.
+    private static func loadViewer(
+        _ settings: inout SettingsSnapshot,
+        from defaults: UserDefaults
+    ) {
+        readBool(
+            defaults,
+            UserDefaultsKeys.viewerFilmstripVisible,
+            into: &settings.viewerFilmstripVisible
+        )
+        readNormalizedString(
+            defaults,
+            UserDefaultsKeys.viewerFilmstripDensity,
+            into: &settings.viewerFilmstripDensityRaw
+        ) {
+            FilmstripDensity(rawValue: $0)?.rawValue ?? FilmstripDensity.defaultValue.rawValue
+        }
+        readBool(defaults, UserDefaultsKeys.viewerStartsFocused, into: &settings.viewerStartsFocused)
+        readNormalizedStoredInt(
+            defaults,
+            UserDefaultsKeys.slideshowInterval,
+            into: &settings.slideshowIntervalRaw
+        ) {
+            SlideshowInterval(rawValue: $0)?.rawValue ?? SlideshowInterval.defaultValue.rawValue
+        }
+    }
+
+    // MARK: - Typed readers
+
+    /// Reads a Bool only when the key exists, so an absent key keeps the
+    /// snapshot default instead of `UserDefaults.bool(forKey:)`'s `false`.
+    private static func readBool(_ defaults: UserDefaults, _ key: String, into value: inout Bool) {
+        guard defaults.object(forKey: key) != nil else { return }
+        value = defaults.bool(forKey: key)
+    }
+
+    private static func readInt(_ defaults: UserDefaults, _ key: String, into value: inout Int) {
+        guard defaults.object(forKey: key) != nil else { return }
+        value = defaults.integer(forKey: key)
+    }
+
+    private static func readDouble(_ defaults: UserDefaults, _ key: String, into value: inout Double) {
+        guard defaults.object(forKey: key) != nil else { return }
+        value = defaults.double(forKey: key)
+    }
+
+    private static func readString(_ defaults: UserDefaults, _ key: String, into value: inout String) {
+        guard let stored = defaults.string(forKey: key) else { return }
+        value = stored
+    }
+
+    /// Empty strings count as absent for path and scroll-anchor preferences.
+    private static func readNonEmptyString(
+        _ defaults: UserDefaults,
+        _ key: String,
+        into value: inout String?
+    ) {
+        guard let stored = defaults.string(forKey: key), !stored.isEmpty else { return }
+        value = stored
+    }
+
+    private static func readData(_ defaults: UserDefaults, _ key: String, into value: inout Data?) {
+        guard let stored = defaults.data(forKey: key) else { return }
+        value = stored
+    }
+
+    private static func readStringArray(
+        _ defaults: UserDefaults,
+        _ key: String,
+        into value: inout [String]
+    ) {
+        guard let stored = defaults.stringArray(forKey: key) else { return }
+        value = stored
+    }
+
+    private static func readStringDictionary(
+        _ defaults: UserDefaults,
+        _ key: String,
+        into value: inout [String: String]
+    ) {
+        guard let stored = defaults.dictionary(forKey: key) as? [String: String] else { return }
+        value = stored
+    }
+
+    /// Normalizes a stored enum raw value and writes the canonical form back
+    /// when it differs from what was stored.
+    private static func readNormalizedString(
+        _ defaults: UserDefaults,
+        _ key: String,
+        into value: inout String,
+        normalize: (String) -> String
+    ) {
+        guard let stored = defaults.string(forKey: key) else { return }
+        let normalized = normalize(stored)
+        value = normalized
+        if normalized != stored {
+            defaults.set(normalized, forKey: key)
+        }
+    }
+
+    /// Integer preference normalized from `integer(forKey:)`; a present key of
+    /// another type still yields `integer(forKey:)`'s result, as before.
+    private static func readNormalizedInt(
+        _ defaults: UserDefaults,
+        _ key: String,
+        into value: inout Int,
+        normalize: (Int) -> Int
+    ) {
+        guard defaults.object(forKey: key) != nil else { return }
+        let stored = defaults.integer(forKey: key)
+        let normalized = normalize(stored)
+        value = normalized
+        if normalized != stored {
+            defaults.set(normalized, forKey: key)
+        }
+    }
+
+    /// Integer preference read strictly as `Int`; wrong-typed values are ignored.
+    private static func readNormalizedStoredInt(
+        _ defaults: UserDefaults,
+        _ key: String,
+        into value: inout Int,
+        normalize: (Int) -> Int
+    ) {
+        guard let stored = defaults.object(forKey: key) as? Int else { return }
+        let normalized = normalize(stored)
+        value = normalized
+        if normalized != stored {
+            defaults.set(normalized, forKey: key)
+        }
+    }
+
+    /// Thumbnail size is clamped, and non-finite stored values are rewritten.
+    private static func readNormalizedDouble(
+        _ defaults: UserDefaults,
+        _ key: String,
+        into value: inout Double,
+        normalize: (Double) -> Double
+    ) {
+        guard defaults.object(forKey: key) != nil else { return }
+        let stored = defaults.double(forKey: key)
+        let normalized = normalize(stored)
+        value = normalized
+        if !stored.isFinite || normalized != stored {
+            defaults.set(normalized, forKey: key)
+        }
+    }
+
+    // MARK: - Legacy migration
 
     /// Legacy import-location migration: old string URL -> bookmark data.
     private static func migrateLegacyImportLocationIfNeeded(
