@@ -1,9 +1,12 @@
 import XCTest
 
-final class DuplicateReviewUITest: BaseUITestCase {
+final class DuplicateReviewUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func test_triageAndDuplicateToolbarActionsAreAvailable() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
 
@@ -25,6 +28,7 @@ final class DuplicateReviewUITest: BaseUITestCase {
         add(attachment)
     }
 
+    @MainActor
     func test_reviewChooseKeeperAndMoveOtherCopiesToRecentlyDeleted() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let duplicates = app.descendants(matching: .any)["sidebar-duplicates"]

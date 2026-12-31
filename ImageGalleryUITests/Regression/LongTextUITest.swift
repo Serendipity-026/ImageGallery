@@ -1,12 +1,16 @@
 import XCTest
 
-final class LongTextUITest: BaseUITestCase {
+final class LongTextUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestAutoOpensFixtureViewer: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         ["-uitest-long-filename", "1", "-uitest-narrow-viewer", "1", "-uitest-appearance", "light"]
     }
 
+    @MainActor
     func test_narrowInspectorExpandsAndCollapsesTheOriginalPath() {
         let info = app.buttons["viewerToolbarInspector"]
         XCTAssertTrue(info.waitForExistence(timeout: 8))
@@ -40,6 +44,7 @@ final class LongTextUITest: BaseUITestCase {
         XCTAssertEqual(toggle.frame.midY, controlY, accuracy: 1)
     }
 
+    @MainActor
     func test_libraryLocationsExposeOnlyRealPaths() {
         XCTAssertTrue(app.buttons["viewerToolbarInspector"].waitForExistence(timeout: 8))
         app.typeKey(",", modifierFlags: .command)

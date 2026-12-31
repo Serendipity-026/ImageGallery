@@ -10,7 +10,8 @@
 
 import XCTest
 
-final class SmartFolderTest: BaseUITestCase {
+final class SmartFolderTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_smartFoldersSection_isHiddenWhenEmpty() throws {
         let smartFoldersSection = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "智能项目"))

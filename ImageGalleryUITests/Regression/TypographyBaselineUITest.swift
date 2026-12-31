@@ -1,9 +1,12 @@
 import XCTest
 
-final class TypographyBaselineUITest: BaseUITestCase {
+final class TypographyBaselineUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "light"] }
 
+    @MainActor
     func test_simplifiedChineseRowsAndWrapping() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -57,6 +60,7 @@ final class TypographyBaselineUITest: BaseUITestCase {
         assertRow(settings.staticTexts["所有偏好设置"], settings.buttons["settingsResetAllButton"])
     }
 
+    @MainActor
     private func assertRow(_ label: XCUIElement, _ value: XCUIElement, line: UInt = #line) {
         XCTAssertTrue(label.exists, line: line)
         XCTAssertTrue(value.exists, line: line)

@@ -1,9 +1,12 @@
 import XCTest
 
-final class AudioPresentationUITest: MediaPlaybackUITestBase {
+final class AudioPresentationUITest: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { AudioPlaybackUITest.uiTestImportPayload }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
 
+    @MainActor
     func test_audioPreviewTransitionAndControls() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -57,12 +60,14 @@ final class AudioPresentationUITest: MediaPlaybackUITestBase {
     }
 }
 
-final class AudioArtworkUITest: MediaPlaybackUITestBase {
+final class AudioArtworkUITest: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "artwork-tone.mp3"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp3")
     }
 
+    @MainActor
     func test_embeddedArtworkAndArtist() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))

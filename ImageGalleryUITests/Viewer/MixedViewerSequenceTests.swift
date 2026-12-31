@@ -2,14 +2,17 @@ import AppKit
 import ImageIO
 import XCTest
 
-class MixedLibraryUITestBase: MixedVideoNavigationUITestBase {
+class MixedLibraryUITestBase: MixedVideoNavigationUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestIncludesMixedImage: Bool { true }
+    @MainActor
     override class var uiTestExtraImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
 
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         let data = NSMutableData()
         var bounds = CGRect(x: 0, y: 0, width: 200, height: 300)
@@ -23,7 +26,8 @@ class MixedLibraryUITestBase: MixedVideoNavigationUITestBase {
     }
 }
 
-final class MixedViewerSequenceTests: MixedLibraryUITestBase {
+final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendable {
+    @MainActor
     func test_batchFeedbackShowsOnlyChangedFiles() {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let image = cells.matching(NSPredicate(format: "label == 'first.png'")).firstMatch
@@ -65,6 +69,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         add(expanded)
     }
 
+    @MainActor
     func test_libraryMenuTracksDocumentAndMixedSelection() {
         let cell = app.groups.matching(NSPredicate(format: "label == %@", "story.md")).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 12))
@@ -95,6 +100,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         }
     }
 
+    @MainActor
     func test_createProjectFromSelectionAndReturnFromViewer() {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let image = cells.matching(NSPredicate(format: "label == 'first.png'")).firstMatch
@@ -139,6 +145,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         XCTAssertTrue(image.exists && document.exists)
     }
 
+    @MainActor
     func test_listSelectionSurvivesViewerReturn() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
@@ -161,6 +168,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         captureDesignWindow("flow-list-return")
     }
 
+    @MainActor
     func testMixedActions() {
         let cell = app.groups.matching(NSPredicate(format: "label == %@", "story.md")).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 12))
@@ -183,6 +191,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         captureDesignWindow("formats-batch")
     }
 
+    @MainActor
     func test_listMetadataColumnsStayAlignedAcrossMedia() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
@@ -205,6 +214,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         }
     }
 
+    @MainActor
     func test_listShowInfoOpensPDFAndReturnsToTheSameRow() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
@@ -223,6 +233,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         XCTAssertTrue(table.descendants(matching: .outlineRow).element(boundBy: 3).isSelected)
     }
 
+    @MainActor
     func test_showInfoOpensCurrentFileAndEscapeReturnsInTwoSteps() {
         let inspector = app.buttons["viewerToolbarInspector"]
         let filename = app.buttons["photoInfoRename"]
@@ -246,6 +257,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         }
     }
 
+    @MainActor
     func test_moreMenuKeepsFileActionsAndLimitsImageCommands() {
         let image = app.groups.matching(NSPredicate(format: "label == %@", "first.png")).firstMatch
         XCTAssertTrue(image.waitForExistence(timeout: 12))
@@ -271,6 +283,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         XCTAssertTrue(current.isSelected)
     }
 
+    @MainActor
     func test_failedVideoDoesNotDisableNextAudioOrReopenedVideo() {
         let video = app.groups.matching(NSPredicate(format: "label == %@", "import-fixture.mp4")).firstMatch
         XCTAssertTrue(video.waitForExistence(timeout: 15))
@@ -298,6 +311,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
         XCTAssertFalse(failure.exists)
     }
 
+    @MainActor
     func test_forwardPlayingAndBackwardPausedKeepInspectorInSync() {
         let names = ["first.png", "import-fixture.mp4", "mixed-media.m4a", "reading.pdf", "story.md"]
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
@@ -384,11 +398,13 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase {
     }
 }
 
-final class MixedLibraryNavigationUITest: MixedLibraryUITestBase {
+final class MixedLibraryNavigationUITest: MixedLibraryUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         super.additionalLaunchArguments + ["-uitest-delay-media-load", "1"]
     }
 
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "motion-4k-hevc.mp4"),
               let data = try? Data(contentsOf: url) else {
@@ -398,6 +414,7 @@ final class MixedLibraryNavigationUITest: MixedLibraryUITestBase {
         return (data, "mp4")
     }
 
+    @MainActor
     override class func makeFallbackFixturePNG(scale: CGFloat) -> Data {
         // Keep the photographic sample within the launch argument budget.
         guard let url = findTestImageURL(named: "apollo.jpg"),
@@ -414,6 +431,7 @@ final class MixedLibraryNavigationUITest: MixedLibraryUITestBase {
         return data
     }
 
+    @MainActor
     func test_navigationWhileMediaLoadsKeepsTheFinalSelection() {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let first = cells.matching(NSPredicate(format: "label == 'first.png'")).firstMatch

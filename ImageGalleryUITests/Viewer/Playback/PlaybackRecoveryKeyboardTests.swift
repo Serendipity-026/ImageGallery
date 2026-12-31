@@ -1,9 +1,11 @@
 import AppKit
 import XCTest
 
-final class PlaybackRecoveryKeyboardTests: UnavailableVideoUITestBase {
+final class PlaybackRecoveryKeyboardTests: UnavailableVideoUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "YES"] }
 
+    @MainActor
     func test_spaceRetriesAfterPlaybackFailure() throws {
         try XCTSkipUnless(NSApplication.shared.isFullKeyboardAccessEnabled, "Requires macOS keyboard navigation")
         let cell = firstPhotoCell()
@@ -24,9 +26,11 @@ final class PlaybackRecoveryKeyboardTests: UnavailableVideoUITestBase {
     }
 }
 
-final class PlaybackExternalKeyboardTests: UnavailableVideoUITestBase {
+final class PlaybackExternalKeyboardTests: UnavailableVideoUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-unavailable-media", "missing"] }
 
+    @MainActor
     func test_tabAndSpaceRequestExternalOpenOfMissingFile() throws {
         try XCTSkipUnless(NSApplication.shared.isFullKeyboardAccessEnabled, "Requires macOS keyboard navigation")
         let cell = firstPhotoCell()

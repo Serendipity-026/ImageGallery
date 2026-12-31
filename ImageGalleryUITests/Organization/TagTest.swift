@@ -13,9 +13,11 @@
 
 import XCTest
 
-final class TagTest: BaseUITestCase {
+final class TagTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_longTagListsExpandInFilterAndPhotoInspector() {
         let photo = firstPhotoCell()
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
@@ -53,6 +55,7 @@ final class TagTest: BaseUITestCase {
         XCTAssertFalse(tag.isSelected)
     }
 
+    @MainActor
     private func assertTagExpansion(in panel: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         let more = panel.buttons["inspectorTagExpansion"]
         let lastTag = panel.buttons["#TestTag09"]
@@ -69,6 +72,7 @@ final class TagTest: BaseUITestCase {
         XCTAssertTrue(lastTag.waitForNonExistence(timeout: 3), file: file, line: line)
     }
 
+    @MainActor
     func test_tagSection_existsInSidebar() throws {
         // V6.145: 1 张测试图先 import 进来
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
@@ -84,6 +88,7 @@ final class TagTest: BaseUITestCase {
                       "Sidebar should expose the tags section")
     }
 
+    @MainActor
     func test_tagOverviewToolbarSearchAndNavigation() throws {
         // A preceding short-window scenario can leave the disclosure row
         // below the viewport. Exercise that case even when run in isolation.
@@ -158,6 +163,7 @@ final class TagTest: BaseUITestCase {
         XCTAssertTrue(tagCard.waitForExistence(timeout: 4))
     }
 
+    @MainActor
     func test_newTagFileMenu_opensCreateAlert() throws {
         let fileMenu = app.menuBars.menuBarItems["文件"]
         XCTAssertTrue(fileMenu.waitForExistence(timeout: 3))

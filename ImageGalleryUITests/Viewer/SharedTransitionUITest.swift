@@ -1,10 +1,14 @@
 import XCTest
 
-final class SharedTransitionUITest: BaseUITestCase {
+final class SharedTransitionUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
 
+    @MainActor
     func test_switchingPhotosReturnsToTheNewSelectionWithoutOldOverlay() {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         // Recycled accessibility nodes can have empty frames and no label.
@@ -37,6 +41,7 @@ final class SharedTransitionUITest: BaseUITestCase {
         XCTAssertTrue((state.value as? String)?.contains("source=false,destination=false") == true)
     }
 
+    @MainActor
     func test_mouseReturnThenKeyboardReopenStartsFreshFlight() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -59,6 +64,7 @@ final class SharedTransitionUITest: BaseUITestCase {
         }
     }
 
+    @MainActor
     func test_openingThumbnailPublishesTransitionEndpoints() {
         let photo = firstPhotoCell()
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
@@ -75,6 +81,7 @@ final class SharedTransitionUITest: BaseUITestCase {
         waitForExpectations(timeout: 5)
     }
 
+    @MainActor
     func test_openingSelectedThumbnailWithReturnUsesSharedTransition() {
         let photo = firstPhotoCell()
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
@@ -87,12 +94,15 @@ final class SharedTransitionUITest: BaseUITestCase {
     }
 }
 
-final class InterruptedViewerUITest: BaseUITestCase {
+final class InterruptedViewerUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         ["-uitest-reduce-motion", "false", "-uitest-slow-viewer-flight", "YES"]
     }
 
+    @MainActor
     func test_escapeDuringOpeningThenReturnDuringDismissal() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -122,15 +132,19 @@ final class InterruptedViewerUITest: BaseUITestCase {
     }
 }
 
-final class MarkdownTransitionUITest: BaseUITestCase {
+final class MarkdownTransitionUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false", "-uitest-slow-viewer-flight", "YES"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         let text = "# A document title long enough to wrap across multiple lines\n\n" +
             String(repeating: "A paragraph with enough content to make the page layout visible.\n\n", count: 35)
         return (Data(text.utf8), "md")
     }
 
+    @MainActor
     func test_markdownUsesSharedTransitionInBothDirections() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -144,13 +158,17 @@ final class MarkdownTransitionUITest: BaseUITestCase {
     }
 }
 
-final class NarrowMarkdownTransitionUITest: BaseUITestCase {
+final class NarrowMarkdownTransitionUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { MarkdownTransitionUITest.uiTestImportPayload }
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         MarkdownTransitionUITest.additionalLaunchArguments + ["-uitest-narrow-window", "1"]
     }
 
+    @MainActor
     func test_narrowMarkdownKeepsPageLayout() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -159,14 +177,18 @@ final class NarrowMarkdownTransitionUITest: BaseUITestCase {
     }
 }
 
-final class LongMarkdownReadingUITest: BaseUITestCase {
+final class LongMarkdownReadingUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { MarkdownTransitionUITest.additionalLaunchArguments }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         let text = (1...1200).map { "Paragraph \($0) · Reading across a long local document." }.joined(separator: "\n\n")
         return (Data(text.utf8), "md")
     }
 
+    @MainActor
     func test_scrollAndReturnFromLongDocument() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -175,9 +197,12 @@ final class LongMarkdownReadingUITest: BaseUITestCase {
     }
 }
 
-final class PDFTransitionUITest: BaseUITestCase {
+final class PDFTransitionUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false", "-uitest-slow-viewer-flight", "YES"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         let data = NSMutableData()
         var box = CGRect(x: 0, y: 0, width: 420, height: 620)
@@ -203,6 +228,7 @@ final class PDFTransitionUITest: BaseUITestCase {
         return (data as Data, "pdf")
     }
 
+    @MainActor
     func test_listPDFReturnsToOneCover() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
@@ -228,6 +254,7 @@ final class PDFTransitionUITest: BaseUITestCase {
         captureDesignWindow("paper-list-returned")
     }
 
+    @MainActor
     func test_reopenWhileSecondPageIsReturning() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -256,6 +283,7 @@ final class PDFTransitionUITest: BaseUITestCase {
         XCTAssertTrue(cell.isSelected)
     }
 
+    @MainActor
     func test_scrolledPDFReturnsFromReader() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -265,6 +293,7 @@ final class PDFTransitionUITest: BaseUITestCase {
 }
 
 private extension BaseUITestCase {
+    @MainActor
     func verifyDocumentReturn(name: String, cell: XCUIElement) {
         let state = app.staticTexts["uiTestSharedTransitionState"]
         expectation(for: NSPredicate(format: "value CONTAINS 'moving=true,pastHalf=true'"), evaluatedWith: state)
@@ -312,10 +341,13 @@ private extension BaseUITestCase {
     }
 }
 
-final class ReducedMotionTransitionUITest: BaseUITestCase {
+final class ReducedMotionTransitionUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "YES"] }
 
+    @MainActor
     func test_repeatedViewerAndPanelRoundTripsSkipFlight() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -339,9 +371,12 @@ final class ReducedMotionTransitionUITest: BaseUITestCase {
     }
 }
 
-final class MarkdownInteractionUITest: BaseUITestCase {
+final class MarkdownInteractionUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-narrow-window", "1", "-uitest-reduce-motion", "true"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         let text = """
         # Reading notes
@@ -363,6 +398,7 @@ final class MarkdownInteractionUITest: BaseUITestCase {
         return (Data(text.utf8), "md")
     }
 
+    @MainActor
     func test_readingKeysAfterTextSelection() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -388,6 +424,7 @@ final class MarkdownInteractionUITest: BaseUITestCase {
         XCTAssertTrue(cell.isSelected)
     }
 
+    @MainActor
     func test_codeSelectionAndLocalLink() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -416,6 +453,7 @@ final class MarkdownInteractionUITest: BaseUITestCase {
         captureDesignWindow("markdown-heading")
     }
 
+    @MainActor
     func test_zoomKeepsTheReadingLineNearCenter() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -444,6 +482,7 @@ final class MarkdownInteractionUITest: BaseUITestCase {
         captureDesignWindow("zoom-line-fit")
     }
 
+    @MainActor
     func test_zoomAndResume() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -473,11 +512,15 @@ final class MarkdownInteractionUITest: BaseUITestCase {
     }
 }
 
-final class PDFInteractionUITest: BaseUITestCase {
+final class PDFInteractionUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "true"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { PDFTransitionUITest.uiTestImportPayload }
 
+    @MainActor
     func test_continuousZoomAcrossPageBreak() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -498,6 +541,7 @@ final class PDFInteractionUITest: BaseUITestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 5))
     }
 
+    @MainActor
     func test_readingKeysOnContinuousPDF() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -522,6 +566,7 @@ final class PDFInteractionUITest: BaseUITestCase {
         XCTAssertTrue(cell.isSelected)
     }
 
+    @MainActor
     func test_resumeSecondPage() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -542,28 +587,37 @@ final class PDFInteractionUITest: BaseUITestCase {
 }
 
 private enum ReadingSample {
+    @MainActor
     static let pdf = URL(fileURLWithPath: "/System/Library/ProductDocuments/ProductGuides/ENERGY STAR.pdf")
 }
 
-final class RealMarkdownReadingUITest: BaseUITestCase {
+final class RealMarkdownReadingUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = Bundle(for: self).url(forResource: "feature-guide.md", withExtension: "txt") else { return nil }
         return (try? Data(contentsOf: url)).map { ($0, "md") }
     }
+    @MainActor
     func test_featureGuide() throws {
         _ = try XCTUnwrap(Self.uiTestImportPayload)
         verifyReadingSample("md")
     }
 }
 
-final class RealPDFReadingUITest: BaseUITestCase {
+final class RealPDFReadingUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         (try? Data(contentsOf: ReadingSample.pdf)).map { ($0, "pdf") }
     }
+    @MainActor
     func test_systemGuide() throws {
         try XCTSkipUnless(Self.uiTestImportPayload != nil)
         verifyReadingSample("pdf")
@@ -571,6 +625,7 @@ final class RealPDFReadingUITest: BaseUITestCase {
 }
 
 private extension BaseUITestCase {
+    @MainActor
     func verifyReadingSample(_ name: String) {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -593,9 +648,12 @@ private extension BaseUITestCase {
     }
 }
 
-final class MarkdownTypographyUITest: BaseUITestCase {
+final class MarkdownTypographyUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         let text = """
         # 城市漫步笔记
@@ -624,32 +682,42 @@ final class MarkdownTypographyUITest: BaseUITestCase {
         return (Data(text.utf8), "md")
     }
 
+    @MainActor
     func test_chineseReadingRhythm() {
         verifyReadingSample("typography")
     }
 }
 
-final class ZoomedMarkdownFlightUITest: BaseUITestCase {
+final class ZoomedMarkdownFlightUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { MarkdownTransitionUITest.additionalLaunchArguments }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { MarkdownInteractionUITest.uiTestImportPayload }
 
+    @MainActor
     func test_zoomAndReturnFromWideTable() {
         verifyZoomedDocumentFlight("md")
     }
 }
 
-final class ZoomedPDFFlightUITest: BaseUITestCase {
+final class ZoomedPDFFlightUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { PDFTransitionUITest.additionalLaunchArguments }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { PDFTransitionUITest.uiTestImportPayload }
 
+    @MainActor
     func test_zoomAndReturnFromSecondPage() {
         verifyZoomedDocumentFlight("pdf")
     }
 }
 
 private extension BaseUITestCase {
+    @MainActor
     func verifyZoomedDocumentFlight(_ kind: String) {
         let cell = firstPhotoCell()
         let state = app.staticTexts["uiTestSharedTransitionState"]

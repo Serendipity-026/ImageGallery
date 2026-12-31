@@ -2,12 +2,17 @@ import XCTest
 
 /// Each appearance is an independent isolated library. The only deletion
 /// performed here targets the imported fixture and is immediately undone.
-class MaterialFallbackTestCase: BaseUITestCase {
+class MaterialFallbackTestCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     class var appearance: String { "light" }
+    @MainActor
     class var mode: String { "material" }
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         [
             "-uitest-short-window", "1",
@@ -17,6 +22,7 @@ class MaterialFallbackTestCase: BaseUITestCase {
         ]
     }
 
+    @MainActor
     func verify() {
         let name = type(of: self).appearance + "-" + type(of: self).mode
         let cell = app.groups.matching(NSPredicate(format: "label == %@", "import-fixture-1.png")).firstMatch
@@ -76,33 +82,46 @@ class MaterialFallbackTestCase: BaseUITestCase {
     }
 }
 
-final class LightMaterialFallbackUITest: MaterialFallbackTestCase {
+final class LightMaterialFallbackUITest: MaterialFallbackTestCase, @unchecked Sendable {
+    @MainActor
     func test_surfaces() { verify() }
 }
 
-final class LightOpaqueFallbackUITest: MaterialFallbackTestCase {
+final class LightOpaqueFallbackUITest: MaterialFallbackTestCase, @unchecked Sendable {
+    @MainActor
     override class var mode: String { "opaque" }
+    @MainActor
     func test_surfaces() { verify() }
 }
 
-final class LightContrastFallbackUITest: MaterialFallbackTestCase {
+final class LightContrastFallbackUITest: MaterialFallbackTestCase, @unchecked Sendable {
+    @MainActor
     override class var mode: String { "contrast" }
+    @MainActor
     func test_surfaces() { verify() }
 }
 
-final class DarkMaterialFallbackUITest: MaterialFallbackTestCase {
+final class DarkMaterialFallbackUITest: MaterialFallbackTestCase, @unchecked Sendable {
+    @MainActor
     override class var appearance: String { "dark" }
+    @MainActor
     func test_surfaces() { verify() }
 }
 
-final class DarkOpaqueFallbackUITest: MaterialFallbackTestCase {
+final class DarkOpaqueFallbackUITest: MaterialFallbackTestCase, @unchecked Sendable {
+    @MainActor
     override class var appearance: String { "dark" }
+    @MainActor
     override class var mode: String { "opaque" }
+    @MainActor
     func test_surfaces() { verify() }
 }
 
-final class DarkContrastFallbackUITest: MaterialFallbackTestCase {
+final class DarkContrastFallbackUITest: MaterialFallbackTestCase, @unchecked Sendable {
+    @MainActor
     override class var appearance: String { "dark" }
+    @MainActor
     override class var mode: String { "contrast" }
+    @MainActor
     func test_surfaces() { verify() }
 }

@@ -1,11 +1,15 @@
 import XCTest
 
 /// Unlike a three-item fixture, a long library reveals offscreen selections.
-final class WorkspaceRoundTripUITest: BaseUITestCase {
+final class WorkspaceRoundTripUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 60 }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { (makeFallbackFixturePNG(scale: 0.25), "png") }
 
+    @MainActor
     func test_deepSelectionRemainsVisibleAcrossPresentations() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         let grid = app.scrollViews["nativePhotoGrid"]

@@ -1,8 +1,10 @@
 import XCTest
 
-final class LocalVisionUITest: BaseUITestCase {
+final class LocalVisionUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func testExplicitAnalysisAndClear() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))

@@ -150,21 +150,22 @@ class ToolchainAndSchemaFactTests(unittest.TestCase):
                 self.assertIsNotNone(match, f"{relative} no longer states the current schema version")
                 self.assertEqual(int(match.group(1)), version, f"{relative} names a stale schema version")
 
-    def test_unit_test_target_checks_complete_concurrency(self) -> None:
+    def test_test_targets_check_complete_concurrency(self) -> None:
         project = (REPO_ROOT / "ImageGallery.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
         configurations = re.findall(
             r"isa = XCBuildConfiguration;\n\t\t\tbuildSettings = \{(.*?)\n\t\t\t\};\n\t\t\tname = (Debug|Release);",
             project,
             re.S,
         )
-        unit_test_bodies = [
-            body for body, _ in configurations
-            if "PRODUCT_BUNDLE_IDENTIFIER = com.iridescent.ImageGalleryTests;" in body
-        ]
-        self.assertEqual(len(unit_test_bodies), 2, "expected Debug and Release for ImageGalleryTests")
-        for body in unit_test_bodies:
-            self.assertIn("SWIFT_STRICT_CONCURRENCY = complete;", body)
-            self.assertIn("SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;", body)
+        for target in ("ImageGalleryTests", "ImageGalleryUITests"):
+            bodies = [
+                body for body, _ in configurations
+                if f"PRODUCT_BUNDLE_IDENTIFIER = com.iridescent.{target};" in body
+            ]
+            self.assertEqual(len(bodies), 2, f"expected Debug and Release for {target}")
+            for body in bodies:
+                self.assertIn("SWIFT_STRICT_CONCURRENCY = complete;", body)
+                self.assertIn("SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;", body)
 
     def test_docs_state_the_xcode_version_the_project_requires(self) -> None:
         project = (REPO_ROOT / "ImageGallery.xcodeproj/project.pbxproj").read_text(encoding="utf-8")

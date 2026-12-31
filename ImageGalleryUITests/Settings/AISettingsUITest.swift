@@ -1,6 +1,7 @@
 import XCTest
 
-final class AISettingsUITest: BaseUITestCase {
+final class AISettingsUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func testLocalCheckAndRefresh() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         app.menuItems["设置…"].click()

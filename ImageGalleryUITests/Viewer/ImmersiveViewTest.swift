@@ -21,16 +21,21 @@
 
 import XCTest
 
-final class ImmersiveViewTest: BaseUITestCase {
+final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
     /// Synthetic horizontal wheel deltas are not sign-stable across macOS
     /// versions. The first swipe calibrates it once at a viewer edge, where a
     /// wrong-direction event is clamped and cannot drift the state.
+    @MainActor
     private var swipeDeltaSign: Int32 = 1
 
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
+    @MainActor
     override class var uiTestAutoOpensFixtureViewer: Bool { true }
 
+    @MainActor
     func test_archivedFilmstripStaysHiddenAcrossViewerActions() {
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 10))
         let filmstrip = app.descendants(matching: .any)["viewerFilmstrip"]
@@ -47,6 +52,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    @MainActor
     func test_messagesOpenNearToolbarButtonInViewer() {
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
         let button = app.buttons["importMessagesButton"]
@@ -73,6 +79,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertTrue(heading.waitForNonExistence(timeout: 3))
     }
 
+    @MainActor
     func test_zoomAndNavigationStayInSync() throws {
         let window = app.windows["ImageGallery.MainWindow"]
         let slider = app.sliders["viewerToolbarZoomSlider"]
@@ -112,6 +119,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertTrue(hint.waitForNonExistence(timeout: 3))
     }
 
+    @MainActor
     func test_zoomSliderKeyboardBoundaries() throws {
         let slider = app.sliders["viewerToolbarZoomSlider"]
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
@@ -127,6 +135,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertFalse(app.buttons["viewerToolbarZoomIn"].isEnabled)
     }
 
+    @MainActor
     func test_firstZoomStepShowsFeedbackAndInspectorKeepsViewerAvailable() throws {
         let zoomIn = app.buttons["viewerToolbarZoomIn"]
         let zoomOut = app.buttons["viewerToolbarZoomOut"]
@@ -162,6 +171,7 @@ final class ImmersiveViewTest: BaseUITestCase {
 
     /// NP-003 / NP-102: entering the viewer must replace the library toolbar,
     /// rather than leaving grid, filter, sort, and search controls visible.
+    @MainActor
     func test_viewerReplacesLibraryToolbar() throws {
         prepareViewerWithVisibleLibrarySidebar()
         let mainWindow = app.windows["ImageGallery.MainWindow"]
@@ -279,6 +289,7 @@ final class ImmersiveViewTest: BaseUITestCase {
                       "A newly saved note should immediately participate in Library search")
     }
 
+    @MainActor
     private func assertInspectorWindowControlsMatchMainWindow(
         mainWindow: XCUIElement,
         inspectorWindow: XCUIElement
@@ -306,6 +317,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     ///     - top chrome "在 Finder 中显示" button 出现 (V6.95.1 chrome 模板)
     ///     - Esc 关闭 → 回到 grid, cell 仍可见
     ///   防 regression: GridViewModel.enterImmersiveFromSelection / onReturn handler 改
+    @MainActor
     func test_dismissViewerWithEscape() throws {
         // 1 张测试图已通过启动 fixture 导入。
         // V6.95.1 范式: top chrome 显示 "在 Finder 中显示" button
@@ -330,6 +342,7 @@ final class ImmersiveViewTest: BaseUITestCase {
 
     /// Returning must reveal the existing native collection rather than
     /// rebuilding it at a default offset and scrolling the selection afterward.
+    @MainActor
     func test_viewerReturnPreservesThumbnailFrame() throws {
         let viewerBack = app.buttons["viewerToolbarBack"]
         XCTAssertTrue(viewerBack.waitForExistence(timeout: 5))
@@ -354,6 +367,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     /// NP-1210: a presentation change must keep the same browsing context as
     /// Viewer return. The selected photo remains the shared anchor when the
     /// user switches through the list presentation and returns to the grid.
+    @MainActor
     func test_viewModeRoundTripPreservesViewerReturnAnchor() throws {
         let viewer = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(viewer.waitForExistence(timeout: 5))
@@ -407,6 +421,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertTrue(String(describing: returnAnchor.value).contains("已选中"))
     }
 
+    @MainActor
     func test_sidebarToggleWorksInViewer() throws {
         prepareViewerWithVisibleLibrarySidebar()
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
@@ -435,6 +450,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         )
     }
 
+    @MainActor
     func test_viewerInheritsHiddenLibrarySidebar() throws {
         let viewerBack = app.buttons["viewerToolbarBack"]
         XCTAssertTrue(viewerBack.waitForExistence(timeout: 5))
@@ -462,6 +478,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     /// NP-1001 / NP-1005: pressure the real AppKit toolbar replacement route.
     /// Every return verifies the semantic identity that previously drifted
     /// between Zoom, Favorite, and Share.
+    @MainActor
     func test_libraryViewerToolbarRoundTripsPreserveAccessibilitySemantics() throws {
         zoomMainWindowForToolbarProbe()
         for transition in 1...20 {
@@ -483,6 +500,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     /// so the toolbar does not carry two outward arrows next to Export. The
     /// menu itself stays mounted in every selection state, which is what this
     /// asserts instead of a button that no longer exists.
+    @MainActor
     private func assertLibraryToolbarSemantics() {
         XCTAssertTrue(app.sliders["libraryThumbnailZoomSlider"].exists)
         XCTAssertFalse(app.buttons["libraryToolbarFavorite"].exists)
@@ -500,6 +518,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     /// applies the Library scene's default size. Zoom the existing native
     /// window so this probe measures toolbar replacement, not AppKit overflow
     /// behavior (covered separately by SidebarGridResizeTest).
+    @MainActor
     private func zoomMainWindowForToolbarProbe() {
         let window = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(window.waitForExistence(timeout: 3))
@@ -514,6 +533,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 3), .completed)
     }
 
+    @MainActor
     private func prepareViewerWithVisibleLibrarySidebar() {
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5))
         app.buttons["viewerToolbarBack"].click()
@@ -531,6 +551,7 @@ final class ImmersiveViewTest: BaseUITestCase {
 
     /// NP-406: keyboard, button, and trackpad-style navigation must update the
     /// same viewer context, title, selection, and return anchor.
+    @MainActor
     func test_immersiveNavigation_arrowsAndDismiss() throws {
         let viewer = app.windows.firstMatch
         XCTAssertTrue(viewer.waitForExistence(timeout: 5))
@@ -617,6 +638,7 @@ final class ImmersiveViewTest: BaseUITestCase {
     /// delivered to the window under the pointer. Park the pointer over the
     /// viewer before XCTest synthesizes the wheel event, and calibrate the
     /// delta sign once from a viewer edge.
+    @MainActor
     private func swipeViewer(_ viewer: XCUIElement, deltaX: Int32, expecting title: String) {
         let before = viewer.title
         let delta = deltaX * swipeDeltaSign
@@ -629,6 +651,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         }
     }
 
+    @MainActor
     private func attemptSwipe(_ viewer: XCUIElement, deltaX: Int32, expecting title: String) -> Bool {
         app.activate()
         viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).hover()
@@ -636,6 +659,7 @@ final class ImmersiveViewTest: BaseUITestCase {
         return waitForTitle(viewer, containing: title, timeout: 2.5)
     }
 
+    @MainActor
     private func waitForTitle(
         _ element: XCUIElement,
         containing text: String,

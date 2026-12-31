@@ -1,6 +1,7 @@
 import XCTest
 
-final class LibraryBackupSettingsUITest: BaseUITestCase {
+final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_archivedFilmstripHasNoSettingsControls() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         let command = app.menuItems["设置…"]
@@ -14,6 +15,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertFalse(window.descendants(matching: .any)["settingsViewerFilmstripDensityPicker"].exists)
     }
 
+    @MainActor
     func test_settingsInformationArchitectureKeepsEachTabFocused() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         let settingsCommand = app.menuItems["设置…"]
@@ -72,6 +74,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         attachBaselineScreenshot(of: settingsWindow, named: "03-settings-viewing-p1")
     }
 
+    @MainActor
     func test_libraryHealthCheckPresentsReadOnlyScanFlow() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         let settingsCommand = app.menuItems["设置…"]
@@ -116,6 +119,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         attachBaselineScreenshot(of: app.windows.firstMatch, named: "np904-library-health")
     }
 
+    @MainActor
     func test_browserInstallationDialogKeepsActionsAccessible() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         let settingsCommand = app.menuItems["设置…"]
@@ -142,6 +146,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 3))
     }
 
+    @MainActor
     func test_resetConfirmationCanBeCancelledWithoutApplyingPreferences() {
         app.typeKey(",", modifierFlags: .command)
         let reset = app.buttons["settingsResetAllButton"]
@@ -155,6 +160,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertFalse(app.descendants(matching: .any)["settingsResetCompletionFeedback"].exists)
     }
 
+    @MainActor
     func test_backupAndRestoreActionsAreAvailableInLibrarySettings() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         let settingsCommand = app.menuItems["设置…"]
@@ -180,6 +186,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
         XCTAssertEqual(preferences.frame.maxX, restore.frame.maxX, accuracy: 1)
     }
 
+    @MainActor
     func test_settingsWindowFrameStaysStableAcrossRepeatedTabChanges() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         let settingsCommand = app.menuItems["设置…"]
@@ -207,6 +214,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase {
     /// above the current offset after a tab switch, so both directions are
     /// tried before reporting absence.
     @discardableResult
+    @MainActor
     private func reveal(_ element: XCUIElement, in container: XCUIElement) -> Bool {
         if element.waitForExistence(timeout: 2) { return true }
         for delta in [CGFloat(1), -1] {

@@ -10,7 +10,8 @@
 
 import XCTest
 
-final class SearchTest: BaseUITestCase {
+final class SearchTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_searchField_opensFromToolbar() throws {
         let button = app.buttons["libraryToolbarSearchButton"]
         XCTAssertTrue(button.waitForExistence(timeout: 3))
@@ -27,6 +28,7 @@ final class SearchTest: BaseUITestCase {
                        accuracy: 20, "Search should be centered in the content area")
     }
 
+    @MainActor
     func test_clearWordsRetainsConditionsAndEditingFocus() {
         app.typeKey("f", modifierFlags: .command)
         let field = app.searchFields["libraryToolbarSearch"]
@@ -45,6 +47,7 @@ final class SearchTest: BaseUITestCase {
         XCTAssertEqual(field.value as? String, "next")
     }
 
+    @MainActor
     func test_ratingMenuSelectsAndResetsWithoutEditingQuery() {
         app.typeKey("f", modifierFlags: .command)
         let field = app.searchFields["libraryToolbarSearch"]
@@ -69,6 +72,7 @@ final class SearchTest: BaseUITestCase {
 
     /// NP-003 / NP-104: Find hands first responder to the native search field;
     /// Escape clears the query first and leaves the field on the second press.
+    @MainActor
     func test_commandF_focusesToolbarSearchField() throws {
         let searchField = app.searchFields["libraryToolbarSearch"]
         app.typeKey("f", modifierFlags: .command)
@@ -89,6 +93,7 @@ final class SearchTest: BaseUITestCase {
 
     /// NP-103: native text editing commands must win over photo commands while
     /// the toolbar search field owns first responder.
+    @MainActor
     func test_textEditingCommandsAreNotInterceptedByPhotoShortcuts() throws {
         let button = app.buttons["libraryToolbarSearchButton"]
         XCTAssertTrue(button.waitForExistence(timeout: 3))
@@ -126,9 +131,11 @@ final class SearchTest: BaseUITestCase {
     }
 }
 
-final class SearchSuggestionTest: BaseUITestCase {
+final class SearchSuggestionTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_searchSuggestionKeyboardOpensViewerAndShowsEmptyState() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "The imported fixture must be available before searching for it")

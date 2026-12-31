@@ -1,6 +1,7 @@
 import XCTest
 
-final class EmptyImportGuidanceUITest: BaseUITestCase {
+final class EmptyImportGuidanceUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_importOpensPickerAndCancelKeepsEntry() {
         let start = app.buttons["导入文件"]
         XCTAssertTrue(start.waitForExistence(timeout: 6))
@@ -17,10 +18,13 @@ final class EmptyImportGuidanceUITest: BaseUITestCase {
     }
 }
 
-final class EmptyResultsGuidanceUITest: BaseUITestCase {
+final class EmptyResultsGuidanceUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-narrow-window", "1"] }
 
+    @MainActor
     private func applyRating() {
         app.buttons["libraryToolbarFilter"].click()
         let rating = app.buttons["filterRating-1"]
@@ -30,6 +34,7 @@ final class EmptyResultsGuidanceUITest: BaseUITestCase {
         XCTAssertTrue(rating.waitForNonExistence(timeout: 4))
     }
 
+    @MainActor
     private func search() {
         app.typeKey("f", modifierFlags: .command)
         let field = app.searchFields["libraryToolbarSearch"]
@@ -39,6 +44,7 @@ final class EmptyResultsGuidanceUITest: BaseUITestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 4))
     }
 
+    @MainActor
     private func check(_ title: String, _ name: String, search: Bool, filter: Bool) {
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
         let hint = search
@@ -51,6 +57,7 @@ final class EmptyResultsGuidanceUITest: BaseUITestCase {
         captureDesignWindow("guidance-" + name)
     }
 
+    @MainActor
     func test_clearOnlyTheChosenConstraint() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))

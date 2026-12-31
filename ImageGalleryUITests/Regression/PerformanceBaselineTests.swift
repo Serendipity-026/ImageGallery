@@ -2,34 +2,42 @@ import XCTest
 
 /// Opt-in UI interaction baselines. These measure the real AppKit split-view
 /// transition, not merely the action closure that triggers it.
-final class PerformanceBaselineTests: XCTestCase {
+nonisolated final class PerformanceBaselineTests: XCTestCase, @unchecked Sendable {
+    @MainActor
     private static let enabledEnvironmentKey = "IMAGE_GALLERY_RUN_PERFORMANCE_BASELINES"
+    @MainActor
     private var app: XCUIApplication!
+    @MainActor
     private var isolation: UITestIsolation?
 
-    override func setUpWithError() throws {
+    nonisolated override func setUpWithError() throws {
         try super.setUpWithError()
-        try XCTSkipUnless(
-            ProcessInfo.processInfo.environment[Self.enabledEnvironmentKey] == "1",
-            "Performance baselines are opt-in; set \(Self.enabledEnvironmentKey)=1 to run them."
-        )
+        try MainActor.assumeIsolated {
+            try XCTSkipUnless(
+                ProcessInfo.processInfo.environment[Self.enabledEnvironmentKey] == "1",
+                "Performance baselines are opt-in; set \(Self.enabledEnvironmentKey)=1 to run them."
+            )
 
-        let run = UITestIsolation()
-        isolation = run
-        app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
-        run.configure(app)
-        app.launchArguments += [
-            "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US@currency=USD",
-        ]
+            let run = UITestIsolation()
+            isolation = run
+            app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
+            run.configure(app)
+            app.launchArguments += [
+                "-AppleLanguages", "(en)",
+                "-AppleLocale", "en_US@currency=USD",
+            ]
+        }
     }
 
-    override func tearDown() {
-        app?.terminate()
-        isolation?.clearDefaults()
+    nonisolated override func tearDown() {
+        MainActor.assumeIsolated {
+            app?.terminate()
+            isolation?.clearDefaults()
+        }
         super.tearDown()
     }
 
+    @MainActor
     func testColdLaunchBaseline() {
         // XCTApplicationLaunchMetric relies on a system measurement helper
         // that is occasionally unavailable on a developer Mac. Keep it for
@@ -40,6 +48,7 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testSidebarToggleBaseline() {
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 8))
@@ -52,6 +61,7 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testFastGridScrollBaseline() {
         // Scroll baselines need photos in the library. The app imports the
         // fixture into its own isolated root through the shared UI-test
@@ -75,6 +85,7 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testWindowResizeBaseline() {
         app.launch()
         let window = app.windows.firstMatch
@@ -88,6 +99,7 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
+    @MainActor
     private var interactionMetrics: [XCTMetric] {
         // XCTMemoryMetric includes a per-iteration physical-memory delta that
         // is too noisy for an automated regression signal on macOS. Peak
@@ -96,16 +108,19 @@ final class PerformanceBaselineTests: XCTestCase {
         [XCTClockMetric(), XCTCPUMetric()]
     }
 
+    @MainActor
     private var measurementOptions: XCTMeasureOptions {
         let options = XCTMeasureOptions()
         options.iterationCount = 5
         return options
     }
 
+    @MainActor
     private func settleSplitView() {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.35))
     }
 
+    @MainActor
     private func resize(_ window: XCUIElement, toWidth width: CGFloat, height: CGFloat) {
         let frame = window.frame
         guard frame.width > 0, frame.height > 0 else { return }

@@ -1,9 +1,12 @@
 import XCTest
 
-final class BatchInfoInspectorUITest: BaseUITestCase {
+final class BatchInfoInspectorUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func test_multipleSelectionOpensAnInWindowBatchInspectorDrawer() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.typeKey("a", modifierFlags: .command)
@@ -55,6 +58,7 @@ final class BatchInfoInspectorUITest: BaseUITestCase {
         attachBaselineScreenshot(of: inspector, named: "batch-info-inspector-multi-selection")
     }
 
+    @MainActor
     func test_escapeClearsTheCurrentBatchWithoutShowingAContextBar() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.typeKey("a", modifierFlags: .command)

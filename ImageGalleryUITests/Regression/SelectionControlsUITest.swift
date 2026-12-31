@@ -1,8 +1,10 @@
 import XCTest
 
-final class SelectionControlsUITest: BaseUITestCase {
+final class SelectionControlsUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_settingsChoiceKeyboardAndSwitch() {
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows["ImageGallery.SettingsWindow"]
@@ -36,6 +38,7 @@ final class SelectionControlsUITest: BaseUITestCase {
         XCTAssertEqual(toggle.value as? NSNumber, value)
     }
 
+    @MainActor
     func test_dateCheckboxesAreIndependent() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.buttons["libraryToolbarFilter"].click()
@@ -62,6 +65,7 @@ final class SelectionControlsUITest: BaseUITestCase {
         XCTAssertTrue(panel.descendants(matching: .any)["filterImportEndDate"].exists)
     }
 
+    @MainActor
     func test_tagMatchIsExclusive() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         for name in ["Blue", "Red"] {
@@ -101,6 +105,7 @@ final class SelectionControlsUITest: BaseUITestCase {
         XCTAssertEqual(all.value as? NSNumber, 0)
     }
 
+    @MainActor
     private func capture(_ window: XCUIElement, _ name: String) {
         let item = XCTAttachment(screenshot: window.screenshot())
         item.name = "design-selection-" + name

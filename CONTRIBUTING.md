@@ -118,6 +118,13 @@ automatically. You do **not** need to edit `project.pbxproj` by hand.
 - **`@MainActor` + `@Observable` + `final class`** is the standard for
   view-model types. Mark `enum` + `struct` types that cross actor boundaries
   as `Sendable` explicitly.
+- **Test targets run under complete strict concurrency with `MainActor`
+  default isolation.** `XCTestCase` subclasses stay `nonisolated` (XCTest's
+  initializers and lifecycle hooks are nonisolated ObjC entry points); test
+  methods, helpers and stored state carry `@MainActor`. `setUp`/`tearDown`
+  overrides stay `nonisolated` and enter the main actor with
+  `MainActor.assumeIsolated`. `scripts/tests/test_docs_contracts.py` pins
+  both test targets to this configuration.
 - **`extension View { … }`** for view modifiers (see
   `Views/ContentView+Lifecycle.swift`). Avoid putting more than ~40 parameters
   in a single modifier — SwiftUI body type-check time degrades non-linearly.

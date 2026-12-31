@@ -13,9 +13,11 @@
 
 import XCTest
 
-final class RecycleBinTest: BaseUITestCase {
+final class RecycleBinTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_deleteConfirmationEscapeKeepsPhoto() throws {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -43,6 +45,7 @@ final class RecycleBinTest: BaseUITestCase {
         XCTAssertTrue(cell.exists, "Cancelling must leave the photo in the library")
     }
 
+    @MainActor
     func test_recycleBinRestore_viaSidebar() throws {
         let trashCell = moveFixturePhotoToRecycleBin()
 
@@ -91,6 +94,7 @@ final class RecycleBinTest: BaseUITestCase {
                       "Restore should return the photo to the library")
     }
 
+    @MainActor
     func test_recycleBinPermanentDelete_viaToolbar() throws {
         let trashCell = moveFixturePhotoToRecycleBin()
 
@@ -127,6 +131,7 @@ final class RecycleBinTest: BaseUITestCase {
                        "Permanent Delete must not return the photo to the library")
     }
 
+    @MainActor
     func test_recycleBinEmpty_requiresConfirmation() throws {
         let trashCell = moveFixturePhotoToRecycleBin()
         let emptyButton = app.buttons["recycleBinToolbarEmpty"]
@@ -156,6 +161,7 @@ final class RecycleBinTest: BaseUITestCase {
                        "Confirming Empty Trash should remove all recycled photos")
     }
 
+    @MainActor
     private func moveFixturePhotoToRecycleBin() -> XCUIElement {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10),
@@ -186,6 +192,7 @@ final class RecycleBinTest: BaseUITestCase {
         return trashCell
     }
 
+    @MainActor
     private func openAllPhotos() {
         let allPhotos = app.descendants(matching: .any)
             .matching(identifier: "sidebar-allPhotos")

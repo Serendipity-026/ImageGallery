@@ -1,6 +1,7 @@
 import XCTest
 
-final class Phase6LocalizationSmokeTest: BaseUITestCase {
+final class Phase6LocalizationSmokeTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_mainSceneAndCommandsLaunchInEverySupportedLanguage() {
         let cases: [(language: String, appleLanguages: String, fileMenu: String, emptyHint: String, importAction: String)] = [
             ("zh-Hans", "(zh-Hans)", "文件", "拖入文件或文件夹，也可按 ⌘O 导入。\n图库保存副本，原文件不变。", "导入文件"),
@@ -29,40 +30,48 @@ final class Phase6LocalizationSmokeTest: BaseUITestCase {
         }
     }
 
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 2 }
 
+    @MainActor
     func test_simplifiedConfirmation() {
         checkConfirmation("zh-Hans", single: "将 1 项移到「最近删除」？", multiple: "将 2 项移到「最近删除」？",
                           message: "可在 30 天内从「最近删除」恢复，之后将永久删除。", action: "移到最近删除")
     }
 
+    @MainActor
     func test_traditionalConfirmation() {
         checkConfirmation("zh-Hant", single: "將 1 項移到「最近刪除」？", multiple: "將 2 項移到「最近刪除」？",
                           message: "可在 30 天內從「最近刪除」復原，之後將永久刪除。", action: "移到最近刪除")
     }
 
+    @MainActor
     func test_englishConfirmation() {
         checkConfirmation("en", single: "Move 1 item to Recently Deleted?", multiple: "Move 2 items to Recently Deleted?",
                           message: "You have 30 days to restore your selection before permanent deletion.",
                           action: "Move to Recently Deleted")
     }
 
+    @MainActor
     func test_englishWorkspace() {
         checkWorkspace("en", locale: "en_US", appearance: "light", basic: "Basic Information",
                        scope: "Changes apply to all selected items.",
                        hint: "Changes apply immediately to the library window.")
     }
 
+    @MainActor
     func test_traditionalWorkspace() {
         checkWorkspace("zh-Hant", locale: "zh_TW", appearance: "dark", basic: "基礎資訊",
                        scope: "修改將套用到所有已選素材。", hint: "變更立即套用至圖庫。")
     }
 
+    @MainActor
     func test_simplifiedWorkspace() {
         checkWorkspace("zh-Hans", locale: "zh_CN", appearance: "light", basic: "基础信息",
                        scope: "修改将应用到所有已选素材。", hint: "更改立即应用于图库。")
     }
 
+    @MainActor
     private func checkWorkspace(_ language: String, locale: String, appearance: String,
                                 basic: String, scope: String, hint: String) {
         app.terminate()
@@ -125,6 +134,7 @@ final class Phase6LocalizationSmokeTest: BaseUITestCase {
         attachBaselineScreenshot(of: settings, named: "design-general-" + language)
     }
 
+    @MainActor
     private func checkConfirmation(_ language: String, single: String, multiple: String, message: String, action: String) {
         app.terminate()
         replaceLaunchArgument("-AppleLanguages", value: "(" + language + ")")
@@ -150,6 +160,7 @@ final class Phase6LocalizationSmokeTest: BaseUITestCase {
         }
     }
 
+    @MainActor
     private func replaceLaunchArgument(_ flag: String, value: String) {
         if let index = app.launchArguments.firstIndex(of: flag),
            app.launchArguments.indices.contains(index + 1) {
@@ -160,10 +171,13 @@ final class Phase6LocalizationSmokeTest: BaseUITestCase {
     }
 }
 
-final class VisualBaselineScreenshotTest: BaseUITestCase {
+final class VisualBaselineScreenshotTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func test_capturePhase6BaselineMatrix() {
         let mainWindow = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 5))
@@ -196,11 +210,15 @@ final class VisualBaselineScreenshotTest: BaseUITestCase {
 
 }
 
-final class ViewerVisualBaselineScreenshotTest: BaseUITestCase {
+final class ViewerVisualBaselineScreenshotTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
+    @MainActor
     override class var uiTestAutoOpensFixtureViewer: Bool { true }
 
+    @MainActor
     func test_captureViewerBaselineMatrix() {
         let mainWindow = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 5))
@@ -227,9 +245,11 @@ final class ViewerVisualBaselineScreenshotTest: BaseUITestCase {
 
 }
 
-final class Phase6AppearanceBaselineTest: BaseUITestCase {
+final class Phase6AppearanceBaselineTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_captureAppearanceAndAccessibilityMatrix() {
         verifyAppearancePickerIsDiscoverableAndPersistent()
         capture(arguments: ["-uitest-appearance", "light"], name: "07-aqua")
@@ -249,6 +269,7 @@ final class Phase6AppearanceBaselineTest: BaseUITestCase {
         )
     }
 
+    @MainActor
     private func verifyAppearancePickerIsDiscoverableAndPersistent() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         let settingsCommand = app.menuItems["设置…"]
@@ -278,6 +299,7 @@ final class Phase6AppearanceBaselineTest: BaseUITestCase {
         settingsWindow.buttons[XCUIIdentifierCloseWindow].click()
     }
 
+    @MainActor
     private func capture(
         arguments: [String],
         expectedState: String? = nil,
@@ -317,6 +339,7 @@ final class Phase6AppearanceBaselineTest: BaseUITestCase {
         add(attachment)
     }
 
+    @MainActor
     private func removeLaunchArgumentPair(_ flag: String) {
         guard let index = app.launchArguments.firstIndex(of: flag) else { return }
         app.launchArguments.remove(at: index)

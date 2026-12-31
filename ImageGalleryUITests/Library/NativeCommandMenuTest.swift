@@ -7,7 +7,8 @@
 
 import XCTest
 
-final class NativeCommandMenuTest: BaseUITestCase {
+final class NativeCommandMenuTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_standardSidebarShortcutTogglesSidebar() {
         let allPhotos = app.descendants(matching: .any)["sidebar-allPhotos"]
         XCTAssertTrue(allPhotos.waitForExistence(timeout: 3))
@@ -21,6 +22,7 @@ final class NativeCommandMenuTest: BaseUITestCase {
                       "Control-Command-S should restore the native sidebar")
     }
 
+    @MainActor
     func test_commandNDoesNotDuplicateSingletonMainWindow() {
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 3),
                       "The initial main window must exist before testing Command-N")
@@ -38,6 +40,7 @@ final class NativeCommandMenuTest: BaseUITestCase {
                        "Command-N must not create another shared-state main window")
     }
 
+    @MainActor
     func test_windowLibraryCommandFocusesWithoutDuplicatingMainWindow() {
         let mainWindow = app.windows.firstMatch
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 3))
@@ -56,6 +59,7 @@ final class NativeCommandMenuTest: BaseUITestCase {
                        "Window > Library should focus the singleton instead of duplicating it")
     }
 
+    @MainActor
     func test_commandMRemainsWindowMinimize() {
         let mainWindow = app.windows.firstMatch
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 3))
@@ -70,6 +74,7 @@ final class NativeCommandMenuTest: BaseUITestCase {
                           "Minimize should keep the application alive")
     }
 
+    @MainActor
     func test_closingLastWindowKeepsAppAliveAndWindowMenuReopensIt() {
         let mainWindow = app.windows.firstMatch
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 3))
@@ -96,6 +101,7 @@ final class NativeCommandMenuTest: BaseUITestCase {
                       "Window > Library should reopen the singleton main window")
     }
 
+    @MainActor
     func test_servicesMenuIsPreserved() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         XCTAssertTrue(
@@ -104,6 +110,7 @@ final class NativeCommandMenuTest: BaseUITestCase {
         )
     }
 
+    @MainActor
     private func waitForNonexistence(_ element: XCUIElement) -> Bool {
         let predicate = NSPredicate(format: "exists == false")
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)

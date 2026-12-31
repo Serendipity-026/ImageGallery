@@ -1,8 +1,11 @@
 import XCTest
 
-final class PanelContinuityUITest: BaseUITestCase {
+final class PanelContinuityUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 60 }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { (makeFallbackFixturePNG(scale: 0.25), "png") }
 
     private struct Row {
@@ -11,6 +14,7 @@ final class PanelContinuityUITest: BaseUITestCase {
         let width: CGFloat
     }
 
+    @MainActor
     private func row(_ stage: String) throws -> Row {
         let grid = try app.scrollViews["nativePhotoGrid"].snapshot()
         func cells(_ node: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
@@ -25,6 +29,7 @@ final class PanelContinuityUITest: BaseUITestCase {
         return result
     }
 
+    @MainActor
     func test_scrolledLibrarySurvivesPanelCycles() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 15))
         let grid = app.scrollViews["nativePhotoGrid"]
@@ -62,6 +67,7 @@ final class PanelContinuityUITest: BaseUITestCase {
         XCTAssertTrue(app.groups[try XCTUnwrap(original.ids.dropFirst().first)].isSelected)
     }
 
+    @MainActor
     func test_searchDismissalReturnsArrowKeysToGrid() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 15))
         let ids = try row("search").ids
@@ -85,6 +91,7 @@ final class PanelContinuityUITest: BaseUITestCase {
         }
     }
 
+    @MainActor
     func test_userScrollWhileFilteringReplacesOldAnchor() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 15))
         let grid = app.scrollViews["nativePhotoGrid"]
@@ -102,6 +109,7 @@ final class PanelContinuityUITest: BaseUITestCase {
         XCTAssertEqual(try row("after-user-scroll").ids, moved.ids)
     }
 
+    @MainActor
     func test_bottomReturnsAfterFilterClampsViewport() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 15))
         app.scrollViews["nativePhotoGrid"].scroll(byDeltaX: 0, deltaY: 5000)
@@ -119,11 +127,15 @@ final class PanelContinuityUITest: BaseUITestCase {
     }
 }
 
-final class InspectorScrollUITest: BaseUITestCase {
+final class InspectorScrollUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-short-window", "1"] }
 
+    @MainActor
     func test_drawerReplacementMaintainsSelectionAndReturnsGridWidth() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let grid = app.scrollViews["nativePhotoGrid"]
@@ -156,6 +168,7 @@ final class InspectorScrollUITest: BaseUITestCase {
         XCTAssertTrue(firstPhotoCell().isSelected)
     }
 
+    @MainActor
     func test_filterReopensAtExpandedSection() {
         let filter = app.buttons["libraryToolbarFilter"]
         XCTAssertTrue(filter.waitForExistence(timeout: 5))
@@ -181,6 +194,7 @@ final class InspectorScrollUITest: BaseUITestCase {
         XCTAssertEqual(more.frame.minY, y, accuracy: 1)
     }
 
+    @MainActor
     func test_detailsRestoreScrollAndReleaseNoteEditor() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))

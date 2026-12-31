@@ -1,11 +1,16 @@
 import XCTest
 
-class HorizontalAnchorCase: BaseUITestCase {
+class HorizontalAnchorCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     class var appearance: String { "light" }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", appearance] }
 
+    @MainActor
     func checkAnchors() {
         let window = app.windows["ImageGallery.MainWindow"]
         let cell = firstPhotoCell()
@@ -43,11 +48,14 @@ class HorizontalAnchorCase: BaseUITestCase {
     }
 }
 
-final class HorizontalAnchorUITest: HorizontalAnchorCase {
+final class HorizontalAnchorUITest: HorizontalAnchorCase, @unchecked Sendable {
+    @MainActor
     func test_libraryAndInspectorAnchors() { checkAnchors() }
 }
 
-final class DarkHorizontalAnchorUITest: HorizontalAnchorCase {
+final class DarkHorizontalAnchorUITest: HorizontalAnchorCase, @unchecked Sendable {
+    @MainActor
     override class var appearance: String { "dark" }
+    @MainActor
     func test_libraryAndInspectorAnchors() { checkAnchors() }
 }

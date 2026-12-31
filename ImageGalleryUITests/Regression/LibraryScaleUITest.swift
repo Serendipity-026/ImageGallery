@@ -1,7 +1,8 @@
 import XCTest
 
 /// Opt-in harness for verified Release fixtures. No default app launch.
-final class LibraryScaleUITest: XCTestCase {
+nonisolated final class LibraryScaleUITest: XCTestCase {
+    @MainActor
     func test_gridAtScale() throws {
         continueAfterFailure = false
         let env = ProcessInfo.processInfo.environment

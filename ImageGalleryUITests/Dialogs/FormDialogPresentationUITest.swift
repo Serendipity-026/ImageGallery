@@ -1,8 +1,10 @@
 import XCTest
 
-final class ShortcutsDialogPresentationUITest: BaseUITestCase {
+final class ShortcutsDialogPresentationUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-shortcuts-dialog", "-uitest-narrow-window", "-uitest-appearance", "light"] }
 
+    @MainActor
     func test_shortcutsDialogIsAccessibleWhenPresentedDirectly() {
         let title = app.staticTexts["appDialogTitle"]
         XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
@@ -16,9 +18,11 @@ final class ShortcutsDialogPresentationUITest: BaseUITestCase {
     }
 }
 
-final class SmartFolderDialogPresentationUITest: BaseUITestCase {
+final class SmartFolderDialogPresentationUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-smart-folder-dialog", "-uitest-narrow-window", "-uitest-appearance", "light"] }
 
+    @MainActor
     func test_smartFolderDialogIsAccessibleWhenPresentedDirectly() {
         let field = app.textFields["smartFolderName"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
@@ -29,6 +33,7 @@ final class SmartFolderDialogPresentationUITest: BaseUITestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 3))
     }
 
+    @MainActor
     func test_createSmartFolderWithCapturedFilter() {
         let field = app.textFields["smartFolderName"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)

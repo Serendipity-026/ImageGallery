@@ -1,9 +1,12 @@
 import XCTest
 
-final class GridDesktopInteractionTest: BaseUITestCase {
+final class GridDesktopInteractionTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func test_gridMatchesDesktopSelectionAndKeyboardConventions() throws {
         let cells = photoCells
         // LazyVGrid only publishes visible cells to Accessibility. Normalize
@@ -58,14 +61,17 @@ final class GridDesktopInteractionTest: BaseUITestCase {
         )
     }
 
+    @MainActor
     private var photoCells: XCUIElementQuery {
         app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
     }
 
+    @MainActor
     private var selectedCellCount: Int {
         photoCells.matching(NSPredicate(format: "selected == true")).count
     }
 
+    @MainActor
     private func waitForPhotoCells(_ cells: XCUIElementQuery, count: Int) -> Int {
         let predicate = NSPredicate(format: "count == %d", count)
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: cells)
@@ -73,12 +79,14 @@ final class GridDesktopInteractionTest: BaseUITestCase {
         return cells.count
     }
 
+    @MainActor
     private func clickGridBlankArea() {
         let grid = app.scrollViews["nativePhotoGrid"]
         XCTAssertTrue(grid.waitForExistence(timeout: 3))
         grid.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.88)).click()
     }
 
+    @MainActor
     private func dragMarqueeAcrossFixtureCells(from last: XCUIElement, through first: XCUIElement) {
         // A box from empty space below the row to the top-left of the grid
         // intersects every thumbnail in the short fixture row.

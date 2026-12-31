@@ -3,7 +3,9 @@ import XCTest
 /// One run owns exactly one root and preference domain, including relaunches.
 /// The app validates and creates the root. The runner never deletes app data.
 struct UITestIsolation {
+    @MainActor
     let root: URL
+    @MainActor
     let suite: String
 
     init() {
@@ -16,6 +18,7 @@ struct UITestIsolation {
         suite = "com.iridescent.ImageGallery.UITests." + identifier
     }
 
+    @MainActor
     func configure(_ app: XCUIApplication) {
         app.launchEnvironment["IMAGEGALLERY_UI_TEST"] = "1"
         app.launchArguments += [
@@ -25,6 +28,7 @@ struct UITestIsolation {
         ]
     }
 
+    @MainActor
     func clearDefaults() {
         UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
     }

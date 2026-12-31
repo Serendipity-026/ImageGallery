@@ -9,9 +9,11 @@
 
 import XCTest
 
-final class UndoTest: BaseUITestCase {
+final class UndoTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_undoAfterDelete() throws {
         // 每个测试使用独立 SwiftData/PhotoStorage 根目录，不会读取或清理默认图库。
         // V6.94.0: 加 timeout 3s → 10s — import + thumbnail generation 实际需 5-8s

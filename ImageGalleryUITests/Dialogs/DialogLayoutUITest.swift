@@ -1,8 +1,10 @@
 import XCTest
 
-final class DialogLayoutUITest: BaseUITestCase {
+final class DialogLayoutUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-dialog-layout", "-uitest-narrow-window", "-uitest-appearance", "light"] }
 
+    @MainActor
     func test_longActionsStackAndRemainAvailable() {
         let cancel = app.buttons["layoutFixtureCancel"]
         let proceed = app.buttons["layoutFixtureContinue"]
@@ -35,9 +37,11 @@ final class DialogLayoutUITest: BaseUITestCase {
     }
 }
 
-final class FormDialogLayoutUITest: BaseUITestCase {
+final class FormDialogLayoutUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-form-dialog-layout", "-uitest-narrow-window", "-uitest-appearance", "light"] }
 
+    @MainActor
     func test_longActionsStackAndStayAvailableWhileScrolling() {
         let cancel = app.buttons["layoutFixtureCancel"]
         let proceed = app.buttons["layoutFixtureContinue"]
@@ -63,6 +67,7 @@ final class FormDialogLayoutUITest: BaseUITestCase {
 }
 
 extension BaseUITestCase {
+    @MainActor
     func assertDialogBounds(_ action: XCUIElement, line: UInt = #line) {
         let window = app.windows["ImageGallery.MainWindow"].frame
         let sheet = app.sheets.firstMatch.frame

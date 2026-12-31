@@ -1,10 +1,14 @@
 import XCTest
 
-class VerticalRhythmCase: BaseUITestCase {
+class VerticalRhythmCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     class var appearance: String { "light" }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", appearance] }
 
+    @MainActor
     func checkRhythm() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -52,6 +56,7 @@ class VerticalRhythmCase: BaseUITestCase {
         assertGap(labels["恢复设置"], labels["所有偏好设置"], 8 + 6)
     }
 
+    @MainActor
     private func assertGap(_ above: XCUIElement, _ below: XCUIElement, _ expected: CGFloat, line: UInt = #line) {
         XCTAssertTrue(above.exists, line: line)
         XCTAssertTrue(below.exists, line: line)
@@ -61,11 +66,14 @@ class VerticalRhythmCase: BaseUITestCase {
     }
 }
 
-final class VerticalRhythmUITest: VerticalRhythmCase {
+final class VerticalRhythmUITest: VerticalRhythmCase, @unchecked Sendable {
+    @MainActor
     func test_settingsAndInspectorSpacing() { checkRhythm() }
 }
 
-final class DarkVerticalRhythmUITest: VerticalRhythmCase {
+final class DarkVerticalRhythmUITest: VerticalRhythmCase, @unchecked Sendable {
+    @MainActor
     override class var appearance: String { "dark" }
+    @MainActor
     func test_settingsAndInspectorSpacing() { checkRhythm() }
 }

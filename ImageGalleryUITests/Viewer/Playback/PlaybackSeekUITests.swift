@@ -1,8 +1,10 @@
 import XCTest
 
-final class UnseekablePlaybackTests: UnavailableVideoUITestBase {
+final class UnseekablePlaybackTests: UnavailableVideoUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-no-seek-range", "1"] }
 
+    @MainActor
     func test_durationAloneDoesNotEnableSeeking() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -19,9 +21,11 @@ final class UnseekablePlaybackTests: UnavailableVideoUITestBase {
     }
 }
 
-final class PartialPlaybackTests: UnavailableVideoUITestBase {
+final class PartialPlaybackTests: UnavailableVideoUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-partial-seek-range", "1"] }
 
+    @MainActor
     func test_interruptedSeekRestoresTimeAndNextSeekStaysWithinWindow() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))

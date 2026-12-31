@@ -3,9 +3,11 @@ import XCTest
 /// Guardrail for the compact filter inspector: filters apply live without a
 /// chip row, the header exposes the shared inspector close affordance, and
 /// Escape dismisses the panel in both inline and compact presentations.
-final class FilterPanelUITest: BaseUITestCase {
+final class FilterPanelUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_mediaKindsFitOneRowAndSupportMultipleChoices() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.buttons["libraryToolbarFilter"].click()
@@ -30,6 +32,7 @@ final class FilterPanelUITest: BaseUITestCase {
         XCTAssertFalse(panel.staticTexts["filterMultipleTypesHint"].exists)
     }
 
+    @MainActor
     func test_filterResizeControlAndFilterRemainAvailableAfterReopening() {
         let photo = firstPhotoCell()
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
@@ -59,6 +62,7 @@ final class FilterPanelUITest: BaseUITestCase {
         XCTAssertTrue(panel.buttons["activeFiltersClearAll"].exists, "Reopening must preserve the filter")
     }
 
+    @MainActor
     func test_filterPanelFiltersThenClosesWithEscapeAndCloseButton() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
 
@@ -104,7 +108,8 @@ final class FilterPanelUITest: BaseUITestCase {
     }
 }
 
-final class LocalizedFilterPanelUITest: BaseUITestCase {
+final class LocalizedFilterPanelUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_typeChoicesStayReachableAcrossLanguagesAndAppearances() throws {
         for (language, appearance) in [
             ("en", "light"), ("zh-Hant", "dark"), ("zh-Hans", "light"),

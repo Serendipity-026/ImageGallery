@@ -12,57 +12,79 @@
 import AppKit
 import XCTest
 
-class BaseUITestCase: XCTestCase {
+/// XCTest drives every UI test on the main thread, so the cases are safe to
+/// hand to main-actor entry points (setUp/tearDown overrides) as unchecked
+/// sendable values; all mutable state is @MainActor-isolated below.
+nonisolated class BaseUITestCase: XCTestCase, @unchecked Sendable {
+    @MainActor
     private static let maximumLaunchFixtureBytes = 96 * 1_024
 
+    @MainActor
     var app: XCUIApplication!
+    @MainActor
     private var isolation: UITestIsolation!
+    @MainActor
     private var uiTestRoot: URL { isolation.root }
+    @MainActor
     var mediaFixtureToken: String { uiTestRoot.lastPathComponent }
+    @MainActor
     var mediaFixtureRoot: URL { uiTestRoot }
 
     /// Tests that need a photo start with a small, in-process fixture payload.
     /// The target app writes it inside its own isolated root before importing.
+    @MainActor
     class var requiresUITestImportFixture: Bool { false }
     /// Viewer navigation tests opt into several uniquely named copies of the
     /// fixture. Other suites keep the original single-photo contract.
+    @MainActor
     class var uiTestImportFixtureCount: Int { 1 }
+    @MainActor
     class var uiTestImportPayload: (Data, String)? { nil }
+    @MainActor
     class var uiTestIncludesMixedImage: Bool { false }
+    @MainActor
     class var uiTestExtraImportPayload: (Data, String)? { nil }
+    @MainActor
     class var uiTestAutoOpensFixtureViewer: Bool { false }
+    @MainActor
     class var additionalLaunchArguments: [String] { [] }
 
-    override func setUp() {
+    /// XCTest invokes lifecycle callbacks on the main thread; the override
+    /// itself must stay nonisolated to match XCTestCase.
+    nonisolated override func setUp() {
         super.setUp()
-        // V6.22.10: 失败立即停 — 防止后续 step 掩盖真因
-        continueAfterFailure = false
+        MainActor.assumeIsolated {
+            // V6.22.10: 失败立即停 — 防止后续 step 掩盖真因
+            continueAfterFailure = false
 
-        isolation = UITestIsolation()
-        app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
-        isolation.configure(app)
-        app.launchArguments += [
-            // Most UI assertions use the project’s Chinese accessibility
-            // labels. Pin the language so their labels are deterministic.
-            "-AppleLanguages", "(zh-Hans)",
-            "-AppleLocale", "zh_CN",
-        ]
-        app.launchArguments += type(of: self).additionalLaunchArguments
-        if type(of: self).requiresUITestImportFixture {
-            configureUIImportFixture()
-            if type(of: self).uiTestAutoOpensFixtureViewer {
-                app.launchArguments.append("-uitest-open-fixture-viewer")
+            isolation = UITestIsolation()
+            app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
+            isolation.configure(app)
+            app.launchArguments += [
+                // Most UI assertions use the project’s Chinese accessibility
+                // labels. Pin the language so their labels are deterministic.
+                "-AppleLanguages", "(zh-Hans)",
+                "-AppleLocale", "zh_CN",
+            ]
+            app.launchArguments += type(of: self).additionalLaunchArguments
+            if type(of: self).requiresUITestImportFixture {
+                configureUIImportFixture()
+                if type(of: self).uiTestAutoOpensFixtureViewer {
+                    app.launchArguments.append("-uitest-open-fixture-viewer")
+                }
+                XCTAssertTrue(app.launchArguments.contains("-uitest-import-data"), "UI 测试 fixture 参数应已写入启动配置")
             }
-            XCTAssertTrue(app.launchArguments.contains("-uitest-import-data"), "UI 测试 fixture 参数应已写入启动配置")
+            app.launch()
+            // The app rejects invalid isolation before opening a persistent store.
+            waitForForegroundLaunch()
         }
-        app.launch()
-        // The app rejects invalid isolation before opening a persistent store.
-        waitForForegroundLaunch()
     }
 
-    override func tearDown() {
-        app?.terminate()
-        isolation?.clearDefaults()
+    nonisolated override func tearDown() {
+        MainActor.assumeIsolated {
+            app?.terminate()
+            isolation?.clearDefaults()
+        }
         super.tearDown()
     }
 
@@ -70,6 +92,7 @@ class BaseUITestCase: XCTestCase {
 
     /// The system can shift a popover sideways to keep it on screen. Check the
     /// button against the visible header's bounds, not the left-aligned title.
+    @MainActor
     func assertMessagesAnchored(to button: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         let title = app.staticTexts["消息"]
         let close = app.buttons["messageCenterClose"]
@@ -84,6 +107,7 @@ class BaseUITestCase: XCTestCase {
         XCTAssertGreaterThan(titleFrame.minY, buttonFrame.maxY, file: file, line: line)
     }
 
+    @MainActor
     private func waitForForegroundLaunch() {
         let deadline = Date().addingTimeInterval(30)
         var lastActivation = Date.distantPast
@@ -109,6 +133,7 @@ class BaseUITestCase: XCTestCase {
     /// the SwiftUI `Button` is not guaranteed to survive the bridge. Resolve
     /// the action by identifier first and fall back to its localized title
     /// inside whichever container macOS actually presented.
+    @MainActor
     func destructiveConfirmButton(
         identifier: String,
         titles: [String],
@@ -139,6 +164,7 @@ class BaseUITestCase: XCTestCase {
     }
 
     /// Diagnose a missing confirmation without dumping the whole hierarchy.
+    @MainActor
     func confirmationDiagnostics() -> String {
         let dialogLabels = app.dialogs.firstMatch.exists
             ? app.dialogs.firstMatch.buttons.allElementsBoundByIndex.map(\.label)
@@ -152,6 +178,7 @@ class BaseUITestCase: XCTestCase {
 
     /// Transfers a small image through launch arguments. The target app writes
     /// it under its own validated test root before importing it.
+    @MainActor
     func configureUIImportFixture() {
         let (data, fileExtension) = type(of: self).uiTestImportPayload ?? Self.resolvedFixturePayload()
         app.launchArguments += [
@@ -171,6 +198,7 @@ class BaseUITestCase: XCTestCase {
     /// Resolves the shared fixture payload once so suites that do not inherit
     /// `BaseUITestCase` — the opt-in performance baselines — can request the
     /// same import through the app's own isolated root.
+    @MainActor
     class func uiTestImportFixtureLaunchArguments(count: Int) -> [String] {
         let (data, fileExtension) = resolvedFixturePayload()
         return [
@@ -180,6 +208,7 @@ class BaseUITestCase: XCTestCase {
         ]
     }
 
+    @MainActor
     private class func resolvedFixturePayload() -> (Data, String) {
         let data: Data
         let fileExtension: String
@@ -203,6 +232,7 @@ class BaseUITestCase: XCTestCase {
         return (data, fileExtension)
     }
 
+    @MainActor
     class func makeFallbackFixturePNG(scale: CGFloat = 1) -> Data {
         let size = NSSize(width: 320 * scale, height: 240 * scale)
         let image = NSImage(size: size)
@@ -235,6 +265,7 @@ class BaseUITestCase: XCTestCase {
     /// 通过原生 collection item 的稳定 accessibility identifier 获取首张照片。
     /// 限定为 `.group`，使 helper 的查询类型与生产 AX 合约一致。
     /// 返回值是 XCUIElement (first match), UI test 调用 .waitForExistence(timeout: ...) 验证
+    @MainActor
     func firstPhotoCell() -> XCUIElement {
         let predicate = NSPredicate(format: "identifier BEGINSWITH 'photoCell-'")
         return app.groups.matching(predicate).firstMatch
@@ -242,6 +273,7 @@ class BaseUITestCase: XCTestCase {
 
     /// Recursively locates the optional sample image bundled by Xcode.
     /// The caller falls back to a built-in 1×1 PNG if resource copying is delayed.
+    @MainActor
     class func findTestImageURL(named name: String = "sample-photo.png") -> URL? {
         guard let resourceURL = Bundle(for: BaseUITestCase.self).resourceURL else { return nil }
         let fm = FileManager.default
@@ -263,11 +295,13 @@ class BaseUITestCase: XCTestCase {
         return sourceURL
     }
     /// V6.166.18 (P0 fix): helper 数 grid 内 cell 数量
+    @MainActor
     func photoCellCount() -> Int {
         let predicate = NSPredicate(format: "identifier BEGINSWITH 'photoCell-'")
         return app.groups.matching(predicate).count
     }
 
+    @MainActor
     func importTestPhoto() {
         // Fixture setup is performed once in setUp.
     }
@@ -282,6 +316,7 @@ extension XCTestCase {
     /// failed" — so that window is captured from the display instead. These
     /// screenshots are review artifacts, not assertions; a wider crop is better
     /// than aborting the case.
+    @MainActor
     func attachBaselineScreenshot(of element: XCUIElement, named name: String) {
         let screenshot = element.elementType == .window
             ? element.screenshot()
@@ -295,6 +330,7 @@ extension XCTestCase {
 
 extension BaseUITestCase {
     /// Scope design evidence to the fixture window, never the desktop.
+    @MainActor
     func captureDesignWindow(_ name: String) {
         let window = app.windows["ImageGallery.MainWindow"]
         let attachment = XCTAttachment(screenshot: window.screenshot())

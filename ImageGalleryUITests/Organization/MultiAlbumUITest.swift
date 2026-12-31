@@ -1,8 +1,10 @@
 import XCTest
 
-final class MultiAlbumUITest: BaseUITestCase {
+final class MultiAlbumUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_photoCanBeAddedToTwoAlbumsAndRemainVisibleInBoth() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let firstName = "NP903-A-\(UUID().uuidString.prefix(6))"
@@ -28,6 +30,7 @@ final class MultiAlbumUITest: BaseUITestCase {
         }
     }
 
+    @MainActor
     func test_sidebarMoveMenuReflectsNewHierarchy() throws {
         let child = "Child-\(UUID().uuidString.prefix(6))"
         let parent = "Parent-\(UUID().uuidString.prefix(6))"
@@ -56,6 +59,7 @@ final class MultiAlbumUITest: BaseUITestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    @MainActor
     private func createAlbum(named name: String) throws {
         app.menuBars.menuBarItems["文件"].click()
         let newAlbum = app.menuItems["新建项目…"]
@@ -67,6 +71,7 @@ final class MultiAlbumUITest: BaseUITestCase {
         field.typeKey(.return, modifierFlags: [])
     }
 
+    @MainActor
     private func setMembership(albumName: String) throws {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 3))

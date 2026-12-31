@@ -1,22 +1,30 @@
 import XCTest
 
-class WorkflowBaselineCase: BaseUITestCase {
+class WorkflowBaselineCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 60 }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { (makeFallbackFixturePNG(scale: 0.25), "png") }
+    @MainActor
     class var narrow: Bool { false }
+    @MainActor
     class var density: String? { nil }
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         ["-uitest-appearance", "dark"] + (narrow ? ["-uitest-narrow-window", "1"] : [])
             + (density.map { ["-uitest-density-sample", $0] } ?? [])
     }
 
+    @MainActor
     private func flatten(_ node: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
         [node] + node.children.flatMap(flatten)
     }
 
     // Count each logical field once, including its value and any secondary line.
     // Offscreen rows still exist in the accessibility tree.
+    @MainActor
     private func fields(in scroll: XCUIElementSnapshot) throws -> [String] {
         let nodes = flatten(scroll).filter { !$0.frame.isEmpty }
         let rows: [(String, [String])] = [
@@ -39,6 +47,7 @@ class WorkflowBaselineCase: BaseUITestCase {
         }
     }
 
+    @MainActor
     func measure() throws {
         let sample = type(of: self).density
         let mode = (type(of: self).narrow ? "narrow" : "wide") + (sample.map { "-" + $0 } ?? "")
@@ -178,16 +187,20 @@ class WorkflowBaselineCase: BaseUITestCase {
     }
 }
 
-final class WideWorkflowBaselineUITest: WorkflowBaselineCase {
+final class WideWorkflowBaselineUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     func test_workflow() throws { try measure() }
 }
 
-final class NarrowWorkflowBaselineUITest: WorkflowBaselineCase {
+final class NarrowWorkflowBaselineUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     override class var narrow: Bool { true }
+    @MainActor
     func test_workflow() throws { try measure() }
 }
 
 private extension WorkflowBaselineCase {
+    @MainActor
     func checkTargets(_ frames: [CGRect], name: String, allowedOverlap: CGFloat = 0) {
         var overlaps = 0
         var maxWidth: CGFloat = 0
@@ -206,6 +219,7 @@ private extension WorkflowBaselineCase {
         XCTAssertLessThanOrEqual(maxWidth, allowedOverlap, name)
     }
 
+    @MainActor
     func checkDensity(_ sample: String, mode: String, rows: [XCUIElementSnapshot],
                       cells: [XCUIElementSnapshot], detail: XCUIElementSnapshot, id: String) throws {
         let browserGap: CGFloat = sample == "compact" ? 2 : sample == "relaxed" ? 8 : 4
@@ -234,43 +248,62 @@ private extension WorkflowBaselineCase {
     }
 }
 
-final class NarrowCompactDensityUITest: WorkflowBaselineCase {
+final class NarrowCompactDensityUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     override class var narrow: Bool { true }
+    @MainActor
     override class var density: String? { "compact" }
+    @MainActor
     func test_density() throws { try measure() }
 }
 
-final class NarrowStandardDensityUITest: WorkflowBaselineCase {
+final class NarrowStandardDensityUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     override class var narrow: Bool { true }
+    @MainActor
     override class var density: String? { "standard" }
+    @MainActor
     func test_density() throws { try measure() }
 }
 
-final class NarrowRelaxedDensityUITest: WorkflowBaselineCase {
+final class NarrowRelaxedDensityUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     override class var narrow: Bool { true }
+    @MainActor
     override class var density: String? { "relaxed" }
+    @MainActor
     func test_density() throws { try measure() }
 }
 
-final class WideCompactDensityUITest: WorkflowBaselineCase {
+final class WideCompactDensityUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     override class var narrow: Bool { false }
+    @MainActor
     override class var density: String? { "compact" }
+    @MainActor
     func test_density() throws { try measure() }
 }
 
-final class WideStandardDensityUITest: WorkflowBaselineCase {
+final class WideStandardDensityUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     override class var narrow: Bool { false }
+    @MainActor
     override class var density: String? { "standard" }
+    @MainActor
     func test_density() throws { try measure() }
 }
 
-final class WideRelaxedDensityUITest: WorkflowBaselineCase {
+final class WideRelaxedDensityUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     override class var narrow: Bool { false }
+    @MainActor
     override class var density: String? { "relaxed" }
+    @MainActor
     func test_density() throws { try measure() }
 }
 
-final class DensityPreferenceUITest: WorkflowBaselineCase {
+final class DensityPreferenceUITest: WorkflowBaselineCase, @unchecked Sendable {
+    @MainActor
     func test_samplesLeaveCustomThumbnailPreferencesIntact() throws {
         let arguments = app.launchArguments
         let zoom = app.sliders["libraryThumbnailZoomSlider"]

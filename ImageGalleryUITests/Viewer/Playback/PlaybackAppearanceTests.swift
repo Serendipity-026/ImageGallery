@@ -1,6 +1,7 @@
 import XCTest
 
-class PlaybackAppearanceTestCase: MediaPlaybackUITestBase {
+class PlaybackAppearanceTestCase: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"),
               let data = try? Data(contentsOf: url) else {
@@ -10,6 +11,7 @@ class PlaybackAppearanceTestCase: MediaPlaybackUITestBase {
         return (data, "m4a")
     }
 
+    @MainActor
     func captureAudioControls(_ name: String) {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -25,12 +27,16 @@ class PlaybackAppearanceTestCase: MediaPlaybackUITestBase {
     }
 }
 
-final class LightPlaybackAppearanceTests: PlaybackAppearanceTestCase {
+final class LightPlaybackAppearanceTests: PlaybackAppearanceTestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "light"] }
+    @MainActor
     func test_lightAudioControls() { captureAudioControls("audio-light") }
 }
 
-final class DarkPlaybackAppearanceTests: PlaybackAppearanceTestCase {
+final class DarkPlaybackAppearanceTests: PlaybackAppearanceTestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "dark"] }
+    @MainActor
     func test_darkAudioControls() { captureAudioControls("audio-dark") }
 }

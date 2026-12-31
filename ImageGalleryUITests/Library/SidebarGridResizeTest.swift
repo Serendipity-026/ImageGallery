@@ -2,9 +2,11 @@ import XCTest
 
 /// NP-307: a sidebar transition must resize the existing grid items instead
 /// of recreating the grid and recalculating a different column count.
-final class SidebarGridResizeTest: BaseUITestCase {
+final class SidebarGridResizeTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_wideGridRecoversAfterNarrowRelaunch() throws {
         let arguments = app.launchArguments
         let window = app.windows["ImageGallery.MainWindow"]
@@ -35,6 +37,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         captureDesignWindow("wide-after")
     }
 
+    @MainActor
     func test_settingsSlidersDragAndStep() throws {
         app.typeKey(",", modifierFlags: .command)
         let window = app.windows["ImageGallery.SettingsWindow"]
@@ -62,6 +65,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         add(attachment)
     }
 
+    @MainActor
     func test_thumbnailSliderStepsOutOfPresetAndStopsAtEndpoints() throws {
         let slider = app.sliders["libraryThumbnailZoomSlider"]
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
@@ -81,6 +85,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         XCTAssertFalse(app.buttons["libraryToolbarZoomOut"].isEnabled)
     }
 
+    @MainActor
     func test_thumbnailZoomButtonsMoveBetweenPresets() {
         let slider = app.sliders["libraryThumbnailZoomSlider"]
         let zoomOut = app.buttons["libraryToolbarZoomOut"]
@@ -94,6 +99,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         XCTAssertEqual(String(describing: slider.value), initial)
     }
 
+    @MainActor
     func test_sidebarToolbarButtonTogglesSidebar() {
         let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
         let sidebarToggle = app.buttons["mainSidebarToggleButton"]
@@ -119,6 +125,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
                        "Exactly one custom sidebar toggle should be present")
     }
 
+    @MainActor
     func test_minimumPresetKeepsColumnCountWhenSidebarReturns() {
         let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
         XCTAssertTrue(sidebarRow.waitForExistence(timeout: 3))
@@ -175,6 +182,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         )
     }
 
+    @MainActor
     func test_sidebarVisibilityContinuouslyResizesPhotoCell() {
         let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
         let grid = app.scrollViews["nativePhotoGrid"]
@@ -209,6 +217,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         XCTAssertGreaterThan(widthWithoutSidebar, restoredPhotoCell.frame.width)
     }
 
+    @MainActor
     func test_wideToolbarSearchOpensAndDismisses() {
         let window = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(window.waitForExistence(timeout: 3))
@@ -231,6 +240,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         XCTAssertTrue(search.waitForNonExistence(timeout: 3))
     }
 
+    @MainActor
     private func waitForNonexistence(_ element: XCUIElement) -> Bool {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
@@ -239,6 +249,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
     }
 
+    @MainActor
     private func waitForCellWidth(_ element: XCUIElement, greaterThan width: CGFloat) -> Bool {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in element.frame.width > width },
@@ -247,6 +258,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
     }
 
+    @MainActor
     private func waitForCellWidth(_ element: XCUIElement, lessThan width: CGFloat) -> Bool {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in element.frame.width < width },
@@ -255,6 +267,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
     }
 
+    @MainActor
     private func waitForCellWidth(_ element: XCUIElement, near width: CGFloat, tolerance: CGFloat) -> Bool {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in abs(element.frame.width - width) <= tolerance },
@@ -263,6 +276,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
     }
 
+    @MainActor
     private func waitForColumnCount(
         _ expected: Int,
         grid: XCUIElement,
@@ -277,6 +291,7 @@ final class SidebarGridResizeTest: BaseUITestCase {
         return XCTWaiter.wait(for: [expectation], timeout: 3) == .completed
     }
 
+    @MainActor
     private func estimatedColumnCount(grid: XCUIElement, cell: XCUIElement) -> Int {
         let spacing: CGFloat = 4
         let horizontalInsets: CGFloat = 2 * 20
@@ -287,10 +302,13 @@ final class SidebarGridResizeTest: BaseUITestCase {
 
 /// Constrain both dimensions at launch. A drag near a display edge may be
 /// consumed by the grid without changing the window at all.
-final class NarrowLibraryWindowTest: BaseUITestCase {
+final class NarrowLibraryWindowTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-narrow-window", "1"] }
 
+    @MainActor
     func test_windowMinimumSizeKeepsThumbnailContentVisible() {
         let window = app.windows["ImageGallery.MainWindow"]
         let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
@@ -310,6 +328,7 @@ final class NarrowLibraryWindowTest: BaseUITestCase {
         captureDesignWindow("narrow-hidden")
     }
 
+    @MainActor
     func test_returnFromViewerDetailsRestoresNarrowLibraryGeometry() throws {
         let window = app.windows["ImageGallery.MainWindow"]
         let cell = firstPhotoCell()
@@ -352,6 +371,7 @@ final class NarrowLibraryWindowTest: BaseUITestCase {
         XCTAssertEqual(returned.frame.height, original.height, accuracy: 1)
     }
 
+    @MainActor
     func test_toolbarSearchAndMoreRemainUsableAcrossMinimumWidth() {
         let window = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(window.waitForExistence(timeout: 3))
@@ -380,11 +400,13 @@ final class NarrowLibraryWindowTest: BaseUITestCase {
                       "Search must remain available in the toolbar or its overflow")
     }
 
+    @MainActor
     private func assertNarrow(_ window: XCUIElement) {
         XCTAssertEqual(window.frame.width, 690, accuracy: 2)
         XCTAssertEqual(window.frame.height, 500, accuracy: 2)
     }
 
+    @MainActor
     private func assertUsableGrid(_ grid: XCUIElement, context: String) {
         XCTAssertGreaterThanOrEqual(
             grid.frame.width,

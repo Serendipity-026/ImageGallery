@@ -1,7 +1,8 @@
 #if DEBUG
 import XCTest
 
-final class DesignGalleryUITest: XCTestCase {
+nonisolated final class DesignGalleryUITest: XCTestCase {
+    @MainActor
     func test_matrixLanguagesAppearanceAndKeyboard() {
         continueAfterFailure = false
         let run = UITestIsolation()
@@ -114,6 +115,7 @@ final class DesignGalleryUITest: XCTestCase {
         }
     }
 
+    @MainActor
     func test_foundationsShowBothColumnsAndReturnToComponents() {
         continueAfterFailure = false
         let run = UITestIsolation()
@@ -163,6 +165,7 @@ final class DesignGalleryUITest: XCTestCase {
         XCTAssertFalse(app.windows["ImageGallery.MainWindow"].exists)
     }
 
+    @MainActor
     func test_densitySamplesKeepCommonWidth() {
         continueAfterFailure = false
         let run = UITestIsolation()
@@ -197,6 +200,7 @@ final class DesignGalleryUITest: XCTestCase {
         XCTAssertTrue(all["galleryNote"].waitForExistence(timeout: 3))
     }
 
+    @MainActor
     func test_disabledChoicesKeepSelectionAndGeometry() {
         continueAfterFailure = false
         let run = UITestIsolation()
@@ -230,6 +234,7 @@ final class DesignGalleryUITest: XCTestCase {
         for control in controls { XCTAssertTrue(control.isEnabled) }
     }
 
+    @MainActor
     func test_isolatedComponentsAndKeyboard() {
         continueAfterFailure = false
         let run = UITestIsolation()

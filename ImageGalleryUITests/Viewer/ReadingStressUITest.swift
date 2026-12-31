@@ -1,10 +1,14 @@
 import XCTest
 
-final class ReadingStressUITest: BaseUITestCase {
+final class ReadingStressUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { (Data("fixture".utf8), "md") }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-large-documents", "YES", "-uitest-reduce-motion", "false"] }
 
+    @MainActor
     private func sample(_ stage: String) {
         let center = DistributedNotificationCenter.default()
         let response = XCTNSNotificationExpectation(name: Notification.Name("ImageGallery.UITest.Memory.\(mediaFixtureToken)"),
@@ -19,6 +23,7 @@ final class ReadingStressUITest: BaseUITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [response], timeout: 3), .completed)
     }
 
+    @MainActor
     func test_repeatedReading() {
         let cell = app.groups.matching(NSPredicate(format: "label == 'book.pdf'")).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 25))

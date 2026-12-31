@@ -1,11 +1,16 @@
 import XCTest
 
-final class DocumentContinuityUITest: BaseUITestCase {
+final class DocumentContinuityUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { PDFTransitionUITest.uiTestImportPayload }
+    @MainActor
     override class var uiTestExtraImportPayload: (Data, String)? { MarkdownInteractionUITest.uiTestImportPayload }
+    @MainActor
     override class var additionalLaunchArguments: [String] { MarkdownTransitionUITest.additionalLaunchArguments }
 
+    @MainActor
     func test_interruptFlightThenAlternateReaders() {
         let cell = app.groups.matching(NSPredicate(format: "label == 'import-fixture.pdf'")).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -44,14 +49,18 @@ final class DocumentContinuityUITest: BaseUITestCase {
     }
 }
 
-final class TallMarkdownBlockUITest: BaseUITestCase {
+final class TallMarkdownBlockUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-narrow-window", "1", "-uitest-reduce-motion", "false"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         let lines = (1...500).map { "line \($0)    sample" }.joined(separator: "\n")
         return (Data(("```text\n" + lines + "\n```").utf8), "md")
     }
 
+    @MainActor
     func test_reopenInsideSingleFence() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -74,11 +83,15 @@ final class TallMarkdownBlockUITest: BaseUITestCase {
     }
 }
 
-final class EmptyDocumentUITest: BaseUITestCase {
+final class EmptyDocumentUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { PDFTransitionUITest.uiTestImportPayload }
+    @MainActor
     override class var uiTestExtraImportPayload: (Data, String)? { (Data(" \n\t\n".utf8), "md") }
 
+    @MainActor
     func test_blankMarkdownRemainsNavigable() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -96,11 +109,15 @@ final class EmptyDocumentUITest: BaseUITestCase {
     }
 }
 
-final class UnreadablePDFUITest: BaseUITestCase {
+final class UnreadablePDFUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { PDFTransitionUITest.uiTestImportPayload }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-unavailable-media", "corrupt"] }
 
+    @MainActor
     func test_canReturnFromUnreadablePDF() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -112,11 +129,15 @@ final class UnreadablePDFUITest: BaseUITestCase {
     }
 }
 
-final class MissingMarkdownUITest: BaseUITestCase {
+final class MissingMarkdownUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { (Data("# Original".utf8), "md") }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-unavailable-media", "missing"] }
 
+    @MainActor
     func test_missingFileCanReturnToLibrary() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))

@@ -1,12 +1,16 @@
 import XCTest
 
 /// Sample real accessibility names and bounds separately from symbol point sizes.
-class SymbolInventoryCase: BaseUITestCase {
+class SymbolInventoryCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     class var appearance: String { "light" }
 
+    @MainActor
     func inspectSymbols() throws {
         let photo = firstPhotoCell()
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
@@ -52,8 +56,10 @@ class SymbolInventoryCase: BaseUITestCase {
         XCTAssertFalse(inspector.isSelected)
     }
 
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", appearance] }
 
+    @MainActor
     private func inspect(_ scene: String, _ ids: [String]) throws {
         let window = app.windows["ImageGallery.MainWindow"]
         // Read one consistent accessibility tree, including native menu titles.
@@ -89,11 +95,14 @@ class SymbolInventoryCase: BaseUITestCase {
     }
 }
 
-final class SymbolInventoryUITest: SymbolInventoryCase {
+final class SymbolInventoryUITest: SymbolInventoryCase, @unchecked Sendable {
+    @MainActor
     func test_toolbarSymbols() throws { try inspectSymbols() }
 }
 
-final class DarkSymbolInventoryUITest: SymbolInventoryCase {
+final class DarkSymbolInventoryUITest: SymbolInventoryCase, @unchecked Sendable {
+    @MainActor
     override class var appearance: String { "dark" }
+    @MainActor
     func test_toolbarSymbols() throws { try inspectSymbols() }
 }

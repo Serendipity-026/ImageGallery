@@ -1,6 +1,7 @@
 import XCTest
 
-final class DiskBrowserUITests: BaseUITestCase {
+final class DiskBrowserUITests: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func testBrowseFolderInPlace() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

@@ -1,9 +1,11 @@
 import XCTest
 import AppKit
 
-class MediaPlaybackUITestBase: BaseUITestCase {
+class MediaPlaybackUITestBase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func verifyInspectorNoteKeyboardIsolation() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -29,6 +31,7 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         XCTAssertEqual(note.value as? String, "audio video jklm[]", "Closing the inspector must preserve the note")
     }
 
+    @MainActor
     func verifyPlayerFailureAndRetry() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -56,6 +59,7 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         waitForExpectations(timeout: 5)
     }
 
+    @MainActor
     func verifyPausedSeeking() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -85,6 +89,7 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         XCTAssertEqual(toggle.label, "暂停")
     }
 
+    @MainActor
     func verifyProgressAccessibility() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -102,6 +107,7 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         XCTAssertTrue(slider.label.contains(" / 00:1"))
     }
 
+    @MainActor
     func verifySeekingWhilePlaying() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -124,6 +130,7 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         waitForExpectations(timeout: 5)
     }
 
+    @MainActor
     func verifyKeyboardAndReplay() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -158,6 +165,7 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         waitForExpectations(timeout: 6)
     }
 
+    @MainActor
     func verifyPlayback() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -217,19 +225,27 @@ class MediaPlaybackUITestBase: BaseUITestCase {
     }
 }
 
-final class VideoPlaybackUITest: MediaPlaybackUITestBase {
+final class VideoPlaybackUITest: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-video.mp4"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
 
+    @MainActor
     func test_videoOpensAndPlaysInViewer() { verifyPlayback() }
+    @MainActor
     func test_videoKeyboardAndReplay() { verifyKeyboardAndReplay() }
+    @MainActor
     func test_videoSeekWhilePlaying() { verifySeekingWhilePlaying() }
+    @MainActor
     func test_videoSeekWhilePaused() { verifyPausedSeeking() }
+    @MainActor
     func test_videoPlaybackFailureAndRetry() { verifyPlayerFailureAndRetry() }
+    @MainActor
     func test_videoInspectorNoteDoesNotStartPlayback() { verifyInspectorNoteKeyboardIsolation() }
+    @MainActor
     func test_progressPointerClickSeeks() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -243,6 +259,7 @@ final class VideoPlaybackUITest: MediaPlaybackUITestBase {
         let positioned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value MATCHES %@", "00:0[6-8] / .*"), object: time)
         XCTAssertEqual(XCTWaiter.wait(for: [positioned], timeout: 5), .completed, "Pointer click did not seek: \(time.value ?? "missing")")
     }
+    @MainActor
     func test_progressSliderArrowKeysSeek() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -267,8 +284,10 @@ final class VideoPlaybackUITest: MediaPlaybackUITestBase {
         waitForExpectations(timeout: 5)
     }
 
+    @MainActor
     func test_progressAccessibilityExposesTimeAndRemainsAdjustable() { verifyProgressAccessibility() }
 
+    @MainActor
     func test_inspectorTogglesKeepVideoPlayingAndResizeCanvas() {
         startPlayback()
         let canvas = app.descendants(matching: .any)["mediaPlaybackCanvas"]
@@ -300,6 +319,7 @@ final class VideoPlaybackUITest: MediaPlaybackUITestBase {
         XCTAssertEqual(XCTWaiter.wait(for: [advancing], timeout: 5), .completed)
     }
 
+    @MainActor
     private func startPlayback() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -313,12 +333,14 @@ final class VideoPlaybackUITest: MediaPlaybackUITestBase {
         waitForExpectations(timeout: 5)
     }
 
+    @MainActor
     private func releaseExpectation() -> XCTNSNotificationExpectation {
         XCTNSNotificationExpectation(name: Notification.Name("ImageGallery.UITest.PlayerReleased"),
                                       object: mediaFixtureToken,
                                       notificationCenter: DistributedNotificationCenter.default())
     }
 
+    @MainActor
     func test_deletingPlayingMediaReleasesPlayer() {
         startPlayback()
         let released = releaseExpectation()
@@ -331,6 +353,7 @@ final class VideoPlaybackUITest: MediaPlaybackUITestBase {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 5))
     }
 
+    @MainActor
     func test_switchingSidebarScopeReleasesPlayer() {
         startPlayback()
         let released = releaseExpectation()
@@ -342,20 +365,29 @@ final class VideoPlaybackUITest: MediaPlaybackUITestBase {
     }
 }
 
-final class AudioPlaybackUITest: MediaPlaybackUITestBase {
+final class AudioPlaybackUITest: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
 
+    @MainActor
     func test_audioOpensAndPlaysInViewer() { verifyPlayback() }
+    @MainActor
     func test_audioKeyboardAndReplay() { verifyKeyboardAndReplay() }
+    @MainActor
     func test_audioSeekWhilePaused() { verifyPausedSeeking() }
+    @MainActor
     func test_audioPlaybackFailureAndRetry() { verifyPlayerFailureAndRetry() }
+    @MainActor
     func test_audioInspectorNoteDoesNotStartPlayback() { verifyInspectorNoteKeyboardIsolation() }
+    @MainActor
     func test_audioSeekWhilePlaying() { verifySeekingWhilePlaying() }
+    @MainActor
     func test_audioProgressAccessibility() { verifyProgressAccessibility() }
+    @MainActor
     func test_volumeSliderRemainsAdjustable() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -397,14 +429,17 @@ final class AudioPlaybackUITest: MediaPlaybackUITestBase {
     }
 }
 
-final class MixedMediaNavigationUITest: MediaPlaybackUITestBase {
+final class MixedMediaNavigationUITest: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestIncludesMixedImage: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-video.mp4"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
 
+    @MainActor
     func test_switchingBetweenPlayingVideoAndImageStartsFresh() {
         let video = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label ENDSWITH '.mp4'")).firstMatch
         let image = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label ENDSWITH '.png'")).firstMatch
@@ -437,13 +472,15 @@ final class MixedMediaNavigationUITest: MediaPlaybackUITestBase {
     }
 }
 
-class MixedVideoNavigationUITestBase: MediaPlaybackUITestBase {
+class MixedVideoNavigationUITestBase: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-video.mp4"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
 
+    @MainActor
     func verifySwitch(to fileExtension: String, hasPlayer: Bool) {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let video = cells.matching(NSPredicate(format: "label ENDSWITH '.mp4'")).firstMatch
@@ -493,16 +530,21 @@ class MixedVideoNavigationUITestBase: MediaPlaybackUITestBase {
     }
 }
 
-final class StalePlaybackFailureUITest: MixedVideoNavigationUITestBase {
+final class StalePlaybackFailureUITest: MixedVideoNavigationUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-stale-playback-failure", "1"] }
+    @MainActor
     override class var uiTestExtraImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
 
+    @MainActor
     func test_oldVideoFailureDoesNotInterruptPlayingAudio() { verifyStaleFailure(from: "mp4") }
+    @MainActor
     func test_oldAudioFailureDoesNotInterruptPlayingVideo() { verifyStaleFailure(from: "m4a") }
 
+    @MainActor
     private func verifyStaleFailure(from sourceExtension: String) {
         let source = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label ENDSWITH %@", "." + sourceExtension)).firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 20))
@@ -539,12 +581,14 @@ final class StalePlaybackFailureUITest: MixedVideoNavigationUITestBase {
 
 }
 
-final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase {
+final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestExtraImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
+    @MainActor
     func test_soundAcrossSelectionAndReturn() throws {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let video = cells.matching(NSPredicate(format: "label ENDSWITH '.mp4'")).firstMatch
@@ -588,17 +632,27 @@ final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase {
         XCTAssertEqual(volume.value as? NSNumber, level)
     }
 
+    @MainActor
     func test_switchBetweenPlayingVideoAndAudio() { verifySwitch(to: "m4a", hasPlayer: true) }
 
+    @MainActor
     func test_audioSliderArrowKeysDoNotNavigate() { verifySliderArrowKeysDoNotNavigate(sourceExtension: "m4a") }
+    @MainActor
     func test_videoSliderArrowKeysDoNotNavigate() { verifySliderArrowKeysDoNotNavigate(sourceExtension: "mp4") }
+    @MainActor
     func test_audioSliderKeysKeepPlaying() { verifySliderKeysKeepPlaying(sourceExtension: "m4a") }
+    @MainActor
     func test_videoSliderKeysKeepPlaying() { verifySliderKeysKeepPlaying(sourceExtension: "mp4") }
+    @MainActor
     func test_audioHomeKeySeeksWhilePlaying() { verifyHomeKeySeeksWhilePlaying(sourceExtension: "m4a") }
+    @MainActor
     func test_videoHomeKeySeeksWhilePlaying() { verifyHomeKeySeeksWhilePlaying(sourceExtension: "mp4") }
+    @MainActor
     func test_audioEndKeyAndReplay() { verifyEndKeyAndReplay(sourceExtension: "m4a") }
+    @MainActor
     func test_videoEndKeyAndReplay() { verifyEndKeyAndReplay(sourceExtension: "mp4") }
 
+    @MainActor
     private func verifyEndKeyAndReplay(sourceExtension: String) {
         let source = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label ENDSWITH %@", "." + sourceExtension)).firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 20))
@@ -624,6 +678,7 @@ final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase {
         XCTAssertFalse(app.descendants(matching: .any)["mediaPlaybackError"].exists)
     }
 
+    @MainActor
     private func verifyHomeKeySeeksWhilePlaying(sourceExtension: String) {
         let source = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label ENDSWITH %@", "." + sourceExtension)).firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 20))
@@ -650,6 +705,7 @@ final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase {
         XCTAssertFalse(app.descendants(matching: .any)["mediaPlaybackError"].exists)
     }
 
+    @MainActor
     private func verifySliderKeysKeepPlaying(sourceExtension: String) {
         let source = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label ENDSWITH %@", "." + sourceExtension)).firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 20))
@@ -680,6 +736,7 @@ final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase {
         XCTAssertFalse(app.descendants(matching: .any)["mediaPlaybackError"].exists)
     }
 
+    @MainActor
     private func verifySliderArrowKeysDoNotNavigate(sourceExtension: String) {
         let source = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label ENDSWITH %@", "." + sourceExtension)).firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 20))
@@ -713,6 +770,7 @@ final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase {
     }
 
 
+    @MainActor
     func test_repeatedSwitchesReleasePreviousPlayer() {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let video = cells.matching(NSPredicate(format: "label ENDSWITH '.mp4'")).firstMatch
@@ -756,20 +814,24 @@ final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase {
     }
 }
 
-final class VideoDocumentNavigationUITest: MixedVideoNavigationUITestBase {
+final class VideoDocumentNavigationUITest: MixedVideoNavigationUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestExtraImportPayload: (Data, String)? {
         (Data("# Mixed navigation document\n\nFixture text.".utf8), "md")
     }
+    @MainActor
     func test_switchBetweenPlayingVideoAndDocument() { verifySwitch(to: "md", hasPlayer: false) }
 }
 
-class UnavailableVideoUITestBase: MediaPlaybackUITestBase {
+class UnavailableVideoUITestBase: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-video.mp4"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
 
+    @MainActor
     func verifyFailureAndRetry() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -786,20 +848,26 @@ class UnavailableVideoUITestBase: MediaPlaybackUITestBase {
     }
 }
 
-final class MissingVideoUITest: UnavailableVideoUITestBase {
+final class MissingVideoUITest: UnavailableVideoUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-unavailable-media", "missing"] }
+    @MainActor
     func test_missingVideoShowsRecoverableError() { verifyFailureAndRetry() }
 }
 
-final class CorruptVideoUITest: UnavailableVideoUITestBase {
+final class CorruptVideoUITest: UnavailableVideoUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-unavailable-media", "corrupt"] }
+    @MainActor
     func test_corruptVideoShowsRecoverableError() { verifyFailureAndRetry() }
 }
 
 
-class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
+class InterruptedMediaUITestBase: UnavailableVideoUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-unavailable-media", "interruptible"] }
 
+    @MainActor
     private func verifyRecoveredClockAdvances() {
         // A pause-label check can already consume the first second. Poll the
         // elapsed component only, allowing XCTest to miss the 00:01 tick.
@@ -814,6 +882,7 @@ class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
         XCTAssertFalse(app.descendants(matching: .any)["mediaPlaybackError"].exists)
     }
 
+    @MainActor
     func verifyAtomicReplacementAndRetry() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -839,6 +908,7 @@ class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
         verifyRecoveredClockAdvances()
     }
 
+    @MainActor
     func verifyInterruptionAndRecovery() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -870,6 +940,7 @@ class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
         verifyRecoveredClockAdvances()
     }
 
+    @MainActor
     func verifyTruncatedMediaStopsAndRecovers() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -899,27 +970,35 @@ class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
     }
 }
 
-final class InterruptedVideoUITest: InterruptedMediaUITestBase {
+final class InterruptedVideoUITest: InterruptedMediaUITestBase, @unchecked Sendable {
+    @MainActor
     func test_replacedVideoStopsAndRetryRecovers() { verifyAtomicReplacementAndRetry() }
+    @MainActor
     func test_removedVideoStopsAndRetryRecovers() { verifyInterruptionAndRecovery() }
 
+    @MainActor
     func test_truncatedPlayingVideoStopsAndRecovers() { verifyTruncatedMediaStopsAndRecovers() }
 
 }
 
-final class InterruptedAudioUITest: InterruptedMediaUITestBase {
+final class InterruptedAudioUITest: InterruptedMediaUITestBase, @unchecked Sendable {
+    @MainActor
     func test_replacedAudioStopsAndRetryRecovers() { verifyAtomicReplacementAndRetry() }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
+    @MainActor
     func test_removedAudioStopsAndRetryRecovers() { verifyInterruptionAndRecovery() }
+    @MainActor
     func test_truncatedPlayingAudioStopsAndRecovers() { verifyTruncatedMediaStopsAndRecovers() }
 }
 
 
-class MediaFormatUITestBase: MediaPlaybackUITestBase {
+class MediaFormatUITestBase: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     func verifyImportAndPlayback() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20), "The fixture must import into the library")
@@ -938,39 +1017,48 @@ class MediaFormatUITestBase: MediaPlaybackUITestBase {
     }
 }
 
-final class SilentMOVPlaybackUITest: MediaFormatUITestBase {
+final class SilentMOVPlaybackUITest: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "silent-h264.mov"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mov")
     }
+    @MainActor
     func test_silentH264MOV() { verifyImportAndPlayback() }
 }
 
-final class MP3PlaybackUITest: MediaFormatUITestBase {
+final class MP3PlaybackUITest: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "tone-mp3.mp3"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp3")
     }
+    @MainActor
     func test_mp3Audio() { verifyImportAndPlayback() }
 }
 
-final class WAVPlaybackUITest: MediaFormatUITestBase {
+final class WAVPlaybackUITest: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "tone-pcm.wav"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "wav")
     }
+    @MainActor
     func test_pcmWAV() { verifyImportAndPlayback() }
 }
 
-final class AIFFPlaybackUITest: MediaFormatUITestBase {
+final class AIFFPlaybackUITest: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "tone-pcm.aiff"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "aiff")
     }
+    @MainActor
     func test_pcmAIFF() { verifyImportAndPlayback() }
 }
 
-class FullKeyboardPlaybackUITestBase: MediaPlaybackUITestBase {
+class FullKeyboardPlaybackUITestBase: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     func verifyTabFromTimelineAndSpace() throws {
         try XCTSkipUnless(NSApplication.shared.isFullKeyboardAccessEnabled, "Requires macOS keyboard navigation")
         let cell = firstPhotoCell()
@@ -1016,31 +1104,38 @@ class FullKeyboardPlaybackUITestBase: MediaPlaybackUITestBase {
     }
 }
 
-final class FullKeyboardAudioPlaybackUITest: FullKeyboardPlaybackUITestBase {
+final class FullKeyboardAudioPlaybackUITest: FullKeyboardPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
+    @MainActor
     func test_tabAndSpace() throws { try verifyTabFromTimelineAndSpace() }
 }
 
-final class FullKeyboardVideoPlaybackUITest: FullKeyboardPlaybackUITestBase {
+final class FullKeyboardVideoPlaybackUITest: FullKeyboardPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-video.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
+    @MainActor
     func test_tabAndSpace() throws { try verifyTabFromTimelineAndSpace() }
 }
 
-final class HEVCPlaybackUITest: MediaFormatUITestBase {
+final class HEVCPlaybackUITest: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "hevc-video.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
+    @MainActor
     func test_hevcMP4() { verifyImportAndPlayback() }
 }
 
-class DynamicVideoPlaybackUITestBase: MediaFormatUITestBase {
+class DynamicVideoPlaybackUITestBase: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     func verifyDynamicVideoAdvancesAndSeeks() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -1062,36 +1157,44 @@ class DynamicVideoPlaybackUITestBase: MediaFormatUITestBase {
     }
 }
 
-final class FullHDPlaybackUITest: DynamicVideoPlaybackUITestBase {
+final class FullHDPlaybackUITest: DynamicVideoPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "motion-1080p.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
 
+    @MainActor
     func test_fullHDDynamicVideoAdvancesAndSeeks() { verifyDynamicVideoAdvancesAndSeeks() }
 }
 
-final class FourKHEVCPlaybackUITest: DynamicVideoPlaybackUITestBase {
+final class FourKHEVCPlaybackUITest: DynamicVideoPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "motion-4k-hevc.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
+    @MainActor
     func test_4kHEVCDynamicVideoAdvancesAndSeeks() { verifyDynamicVideoAdvancesAndSeeks() }
 }
 
-final class TenBitHEVCPlaybackUITest: DynamicVideoPlaybackUITestBase {
+final class TenBitHEVCPlaybackUITest: DynamicVideoPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "motion-hevc-10bit.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
+    @MainActor
     func test_10bitHEVCAdvancesAndSeeks() { verifyDynamicVideoAdvancesAndSeeks() }
 }
 
-final class LongAudioPlaybackUITest: MediaFormatUITestBase {
+final class LongAudioPlaybackUITest: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "long-silence.m4a"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
+    @MainActor
     func test_longAudioSeekAndResume() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -1113,11 +1216,13 @@ final class LongAudioPlaybackUITest: MediaFormatUITestBase {
     }
 }
 
-final class LongVideoPlaybackUITest: MediaFormatUITestBase {
+final class LongVideoPlaybackUITest: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "long-video.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
+    @MainActor
     func test_longVideoSeekAndResume() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -1137,12 +1242,14 @@ final class LongVideoPlaybackUITest: MediaFormatUITestBase {
     }
 }
 
-final class AudioVideoPlaybackUITest: MediaFormatUITestBase {
+final class AudioVideoPlaybackUITest: MediaFormatUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "av-motion.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
 
+    @MainActor
     func test_audioVideoSeekPauseAndResume() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -1168,14 +1275,17 @@ final class AudioVideoPlaybackUITest: MediaFormatUITestBase {
     }
 }
 
-final class DelayedMediaNavigationUITest: MixedVideoNavigationUITestBase {
+final class DelayedMediaNavigationUITest: MixedVideoNavigationUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-delay-media-load", "1"] }
+    @MainActor
     override class var uiTestExtraImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
 
+    @MainActor
     func test_multipleSwitchesDuringLoadingSettleOnTheLastItem() {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let video = cells.matching(NSPredicate(format: "label ENDSWITH '.mp4'")).firstMatch
@@ -1209,6 +1319,7 @@ final class DelayedMediaNavigationUITest: MixedVideoNavigationUITestBase {
         waitForExpectations(timeout: 5)
     }
 
+    @MainActor
     func test_closeWhileLoadingDoesNotInstallAPlayer() {
         let video = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-' AND label ENDSWITH '.mp4'")).firstMatch
         XCTAssertTrue(video.waitForExistence(timeout: 20))
@@ -1230,6 +1341,7 @@ final class DelayedMediaNavigationUITest: MixedVideoNavigationUITestBase {
         XCTAssertFalse(app.descendants(matching: .any)["mediaPlaybackError"].exists)
     }
 
+    @MainActor
     func test_switchAwayWhileLoadingDoesNotAffectCurrentMedia() {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let video = cells.matching(NSPredicate(format: "label ENDSWITH '.mp4'")).firstMatch
@@ -1259,8 +1371,10 @@ final class DelayedMediaNavigationUITest: MixedVideoNavigationUITestBase {
     }
 }
 
-class NarrowMediaPlaybackUITestBase: MediaPlaybackUITestBase {
+class NarrowMediaPlaybackUITestBase: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-narrow-viewer", "1"] }
+    @MainActor
     func verifyNarrowWindowControls() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -1305,43 +1419,55 @@ class NarrowMediaPlaybackUITestBase: MediaPlaybackUITestBase {
     }
 }
 
-final class NarrowVideoPlaybackUITest: NarrowMediaPlaybackUITestBase {
+final class NarrowVideoPlaybackUITest: NarrowMediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-video.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
+    @MainActor
     func test_narrowVideoControls() { verifyNarrowWindowControls() }
 }
 
-final class NarrowAudioPlaybackUITest: NarrowMediaPlaybackUITestBase {
+final class NarrowAudioPlaybackUITest: NarrowMediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
+    @MainActor
     func test_narrowAudioControls() { verifyNarrowWindowControls() }
 }
 
-final class CompactVideoPlaybackUITest: NarrowMediaPlaybackUITestBase {
+final class CompactVideoPlaybackUITest: NarrowMediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-compact-viewer", "1"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-video.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
+    @MainActor
     func test_compactVideoControls() { verifyNarrowWindowControls() }
 }
 
-final class CompactAudioPlaybackUITest: NarrowMediaPlaybackUITestBase {
+final class CompactAudioPlaybackUITest: NarrowMediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-compact-viewer", "1"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
+    @MainActor
     func test_compactAudioControls() { verifyNarrowWindowControls() }
 }
 
-class ShortMediaPlaybackUITestBase: MediaPlaybackUITestBase {
+class ShortMediaPlaybackUITestBase: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-short-window", "1"] }
 
+    @MainActor
     func verifyShortWindowControls() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -1373,18 +1499,22 @@ class ShortMediaPlaybackUITestBase: MediaPlaybackUITestBase {
     }
 }
 
-final class ShortVideoPlaybackUITest: ShortMediaPlaybackUITestBase {
+final class ShortVideoPlaybackUITest: ShortMediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-video.mp4"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
+    @MainActor
     func test_shortVideoControls() { verifyShortWindowControls() }
 }
 
-final class ShortAudioPlaybackUITest: ShortMediaPlaybackUITestBase {
+final class ShortAudioPlaybackUITest: ShortMediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"), let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
+    @MainActor
     func test_shortAudioControls() { verifyShortWindowControls() }
 }

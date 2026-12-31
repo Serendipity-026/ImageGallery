@@ -10,9 +10,11 @@
 
 import XCTest
 
-final class ImportTest: BaseUITestCase {
+final class ImportTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_selectionToolbarMenuFollowsSelectionAvailability() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -24,6 +26,7 @@ final class ImportTest: BaseUITestCase {
     }
 
 
+    @MainActor
     func test_importPhotoViaLaunchArg() throws {
         // 每个测试使用独立 SwiftData/PhotoStorage 根目录，不会读取或清理默认图库。
         // V6.94.0: 加 timeout 3s → 10s — import + thumbnail generation 实际需 5-8s
@@ -46,6 +49,7 @@ final class ImportTest: BaseUITestCase {
                        "The AX value should refresh when selection changes")
     }
 
+    @MainActor
     func test_listContextMenuOpensFromEmptyPartOfPhotoColumn() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let viewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
@@ -61,6 +65,7 @@ final class ImportTest: BaseUITestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    @MainActor
     func test_importMessageCanBeOpenedAndCleared() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let button = app.buttons["importMessagesButton"]
@@ -94,6 +99,7 @@ final class ImportTest: BaseUITestCase {
         XCTAssertTrue(heading.waitForNonExistence(timeout: 3))
     }
 
+    @MainActor
     func test_importCompletionDoesNotShowABottomResultBanner() throws {
         let inbox = app.descendants(matching: .any)["importInboxBanner"]
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
@@ -101,6 +107,7 @@ final class ImportTest: BaseUITestCase {
                        "A successful import should refresh the grid without adding a bottom result banner")
     }
 
+    @MainActor
     func test_photoContextMenuExposesSharedActionsAndFavoriteState() throws {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
@@ -131,6 +138,7 @@ final class ImportTest: BaseUITestCase {
         XCTAssertFalse(app.descendants(matching: .any)["sidebar-favorites"].exists)
     }
 
+    @MainActor
     func test_batchCaptureDateEditorIsAvailableFromPhotoContextMenu() throws {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
@@ -149,10 +157,12 @@ final class ImportTest: BaseUITestCase {
         XCTAssertFalse(apply.waitForExistence(timeout: 2))
     }
 
+    @MainActor
     func test_photoRenameDialogSupportsKeyboardConfirmation() throws {
         renameFixture("Renamed fixture", captureDialog: true)
     }
 
+    @MainActor
     func test_longFilenameKeepsMessageActionsReachable() throws {
         let name = "Archive-2026-December-collection-architecture-observations-annotated-final-018"
         renameFixture(name, captureDialog: false)
@@ -181,6 +191,7 @@ final class ImportTest: BaseUITestCase {
         XCTAssertEqual(firstPhotoCell().label, name + ".png")
     }
 
+    @MainActor
     private func renameFixture(_ name: String, captureDialog: Bool) {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -200,11 +211,15 @@ final class ImportTest: BaseUITestCase {
     }
 }
 
-final class FailedImportRecoveryUITest: BaseUITestCase {
+final class FailedImportRecoveryUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { (Data("invalid image".utf8), "png") }
+    @MainActor
     override class var uiTestIncludesMixedImage: Bool { true }
 
+    @MainActor
     func test_reselectFilesAfterPartialFailure() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let messages = app.buttons["importMessagesButton"]

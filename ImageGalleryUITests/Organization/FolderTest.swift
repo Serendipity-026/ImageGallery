@@ -10,7 +10,8 @@
 
 import XCTest
 
-final class FolderTest: BaseUITestCase {
+final class FolderTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_projectOverviewUsesSidebarSearchAndSharedToolbar() {
         let overview = app.descendants(matching: .any)["sidebar-allAlbums"]
         XCTAssertTrue(overview.waitForExistence(timeout: 5))
@@ -74,12 +75,14 @@ final class FolderTest: BaseUITestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 4))
     }
 
+    @MainActor
     func test_albumsSection_existsInSidebar() throws {
         let albumsSection = albumsDisclosure
         XCTAssertTrue(albumsSection.waitForExistence(timeout: 3),
                       "Sidebar should expose the albums section")
     }
 
+    @MainActor
     func test_longAlbumNameRemainsDiscoverableInResizableSidebar() throws {
         let uniqueSuffix = String(UUID().uuidString.prefix(8))
         let longName = "2026 年夏季旅行与家人纪念照片精选收藏-\(uniqueSuffix)"
@@ -105,6 +108,7 @@ final class FolderTest: BaseUITestCase {
         XCTAssertGreaterThan(albumRow.frame.width, 0)
     }
 
+    @MainActor
     private var albumsDisclosure: XCUIElement {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "项目"))

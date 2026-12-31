@@ -2,12 +2,17 @@ import XCTest
 
 /// Reuse the same fixture and navigation path in two independent app stores.
 /// Only the target window is captured, including for the Settings scene.
-class DesignSurfaceTestCase: BaseUITestCase {
+class DesignSurfaceTestCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     class var appearance: String { "light" }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", appearance] }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func captureSurfaces() {
         let main = app.windows["ImageGallery.MainWindow"]
         let cell = firstPhotoCell()
@@ -74,18 +79,23 @@ class DesignSurfaceTestCase: BaseUITestCase {
     }
 }
 
-final class LightDesignSurfaceUITest: DesignSurfaceTestCase {
+final class LightDesignSurfaceUITest: DesignSurfaceTestCase, @unchecked Sendable {
+    @MainActor
     func test_lightSurfaces() { captureSurfaces() }
 }
 
-final class DarkDesignSurfaceUITest: DesignSurfaceTestCase {
+final class DarkDesignSurfaceUITest: DesignSurfaceTestCase, @unchecked Sendable {
+    @MainActor
     override class var appearance: String { "dark" }
+    @MainActor
     func test_darkSurfaces() { captureSurfaces() }
 }
 
 /// Match the Phase 19 photography reference in both appearances.
-class ArtworkSurfaceTestCase: DesignSurfaceTestCase {
+class ArtworkSurfaceTestCase: DesignSurfaceTestCase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 1 }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "apollo.jpg"),
               let data = try? Data(contentsOf: url), data.count <= 96 * 1024 else {
@@ -95,6 +105,7 @@ class ArtworkSurfaceTestCase: DesignSurfaceTestCase {
         return (data, "jpg")
     }
 
+    @MainActor
     func captureArtwork() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -138,11 +149,14 @@ class ArtworkSurfaceTestCase: DesignSurfaceTestCase {
     }
 }
 
-final class LightArtworkSurfaceUITest: ArtworkSurfaceTestCase {
+final class LightArtworkSurfaceUITest: ArtworkSurfaceTestCase, @unchecked Sendable {
+    @MainActor
     func test_lightArtwork() { captureArtwork() }
 }
 
-final class DarkArtworkSurfaceUITest: ArtworkSurfaceTestCase {
+final class DarkArtworkSurfaceUITest: ArtworkSurfaceTestCase, @unchecked Sendable {
+    @MainActor
     override class var appearance: String { "dark" }
+    @MainActor
     func test_darkArtwork() { captureArtwork() }
 }

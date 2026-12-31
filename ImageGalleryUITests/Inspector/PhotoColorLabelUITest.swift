@@ -1,9 +1,12 @@
 import XCTest
 
-class PhotoColorLabelCase: BaseUITestCase {
+class PhotoColorLabelCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func colorMenuItem(_ name: String) -> XCUIElement {
         // AppKit prefixes an attributed title with a swatch. Match the whole
         // color name so that red cannot also match pink.
@@ -13,6 +16,7 @@ class PhotoColorLabelCase: BaseUITestCase {
         )).firstMatch
     }
 
+    @MainActor
     func checkMixedSelection(appearance: String) {
         let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let items = (1...3).map { cells.matching(NSPredicate(format: "label == %@", "import-fixture-\($0).png")).firstMatch }
@@ -74,17 +78,21 @@ class PhotoColorLabelCase: BaseUITestCase {
     }
 }
 
-final class DarkMixedSelectionUITest: PhotoColorLabelCase {
+final class DarkMixedSelectionUITest: PhotoColorLabelCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "dark"] }
 
+    @MainActor
     func testMixedSelectionUndo() {
         checkMixedSelection(appearance: "dark")
     }
 }
 
-final class PhotoColorLabelUITest: PhotoColorLabelCase {
+final class PhotoColorLabelUITest: PhotoColorLabelCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "light"] }
 
+    @MainActor
     func testViewerRatingAndColorRoundTripToGrid() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -148,6 +156,7 @@ final class PhotoColorLabelUITest: PhotoColorLabelCase {
         XCTAssertFalse(listStar.isSelected)
     }
 
+    @MainActor
     func testColorLabelCanBeSetAndCleared() {
         let button = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'photoColorLabel-'")).firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 10))
@@ -164,6 +173,7 @@ final class PhotoColorLabelUITest: PhotoColorLabelCase {
         XCTAssertEqual(button.value as? String, "无色标")
     }
 
+    @MainActor
     func testRatingAndColorRespectMultiSelectionAndClear() {
         let cells = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
         let first = cells.matching(NSPredicate(format: "label == 'import-fixture-1.png'")).firstMatch
@@ -216,10 +226,12 @@ final class PhotoColorLabelUITest: PhotoColorLabelCase {
         XCTAssertEqual(color(2).value as? String, "无色标")
     }
 
+    @MainActor
     func testMixedSelectionUsesCommonValueAndPreservesUnselectedItem() {
         checkMixedSelection(appearance: "light")
     }
 
+    @MainActor
     func testFilenameAppearsBelowThePhotoWhenEnabled() {
         app.menuBars.menuBarItems["ImageGallery"].click()
         app.menuItems["设置…"].click()

@@ -1,9 +1,12 @@
 import XCTest
 
-final class FormDialogUITest: BaseUITestCase {
+final class FormDialogUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-short-window", "1", "-uitest-appearance", "light"] }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_shortcutsDialogOpensAndClosesWithEscape() {
         app.menuBars.menuBarItems["帮助"].click()
         let shortcuts = app.menuItems["键盘快捷键…"]
@@ -16,6 +19,7 @@ final class FormDialogUITest: BaseUITestCase {
         XCTAssertTrue(title.waitForNonExistence(timeout: 3))
     }
 
+    @MainActor
     func test_batchRenameValidatesInputAndCancels() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -53,6 +57,7 @@ final class FormDialogUITest: BaseUITestCase {
         XCTAssertTrue(cell.exists)
     }
 
+    @MainActor
     func test_smartFolderFormHasTitleAndCreatesFromFilter() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let filter = app.buttons["libraryToolbarFilter"]
@@ -90,9 +95,11 @@ final class FormDialogUITest: BaseUITestCase {
 
 }
 
-final class ShortWindowFilterUITest: BaseUITestCase {
+final class ShortWindowFilterUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-short-window"] }
 
+    @MainActor
     func test_filterClearAndDismissInShortWindow() {
         let window = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
@@ -124,6 +131,7 @@ final class ShortWindowFilterUITest: BaseUITestCase {
         XCTAssertTrue(clear.waitForExistence(timeout: 5), "Closing the panel must preserve the active filter")
     }
 
+    @MainActor
     func test_filterSaveStaysVisibleAndClickableWhileScrolling() {
         let window = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
@@ -161,11 +169,15 @@ final class ShortWindowFilterUITest: BaseUITestCase {
     }
 }
 
-final class RenamePreviewUITest: BaseUITestCase {
+final class RenamePreviewUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-narrow-window", "1", "-uitest-appearance", "dark"] }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func test_renameExpandsForThreePreviewsAndCollisionWarning() {
         let third = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == %@", "import-fixture-3.png")

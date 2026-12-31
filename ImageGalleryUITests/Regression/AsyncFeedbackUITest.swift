@@ -1,20 +1,26 @@
 import AppKit
 import XCTest
 
-class AsyncFeedbackCase: BaseUITestCase {
+class AsyncFeedbackCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
 
+    @MainActor
     class var reduced: Bool { false }
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         ["-uitest-reduce-motion", reduced ? "YES" : "NO", "-uitest-delay-media-load", "1"]
     }
+    @MainActor
     var prefix: String { type(of: self).reduced ? "async-reduced-" : "async-normal-" }
 
+    @MainActor
     func checkRetry() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -47,6 +53,7 @@ class AsyncFeedbackCase: BaseUITestCase {
         captureDesignWindow(prefix + "ready")
     }
 
+    @MainActor
     func checkMessages() throws {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -84,13 +91,18 @@ class AsyncFeedbackCase: BaseUITestCase {
     }
 }
 
-final class AsyncFeedbackUITest: AsyncFeedbackCase {
+final class AsyncFeedbackUITest: AsyncFeedbackCase, @unchecked Sendable {
+    @MainActor
     func test_retry() { checkRetry() }
+    @MainActor
     func test_messages() throws { try checkMessages() }
 }
 
-final class ReducedAsyncFeedbackUITest: AsyncFeedbackCase {
+final class ReducedAsyncFeedbackUITest: AsyncFeedbackCase, @unchecked Sendable {
+    @MainActor
     override class var reduced: Bool { true }
+    @MainActor
     func test_retry() { checkRetry() }
+    @MainActor
     func test_messages() throws { try checkMessages() }
 }

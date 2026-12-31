@@ -7,9 +7,11 @@
 
 import XCTest
 
-final class RecentPhotosMenuTest: BaseUITestCase {
+final class RecentPhotosMenuTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_openRecentOpensViewerAndKeepsFinderCommandSeparate() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10),
                       "Fixture import should populate Open Recent")

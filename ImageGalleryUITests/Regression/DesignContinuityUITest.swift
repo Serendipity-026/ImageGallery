@@ -1,9 +1,12 @@
 import XCTest
 
-class DesignContinuityCase: BaseUITestCase {
+class DesignContinuityCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func check(_ mode: String) throws {
         let window = app.windows["ImageGallery.MainWindow"]
         let cell = firstPhotoCell()
@@ -65,18 +68,23 @@ class DesignContinuityCase: BaseUITestCase {
     }
 }
 
-final class WideContinuityUITest: DesignContinuityCase {
+final class WideContinuityUITest: DesignContinuityCase, @unchecked Sendable {
+    @MainActor
     func test_grid() throws { try check("wide") }
 }
 
-final class NarrowContinuityUITest: DesignContinuityCase {
+final class NarrowContinuityUITest: DesignContinuityCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-narrow-window", "1"] }
+    @MainActor
     func test_grid() throws { try check("narrow") }
 }
 
-final class ToolbarFeedbackUITest: BaseUITestCase {
+final class ToolbarFeedbackUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    @MainActor
     func test_sortMenuEscapePreservesChoiceBeforeAndAfterChange() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let sort = app.descendants(matching: .any)["libraryToolbarSort"]
@@ -99,6 +107,7 @@ final class ToolbarFeedbackUITest: BaseUITestCase {
         captureDesignWindow("feedback-sort")
     }
 
+    @MainActor
     func test_dragOutsideCancelsPressAndNextClickStillOpensFilter() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))

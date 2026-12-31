@@ -1,11 +1,15 @@
 import XCTest
 
 /// Keep short and scrolling tables comparable without altering user preferences.
-class ListSelectionAppearanceCase: BaseUITestCase {
+class ListSelectionAppearanceCase: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? { (makeFallbackFixturePNG(scale: 0.25), "png") }
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "light"] }
 
+    @MainActor
     func inspectList(named name: String, fastScroll: Bool = false) {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         let zoom = app.sliders["libraryThumbnailZoomSlider"]
@@ -99,10 +103,13 @@ class ListSelectionAppearanceCase: BaseUITestCase {
     }
 }
 
-final class ShortListSelectionUITest: ListSelectionAppearanceCase {
+final class ShortListSelectionUITest: ListSelectionAppearanceCase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
+    @MainActor
     func testShortList() { inspectList(named: "short-list") }
 
+    @MainActor
     func testSelectionSurvivesInactiveWindow() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
@@ -125,22 +132,31 @@ final class ShortListSelectionUITest: ListSelectionAppearanceCase {
     }
 }
 
-final class LongListSelectionUITest: ListSelectionAppearanceCase {
+final class LongListSelectionUITest: ListSelectionAppearanceCase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 60 }
+    @MainActor
     func testLongList() { inspectList(named: "long-list", fastScroll: true) }
 }
 
-final class DarkListSelectionUITest: ListSelectionAppearanceCase {
+final class DarkListSelectionUITest: ListSelectionAppearanceCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-appearance", "dark"] }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 60 }
+    @MainActor
     func testDarkList() { inspectList(named: "dark-list") }
 }
 
-final class NarrowListWorkspaceUITest: BaseUITestCase {
+final class NarrowListWorkspaceUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-narrow-window", "1"] }
+    @MainActor
     override class var requiresUITestImportFixture: Bool { true }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
 
+    @MainActor
     func testVisibleSidebarSelectionKeepsItsPosition() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         let images = app.buttons["sidebar-media-image"]
@@ -153,6 +169,7 @@ final class NarrowListWorkspaceUITest: BaseUITestCase {
         XCTAssertTrue(app.buttons["sidebar-allPhotos"].isHittable)
     }
 
+    @MainActor
     func testListKeepsSearchAvailable() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
@@ -170,10 +187,13 @@ final class NarrowListWorkspaceUITest: BaseUITestCase {
     }
 }
 
-final class ContrastListSelectionUITest: ListSelectionAppearanceCase {
+final class ContrastListSelectionUITest: ListSelectionAppearanceCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         ["-uitest-appearance", "light", "-uitest-increase-contrast", "YES"]
     }
+    @MainActor
     override class var uiTestImportFixtureCount: Int { 3 }
+    @MainActor
     func testNativeSelection() { inspectList(named: "contrast-list") }
 }

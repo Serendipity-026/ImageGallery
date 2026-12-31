@@ -8,7 +8,8 @@
 
 import XCTest
 
-final class SettingsWindowIsolationTest: BaseUITestCase {
+final class SettingsWindowIsolationTest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     func test_settingsRemainsIsolatedWhenMainWindowClosesAndReopens() {
         let mainWindow = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 3))

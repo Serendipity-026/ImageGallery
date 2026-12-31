@@ -1,8 +1,10 @@
 import XCTest
 
-final class WebImageDialogUITest: BaseUITestCase {
+final class WebImageDialogUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-web-image-dialogs", "-uitest-narrow-window", "-uitest-appearance", "light"] }
 
+    @MainActor
     func test_cancellingShowsNextConfirmationAfterDismissal() {
         let confirm = app.buttons["confirmWebImageImport"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
@@ -18,9 +20,11 @@ final class WebImageDialogUITest: BaseUITestCase {
     }
 }
 
-final class WebPageDialogUITest: BaseUITestCase {
+final class WebPageDialogUITest: BaseUITestCase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-web-page-dialog", "-uitest-narrow-window", "-uitest-appearance", "dark"] }
 
+    @MainActor
     func test_cancelWebPageConfirmation() {
         let confirm = app.buttons["confirmWebPageImport"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))

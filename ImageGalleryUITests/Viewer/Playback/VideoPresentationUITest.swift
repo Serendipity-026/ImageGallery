@@ -1,12 +1,14 @@
 import XCTest
 
-final class VideoPresentationUITest: MediaPlaybackUITestBase {
+final class VideoPresentationUITest: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "preview-sun.mp4"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mp4")
     }
 
+    @MainActor
     func test_skimAndRestore() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -30,6 +32,7 @@ final class VideoPresentationUITest: MediaPlaybackUITestBase {
         XCTAssertFalse(app.buttons["mediaPlaybackToggle"].exists)
     }
 
+    @MainActor
     func test_hoverAndDragVideo() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -61,6 +64,7 @@ final class VideoPresentationUITest: MediaPlaybackUITestBase {
         XCTAssertEqual(toggle.label, "暂停")
     }
 
+    @MainActor
     func test_videoTransport() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
@@ -94,15 +98,18 @@ final class VideoPresentationUITest: MediaPlaybackUITestBase {
     }
 }
 
-final class VideoContinuityUITest: MediaPlaybackUITestBase {
+final class VideoContinuityUITest: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] {
         ["-uitest-reduce-motion", "false", "-uitest-delay-media-load", "1"]
     }
 
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         VideoPresentationUITest.uiTestImportPayload
     }
 
+    @MainActor
     func test_videoCoverHandoffAndReturn() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 12))
@@ -127,6 +134,7 @@ final class VideoContinuityUITest: MediaPlaybackUITestBase {
         XCTAssertTrue(cell.isSelected)
     }
 
+    @MainActor
     func test_videoShortcutScopeAndRate() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 12))
@@ -152,14 +160,17 @@ final class VideoContinuityUITest: MediaPlaybackUITestBase {
     }
 }
 
-final class PortraitVideoUITest: MediaPlaybackUITestBase {
+final class PortraitVideoUITest: MediaPlaybackUITestBase, @unchecked Sendable {
+    @MainActor
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
+    @MainActor
     override class var uiTestImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "portrait-rotation.mov"),
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "mov")
     }
 
+    @MainActor
     func test_rotatedVideoShowsFrameAndReturns() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 12))
