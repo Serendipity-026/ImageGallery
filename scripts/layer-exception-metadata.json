@@ -1,17 +1,1 @@
-{
-  "Core -> Features": {
-    "owner": "rendering",
-    "reviewBy": "2027-06-30",
-    "reason": "Markdown page thumbnail renderer needs the feature's document view stack; candidate to move into Features."
-  },
-  "Domain -> Services": {
-    "owner": "file-safety",
-    "reviewBy": "2027-06-30",
-    "reason": "Rotation participates in LibraryBackupActivity's read-only window; PhotoStorageError lives in Services."
-  },
-  "Presentation -> Scenes": {
-    "owner": "workspace",
-    "reviewBy": "2027-06-30",
-    "reason": "Grid layout state is shared between presentation state and scene composition; candidate to move with the grid coordinator."
-  }
-}
+{}

@@ -45,11 +45,11 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 | `Presentation/` | ViewModel 与状态：Content、Grid、Import、Settings | Services、Domain、Core |
 | `UI/` | 设计 token、通用组件与界面模型（偏好、色标等模型的 SwiftUI/AppKit 映射）；不含业务规则、`ModelContext` 或文件操作 | Domain、Core |
 | `Services/` | 系统与数据服务：导入管线、文件、恢复、备份、回收站、重链接、AppleScript、扩展桥接 | Domain、Core |
-| `Core/` | 无业务的技术设施：缓存、日志、undo、性能 fixture、常量、格式化与版本读取（`AppVersion`） | 无（Foundation / os / ImageIO 等） |
+| `Core/` | 无业务的技术设施：缓存、日志、undo、性能 fixture、常量、格式化与版本读取（`AppVersion`）、文件变更闸门（`LibraryBackupActivity`、`PhotoStorageError`）与可重排文档封面注册钩子（`TypesetDocumentCoverRenderer`） | 无（Foundation / os / ImageIO 等） |
 | `Domain/` | 模型与统计规则：Photo、Folder、Tag、SmartFolder，过滤、分组、形状；`Localization/` 收纳 `Copy` 文案、`Term` 术语、语言选项与操作标签，`Preferences/` 收纳外观、字体大小、强调色、导出格式、回收站保留天数与显示模式等纯偏好枚举，`Feedback/` 收纳错误契约（`AppError`、`GalleryError`、`ErrorRecovery`）、错误沉、Toast 与导出进度模型，`Selection/` 收纳色标展示名称与顺序，`Models/IconNames.swift` 收录共享图标名 | 无（Foundation / SwiftData） |
 | `Data/` | SwiftData `VersionedSchema`、迁移计划与持久化边界类型（`Persistence/`） | Domain、Core（SwiftData） |
 
-下表描述目标边界，不是对当前每个文件的背书。发现越界时优先调整归属或抽离边界类型，而不是放宽规则；`MarkupService` 的 `ModelContext` 使用已抽到 `Data/Persistence/MarkupPersistence.swift`。尚无法下沉的存量反向依赖逐条登记在 [layer-exceptions.json](scripts/layer-exceptions.json)，并在 [layer-exception-metadata.json](scripts/layer-exception-metadata.json) 附 owner、理由与复核日期；新代码零新增例外，依赖消除后同批删除对应条目。
+下表描述目标边界，不是对当前每个文件的背书。发现越界时优先调整归属或抽离边界类型，而不是放宽规则；`MarkupService` 的 `ModelContext` 使用已抽到 `Data/Persistence/MarkupPersistence.swift`。尚无法下沉的存量反向依赖逐条登记在 [layer-exceptions.json](scripts/layer-exceptions.json)，并在 [layer-exception-metadata.json](scripts/layer-exception-metadata.json) 附 owner、理由与复核日期；新代码零新增例外，依赖消除后同批删除对应条目。当前存量例外为零，任何新的受控方向引用都会直接让门禁失败。
 
 ### 1.2 依赖方向与目录规则
 
@@ -147,7 +147,7 @@ ImageGalleryApp
 
 `ContentViewModel` 是主窗口业务门面，按职责拆分 extension，并组合：
 
-- `GridViewModel`：可见照片、选择、排序、筛选、网格操作；导出会话、滚动锚点发布、搜索呈现、缩略图刷新令牌与语音播报由 `Grid/Collaboration/` 下的协作对象持有，ViewModel 只做转发。
+- `GridViewModel`：可见照片、选择、排序、筛选、网格操作；导出会话、滚动锚点发布、搜索呈现、缩略图刷新令牌、语音播报与窗口级网格布局状态（`NativePhotoGridLayoutState`）由 `Grid/Collaboration/` 下的协作对象持有，ViewModel 只做转发；布局状态通过 `NativePhotoGridViewportHost` 协议调用 AppKit 网格，不反向引用 Scenes。
 - `ImportViewModel`：导入进度与导入结果。
 - `UserSettings`：用户偏好、外观、视图模式和缩略图档位。
 

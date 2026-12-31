@@ -87,7 +87,7 @@ struct PhotosMainWindowView: View {
             if focused && mode.contentMode == .library { showingSearch = true }
         }
         .onChange(of: showingSearch) { _, presented in
-            let grid = model.grid.nativeGridLayoutState.gridView
+            let grid = model.grid.nativeGridLayoutState.gridView as? NativePhotoCollectionView
             if presented {
                 searchStartedInGrid = grid != nil && grid?.window?.firstResponder === grid
                 isFilterOverlayFocused = false

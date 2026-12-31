@@ -284,23 +284,3 @@ nonisolated final class PhotoStorage: Sendable {
         }
     }
 }
-
-enum PhotoStorageError: LocalizedError {
-    case backupInProgress
-    case initializationFailed(String)
-    case copyFailed(URL, Error)
-    case deleteFailed(URL, Error)
-    case invalidManagedPhotoFile(URL)
-    case invalidManagedPhotoDestination(URL)
-    case invalidDeletionStagingFile(URL)
-    case invalidDeletionStagingDestination(URL)
-
-    var errorDescription: String? {
-        switch self {
-        case .backupInProgress:
-            return "The library is being backed up. Please try again when it finishes."
-        default:
-            return nil
-        }
-    }
-}

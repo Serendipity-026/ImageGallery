@@ -6,6 +6,10 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct MixedLibraryTests {
+    init() {
+        MarkdownPageThumbnailRenderer.installDocumentCoverRenderer()
+    }
+
     private func makePDF() throws -> Data {
         let data = NSMutableData()
         var bounds = CGRect(x: 0, y: 0, width: 240, height: 320)

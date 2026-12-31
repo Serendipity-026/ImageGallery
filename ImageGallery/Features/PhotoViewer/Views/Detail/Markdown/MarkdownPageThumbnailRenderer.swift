@@ -90,6 +90,14 @@ enum MarkdownPaperLayout {
 
 @MainActor
 enum MarkdownPageThumbnailRenderer {
+    /// Installs this renderer into the Core document-thumbnail pipeline.
+    /// Called once during app composition; Core never imports the feature.
+    static func installDocumentCoverRenderer() {
+        TypesetDocumentCoverRenderer.installMarkdown { url, maxPixelSize in
+            await image(at: url, maxPixelSize: maxPixelSize)
+        }
+    }
+
     /// Returns a page-shaped thumbnail for a Markdown document, or nil when the
     /// document cannot be parsed or rendered offscreen.
     static func image(at url: URL, maxPixelSize: CGFloat) async -> CGImage? {

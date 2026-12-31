@@ -104,7 +104,8 @@ extension PhotosMainContentView {
                   !model.grid.showingNewTagAlert, !model.grid.selection.isEmpty,
                   let window = NSApp.keyWindow, window.identifier == MainWindowScenePolicy.windowIdentifier,
                   window.attachedSheet == nil, NSApp.modalWindow == nil else { return }
-            if let grid = model.grid.nativeGridLayoutState.gridView, grid.window === window {
+            if let grid = model.grid.nativeGridLayoutState.gridView as? NativePhotoCollectionView,
+               grid.window === window {
                 window.makeFirstResponder(grid)
             } else {
                 model.grid.keyboardFocusedPhotoID = model.grid.selection.activationTarget(in: model.grid.visiblePhotos)?.id

@@ -226,7 +226,7 @@ extension PhotosMainContentView {
             // 用网格**当前**的位置，而不是打开那一刻记下的矩形。
             sharedTransition.retarget(target)
             let canvas = isImmersiveDocument
-                ? gridLayoutState.gridView?.visiblePhotoItem(for: photoID)?.thumbnailCanvasView : nil
+                ? (gridLayoutState.gridView as? NativePhotoCollectionView)?.visiblePhotoItem(for: photoID)?.thumbnailCanvasView : nil
             sharedTransition.reverse(hiding: canvas)
             // 覆盖层立刻在终点画好大图（瞬时），查看器卸载后无缝接管。
             overlayOpacity = 1
@@ -310,7 +310,7 @@ extension PhotosMainContentView {
     /// 网格优先（`NSCollectionView` 的可见 item 是权威位置）；网格查不到时
     /// 走列表登记表。两者不会同时命中 —— 同一时刻只有一个浏览视图在屏幕上。
     func transitionSource(for photoID: UUID) -> PhotoViewerTransitionSource? {
-        if let gridSource = gridLayoutState.gridView?.sharedTransitionSource(for: photoID) {
+        if let gridSource = (gridLayoutState.gridView as? NativePhotoCollectionView)?.sharedTransitionSource(for: photoID) {
             return gridSource
         }
         return listTransitionSources.source(for: photoID)

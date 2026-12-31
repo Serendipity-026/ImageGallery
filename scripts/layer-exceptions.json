@@ -1,11 +1,1 @@
-{
-  "Core -> Features": [
-    "MarkdownPageThumbnailRenderer"
-  ],
-  "Domain -> Services": [
-    "LibraryBackupActivity"
-  ],
-  "Presentation -> Scenes": [
-    "NativePhotoGridLayoutState"
-  ]
-}
+{}

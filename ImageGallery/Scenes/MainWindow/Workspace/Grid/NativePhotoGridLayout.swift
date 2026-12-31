@@ -1,63 +1,6 @@
 import AppKit
 
 @MainActor
-final class NativePhotoGridLayoutState {
-    // Reuse a viewport only for the very next mount in this window.
-    var previousViewport: (id: UUID, bounds: CGRect)?
-    var columnCount: Int?
-    var preferredCellWidth: CGFloat?
-    private(set) var sidebarTransitionActive = false
-    // AppKit can resize the split view before SwiftUI reports its visibility.
-    // Preserve columns for an unchanged host window even on those early frames.
-    var columnWindowWidth: CGFloat?
-    var resolvedViewportWidth: CGFloat?
-    var sidebarViewportWidth: CGFloat?
-    private var sidebarSettleTask: Task<Void, Never>?
-
-    private(set) var viewerPresented = false
-
-    func setViewerPresented(_ presented: Bool) {
-        guard viewerPresented != presented else { return }
-        viewerPresented = presented
-        // Restore the library sidebar before applying the emergency size limits.
-        // A real window resize while viewing is handled by the settle pass.
-        if !presented { beginSidebarTransition(preserveScroll: false) }
-    }
-
-    func beginSidebarTransition(preserveScroll: Bool = true) {
-        if preserveScroll && !viewerPresented {
-            (gridView?.enclosingScrollView as? NativePhotoGridScrollView)?.capturePanelAnchor()
-        }
-        sidebarTransitionActive = true
-        noteSidebarLayoutChange()
-    }
-
-    func noteSidebarLayoutChange() {
-        guard sidebarTransitionActive else { return }
-        sidebarSettleTask?.cancel()
-        sidebarSettleTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 300_000_000)
-            guard !Task.isCancelled else { return }
-            self?.sidebarTransitionActive = false
-            (self?.gridView?.enclosingScrollView as? NativePhotoGridScrollView)?.finishPanelTransition()
-            // The last resize can arrive while the column lock is still
-            // active. Re-evaluate once after it settles, so a very narrow
-            // inspector canvas does not retain unusably small cells until the
-            // next unrelated window resize.
-            guard let grid = self?.gridView,
-                  let layout = grid.collectionViewLayout as? NativePhotoGridFlowLayout else { return }
-            let width = grid.enclosingScrollView?.contentSize.width ?? grid.bounds.width
-            if layout.updateItemSize(forViewportWidth: width) {
-                layout.invalidateLayout()
-            }
-        }
-    }
-    /// 网格本体。查看器打开时要向它索取缩略图的屏幕矩形，作为转场起点。
-    /// weak：layoutState 的生命周期属于 SwiftUI，网格由 AppKit 持有。
-    weak var gridView: NativePhotoCollectionView?
-}
-
-@MainActor
 final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
     private var policy = NativePhotoGridColumnPolicy()
     private var layoutState: NativePhotoGridLayoutState?
@@ -322,5 +265,23 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
 private extension NSEdgeInsets {
     func matches(_ other: NSEdgeInsets) -> Bool {
         top == other.top && left == other.left && bottom == other.bottom && right == other.right
+    }
+}
+
+extension NativePhotoCollectionView: NativePhotoGridViewportHost {
+    func captureGridPanelAnchor() {
+        (enclosingScrollView as? NativePhotoGridScrollView)?.capturePanelAnchor()
+    }
+
+    func finishGridPanelTransition() {
+        (enclosingScrollView as? NativePhotoGridScrollView)?.finishPanelTransition()
+    }
+
+    func settleGridLayout() {
+        guard let layout = collectionViewLayout as? NativePhotoGridFlowLayout else { return }
+        let width = enclosingScrollView?.contentSize.width ?? bounds.width
+        if layout.updateItemSize(forViewportWidth: width) {
+            layout.invalidateLayout()
+        }
     }
 }

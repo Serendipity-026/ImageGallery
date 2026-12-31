@@ -81,7 +81,8 @@ enum DocumentThumbnailGenerator {
         // transition lands on are the same layout rather than Quick Look's
         // sheet being replaced by the app's page.
         if isMarkdown(url),
-           let rendered = await MarkdownPageThumbnailRenderer.image(at: url, maxPixelSize: tier) {
+           let renderCover = TypesetDocumentCoverRenderer.markdown,
+           let rendered = await renderCover(url, tier) {
             guard !Task.isCancelled else { return nil }
             return cache(rendered, for: url, tier: tier, revision: attempt.revision)
         }

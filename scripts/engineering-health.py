@@ -180,8 +180,9 @@ if __name__ == '__main__':
         if not data["files"] or added or retired or metadata_failures:
             sys.exit(1)
         symbols = sum(len(names) for names in allowed.values())
-        next_review = min(entry["reviewBy"] for entry in json.loads(EXCEPTION_METADATA.read_text()).values())
+        reviews = [entry["reviewBy"] for entry in json.loads(EXCEPTION_METADATA.read_text()).values()]
+        review_note = f"next review {min(reviews)}" if reviews else "none registered"
         print(f"Layer boundary check passed for {data['files']} files "
-              f"(exceptions: {len(allowed)} edges / {symbols} symbols, next review {next_review})")
+              f"(exceptions: {len(allowed)} edges / {symbols} symbols, {review_note})")
     else:
         print(json.dumps(data, ensure_ascii=False, indent=2))
