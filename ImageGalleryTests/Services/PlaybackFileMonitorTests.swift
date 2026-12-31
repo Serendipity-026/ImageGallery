@@ -3,7 +3,7 @@ import Darwin
 import XCTest
 @testable import ImageGallery
 
-final class PlaybackFileMonitorTests: XCTestCase {
+nonisolated final class PlaybackFileMonitorTests: XCTestCase {
     private func fixture() throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -12,7 +12,7 @@ final class PlaybackFileMonitorTests: XCTestCase {
         return file
     }
 
-    func test_repeatedMonitorSessionsReleaseFileDescriptors() async throws {
+    @MainActor func test_repeatedMonitorSessionsReleaseFileDescriptors() async throws {
         let file = try fixture()
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         var target = stat()
@@ -45,7 +45,7 @@ final class PlaybackFileMonitorTests: XCTestCase {
         XCTAssertEqual(countOpenDescriptors(), baseline, "Stopped monitors must release their file descriptors")
     }
 
-    func test_fileContentChangeTriggersMonitoring() async throws {
+    @MainActor func test_fileContentChangeTriggersMonitoring() async throws {
         let file = try fixture()
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let initial = try XCTUnwrap(MediaPlaybackFileSignature.read(file))
@@ -61,7 +61,7 @@ final class PlaybackFileMonitorTests: XCTestCase {
         await fulfillment(of: [changed], timeout: 4)
     }
 
-    func test_unrelatedPermissionsDoNotChangePlaybackSignature() throws {
+    @MainActor func test_unrelatedPermissionsDoNotChangePlaybackSignature() throws {
         let file = try fixture()
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let initial = try XCTUnwrap(MediaPlaybackFileSignature.read(file))
@@ -69,7 +69,7 @@ final class PlaybackFileMonitorTests: XCTestCase {
         XCTAssertEqual(MediaPlaybackFileSignature.read(file), initial)
     }
 
-    func test_atomicReplacementChangesSignatureEvenWithSameSizeAndDate() async throws {
+    @MainActor func test_atomicReplacementChangesSignatureEvenWithSameSizeAndDate() async throws {
         let file = try fixture()
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let modified = Date(timeIntervalSince1970: 1_700_000_000)
@@ -87,7 +87,7 @@ final class PlaybackFileMonitorTests: XCTestCase {
         await fulfillment(of: [changed], timeout: 4)
     }
 
-    func test_stoppingMonitorCancelsPendingChange() async throws {
+    @MainActor func test_stoppingMonitorCancelsPendingChange() async throws {
         let file = try fixture()
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let unexpected = expectation(description: "stopped monitor must not notify")

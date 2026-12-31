@@ -7,7 +7,7 @@ import XCTest
 /// Opt-in cold-decode baselines using generated JPEG files with genuine pixel
 /// dimensions. The fixtures are created once outside `measure`, so reported
 /// time covers ImageIO's bounded viewer-preview decode, not fixture encoding.
-final class PhotoViewerPerformanceBaselineTests: XCTestCase {
+nonisolated final class PhotoViewerPerformanceBaselineTests: XCTestCase {
     private static let enabledEnvironmentKey = "IMAGE_GALLERY_RUN_PERFORMANCE_BASELINES"
     private var fixtureDirectory: URL!
     private var fixtures: [Int: URL] = [:]
@@ -35,11 +35,11 @@ final class PhotoViewerPerformanceBaselineTests: XCTestCase {
         super.tearDown()
     }
 
-    func testPreviewDecodeAt12MPBaseline() throws { try measurePreview(megapixels: 12) }
-    func testPreviewDecodeAt24MPBaseline() throws { try measurePreview(megapixels: 24) }
-    func testPreviewDecodeAt48MPBaseline() throws { try measurePreview(megapixels: 48) }
+    @MainActor func testPreviewDecodeAt12MPBaseline() throws { try measurePreview(megapixels: 12) }
+    @MainActor func testPreviewDecodeAt24MPBaseline() throws { try measurePreview(megapixels: 24) }
+    @MainActor func testPreviewDecodeAt48MPBaseline() throws { try measurePreview(megapixels: 48) }
 
-    private func measurePreview(megapixels: Int) throws {
+    @MainActor private func measurePreview(megapixels: Int) throws {
         let fixture = try fixture(for: megapixels)
         measure(metrics: [XCTClockMetric(), XCTCPUMetric()], options: measurementOptions) {
             autoreleasepool {

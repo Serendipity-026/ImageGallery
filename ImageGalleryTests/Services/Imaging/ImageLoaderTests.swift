@@ -94,15 +94,10 @@ struct ImageLoaderTests {
 
     // MARK: - ImageLoader 错误处理
 
-    @Test func imageLoaderNonExistentURLReturnsNil() {
+    @Test func imageLoaderNonExistentURLReturnsNil() async {
         // V5.17: 不存在 URL → 加载返回 nil（不崩溃）
         let badURL = URL(fileURLWithPath: "/tmp/nonexistent_image_\(UUID().uuidString).jpg")
-        // .task 闭包需 @MainActor；用 Task + await
-        let exp = Task { @MainActor in
-            await ImageLoader.loadImageAsync(at: badURL, maxPixelSize: 600)
-        }
-        // 同步等待——Task.detached 给 .value 走 MainActor
-        let result = runBlockingAsync { await exp.value }
+        let result = await ImageLoader.loadImageAsync(at: badURL, maxPixelSize: 600)
         #expect(result == nil, "不存在 URL 应返回 nil 不崩溃")
     }
 
@@ -145,17 +140,4 @@ struct ImageLoaderTests {
         }
     }
 
-    // MARK: - helper
-
-    /// 同步等待 async 闭包返回（用于非 async 测试上下文）
-    private func runBlockingAsync<T>(_ operation: @escaping () async -> T) -> T {
-        let semaphore = DispatchSemaphore(value: 0)
-        var result: T!
-        Task.detached {
-            result = await operation()
-            semaphore.signal()
-        }
-        semaphore.wait()
-        return result
-    }
 }

@@ -53,13 +53,16 @@ struct Phase6PresentationPolicyTests {
         }
 
         let center = NotificationCenter()
-        var observedResolvedState: (Bool, Bool)?
+        let observed = ObservedAccessibilityState()
         let token = center.addObserver(
             forName: .imageGalleryAccessibilityDisplayPreferencesDidChange,
             object: nil,
             queue: nil
         ) { _ in
-            observedResolvedState = (reduceMotionOverride, increaseContrastOverride)
+            // The refresh posts synchronously from the main actor.
+            MainActor.assumeIsolated {
+                observed.resolvedState = (reduceMotionOverride, increaseContrastOverride)
+            }
         }
         defer { center.removeObserver(token) }
 
@@ -69,8 +72,8 @@ struct Phase6PresentationPolicyTests {
             notificationCenter: center
         )
 
-        #expect(observedResolvedState?.0 == true)
-        #expect(observedResolvedState?.1 == true)
+        #expect(observed.resolvedState?.0 == true)
+        #expect(observed.resolvedState?.1 == true)
     }
 
     @Test func reduceMotionDisablesSharedAnimationTokens() {
@@ -146,4 +149,8 @@ struct Phase6PresentationPolicyTests {
         #expect(ThumbnailDensity.allCases.count == 5)
         #expect(ThumbnailDensity.allCases.allSatisfy { !$0.label.isEmpty })
     }
+}
+
+private nonisolated final class ObservedAccessibilityState: @unchecked Sendable {
+    var resolvedState: (Bool, Bool)?
 }

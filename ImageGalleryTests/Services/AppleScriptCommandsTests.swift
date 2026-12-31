@@ -132,6 +132,6 @@ struct AppleScriptCommandsTests {
     }
 }
 
-private final class ExternalCommandRequestBox: @unchecked Sendable {
+private nonisolated final class ExternalCommandRequestBox: @unchecked Sendable {
     var value: ExternalCommandRequest?
 }

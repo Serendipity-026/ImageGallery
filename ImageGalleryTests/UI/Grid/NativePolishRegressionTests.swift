@@ -18,11 +18,10 @@ private final class ReopenMenuTarget: NSObject {
     }
 }
 
-@MainActor
-final class NativePolishRegressionTests: XCTestCase {
+nonisolated final class NativePolishRegressionTests: XCTestCase {
     /// NP-302: choosing list in Settings updates the single persisted content
     /// mode consumed by the actual renderer.
-    func test_thumbnailListPreferenceControlsRenderedViewMode() {
+    @MainActor func test_thumbnailListPreferenceControlsRenderedViewMode() {
         let defaults = FakeUserDefaults()
         let settings = UserSettings(defaults: defaults)
         let model = ContentViewModel(settings: settings)
@@ -38,7 +37,7 @@ final class NativePolishRegressionTests: XCTestCase {
                        "The same content mode should survive relaunch")
     }
 
-    func test_deprecatedThumbnailLayoutValueCannotOverrideContentViewMode() {
+    @MainActor func test_deprecatedThumbnailLayoutValueCannotOverrideContentViewMode() {
         let defaults = FakeUserDefaults()
         defaults.set(ViewMode.list.rawValue, forKey: UserDefaultsKeys.viewModeRaw)
         defaults.set(3, forKey: UserDefaultsKeys.thumbnailLayoutMode)
@@ -51,7 +50,7 @@ final class NativePolishRegressionTests: XCTestCase {
 
     /// NP-203: a document-style macOS app should remain running after its last
     /// main window closes so the menu bar can create/reopen a window.
-    func test_closingLastWindowKeepsApplicationRunning() {
+    @MainActor func test_closingLastWindowKeepsApplicationRunning() {
         let delegate = AppDelegate()
 
         XCTAssertFalse(
@@ -60,7 +59,7 @@ final class NativePolishRegressionTests: XCTestCase {
         )
     }
 
-    func test_dockReopenRequestsMainWindowWhenOnlyAuxiliaryWindowsAreVisible() {
+    @MainActor func test_dockReopenRequestsMainWindowWhenOnlyAuxiliaryWindowsAreVisible() {
         let delegate = AppDelegate()
         var reopenCount = 0
         delegate.registerMainWindowReopenAction { reopenCount += 1 }
@@ -75,7 +74,7 @@ final class NativePolishRegressionTests: XCTestCase {
         XCTAssertEqual(reopenCount, 2)
     }
 
-    func test_windowlessRestorationFallbackInvokesApplicationWindowCommand() {
+    @MainActor func test_windowlessRestorationFallbackInvokesApplicationWindowCommand() {
         let target = ReopenMenuTarget()
         let mainMenu = NSMenu()
         let windowMenu = NSMenu()
@@ -101,7 +100,7 @@ final class NativePolishRegressionTests: XCTestCase {
         XCTAssertEqual(target.invocationCount, 1)
     }
 
-    func test_settingsAndMainWindowUseDistinctAppKitIdentities() {
+    @MainActor func test_settingsAndMainWindowUseDistinctAppKitIdentities() {
         XCTAssertNotEqual(
             MainWindowScenePolicy.windowIdentifier,
             SettingsWindowScenePolicy.windowIdentifier

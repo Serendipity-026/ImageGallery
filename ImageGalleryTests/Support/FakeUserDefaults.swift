@@ -18,7 +18,7 @@ import Foundation
 /// V6.12.21: in-memory UserDefaults — 100% 测试隔离, 0 cfprefsd 交互
 ///
 /// 跟 UserSettings 完美兼容——`UserSettings(defaults: FakeUserDefaults())` 直接工作
-final class FakeUserDefaults: UserDefaults {
+nonisolated final class FakeUserDefaults: UserDefaults {
     /// V6.12.21: in-memory storage, lock 保护 Swift Testing 并行下读写
     private var storage: [String: Any] = [:]
     private let lock = NSLock()

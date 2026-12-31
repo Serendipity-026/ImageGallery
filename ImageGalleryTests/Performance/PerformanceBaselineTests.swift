@@ -8,8 +8,7 @@ import XCTest
 /// across heterogeneous runners. Run them with
 /// `IMAGE_GALLERY_RUN_PERFORMANCE_BASELINES=1` and let Xcode record the
 /// resulting baseline in the test report.
-@MainActor
-final class PerformanceBaselineTests: XCTestCase {
+nonisolated final class PerformanceBaselineTests: XCTestCase {
     private static let enabledEnvironmentKey = "IMAGE_GALLERY_RUN_PERFORMANCE_BASELINES"
 
     override func setUpWithError() throws {
@@ -20,23 +19,23 @@ final class PerformanceBaselineTests: XCTestCase {
         )
     }
 
-    func testVisiblePhotosRecomputationAt1kBaseline() {
+    @MainActor func testVisiblePhotosRecomputationAt1kBaseline() {
         measureVisiblePhotosRecomputation(count: 1_000)
     }
 
-    func testVisiblePhotosRecomputationAt5kBaseline() {
+    @MainActor func testVisiblePhotosRecomputationAt5kBaseline() {
         measureVisiblePhotosRecomputation(count: 5_000)
     }
 
-    func testVisiblePhotosRecomputationAt20kBaseline() {
+    @MainActor func testVisiblePhotosRecomputationAt20kBaseline() {
         measureVisiblePhotosRecomputation(count: 20_000)
     }
 
-    func testVisiblePhotosRecomputationAt50kBaseline() {
+    @MainActor func testVisiblePhotosRecomputationAt50kBaseline() {
         measureVisiblePhotosRecomputation(count: 50_000)
     }
 
-    func testSearchFilterAt50kBaseline() {
+    @MainActor func testSearchFilterAt50kBaseline() {
         let defaults = FakeUserDefaults()
         let model = ContentViewModel(settings: UserSettings(defaults: defaults))
         let photos = makePhotos(count: 50_000)
@@ -49,7 +48,7 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
-    func testGridDataMapAt50kBaseline() {
+    @MainActor func testGridDataMapAt50kBaseline() {
         let photos = makePhotos(count: 50_000)
 
         measure(metrics: performanceMetrics, options: measurementOptions) {
@@ -59,7 +58,7 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
-    private func measureVisiblePhotosRecomputation(count: Int) {
+    @MainActor private func measureVisiblePhotosRecomputation(count: Int) {
         let defaults = FakeUserDefaults()
         let model = ContentViewModel(settings: UserSettings(defaults: defaults))
         let photos = makePhotos(count: count)
@@ -71,7 +70,7 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
-    func testThumbnailMemoryCacheLookupBaseline() {
+    @MainActor func testThumbnailMemoryCacheLookupBaseline() {
         let image = NSImage(size: NSSize(width: 32, height: 32))
         let urls = (0..<2_000).map { index in
             URL(fileURLWithPath: "/tmp/performance-thumbnail-\(index).jpg")
@@ -90,20 +89,20 @@ final class PerformanceBaselineTests: XCTestCase {
         }
     }
 
-    private var performanceMetrics: [XCTMetric] {
+    @MainActor private var performanceMetrics: [XCTMetric] {
         // Physical-memory deltas fluctuate with the host allocator and are
         // not a stable cross-run gate. Capture peak-memory changes through
         // Instruments when investigating a timing or CPU regression.
         [XCTClockMetric(), XCTCPUMetric()]
     }
 
-    private var measurementOptions: XCTMeasureOptions {
+    @MainActor private var measurementOptions: XCTMeasureOptions {
         let options = XCTMeasureOptions()
         options.iterationCount = 5
         return options
     }
 
-    private func makePhotos(count: Int) -> [Photo] {
+    @MainActor private func makePhotos(count: Int) -> [Photo] {
         (0..<count).map { index in
             let photo = Photo(
                 filename: String(format: "performance-%05d.jpg", index),
