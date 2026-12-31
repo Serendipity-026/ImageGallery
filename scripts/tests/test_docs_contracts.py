@@ -127,5 +127,42 @@ class DocumentationPrivacyTests(unittest.TestCase):
         self.assertEqual(findings, [], "sensitive data in published docs:\n" + "\n".join(findings))
 
 
+class ToolchainAndSchemaFactTests(unittest.TestCase):
+    """Keep the three most drift-prone facts sourced from code, not prose."""
+
+    def test_docs_state_the_current_schema_version(self) -> None:
+        schema = (REPO_ROOT / "ImageGallery/Data/Persistence/ImageGallerySchema.swift").read_text(
+            encoding="utf-8"
+        )
+        declared = re.search(r"enum ImageGallerySchemaV(\d+): VersionedSchema", schema)
+        self.assertIsNotNone(declared, "cannot locate the current VersionedSchema")
+        version = int(declared.group(1))
+        expected_markers = {
+            "ARCHITECTURE.md": r"当前只发布一个版本：V(\d+)",
+            "CONTRIBUTING.md": r"Only the current version \(`ImageGalleryCurrentSchema`, V(\d+)\)",
+            "docs/architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md": r"`ImageGallerySchemaV(\d+)`",
+            "docs/architecture/MULTIMEDIA-LIBRARY-PLAN.md": r"当前为 V(\d+)",
+        }
+        for relative, pattern in expected_markers.items():
+            with self.subTest(document=relative):
+                text = (REPO_ROOT / relative).read_text(encoding="utf-8")
+                match = re.search(pattern, text)
+                self.assertIsNotNone(match, f"{relative} no longer states the current schema version")
+                self.assertEqual(int(match.group(1)), version, f"{relative} names a stale schema version")
+
+    def test_docs_state_the_xcode_version_the_project_requires(self) -> None:
+        project = (REPO_ROOT / "ImageGallery.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+        object_version = re.search(r"objectVersion = (\d+);", project)
+        self.assertIsNotNone(object_version)
+        # objectVersion 77 was introduced with Xcode 26; older toolchains refuse
+        # to open the project, so the published requirement must match.
+        self.assertEqual(object_version.group(1), "77")
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Xcode 26", readme)
+        self.assertNotIn("Xcode 16.4 或更高", readme)
+        workflow = (REPO_ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        self.assertIn("Xcode 26", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()

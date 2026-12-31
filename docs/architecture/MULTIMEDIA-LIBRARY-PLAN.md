@@ -12,7 +12,7 @@
 
 当前模型 `Photo` 将文件地址、图片尺寸和照片元数据绑定在一起；导入面板与拖放使用图片白名单，`ImageContentValidator` 依赖 ImageIO 校验。原生网格、查看器、缓存、去重、回收站及健康检查均包含照片假设。浏览器扩展目前收集的是用户选中的网页图片，不等于保存网页链接。
 
-当前为开发阶段，按用户确认不要求兼容旧图库，也不开展旧图库迁移原型。开发时可调整模型；不得自动删除或覆盖现有图库。`ARCHITECTURE.md` 中当前版本的 V5 描述已经过时，代码当前为 V7。
+当前为开发阶段，按用户确认不要求兼容旧图库，也不开展旧图库迁移原型。开发时可调整模型；不得自动删除或覆盖现有图库。当前 schema 版本以 `ImageGallery/Data/Persistence/ImageGallerySchema.swift` 为唯一事实源（`ImageGalleryCurrentSchema`，当前为 V8）；架构与迁移约束见 `ARCHITECTURE.md` 与 [SwiftData Schema 迁移策略](SWIFTDATA_SCHEMA_MIGRATION_POLICY.md)。
 
 ## 目标结构
 

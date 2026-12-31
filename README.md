@@ -35,7 +35,7 @@
 
 ## 从源码构建
 
-需要 Xcode 16.4 或更高，项目零第三方运行时依赖。
+需要 Xcode 26 或更高（工程文件 `objectVersion = 77`，只有 Xcode 26 及以上的工具链能打开），项目零第三方运行时依赖。
 
 ```bash
 git clone https://github.com/fighter-99/ImageGalleryXcode.git

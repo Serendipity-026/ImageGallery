@@ -5,7 +5,7 @@ type: architecture
 status: active
 version: 1.0
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-31
 scope: macOS 应用
 ---
 
@@ -29,7 +29,9 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 - 原片由 `PhotoStorage` 复制到应用托管目录；文件操作通过恢复日志与 staging 保护数据一致性。
 - 应用不上传照片或遥测数据。
 
-当前规模约 400 个 Swift 文件、48,000 行（2026-11-30 实测）。
+当前规模以 `python3 scripts/engineering-health.py` 的 `files` / `lines` 输出为唯一事实源，不在文档中维护精确数字（最近一次复核为 2026-12-31）。
+
+模块体量由 `scripts/check-project-layout.py` 的只减不增预算守住（见[文件与目录体量预算](docs/quality/file-size-budget.md)）。
 
 ### 1.1 源码布局
 
@@ -56,7 +58,7 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 目录规则：
 
 1. **一个目录只放一类东西。** `Root/` 只做组合与 modifier 管线，不写业务；`UI/` 不放 `ModelContext`、文件操作或恢复逻辑。
-2. **规模复核。** 目录直接包含超过 15 个 Swift 文件或源文件超过 400 行时按职责评估。优先拆分互相独立的业务，保持事务和状态所有权完整。详见[目录地图与检查](docs/architecture/directory-structure.md)。
+2. **规模复核。** 目录直接包含超过 15 个 Swift 文件或源文件超过 400 行时按职责评估；这些阈值由 [size-budgets.json](scripts/size-budgets.json) 锁定为只减不增预算，拆分后需同步收紧。优先拆分互相独立的业务，保持事务和状态所有权完整。详见[目录地图与检查](docs/architecture/directory-structure.md)与[文件与目录体量预算](docs/quality/file-size-budget.md)。
 3. **命名。** 同一类型的分区扩展用 `Xxx+Area.swift`；一个文件一个主要类型；Feature 内 View 与 ViewModel 成对出现，不把 ViewModel 放进 `Views/`。
 4. **修改边界。** 新业务先找已有 action/ViewModel/service 边界，不在 View 内建第二份逻辑；与第 11 节一致。
 5. **测试布局。** `ImageGalleryTests/` 按层与功能分组：`Support/`（测试基座与路径）、`Domain/`、`Persistence/`、`Services/`（含 `Library/`、`Imaging/`）、`Import/`、`BrowserExtension/`、`Presentation/`（含 `Content/`、`Grid/`、`Settings/`、`Viewer/`）、`UI/`（含 `Grid/`、`Chrome/`）、`Performance/`；跨层资源通过 `Support/TestPaths.swift` 解析，不按固定父目录层级拼路径。
