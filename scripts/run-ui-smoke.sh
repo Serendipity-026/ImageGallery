@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+#
+# 核心 UI 冒烟子集：在可交互的图形会话里快速验证主链路，不替代全量 UI 矩阵。
+#
+#   scripts/run-ui-smoke.sh            构建一次并运行全部冒烟用例
+#   scripts/run-ui-smoke.sh --keep     保留派生数据与结果包
+#   scripts/run-ui-smoke.sh --list     只打印用例清单
+#
+# 覆盖：选择与删除、回收站删除确认/恢复、导入、查看器进入/退出、项目概览、色标。
+# 这些用例在 TESTING.md 的发布前矩阵内，也适合作为夜间/发布前的固定子集。
+
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT" || exit 2
+
+SMOKE_TESTS=(
+  "ImageGalleryUITests/SelectionAndDeleteTest/test_selectAndDeletePhoto"
+  "ImageGalleryUITests/RecycleBinTest/test_deleteConfirmationEscapeKeepsPhoto"
+  "ImageGalleryUITests/RecycleBinTest/test_recycleBinRestore_viaSidebar"
+  "ImageGalleryUITests/ImportTest/test_importPhotoViaLaunchArg"
+  "ImageGalleryUITests/ImmersiveViewTest/test_dismissViewerWithEscape"
+  "ImageGalleryUITests/ImmersiveViewTest/test_viewerReplacesLibraryToolbar"
+  "ImageGalleryUITests/FolderTest/test_projectOverviewUsesSidebarSearchAndSharedToolbar"
+  "ImageGalleryUITests/PhotoColorLabelUITest/testColorLabelCanBeSetAndCleared"
+)
+
+KEEP=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --keep) KEEP=1 ;;
+    --list)
+      printf '%s\n' "${SMOKE_TESTS[@]}"
+      exit 0
+      ;;
+    -h|--help)
+      sed -n '3,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *) echo "未知参数: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+RUN_ID="${IG_RUN_ID:-ui-smoke-$(date +%Y%m%d-%H%M%S)}"
+WORK_DIR="${IG_WORK_DIR:-${TMPDIR:-/tmp}/ImageGallery-$RUN_ID}"
+DERIVED_DATA="$WORK_DIR/DerivedData"
+RESULT_BUNDLE="$WORK_DIR/Smoke.xcresult"
+LOG="$WORK_DIR/ui-smoke.log"
+mkdir -p "$WORK_DIR" || exit 2
+
+ONLY_FLAGS=()
+for test_id in "${SMOKE_TESTS[@]}"; do
+  ONLY_FLAGS+=("-only-testing:$test_id")
+done
+
+echo "▶ build-for-testing …"
+xcodebuild \
+  -project ImageGallery.xcodeproj \
+  -scheme ImageGallery \
+  -configuration Debug \
+  -destination 'platform=macOS' \
+  -derivedDataPath "$DERIVED_DATA" \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+  build-for-testing >"$LOG" 2>&1 || {
+  echo "FAIL: build-for-testing 失败，日志: $LOG"
+  tail -n 20 "$LOG"
+  exit 1
+}
+
+echo "▶ UI smoke (${#SMOKE_TESTS[@]} 个用例) …"
+xcodebuild \
+  -project ImageGallery.xcodeproj \
+  -scheme ImageGallery \
+  -destination 'platform=macOS' \
+  -parallel-testing-enabled NO \
+  -derivedDataPath "$DERIVED_DATA" \
+  -resultBundlePath "$RESULT_BUNDLE" \
+  test-without-building \
+  "${ONLY_FLAGS[@]}" >>"$LOG" 2>&1
+status=$?
+
+if [ "$status" -eq 0 ]; then
+  echo "PASS: UI smoke 通过（结果包: $RESULT_BUNDLE）"
+else
+  echo "FAIL: UI smoke 失败（exit $status，日志: $LOG，结果包: $RESULT_BUNDLE）"
+  tail -n 20 "$LOG"
+fi
+
+if [ "$KEEP" -eq 0 ] && [ "$status" -eq 0 ]; then
+  rm -rf "$WORK_DIR"
+fi
+exit "$status"

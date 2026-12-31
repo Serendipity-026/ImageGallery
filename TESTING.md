@@ -235,6 +235,9 @@ xcodebuild \
   -resultBundlePath "/tmp/ImageGallery-$RUN_ID-UI.xcresult" \
   test
 
+# 4b. UI 冒烟子集（可交互图形会话；快速验证选择/删除、回收站、导入、查看器、色标）
+scripts/run-ui-smoke.sh
+
 # 5. Release 配置和项目门禁
 xcodebuild \
   -project ImageGallery.xcodeproj \
