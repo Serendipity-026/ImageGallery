@@ -5,7 +5,8 @@
 //  Observable UserDefaults-backed settings model.
 //  Each stored property mirrors one key and writes changes through didSet.
 //  init(defaults:) loads persisted values and supports isolated suites in tests.
-//  The initializer also handles legacy import-location bookmark migration.
+//  The initializer assigns a SettingsLoader snapshot; loading, normalization
+//  and legacy import-location bookmark migration live in SettingsLoader.swift.
 //
 //  命名: SwiftUI 自带 Settings scene (ImageGalleryApp.swift:92 用作 `Settings { SettingsView() }`),
 //  所以本类改名 UserSettings, 但 ContentViewModel 里 `var settings = UserSettings()` 字段仍叫 settings (调用点短)
@@ -16,7 +17,6 @@
 
 import Foundation
 import SwiftUI
-import os
 
 /// Observable mirror of UserDefaults-backed app settings.
 @MainActor
@@ -282,217 +282,55 @@ final class UserSettings {
     // MARK: - Init
 
     /// Loads persisted values when present; missing or invalid values keep field defaults.
+    /// See SettingsLoader for the normalization and legacy import-location migration.
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let loaded = SettingsLoader.load(from: defaults)
 
-        if let stored = defaults.string(forKey: UserDefaultsKeys.viewModeRaw) {
-            let normalized = ViewMode(rawValue: stored)?.rawValue ?? ViewMode.grid.rawValue
-            self.viewModeRaw = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.viewModeRaw)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showSidebar) != nil {
-            self.showSidebar = defaults.bool(forKey: UserDefaultsKeys.showSidebar)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showDetail) != nil {
-            self.showDetail = defaults.bool(forKey: UserDefaultsKeys.showDetail)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.accentColorID) {
-            self.accentColorID = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.trashRetentionDays) != nil {
-            self.trashRetentionDays = defaults.integer(forKey: UserDefaultsKeys.trashRetentionDays)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.appearanceMode) != nil {
-            self.appearanceMode = defaults.integer(forKey: UserDefaultsKeys.appearanceMode)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailSize) != nil {
-            let stored = defaults.double(forKey: UserDefaultsKeys.thumbnailSize)
-            let normalized = SettingsMigrationPolicy.normalizedThumbnailSize(stored)
-            self.thumbnailSize = normalized
-            if !stored.isFinite || normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.thumbnailSize)
-            }
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.sidebarSelection) {
-            self.sidebarSelection = stored
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.sortOption) {
-            let normalized = SortOption(rawValue: stored)?.rawValue ?? SortOption.defaultValue.rawValue
-            self.sortOption = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.sortOption)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.sidebarColumnWidth) != nil {
-            self.sidebarColumnWidth = defaults.double(forKey: UserDefaultsKeys.sidebarColumnWidth)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.filterInspectorWidth) != nil {
-            self.filterInspectorWidth = defaults.double(forKey: UserDefaultsKeys.filterInspectorWidth)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.detailColumnWidth) != nil {
-            self.detailColumnWidth = defaults.double(forKey: UserDefaultsKeys.detailColumnWidth)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.autoDeduplicate) != nil {
-            self.autoDeduplicate = defaults.bool(forKey: UserDefaultsKeys.autoDeduplicate)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.autoGenerateThumbnails) != nil {
-            self.autoGenerateThumbnails = defaults.bool(forKey: UserDefaultsKeys.autoGenerateThumbnails)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultExportFormat) {
-            self.defaultExportFormat = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.defaultExportQuality) != nil {
-            self.defaultExportQuality = defaults.double(forKey: UserDefaultsKeys.defaultExportQuality)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.scrollAnchorPhotoID), !stored.isEmpty {
-            self.scrollAnchorPhotoID = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.legacyMigrationFailed) != nil {
-            self.legacyMigrationFailed = defaults.bool(forKey: UserDefaultsKeys.legacyMigrationFailed)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.language) {
-            self.language = stored
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.fontScale) {
-            self.fontScale = stored
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.lastSettingsCategory) {
-            let normalized = SettingsCategory.normalized(rawValue: stored).rawValue
-            self.lastSettingsCategory = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.lastSettingsCategory)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showsAdvancedSettings) != nil {
-            self.showsAdvancedSettings = defaults.bool(forKey: UserDefaultsKeys.showsAdvancedSettings)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.importLocationResolvedPath), !stored.isEmpty {
-            self.importLocationResolvedPath = stored
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultImportLocation), !stored.isEmpty {
-            self.defaultImportLocation = stored
-        }
-        if let stored = defaults.data(forKey: UserDefaultsKeys.importLocationBookmark) {
-            self.importLocationBookmark = stored
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailSpacing) != nil {
-            self.thumbnailSpacing = defaults.double(forKey: UserDefaultsKeys.thumbnailSpacing)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailCornerRadius) != nil {
-            self.thumbnailCornerRadius = defaults.double(forKey: UserDefaultsKeys.thumbnailCornerRadius)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showFilename) != nil {
-            self.showFilename = defaults.bool(forKey: UserDefaultsKeys.showFilename)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showKindBadges) != nil {
-            self.showKindBadges = defaults.bool(forKey: UserDefaultsKeys.showKindBadges)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.showImageKindBadges) != nil {
-            self.showImageKindBadges = defaults.bool(forKey: UserDefaultsKeys.showImageKindBadges)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.asyncThumbnailCache) != nil {
-            self.asyncThumbnailCache = defaults.bool(forKey: UserDefaultsKeys.asyncThumbnailCache)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.thumbnailCacheQuality) != nil {
-            let stored = defaults.integer(forKey: UserDefaultsKeys.thumbnailCacheQuality)
-            let normalized = ThumbnailCacheQuality(rawValue: stored)?.rawValue ?? ThumbnailCacheQuality.defaultValue.rawValue
-            self.thumbnailCacheQuality = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.thumbnailCacheQuality)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.readEXIF) != nil {
-            self.readEXIF = defaults.bool(forKey: UserDefaultsKeys.readEXIF)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.defaultTimeSource) {
-            let normalized = DefaultTimeSource(rawValue: stored)?.rawValue ?? DefaultTimeSource.defaultValue.rawValue
-            self.defaultTimeSource = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.defaultTimeSource)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.copyOnImport) != nil {
-            self.copyOnImport = defaults.bool(forKey: UserDefaultsKeys.copyOnImport)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.keepOriginalPath) != nil {
-            self.keepOriginalPath = defaults.bool(forKey: UserDefaultsKeys.keepOriginalPath)
-        }
-        if defaults.object(forKey: UserDefaultsKeys.detectMissingFiles) != nil {
-            self.detectMissingFiles = defaults.bool(forKey: UserDefaultsKeys.detectMissingFiles)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.albumSortMode) {
-            let normalized = AlbumSortMode(rawValue: stored)?.rawValue ?? AlbumSortMode.manual.rawValue
-            self.albumSortMode = normalized
-            if normalized != stored { defaults.set(normalized, forKey: UserDefaultsKeys.albumSortMode) }
-        }
-        if let stored = defaults.stringArray(forKey: UserDefaultsKeys.albumPinnedIDs) {
-            self.albumPinnedIDs = stored
-        }
-        if let stored = defaults.dictionary(forKey: UserDefaultsKeys.albumCoverPhotoIDs) as? [String: String] {
-            self.albumCoverPhotoIDs = stored
-        }
-        self.albumFolderStateData = defaults.data(forKey: UserDefaultsKeys.albumFolderStateData)
-
-        if defaults.object(forKey: UserDefaultsKeys.viewerFilmstripVisible) != nil {
-            self.viewerFilmstripVisible = defaults.bool(forKey: UserDefaultsKeys.viewerFilmstripVisible)
-        }
-        if let stored = defaults.string(forKey: UserDefaultsKeys.viewerFilmstripDensity) {
-            let normalized = FilmstripDensity(rawValue: stored)?.rawValue ?? FilmstripDensity.defaultValue.rawValue
-            self.viewerFilmstripDensityRaw = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.viewerFilmstripDensity)
-            }
-        }
-        if defaults.object(forKey: UserDefaultsKeys.viewerStartsFocused) != nil {
-            self.viewerStartsFocused = defaults.bool(forKey: UserDefaultsKeys.viewerStartsFocused)
-        }
-        if let stored = defaults.object(forKey: UserDefaultsKeys.slideshowInterval) as? Int {
-            let normalized = SlideshowInterval(rawValue: stored)?.rawValue ?? SlideshowInterval.defaultValue.rawValue
-            self.slideshowIntervalRaw = normalized
-            if normalized != stored {
-                defaults.set(normalized, forKey: UserDefaultsKeys.slideshowInterval)
-            }
-        }
-
-        SettingsMigrationPolicy.removeDeprecatedPreferences(from: defaults)
-
-        // Legacy import-location migration: old string URL -> bookmark data.
-        if importLocationBookmark == nil,
-           let legacyString = defaults.string(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString),
-           !legacyString.isEmpty,
-           let legacyURL = URL(string: legacyString) {
-            // Prefer security-scoped bookmark, then fall back to a regular bookmark for tests.
-            do {
-                let bookmark = try legacyURL.bookmarkData(
-                    options: [.withSecurityScope],
-                    includingResourceValuesForKeys: nil,
-                    relativeTo: nil
-                )
-                importLocationBookmark = bookmark
-                defaults.removeObject(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString)
-                self.defaultImportLocation = nil
-                Logger.app.info("defaultImportLocation migration \(legacyString, privacy: .private) → bookmark (legacy 升级成功, security-scoped)")
-            } catch {
-                // Fallback: 普通 bookmark (无 .withSecurityScope)。
-                do {
-                    let fallbackBookmark = try legacyURL.bookmarkData(
-                        options: [],
-                        includingResourceValuesForKeys: nil,
-                        relativeTo: nil
-                    )
-                    importLocationBookmark = fallbackBookmark
-                    defaults.removeObject(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString)
-                    self.defaultImportLocation = nil
-                    Logger.app.info("defaultImportLocation migration \(legacyString, privacy: .private) → bookmark (legacy 升级成功, 普通 fallback, 跨 launch 失效但当前 session OK)")
-                } catch {
-                    // 旧路径通常已失效；保留旧 string，让 ImportViewModel 下次导入时清理并提示。
-                    Logger.app.warning("legacy defaultImportLocation migration \(legacyString, privacy: .private) 无法升级为 bookmark: \(String(describing: error), privacy: .private)")
-                    // init() 启动期无法直接弹 toast，用 @Observable 标志位交给 ContentViewModel。
-                    legacyMigrationFailed = true
-                }
-            }
-        }
+        viewModeRaw = loaded.viewModeRaw
+        showSidebar = loaded.showSidebar
+        showDetail = loaded.showDetail
+        accentColorID = loaded.accentColorID
+        trashRetentionDays = loaded.trashRetentionDays
+        appearanceMode = loaded.appearanceMode
+        thumbnailSize = loaded.thumbnailSize
+        sidebarSelection = loaded.sidebarSelection
+        sortOption = loaded.sortOption
+        sidebarColumnWidth = loaded.sidebarColumnWidth
+        filterInspectorWidth = loaded.filterInspectorWidth
+        detailColumnWidth = loaded.detailColumnWidth
+        autoDeduplicate = loaded.autoDeduplicate
+        autoGenerateThumbnails = loaded.autoGenerateThumbnails
+        defaultExportFormat = loaded.defaultExportFormat
+        defaultExportQuality = loaded.defaultExportQuality
+        scrollAnchorPhotoID = loaded.scrollAnchorPhotoID
+        legacyMigrationFailed = loaded.legacyMigrationFailed
+        language = loaded.language
+        fontScale = loaded.fontScale
+        lastSettingsCategory = loaded.lastSettingsCategory
+        showsAdvancedSettings = loaded.showsAdvancedSettings
+        importLocationResolvedPath = loaded.importLocationResolvedPath
+        defaultImportLocation = loaded.defaultImportLocation
+        importLocationBookmark = loaded.importLocationBookmark
+        thumbnailSpacing = loaded.thumbnailSpacing
+        thumbnailCornerRadius = loaded.thumbnailCornerRadius
+        showFilename = loaded.showFilename
+        showKindBadges = loaded.showKindBadges
+        showImageKindBadges = loaded.showImageKindBadges
+        asyncThumbnailCache = loaded.asyncThumbnailCache
+        thumbnailCacheQuality = loaded.thumbnailCacheQuality
+        readEXIF = loaded.readEXIF
+        defaultTimeSource = loaded.defaultTimeSource
+        copyOnImport = loaded.copyOnImport
+        keepOriginalPath = loaded.keepOriginalPath
+        detectMissingFiles = loaded.detectMissingFiles
+        albumSortMode = loaded.albumSortMode
+        albumPinnedIDs = loaded.albumPinnedIDs
+        albumCoverPhotoIDs = loaded.albumCoverPhotoIDs
+        albumFolderStateData = loaded.albumFolderStateData
+        viewerFilmstripVisible = loaded.viewerFilmstripVisible
+        viewerFilmstripDensityRaw = loaded.viewerFilmstripDensityRaw
+        viewerStartsFocused = loaded.viewerStartsFocused
+        slideshowIntervalRaw = loaded.slideshowIntervalRaw
     }
 }
