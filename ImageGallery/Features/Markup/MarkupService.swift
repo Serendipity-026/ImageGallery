@@ -34,26 +34,37 @@ enum MarkupService {
         composite.lockFocus()
         baseImage.draw(in: NSRect(origin: .zero, size: baseImage.size))
         for path in paths {
-            let bezier = NSBezierPath()
-            bezier.lineWidth = path.lineWidth
-            bezier.lineCapStyle = .round
-            for (i, pt) in path.points.enumerated() {
-                if i == 0 { bezier.move(to: pt) } else { bezier.line(to: pt) }
-            }
-            // Eraser 使用 clear compositing，和 MarkupCanvasView.draw 的擦除语义一致。
-            if path.tool == .eraser {
-                NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current?.compositingOperation = .clear
-                NSColor.black.setStroke()
-                bezier.stroke()
-                NSGraphicsContext.restoreGraphicsState()
-            } else {
-                path.color.setStroke()
-                bezier.stroke()
-            }
+            stroke(
+                points: path.points,
+                lineWidth: path.lineWidth,
+                color: path.color,
+                isEraser: path.tool == .eraser
+            )
         }
         composite.unlockFocus()
         return composite
+    }
+
+    /// Shared stroke renderer for composition and the live markup canvas.
+    /// Eraser strokes use clear compositing so existing pixels are removed.
+    @MainActor
+    static func stroke(points: [NSPoint], lineWidth: CGFloat, color: NSColor, isEraser: Bool) {
+        let bezier = NSBezierPath()
+        bezier.lineWidth = lineWidth
+        bezier.lineCapStyle = .round
+        for (index, point) in points.enumerated() {
+            if index == 0 { bezier.move(to: point) } else { bezier.line(to: point) }
+        }
+        if isEraser {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current?.compositingOperation = .clear
+            NSColor.black.setStroke()
+            bezier.stroke()
+            NSGraphicsContext.restoreGraphicsState()
+        } else {
+            color.setStroke()
+            bezier.stroke()
+        }
     }
 
     private static func deserializePaths(from data: Data) -> [CompositeMarkupPath]? {

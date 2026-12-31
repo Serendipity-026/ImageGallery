@@ -21,22 +21,19 @@ import AppKit
 nonisolated final class AddTagCommand: NSScriptCommand {
     private func _performMain() -> Int {
         
-        // nil → -1701。
-        guard let directParameter = directParameter else {
+        // nil → -1701；类型不对 → -1708。
+        let name: String
+        switch AppleScriptParameters.text(directParameter) {
+        case .missing:
             Logger.app.error("AddTagCommand 缺 directParameter")
             setScriptError(.parameterMissing, message: "add tag command requires a tag name")
             return 0
-        }
-        let name: String
-        if let str = directParameter as? String {
-            name = str
-        } else if let descriptor = directParameter as? NSAppleEventDescriptor {
-            name = descriptor.stringValue ?? ""
-        } else {
-            // 类型不对 → -1708。
-            Logger.app.error("AddTagCommand directParameter 无法解析 \(type(of: directParameter))")
-            setScriptError(.generalError, message: "add tag requires a text string, got \(type(of: directParameter))")
+        case .wrongType(let actualType):
+            Logger.app.error("AddTagCommand directParameter 无法解析 \(actualType)")
+            setScriptError(.generalError, message: "add tag requires a text string, got \(actualType)")
             return 0
+        case .value(let value):
+            name = value
         }
         
         let trimmed = name.trimmingCharacters(in: .whitespaces)

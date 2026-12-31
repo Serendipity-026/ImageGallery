@@ -28,14 +28,17 @@ nonisolated final class SearchCommand: NSScriptCommand {
             return ""
         }
         let query: String
-        if let str = directParameter as? String {
-            query = str
-        } else if let descriptor = directParameter as? NSAppleEventDescriptor {
-            query = descriptor.stringValue ?? ""
-        } else {
+        switch AppleScriptParameters.text(directParameter) {
+        case .value(let value):
+            query = value
+        case .wrongType(let actualType):
             // 类型不对 → -1708 general error。
-            Logger.app.error("SearchCommand directParameter 无法解析 \(type(of: directParameter))")
-            setScriptError(.generalError, message: "search requires a text string, got \(type(of: directParameter))")
+            Logger.app.error("SearchCommand directParameter 无法解析 \(actualType)")
+            setScriptError(.generalError, message: "search requires a text string, got \(actualType)")
+            return ""
+        case .missing:
+            Logger.app.error("SearchCommand 缺 directParameter")
+            setScriptError(.parameterMissing, message: "search command requires a query string (empty to clear)")
             return ""
         }
 

@@ -21,22 +21,19 @@ import AppKit
 nonisolated final class CreateFolderCommand: NSScriptCommand {
     private func _performMain() -> Int {
         
-        // directParameter = nil → -1701。
-        guard let directParameter = directParameter else {
+        // directParameter = nil → -1701；类型不对 → -1708。
+        let name: String
+        switch AppleScriptParameters.text(directParameter) {
+        case .missing:
             Logger.app.error("CreateFolderCommand 缺 directParameter")
             setScriptError(.parameterMissing, message: "create folder command requires a folder name")
             return 0
-        }
-        let name: String
-        if let str = directParameter as? String {
-            name = str
-        } else if let descriptor = directParameter as? NSAppleEventDescriptor {
-            name = descriptor.stringValue ?? ""
-        } else {
-            // 类型不对 → -1708。
-            Logger.app.error("CreateFolderCommand directParameter 无法解析 \(type(of: directParameter))")
-            setScriptError(.generalError, message: "create folder requires a text string, got \(type(of: directParameter))")
+        case .wrongType(let actualType):
+            Logger.app.error("CreateFolderCommand directParameter 无法解析 \(actualType)")
+            setScriptError(.generalError, message: "create folder requires a text string, got \(actualType)")
             return 0
+        case .value(let value):
+            name = value
         }
         
         let trimmed = name.trimmingCharacters(in: .whitespaces)

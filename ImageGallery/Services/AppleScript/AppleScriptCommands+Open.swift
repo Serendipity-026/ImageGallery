@@ -25,27 +25,13 @@ nonisolated final class OpenCommand: NSScriptCommand {
             setScriptError(.parameterMissing, message: "open command requires a file path or list of files")
             return []
         }
-        // 解析 file URL (可能是单 file 或 list of files)
-        let urls: [URL] = {
-            if let url = directParameter as? URL {
-                return [url]
-            } else if let path = directParameter as? String {
-                return [URL(fileURLWithPath: path)]
-            } else if let descriptor = directParameter as? NSAppleEventDescriptor {
-                // NSAppleEventDescriptor 解析 list of files
-                return descriptor.coerce(toDescriptorType: typeAEList).flatMap { list in
-                    (0..<list.numberOfItems).compactMap { i in
-                        list.atIndex(i + 1)?.stringValue.flatMap { URL(fileURLWithPath: $0) }
-                    }
-                } ?? []
-            }
-            return []
-        }()
+        // 解析 file URL (可能是单 file 或 list of files)。
+        let urls = AppleScriptParameters.fileURLs(directParameter)
 
         // 检查每个 URL 是否存在，不存在 → -43 file not found。
-        for url in urls where !FileManager.default.fileExists(atPath: url.path) {
-            Logger.app.error("OpenCommand file not found: \(url.path, privacy: .private)")
-            setScriptError(.fileNotFound, message: "File not found: \(url.path)")
+        if let missing = AppleScriptParameters.firstMissingFile(in: urls) {
+            Logger.app.error("OpenCommand file not found: \(missing.path, privacy: .private)")
+            setScriptError(.fileNotFound, message: "File not found: \(missing.path)")
             return []
         }
 

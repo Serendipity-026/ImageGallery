@@ -4,7 +4,8 @@
 //
 //  ImageImporter duplicate detection.
 //  Uses existing Photo.fileHash values plus SHA256 hashes for incoming URLs to
-//  identify files already present in the library.
+//  identify files already present in the library. Hashing itself lives in
+//  ImageImporter+Collect.swift so duplicate checks and imports share one loop.
 //
 //  关联字段:
 //    - ImageImporter 主 struct (主 file) — dedup func 是 ImageImporter 成员方法
@@ -16,7 +17,6 @@
 //
 
 import Foundation
-import CryptoKit
 import SwiftData
 
 extension ImageImporter {
@@ -69,7 +69,7 @@ extension ImageImporter {
                     for index in innerBatch {
                         let url = newURLs[index]
                         group.addTask(priority: .userInitiated) {
-                            let hash = Self.computeFileHashSync(at: url)
+                            let hash = Self.fileHash(at: url)
                             return (index, url, hash)
                         }
                     }
@@ -99,33 +99,5 @@ extension ImageImporter {
             newCount: newCount,
             totalCount: total
         )
-    }
-
-    /// 同步算 SHA256，不做 actor 隔离。
-    /// 复用现有 computeFileHash 逻辑但不需要 Photo context
-    /// 4MB chunk + 预分配 buffer 复用，减少大文件 hash 的 syscall 和 Data 分配。
-    private nonisolated static func computeFileHashSync(at url: URL) -> String? {
-        var hasher = SHA256()
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
-
-        // 4MB chunk + 预分配 buffer 复用。
-        let chunkSize = 4 * 1024 * 1024
-        var buffer = Data(capacity: chunkSize)
-        while true {
-            buffer.removeAll(keepingCapacity: true)
-            if #available(macOS 10.15.4, *) {
-                guard let chunk = try? handle.read(upToCount: chunkSize), !chunk.isEmpty else { break }
-                buffer.append(chunk)
-            } else {
-                let chunk = handle.readData(ofLength: chunkSize)
-                guard !chunk.isEmpty else { break }
-                buffer.append(chunk)
-            }
-            hasher.update(data: buffer)
-        }
-
-        let digest = hasher.finalize()
-        return digest.map { String(format: "%02x", $0) }.joined()
     }
 }

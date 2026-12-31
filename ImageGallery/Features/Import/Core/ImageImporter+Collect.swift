@@ -47,32 +47,30 @@ extension ImageImporter {
     }
 
     /// async 后台 hash。SHA256 大文件读盘计算卸到 Task.detached，不阻塞主线程。
-    /// 4MB chunk + 预分配 buffer 复用，减少大文件 hash 的 syscall 和 Data 分配。
     static func computeFileHashAsync(at url: URL) async -> String? {
         await Task.detached(priority: .userInitiated) {
-            var hasher = SHA256()
-            guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-            defer { try? handle.close() }
-
-            // 4MB chunk + 预分配 buffer 复用。
-            let chunkSize = 4 * 1024 * 1024
-            var buffer = Data(capacity: chunkSize)
-            while true {
-                buffer.removeAll(keepingCapacity: true)
-                // macOS 10.15.4+ read(upToCount:) 精确读 chunkSize byte, 不会 over-read
-                if #available(macOS 10.15.4, *) {
-                    guard let chunk = try? handle.read(upToCount: chunkSize), !chunk.isEmpty else { break }
-                    buffer.append(chunk)
-                } else {
-                    let chunk = handle.readData(ofLength: chunkSize)
-                    guard !chunk.isEmpty else { break }
-                    buffer.append(chunk)
-                }
-                hasher.update(data: buffer)
-            }
-
-            let digest = hasher.finalize()
-            return digest.map { String(format: "%02x", $0) }.joined()
+            Self.fileHash(at: url)
         }.value
+    }
+
+    /// 同步 SHA256（4MB chunk + 预分配 buffer 复用）。导入流水线和去重共用同一
+    /// 实现，避免两处 chunk 读取逻辑各自演进。
+    nonisolated static func fileHash(at url: URL) -> String? {
+        var hasher = SHA256()
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+
+        // 4MB chunk + 预分配 buffer 复用。
+        let chunkSize = 4 * 1024 * 1024
+        var buffer = Data(capacity: chunkSize)
+        while true {
+            buffer.removeAll(keepingCapacity: true)
+            guard let chunk = try? handle.read(upToCount: chunkSize), !chunk.isEmpty else { break }
+            buffer.append(chunk)
+            hasher.update(data: buffer)
+        }
+
+        let digest = hasher.finalize()
+        return digest.map { String(format: "%02x", $0) }.joined()
     }
 }

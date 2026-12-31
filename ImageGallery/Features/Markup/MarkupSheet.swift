@@ -36,23 +36,12 @@ class MarkupCanvasView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         for path in paths {
-            let bezier = NSBezierPath()
-            bezier.lineWidth = path.lineWidth
-            bezier.lineCapStyle = .round
-            for (i, pt) in path.points.enumerated() {
-                if i == 0 { bezier.move(to: pt) } else { bezier.line(to: pt) }
-            }
-            // Eraser uses clear compositing so existing markup pixels are really removed.
-            if path.tool == .eraser {
-                NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current?.compositingOperation = .clear
-                NSColor.black.setStroke()
-                bezier.stroke()
-                NSGraphicsContext.restoreGraphicsState()
-            } else {
-                path.color.setStroke()
-                bezier.stroke()
-            }
+            MarkupService.stroke(
+                points: path.points,
+                lineWidth: path.lineWidth,
+                color: path.color,
+                isEraser: path.tool == .eraser
+            )
         }
     }
 
