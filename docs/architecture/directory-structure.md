@@ -8,9 +8,9 @@
 |Scenes/MainWindow|Root 组合主窗口。Workspace 组织 Shell、Sidebar、Toolbar、Grid。Grid/Cell 负责素材单元。PhotosStyle 为历史名|
 |Features|Filter 持有筛选页与字段。PhotoViewer/Playback 负责播放会话及控件，Views 下按 Inspector、Documents、Navigation、Zoomable、Detail 分类|
 |Presentation/ViewModels|Grid 下分 Editing、Navigation、Removal，Content 下分 Collaboration、Navigation。新增逻辑优先沿用既有状态所有者|
-|UI|Components 按 Dialogs、Feedback、EmptyState、Selection、Navigation、Sidebar 分组。DesignTokens 下的 Colors 和 Metrics 管理色板与尺寸。Models 放界面值；Preferences 只保留偏好模型的 SwiftUI/AppKit 映射与显示标签。错误与 Toast 模型已下沉 Domain/Feedback，UI 只保留视图与样式映射|
+|UI|Components 按 Dialogs、Feedback、EmptyState、Selection、Navigation、Sidebar 分组。DesignTokens 下的 Colors 和 Metrics 管理色板与尺寸。Models 只剩偏好/色标模型的 SwiftUI/AppKit 映射与显示标签；错误、Toast、色标名称等模型在 Domain，UI 只保留视图与样式映射|
 |Services|Library 下区分 Backup 与 Restore，文件身份与恢复日志归 FileOperations，编辑归 Editing。保持事务和原片保护边界|
-|Core、Domain、Data|技术工具、业务模型、持久化定义各自独立。Domain/Localization 收纳 Copy（按使用场景）、Term、Language 和错误操作标签，Domain/Preferences 收纳 AppearanceMode、FontScale、AccentColor、TrashRetentionDays、ViewMode 等纯偏好枚举，Domain/Feedback 收纳 AppError/GalleryError/ErrorRecovery、ToastType/ToastInfo/ToastSink 与操作反馈策略，Domain/Models/IconNames 提供共享图标名；新增域模型不 import SwiftUI。通用文件尺寸格式化归 Core/Formatting。迁移策略见[架构](../../ARCHITECTURE.md)|
+|Core、Domain、Data|技术工具、业务模型、持久化定义各自独立。Domain/Localization 收纳 Copy（按使用场景）、Term、Language 和错误操作标签，Domain/Preferences 收纳 AppearanceMode、FontScale、AccentColor、ExportFormat、TrashRetentionDays、ViewMode 等纯偏好枚举，Domain/Feedback 收纳 AppError/GalleryError/ErrorRecovery、ToastType/ToastInfo/ToastSink、ExportProgress 与操作反馈策略，Domain/Selection 收纳 PhotoColorLabelPresentation 的名称与顺序，Domain/Models/IconNames 提供共享图标名；新增域模型不 import SwiftUI。通用文件尺寸与日期格式化归 Core/Formatting，AppVersion 归 Core/Utilities。迁移策略见[架构](../../ARCHITECTURE.md)|
 |ImageGalleryTests、ImageGalleryUITests|单元测试按领域，UI 测试按场景。基类及隔离工具在 Support，媒体放 Resources/test-fixtures，按 Bundle 查找|
 |ImageGallerySafariExtension、BrowserExtensions、NativeHost、Shared|保留 Xcode 目标与打包约定。Safari 共享资源是 Chrome 镜像来源|
 |[工具](../../scripts/README.md)、[文档](../README.md)|保留 CI 固定入口。长期设计、审核记录、证据、历史资料分区维护|

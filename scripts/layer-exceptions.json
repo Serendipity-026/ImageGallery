@@ -7,14 +7,5 @@
   ],
   "Presentation -> Scenes": [
     "NativePhotoGridLayoutState"
-  ],
-  "Presentation -> UI": [
-    "ExportFormat",
-    "ExportProgress",
-    "PhotoColorLabelPresentation"
-  ],
-  "Services -> UI": [
-    "AppVersion",
-    "DateFormatters"
   ]
 }

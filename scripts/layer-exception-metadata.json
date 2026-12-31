@@ -13,15 +13,5 @@
     "owner": "workspace",
     "reviewBy": "2027-06-30",
     "reason": "Grid layout state is shared between presentation state and scene composition; candidate to move with the grid coordinator."
-  },
-  "Presentation -> UI": {
-    "owner": "design-system",
-    "reviewBy": "2027-06-30",
-    "reason": "View models expose export progress/format and the colour-label presentation enum; error, toast and preference models now live in Domain."
-  },
-  "Services -> UI": {
-    "owner": "design-system",
-    "reviewBy": "2027-06-30",
-    "reason": "Services emit user-facing date formatting and app version display; Copy now lives in Domain."
   }
 }
