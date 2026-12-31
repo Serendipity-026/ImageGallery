@@ -1,18 +1,6 @@
 {
   "directories": {},
   "files": {
-    "ImageGallery/Core/Document/MarkdownDocumentParser.swift": 469,
-    "ImageGallery/Core/Performance/LargeLibraryFixture.swift": 451,
-    "ImageGallery/Core/Runtime/AppRuntimeEnvironment.swift": 569,
-    "ImageGallery/Features/BrowserExtension/ChromiumHostInstaller.swift": 494,
-    "ImageGallery/Features/PhotoViewer/Playback/MediaPlaybackSession.swift": 536,
-    "ImageGallery/Features/PhotoViewer/Views/Documents/PDFDocumentCanvas.swift": 518,
-    "ImageGallery/Features/PhotoViewer/Views/PhotoViewerFilmstripView.swift": 416,
-    "ImageGallery/Features/PhotoViewer/Views/PhotoViewerSharedTransition.swift": 649,
-    "ImageGallery/Presentation/ViewModels/Settings/Settings.swift": 498,
-    "ImageGallery/Scenes/MainWindow/Workspace/Grid/NativePhotoGridLayout.swift": 617,
-    "ImageGallery/Scenes/MainWindow/Workspace/Shell/ListTimeline/PhotoListView.swift": 499,
-    "ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainWindowView+Feedback.swift": 436,
-    "ImageGallery/Services/Library/Backup/LibraryBackupService.swift": 539
+    "ImageGallery/Presentation/ViewModels/Settings/Settings.swift": 498
   }
 }

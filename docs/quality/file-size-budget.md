@@ -24,7 +24,9 @@ scope: Swift 生产代码
 
 ## 为什么是预算而不是上限
 
-`GridViewModel`、`Copy`、`PhotosMainContentView` 等历史类型已越过阈值，一次拆完的风险高于收益。
+`GridViewModel`、`Copy`、`PhotosMainContentView` 等历史巨型类型已按职责分布在多个文件中，
+单文件均在阈值内；单文件预算目前只剩 `Presentation/ViewModels/Settings/Settings.swift`
+（498 行，`init` 的持久化加载尚未抽到辅助类型）。
 预算把"不再变胖"变成可执行门禁，并在每次缩小时锁住收益；拆分按
 [架构文档](../../ARCHITECTURE.md) 的职责边界渐进推进。
 

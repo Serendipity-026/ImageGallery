@@ -371,7 +371,7 @@ class NativeHostInstallationTests(unittest.TestCase):
         # side only would make the app and the script disagree about who may
         # drive the host.
         swift = (
-            REPO_ROOT / "ImageGallery" / "Features" / "BrowserExtension" / "ChromiumHostInstaller.swift"
+            REPO_ROOT / "ImageGallery" / "Features" / "BrowserExtension" / "ChromiumHostManifest.swift"
         ).read_text(encoding="utf-8")
         declared = re.search(r"static let storeIdentifier: String\? = (nil|\"([a-p]{32})\")", swift)
         self.assertIsNotNone(declared, "cannot find ChromiumHostManifest.storeIdentifier")
