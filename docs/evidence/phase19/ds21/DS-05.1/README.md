@@ -14,7 +14,7 @@
 隔离图库含 3 张测试图。窗口截图 2940 × 1846 像素，固定浅色或深色，未强制其他辅助显示选项。截图取自 C 轮。[辅助功能快照表](accessibility.tsv)保留 B、C 两轮共 64 行，逐项列出 label、title、是否可用和边界。每轮两种外观各读 9 个图库和 6 个查看器入口，C 轮还在放大后各复读 2 个图库按钮。
 
 - 15 个入口的辅助功能边界中心均距窗口顶部 26 pt。13 个为 32 × 32 pt，搜索为 36 × 52 pt，更多菜单为 22 × 16 pt。后者 label 为空，title 为“更多”，能通过菜单角色定位并命中。仅凭内层边界不能断言鼠标热区过小，后续按 [DS-03.3](../DS-03.3/README.md) 的边缘点击方法验证。
-- **图库放大名称有误读风险。** 两轮浅色快照里，libraryToolbarZoomIn 和 libraryToolbarZoomOut 都返回“缩小缩略图”。C 轮点击加号后数值确实增大，名称仍重复，减号能恢复初始值。两轮深色完整树读数正常。初次逐控件查询也曾在深色出现重复，不能归因于主题。[按钮源码](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Toolbar/NativePhotosToolbar.swift)与[文案定义](../../../../../ImageGallery/UI/Copy/Copy+Accessibility.swift)区分了两者。根因尚未定位，需复测冷启动、切换外观及 VoiceOver 实听。
+- **图库放大名称有误读风险。** 两轮浅色快照里，libraryToolbarZoomIn 和 libraryToolbarZoomOut 都返回“缩小缩略图”。C 轮点击加号后数值确实增大，名称仍重复，减号能恢复初始值。两轮深色完整树读数正常。初次逐控件查询也曾在深色出现重复，不能归因于主题。[按钮源码](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Toolbar/NativePhotosToolbar.swift)与[文案定义](../../../../../ImageGallery/Domain/Localization/Copy/Copy+Accessibility.swift)区分了两者。根因尚未定位，需复测冷启动、切换外观及 VoiceOver 实听。
 - [实窗测试](../../../../../ImageGalleryUITests/Regression/SymbolInventoryUITest.swift)末轮两项通过。断言覆盖标识唯一、纵向中心、普通按钮名称非空与最小范围、菜单可命中及缩放往返。名称正确性按快照人工核对，测试通过不表示上述重复名称已解决。
 
 ## 二、优先处理的问题

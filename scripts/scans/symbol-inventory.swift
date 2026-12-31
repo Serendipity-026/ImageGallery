@@ -28,7 +28,7 @@ func scope(_ path: String, _ expression: String = "") -> String {
     return "应用源码"
 }
 
-let tokenSource = try String(contentsOfFile: root + "/UI/DesignTokens/IconNames.swift", encoding: .utf8)
+let tokenSource = try String(contentsOfFile: root + "/Domain/Models/IconNames.swift", encoding: .utf8)
 let tokens = Dictionary(uniqueKeysWithValues: tokenSource.matches(of: /static let (\w+)\s*=\s*"([^"]+)"/)
     .map { (String($0.1), String($0.2)) })
 

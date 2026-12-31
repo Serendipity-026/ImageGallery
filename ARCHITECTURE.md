@@ -43,10 +43,10 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 | `Scenes/` | 窗口与场景组合：`Root/`（组合、modifier 管线、focused actions）、`Workspace/`（Shell、Grid、ListTimeline、Toolbar、Sidebar）、`Settings/` | Features、Presentation、UI、Services |
 | `Features/` | 可独立描述的功能：PhotoViewer、BrowserExtension、Markup、Sheets；一个功能把自己的 View、ViewModel、命令、模型放在同一目录 | Presentation、UI、Services、Domain |
 | `Presentation/` | ViewModel 与状态：Content、Grid、Import、Settings | Services、Domain、Core |
-| `UI/` | 设计 token、通用组件、错误与 toast 类型、界面模型与 `Copy/` 本地化文案；不含业务规则、`ModelContext` 或文件操作 | Domain、Core |
+| `UI/` | 设计 token、通用组件、错误与 toast 类型与界面模型；不含业务规则、`ModelContext` 或文件操作 | Domain、Core |
 | `Services/` | 系统与数据服务：导入管线、文件、恢复、备份、回收站、重链接、AppleScript、扩展桥接 | Domain、Core |
 | `Core/` | 无业务的技术设施：缓存、日志、undo、性能 fixture、常量 | 无（Foundation / os / ImageIO 等） |
-| `Domain/` | 模型与统计规则：Photo、Folder、Tag、SmartFolder，过滤、分组、形状 | 无（Foundation / SwiftData） |
+| `Domain/` | 模型与统计规则：Photo、Folder、Tag、SmartFolder，过滤、分组、形状；`Localization/` 收纳 `Copy` 文案、语言选项与操作标签，`Models/IconNames.swift` 收录共享图标名 | 无（Foundation / SwiftData） |
 | `Data/` | SwiftData `VersionedSchema`、迁移计划与持久化边界类型（`Persistence/`） | Domain、Core（SwiftData） |
 
 下表描述目标边界，不是对当前每个文件的背书。发现越界时优先调整归属或抽离边界类型，而不是放宽规则；`MarkupService` 的 `ModelContext` 使用已抽到 `Data/Persistence/MarkupPersistence.swift`。尚无法下沉的存量反向依赖逐条登记在 [layer-exceptions.json](scripts/layer-exceptions.json)，并在 [layer-exception-metadata.json](scripts/layer-exception-metadata.json) 附 owner、理由与复核日期；新代码零新增例外，依赖消除后同批删除对应条目。

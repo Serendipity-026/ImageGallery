@@ -34,7 +34,7 @@ findings = defaultdict(list)
 
 # 1. 扫 IconNames 已定义的 token
 icon_names_enum = {}
-icon_names_path = 'ImageGallery/UI/DesignTokens/IconNames.swift'
+icon_names_path = 'ImageGallery/Domain/Models/IconNames.swift'
 if os.path.exists(icon_names_path):
     text = open(icon_names_path).read()
     for m in re.finditer(r'static let (\w+)\s*=\s*"([^"]+)"', text):
@@ -52,7 +52,7 @@ for dirpath, _, files in os.walk(ROOT):
         if not f.endswith('.swift'):
             continue
         fpath = os.path.join(dirpath, f)
-        if 'DesignTokens' in fpath:  # 跳过 IconNames 自身
+        if fpath == icon_names_path:  # 跳过 IconNames 自身
             continue
         try:
             text = open(fpath).read()

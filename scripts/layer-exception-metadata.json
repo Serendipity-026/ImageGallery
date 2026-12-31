@@ -7,22 +7,12 @@
   "Core -> UI": {
     "owner": "design-system",
     "reviewBy": "2027-06-30",
-    "reason": "Core runtime and formatters reference design-system Copy/icon names plus Language and AppearanceMode; candidate to split pure enums into Domain."
-  },
-  "Data -> UI": {
-    "owner": "design-system",
-    "reviewBy": "2027-06-30",
-    "reason": "Persistence bootstrap reports user-facing Copy strings."
+    "reason": "Core runtime reads the appearance preference enum; Language now lives in Domain. Candidate to move AppearanceMode beside it."
   },
   "Domain -> Services": {
     "owner": "file-safety",
     "reviewBy": "2027-06-30",
     "reason": "Rotation participates in LibraryBackupActivity's read-only window; PhotoStorageError lives in Services."
-  },
-  "Domain -> UI": {
-    "owner": "design-system",
-    "reviewBy": "2027-06-30",
-    "reason": "Domain enums expose localized Copy strings and symbol names directly."
   },
   "Presentation -> Scenes": {
     "owner": "workspace",
@@ -32,11 +22,11 @@
   "Presentation -> UI": {
     "owner": "design-system",
     "reviewBy": "2027-06-30",
-    "reason": "View models expose UI-facing models (Copy, toast, errors, presentation enums); planned to sink pure models to Domain."
+    "reason": "View models expose UI-facing models (Copy, toast, errors, presentation enums); remaining enum vocabulary is planned to sink to Domain."
   },
   "Services -> UI": {
     "owner": "design-system",
     "reviewBy": "2027-06-30",
-    "reason": "Services emit user-facing Copy/date formatting and app version display."
+    "reason": "Services emit user-facing date formatting and app version display; Copy now lives in Domain."
   }
 }

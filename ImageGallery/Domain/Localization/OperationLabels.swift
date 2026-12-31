@@ -1,5 +1,5 @@
 //
-//  AppError+Operations.swift
+//  OperationLabels.swift
 //  ImageGallery
 //
 //  Operation labels used by GalleryError cases and localized error copy.

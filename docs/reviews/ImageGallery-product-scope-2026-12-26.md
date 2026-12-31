@@ -45,7 +45,7 @@
 
 只有一张图片，另有 MP4、M4A、PDF、Markdown。面板顶部「已选 5 项素材」与分组「已选照片」并存。重命名标题为「重命名 5 张照片」，前三个预览名称却明确包含视频和音频。用户很难判断其余文件会不会跟着变。此处仅预览并取消，没有写入文件。
 
-- 批量详情建议用「所选素材」或直接省去重复标题。文件操作用「重命名 5 个文件」。图片专属工具继续用「图片」。同步复核[操作提示](../../ImageGallery/UI/Copy/Copy+Batch.swift)、[标题](../../ImageGallery/UI/Copy/Navigation/Copy+ContextMenu.swift)、[批量分组](../../ImageGallery/UI/Copy/Library/Copy+ExperiencePhase12.swift)与辅助功能名称，避免机械替换内部 Photo 类型。
+- 批量详情建议用「所选素材」或直接省去重复标题。文件操作用「重命名 5 个文件」。图片专属工具继续用「图片」。同步复核[操作提示](../../ImageGallery/Domain/Localization/Copy/Copy+Batch.swift)、[标题](../../ImageGallery/Domain/Localization/Copy/Navigation/Copy+ContextMenu.swift)、[批量分组](../../ImageGallery/Domain/Localization/Copy/Library/Copy+ExperiencePhase12.swift)与辅助功能名称，避免机械替换内部 Photo 类型。
 - 混选时尺寸一栏显示「混合」，音频和文档没有同义的像素尺寸。建议在不适用时省略，或说明统计覆盖范围。保留总大小与文件数。
 - [预览](../../ImageGallery/Features/Sheets/BatchRenameSheet.swift)只计算前三项中的重名，[执行计划](../../ImageGallery/Presentation/ViewModels/Grid/Editing/GridViewModel+Rename.swift)遍历全部并检查磁盘。建议把示例和整批冲突数明确区分。补测前 3 项扩展名不同、第 4 项起重名的情况。本轮未验证实际改名和磁盘冲突，不据此推断有覆盖风险。
 

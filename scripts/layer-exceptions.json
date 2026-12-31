@@ -3,20 +3,10 @@
     "MarkdownPageThumbnailRenderer"
   ],
   "Core -> UI": [
-    "AppearanceMode",
-    "Copy",
-    "IconNames",
-    "Language"
-  ],
-  "Data -> UI": [
-    "Copy"
+    "AppearanceMode"
   ],
   "Domain -> Services": [
     "LibraryBackupActivity"
-  ],
-  "Domain -> UI": [
-    "Copy",
-    "IconNames"
   ],
   "Presentation -> Scenes": [
     "NativePhotoGridLayoutState"
@@ -25,18 +15,14 @@
     "AccentColor",
     "AppError",
     "AppearanceMode",
-    "Copy",
     "ErrorRecovery",
     "ExportFormat",
     "ExportProgress",
     "FontScale",
     "GalleryError",
     "GalleryErrorSink",
-    "Language",
     "OperationFeedbackPolicy",
     "PhotoColorLabelPresentation",
-    "PhotoMetadataOperation",
-    "RecycleBinOperation",
     "Term",
     "ToastAction",
     "ToastActionSink",
@@ -48,7 +34,6 @@
   ],
   "Services -> UI": [
     "AppVersion",
-    "Copy",
     "DateFormatters"
   ]
 }

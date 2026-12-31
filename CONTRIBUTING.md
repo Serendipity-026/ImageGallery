@@ -53,12 +53,12 @@ ImageGallery/
 ├── ImageGallery.xcodeproj/        # Xcode project
 ├── ImageGallery/                  # Production source — DO NOT mix test code in here
 │   ├── App/                       # Entry point (@main), delegates, runtime environment
-│   ├── Domain/                    # @Model entities, stats, and pure domain rules
+│   ├── Domain/                    # @Model entities, stats, Copy/Language/IconNames vocabulary
 │   ├── Presentation/              # ViewModels and shared observable state
 │   ├── Services/                  # Photo storage, recycle bin, backup, recovery journals
 │   ├── Features/                  # Self-contained feature slices (Import, PhotoViewer, Sheet…)
-│   ├── UI/                        # Design tokens, reusable components, Copy, Accessibility
-│   │   └── DesignTokens/          # Spacing / Radius / Typography / IconNames — authoritative
+│   ├── UI/                        # Design tokens, reusable components, Accessibility
+│   │   └── DesignTokens/          # Spacing / Radius / Typography — authoritative
 │   ├── Scenes/                    # Window and Settings scenes, app-level composition
 │   └── Localizable.xcstrings      # translations
 ├── ImageGalleryTests/             # Pure Swift Testing unit tests
@@ -217,7 +217,7 @@ delete history unless removing dead code.
 
 ### Localization
 
-- All user-facing strings → `Copy.<key>` (see `Models/Copy.swift`).
+- All user-facing strings → `Copy.<key>` (see `Domain/Localization/Copy/Copy.swift`).
 - New keys are auto-extracted into `Localizable.xcstrings` by Xcode.
 - Tests in 3 locales: `zh-Hans` (default), `zh-Hant`, `en`. Add `ja-JP`
   when the locale arrives.

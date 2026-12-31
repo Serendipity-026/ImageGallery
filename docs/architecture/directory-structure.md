@@ -8,9 +8,9 @@
 |Scenes/MainWindow|Root 组合主窗口。Workspace 组织 Shell、Sidebar、Toolbar、Grid。Grid/Cell 负责素材单元。PhotosStyle 为历史名|
 |Features|Filter 持有筛选页与字段。PhotoViewer/Playback 负责播放会话及控件，Views 下按 Inspector、Documents、Navigation、Zoomable、Detail 分类|
 |Presentation/ViewModels|Grid 下分 Editing、Navigation、Removal，Content 下分 Collaboration、Navigation。新增逻辑优先沿用既有状态所有者|
-|UI|Components 按 Dialogs、Feedback、EmptyState、Selection、Navigation、Sidebar 分组。DesignTokens 下的 Colors 和 Metrics 管理色板与尺寸。Copy 按使用场景收纳，Models 放界面值和反馈类型|
+|UI|Components 按 Dialogs、Feedback、EmptyState、Selection、Navigation、Sidebar 分组。DesignTokens 下的 Colors 和 Metrics 管理色板与尺寸。Models 放界面值和反馈类型|
 |Services|Library 下区分 Backup 与 Restore，文件身份与恢复日志归 FileOperations，编辑归 Editing。保持事务和原片保护边界|
-|Core、Domain、Data|技术工具、业务模型、持久化定义各自独立。通用文件尺寸格式化归 Core/Formatting。迁移策略见[架构](../../ARCHITECTURE.md)|
+|Core、Domain、Data|技术工具、业务模型、持久化定义各自独立。Domain/Localization 收纳 Copy（按使用场景）、Language 和错误操作标签，Domain/Models/IconNames 提供共享图标名；Core 与 Domain 的纯词汇不 import SwiftUI。通用文件尺寸格式化归 Core/Formatting。迁移策略见[架构](../../ARCHITECTURE.md)|
 |ImageGalleryTests、ImageGalleryUITests|单元测试按领域，UI 测试按场景。基类及隔离工具在 Support，媒体放 Resources/test-fixtures，按 Bundle 查找|
 |ImageGallerySafariExtension、BrowserExtensions、NativeHost、Shared|保留 Xcode 目标与打包约定。Safari 共享资源是 Chrome 镜像来源|
 |[工具](../../scripts/README.md)、[文档](../README.md)|保留 CI 固定入口。长期设计、审核记录、证据、历史资料分区维护|

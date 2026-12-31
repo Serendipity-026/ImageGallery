@@ -6,7 +6,7 @@
 //  are used at a single call site stay as literals there.
 //
 
-import SwiftUI
+import Foundation
 
 // MARK: - Icon Names
 
