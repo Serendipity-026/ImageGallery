@@ -94,25 +94,33 @@ nonisolated enum MediaFileValidator {
             return Result(kind: kind, durationSeconds: nil)
         }
         if kind == .document {
-            let handle = try FileHandle(forReadingFrom: url)
-            defer { try? handle.close() }
-            let prefix = try handle.read(upToCount: 8) ?? Data()
-            let ext = url.pathExtension.lowercased()
-            let valid: Bool
-            switch ext {
-            case "pdf": valid = PDFDocument(url: url) != nil
-            case "docx", "xlsx", "pptx": valid = try hasOfficePackageStructure(handle, extension: ext)
-            case "doc", "xls", "ppt": valid = prefix.starts(with: [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
-            case "md", "markdown":
-                try handle.seek(toOffset: 0)
-                let contents = try handle.readToEnd() ?? Data()
-                valid = String(data: contents, encoding: .utf8) != nil
-            default: valid = false
-            }
-            guard valid else { throw ValidationError.unreadableMedia }
-            return Result(kind: kind, durationSeconds: nil)
+            return try validateDocument(at: url)
         }
         guard kind == .video || kind == .audio else { throw ValidationError.unsupportedFile }
+        return try await validateAVMedia(at: url, kind: kind)
+    }
+
+    private static func validateDocument(at url: URL) throws -> Result {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let prefix = try handle.read(upToCount: 8) ?? Data()
+        let ext = url.pathExtension.lowercased()
+        let valid: Bool
+        switch ext {
+        case "pdf": valid = PDFDocument(url: url) != nil
+        case "docx", "xlsx", "pptx": valid = try hasOfficePackageStructure(handle, extension: ext)
+        case "doc", "xls", "ppt": valid = prefix.starts(with: [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
+        case "md", "markdown":
+            try handle.seek(toOffset: 0)
+            let contents = try handle.readToEnd() ?? Data()
+            valid = String(data: contents, encoding: .utf8) != nil
+        default: valid = false
+        }
+        guard valid else { throw ValidationError.unreadableMedia }
+        return Result(kind: .document, durationSeconds: nil)
+    }
+
+    private static func validateAVMedia(at url: URL, kind: LibraryMediaKind) async throws -> Result {
         let asset = AVURLAsset(url: url)
         do {
             let mediaType: AVMediaType = kind == .video ? .video : .audio

@@ -210,25 +210,34 @@ class NativeBatchRouteTests(unittest.TestCase):
 
 class WebImportStateMachineTests(unittest.TestCase):
     def test_batch_import_guards_cancellation_and_replacement(self) -> None:
-        body = swift_method_body(
-            IMPORT_VM.read_text(encoding="utf-8"),
+        source = IMPORT_VM.read_text(encoding="utf-8")
+        entry = swift_method_body(
+            source,
             "func importWebImages(_ requests: [WebImageImportRequest], sessionID: UUID = UUID()) {",
         )
+        # The batch entry forwards to the batch runner, which delegates each
+        # download to a guarded per-item helper.
+        self.assertIn("await self.runWebImageBatch(requests, operationID: operationID)", entry)
+        batch = swift_method_body(source, "private func runWebImageBatch(")
+        download = swift_method_body(source, "private func downloadWebBatchItem(")
         # A stale operation must never clear shared UI state or report failure
         # for a user cancellation. Mirror the single-image path's guards.
         for token in (
             "catch is CancellationError",
-            "self.finishCancelledImport(operationID: operationID)",
-            "guard self.isCurrentImportOperation(operationID) else {",
+            "finishCancelledImport(operationID: operationID)",
+            "guard isCurrentImportOperation(operationID) else {",
             "(error as? URLError)?.code == .cancelled",
         ):
             with self.subTest(token=token):
-                self.assertIn(token, body)
+                self.assertIn(token, download)
         # The ownership guard must precede any shared-state mutation in the
-        # generic catch branch.
-        guard = body.index("guard self.isCurrentImportOperation(operationID) else {")
-        clear = body.index("self.clearImportSessionContext()")
-        self.assertLess(guard, clear)
+        # generic catch branch and before the batch clears its session.
+        guard = download.index("guard isCurrentImportOperation(operationID) else {")
+        failure = download.index("return .failed(reason:")
+        self.assertLess(guard, failure)
+        batch_guard = batch.index("guard isCurrentImportOperation(operationID) else {")
+        clear = batch.index("clearImportSessionContext()")
+        self.assertLess(batch_guard, clear)
 
 
 class WebExtensionRuntimeTests(unittest.TestCase):

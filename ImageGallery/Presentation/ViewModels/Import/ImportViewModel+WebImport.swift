@@ -126,6 +126,16 @@ extension ImportViewModel {
         }
     }
 
+    private enum WebBatchItemOutcome {
+        case downloaded(URL)
+        /// The download failed; the request is recorded for the report.
+        case failed(reason: String)
+        /// The operation was cancelled or superseded; temp files were removed.
+        case cancelled
+        /// The operation is no longer current; temp files were removed quietly.
+        case abandoned
+    }
+
     /// Imports one user-confirmed batch in a single operation. Every request
     /// still goes through the same download and validation boundary; the batch
     /// only shares one confirmation and one import task.
@@ -147,93 +157,116 @@ extension ImportViewModel {
         )
         replaceImportTask { [weak self] operationID in
             guard let self else { return }
-            var downloaded: [URL] = []
-            var failedRequests: [WebImageImportRequest] = []
-            downloaded.reserveCapacity(requests.count)
-
-            for (index, request) in requests.enumerated() {
-                guard self.isCurrentImportOperation(operationID) else {
-                    WebImageDownloadService.removeTemporaryFiles(in: downloaded)
-                    return
-                }
-                guard !Task.isCancelled else {
-                    WebImageDownloadService.removeTemporaryFiles(in: downloaded)
-                    self.finishCancelledImport(operationID: operationID)
-                    return
-                }
-
-                self.importProgress = ImportProgress(
-                    phase: .downloading, current: index,
-                    total: requests.count,
-                    isImporting: true,
-                    currentFilename: request.suggestedFilename
-                )
-                let localURL: URL
-                do {
-                    localURL = try await self.webDownload(request)
-                } catch is CancellationError {
-                    WebImageDownloadService.removeTemporaryFiles(in: downloaded)
-                    self.finishCancelledImport(operationID: operationID)
-                    return
-                } catch {
-                    // URLSession cancellation can arrive as URLError rather
-                    // than CancellationError, often after a replacement
-                    // session has begun. Only the owning operation may clear
-                    // shared UI/temp state; a stale task must not erase the
-                    // progress or files belonging to its replacement.
-                    guard self.isCurrentImportOperation(operationID) else {
-                        WebImageDownloadService.removeTemporaryFiles(in: downloaded)
-                        return
-                    }
-                    if Task.isCancelled || (error as? URLError)?.code == .cancelled {
-                        WebImageDownloadService.removeTemporaryFiles(in: downloaded)
-                        self.finishCancelledImport(operationID: operationID)
-                        return
-                    }
-                    failedRequests.append(request)
-                    self.sessionState.downloadFailures.append(
-                        ImportReport.Entry(filename: request.suggestedFilename, outcome: .failed, reason: WebImageDownloadService.failureReason(for: error), retryRequest: request)
-                    )
-                    if let index = self.importSessionSourceURLs.firstIndex(of: request.imageURL) {
-                        self.importSessionSourceURLs.remove(at: index)
-                    }
-                    continue
-                }
-                guard self.isCurrentImportOperation(operationID), !Task.isCancelled else {
-                    WebImageDownloadService.removeTemporaryFiles(in: downloaded + [localURL])
-                    self.finishCancelledImport(operationID: operationID)
-                    return
-                }
-                downloaded.append(localURL)
-                self.sessionState.webSources[localURL] = request
-            }
-
-            guard self.isCurrentImportOperation(operationID) else {
-                WebImageDownloadService.removeTemporaryFiles(in: downloaded)
-                return
-            }
-            if !failedRequests.isEmpty {
-                if downloaded.isEmpty {
-                    self.lastImportReport = ImportReport(
-                        startedAt: self.importSessionStartedAt ?? .now,
-                        entries: self.sessionState.downloadFailures, isWebImport: true
-                    )
-                    self.importProgress = nil
-                    self.clearImportSessionContext()
-                    return
-                }
-            }
-            self.importSessionSourceURLs = downloaded
-            guard let modelContext = self.dependencies.context.modelContext() else {
-                WebImageDownloadService.removeTemporaryFiles(in: downloaded)
-                self.finishImportForMissingContext(operationID: operationID)
-                return
-            }
-            await self.runDuplicateCheckAndImport(
-                modelContext: modelContext,
-                urls: downloaded,
-                operationID: operationID
-            )
+            await self.runWebImageBatch(requests, operationID: operationID)
         }
+    }
+
+    private func runWebImageBatch(_ requests: [WebImageImportRequest], operationID: UUID) async {
+        var downloaded: [URL] = []
+        var failedRequests: [WebImageImportRequest] = []
+        downloaded.reserveCapacity(requests.count)
+
+        for (index, request) in requests.enumerated() {
+            let outcome = await downloadWebBatchItem(
+                request, index: index, total: requests.count, operationID: operationID, downloaded: downloaded
+            )
+            switch outcome {
+            case let .downloaded(localURL):
+                downloaded.append(localURL)
+                sessionState.webSources[localURL] = request
+            case let .failed(reason):
+                failedRequests.append(request)
+                sessionState.downloadFailures.append(
+                    ImportReport.Entry(filename: request.suggestedFilename, outcome: .failed, reason: reason, retryRequest: request)
+                )
+                if let index = importSessionSourceURLs.firstIndex(of: request.imageURL) {
+                    importSessionSourceURLs.remove(at: index)
+                }
+            case .cancelled, .abandoned:
+                return
+            }
+        }
+
+        guard isCurrentImportOperation(operationID) else {
+            WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+            return
+        }
+        if !failedRequests.isEmpty, downloaded.isEmpty {
+            lastImportReport = ImportReport(
+                startedAt: importSessionStartedAt ?? .now,
+                entries: sessionState.downloadFailures, isWebImport: true
+            )
+            importProgress = nil
+            clearImportSessionContext()
+            return
+        }
+        importSessionSourceURLs = downloaded
+        guard let modelContext = dependencies.context.modelContext() else {
+            WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+            finishImportForMissingContext(operationID: operationID)
+            return
+        }
+        await runDuplicateCheckAndImport(
+            modelContext: modelContext,
+            urls: downloaded,
+            operationID: operationID
+        )
+    }
+
+    /// Downloads one batch entry. Every early return removes the temp files
+    /// collected so far; cancellation also clears shared import state.
+    private func downloadWebBatchItem(
+        _ request: WebImageImportRequest,
+        index: Int,
+        total: Int,
+        operationID: UUID,
+        downloaded: [URL]
+    ) async -> WebBatchItemOutcome {
+        guard isCurrentImportOperation(operationID) else {
+            WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+            return .abandoned
+        }
+        guard !Task.isCancelled else {
+            WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+            finishCancelledImport(operationID: operationID)
+            return .cancelled
+        }
+
+        importProgress = ImportProgress(
+            phase: .downloading, current: index,
+            total: total,
+            isImporting: true,
+            currentFilename: request.suggestedFilename
+        )
+        let localURL: URL
+        do {
+            localURL = try await webDownload(request)
+        } catch is CancellationError {
+            WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+            finishCancelledImport(operationID: operationID)
+            return .cancelled
+        } catch {
+            // URLSession cancellation can arrive as URLError rather
+            // than CancellationError, often after a replacement
+            // session has begun. Only the owning operation may clear
+            // shared UI/temp state; a stale task must not erase the
+            // progress or files belonging to its replacement.
+            guard isCurrentImportOperation(operationID) else {
+                WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+                return .abandoned
+            }
+            if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                WebImageDownloadService.removeTemporaryFiles(in: downloaded)
+                finishCancelledImport(operationID: operationID)
+                return .cancelled
+            }
+            return .failed(reason: WebImageDownloadService.failureReason(for: error))
+        }
+        guard isCurrentImportOperation(operationID), !Task.isCancelled else {
+            WebImageDownloadService.removeTemporaryFiles(in: downloaded + [localURL])
+            finishCancelledImport(operationID: operationID)
+            return .cancelled
+        }
+        return .downloaded(localURL)
     }
 }
