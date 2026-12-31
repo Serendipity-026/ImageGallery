@@ -51,38 +51,11 @@ extension ImageImporter {
         let total = newURLs.count
         var existing: [URL] = []
         var newCount = 0
-        let batchSize = 8
-        // 分批 addTask + 每批 drain，限制并发 IO 和 file descriptor 数量。
-        // inner batch 8 个，outer batch 3 段并发，总并发上限 24。
-        let innerBatches = stride(from: 0, to: newURLs.count, by: batchSize).map { start -> [Int] in
-            let end = min(start + batchSize, newURLs.count)
-            return Array(start..<end)
-        }
-        let outerBatches = stride(from: 0, to: innerBatches.count, by: 3).map { start -> [[Int]] in
-            let end = min(start + 3, innerBatches.count)
-            return Array(innerBatches[start..<end])
-        }
-        for outerBatch in outerBatches {
+        for outerBatch in Self.hashBatches(for: newURLs.count) {
             if Task.isCancelled { break }
-            let batchResults: [(Int, URL?, String?)] = await withTaskGroup(of: (Int, URL?, String?).self) { group in
-                for innerBatch in outerBatch {
-                    for index in innerBatch {
-                        let url = newURLs[index]
-                        group.addTask(priority: .userInitiated) {
-                            let hash = Self.fileHash(at: url)
-                            return (index, url, hash)
-                        }
-                    }
-                }
-                var results: [(Int, URL?, String?)] = []
-                for await result in group {
-                    results.append(result)
-                }
-                return results
-            }
+            let batchResults = await Self.hashBatch(newURLs: newURLs, outerBatch: outerBatch)
             // TaskGroup 完成顺序不保证；按 index 排序后再报告进度。
-            let sorted = batchResults.sorted { $0.0 < $1.0 }
-            for (index, url, hash) in sorted {
+            for (index, url, hash) in batchResults.sorted(by: { $0.0 < $1.0 }) {
                 guard let url = url else { continue }
                 if let hash = hash, existingHashesSet.contains(hash) {
                     existing.append(url)
@@ -99,5 +72,39 @@ extension ImageImporter {
             newCount: newCount,
             totalCount: total
         )
+    }
+
+    /// 分批 addTask + 每批 drain，限制并发 IO 和 file descriptor 数量。
+    /// inner batch 8 个，outer batch 3 段并发，总并发上限 24。
+    private static func hashBatches(for count: Int) -> [[[Int]]] {
+        let batchSize = 8
+        let innerBatches = stride(from: 0, to: count, by: batchSize).map { start -> [Int] in
+            let end = min(start + batchSize, count)
+            return Array(start..<end)
+        }
+        return stride(from: 0, to: innerBatches.count, by: 3).map { start -> [[Int]] in
+            let end = min(start + 3, innerBatches.count)
+            return Array(innerBatches[start..<end])
+        }
+    }
+
+    private static func hashBatch(
+        newURLs: [URL],
+        outerBatch: [[Int]]
+    ) async -> [(Int, URL?, String?)] {
+        let units = outerBatch.flatMap { $0 }.map { ($0, newURLs[$0]) }
+        return await withTaskGroup(of: (Int, URL?, String?).self) { group in
+            for (index, url) in units {
+                group.addTask(priority: .userInitiated) {
+                    let hash = Self.fileHash(at: url)
+                    return (index, url, hash)
+                }
+            }
+            var results: [(Int, URL?, String?)] = []
+            for await result in group {
+                results.append(result)
+            }
+            return results
+        }
     }
 }
