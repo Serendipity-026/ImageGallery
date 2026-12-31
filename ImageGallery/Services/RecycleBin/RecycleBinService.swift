@@ -121,51 +121,21 @@ final class RecycleBinService {
         // Staging suspends this actor. Only the explicit commit below may
         // persist deletions; failed attempts must never autosave later.
         deletionContext.autosaveEnabled = false
-        let storedPhotos: [Photo]
-        let storedMetadata: [PhotoMetadata]
-        let storedMemberships: [PhotoAlbumMembership]
-        let candidates: [PermanentDeletionFileTransaction.Candidate]
+        let plan: DeletionPlan
         do {
-            let selectedPhotoIDs = Array(selectedIDs)
-            storedPhotos = try deletionContext.fetch(FetchDescriptor<Photo>(
-                predicate: #Predicate { selectedPhotoIDs.contains($0.id) }
-            ))
-            // A restore may have completed while waiting for another window's purge.
-            if let cutoff, Self.itemsEligibleForPurge(among: storedPhotos, cutoffDate: cutoff).count != storedPhotos.count {
+            guard let loaded = try loadDeletionPlan(selectedIDs: selectedIDs, cutoff: cutoff, in: deletionContext, container: modelContext.container) else {
+                // A restore may have completed while waiting for another window's purge.
                 return nil
             }
-            if modelContext.container.schema.entities.contains(where: { $0.name == "PhotoMetadata" }) {
-                storedMetadata = try deletionContext.fetch(FetchDescriptor<PhotoMetadata>(
-                    predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
-                ))
-            } else {
-                // Compatibility for focused legacy-schema tests and V1/V2 tools.
-                storedMetadata = []
-            }
-            if modelContext.container.schema.entities.contains(where: { $0.name == "PhotoAlbumMembership" }) {
-                storedMemberships = try deletionContext.fetch(FetchDescriptor<PhotoAlbumMembership>(
-                    predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
-                ))
-            } else {
-                storedMemberships = []
-            }
-            var stagedPaths = Set<String>()
-            candidates = storedPhotos.flatMap { photo in
-                var photoCandidates: [PermanentDeletionFileTransaction.Candidate] = []
-                let managedFileURLs = [photo.fileURL] + (photo.rawFileURL.map { [$0] } ?? [])
-                for fileURL in managedFileURLs {
-                    let path = PhotoFileReferenceIndex.path(for: fileURL)
-                    guard stagedPaths.insert(path).inserted else { continue }
-                    photoCandidates.append(
-                        PermanentDeletionFileTransaction.Candidate(photoID: photo.id, originalURL: fileURL)
-                    )
-                }
-                return photoCandidates
-            }
+            plan = loaded
         } catch {
             reportPermanentDeletionPreflightFailure(error)
             return nil
         }
+        let storedPhotos = plan.photos
+        let storedMetadata = plan.metadata
+        let storedMemberships = plan.memberships
+        let candidates = plan.candidates
         guard storedPhotos.count == selectedIDs.count else {
             reportPermanentDeletionPreflightFailure(
                 PermanentDeletionError(message: Copy.permanentDeletionMissingPhoto)
@@ -315,30 +285,7 @@ final class RecycleBinService {
             // before yielding so a retained context cannot later commit failed
             // deletions after their files have been restored.
             deletionContext.rollback()
-            let recoveryErrors = await Task.detached(priority: .userInitiated) {
-                stagedTransaction.restoreFiles(storage: storage)
-            }.value
-            Logger.swiftData.error(
-                "Permanent deletion transaction failed during save: \(error.localizedDescription, privacy: .private)"
-            )
-            onError(error)
-            for recoveryError in recoveryErrors {
-                Logger.swiftData.fault(
-                    "Permanent deletion recovery failed; staged file requires recovery: \(recoveryError.localizedDescription, privacy: .private)"
-                )
-                onError(recoveryError)
-            }
-            if recoveryErrors.isEmpty {
-                await Task.detached(priority: .utility) {
-                    do {
-                        try stagedTransaction.completeJournal()
-                    } catch {
-                        Logger.swiftData.fault(
-                            "永久删除失败回滚后恢复日志删除失败，已留给启动恢复处理: \(error.localizedDescription, privacy: .private)"
-                        )
-                    }
-                }.value
-            }
+            await handlePurgeSaveFailure(error, stagedTransaction: stagedTransaction, storage: storage, onError: onError)
             return nil
         }
     }
